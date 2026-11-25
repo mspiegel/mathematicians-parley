@@ -1406,7 +1406,12 @@ nothing:
   as the scope there holds it is kept with that scope (`note_introduced`),
   and carried to any scope inside it (`lifted_to`). A letter introduced
   twice, as a δ obtained in each of two cases, keeps both, and the one whose
-  scope holds where the step is is taken;
+  scope holds where the step is is taken. Which system a letter is in is the
+  checker's (`CheckedTheorem::introduced`, read by `recorded_letter`); the
+  build keeps only the proof of the line that says it, under the scope that
+  line opens. A letter the term being built binds itself, a sum's index or
+  the member a claim's "for all" is read at, is in the set its binder gives
+  it, which the term's own shape says and no page line decides;
 - a distance |PQ| between two letters introduced as points is in ℝ: each
   point is in ℂ by its sort, their difference too (`subcld`), and its
   absolute value is real (`abscld`); a real one is complex (`recnd`,
