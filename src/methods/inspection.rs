@@ -121,6 +121,38 @@ impl Facts {
         }
     }
 
+    /// The coordinate at which `claim`, that two pairs differ, is shown
+    /// apart: the first whose two terms the facts show differ, as `equal`
+    /// compares them (`super::pairs`); None where `claim` says no two pairs
+    /// differ, or the facts show no coordinate apart.
+    pub fn pairs_apart_at(&self, claim: &Term) -> Option<pairs::Coordinate> {
+        let pairs = pairs::relation(claim).filter(|p| p.apart)?;
+        pairs.apart_at(&mut |equation: &Term| match equation.children() {
+            [a, b] => self.equal(a, b),
+            _ => None,
+        })
+    }
+
+    /// Of a pair `element` and a set listed in full, the coordinate each
+    /// listed member differs from it at, in the list's order; empty where
+    /// `element` is no pair or `set` is not listed.
+    fn members_apart(
+        &self,
+        element: &Term,
+        set: &Term,
+    ) -> Vec<Option<pairs::Coordinate>> {
+        let Some(members) = self.elements(set, DEPTH) else {
+            return Vec::new();
+        };
+        members
+            .iter()
+            .map(|m| {
+                let equal = Term::apply("wceq", vec![element.clone(), m.clone()]);
+                self.pairs_apart_at(&Term::apply("wn", vec![equal]))
+            })
+            .collect()
+    }
+
     /// The case of the method that decides `claim`, where the facts show it
     /// holds (`Case`); None where they do not.
     pub fn case(&self, claim: &Term) -> Option<Case> {
@@ -176,7 +208,12 @@ impl Facts {
             (Some("wcel"), [_, set]) if negated && set.label() == Some("c0") => {
                 Case::Empty
             }
-            (Some("wcel"), _) => Case::Member,
+            (Some("wcel"), [element, set]) => Case::Member {
+                apart: match negated {
+                    true => self.members_apart(element, set),
+                    false => Vec::new(),
+                },
+            },
             (Some("wceq"), [a, b]) if !negated && (size(a) || size(b)) => Case::Size,
             (Some("wceq"), [a, b]) if !negated && (taken_size(a) || taken_size(b)) => {
                 let counted = if taken_size(a) { a } else { b };
@@ -560,8 +597,13 @@ pub enum Case {
     Prime,
     /// That nothing is in ∅.
     Empty,
-    /// A membership of a set listed in full, or its denial.
-    Member,
+    /// A membership of a set listed in full, or its denial. Of a pair said
+    /// not to be in it, `apart` says of each listed member, in the list's
+    /// order, the coordinate it differs from the pair at
+    /// (`Facts::pairs_apart_at`); empty otherwise.
+    Member {
+        apart: Vec<Option<pairs::Coordinate>>,
+    },
     /// The size of a set listed in full.
     Size,
     /// The size of a set taken by a property from a set listed in full,

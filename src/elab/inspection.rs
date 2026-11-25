@@ -198,9 +198,16 @@ impl Elaborator<'_> {
                 let inner = kids[0].children().to_vec();
                 let (element, set) = (&inner[0], &inner[1]);
                 let listing = take!(self.set_value(set, scope, known)?);
+                // Of a pair, the coordinate each listed member differs from
+                // it at, as the checker found it (`Inspection::Member`).
+                let apart = match recorded {
+                    Some(Inspection::Member { apart }) => apart.as_slice(),
+                    _ => &[],
+                };
                 let outside = take!(self.not_in_union(
                     element,
                     &listing.elements,
+                    apart,
                     scope,
                     known
                 )?);
@@ -1271,11 +1278,13 @@ impl Elaborator<'_> {
     }
 
     /// ( scope -> ¬ t ∈ the union of `elements`' singletons ), from the
-    /// cited lines saying t differs from each.
+    /// cited lines saying t differs from each; a pair t differs from each
+    /// listed pair at the coordinate `apart` gives it, in the list's order.
     fn not_in_union(
         &mut self,
         element: &Term,
         elements: &[Term],
+        apart: &[Option<Coordinate>],
         scope: &Rpn,
         known: &Facts,
     ) -> Checked<Route<Proof>> {
@@ -1290,7 +1299,8 @@ impl Elaborator<'_> {
         }
         if elements.len() == 1 {
             let c = self.rpn(&elements[0]);
-            let apart = take!(self.differs(element, &elements[0], scope, known)?);
+            let at = apart.first().copied().flatten();
+            let apart = take!(self.differs(element, &elements[0], at, scope, known)?);
             let law = self.b.ap("nelsn", &binds! {"A" => &t, "B" => &c}, &[]);
             return Ok(Built(self.b.ap(
                 "syl",
@@ -1300,9 +1310,12 @@ impl Elaborator<'_> {
             )));
         }
         let (init, last) = elements.split_at(elements.len() - 1);
+        let (apart_init, apart_last) = apart.split_at(apart.len().min(init.len()));
         let (front, back) = (self.union_of(init), self.union_of(last));
-        let not_front = take!(self.not_in_union(element, init, scope, known)?);
-        let not_back = take!(self.not_in_union(element, last, scope, known)?);
+        let not_front =
+            take!(self.not_in_union(element, init, apart_init, scope, known)?);
+        let not_back =
+            take!(self.not_in_union(element, last, apart_last, scope, known)?);
         let (in_front, in_back) = (t!(t, front, "wcel"), t!(t, back, "wcel"));
         let both = self.b.ap(
             "jca",
@@ -1339,19 +1352,21 @@ impl Elaborator<'_> {
     }
 
     /// ( scope -> t ≠ c ): two numerals by their values, as `arithmetic`
-    /// decides it, since a numeral is a value and not a name; anything else
+    /// decides it, since a numeral is a value and not a name; two pairs at
+    /// the coordinate `at` the checker found them apart at; anything else
     /// from a cited line saying the two differ, either way round.
     fn differs(
         &mut self,
         one: &Term,
         other: &Term,
+        at: Option<Coordinate>,
         scope: &Rpn,
         known: &Facts,
     ) -> Checked<Route<Proof>> {
         let (a, b) = (self.rpn(one), self.rpn(other));
         let apart = Term::apply("wne", vec![one.clone(), other.clone()]);
         if let Some(pairs) = pairs::relation(&apart) {
-            return self.pairs_differ(&pairs, scope, known);
+            return self.pairs_differ(&pairs, at, scope, known);
         }
         let valued =
             |t: &Term| matches!(field::closed_value(t), Built(field::Value::Exact(_)));
@@ -1412,7 +1427,8 @@ impl Elaborator<'_> {
         known: &Facts,
     ) -> Checked<Route<Proof>> {
         if pairs.apart {
-            let differ = take!(self.pairs_differ(pairs, scope, known)?);
+            let at = self.reason_apart;
+            let differ = take!(self.pairs_differ(pairs, at, scope, known)?);
             if pairs.spelt_ne {
                 return Ok(Built(differ));
             }
@@ -1439,30 +1455,31 @@ impl Elaborator<'_> {
     }
 
     /// ( scope -> <. a , b >. ≠ <. c , d >. ): two pairs differ where a
-    /// coordinate does, by `differs`, at the first coordinate it shows
-    /// apart (`METHODS.md`, Pairs).
+    /// coordinate does, by `differs`, at the coordinate `at` the checker
+    /// found them apart at (`CheckedTheorem::pairs_apart`,
+    /// `Inspection::Member`; `METHODS.md`, Pairs). A decline where it
+    /// recorded none.
     fn pairs_differ(
         &mut self,
         pairs: &PairRelation,
+        at: Option<Coordinate>,
         scope: &Rpn,
         known: &Facts,
     ) -> Checked<Route<Proof>> {
-        let mut shown = None;
-        for at in Coordinate::BOTH {
-            if let Built(p) =
-                self.differs(pairs.left_at(at), pairs.right_at(at), scope, known)?
-            {
-                shown = Some((at, p));
-                break;
-            }
-        }
-        let Some((at, differ)) = shown else {
+        let Some(at) = at else {
             return Ok(Route::no(format!(
-                "nothing cited says a coordinate of {} differs from that of {}",
+                "the checker recorded no coordinate {} differs from {} at",
                 self.render(&self.rpn(&Term::apply("cop", pairs.left.to_vec()))),
                 self.render(&self.rpn(&Term::apply("cop", pairs.right.to_vec())))
             )));
         };
+        let differ = take!(self.differs(
+            pairs.left_at(at),
+            pairs.right_at(at),
+            None,
+            scope,
+            known
+        )?);
         let (x, y) = (self.rpn(pairs.left_at(at)), self.rpn(pairs.right_at(at)));
         let apart = self.b.ap(
             "neneqd",
@@ -1541,7 +1558,7 @@ impl Elaborator<'_> {
             ))));
         }
         let outside =
-            take!(self.not_in_union(member, &listing.elements, scope, known)?);
+            take!(self.not_in_union(member, &listing.elements, &[], scope, known)?);
         Ok(Built(Settled::Fails(
             self.carried_out(member, set, &listing, outside, scope)?,
         )))
@@ -2201,7 +2218,7 @@ impl Elaborator<'_> {
             )));
         }
         let finite = self.finite(init);
-        let absent = take!(self.not_in_union(&last[0], init, scope, known)?);
+        let absent = take!(self.not_in_union(&last[0], init, &[], scope, known)?);
         let in_fin = t!(front, "cfn", "wcel");
         let not_in = t!(t!(c, front, "wcel"), "wn");
         let finite =

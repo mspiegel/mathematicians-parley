@@ -937,9 +937,10 @@ impl<'a> Elaborator<'a> {
 
     /// `f`, run with what the checker recorded of the reason on `line` held
     /// for as long as it builds (`reason_held`, `reason_divided`,
-    /// `reason_defines`, `reason_made`): the parts its lines hold, the parts
-    /// it divides by, the defined names it reads written out, and how an
-    /// `algebra` claim is made of its lines.
+    /// `reason_defines`, `reason_made`, `reason_apart`): the parts its lines
+    /// hold, the parts it divides by, the defined names it reads written
+    /// out, how an `algebra` claim is made of its lines, and the coordinate
+    /// two pairs it says differ are apart at.
     pub(crate) fn holding_reason<T>(
         &mut self,
         line: usize,
@@ -953,11 +954,14 @@ impl<'a> Elaborator<'a> {
         let kept_divided = self.reason_divided.replace(divided.unwrap_or_default());
         let kept_defines = self.reason_defines.replace(defines.unwrap_or_default());
         let kept_making = mem::replace(&mut self.reason_made, making);
+        let apart = self.checked.pairs_apart.get(&line).copied();
+        let kept_apart = mem::replace(&mut self.reason_apart, apart);
         let made = f(self);
         self.reason_held = kept_held;
         self.reason_divided = kept_divided;
         self.reason_defines = kept_defines;
         self.reason_made = kept_making;
+        self.reason_apart = kept_apart;
         made
     }
 

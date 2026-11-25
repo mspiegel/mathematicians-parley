@@ -356,11 +356,11 @@ pub(super) fn printed(
 }
 
 /// The coordinate each claim that two pairs differ is shown at, by the line
-/// its reason is on (`CheckedTheorem::pairs_apart`): a step's and each
-/// requires line's whose reason is `arithmetic`, `real arithmetic` or
-/// `algebra`, as that method found it (`methods::pairs`). (1, 1) ≠ (2, 3)
-/// by arithmetic is apart at the first; (a, b) ≠ (c, d) by algebra from
-/// b ≠ d at the second.
+/// its reason is on (`CheckedTheorem::pairs_apart`): a step's, each
+/// requires line's, and each calculation or substitute row's whose reason
+/// is `arithmetic`, `real arithmetic`, `algebra` or `inspection`, as that
+/// method found it (`methods::pairs`). (1, 1) ≠ (2, 3) by arithmetic is
+/// apart at the first; (a, b) ≠ (c, d) by algebra from b ≠ d at the second.
 pub fn pairs_apart(
     thm: &Theorem,
     known: &Known,
@@ -377,6 +377,15 @@ pub fn pairs_apart(
                 continue;
             };
             let at = ClosureClaim::requires(step, req);
+            if let Some(c) = pair_apart_at(&at, by.head.method(), known, targets) {
+                out.insert(by.line, c);
+            }
+        }
+        for req in &proof::chain_reasons(&step.just, &thm.path) {
+            let Ok(by) = &req.by else {
+                continue;
+            };
+            let at = ClosureClaim::row(step, req);
             if let Some(c) = pair_apart_at(&at, by.head.method(), known, targets) {
                 out.insert(by.line, c);
             }
@@ -418,6 +427,7 @@ fn pair_apart_at(
             reals::pairs_apart_at(&apart(&term)?)
         }
         Method::Algebra => algebra_decided(at, known, targets)?.pair_apart,
+        Method::Inspection => super::rows::inspection_pairs_apart(at, known, targets),
         _ => None,
     }
 }

@@ -4,6 +4,7 @@ use super::super::record::{HeldByLines, Inspection, PlaceShown, ShownBy, StatedI
 use super::*;
 use crate::methods::inspection;
 use crate::methods::inspection::{Facts, Inspected};
+use crate::methods::pairs::Coordinate;
 use std::iter;
 
 use crate::citing;
@@ -1172,17 +1173,15 @@ pub fn inspected(
     out
 }
 
-/// The case of `inspection` that decides one claim from the lines it
-/// cites, as `inspection_holds` reads them; None where it does not hold.
-pub(super) fn inspection_case(
-    at: &ClosureClaim,
+/// Each sentence the lines a claim cites supply, as `inspection` reads
+/// them, beside the reference it is read from.
+fn inspection_cited<'a>(
+    at: &'a ClosureClaim,
     known: &Known,
     targets: &Targets,
-) -> Option<super::super::record::Inspection> {
-    let claim = known.whole(at.step, at.claim)?;
+) -> (Vec<Term>, Vec<(&'a String, Node)>) {
     let scope = known.scope(at.step);
     let defined = known.citing_step(at.step);
-    // Each cited sentence beside the reference it is read from.
     let mut cited: Vec<Term> = Vec::new();
     let mut from: Vec<(&String, Node)> = Vec::new();
     for r in at.refs {
@@ -1194,6 +1193,33 @@ pub(super) fn inspection_case(
             from.push((r, n));
         }
     }
+    (cited, from)
+}
+
+/// The coordinate at which `inspection` shows a claim that two pairs
+/// differ apart, from the lines it cites (`Facts::pairs_apart_at`); None
+/// where the claim says no two pairs differ or none is shown apart.
+pub(super) fn inspection_pairs_apart(
+    at: &ClosureClaim,
+    known: &Known,
+    targets: &Targets,
+) -> Option<Coordinate> {
+    let claim = known.whole(at.step, at.claim)?;
+    let (cited, _) = inspection_cited(at, known, targets);
+    Facts::of(&cited).pairs_apart_at(&term_of_node(&claim, targets))
+}
+
+/// The case of `inspection` that decides one claim from the lines it
+/// cites, as `inspection_holds` reads them; None where it does not hold.
+pub(super) fn inspection_case(
+    at: &ClosureClaim,
+    known: &Known,
+    targets: &Targets,
+) -> Option<super::super::record::Inspection> {
+    let claim = known.whole(at.step, at.claim)?;
+    let scope = known.scope(at.step);
+    let defined = known.citing_step(at.step);
+    let (cited, from) = inspection_cited(at, known, targets);
     Some(
         match Facts::of(&cited).case(&term_of_node(&claim, targets))? {
             inspection::Case::OneOf { fact, range } => {
@@ -1215,7 +1241,7 @@ pub(super) fn inspection_case(
             }
             inspection::Case::Prime => Inspection::Prime,
             inspection::Case::Empty => Inspection::Empty,
-            inspection::Case::Member => Inspection::Member,
+            inspection::Case::Member { apart } => Inspection::Member { apart },
             inspection::Case::Size => Inspection::Size,
             inspection::Case::TakenSize { kept } => Inspection::TakenSize { kept },
             inspection::Case::Taken { kept } => Inspection::Taken { kept },

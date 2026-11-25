@@ -1134,7 +1134,7 @@ impl<'a> Proof<'a> {
                 )],
                 super::super::doc::LeanType::Prop,
             )),
-            Inspection::Member => simp_call("simp", equations),
+            Inspection::Member { .. } => simp_call("simp", equations),
             Inspection::Size => {
                 let mut rules =
                     lemma_rules(&["Set.ncard_insert_of_notMem", "Set.ncard_singleton"]);

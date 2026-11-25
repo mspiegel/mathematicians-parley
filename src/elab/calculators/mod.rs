@@ -188,15 +188,6 @@ impl Oracle for Ask<'_, '_> {
     }
 }
 
-/// Whether an equation of closed terms holds, as `arithmetic` works it
-/// out; None where it does not work it out.
-fn closed_equal(equation: &Term) -> Option<bool> {
-    match field::decide_closed(equation) {
-        Built(Verdict::Holds(holds)) => Some(holds),
-        _ => None,
-    }
-}
-
 /// Whether `claim` is the word `word` is the kernel form of: the same tree,
 /// where each letter of the word's record, read as a set variable's class,
 /// stands for any term.

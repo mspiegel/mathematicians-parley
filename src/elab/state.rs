@@ -23,6 +23,7 @@ use crate::formula::notation_id::{LiteralId, NotationId, Spelling};
 use crate::formula::symbol::Symbol;
 use crate::formula::{Grammar, Node, Sorts};
 use crate::matching::{binding_context, Defined, FxIndexMap};
+use crate::methods::pairs::Coordinate;
 use crate::mm::kernel::{match_term, term_of, FloatLabels, Term, VarSet};
 use crate::mm::library::{render, Layered, Signature};
 use crate::mm::spell::{Binds, Builder, Proof};
@@ -457,6 +458,10 @@ pub struct Elaborator<'a> {
     /// (`CheckedTheorem::combinations`); None outside one, or of a reason
     /// that is no `algebra`.
     pub reason_made: Option<AlgebraMade>,
+    /// While a reason is built, the coordinate the checker found its claim
+    /// that two pairs differ apart at (`CheckedTheorem::pairs_apart`); None
+    /// outside one, or of a claim that says no two pairs differ.
+    pub reason_apart: Option<Coordinate>,
     /// `reason_divided` while a calculator or the normaliser asks a
     /// denominator's `≠ 0` (`not_zero_named`, `Oracle::nonzero`), which
     /// `divisor_apart` proves it by; None otherwise, where a membership
@@ -655,6 +660,7 @@ impl<'a> Elaborator<'a> {
             reason_held: None,
             reason_defines: None,
             reason_made: None,
+            reason_apart: None,
             divided: None,
             beyond_once: 0,
             sorts: BTreeSet::new(),

@@ -135,15 +135,6 @@ struct Reducible {
     prime: u64,
 }
 
-/// Whether an equation of closed real terms holds, as `real arithmetic`
-/// decides it; None where it does not decide it.
-fn real_equal(equation: &Term) -> Option<bool> {
-    match reals::decide_closed(equation) {
-        Built(Verdict::Holds(holds)) => Some(holds),
-        _ => None,
-    }
-}
-
 /// The first monomial of `p`, in the order the polynomial holds them,
 /// holding a root of a prime to the power 2 or more.
 fn reducible(p: &Poly, el: &Elaborator) -> Option<Reducible> {

@@ -637,7 +637,7 @@ impl<'a> Elaborator<'a> {
             return Ok(p);
         }
         if let Some(pairs) = pairs::relation(&said) {
-            return self.closed_pairs(&pairs, term, scope, facts, what, step);
+            return self.closed_pairs(&pairs, scope, facts, what, step);
         }
         if let Built(p) = self.prove_numeral(term, scope, facts)? {
             return Ok(p);
@@ -659,11 +659,10 @@ impl<'a> Elaborator<'a> {
 
     /// Two pairs of closed terms, compared coordinate by coordinate
     /// (`METHODS.md`, Pairs): both coordinates' equations, or the
-    /// difference at the first coordinate whose equation is false.
+    /// difference at the coordinate the checker found apart.
     pub(super) fn closed_pairs(
         &mut self,
         pairs: &PairRelation,
-        term: &Rpn,
         scope: &Rpn,
         facts: &Facts,
         what: &str,
@@ -677,8 +676,13 @@ impl<'a> Elaborator<'a> {
             }
             return Ok(self.pairs_equal(pairs, scope, &proved[0], &proved[1]));
         }
-        let Some(at) = pairs.apart_at(&mut closed_equal) else {
-            return Err(self.unshown(term, what));
+        // The coordinate the checker found the pairs apart at
+        // (`CheckedTheorem::pairs_apart`).
+        let Some(at) = self.reason_apart else {
+            return Err(self.defect(
+                self.at,
+                format!("{what}, which the checker recorded no coordinate apart of"),
+            ));
         };
         let denial = self.rpn(&pairs.denial(at));
         let apart = self.closed_fact(&denial, scope, facts, what, step)?;

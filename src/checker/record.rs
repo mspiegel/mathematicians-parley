@@ -801,8 +801,10 @@ pub enum Inspection {
     Prime,
     /// That nothing is in ∅.
     Empty,
-    /// A membership of a set listed in full, or its denial.
-    Member,
+    /// A membership of a set listed in full, or its denial. Of a pair said
+    /// not to be in it, `apart` says of each listed member, in the list's
+    /// order, the coordinate it differs from the pair at; empty otherwise.
+    Member { apart: Vec<Option<Coordinate>> },
     /// The size of a set listed in full.
     Size,
     /// The size of a set taken by a property from a set listed in full;
