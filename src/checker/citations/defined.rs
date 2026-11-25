@@ -438,18 +438,29 @@ pub fn domains_read(
             // it cites, which the build reads as its functions on their
             // domain where they are applied.
             let names = defines_read.get(&reason.just.line);
+            // The defines a theorem of the file the reason cites is stated
+            // over, which its statement is read with (`sorts::stated_over`).
+            let mut over: Vec<String> = reason
+                .just
+                .cited_item()
+                .map(|item| sorts::stated_over(thm, scopes, &thm.names.full(&item)))
+                .unwrap_or_default();
+            // A theorem of another file stated over a recursion speaks of
+            // the citing proof's own recursion the check found the same
+            // (`recursions_met`).
+            if let Some(read) = cited(reason, library, known) {
+                over.extend(read.recursions.into_values());
+            }
             let cites = |f: &Defined| {
                 f.label.as_ref().is_some_and(|l| {
                     reason.just.refs.contains(l)
                         || reason.just.defined.as_ref() == Some(l)
+                        || over.contains(l)
                 })
             };
             let used: Vec<Defined> = functions
                 .iter()
-                .filter(|f| {
-                    names.is_some_and(|n| n.contains(&f.name))
-                        || (f.recursive && cites(f))
-                })
+                .filter(|f| names.is_some_and(|n| n.contains(&f.name)) || cites(f))
                 .cloned()
                 .collect();
             // A recursion's functions are read as functions on their domain
@@ -469,8 +480,16 @@ pub fn domains_read(
                 continue;
             };
             let parts = known.read_out_parts(reason, library);
+            let mut letters = super::super::library::introduced(known, step);
+            // A claim said of every member of a number system introduces
+            // its letter there, k of "for all k ∈ ℕ₀, F(k + 2) = …".
+            if let Some((letter, system)) = citing::claimed_member(&claim, known.env.g)
+                .and_then(|(member, _)| citing::introduction(&member))
+            {
+                letters.insert(letter, system);
+            }
             let given = DomainGiven {
-                letters: super::super::library::introduced(known, step),
+                letters,
                 typed: typed_in_scope(known, step),
             };
             // What the lines the reason cites say, which the membership rule

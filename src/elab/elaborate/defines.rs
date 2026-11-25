@@ -3,7 +3,8 @@
 use std::mem;
 
 use super::*;
-use crate::checker::record::{DefineSide, DomainSaid, Facing};
+use crate::checker::record::{AppliedDomain, DefineSide, DomainSaid, Facing};
+use crate::elab::tables::RecordedLetter;
 use crate::mm::spell::Binds;
 
 impl<'a> Elaborator<'a> {
@@ -370,81 +371,111 @@ impl<'a> Elaborator<'a> {
         // What the reason may rest on, as the search is offered it.
         let held = &self.in_hand(held);
         for entry in entries {
-            // An argument holding a letter a binder in the line gives, a
-            // sum's index, has no kernel term outside that binder.
-            if !entry
+            // A letter the claim's binder gives stands for the setvar the
+            // build gave it there (`binder_var`); one with neither name, a
+            // sum's index outside its sum, has no kernel term here.
+            let mut added = Vec::new();
+            for n in entry.arg.names() {
+                if self.names.contains_key(n.as_str()) {
+                    continue;
+                }
+                let Some(v) = self.bound_as.get(n.as_str()).cloned() else {
+                    break;
+                };
+                self.names.insert(n.to_string(), t!(v, "cv"));
+                added.push(n.to_string());
+            }
+            let readable = entry
                 .arg
                 .names()
                 .iter()
-                .all(|n| self.names.contains_key(n.as_str()))
-            {
-                continue;
+                .all(|n| self.names.contains_key(n.as_str()));
+            let proof = match readable {
+                true => self.entry_proof(&entry, at, domain, scope, held),
+                false => Ok(None),
+            };
+            for n in &added {
+                self.names.shift_remove(n);
             }
-            if self.term(&entry.arg)? != *at {
-                continue;
-            }
-            match &entry.said {
-                DomainSaid::Shown { system, shown } => {
-                    let Some(member) = self
-                        .derived_membership_as(None, at, *system, shown, scope, held)?
-                    else {
-                        continue;
-                    };
-                    let Some(label) = domain.alone().map(String::from) else {
-                        continue;
-                    };
-                    if let Built(carried) = self.carried_within(
-                        at,
-                        system.label(),
-                        &t!(label),
-                        member,
-                        scope,
-                    )? {
-                        return Ok(Some(carried));
-                    }
-                }
-                DomainSaid::Line(place) => {
-                    let wanted = t!(at, domain, "wcel");
-                    if let Some(p) =
-                        self.placed_proof(place, None, &wanted, held, scope, held)?
-                    {
-                        return Ok(Some(p));
-                    }
-                }
-                // The letter's introduction says it once, kept as the
-                // scope there holds it (`introduced_held`).
-                DomainSaid::Introduced(_) => {
-                    if !entry.arg.is_name() {
-                        continue;
-                    }
-                    let letter = entry.arg.text.to_string();
-                    if let Some(p) =
-                        self.introduced_held(at, &letter, domain, scope, held)?
-                    {
-                        return Ok(Some(p));
-                    }
-                }
-                // One of the step's requires lines, as it holds it.
-                DomainSaid::Requires { line } => {
-                    let Some(step) = self.step_now.and_then(|i| self.thm.steps.get(i))
-                    else {
-                        continue;
-                    };
-                    let Some(r) = self.requires_line(step, *line) else {
-                        continue;
-                    };
-                    let said = self.claim_of(&r.fact)?;
-                    if said != t!(at, domain, "wcel") {
-                        continue;
-                    }
-                    if let Some(p) = self.held(held, &said, scope)? {
-                        return Ok(Some(p));
-                    }
-                }
-                DomainSaid::Member | DomainSaid::SumRange | DomainSaid::LimitIndex => {}
+            if let Some(p) = proof? {
+                return Ok(Some(p));
             }
         }
         Ok(None)
+    }
+
+    /// ( scope -> at ∈ domain ) by one entry of `domains_read`, where its
+    /// argument is `at`; None otherwise.
+    fn entry_proof(
+        &mut self,
+        entry: &AppliedDomain,
+        at: &Rpn,
+        domain: &Rpn,
+        scope: &Rpn,
+        held: &Facts,
+    ) -> Checked<Option<Proof>> {
+        if self.term(&entry.arg)? != *at {
+            return Ok(None);
+        }
+        let wanted = t!(at, domain, "wcel");
+        match &entry.said {
+            DomainSaid::Shown { system, shown } => {
+                let Some(member) =
+                    self.derived_membership_as(None, at, *system, shown, scope, held)?
+                else {
+                    return Ok(None);
+                };
+                let Some(label) = domain.alone().map(String::from) else {
+                    return Ok(None);
+                };
+                Ok(self
+                    .carried_within(at, system.label(), &t!(label), member, scope)?
+                    .built())
+            }
+            DomainSaid::Line(place) => {
+                self.placed_proof(place, None, &wanted, held, scope, held)
+            }
+            // The letter's introduction says it once, kept as the scope
+            // there holds it (`introduced_held`); where it says a system
+            // inside the domain, n ∈ ℕ of a define on ℕ₀, carried up to it
+            // from the letter's system as the record has it.
+            DomainSaid::Introduced(place) => {
+                if !entry.arg.is_name() {
+                    return Ok(None);
+                }
+                let letter = entry.arg.text.to_string();
+                if place.implied.is_none() {
+                    return self.introduced_held(at, &letter, domain, scope, held);
+                }
+                let Some(RecordedLetter::Number(system)) =
+                    self.recorded_letter(&letter)
+                else {
+                    return Ok(None);
+                };
+                let set = t!(system.label());
+                Ok(self
+                    .letter_within(at, &letter, &set, domain, scope, held)?
+                    .built())
+            }
+            // One of the step's requires lines, as it holds it.
+            DomainSaid::Requires { line } => {
+                let Some(step) = self.step_now.and_then(|i| self.thm.steps.get(i))
+                else {
+                    return Ok(None);
+                };
+                let Some(r) = self.requires_line(step, *line) else {
+                    return Ok(None);
+                };
+                let said = self.claim_of(&r.fact)?;
+                if said != wanted {
+                    return Ok(None);
+                }
+                self.held(held, &said, scope)
+            }
+            // The claim's member, which the scope under its binder holds.
+            DomainSaid::Member => self.held(held, &wanted, scope),
+            DomainSaid::SumRange | DomainSaid::LimitIndex => Ok(None),
+        }
     }
 
     /// ( where -> at ∈ domain ) for the argument of a function a define lets

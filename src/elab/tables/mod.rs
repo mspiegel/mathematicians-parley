@@ -34,7 +34,8 @@ use crate::mm::Rpn;
 use crate::outcome::{Built, Checked, Declined, Problem, Route};
 use crate::rules::{self, lookup, numeral_label, System};
 use crate::{binds, citing, pf, t, take};
-use introduced::{Holds, RecordedLetter};
+use introduced::Holds;
+pub(in crate::elab) use introduced::RecordedLetter;
 
 mod implied;
 mod introduced;

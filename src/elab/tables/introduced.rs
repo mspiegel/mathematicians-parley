@@ -721,7 +721,7 @@ impl<'a> Elaborator<'a> {
     /// `said ∈ system` for a letter introduced in `set`, from the scope's
     /// copy of its introducing line (`introduced_held`), carried up `WITHIN`
     /// one lemma at a time.
-    pub(super) fn letter_within(
+    pub(in crate::elab) fn letter_within(
         &mut self,
         said: &Rpn,
         letter: &str,
