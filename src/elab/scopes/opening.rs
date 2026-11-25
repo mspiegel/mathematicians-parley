@@ -744,6 +744,7 @@ impl<'a> Elaborator<'a> {
             proof: None,
             parts: IndexMap::new(),
             by_part: None,
+            last_meetings: Vec::new(),
         };
         match step.just.head.method() {
             Some(Method::Contradiction) => {
@@ -1113,6 +1114,7 @@ impl<'a> Elaborator<'a> {
                     scope,
                     facts,
                     ended_by: None,
+                    by_block: None,
                 },
             );
         }
@@ -1145,6 +1147,7 @@ impl<'a> Elaborator<'a> {
                         scope: block.scope.clone(),
                         facts: block.facts.clone(),
                         ended_by: end.ended_by,
+                        by_block: end.by_block.clone(),
                     },
                 );
             }
@@ -1164,6 +1167,7 @@ impl<'a> Elaborator<'a> {
                     scope: done.outer.clone(),
                     facts: done.outside.clone(),
                     ended_by: Some(done.owner.just.line),
+                    by_block: done.by_part.map(|_| done.last_meetings.clone()),
                 },
             );
         }

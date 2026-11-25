@@ -22,6 +22,7 @@ use crate::corpus::{proof, written_text, FileScope, Item, Record, Step, Theorem}
 use crate::formula::notation_id::{LiteralId, NotationId, Spelling};
 use crate::formula::symbol::Symbol;
 use crate::formula::{Grammar, Node, Sorts};
+use crate::matching::Meeting;
 use crate::matching::{binding_context, Defined, FxIndexMap};
 use crate::methods::pairs::Coordinate;
 use crate::mm::kernel::{match_term, term_of, FloatLabels, Term, VarSet};
@@ -190,6 +191,10 @@ pub struct Block {
     /// whose part it is and the part. Its `owner` then stands in for that
     /// step, with the `by` method and the openers after the line.
     pub by_part: Option<ByPart>,
+    /// For a `proof` block, how its last step meets what the block owes,
+    /// one meeting for each part of its "and", as the checker recorded it
+    /// (`CheckedTheorem::ends_met`); empty until the block closes.
+    pub last_meetings: Vec<Meeting>,
 }
 
 /// The part of a block whose `by` line opened a block of its own.
@@ -230,6 +235,12 @@ pub struct PartEnd {
     /// (`CheckedTheorem::ends_met`); None for a part that ends on what it
     /// assumes.
     pub ended_by: Option<usize>,
+    /// Where the part ends on a block its `by` line opened, how that block's
+    /// last step meets what the part owes (`Block::last_meetings`): the
+    /// block hands up what its last line says, over the bound letters the
+    /// build chose inside it, and the part's end carries it to the instance
+    /// (`Elaborator::end_met`). None for any other part.
+    pub by_block: Option<Vec<Meeting>>,
 }
 
 /// A claim and its denial, which a block or a case closes on (`pm2.21dd`):

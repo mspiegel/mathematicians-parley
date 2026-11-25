@@ -4,7 +4,7 @@ use std::mem;
 
 use super::*;
 use crate::checker::record::{OrderFact, Unfolding};
-use crate::matching::Meeting;
+use crate::matching::{Meeting, Tree};
 
 impl<'a> Elaborator<'a> {
     /// Use the lemma of the sentence the checker read the citation as
@@ -793,16 +793,32 @@ impl<'a> Elaborator<'a> {
         if reached == *term {
             return Ok(Built(proof));
         }
-        let alike = take!(self.same(
-            &self.to_term(&reached),
-            &self.to_term(term),
+        // How the chain's ends meet the claim, as the checker recorded it
+        // (`CheckedTheorem::calculation_ends`): a listed set's members in
+        // another order, a distance's ends the other way round.
+        let Some(met) = self.checked.calculation_ends.get(&step.just.line).cloned()
+        else {
+            return Err(self.defect(
+                step.line,
+                "the checker recorded no meeting of the chain's ends with the claim",
+            ));
+        };
+        let facts = self.in_hand(facts);
+        match self.met_carried(
+            &reached,
+            proof,
+            term,
+            &met,
+            Tree::First,
             scope,
-            facts,
-            Some(step)
-        )?);
-        Ok(Built(
-            pf!(self.b; scope, reached, term, proof, alike, "mpbid"),
-        ))
+            &facts,
+        )? {
+            Some(carried) => Ok(Built(carried)),
+            None => Err(self.defect(
+                step.line,
+                "the chain's ends do not meet the claim as the checker recorded",
+            )),
+        }
     }
 
     /// A congruence's modulus and the two terms whose difference it divides,

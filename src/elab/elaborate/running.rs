@@ -636,43 +636,35 @@ impl<'a> Elaborator<'a> {
             .expect("the last line");
         let mut proof = held.proof;
         // The last line says it with the names, the statement with what they
-        // name; the standard form reads the two as one.
+        // name: carried to the statement as the checker recorded the proof's
+        // last step meets it (`CheckedTheorem::ends_met`).
         let said = held.claim;
-        // Three points in no order, named in another order than the
-        // statement's, are carried to its order as a cited line is.
-        if said != goal && self.reorders(&said, &goal) {
-            proof = match self.reached(&proof, &said, &goal, &scope, &facts)? {
+        if said != goal {
+            let number = last.strip_suffix(" by").unwrap_or(&last);
+            let meetings = self
+                .thm
+                .steps
+                .iter()
+                .find(|s| number_of(s) == number)
+                .and_then(|s| self.checked.ends_met.get(&s.just.line))
+                .cloned();
+            let Some(meetings) = meetings else {
+                return Err(self.unreached(
+                    self.thm.line,
+                    "the checker recorded no meeting of the last step with the statement",
+                ));
+            };
+            proof = match self
+                .ended_as_met(&said, proof, &goal, &meetings, &scope, &facts)?
+            {
                 Some(p) => p,
                 None => {
                     return Err(self.defect(
                         self.thm.line,
-                        "the last step names the statement's points in an order \
-                         the build cannot reach"
-                            .to_string(),
+                        "the last step does not say what the theorem states",
                     ));
                 }
             };
-        } else if said != goal {
-            let alike = self.same(
-                &self.to_term(&said),
-                &self.to_term(&goal),
-                &scope,
-                &facts,
-                None,
-            )?;
-            let alike = match alike {
-                Built(p) => p,
-                Declined(d) => {
-                    return Err(self.defect(
-                        self.thm.line,
-                        format!(
-                            "the last step does not say what the theorem states: {}",
-                            self.say(&d)
-                        ),
-                    ));
-                }
-            };
-            proof = pf!(self.b; scope, said, goal, proof, alike, "mpbid");
         }
         for close in closers.iter().rev() {
             proof = self.close(close, proof, &goal)?;
@@ -778,6 +770,7 @@ impl<'a> Elaborator<'a> {
             scope: scope.clone(),
             facts: ended,
             ended_by: Some(step.just.line),
+            by_block: None,
         };
         // A case ending on the claim written another way, |OP|² for
         // |PO|², is carried to the claim here, while the case's

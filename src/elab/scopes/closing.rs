@@ -47,6 +47,16 @@ impl<'a> Elaborator<'a> {
                 let held = self
                     .line_written(&last, &self.lines)
                     .expect("the block's last line");
+                // How the block's last step meets what the block owes, as
+                // the checker recorded it (`CheckedTheorem::ends_met`).
+                block.last_meetings = self
+                    .thm
+                    .steps
+                    .iter()
+                    .find(|s| number_of(s) == last)
+                    .and_then(|s| self.checked.ends_met.get(&s.just.line))
+                    .cloned()
+                    .unwrap_or_default();
                 let owed = owed.expect("a proof block's goal");
                 let made = self.close_proof_block(block, &held, &inside, &owed)?;
                 closers.truncate(block.opened_at);
@@ -547,17 +557,36 @@ impl<'a> Elaborator<'a> {
         // carries it there, as it carries a step's claim (`close_induction`,
         // `end_met`).
         let want = owed.clone();
-        let (mut proof, mut said, as_said) =
-            match self.respelt(&proof, &said, &want, &scope)? {
-                Some(proof) => (proof, want, false),
-                None if block.by_part.is_some() => (proof, said, true),
-                None => {
-                    return Err(self.defect(
-                        step.line,
-                        "the block does not reach what it claims of the name it fixed",
-                    ))
-                }
+        // A block a part's `by` line opened hands up what its last line
+        // says, with how that meets what the part owes (`last_meetings`),
+        // and the part's end carries it there under the part's own scope
+        // (`end_met`): a membership the block's own letters hold stands only
+        // inside it. Any other block carries its last line to what it owes
+        // as the record says the two meet.
+        let meetings = &block.last_meetings;
+        let facts = self.in_hand(&block.facts);
+        let carried =
+            match (block.by_part.is_some(), meetings.is_empty() && said != want) {
+                (true, _) | (false, true) => None,
+                (false, false) => self.ended_as_met(
+                    &said,
+                    proof.clone(),
+                    &want,
+                    meetings,
+                    &scope,
+                    &facts,
+                )?,
             };
+        let (mut proof, mut said, as_said) = match carried {
+            Some(proof) => (proof, want, false),
+            None if block.by_part.is_some() => (proof, said, true),
+            None => {
+                return Err(self.defect(
+                    step.line,
+                    "the block does not reach what it claims of the name it fixed",
+                ))
+            }
+        };
         for (i, (OpenerLayer { how, what, over }, outer)) in
             layers.iter().zip(scopes.iter()).enumerate().rev()
         {
@@ -602,7 +631,10 @@ impl<'a> Elaborator<'a> {
                 }
             }
         }
-        if as_said {
+        // A block a part's `by` line opened gives back what it proved, the
+        // part's instance over the letters the build chose inside it, which
+        // the part's end carries to the instance (`end_met`).
+        if as_said || block.by_part.is_some() {
             return Ok((said, proof));
         }
         Ok((claim, proof))
@@ -684,6 +716,20 @@ impl<'a> Elaborator<'a> {
         let meetings = end
             .ended_by
             .and_then(|line| self.checked.ends_met.get(&line));
+        // A part its `by` line opened a block for ends on what that block's
+        // last line says under the block's openers, carried as the record
+        // says the last line meets what the part owes.
+        if let Some(meetings) = end.by_block.clone() {
+            let facts = self.in_hand(&end.facts);
+            return self.handed_up_as_met(
+                &end.claim,
+                end.proof.clone(),
+                want,
+                &meetings,
+                &end.scope,
+                &facts,
+            );
+        }
         let Some(meetings) = meetings.cloned() else {
             return Err(self.unreached(
                 end.ended_by.unwrap_or_default(),
@@ -691,29 +737,94 @@ impl<'a> Elaborator<'a> {
             ));
         };
         let facts = self.in_hand(&end.facts);
-        // The end is each meeting's first tree. An end of several parts met
-        // each its own way is carried whole: with identity elements dropped
-        // where one met so, and otherwise as one fact spelt otherwise.
-        match meetings.as_slice() {
-            [met] => self.met_carried(
-                &end.claim,
-                end.proof.clone(),
-                want,
-                met,
-                Tree::First,
-                &end.scope,
-                &facts,
-            ),
-            many if many.iter().any(|m| !m.identities.is_empty()) => {
-                self.tidied(&end.proof, &end.claim, want, &end.scope, &facts)
+        self.ended_as_met(
+            &end.claim,
+            end.proof.clone(),
+            want,
+            &meetings,
+            &end.scope,
+            &facts,
+        )
+    }
+
+    /// ( scope -> want ) from `proof` of `said`, what a block a part's `by`
+    /// line opened hands up, carried to the part's instance as the record
+    /// says the block's last line meets what the part owes (`meetings`):
+    /// where it meets with identity elements dropped, each side without
+    /// them (`tidied`), the two over the bound letters each chose
+    /// (`renaming`), and the instance's put back; where it meets as written,
+    /// over the bound letters alone; and otherwise as one fact spelt
+    /// otherwise (`same`). None where the carry does not reach it.
+    fn handed_up_as_met(
+        &mut self,
+        said: &Rpn,
+        proof: Proof,
+        want: &Rpn,
+        meetings: &[Meeting],
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        if said == want {
+            return Ok(Some(proof));
+        }
+        let across = |me: &mut Self, from: &Rpn, proof: Proof, to: &Rpn| {
+            if from == to {
+                return Ok(Some(proof));
             }
-            _ => self.spelt_otherwise(
-                &end.claim,
-                end.proof.clone(),
-                want,
-                &end.scope,
-                &facts,
-            ),
+            let Some(same) = me.renaming(&me.to_term(from), &me.to_term(to))? else {
+                return Ok(None);
+            };
+            Ok(Some(me.b.ap(
+                "sylib",
+                &binds! {"ph" => scope, "ps" => from, "ch" => to},
+                &[&proof, &same],
+            )))
+        };
+        if meetings.iter().any(|m| !m.identities.is_empty()) {
+            let said_bare = self.rpn(&self.without_identities(&self.to_term(said)));
+            let want_bare = self.rpn(&self.without_identities(&self.to_term(want)));
+            let Some(bare) = self.tidied(&proof, said, &said_bare, scope, facts)?
+            else {
+                return Ok(None);
+            };
+            let Some(renamed) = across(self, &said_bare, bare, &want_bare)? else {
+                return Ok(None);
+            };
+            return self.tidied(&renamed, &want_bare, want, scope, facts);
+        }
+        if meetings.iter().all(Meeting::as_written) {
+            return across(self, said, proof, want);
+        }
+        self.spelt_otherwise(said, proof, want, scope, facts)
+    }
+
+    /// ( scope -> want ) from `proof` of `said`, what a step ending a part
+    /// or a block says, carried to what it owes as the checker recorded the
+    /// two meet (`meetings`, one for each part of its "and", `said` the first
+    /// tree of each). An end of several parts met each its own way is
+    /// carried whole: with identity elements dropped where one met so, and
+    /// otherwise as one fact spelt otherwise. None where the carry does not
+    /// reach it.
+    pub(in crate::elab) fn ended_as_met(
+        &mut self,
+        said: &Rpn,
+        proof: Proof,
+        want: &Rpn,
+        meetings: &[Meeting],
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        if said == want {
+            return Ok(Some(proof));
+        }
+        match meetings {
+            [met] => {
+                self.met_carried(said, proof, want, met, Tree::First, scope, facts)
+            }
+            many if many.iter().any(|m| !m.identities.is_empty()) => {
+                self.tidied(&proof, said, want, scope, facts)
+            }
+            _ => self.spelt_otherwise(said, proof, want, scope, facts),
         }
     }
 
@@ -839,25 +950,24 @@ impl<'a> Elaborator<'a> {
             ));
         };
         // A case may write its disjunct another way, `0 = b(k)` for
-        // `b(k) = 0`, as the record's meeting says; the line is carried
-        // across to the cases' spelling.
-        let disjunction = if split_said == wanted {
-            held
-        } else {
-            let alike = self.same(
-                &self.to_term(&split_said),
-                &self.to_term(&wanted),
-                scope,
-                &block.outside,
-                Some(step),
-            )?;
-            let Built(alike) = alike else {
-                return Err(self.unreached(
-                    step.line,
-                    "the line the cases split does not meet the cases as the checker recorded",
-                ));
-            };
-            pf!(self.b; scope, split_said, wanted, held, alike, "mpbid")
+        // `b(k) = 0`, as the record's meeting says (`CasesSplit::meeting`,
+        // the cases' disjunction its first tree and the line its second);
+        // the line is carried across to the cases' spelling by it.
+        let outside = self.in_hand(&block.outside);
+        let Some(disjunction) = self.met_carried(
+            &split_said,
+            held,
+            &wanted,
+            &split.meeting,
+            Tree::Second,
+            scope,
+            &outside,
+        )?
+        else {
+            return Err(self.unreached(
+                step.line,
+                "the line the cases split does not meet the cases as the checker recorded",
+            ));
         };
         let proof = self.b.ap(
             "mpjaodan",
@@ -881,28 +991,17 @@ impl<'a> Elaborator<'a> {
         let step = &block.owner;
         let scope = &block.outer;
         // A base part and a step part, as the checker holds.
-        let PartEnd {
-            claim: base_claim,
-            proof: base,
-            scope: beneath,
-            facts: outside,
-            ..
-        } = block
+        let base_end = block
             .parts
             .get(&0)
             .expect("an induction's base part")
             .clone();
-        let PartEnd {
-            claim: step_claim,
-            proof: stepped,
-            scope: under,
-            facts: inside,
-            ..
-        } = block
+        let step_end = block
             .parts
             .get(&1)
             .expect("an induction's step part")
             .clone();
+        let under = step_end.scope.clone();
         let name = block.over.clone().unwrap_or_default();
         let general = t!(block.base.clone().unwrap_or_default(), "cv");
         let Some(variable) = block.variable.clone() else {
@@ -1034,14 +1133,9 @@ impl<'a> Elaborator<'a> {
         // What an identity element asks, x ∈ ℂ, is answered from what the
         // induction's own lines name and nothing else in scope.
         let allowed = Some(self.named(step, true));
-        let base = self.resting_on(allowed.clone(), |me| {
-            let outside = me.in_hand(&outside);
-            me.reached(&base, &base_claim, &claimed, &beneath, &outside)
-        })?;
-        let stepped = self.resting_on(allowed, |me| {
-            let inside = me.in_hand(&inside);
-            me.reached(&stepped, &step_claim, &reached, &under, &inside)
-        })?;
+        let base =
+            self.resting_on(allowed.clone(), |me| me.end_met(&base_end, &claimed))?;
+        let stepped = self.resting_on(allowed, |me| me.end_met(&step_end, &reached))?;
         let Some(stepped) = stepped else {
             return Err(
                 self.defect(step.line, "the step does not reach the next instance")
