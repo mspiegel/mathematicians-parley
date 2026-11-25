@@ -1419,10 +1419,26 @@ pub(super) fn recursion_equation(
 /// `recursion_equation` reads it: the conditions passed to reach it, which
 /// side of the equation is the sequence's value, and how the value the
 /// define gives meets the other side; or what is wrong with the claim.
-pub(super) struct RecursionTaken {
+pub(in crate::checker) struct RecursionTaken {
     pub(super) passed: Vec<Passed>,
     pub(super) turned: bool,
     pub(super) meeting: Option<Meeting>,
+    /// The sequence whose value the define gives, F of F(n + 1).
+    pub(in crate::checker) name: String,
+    /// Its argument as the claim writes it, n + 1.
+    pub(in crate::checker) arg: Node,
+    /// The index the step rule is taken at, n of F(n + 1); None at 0, the
+    /// start.
+    pub(in crate::checker) index: Option<IndexFact>,
+}
+
+/// The index a recursion's step rule is taken at, with the fact among the
+/// step's that says it is in the domain.
+pub(in crate::checker) struct IndexFact {
+    /// n.
+    pub(in crate::checker) index: Node,
+    /// n ∈ ℕ₀.
+    pub(in crate::checker) fact: Node,
 }
 
 /// `recursion_equation`, with the case the claim takes where it is right.
@@ -1471,21 +1487,28 @@ pub(super) fn recursion_taken(
             ));
             continue;
         };
-        if let Some(index) = &index {
-            let said_in = facts.iter().any(|f| {
-                f.notation() == MEMBERSHIP
-                    && f.children.len() == 2
-                    && known.alike(&f.children[0], index)
-                    && f.children[1].text == said.domain
-            });
-            if !said_in {
-                why = Some(format!(
-                    "no line it cites says the index is in {}",
-                    said.domain
-                ));
-                continue;
+        let index_in = match &index {
+            None => None,
+            Some(index) => {
+                let said_in = facts.iter().find(|f| {
+                    f.notation() == MEMBERSHIP
+                        && f.children.len() == 2
+                        && known.alike(&f.children[0], index)
+                        && f.children[1].text == said.domain
+                });
+                let Some(fact) = said_in else {
+                    why = Some(format!(
+                        "no line it cites says the index is in {}",
+                        said.domain
+                    ));
+                    continue;
+                };
+                Some(IndexFact {
+                    index: index.clone(),
+                    fact: fact.clone(),
+                })
             }
-        }
+        };
         match case_taken(&term, facts, wrappers, known) {
             Case::Unsaid(reason) => {
                 why = Some(reason.to_string());
@@ -1497,6 +1520,9 @@ pub(super) fn recursion_taken(
                         passed,
                         turned,
                         meeting: known.alike_how(&got, other),
+                        name: name.to_string(),
+                        arg: one.children[1].clone(),
+                        index: index_in,
                     });
                 }
             }
@@ -1790,6 +1816,37 @@ pub fn define_cases(
             {
                 out.insert(link.line.line, taken);
             }
+        }
+    }
+    out
+}
+
+/// Of each step citing a define by recursion that `check_define_citation`
+/// accepts, the value it takes and the index the rule is taken at
+/// (`recursion_taken`), by the step's line.
+pub(in crate::checker) fn recursions_taken(
+    thm: &Theorem,
+    library: &Library,
+    known: &Known,
+) -> IndexMap<usize, RecursionTaken> {
+    let wrappers = wrappers(library.env);
+    let mut out = IndexMap::new();
+    for step in thm.steps.iter().filter(|s| s.just.head == Head::Define) {
+        let label = step.just.defined.as_deref().unwrap_or_default();
+        let Some((recursion, line)) = recursion_cited(thm, label) else {
+            continue;
+        };
+        let parts = known.read_out_parts(step, library);
+        if let Ok(taken) = recursion_taken(
+            &parts.claims,
+            &parts.facts,
+            &recursion,
+            line,
+            known,
+            &wrappers,
+            &library.ctx.equations,
+        ) {
+            out.insert(step.just.line, taken);
         }
     }
     out

@@ -9,14 +9,14 @@ use super::super::{doc, tactics as t};
 use super::*;
 use crate::checker::record::{AlgebraMade, Inspection, OrderFact, TakenCase};
 use crate::citing::finite::FiniteBy;
-use crate::citing::{bounds, finite, Implication};
+use crate::citing::{bounds, claimed_member, finite, Implication};
 use crate::corpus::{skeleton, DefineParts, Recursion};
 use crate::formula::Sort;
 use crate::matching::{Binding, Meeting};
 use crate::methods::pairs::Coordinate;
 use crate::notations::{
-    APPLICATION, BY_CASES, CARDINALITY, FOR_ALL, INTEGER_RANGE, JOINS, LOGICAL_NOT,
-    MAP, MEMBERSHIP, NUMERAL, SET_BUILDER,
+    BY_CASES, CARDINALITY, FOR_ALL, INTEGER_RANGE, JOINS, LOGICAL_NOT, MAP, MEMBERSHIP,
+    NUMERAL, SET_BUILDER,
 };
 use crate::{corpus, matching};
 
@@ -69,19 +69,20 @@ impl<'a> Proof<'a> {
         }
     }
 
-    /// A step citing a recursion's rule, F(k + 1) = G(k): the first of the
-    /// claim's applications of its functions, F(a), says which. At the
-    /// numeral 0 it is F's start; at any other a it is F's step at a − 1,
-    /// with a − 1 + 1 put back as a, and the arguments put in one form. A
-    /// rule by cases is taken at the case the cited lines say: an equation
-    /// its condition, `ite_eq_left`; one denied, `otherwise`, `ite_eq_right`.
-    /// Its condition is put at a first, a − 1 + 1 inside it as a, for the
-    /// cited line to match.
+    /// A step citing a recursion's rule, F(k + 1) = G(k), at the value and
+    /// index the checker took (`CheckedTheorem::recursion_steps`): F's start
+    /// at 0, and otherwise F's step at the index, `hD1.2 n h`, `h` what the
+    /// record says puts the index in the domain (`member`, the claim's
+    /// member's fact, where that is the claim's member), with the arguments
+    /// put in one form. A rule by cases is taken at the case the cited lines
+    /// say: an equation its condition, `ite_eq_left`; one denied,
+    /// `otherwise`, `ite_eq_right`.
     pub(super) fn recursion_clause(
         &self,
         cited: &CitedRecursion,
+        line: usize,
         cases: &[super::super::algebra::Cited],
-        claim: &Node,
+        member: Option<Printed>,
         writer: &Writer,
     ) -> Route<super::super::doc::Proof> {
         let (r, hyp) = (&cited.rule, &cited.hypothesis);
@@ -105,19 +106,13 @@ impl<'a> Proof<'a> {
                     .push(t::call("rw", vec![t::rules(vec![rule]), t::at_h(false)]));
             }
         }
-        let mut cancel = vec![t::forwards(t::lemma("sub_add_cancel"))];
-        if !case_rewrites.is_empty() {
-            cancel.push(t::forwards(t::lemma("add_sub_cancel_right")));
-        }
-        let applied = claim.walk().into_iter().find_map(|n| {
-            let [f, a] = n.children.as_slice() else {
-                return None;
-            };
-            let at = r.names.iter().position(|name| *name == *f.text)?;
-            (n.notation() == APPLICATION).then(|| (at, a.clone()))
-        });
-        let Some((at, arg)) = applied else {
-            return Route::no("a recursion cited for a claim of none of its functions");
+        let Some(taken) = self.rec.recursion_steps.get(&line) else {
+            return Route::no("a recursion step the checker did not record");
+        };
+        let Some(at) = r.names.iter().position(|name| *name == taken.name) else {
+            return Route::no(
+                "a recursion step of a sequence the define does not give",
+            );
         };
         let n = r.names.len();
         // The hypothesis is the starts and then the steps, joined by ∧.
@@ -126,49 +121,36 @@ impl<'a> Proof<'a> {
         let step = projection_path(at, n);
         let closed = t::call("linarith", vec![]);
         let worked = t::call("ring_nf", vec![t::at_h(true)]);
-        if arg.notation() == NUMERAL && &*arg.text == "0" {
+        let Some(index) = &taken.index else {
             return Route::Built(doc::Proof::By(Tactic::Seq(vec![
                 t::name_h(&fields(t::hyp(hyp), &start)),
                 worked,
                 closed,
             ])));
-        }
-        let a = match writer.number_fixed(&arg, super::super::templates::Num::Int) {
-            Route::Built(a) => a,
+        };
+        let i = match writer.number_fixed(&index.arg, super::super::templates::Num::Int)
+        {
+            Route::Built(i) => i,
             Route::Declined(d) => return Route::Declined(d),
         };
-        // The step at a − 1, a bracketed where it is a sum, as `a - 1`
-        // reads it.
-        let a = match a.prec() < 66 {
-            true => t::bracket(a),
-            false => a,
+        let domain = match self.domain_proof(index, member) {
+            Route::Built(p) => p,
+            Route::Declined(d) => return Route::Declined(d),
         };
-        let int = super::super::doc::LeanType::Num(super::super::templates::Num::Int);
-        let one_less = Printed::infix(
-            super::super::doc::Op::MINUS,
-            a,
-            Printed::numeral("1", int.clone()),
-            int,
-        );
         let rule = fields(t::hyp(hyp), &steps);
-        let omega =
-            super::super::tactics::by_term(doc::Proof::By(t::call("omega", vec![])));
         let at = Printed {
             kind: super::super::doc::TermKind::App {
                 head: Box::new(rule),
                 args: vec![
-                    super::super::doc::Arg::Explicit(one_less),
-                    super::super::doc::Arg::Explicit(omega),
+                    super::super::doc::Arg::Explicit(i),
+                    super::super::doc::Arg::Explicit(domain),
                 ],
                 explicit: false,
             },
             ty: None,
         };
         let at_step = fields(t::bracket(at), &step);
-        let mut tactics = vec![
-            t::name_h(&at_step),
-            t::simp_only(false, None, cancel, Some(t::at_h(false))),
-        ];
+        let mut tactics = vec![t::name_h(&at_step)];
         tactics.extend(case_rewrites);
         tactics.push(worked);
         tactics.push(closed);
@@ -340,9 +322,22 @@ impl<'a> Proof<'a> {
             Head::Define => match self.recursion_cited(reason.just) {
                 // A rule said for every n, F(n + 1) = 2F(n): said of one n.
                 Some(r) => {
-                    let (intros, body, writer) = self.peel(node);
+                    let (intros, _, writer) = self.peel(node);
                     let cases = self.cited_parts(&reason.just.from);
-                    self.recursion_clause(&r, &cases, body, &writer)
+                    // The claim's member, where it is said of every one.
+                    let member = match (
+                        claimed_member(node, self.writer.grammar),
+                        &intros[..],
+                    ) {
+                        (Some((member, _)), [_, h]) => {
+                            match cited_lines::member_fact(&member, h, &self.writer) {
+                                Route::Built(p) => Some(p),
+                                Route::Declined(d) => return Route::Declined(d),
+                            }
+                        }
+                        _ => None,
+                    };
+                    self.recursion_clause(&r, reason.just.line, &cases, member, &writer)
                         .map(|clause| match intros.is_empty() {
                             true => clause,
                             false => doc::Proof::By(Tactic::Seq(vec![
@@ -382,7 +377,7 @@ impl<'a> Proof<'a> {
                     {
                         let taken = &self.rec.define_cases[&reason.just.line];
                         let domain = self.domain_proof(
-                            &self.rec.define_domains[&reason.just.line][0].said,
+                            &self.rec.define_domains[&reason.just.line][0],
                             None,
                         );
                         match (domain, self.conditions_put(taken, node)) {
@@ -2483,7 +2478,7 @@ impl<'a> Proof<'a> {
                         let hyp = self.header_function_named(label)?;
                         let domain = self
                             .domain_proof(
-                                &self.rec.define_domains.get(&just.line)?.first()?.said,
+                                self.rec.define_domains.get(&just.line)?.first()?,
                                 None,
                             )
                             .built()?;

@@ -567,6 +567,10 @@ pub struct CheckedTheorem {
     /// (`citations::domains_read`). A backend writing the define out at the
     /// argument proves the membership so.
     pub domains_read: IndexMap<usize, Vec<AppliedDomain>>,
+    /// Of each step citing a define by recursion, the value it takes and
+    /// the index the step rule is taken at, with what says the index is in
+    /// the domain (`citations::recursion_steps`). By the step's line.
+    pub recursion_steps: IndexMap<usize, RecursionStep>,
     /// Each step and requires line the checker reads at a member of its
     /// claim's "for all" (`SYNTAX.md`, a step said of every member;
     /// `citing::at_a_member`), by the line of its justification, with the
@@ -1262,6 +1266,20 @@ pub struct AppliedDomain {
     pub said: DomainSaid,
 }
 
+/// The value a step citing a define by recursion takes
+/// (`CheckedTheorem::recursion_steps`): F(n + 1) by the step rule at n.
+#[derive(Clone, Debug)]
+pub struct RecursionStep {
+    /// The sequence, F.
+    pub name: String,
+    /// Its argument as the claim writes it, n + 1.
+    pub arg: Node,
+    /// The index the step rule is taken at, n, as an application of the
+    /// rule at it whose argument is in the domain; None at 0, where the
+    /// start gives the value.
+    pub index: Option<AppliedDomain>,
+}
+
 /// What says a define's argument is in the define's domain
 /// (`CheckedTheorem::define_domains`).
 #[derive(Clone, Debug)]
@@ -1271,6 +1289,9 @@ pub enum DomainSaid {
     /// The `let` line introducing the argument, a letter, says it: said
     /// once, which a step rests on without citing the line.
     Introduced(FirstAt),
+    /// One of the step's own requires lines says it, by its place among
+    /// them, counted from 0.
+    Requires { line: usize },
     /// The claim is said of every member of a set inside the domain, and the
     /// argument is the member: `for all j ∈ {1, …, m}` over a define on ℕ.
     Member,

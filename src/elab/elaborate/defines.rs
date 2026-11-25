@@ -424,6 +424,23 @@ impl<'a> Elaborator<'a> {
                         return Ok(Some(p));
                     }
                 }
+                // One of the step's requires lines, as it holds it.
+                DomainSaid::Requires { line } => {
+                    let Some(step) = self.step_now.and_then(|i| self.thm.steps.get(i))
+                    else {
+                        continue;
+                    };
+                    let Some(r) = self.requires_line(step, *line) else {
+                        continue;
+                    };
+                    let said = self.claim_of(&r.fact)?;
+                    if said != t!(at, domain, "wcel") {
+                        continue;
+                    }
+                    if let Some(p) = self.held(held, &said, scope)? {
+                        return Ok(Some(p));
+                    }
+                }
                 DomainSaid::Member | DomainSaid::SumRange | DomainSaid::LimitIndex => {}
             }
         }

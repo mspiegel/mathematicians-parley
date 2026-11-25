@@ -3,7 +3,7 @@
 use std::slice;
 
 use super::*;
-use crate::checker::record::{AppliedDomain, DomainSaid, Substituted};
+use crate::checker::record::{AppliedDomain, DomainSaid, RecursionStep, Substituted};
 use crate::corpus::{proof, DefineLine};
 use crate::methods::membership;
 use crate::notations::TENDS_TO;
@@ -370,6 +370,22 @@ fn domain_said(
             introduced_placed(thm, step, fact, known).map(DomainSaid::Introduced)
         })
         .or_else(|| index_said(claim, &asked.arg, domain, known, library))
+        .or_else(|| requires_placed(step, fact, known))
+}
+
+/// The step's own requires line that says `fact` in one sentence, by its
+/// place among them.
+fn requires_placed(step: &Step, fact: &Node, known: &Known) -> Option<DomainSaid> {
+    let defined = known.citing_step(step);
+    step.requires
+        .iter()
+        .position(|r| match r.fact.sentences().as_slice() {
+            [one] => known
+                .read_citing(one, &defined)
+                .is_some_and(|said| known.alike(&said, fact)),
+            _ => false,
+        })
+        .map(|line| DomainSaid::Requires { line })
 }
 
 /// Of an argument that is the index of a sum or a sequence's limit in
@@ -486,6 +502,76 @@ pub fn domains_read(
                 out.insert(reason.just.line, found);
             }
         }
+    }
+    out
+}
+
+/// Of each step citing a define by recursion, the value it takes and the
+/// index the step rule is taken at, as `check_define_citation` reads them
+/// (`formulas::recursions_taken`), with what says the index is in the
+/// domain: the fact the check found, placed as `domain_said` places one,
+/// or the one membership rule putting it there from the lines the step
+/// cites (`CheckedTheorem::recursion_steps`).
+pub fn recursion_steps(
+    thm: &Theorem,
+    library: &Library,
+    known: &Known,
+) -> IndexMap<usize, RecursionStep> {
+    let mut out = IndexMap::new();
+    for (line, taken) in super::super::formulas::recursions_taken(thm, library, known) {
+        let Some(step) = thm.steps.iter().find(|s| s.just.line == line) else {
+            continue;
+        };
+        let Some(label) = step.just.defined.clone() else {
+            continue;
+        };
+        let index = match &taken.index {
+            None => None,
+            Some(at) => {
+                let Some(claim) = known.whole_as_written(&step.claim) else {
+                    continue;
+                };
+                let parts = known.read_out_parts(step, library);
+                let asked = Applied {
+                    label: label.clone(),
+                    arg: at.index.clone(),
+                    says: vec![at.fact.clone()],
+                };
+                let given = DomainGiven {
+                    letters: super::super::library::introduced(known, step),
+                    typed: typed_in_scope(known, step),
+                };
+                let refs: Vec<&str> =
+                    step.just.refs.iter().map(String::as_str).collect();
+                let cited = known.lines_say(step, &refs);
+                let said = domain_said(
+                    thm,
+                    step,
+                    &claim,
+                    &parts.facts,
+                    &asked,
+                    known,
+                    library,
+                )
+                .or_else(|| shown_in_domain(&asked, &cited, &given, known));
+                let Some(said) = said else {
+                    continue;
+                };
+                Some(AppliedDomain {
+                    label,
+                    arg: at.index.clone(),
+                    said,
+                })
+            }
+        };
+        out.insert(
+            line,
+            RecursionStep {
+                name: taken.name,
+                arg: taken.arg,
+                index,
+            },
+        );
     }
     out
 }

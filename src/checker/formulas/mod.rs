@@ -64,7 +64,8 @@ pub use self::clashes::{
 pub(super) use self::clashes::{claim_parts, one_formula_parts, FormulaPart};
 use self::closures::*;
 pub(super) use self::closures::{
-    arithmetic_worked, case_of, fact_placed, real_worked, RealWorked, Worked,
+    arithmetic_worked, case_of, fact_placed, real_worked, recursions_taken, RealWorked,
+    Worked,
 };
 pub use self::closures::{
     check_chain_links, check_closed_arithmetic, check_closed_by_arithmetic,

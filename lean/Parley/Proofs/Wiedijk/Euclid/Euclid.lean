@@ -2,7 +2,6 @@ module
 
 public import Functions
 public import Batteries.Tactic.Init
-public import Mathlib.Algebra.Group.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
@@ -61,9 +60,9 @@ theorem euclid (M : ℤ) (hH1 : 0 ≤ M) (N : ℤ) (hH2 : 0 ≤ N) (a : ℤ → 
         rcases s3_4 with hC1 | hC2
         · skip
           -- 3.5.1. D1, from C1
-          have s3_5_1 : a (k + 1) = a k := by have h := (hD1.2.2 ((k + 1) - 1) (by omega)).1; simp only [sub_add_cancel, add_sub_cancel_right] at h; rw [ite_eq_left hC1] at h; ring_nf at h ⊢; linarith
+          have s3_5_1 : a (k + 1) = a k := by have h := (hD1.2.2 k hK1).1; rw [ite_eq_left hC1] at h; ring_nf at h ⊢; linarith
           -- 3.5.2. D1, from C1
-          have s3_5_2 : b (k + 1) = 0 := by have h := (hD1.2.2 ((k + 1) - 1) (by omega)).2; simp only [sub_add_cancel, add_sub_cancel_right] at h; rw [ite_eq_left hC1] at h; ring_nf at h ⊢; linarith
+          have s3_5_2 : b (k + 1) = 0 := by have h := (hD1.2.2 k hK1).2; rw [ite_eq_left hC1] at h; ring_nf at h ⊢; linarith
           -- 3.5.3. substitute a(k + 1) = a(k) (line 3.5.1) into IH1
           have s3_5_3 : 0 ≤ a (k + 1) := Eq.subst (motive := (fun t : ℤ => 0 ≤ t)) s3_5_1.symm hIH1.1
           -- 3.5.4. membership, from 3.5.2
@@ -73,9 +72,9 @@ theorem euclid (M : ℤ) (hH1 : 0 ≤ M) (N : ℤ) (hH2 : 0 ≤ N) (a : ℤ → 
           exact ⟨(s3_5_5).1, (s3_5_5).2⟩
         · skip
           -- 3.5.6. D1, from C2
-          have s3_5_6 : a (k + 1) = b k := by have h := (hD1.2.2 ((k + 1) - 1) (by omega)).1; simp only [sub_add_cancel, add_sub_cancel_right] at h; rw [ite_eq_right hC2] at h; ring_nf at h ⊢; linarith
+          have s3_5_6 : a (k + 1) = b k := by have h := (hD1.2.2 k hK1).1; rw [ite_eq_right hC2] at h; ring_nf at h ⊢; linarith
           -- 3.5.7. D1, from C2
-          have s3_5_7 : b (k + 1) = a k % b k := by have h := (hD1.2.2 ((k + 1) - 1) (by omega)).2; simp only [sub_add_cancel, add_sub_cancel_right] at h; rw [ite_eq_right hC2] at h; ring_nf at h ⊢; linarith
+          have s3_5_7 : b (k + 1) = a k % b k := by have h := (hD1.2.2 k hK1).2; rw [ite_eq_right hC2] at h; ring_nf at h ⊢; linarith
           -- 3.5.8. mun:nat0-nonzero, from C2, IH1
           have s3_5_8 : 0 < b k := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_nonzero (m := b k) hIH1.2 hC2)
           -- 3.5.9. mun:mod-natural, from 3.5.8
@@ -104,9 +103,9 @@ theorem euclid (M : ℤ) (hH1 : 0 ≤ M) (N : ℤ) (hH2 : 0 ≤ N) (a : ℤ → 
       rcases s4_2 with hC3 | hC4
       · skip
         -- 4.3.1. D1, from C3
-        have s4_3_1 : a (k + 1) = a k := by have h := (hD1.2.2 ((k + 1) - 1) (by omega)).1; simp only [sub_add_cancel, add_sub_cancel_right] at h; rw [ite_eq_left hC3] at h; ring_nf at h ⊢; linarith
+        have s4_3_1 : a (k + 1) = a k := by have h := (hD1.2.2 k hK2).1; rw [ite_eq_left hC3] at h; ring_nf at h ⊢; linarith
         -- 4.3.2. D1, from C3
-        have s4_3_2 : b (k + 1) = 0 := by have h := (hD1.2.2 ((k + 1) - 1) (by omega)).2; simp only [sub_add_cancel, add_sub_cancel_right] at h; rw [ite_eq_left hC3] at h; ring_nf at h ⊢; linarith
+        have s4_3_2 : b (k + 1) = 0 := by have h := (hD1.2.2 k hK2).2; rw [ite_eq_left hC3] at h; ring_nf at h ⊢; linarith
         -- 4.3.3. calculation
         calc (Int.gcd (a (k + 1)) (b (k + 1)) : ℤ) = (Int.gcd (a k) (b (k + 1)) : ℤ) := congrArg (fun t : ℤ => (Int.gcd t (b (k + 1)) : ℤ)) s4_3_1
           _ = (Int.gcd (a k) (0 : ℤ) : ℤ) := by (have h := congrArg (fun t : ℤ => (Int.gcd (a k) t : ℤ)) s4_3_2; push_cast at h ⊢; exact_mod_cast h)
@@ -114,9 +113,9 @@ theorem euclid (M : ℤ) (hH1 : 0 ≤ M) (N : ℤ) (hH2 : 0 ≤ N) (a : ℤ → 
           _ = (Int.gcd M N : ℤ) := hIH2
       · skip
         -- 4.3.4. D1, from C4
-        have s4_3_4 : a (k + 1) = b k := by have h := (hD1.2.2 ((k + 1) - 1) (by omega)).1; simp only [sub_add_cancel, add_sub_cancel_right] at h; rw [ite_eq_right hC4] at h; ring_nf at h ⊢; linarith
+        have s4_3_4 : a (k + 1) = b k := by have h := (hD1.2.2 k hK2).1; rw [ite_eq_right hC4] at h; ring_nf at h ⊢; linarith
         -- 4.3.5. D1, from C4
-        have s4_3_5 : b (k + 1) = a k % b k := by have h := (hD1.2.2 ((k + 1) - 1) (by omega)).2; simp only [sub_add_cancel, add_sub_cancel_right] at h; rw [ite_eq_right hC4] at h; ring_nf at h ⊢; linarith
+        have s4_3_5 : b (k + 1) = a k % b k := by have h := (hD1.2.2 k hK2).2; rw [ite_eq_right hC4] at h; ring_nf at h ⊢; linarith
         -- 4.3.6. mun:nat0-nonzero, from C4, 3
         have s4_3_6 : 0 < b k := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_nonzero (m := b k) (s3 k hK2).2 hC4)
         -- 4.3.7. mun:nat0-int, from 3
@@ -147,12 +146,12 @@ theorem euclid (M : ℤ) (hH1 : 0 ≤ M) (N : ℤ) (hH2 : 0 ≤ N) (a : ℤ → 
       rcases s5_3 with hC5 | hC6
       · skip
         -- 5.4.1. D1, from C5
-        have s5_4_1 : b (k + 1) = 0 := by have h := (hD1.2.2 ((k + 1) - 1) (by omega)).2; simp only [sub_add_cancel, add_sub_cancel_right] at h; rw [ite_eq_left hC5] at h; ring_nf at h ⊢; linarith
+        have s5_4_1 : b (k + 1) = 0 := by have h := (hD1.2.2 k hK3).2; rw [ite_eq_left hC5] at h; ring_nf at h ⊢; linarith
         -- 5.4.2. mun:or-right, from 5.4.1
         exact (Parley.Items.Stdlib.Reasoning.mun_or_right (P := b (k + 1) + (k + 1) ≤ N) (Q := b (k + 1) = 0) s5_4_1)
       · skip
         -- 5.4.3. D1, from C6
-        have s5_4_3 : b (k + 1) = a k % b k := by have h := (hD1.2.2 ((k + 1) - 1) (by omega)).2; simp only [sub_add_cancel, add_sub_cancel_right] at h; rw [ite_eq_right hC6] at h; ring_nf at h ⊢; linarith
+        have s5_4_3 : b (k + 1) = a k % b k := by have h := (hD1.2.2 k hK3).2; rw [ite_eq_right hC6] at h; ring_nf at h ⊢; linarith
         -- 5.4.4. mun:nat0-nonzero, from C6, 3
         have s5_4_4 : 0 < b k := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_nonzero (m := b k) (s3 k hK3).2 hC6)
         -- 5.4.5. mun:nat0-int, from 3

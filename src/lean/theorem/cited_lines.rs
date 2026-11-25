@@ -18,6 +18,7 @@ use crate::citing::{claimed_member, Implication};
 use crate::formula::node::Sort;
 use crate::formula::page;
 use crate::matching::{Binding, Meeting};
+use crate::methods::membership::Shown;
 use crate::notations::{EQUALS, FOR_ALL, INTEGER_RANGE};
 use crate::rules::RANGE_BOUNDS;
 use crate::{matching, rules};
@@ -40,8 +41,7 @@ impl<'a> Proof<'a> {
             self.rec
                 .define_domains
                 .get(&line)
-                .and_then(|applied| applied.first())
-                .map(|first| &first.said),
+                .and_then(|applied| applied.first()),
             self.rec.define_links.get(&line),
         ) else {
             return Route::no("a claim \"for all\" with no domain or meeting recorded");
@@ -54,21 +54,9 @@ impl<'a> Proof<'a> {
         else {
             return Route::no("a claim \"for all\" of more than one letter");
         };
-        // The member's own fact as the domain's: the domain's fact itself
-        // where the set is the domain, the range's lower bound where it is a
-        // range inside it.
-        let member_fact = match member.children[1].notation() {
-            INTEGER_RANGE => {
-                let says = match writer.formula(&member) {
-                    Route::Built(s) => s,
-                    Route::Declined(d) => return Route::Declined(d),
-                };
-                match range_bounds(&says, &t::hyp(h)).into_iter().next() {
-                    Some((proof, _)) => proof,
-                    None => return Route::no("a range member Lean writes otherwise"),
-                }
-            }
-            _ => t::hyp(h),
+        let member_fact = match member_fact(&member, h, &writer) {
+            Route::Built(p) => p,
+            Route::Declined(d) => return Route::Declined(d),
         };
         let domain = match self.domain_proof(said, Some(member_fact)) {
             Route::Built(p) => p,
@@ -225,16 +213,18 @@ impl<'a> Proof<'a> {
     }
 
     /// The proof that a define's argument is in its domain, as the record
-    /// says (`define_domains`): the line's sentence or part that says it, or,
-    /// of a claim said of every member, the member's own fact, `member`,
-    /// where the claim's step has one. Declined of a fact a line implies
-    /// without writing it.
+    /// says (`AppliedDomain::said`): the line's sentence or part that says
+    /// it; of a claim said of every member, the member's own fact, `member`,
+    /// where the claim's step has one; or, of the one membership rule's walk
+    /// over the page's letters alone, `0 ≤ e` in ℕ₀ (`nonneg_by`) and `0 <
+    /// e` in ℕ (`positive_by`). Declined of a fact a line implies without
+    /// writing it.
     pub(super) fn domain_proof(
         &self,
-        said: &DomainSaid,
+        applied: &AppliedDomain,
         member: Option<Printed>,
     ) -> Route<Printed> {
-        match (said, member) {
+        match (&applied.said, member) {
             (DomainSaid::Line(at) | DomainSaid::Introduced(at), _)
                 if at.implied.is_none() =>
             {
@@ -242,6 +232,9 @@ impl<'a> Proof<'a> {
             }
             (DomainSaid::Line(_) | DomainSaid::Introduced(_), _) => {
                 Route::no("a domain a line implies")
+            }
+            (DomainSaid::Requires { line }, _) => {
+                self.requires_line(*line).map(|(name, _)| t::hyp(&name))
             }
             (
                 DomainSaid::Member | DomainSaid::SumRange | DomainSaid::LimitIndex,
@@ -255,6 +248,25 @@ impl<'a> Proof<'a> {
             }
             (DomainSaid::SumRange, None) => {
                 Route::no("a domain a sum's range gives, outside the sum")
+            }
+            (
+                DomainSaid::Shown {
+                    system,
+                    shown: Shown::Walked { reason, taken },
+                },
+                _,
+            ) if taken.is_empty() => {
+                let proof = match system {
+                    rules::System::N0 => self.nonneg_by(&applied.arg, reason, &[]),
+                    rules::System::N => self.positive_by(&applied.arg, reason, &[]),
+                    _ => None,
+                };
+                match proof {
+                    Some(p) => Route::Built(p),
+                    None => {
+                        Route::no("a domain the membership rule gives, of no bound")
+                    }
+                }
             }
             (DomainSaid::Shown { .. }, _) => Route::no(
                 "a domain the membership rule gives, which no citation records",
@@ -413,6 +425,24 @@ impl<'a> Proof<'a> {
     /// `0 ≤ x`.
     pub(super) fn written_as_bound(&self, node: &Node) -> bool {
         written_as_bound(node, &self.writer)
+    }
+}
+
+/// The fact of a claim's member `member`, j ∈ S, introduced as `h`, as a
+/// fact of the define's domain: `h` itself where S is the domain, the
+/// range's lower bound where S is a range inside it, `1 ≤ j` being `0 < j`
+/// in ℤ.
+pub(super) fn member_fact(member: &Node, h: &str, writer: &Writer) -> Route<Printed> {
+    if member.children.get(1).map(Node::notation) != Some(INTEGER_RANGE) {
+        return Route::Built(t::hyp(h));
+    }
+    let says = match writer.formula(member) {
+        Route::Built(s) => s,
+        Route::Declined(d) => return Route::Declined(d),
+    };
+    match range_bounds(&says, &t::hyp(h)).into_iter().next() {
+        Some((proof, _)) => Route::Built(proof),
+        None => Route::no("a range member Lean writes otherwise"),
     }
 }
 

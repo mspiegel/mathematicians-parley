@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.Algebra.Group.Defs
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Order.Interval.Finset.Defs
@@ -31,7 +30,7 @@ theorem one_sequence (c : ℤ → ℤ) (hD1 : c 0 = (1 : ℤ) ∧ (∀ k : ℤ, 
   -- 2. membership
   have s2 : (0 : ℤ) ≤ 0 := by norm_num
   -- 3. D1, from 2
-  have s3 : c (0 + 1) = 2 * c 0 := by have h := (hD1.2 ((0 + 1 : ℤ) - 1) (by omega)); simp only [sub_add_cancel] at h; ring_nf at h ⊢; linarith
+  have s3 : c (0 + 1) = 2 * c 0 := by have h := (hD1.2 (0 : ℤ) s2); ring_nf at h ⊢; linarith
   -- 4. substitute c(0) = 1 (line 1)
   have s4 : 2 * c 0 = 2 * 1 := congrArg (fun t : ℤ => 2 * t) s1
   -- 5. arithmetic

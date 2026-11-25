@@ -3,7 +3,6 @@ module
 public import Functions
 public import Batteries.Classes.RatCast
 public import Batteries.Util.ExtendedBinder
-public import Mathlib.Algebra.Group.Defs
 public import Mathlib.Algebra.Group.DivInvMonoid
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
@@ -77,7 +76,7 @@ theorem decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n
   have s3 : ∀ k : ℤ, 0 ≤ k → L k ≤ L (k + 1) ∧ U (k + 1) ≤ U k := by
     intro k hK1
     -- 3.1. D3
-    have s3_1 : N (k + 1) = 10 * N k + d (k + 1) := by have h := (hD3.2 ((k + 1) - 1) (by omega)); simp only [sub_add_cancel] at h; ring_nf at h ⊢; linarith
+    have s3_1 : N (k + 1) = 10 * N k + d (k + 1) := by have h := (hD3.2 k hK1); ring_nf at h ⊢; linarith
     -- 3.2. mun:pos-int-nat
     have r192_1 : 0 < k + 1 := by linarith only [hK1]
     have s3_2 : 0 < k + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := k + 1) r192_1)
@@ -304,7 +303,7 @@ theorem decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n
     have s16_1 : 0 ≤ n - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := n) hK6)
     -- 16.2. D3
     have r531_1 : 0 ≤ n - 1 := by exact s16_1
-    have s16_2 : N (n - 1 + 1) = 10 * N (n - 1) + d (n - 1 + 1) := by have h := (hD3.2 ((n - 1 + 1) - 1) (by omega)); simp only [sub_add_cancel] at h; ring_nf at h ⊢; linarith
+    have s16_2 : N (n - 1 + 1) = 10 * N (n - 1) + d (n - 1 + 1) := by have h := (hD3.2 (n - 1) r531_1); ring_nf at h ⊢; linarith
     -- 16.3. substitute
     have s16_3 : N n = 10 * N (n - 1) + d n := by
       have c1 : n - 1 + 1 = n := by ring1

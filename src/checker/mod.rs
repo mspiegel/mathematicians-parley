@@ -1116,6 +1116,7 @@ fn theorem_record(
         c.scopes,
         &record.defines_read,
     );
+    record.recursion_steps = citations::recursion_steps(thm, c.library, &c.known[i]);
     record.at_member =
         citations::at_member(thm, c.library, &c.known[i], &record.instantiated);
     let ctx = &c.library.ctx;

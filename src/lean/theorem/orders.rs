@@ -871,7 +871,7 @@ impl<'a> Proof<'a> {
         // The body past the guard, `q a = a + 1`: the quantifier holds the
         // guard apart from it.
         let statement = body.substituted(&BTreeMap::from([(letter.clone(), arg)]));
-        let domain = match self.domain_proof(&applied.said, None) {
+        let domain = match self.domain_proof(applied, None) {
             Route::Built(p) => p,
             Route::Declined(d) => return Route::Declined(d),
         };
@@ -939,7 +939,7 @@ impl<'a> Proof<'a> {
                     });
                     continue;
                 }
-                let domain = match self.domain_proof(&applied.said, None) {
+                let domain = match self.domain_proof(applied, None) {
                     Route::Built(p) => p,
                     Route::Declined(d) => return Route::Declined(d),
                 };

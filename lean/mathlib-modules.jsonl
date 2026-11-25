@@ -197,7 +197,6 @@
 {"key":"absurd","kind":"const","modules":[]}
 {"key":"add_nonneg","kind":"const","modules":["Mathlib.Algebra.Order.Monoid.Unbundled.Basic"]}
 {"key":"add_pos","kind":"const","modules":["Mathlib.Algebra.Order.Monoid.Unbundled.Basic"]}
-{"key":"add_sub_cancel_right","kind":"const","modules":["Mathlib.Algebra.Group.Defs"]}
 {"key":"add_zero","kind":"const","modules":["Mathlib.Algebra.Group.Monoid"]}
 {"key":"congrArg","kind":"const","modules":[]}
 {"key":"deriv","kind":"const","modules":["Mathlib.Analysis.Calculus.Deriv.Basic"]}
@@ -255,7 +254,6 @@
 {"key":"right_ne_zero_of_mul","kind":"const","modules":["Mathlib.Algebra.GroupWithZero.Basic"]}
 {"key":"sSup","kind":"const","modules":[]}
 {"key":"sbtw_comm","kind":"const","modules":["Mathlib.Analysis.Convex.Between"]}
-{"key":"sub_add_cancel","kind":"const","modules":["Mathlib.Algebra.Group.Defs"]}
 {"key":"sub_zero","kind":"const","modules":["Mathlib.Algebra.Group.Basic"]}
 {"key":"trivial","kind":"const","modules":[]}
 {"key":"true_and","kind":"const","modules":[]}

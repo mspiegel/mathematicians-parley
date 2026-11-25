@@ -1,7 +1,6 @@
 module
 
 public import Functions
-public import Mathlib.Algebra.Group.Defs
 public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.GroupWithZero.Defs
@@ -67,7 +66,7 @@ theorem fibonacci_even_iff_three_divides (n : ℤ) (hH1 : 0 < n) (F : ℤ → �
       -- 4.1. D1
       have s4_1 : F 0 = 0 := by have h := hD1.1; ring_nf at h ⊢; linarith
       -- 4.2. D1
-      have s4_2 : F 1 = G 0 := by have h := (hD1.2.2 ((1 : ℤ) - 1) (by omega)).1; simp only [sub_add_cancel] at h; ring_nf at h ⊢; linarith
+      have s4_2 : F 1 = G 0 := by have h := (hD1.2.2 (0 : ℤ) (by norm_num)).1; ring_nf at h ⊢; linarith
       -- 4.3. D1
       have s4_3 : G 0 = 1 := by have h := hD1.2.1; ring_nf at h ⊢; linarith
       -- 4.4. calculation
