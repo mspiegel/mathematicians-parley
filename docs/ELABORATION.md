@@ -577,15 +577,21 @@ a side of the equation and the other has the other side there, the equation
 is the proof of that part. So the claim may put one side for the other at
 every place it stands or at some, as a reader may: `substitute p = p + 0
 (line 6.1.1) into line 6.1.3` takes a(p) ≤ a(p) to a(p) ≤ a(p + 0). Nothing
-is searched for; the trees decide. It takes a target — `into line 1`
+is searched for; the trees decide. The sentence the walk starts from, and
+what it makes, the claim, turned or in its other form, are the checker's
+(`CheckedTheorem::substituted`); a place where the two differ is the
+equation put there, or a distance with its points the other way round, as
+the record also places them (`Substituted::put`, `place_flips`). A
+substitute's rows are walked each against the row above, both written on
+the page. It takes a target — `into line 1`
 replaces a subterm of a cited line rather than of the step's own claim, and
 the claim is the default rather than the only choice; with no target, the
 claim's two sides are the two walked.
 
 **`substitute line L`**, with no equation written, takes the equation from
-line L. Where the line says several equations, the one used is the one that
-makes the claim when put in (`substitute_line`). It is then walked as
-above.
+line L. Where the line says several equations, the one used is the one the
+checker recorded (`Substituted::from`), where the line says it. It is then
+walked as above.
 
 A claim may hold its variable in several places at once, so the congruence
 machinery changes more than one operand at a time: `eqeq12d` and `oveq12d`
