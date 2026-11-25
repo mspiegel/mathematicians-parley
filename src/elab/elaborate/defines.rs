@@ -18,7 +18,6 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
         lines: &Lines,
-        defines: &BTreeSet<String>,
         falling: bool,
     ) -> Checked<Proof> {
         let cite = line.cite.as_str();
@@ -138,7 +137,10 @@ impl<'a> Elaborator<'a> {
         let wanted = self.rpn(claim);
         // A define says what its name is, and a link citing it says what that
         // comes to somewhere: the standard form reads the name as its rule.
-        if defines.contains(cite) && line.claim != wanted {
+        // Which links cite a define is the checker's
+        // (`CheckedTheorem::define_links`).
+        let cites_define = self.checked.define_links.contains_key(&link_line);
+        if cites_define && line.claim != wanted {
             // The record's facing is of the link as the chain is written; a
             // chain going down is built going up (`Chain::upward`).
             let faces = self.checked.define_facings.get(&link_line).map(|f| {
