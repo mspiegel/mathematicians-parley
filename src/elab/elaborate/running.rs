@@ -949,7 +949,9 @@ impl<'a> Elaborator<'a> {
         let kept_making = mem::replace(&mut self.reason_made, making);
         let apart = self.checked.pairs_apart.get(&line).copied();
         let kept_apart = mem::replace(&mut self.reason_apart, apart);
+        let kept_line = self.reason_line.replace(line);
         let made = f(self);
+        self.reason_line = kept_line;
         self.reason_held = kept_held;
         self.reason_divided = kept_divided;
         self.reason_defines = kept_defines;

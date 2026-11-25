@@ -321,9 +321,13 @@ pub fn printed_but(
         for one in applied {
             let by = match &one.said {
                 DomainSaid::Line(at) => place(at),
+                DomainSaid::Introduced(at) => {
+                    format!("its introduction, {}", place(at))
+                }
                 DomainSaid::Member => "the claim's member".to_string(),
                 DomainSaid::SumRange => "the sum's range".to_string(),
                 DomainSaid::LimitIndex => "the sequence's index".to_string(),
+                DomainSaid::Shown { shown, .. } => shown_words(shown, g),
             };
             writeln!(
                 out,

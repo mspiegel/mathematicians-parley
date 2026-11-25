@@ -58,6 +58,7 @@ use self::defined::*;
 pub use self::defined::{
     applied_domains, check_cited_domains, check_conclusion_domains,
     check_define_domains, check_defined_types, check_stated_domains, define_domains,
+    domains_read,
 };
 pub(super) use self::defined::{
     defined_functions, domains_unsaid, letters_bound, Defined,

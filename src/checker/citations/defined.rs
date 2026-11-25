@@ -304,36 +304,10 @@ pub fn applied_domains(
             continue;
         };
         let parts = known.read_out_parts(step, library);
-        // An argument that is the index of a sum or a sequence's limit in
-        // `formula` whose range lies inside the domain.
-        let index_said = |formula: &Node, arg: &Node, domain: &Node| {
-            let formulas = slice::from_ref(formula);
-            let within = index_range_within(formulas, arg, domain, known, &library.ctx);
-            (within == Some(true)).then(|| match limit_index(formulas, arg) {
-                true => DomainSaid::LimitIndex,
-                false => DomainSaid::SumRange,
-            })
-        };
         let mut found = Vec::new();
         for asked in evaluated(step, &used, known, library) {
-            let Some(fact) = asked.says.first() else {
-                continue;
-            };
-            let [_, domain] = fact.children.as_slice() else {
-                continue;
-            };
-            let cited = parts.facts.iter().find(|f| known.alike(f, fact));
-            let said = cited
-                .and_then(|f| super::super::formulas::fact_placed(step, f, known))
-                .map(DomainSaid::Line)
-                .or_else(|| {
-                    member_in_domain(&claim, &asked.arg, domain, known)
-                        .then_some(DomainSaid::Member)
-                })
-                .or_else(|| {
-                    introduced_placed(thm, step, fact, known).map(DomainSaid::Line)
-                })
-                .or_else(|| index_said(&claim, &asked.arg, domain));
+            let said =
+                domain_said(thm, step, &claim, &parts.facts, &asked, known, library);
             if let Some(said) = said {
                 found.push(AppliedDomain {
                     label: asked.label.clone(),
@@ -350,7 +324,7 @@ pub fn applied_domains(
             else {
                 continue;
             };
-            if let Some(said) = index_said(&part, &asked.arg, domain) {
+            if let Some(said) = index_said(&part, &asked.arg, domain, known, library) {
                 found.push(AppliedDomain {
                     label: asked.label.clone(),
                     arg: asked.arg.clone(),
@@ -363,6 +337,191 @@ pub fn applied_domains(
         }
     }
     out
+}
+
+/// What says the argument of the application `asked`, in a step whose claim
+/// is `claim` and whose facts are `facts`, is in the define's domain: a
+/// fact the step has, where a line writes it; the claim's member, of a
+/// claim said of every member; the line introducing the argument; or the
+/// index of a sum or a sequence's limit in the claim whose range lies
+/// inside the domain. None where none of these says it.
+fn domain_said(
+    thm: &Theorem,
+    step: &Step,
+    claim: &Node,
+    facts: &[Node],
+    asked: &Applied,
+    known: &Known,
+    library: &Library,
+) -> Option<DomainSaid> {
+    let fact = asked.says.first()?;
+    let [_, domain] = fact.children.as_slice() else {
+        return None;
+    };
+    let cited = facts.iter().find(|f| known.alike(f, fact));
+    cited
+        .and_then(|f| super::super::formulas::fact_placed(step, f, known))
+        .map(DomainSaid::Line)
+        .or_else(|| {
+            member_in_domain(claim, &asked.arg, domain, known)
+                .then_some(DomainSaid::Member)
+        })
+        .or_else(|| {
+            introduced_placed(thm, step, fact, known).map(DomainSaid::Introduced)
+        })
+        .or_else(|| index_said(claim, &asked.arg, domain, known, library))
+}
+
+/// Of an argument that is the index of a sum or a sequence's limit in
+/// `formula` whose range lies inside `domain`, which it is.
+fn index_said(
+    formula: &Node,
+    arg: &Node,
+    domain: &Node,
+    known: &Known,
+    library: &Library,
+) -> Option<DomainSaid> {
+    let formulas = slice::from_ref(formula);
+    let within = index_range_within(formulas, arg, domain, known, &library.ctx);
+    (within == Some(true)).then(|| match limit_index(formulas, arg) {
+        true => DomainSaid::LimitIndex,
+        false => DomainSaid::SumRange,
+    })
+}
+
+/// For each reason, by the line it is on, each application of a define it
+/// reads written out (`defines_read`) in its claim and the lines it cites,
+/// with what says the argument is in the define's domain
+/// (`CheckedTheorem::domains_read`): as `domain_said` finds it, or, where
+/// the domain is a number system, the one membership rule putting the
+/// argument there (`DomainSaid::Shown`). A step, each requires line read as
+/// the step it would be, and each calculation or substitute row's reason
+/// are reasons. An application none of these places is left out.
+pub fn domains_read(
+    thm: &Theorem,
+    library: &Library,
+    known: &Known,
+    scopes: &[FileScope],
+    defines_read: &IndexMap<usize, Vec<String>>,
+) -> IndexMap<usize, Vec<AppliedDomain>> {
+    let functions = defined_functions(&proof::in_scope(thm, scopes));
+    let mut out = IndexMap::new();
+    for step in &thm.steps {
+        let mut reasons: Vec<Step> = vec![step.clone()];
+        for req in step
+            .requires
+            .iter()
+            .chain(&proof::chain_reasons(&step.just, &thm.path))
+        {
+            if let Ok(by) = &req.by {
+                reasons.push(proof::reason_as_step(step, req, by));
+            }
+        }
+        for reason in &reasons {
+            // The defines the reason reads written out, and each recursion
+            // it cites, which the build reads as its functions on their
+            // domain where they are applied.
+            let names = defines_read.get(&reason.just.line);
+            let cites = |f: &Defined| {
+                f.label.as_ref().is_some_and(|l| {
+                    reason.just.refs.contains(l)
+                        || reason.just.defined.as_ref() == Some(l)
+                })
+            };
+            let used: Vec<Defined> = functions
+                .iter()
+                .filter(|f| {
+                    names.is_some_and(|n| n.contains(&f.name))
+                        || (f.recursive && cites(f))
+                })
+                .cloned()
+                .collect();
+            // A recursion's functions are read as functions on their domain
+            // wherever they are applied, F(1) asking 1 as F(k + 1) asks
+            // k + 1: the build applies each as a map on the domain.
+            let used: Vec<Defined> = used
+                .into_iter()
+                .map(|f| Defined {
+                    recursive: false,
+                    ..f
+                })
+                .collect();
+            if used.is_empty() {
+                continue;
+            }
+            let Some(claim) = known.whole_as_written(&reason.claim) else {
+                continue;
+            };
+            let parts = known.read_out_parts(reason, library);
+            let given = DomainGiven {
+                letters: super::super::library::introduced(known, step),
+                typed: typed_in_scope(known, step),
+            };
+            // What the lines the reason cites say, which the membership rule
+            // reads beside the letters; a letter's own introduction is among
+            // the letters, said once, and no line of the reason's.
+            let refs: Vec<&str> = reason.just.refs.iter().map(String::as_str).collect();
+            let cited = known.lines_say(reason, &refs);
+            let mut found = Vec::new();
+            for asked in evaluated(reason, &used, known, library) {
+                let said = domain_said(
+                    thm,
+                    reason,
+                    &claim,
+                    &parts.facts,
+                    &asked,
+                    known,
+                    library,
+                )
+                .or_else(|| shown_in_domain(&asked, &cited, &given, known));
+                if let Some(said) = said {
+                    found.push(AppliedDomain {
+                        label: asked.label.clone(),
+                        arg: asked.arg.clone(),
+                        said,
+                    });
+                }
+            }
+            if !found.is_empty() {
+                out.insert(reason.just.line, found);
+            }
+        }
+    }
+    out
+}
+
+/// What the one membership rule reads a domain's membership with at a
+/// step: the letters in scope and the function types in scope.
+struct DomainGiven {
+    letters: Introduced,
+    typed: Vec<Node>,
+}
+
+/// Where the domain of the application `asked` is a number system, the one
+/// membership rule putting the argument in it from `facts` and what is in
+/// scope (`methods::membership::shown`); None otherwise.
+fn shown_in_domain(
+    asked: &Applied,
+    facts: &[Node],
+    given: &DomainGiven,
+    known: &Known,
+) -> Option<DomainSaid> {
+    let domain = asked.says.first()?.children.get(1)?;
+    if domain.notation() != NUMBER_SYSTEMS {
+        return None;
+    }
+    let system = System::of_sign(&domain.text)?;
+    let read = membership::Facts {
+        facts,
+        letters: given.letters.clone(),
+        ranged: IndexMap::new(),
+        typed: &given.typed,
+        in_sums: &given.typed,
+        targets: known.targets,
+        ctx: known.ctx,
+    };
+    let shown = membership::shown(&asked.arg, system, &read)?;
+    Some(DomainSaid::Shown { system, shown })
 }
 
 /// Whether `claim` is said of every member of a set inside `domain`, and

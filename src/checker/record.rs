@@ -561,6 +561,12 @@ pub struct CheckedTheorem {
     /// the last leaves none. A function's name stands for each of its
     /// applications, written out at its argument.
     pub defines_read: IndexMap<usize, Vec<String>>,
+    /// For each reason, by the line it is on, each application of a define
+    /// it reads written out (`defines_read`) in its claim and the lines it
+    /// cites, with what says the argument is in the define's domain
+    /// (`citations::domains_read`). A backend writing the define out at the
+    /// argument proves the membership so.
+    pub domains_read: IndexMap<usize, Vec<AppliedDomain>>,
     /// Each step and requires line the checker reads at a member of its
     /// claim's "for all" (`SYNTAX.md`, a step said of every member;
     /// `citing::at_a_member`), by the line of its justification, with the
@@ -1260,9 +1266,11 @@ pub struct AppliedDomain {
 /// (`CheckedTheorem::define_domains`).
 #[derive(Clone, Debug)]
 pub enum DomainSaid {
-    /// A line says it: one the step cites, or else the `let` line that
-    /// introduces the argument.
+    /// A line the step cites says it.
     Line(FirstAt),
+    /// The `let` line introducing the argument, a letter, says it: said
+    /// once, which a step rests on without citing the line.
+    Introduced(FirstAt),
     /// The claim is said of every member of a set inside the domain, and the
     /// argument is the member: `for all j ∈ {1, …, m}` over a define on ℕ.
     Member,
@@ -1274,6 +1282,10 @@ pub enum DomainSaid {
     /// cites, which runs over ℕ, and the domain holds ℕ: n of `S(n) → K as
     /// n → ∞` over a define on ℕ.
     LimitIndex,
+    /// The domain is a number system, and the one membership rule puts the
+    /// argument in it, as `shown` derives (`methods::membership::shown`):
+    /// n of F(n) over a define on ℕ₀ where n ∈ ℕ.
+    Shown { system: System, shown: Shown },
 }
 
 impl FirstAt {

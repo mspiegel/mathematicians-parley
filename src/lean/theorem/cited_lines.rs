@@ -235,10 +235,14 @@ impl<'a> Proof<'a> {
         member: Option<Printed>,
     ) -> Route<Printed> {
         match (said, member) {
-            (DomainSaid::Line(at), _) if at.implied.is_none() => {
+            (DomainSaid::Line(at) | DomainSaid::Introduced(at), _)
+                if at.implied.is_none() =>
+            {
                 self.line_part(at).map(|found| found.proof)
             }
-            (DomainSaid::Line(_), _) => Route::no("a domain a line implies"),
+            (DomainSaid::Line(_) | DomainSaid::Introduced(_), _) => {
+                Route::no("a domain a line implies")
+            }
             (
                 DomainSaid::Member | DomainSaid::SumRange | DomainSaid::LimitIndex,
                 Some(fact),
@@ -252,6 +256,9 @@ impl<'a> Proof<'a> {
             (DomainSaid::SumRange, None) => {
                 Route::no("a domain a sum's range gives, outside the sum")
             }
+            (DomainSaid::Shown { .. }, _) => Route::no(
+                "a domain the membership rule gives, which no citation records",
+            ),
         }
     }
 

@@ -473,6 +473,9 @@ pub struct Elaborator<'a> {
     /// that two pairs differ apart at (`CheckedTheorem::pairs_apart`); None
     /// outside one, or of a claim that says no two pairs differ.
     pub reason_apart: Option<Coordinate>,
+    /// While a reason is built, the line it is on, by which the checker
+    /// keys what it recorded of the reason; None outside one.
+    pub reason_line: Option<usize>,
     /// `reason_divided` while a calculator or the normaliser asks a
     /// denominator's `≠ 0` (`not_zero_named`, `Oracle::nonzero`), which
     /// `divisor_apart` proves it by; None otherwise, where a membership
@@ -672,6 +675,7 @@ impl<'a> Elaborator<'a> {
             reason_defines: None,
             reason_made: None,
             reason_apart: None,
+            reason_line: None,
             divided: None,
             beyond_once: 0,
             sorts: BTreeSet::new(),

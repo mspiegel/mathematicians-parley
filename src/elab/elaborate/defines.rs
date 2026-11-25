@@ -350,6 +350,86 @@ impl<'a> Elaborator<'a> {
         )
     }
 
+    /// ( scope -> at ∈ domain ) as the checker recorded the reason being
+    /// built finds it (`CheckedTheorem::domains_read`): by the one
+    /// membership rule's derivation, carried to the domain where it is a
+    /// wider system (`DomainSaid::Shown`), or by the line it names. None
+    /// where it recorded no such entry for `at`.
+    fn read_domain(
+        &mut self,
+        at: &Rpn,
+        domain: &Rpn,
+        scope: &Rpn,
+        held: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let entries = self
+            .reason_line
+            .and_then(|l| self.checked.domains_read.get(&l))
+            .cloned()
+            .unwrap_or_default();
+        // What the reason may rest on, as the search is offered it.
+        let held = &self.in_hand(held);
+        for entry in entries {
+            // An argument holding a letter a binder in the line gives, a
+            // sum's index, has no kernel term outside that binder.
+            if !entry
+                .arg
+                .names()
+                .iter()
+                .all(|n| self.names.contains_key(n.as_str()))
+            {
+                continue;
+            }
+            if self.term(&entry.arg)? != *at {
+                continue;
+            }
+            match &entry.said {
+                DomainSaid::Shown { system, shown } => {
+                    let Some(member) = self
+                        .derived_membership_as(None, at, *system, shown, scope, held)?
+                    else {
+                        continue;
+                    };
+                    let Some(label) = domain.alone().map(String::from) else {
+                        continue;
+                    };
+                    if let Built(carried) = self.carried_within(
+                        at,
+                        system.label(),
+                        &t!(label),
+                        member,
+                        scope,
+                    )? {
+                        return Ok(Some(carried));
+                    }
+                }
+                DomainSaid::Line(place) => {
+                    let wanted = t!(at, domain, "wcel");
+                    if let Some(p) =
+                        self.placed_proof(place, None, &wanted, held, scope, held)?
+                    {
+                        return Ok(Some(p));
+                    }
+                }
+                // The letter's introduction says it once, kept as the
+                // scope there holds it (`introduced_held`).
+                DomainSaid::Introduced(_) => {
+                    if !entry.arg.is_name() {
+                        continue;
+                    }
+                    let letter = entry.arg.text.to_string();
+                    if let Some(p) =
+                        self.introduced_held(at, &letter, domain, scope, held)?
+                    {
+                        return Ok(Some(p));
+                    }
+                }
+                DomainSaid::Member | DomainSaid::SumRange | DomainSaid::LimitIndex => {}
+            }
+        }
+        Ok(None)
+    }
+
     /// ( where -> at ∈ domain ) for the argument of a function a define lets
     /// on the domain, in the step being elaborated. Where the checker
     /// recorded a line that says it (`CheckedTheorem::applied_domains`,
@@ -366,6 +446,11 @@ impl<'a> Elaborator<'a> {
         held: &Facts,
     ) -> Checked<Route<Proof>> {
         let wanted = t!(at, domain, "wcel");
+        // How the checker found the argument in the domain at the reason
+        // being built (`CheckedTheorem::domains_read`).
+        if let Some(proof) = self.read_domain(at, domain, scope, held)? {
+            return Ok(Built(proof));
+        }
         let line = self
             .step_now
             .and_then(|i| self.thm.steps.get(i))

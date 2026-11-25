@@ -1109,6 +1109,13 @@ fn theorem_record(
     record.interval_ends = intervals::interval_ends(thm, &c.known[i]);
     record.rests_on = rests::rests_on(thm, &c.known[i], c.library);
     record.defines_read = formulas::defines_read(thm, &c.known[i]);
+    record.domains_read = citations::domains_read(
+        thm,
+        c.library,
+        &c.known[i],
+        c.scopes,
+        &record.defines_read,
+    );
     record.at_member =
         citations::at_member(thm, c.library, &c.known[i], &record.instantiated);
     let ctx = &c.library.ctx;
