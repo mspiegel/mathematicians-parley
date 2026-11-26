@@ -5,6 +5,7 @@ use std::mem;
 use super::*;
 use crate::checker::record::{AppliedDomain, DefineSide, DomainSaid, Facing};
 use crate::elab::tables::RecordedLetter;
+use crate::matching::Tree;
 use crate::mm::spell::Binds;
 
 impl<'a> Elaborator<'a> {
@@ -274,20 +275,21 @@ impl<'a> Elaborator<'a> {
                     }
                 }
             }
-        } else {
+        } else if let Some(met) = &met {
+            // Parts in another order or letters renamed: carried as the
+            // record met the line (the first tree) with the link.
             let offered = facts.with(&self.supplied(Some(step), scope, facts)?);
             for (said_as, held) in known.entries() {
-                let alike = self.same(
-                    &self.to_term(&said_as),
-                    &self.to_term(&wanted),
+                if let Some(p) = self.met_carried(
+                    &said_as,
+                    held,
+                    &wanted,
+                    met,
+                    Tree::First,
                     scope,
                     &offered,
-                    Some(step),
-                )?;
-                if let Built(alike) = alike {
-                    return Ok(
-                        pf!(self.b; scope, said_as, wanted, held, alike, "mpbid"),
-                    );
+                )? {
+                    return Ok(p);
                 }
             }
         }
@@ -342,12 +344,11 @@ impl<'a> Elaborator<'a> {
         }
         let claim = self.to_term(wanted);
         let offered = facts.with(&known);
-        self.same(
+        self.written_out_alike(
             &claim.children()[0],
             &claim.children()[1],
             scope,
             &offered,
-            Some(step),
         )
     }
 
@@ -479,13 +480,9 @@ impl<'a> Elaborator<'a> {
     }
 
     /// ( where -> at ∈ domain ) for the argument of a function a define lets
-    /// on the domain, in the step being elaborated. Where the checker
-    /// recorded a line that says it (`CheckedTheorem::applied_domains`,
-    /// `define_domains`, `DomainSaid::Line`), that line's statement is the
-    /// membership, carried to the domain as the define spells it by `same`.
-    /// Where the argument is in the domain by the claim's member, a sum's
-    /// range or a limit's index, the membership is settled from what the
-    /// step holds.
+    /// on the domain, in the step being elaborated, as the checker recorded
+    /// what puts it there (`read_domain`); settled from what the step holds
+    /// where the record has no entry for it.
     pub(crate) fn domain_membership(
         &mut self,
         at: &Rpn,
@@ -498,52 +495,6 @@ impl<'a> Elaborator<'a> {
         // being built (`CheckedTheorem::domains_read`).
         if let Some(proof) = self.read_domain(at, domain, scope, held)? {
             return Ok(Built(proof));
-        }
-        let line = self
-            .step_now
-            .and_then(|i| self.thm.steps.get(i))
-            .map(|s| s.just.line);
-        let mut places = Vec::new();
-        if let Some(line) = line {
-            let recorded: Vec<_> = self
-                .checked
-                .applied_domains
-                .get(&line)
-                .into_iter()
-                .chain(self.checked.define_domains.get(&line))
-                .flatten()
-                .cloned()
-                .collect();
-            for one in recorded {
-                // An argument a sum or a "for all" binds has no kernel name
-                // here, and is in the domain by that binder, not by a line.
-                let DomainSaid::Line(place) = one.said else {
-                    continue;
-                };
-                if self.term(&one.arg)? == *at {
-                    places.push(place);
-                }
-            }
-        }
-        for place in places {
-            let stated = self.recorded_statement(&place)?;
-            let Some(proof) = self.held(held, &stated, scope)? else {
-                continue;
-            };
-            if stated == wanted {
-                return Ok(Built(proof));
-            }
-            if let Built(alike) = self.same(
-                &self.to_term(&stated),
-                &self.to_term(&wanted),
-                scope,
-                held,
-                None,
-            )? {
-                return Ok(Built(
-                    pf!(self.b; scope, stated, wanted, proof, alike, "mpbid"),
-                ));
-            }
         }
         self.settle(&self.to_term(&wanted), scope, held, 3)
     }
@@ -617,7 +568,7 @@ impl<'a> Elaborator<'a> {
             .unwrap_or_default();
         let (value, mut proof) = take!(self.define_value(one, &holds, scope, held)?);
         if self.rpn(&value) != self.rpn(other) {
-            let alike = take!(self.same(&value, other, scope, held, Some(step))?);
+            let alike = take!(self.written_out_alike(&value, other, scope, held)?);
             proof = self.b.ap(
                 "eqtrd",
                 &binds! {"ph" => scope, "A" => self.rpn(one), "B" => self.rpn(&value), "C" => self.rpn(other)},
@@ -689,8 +640,12 @@ impl<'a> Elaborator<'a> {
         if claimed == on_over {
             return Ok(Built(named));
         }
-        let alike =
-            take!(self.same(&self.to_term(&on_over), whole, scope, held, None)?);
+        let alike = take!(self.written_out_alike(
+            &self.to_term(&on_over),
+            whole,
+            scope,
+            held
+        )?);
         Ok(Built(
             pf!(self.b; scope, on_over, claimed, named, alike, "mpbid"),
         ))

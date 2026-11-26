@@ -2679,21 +2679,13 @@ $}
 
 ${
 $( Divisors: the sum of the divisors of a number, and of a prime's powers,
-   a sum of some divisors, a prime by its divisors, and divisibility as
-   the page writes it. $)
+   a sum of some divisors, and a prime by its divisors. $)
 $d k p B $.
 $d z P $.
 $d k p N $.
 $d k P $.
 $d k Y $.
 $d k ph $.
-$d n M $.
-$d n N $.
-
-  gdivides $p |- ( ( M e. ZZ /\ N e. ZZ ) -> ( M || N <-> E. n e. ZZ N = ( M x. n ) ) ) $=
-    ( cz wcel wa cdvds wbr cv cmul co wceq wrex divides simpr zcnd simpll
-    mulcomd eqeq1d eqcom bitrdi rexbidva bitrd )
-    BDEZCDEZFZBCGHAIZBJKZCLZADMCBUGJKZLZADMABCNUFUIUKADUFUGDEZFZUIUJCLUKUMUHUJCUMUGBUMUGUFULOPUMBUDUEULQPRSUJCTUAUBUC $.
 
   g1sgmval $p |- ( B e. NN -> ( 1 sigma B ) = sum_ k e. { p e. NN | p || B } k ) $=
     ( cn wcel c1 csgm co cv cdvds wbr crab cexp csu cz wceq 1z sgmval2 mpan
@@ -2755,10 +2747,9 @@ $( Parity and transcendence: odd as an integer not divisible by 2, and
    transcendental as a complex number not algebraic. $)
 $d n N $.
 
-  godd2np1 $p |- ( N e. ZZ -> ( ( N e. ZZ /\ -. 2 || N ) <-> E. n e. ZZ N = ( ( 2 x. n ) + 1 ) ) ) $=
+  godd2np1 $p |- ( N e. ZZ -> ( ( N e. ZZ /\ -. 2 || N ) <-> E. n e. ZZ ( ( 2 x. n ) + 1 ) = N ) ) $=
     ( cz wcel c2 cdvds wbr wn wa cv cmul co c1 caddc wceq wrex ibar odd2np1
-    bitr3d eqcom rexbii bitrdi )
-    BCDZUCEBFGZHZIZEAJZKLZMNLZBOZACPZBUIOZACPUCUEUFUKUCUEQABRSUJULACUIBTUAUB $.
+    bitr3d ) BCDZEBFGZHZTUBIEAJKLMNLBOACPTUBQABRS $.
 
   gevenodd $p |- ( N e. ZZ -> ( 2 || N \/ ( N e. ZZ /\ -. 2 || N ) ) ) $=
     ( cz wcel c2 cdvds wbr wn wo wa zeo3 pm3.2 orim2d mpd )

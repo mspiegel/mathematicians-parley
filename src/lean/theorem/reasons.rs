@@ -358,7 +358,7 @@ impl<'a> Proof<'a> {
                 None => match self.header_function_cited(reason.just) {
                     // A function the header lets by cases on a domain: its
                     // equation at the argument the cited line puts in the
-                    // domain (`define_domains`), `hD1 _ h`, and the case the
+                    // domain (`domains_read`), `hD1 _ h`, and the case the
                     // checker took (`define_cases`).
                     Some(hyp)
                         if reason
@@ -372,12 +372,12 @@ impl<'a> Proof<'a> {
                                 .contains_key(&reason.just.line)
                             && self
                                 .rec
-                                .define_domains
+                                .domains_read
                                 .contains_key(&reason.just.line) =>
                     {
                         let taken = &self.rec.define_cases[&reason.just.line];
                         let domain = self.domain_proof(
-                            &self.rec.define_domains[&reason.just.line][0],
+                            &self.rec.domains_read[&reason.just.line][0],
                             None,
                         );
                         match (domain, self.conditions_put(taken, node)) {
@@ -412,7 +412,7 @@ impl<'a> Proof<'a> {
                     }
                     // A claim "for all" of a header's function: its equation
                     // at the member, where the record says what puts the
-                    // member in the domain (`define_domains`).
+                    // member in the domain (`domains_read`).
                     Some(hyp)
                         if node.notation() == FOR_ALL
                             && !reason
@@ -2471,14 +2471,14 @@ impl<'a> Proof<'a> {
                 // A define of a name, its equation under the define's label;
                 // a function the header lets, of one argument, its equation at
                 // the argument the record puts in its domain
-                // (`define_domains`), `hD1 _ h`.
+                // (`domains_read`), `hD1 _ h`.
                 let equation = match one.params.len() {
                     0 => t::hyp(self.named.get(label)?.first()?),
                     1 => {
                         let hyp = self.header_function_named(label)?;
                         let domain = self
                             .domain_proof(
-                                self.rec.define_domains.get(&just.line)?.first()?,
+                                self.rec.domains_read.get(&just.line)?.first()?,
                                 None,
                             )
                             .built()?;

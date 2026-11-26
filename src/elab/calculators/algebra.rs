@@ -62,7 +62,6 @@ impl<'a> Elaborator<'a> {
         // names written out, decided so, and the proof is carried back to
         // the claim as the page writes it.
         let out = take!(self.names_written_out(
-            Some(step),
             &step.just.refs,
             term,
             scope,
@@ -115,7 +114,7 @@ impl<'a> Elaborator<'a> {
         }
         let proof = take!(found);
         let (said, want) = (self.to_term(&out.term), self.to_term(term));
-        let Built(back) = self.same(&said, &want, scope, facts, Some(step))? else {
+        let Built(back) = self.written_out_alike(&said, &want, scope, facts)? else {
             return Ok(Route::no("the claim written out is not carried back"));
         };
         Ok(Built(

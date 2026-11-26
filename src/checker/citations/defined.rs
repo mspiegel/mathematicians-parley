@@ -3,7 +3,7 @@
 use std::slice;
 
 use super::*;
-use crate::checker::record::{AppliedDomain, DomainSaid, RecursionStep, Substituted};
+use crate::checker::record::{AppliedDomain, DomainSaid, RecursionStep};
 use crate::corpus::{proof, DefineLine};
 use crate::methods::membership;
 use crate::notations::TENDS_TO;
@@ -188,157 +188,6 @@ pub(super) struct DefinedAt<'a> {
     pub(super) letters: &'a Introduced,
 }
 
-/// Of each step citing a function a define lets on a domain, or
-/// substituting the define's equation, what says the argument it applies
-/// the function at is in that domain (`CheckedTheorem::define_domains`).
-/// A step citing the define applies it in its claim, a substitute in its
-/// equation (`substituted`). The membership is found, in this order: among
-/// the step's facts, placed in a line it cites (`formulas::fact_placed`);
-/// in the claim's own "for all", whose member is the argument and whose set
-/// lies inside the domain; on the `let` line introducing the argument. By
-/// the step's line; a step where none says it is left out.
-pub fn define_domains(
-    thm: &Theorem,
-    library: &Library,
-    known: &Known,
-    substituted: &IndexMap<usize, Substituted>,
-) -> IndexMap<usize, Vec<AppliedDomain>> {
-    let mut out = IndexMap::new();
-    for step in &thm.steps {
-        let Some(claim) = known.whole_as_written(&step.claim) else {
-            continue;
-        };
-        let (label, applied) = match (&step.just.head, step.just.source.as_ref()) {
-            (Head::Define, _) => match step.just.defined.as_deref() {
-                Some(label) => (label, claim.clone()),
-                None => continue,
-            },
-            (_, Some(Source::At(place))) => match substituted.get(&step.just.line) {
-                Some(rec) => (place.named(), rec.equation.clone()),
-                None => continue,
-            },
-            _ => continue,
-        };
-        let Some(d) = thm.defines.iter().find(|d| d.label == label) else {
-            continue;
-        };
-        let Ok(Some(rule)) = DefinedRule::of(d, known) else {
-            continue;
-        };
-        let parts = known.read_out_parts(step, library);
-        let said_of = |arg: &Node| -> Option<DomainSaid> {
-            let cited = parts.facts.iter().find(|fact| {
-                fact.notation() == MEMBERSHIP
-                    && fact.children.len() == 2
-                    && known.alike(&fact.children[0], arg)
-                    && known.alike(&fact.children[1], &rule.domain)
-            });
-            if let Some(at) = cited
-                .and_then(|fact| super::super::formulas::fact_placed(step, fact, known))
-            {
-                return Some(DomainSaid::Line(at));
-            }
-            if member_in_domain(&claim, arg, &rule.domain, known) {
-                return Some(DomainSaid::Member);
-            }
-            let fact =
-                page::made(library.env.g, IN, vec![arg.clone(), rule.domain.clone()]);
-            introduced_placed(thm, step, &fact, known).map(DomainSaid::Line)
-        };
-        let found: Vec<AppliedDomain> = applied
-            .walk()
-            .into_iter()
-            .filter_map(|n| {
-                let [f, arg] = n.children.as_slice() else {
-                    return None;
-                };
-                if n.notation() != APPLICATION || !f.is_name() || f.text != rule.name {
-                    return None;
-                }
-                Some(AppliedDomain {
-                    label: label.to_string(),
-                    arg: arg.clone(),
-                    said: said_of(arg)?,
-                })
-            })
-            .collect();
-        if !found.is_empty() {
-            out.insert(step.just.line, found);
-        }
-    }
-    out
-}
-
-/// Of each step of a method or an item citing a function its theorem lets
-/// on a domain, each application the step asks the domain of, and what says
-/// the argument is in it (`CheckedTheorem::applied_domains`): `q(a)` of H4
-/// in a transitivity from H4, D1, H5, and `a ∈ ℕ` on the `let` line; V(N) of
-/// a claim `{N} ∈ V(N)` citing an item from D1, and `N ∈ {1, …, N}` of H2. The
-/// applications are those `evaluated` finds; each membership is found as
-/// `define_domains` finds one. A step whose define, substitution or
-/// calculation puts the equation in itself (`define_domains`), or whose
-/// membership Lean's types give, is not one; nor is an application none
-/// says the domain of, which `check_define_domains` reports.
-pub fn applied_domains(
-    thm: &Theorem,
-    library: &Library,
-    known: &Known,
-    scopes: &[FileScope],
-) -> IndexMap<usize, Vec<AppliedDomain>> {
-    let functions = defined_functions(&proof::in_scope(thm, scopes));
-    let mut out = IndexMap::new();
-    for step in &thm.steps {
-        let asks = matches!(&step.just.head, Head::Method(_) | Head::Item { .. });
-        if !asks {
-            continue;
-        }
-        let used: Vec<Defined> = functions
-            .iter()
-            .filter(|f| f.label.as_ref().is_some_and(|l| step.just.refs.contains(l)))
-            .cloned()
-            .collect();
-        if used.is_empty() {
-            continue;
-        }
-        let Some(claim) = known.whole_as_written(&step.claim) else {
-            continue;
-        };
-        let parts = known.read_out_parts(step, library);
-        let mut found = Vec::new();
-        for asked in evaluated(step, &used, known, library) {
-            let said =
-                domain_said(thm, step, &claim, &parts.facts, &asked, known, library);
-            if let Some(said) = said {
-                found.push(AppliedDomain {
-                    label: asked.label.clone(),
-                    arg: asked.arg.clone(),
-                    said,
-                });
-            }
-        }
-        // An application in a line the step cites at a letter the line binds,
-        // S(n) of `S(n) → K as n → ∞`.
-        for (asked, part) in applied_at_bound_in_cited(step, &used, known, &library.ctx)
-        {
-            let Some(domain) = asked.says.first().and_then(|f| f.children.get(1))
-            else {
-                continue;
-            };
-            if let Some(said) = index_said(&part, &asked.arg, domain, known, library) {
-                found.push(AppliedDomain {
-                    label: asked.label.clone(),
-                    arg: asked.arg.clone(),
-                    said,
-                });
-            }
-        }
-        if !found.is_empty() {
-            out.insert(step.just.line, found);
-        }
-    }
-    out
-}
-
 /// What says the argument of the application `asked`, in a step whose claim
 /// is `claim` and whose facts are `facts`, is in the define's domain: a
 /// fact the step has, where a line writes it; the claim's member, of a
@@ -370,22 +219,25 @@ fn domain_said(
             introduced_placed(thm, step, fact, known).map(DomainSaid::Introduced)
         })
         .or_else(|| index_said(claim, &asked.arg, domain, known, library))
-        .or_else(|| requires_placed(step, fact, known))
+        .or_else(|| requires_placed(step, fact, known, library))
 }
 
-/// The step's own requires line that says `fact` in one sentence, by its
-/// place among them.
-fn requires_placed(step: &Step, fact: &Node, known: &Known) -> Option<DomainSaid> {
-    let defined = known.citing_step(step);
-    step.requires
-        .iter()
-        .position(|r| match r.fact.sentences().as_slice() {
-            [one] => known
-                .read_citing(one, &defined)
-                .is_some_and(|said| known.alike(&said, fact)),
-            _ => false,
-        })
-        .map(|line| DomainSaid::Requires { line })
+/// The step's own requires line that writes `fact`, by its place among
+/// them, as a citation's supplier is placed (`Suppliers::in_requires`).
+fn requires_placed(
+    step: &Step,
+    fact: &Node,
+    known: &Known,
+    library: &Library,
+) -> Option<DomainSaid> {
+    let suppliers = Suppliers::new(step, &step.just.refs, None, None, known, library);
+    match suppliers.in_requires(fact)? {
+        SuppliedBy::Requires {
+            line,
+            implied: None,
+        } => Some(DomainSaid::Requires { line }),
+        _ => None,
+    }
 }
 
 /// Of an argument that is the index of a sum or a sequence's limit in
@@ -488,6 +340,26 @@ pub fn domains_read(
                     });
                 }
             }
+            // An application in a line the reason cites at a letter the line
+            // binds, S(n) of `S(n) → K as n → ∞`, in the domain by the
+            // binder's range.
+            for (asked, part) in
+                applied_at_bound_in_cited(reason, &used, known, &library.ctx)
+            {
+                let Some(domain) = asked.says.first().and_then(|f| f.children.get(1))
+                else {
+                    continue;
+                };
+                if let Some(said) =
+                    index_said(&part, &asked.arg, domain, known, library)
+                {
+                    found.push(AppliedDomain {
+                        label: asked.label.clone(),
+                        arg: asked.arg.clone(),
+                        said,
+                    });
+                }
+            }
             if !found.is_empty() {
                 out.insert(reason.just.line, found);
             }
@@ -506,9 +378,10 @@ pub fn recursion_steps(
     thm: &Theorem,
     library: &Library,
     known: &Known,
+    recursions: &IndexMap<usize, super::super::formulas::RecursionTaken>,
 ) -> IndexMap<usize, RecursionStep> {
     let mut out = IndexMap::new();
-    for (line, taken) in super::super::formulas::recursions_taken(thm, library, known) {
+    for (&line, taken) in recursions {
         let Some(step) = thm.steps.iter().find(|s| s.just.line == line) else {
             continue;
         };
@@ -557,8 +430,8 @@ pub fn recursion_steps(
         out.insert(
             line,
             RecursionStep {
-                name: taken.name,
-                arg: taken.arg,
+                name: taken.name.clone(),
+                arg: taken.arg.clone(),
                 index,
             },
         );

@@ -6,6 +6,7 @@ use super::*;
 use crate::checker::record::{JoinedPart, JoinedWhole};
 use crate::elab;
 use crate::elab::matcher::conjuncts_of;
+use crate::elab::tables::{Leaf, Row};
 use crate::matching::Tree;
 use crate::mm::Kind;
 
@@ -298,7 +299,8 @@ impl<'a> Elaborator<'a> {
                 // round from the one the item gives, `a·x + b·y = d` for
                 // `d = a·x + b·y`: reached turned, and carried across.
                 if found.is_declined() {
-                    if let Some(turned) = self.existence_turned(&ex, got.len()) {
+                    let turned_ex = self.turned_inside(&self.to_term(&ex));
+                    if let Some(turned) = turned_ex.map(|t| self.rpn(&t)) {
                         if let Built(p) = self.trying(
                             item,
                             step,
@@ -308,12 +310,13 @@ impl<'a> Elaborator<'a> {
                             facts,
                             &lines,
                         )? {
-                            let alike = self.same(
+                            let alike = self.congruence(
                                 &self.to_term(&turned),
                                 &self.to_term(&ex),
                                 scope,
                                 facts,
                                 Some(step),
+                                &Leaf::Rows(vec![Row::Turned]),
                             )?;
                             if let Built(alike) = alike {
                                 found = Built(
@@ -606,12 +609,11 @@ impl<'a> Elaborator<'a> {
                     continue;
                 }
             }
-            let alike = self.same(
+            let alike = self.written_out_alike(
                 &self.to_term(&member),
                 &self.to_term(&said),
                 &inner,
                 &lifted,
-                Some(step),
             )?;
             let Built(alike) = alike else {
                 return Err(self.defect(
@@ -1076,8 +1078,7 @@ impl<'a> Elaborator<'a> {
             in_set
         } else {
             let (given, wanted) = (self.to_term(&shown), self.to_term(&want));
-            let Built(alike) =
-                self.same(&given, &wanted, scope, facts, Some(&after))?
+            let Built(alike) = self.written_out_alike(&given, &wanted, scope, facts)?
             else {
                 return Err(self.defect(
                     line,

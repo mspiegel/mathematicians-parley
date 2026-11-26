@@ -4,6 +4,7 @@ use std::{mem, slice};
 
 use super::*;
 use crate::corpus::skeleton;
+use crate::elab::tables::Row;
 
 /// The facts the checker read a folding from (`Cited::firsts`), joined by
 /// "and" in the record's order, each as its line states it, which fix what
@@ -329,13 +330,26 @@ impl<'a> Elaborator<'a> {
         };
         // No bridge means the lemma unfolds to a wording this step cannot be
         // reached from, which is this route not applying.
-        let across = take!(self.bridging(
-            &self.to_term(&given),
-            &self.to_term(ex),
-            scope,
-            facts,
-            Some(step)
-        )?);
+        // Each product's factors the other way where the item's record says
+        // set.mm writes them so (`metamath-reads factors swapped`).
+        let swapped = self
+            .citation_read(step)
+            .cloned()
+            .is_some_and(|c| self.lemma_reading(&c).factors_swapped);
+        let (given_term, ex_term) = (self.to_term(&given), self.to_term(ex));
+        let across = match swapped {
+            false => {
+                take!(self.written_out_alike(&given_term, &ex_term, scope, facts)?)
+            }
+            true => take!(self.congruence(
+                &given_term,
+                &ex_term,
+                scope,
+                facts,
+                Some(step),
+                &Leaf::Rows(vec![Row::Swapped, Row::WrittenOut, Row::InNoOrder]),
+            )?),
+        };
         Ok(Built((
             pf!(self.b; scope, left, given, ex, proof, across, "bitrd"),
             ex.clone(),
@@ -1340,7 +1354,7 @@ impl<'a> Elaborator<'a> {
             }
             let held = self.carried(&r, facts, lines);
             if let Built(carried) =
-                self.hypothesis_by_its_names(&r, lines, &held, scope, facts, step)?
+                self.hypothesis_by_its_names(&r, lines, &held, scope, facts)?
             {
                 out.get_or_insert_with(|| lines.copy()).set(r, carried);
             }

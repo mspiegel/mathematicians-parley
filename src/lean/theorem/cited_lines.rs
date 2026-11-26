@@ -27,7 +27,7 @@ impl<'a> Proof<'a> {
     /// A claim "for all j ∈ S" proved by a header function's equation at
     /// the member, `intro j h_j; simp only [hD1 j h]`, worked out after as
     /// the checker met the sides (`define_links`). `h` puts the member in
-    /// the function's domain as the record says (`define_domains`): a line,
+    /// the function's domain as the record says (`domains_read`): a line,
     /// or the member's own fact, which is the domain's fact itself where S
     /// is the domain, and the range's lower bound where S is a range inside
     /// it, `1 ≤ j` being `0 < j` in ℤ.
@@ -39,7 +39,7 @@ impl<'a> Proof<'a> {
     ) -> Route<super::super::doc::Proof> {
         let (Some(said), Some(met)) = (
             self.rec
-                .define_domains
+                .domains_read
                 .get(&line)
                 .and_then(|applied| applied.first()),
             self.rec.define_links.get(&line),
@@ -109,7 +109,7 @@ impl<'a> Proof<'a> {
     }
 
     /// A limit restated with a function the header lets written out at the
-    /// sequence's index (`applied_domains`, `DomainSaid::LimitIndex`):
+    /// sequence's index (`domains_read`, `DomainSaid::LimitIndex`):
     /// `proof`, the line's limit, taken to the claim's by `congr'`, the two
     /// sequences one from n = 1 on, where the index is in the domain, by the
     /// function's equation there: `hH3.congr' (Filter.eventually_atTop.mpr
@@ -122,7 +122,7 @@ impl<'a> Proof<'a> {
     ) -> Option<super::super::doc::Proof> {
         let at: Vec<&AppliedDomain> = self
             .rec
-            .applied_domains
+            .domains_read
             .get(&line)?
             .iter()
             .filter(|a| matches!(a.said, DomainSaid::LimitIndex))

@@ -123,10 +123,17 @@ pub fn terms(records: &[Record]) -> IndexMap<String, Vec<Option<String>>> {
     out
 }
 
-/// The theorem that unfolds a definition.
-pub fn unfolding(record: &Record) -> Option<String> {
-    let value = record.metamath_target().filter(|v| !v.is_empty())?;
-    lemma_entries(value).first().map(|e| e.to_string())
+/// The theorem that unfolds a definition, and whether it faces the other way
+/// from the `then` line (`metamath-reads` says `turned`).
+pub fn unfolding(record: &Record) -> (Option<String>, bool) {
+    let Some(value) = record.metamath_target().filter(|v| !v.is_empty()) else {
+        return (None, false);
+    };
+    let entries = lemma_entries(value);
+    let turned = record
+        .metamath_reads()
+        .is_ok_and(|readings| readings.first().is_some_and(|r| r.turned));
+    (entries.first().map(|e| e.to_string()), turned)
 }
 
 /// The set.mm theorem an item corresponds to, and what fills it.

@@ -3,13 +3,18 @@
 use std::mem;
 
 use super::*;
+use crate::matching::Meeting;
+use crate::methods::membership;
+use crate::mm::spell::Binds;
+use crate::rules::System;
 
 /// How a term is written out once where it stands (`Row::WrittenOut`).
-enum Once {
-    /// A defined name as its body, or a map applied as its rule.
+enum Written {
+    /// A defined name, a map applied, or a rule that asks nothing, proved
+    /// as the standard form proves it (`standard_proof`).
     By(How),
-    /// `A ≠ B` as `¬ A = B` (`df-ne`).
-    NotEqual,
+    /// A rule whose asks the record gives, already proved (`asking_rule`).
+    Proved(Proof),
 }
 
 impl<'a> Elaborator<'a> {
@@ -534,12 +539,12 @@ impl<'a> Elaborator<'a> {
                 )));
             }
         }
-        if let Some((how, body)) = self.written_out_once(one) {
+        if let Some((how, body)) = self.written_out_once(one, where_, held)? {
             return Ok(Some(
                 self.written_out_from(one, &how, &body, other, where_, held)?,
             ));
         }
-        let Some((how, body)) = self.written_out_once(other) else {
+        let Some((how, body)) = self.written_out_once(other, where_, held)? else {
             return Ok(None);
         };
         let back = match self.written_out_from(other, &how, &body, one, where_, held)? {
@@ -568,9 +573,9 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
     ) -> Checked<Route<Proof>> {
         let given_read = self.read_out(given);
-        let given_read = self.not_equal_written_out(&given_read);
+        let given_read = self.plainly_written(&given_read);
         let want_read = self.read_out(want);
-        let want_read = self.not_equal_written_out(&want_read);
+        let want_read = self.plainly_written(&want_read);
         // A body's letters are bound in what is compared, as `same_by`
         // reads them.
         let mut letters = self.letters_bound(&given_read);
@@ -597,25 +602,424 @@ impl<'a> Elaborator<'a> {
         }))
     }
 
-    /// `term` with each `A ≠ B` written `¬ A = B`, the one spelling of the
-    /// two the build writes (`Once::NotEqual`).
-    fn not_equal_written_out(&self, term: &Term) -> Term {
-        if term.variable().is_some() || term.children().is_empty() {
+    /// ( scope -> given <-> want ) for two formulas the checker met as
+    /// `met` says, with no identity element dropped and no notation's holes
+    /// exchanged: the equation turned where it stands where they met turned
+    /// (`Row::Turned`), and the rest, bound letters renamed and definitions
+    /// written out, one claim but for the build's writing of it
+    /// (`written_out_alike`).
+    pub(in crate::elab) fn met_equivalence(
+        &mut self,
+        given: &Term,
+        want: &Term,
+        met: &Meeting,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Proof>> {
+        if !met.turned {
+            return self.written_out_alike(given, want, scope, facts);
+        }
+        let Some(turned) = self.turned_inside(given) else {
+            return Ok(Route::no("met turned, and no equation stands to turn"));
+        };
+        let first = take!(self.congruence(
+            given,
+            &turned,
+            scope,
+            facts,
+            None,
+            &Leaf::Rows(vec![Row::Turned]),
+        )?);
+        if self.rpn(&turned) == self.rpn(want) {
+            return Ok(Built(first));
+        }
+        let rest = take!(self.written_out_alike(&turned, want, scope, facts)?);
+        Ok(Built(self.chained(
+            scope,
+            &[
+                ChainLink {
+                    from: given.clone(),
+                    to: turned.clone(),
+                    proof: first,
+                },
+                ChainLink {
+                    from: turned,
+                    to: want.clone(),
+                    proof: rest,
+                },
+            ],
+        )))
+    }
+
+    /// ( scope -> at ∈ system ) by the one membership rule over the letters
+    /// the record says are in their systems at the step
+    /// (`CheckedTheorem::introduced`, `membership::shown`), proved by its
+    /// derivation (`derived_membership_as`), as Lean asks the rule of a
+    /// term only its own target writes. None where the rule does not put
+    /// the term there.
+    pub(in crate::elab) fn member_by_rule(
+        &mut self,
+        at: &Rpn,
+        system: System,
+        scope: &Rpn,
+        held: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let Some(node) = self.page_node(&self.to_term(at)) else {
+            return Ok(None);
+        };
+        let letters = self
+            .step_now
+            .and_then(|i| self.checked.introduced.get(i))
+            .cloned()
+            .unwrap_or_default();
+        // The function types in scope at the step, which put a value in
+        // its codomain, t(a) of `t : X → ℤ` (`CheckedTheorem::typed`).
+        let typed = self
+            .step_now
+            .and_then(|i| self.checked.typed.get(i))
+            .cloned()
+            .unwrap_or_default();
+        // What the lines the step cites say, as the page writes them, which
+        // the rule reads beside the letters as the checker's reading of a
+        // reason does (`Known::lines_say`).
+        let refs: Vec<String> = self
+            .step_now
+            .and_then(|i| self.thm.steps.get(i))
+            .map(|s| s.just.refs.clone())
+            .unwrap_or_default();
+        let mut said: Vec<Node> = refs
+            .iter()
+            .flat_map(|r| self.line_sentences(r, &self.lines))
+            .collect();
+        // And the step's own requires lines, `|H| ∈ ℕ₀`.
+        let required: Vec<Rpn> = match self.step_now.and_then(|i| self.thm.steps.get(i))
+        {
+            Some(step) => step
+                .requires
+                .clone()
+                .iter()
+                .filter_map(|r| self.claim_of(&r.fact).ok())
+                .collect(),
+            None => Vec::new(),
+        };
+        for claim in required {
+            if let Some(node) = self.page_node(&self.to_term(&claim)) {
+                said.push(node);
+            }
+        }
+        let library = self.item_library();
+        let given = membership::Facts {
+            facts: &said,
+            letters,
+            ranged: IndexMap::new(),
+            typed: &typed,
+            in_sums: &typed,
+            targets: &library.targets,
+            ctx: &library.ctx,
+        };
+        let Some(shown) = membership::shown(&node, system, &given) else {
+            return Ok(None);
+        };
+        // One rule at a time: a derivation that carries a line across asks
+        // nothing of the rule again, whatever term that line writes.
+        if !self.ruling.is_empty() {
+            return Ok(None);
+        }
+        self.ruling.insert(at.clone());
+        // What the step names, its requires lines among it, which the rule
+        // read beside the letters.
+        let named = match self.step_now.and_then(|i| self.thm.steps.get(i)).cloned() {
+            Some(step) => {
+                let supplied = self.supplied(Some(&step), scope, held);
+                match supplied {
+                    Ok(supplied) => self
+                        .with_cited(Some(&step), scope, &supplied, None)
+                        .map(|cited| held.with(&cited)),
+                    Err(e) => Err(e),
+                }
+            }
+            None => Ok(held.clone()),
+        };
+        let out = match named {
+            Ok(named) => {
+                self.derived_membership_as(None, at, system, &shown, scope, &named)
+            }
+            Err(e) => Err(e),
+        };
+        self.ruling.shift_remove(at);
+        out
+    }
+
+    /// The first rule of `rules::STANDARD` that asks something first and
+    /// fits `term` at its head, with what it rewrites the term to and
+    /// ( where -> term <-> body ), or `=`, each thing it asks proved from
+    /// the record (`asked_from_record`); None where no such rule fits, or what
+    /// one asks the record does not give.
+    fn asking_rule(
+        &mut self,
+        term: &Term,
+        where_: &Rpn,
+        held: &Facts,
+    ) -> Checked<Option<(Term, Proof)>> {
+        let rules: Vec<Rewrite> = self.rewrites(true).iter().cloned().collect();
+        for rule in rules {
+            let Some(mut bound) = fit(&rule.given, term, &Binding::new(), &rule.names)
+            else {
+                continue;
+            };
+            if !rule.gives.names().iter().all(|n| bound.contains_key(n)) {
+                continue;
+            }
+            // A class the rule asks a term to be a member of and fixes no
+            // further, `elpwg`'s V, is the universal class.
+            for v in rule.names.iter() {
+                if !bound.contains_key(v) && !self.is_setvar(&self.float_of(v)) {
+                    bound.insert(*v, self.to_term(&t!("cvv")));
+                }
+            }
+            let mut asks = Vec::new();
+            let mut body = self.statement(&rule.label);
+            while body.label() == Some("wi") {
+                asks.push(body.children()[0].substitute(&bound));
+                body = body.children()[1].clone();
+            }
+            let mut binds = Binds::new();
+            for (v, t) in &bound {
+                binds.insert(v.to_string(), self.rpn(t));
+            }
+            let mut proof = self.b.ap(&rule.label, &binds, &[]);
+            let mut rest = self.statement(&rule.label).substitute(&bound);
+            let mut first = true;
+            let mut reached = true;
+            for ask in &asks {
+                let Some(shown) = self.asked_from_record(ask, where_, held)? else {
+                    reached = false;
+                    break;
+                };
+                let then = rest.children()[1].clone();
+                let (a, t) = (self.rpn(ask), self.rpn(&then));
+                proof = match first {
+                    true => pf!(self.b; where_, a, t, shown, proof, "syl"),
+                    false => pf!(self.b; where_, a, t, shown, proof, "mpd"),
+                };
+                first = false;
+                rest = then;
+            }
+            if reached && !asks.is_empty() {
+                let body = rule.gives.substitute(&bound);
+                // A rule whose standard side is its left proves the body
+                // first: turned round to say the term first.
+                let (Some(join), [first_side, _]) = (rest.label(), rest.children())
+                else {
+                    continue;
+                };
+                if self.rpn(first_side) == self.rpn(term) {
+                    return Ok(Some((body, proof)));
+                }
+                let (t, s) = (self.rpn(term), self.rpn(&body));
+                let turned = match join {
+                    "wb" => pf!(self.b; where_, s, t, proof, "bicomd"),
+                    _ => pf!(self.b; where_, s, t, proof, "eqcomd"),
+                };
+                return Ok(Some((body, turned)));
+            }
+        }
+        Ok(None)
+    }
+
+    /// ( where -> fact ) for what a rule of `rules::STANDARD` asks, from the
+    /// record: a term's membership of a number system by the one membership
+    /// rule over the record's letters (`member_by_rule`), a set variable's
+    /// being a set by `vex`; or a part of one of set.mm's classes, by the
+    /// theorem `rules::CLASS_PARTS` names. None for anything else.
+    fn asked_from_record(
+        &mut self,
+        fact: &Term,
+        where_: &Rpn,
+        held: &Facts,
+    ) -> Checked<Option<Proof>> {
+        if let (Some("wss"), [part, whole]) = (fact.label(), fact.children()) {
+            let (p, w) = (self.rpn(part), self.rpn(whole));
+            let named = rules::CLASS_PARTS
+                .iter()
+                .find(|(a, b, _)| p.alone() == Some(*a) && w.alone() == Some(*b));
+            return Ok(named.map(|(_, _, lemma)| {
+                let law = self.b.ap(lemma, &Binds::new(), &[]);
+                pf!(self.b; t!(p, w, "wss"), where_, law, "a1i")
+            }));
+        }
+        let (Some("wcel"), [member, set]) = (fact.label(), fact.children()) else {
+            return Ok(None);
+        };
+        let (member, set) = (self.rpn(member), self.rpn(set));
+        if let Some(system) = set.alone().and_then(System::of_label) {
+            return self.member_by_rule(&member, system, where_, held);
+        }
+        let setvar = member
+            .tokens()
+            .first()
+            .filter(|_| member.tokens().len() == 2 && member.tokens()[1] == "cv")
+            .filter(|x| self.is_setvar(&self.float_of(x)))
+            .cloned();
+        match (set.alone(), setvar) {
+            (Some("cvv"), Some(x)) => {
+                let law = self.b.ap("vex", &binds! {"x" => &t!(x.as_str())}, &[]);
+                Ok(Some(
+                    pf!(self.b; t!(member, set, "wcel"), where_, law, "a1i"),
+                ))
+            }
+            _ => Ok(None),
+        }
+    }
+
+    /// ( where -> at ∈ ℂ ) for a part a product's factors are swapped over:
+    /// by the one membership rule over the record (`member_by_rule`), or,
+    /// a letter a "there is" or a "for all" binds there, the binder's own
+    /// fact the walk holds under it (`n ∈ ℤ` of `∃ n ∈ ℤ`), carried up to
+    /// ℂ. None where neither gives it.
+    fn complex_part(
+        &mut self,
+        at: &Rpn,
+        where_: &Rpn,
+        held: &Facts,
+    ) -> Checked<Option<Proof>> {
+        if let Some(p) = self.member_by_rule(at, System::C, where_, held)? {
+            return Ok(Some(p));
+        }
+        for system in [
+            System::N,
+            System::N0,
+            System::Z,
+            System::Q,
+            System::R,
+            System::C,
+        ] {
+            let fact = t!(at, system.label(), "wcel");
+            if let Some(p) = self.held(held, &fact, where_)? {
+                if system == System::C {
+                    return Ok(Some(p));
+                }
+                let carried =
+                    self.carried_within(at, system.label(), &t!("cc"), p, where_)?;
+                return Ok(carried.built());
+            }
+        }
+        Ok(None)
+    }
+
+    /// ( where -> one <-> other ), or `=`, where the two are one sum or
+    /// product with its two parts in the other order (`rules::SYMMETRIC`),
+    /// by `addcomd` or `mulcomd`, each part a complex number by the one
+    /// membership rule (`member_by_rule`); None otherwise. An equation's
+    /// sides are put in order where a side is written out (`plain_rule`).
+    pub(super) fn closed_commuted(
+        &mut self,
+        one: &Term,
+        other: &Term,
+        where_: &Rpn,
+        held: &Facts,
+    ) -> Checked<Option<Route<Proof>>> {
+        // ( A F B ) is written `A B F co`, the operation last.
+        let (Some("co"), [a, b, op]) = (one.label(), one.children()) else {
+            return Ok(None);
+        };
+        let lemma = match self.rpn(op).alone() {
+            Some("caddc") => "addcomd",
+            Some("cmul") => "mulcomd",
+            _ => return Ok(None),
+        };
+        let (a, b, op) = (self.rpn(a), self.rpn(b), self.rpn(op));
+        if self.rpn(other) != t!(b, a, op, "co") {
+            return Ok(None);
+        }
+        let (Some(in_a), Some(in_b)) = (
+            self.complex_part(&a, where_, held)?,
+            self.complex_part(&b, where_, held)?,
+        ) else {
+            return Ok(Some(Route::no("a part is no complex number by the rule")));
+        };
+        Ok(Some(Built(self.b.ap(
+            lemma,
+            &binds! {"ph" => where_, "A" => &a, "B" => &b},
+            &[&in_a, &in_b],
+        ))))
+    }
+
+    /// ( where -> one <-> other ) where `other` is the equation `one` turned
+    /// round (`Row::Turned`), by `eqcom`; None otherwise, so the walk goes a
+    /// level in.
+    pub(super) fn closed_turned(
+        &mut self,
+        one: &Term,
+        other: &Term,
+        where_: &Rpn,
+    ) -> Option<Route<Proof>> {
+        let (Some("wceq"), [l, r]) = (one.label(), one.children()) else {
+            return None;
+        };
+        let (a, b, l, r) = (self.rpn(one), self.rpn(other), self.rpn(l), self.rpn(r));
+        if t!(r, l, "wceq") != b {
+            return None;
+        }
+        let law = self.b.ap("eqcom", &binds! {"A" => &l, "B" => &r}, &[]);
+        Some(Built(pf!(self.b; t!(a, b, "wb"), where_, law, "a1i")))
+    }
+
+    /// `term` with the equation it says turned round where it stands:
+    /// itself, or the body of a "for all", a "there is" or an implication's
+    /// consequent, as far in as those go. None where no equation stands
+    /// there.
+    pub(in crate::elab) fn turned_inside(&self, term: &Term) -> Option<Term> {
+        let kids = term.children();
+        match (term.label(), kids) {
+            (Some("wceq"), [l, r]) => {
+                Some(term.with_children(vec![r.clone(), l.clone()]))
+            }
+            (Some("wral" | "wrex" | "wal" | "wex"), [body, ..]) => {
+                let mut kids = kids.to_vec();
+                kids[0] = self.turned_inside(body)?;
+                Some(term.with_children(kids))
+            }
+            (Some("wi"), [ante, then]) => {
+                Some(term.with_children(vec![ante.clone(), self.turned_inside(then)?]))
+            }
+            _ => None,
+        }
+    }
+
+    /// `term` with each rule of `rules::STANDARD` that asks nothing applied
+    /// wherever it fits, as far as they go: the one spelling of what set.mm
+    /// writes two ways, `A ≠ B` as `¬ A = B`, a three-way "or" as two.
+    fn plainly_written(&mut self, term: &Term) -> Term {
+        if term.variable().is_some() {
             return term.clone();
         }
         let kids: Vec<Term> = term
             .children()
             .iter()
-            .map(|c| self.not_equal_written_out(c))
+            .map(|c| self.plainly_written(c))
             .collect();
         let term = term.with_children(kids);
-        match (term.label(), term.children()) {
-            (Some("wne"), [a, b]) => {
-                let (a, b) = (self.rpn(a), self.rpn(b));
-                self.to_term(&t!(a, b, "wceq", "wn"))
-            }
-            _ => term,
+        match self.plain_rule(&term) {
+            Some((_, rewritten)) => self.plainly_written(&rewritten),
+            None => term,
         }
+    }
+
+    /// The first rule of `rules::STANDARD` that asks nothing and fits
+    /// `term` at its head, with what it rewrites the term to.
+    pub(super) fn plain_rule(&mut self, term: &Term) -> Option<(How, Term)> {
+        for rule in self.rewrites(false).iter() {
+            if let Some(bound) = fit(&rule.given, term, &Binding::new(), &rule.names) {
+                if rule.gives.names().iter().all(|n| bound.contains_key(n)) {
+                    return Some((
+                        How::Rule(rule.label.clone()),
+                        rule.gives.substitute(&bound),
+                    ));
+                }
+            }
+        }
+        None
     }
 
     /// The links of `written_out_alike`: `given` to its writing out, that to
@@ -648,14 +1052,16 @@ impl<'a> Elaborator<'a> {
             });
         }
         if self.rpn(given_read) != self.rpn(want_read) {
-            // What is left is bound letters, renamed where they are bound.
+            // What is left is bound letters, renamed where they are bound,
+            // and the holes of a notation in no order the build put in its
+            // own order, a distance's two points (`pairs_in_order`).
             let proof = take!(self.congruence(
                 given_read,
                 want_read,
                 scope,
                 facts,
                 None,
-                &Leaf::Rows(vec![Row::WrittenOut]),
+                &Leaf::Rows(vec![Row::WrittenOut, Row::InNoOrder]),
             )?);
             links.push(ChainLink {
                 from: given_read.clone(),
@@ -695,50 +1101,52 @@ impl<'a> Elaborator<'a> {
     }
 
     /// How `term` is its body where it names a definition at its head, and
-    /// the body: a defined name, or a map applied; or where it is the
-    /// build's other spelling of what the page writes one way, `A ≠ B` as
-    /// `¬ A = B` (memory of the two spellings: `wne` or `¬ wceq`).
-    fn written_out_once(&mut self, term: &Term) -> Option<(Once, Term)> {
+    /// the body: a defined name, or a map applied; or where a rule of
+    /// `rules::STANDARD` fits it, one that asks nothing (`plain_rule`) or
+    /// one whose asks the record gives (`asking_rule`).
+    fn written_out_once(
+        &mut self,
+        term: &Term,
+        where_: &Rpn,
+        held: &Facts,
+    ) -> Checked<Option<(Written, Term)>> {
         if let Some(body) = self.named_body(term, &self.binding.clone()) {
-            return Some((Once::By(How::Defined), body));
+            return Ok(Some((Written::By(How::Defined), body)));
         }
-        if let (Some("wne"), [a, b]) = (term.label(), term.children()) {
-            let (a, b) = (self.rpn(a), self.rpn(b));
-            return Some((Once::NotEqual, self.to_term(&t!(a, b, "wceq", "wn"))));
+        if let Some((how, body)) = self.plain_rule(term) {
+            return Ok(Some((Written::By(how), body)));
+        }
+        if let Some((body, proof)) = self.asking_rule(term, where_, held)? {
+            return Ok(Some((Written::Proved(proof), body)));
         }
         let applies = match term.label() {
             Some("co") => self.applied_map_of_two(term).is_some(),
             _ => self.applied_map(term).is_some(),
         };
         if !applies {
-            return None;
+            return Ok(None);
         }
-        self.applied_body(term)
-            .map(|body| (Once::By(How::Applied), body))
+        Ok(self
+            .applied_body(term)
+            .map(|body| (Written::By(How::Applied), body)))
     }
 
     /// ( where -> term <-> other ), or `=`: `term` written out once as
-    /// `body` by `how`, and `body` carried to `other` by the same row.
+    /// `body` as `how` says, and `body` carried to `other` by the same row.
     fn written_out_from(
         &mut self,
         term: &Term,
-        how: &Once,
+        how: &Written,
         body: &Term,
         other: &Term,
         where_: &Rpn,
         held: &Facts,
     ) -> Checked<Route<Proof>> {
         let first = match how {
-            Once::By(how) => take!(self.standard_proof(term, how, body, where_, held)?),
-            Once::NotEqual => {
-                let [a, b] = term.children() else {
-                    return Ok(Route::no("a ≠ of other than two terms"));
-                };
-                let (a, b) = (self.rpn(a), self.rpn(b));
-                let law = self.b.ap("df-ne", &binds! {"A" => &a, "B" => &b}, &[]);
-                let (t, s) = (self.rpn(term), self.rpn(body));
-                pf!(self.b; t!(t, s, "wb"), where_, law, "a1i")
+            Written::By(how) => {
+                take!(self.standard_proof(term, how, body, where_, held)?)
             }
+            Written::Proved(proof) => proof.clone(),
         };
         if self.rpn(body) == self.rpn(other) {
             return Ok(Built(first));

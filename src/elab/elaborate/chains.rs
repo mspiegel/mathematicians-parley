@@ -4,6 +4,7 @@ use std::mem;
 
 use super::*;
 use crate::checker::record::{OrderFact, Unfolding};
+use crate::elab::tables::{Leaf, Row};
 use crate::matching::{Meeting, Tree};
 
 impl<'a> Elaborator<'a> {
@@ -127,7 +128,7 @@ impl<'a> Elaborator<'a> {
                     return Ok(Built(proof));
                 }
                 let across =
-                    self.same(&self.to_term(&said), &want, scope, &held, Some(step))?;
+                    self.written_out_alike(&self.to_term(&said), &want, scope, &held)?;
                 if let Built(across) = across {
                     return Ok(Built(
                         pf!(self.b; scope, said, term, proof, across, "mpbid"),
@@ -203,12 +204,11 @@ impl<'a> Elaborator<'a> {
             let Some(held) = self.held(facts, &written.claim, scope)? else {
                 continue;
             };
-            let alike = self.same(
+            let alike = self.written_out_alike(
                 &self.to_term(&written.claim),
                 &self.to_term(&named),
                 scope,
                 facts,
-                None,
             )?;
             let Built(alike) = alike else {
                 continue;
@@ -421,12 +421,11 @@ impl<'a> Elaborator<'a> {
                 )),
             };
         }
-        let alike = match self.same(
+        let alike = match self.written_out_alike(
             &self.to_term(&reached),
             &self.to_term(term),
             scope,
             facts,
-            Some(step),
         )? {
             Built(p) => p,
             Declined(d) => {
@@ -465,7 +464,17 @@ impl<'a> Elaborator<'a> {
             let bridged = joints.get(w + 1).is_some_and(|joint| !joint.as_written());
             if bridged {
                 let (from, to) = (self.to_term(&run.right), self.to_term(&link.left));
-                let Built(proof) = self.alike(&from, &to, scope, facts, Some(step))?
+                // As the joint meets: an identity element dropped, a
+                // notation's holes in the build's order, or the build's
+                // writing of a definition.
+                let Built(proof) = self.congruence(
+                    &from,
+                    &to,
+                    scope,
+                    facts,
+                    Some(step),
+                    &Leaf::Rows(vec![Row::WrittenOut, Row::InNoOrder, Row::Identity]),
+                )?
                 else {
                     return Ok(None);
                 };

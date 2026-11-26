@@ -1091,12 +1091,11 @@ impl<'a> Elaborator<'a> {
                 .expect("the case just laid down");
             if assumed != claim {
                 // The claim written another way, `b = a` for `a = b`.
-                let alike = self.same(
+                let alike = self.written_out_alike(
                     &self.to_term(&assumed),
                     &self.to_term(&claim),
                     &scope,
                     &facts,
-                    Some(&block.owner),
                 )?;
                 let Built(alike) = alike else {
                     return Err(self.defect(

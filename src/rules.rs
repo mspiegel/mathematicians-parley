@@ -1226,6 +1226,11 @@ pub const STANDARD: &[(&str, Side)] = &[
     ("elpwg", Side::Right),
 ];
 
+// The parts of set.mm's classes a rule of `STANDARD` may ask, `rexss` a
+// subset: (the part, the whole, the theorem saying so), each as set.mm
+// writes it. They are set.mm's own facts, of no page.
+pub const CLASS_PARTS: &[(&str, &str, &str)] = &[("cprime", "cn", "prmssnn")];
+
 // The identity laws, by which an identity element goes without saying
 // wherever it stands (`SYNTAX.md`): each says an operation with its identity
 // element in one hole is the other hole, as the notation records' `identity`

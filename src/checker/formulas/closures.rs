@@ -1758,6 +1758,7 @@ pub fn define_cases(
     thm: &Theorem,
     library: &Library,
     known: &Known,
+    recursions: &IndexMap<usize, RecursionTaken>,
 ) -> IndexMap<usize, TakenCase> {
     let wrappers = wrappers(library.env);
     let defines = define_labels(thm, known.env.scopes);
@@ -1765,17 +1766,9 @@ pub fn define_cases(
     for step in thm.steps.iter().filter(|s| s.just.head == Head::Define) {
         let label = step.just.defined.as_deref().unwrap_or_default();
         let parts = known.read_out_parts(step, library);
-        if let Some((recursion, line)) = recursion_cited(thm, label) {
+        if recursion_cited(thm, label).is_some() {
             // A recursion's rule by cases, in the case the lines say.
-            let Ok(taken) = recursion_taken(
-                &parts.claims,
-                &parts.facts,
-                &recursion,
-                line,
-                known,
-                &wrappers,
-                &library.ctx.equations,
-            ) else {
+            let Some(taken) = recursions.get(&step.just.line) else {
                 continue;
             };
             if !taken.passed.is_empty() {
@@ -1784,7 +1777,7 @@ pub fn define_cases(
                     TakenCase {
                         passed: placed_conditions(step, &taken.passed, known),
                         turned: taken.turned,
-                        meeting: taken.meeting,
+                        meeting: taken.meeting.clone(),
                     },
                 );
             }
@@ -1862,6 +1855,7 @@ pub fn define_sides(
     thm: &Theorem,
     library: &Library,
     known: &Known,
+    recursions: &IndexMap<usize, RecursionTaken>,
 ) -> IndexMap<usize, DefineSide> {
     let wrappers = wrappers(library.env);
     let mut out = IndexMap::new();
@@ -1870,18 +1864,8 @@ pub fn define_sides(
         let parts = known.read_out_parts(step, library);
         // A recursion names each sequence it defines.
         let (names, by_value) = match recursion_cited(thm, label) {
-            Some((recursion, line)) => {
-                let turned = recursion_taken(
-                    &parts.claims,
-                    &parts.facts,
-                    &recursion,
-                    line,
-                    known,
-                    &wrappers,
-                    &library.ctx.equations,
-                )
-                .ok()
-                .map(|taken| taken.turned);
+            Some((recursion, _)) => {
+                let turned = recursions.get(&step.just.line).map(|taken| taken.turned);
                 (recursion.names, turned)
             }
             None => match define_named(thm, label, known.env.scopes) {

@@ -689,7 +689,7 @@ impl<'a> Proof<'a> {
             },
             // A function the header lets on a domain: its equation at the
             // argument the step applies it to, `hD1 _ ha : q a = a + 1`, the
-            // membership from where the record found it (`applied_domains`).
+            // membership from where the record found it (`domains_read`).
             OrderFact::Define(label) if self.header_function_named(label).is_some() => {
                 return self.header_equation_at(label, w)
             }
@@ -823,7 +823,7 @@ impl<'a> Proof<'a> {
     }
 
     /// The equation of a function the header lets, `label`, at the one
-    /// argument the step applies it to (`applied_domains`): `hD1 _ ha`,
+    /// argument the step applies it to (`domains_read`): `hD1 _ ha`,
     /// saying `q a = a + 1`, ha the membership from where the record found
     /// it. Declined where the step applies it at no argument or at several.
     fn header_equation_at(&self, label: &str, w: &Writer) -> Route<OrderFactTerm> {
@@ -832,7 +832,7 @@ impl<'a> Proof<'a> {
         };
         let at: Vec<&AppliedDomain> = self
             .rec
-            .applied_domains
+            .domains_read
             .get(&step.just.line)
             .map(|all| all.iter().filter(|a| a.label == label).collect())
             .unwrap_or_default();
@@ -896,7 +896,7 @@ impl<'a> Proof<'a> {
 
     /// Each function the header lets that a step citing an item applies, at
     /// each argument the record found its domain said for
-    /// (`applied_domains`): the define as `put_define` writes it out, and its
+    /// (`domains_read`): the define as `put_define` writes it out, and its
     /// equation there, `hD1 _ hH2 : V N = {S ∈ 𝒫 (Set.Icc 1 N) | N ∈ S}`.
     /// Declined where the record found no domain for a header function the
     /// step cites.
@@ -915,7 +915,7 @@ impl<'a> Proof<'a> {
             };
             let at: Vec<&AppliedDomain> = self
                 .rec
-                .applied_domains
+                .domains_read
                 .get(&just.line)
                 .map(|all| all.iter().filter(|a| a.label == *label).collect())
                 .unwrap_or_default();

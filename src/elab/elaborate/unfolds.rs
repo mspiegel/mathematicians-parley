@@ -8,6 +8,7 @@ use crate::checker::record::{
     First, HeldByLines, InDomain, Shown, ShownPart, Supplied, Unfolded,
 };
 use crate::citing::{HypothesisAt, Implication};
+use crate::corpus::records::LemmaReading;
 use crate::elab::provenance::MEMBERSHIP as SAID_ONCE;
 use crate::elab::tables::Row;
 use crate::matching::{standard, Meeting, Tree};
@@ -59,9 +60,9 @@ impl<'a> Elaborator<'a> {
     /// carried from the hypothesis as it is held. Where the theorem is
     /// stated over a define, the hypothesis is held written out, as the
     /// statement says it, while the steps speak of the name (`ELABORATION.md`,
-    /// a definition from outside the theorem); `same` carries one to the
-    /// other, reading the name as its rule where the facts put each argument
-    /// in the define's domain. The step reads the defines the hypothesis
+    /// a definition from outside the theorem); `written_out_alike` carries
+    /// one to the other, reading the name as its rule where the facts put
+    /// each argument in the define's domain. The step reads the defines the hypothesis
     /// names without citing them, as a step citing a theorem stated over them
     /// does (`sorts::stated_over`), and rests on them so (`named`). A decline
     /// where the two are one term, the line says several sentences, or the
@@ -73,7 +74,6 @@ impl<'a> Elaborator<'a> {
         held: &Proof,
         scope: &Rpn,
         facts: &Facts,
-        step: &Step,
     ) -> Checked<Route<Line>> {
         let (Some(line), Some(as_held)) =
             (lines.get(label), self.line_written(label, lines))
@@ -103,12 +103,11 @@ impl<'a> Elaborator<'a> {
             allowed.extend(over);
         }
         let offered = self.in_hand(&offered);
-        let alike = self.same(
+        let alike = self.written_out_alike(
             &self.to_term(&as_held.claim),
             &self.to_term(&named),
             scope,
             &offered,
-            Some(step),
         );
         self.resting = kept;
         let alike = take!(alike?);
@@ -255,12 +254,11 @@ impl<'a> Elaborator<'a> {
                 self.one_equivalent(lemma, step, &instance, scope, facts, lines)?
             );
             let held = self.known_implied(Some(step), scope, facts)?;
-            let alike = take!(self.same_through_names(
+            let alike = take!(self.written_out_alike(
                 &self.to_term(&instance),
                 &self.to_term(term),
                 scope,
                 &held,
-                None,
             )?);
             return Ok(Built(
                 pf!(self.b; scope, instance, term, made, alike, "mpbid"),
@@ -433,6 +431,7 @@ impl<'a> Elaborator<'a> {
                     step,
                     slice::from_ref(part),
                     &self.to_term(piece),
+                    false,
                     scope,
                     facts,
                 )?),
@@ -529,17 +528,62 @@ impl<'a> Elaborator<'a> {
                         supplied: &supplied,
                         values: &values,
                     };
-                    return self.supplied_proof(
+                    let given = self.supplied_proof(
                         step,
                         &supplied.by,
                         Some(recorded),
                         target,
                         scope,
                         facts,
-                    );
+                    )?;
+                    if given.is_some() {
+                        return Ok(given);
+                    }
+                    // The line's fact as the page writes it, spelt as set.mm
+                    // writes the lemma, as the item's record says
+                    // (`metamath-reads`).
+                    let spelt = self
+                        .citation_read(step)
+                        .cloned()
+                        .map(|c| self.lemma_reading(&c))
+                        .unwrap_or_default();
+                    let lines = self.lines.clone();
+                    let Some((said, shown)) =
+                        self.recorded_fact(step, &supplied.by, scope, facts, &lines)?
+                    else {
+                        return Ok(None);
+                    };
+                    let Some((at, proof)) =
+                        self.spelt_back(&said, shown, target, spelt, scope, facts)?
+                    else {
+                        return Ok(None);
+                    };
+                    // Left over its own letters, renamed to the lemma's.
+                    return self.written_out_carried(&at, proof, target, scope, facts);
+                }
+                // Spelt as set.mm writes the lemma, as the item's record says
+                // (`metamath-reads`).
+                let spelt = self
+                    .citation_read(step)
+                    .cloned()
+                    .map(|c| self.lemma_reading(&c))
+                    .unwrap_or_default();
+                let (term, proof) = match self.spelt_back(
+                    &term,
+                    proof.clone(),
+                    target,
+                    spelt,
+                    scope,
+                    facts,
+                )? {
+                    Some(back) => back,
+                    None => (term, proof),
+                };
+                if term == *target {
+                    return Ok(Some(proof));
                 }
                 let across =
-                    self.same(&self.to_term(&term), &node, scope, facts, Some(step))?;
+                    self.written_out_alike(&self.to_term(&term), &node, scope, facts)?;
                 Ok(match across {
                     Built(across) => {
                         Some(pf!(self.b; scope, term, target, proof, across, "mpbid"))
@@ -547,6 +591,19 @@ impl<'a> Elaborator<'a> {
                     Declined(_) => None,
                 })
             }
+        }
+    }
+
+    /// How the cited item's definition is written in its lemma, as its
+    /// record says (`metamath-reads`): a definition says one sentence. As
+    /// stated where the record says nothing.
+    pub(in crate::elab) fn lemma_reading(&self, cited: &Cited) -> LemmaReading {
+        let Some(Item::Record(record)) = self.items.get(&cited.item) else {
+            return LemmaReading::default();
+        };
+        match record.metamath_reads() {
+            Ok(all) => all.first().copied().unwrap_or_default(),
+            Err(_) => LemmaReading::default(),
         }
     }
 
@@ -643,7 +700,7 @@ impl<'a> Elaborator<'a> {
         if read_rpn == said {
             return Ok(Built((binding, shown)));
         }
-        match self.same(&self.to_term(&said), &read, scope, facts, None)? {
+        match self.written_out_alike(&self.to_term(&said), &read, scope, facts)? {
             Built(alike) => Ok(Built((
                 binding,
                 pf!(self.b; scope, said, read_rpn, shown, alike, "mpbid"),
@@ -660,7 +717,7 @@ impl<'a> Elaborator<'a> {
     /// the facts as each step types its functions: a function from A to B
     /// is a member of the functions from A to B (`elmapg`), A and B being
     /// sets, carried to `wanted` where that spells the sets otherwise
-    /// (`same_carried`). None where `wanted` is no membership in a set of
+    /// (`written_out_carried`). None where `wanted` is no membership in a set of
     /// maps, or the line writes no type that is held.
     fn member_of_maps(
         &mut self,
@@ -708,7 +765,7 @@ impl<'a> Elaborator<'a> {
         );
         let iff = pf!(self.b; scope, t!(set_b, set_a, "wa"), t!(member, typed, "wb"), both, law, "syl");
         let made = pf!(self.b; scope, member, typed, type_proof, iff, "mpbird");
-        self.same_carried(&member, made, wanted, scope, facts)
+        self.written_out_carried(&member, made, wanted, scope, facts)
     }
 
     /// ( scope -> term ∈ system ) by its derivation as the one membership
@@ -1330,12 +1387,11 @@ impl<'a> Elaborator<'a> {
             }
         }
         Ok(
-            match self.same(
+            match self.written_out_alike(
                 &self.to_term(&made),
                 &self.to_term(premise),
                 scope,
                 facts,
-                Some(step),
             )? {
                 Built(across) => {
                     Some(pf!(self.b; scope, made, premise, proof, across, "mpbid"))
@@ -1423,7 +1479,7 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
     ) -> Checked<Option<Proof>> {
         let Some(met) = recorded.supplied.meeting.as_ref() else {
-            return self.same_carried(said, proof, wanted, scope, facts);
+            return self.written_out_carried(said, proof, wanted, scope, facts);
         };
         let library = self.item_library();
         let ctx = &library.ctx;
@@ -1504,7 +1560,9 @@ impl<'a> Elaborator<'a> {
                     self.defect(step.line, "four trees read as other than four")
                 })?
                 .map(|t| self.rpn(&t));
-        let Some(p) = self.same_carried(said, proof, &said_tree, scope, facts)? else {
+        let Some(p) =
+            self.written_out_carried(said, proof, &said_tree, scope, facts)?
+        else {
             return Ok(None);
         };
         let Some(p) = self.tidied(&p, &said_tree, &said_bare, scope, facts)? else {
@@ -1529,7 +1587,7 @@ impl<'a> Elaborator<'a> {
         let Some(p) = self.tidied(&p, &wanted_bare, &wanted_tree, scope, facts)? else {
             return Ok(None);
         };
-        self.same_carried(&wanted_tree, p, wanted, scope, facts)
+        self.written_out_carried(&wanted_tree, p, wanted, scope, facts)
     }
 
     /// ( scope -> wanted ) from `proof` of `said`, the fact a line writes,
@@ -1806,16 +1864,7 @@ impl<'a> Elaborator<'a> {
                 // Met otherwise, as the record says: respelled, `H is on
                 // line CB` for `C, B, H are collinear`.
                 if meeting.is_some_and(|m| !m.as_written()) {
-                    let across = self.same(
-                        &self.to_term(&said),
-                        &self.to_term(term),
-                        scope,
-                        facts,
-                        None,
-                    )?;
-                    return Ok(across.built().map(
-                        |across| pf!(self.b; scope, said, term, proof, across, "mpbid"),
-                    ));
+                    return self.line_met(&said, proof, term, meeting, scope, facts);
                 }
             }
         }
@@ -1832,20 +1881,28 @@ impl<'a> Elaborator<'a> {
         if meeting.is_some_and(|m| !m.identities.is_empty()) {
             return self.tidied(&proof, &said, term, scope, facts);
         }
-        Ok(
-            match self.same(
-                &self.to_term(&said),
-                &self.to_term(term),
-                scope,
-                facts,
-                None,
-            )? {
-                Built(alike) => {
-                    Some(pf!(self.b; scope, said, term, proof, alike, "mpbid"))
-                }
-                Declined(_) => None,
-            },
-        )
+        self.line_met(&said, proof, term, meeting, scope, facts)
+    }
+
+    /// ( scope -> term ) from `proof` of what a line says, `said`, carried
+    /// as the record met the line (the first tree) with the term
+    /// (`met_carried`), or, where it recorded no meeting, as one claim but
+    /// for the build's own writing of it (`written_out_carried`).
+    fn line_met(
+        &mut self,
+        said: &Rpn,
+        proof: Proof,
+        term: &Rpn,
+        meeting: Option<&Meeting>,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        match meeting {
+            Some(met) => {
+                self.met_carried(said, proof, term, met, Tree::First, scope, facts)
+            }
+            None => self.written_out_carried(said, proof, term, scope, facts),
+        }
     }
 
     /// ( scope -> term ) for a fact the line the checker placed it in
@@ -1973,7 +2030,8 @@ impl<'a> Elaborator<'a> {
                     "the checker recorded no reading of this citation",
                 ));
             };
-            let read = self.concluded_reading(step, &cited)?;
+            let spelt = self.lemma_reading(&cited);
+            let read = self.concluded_reading(step, &cited, spelt)?;
             match self.fits_as(right_side, &read, &variables, Some(&binding)) {
                 Some(fitted) => binding = fitted,
                 None => {
@@ -2084,13 +2142,32 @@ impl<'a> Elaborator<'a> {
                 ),
             ));
         };
-        let renamed = Meeting {
-            renamed: true,
-            ..Meeting::default()
+        // Spelt back to the page first, as the definition's record says
+        // set.mm writes it (`metamath-reads`), over set.mm's letters.
+        let spelt = self.lemma_reading(&cited);
+        let renamed = self.obtained_meeting(step);
+        // Toward the page's own wording, the step's turned back where the
+        // step turns it, which the meeting then carries.
+        let toward = match renamed.turned {
+            true => self
+                .turned_inside(&self.to_term(term))
+                .map_or_else(|| term.clone(), |t| self.rpn(&t)),
+            false => term.clone(),
         };
-        match self.met_as(
+        let (there, shown) = match self.spelt_back(
             there,
             shown.clone(),
+            &toward,
+            spelt,
+            scope,
+            facts,
+        )? {
+            Some(back) => back,
+            None => (there.clone(), shown.clone()),
+        };
+        match self.met_as(
+            &there,
+            shown,
             term,
             &renamed,
             Tree::First,
@@ -2102,10 +2179,102 @@ impl<'a> Elaborator<'a> {
                 step.line,
                 format!(
                     "the \"there is\" the checker obtains from says {}, and the step obtains {}",
-                    self.render(there),
+                    self.render(&there),
                     self.render(term)
                 ),
             )),
         }
+    }
+
+    /// How the "there is" an obtain step obtains meets the one the checker
+    /// obtains from: over its own letters, and with each part's equation
+    /// turned where the checker met that part turned
+    /// (`CheckedTheorem::obtained_parts`).
+    pub(in crate::elab) fn obtained_meeting(&self, step: &Step) -> Meeting {
+        let turned = self
+            .checked
+            .obtained_parts
+            .get(&step.just.line)
+            .is_some_and(|parts| parts.iter().any(|p| p.meeting.turned));
+        Meeting {
+            renamed: true,
+            turned,
+            ..Meeting::default()
+        }
+    }
+
+    /// ( scope -> page ) from `proof` of `said`, a "there is" set.mm writes
+    /// otherwise than the page as `spelt` says (`metamath-reads`): its
+    /// equation turned round (`Row::Turned`), each product's factors the
+    /// other way (`Row::Swapped`), and nothing else changed. `page` is
+    /// `toward`, what the step writes, over `said`'s bound letters, which a
+    /// renaming then carries across. None where `spelt` changes nothing,
+    /// or the two are not so.
+    pub(in crate::elab) fn spelt_back(
+        &mut self,
+        said: &Rpn,
+        proof: Proof,
+        toward: &Rpn,
+        spelt: LemmaReading,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<(Rpn, Proof)>> {
+        if !spelt.turned && !spelt.factors_swapped {
+            return Ok(None);
+        }
+        // The step's letters put back to set.mm's, binder by binder.
+        let (from, to) = (self.to_term(said), self.to_term(toward));
+        let mut letters = Binding::new();
+        let (mut a, mut b) = (&from, &to);
+        while let (Some("wrex"), Some("wrex")) = (a.label(), b.label()) {
+            if let (Some(x), Some(y)) = (
+                a.children()[1].variable_symbol(),
+                b.children()[1].variable_symbol(),
+            ) {
+                letters.insert(y, Term::var(x));
+            }
+            a = &a.children()[0];
+            b = &b.children()[0];
+        }
+        let page = to.substitute(&letters);
+        // The equation turned first, where it stands, and then each product
+        // the other way: the two in turn, each as the record says.
+        let (mut at, mut proof) = (said.clone(), proof);
+        if spelt.turned {
+            let Some(turned) = self.turned_inside(&from) else {
+                return Ok(None);
+            };
+            let Built(across) = self.congruence(
+                &from,
+                &turned,
+                scope,
+                facts,
+                None,
+                &Leaf::Rows(vec![Row::Turned]),
+            )?
+            else {
+                return Ok(None);
+            };
+            let next = self.rpn(&turned);
+            proof = pf!(self.b; scope, at, next, proof, across, "mpbid");
+            at = next;
+        }
+        let target = self.rpn(&page);
+        if spelt.factors_swapped && at != target {
+            let Built(across) = self.congruence(
+                &self.to_term(&at),
+                &page,
+                scope,
+                facts,
+                None,
+                &Leaf::Rows(vec![Row::Swapped]),
+            )?
+            else {
+                return Ok(None);
+            };
+            proof = pf!(self.b; scope, at, target, proof, across, "mpbid");
+            at = target;
+        }
+        Ok(Some((at, proof)))
     }
 }

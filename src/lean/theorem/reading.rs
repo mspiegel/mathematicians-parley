@@ -324,7 +324,7 @@ impl<'a> Proof<'a> {
         // Lean's type of q says. An order step adds its equation at the
         // argument it applies it to, a citation of an item or an algebra
         // rewrites the goal by it, and a restated limit is the line's from
-        // where the domain starts (`applied_domains`).
+        // where the domain starts (`domains_read`).
         let through = !matches!(
             step.just.head,
             Head::Define

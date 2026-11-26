@@ -166,11 +166,10 @@ impl<'a> Elaborator<'a> {
     /// The claim, the facts and the lines a step or a requires line cites,
     /// with the defined names the checker read the reason with written out
     /// (`reason_defines`): each cited line written otherwise is laid down
-    /// written out, carried across by `same`, which reads a defined name the
-    /// same way.
+    /// written out, carried across by those definitions alone
+    /// (`written_out_alike`).
     pub(super) fn names_written_out(
         &mut self,
-        step: Option<&Step>,
         refs: &[String],
         term: &Rpn,
         scope: &Rpn,
@@ -225,7 +224,8 @@ impl<'a> Elaborator<'a> {
                 continue;
             }
             let held = self.carried(r, facts, lines);
-            let Built(alike) = self.same(&said, &written, scope, facts, step)? else {
+            let Built(alike) = self.written_out_alike(&said, &written, scope, facts)?
+            else {
                 return Ok(Route::no(
                     "a cited line is not carried to its names written out",
                 ));
@@ -728,7 +728,7 @@ impl<'a> Elaborator<'a> {
             return Ok(made);
         }
         let made = take!(made);
-        let alike = take!(self.same(&read, claim, scope, known, step)?);
+        let alike = take!(self.written_out_alike(&read, claim, scope, known)?);
         Ok(Built(
             pf!(self.b; scope, self.rpn(&read), term, made, alike, "mpbid"),
         ))

@@ -8,10 +8,11 @@ use super::unfolds::{PlacedTrees, RecordedSupply};
 use super::*;
 use crate::checker::record::{Facing, First, Supplied};
 use crate::citing::Way as Read;
+use crate::corpus::records::LemmaReading;
 use crate::corpus::Hypothesis;
 use crate::elab::provenance::MEMBERSHIP as SAID_ONCE;
 use crate::matching::{Meeting, Tree};
-use crate::notations::FOR_ALL;
+use crate::notations::{EQUALITY, FOR_ALL, THERE_IS, TIMES};
 use crate::sorts;
 
 impl<'a> Elaborator<'a> {
@@ -738,10 +739,7 @@ impl<'a> Elaborator<'a> {
                     "the checker obtains from a sentence the cited theorem does not have",
                 ));
             };
-            let renamed = Meeting {
-                renamed: true,
-                ..Meeting::default()
-            };
+            let renamed = self.obtained_meeting(step);
             return match self.met_as(
                 &there,
                 shown,
@@ -895,6 +893,28 @@ impl<'a> Elaborator<'a> {
                 }
                 _ => (part, shown),
             };
+            // The turn the facing records is the meeting's, made already.
+            let met = match cited.facings.get(k).copied().flatten() {
+                Some(Facing::Turned) => Meeting {
+                    turned: false,
+                    ..met
+                },
+                _ => met,
+            };
+            // Spelt back to the page first, as the item's record says set.mm
+            // writes it (`metamath-reads`).
+            let spelt = self.lemma_reading(cited);
+            let (part, shown) = match self.spelt_back(
+                &part,
+                shown.clone(),
+                &piece,
+                spelt,
+                scope,
+                &held,
+            )? {
+                Some(back) => back,
+                None => (part, shown),
+            };
             match self.met_as(&part, shown, &piece, &met, Tree::First, scope, &held)? {
                 Some(proof) => proved.push(ShownPart { want: piece, proof }),
                 None => {
@@ -1020,11 +1040,14 @@ impl<'a> Elaborator<'a> {
     /// The reading of the cited item the checker took the claim from, as a
     /// term at the citation's values (`Cited::binding_with_written`): the
     /// sentence of its first conclusion read the recorded way, or the
-    /// sentence an obtain obtains from, read forwards.
+    /// sentence an obtain obtains from, read forwards; written as `spelt`
+    /// says its lemma writes it, in the item's letters before the values
+    /// are put in, so a product a value holds is left as it stands.
     pub(in crate::elab) fn concluded_reading(
         &mut self,
         step: &Step,
         cited: &Cited,
+        spelt: LemmaReading,
     ) -> Checked<Term> {
         let (sentence, way) = match (cited.concluded.first(), cited.obtained) {
             (Some(c), _) => (c.sentence, c.way),
@@ -1036,19 +1059,28 @@ impl<'a> Elaborator<'a> {
                 ))
             }
         };
-        self.sentence_read(step, cited, sentence, way)
+        self.sentence_read(step, cited, sentence, way, spelt)
     }
 
     /// Sentence `sentence` of the cited item read `way`, as a term at the
-    /// citation's values (`Cited::binding_with_written`).
+    /// citation's values (`Cited::binding_with_written`), written as
+    /// `spelt` says its lemma writes it, in the item's letters before the
+    /// values are put in, so a product a value holds is left as it stands.
     pub(in crate::elab) fn sentence_read(
         &mut self,
         step: &Step,
         cited: &Cited,
         sentence: usize,
         way: Read,
+        spelt: LemmaReading,
     ) -> Checked<Term> {
-        let node = self.reading_node(step, cited, sentence, way)?;
+        let mut node = self.reading_node(step, cited, sentence, way)?;
+        if spelt.turned {
+            node = equation_turned(&node);
+        }
+        if spelt.factors_swapped {
+            node = factors_swapped(&node);
+        }
         let library = self.item_library();
         let binding: NodeBinding = cited.binding_with_written().into_iter().collect();
         let filled = filled(&node, &binding, &library.ctx);
@@ -1275,4 +1307,33 @@ impl<'a> Elaborator<'a> {
         };
         Ok((got, reached))
     }
+}
+
+/// `node` with the equation under its "there is" turned round, as a lemma
+/// may write it (`metamath-reads turned`).
+fn equation_turned(node: &Node) -> Node {
+    match (node.notation(), node.children.as_slice()) {
+        (THERE_IS, [letter, domain, body]) => node.with_children(vec![
+            letter.clone(),
+            domain.clone(),
+            equation_turned(body),
+        ]),
+        (EQUALITY, [left, right]) => {
+            node.with_children(vec![right.clone(), left.clone()])
+        }
+        _ => node.clone(),
+    }
+}
+
+/// `node` with the two factors of each product the other way round, as a
+/// lemma may write them (`metamath-reads factors swapped`).
+fn factors_swapped(node: &Node) -> Node {
+    if node.children.is_empty() {
+        return node.clone();
+    }
+    let mut kids: Vec<Node> = node.children.iter().map(factors_swapped).collect();
+    if node.spelling() == TIMES && kids.len() == 2 {
+        kids.swap(0, 1);
+    }
+    node.with_children(kids)
 }

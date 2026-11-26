@@ -14,6 +14,7 @@
 //! - `line_sentences`: the sentences it was read from.
 
 use super::state::{Elaborator, ProvedClaim};
+use super::tables::{Leaf, Row};
 use super::{Facts, Lines};
 use crate::checker::record::ReadAt;
 use crate::corpus::Step;
@@ -230,9 +231,14 @@ impl<'a> Elaborator<'a> {
                         .all(|o| o.starts_with(super::provenance::MEMBERSHIP))
                 });
                 if !out.keys().contains(&other) {
-                    if let Built(alike) =
-                        self.same(&read, &turned, scope, &said_once, None)?
-                    {
+                    if let Built(alike) = self.congruence(
+                        &read,
+                        &turned,
+                        scope,
+                        &said_once,
+                        None,
+                        &Leaf::Rows(vec![Row::InNoOrder]),
+                    )? {
                         let given =
                             pf!(self.b; scope, claim, other, proof, alike, "mpbid");
                         self.know(&out, other, given);

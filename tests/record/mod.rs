@@ -317,7 +317,7 @@ pub fn printed_but(
             .unwrap();
         }
     }
-    for (line, applied) in &record.define_domains {
+    for (line, applied) in &record.domains_read {
         for one in applied {
             let by = match &one.said {
                 DomainSaid::Line(at) => place(at),

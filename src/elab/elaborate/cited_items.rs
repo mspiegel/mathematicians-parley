@@ -10,6 +10,7 @@ use crate::checker::record::{
 };
 use crate::corpus::Source;
 use crate::elab::matcher::reorders;
+use crate::elab::tables::{Leaf, Row};
 use crate::matching::Meeting;
 use crate::matching::Tree;
 
@@ -300,15 +301,18 @@ impl<'a> Elaborator<'a> {
     /// ( scope -> body ), what an exhibit's "there is" says of its values,
     /// from the facts the checker recorded for the parts of its "and" in
     /// turn (`shown_proof`), each the recorded statement at the exhibited
-    /// `values`. The body is taken apart as far as the parts go and no
+    /// `values`, its equation turned where set.mm writes it the other way
+    /// round (`turned`). The body is taken apart as far as the parts go and no
     /// further: "n is odd" is one part, though set.mm writes it as an "and".
     /// A body that says nothing, "there is s ∈ S", holds outright.
+    #[allow(clippy::too_many_arguments)]
     pub(in crate::elab) fn shown_body(
         &mut self,
         step: &Step,
         body: &Term,
         shown: &[Supplied],
         values: &NodeBinding,
+        turned: bool,
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Proof> {
@@ -319,9 +323,61 @@ impl<'a> Elaborator<'a> {
         let mut parts = Vec::new();
         for s in shown {
             let at = filled(&s.want, values, &library.ctx);
-            let want = self.term(&at)?;
-            let proof = self.shown_proof(step, s, values, &want, scope, facts)?;
+            // Shown as the page writes it, as the checker met it, and then
+            // turned as set.mm writes the lemma (`Row::Turned`).
+            let mut want = self.term(&at)?;
+            let mut proof = self.shown_proof(step, s, values, &want, scope, facts)?;
+            if turned {
+                let turned = Self::body_turned(&self.to_term(&want));
+                let Built(across) = self.congruence(
+                    &self.to_term(&want),
+                    &turned,
+                    scope,
+                    facts,
+                    Some(step),
+                    &Leaf::Rows(vec![Row::Turned]),
+                )?
+                else {
+                    return Err(self.unreached(
+                        step.line,
+                        "a part of the body is no equation to turn as the record says",
+                    ));
+                };
+                let next = self.rpn(&turned);
+                proof = pf!(self.b; scope, want, next, proof, across, "mpbid");
+                want = next;
+            }
             parts.push(ShownPart { want, proof });
+        }
+        // Each product's factors the other way where the item's record says
+        // set.mm writes them so (`metamath-reads factors swapped`): each part
+        // carried to the body's part at its place.
+        let swapped = self
+            .citation_read(step)
+            .cloned()
+            .is_some_and(|c| self.lemma_reading(&c).factors_swapped);
+        if swapped {
+            let places = and_leaves(body);
+            for (part, place) in parts.iter_mut().zip(&places) {
+                let at = self.rpn(place);
+                if part.want == at {
+                    continue;
+                }
+                let Built(across) = self.congruence(
+                    &self.to_term(&part.want),
+                    place,
+                    scope,
+                    facts,
+                    Some(step),
+                    &Leaf::Rows(vec![Row::Swapped]),
+                )?
+                else {
+                    continue;
+                };
+                part.proof =
+                    pf!(self.b; scope, part.want, at, part.proof, across, "mpbid");
+                part.want = at;
+            }
         }
         let mut parts = parts.into_iter().peekable();
         match self.joined_from(body, &mut parts, scope) {
@@ -759,19 +815,10 @@ impl<'a> Elaborator<'a> {
             if said == wanted {
                 return Ok(Some(proof));
             }
-            // One claim as the page writes them: they differ by the
-            // definitions the build writes out in one of them.
-            if *met == Meeting::default() {
-                return self.written_out_carried(said, proof, wanted, scope, facts);
-            }
-            // The two are one but for its spelling: an order respelt, a
-            // letter it binds renamed, as the record says, or a define's
-            // name where the checker read its rule (`same_through_names`).
-            let (from, to) = (self.to_term(said), self.to_term(wanted));
-            return Ok(self
-                .same_through_names(&from, &to, scope, facts, None)?
-                .built()
-                .map(|alike| pf!(self.b; scope, said, wanted, proof, alike, "mpbid")));
+            // Turned as the record says, and otherwise one claim but for the
+            // build's writing of it: a letter renamed, a define's name where
+            // the checker read its rule.
+            return self.turned_written_out(said, proof, wanted, met, scope, facts);
         }
         let read_out = self.read_out(&self.to_term(wanted));
         let read = self.rpn(&read_out);
@@ -789,31 +836,6 @@ impl<'a> Elaborator<'a> {
             return Ok(None);
         };
         self.written_out_carried(&read, kept, wanted, scope, facts)
-    }
-
-    /// ( scope -> wanted ) from a proof of `said`, the two one claim in
-    /// other words (`same`); None where they are not.
-    pub(in crate::elab) fn same_carried(
-        &mut self,
-        said: &Rpn,
-        proof: Proof,
-        wanted: &Rpn,
-        scope: &Rpn,
-        facts: &Facts,
-    ) -> Checked<Option<Proof>> {
-        if said == wanted {
-            return Ok(Some(proof));
-        }
-        Ok(self
-            .same(
-                &self.to_term(said),
-                &self.to_term(wanted),
-                scope,
-                facts,
-                None,
-            )?
-            .built()
-            .map(|alike| pf!(self.b; scope, said, wanted, proof, alike, "mpbid")))
     }
 
     /// What supplies a membership an instantiation's value is put in a
@@ -904,12 +926,11 @@ impl<'a> Elaborator<'a> {
         if said == *wanted {
             return Ok(Some(proof));
         }
-        match self.same(
+        match self.written_out_alike(
             &self.to_term(&said),
             &self.to_term(wanted),
             scope,
             facts,
-            None,
         )? {
             Built(alike) => Ok(Some(
                 pf!(self.b; scope, said, wanted, proof, alike, "mpbid"),
@@ -1111,16 +1132,23 @@ impl<'a> Elaborator<'a> {
                 )),
             };
         }
-        let alike = take!(self.same(
-            &self.to_term(&reached),
-            &self.to_term(term),
+        // The last row met with the claim as the record says (the row the
+        // first tree).
+        let last = ends.last.clone();
+        match self.met_carried(
+            &reached,
+            proof,
+            term,
+            &last,
+            Tree::First,
             scope,
             facts,
-            Some(step)
-        )?);
-        Ok(Built(
-            pf!(self.b; scope, reached, term, proof, alike, "mpbid"),
-        ))
+        )? {
+            Some(p) => Ok(Built(p)),
+            None => Ok(Route::no(
+                "the last row is not carried to the claim as recorded",
+            )),
+        }
     }
 
     /// What the line `cite` says that is `wanted`, as a cited line gives it:
@@ -1429,4 +1457,12 @@ fn inverse_order(order: &[usize]) -> Vec<usize> {
         }
     }
     back
+}
+
+/// The parts of `term`'s "and", in order: itself where it is no "and".
+fn and_leaves(term: &Term) -> Vec<Term> {
+    match (term.label(), term.children()) {
+        (Some("wa" | "w3a"), kids) => kids.iter().flat_map(and_leaves).collect(),
+        _ => vec![term.clone()],
+    }
 }

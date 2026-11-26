@@ -54,7 +54,7 @@ impl<'a> Elaborator<'a> {
             while reads.label() == Some("wi") {
                 reads = reads.children()[1].clone();
             }
-            if reads.names().iter().any(|n| !seed.contains_key(&**n)) {
+            if reads.names().iter().any(|n| !seed.contains_key(n)) {
                 return Ok(Route::no(format!(
                     "the metamath-proof does not say what {label} is about"
                 )));
@@ -304,7 +304,7 @@ impl<'a> Elaborator<'a> {
             // A half need not name everything the lemma does, and what is
             // left open is what the step cited a line for.
             for slot in &asks {
-                if reads.names().iter().all(|n| bound.contains_key(&**n)) {
+                if reads.names().iter().all(|n| bound.contains_key(n)) {
                     break;
                 }
                 for held in &keys {
@@ -316,7 +316,7 @@ impl<'a> Elaborator<'a> {
                     }
                 }
             }
-            if reads.names().iter().any(|n| !bound.contains_key(&**n)) {
+            if reads.names().iter().any(|n| !bound.contains_key(n)) {
                 continue;
             }
             let said = reads.substitute(&bound);
@@ -342,7 +342,7 @@ impl<'a> Elaborator<'a> {
             // The half is the claim in set.mm's spelling: it is carried
             // across.
             let Built(back) =
-                self.same(&said.children()[i], goal, scope, facts, step)?
+                self.written_out_alike(&said.children()[i], goal, scope, facts)?
             else {
                 continue;
             };
@@ -370,7 +370,7 @@ impl<'a> Elaborator<'a> {
         seed: Option<&Binding>,
     ) -> Checked<Route<Proof>> {
         let full =
-            seed.is_some_and(|s| reads.names().iter().all(|n| s.contains_key(&**n)));
+            seed.is_some_and(|s| reads.names().iter().all(|n| s.contains_key(n)));
         if !full {
             return Ok(Route::no(format!(
                 "the metamath-proof does not fix every variable of {label}"
@@ -392,8 +392,25 @@ impl<'a> Elaborator<'a> {
             false,
             Some(seed)
         )?);
+        // Each product's factors the other way where the cited item's
+        // record says set.mm writes them so (`metamath-reads factors
+        // swapped`), and otherwise the build's own writing of it.
+        let swapped = step
+            .and_then(|s| self.citation_read(s).cloned())
+            .is_some_and(|c| self.lemma_reading(&c).factors_swapped);
+        let carried = match swapped {
+            false => self.written_out_alike(&said, goal, scope, facts)?,
+            true => self.congruence(
+                &said,
+                goal,
+                scope,
+                facts,
+                step,
+                &Leaf::Rows(vec![Row::Swapped, Row::WrittenOut, Row::InNoOrder]),
+            )?,
+        };
         // No bridge means the lemma is not this claim said otherwise.
-        let across = match self.bridging(&said, goal, scope, facts, step)? {
+        let across = match carried {
             Built(p) => Some(p),
             Declined(_) => self.by_equation(&said, goal, scope, facts, step)?,
         };
@@ -437,7 +454,15 @@ impl<'a> Elaborator<'a> {
         else {
             return Ok(None);
         };
-        let Built(back) = self.same(&turned, goal, scope, facts, step)? else {
+        let Built(back) = self.congruence(
+            &turned,
+            goal,
+            scope,
+            facts,
+            step,
+            &Leaf::Rows(vec![Row::Turned]),
+        )?
+        else {
             return Ok(None);
         };
         Ok(Some(self.chained(
@@ -527,7 +552,7 @@ impl<'a> Elaborator<'a> {
                 let Some(binding) = fitted else {
                     continue;
                 };
-                if side.names().iter().any(|n| !binding.contains_key(&**n)) {
+                if side.names().iter().any(|n| !binding.contains_key(n)) {
                     continue;
                 }
                 let binding = self.refolded(binding, goal);
@@ -556,8 +581,7 @@ impl<'a> Elaborator<'a> {
                         self.with_cited(Some(step), scope, &supplied, None)?
                     }
                 };
-                let across =
-                    self.same_through_names(&instance, goal, scope, &held, step)?;
+                let across = self.written_out_alike(&instance, goal, scope, &held)?;
                 let Built(across) = across else {
                     found = across;
                     continue;
@@ -568,105 +592,6 @@ impl<'a> Elaborator<'a> {
             }
         }
         Ok(found)
-    }
-
-    /// `given` shown to be `want` through `want` with its defined names read
-    /// as what they name (`read_out`), as the standard form reads them: a
-    /// lemma's instance is fitted to the claim so read, and a define's rule
-    /// may bind other letters than the instance does, and hold more to
-    /// close than the rule alone, as G(m, 0) read as its rule writes m + 0.
-    pub fn same_through_names(
-        &mut self,
-        given: &Term,
-        want: &Term,
-        scope: &Rpn,
-        facts: &Facts,
-        step: Option<&Step>,
-    ) -> Checked<Route<Proof>> {
-        let read = self.read_out(want);
-        // A term naming no define is its own reading, met as it stands.
-        if self.rpn(&read) == self.rpn(want) {
-            return self.same(given, want, scope, facts, step);
-        }
-        // The rule may bind other letters than `given` does at the same
-        // places: it is spelt with `given`'s letters first, so that what is
-        // left to close between the two is what is not a renaming.
-        let like = self
-            .respelt_like(&read, given)
-            .unwrap_or_else(|| read.clone());
-        let mut links = Vec::new();
-        let mut at = given.clone();
-        for next in [like, read, want.clone()] {
-            if self.rpn(&next) == self.rpn(&at) {
-                continue;
-            }
-            let proof = take!(self.same(&at, &next, scope, facts, step)?);
-            links.push(ChainLink {
-                from: at.clone(),
-                to: next.clone(),
-                proof,
-            });
-            at = next;
-        }
-        Ok(Built(self.chained(scope, &links)))
-    }
-
-    /// `term` with each letter a set-builder, a "for all", a "there is" or a
-    /// map binds respelt as `like` binds the letter in the same place, where
-    /// the two are built alike that far; None where a letter of `like` is
-    /// one `term` spells, which the respelling could capture.
-    pub(super) fn respelt_like(&self, term: &Term, like: &Term) -> Option<Term> {
-        let spelt = self.rpn(term);
-        let mut out = term.clone();
-        self.respelt_into(&mut out, like, &spelt)?;
-        Some(out)
-    }
-
-    pub(super) fn respelt_into(
-        &self,
-        term: &mut Term,
-        like: &Term,
-        spelt: &Rpn,
-    ) -> Option<()> {
-        if term.variable().is_some()
-            || term.label() != like.label()
-            || term.children().len() != like.children().len()
-        {
-            return Some(());
-        }
-        let Some(label) = term.label().map(str::to_string) else {
-            return Some(());
-        };
-        let mut kids = term.children().to_vec();
-        let layout = match label.as_str() {
-            "crab" | "wral" | "wrex" => Some((1, 2)),
-            "cmpt" => Some((0, 1)),
-            _ => None,
-        };
-        if let Some((at, domain)) = layout {
-            let (ours, theirs) = (&kids[at], &like.children()[at]);
-            if let (Some(letter), Some(new)) =
-                (ours.variable_symbol(), theirs.variable())
-            {
-                if ours.variable() != theirs.variable() {
-                    if spelt.has(new) {
-                        return None;
-                    }
-                    let mut put = Binding::new();
-                    put.insert(letter, theirs.clone());
-                    for (i, k) in kids.iter_mut().enumerate() {
-                        if i != domain {
-                            *k = k.substitute(&put);
-                        }
-                    }
-                }
-            }
-        }
-        for (k, l) in kids.iter_mut().zip(like.children()) {
-            self.respelt_into(k, l, spelt)?;
-        }
-        *term = Term::apply(&label, kids);
-        Some(())
     }
 
     /// `term` with each letter a set-builder, a "for all", a "there is" or a
@@ -988,7 +913,7 @@ impl<'a> Elaborator<'a> {
                 pieces.push(part);
                 continue;
             }
-            let open = part.names().iter().any(|n| !binding.contains_key(&**n));
+            let open = part.names().iter().any(|n| !binding.contains_key(n));
             if open {
                 // A line that says the part whole answers it only where what
                 // it decides of the rest is answered too: `( A =/= B /\ C =/=

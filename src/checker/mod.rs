@@ -1062,12 +1062,17 @@ fn theorem_record(
     record.instantiated = citations::instantiations(thm, c.library, &c.known[i]);
     record.restated = citations::restatements(thm, c.library, &c.known[i]);
     record.define_links = formulas::define_link_meetings(thm, &c.known[i]);
-    record.define_cases = formulas::define_cases(thm, c.library, &c.known[i]);
+    // How each step citing a recursion takes it, read once for the records
+    // that say of it (`recursion_taken`).
+    let recursions = formulas::recursions_taken(thm, c.library, &c.known[i]);
+    record.define_cases =
+        formulas::define_cases(thm, c.library, &c.known[i], &recursions);
     let links = formulas::link_places(thm, c.library, &c.known[i]);
     record.link_places = links.places;
     record.link_facings = links.facings;
     record.define_facings = formulas::define_facings(thm, &c.known[i]);
-    record.define_sides = formulas::define_sides(thm, c.library, &c.known[i]);
+    record.define_sides =
+        formulas::define_sides(thm, c.library, &c.known[i], &recursions);
     record.link_meetings = links.meetings;
     record.substituted = citations::substitutions(thm, c.library, &c.known[i]);
     record.define_cases.extend(citations::substitute_cases(
@@ -1077,10 +1082,6 @@ fn theorem_record(
         &record.substituted,
     ));
     record.substituted_rows = citations::row_substitutions(thm, c.library, &c.known[i]);
-    record.define_domains =
-        citations::define_domains(thm, c.library, &c.known[i], &record.substituted);
-    record.applied_domains =
-        citations::applied_domains(thm, c.library, &c.known[i], c.scopes);
     record.substituted_sentences =
         citations::sentence_substitutions(thm, &c.known[i], &record.substituted);
     record.asserted = library::let_assertions(&c.known[i]);
@@ -1112,7 +1113,8 @@ fn theorem_record(
     record.defines_read = formulas::defines_read(thm, &c.known[i]);
     record.domains_read =
         citations::domains_read(thm, c.library, &c.known[i], c.scopes);
-    record.recursion_steps = citations::recursion_steps(thm, c.library, &c.known[i]);
+    record.recursion_steps =
+        citations::recursion_steps(thm, c.library, &c.known[i], &recursions);
     record.at_member =
         citations::at_member(thm, c.library, &c.known[i], &record.instantiated);
     let ctx = &c.library.ctx;

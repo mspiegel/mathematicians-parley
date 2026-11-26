@@ -140,13 +140,13 @@ impl<'a> Elaborator<'a> {
         let lifted = pf!(self.b; scope, supposed, claim, proof, "ex");
         // How the supposition stands to the claim, as the checker recorded
         // it (`CheckedTheorem::supposed`, by the `suppose` line).
-        let shape = step
+        let supposition = step
             .openers
             .iter()
             .find(|o| o.kind == Intro::Suppose)
             .and_then(|o| self.checked.supposed.get(&o.line))
-            .map(|s| s.shape);
-        let Some(shape) = shape else {
+            .cloned();
+        let Some(record::Supposition { shape, meeting, .. }) = supposition else {
             return Err(self.unreached(
                 step.line,
                 "the checker recorded no shape of the block's supposition",
@@ -162,13 +162,15 @@ impl<'a> Elaborator<'a> {
             record::Supposed::Denial if claim == t!(supposed, "wn") => {
                 Built(pf!(self.b; scope, supposed, lifted, "pm2.01d"))
             }
-            record::Supposed::Denial => self.denied_otherwise(&ends, scope, facts)?,
+            record::Supposed::Denial => {
+                self.denied_otherwise(&ends, &meeting, scope, facts)?
+            }
             // The supposition is the claim negated: reductio.
             record::Supposed::ClaimDenied if supposed == t!(claim, "wn") => {
                 Built(pf!(self.b; scope, claim, lifted, "pm2.18d"))
             }
             record::Supposed::ClaimDenied => {
-                self.supposed_denial_otherwise(&ends, scope, facts)?
+                self.supposed_denial_otherwise(&ends, &meeting, scope, facts)?
             }
         };
         match made {
@@ -182,12 +184,14 @@ impl<'a> Elaborator<'a> {
 
     /// ( scope -> claim ) where the claim is ¬X and the block supposed X
     /// written another way, as the checker reads the two alike
-    /// (`Supposed::Denial`): a ≠ 1 from `suppose 1 = a`. The spellings'
-    /// equivalence (`same`) carries the supposition to the claim's
-    /// spelling, and the contradiction closes there.
+    /// (`Supposed::Denial`): a ≠ 1 from `suppose 1 = a`. The equivalence of
+    /// the two as the checker met them (`met`, `met_equivalence`) carries
+    /// the supposition to the claim's spelling, and the contradiction
+    /// closes there.
     pub(super) fn denied_otherwise(
         &mut self,
         ends: &Supposed,
+        met: &Meeting,
         scope: &Rpn,
         known: &Facts,
     ) -> Checked<Route<Proof>> {
@@ -201,12 +205,12 @@ impl<'a> Elaborator<'a> {
             return Ok(Route::no("the claim denies nothing"));
         }
         let x = self.rpn(&claim_term.children()[0]);
-        let alike = take!(self.same(
+        let alike = take!(self.met_equivalence(
             &supposed_term,
             &claim_term.children()[0],
+            met,
             scope,
-            known,
-            None
+            known
         )?);
         let not_supposed = t!(supposed, "wn");
         let neg = self.b.ap(
@@ -239,10 +243,11 @@ impl<'a> Elaborator<'a> {
 
     /// ( scope -> claim ) where the block supposed ¬Y and the claim is Y
     /// written another way (`Supposed::ClaimDenied`), carried across by the
-    /// spellings' equivalence (`same`).
+    /// equivalence of the two as the checker met them (`met_equivalence`).
     pub(super) fn supposed_denial_otherwise(
         &mut self,
         ends: &Supposed,
+        met: &Meeting,
         scope: &Rpn,
         known: &Facts,
     ) -> Checked<Route<Proof>> {
@@ -256,12 +261,12 @@ impl<'a> Elaborator<'a> {
             return Ok(Route::no("the supposition denies nothing"));
         }
         let y = self.rpn(&supposed_term.children()[0]);
-        let alike = take!(self.same(
+        let alike = take!(self.met_equivalence(
             &supposed_term.children()[0],
             &claim_term,
+            met,
             scope,
-            known,
-            None
+            known
         )?);
         let turned = self.b.ap(
             "imbi2d",
@@ -282,28 +287,6 @@ impl<'a> Elaborator<'a> {
             &binds! {"ph" => scope, "ps" => &y, "ch" => claim},
             &[&got, &alike],
         )))
-    }
-
-    /// An existence over `depth` names whose body is an equation, with the
-    /// equation turned around; None where the body is no equation.
-    pub fn existence_turned(&self, ex: &Rpn, depth: usize) -> Option<Rpn> {
-        let whole = self.to_term(ex);
-        let mut layers: Vec<Term> = Vec::new();
-        let mut rest = whole;
-        for _ in 0..depth {
-            if rest.label() != Some("wrex") {
-                return None;
-            }
-            layers.push(rest.clone());
-            rest = rest.children()[0].clone();
-        }
-        let (turned, _) = self.turned_claim(&self.rpn(&rest))?;
-        let mut body = self.to_term(&turned);
-        for layer in layers.iter().rev() {
-            let kids = layer.children();
-            body = Term::apply("wrex", vec![body, kids[1].clone(), kids[2].clone()]);
-        }
-        Some(self.rpn(&body))
     }
 
     /// A fact and every conjunct inside it, the whole one first.
@@ -597,12 +580,11 @@ impl<'a> Elaborator<'a> {
                     let written = block.opened.get(i).unwrap_or(what);
                     proof = pf!(self.b; outer, written, said, proof, "ex");
                     if written != what {
-                        let Built(alike) = self.same(
+                        let Built(alike) = self.written_out_alike(
                             &self.to_term(what),
                             &self.to_term(written),
                             outer,
                             &block.outside,
-                            Some(step),
                         )?
                         else {
                             return Err(self.defect(
@@ -833,7 +815,7 @@ impl<'a> Elaborator<'a> {
         if meetings.iter().all(Meeting::as_written) {
             return across(self, said, proof, want);
         }
-        self.spelt_otherwise(said, proof, want, scope, facts)
+        self.written_out_carried(said, proof, want, scope, facts)
     }
 
     /// ( scope -> want ) from `proof` of `said`, what a step ending a part
@@ -862,7 +844,7 @@ impl<'a> Elaborator<'a> {
             many if many.iter().any(|m| !m.identities.is_empty()) => {
                 self.tidied(&proof, said, want, scope, facts)
             }
-            _ => self.spelt_otherwise(said, proof, want, scope, facts),
+            _ => self.written_out_carried(said, proof, want, scope, facts),
         }
     }
 
@@ -916,10 +898,38 @@ impl<'a> Elaborator<'a> {
         }
         // The two one claim as the page writes them: they differ by the
         // definitions the build writes out in one of them.
-        if *met == Meeting::default() {
+        self.turned_written_out(said, proof, want, met, scope, facts)
+    }
+
+    /// ( scope -> want ) from `proof` of `said`, turned round where the
+    /// record says the two met turned (`met`), by the relation's own lemma
+    /// or, an equation under a "for all" or a "there is", where it stands
+    /// (`Row::Turned`); and the rest, letters renamed and definitions
+    /// written out, as one claim but for the build's writing of it
+    /// (`written_out_carried`). None where the carry does not reach it.
+    pub(in crate::elab) fn turned_written_out(
+        &mut self,
+        said: &Rpn,
+        proof: Proof,
+        want: &Rpn,
+        met: &Meeting,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        if !met.turned {
             return self.written_out_carried(said, proof, want, scope, facts);
         }
-        self.spelt_otherwise(said, proof, want, scope, facts)
+        if let Some((turned, flip)) = self.turned_claim(said) {
+            let Sides { left, right } = self.equation_sides(said);
+            let proof = pf!(self.b; scope, left, right, proof, flip);
+            return self.written_out_carried(&turned, proof, want, scope, facts);
+        }
+        // An equation turned under a "for all" or a "there is".
+        let (given, wanted) = (self.to_term(said), self.to_term(want));
+        Ok(self
+            .met_equivalence(&given, &wanted, met, scope, facts)?
+            .built()
+            .map(|alike| pf!(self.b; scope, said, want, proof, alike, "mpbid")))
     }
 
     /// ( scope -> want ) from `proof` of `said`, the two one claim but for
@@ -934,25 +944,11 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Option<Proof>> {
+        if said == want {
+            return Ok(Some(proof));
+        }
         let (given, wanted) = (self.to_term(said), self.to_term(want));
         let across = self.written_out_alike(&given, &wanted, scope, facts)?;
-        Ok(across
-            .built()
-            .map(|alike| pf!(self.b; scope, said, want, proof, alike, "mpbid")))
-    }
-
-    /// ( scope -> want ) from `proof` of `said`, one fact spelt otherwise
-    /// (`same`); None where the two are not.
-    fn spelt_otherwise(
-        &mut self,
-        said: &Rpn,
-        proof: Proof,
-        want: &Rpn,
-        scope: &Rpn,
-        facts: &Facts,
-    ) -> Checked<Option<Proof>> {
-        let across =
-            self.same(&self.to_term(said), &self.to_term(want), scope, facts, None)?;
         Ok(across
             .built()
             .map(|alike| pf!(self.b; scope, said, want, proof, alike, "mpbid")))

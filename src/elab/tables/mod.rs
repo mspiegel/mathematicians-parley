@@ -82,6 +82,13 @@ pub enum Row {
     /// the argument (`Elaborator::closed_written_out`). Nothing else is
     /// rewritten.
     WrittenOut,
+    /// An equation and the same equation turned round, by `eqcom`, where
+    /// the checker recorded the two met turned (`Meeting::turned`).
+    Turned,
+    /// A product and the same product with its factors the other way, by
+    /// `mulcomd`, where the item's record says set.mm writes them so
+    /// (`metamath-reads factors swapped`).
+    Swapped,
 }
 
 /// What the walk asks where two terms differ.

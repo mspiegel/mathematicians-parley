@@ -13,6 +13,9 @@ use crate::matching::{Binding as NodeBinding, Meeting};
 pub(in crate::elab) struct WitnessFacts {
     pub(in crate::elab) facts: Vec<Supplied>,
     pub(in crate::elab) values: NodeBinding,
+    /// Whether set.mm writes the body's equation the other way round from
+    /// the page, as a definition's lemma may (`metamath-reads turned`).
+    pub(in crate::elab) turned: bool,
 }
 
 /// A fact of a definition's right side as `Cited::unfolded` records it, as
@@ -328,7 +331,7 @@ impl<'a> Elaborator<'a> {
                 else {
                     continue;
                 };
-                if !rule.gives.names().iter().all(|n| bound.contains_key(&**n)) {
+                if !rule.gives.names().iter().all(|n| bound.contains_key(n)) {
                     continue;
                 }
                 let became = rule.gives.substitute(&bound);
@@ -404,7 +407,7 @@ impl<'a> Elaborator<'a> {
             || over.label() != Some("cv")
             || over.children()[0].variable().is_none()
             || held.is_some_and(|h| h.variable() != slot.variable())
-            || !body.names().iter().all(|n| binding.contains_key(&**n))
+            || !body.names().iter().all(|n| binding.contains_key(n))
         {
             return None;
         }
@@ -448,6 +451,7 @@ impl<'a> Elaborator<'a> {
         let recorded = WitnessFacts {
             facts: read.shown,
             values: read.values.into_iter().collect(),
+            turned: false,
         };
         self.witnessed_at(
             step,
@@ -465,11 +469,13 @@ impl<'a> Elaborator<'a> {
     /// shows at the witnesses it unfolded it at, each fact of it
     /// from where the checker recorded it (`Cited::unfolded`): each
     /// letter's membership in its domain, from the outermost in, then each
-    /// part of the body.
+    /// part of the body, turned where the lemma writes its equation the
+    /// other way round (`turned`).
     pub fn folded_at_witness(
         &mut self,
         step: &Step,
         wanted: &Term,
+        turned: bool,
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Route<Proof>> {
@@ -485,7 +491,7 @@ impl<'a> Elaborator<'a> {
                 "the checker recorded no unfolding of the right side",
             ));
         };
-        self.unfolded_witness(step, parts, wanted, scope, facts)
+        self.unfolded_witness(step, parts, wanted, turned, scope, facts)
     }
 
     /// ( scope -> wanted ) for a "there is" of a definition's right side,
@@ -499,6 +505,7 @@ impl<'a> Elaborator<'a> {
         step: &Step,
         parts: &[Unfolded],
         wanted: &Term,
+        turned: bool,
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Route<Proof>> {
@@ -555,6 +562,7 @@ impl<'a> Elaborator<'a> {
         let recorded = WitnessFacts {
             facts: members,
             values: NodeBinding::new(),
+            turned,
         };
         self.witnessed_at(
             step,
@@ -609,6 +617,7 @@ impl<'a> Elaborator<'a> {
         let recorded = WitnessFacts {
             facts: shown,
             values: at,
+            turned: false,
         };
         Ok(self
             .witnessed_at(
@@ -748,6 +757,7 @@ impl<'a> Elaborator<'a> {
         // by (`Exhibit::shown`): each letter in its domain, outermost first,
         // then each part of the body joined by "and".
         let values = recorded.map(|r| r.values.clone()).unwrap_or_default();
+        let lemma_turned = recorded.is_some_and(|r| r.turned);
         let recorded: Option<&Vec<Supplied>> = recorded.map(|r| &r.facts);
         let (in_domains, in_body): (&[Supplied], &[Supplied]) = match recorded {
             Some(all) if all.len() >= layers.len() => all.split_at(layers.len()),
@@ -760,7 +770,15 @@ impl<'a> Elaborator<'a> {
             None => (&[], &[]),
         };
         let mut proof = if recorded.is_some() {
-            self.shown_body(step, &innermost, in_body, &values, scope, facts)?
+            self.shown_body(
+                step,
+                &innermost,
+                in_body,
+                &values,
+                lemma_turned,
+                scope,
+                facts,
+            )?
         } else if inner_rpn.alone() == Some("wtru") {
             // A body that says nothing of its variable holds outright, by
             // the one lemma that states truth.
@@ -860,7 +878,7 @@ impl<'a> Elaborator<'a> {
                     && asked.children()[1]
                         .names()
                         .iter()
-                        .all(|n| binding.contains_key(&**n))
+                        .all(|n| binding.contains_key(n))
                 {
                     let value = asked.children()[1].substitute(&binding);
                     binding.insert(*name, value);
@@ -957,19 +975,5 @@ impl<'a> Elaborator<'a> {
             out.insert(name, value);
         }
         out
-    }
-
-    // --- one claim spelt two ways ---------------------------------------
-
-    /// A proof that two terms written differently agree: `same` says so.
-    pub fn bridging(
-        &mut self,
-        given: &Term,
-        want: &Term,
-        scope: &Rpn,
-        facts: &Facts,
-        step: Option<&Step>,
-    ) -> Checked<Route<Proof>> {
-        self.same(given, want, scope, facts, step)
     }
 }

@@ -320,27 +320,6 @@ impl<'a> Elaborator<'a> {
         self.same_by(given, want, scope, facts, step, vec![Row::Standard])
     }
 
-    /// `same`, where the two may also differ by an identity element left
-    /// out (`Row::Identity`): what the checker reads as one term
-    /// (`Known::alike`), (∏(y ∈ Y) 1)·1 and ∏(y ∈ Y) 1.
-    pub fn alike(
-        &mut self,
-        given: &Term,
-        want: &Term,
-        scope: &Rpn,
-        facts: &Facts,
-        step: Option<&Step>,
-    ) -> Checked<Route<Proof>> {
-        self.same_by(
-            given,
-            want,
-            scope,
-            facts,
-            step,
-            vec![Row::Standard, Row::Identity],
-        )
-    }
-
     /// `same` by the rows given.
     pub(super) fn same_by(
         &mut self,
@@ -546,15 +525,8 @@ impl<'a> Elaborator<'a> {
         if term.variable().is_some() {
             return None;
         }
-        for rule in self.rewrites(false).iter() {
-            if let Some(bound) = fit(&rule.given, term, &Binding::new(), &rule.names) {
-                if rule.gives.names().iter().all(|n| bound.contains_key(&**n)) {
-                    return Some((
-                        How::Rule(rule.label.clone()),
-                        rule.gives.substitute(&bound),
-                    ));
-                }
-            }
+        if let Some(found) = self.plain_rule(term) {
+            return Some(found);
         }
         if term.label() == Some("wceq") && term.children().len() == 2 {
             let (a, b) = (&term.children()[0], &term.children()[1]);

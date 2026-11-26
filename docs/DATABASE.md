@@ -222,13 +222,10 @@ for one stated as an equation, one theorem per clause:
 which one's conclusion is what the step claims. It names the theorem that
 unfolds the word to what the page says, not set.mm's own definition of it:
 `def:stdlib/divisibility/odd` is set.mm's "not 2 ∥ n", and its
-`metamath-proof` is the bridge `godd2np1`, which unfolds it to the
-existential the `then` line states. Where set.mm's theorem writes the
-sentence otherwise than the `then` line, the equation the other way round
-or a product's factors in the other order as `odd2np1` and `divides` do, a
-bridge in `corpus/metamath-bridges/` restates it as the page writes it, and
-the record names the bridge: `godd2np1`, and `gdivides` for `divides` and
-`even`. `corpus/db/notation.records`
+`metamath-proof` is `odd2np1`, which unfolds it to the existential the
+`then` line states. Where the theorem writes its equation the other way
+round from the `then` line, as `odd2np1` and `divides` both do, its
+`metamath-reads` says `turned` (below). `corpus/db/notation.records`
 documents the notation side, `metamath-builds`.
 
 A `metamath-proof` may end `with v := t, …`, saying what the lemma's variables stand
@@ -263,6 +260,16 @@ lemma's conclusion the sentence is:
   is real, nothing in S is above it, and it is at most anything nothing in
   S is above. A build that finds more or fewer parts than lemmas refuses the
   record.
+- `turned`: the lemma writes the equation, or a definition's `↔`, the other
+  way round from the `then` line;
+- `factors swapped`: the lemma writes each product of two factors in its
+  sentence the other way round from the `then` line, k·d where the page
+  writes d·k, and the build puts each back, each factor a number by the one
+  membership rule. It may follow `turned`: `def:stdlib/divisibility/divides`
+  says "there is k ∈ ℤ with n = d·k", and set.mm's `divides` says k·d = n,
+  so its entry is `turned factors swapped`;
+  `mun:stdlib/divisibility/divides-combination` says e divides a·x + b·y,
+  and `dvds2ln` writes x·a + y·b, so its entry is `factors swapped`.
 
 Each sentence takes the next lemma `metamath-proof` names, but a `part N`
 that follows `part N − 1` of the same side is a further part of the lemma

@@ -384,6 +384,10 @@ pub struct Elaborator<'a> {
     /// Terms whose membership is being read from an equation now, so that
     /// `x = y` and `y = x` do not send `part` from one to the other.
     pub equating: IndexSet<Rpn>,
+    /// Terms the one membership rule is putting in a system now
+    /// (`member_by_rule`), so that carrying a line the derivation takes a
+    /// part from does not ask the rule of the same term again inside it.
+    pub ruling: IndexSet<Rpn>,
     /// (from system, to system) -> one lemma.
     pub bridges: Option<IndexMap<(String, String), String>>,
     /// Declared lemma -> what its readings end on, and its role.
@@ -650,6 +654,7 @@ impl<'a> Elaborator<'a> {
             rules_read: IndexMap::new(),
             supplying: IndexSet::new(),
             equating: IndexSet::new(),
+            ruling: IndexSet::new(),
             bridges: None,
             lemma_heads: None,
             standards: IndexMap::new(),

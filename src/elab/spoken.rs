@@ -603,7 +603,7 @@ impl Elaborator<'_> {
         let [plain, _] = self.standard_rules();
         for rule in plain {
             if let Some(found) = fit(&rule.given, term, &Binding::new(), &rule.names) {
-                if rule.gives.names().iter().all(|n| found.contains_key(&**n)) {
+                if rule.gives.names().iter().all(|n| found.contains_key(n)) {
                     return self.page_nodes_under(
                         &rule.gives.substitute(&found),
                         bound,

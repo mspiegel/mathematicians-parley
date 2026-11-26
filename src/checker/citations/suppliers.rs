@@ -280,31 +280,13 @@ impl<'a> Suppliers<'a> {
     /// Where `fact`, in its standard form, stands on a line: one the step
     /// names, a requires line, a `let` line that says it once, or the
     /// said-once walk's reason. None where no line says it.
-    pub(super) fn said(&self, fact: &Node) -> Option<SuppliedBy> {
-        let (known, library, ctx) = (self.known, self.library, &self.library.ctx);
-        let unfolds = Some(&self.unfolds);
+    /// The requires line of the step that writes `fact`, or else one that
+    /// implies it, `[0, 1] ⊆ ℝ` of `[0, 1] ∈ 𝒫ℝ`, by its place among the
+    /// lines the citation reads; None where none does.
+    pub(super) fn in_requires(&self, fact: &Node) -> Option<SuppliedBy> {
+        let known = self.known;
+        let ctx = &self.library.ctx;
         let states = |s: &Node| self.alike(&standard(s, ctx), fact);
-        // A line that states the fact, or, of a "there is", its body at a
-        // witness.
-        let line = fact_at_through(
-            self.step, self.refs, self.item, fact, unfolds, known, library,
-        )
-        .or_else(|| {
-            witnessed_at(
-                self.step,
-                self.refs,
-                self.item,
-                fact,
-                &self.parts.facts,
-                known,
-                library,
-            )
-        });
-        if let Some(at) = line {
-            return Some(SuppliedBy::Line(at));
-        }
-        // A requires line that writes the fact, or else one that implies
-        // it, `[0, 1] ⊆ ℝ` of `[0, 1] ∈ 𝒫ℝ`.
         let written = self
             .required
             .iter()
@@ -324,7 +306,32 @@ impl<'a> Suppliers<'a> {
                     })
             })
         };
-        if let Some(by) = written.or_else(implied) {
+        written.or_else(implied)
+    }
+
+    pub(super) fn said(&self, fact: &Node) -> Option<SuppliedBy> {
+        let (known, library) = (self.known, self.library);
+        let unfolds = Some(&self.unfolds);
+        // A line that states the fact, or, of a "there is", its body at a
+        // witness.
+        let line = fact_at_through(
+            self.step, self.refs, self.item, fact, unfolds, known, library,
+        )
+        .or_else(|| {
+            witnessed_at(
+                self.step,
+                self.refs,
+                self.item,
+                fact,
+                &self.parts.facts,
+                known,
+                library,
+            )
+        });
+        if let Some(at) = line {
+            return Some(SuppliedBy::Line(at));
+        }
+        if let Some(by) = self.in_requires(fact) {
             return Some(by);
         }
         if let Some(line) =

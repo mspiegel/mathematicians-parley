@@ -303,12 +303,11 @@ impl<'a> Elaborator<'a> {
                 return Ok(Some(pf!(self.b; scope, left, right, proof.clone(), flip)));
             }
         }
-        let alike = self.same(
+        let alike = self.written_out_alike(
             &self.to_term(said),
             &self.to_term(want),
             scope,
             &Facts::new(),
-            None,
         )?;
         let Built(alike) = alike else {
             return Ok(None);
@@ -741,7 +740,7 @@ impl<'a> Elaborator<'a> {
             Some(seed) => reads
                 .names()
                 .iter()
-                .any(|n| !seed.contains_key(&**n) && !own.iter().any(|b| **b == **n)),
+                .any(|n| !seed.contains_key(n) && !own.iter().any(|b| **b == **n)),
         };
         if unfixed {
             return Ok(Route::no(format!("nothing fixes the variables of {label}")));

@@ -233,7 +233,7 @@ impl<'a> Elaborator<'a> {
                 if let Some(bound) =
                     fit(&rule.given, &term, &Binding::new(), &rule.names)
                 {
-                    if rule.gives.names().iter().all(|n| bound.contains_key(&**n)) {
+                    if rule.gives.names().iter().all(|n| bound.contains_key(n)) {
                         return self.read_through(
                             &rule.gives.substitute(&bound),
                             named,
@@ -422,7 +422,7 @@ impl<'a> Elaborator<'a> {
                 if unit
                     .names()
                     .iter()
-                    .any(|n| variables.contains(n) && !binding.contains_key(&**n))
+                    .any(|n| variables.contains(n) && !binding.contains_key(n))
                 {
                     continue;
                 }
@@ -621,8 +621,8 @@ impl<'a> Elaborator<'a> {
                                 label, &instance, scope, facts, step, false, seed,
                             )?;
                             if let Built(made) = made {
-                                if let Built(alike) =
-                                    self.same(&instance, goal, scope, facts, None)?
+                                if let Built(alike) = self
+                                    .written_out_alike(&instance, goal, scope, facts)?
                                 {
                                     let (i, g) = (self.rpn(&instance), self.rpn(goal));
                                     return Ok(Built(
@@ -897,7 +897,7 @@ impl<'a> Elaborator<'a> {
             }
             let said = said.children()[1].clone();
             if said.variable().is_some()
-                || said.names().iter().all(|n| binding.contains_key(&**n))
+                || said.names().iter().all(|n| binding.contains_key(n))
             {
                 continue;
             }
@@ -958,7 +958,7 @@ impl<'a> Elaborator<'a> {
             let keys = facts.keys();
             for slot in antecedents {
                 if slot.variable().is_some()
-                    || slot.names().iter().all(|n| binding.contains_key(&**n))
+                    || slot.names().iter().all(|n| binding.contains_key(n))
                 {
                     continue;
                 }
@@ -1063,7 +1063,7 @@ impl<'a> Elaborator<'a> {
             };
             let pieces: Vec<Term> = match slot {
                 None => loose.clone(),
-                Some(s) if s.names().iter().all(|n| binding.contains_key(&**n)) => {
+                Some(s) if s.names().iter().all(|n| binding.contains_key(n)) => {
                     continue
                 }
                 Some(s) if s.variable().is_some() => {
@@ -1109,7 +1109,7 @@ impl<'a> Elaborator<'a> {
             // antecedent that is still open is matched against something the
             // step already has, one conjunct at a time.
             for (i, piece) in pieces.iter().enumerate() {
-                if piece.names().iter().all(|n| binding.contains_key(&**n)) {
+                if piece.names().iter().all(|n| binding.contains_key(n)) {
                     continue;
                 }
                 // What is still to be matched: the pieces after this one and

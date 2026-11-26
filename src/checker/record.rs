@@ -410,18 +410,6 @@ pub struct CheckedTheorem {
     /// (`formulas::define_sides`), by the step's line. A step that claims a
     /// function on a set is left out.
     pub define_sides: IndexMap<usize, DefineSide>,
-    /// Of each step citing a function a define lets on a domain, `H(x) for
-    /// x ∈ A ∪ B`, or substituting the define's equation at an argument,
-    /// what says the argument of each application it makes of the function is
-    /// in that domain, in the order the applications stand in the claim or
-    /// the equation. By the step's line (`citations::define_domains`).
-    pub define_domains: IndexMap<usize, Vec<AppliedDomain>>,
-    /// Of each step of a method or an item citing a function a define lets
-    /// on a domain, each application whose domain the step asks, with what
-    /// says the
-    /// argument is in it: q(a) of a transitivity from D1, a ∈ ℕ on the `let`
-    /// line. By the step's line (`citations::applied_domains`).
-    pub applied_domains: IndexMap<usize, Vec<AppliedDomain>>,
     /// Where in the line each calculation link cites the link stands, by
     /// the link's line (`formulas::link_places`). A link read off a chain,
     /// a = c of a = b = c, is placed at the chain's sentence with the pair it
@@ -1261,7 +1249,7 @@ pub struct BodyPart {
 
 /// An application of a function a define lets on a domain, in a step of a
 /// method citing the define, and what says its argument is in the domain
-/// (`CheckedTheorem::applied_domains`).
+/// (`CheckedTheorem::domains_read`).
 #[derive(Clone, Debug)]
 pub struct AppliedDomain {
     /// The define's label, D1.
@@ -1286,7 +1274,7 @@ pub struct RecursionStep {
 }
 
 /// What says a define's argument is in the define's domain
-/// (`CheckedTheorem::define_domains`).
+/// (`CheckedTheorem::domains_read`).
 #[derive(Clone, Debug)]
 pub enum DomainSaid {
     /// A line the step cites says it.

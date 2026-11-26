@@ -725,7 +725,7 @@ impl<'a> Elaborator<'a> {
             })
             .collect();
         for slot in antecedents {
-            if slot.names().iter().all(|n| binding.contains_key(&**n)) {
+            if slot.names().iter().all(|n| binding.contains_key(n)) {
                 continue;
             }
             let slot = self.read_through(slot, false, None);
@@ -743,7 +743,7 @@ impl<'a> Elaborator<'a> {
         }
         for slot in &whole {
             for piece in conjuncts_of(slot) {
-                if piece.names().iter().all(|n| binding.contains_key(&**n)) {
+                if piece.names().iter().all(|n| binding.contains_key(n)) {
                     continue;
                 }
                 // A fixed function's type is what a line says of it, not a
@@ -1209,6 +1209,10 @@ impl<'a> Elaborator<'a> {
                         }
                         Row::WrittenOut => {
                             self.closed_written_out(one, other, where_, held)?
+                        }
+                        Row::Turned => self.closed_turned(one, other, where_),
+                        Row::Swapped => {
+                            self.closed_commuted(one, other, where_, held)?
                         }
                     };
                     if found.is_some() {
