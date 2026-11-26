@@ -77,6 +77,11 @@ pub enum Row {
     /// no order, |AB| and |BA| (`Elaborator::pairs_in_order`). Nothing else
     /// is reordered.
     InNoOrder,
+    /// The two are one term but for definitions written out where one
+    /// names them: a defined name as its body, a map applied as its rule at
+    /// the argument (`Elaborator::closed_written_out`). Nothing else is
+    /// rewritten.
+    WrittenOut,
 }
 
 /// What the walk asks where two terms differ.

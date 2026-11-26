@@ -659,11 +659,21 @@ impl<'a> Elaborator<'a> {
             );
         }
         let claim = self.claim_of(&step.claim)?;
-        let left = self.term(&block.assumed[&0].0)?;
-        let right = self.term(&block.assumed[&1].0)?;
-        // Each direction ends on the side it does not assume as the text
-        // writes it, which may rename a bound letter: a part ending on a
-        // proof block fixing t says the side over the block's own t.
+        let sides = self.to_term(&claim);
+        let [left, right] = sides.children() else {
+            return Err(self.unreached(step.line, "the claim is not \"A ↔ B\""));
+        };
+        let (left, right) = (self.rpn(left), self.rpn(right));
+        let Some(met) = self.checked.assumed_met.get(&step.line).cloned() else {
+            return Err(self.unreached(
+                step.line,
+                "the checker recorded no meeting of the directions with the claim",
+            ));
+        };
+        // Each direction ends on the side it does not assume, as the
+        // checker met its end with that side, which may rename a bound
+        // letter: a part ending on a proof block fixing t says the side over
+        // the block's own t.
         let allowed = Some(self.named(step, true));
         let forward = self
             .resting_on(allowed.clone(), |me| me.end_met(&block.parts[&0], &right))?;
@@ -675,31 +685,59 @@ impl<'a> Elaborator<'a> {
                 "a direction does not end on the side it does not assume",
             ));
         };
-        let joined = t!(left, right, "wb");
-        let mut proof = self.b.ap(
-            "impbida",
-            &binds! {"ph" => scope, "ps" => &left, "ch" => &right},
-            &[&forward, &backward],
-        );
-        if claim != joined {
-            // The sides assumed as the claim writes them, or another way,
-            // `c² = a² + b²` for `a² + b² = c²`.
-            let alike = self.same(
-                &self.to_term(&joined),
-                &self.to_term(&claim),
-                scope,
-                &block.outside,
-                Some(step),
-            )?;
-            let Built(alike) = alike else {
-                return Err(self.defect(
+        // Each direction holds under its assumption as written; it is put
+        // under the claim's side by the meeting the checker recorded, `3 = n
+        // + 1` assumed for `n + 1 = 3`.
+        let assumed = [
+            self.term(&block.assumed[&0].0)?,
+            self.term(&block.assumed[&1].0)?,
+        ];
+        let ends = [(&left, &right, forward), (&right, &left, backward)];
+        let mut under_sides = Vec::new();
+        for ((side, other, proof), (assumed, met)) in
+            ends.into_iter().zip(assumed.iter().zip(&met))
+        {
+            if side == assumed {
+                under_sides.push(proof);
+                continue;
+            }
+            let Some(as_assumed) =
+                self.side_as_assumed(scope, &block.outside, side, assumed, met)?
+            else {
+                return Err(self.unreached(
                     step.line,
-                    "the directions do not assume the two sides of the claim, in order",
+                    "a direction's assumption does not meet the claim's side as recorded",
                 ));
             };
-            proof = pf!(self.b; scope, joined, claim, proof, alike, "mpbid");
+            under_sides.push(self.b.ap(
+                "syldan",
+                &binds! {"ph" => scope, "ps" => side, "ch" => assumed, "th" => other},
+                &[&as_assumed, &proof],
+            ));
         }
+        let proof = self.b.ap(
+            "impbida",
+            &binds! {"ph" => scope, "ps" => &left, "ch" => &right},
+            &[&under_sides[0], &under_sides[1]],
+        );
         Ok((claim, proof))
+    }
+
+    /// ( ( scope ∧ side ) → assumed ): a direction's assumption as written
+    /// from the claim's side it starts from, carried as the checker
+    /// recorded the two meet (`met`, the assumption its first tree). None
+    /// where the carry does not reach it.
+    fn side_as_assumed(
+        &mut self,
+        scope: &Rpn,
+        outside: &Facts,
+        side: &Rpn,
+        assumed: &Rpn,
+        met: &Meeting,
+    ) -> Checked<Option<Proof>> {
+        let (inner, lifted) = self.widen(scope, outside, side, None);
+        let held = pf!(self.b; scope, side, "simpr");
+        self.met_carried(side, held, assumed, met, Tree::Second, &inner, &lifted)
     }
 
     /// The proof a part ends on, of what `want` says: a direction's side it
@@ -876,7 +914,31 @@ impl<'a> Elaborator<'a> {
                 )));
             }
         }
+        // The two one claim as the page writes them: they differ by the
+        // definitions the build writes out in one of them.
+        if *met == Meeting::default() {
+            return self.written_out_carried(said, proof, want, scope, facts);
+        }
         self.spelt_otherwise(said, proof, want, scope, facts)
+    }
+
+    /// ( scope -> want ) from `proof` of `said`, the two one claim but for
+    /// the definitions the build writes out in one of them, carried by
+    /// those definitions alone (`Row::WrittenOut`). None where they differ
+    /// otherwise.
+    fn written_out_carried(
+        &mut self,
+        said: &Rpn,
+        proof: Proof,
+        want: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let (given, wanted) = (self.to_term(said), self.to_term(want));
+        let across = self.written_out_alike(&given, &wanted, scope, facts)?;
+        Ok(across
+            .built()
+            .map(|alike| pf!(self.b; scope, said, want, proof, alike, "mpbid")))
     }
 
     /// ( scope -> want ) from `proof` of `said`, one fact spelt otherwise

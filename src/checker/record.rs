@@ -483,6 +483,11 @@ pub struct CheckedTheorem {
     /// what it owes, by the line of its justification: one meeting for each
     /// part of its "and" in order (`formulas::ended_meetings`).
     pub ends_met: IndexMap<usize, Vec<Meeting>>,
+    /// How each `both directions` step's directions assume the claim's
+    /// sides: for each direction in order, its assumption as written (the
+    /// first tree) met with the side it starts from (the second). By the
+    /// step's line (`formulas::assumed_meetings`).
+    pub assumed_met: IndexMap<usize, Vec<Meeting>>,
     /// How each calculation's first and last terms meet the step's claim,
     /// by the line of its justification: permuted where a listed set's
     /// members stand in another order (`formulas::calculation_meetings`).
@@ -561,8 +566,8 @@ pub struct CheckedTheorem {
     /// the last leaves none. A function's name stands for each of its
     /// applications, written out at its argument.
     pub defines_read: IndexMap<usize, Vec<String>>,
-    /// For each reason, by the line it is on, each application of a define
-    /// it reads written out (`defines_read`) in its claim and the lines it
+    /// For each reason, by the line it is on, each application of a
+    /// function a define in scope gives, in its claim and the lines it
     /// cites, with what says the argument is in the define's domain
     /// (`citations::domains_read`). A backend writing the define out at the
     /// argument proves the membership so.

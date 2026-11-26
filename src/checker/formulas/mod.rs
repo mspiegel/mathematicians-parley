@@ -85,7 +85,7 @@ pub use self::ends::{
 pub(super) use self::letters::wrappers;
 use self::letters::*;
 pub use self::letters::{
-    check_both_directions, check_claimed_cases, check_contradicting,
+    assumed_meetings, check_both_directions, check_claimed_cases, check_contradicting,
     check_contradiction, check_impossible, check_letters_introduced,
     check_statement_names, check_structure_parts, contradictions, suppositions,
 };

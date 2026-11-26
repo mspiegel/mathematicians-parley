@@ -405,9 +405,9 @@ fn index_said(
     })
 }
 
-/// For each reason, by the line it is on, each application of a define it
-/// reads written out (`defines_read`) in its claim and the lines it cites,
-/// with what says the argument is in the define's domain
+/// For each reason, by the line it is on, each application of a function a
+/// define in scope gives, in its claim and the lines it cites, with what
+/// says the argument is in the define's domain
 /// (`CheckedTheorem::domains_read`): as `domain_said` finds it, or, where
 /// the domain is a number system, the one membership rule putting the
 /// argument there (`DomainSaid::Shown`). A step, each requires line read as
@@ -418,7 +418,6 @@ pub fn domains_read(
     library: &Library,
     known: &Known,
     scopes: &[FileScope],
-    defines_read: &IndexMap<usize, Vec<String>>,
 ) -> IndexMap<usize, Vec<AppliedDomain>> {
     let functions = defined_functions(&proof::in_scope(thm, scopes));
     let mut out = IndexMap::new();
@@ -434,43 +433,15 @@ pub fn domains_read(
             }
         }
         for reason in &reasons {
-            // The defines the reason reads written out, and each recursion
-            // it cites, which the build reads as its functions on their
-            // domain where they are applied.
-            let names = defines_read.get(&reason.just.line);
-            // The defines a theorem of the file the reason cites is stated
-            // over, which its statement is read with (`sorts::stated_over`).
-            let mut over: Vec<String> = reason
-                .just
-                .cited_item()
-                .map(|item| sorts::stated_over(thm, scopes, &thm.names.full(&item)))
-                .unwrap_or_default();
-            // A theorem of another file stated over a recursion speaks of
-            // the citing proof's own recursion the check found the same
-            // (`recursions_met`).
-            if let Some(read) = cited(reason, library, known) {
-                over.extend(read.recursions.into_values());
-            }
-            let cites = |f: &Defined| {
-                f.label.as_ref().is_some_and(|l| {
-                    reason.just.refs.contains(l)
-                        || reason.just.defined.as_ref() == Some(l)
-                        || over.contains(l)
-                })
-            };
+            // Every function a define in scope gives, wherever the reason
+            // applies it: the argument is in the domain whatever reads the
+            // application. A recursion's functions are functions on their
+            // domain, F(1) asking 1 as F(k + 1) asks k + 1.
             let used: Vec<Defined> = functions
                 .iter()
-                .filter(|f| names.is_some_and(|n| n.contains(&f.name)) || cites(f))
-                .cloned()
-                .collect();
-            // A recursion's functions are read as functions on their domain
-            // wherever they are applied, F(1) asking 1 as F(k + 1) asks
-            // k + 1: the build applies each as a map on the domain.
-            let used: Vec<Defined> = used
-                .into_iter()
                 .map(|f| Defined {
                     recursive: false,
-                    ..f
+                    ..f.clone()
                 })
                 .collect();
             if used.is_empty() {

@@ -1089,6 +1089,7 @@ fn theorem_record(
     record.contradicted = formulas::contradictions(thm, c.env, &c.known[i]);
     record.cases_from = formulas::cases_splits(thm, &c.known[i]);
     record.ends_met = formulas::ended_meetings(thm, &c.known[i]);
+    record.assumed_met = formulas::assumed_meetings(thm, &c.known[i]);
     record.calculation_ends = formulas::calculation_meetings(thm, &c.known[i]);
     record.substitute_ends = formulas::substitute_row_ends(thm, &c.known[i]);
     record.places_shown = thm
@@ -1109,13 +1110,8 @@ fn theorem_record(
     record.interval_ends = intervals::interval_ends(thm, &c.known[i]);
     record.rests_on = rests::rests_on(thm, &c.known[i], c.library);
     record.defines_read = formulas::defines_read(thm, &c.known[i]);
-    record.domains_read = citations::domains_read(
-        thm,
-        c.library,
-        &c.known[i],
-        c.scopes,
-        &record.defines_read,
-    );
+    record.domains_read =
+        citations::domains_read(thm, c.library, &c.known[i], c.scopes);
     record.recursion_steps = citations::recursion_steps(thm, c.library, &c.known[i]);
     record.at_member =
         citations::at_member(thm, c.library, &c.known[i], &record.instantiated);

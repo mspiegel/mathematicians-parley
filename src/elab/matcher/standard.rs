@@ -1,5 +1,7 @@
 //! The standard form, applied maps and their proofs.
 
+use std::mem;
+
 use super::*;
 
 impl<'a> Elaborator<'a> {
@@ -493,6 +495,229 @@ impl<'a> Elaborator<'a> {
     /// Two terms with one standard form, at the smallest place they differ:
     /// each carried to its standard form, and the two forms joined by a
     /// renaming where they differ only in the letters they bind.
+    /// ( where -> one <-> other ), or `=`, where one of the two is a
+    /// definition the other writes out at this place (`Row::WrittenOut`): a
+    /// defined name by the equation in hand, a map applied by its rule at
+    /// the argument, and the rest carried the same way. None where neither
+    /// names a definition here, so the walk goes a level in.
+    pub(super) fn closed_written_out(
+        &mut self,
+        one: &Term,
+        other: &Term,
+        where_: &Rpn,
+        held: &Facts,
+    ) -> Checked<Option<Route<Proof>>> {
+        let (a, b) = (self.rpn(one), self.rpn(other));
+        if a == b {
+            return Ok(None);
+        }
+        // Two the build gave other setvars for one bound letter, renamed
+        // where they bind it.
+        if self.rebound(&a, &b) {
+            let wff = self.is_wff(one);
+            let renamed = match wff {
+                true => self.renamed_apart(one, other)?,
+                false => self.class_renamed(one, other)?,
+            };
+            if let Some(renamed) = renamed {
+                let join = if wff { "wb" } else { "wceq" };
+                return Ok(Some(Built(
+                    pf!(self.b; t!(a, b, join), where_, renamed, "a1i"),
+                )));
+            }
+        }
+        if let Some((how, body)) = self.written_out_once(one) {
+            return Ok(Some(
+                self.written_out_from(one, &how, &body, other, where_, held)?,
+            ));
+        }
+        let Some((how, body)) = self.written_out_once(other) else {
+            return Ok(None);
+        };
+        let back = match self.written_out_from(other, &how, &body, one, where_, held)? {
+            Built(p) => p,
+            declined => return Ok(Some(declined)),
+        };
+        let (a, b) = (self.rpn(one), self.rpn(other));
+        let turn = if self.is_wff(one) { "bicomd" } else { "eqcomd" };
+        let binds = match self.is_wff(one) {
+            true => binds! {"ph" => where_, "ps" => &b, "ch" => &a},
+            false => binds! {"ph" => where_, "A" => &b, "B" => &a},
+        };
+        Ok(Some(Built(self.b.ap(turn, &binds, &[&back]))))
+    }
+
+    /// ( scope -> given <-> want ), or `=`, of two that are one claim but
+    /// for the definitions the build writes out and the setvars it gave
+    /// their bound letters: each written out in full (`read_out`) by its
+    /// definitions alone (`Row::WrittenOut`), and the two written-out
+    /// terms one up to a renaming of their bound letters.
+    pub(in crate::elab) fn written_out_alike(
+        &mut self,
+        given: &Term,
+        want: &Term,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Proof>> {
+        let (given_read, want_read) = (self.read_out(given), self.read_out(want));
+        // A body's letters are bound in what is compared, as `same_by`
+        // reads them.
+        let mut letters = self.letters_bound(&given_read);
+        letters.extend(self.letters_bound(&want_read));
+        let kept = mem::replace(&mut self.binding, letters);
+        let links =
+            self.written_out_links(given, &given_read, want, &want_read, scope, facts);
+        self.binding = kept;
+        let links = take!(links?);
+        Ok(Built(match links.as_slice() {
+            [] => {
+                let (a, wff) = (self.rpn(given), self.is_wff(given));
+                match wff {
+                    true => {
+                        self.b.ap("biidd", &binds! {"ph" => scope, "ps" => &a}, &[])
+                    }
+                    false => {
+                        self.b.ap("eqidd", &binds! {"ph" => scope, "A" => &a}, &[])
+                    }
+                }
+            }
+            [one] => one.proof.clone(),
+            _ => self.chained(scope, &links),
+        }))
+    }
+
+    /// The links of `written_out_alike`: `given` to its writing out, that to
+    /// `want`'s by a renaming, and that back to `want`, each left out where
+    /// its two ends are one.
+    fn written_out_links(
+        &mut self,
+        given: &Term,
+        given_read: &Term,
+        want: &Term,
+        want_read: &Term,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Vec<ChainLink>>> {
+        let mut links = Vec::new();
+        let wff = self.is_wff(given);
+        if self.rpn(given) != self.rpn(given_read) {
+            let proof = take!(self.congruence(
+                given,
+                given_read,
+                scope,
+                facts,
+                None,
+                &Leaf::Rows(vec![Row::WrittenOut]),
+            )?);
+            links.push(ChainLink {
+                from: given.clone(),
+                to: given_read.clone(),
+                proof,
+            });
+        }
+        if self.rpn(given_read) != self.rpn(want_read) {
+            // What is left is bound letters, renamed where they are bound.
+            let proof = take!(self.congruence(
+                given_read,
+                want_read,
+                scope,
+                facts,
+                None,
+                &Leaf::Rows(vec![Row::WrittenOut]),
+            )?);
+            links.push(ChainLink {
+                from: given_read.clone(),
+                to: want_read.clone(),
+                proof,
+            });
+        }
+        if self.rpn(want) != self.rpn(want_read) {
+            let back = take!(self.congruence(
+                want,
+                want_read,
+                scope,
+                facts,
+                None,
+                &Leaf::Rows(vec![Row::WrittenOut]),
+            )?);
+            let (w, r) = (self.rpn(want), self.rpn(want_read));
+            let proof = match wff {
+                true => self.b.ap(
+                    "bicomd",
+                    &binds! {"ph" => scope, "ps" => &w, "ch" => &r},
+                    &[&back],
+                ),
+                false => self.b.ap(
+                    "eqcomd",
+                    &binds! {"ph" => scope, "A" => &w, "B" => &r},
+                    &[&back],
+                ),
+            };
+            links.push(ChainLink {
+                from: want_read.clone(),
+                to: want.clone(),
+                proof,
+            });
+        }
+        Ok(Built(links))
+    }
+
+    /// How `term` is its body where it names a definition at its head, and
+    /// the body: a defined name, or a map applied.
+    fn written_out_once(&mut self, term: &Term) -> Option<(How, Term)> {
+        if let Some(body) = self.named_body(term, &self.binding.clone()) {
+            return Some((How::Defined, body));
+        }
+        let applies = match term.label() {
+            Some("co") => self.applied_map_of_two(term).is_some(),
+            _ => self.applied_map(term).is_some(),
+        };
+        if !applies {
+            return None;
+        }
+        self.applied_body(term).map(|body| (How::Applied, body))
+    }
+
+    /// ( where -> term <-> other ), or `=`: `term` written out once as
+    /// `body` by `how`, and `body` carried to `other` by the same row.
+    fn written_out_from(
+        &mut self,
+        term: &Term,
+        how: &How,
+        body: &Term,
+        other: &Term,
+        where_: &Rpn,
+        held: &Facts,
+    ) -> Checked<Route<Proof>> {
+        let first = take!(self.standard_proof(term, how, body, where_, held)?);
+        if self.rpn(body) == self.rpn(other) {
+            return Ok(Built(first));
+        }
+        let rest = take!(self.congruence(
+            body,
+            other,
+            where_,
+            held,
+            None,
+            &Leaf::Rows(vec![Row::WrittenOut]),
+        )?);
+        Ok(Built(self.chained(
+            where_,
+            &[
+                ChainLink {
+                    from: term.clone(),
+                    to: body.clone(),
+                    proof: first,
+                },
+                ChainLink {
+                    from: body.clone(),
+                    to: other.clone(),
+                    proof: rest,
+                },
+            ],
+        )))
+    }
+
     pub(super) fn closed_standard(
         &mut self,
         one: &Term,

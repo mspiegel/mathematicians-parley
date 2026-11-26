@@ -1207,6 +1207,9 @@ impl<'a> Elaborator<'a> {
                         Row::InNoOrder => {
                             self.closed_in_no_order(one, other, where_, held)?
                         }
+                        Row::WrittenOut => {
+                            self.closed_written_out(one, other, where_, held)?
+                        }
                     };
                     if found.is_some() {
                         return Ok(found);

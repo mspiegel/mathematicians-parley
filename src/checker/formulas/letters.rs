@@ -855,6 +855,47 @@ pub fn check_claimed_cases(report: &mut Report, thm: &Theorem, known: &Known) {
     }
 }
 
+/// Of each `both directions` step, by its line, how each direction's
+/// assumption, as the page writes it, meets the claim's side it starts
+/// from (`CheckedTheorem::assumed_met`), in the directions' order, as
+/// `check_both_directions` compares them. A step whose directions that
+/// check refuses is left out.
+pub fn assumed_meetings(thm: &Theorem, known: &Known) -> IndexMap<usize, Vec<Meeting>> {
+    let mut out = IndexMap::new();
+    for owner in &thm.steps {
+        if !owner.just.head.is(Method::BothDirections) {
+            continue;
+        }
+        let Some(claim) = known.whole(owner, &owner.claim) else {
+            continue;
+        };
+        if claim.notation() != BICONDITIONAL || claim.children.len() != 2 {
+            continue;
+        }
+        let mut assumed: Vec<_> = owner
+            .openers
+            .iter()
+            .filter(|o| o.kind == Intro::Assume && o.part.is_some() && !o.after_by)
+            .collect();
+        assumed.sort_by_key(|o| o.part);
+        if assumed.len() != 2 {
+            continue;
+        }
+        let met: Option<Vec<Meeting>> = assumed
+            .iter()
+            .zip(&claim.children)
+            .map(|(opener, side)| {
+                let read = known.whole(owner, &opener.body(&thm.path))?;
+                known.alike_how(&read, side)
+            })
+            .collect();
+        if let Some(met) = met {
+            out.insert(owner.line, met);
+        }
+    }
+    out
+}
+
 /// A `both directions` block proves "A ↔ B" as a textbook proves an "if and
 /// only if": its first part assumes A, its second assumes B. What each
 /// ends on, the other side, is `check_block_ends`'s to see (`block_owes`).
