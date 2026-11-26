@@ -4,6 +4,14 @@ use std::mem;
 
 use super::*;
 
+/// How a term is written out once where it stands (`Row::WrittenOut`).
+enum Once {
+    /// A defined name as its body, or a map applied as its rule.
+    By(How),
+    /// `A ≠ B` as `¬ A = B` (`df-ne`).
+    NotEqual,
+}
+
 impl<'a> Elaborator<'a> {
     /// A map's rule with every setvar it binds, but the map's own, renamed to
     /// letters nothing holds when it is first asked for: one spelling per
@@ -559,7 +567,10 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Route<Proof>> {
-        let (given_read, want_read) = (self.read_out(given), self.read_out(want));
+        let given_read = self.read_out(given);
+        let given_read = self.not_equal_written_out(&given_read);
+        let want_read = self.read_out(want);
+        let want_read = self.not_equal_written_out(&want_read);
         // A body's letters are bound in what is compared, as `same_by`
         // reads them.
         let mut letters = self.letters_bound(&given_read);
@@ -584,6 +595,27 @@ impl<'a> Elaborator<'a> {
             [one] => one.proof.clone(),
             _ => self.chained(scope, &links),
         }))
+    }
+
+    /// `term` with each `A ≠ B` written `¬ A = B`, the one spelling of the
+    /// two the build writes (`Once::NotEqual`).
+    fn not_equal_written_out(&self, term: &Term) -> Term {
+        if term.variable().is_some() || term.children().is_empty() {
+            return term.clone();
+        }
+        let kids: Vec<Term> = term
+            .children()
+            .iter()
+            .map(|c| self.not_equal_written_out(c))
+            .collect();
+        let term = term.with_children(kids);
+        match (term.label(), term.children()) {
+            (Some("wne"), [a, b]) => {
+                let (a, b) = (self.rpn(a), self.rpn(b));
+                self.to_term(&t!(a, b, "wceq", "wn"))
+            }
+            _ => term,
+        }
     }
 
     /// The links of `written_out_alike`: `given` to its writing out, that to
@@ -663,10 +695,16 @@ impl<'a> Elaborator<'a> {
     }
 
     /// How `term` is its body where it names a definition at its head, and
-    /// the body: a defined name, or a map applied.
-    fn written_out_once(&mut self, term: &Term) -> Option<(How, Term)> {
+    /// the body: a defined name, or a map applied; or where it is the
+    /// build's other spelling of what the page writes one way, `A ≠ B` as
+    /// `¬ A = B` (memory of the two spellings: `wne` or `¬ wceq`).
+    fn written_out_once(&mut self, term: &Term) -> Option<(Once, Term)> {
         if let Some(body) = self.named_body(term, &self.binding.clone()) {
-            return Some((How::Defined, body));
+            return Some((Once::By(How::Defined), body));
+        }
+        if let (Some("wne"), [a, b]) = (term.label(), term.children()) {
+            let (a, b) = (self.rpn(a), self.rpn(b));
+            return Some((Once::NotEqual, self.to_term(&t!(a, b, "wceq", "wn"))));
         }
         let applies = match term.label() {
             Some("co") => self.applied_map_of_two(term).is_some(),
@@ -675,7 +713,8 @@ impl<'a> Elaborator<'a> {
         if !applies {
             return None;
         }
-        self.applied_body(term).map(|body| (How::Applied, body))
+        self.applied_body(term)
+            .map(|body| (Once::By(How::Applied), body))
     }
 
     /// ( where -> term <-> other ), or `=`: `term` written out once as
@@ -683,13 +722,24 @@ impl<'a> Elaborator<'a> {
     fn written_out_from(
         &mut self,
         term: &Term,
-        how: &How,
+        how: &Once,
         body: &Term,
         other: &Term,
         where_: &Rpn,
         held: &Facts,
     ) -> Checked<Route<Proof>> {
-        let first = take!(self.standard_proof(term, how, body, where_, held)?);
+        let first = match how {
+            Once::By(how) => take!(self.standard_proof(term, how, body, where_, held)?),
+            Once::NotEqual => {
+                let [a, b] = term.children() else {
+                    return Ok(Route::no("a ≠ of other than two terms"));
+                };
+                let (a, b) = (self.rpn(a), self.rpn(b));
+                let law = self.b.ap("df-ne", &binds! {"A" => &a, "B" => &b}, &[]);
+                let (t, s) = (self.rpn(term), self.rpn(body));
+                pf!(self.b; t!(t, s, "wb"), where_, law, "a1i")
+            }
+        };
         if self.rpn(body) == self.rpn(other) {
             return Ok(Built(first));
         }

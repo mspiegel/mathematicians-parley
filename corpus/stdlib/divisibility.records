@@ -28,8 +28,7 @@ definition divides
   let n ∈ ℤ                                                           (H2)
   then        d divides n ↔ there is k ∈ ℤ with n = d·k
   decided     arithmetic, inspection
-  metamath-proof divides
-  metamath-reads turned factors swapped
+  metamath-proof metamath-bridges/divisors/gdivides
   lean-proof Iff.rfl
   note        Defined once on ℤ. A proof about ℕ discharges membership of ℤ as a
               dull fact. This is the principle recorded by the primes pilot: a
@@ -39,8 +38,7 @@ definition even
   let n ∈ ℤ                                                           (H1)
   then        n is even ↔ there is k ∈ ℤ with n = 2k
   decided     arithmetic, inspection
-  metamath-proof divides
-  metamath-reads turned factors swapped
+  metamath-proof metamath-bridges/divisors/gdivides
   lean-proof even_iff_exists_two_mul
   note        set.mm writes 2 ∥ n and has no primitive for "even". This names the
               word. See DATABASE.md on what def: means.
@@ -55,11 +53,11 @@ definition odd
   then        n is odd ↔ there is k ∈ ℤ with n = 2k + 1
   decided     arithmetic, inspection
   metamath-proof metamath-bridges/parity/godd2np1
-  metamath-reads turned
   lean-proof Iff.rfl
   note        "n is odd" is set.mm's odd integer, n ∈ ℤ and not 2 ∥ n;
-              godd2np1 is odd2np1 with the membership joined, and is proved
-              in elaboration/stdlib/proved.mm.
+              godd2np1 is odd2np1 with the membership joined and the
+              equation written as the page writes it, and is proved in
+              elaboration/stdlib/proved.mm.
 
 mundane theorem even-or-odd
   let n ∈ ℤ                                                           (H1)

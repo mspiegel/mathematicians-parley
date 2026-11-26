@@ -7,5 +7,5 @@ $[ tests/elaborator/a-cited-hypothesis-an-identity/successor-sum.mm $]
 
 ${
   tests.elaborator.a-cited-hypothesis-an-identity.successor-at-zero $p |- ( 2 x. 1 ) = ( ( 2 x. 0 ) + 2 ) $=
-    ( c2 c1 cmul co cc0 caddc wceq wtru cn0 wcel cn wa 0nn0 a1i 1nn jca eqidd cc ax-1cn addlid syl eqcomd eqeq2d mpbid tests.elaborator.a-cited-hypothesis-an-identity.successor-sum mptru ) ABCDZAECDZAFDZGZHEIJZBKJZLZBEBFDZGZLUJHUMUOHUKULUKHMNULHONPHBBGUOHBQHBUNBHUNBHBRJZUNBGUPHSNBTUAUBUCUDPEBUEUAUF $.
+    ( c2 c1 cmul co cc0 caddc wceq wtru cn0 wcel cn wa 0nn0 a1i 1nn jca eqidd biidd mpbid cc ax-1cn addlid syl eqcomd eqeq2d tests.elaborator.a-cited-hypothesis-an-identity.successor-sum mptru ) ABCDZAECDZAFDZGZHEIJZBKJZLZBEBFDZGZLUKHUNUPHULUMULHMNUMHONPHUPUPHBBGZUPHUQUQHBQHUQRSHBUOBHUOBHBTJZUOBGURHUANBUBUCUDUESHUPRSPEBUFUCUG $.
 $}

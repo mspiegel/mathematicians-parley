@@ -123,9 +123,8 @@ pub enum Side {
 
 /// How one `then` sentence of an item is read off the conclusion of the
 /// lemma its `metamath-proof` names (`DATABASE.md`, "How the lemma meets the
-/// item"): the conclusion as it stands, a side of its `↔`, a part of its
-/// "and", or the conclusion turned. `right side part 2` is the second part of
-/// the right side.
+/// item"): the conclusion as it stands, a side of its `↔`, or a part of its
+/// "and". `right side part 2` is the second part of the right side.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct LemmaReading {
     /// The side of the lemma's `↔` the sentence is; None for the whole.
@@ -133,12 +132,6 @@ pub struct LemmaReading {
     /// The part of the lemma's "and" the sentence is, counted from 0; None
     /// for the whole.
     pub part: Option<usize>,
-    /// Whether the lemma writes the equation, or the `↔`, the other way
-    /// round.
-    pub turned: bool,
-    /// Whether the lemma writes each product of two factors the other way
-    /// round, k·d where the page writes d·k.
-    pub factors_swapped: bool,
     /// Whether the sentence is a "there is" whose witness the target's
     /// `with` names, and each lemma gives one part of what it says of the
     /// witness: `completeness` at c := sup S, from suprcl, suprub and
@@ -172,14 +165,6 @@ impl LemmaReading {
         if let ["part", n, more @ ..] = rest {
             let n: usize = n.parse().ok().filter(|n| *n >= 1)?;
             out.part = Some(n - 1);
-            rest = more;
-        }
-        if let ["turned", more @ ..] = rest {
-            out.turned = true;
-            rest = more;
-        }
-        if let ["factors", "swapped", more @ ..] = rest {
-            out.factors_swapped = true;
             rest = more;
         }
         (rest.is_empty() && out != LemmaReading::default()).then_some(out)
@@ -430,7 +415,7 @@ impl Record {
                 Some(reading) => out.push(reading),
                 None => {
                     return Err(format!(
-                        "{} is no reading: say `as stated`, `left side`, `right side`, `part N`, `turned`, `factors swapped` or `witness`, or a side, a part, `turned` and `factors swapped` together, in that order",
+                        "{} is no reading: say `as stated`, `left side`, `right side`, `part N` or `witness`, or a side and a part together, in that order",
                         repr(entry.trim())
                     ))
                 }

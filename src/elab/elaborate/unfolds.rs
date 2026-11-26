@@ -8,7 +8,6 @@ use crate::checker::record::{
     First, HeldByLines, InDomain, Shown, ShownPart, Supplied, Unfolded,
 };
 use crate::citing::{HypothesisAt, Implication};
-use crate::corpus::records::LemmaReading;
 use crate::elab::provenance::MEMBERSHIP as SAID_ONCE;
 use crate::elab::tables::Row;
 use crate::matching::{standard, Meeting, Tree};
@@ -434,7 +433,6 @@ impl<'a> Elaborator<'a> {
                     step,
                     slice::from_ref(part),
                     &self.to_term(piece),
-                    false,
                     scope,
                     facts,
                 )?),
@@ -549,19 +547,6 @@ impl<'a> Elaborator<'a> {
                     Declined(_) => None,
                 })
             }
-        }
-    }
-
-    /// How the cited item's definition is written in its lemma, as its
-    /// record says (`metamath-reads`): a definition says one sentence. As
-    /// stated where the record says nothing.
-    fn lemma_reading(&self, cited: &Cited) -> LemmaReading {
-        let Some(Item::Record(record)) = self.items.get(&cited.item) else {
-            return LemmaReading::default();
-        };
-        match record.metamath_reads() {
-            Ok(all) => all.first().copied().unwrap_or_default(),
-            Err(_) => LemmaReading::default(),
         }
     }
 
@@ -1988,8 +1973,7 @@ impl<'a> Elaborator<'a> {
                     "the checker recorded no reading of this citation",
                 ));
             };
-            let spelt = self.lemma_reading(&cited);
-            let read = self.concluded_reading(step, &cited, spelt)?;
+            let read = self.concluded_reading(step, &cited)?;
             match self.fits_as(right_side, &read, &variables, Some(&binding)) {
                 Some(fitted) => binding = fitted,
                 None => {

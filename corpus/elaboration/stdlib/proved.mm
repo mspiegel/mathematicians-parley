@@ -2679,13 +2679,21 @@ $}
 
 ${
 $( Divisors: the sum of the divisors of a number, and of a prime's powers,
-   a sum of some divisors, and a prime by its divisors. $)
+   a sum of some divisors, a prime by its divisors, and divisibility as
+   the page writes it. $)
 $d k p B $.
 $d z P $.
 $d k p N $.
 $d k P $.
 $d k Y $.
 $d k ph $.
+$d n M $.
+$d n N $.
+
+  gdivides $p |- ( ( M e. ZZ /\ N e. ZZ ) -> ( M || N <-> E. n e. ZZ N = ( M x. n ) ) ) $=
+    ( cz wcel wa cdvds wbr cv cmul co wceq wrex divides simpr zcnd simpll
+    mulcomd eqeq1d eqcom bitrdi rexbidva bitrd )
+    BDEZCDEZFZBCGHAIZBJKZCLZADMCBUGJKZLZADMABCNUFUIUKADUFUGDEZFZUIUJCLUKUMUHUJCUMUGBUMUGUFULOPUMBUDUEULQPRSUJCTUAUBUC $.
 
   g1sgmval $p |- ( B e. NN -> ( 1 sigma B ) = sum_ k e. { p e. NN | p || B } k ) $=
     ( cn wcel c1 csgm co cv cdvds wbr crab cexp csu cz wceq 1z sgmval2 mpan
@@ -2747,9 +2755,10 @@ $( Parity and transcendence: odd as an integer not divisible by 2, and
    transcendental as a complex number not algebraic. $)
 $d n N $.
 
-  godd2np1 $p |- ( N e. ZZ -> ( ( N e. ZZ /\ -. 2 || N ) <-> E. n e. ZZ ( ( 2 x. n ) + 1 ) = N ) ) $=
+  godd2np1 $p |- ( N e. ZZ -> ( ( N e. ZZ /\ -. 2 || N ) <-> E. n e. ZZ N = ( ( 2 x. n ) + 1 ) ) ) $=
     ( cz wcel c2 cdvds wbr wn wa cv cmul co c1 caddc wceq wrex ibar odd2np1
-    bitr3d ) BCDZEBFGZHZTUBIEAJKLMNLBOACPTUBQABRS $.
+    bitr3d eqcom rexbii bitrdi )
+    BCDZUCEBFGZHZIZEAJZKLZMNLZBOZACPZBUIOZACPUCUEUFUKUCUEQABRSUJULACUIBTUAUB $.
 
   gevenodd $p |- ( N e. ZZ -> ( 2 || N \/ ( N e. ZZ /\ -. 2 || N ) ) ) $=
     ( cz wcel c2 cdvds wbr wn wo wa zeo3 pm3.2 orim2d mpd )
@@ -3331,11 +3340,11 @@ $d t H $.
   ${
     gcncfre.1 $e |- ( ph -> A C_ RR ) $.
     gcncfre.2 $e |- ( ph -> F : A --> RR ) $.
-  gcncfre $p |- ( ph -> ( ( F |` A ) e. ( A -cn-> RR ) <-> A. x e. A A. y e. RR+ E. z e. RR+ A. t e. A ( ( abs ` ( t - x ) ) < z -> ( abs ` ( ( F ` t ) - ( F ` x ) ) ) < y ) ) ) $=
-    ( cres cr ccncf co wcel wf cv cmin cabs cfv clt wbr wi wral crp wrex wa
-    gcncfres cc wss wb ax-resscn a1i sstrd elcncf2 syl2anc bitrd biantrurd
-    bitr4d )
-    AGFJZFKLMZNZFKGOZEPZBPZQMZRSZDPZTUAZVCGSZVDGSZQMZRSZCPZTUAZUBZEFUCZDUDUEZCUDUCZBFUCZUFZVSAVAGUTNZVTAFGIUGAFUHUIKUHUIZWAVTUJAFKUHHWBAUKULZUMWCBCDEFKGUNUOUPAVBVSIUQUR $.
+  gcncfre $p |- ( ph -> ( ( F |` A ) e. ( A -cn-> RR ) <-> A. x e. A A. y e. RR ( 0 < y -> E. z e. RR ( 0 < z /\ A. t e. A ( ( abs ` ( t - x ) ) < z -> ( abs ` ( ( F ` t ) - ( F ` x ) ) ) < y ) ) ) ) ) $=
+    ( cres cr ccncf co wcel cv cmin cabs cfv clt wbr wi wral crp wrex cc0 wa
+    wf gcncfres cc wss wb ax-resscn a1i sstrd elcncf2 syl2anc bitrd biantrurd
+    bitr4d rexrp ralbii ralrp bitri bitrdi )
+    AGFJZFKLMZNZEOZBOZPMZQRZDOZSTZVHGRZVIGRZPMZQRZCOZSTZUAZEFUBZDUCUDZCUCUBZBFUBZUEVRSTZUEVLSTZWAUFZDKUDZUAZCKUBZBFUBAVGFKGUGZWDUFZWDAVGGVFNZWLAFGIUHAFUIUJKUIUJZWMWLUKAFKUIHWNAULUMZUNWOBCDEFKGUOUPUQAWKWDIURUSWCWJBFWCWHCUCUBWJWBWHCUCWADUTVAWHCVBVCVAVD $.
   $}
 
   ${

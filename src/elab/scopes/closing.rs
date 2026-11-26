@@ -926,7 +926,7 @@ impl<'a> Elaborator<'a> {
     /// the definitions the build writes out in one of them, carried by
     /// those definitions alone (`Row::WrittenOut`). None where they differ
     /// otherwise.
-    fn written_out_carried(
+    pub(in crate::elab) fn written_out_carried(
         &mut self,
         said: &Rpn,
         proof: Proof,

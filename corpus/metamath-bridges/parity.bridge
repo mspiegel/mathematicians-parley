@@ -6,7 +6,8 @@
 # lemma set.mm states of the bare negation is said here with the
 # membership joined:
 #
-# - odd unfolds to 2k + 1: `odd2np1`, with the membership put in by `ibar`,
+# - odd unfolds to 2k + 1: `odd2np1`, with the membership put in by `ibar`
+#   and the equation written n = 2k + 1 as the page writes it by `eqcom`,
 #   for `def:stdlib/divisibility/odd`;
 # - an integer is even or odd: `zeo3`, its second case joined to the
 #   membership, for `mun:stdlib/divisibility/even-or-odd`;
@@ -21,12 +22,15 @@ $( Parity and transcendence: odd as an integer not divisible by 2, and
    transcendental as a complex number not algebraic. $)
 $d n N $.
 
-# ( N e. ZZ -> ( ( N e. ZZ /\ -. 2 || N ) <-> E. n e. ZZ ( ( 2 x. n ) + 1 ) = N ) )
+# ( N e. ZZ -> ( ( N e. ZZ /\ -. 2 || N ) <-> E. n e. ZZ N = ( ( 2 x. n ) + 1 ) ) )
 lemma godd2np1
-  |- ( N e. ZZ -> ( ( N e. ZZ /\ -. 2 || N ) <-> E. n e. ZZ ( ( 2 x. n ) + 1 ) = N ) )
+  |- ( N e. ZZ -> ( ( N e. ZZ /\ -. 2 || N ) <-> E. n e. ZZ N = ( ( 2 x. n ) + 1 ) ) )
   1 ibar |- ( N e. ZZ -> ( -. 2 || N <-> ( N e. ZZ /\ -. 2 || N ) ) )
   2 odd2np1 |- ( N e. ZZ -> ( -. 2 || N <-> E. n e. ZZ ( ( 2 x. n ) + 1 ) = N ) )
   3 bitr3d 1 2 |- ( N e. ZZ -> ( ( N e. ZZ /\ -. 2 || N ) <-> E. n e. ZZ ( ( 2 x. n ) + 1 ) = N ) )
+  4 eqcom |- ( ( ( 2 x. n ) + 1 ) = N <-> N = ( ( 2 x. n ) + 1 ) )
+  5 rexbii 4 |- ( E. n e. ZZ ( ( 2 x. n ) + 1 ) = N <-> E. n e. ZZ N = ( ( 2 x. n ) + 1 ) )
+  6 bitrdi 3 5 |- ( N e. ZZ -> ( ( N e. ZZ /\ -. 2 || N ) <-> E. n e. ZZ N = ( ( 2 x. n ) + 1 ) ) )
 
 # ( N e. ZZ -> ( 2 || N \/ ( N e. ZZ /\ -. 2 || N ) ) )
 lemma gevenodd

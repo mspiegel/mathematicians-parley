@@ -300,18 +300,15 @@ impl<'a> Elaborator<'a> {
     /// ( scope -> body ), what an exhibit's "there is" says of its values,
     /// from the facts the checker recorded for the parts of its "and" in
     /// turn (`shown_proof`), each the recorded statement at the exhibited
-    /// `values`, its equation turned where set.mm writes it the other way
-    /// round (`turned`). The body is taken apart as far as the parts go and no
+    /// `values`. The body is taken apart as far as the parts go and no
     /// further: "n is odd" is one part, though set.mm writes it as an "and".
     /// A body that says nothing, "there is s ∈ S", holds outright.
-    #[allow(clippy::too_many_arguments)]
     pub(in crate::elab) fn shown_body(
         &mut self,
         step: &Step,
         body: &Term,
         shown: &[Supplied],
         values: &NodeBinding,
-        turned: bool,
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Proof> {
@@ -322,10 +319,7 @@ impl<'a> Elaborator<'a> {
         let mut parts = Vec::new();
         for s in shown {
             let at = filled(&s.want, values, &library.ctx);
-            let mut want = self.term(&at)?;
-            if turned {
-                want = self.rpn(&Self::body_turned(&self.to_term(&want)));
-            }
+            let want = self.term(&at)?;
             let proof = self.shown_proof(step, s, values, &want, scope, facts)?;
             parts.push(ShownPart { want, proof });
         }
@@ -765,6 +759,11 @@ impl<'a> Elaborator<'a> {
             if said == wanted {
                 return Ok(Some(proof));
             }
+            // One claim as the page writes them: they differ by the
+            // definitions the build writes out in one of them.
+            if *met == Meeting::default() {
+                return self.written_out_carried(said, proof, wanted, scope, facts);
+            }
             // The two are one but for its spelling: an order respelt, a
             // letter it binds renamed, as the record says, or a define's
             // name where the checker read its rule (`same_through_names`).
@@ -781,14 +780,15 @@ impl<'a> Elaborator<'a> {
         let Some(dropped) = self.tidied(&proof, said, &bare, scope, facts)? else {
             return Ok(None);
         };
-        let Some(met) = self.same_carried(&bare, dropped, &bare_read, scope, facts)?
+        let Some(met) =
+            self.written_out_carried(&bare, dropped, &bare_read, scope, facts)?
         else {
             return Ok(None);
         };
         let Some(kept) = self.tidied(&met, &bare_read, &read, scope, facts)? else {
             return Ok(None);
         };
-        self.same_carried(&read, kept, wanted, scope, facts)
+        self.written_out_carried(&read, kept, wanted, scope, facts)
     }
 
     /// ( scope -> wanted ) from a proof of `said`, the two one claim in

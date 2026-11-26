@@ -167,15 +167,8 @@ impl<'a> Elaborator<'a> {
         };
         let in_domain =
             self.shown_proof(step, first, &values, &member, scope, &known)?;
-        let said = self.shown_body(
-            step,
-            &self.to_term(&here),
-            rest,
-            &values,
-            false,
-            scope,
-            &known,
-        )?;
+        let said =
+            self.shown_body(step, &self.to_term(&here), rest, &values, scope, &known)?;
         let shown = [in_domain, said];
         let spare = apart.clone().unwrap_or(binder);
         let claimed = match &renamed {
@@ -199,24 +192,6 @@ impl<'a> Elaborator<'a> {
             &binds! {"ph" => scope, "ps" => &claimed, "ch" => term},
             &[&made, &back],
         )))
-    }
-
-    /// An existence claim with the equation under its quantifiers turned
-    /// round, where a definition's lemma writes it the other way from the
-    /// page (`targets::unfolding`).
-    pub(super) fn body_turned(term: &Term) -> Term {
-        if term.label() == Some("wrex") {
-            let mut kids = term.children().to_vec();
-            kids[0] = Self::body_turned(&kids[0]);
-            return Term::apply("wrex", kids);
-        }
-        if term.label() == Some("wceq") && term.children().len() == 2 {
-            return Term::apply(
-                "wceq",
-                vec![term.children()[1].clone(), term.children()[0].clone()],
-            );
-        }
-        term.clone()
     }
 
     /// A definition used the other way: its right side, an existence claim
@@ -258,8 +233,8 @@ impl<'a> Elaborator<'a> {
             .iter()
             .map(|(name, term)| (name.to_string(), term.clone()))
             .collect();
-        let (lemma, flipped, right, letter) =
-            self.names_kept(|me| -> Checked<(String, bool, Rpn, String)> {
+        let (lemma, right, letter) =
+            self.names_kept(|me| -> Checked<(String, Rpn, String)> {
                 for (name, term) in matched {
                     me.names.insert(name.to_string(), term);
                 }
@@ -268,8 +243,7 @@ impl<'a> Elaborator<'a> {
                     me.names.insert(name, term);
                 }
                 let item = cited;
-                let (lemma, flipped) = targets::unfolding(item);
-                let Some(lemma) = lemma else {
+                let Some(lemma) = targets::unfolding(item) else {
                     return Err(
                         me.defect(me.at, format!("{head} has no metamath-proof field"))
                     );
@@ -311,13 +285,9 @@ impl<'a> Elaborator<'a> {
                 }
                 let read = me.term(&right);
                 me.bound_as = kept;
-                Ok((lemma, flipped, read?, left.leftmost().text.to_string()))
+                Ok((lemma, read?, left.leftmost().text.to_string()))
             })?;
-        // Its equation faces the way the lemma writes it.
-        let mut whole = self.to_term(&right);
-        if flipped {
-            whole = Self::body_turned(&whole);
-        }
+        let whole = self.to_term(&right);
         let ex = self.rpn(&whole);
         // The witnesses are the checker's, read of what its citation makes
         // the subject; folded of another, no line the step cites names one.
@@ -337,8 +307,7 @@ impl<'a> Elaborator<'a> {
             self.rpn(&whole.children()[2]),
         );
         let supplied = self.supplied(Some(step), scope, facts)?;
-        let p_ex =
-            take!(self.folded_at_witness(step, &whole, flipped, scope, &supplied)?);
+        let p_ex = take!(self.folded_at_witness(step, &whole, scope, &supplied)?);
         let (made, _) = take!(self.unfolding(
             step,
             &lemma,
@@ -566,11 +535,7 @@ impl<'a> Elaborator<'a> {
                 ))
             }
         };
-        Ok(match (side, reading.turned) {
-            (LemmaSide::Left, true) => LemmaSide::Right,
-            (LemmaSide::Right, true) => LemmaSide::Left,
-            (side, _) => side,
-        })
+        Ok(side)
     }
 
     /// A step citing a record, read as the checker recorded it: for each
@@ -616,13 +581,8 @@ impl<'a> Elaborator<'a> {
             }
             let side = self.side_of(step, concluded.way, paired.reading)?;
             self.premise_given(step, &cited, k, scope, facts)?;
-            let instance = self.sentence_read(
-                step,
-                &cited,
-                concluded.sentence,
-                concluded.way,
-                LemmaReading::default(),
-            )?;
+            let instance =
+                self.sentence_read(step, &cited, concluded.sentence, concluded.way)?;
             let label = paired.labels[0].clone();
             let proof = self.lemma_instance(
                 &label,
@@ -677,7 +637,6 @@ impl<'a> Elaborator<'a> {
             cited,
             concluded.sentence,
             citing::Way::AsWritten,
-            LemmaReading::default(),
         )?;
         let [a, b] = whole.children() else {
             return Err(self.unreached(
