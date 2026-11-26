@@ -692,17 +692,13 @@ impl<'a> Elaborator<'a> {
             .flat_map(|r| self.line_sentences(r, &self.lines))
             .collect();
         // And the step's own requires lines, `|H| ∈ ℕ₀`.
-        let required: Vec<Rpn> = match self.step_now.and_then(|i| self.thm.steps.get(i))
-        {
-            Some(step) => step
-                .requires
-                .clone()
-                .iter()
-                .filter_map(|r| self.claim_of(&r.fact).ok())
-                .collect(),
-            None => Vec::new(),
-        };
-        for claim in required {
+        let requires = self
+            .step_now
+            .and_then(|i| self.thm.steps.get(i))
+            .map(|s| s.requires.clone())
+            .unwrap_or_default();
+        for r in &requires {
+            let claim = self.claim_of(&r.fact)?;
             if let Some(node) = self.page_node(&self.to_term(&claim)) {
                 said.push(node);
             }

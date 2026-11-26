@@ -1056,6 +1056,118 @@ pub const FROM_NN0: &[(&str, Option<&str>)] = &[
     ("cc", Some("nn0cni")),
 ];
 
+/// A fact as set.mm phrases it where the page and the record say it
+/// otherwise, and the one lemma that respells it (`Elaborator::rephrased`).
+pub struct Phrasing {
+    /// The wanted fact's head: `wcel`, `wss`, `wne`, `wn`.
+    pub wants: &'static str,
+    /// For a membership, the head of the set: `cuz`, `crp`, `csn`, `co`.
+    pub set: Option<&'static str>,
+    /// For a set applied to an argument, the argument: `c1` of ℤ≥1.
+    pub at: Option<&'static str>,
+    /// The lemma, and whether the wanted fact is its left side, read
+    /// backwards from the right.
+    pub lemma: &'static str,
+    pub backwards: bool,
+}
+
+// Each fact set.mm phrases its own way, most particular first: s ∈ ℕ is
+// s ∈ ℤ≥1, A ∈ ℝ with 0 < A is A ∈ ℝ+, X ∈ 𝒫A is X ⊆ A, a ≠ b is
+// ¬ a = b, and the one-point range and the singleton hold their point.
+pub const PHRASINGS: &[Phrasing] = &[
+    Phrasing {
+        wants: "wcel",
+        set: Some("cuz"),
+        at: Some("c1"),
+        lemma: "elnnuz",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wcel",
+        set: Some("cuz"),
+        at: Some("cc0"),
+        lemma: "elnn0uz",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wcel",
+        set: Some("cuz"),
+        at: None,
+        lemma: "eluz2",
+        backwards: true,
+    },
+    Phrasing {
+        wants: "wcel",
+        set: Some("crp"),
+        at: None,
+        lemma: "elrp",
+        backwards: true,
+    },
+    Phrasing {
+        wants: "wcel",
+        set: Some("co"),
+        at: None,
+        lemma: "elfz3",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wcel",
+        set: Some("cfn"),
+        at: None,
+        lemma: "fzfi",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wcel",
+        set: Some("csn"),
+        at: None,
+        lemma: "snidg",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wss",
+        set: None,
+        at: None,
+        lemma: "elpwi",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wne",
+        set: Some("c0"),
+        at: None,
+        lemma: "n0",
+        backwards: true,
+    },
+    Phrasing {
+        wants: "wne",
+        set: None,
+        at: None,
+        lemma: "df-ne",
+        backwards: true,
+    },
+    Phrasing {
+        wants: "wo",
+        set: None,
+        at: None,
+        lemma: "olc",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wbr",
+        set: Some("cle"),
+        at: None,
+        lemma: "ltle",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wn",
+        set: None,
+        at: None,
+        lemma: "df-ne",
+        backwards: false,
+    },
+];
+
 // The lemma that makes a term a set, in set.mm's sense of not a proper
 // class, by the constructor at its head; what it asks is its parts'
 // sethood, which the same table answers. A kernel variable is a set by

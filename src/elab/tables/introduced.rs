@@ -1197,7 +1197,7 @@ impl<'a> Elaborator<'a> {
     /// the range's lemma (`rules::RANGE_WITHIN`) puts its member in the
     /// system the range lies in, `inside`, and `carried_within` takes it on.
     #[allow(clippy::too_many_arguments)]
-    pub(super) fn out_of_range(
+    pub(in crate::elab) fn out_of_range(
         &mut self,
         said: &Rpn,
         range: &Rpn,

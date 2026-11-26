@@ -552,8 +552,18 @@ impl<'a> Elaborator<'a> {
         } else {
             None
         };
+        // A function's own `let` line types it, and a function on a set is
+        // one (`function_a_set`).
+        let typed = match self.let_typed(node, t, scope, facts)? {
+            Some((typed, line)) => self
+                .function_a_set(&kernel, &typed, line, scope, facts)?
+                .built(),
+            None => None,
+        };
         let made = if let Some(held) = self.held(facts, &said, scope)? {
             held
+        } else if let Some(made) = typed {
+            made
         } else if let Some(held) = membership {
             let parts = self.to_term(t);
             let (a, b) = (
@@ -607,12 +617,147 @@ impl<'a> Elaborator<'a> {
             )));
         }
         let Some(lemma) = lemma else {
-            return Ok(Route::no(format!(
-                "no lemma makes a {} a set",
-                head.label().unwrap_or("None")
-            )));
+            return self.typed_a_set(head, scope, facts);
         };
         self.apply_lemma(lemma, wanted, scope, facts, None, false, None)
+    }
+
+    /// ( scope -> F e. _V ) for a function letter F by its type the record
+    /// holds at the step, F : A → B (`CheckedTheorem::typed`), proved as
+    /// the page says it once (`said_once_proof`), and `function_a_set`. A
+    /// decline where the record types no such letter.
+    fn typed_a_set(
+        &mut self,
+        head: &Term,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Proof>> {
+        let kernel = self.rpn(head);
+        let Some(name) = self
+            .names
+            .iter()
+            .find(|(_, k)| **k == kernel)
+            .map(|(n, _)| n.clone())
+        else {
+            return Ok(Route::no("not a letter of the page"));
+        };
+        let typed = self
+            .step_now
+            .and_then(|i| self.checked.typed.get(i))
+            .cloned()
+            .unwrap_or_default();
+        let Some(line) = typed.iter().find(|t| {
+            t.children
+                .first()
+                .is_some_and(|f| f.is_name() && f.text == name)
+        }) else {
+            return Ok(Route::no(format!("the record types no function {name}")));
+        };
+        let line = line.clone();
+        let said_rpn = self.term(&line)?;
+        let said_proof =
+            take!(self.said_once_proof(&self.to_term(&said_rpn), scope, facts)?);
+        let Some((typed_rpn, typed_proof)) =
+            self.typed_from(&line, &said_rpn, said_proof, scope)
+        else {
+            return Ok(Route::no("the record's line types no function"));
+        };
+        self.function_a_set(&kernel, &typed_rpn, typed_proof, scope, facts)
+    }
+
+    /// ( scope -> F : A --> B ) from a `let` line typing F, `t` its claim:
+    /// the line itself, or one saying more of F with its type, `F : A → B
+    /// is one-to-one`, by the notation's lemma (`rules::TYPED_BY`). None
+    /// where the line types no function.
+    fn let_typed(
+        &mut self,
+        node: &Node,
+        t: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<(Rpn, Proof)>> {
+        let Some(line) = self.held(facts, t, scope)? else {
+            return Ok(None);
+        };
+        Ok(self.typed_from(node, t, line, scope))
+    }
+
+    /// ( scope -> F : A --> B ) from `line`, ( scope -> t ), `t` the claim
+    /// of `node`: the type itself, or a sentence saying more of F with its
+    /// type, by the notation's lemma (`rules::TYPED_BY`). None for any other
+    /// sentence.
+    fn typed_from(
+        &mut self,
+        node: &Node,
+        t: &Rpn,
+        line: Proof,
+        scope: &Rpn,
+    ) -> Option<(Rpn, Proof)> {
+        let claim = self.to_term(t);
+        // A line saying two things of F, its type first: each part in turn.
+        if let (Some("wa"), [left, right], [l, r]) =
+            (claim.label(), claim.children(), node.children.as_slice())
+        {
+            let (left, right) = (self.rpn(left), self.rpn(right));
+            let first = pf!(self.b; scope, left, right, line.clone(), "simpld");
+            if let Some(found) = self.typed_from(l, &left, first, scope) {
+                return Some(found);
+            }
+            let second = pf!(self.b; scope, left, right, line, "simprd");
+            return self.typed_from(r, &right, second, scope);
+        }
+        let Some(lemma) = lookup(rules::TYPED_BY, &node.notation_name()) else {
+            return (claim.label() == Some("wf")).then(|| (t.clone(), line));
+        };
+        let [domain, codomain, f] = claim.children() else {
+            return None;
+        };
+        let (domain, codomain, f) = (self.rpn(domain), self.rpn(codomain), self.rpn(f));
+        let typed = t!(&domain, &codomain, &f, "wf");
+        let law = self.b.ap(
+            lemma,
+            &binds! {"A" => &domain, "B" => &codomain, "F" => &f},
+            &[],
+        );
+        Some((
+            typed.clone(),
+            pf!(self.b; scope, t, typed, line, law, "syl"),
+        ))
+    }
+
+    /// ( scope -> F e. _V ) from `typed`, ( scope -> F : A --> B ), and A a
+    /// set (`fex`): set.mm asks a function to be a set where a lemma takes
+    /// it as one, and the page never says so.
+    fn function_a_set(
+        &mut self,
+        kernel: &Rpn,
+        typed_rpn: &Rpn,
+        typed_proof: Proof,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Proof>> {
+        let typed_term = self.to_term(typed_rpn);
+        let (Some("wf"), [domain, codomain, _]) =
+            (typed_term.label(), typed_term.children())
+        else {
+            return Ok(Route::no("the type is no function's type"));
+        };
+        let (domain, codomain) = (self.rpn(domain), self.rpn(codomain));
+        let domain_set = t!(&domain, "cvv", "wcel");
+        let domain_proof =
+            take!(self.settle(&self.to_term(&domain_set), scope, facts, 3)?);
+        Ok(Built(self.closure(
+            "fex",
+            &[
+                ("F", kernel),
+                ("A", &domain),
+                ("B", &codomain),
+                ("C", &t!("cvv")),
+            ],
+            &[(typed_rpn.clone(), typed_proof), (domain_set, domain_proof)],
+            &t!(&kernel, "cvv", "wcel"),
+            scope,
+        )))
     }
 
     /// A closure lemma at `vars`, from the proofs of what it asks of the

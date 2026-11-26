@@ -3,6 +3,7 @@
 use std::mem;
 
 use super::*;
+use crate::rules::System;
 
 impl<'a> Elaborator<'a> {
     /// The standard form a fact is stored and found by (`Facts`): the claim
@@ -606,6 +607,148 @@ impl<'a> Elaborator<'a> {
         })
     }
 
+    /// ( scope -> t ∈ S ) where t is in a number system inside S, carried up
+    /// by the systems' own lemmas (`carried_within`): q(k) ∈ ℂ where a line
+    /// says q(k) ∈ ℝ for every k. The narrowest system first, as the one
+    /// membership rule reads a line stating a term in a system inside the
+    /// one asked (`membership::Shown::Stated`): a fact in hand, a "for all"
+    /// line at t, or the membership settled one level down. None where t is
+    /// in none of them.
+    fn stated_narrower(
+        &mut self,
+        wanted: &Term,
+        scope: &Rpn,
+        facts: &Facts,
+        depth: i32,
+    ) -> Checked<Option<Proof>> {
+        let (Some("wcel"), [t, system]) = (wanted.label(), wanted.children()) else {
+            return Ok(None);
+        };
+        let Some(big) = system.label().and_then(System::of_label) else {
+            return Ok(None);
+        };
+        let (t, system) = (self.rpn(t), self.rpn(system));
+        for small in [System::N, System::N0, System::Z, System::Q, System::R] {
+            if small == big || !small.within(big) {
+                continue;
+            }
+            let claim = t!(&t, small.label(), "wcel");
+            let held = match self.held(facts, &claim, scope)? {
+                Some(p) => Some(p),
+                None => match self.instance_of_universal(&claim, scope, facts)? {
+                    Some(p) => Some(p),
+                    None if depth > 0 => self
+                        .settle(&self.to_term(&claim), scope, facts, depth - 1)?
+                        .built(),
+                    None => None,
+                },
+            };
+            if let Some(p) = held {
+                if let Built(p) =
+                    self.carried_within(&t, small.label(), &system, p, scope)?
+                {
+                    return Ok(Some(p));
+                }
+            }
+        }
+        Ok(None)
+    }
+
+    /// `wanted` as set.mm phrases a fact the page says otherwise, by the
+    /// one lemma `rules::PHRASINGS` names for its shape, its other side
+    /// settled: s ∈ ℤ≥1 from s ∈ ℕ by `elnnuz`. None where no row names
+    /// the shape or its lemma does not take it.
+    fn rephrased(
+        &mut self,
+        wanted: &Term,
+        scope: &Rpn,
+        facts: &Facts,
+        depth: i32,
+    ) -> Checked<Option<Proof>> {
+        let Some(head) = wanted.label() else {
+            return Ok(None);
+        };
+        // The set's head, and for a function applied, ℤ≥ at 1, the
+        // function's name with the argument beside it.
+        let (set, at): (Option<String>, Option<String>) =
+            match (head, wanted.children()) {
+                ("wcel", [_, set]) => match (set.label(), set.children()) {
+                    (Some("cfv"), [x, y]) => {
+                        let (x, y) = (self.rpn(x), self.rpn(y));
+                        match (x.alone(), y.alone()) {
+                            (_, Some(f)) if f == "cuz" => {
+                                (Some(f.to_string()), x.alone().map(str::to_string))
+                            }
+                            (Some(f), _) if f == "cuz" => {
+                                (Some(f.to_string()), y.alone().map(str::to_string))
+                            }
+                            _ => (Some("cfv".to_string()), None),
+                        }
+                    }
+                    (label, _) => (label.map(str::to_string), None),
+                },
+                // A disequality keys by its right side, the empty set of
+                // `S ≠ ∅`.
+                ("wne", [_, right]) => (right.label().map(str::to_string), None),
+                // A relation keys by the relation, ≤ of `e ≤ 0`.
+                ("wbr", [_, _, relation]) => {
+                    (relation.label().map(str::to_string), None)
+                }
+                _ => (None, None),
+            };
+        let row = rules::PHRASINGS.iter().find(|row| {
+            row.wants == head
+                && row.set.is_none_or(|s| set.as_deref() == Some(s))
+                && row.at.is_none_or(|a| at.as_deref() == Some(a))
+        });
+        let Some(row) = row else {
+            return Ok(None);
+        };
+        self.fits(row.lemma, wanted, scope, facts, depth, row.backwards)
+    }
+
+    /// ( scope -> x ∈ system ) for the index x of a sum, where the scope is
+    /// ( ph /\ x ∈ {a, …, b} ), the frame a sum's lemma asks its term in:
+    /// the range puts its member in the system it lies in, as the one
+    /// membership rule reads a sum's index (`once::index_system`,
+    /// `rules::RANGE_WITHIN`). None where the scope is no such frame.
+    fn index_in_system(
+        &mut self,
+        wanted: &Term,
+        scope: &Rpn,
+    ) -> Checked<Option<Proof>> {
+        let (Some("wcel"), [x, system]) = (wanted.label(), wanted.children()) else {
+            return Ok(None);
+        };
+        if x.variable().is_none() && x.label() != Some("cv") {
+            return Ok(None);
+        }
+        if lookup(rules::SYSTEMS, system.label().unwrap_or_default()).is_none() {
+            return Ok(None);
+        }
+        let frame = self.to_term(scope);
+        let (Some("wa"), [outer, ranged]) = (frame.label(), frame.children()) else {
+            return Ok(None);
+        };
+        let (Some("wcel"), [member, range]) = (ranged.label(), ranged.children())
+        else {
+            return Ok(None);
+        };
+        let x_rpn = self.rpn(x);
+        if self.rpn(member) != x_rpn {
+            return Ok(None);
+        }
+        let range_rpn = self.rpn(range);
+        let Some((inside, lemma)) = self.range_system(&range_rpn) else {
+            return Ok(None);
+        };
+        let held = pf!(self.b; self.rpn(outer), self.rpn(ranged), "simpr");
+        let system_rpn = self.rpn(system);
+        Ok(self
+            .out_of_range(&x_rpn, &range_rpn, inside, lemma, held, &system_rpn, scope)?
+            .built())
+    }
+
     /// A proof of something a step needs and the text does not write.
     ///
     /// `depth` bounds how many declared lemmas a chain applies one on top of
@@ -640,6 +783,9 @@ impl<'a> Elaborator<'a> {
         }
         let rpn = self.rpn(wanted);
         if let Some(p) = self.held(facts, &rpn, scope)? {
+            return Ok(Built(p));
+        }
+        if let Some(p) = self.index_in_system(wanted, scope)? {
             return Ok(Built(p));
         }
         // No label where the wanted claim is a letter, which no route below
@@ -856,6 +1002,12 @@ impl<'a> Elaborator<'a> {
                 if let Some(found) = self.map_into(wanted, scope, facts, depth)? {
                     return Ok(Built(found));
                 }
+            }
+            if let Some(found) = self.stated_narrower(wanted, scope, facts, depth)? {
+                return Ok(Built(found));
+            }
+            if let Some(found) = self.rephrased(wanted, scope, facts, depth)? {
+                return Ok(Built(found));
             }
             if let Some(found) = self.searched(wanted, scope, facts, depth)? {
                 return Ok(Built(found));

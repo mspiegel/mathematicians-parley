@@ -743,10 +743,6 @@ impl<'a> Elaborator<'a> {
             if super::super::calculators::negative_power(&goal.children()[0]) {
                 return self.within_by_value(goal, scope, facts);
             }
-            let found = self.settle(goal, scope, &Facts::new(), 4)?;
-            if !found.is_declined() {
-                return Ok(found);
-            }
             let found = self.by_value(goal, scope)?;
             if !found.is_declined() {
                 return Ok(found);
@@ -792,6 +788,21 @@ impl<'a> Elaborator<'a> {
                 iff,
             };
             return Ok(Built(self.carried_back(&at, &held, scope)));
+        }
+        // A negation is in a system closed under it as what it negates is
+        // (`rules::NEGATED`): −1 ∈ ℤ by `znegcld`.
+        let negated = system.alone().and_then(|s| lookup(rules::NEGATED, s));
+        if let (Some(law), (Some("cneg"), [y])) = (negated, (x.label(), x.children())) {
+            if system.alone() != Some("cq") {
+                let sy = self.rpn(y);
+                let inner = self.to_term(&t!(&sy, &system, "wcel"));
+                let held = take!(self.numeral_within(&inner, scope, facts)?);
+                return Ok(Built(self.b.ap(
+                    law,
+                    &binds! {"ph" => scope, "A" => &sy},
+                    &[&held],
+                )));
+            }
         }
         let law = match goal.children()[1].label() {
             Some("cr") => "qre",
