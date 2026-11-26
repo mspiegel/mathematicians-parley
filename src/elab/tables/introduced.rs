@@ -360,6 +360,15 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Option<Proof>> {
+        // The end of the range a sum's index runs over, less the index,
+        // (m + 1) − a of a ∈ {0, …, m + 1}: what the sum's frame says.
+        if let Some(whole) = self.end_less_index(said, scope)? {
+            if let Built(proof) =
+                self.carried_within(said, "cn0", system, whole, scope)?
+            {
+                return Ok(Some(proof));
+            }
+        }
         for (_, set) in rules::SYSTEM_OF {
             let Some(held) = self.held(facts, &t!(said, set, "wcel"), scope)? else {
                 continue;
@@ -599,7 +608,7 @@ impl<'a> Elaborator<'a> {
     /// line introducing it put it in; None for anything else. A point is a
     /// complex number in set.mm, which its `let` line says (`note_introduced`
     /// keeps it so), as a lemma's side condition asks of a distance's ends.
-    pub(super) fn introduced_in(&self, said: &Rpn) -> Option<(String, Rpn)> {
+    pub(in crate::elab) fn introduced_in(&self, said: &Rpn) -> Option<(String, Rpn)> {
         let point = self.names.iter().find(|(name, kernel)| {
             *kernel == said && self.sorts_now.get(*name).is_some_and(|s| s.is("point"))
         });
@@ -1226,12 +1235,12 @@ impl<'a> Elaborator<'a> {
         self.carried_within(said, inside, system, proof, scope)
     }
 
-    /// The lemmas `rules::MEMBERSHIP` declares that take a thing in one
-    /// number system to another, by the two systems.
+    /// The lemmas `rules::CARRIERS` names, which take a thing in one number
+    /// system to another, by the two systems.
     pub(super) fn bridge_labels(&mut self) -> IndexMap<(String, String), String> {
         if self.bridges.is_none() {
             let mut bridges = IndexMap::new();
-            for label in self.declared_as(super::super::state::Role::Carrier) {
+            for label in rules::CARRIERS.iter().map(|l| l.to_string()) {
                 let whole = self.statement(&label);
                 let (given, gives) = (&whole.children()[0], &whole.children()[1]);
                 // Keyed by the two systems' labels: a carrier takes a thing in

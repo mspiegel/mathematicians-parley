@@ -197,9 +197,18 @@ impl<'a> Elaborator<'a> {
                         self.know(&said, fact, proof);
                     }
                 }
-                let made = self
-                    .settle_or_bare(&self.to_term(one), scope, &said)?
-                    .built();
+                // A function's type the named line writes with more said of
+                // the function, f : ℕ → ℚ of `f : ℕ → ℚ is one-to-one`.
+                let typed = match &line {
+                    Some(line) => self.type_of_line(line, one, scope, &said)?,
+                    None => None,
+                };
+                let made = match typed {
+                    Some(p) => Some(p),
+                    None => self
+                        .settle_or_bare(&self.to_term(one), scope, &said)?
+                        .built(),
+                };
                 // The kind a `let` gives is said once, as a letter's
                 // membership is (`READERS.md`): a step citing an item that
                 // asks it rests on it without naming the line.
@@ -216,6 +225,33 @@ impl<'a> Elaborator<'a> {
             Some(p) => Ok(p),
             None => Err(self.nothing_supplies(step, one)),
         }
+    }
+
+    /// ( scope -> one ) for a function's type `one`, F : A --> B, where a
+    /// sentence of `line` writes it with more said of F, `F : A → B is
+    /// one-to-one` (`typed_from`). None where no sentence of the line does.
+    fn type_of_line(
+        &mut self,
+        line: &str,
+        one: &Rpn,
+        scope: &Rpn,
+        said: &Facts,
+    ) -> Checked<Option<Proof>> {
+        if self.to_term(one).label() != Some("wf") {
+            return Ok(None);
+        }
+        for node in self.line_sentences(line, &self.lines.clone()) {
+            let claim = self.term(&node)?;
+            let Some(held) = self.held(said, &claim, scope)? else {
+                continue;
+            };
+            if let Some((typed, p)) = self.typed_from(&node, &claim, held, scope) {
+                if typed == *one {
+                    return Ok(Some(p));
+                }
+            }
+        }
+        Ok(None)
     }
 
     /// The defect where what the record names does not give `one`, which

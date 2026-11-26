@@ -1209,7 +1209,15 @@ impl<'a> Elaborator<'a> {
         let mut asked_all = Vec::new();
         for e in &sig.essentials {
             let asked = self.essential(e).substitute(&binding);
-            asked_all.push(self.prove_essential(&asked, &where_, &offered)?);
+            let proved = self.prove_essential(&asked, &where_, &offered)?;
+            let proved = match proved {
+                Declined(d) => match self.essential_given(&asked, &where_, scope)? {
+                    Some(p) => Built(p),
+                    None => Declined(d),
+                },
+                built => built,
+            };
+            asked_all.push(proved);
         }
         let mut essentials = Vec::new();
         for one in asked_all {
@@ -1388,6 +1396,30 @@ impl<'a> Elaborator<'a> {
     }
 
     /// One hypothesis a lemma states in full rather than asking for.
+    /// A lemma's essential ( scope -> X ), where X is a hypothesis of the
+    /// cited record as the record supplies it (`hypotheses_given`) said over
+    /// other bound letters or with ≠ spelt the other way: the lemma's own
+    /// letter for "for all x ∈ D, g(x) ≠ 0" where the page wrote "for all y
+    /// ∈ E, ¬ k(y) = 0" (`fact_respelt`). None where it is asked under
+    /// another scope or no hypothesis was given.
+    fn essential_given(
+        &mut self,
+        asked: &Term,
+        where_: &Rpn,
+        scope: &Rpn,
+    ) -> Checked<Option<Proof>> {
+        let Some(given) = self.hypotheses_given.clone() else {
+            return Ok(None);
+        };
+        let [under, said] = asked.children() else {
+            return Ok(None);
+        };
+        if where_ != scope || asked.label() != Some("wi") || self.rpn(under) != *scope {
+            return Ok(None);
+        }
+        self.fact_respelt(said, scope, &given)
+    }
+
     pub fn prove_essential(
         &mut self,
         want: &Term,

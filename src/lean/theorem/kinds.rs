@@ -1808,12 +1808,39 @@ impl<'a> Proof<'a> {
     /// gives a reason `positive_by` writes no proof for.
     pub(super) fn positive_proof(&self, e: &Node) -> Option<Printed> {
         let given = self.writer.said_once_given();
-        let reason = membership::shown(e, rules::System::N, &given)?.reason();
+        let Some(shown) = membership::shown(e, rules::System::N, &given) else {
+            return self.bounded_positive(e);
+        };
         let facts = match self.step_now.get() {
             Some(i) => self.step_facts(i),
             None => Vec::new(),
         };
-        self.positive_by(e, &reason, &facts)
+        self.positive_by(e, &shown.reason(), &facts)
+    }
+
+    /// The proof that `e` is above 0 where the bounds rule puts it at 1 or
+    /// more (`citing::bounds::least`), as the checker reads a count given as
+    /// a number, k + 1 of a k ∈ ℕ₀ (`checker::bounds::positive_by`): each
+    /// letter in it at least 0 (`nonneg_proof`), and `linarith only` adds
+    /// them. None where the rule does not, or a letter is not shown at least
+    /// 0.
+    fn bounded_positive(&self, e: &Node) -> Option<Printed> {
+        if self.writer.least(e).is_none_or(|l| l < 1) {
+            return None;
+        }
+        let mut facts = Vec::new();
+        let mut seen: Vec<String> = Vec::new();
+        for part in e.walk() {
+            if !part.is_name() || seen.iter().any(|s| *s == *part.text) {
+                continue;
+            }
+            seen.push(part.text.to_string());
+            facts.push(self.nonneg_proof(&part, &[])?);
+        }
+        Some(t::by_term(super::super::doc::Proof::By(t::call(
+            "linarith",
+            vec![TacticArg::Only, t::rules(facts)],
+        ))))
     }
 
     /// The proof that the integer `e` is at least 0, `0 ≤ e`, from why the
@@ -1924,6 +1951,27 @@ impl<'a> Proof<'a> {
         {
             return Route::no("a said-once membership Lean states outside ℤ");
         }
+        // A natural number Lean casts up, `(Int.gcd s w : ℤ)` or a finite
+        // set's `(X.ncard : ℤ)`, is at least 0 by its type, however the walk
+        // took it.
+        if system == Some(rules::System::N0)
+            && relation_symbol(wanted) == Some("≤")
+            && natural_cast_bounded(wanted)
+        {
+            let p = Printed::applied(
+                "Nat.cast_nonneg",
+                super::super::doc::Source::Mathlib,
+                vec![Printed::of(
+                    super::super::doc::TermKind::Elided,
+                    LeanType::Prop,
+                )],
+                LeanType::Prop,
+            );
+            return Route::Built(match back {
+                Some(b) => b.then(p),
+                None => p,
+            });
+        }
         // A term the walk took beside a cited equation (`Besides::of`), its
         // bound carried along the equation from the other side's, as a
         // `membership` claim shown so is (`bound_beside`).
@@ -1944,18 +1992,6 @@ impl<'a> Proof<'a> {
             };
         }
         let proof = match (system, relation_symbol(wanted)) {
-            // A natural number Lean casts up, `(Int.gcd s w : ℤ)`.
-            (Some(rules::System::N0), Some("≤")) if natural_cast_bounded(wanted) => {
-                Some(Printed::applied(
-                    "Nat.cast_nonneg",
-                    super::super::doc::Source::Mathlib,
-                    vec![Printed::of(
-                        super::super::doc::TermKind::Elided,
-                        LeanType::Prop,
-                    )],
-                    LeanType::Prop,
-                ))
-            }
             (Some(rules::System::N0), Some("≤")) => {
                 self.nonneg_by(term, &walked.reason, &self.wholes_in_scope())
             }

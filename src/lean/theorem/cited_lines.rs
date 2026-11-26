@@ -271,6 +271,9 @@ impl<'a> Proof<'a> {
             (DomainSaid::Shown { .. }, _) => Route::no(
                 "a domain the membership rule gives, which no citation records",
             ),
+            (DomainSaid::Supplied(_), _) => {
+                Route::no("a domain supplied as a citation's hypothesis")
+            }
         }
     }
 

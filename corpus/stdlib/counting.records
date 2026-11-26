@@ -85,11 +85,8 @@ mundane theorem card-nonempty
   let k ∈ ℕ₀                                                          (H2)
   assume |X| = k + 1                                                  (H3)
   then        there is a ∈ X
-  metamath-proof hashgt0elex with V := X
-  note        `hashgt0elex` asks that the size be positive where the
-              hypothesis says what the size is, so the size is read as
-              k + 1 through that hypothesis before `nn0p1gt0` answers.
-  lean-proof  (Set.nonempty_of_ncard_ne_zero (by omega)).imp fun _ h => ⟨h, trivial⟩
+  metamath-proof stdlib/counting/card-nonempty
+  lean-proof  stdlib/counting/card-nonempty
 
 mundane theorem card-remove
   let X be a set                                                      (H1)
@@ -109,9 +106,8 @@ mundane theorem card-bijection
   assume |X| = m                                                      (H4)
   assume there is a bijection from X to Y                             (H5)
   then        |Y| = m
-  metamath-proof hashen with A := X, B := Y
-  metamath-reads left side
-  lean-proof  by obtain ⟨g, hg⟩ := h3; rw [← hg.image_eq, hg.injOn.encard_image, h2]
+  metamath-proof stdlib/counting/card-bijection
+  lean-proof  stdlib/counting/card-bijection
 
 mundane theorem card-disjoint-union
   let X be a set                                                      (H1)

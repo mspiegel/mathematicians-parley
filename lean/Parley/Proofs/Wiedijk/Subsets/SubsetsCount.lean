@@ -43,6 +43,8 @@ public import Parley.Items.Stdlib.Sets
 public import Parley.Proofs.Wiedijk.Subsets.AddElementBijection
 public import Parley.Proofs.Wiedijk.Subsets.PowersetSplit
 public import Parley.Proofs.Wiedijk.Subsets.PowersetSplitDisjoint
+public import Parley.Stdlib.Counting.CardBijection
+public import Parley.Stdlib.Counting.CardNonempty
 
 /-! Written from proofs/wiedijk/subsets.proof by parley build lean. -/
 
@@ -79,7 +81,7 @@ theorem subsets_count {α : Type*} [Nonempty α] (A : Set α) (n : ℤ) (hH1 : 0
       intro X
       intro hC2
       -- 1.6. obtain a: mun:card-nonempty, from C2
-      obtain ⟨a, s1_6, _⟩ := (Parley.Items.Stdlib.Counting.mun_card_nonempty (X := X) (k := k) hK2 (by rw [Set.ncard_def, hC2, ENat.toNat_coe, Int.toNat_of_nonneg (add_nonneg (hK2) (by norm_num))]))
+      obtain ⟨a, s1_6, _⟩ := (Parley.Stdlib.Counting.CardNonempty.card_nonempty (X := X) (k := k) hK2 (by rw [Set.ncard_def, hC2, ENat.toNat_coe, Int.toNat_of_nonneg (add_nonneg (hK2) (by norm_num))]))
       -- 1.7. mun:card-remove, from C2, 1.6
       have s1_7 : ((X \ ({a} : Set α)).ncard : ℤ) = k := by exact (Parley.Items.Stdlib.Counting.mun_card_remove (X := X) (a := a) s1_6 (k := k) hK2 (by rw [Set.ncard_def, hC2, ENat.toNat_coe, Int.toNat_of_nonneg (add_nonneg (hK2) (by norm_num))]))
       set U : Set (Set α) := 𝒫 (X \ ({a} : Set α)) with hD1
@@ -95,7 +97,7 @@ theorem subsets_count {α : Type*} [Nonempty α] (A : Set α) (n : ℤ) (hH1 : 0
         push_cast at ⊢
         (have h := (Parley.Proofs.Wiedijk.Subsets.AddElementBijection.add_element_bijection (X := X \ ({a} : Set α)) (a := a) r260_1); push_cast at h; exact h)
       -- 1.10. mun:card-bijection X := U, Y := T, m := 2^k, from 1.8, 1.9
-      have s1_10 : (T.ncard : ℤ) = 2 ^ k.toNat := by rw [Set.ncard_def, (Parley.Items.Stdlib.Counting.mun_card_bijection (X := U) (Y := T) (m := (2 ^ k.toNat : ℤ)) (pow_nonneg (by norm_num) _) (by (have h := congrArg Int.toNat (s1_8); rw [Int.toNat_natCast] at h; rw [← Set.Finite.cast_ncard_eq ((hD1_finite : (U : Set (Set α)).Finite)), h])) s1_9), ENat.toNat_coe, Int.toNat_of_nonneg (pow_nonneg (by norm_num) _)]
+      have s1_10 : (T.ncard : ℤ) = 2 ^ k.toNat := by rw [Set.ncard_def, (Parley.Stdlib.Counting.CardBijection.card_bijection (X := U) (Y := T) (m := (2 ^ k.toNat : ℤ)) (pow_nonneg (by norm_num) _) (by (have h := congrArg Int.toNat (s1_8); rw [Int.toNat_natCast] at h; rw [← Set.Finite.cast_ncard_eq ((hD1_finite : (U : Set (Set α)).Finite)), h])) s1_9), ENat.toNat_coe, Int.toNat_of_nonneg (pow_nonneg (by norm_num) _)]
       -- 1.11. thm:powerset-split-disjoint, from D1, D2, 1.6
       have s1_11 : U ∩ T = ∅ := by
         simp only [hD1, hD2] at ⊢

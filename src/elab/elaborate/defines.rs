@@ -3,7 +3,9 @@
 use std::mem;
 
 use super::*;
-use crate::checker::record::{AppliedDomain, DefineSide, DomainSaid, Facing};
+use crate::checker::record::{
+    AppliedDomain, DefineSide, DomainSaid, Facing, FirstAt, PassedCondition,
+};
 use crate::elab::tables::RecordedLetter;
 use crate::matching::Tree;
 use crate::mm::spell::Binds;
@@ -415,8 +417,26 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         held: &Facts,
     ) -> Checked<Option<Proof>> {
-        if self.term(&entry.arg)? != *at {
-            return Ok(None);
+        let page = self.term(&entry.arg)?;
+        if page != *at {
+            // The argument with the defines in it written out, as a reading
+            // through them asks it: proved as the page writes it and carried
+            // across those defines (`written_out_carried`).
+            let read = self.read_out(&self.to_term(&page));
+            if self.rpn(&read) != *at {
+                return Ok(None);
+            }
+            let Some(proof) = self.entry_proof(entry, &page, domain, scope, held)?
+            else {
+                return Ok(None);
+            };
+            return self.written_out_carried(
+                &t!(&page, domain, "wcel"),
+                proof,
+                &t!(at, domain, "wcel"),
+                scope,
+                held,
+            );
         }
         let wanted = t!(at, domain, "wcel");
         match &entry.said {
@@ -476,6 +496,15 @@ impl<'a> Elaborator<'a> {
             // The claim's member, which the scope under its binder holds.
             DomainSaid::Member => self.held(held, &wanted, scope),
             DomainSaid::SumRange | DomainSaid::LimitIndex => Ok(None),
+            // As the step supplies a cited item's hypothesis.
+            DomainSaid::Supplied(by) => {
+                let Some(step) = self.step_now.and_then(|i| self.thm.steps.get(i))
+                else {
+                    return Ok(None);
+                };
+                let step = step.clone();
+                self.supplied_proof(&step, by, None, &wanted, scope, held)
+            }
         }
     }
 
@@ -560,13 +589,14 @@ impl<'a> Elaborator<'a> {
         held: &Facts,
     ) -> Checked<Route<Proof>> {
         let (one, other) = if turned { (b, a) } else { (a, b) };
-        let holds: Vec<bool> = self
+        let passed: Vec<PassedCondition> = self
             .checked
             .define_cases
             .get(&step.just.line)
-            .map(|taken| taken.passed.iter().map(|p| p.holds).collect())
+            .map(|taken| taken.passed.clone())
             .unwrap_or_default();
-        let (value, mut proof) = take!(self.define_value(one, &holds, scope, held)?);
+        let (value, mut proof) =
+            take!(self.define_value(Some(step), one, &passed, scope, held)?);
         if self.rpn(&value) != self.rpn(other) {
             let alike = take!(self.written_out_alike(&value, other, scope, held)?);
             proof = self.b.ap(
@@ -597,7 +627,7 @@ impl<'a> Elaborator<'a> {
         held: &Facts,
     ) -> Checked<Route<Proof>> {
         let name = whole.children()[0].clone();
-        let (map, is_map) = take!(self.define_value(&name, &[], scope, held)?);
+        let (map, is_map) = take!(self.define_value(None, &name, &[], scope, held)?);
         if map.label() != Some("cmpt") || map.children().len() != 3 {
             return Ok(Route::no(
                 "what is claimed a function is no function a define gives",
@@ -651,15 +681,47 @@ impl<'a> Elaborator<'a> {
         ))
     }
 
+    /// ( scope -> asked ), a define's condition or its denial, from the line
+    /// the checker recorded as saying so (`PassedCondition::said_by`), carried
+    /// to the condition as the define writes it by set.mm's written-out forms
+    /// (`written_out_alike`): `0 ≠ r` for the define's ¬ r = 0. A decline
+    /// where the line is not in hand or does not say it.
+    fn condition_said(
+        &mut self,
+        step: &Step,
+        at: &FirstAt,
+        asked: &Term,
+        scope: &Rpn,
+        held: &Facts,
+    ) -> Checked<Route<Proof>> {
+        let wanted = self.rpn(asked);
+        let by = SuppliedBy::Line(at.clone());
+        if let Some(p) = self.supplied_proof(step, &by, None, &wanted, scope, held)? {
+            return Ok(Built(p));
+        }
+        let said = self.recorded_statement(at)?;
+        let Some(proof) = self.supplied_proof(step, &by, None, &said, scope, held)?
+        else {
+            return Ok(Route::no("the line the checker recorded is not in hand"));
+        };
+        let across =
+            take!(self.written_out_alike(&self.to_term(&said), asked, scope, held)?);
+        Ok(Built(
+            pf!(self.b; scope, said, wanted, proof, across, "mpbid"),
+        ))
+    }
+
     /// (value, ( scope -> one = value )) where `one` is a defined name or a
     /// defined function applied, read once and taken into the case the
-    /// checker recorded (`CheckedTheorem::define_cases`): `holds` says of
-    /// each condition passed, in order, whether it holds or fails. A decline
-    /// where a case is reached that the record names no condition for.
+    /// checker recorded (`CheckedTheorem::define_cases`): `passed` says of
+    /// each condition passed, in order, whether it holds or fails, and the
+    /// line that says so. A decline where a case is reached that the record
+    /// names no condition for.
     pub(super) fn define_value(
         &mut self,
+        step: Option<&Step>,
         one: &Term,
-        holds: &[bool],
+        passed: &[PassedCondition],
         scope: &Rpn,
         held: &Facts,
     ) -> Checked<Route<(Term, Proof)>> {
@@ -681,16 +743,17 @@ impl<'a> Elaborator<'a> {
             take!(self.recursion_value(one, &value, proof, scope, held)?);
         // Each case in turn: the condition held takes its value, the
         // condition refuted goes on to the rest.
-        let mut passed = holds.iter();
+        let mut passed = passed.iter();
         while value.label() == Some("cif") && value.children().len() == 3 {
             let (condition, first, rest) = (
                 value.children()[0].clone(),
                 value.children()[1].clone(),
                 value.children()[2].clone(),
             );
-            let Some(&holding) = passed.next() else {
+            let Some(condition_passed) = passed.next() else {
                 return Ok(Route::no("the checker recorded no case for the step"));
             };
+            let holding = condition_passed.holds;
             let cond = self.rpn(&condition);
             let parts =
                 binds! {"ph" => &cond, "A" => self.rpn(&first), "B" => self.rpn(&rest)};
@@ -698,7 +761,13 @@ impl<'a> Elaborator<'a> {
                 true => condition.clone(),
                 false => self.to_term(&t!(cond, "wn")),
             };
-            let (taken, lemma, why) = match self.settle(&asked, scope, held, 3)? {
+            let settled = match (&condition_passed.said_by, step) {
+                (Some(at), Some(step)) => {
+                    self.condition_said(step, at, &asked, scope, held)?
+                }
+                _ => self.settle(&asked, scope, held, 3)?,
+            };
+            let (taken, lemma, why) = match settled {
                 Built(h) if holding => (first, "iftrue", h),
                 Built(f) => (rest, "iffalse", f),
                 Declined(_) => {

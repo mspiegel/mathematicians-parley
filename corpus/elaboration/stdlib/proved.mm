@@ -2686,6 +2686,8 @@ $d k p N $.
 $d k P $.
 $d k Y $.
 $d k ph $.
+$d q r N $.
+$d q r D $.
 
   g1sgmval $p |- ( B e. NN -> ( 1 sigma B ) = sum_ k e. { p e. NN | p || B } k ) $=
     ( cn wcel c1 csgm co cv cdvds wbr crab cexp csu cz wceq 1z sgmval2 mpan
@@ -2739,6 +2741,13 @@ $d k ph $.
     ( cn wcel c1 clt wbr cv cdvds wceq wo wi wral wa cprime c2 cuz cfv ibar
     eluz2b2 bitr4di anbi1d isprm2 bicomd )
     BCDZEBFGZAHZBIGZUGEJZUGBJZKZLZACMZNZBODZUEUNBPQRZDZUMNUOUEUFUQUMUEUFUEUFNUQUEUFSBTUAUBABUCUAUD $.
+
+  gdivalg $p |- ( ( N e. NN /\ D e. NN ) -> E. q e. ZZ E. r e. ZZ ( N = ( ( q x. D ) + r ) /\ 0 <_ r /\ r < D ) ) $=
+    ( cn wcel wa cc0 cv cle wbr cabs cfv clt cmul co caddc wceq w3a cz wrex
+    wreu wne nnz adantr adantl nnne0 3jca divalg syl reurex rexcom sylib cr
+    nnre cn0 nnnn0 nn0ge0 absid syl2anc breq2d 3anbi2d 3anrot bitr4di rexbidv
+    mpbid )
+    BEFZAEFZGZHCIZJKZVJALMZNKZBDIZAOPZVJQPZRZSZCTUAZDTUAZVQVKVJANKZSZCTUAZDTUAVIVRDTUAZCTUAZVTVIWDCTUBZWEVIBTFZATFZAHUCZSWFVIWGWHWIVGWGVHBUDUEVHWHVGAUDUFVHWIVGAUGUFUHABCDUIUJWDCTUKUJVRCDTTULUMVIVSWCDTVIVRWBCTVIVRVKWAVQSWBVIVMWAVKVQVIVLAVJNVHVLARZVGVHAUNFHAJKZWJAUOVHAUPFWKAUQAURUJAUSUTUFVAVBVQVKWAVCVDVEVEVF $.
 
 $}
 

@@ -3,16 +3,17 @@
 //! This is the third of the elaborator's six parts (`ELABORATION.md`, "How
 //! the elaborator is built"). Given a lemma's statement, a claim, and the
 //! facts a step names, it produces what the lemma's variables stand for and
-//! the antecedents left to discharge, and discharges them. `settle` is the
-//! search for a side condition the page does not write, through the lemmas
-//! `rules::MEMBERSHIP` declares; `apply_lemma` fits one named lemma;
+//! the antecedents left to discharge, and discharges them. `settle` proves a
+//! side condition the page does not write, by the routes the record and the
+//! shared rules give and the one lemma `rules::PHRASINGS` names for set.mm's
+//! wording of a fact; `apply_lemma` fits one named lemma;
 //! `rewrite` and `descend` carry an equation to where it is used inside a
 //! term.
 //!
 //! What it matches modulo is written here as cases: a claim spelt with other
 //! bound letters (`respelt`, `renaming`), a biconditional read either way
 //! (`fits`, `one_direction`), an equation that says a term another way
-//! (`rewritten`, `said_otherwise`), a lemma's implicit substitution
+//! (`rewritten`), a lemma's implicit substitution
 //! (`instanced`, `substituted_slot`, `as_class`), an existential introduced
 //! or eliminated (`witnessed_at`, `introduced`, `through_existential`), and a
 //! conjunct projected (`as_conjunct`).
@@ -20,13 +21,12 @@
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
-use indexmap::{IndexMap, IndexSet};
+use indexmap::IndexMap;
 
 use super::elaborate::Sides;
 use super::provenance::{from_requires, may_rest_on, MEMBERSHIP};
 use super::state::{
-    fit, fit_respelt, names_of, Binding, Elaborator, Frame, HeadKey, LemmaSide, Role,
-    Shape, Vars,
+    fit, fit_respelt, names_of, Binding, Elaborator, Frame, LemmaSide, Shape, Vars,
 };
 use super::tables::{Leaf, Row};
 use super::{Facts, Lines, WrittenFact};

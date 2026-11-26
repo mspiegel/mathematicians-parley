@@ -123,17 +123,9 @@ theorem mun_card_singleton {α : Type*} [Nonempty α] (x : α) :
     (({x} : Set α).ncard : ℤ) = 1 :=
   by simp
 
-theorem mun_card_nonempty {α : Type*} [Nonempty α] (X : Set α) (k : ℤ) (h1 : 0 ≤ k) (h2 : (X.ncard : ℤ) = k + 1) :
-    ∃ a ∈ X, True :=
-  (Set.nonempty_of_ncard_ne_zero (by omega)).imp fun _ h => ⟨h, trivial⟩
-
 theorem mun_card_remove {α : Type*} [Nonempty α] (X : Set α) (a : α) (h1 : a ∈ X) (k : ℤ) (h2 : 0 ≤ k) (h3 : (X.ncard : ℤ) = k + 1) :
     ((X \ ({a} : Set α)).ncard : ℤ) = k :=
   by rw [Set.ncard_diff_singleton_of_mem h1]; omega
-
-theorem mun_card_bijection {α β : Type*} [Nonempty α] [Nonempty β] (X : Set α) (Y : Set β) (m : ℤ) (h1 : 0 ≤ m) (h2 : X.encard = ((m.toNat : ℕ) : ℕ∞)) (h3 : ∃ g : α → β, Set.BijOn g X Y) :
-    Y.encard = ((m.toNat : ℕ) : ℕ∞) :=
-  by obtain ⟨g, hg⟩ := h3; rw [← hg.image_eq, hg.injOn.encard_image, h2]
 
 theorem mun_card_disjoint_union {α : Type*} [Nonempty α] (X : Set α) (Y : Set α) (m : ℤ) (h1 : 0 ≤ m) (n : ℤ) (h2 : 0 ≤ n) (h3 : X.encard = ((m.toNat : ℕ) : ℕ∞)) (h4 : Y.encard = ((n.toNat : ℕ) : ℕ∞)) (h5 : X ∩ Y = ∅) :
     ((X ∪ Y).ncard : ℤ) = m + n :=

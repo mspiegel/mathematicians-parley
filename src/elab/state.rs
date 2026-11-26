@@ -290,27 +290,6 @@ pub struct Recurrence {
     pub input: Option<Rpn>,
 }
 
-/// What a lemma is for, read off what it states.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Role {
-    /// Takes a thing in one number system to another.
-    Carrier,
-    /// Any other side condition.
-    Side,
-}
-
-/// Each declared lemma, with what its readings forwards and backwards can end
-/// on, and its role.
-pub type LemmaIndex = IndexMap<String, ([IndexSet<HeadKey>; 2], Role)>;
-
-/// How a lemma's conclusion constrains what it can match.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub enum HeadKey {
-    Any,
-    Member(Rpn),
-    Head(String),
-}
-
 pub struct Elaborator<'a> {
     pub thm: &'a Theorem,
     /// The theorem as the checker reads it (`checker::CheckedTheorem`): the
@@ -390,8 +369,6 @@ pub struct Elaborator<'a> {
     pub ruling: IndexSet<Rpn>,
     /// (from system, to system) -> one lemma.
     pub bridges: Option<IndexMap<(String, String), String>>,
-    /// Declared lemma -> what its readings end on, and its role.
-    pub lemma_heads: Option<LemmaIndex>,
     /// Term, bound letters and the defined names it may read -> its standard
     /// form.
     pub standards: IndexMap<(Rpn, Vars, String), Term>,
@@ -497,7 +474,6 @@ pub struct Elaborator<'a> {
     /// Side conditions the step being proved wrote, with the scope each was
     /// proved under.
     pub written: Written,
-    pub saying: IndexSet<Rpn>,
     pub rewriting: IndexSet<Rpn>,
     pub numbering: IndexSet<Rpn>,
     /// (membership, scope) -> what it came to.
@@ -656,7 +632,6 @@ impl<'a> Elaborator<'a> {
             equating: IndexSet::new(),
             ruling: IndexSet::new(),
             bridges: None,
-            lemma_heads: None,
             standards: IndexMap::new(),
             fact_keys: IndexMap::new(),
             trees: RefCell::new(FxIndexMap::default()),
@@ -686,7 +661,6 @@ impl<'a> Elaborator<'a> {
             sorts: BTreeSet::new(),
             let_lines: BTreeSet::new(),
             written: Written::new(),
-            saying: IndexSet::new(),
             rewriting: IndexSet::new(),
             numbering: IndexSet::new(),
             numbers: IndexMap::new(),

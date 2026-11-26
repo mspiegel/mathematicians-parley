@@ -733,7 +733,7 @@ let e(n) = s(D(f(n), n)), for n ∈ ℕ                                  (D7)
           thm:digit-step t := D(f(n), n), from 1
 
     2.4.  s(s(D(f(n), n))) ≠ D(f(n), n)
-          thm:digit-step-twice t := D(f(n), n), from 1
+          thm:digit-step-twice t := D(f(n), n), from 1, 2.1
 
     2.5.  s(D(f(n), n)) ∈ ℤ and 0 ≤ s(D(f(n), n)) and s(D(f(n), n)) ≤ 9
           and s(D(f(n), n)) ≠ D(f(n), n) and s(s(D(f(n), n))) ≠ D(f(n), n)

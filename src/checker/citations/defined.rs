@@ -331,7 +331,8 @@ pub fn domains_read(
                     known,
                     library,
                 )
-                .or_else(|| shown_in_domain(&asked, &cited, &given, known));
+                .or_else(|| shown_in_domain(&asked, &cited, &given, known))
+                .or_else(|| supplied_in_domain(reason, &asked, known, library));
                 if let Some(said) = said {
                     found.push(AppliedDomain {
                         label: asked.label.clone(),
@@ -471,6 +472,24 @@ fn shown_in_domain(
     };
     let shown = membership::shown(&asked.arg, system, &read)?;
     Some(DomainSaid::Shown { system, shown })
+}
+
+/// Where the step supplies the domain's membership of the application
+/// `asked` as it supplies a cited item's hypothesis (`Suppliers::by`): a
+/// cited "for all" read at the step's member among them. None where nothing
+/// supplies it.
+fn supplied_in_domain(
+    step: &Step,
+    asked: &Applied,
+    known: &Known,
+    library: &Library,
+) -> Option<DomainSaid> {
+    let fact = standard(asked.says.first()?, &library.ctx);
+    let suppliers = Suppliers::new(step, &step.just.refs, None, None, known, library);
+    match suppliers.by(&fact) {
+        SuppliedBy::Unstated => None,
+        by => Some(DomainSaid::Supplied(by)),
+    }
 }
 
 /// Whether `claim` is said of every member of a set inside `domain`, and

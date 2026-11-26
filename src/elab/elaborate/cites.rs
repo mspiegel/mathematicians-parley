@@ -1100,10 +1100,14 @@ impl<'a> Elaborator<'a> {
             {
                 continue;
             }
-            // An obtain reads a letter the proof names by the same word as
-            // that name, as it reads the item's sentence; only a letter the
-            // proof has no name for is taken from the lines.
-            if obtain && self.names.contains_key(name.as_str()) {
+            // An obtain reads a letter it obtains, which the proof names by
+            // the same word, as that name, as it reads the item's sentence;
+            // every other letter, `k` of `card-nonempty` where the proof has
+            // a k of its own, is what the match gives it.
+            if obtain
+                && step.just.obtained.iter().any(|o| *o == *name)
+                && self.names.contains_key(name.as_str())
+            {
                 continue;
             }
             let value = self.matched_value(other, name, node, &taken.binding)?;

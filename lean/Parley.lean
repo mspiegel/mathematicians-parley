@@ -33,6 +33,8 @@ public import Parley.Stdlib.Calculus.ConvergentAbsBounded
 public import Parley.Stdlib.Calculus.ConvergentBounded
 public import Parley.Stdlib.Calculus.IncreasingTerms
 public import Parley.Stdlib.Calculus.MonotoneLimit
+public import Parley.Stdlib.Counting.CardNonempty
+public import Parley.Stdlib.Counting.CardBijection
 public import Parley.Stdlib.Divisibility.LeastCombinationDivides
 public import Parley.Stdlib.Divisibility.Bezout
 public import Parley.Stdlib.Divisibility.CoprimeDivides

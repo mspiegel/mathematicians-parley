@@ -1300,6 +1300,10 @@ pub enum DomainSaid {
     /// argument in it, as `shown` derives (`methods::membership::shown`):
     /// n of F(n) over a define on ℕ₀ where n ∈ ℕ.
     Shown { system: System, shown: Shown },
+    /// Where the step supplies it as a cited item's hypothesis is supplied
+    /// (`citations::Suppliers::by`): a cited "for all n ∈ ℕ, D(f(n), n) ∈
+    /// ℤ" read at the step's n, of s(D(f(n), n)) over a define on ℤ.
+    Supplied(SuppliedBy),
 }
 
 impl FirstAt {

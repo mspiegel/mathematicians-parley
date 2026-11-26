@@ -460,8 +460,8 @@ impl<'a> Elaborator<'a> {
     }
 
     /// `said ∈ system`, carried in one lemma from a membership written: only
-    /// the lemmas `rules::MEMBERSHIP` declares that take a thing in one
-    /// number system to another, and only one of them.
+    /// the lemmas `rules::CARRIERS` names, which take a thing in one number
+    /// system to another, and only one of them.
     pub fn bridged(
         &mut self,
         said: &Rpn,
@@ -633,10 +633,30 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
     ) -> Checked<Route<Proof>> {
         let kernel = self.rpn(head);
+        let Some((typed_rpn, typed_proof)) =
+            take!(self.recorded_type(&kernel, scope, facts)?)
+        else {
+            return Ok(Route::no("the record's line types no function"));
+        };
+        self.function_a_set(&kernel, &typed_rpn, typed_proof, scope, facts)
+    }
+
+    /// ( scope -> F : A --> B ) for the function letter whose kernel is
+    /// `kernel`, by the line the record types it with at the step
+    /// (`CheckedTheorem::typed`): the line held as the step names it, or
+    /// as the page says it once (`said_once_proof`), read as the type it
+    /// writes (`typed_from`). A decline where the record types no such
+    /// letter; None where its line writes no function's type.
+    pub(in crate::elab) fn recorded_type(
+        &mut self,
+        kernel: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Option<(Rpn, Proof)>>> {
         let Some(name) = self
             .names
             .iter()
-            .find(|(_, k)| **k == kernel)
+            .find(|(_, k)| *k == kernel)
             .map(|(n, _)| n.clone())
         else {
             return Ok(Route::no("not a letter of the page"));
@@ -655,14 +675,13 @@ impl<'a> Elaborator<'a> {
         };
         let line = line.clone();
         let said_rpn = self.term(&line)?;
-        let said_proof =
-            take!(self.said_once_proof(&self.to_term(&said_rpn), scope, facts)?);
-        let Some((typed_rpn, typed_proof)) =
-            self.typed_from(&line, &said_rpn, said_proof, scope)
-        else {
-            return Ok(Route::no("the record's line types no function"));
+        let said_proof = match self.held(facts, &said_rpn, scope)? {
+            Some(p) => p,
+            None => {
+                take!(self.said_once_proof(&self.to_term(&said_rpn), scope, facts)?)
+            }
         };
-        self.function_a_set(&kernel, &typed_rpn, typed_proof, scope, facts)
+        Ok(Built(self.typed_from(&line, &said_rpn, said_proof, scope)))
     }
 
     /// ( scope -> F : A --> B ) from a `let` line typing F, `t` its claim:
@@ -686,7 +705,7 @@ impl<'a> Elaborator<'a> {
     /// of `node`: the type itself, or a sentence saying more of F with its
     /// type, by the notation's lemma (`rules::TYPED_BY`). None for any other
     /// sentence.
-    fn typed_from(
+    pub(in crate::elab) fn typed_from(
         &mut self,
         node: &Node,
         t: &Rpn,

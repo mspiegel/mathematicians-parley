@@ -31,6 +31,7 @@ public import Mathlib.Tactic.TypeStar
 public import Parley.Items.Stdlib.Counting
 public import Parley.Items.Stdlib.Reasoning
 public import Parley.Items.Stdlib.Sets
+public import Parley.Stdlib.Counting.CardNonempty
 
 /-! Written from proofs/setmm/two-elements.proof by parley build lean. -/
 
@@ -49,11 +50,11 @@ theorem two_elements {α : Type*} [Nonempty α] (V : Set α) :
       calc (V.ncard : ℤ) = 2 := by (have h := hC1; simp only [← Set.Finite.cast_ncard_eq ((Set.finite_of_encard_eq_coe hC1 : (V : Set α).Finite))] at h ⊢; exact_mod_cast h)
         _ = 1 + 1 := by norm_num
     -- 2. obtain b: mun:card-nonempty X := V, k := 1, from 1
-    obtain ⟨b, s2, _⟩ := (Parley.Items.Stdlib.Counting.mun_card_nonempty (X := V) (k := (1 : ℤ)) (by norm_num) s1)
+    obtain ⟨b, s2, _⟩ := (Parley.Stdlib.Counting.CardNonempty.card_nonempty (X := V) (k := (1 : ℤ)) (by norm_num) s1)
     -- 3. mun:card-remove X := V, a := b, k := 1, from 1, 2
     have s3 : ((V \ ({b} : Set α)).ncard : ℤ) = 1 := by exact (Parley.Items.Stdlib.Counting.mun_card_remove (X := V) (a := b) s2 (k := (1 : ℤ)) (by norm_num) s1)
     -- 4. obtain a: mun:card-nonempty X := V ∖ {b}, k := 0, from 3
-    obtain ⟨a, s4, _⟩ := (Parley.Items.Stdlib.Counting.mun_card_nonempty (X := V \ ({b} : Set α)) (k := (0 : ℤ)) (by norm_num) (by simpa only [zero_add, Int.cast_zero] using s3))
+    obtain ⟨a, s4, _⟩ := (Parley.Stdlib.Counting.CardNonempty.card_nonempty (X := V \ ({b} : Set α)) (k := (0 : ℤ)) (by norm_num) (by simpa only [zero_add, Int.cast_zero] using s3))
     -- 5. mun:remove-member u := a, Y := V, a := b, from 4
     have s5a : a ∈ V := by exact (((Parley.Items.Stdlib.Sets.mun_remove_member (Y := V) (a := b) (u := a))).mp s4).1
     have s5b : ¬ a = b := by exact (((Parley.Items.Stdlib.Sets.mun_remove_member (Y := V) (a := b) (u := a))).mp s4).2

@@ -432,29 +432,7 @@ above and from 0, `{n : ℤ | 0 < n}` and `{n : ℤ | 0 ≤ n}`, so that a map f
 them into ℤ, or a set of them an integer is said to be in, has one type in and
 out; a letter of ℕ stays a natural number, cast up where it meets them.
 
-A count is a natural number, `A.ncard`, where the lines in scope show its set
-finite, and otherwise `Set.encard`, in ℕ∞, as set.mm's ♯ counts an infinite
-set as ∞; a set has one count form in each theorem. A set is finite where a
-hypothesis, or a line in scope in words (`A is finite`, `B ⊆ A` of a finite
-A), says so, and where it is ∅, listed, a range, or made by ∖, ∩, ∪, 𝒫,
-{x ∈ A : …} or {E(s) : s ∈ A} from finite sets. A count given as a number
-the page shows positive, |Y| = 2 or |Y| = n of an n ∈ ℕ, makes its set
-finite, in its own line and the lines after it: `Y.ncard = 2` holds of no
-infinite set, whose `ncard` is 0. A count given as a number that may be 0,
-|Y| = m, makes its set finite for the lines after it too, since
-`Y.encard = m` says Y has m elements; the line itself is written in ℕ∞,
-`Y.encard = m`, since `Y.ncard = 0` holds of every infinite set too. A
-citation whose item counts a set in the other form converts it: each count in
-ℕ∞ of a finite set is taken to its count in ℕ by `Set.Finite.cast_ncard_eq`,
-then `exact_mod_cast`. Where a set is not finite by these, a
-relation that computes with its count is not written. A step that computes by a
-ring or an order (`algebra`, `arithmetic`, `inequalities`) first takes each
-line it cites that counts a finite set in ℕ∞ to the integers: the count
-rewritten by `Set.Finite.cast_ncard_eq`, the equation read in ℕ
-(`norm_cast`) and said of integers (`zify`). A calculation worked in a wider
-field than its claim, whose terms count a set built by a condition, is built
-as written and met with the claim by `exact_mod_cast`, since `qify` and
-`rify` would rewrite the condition under its binder. A property, `let P be a property of the elements of X`, is
+A property, `let P be a property of the elements of X`, is
 `(P : α → Prop)` and P(t) is `P t`; a citation gives it `fun t => …`. A group
 is `{G : Type*} [Group G]`, its operation `*`, its identity `1`; a polynomial
 is a function from ℂ to ℂ among the bridges' polynomials. One with integer
@@ -506,6 +484,55 @@ page that says one exists, and the build fails on it.
 f(x, y) of a function on pairs is `f (x, y)`, each coordinate at the type
 f's domain gives it. Σ(d ∈ ℕ : d divides n) d is the sum over the set the
 condition makes, `∑ᶠ d ∈ {d : ℤ | 0 < d ∧ d ∣ n}, d`.
+
+### Counts: `ncard` and `encard`
+
+Lean has two counts of a set, and the build writes |A| as one of them:
+
+- `A.ncard`, a natural number, where the lines in scope show A finite;
+- `A.encard`, in ℕ∞, otherwise, as set.mm's ♯ counts an infinite set as ∞.
+
+The two differ on an infinite set: its `ncard` is 0 and its `encard` is ∞.
+So `Y.ncard = 0` would hold of every infinite set, and a count is written in
+ℕ only where nothing infinite could satisfy the line. A set has one count
+form in each theorem.
+
+**When a set is finite.** A set is finite where a hypothesis or a line in
+scope says so in words (`A is finite`, `B ⊆ A` of a finite A). It is also
+finite where it is ∅, listed, a range, or made by ∖, ∩, ∪, 𝒫, {x ∈ A : …} or
+{E(s) : s ∈ A} from finite sets. A count given as a number the page shows is
+at least 1, |Y| = 2 or |Y| = k + 1 of a k ∈ ℕ₀, makes its set finite in its
+own line and the lines after it. Such a line is written in ℕ,
+`(Y.ncard : ℤ) = k + 1`, since no infinite set satisfies it. A count given as
+a number that may be 0, |Y| = m, makes its set finite for the lines after it
+only. The line itself is written in ℕ∞, `Y.encard = m`.
+
+**Why the set is finite, as Lean proves it.** The proof is written from the
+reason the checker records (`citing::finite::FiniteBy`):
+
+- a line saying so, by its name;
+- a part of a finite set, by `.subset`;
+- a set made from finite ones, by Mathlib's lemma for how it is made;
+- a count at least 1, by `Set.finite_of_ncard_ne_zero`, with the number above
+  0 as the checker's bounds rule reads it (`citing::bounds::least`). Where the
+  number is in ℕ, that is the membership rule. Otherwise it is `linarith
+  only` over each letter's lower bound: `0 < k + 1` from `0 ≤ k`.
+
+**Where the two forms meet.** An item states each count in the form its own
+lines give: `mun:stdlib/counting/card-positive` says nothing of X being
+finite, so it asks `0 < X.encard`. A proof that cites it for a set it has
+shown finite holds `0 < X.ncard`. Each count in ℕ∞ of a finite set is taken
+to its count in ℕ by `Set.Finite.cast_ncard_eq`, then `exact_mod_cast`. This
+applies to what a citation concludes and to what it asks. A step that
+computes by a ring or an order (`algebra`, `arithmetic`, `inequalities`)
+first takes each line it cites that counts a finite set in ℕ∞ to the
+integers. The count is rewritten by `Set.Finite.cast_ncard_eq`, the equation
+read in ℕ (`norm_cast`), and said of integers (`zify`). A calculation worked
+in a wider field than its claim, whose terms count a set built by a
+condition, is built as written and met with the claim by `exact_mod_cast`,
+since `qify` and `rify` would rewrite the condition under its binder. Where a
+set is not shown finite by these, a relation that computes with its count is
+not written.
 
 ## Graphs
 

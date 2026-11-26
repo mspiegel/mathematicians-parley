@@ -3,6 +3,8 @@
 use std::mem;
 
 use super::*;
+use crate::corpus::Intro;
+use crate::notations;
 use crate::rules::System;
 
 impl<'a> Elaborator<'a> {
@@ -556,29 +558,6 @@ impl<'a> Elaborator<'a> {
 
     // --- facts the text never writes ------------------------------------
 
-    /// `wanted` from the declared lemmas, or said another way. Every lemma is
-    /// tried as it is written before any is read backwards, so that a
-    /// biconditional turned round never stands in for one that says what is
-    /// wanted outright.
-    pub(super) fn searched(
-        &mut self,
-        wanted: &Term,
-        scope: &Rpn,
-        facts: &Facts,
-        depth: i32,
-    ) -> Checked<Option<Proof>> {
-        for backwards in [false, true] {
-            for lemma in self.declared(wanted, backwards) {
-                if let Some(found) =
-                    self.fits(&lemma, wanted, scope, facts, depth, backwards)?
-                {
-                    return Ok(Some(found));
-                }
-            }
-        }
-        self.said_otherwise(wanted, scope, facts, depth)
-    }
-
     /// `settle`, and where that declines, the claim with its identity
     /// elements dropped settled and carried back to it (`tidied`): k·N + 0 = A
     /// from a line saying k·N = A (`SYNTAX.md`, "An identity element goes
@@ -673,33 +652,50 @@ impl<'a> Elaborator<'a> {
         let (set, at): (Option<String>, Option<String>) =
             match (head, wanted.children()) {
                 ("wcel", [_, set]) => match (set.label(), set.children()) {
-                    (Some("cfv"), [x, y]) => {
-                        let (x, y) = (self.rpn(x), self.rpn(y));
-                        match (x.alone(), y.alone()) {
-                            (_, Some(f)) if f == "cuz" => {
-                                (Some(f.to_string()), x.alone().map(str::to_string))
-                            }
-                            (Some(f), _) if f == "cuz" => {
-                                (Some(f.to_string()), y.alone().map(str::to_string))
-                            }
-                            _ => (Some("cfv".to_string()), None),
-                        }
-                    }
+                    (Some("cfv"), _) => self.applied_key(set),
+                    // A set an operation makes keys by the operation, the
+                    // range {a, …, b} by `cfz`, the maps from A to B by
+                    // `cmap`.
+                    (Some("co"), [_, _, op]) => (op.label().map(str::to_string), None),
                     (label, _) => (label.map(str::to_string), None),
                 },
+                // A subset keys by the set it is inside, a group's base
+                // set of `H ⊆ Base(G)`.
+                ("wss", [_, whole]) => self.applied_key(whole),
                 // A disequality keys by its right side, the empty set of
                 // `S ≠ ∅`.
                 ("wne", [_, right]) => (right.label().map(str::to_string), None),
-                // A relation keys by the relation, ≤ of `e ≤ 0`.
-                ("wbr", [_, _, relation]) => {
-                    (relation.label().map(str::to_string), None)
-                }
+                // A relation keys by the relation, ≤ of `e ≤ 0`, with its
+                // left side where that is one token, the 1 of `1 ≤ n`.
+                ("wbr", [left, _, relation]) => (
+                    relation.label().map(str::to_string),
+                    self.rpn(left).alone().map(str::to_string),
+                ),
+                // A negation and an equation key by what they are of: an
+                // "and" denied, two pairs said equal.
+                ("wn", [inner]) => (inner.label().map(str::to_string), None),
+                ("wceq", [left, _]) => (left.label().map(str::to_string), None),
                 _ => (None, None),
             };
+        // A member keys by what it applies: the operation of `a ∘ b`, the
+        // function of `f(a)`, else its head.
+        let member: Option<String> = match (head, wanted.children()) {
+            ("wcel", [member, _]) => match (member.label(), member.children()) {
+                (Some("co"), [_, _, op]) => op.label().map(str::to_string),
+                (Some("cfv"), kids) => kids
+                    .iter()
+                    .find(|k| k.variable().is_none() && k.children().is_empty())
+                    .and_then(|k| k.label())
+                    .map(str::to_string),
+                (label, _) => label.map(str::to_string),
+            },
+            _ => None,
+        };
         let row = rules::PHRASINGS.iter().find(|row| {
             row.wants == head
                 && row.set.is_none_or(|s| set.as_deref() == Some(s))
                 && row.at.is_none_or(|a| at.as_deref() == Some(a))
+                && row.member.is_none_or(|m| member.as_deref() == Some(m))
         });
         let Some(row) = row else {
             return Ok(None);
@@ -707,11 +703,142 @@ impl<'a> Elaborator<'a> {
         self.fits(row.lemma, wanted, scope, facts, depth, row.backwards)
     }
 
+    /// The key a set applied to an argument gives `rephrased`: the name of
+    /// the function set.mm applies, ℤ≥ or a group's base set, with its
+    /// argument where that is one token, `c1` of ℤ≥1. Any other term keys
+    /// by its head alone.
+    fn applied_key(&self, t: &Term) -> (Option<String>, Option<String>) {
+        const NAMED: [&str; 2] = ["cuz", "cbs"];
+        if let (Some("cfv"), [x, y]) = (t.label(), t.children()) {
+            let (x, y) = (self.rpn(x), self.rpn(y));
+            for (f, arg) in [(&y, &x), (&x, &y)] {
+                if let Some(f) = f.alone().filter(|f| NAMED.contains(f)) {
+                    return (Some(f.to_string()), arg.alone().map(str::to_string));
+                }
+            }
+        }
+        (t.label().map(str::to_string), None)
+    }
+
+    /// ( scope -> x ∈ W ) for a letter its `let` puts in W with points taken
+    /// out, `let x ∈ V ∖ {v(0)}`: a member of a difference is a member of
+    /// the set taken from (`eldifi`), as the checker reads such a `let` to
+    /// put x in V. None where `wanted` is no such membership.
+    fn let_outside_removed(
+        &mut self,
+        wanted: &Term,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let (Some("wcel"), [x, whole]) = (wanted.label(), wanted.children()) else {
+            return Ok(None);
+        };
+        let x_rpn = self.rpn(x);
+        let Some(name) = self
+            .names
+            .iter()
+            .find(|(_, k)| **k == x_rpn)
+            .map(|(n, _)| n.clone())
+        else {
+            return Ok(None);
+        };
+        // The theorem's own `let` of the letter, `let x ∈ V ∖ {v(0)}`.
+        let lets: Vec<String> = self
+            .thm
+            .hypotheses
+            .iter()
+            .filter(|h| h.kind == Intro::Let)
+            .filter_map(|h| h.label.clone())
+            .collect();
+        let mut found = None;
+        for label in lets {
+            for node in self.line_sentences(&label, &self.lines.clone()) {
+                if node.leftmost().text == *name
+                    && node.notation() == notations::MEMBERSHIP
+                {
+                    found = Some(self.term(&node)?);
+                }
+            }
+        }
+        let Some(claim) = found else {
+            return Ok(None);
+        };
+        let set = self.rpn(&self.to_term(&claim).children()[1]);
+        let removed = self.to_term(&set);
+        let (Some("cdif"), [from, out]) = (removed.label(), removed.children()) else {
+            return Ok(None);
+        };
+        let whole_rpn = self.rpn(whole);
+        if self.rpn(from) != whole_rpn {
+            return Ok(None);
+        }
+        let Some(held) = self.held(facts, &claim, scope)? else {
+            return Ok(None);
+        };
+        let out = self.rpn(out);
+        let law = self.b.ap(
+            "eldifi",
+            &binds! {"A" => &x_rpn, "B" => &whole_rpn, "C" => &out},
+            &[],
+        );
+        Ok(Some(
+            pf!(self.b; scope, t!(&x_rpn, &set, "wcel"), t!(&x_rpn, &whole_rpn, "wcel"), held, law, "syl"),
+        ))
+    }
+
+    /// ( scope -> ( N − x ) ∈ ℕ₀ ) for `said`, N − x, where the scope is the
+    /// frame a sum's lemma asks its term in, ( ph /\ x ∈ {M, …, N} ): the
+    /// end of a range less a member of it is no less than 0 (`fznn0sub`),
+    /// as the exponent (m + 1) − a of a term at a ∈ {0, …, m + 1} is. None
+    /// where `said` or the scope is no such thing.
+    pub(in crate::elab) fn end_less_index(
+        &mut self,
+        said: &Rpn,
+        scope: &Rpn,
+    ) -> Checked<Option<Proof>> {
+        let difference = self.to_term(said);
+        let (Some("co"), [end, x, op]) = (difference.label(), difference.children())
+        else {
+            return Ok(None);
+        };
+        if op.label() != Some("cmin") {
+            return Ok(None);
+        }
+        let frame = self.to_term(scope);
+        let (Some("wa"), [outer, ranged]) = (frame.label(), frame.children()) else {
+            return Ok(None);
+        };
+        let (Some("wcel"), [member, range]) = (ranged.label(), ranged.children())
+        else {
+            return Ok(None);
+        };
+        let (Some("co"), [start, range_end, fz]) = (range.label(), range.children())
+        else {
+            return Ok(None);
+        };
+        if fz.label() != Some("cfz")
+            || self.rpn(member) != self.rpn(x)
+            || self.rpn(range_end) != self.rpn(end)
+        {
+            return Ok(None);
+        }
+        let (k, m, n) = (self.rpn(x), self.rpn(start), self.rpn(end));
+        let held = pf!(self.b; self.rpn(outer), self.rpn(ranged), "simpr");
+        let law = self
+            .b
+            .ap("fznn0sub", &binds! {"K" => &k, "M" => &m, "N" => &n}, &[]);
+        Ok(Some(
+            pf!(self.b; scope, self.rpn(ranged), t!(said, "cn0", "wcel"), held, law, "syl"),
+        ))
+    }
+
     /// ( scope -> x ∈ system ) for the index x of a sum, where the scope is
     /// ( ph /\ x ∈ {a, …, b} ), the frame a sum's lemma asks its term in:
     /// the range puts its member in the system it lies in, as the one
     /// membership rule reads a sum's index (`once::index_system`,
-    /// `rules::RANGE_WITHIN`). None where the scope is no such frame.
+    /// `rules::RANGE_WITHIN`). A letter bound over a number system with
+    /// points taken out, x ∈ ℝ ∖ {0}, is in that system. None where the
+    /// scope is no such frame.
     fn index_in_system(
         &mut self,
         wanted: &Term,
@@ -739,11 +866,74 @@ impl<'a> Elaborator<'a> {
             return Ok(None);
         }
         let range_rpn = self.rpn(range);
+        let held = pf!(self.b; self.rpn(outer), self.rpn(ranged), "simpr");
+        let system_rpn = self.rpn(system);
+        // A number system with points taken out, ℝ ∖ {0}: its members are
+        // in the system (`eldifi`), as the checker reads `x ∈ V ∖ {v}`.
+        if let (Some("cdif"), [whole, out]) = (range.label(), range.children()) {
+            let Some(inside) = whole
+                .label()
+                .filter(|w| lookup(rules::SYSTEMS, w).is_some())
+            else {
+                return Ok(None);
+            };
+            let (whole_rpn, out_rpn) = (self.rpn(whole), self.rpn(out));
+            let law = self.b.ap(
+                "eldifi",
+                &binds! {"A" => &x_rpn, "B" => &whole_rpn, "C" => &out_rpn},
+                &[],
+            );
+            let within = pf!(self.b; scope, t!(&x_rpn, &range_rpn, "wcel"), t!(&x_rpn, &whole_rpn, "wcel"), held, law, "syl");
+            return Ok(self
+                .carried_within(&x_rpn, inside, &system_rpn, within, scope)?
+                .built());
+        }
+        // The integers from M on, the index of a series: from 1 they are ℕ
+        // (`elnnuz`), from 0 ℕ₀ (`elnn0uz`), and otherwise integers
+        // (`eluzelz`).
+        if let (Some(f), at) = self.applied_key(range) {
+            if f == "cuz" {
+                let within = |inside: &str| t!(&x_rpn, inside, "wcel");
+                let at_range = t!(&x_rpn, &range_rpn, "wcel");
+                let (inside, made) = match at.as_deref() {
+                    Some(start @ ("c1" | "cc0")) => {
+                        let (inside, lemma) = match start {
+                            "c1" => ("cn", "elnnuz"),
+                            _ => ("cn0", "elnn0uz"),
+                        };
+                        let law = self.b.ap(lemma, &binds! {"N" => &x_rpn}, &[]);
+                        let made = self.b.ap(
+                            "sylibr",
+                            &binds! {"ph" => scope, "ps" => &at_range, "ch" => within(inside)},
+                            &[&held, &law],
+                        );
+                        (inside, made)
+                    }
+                    _ => {
+                        let start = self.rpn(&range.children()[0]);
+                        let start = match start.alone() {
+                            Some("cuz") => self.rpn(&range.children()[1]),
+                            _ => start,
+                        };
+                        let law = self.b.ap(
+                            "eluzelz",
+                            &binds! {"N" => &x_rpn, "M" => &start},
+                            &[],
+                        );
+                        (
+                            "cz",
+                            pf!(self.b; scope, at_range, within("cz"), held, law, "syl"),
+                        )
+                    }
+                };
+                return Ok(self
+                    .carried_within(&x_rpn, inside, &system_rpn, made, scope)?
+                    .built());
+            }
+        }
         let Some((inside, lemma)) = self.range_system(&range_rpn) else {
             return Ok(None);
         };
-        let held = pf!(self.b; self.rpn(outer), self.rpn(ranged), "simpr");
-        let system_rpn = self.rpn(system);
         Ok(self
             .out_of_range(&x_rpn, &range_rpn, inside, lemma, held, &system_rpn, scope)?
             .built())
@@ -787,6 +977,20 @@ impl<'a> Elaborator<'a> {
         }
         if let Some(p) = self.index_in_system(wanted, scope)? {
             return Ok(Built(p));
+        }
+        if let Some(p) = self.let_outside_removed(wanted, scope, facts)? {
+            return Ok(Built(p));
+        }
+        // A function's type, F : A → B, as the line the record types F with
+        // writes it, one saying F is one-to-one or onto among them.
+        if let (Some("wf"), [_, _, f]) = (wanted.label(), wanted.children()) {
+            if let Built(Some((typed, p))) =
+                self.recorded_type(&self.rpn(f), scope, facts)?
+            {
+                if typed == self.rpn(wanted) {
+                    return Ok(Built(p));
+                }
+            }
         }
         // No label where the wanted claim is a letter, which no route below
         // that asks what it is built from reads.
@@ -949,15 +1153,6 @@ impl<'a> Elaborator<'a> {
                 return Ok(made);
             }
         }
-        if label.is_some_and(|l| lookup(rules::BOUND, l).is_some()) {
-            // A `define` and a `proof` block may write the same letter, and one of
-            // them is renamed so that they do not collide: the same line.
-            for (said, proof) in facts.entries() {
-                if let Some(spelt) = self.respelt(&proof, &said, &rpn, scope)? {
-                    return Ok(Built(spelt));
-                }
-            }
-        }
         if let Some(p) = self.held_rebound(facts, &rpn, scope)? {
             return Ok(Built(p));
         }
@@ -987,16 +1182,7 @@ impl<'a> Elaborator<'a> {
                     false,
                 );
                 self.in_family -= 1;
-                let made = made?;
-                if !made.is_declined() {
-                    return Ok(made);
-                }
-                // A line may say it whole over another letter.
-                let respelt = self.fact_respelt(wanted, scope, facts)?;
-                return Ok(match respelt {
-                    Some(p) => Built(p),
-                    None => made,
-                });
+                return made;
             }
             if label == Some("wf") && !self.map_types_off {
                 if let Some(found) = self.map_into(wanted, scope, facts, depth)? {
@@ -1007,9 +1193,6 @@ impl<'a> Elaborator<'a> {
                 return Ok(Built(found));
             }
             if let Some(found) = self.rephrased(wanted, scope, facts, depth)? {
-                return Ok(Built(found));
-            }
-            if let Some(found) = self.searched(wanted, scope, facts, depth)? {
                 return Ok(Built(found));
             }
             let found = self.rewritten(wanted, scope, facts, depth)?;
