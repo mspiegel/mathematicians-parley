@@ -655,22 +655,36 @@ impl<'a> Elaborator<'a> {
         let said = held.claim;
         if said != goal {
             let number = last.strip_suffix(" by").unwrap_or(&last);
-            let meetings = self
+            let line = self
                 .thm
                 .steps
                 .iter()
                 .find(|s| number_of(s) == number)
-                .and_then(|s| self.checked.ends_met.get(&s.just.line))
+                .map(|s| s.just.line);
+            // set.mm states the conclusion with its defines written out, so
+            // the last step meets it as the record has it written out
+            // (`ends_written_out`), where the statement writes one out.
+            let meetings = line
+                .and_then(|l| {
+                    self.checked
+                        .ends_written_out
+                        .get(&l)
+                        .or_else(|| self.checked.ends_met.get(&l))
+                })
                 .cloned();
-            let Some(meetings) = meetings else {
+            let (Some(line), Some(meetings)) = (line, meetings) else {
                 return Err(self.unreached(
                     self.thm.line,
                     "the checker recorded no meeting of the last step with the statement",
                 ));
             };
-            proof = match self
-                .ended_as_met(&said, proof, &goal, &meetings, &scope, &facts)?
-            {
+            // A define the statement writes out is read at its argument in
+            // the domain the checker recorded at the last step, where it read
+            // the define out (`formulas::proof_end_read`).
+            let carried = self.holding_reason(line, |me| {
+                me.ended_as_met(&said, proof, &goal, &meetings, &scope, &facts)
+            });
+            proof = match carried? {
                 Some(p) => p,
                 None => {
                     return Err(self.defect(

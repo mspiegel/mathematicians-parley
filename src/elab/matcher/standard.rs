@@ -17,6 +17,41 @@ enum Written {
     Proved(Proof),
 }
 
+/// Whether a define may be read at its argument where two terms are
+/// carried one to the other (`written_out_across`).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Reads {
+    /// None: the two differ only in how the build spells them.
+    None,
+    /// Where the checker read one out (`Meeting::unfolded`).
+    Recorded,
+    /// Where the checker read one out, and with identity elements dropped
+    /// where it dropped them (`Meeting::identities`).
+    RecordedDropping,
+}
+
+/// The two ends `written_out_across` carries between, each as given and as
+/// the build spells it plainly.
+#[derive(Clone, Copy)]
+struct Ends<'t> {
+    given: &'t Term,
+    given_read: &'t Term,
+    want: &'t Term,
+    want_read: &'t Term,
+}
+
+/// One reading of a map applied as its rule at the argument
+/// (`Row::ReadOut`).
+struct MapRead {
+    /// The map applied.
+    applied: Term,
+    /// Its rule at the argument, as the map's body gives it.
+    body: Term,
+    /// The body with the build's names written out and its plain rules made
+    /// (`Row::Plainly`), which the next reading reads or the other side is.
+    spelt: Term,
+}
+
 impl<'a> Elaborator<'a> {
     /// A map's rule with every setvar it binds, but the map's own, renamed to
     /// letters nothing holds when it is first asked for: one spelling per
@@ -520,37 +555,43 @@ impl<'a> Elaborator<'a> {
         where_: &Rpn,
         held: &Facts,
     ) -> Checked<Option<Route<Proof>>> {
-        let (a, b) = (self.rpn(one), self.rpn(other));
-        if a == b {
+        if self.rpn(one) == self.rpn(other) {
             return Ok(None);
         }
-        // Two the build gave other setvars for one bound letter, renamed
-        // where they bind it.
-        if self.rebound(&a, &b) {
-            let wff = self.is_wff(one);
-            let renamed = match wff {
-                true => self.renamed_apart(one, other)?,
-                false => self.class_renamed(one, other)?,
-            };
-            if let Some(renamed) = renamed {
-                let join = if wff { "wb" } else { "wceq" };
-                return Ok(Some(Built(
-                    pf!(self.b; t!(a, b, join), where_, renamed, "a1i"),
-                )));
-            }
+        if let Some(renamed) = self.closed_renamed(one, other, where_)? {
+            return Ok(Some(renamed));
         }
+        let row = Row::WrittenOut;
         if let Some((how, body)) = self.written_out_once(one, where_, held)? {
             return Ok(Some(
-                self.written_out_from(one, &how, &body, other, where_, held)?,
+                self.written_out_from(one, &how, &body, other, &row, where_, held)?,
             ));
         }
         let Some((how, body)) = self.written_out_once(other, where_, held)? else {
             return Ok(None);
         };
-        let back = match self.written_out_from(other, &how, &body, one, where_, held)? {
-            Built(p) => p,
-            declined => return Ok(Some(declined)),
-        };
+        self.written_out_back(one, other, &how, &body, &row, where_, held)
+    }
+
+    /// `closed_written_out`'s second way: `other` written out once as
+    /// `body`, carried to `one` by `row`, and turned round. ( where -> one
+    /// <-> other ), or `=`.
+    #[allow(clippy::too_many_arguments)]
+    fn written_out_back(
+        &mut self,
+        one: &Term,
+        other: &Term,
+        how: &Written,
+        body: &Term,
+        row: &Row,
+        where_: &Rpn,
+        held: &Facts,
+    ) -> Checked<Option<Route<Proof>>> {
+        let back =
+            match self.written_out_from(other, how, body, one, row, where_, held)? {
+                Built(p) => p,
+                declined => return Ok(Some(declined)),
+            };
         let (a, b) = (self.rpn(one), self.rpn(other));
         let turn = if self.is_wff(one) { "bicomd" } else { "eqcomd" };
         let binds = match self.is_wff(one) {
@@ -560,11 +601,289 @@ impl<'a> Elaborator<'a> {
         Ok(Some(Built(self.b.ap(turn, &binds, &[&back]))))
     }
 
+    /// ( where -> one <-> other ), or `=`, of two the build gave other
+    /// setvars for one bound letter, renamed where they bind it. None where
+    /// they differ otherwise.
+    pub(super) fn closed_renamed(
+        &mut self,
+        one: &Term,
+        other: &Term,
+        where_: &Rpn,
+    ) -> Checked<Option<Route<Proof>>> {
+        let (a, b) = (self.rpn(one), self.rpn(other));
+        if a == b || !self.rebound(&a, &b) {
+            return Ok(None);
+        }
+        let wff = self.is_wff(one);
+        let renamed = match wff {
+            true => self.renamed_apart(one, other)?,
+            false => self.class_renamed(one, other)?,
+        };
+        let join = if wff { "wb" } else { "wceq" };
+        Ok(renamed
+            .map(|renamed| Built(pf!(self.b; t!(a, b, join), where_, renamed, "a1i"))))
+    }
+
+    /// ( where -> one <-> other ), or `=`, where one of the two is the other
+    /// as the build spells it (`Row::Plainly`): a defined name as its body,
+    /// or a rule of `rules::STANDARD` that asks nothing, at this place.
+    /// None where neither is, so the walk goes a level in.
+    pub(super) fn closed_plainly(
+        &mut self,
+        one: &Term,
+        other: &Term,
+        where_: &Rpn,
+        held: &Facts,
+    ) -> Checked<Option<Route<Proof>>> {
+        if self.rpn(one) == self.rpn(other) {
+            return Ok(None);
+        }
+        let row = Row::Plainly;
+        if let Some((how, body)) = self.plainly_once(one, where_, held)? {
+            return Ok(Some(
+                self.written_out_from(one, &how, &body, other, &row, where_, held)?,
+            ));
+        }
+        let Some((how, body)) = self.plainly_once(other, where_, held)? else {
+            return Ok(None);
+        };
+        self.written_out_back(one, other, &how, &body, &row, where_, held)
+    }
+
+    /// How `term` is spelt otherwise by the build at its head, and the
+    /// spelling: a defined name as its body, or a rule of `rules::STANDARD`,
+    /// one that asks nothing or one whose asks the record gives
+    /// (`asking_rule`). None for anything else, a map applied among it.
+    fn plainly_once(
+        &mut self,
+        term: &Term,
+        where_: &Rpn,
+        held: &Facts,
+    ) -> Checked<Option<(Written, Term)>> {
+        if let Some(body) = self.named_body(term, &self.binding.clone()) {
+            return Ok(Some((Written::By(How::Defined), body)));
+        }
+        if let Some((how, body)) = self.plain_rule(term) {
+            return Ok(Some((Written::By(how), body)));
+        }
+        Ok(self
+            .asking_rule(term, where_, held)?
+            .map(|(body, proof)| (Written::Proved(proof), body)))
+    }
+
+    /// ( where -> one = other ) where one of the two is a map applied whose
+    /// rule at the argument, read once or again at the same place
+    /// (`reading_toward`), is the other at its head, and the rest is walked
+    /// the same way (`Row::ReadOut`): a define the checker read out here,
+    /// its argument in its domain as the record says. None where the two
+    /// are one map applied, or neither reads as the other at its head, so
+    /// the walk goes a level in.
+    pub(super) fn closed_read_out(
+        &mut self,
+        one: &Term,
+        other: &Term,
+        only: Option<&[Rpn]>,
+        where_: &Rpn,
+        held: &Facts,
+    ) -> Checked<Option<Route<Proof>>> {
+        if self.rpn(one) == self.rpn(other) || self.heads_alike(one, other) {
+            return Ok(None);
+        }
+        if let Some(reads) = self.reading_toward(one, other, only) {
+            return Ok(Some(
+                self.read_and_walked(one, &reads, other, only, where_, held)?,
+            ));
+        }
+        let Some(reads) = self.reading_toward(other, one, only) else {
+            return Ok(None);
+        };
+        let back = match self.read_and_walked(other, &reads, one, only, where_, held)? {
+            Built(p) => p,
+            declined => return Ok(Some(declined)),
+        };
+        let (a, b) = (self.rpn(one), self.rpn(other));
+        Ok(Some(Built(self.b.ap(
+            "eqcomd",
+            &binds! {"ph" => where_, "A" => &b, "B" => &a},
+            &[&back],
+        ))))
+    }
+
+    /// Whether two terms have one head: one constructor, and where it wraps
+    /// an operation or a function (`rules::WRAPS`), the same one. Two such
+    /// differ inside, where the walk goes.
+    fn heads_alike(&self, one: &Term, other: &Term) -> bool {
+        let Some(label) = one.label() else {
+            return false;
+        };
+        if other.label() != Some(label)
+            || one.children().len() != other.children().len()
+        {
+            return false;
+        }
+        if !rules::WRAPS.contains(&label) {
+            return true;
+        }
+        let last = one.children().len() - 1;
+        self.rpn(&one.children()[last]) == self.rpn(&other.children()[last])
+    }
+
+    /// Each map applied `term` reads as in turn, its rule at the argument
+    /// with the build's names written out, until it has `other`'s head
+    /// (`heads_alike`) or is `other` but for the letters the two bind: the
+    /// map applied that each reading reads, and what it reads as. None where
+    /// no reading at this place reaches `other`'s head, or a map it would
+    /// read is not among `only`.
+    fn reading_toward(
+        &mut self,
+        term: &Term,
+        other: &Term,
+        only: Option<&[Rpn]>,
+    ) -> Option<Vec<MapRead>> {
+        let want = self.rpn(other);
+        let mut reads = Vec::new();
+        let mut at = term.clone();
+        // A define's rule names other defines, each read again where the
+        // checker read it out at the same place: q(j) as F(2j − 1) and that
+        // as F's rule. Each reading is a define the page names, so their
+        // number is bounded by the defines in scope.
+        for _ in 0..=self.definitions.len() {
+            if let Some(only) = only {
+                let map = self
+                    .applied_map(&at)
+                    .or_else(|| self.applied_map_of_two(&at))?;
+                if !only.contains(&self.rpn(&map)) {
+                    return None;
+                }
+            }
+            let body = self.applied_body(&at)?;
+            let spelt = self.names_out(&body);
+            let spelt = self.plainly_written(&spelt);
+            reads.push(MapRead {
+                applied: at,
+                body,
+                spelt: spelt.clone(),
+            });
+            let spelt_rpn = self.rpn(&spelt);
+            if spelt_rpn == want
+                || self.rebound(&spelt_rpn, &want)
+                || self.heads_alike(&spelt, other)
+            {
+                return Some(reads);
+            }
+            at = spelt;
+        }
+        None
+    }
+
+    /// ( where -> term = other ) by each reading in turn (`read_chain`),
+    /// and the last reading's spelling walked to `other` with defines read
+    /// out where they still differ, letters renamed, and holes in no order
+    /// put in order.
+    fn read_and_walked(
+        &mut self,
+        term: &Term,
+        reads: &[MapRead],
+        other: &Term,
+        only: Option<&[Rpn]>,
+        where_: &Rpn,
+        held: &Facts,
+    ) -> Checked<Route<Proof>> {
+        let Some(last) = reads.last().map(|r| r.spelt.clone()) else {
+            return Ok(Route::no("nothing was read"));
+        };
+        let read = take!(self.read_chain(term, reads, where_, held)?);
+        if self.rpn(&last) == self.rpn(other) {
+            return Ok(Built(read));
+        }
+        let rest = take!(self.congruence(
+            &last,
+            other,
+            where_,
+            held,
+            None,
+            &Leaf::Rows(vec![
+                Row::ReadOut {
+                    only: only.map(<[Rpn]>::to_vec),
+                },
+                Row::Renamed,
+                Row::InNoOrder,
+                Row::Plainly,
+            ]),
+        )?);
+        Ok(Built(self.chained(
+            where_,
+            &[
+                ChainLink {
+                    from: term.clone(),
+                    to: last.clone(),
+                    proof: read,
+                },
+                ChainLink {
+                    from: last,
+                    to: other.clone(),
+                    proof: rest,
+                },
+            ],
+        )))
+    }
+
+    /// ( where -> term = the last reading's spelling ) by each reading in
+    /// turn: the map applied as its rule at the argument (`How::Applied`),
+    /// and that as the build spells it (`Row::Plainly`).
+    fn read_chain(
+        &mut self,
+        term: &Term,
+        reads: &[MapRead],
+        where_: &Rpn,
+        held: &Facts,
+    ) -> Checked<Route<Proof>> {
+        let mut links = Vec::new();
+        for read in reads {
+            let proof = take!(self.standard_proof(
+                &read.applied,
+                &How::Applied,
+                &read.body,
+                where_,
+                held
+            )?);
+            links.push(ChainLink {
+                from: read.applied.clone(),
+                to: read.body.clone(),
+                proof,
+            });
+            if self.rpn(&read.body) != self.rpn(&read.spelt) {
+                let proof = take!(self.congruence(
+                    &read.body,
+                    &read.spelt,
+                    where_,
+                    held,
+                    None,
+                    &Leaf::Rows(vec![Row::Plainly]),
+                )?);
+                links.push(ChainLink {
+                    from: read.body.clone(),
+                    to: read.spelt.clone(),
+                    proof,
+                });
+            }
+        }
+        debug_assert!(links
+            .first()
+            .is_some_and(|l| self.rpn(&l.from) == self.rpn(term)));
+        Ok(Built(match links.as_slice() {
+            [one] => one.proof.clone(),
+            _ => self.chained(where_, &links),
+        }))
+    }
+
     /// ( scope -> given <-> want ), or `=`, of two that are one claim but
-    /// for the definitions the build writes out and the setvars it gave
-    /// their bound letters: each written out in full (`read_out`) by its
-    /// definitions alone (`Row::WrittenOut`), and the two written-out
-    /// terms one up to a renaming of their bound letters.
+    /// for how the build spells them and the setvars it gave their bound
+    /// letters: each with its defined names written out and its plain rules
+    /// made (`Row::Plainly`), and the two one up to a renaming of their
+    /// bound letters and the order of holes a notation puts in no order. No
+    /// define is read at an argument: that is the checker's to do, where it
+    /// records it.
     pub(in crate::elab) fn written_out_alike(
         &mut self,
         given: &Term,
@@ -572,17 +891,66 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Route<Proof>> {
-        let given_read = self.read_out(given);
+        // A reason the checker reads with defines written out at their
+        // arguments (`CheckedTheorem::defines_read`) reads them out here.
+        let reads = match self.reason_defines.as_ref().is_some_and(|d| !d.is_empty()) {
+            true => Reads::Recorded,
+            false => Reads::None,
+        };
+        self.written_out_across(given, want, reads, scope, facts)
+    }
+
+    /// `written_out_alike` of two the checker met with defines read out
+    /// (`Meeting::unfolded`): where they still differ, a map applied is
+    /// read as its rule at the argument (`Row::ReadOut`).
+    pub(in crate::elab) fn written_out_read(
+        &mut self,
+        given: &Term,
+        want: &Term,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Proof>> {
+        self.written_out_across(given, want, Reads::Recorded, scope, facts)
+    }
+
+    /// `written_out_read`, with identity elements dropped where the two
+    /// still differ, for two the checker met with both (`Meeting::identities`).
+    pub(in crate::elab) fn written_out_read_dropping(
+        &mut self,
+        given: &Term,
+        want: &Term,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Proof>> {
+        self.written_out_across(given, want, Reads::RecordedDropping, scope, facts)
+    }
+
+    /// `written_out_alike`, with a define read at its argument where
+    /// `reads` says the checker read one out.
+    fn written_out_across(
+        &mut self,
+        given: &Term,
+        want: &Term,
+        reads: Reads,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Proof>> {
+        let given_read = self.names_out(given);
         let given_read = self.plainly_written(&given_read);
-        let want_read = self.read_out(want);
+        let want_read = self.names_out(want);
         let want_read = self.plainly_written(&want_read);
         // A body's letters are bound in what is compared, as `same_by`
         // reads them.
         let mut letters = self.letters_bound(&given_read);
         letters.extend(self.letters_bound(&want_read));
         let kept = mem::replace(&mut self.binding, letters);
-        let links =
-            self.written_out_links(given, &given_read, want, &want_read, scope, facts);
+        let ends = Ends {
+            given,
+            given_read: &given_read,
+            want,
+            want_read: &want_read,
+        };
+        let links = self.written_out_links(&ends, reads, scope, facts);
         self.binding = kept;
         let links = take!(links?);
         Ok(Built(match links.as_slice() {
@@ -617,7 +985,10 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
     ) -> Checked<Route<Proof>> {
         if !met.turned {
-            return self.written_out_alike(given, want, scope, facts);
+            return match met.reads_out() {
+                false => self.written_out_alike(given, want, scope, facts),
+                true => self.written_out_read(given, want, scope, facts),
+            };
         }
         let Some(turned) = self.turned_inside(given) else {
             return Ok(Route::no("met turned, and no equation stands to turn"));
@@ -633,7 +1004,10 @@ impl<'a> Elaborator<'a> {
         if self.rpn(&turned) == self.rpn(want) {
             return Ok(Built(first));
         }
-        let rest = take!(self.written_out_alike(&turned, want, scope, facts)?);
+        let rest = take!(match met.reads_out() {
+            false => self.written_out_alike(&turned, want, scope, facts)?,
+            true => self.written_out_read(&turned, want, scope, facts)?,
+        });
         Ok(Built(self.chained(
             scope,
             &[
@@ -1018,18 +1392,54 @@ impl<'a> Elaborator<'a> {
         None
     }
 
-    /// The links of `written_out_alike`: `given` to its writing out, that to
-    /// `want`'s by a renaming, and that back to `want`, each left out where
-    /// its two ends are one.
+    /// Each map `term` writes as a map, of one argument or two, into `out`:
+    /// not one a defined name stands for, which only the build's writing of
+    /// the name spells.
+    fn maps_written(&self, term: &Term, out: &mut Vec<Rpn>) {
+        if matches!(term.label(), Some("cmpt" | "cmpo")) {
+            let map = self.rpn(term);
+            if !out.contains(&map) {
+                out.push(map);
+            }
+        }
+        for kid in term.children() {
+            self.maps_written(kid, out);
+        }
+    }
+
+    /// The links of `written_out_across`: `given` to its writing out, that
+    /// to `want`'s by a renaming and the defines `reads` lets it read out,
+    /// and that back to `want`, each left out where its two ends are one.
     fn written_out_links(
         &mut self,
-        given: &Term,
-        given_read: &Term,
-        want: &Term,
-        want_read: &Term,
+        ends: &Ends,
+        reads: Reads,
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Route<Vec<ChainLink>>> {
+        let Ends {
+            given,
+            given_read,
+            want,
+            want_read,
+        } = *ends;
+        let mut middle = vec![Row::Renamed, Row::InNoOrder, Row::Plainly];
+        if reads == Reads::RecordedDropping {
+            middle.push(Row::Identity);
+        }
+        let only = match reads {
+            Reads::Recorded | Reads::RecordedDropping => None,
+            Reads::None => {
+                let mut written = Vec::new();
+                for term in [given, want] {
+                    self.maps_written(term, &mut written);
+                }
+                Some(written)
+            }
+        };
+        if only.as_ref().is_none_or(|maps| !maps.is_empty()) {
+            middle.insert(0, Row::ReadOut { only });
+        }
         let mut links = Vec::new();
         let wff = self.is_wff(given);
         if self.rpn(given) != self.rpn(given_read) {
@@ -1039,7 +1449,7 @@ impl<'a> Elaborator<'a> {
                 scope,
                 facts,
                 None,
-                &Leaf::Rows(vec![Row::WrittenOut]),
+                &Leaf::Rows(vec![Row::Plainly]),
             )?);
             links.push(ChainLink {
                 from: given.clone(),
@@ -1057,7 +1467,7 @@ impl<'a> Elaborator<'a> {
                 scope,
                 facts,
                 None,
-                &Leaf::Rows(vec![Row::WrittenOut, Row::InNoOrder]),
+                &Leaf::Rows(middle),
             )?);
             links.push(ChainLink {
                 from: given_read.clone(),
@@ -1072,7 +1482,7 @@ impl<'a> Elaborator<'a> {
                 scope,
                 facts,
                 None,
-                &Leaf::Rows(vec![Row::WrittenOut]),
+                &Leaf::Rows(vec![Row::Plainly]),
             )?);
             let (w, r) = (self.rpn(want), self.rpn(want_read));
             let proof = match wff {
@@ -1128,13 +1538,16 @@ impl<'a> Elaborator<'a> {
     }
 
     /// ( where -> term <-> other ), or `=`: `term` written out once as
-    /// `body` as `how` says, and `body` carried to `other` by the same row.
+    /// `body` as `how` says, and `body` carried to `other` by `row`, the row
+    /// that wrote it out.
+    #[allow(clippy::too_many_arguments)]
     fn written_out_from(
         &mut self,
         term: &Term,
         how: &Written,
         body: &Term,
         other: &Term,
+        row: &Row,
         where_: &Rpn,
         held: &Facts,
     ) -> Checked<Route<Proof>> {
@@ -1153,7 +1566,7 @@ impl<'a> Elaborator<'a> {
             where_,
             held,
             None,
-            &Leaf::Rows(vec![Row::WrittenOut]),
+            &Leaf::Rows(vec![row.clone()]),
         )?);
         Ok(Built(self.chained(
             where_,

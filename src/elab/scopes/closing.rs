@@ -844,6 +844,16 @@ impl<'a> Elaborator<'a> {
             many if many.iter().any(|m| !m.identities.is_empty()) => {
                 self.tidied(&proof, said, want, scope, facts)
             }
+            // Parts met with defines read out are carried whole, each define
+            // read where the two still differ.
+            many if many.iter().any(Meeting::reads_out) => {
+                let read = Meeting {
+                    unfolded: many.iter().flat_map(|m| m.unfolded.clone()).collect(),
+                    respelled: many.iter().any(|m| m.respelled),
+                    ..Meeting::default()
+                };
+                self.met_written_out(said, proof, want, &read, scope, facts)
+            }
             _ => self.written_out_carried(said, proof, want, scope, facts),
         }
     }
@@ -869,6 +879,16 @@ impl<'a> Elaborator<'a> {
     ) -> Checked<Option<Proof>> {
         if said == want {
             return Ok(Some(proof));
+        }
+        // Identities dropped and defines read out, both where the record
+        // places them, are carried in one walk.
+        if !met.identities.is_empty() && met.reads_out() {
+            let (given, wanted) = (self.to_term(said), self.to_term(want));
+            let across =
+                self.written_out_read_dropping(&given, &wanted, scope, facts)?;
+            return Ok(across
+                .built()
+                .map(|alike| pf!(self.b; scope, said, want, proof, alike, "mpbid")));
         }
         if !met.identities.is_empty() {
             return self.tidied(&proof, said, want, scope, facts);
@@ -917,12 +937,12 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
     ) -> Checked<Option<Proof>> {
         if !met.turned {
-            return self.written_out_carried(said, proof, want, scope, facts);
+            return self.met_written_out(said, proof, want, met, scope, facts);
         }
         if let Some((turned, flip)) = self.turned_claim(said) {
             let Sides { left, right } = self.equation_sides(said);
             let proof = pf!(self.b; scope, left, right, proof, flip);
-            return self.written_out_carried(&turned, proof, want, scope, facts);
+            return self.met_written_out(&turned, proof, want, met, scope, facts);
         }
         // An equation turned under a "for all" or a "there is".
         let (given, wanted) = (self.to_term(said), self.to_term(want));
@@ -932,10 +952,34 @@ impl<'a> Elaborator<'a> {
             .map(|alike| pf!(self.b; scope, said, want, proof, alike, "mpbid")))
     }
 
+    /// ( scope -> want ) from `proof` of `said`, the two met as `met` says
+    /// but for how the build spells them: with each define or map the
+    /// checker read out read at its argument where `met` records one
+    /// (`Meeting::reads_out`, `written_out_read`), and otherwise by the
+    /// build's spelling alone (`written_out_carried`).
+    /// None where they differ otherwise.
+    pub(in crate::elab) fn met_written_out(
+        &mut self,
+        said: &Rpn,
+        proof: Proof,
+        want: &Rpn,
+        met: &Meeting,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        if said == want || !met.reads_out() {
+            return self.written_out_carried(said, proof, want, scope, facts);
+        }
+        let (given, wanted) = (self.to_term(said), self.to_term(want));
+        let across = self.written_out_read(&given, &wanted, scope, facts)?;
+        Ok(across
+            .built()
+            .map(|alike| pf!(self.b; scope, said, want, proof, alike, "mpbid")))
+    }
+
     /// ( scope -> want ) from `proof` of `said`, the two one claim but for
-    /// the definitions the build writes out in one of them, carried by
-    /// those definitions alone (`Row::WrittenOut`). None where they differ
-    /// otherwise.
+    /// how the build spells them (`written_out_alike`). None where they
+    /// differ otherwise.
     pub(in crate::elab) fn written_out_carried(
         &mut self,
         said: &Rpn,

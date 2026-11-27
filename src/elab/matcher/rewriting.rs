@@ -1094,6 +1094,17 @@ impl<'a> Elaborator<'a> {
                         Row::WrittenOut => {
                             self.closed_written_out(one, other, where_, held)?
                         }
+                        Row::Plainly => {
+                            self.closed_plainly(one, other, where_, held)?
+                        }
+                        Row::Renamed => self.closed_renamed(one, other, where_)?,
+                        Row::ReadOut { only } => self.closed_read_out(
+                            one,
+                            other,
+                            only.as_deref(),
+                            where_,
+                            held,
+                        )?,
                         Row::Turned => self.closed_turned(one, other, where_),
                         Row::Swapped => {
                             self.closed_commuted(one, other, where_, held)?

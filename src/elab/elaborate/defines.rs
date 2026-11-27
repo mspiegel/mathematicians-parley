@@ -344,9 +344,11 @@ impl<'a> Elaborator<'a> {
                 }));
             }
         }
+        // The two sides meet with the define the step cites read out where
+        // they differ, as the checker read the link.
         let claim = self.to_term(wanted);
         let offered = facts.with(&known);
-        self.written_out_alike(
+        self.written_out_read(
             &claim.children()[0],
             &claim.children()[1],
             scope,
@@ -419,11 +421,14 @@ impl<'a> Elaborator<'a> {
     ) -> Checked<Option<Proof>> {
         let page = self.term(&entry.arg)?;
         if page != *at {
-            // The argument with the defines in it written out, as a reading
-            // through them asks it: proved as the page writes it and carried
-            // across those defines (`written_out_carried`).
-            let read = self.read_out(&self.to_term(&page));
-            if self.rpn(&read) != *at {
+            // The argument as a reading through the defines asks it: with
+            // the build's names written out, and with the defines in it read
+            // out where the reason reads them. Proved as the page writes it
+            // and carried across those defines (`written_out_carried`).
+            let page_term = self.to_term(&page);
+            let named = self.names_out(&page_term);
+            let read = self.read_out(&page_term);
+            if self.rpn(&named) != *at && self.rpn(&read) != *at {
                 return Ok(None);
             }
             let Some(proof) = self.entry_proof(entry, &page, domain, scope, held)?
@@ -650,7 +655,9 @@ impl<'a> Elaborator<'a> {
         let (value, mut proof) =
             take!(self.define_value(Some(step), one, &passed, scope, held)?);
         if self.rpn(&value) != self.rpn(other) {
-            let alike = take!(self.written_out_alike(&value, other, scope, held)?);
+            // The step cites the define at this side, so the checker reads
+            // it out there (`CheckedTheorem::define_sides`).
+            let alike = take!(self.written_out_read(&value, other, scope, held)?);
             proof = self.b.ap(
                 "eqtrd",
                 &binds! {"ph" => scope, "A" => self.rpn(one), "B" => self.rpn(&value), "C" => self.rpn(other)},
@@ -756,8 +763,11 @@ impl<'a> Elaborator<'a> {
         else {
             return Ok(Route::no("the line the checker recorded is not in hand"));
         };
+        // The condition as the define the step cites writes it, the define
+        // read at its argument where the checker took the case
+        // (`CheckedTheorem::define_cases`).
         let across =
-            take!(self.written_out_alike(&self.to_term(&said), asked, scope, held)?);
+            take!(self.written_out_read(&self.to_term(&said), asked, scope, held)?);
         Ok(Built(
             pf!(self.b; scope, said, wanted, proof, across, "mpbid"),
         ))

@@ -79,12 +79,28 @@ impl<'a> Elaborator<'a> {
             })
         });
         let fresh_bound = added.is_some_and(|v| self.binding.insert(v));
-        let walked = self.congruence(&moved, &moved_want, scope, facts, step, leaf);
+        let wff = self.is_wff(given);
+        // Two that differed in their letters alone are one once both are
+        // moved to the new letter.
+        let walked = match self.rpn(&moved) == self.rpn(&moved_want) {
+            true => {
+                let at = self.rpn(&moved);
+                Ok(Built(match wff {
+                    true => {
+                        self.b
+                            .ap("biidd", &binds! {"ph" => scope, "ps" => &at}, &[])
+                    }
+                    false => {
+                        self.b.ap("eqidd", &binds! {"ph" => scope, "A" => &at}, &[])
+                    }
+                }))
+            }
+            false => self.congruence(&moved, &moved_want, scope, facts, step, leaf),
+        };
         if let (true, Some(v)) = (fresh_bound, added) {
             self.binding.remove(&v);
         }
         let walked = take!(walked?);
-        let wff = self.is_wff(given);
         let (there, back) = if wff {
             (
                 self.renaming(given, &moved)?,
@@ -160,6 +176,21 @@ impl<'a> Elaborator<'a> {
         };
         let g: Vec<Rpn> = given.children().iter().map(|c| self.rpn(c)).collect();
         let w: Vec<Rpn> = want.children().iter().map(|c| self.rpn(c)).collect();
+        // Two binders over other letters whose bodies differ otherwise too
+        // are both moved to one letter nothing holds and walked there; two
+        // that differ in their letters alone are a renaming, which the leaf
+        // takes.
+        if let Some(place) = lookup(rules::LETTER_PLACE, &label) {
+            let letters =
+                |t: &Rpn| t.alone().filter(|n| self.is_setvar(&self.float_of(n)));
+            if g[place] != w[place]
+                && letters(&g[place]).is_some()
+                && letters(&w[place]).is_some()
+            {
+                return self
+                    .over_spare_letter(given, want, place, scope, facts, step, leaf);
+            }
+        }
         // Only the body is carried under the binder here, with the letter's
         // membership of the domain in hand: a defined name in the body read
         // at the letter is its rule only inside the define's domain. A
@@ -569,8 +600,27 @@ impl<'a> Elaborator<'a> {
                 "the lemma that carries this change up says otherwise",
             ));
         };
-        let proofs: Vec<&Proof> = proofs.iter().collect();
-        Ok(Built(self.b.ap(lifting, &self.spelt(&binding), &proofs)))
+        // Each hypothesis takes the change at the place it names, which need
+        // not be the order of the places in the term: `fveq12d` asks the
+        // function's equation first, where the term holds the argument first.
+        let changes: Vec<Rpn> = slots
+            .iter()
+            .map(|&i| {
+                let join = if self.is_wff(&kids[i]) { "wb" } else { "wceq" };
+                t!(scope, t!(spelt[i], other[i], join), "wi")
+            })
+            .collect();
+        let mut ordered = Vec::new();
+        for asked in self.sig(lifting).essentials.clone() {
+            let hypothesis = self.rpn(&self.essential(&asked).substitute(&binding));
+            let Some(at) = changes.iter().position(|c| *c == hypothesis) else {
+                return Ok(Route::no(
+                    "the lemma that carries this change up asks for another change",
+                ));
+            };
+            ordered.push(&proofs[at]);
+        }
+        Ok(Built(self.b.ap(lifting, &self.spelt(&binding), &ordered)))
     }
 
     /// ( scope -> given = want ), a map whose domain changes to one spelling

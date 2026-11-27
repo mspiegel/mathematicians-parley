@@ -103,7 +103,10 @@ impl<'a> Elaborator<'a> {
             allowed.extend(over);
         }
         let offered = self.in_hand(&offered);
-        let alike = self.written_out_alike(
+        // The statement means its defines written out
+        // (`CheckedTheorem::statement_definitions`), so the two differ only
+        // where the hypothesis reads one at its argument.
+        let alike = self.written_out_read(
             &self.to_term(&as_held.claim),
             &self.to_term(&named),
             scope,
@@ -1599,8 +1602,10 @@ impl<'a> Elaborator<'a> {
                     self.defect(step.line, "four trees read as other than four")
                 })?
                 .map(|t| self.rpn(&t));
+        // The trees have the record's read-outs made, so each is reached by
+        // reading those defines out (`met_written_out`).
         let Some(p) =
-            self.written_out_carried(said, proof, &said_tree, scope, facts)?
+            self.met_written_out(said, proof, &said_tree, met, scope, facts)?
         else {
             return Ok(None);
         };
@@ -1626,7 +1631,7 @@ impl<'a> Elaborator<'a> {
         let Some(p) = self.tidied(&p, &wanted_bare, &wanted_tree, scope, facts)? else {
             return Ok(None);
         };
-        self.written_out_carried(&wanted_tree, p, wanted, scope, facts)
+        self.met_written_out(&wanted_tree, p, wanted, met, scope, facts)
     }
 
     /// ( scope -> wanted ) from `proof` of `said`, the fact a line writes,

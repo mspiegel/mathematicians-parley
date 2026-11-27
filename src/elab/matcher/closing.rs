@@ -502,6 +502,25 @@ impl<'a> Elaborator<'a> {
         parts
     }
 
+    /// The term with each defined name read as what it stands for
+    /// (`named_body`), parts first, and nothing else changed: a map applied
+    /// stays applied. Writing a name out is the build's own business, how it
+    /// spells a define; reading a define out at an argument is the
+    /// checker's, which records where it did (`Meeting::unfolded`).
+    pub fn names_out(&mut self, term: &Term) -> Term {
+        if term.variable().is_some() || term.children().is_empty() {
+            return term.clone();
+        }
+        let kids: Vec<Term> =
+            term.children().iter().map(|c| self.names_out(c)).collect();
+        let parts = term.with_children(kids);
+        let binding = self.binding.clone();
+        match self.named_body(&parts, &binding) {
+            Some(body) => self.names_out(&body),
+            None => parts,
+        }
+    }
+
     /// One rewrite toward the standard form at the head of `term`; None
     /// where nothing rewrites the head.
     pub fn standard_step(&mut self, term: &Term) -> Option<(How, Term)> {

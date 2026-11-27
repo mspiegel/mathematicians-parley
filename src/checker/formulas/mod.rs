@@ -80,7 +80,8 @@ pub(super) use self::ends::{
 pub use self::ends::{
     cases_splits, chain_links, check_algebra_holds, check_arithmetic_holds,
     check_block_ends, check_cases_cited, check_chain_congruences, check_ends_numbered,
-    check_place_systems, ended_meetings, ends_asking, ends_unnumbered, places_at, Link,
+    check_place_systems, ended_meetings, ended_written_out, ends_asking,
+    ends_unnumbered, places_at, proof_end_read, Link,
 };
 pub(super) use self::letters::wrappers;
 use self::letters::*;

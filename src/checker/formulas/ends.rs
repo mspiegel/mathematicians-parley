@@ -4,9 +4,11 @@ use super::super::record::{PlaceShown, ShownBy};
 use super::*;
 use std::iter;
 
+use crate::checker::record::MetTrees;
 use crate::citing::{Cite, PlaceSystems};
 use crate::corpus;
-use crate::matching::Context;
+use crate::matching::{Context, Unfolds};
+use crate::sorts::statement_definitions;
 
 /// What one part of a block owes: the part, as its steps are numbered, the
 /// sentences its last step claims, and how a message names the part.
@@ -249,6 +251,8 @@ pub(super) struct Ending {
     pub(super) owed: Node,
     /// What the step ends, for a message: "the base", or the proof.
     pub(super) called: String,
+    /// The step ends the proof, and `owed` is the theorem's conclusion.
+    pub(super) ends_proof: bool,
 }
 
 /// What `step` ends owing, each sentence it says beside the one it owes:
@@ -295,7 +299,12 @@ pub(super) fn endings(thm: &Theorem, step: &Step, known: &Known) -> Vec<Ending> 
         let said = conjuncts_read(&step.claim, |s| known.read_as_written(s));
         let owed = conjuncts_read(&stated, |s| known.read_as_written(s));
         if let (Some(said), Some(owed)) = (said, owed) {
-            paired(said, owed, "the proof", &mut out);
+            let mut ending = Vec::new();
+            paired(said, owed, "the proof", &mut ending);
+            out.extend(ending.into_iter().map(|e| Ending {
+                ends_proof: true,
+                ..e
+            }));
         }
     }
     out
@@ -321,6 +330,74 @@ pub fn ended_meetings(thm: &Theorem, known: &Known) -> IndexMap<usize, Vec<Meeti
         }
     }
     out
+}
+
+/// How the step ending the proof meets the conclusion as its statement
+/// means it, with its defines written out (`sorts::statement_definitions`),
+/// as set.mm states it, by the line of its justification
+/// (`proof_end_read`): one meeting for each part of its "and". None for a
+/// theorem whose statement writes no define out.
+pub fn ended_written_out(
+    thm: &Theorem,
+    known: &Known,
+) -> IndexMap<usize, Vec<Meeting>> {
+    thm.steps
+        .iter()
+        .filter_map(|step| {
+            let met = proof_end_read(thm, step, known)?;
+            Some((step.just.line, met.into_iter().map(|m| m.meeting).collect()))
+        })
+        .collect()
+}
+
+/// How one part of a step's "and" meets what it owes where the step ends,
+/// with the two trees compared.
+pub struct EndMet {
+    pub meeting: Meeting,
+    /// The step's part, the first tree, and what it owes, the second.
+    pub trees: MetTrees,
+}
+
+/// How `step`, where it ends the proof, meets the conclusion as the
+/// statement means it, its defines written out
+/// (`sorts::statement_definitions`), one for each part of its "and": each
+/// define the step names is read out where the two differ, and the meeting
+/// records where (`Meeting::unfolded`), so that each argument's domain is
+/// asked there (`read_outs`). None where the step ends no proof, the
+/// statement writes no define out, or a part does not meet, which the
+/// check reports.
+pub fn proof_end_read(
+    thm: &Theorem,
+    step: &Step,
+    known: &Known,
+) -> Option<Vec<EndMet>> {
+    let ends: Vec<Ending> = endings(thm, step, known)
+        .into_iter()
+        .filter(|e| e.ends_proof)
+        .collect();
+    if ends.is_empty() {
+        return None;
+    }
+    let stated = statement_definitions(thm, known.env, &known.sorts);
+    if stated.is_empty() {
+        return None;
+    }
+    let unfolds = Unfolds {
+        defines: stated.clone(),
+    };
+    ends.iter()
+        .map(|e| {
+            let owed = known.as_cited(&e.owed, &stated);
+            let meeting = known.alike_through(&e.said, &owed, Some(&unfolds))?;
+            Some(EndMet {
+                meeting,
+                trees: MetTrees {
+                    item: e.said.clone(),
+                    claim: owed,
+                },
+            })
+        })
+        .collect()
 }
 
 /// The conjuncts of what `written` says, each sentence read by `read`;
@@ -352,6 +429,7 @@ pub(super) fn paired(
             said,
             owed,
             called: called.to_string(),
+            ends_proof: false,
         });
     }
 }
@@ -401,7 +479,10 @@ pub fn ends_asking(
     facts: &[Node],
 ) -> Vec<Unnumbered> {
     let mut out: Vec<Unnumbered> = Vec::new();
-    for Ending { said, owed, called } in endings(thm, step, known) {
+    for Ending {
+        said, owed, called, ..
+    } in endings(thm, step, known)
+    {
         let (said, owed) = (standard(&said, known.ctx), standard(&owed, known.ctx));
         if !known.alike(&said, &owed) {
             continue;

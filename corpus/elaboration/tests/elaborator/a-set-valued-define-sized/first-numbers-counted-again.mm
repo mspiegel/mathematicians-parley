@@ -9,5 +9,5 @@ ${
   $d j k $.
   $d A j k $.
   tests.elaborator.a-set-valued-define-sized.first-numbers-counted-again $p |- ( A e. NN0 -> ( # ` ( 1 ... A ) ) = A ) $=
-    ( cn0 wcel vj cv vk c1 cfz co cmpt wceq wex chash cfv cvv nn0ex a1i mptexg syl elisset wa simpl id tests.elaborator.a-set-valued-define-sized.first-numbers-counted simpr fveq1d eqid oveq2d ovex fvmptd3 eqtrd fveq2d eqeq1d bicomd mpbid ex exlimdv mpd ) ABCZDEZFBGFEZHIZJZKZDLZGAHIZMNZAKZUSVCOCZVEUSBOCZVIVJUSPQFBVBORSDVCOTSUSVDVHDUSVDVHUSVDUAZAUTNZMNZAKZVHVKVHVNVKUSVHVKUSUSUSVDUBZUSUCZSZAUDSVKVNVHVKVMVGAVKVLVFMVKVLAVCNZVFVKAUTVCUSVDUEZUFZVKFAVBVFBVCOVCUGZVAAKZVAAGHWBUCZUHZVQVFOCZVKGAHUIZQZUJZUKZULZUMZUNUOWKUOUPUQUR $.
+    ( cn0 wcel vj cv vk c1 cfz co cmpt wceq wex chash cfv cvv nn0ex a1i mptexg syl elisset wa simpl id tests.elaborator.a-set-valued-define-sized.first-numbers-counted eqid oveq2d ovex fvmptd3 eqcomd fveq2d eqeq1d simpr fveq1d bicomd bitrd mpbid ex exlimdv mpd ) ABCZDEZFBGFEZHIZJZKZDLZGAHIZMNZAKZUTVDOCZVFUTBOCZVJVKUTPQFBVCORSDVDOTSUTVEVIDUTVEVIUTVEUAZAVANZMNZAKZVIVLVIVOVLUTVIVLUTUTUTVEUBZUTUCZSZAUDSVLVIAVDNZMNZAKZVOVLVHVTAVLVGVSMVLVSVGVLFAVCVGBVDOVDUEZVBAKZVBAGHWCUCZUFZVRVGOCZVLGAHUGZQZUHZUIUJUKVLVOWAVLVNVTAVLVMVSMVLAVAVDUTVEULZUMZUJZUKZUNUOUPVLVOWAVIWMVLVTVHAVLVSVGMWIUJUKUOUPUQURUS $.
 $}

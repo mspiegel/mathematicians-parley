@@ -59,6 +59,7 @@ pub const CONGRUENCE: &[(&str, &[usize], &str)] = &[
     ("co", &[0], "oveq1d"),
     ("co", &[1], "oveq2d"),
     ("co", &[0, 1], "oveq12d"),
+    ("co", &[2], "oveqd"),
     ("wbr", &[0], "breq1d"),
     ("wbr", &[1], "breq2d"),
     ("wbr", &[0, 1], "breq12d"),
@@ -243,6 +244,18 @@ pub const BOUND: &[(&str, (&str, &str))] = &[
     ("wrex", ("rexbii", "cbvrexvw")),
     ("wral", ("ralbii", "cbvralvw")),
     ("wal", ("albii", "cbvalvw")),
+];
+
+// Where each binder holds the letter it binds, among its parts as set.mm
+// orders them.
+pub const LETTER_PLACE: &[(&str, usize)] = &[
+    ("wral", 1),
+    ("wrex", 1),
+    ("crab", 1),
+    ("cmpt", 0),
+    ("csu", 2),
+    ("cprod", 2),
+    ("cdit", 0),
 ];
 
 // A class that binds a name, and the lemma that changes the name; its

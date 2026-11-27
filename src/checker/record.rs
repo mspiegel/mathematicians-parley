@@ -471,6 +471,14 @@ pub struct CheckedTheorem {
     /// what it owes, by the line of its justification: one meeting for each
     /// part of its "and" in order (`formulas::ended_meetings`).
     pub ends_met: IndexMap<usize, Vec<Meeting>>,
+    /// How the step ending the proof meets the conclusion as the statement
+    /// means it, its defines written out as set.mm states it
+    /// (`sorts::statement_definitions`), by the line of its justification:
+    /// one meeting for each part of its "and", each define read out where
+    /// the two differ (`formulas::ended_written_out`). Only for a theorem
+    /// whose statement writes a define out. A backend that states the
+    /// conclusion with the defines' names reads `ends_met` instead.
+    pub ends_written_out: IndexMap<usize, Vec<Meeting>>,
     /// How each `both directions` step's directions assume the claim's
     /// sides: for each direction in order, its assumption as written (the
     /// first tree) met with the side it starts from (the second). By the

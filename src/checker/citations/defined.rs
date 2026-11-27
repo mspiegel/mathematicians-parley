@@ -728,6 +728,21 @@ pub fn read_outs(
             out.entry(line).or_default().extend(asked);
         }
     }
+    // The proof's end, read out to meet the conclusion as its statement
+    // means it (`proof_end_read`).
+    for step in &thm.steps {
+        let asked: Vec<Applied> =
+            super::super::formulas::proof_end_read(thm, step, known)
+                .into_iter()
+                .flatten()
+                .flat_map(|e| {
+                    read_out_applications(&e.meeting, &e.trees, &functions, known)
+                })
+                .collect();
+        if !asked.is_empty() {
+            out.entry(step.just.line).or_default().extend(asked);
+        }
+    }
     out
 }
 

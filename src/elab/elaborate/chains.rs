@@ -204,7 +204,10 @@ impl<'a> Elaborator<'a> {
             let Some(held) = self.held(facts, &written.claim, scope)? else {
                 continue;
             };
-            let alike = self.written_out_alike(
+            // The statement means its defines written out
+            // (`CheckedTheorem::statement_definitions`), so the two differ
+            // only where the statement reads one at its argument.
+            let alike = self.written_out_read(
                 &self.to_term(&written.claim),
                 &self.to_term(&named),
                 scope,

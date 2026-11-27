@@ -2063,6 +2063,13 @@ impl Meeting {
         Some(out)
     }
 
+    /// Whether the two met with something read at its argument: a define
+    /// read out (`unfolded`), or a map applied read as its rule, which is
+    /// one of the spellings `respelled` covers.
+    pub fn reads_out(&self) -> bool {
+        !self.unfolded.is_empty() || self.respelled
+    }
+
     /// The same meeting, with a side read in another spelling where
     /// `respelled`.
     pub fn respelt(mut self, respelled: bool) -> Meeting {

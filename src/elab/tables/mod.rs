@@ -82,6 +82,23 @@ pub enum Row {
     /// the argument (`Elaborator::closed_written_out`). Nothing else is
     /// rewritten.
     WrittenOut,
+    /// The two are one term but for how the build spells it: a defined name
+    /// as its body, and a rule of `rules::STANDARD` that asks nothing or
+    /// whose asks the record gives (`Elaborator::closed_plainly`). No define
+    /// is read at an argument.
+    Plainly,
+    /// The two are one term but for the letters they bind
+    /// (`Elaborator::closed_renamed`). Nothing else is rewritten.
+    Renamed,
+    /// A map applied read at its argument where the two differ, one side's
+    /// rule there, read once or again inside, being the other side
+    /// (`Elaborator::closed_read_out`). With `only` None, any map: for two
+    /// the checker met with defines read out (`Meeting::reads_out`), which
+    /// differ only where it read one. With `only`, those maps alone: maps
+    /// the two write out themselves, which the checker reads at their rule
+    /// wherever they are applied (`matching::standard`). Nothing else is
+    /// rewritten.
+    ReadOut { only: Option<Vec<Rpn>> },
     /// An equation and the same equation turned round, by `eqcom`, where
     /// the checker recorded the two met turned (`Meeting::turned`).
     Turned,
@@ -334,9 +351,15 @@ impl OnceAsk for BuildOnce<'_, '_> {
 /// throughout.
 fn moved_letter(term: &Term, place: usize, fresh: &Term) -> Option<Term> {
     let letter = term.children()[place].variable()?.to_string();
-    let over_a_domain = matches!(term.label(), Some("wral" | "wrex" | "crab"))
-        && term.children().len() == 3
-        && place == 1;
+    // The parts a binder holds outside the letter's reach, its domain, a
+    // sum's range, an integral's ends, keep their letters.
+    let outside: &[usize] = match (term.label(), place) {
+        (Some("wral" | "wrex" | "crab"), 1) => &[2],
+        (Some("cmpt"), 0) => &[1],
+        (Some("csu" | "cprod"), 2) => &[0],
+        (Some("cdit"), 0) => &[1, 2],
+        _ => &[],
+    };
     let kids = term.children();
     let moved = kids
         .iter()
@@ -344,7 +367,7 @@ fn moved_letter(term: &Term, place: usize, fresh: &Term) -> Option<Term> {
         .map(|(at, kid)| {
             if at == place {
                 fresh.clone()
-            } else if over_a_domain && at == 2 {
+            } else if outside.contains(&at) {
                 kid.clone()
             } else {
                 free_moved(kid, &letter, fresh)
