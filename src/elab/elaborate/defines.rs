@@ -501,9 +501,9 @@ impl<'a> Elaborator<'a> {
             // argument as the page writes it, and up to the domain.
             DomainSaid::ShownReadOut {
                 system,
+                shown,
                 read,
                 stated,
-                ..
             } => {
                 // Each line the derivation names, proved from where the
                 // record says the step supplies it, and held for it.
@@ -521,12 +521,13 @@ impl<'a> Elaborator<'a> {
                         self.know(&given, fact, p);
                     }
                 }
-                // The argument written out is built by the membership rule
-                // from those lines, its parts first, as the derivation reads
-                // it, spending no depth.
+                // The argument written out, by the membership rule's
+                // derivation the record gives, over those lines.
                 let read = self.term(read)?;
-                let goal = self.to_term(&t!(&read, system.label(), "wcel"));
-                let Built(member) = self.closed_under(&goal, scope, &given, 0)? else {
+                let Some(member) = self.derived_membership_as(
+                    None, &read, *system, shown, scope, &given,
+                )?
+                else {
                     return Ok(None);
                 };
                 let label = system.label();

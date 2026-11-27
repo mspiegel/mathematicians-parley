@@ -848,7 +848,8 @@ impl<'a> Elaborator<'a> {
         let set = t!(system.label());
         // A walk that took the term itself as it stands is how that part is
         // held (`Shown::as_held`).
-        match shown.as_held() {
+        let shown = shown.as_held();
+        match shown {
             Shown::Stated { line } => {
                 let line = self.term(line)?;
                 let Some(proof) = self.named_line(step, &line, scope, facts)? else {
@@ -962,8 +963,26 @@ impl<'a> Elaborator<'a> {
                 .summed(&self.to_term(&said), &set, scope, facts, None)?
                 .built()),
             // A whole number's row, a power, a term by cases: built from its
-            // parts, each as the walk reads it.
+            // parts, each derived as the record has it and held for the
+            // closure, which takes each part from what is held.
             Shown::Whole { .. } | Shown::Powered { .. } | Shown::Cased { .. } => {
+                let known = facts.copy();
+                for part in recorded_parts(shown) {
+                    let Some(proof) = self.derived_membership(
+                        step,
+                        &part.term,
+                        part.system,
+                        &part.shown,
+                        scope,
+                        facts,
+                    )?
+                    else {
+                        return Ok(None);
+                    };
+                    let member =
+                        t!(self.term(&part.term)?, part.system.label(), "wcel");
+                    self.know(&known, member, proof);
+                }
                 let named = facts.clone();
                 Ok(self
                     .built(
@@ -971,7 +990,7 @@ impl<'a> Elaborator<'a> {
                         &set,
                         scope,
                         &mut |me, part, into| {
-                            me.introduced_membership(part, into, scope, facts)
+                            me.recorded_part(part, into, scope, &known)
                         },
                         Some(&mut |me, divisor| {
                             me.divisor_written(divisor, scope, &named)
@@ -979,6 +998,24 @@ impl<'a> Elaborator<'a> {
                     )?
                     .built())
             }
+        }
+    }
+
+    /// ( scope -> part ∈ into ) for a part of a term a derivation builds,
+    /// as `known` holds it: each part the derivation records is derived and
+    /// held there first. Declined where it is held in no system the closure
+    /// asks, which the record's derivation does not give.
+    fn recorded_part(
+        &mut self,
+        part: &Rpn,
+        into: &Rpn,
+        scope: &Rpn,
+        known: &Facts,
+    ) -> Checked<Route<Proof>> {
+        let goal = t!(part, into, "wcel");
+        match self.held(known, &goal, scope)? {
+            Some(proof) => Ok(Built(proof)),
+            None => Ok(self.no("the derivation records no part {}", &[&goal])),
         }
     }
 
@@ -2275,5 +2312,16 @@ impl<'a> Elaborator<'a> {
             at = target;
         }
         Ok(Some((at, proof)))
+    }
+}
+
+/// The parts a derivation of a whole-number row, a power or a term by
+/// cases records, each with its own derivation, in order.
+fn recorded_parts(shown: &Shown) -> Vec<&ShownPart> {
+    match shown {
+        Shown::Whole { parts, .. } => parts.iter().collect(),
+        Shown::Powered { base, exponent } => vec![base, exponent],
+        Shown::Cased { value, otherwise } => vec![value, otherwise],
+        _ => Vec::new(),
     }
 }
