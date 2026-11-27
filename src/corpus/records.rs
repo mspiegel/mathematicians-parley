@@ -114,6 +114,19 @@ pub const METAMATH_READS: &str = "metamath-reads";
 /// The item's hypotheses in the order its lemma asks for them.
 pub const METAMATH_HYPOTHESES: &str = "metamath-hypotheses";
 
+/// The `metamath-hypotheses` entry for a hypothesis set.mm asks of its own,
+/// which no item hypothesis stands for.
+pub const NO_ITEM_HYPOTHESIS: &str = "none";
+
+/// What one hypothesis a lemma asks stands for (`Record::metamath_asks`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Ask {
+    /// These item hypotheses, by label, joined where there are several.
+    Items(Vec<String>),
+    /// None of the item's: set.mm's own, proved by its own rule.
+    None,
+}
+
 /// Which side of a lemma's `↔` a sentence is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Side {
@@ -446,29 +459,60 @@ impl Record {
     }
 
     /// The labels of its hypotheses in the order its lemma asks for them
-    /// (`metamath-hypotheses`); empty where the record says nothing, and the
-    /// lemma asks for them in the item's order. Err with what is wrong where
-    /// a label is none of the item's hypotheses, or is said twice.
+    /// (`metamath-hypotheses`), each entry's labels in turn and `none`
+    /// skipped; empty where the record says nothing, and the lemma asks for
+    /// them in the item's order. Err as `metamath_asks` says.
     pub fn metamath_hypotheses(&self) -> Result<Vec<String>, String> {
+        Ok(self
+            .metamath_asks()?
+            .into_iter()
+            .flat_map(|ask| match ask {
+                Ask::Items(labels) => labels,
+                Ask::None => Vec::new(),
+            })
+            .collect())
+    }
+
+    /// What each hypothesis its lemma asks stands for, in the lemma's order
+    /// (`metamath-hypotheses`, `DATABASE.md`): entries separated by commas,
+    /// each one item hypothesis's label, several joined by spaces, or
+    /// `none`. Empty where the record says nothing, and the lemma asks the
+    /// item's hypotheses one for one in the item's order. Err with what is
+    /// wrong where a label is none of the item's hypotheses, a label is said
+    /// twice, or an entry is empty.
+    pub fn metamath_asks(&self) -> Result<Vec<Ask>, String> {
         let Some(value) = self.field(METAMATH_HYPOTHESES) else {
             return Ok(Vec::new());
         };
-        let mut out: Vec<String> = Vec::new();
+        let mut out: Vec<Ask> = Vec::new();
+        let mut said: Vec<String> = Vec::new();
         for entry in value.split(',').map(str::trim) {
-            if !self
-                .hypotheses
-                .iter()
-                .any(|h| h.label.as_deref() == Some(entry))
-            {
-                return Err(format!(
-                    "{} is none of its hypotheses' labels",
-                    repr(entry)
-                ));
+            if entry.is_empty() {
+                return Err("an entry is empty".to_string());
             }
-            if out.iter().any(|o| o == entry) {
-                return Err(format!("{} is said twice", repr(entry)));
+            if entry == NO_ITEM_HYPOTHESIS {
+                out.push(Ask::None);
+                continue;
             }
-            out.push(entry.to_string());
+            let mut labels = Vec::new();
+            for label in entry.split_whitespace() {
+                if !self
+                    .hypotheses
+                    .iter()
+                    .any(|h| h.label.as_deref() == Some(label))
+                {
+                    return Err(format!(
+                        "{} is none of its hypotheses' labels",
+                        repr(label)
+                    ));
+                }
+                if said.iter().any(|o| o == label) {
+                    return Err(format!("{} is said twice", repr(label)));
+                }
+                said.push(label.to_string());
+                labels.push(label.to_string());
+            }
+            out.push(Ask::Items(labels));
         }
         Ok(out)
     }

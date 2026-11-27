@@ -299,6 +299,13 @@ pub(super) fn cases() -> Vec<Case> {
             "composition-function's metamath-hypotheses: 'H2' is said twice",
         ),
         case(
+            "leave an entry of metamath-hypotheses empty",
+            vec![
+                edit("corpus/stdlib/functions.records", Some("  metamath-hypotheses H2, H1\n".to_string()), "  metamath-hypotheses H2, , H1\n".to_string()),
+            ],
+            "composition-function's metamath-hypotheses: an entry is empty",
+        ),
+        case(
             "give fewer readings than the item has sentences",
             vec![
                 edit("corpus/stdlib/trigonometry.records", Some("  metamath-proof sinbnd\n  metamath-reads part 1, part 2\n".to_string()), "  metamath-proof sinbnd\n  metamath-reads part 1\n".to_string()),
