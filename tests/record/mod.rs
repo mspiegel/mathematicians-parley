@@ -325,8 +325,12 @@ pub fn printed_but(
                     format!("its introduction, {}", place(at))
                 }
                 DomainSaid::Requires { line } => format!("requires line {}", line + 1),
-                DomainSaid::Member => "the claim's member".to_string(),
-                DomainSaid::SumRange => "the sum's range".to_string(),
+                DomainSaid::Member { set } => {
+                    format!("the claim's member, of {}", g.print(set))
+                }
+                DomainSaid::SumRange { range } => {
+                    format!("the sum's range, {}", g.print(range))
+                }
                 DomainSaid::LimitIndex => "the sequence's index".to_string(),
                 DomainSaid::Shown { shown, .. } => shown_words(shown, g),
                 DomainSaid::ShownReadOut { shown, read, .. } => {

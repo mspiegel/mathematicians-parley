@@ -739,14 +739,30 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Route<Proof>> {
+        let Some(proof) = self.introduced_held(said, letter, set, scope, facts)? else {
+            return Ok(Route::no("the introducing line is not in scope"));
+        };
+        self.member_within(said, set, system, proof, scope, facts)
+    }
+
+    /// ( scope -> said e. system ) from `proof`, ( scope -> said e. set ):
+    /// a member of S ∖ {c} a member of S first, a range's or an interval's
+    /// member in the system the set lies in, and that carried up `WITHIN`
+    /// one lemma at a time. A decline where `set` does not lie inside
+    /// `system`.
+    pub(in crate::elab) fn member_within(
+        &mut self,
+        said: &Rpn,
+        set: &Rpn,
+        system: &Rpn,
+        mut proof: Proof,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Proof>> {
         let base = self.introduced_system(set).unwrap_or_default();
         if rules::within_path(Some(base), system.alone()).is_none() {
             return Ok(Route::no(format!("{set} is not inside {system}")));
         }
-        let Some(mut proof) = self.introduced_held(said, letter, set, scope, facts)?
-        else {
-            return Ok(Route::no("the introducing line is not in scope"));
-        };
         // A member of S ∖ {c} is a member of S first, where S is a number
         // system or a range; an interval's points taken out are the
         // interval's own (`out_of_interval`).

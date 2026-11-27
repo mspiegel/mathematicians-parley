@@ -10,16 +10,22 @@ a row of step 2 instantiates 1 sentence 0, conditions taken off [], guards [k by
 a row of step 1.4 links from 1.2 sentence 0
 requires line 1 of step 1.2 restates K sentence 0 implied by SystemFact { lemma: "nn0ge0" }
 a row of step 1.4 links facing straight
-step 1 has its define's argument in the domain by the claim's member
+step 1 has its define's argument in the domain by the claim's member, of ℕ₀
 step 1.1 has its define's argument in the domain by walked Numeral
+step 1.1 has its define's argument in the domain by walked Numeral
+step 1.2 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 1.2 has its define's argument in the domain by its introduction, K sentence 0
 step 1.2 has its define's argument in the domain by walked Built([Letter, Numeral])
 step 1.2 has its define's argument in the domain by its introduction, K sentence 0
 step 1.4 has its define's argument in the domain by walked Built([Letter, Numeral])
 step 1.4 has its define's argument in the domain by walked Built([Letter, Numeral])
 step 1.4 has its define's argument in the domain by its introduction, K sentence 0
 step 1.4 has its define's argument in the domain by its introduction, K sentence 0
+step 1.4 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 1.4 has its define's argument in the domain by its introduction, K sentence 0
 a row of step 1.4 has its define's argument in the domain by its introduction, K sentence 0
 a row of step 1.4 has its define's argument in the domain by its introduction, K sentence 0
+step 2 has its define's argument in the domain by its introduction, H1 sentence 0 implied by WiderSystem
 a row of step 2 has its define's argument in the domain by its introduction, H1 sentence 0 implied by WiderSystem
 step 1 has letters n at H1 sentence 0
 step 1.2 has letters n at H1 sentence 0, k at K sentence 0

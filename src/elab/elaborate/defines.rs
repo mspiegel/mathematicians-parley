@@ -376,6 +376,14 @@ impl<'a> Elaborator<'a> {
         // What the reason may rest on, as the search is offered it.
         let held = &self.in_hand(held);
         for entry in entries {
+            // A letter a binder gives, the claim's member or a sum's index,
+            // is whatever setvar the build binds there, renamed or not: it
+            // is the one held in the binder's set.
+            if let Some(proof) =
+                self.bound_in_domain(&entry, at, domain, scope, held)?
+            {
+                return Ok(Some(proof));
+            }
             // A letter the claim's binder gives stands for the setvar the
             // build gave it there (`binder_var`); one with neither name, a
             // sum's index outside its sum, has no kernel term here.
@@ -407,6 +415,52 @@ impl<'a> Elaborator<'a> {
             }
         }
         Ok(None)
+    }
+
+    /// ( scope -> at ∈ domain ) where `entry` places a letter a binder gives
+    /// (`DomainSaid::Member`, `DomainSaid::SumRange`) and `at` is a setvar
+    /// the scope holds in the binder's set, as the walk under the binder
+    /// lays it down: carried from that set into the domain
+    /// (`member_within`). None for any other entry or argument.
+    fn bound_in_domain(
+        &mut self,
+        entry: &AppliedDomain,
+        at: &Rpn,
+        domain: &Rpn,
+        scope: &Rpn,
+        held: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let set = match &entry.said {
+            DomainSaid::Member { set } => set,
+            DomainSaid::SumRange { range } => range,
+            _ => return Ok(None),
+        };
+        let letter = self.to_term(at);
+        let is_setvar = letter.label() == Some("cv")
+            && letter
+                .children()
+                .first()
+                .is_some_and(|v| v.variable().is_some());
+        // A set naming a letter the scope here has no kernel name for, the
+        // induction letter of a sum in a line cited from outside, is no set
+        // a binder here runs over.
+        let named = set
+            .names()
+            .iter()
+            .all(|n| self.names.contains_key(n.as_str()));
+        if !is_setvar || !named {
+            return Ok(None);
+        }
+        let set = self.term(set)?;
+        let Some(member) = self.held(held, &t!(at, &set, "wcel"), scope)? else {
+            return Ok(None);
+        };
+        if set == *domain {
+            return Ok(Some(member));
+        }
+        Ok(self
+            .member_within(at, &set, domain, member, scope, held)?
+            .built())
     }
 
     /// ( scope -> at ∈ domain ) by one entry of `domains_read`, where its
@@ -499,8 +553,9 @@ impl<'a> Elaborator<'a> {
                 self.held(held, &said, scope)
             }
             // The claim's member, which the scope under its binder holds.
-            DomainSaid::Member => self.held(held, &wanted, scope),
-            DomainSaid::SumRange | DomainSaid::LimitIndex => Ok(None),
+            // A binder's letter, which `bound_in_domain` takes.
+            DomainSaid::Member { .. } | DomainSaid::SumRange { .. } => Ok(None),
+            DomainSaid::LimitIndex => Ok(None),
             // The membership rule's derivation of the argument with its
             // define written out, carried back across the define to the
             // argument as the page writes it, and up to the domain.

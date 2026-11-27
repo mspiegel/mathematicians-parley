@@ -932,7 +932,7 @@ impl<'a> Proof<'a> {
                 // the equation at its index, whose range the record found
                 // inside the domain, `Finset.sum_congr rfl (by intro k h;
                 // exact hD1 k (…))`, k's fact from its place in the range.
-                if let DomainSaid::SumRange = applied.said {
+                if let DomainSaid::SumRange { .. } = applied.said {
                     out.push(HeaderApplied {
                         define: define.clone(),
                         equation: sum_term_by_term(&hyp, &applied.arg.text),

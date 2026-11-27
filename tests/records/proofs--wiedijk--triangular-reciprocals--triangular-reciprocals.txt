@@ -38,30 +38,32 @@ requires line 1 of step 6.2.3 sentence 0 part 0 adds [K7 sentence 0 implied by S
 step 6.2.5 sentence 0 part 0 adds [6.2.4 sentence 0]
 step 6.2.7 sentence 0 part 0 adds [6.2.3 sentence 0]
 step 6.2.8 sentence 0 part 0 adds [A1 sentence 0, 6.2.7 sentence 0]
-step 1 has its define's argument in the domain by the claim's member
+step 1 has its define's argument in the domain by the claim's member, of ℕ
 step 1.1 has its define's argument in the domain by its introduction, K1 sentence 0
-step 2 has its define's argument in the domain by the claim's member
+step 1.1 has its define's argument in the domain by its introduction, K1 sentence 0
+step 2 has its define's argument in the domain by the claim's member, of ℕ
 step 2.1 has its define's argument in the domain by its introduction, K2 sentence 0
-step 5 has its define's argument in the domain by the sum's range
-step 5.1 has its define's argument in the domain by the sum's range
-a row of step 5.1 has its define's argument in the domain by the sum's range
-step 6 has its define's argument in the domain by the sum's range
-step 6.2 has its define's argument in the domain by the sum's range
-step 6.2.6 has its define's argument in the domain by the sum's range
-step 6.2.6 has its define's argument in the domain by the sum's range
-step 6.2.9 has its define's argument in the domain by the sum's range
-step 6.2.9 has its define's argument in the domain by the sum's range
-step 6.2.10 has its define's argument in the domain by the sum's range
-step 6.2.10 has its define's argument in the domain by the sum's range
-step 6.2.10 has its define's argument in the domain by the sum's range
-requires line 1 of step 6.2.10 has its define's argument in the domain by the sum's range
-step 6.3 has its define's argument in the domain by the sum's range
-step 6.3 has its define's argument in the domain by the sum's range
-step 7 has its define's argument in the domain by the sum's range
-step 7 has its define's argument in the domain by the sum's range
-requires line 1 of step 7 has its define's argument in the domain by the sum's range
-step 8 has its define's argument in the domain by the sum's range
-requires line 1 of step 8 has its define's argument in the domain by the claim's member
+step 5 has its define's argument in the domain by the sum's range, {1, …, n}
+step 5.1 has its define's argument in the domain by the sum's range, {1, …, n}
+step 5.1 has its define's argument in the domain by the sum's range, {1, …, n}
+a row of step 5.1 has its define's argument in the domain by the sum's range, {1, …, n}
+step 6 has its define's argument in the domain by the sum's range, {1, …, n}
+step 6.2 has its define's argument in the domain by the sum's range, {1, …, n}
+step 6.2.6 has its define's argument in the domain by the sum's range, {1, …, n}
+step 6.2.6 has its define's argument in the domain by the sum's range, {1, …, n}
+step 6.2.9 has its define's argument in the domain by the sum's range, {1, …, n}
+step 6.2.9 has its define's argument in the domain by the sum's range, {1, …, n}
+step 6.2.10 has its define's argument in the domain by the sum's range, {1, …, n}
+step 6.2.10 has its define's argument in the domain by the sum's range, {1, …, n}
+step 6.2.10 has its define's argument in the domain by the sum's range, {1, …, n}
+requires line 1 of step 6.2.10 has its define's argument in the domain by the sum's range, {1, …, n}
+step 6.3 has its define's argument in the domain by the sum's range, {1, …, n}
+step 6.3 has its define's argument in the domain by the sum's range, {1, …, n}
+step 7 has its define's argument in the domain by the sum's range, {1, …, n}
+step 7 has its define's argument in the domain by the sum's range, {1, …, n}
+requires line 1 of step 7 has its define's argument in the domain by the sum's range, {1, …, n}
+step 8 has its define's argument in the domain by the sum's range, {1, …, n}
+requires line 1 of step 8 has its define's argument in the domain by the claim's member, of ℕ
 step 6.1 obtains sentence 1 part 0 is part 0
 step 1 has letters 
 step 1.1 has letters k at K1 sentence 0

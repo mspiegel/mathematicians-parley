@@ -66,8 +66,8 @@ a row of step 4.3.9 links facing straight
 a row of step 4.3.9 links facing straight
 step 1 has its define's argument in the domain by walked Numeral
 step 2 has its define's argument in the domain by walked Numeral
-step 3 has its define's argument in the domain by the claim's member
-step 3 has its define's argument in the domain by the claim's member
+step 3 has its define's argument in the domain by the claim's member, of ℕ₀
+step 3 has its define's argument in the domain by the claim's member, of ℕ₀
 step 3.1 has its define's argument in the domain by walked Numeral
 step 3.1 has its define's argument in the domain by walked Numeral
 step 3.2 has its define's argument in the domain by walked Numeral
@@ -129,8 +129,11 @@ step 3.5.12 has its define's argument in the domain by walked Built([Letter, Num
 step 3.5.12 has its define's argument in the domain by walked Built([Letter, Numeral])
 step 3.5.12 has its define's argument in the domain by walked Built([Letter, Numeral])
 step 3.5.12 has its define's argument in the domain by walked Built([Letter, Numeral])
-step 4 has its define's argument in the domain by the claim's member
-step 4 has its define's argument in the domain by the claim's member
+step 4 has its define's argument in the domain by the claim's member, of ℕ₀
+step 4 has its define's argument in the domain by the claim's member, of ℕ₀
+step 4.1 has its define's argument in the domain by walked Numeral
+step 4.1 has its define's argument in the domain by walked Numeral
+step 4.1 has its define's argument in the domain by walked Numeral
 step 4.1 has its define's argument in the domain by walked Numeral
 step 4.1 has its define's argument in the domain by walked Numeral
 step 4.1 has its define's argument in the domain by walked Numeral
@@ -153,6 +156,13 @@ step 4.3.1 has its define's argument in the domain by its introduction, K2 sente
 step 4.3.2 has its define's argument in the domain by walked Built([Letter, Numeral])
 step 4.3.2 has its define's argument in the domain by its introduction, K2 sentence 0
 step 4.3.3 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4.3.3 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4.3.3 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4.3.3 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.3 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4.3.3 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.3 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.3 has its define's argument in the domain by its introduction, K2 sentence 0
 step 4.3.3 has its define's argument in the domain by walked Built([Letter, Numeral])
 step 4.3.3 has its define's argument in the domain by walked Built([Letter, Numeral])
 step 4.3.3 has its define's argument in the domain by its introduction, K2 sentence 0
@@ -211,6 +221,18 @@ step 4.3.9 has its define's argument in the domain by its introduction, K2 sente
 step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
 step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
 step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4.3.9 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
 a row of step 4.3.9 has its define's argument in the domain by walked Built([Letter, Numeral])
 a row of step 4.3.9 has its define's argument in the domain by walked Built([Letter, Numeral])
 a row of step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
@@ -232,8 +254,8 @@ a row of step 4.3.9 has its define's argument in the domain by its introduction,
 a row of step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
 a row of step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
 a row of step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
-step 5 has its define's argument in the domain by the claim's member
-step 5 has its define's argument in the domain by the claim's member
+step 5 has its define's argument in the domain by the claim's member, of ℕ₀
+step 5 has its define's argument in the domain by the claim's member, of ℕ₀
 step 5.1 has its define's argument in the domain by walked Numeral
 step 5.1 has its define's argument in the domain by walked Numeral
 step 5.2 has its define's argument in the domain by walked Numeral
@@ -324,6 +346,10 @@ step 8.2 has its define's argument in the domain by its introduction, H2 sentenc
 step 8.2 has its define's argument in the domain by its introduction, H2 sentence 0
 step 8.3 has its define's argument in the domain by its introduction, H2 sentence 0
 step 8.3 has its define's argument in the domain by its introduction, H2 sentence 0
+step 9 has its define's argument in the domain by its introduction, H2 sentence 0
+step 9 has its define's argument in the domain by its introduction, H2 sentence 0
+step 9 has its define's argument in the domain by its introduction, H2 sentence 0
+step 9 has its define's argument in the domain by its introduction, H2 sentence 0
 step 9 has its define's argument in the domain by its introduction, H2 sentence 0
 step 9 has its define's argument in the domain by its introduction, H2 sentence 0
 step 9 has its define's argument in the domain by its introduction, H2 sentence 0

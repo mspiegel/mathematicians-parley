@@ -1,6 +1,6 @@
 //! Defined functions and the domains asked of them.
 
-use std::slice;
+use std::{iter, slice};
 
 use super::*;
 use crate::checker::record::{
@@ -214,8 +214,9 @@ fn domain_said(
         .and_then(|f| super::super::formulas::fact_placed(step, f, known))
         .map(DomainSaid::Line)
         .or_else(|| {
+            let set = claim.children.get(1)?.clone();
             member_in_domain(claim, &asked.arg, domain, known)
-                .then_some(DomainSaid::Member)
+                .then_some(DomainSaid::Member { set })
         })
         .or_else(|| {
             introduced_placed(thm, step, fact, known).map(DomainSaid::Introduced)
@@ -253,10 +254,14 @@ fn index_said(
 ) -> Option<DomainSaid> {
     let formulas = slice::from_ref(formula);
     let within = index_range_within(formulas, arg, domain, known, &library.ctx);
-    (within == Some(true)).then(|| match limit_index(formulas, arg) {
-        true => DomainSaid::LimitIndex,
-        false => DomainSaid::SumRange,
-    })
+    if within != Some(true) {
+        return None;
+    }
+    match limit_index(formulas, arg) {
+        true => Some(DomainSaid::LimitIndex),
+        false => sum_range(formulas, arg, known, &library.ctx)
+            .map(|range| DomainSaid::SumRange { range }),
+    }
 }
 
 /// For each reason, by the line it is on, each application of a function a
@@ -321,6 +326,12 @@ pub fn domains_read(
             // each application once, one the claim or a cited line also
             // gives taken there.
             let mut asking = evaluated(reason, &used, known, library);
+            // A calculation's terms, where a link citing a define reads it
+            // at an argument the step's claim does not name: S(n) of
+            // `Σ(k = 1 to n) k = S(n)   D1`.
+            if reason.just.line == step.just.line && reason.reason_of.is_none() {
+                asking.extend(chain_applications(thm, reason, &used, known));
+            }
             for more in read_outs.get(&reason.just.line).into_iter().flatten() {
                 let again = asking.iter().any(|a| {
                     a.label == more.label && a.arg.by_shape() == more.arg.by_shape()
@@ -1215,6 +1226,26 @@ pub(super) fn evaluated(
     out
 }
 
+/// Each application of the functions `used` in the terms of `step`'s
+/// calculation, its first term and each link's; none for a step that is
+/// no calculation, or a term that does not read, which `check_formulas`
+/// reports.
+fn chain_applications(
+    thm: &Theorem,
+    step: &Step,
+    used: &[Defined],
+    known: &Known,
+) -> Vec<Applied> {
+    let Some(Ok(chain)) = proof::chain(&step.just, &thm.path) else {
+        return Vec::new();
+    };
+    let terms = iter::once(&chain.start).chain(chain.lines.iter().map(|l| &l.term));
+    terms
+        .filter_map(|t| known.whole_as_written(t))
+        .flat_map(|t| applied(used, &t, false, known))
+        .collect()
+}
+
 /// The applications of the functions in the lines a step cites beside
 /// their define: a line saying u ∈ I(k), read through the define of I, says
 /// u is in what I's rule gives at k, which holds where k is in I's domain,
@@ -1458,6 +1489,20 @@ pub(super) fn index_range_within(
         let inside = citing::set_system(domain)?;
         return Some(System::N.within(inside));
     }
+    let range = sum_range(formulas, arg, known, ctx)?;
+    let runs = citing::range_system(&range)?;
+    let inside = citing::set_system(domain)?;
+    Some(runs.within(inside))
+}
+
+/// The range a sum in `formulas` runs its index `arg` over, {a, …, b} of
+/// Σ(arg = a to b); None where no sum there has that index.
+fn sum_range(
+    formulas: &[Node],
+    arg: &Node,
+    known: &Known,
+    ctx: &Context,
+) -> Option<Node> {
     let sum = formulas.iter().flat_map(|f| f.walk()).find(|n| {
         ctx.sums.contains(&n.notation())
             && matches!(n.children.as_slice(), [k, _, _, _] if k.is_name() && k.text == arg.text)
@@ -1465,16 +1510,13 @@ pub(super) fn index_range_within(
     let [_, from, to, _] = sum.children.as_slice() else {
         return None;
     };
-    let range = page::filled(
+    page::filled(
         "{a, …, b}",
         known.env.g,
         &known.sorts,
         &[("a", from), ("b", to)],
     )
-    .ok()?;
-    let runs = citing::range_system(&range)?;
-    let inside = citing::set_system(domain)?;
-    Some(runs.within(inside))
+    .ok()
 }
 
 /// The indices of the sums anywhere in a formula, by the places the

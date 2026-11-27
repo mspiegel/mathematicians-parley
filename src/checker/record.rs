@@ -1295,11 +1295,12 @@ pub enum DomainSaid {
     Requires { line: usize },
     /// The claim is said of every member of a set inside the domain, and the
     /// argument is the member: `for all j ∈ {1, …, m}` over a define on ℕ.
-    Member,
+    /// `set` is the set the claim's binder runs over, {1, …, m}.
+    Member { set: Node },
     /// The argument is the index of a sum in the claim, and the range the
     /// sum runs over lies inside the domain: k of Σ(k = 1 to n) t(k) over a
-    /// define on ℕ.
-    SumRange,
+    /// define on ℕ. `range` is that range, {1, …, n}.
+    SumRange { range: Node },
     /// The argument is the index of a sequence's limit in a line the step
     /// cites, which runs over ℕ, and the domain holds ℕ: n of `S(n) → K as
     /// n → ∞` over a define on ℕ.

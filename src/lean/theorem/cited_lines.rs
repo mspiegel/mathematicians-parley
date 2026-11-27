@@ -237,16 +237,18 @@ impl<'a> Proof<'a> {
                 self.requires_line(*line).map(|(name, _)| t::hyp(&name))
             }
             (
-                DomainSaid::Member | DomainSaid::SumRange | DomainSaid::LimitIndex,
+                DomainSaid::Member { .. }
+                | DomainSaid::SumRange { .. }
+                | DomainSaid::LimitIndex,
                 Some(fact),
             ) => Route::Built(fact),
             (DomainSaid::LimitIndex, None) => {
                 Route::no("a domain a sequence's index gives, outside its limit")
             }
-            (DomainSaid::Member, None) => {
+            (DomainSaid::Member { .. }, None) => {
                 Route::no("a domain the claim's member says, of a claim not peeled")
             }
-            (DomainSaid::SumRange, None) => {
+            (DomainSaid::SumRange { .. }, None) => {
                 Route::no("a domain a sum's range gives, outside the sum")
             }
             (
