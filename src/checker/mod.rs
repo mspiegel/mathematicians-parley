@@ -1119,8 +1119,22 @@ fn theorem_record(
         &record.cited,
         &record.cited_requires,
     );
-    record.domains_read =
-        citations::domains_read(thm, c.library, &c.known[i], c.scopes, &read_outs);
+    let bound_reads = citations::bound_read_outs(
+        thm,
+        &c.known[i],
+        c.scopes,
+        &record.cited,
+        &record.cited_requires,
+        &record.instantiated,
+    );
+    record.domains_read = citations::domains_read(
+        thm,
+        c.library,
+        &c.known[i],
+        c.scopes,
+        &read_outs,
+        &bound_reads,
+    );
     record.recursion_steps =
         citations::recursion_steps(thm, c.library, &c.known[i], &recursions);
     record.at_member =

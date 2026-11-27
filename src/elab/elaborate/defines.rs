@@ -10,6 +10,16 @@ use crate::elab::tables::RecordedLetter;
 use crate::matching::Tree;
 use crate::mm::spell::Binds;
 
+/// What `bound_letters` named for a reading of one domain entry, to be
+/// taken back out after it.
+#[derive(Default)]
+struct LettersAdded {
+    /// Letters given a kernel name.
+    names: Vec<String>,
+    /// Letters let into their binder's set.
+    sets: Vec<String>,
+}
+
 impl<'a> Elaborator<'a> {
     /// The proof of one link of a chain, from what it cites.
     #[allow(clippy::too_many_arguments)]
@@ -368,11 +378,19 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         held: &Facts,
     ) -> Checked<Option<Proof>> {
-        let entries = self
+        let mut entries = self
             .reason_line
             .and_then(|l| self.checked.domains_read.get(&l))
             .cloned()
             .unwrap_or_default();
+        // A step citing a define by recursion takes its step rule at an
+        // index, which the record places as one more application
+        // (`CheckedTheorem::recursion_steps`).
+        let stepped = self
+            .reason_line
+            .and_then(|l| self.checked.recursion_steps.get(&l))
+            .and_then(|r| r.index.clone());
+        entries.extend(stepped);
         // What the reason may rest on, as the search is offered it.
         let held = &self.in_hand(held);
         for entry in entries {
@@ -384,37 +402,96 @@ impl<'a> Elaborator<'a> {
             {
                 return Ok(Some(proof));
             }
-            // A letter the claim's binder gives stands for the setvar the
-            // build gave it there (`binder_var`); one with neither name, a
-            // sum's index outside its sum, has no kernel term here.
-            let mut added = Vec::new();
-            for n in entry.arg.names() {
-                if self.names.contains_key(n.as_str()) {
-                    continue;
-                }
-                let Some(v) = self.bound_as.get(n.as_str()).cloned() else {
-                    break;
-                };
-                self.names.insert(n.to_string(), t!(v, "cv"));
-                added.push(n.to_string());
-            }
-            let readable = entry
-                .arg
-                .names()
-                .iter()
-                .all(|n| self.names.contains_key(n.as_str()));
-            let proof = match readable {
-                true => self.entry_proof(&entry, at, domain, scope, held),
-                false => Ok(None),
+            // A letter a binder gives that has no kernel name here stands for
+            // whatever setvar the build bound there, renamed or not: the one
+            // `at` holds where the argument holds the letter (`bound_letters`).
+            let Some(added) = self.bound_letters(&entry, at)? else {
+                continue;
             };
-            for n in &added {
+            let proof = self.entry_proof(&entry, at, domain, scope, held);
+            for n in &added.names {
                 self.names.shift_remove(n);
+            }
+            for n in &added.sets {
+                self.sets.shift_remove(n);
             }
             if let Some(p) = proof? {
                 return Ok(Some(p));
             }
         }
         Ok(None)
+    }
+
+    /// Each letter of `entry`'s argument the scope has no kernel name for,
+    /// named for the setvar `at` holds in its place, the argument fitted to
+    /// `at` with those letters open, and let into the set its binder runs
+    /// over where the record names one (`AppliedDomain::binders`): what was
+    /// named and let, which the caller takes back out. None where the
+    /// argument does not fit `at` so, or no letter is left to hold a place
+    /// with.
+    fn bound_letters(
+        &mut self,
+        entry: &AppliedDomain,
+        at: &Rpn,
+    ) -> Checked<Option<LettersAdded>> {
+        let arg = &entry.arg;
+        let unnamed: Vec<String> = arg
+            .names()
+            .iter()
+            .filter(|n| !self.names.contains_key(n.as_str()))
+            .map(|n| n.to_string())
+            .collect();
+        if unnamed.is_empty() {
+            return Ok(Some(LettersAdded::default()));
+        }
+        let ground = self.to_term(at);
+        let mut places: Vec<Term> = Vec::new();
+        for _ in &unnamed {
+            let mut seen: Vec<&Term> = vec![&ground];
+            seen.extend(places.iter());
+            let Some(place) = self.unheld(&seen) else {
+                return Ok(None);
+            };
+            places.push(place);
+        }
+        for (letter, place) in unnamed.iter().zip(&places) {
+            self.names.insert(letter.clone(), t!(self.rpn(place), "cv"));
+        }
+        let pattern = self.term(arg);
+        for letter in &unnamed {
+            self.names.shift_remove(letter);
+        }
+        let pattern = self.to_term(&pattern?);
+        let open: BTreeSet<Symbol> =
+            places.iter().filter_map(Term::variable_symbol).collect();
+        let Some(binding) = fit(&pattern, &ground, &Binding::new(), &open) else {
+            return Ok(None);
+        };
+        let mut added = LettersAdded::default();
+        for (letter, place) in unnamed.iter().zip(&places) {
+            let Some(found) = place.variable_symbol().and_then(|v| binding.get(&v))
+            else {
+                continue;
+            };
+            let found = t!(self.rpn(found), "cv");
+            self.names.insert(letter.clone(), found);
+            added.names.push(letter.clone());
+        }
+        for b in &entry.binders {
+            let ours =
+                added.names.contains(&b.letter) && !self.sets.contains_key(&b.letter);
+            let named = b
+                .set
+                .names()
+                .iter()
+                .all(|n| self.names.contains_key(n.as_str()));
+            if ours && named {
+                let set = self.term(&b.set)?;
+                self.sets.insert(b.letter.clone(), set);
+                added.sets.push(b.letter.clone());
+            }
+        }
+        Ok(Some(added))
     }
 
     /// ( scope -> at ∈ domain ) where `entry` places a letter a binder gives

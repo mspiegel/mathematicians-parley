@@ -4,7 +4,8 @@ use std::{iter, slice};
 
 use super::*;
 use crate::checker::record::{
-    AppliedDomain, Cited, DomainSaid, MetTrees, RecursionStep, StatedSupply,
+    AppliedDomain, BinderLetter, Cited, DomainSaid, MetTrees, RecursionStep,
+    StatedSupply,
 };
 use crate::corpus::{proof, DefineLine};
 use crate::methods::membership::{self, Shown};
@@ -279,6 +280,7 @@ pub fn domains_read(
     known: &Known,
     scopes: &[FileScope],
     read_outs: &IndexMap<usize, Vec<Applied>>,
+    bound: &IndexMap<usize, Vec<ReadIn>>,
 ) -> IndexMap<usize, Vec<AppliedDomain>> {
     let functions = defined_functions(&proof::in_scope(thm, scopes));
     let mut out = IndexMap::new();
@@ -344,6 +346,7 @@ pub fn domains_read(
                 if let Some(said) = placing.place(&asked) {
                     found.push(AppliedDomain {
                         label: asked.label.clone(),
+                        binders: binder_letters(&placing.claim, &asked.arg, known),
                         arg: asked.arg.clone(),
                         said,
                     });
@@ -364,6 +367,7 @@ pub fn domains_read(
                 {
                     found.push(AppliedDomain {
                         label: asked.label.clone(),
+                        binders: binder_letters(&part, &asked.arg, known),
                         arg: asked.arg.clone(),
                         said,
                     });
@@ -372,6 +376,76 @@ pub fn domains_read(
             if !found.is_empty() {
                 out.insert(reason.just.line, found);
             }
+        }
+    }
+    // What a meeting reads out at a letter its tree binds, by the binder
+    // there (`bound_read_outs`).
+    for (&line, reads) in bound {
+        for read in reads {
+            let Some(said) = binder_placed(&read.asked, &read.tree, known, library)
+            else {
+                continue;
+            };
+            let entry = AppliedDomain {
+                label: read.asked.label.clone(),
+                binders: binder_letters(&read.tree, &read.asked.arg, known),
+                arg: read.asked.arg.clone(),
+                said,
+            };
+            let entries: &mut Vec<AppliedDomain> = out.entry(line).or_default();
+            if !entries.iter().any(|e| same_binder_place(e, &entry)) {
+                entries.push(entry);
+            }
+        }
+    }
+    out
+}
+
+/// Whether two entries place one application by one binder: the same
+/// define at the same argument, by a "for all"'s set or a sum's range of
+/// one shape. A range written before a citation's values and after them
+/// are two places.
+fn same_binder_place(a: &AppliedDomain, b: &AppliedDomain) -> bool {
+    let set = |d: &AppliedDomain| match &d.said {
+        DomainSaid::Member { set } => Some(set.by_shape()),
+        DomainSaid::SumRange { range } => Some(range.by_shape()),
+        _ => None,
+    };
+    a.label == b.label
+        && a.arg.by_shape() == b.arg.by_shape()
+        && set(a).is_some()
+        && set(a) == set(b)
+}
+
+/// Each letter of `arg` a binder in `formula` gives, with the set it runs
+/// over: a "for all"'s domain, a sum's range. A letter two binders give is
+/// taken at the outermost, as a reading meets it first.
+fn binder_letters(formula: &Node, arg: &Node, known: &Known) -> Vec<BinderLetter> {
+    let names = arg.names();
+    let mut out: Vec<BinderLetter> = Vec::new();
+    for node in formula.walk() {
+        let found = match (node.notation(), node.children.as_slice()) {
+            (FOR_ALL, [letter, set, _]) if letter.is_name() => {
+                Some((letter.text.to_string(), set.clone()))
+            }
+            (_, [k, _, _, _])
+                if known.ctx.sums.contains(&node.notation()) && k.is_name() =>
+            {
+                let Some(range) =
+                    sum_range(slice::from_ref(&node), k, known, known.ctx)
+                else {
+                    continue;
+                };
+                Some((k.text.to_string(), range))
+            }
+            _ => None,
+        };
+        let Some((letter, set)) = found else {
+            continue;
+        };
+        let spoken = names.iter().any(|n| n.as_str() == letter);
+        if spoken && !out.iter().any(|b| b.letter == letter) {
+            out.push(BinderLetter { letter, set });
         }
     }
     out
@@ -765,6 +839,16 @@ fn cited_read_outs(
     functions: &[Defined],
     known: &Known,
 ) -> Vec<Applied> {
+    cited_reads(cited, functions, known)
+        .into_iter()
+        .filter(|read| !read.bound)
+        .map(|read| read.asked)
+        .collect()
+}
+
+/// `cited_read_outs`, each with its tree, and those at a letter the tree
+/// binds too.
+fn cited_reads(cited: &Cited, functions: &[Defined], known: &Known) -> Vec<ReadIn> {
     let concluded = cited.meetings.iter().zip(&cited.met_trees);
     let supplied = cited.supplied.iter().map(|s| (&s.meeting, &s.met_trees));
     let firsts = cited
@@ -776,8 +860,83 @@ fn cited_read_outs(
         .chain(supplied)
         .chain(firsts)
         .filter_map(|(m, t)| m.as_ref().zip(t.as_ref()))
-        .flat_map(|(m, t)| read_out_applications(m, t, functions, known))
+        .flat_map(|(m, t)| unfolded_applications(m, t, functions, known))
         .collect()
+}
+
+/// For each reason, by the line it is on, each application of a define a
+/// meeting of it reads out at a letter the meeting's tree binds, with that
+/// tree: in a citation's meetings (`cited_reads`), an instantiation's
+/// instance against its claim (`Instantiated::meeting`), and the proof's
+/// end (`proof_end_read`). Such an argument is said of every value the
+/// binder gives it and asks nothing of the page (`SYNTAX.md`); the record
+/// places it by the binder, for a backend reading the define there
+/// (`domains_read`).
+pub fn bound_read_outs(
+    thm: &Theorem,
+    known: &Known,
+    scopes: &[FileScope],
+    cited: &[Option<Cited>],
+    cited_requires: &IndexMap<usize, Cited>,
+    instantiated: &IndexMap<usize, Instantiated>,
+) -> IndexMap<usize, Vec<ReadIn>> {
+    let functions = unrecursive(&defined_functions(&proof::in_scope(thm, scopes)));
+    let mut out: IndexMap<usize, Vec<ReadIn>> = IndexMap::new();
+    let on_steps = thm
+        .steps
+        .iter()
+        .zip(cited)
+        .filter_map(|(step, c)| Some((step.just.line, c.as_ref()?)));
+    let on_requires = cited_requires.iter().map(|(&line, c)| (line, c));
+    for (line, cited) in on_steps.chain(on_requires) {
+        out.entry(line)
+            .or_default()
+            .extend(cited_reads(cited, &functions, known));
+    }
+    for (&line, inst) in instantiated {
+        out.entry(line).or_default().extend(unfolded_applications(
+            &inst.meeting,
+            &inst.met_trees,
+            &functions,
+            known,
+        ));
+    }
+    for step in &thm.steps {
+        let ends = super::super::formulas::proof_end_read(thm, step, known);
+        for e in ends.into_iter().flatten() {
+            out.entry(step.just.line)
+                .or_default()
+                .extend(unfolded_applications(
+                    &e.meeting, &e.trees, &functions, known,
+                ));
+        }
+    }
+    for reads in out.values_mut() {
+        reads.retain(|read| read.bound);
+    }
+    out.retain(|_, reads| !reads.is_empty());
+    out
+}
+
+/// What places `asked`'s argument, a letter `tree` binds, in its domain:
+/// the range of the sum or the sequence's limit in `tree` it is the index
+/// of (`index_said`), or the set a "for all" in `tree` runs it over that
+/// lies inside the domain (`DomainSaid::Member`). None where neither does.
+fn binder_placed(
+    asked: &Applied,
+    tree: &Node,
+    known: &Known,
+    library: &Library,
+) -> Option<DomainSaid> {
+    let domain = asked.says.first()?.children.get(1)?;
+    if let Some(said) = index_said(tree, &asked.arg, domain, known, library) {
+        return Some(said);
+    }
+    tree.walk()
+        .into_iter()
+        .find(|n| member_in_domain(n, &asked.arg, domain, known))
+        .and_then(|n| n.children.get(1).cloned())
+        .map(|set| DomainSaid::Member { set })
 }
 
 /// `functions`, each taken as a function on its domain: a recursion's F(1)
@@ -794,13 +953,38 @@ fn unrecursive(functions: &[Defined]) -> Vec<Defined> {
 
 /// The applications `meeting` reads out, each in the tree it stood in as
 /// the unfoldings before it left that tree (`Unfold::at`), with what each
-/// asks of its domain.
+/// asks of its domain: those at no letter the tree binds.
 fn read_out_applications(
     meeting: &matching::Meeting,
     trees: &MetTrees,
     functions: &[Defined],
     known: &Known,
 ) -> Vec<Applied> {
+    unfolded_applications(meeting, trees, functions, known)
+        .into_iter()
+        .filter(|read| !read.bound)
+        .map(|read| read.asked)
+        .collect()
+}
+
+/// An application a meeting reads out, with the tree it stood in.
+#[derive(Clone)]
+pub struct ReadIn {
+    pub asked: Applied,
+    /// The tree, as the unfoldings before it left it.
+    pub tree: Node,
+    /// The argument holds a letter the tree binds.
+    pub bound: bool,
+}
+
+/// `read_out_applications`, each with its tree, and those at a letter the
+/// tree binds too.
+fn unfolded_applications(
+    meeting: &matching::Meeting,
+    trees: &MetTrees,
+    functions: &[Defined],
+    known: &Known,
+) -> Vec<ReadIn> {
     let (mut item, mut claim) = (trees.item.clone(), trees.claim.clone());
     let mut out = Vec::new();
     for unfold in &meeting.unfolded {
@@ -820,11 +1004,13 @@ fn read_out_applications(
             // cited line (`applied_in_cited`).
             let mut bound = BTreeSet::new();
             letters_bound(tree, known.ctx, &mut bound);
-            out.extend(
-                applied(&named, node, true, known)
-                    .into_iter()
-                    .filter(|asked| asked.arg.names().is_disjoint(&bound)),
-            );
+            out.extend(applied(&named, node, true, known).into_iter().map(|asked| {
+                ReadIn {
+                    bound: !asked.arg.names().is_disjoint(&bound),
+                    asked,
+                    tree: tree.clone(),
+                }
+            }));
         }
         *tree =
             matching::put_at_places(tree, slice::from_ref(&unfold.at), &unfold.read);
@@ -886,6 +1072,7 @@ pub fn recursion_steps(
                 };
                 Some(AppliedDomain {
                     label,
+                    binders: binder_letters(&claim, &at.index, known),
                     arg: at.index.clone(),
                     said,
                 })

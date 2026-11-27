@@ -1265,6 +1265,19 @@ pub struct AppliedDomain {
     /// The argument, a of q(a).
     pub arg: Node,
     pub said: DomainSaid,
+    /// Each letter of the argument a binder of the reason's claim gives,
+    /// with the set it runs over: j of `for all j ∈ ℕ₀, s(n + j) ≤ …`,
+    /// over ℕ₀. What `said` derives takes the letter there; a backend binds
+    /// it to whatever letter it gave the binder.
+    pub binders: Vec<BinderLetter>,
+}
+
+/// A letter a binder gives, and the set it runs over
+/// (`AppliedDomain::binders`).
+#[derive(Clone, Debug)]
+pub struct BinderLetter {
+    pub letter: String,
+    pub set: Node,
 }
 
 /// The value a step citing a define by recursion takes
@@ -1606,6 +1619,9 @@ pub struct Instantiated {
     pub conditions: Vec<Condition>,
     /// How what is left meets the claim (`Known::alike_how`).
     pub meeting: Meeting,
+    /// The two trees `meeting` is of: what is left of the instance, the
+    /// first, and the claim, the second.
+    pub met_trees: MetTrees,
     /// Each value the step puts in a domain, in the order the line binds
     /// their letters, with where its membership of the domain stands
     /// (`citations::value_guards`).

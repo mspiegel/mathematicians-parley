@@ -3,7 +3,7 @@
 use std::{iter, slice};
 
 use super::*;
-use crate::checker::record::AtClaim;
+use crate::checker::record::{AtClaim, MetTrees};
 use crate::matching::{Definitions, Meeting};
 
 /// An exhibit's lines say every part of its body at one value.
@@ -926,22 +926,25 @@ pub(super) fn instance_reading(
         }
         // The instance reaching the claim, and each condition met on the way
         // among what the step names; one it does not supply is said.
-        let reached: Vec<(&super::super::library::Said, Vec<Node>, Meeting)> =
-            instances
-                .iter()
-                .filter_map(|(said, i)| {
-                    let (conditions, met) = concludes_claim(i, &claim, unfolds, known)?;
-                    Some((*said, conditions, met))
-                })
-                .collect();
-        if let Some((said, conditions, meeting)) =
-            reached.iter().min_by_key(|(_, c, _)| c.len())
+        let reached: Vec<(&super::super::library::Said, Concluded)> = instances
+            .iter()
+            .filter_map(|(said, i)| {
+                Some((*said, concludes_claim(i, &claim, unfolds, known)?))
+            })
+            .collect();
+        if let Some((said, concluded)) =
+            reached.iter().min_by_key(|(_, c)| c.conditions.len())
         {
+            let conditions = &concluded.conditions;
             reading.found = super::super::citations::placed(&target, said, &says, own)
                 .map(|at| Instantiated {
                     at,
                     conditions: conditions_supplied(step, conditions, known, library),
-                    meeting: meeting.clone(),
+                    meeting: concluded.meeting.clone(),
+                    met_trees: MetTrees {
+                        item: concluded.met.clone(),
+                        claim: claim.clone(),
+                    },
                     guards: value_guards(step, said, seed, known, library),
                     at_claim: at_claim_written(
                         said,
@@ -1055,6 +1058,16 @@ pub(super) fn instance_at(
     (!put.is_empty()).then(|| substitute_apart(&body, &put, &library.ctx))
 }
 
+/// What an instance comes to on its way to the claim (`concludes_claim`).
+pub(super) struct Concluded {
+    /// Each implication's condition taken off, outermost first.
+    pub(super) conditions: Vec<Node>,
+    /// How what is left meets the claim.
+    pub(super) meeting: Meeting,
+    /// What is left, the first tree of `meeting`.
+    pub(super) met: Node,
+}
+
 /// The conditions an instance asks on its way to the claim: none where it
 /// is the claim, and each implication's condition taken off until what is
 /// left is; None where it never is. A define of `unfolds` is read out where
@@ -1064,12 +1077,16 @@ pub(super) fn concludes_claim(
     claim: &Node,
     unfolds: Option<&Unfolds>,
     known: &Known,
-) -> Option<(Vec<Node>, Meeting)> {
+) -> Option<Concluded> {
     let mut at = instance.clone();
     let mut asked = Vec::new();
     loop {
-        if let Some(met) = known.alike_through(&at, claim, unfolds) {
-            return Some((asked, met));
+        if let Some(meeting) = known.alike_through(&at, claim, unfolds) {
+            return Some(Concluded {
+                conditions: asked,
+                meeting,
+                met: at,
+            });
         }
         match (at.notation(), at.children.as_slice()) {
             (IMPLICATION | CONDITIONAL, [condition, then]) => {
