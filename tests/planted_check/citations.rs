@@ -229,6 +229,17 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "the requires line of step 24 cites H1, and mun:power-real asks for nothing it says",
         ),
+        // So does a let's reason, read as a requires line of the step below
+        // it: k > 5 is asked for by nothing int-closure asks.
+        case(
+            "cite a line under a let that its item does not need",
+            vec![edit(
+                "proofs/zz/let-unneeded.proof",
+                None,
+                "import mundane theorem    stdlib/numbers/int-closure\n\ndefine t(a) := 2·a, for a ∈ ℕ                                        (D1)\n       reads twice a\n\ntheorem let-unneeded\n  let k ∈ ℕ                                                           (H1)\n  assume k > 5                                                        (H2)\n  then 4k² ∈ ℤ\n\nlet m = t(k)², an integer                                             (D2)\n    mun:int-closure a := t(k), from D1, H2\n    reads the square of twice k\n\n1.  4k² ∈ ℤ\n    membership\n".to_string(),
+            )],
+            "proofs/zz/let-unneeded.proof:12  the reason under let D2 cites H2, and mun:int-closure asks for nothing it says",
+        ),
         // A requires line rests only on its reason. Line 2 does not say ⌊A⌋
         // is an integer, and `mun:int-real` asks it; the scope has it from
         // line 1, which the line does not cite, so the item it names reaches

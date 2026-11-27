@@ -474,36 +474,6 @@ impl<'a> Elaborator<'a> {
         Some(terms.iter().map(|t| t.substitute(&put)).collect())
     }
 
-    /// ( scope -> wanted ) from a fact saying it over other bound letters,
-    /// carried by `renaming`; None where no fact does.
-    pub(super) fn fact_respelt(
-        &mut self,
-        wanted: &Term,
-        scope: &Rpn,
-        facts: &Facts,
-    ) -> Checked<Option<Proof>> {
-        let want = self.rpn(wanted);
-        for (said, proof) in facts.entries() {
-            if said == want {
-                return Ok(Some(proof));
-            }
-            let held = self.to_term(&said);
-            if held.label() != wanted.label() {
-                continue;
-            }
-            let Some(across) = self.renaming_apart(&said, &want)? else {
-                // Or read the same in standard form.
-                let Built(alike) = self.same(&held, wanted, scope, facts, None)? else {
-                    continue;
-                };
-                return Ok(Some(pf!(self.b; scope, said, want, proof, alike, "mpbid")));
-            };
-            let turned = pf!(self.b; t!(said, want, "wb"), scope, across, "a1i");
-            return Ok(Some(pf!(self.b; scope, said, want, proof, turned, "mpbid")));
-        }
-        Ok(None)
-    }
-
     /// Every token the scopes of the open frames spell.
     pub(super) fn frames_spell(&self) -> BTreeSet<String> {
         self.frames

@@ -117,7 +117,7 @@ impl<'a> Elaborator<'a> {
     /// letter, and the line the step cites says them of every index. The
     /// instance may spell a letter it binds otherwise than the wanted, as an
     /// integral inside it over t where the lemma's is over k, and is carried
-    /// across that renaming as any fact is (`held_rebound`).
+    /// across that renaming as any fact is (`held`).
     pub(crate) fn instance_of_universal(
         &mut self,
         wanted: &Rpn,
@@ -333,7 +333,12 @@ impl<'a> Elaborator<'a> {
         out
     }
 
-    /// One pass over the equations in hand, for `rewritten`.
+    /// `rewritten`, for each part of `wanted`, outermost first, by the
+    /// equations in hand with a side of that part's form (`Facts::sides`):
+    /// each put as its other side, the result settled, and carried back by
+    /// the equation. An equation whose side differs from the part only in
+    /// its bound letters, Σ(k = 1 to n) a(k) for Σ(g = 1 to n) a(g), is
+    /// first carried to the part's letters (`renaming_apart`).
     pub(super) fn rewrite_by_facts(
         &mut self,
         wanted: &Term,
@@ -342,52 +347,104 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
         depth: i32,
     ) -> Checked<Route<Proof>> {
-        for said in facts.keys() {
-            let equation = self.to_term(&said);
-            if equation.label() != Some("wceq") || equation.children().len() != 2 {
+        let mut tried: BTreeSet<Rpn> = BTreeSet::new();
+        for part in parts_outermost_first(wanted) {
+            if part.variable().is_some()
+                || part.children().is_empty()
+                || part.label() == Some("cv")
+            {
                 continue;
             }
-            let (left, right) = (
-                equation.children()[0].clone(),
-                equation.children()[1].clone(),
-            );
-            for (old, new, flip) in [(&left, &right, true), (&right, &left, false)] {
-                if old.variable().is_some()
-                    || old.children().is_empty()
-                    || old.label() == Some("cv")
+            let was = self.rpn(&part);
+            // A numeral is a constant however set.mm spells it, and so is a
+            // sum of them.
+            if was.tokens().iter().all(|t| rules::numeric(t.as_str())) {
+                continue;
+            }
+            let key = self.side_key(&part);
+            if !tried.insert(key.clone()) {
+                continue;
+            }
+            for said in facts.with_side(&key) {
+                let equation = self.to_term(&said);
+                let [left, right] = equation.children() else {
+                    continue;
+                };
+                let (left, right) = (left.clone(), right.clone());
+                for (old, new, flip) in [(&left, &right, true), (&right, &left, false)]
                 {
-                    continue;
+                    if self.side_key(old) != key {
+                        continue;
+                    }
+                    let Some((said, held)) =
+                        self.equation_at(&said, old, &part, new, flip, scope, facts)?
+                    else {
+                        continue;
+                    };
+                    let put = self.replaced(wanted, &was, new);
+                    if self.rpn(&put) == *want {
+                        continue;
+                    }
+                    let Built(under) = self.settle(&put, scope, facts, depth - 1)?
+                    else {
+                        continue;
+                    };
+                    let leaf = Leaf::Rows(vec![Row::Cited {
+                        was: was.clone(),
+                        now: self.rpn(new),
+                        said,
+                        flip,
+                    }]);
+                    let Built(alike) =
+                        self.congruence(&put, wanted, scope, &held, None, &leaf)?
+                    else {
+                        continue;
+                    };
+                    return Ok(Built(
+                        pf!(self.b; scope, self.rpn(&put), want, under, alike, "mpbid"),
+                    ));
                 }
-                let (was, now) = (self.rpn(old), self.rpn(new));
-                // A numeral is a constant however set.mm spells it, and so is
-                // a sum of them.
-                if was.tokens().iter().all(|t| rules::numeric(t.as_str())) {
-                    continue;
-                }
-                let put = self.replaced(wanted, &was, new);
-                if self.rpn(&put) == *want {
-                    continue;
-                }
-                let Built(under) = self.settle(&put, scope, facts, depth - 1)? else {
-                    continue;
-                };
-                let leaf = Leaf::Rows(vec![Row::Cited {
-                    was: was.clone(),
-                    now: now.clone(),
-                    said: said.clone(),
-                    flip,
-                }]);
-                let Built(alike) =
-                    self.congruence(&put, wanted, scope, facts, None, &leaf)?
-                else {
-                    continue;
-                };
-                return Ok(Built(
-                    pf!(self.b; scope, self.rpn(&put), want, under, alike, "mpbid"),
-                ));
             }
         }
         Ok(self.no("no equation in hand rewrites {}", &[want]))
+    }
+
+    /// The equation `said`, whose side `old` has the form of `part`, as it
+    /// says `part` is `new`, with the facts that hold it: `said` itself
+    /// where `old` is spelt as `part` is, else `said` with `old` put as
+    /// `part`, carried from `said` by renaming the letters `old` binds
+    /// (`renaming_apart`). `flip` where `old` is the left side. None where
+    /// the two do not rename into each other.
+    #[allow(clippy::too_many_arguments)]
+    fn equation_at(
+        &mut self,
+        said: &Rpn,
+        old: &Term,
+        part: &Term,
+        new: &Term,
+        flip: bool,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<(Rpn, Facts)>> {
+        if self.rpn(old) == self.rpn(part) {
+            return Ok(Some((said.clone(), facts.clone())));
+        }
+        let (part, new) = (self.rpn(part), self.rpn(new));
+        let here = match flip {
+            true => t!(part, new, "wceq"),
+            false => t!(new, part, "wceq"),
+        };
+        let Some(proof) = facts.proof(said) else {
+            return Ok(None);
+        };
+        let Some(across) = self.renaming_apart(said, &here)? else {
+            return Ok(None);
+        };
+        let turned = pf!(self.b; t!(said, here, "wb"), scope, across, "a1i");
+        let carried = pf!(self.b; scope, said, here, proof, turned, "mpbid");
+        let held = facts.copy();
+        self.know(&held, here.clone(), carried);
+        Ok(Some((here, held)))
     }
 
     /// `term` with every occurrence of the term spelt `was` put as `new`.
@@ -1073,4 +1130,16 @@ impl<'a> Elaborator<'a> {
             }
         }
     }
+}
+
+/// Every part of `term`, itself first, each before the parts inside it,
+/// left to right.
+fn parts_outermost_first(term: &Term) -> Vec<Term> {
+    let mut out = Vec::new();
+    let mut open = vec![term.clone()];
+    while let Some(next) = open.pop() {
+        open.extend(next.children().iter().rev().cloned());
+        out.push(next);
+    }
+    out
 }

@@ -329,6 +329,13 @@ pub fn printed_but(
                 DomainSaid::SumRange => "the sum's range".to_string(),
                 DomainSaid::LimitIndex => "the sequence's index".to_string(),
                 DomainSaid::Shown { shown, .. } => shown_words(shown, g),
+                DomainSaid::ShownReadOut { shown, read, .. } => {
+                    format!(
+                        "{}, written out as {}",
+                        shown_words(shown, g),
+                        g.print(read)
+                    )
+                }
                 DomainSaid::Supplied(by) => {
                     format!("what supplies a hypothesis, {}", supplier(g, by))
                 }

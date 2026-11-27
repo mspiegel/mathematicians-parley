@@ -31,6 +31,7 @@ fn unfolded_supplied(
         by: by.clone(),
         at: None,
         meeting: meeting.clone(),
+        met_trees: None,
         narrowed: None,
         witnesses: Vec::new(),
     }

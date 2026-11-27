@@ -386,6 +386,7 @@ impl<'a> Elaborator<'a> {
                         by: by.clone(),
                         at: None,
                         meeting: meeting.clone(),
+                        met_trees: None,
                         narrowed: None,
                         witnesses: Vec::new(),
                     };
@@ -1343,6 +1344,7 @@ impl<'a> Elaborator<'a> {
                 by: first.by.clone(),
                 at: None,
                 meeting: first.meeting.clone(),
+                met_trees: None,
                 narrowed: None,
                 witnesses: Vec::new(),
             };
@@ -1846,9 +1848,6 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
     ) -> Checked<Option<Proof>> {
         if let Some(p) = self.held(held, term, scope)? {
-            return Ok(Some(p));
-        }
-        if let Some(p) = self.held_rebound(held, term, scope)? {
             return Ok(Some(p));
         }
         // The line's sentences together, which a line held sentence by

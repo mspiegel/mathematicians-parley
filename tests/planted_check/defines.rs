@@ -86,6 +86,54 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 1.10.1 cites D4 at k, so it needs k ∈ {1, …, N}, and nothing it cites or requires says it",
         ),
+        // A step citing a theorem of its own file may read a define above it
+        // out to meet the theorem, and the define's rule holds only in its
+        // domain: t(k) − 1 = k meets (x + 1) − 1 = x at x := k by reading t
+        // out at k, and t is on ℕ while k is in ℤ.
+        case(
+            "read a define out to meet a cited theorem at a value nothing puts in its domain",
+            vec![edit(
+                "proofs/zz/claim-read-out.proof",
+                None,
+                "define t(a) := a + 1, for a ∈ ℕ                                      (D1)\n       reads one more than a\n\ntheorem above\n  let x ∈ ℤ                                                           (H1)\n  then (x + 1) − 1 = x\n\n1.  (x + 1) − 1 = x\n    algebra\n\ntheorem below\n  let k ∈ ℤ                                                           (H1)\n  then t(k) − 1 = k\n\n1.  t(k) − 1 = k\n    thm:above x := k\n".to_string(),
+            )],
+            "proofs/zz/claim-read-out.proof:16  the step reads D1 out at k to meet what it cites, so it needs k ∈ ℕ, and nothing it cites, a let or a membership said once says it",
+        ),
+        // So of a hypothesis a line supplies: e := t(k) stands in no claim, no
+        // cited line and no statement, only in the hypotheses e is in, which
+        // the lines meet with t read out at k, and t is on ℕ while k is in ℤ.
+        case(
+            "read a define out to meet a cited item's hypothesis at a value nothing puts in its domain",
+            vec![edit(
+                "proofs/zz/read-out-hypothesis.proof",
+                None,
+                "import mundane theorem    stdlib/divisibility/divides-transitive\n\ndefine t(a) := 2·a, for a ∈ ℕ                                        (D1)\n       reads twice a\n\ntheorem read-out-hypothesis\n  let k ∈ ℤ                                                           (H1)\n  let n ∈ ℤ                                                           (H2)\n  assume 3 divides 2k                                                 (H3)\n  assume 2k divides n                                                 (H4)\n  then 3 divides n\n\n1.  3 divides n\n    mun:divides-transitive d := 3, e := t(k), from D1, H3, H4\n".to_string(),
+            )],
+            "proofs/zz/read-out-hypothesis.proof:14  the step reads D1 out at k to meet what it cites, so it needs k ∈ ℕ, and nothing it cites, a let or a membership said once says it",
+        ),
+        // A let's reason cites a define as a step does, and asks its
+        // arguments' domains: t is on ℕ, and k is in ℤ.
+        case(
+            "cite a define under a let at a value nothing puts in its domain",
+            vec![edit(
+                "proofs/zz/let-read-out.proof",
+                None,
+                "import mundane theorem    stdlib/numbers/int-closure\n\ndefine t(a) := 2·a, for a ∈ ℕ                                        (D1)\n       reads twice a\n\ntheorem let-read-out\n  let k ∈ ℤ                                                           (H1)\n  then 4k² ∈ ℤ\n\nlet m = t(k)², an integer                                             (D2)\n    mun:int-closure a := t(k), from D1\n    reads the square of twice k\n\n1.  4k² ∈ ℤ\n    membership\n".to_string(),
+            )],
+            "proofs/zz/let-read-out.proof:11  the reason under let D2 cites D1 at k, so it needs k ∈ ℕ, and nothing it cites or the requires lines above it say it",
+        ),
+        // A let's reason citing a theorem stated over a define asks the
+        // statement's arguments' domains as a step does: `above` applies g at
+        // x − 1, so at x := k it asks k − 1 ∈ ℕ₀, which nothing says.
+        case(
+            "cite a theorem stated over a define under a let at a term nothing puts in its domain",
+            vec![edit(
+                "proofs/zz/let-stated-over.proof",
+                None,
+                "import mundane theorem    stdlib/numbers/nat-minus-one\n\ndefine g(a) := a + 1, for a ∈ ℕ₀                                     (D1)\n       reads one more than a\n\ntheorem above\n  let x ∈ ℕ                                                           (H1)\n  then g(x − 1) ∈ ℤ\n\n1.  x − 1 ∈ ℕ₀\n    mun:nat-minus-one n := x\n\n2.  g(x − 1) ∈ ℤ\n    membership, from D1, 1\n\ntheorem below\n  let k ∈ ℕ                                                           (H1)\n  then 2k ∈ ℤ\n\nlet m = g(k − 1), an integer                                          (D2)\n    thm:above x := k\n    reads one more than k − 1\n\n1.  2k ∈ ℤ\n    membership\n".to_string(),
+            )],
+            "proofs/zz/let-stated-over.proof:21  the reason under let D2 cites thm:above, whose statement applies the define D1 at k − 1 and is written out, so it needs k − 1 ∈ ℕ₀, and nothing it cites or requires says it",
+        ),
         // a ∈ S because S is the points of [a, b] where f is below zero; the
         // item speaks of a set written by its condition, and without the
         // define S is only a name.

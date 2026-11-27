@@ -170,6 +170,11 @@ pub struct Facts {
     /// Each standard form, and the claims held under it in the order they
     /// were proved.
     standard: Table<Rpn, Vec<Rpn>>,
+    /// Each side of an equation held, by the side's form with its bound
+    /// letters canonical (`Elaborator::side_key`), and the equations with a
+    /// side of that form, in the order they were proved: what a rewrite by
+    /// an equation in hand looks up (`rewritten`).
+    sides: Table<Rpn, Vec<Rpn>>,
     /// Each claim as each line proved it, by the line and the claim: two
     /// lines may say one thing, and a step naming one rests on that one,
     /// where `proofs` holds the claim as it was proved last.
@@ -204,6 +209,39 @@ fn sole_line(proof: &Proof) -> Option<&str> {
     }
 }
 
+/// An index of claims by form, `below`'s with `over`'s laid on top: what is
+/// laid on top is the latest under its form.
+fn laid_over(
+    below: &Table<Rpn, Vec<Rpn>>,
+    over: &Table<Rpn, Vec<Rpn>>,
+) -> Table<Rpn, Vec<Rpn>> {
+    let out = below.copy();
+    for (key, claims) in over.entries() {
+        let mut held = out.get(&key).unwrap_or_default();
+        for claim in claims {
+            held.retain(|c| *c != claim);
+            held.push(claim);
+        }
+        out.set(key, held);
+    }
+    out
+}
+
+/// An index of claims by form, keeping only the claims `proofs` holds.
+fn kept_of(
+    index: &Table<Rpn, Vec<Rpn>>,
+    proofs: &Table<Rpn, Proof>,
+) -> Table<Rpn, Vec<Rpn>> {
+    let out = Table::new();
+    for (key, claims) in index.entries() {
+        let kept: Vec<Rpn> = claims.into_iter().filter(|c| proofs.has(c)).collect();
+        if !kept.is_empty() {
+            out.set(key, kept);
+        }
+    }
+    out
+}
+
 impl Facts {
     pub fn new() -> Self {
         Facts::default()
@@ -224,6 +262,7 @@ impl Facts {
         Facts {
             proofs: self.proofs.copy(),
             standard: self.standard.copy(),
+            sides: self.sides.copy(),
             by_line: self.by_line.copy(),
             scope: self.scope.clone(),
         }
@@ -249,19 +288,10 @@ impl Facts {
 
     /// This table's facts with `over`'s laid on top.
     pub fn with(&self, over: &Facts) -> Self {
-        let standard = self.standard.copy();
-        for (key, claims) in over.standard.entries() {
-            // What is laid on top is the latest under its standard form.
-            let mut held = standard.get(&key).unwrap_or_default();
-            for claim in claims {
-                held.retain(|c| *c != claim);
-                held.push(claim);
-            }
-            standard.set(key, held);
-        }
         Facts {
             proofs: self.proofs.with(&over.proofs),
-            standard,
+            standard: laid_over(&self.standard, &over.standard),
+            sides: laid_over(&self.sides, &over.sides),
             by_line: self.by_line.with(&over.by_line),
             scope: self.scope.clone(),
         }
@@ -271,16 +301,12 @@ impl Facts {
     pub fn filtered(&self, keep: impl Fn(&Rpn, &Proof) -> bool) -> Self {
         let by_line = self.by_line.filtered(|key, proof| keep(&key.claim, proof));
         let proofs = self.proofs.filtered(keep);
-        let standard = Table::new();
-        for (key, claims) in self.standard.entries() {
-            let kept: Vec<Rpn> = claims.into_iter().filter(|c| proofs.has(c)).collect();
-            if !kept.is_empty() {
-                standard.set(key, kept);
-            }
-        }
+        let standard = kept_of(&self.standard, &proofs);
+        let sides = kept_of(&self.sides, &proofs);
         Facts {
             proofs,
             standard,
+            sides,
             by_line,
             scope: self.scope.clone(),
         }
@@ -319,6 +345,7 @@ impl Facts {
         Facts {
             proofs,
             standard: self.standard.copy(),
+            sides: self.sides.copy(),
             by_line,
             scope,
         }
@@ -362,17 +389,27 @@ impl Facts {
         self.standard.set(standard, held);
     }
 
-    /// `store`, where the claim is not held yet as it is spelt.
-    pub(crate) fn store_default(&self, claim: Rpn, standard: Rpn, proof: Proof) {
-        if !self.proofs.has(&claim) {
-            self.store(claim, standard, proof);
-        }
-    }
-
     /// The claims held under a standard form, in the order they were last
     /// proved.
     pub(crate) fn under(&self, standard: &Rpn) -> Vec<Rpn> {
         self.standard.get(standard).unwrap_or_default()
+    }
+
+    /// `equation`, held already, filed under each of `keys`, its sides'
+    /// forms (`sides`).
+    pub(crate) fn store_sides(&self, equation: &Rpn, keys: &[Rpn]) {
+        for key in keys {
+            let mut held = self.sides.get(key).unwrap_or_default();
+            held.retain(|c| c != equation);
+            held.push(equation.clone());
+            self.sides.set(key.clone(), held);
+        }
+    }
+
+    /// The equations held with a side of the form `key`, in the order they
+    /// were proved.
+    pub(crate) fn with_side(&self, key: &Rpn) -> Vec<Rpn> {
+        self.sides.get(key).unwrap_or_default()
     }
 
     /// The proof of a claim held as it is spelt.

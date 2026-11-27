@@ -1111,8 +1111,15 @@ fn theorem_record(
     record.interval_ends = intervals::interval_ends(thm, &c.known[i]);
     record.rests_on = rests::rests_on(thm, &c.known[i], c.library);
     record.defines_read = formulas::defines_read(thm, &c.known[i]);
+    let read_outs = citations::read_outs(
+        thm,
+        &c.known[i],
+        c.scopes,
+        &record.cited,
+        &record.cited_requires,
+    );
     record.domains_read =
-        citations::domains_read(thm, c.library, &c.known[i], c.scopes);
+        citations::domains_read(thm, c.library, &c.known[i], c.scopes, &read_outs);
     record.recursion_steps =
         citations::recursion_steps(thm, c.library, &c.known[i], &recursions);
     record.at_member =
@@ -2515,6 +2522,7 @@ fn link_passes(report: &mut Report, c: &Checking<'_>, thm: &Theorem, k: &Known<'
     citations::check_define_domains(report, thm, library, k, scopes);
     citations::check_stated_domains(report, thm, library, k, scopes);
     citations::check_cited_domains(report, thm, library, k, scopes);
+    citations::check_read_out_domains(report, thm, library, k, scopes);
     formulas::check_method_cites_used(report, thm, library, k, scopes);
     for step in &thm.steps {
         structure::check_justification_form(report, &thm.path, &step.just);
@@ -2606,6 +2614,7 @@ fn check_passes(
     citations::check_define_domains(report, thm, library, k, scopes);
     citations::check_stated_domains(report, thm, library, k, scopes);
     citations::check_cited_domains(report, thm, library, k, scopes);
+    citations::check_read_out_domains(report, thm, library, k, scopes);
     formulas::check_method_cites_used(report, thm, library, k, scopes);
     formulas::check_chain_links(report, thm, library, k, scopes);
     check_link_reasons(report, c, thm, k);

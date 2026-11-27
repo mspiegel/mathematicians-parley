@@ -14,18 +14,109 @@ impl<'a> Elaborator<'a> {
     /// name and a map's value stay as written, since reading them depends on
     /// the step and the scope, and a fact's key must be the same wherever it
     /// is stored and wherever it is asked for. `0 ≠ k`, `k ≠ 0` and
-    /// `¬ k = 0` have one key.
+    /// `¬ k = 0` have one key, and so do two claims that differ only in the
+    /// letters they bind (`bound_canonical`): "for all y ∈ E, k(y) ≠ 0" is
+    /// found where a lemma asks it over its own letter, and `held` carries
+    /// the one to the other.
     pub fn fact_key(&mut self, claim: &Rpn) -> Rpn {
         if let Some(found) = self.fact_keys.get(claim) {
             return found.clone();
         }
         let kept = mem::take(&mut self.binding);
-        let term = self.to_term(claim);
+        // The letters are made canonical before the standard form is taken,
+        // which orders a pair of parts by how they are spelt.
+        let term = self.bound_canonical(&self.to_term(claim));
         let written = self.written_form(&term);
         self.binding = kept;
         let key = self.rpn(&written);
         self.fact_keys.insert(claim.clone(), key.clone());
         key
+    }
+
+    /// `term` with each letter it binds renamed by the depth of its binder:
+    /// the letter a binder at depth k binds is the k-th of the fixed spare
+    /// letters (`SPARE_VARS`) the term does not hold free, the same however
+    /// many letters the proof has taken so far, so a fact has one key
+    /// wherever it is stored and asked. A set variable child of any term but
+    /// a variable's class (`cv`) is a letter that term binds, as
+    /// `alike_rebound` reads it.
+    fn bound_canonical(&self, term: &Term) -> Term {
+        let mut free = BTreeSet::new();
+        self.free_letters(term, &mut Vec::new(), &mut free);
+        let pool: Vec<Term> = super::super::state::SPARE_VARS
+            .iter()
+            .map(|label| self.var_of(label))
+            .filter(|v| v.variable().is_some_and(|name| !free.contains(name)))
+            .collect();
+        self.renamed_bound(term, &mut Vec::new(), &pool)
+    }
+
+    /// The letters `term` holds free, put in `free`; `bound` the letters the
+    /// binders around it bind.
+    fn free_letters(
+        &self,
+        term: &Term,
+        bound: &mut Vec<String>,
+        free: &mut BTreeSet<String>,
+    ) {
+        if let Some(v) = term.variable() {
+            if !bound.iter().any(|b| b == v) {
+                free.insert(v.to_string());
+            }
+            return;
+        }
+        let at = bound.len();
+        bound.extend(self.letters_bound_here(term));
+        for child in term.children() {
+            self.free_letters(child, bound, free);
+        }
+        bound.truncate(at);
+    }
+
+    /// `term` with each bound letter put as `bound_canonical` says; `bound`
+    /// pairs each letter the binders around it bind with its canonical
+    /// letter, innermost last.
+    fn renamed_bound(
+        &self,
+        term: &Term,
+        bound: &mut Vec<(String, Term)>,
+        pool: &[Term],
+    ) -> Term {
+        if let Some(v) = term.variable() {
+            return match bound.iter().rev().find(|(b, _)| b == v) {
+                Some((_, canonical)) => canonical.clone(),
+                None => term.clone(),
+            };
+        }
+        let at = bound.len();
+        for letter in self.letters_bound_here(term) {
+            let Some(canonical) = pool.get(bound.len()) else {
+                bound.truncate(at);
+                return term.clone();
+            };
+            bound.push((letter, canonical.clone()));
+        }
+        let children = term
+            .children()
+            .iter()
+            .map(|c| self.renamed_bound(c, bound, pool))
+            .collect();
+        bound.truncate(at);
+        term.with_children(children)
+    }
+
+    /// The set variables `term` binds as its own children: none for a
+    /// variable's class (`cv`), which names its letter and binds nothing.
+    fn letters_bound_here(&self, term: &Term) -> Vec<String> {
+        if term.label() == Some("cv") {
+            return Vec::new();
+        }
+        term.children()
+            .iter()
+            .filter_map(|c| c.variable())
+            .filter(|v| self.is_setvar(&self.float_of(v)))
+            .map(String::from)
+            .collect()
     }
 
     /// The term with every rule `written_step` takes applied, parts first,
@@ -57,13 +148,31 @@ impl<'a> Elaborator<'a> {
     /// `claim`, proved by `proof`, among `facts`.
     pub fn know(&mut self, facts: &Facts, claim: Rpn, proof: Proof) {
         let key = self.fact_key(&claim);
+        self.index_sides(facts, &claim);
         facts.store(claim, key, proof);
     }
 
     /// `know`, where the claim is not held yet as it is spelt.
     pub fn know_default(&mut self, facts: &Facts, claim: Rpn, proof: Proof) {
-        let key = self.fact_key(&claim);
-        facts.store_default(claim, key, proof);
+        if facts.proof(&claim).is_some() {
+            return;
+        }
+        self.know(facts, claim, proof);
+    }
+
+    /// The form a side of an equation is filed and found by (`Facts::sides`):
+    /// the side with its bound letters canonical (`bound_canonical`), so
+    /// that Σ(k = 1 to n) a(k) and Σ(g = 1 to n) a(g) are one side.
+    pub(in crate::elab) fn side_key(&self, side: &Term) -> Rpn {
+        self.rpn(&self.bound_canonical(side))
+    }
+
+    /// `claim`, where it is an equation, filed under its sides' forms.
+    fn index_sides(&self, facts: &Facts, claim: &Rpn) {
+        let term = self.to_term(claim);
+        if let (Some("wceq"), [left, right]) = (term.label(), term.children()) {
+            facts.store_sides(claim, &[self.side_key(left), self.side_key(right)]);
+        }
     }
 
     /// A proof of `wanted`, under `scope`, among `facts`: the fact with its
@@ -108,6 +217,23 @@ impl<'a> Elaborator<'a> {
         };
         if stored == wanted {
             return Ok(Some(proof));
+        }
+        // A claim filed under this key that differs from the one wanted only
+        // in the letters it binds (`bound_canonical`) is carried across by
+        // renaming them, the latest proved first.
+        for said in claims.iter().rev() {
+            if !self.rebound(said, wanted) {
+                continue;
+            }
+            let Some(proof) = facts.proof(said) else {
+                continue;
+            };
+            if let Some(across) = self.renaming_apart(said, wanted)? {
+                let turned = pf!(self.b; t!(said, wanted, "wb"), scope, across, "a1i");
+                return Ok(Some(
+                    pf!(self.b; scope, said, wanted, proof, turned, "mpbid"),
+                ));
+            }
         }
         // The normalizer proves under the innermost frame it may (`allowed`),
         // and the fact is held under `scope`, which may be an outer one: the
@@ -498,32 +624,6 @@ impl<'a> Elaborator<'a> {
             proof = made;
         }
         Ok(Some(proof))
-    }
-
-    /// `wanted` from a fact that says it over other bound letters, under any
-    /// binder and at any depth: the two are one claim, and `renaming_apart`
-    /// says so, closed, by way of letters nothing holds so that no letter is
-    /// caught on the way. A lemma given letters of its own (`letters_unheld`)
-    /// asks its facts this way, and so does a line joined, which a `proof`
-    /// block may have closed over a spare letter.
-    pub fn held_rebound(
-        &mut self,
-        facts: &Facts,
-        wanted: &Rpn,
-        scope: &Rpn,
-    ) -> Checked<Option<Proof>> {
-        for (said, proof) in facts.entries() {
-            if said == *wanted || !self.rebound(&said, wanted) {
-                continue;
-            }
-            if let Some(across) = self.renaming_apart(&said, wanted)? {
-                let turned = pf!(self.b; t!(said, wanted, "wb"), scope, across, "a1i");
-                return Ok(Some(
-                    pf!(self.b; scope, said, wanted, proof, turned, "mpbid"),
-                ));
-            }
-        }
-        Ok(None)
     }
 
     /// `claim`, proved by `proof` under `at`, among what the step's lines
@@ -1152,9 +1252,6 @@ impl<'a> Elaborator<'a> {
             if !made.is_declined() {
                 return Ok(made);
             }
-        }
-        if let Some(p) = self.held_rebound(facts, &rpn, scope)? {
-            return Ok(Built(p));
         }
         if depth > 0 {
             let joined = self.conjoined(wanted, scope, &mut |me, one| {

@@ -1300,10 +1300,34 @@ pub enum DomainSaid {
     /// argument in it, as `shown` derives (`methods::membership::shown`):
     /// n of F(n) over a define on ℕ₀ where n ∈ ℕ.
     Shown { system: System, shown: Shown },
+    /// The domain is a number system, and the one membership rule puts the
+    /// argument in it once the defines the step's citation reads are written
+    /// out of it, `read` (`methods::membership::shown`): s(D(f(n), n)) over
+    /// a define of s on ℤ, read as (D(f(n), n) + 1) mod 10, where a cited
+    /// line says D(f(n), n) ∈ ℤ.
+    ShownReadOut {
+        system: System,
+        shown: Shown,
+        read: Node,
+        /// Each line the derivation names, with where the step supplies it
+        /// as it supplies a cited item's hypothesis (`Suppliers::by`): the
+        /// D(f(n), n) ∈ ℤ the derivation states is line 1's "for all" read
+        /// at the step's n.
+        stated: Vec<StatedSupply>,
+    },
     /// Where the step supplies it as a cited item's hypothesis is supplied
     /// (`citations::Suppliers::by`): a cited "for all n ∈ ℕ, D(f(n), n) ∈
     /// ℤ" read at the step's n, of s(D(f(n), n)) over a define on ℤ.
     Supplied(SuppliedBy),
+}
+
+/// A line a membership's derivation names, and where the step supplies it
+/// (`DomainSaid::ShownReadOut`).
+#[derive(Clone, Debug)]
+pub struct StatedSupply {
+    /// The line's fact as the derivation names it.
+    pub fact: Node,
+    pub by: SuppliedBy,
 }
 
 impl FirstAt {
@@ -1732,6 +1756,9 @@ pub struct First {
     /// hypothesis: the part's own parts in another order, the sides turned,
     /// identity elements dropped. None where no line writes it.
     pub meeting: Option<Meeting>,
+    /// The two trees `meeting` is a meeting of, as `Supplied::met_trees`
+    /// records them. None where `meeting` is.
+    pub met_trees: Option<MetTrees>,
 }
 
 /// A hypothesis of a cited item that names a thing of a kind the page never
@@ -1766,6 +1793,11 @@ pub struct Supplied {
     /// elements dropped, the two sides turned. None where no line writes
     /// it.
     pub meeting: Option<Meeting>,
+    /// The two trees `meeting` is a meeting of: the hypothesis at the
+    /// citation's values (`MetTrees::item`) and the line's fact as it was
+    /// compared (`MetTrees::claim`), which its places are counted in. None
+    /// where `meeting` is.
+    pub met_trees: Option<MetTrees>,
     /// Where the line says a "for all" over a set the hypothesis asks of a
     /// set inside it (`SYNTAX.md`; `citing::supply::narrowed`): "for all k ∈
     /// ℕ" for "for all k ∈ {1, …, n}". None where the two are over one set.

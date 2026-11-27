@@ -483,14 +483,14 @@ theorem liouville-number
           requires c ≠ 0: weakening, from 10.2
 
     let r = m + N, a natural number                                   (D2)
-        mun:nat-closure a := m, b := N, from D1, 10.3
+        mun:nat-closure a := m, b := N, from D1
         reads an index past both m and the degree
 
     10.4. r! ∈ ℕ
           mun:factorial-nat n := r
 
     let d = 2^(r!), a natural number                                  (D3)
-        mun:power-nat a := 2, m := r!, from 10.4
+        mun:power-nat a := 2, m := r!
         reads the denominator of s(r)
 
     10.5. For all n ∈ ℕ, 2^(n!)·s(n) ∈ ℤ.
@@ -517,185 +517,176 @@ theorem liouville-number
     10.11. s(r + 1) = s(r) + 1/2^((r + 1)!)
            thm:partial-sum-step n := r, from D2
 
-    10.12. (r + 1)! ∈ ℕ
-           mun:factorial-nat n := r + 1
-
     let e = 2^((r + 1)!), a natural number                            (D4)
-        mun:power-nat a := 2, m := (r + 1)!, from 10.12
+        mun:power-nat a := 2, m := (r + 1)!
         reads the denominator of the term after s(r)
 
-    10.13. s(r + 1) = s(r) + 1/e
+    10.12. s(r + 1) = s(r) + 1/e
            substitute 2^((r + 1)!) = e (D4) into line 10.11
 
-    10.14. 1/e > 0
+    10.13. 1/e > 0
            mun:reciprocal-positive x := e
            requires e > 0: inequalities, from D4
 
-    10.15. s(r) < s(r) + 1/e
+    10.14. s(r) < s(r) + 1/e
            inequalities
-             1/e > 0               10.14
+             1/e > 0               10.13
              0 < 1/e               restate
              s(r) < s(r) + 1/e     adding s(r)
            requires s(r) ∈ ℝ: thm:partial-sum-real m := r, from D2
 
-    10.16. s(r) < L
+    10.15. s(r) < L
            calculation
-             s(r) < s(r) + 1/e     10.15
-                  = s(r + 1)       10.13
+             s(r) < s(r) + 1/e     10.14
+                  = s(r + 1)       10.12
                   ≤ L              thm:limit-at-least x := (n ∈ ℕ ↦ s(n)), B := s(r + 1), N := r + 1, from 9, 10.10
            requires s(r + 1) ∈ ℝ: thm:partial-sum-real m := r + 1
            requires (n ∈ ℕ ↦ s(n)) : ℕ → ℝ: mun:function-into, from 1
 
-    10.17. L ≠ s(r)
+    10.16. L ≠ s(r)
            inequalities
-             s(r) < L      10.16
+             s(r) < L      10.15
              s(r) ≠ L      weakening
              L ≠ s(r)      restate
            requires s(r) ∈ ℝ: thm:partial-sum-real m := r, from D2
 
-    10.18. For all i ≥ r, s(i) ≤ s(r) + 2/2^((r + 1)!).
+    10.17. For all i ≥ r, s(i) ≤ s(r) + 2/2^((r + 1)!).
            thm:later-at-most n := r, from D2
 
-    10.19. For all i ≥ r, s(i) ≤ s(r) + 2/e.
-           substitute 2^((r + 1)!) = e (D4) into line 10.18
+    10.18. For all i ≥ r, s(i) ≤ s(r) + 2/e.
+           substitute 2^((r + 1)!) = e (D4) into line 10.17
 
-    10.20. L ≤ s(r) + 2/e
-           thm:limit-at-most x := (n ∈ ℕ ↦ s(n)), B := s(r) + 2/e, N := r, from 9, 10.19
+    10.19. L ≤ s(r) + 2/e
+           thm:limit-at-most x := (n ∈ ℕ ↦ s(n)), B := s(r) + 2/e, N := r, from 9, 10.18
            requires s(r) ∈ ℝ: thm:partial-sum-real m := r, from D2
            requires (n ∈ ℕ ↦ s(n)) : ℕ → ℝ: mun:function-into, from 1
 
-    10.21. 2/e > 0
+    10.20. 2/e > 0
            mun:quotient-positive x := 2, y := e
            requires 2 > 0: arithmetic
            requires e > 0: inequalities, from D4
 
-    10.22. −2/e ≤ 0
+    10.21. −2/e ≤ 0
            inequalities
-             2/e > 0        10.21
+             2/e > 0        10.20
              −2/e < 0       multiplying by −1
              −2/e ≤ 0       weakening
 
-    10.23. s(r) ≤ L
+    10.22. s(r) ≤ L
            inequalities
-             s(r) < L       10.16
+             s(r) < L       10.15
              s(r) ≤ L       weakening
            requires s(r) ∈ ℝ: thm:partial-sum-real m := r, from D2
 
-    10.24. s(r) − 2/e ≤ L
-           inequalities, from 10.22, 10.23
+    10.23. s(r) − 2/e ≤ L
+           inequalities, from 10.21, 10.22
            requires s(r) ∈ ℝ: thm:partial-sum-real m := r, from D2
 
-    10.25. c/d^N < 2/e
+    10.24. c/d^N < 2/e
            calculation
-             c/d^N < |L − s(r)|      mun:disjunctive-syllogism-left P := L = s(r), Q := c/d^N < |L − s(r)|, from 10.9, 10.17
-                   ≤ 2/e             mun:abs-difference-le x := L, c := s(r), δ := 2/e, from 10.20, 10.24
+             c/d^N < |L − s(r)|      mun:disjunctive-syllogism-left P := L = s(r), Q := c/d^N < |L − s(r)|, from 10.9, 10.16
+                   ≤ 2/e             mun:abs-difference-le x := L, c := s(r), δ := 2/e, from 10.19, 10.23
            requires s(r) ∈ ℝ: thm:partial-sum-real m := r, from D2
-
-    10.26. r!·N ∈ ℕ
-           mun:nat-closure a := r!, b := N, from D1
-
-    10.27. r!·(m + 1) ∈ ℕ
-           mun:nat-closure a := r!, b := m + 1
 
     let Q = 2^(r!·N), a natural number                                (D5)
-        mun:power-nat a := 2, m := r!·N, from 10.26
+        mun:power-nat a := 2, m := r!·N
         reads d^N
 
     let R = 2^(r!·(m + 1)), a natural number                          (D6)
-        mun:power-nat a := 2, m := r!·(m + 1), from 10.27
+        mun:power-nat a := 2, m := r!·(m + 1)
         reads e over d^N
 
-    10.28. 2^(r!·N) = (2^(r!))^N
+    10.25. 2^(r!·N) = (2^(r!))^N
            mun:power-of-power a := 2, m := r!, n := N
 
-    10.29. d^N = Q
-           algebra, from D3, D5, 10.28
+    10.26. d^N = Q
+           algebra, from D3, D5, 10.25
 
-    10.30. (r + 1)! = r!·(r + 1)
+    10.27. (r + 1)! = r!·(r + 1)
            def:factorial n := r
 
-    10.31. r!·(r + 1) = r!·N + r!·(m + 1)
+    10.28. r!·(r + 1) = r!·N + r!·(m + 1)
            algebra, from D2
 
-    10.32. e = Q·R
+    10.29. e = Q·R
            calculation
              e = 2^((r + 1)!)                      D4
-               = 2^(r!·(r + 1))                    substitute line 10.30
-               = 2^(r!·N + r!·(m + 1))             substitute line 10.31
+               = 2^(r!·(r + 1))                    substitute line 10.27
+               = 2^(r!·N + r!·(m + 1))             substitute line 10.28
                = 2^(r!·N)·2^(r!·(m + 1))           mun:exponent-sum a := 2, m := r!·N, n := r!·(m + 1)
                = Q·R                               algebra, from D5, D6
 
-    10.33. c/Q < 2/(Q·R)
+    10.30. c/Q < 2/(Q·R)
            substitute
-             c/d^N < 2/e        10.25
-             c/Q < 2/e          substitute line 10.29
-             c/Q < 2/(Q·R)      substitute line 10.32
+             c/d^N < 2/e        10.24
+             c/Q < 2/e          substitute line 10.26
+             c/Q < 2/(Q·R)      substitute line 10.29
 
-    10.34. Q·R > 0
+    10.31. Q·R > 0
            mun:product-positive x := Q, y := R
            requires Q > 0: inequalities, from D5
            requires R > 0: inequalities, from D6
 
-    10.35. c·(Q·R) < 2·Q
-           mun:cross-multiplied-order a := c, b := Q·R, c := 2, d := Q, from 10.33, 10.34
+    10.32. c·(Q·R) < 2·Q
+           mun:cross-multiplied-order a := c, b := Q·R, c := 2, d := Q, from 10.30, 10.31
            requires Q > 0: inequalities, from D5
 
-    10.36. Q·(c·R) < Q·2
+    10.33. Q·(c·R) < Q·2
            inequalities
-             c·(Q·R) < 2·Q      10.35
+             c·(Q·R) < 2·Q      10.32
              Q·(c·R) < Q·2      algebra
 
-    10.37. c·R < 2
-           mun:less-scaled x := c·R, y := 2, c := Q, from 10.36
+    10.34. c·R < 2
+           mun:less-scaled x := c·R, y := 2, c := Q, from 10.33
            requires Q > 0: inequalities, from D5
 
-    10.38. c·R ≤ 2
+    10.35. c·R ≤ 2
            inequalities
-             c·R < 2      10.37
+             c·R < 2      10.34
              c·R ≤ 2      weakening
 
-    10.39. 1 ≤ r!
+    10.36. 1 ≤ r!
            inequalities, from 10.4
 
-    10.40. 1·(m + 1) ≤ r!·(m + 1)
-           mun:multiply-le-nonneg x := 1, y := r!, c := m + 1, from 10.39
+    10.37. 1·(m + 1) ≤ r!·(m + 1)
+           mun:multiply-le-nonneg x := 1, y := r!, c := m + 1, from 10.36
            requires m + 1 ≥ 0: inequalities, from 10.3
 
-    10.41. m + 1 ≤ r!·(m + 1)
+    10.38. m + 1 ≤ r!·(m + 1)
            inequalities
-             1·(m + 1) ≤ r!·(m + 1)     10.40
+             1·(m + 1) ≤ r!·(m + 1)     10.37
              m + 1 ≤ r!·(m + 1)         algebra
 
-    10.42. 2^(m + 1) ≤ 2^(r!·(m + 1))
-           mun:power-exponent-le a := 2, m := m + 1, n := r!·(m + 1), from 10.41
+    10.39. 2^(m + 1) ≤ 2^(r!·(m + 1))
+           mun:power-exponent-le a := 2, m := m + 1, n := r!·(m + 1), from 10.38
            requires 1 ≤ 2: arithmetic
 
-    10.43. 2^(m + 1) ≤ R
-           substitute 2^(r!·(m + 1)) = R (D6) into line 10.42
+    10.40. 2^(m + 1) ≤ R
+           substitute 2^(r!·(m + 1)) = R (D6) into line 10.39
 
-    10.44. m < 1 + 1·(m + 1)
+    10.41. m < 1 + 1·(m + 1)
            inequalities
 
-    10.45. m < R
+    10.42. m < R
            calculation
-             m < 1 + 1·(m + 1)                10.44
+             m < 1 + 1·(m + 1)                10.41
                ≤ (1 + 1)^(m + 1)              thm:bernoulli-inequality x := 1, n := m + 1
                = 2^(m + 1)                    arithmetic
-               ≤ R                            10.43
+               ≤ R                            10.40
            requires 1 ≥ −1: arithmetic
 
-    10.46. 2/c < R
-           transitivity, from 10.3, 10.45
+    10.43. 2/c < R
+           transitivity, from 10.3, 10.42
            requires c ≠ 0: weakening, from 10.2
 
-    10.47. 2 < c·R
+    10.44. 2 < c·R
            calculation
              2 = c·(2/c)          algebra
-               < c·R              mun:less-scaled x := 2/c, y := R, from 10.2, 10.46
+               < c·R              mun:less-scaled x := 2/c, y := R, from 10.2, 10.43
            requires c ≠ 0: weakening, from 10.2
 
-    10.48. not 2 < c·R
-           inequalities, from 10.38, contradicting 10.47
+    10.45. not 2 < c·R
+           inequalities, from 10.35, contradicting 10.44
 
 11. L is transcendental
     def:transcendental, from 10

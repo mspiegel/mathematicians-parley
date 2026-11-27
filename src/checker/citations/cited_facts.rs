@@ -903,9 +903,24 @@ pub fn requires_cited(
             }
         }
     }
+    for under in let_reasons(thm, known) {
+        for req in &under.requires {
+            if let Some(read) = cited_requires(&under, req, library, known) {
+                out.insert(req.line, read);
+            }
+        }
+    }
+    out
+}
+
+/// The step each `let` with a reason is read under (`LetReason::under`):
+/// the step below it, with the let's requires lines and then its reason as
+/// requires lines, each resting on those above it. A let whose kind does not
+/// read is reported where the checker judges the let, and the build builds
+/// nothing with a problem.
+pub(in crate::checker) fn let_reasons(thm: &Theorem, known: &Known) -> Vec<Step> {
+    let mut out = Vec::new();
     for d in &thm.defines {
-        // A let whose kind does not read is reported where the checker
-        // judges the let, and the build builds nothing with a problem.
         let Ok(Some(kinded)) = d.kinded(&thm.path, &known.env.g.members) else {
             continue;
         };
@@ -913,14 +928,7 @@ pub fn requires_cited(
         else {
             continue;
         };
-        // The let's requires lines are read under it as well, each resting
-        // on those above it.
-        let under = reason.under(&d.label, after, kinded.shown.fact.clone());
-        for req in &under.requires {
-            if let Some(read) = cited_requires(&under, req, library, known) {
-                out.insert(req.line, read);
-            }
-        }
+        out.push(reason.under(&d.label, after, kinded.shown.fact.clone()));
     }
     out
 }
@@ -1094,6 +1102,7 @@ fn reading_firsts(suppliers: &Suppliers, firsts: &[FirstFact]) -> Vec<First> {
                 asked: first.asked.clone(),
                 by: SuppliedBy::Unstated,
                 meeting: None,
+                met_trees: None,
             });
             continue;
         };
@@ -1111,11 +1120,16 @@ fn reading_firsts(suppliers: &Suppliers, firsts: &[FirstFact]) -> Vec<First> {
             _ => false,
         };
         if !out.iter().any(placed) {
-            let meeting = suppliers.meeting(&first.asked, fact, &by, None);
+            let met = suppliers.met(&first.asked, fact, &by, None);
+            let (meeting, met_trees) = match met {
+                Some(met) => (Some(met.meeting), Some(met.trees)),
+                None => (None, None),
+            };
             out.push(First {
                 asked: first.asked.clone(),
                 by,
                 meeting,
+                met_trees,
             });
         }
     }
@@ -1745,7 +1759,11 @@ pub(super) fn supplied_at(
             // meeting reads it, met with the line as the line writes it.
             let asked = filled(&want, binding, ctx);
             let narrowed = narrowed_of(&asked, &fact, ctx);
-            let meeting = suppliers.meeting(&asked, &fact, &by, narrowed.as_ref());
+            let met = suppliers.met(&asked, &fact, &by, narrowed.as_ref());
+            let (meeting, met_trees) = match met {
+                Some(met) => (Some(met.meeting), Some(met.trees)),
+                None => (None, None),
+            };
             let witnesses = match (bound, &meeting) {
                 (Some(bound), None) => {
                     witnesses_in(&want, &by, binding, bound, &suppliers)
@@ -1754,6 +1772,7 @@ pub(super) fn supplied_at(
             };
             Supplied {
                 meeting,
+                met_trees,
                 narrowed,
                 want,
                 by,

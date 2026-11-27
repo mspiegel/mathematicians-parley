@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::sync::Arc;
 
 use super::*;
-use crate::checker::record::StatedAt;
+use crate::checker::record::{MetTrees, StatedAt};
 use crate::citing::SaidOnceFact;
 use crate::formula::ByShape;
 use crate::matching::{expand, Meeting, Reading, Unfolds};
@@ -41,6 +41,12 @@ pub(super) struct Suppliers<'a> {
     /// The walks whose parts are being placed (`with_places`), by shape: a
     /// part is not placed by the walk it is part of.
     placing: RefCell<Vec<ByShape>>,
+}
+
+/// How a line met a hypothesis (`Suppliers::met`), with the two trees.
+pub(super) struct SupplyMet {
+    pub(super) meeting: Meeting,
+    pub(super) trees: MetTrees,
 }
 
 impl<'a> Suppliers<'a> {
@@ -119,6 +125,18 @@ impl<'a> Suppliers<'a> {
         by: &SuppliedBy,
         narrowed: Option<&Narrowed>,
     ) -> Option<Meeting> {
+        self.met(asked, fact, by, narrowed).map(|met| met.meeting)
+    }
+
+    /// `meeting`, with the two trees it is a meeting of: `asked` first, and
+    /// the line's fact as the meeting compared it second.
+    pub(super) fn met(
+        &self,
+        asked: &Node,
+        fact: &Node,
+        by: &SuppliedBy,
+        narrowed: Option<&Narrowed>,
+    ) -> Option<SupplyMet> {
         let ctx = &self.library.ctx;
         let states = |n: &Node| self.alike(&standard(n, ctx), fact);
         let written = match by {
@@ -167,8 +185,16 @@ impl<'a> Suppliers<'a> {
         };
         // The defines the citation cites read out where the two differ,
         // and the meeting records where (`Meeting::unfolded`).
-        self.known
-            .alike_through(asked, &written, Some(&self.unfolds))
+        let meeting = self
+            .known
+            .alike_through(asked, &written, Some(&self.unfolds))?;
+        Some(SupplyMet {
+            meeting,
+            trees: MetTrees {
+                item: asked.clone(),
+                claim: written,
+            },
+        })
     }
 
     /// Whether `a` and `b` are alike, a define the citation cites read out

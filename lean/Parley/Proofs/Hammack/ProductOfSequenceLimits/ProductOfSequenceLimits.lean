@@ -49,117 +49,115 @@ namespace Parley.Proofs.Hammack.ProductOfSequenceLimits.ProductOfSequenceLimits
 
 theorem product_of_sequence_limits (a : ℤ → ℝ) (b : ℤ → ℝ) (L : ℝ) (M : ℝ) (hH5 : Filter.Tendsto (fun n : ℤ => (a n : ℝ)) Filter.atTop (nhds L)) (hH6 : Filter.Tendsto (fun n : ℤ => (b n : ℝ)) Filter.atTop (nhds M)) :
     Filter.Tendsto (fun n : ℤ => (a n * b n : ℝ)) Filter.atTop (nhds (L * M)) := by
-  -- 1. mun:abs-real x := L
-  -- 2. mun:abs-nonneg x := L
-  have s2 : abs L ≥ 0 := by
+  -- 1. mun:abs-nonneg x := L
+  have s1 : abs L ≥ 0 := by
     have hI : 0 ≤ abs L := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (L : ℂ))))
     exact hI
   set s : ℝ := abs L + 1 with hD1
-  -- 3. inequalities, from D1, 2
-  have s3 : s > 0 := by linarith only [s2, hD1]
-  -- 4. mun:abs-real x := M
-  -- 5. mun:abs-nonneg x := M
-  have s5 : abs M ≥ 0 := by
+  -- 2. inequalities, from D1, 1
+  have s2 : s > 0 := by linarith only [s1, hD1]
+  -- 3. mun:abs-nonneg x := M
+  have s3 : abs M ≥ 0 := by
     have hI : 0 ≤ abs M := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (M : ℂ))))
     exact hI
   set t : ℝ := abs M + 1 with hD2
-  -- 6. inequalities, from D2, 5
-  have s6 : t > 0 := by linarith only [s5, hD2]
-  -- 7. inequalities
-  have s7 : abs M < abs M + 1 := by linarith
-  -- 8. substitute t = |M| + 1 (D2) into line 7
-  have s8 : abs M < t := Eq.subst (motive := (fun u : ℝ => abs M < u)) hD2.symm s7
-  -- 9. proof
-  have s9 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n * b n - L * M) < ε)) := by
+  -- 4. inequalities, from D2, 3
+  have s4 : t > 0 := by linarith only [s3, hD2]
+  -- 5. inequalities
+  have s5 : abs M < abs M + 1 := by linarith
+  -- 6. substitute t = |M| + 1 (D2) into line 5
+  have s6 : abs M < t := Eq.subst (motive := (fun u : ℝ => abs M < u)) hD2.symm s5
+  -- 7. proof
+  have s7 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n * b n - L * M) < ε)) := by
     intro ε
     intro hA1
-    -- 9.1. inequalities
-    have s9_1 : 2 * s > 0 := by linarith only [s3]
-    -- 9.2. inequalities
-    have s9_2 : 2 * s ≠ 0 := ne_of_gt (by linarith only [s9_1])
-    -- 9.3. mun:quotient-positive x := ε, y := 2·s, from A1, 9.1
-    have s9_3 : ε / (2 * s) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := ε) (y := 2 * s) hA1 s9_1)
-    -- 9.4. inequalities
-    have s9_4 : 2 * t > 0 := by linarith only [s6]
-    -- 9.5. inequalities
-    have s9_5 : 2 * t ≠ 0 := ne_of_gt (by linarith only [s9_4])
-    -- 9.6. mun:quotient-positive x := ε, y := 2·t, from A1, 9.4
-    have s9_6 : ε / (2 * t) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := ε) (y := 2 * t) hA1 s9_4)
-    -- 9.7. mun:quotient-real x := ε, y := 2·t, from 9.5
+    -- 7.1. inequalities
+    have s7_1 : 2 * s > 0 := by linarith only [s2]
+    -- 7.2. inequalities
+    have s7_2 : 2 * s ≠ 0 := ne_of_gt (by linarith only [s7_1])
+    -- 7.3. mun:quotient-positive x := ε, y := 2·s, from A1, 7.1
+    have s7_3 : ε / (2 * s) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := ε) (y := 2 * s) hA1 s7_1)
+    -- 7.4. inequalities
+    have s7_4 : 2 * t > 0 := by linarith only [s4]
+    -- 7.5. inequalities
+    have s7_5 : 2 * t ≠ 0 := ne_of_gt (by linarith only [s7_4])
+    -- 7.6. mun:quotient-positive x := ε, y := 2·t, from A1, 7.4
+    have s7_6 : ε / (2 * t) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := ε) (y := 2 * t) hA1 s7_4)
+    -- 7.7. mun:quotient-real x := ε, y := 2·t, from 7.5
     set m : ℝ := min 1 (ε / (2 * t)) with hD3
-    -- 9.8. mun:lt-min z := 0, x := 1, y := ε/(2·t), from 9.6, 9.7
-    have r148_1 : (0 : ℤ) < 1 := by norm_num
-    have s9_8 : 0 < min 1 (ε / (2 * t)) := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := (1 : ℝ)) (y := ε / (2 * t)))).mpr ⟨by norm_num, s9_6⟩
-    -- 9.9. inequalities, from D3, 9.8
-    have s9_9 : m > 0 := by linarith only [s9_8, hD3]
-    -- 9.10. def:tends-to x := a, from H5
-    have s9_10 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - L) < ε)) := by exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := a) (L := L))).mp hH5
-    -- 9.11. def:tends-to x := b, L := M, from H6
-    have s9_11 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (b n - M) < ε)) := by exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := b) (L := M))).mp hH6
-    -- 9.12. instantiate ε := m in line 9.10, from 9.9
-    have s9_12 : ∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - L) < m) := by exact (s9_10 m s9_9)
-    -- 9.13. instantiate ε := ε/(2·s) in line 9.11, from 9.3
-    have s9_13 : ∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (b n - M) < ε / (2 * s)) := by exact (s9_11 (ε / (2 * s)) s9_3)
-    -- 9.14. obtain P from line 9.12
-    obtain ⟨P, s9_14a, s9_14b⟩ := s9_12
-    -- 9.15. obtain Q from line 9.13
-    obtain ⟨Q, s9_15a, s9_15b⟩ := s9_13
-    -- 9.16. inequalities, from 9.15
-    have s9_16 : Q > 0 := by linarith only [s9_15a]
-    -- 9.17. inequalities
-    have s9_17 : P + Q ≥ P := by linarith only [s9_16]
-    -- 9.18. inequalities, from 9.14
-    have s9_18 : P > 0 := by linarith only [s9_14a]
-    -- 9.19. inequalities
-    have s9_19 : P + Q ≥ Q := by linarith only [s9_18]
-    -- 9.20. proof
-    have s9_20 : ∀ n : ℤ, 0 < n → n ≥ P + Q → abs (a n * b n - L * M) < ε := by
+    -- 7.8. mun:lt-min z := 0, x := 1, y := ε/(2·t), from 7.6, 7.7
+    have r142_1 : (0 : ℤ) < 1 := by norm_num
+    have s7_8 : 0 < min 1 (ε / (2 * t)) := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := (1 : ℝ)) (y := ε / (2 * t)))).mpr ⟨by norm_num, s7_6⟩
+    -- 7.9. inequalities, from D3, 7.8
+    have s7_9 : m > 0 := by linarith only [s7_8, hD3]
+    -- 7.10. def:tends-to x := a, from H5
+    have s7_10 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - L) < ε)) := by exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := a) (L := L))).mp hH5
+    -- 7.11. def:tends-to x := b, L := M, from H6
+    have s7_11 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (b n - M) < ε)) := by exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := b) (L := M))).mp hH6
+    -- 7.12. instantiate ε := m in line 7.10, from 7.9
+    have s7_12 : ∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - L) < m) := by exact (s7_10 m s7_9)
+    -- 7.13. instantiate ε := ε/(2·s) in line 7.11, from 7.3
+    have s7_13 : ∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (b n - M) < ε / (2 * s)) := by exact (s7_11 (ε / (2 * s)) s7_3)
+    -- 7.14. obtain P from line 7.12
+    obtain ⟨P, s7_14a, s7_14b⟩ := s7_12
+    -- 7.15. obtain Q from line 7.13
+    obtain ⟨Q, s7_15a, s7_15b⟩ := s7_13
+    -- 7.16. inequalities, from 7.15
+    have s7_16 : Q > 0 := by linarith only [s7_15a]
+    -- 7.17. inequalities
+    have s7_17 : P + Q ≥ P := by linarith only [s7_16]
+    -- 7.18. inequalities, from 7.14
+    have s7_18 : P > 0 := by linarith only [s7_14a]
+    -- 7.19. inequalities
+    have s7_19 : P + Q ≥ Q := by linarith only [s7_18]
+    -- 7.20. proof
+    have s7_20 : ∀ n : ℤ, 0 < n → n ≥ P + Q → abs (a n * b n - L * M) < ε := by
       intro n hK2
       intro hA2
-      -- 9.20.1. transitivity, from A2, 9.17
-      have s9_20_1 : n ≥ P := by exact le_trans s9_17 hA2
-      -- 9.20.2. transitivity, from A2, 9.19
-      have s9_20_2 : n ≥ Q := by exact le_trans s9_19 hA2
-      -- 9.20.3. instantiate n := n in line 9.14, from 9.20.1
-      have s9_20_3 : abs (a n - L) < m := by exact (s9_14b n hK2 s9_20_1)
-      -- 9.20.4. instantiate n := n in line 9.15, from 9.20.2
-      have s9_20_4 : abs (b n - M) < ε / (2 * s) := by exact (s9_15b n hK2 s9_20_2)
-      -- 9.20.5. mun:lt-min z := |a(n) − L|, x := 1, y := ε/(2·t), from D3, 9.20.3
-      have s9_20_5 : abs (a n - L) < 1 ∧ abs (a n - L) < ε / (2 * t) := by exact ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := abs (a n - L)) (x := (1 : ℝ)) (y := ε / (2 * t)))).mp s9_20_3
-      -- 9.20.6. algebra
-      have s9_20_6 : a n - L + L = a n := by ring1
-      -- 9.20.7. calculation
-      have s9_20_7 : abs (a n) ≤ abs (a n - L) + abs L := by
-        calc abs (a n) = abs (a n - L + L) := congrArg (fun u : ℝ => abs u) s9_20_6.symm
+      -- 7.20.1. transitivity, from A2, 7.17
+      have s7_20_1 : n ≥ P := by exact le_trans s7_17 hA2
+      -- 7.20.2. transitivity, from A2, 7.19
+      have s7_20_2 : n ≥ Q := by exact le_trans s7_19 hA2
+      -- 7.20.3. instantiate n := n in line 7.14, from 7.20.1
+      have s7_20_3 : abs (a n - L) < m := by exact (s7_14b n hK2 s7_20_1)
+      -- 7.20.4. instantiate n := n in line 7.15, from 7.20.2
+      have s7_20_4 : abs (b n - M) < ε / (2 * s) := by exact (s7_15b n hK2 s7_20_2)
+      -- 7.20.5. mun:lt-min z := |a(n) − L|, x := 1, y := ε/(2·t), from D3, 7.20.3
+      have s7_20_5 : abs (a n - L) < 1 ∧ abs (a n - L) < ε / (2 * t) := by exact ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := abs (a n - L)) (x := (1 : ℝ)) (y := ε / (2 * t)))).mp s7_20_3
+      -- 7.20.6. algebra
+      have s7_20_6 : a n - L + L = a n := by ring1
+      -- 7.20.7. calculation
+      have s7_20_7 : abs (a n) ≤ abs (a n - L) + abs L := by
+        calc abs (a n) = abs (a n - L + L) := congrArg (fun u : ℝ => abs u) s7_20_6.symm
           _ ≤ abs (a n - L) + abs L := by exact (Parley.Proofs.Wiedijk.TriangleInequality.TriangleInequality.triangle_inequality (a := a n - L) (b := L))
-      -- 9.20.8. inequalities
-      have s9_20_8 : abs (a n - L) + abs L < abs L + 1 := by linarith only [s9_20_5.1]
-      -- 9.20.9. transitivity, from 9.20.7, 9.20.8
-      have s9_20_9 : abs (a n) < abs L + 1 := by exact lt_of_le_of_lt s9_20_7 s9_20_8
-      -- 9.20.10. substitute s = |L| + 1 (D1) into line 9.20.9
-      have s9_20_10 : abs (a n) < s := Eq.subst (motive := (fun u : ℝ => abs (a n) < u)) hD1.symm s9_20_9
-      -- 9.20.11. calculation
-      have r238_3 : 2 * s ≠ 0 := by exact s9_2
-      have s9_20_11 : abs (a n * (b n - M)) < ε / 2 := by
-        calc abs (a n * (b n - M)) < s * (ε / (2 * s)) := by exact (Parley.Proofs.Hammack.ProductOfSequenceLimits.BoundedTimesSmall.bounded_times_small (C := a n) (u := b n - M) (K := s) (d := ε / (2 * s)) s3 s9_20_10 s9_20_4)
-          _ = ε / 2 := by have hz1 : s ≠ 0 := right_ne_zero_of_mul r238_3; field
-      -- 9.20.12. calculation
-      have r246_2 : 2 * t ≠ 0 := by exact s9_5
-      have s9_20_12 : abs (M * (a n - L)) < ε / 2 := by
-        calc abs (M * (a n - L)) < t * (ε / (2 * t)) := by exact (Parley.Proofs.Hammack.ProductOfSequenceLimits.BoundedTimesSmall.bounded_times_small (C := M) (u := a n - L) (K := t) (d := ε / (2 * t)) s6 s8 s9_20_5.2)
-          _ = ε / 2 := by have hz1 : t ≠ 0 := right_ne_zero_of_mul r246_2; field
-      -- 9.20.13. algebra
-      have s9_20_13 : a n * b n - L * M = a n * (b n - M) + M * (a n - L) := by ring1
-      -- 9.20.14. inequalities, from 9.20.11, 9.20.12
-      have s9_20_14 : abs (a n * (b n - M)) + abs (M * (a n - L)) < ε / 2 + ε / 2 := by linarith only [s9_20_11, s9_20_12]
-      -- 9.20.15. calculation
-      calc abs (a n * b n - L * M) = abs (a n * (b n - M) + M * (a n - L)) := congrArg (fun u : ℝ => abs u) s9_20_13
+      -- 7.20.8. inequalities
+      have s7_20_8 : abs (a n - L) + abs L < abs L + 1 := by linarith only [s7_20_5.1]
+      -- 7.20.9. transitivity, from 7.20.7, 7.20.8
+      have s7_20_9 : abs (a n) < abs L + 1 := by exact lt_of_le_of_lt s7_20_7 s7_20_8
+      -- 7.20.10. substitute s = |L| + 1 (D1) into line 7.20.9
+      have s7_20_10 : abs (a n) < s := Eq.subst (motive := (fun u : ℝ => abs (a n) < u)) hD1.symm s7_20_9
+      -- 7.20.11. calculation
+      have r232_3 : 2 * s ≠ 0 := by exact s7_2
+      have s7_20_11 : abs (a n * (b n - M)) < ε / 2 := by
+        calc abs (a n * (b n - M)) < s * (ε / (2 * s)) := by exact (Parley.Proofs.Hammack.ProductOfSequenceLimits.BoundedTimesSmall.bounded_times_small (C := a n) (u := b n - M) (K := s) (d := ε / (2 * s)) s2 s7_20_10 s7_20_4)
+          _ = ε / 2 := by have hz1 : s ≠ 0 := right_ne_zero_of_mul r232_3; field
+      -- 7.20.12. calculation
+      have r240_2 : 2 * t ≠ 0 := by exact s7_5
+      have s7_20_12 : abs (M * (a n - L)) < ε / 2 := by
+        calc abs (M * (a n - L)) < t * (ε / (2 * t)) := by exact (Parley.Proofs.Hammack.ProductOfSequenceLimits.BoundedTimesSmall.bounded_times_small (C := M) (u := a n - L) (K := t) (d := ε / (2 * t)) s4 s6 s7_20_5.2)
+          _ = ε / 2 := by have hz1 : t ≠ 0 := right_ne_zero_of_mul r240_2; field
+      -- 7.20.13. algebra
+      have s7_20_13 : a n * b n - L * M = a n * (b n - M) + M * (a n - L) := by ring1
+      -- 7.20.14. inequalities, from 7.20.11, 7.20.12
+      have s7_20_14 : abs (a n * (b n - M)) + abs (M * (a n - L)) < ε / 2 + ε / 2 := by linarith only [s7_20_11, s7_20_12]
+      -- 7.20.15. calculation
+      calc abs (a n * b n - L * M) = abs (a n * (b n - M) + M * (a n - L)) := congrArg (fun u : ℝ => abs u) s7_20_13
         _ ≤ abs (a n * (b n - M)) + abs (M * (a n - L)) := by exact (Parley.Proofs.Wiedijk.TriangleInequality.TriangleInequality.triangle_inequality (a := a n * (b n - M)) (b := M * (a n - L)))
-        _ < ε / 2 + ε / 2 := s9_20_14
+        _ < ε / 2 + ε / 2 := s7_20_14
         _ = ε := by ring1
-    -- 9.21. exhibit, from 9.20
-    exact ⟨P + Q, add_pos (s9_14a) (s9_15a), s9_20⟩
-  -- 10. def:tends-to L := L·M, from 9
-  exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := (fun n : ℤ => a n * b n)) (L := L * M))).mpr s9
+    -- 7.21. exhibit, from 7.20
+    exact ⟨P + Q, add_pos (s7_14a) (s7_15a), s7_20⟩
+  -- 8. def:tends-to L := L·M, from 7
+  exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := (fun n : ℤ => a n * b n)) (L := L * M))).mpr s7
 
 end Parley.Proofs.Hammack.ProductOfSequenceLimits.ProductOfSequenceLimits

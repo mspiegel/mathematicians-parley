@@ -274,6 +274,9 @@ impl<'a> Proof<'a> {
             (DomainSaid::Supplied(_), _) => {
                 Route::no("a domain supplied as a citation's hypothesis")
             }
+            (DomainSaid::ShownReadOut { .. }, _) => Route::no(
+                "a domain the membership rule gives of the argument written out",
+            ),
         }
     }
 

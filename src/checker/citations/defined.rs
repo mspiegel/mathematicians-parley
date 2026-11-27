@@ -3,9 +3,11 @@
 use std::slice;
 
 use super::*;
-use crate::checker::record::{AppliedDomain, DomainSaid, RecursionStep};
+use crate::checker::record::{
+    AppliedDomain, Cited, DomainSaid, MetTrees, RecursionStep, StatedSupply,
+};
 use crate::corpus::{proof, DefineLine};
-use crate::methods::membership;
+use crate::methods::membership::{self, Shown};
 use crate::notations::TENDS_TO;
 use crate::{citing, matching, sorts, Checked};
 
@@ -263,18 +265,28 @@ fn index_said(
 /// (`CheckedTheorem::domains_read`): as `domain_said` finds it, or, where
 /// the domain is a number system, the one membership rule putting the
 /// argument there (`DomainSaid::Shown`). A step, each requires line read as
-/// the step it would be, and each calculation or substitute row's reason
-/// are reasons. An application none of these places is left out.
+/// the step it would be, each calculation or substitute row's reason and
+/// each let's reason are reasons. An application none of these places is
+/// left out.
 pub fn domains_read(
     thm: &Theorem,
     library: &Library,
     known: &Known,
     scopes: &[FileScope],
+    read_outs: &IndexMap<usize, Vec<Applied>>,
 ) -> IndexMap<usize, Vec<AppliedDomain>> {
     let functions = defined_functions(&proof::in_scope(thm, scopes));
     let mut out = IndexMap::new();
-    for step in &thm.steps {
-        let mut reasons: Vec<Step> = vec![step.clone()];
+    // Each step, and each let's reason as a requires line of the step below
+    // it (`let_reasons`), whose own claim is that step's.
+    let unders = let_reasons(thm, known);
+    let steps = thm.steps.iter().map(|s| (s, Reasons::StepAndRequires));
+    let lets = unders.iter().map(|u| (u, Reasons::Requires));
+    for (step, asking) in steps.chain(lets) {
+        let mut reasons: Vec<Step> = Vec::new();
+        if asking == Reasons::StepAndRequires {
+            reasons.push(step.clone());
+        }
         for req in step
             .requires
             .iter()
@@ -299,41 +311,26 @@ pub fn domains_read(
             if used.is_empty() {
                 continue;
             }
-            let Some(claim) = known.whole_as_written(&reason.claim) else {
+            let Some(placing) = DomainPlacing::new(thm, step, reason, known, library)
+            else {
                 continue;
             };
-            let parts = known.read_out_parts(reason, library);
-            let mut letters = super::super::library::introduced(known, step);
-            // A claim said of every member of a number system introduces
-            // its letter there, k of "for all k ∈ ℕ₀, F(k + 2) = …".
-            if let Some((letter, system)) = citing::claimed_member(&claim, known.env.g)
-                .and_then(|(member, _)| citing::introduction(&member))
-            {
-                letters.insert(letter, system);
-            }
-            let given = DomainGiven {
-                letters,
-                typed: typed_in_scope(known, step),
-            };
-            // What the lines the reason cites say, which the membership rule
-            // reads beside the letters; a letter's own introduction is among
-            // the letters, said once, and no line of the reason's.
-            let refs: Vec<&str> = reason.just.refs.iter().map(String::as_str).collect();
-            let cited = known.lines_say(reason, &refs);
             let mut found = Vec::new();
-            for asked in evaluated(reason, &used, known, library) {
-                let said = domain_said(
-                    thm,
-                    reason,
-                    &claim,
-                    &parts.facts,
-                    &asked,
-                    known,
-                    library,
-                )
-                .or_else(|| shown_in_domain(&asked, &cited, &given, known))
-                .or_else(|| supplied_in_domain(reason, &asked, known, library));
-                if let Some(said) = said {
+            // What the reason's citation reads out to meet what it cites,
+            // wherever it stands, the item's side among it (`read_outs`):
+            // each application once, one the claim or a cited line also
+            // gives taken there.
+            let mut asking = evaluated(reason, &used, known, library);
+            for more in read_outs.get(&reason.just.line).into_iter().flatten() {
+                let again = asking.iter().any(|a| {
+                    a.label == more.label && a.arg.by_shape() == more.arg.by_shape()
+                });
+                if !again {
+                    asking.push(more.clone());
+                }
+            }
+            for asked in asking {
+                if let Some(said) = placing.place(&asked) {
                     found.push(AppliedDomain {
                         label: asked.label.clone(),
                         arg: asked.arg.clone(),
@@ -365,6 +362,446 @@ pub fn domains_read(
                 out.insert(reason.just.line, found);
             }
         }
+    }
+    out
+}
+
+/// What places a define's argument in its domain at one reason of a step:
+/// its claim, what it reads, the letters and function types in scope, and
+/// what the lines it cites say.
+struct DomainPlacing<'a> {
+    thm: &'a Theorem,
+    reason: &'a Step,
+    claim: Node,
+    parts: Rc<Parts>,
+    given: DomainGiven,
+    cited: Vec<Node>,
+    known: &'a Known<'a>,
+    library: &'a Library<'a>,
+}
+
+impl<'a> DomainPlacing<'a> {
+    /// The placing at `reason`, `step` itself or one of its requires lines
+    /// or rows read as a step; None where its claim does not read, which
+    /// `check_formulas` reports.
+    fn new(
+        thm: &'a Theorem,
+        step: &Step,
+        reason: &'a Step,
+        known: &'a Known<'a>,
+        library: &'a Library<'a>,
+    ) -> Option<DomainPlacing<'a>> {
+        let claim = known.whole_as_written(&reason.claim)?;
+        let parts = known.read_out_parts(reason, library);
+        let mut letters = super::super::library::introduced(known, step);
+        // A claim said of every member of a number system introduces its
+        // letter there, k of "for all k ∈ ℕ₀, F(k + 2) = …".
+        if let Some((letter, system)) = citing::claimed_member(&claim, known.env.g)
+            .and_then(|(member, _)| citing::introduction(&member))
+        {
+            letters.insert(letter, system);
+        }
+        let given = DomainGiven {
+            letters,
+            typed: typed_in_scope(known, step),
+        };
+        // What the lines the reason cites say, which the membership rule
+        // reads beside the letters; a letter's own introduction is among the
+        // letters, said once, and no line of the reason's.
+        let refs: Vec<&str> = reason.just.refs.iter().map(String::as_str).collect();
+        let cited = known.lines_say(reason, &refs);
+        Some(DomainPlacing {
+            thm,
+            reason,
+            claim,
+            parts,
+            given,
+            cited,
+            known,
+            library,
+        })
+    }
+
+    /// What says `asked`'s argument is in its domain: a fact the reason has
+    /// (`domain_said`), the one membership rule (`shown_in_domain`), or what
+    /// supplies a cited item's hypothesis (`supplied_in_domain`). None where
+    /// none of these says it.
+    fn place(&self, asked: &Applied) -> Option<DomainSaid> {
+        let (known, library) = (self.known, self.library);
+        domain_said(
+            self.thm,
+            self.reason,
+            &self.claim,
+            &self.parts.facts,
+            asked,
+            known,
+            library,
+        )
+        .or_else(|| shown_in_domain(asked, &self.cited, &self.given, known))
+        .or_else(|| supplied_in_domain(self.reason, asked, known, library))
+        .or_else(|| shown_read_out(self.reason, asked, known, library))
+    }
+}
+
+/// Where the domain of the application `asked` is a number system, the one
+/// membership rule putting the argument there once the define it applies
+/// is written out of it (`DomainSaid::ShownReadOut`), from what the step
+/// cites read the same way: s(s(t)) asks s(t) ∈ ℤ, read as (t + 1) mod 10,
+/// which a cited line saying t ∈ ℤ gives. Only the define applied is
+/// written out, so the cited lines keep the terms the page writes. None
+/// where nothing is written out, or the rule does not put it there.
+fn shown_read_out(
+    step: &Step,
+    asked: &Applied,
+    known: &Known,
+    library: &Library,
+) -> Option<DomainSaid> {
+    let defined = known.citing_item(slice::from_ref(&asked.label), None);
+    let written = known.as_cited(asked.says.first()?, &defined);
+    let (MEMBERSHIP, [read, set]) = (written.notation(), written.children.as_slice())
+    else {
+        return None;
+    };
+    if read.by_shape() == asked.arg.by_shape() || set.notation() != NUMBER_SYSTEMS {
+        return None;
+    }
+    let system = System::of_sign(&set.text)?;
+    let facts: Vec<Node> = known
+        .parts(step, library)
+        .facts
+        .iter()
+        .map(|f| known.as_cited(f, &defined))
+        .collect();
+    let mut typed = typed_in_scope(known, step);
+    typed.extend(facts.iter().filter(|f| types_a_function(f)).cloned());
+    let given = membership::Facts {
+        facts: &facts,
+        letters: super::super::library::introduced(known, step),
+        ranged: IndexMap::new(),
+        typed: &typed,
+        in_sums: &typed,
+        targets: &library.targets,
+        ctx: known.ctx,
+    };
+    let shown = membership::shown(read, system, &given)?;
+    let mut lines = Vec::new();
+    lines_named(&shown, &mut lines);
+    let suppliers = Suppliers::new(step, &step.just.refs, None, None, known, library);
+    let stated = lines
+        .into_iter()
+        .map(|fact| StatedSupply {
+            by: suppliers.by(&standard(&fact, &library.ctx)),
+            fact,
+        })
+        .collect();
+    Some(DomainSaid::ShownReadOut {
+        system,
+        shown,
+        read: read.clone(),
+        stated,
+    })
+}
+
+/// Each line the derivation `shown` names, in order: a membership it
+/// states, an equation it puts a term beside, a function's type, a line
+/// saying a sum's term at every point.
+fn lines_named(shown: &Shown, out: &mut Vec<Node>) {
+    match shown {
+        Shown::Stated { line } => out.push(line.clone()),
+        Shown::Walked { taken, .. } => {
+            for part in taken {
+                lines_named(&part.shown, out);
+            }
+        }
+        Shown::Whole { parts, .. } => {
+            for part in parts {
+                lines_named(&part.shown, out);
+            }
+        }
+        Shown::Summed { pointwise, body } => {
+            out.extend(pointwise.iter().cloned());
+            if let Some(body) = body {
+                lines_named(&body.shown, out);
+            }
+        }
+        Shown::Powered { base, exponent } => {
+            lines_named(&base.shown, out);
+            lines_named(&exponent.shown, out);
+        }
+        Shown::Valued { typed, .. } => out.push(typed.clone()),
+        Shown::Cased { value, otherwise } => {
+            lines_named(&value.shown, out);
+            lines_named(&otherwise.shown, out);
+        }
+        Shown::Beside {
+            equation,
+            other_shown,
+            ..
+        } => {
+            out.push(equation.clone());
+            lines_named(other_shown, out);
+        }
+    }
+}
+
+/// Each application of a define a citation of `step` reads out to meet what
+/// it cites, its own or one of its requires lines', that nothing places in
+/// the define's domain (`DomainPlacing::place`), with the line the citation
+/// is on: s(s(t)) met as ((t + 1) mod 10 + 1) mod 10 reads s out at s(t),
+/// which holds only where s(t) is in s's domain. Read afresh from the step
+/// as it stands, so that a step with a cited line taken away is asked again.
+pub(in crate::checker) fn read_out_unplaced_at(
+    thm: &Theorem,
+    step: &Step,
+    functions: &[Defined],
+    known: &Known,
+    library: &Library,
+) -> Vec<(usize, Applied)> {
+    read_out_unplaced(
+        thm,
+        step,
+        Reasons::StepAndRequires,
+        functions,
+        known,
+        library,
+    )
+}
+
+/// Which of a step's reasons `read_out_unplaced` asks of.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Reasons {
+    /// The step's own and its requires lines'.
+    StepAndRequires,
+    /// Its requires lines' alone: of a let's reason read under the step
+    /// below it (`let_reasons`), whose own citation is that step's.
+    Requires,
+}
+
+/// `read_out_unplaced_at`, of the reasons `reasons` names.
+fn read_out_unplaced(
+    thm: &Theorem,
+    step: &Step,
+    asking: Reasons,
+    functions: &[Defined],
+    known: &Known,
+    library: &Library,
+) -> Vec<(usize, Applied)> {
+    let defined = functions;
+    let functions = unrecursive(functions);
+    let mut reasons: Vec<(Step, Option<Cited>)> = Vec::new();
+    if asking == Reasons::StepAndRequires {
+        reasons.push((step.clone(), cited(step, library, known)));
+    }
+    for req in step
+        .requires
+        .iter()
+        .chain(&proof::chain_reasons(&step.just, &thm.path))
+    {
+        if let Ok(by) = &req.by {
+            let read = cited_requires(step, req, library, known);
+            reasons.push((proof::reason_as_step(step, req, by), read));
+        }
+    }
+    let mut out = Vec::new();
+    for (reason, read) in &reasons {
+        let Some(read) = read else {
+            continue;
+        };
+        let asked = cited_read_outs(read, &functions, known);
+        if asked.is_empty() {
+            continue;
+        }
+        // What the reason's cited theorem's own statement applies, which
+        // `check_cited_domains` asks of it: each mistake reported once.
+        let scopes = known.env.scopes;
+        let stated =
+            cited_statement_applications(thm, reason, defined, scopes, known, library);
+        let Some(placing) = DomainPlacing::new(thm, step, reason, known, library)
+        else {
+            continue;
+        };
+        for one in asked {
+            let owned = stated.iter().any(|s| {
+                s.label == one.label && s.arg.by_shape() == one.arg.by_shape()
+            });
+            // Each application once on its line, however many of the
+            // citation's meetings read it out: e := t(k) read out in both
+            // hypotheses e is in.
+            let again = out.iter().any(|(line, o): &(usize, Applied)| {
+                *line == reason.just.line
+                    && o.label == one.label
+                    && o.arg.by_shape() == one.arg.by_shape()
+            });
+            if !owned && !again && placing.place(&one).is_none() {
+                out.push((reason.just.line, one));
+            }
+        }
+    }
+    out
+}
+
+/// A define's argument a step reads out with nothing placing it in the
+/// domain (`read_out_unplaced_at`) is a defect of the step: the define's
+/// rule says nothing outside its domain, so the step owes a line it cites, a
+/// `let`, or a membership the page says once.
+pub fn check_read_out_domains(
+    report: &mut Report,
+    thm: &Theorem,
+    library: &Library,
+    known: &Known,
+    scopes: &[FileScope],
+) {
+    let functions = defined_functions(&proof::in_scope(thm, scopes));
+    if functions.is_empty() {
+        return;
+    }
+    // Each step, and each let's reason as a requires line of the step below
+    // it (`let_reasons`).
+    for step in &thm.steps {
+        let asking = Reasons::StepAndRequires;
+        for (line, asked) in
+            read_out_unplaced(thm, step, asking, &functions, known, library)
+        {
+            say_read_out(report, thm, line, "the step", &asked, known);
+        }
+    }
+    for under in let_reasons(thm, known) {
+        let asking = Reasons::Requires;
+        for (line, asked) in
+            read_out_unplaced(thm, &under, asking, &functions, known, library)
+        {
+            let called = match under.requires.iter().find(|r| r.line == line) {
+                Some(req) => requires_called(&under, req),
+                None => under.called(),
+            };
+            say_read_out(report, thm, line, &called, &asked, known);
+        }
+    }
+}
+
+/// The problem `check_read_out_domains` reports of `asked`, on `line`, of
+/// what `called` names.
+fn say_read_out(
+    report: &mut Report,
+    thm: &Theorem,
+    line: usize,
+    called: &str,
+    asked: &Applied,
+    known: &Known,
+) {
+    report.say(
+        &thm.path,
+        line,
+        format!(
+            "{called} reads {} out at {} to meet what it cites, so it needs {}, and nothing it cites, a let or a membership said once says it",
+            asked.label,
+            known.print(&asked.arg),
+            known.print(&asked.says[0])
+        ),
+    );
+}
+
+/// For each line whose reason cites an item, a step's or a requires
+/// line's, the applications of defines its citation reads out to meet what
+/// it cites (`read_out_applications`): in each conclusion it met the claim
+/// with (`Cited::meetings`), each hypothesis a line supplied
+/// (`Supplied::meeting`) and each part a reading through ↔ or "if" asks
+/// first (`First::meeting`).
+pub fn read_outs(
+    thm: &Theorem,
+    known: &Known,
+    scopes: &[FileScope],
+    cited: &[Option<Cited>],
+    cited_requires: &IndexMap<usize, Cited>,
+) -> IndexMap<usize, Vec<Applied>> {
+    let functions = unrecursive(&defined_functions(&proof::in_scope(thm, scopes)));
+    let on_steps = thm
+        .steps
+        .iter()
+        .zip(cited)
+        .filter_map(|(step, c)| Some((step.just.line, c.as_ref()?)));
+    let on_requires = cited_requires.iter().map(|(&line, c)| (line, c));
+    let mut out: IndexMap<usize, Vec<Applied>> = IndexMap::new();
+    for (line, cited) in on_steps.chain(on_requires) {
+        let asked = cited_read_outs(cited, &functions, known);
+        if !asked.is_empty() {
+            out.entry(line).or_default().extend(asked);
+        }
+    }
+    out
+}
+
+/// The applications of `functions` one citation reads out to meet what it
+/// cites (`read_out_applications`), in each of its meetings: its
+/// conclusions', its supplied hypotheses' and its readings' first parts'.
+fn cited_read_outs(
+    cited: &Cited,
+    functions: &[Defined],
+    known: &Known,
+) -> Vec<Applied> {
+    let concluded = cited.meetings.iter().zip(&cited.met_trees);
+    let supplied = cited.supplied.iter().map(|s| (&s.meeting, &s.met_trees));
+    let firsts = cited
+        .firsts
+        .iter()
+        .flatten()
+        .map(|f| (&f.meeting, &f.met_trees));
+    concluded
+        .chain(supplied)
+        .chain(firsts)
+        .filter_map(|(m, t)| m.as_ref().zip(t.as_ref()))
+        .flat_map(|(m, t)| read_out_applications(m, t, functions, known))
+        .collect()
+}
+
+/// `functions`, each taken as a function on its domain: a recursion's F(1)
+/// asks 1 as F(k + 1) asks k + 1.
+fn unrecursive(functions: &[Defined]) -> Vec<Defined> {
+    functions
+        .iter()
+        .map(|f| Defined {
+            recursive: false,
+            ..f.clone()
+        })
+        .collect()
+}
+
+/// The applications `meeting` reads out, each in the tree it stood in as
+/// the unfoldings before it left that tree (`Unfold::at`), with what each
+/// asks of its domain.
+fn read_out_applications(
+    meeting: &matching::Meeting,
+    trees: &MetTrees,
+    functions: &[Defined],
+    known: &Known,
+) -> Vec<Applied> {
+    let (mut item, mut claim) = (trees.item.clone(), trees.claim.clone());
+    let mut out = Vec::new();
+    for unfold in &meeting.unfolded {
+        let tree = match unfold.tree {
+            matching::Tree::First => &mut item,
+            matching::Tree::Second => &mut claim,
+        };
+        if let Some(node) = matching::node_at(tree, &unfold.at) {
+            let named: Vec<Defined> = functions
+                .iter()
+                .filter(|f| f.name == unfold.name)
+                .cloned()
+                .collect();
+            // The application itself, which leads its own spine. One at a
+            // letter the tree binds, y of ∏(y ∈ L) g(y), is said of every
+            // value the binder gives it, and asks nothing of one, as in a
+            // cited line (`applied_in_cited`).
+            let mut bound = BTreeSet::new();
+            letters_bound(tree, known.ctx, &mut bound);
+            out.extend(
+                applied(&named, node, true, known)
+                    .into_iter()
+                    .filter(|asked| asked.arg.names().is_disjoint(&bound)),
+            );
+        }
+        *tree =
+            matching::put_at_places(tree, slice::from_ref(&unfold.at), &unfold.read);
     }
     out
 }
@@ -721,6 +1158,7 @@ pub(super) fn function_on_unshown(
 
 /// One argument a defined function is applied to in a claim, and the
 /// facts any one of which says it is in the function's domain, as written.
+#[derive(Clone)]
 pub(in crate::checker) struct Applied {
     pub(super) label: String,
     pub(super) arg: Node,
@@ -1088,26 +1526,59 @@ pub fn check_define_domains(
                 ),
             );
         }
-        // A requires line whose reason is a method or an item is the step it
-        // would be, and cites a define as a step does.
-        for req in &step.requires {
-            let Some(as_step) = requires_read_as_step(step, req) else {
-                continue;
-            };
-            for asked in domains_unsaid(&as_step, &functions, known, library) {
-                report.say(
-                    &thm.path,
-                    req.line,
-                    format!(
-                        "the requires line {} of {} cites {} at {}, so it needs {}, and nothing it cites or the requires lines above it say it",
-                        str::trim(req.fact.text()),
-                        step.called(),
-                        asked.label,
-                        known.print(&asked.arg),
-                        needs(&asked)
-                    ),
-                );
-            }
+        requires_domains(report, thm, step, &functions, known, library);
+    }
+    // A let's reason is read as a requires line of the step below it
+    // (`let_reasons`), and cites a define as one does.
+    for under in let_reasons(thm, known) {
+        requires_domains(report, thm, &under, &functions, known, library);
+    }
+}
+
+/// What a message calls `req`, a requires line of `step`: a let's reason,
+/// which `let_reasons` reads as the last requires line of the step below the
+/// let, by the let it is under, as the page writes no such line; any other
+/// by its fact and its step.
+fn requires_called(step: &Step, req: &Requires) -> String {
+    match (&step.reason_of, step.requires.last()) {
+        (Some(label), Some(last)) if last.line == req.line => {
+            format!("the reason under let {label}")
+        }
+        _ => format!(
+            "the requires line {} of {}",
+            str::trim(req.fact.text()),
+            step.called()
+        ),
+    }
+}
+
+/// `check_define_domains` of `step`'s requires lines: one whose reason is a
+/// method or an item is the step it would be, and cites a define as a step
+/// does.
+fn requires_domains(
+    report: &mut Report,
+    thm: &Theorem,
+    step: &Step,
+    functions: &[Defined],
+    known: &Known,
+    library: &Library,
+) {
+    for req in &step.requires {
+        let Some(as_step) = requires_read_as_step(step, req) else {
+            continue;
+        };
+        for asked in domains_unsaid(&as_step, functions, known, library) {
+            report.say(
+                &thm.path,
+                req.line,
+                format!(
+                    "{} cites {} at {}, so it needs {}, and nothing it cites or the requires lines above it say it",
+                    requires_called(step, req),
+                    asked.label,
+                    known.print(&asked.arg),
+                    known.print(&asked.says[0])
+                ),
+            );
         }
     }
 }
@@ -1269,82 +1740,147 @@ pub fn check_cited_domains(
         return;
     }
     for step in &thm.steps {
-        let Some(item) = step.just.cited_item() else {
+        let called = format!("step {}", step.number);
+        stated_domains(report, thm, step, &called, &functions, known, library);
+        requires_stated_domains(report, thm, step, &functions, known, library);
+    }
+    // A let's reason is read as a requires line of the step below it
+    // (`let_reasons`), and cites a theorem as one does.
+    for under in let_reasons(thm, known) {
+        requires_stated_domains(report, thm, &under, &functions, known, library);
+    }
+}
+
+/// `check_cited_domains` of each of `step`'s requires lines whose reason is
+/// an item, read as the step it would be (`requires_read_as_step`).
+fn requires_stated_domains(
+    report: &mut Report,
+    thm: &Theorem,
+    step: &Step,
+    functions: &[Defined],
+    known: &Known,
+    library: &Library,
+) {
+    for req in &step.requires {
+        let Some(as_step) = requires_read_as_step(step, req) else {
             continue;
         };
-        let over = sorts::stated_over(thm, scopes, &step.just.item(&item));
-        let used: Vec<Defined> = functions
+        let called = requires_called(step, req);
+        stated_domains(report, thm, &as_step, &called, functions, known, library);
+    }
+}
+
+/// `check_cited_domains` of one reason, `step`, which `called` names: each
+/// application its cited theorem's statement makes at the citation's values
+/// (`cited_statement_applications`) whose argument nothing it cites or
+/// requires puts in the define's domain.
+fn stated_domains(
+    report: &mut Report,
+    thm: &Theorem,
+    step: &Step,
+    called: &str,
+    functions: &[Defined],
+    known: &Known,
+    library: &Library,
+) {
+    let Some(item) = step.just.cited_item() else {
+        return;
+    };
+    let scopes = known.env.scopes;
+    let asked =
+        cited_statement_applications(thm, step, functions, scopes, known, library);
+    if asked.is_empty() {
+        return;
+    }
+    // The kernel reads the argument written out as well, s(s(t)) as s at
+    // (t + 1) mod 10, and a membership `membership` builds of that from what
+    // the step cites is asked of no line.
+    let defined = known.citing_step(step);
+    let facts: Vec<Node> = known
+        .parts(step, library)
+        .facts
+        .iter()
+        .map(|f| known.as_cited(f, &defined))
+        .collect();
+    let asked: Vec<Applied> = asked
+        .into_iter()
+        .filter(|a| {
+            let written = known.as_cited(&a.says[0], &defined);
+            !built_from(&written, &facts, step, known, library)
+        })
+        .collect();
+    for asked in unsaid_by(step, asked, known, library) {
+        report.say(
+            &thm.path,
+            step.just.line,
+            format!(
+                "{called} cites {item}, whose statement applies the define {} at {} and is written out, so it needs {}, and nothing it cites or requires says it",
+                asked.label,
+                known.print(&asked.arg),
+                known.print(&asked.says[0])
+            ),
+        );
+    }
+}
+
+/// The applications of the defines a theorem of `step`'s own file is
+/// stated over (`sorts::stated_over`) in that theorem's hypotheses and
+/// conclusion, at the values `step`'s citation reads (`check_cited_domains`):
+/// the statement as its page writes it, the define by name, which the build
+/// reads written out. An argument holding a letter the statement binds is
+/// left out: its binder says where it lies. Empty for a step citing no such
+/// theorem, or whose citation does not read.
+fn cited_statement_applications(
+    thm: &Theorem,
+    step: &Step,
+    functions: &[Defined],
+    scopes: &[FileScope],
+    known: &Known,
+    library: &Library,
+) -> Vec<Applied> {
+    let Some(item) = step.just.cited_item() else {
+        return Vec::new();
+    };
+    let over = sorts::stated_over(thm, scopes, &step.just.item(&item));
+    let used: Vec<Defined> = functions
+        .iter()
+        .filter(|f| !f.recursive && f.label.as_ref().is_some_and(|l| over.contains(l)))
+        .cloned()
+        .collect();
+    if used.is_empty() {
+        return Vec::new();
+    }
+    // A citation that does not read is the citation's own checks' to report.
+    let Some(read) = cited(step, library, known) else {
+        return Vec::new();
+    };
+    let Some(Item::Theorem(of)) = library.item(&read.item) else {
+        return Vec::new();
+    };
+    let written: Vec<Written> = of
+        .hypotheses
+        .iter()
+        .map(|h| h.body(&of.path))
+        .chain([of.stated()])
+        .collect();
+    let mut out = Vec::new();
+    for w in &written {
+        for said in w
+            .sentences()
             .iter()
-            .filter(|f| {
-                !f.recursive && f.label.as_ref().is_some_and(|l| over.contains(l))
-            })
-            .cloned()
-            .collect();
-        if used.is_empty() {
-            continue;
-        }
-        let Some(read) = cited(step, library, known) else {
-            continue; // the citation's own checks say why it does not read
-        };
-        // The statement as its page writes it, the define by name: what the
-        // build reads written out.
-        let Some(Item::Theorem(of)) = library.item(&read.item) else {
-            continue;
-        };
-        let written: Vec<Written> = of
-            .hypotheses
-            .iter()
-            .map(|h| h.body(&of.path))
-            .chain([of.stated()])
-            .collect();
-        let stated: Vec<Node> = written
-            .iter()
-            .flat_map(|w| w.sentences())
-            .filter_map(|s| known.read_as_written(&s))
-            .collect();
-        let mut asked = Vec::new();
-        for said in &stated {
+            .filter_map(|s| known.read_as_written(s))
+        {
             let mut bound = BTreeSet::new();
-            letters_bound(said, &library.ctx, &mut bound);
-            let at = filled(said, &read.binding, &library.ctx);
-            asked.extend(
+            letters_bound(&said, &library.ctx, &mut bound);
+            let at = filled(&said, &read.binding, &library.ctx);
+            out.extend(
                 applied(&used, &at, false, known)
                     .into_iter()
                     .filter(|a| a.arg.names().is_disjoint(&bound)),
             );
         }
-        // The kernel reads the argument written out as well, s(s(t)) as s
-        // at (t + 1) mod 10, and a membership `membership` builds of that
-        // from what the step cites is asked of no line.
-        let defined = known.citing_step(step);
-        let facts: Vec<Node> = known
-            .parts(step, library)
-            .facts
-            .iter()
-            .map(|f| known.as_cited(f, &defined))
-            .collect();
-        let asked: Vec<Applied> = asked
-            .into_iter()
-            .filter(|a| {
-                let written = known.as_cited(&a.says[0], &defined);
-                !built_from(&written, &facts, step, known, library)
-            })
-            .collect();
-        for asked in unsaid_by(step, asked, known, library) {
-            report.say(
-                &thm.path,
-                step.just.line,
-                format!(
-                    "step {} cites {}, whose statement applies the define {} at {} and is written out, so it needs {}, and nothing it cites or requires says it",
-                    step.number,
-                    item,
-                    asked.label,
-                    known.print(&asked.arg),
-                    known.print(&asked.says[0])
-                ),
-            );
-        }
     }
+    out
 }
 
 /// Whether `fact`, a membership in a number system, is one `membership`

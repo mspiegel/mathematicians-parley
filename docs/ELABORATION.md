@@ -206,8 +206,8 @@ is ∃-introduction and elimination (`witnessed_at`, `introduced`,
 (`instanced`, `substituted_slot`, `as_class`), taking one half of a
 conjunction (`as_conjunct`), a lemma said of every such name
 (`as_generalised`), a lemma at its own value (`at_its_own_value`), and
-re-indexing a sum (`letters_apart`). `settle`'s search for side conditions
-reads the declared lemmas through an index built from their statements.
+re-indexing a sum (`letters_apart`). `settle` searches no list of lemmas for
+a side condition ("Facts the text never writes", below).
 
 Measured on 2026-09-25, on the Python implementation the Rust one was ported
 from line for line, every proof, the definitions and the planted cases
@@ -256,11 +256,11 @@ nothing, in scattered branches rather than whole functions:
 | `provenance.py` | 82.1% | 5.8% | 12.0% |
 | `elaborate.py` | 78.5% | 7.7% | 13.8% |
 
-**It hardly searches.** Of the 3,983 side conditions `settle` answered, 73.7%
-were a fact already in hand and 22.0% came from structure (a conjunction
-split, a membership carried between number systems or through an operation, a
-digit, sethood). The search through declared lemmas answered 4.2%, with 45
-pairings of what was wanted and which lemma gave it, from 36 lemmas. Of the
+**It does not search.** A side condition `settle` answers is a fact in hand,
+one structure gives (a conjunction split, a membership carried between number
+systems or through an operation, a digit, sethood), one the checker's record
+places, or one set.mm words otherwise, by the one lemma `rules::PHRASINGS`
+names for that wording. Of the
 items whose metamath-proof names several lemmas, only `def:stdlib/sets/set-builder`
 names two, and `elrab` fitted all ten times.
 
@@ -1297,22 +1297,24 @@ proved from their reasons, and one that was not is a defect.
 
 ### Facts the text never writes
 
-What no `requires` line spells out is settled from `rules.MEMBERSHIP`: which
-set.mm lemma puts a sum of integers in ℤ, which moves an integer into ℂ, which
-puts a set-builder over a set in `_V`. That is a fact about the library rather
-than about the readable corpus, so no field of a readable database is its home.
-It is one list tried by matching, because putting a sum of integers in ℤ and
-putting a summation index in ℂ are one question asked twice.
+What no `requires` line spells out comes from the checker's record or the
+shared rules, and none of it is searched for:
 
-The list is read through an index the matcher builds from each lemma's own
-statement (`declared` in `src/elab/matcher/`): what each reading of it can
-conclude, and a membership's class where it fixes one. `settle` tries, in the
-declared order, only the lemmas that could conclude what is wanted, which is
-every lemma that would have matched. The same reading gives each lemma its
-role — of the 90 declared today, 12 are carriers `bridged` moves a
-membership between number systems with, and the rest side conditions — so a
-lemma is declared once, in the list, and nothing kept by hand says what it
-is for. What says one thing two ways, set.mm's form and the page's, is a
+- a membership by the one membership rule, carried to a wider number system
+  by the lemmas `rules::CARRIERS` names (`bridged`: `recn` takes k ∈ ℝ to
+  k ∈ ℂ);
+- a sum's index into its range, from the sum's frame;
+- a define's argument into its domain, as the record places it
+  (`domains_read`);
+- a function's type, from the record's `typed`.
+
+Where set.mm words a fact otherwise than the page, `rules::PHRASINGS` names
+the one lemma that turns the fact into set.mm's wording. Its rows are keyed
+by the fact's head, its set, its argument and its member: ℤ≥M by `eluz2`,
+ℝ⁺ by `elrp`, a disequality by `df-ne`, a finite range by `fzfi`. A fact the
+record and the rules do not give is a gap in the build, never a search.
+
+What says one thing two ways, set.mm's form and the page's, is a
 rule of the standard form (`rules.STANDARD`), and the matcher compares
 through it (`same`).
 
@@ -1469,7 +1471,7 @@ line the page writes for it.
 
 A membership a step needs is looked for in a fixed order, which `part` holds:
 the step's own line for exactly that claim; the walk above; that line carried to another
-number system by one of the twelve lemmas `rules.MEMBERSHIP` declares for it
+number system by one of the fourteen lemmas `rules::CARRIERS` names
 (`bridged` — `recn` takes `k ∈ ℝ` to `k ∈ ℂ`); a compound built from its parts
 by the closure lemma for its operator (`built` — `readdcld` from `a ∈ ℝ` and
 `b ∈ ℝ`); a numeral from the library; the scope's own copy of the claim; and
@@ -1576,8 +1578,9 @@ a coefficient complex through ℕ₀, and searched for, each product was a lemma
 spent before the atoms were reached.
 
 A membership of ℝ⁺, which set.mm's laws of the logarithm ask of each
-argument (`relogmul`, `logltb`), is searched for by `elrp`, a declared
-lemma (`rules::MEMBERSHIP`): read from right to left it asks the term in ℝ
+argument (`relogmul`, `logltb`), is set.mm's wording of x ∈ ℝ and x > 0,
+and `rules::PHRASINGS` names `elrp` for it: read from right to left it asks
+the term in ℝ
 and above 0, each settled in turn. The page says x ∈ ℝ and x > 0, as
 `mun:stdlib/logarithms/ln-product` does, and never ℝ⁺ itself.
 
@@ -1719,9 +1722,10 @@ without them, meet by `same`, and `tidied` puts back what the claim keeps
 elaborator. `congruence` walks the term a substitution puts the equation
 into against the aim, which the record fixes, and builds the proof at each
 place they differ. `define_makes` carries a define's equation, the facts
-resting on that define alone, by `held_rebound` where the record gives a
-facing, because the elaborator's stored equation may bind a letter the page
-spells otherwise. `by_antisymmetry` looks up its two bounds, `a ≤ b` and
+resting on that define alone, by `held` where the record gives a facing,
+which finds a fact over other bound letters by its standard form and
+renames them, because the elaborator's stored equation may bind a letter
+the page spells otherwise. `by_antisymmetry` looks up its two bounds, `a ≤ b` and
 `b ≤ a`, among the facts by their statement; the record names the lines
 but adds nothing the lookup does not find. And the membership of an applied function's argument in its
 domain is taken from the line the record names (`applied_domains`,
@@ -1950,11 +1954,8 @@ The orders follow five rules, and each search below is one of them applied.
    cited facts first name them, and of the combinations that contradict
    takes the one resting on the most cited lines, since every line a step
    cites must do work (R3), then the first of those.
-2. **As written comes before read another way.** A lemma is matched as it
-   is written before it is read backwards (`settle`: every declared lemma
-   forwards, then every one backwards, so that a biconditional turned round
-   never stands in for one that says what is wanted outright); a line
-   matched as it stands before as the standard form reads it (`opened`,
+2. **As written comes before read another way.** A line is matched as it
+   stands before as the standard form reads it (`opened`,
    `unfolds_from`); an equation facing the way it is written before turned
    round (`substitute`); a seed as the metamath-proof writes it before
    read through (`in_other_words`).
@@ -1976,12 +1977,9 @@ The orders follow five rules, and each search below is one of them applied.
      from its structure; a membership a `requires` line wrote in another
      system (`bridged`); a compound's membership from its parts; the claim
      over other bound letters; and, with depth left, its conjuncts, a
-     universal generalised, the declared lemmas, a fact in other
-     words (`said_otherwise`), and last a rewrite by an equation in hand. A
-     fact is read in other words only where no other is being read so: the
-     reading asks `settle` afresh, whose depth starts over, and each fact it
-     asks may be a larger term than the last, so a reading inside a reading
-     need not end.
+     universal generalised, a function's type the record holds, the fact in
+     a narrower system carried up, the one lemma `rules::PHRASINGS` names
+     for set.mm's wording, and last a rewrite by an equation in hand.
    - `apply_lemma`, where the conclusion does not fit as written: through an
      existential, at the seed the metamath-proof gives, through a conjunct, a
      universal generalised, in other words, and last with an identity
@@ -2002,11 +2000,10 @@ The orders follow five rules, and each search below is one of them applied.
      reason.
 5. **A table is walked in the order it is written.** `rules.rs` says so for
    every table (an entry is not moved without a reason), and where a table
-   is walked the order decides: `rules::MEMBERSHIP` for the declared lemmas
-   (`lemma_index` keeps it), where the lemmas carrying a membership to a
-   wider system run from the narrowest system a thing is known in, ℕ ⊂ ℕ₀ ⊂
-   ℤ ⊂ ℚ ⊂ ℝ ⊂ ℂ, so the most precise fact is the one a membership rests
-   on; `rules::STANDARD` for the standard form (rules
+   is walked the order decides: `rules::CARRIERS`, which runs from the
+   narrowest system a thing is known in, ℕ ⊂ ℕ₀ ⊂ ℤ ⊂ ℚ ⊂ ℝ ⊂ ℂ, so the most
+   precise fact is the one a membership rests on; `rules::PHRASINGS`, where
+   the first row matching a fact's key is the one read; `rules::STANDARD` for the standard form (rules
    that ask nothing before rules that ask something), `WITHIN`, `SYSTEM_OF`,
    `IMPLIED`, `OTHER_FORMS` and `RANGE_WITHIN` for what a membership says. An item's
    `metamath-proof` is tried clause by clause in the order the record writes it

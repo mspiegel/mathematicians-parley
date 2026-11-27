@@ -527,8 +527,9 @@ pub fn check_surplus(
     let functions = defined_functions(&proof::in_scope(thm, scopes));
 
     // A step holds where its item is supplied and concluded, and every
-    // define it cites has its arguments in their domains: a line saying one
-    // is in its domain does work as surely as one supplying a hypothesis.
+    // define it cites or reads out to meet its item has its arguments in
+    // their domains: a line saying one is in its domain does work as surely
+    // as one supplying a hypothesis.
     // `requires_concluded` says its requires lines' items are known to
     // conclude them: a requires line's parts are read from its own lines
     // and none the step cites, so a step that holds holds that still with a
@@ -539,6 +540,7 @@ pub fn check_surplus(
             || !map_domains_unsaid(step, known, library).is_empty()
             || (!requires_concluded && !unconcluded(step, known, library).is_empty())
             || !domains_unsaid(step, &functions, known, library).is_empty()
+            || !read_out_unplaced_at(thm, step, &functions, known, library).is_empty()
             || !unmet_codomains(
                 step,
                 &family_asks(step, known, library),
@@ -564,7 +566,12 @@ pub fn check_surplus(
     };
     let holds = |step: &Step| holds_given(step, false);
 
-    for step in &thm.steps {
+    // Each step, and each let's reason, read as a requires line of the step
+    // below it (`let_reasons`), whose own citation is that step's.
+    let unders = let_reasons(thm, known);
+    let steps = thm.steps.iter().map(|s| (s, false));
+    let lets = unders.iter().map(|u| (u, true));
+    for (step, under_let) in steps.chain(lets) {
         // A requires line citing an item is the step it would be, whatever
         // its own step's reason, and what its reason names it needs as a
         // step's citation does: a line cited only for a membership said once
@@ -608,16 +615,26 @@ pub fn check_surplus(
                 if !fails_without(&as_step, &lighter, &ways, &facts, known, library)
                     && holds_given(&lighter, true)
                 {
+                    // A let's reason is the last requires line it is read
+                    // as, which the page writes as no line.
+                    let called = match step.requires.last() {
+                        Some(last) if under_let && last.line == req.line => {
+                            format!("the reason under {}", step.called())
+                        }
+                        _ => format!("the requires line of {}", step.called()),
+                    };
                     report.say(
                         &thm.path,
                         req.line,
                         format!(
-                            "the requires line of {} cites {r}, and {named} asks for nothing it says",
-                            step.called()
+                            "{called} cites {r}, and {named} asks for nothing it says"
                         ),
                     );
                 }
             }
+        }
+        if under_let {
+            continue;
         }
         let just = &step.just;
         let Some(item) = just.cited_item() else {

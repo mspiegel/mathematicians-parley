@@ -88,7 +88,8 @@ nowhere else on the citation's account.
   hypothesis line and the sentence of that line, each counted from 0. A
   backend that states the item names its hypotheses by the same place, and
   finds each one's entry by it. Each entry also says how the line met the
-  hypothesis at the citation's values (`Supplied::meeting`), as
+  hypothesis at the citation's values (`Supplied::meeting`), with the two
+  trees it met in (`met_trees`), which its places are counted in, as
   `Cited::meetings` says it for a conclusion: a listed set's members in
   another order, identity elements dropped, the sides turned. None where
   no line writes the fact; for a fact a line implies, how the implied fact
@@ -153,7 +154,8 @@ nowhere else on the citation's account.
   …) where it converts a power at the step, and turns each flip by an exact
   instance of the notation's swap lemma, `dist_comm C A`. Every conclusion
   has one. Where the two meet only once a define the citation cites is read
-  out, the meeting places it (`Meeting::unfolded`). A letter met first as a
+  out, the meeting places it (`Meeting::unfolded`), with the two trees it
+  met in (`Cited::met_trees`). A letter met first as a
   rule standing alone, function-into's f at x ↦ f(x), and again as the
   define g whose rule that is, is bound to g, which has a domain the rule
   alone does not.
@@ -167,7 +169,8 @@ nowhere else on the citation's account.
   the item writes it at the citation's values (`asked`), where it stands,
   found as a hypothesis the citation needs is (`by`), the cited line or
   the sentence of one, a requires line, the `let` line that says a
-  membership once, or `Unstated`; and how the line met it (`meeting`), as
+  membership once, or `Unstated`; and how the line met it (`meeting`), with
+  the two trees it met in (`met_trees`), which its places are counted in, as
   `Cited::meetings` keeps it for a conclusion. Metamath proves the
   reading's premise from these parts, joined in order, one side of an
   "or" where the premise is one, and gives it to the lemma; Lean gives
@@ -328,21 +331,30 @@ nowhere else on the citation's account.
 - `substitute_ends`: of each `substitute` step with rows, where the first
   row stands in the line it cites, and how the last row meets the claim,
   with whether it meets it as the claim's other form.
-- `define_domains`: for each step citing a function a define lets on a
-  domain, or substituting the define's equation at an argument, each
-  application of that function in the claim or the equation, in order,
-  with what says its argument is in the domain (`AppliedDomain`,
-  `DomainSaid`): a line the step cites, else
-  the `let` line introducing the argument (`Line`); or, for a claim said of
-  every member of a set inside the domain, the member itself (`Member`).
-  Lean puts the function's equation at that argument, `hD1 _ h`, h that
-  line or, after `intro j h_j`, the member's fact or a range's lower bound.
-- `applied_domains`: for each step of a method, or citing an item, that
-  applies a function a define lets on a domain, each application with what
-  says its argument is in the domain (`AppliedDomain`): a line (`Line`), the
-  claim's member (`Member`), or, at a sum's index, the sum's range lying
-  inside the domain (`SumRange`), and at a sequence's index in a cited limit,
-  ℕ inside it (`LimitIndex`). Lean puts the equation in at each argument.
+- `domains_read`: for each reason, by the line it is on, each application
+  of a function a define in scope gives, with what says its argument is in
+  the domain (`AppliedDomain`, `DomainSaid`). A reason is a step, a requires
+  line, a calculation or substitute row's reason, or a `let`'s reason. The
+  applications are those in its claim and the lines it cites, and those its
+  citation reads out to meet the item (`Meeting::unfolded`, in each
+  conclusion, supplied hypothesis and first part). What says the argument
+  is in the domain:
+  - a line the step cites (`Line`);
+  - the `let` introducing it (`Introduced`);
+  - a requires line (`Requires`);
+  - the claim's member (`Member`);
+  - a sum's range (`SumRange`), or ℕ at a sequence's index (`LimitIndex`);
+  - the membership rule (`Shown`);
+  - the membership rule applied to the argument with its define written
+    out, each line it names with where the step supplies it
+    (`ShownReadOut`);
+  - what supplies a cited item's hypothesis, a cited "for all" read at the
+    step's letter (`Supplied`).
+
+  An application a meeting reads out that none of these places is a
+  problem of the step, which the checker reports, so no backend meets it.
+  Lean puts the define's equation in at each argument; Metamath proves the
+  membership from the entry.
 - `links`: for each `transitivity` step, by the line of its justification,
   its chain (`Chain`): each link (`ChainLink`), with the relation the cited
   line gives, where it stands (`OrderFact`: a sentence or part of the line,

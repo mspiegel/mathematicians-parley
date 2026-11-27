@@ -932,11 +932,26 @@ One exception: a step citing a theorem of its own file that is stated in
 terms of that file's defines needs not cite those defines. The theorem and the
 step speak of the same name, so nothing is expanded on the page:
 `s(D(f(n), n)) ≠ D(f(n), n)` cites `thm:digit-step`, which is stated of s,
-and not the define of s. A domain the define gives still has to be written:
-where the theorem applies s to a term the step builds, as `digit-step-twice`
-cited at D(f(n), n) applies it to s(D(f(n), n)), the step writes `requires
-s(D(f(n), n)) ∈ ℤ`. A theorem of another file reaches the step's names only
+and not the define of s. A domain the define gives still has to hold:
+where the step and the theorem meet only with s read out at a term, as
+`s(s(D(f(n), n))) ≠ D(f(n), n)` meets `digit-step-twice` cited at D(f(n), n)
+by reading s out at s(D(f(n), n)), s(D(f(n), n)) must be in ℤ. A line the
+step cites may say so, or the membership rule may build it with s written
+out, (D(f(n), n) + 1) mod 10 from line 1's D(f(n), n) ∈ ℤ. A theorem of
+another file reaches the step's names only
 through an import, which the step cites.
+
+**A define read out is read in its domain.** Wherever the checker reads a
+define out to meet what a step cites, its rule holds only at an argument in
+the define's domain, and the step owes that membership. That covers the
+step's claim against the item's conclusion, a cited line against one of the
+item's hypotheses, and a value the step gives the item, e := t(k) of a
+theorem whose e appears in its hypotheses alone. A line the step cites says
+it, or one of its requires lines, the `let` introducing the argument, or a
+membership said once. An argument holding a letter the formula binds needs
+nothing, since its binder says it of every value. A `let` with a reason is
+read as a step: its reason cites a define or a theorem as a step does, owes
+the same memberships, and cites no line it does not need.
 
 **A step that does not cite a define keeps the name as a name.** `x₁ ∈ S`,
 from the define of S and lines saying x₁ ∈ [a, b] and f(x₁) < 0, uses what S

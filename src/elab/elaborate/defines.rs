@@ -320,8 +320,8 @@ impl<'a> Elaborator<'a> {
         // Where the claim faces an equation the define says of a name
         // (`CheckedTheorem::define_facings`), the equation the elaborator
         // holds for it, the facts resting on the define alone, may spell a
-        // bound letter another way than the page, which `held_rebound`
-        // carries across; the claim is otherwise the two sides read by
+        // bound letter another way than the page, which `held` carries
+        // across; the claim is otherwise the two sides read by
         // `same`.
         let own = known.filtered(|_, p| {
             !p.origin.is_empty() && p.origin.iter().all(|o| o == label)
@@ -334,7 +334,7 @@ impl<'a> Elaborator<'a> {
                     None => (wanted.clone(), None),
                 },
             };
-            if let Some(p) = self.held_rebound(&own, &target, scope)? {
+            if let Some(p) = self.held(&own, &target, scope)? {
                 return Ok(Built(match flip {
                     None => p,
                     Some(flip) => {
@@ -496,6 +496,57 @@ impl<'a> Elaborator<'a> {
             // The claim's member, which the scope under its binder holds.
             DomainSaid::Member => self.held(held, &wanted, scope),
             DomainSaid::SumRange | DomainSaid::LimitIndex => Ok(None),
+            // The membership rule's derivation of the argument with its
+            // define written out, carried back across the define to the
+            // argument as the page writes it, and up to the domain.
+            DomainSaid::ShownReadOut {
+                system,
+                read,
+                stated,
+                ..
+            } => {
+                // Each line the derivation names, proved from where the
+                // record says the step supplies it, and held for it.
+                let Some(step) = self.step_now.and_then(|i| self.thm.steps.get(i))
+                else {
+                    return Ok(None);
+                };
+                let step = step.clone();
+                let given = held.copy();
+                for line in stated {
+                    let fact = self.term(&line.fact)?;
+                    if let Some(p) =
+                        self.supplied_proof(&step, &line.by, None, &fact, scope, held)?
+                    {
+                        self.know(&given, fact, p);
+                    }
+                }
+                // The argument written out is built by the membership rule
+                // from those lines, its parts first, as the derivation reads
+                // it, spending no depth.
+                let read = self.term(read)?;
+                let goal = self.to_term(&t!(&read, system.label(), "wcel"));
+                let Built(member) = self.closed_under(&goal, scope, &given, 0)? else {
+                    return Ok(None);
+                };
+                let label = system.label();
+                let Some(member) = self.written_out_carried(
+                    &t!(&read, label, "wcel"),
+                    member,
+                    &t!(at, label, "wcel"),
+                    scope,
+                    held,
+                )?
+                else {
+                    return Ok(None);
+                };
+                let Some(domain) = domain.alone().map(String::from) else {
+                    return Ok(None);
+                };
+                Ok(self
+                    .carried_within(at, label, &t!(domain), member, scope)?
+                    .built())
+            }
             // As the step supplies a cited item's hypothesis.
             DomainSaid::Supplied(by) => {
                 let Some(step) = self.step_now.and_then(|i| self.thm.steps.get(i))
