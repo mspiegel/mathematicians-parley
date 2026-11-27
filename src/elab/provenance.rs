@@ -13,6 +13,8 @@
 use std::collections::BTreeSet;
 use std::{iter, mem};
 
+use crate::elab::matcher::Held;
+
 use super::state::Elaborator;
 use super::Facts;
 use crate::checker::record::{FirstAt, Restated, Resting, SuppliedBy};
@@ -524,8 +526,15 @@ impl<'a> Elaborator<'a> {
         let instance = self.rpn(&self.restated(body, mark, at));
         let held = Facts::new();
         self.know(&held, said.clone(), whole.clone());
-        self.know(&held, member, inside);
-        let Some(p) = self.instance_of_universal(&instance, scope, &held)? else {
+        self.know(&held, member.clone(), inside.clone());
+        // The line read at the member, `rspcv`: the one line and the one
+        // membership, nothing looked for.
+        let line = Held { said, proof: whole };
+        let at = Held {
+            said: &member,
+            proof: &inside,
+        };
+        let Some(p) = self.read_at_member(line, at, &instance, scope, &held)? else {
             return Ok(None);
         };
         let parts = Facts::new();

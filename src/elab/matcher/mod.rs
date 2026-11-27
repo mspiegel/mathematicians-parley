@@ -98,6 +98,13 @@ pub enum How {
     Exchanged(&'static str),
 }
 
+/// A fact in hand and its proof, ( scope -> said ).
+#[derive(Clone, Copy)]
+pub struct Held<'h> {
+    pub said: &'h Rpn,
+    pub proof: &'h Proof,
+}
+
 /// A link of a chain of equalities or equivalences: ( scope -> from = to ),
 /// or `<->` between formulas.
 #[derive(Clone)]

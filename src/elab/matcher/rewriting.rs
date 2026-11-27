@@ -125,80 +125,104 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
     ) -> Checked<Option<Proof>> {
         for (said, held) in facts.entries() {
-            let whole = self.to_term(&said);
-            if whole.variable().is_some() || whole.label() != Some("wral") {
-                continue;
-            }
-            let (body, letter, domain) = (
-                whole.children()[0].clone(),
-                self.rpn(&whole.children()[1]),
-                self.rpn(&whole.children()[2]),
-            );
-            let mark = t!(letter, "cv");
             for (member, inside) in facts.entries() {
-                let m = self.to_term(&member);
-                if m.variable().is_some()
-                    || m.label() != Some("wcel")
-                    || self.rpn(&m.children()[1]) != domain
-                {
-                    continue;
+                let line = Held {
+                    said: &said,
+                    proof: &held,
+                };
+                let at = Held {
+                    said: &member,
+                    proof: &inside,
+                };
+                if let Some(p) = self.read_at_member(line, at, wanted, scope, facts)? {
+                    return Ok(Some(p));
                 }
-                let at = self.rpn(&m.children()[0]);
-                let instance = self.rpn(&self.restated(&body, &mark, &at));
-                let across = if instance == *wanted {
-                    None
-                } else if self.rebound(&instance, wanted) {
-                    let Some(across) = self.renaming_apart(&instance, wanted)? else {
-                        continue;
-                    };
-                    Some(across)
-                } else {
-                    continue;
-                };
-                let ph = self.rpn(&body);
-                // At the letter it binds the instance is the body itself, and
-                // `rsp` takes it: `rspcv` keeps its term apart from the letter.
-                let applied = if at == mark {
-                    // `rsp` takes the "for all" first and the membership
-                    // second, the other way round from `rspcv`.
-                    let taken = self.b.ap(
-                        "rsp",
-                        &binds! {"ph" => &ph, "x" => &letter, "A" => &domain},
-                        &[],
-                    );
-                    self.b.ap(
-                        "com12",
-                        &binds! {"ph" => &said, "ps" => &member, "ch" => &ph},
-                        &[&taken],
-                    )
-                } else {
-                    let tie = self.to_term(&t!(
-                        t!(mark, at, "wceq"),
-                        t!(ph, instance, "wb"),
-                        "wi"
-                    ));
-                    let Built(asked) = self.prove_essential(&tie, scope, facts)? else {
-                        continue;
-                    };
-                    self.b.ap(
-                        "rspcv",
-                        &binds! {"ph" => &ph, "ps" => &instance, "x" => &letter, "A" => &at, "B" => &domain},
-                        &[&asked],
-                    )
-                };
-                let carried = pf!(self.b; scope, member, t!(said, instance, "wi"), inside, applied, "syl");
-                let proof = pf!(self.b; scope, said, instance, held, carried, "mpd");
-                let Some(across) = across else {
-                    return Ok(Some(proof));
-                };
-                let turned =
-                    pf!(self.b; t!(instance, wanted, "wb"), scope, across, "a1i");
-                return Ok(Some(
-                    pf!(self.b; scope, instance, wanted, proof, turned, "mpbid"),
-                ));
             }
         }
         Ok(None)
+    }
+
+    /// ( scope -> wanted ) from `line`, ( scope -> for all x ∈ A, φ ), and
+    /// `member`, ( scope -> t ∈ A ), where `wanted` is φ at t, or that over
+    /// other bound letters (`renaming_apart`): `rspcv`, and `rsp` where t is
+    /// the letter x itself. None where `line` is no "for all", `member` puts
+    /// nothing in its set, or the instance is not `wanted`.
+    pub(crate) fn read_at_member(
+        &mut self,
+        line: Held,
+        member: Held,
+        wanted: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let (said, held) = (line.said, line.proof);
+        let whole = self.to_term(said);
+        if whole.variable().is_some() || whole.label() != Some("wral") {
+            return Ok(None);
+        }
+        let (body, letter, domain) = (
+            whole.children()[0].clone(),
+            self.rpn(&whole.children()[1]),
+            self.rpn(&whole.children()[2]),
+        );
+        let mark = t!(letter, "cv");
+        let (member, inside) = (member.said, member.proof);
+        let m = self.to_term(member);
+        if m.variable().is_some()
+            || m.label() != Some("wcel")
+            || self.rpn(&m.children()[1]) != domain
+        {
+            return Ok(None);
+        }
+        let at = self.rpn(&m.children()[0]);
+        let instance = self.rpn(&self.restated(&body, &mark, &at));
+        let across = if instance == *wanted {
+            None
+        } else if self.rebound(&instance, wanted) {
+            let Some(across) = self.renaming_apart(&instance, wanted)? else {
+                return Ok(None);
+            };
+            Some(across)
+        } else {
+            return Ok(None);
+        };
+        let ph = self.rpn(&body);
+        // At the letter it binds the instance is the body itself, and
+        // `rsp` takes it: `rspcv` keeps its term apart from the letter.
+        let applied = if at == mark {
+            // `rsp` takes the "for all" first and the membership
+            // second, the other way round from `rspcv`.
+            let taken = self.b.ap(
+                "rsp",
+                &binds! {"ph" => &ph, "x" => &letter, "A" => &domain},
+                &[],
+            );
+            self.b.ap(
+                "com12",
+                &binds! {"ph" => said, "ps" => member, "ch" => &ph},
+                &[&taken],
+            )
+        } else {
+            let tie =
+                self.to_term(&t!(t!(mark, at, "wceq"), t!(ph, instance, "wb"), "wi"));
+            let Built(asked) = self.prove_essential(&tie, scope, facts)? else {
+                return Ok(None);
+            };
+            self.b.ap(
+                "rspcv",
+                &binds! {"ph" => &ph, "ps" => &instance, "x" => &letter, "A" => &at, "B" => &domain},
+                &[&asked],
+            )
+        };
+        let carried = pf!(self.b; scope, member, t!(said, instance, "wi"), inside, applied, "syl");
+        let proof = pf!(self.b; scope, said, instance, held, carried, "mpd");
+        let Some(across) = across else {
+            return Ok(Some(proof));
+        };
+        let turned = pf!(self.b; t!(instance, wanted, "wb"), scope, across, "a1i");
+        Ok(Some(
+            pf!(self.b; scope, instance, wanted, proof, turned, "mpbid"),
+        ))
     }
 
     /// `instance_of_universal` at a term no fact puts in the set: the wanted
