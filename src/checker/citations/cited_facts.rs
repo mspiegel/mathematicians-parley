@@ -4,6 +4,7 @@ use std::ptr;
 
 use super::*;
 use crate::checker::record::{BodyPart, ChainTerms, MetTrees, Narrowed, Pointwise};
+use crate::corpus::proof;
 use crate::matching::{Definitions, Meeting};
 use crate::methods::membership;
 use crate::{citing, matching};
@@ -1758,12 +1759,9 @@ pub(super) fn supplied_at(
                     let typed_at = substitute_apart(&want, binding, ctx);
                     match rule_typed(&typed_at, step, known, library) {
                         Some(rule) => SuppliedBy::Pointwise(rule),
-                        None => declared_on_a_part(
-                            &typed_at, step, known, library, &suppliers,
+                        None => typed_on_a_set(
+                            &typed_at, step, below, known, library, &suppliers,
                         )
-                        .or_else(|| {
-                            values_on_a_set(&typed_at, step, known, library, &suppliers)
-                        })
                         .unwrap_or(SuppliedBy::Unstated),
                     }
                 }
@@ -1842,23 +1840,86 @@ fn rule_typed(
     })
 }
 
-/// A function's type a line the step reads says of its values on the set
-/// the citation asks, `for all i ∈ {1, …, m + 1}, q(i) ∈ ℝ` of
-/// `q : {1, …, m + 1} → ℝ`, as the checker accepts a define's
-/// (`values_said`): the line's fact and where it stands. None for any
-/// other fact, or where no line says it or nothing places it.
-fn values_on_a_set(
+/// The facts `check_defined_types` reads a citation's define types against,
+/// by the line the citation is on (`below`): the step's read out
+/// (`read_out_parts`); a requires line's parts, read out (`requires_parts`);
+/// a calculation's row read as a step resting on its step's requires lines
+/// (`check_link_reasons`), read out. A define a row does not cite stays a
+/// name there, `q(i)`, where its step, citing it in another row, writes its
+/// rule, `F(2·i)`.
+fn defines_checked_facts(
+    step: &Step,
+    below: Option<usize>,
+    known: &Known,
+    library: &Library,
+) -> Vec<Node> {
+    let Some(line) = below else {
+        return known.read_out_parts(step, library).facts.clone();
+    };
+    if let Some(req) = step.requires.iter().find(|r| r.line == line) {
+        return requires_parts(step, req, &[], known, library, Spelt::ReadOut)
+            .map(|p| p.facts.clone())
+            .unwrap_or_default();
+    }
+    let rows = chain_reasons(&step.just, &known.thm.path);
+    let Some(row) = rows.iter().find(|r| r.line == line) else {
+        return Vec::new();
+    };
+    let Ok(by) = &row.by else {
+        return Vec::new();
+    };
+    let mut as_step = reason_as_step(step, row, by);
+    as_step.requires = step.requires.clone();
+    known.read_out_parts(&as_step, library).facts.clone()
+}
+
+/// A page function's type the citation asks on a set, as the checker
+/// accepts it. Of a function the page does not define: the type its `let`
+/// line declares where that domain holds the asked one
+/// (`declared_domain_holds`), and otherwise a line saying its values there
+/// (`types_unstated`'s `values_said`). Of a define, by
+/// `check_defined_types`' routes: a line typing it (`said`), and otherwise a
+/// line saying its values (`values_said`). Each over the facts the check
+/// reads (`defines_checked_facts`). None for any other fact, or where none
+/// of these gives it.
+fn typed_on_a_set(
     fact: &Node,
     step: &Step,
+    below: Option<usize>,
     known: &Known,
     library: &Library,
     suppliers: &Suppliers,
 ) -> Option<SuppliedBy> {
-    if fact.notation() != FUNCTION_TYPE {
+    let (FUNCTION_TYPE, [function, ..]) = (fact.notation(), fact.children.as_slice())
+    else {
         return None;
+    };
+    let defined = defined_functions(&proof::in_scope(known.thm, known.env.scopes))
+        .iter()
+        .any(|d| d.name == function.text.as_str());
+    let facts = defines_checked_facts(step, below, known, library);
+    if !defined {
+        let declared: Vec<Node> = super::super::library::typed_in_scope(known, step)
+            .into_iter()
+            .filter(|d| d.children.first().is_some_and(|g| g.text == function.text))
+            .collect();
+        if declared_holds(fact, &declared, known) {
+            return declared_on_a_part(fact, declared, known, suppliers);
+        }
+    } else {
+        let said: Vec<Node> = facts
+            .iter()
+            .filter(|f| {
+                TYPING.contains(&f.notation())
+                    && f.children.first().is_some_and(|g| g.text == function.text)
+            })
+            .cloned()
+            .collect();
+        if !said.is_empty() {
+            return declared_on_a_part(fact, said, known, suppliers);
+        }
     }
-    let parts = known.read_out_parts(step, library);
-    let values = values_fact(fact, &parts.facts, library)?;
+    let values = values_fact(fact, &facts, library)?;
     match suppliers.by(values) {
         SuppliedBy::Unstated => None,
         by => Some(SuppliedBy::DefinedValues {
@@ -1868,19 +1929,40 @@ fn values_on_a_set(
     }
 }
 
-/// A page function's type the citation asks on a part of the domain the
-/// page gives it, `B : {1, …, p} → ℝ` of `let B : ℕ → ℝ` or of a line the
-/// step reads saying `q : ℕ₀ → ℝ`: the type in scope (`typed_in_scope`) or
-/// read out whose domain holds the asked one, as `declared_domain_holds`
-/// reads it, a range or a number system inside the declared system, its
-/// codomain the same or inside the declared one, with where it stands
-/// (`Suppliers::by`). None for any other fact, or where no such type holds
-/// it or nothing places one.
+/// Whether the types a function's `let` lines declare, `declared`, hold the
+/// domain the citation asks, as `declared_domain_holds` reads it: there is
+/// one, and each is on the same set or on a number system the asked range or
+/// system lies inside.
+fn declared_holds(fact: &Node, declared: &[Node], known: &Known) -> bool {
+    let [_, domain, _] = fact.children.as_slice() else {
+        return false;
+    };
+    let inside = match domain.notation() {
+        INTEGER_RANGE => citing::range_system(domain),
+        NUMBER_SYSTEMS => System::of_sign(&domain.text),
+        _ => None,
+    };
+    !declared.is_empty()
+        && declared.iter().all(|d| {
+            let own = &d.children[1];
+            known.alike(own, domain)
+                || system_named(own)
+                    .zip(inside)
+                    .is_some_and(|(own, asked)| asked.within(own))
+        })
+}
+
+/// A page function's type the citation asks on a part of the domain one of
+/// `types` gives it, `B : {1, …, p} → ℝ` of `B : ℕ → ℝ`: the type whose
+/// domain holds the asked one, as `declared_domain_holds` reads it, a range
+/// or a number system inside the declared system, its codomain the same or
+/// inside the declared one, with where it stands (`Suppliers::by`). None
+/// for any other fact, or where no such type holds it or nothing places
+/// one.
 fn declared_on_a_part(
     fact: &Node,
-    step: &Step,
+    types: Vec<Node>,
     known: &Known,
-    library: &Library,
     suppliers: &Suppliers,
 ) -> Option<SuppliedBy> {
     let (FUNCTION_TYPE, [function, domain, codomain]) =
@@ -1902,15 +1984,8 @@ fn declared_on_a_part(
                 .zip(system_named(asked))
                 .is_some_and(|(own, asked)| asked.within(own))
     };
-    let read_out = known.read_out_parts(step, library);
-    let said = read_out
-        .facts
-        .iter()
-        .filter(|f| f.notation() == FUNCTION_TYPE)
-        .cloned();
-    super::super::library::typed_in_scope(known, step)
+    types
         .into_iter()
-        .chain(said)
         .filter(|d| d.children.first().is_some_and(|f| f.text == function.text))
         .find_map(|declared| {
             let [_, own_domain, own_codomain] = declared.children.as_slice() else {
