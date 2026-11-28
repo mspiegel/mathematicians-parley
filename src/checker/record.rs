@@ -2023,8 +2023,9 @@ pub enum SuppliedBy {
 
 /// Why a rule's term lies in the codomain a function's type asks, at every
 /// point of its domain (`SuppliedBy::Pointwise`): the letter put in the
-/// domain's system, and its range where the domain is one, by the one
-/// membership rule (`methods::membership::shown`).
+/// domain's system, and its range where the domain is one, or in the
+/// system a line the step names says a set that is no range lies inside
+/// (`within`), by the one membership rule (`methods::membership::shown`).
 #[derive(Clone, Debug)]
 pub struct Pointwise {
     /// The rule's letter, b of b ↦ 1/2^(b!).
@@ -2037,6 +2038,24 @@ pub struct Pointwise {
     pub system: System,
     /// How the term is shown there.
     pub shown: Shown,
+    /// Over a domain that is neither a range nor a number system, the line
+    /// putting it inside the system the letter is in, `U ⊆ ℤ`. None over a
+    /// range or a number system, or where no line the step names does, and
+    /// the letter is in no system.
+    pub within: Option<SubsetLine>,
+}
+
+/// A line the step names saying a rule's domain lies inside a number
+/// system, `U ⊆ ℤ`, or `U ∈ 𝒫ℤ` as `let U ⊆ ℤ` is read, which puts the
+/// rule's letter in that system (`Pointwise::within`).
+#[derive(Clone, Debug)]
+pub struct SubsetLine {
+    /// The system the set lies inside, ℤ.
+    pub system: System,
+    /// The line's fact as the step reads it.
+    pub line: Node,
+    /// Where the line stands.
+    pub by: Box<SuppliedBy>,
 }
 
 /// Whether `step` owns a block: it opens one with a line above its steps,

@@ -1265,7 +1265,8 @@ pub(super) fn values_said(typed: &Node, facts: &[Node], library: &Library) -> bo
 }
 
 /// The fact of `facts` that says a function's type `f : D → E` of its
-/// values, `for all k ∈ D, f(k) ∈ E` (`values_said`); None where none does.
+/// values, `for all k ∈ D, f(k) ∈ E`, or in a number system inside E where
+/// E is one, `f(k) ∈ ℤ` for E = ℝ (`values_said`); None where none does.
 pub(super) fn values_fact<'f>(
     typed: &Node,
     facts: &'f [Node],
@@ -1274,15 +1275,50 @@ pub(super) fn values_fact<'f>(
     let [f, domain, codomain] = typed.children.as_slice() else {
         return None;
     };
+    let none = IndexMap::new();
+    facts.iter().find(|fact| {
+        let into = narrower_values(fact, codomain).unwrap_or(codomain);
+        values_every(f, domain, into, library).is_some_and(|every| {
+            matching::alike(fact, &every, &library.ctx, &none, &none)
+        })
+    })
+}
+
+/// The system a "for all" fact puts its values in, where it is a number
+/// system inside `codomain`, itself one: ℤ of `for all x ∈ L, f(x) ∈ ℤ`
+/// for ℝ. None otherwise.
+fn narrower_values<'f>(fact: &'f Node, codomain: &Node) -> Option<&'f Node> {
+    let (FOR_ALL, [_, _, body]) = (fact.notation(), fact.children.as_slice()) else {
+        return None;
+    };
+    let (MEMBERSHIP, [_, into]) = (body.notation(), body.children.as_slice()) else {
+        return None;
+    };
+    let (Some(small), Some(big)) = (system_of(into), system_of(codomain)) else {
+        return None;
+    };
+    small.within(big).then_some(into)
+}
+
+/// The number system `set` names, where it names one.
+fn system_of(set: &Node) -> Option<System> {
+    (set.notation() == NUMBER_SYSTEMS)
+        .then(|| System::of_sign(&set.text))
+        .flatten()
+}
+
+/// `for all k ∈ domain, f(k) ∈ into`, as the page writes it.
+fn values_every(
+    f: &Node,
+    domain: &Node,
+    into: &Node,
+    library: &Library,
+) -> Option<Node> {
     let g = library.env.g;
     let k = Node::name(domain.sort.held().unwrap_or_else(Sort::none), "k");
     let value = page::made_as(g, "_(_)", vec![f.clone(), k.clone()])?;
-    let member = bound_in(Bound::Member, &value, codomain, library.env.g);
-    let every = page::made_as(g, "for all _ ∈ _, _", vec![k, domain.clone(), member])?;
-    let none = IndexMap::new();
-    facts
-        .iter()
-        .find(|fact| matching::alike(fact, &every, &library.ctx, &none, &none))
+    let member = bound_in(Bound::Member, &value, into, g);
+    page::made_as(g, "for all _ ∈ _, _", vec![k, domain.clone(), member])
 }
 
 /// The functions the defines a theorem may use name (`corpus::in_scope`),

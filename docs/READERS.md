@@ -175,7 +175,10 @@ and of nothing else:
   n is reported at its line; one introduced in
   a number system or a range with points taken out, as ℝ ∖ {0} or ℕ ∖ {1},
   is in that system, since a member of S ∖ {c} is a member of S. A letter a
-  "for all" or "there is" binds is read the same way;
+  "for all" or "there is" binds is read the same way, and one bound over a
+  set that a line the step names puts inside a number system, `x ∈ U`
+  where the step cites `U ⊆ ℤ`, is in that system, so that `x ↦ x` over U
+  needs no line saying `for all x ∈ U, x ∈ ℝ`;
 - **a distance** |PQ| between two points, in ℝ and ℂ, said once where the
   points are introduced: `|AB| ∈ ℝ`, and so `|AB|·|AC|` and
   `|AB|² + |BC|²` by the rule for terms built from these, below;

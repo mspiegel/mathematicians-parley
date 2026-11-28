@@ -1750,7 +1750,12 @@ function's type where the step writes the function as a formula,
 as a map, `(b ∈ {a, …, n + 1} ↦ 1/2^(b!)) : {a, …, n + 1} → ℝ`, by `fmpt`
 from its term's membership at every b. Each one is built from the
 derivation the checker records (`Pointwise`), with b in its range's
-system.
+system. Over a set that is no range, the letter is in the number system a
+line the step names says the set lies inside, `U ⊆ ℤ`, by `sselda` from
+that line and the letter's place in the set (`Pointwise::within`). A page
+function's type asked with a wider codomain than its `let` line gives it
+is proved from where the record places that line (`WiderCodomain`), not
+looked for among the facts in hand.
 
 The restatement stage cites every item from its own hypotheses (`parley
 gate`), so an entry is built and checked whether or not a proof cites it.

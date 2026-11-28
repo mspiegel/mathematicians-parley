@@ -78,7 +78,9 @@ nowhere else on the citation's account.
   apart, each placed (`Parts`); a function's type where the citation's
   values give the function as a rule, `t : {1, …, n + 1} → ℝ` of
   b ↦ 1/2^(b!), with why the rule's term lies in the codomain at its
-  letter, the letter put in the domain's system, by the one membership
+  letter, the letter put in the domain's system, or, over a set that is
+  no range, in the system a line the step names says the set lies inside,
+  with where that line stands (`within`), by the one membership
   rule (`Pointwise`, `membership::shown`); Metamath reads it, and Lean,
   whose types carry the fact, does not; a page function's type cited on a
   part of the domain the page gives it, `B : {1, …, p} → ℝ` of a

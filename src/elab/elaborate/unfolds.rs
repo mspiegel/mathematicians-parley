@@ -5,11 +5,13 @@ use std::slice;
 use super::running::Folded;
 use super::*;
 use crate::checker::record::{
-    First, HeldByLines, InDomain, Pointwise, Shown, ShownPart, Supplied, Unfolded,
+    First, HeldByLines, InDomain, Pointwise, Shown, ShownPart, SubsetLine, Supplied,
+    Unfolded,
 };
 use crate::citing::{HypothesisAt, Implication};
 use crate::corpus::records::LemmaReading;
 use crate::elab::calculators::{RecordedTerms, TermsBy};
+use crate::elab::cited::Subset;
 use crate::elab::matcher::{Held, ItemFact, RecordedHypotheses};
 use crate::elab::provenance::MEMBERSHIP as SAID_ONCE;
 use crate::elab::tables::Row;
@@ -17,6 +19,24 @@ use crate::formula::{page, Sort};
 use crate::matching::{standard, substitute_apart_by, Meeting, Tree};
 use crate::notations::{FOR_ALL, PROPERTY_OF};
 use crate::rules::System;
+
+/// A rule as a map (`Elaborator::rule_map`): the map, and its letter,
+/// domain and term as the kernel spells them.
+pub(in crate::elab) struct RuleMap {
+    pub map: Rpn,
+    pub letter: Term,
+    pub domain: Term,
+    pub body: Term,
+}
+
+/// A rule's letter fixed in its domain (`Elaborator::rule_letter_within`): the
+/// letter, the domain, and the scope that fixes the one in the other.
+#[derive(Clone, Copy)]
+pub(in crate::elab) struct LetterAt<'a> {
+    pub letter: &'a Rpn,
+    pub set: &'a Rpn,
+    pub inner: &'a Rpn,
+}
 
 /// A cited function's type whose function is a rule, as set.mm asks it
 /// both ways (`Elaborator::derived_membership_of_rule`).
@@ -819,26 +839,32 @@ impl<'a> Elaborator<'a> {
             .chain(rule.domain.names())
             .chain(self.names.keys().cloned())
             .collect();
-        let Some(fresh) = MAP_LETTERS.iter().find(|l| !used.contains(**l)) else {
+        let mut made_map = None;
+        for fresh in MAP_LETTERS.iter().filter(|l| !used.contains(**l)) {
+            let Some(built) = self.rule_map(rule, sort.clone(), fresh)? else {
+                return Ok(None);
+            };
+            // A letter the scope binds, a hypothesis's "for all u ∈ U", is
+            // one `ralrimiva` keeps apart from the map's.
+            if self
+                .rpn(&built.letter)
+                .alone()
+                .is_some_and(|l| scope.has(l))
+            {
+                continue;
+            }
+            made_map = Some(built);
+            break;
+        }
+        let Some(RuleMap {
+            map,
+            letter: x,
+            domain,
+            body,
+        }) = made_map
+        else {
             return Ok(None);
         };
-        let letter = Node::name(sort, fresh);
-        let mut put = NodeBinding::new();
-        put.insert(rule.letter.as_str().into(), letter.clone());
-        let term = substitute_apart_by(&rule.term, &put, &self.g.binders());
-        let Some(map_node) = page::made_as(
-            self.g,
-            "the map sending _ ∈ _ to _",
-            vec![letter, rule.domain.clone(), term],
-        ) else {
-            return Ok(None);
-        };
-        let map = self.term(&map_node)?;
-        let made = self.to_term(&map);
-        let (Some("cmpt"), [x, domain, body]) = (made.label(), made.children()) else {
-            return Ok(None);
-        };
-        let (x, domain, body) = (x.clone(), domain.clone(), body.clone());
         let codomain = t!(rule.system.label());
         // The term at the letter, the letter put in the domain as a sum's
         // index is (`fixed`, the range's systems among its facts), and named
@@ -846,6 +872,18 @@ impl<'a> Elaborator<'a> {
         self.in_family += 1;
         let each = self.frames_kept(|me| {
             let (inner, lifted) = me.fixed(scope, facts, &x, &domain)?;
+            if let Some(within) = &rule.within {
+                let letter = me.rpn(&x);
+                let set = me.rpn(&domain);
+                let at = LetterAt {
+                    letter: &letter,
+                    set: &set,
+                    inner: &inner,
+                };
+                if !me.rule_letter_within(step, within, at, scope, facts, &lifted)? {
+                    return Ok(None);
+                }
+            }
             let said = me.rpn(&body);
             me.names_kept(|me| {
                 me.names.insert(rule.letter.clone(), t!(me.rpn(&x), "cv"));
@@ -881,6 +919,85 @@ impl<'a> Elaborator<'a> {
             map_type: t!(domain, codomain, map, "wf"),
             typed,
         }))
+    }
+
+    /// A rule as a map over its domain, `( x e. D |-> e )`, its letter
+    /// spelt `fresh` (`derived_membership_of_rule`). None where the map
+    /// notation does not build it.
+    fn rule_map(
+        &mut self,
+        rule: &Pointwise,
+        sort: Sort,
+        fresh: &str,
+    ) -> Checked<Option<RuleMap>> {
+        let letter = Node::name(sort, fresh);
+        let mut put = NodeBinding::new();
+        put.insert(rule.letter.as_str().into(), letter.clone());
+        let term = substitute_apart_by(&rule.term, &put, &self.g.binders());
+        let Some(map_node) = page::made_as(
+            self.g,
+            "the map sending _ ∈ _ to _",
+            vec![letter, rule.domain.clone(), term],
+        ) else {
+            return Ok(None);
+        };
+        let map = self.term(&map_node)?;
+        let made = self.to_term(&map);
+        let (Some("cmpt"), [x, domain, body]) = (made.label(), made.children()) else {
+            return Ok(None);
+        };
+        Ok(Some(RuleMap {
+            letter: x.clone(),
+            domain: domain.clone(),
+            body: body.clone(),
+            map,
+        }))
+    }
+
+    /// Holds among `lifted` ( inner -> x ∈ N ) for a rule's letter over a
+    /// set that is no range, `inner` fixing x in the set: the line the
+    /// record names putting the set inside N (`Pointwise::within`), `U ⊆ ℤ`
+    /// or `U ∈ 𝒫ℤ` (`subset_said`), carried in to `inner`, and x's place in
+    /// the set, by `sseldd`. False where the line is not in hand, or puts
+    /// another set inside N.
+    fn rule_letter_within(
+        &mut self,
+        step: &Step,
+        within: &SubsetLine,
+        at: LetterAt<'_>,
+        scope: &Rpn,
+        facts: &Facts,
+        lifted: &Facts,
+    ) -> Checked<bool> {
+        let LetterAt { letter, set, inner } = at;
+        let line = self.term(&within.line)?;
+        let Some(held) = self.named_line(Some(step), &line, scope, facts)? else {
+            return Ok(false);
+        };
+        let Some(Subset {
+            part,
+            whole,
+            inside,
+        }) = self.subset_said(&line, &held, scope)
+        else {
+            return Ok(false);
+        };
+        if part != *set || whole.alone() != Some(within.system.label()) {
+            return Ok(false);
+        }
+        let contained = t!(part, whole, "wss");
+        let Some(inside) = self.lifted_to(&contained, &inside, scope, inner) else {
+            return Ok(false);
+        };
+        let x = t!(letter, "cv");
+        let place = t!(x, part, "wcel");
+        let Some(placed) = self.held(lifted, &place, inner)? else {
+            return Ok(false);
+        };
+        let member = t!(x, whole, "wcel");
+        let proof = pf!(self.b; inner, part, whole, x, inside, placed, "sseldd");
+        self.know(lifted, member, proof);
+        Ok(true)
     }
 
     /// ( scope -> term ∈ system ) by its derivation as the one membership
@@ -1388,9 +1505,13 @@ impl<'a> Elaborator<'a> {
         let lines = self.lines.clone();
         // A function's type the line or the `let` writes is kept among the
         // step's facts, as each step types its functions, and not in the
-        // line's claim.
+        // line's claim; one the line gives a narrower codomain is that type
+        // widened (`type_widened`).
         let typed = self.to_term(wanted).label() == Some("wf");
-        if typed && matches!(by, SuppliedBy::Line(_) | SuppliedBy::SaidOnce(_)) {
+        if let (true, SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at)) = (typed, by) {
+            if at.implied == Some(Implication::WiderCodomain) {
+                return Ok(self.type_widened(wanted, facts, scope));
+            }
             return self.held(facts, wanted, scope);
         }
         // set.mm asks a function's membership in the set of maps where the
@@ -1997,9 +2118,9 @@ impl<'a> Elaborator<'a> {
         let facts = &facts.with(&self.supplied(Some(step), scope, facts)?);
         for supplied in &cited.supplied {
             let node = filled(&supplied.want, &binding, &library.ctx);
-            // A function's type, or a finite group's, is the one the step
-            // holds, as each step types its functions; it is given as it is
-            // held, and not carried from a line. One naming a letter the
+            // A function's type, or a finite group's, is proved from where
+            // the record places it, a wider codomain than its line's by the
+            // inclusion (`type_widened`). One naming a letter the
             // binding leaves out, the W of `f : X → W`, or binds to a rule,
             // which stands for no term alone, says nothing at the values
             // (`citing::asked`).
@@ -2092,7 +2213,14 @@ impl<'a> Elaborator<'a> {
                     continue;
                 }
                 let wanted = self.term(&node)?;
-                if let Some(proof) = self.held(facts, &wanted, scope)? {
+                if let Some(proof) = self.supplied_proof(
+                    step,
+                    &supplied.by,
+                    None,
+                    &wanted,
+                    scope,
+                    facts,
+                )? {
                     if let Some(at) = supplied.at {
                         items.push(ItemFact {
                             place: at.line,
@@ -2347,10 +2475,11 @@ impl<'a> Elaborator<'a> {
     /// implies without writing it, by the rule it recorded
     /// (`FirstAt::implied`), from what the line holds (`held`), a naming
     /// `let`'s kind among it: `k ∈ {1, …, n}` says 1 ≤ k by its range's
-    /// bound, `C ∈ 𝒫A` says C ⊆ A by the other form, `e ∈ ℕ` says e ∈ ℝ. A
-    /// rule the implication table does not hold, two vertices of a triangle
-    /// apart, a wider codomain or a function's type, is worked out from what
-    /// the line holds (`settle`). None where that does not give it.
+    /// bound, `C ∈ 𝒫A` says C ⊆ A by the other form, `e ∈ ℕ` says e ∈ ℝ,
+    /// `f : X → ℤ` says f : X → ℝ (`type_widened`). A rule the implication
+    /// table does not hold, two vertices of a triangle apart or a function's
+    /// type, is worked out from what the line holds (`settle`). None where
+    /// that does not give it.
     fn implied_proof(
         &mut self,
         rule: Implication,
@@ -2360,9 +2489,8 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
     ) -> Checked<Option<Proof>> {
         match rule {
-            Implication::TriangleApart { .. }
-            | Implication::WiderCodomain
-            | Implication::FunctionType { .. } => {
+            Implication::WiderCodomain => Ok(self.type_widened(term, held, scope)),
+            Implication::TriangleApart { .. } | Implication::FunctionType { .. } => {
                 let known = facts.with(held);
                 Ok(self.settle(&self.to_term(term), scope, &known, 3)?.built())
             }
@@ -2380,6 +2508,42 @@ impl<'a> Elaborator<'a> {
                 self.held(&more, term, scope)
             }
         }
+    }
+
+    /// ( scope -> F : A --> C ) from a type `held` gives F on the same
+    /// domain, F : A --> B, B a number system inside C, by `fssd` and the
+    /// inclusion (`rules::INSIDE`). None where `held` gives no such type.
+    fn type_widened(&mut self, term: &Rpn, held: &Facts, scope: &Rpn) -> Option<Proof> {
+        let wanted = self.to_term(term);
+        let (Some("wf"), [domain, codomain, f]) = (wanted.label(), wanted.children())
+        else {
+            return None;
+        };
+        let (domain, codomain, f) = (self.rpn(domain), self.rpn(codomain), self.rpn(f));
+        for (said, typed) in held.entries() {
+            let given = self.to_term(&said);
+            let (Some("wf"), [a, b, g]) = (given.label(), given.children()) else {
+                continue;
+            };
+            if self.rpn(a) != domain || self.rpn(g) != f {
+                continue;
+            }
+            let narrow = self.rpn(b);
+            let Some(inside) = rules::INSIDE.iter().find(|i| {
+                narrow.alone() == Some(i.small) && codomain.alone() == Some(i.big)
+            }) else {
+                continue;
+            };
+            let closed = self.b.ap(inside.lemma, &binds! {}, &[]);
+            let within =
+                pf!(self.b; t!(&narrow, &codomain, "wss"), scope, closed, "a1i");
+            return Some(self.b.ap(
+                rules::WIDER_TYPE,
+                &binds! {"ph" => scope, "A" => &domain, "B" => &narrow, "C" => &codomain, "F" => &f},
+                &[&typed, &within],
+            ));
+        }
+        None
     }
 
     /// What a substitution hypothesis says its property half is, where the

@@ -916,22 +916,20 @@ pub(super) fn terms_unsaid(
             &typed_in_scope(known, step),
             known,
         );
-        // Where the one rule judges the term, over a range or a number
-        // system into a number system, it is asked always: √(k − 2) at
-        // every k of {0, …, n} is no number the page says once. Over a set
-        // of anything else, or into a set letter, the rule cannot judge the
-        // term, and only the cases above are asked.
-        let judged = matches!(domain.notation(), INTEGER_RANGE | NUMBER_SYSTEMS)
-            && system_named(codomain).is_some();
+        // Where the one rule judges the term, into a number system, it is
+        // asked always: √(k − 2) at every k of {0, …, n} is no number the
+        // page says once, nor 1/x at every x of a set U ⊆ ℤ. Into a set
+        // letter the rule cannot judge the term, and only the cases above
+        // are asked.
+        let judged = system_named(codomain).is_some();
         if !judged && !needs_saying && !inner && !untyped && !unplaced {
             continue;
         }
         // Where the rule judges the term, it is judged from the lines the
         // step names, as the record holds it (`supplied_at`): a line saying
-        // the term at every point, and where none does, the one rule. Over a
-        // set the rule cannot judge, a line saying it may be one the parts
-        // read off another, `for all x ∈ U, x ∈ ℝ` of U ⊆ ℤ, which the
-        // record does not name.
+        // the term at every point, and where none does, the one rule. Into
+        // a set letter, a line saying it may be one the parts read off
+        // another, which the record does not name.
         let lines = cited_line_facts(step, known);
         let read = if judged { &lines } else { &parts.facts };
         if read.iter().any(|f| t.said_pointwise(f, known, &asks.ctx)) {
@@ -1090,19 +1088,42 @@ pub(super) fn term_built(
     rule_term_shown(&at, step, facts, known, library).is_some()
 }
 
+/// How a rule's term is in the codomain a function's type asks, by the
+/// one membership rule (`rule_term_shown`).
+pub(super) struct RuleShown {
+    /// The number system the codomain names.
+    pub system: System,
+    /// How the term is shown there.
+    pub shown: membership::Shown,
+    /// Over a set that is no range, the line the letter takes its system
+    /// from (`domain_within`).
+    pub within: Option<DomainWithin>,
+}
+
+/// A line among the facts a citation is given saying a rule's domain lies
+/// inside a number system, `U ⊆ ℤ` (`Pointwise::within`).
+pub(super) struct DomainWithin {
+    /// The system, ℤ.
+    pub system: System,
+    /// The line's fact.
+    pub line: Node,
+}
+
 /// How a rule's term is in the codomain a function's type asks, its
 /// letter at a point of the domain, by the one membership rule
 /// (`methods::membership::shown`), from `facts`, what the citation is
-/// given: the codomain's system and the derivation. None where the
-/// codomain is no number system, the domain neither a number system nor a
-/// range, or the rule does not show it.
+/// given. The letter is in the domain's system: a number system's, a
+/// range's, or, over a set that is neither, the system a line among the
+/// facts says the set lies inside (`domain_within`), and otherwise in none.
+/// None where the codomain is no number system, or the rule does not show
+/// it.
 pub(super) fn rule_term_shown(
     at: &PointOfASet<'_>,
     step: &Step,
     facts: &[Node],
     known: &Known,
     library: &Library,
-) -> Option<(System, membership::Shown)> {
+) -> Option<RuleShown> {
     let PointOfASet {
         term,
         letter,
@@ -1112,8 +1133,20 @@ pub(super) fn rule_term_shown(
     let system = (codomain.notation() == NUMBER_SYSTEMS)
         .then(|| System::of_sign(&codomain.text))
         .flatten()?;
+    // A fact with the rule's letter free speaks of the page's letter of
+    // that name, one point, and not of every point the rule is asked at:
+    // `Σ(k = 1 to n) 1/k ∈ ℝ` of the page's n says nothing of the rule
+    // n ↦ Σ(k = 1 to n) 1/k at the other points of ℕ. One binding the
+    // letter itself, Σ(k = 0 to m) t(k) ∈ ℝ, says nothing of any k.
+    let binders = known.env.g.binders();
+    let facts: Vec<Node> = facts
+        .iter()
+        .filter(|f| !matching::free_names(f, &binders).contains(letter))
+        .cloned()
+        .collect();
     let mut letters = super::super::library::introduced(known, step);
     let mut ranged = IndexMap::new();
+    let mut within = None;
     match (domain.notation(), domain.children.as_slice()) {
         (NUMBER_SYSTEMS, _) => {
             if let Some(s) = System::of_sign(&domain.text) {
@@ -1132,19 +1165,18 @@ pub(super) fn rule_term_shown(
                 },
             );
         }
-        _ => return None,
+        // The rule's letter is no letter of the page's, whatever the page
+        // introduced under its name.
+        _ => match domain_within(domain, &facts, known) {
+            Some(inside) => {
+                letters.insert(letter.to_string(), inside.system);
+                within = Some(inside);
+            }
+            None => {
+                letters.shift_remove(letter);
+            }
+        },
     }
-    // A fact with the rule's letter free speaks of the page's letter of
-    // that name, one point, and not of every point the rule is asked at:
-    // `Σ(k = 1 to n) 1/k ∈ ℝ` of the page's n says nothing of the rule
-    // n ↦ Σ(k = 1 to n) 1/k at the other points of ℕ. One binding the
-    // letter itself, Σ(k = 0 to m) t(k) ∈ ℝ, says nothing of any k.
-    let binders = known.env.g.binders();
-    let facts: Vec<Node> = facts
-        .iter()
-        .filter(|f| !matching::free_names(f, &binders).contains(letter))
-        .cloned()
-        .collect();
     let mut typed = typed_in_scope(known, step);
     typed.extend(facts.iter().filter(|f| types_a_function(f)).cloned());
     let given = crate::methods::membership::Facts {
@@ -1156,5 +1188,44 @@ pub(super) fn rule_term_shown(
         targets: &library.targets,
         ctx: known.ctx,
     };
-    membership::shown(term, system, &given).map(|shown| (system, shown))
+    let shown = membership::shown(term, system, &given)?;
+    Some(RuleShown {
+        system,
+        shown,
+        within,
+    })
+}
+
+/// The line among `facts` saying `domain` lies inside a number system,
+/// `U ⊆ ℤ` or `U ∈ 𝒫ℤ` read as what a subset says of its members
+/// (`citing::subset_members`), of the narrowest system where several do.
+/// None where no fact says so.
+fn domain_within(domain: &Node, facts: &[Node], known: &Known) -> Option<DomainWithin> {
+    let none = IndexMap::new();
+    let found: Vec<DomainWithin> = facts
+        .iter()
+        .filter_map(|fact| {
+            let every = citing::subset_members(fact, known.env, &known.sorts)?;
+            let (FOR_ALL, [_, set, body]) =
+                (every.notation(), every.children.as_slice())
+            else {
+                return None;
+            };
+            let (MEMBERSHIP, [_, whole]) = (body.notation(), body.children.as_slice())
+            else {
+                return None;
+            };
+            let system = system_named(whole)?;
+            matching::alike(set, domain, known.ctx, &none, &none).then(|| {
+                DomainWithin {
+                    system,
+                    line: fact.clone(),
+                }
+            })
+        })
+        .collect();
+    let narrowest = found
+        .iter()
+        .position(|a| found.iter().all(|b| a.system.within(b.system)))?;
+    found.into_iter().nth(narrowest)
 }

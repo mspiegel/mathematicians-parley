@@ -219,6 +219,18 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 1 cites mun:sum-real, which asks that every term √(k − 2) is in ℝ, and it is no number by what the page says once",
         ),
+        // Over a set that is no range, the rule's letter is in ℤ by the
+        // line putting the set inside ℤ, and 1/x divides by it: x = 0 may
+        // be in U.
+        case(
+            "cite a product's item of a term over a set that divides by its letter",
+            vec![edit(
+                "proofs/zz/reciprocal-product.proof",
+                None,
+                "import mundane theorem    stdlib/sums/product-of-products\n\ntheorem reciprocal-product\n  let U ⊆ ℤ                                                           (H1)\n  assume U is finite                                                  (H2)\n  then ∏(x ∈ U) x·(1/x) = (∏(x ∈ U) x)·∏(x ∈ U) 1/x\n\n1.  ∏(x ∈ U) x·(1/x) = (∏(x ∈ U) x)·∏(x ∈ U) 1/x\n    mun:product-of-products, from H1, H2\n".to_string(),
+            )],
+            "step 1 cites mun:product-of-products, which asks that every term 1 / x is in ℝ, and it is no number by what the page says once",
+        ),
         case(
             "chain congruences of terms nothing says are integers",
             vec![edit(

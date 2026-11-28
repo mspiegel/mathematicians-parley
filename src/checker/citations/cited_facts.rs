@@ -3,7 +3,9 @@
 use std::ptr;
 
 use super::*;
-use crate::checker::record::{BodyPart, ChainTerms, MetTrees, Narrowed, Pointwise};
+use crate::checker::record::{
+    BodyPart, ChainTerms, MetTrees, Narrowed, Pointwise, SubsetLine,
+};
 use crate::corpus::proof;
 use crate::matching::{Definitions, Meeting};
 use crate::methods::membership;
@@ -1765,7 +1767,7 @@ pub(super) fn supplied_at(
                     {
                         by
                     } else if let Some(rule) =
-                        rule_typed(&typed_at, step, known, library)
+                        rule_typed(&typed_at, step, known, library, &suppliers)
                     {
                         SuppliedBy::Pointwise(rule)
                     } else {
@@ -1809,14 +1811,17 @@ pub(super) fn supplied_at(
 /// Why a function's type the citation's values give as a rule holds,
 /// `t : {1, …, n + 1} → ℝ` of b ↦ 1/2^(b!): the rule's term in the
 /// codomain at its letter, put in the domain, by the one membership rule
-/// (`rule_term_shown`), from the facts the step reads out. None for any
-/// other fact, or where the rule does not show it, as where its term
-/// divides by its letter and a line must say it (`terms_unsaid`).
+/// (`rule_term_shown`), from the facts the step reads out, with where the
+/// line stands that puts a set that is no range inside the letter's system
+/// (`Pointwise::within`). None for any other fact, or where the rule does
+/// not show it, as where its term divides by its letter and a line must
+/// say it (`terms_unsaid`).
 fn rule_typed(
     fact: &Node,
     step: &Step,
     known: &Known,
     library: &Library,
+    suppliers: &Suppliers,
 ) -> Option<Pointwise> {
     let (FUNCTION_TYPE, [rule, domain, codomain]) =
         (fact.notation(), fact.children.as_slice())
@@ -1840,13 +1845,19 @@ fn rule_typed(
     // domain and the types in scope: a fact the checker works out is no
     // line a backend can name.
     let lines = cited_line_facts(step, known);
-    let (system, shown) = rule_term_shown(&at, step, &lines, known, library)?;
+    let made = rule_term_shown(&at, step, &lines, known, library)?;
+    let within = made.within.map(|inside| SubsetLine {
+        system: inside.system,
+        by: Box::new(suppliers.by(&inside.line)),
+        line: inside.line,
+    });
     Some(Pointwise {
         letter: rule.text.to_string(),
         term: term.clone(),
         domain: domain.clone(),
-        system,
-        shown,
+        system: made.system,
+        shown: made.shown,
+        within,
     })
 }
 
