@@ -1901,16 +1901,21 @@ impl<'a> Elaborator<'a> {
                 // as the page declares it, from where the checker records it
                 // stands (`SuppliedBy::OnAPart`): what a lemma asks of its
                 // values is read from it at the lemma's letter or at a value.
-                // A defined function's values said on the set by a line are
-                // that line's "for all", read as any is (`DefinedValues`).
+                // A defined function's or a rule's values said on the set by
+                // a line are that line's "for all", read as any is
+                // (`DefinedValues`), and carried to the domain the citation
+                // asks where the line's set is it once identity elements are
+                // dropped (`over`).
                 let source = match &supplied.by {
                     SuppliedBy::OnAPart {
                         declared, typed, ..
-                    } => Some((declared, typed)),
-                    SuppliedBy::DefinedValues { values, by } => Some((values, by)),
+                    } => Some((declared, typed, None)),
+                    SuppliedBy::DefinedValues { values, by, over } => {
+                        Some((values, by, over.as_ref()))
+                    }
                     _ => None,
                 };
-                if let Some((said, by)) = source {
+                if let Some((said, by, over)) = source {
                     let wanted = self.term(said)?;
                     let proof = match self.held(facts, &wanted, scope)? {
                         Some(p) => Some(p),
@@ -1919,6 +1924,21 @@ impl<'a> Elaborator<'a> {
                         }
                     };
                     if let (Some(proof), Some(at)) = (proof, supplied.at) {
+                        // The line over the asked domain first, which an entry
+                        // naming the hypothesis takes (`by_entry`).
+                        if let Some(domain) = over {
+                            let carried = self.values_over(
+                                said, domain, &wanted, &proof, scope, facts,
+                            )?;
+                            if let Some((over_said, over_proof)) = carried {
+                                items.push(ItemFact {
+                                    place: at.line,
+                                    said: over_said.clone(),
+                                    proof: over_proof.clone(),
+                                });
+                                self.know(&given, over_said, over_proof);
+                            }
+                        }
                         items.push(ItemFact {
                             place: at.line,
                             said: wanted.clone(),
@@ -1990,6 +2010,30 @@ impl<'a> Elaborator<'a> {
             facts: given,
             items,
         })
+    }
+
+    /// A "for all" line `said`, proved by `proof` as `wanted`, carried to the
+    /// same "for all" over `domain`, which its set is once identity elements
+    /// are dropped (`SuppliedBy::DefinedValues::over`): over {0, …, 0 + 1}
+    /// from a line over {0, …, 1}, by the identity laws (`tidied`). None
+    /// where the line is no "for all" or the two do not meet so.
+    fn values_over(
+        &mut self,
+        said: &Node,
+        domain: &Node,
+        wanted: &Rpn,
+        proof: &Proof,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<(Rpn, Proof)>> {
+        let [bound, _, body] = said.children.as_slice() else {
+            return Ok(None);
+        };
+        let over =
+            said.with_children(vec![bound.clone(), domain.clone(), body.clone()]);
+        let over = self.term(&over)?;
+        let carried = self.tidied(proof, wanted, &over, scope, facts)?;
+        Ok(carried.map(|p| (over, p)))
     }
 
     /// The fact the checker recorded as supplied by `by`, as the line says

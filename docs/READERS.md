@@ -165,7 +165,9 @@ and of nothing else:
   terms built from these, below;
 - **a letter**, in the set its introducing line names and every number system
   containing that one, ℕ ⊆ ℕ₀ ⊆ ℤ ⊆ ℚ ⊆ ℝ ⊆ ℂ; a letter introduced in a
-  range of integers, {a, …, b}, is an integer, and one introduced in an
+  range of integers, {a, …, b}, is an integer, and the range's end less
+  it, b − k for such a letter k, is in ℕ₀, so that x^(m + 1 − k) is said
+  once in ℝ where `let x ∈ ℝ` and k runs over {0, …, m + 1}; one introduced in an
   interval, (a, b), [a, b] or (a, b) ∖ {c}, a real number by the interval's
   shape; that a closed interval's ends are real numbers is checked once,
   where the line letting the letter range over it is written: `let x ∈ [0,

@@ -132,7 +132,6 @@ theorem fibonacci-binomial-step
 
 15. Σ(k = 0 to m + 1) C((m + 1) − k, k − 1) = Σ(k = 1 to m + 1) C((m + 1) − k, k − 1)
     substitute C(m + 1, 0 − 1) = 0 (line 13) into line 12
-    requires Σ(k = 1 to m + 1) C((m + 1) − k, k − 1) ∈ ℝ: mun:sum-real a := 1, b := m + 1, from 14
 
 16. For all k ∈ {0, …, m}, C(m − k, k) ∈ ℝ.
     proof

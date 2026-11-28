@@ -278,7 +278,7 @@ const SITES: &[Site] = &[
     },
     Site {
         file: "lean/Parley/Proofs/Wiedijk/Binomial/BinomialStep.lean",
-        step: "30",
+        step: "32",
         holds: "(have h := (Parley.Items.Stdlib.Sums.mun_sum_add",
         list: false,
         why: "a calculation row citing an item's equation the route leaves to the closer: casts push_cast moves within each side, the same atoms, facing known: linear_combination, the casts of a compound term pushed in first (`ring_combination`)",

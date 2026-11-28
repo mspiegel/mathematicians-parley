@@ -17,7 +17,7 @@ use super::terms::Targets;
 use crate::citing::{index_system, range_system, Introduced, NonzeroHow, OnceReason};
 use crate::formula::symbol::Symbol;
 use crate::formula::Node;
-use crate::matching::{alike, standard, substitute_apart, Binding, Context};
+use crate::matching::{alike_how, standard, substitute_apart, Binding, Context};
 use crate::notations::{
     ADDITIVE, APPLICATION, BY_CASES, DIVIDED, EQUALITY, FOR_ALL, INTEGER_RANGE,
     JUXTAPOSITION, MEMBERSHIP, MULTIPLICATIVE, NUMBER_SYSTEMS, NUMERAL, POWER, SUM,
@@ -224,7 +224,23 @@ fn walked(
         });
         Some(reason)
     };
-    let reason = citing::reason_within(term, system, &facts.letters, &nonzero, &said)?;
+    // N − k of a letter k running over a range ending at N (`READERS.md`, a
+    // letter introduced in a range).
+    let range_end_less = |minuend: &Node, subtrahend: &Node| {
+        subtrahend.is_name()
+            && facts
+                .ranged
+                .get(subtrahend.text.as_str())
+                .is_some_and(|r| same(minuend, &r.end, facts.ctx))
+    };
+    let reason = citing::reason_within_ranges(
+        term,
+        system,
+        &facts.letters,
+        &nonzero,
+        &said,
+        &range_end_less,
+    )?;
     Some(Shown::Walked {
         reason,
         taken: taken.into_inner(),
@@ -599,15 +615,18 @@ fn member(term: &Node, system: System, facts: &Facts, depth: usize) -> bool {
 }
 
 /// Whether two terms are one, each read in its standard spelling as
-/// `Known::alike` reads them: x² is x^2, whichever way a line was read.
+/// `Known::alike` reads them: x² is x^2, whichever way a line was read. No
+/// identity element is dropped: a + 0 is a only where a is a number, which
+/// is what a line about a + 0 would be read to show of a.
 fn same(a: &Node, b: &Node, ctx: &Context) -> bool {
-    alike(
+    alike_how(
         &standard(a, ctx),
         &standard(b, ctx),
         ctx,
         &IndexMap::new(),
         &IndexMap::new(),
     )
+    .is_some_and(|met| met.identities.is_empty())
 }
 
 /// Whether a divisor is not zero: numerals alone whose value is not zero,

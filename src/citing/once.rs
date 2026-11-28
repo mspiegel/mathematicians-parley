@@ -472,6 +472,9 @@ pub enum OnceReason {
     /// exponent is no part, being a numeral or a letter in ℕ or ℕ₀, and a
     /// quotient's divisor is not zero by `nonzero`.
     Built(Vec<OnceReason>),
+    /// N − k of a letter k running over a range {M, …, N}, which is in ℕ₀
+    /// and every system containing it (`OnceAsk::range_end_less`).
+    RangeEnd,
 }
 
 /// Whether `term` is in `system` by what the page says once, or by `said`,
@@ -497,10 +500,24 @@ pub fn reason_within(
     nonzero: &dyn Fn(&Node) -> bool,
     said: &dyn Fn(&Node, System) -> Option<OnceReason>,
 ) -> Option<OnceReason> {
+    reason_within_ranges(term, system, letters, nonzero, said, &|_, _| false)
+}
+
+/// `reason_within`, with `range_end_less` saying where a difference is a
+/// range's end less a letter running over it (`OnceAsk::range_end_less`).
+pub fn reason_within_ranges(
+    term: &Node,
+    system: System,
+    letters: &Introduced,
+    nonzero: &dyn Fn(&Node) -> bool,
+    said: &dyn Fn(&Node, System) -> Option<OnceReason>,
+    range_end_less: &dyn Fn(&Node, &Node) -> bool,
+) -> Option<OnceReason> {
     let mut page = PageOnce {
         letters,
         nonzero,
         said,
+        range_end_less,
     };
     reason(&mut page, term, system)
 }
@@ -561,6 +578,10 @@ pub trait OnceAsk {
     /// Why a part the walk does not take apart is in `system`: a line
     /// stating it (`Stated`), or a sum said once (`Sum`).
     fn said(&mut self, term: &Self::T, system: System) -> Option<OnceReason>;
+    /// Whether `minuend − subtrahend` is a range's end less a letter that
+    /// runs over the range, N − k for k ∈ {M, …, N} (`READERS.md`, a letter
+    /// introduced in a range).
+    fn range_end_less(&mut self, minuend: &Self::T, subtrahend: &Self::T) -> bool;
 }
 
 /// Why the page says once that `term` is in `system` (`READERS.md`,
@@ -600,6 +621,9 @@ pub fn reason<A: OnceAsk>(
             Some(OnceReason::Built(vec![reason(ask, a, system)?]))
         }
         Shape::Operation(op, a, b) => {
+            if op == "cmin" && System::N0.within(system) && ask.range_end_less(a, b) {
+                return Some(OnceReason::RangeEnd);
+            }
             if op == "cdiv" {
                 lookup(rules::DIVIDED, label)?;
                 if !ask.nonzero(b) {
@@ -761,6 +785,7 @@ struct PageOnce<'a> {
     letters: &'a Introduced,
     nonzero: &'a dyn Fn(&Node) -> bool,
     said: &'a dyn Fn(&Node, System) -> Option<OnceReason>,
+    range_end_less: &'a dyn Fn(&Node, &Node) -> bool,
 }
 
 impl OnceAsk for PageOnce<'_> {
@@ -848,6 +873,10 @@ impl OnceAsk for PageOnce<'_> {
 
     fn said(&mut self, term: &Node, system: System) -> Option<OnceReason> {
         (self.said)(term, system)
+    }
+
+    fn range_end_less(&mut self, minuend: &Node, subtrahend: &Node) -> bool {
+        (self.range_end_less)(minuend, subtrahend)
     }
 }
 

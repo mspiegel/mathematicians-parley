@@ -364,6 +364,11 @@ pub struct Elaborator<'a> {
     /// Terms whose membership is being read from an equation now, so that
     /// `x = y` and `y = x` do not send `part` from one to the other.
     pub equating: IndexSet<Rpn>,
+    /// The claim `tidied` is reaching now by dropping identity elements.
+    /// What the identity law asks inside is not reached that way: a ∈ ℂ
+    /// from a + 0 ∈ ℂ asks the law for a ∈ ℂ, and reaching that from
+    /// a + 0 ∈ ℂ again never ends.
+    pub tidying: IndexSet<Rpn>,
     /// Terms the one membership rule is putting in a system now
     /// (`member_by_rule`), so that carrying a line the derivation takes a
     /// part from does not ask the rule of the same term again inside it.
@@ -636,6 +641,7 @@ impl<'a> Elaborator<'a> {
             rules_read: IndexMap::new(),
             supplying: IndexSet::new(),
             equating: IndexSet::new(),
+            tidying: IndexSet::new(),
             ruling: IndexSet::new(),
             bridges: None,
             standards: IndexMap::new(),

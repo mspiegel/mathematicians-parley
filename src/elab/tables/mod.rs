@@ -342,6 +342,15 @@ impl OnceAsk for BuildOnce<'_, '_> {
         }
         self.me.said_sums.contains(&said).then_some(OnceReason::Sum)
     }
+
+    /// Whether the subtrahend is a letter held in a range ending at the
+    /// minuend (`Elaborator::range_member`), as a sum's index fixed in its
+    /// range is.
+    fn range_end_less(&mut self, minuend: &Term, subtrahend: &Term) -> bool {
+        let (n, k) = (self.me.rpn(minuend), self.me.rpn(subtrahend));
+        let member = self.me.range_member(&k, &n, self.scope, self.facts);
+        self.keep(member).flatten().is_some()
+    }
 }
 
 /// `term`, a binder, with the letter at `place` moved to `fresh` wherever

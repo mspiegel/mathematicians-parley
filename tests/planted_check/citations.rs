@@ -132,8 +132,8 @@ pub(super) fn cases() -> Vec<Case> {
             "a function's type from its define and its values, in place of the step proving it",
             vec![edit(
                 "proofs/wiedijk/binomial.proof",
-                Some("mun:sum-termwise a := 0, b := m + 1, t := p, from 17\n    requires p : {0, …, m + 1} → ℝ: from 4\n".to_string()),
-                "mun:sum-termwise a := 0, b := m + 1, t := p, from 17\n    requires p : {0, …, m + 1} → ℝ: from D2, 3\n".to_string(),
+                Some("mun:sum-termwise a := 0, b := m + 1, t := p, from 18\n    requires p : {0, …, m + 1} → ℝ: from 4\n".to_string()),
+                "mun:sum-termwise a := 0, b := m + 1, t := p, from 18\n    requires p : {0, …, m + 1} → ℝ: from D2, 3\n".to_string(),
             )],
             "from D2, 3 does not reach p : {0, …, m + 1} → ℝ, which this line claims it supplies",
         ),
@@ -157,7 +157,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("= Σ(k = 1 to m + 1) C(m, k − 1)·x^(m − (k − 1))·y^((k − 1) + 1)        mun:sum-shift".to_string()),
                 "= Σ(k = 2 to m + 1) C(m, k − 1)·x^(m − (k − 1))·y^((k − 1) + 1)        mun:sum-shift".to_string(),
             )],
-            "step 26 claims something that mun:sum-shift does not conclude",
+            "step 28 claims something that mun:sum-shift does not conclude",
         ),
         // 0 is an identity on the right of a difference and not on its left:
         // C(m, 0 − 1) is not C(m, −1) by any identity law.
@@ -168,7 +168,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("= C(m, 0 − 1)·x^(m + 1)·y^0 + Σ(k = 1 to m + 1)".to_string()),
                 "= C(m, −1)·x^(m + 1)·y^0 + Σ(k = 1 to m + 1)".to_string(),
             )],
-            "step 23 claims something that mun:sum-first does not conclude",
+            "step 24 claims something that mun:sum-first does not conclude",
         ),
         // A `requires` line has a claim and a reason, and the reason is what
         // proves it. Here H6 does not say `C ≠ B`, and the step no longer
@@ -223,11 +223,11 @@ pub(super) fn cases() -> Vec<Case> {
                 ),
                 edit(
                     "proofs/wiedijk/binomial.proof",
-                    Some("    substitute C(m, 0 − 1)·x^(m + 1)·y^0 = 0 (line 22) into line 23\n    requires Σ(k = 1 to m + 1)".to_string()),
-                    "    substitute C(m, 0 − 1)·x^(m + 1)·y^0 = 0 (line 22) into line 23\n    requires x^m ∈ ℝ: mun:power-real a := x, m := m, from H1\n    requires Σ(k = 1 to m + 1)".to_string(),
+                    Some("    substitute C(m, 0 − 1)·x^(m + 1)·y^0 = 0 (line 23) into line 24\n".to_string()),
+                    "    substitute C(m, 0 − 1)·x^(m + 1)·y^0 = 0 (line 23) into line 24\n    requires x^m ∈ ℝ: mun:power-real a := x, m := m, from H1\n    requires Σ(k = 1 to m + 1) C(m, k − 1)·x^((m + 1) − k)·y^k ∈ ℝ: mun:sum-real a := 1, b := m + 1\n".to_string(),
                 ),
             ],
-            "the requires line of step 24 cites H1, and mun:power-real asks for nothing it says",
+            "the requires line of step 25 cites H1, and mun:power-real asks for nothing it says",
         ),
         // So does a let's reason, read as a requires line of the step below
         // it: k > 5 is asked for by nothing int-closure asks.
@@ -505,7 +505,7 @@ pub(super) fn cases() -> Vec<Case> {
             vec![
                 edit("proofs/wiedijk/binomial.proof", Some("= Σ(k = 1 to m + 1) C(m, k − 1)·x^(m − (k − 1))·y^((k − 1) + 1)        mun:sum-shift".to_string()), "= Σ(k = 2 to m + 1) C(m, k − 1)·x^(m − (k − 1))·y^((k − 1) + 1)        mun:sum-shift".to_string()),
             ],
-            "step 26 claims something that mun:sum-shift does not conclude",
+            "step 28 claims something that mun:sum-shift does not conclude",
         ),
         // 0 is an identity on the right of a difference and not on its left:
         // C(m, 0 − 1) is not C(m, −1) by any identity law.
@@ -514,7 +514,7 @@ pub(super) fn cases() -> Vec<Case> {
             vec![
                 edit("proofs/wiedijk/binomial.proof", Some("= C(m, 0 − 1)·x^(m + 1)·y^0 + Σ(k = 1 to m + 1)".to_string()), "= C(m, −1)·x^(m + 1)·y^0 + Σ(k = 1 to m + 1)".to_string()),
             ],
-            "step 23 claims something that mun:sum-first does not conclude",
+            "step 24 claims something that mun:sum-first does not conclude",
         ),
         // A set-builder's equation needs no line where it is the same on both
         // sides once its witnesses are read off, and one where it is not:
@@ -851,9 +851,9 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "Pascal with the shift going the wrong way",
             vec![
-                edit("proofs/wiedijk/binomial.proof", Some("    27.3.  C(m, k) + C(m, k − 1) = C(m + 1, k)\n".to_string()), "    27.3.  C(m, k) + C(m, k + 1) = C(m + 1, k)\n".to_string()),
+                edit("proofs/wiedijk/binomial.proof", Some("    29.3.  C(m, k) + C(m, k − 1) = C(m + 1, k)\n".to_string()), "    29.3.  C(m, k) + C(m, k + 1) = C(m + 1, k)\n".to_string()),
             ],
-            "step 27.3 claims something that thm:pascal does not conclude",
+            "step 29.3 claims something that thm:pascal does not conclude",
         ),
         // Shifting the index moves the range with it.
         case(
@@ -861,16 +861,16 @@ pub(super) fn cases() -> Vec<Case> {
             vec![
                 edit("proofs/wiedijk/binomial.proof", Some("= Σ(k = 1 to m + 1) C(m, k − 1)·x^(m − (k − 1))·y^((k − 1) + 1)        mun:sum-shift".to_string()), "= Σ(k = 0 to m) C(m, k − 1)·x^(m − (k − 1))·y^((k − 1) + 1)        mun:sum-shift".to_string()),
             ],
-            "step 26 claims something that mun:sum-shift does not conclude",
+            "step 28 claims something that mun:sum-shift does not conclude",
         ),
         // A line saying something of every index from 0 to m says nothing of
         // the index m + 1, which the sum to m + 1 takes.
         case(
             "a term-by-term line over too short a range",
             vec![
-                edit("proofs/wiedijk/binomial.proof", Some("mun:sum-termwise a := 0, b := m + 1, from 27\n".to_string()), "mun:sum-termwise a := 0, b := m + 1, from 8\n".to_string()),
+                edit("proofs/wiedijk/binomial.proof", Some("mun:sum-termwise a := 0, b := m + 1, from 29\n".to_string()), "mun:sum-termwise a := 0, b := m + 1, from 8\n".to_string()),
             ],
-            "step 30 cites mun:sum-termwise, which asks for",
+            "step 32 cites mun:sum-termwise, which asks for",
         ),
         // C(n, k) is zero above n, and C(m + 1, m + 1) is not above it.
         case(
@@ -1201,10 +1201,10 @@ pub(super) fn cases() -> Vec<Case> {
             "cite a let line only for the membership it says once, in a method step",
             vec![edit(
                 "proofs/wiedijk/binomial.proof",
-                Some("    20.2.  (k − 1) + 1 = k\n           algebra\n".to_string()),
-                "    20.2.  (k − 1) + 1 = k\n           algebra, from J\n".to_string(),
+                Some("    21.2.  (k − 1) + 1 = k\n           algebra\n".to_string()),
+                "    21.2.  (k − 1) + 1 = k\n           algebra, from J\n".to_string(),
             )],
-            "step 20.2 cites J and uses nothing it says",
+            "step 21.2 cites J and uses nothing it says",
         ),
         // Inspection reads the facts of what it cites, and C's degree is
         // read off H1 and the degree's definition, not off A's.

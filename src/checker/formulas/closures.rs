@@ -283,6 +283,22 @@ impl<'s> ClosureClaim<'s> {
     }
 }
 
+/// The rows of a step giving a reason of their own, each read as a
+/// requires line is, its row as its fact: a calculation's links reasoned
+/// `algebra` or by an item, and a substitution's rows. Every requires line
+/// of the step is in hand for each (`MembershipIn::of`).
+pub fn row_reasons(step: &Step, path: &str) -> Vec<Requires> {
+    let substituted: Vec<Requires> = match proof::substitute_rows(&step.just, path) {
+        Some(Ok(rows)) => rows.into_iter().filter_map(|r| r.reason).collect(),
+        _ => Vec::new(),
+    };
+    chain_links(&step.just, path)
+        .into_iter()
+        .filter_map(|link| link.line.reason)
+        .chain(substituted)
+        .collect()
+}
+
 /// The defined names each reason is read with written out
 /// (`CheckedTheorem::defines_read`), by the line the reason is on: a
 /// step's, a requires line's, a calculation's or a substitution's row's,
@@ -303,17 +319,7 @@ pub fn defines_read(thm: &Theorem, known: &Known) -> IndexMap<usize, Vec<String>
                 put(by.line, &ClosureClaim::requires(step, req));
             }
         }
-        let substituted: Vec<Requires> =
-            match proof::substitute_rows(&step.just, &thm.path) {
-                Some(Ok(rows)) => rows.into_iter().filter_map(|r| r.reason).collect(),
-                _ => Vec::new(),
-            };
-        let rows: Vec<Requires> = chain_links(&step.just, &thm.path)
-            .into_iter()
-            .filter_map(|link| link.line.reason)
-            .chain(substituted)
-            .collect();
-        for req in &rows {
+        for req in &row_reasons(step, &thm.path) {
             if let Ok(by) = &req.by {
                 put(by.line, &ClosureClaim::row(step, req));
             }

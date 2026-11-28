@@ -947,8 +947,12 @@ fn supplier(g: &Grammar, by: &SuppliedBy) -> String {
             g.print(declared),
             supplier(g, typed)
         ),
-        SuppliedBy::DefinedValues { values, by } => {
-            format!("values {} by {}", g.print(values), supplier(g, by))
+        SuppliedBy::DefinedValues { values, by, over } => {
+            let over = match over {
+                Some(domain) => format!(" over {}", g.print(domain)),
+                None => String::new(),
+            };
+            format!("values {}{over} by {}", g.print(values), supplier(g, by))
         }
         SuppliedBy::Unstated => "unstated".to_string(),
     }

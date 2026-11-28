@@ -1401,6 +1401,10 @@ nothing:
   carried up `rules.WITHIN` (`stated_within`), which proves a term no
   record names, a sum's term at its index;
 - a numeral is worked out, as `settle` works one out (`numeral_within`);
+- the range's end less a letter that runs over it, N − k for
+  k ∈ {M, …, N}, is in ℕ₀ by `fznn0sub` from the letter's place in the
+  range, which the letter's line, or a sum's index fixed in its range,
+  holds;
 - a square root of a rational of at least 0 is in ℝ (`resqrtcld`) and ℂ
   (`sqrtcld`), π by `pire` and `picn`, e by `ere`, a logarithm of a
   positive rational by `relogcld`, and a sine or cosine of an angle the

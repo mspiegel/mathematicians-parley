@@ -5,6 +5,7 @@ use crate::citing;
 use crate::corpus::{proof, DefineLine, Recursion};
 use crate::formula::page::chain_links;
 use crate::formula::Sorts;
+use crate::matching;
 use crate::methods::membership;
 use crate::methods::membership::Range;
 
@@ -915,17 +916,28 @@ pub(super) fn terms_unsaid(
             &typed_in_scope(known, step),
             known,
         );
-        if !needs_saying && !inner && !untyped && !unplaced {
+        // Where the one rule judges the term, over a range or a number
+        // system into a number system, it is asked always: √(k − 2) at
+        // every k of {0, …, n} is no number the page says once. Over a set
+        // of anything else, or into a set letter, the rule cannot judge the
+        // term, and only the cases above are asked.
+        let judged = matches!(domain.notation(), INTEGER_RANGE | NUMBER_SYSTEMS)
+            && system_named(codomain).is_some();
+        if !judged && !needs_saying && !inner && !untyped && !unplaced {
             continue;
         }
-        if parts
-            .facts
-            .iter()
-            .any(|f| t.said_pointwise(f, known, &asks.ctx))
-        {
+        // Where the rule judges the term, it is judged from the lines the
+        // step names, as the record holds it (`supplied_at`): a line saying
+        // the term at every point, and where none does, the one rule. Over a
+        // set the rule cannot judge, a line saying it may be one the parts
+        // read off another, `for all x ∈ U, x ∈ ℝ` of U ⊆ ℤ, which the
+        // record does not name.
+        let lines = cited_line_facts(step, known);
+        let read = if judged { &lines } else { &parts.facts };
+        if read.iter().any(|f| t.said_pointwise(f, known, &asks.ctx)) {
             continue;
         }
-        if !needs_saying && term_built(t, step, &parts.facts, known, library) {
+        if !needs_saying && term_built(t, step, &lines, known, library) {
             continue;
         }
         report.say(
@@ -1122,13 +1134,15 @@ pub(super) fn rule_term_shown(
         }
         _ => return None,
     }
-    // A fact naming the rule's letter speaks of the page's letter of that
-    // name, one point, and not of every point the rule is asked at:
+    // A fact with the rule's letter free speaks of the page's letter of
+    // that name, one point, and not of every point the rule is asked at:
     // `Σ(k = 1 to n) 1/k ∈ ℝ` of the page's n says nothing of the rule
-    // n ↦ Σ(k = 1 to n) 1/k at the other points of ℕ.
+    // n ↦ Σ(k = 1 to n) 1/k at the other points of ℕ. One binding the
+    // letter itself, Σ(k = 0 to m) t(k) ∈ ℝ, says nothing of any k.
+    let binders = known.env.g.binders();
     let facts: Vec<Node> = facts
         .iter()
-        .filter(|f| !f.names().iter().any(|n| n.as_str() == letter))
+        .filter(|f| !matching::free_names(f, &binders).contains(letter))
         .cloned()
         .collect();
     let mut typed = typed_in_scope(known, step);

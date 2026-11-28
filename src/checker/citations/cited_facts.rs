@@ -1756,13 +1756,23 @@ pub(super) fn supplied_at(
             };
             let by = match suppliers.by(&fact) {
                 SuppliedBy::Unstated => {
+                    // A rule's type is held as `terms_unsaid` accepts it: by a
+                    // line saying its term at every point, and where none
+                    // does, by the one membership rule.
                     let typed_at = substitute_apart(&want, binding, ctx);
-                    match rule_typed(&typed_at, step, known, library) {
-                        Some(rule) => SuppliedBy::Pointwise(rule),
-                        None => typed_on_a_set(
+                    if let Some(by) =
+                        rule_said_pointwise(&typed_at, step, known, &suppliers)
+                    {
+                        by
+                    } else if let Some(rule) =
+                        rule_typed(&typed_at, step, known, library)
+                    {
+                        SuppliedBy::Pointwise(rule)
+                    } else {
+                        typed_on_a_set(
                             &typed_at, step, below, known, library, &suppliers,
                         )
-                        .unwrap_or(SuppliedBy::Unstated),
+                        .unwrap_or(SuppliedBy::Unstated)
                     }
                 }
                 by => by,
@@ -1838,6 +1848,55 @@ fn rule_typed(
         system,
         shown,
     })
+}
+
+/// A rule's type `(k ↦ e) : D → E` held by a line the step names saying e
+/// at every point of a set holding D, `for all k ∈ {0, …, m}, C(m, k)·
+/// x^((m + 1) − k)·y^k ∈ ℝ`, as `AskedType::said_pointwise` accepts it for
+/// `terms_unsaid`: the line, and where it stands. None where no line says
+/// it, or the fact is no rule's type.
+fn rule_said_pointwise(
+    fact: &Node,
+    step: &Step,
+    known: &Known,
+    suppliers: &Suppliers,
+) -> Option<SuppliedBy> {
+    let (FUNCTION_TYPE, Some(rule)) = (fact.notation(), fact.children.first()) else {
+        return None;
+    };
+    if rule.notation() != PROPERTY_OF {
+        return None;
+    }
+    let asked = AskedType {
+        asked: fact.clone(),
+        open: BTreeSet::new(),
+        filled: false,
+        rule: None,
+    };
+    let ctx = known.ctx;
+    let line = cited_line_facts(step, known)
+        .into_iter()
+        .find(|f| asked.said_pointwise(f, known, ctx))?;
+    let domain = fact.children.get(1)?;
+    Some(SuppliedBy::DefinedValues {
+        by: Box::new(suppliers.by(&line)),
+        over: dropped_to_domain(&line, domain, ctx),
+        values: line,
+    })
+}
+
+/// The domain a "for all" line is asked over, where the line's set is it
+/// only with identity elements dropped, {0, …, 0 + 1} for a line over
+/// {0, …, 1} (`SuppliedBy::DefinedValues::over`). None where the set is
+/// written as the domain, or is a number system holding it.
+fn dropped_to_domain(line: &Node, domain: &Node, ctx: &Context) -> Option<Node> {
+    let set = line.children.get(1)?;
+    if set.notation() == NUMBER_SYSTEMS {
+        return None;
+    }
+    let none = IndexMap::new();
+    let met = matching::alike_how(set, domain, ctx, &none, &none)?;
+    (!met.identities.is_empty()).then(|| domain.clone())
 }
 
 /// The facts `check_defined_types` reads a citation's define types against,
@@ -1923,6 +1982,10 @@ fn typed_on_a_set(
     match suppliers.by(values) {
         SuppliedBy::Unstated => None,
         by => Some(SuppliedBy::DefinedValues {
+            over: fact
+                .children
+                .get(1)
+                .and_then(|domain| dropped_to_domain(values, domain, &library.ctx)),
             values: values.clone(),
             by: Box::new(by),
         }),
@@ -2013,8 +2076,10 @@ fn declared_on_a_part(
 
 /// What the lines a step cites write, the step's and its requires lines',
 /// and the requires lines themselves, as written: the facts a backend holds
-/// at the step (`library::sums_said_once` reads the same).
-fn cited_line_facts(step: &Step, known: &Known) -> Vec<Node> {
+/// at the step (`library::sums_said_once` reads the same). A rule's term is
+/// judged from these, by the check and the record alike (`terms_unsaid`,
+/// `rule_typed`).
+pub(super) fn cited_line_facts(step: &Step, known: &Known) -> Vec<Node> {
     let scope = known.scope(step);
     let mut out: Vec<Node> = step
         .requires

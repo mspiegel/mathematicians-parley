@@ -1999,16 +1999,23 @@ pub enum SuppliedBy {
         /// the other.
         narrowed: Narrowed,
     },
-    /// A defined function's type the citation asks on a set, said of its
-    /// values there by a line, `for all i ∈ {1, …, m + 1}, q(i) ∈ ℝ` of
-    /// `q : {1, …, m + 1} → ℝ` (`citations::values_said`): the line's fact
-    /// and where it stands. Metamath reads it; Lean proves the guard over
-    /// the whole type.
+    /// A defined function's type the citation asks on a set, or a rule's
+    /// type, said of its values there by a line, `for all i ∈ {1, …,
+    /// m + 1}, q(i) ∈ ℝ` of `q : {1, …, m + 1} → ℝ` (`citations::
+    /// values_said`), or `for all k ∈ {1, …, n}, 1/k ∈ ℝ` of `(k ↦ 1/k) :
+    /// {1, …, n} → ℝ`: the line's fact and where it stands. Metamath reads
+    /// it; Lean proves the guard over the whole type.
     DefinedValues {
         /// The "for all" the line says.
         values: Node,
         /// Where it stands.
         by: Box<SuppliedBy>,
+        /// The domain the citation asks, where the line's set is it only
+        /// with identity elements dropped (`Meeting::identities`): {0, …,
+        /// 0 + 1} for a line over {0, …, 1}, which a backend carries the
+        /// line to by its identity laws. None where the line's set is
+        /// written as the domain, or is a number system holding it.
+        over: Option<Node>,
     },
     /// No line: a fact the citation's values make true.
     Unstated,

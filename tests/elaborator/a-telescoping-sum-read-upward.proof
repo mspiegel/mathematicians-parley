@@ -1,5 +1,6 @@
 import definition stdlib/polynomials/B
 import theorem    stdlib/sums/sum-telescopes-up
+import mundane theorem    stdlib/polynomials/bernoulli-complex
 
 theorem a-telescoping-sum-read-upward
   note        The item writes t(k + 1) before t(k), and t is read off t(k), the occurrence at the letter the sum binds.
@@ -15,6 +16,13 @@ theorem a-telescoping-sum-of-bernoulli-values
   let m ∈ ℕ₀    (H1)
   then Σ(n = 0 to m) (B(2, n + 1) − B(2, n)) = B(2, m + 1) − B(2, 0)
 
-1.  Σ(n = 0 to m) (B(2, n + 1) − B(2, n)) = B(2, m + 1) − B(2, 0)
-    thm:sum-telescopes-up a := 0, b := m
+1.  For all n ∈ {0, …, m + 1}, B(2, n) ∈ ℂ.
+    proof
+    let n ∈ {0, …, m + 1}                                             (K1)
+
+    1.1.  B(2, n) ∈ ℂ
+          mun:bernoulli-complex n := 2, x := n
+
+2.  Σ(n = 0 to m) (B(2, n + 1) − B(2, n)) = B(2, m + 1) − B(2, 0)
+    thm:sum-telescopes-up a := 0, b := m, from 1
     requires m + 1 ≥ 0: inequalities, from H1

@@ -246,6 +246,12 @@ impl<'a> Elaborator<'a> {
         if said == want {
             return Ok(Some(proof.clone()));
         }
+        // What the identity law asks inside is not reached by tidying again
+        // (`Elaborator::tidying`).
+        if !self.tidying.is_empty() {
+            return Ok(None);
+        }
+        self.tidying.insert(want.clone());
         let (from, to) = (self.to_term(said), self.to_term(want));
         let across = self.congruence(
             &from,
@@ -254,8 +260,9 @@ impl<'a> Elaborator<'a> {
             facts,
             None,
             &Leaf::Rows(vec![Row::Identity]),
-        )?;
-        Ok(match across {
+        );
+        self.tidying.shift_remove(want);
+        Ok(match across? {
             Built(across) => {
                 Some(pf!(self.b; scope, said, want, proof, across, "mpbid"))
             }

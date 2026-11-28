@@ -5,6 +5,17 @@ use crate::checker::record::{HeldByLines, IntervalEnds, Shown};
 use crate::citing;
 use crate::rules::System;
 
+/// A letter's membership of a range, as `Elaborator::range_member` finds
+/// it held.
+pub(in crate::elab) struct RangeMember {
+    /// `k e. ( M ... N )`.
+    pub member: Rpn,
+    /// M, the range's start.
+    pub start: Rpn,
+    /// Its proof under the scope.
+    pub proof: Proof,
+}
+
 /// What the checker recorded of a page letter in scope
 /// (`Elaborator::recorded_letter`).
 #[derive(Clone, Copy)]
@@ -110,6 +121,24 @@ impl<'a> Elaborator<'a> {
                     facts
                 )?);
                 self.applied_within(&term, &real, system, scope)
+            }
+            // N − k of a k held in {M, …, N} is in ℕ₀ (`fznn0sub`), carried
+            // to `system`.
+            OnceReason::RangeEnd => {
+                let (n, k) =
+                    (self.rpn(&term.children()[0]), self.rpn(&term.children()[1]));
+                let Some(range) = self.range_member(&k, &n, scope, facts)? else {
+                    return Ok(Route::no("no line holds the letter in the range"));
+                };
+                let law = self.b.ap(
+                    "fznn0sub",
+                    &binds! {"K" => &k, "M" => &range.start, "N" => &n},
+                    &[],
+                );
+                let whole = t!(said, "cn0", "wcel");
+                let made =
+                    pf!(self.b; scope, range.member, whole, range.proof, law, "syl");
+                self.carried_within(said, "cn0", system, made, scope)
             }
             // n! of an n in ℕ₀ is in ℕ (`faccld`), carried to `system`.
             OnceReason::Factorial(_) => {
@@ -602,6 +631,44 @@ impl<'a> Elaborator<'a> {
             .get(name)
             .copied()
             .map(RecordedLetter::Number)
+    }
+
+    /// The membership `k e. ( M ... N )` held for the letter `k` in a range
+    /// ending at `n`, among `facts` or as the scope holds it, with its
+    /// proof: what makes N − k a number in ℕ₀ (`OnceReason::RangeEnd`).
+    /// None where none is held.
+    pub(in crate::elab) fn range_member(
+        &mut self,
+        k: &Rpn,
+        n: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<RangeMember>> {
+        for said in facts.keys() {
+            let member = self.to_term(&said);
+            let (Some("wcel"), [x, range]) = (member.label(), member.children()) else {
+                continue;
+            };
+            let (Some("co"), [start, end, op]) = (range.label(), range.children())
+            else {
+                continue;
+            };
+            if self.rpn(op).alone() != Some("cfz")
+                || self.rpn(x) != *k
+                || self.rpn(end) != *n
+            {
+                continue;
+            }
+            let start = self.rpn(start);
+            if let Some(proof) = self.held(facts, &said, scope)? {
+                return Ok(Some(RangeMember {
+                    member: said,
+                    start,
+                    proof,
+                }));
+            }
+        }
+        Ok(None)
     }
 
     /// The letter whose kernel term is `said`, and the number system the

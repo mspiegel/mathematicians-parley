@@ -3,6 +3,7 @@
 use std::slice;
 
 use super::*;
+use crate::checker::formulas::row_reasons;
 use crate::corpus::proof;
 use crate::methods::membership;
 
@@ -169,10 +170,15 @@ pub(super) fn built_on(req: &Requires, step: &Step, known: &Known) -> bool {
             .any(|atom| n.walk().iter().any(|part| part.spelt_alike(atom)))
     };
     let scope = known.scope(step);
+    // A row giving a reason of its own holds every requires line of its
+    // step, as one below holds those above it: x·(Σ t(k)) + y·(Σ t(k)) by
+    // `algebra` rests on `requires Σ t(k) ∈ ℝ`.
+    let rows = row_reasons(step, step.claim.path());
     step.requires
         .iter()
         .skip_while(|r| r.line != req.line)
         .skip(1)
+        .chain(rows.iter())
         .filter(|r| {
             // A manipulation, `weakening, from 8`, is a row of `inequalities`
             // and asks its atoms real as that method does.

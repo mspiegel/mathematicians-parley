@@ -208,6 +208,17 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 1 cites mun:function-value, which asks F : A → B, and no line the step names gives F a type; cite the line stating it, or say it in a requires line",
         ),
+        // A sum's term the one rule judges is asked whatever it is built
+        // of: √(k − 2) at k = 0 is the root of −2, no real number.
+        case(
+            "cite a sum's item of a term that is no number at some index",
+            vec![edit(
+                "proofs/zz/root-sum.proof",
+                None,
+                "import mundane theorem    stdlib/sums/sum-real\n\ntheorem root-sum\n  let n ∈ ℕ₀                                                          (H1)\n  then Σ(k = 0 to n) √(k − 2) ∈ ℝ\n\n1.  Σ(k = 0 to n) √(k − 2) ∈ ℝ\n    mun:sum-real a := 0, b := n\n".to_string(),
+            )],
+            "step 1 cites mun:sum-real, which asks that every term √(k − 2) is in ℝ, and it is no number by what the page says once",
+        ),
         case(
             "chain congruences of terms nothing says are integers",
             vec![edit(
@@ -504,10 +515,10 @@ pub(super) fn cases() -> Vec<Case> {
             "cite a sum's item of a defined function no line types",
             vec![edit(
                 "proofs/wiedijk/binomial.proof",
-                Some("    mun:sum-termwise a := 0, b := m, from 28\n    requires t : {0, …, m} → ℝ: from 2\n".to_string()),
-                "    mun:sum-termwise a := 0, b := m, from 28\n".to_string(),
+                Some("    mun:sum-termwise a := 0, b := m, from 30\n    requires t : {0, …, m} → ℝ: from 2\n".to_string()),
+                "    mun:sum-termwise a := 0, b := m, from 30\n".to_string(),
             )],
-            "step 29 cites mun:sum-termwise, which asks for t : {0, …, m} → ℝ, and nothing it cites or requires says it",
+            "step 31 cites mun:sum-termwise, which asks for t : {0, …, m} → ℝ, and nothing it cites or requires says it",
         ),
         // The same of a requires line citing the item, which sees only what
         // it cites.
@@ -515,10 +526,10 @@ pub(super) fn cases() -> Vec<Case> {
             "a requires line citing a sum's item of a defined function it does not type",
             vec![edit(
                 "proofs/wiedijk/binomial.proof",
-                Some("(line 15) into line 14\n    requires Σ(k = 0 to m) t(k) ∈ ℝ: from 7\n".to_string()),
-                "(line 15) into line 14\n    requires Σ(k = 0 to m) t(k) ∈ ℝ: mun:sum-real a := 0, b := m\n".to_string(),
+                Some("(line 16) into line 14\n    requires Σ(k = 0 to m) t(k) ∈ ℝ: from 7\n".to_string()),
+                "(line 16) into line 14\n    requires Σ(k = 0 to m) t(k) ∈ ℝ: mun:sum-real a := 0, b := m\n".to_string(),
             )],
-            "the requires line of step 16 cites mun:sum-real, which asks for t : {0, …, m} → ℝ, and nothing it cites says it",
+            "the requires line of step 17 cites mun:sum-real, which asks for t : {0, …, m} → ℝ, and nothing it cites says it",
         ),
         // A divisor the page says once is a positive integer needs no line
         // saying it is not zero: D1 lets k be a positive integer.

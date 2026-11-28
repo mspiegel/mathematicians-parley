@@ -72,6 +72,7 @@ pub use self::closures::{
     check_closed_by_real_arithmetic, check_define_citation, check_membership_claims,
     check_real_arithmetic_holds, check_recursions, define_cases, define_facings,
     define_link_meetings, define_sides, defines_read, link_places, pairs_apart,
+    row_reasons,
 };
 use self::ends::*;
 pub(super) use self::ends::{
