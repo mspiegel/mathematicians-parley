@@ -231,6 +231,17 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 1 cites mun:product-of-products, which asks that every term 1 / x is in ℝ, and it is no number by what the page says once",
         ),
+        // A codomain the citation fixes to a set is asked as a number
+        // system is: s/2 at every integer s is not in every A ⊆ ℤ.
+        case(
+            "cite an item at a set for its codomain that its terms are not in",
+            vec![edit(
+                "proofs/zz/halves-in-a-set.proof",
+                None,
+                "import definition         stdlib/functions/set-image\n\ntheorem halves-in-a-set\n  let A ⊆ ℤ                                                           (H1)\n  then 1/2 ∈ {s/2 : s ∈ ℤ} ↔ there is s ∈ ℤ with 1/2 = s/2\n\n1.  1/2 ∈ {s/2 : s ∈ ℤ} ↔ there is s ∈ ℤ with 1/2 = s/2\n    def:set-image u := 1/2, Z := A\n".to_string(),
+            )],
+            "step 1 cites def:set-image, which asks that every term s / 2 is in A, and no line the step names says so",
+        ),
         case(
             "chain congruences of terms nothing says are integers",
             vec![edit(

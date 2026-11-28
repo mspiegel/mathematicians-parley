@@ -918,31 +918,43 @@ pub(super) fn terms_unsaid(
         );
         // Where the one rule judges the term, into a number system, it is
         // asked always: √(k − 2) at every k of {0, …, n} is no number the
-        // page says once, nor 1/x at every x of a set U ⊆ ℤ. Into a set
-        // letter the rule cannot judge the term, and only the cases above
-        // are asked.
+        // page says once, nor 1/x at every x of a set U ⊆ ℤ. Into a set the
+        // citation fixes, Z := A, it is asked as well, and only a line saying
+        // the term lies there gives it, since the rule cannot judge a member
+        // of a set: s/2 at every s ∈ ℤ is not in every A ⊆ ℤ. Into a letter
+        // the citation leaves open, which stands for any set and so for one
+        // holding every term, only the cases above are asked.
         let judged = system_named(codomain).is_some();
-        if !judged && !needs_saying && !inner && !untyped && !unplaced {
+        let fixed = !judged && !open_codomain(codomain, &t.open);
+        if !judged && !fixed && !needs_saying && !inner && !untyped && !unplaced {
             continue;
         }
-        // Where the rule judges the term, it is judged from the lines the
-        // step names, as the record holds it (`supplied_at`): a line saying
-        // the term at every point, and where none does, the one rule. Into
-        // a set letter, a line saying it may be one the parts read off
-        // another, which the record does not name.
+        // A term asked always is judged from the lines the step names, as
+        // the record holds it (`supplied_at`): a line saying the term at
+        // every point, and where none does, the one rule. Into an open
+        // letter, a line saying it may be one the parts read off another,
+        // which the record does not name.
         let lines = cited_line_facts(step, known);
-        let read = if judged { &lines } else { &parts.facts };
+        let read = if judged || fixed {
+            &lines
+        } else {
+            &parts.facts
+        };
         if read.iter().any(|f| t.said_pointwise(f, known, &asks.ctx)) {
             continue;
         }
         if !needs_saying && term_built(t, step, &lines, known, library) {
             continue;
         }
+        let why = match fixed {
+            true => "no line the step names says so",
+            false => "it is no number by what the page says once",
+        };
         report.say(
             &thm.path,
             line,
             format!(
-                "{what} cites {item}, which asks that every term {} is in {}, and it is no number by what the page says once; cite a line saying for all {letter} ∈ {}, {} ∈ {}",
+                "{what} cites {item}, which asks that every term {} is in {}, and {why}; cite a line saying for all {letter} ∈ {}, {} ∈ {}",
                 known.print(term),
                 known.print(codomain),
                 known.print(domain),
@@ -951,6 +963,13 @@ pub(super) fn terms_unsaid(
             ),
         );
     }
+}
+
+/// Whether a cited type's codomain is the item's own letter, which the
+/// citation leaves `open` and so stands for any set: the Z of
+/// `def:set-image` where the citation writes no Z := ….
+fn open_codomain(codomain: &Node, open: &BTreeSet<String>) -> bool {
+    codomain.is_name() && open.contains(codomain.text.as_str())
 }
 
 /// Whether `term` applies a sequence a define by recursion of the proof
