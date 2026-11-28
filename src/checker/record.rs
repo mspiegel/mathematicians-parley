@@ -1985,6 +1985,31 @@ pub enum SuppliedBy {
     /// why the rule's term is in the codomain at its letter (`Pointwise`).
     /// Metamath reads it; Lean's types carry the fact.
     Pointwise(Pointwise),
+    /// A page function's type cited on a part of the domain the page
+    /// declares it on, `B : {1, …, p} → ℝ` of the page's `B : ℕ → ℝ`: the
+    /// declared type, where it stands, and the domain narrowed. Metamath
+    /// reads it; Lean proves the guard over the whole type.
+    OnAPart {
+        /// The type as the page declares it, `B : ℕ → ℝ`.
+        declared: Node,
+        /// Where the declared type stands.
+        typed: Box<SuppliedBy>,
+        /// The declared domain and the part the citation asks, by the row
+        /// of `rules::RANGE_WITHIN` or `WITHIN` that puts the one inside
+        /// the other.
+        narrowed: Narrowed,
+    },
+    /// A defined function's type the citation asks on a set, said of its
+    /// values there by a line, `for all i ∈ {1, …, m + 1}, q(i) ∈ ℝ` of
+    /// `q : {1, …, m + 1} → ℝ` (`citations::values_said`): the line's fact
+    /// and where it stands. Metamath reads it; Lean proves the guard over
+    /// the whole type.
+    DefinedValues {
+        /// The "for all" the line says.
+        values: Node,
+        /// Where it stands.
+        by: Box<SuppliedBy>,
+    },
     /// No line: a fact the citation's values make true.
     Unstated,
 }

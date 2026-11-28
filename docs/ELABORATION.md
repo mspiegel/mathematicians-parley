@@ -1691,7 +1691,13 @@ nothing else:
   value (`ffvelcdmd`, `ffvelcdmda`). Where the lemma's set is a part of the
   function's domain, the member's place in the domain comes from
   `RANGE_WITHIN` or `WITHIN`, or from the membership rule: k ∈ {0, …, A} is
-  in ℕ₀ by `elfznn0`, for `B : ℕ₀ → ℤ`. A value's place in the domain
+  in ℕ₀ by `elfznn0`, for `B : ℕ₀ → ℤ`. A page function the citation asks
+  on a part of its domain is that type, as the page gives it, from where
+  the checker records it stands (`OnAPart`): `sum-extended`'s H4 at
+  t := B over {1, …, p} is the page's `B : ℕ → ℝ`, read at k, in ℕ by
+  `elfznn`. A defined function whose values a line says on the set,
+  `for all i ∈ {1, …, m + 1}, q(i) ∈ ℝ`, is that line's "for all", read as
+  any "for all" is (`DefinedValues`). A value's place in the domain
   comes from the membership rule, or else from the entry's other item
   hypotheses by the changes above: `sum-single`'s `fsum1` asks t(a) ∈ ℂ,
   where H2 says t : {a, …, a} → ℝ, and a ∈ {a, …, a} is H1's a ∈ ℤ by

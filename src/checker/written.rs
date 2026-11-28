@@ -103,6 +103,10 @@ fn supplied_written(by: &mut super::record::SuppliedBy, out: &impl Fn(&Node) -> 
                 supplied_written(p, out);
             }
         }
+        // The declared type, or the line saying the values, stands on a
+        // line like any other.
+        SuppliedBy::OnAPart { typed, .. } => supplied_written(typed, out),
+        SuppliedBy::DefinedValues { by, .. } => supplied_written(by, out),
         // The walk's own fact is as the walk read it; where each part it
         // took from a line stands is a line's like any other.
         SuppliedBy::Walked(walked) => {

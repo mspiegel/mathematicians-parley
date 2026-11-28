@@ -937,6 +937,19 @@ fn supplier(g: &Grammar, by: &SuppliedBy) -> String {
             g.print(&rule.domain),
             rule.system
         ),
+        SuppliedBy::OnAPart {
+            declared,
+            typed,
+            narrowed,
+        } => format!(
+            "on a part {} of {} by {}",
+            g.print(&narrowed.to),
+            g.print(declared),
+            supplier(g, typed)
+        ),
+        SuppliedBy::DefinedValues { values, by } => {
+            format!("values {} by {}", g.print(values), supplier(g, by))
+        }
         SuppliedBy::Unstated => "unstated".to_string(),
     }
 }

@@ -3,7 +3,7 @@
 use std::ptr;
 
 use super::*;
-use crate::checker::record::{BodyPart, ChainTerms, MetTrees, Pointwise};
+use crate::checker::record::{BodyPart, ChainTerms, MetTrees, Narrowed, Pointwise};
 use crate::matching::{Definitions, Meeting};
 use crate::methods::membership;
 use crate::{citing, matching};
@@ -1756,8 +1756,16 @@ pub(super) fn supplied_at(
             let by = match suppliers.by(&fact) {
                 SuppliedBy::Unstated => {
                     let typed_at = substitute_apart(&want, binding, ctx);
-                    rule_typed(&typed_at, step, known, library)
-                        .map_or(SuppliedBy::Unstated, SuppliedBy::Pointwise)
+                    match rule_typed(&typed_at, step, known, library) {
+                        Some(rule) => SuppliedBy::Pointwise(rule),
+                        None => declared_on_a_part(
+                            &typed_at, step, known, library, &suppliers,
+                        )
+                        .or_else(|| {
+                            values_on_a_set(&typed_at, step, known, library, &suppliers)
+                        })
+                        .unwrap_or(SuppliedBy::Unstated),
+                    }
                 }
                 by => by,
             };
@@ -1832,6 +1840,100 @@ fn rule_typed(
         system,
         shown,
     })
+}
+
+/// A function's type a line the step reads says of its values on the set
+/// the citation asks, `for all i ∈ {1, …, m + 1}, q(i) ∈ ℝ` of
+/// `q : {1, …, m + 1} → ℝ`, as the checker accepts a define's
+/// (`values_said`): the line's fact and where it stands. None for any
+/// other fact, or where no line says it or nothing places it.
+fn values_on_a_set(
+    fact: &Node,
+    step: &Step,
+    known: &Known,
+    library: &Library,
+    suppliers: &Suppliers,
+) -> Option<SuppliedBy> {
+    if fact.notation() != FUNCTION_TYPE {
+        return None;
+    }
+    let parts = known.read_out_parts(step, library);
+    let values = values_fact(fact, &parts.facts, library)?;
+    match suppliers.by(values) {
+        SuppliedBy::Unstated => None,
+        by => Some(SuppliedBy::DefinedValues {
+            values: values.clone(),
+            by: Box::new(by),
+        }),
+    }
+}
+
+/// A page function's type the citation asks on a part of the domain the
+/// page gives it, `B : {1, …, p} → ℝ` of `let B : ℕ → ℝ` or of a line the
+/// step reads saying `q : ℕ₀ → ℝ`: the type in scope (`typed_in_scope`) or
+/// read out whose domain holds the asked one, as `declared_domain_holds`
+/// reads it, a range or a number system inside the declared system, its
+/// codomain the same or inside the declared one, with where it stands
+/// (`Suppliers::by`). None for any other fact, or where no such type holds
+/// it or nothing places one.
+fn declared_on_a_part(
+    fact: &Node,
+    step: &Step,
+    known: &Known,
+    library: &Library,
+    suppliers: &Suppliers,
+) -> Option<SuppliedBy> {
+    let (FUNCTION_TYPE, [function, domain, codomain]) =
+        (fact.notation(), fact.children.as_slice())
+    else {
+        return None;
+    };
+    if !function.is_name() {
+        return None;
+    }
+    let inside = match domain.notation() {
+        INTEGER_RANGE => citing::range_system(domain),
+        NUMBER_SYSTEMS => System::of_sign(&domain.text),
+        _ => None,
+    }?;
+    let holds = |own: &Node, asked: &Node| {
+        known.alike(own, asked)
+            || system_named(own)
+                .zip(system_named(asked))
+                .is_some_and(|(own, asked)| asked.within(own))
+    };
+    let read_out = known.read_out_parts(step, library);
+    let said = read_out
+        .facts
+        .iter()
+        .filter(|f| f.notation() == FUNCTION_TYPE)
+        .cloned();
+    super::super::library::typed_in_scope(known, step)
+        .into_iter()
+        .chain(said)
+        .filter(|d| d.children.first().is_some_and(|f| f.text == function.text))
+        .find_map(|declared| {
+            let [_, own_domain, own_codomain] = declared.children.as_slice() else {
+                return None;
+            };
+            let part = system_named(own_domain).is_some_and(|own| inside.within(own))
+                && !known.alike(own_domain, domain);
+            if !part || !holds(own_codomain, codomain) {
+                return None;
+            }
+            let typed = match suppliers.by(&declared) {
+                SuppliedBy::Unstated => return None,
+                by => by,
+            };
+            Some(SuppliedBy::OnAPart {
+                narrowed: Narrowed {
+                    from: own_domain.clone(),
+                    to: domain.clone(),
+                },
+                declared: declared.clone(),
+                typed: Box::new(typed),
+            })
+        })
 }
 
 /// What the lines a step cites write, the step's and its requires lines',

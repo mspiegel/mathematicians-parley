@@ -1259,24 +1259,28 @@ pub(super) fn values_everywhere(typed: &Node, known: &Known) -> String {
 /// all k ∈ D, f(k) ∈ E`, as a step citing a sum's item over a range writes
 /// it of a defined function (`tests/elaborator/a-for-all-over-a-range`).
 pub(super) fn values_said(typed: &Node, facts: &[Node], library: &Library) -> bool {
+    values_fact(typed, facts, library).is_some()
+}
+
+/// The fact of `facts` that says a function's type `f : D → E` of its
+/// values, `for all k ∈ D, f(k) ∈ E` (`values_said`); None where none does.
+pub(super) fn values_fact<'f>(
+    typed: &Node,
+    facts: &'f [Node],
+    library: &Library,
+) -> Option<&'f Node> {
     let [f, domain, codomain] = typed.children.as_slice() else {
-        return false;
+        return None;
     };
     let g = library.env.g;
     let k = Node::name(domain.sort.held().unwrap_or_else(Sort::none), "k");
-    let Some(value) = page::made_as(g, "_(_)", vec![f.clone(), k.clone()]) else {
-        return false;
-    };
+    let value = page::made_as(g, "_(_)", vec![f.clone(), k.clone()])?;
     let member = bound_in(Bound::Member, &value, codomain, library.env.g);
-    let Some(every) =
-        page::made_as(g, "for all _ ∈ _, _", vec![k, domain.clone(), member])
-    else {
-        return false;
-    };
+    let every = page::made_as(g, "for all _ ∈ _, _", vec![k, domain.clone(), member])?;
     let none = IndexMap::new();
     facts
         .iter()
-        .any(|fact| matching::alike(fact, &every, &library.ctx, &none, &none))
+        .find(|fact| matching::alike(fact, &every, &library.ctx, &none, &none))
 }
 
 /// The functions the defines a theorem may use name (`corpus::in_scope`),

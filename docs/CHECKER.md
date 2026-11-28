@@ -80,8 +80,16 @@ nowhere else on the citation's account.
   b ↦ 1/2^(b!), with why the rule's term lies in the codomain at its
   letter, the letter put in the domain's system, by the one membership
   rule (`Pointwise`, `membership::shown`); Metamath reads it, and Lean,
-  whose types carry the fact, does not; or no line, for a fact the
-  citation's values make true (`Unstated`). A "there is" no line states whole is
+  whose types carry the fact, does not; a page function's type cited on a
+  part of the domain the page gives it, `B : {1, …, p} → ℝ` of a
+  `let B : ℕ → ℝ` or of a line the step reads saying it, with where that
+  type stands and the domain narrowed by the row of `rules::RANGE_WITHIN`
+  or `WITHIN` (`OnAPart`, `Narrowed`); a defined function's type on a set,
+  said of its values there by a line, `for all i ∈ {1, …, m + 1}, q(i) ∈ ℝ`
+  of `q : {1, …, m + 1} → ℝ` (`DefinedValues`), with where that line
+  stands; Metamath reads both, and Lean, which proves the guard over the
+  whole type, does not; or no line, for a fact the citation's values make
+  true (`Unstated`). A "there is" no line states whole is
   supplied at the witnesses the citation gives its letters
   (`Supplied::witnesses`): each witness, its membership of the letter's
   domain as the line that states it writes it, and where that stands.

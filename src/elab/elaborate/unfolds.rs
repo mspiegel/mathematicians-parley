@@ -1455,7 +1455,12 @@ impl<'a> Elaborator<'a> {
                     pf!(self.b; scope, read.map_type, wanted, read.typed, tied, "mpbid"),
                 ))
             }
-            SuppliedBy::Unstated => Ok(self
+            // A type asked on a part of the domain is no function's type in
+            // set.mm, whose domain is fixed; an item's is read from the
+            // declared type (`recorded_hypotheses`).
+            SuppliedBy::OnAPart { .. }
+            | SuppliedBy::DefinedValues { .. }
+            | SuppliedBy::Unstated => Ok(self
                 .settle_or_bare(&self.to_term(wanted), scope, facts)?
                 .built()),
             SuppliedBy::Parts(parts) => {
@@ -1889,6 +1894,37 @@ impl<'a> Elaborator<'a> {
                         });
                         self.know(&given, read.each, read.every);
                         self.know(&given, read.map_type, read.typed);
+                    }
+                    continue;
+                }
+                // A page function asked on a part of its domain is its type
+                // as the page declares it, from where the checker records it
+                // stands (`SuppliedBy::OnAPart`): what a lemma asks of its
+                // values is read from it at the lemma's letter or at a value.
+                // A defined function's values said on the set by a line are
+                // that line's "for all", read as any is (`DefinedValues`).
+                let source = match &supplied.by {
+                    SuppliedBy::OnAPart {
+                        declared, typed, ..
+                    } => Some((declared, typed)),
+                    SuppliedBy::DefinedValues { values, by } => Some((values, by)),
+                    _ => None,
+                };
+                if let Some((said, by)) = source {
+                    let wanted = self.term(said)?;
+                    let proof = match self.held(facts, &wanted, scope)? {
+                        Some(p) => Some(p),
+                        None => {
+                            self.supplied_proof(step, by, None, &wanted, scope, facts)?
+                        }
+                    };
+                    if let (Some(proof), Some(at)) = (proof, supplied.at) {
+                        items.push(ItemFact {
+                            place: at.line,
+                            said: wanted.clone(),
+                            proof: proof.clone(),
+                        });
+                        self.know(&given, wanted, proof);
                     }
                     continue;
                 }

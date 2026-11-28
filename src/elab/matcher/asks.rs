@@ -624,9 +624,9 @@ impl Elaborator<'_> {
     }
 
     /// ( scope -> v e. D ), a value's place in a domain: by the membership
-    /// rule, or one phrasing from set.mm's own rules, where `rest`, the
-    /// entry's other items, is empty; from `rest` by one phrasing or as they
-    /// stand otherwise. None where it is not reached.
+    /// rule; else by one phrasing from set.mm's own rules where `rest`, the
+    /// entry's other items, is empty, and from `rest` by one phrasing or as
+    /// they stand otherwise. None where it is not reached.
     fn value_place(
         &mut self,
         at: &Rpn,
@@ -635,12 +635,12 @@ impl Elaborator<'_> {
         scope: &Rpn,
     ) -> Checked<Option<Proof>> {
         let place = self.to_term(&t!(at, domain, "wcel"));
+        if let Built(p) =
+            self.introduced_membership(at, domain, scope, &Facts::new())?
+        {
+            return Ok(Some(p));
+        }
         if rest.is_empty() {
-            if let Built(p) =
-                self.introduced_membership(at, domain, scope, &Facts::new())?
-            {
-                return Ok(Some(p));
-            }
             return self.item_phrased(&place, &[], scope, &mut Vec::new());
         }
         if let Some(p) = self.item_phrased(&place, rest, scope, &mut Vec::new())? {
