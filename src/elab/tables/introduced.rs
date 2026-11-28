@@ -557,24 +557,7 @@ impl<'a> Elaborator<'a> {
                     .built());
             }
         };
-        let mut proof = self.held(facts, &line, scope)?;
-        if proof.is_none() {
-            if let Some(w) = self.written_held(&line)? {
-                proof = self.lifted_to(&line, &w.proof, &w.at, scope);
-            }
-        }
-        // The line the record names may be one part of an "and" a line in
-        // hand says, t ∈ ℝ of `t ∈ ℝ and x ≤ t`, held whole.
-        if proof.is_none() {
-            let parts = facts.copy();
-            for (fact, p) in facts.entries() {
-                if fact.ends_with(&["wa"]) {
-                    self.unpack_all(&fact, &p, scope, &parts);
-                }
-            }
-            proof = self.held(&parts, &line, scope)?;
-        }
-        let Some(proof) = proof else {
+        let Some(proof) = self.line_in_hand(&line, scope, facts)? else {
             return Ok(None);
         };
         // A stated line puts the term in a number system, one token.
@@ -594,6 +577,33 @@ impl<'a> Elaborator<'a> {
                 Declined(_) => None,
             },
         )
+    }
+
+    /// ( scope -> line ) for a line the record names: held among `facts`,
+    /// or among what the step's lines wrote, or one part of an "and" a line
+    /// in hand says, t ∈ ℝ of `t ∈ ℝ and x ≤ t`, held whole. None where it
+    /// is none of these.
+    pub(in crate::elab) fn line_in_hand(
+        &mut self,
+        line: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        if let Some(proof) = self.held(facts, line, scope)? {
+            return Ok(Some(proof));
+        }
+        if let Some(w) = self.written_held(line)? {
+            if let Some(proof) = self.lifted_to(line, &w.proof, &w.at, scope) {
+                return Ok(Some(proof));
+            }
+        }
+        let parts = facts.copy();
+        for (fact, p) in facts.entries() {
+            if fact.ends_with(&["wa"]) {
+                self.unpack_all(&fact, &p, scope, &parts);
+            }
+        }
+        self.held(&parts, line, scope)
     }
 
     /// Keep the sums the step now being elaborated writes that the page

@@ -603,7 +603,9 @@ fn lines_named(shown: &Shown, out: &mut Vec<Node>) {
                 lines_named(&part.shown, out);
             }
         }
-        Shown::Summed { pointwise, body } => {
+        Shown::Summed {
+            pointwise, body, ..
+        } => {
             out.extend(pointwise.iter().cloned());
             if let Some(body) = body {
                 lines_named(&body.shown, out);

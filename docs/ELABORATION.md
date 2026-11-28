@@ -1438,7 +1438,12 @@ nothing:
   kept for the step as kernel terms by `note_said_sums`) is in ℝ or ℂ by
   `fsumrecl` or `fsumcl`, its terms read from the scope at each index
   (`summed`). The build takes which sums those are from the record and
-  does not decide it.
+  does not decide it. A sum whose derivation the record names
+  (`Shown::Summed`) is shown the same way, each term at its index as that
+  derivation says: the line it names, `for all k ∈ D, t ∈ S` with D holding
+  the range, read at the index (`rspcv`), or else the term's own
+  derivation, the sum's letter read as its index. The build looks for no
+  line of its own.
 
 The proof of a letter's membership is sealed as `membership@<letter>`, an
 origin a proof may rest on without the step naming it, as it rests on a sort

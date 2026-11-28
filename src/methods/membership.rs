@@ -83,8 +83,10 @@ pub enum Shown {
     Whole { op: String, parts: Vec<ShownPart> },
     /// A sum over a range in ℝ or ℂ: by a cited line saying its term at
     /// every point of a set holding the range, or by its term at the index,
-    /// the index in the system its range lies in.
+    /// the index in the system its range lies in. `index` is the sum's
+    /// letter, which `body`'s term holds free.
     Summed {
+        index: Node,
         pointwise: Option<Node>,
         body: Option<Box<ShownPart>>,
     },
@@ -454,6 +456,7 @@ fn summed_shown(
     if !matches!(system, System::R | System::C) {
         return None;
     }
+    let index = term.children[0].clone();
     // A line saying the term at every index of the sum says the sum is a
     // number, whatever the term is; a term dividing by the index is so only
     // by such a line, since nothing else says its divisor is not zero.
@@ -463,6 +466,7 @@ fn summed_shown(
         .find(|f| said_pointwise(f, &sum, system, facts.ctx))
     {
         return Some(Shown::Summed {
+            index,
             pointwise: Some(line.clone()),
             body: None,
         });
@@ -493,6 +497,7 @@ fn summed_shown(
         return None;
     }
     Some(Shown::Summed {
+        index,
         pointwise: None,
         body: Some(Box::new(part_shown(sum.body, system, &at, carry)?)),
     })
@@ -782,7 +787,12 @@ impl Shown {
                     part.nodes_mut(f);
                 }
             }
-            Shown::Summed { pointwise, body } => {
+            Shown::Summed {
+                index,
+                pointwise,
+                body,
+            } => {
+                f(index);
                 if let Some(line) = pointwise {
                     f(line);
                 }

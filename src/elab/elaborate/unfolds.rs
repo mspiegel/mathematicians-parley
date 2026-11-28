@@ -9,7 +9,8 @@ use crate::checker::record::{
 };
 use crate::citing::{HypothesisAt, Implication};
 use crate::corpus::records::LemmaReading;
-use crate::elab::matcher::{ItemFact, RecordedHypotheses};
+use crate::elab::calculators::{RecordedTerms, TermsBy};
+use crate::elab::matcher::{Held, ItemFact, RecordedHypotheses};
 use crate::elab::provenance::MEMBERSHIP as SAID_ONCE;
 use crate::elab::tables::Row;
 use crate::formula::{page, Sort};
@@ -927,8 +928,8 @@ impl<'a> Elaborator<'a> {
     }
 
     /// ( scope -> line ) for a line a derivation names: one of `step`'s
-    /// requires lines, proved as that line is (`required`), or else one
-    /// among `facts`. None where it is neither.
+    /// requires lines, proved as that line is (`required`), or else one in
+    /// hand (`line_in_hand`). None where it is neither.
     fn named_line(
         &mut self,
         step: Option<&Step>,
@@ -944,7 +945,7 @@ impl<'a> Elaborator<'a> {
                 }
             }
         }
-        self.held(facts, line, scope)
+        self.line_in_hand(line, scope, facts)
     }
 
     /// `derived_membership` of the term `said`.
@@ -1071,10 +1072,29 @@ impl<'a> Elaborator<'a> {
             Shown::Valued { typed, at } => {
                 self.derived_value(step, &said, typed, at, &set, scope, facts)
             }
-            // A sum by its terms at each index, as the walk builds one.
-            Shown::Summed { .. } => Ok(self
-                .summed(&self.to_term(&said), &set, scope, facts, None)?
-                .built()),
+            // A sum by its terms at each index, each as the derivation has
+            // it.
+            Shown::Summed {
+                index,
+                pointwise,
+                body,
+            } => {
+                let recorded = RecordedTerms {
+                    index,
+                    pointwise: pointwise.as_ref(),
+                    body: body.as_deref(),
+                };
+                Ok(self
+                    .summed_by(
+                        &self.to_term(&said),
+                        &set,
+                        scope,
+                        facts,
+                        step,
+                        &TermsBy::Recorded(recorded),
+                    )?
+                    .built())
+            }
             // A whole number's row, a power, a term by cases: built from its
             // parts, each derived as the record has it and held for the
             // closure, which takes each part from what is held.
@@ -1130,6 +1150,120 @@ impl<'a> Elaborator<'a> {
             Some(proof) => Ok(Built(proof)),
             None => Ok(self.no("the derivation records no part {}", &[&goal])),
         }
+    }
+
+    /// ( scope -> summand ∈ system ) for a sum's term at its index, `scope`
+    /// fixing `index` in the range, as the checker's derivation says
+    /// (`RecordedTerms`): the line it names read at the index (`rspcv`), the
+    /// index put in the line's set as `fixed` laid it down; or else the
+    /// term's own derivation, the page's index read as the sum's letter.
+    /// Either is carried up to `system`. Declined where what it names is not
+    /// held, or the line read at the index is not the term.
+    #[allow(clippy::too_many_arguments)]
+    pub(in crate::elab) fn term_by_record(
+        &mut self,
+        recorded: &RecordedTerms,
+        summand: &Term,
+        index: &Term,
+        system: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+        step: Option<&Step>,
+    ) -> Checked<Route<Proof>> {
+        let said = self.rpn(summand);
+        let letter = t!(self.rpn(index), "cv");
+        if let Some(line) = recorded.pointwise {
+            return self.term_by_line(line, &said, &letter, system, scope, facts, step);
+        }
+        let Some(part) = recorded.body else {
+            return Ok(self.no("the derivation shows the sum {} by nothing", &[&said]));
+        };
+        let derived = self.names_kept(|me| {
+            me.names
+                .insert(recorded.index.text.to_string(), letter.clone());
+            let term = me.term(&part.term)?;
+            let proof = me.derived_membership(
+                step,
+                &part.term,
+                part.system,
+                &part.shown,
+                scope,
+                facts,
+            )?;
+            Ok(proof.map(|proof| (term, proof)))
+        })?;
+        let Some((term, proof)) = derived else {
+            return Ok(self.no("the derivation's term {} does not build", &[&said]));
+        };
+        if term != said {
+            return Ok(self.no("the derivation is of a term other than {}", &[&said]));
+        }
+        self.carried_within(&said, part.system.label(), system, proof, scope)
+    }
+
+    /// ( scope -> said ∈ system ) for a sum's term at `letter`, its index,
+    /// from `line`, ( for all x ∈ D, value ∈ into ), read at the index:
+    /// the index in D as the facts hold it, which `fixed` laid down with
+    /// what its range implies; and the value carried from `into` up to
+    /// `system`.
+    #[allow(clippy::too_many_arguments)]
+    fn term_by_line(
+        &mut self,
+        line: &Node,
+        said: &Rpn,
+        letter: &Rpn,
+        system: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+        step: Option<&Step>,
+    ) -> Checked<Route<Proof>> {
+        let line = self.term(line)?;
+        let Some(held) = self.named_line(step, &line, scope, facts)? else {
+            return Ok(
+                self.no("the line the derivation names is not in hand: {}", &[&line])
+            );
+        };
+        let whole = self.to_term(&line);
+        let (Some("wral"), [body, _, domain]) = (whole.label(), whole.children())
+        else {
+            return Ok(
+                self.no("the line the derivation names is no for all: {}", &[&line])
+            );
+        };
+        let (Some("wcel"), [_, into]) = (body.label(), body.children()) else {
+            return Ok(self.no(
+                "the line the derivation names is no membership: {}",
+                &[&line],
+            ));
+        };
+        let (domain, into) = (self.rpn(domain), self.rpn(into));
+        let member = t!(letter, domain, "wcel");
+        let Some(inside) = self.held(facts, &member, scope)? else {
+            return Ok(self.no("the sum's index is not held in {}", &[&domain]));
+        };
+        let wanted = t!(said, into, "wcel");
+        let Some(proof) = self.read_at_member(
+            Held {
+                said: &line,
+                proof: &held,
+            },
+            Held {
+                said: &member,
+                proof: &inside,
+            },
+            &wanted,
+            scope,
+            facts,
+        )?
+        else {
+            return Ok(self.no("the line read at the index is not {}", &[&wanted]));
+        };
+        let Some(label) = into.alone().map(String::from) else {
+            return Ok(
+                self.no("the line puts the term in no number system: {}", &[&into])
+            );
+        };
+        self.carried_within(said, &label, system, proof, scope)
     }
 
     /// ( scope -> said ∈ set ) for a function's value f(x) by the type the

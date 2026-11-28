@@ -3,6 +3,27 @@
 use std::iter;
 
 use super::*;
+use crate::formula::Node;
+use crate::methods::membership::ShownPart;
+
+/// How `summed_by` shows a sum's term at each index of its range.
+pub(in crate::elab) enum TermsBy<'r> {
+    /// By what the facts there give: a line the step cites saying the term
+    /// at every index, or else the term's own membership.
+    Search,
+    /// By the derivation the checker recorded (`Shown::Summed`).
+    Recorded(RecordedTerms<'r>),
+}
+
+/// A sum's term at its index as the checker's derivation says it is in the
+/// system (`Shown::Summed`): by `pointwise`, a line saying the term at every
+/// point of a set holding the range, or else by `body`, the term's own
+/// derivation, where `index` is the sum's letter as the page writes it.
+pub(in crate::elab) struct RecordedTerms<'r> {
+    pub index: &'r Node,
+    pub pointwise: Option<&'r Node>,
+    pub body: Option<&'r ShownPart>,
+}
 
 impl<'a> Elaborator<'a> {
     /// The scope widened by one member of `over`, and the facts with what
@@ -260,19 +281,33 @@ impl<'a> Elaborator<'a> {
         known: &Facts,
         step: Option<&Step>,
     ) -> Checked<Route<Proof>> {
-        self.in_family += 1;
-        let out = self.summed_terms(whole, system, scope, known, step);
-        self.in_family -= 1;
-        out
+        self.summed_by(whole, system, scope, known, step, &TermsBy::Search)
     }
 
-    pub(super) fn summed_terms(
+    /// `summed`, each term at its index shown as `by` says.
+    pub(in crate::elab) fn summed_by(
         &mut self,
         whole: &Term,
         system: &Rpn,
         scope: &Rpn,
         known: &Facts,
         step: Option<&Step>,
+        by: &TermsBy,
+    ) -> Checked<Route<Proof>> {
+        self.in_family += 1;
+        let out = self.summed_terms(whole, system, scope, known, step, by);
+        self.in_family -= 1;
+        out
+    }
+
+    fn summed_terms(
+        &mut self,
+        whole: &Term,
+        system: &Rpn,
+        scope: &Rpn,
+        known: &Facts,
+        step: Option<&Step>,
+        by: &TermsBy,
     ) -> Checked<Route<Proof>> {
         let lemma = match system.alone().unwrap_or_default() {
             "cr" => Some("fsumrecl"),
@@ -318,7 +353,7 @@ impl<'a> Elaborator<'a> {
             let mut put = IndexMap::new();
             put.insert(Symbol::of(name), fresh);
             let moved = whole.substitute(&put);
-            let shown = take!(self.summed(&moved, system, scope, known, step)?);
+            let shown = take!(self.summed_by(&moved, system, scope, known, step, by)?);
             let said = t!(self.rpn(&moved), system, "wcel");
             let want = t!(self.rpn(whole), system, "wcel");
             let Some(across) = self.renaming_apart(&said, &want)? else {
@@ -342,6 +377,11 @@ impl<'a> Elaborator<'a> {
         let each = self.frames_kept(|me| {
             let (inner, lifted) = me.fixed(scope, known, &index, &limits)?;
             let claim = Term::apply("wcel", vec![summand.clone(), system_term.clone()]);
+            if let TermsBy::Recorded(recorded) = by {
+                return me.term_by_record(
+                    recorded, &summand, &index, system, &inner, &lifted, step,
+                );
+            }
             // A line saying the term at every index says it, whatever the
             // term; a term dividing by the index is so only by such a line
             // (`methods::membership::summed`).

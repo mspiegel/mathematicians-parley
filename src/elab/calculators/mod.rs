@@ -38,6 +38,8 @@ use crate::outcome::{Built, Checked, Declined, Problem, Route};
 use crate::rules::{self, lookup};
 use crate::{binds, pf, t, take};
 
+pub(in crate::elab) use sums::{RecordedTerms, TermsBy};
+
 mod algebra;
 mod bounds;
 mod ordering;
