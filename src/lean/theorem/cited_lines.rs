@@ -1886,7 +1886,11 @@ impl<'a> Proof<'a> {
                 }
                 return Route::Built(super::super::expr::anonymous(proofs));
             }
-            SuppliedBy::Unstated => return Route::no("no line states it"),
+            // Lean's types carry a rule's type, which `lean_truth` proves
+            // above where Lean asks it at all.
+            SuppliedBy::Pointwise(_) | SuppliedBy::Unstated => {
+                return Route::no("no line states it")
+            }
         };
         self.said_proof(proof, says, wanted, meeting)
     }

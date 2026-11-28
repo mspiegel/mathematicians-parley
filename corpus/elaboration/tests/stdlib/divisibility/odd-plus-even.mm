@@ -7,5 +7,5 @@ $[ stdlib/proved.mm $]
 
 ${
   tests.stdlib.divisibility.odd-plus-even $p |- ( ( ( ( A e. ZZ /\ ( A e. ZZ /\ -. 2 || A ) ) /\ B e. ZZ ) /\ 2 || B ) -> ( ( A + B ) e. ZZ /\ -. 2 || ( A + B ) ) ) $=
-    ( cz wcel c2 cdvds wbr wn wa caddc co simpl simpr syl jca gopeo ) ACDZQEAFGZHZIZIZBCDZIZEBFGZIZTUBUDIZIABJKZCDEUGFGHIUETUFUEUCTUCUDLZUCUATUAUBLQTMNNUEUBUDUEUCUBUHUAUBMNUCUDMOOABPN $.
+    ( cz wcel c2 cdvds wbr wn wa caddc co simpl simpr syl simprd jca gopeo ) ACDZREAFGZHZIZIZBCDZIZEBFGZIZUAUCUEIZIABJKZCDEUHFGHIUFUAUGUFRTUFUARUFUDUAUDUELZUDUBUAUBUCLZRUAMZNZNZRTLNUFRTUMOPUFUCUEUFUDUCUIUBUCMNUDUEMPPABQN $.
 $}

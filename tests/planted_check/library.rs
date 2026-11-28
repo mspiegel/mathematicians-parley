@@ -292,11 +292,18 @@ pub(super) fn cases() -> Vec<Case> {
             "composition-function's metamath-hypotheses: 'H3' is none of its hypotheses' labels",
         ),
         case(
-            "name a hypothesis twice in metamath-hypotheses",
+            "name a hypothesis twice in one entry of metamath-hypotheses",
             vec![
-                edit("corpus/stdlib/functions.records", Some("  metamath-hypotheses H2, H1\n".to_string()), "  metamath-hypotheses H2, H2\n".to_string()),
+                edit("corpus/stdlib/functions.records", Some("  metamath-hypotheses H2, H1\n".to_string()), "  metamath-hypotheses H2 H2, H1\n".to_string()),
             ],
-            "composition-function's metamath-hypotheses: 'H2' is said twice",
+            "composition-function's metamath-hypotheses: 'H2' is said twice in one entry",
+        ),
+        case(
+            "head a metamath-hypotheses list with a lemma its metamath-proof does not name",
+            vec![
+                edit("corpus/stdlib/functions.records", Some("  metamath-hypotheses H2, H1\n".to_string()), "  metamath-hypotheses fvco3: H2, H1\n".to_string()),
+            ],
+            "composition-function's metamath-hypotheses: 'fvco3' is none of its lemmas",
         ),
         case(
             "leave an entry of metamath-hypotheses empty",

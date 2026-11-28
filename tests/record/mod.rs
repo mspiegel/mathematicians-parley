@@ -930,6 +930,13 @@ fn supplier(g: &Grammar, by: &SuppliedBy) -> String {
                 .collect::<Vec<_>>()
                 .join("; ")
         ),
+        SuppliedBy::Pointwise(rule) => format!(
+            "pointwise {} at {} in {} in {:?}",
+            g.print(&rule.term),
+            rule.letter,
+            g.print(&rule.domain),
+            rule.system
+        ),
         SuppliedBy::Unstated => "unstated".to_string(),
     }
 }

@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.stdlib.trigonometry.sin-complex $p |- ( A e. CC -> ( sin ` A ) e. CC ) $=
-    ( sincl ) AB $.
+    ( cc wcel csin cfv id sincl syl ) ABCZIADEBCIFAGH $.
 $}

@@ -1638,6 +1638,110 @@ n ∈ ℕ, Σ(k = 1 to n) 1/T(k) ∈ ℝ" on the step. Where the line binds the
 index's own letter, its body at the index is its body, and `rsp` reads it
 there; `rspcv` would keep the letter apart from what it substitutes.
 
+#### A cited item's hypotheses, as its lemma asks them
+
+A step citing a library item applies the set.mm lemma its record names. The
+lemma's hypotheses are proved from the item's, which the checker records as
+supplied (`Cited::supplied`). The record's `metamath-hypotheses` pairs them
+(`DATABASE.md`), each `$e` hypothesis and each hypothesis an antecedent
+joins, in the lemma's order. A record without the field pairs them one for
+one, in the item's order.
+
+An item hypothesis reaches set.mm's wording by the build's own tables, and
+nothing else:
+
+- as it stands, or as the build spells it: a defined name written out, a
+  plain rule of `rules::STANDARD`, such as `A ≠ B` as `¬ A = B` (`df-ne`);
+- a part of it: one conjunct of what the item hypothesis says, where the
+  lemma asks only that part (`simpl`, `simpr`): "A is odd" written out is
+  A ∈ ℤ ∧ ¬ 2 ∥ A, and `gomeo` asks ¬ 2 ∥ A from it;
+- in a wider number system: x ∈ ℝ for x ∈ ℂ, one lemma a step by
+  `rules::WITHIN`;
+- its sides turned: an equation a = b, or its denial a ≠ b, as set.mm's
+  b = a or b ≠ a, by `eqcom` (`rules::SYMMETRIC`; `necom` under ≠).
+  `angle-symmetric`'s H4 gives Q ≠ R, and `gangsym3` asks ¬ R = Q. This
+  holds in the backend only; on the page, only a `restate` row turns a
+  relation;
+- as set.mm phrases it: by a lemma `rules::PHRASINGS` names for the asked
+  fact's shape, its rows in the table's order, the first whose other side
+  the entry's item hypotheses reach: n ∈ ℤ≥1 is `eluz2` from n ∈ ℤ and
+  1 ≤ n, or `elnnuz` from n ∈ ℕ. The other side is taken from the entry's
+  item hypotheses in order, except a membership the page says once, which comes from the
+  membership rule as any step's does (`READERS.md`, membership said once);
+  nothing else is settled. So n ∈ ℤ≥a is a ∈ ℤ, n ∈ ℤ and a ≤ n (`eluz2`),
+  and `sum-telescopes`' (b + 1) ∈ ℤ≥a takes a ∈ ℤ and a ≤ b + 1 from its
+  items and b + 1 ∈ ℤ from the rule; x ∈ ℝ⁺ is x ∈ ℝ and 0 < x (`elrp`).
+  A row's lemma that implies in two steps, P → (Q → W), is read as
+  (P ∧ Q) → W (`imp`). A class letter its other side leaves open is fixed
+  by the entry's items in order, and a class it asks only to hold a set is
+  V, its part given by the sethood rule: `card-disjoint-union`'s `hashun`
+  asks X ∈ Fin, which `hashvnfin` gives from X ∈ V (X's sethood), m ∈ ℕ₀
+  and |X| = m, so its entry is `H3 H5`.
+  The other side may itself be phrased again, so long as each step's other
+  side is no larger than the fact before it and no fact comes twice in the
+  chain: `gcd`'s ¬(a = 0 ∧ b = 0) is ¬ a = 0 (`intnanrt`), a ≠ 0 (`df-ne`),
+  and a ∈ ℕ (`nnne0`), its H1. A conjunction the lemma asks takes the
+  entry's items part by part (`rules::JOIN`);
+- read under the lemma's own letter, or at a member: a "for all" over the
+  lemma's set (`r19.21bi`, its letter renamed to the lemma's first where
+  they differ), or over a set the lemma's is a part of, read at the member
+  by `rspcv`, its place as for a function's type below: `sum-divisible`'s
+  H4 is for all k ∈ ℕ₀, and `fsumdvds` asks it for j ∈ {0, …, n}, in ℕ₀ by
+  `elfznn0`; or a function's type read at the lemma's letter or at a
+  value (`ffvelcdmd`, `ffvelcdmda`). Where the lemma's set is a part of the
+  function's domain, the member's place in the domain comes from
+  `RANGE_WITHIN` or `WITHIN`, or from the membership rule: k ∈ {0, …, A} is
+  in ℕ₀ by `elfznn0`, for `B : ℕ₀ → ℤ`. A value's place in the domain
+  comes from the membership rule, or else from the entry's other item
+  hypotheses by the changes above: `sum-single`'s `fsum1` asks t(a) ∈ ℂ,
+  where H2 says t : {a, …, a} → ℝ, and a ∈ {a, …, a} is H1's a ∈ ℤ by
+  `elfz3`, so its entry is `H1 H2`. Then any change above.
+
+`fsump1.2`, from `sum-extended`'s `t : {a, …, n + 1} → ℝ`, is the function's
+type read at k, then ℝ widened to ℂ. A set.mm phrasing new to the build goes
+in `PHRASINGS` once, and every record reads it there.
+
+A hypothesis the record pairs with `none` is set.mm's own:
+
+- a substitution tie, `( k = N + 1 → A = B )`, which `Row::Assumed` proves;
+- a naming, `F = F`, which is `eqid`;
+- a class being a set, by its sethood lemma;
+- a point in ℂ, a group in Grp, a graph in UMGraph: a thing in the class its
+  sort names, by its `let`, as the step holds it;
+- a numeral being prime, as the build decides it (`prime_decided`):
+  `euclemma`'s 2 ∈ ℙ.
+
+One of these may also reach set.mm's wording by one `PHRASINGS` row, its
+other side given by the rule, or with no other side where the row's lemma
+asks nothing: ({a, …, b}) ∈ Fin is `fzfi`. `in-union-singleton`'s `elun2`
+asks a ∈ {a}, which `snidg` gives from a ∈ V, a's sethood. A sethood under a "for all",
+∀s ∈ Y (s ∪ {a}) ∈ V, is the sethood rule at each s, carried in by `adantr`
+and closed by `ralrimiva`.
+
+The entries pair with the hypotheses the lemma asks as the item states it:
+its essentials, then each antecedent it implies from, counted as
+`DATABASE.md` counts them. Where a citation reads its sentence through its
+↔ or its "if", the side it reads from stands as one more antecedent; that
+is the sentence's premise, with no entry of its own unless the record says
+`premise` there. A letter of the lemma that no part of its statement names,
+nor its `with`, is fixed by the item hypothesis its entry names:
+`iff-not-from-right`'s `mtbird` asks ¬ch, and ch is what H2 denies, not
+some other denial the step holds.
+
+No lemma hypothesis is searched for. One the tables don't reach from the
+item hypotheses its entry names is a defect in the record. A cited
+function's type where the step writes the function as a formula,
+`sum-extended`'s `t : {a, …, n + 1} → ℝ` at t := b ↦ 1/2^(b!), is the rule
+as a map, `(b ∈ {a, …, n + 1} ↦ 1/2^(b!)) : {a, …, n + 1} → ℝ`, by `fmpt`
+from its term's membership at every b. Each one is built from the
+derivation the checker records (`Pointwise`), with b in its range's
+system.
+
+The restatement stage cites every item from its own hypotheses (`parley
+gate`), so an entry is built and checked whether or not a proof cites it.
+A record whose lemma the stage reaches another way, `modus-ponens` or a
+count over a property, is checked only where a proof cites it.
+
 A side condition's quotient is placed in ℂ or ℝ by `divcld` or `redivcld`
 from its parts and its divisor not being zero, which is settled like any
 side condition: `telfsum` asks each 2/k to be complex for k from 1 to n + 1,

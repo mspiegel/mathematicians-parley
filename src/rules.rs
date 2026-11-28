@@ -1119,6 +1119,25 @@ pub const PHRASINGS: &[Phrasing] = &[
         lemma: "eluz2",
         backwards: true,
     },
+    // After the general row, which `settle` takes first: a cited item's
+    // hypothesis n ∈ ℕ or n ∈ ℕ₀ reaches ℤ≥1 or ℤ≥0 by these
+    // (`Elaborator::item_phrased`, the rows of a shape in order).
+    Phrasing {
+        wants: "wcel",
+        set: Some("cuz"),
+        at: Some("c1"),
+        member: None,
+        lemma: "elnnuz",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wcel",
+        set: Some("cuz"),
+        at: Some("cc0"),
+        member: None,
+        lemma: "elnn0uz",
+        backwards: false,
+    },
     Phrasing {
         wants: "wcel",
         set: Some("crp"),

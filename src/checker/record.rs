@@ -1980,8 +1980,31 @@ pub enum SuppliedBy {
     /// No one line: an "and" no one line says, each part placed as a fact
     /// is, in the order the "and" joins them (`citing::conjuncts`).
     Parts(Vec<SuppliedBy>),
+    /// No line: a function's type where the citation's values give the
+    /// function as a rule, `t : {1, …, n + 1} → ℝ` of b ↦ 1/2^(b!), with
+    /// why the rule's term is in the codomain at its letter (`Pointwise`).
+    /// Metamath reads it; Lean's types carry the fact.
+    Pointwise(Pointwise),
     /// No line: a fact the citation's values make true.
     Unstated,
+}
+
+/// Why a rule's term lies in the codomain a function's type asks, at every
+/// point of its domain (`SuppliedBy::Pointwise`): the letter put in the
+/// domain's system, and its range where the domain is one, by the one
+/// membership rule (`methods::membership::shown`).
+#[derive(Clone, Debug)]
+pub struct Pointwise {
+    /// The rule's letter, b of b ↦ 1/2^(b!).
+    pub letter: String,
+    /// The rule's term at the letter, 1/2^(b!).
+    pub term: Node,
+    /// The domain the letter ranges over, {1, …, n + 1}.
+    pub domain: Node,
+    /// The number system the codomain names, which the term is shown in.
+    pub system: System,
+    /// How the term is shown there.
+    pub shown: Shown,
 }
 
 /// Whether `step` owns a block: it opens one with a line above its steps,

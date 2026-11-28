@@ -75,8 +75,13 @@ nowhere else on the citation's account.
   `k ∈ {1, …, m}` (`Through`); the membership the claim's own "for all"
   gives its letter (`Bound`); an equation the same on both sides once
   identity elements are dropped (`Identity`); an "and" whose parts stand
-  apart, each placed (`Parts`); or no line, for a fact the citation's
-  values make true (`Unstated`). A "there is" no line states whole is
+  apart, each placed (`Parts`); a function's type where the citation's
+  values give the function as a rule, `t : {1, …, n + 1} → ℝ` of
+  b ↦ 1/2^(b!), with why the rule's term lies in the codomain at its
+  letter, the letter put in the domain's system, by the one membership
+  rule (`Pointwise`, `membership::shown`); Metamath reads it, and Lean,
+  whose types carry the fact, does not; or no line, for a fact the
+  citation's values make true (`Unstated`). A "there is" no line states whole is
   supplied at the witnesses the citation gives its letters
   (`Supplied::witnesses`): each witness, its membership of the letter's
   domain as the line that states it writes it, and where that stands.

@@ -9,5 +9,5 @@ ${
   $d A k $.
   $d B k $.
   tests.notations.sums.a-product-over-a-range-split-at-its-last $p |- ( ( A e. NN /\ B : ( 1 ... ( A + 1 ) ) --> RR ) -> prod_ k e. ( 1 ... ( A + 1 ) ) ( B ` k ) = ( prod_ k e. ( 1 ... A ) ( B ` k ) x. ( B ` ( A + 1 ) ) ) ) $=
-    ( cn wcel c1 caddc co cfz cr wf wa cv cfv cz cle wbr w3a cuz 1z a1i simpl id syl nnz nnge1 3jca eluz2 sylibr cc simpr ffvelcdm syl2anc recn wceq fveq2d fprodp1 ) ADEZFAFGHZIHZJBKZLZCMZBNZUSBNCFAVBFOEZAOEZFAPQZRAFSNEVBVEVFVGVEVBTUAVBURVFVBURURURVAUBZURUCZUDZAUEUDVBURVGVJAUFUDUGFAUHUIVBVCUTEZLZVDJEZVDUJEVLVAVKVMVLVBVAVBVKUBURVAUKUDVBVKUKUTJVCBULUMVDUNUDVCUSUOZVCUSBVNUCUPUQ $.
+    ( cn wcel c1 caddc co cfz cr wf wa cv cfv cuz cz cle wbr w3a 1z a1i simpl id syl nnz nnge1 3jca wb eluz2 mpbird cc simpr ffvelcdmda recn wceq fveq2d fprodp1 ) ADEZFAFGHZIHZJBKZLZCMZBNZUSBNCFAVBAFONZEZFPEZAPEZFAQRZSZVBVGVHVIVGVBTUAVBURVHVBURURURVAUBZURUCZUDZAUEUDVBURVIVMAUFUDUGVFVJUHVBFAUIUAUJVBVCUTELVDJEVDUKEVBUTJVCBURVAULUMVDUNUDVCUSUOZVCUSBVNUCUPUQ $.
 $}

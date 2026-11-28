@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.elaborator.a-value-with-a-comma.a-value-with-a-comma-bracketed $p |- ( ( ( ( ( ( A e. CC /\ B e. CC ) /\ C e. CC ) /\ D e. RR ) /\ ( ( A = B \/ ( ( C - A ) / ( B - A ) ) e. RR ) <-> D = 1 ) ) /\ -. D = 1 ) -> -. ( A = B \/ ( ( C - A ) / ( B - A ) ) e. RR ) ) $=
-    ( cc wcel wa cr wceq cmin co cdiv wo c1 wb wn simpr simpl syl mtbird ) AEFZBEFZGZCEFZGZDHFZGZABIZCAJKZBAJKZLKZHFZMZDNIZOZGZUNPZGZUMUNUPUQQURUPUOUPUQRUGUOQST $.
+    ( cc wcel wa cr wceq cmin co cdiv wo c1 wb wn wne simpr df-ne a1i bicomd mpbid simpl syl mtbird ) AEFZBEFZGZCEFZGZDHFZGZABIZCAJKZBAJKZLKZHFZMZDNIZOZGZUSPZGZURUSVCDNQZVBVCVBVDVAVBRVCVDVBVDVBOZVCDNSZTZUAUBVGUBVCVAUTVAVBUCULUTRUDUE $.
 $}

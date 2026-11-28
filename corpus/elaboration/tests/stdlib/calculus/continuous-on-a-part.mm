@@ -7,5 +7,5 @@ $[ stdlib/proved.mm $]
 
 ${
   tests.stdlib.calculus.continuous-on-a-part $p |- ( ( ( A : RR --> RR /\ ( A |` RR ) e. ( RR -cn-> RR ) ) /\ B e. ~P RR ) -> ( A |` B ) e. ( B -cn-> RR ) ) $=
-    ( cr wf cres ccncf co wcel wa cpw simpl id syl wss simpr elpwi gcncfpart ) CCADZACEZCCFGZHZIZBCJZHZIZCBAUEUBRUBUDKZUBRRRUAKRLMMUEUDBCNUBUDOBCPMUEUBUAUFRUAOMQ $.
+    ( cr wf cres ccncf co wcel wa cpw simpl id syl wss simpr wi elpwi a1i mpd gcncfpart ) CCADZACEZCCFGZHZIZBCJZHZIZCBAUHUEUAUEUGKZUEUAUAUAUDKUALMMUHUGBCNZUEUGOUGUJPUHBCQRSUHUEUDUIUAUDOMT $.
 $}

@@ -7,5 +7,5 @@ $[ stdlib/proved.mm $]
 
 ${
   tests.stdlib.numbers.integer-sign $p |- ( A e. ZZ -> ( A e. NN0 \/ -u A e. NN0 ) ) $=
-    ( gznn0neg ) AB $.
+    ( cz wcel cn0 cneg wo id gznn0neg syl ) ABCZJADCAEDCFJGAHI $.
 $}

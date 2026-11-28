@@ -14,6 +14,7 @@ use std::rc::Rc;
 
 use indexmap::{IndexMap, IndexSet};
 
+use super::matcher::ItemHypotheses;
 use super::{Facts, Lines, Written};
 use crate::checker::record::{AlgebraMade, CheckedTheorem, HeldByLines, NotZero};
 use crate::checker::LibraryReading;
@@ -429,6 +430,11 @@ pub struct Elaborator<'a> {
     /// (`recorded_hypotheses`): what an antecedent that is one of them is
     /// discharged by.
     pub hypotheses_given: Option<super::Facts>,
+    /// The same hypotheses, each by its place among the item's
+    /// (`RecordedHypotheses::items`), with the item's record: what the
+    /// lemma's hypotheses are proved from, as `metamath-hypotheses` pairs
+    /// them (`asked_from_items`).
+    pub item_facts: Option<ItemHypotheses>,
     /// For the next lemma a record's citation applies, the part of its
     /// conclusion the claim is, as the record reads it (`LemmaSide`): taken
     /// by that application alone, and by none it makes inside itself.
@@ -649,6 +655,7 @@ impl<'a> Elaborator<'a> {
             resting: None,
             kept_named: BTreeSet::new(),
             hypotheses_given: None,
+            item_facts: None,
             lemma_side: None,
             reason_divided: None,
             reason_held: None,

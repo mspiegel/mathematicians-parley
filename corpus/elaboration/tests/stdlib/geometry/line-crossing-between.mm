@@ -7,5 +7,5 @@ $[ stdlib/proved.mm $]
 
 ${
   tests.stdlib.geometry.line-crossing-between $p |- ( ( ( ( ( ( A e. CC /\ B e. CC ) /\ C e. CC ) /\ D e. CC ) /\ ( A = C \/ ( ( D - A ) / ( C - A ) ) e. RR ) ) /\ ( ( Im ` ( ( C - A ) / ( B - A ) ) ) x. ( Im ` ( ( D - A ) / ( B - A ) ) ) ) < 0 ) -> ( C =/= A /\ ( ( D - A ) / ( C - A ) ) e. RR /\ ( ( D - A ) / ( C - A ) ) < 0 ) ) $=
-    ( glinecrossbet ) BACDE $.
+    ( cc wcel wa wceq cmin co cdiv cr wo cim cfv cmul cc0 clt wbr wne w3a simpl id syl simpr jca glinecrossbet ) AEFZBEFZGZCEFZGZDEFZGZACHZDAIJZCAIJZKJZLFZMZGZUQBAIJZKJZNOZUPVBKJZNOZPJZQRSZGZVICATUSURQRSUAVIVAVHVIUNUTVIULUMVIUJUKVIUHUIVIVAUHVAVHUBZVAUNUHUNUTUBZUNULUHULUMUBZULUJUHUJUKUBZUJUHUHUHUIUBUHUCUDUDUDUDUDVIVAUIVJVAUNUIVKUNULUIVLULUJUIVMUHUIUEUDUDUDUDUFVIVAUKVJVAUNUKVKUNULUKVLUJUKUEUDUDUDUFVIVAUMVJVAUNUMVKULUMUEUDUDUFVIVAUTVJUNUTUEUDUFVAVHUEUFBACDUGUD $.
 $}

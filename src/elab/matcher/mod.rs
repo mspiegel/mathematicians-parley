@@ -30,7 +30,7 @@ use super::state::{
 };
 use super::tables::{Leaf, Row};
 use super::{Facts, Lines, WrittenFact};
-use crate::corpus::Step;
+use crate::corpus::{Ask, Step};
 use crate::formula::symbol::Symbol;
 use crate::formula::Node;
 use crate::mm::kernel::Term;
@@ -45,6 +45,7 @@ use self::pieces::*;
 pub use self::pieces::{as_class, conjuncts_of, sethood};
 
 mod applying;
+mod asks;
 mod classes;
 mod closing;
 mod facts;
@@ -103,6 +104,69 @@ pub enum How {
 pub struct Held<'h> {
     pub said: &'h Rpn,
     pub proof: &'h Proof,
+}
+
+/// One hypothesis of a cited item, as the step supplies it: ( scope ->
+/// said ), at the citation's values.
+#[derive(Clone)]
+pub struct ItemFact {
+    /// Its place among the item's hypotheses, counted from 0.
+    pub place: usize,
+    pub said: Rpn,
+    pub proof: Proof,
+}
+
+/// The cited item's hypotheses as the step supplies them
+/// (`recorded_hypotheses`): as facts, and each by its place.
+pub struct RecordedHypotheses {
+    pub facts: Facts,
+    pub items: Vec<ItemFact>,
+}
+
+/// A cited library item's hypotheses as the step supplies them, and what
+/// its record says each hypothesis of its lemma stands for: what
+/// `proof_from_lemma` proves the lemma's hypotheses from, for the lemmas
+/// the record names, at the citation's scope.
+#[derive(Clone)]
+pub struct ItemHypotheses {
+    /// The record's `metamath-hypotheses`, by lemma, one entry per lemma
+    /// hypothesis; a lemma not listed pairs them one for one in the item's
+    /// order.
+    pub lists: Vec<(String, Vec<Ask>)>,
+    /// The label of each of the item's hypotheses, by place.
+    pub labels: Vec<Option<String>>,
+    pub items: Vec<ItemFact>,
+    /// The set.mm lemmas the record names.
+    pub lemmas: Vec<String>,
+    /// The citation's scope, which the items are proved under.
+    pub scope: Rpn,
+    /// The facts at the citation, read only for a letter's sethood, which
+    /// its `let` line seals there (`sethoods`).
+    pub at_citation: Facts,
+}
+
+/// The entries a lemma's hypotheses are proved by, in its order
+/// (`Elaborator::lemma_entries`), and how far they are taken.
+pub struct Entries {
+    /// One to a hypothesis the lemma asks, as `DATABASE.md` counts them.
+    pub asks: Vec<Ask>,
+    /// Whether the record lists them; where it does not they are the
+    /// item's hypotheses one for one, which a lemma may ask fewer of.
+    pub listed: bool,
+    /// The next entry to take.
+    pub next: usize,
+}
+
+/// Where a lemma's hypotheses are proved by their entries: the scope, what
+/// the step holds there, and the lemma and line a defect names.
+#[derive(Clone, Copy)]
+pub struct EntryAt<'e> {
+    pub scope: &'e Rpn,
+    /// What the step holds, which a hypothesis it supplies no fact for is
+    /// proved from (`Elaborator::names_unsupplied`).
+    pub held: &'e Facts,
+    pub label: &'e str,
+    pub line: usize,
 }
 
 /// A link of a chain of equalities or equivalences: ( scope -> from = to ),

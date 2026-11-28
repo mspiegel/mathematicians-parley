@@ -711,6 +711,26 @@ impl<'a> Elaborator<'a> {
         };
         let _ = &reads;
 
+        // The letters the claim leaves open are fixed by the record's
+        // entries first, where they apply (`bound_by_entries`).
+        let stated: Vec<Term> = sig
+            .essentials
+            .iter()
+            .map(|e| self.essential(e))
+            .chain(
+                antecedents
+                    .iter()
+                    .filter(|a| a.variable().is_none())
+                    .cloned(),
+            )
+            .collect();
+        // A letter a `with` target fills is the record's to say already.
+        let mut named = variables.clone();
+        named.extend(
+            seed.map(|s| s.keys().copied().collect::<Vars>())
+                .unwrap_or_default(),
+        );
+        let binding = self.bound_by_entries(label, &stated, binding, &named, scope);
         let fitted = self.fit_variables(VariablesAsked {
             label,
             sig: &sig,
@@ -1206,10 +1226,26 @@ impl<'a> Elaborator<'a> {
             Some(given) if where_ == *scope => known.with(given),
             _ => known.copy(),
         };
+        // The cited item's own lemma at the citation's scope proves each
+        // hypothesis by the entry the record pairs it with, and nothing is
+        // looked for (`metamath-hypotheses`, `lemma_entries`).
+        let line = step.map_or(0, |s| s.line);
+        let mut entries = self.lemma_entries(label, &where_);
         let mut asked_all = Vec::new();
         for e in &sig.essentials {
             let asked = self.essential(e).substitute(&binding);
-            asked_all.push(self.prove_essential(&asked, &where_, &offered)?);
+            asked_all.push(match entries.as_mut() {
+                Some(entries) => {
+                    let at = EntryAt {
+                        scope: &where_,
+                        held: &offered,
+                        label,
+                        line,
+                    };
+                    Built(self.essential_by_entry(&asked, entries, at)?)
+                }
+                None => self.prove_essential(&asked, &where_, &offered)?,
+            });
         }
         let mut essentials = Vec::new();
         for one in asked_all {
@@ -1233,7 +1269,22 @@ impl<'a> Elaborator<'a> {
         for (i, slot) in antecedents.iter().enumerate() {
             let asks = slot.substitute(&binding);
             let asks_rpn = self.rpn(&asks);
-            let mut is_scope = asks_rpn == where_;
+            // A formula the lemma asks, where the record's entries say what
+            // gives it; a deduction form's φ is the context, which they do
+            // not count.
+            // The cited sentence's own premise, where the citation reads it
+            // through its ↔ (the slot joined by ↔) or its "if", stands as an
+            // antecedent too, and is an entry only where the record pairs it
+            // with `premise` (`premise_given`).
+            let premise_next = entries
+                .as_ref()
+                .is_some_and(|e| e.asks.get(e.next) == Some(&Ask::Premise));
+            let read_through = self.is_sentence_premise(&asks_rpn)
+                || (joins[i] != Join::Implies && self.premise_read());
+            let by_entries = entries.is_some()
+                && slot.variable().is_none()
+                && (premise_next || !read_through);
+            let mut is_scope = asks_rpn == where_ && !by_entries;
             // Standing under a scope rests on every line it is made of. Where
             // the step does not name them all, as where a letter's membership
             // is said once and its line not cited, the formula is settled a
@@ -1296,6 +1347,18 @@ impl<'a> Elaborator<'a> {
             };
             let mut under = if is_scope {
                 Built(pf!(self.b; where_, "id"))
+            } else if let (true, Some(entries)) = (by_entries, entries.as_mut()) {
+                let held = match &self.hypotheses_given {
+                    Some(given) => known.with(given),
+                    None => known.copy(),
+                };
+                let at = EntryAt {
+                    scope: &where_,
+                    held: &held,
+                    label,
+                    line,
+                };
+                Built(self.antecedent_by_entries(&asks, entries, at)?)
             } else if let Some(p) = recorded {
                 Built(p)
             } else {
@@ -1338,6 +1401,18 @@ impl<'a> Elaborator<'a> {
             }
             let under = take!(under);
             proof = pf!(self.b; where_, x, y, under, proof, discharge(joins[i], first));
+        }
+        if let Some(entries) = entries.as_ref().filter(|e| e.listed) {
+            if entries.next != entries.asks.len() {
+                return Err(self.defect(
+                    line,
+                    format!(
+                        "{label} asks {} hypotheses, and the record's metamath-hypotheses lists {}",
+                        entries.next,
+                        entries.asks.len()
+                    ),
+                ));
+            }
         }
         if stood_under {
             // An antecedent that is the scope is supplied by standing under

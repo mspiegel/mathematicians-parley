@@ -277,15 +277,40 @@ before it, and takes none of its own: `gcd-integer`'s `as stated, part 1,
 part 2` reads `gcdcl`, then `gcddvds` twice. The checker refuses readings
 that take more or fewer lemmas than the record names.
 
-`metamath-hypotheses` lists the item's hypotheses, by label, in the order the
-lemma asks for them. Each `$e` hypothesis counts as one, and so does each
-hypothesis an antecedent joins: `fco`'s one antecedent joins g's type and
-f's. An antecedent that is one hypothesis as set.mm spells it counts once,
-however many facts set.mm writes it as: `gbetne0`'s "R is between S and T"
-is three facts joined, and one hypothesis. `composition-function`'s `fco`
-asks g's type before f's: `H2, H1`. A fact set.mm asks that the page never writes,
-such as a class being a set, a point being in ℂ, or ℂ where the item says ℝ,
-is not listed. The build supplies it (`ELABORATION.md`).
+`metamath-hypotheses` says, for each hypothesis the lemma asks, in the order
+it asks them, which of the item's hypotheses it stands for. Each `$e`
+hypothesis counts as one, and so does each hypothesis an antecedent joins:
+`fco`'s one antecedent joins g's type and f's. An antecedent that is one
+hypothesis as set.mm spells it counts once, however many facts set.mm writes
+it as: `gbetne0`'s "R is between S and T" is three facts joined, and one
+hypothesis. An entry names one item hypothesis by label, or several joined,
+`H1 H2 H3`, or is `none` or `premise`, and entries are separated by commas:
+`sum-extended`'s `fsump1` is `H1 H2 H3, H4, none`. A record whose
+`metamath-proof` names several lemmas heads each list with its lemma, the
+lists separated by semicolons, and a lemma not named asks the item's
+hypotheses one for one: `gcd`'s is `gcddvds: H1 H2; dvdslegcd: premise, H1,
+H2, none`. A record naming one lemma writes its list alone.
+
+- Several joined are one hypothesis as set.mm spells it: `fsump1` asks a, n
+  and n ≥ a as N ∈ ℤ≥M.
+- A lemma hypothesis may say its item hypothesis otherwise: read at the
+  lemma's own letter, as `fsump1` asks t(k) ∈ ℂ for each k in the range
+  where H4 says t : {a, …, n + 1} → ℝ, or in a wider number system, ℂ where
+  the item says ℝ. The build carries the item's to set.mm's wording by one
+  fixed lemma for each change (`ELABORATION.md`).
+- `none` is a hypothesis set.mm asks of its own that no item hypothesis
+  stands for: `fsump1`'s substitution `k = N + 1 → A = B`, a class being a
+  set, a point being in ℂ. The build supplies it.
+- `premise` is the cited sentence's own condition or letter, not a
+  hypothesis of the item: `C`'s `bcval2` asks k ∈ {0, …, n}, the "if" of
+  its second sentence, and is `H1, premise`; `gcd`'s `dvdslegcd` asks
+  e ∈ ℤ, the letter of its last. It is proved from what the checker records
+  as supplying the sentence's condition (`Cited::firsts`), by the same
+  changes as an item hypothesis.
+
+`composition-function`'s `fco` asks g's type before f's: `H2, H1`. Where each
+lemma hypothesis stands for one item hypothesis, in the item's order, the
+field is left out.
 
 The gate's restatement stage cites each item from its own hypotheses, read
 through both fields. A field that misstates its lemma fails there, at the

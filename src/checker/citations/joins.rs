@@ -1069,12 +1069,37 @@ pub(super) fn term_built(
     else {
         return false;
     };
-    let Some(system) = (codomain.notation() == NUMBER_SYSTEMS)
-        .then(|| System::of_sign(&codomain.text))
-        .flatten()
-    else {
-        return false;
+    let at = PointOfASet {
+        term,
+        letter,
+        domain,
+        codomain,
     };
+    rule_term_shown(&at, step, facts, known, library).is_some()
+}
+
+/// How a rule's term is in the codomain a function's type asks, its
+/// letter at a point of the domain, by the one membership rule
+/// (`methods::membership::shown`), from `facts`, what the citation is
+/// given: the codomain's system and the derivation. None where the
+/// codomain is no number system, the domain neither a number system nor a
+/// range, or the rule does not show it.
+pub(super) fn rule_term_shown(
+    at: &PointOfASet<'_>,
+    step: &Step,
+    facts: &[Node],
+    known: &Known,
+    library: &Library,
+) -> Option<(System, membership::Shown)> {
+    let PointOfASet {
+        term,
+        letter,
+        domain,
+        codomain,
+    } = *at;
+    let system = (codomain.notation() == NUMBER_SYSTEMS)
+        .then(|| System::of_sign(&codomain.text))
+        .flatten()?;
     let mut letters = super::super::library::introduced(known, step);
     let mut ranged = IndexMap::new();
     match (domain.notation(), domain.children.as_slice()) {
@@ -1095,12 +1120,21 @@ pub(super) fn term_built(
                 },
             );
         }
-        _ => return false,
+        _ => return None,
     }
+    // A fact naming the rule's letter speaks of the page's letter of that
+    // name, one point, and not of every point the rule is asked at:
+    // `Σ(k = 1 to n) 1/k ∈ ℝ` of the page's n says nothing of the rule
+    // n ↦ Σ(k = 1 to n) 1/k at the other points of ℕ.
+    let facts: Vec<Node> = facts
+        .iter()
+        .filter(|f| !f.names().iter().any(|n| n.as_str() == letter))
+        .cloned()
+        .collect();
     let mut typed = typed_in_scope(known, step);
     typed.extend(facts.iter().filter(|f| types_a_function(f)).cloned());
     let given = crate::methods::membership::Facts {
-        facts,
+        facts: &facts,
         letters,
         ranged,
         typed: &typed,
@@ -1108,5 +1142,5 @@ pub(super) fn term_built(
         targets: &library.targets,
         ctx: known.ctx,
     };
-    membership::holds(term, system, &given)
+    membership::shown(term, system, &given).map(|shown| (system, shown))
 }

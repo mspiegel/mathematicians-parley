@@ -2422,6 +2422,7 @@ $d f x y B $.
 $d x y F $.
 $d x D $.
 $d x S $.
+$d x y E $.
 
   gfvelima $p |- ( ( F : A --> B /\ S C_ A ) -> ( D e. ( F " S ) <-> E. x e. S D = ( F ` x ) ) ) $=
     ( wf wss wa cima wcel cv cfv wceq wrex wfn wb ffn fvelimab sylan eqcom
@@ -2474,6 +2475,11 @@ $d x S $.
   gfnfvima $p |- ( ( F : A --> B /\ S C_ A /\ D e. S ) -> ( F ` D ) e. ( F " S ) ) $=
     ( wf wfn wss wcel cfv cima ffn fnfvima syl3an1 )
     ABEFEAGDAHCDICEJEDKIABELADECMN $.
+
+  gsnunen $p |- ( ( A e. V /\ A. x e. A A. y e. A ( ( x u. { E } ) = ( y u. { E } ) -> x = y ) ) -> A ~~ ran ( x e. A |-> ( x u. { E } ) ) ) $=
+    ( cv csn cun wceq wi wral wcel cmpt crn wf1o cen wbr cvv wf1 vex snex
+    unex rgenw eqid uneq1 f1mpt mpbiran f1f1orn sylbir f1oeng sylan2 )
+    AFZDGZHZBFZUMHZIZULUOIZJZBCKZACKZCELCACUNMZNZVBOZCVCPQVACRVBSZVDVEUNRLZACKVAVFACULUMATDUAUBUCABCRUNUPVBVBUDULUOUMUEUFUGCRVBUHUICVCEVBUJUK $.
 
 $}
 

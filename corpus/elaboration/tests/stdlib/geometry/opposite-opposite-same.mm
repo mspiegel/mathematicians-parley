@@ -7,5 +7,5 @@ $[ stdlib/proved.mm $]
 
 ${
   tests.stdlib.geometry.opposite-opposite-same $p |- ( ( ( ( ( ( ( A e. CC /\ B e. CC ) /\ C e. CC ) /\ D e. CC ) /\ E e. CC ) /\ ( ( Im ` ( ( C - A ) / ( B - A ) ) ) x. ( Im ` ( ( D - A ) / ( B - A ) ) ) ) < 0 ) /\ ( ( Im ` ( ( D - A ) / ( B - A ) ) ) x. ( Im ` ( ( E - A ) / ( B - A ) ) ) ) < 0 ) -> 0 < ( ( Im ` ( ( C - A ) / ( B - A ) ) ) x. ( Im ` ( ( E - A ) / ( B - A ) ) ) ) ) $=
-    ( goppopp ) ABCDEF $.
+    ( cc wcel wa cmin co cdiv cim cfv cmul cc0 clt wbr simpl id syl simpr jca goppopp ) AFGZBFGZHZCFGZHZDFGZHZEFGZHZCAIJZBAIJZKJZLMZDAIJZUNKJZLMZNJZOPQZHZUSEAIJZUNKJZLMZNJZOPQZHZVHOUPVENJPQVHVBVGVHULVAVHUJUKVHUHUIVHUFUGVHUDUEVHVBUDVBVGRZVBULUDULVARZULUJUDUJUKRZUJUHUDUHUIRZUHUFUDUFUGRZUFUDUDUDUERUDSTTTTTTVHVBUEVIVBULUEVJULUJUEVKUJUHUEVLUHUFUEVMUDUEUATTTTTUBVHVBUGVIVBULUGVJULUJUGVKUJUHUGVLUFUGUATTTTUBVHVBUIVIVBULUIVJULUJUIVKUHUIUATTTUBVHVBUKVIVBULUKVJUJUKUATTUBVHVBVAVIULVAUATUBVBVGUAUBABCDEUCT $.
 $}

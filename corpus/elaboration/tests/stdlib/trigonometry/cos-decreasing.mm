@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.stdlib.trigonometry.cos-decreasing $p |- ( ( A e. ( 0 [,] _pi ) /\ B e. ( 0 [,] _pi ) ) -> ( A < B <-> ( cos ` B ) < ( cos ` A ) ) ) $=
-    ( cosord ) ABC $.
+    ( cc0 cpi cicc co wcel wa clt wbr ccos cfv wb simpl id syl simpr jca cosord ) ACDEFZGZBTGZHZUCABIJBKLAKLIJMUCUAUBUCUAUAUAUBNUAOPUAUBQRABSP $.
 $}

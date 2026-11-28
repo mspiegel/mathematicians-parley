@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.notations.divisibility.zero-does-not-divide-five $p |- -. 0 || 5 $=
-    ( cc0 c5 cdvds wbr wn wtru wceq cr wcel clt wa wne 0re a1i 5pos jca ltne syl neneqd cz wb 5nn0 nn0zi 0dvds mtbird mptru ) ABCDZEFUGBAGZFBAFAHIZABJDZKBALFUIUJUIFMNUJFONPABQRSFBTIZUGUHUAUKFBUBUCNBUDRUEUF $.
+    ( cc0 c5 cdvds wbr wn wtru wceq wne cr wcel clt wa 0re a1i 5pos jca ltne syl neneqd wb df-ne bicomd mpbid cz 5nn0 nn0zi 0dvds mtbird mptru ) ABCDZEFUJBAGZFBAHZUKEZFUMULFBAFAIJZABKDZLULFUNUOUNFMNUOFONPABQRSFULUMULUMTZFBAUAZNZUBUCURUCFBUDJZUJUKTUSFBUEUFNBUGRUHUI $.
 $}

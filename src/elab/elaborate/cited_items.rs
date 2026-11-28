@@ -50,9 +50,13 @@ impl<'a> Elaborator<'a> {
         let facts = &self.with_defined_types(step, record, scope, facts)?;
         // The facts the checker recorded as supplying the item's hypotheses,
         // which discharge the lemma's antecedents that are those hypotheses.
-        let given = self.recorded_hypotheses(step, scope, facts)?;
+        let recorded = self.recorded_hypotheses(step, scope, facts)?;
+        let items =
+            self.item_hypotheses(step, record, &labels, recorded.items, scope, facts)?;
+        let given = recorded.facts;
         let facts = &facts.with(&given);
         let kept = self.hypotheses_given.replace(given);
+        let kept_items = self.item_facts.replace(items);
         // The sentence obtained from, by the lemma the record pairs it with;
         // where the record names a witness the lemmas build together, as
         // they build it.
@@ -63,6 +67,7 @@ impl<'a> Elaborator<'a> {
             Err(e) => Err(e),
         };
         self.hypotheses_given = kept;
+        self.item_facts = kept_items;
         let assembled = found?;
         if !assembled.is_declined() {
             return Ok(assembled);

@@ -48,6 +48,7 @@ mundane theorem disjunctive-syllogism
   assume not Q                                                        (H2)
   then        P
   metamath-proof orel2
+  metamath-hypotheses H2, H1
   lean-proof h1.resolve_right h2
   note        The √2 pilot asked whether a school reader can check this on
               paper, and called it the acceptance test. Citing it puts the
@@ -58,6 +59,7 @@ mundane theorem disjunctive-syllogism-left
   assume not P                                                        (H2)
   then        Q
   metamath-proof orel1
+  metamath-hypotheses H2, H1
   lean-proof h1.resolve_left h2
   note        disjunctive-syllogism with the other side failing.
 
@@ -96,6 +98,7 @@ mundane theorem modus-ponens
   assume P                                                            (H2)
   then        Q
   metamath-proof mpd
+  metamath-hypotheses H2, H1
   lean-proof h1 h2
   note        An "if" used where what it asks holds: an induction over the k
               with k ≤ n has the hypothesis "if k ≤ n then …", and its step
@@ -124,6 +127,7 @@ mundane theorem iff-from-left
   assume P                                                            (H2)
   then        Q
   metamath-proof mpbid
+  metamath-hypotheses H2, H1
   note        Using an "if and only if" from its left side: the right holds
               where the left does.
   lean-proof  h1.mp h2
@@ -133,6 +137,7 @@ mundane theorem iff-from-right
   assume Q                                                            (H2)
   then        P
   metamath-proof mpbird
+  metamath-hypotheses H2, H1
   note        Using an "if and only if" from its right side: the left holds
               where the right does.
   lean-proof  by (simp_all; done)
@@ -142,5 +147,6 @@ mundane theorem iff-not-from-right
   assume not Q                                                        (H2)
   then        not P
   metamath-proof mtbird
+  metamath-hypotheses H2, H1
   note        The same where the right side fails: then so does the left.
   lean-proof  by exact fun hp => h2 (h1.mp hp)

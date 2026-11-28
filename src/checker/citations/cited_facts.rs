@@ -3,7 +3,7 @@
 use std::ptr;
 
 use super::*;
-use crate::checker::record::{BodyPart, ChainTerms, MetTrees};
+use crate::checker::record::{BodyPart, ChainTerms, MetTrees, Pointwise};
 use crate::matching::{Definitions, Meeting};
 use crate::methods::membership;
 use crate::{citing, matching};
@@ -1753,7 +1753,14 @@ pub(super) fn supplied_at(
                 Some(f) if !alike(&f, &at_values, ctx, &none, &none) => f,
                 _ => at_values,
             };
-            let by = suppliers.by(&fact);
+            let by = match suppliers.by(&fact) {
+                SuppliedBy::Unstated => {
+                    let typed_at = substitute_apart(&want, binding, ctx);
+                    rule_typed(&typed_at, step, known, library)
+                        .map_or(SuppliedBy::Unstated, SuppliedBy::Pointwise)
+                }
+                by => by,
+            };
             // The hypothesis as the citation asks it, a property given read
             // as its body where it is applied (`filled`), as a conclusion's
             // meeting reads it, met with the line as the line writes it.
@@ -1781,6 +1788,74 @@ pub(super) fn supplied_at(
             }
         })
         .collect()
+}
+
+/// Why a function's type the citation's values give as a rule holds,
+/// `t : {1, …, n + 1} → ℝ` of b ↦ 1/2^(b!): the rule's term in the
+/// codomain at its letter, put in the domain, by the one membership rule
+/// (`rule_term_shown`), from the facts the step reads out. None for any
+/// other fact, or where the rule does not show it, as where its term
+/// divides by its letter and a line must say it (`terms_unsaid`).
+fn rule_typed(
+    fact: &Node,
+    step: &Step,
+    known: &Known,
+    library: &Library,
+) -> Option<Pointwise> {
+    let (FUNCTION_TYPE, [rule, domain, codomain]) =
+        (fact.notation(), fact.children.as_slice())
+    else {
+        return None;
+    };
+    if rule.notation() != PROPERTY_OF {
+        return None;
+    }
+    let [term] = rule.children.as_slice() else {
+        return None;
+    };
+    let at = PointOfASet {
+        term,
+        letter: &rule.text,
+        domain,
+        codomain,
+    };
+    // The rule's term from the lines the step cites and its requires lines,
+    // which a backend holds at the step, besides numerals, the letter in its
+    // domain and the types in scope: a fact the checker works out is no
+    // line a backend can name.
+    let lines = cited_line_facts(step, known);
+    let (system, shown) = rule_term_shown(&at, step, &lines, known, library)?;
+    Some(Pointwise {
+        letter: rule.text.to_string(),
+        term: term.clone(),
+        domain: domain.clone(),
+        system,
+        shown,
+    })
+}
+
+/// What the lines a step cites write, the step's and its requires lines',
+/// and the requires lines themselves, as written: the facts a backend holds
+/// at the step (`library::sums_said_once` reads the same).
+fn cited_line_facts(step: &Step, known: &Known) -> Vec<Node> {
+    let scope = known.scope(step);
+    let mut out: Vec<Node> = step
+        .requires
+        .iter()
+        .flat_map(|r| r.fact.sentences())
+        .filter_map(|s| known.read_as_written(&s))
+        .collect();
+    let refs = step
+        .just
+        .refs
+        .iter()
+        .chain(step.requires.iter().flat_map(|r| r.refs()));
+    for r in refs {
+        if let Some(stated) = scope.get(r) {
+            out.extend(known.writes(stated, &known.citing_step(step)));
+        }
+    }
+    out
 }
 
 /// The values a citation supplies a hypothesis at, where it is a "there

@@ -163,7 +163,7 @@ pub fn check_database(report: &mut Report, records: &[Record]) {
                     format!("{} {}: {why}", r.header(), r.name),
                 );
             }
-            if let Err(why) = r.metamath_hypotheses() {
+            if let Err(why) = r.metamath_lists() {
                 report.say(
                     &r.path,
                     r.lines.get(METAMATH_HYPOTHESES).copied().unwrap_or(r.line),

@@ -744,8 +744,27 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
         depth: i32,
     ) -> Checked<Option<Proof>> {
-        let Some(head) = wanted.label() else {
+        let Some(row) = self.phrasing_row(wanted) else {
             return Ok(None);
+        };
+        self.fits(row.lemma, wanted, scope, facts, depth, row.backwards)
+    }
+
+    /// The first row of `rules::PHRASINGS` for `wanted`'s shape
+    /// (`phrasing_rows`). None where no row names it.
+    pub(super) fn phrasing_row(
+        &self,
+        wanted: &Term,
+    ) -> Option<&'static rules::Phrasing> {
+        self.phrasing_rows(wanted).into_iter().next()
+    }
+
+    /// Each row of `rules::PHRASINGS` that names a lemma for `wanted`'s
+    /// shape, in the table's order: its head, the set or the side it keys
+    /// by, the argument of a set applied, and what a member applies.
+    pub(super) fn phrasing_rows(&self, wanted: &Term) -> Vec<&'static rules::Phrasing> {
+        let Some(head) = wanted.label() else {
+            return Vec::new();
         };
         // The set's head, and for a function applied, ℤ≥ at 1, the
         // function's name with the argument beside it.
@@ -791,16 +810,15 @@ impl<'a> Elaborator<'a> {
             },
             _ => None,
         };
-        let row = rules::PHRASINGS.iter().find(|row| {
-            row.wants == head
-                && row.set.is_none_or(|s| set.as_deref() == Some(s))
-                && row.at.is_none_or(|a| at.as_deref() == Some(a))
-                && row.member.is_none_or(|m| member.as_deref() == Some(m))
-        });
-        let Some(row) = row else {
-            return Ok(None);
-        };
-        self.fits(row.lemma, wanted, scope, facts, depth, row.backwards)
+        rules::PHRASINGS
+            .iter()
+            .filter(|row| {
+                row.wants == head
+                    && row.set.is_none_or(|s| set.as_deref() == Some(s))
+                    && row.at.is_none_or(|a| at.as_deref() == Some(a))
+                    && row.member.is_none_or(|m| member.as_deref() == Some(m))
+            })
+            .collect()
     }
 
     /// The key a set applied to an argument gives `rephrased`: the name of

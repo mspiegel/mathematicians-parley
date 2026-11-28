@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.stdlib.reasoning.iff-both-false $p |- ( ( ( A e. RR /\ -. A = 0 ) /\ -. A < 0 ) -> ( A = 0 <-> A < 0 ) ) $=
-    ( cr wcel cc0 wceq wn wa clt wbr simpl simpr syl 2falsed ) ABCZADEZFZGZADHIZFZGZORTQPQSJNPKLQSKM $.
+    ( cr wcel cc0 wceq wn wa clt wbr wne simpl simpr syl wb df-ne a1i bicomd mpbid 2falsed ) ABCZADEZFZGZADHIZFZGZUAUDUFADJZUBUFUBUGUFUCUBUCUEKTUBLMUFUGUBUGUBNZUFADOZPZQRUJRUCUELS $.
 $}

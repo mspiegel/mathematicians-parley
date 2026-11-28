@@ -74,6 +74,7 @@ mundane theorem not-both
   assume n is even                                                    (H2)
   then        n is not odd
   metamath-proof metamath-bridges/parity/gnotboth
+  metamath-hypotheses H2
   lean-proof Int.not_odd_iff_even.mpr h2
   note        "n is odd" says not 2 ∥ n, which H2 denies.
 
@@ -145,6 +146,7 @@ mundane theorem even-product
   let x ∈ ℤ                                                           (H3)
   then        a·x is even
   metamath-proof dvdsmultr1 with K := 2
+  metamath-hypotheses none, H1, H3, H2
   lean-proof h2.mul_right x
   note        An even number times any integer is even:
               mun:stdlib/divisibility/divides-multiple at 2, said in the
@@ -155,6 +157,7 @@ mundane theorem even-product-factor
   let b ∈ ℤ                                                           (H2)
   then        a·b is even ↔ a is even or b is even
   metamath-proof euclemma with P := 2
+  metamath-hypotheses none, H1, H2
   lean-proof Int.even_mul
   note        thm:stdlib/divisibility/prime-divides-product at 2, said in
               the words even and odd use. An odd factor of an even product
@@ -167,6 +170,7 @@ theorem prime-divides-product
   let n ∈ ℤ                                                           (H4)
   then        p divides m·n ↔ p divides m or p divides n
   metamath-proof euclemma
+  metamath-hypotheses H2, H3, H4
   note        Euclid's lemma. `proofs/setmm/prime-divides-product.proof`
               proves it as its own exercise (DATABASE.md).
   lean-proof  lean-bridges/divisibility/prime-divides-product
@@ -178,6 +182,7 @@ theorem prime-divides-power
   let n ∈ ℕ                                                           (H4)
   then        p divides a^n ↔ p divides a
   metamath-proof prmdvdsexp
+  metamath-hypotheses H2, H3, H4
   note        Euclid's lemma over the n factors of a^n.
   lean-proof  by lift p to ℕ using h1.le; simp only [Int.toNat_natCast] at h2; exact ⟨fun h => Int.Prime.dvd_pow' h2 h, fun h => dvd_pow h (by omega)⟩
 
@@ -225,6 +230,7 @@ definition gcd
               For all e ∈ ℕ, if e divides a and e divides b then
               e ≤ gcd(a, b).
   metamath-proof gcdnncl, gcddvds, dvdslegcd
+  metamath-hypotheses dvdslegcd: premise, H1, H2, H1
   metamath-reads as stated, part 1, part 2, as stated
   lean-proof  lean-bridges/divisibility/gcd-1 ; Int.gcd_dvd_left a b ; Int.gcd_dvd_right a b ; lean-bridges/divisibility/gcd-4
   lean-builds ℤ, ℤ → ℕ: Int.gcd _1 _2
@@ -246,6 +252,7 @@ definition lcm
               For all k ∈ ℤ, if a divides k and b divides k then
               lcm(a, b) divides k.
   metamath-proof lcmcl, dvdslcm, lcmdvds
+  metamath-hypotheses lcmdvds: premise, H1, H2
   metamath-reads as stated, part 1, part 2, as stated
   lean-proof  lean-bridges/divisibility/lcm-1 ; Int.dvd_lcm_left a b ; Int.dvd_lcm_right a b ; lean-bridges/divisibility/lcm-4
   note        As gcd: four sentences from three lemmas, dvdslcm saying the
@@ -265,6 +272,7 @@ theorem prime-factor
   assume m > 1                                                        (H2)
   then        there is p ∈ ℕ with p is prime and p divides m
   metamath-proof exprmfct
+  metamath-hypotheses H1 H2
   note        No target, so an elaborator states this and lists it. exprmfct
               says E. p e. Prime p || N, putting primality in the domain; this
               quantifies over ℕ and says it in the body, which is how a reader
@@ -310,6 +318,7 @@ mundane theorem divides-combination
   assume e divides b                                                  (H7)
   then        e divides a·x + b·y
   metamath-proof dvds2ln with K := e, I := x, M := a, J := y, N := b
+  metamath-hypotheses H4, H5, H1, H2, H3, H6, H7
   metamath-reads factors swapped
   lean-proof dvd_add (Dvd.dvd.mul_right h6 x) (Dvd.dvd.mul_right h7 y)
 
@@ -517,6 +526,7 @@ mundane theorem prime-nat
   assume p is prime                                                   (H2)
   then        p ∈ ℕ
   metamath-proof prmnn
+  metamath-hypotheses H2
   lean-proof  lean-bridges/divisibility/prime-nat
 
 mundane theorem two-prime
@@ -531,6 +541,7 @@ mundane theorem prime-coprime
   assume not (p divides a)                                            (H4)
   then        gcd(p, a) = 1
   metamath-proof coprm
+  metamath-hypotheses H2, H3, H4
   metamath-reads right side
   note        A prime shares a factor with a only by dividing it, since its
               only divisors are 1 and itself.
@@ -564,6 +575,7 @@ theorem sigma-multiplicative
   assume gcd(m, n) = 1                                                (H3)
   then        σ(m·n) = σ(m)·σ(n)
   metamath-proof sgmmul with A := 1
+  metamath-hypotheses none, H1, H2, H3
   lean-proof  by lift m to ℕ using h1.le; lift n to ℕ using h2.le; rw [← Nat.cast_mul]; simp only [Int.toNat_natCast]; have hc : Nat.Coprime m n := (by have h := h3; rw [Int.gcd_natCast_natCast] at h; exact_mod_cast h); exact_mod_cast ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime hc
 
 theorem sigma-prime
@@ -571,6 +583,7 @@ theorem sigma-prime
   assume p is prime                                                   (H2)
   then        σ(p) = p + 1
   metamath-proof 1sgmprm
+  metamath-hypotheses H2
   lean-proof  by lift p to ℕ using h1.le; simp only [Int.toNat_natCast] at h2 ⊢; have h := ArithmeticFunction.sigma_one_apply_prime_pow h2 (i := 1); rw [pow_one] at h; rw [h]; push_cast [Finset.sum_range_succ]; ring
 
 theorem sigma-prime-power
@@ -579,6 +592,7 @@ theorem sigma-prime-power
   let k ∈ ℕ₀                                                          (H3)
   then        σ(p^k) = Σ(j = 0 to k) p^j
   metamath-proof metamath-bridges/divisors/g1sgmppw
+  metamath-hypotheses H2, H3
   note        The divisors of p^k are 1, p, …, p^k, so their sum is a
               geometric series.
   lean-proof  by lift p to ℕ using h1.le; lift k to ℕ using h3; rw [← Nat.cast_pow]; simp only [Int.toNat_natCast] at h2 ⊢; rw [ArithmeticFunction.sigma_one_apply_prime_pow h2]; push_cast; rw [(show Finset.Icc (0 : ℤ) (k : ℤ) = (Finset.range (k + 1)).map ⟨fun i : ℕ => (i : ℤ), Nat.cast_injective⟩ by ext j; simp only [Finset.mem_Icc, Finset.mem_map, Finset.mem_range, Function.Embedding.coeFn_mk]; constructor; (rintro ⟨h0, hk⟩; exact ⟨j.toNat, by omega, by omega⟩); (rintro ⟨i, hi, rfl⟩; omega))]; simp
@@ -587,6 +601,7 @@ mundane theorem sigma-nat
   let n ∈ ℕ                                                           (H1)
   then        σ(n) ∈ ℕ
   metamath-proof sgmnncl with A := 1
+  metamath-hypotheses none, H1
   lean-proof  by (simp_all; done)
 
 mundane theorem sigma-part
@@ -637,6 +652,7 @@ theorem phi-prime
   assume p is prime                                                   (H2)
   then        φ(p) = p − 1
   metamath-proof phiprm
+  metamath-hypotheses H2
   note        Below a prime p, only 0 shares a factor with p, so p − 1 of
               the p remainders are counted.
   lean-proof  by lift p to ℕ using h1.le; simp only [Int.toNat_natCast] at h2 ⊢; rw [Nat.totient_prime h2]; push_cast [Nat.cast_sub h2.one_le]; ring

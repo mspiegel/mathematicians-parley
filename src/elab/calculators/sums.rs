@@ -7,7 +7,7 @@ use super::*;
 impl<'a> Elaborator<'a> {
     /// The scope widened by one member of `over`, and the facts with what
     /// that membership says laid beside it.
-    pub(super) fn fixed(
+    pub(in crate::elab) fn fixed(
         &mut self,
         scope: &Rpn,
         known: &Facts,

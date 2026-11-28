@@ -68,6 +68,7 @@ mundane theorem closed-within-open
   let q ∈ (a, b)                                                      (H4)
   then        [p, q] ⊆ (a, b)
   metamath-proof iccssioo2
+  metamath-hypotheses H3, H4
   note        The closed interval between two points of (a, b) lies in it, as
               the mean value theorem asks of an interval inside a function's
               open domain.
@@ -147,6 +148,7 @@ definition series-sum
   assume Σ(k = 1 to n) t(k) → L as n → ∞                              (H3)
   then        Σ(k = 1 to ∞) t(k) = L
   metamath-proof metamath-bridges/series/sersumlim
+  metamath-hypotheses H1, H3
   note        The value of a series is the limit of its partial sums, which
               is how a textbook defines it. set.mm defines an infinite sum
               through a sequence of its own, and `sersumlim` is the join,
@@ -159,6 +161,7 @@ definition series-sum-from-zero
   assume Σ(k = 0 to n) t(k) → L as n → ∞                              (H3)
   then        Σ(k = 0 to ∞) t(k) = L
   metamath-proof metamath-bridges/series/sersumlim0
+  metamath-hypotheses H1, H3
   note        series-sum, for a series whose first term is the 0th, as
               1 − 1/3 + 1/5 − … is written.
   lean-proof  lean-bridges/calculus/series-sum-from-zero
@@ -169,6 +172,7 @@ axiom completeness
   assume there is u ∈ ℝ with u is an upper bound of S                 (H3)
   then        there is c ∈ ℝ with c is a least upper bound of S
   metamath-proof suprcl, suprub, suprleub with c := sup S
+  metamath-hypotheses suprleub: H1, H2, H3, premise; suprub: H1, H2, H3, premise
   metamath-reads witness
   note        The least upper bound is set.mm's supremum, and each thing the
               page asks of it is a lemma: that it is real, that nothing in S
@@ -250,6 +254,7 @@ mundane theorem derivative-real-on
   let x ∈ U                                                           (H5)
   then        f′(x) ∈ ℝ
   metamath-proof metamath-bridges/calculus/gdvrepart with D := D, U := U
+  metamath-hypotheses H1, H3, H4, H5
   note        derivative-real, for a function on any set of reals.
   lean-proof  by (simp_all; done)
 
@@ -343,6 +348,7 @@ mundane theorem continuous-on-part
   assume f is continuous on D                                         (H4)
   then        f is continuous on S
   metamath-proof metamath-bridges/calculus/gcncfpart
+  metamath-hypotheses H2, H3, H4
   note        A function continuous on a set is continuous on any part of
               it, as the mean value theorem asks of f on [c, x] inside its
               domain.
@@ -378,6 +384,7 @@ mundane theorem differentiable-on-part
   assume f is differentiable on U                                     (H5)
   then        f is differentiable on S
   metamath-proof sstr
+  metamath-hypotheses H3, H5
   note        Differentiable on U says f′ is defined at every point of U, so
               at every point of a part of U.
   lean-proof  fun x hx => h4 x (h3 hx)
@@ -395,6 +402,7 @@ mundane theorem derivative-local
   then        F is differentiable on U.
               For all x ∈ U, F′(x) = f′(x).
   metamath-proof metamath-bridges/calculus/gdvloc, metamath-bridges/calculus/gdvlocv with D := D, E := E, F := f
+  metamath-hypotheses gdvlocv: H1, H2, H3, H4, H5, H6, H7, H8
   note        A derivative at a point sees only the function near it, so two
               functions equal on an open set have one derivative there: each
               restricted to U has its derivative restricted to U (dvres), U
@@ -432,6 +440,7 @@ theorem derivative-sum
   then        F is differentiable on U.
               For all x ∈ U, F′(x) = f′(x) + g′(x).
   metamath-proof metamath-bridges/calculus/gdvadd, metamath-bridges/calculus/gdvaddv with D := D, F := f, G := g
+  metamath-hypotheses gdvadd: H1, H3, H4, H5, H6, H7, H8; gdvaddv: H1, H3, H4, H5, H6, H7, H8
   note        One target to a sentence, as completeness has. A sum is
               differentiable at each point both its parts are, so U may be any
               set: (a, b) inside [a, b], or ℝ itself.
@@ -449,6 +458,7 @@ theorem derivative-difference
   then        F is differentiable on U.
               For all x ∈ U, F′(x) = f′(x) − g′(x).
   metamath-proof metamath-bridges/calculus/gdvdif, metamath-bridges/calculus/gdvdifv with D := D, F := f, G := g
+  metamath-hypotheses gdvdif: H1, H3, H4, H5, H6, H7, H8; gdvdifv: H1, H3, H4, H5, H6, H7, H8
   note        As derivative-sum, at each point both parts are differentiable.
               set.mm has no rule for a difference at a point; f − g is
               f + (−1)·g (ofnegsub), and the constant −1 has derivative 0
@@ -509,6 +519,7 @@ theorem derivative-scaled
   then        F is differentiable on U.
               For all x ∈ U, F′(x) = c·f′(x).
   metamath-proof metamath-bridges/calculus/gdvmulc, metamath-bridges/calculus/gdvmulcv with D := D, C := c, F := f
+  metamath-hypotheses gdvmulc: H1, H3, H4, H5, H6, H7; gdvmulcv: H1, H3, H4, H5, H6, H7
   note        As derivative-sum, at each point f is differentiable.
   lean-proof  fun x hx => ⟨(h5 x hx).1, ((h5 x hx).2.const_mul c).congr_of_eventuallyEq (Filter.eventually_of_mem (h5 x hx).1 (fun y hy => h4 y hy))⟩ ; fun x hx => by rw [Filter.EventuallyEq.deriv_eq (Filter.eventually_of_mem (h5 x hx).1 (fun y hy => h4 y hy))]; exact deriv_const_mul c (h5 x hx).2
 

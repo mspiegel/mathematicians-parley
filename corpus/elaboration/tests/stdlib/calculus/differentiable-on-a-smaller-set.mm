@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.stdlib.calculus.differentiable-on-a-smaller-set $p |- ( ( ( ( ( A e. ~P RR /\ B : A --> RR ) /\ C e. ~P A ) /\ D e. ~P C ) /\ C C_ dom ( RR _D B ) ) -> D C_ dom ( RR _D B ) ) $=
-    ( cr cpw wcel wf wa cdv co cdm wss simpl simpr syl elpwi jca sstr ) AEFZGZAEBHZIZCAFZGZIZDCFZGZIZCEBJKZLZMZIZDCMZULIDUKMUMUNULUMUHUNUMUIUHUIULNUFUHOPDCQPUIULORDCUKSP $.
+    ( cr cpw wcel wf wa cdv co cdm wss simpl simpr syl wi elpwi a1i mpd jca sstr ) AEFZGZAEBHZIZCAFZGZIZDCFZGZIZCEBJKZLZMZIZDCMZUOIDUNMUPUQUOUPUKUQUPULUKULUONUIUKOPUKUQQUPDCRSTULUOOUADCUNUBP $.
 $}

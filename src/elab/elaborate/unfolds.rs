@@ -5,15 +5,30 @@ use std::slice;
 use super::running::Folded;
 use super::*;
 use crate::checker::record::{
-    First, HeldByLines, InDomain, Shown, ShownPart, Supplied, Unfolded,
+    First, HeldByLines, InDomain, Pointwise, Shown, ShownPart, Supplied, Unfolded,
 };
 use crate::citing::{HypothesisAt, Implication};
 use crate::corpus::records::LemmaReading;
+use crate::elab::matcher::{ItemFact, RecordedHypotheses};
 use crate::elab::provenance::MEMBERSHIP as SAID_ONCE;
 use crate::elab::tables::Row;
-use crate::matching::{standard, Meeting, Tree};
+use crate::formula::{page, Sort};
+use crate::matching::{standard, substitute_apart_by, Meeting, Tree};
 use crate::notations::{FOR_ALL, PROPERTY_OF};
 use crate::rules::System;
+
+/// A cited function's type whose function is a rule, as set.mm asks it
+/// both ways (`Elaborator::derived_membership_of_rule`).
+pub(in crate::elab) struct RuleTyped {
+    /// A. x e. D e e. S: the rule's term at every point of the domain.
+    pub each: Rpn,
+    /// Its proof under the scope.
+    pub every: Proof,
+    /// ( x e. D |-> e ) : D --> S: the rule as a map.
+    pub map_type: Rpn,
+    /// Its proof under the scope.
+    pub typed: Proof,
+}
 
 /// One part of a definition's right side as the page reads it, shown as
 /// the checker recorded it (`unfolded_proof`).
@@ -772,6 +787,101 @@ impl<'a> Elaborator<'a> {
         self.written_out_carried(&member, made, wanted, scope, facts)
     }
 
+    /// A cited function's type whose function the citation's values give
+    /// as a rule (`SuppliedBy::Pointwise`), read both ways set.mm asks it:
+    /// ( scope -> A. x e. D e e. S ), its term in S at each x in D, each by
+    /// the derivation the checker recorded (`derived_membership_as`), the
+    /// letter put in D as a sum's index is (`fixed`); and the rule as a map,
+    /// ( scope -> ( x e. D |-> e ) : D --> S ), by `fmptd`. None where the
+    /// record's derivation does not build.
+    pub(in crate::elab) fn derived_membership_of_rule(
+        &mut self,
+        step: &Step,
+        rule: &Pointwise,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<RuleTyped>> {
+        let sort = rule
+            .term
+            .walk()
+            .into_iter()
+            .find(|n| n.is_name() && n.text == rule.letter)
+            .map(|n| n.sort.clone())
+            .or_else(|| rule.domain.sort.held())
+            .unwrap_or_else(Sort::unknown);
+        // The map binds a letter of its own, apart from every letter the
+        // step holds, the domain and the term write, as `rule_as_map`'s does.
+        let used: BTreeSet<String> = rule
+            .term
+            .names()
+            .into_iter()
+            .chain(rule.domain.names())
+            .chain(self.names.keys().cloned())
+            .collect();
+        let Some(fresh) = MAP_LETTERS.iter().find(|l| !used.contains(**l)) else {
+            return Ok(None);
+        };
+        let letter = Node::name(sort, fresh);
+        let mut put = NodeBinding::new();
+        put.insert(rule.letter.as_str().into(), letter.clone());
+        let term = substitute_apart_by(&rule.term, &put, &self.g.binders());
+        let Some(map_node) = page::made_as(
+            self.g,
+            "the map sending _ ∈ _ to _",
+            vec![letter, rule.domain.clone(), term],
+        ) else {
+            return Ok(None);
+        };
+        let map = self.term(&map_node)?;
+        let made = self.to_term(&map);
+        let (Some("cmpt"), [x, domain, body]) = (made.label(), made.children()) else {
+            return Ok(None);
+        };
+        let (x, domain, body) = (x.clone(), domain.clone(), body.clone());
+        let codomain = t!(rule.system.label());
+        // The term at the letter, the letter put in the domain as a sum's
+        // index is (`fixed`, the range's systems among its facts), and named
+        // as the map's own letter while its derivation is read.
+        self.in_family += 1;
+        let each = self.frames_kept(|me| {
+            let (inner, lifted) = me.fixed(scope, facts, &x, &domain)?;
+            let said = me.rpn(&body);
+            me.names_kept(|me| {
+                me.names.insert(rule.letter.clone(), t!(me.rpn(&x), "cv"));
+                me.derived_membership_as(
+                    Some(step),
+                    &said,
+                    rule.system,
+                    &rule.shown,
+                    &inner,
+                    &lifted,
+                )
+            })
+        });
+        self.in_family -= 1;
+        let Some(each) = each? else {
+            return Ok(None);
+        };
+        let (x, domain, body) = (self.rpn(&x), self.rpn(&domain), self.rpn(&body));
+        let every = self.b.ap(
+            "ralrimiva",
+            &binds! {"ph" => scope, "ps" => t!(body, codomain, "wcel"), "x" => &x, "A" => &domain},
+            &[&each],
+        );
+        let named = pf!(self.b; map, "eqid");
+        let typed = self.b.ap(
+            "fmptd",
+            &binds! {"ph" => scope, "x" => &x, "A" => &domain, "B" => &body, "C" => &codomain, "F" => &map},
+            &[&each, &named],
+        );
+        Ok(Some(RuleTyped {
+            each: t!(t!(body, codomain, "wcel"), x, domain, "wral"),
+            every,
+            map_type: t!(domain, codomain, map, "wf"),
+            typed,
+        }))
+    }
+
     /// ( scope -> term ∈ system ) by its derivation as the one membership
     /// rule gives it (`Shown`): a line it names stated, carried up to
     /// `system`; an equation it names with its other side by that side's
@@ -1321,6 +1431,30 @@ impl<'a> Elaborator<'a> {
                 .and_then(Route::built)),
             SuppliedBy::Bound { .. } => self.held(facts, wanted, scope),
             SuppliedBy::Identity(met) => self.identity_proof(wanted, met, scope, facts),
+            SuppliedBy::Pointwise(rule) => {
+                let Some(read) =
+                    self.derived_membership_of_rule(step, rule, scope, facts)?
+                else {
+                    return Ok(None);
+                };
+                if *wanted == read.each {
+                    return Ok(Some(read.every));
+                }
+                if *wanted == read.map_type {
+                    return Ok(Some(read.typed));
+                }
+                // The map over another letter, the one the step writes
+                // (`renaming`).
+                let (made, want) = (self.to_term(&read.map_type), self.to_term(wanted));
+                let Some(iff) = self.renaming(&made, &want)? else {
+                    return Ok(None);
+                };
+                let tied =
+                    pf!(self.b; t!(read.map_type, wanted, "wb"), scope, iff, "a1i");
+                Ok(Some(
+                    pf!(self.b; scope, read.map_type, wanted, read.typed, tied, "mpbid"),
+                ))
+            }
             SuppliedBy::Unstated => Ok(self
                 .settle_or_bare(&self.to_term(wanted), scope, facts)?
                 .built()),
@@ -1688,16 +1822,21 @@ impl<'a> Elaborator<'a> {
     /// as supplying it (`Cited::supplied`, `supplied_proof`), carried to the
     /// hypothesis the way the record says the two met (`Supplied::meeting`).
     /// Only a fact a line or a requires line writes is among them, and not
-    /// one what the record names does not give.
+    /// one what the record names does not give. Each is also kept by its
+    /// place among the item's hypotheses (`RecordedHypotheses::items`).
     pub(in crate::elab) fn recorded_hypotheses(
         &mut self,
         step: &Step,
         scope: &Rpn,
         facts: &Facts,
-    ) -> Checked<Facts> {
+    ) -> Checked<RecordedHypotheses> {
         let given = Facts::new();
+        let mut items: Vec<ItemFact> = Vec::new();
         let Some(cited) = self.citation_read(step).cloned() else {
-            return Ok(given);
+            return Ok(RecordedHypotheses {
+                facts: given,
+                items,
+            });
         };
         // The values the checker read each hypothesis at, the citation's
         // own pairs among them (`citations::with_seed`).
@@ -1726,6 +1865,33 @@ impl<'a> Elaborator<'a> {
             // which stands for no term alone, says nothing at the values
             // (`citing::asked`).
             if supplied.at.is_some_and(|at| typed.contains(&at)) {
+                // A type whose function the citation's values give as a rule
+                // is its term at every point of the domain, by the derivation
+                // the checker recorded (`SuppliedBy::Pointwise`): what a
+                // lemma asks of the values, under its own letter or at a
+                // point; and the rule as a map, held for a lemma asking the
+                // type.
+                if let SuppliedBy::Pointwise(rule) = &supplied.by {
+                    let made =
+                        self.derived_membership_of_rule(step, rule, scope, facts)?;
+                    // Both are the item's hypothesis: the "for all" first, which
+                    // an entry naming it takes (`by_entry`).
+                    if let (Some(read), Some(at)) = (made, supplied.at) {
+                        items.push(ItemFact {
+                            place: at.line,
+                            said: read.each.clone(),
+                            proof: read.every.clone(),
+                        });
+                        items.push(ItemFact {
+                            place: at.line,
+                            said: read.map_type.clone(),
+                            proof: read.typed.clone(),
+                        });
+                        self.know(&given, read.each, read.every);
+                        self.know(&given, read.map_type, read.typed);
+                    }
+                    continue;
+                }
                 let unfixed = supplied.want.names().iter().any(|n| {
                     let fixed = binding
                         .get(n.as_str())
@@ -1737,6 +1903,13 @@ impl<'a> Elaborator<'a> {
                 }
                 let wanted = self.term(&node)?;
                 if let Some(proof) = self.held(facts, &wanted, scope)? {
+                    if let Some(at) = supplied.at {
+                        items.push(ItemFact {
+                            place: at.line,
+                            said: wanted.clone(),
+                            proof: proof.clone(),
+                        });
+                    }
                     self.know(&given, wanted, proof);
                 }
                 continue;
@@ -1768,9 +1941,19 @@ impl<'a> Elaborator<'a> {
                     ),
                 ));
             };
+            if let Some(at) = supplied.at {
+                items.push(ItemFact {
+                    place: at.line,
+                    said: wanted.clone(),
+                    proof: proof.clone(),
+                });
+            }
             self.know(&given, wanted, proof);
         }
-        Ok(given)
+        Ok(RecordedHypotheses {
+            facts: given,
+            items,
+        })
     }
 
     /// The fact the checker recorded as supplied by `by`, as the line says

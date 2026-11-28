@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.stdlib.logarithms.ln-nonzero $p |- ( ( ( A e. RR /\ 0 < A ) /\ -. A = 1 ) -> -. ( log ` A ) = 0 ) $=
-    ( cr wcel cc0 clt wbr wa c1 wceq wn clog cfv wne crp simpl id syl simpr jca elrp sylibr neqcomd wb df-ne a1i eqcom notbid bitrd bicomd mpbid logne0 ) ABCZDAEFZGZAHIZJZGZAKLZDMZURDIZJZUQANCZAHMZGUSUQVBVCUQUNVBUQULUMUQUNULUNUPOZUNULULULUMOULPQQUQUNUMVDULUMRQSATUAUQHAIZJZVCUQAHUNUPRUBUQVCVFUQVCUPVFVCUPUCUQAHUDUEUQUOVEUOVEUCUQAHUFUEUGUHUIUJSAUKQUSVAUCUQURDUDUEUJ $.
+    ( cr wcel cc0 clt wbr wa c1 wceq wn clog cfv wne crp simpl id syl simpr jca wb elrp a1i mpbird df-ne logne0 mpbid ) ABCZDAEFZGZAHIZJZGZAKLZDMZUMDIZJZULANCZAHMZGUNULUQURULUQUIULUGUHULUIUGUIUKOZUIUGUGUGUHOUGPQQULUIUHUSUGUHRQSUQUITULAUAUBUCULURUKUIUKRURUKTULAHUDUBUCSAUEQUNUPTULUMDUDUBUF $.
 $}
