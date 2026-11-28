@@ -73,6 +73,7 @@ axiom separation
   let P be a property of the elements of X                            (H3)
   then        {t ∈ X : P(t)} exists
   metamath-proof rabexg
+  metamath-hypotheses H2
   note        The members of a collection that exists with a property make
               one that exists. A property is not a thing, so this is one
               axiom for every property.
@@ -217,6 +218,7 @@ definition pair
   let x be an element                                                 (H1)
   then        x ∈ {u, w} ↔ x = u or x = w
   metamath-proof elprg
+  metamath-hypotheses none
   note        What is in a set of two listed things is one of the two.
   lean-proof  Iff.rfl
 
