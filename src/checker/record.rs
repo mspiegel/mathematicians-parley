@@ -12,7 +12,7 @@ use std::sync::Arc;
 use indexmap::IndexMap;
 use rustc_hash::FxHashMap;
 
-use crate::citing::bounds::SaidBounds;
+use crate::citing::bounds::{PartBounds, SaidBounds};
 use crate::citing::finite::{FiniteSets, SaidFinite};
 use crate::citing::number_sets::Between;
 use crate::citing::things::ThingTypes;
@@ -372,6 +372,12 @@ pub struct CheckedTheorem {
     /// (`citations::join_claim_parts`): a phrase whose meaning is an "and",
     /// `a is odd`, is one part.
     pub joined_claim: IndexMap<usize, Vec<Node>>,
+    /// Of each `join` step in `joined_claim`, what each part says of its
+    /// own sets, a count it gives as a number at least 1 by the step's
+    /// letters and `bounds`, in the order `joined_claim` holds them
+    /// (`citing::finite::finite_sets_vouched`). Lean writes each part as a
+    /// line of its own, which vouches for what it counts.
+    pub joined_finite: IndexMap<usize, Vec<FiniteSets>>,
     /// What each `exhibit` step shows, by the line of its justification: for each
     /// sentence of its claim, the values of its "there is" and where each
     /// fact it says of them stands (`citations::exhibit_values`).
@@ -619,6 +625,17 @@ pub struct CheckedTheorem {
     /// throughout, as the statement's own may come before the line that
     /// shows it.
     pub page_bounds: SaidBounds,
+    /// What the parts before a part of each formula of a step bound below,
+    /// by the step's index, by those parts (`citing::bounds::PartBounds`,
+    /// `checker::bounds::parts_bounded`): its claim and requires lines, read
+    /// with the step's letters and `bounds`. A backend that writes a later
+    /// part knowing the earlier reads it here.
+    pub part_bounds: Vec<PartBounds>,
+    /// `part_bounds` of the statement's formulas, its hypotheses, its
+    /// conclusion and its defines, read with the header's letters and
+    /// `statement_bounds`: x ≥ 0 of `x > 0` for the √x of "there is x ∈ ℝ
+    /// such that x > 0 and x² < √x".
+    pub statement_part_bounds: PartBounds,
     /// The sets the lines in scope at each step say are finite in words,
     /// `W is finite` or `B ⊆ A` of a finite A, as printed, each with why,
     /// by the step's index (`citing::finite::finite_sets_in_words`): a

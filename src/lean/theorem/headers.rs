@@ -1,7 +1,6 @@
 //! A theorem's header, recursions and given things.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::slice;
 
 use super::super::doc::CountForm::{Extended, Natural};
 use super::super::doc::{Arg, Brackets, LeanType, Op, Quant, TermKind};
@@ -837,7 +836,8 @@ impl HeaderReading {
     pub(super) fn inside<'a>(&self, writer: &Writer<'a>, param: &str) -> Writer<'a> {
         let mut w = writer.with_letters(writer.letters.clone());
         w.letters.insert(param.to_string(), self.takes.letter());
-        w.knowing(slice::from_ref(&self.member))
+        let x = Node::name(Sort::none(), param);
+        w.in_domain(&x, &self.domain)
     }
 }
 
@@ -873,7 +873,8 @@ pub(super) fn header_function(
     };
     // The value is read where x is in the domain: √x of x ∈ {y ∈ ℝ : y >
     // 0} the real square root.
-    let inside = writer.knowing(slice::from_ref(&member));
+    let x = Node::name(Sort::none(), &param.name);
+    let inside = writer.in_domain(&x, &domain);
     // A function of a real or complex argument gives values of at least
     // that type, as continuity and derivatives read it: a step of 0 and 1
     // on [0, 1] is a function into ℝ.

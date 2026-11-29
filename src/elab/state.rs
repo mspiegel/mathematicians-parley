@@ -196,6 +196,10 @@ pub struct Block {
     /// one meeting for each part of its "and", as the checker recorded it
     /// (`CheckedTheorem::ends_met`); empty until the block closes.
     pub last_meetings: Vec<Meeting>,
+    /// The frames the block opened, given back when it closes and kept
+    /// here: its last line is carried to what it owes inside them, where a
+    /// lemma it asks is proved at the frame its letters stand in.
+    pub frames_inside: Vec<Frame>,
 }
 
 /// The part of a block whose `by` line opened a block of its own.

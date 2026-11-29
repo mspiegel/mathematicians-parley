@@ -23,6 +23,8 @@ const RATIONAL_TIMES_IRRATIONAL: &str =
 const DEFINE_IN_INEQUALITIES: &str =
     "tests/elaborator/reading-defines/a-define-read-in-an-inequalities-step";
 const CUBIC: &str = "proofs/wiedijk/cubic/cubic";
+const SQUARE_BELOW_ROOT: &str = "proofs/hammack/positive-number-with-square-below-root/positive-number-with-square-below-root";
+const PATH_TWO_ODD_ENDS: &str = "tests/notations/graphs/a-path-has-two-odd-ends";
 
 /// The checker's records of these theorems, as the build reads them.
 fn read(names: &[&str]) -> CheckedCorpus {
@@ -114,6 +116,34 @@ fn an_items_hypotheses_make_its_sets_finite_and_bound_its_terms() {
         facts.iter().any(|g| !g.bounds.terms.is_empty()),
         "{facts:?}"
     );
+}
+
+#[test]
+fn a_later_part_of_an_and_knows_what_the_earlier_bounds() {
+    let read = read(&[SQUARE_BELOW_ROOT]);
+    let record = &read.theorems[SQUARE_BELOW_ROOT];
+    // The conclusion's "x > 0 and x² < √x": x ≥ 0 for the √x.
+    let x_bounded = record.statement_part_bounds.iter().any(|(before, said)| {
+        before.len() == 1
+            && before[0].0.shape() == "order:>(name:x, numeral:0)"
+            && said
+                .terms
+                .iter()
+                .any(|b| b.term.shape() == "name:x" && b.least == 0)
+    });
+    assert!(x_bounded, "{:?}", record.statement_part_bounds);
+}
+
+#[test]
+fn a_part_of_a_join_vouches_for_the_set_it_counts() {
+    let read = read(&[PATH_TWO_ODD_ENDS]);
+    let record = &read.theorems[PATH_TWO_ODD_ENDS];
+    let vouched = record
+        .joined_finite
+        .values()
+        .flatten()
+        .any(|sets| !sets.is_empty());
+    assert!(vouched, "{:?}", record.joined_finite);
 }
 
 #[test]

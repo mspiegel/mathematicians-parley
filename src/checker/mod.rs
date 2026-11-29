@@ -8,6 +8,7 @@
 
 use std::borrow::Cow;
 use std::collections::BTreeSet;
+use std::iter;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
@@ -35,7 +36,7 @@ use crate::sorts::{
 use crate::source::Source;
 use crate::text::check_encoding;
 
-use crate::citing::bounds::SaidBounds;
+use crate::citing::bounds::{PartBounds, SaidBounds};
 use crate::citing::finite::{FiniteSets, Named, SaidFinite};
 use crate::citing::number_sets::Between;
 use crate::citing::things::ThingTypes;
@@ -675,6 +676,95 @@ pub fn claim_finite_of(
     out
 }
 
+/// What the parts before a part of each formula of each step bound below,
+/// by the step's index (`CheckedTheorem::part_bounds`): its claim and
+/// requires lines, read with the step's letters and the bounds in scope
+/// there.
+pub fn part_bounds_of(
+    thm: &Theorem,
+    record: &CheckedTheorem,
+    ctx: &Context,
+) -> Vec<PartBounds> {
+    let none = SaidBounds::default();
+    let mut out = Vec::new();
+    for (i, step) in thm.steps.iter().enumerate() {
+        let letters = record.introduced.get(i).cloned().unwrap_or_default();
+        let said = record.bounds.get(i).unwrap_or(&none);
+        let lines: Vec<Node> = step_formulas(step)
+            .iter()
+            .filter_map(|s| record.page.get(s).cloned())
+            .collect();
+        let mut here = PartBounds::new();
+        bounds::parts_bounded(&lines, &letters, said, ctx, &mut here);
+        out.push(here);
+    }
+    out
+}
+
+/// `part_bounds_of` of every formula of the page no step holds
+/// (`CheckedTheorem::statement_part_bounds`): the hypotheses, the
+/// conclusion and the defines, read with the header's letters and what the
+/// hypotheses bound, in the order they stand.
+pub fn statement_part_bounds_of(
+    thm: &Theorem,
+    record: &CheckedTheorem,
+    ctx: &Context,
+) -> PartBounds {
+    let of_steps: BTreeSet<(usize, String)> = thm
+        .steps
+        .iter()
+        .flat_map(step_formulas)
+        .map(|s| (s.line(), s.text().to_string()))
+        .collect();
+    let mut rest: Vec<(&record::PartKey, &Node)> = record
+        .page
+        .entries()
+        .filter(|(key, _)| !of_steps.contains(&(key.line, key.text.clone())))
+        .collect();
+    rest.sort_by(|(a, _), (b, _)| (a.line, &a.text).cmp(&(b.line, &b.text)));
+    let rest: Vec<Node> = rest.into_iter().map(|(_, n)| n.clone()).collect();
+    let header = record.introduced.first().cloned().unwrap_or_default();
+    let mut out = PartBounds::new();
+    bounds::parts_bounded(&rest, &header, &record.statement_bounds, ctx, &mut out);
+    out
+}
+
+/// The sentences of a step's claim and of its requires lines.
+fn step_formulas(step: &Step) -> Vec<Sentence> {
+    step.claim
+        .sentences()
+        .into_iter()
+        .chain(step.requires.iter().flat_map(|r| r.fact.sentences()))
+        .collect()
+}
+
+/// What each part of each `join` step's claim says of its own sets
+/// (`CheckedTheorem::joined_finite`), a count at least 1 by the step's
+/// letters and the bounds in scope, part by part as `joined_claim` holds
+/// them.
+pub fn joined_finite_of(
+    thm: &Theorem,
+    record: &CheckedTheorem,
+    ctx: &Context,
+) -> IndexMap<usize, Vec<FiniteSets>> {
+    let none = SaidBounds::default();
+    let mut out = IndexMap::new();
+    for (i, step) in thm.steps.iter().enumerate() {
+        let Some(parts) = record.joined_claim.get(&step.just.line) else {
+            continue;
+        };
+        let letters = record.introduced.get(i).cloned().unwrap_or_default();
+        let said = record.bounds.get(i).unwrap_or(&none);
+        let positive = bounds::positive_by(&letters, said, ctx);
+        let each = parts
+            .iter()
+            .map(|part| finite::finite_sets_vouched(iter::once(part), &positive))
+            .collect();
+        out.insert(step.just.line, each);
+    }
+    out
+}
+
 /// The sets each requires line is written with as finite, those the step's
 /// requires lines above it make finite (`CheckedTheorem::requires_finite`),
 /// a count at least 1 by the step's letters and the bounds in scope.
@@ -1218,6 +1308,10 @@ fn theorem_record(
     };
     record.finite_at = finite_at;
     record.claim_finite = claim_finite_of(thm, &record, &c.library.ctx);
+    record.joined_finite = joined_finite_of(thm, &record, &c.library.ctx);
+    record.part_bounds = part_bounds_of(thm, &record, &c.library.ctx);
+    record.statement_part_bounds =
+        statement_part_bounds_of(thm, &record, &c.library.ctx);
     record.step_bounds = step_bounds_of(thm, &record, &c.library.ctx);
     record.requires_finite = requires_finite_of(thm, &record, &c.library.ctx);
     record.set_systems = set_systems_of(&record);

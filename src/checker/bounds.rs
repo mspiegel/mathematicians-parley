@@ -4,12 +4,15 @@
 //! or a real power as a real one where its base is at least 0 takes that
 //! from here.
 
-use crate::citing::bounds::{self, BoundsAsk, SaidBounds};
-use crate::citing::{index_system, Introduced};
+use crate::citing::bounds::{self, BoundsAsk, PartBounds, SaidBounds};
+use crate::citing::{index_system, set_system, Introduced};
 use crate::formula::Node;
 use crate::matching;
 use crate::matching::Context;
-use crate::notations::{APPLICATION, INTEGER_RANGE, PRODUCT, SUM};
+use crate::notations::{
+    APPLICATION, COMMA_CONJUNCTION, CONDITIONAL, FOR_ALL, IMPLICATION, INTEGER_RANGE,
+    PRODUCT, SUM, THERE_IS,
+};
 use crate::rules::System;
 
 /// The checker's view for the bounds rule: the letters in scope, what the
@@ -126,6 +129,74 @@ pub fn said_beside(
     let mut out = said.clone();
     bounds::from_lines(&ask, &lines, &mut out);
     out
+}
+
+/// What the parts before each part of `lines` bound below, read with
+/// `letters` and `said` (`citing::bounds::PartBounds`), added to `out`
+/// where it holds nothing for those parts yet: inside "for all x ∈ S" or
+/// "there is x ∈ S" with x in S's system and bounded by it
+/// (`bounds::inside_quantifier`), and each later part of an "and", a comma
+/// conjunction, an implication or a conditional read knowing the earlier.
+pub fn parts_bounded(
+    lines: &[Node],
+    letters: &Introduced,
+    said: &SaidBounds,
+    ctx: &Context,
+    out: &mut PartBounds,
+) {
+    let ask = ScopeAsk {
+        letters: letters.clone(),
+        said: said.clone(),
+        ctx,
+    };
+    for line in lines {
+        part_bounds_in(line, &ask, out);
+    }
+}
+
+/// `parts_bounded` of one formula, read with `ask`.
+fn part_bounds_in(node: &Node, ask: &ScopeAsk<'_>, out: &mut PartBounds) {
+    if let ([letter, set, body], FOR_ALL | THERE_IS) =
+        (node.children.as_slice(), node.notation())
+    {
+        part_bounds_in(set, ask, out);
+        let mut letters = ask.letters.clone();
+        match set_system(set) {
+            Some(system) => letters.insert(letter.text.to_string(), system),
+            None => letters.shift_remove(&*letter.text),
+        };
+        let inner = ScopeAsk {
+            said: bounds::inside_quantifier(ask, letter, set),
+            letters,
+            ctx: ask.ctx,
+        };
+        part_bounds_in(body, &inner, out);
+        return;
+    }
+    let and =
+        ask.ctx.conjunctions.contains(&node.notation()) && node.children.len() == 2;
+    let guarded = and
+        || matches!(
+            node.notation(),
+            COMMA_CONJUNCTION | IMPLICATION | CONDITIONAL
+        );
+    for (i, child) in node.children.iter().enumerate() {
+        if !guarded || i == 0 {
+            part_bounds_in(child, ask, out);
+            continue;
+        }
+        let before = &node.children[..i];
+        let lines: Vec<&Node> = before.iter().collect();
+        let mut added = SaidBounds::default();
+        bounds::from_lines(ask, &lines, &mut added);
+        let inner = ScopeAsk {
+            said: ask.said.with(&added),
+            letters: ask.letters.clone(),
+            ctx: ask.ctx,
+        };
+        out.entry(bounds::parts_key(before)).or_insert(added);
+        part_bounds_in(child, &inner, out);
+    }
 }
 
 /// Whether a number is at least 1 by the letters in scope and what the lines

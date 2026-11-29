@@ -777,6 +777,7 @@ pub(super) fn statement_writer<'a>(
     writer.bounds = rec.statement_bounds.clone();
     writer.whole_bounds = rec.statement_bounds.clone();
     writer.page_bounds = Rc::new(rec.page_bounds.clone());
+    writer.part_bounds = Rc::new(rec.statement_part_bounds.clone());
     writer
 }
 

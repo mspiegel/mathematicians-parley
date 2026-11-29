@@ -579,7 +579,7 @@ impl<'a> Proof<'a> {
             };
             // A "for all" line read at the row's letter, as a line
             // cited inside a block is: 5.7's a·f(a) ≡ 1 at the
-            // block's a, as it stands or turned round.
+            // block's a.
             let names: BTreeSet<String> = terms[k]
                 .names()
                 .into_iter()
@@ -602,11 +602,6 @@ impl<'a> Proof<'a> {
                     )),
                     _ => None,
                 };
-            for at in read {
-                for facing in [Facing::Straight, Facing::Turned] {
-                    ways.push(Tactic::Exact(faced(at.proof.clone(), facing)));
-                }
-            }
             // In the named numbers' forms, the line used the way the
             // record says the row faces it: the row's proof.
             let named_decided = in_named

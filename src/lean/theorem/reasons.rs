@@ -8,8 +8,8 @@ use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
 use crate::checker::record::{AlgebraMade, Inspection, OrderFact, TakenCase};
-use crate::citing::finite::FiniteBy;
-use crate::citing::{bounds, claimed_member, finite, Implication};
+use crate::citing::finite::{FiniteBy, FiniteSets};
+use crate::citing::{claimed_member, finite, Implication};
 use crate::corpus::{skeleton, DefineParts, Recursion};
 use crate::formula::Sort;
 use crate::matching::{Binding, Meeting};
@@ -1919,7 +1919,7 @@ impl<'a> Proof<'a> {
                     }
                 }
                 if let Some(converted) =
-                    self.counts_converted(line, says, owe, node, false)
+                    self.counts_converted(line, says, owe, node, None)
                 {
                     // The goal shown as the statement writes it first: a
                     // define's `set` writes its name for its value in the
@@ -1974,7 +1974,13 @@ impl<'a> Proof<'a> {
                         true => turned_proof(proof.clone(), says),
                         false => proof.clone(),
                     };
-                    self.counts_converted(faced, &facing, owe, node, true)
+                    // What the sentence says of its own sets, as the
+                    // checker recorded it (`SentenceFinite::by_itself`).
+                    let vouched = all
+                        .get(i)
+                        .and_then(|(at, _, _)| self.sentence_finite(step, *at))
+                        .map(|f| &f.by_itself);
+                    self.counts_converted(faced, &facing, owe, node, vouched)
                 }
                 _ => None,
             };
@@ -2047,24 +2053,20 @@ impl<'a> Proof<'a> {
         says: &Printed,
         wanted: &Printed,
         node: &Node,
-        vouched: bool,
+        vouched: Option<&FiniteSets>,
     ) -> Option<Printed> {
         let apart = self.counted_apart(says, wanted);
         if apart.is_empty() {
             return None;
         }
-        // What is finite here; and where the line is a `have` of its own
-        // (`vouched`), a part of the last step's "and", what it says of
-        // itself, a count it gives as a number at least 1, as that `have`
-        // was written (`claimed_all`). A last step of one sentence is the
-        // goal's own proof, written in the goal's form, and vouches nothing.
-        let positive =
-            |n: &Node| bounds::least(&self.writer, n).is_some_and(|l| l >= 1);
+        // What is finite here; and where the line is a `have` of its own, a
+        // part of the last step's "and", what it says of itself (`vouched`),
+        // a count it gives as a number at least 1, as that `have` was
+        // written (`claimed_all`). A last step of one sentence is the goal's
+        // own proof, written in the goal's form, and vouches nothing.
         let mut known = self.writer.finite.clone();
-        if vouched {
-            for (set, why) in finite::finite_sets_vouched([node], &positive) {
-                known.entry(set).or_insert(why);
-            }
+        for (set, why) in vouched.into_iter().flatten() {
+            known.entry(set.clone()).or_insert(why.clone());
         }
         let mut finite = Vec::new();
         for set in self.counted_sets(&[node]) {

@@ -16,7 +16,7 @@ use indexmap::IndexMap;
 
 use super::doc::LeanType;
 use super::templates::{Num, Slot, Template, Templates};
-use crate::citing::bounds::{self, SaidBounds};
+use crate::citing::bounds::{self, PartBounds, SaidBounds};
 use crate::formula::{Grammar, Node};
 use crate::matching::Context;
 use crate::methods::membership;
@@ -401,6 +401,14 @@ pub struct Writer<'a> {
     /// checker records them (`CheckedTheorem::thing_types`), an item's read
     /// of its sentences. A set letter's things take its type variable.
     pub things: Rc<ThingTypes>,
+    /// The number system the checker records each letter in scope at the
+    /// step in (`CheckedTheorem::introduced`), which the said-once walk
+    /// reads it by (`page_systems`). Empty outside a step.
+    pub recorded_systems: Rc<Introduced>,
+    /// What the parts before a part of a formula bound below, as the checker
+    /// records them (`CheckedTheorem::part_bounds`): a later part of "P and
+    /// Q" or "if P then Q" is written knowing the earlier (`knowing`).
+    pub part_bounds: Rc<PartBounds>,
 }
 
 /// The writer's view for the shared rule of what terms are at least
@@ -640,6 +648,8 @@ impl<'a> Writer<'a> {
             root_forms: Default::default(),
             function_systems: Default::default(),
             things: Default::default(),
+            recorded_systems: Default::default(),
+            part_bounds: Default::default(),
         }
     }
 
@@ -666,12 +676,19 @@ impl<'a> Writer<'a> {
             root_forms: self.root_forms.clone(),
             function_systems: self.function_systems.clone(),
             things: self.things.clone(),
+            recorded_systems: self.recorded_systems.clone(),
+            part_bounds: self.part_bounds.clone(),
         }
     }
 
     /// Give a letter the type its number system makes it: the page's ℕ and
     /// ℕ₀ are integers, kept in `wholes`, and any other system its own type.
+    /// A letter a formula binds, or a cited item's, is that letter from
+    /// here on, not the step's letter the record holds by the same name.
     pub fn introduce(&mut self, letter: &str, system: System) {
+        if self.recorded_systems.contains_key(letter) {
+            Rc::make_mut(&mut self.recorded_systems).shift_remove(letter);
+        }
         self.letters
             .insert(letter.to_string(), LetterType::Number(letter_type(system)));
         match system {
@@ -685,11 +702,15 @@ impl<'a> Writer<'a> {
     }
 
     /// The number system each number letter in scope is in, as the
-    /// said-once rule reads them: a letter of `wholes` in ℕ or ℕ₀, any
-    /// other in its type's.
+    /// said-once rule reads them: a step's letter in the system the checker
+    /// records it in (`recorded_systems`); a letter a formula binds or a
+    /// cited item has, which no step's record holds, as the writer
+    /// introduced it, of `wholes` in ℕ or ℕ₀, any other in its type's.
     pub fn page_systems(&self) -> Introduced {
-        self.letters
+        let mut systems: Introduced = self
+            .letters
             .iter()
+            .filter(|(name, _)| !self.recorded_systems.contains_key(*name))
             .filter_map(|(name, ty)| {
                 let LetterType::Number(n) = ty else {
                     return None;
@@ -704,7 +725,11 @@ impl<'a> Writer<'a> {
                 };
                 Some((name.clone(), system))
             })
-            .collect()
+            .collect();
+        for (name, system) in self.recorded_systems.iter() {
+            systems.insert(name.clone(), *system);
+        }
+        systems
     }
 
     /// Whether the page says once that a term is in ℕ₀ (`citing::within`):
@@ -810,12 +835,24 @@ impl<'a> Writer<'a> {
         Some(inner)
     }
 
-    pub fn knowing(&self, lines: &[Node]) -> Writer<'a> {
-        let mut said = self.bounds.clone();
-        let all: Vec<&Node> = lines.iter().collect();
-        bounds::from_lines(self, &all, &mut said);
+    /// This writer with `letter` bounded by the set it runs over, as a
+    /// quantifier's letter is (`bounds::inside_quantifier`): the argument of
+    /// a function the header lets, read in its domain.
+    pub fn in_domain(&self, letter: &Node, set: &Node) -> Writer<'a> {
         let mut w = self.with_letters(self.letters.clone());
-        w.bounds = said;
+        w.bounds = bounds::inside_quantifier(self, letter, set);
+        w
+    }
+
+    /// This writer knowing what `before`, the parts before a part of a
+    /// formula, bound below, as the checker recorded it
+    /// (`CheckedTheorem::part_bounds`); nothing more where it recorded
+    /// nothing of them.
+    pub fn knowing(&self, before: &[Node]) -> Writer<'a> {
+        let mut w = self.with_letters(self.letters.clone());
+        if let Some(added) = self.part_bounds.get(&bounds::parts_key(before)) {
+            w.bounds = self.bounds.with(added);
+        }
         w
     }
 

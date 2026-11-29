@@ -8,6 +8,9 @@
 //! numbers, and how a sum's term is read inside it. A tool says only those;
 //! what follows from them is decided here.
 
+use indexmap::IndexMap;
+
+use crate::formula::node::ByShape;
 use crate::formula::Node;
 use crate::notations::{
     ABSOLUTE_VALUE, ADDITIVE, APPLICATION, AT_LEAST, AT_MOST, CLOSED_INTERVAL,
@@ -39,7 +42,26 @@ pub struct Bound {
     pub said_by: Option<Node>,
 }
 
+/// What the parts before a part of a formula bound below, keyed by those
+/// parts as the page writes them: x ≥ 0 of `x > 0` for the √x of "x > 0
+/// and x² < √x". Of an "and", a comma conjunction, an implication and a
+/// conditional, each part is read knowing the parts before it.
+pub type PartBounds = IndexMap<Vec<ByShape>, SaidBounds>;
+
+/// The key `PartBounds` holds the parts before a part by.
+pub fn parts_key(parts: &[Node]) -> Vec<ByShape> {
+    parts.iter().cloned().map(ByShape).collect()
+}
+
 impl SaidBounds {
+    /// These bounds with `more` beside them.
+    pub fn with(&self, more: &SaidBounds) -> SaidBounds {
+        let mut out = self.clone();
+        out.terms.extend(more.terms.iter().cloned());
+        out.over_ranges.extend(more.over_ranges.iter().cloned());
+        out
+    }
+
     /// What is said of terms the letter is not in: inside a sum by a letter
     /// k, a line about another k says nothing of it.
     pub fn without_letter(&self, letter: &str) -> SaidBounds {

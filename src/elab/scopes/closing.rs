@@ -5,6 +5,8 @@ use std::mem;
 use super::*;
 use crate::elab;
 use crate::elab::matcher::Reads;
+use crate::elab::tables::{Leaf, Row};
+use crate::formula::page;
 use crate::matching::{Meeting, Tree};
 
 impl<'a> Elaborator<'a> {
@@ -32,7 +34,7 @@ impl<'a> Elaborator<'a> {
         };
         // A block gives back its scope and its names together.
         block.inner = self.bound_as.clone();
-        self.frames.truncate(block.frame + 1);
+        block.frames_inside = self.frames.split_off(block.frame + 1);
         self.names = block.named.clone();
         self.bound_as = block.bound.clone();
         self.block_letters.truncate(block.letters_at);
@@ -554,17 +556,24 @@ impl<'a> Elaborator<'a> {
         // as the record says the two meet.
         let meetings = &block.last_meetings;
         let facts = self.in_hand(&block.facts);
+        // The carry is made inside the block's own frames, which it has
+        // given back: an identity law it asks of the block's letter, z·1 = z
+        // of a z the block lets, is proved where that letter's membership
+        // stands, not one frame out.
         let carried =
             match (block.by_part.is_some(), meetings.is_empty() && said != want) {
                 (true, _) | (false, true) => None,
-                (false, false) => self.ended_as_met(
-                    &said,
-                    proof.clone(),
-                    &want,
-                    meetings,
-                    &scope,
-                    &facts,
-                )?,
+                (false, false) => self.frames_kept(|me| {
+                    me.frames.extend(block.frames_inside.iter().cloned());
+                    me.ended_as_met(
+                        &said,
+                        proof.clone(),
+                        &want,
+                        meetings,
+                        &scope,
+                        &facts,
+                    )
+                })?,
             };
         let (mut proof, mut said, as_said) = match carried {
             Some(proof) => (proof, want, false),
@@ -831,6 +840,108 @@ impl<'a> Elaborator<'a> {
     /// carried whole: with identity elements dropped where one met so, and
     /// otherwise as one fact spelt otherwise. None where the carry does not
     /// reach it.
+    /// ( scope -> want ) from `proof` of `said`, both the sentences of a
+    /// claim joined by "and" as `claim_of` joins them, each sentence of
+    /// `said` carried to the one of `want` by its own meeting (`meetings`,
+    /// one for each, in order) and the sentences joined again by `jca`.
+    /// None where the meetings are not one for each sentence, or a sentence
+    /// is not carried.
+    fn carried_by_sentences(
+        &mut self,
+        said: &Rpn,
+        proof: Proof,
+        want: &Rpn,
+        meetings: &[Meeting],
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let count = meetings.len();
+        let given = self.sentences_proved(said, proof, count, scope);
+        let wanted = self.sentences_of(want, count);
+        if given.len() != count || wanted.len() != count {
+            return Ok(None);
+        }
+        let mut joined: Option<(Rpn, Proof)> = None;
+        for (((part, shown), aim), met) in given.into_iter().zip(&wanted).zip(meetings)
+        {
+            let Some(carried) =
+                self.met_carried(&part, shown, aim, met, Tree::First, scope, facts)?
+            else {
+                return Ok(None);
+            };
+            joined = Some(match joined {
+                None => (aim.clone(), carried),
+                Some((so_far, held)) => (
+                    t!(so_far, aim, "wa"),
+                    pf!(self.b; scope, so_far, aim, held, carried, "jca"),
+                ),
+            });
+        }
+        Ok(joined.map(|(_, proof)| proof))
+    }
+
+    /// The `count` sentences `whole` joins by "and", left to right, as
+    /// `claim_of` joins them: fewer where it is not so many.
+    fn sentences_of(&self, whole: &Rpn, count: usize) -> Vec<Rpn> {
+        let node = self.to_term(whole);
+        match (count > 1, node.label(), node.children()) {
+            (true, Some("wa"), [rest, last]) => {
+                let mut out = self.sentences_of(&self.rpn(rest), count - 1);
+                out.push(self.rpn(last));
+                out
+            }
+            _ => vec![whole.clone()],
+        }
+    }
+
+    /// ( scope -> want ), the cases' assumptions joined by "or", from `proof`
+    /// of `said`, the line the cases split, where the record met the two
+    /// with equations turned (`Meeting::turns`, places in the assumptions'
+    /// disjunction): the assumptions joined as the checker joined them
+    /// (`page::disjoined`) and turned at those places, which the line meets
+    /// as the rest of the meeting says, then turned back by each equation's
+    /// own lemma (`Row::Turned`). None where the carry does not reach it.
+    #[allow(clippy::too_many_arguments)]
+    fn turned_cases_carried(
+        &mut self,
+        said: &Rpn,
+        proof: Proof,
+        want: &Rpn,
+        assumed: &[Node],
+        met: &Meeting,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let Some(joined) = page::disjoined(self.g, assumed.to_vec()) else {
+            return Ok(None);
+        };
+        let Some(turned) = met.with_turned(&joined) else {
+            return Ok(None);
+        };
+        let turned = self.term(&turned)?;
+        let rest = Meeting {
+            turned: false,
+            turns: Vec::new(),
+            ..met.clone()
+        };
+        let Some(on_line) =
+            self.met_carried(said, proof, &turned, &rest, Tree::Second, scope, facts)?
+        else {
+            return Ok(None);
+        };
+        let across = self.congruence(
+            &self.to_term(&turned),
+            &self.to_term(want),
+            scope,
+            facts,
+            None,
+            &Leaf::Rows(vec![Row::Turned]),
+        )?;
+        Ok(across
+            .built()
+            .map(|alike| pf!(self.b; scope, turned, want, on_line, alike, "mpbid")))
+    }
+
     pub(in crate::elab) fn ended_as_met(
         &mut self,
         said: &Rpn,
@@ -846,6 +957,11 @@ impl<'a> Elaborator<'a> {
         match meetings {
             [met] => {
                 self.met_carried(said, proof, want, met, Tree::First, scope, facts)
+            }
+            // A part taken the other way round is carried by its own
+            // meeting, each part apart, and the parts joined again.
+            many if many.iter().any(|m| m.turned) => {
+                self.carried_by_sentences(said, proof, want, many, scope, facts)
             }
             many if many.iter().any(|m| !m.identities.is_empty()) => {
                 self.tidied(&proof, said, want, scope, facts)
@@ -1077,16 +1193,31 @@ impl<'a> Elaborator<'a> {
         // the cases' disjunction its first tree and the line its second);
         // the line is carried across to the cases' spelling by it.
         let outside = self.in_hand(&block.outside);
-        let Some(disjunction) = self.met_carried(
-            &split_said,
-            held,
-            &wanted,
-            &split.meeting,
-            Tree::Second,
-            scope,
-            &outside,
-        )?
-        else {
+        let carried = match split.meeting.turns.is_empty() {
+            true => self.met_carried(
+                &split_said,
+                held,
+                &wanted,
+                &split.meeting,
+                Tree::Second,
+                scope,
+                &outside,
+            )?,
+            false => {
+                let assumed_nodes: Vec<Node> =
+                    order.iter().map(|p| block.assumed[p].0.clone()).collect();
+                self.turned_cases_carried(
+                    &split_said,
+                    held,
+                    &wanted,
+                    &assumed_nodes,
+                    &split.meeting,
+                    scope,
+                    &outside,
+                )?
+            }
+        };
+        let Some(disjunction) = carried else {
             return Err(self.unreached(
                 step.line,
                 "the line the cases split does not meet the cases as the checker recorded",

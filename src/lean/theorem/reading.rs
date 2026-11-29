@@ -369,6 +369,14 @@ impl<'a> Proof<'a> {
                 self.writer.finite.insert(set.clone(), why.clone());
             }
         }
+        // The step's letters in the systems the checker records them in
+        // (`CheckedTheorem::introduced`), which the said-once walk reads.
+        self.writer.recorded_systems =
+            Rc::new(self.rec.introduced.get(i).cloned().unwrap_or_default());
+        // What a formula's earlier parts bound, read in this step's scope
+        // (`CheckedTheorem::part_bounds`).
+        self.writer.part_bounds =
+            Rc::new(self.rec.part_bounds.get(i).cloned().unwrap_or_default());
         // The defines written above this step in its block, where the
         // checker opens them.
         let due: Vec<usize> = (0..self.thm.defines.len())

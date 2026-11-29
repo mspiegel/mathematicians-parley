@@ -392,11 +392,11 @@ read 304: c − δ  as  additive:−(name:c, name:δ)  a number
 read 305: c − δ < c  as  order:<(additive:−(name:c, name:δ), name:c)  a statement
 read 307: not c ≤ c − δ  as  logical-not:not(order:≤(name:c, additive:−(name:c, name:δ)))  a statement
 read 310: There exists c ∈ [a, b] such that f(c) = 0  as  there-is:thereis∈with(name:c, closed-interval:[,](name:a, name:b), equality:=(application:()(name:f, name:c), numeral:0))  a statement
-step 6.2 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [] }]
-step 17 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [] }]
-suppose on line 103: Denial, meeting Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [] }
-suppose on line 250: ClaimDenied, meeting Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [] }
-step 16.1.4 contradicts 16.1.1: Step, meeting Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [] }
-step 16.26 contradicts 16.25: Step, meeting Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [] }
-step 16.29.10 contradicts 16.29.2: Step, meeting Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [] }
-step 16.33 contradicts 16.31: Step, meeting Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [] }
+step 6.2 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
+step 17 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
+suppose on line 103: Denial, meeting Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }
+suppose on line 250: ClaimDenied, meeting Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }
+step 16.1.4 contradicts 16.1.1: Step, meeting Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }
+step 16.26 contradicts 16.25: Step, meeting Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }
+step 16.29.10 contradicts 16.29.2: Step, meeting Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }
+step 16.33 contradicts 16.31: Step, meeting Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }

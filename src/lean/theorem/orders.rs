@@ -8,9 +8,11 @@ use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
 use crate::checker::record::{
-    AppliedDomain, DomainSaid, Instantiated, OrderFact, OrderPart, Weakened,
+    AppliedDomain, DomainSaid, Instantiated, JoinedPart, JoinedWhole, OrderFact,
+    OrderPart, Weakened,
 };
-use crate::citing::{bounds, finite, Implication};
+use crate::citing::finite::FiniteSets;
+use crate::citing::{finite, Implication};
 use crate::corpus::{DefineParts, RuleText};
 use crate::formula::node::ByShape;
 use crate::formula::symbol::Symbol;
@@ -268,7 +270,9 @@ impl<'a> Proof<'a> {
                 (false, s) => (proof, s),
             });
         }
-        if read.iter().any(|(_, s)| matches!(*s, ">" | "≥")) {
+        // A chain going down as the checker read it (`Chain::falls`) is
+        // built from its last link up.
+        if chain.falls {
             let mut up = Vec::new();
             for (p, s) in read.into_iter().rev() {
                 match s {
@@ -1030,9 +1034,12 @@ impl<'a> Proof<'a> {
         ))
     }
 
-    /// `join`: sentence `k` of the claim, `node`, from where the checker
-    /// found each of its parts (`CheckedTheorem::joined`), each part the
-    /// line that says it, in `⟨…⟩` as the sentence joins them.
+    /// `join`: sentence `k` of the claim, `node`, from the parts the
+    /// checker took it apart into (`CheckedTheorem::joined_claim`) and
+    /// where it found each (`CheckedTheorem::joined`): each part the line
+    /// that says it, a run one line states whole that line as it stands
+    /// (`CheckedTheorem::joined_wholes`), in `⟨…⟩` as the sentence joins
+    /// them.
     pub(super) fn join_proof(
         &self,
         line: usize,
@@ -1040,61 +1047,102 @@ impl<'a> Proof<'a> {
         node: &Node,
         w: &Writer,
     ) -> Route<super::super::doc::Proof> {
-        let Some(parts) = self.rec.joined.get(&line).and_then(|j| j.get(k)) else {
+        let (Some(joined), Some(claim), Some(finite)) = (
+            self.rec.joined.get(&line),
+            self.rec.joined_claim.get(&line),
+            self.rec.joined_finite.get(&line),
+        ) else {
             return Route::no("a join the checker placed no parts of");
         };
-        let mut left = parts.iter().map(|p| &p.at);
-        let term = match self.joined_term(node, &mut left, w) {
+        let Some(places) = joined.get(k) else {
+            return Route::no("a join the checker placed no parts of");
+        };
+        let first: usize = joined[..k].iter().map(Vec::len).sum();
+        let span = first..first + places.len();
+        let (Some(written), Some(finite)) = (claim.get(span.clone()), finite.get(span))
+        else {
+            return Route::no("a join recorded with more places than parts");
+        };
+        // A step no run of whose parts one line states whole has no entry.
+        let wholes = self
+            .rec
+            .joined_wholes
+            .get(&line)
+            .map_or(&[][..], Vec::as_slice);
+        let mut parts = JoinParts {
+            written,
+            places,
+            finite,
+            wholes,
+            first,
+            next: 0,
+        };
+        let term = match self.joined_term(node, &mut parts, w) {
             Route::Built(t) => t,
             Route::Declined(d) => return Route::Declined(d),
         };
-        match left.next() {
-            None => Route::Built(super::super::doc::Proof::Term(term)),
-            Some(_) => Route::no("a join recorded with more parts than its claim"),
+        match parts.next == written.len() {
+            true => Route::Built(super::super::doc::Proof::Term(term)),
+            false => Route::no("a join recorded with more parts than its claim"),
         }
     }
 
-    /// The proof of `node`, a sentence of a join or a part of one, taking
-    /// its parts joined by "and" from `parts` left to right: each the line
-    /// that says it, read at the names the claim is opened under where
-    /// Lean states it under them.
-    pub(super) fn joined_term<'p>(
+    /// The proof of `node`, a sentence of a join or a part of one, whose
+    /// parts are the next of `parts` left to right: where `node` is a run
+    /// one line states whole, that line; where it is the next part, the
+    /// line that says it; else its "and", or its chain's links, each joined
+    /// in `⟨…⟩` as Lean writes them.
+    pub(super) fn joined_term(
         &self,
         node: &Node,
-        parts: &mut impl Iterator<Item = &'p FirstAt>,
+        parts: &mut JoinParts<'_>,
         w: &Writer,
     ) -> Route<Printed> {
-        if let Some((left, right)) = w.and_sides(node) {
-            let mut items = Vec::new();
-            for child in [left, right] {
-                match self.joined_term(child, parts, w) {
-                    Route::Built(t) => items.push(t),
-                    Route::Declined(d) => return Route::Declined(d),
-                }
-            }
-            return Route::Built(super::super::expr::anonymous(items));
+        let start = parts.next;
+        if let Some(whole) = parts.whole_at(node, w) {
+            parts.next += whole.count;
+            let vouched = &parts.finite[start..parts.next];
+            return self.joined_leaf(node, &whole.at, vouched, w);
         }
-        // a = b = c: its links, each a part, as the checker reads a chain
-        // (`page::chain_links`) and the writer joins them.
-        if let Some(links) = page::chain_links(w.grammar, node) {
-            let mut items = Vec::new();
-            for link in &links {
-                match self.joined_term(link, parts, w) {
-                    Route::Built(t) => items.push(t),
-                    Route::Declined(d) => return Route::Declined(d),
-                }
-            }
-            return Route::Built(super::super::expr::anonymous(items));
+        if parts
+            .written
+            .get(start)
+            .is_some_and(|p| node.spelt_alike(p))
+        {
+            parts.next += 1;
+            let vouched = &parts.finite[start..parts.next];
+            return self.joined_leaf(node, &parts.places[start].at, vouched, w);
         }
-        let Some(at) = parts.next() else {
-            return Route::no("a join recorded with fewer parts than its claim");
+        let Some(children) = join_children(node, w) else {
+            return Route::no("a join's sentence holding no part the checker took");
         };
+        let mut items = Vec::new();
+        for child in &children {
+            match self.joined_term(child, parts, w) {
+                Route::Built(t) => items.push(t),
+                Route::Declined(d) => return Route::Declined(d),
+            }
+        }
+        Route::Built(super::super::expr::anonymous(items))
+    }
+
+    /// The proof of `node`, a part of a join or a run of its parts, by the
+    /// line that says it (`at`), read at the names the claim is opened
+    /// under where Lean states it under them, with what each part it holds
+    /// says of its own sets (`vouched`).
+    fn joined_leaf(
+        &self,
+        node: &Node,
+        at: &FirstAt,
+        vouched: &[FiniteSets],
+        w: &Writer,
+    ) -> Route<Printed> {
         // The part as the step's line states it, a count it gives as a
-        // number at least 1 vouching for its own set (`claimed_all`).
-        let positive = |n: &Node| bounds::least(w, n).is_some_and(|l| l >= 1);
+        // number at least 1 vouching for its own set, as the checker
+        // recorded it (`CheckedTheorem::joined_finite`).
         let mut w = w.with_letters(w.letters.clone());
-        for (set, why) in finite::finite_sets_vouched([node], &positive) {
-            w.finite.entry(set).or_insert(why);
+        for (set, why) in vouched.iter().flatten() {
+            w.finite.entry(set.clone()).or_insert(why.clone());
         }
         let wanted = match w.formula(node) {
             Route::Built(s) => s,
@@ -2213,5 +2261,57 @@ pub(super) fn equation_sides(p: &Printed) -> Option<(&Printed, &Printed)> {
         TermKind::Infix { op, lhs, rhs } if op.symbol == "=" => Some((lhs, rhs)),
         TermKind::Paren(inner) => equation_sides(inner),
         _ => None,
+    }
+}
+
+/// One sentence of a `join` step's claim as the checker took it apart: its
+/// parts as the page writes them (`CheckedTheorem::joined_claim`), where
+/// each stands (`CheckedTheorem::joined`), and the runs one line states
+/// whole (`CheckedTheorem::joined_wholes`), with how many of its parts the
+/// proof has taken so far.
+pub(super) struct JoinParts<'r> {
+    pub(super) written: &'r [Node],
+    pub(super) places: &'r [JoinedPart],
+    /// What each part says of its own sets
+    /// (`CheckedTheorem::joined_finite`).
+    pub(super) finite: &'r [FiniteSets],
+    /// The step's runs, each placed among the whole claim's parts.
+    pub(super) wholes: &'r [JoinedWhole],
+    /// Where the sentence's first part stands among the whole claim's.
+    pub(super) first: usize,
+    pub(super) next: usize,
+}
+
+impl<'r> JoinParts<'r> {
+    /// The run one line states whole that `node` is, beginning at the next
+    /// part: one the record begins there, of as many parts as `node` holds.
+    fn whole_at(&self, node: &Node, w: &Writer) -> Option<&'r JoinedWhole> {
+        let here = self.first + self.next;
+        let whole = self.wholes.iter().find(|h| h.first == here)?;
+        (self.span(node, self.next, w) == Some(whole.count)).then_some(whole)
+    }
+
+    /// How many of the sentence's parts `node` holds, the first of them
+    /// the one at `from`; None where its parts are not the next ones.
+    fn span(&self, node: &Node, from: usize, w: &Writer) -> Option<usize> {
+        if self.written.get(from).is_some_and(|p| node.spelt_alike(p)) {
+            return Some(1);
+        }
+        let mut held = 0;
+        for child in &join_children(node, w)? {
+            held += self.span(child, from + held, w)?;
+        }
+        Some(held)
+    }
+}
+
+/// What a sentence of a join joins: the two sides of its "and", or the
+/// links of its chain, `a = b` and `b = c` of `a = b = c`, as the checker
+/// reads a chain (`page::chain_links`) and the writer joins them. None of
+/// anything else.
+fn join_children(node: &Node, w: &Writer) -> Option<Vec<Node>> {
+    match w.and_sides(node) {
+        Some((left, right)) => Some(vec![left.clone(), right.clone()]),
+        None => page::chain_links(w.grammar, node),
     }
 }

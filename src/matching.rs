@@ -11,6 +11,7 @@
 //! binding, so they are checked rather than trusted; a citation that writes
 //! none is read the same way.
 
+use std::cmp::Reverse;
 use std::collections::BTreeSet;
 use std::ops::Deref;
 use std::slice;
@@ -1738,6 +1739,10 @@ fn parts_related_how(
         .find_map(|(way, places)| {
             let mut out = Meeting {
                 turned: way > 0,
+                turns: match way > 0 && ctx.equations.contains(&a.notation()) {
+                    true => vec![Vec::new()],
+                    false => Vec::new(),
+                },
                 ..Meeting::default()
             };
             for (k, (x, &at)) in a.children.iter().zip(places.iter()).enumerate() {
@@ -1897,6 +1902,13 @@ pub struct Meeting {
     /// Each define read out where the two differed and the other asked for
     /// what it names (`Reading`), the outermost first.
     pub unfolded: Vec<Unfold>,
+    /// Where each equation taken the other way round stands in the first
+    /// tree (`turned`): the place of each child to go down by from its
+    /// root, `[0]` of the `k = 1` in "k = 1 or k = n! + k" met with "1 = k
+    /// or k = n! + k". A backend turns it there by its own lemma. Two holes
+    /// of another notation taken the other way round are a flip
+    /// (`flips`), which holds its own place.
+    pub turns: Vec<Vec<usize>>,
 }
 
 /// A define read out where a comparison needed what it names: `S` of `i ∈
@@ -1985,6 +1997,9 @@ impl Meeting {
             for flip in &mut self.flips {
                 flip.at.insert(0, index);
             }
+            for turn in &mut self.turns {
+                turn.insert(0, index);
+            }
         }
         for dropped in self.identities.iter_mut().filter(|d| d.tree == tree) {
             dropped.at.insert(0, index);
@@ -2031,7 +2046,28 @@ impl Meeting {
         self.identities.extend(other.identities);
         self.flips.extend(other.flips);
         self.unfolded.extend(other.unfolded);
+        self.turns.extend(other.turns);
         self
+    }
+
+    /// The first tree with each equation the meeting took the other way
+    /// round turned at its place (`turns`), the deepest first so that each
+    /// place still names its equation: the first tree written as the second
+    /// writes those equations. None where a place is no equation of the
+    /// tree, so `tree` is not the one met.
+    pub fn with_turned(&self, tree: &Node) -> Option<Node> {
+        let mut turns = self.turns.clone();
+        turns.sort_by_key(|t| Reverse(t.len()));
+        let mut out = tree.clone();
+        for at in &turns {
+            let equation = node_at(&out, at)?;
+            let [left, right] = equation.children.as_slice() else {
+                return None;
+            };
+            let turned = equation.with_children(vec![right.clone(), left.clone()]);
+            out = put_at_places(&out, slice::from_ref(at), &turned);
+        }
+        Some(out)
     }
 
     /// `tree`, the one of the two trees the meeting is of that `which`

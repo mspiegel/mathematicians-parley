@@ -1238,7 +1238,7 @@ impl<'a> Elaborator<'a> {
     /// Each of the `count` sentences `whole` joins by "and", left to right,
     /// with its proof under `scope` from `proof` of the whole (`claim_of`
     /// joins them so).
-    fn sentences_proved(
+    pub(in crate::elab) fn sentences_proved(
         &mut self,
         whole: &Rpn,
         proof: Proof,

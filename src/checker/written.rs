@@ -476,6 +476,9 @@ pub fn written_out(
     // read of the page as written here, as `said_finite` is: deg(A) = 2
     // counts a set only with deg written out.
     written.claim_finite = super::claim_finite_of(thm, &written, ctx);
+    written.joined_finite = super::joined_finite_of(thm, &written, ctx);
+    written.part_bounds = super::part_bounds_of(thm, &written, ctx);
+    written.statement_part_bounds = super::statement_part_bounds_of(thm, &written, ctx);
     written.step_bounds = super::step_bounds_of(thm, &written, ctx);
     written.requires_finite = super::requires_finite_of(thm, &written, ctx);
     written.finite_under = super::formulas::finite_under(&written.page);

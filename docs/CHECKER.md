@@ -451,7 +451,9 @@ nowhere else on the citation's account.
   `joined_claim` holds each part as the claim writes it, a phrase whose
   meaning is an "and", `a is odd`, being one part; `joined_wholes` holds
   each run of parts one line states whole, which the page joins as it
-  stands. Each part also keeps how its line met it (`JoinedPart::meeting`),
+  stands. `joined_finite` holds, for each part, the sets it vouches for
+  itself by a count at least 1, which Lean's line for that part counts in
+  ℕ. Each part also keeps how its line met it (`JoinedPart::meeting`),
   and each whole run how its line met the run (`JoinedWhole::meeting`), the
   run placed through a define read out where `join_places` reads one. Lean
   puts the lines together, `⟨s3_5, s3_8⟩`.
@@ -466,8 +468,10 @@ nowhere else on the citation's account.
 - `ends_met`: how each step that ends a block or the proof meets what it
   owes (`matching::Meeting`). The step may be turned round, have parts in
   another order or identity elements dropped, have bound letters renamed,
-  or be respelled. Lean closes the block by the one tactic that meeting
-  gives.
+  or be respelled. Each equation taken the other way round keeps its place
+  in what is owed (`Meeting::turns`), `[0]` of the `k = 1` in "k = 1 or
+  k = n! + k" met with "1 = k or k = n! + k", and a backend turns it
+  there. Lean closes the block by the one tactic that meeting gives.
 - `ends_written_out`: for a theorem whose statement writes a define out,
   how the step ending the proof meets the conclusion as set.mm states it,
   with the defines written out (`sorts::statement_definitions`). It is
@@ -614,16 +618,26 @@ nowhere else on the citation's account.
   square root or a real power of a base at least 0 as a real one, as
   Metamath proves `√x ∈ ℝ` from `0 ≤ x`. Where Lean converts a power, it
   proves the exponent at least 0 from that sentence. Inside a formula, Lean
-  reads its earlier parts by the shared bounds and finiteness rules as it
-  writes it: the parts before an "and" or after an "if", a quantifier's
-  set, a sum's range, a header's member. That is the shared rule
-  (`citing::bounds`, `citing::finite`) run on the page's own words,
-  starting from these recorded facts, and it decides only which Lean type a
-  term is written in.
+  reads a quantifier's set, a sum's range and a header's member by the
+  shared bounds rule as it writes it (`citing::bounds::inside_quantifier`),
+  starting from these recorded facts, and that decides only which Lean type
+  a term is written in. What a formula's earlier parts bound is recorded
+  (`part_bounds`).
 - `step_bounds`: for each step, what its own lines bound below besides the
   lines in scope: its requires lines, the lines it cites, a cited "for all"
   read at the block's letter, and a membership shown beside an equation.
   Lean writes a substitution's casts from it.
+- `part_bounds`, `statement_part_bounds`: what the parts before a part of a
+  formula bound below, keyed by those parts: x ≥ 0 of `x > 0` for the √x
+  of "there is x ∈ ℝ such that x > 0 and x² < √x". The parts are those
+  before a later part of an "and", a comma conjunction, an implication or
+  a conditional; inside "for all x ∈ S" or "there is x ∈ S", x is in S's
+  system and bounded by it. `part_bounds` holds each step's claim and
+  requires lines, by the step's index, read with the step's letters and
+  `bounds`. `statement_part_bounds` holds the hypotheses, the conclusion
+  and the defines, read with the header's letters and `statement_bounds`.
+  Lean writes the later part knowing them. Metamath writes √x one way
+  whatever is known, and reads none of them.
 - `page_bounds`: what any line of the theorem bounds below. That is the
   statement's hypotheses, the lines in scope at every step and every
   requires line (a step's or a naming `let`'s), each term at the greatest
