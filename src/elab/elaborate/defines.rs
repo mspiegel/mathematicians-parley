@@ -4,11 +4,13 @@ use std::mem;
 
 use super::*;
 use crate::checker::record::{
-    AppliedDomain, DefineSide, DomainSaid, Facing, FirstAt, PassedCondition,
+    AppliedDomain, Applies, DefineSide, DomainSaid, Facing, FirstAt, PassedCondition,
 };
+use crate::elab::matcher::Reads;
 use crate::elab::tables::RecordedLetter;
 use crate::matching::Tree;
 use crate::mm::spell::Binds;
+use crate::notations::{APPLICATION, APPLICATION_TO_TWO};
 use crate::rules::System;
 
 /// What `bound_letters` named for a reading of one domain entry, to be
@@ -19,6 +21,14 @@ struct LettersAdded {
     names: Vec<String>,
     /// Letters let into their binder's set.
     sets: Vec<String>,
+}
+
+/// A step citing a define, and the define's label: what a value it reads
+/// out is read by (`Reads::Cited`).
+#[derive(Clone, Copy)]
+pub(super) struct DefineCited<'c> {
+    pub step: &'c Step,
+    pub label: &'c str,
 }
 
 impl<'a> Elaborator<'a> {
@@ -362,6 +372,9 @@ impl<'a> Elaborator<'a> {
         self.written_out_read(
             &claim.children()[0],
             &claim.children()[1],
+            Reads::Cited {
+                labels: &[label.to_string()],
+            },
             scope,
             &offered,
         )
@@ -370,12 +383,14 @@ impl<'a> Elaborator<'a> {
     /// ( scope -> at ∈ domain ) as the checker recorded the reason being
     /// built finds it (`CheckedTheorem::domains_read`): by the one
     /// membership rule's derivation, carried to the domain where it is a
-    /// wider system (`DomainSaid::Shown`), or by the line it names. None
-    /// where it recorded no such entry for `at`.
+    /// wider system (`DomainSaid::Shown`), or by the line it names, of the
+    /// entries for what `applies` names, the function applied. None where
+    /// it recorded no such entry for `at`.
     fn read_domain(
         &mut self,
         at: &Rpn,
         domain: &Rpn,
+        applies: &Applies,
         scope: &Rpn,
         held: &Facts,
     ) -> Checked<Option<Proof>> {
@@ -402,7 +417,12 @@ impl<'a> Elaborator<'a> {
         }
         // What the reason may rest on, as the search is offered it.
         let held = &self.in_hand(held);
-        for entry in entries {
+        // Only the entries for the function applied: an argument two
+        // functions take, 1 of q(1) and of F(2·1 − 1), has an entry for
+        // each. Of these, an entry whose argument is a binder's letter
+        // speaks of the setvar the build binds there, which the binder's
+        // set it records tells apart from another binder's.
+        for entry in entries.into_iter().filter(|e| e.applies == *applies) {
             // A letter a binder gives, the claim's member or a sum's index,
             // is whatever setvar the build binds there, renamed or not: it
             // is the one held in the binder's set.
@@ -431,13 +451,40 @@ impl<'a> Elaborator<'a> {
         Ok(None)
     }
 
+    /// `label`, the define a step is read by, and each other define the
+    /// step cites (`defines_cited`): what the checker reads out wherever
+    /// it stands in the step (`Reads::Cited`).
+    fn defines_read_with(&self, step: &Step, label: &str) -> Vec<String> {
+        let mut out = vec![label.to_string()];
+        for other in self.defines_cited(step) {
+            if !out.contains(&other) {
+                out.push(other);
+            }
+        }
+        out
+    }
+
+    /// The label of the define whose function `term` applies at its head,
+    /// f of f(x) or of f(x, y); None where it applies no define's function.
+    fn define_at_head(&self, term: &Node) -> Option<String> {
+        if !matches!(term.notation(), APPLICATION | APPLICATION_TO_TWO) {
+            return None;
+        }
+        let function = term.children.first().filter(|f| f.is_name())?;
+        let named = self.names.get(function.text.as_str())?;
+        let var = self.setvar_named(&self.to_term(named))?;
+        self.defined_by.get(&var).cloned()
+    }
+
     /// Each letter of `entry`'s argument the scope has no kernel name for,
     /// named for the setvar `at` holds in its place, the argument fitted to
     /// `at` with those letters open, and let into the set its binder runs
     /// over where the record names one (`AppliedDomain::binders`): what was
     /// named and let, which the caller takes back out. None where the
     /// argument does not fit `at` so, or no letter is left to hold a place
-    /// with.
+    /// with. The fit is a match of the argument onto `at`, each open letter
+    /// standing in the argument, so where it fits it fits one way: the
+    /// setvar it finds is the build's own, which the record cannot name.
     fn bound_letters(
         &mut self,
         entry: &AppliedDomain,
@@ -763,17 +810,25 @@ impl<'a> Elaborator<'a> {
                 else {
                     return Ok(None);
                 };
+                // The define read is the one the argument applies at its
+                // head, which the derivation's argument has written out.
+                let Some(define) = self.define_at_head(&entry.arg) else {
+                    return Ok(None);
+                };
                 let label = system.label();
-                let Some(member) = self.written_out_carried(
-                    &t!(&read, label, "wcel"),
-                    member,
-                    &t!(at, label, "wcel"),
+                let (read_in, at_in) =
+                    (t!(&read, label, "wcel"), t!(at, label, "wcel"));
+                let Built(alike) = self.written_out_read(
+                    &self.to_term(&read_in),
+                    &self.to_term(&at_in),
+                    Reads::Cited { labels: &[define] },
                     scope,
                     held,
                 )?
                 else {
                     return Ok(None);
                 };
+                let member = pf!(self.b; scope, read_in, at_in, member, alike, "mpbid");
                 let Some(domain) = domain.alone().map(String::from) else {
                     return Ok(None);
                 };
@@ -797,17 +852,20 @@ impl<'a> Elaborator<'a> {
     /// on the domain, or of a map, in the reason being elaborated, as the
     /// checker recorded what puts it there (`read_domain`); a decline where
     /// the record has no entry for it, which nothing searches for.
+    /// `function` is the function applied, as the term writes it.
     pub(crate) fn domain_membership(
         &mut self,
         at: &Rpn,
         domain: &Rpn,
+        function: &Rpn,
         scope: &Rpn,
         held: &Facts,
     ) -> Checked<Route<Proof>> {
         let wanted = t!(at, domain, "wcel");
         // How the checker found the argument in the domain at the reason
         // being built (`CheckedTheorem::domains_read`).
-        if let Some(proof) = self.read_domain(at, domain, scope, held)? {
+        let applies = self.applies_of(function);
+        if let Some(proof) = self.read_domain(at, domain, &applies, scope, held)? {
             return Ok(Built(proof));
         }
         // No entry here: a hypothesis whose argument only a step's line puts
@@ -851,24 +909,29 @@ impl<'a> Elaborator<'a> {
                 "the checker recorded no side of the equation that names the define",
             ));
         };
+        let Some(label) = step.just.defined.clone() else {
+            return Err(self.unreached(step.line, "a step by a define names no define"));
+        };
         if side == DefineSide::Inside {
             let faces = self.checked.define_facings.get(&step.just.line).copied();
-            let label = step.just.defined.clone().unwrap_or_default();
             return self.define_makes(step, term, faces, &label, scope, facts);
         }
         let supplied = self.supplied(Some(step), scope, facts)?;
         let held = self.with_cited(Some(step), scope, &supplied, None)?;
-        self.equation_by_define(step, &a, &b, side == DefineSide::Right, scope, &held)
+        let turned = side == DefineSide::Right;
+        self.equation_by_define(step, &label, &a, &b, turned, scope, &held)
     }
 
     /// ( scope -> a = b ) where one side is a defined name, applied or not,
     /// and the other its value, as the define says it: the left side is the
     /// name, or the right where `turned`, as the checker recorded
     /// (`CheckedTheorem::define_sides`); a decline where the side's value is
-    /// not the other.
+    /// not the other. `label` is the define the step cites.
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn equation_by_define(
         &mut self,
         step: &Step,
+        label: &str,
         a: &Term,
         b: &Term,
         turned: bool,
@@ -882,12 +945,16 @@ impl<'a> Elaborator<'a> {
             .get(&step.just.line)
             .map(|taken| taken.passed.clone())
             .unwrap_or_default();
+        let cited = DefineCited { step, label };
         let (value, mut proof) =
-            take!(self.define_value(Some(step), one, &passed, scope, held)?);
+            take!(self.define_value(Some(cited), one, &passed, scope, held)?);
         if self.rpn(&value) != self.rpn(other) {
             // The step cites the define at this side, so the checker reads
             // it out there (`CheckedTheorem::define_sides`).
-            let alike = take!(self.written_out_read(&value, other, scope, held)?);
+            let labels = self.defines_read_with(step, label);
+            let reads = Reads::Cited { labels: &labels };
+            let alike =
+                take!(self.written_out_read(&value, other, reads, scope, held)?);
             proof = self.b.ap(
                 "eqtrd",
                 &binds! {"ph" => scope, "A" => self.rpn(one), "B" => self.rpn(&value), "C" => self.rpn(other)},
@@ -977,12 +1044,13 @@ impl<'a> Elaborator<'a> {
     /// where the line is not in hand or does not say it.
     fn condition_said(
         &mut self,
-        step: &Step,
+        cited: DefineCited<'_>,
         at: &FirstAt,
         asked: &Term,
         scope: &Rpn,
         held: &Facts,
     ) -> Checked<Route<Proof>> {
+        let DefineCited { step, label } = cited;
         let wanted = self.rpn(asked);
         let by = SuppliedBy::Line(at.clone());
         if let Some(p) = self.supplied_proof(step, &by, None, &wanted, scope, held)? {
@@ -996,8 +1064,15 @@ impl<'a> Elaborator<'a> {
         // The condition as the define the step cites writes it, the define
         // read at its argument where the checker took the case
         // (`CheckedTheorem::define_cases`).
-        let across =
-            take!(self.written_out_read(&self.to_term(&said), asked, scope, held)?);
+        let labels = self.defines_read_with(step, label);
+        let reads = Reads::Cited { labels: &labels };
+        let across = take!(self.written_out_read(
+            &self.to_term(&said),
+            asked,
+            reads,
+            scope,
+            held
+        )?);
         Ok(Built(
             pf!(self.b; scope, said, wanted, proof, across, "mpbid"),
         ))
@@ -1011,7 +1086,7 @@ impl<'a> Elaborator<'a> {
     /// names no condition for.
     pub(super) fn define_value(
         &mut self,
-        step: Option<&Step>,
+        cited: Option<DefineCited<'_>>,
         one: &Term,
         passed: &[PassedCondition],
         scope: &Rpn,
@@ -1053,9 +1128,9 @@ impl<'a> Elaborator<'a> {
                 true => condition.clone(),
                 false => self.to_term(&t!(cond, "wn")),
             };
-            let settled = match (&condition_passed.said_by, step) {
-                (Some(at), Some(step)) => {
-                    self.condition_said(step, at, &asked, scope, held)?
+            let settled = match (&condition_passed.said_by, cited) {
+                (Some(at), Some(cited)) => {
+                    self.condition_said(cited, at, &asked, scope, held)?
                 }
                 _ => self.settle(&asked, scope, held, 3)?,
             };

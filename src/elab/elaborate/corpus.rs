@@ -776,12 +776,14 @@ impl<'a> Elaborator<'a> {
                 ));
             };
             let renamed = self.obtained_meeting(step);
+            // The checker met each claimed part with the sentence's part,
+            // that second (`CheckedTheorem::obtained_parts`).
             return match self.met_as(
                 &there,
                 shown,
                 term,
                 &renamed,
-                Tree::First,
+                Tree::Second,
                 scope,
                 facts,
             )? {

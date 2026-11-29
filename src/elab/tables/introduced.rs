@@ -1218,7 +1218,9 @@ impl<'a> Elaborator<'a> {
                 continue;
             }
             let inside = t!(&point, &domain, "wcel");
-            let Some(at) = self.point_in_domain(&point, &domain, scope, facts)? else {
+            let Some(at) =
+                self.point_in_domain(&point, &domain, &function, scope, facts)?
+            else {
                 continue;
             };
             let given = TypedAt {
@@ -1242,11 +1244,13 @@ impl<'a> Elaborator<'a> {
     /// as a binder's letter is where the walk lays it down; as the record
     /// places it (`domain_membership`); or said once, a letter a `ranges
     /// over` line puts in the domain (`said_once_proof`). None where none of
-    /// these gives it, which nothing searches for.
+    /// these gives it, which nothing searches for. `function` is the
+    /// function applied at the point, as the value writes it.
     fn point_in_domain(
         &mut self,
         point: &Rpn,
         domain: &Rpn,
+        function: &Rpn,
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Option<Proof>> {
@@ -1254,7 +1258,9 @@ impl<'a> Elaborator<'a> {
         if let Some(p) = self.held(facts, &inside, scope)? {
             return Ok(Some(p));
         }
-        if let Built(p) = self.domain_membership(point, domain, scope, facts)? {
+        if let Built(p) =
+            self.domain_membership(point, domain, function, scope, facts)?
+        {
             return Ok(Some(p));
         }
         Ok(self

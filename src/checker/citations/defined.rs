@@ -346,9 +346,13 @@ pub fn domains_read(
     library: &Library,
     known: &Known,
     scopes: &[FileScope],
-    read_outs: &IndexMap<usize, Vec<Applied>>,
+    reads: &RecordedReads,
     bound: &BoundReads,
 ) -> IndexMap<usize, Vec<AppliedDomain>> {
+    let RecordedReads {
+        read_outs,
+        defines_read,
+    } = reads;
     let functions = defined_functions(&proof::in_scope(thm, scopes));
     let mut out = IndexMap::new();
     for StepReason { step, reason } in &theorem_reasons(thm, known) {
@@ -377,6 +381,19 @@ pub fn domains_read(
         // binder's letter, f(t) in `∫(0 to 1) f(t) dt = …   D1`, which
         // the binder's set places; and those in the lines it cites.
         let mut asking = applied(&used, &placing.claim, false, known);
+        // A define the reason reads with written out (`defines_read`) is
+        // read at its argument, and its value there applies what its rule
+        // applies: g(x) of F(x) = f(x) + g(x) in `F(x) ∈ ℝ   membership,
+        // from D2, D3`.
+        if let Some(names) = defines_read.get(&reason.just.line) {
+            let defined = known.citing_step(reason);
+            let read: matching::Definitions = defined
+                .iter()
+                .filter(|(name, _)| names.contains(name))
+                .map(|(name, d)| (name.clone(), d.clone()))
+                .collect();
+            asking.extend(applied_in_values(&placing.claim, &used, &read, known));
+        }
         asking.extend(applied_in_cited(reason, &used, known, &library.ctx));
         // A calculation's terms, where a link citing a define reads it
         // at an argument the step's claim does not name: S(n) of
@@ -680,6 +697,53 @@ fn hypothesis_domains(
         }
         if !found.is_empty() {
             out.push((h.line, found));
+        }
+    }
+    out
+}
+
+/// What `domains_read` takes of the record already made: the applications
+/// each citation reads out (`read_outs`), and the defines each reason is
+/// read with written out (`CheckedTheorem::defines_read`), each by the
+/// reason's line.
+pub(in crate::checker) struct RecordedReads<'r> {
+    pub(in crate::checker) read_outs: &'r IndexMap<usize, Vec<Applied>>,
+    pub(in crate::checker) defines_read: &'r IndexMap<usize, Vec<String>>,
+}
+
+/// Each application of `used` in the values the defines of `read` take
+/// where `claim` applies them, read once at the arguments there
+/// (`matching::Rule::at`), and in the values those take in turn: what
+/// reading them out applies.
+fn applied_in_values(
+    claim: &Node,
+    used: &[Defined],
+    read: &matching::Definitions,
+    known: &Known,
+) -> Vec<Applied> {
+    let mut out = Vec::new();
+    // A define is written in terms of those above it, so the readings end;
+    // the depth bounds a file that names something after itself.
+    let mut open: Vec<(Node, u8)> = vec![(claim.clone(), 0)];
+    while let Some((node, depth)) = open.pop() {
+        for part in node.walk() {
+            if !matches!(part.notation(), APPLICATION | APPLICATION_TO_TWO) {
+                continue;
+            }
+            let Some((head, values)) = part.children.split_first() else {
+                continue;
+            };
+            let rule = match read.get(head.text.as_str()) {
+                Some(matching::Defined::Rule(rule)) if head.is_name() => rule,
+                _ => continue,
+            };
+            let Some(value) = rule.at(values) else {
+                continue;
+            };
+            out.extend(applied(used, &value, false, known));
+            if depth < 8 {
+                open.push((value, depth + 1));
+            }
         }
     }
     out

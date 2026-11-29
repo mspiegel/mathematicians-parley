@@ -4,6 +4,7 @@ use std::mem;
 
 use super::*;
 use crate::elab;
+use crate::elab::matcher::Reads;
 use crate::matching::{Meeting, Tree};
 
 impl<'a> Elaborator<'a> {
@@ -205,10 +206,13 @@ impl<'a> Elaborator<'a> {
             return Ok(Route::no("the claim denies nothing"));
         }
         let x = self.rpn(&claim_term.children()[0]);
+        // The checker met the claim first and the supposition second
+        // (`Supposed::Denial`).
         let alike = take!(self.met_equivalence(
             &supposed_term,
             &claim_term.children()[0],
             met,
+            Tree::Second,
             scope,
             known
         )?);
@@ -261,10 +265,12 @@ impl<'a> Elaborator<'a> {
             return Ok(Route::no("the supposition denies nothing"));
         }
         let y = self.rpn(&supposed_term.children()[0]);
+        // The checker met the supposition first (`Supposed::ClaimDenied`).
         let alike = take!(self.met_equivalence(
             &supposed_term.children()[0],
             &claim_term,
             met,
+            Tree::First,
             scope,
             known
         )?);
@@ -852,7 +858,15 @@ impl<'a> Elaborator<'a> {
                     respelled: many.iter().any(|m| m.respelled),
                     ..Meeting::default()
                 };
-                self.met_written_out(said, proof, want, &read, scope, facts)
+                self.met_written_out(
+                    said,
+                    proof,
+                    want,
+                    &read,
+                    Tree::First,
+                    scope,
+                    facts,
+                )
             }
             _ => self.written_out_carried(said, proof, want, scope, facts),
         }
@@ -884,8 +898,8 @@ impl<'a> Elaborator<'a> {
         // places them, are carried in one walk.
         if !met.identities.is_empty() && met.reads_out() {
             let (given, wanted) = (self.to_term(said), self.to_term(want));
-            let across =
-                self.written_out_read_dropping(&given, &wanted, scope, facts)?;
+            let reads = Reads::Met { met, said_in };
+            let across = self.written_out_read(&given, &wanted, reads, scope, facts)?;
             return Ok(across
                 .built()
                 .map(|alike| pf!(self.b; scope, said, want, proof, alike, "mpbid")));
@@ -918,7 +932,7 @@ impl<'a> Elaborator<'a> {
         }
         // The two one claim as the page writes them: they differ by the
         // definitions the build writes out in one of them.
-        self.turned_written_out(said, proof, want, met, scope, facts)
+        self.turned_written_out(said, proof, want, met, said_in, scope, facts)
     }
 
     /// ( scope -> want ) from `proof` of `said`, turned round where the
@@ -926,28 +940,32 @@ impl<'a> Elaborator<'a> {
     /// or, an equation under a "for all" or a "there is", where it stands
     /// (`Row::Turned`); and the rest, letters renamed and definitions
     /// written out, as one claim but for the build's writing of it
-    /// (`written_out_carried`). None where the carry does not reach it.
+    /// (`written_out_carried`), `said` in the tree `said_in`. None where the
+    /// carry does not reach it.
+    #[allow(clippy::too_many_arguments)]
     pub(in crate::elab) fn turned_written_out(
         &mut self,
         said: &Rpn,
         proof: Proof,
         want: &Rpn,
         met: &Meeting,
+        said_in: Tree,
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Option<Proof>> {
         if !met.turned {
-            return self.met_written_out(said, proof, want, met, scope, facts);
+            return self.met_written_out(said, proof, want, met, said_in, scope, facts);
         }
         if let Some((turned, flip)) = self.turned_claim(said) {
             let Sides { left, right } = self.equation_sides(said);
             let proof = pf!(self.b; scope, left, right, proof, flip);
-            return self.met_written_out(&turned, proof, want, met, scope, facts);
+            return self
+                .met_written_out(&turned, proof, want, met, said_in, scope, facts);
         }
         // An equation turned under a "for all" or a "there is".
         let (given, wanted) = (self.to_term(said), self.to_term(want));
         Ok(self
-            .met_equivalence(&given, &wanted, met, scope, facts)?
+            .met_equivalence(&given, &wanted, met, said_in, scope, facts)?
             .built()
             .map(|alike| pf!(self.b; scope, said, want, proof, alike, "mpbid")))
     }
@@ -955,15 +973,17 @@ impl<'a> Elaborator<'a> {
     /// ( scope -> want ) from `proof` of `said`, the two met as `met` says
     /// but for how the build spells them: with each define or map the
     /// checker read out read at its argument where `met` records one
-    /// (`Meeting::reads_out`, `written_out_read`), and otherwise by the
-    /// build's spelling alone (`written_out_carried`).
-    /// None where they differ otherwise.
+    /// (`Meeting::reads_out`, `written_out_read`), `said` in the tree
+    /// `said_in`, and otherwise by the build's spelling alone
+    /// (`written_out_carried`). None where they differ otherwise.
+    #[allow(clippy::too_many_arguments)]
     pub(in crate::elab) fn met_written_out(
         &mut self,
         said: &Rpn,
         proof: Proof,
         want: &Rpn,
         met: &Meeting,
+        said_in: Tree,
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Option<Proof>> {
@@ -971,7 +991,8 @@ impl<'a> Elaborator<'a> {
             return self.written_out_carried(said, proof, want, scope, facts);
         }
         let (given, wanted) = (self.to_term(said), self.to_term(want));
-        let across = self.written_out_read(&given, &wanted, scope, facts)?;
+        let reads = Reads::Met { met, said_in };
+        let across = self.written_out_read(&given, &wanted, reads, scope, facts)?;
         Ok(across
             .built()
             .map(|alike| pf!(self.b; scope, said, want, proof, alike, "mpbid")))

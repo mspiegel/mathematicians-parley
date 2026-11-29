@@ -12,7 +12,7 @@ use crate::citing::{HypothesisAt, Implication};
 use crate::corpus::records::LemmaReading;
 use crate::elab::calculators::{RecordedTerms, TermsBy};
 use crate::elab::cited::Subset;
-use crate::elab::matcher::{Held, ItemFact, RecordedHypotheses};
+use crate::elab::matcher::{Held, ItemFact, Reads, RecordedHypotheses};
 use crate::elab::provenance::MEMBERSHIP as SAID_ONCE;
 use crate::elab::tables::Row;
 use crate::formula::{page, Sort};
@@ -145,6 +145,7 @@ impl<'a> Elaborator<'a> {
         let alike = self.written_out_read(
             &self.to_term(&as_held.claim),
             &self.to_term(&named),
+            Reads::Statement,
             scope,
             &offered,
         );
@@ -293,9 +294,12 @@ impl<'a> Elaborator<'a> {
                 self.one_equivalent(lemma, step, &instance, scope, facts, lines)?
             );
             let held = self.known_implied(Some(step), scope, facts)?;
-            let alike = take!(self.written_out_alike(
+            // The claim names the defines the lemma's instance has written
+            // out, as the checker read the reason (`defines_read`).
+            let alike = take!(self.written_out_read(
                 &self.to_term(&instance),
                 &self.to_term(term),
+                Reads::Reason { side: Tree::Second },
                 scope,
                 &held,
             )?);
@@ -740,7 +744,17 @@ impl<'a> Elaborator<'a> {
         if read_rpn == said {
             return Ok(Built((binding, shown)));
         }
-        match self.written_out_alike(&self.to_term(&said), &read, scope, facts)? {
+        // `said` names what `read` has read out: the meeting's read-outs in
+        // the line, its second tree, or for a member a "for all" gives, the
+        // defines the checker read the reason with.
+        let reads = match (first, met) {
+            (SuppliedBy::Line(_) | SuppliedBy::SaidOnce(_), Some(met)) => Reads::Met {
+                met,
+                said_in: Tree::Second,
+            },
+            _ => Reads::Reason { side: Tree::First },
+        };
+        match self.written_out_read(&self.to_term(&said), &read, reads, scope, facts)? {
             Built(alike) => Ok(Built((
                 binding,
                 pf!(self.b; scope, said, read_rpn, shown, alike, "mpbid"),
@@ -1998,8 +2012,15 @@ impl<'a> Elaborator<'a> {
                 .map(|t| self.rpn(&t));
         // The trees have the record's read-outs made, so each is reached by
         // reading those defines out (`met_written_out`).
-        let Some(p) =
-            self.met_written_out(said, proof, &said_tree, met, scope, facts)?
+        let Some(p) = self.met_written_out(
+            said,
+            proof,
+            &said_tree,
+            met,
+            trees.said_in,
+            scope,
+            facts,
+        )?
         else {
             return Ok(None);
         };
@@ -2025,7 +2046,9 @@ impl<'a> Elaborator<'a> {
         let Some(p) = self.tidied(&p, &wanted_bare, &wanted_tree, scope, facts)? else {
             return Ok(None);
         };
-        self.met_written_out(&wanted_tree, p, wanted, met, scope, facts)
+        // `wanted` names what its tree reads out, so the record's read-outs
+        // in that tree are read in it, the second term here.
+        self.met_written_out(&wanted_tree, p, wanted, met, trees.said_in, scope, facts)
     }
 
     /// ( scope -> wanted ) from `proof` of `said`, the fact a line writes,
@@ -2451,9 +2474,11 @@ impl<'a> Elaborator<'a> {
     }
 
     /// ( scope -> term ) from `proof` of what a line says, `said`, carried
-    /// as the record met the line (the first tree) with the term
-    /// (`met_carried`), or, where it recorded no meeting, as one claim but
-    /// for the build's own writing of it (`written_out_carried`).
+    /// as the record met the term with the line (`met_carried`), the line
+    /// the second tree as each record placing a term in a line has it
+    /// (`Suppliers::met`, `restated_at`), or, where it recorded no meeting,
+    /// as one claim but for the build's own writing of it
+    /// (`written_out_carried`).
     fn line_met(
         &mut self,
         said: &Rpn,
@@ -2463,12 +2488,44 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Option<Proof>> {
-        match meeting {
-            Some(met) => {
-                self.met_carried(said, proof, term, met, Tree::First, scope, facts)
-            }
-            None => self.written_out_carried(said, proof, term, scope, facts),
+        if let Some(met) = meeting {
+            return self.met_carried(
+                said,
+                proof,
+                term,
+                met,
+                Tree::Second,
+                scope,
+                facts,
+            );
         }
+        if said == term {
+            return Ok(Some(proof));
+        }
+        // With no meeting recorded, the two differ only by the defines the
+        // step cites, which the checker reads wherever they stand.
+        let labels = match self.step_now.and_then(|i| self.thm.steps.get(i)) {
+            Some(step) => self.defines_cited(step),
+            None => Vec::new(),
+        };
+        let (given, wanted) = (self.to_term(said), self.to_term(term));
+        let reads = Reads::Cited { labels: &labels };
+        let across = self.written_out_read(&given, &wanted, reads, scope, facts)?;
+        Ok(across
+            .built()
+            .map(|alike| pf!(self.b; scope, said, term, proof, alike, "mpbid")))
+    }
+
+    /// The labels of the defines `step` cites: the one it is by, and those
+    /// it names among its lines.
+    pub(super) fn defines_cited(&self, step: &Step) -> Vec<String> {
+        let mut out: Vec<String> = step.just.defined.iter().cloned().collect();
+        for r in step.just.refs.iter().map(|r| r.to_string()) {
+            if !out.contains(&r) && self.defined_by.values().any(|l| *l == r) {
+                out.push(r);
+            }
+        }
+        out
     }
 
     /// ( scope -> term ) for a fact the line the checker placed it in
@@ -2767,12 +2824,14 @@ impl<'a> Elaborator<'a> {
             Some(back) => back,
             None => (there.clone(), shown.clone()),
         };
+        // The checker met each claimed part with the "there is"'s part, that
+        // second (`CheckedTheorem::obtained_parts`).
         match self.met_as(
             &there,
             shown,
             term,
             &renamed,
-            Tree::First,
+            Tree::Second,
             scope,
             facts,
         )? {
@@ -2789,18 +2848,24 @@ impl<'a> Elaborator<'a> {
     }
 
     /// How the "there is" an obtain step obtains meets the one the checker
-    /// obtains from: over its own letters, and with each part's equation
-    /// turned where the checker met that part turned
-    /// (`CheckedTheorem::obtained_parts`).
+    /// obtains from: over its own letters, with each part's equation turned
+    /// where the checker met that part turned, and each define it read out
+    /// in a part read out there (`CheckedTheorem::obtained_parts`).
     pub(in crate::elab) fn obtained_meeting(&self, step: &Step) -> Meeting {
-        let turned = self
+        let parts = self
             .checked
             .obtained_parts
             .get(&step.just.line)
-            .is_some_and(|parts| parts.iter().any(|p| p.meeting.turned));
+            .cloned()
+            .unwrap_or_default();
         Meeting {
             renamed: true,
-            turned,
+            turned: parts.iter().any(|p| p.meeting.turned),
+            respelled: parts.iter().any(|p| p.meeting.respelled),
+            unfolded: parts
+                .iter()
+                .flat_map(|p| p.meeting.unfolded.clone())
+                .collect(),
             ..Meeting::default()
         }
     }

@@ -28,7 +28,7 @@ use super::provenance::{from_requires, may_rest_on, MEMBERSHIP};
 use super::state::{
     fit, fit_respelt, names_of, Binding, Elaborator, Frame, LemmaSide, Shape, Vars,
 };
-use super::tables::{Leaf, Row};
+use super::tables::{Leaf, MapsRead, Row};
 use super::{Facts, Lines, WrittenFact};
 use crate::corpus::{Ask, Step};
 use crate::formula::symbol::Symbol;
@@ -43,6 +43,7 @@ use crate::{binds, pf, t, take};
 pub(in crate::elab) use self::pieces::reorders;
 use self::pieces::*;
 pub use self::pieces::{as_class, conjuncts_of, sethood};
+pub(in crate::elab) use self::standard::Reads;
 
 mod applying;
 mod asks;

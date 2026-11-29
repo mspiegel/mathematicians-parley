@@ -4,8 +4,10 @@ use std::mem;
 
 use super::*;
 use crate::checker::record::{FirstAt, OrderFact};
+use crate::elab::matcher::Reads;
 use crate::elab::provenance::requirement;
 use crate::elab::tables::Holds;
+use crate::matching::Tree;
 use crate::methods::membership::Shown;
 use crate::rules::System;
 
@@ -81,7 +83,7 @@ impl<'a> Elaborator<'a> {
     /// built with written out (`reason_defines`), each a name a define of
     /// this theorem gives. A definition from outside the theorem is written
     /// out where its statement is read, and has none.
-    fn recorded_defines(&self) -> Vec<String> {
+    pub(in crate::elab) fn recorded_defines(&self) -> Vec<String> {
         self.reason_defines
             .iter()
             .flatten()
@@ -101,7 +103,7 @@ impl<'a> Elaborator<'a> {
 
     /// The setvar a class term `cv x` names, as `named_body` reads it; None
     /// for any other term.
-    fn setvar_named(&self, term: &Term) -> Option<String> {
+    pub(in crate::elab) fn setvar_named(&self, term: &Term) -> Option<String> {
         if term.variable().is_some() || term.label() != Some("cv") {
             return None;
         }
@@ -227,7 +229,10 @@ impl<'a> Elaborator<'a> {
                 continue;
             }
             let held = self.carried(r, facts, lines);
-            let Built(alike) = self.written_out_alike(&said, &written, scope, facts)?
+            // The line names the defines `written` writes out.
+            let reads = Reads::Reason { side: Tree::First };
+            let Built(alike) =
+                self.written_out_read(&said, &written, reads, scope, facts)?
             else {
                 return Ok(Route::no(
                     "a cited line is not carried to its names written out",
@@ -731,7 +736,10 @@ impl<'a> Elaborator<'a> {
             return Ok(made);
         }
         let made = take!(made);
-        let alike = take!(self.written_out_alike(&read, claim, scope, known)?);
+        // The claim names the defines `read` writes out, as the checker read
+        // the reason (`defines_read`).
+        let reads = Reads::Reason { side: Tree::Second };
+        let alike = take!(self.written_out_read(&read, claim, reads, scope, known)?);
         Ok(Built(
             pf!(self.b; scope, self.rpn(&read), term, made, alike, "mpbid"),
         ))

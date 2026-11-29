@@ -3,7 +3,9 @@
 use std::mem;
 
 use super::*;
-use crate::matching::Meeting;
+use crate::checker::record::Applies;
+use crate::corpus::{proof, DefineParts};
+use crate::matching::{Meeting, Tree};
 use crate::methods::membership;
 use crate::mm::spell::Binds;
 use crate::rules::System;
@@ -17,17 +19,35 @@ enum Written {
     Proved(Proof),
 }
 
-/// Whether a define may be read at its argument where two terms are
-/// carried one to the other (`written_out_across`).
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Reads {
-    /// None: the two differ only in how the build spells them.
-    None,
-    /// Where the checker read one out (`Meeting::unfolded`).
-    Recorded,
-    /// Where the checker read one out, and with identity elements dropped
-    /// where it dropped them (`Meeting::identities`).
-    RecordedDropping,
+/// What may be read at its argument where two terms are carried one to the
+/// other (`written_out_across`), and in which of the two, as the record of
+/// the comparison says: `given` is the first term, `want` the second.
+#[derive(Clone, Copy)]
+pub(in crate::elab) enum Reads<'r> {
+    /// No define: the two differ only in how the build spells them, and a
+    /// map the two write is read at its rule wherever it is applied, as the
+    /// checker reads one (`matching::standard`).
+    Written,
+    /// As the checker met the two (`met`, the first term in the tree
+    /// `said_in`): each define it read out, in the tree it read it in
+    /// (`Meeting::unfolded`); a map the two write where it read one as its
+    /// rule (`Meeting::respelled`); identity elements dropped where it
+    /// dropped them (`Meeting::identities`).
+    Met { met: &'r Meeting, said_in: Tree },
+    /// Each application of the defines `labels` the step cites, in either
+    /// term: the checker met the two with them written out wherever they
+    /// stand (`CheckedTheorem::define_links`, `define_sides`). A map the
+    /// two write is read as under `Written`.
+    Cited { labels: &'r [String] },
+    /// The defines the statement writes out
+    /// (`CheckedTheorem::statement_definitions`), in the second term, which
+    /// names them.
+    Statement,
+    /// The defines the checker read the reason being built with written out
+    /// (`CheckedTheorem::defines_read`), in the term `side` names: the
+    /// caller wrote the other out at those defines. A map the two write is
+    /// read as under `Written`.
+    Reason { side: Tree },
 }
 
 /// The two ends `written_out_across` carries between, each as given and as
@@ -287,7 +307,7 @@ impl<'a> Elaborator<'a> {
         let given = member.filter(|m| *m.said == t!(&a, &d, "wcel"));
         let member = match given {
             Some(m) => m.proof.clone(),
-            None => take!(self.domain_membership(&a, &d, where_, held)?),
+            None => take!(self.domain_membership(&a, &d, &written_f, where_, held)?),
         };
         let a_set = take!(self.settle(
             &self.to_term(&t!(c, "cvv", "wcel")),
@@ -681,33 +701,35 @@ impl<'a> Elaborator<'a> {
     /// ( where -> one = other ) where one of the two is a map applied whose
     /// rule at the argument, read once or again at the same place
     /// (`reading_toward`), is the other at its head, and the rest is walked
-    /// the same way (`Row::ReadOut`): a define the checker read out here,
-    /// its argument in its domain as the record says. None where the two
-    /// are one map applied, or neither reads as the other at its head, so
-    /// the walk goes a level in.
+    /// the same way (`Row::ReadOut`): a map `maps` lets that side read, its
+    /// argument in its domain as the record says. None where the two are
+    /// one map applied, or neither reads as the other at its head by a map
+    /// its side may read, so the walk goes a level in.
     pub(super) fn closed_read_out(
         &mut self,
         one: &Term,
         other: &Term,
-        only: Option<&[Rpn]>,
+        maps: &MapsRead,
         where_: &Rpn,
         held: &Facts,
     ) -> Checked<Option<Route<Proof>>> {
         if self.rpn(one) == self.rpn(other) || self.heads_alike(one, other) {
             return Ok(None);
         }
-        if let Some(reads) = self.reading_toward(one, other, only) {
+        if let Some(reads) = self.reading_toward(one, other, &maps.given) {
             return Ok(Some(
-                self.read_and_walked(one, &reads, other, only, where_, held)?,
+                self.read_and_walked(one, &reads, other, maps, where_, held)?,
             ));
         }
-        let Some(reads) = self.reading_toward(other, one, only) else {
+        let Some(reads) = self.reading_toward(other, one, &maps.want) else {
             return Ok(None);
         };
-        let back = match self.read_and_walked(other, &reads, one, only, where_, held)? {
-            Built(p) => p,
-            declined => return Ok(Some(declined)),
-        };
+        let turned = maps.turned();
+        let back =
+            match self.read_and_walked(other, &reads, one, &turned, where_, held)? {
+                Built(p) => p,
+                declined => return Ok(Some(declined)),
+            };
         let (a, b) = (self.rpn(one), self.rpn(other));
         Ok(Some(Built(self.b.ap(
             "eqcomd",
@@ -745,7 +767,7 @@ impl<'a> Elaborator<'a> {
         &mut self,
         term: &Term,
         other: &Term,
-        only: Option<&[Rpn]>,
+        only: &[Rpn],
     ) -> Option<Vec<MapRead>> {
         let want = self.rpn(other);
         let mut reads = Vec::new();
@@ -755,13 +777,11 @@ impl<'a> Elaborator<'a> {
         // as F's rule. Each reading is a define the page names, so their
         // number is bounded by the defines in scope.
         for _ in 0..=self.definitions.len() {
-            if let Some(only) = only {
-                let map = self
-                    .applied_map(&at)
-                    .or_else(|| self.applied_map_of_two(&at))?;
-                if !only.contains(&self.rpn(&map)) {
-                    return None;
-                }
+            let map = self
+                .applied_map(&at)
+                .or_else(|| self.applied_map_of_two(&at))?;
+            if !only.contains(&self.rpn(&map)) {
+                return None;
             }
             let body = self.applied_body(&at)?;
             let spelt = self.names_out(&body);
@@ -792,7 +812,7 @@ impl<'a> Elaborator<'a> {
         term: &Term,
         reads: &[MapRead],
         other: &Term,
-        only: Option<&[Rpn]>,
+        maps: &MapsRead,
         where_: &Rpn,
         held: &Facts,
     ) -> Checked<Route<Proof>> {
@@ -810,9 +830,7 @@ impl<'a> Elaborator<'a> {
             held,
             None,
             &Leaf::Rows(vec![
-                Row::ReadOut {
-                    only: only.map(<[Rpn]>::to_vec),
-                },
+                Row::ReadOut(maps.clone()),
                 Row::Renamed,
                 Row::InNoOrder,
                 Row::Plainly,
@@ -890,7 +908,7 @@ impl<'a> Elaborator<'a> {
     /// made (`Row::Plainly`), and the two one up to a renaming of their
     /// bound letters and the order of holes a notation puts in no order. No
     /// define is read at an argument: that is the checker's to do, where it
-    /// records it.
+    /// records it (`written_out_read`).
     pub(in crate::elab) fn written_out_alike(
         &mut self,
         given: &Term,
@@ -898,38 +916,21 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Route<Proof>> {
-        // A reason the checker reads with defines written out at their
-        // arguments (`CheckedTheorem::defines_read`) reads them out here.
-        let reads = match self.reason_defines.as_ref().is_some_and(|d| !d.is_empty()) {
-            true => Reads::Recorded,
-            false => Reads::None,
-        };
-        self.written_out_across(given, want, reads, scope, facts)
+        self.written_out_across(given, want, Reads::Written, scope, facts)
     }
 
-    /// `written_out_alike` of two the checker met with defines read out
-    /// (`Meeting::unfolded`): where they still differ, a map applied is
-    /// read as its rule at the argument (`Row::ReadOut`).
+    /// `written_out_alike`, with each define `reads` names read at its
+    /// argument in the term it names, where the two still differ
+    /// (`Row::ReadOut`).
     pub(in crate::elab) fn written_out_read(
         &mut self,
         given: &Term,
         want: &Term,
+        reads: Reads,
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Route<Proof>> {
-        self.written_out_across(given, want, Reads::Recorded, scope, facts)
-    }
-
-    /// `written_out_read`, with identity elements dropped where the two
-    /// still differ, for two the checker met with both (`Meeting::identities`).
-    pub(in crate::elab) fn written_out_read_dropping(
-        &mut self,
-        given: &Term,
-        want: &Term,
-        scope: &Rpn,
-        facts: &Facts,
-    ) -> Checked<Route<Proof>> {
-        self.written_out_across(given, want, Reads::RecordedDropping, scope, facts)
+        self.written_out_across(given, want, reads, scope, facts)
     }
 
     /// `written_out_alike`, with a define read at its argument where
@@ -982,19 +983,22 @@ impl<'a> Elaborator<'a> {
     /// exchanged: the equation turned where it stands where they met turned
     /// (`Row::Turned`), and the rest, bound letters renamed and definitions
     /// written out, one claim but for the build's writing of it
-    /// (`written_out_alike`).
+    /// (`written_out_alike`), or with the defines read out where `met`
+    /// reads them, `given` in the tree `said_in` (`Reads::Met`).
     pub(in crate::elab) fn met_equivalence(
         &mut self,
         given: &Term,
         want: &Term,
         met: &Meeting,
+        said_in: Tree,
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Route<Proof>> {
+        let reads = Reads::Met { met, said_in };
         if !met.turned {
             return match met.reads_out() {
                 false => self.written_out_alike(given, want, scope, facts),
-                true => self.written_out_read(given, want, scope, facts),
+                true => self.written_out_read(given, want, reads, scope, facts),
             };
         }
         let Some(turned) = self.turned_inside(given) else {
@@ -1013,7 +1017,7 @@ impl<'a> Elaborator<'a> {
         }
         let rest = take!(match met.reads_out() {
             false => self.written_out_alike(&turned, want, scope, facts)?,
-            true => self.written_out_read(&turned, want, scope, facts)?,
+            true => self.written_out_read(&turned, want, reads, scope, facts)?,
         });
         Ok(Built(self.chained(
             scope,
@@ -1414,6 +1418,154 @@ impl<'a> Elaborator<'a> {
         }
     }
 
+    /// The maps each of `given` and `want` may read at their rule, as
+    /// `reads` says the record has the two read (`Row::ReadOut`).
+    fn maps_readable(&mut self, reads: Reads, given: &Term, want: &Term) -> MapsRead {
+        // Each map the two write, as the walk compares it: with the defined
+        // names in it written out and its plain rules made.
+        let mut page = Vec::new();
+        for term in [given, want] {
+            self.maps_written(term, &mut page);
+        }
+        let mut written = Vec::new();
+        for map in page {
+            let spelt = self.names_out(&self.to_term(&map));
+            let spelt = self.plainly_written(&spelt);
+            let spelt = self.rpn(&spelt);
+            if !written.contains(&spelt) {
+                written.push(spelt);
+            }
+        }
+        let mut out = MapsRead::default();
+        match reads {
+            Reads::Written => {
+                out.given = written.clone();
+                out.want = written;
+            }
+            Reads::Met { met, said_in } => {
+                for unfold in &met.unfolded {
+                    let maps = self.maps_of_name(&unfold.name);
+                    match unfold.tree == said_in {
+                        true => out.given.extend(maps),
+                        false => out.want.extend(maps),
+                    }
+                }
+                if met.respelled {
+                    out.given.extend(written.iter().cloned());
+                    out.want.extend(written);
+                }
+            }
+            Reads::Cited { labels } => {
+                out.given = written.clone();
+                out.want = written;
+                let vars: Vec<String> = self
+                    .defined_by
+                    .iter()
+                    .filter(|(_, by)| labels.contains(by))
+                    .map(|(var, _)| var.clone())
+                    .collect();
+                for var in vars {
+                    let maps = self.maps_of_setvar(&var);
+                    out.given.extend(maps.iter().cloned());
+                    out.want.extend(maps);
+                }
+            }
+            Reads::Statement => {
+                let names: Vec<String> =
+                    self.checked.statement_definitions.keys().cloned().collect();
+                for name in names {
+                    let maps = self.maps_of_name(&name);
+                    out.want.extend(maps);
+                }
+            }
+            Reads::Reason { side } => {
+                out.given = written.clone();
+                out.want = written;
+                let mut maps = Vec::new();
+                for var in self.recorded_defines() {
+                    maps.extend(self.maps_of_setvar(&var));
+                }
+                match side {
+                    Tree::First => out.given.extend(maps),
+                    Tree::Second => out.want.extend(maps),
+                }
+            }
+        }
+        out
+    }
+
+    /// The maps the defined name `name` reads as, as the build spells it
+    /// once its names are written out (`maps_of_setvar`); none for a name
+    /// the theorem's defines do not give.
+    fn maps_of_name(&mut self, name: &str) -> Vec<Rpn> {
+        let var = self
+            .names
+            .get(name)
+            .and_then(|n| self.setvar_named(&self.to_term(n)));
+        match var {
+            Some(var) => self.maps_of_setvar(&var),
+            None => Vec::new(),
+        }
+    }
+
+    /// What `function` applies, as `domains_read` names it: the define of a
+    /// function or a recursion whose name it is, or whose map it is as the
+    /// build spells the name written out (`maps_of_setvar`); otherwise a
+    /// map, the page's own or one a define's name stands for, which the
+    /// checker reads as that map (`maps_asked`).
+    pub(in crate::elab) fn applies_of(&mut self, function: &Rpn) -> Applies {
+        let functions: Vec<String> = proof::in_scope(self.thm, self.scopes)
+            .into_iter()
+            .filter(|s| match &*s.parts {
+                DefineParts::Recursion(_) => true,
+                DefineParts::One(one) => !one.params.is_empty(),
+                DefineParts::Phrase(_) => false,
+            })
+            .filter_map(|s| s.label)
+            .collect();
+        let spelt = self.names_out(&self.to_term(function));
+        let spelt = self.plainly_written(&spelt);
+        let spelt = self.rpn(&spelt);
+        let defines: Vec<(String, String)> = self
+            .defined_by
+            .iter()
+            .filter(|(_, label)| functions.contains(label))
+            .map(|(var, label)| (var.clone(), label.clone()))
+            .collect();
+        for (var, label) in defines {
+            if *function == t!(var, "cv")
+                || self.spelt_setvar(&var) == Some(spelt.clone())
+            {
+                return Applies::Define(label);
+            }
+        }
+        Applies::Map
+    }
+
+    /// What the define whose setvar is `var` names, as the build spells it
+    /// with its names written out and its plain rules made: the map a
+    /// function define's name stands for. None for no define's setvar.
+    fn spelt_setvar(&mut self, var: &str) -> Option<Rpn> {
+        let named = self.definitions.get(var).cloned()?;
+        let spelt = self.names_out(&self.to_term(&named));
+        let spelt = self.plainly_written(&spelt);
+        Some(self.rpn(&spelt))
+    }
+
+    /// The maps the define whose setvar is `var` stands for, as the build
+    /// spells it with its names written out and its plain rules made: its
+    /// own, and the maps of a recursion's sequence it is built from.
+    fn maps_of_setvar(&mut self, var: &str) -> Vec<Rpn> {
+        let Some(named) = self.definitions.get(var).cloned() else {
+            return Vec::new();
+        };
+        let spelt = self.names_out(&self.to_term(&named));
+        let spelt = self.plainly_written(&spelt);
+        let mut out = Vec::new();
+        self.maps_written(&spelt, &mut out);
+        out
+    }
+
     /// The links of `written_out_across`: `given` to its writing out, that
     /// to `want`'s by a renaming and the defines `reads` lets it read out,
     /// and that back to `want`, each left out where its two ends are one.
@@ -1431,21 +1583,14 @@ impl<'a> Elaborator<'a> {
             want_read,
         } = *ends;
         let mut middle = vec![Row::Renamed, Row::InNoOrder, Row::Plainly];
-        if reads == Reads::RecordedDropping {
-            middle.push(Row::Identity);
-        }
-        let only = match reads {
-            Reads::Recorded | Reads::RecordedDropping => None,
-            Reads::None => {
-                let mut written = Vec::new();
-                for term in [given, want] {
-                    self.maps_written(term, &mut written);
-                }
-                Some(written)
+        if let Reads::Met { met, .. } = reads {
+            if !met.identities.is_empty() {
+                middle.push(Row::Identity);
             }
-        };
-        if only.as_ref().is_none_or(|maps| !maps.is_empty()) {
-            middle.insert(0, Row::ReadOut { only });
+        }
+        let maps = self.maps_readable(reads, given, want);
+        if !maps.is_empty() {
+            middle.insert(0, Row::ReadOut(maps));
         }
         let mut links = Vec::new();
         let wff = self.is_wff(given);

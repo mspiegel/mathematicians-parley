@@ -1869,6 +1869,24 @@ the record's function types for the reason (`function_types`), and its
 point's place in the domain, the point held, placed by the record, or said
 once.
 
+Two claims are carried one to the other with a define read at its argument
+only where the record says the checker read it, and only in the claim it
+says (`Reads`):
+
+- a meeting's read-outs, each in the tree it names (`Meeting::unfolded`);
+  a line is the second tree wherever the record places a term in a line;
+- each define the step cites, wherever it stands, for a step by a define
+  or a link citing one, which the checker met with those defines written
+  out (`define_links`);
+- the defines the statement writes out, in the hypothesis that names them
+  (`statement_definitions`);
+- inside a reason with `defines_read`, those defines, in the claim that
+  names them, the caller having written the other out.
+
+A map the page writes is read at its rule wherever it is applied. An
+argument's membership is proved from the entry for the function applied
+(`Applies`), never from another function's entry for the same argument.
+
 What stays the elaborator's is every question about set.mm terms: which lemma
 carries one statement to another, how a lemma's antecedents pair with the
 page's hypotheses, and what set.mm asks that the page never writes, such as a

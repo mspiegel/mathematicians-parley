@@ -4,7 +4,9 @@ use std::mem;
 
 use super::*;
 use crate::checker::record::{NonzeroBy, NotZero};
+use crate::elab::matcher::Reads;
 use crate::elab::state::Divided;
+use crate::matching::Tree;
 use crate::methods::membership::Shown;
 use crate::rules::System;
 
@@ -114,7 +116,10 @@ impl<'a> Elaborator<'a> {
         }
         let proof = take!(found);
         let (said, want) = (self.to_term(&out.term), self.to_term(term));
-        let Built(back) = self.written_out_alike(&said, &want, scope, facts)? else {
+        // The claim names the defines `out` writes out.
+        let reads = Reads::Reason { side: Tree::Second };
+        let Built(back) = self.written_out_read(&said, &want, reads, scope, facts)?
+        else {
             return Ok(Route::no("the claim written out is not carried back"));
         };
         Ok(Built(

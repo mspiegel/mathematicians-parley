@@ -63,6 +63,7 @@ pub use self::defined::{
 };
 pub(super) use self::defined::{
     defined_functions, domains_unsaid, letters_bound, read_out_unplaced_at, Defined,
+    RecordedReads,
 };
 use self::exhibits::*;
 pub use self::exhibits::{

@@ -4,6 +4,7 @@ use std::mem;
 
 use super::*;
 use crate::checker::record::{OrderFact, Unfolding};
+use crate::elab::matcher::Reads;
 use crate::elab::tables::{Leaf, Row};
 use crate::matching::{Meeting, Tree};
 
@@ -212,6 +213,7 @@ impl<'a> Elaborator<'a> {
             let alike = self.written_out_read(
                 &self.to_term(&written.claim),
                 &self.to_term(&named),
+                Reads::Statement,
                 scope,
                 facts,
             );

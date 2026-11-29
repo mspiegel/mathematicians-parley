@@ -975,7 +975,9 @@ impl<'a> Elaborator<'a> {
         // arguments each by their own entry (`domain_membership`).
         let mut members = Vec::new();
         for (at, domain) in [(&a, &c), (&b, &d)] {
-            members.push(take!(self.domain_membership(at, domain, where_, held)?));
+            members.push(take!(
+                self.domain_membership(at, domain, &written, where_, held)?
+            ));
         }
         let value_set = t!(s, "cvv", "wcel");
         members.push(take!(self.settle(

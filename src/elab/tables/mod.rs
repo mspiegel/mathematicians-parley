@@ -91,13 +91,9 @@ pub enum Row {
     Renamed,
     /// A map applied read at its argument where the two differ, one side's
     /// rule there, read once or again inside, being the other side
-    /// (`Elaborator::closed_read_out`). With `only` None, any map: for two
-    /// the checker met with defines read out (`Meeting::reads_out`), which
-    /// differ only where it read one. With `only`, those maps alone: maps
-    /// the two write out themselves, which the checker reads at their rule
-    /// wherever they are applied (`matching::standard`). Nothing else is
-    /// rewritten.
-    ReadOut { only: Option<Vec<Rpn>> },
+    /// (`Elaborator::closed_read_out`): only the maps `MapsRead` lets each
+    /// side read. Nothing else is rewritten.
+    ReadOut(MapsRead),
     /// An equation and the same equation turned round, by `eqcom`, where
     /// the checker recorded the two met turned (`Meeting::turned`).
     Turned,
@@ -105,6 +101,31 @@ pub enum Row {
     /// `mulcomd`, where the item's record says set.mm writes them so
     /// (`metamath-reads factors swapped`).
     Swapped,
+}
+
+/// The maps each of two terms a walk carries one to the other may read as
+/// their rule at the argument (`Row::ReadOut`), as the build spells each
+/// once its defined names are written out: `given` for the first term,
+/// `want` for the second, as the record says each tree reads.
+#[derive(Clone, Debug, Default)]
+pub struct MapsRead {
+    pub given: Vec<Rpn>,
+    pub want: Vec<Rpn>,
+}
+
+impl MapsRead {
+    /// The two lists for the pair taken the other way round.
+    pub fn turned(&self) -> MapsRead {
+        MapsRead {
+            given: self.want.clone(),
+            want: self.given.clone(),
+        }
+    }
+
+    /// Whether neither term may read a map.
+    pub fn is_empty(&self) -> bool {
+        self.given.is_empty() && self.want.is_empty()
+    }
 }
 
 /// What the walk asks where two terms differ.

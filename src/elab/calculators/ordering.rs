@@ -3,6 +3,8 @@
 use std::mem;
 
 use super::*;
+use crate::elab::matcher::Reads;
+use crate::matching::Tree;
 
 impl<'a> Elaborator<'a> {
     /// A side as a fraction of two numerals, the second not zero, with
@@ -737,7 +739,10 @@ impl<'a> Elaborator<'a> {
         // Back from the claim written out to the claim as the page writes it.
         let proof = take!(found);
         let (said, want) = (self.to_term(term_out), self.to_term(term));
-        let Built(back) = self.written_out_alike(&said, &want, scope, facts)? else {
+        // The claim names the defines `term_out` writes out.
+        let reads = Reads::Reason { side: Tree::Second };
+        let Built(back) = self.written_out_read(&said, &want, reads, scope, facts)?
+        else {
             return Ok(Route::no("the claim written out is not carried back"));
         };
         Ok(Built(

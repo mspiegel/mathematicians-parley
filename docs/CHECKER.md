@@ -360,7 +360,12 @@ nowhere else on the citation's account.
   statements apply at the citation's values, and each rule the citation
   gives a function letter, read at the letter the item's binder runs over
   the rule's domain; and, of an obtain, what it reads out of the "there
-  is" it obtains from. What says the argument is in the domain:
+  is" it obtains from. And, in a reason read with defines written out
+  (`defines_read`), each application in such a define's value at its
+  argument: g(x) in F(x) = f(x) + g(x). Each entry names what it applies
+  (`Applies`): a function or recursion a define gives, by the define's
+  label, or a map, the page's own or one a define's name stands for.
+  What says the argument is in the domain:
   - a line the step cites (`Line`);
   - the `let` introducing it (`Introduced`);
   - a requires line (`Requires`);

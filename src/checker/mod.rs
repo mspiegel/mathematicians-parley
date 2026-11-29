@@ -1127,12 +1127,16 @@ fn theorem_record(
         &record.cited_requires,
         &record.instantiated,
     );
+    let reads = citations::RecordedReads {
+        read_outs: &read_outs,
+        defines_read: &record.defines_read,
+    };
     record.domains_read = citations::domains_read(
         thm,
         c.library,
         &c.known[i],
         c.scopes,
-        &read_outs,
+        &reads,
         &bound_reads,
     );
     record.conclusion_domains =
