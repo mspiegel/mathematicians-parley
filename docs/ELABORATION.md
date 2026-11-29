@@ -1711,6 +1711,9 @@ nothing else:
   where H2 says t : {a, …, a} → ℝ, and a ∈ {a, …, a} is H1's a ∈ ℤ by
   `elfz3`, so its entry is `H1 H2`. Then any change above.
 
+An entry naming an item hypothesis the step supplies no fact for is a defect
+in the record, not settled from what the step holds.
+
 `fsump1.2`, from `sum-extended`'s `t : {a, …, n + 1} → ℝ`, is the function's
 type read at k, then ℝ widened to ℂ. A set.mm phrasing new to the build goes
 in `PHRASINGS` once, and every record reads it there.
@@ -1730,7 +1733,10 @@ other side given by the rule, or with no other side where the row's lemma
 asks nothing: ({a, …, b}) ∈ Fin is `fzfi`. `in-union-singleton`'s `elun2`
 asks a ∈ {a}, which `snidg` gives from a ∈ V, a's sethood. A sethood under a "for all",
 ∀s ∈ Y (s ∪ {a}) ∈ V, is the sethood rule at each s, carried in by `adantr`
-and closed by `ralrimiva`.
+and closed by `ralrimiva`. `ralrimiva` keeps its letter out of the scope,
+bound places too, so where the scope spells it, as the item's own "for all
+s ∈ Y, s ∪ {a} ∉ Z" does, the claim is shown over a letter nothing holds and
+renamed back, as a sum is.
 
 The entries pair with the hypotheses the lemma asks as the item states it:
 its essentials, then each antecedent it implies from, counted as

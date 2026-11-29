@@ -6,6 +6,10 @@ use super::*;
 use crate::elab::numerals;
 use crate::Problem;
 
+/// Why an entry naming an item hypothesis the step supplies no fact for
+/// (`names_unsupplied`) does not reach what the lemma asks.
+const UNSUPPLIED: &str = "names a hypothesis the step supplies no fact for";
+
 impl Elaborator<'_> {
     /// What the record says each hypothesis of `label` stands for, where
     /// `label` is a lemma the cited item's record names, applied at the
@@ -108,10 +112,9 @@ impl Elaborator<'_> {
     /// ( scope -> ask ) for a hypothesis the lemma states, an essential, by
     /// the next entry: from its item hypotheses (`asked_from_items`), by
     /// set.mm's own rules for `none` (`own_essential`), or from the cited
-    /// sentence's premise for `premise` (`by_premise`); from `held`, what
-    /// the step holds, where the entry names a hypothesis it supplies no
-    /// fact for (`names_unsupplied`). A defect where the entries run out
-    /// or the next does not reach it.
+    /// sentence's premise for `premise` (`by_premise`). A defect where the
+    /// entries run out, the next names a hypothesis the step supplies no
+    /// fact for (`names_unsupplied`), or the next does not reach it.
     pub(in crate::elab) fn essential_by_entry(
         &mut self,
         ask: &Term,
@@ -119,19 +122,16 @@ impl Elaborator<'_> {
         at: EntryAt<'_>,
     ) -> Checked<Proof> {
         let EntryAt {
-            scope,
-            held,
-            label,
-            line,
+            scope, label, line, ..
         } = at;
         let Some(entry) = entries.asks.get(entries.next).cloned() else {
             return Err(self.unreached_ask(ask, label, line, "has no entry left"));
         };
         entries.next += 1;
+        if self.names_unsupplied(&entry) {
+            return Err(self.unreached_ask(ask, label, line, UNSUPPLIED));
+        }
         let proved = match &entry {
-            _ if self.names_unsupplied(&entry) => {
-                self.prove_essential(ask, scope, held)?
-            }
             Ask::None => self.own_essential(ask, scope)?,
             _ => self.by_entry(ask, &entry, scope)?,
         };
@@ -172,11 +172,10 @@ impl Elaborator<'_> {
             return Err(self.unreached_ask(ask, label, line, "has no entry left"));
         };
         entries.next += 1;
-        let whole = match self.names_unsupplied(&entry) {
-            true => self.settle(ask, scope, held, 3)?,
-            false => self.by_entry(ask, &entry, scope)?,
-        };
-        match whole {
+        if self.names_unsupplied(&entry) {
+            return Err(self.unreached_ask(ask, label, line, UNSUPPLIED));
+        }
+        match self.by_entry(ask, &entry, scope)? {
             Built(p) => Ok(p),
             Declined(_) => Err(self.unreached_ask(
                 ask,
@@ -201,10 +200,8 @@ impl Elaborator<'_> {
     }
 
     /// Whether `entry` names an item hypothesis the step supplies no fact
-    /// for (`recorded_hypotheses`): a numeral's membership the page never
-    /// says, a function's type written on the spot, a summand's membership
-    /// at every index. Such a hypothesis is proved as any side condition
-    /// is, from what the step holds.
+    /// for (`recorded_hypotheses`), which is a defect in the record: what
+    /// the lemma asks there has no source the record names.
     fn names_unsupplied(&self, entry: &Ask) -> bool {
         let (Ask::Items(labels), Some(given)) = (entry, self.item_facts.as_ref())
         else {
@@ -307,7 +304,9 @@ impl Elaborator<'_> {
         }
         if let Some(entry) = entries.asks.get(entries.next).cloned() {
             let by = match (self.names_unsupplied(&entry), &entry) {
-                (true, _) => self.settle(ask, scope, held, 3)?,
+                // The whole is then asked by this entry, and is a defect
+                // there (`antecedent_by_entries`).
+                (true, _) => Route::no(UNSUPPLIED),
                 // A thing in the class its `let` line names, as the step
                 // holds it (`ELABORATION.md`, the sort rule): i ∈ A of a
                 // letter let in A ∖ j.
@@ -479,6 +478,13 @@ impl Elaborator<'_> {
         if let (Some("wral"), [body, bound, over]) = (wanted.label(), wanted.children())
         {
             let (x, over_rpn) = (self.rpn(bound), self.rpn(over));
+            // `ralrimiva` keeps its letter out of the scope, bound places
+            // too. Where the scope spells it, as a "for all" over the same
+            // letter among the citation's lines does, the claim is shown over
+            // a letter nothing holds and renamed back (`renaming_apart`).
+            if x.alone().is_some_and(|l| scope.has(l)) {
+                return self.own_rule_renamed(wanted, bound, scope);
+            }
             let member = t!(t!(x, "cv"), over_rpn, "wcel");
             // Each one's sethood asks nothing of its being in the set: it is
             // proved under the scope and carried in (`adantr`).
@@ -495,6 +501,35 @@ impl Elaborator<'_> {
             )));
         }
         Ok(self.no("no rule of set.mm's own gives {}", &[&self.rpn(wanted)]))
+    }
+
+    /// `own_rule` of the "for all" `wanted`, over its letter `bound`, moved
+    /// to a letter neither the scope nor `wanted` holds, and carried back
+    /// across the renaming.
+    fn own_rule_renamed(
+        &mut self,
+        wanted: &Term,
+        bound: &Term,
+        scope: &Rpn,
+    ) -> Checked<Route<Proof>> {
+        let Some(name) = bound.variable() else {
+            return Ok(Route::no("a \"for all\"'s letter is no letter"));
+        };
+        let Some(fresh) = self.unheld(&[&self.to_term(scope), wanted]) else {
+            return Ok(Route::no("no letter is left to generalise over"));
+        };
+        let mut put = IndexMap::new();
+        put.insert(Symbol::of(name), fresh);
+        let moved = wanted.substitute(&put);
+        let shown = take!(self.own_rule(&moved, scope)?);
+        let (said, want) = (self.rpn(&moved), self.rpn(wanted));
+        let Some(across) = self.renaming_apart(&said, &want)? else {
+            return Ok(Route::no("the \"for all\" does not rename back"));
+        };
+        let turned = pf!(self.b; t!(said, want, "wb"), scope, across, "a1i");
+        Ok(Built(
+            pf!(self.b; scope, said, want, shown, turned, "mpbid"),
+        ))
     }
 
     /// ( scope -> ask ), or the deduction form a lemma states under its own

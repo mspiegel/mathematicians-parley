@@ -162,8 +162,8 @@ pub struct Entries {
 #[derive(Clone, Copy)]
 pub struct EntryAt<'e> {
     pub scope: &'e Rpn,
-    /// What the step holds, which a hypothesis it supplies no fact for is
-    /// proved from (`Elaborator::names_unsupplied`).
+    /// What the step holds, where a thing in the class its `let` line names
+    /// is found (`conjuncts_by_entries`).
     pub held: &'e Facts,
     pub label: &'e str,
     pub line: usize,
