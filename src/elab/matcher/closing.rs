@@ -933,7 +933,8 @@ impl<'a> Elaborator<'a> {
 
     /// ( where -> ( A F B ) = S ), S the rule of F's map of two at A and B:
     /// `ovmpoga` at the map as written, and the define's equation carries it
-    /// to the name (`oveqd`). A decline where A or B is not shown to be in
+    /// to the name (`oveqd`), A and B each in its domain as the record places
+    /// it (`domain_membership`). A decline where A or B is not shown to be in
     /// its domain.
     pub(super) fn applied_proof_of_two(
         &mut self,
@@ -970,10 +971,19 @@ impl<'a> Elaborator<'a> {
             &binds! {"ph" => &x_is, "ps" => &y_is, "A" => &r, "B" => &halfway, "C" => &s},
             &[&first, &second],
         );
+        // Each argument in its domain as the record places it, the two
+        // arguments each by their own entry (`domain_membership`).
         let mut members = Vec::new();
-        for want in [t!(a, c, "wcel"), t!(b, d, "wcel"), t!(s, "cvv", "wcel")] {
-            members.push(take!(self.settle(&self.to_term(&want), where_, held, 3)?));
+        for (at, domain) in [(&a, &c), (&b, &d)] {
+            members.push(take!(self.domain_membership(at, domain, where_, held)?));
         }
+        let value_set = t!(s, "cvv", "wcel");
+        members.push(take!(self.settle(
+            &self.to_term(&value_set),
+            where_,
+            held,
+            3
+        )?));
         let mapped = self.rpn(&map);
         let closed = self.b.ap(
             "ovmpoga",

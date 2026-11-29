@@ -347,7 +347,9 @@ nowhere else on the citation's account.
   row stands in the line it cites, and how the last row meets the claim,
   with whether it meets it as the claim's other form.
 - `domains_read`: for each reason, by the line it is on, each application
-  of a function a define in scope gives, with what says its argument is in
+  of a function a define in scope gives, or of a map the page writes,
+  `(n ∈ ℕ ↦ s(n))(j)`, a define of two giving an entry for each argument,
+  with what says its argument is in
   the domain (`AppliedDomain`, `DomainSaid`). A reason is a step, a requires
   line, a calculation or substitute row's reason, or a `let`'s reason. The
   applications are those in its claim and the lines it cites, and those its
@@ -357,7 +359,8 @@ nowhere else on the citation's account.
   - a line the step cites (`Line`);
   - the `let` introducing it (`Introduced`);
   - a requires line (`Requires`);
-  - the claim's member (`Member`);
+  - a binder's member, the claim's or that of a "for all" or a map inside
+    the claim or a cited line, with the binder's set (`Member`);
   - a sum's range (`SumRange`), or ℕ at a sequence's index (`LimitIndex`);
   - the membership rule (`Shown`);
   - the membership rule applied to the argument with its define written
@@ -366,7 +369,8 @@ nowhere else on the citation's account.
   - what supplies a cited item's hypothesis, a cited "for all" read at the
     step's letter (`Supplied`).
 
-  An application a meeting reads out that none of these places is a
+  Each entry keeps the letters its argument holds that a binder around it
+  binds, with their sets (`binders`). An application a meeting reads out that none of these places is a
   problem of the step, which the checker reports, so no backend meets it.
   Lean puts the define's equation in at each argument; Metamath proves the
   membership from the entry.

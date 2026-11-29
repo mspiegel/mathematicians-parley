@@ -1852,10 +1852,12 @@ renames them, because the elaborator's stored equation may bind a letter
 the page spells otherwise. `by_antisymmetry` looks up its two bounds, `a ≤ b` and
 `b ≤ a`, among the facts by their statement; the record names the lines
 but adds nothing the lookup does not find. And the membership of an applied function's argument in its
-domain is taken from the line the record names (`applied_domains`,
-`define_domains`, `DomainSaid::Line`); where the argument is in the domain by
-the claim's member, a sum's range or a limit's index, or the line is not held
-there, it is settled from what the step holds.
+domain is proved from the record's entry for it (`domains_read`), for each
+argument of a define of two as for one: the line, `let` or requires line it
+names, a binder's member, a sum's range, a limit's index, or the membership
+rule's derivation. A function's value through its type and its point's
+membership (`SuppliedBy::Through`) is `ffvelcdm` at the two proofs the record
+names.
 
 What stays the elaborator's is every question about set.mm terms: which lemma
 carries one statement to another, how a lemma's antecedents pair with the
