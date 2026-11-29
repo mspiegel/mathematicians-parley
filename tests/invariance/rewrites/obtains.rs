@@ -882,7 +882,7 @@ pub fn steps_as_requires(ctx: &Context, path: &str, text: &str) -> Rewritten {
         // A requires line holds for its own step only, and a statement
         // applying a define is carried to from the proof's outermost lines,
         // one of which may say an argument is in the define's domain
-        // (`checker::citations::check_conclusion_domains`): such a line, a
+        // (`checker::citations::check_statement_domains`): such a line, a
         // membership or a part, stays a line.
         let says_domain = ctx
             .tokens(x.claim.text())

@@ -919,5 +919,60 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 5.7.9 cites thm:congruent-times, which asks for f(a) ∈ ℤ, and what it cites does not supply it",
         ),
+        // A hypothesis applying a define speaks only of values the define
+        // gives: F on ℕ₀ at k − 2, with k from 1, is F(−1), and a line
+        // saying only k − 2 ∈ ℤ does not put it in ℕ₀.
+        case(
+            "assume a define at a term under a binder outside its domain",
+            vec![edit(
+                "proofs/zz/outside-domain.proof",
+                None,
+                OUTSIDE_DOMAIN.to_string(),
+            )],
+            "proofs/zz/outside-domain.proof:5  H2 applies the define D1 at k − 2, so it needs k − 2 ∈ ℕ₀, and neither its binders nor a line above it, nor a line of the proof resting only on those, says it",
+        ),
+        // The conclusion's applications under its binders are asked as any
+        // other: Σ(k = 1 to n) F(k − 2) asks k − 2 ∈ ℕ₀ at each k.
+        case(
+            "conclude a define at a term under a binder outside its domain",
+            vec![edit(
+                "proofs/zz/outside-domain.proof",
+                None,
+                OUTSIDE_DOMAIN.to_string(),
+            )],
+            "the conclusion of outside-domain applies the define D1 at k − 2 and is written out, so it needs k − 2 ∈ ℕ₀, and neither a hypothesis nor a line of its proof outside a block says it",
+        ),
+        // A line of the proof says a hypothesis's domain only where it rests
+        // on what stands above the hypothesis alone: one resting on H3
+        // cannot vouch for H3.
+        case(
+            "say a hypothesis's domain by a line resting on that hypothesis",
+            vec![edit(
+                "tests/elaborator/a-define-applied-in-a-hypothesis.proof",
+                Some("1.  m − 1 ∈ ℕ₀\n    mun:nat-minus-one n := m\n".to_string()),
+                "1.  m − 1 ∈ ℕ₀\n    mun:nat-minus-one n := m, from H3\n".to_string(),
+            )],
+            "H3 applies the define D1 at m − 1, so it needs m − 1 ∈ ℕ₀, and neither its binders nor a line above it, nor a line of the proof resting only on those, says it",
+        ),
     ]
 }
+
+/// A theorem applying F, defined on ℕ₀, at k − 2 under `Σ(k = 1 to n)`, in
+/// a hypothesis and in its conclusion, with a line saying k − 2 ∈ ℤ only.
+const OUTSIDE_DOMAIN: &str = "theorem outside-domain
+  let n ∈ ℕ                                                           (H1)
+  let F(0) = 0,  F(k + 1) = F(k) + 1,  for k ∈ ℕ₀                     (D1)
+         reads the counting sequence from 0
+  assume Σ(k = 1 to n) F(k − 2) = 5                                   (H2)
+  then Σ(k = 1 to n) F(k − 2) = 5
+
+1.  For all k ∈ ℕ, k − 2 ∈ ℤ.
+    proof
+    let k ∈ ℕ                                                         (K1)
+
+    1.1.  k − 2 ∈ ℤ
+          membership, from K1
+
+2.  Σ(k = 1 to n) F(k − 2) = 5
+    restate H2
+";

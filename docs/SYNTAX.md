@@ -984,6 +984,20 @@ membership by `membership`. A
 function only one proof needs is defined there and nowhere else: it takes
 no letter from any other proof.
 
+**A statement speaks only of values its defines give.** Each argument the
+theorem's hypotheses or its conclusion give a function a define gives is in
+the define's domain, and something before the sentence says so: its own
+binders, a `let` line, the membership rule (a letter a binder runs over a
+range is in the system the range starts in, k of `Σ(k = 1 to n)` in ℕ), a
+hypothesis above it, or a line of the proof outside a block. For a
+hypothesis, that line must rest only on the hypotheses above it. A "for
+all" line is read at a binder's letter: `fibonacci-odd-sum`'s
+`Σ(k = 1 to n) F(2k − 1)`, with F on ℕ₀, is said by its step 3, `For all
+k ∈ ℕ, 2k − 1 ∈ ℕ`. `ballot-recurrence`'s H4, at G(m − 1, n), is said by
+its step 1, `m − 1 ∈ ℕ₀`, which rests on H1 alone. A statement applying F
+at k − 2 with k from 1 is refused: it speaks of F(−1), which no define
+gives.
+
 **A define may name a function of two arguments**, each with its domain, in
 order: `define G(a, n) := Σ(j = 0 to n) a^j, for a ∈ ℝ, n ∈ ℕ₀ (D1)` is "the
 geometric series G(a, n) = 1 + a + … + aⁿ". G(a, k) is G applied to both, and

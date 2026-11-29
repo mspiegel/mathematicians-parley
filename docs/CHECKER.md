@@ -224,7 +224,12 @@ nowhere else on the citation's account.
   requires line's, five facts (`Instantiated`). The first is the sentence
   of the line instantiated (`FirstAt`). The second is each condition taken
   off on the way to the claim, with where the line that meets it stands
-  (`Condition`). The third is how what is left meets the claim. The fourth
+  (`Condition`). The third is how what is left meets the claim
+  (`meeting`), with the two trees it is a meeting of, which its places are
+  counted in (`met_trees`): what is left of the instance first, and the
+  claim second. The checker reads a define read out in that meeting at a
+  binder's letter from those trees, when it places the argument's domain
+  (`bound_read_outs`). The fourth
   is each value the step puts in a domain, with where its membership stands
   (`Guard`): f(a) ∈ {2, …, p − 2} of `a := f(a)`, by line 5.13 read at the
   block's a. Lean instantiates that sentence, passes each guard and
@@ -463,6 +468,13 @@ nowhere else on the citation's account.
   another order or identity elements dropped, have bound letters renamed,
   or be respelled. Lean closes the block by the one tactic that meeting
   gives.
+- `ends_written_out`: for a theorem whose statement writes a define out,
+  how the step ending the proof meets the conclusion as set.mm states it,
+  with the defines written out (`sorts::statement_definitions`). It is
+  keyed by the line of the step's justification: one meeting for each part
+  of its "and", each define read out where the two differ. Metamath carries
+  the last step to its statement by it. Lean states the conclusion with the
+  defines' names, and reads `ends_met`.
 - `supposed`: how each contradiction's supposition stands to what it shows,
   by the line of the `suppose`: the claim negated, or the thing the claim
   negates, with what it is set against as written, and how the two meet.

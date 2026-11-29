@@ -2306,7 +2306,7 @@ fn check_holds(
 ) {
     check_passes(report, c, thm, k, clashes);
     formulas::check_ends_numbered(report, thm, k, c.library);
-    citations::check_conclusion_domains(report, thm, c.library, k, c.scopes);
+    citations::check_statement_domains(report, thm, c.library, k, c.scopes);
 }
 
 /// A requires line does work (`SYNTAX.md`, requires; `DATABASE.md`, a named

@@ -7,7 +7,7 @@ use crate::checker::record::{
     AppliedDomain, Applies, BinderLetter, Cited, ConclusionDomains, DomainSaid,
     MetTrees, RecursionStep, StatedSupply,
 };
-use crate::corpus::{proof, DefineLine};
+use crate::corpus::{proof, DefineLine, Hypothesis};
 use crate::methods::membership::{self, Shown};
 use crate::notations::{
     INTEGRAL, NATURALS, NATURALS0, PRODUCT_OVER, SERIES, SUM, SUM_OVER, TENDS_TO,
@@ -2870,35 +2870,109 @@ pub(super) fn built_from(
     membership::holds(term, system, &given)
 }
 
-/// The last step's claim speaks of a define's name where the statement
-/// writes the define out (`check_stated_domains`), and the theorem is the
-/// last step carried to its statement, which reads the name as its rule at
-/// each argument the conclusion applies it to. That holds only where each
-/// argument is in the define's domain, and the carrying is the theorem's,
-/// not a step's: it reads what the proof holds at its outermost level, its
-/// hypotheses, its unnumbered steps' claims and what the page says once.
-/// So one of those says it: add-last-place states G(m − 1, n), with G on
-/// ℕ₀, and a line of its proof says m − 1 ∈ ℕ₀. A requires line is no such
-/// line: it holds for its own step only.
-pub fn check_conclusion_domains(
+/// Every argument a statement's conclusion or one of its hypotheses gives a
+/// function a define gives is in the define's domain: a statement speaks
+/// only of values the defines give, or it speaks of nothing a reader can
+/// read, and a hypothesis about such a value may make the theorem empty in
+/// one backend and not in the other. A recursion's applications and those
+/// under a binder of the statement are asked as any other.
+///
+/// What may say it is what stands before the sentence: for the conclusion,
+/// the hypotheses and the proof's lines outside a block, as the theorem is
+/// the last step carried to its statement (add-last-place states
+/// G(m − 1, n), with G on ℕ₀, and a line of its proof says m − 1 ∈ ℕ₀); for
+/// a hypothesis, the hypotheses above it and a line of the proof outside a
+/// block resting on those alone. Each is read as it stands, or, a "for all"
+/// line, at a letter a binder of the sentence runs over a set inside the
+/// line's: `for all k ∈ ℕ, 2k − 1 ∈ ℕ` puts 2k − 1 in ℕ₀ under
+/// `Σ(k = 1 to n)`. The sentence's own binders, the `let` lines and the one
+/// membership rule say it as they say a step's (`statement_placed`). A
+/// requires line is no such line: it holds for its own step only.
+pub fn check_statement_domains(
     report: &mut Report,
     thm: &Theorem,
     library: &Library,
     known: &Known,
     scopes: &[FileScope],
 ) {
-    let functions = defined_functions(&proof::in_scope(thm, scopes));
+    let functions = unrecursive(&defined_functions(&proof::in_scope(thm, scopes)));
     if functions.is_empty() {
         return;
     }
-    let Some(outermost) = outermost(thm) else {
+    let (Some(first), Some(outermost)) = (thm.steps.first(), outermost(thm)) else {
         return; // `check_last_step` says there is none
     };
-    let asked = stated_applications(&functions, &thm.stated(), known, library);
-    if asked.is_empty() {
-        return;
+    let given = DomainGiven {
+        letters: super::super::library::introduced(known, first),
+        typed: typed_in_scope(known, first),
+    };
+    let top: Vec<&Step> = thm.steps.iter().filter(|s| s.number.depth() == 1).collect();
+    let mut above: Vec<String> = Vec::new();
+    for h in &thm.hypotheses {
+        let before: Vec<&Hypothesis> =
+            thm.hypotheses.iter().filter(|o| o.line < h.line).collect();
+        let mut lines = sentences_of(&before, thm, known);
+        for step in top
+            .iter()
+            .filter(|s| rests_above(thm, s, &above, known, library))
+        {
+            lines.extend(sentences_of_step(step, known));
+        }
+        let at = StatedAt {
+            thm,
+            step: first,
+            above: Some(&above),
+            given: &given,
+            lines: &lines,
+        };
+        for (stated, asked) in
+            sentence_applications(&functions, &h.body(&thm.path), known)
+        {
+            if statement_placed(&at, &stated, &asked, known, library) {
+                continue;
+            }
+            let label = h
+                .label
+                .clone()
+                .unwrap_or_else(|| "a hypothesis".to_string());
+            report.say(
+                &thm.path,
+                h.line,
+                format!(
+                    "{label} applies the define {} at {}, so it needs {}, and neither its binders nor a line above it, nor a line of the proof resting only on those, says it",
+                    asked.label,
+                    known.print(&asked.arg),
+                    known.print(&asked.says[0])
+                ),
+            );
+        }
+        if let Some(label) = &h.label {
+            above.push(label.clone());
+        }
     }
-    for asked in unsaid_by(&outermost, asked, known, library) {
+    let mut lines =
+        sentences_of(&thm.hypotheses.iter().collect::<Vec<_>>(), thm, known);
+    for step in &top {
+        lines.extend(sentences_of_step(step, known));
+    }
+    let at = StatedAt {
+        thm,
+        step: &outermost,
+        above: None,
+        given: &given,
+        lines: &lines,
+    };
+    for (stated, asked) in sentence_applications(&functions, &thm.stated(), known) {
+        let said = statement_placed(&at, &stated, &asked, known, library)
+            || (asked
+                .arg
+                .names()
+                .is_disjoint(&letters_bound_in(&stated, library))
+                && unsaid_by(&outermost, vec![asked.clone()], known, library)
+                    .is_empty());
+        if said {
+            continue;
+        }
         report.say(
             &thm.path,
             thm.conclusion_line,
@@ -2913,8 +2987,230 @@ pub fn check_conclusion_domains(
     }
 }
 
+/// What a statement's sentence is read against (`statement_placed`): the
+/// theorem, the step whose scope gives the `let` lines, the hypotheses a
+/// `let` that places an argument must be among, None for any (the
+/// conclusion's), what the one membership rule reads with, and the lines
+/// that may say an argument's domain, each a sentence as it is read.
+struct StatedAt<'a> {
+    thm: &'a Theorem,
+    step: &'a Step,
+    above: Option<&'a [String]>,
+    given: &'a DomainGiven,
+    lines: &'a [Node],
+}
+
+/// Each application of `functions` in each sentence `written` says, with
+/// the sentence, as the statement's check asks it (`check_statement_domains`).
+fn sentence_applications(
+    functions: &[Defined],
+    written: &Written,
+    known: &Known,
+) -> Vec<(Node, Applied)> {
+    let mut out = Vec::new();
+    for stated in written
+        .sentences()
+        .iter()
+        .filter_map(|s| known.read_as_written(s))
+    {
+        for asked in applied(functions, &stated, false, known) {
+            out.push((stated.clone(), asked));
+        }
+    }
+    out
+}
+
+/// The letters a binder of `stated` binds.
+fn letters_bound_in(stated: &Node, library: &Library) -> BTreeSet<String> {
+    let mut bound = BTreeSet::new();
+    letters_bound(stated, &library.ctx, &mut bound);
+    bound
+}
+
+/// Whether `asked`, an application in `stated`, is in its domain by what
+/// `at` reads the sentence against: the sentence's own binders
+/// (`binder_placed`), a `let` line in scope (among `at.above` for a
+/// hypothesis), the one membership rule with the memberships the binders
+/// give, a range's letter in the system the range starts in
+/// (`statement_members`), or a line of `at.lines` saying it
+/// (`line_says_domain`).
+fn statement_placed(
+    at: &StatedAt<'_>,
+    stated: &Node,
+    asked: &Applied,
+    known: &Known,
+    library: &Library,
+) -> bool {
+    let Some(ask) = asked.asked() else {
+        return true;
+    };
+    if binder_placed(ask, stated, known, library).is_some() {
+        return true;
+    }
+    let introduced = introduced_placed(at.thm, at.step, ask.fact, known);
+    if introduced.is_some_and(|place| at.above.is_none_or(|a| a.contains(&place.line)))
+    {
+        return true;
+    }
+    let members = statement_members(stated, ask.arg, known, library);
+    if shown_in_domain(ask, &members, at.given, known).is_some() {
+        return true;
+    }
+    at.lines
+        .iter()
+        .any(|line| line_says_domain(line, stated, ask, known, library))
+}
+
+/// `binder_members`, with each letter a binder runs over a range also in
+/// the number system the range starts in, as a `let` over a range puts it
+/// (`range_system`): k of `Σ(k = 1 to n)` in ℕ, of `{0, …, n}` in ℕ₀.
+fn statement_members(
+    stated: &Node,
+    arg: &Node,
+    known: &Known,
+    library: &Library,
+) -> Vec<Node> {
+    let mut out = binder_members(stated, arg, known);
+    for b in binder_letters(stated, arg, known) {
+        if b.set.notation() != INTEGER_RANGE {
+            continue;
+        }
+        let letter = Node::name(Sort::of("number"), &b.letter);
+        if let Some(member) = range_system(&b.set)
+            .and_then(|system| citing::system_member(&letter, system, library))
+        {
+            out.push(member);
+        }
+    }
+    out
+}
+
+/// Whether `line` says the domain membership `ask` asks: `t ∈ T` of the
+/// argument with T inside the domain, or `for all x ∈ S, t ∈ T` with t at a
+/// letter a binder of `stated` runs over a set inside S being the argument,
+/// and T inside the domain (`set_inside`).
+fn line_says_domain(
+    line: &Node,
+    stated: &Node,
+    ask: ArgAsked<'_>,
+    known: &Known,
+    library: &Library,
+) -> bool {
+    let Some(domain) = ask.fact.children.get(1) else {
+        return false;
+    };
+    match (line.notation(), line.children.as_slice()) {
+        (MEMBERSHIP, [term, set]) => {
+            known.alike(term, ask.arg) && set_inside(set, domain, known)
+        }
+        (FOR_ALL, [bound, over, body]) => {
+            let (MEMBERSHIP, [term, set]) = (body.notation(), body.children.as_slice())
+            else {
+                return false;
+            };
+            if !set_inside(set, domain, known) {
+                return false;
+            }
+            binder_letters(stated, ask.arg, known).iter().any(|b| {
+                let mut put = Binding::new();
+                put.insert(
+                    Symbol::of(&bound.text),
+                    Node::name(bound.sort.clone(), &b.letter),
+                );
+                let at = substitute_apart(term, &put, &library.ctx);
+                known.alike(&at, ask.arg) && set_inside(&b.set, over, known)
+            })
+        }
+        _ => false,
+    }
+}
+
+/// Whether the set `small` lies inside `big`: the same set, a number system
+/// inside another, or a range of integers whose number system is inside a
+/// number system (`range_system`).
+fn set_inside(small: &Node, big: &Node, known: &Known) -> bool {
+    if known.alike(small, big) {
+        return true;
+    }
+    if big.notation() != NUMBER_SYSTEMS {
+        return false;
+    }
+    let Some(big) = System::of_sign(&big.text) else {
+        return false;
+    };
+    let small = match small.notation() {
+        NUMBER_SYSTEMS => System::of_sign(&small.text),
+        INTEGER_RANGE => range_system(small),
+        _ => None,
+    };
+    small.is_some_and(|s| s.within(big))
+}
+
+/// Each sentence the hypotheses `hypotheses` say, as it is read.
+fn sentences_of(hypotheses: &[&Hypothesis], thm: &Theorem, known: &Known) -> Vec<Node> {
+    hypotheses
+        .iter()
+        .flat_map(|h| {
+            h.body(&thm.path)
+                .sentences()
+                .iter()
+                .filter_map(|s| known.read_as_written(s))
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
+
+/// Each sentence `step` claims, as it is read.
+fn sentences_of_step(step: &Step, known: &Known) -> Vec<Node> {
+    step.claim
+        .sentences()
+        .iter()
+        .filter_map(|s| known.read_as_written(s))
+        .collect()
+}
+
+/// Whether `step`, a line of the proof outside a block, rests only on the
+/// hypotheses `above`: what its justification and its requires lines cite,
+/// and each line its citation's hypotheses are supplied from
+/// (`Cited::supplied`), are among them, and it proves its claim by no
+/// block of steps, which could rest on more.
+fn rests_above(
+    thm: &Theorem,
+    step: &Step,
+    above: &[String],
+    known: &Known,
+    library: &Library,
+) -> bool {
+    let has_block = thm
+        .steps
+        .iter()
+        .any(|s| s.number != step.number && step.number.contains(&s.number));
+    if has_block {
+        return false;
+    }
+    let among = |r: &String| above.contains(r);
+    if !step.just.refs.iter().all(among) {
+        return false;
+    }
+    for req in &step.requires {
+        let Ok(by) = &req.by else {
+            return false;
+        };
+        if !by.refs.iter().all(among) {
+            return false;
+        }
+    }
+    let Some(cited) = cited(step, library, known) else {
+        return true;
+    };
+    cited.supplied.iter().all(|s| match &s.by {
+        SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at) => among(&at.line),
+        _ => false,
+    })
+}
+
 /// The last step read as what the proof holds at its outermost level
-/// (`check_conclusion_domains`): its claim, citing the theorem's hypotheses
+/// (`check_statement_domains`): its claim, citing the theorem's hypotheses
 /// and every unnumbered-depth step, with no requires lines, since a requires
 /// line holds for its own step only. A theorem proved `by` a method holds
 /// every step in that method's block, so what it holds there is its
@@ -2943,7 +3239,7 @@ pub(super) fn outermost(thm: &Theorem) -> Option<Step> {
 
 /// The entries for the conclusion's applications of the defines in scope,
 /// which the last step carried to its statement reads at each argument
-/// (`check_conclusion_domains`): each placed as that check accepts it,
+/// (`check_statement_domains`): each placed as that check accepts it,
 /// from what the proof holds at its outermost level (`outermost`), with the
 /// last step's reason line, where the carrying is built
 /// (`CheckedTheorem::conclusion_domains`).
