@@ -3,7 +3,16 @@
 use super::*;
 use crate::checker::record::{HeldByLines, IntervalEnds, Shown};
 use crate::citing;
+use crate::elab::matcher::Held;
 use crate::rules::System;
+
+/// A function's type and its point's membership of the domain, each with
+/// its proof (`Elaborator::value_by_type`): F : A --> B and x ∈ A.
+#[derive(Clone, Copy)]
+pub(in crate::elab) struct TypedAt<'a> {
+    pub typed: Held<'a>,
+    pub inside: Held<'a>,
+}
 
 /// A letter's membership of a range, as `Elaborator::range_member` finds
 /// it held.
@@ -1185,57 +1194,108 @@ impl<'a> Elaborator<'a> {
             if t.variable().is_some() || t.label() != Some("wf") {
                 continue;
             }
-            let (domain, codomain, typed_function) = (
-                self.rpn(&t.children()[0]),
-                self.rpn(&t.children()[1]),
-                self.rpn(&t.children()[2]),
-            );
+            let (domain, typed_function) =
+                (self.rpn(&t.children()[0]), self.rpn(&t.children()[2]));
             // A define's map whose rule at the point is the value: g, f on
             // L, typed g : L → U, puts f(x) in U at x ∈ L, since g(x) is
             // f(x) there (`applied_proof`).
-            let through = match typed_function == function {
-                true if maps_only => continue,
-                true => None,
-                false => match self.map_read_as(&point, &typed_function, said) {
-                    Some(at) => Some(at),
-                    None => continue,
-                },
+            let fits = match typed_function == function {
+                true => !maps_only,
+                false => self.map_read_as(&point, &typed_function, said).is_some(),
             };
+            if !fits {
+                continue;
+            }
             let inside = t!(&point, &domain, "wcel");
             let Built(at) = self.settle(&self.to_term(&inside), scope, facts, 2)?
             else {
                 continue;
             };
-            let shown = through.clone().unwrap_or_else(|| said.clone());
-            let law = self.b.ap(
-                "ffvelcdm",
-                &binds! {"F" => &typed_function, "A" => &domain, "B" => &codomain, "C" => &point},
-                &[],
-            );
-            let mut made = self.b.ap(
-                "syl2anc",
-                &binds! {"ph" => scope, "ps" => &typed, "ch" => &inside, "th" => t!(&shown, &codomain, "wcel")},
-                &[&held, &at, &law],
-            );
-            if let Some(at_map) = &through {
-                let Built(equal) =
-                    self.applied_proof(&self.to_term(at_map), &term, scope, facts)?
-                else {
-                    continue;
-                };
-                made = self.b.ap(
-                    "eqeltrrd",
-                    &binds! {"ph" => scope, "A" => at_map, "B" => said, "C" => &codomain},
-                    &[&equal, &made],
-                );
-            }
-            if let Some(carried) =
-                self.value_carried(said, &codomain, system, made, scope)?
-            {
-                return Ok(Some(carried));
+            let given = TypedAt {
+                typed: Held {
+                    said: &typed,
+                    proof: &held,
+                },
+                inside: Held {
+                    said: &inside,
+                    proof: &at,
+                },
+            };
+            if let Some(made) = self.value_by_type(said, given, system, scope, facts)? {
+                return Ok(Some(made));
             }
         }
         Ok(None)
+    }
+
+    /// ( scope -> said ∈ system ) for a value `said`, ( F ` x ), from
+    /// `given`: F's type, F : A --> B, and x ∈ A, each with its proof. The
+    /// value is in B by `ffvelcdm`, carried to `system` (`value_carried`).
+    /// Where F is a define's map whose rule at x is `said`, g : L → U for
+    /// f(x), g(x) is read as f(x) there (`applied_proof`). None where the
+    /// type is of another function, or x is not its point.
+    pub(in crate::elab) fn value_by_type(
+        &mut self,
+        said: &Rpn,
+        given: TypedAt<'_>,
+        system: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let term = self.to_term(said);
+        let typed = self.to_term(given.typed.said);
+        let inside = self.to_term(given.inside.said);
+        let (Some("cfv"), [point, function]) = (term.label(), term.children()) else {
+            return Ok(None);
+        };
+        let (Some("wf"), [domain, codomain, typed_function]) =
+            (typed.label(), typed.children())
+        else {
+            return Ok(None);
+        };
+        let (Some("wcel"), [at, set]) = (inside.label(), inside.children()) else {
+            return Ok(None);
+        };
+        let (point, function) = (self.rpn(point), self.rpn(function));
+        let (domain, codomain, typed_function) = (
+            self.rpn(domain),
+            self.rpn(codomain),
+            self.rpn(typed_function),
+        );
+        if self.rpn(at) != point || self.rpn(set) != domain {
+            return Ok(None);
+        }
+        let through = match typed_function == function {
+            true => None,
+            false => match self.map_read_as(&point, &typed_function, said) {
+                Some(at_map) => Some(at_map),
+                None => return Ok(None),
+            },
+        };
+        let shown = through.clone().unwrap_or_else(|| said.clone());
+        let law = self.b.ap(
+            "ffvelcdm",
+            &binds! {"F" => &typed_function, "A" => &domain, "B" => &codomain, "C" => &point},
+            &[],
+        );
+        let mut made = self.b.ap(
+            "syl2anc",
+            &binds! {"ph" => scope, "ps" => given.typed.said, "ch" => given.inside.said, "th" => t!(&shown, &codomain, "wcel")},
+            &[given.typed.proof, given.inside.proof, &law],
+        );
+        if let Some(at_map) = &through {
+            let Built(equal) =
+                self.applied_proof(&self.to_term(at_map), &term, scope, facts)?
+            else {
+                return Ok(None);
+            };
+            made = self.b.ap(
+                "eqeltrrd",
+                &binds! {"ph" => scope, "A" => at_map, "B" => said, "C" => &codomain},
+                &[&equal, &made],
+            );
+        }
+        self.value_carried(said, &codomain, system, made, scope)
     }
 
     /// ( scope -> said ∈ system ) from `made`, ( scope -> said ∈ codomain ):

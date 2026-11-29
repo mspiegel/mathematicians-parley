@@ -15,8 +15,10 @@ use std::{iter, mem};
 
 use crate::elab::matcher::Held;
 
+use super::cited::Subset;
 use super::state::Elaborator;
-use super::Facts;
+use super::tables::TypedAt;
+use super::{Facts, Lines};
 use crate::checker::record::{FirstAt, Restated, Resting, SuppliedBy};
 use crate::checker::CheckedTheorem;
 use crate::corpus::proof::Requires;
@@ -703,34 +705,40 @@ impl<'a> Elaborator<'a> {
             self.rpn(&wanted.children()[0]),
             self.rpn(&wanted.children()[1]),
         );
-        // The two facts the record names, offered with the scope's: a line's
-        // as the line says it; a membership the page says once, or walks to
-        // from one, built as a said-once membership is, which a requires
-        // line may rest on without naming the `let` line.
-        let supplied = facts.copy();
-        for by in [carrier, member] {
-            let said_once = match by {
-                SuppliedBy::Line(at) => {
-                    if let Some((said, proof)) =
-                        self.line_fact(at, scope, facts, &lines)?
-                    {
-                        self.know(&supplied, said, proof);
-                    }
-                    continue;
+        // The two facts the record names: a line's as the line says it; a
+        // membership the page says once, or walks to from one, built as a
+        // said-once membership is, which a requires line may rest on without
+        // naming the `let` line. The carrier is a function's type, read at
+        // the member's point (`value_by_type`), or a subset, which puts the
+        // member in the larger set (`sseldd`).
+        // The record names the two facts without saying which is the type:
+        // each is tried as the carrier.
+        let carried = self.through_fact(carrier, scope, facts, &lines)?;
+        let placed = self.through_fact(member, scope, facts, &lines)?;
+        if let (Some(first), Some(second)) = (carried, placed) {
+            for (typed, inside) in [(&first, &second), (&second, &first)] {
+                let (typed_said, typed_proof) = self.as_function_type(typed, scope);
+                let given = TypedAt {
+                    typed: Held {
+                        said: &typed_said,
+                        proof: &typed_proof,
+                    },
+                    inside: Held {
+                        said: &inside.0,
+                        proof: &inside.1,
+                    },
+                };
+                if let Some(p) =
+                    self.value_by_type(&value, given, &system, scope, facts)?
+                {
+                    return Ok(Some(Built(p)));
                 }
-                SuppliedBy::SaidOnce(at) => at.written.clone(),
-                SuppliedBy::Walked(walked) => walked.fact.clone(),
-                _ => continue,
-            };
-            let said = self.term(&said_once)?;
-            if let Built(proof) =
-                self.said_once_proof(&self.to_term(&said), scope, facts)?
-            {
-                self.know(&supplied, said, proof);
+                if let Some(p) =
+                    self.member_through_subset(&value, given, &system, scope)?
+                {
+                    return Ok(Some(Built(p)));
+                }
             }
-        }
-        if let Some(p) = self.function_value(&value, &system, scope, &supplied)? {
-            return Ok(Some(Built(p)));
         }
         // A "for all" the carrier's line says of each member: `for all k ∈
         // ℕ₀, F(k) ∈ ℝ` at m.
@@ -738,6 +746,99 @@ impl<'a> Elaborator<'a> {
             SuppliedBy::Line(at) => self.line_for_all(at, term, false, scope, facts),
             _ => Ok(None),
         }
+    }
+
+    /// ( scope -> fact ) for one of the two facts a `Through` names: a line's
+    /// as the line says it (`line_fact`), or a membership the page says once
+    /// or walks to (`said_once_proof`). None for another kind of place, or
+    /// where it does not build.
+    fn through_fact(
+        &mut self,
+        by: &SuppliedBy,
+        scope: &Rpn,
+        facts: &Facts,
+        lines: &Lines,
+    ) -> Checked<Option<(Rpn, Proof)>> {
+        let said_once = match by {
+            // A function's type a line writes is kept among the step's facts,
+            // as each step types its functions, and not in the line's claim
+            // (`supplied_proof`).
+            SuppliedBy::Line(at) => {
+                let said = self.recorded_statement(at)?;
+                if self.to_term(&said).label() == Some("wf") {
+                    return Ok(self.held(facts, &said, scope)?.map(|p| (said, p)));
+                }
+                return self.line_fact(at, scope, facts, lines);
+            }
+            SuppliedBy::SaidOnce(at) => at.written.clone(),
+            SuppliedBy::Walked(walked) => walked.fact.clone(),
+            // The member the claim's "for all" gives, held where the claim
+            // is read at it.
+            SuppliedBy::Bound { .. } => {
+                let Some(member) = self.member.clone() else {
+                    return Ok(None);
+                };
+                return Ok(self.held(facts, &member, scope)?.map(|p| (member, p)));
+            }
+            _ => return Ok(None),
+        };
+        let said = self.term(&said_once)?;
+        Ok(self
+            .said_once_proof(&self.to_term(&said), scope, facts)?
+            .built()
+            .map(|proof| (said, proof)))
+    }
+
+    /// A fact read as the function's type it writes: `F : A -1-1-> B`,
+    /// `F : A -onto-> B` and `F : A -1-1-onto-> B` as `F : A --> B`, by the
+    /// lemma `rules::TYPED_BY` names; any other fact as it stands.
+    fn as_function_type(&mut self, fact: &(Rpn, Proof), scope: &Rpn) -> (Rpn, Proof) {
+        let (said, proof) = fact;
+        let term = self.to_term(said);
+        let lemma = match term.label() {
+            Some("wf1") => "f1f",
+            Some("wfo") => "fof",
+            Some("wf1o") => "f1of",
+            _ => return fact.clone(),
+        };
+        let [domain, codomain, f] = term.children() else {
+            return fact.clone();
+        };
+        let (domain, codomain, f) = (self.rpn(domain), self.rpn(codomain), self.rpn(f));
+        let typed = t!(&domain, &codomain, &f, "wf");
+        let law = self.b.ap(
+            lemma,
+            &crate::binds! {"F" => &f, "A" => &domain, "B" => &codomain},
+            &[],
+        );
+        let made = pf!(self.b; scope, said, typed, proof, law, "syl");
+        (typed, made)
+    }
+
+    /// ( scope -> value ∈ system ) from `given` read as a subset and a member
+    /// of it: A ⊆ B, or A ∈ 𝒫B (`subset_said`), and value ∈ A, by `sseldd`,
+    /// carried to `system` (`value_carried`). None where the carrier is no
+    /// subset or the member is of another set or term.
+    fn member_through_subset(
+        &mut self,
+        value: &Rpn,
+        given: TypedAt<'_>,
+        system: &Rpn,
+        scope: &Rpn,
+    ) -> Checked<Option<Proof>> {
+        let Some(Subset {
+            part,
+            whole,
+            inside,
+        }) = self.subset_said(given.typed.said, given.typed.proof, scope)
+        else {
+            return Ok(None);
+        };
+        if *given.inside.said != t!(value, &part, "wcel") {
+            return Ok(None);
+        }
+        let made = pf!(self.b; scope, part, whole, value, inside, given.inside.proof, "sseldd");
+        self.value_carried(value, &whole, system, made, scope)
     }
 
     /// ( scope -> term ) from the "for all" the checker placed in a line
