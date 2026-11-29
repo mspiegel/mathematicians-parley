@@ -1857,7 +1857,12 @@ argument of a define of two as for one: the line, `let` or requires line it
 names, a binder's member, a sum's range, a limit's index, or the membership
 rule's derivation. A function's value through its type and its point's
 membership (`SuppliedBy::Through`) is `ffvelcdm` at the two proofs the record
-names.
+names. An argument the record has no entry for is declined, never searched
+for: a hypothesis whose argument only a step's line places is read with the
+name at that step. A function's value is proved from its type, taken from
+the record's function types for the reason (`function_types`), and its
+point's place in the domain, the point held, placed by the record, or said
+once.
 
 What stays the elaborator's is every question about set.mm terms: which lemma
 carries one statement to another, how a lemma's antecedents pair with the

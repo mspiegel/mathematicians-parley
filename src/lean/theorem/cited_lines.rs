@@ -130,7 +130,7 @@ impl<'a> Proof<'a> {
         let [applied] = at.as_slice() else {
             return None;
         };
-        let hyp = self.header_function_named(&applied.label)?;
+        let hyp = self.header_function_named(applied.define()?)?;
         let guarded = matches!(
             self.header_equations.get(&hyp).map(|s| &bare_term(s).kind),
             Some(TermKind::Quantified { guard: Some(_), .. })
@@ -232,6 +232,9 @@ impl<'a> Proof<'a> {
             }
             (DomainSaid::Line(_) | DomainSaid::Introduced(_), _) => {
                 Route::no("a domain a line implies")
+            }
+            (DomainSaid::TakenFrom(_), _) => {
+                Route::no("a domain with points taken out, which a line says")
             }
             (DomainSaid::Requires { line }, _) => {
                 self.requires_line(*line).map(|(name, _)| t::hyp(&name))

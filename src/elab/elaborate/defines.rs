@@ -9,6 +9,7 @@ use crate::checker::record::{
 use crate::elab::tables::RecordedLetter;
 use crate::matching::Tree;
 use crate::mm::spell::Binds;
+use crate::rules::System;
 
 /// What `bound_letters` named for a reading of one domain entry, to be
 /// taken back out after it.
@@ -391,6 +392,14 @@ impl<'a> Elaborator<'a> {
             .and_then(|l| self.checked.recursion_steps.get(&l))
             .and_then(|r| r.index.clone());
         entries.extend(stepped);
+        // At the last step, the conclusion's applications too, which the
+        // step carried to the statement as set.mm writes it reads
+        // (`CheckedTheorem::conclusion_domains`).
+        if let Some(conclusion) = &self.checked.conclusion_domains {
+            if self.reason_line == Some(conclusion.line) {
+                entries.extend(conclusion.entries.iter().cloned());
+            }
+        }
         // What the reason may rest on, as the search is offered it.
         let held = &self.in_hand(held);
         for entry in entries {
@@ -495,9 +504,10 @@ impl<'a> Elaborator<'a> {
     }
 
     /// ( scope -> at ∈ domain ) where `entry` places a letter a binder gives
-    /// (`DomainSaid::Member`, `DomainSaid::SumRange`) and `at` is a setvar
-    /// the scope holds in the binder's set, as the walk under the binder
-    /// lays it down: carried from that set into the domain
+    /// (`DomainSaid::Member`, `DomainSaid::SumRange`), or a sequence's index
+    /// under its limit, which runs over ℕ (`DomainSaid::LimitIndex`), and
+    /// `at` is a setvar the scope holds in the binder's set, as the walk
+    /// under the binder lays it down: carried from that set into the domain
     /// (`member_within`). None for any other entry or argument.
     fn bound_in_domain(
         &mut self,
@@ -507,17 +517,24 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         held: &Facts,
     ) -> Checked<Option<Proof>> {
-        let set = match &entry.said {
-            DomainSaid::Member { set } => set,
-            DomainSaid::SumRange { range } => range,
-            _ => return Ok(None),
-        };
         let letter = self.to_term(at);
         let is_setvar = letter.label() == Some("cv")
             && letter
                 .children()
                 .first()
                 .is_some_and(|v| v.variable().is_some());
+        if !is_setvar {
+            return Ok(None);
+        }
+        let set = match &entry.said {
+            DomainSaid::Member { set } => set,
+            DomainSaid::SumRange { range } => range,
+            DomainSaid::LimitIndex => {
+                let naturals = t!(System::N.label());
+                return self.held_in_domain(at, &naturals, domain, scope, held);
+            }
+            _ => return Ok(None),
+        };
         // A set naming a letter the scope here has no kernel name for, the
         // induction letter of a sum in a line cited from outside, is no set
         // a binder here runs over.
@@ -525,11 +542,30 @@ impl<'a> Elaborator<'a> {
             .names()
             .iter()
             .all(|n| self.names.contains_key(n.as_str()));
-        if !is_setvar || !named {
+        if !named {
             return Ok(None);
         }
         let set = self.term(set)?;
-        let Some(member) = self.held(held, &t!(at, &set, "wcel"), scope)? else {
+        self.held_in_domain(at, &set, domain, scope, held)
+    }
+
+    /// ( scope -> at ∈ domain ) from `at ∈ set` held, as a binder lays it
+    /// down, carried from `set` into the domain (`member_within`). None
+    /// where it is not held.
+    fn held_in_domain(
+        &mut self,
+        at: &Rpn,
+        set: &Rpn,
+        domain: &Rpn,
+        scope: &Rpn,
+        held: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let set = set.clone();
+        let member = match self.held(held, &t!(at, &set, "wcel"), scope)? {
+            Some(member) => Some(member),
+            None => self.held_from_upper(at, &set, scope, held)?,
+        };
+        let Some(member) = member else {
             return Ok(None);
         };
         if set == *domain {
@@ -538,6 +574,35 @@ impl<'a> Elaborator<'a> {
         Ok(self
             .member_within(at, &set, domain, member, scope, held)?
             .built())
+    }
+
+    /// ( scope -> at ∈ set ) for ℕ or ℕ₀ where a series holds its letter in
+    /// the integers from its start, `at e. ( ZZ>= ` 1 )`, carried by the
+    /// lemma saying the two are one set (`rules::UPPER_INTEGERS`,
+    /// `eleqtrrdi`). None for another set, or where that is not held.
+    fn held_from_upper(
+        &mut self,
+        at: &Rpn,
+        set: &Rpn,
+        scope: &Rpn,
+        held: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let Some(upper) = rules::UPPER_INTEGERS
+            .iter()
+            .find(|u| set.alone() == Some(u.system))
+        else {
+            return Ok(None);
+        };
+        let from = t!(upper.start, "cuz", "cfv");
+        let Some(member) = self.held(held, &t!(at, &from, "wcel"), scope)? else {
+            return Ok(None);
+        };
+        let same = self.b.ap(upper.lemma, &binds! {}, &[]);
+        Ok(Some(self.b.ap(
+            "eleqtrrdi",
+            &binds! {"ph" => scope, "A" => at, "B" => &from, "C" => set},
+            &[&member, &same],
+        )))
     }
 
     /// ( scope -> at ∈ domain ) by one entry of `domains_read`, where its
@@ -591,6 +656,37 @@ impl<'a> Elaborator<'a> {
             }
             DomainSaid::Line(place) => {
                 self.placed_proof(place, None, &wanted, held, scope, held)
+            }
+            // The line says the argument is in the domain with points taken
+            // out, x ∈ V ∖ {v(0)}, and a member of B ∖ C is one of B
+            // (`eldifi`).
+            DomainSaid::TakenFrom(place) => {
+                let said = self.term(&place.written)?;
+                let Some(line) =
+                    self.placed_proof(place, None, &said, held, scope, held)?
+                else {
+                    return Ok(None);
+                };
+                let member = self.to_term(&said);
+                let ([_, without], Some("wcel")) = (member.children(), member.label())
+                else {
+                    return Ok(None);
+                };
+                let ([whole, taken], Some("cdif")) =
+                    (without.children(), without.label())
+                else {
+                    return Ok(None);
+                };
+                let (whole, taken) = (self.rpn(whole), self.rpn(taken));
+                if whole != *domain {
+                    return Ok(None);
+                }
+                let law = self.b.ap(
+                    "eldifi",
+                    &binds! {"A" => at, "B" => &whole, "C" => &taken},
+                    &[],
+                );
+                Ok(Some(pf!(self.b; scope, said, wanted, line, law, "syl")))
             }
             // The letter's introduction says it once, kept as the scope
             // there holds it (`introduced_held`); where it says a system
@@ -698,9 +794,9 @@ impl<'a> Elaborator<'a> {
     }
 
     /// ( where -> at ∈ domain ) for the argument of a function a define lets
-    /// on the domain, in the step being elaborated, as the checker recorded
-    /// what puts it there (`read_domain`); settled from what the step holds
-    /// where the record has no entry for it.
+    /// on the domain, or of a map, in the reason being elaborated, as the
+    /// checker recorded what puts it there (`read_domain`); a decline where
+    /// the record has no entry for it, which nothing searches for.
     pub(crate) fn domain_membership(
         &mut self,
         at: &Rpn,
@@ -714,7 +810,9 @@ impl<'a> Elaborator<'a> {
         if let Some(proof) = self.read_domain(at, domain, scope, held)? {
             return Ok(Built(proof));
         }
-        self.settle(&self.to_term(&wanted), scope, held, 3)
+        // No entry here: a hypothesis whose argument only a step's line puts
+        // in the domain is read with the name at that step, not before.
+        Ok(self.no("the record places no {} here", &[&wanted]))
     }
 
     /// A step citing a define: the name, applied or not, is its value, and

@@ -206,13 +206,17 @@ impl<'a> Elaborator<'a> {
             };
             // The statement means its defines written out
             // (`CheckedTheorem::statement_definitions`), so the two differ
-            // only where the statement reads one at its argument.
+            // only where the statement reads one at its argument, which the
+            // checker places by the hypothesis's line (`domains_read`).
+            let kept = self.reason_line.replace(h.line);
             let alike = self.written_out_read(
                 &self.to_term(&written.claim),
                 &self.to_term(&named),
                 scope,
                 facts,
-            )?;
+            );
+            self.reason_line = kept;
+            let alike = alike?;
             let Built(alike) = alike else {
                 continue;
             };

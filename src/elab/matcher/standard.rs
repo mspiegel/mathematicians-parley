@@ -139,7 +139,7 @@ impl<'a> Elaborator<'a> {
             How::Applied if cur.label() == Some("co") => {
                 self.applied_proof_of_two(cur, nxt, where_, held)
             }
-            How::Applied => self.applied_proof(cur, nxt, where_, held),
+            How::Applied => self.applied_proof(cur, nxt, where_, held, None),
             How::Eqcom => {
                 let (left, right) =
                     (self.rpn(&cur.children()[0]), self.rpn(&cur.children()[1]));
@@ -214,7 +214,9 @@ impl<'a> Elaborator<'a> {
         Some(f)
     }
 
-    /// ( where -> ( F ` A ) = C ), C the rule of F's map at A; a decline
+    /// ( where -> ( F ` A ) = C ), C the rule of F's map at A, A in the
+    /// map's domain as `member` gives it where the caller holds that, and
+    /// otherwise as the record places it (`domain_membership`); a decline
     /// where A is not shown to be in the map's domain.
     pub(crate) fn applied_proof(
         &mut self,
@@ -222,6 +224,7 @@ impl<'a> Elaborator<'a> {
         nxt: &Term,
         where_: &Rpn,
         held: &Facts,
+        member: Option<Held<'_>>,
     ) -> Checked<Route<Proof>> {
         let (at, written) = (cur.children()[0].clone(), cur.children()[1].clone());
         let own = self.applied_map(cur).expect("an applied map");
@@ -281,7 +284,11 @@ impl<'a> Elaborator<'a> {
         let tie = self.to_term(&t!(t!(x, "cv", a, "wceq"), t!(b, c, "wceq"), "wi"));
         let instance =
             take!(self.prove_essential(&tie, &Rpn::default(), &Facts::new())?);
-        let member = take!(self.domain_membership(&a, &d, where_, held)?);
+        let given = member.filter(|m| *m.said == t!(&a, &d, "wcel"));
+        let member = match given {
+            Some(m) => m.proof.clone(),
+            None => take!(self.domain_membership(&a, &d, where_, held)?),
+        };
         let a_set = take!(self.settle(
             &self.to_term(&t!(c, "cvv", "wcel")),
             where_,

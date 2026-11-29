@@ -31,6 +31,7 @@ step 7 exhibits in sentence 0 n := 2^N; facts by walked Built([Numeral]), 6 sent
 step 4 instantiates 2 sentence 0, conditions taken off [], guards [m by once 3 sentence 0 implied by WiderSystem]
 step 2.6 sentence 0 part 0 adds [IH sentence 0]
 step 5 sentence 0 part 0 adds [3 sentence 1]
+a row of step 2.2 has its map's argument in the domain by the claim's member, of {1, …, 1}
 step 3 obtains sentence 1 part 0 is part 0
 step 1 has letters M at H1 sentence 0
 step 1.1 has letters M at H1 sentence 0, k at K1 sentence 0

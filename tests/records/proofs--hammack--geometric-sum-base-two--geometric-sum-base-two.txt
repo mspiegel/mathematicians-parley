@@ -13,10 +13,12 @@ a row of step 1.4 links facing straight
 step 1 has its define's argument in the domain by the claim's member, of ℕ₀
 step 1.1 has its define's argument in the domain by walked Numeral
 step 1.1 has its define's argument in the domain by walked Numeral
+a row of step 1.1 has its map's argument in the domain by the claim's member, of {0, …, 0}
 step 1.2 has its define's argument in the domain by walked Built([Letter, Numeral])
 step 1.2 has its define's argument in the domain by its introduction, K sentence 0
 step 1.2 has its define's argument in the domain by walked Built([Letter, Numeral])
 step 1.2 has its define's argument in the domain by its introduction, K sentence 0
+a row of step 1.2 has its map's argument in the domain by the claim's member, of {0, …, k + 1}
 step 1.4 has its define's argument in the domain by walked Built([Letter, Numeral])
 step 1.4 has its define's argument in the domain by walked Built([Letter, Numeral])
 step 1.4 has its define's argument in the domain by its introduction, K sentence 0

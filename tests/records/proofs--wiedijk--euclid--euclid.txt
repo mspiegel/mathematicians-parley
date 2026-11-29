@@ -101,6 +101,7 @@ step 3.5.5 has its define's argument in the domain by walked Built([Letter, Nume
 step 3.5.6 has its define's argument in the domain by walked Built([Letter, Numeral])
 step 3.5.6 has its define's argument in the domain by its introduction, K1 sentence 0
 step 3.5.6 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5.7 has its define's argument in the domain by its introduction, K1 sentence 0
 step 3.5.7 has its define's argument in the domain by walked Built([Letter, Numeral])
 step 3.5.7 has its define's argument in the domain by its introduction, K1 sentence 0
 step 3.5.7 has its define's argument in the domain by its introduction, K1 sentence 0
@@ -187,6 +188,7 @@ a row of step 4.3.3 has its define's argument in the domain by its introduction,
 step 4.3.4 has its define's argument in the domain by walked Built([Letter, Numeral])
 step 4.3.4 has its define's argument in the domain by its introduction, K2 sentence 0
 step 4.3.4 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.5 has its define's argument in the domain by its introduction, K2 sentence 0
 step 4.3.5 has its define's argument in the domain by walked Built([Letter, Numeral])
 step 4.3.5 has its define's argument in the domain by its introduction, K2 sentence 0
 step 4.3.5 has its define's argument in the domain by its introduction, K2 sentence 0
@@ -274,6 +276,7 @@ step 5.4.1 has its define's argument in the domain by its introduction, K3 sente
 step 5.4.2 has its define's argument in the domain by walked Built([Letter, Numeral])
 step 5.4.2 has its define's argument in the domain by walked Built([Letter, Numeral])
 step 5.4.2 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 5.4.3 has its define's argument in the domain by its introduction, K3 sentence 0
 step 5.4.3 has its define's argument in the domain by walked Built([Letter, Numeral])
 step 5.4.3 has its define's argument in the domain by its introduction, K3 sentence 0
 step 5.4.3 has its define's argument in the domain by its introduction, K3 sentence 0

@@ -351,16 +351,26 @@ nowhere else on the citation's account.
   `(n ∈ ℕ ↦ s(n))(j)`, a define of two giving an entry for each argument,
   with what says its argument is in
   the domain (`AppliedDomain`, `DomainSaid`). A reason is a step, a requires
-  line, a calculation or substitute row's reason, or a `let`'s reason. The
-  applications are those in its claim and the lines it cites, and those its
-  citation reads out to meet the item (`Meeting::unfolded`, in each
-  conclusion, supplied hypothesis and first part). What says the argument
-  is in the domain:
+  line, a calculation or substitute row's reason, or a `let`'s reason. A
+  hypothesis is one too, by its line, for what the build reads with its
+  names before any step. The applications are those in its claim and the
+  lines it cites, and those its citation reads out to meet the item
+  (`Meeting::unfolded`, in each conclusion, supplied hypothesis and first
+  part). They are every application in its claim; each map the item's
+  statements apply at the citation's values, and each rule the citation
+  gives a function letter, read at the letter the item's binder runs over
+  the rule's domain; and, of an obtain, what it reads out of the "there
+  is" it obtains from. What says the argument is in the domain:
   - a line the step cites (`Line`);
   - the `let` introducing it (`Introduced`);
   - a requires line (`Requires`);
-  - a binder's member, the claim's or that of a "for all" or a map inside
-    the claim or a cited line, with the binder's set (`Member`);
+  - a binder's member: a "for all", a "there is", or a sum or product over
+    a set runs it over the set it writes, an integral over the closed
+    interval between its ends, a series from 1 or 0 over ℕ or ℕ₀, with the
+    binder's set (`Member`), an entry for each set where several binders
+    give it;
+  - the line or `let` saying the argument is in the domain with points
+    taken out, x ∈ V ∖ {v(0)} (`TakenFrom`);
   - a sum's range (`SumRange`), or ℕ at a sequence's index (`LimitIndex`);
   - the membership rule (`Shown`);
   - the membership rule applied to the argument with its define written
@@ -374,6 +384,14 @@ nowhere else on the citation's account.
   problem of the step, which the checker reports, so no backend meets it.
   Lean puts the define's equation in at each argument; Metamath proves the
   membership from the entry.
+- `conclusion_domains`: the conclusion's applications, which the last step
+  carried to the statement as set.mm writes it reads, each placed from what
+  the proof holds at its outermost level, with the last step's reason line,
+  where Metamath reads them.
+- `function_types`: for each reason, by its line, the function types it
+  has in reach, as the page writes them: those the `let` and `obtain` lines
+  in scope give, and those the lines it names write. Metamath takes a
+  function's type from these to prove its value.
 - `links`: for each `transitivity` step, by the line of its justification,
   its chain (`Chain`): each link (`ChainLink`), with the relation the cited
   line gives, where it stands (`OrderFact`: a sentence or part of the line,

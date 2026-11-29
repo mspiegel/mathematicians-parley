@@ -568,6 +568,19 @@ pub struct CheckedTheorem {
     /// (`citations::domains_read`). A backend writing the define out at the
     /// argument proves the membership so.
     pub domains_read: IndexMap<usize, Vec<AppliedDomain>>,
+    /// The conclusion's applications of the defines in scope, which the last
+    /// step carried to the statement as set.mm writes it reads at each
+    /// argument, each placed from what the proof holds at its outermost
+    /// level, with the last step's reason line, where the carrying is built
+    /// (`citations::conclusion_domains`). None where the conclusion applies
+    /// none, or the proof has no last step.
+    pub conclusion_domains: Option<ConclusionDomains>,
+    /// For each reason, by its line, the function types it has in reach,
+    /// as the page writes them: those the `let` and `obtain` lines in scope
+    /// give, and those the lines it names write (`citations::function_types`).
+    /// A backend proving a function's value takes the function's type from
+    /// these.
+    pub function_types: IndexMap<usize, Vec<Node>>,
     /// Of each step citing a define by recursion, the value it takes and
     /// the index the step rule is taken at, with what says the index is in
     /// the domain (`citations::recursion_steps`). By the step's line.
@@ -1255,13 +1268,13 @@ pub struct BodyPart {
     pub of: usize,
 }
 
-/// An application of a function a define lets on a domain, in a step of a
-/// method citing the define, and what says its argument is in the domain
+/// An application of a function a define lets on a domain, or of a map the
+/// page writes, in a reason, and what says its argument is in the domain
 /// (`CheckedTheorem::domains_read`).
 #[derive(Clone, Debug)]
 pub struct AppliedDomain {
-    /// The define's label, D1.
-    pub label: String,
+    /// What is applied: a define's function, or a map.
+    pub applies: Applies,
     /// The argument, a of q(a).
     pub arg: Node,
     pub said: DomainSaid,
@@ -1270,6 +1283,34 @@ pub struct AppliedDomain {
     /// over ℕ₀. What `said` derives takes the letter there; a backend binds
     /// it to whatever letter it gave the binder.
     pub binders: Vec<BinderLetter>,
+}
+
+/// The conclusion's applications (`CheckedTheorem::conclusion_domains`):
+/// the last step's reason line, and an entry for each.
+#[derive(Clone, Debug)]
+pub struct ConclusionDomains {
+    pub line: usize,
+    pub entries: Vec<AppliedDomain>,
+}
+
+/// What an application in `domains_read` applies.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Applies {
+    /// The function a define lets, by the define's label, D1.
+    Define(String),
+    /// A map the page writes, `(n ∈ ℕ ↦ s(n))`, or one a define names, read
+    /// as written there.
+    Map,
+}
+
+impl AppliedDomain {
+    /// The label of the define whose function this applies; None for a map.
+    pub fn define(&self) -> Option<&str> {
+        match &self.applies {
+            Applies::Define(label) => Some(label),
+            Applies::Map => None,
+        }
+    }
 }
 
 /// A letter a binder gives, and the set it runs over
@@ -1303,6 +1344,10 @@ pub enum DomainSaid {
     /// The `let` line introducing the argument, a letter, says it: said
     /// once, which a step rests on without citing the line.
     Introduced(FirstAt),
+    /// A line the step cites, or the `let` introducing the argument, says
+    /// it is in the domain with points taken out, `x ∈ V ∖ {v(0)}` over a
+    /// define on V: a member of S ∖ C is a member of S.
+    TakenFrom(FirstAt),
     /// One of the step's own requires lines says it, by its place among
     /// them, counted from 0.
     Requires { line: usize },

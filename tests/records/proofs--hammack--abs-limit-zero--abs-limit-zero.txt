@@ -11,6 +11,7 @@ step 2 cites stdlib/calculus/tends-to group 0; L := 0, x := a, bound N := N, n :
 step 1.5 exhibits in sentence 0 N := N; facts by once 1.3 sentence 0, 1.4 sentence 0
 step 1.2 instantiates 1.1 sentence 0, conditions taken off [A1 sentence 0], guards [ε by once K1 sentence 0]
 step 1.4.1 instantiates 1.3 sentence 1, conditions taken off [A2 sentence 0], guards [n by once K2 sentence 0]
+step 1.1 has its map's argument in the domain by the claim's member, of ℕ
 step 1.3 obtains sentence 1 part 0 is part 0
 step 1.3 obtains from 1.2 sentence 0
 step 1 has letters 

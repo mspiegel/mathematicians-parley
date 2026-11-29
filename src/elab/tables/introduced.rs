@@ -1189,11 +1189,22 @@ impl<'a> Elaborator<'a> {
         }
         let (point, function) =
             (self.rpn(&term.children()[0]), self.rpn(&term.children()[1]));
-        for (typed, held) in facts.entries() {
+        // The function types the reason has in reach, as the checker records
+        // them (`CheckedTheorem::function_types`), each held.
+        let recorded = self
+            .reason_line
+            .and_then(|l| self.checked.function_types.get(&l))
+            .cloned()
+            .unwrap_or_default();
+        for node in &recorded {
+            let typed = self.term(node)?;
             let t = self.to_term(&typed);
             if t.variable().is_some() || t.label() != Some("wf") {
                 continue;
             }
+            let Some(held) = self.held(facts, &typed, scope)? else {
+                continue;
+            };
             let (domain, typed_function) =
                 (self.rpn(&t.children()[0]), self.rpn(&t.children()[2]));
             // A define's map whose rule at the point is the value: g, f on
@@ -1207,8 +1218,7 @@ impl<'a> Elaborator<'a> {
                 continue;
             }
             let inside = t!(&point, &domain, "wcel");
-            let Built(at) = self.settle(&self.to_term(&inside), scope, facts, 2)?
-            else {
+            let Some(at) = self.point_in_domain(&point, &domain, scope, facts)? else {
                 continue;
             };
             let given = TypedAt {
@@ -1226,6 +1236,30 @@ impl<'a> Elaborator<'a> {
             }
         }
         Ok(None)
+    }
+
+    /// ( scope -> point ∈ domain ) for the point of a function's value: held,
+    /// as a binder's letter is where the walk lays it down; as the record
+    /// places it (`domain_membership`); or said once, a letter a `ranges
+    /// over` line puts in the domain (`said_once_proof`). None where none of
+    /// these gives it, which nothing searches for.
+    fn point_in_domain(
+        &mut self,
+        point: &Rpn,
+        domain: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let inside = t!(point, domain, "wcel");
+        if let Some(p) = self.held(facts, &inside, scope)? {
+            return Ok(Some(p));
+        }
+        if let Built(p) = self.domain_membership(point, domain, scope, facts)? {
+            return Ok(Some(p));
+        }
+        Ok(self
+            .said_once_proof(&self.to_term(&inside), scope, facts)?
+            .built())
     }
 
     /// ( scope -> said ∈ system ) for a value `said`, ( F ` x ), from
@@ -1283,9 +1317,16 @@ impl<'a> Elaborator<'a> {
             &binds! {"ph" => scope, "ps" => given.typed.said, "ch" => given.inside.said, "th" => t!(&shown, &codomain, "wcel")},
             &[given.typed.proof, given.inside.proof, &law],
         );
+        // The map read at the point, which `given` puts in the map's domain,
+        // the type's.
         if let Some(at_map) = &through {
-            let Built(equal) =
-                self.applied_proof(&self.to_term(at_map), &term, scope, facts)?
+            let Built(equal) = self.applied_proof(
+                &self.to_term(at_map),
+                &term,
+                scope,
+                facts,
+                Some(given.inside),
+            )?
             else {
                 return Ok(None);
             };

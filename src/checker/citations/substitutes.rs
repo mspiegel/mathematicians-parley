@@ -765,6 +765,9 @@ pub fn obtained_parts(thm: &Theorem, library: &Library, known: &Known) -> Obtain
 pub(super) struct ObtainedReading {
     pub(super) faults: Vec<(usize, String)>,
     pub(super) parts: Vec<ObtainedPart>,
+    /// The "there is" read at the step's values, which the build reads
+    /// the obtained letters out of; None where none is found.
+    pub(super) existence: Option<Node>,
 }
 
 /// The "there is" an obtain that cites no item takes from the line it
@@ -847,6 +850,7 @@ pub(super) fn obtained_reading(
     let mut reading = ObtainedReading {
         faults: Vec::new(),
         parts: Vec::new(),
+        existence: None,
     };
     let just = &step.just;
     if !just.head.is(Method::Obtain) {
@@ -922,6 +926,7 @@ pub(super) fn obtained_reading(
         }
     };
     let existence = existence?;
+    reading.existence = Some(existence.clone());
     // The claim and the "there is" are compared as written, a define the
     // step cites read out where they differ (`Parts::unfolds`).
     let unfolds = known.parts(step, library).unfolds.clone();

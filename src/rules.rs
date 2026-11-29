@@ -834,6 +834,28 @@ pub const INSIDE: &[Inside] = &[
 /// What carries a function's type to a codomain its own is inside.
 pub const WIDER_TYPE: &str = "fssd";
 
+/// A number system that is the integers from a numeral on, as a series runs
+/// its letter over it: the system, the numeral, and the lemma that says the
+/// two are one set, NN = ( ZZ>= ` 1 ).
+pub struct UpperIntegers {
+    pub system: &'static str,
+    pub start: &'static str,
+    pub lemma: &'static str,
+}
+
+pub const UPPER_INTEGERS: &[UpperIntegers] = &[
+    UpperIntegers {
+        system: "cn",
+        start: "c1",
+        lemma: "nnuz",
+    },
+    UpperIntegers {
+        system: "cn0",
+        start: "cc0",
+        lemma: "nn0uz",
+    },
+];
+
 // What else a membership says of its term, as the page writes it with x for
 // the term, and the lemma that says it (`SYNTAX.md`, what a membership line
 // says).

@@ -1135,6 +1135,9 @@ fn theorem_record(
         &read_outs,
         &bound_reads,
     );
+    record.conclusion_domains =
+        citations::conclusion_domains(thm, &c.known[i], c.library, c.scopes);
+    record.function_types = citations::function_types(thm, &c.known[i]);
     record.recursion_steps =
         citations::recursion_steps(thm, c.library, &c.known[i], &recursions);
     record.at_member =

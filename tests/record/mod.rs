@@ -324,6 +324,9 @@ pub fn printed_but(
                 DomainSaid::Introduced(at) => {
                     format!("its introduction, {}", place(at))
                 }
+                DomainSaid::TakenFrom(at) => {
+                    format!("the set it is taken from, {}", place(at))
+                }
                 DomainSaid::Requires { line } => format!("requires line {}", line + 1),
                 DomainSaid::Member { set } => {
                     format!("the claim's member, of {}", g.print(set))
@@ -344,9 +347,13 @@ pub fn printed_but(
                     format!("what supplies a hypothesis, {}", supplier(g, by))
                 }
             };
+            let whose = match one.define() {
+                Some(_) => "define's",
+                None => "map's",
+            };
             writeln!(
                 out,
-                "{} has its define's argument in the domain by {by}",
+                "{} has its {whose} argument in the domain by {by}",
                 reason_at(*line)
             )
             .unwrap();

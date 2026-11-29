@@ -893,6 +893,32 @@ pub(super) fn map_domains_unsaid(
     known: &Known,
     library: &Library,
 ) -> Vec<Node> {
+    let MapsAsked { member, asked } = maps_asked(step, known, library);
+    if asked.is_empty() {
+        return Vec::new();
+    }
+    let parts = known.parts(step, library);
+    let mut seen: FxIndexSet<ByShape> = FxIndexSet::default();
+    asked
+        .into_iter()
+        .map(|a| standard(&a, &library.ctx))
+        .filter(|a| !parts.facts.iter().chain(&member).any(|f| known.alike(f, a)))
+        .filter(|a| seen.insert(a.by_shape()))
+        .collect()
+}
+
+/// What the maps a step applies ask (`maps_asked`): each `value ∈ domain`,
+/// and the membership of the member a claim said of every member gives,
+/// which the step holds.
+pub(super) struct MapsAsked {
+    pub(super) member: Option<Node>,
+    pub(super) asked: Vec<Node>,
+}
+
+/// Each `value ∈ domain` the maps `step` applies ask, in its claim and the
+/// lines it cites, a name the step cites a define of read as the map it
+/// names, with the member its claim's "for all" gives (`MapsAsked`).
+pub(super) fn maps_asked(step: &Step, known: &Known, library: &Library) -> MapsAsked {
     // A claim said of every member is read at the member, whose letter
     // the step's own: g(x) in "for all x ∈ (a, b), g(x) = f(x)" asks that
     // x be in g's domain, as the step's block would.
@@ -922,17 +948,7 @@ pub(super) fn map_domains_unsaid(
         let node = expand(node, &defined);
         maps_applied(&node, &mut Vec::new(), library, &mut asked);
     }
-    if asked.is_empty() {
-        return Vec::new();
-    }
-    let parts = known.parts(step, library);
-    let mut seen: FxIndexSet<ByShape> = FxIndexSet::default();
-    asked
-        .into_iter()
-        .map(|a| standard(&a, &library.ctx))
-        .filter(|a| !parts.facts.iter().chain(&member).any(|f| known.alike(f, a)))
-        .filter(|a| seen.insert(a.by_shape()))
-        .collect()
+    MapsAsked { member, asked }
 }
 
 /// Each `value ∈ domain` a map applied in `node` asks, where the value holds

@@ -834,7 +834,7 @@ impl<'a> Proof<'a> {
             .rec
             .domains_read
             .get(&step.just.line)
-            .map(|all| all.iter().filter(|a| a.label == label).collect())
+            .map(|all| all.iter().filter(|a| a.define() == Some(label)).collect())
             .unwrap_or_default();
         let [applied] = at.as_slice() else {
             return Route::no(
@@ -917,7 +917,11 @@ impl<'a> Proof<'a> {
                 .rec
                 .domains_read
                 .get(&just.line)
-                .map(|all| all.iter().filter(|a| a.label == *label).collect())
+                .map(|all| {
+                    all.iter()
+                        .filter(|a| a.define() == Some(label.as_str()))
+                        .collect()
+                })
                 .unwrap_or_default();
             if at.is_empty() {
                 return Route::no(
