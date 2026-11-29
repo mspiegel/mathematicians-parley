@@ -5,6 +5,9 @@ use std::mem;
 use super::*;
 use crate::checker::record::{FirstAt, OrderFact};
 use crate::elab::provenance::requirement;
+use crate::elab::tables::Holds;
+use crate::methods::membership::Shown;
+use crate::rules::System;
 
 impl<'a> Elaborator<'a> {
     /// What an inequalities step with rows is proved from: the lines it
@@ -720,7 +723,7 @@ impl<'a> Elaborator<'a> {
         // real is then a line about what the claim, read, holds.
         let known = &self.read_memberships(scope, known, step)?;
         let made = if whole.variable().is_none() && whole.label() == Some("csu") {
-            self.summed(&whole, &self.rpn(&system), scope, known, step)?
+            self.summed_as_recorded(&whole, &system, scope, known, step)?
         } else {
             self.part(&self.rpn(&whole), &self.rpn(&system), scope, known)?
         };
@@ -732,6 +735,38 @@ impl<'a> Elaborator<'a> {
         Ok(Built(
             pf!(self.b; scope, self.rpn(&read), term, made, alike, "mpbid"),
         ))
+    }
+
+    /// ( scope -> sum ∈ system ) for a sum the `membership` method claims,
+    /// by the derivation the checker recorded for it (`held_by_lines`,
+    /// `Shown::Summed`): its terms at every index by the line saying them,
+    /// or by the term's own derivation. Declines where the record holds no
+    /// such derivation of the sum.
+    fn summed_as_recorded(
+        &mut self,
+        whole: &Term,
+        system: &Term,
+        scope: &Rpn,
+        known: &Facts,
+        step: Option<&Step>,
+    ) -> Checked<Route<Proof>> {
+        let (sum, set) = (self.rpn(whole), self.rpn(system));
+        let Some(within) = set.alone().and_then(System::of_label) else {
+            return Ok(self.no("{} is no number system", &[&set]));
+        };
+        let recorded = self.recorded_hold(&sum, within, Holds::Any)?;
+        let Some(held) = recorded.filter(|h| matches!(h.shown, Shown::Summed { .. }))
+        else {
+            return Ok(
+                self.no("the record derives {} in no system by its terms", &[&sum])
+            );
+        };
+        let made =
+            self.derived_membership_as(step, &sum, within, &held.shown, scope, known)?;
+        Ok(match made {
+            Some(p) => Built(p),
+            None => self.no("{} is not built from its recorded terms", &[&sum]),
+        })
     }
 
     /// `known`, with each fact `part` builds from — a membership in a number

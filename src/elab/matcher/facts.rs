@@ -690,8 +690,8 @@ impl<'a> Elaborator<'a> {
     /// by the systems' own lemmas (`carried_within`): q(k) ∈ ℂ where a line
     /// says q(k) ∈ ℝ for every k. The narrowest system first, as the one
     /// membership rule reads a line stating a term in a system inside the
-    /// one asked (`membership::Shown::Stated`): a fact in hand, a "for all"
-    /// line at t, or the membership settled one level down. None where t is
+    /// one asked (`membership::Shown::Stated`): a fact in hand, or the
+    /// membership settled one level down. None where t is
     /// in none of them.
     fn stated_narrower(
         &mut self,
@@ -714,13 +714,10 @@ impl<'a> Elaborator<'a> {
             let claim = t!(&t, small.label(), "wcel");
             let held = match self.held(facts, &claim, scope)? {
                 Some(p) => Some(p),
-                None => match self.instance_of_universal(&claim, scope, facts)? {
-                    Some(p) => Some(p),
-                    None if depth > 0 => self
-                        .settle(&self.to_term(&claim), scope, facts, depth - 1)?
-                        .built(),
-                    None => None,
-                },
+                None if depth > 0 => self
+                    .settle(&self.to_term(&claim), scope, facts, depth - 1)?
+                    .built(),
+                None => None,
             };
             if let Some(p) = held {
                 if let Built(p) =
@@ -1313,14 +1310,6 @@ impl<'a> Elaborator<'a> {
             let found = self.rewritten(wanted, scope, facts, depth)?;
             if !found.is_declined() {
                 return Ok(found);
-            }
-        }
-        if let Some(found) = self.instance_of_universal(&rpn, scope, facts)? {
-            return Ok(Built(found));
-        }
-        if depth > 0 {
-            if let Some(found) = self.instance_at_a_term(wanted, scope, facts, depth)? {
-                return Ok(Built(found));
             }
         }
         if let Some(found) = self.held_turned_inside(&rpn, scope, facts)? {

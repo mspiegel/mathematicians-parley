@@ -8,8 +8,7 @@ use crate::methods::membership::ShownPart;
 
 /// How `summed_by` shows a sum's term at each index of its range.
 pub(in crate::elab) enum TermsBy<'r> {
-    /// By what the facts there give: a line the step cites saying the term
-    /// at every index, or else the term's own membership.
+    /// By the term's own membership, from what the facts there give.
     Search,
     /// By the derivation the checker recorded (`Shown::Summed`).
     Recorded(RecordedTerms<'r>),
@@ -382,15 +381,14 @@ impl<'a> Elaborator<'a> {
                     recorded, &summand, &index, system, &inner, &lifted, step,
                 );
             }
-            // A line saying the term at every index says it, whatever the
-            // term; a term dividing by the index is so only by such a line
-            // (`methods::membership::summed`).
-            let by_line = me.said_at_every_index(&claim, &inner, &lifted)?;
-            if let Built(_) = by_line {
-                return Ok(by_line);
-            }
+            // A term dividing by the index is a number only by a line saying
+            // it at every index (`methods::membership::summed`), which the
+            // record names (`TermsBy::Recorded`).
             if !said_once && me.divides_by_index(&summand, &letter, &inner, &lifted)? {
-                return Ok(by_line);
+                return Ok(me.no(
+                    "no recorded line says {} at every index",
+                    &[&me.rpn(&claim)],
+                ));
             }
             me.member_of(&claim, &inner, &lifted, step)
         })?;
@@ -433,26 +431,6 @@ impl<'a> Elaborator<'a> {
             }
         }
         Ok(false)
-    }
-
-    /// A sum's term at its index taken from a line the step cites saying it
-    /// at every point of a set holding the range (`instance_of_universal`,
-    /// `instance_at_a_term`), and from nothing else: its divisor holds the
-    /// index, which nothing outside the sum can say is not zero.
-    pub(super) fn said_at_every_index(
-        &mut self,
-        claim: &Term,
-        scope: &Rpn,
-        facts: &Facts,
-    ) -> Checked<Route<Proof>> {
-        let wanted = self.rpn(claim);
-        if let Some(p) = self.instance_of_universal(&wanted, scope, facts)? {
-            return Ok(Built(p));
-        }
-        if let Some(p) = self.instance_at_a_term(claim, scope, facts, 3)? {
-            return Ok(Built(p));
-        }
-        Ok(self.no("no line the step cites says {} at every index", &[&wanted]))
     }
 
     /// A claim of two sentences joined by "and", each proved in turn.

@@ -1508,11 +1508,10 @@ B defined sums, is the sums' quotient read from B ∈ ℝ, A ∈ ℝ and A ≠ 0
 what it asks of a part it asks of the part written out: commuting
 (−B/A)²·A asks A in ℂ as the sum A stands for.
 
-A claim a fact says of every member of a set is settled from that fact and
-a line putting the term in the set (`instance_of_universal`, by `rspcv`), as
-`instantiate` reads a line at a name the step gives. A sum lemma moved to a
-letter the scope does not hold asks its terms at that letter, and the line
-the step cites says them of every index.
+A sum the `membership` method claims is built as the checker derived it
+(`Shown::Summed`): its terms at every index by the line the record names as
+saying them, read at the sum's letter, or by the term's own derivation.
+Nothing searches the facts for a line said of every member.
 
 The order is the point. Searched for first, `settle` tries its lemmas in the
 order the list gives them, and `zcn` stands before `recn` and before `mulcl`, so
