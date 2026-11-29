@@ -2,7 +2,7 @@ theorem proofs/setmm/floor-below-non-integer/floor-below-non-integer
 block of 3: 3.1
 step 1 cites stdlib/numbers/floor-below group 0; x := A; concludes 0 AsWritten; from no line; supplied by 1.1 once H1 sentence 0; letters x cr from cr; facing none; met as written
 step 2 cites stdlib/numbers/floor-integer group 0; x := A; concludes 0 AsWritten; from no line; supplied by 1.1 once H1 sentence 0; letters x cr from cr; facing none; met as written
-step 4 sentence 0 part 0 adds [1 sentence 0] split on [3 sentence 0]
+step 4 sentence 0 part 0 adds [1 sentence 0] split on [3 sentence 0] as 3 sentence 0 taken both ways, below (1 times 3 sentence 0 + 1 times the claim denied), above (1 times 3 sentence 0 + 1 times 1 sentence 0)
 step 1 has letters A at H1 sentence 0
 step 3.1 holds A in cz beside ⌊A⌋ walked Stated [⌊A⌋ in cz stated]
 step 3.1 holds A in cq beside ⌊A⌋ walked Stated [⌊A⌋ in cq stated]

@@ -1005,13 +1005,24 @@ the checker's (`CheckedTheorem::combinations`). The build writes that making
 (`algebra_made`) and searches for no other, and one it cannot write is a
 defect.
 
-**`inequalities` decides linear arithmetic over an ordered field.** What picks
-which cited facts a claim is built from, and in what multiple, is
-`linear.certificate` — a Farkas certificate read off Fourier–Motzkin. A
-negation is a fact rather than a special case: `not ( d ≤ r )` is `r < d`. A
-disequality splits, since `a ≠ b` is `a < b or b < a`, and solving it means
-solving twice; the certificate returns both halves and each is the same claim
-one scope wider.
+**`inequalities` decides linear arithmetic over an ordered field.** Which
+cited facts a plain step's claim is built from, and in what multiple, is the
+checker's (`CheckedTheorem::orders`, `OrderPart::combination`), from the
+Farkas certificate it reads off Fourier–Motzkin. The build writes that
+combination and finds none of its own (`recorded_order`). A negation is a
+fact rather than a special case: `not ( d ≤ r )` is `r < d`. A disequality
+splits, since `a ≠ b` is `a < b or b < a`, and the record holds the
+combination of each side, each the same claim one scope wider. An equation
+claim is its two bounds, b ≤ a where the claim denied reads a < b, and
+a ≤ b where it reads b < a, joined by `letri3`. A disequality between other
+terms with the same difference, `a − b ≠ 0` of `a ≠ b`, is that fact taken
+both ways. A step with rows is proved a row at a time (`rows_proved`), each
+row from the row above by the manipulation its reason names: `adding t` at
+1, `multiplying by c` at c (its size for an order), `algebra` with the
+equation of each side it rewrites, `restate` turning a relation round, and
+`weakening` by `ltled`, `eqled`, `ltned` or `gtned`. A requires line naming
+one manipulation is that one row (`manipulated`). An `antisymmetry` step
+joins the two bounds the checker recorded (`antisymmetric`) by `letri3`.
 
 The method also needs to rewrite by a cited equation, because a step may
 conclude something about `|x|` from a line saying what `|x|` equals, and
@@ -1141,8 +1152,8 @@ quadratic. A power's exponent k is in ℤ for `expne0d` by `nnzi` from set.mm's
 `kn`, since set.mm names k ∈ ℤ only up to 3 and a denominator multiplied out
 without cancelling reaches A⁷.
 
-The certificate is written as it stands: any number of cited facts, each
-scaled by the weight the certificate gives it, and a number left over. The weights are brought to whole numbers by
+The combination is written as it stands: any number of cited facts, each
+scaled by the multiple the record gives it, and a number left over. The weights are brought to whole numbers by
 multiplying the claim through by a positive whole number `W`. Each fact is
 said as its difference against zero and scaled by `lemul2`, or by `ltmul2`
 for a strict one, which keeps it strict. The number left over is one more
@@ -1214,9 +1225,9 @@ sentences implies (`SYNTAX.md`): `let k ∈ ℕ` gives `k ∈ ℝ` by `nnre`,
 `k ≥ 1` by `nnge1`, `k > 0` by `nngt0` and `k ≠ 0` by `nnne0`, from the table in `rules.rs`
 (`implied`). An `obtain`'s names count as their line's: the scope holds
 `N ∈ ℕ` with line 3.1 as its origin, and `requires N ≠ 0: from 3.1` reads it
-there (`stated_by`). `inequalities` is offered the bounds, with the facts as
-written, and not the disequalities: `k ≠ 0` would split every certificate it
-stood in.
+there (`stated_by`). The checker's combination for `inequalities` takes the
+bounds a membership implies, with the facts as written, and not its
+disequalities: `k ≠ 0` would split every combination it stood in.
 
 Nothing generic stands after those. A claim that none of them supplies is
 either a method stated at the head of the file as unexpanded, or an error
@@ -1517,9 +1528,7 @@ The order is the point. Searched for first, `settle` tries its lemmas in the
 order the list gives them, and `zcn` stands before `recn` and before `mulcl`, so
 a claim came from whichever hypothesis happened to fit rather than from the
 line the page wrote. The search is not widened by this: `written` adds almost
-nothing to what it looks at, where handing `prove_order` every fact `supplied`
-proves put `abs-bounds` past ten million `fits` calls in a proof that takes
-five seconds.
+nothing to what it looks at.
 
 What a route is handed is only what the proof being built may rest on:
 inside a step, what R1 allows it; while a requires line, a chain line or a
@@ -2103,9 +2112,9 @@ The orders follow five rules, and each search below is one of them applied.
    fact that fits. A witness, and every fact a cited item asks, is
    taken from where the checker recorded it (`Cited::supplied`,
    `Cited::firsts`, `Cited::unfolded`), never searched for among the lines
-   or the scope. An inequality's
-   certificate (`linear::certificate`) eliminates atoms in the order the
-   cited facts first name them, and of the combinations that contradict
+   or the scope. An inequality's combination is the checker's
+   (`CheckedTheorem::orders`). Its certificate eliminates atoms in the
+   order the cited facts first name them, and of the combinations that contradict
    takes the one resting on the most cited lines, since every line a step
    cites must do work (R3), then the first of those.
 2. **As written comes before read another way.** A line is matched as it

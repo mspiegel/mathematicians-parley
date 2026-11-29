@@ -1574,11 +1574,16 @@ pub(super) fn combined_order(
                     uses.push(d.clone());
                 }
             }
+            let combination = match &part.combination {
+                Some(c) => Some(c.named(&|s: &inequalities::Source| fact_of(*s))?),
+                None => None,
+            };
             parts.push(OrderPart {
                 uses,
                 split: part.split.into_iter().map(fact_of).collect::<Option<_>>()?,
                 restates,
                 weakened: None,
+                combination,
             });
         }
         sentences.push(parts);
@@ -1667,6 +1672,7 @@ pub(super) fn rows_order(
                     turned: turns % 2 == 1,
                 }),
                 weakened: None,
+                combination: None,
             }]],
         });
     }
@@ -1676,6 +1682,7 @@ pub(super) fn rows_order(
             split: Vec::new(),
             restates: None,
             weakened,
+            combination: None,
         }]],
     })
 }
@@ -1724,6 +1731,7 @@ pub(super) fn manipulation_order(
             split: Vec::new(),
             restates: None,
             weakened,
+            combination: None,
         }]],
     })
 }

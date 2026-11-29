@@ -416,9 +416,6 @@ pub struct Elaborator<'a> {
     /// The sums the step being elaborated writes that the page says are
     /// numbers once, as kernel terms (`CheckedTheorem::said_sums`).
     pub said_sums: BTreeSet<Rpn>,
-    /// Whether the order being proved is a plain `inequalities` step's,
-    /// which adds its facts as they stand (`linear::certificate`'s `alike`).
-    pub adding_only: bool,
     /// Where messages are being tested, each sentence said back as another
     /// term (`Options::say_back`).
     pub said_back: Option<Vec<String>>,
@@ -656,7 +653,6 @@ impl<'a> Elaborator<'a> {
             binding: Vars::new(),
             in_family: 0,
             said_sums: BTreeSet::new(),
-            adding_only: false,
             said_back: None,
             resting: None,
             kept_named: BTreeSet::new(),

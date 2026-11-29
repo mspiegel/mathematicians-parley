@@ -10,8 +10,9 @@ use std::fmt::Write as _;
 use std::slice;
 
 use parley::checker::record::{
-    AlgebraMade, Cited, DomainSaid, Facing, First, FirstAt, InDomain, NonzeroBy,
+    Added, AlgebraMade, Cited, DomainSaid, Facing, First, FirstAt, InDomain, NonzeroBy,
     OrderFact, OrderPart, Restated, Shown, ShownPart, StatedIn, SuppliedBy, Unfolded,
+    Weighed,
 };
 use parley::checker::CheckedCorpus;
 use parley::citing::finite::{FiniteBy, Making};
@@ -841,7 +842,32 @@ fn order_part(part: &OrderPart, flipped: bool) -> String {
     if let Some(w) = part.weakened {
         write!(said, " weakened from {w:?}").unwrap();
     }
+    if let Some(c) = &part.combination {
+        write!(said, " as {}", weighed(c)).unwrap();
+    }
     said
+}
+
+/// How an order step's part combines its facts (`record::Weighed`): each
+/// fact and the claim denied at its multiple, and a split's two readings.
+fn weighed(found: &Weighed<OrderFact>) -> String {
+    let added = |a: &Added<OrderFact>| match a {
+        Added::Fact(f) => order_fact(f),
+        Added::Denied => "the claim denied".to_string(),
+    };
+    match found {
+        Weighed::Sum(sum) => sum
+            .iter()
+            .map(|m| format!("{} times {}", m.times, added(&m.added)))
+            .collect::<Vec<_>>()
+            .join(" + "),
+        Weighed::Split { at, below, above } => format!(
+            "{} taken both ways, below ({}), above ({})",
+            added(at),
+            weighed(below),
+            weighed(above)
+        ),
+    }
 }
 
 /// How an `algebra` claim is made of the lines it cites

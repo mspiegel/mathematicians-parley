@@ -426,10 +426,15 @@ nowhere else on the citation's account.
   page writes it. The record also holds the disequalities the combination takes
   both ways, and for a `≠` claim the fact that says it. A step with rows
   adds the line its first row writes out, and records which way a final
-  `weakening` to `≠` runs. Lean proves each part by `linarith only` over
-  those facts; the Metamath writer leaves out of a plain step's proof each
-  written part of its cited lines that no part of the claim adds, takes
-  both ways or restates.
+  `weakening` to `≠` runs. For a plain step's part, the record also holds
+  how its facts and the part denied contradict, each fact at its multiple,
+  the part denied taken once (`OrderPart::combination`, `Weighed`). That is
+  one sum, or a disequality taken both ways with a combination for each
+  reading. The disequality is a cited one, or the claim denied where the
+  claim is an equation. Lean proves each part by `linarith only` over
+  those facts, and the Metamath writer writes that combination. A step
+  with rows, and a requires line naming one manipulation, records none:
+  each row names how it is made.
 - `antisymmetric`: for each `antisymmetry` step, the line that says the
   claim's left side is at most its right, and the line that says the
   converse. Lean writes `le_antisymm` of the two.

@@ -56,13 +56,13 @@ step 16.25 instantiates 10 sentence 0, conditions taken off [], guards [s by 16.
 step 16.27 instantiates 15 sentence 0, conditions taken off [C3 sentence 0], guards [c′ by 13 sentence 0, ε by walked Stated; f(c) in R by through H4 sentence 0 and 13 sentence 0]
 step 16.29.6 instantiates 16.28 sentence 2, conditions taken off [16.29.5 sentence 0], guards [x by 16.29.1 sentence 0]
 step 16.31 instantiates 9 sentence 1, conditions taken off [16.30 sentence 0], guards [u by walked Built([Letter, Letter])]
-requires line 1 of step 1 sentence 0 part 0 adds []
+requires line 1 of step 1 sentence 0 part 0 adds [] as 1 times the claim denied
 requires line 2 of step 1 sentence 0 part 0 adds [H3 sentence 0]
 requires line 1 of step 16.1.2 sentence 0 part 0 adds [H3 sentence 0]
-requires line 2 of step 16.1.2 sentence 0 part 0 adds []
+requires line 2 of step 16.1.2 sentence 0 part 0 adds [] as 1 times the claim denied
 step 16.1.3 sentence 0 part 0 adds [H7 sentence 0]
-step 16.1.4 sentence 0 part 0 adds [16.1.3 sentence 0]
-step 16.2 sentence 0 part 0 adds [12 sentence 0] split on [16.1 sentence 0]
+step 16.1.4 sentence 0 part 0 adds [16.1.3 sentence 0] as 1 times the claim denied + 1 times 16.1.3 sentence 0
+step 16.2 sentence 0 part 0 adds [12 sentence 0] split on [16.1 sentence 0] as 16.1 sentence 0 taken both ways, below (1 times 16.1 sentence 0 + 1 times the claim denied), above (1 times 16.1 sentence 0 + 1 times 12 sentence 0)
 step 16.3 sentence 0 part 0 adds [C1 sentence 0]
 step 16.6 sentence 0 part 0 adds [16.5 sentence 1]
 step 16.7 sentence 0 part 0 adds [16.6 sentence 0]
@@ -72,13 +72,13 @@ step 16.14 sentence 0 part 0 adds [16.13 sentence 0]
 step 16.16 sentence 0 part 0 adds [16.5 sentence 1]
 step 16.18 sentence 0 part 0 adds [16.12 sentence 0]
 step 16.23 sentence 0 part 0 adds [16.22 sentence 0]
-step 16.26 sentence 0 part 0 adds [16.8 sentence 0]
-step 16.29.3 sentence 0 part 0 adds [S2 sentence 0]
-step 16.29.4 sentence 0 part 0 adds [10 sentence 1, 16.28 sentence 1]
+step 16.26 sentence 0 part 0 adds [16.8 sentence 0] as 1 times the claim denied + 1 times 16.8 sentence 0
+step 16.29.3 sentence 0 part 0 adds [S2 sentence 0] as 1 times the claim denied + 1 times S2 sentence 0
+step 16.29.4 sentence 0 part 0 adds [10 sentence 1, 16.28 sentence 1] as 1 times the claim denied + 1 times 10 sentence 1 + 1 times 16.28 sentence 1
 step 16.29.9 sentence 0 part 0 adds [16.29.8 sentence 0]
-step 16.29.10 sentence 0 part 0 adds [16.29.9 sentence 0]
+step 16.29.10 sentence 0 part 0 adds [16.29.9 sentence 0] as 1 times the claim denied + 1 times 16.29.9 sentence 0
 step 16.32 sentence 0 part 0 adds [16.28 sentence 1]
-step 16.33 sentence 0 part 0 adds [16.32 sentence 0]
+step 16.33 sentence 0 part 0 adds [16.32 sentence 0] as 1 times the claim denied + 1 times 16.32 sentence 0
 step 8 obtains sentence 1 part 0 is part 0
 step 16.5 obtains sentence 1 part 0 is part 0, sentence 2 part 0 is part 1
 step 16.28 obtains sentence 1 part 0 is part 0, sentence 2 part 0 is part 1

@@ -1,8 +1,7 @@
 //! Fractions and inequalities.
 
-use std::mem;
-
 use super::*;
+use crate::corpus::Head;
 use crate::elab::matcher::Reads;
 use crate::matching::Tree;
 
@@ -673,6 +672,23 @@ impl<'a> Elaborator<'a> {
         if let Some(proof) = self.weakened_line(step, term, scope, facts, lines)? {
             return Ok(Built(proof));
         }
+        // A step with rows, a requires line naming one manipulation and an
+        // order with its converse are proved from the lines as the page
+        // writes them: a row at a time, by the manipulation, or from the two
+        // bounds the checker recorded.
+        let rowed = !step.just.rows.is_empty();
+        let antisymmetric = step.just.head.is(Method::Antisymmetry);
+        if rowed || antisymmetric || matches!(step.just.head, Head::Manipulation(_)) {
+            let known = self.supplied(Some(step), scope, facts)?;
+            let cited = self.with_cited(Some(step), scope, facts, None)?;
+            return self.writing(scope, &known, false, |me| match &step.just.head {
+                Head::Manipulation(made) => {
+                    me.manipulated(step, made, term, scope, &cited, lines)
+                }
+                _ if rowed => me.rows_proved(step, term, scope, &cited, lines),
+                _ => me.recorded_antisymmetry(step, term, scope, &cited, lines),
+            });
+        }
         // A defined name is read as what it names, as `membership` and the
         // comparison of two spellings read it: the claim and each cited line
         // are taken with their defined names written out.
@@ -706,33 +722,13 @@ impl<'a> Elaborator<'a> {
         let cited = self.with_cited(Some(step), scope, &out.facts, None)?;
         let facts_out = &cited;
         // A plain step adds its facts as they stand, the combination the
-        // checker decided it by; a step with rows, a chain and an order
-        // with its converse are proved from their lines in one, by any.
-        let plain =
-            step.just.head.is(Method::Inequalities) && step.just.rows.is_empty();
-        // The method wants every atom in ℝ, and a `requires` line is where
-        // the step writes that; offered to the membership lookup and to
-        // nothing else.
+        // checker decided it by. The method wants every atom in ℝ, and a
+        // `requires` line is where the step writes that; offered to the
+        // membership lookup and to nothing else.
         let known = self.supplied(Some(step), scope, facts)?;
-        let kept = mem::replace(&mut self.adding_only, plain);
         let found = self.writing(scope, &known, false, |me| {
-            let rewritten = me.algebra_rows(step, refs, scope, facts_out, lines_out)?;
-            let skip = if plain {
-                me.not_combined(step, &rewritten.refs, lines, &rewritten.lines)?
-            } else {
-                Vec::new()
-            };
-            me.prove_order(
-                &rewritten.refs,
-                term_out,
-                scope,
-                facts_out,
-                &rewritten.lines,
-                &skip,
-            )
-        });
-        self.adding_only = kept;
-        let found = found?;
+            me.recorded_order(step, term_out, &out.read, scope, facts_out, lines_out)
+        })?;
         if found.is_declined() || term_out == term {
             return Ok(found);
         }

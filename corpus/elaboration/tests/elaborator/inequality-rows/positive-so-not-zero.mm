@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.elaborator.inequality-rows.positive-so-not-zero $p |- ( ( A e. RR /\ 0 < A ) -> -. A = 0 ) $=
-    ( cr wcel cc0 clt wbr wa wne 0re a1i simpr ltne syl2anc neneqd ) ABCZDAEFZGZADQDBCZPADHRQIJOPKDALMN $.
+    ( cr wcel cc0 clt wbr wa 0re a1i simpr ltned neneqd neqcomd ) ABCZDAEFZGZDAPDAPDADBCPHINOJKLM $.
 $}

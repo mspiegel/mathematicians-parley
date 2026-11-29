@@ -433,79 +433,8 @@ impl<'a> Elaborator<'a> {
         Ok(false)
     }
 
-    /// A claim of two sentences joined by "and", each proved in turn.
-    pub(super) fn both_halves(
-        &mut self,
-        refs: &[String],
-        goal: &Term,
-        scope: &Rpn,
-        facts: &Facts,
-        lines: &Lines,
-        skip: &[Rpn],
-    ) -> Checked<Route<Proof>> {
-        let halves: Vec<Rpn> = goal.children().iter().map(|c| self.rpn(c)).collect();
-        let mut made = Vec::new();
-        for one in &halves {
-            made.push(self.prove_order(refs, one, scope, facts, lines, skip)?);
-        }
-        let mut proofs = Vec::new();
-        for one in made {
-            proofs.push(take!(one));
-        }
-        Ok(Built(
-            pf!(self.b; scope, halves[0], halves[1], proofs[0], proofs[1], "jca"),
-        ))
-    }
-
-    /// `a ≠ b` as the strict bound between them the cited facts give.
-    pub(super) fn apart_by_order(
-        &mut self,
-        refs: &[String],
-        goal: &Term,
-        scope: &Rpn,
-        facts: &Facts,
-        lines: &Lines,
-        skip: &[Rpn],
-    ) -> Checked<Route<Proof>> {
-        if goal.variable().is_some()
-            || goal.label() != Some("wn")
-            || goal.children()[0].label() != Some("wceq")
-        {
-            return Ok(Route::no("the claim is not a disequality"));
-        }
-        let pair = goal.children()[0].clone();
-        let (a, b) = (self.rpn(&pair.children()[0]), self.rpn(&pair.children()[1]));
-        for (lo, hi, turn) in [(&b, &a, "gtned"), (&a, &b, "ltned")] {
-            let Built(below) = self.prove_order(
-                refs,
-                &t!(lo, hi, "clt", "wbr"),
-                scope,
-                facts,
-                lines,
-                skip,
-            )?
-            else {
-                continue;
-            };
-            let real = self.membership(lo, "cr", scope, facts)?;
-            let apart = self.b.ap(
-                turn,
-                &binds! {"ph" => scope, "A" => lo, "B" => hi},
-                &[&real, &below],
-            );
-            return Ok(Built(self.b.ap(
-                "neneqd",
-                &binds! {"ph" => scope, "A" => &a, "B" => &b},
-                &[&apart],
-            )));
-        }
-        Ok(Route::no(
-            "the cited facts put neither side below the other",
-        ))
-    }
-
     /// Any positive combination of cited facts, and a number left over,
-    /// written as the certificate stands: the weights are made whole by
+    /// written as the record's multiples have it: the weights are made whole by
     /// taking the claim's difference `W` times over, each fact is said
     /// against zero and scaled keeping its strictness, what is left over is
     /// one more fact, and the lot is added two at a time.

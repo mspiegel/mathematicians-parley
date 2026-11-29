@@ -21,7 +21,7 @@ use num_traits::{One, Signed, ToPrimitive, Zero};
 
 use super::elaborate::Sides;
 use super::field::{self, numeral as n, q, Poly, Value, Verdict, DIV, Q, SUB};
-use super::linear::{self, Certificate, How};
+use super::linear::{self, How};
 use super::normal::{Emitter, Oracle, Quotiented, Run};
 use super::state::{Elaborator, ProvedClaim, Vars};
 use super::{numerals, Facts, Line, Lines};
@@ -44,6 +44,7 @@ mod algebra;
 mod bounds;
 mod ordering;
 mod polynomials;
+mod recorded;
 mod rows;
 mod sums;
 mod values;
@@ -285,14 +286,6 @@ pub(super) fn negative_power(term: &Term) -> bool {
             Built(Value::Exact(v)) if v.is_negative()
         );
     here || kids.iter().any(negative_power)
-}
-
-/// What an inequalities step with rows is proved from (`algebra_rows`): the
-/// lines it cites with each algebra row's side equations, and the table
-/// holding them.
-struct RowsRewritten {
-    refs: Vec<String>,
-    lines: Lines,
 }
 
 /// A divisor −(c/e) of an algebra claim, and its parts, as set.mm writes

@@ -438,23 +438,77 @@ pub fn used_facts(
     line_of: &[Option<usize>],
     alike: bool,
 ) -> Option<BTreeSet<usize>> {
-    match certificate(facts, line_of, alike)? {
-        Certificate::Farkas(weights) => Some(
-            weights
+    contradiction(facts, line_of, alike).map(|found| found.used())
+}
+
+/// How facts contradict, each place one of the facts given
+/// (`contradiction`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Contradiction {
+    /// One combination: each fact it uses and its multiple.
+    Combined(Weights),
+    /// The disequality at `at` taken both ways: `below` with it read as
+    /// `side < 0`, `above` as `side > 0`, each a contradiction of its own in
+    /// which `at` is that reading.
+    Split {
+        at: usize,
+        below: Box<Contradiction>,
+        above: Box<Contradiction>,
+    },
+}
+
+impl Contradiction {
+    /// The facts it uses, by their place.
+    pub fn used(&self) -> BTreeSet<usize> {
+        match self {
+            Contradiction::Combined(weights) => weights
                 .iter()
                 .filter(|(_, w)| !w.is_zero())
                 .map(|(i, _)| *i)
                 .collect(),
-        ),
+            Contradiction::Split { below, above, .. } => {
+                below.used().union(&above.used()).copied().collect()
+            }
+        }
+    }
+
+    /// The same with each place moved by `to`.
+    fn placed(&self, to: &impl Fn(usize) -> usize) -> Contradiction {
+        match self {
+            Contradiction::Combined(weights) => Contradiction::Combined(
+                weights.iter().map(|(i, w)| (to(*i), w.clone())).collect(),
+            ),
+            Contradiction::Split { at, below, above } => Contradiction::Split {
+                at: to(*at),
+                below: Box::new(below.placed(to)),
+                above: Box::new(above.placed(to)),
+            },
+        }
+    }
+}
+
+/// How `facts` contradict, as `certificate` decides it, with the
+/// combination of each reading of a disequality it takes both ways kept:
+/// what a proof of the contradiction writes. None where they do not
+/// contradict. `alike` is as `certificate` takes it.
+pub fn contradiction(
+    facts: &[Fact],
+    line_of: &[Option<usize>],
+    alike: bool,
+) -> Option<Contradiction> {
+    match certificate(facts, line_of, alike)? {
+        Certificate::Farkas(weights) => Some(Contradiction::Combined(weights)),
         Certificate::Either { at } => {
             let split = Readings::of(facts, line_of, at);
-            let mut out = BTreeSet::new();
-            for reading in [&split.below, &split.above] {
-                for i in used_facts(reading, &split.lines, alike)? {
-                    out.insert(Readings::original(at, i, reading.len()));
-                }
-            }
-            Some(out)
+            let count = split.below.len();
+            let back = |i: usize| Readings::original(at, i, count);
+            let below = contradiction(&split.below, &split.lines, alike)?;
+            let above = contradiction(&split.above, &split.lines, alike)?;
+            Some(Contradiction::Split {
+                at,
+                below: Box::new(below.placed(&back)),
+                above: Box::new(above.placed(&back)),
+            })
         }
     }
 }

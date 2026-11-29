@@ -10,7 +10,7 @@ requires line on line 230 cites stdlib/sets/difference-by-union group 0; X := {1
 requires line on line 231 cites stdlib/sets/difference-absent group 0; Y := {1, …, i} ∖ T, a := p; concludes 0 AsWritten; from no line; supplied by 1.1 5 sentence 0, 1.1 a of its kind by H3; letters Y none from none, a none from cz; facing straight; met as written
 finite G, by Define("G")
 set T holds numbers of cn
-step 1.2 sentence 0 part 0 adds [H4 sentence 0]
+step 1.2 sentence 0 part 0 adds [H4 sentence 0] as 1 times the claim denied + 1 times H4 sentence 0
 step 7 joins in sentence 0 [3 sentence 0]
 step 7 joins in sentence 1 [6 sentence 0]
 step 1 has letters i at H2 sentence 0, p at H3 sentence 0

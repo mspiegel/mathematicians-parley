@@ -121,15 +121,6 @@ impl<'a> Elaborator<'a> {
         }
     }
 
-    /// What a membership says of its term besides itself, as (claim, lemmas)
-    /// pairs: the lemmas carry the membership to the claim one after another.
-    pub fn implied_terms(&self, said: &Rpn) -> Vec<(Rpn, Vec<String>)> {
-        self.implied_chains(said)
-            .into_iter()
-            .map(|(claim, chain)| (claim, chain.into_iter().map(|l| l.lemma).collect()))
-            .collect()
-    }
-
     /// Whether a claim has the shape of a form `rules::OTHER_FORMS` names,
     /// as the notations' targets build them: a part of a set (`wss`), a
     /// member of a power set (a `wcel` whose set is a `cpw`), a member of a
@@ -181,7 +172,9 @@ impl<'a> Elaborator<'a> {
             .find_map(|form| self.lemma_step(form.lemma, &node))
     }
 
-    /// `implied_terms` with each lemma's binding and what it reaches.
+    /// What a membership says of its term besides itself, each with the
+    /// lemmas that carry the membership to it one after another, with each
+    /// lemma's binding and what it reaches.
     pub(super) fn implied_chains(&self, said: &Rpn) -> Vec<(Rpn, Vec<Link>)> {
         let node = self.to_term(said);
         if let Some(made) = self.other_form(said) {

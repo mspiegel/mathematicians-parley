@@ -29,15 +29,15 @@ step 6.2.9 chains Σ(k = 1 to n) 1 / T(k) = 2 − 2 / (n + 1) (5 sentence 1) | 2
 step 6.3 exhibits in sentence 0 N := N; facts by once 6.1 sentence 0, 6.2 sentence 0
 requires line 1 of step 7 is read at n, over the members of ℕ
 requires line 1 of step 8 restates 2 sentence 0
-requires line 1 of step 5.1 sentence 0 part 0 adds [K5 sentence 0 implied by SystemFact { lemma: "nnge1" }]
+requires line 1 of step 5.1 sentence 0 part 0 adds [K5 sentence 0 implied by SystemFact { lemma: "nnge1" }] as 1 times the claim denied + 1 times K5 sentence 0 implied by SystemFact { lemma: "nnge1" }
 requires line 1 of step 6.1 sentence 0 part 0 adds [A1 sentence 0]
-step 6.2.1 sentence 0 part 0 adds [A2 sentence 0]
-requires line 1 of step 6.2.2 sentence 0 part 0 adds [6.1 sentence 0 implied by SystemFact { lemma: "nnge1" }]
-requires line 2 of step 6.2.2 sentence 0 part 0 adds [K7 sentence 0 implied by SystemFact { lemma: "nnge1" }]
-requires line 1 of step 6.2.3 sentence 0 part 0 adds [K7 sentence 0 implied by SystemFact { lemma: "nnge1" }]
+step 6.2.1 sentence 0 part 0 adds [A2 sentence 0] as 1 times the claim denied + 1 times A2 sentence 0
+requires line 1 of step 6.2.2 sentence 0 part 0 adds [6.1 sentence 0 implied by SystemFact { lemma: "nnge1" }] as 1 times the claim denied + 1 times 6.1 sentence 0 implied by SystemFact { lemma: "nnge1" }
+requires line 2 of step 6.2.2 sentence 0 part 0 adds [K7 sentence 0 implied by SystemFact { lemma: "nnge1" }] as 1 times the claim denied + 1 times K7 sentence 0 implied by SystemFact { lemma: "nnge1" }
+requires line 1 of step 6.2.3 sentence 0 part 0 adds [K7 sentence 0 implied by SystemFact { lemma: "nnge1" }] as 1 times the claim denied + 1 times K7 sentence 0 implied by SystemFact { lemma: "nnge1" }
 step 6.2.5 sentence 0 part 0 adds [6.2.4 sentence 0]
 step 6.2.7 sentence 0 part 0 adds [6.2.3 sentence 0]
-step 6.2.8 sentence 0 part 0 adds [A1 sentence 0, 6.2.7 sentence 0]
+step 6.2.8 sentence 0 part 0 adds [A1 sentence 0, 6.2.7 sentence 0] as 1 times the claim denied + 1 times A1 sentence 0 + 1 times 6.2.7 sentence 0
 step 1 has its define's argument in the domain by the claim's member, of ℕ
 step 1.1 has its define's argument in the domain by its introduction, K1 sentence 0
 step 1.1 has its define's argument in the domain by its introduction, K1 sentence 0

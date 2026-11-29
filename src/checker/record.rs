@@ -25,6 +25,7 @@ use crate::formula::page::Sentence;
 use crate::formula::symbol::Symbol;
 use crate::formula::{Node, Sorts};
 use crate::matching::{Binding, Definitions, Flip, Meeting, SubstitutionPlaces};
+pub use crate::methods::inequalities::{Added, Multiple, Weighed};
 pub use crate::methods::membership::{InDomain, Shown, ShownPart};
 use crate::methods::pairs::Coordinate;
 use crate::notations::{THERE_IS, THERE_IS_SOME};
@@ -1504,6 +1505,13 @@ pub struct OrderPart {
     /// Where the part is a disequality a `weakening` row or manipulation
     /// makes of an order, which way the order runs.
     pub weakened: Option<Weakened>,
+    /// How the facts it rests on and the part denied contradict, each with
+    /// its multiple, the part denied taken once: the combination the checker
+    /// decided a plain step by, each fact at 1 or, an equation turned, −1. A
+    /// disequality taken both ways has a combination for each reading. None
+    /// for a part that restates a disequality, and for rows or a
+    /// manipulation, each row of which names how it is made.
+    pub combination: Option<Weighed<OrderFact>>,
 }
 
 /// How an `algebra` claim is made of the lines it cites
