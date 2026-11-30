@@ -1312,9 +1312,6 @@ impl<'a> Elaborator<'a> {
                 return Ok(found);
             }
         }
-        if let Some(found) = self.held_turned_inside(&rpn, scope, facts)? {
-            return Ok(Built(found));
-        }
         // A map applied to a value is its rule at the value (`applied_body`):
         // what a line says of s(i) settles what a lemma asks of F(i) at F the
         // map sending n ∈ ℕ to s(n). Settled as read, and carried back.
@@ -1334,72 +1331,5 @@ impl<'a> Elaborator<'a> {
             }
         }
         Ok(self.no("cannot settle {}", &[&rpn]))
-    }
-
-    /// `wanted` from a fact that says it with an equation inside it written
-    /// the other way round, `P ↔ b = a` for `P ↔ a = b`, as the checker reads
-    /// an equation from either side wherever it stands: the two are one
-    /// claim by `same`, and `mpbid` carries the fact across. Only a fact
-    /// that is `wanted` once every equation in both faces one way is tried.
-    pub(super) fn held_turned_inside(
-        &mut self,
-        wanted: &Rpn,
-        scope: &Rpn,
-        facts: &Facts,
-    ) -> Checked<Option<Proof>> {
-        let goal = self.to_term(wanted);
-        let faced = self.equations_faced(&goal);
-        for (said, proof) in facts.entries() {
-            if said == *wanted {
-                continue;
-            }
-            let held = self.to_term(&said);
-            if self.equations_faced(&held) != faced {
-                continue;
-            }
-            // Each carried to its spelling without identity elements, where
-            // the two differ only in which way their equations face.
-            let held_bare = self.without_identities(&held);
-            let goal_bare = self.without_identities(&goal);
-            let (said_bare, wanted_bare) = (self.rpn(&held_bare), self.rpn(&goal_bare));
-            let Some(bare) = self.tidied(&proof, &said, &said_bare, scope, facts)?
-            else {
-                continue;
-            };
-            let Built(alike) = self.same(&held_bare, &goal_bare, scope, facts, None)?
-            else {
-                continue;
-            };
-            let turned =
-                pf!(self.b; scope, said_bare, wanted_bare, bare, alike, "mpbid");
-            if let Some(found) =
-                self.tidied(&turned, &wanted_bare, wanted, scope, facts)?
-            {
-                return Ok(Some(found));
-            }
-        }
-        Ok(None)
-    }
-
-    /// `term` spelt with each equation in it facing one way, its sides in
-    /// the order of their spelling, and without the identity elements it
-    /// writes: two claims that differ only in which way their equations face
-    /// and in an identity written or left out (`SYNTAX.md`) are spelt alike.
-    pub(super) fn equations_faced(&self, term: &Term) -> Rpn {
-        let term = self.without_identities(term);
-        fn faced(me: &Elaborator<'_>, term: &Term) -> Term {
-            let kids: Vec<Term> =
-                term.children().iter().map(|k| faced(me, k)).collect();
-            let Some(label) = term.label() else {
-                return term.clone();
-            };
-            let mut kids = kids;
-            if label == "wceq" && kids.len() == 2 && me.rpn(&kids[1]) < me.rpn(&kids[0])
-            {
-                kids.swap(0, 1);
-            }
-            Term::apply(label, kids)
-        }
-        self.rpn(&faced(self, &term))
     }
 }
