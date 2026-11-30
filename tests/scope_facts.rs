@@ -25,6 +25,7 @@ const DEFINE_IN_INEQUALITIES: &str =
 const CUBIC: &str = "proofs/wiedijk/cubic/cubic";
 const SQUARE_BELOW_ROOT: &str = "proofs/hammack/positive-number-with-square-below-root/positive-number-with-square-below-root";
 const PATH_TWO_ODD_ENDS: &str = "tests/notations/graphs/a-path-has-two-odd-ends";
+const ODD_FROM_SQUARE: &str = "proofs/hammack/odd-from-square/odd-from-square";
 const IDENTITY_PLUS_TWO: &str =
     "proofs/hammack/identity-plus-two-limit/identity-plus-two-limit";
 
@@ -159,6 +160,35 @@ fn a_citation_records_what_the_item_gives_at_its_values_whole() {
         given.iter().any(|g| g == "0 − ε < x and x < 0 + ε"),
         "{given:?}"
     );
+}
+
+#[test]
+fn an_obtained_part_has_its_place_in_the_claim_and_in_the_there_is() {
+    let read = read(&[ODD_FROM_SQUARE]);
+    let record = &read.theorems[ODD_FROM_SQUARE];
+    let i = step_index(&read, ODD_FROM_SQUARE, "2.1");
+    let line = read
+        .corpus
+        .theorems
+        .iter()
+        .find(|t| t.qualified() == ODD_FROM_SQUARE)
+        .expect("the theorem is read")
+        .steps[i]
+        .just
+        .line;
+    // "there is m ∈ ℤ with … = a", its body after one "there is", the
+    // claim's "a = 2k" a sentence of its own.
+    let existence = record
+        .obtained_existence
+        .get(&line)
+        .expect("the obtain records what it obtains from");
+    assert!(read.grammar.print(existence).starts_with("there is"));
+    let parts = &record.obtained_parts[&line];
+    assert!(!parts.is_empty());
+    for part in parts {
+        assert_eq!(part.part_at.as_deref(), Some(&[][..]), "{part:?}");
+        assert_eq!(part.owed_at.as_deref().and_then(|a| a.first()), Some(&2));
+    }
 }
 
 #[test]

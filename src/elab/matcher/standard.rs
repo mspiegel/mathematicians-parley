@@ -10,6 +10,33 @@ use crate::methods::membership;
 use crate::mm::spell::Binds;
 use crate::rules::System;
 
+/// `term` with the equation at `place` turned round, `place` a path of the
+/// page's tree followed down set.mm's term: a "for all" or a "there is"
+/// over a set holds its body third on the page and first in set.mm, one
+/// over everything second and first; an "if … then", an "and", an "or" and
+/// an "if and only if" hold their sides in the same places in both. None
+/// where a step is through any other notation, or the place holds no
+/// equation.
+fn turned_at(term: &Term, place: &[usize]) -> Option<Term> {
+    let kids = term.children();
+    let Some((&step, rest)) = place.split_first() else {
+        return match (term.label(), kids) {
+            (Some("wceq"), [l, r]) => {
+                Some(term.with_children(vec![r.clone(), l.clone()]))
+            }
+            _ => None,
+        };
+    };
+    let child = match (term.label(), step) {
+        (Some("wral" | "wrex"), 2) | (Some("wal" | "wex"), 1) => 0,
+        (Some("wi" | "wa" | "wo" | "wb"), k) if k < kids.len() => k,
+        _ => return None,
+    };
+    let mut kids = kids.to_vec();
+    kids[child] = turned_at(&kids[child], rest)?;
+    Some(term.with_children(kids))
+}
+
 /// How a term is written out once where it stands (`Row::WrittenOut`).
 enum Written {
     /// A defined name, a map applied, or a rule that asks nothing, proved
@@ -1001,8 +1028,11 @@ impl<'a> Elaborator<'a> {
                 true => self.written_out_read(given, want, reads, scope, facts),
             };
         }
-        let Some(turned) = self.turned_inside(given) else {
-            return Ok(Route::no("met turned, and no equation stands to turn"));
+        // Each equation turned where the record places it (`Meeting::turns`).
+        let Some(turned) = self.turned_at_places(given, &met.turns) else {
+            return Ok(Route::no(
+                "met turned at a place the build does not follow down to an equation",
+            ));
         };
         let first = take!(self.congruence(
             given,
@@ -1350,6 +1380,29 @@ impl<'a> Elaborator<'a> {
     /// itself, or the body of a "for all", a "there is" or an implication's
     /// consequent, as far in as those go. None where no equation stands
     /// there.
+    /// `term` with the equation at each of `places` turned round, the places
+    /// a meeting records in the page's tree (`Meeting::turns`), followed
+    /// down `term` by the child each step of the page names (`turned_at`).
+    /// None where there are no places, or one is not followed down to an
+    /// equation.
+    pub(in crate::elab) fn turned_at_places(
+        &self,
+        term: &Term,
+        places: &[Vec<usize>],
+    ) -> Option<Term> {
+        if places.is_empty() {
+            return None;
+        }
+        let mut out = term.clone();
+        for place in places {
+            out = turned_at(&out, place)?;
+        }
+        Some(out)
+    }
+
+    /// The equation at the head of a set.mm lemma's statement turned round,
+    /// under its "for all"s, "there is"s and the "then" of an "if": a lemma
+    /// whose record reads it turned (`metamath-reads`).
     pub(in crate::elab) fn turned_inside(&self, term: &Term) -> Option<Term> {
         let kids = term.children();
         match (term.label(), kids) {

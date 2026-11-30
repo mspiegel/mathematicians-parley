@@ -6,7 +6,6 @@ use super::*;
 use crate::checker::record::{JoinedPart, JoinedWhole};
 use crate::elab;
 use crate::elab::matcher::conjuncts_of;
-use crate::elab::tables::{Leaf, Row};
 use crate::matching::Tree;
 use crate::mm::Kind;
 
@@ -286,7 +285,11 @@ impl<'a> Elaborator<'a> {
                 let claimed = self.existence_claimed(step, &got)?;
                 ex = self.renamed(&claimed, got.len())?;
                 let lines = self.lines.clone();
-                let mut found = self.trying(
+                // An equation written the other way round from the one the
+                // item gives, `a·x + b·y = d` for `d = a·x + b·y`, is carried
+                // where the definition is read, by the record's meeting of
+                // the parts (`obtained_meeting`).
+                let found = self.trying(
                     item,
                     step,
                     super::super::elaborate::Way::Unfolded,
@@ -295,37 +298,6 @@ impl<'a> Elaborator<'a> {
                     facts,
                     &lines,
                 )?;
-                // What is obtained may be an equation written the other way
-                // round from the one the item gives, `a·x + b·y = d` for
-                // `d = a·x + b·y`: reached turned, and carried across.
-                if found.is_declined() {
-                    let turned_ex = self.turned_inside(&self.to_term(&ex));
-                    if let Some(turned) = turned_ex.map(|t| self.rpn(&t)) {
-                        if let Built(p) = self.trying(
-                            item,
-                            step,
-                            super::super::elaborate::Way::Unfolded,
-                            &turned,
-                            scope,
-                            facts,
-                            &lines,
-                        )? {
-                            let alike = self.congruence(
-                                &self.to_term(&turned),
-                                &self.to_term(&ex),
-                                scope,
-                                facts,
-                                Some(step),
-                                &Leaf::Rows(vec![Row::Turned]),
-                            )?;
-                            if let Built(alike) = alike {
-                                found = Built(
-                                    pf!(self.b; scope, turned, ex, p, alike, "mpbid"),
-                                );
-                            }
-                        }
-                    }
-                }
                 p_ex = match found {
                     Built(p) => p,
                     Declined(_) => {
@@ -1221,6 +1193,44 @@ impl<'a> Elaborator<'a> {
     /// The "there is" an obtain's claim states: the claim states each name's
     /// membership as a sentence of its own, which is where the name runs;
     /// the other sentences are what is said of it, in the order written.
+    /// Where each equation the record met turned stands in the existence an
+    /// obtain step claims (`existence_claimed`), as places of the page's
+    /// tree: the body of each of its `binders` "there is"s, the sentence's
+    /// place among the sentences after the memberships, joined left to
+    /// right, the part's place in its sentence (`ObtainedPart::part_at`)
+    /// and the turn's in the part (`Meeting::turns`).
+    pub(in crate::elab) fn claimed_turns(
+        &self,
+        step: &Step,
+        binders: usize,
+    ) -> Vec<Vec<usize>> {
+        let said = step.claim.sentences().len().saturating_sub(binders);
+        let parts = self.checked.obtained_parts.get(&step.just.line);
+        let mut out = Vec::new();
+        for part in parts.into_iter().flatten() {
+            let (Some(within), Some(r)) =
+                (&part.part_at, part.sentence.checked_sub(binders))
+            else {
+                continue;
+            };
+            let Some(among) = sentence_place(r, said) else {
+                continue;
+            };
+            for turn in &part.meeting.turns {
+                out.push(
+                    [
+                        vec![2; binders],
+                        among.clone(),
+                        within.clone(),
+                        turn.clone(),
+                    ]
+                    .concat(),
+                );
+            }
+        }
+        out
+    }
+
     pub(super) fn existence_claimed(
         &mut self,
         step: &Step,
@@ -1557,6 +1567,18 @@ impl<'a> Elaborator<'a> {
         let one = self.parts_spanned(&left, claim, first)?;
         let other = self.parts_spanned(&right, claim, first + one)?;
         Some(one + other)
+    }
+}
+
+/// Where sentence `r` of `count` stands where they are joined by "and" left
+/// to right, `((a ∧ b) ∧ c)`: the side of each "and" taken to it. None
+/// where there is no sentence `r`.
+fn sentence_place(r: usize, count: usize) -> Option<Vec<usize>> {
+    match (count, r + 1 == count) {
+        (0, _) => None,
+        (1, _) => (r == 0).then(Vec::new),
+        (_, true) => Some(vec![1]),
+        _ => Some([vec![0], sentence_place(r, count - 1)?].concat()),
     }
 }
 

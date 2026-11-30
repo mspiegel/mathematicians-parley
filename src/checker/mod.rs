@@ -1401,6 +1401,7 @@ fn theorem_record(
     let obtains = citations::obtained_parts(thm, c.library, &c.known[i]);
     record.obtained_parts = obtains.parts;
     record.obtained_from = obtains.from;
+    record.obtained_existence = obtains.existence;
     record.instantiated = citations::instantiations(thm, c.library, &c.known[i]);
     record.restated = citations::restatements(thm, c.library, &c.known[i]);
     record.define_links = formulas::define_link_meetings(thm, &c.known[i]);

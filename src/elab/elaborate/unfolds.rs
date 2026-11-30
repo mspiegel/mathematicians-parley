@@ -5,8 +5,8 @@ use std::slice;
 use super::running::Folded;
 use super::*;
 use crate::checker::record::{
-    First, HeldByLines, InDomain, Pointwise, Shown, ShownPart, SubsetLine, Supplied,
-    Unfolded,
+    First, HeldByLines, InDomain, ObtainedPart, Pointwise, Shown, ShownPart,
+    SubsetLine, Supplied, Unfolded,
 };
 use crate::citing::{HypothesisAt, Implication};
 use crate::corpus::records::LemmaReading;
@@ -2805,13 +2805,13 @@ impl<'a> Elaborator<'a> {
         // set.mm writes it (`metamath-reads`), over set.mm's letters.
         let spelt = self.lemma_reading(&cited);
         let renamed = self.obtained_meeting(step);
-        // Toward the page's own wording, the step's turned back where the
-        // step turns it, which the meeting then carries.
-        let toward = match renamed.turned {
-            true => self
-                .turned_inside(&self.to_term(term))
-                .map_or_else(|| term.clone(), |t| self.rpn(&t)),
-            false => term.clone(),
+        // Toward the page's own wording, the step's turned back at each
+        // place the record met a part of it turned (`claimed_turns`), which
+        // the meeting then carries.
+        let places = self.claimed_turns(step, step.just.obtained.len());
+        let toward = match self.turned_at_places(&self.to_term(term), &places) {
+            Some(turned) => self.rpn(&turned),
+            None => term.clone(),
         };
         let (there, shown) = match self.spelt_back(
             there,
@@ -2849,8 +2849,9 @@ impl<'a> Elaborator<'a> {
 
     /// How the "there is" an obtain step obtains meets the one the checker
     /// obtains from: over its own letters, with each part's equation turned
-    /// where the checker met that part turned, and each define it read out
-    /// in a part read out there (`CheckedTheorem::obtained_parts`).
+    /// where the checker met that part turned, at its place in the "there
+    /// is" (`ObtainedPart::owed_at`), and each define it read out in a part
+    /// read out there (`CheckedTheorem::obtained_parts`).
     pub(in crate::elab) fn obtained_meeting(&self, step: &Step) -> Meeting {
         let parts = self
             .checked
@@ -2861,6 +2862,7 @@ impl<'a> Elaborator<'a> {
         Meeting {
             renamed: true,
             turned: parts.iter().any(|p| p.meeting.turned),
+            turns: parts.iter().flat_map(turns_in_existence).collect(),
             respelled: parts.iter().any(|p| p.meeting.respelled),
             unfolded: parts
                 .iter()
@@ -2943,6 +2945,22 @@ impl<'a> Elaborator<'a> {
             at = target;
         }
         Ok(Some((at, proof)))
+    }
+}
+
+/// The places an obtained part's turned equations stand in the "there is"
+/// it is a part of: its place there and each turn's place in the part
+/// (`ObtainedPart::owed_at`, `Meeting::turns`). None of a part that has no
+/// place of its own, a link of a chain.
+fn turns_in_existence(part: &ObtainedPart) -> Vec<Vec<usize>> {
+    match &part.owed_at {
+        Some(at) => part
+            .meeting
+            .turns
+            .iter()
+            .map(|turn| [at.as_slice(), turn.as_slice()].concat())
+            .collect(),
+        None => Vec::new(),
     }
 }
 

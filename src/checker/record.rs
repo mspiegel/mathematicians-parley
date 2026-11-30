@@ -397,6 +397,10 @@ pub struct CheckedTheorem {
     /// a line of one sentence that says it otherwise, "there is a ∈ A" with
     /// no body, that sentence.
     pub obtained_from: IndexMap<usize, FirstAt>,
+    /// The "there is" each obtain step obtains from, read at the step's
+    /// values, by the line of its justification: "there is n ∈ ℤ with n·2 =
+    /// a". Its parts' places are `ObtainedPart::owed_at`.
+    pub obtained_existence: IndexMap<usize, Node>,
     /// How each instantiation's instance reaches its claim, a step's, a
     /// calculation row's or a requires line's, by the line of its
     /// justification
@@ -1457,8 +1461,19 @@ pub struct ObtainedPart {
     /// for the one the "there is" binds: what a backend finds among the
     /// body's parts.
     pub owed_written: Node,
-    /// How the two meet (`Known::alike_how`).
+    /// How the two meet (`Known::alike_how`), the claim's part the first
+    /// tree: its places count from that part.
     pub meeting: Meeting,
+    /// Where the claim's part stands in its sentence, the side of each "and"
+    /// taken to it (`citing::part_at`): a place of `meeting` in the part is
+    /// `part_at` and that place in the sentence. None for a link of a
+    /// chain of equations, which has no place of its own.
+    pub part_at: Option<Vec<usize>>,
+    /// Where the "there is"'s part stands in it (`obtained_existence`), down
+    /// each "there is" to its body and the side of each "and" taken there:
+    /// a place of `meeting` is `owed_at` and that place in the "there is".
+    /// None for a link of a chain of equations.
+    pub owed_at: Option<Vec<usize>>,
 }
 
 /// A `transitivity` step's chain (`CheckedTheorem::links`): its links in

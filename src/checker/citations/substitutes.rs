@@ -4,6 +4,7 @@ use std::iter;
 
 use super::*;
 use crate::checker::record::{FirstAt, Substituted, SubstitutedInto, TakenCase};
+use crate::citing::part_at;
 use crate::corpus::proof;
 use crate::matching;
 use crate::matching::{Flip, Meeting, SubstitutionPlaces};
@@ -729,6 +730,9 @@ pub struct Obtains {
     /// stands: a sentence, a part of one, or a "for all" read at a block's
     /// letter (`CheckedTheorem::obtained_from`).
     pub from: IndexMap<usize, FirstAt>,
+    /// The "there is" each obtain step obtains from, at the step's values
+    /// (`CheckedTheorem::obtained_existence`).
+    pub existence: IndexMap<usize, Node>,
 }
 
 /// `Obtains` of each obtain step; no parts for a step whose sentences do
@@ -737,6 +741,7 @@ pub fn obtained_parts(thm: &Theorem, library: &Library, known: &Known) -> Obtain
     let mut out = Obtains {
         parts: IndexMap::new(),
         from: IndexMap::new(),
+        existence: IndexMap::new(),
     };
     for step in &thm.steps {
         let just = &step.just;
@@ -755,6 +760,9 @@ pub fn obtained_parts(thm: &Theorem, library: &Library, known: &Known) -> Obtain
         };
         if read.faults.is_empty() {
             out.parts.insert(just.line, read.parts);
+            if let Some(existence) = read.existence {
+                out.existence.insert(just.line, existence);
+            }
         }
     }
     out
@@ -935,6 +943,8 @@ pub(super) fn obtained_reading(
     // obtained in its place.
     let mut order: Vec<(&Node, &Node)> = Vec::new();
     let mut body = &existence;
+    // Where the body stands in the "there is", down each one it is under.
+    let mut body_at: Vec<usize> = Vec::new();
     while order.len() < names.len() {
         let Some(last) = body.children.last() else {
             break;
@@ -944,6 +954,7 @@ pub(super) fn obtained_reading(
             THERE_IS if kids.len() == 3 => order.push((&kids[0], &kids[1])),
             _ => break,
         }
+        body_at.push(kids.len() - 1);
         body = last;
     }
     if order.len() != names.len() {
@@ -1046,12 +1057,20 @@ pub(super) fn obtained_reading(
             break;
         };
         let owed = left.remove(at);
+        let ands = &library.ctx.conjunctions;
+        let sides = |node: &Node, i: usize| {
+            part_at(node, i, ands)
+                .filter(|p| p.link.is_none())
+                .map(|p| p.sides)
+        };
         reading.parts.push(ObtainedPart {
             sentence: *sentence,
             part: *part,
             owed,
             owed_written: owes[owed].clone(),
             meeting,
+            part_at: sides(&said[*sentence], *part),
+            owed_at: sides(body, owed).map(|s| [body_at.clone(), s].concat()),
         });
     }
     if !all || !left.is_empty() {

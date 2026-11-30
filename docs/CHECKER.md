@@ -221,6 +221,13 @@ nowhere else on the citation's account.
   (`ObtainedPart`). Lean restates a part the checker met otherwise than as
   written. Each pairing carries the body's part as the checker read it
   (`owed_written`), since the checker counts parts as the page writes them.
+  Each pairing also keeps where the two stand: the claim's part in its
+  sentence (`part_at`) and the body's part in the "there is" (`owed_at`),
+  down each "there is" and the sides of each "and". A place the meeting
+  records in a part is that part's place followed by it, so a backend turns
+  an equation where the record met it turned. `obtained_existence` holds
+  the "there is" itself, at the step's values: "there is n ∈ ℤ with
+  n·2 = a".
 - `obtained_from`: for each obtain from a line, where on it the "there is"
   stands (`FirstAt`): the line's one "there is" among what it says, a
   sentence, a part of one or a "for all" read at a block's letter; or the
