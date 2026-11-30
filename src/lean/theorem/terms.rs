@@ -119,6 +119,31 @@ pub(super) fn hyp_applied(hyp: &str, args: Vec<Printed>) -> Printed {
     }
 }
 
+/// The range a line says an integer equal to a term is in, `m ∈ Finset.Icc a
+/// b` of `∃ m : ℤ, (m : ℝ) = s ∧ m ∈ Finset.Icc a b`, as Lean writes a term
+/// of a wider type in a range of integers; None of any other line.
+pub(super) fn witness_range(says: &Printed) -> Option<&Printed> {
+    let TermKind::Quantified {
+        quant: Quant::Exists,
+        guard: None,
+        body,
+        ..
+    } = &bare_term(says).kind
+    else {
+        return None;
+    };
+    match &bare_term(body).kind {
+        TermKind::Infix { op, lhs, rhs } if op.symbol == "∧" => {
+            let equal = matches!(
+                &bare_term(lhs).kind,
+                TermKind::Infix { op, .. } if op.symbol == "="
+            );
+            equal.then(|| bare_term(rhs))
+        }
+        _ => None,
+    }
+}
+
 /// The bounds a range line gives, `x ∈ Finset.Icc a b` proved by `proof`:
 /// `a ≤ x` and `x ≤ b`, by `Finset.mem_Icc`; none for any other line.
 pub(super) fn range_bounds(says: &Printed, proof: &Printed) -> Vec<(Printed, Printed)> {

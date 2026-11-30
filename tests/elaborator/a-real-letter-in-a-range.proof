@@ -1,0 +1,41 @@
+theorem a-real-letter-at-least-its-ranges-start
+  note        H2 says of a real s that it is in {1, …, 9}, which gives the
+              bound s ≥ 1.
+  let s ∈ ℝ                                                           (H1)
+  assume s ∈ {1, …, 9}                                                (H2)
+  then s + 1 ≥ 2
+
+1.  s + 1 ≥ 2
+    inequalities, from H2
+
+theorem a-real-letter-at-most-its-ranges-end
+  note        The range's other bound, s ≤ 9.
+  let s ∈ ℝ                                                           (H1)
+  assume s ∈ {1, …, 9}                                                (H2)
+  then s + 1 ≤ 10
+
+1.  s + 1 ≤ 10
+    inequalities, from H2
+
+theorem a-real-letter-at-most-a-letter
+  note        The range ends at an integer letter, so the bound s ≤ n holds
+              one cast up to ℝ.
+  let n ∈ ℕ                                                           (H1)
+  let s ∈ ℝ                                                           (H2)
+  assume s ∈ {0, …, n}                                                (H3)
+  then s + 1 ≤ n + 1
+
+1.  s + 1 ≤ n + 1
+    inequalities, from H3
+
+theorem a-real-letters-range-says-a-condition
+  note        The condition t ≥ 1 is the range's bound of a real x.
+  let x ∈ ℝ                                                           (H1)
+  let f(t) = 1    if t ≥ 1
+             t    otherwise,   for t ∈ ℝ                              (D1)
+         reads 1 from 1 on, and t itself below
+  assume x ∈ {1, …, 9}                                                (H2)
+  then f(x) = 1
+
+1.  f(x) = 1
+    D1, from H2

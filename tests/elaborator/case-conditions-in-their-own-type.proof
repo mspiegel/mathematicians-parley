@@ -1,0 +1,125 @@
+theorem an-integer-condition-of-a-rational-value
+  note        The condition k = 0 is of integers and the value 1/2 is
+              rational: H2 is met with the condition in the condition's
+              type, not the claim's.
+  let n ∈ ℤ                                                           (H1)
+  let f(k) = 1/2    if k = 0
+             1/3    otherwise,   for k ∈ ℤ                            (D1)
+         reads a half at 0, and a third elsewhere
+  assume n = 0                                                        (H2)
+  then f(n) = 1/2
+
+1.  f(n) = 1/2
+    D1, from H2
+
+theorem an-integer-condition-denied-of-a-rational-value
+  note        The condition k = 0 fails, and the value is rational.
+  let n ∈ ℤ                                                           (H1)
+  let f(k) = 1/2    if k = 0
+             1/3    otherwise,   for k ∈ ℤ                            (D1)
+         reads a half at 0, and a third elsewhere
+  assume n ≠ 0                                                        (H2)
+  then f(n) = 1/3
+
+1.  f(n) = 1/3
+    D1, from H2
+
+theorem an-integer-condition-turned-of-a-rational-value
+  note        H2 says the condition turned, and the value is rational.
+  let n ∈ ℤ                                                           (H1)
+  let f(k) = 1/2    if k = 0
+             1/3    otherwise,   for k ∈ ℤ                            (D1)
+         reads a half at 0, and a third elsewhere
+  assume 0 = n                                                        (H2)
+  then f(n) = 1/2
+
+1.  f(n) = 1/2
+    D1, from H2
+
+theorem a-natural-condition-of-a-rational-value
+  note        The define is let on ℕ₀, so its equation asks that of n, and
+              the condition is an order.
+  let n ∈ ℕ₀                                                          (H1)
+  let f(k) = 1/2    if k > 5
+             1/3    otherwise,   for k ∈ ℕ₀                           (D1)
+         reads a half past 5, and a third before
+  assume n > 5                                                        (H2)
+  then f(n) = 1/2
+
+1.  f(n) = 1/2
+    D1, from H1, H2
+
+theorem an-integer-condition-of-a-real-value
+  note        The condition is of integers and the value is real.
+  let n ∈ ℤ                                                           (H1)
+  let f(k) = √2     if k = 0
+             1      otherwise,   for k ∈ ℤ                            (D1)
+         reads the root of 2 at 0, and 1 elsewhere
+  assume n = 0                                                        (H2)
+  then f(n) = √2
+
+1.  f(n) = √2
+    D1, from H2
+
+theorem an-integer-condition-of-a-proofs-define
+  note        The define stands in the proof.
+  let n ∈ ℤ                                                           (H1)
+  assume n = 0                                                        (H2)
+  then 1/2 + 1/2 = 1
+
+let f(k) = 1/2    if k = 0
+           1/3    otherwise,   for k ∈ ℤ                              (D1)
+       reads a half at 0, and a third elsewhere
+
+1.  f(n) = 1/2
+    D1, from H2
+
+2.  f(n) + 1/2 = 1
+    algebra, from 1
+
+3.  1/2 + 1/2 = 1
+    substitute f(n) = 1/2 (line 1) into line 2
+
+theorem a-real-condition-from-an-integer-line
+  note        The condition is of reals, and H2 states it of an integer,
+              carried up to the condition's type.
+  let n ∈ ℤ                                                           (H1)
+  let f(t) = √2     if t = 0
+             1      otherwise,   for t ∈ ℝ                            (D1)
+         reads the root of 2 at 0, and 1 elsewhere
+  assume n = 0                                                        (H2)
+  then f(n) = √2
+
+1.  f(n) = √2
+    D1, from H2
+
+theorem conditions-in-two-types-of-one-define
+  note        The first condition is of a real letter and the second of an
+              integer: each is met in its own type, H3 denying the first
+              and H4 saying the second.
+  let y ∈ ℝ                                                           (H1)
+  let n ∈ ℤ                                                           (H2)
+  let f(k) = 1/2    if y = √2
+             1/3    if k = 0
+             1/4    otherwise,   for k ∈ ℤ                            (D1)
+         reads a half, a third or a quarter
+  assume y ≠ √2                                                       (H3)
+  assume n = 0                                                        (H4)
+  then f(n) = 1/3
+
+1.  f(n) = 1/3
+    D1, from H3, H4
+
+theorem a-recursion-with-an-integer-condition-of-a-rational-value
+  note        A recursion's condition is of its integer index, and its value
+              is rational.
+  let N ∈ ℕ₀                                                          (H1)
+  let b(0) = 1/2,
+      b(k + 1) = 1/3          if k = 3
+                 b(k) + 1     otherwise,   for k ∈ ℕ₀                 (D1)
+         reads a third after 3, and one more each other step
+  assume N = 3                                                        (H2)
+  then b(N + 1) = 1/3
+
+1.  b(N + 1) = 1/3
+    D1, from H2

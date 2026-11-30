@@ -130,7 +130,7 @@ impl<'a> Proof<'a> {
         let at_step = fields(t::bracket(at), &step);
         let mut tactics = vec![t::name_h(&at_step)];
         if cited.by_cases {
-            match self.recursion_case(line) {
+            match self.recursion_case(line, hyp, &taken.name) {
                 Route::Built(rewrites) => tactics.extend(rewrites),
                 Route::Declined(d) => return Route::Declined(d),
             }
@@ -142,12 +142,17 @@ impl<'a> Proof<'a> {
 
     /// The rewrites that take a recursion's step rule by cases to the case
     /// the checker took at the step on `line` (`CheckedTheorem::define_cases`),
-    /// each condition as `case_conditions` proves it, in the rule's own type.
-    fn recursion_case(&self, line: usize) -> Route<Vec<Tactic>> {
+    /// each condition as `case_conditions` proves it. The rule is that of the
+    /// sequence `name`, of the recursion whose hypothesis is `hyp`.
+    fn recursion_case(&self, line: usize, hyp: &str, name: &str) -> Route<Vec<Tactic>> {
         let Some(taken) = self.rec.define_cases.get(&line) else {
             return Route::no("a recursion's case the checker did not record");
         };
-        self.case_conditions(taken, None).map(|conditions| {
+        let stated = self
+            .define_stated(hyp)
+            .and_then(|stated| sequence_rule(stated, name))
+            .map_or_else(Vec::new, conditions_stated);
+        self.case_conditions(taken, &stated).map(|conditions| {
             conditions
                 .into_iter()
                 .map(|c| t::call("rw", vec![t::rules(vec![c]), t::at_h(false)]))
@@ -370,7 +375,7 @@ impl<'a> Proof<'a> {
                     {
                         let taken = &self.rec.define_cases[&reason.just.line];
                         let equation = self.header_equation(&hyp, reason.just.line);
-                        match (equation, self.conditions_put(taken, node)) {
+                        match (equation, self.conditions_put(taken, &hyp)) {
                             (Route::Built(equation), Route::Built(conditions)) => {
                                 let mut rules = vec![t::forwards(equation)];
                                 rules.extend(conditions);
@@ -468,9 +473,20 @@ impl<'a> Proof<'a> {
                             unfold.is_empty(),
                             by_cases,
                         ) {
-                            if let Route::Built(conditions) =
-                                self.conditions_put(taken, node)
-                            {
+                            let cased = reason
+                                .just
+                                .refs
+                                .iter()
+                                .find(|r| self.define_by_cases(r))
+                                .and_then(|r| self.named.get(r))
+                                .and_then(|names| names.first());
+                            let conditions = match cased {
+                                Some(hyp) => self.conditions_put(taken, hyp),
+                                None => {
+                                    Route::no("a define by cases Lean does not name")
+                                }
+                            };
+                            if let Route::Built(conditions) = conditions {
                                 let alone =
                                     taken.meeting.as_ref().is_some_and(unfolds_alone);
                                 let mut rules: Vec<super::super::doc::Rule> = unfold
@@ -2526,19 +2542,30 @@ impl<'a> Proof<'a> {
             .map(|domain| hyp_applied(hyp, vec![elided_term(), domain]))
     }
 
+    /// What Lean states a define as, its equation `hyp`: the hypothesis of
+    /// one the header lets, and the value `set` gives one of the proof's.
+    /// None where it states neither.
+    fn define_stated(&self, hyp: &str) -> Option<Printed> {
+        self.header_equations.get(hyp).cloned().or_else(|| {
+            self.set_values()
+                .into_values()
+                .find(|v| v.equation == hyp)
+                .map(|v| v.value)
+        })
+    }
+
     /// The rewrites that take a define by cases to the case the checker
-    /// took (`define_cases`), each condition as `case_conditions` proves it,
-    /// in the claim's type.
+    /// took (`define_cases`), each condition as `case_conditions` proves it.
+    /// `hyp` is the define's equation.
     pub(super) fn conditions_put(
         &self,
         taken: &TakenCase,
-        claim: &Node,
+        hyp: &str,
     ) -> Route<Vec<super::super::doc::Rule>> {
-        let claim_type = match self.writer.formula(claim) {
-            Route::Built(c) => relation_type(&c),
-            Route::Declined(d) => return Route::Declined(d),
-        };
-        self.case_conditions(taken, claim_type).map(|conditions| {
+        let stated = self
+            .define_stated(hyp)
+            .map_or_else(Vec::new, conditions_stated);
+        self.case_conditions(taken, &stated).map(|conditions| {
             conditions
                 .into_iter()
                 .map(super::super::tactics::forwards)
@@ -2551,14 +2578,17 @@ impl<'a> Proof<'a> {
     /// of one that fails, h what the line the record names says or implies
     /// (`line_says`), with each equation the record met turned turned where
     /// it stands (`PassedCondition::meeting`, `turned_as_met`), `0 = b(k)`
-    /// for `b(k) = 0`. In the claim's type, `claim_type`, where one is given.
+    /// for `b(k) = 0`. Each is in the type the define states its condition
+    /// in, `stated`, in the define's order: ℤ of `k = 0` whatever the type of
+    /// the values is.
     fn case_conditions(
         &self,
         taken: &TakenCase,
-        claim_type: Option<LeanType>,
+        stated: &[Printed],
     ) -> Route<Vec<Printed>> {
         let mut out = Vec::new();
-        for condition in &taken.passed {
+        for (k, condition) in taken.passed.iter().enumerate() {
+            let own_type = stated.get(k).and_then(relation_type);
             let Some(at) = &condition.said_by else {
                 return Route::no("a case's condition said by no line the step cites");
             };
@@ -2581,21 +2611,20 @@ impl<'a> Proof<'a> {
                 }
                 None => (held, at.written.clone()),
             };
-            // A line Lean states in a narrower type than the claim's is the
-            // condition stated in the claim's type: cast up, `(by
-            // exact_mod_cast h : …)`, or, a fact of numerals alone, `¬ (1/2 :
-            // ℚ) < 1/2` beside a define over ℝ, which holds no cast to move,
-            // worked out there, `(by norm_num : ¬ (1/2 : ℝ) < 1/2)`.
-            // A condition of things, t ∉ C, is of its own type whatever the
-            // claim's, h(t) = g⁻¹(t) of another; only numbers are cast.
-            let proof = match (relation_type(&says), &claim_type) {
+            // A line Lean states in a narrower type than the define's
+            // condition is the condition stated in the define's type: cast
+            // up, `(by exact_mod_cast h : …)`, or, a fact of numerals alone,
+            // `¬ (1/2 : ℚ) < 1/2` beside a define over ℝ, which holds no cast
+            // to move, worked out there, `(by norm_num : ¬ (1/2 : ℝ) < 1/2)`.
+            // Only numbers are cast, and not a condition of things, t ∉ C.
+            let proof = match (relation_type(&says), &own_type) {
                 (
                     Some(super::super::doc::LeanType::Num(l)),
                     Some(super::super::doc::LeanType::Num(c)),
                 ) if l != *c => {
                     if l > *c {
                         return Route::no(
-                            "a case's condition said by a line in a wider type than the claim's",
+                            "a case's condition said by a line in a wider type than the define's",
                         );
                     }
                     let restated = match self.writer.closed_formula(&written, *c) {
@@ -2627,6 +2656,52 @@ impl<'a> Proof<'a> {
         }
         Route::Built(out)
     }
+}
+
+/// The condition and what stands otherwise of a term by cases, `c` and `b`
+/// of `@ite _ c _ a b`; None of any other term.
+fn cased(term: &Printed) -> Option<(&Printed, &Printed)> {
+    let TermKind::App { head, args, .. } = &bare_term(term).kind else {
+        return None;
+    };
+    let (
+        TermKind::Const(c),
+        [_, doc::Arg::Explicit(condition), _, _, doc::Arg::Explicit(otherwise)],
+    ) = (&head.kind, args.as_slice())
+    else {
+        return None;
+    };
+    (c.name == "ite").then_some((condition, otherwise))
+}
+
+/// The conditions of the first term by cases `stated` writes, as it states
+/// them, in order: each case's, through what stands otherwise.
+fn conditions_stated(stated: Printed) -> Vec<Printed> {
+    let mut out = Vec::new();
+    let mut at = stated.walk().into_iter().find(|t| cased(t).is_some());
+    while let Some((condition, otherwise)) = at.and_then(cased) {
+        out.push(condition.clone());
+        at = Some(otherwise);
+    }
+    out
+}
+
+/// The rule of the sequence `name` in a recursion's hypothesis: what stands
+/// right of the equation for its value at a step that is by cases. None
+/// where no equation for it is.
+fn sequence_rule(stated: Printed, name: &str) -> Option<Printed> {
+    let letter = super::super::names::letter(name);
+    stated.walk().into_iter().find_map(|t| {
+        let TermKind::Infix { op, lhs, rhs } = &t.kind else {
+            return None;
+        };
+        let TermKind::App { head, .. } = &bare_term(lhs).kind else {
+            return None;
+        };
+        let of = matches!(&head.kind, TermKind::Letter(l) if *l == letter);
+        (op.symbol == "=" && of && rhs.walk().into_iter().any(|r| cased(r).is_some()))
+            .then(|| (**rhs).clone())
+    })
 }
 
 /// `proof` of `says`, which writes the page's `node`, with each equation

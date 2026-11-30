@@ -457,6 +457,7 @@
 {"key":"-(sorry : ℤ)","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"-a","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"@ite a (sorry : Prop) (sorry : Prop) a a","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.Positivity.Basic"]}
+{"key":"@ite a (sorry : Prop) a (sorry : ℚ) (sorry : ℚ)","kind":"term","modules":["Mathlib.Data.Rat.Init","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.Positivity.Basic"]}
 {"key":"@ite a (sorry : Prop) a (sorry : ℝ) (sorry : ℝ)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.Positivity.Basic"]}
 {"key":"@ite a (sorry : Prop) a (sorry : ℤ) (sorry : ℤ)","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.Positivity.Basic"]}
 {"key":"ArithmeticFunction.sigma a (sorry : ℕ)","kind":"term","modules":["Mathlib.Algebra.GroupWithZero.Defs","Mathlib.Algebra.GroupWithZero.Nat","Mathlib.Basic.FunLike.Basic","Mathlib.Data.Nat.Notation","Mathlib.NumberTheory.ArithmeticFunction.Defs","Mathlib.NumberTheory.ArithmeticFunction.Misc","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.Positivity.Basic"]}
@@ -630,6 +631,7 @@
 {"key":"a - a","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.Positivity.Basic"]}
 {"key":"a / a","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic","Mathlib.Algebra.Order.Field.Basic"]}
 {"key":"a < a","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Ineq"]}
+{"key":"a = (sorry : ℚ)","kind":"term","modules":["Mathlib.Data.Rat.Init","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Eq"]}
 {"key":"a = (sorry : ℤ)","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Eq"]}
 {"key":"a = a","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Eq"]}
 {"key":"a = ∅","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Eq"]}
@@ -1100,6 +1102,7 @@
 {"key":"∀ (b : β), True","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (b : ℂ), True","kind":"term","modules":["Mathlib.Basic.Complex.Basic","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (b : ℝ), True","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Tactic.NormNum.Basic"]}
+{"key":"∀ (b : ℤ → ℚ), True","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Data.Rat.Init","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (b : ℤ → ℝ), True","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (b : ℤ → ℤ), True","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (b : ℤ), True","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}

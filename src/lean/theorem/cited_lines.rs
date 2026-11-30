@@ -555,6 +555,30 @@ impl<'a> Proof<'a> {
                 let side = RANGE_BOUNDS
                     .iter()
                     .position(|(_, l)| *l == lemma);
+                // A term of a wider type in the range, `∃ m : ℤ, (m : ℝ) = s
+                // ∧ m ∈ Finset.Icc 1 9`: the number taken out, put in for the
+                // term, and the bound the number's own, cast up.
+                if let (Some(k), Some(range)) = (side, witness_range(&says)) {
+                    let bound = range_bounds(range, &t::hyp("hw")).into_iter().nth(k);
+                    if let Some((bound, _)) = bound {
+                        let steps = vec![
+                            Tactic::Obtain {
+                                names: ["w", "ew", "hw"].map(String::from).to_vec(),
+                                says: None,
+                                from: found.proof.clone(),
+                            },
+                            t::call(
+                                "rw",
+                                vec![TacticArg::Rules(vec![t::backwards(t::hyp("ew"))])],
+                            ),
+                            t::exact_mod_cast(bound),
+                        ];
+                        return Route::Built(t::bracket(shown(
+                            target.clone(),
+                            super::super::doc::Proof::By(Tactic::Seq(steps)),
+                        )));
+                    }
+                }
                 match side.and_then(|k| range_bounds(&says, &found.proof).into_iter().nth(k)) {
                     Some((proof, _)) => Route::Built(proof),
                     None => Route::no(format!(
