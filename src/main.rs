@@ -3,6 +3,7 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::{env, io};
 
+use allocation_counter::measure;
 use parley::checker;
 use parley::said::Said;
 use parley::source::Disk;
@@ -66,6 +67,13 @@ fn renumber(rest: &[String]) -> ExitCode {
     say(renumber::run(Path::new("."), name, &run, by, dry))
 }
 
+/// The most `run` held at once, in bytes, on this thread. Only the program
+/// links the crate that counts it, which takes the place of the allocator in
+/// whatever links it.
+fn peak_held(run: &mut dyn FnMut()) -> u64 {
+    measure(run).bytes_max
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
     let Some((sub, rest)) = args.split_first() else {
@@ -97,7 +105,7 @@ fn main() -> ExitCode {
         "build" => {
             let name = rest.get(1).map(String::as_str);
             match rest.first().map(String::as_str) {
-                Some("metamath") => say(metamath::run(root, name)),
+                Some("metamath") => say(metamath::run(root, name, peak_held)),
                 Some("lean") => say(lean::run(root, name)),
                 Some(other) => refuse(&format!(
                     "unknown backend {other}: build takes metamath or lean"

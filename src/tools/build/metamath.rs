@@ -27,7 +27,6 @@ use std::path::Path;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, OnceLock};
 
-use allocation_counter::measure;
 use indexmap::IndexMap;
 
 use crate::checker::{CheckedCorpus, CheckedTheorem, LibraryReading};
@@ -430,6 +429,17 @@ impl<'a> Maker<'a> {
     }
 }
 
+/// Runs what it is given and says the most it held at once, in bytes, on
+/// this thread. The program gives one that counts allocations, which every
+/// allocation of what links it pays for; the library links none.
+pub type Measure = fn(&mut dyn FnMut()) -> u64;
+
+/// The `Measure` of what is not measured.
+pub fn unmeasured(run: &mut dyn FnMut()) -> u64 {
+    run();
+    0
+}
+
 /// What making one artifact came to (`made_in_waves`).
 pub enum MadeAs {
     /// Its text, and the most it held at once while it was made, in bytes.
@@ -450,6 +460,7 @@ pub enum MadeAs {
 pub fn made_in_waves<'w>(
     shared: &Shared<'_>,
     wanted: &[&'w Artifact],
+    measure: Measure,
     mut kept: impl FnMut(&'w Artifact, &MadeAs) -> bool,
 ) -> Checked<()> {
     // What this run has made, which a later wave's artifacts read.
@@ -469,7 +480,7 @@ pub fn made_in_waves<'w>(
         let results = threads::in_order(
             &ready,
             || Maker::on_thread(shared, made_so_far.clone()),
-            |maker, artifact| made_measured(maker, artifact),
+            |maker, artifact| made_measured(maker, artifact, measure),
         );
         for (artifact, (made, held)) in ready.into_iter().zip(results) {
             let made = match made {
@@ -492,19 +503,20 @@ pub fn made_in_waves<'w>(
 
 /// An artifact made by this thread's maker, with the most it held at once
 /// while it was made, in bytes, counted on this thread alone, so that other
-/// artifacts made beside it do not count (`allocation_counter::measure`).
+/// artifacts made beside it do not count (`Measure`).
 fn made_measured(
     maker: &mut Checked<Maker<'_>>,
     artifact: &Artifact,
+    measure: Measure,
 ) -> (Checked<String>, u64) {
     let maker = match maker {
         Ok(maker) => maker,
         Err(problem) => return (Err(problem.clone()), 0),
     };
     let mut made = None;
-    let held = measure(|| made = Some(maker.make(artifact)));
+    let held = measure(&mut || made = Some(maker.make(artifact)));
     let made = made.expect("measure runs what it is given");
-    (made, held.bytes_max)
+    (made, held)
 }
 
 fn gb(bytes: u64) -> f64 {
@@ -513,8 +525,9 @@ fn gb(bytes: u64) -> f64 {
 
 /// Build the artifact `wanted`, or every artifact, in the tree at `root`,
 /// writing each file that changed. set.mm is where the environment or the
-/// root of the tree says (`where_set_mm`).
-pub fn run(root: &Path, wanted: Option<&str>) -> Said {
+/// root of the tree says (`where_set_mm`). What each artifact held is as
+/// `measure` says.
+pub fn run(root: &Path, wanted: Option<&str>, measure: Measure) -> Said {
     let source = Disk::new(root.to_path_buf());
     // The checker reads the page first, and the build builds only what it
     // accepts, from what it read.
@@ -563,41 +576,42 @@ pub fn run(root: &Path, wanted: Option<&str>) -> Said {
     let mut changed = 0;
     let mut marks: IndexMap<String, char> = IndexMap::new();
     // The most each artifact held at once while it was made, on its own
-    // thread (`allocation_counter::measure`).
+    // thread (`Measure`).
     let mut peaks: Vec<(String, u64)> = Vec::new();
     // Each artifact made is written; the old file of one not made is
     // removed, so that what is on disk is what this run made.
-    let ordered = made_in_waves(&shared, &wanted, |artifact, made| match made {
-        MadeAs::After { on } => {
-            said.complained +=
-                &format!("{}: not built, as {on} was not\n", artifact.name);
-            remove_old(root, artifact, &mut said);
-            false
-        }
-        MadeAs::Failed(problem) => {
-            said.complained += &format!("{}: failed\n{problem}\n", artifact.name);
-            remove_old(root, artifact, &mut said);
-            false
-        }
-        MadeAs::Made { text, held } => {
-            peaks.push((artifact.name.clone(), *held));
-            match write_changed(root, &artifact.path(), text) {
-                Ok(Written::Changed) => {
-                    changed += 1;
-                    marks.insert(artifact.name.clone(), '*');
-                    true
-                }
-                Ok(Written::Same) => {
-                    marks.insert(artifact.name.clone(), ' ');
-                    true
-                }
-                Err(problem) => {
-                    said.complained += &format!("{problem}\n");
-                    false
+    let ordered =
+        made_in_waves(&shared, &wanted, measure, |artifact, made| match made {
+            MadeAs::After { on } => {
+                said.complained +=
+                    &format!("{}: not built, as {on} was not\n", artifact.name);
+                remove_old(root, artifact, &mut said);
+                false
+            }
+            MadeAs::Failed(problem) => {
+                said.complained += &format!("{}: failed\n{problem}\n", artifact.name);
+                remove_old(root, artifact, &mut said);
+                false
+            }
+            MadeAs::Made { text, held } => {
+                peaks.push((artifact.name.clone(), *held));
+                match write_changed(root, &artifact.path(), text) {
+                    Ok(Written::Changed) => {
+                        changed += 1;
+                        marks.insert(artifact.name.clone(), '*');
+                        true
+                    }
+                    Ok(Written::Same) => {
+                        marks.insert(artifact.name.clone(), ' ');
+                        true
+                    }
+                    Err(problem) => {
+                        said.complained += &format!("{problem}\n");
+                        false
+                    }
                 }
             }
-        }
-    });
+        });
     if let Err(problem) = ordered {
         said.complained = format!("{problem}\n");
         said.status = 2;

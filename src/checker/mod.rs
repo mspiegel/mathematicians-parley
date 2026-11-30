@@ -137,6 +137,19 @@ pub fn run(source: &dyn Source) -> Outcome {
     run_named(source, None)
 }
 
+/// `run` on `slots` workers, whatever `PARLEY_THREADS` says: for a test that
+/// nextest gives that many slots (`threads::in_order_slots`).
+pub fn run_slots(source: &dyn Source, slots: usize) -> Outcome {
+    let ask = Ask {
+        wanted: &|_| true,
+        pairs: PairsAsked::Yes,
+    };
+    match front_on(slots, source, &ask) {
+        Ok(front) => front.said(),
+        Err(out) => out,
+    }
+}
+
 /// Check the theorem whose full name is `name`, or every theorem of the
 /// proof file it names, `proofs/wiedijk/wilson/wilson` or
 /// `proofs/wiedijk/wilson`; every theorem where there is no name. What
@@ -233,13 +246,21 @@ impl Front {
 /// does not hold the others back. What reading the corpus finds is said
 /// once, by the first, which also reads the library.
 pub fn front(source: &dyn Source, ask: &Ask<'_>) -> Result<Front, Outcome> {
+    front_on(threads::threads(), source, ask)
+}
+
+/// `front` on `workers` workers, whatever `PARLEY_THREADS` says.
+fn front_on(
+    workers: usize,
+    source: &dyn Source,
+    ask: &Ask<'_>,
+) -> Result<Front, Outcome> {
     let read = read_corpus(source, &FileReads::new())?;
     if !read.whole {
         let counts = counts_of(&read.corpus);
         return Err(summary(read.report, counts));
     }
     let next = AtomicUsize::new(0);
-    let workers = threads::threads();
     let done = thread::scope(|scope| {
         let running: Vec<_> = (0..workers)
             .map(|w| {

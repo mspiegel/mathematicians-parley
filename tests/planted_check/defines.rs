@@ -472,6 +472,13 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "names k, which has no value at 0",
         ),
+        case(
+            "give a first value that does not read",
+            vec![
+                edit("proofs/wiedijk/euclid.proof", Some("let a(0) = M,  b(0) = N,".to_string()), "let a(0) = M,  b(0) = N +,".to_string()),
+            ],
+            "define D1: the rule for b(0) does not read: ",
+        ),
         // A define's reason is the define's own, and the message names the
         // define, not the step below it.
         case(

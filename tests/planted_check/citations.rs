@@ -1371,5 +1371,10 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 1 drops an identity element from what the substitution makes, and nothing says b(0) is a number; a requires line says it",
         ),
+        case(
+            "supply one hypothesis by a cited line and a requires line",
+            vec![edit("proofs/wiedijk/twice.proof", None, SUPPLIED_TWICE.to_string())],
+            "step 1 supplies one hypothesis of mun:quotient-positive twice, by H2 and the requires line 0 < M; one of them is enough",
+        ),
     ]
 }

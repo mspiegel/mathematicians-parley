@@ -15,7 +15,8 @@ pub(super) fn cases() -> Vec<Case> {
                 "  then        d divides n ↔ there is k ∈ ℤ with n = d·k\n  decided     inspection".to_string(),
             )],
             "4 divides 2 is a word divides defines, and arithmetic decides a word only where its record says so in a `decided` field",
-        ),
+        )
+        .seen_in("proofs/hammack/even-leg-integers.proof"),
         // `card-remove` loses its metamath-proof, and the edit to its record
         // changes what it concludes, so the step citing it claims what it
         // does not.
@@ -27,7 +28,8 @@ pub(super) fn cases() -> Vec<Case> {
                 "  then        |X ∖ {a}| ≤ k\n  metamath-proof not yet implemented\n".to_string(),
             )],
             "step 1.7 claims something that mun:card-remove does not conclude",
-        ),
+        )
+        .seen_in("proofs/wiedijk/subsets.proof"),
         // A method decides a word only where the word's record names it
         // (`DATABASE.md`, `decided`). With `inspection` struck from the
         // record of `odd`, Königsberg's count of its odd vertices asks it to
@@ -40,7 +42,8 @@ pub(super) fn cases() -> Vec<Case> {
                 "  then        n is odd ↔ there is k ∈ ℤ with n = 2k + 1\n  decided     arithmetic".to_string(),
             )],
             "step 6 asks inspection to decide a word odd defines",
-        ),
+        )
+        .seen_in("proofs/wiedijk/konigsberg.proof"),
         // That 3 is prime holds plainly, and the record of `prime` does not
         // say `arithmetic` decides it.
         case(
@@ -139,8 +142,9 @@ pub(super) fn cases() -> Vec<Case> {
             vec![
                 edit("corpus/db/notation.records", Some("  level       predicate\n  negates     pattern 3 is logical-not of pattern 2".to_string()), "  level       predicate".to_string()),
             ],
-            "does not supply",
-        ),
+            "step 2.4 says it contradicts 2.3, and neither is the other negated",
+        )
+        .seen_in("proofs/hammack/cube-minus-one-even-gives-odd.proof"),
         case(
             "drop a hole from the term a notation builds",
             vec![
@@ -197,20 +201,25 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "commutes names hole 4, and the pattern '_ ≡ _ (mod _)' has 3",
         ),
+        // Every theorem is checked against this one, the one edit to a
+        // library file that is: it reaches most of them, and what a library
+        // file breaks is refused, whatever theorem it breaks.
         case(
             "stop declaring that juxtaposition is the product",
             vec![
                 edit("corpus/db/notation.records", Some("  assoc       left\n  spells      multiplicative ·".to_string()), "  assoc       left".to_string()),
             ],
-            "does not conclude",
-        ),
+            "(2k + 1)² + 3(2k + 1) + 5 = 2(2k² + 5k + 4) + 1 is not an identity",
+        )
+        .seen_in("corpus/db/notation.records"),
         case(
             "stop saying which variable the braces bind",
             vec![
                 edit("corpus/stdlib/sets.records", Some("  then        u ∈ {t ∈ X : P(t)} ↔ u ∈ X and P(u)".to_string()), "  then        t ∈ {t ∈ X : P(t)} ↔ t ∈ X and P(t)".to_string()),
             ],
-            "does not conclude",
-        ),
+            "proofs/wiedijk/bezout.proof:105  step 8.1 claims something that def:set-builder does not conclude",
+        )
+        .seen_in("proofs/wiedijk/bezout.proof"),
         // Real arithmetic takes a root only because the square root's
         // record says it decides it.
         case(
@@ -219,7 +228,8 @@ pub(super) fn cases() -> Vec<Case> {
                 edit("corpus/db/notation.records", Some("  decided     real arithmetic\n".to_string()), String::new()),
             ],
             "works out square-root, and real arithmetic works out an operation beyond arithmetic's only where the notation's record says so in a `decided` field",
-        ),
+        )
+        .seen_in("tests/elaborator/real-arithmetic-in-place.proof"),
         case(
             "a logarithm real arithmetic takes with its record not naming it",
             vec![edit(
@@ -228,7 +238,8 @@ pub(super) fn cases() -> Vec<Case> {
                 "  reads       the natural logarithm of\n".to_string(),
             )],
             "works out ln, and real arithmetic works out a function only where its record says so in a `decided` field",
-        ),
+        )
+        .seen_in("tests/elaborator/real-arithmetic-logarithms.proof"),
         case(
             "introduce a symbol and say nothing it stands for",
             vec![
@@ -418,7 +429,8 @@ pub(super) fn cases() -> Vec<Case> {
                 edit("corpus/db/methods.records", Some("method join\n".to_string()), "method joins\n".to_string()),
             ],
             "join is in no record of corpus/db/methods.records",
-        ),
+        )
+        .seen_in("tests/elaborator/a-join-of-a-line-whole.proof"),
         case(
             "a calculation link working out a floor by arithmetic",
             vec![edit(

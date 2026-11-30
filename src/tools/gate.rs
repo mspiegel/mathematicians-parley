@@ -47,7 +47,8 @@ use crate::said::Said;
 use crate::source::{Disk, Source};
 
 use super::build::metamath::{
-    artifacts, made_in_waves, reached_by, verified, Artifact, Libraries, MadeAs, Shared,
+    artifacts, made_in_waves, reached_by, unmeasured, verified, Artifact, Libraries,
+    MadeAs, Shared,
 };
 use super::{assumed, labels, restated, tested, verify};
 use crate::{checker, threads};
@@ -101,7 +102,7 @@ fn built_as(
     let mut differ = 0;
     // Made as the build makes them (`made_in_waves`), and each compared with
     // the file the tree holds.
-    let ordered = made_in_waves(&shared, &all, |artifact, made| {
+    let ordered = made_in_waves(&shared, &all, unmeasured, |artifact, made| {
         let path = artifact.path();
         match made {
             MadeAs::Made { text, .. } => match source.read_text(&path) {
