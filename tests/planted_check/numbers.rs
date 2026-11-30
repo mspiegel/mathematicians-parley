@@ -373,15 +373,14 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "asks that every term f(k) is in ℝ, and it is no number by what the page says once",
         ),
-        // A range is no number system, and a line putting r in one says
-        // nothing past itself (`SYNTAX.md`): that r is whole is
-        // `mun:range-integer`, cited.
+        // A line putting r in a range puts it in ℤ, and only a line the step
+        // names does (`SYNTAX.md`): without one, r is no integer at the step.
         case(
-            "read a member of a range as an integer without range-integer",
+            "read a member of a range as an integer without the line saying the range",
             vec![
-                edit("proofs/wiedijk/euler.proof", Some("          requires r ∈ ℤ: mun:range-integer, from 6.1\n".to_string()), String::new()),
+                edit("proofs/wiedijk/euler.proof", Some("          mun:mod-less\n          requires r ∈ ℤ: from 6.1\n".to_string()), "          mun:mod-less\n".to_string()),
             ],
-            "step 6.2 cites mun:coprime-product, which asks for r ∈ ℤ",
+            "step 6.3 cites mun:mod-less, which asks for r · a ∈ ℤ",
         ),
         // The edges of the rule that a membership is said once (`READERS.md`).
         // A quotient is in a number system only where its divisor is not

@@ -33,7 +33,6 @@ import mundane theorem    stdlib/sets/union-subset
 import definition         stdlib/sums/range-between
 import mundane theorem    stdlib/sums/range-bounds
 import mundane theorem    stdlib/sums/range-finite
-import mundane theorem    stdlib/sums/range-integer
 import mundane theorem    stdlib/sums/range-within
 
 define rising-run: S is a rising run of a of size at least n means
@@ -86,7 +85,7 @@ theorem extend-run
 
     4.4.  t < i or t = i
           mun:le-cases x := t, y := i, from 4.3
-          requires t ∈ ℤ: mun:range-integer a := 1, b := i, k := t, from 4.1
+          requires t ∈ ℤ: from 4.1
 
     4.5.  c(t) < c(j)
           cases, from 4.4
@@ -154,7 +153,7 @@ theorem extend-run
 
                   5.3.3.4.  j < j
                             transitivity, from 5.3.3.3, 5.3.2, H8
-                            requires q ∈ ℤ: mun:range-integer a := 1, b := i, k := q, from 5.3.1
+                            requires q ∈ ℤ: from 5.3.1
 
                   5.3.3.5.  not j < j
                             inequalities, contradicting 5.3.3.4

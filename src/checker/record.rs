@@ -251,6 +251,11 @@ pub struct PassedCondition {
     /// The fact that says so, where a line the step cites states it; None
     /// where it comes from a requires line or is not found in one.
     pub said_by: Option<FirstAt>,
+    /// How the line's part as the page writes it (the first tree) meets the
+    /// condition (the second), where `said_by` places one: `0 = b(k)` meets
+    /// `b(k) = 0` turned. None where the two meet only with the citation's
+    /// defines written out.
+    pub meeting: Option<Meeting>,
 }
 
 /// The case of a define by cases a step takes, as the checker read it.
@@ -499,6 +504,13 @@ pub struct CheckedTheorem {
     /// first tree) met with the side it starts from (the second). By the
     /// step's line (`formulas::assumed_meetings`).
     pub assumed_met: IndexMap<usize, Vec<Meeting>>,
+    /// How each opener that stands for part of its block's claim meets that
+    /// part, by the opener's line (`formulas::opener_meetings`): a `proof`
+    /// block's `assume` line, as the page writes it (the first tree), with
+    /// what the claim supposes there, and a case that says it is the claim
+    /// with the claim. A backend carries the one to the other as they met:
+    /// `0 ≠ b` assumed where the claim supposes `b ≠ 0` is met turned.
+    pub opener_met: IndexMap<usize, Meeting>,
     /// How each calculation's first and last terms meet the step's claim,
     /// by the line of its justification: permuted where a listed set's
     /// members stand in another order (`formulas::calculation_meetings`).

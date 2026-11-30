@@ -1,6 +1,8 @@
 //! Defines, recursion values and indexed values.
 
-use std::mem;
+use std::{mem, slice};
+
+use crate::citing::Implication;
 
 use super::*;
 use crate::checker::record::{
@@ -8,7 +10,7 @@ use crate::checker::record::{
 };
 use crate::elab::matcher::Reads;
 use crate::elab::tables::RecordedLetter;
-use crate::matching::Tree;
+use crate::matching::{Meeting, Tree};
 use crate::mm::spell::Binds;
 use crate::notations::{APPLICATION, APPLICATION_TO_TWO};
 use crate::rules::System;
@@ -736,16 +738,25 @@ impl<'a> Elaborator<'a> {
                 Ok(Some(pf!(self.b; scope, said, wanted, line, law, "syl")))
             }
             // The letter's introduction says it once, kept as the scope
-            // there holds it (`introduced_held`); where it says a system
-            // inside the domain, n ∈ ℕ of a define on ℕ₀, carried up to it
-            // from the letter's system as the record has it.
+            // there holds it (`introduced_held`); a range's letter in the
+            // system the range puts it in, as the line implies it
+            // (`placed_proof`); where it says a system inside the domain,
+            // n ∈ ℕ of a define on ℕ₀, carried up to it from the letter's
+            // system as the record has it.
             DomainSaid::Introduced(place) => {
                 if !entry.arg.is_name() {
                     return Ok(None);
                 }
                 let letter = entry.arg.text.to_string();
-                if place.implied.is_none() {
-                    return self.introduced_held(at, &letter, domain, scope, held);
+                match place.implied {
+                    None => {
+                        return self.introduced_held(at, &letter, domain, scope, held)
+                    }
+                    Some(Implication::RangeSystem { .. }) => {
+                        return self
+                            .placed_proof(place, None, &wanted, held, scope, held)
+                    }
+                    Some(_) => {}
                 }
                 let Some(RecordedLetter::Number(system)) =
                     self.recorded_letter(&letter)
@@ -1046,6 +1057,7 @@ impl<'a> Elaborator<'a> {
         &mut self,
         cited: DefineCited<'_>,
         at: &FirstAt,
+        met: Option<&Meeting>,
         asked: &Term,
         scope: &Rpn,
         held: &Facts,
@@ -1060,6 +1072,26 @@ impl<'a> Elaborator<'a> {
         let Some(proof) = self.supplied_proof(step, &by, None, &said, scope, held)?
         else {
             return Ok(Route::no("the line the checker recorded is not in hand"));
+        };
+        // Turned where the checker met the line turned, `0 = b(k)` for the
+        // condition `b(k) = 0`.
+        let ProvedClaim { claim: said, proof } = match met {
+            Some(met) => {
+                let turned = self.turned_as_met(
+                    &said,
+                    proof,
+                    slice::from_ref(met),
+                    scope,
+                    held,
+                )?;
+                let Some(turned) = turned else {
+                    return Ok(Route::no(
+                        "the line is not turned where the checker met it turned",
+                    ));
+                };
+                turned
+            }
+            None => ProvedClaim { claim: said, proof },
         };
         // The condition as the define the step cites writes it, the define
         // read at its argument where the checker took the case
@@ -1129,9 +1161,14 @@ impl<'a> Elaborator<'a> {
                 false => self.to_term(&t!(cond, "wn")),
             };
             let settled = match (&condition_passed.said_by, cited) {
-                (Some(at), Some(cited)) => {
-                    self.condition_said(cited, at, &asked, scope, held)?
-                }
+                (Some(at), Some(cited)) => self.condition_said(
+                    cited,
+                    at,
+                    condition_passed.meeting.as_ref(),
+                    &asked,
+                    scope,
+                    held,
+                )?,
                 _ => self.settle(&asked, scope, held, 3)?,
             };
             let (taken, lemma, why) = match settled {

@@ -1992,7 +1992,7 @@ impl Meeting {
     /// The same meeting, with one of its trees the `index`-th child of a
     /// larger one: each place in that tree gains the step. A flip's place is
     /// in the first tree.
-    fn within(mut self, tree: Tree, index: usize) -> Meeting {
+    pub fn within(mut self, tree: Tree, index: usize) -> Meeting {
         if tree == Tree::First {
             for flip in &mut self.flips {
                 flip.at.insert(0, index);

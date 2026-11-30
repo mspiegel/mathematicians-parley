@@ -1435,6 +1435,7 @@ fn theorem_record(
     record.ends_met = formulas::ended_meetings(thm, &c.known[i]);
     record.ends_written_out = formulas::ended_written_out(thm, &c.known[i]);
     record.assumed_met = formulas::assumed_meetings(thm, &c.known[i]);
+    record.opener_met = formulas::opener_meetings(thm, &c.known[i]);
     record.calculation_ends = formulas::calculation_meetings(thm, &c.known[i]);
     record.substitute_ends = formulas::substitute_row_ends(thm, &c.known[i]);
     record.places_shown = thm

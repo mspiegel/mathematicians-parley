@@ -775,9 +775,16 @@ impl<'a> Elaborator<'a> {
                     "the checker obtains from a sentence the cited theorem does not have",
                 ));
             };
-            let renamed = self.obtained_meeting(step);
-            // The checker met each claimed part with the sentence's part,
-            // that second (`CheckedTheorem::obtained_parts`).
+            // What is wanted is the sentence over the letters the step
+            // obtains, with the defines the checker read out of it named, so
+            // the two meet as the parts did but for any turn: a claimed part
+            // the record met turned is carried to as the obtained line is
+            // laid down (`obtained_line`).
+            let renamed = Meeting {
+                turned: false,
+                turns: Vec::new(),
+                ..self.obtained_meeting(step)
+            };
             return match self.met_as(
                 &there,
                 shown,

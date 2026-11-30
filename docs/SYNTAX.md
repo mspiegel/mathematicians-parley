@@ -775,10 +775,11 @@ a requires line says `N(n) ∈ ℝ`, `N(n) + 1`, `2·N(n)` and `N(n)²` are real
 too, and a line saying so does no work. A letter is such a term as well: a
 line the step names saying q ∈ ℕ₀ puts q there though a `let` or an
 `obtain` put it in ℤ, the narrower system standing. A line putting a letter
-in a range says its bounds and nothing past them, and that r ∈ {0, …, n − 1} is whole is
-`mun:range-integer`, cited; but a step said of every member of a range,
-"for all j ∈ {1, …, m}, …" justified as at a member, introduces j as its
-block's `let` would, in ℕ here. Everything else a step needs to be
+in a range puts it in ℤ, as a `let` does, and in ℕ where the range starts
+at 1 and ℕ₀ where it starts at 0: r ∈ {0, …, n − 1} says r ∈ ℕ₀, and its
+bounds, 0 ≤ r and r ≤ n − 1, are what else it says. A step said of every
+member of a range, "for all j ∈ {1, …, m}, …" justified as at a member,
+introduces j as its block's `let` would. Everything else a step needs to be
 a number is written as before: a defined name, a function's value outside a
 sum, a sum the rule above does not reach, a power whose exponent is not
 said once in ℕ₀, 2^k with k ∈ ℤ, and anything a library item builds beyond

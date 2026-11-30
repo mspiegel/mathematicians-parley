@@ -2,6 +2,7 @@
 
 use std::mem;
 
+use super::obtaining::sentence_place;
 use super::*;
 use crate::elab;
 use crate::elab::matcher::Reads;
@@ -459,6 +460,7 @@ impl<'a> Elaborator<'a> {
                     how: "ralrimiva",
                     what: self.rpn(&kids[1]),
                     over: Some(self.rpn(&kids[2])),
+                    line: o.line,
                 });
                 rest = kids[0].clone();
             } else if o.kind == Intro::Let && rest.label() == Some("wal") {
@@ -470,6 +472,7 @@ impl<'a> Elaborator<'a> {
                     how: "alrimiv",
                     what: self.rpn(&kids[1]),
                     over: None,
+                    line: o.line,
                 });
                 rest = kids[0].clone();
             } else if o.kind == Intro::Assume && rest.label() == Some("wi") {
@@ -478,6 +481,7 @@ impl<'a> Elaborator<'a> {
                     how: "ex",
                     what: self.rpn(&kids[0]),
                     over: None,
+                    line: o.line,
                 });
                 rest = kids[1].clone();
             } else if o.kind == Intro::Let {
@@ -517,7 +521,13 @@ impl<'a> Elaborator<'a> {
         // for `g(s) = g(t)`; its steps were proved under that.
         let mut scopes = Vec::new();
         let mut scope = block.outer.clone();
-        for (i, OpenerLayer { how, what, over }) in layers.iter().enumerate() {
+        for (
+            i,
+            OpenerLayer {
+                how, what, over, ..
+            },
+        ) in layers.iter().enumerate()
+        {
             scopes.push(scope.clone());
             scope = if *how == "ex" {
                 t!(scope, block.opened.get(i).unwrap_or(what), "wa")
@@ -577,7 +587,19 @@ impl<'a> Elaborator<'a> {
             };
         let (mut proof, mut said, as_said) = match carried {
             Some(proof) => (proof, want, false),
-            None if block.by_part.is_some() => (proof, said, true),
+            // Turned where the record met the last line turned, in the last
+            // line's own tree, before the openers are given back over it.
+            None if block.by_part.is_some() => {
+                let turned =
+                    self.turned_as_met(&said, proof, meetings, &scope, &facts)?;
+                let Some(turned) = turned else {
+                    return Err(self.defect(
+                        step.line,
+                        "the block's last line is not turned where the record met it turned",
+                    ));
+                };
+                (turned.proof, turned.claim, true)
+            }
             None => {
                 return Err(self.defect(
                     step.line,
@@ -585,30 +607,44 @@ impl<'a> Elaborator<'a> {
                 ))
             }
         };
-        for (i, (OpenerLayer { how, what, over }, outer)) in
-            layers.iter().zip(scopes.iter()).enumerate().rev()
+        for (
+            i,
+            (
+                OpenerLayer {
+                    how,
+                    what,
+                    over,
+                    line,
+                },
+                outer,
+            ),
+        ) in layers.iter().zip(scopes.iter()).enumerate().rev()
         {
             match *how {
                 "ex" => {
-                    // Given back as written, and then as the claim supposes
-                    // it, where the two are one claim said two ways.
+                    // The steps were proved under the assumption as the
+                    // block writes it. Where the claim supposes it another
+                    // way, what the claim supposes is carried to it as the
+                    // record says the two met, and the block's proof is
+                    // given back under the claim's.
                     let written = block.opened.get(i).unwrap_or(what);
-                    proof = pf!(self.b; outer, written, said, proof, "ex");
                     if written != what {
-                        let Built(alike) = self.written_out_alike(
-                            &self.to_term(what),
-                            &self.to_term(written),
+                        let carried = self.assumed_as_written(
                             outer,
+                            what,
+                            written,
+                            *line,
                             &block.outside,
-                        )?
-                        else {
+                        )?;
+                        let Some(carried) = carried else {
                             return Err(self.defect(
                                 step.line,
                                 "the block assumes other than what its claim supposes",
                             ));
                         };
-                        proof = pf!(self.b; outer, what, written, said, alike, proof, "sylbid");
+                        proof = pf!(self.b; outer, what, written, said, carried, proof, "syldan");
                     }
+                    proof = pf!(self.b; outer, what, said, proof, "ex");
                     said = t!(what, said, "wi");
                 }
                 "alrimiv" => {
@@ -772,14 +808,24 @@ impl<'a> Elaborator<'a> {
             ));
         };
         let facts = self.in_hand(&end.facts);
-        self.ended_as_met(
-            &end.claim,
-            end.proof.clone(),
-            want,
-            &meetings,
-            &end.scope,
-            &facts,
-        )
+        // Carried at a frame of the part's own scope: an identity law it asks
+        // of the part's letter, j + 0 = j of a j the step lets, is proved
+        // where that letter's membership stands, after the part has closed.
+        self.frames_kept(|me| {
+            me.frames.push(Frame {
+                scope: end.scope.clone(),
+                added: None,
+                facts: Facts::new(),
+            });
+            me.ended_as_met(
+                &end.claim,
+                end.proof.clone(),
+                want,
+                &meetings,
+                &end.scope,
+                &facts,
+            )
+        })
     }
 
     /// ( scope -> want ) from `proof` of `said`, what a block a part's `by`
@@ -942,6 +988,89 @@ impl<'a> Elaborator<'a> {
             .map(|alike| pf!(self.b; scope, turned, want, on_line, alike, "mpbid")))
     }
 
+    /// ( ( outer /\ supposed ) -> written ): what a claim supposes carried
+    /// to an opener that says it another way, `b ≠ 0` to `0 ≠ b`, as the
+    /// record says the opener on line `line` met it (`opener_met`, the
+    /// opener the first tree). None where the carry does not reach it.
+    pub(in crate::elab) fn assumed_as_written(
+        &mut self,
+        outer: &Rpn,
+        supposed: &Rpn,
+        written: &Rpn,
+        line: usize,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let Some(met) = self.checked.opener_met.get(&line).cloned() else {
+            return Err(self.unreached(
+                line,
+                "an opener the record holds no meeting with the claim for",
+            ));
+        };
+        let scope = t!(outer, supposed, "wa");
+        let held = pf!(self.b; outer, supposed, "simpr");
+        self.met_carried(supposed, held, written, &met, Tree::Second, &scope, facts)
+    }
+
+    /// `said`, proved by `proof`, turned where the record met it turned
+    /// (`meetings`, one for each sentence of its "and", `said` the first
+    /// tree of each): a relation turned whole by its own lemma, `x ≠ y` for
+    /// `y ≠ x` (`turned_claim`), and otherwise each equation at its place
+    /// (`Meeting::turns`) in its sentence, the sentence at its place among
+    /// those joined by "and" (`sentence_place`). As it stands where none met
+    /// turned; None where a place is not followed down to an equation.
+    pub(in crate::elab) fn turned_as_met(
+        &mut self,
+        said: &Rpn,
+        proof: Proof,
+        meetings: &[Meeting],
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<ProvedClaim>> {
+        if !meetings.iter().any(|m| m.turned) {
+            return Ok(Some(ProvedClaim {
+                claim: said.clone(),
+                proof,
+            }));
+        }
+        if let [met] = meetings {
+            if met.turns.iter().all(Vec::is_empty) {
+                if let Some((turned, flip)) = self.turned_claim(said) {
+                    let Sides { left, right } = self.equation_sides(said);
+                    return Ok(Some(ProvedClaim {
+                        claim: turned,
+                        proof: pf!(self.b; scope, left, right, proof, flip),
+                    }));
+                }
+            }
+        }
+        let mut places = Vec::new();
+        for (k, met) in meetings.iter().enumerate() {
+            let Some(at) = sentence_place(k, meetings.len()) else {
+                return Ok(None);
+            };
+            places.extend(met.turns.iter().map(|t| [at.clone(), t.clone()].concat()));
+        }
+        let term = self.to_term(said);
+        let Some(turned) = self.turned_at_places(&term, &places) else {
+            return Ok(None);
+        };
+        let turns = Meeting {
+            turned: true,
+            turns: places,
+            ..Meeting::default()
+        };
+        let alike =
+            self.met_equivalence(&term, &turned, &turns, Tree::First, scope, facts)?;
+        let Built(alike) = alike else {
+            return Ok(None);
+        };
+        let claim = self.rpn(&turned);
+        Ok(Some(ProvedClaim {
+            proof: pf!(self.b; scope, said, claim, proof, alike, "mpbid"),
+            claim,
+        }))
+    }
+
     pub(in crate::elab) fn ended_as_met(
         &mut self,
         said: &Rpn,
@@ -1020,8 +1149,25 @@ impl<'a> Elaborator<'a> {
                 .built()
                 .map(|alike| pf!(self.b; scope, said, want, proof, alike, "mpbid")));
         }
+        // Identities dropped, and turned where the record met it turned: the
+        // whole claim, `2^1 − 1 = S(0)` for `S(0) = 2^(0 + 1) − 1`, tidied to
+        // the wanted turned round and turned back by its relation's own
+        // lemma; an equation inside it where it stands (`met_as`).
         if !met.identities.is_empty() {
-            return self.tidied(&proof, said, want, scope, facts);
+            if !met.turned {
+                return self.tidied(&proof, said, want, scope, facts);
+            }
+            if met.turns.iter().all(Vec::is_empty) {
+                if let Some((turned, flip)) = self.turned_claim(want) {
+                    let tidied = self.tidied(&proof, said, &turned, scope, facts)?;
+                    let Some(tidied) = tidied else {
+                        return Ok(None);
+                    };
+                    let Sides { left, right } = self.equation_sides(&turned);
+                    return Ok(Some(pf!(self.b; scope, left, right, tidied, flip)));
+                }
+            }
+            return self.met_as(said, proof, want, met, said_in, scope, facts);
         }
         if met.turned && met.flips.is_empty() {
             if let Some((turned, flip)) = self.turned_claim(want) {

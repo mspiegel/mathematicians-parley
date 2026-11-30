@@ -1502,9 +1502,16 @@ pub(super) fn restated_at(
     known: &Known,
     library: &Library,
 ) -> Option<(FirstAt, Option<Meeting>)> {
-    let fact = standard(&known.whole_as_written(said)?, &library.ctx);
+    let written = known.whole_as_written(said)?;
+    let fact = standard(&written, &library.ctx);
     let at = fact_at(step, refs, None, &fact, known, library)?;
-    let meeting = known.alike_how(&fact, &at.written);
+    // The fact as the requires line writes it met with the line's part as
+    // the page writes it, a define the line cites read out where the two
+    // differ: `a + 1 ≠ 0` meets `0 ≠ e` turned, e read as a + 1.
+    let unfolds = Unfolds {
+        defines: (*known.citing_item(refs, None)).clone(),
+    };
+    let meeting = known.alike_through(&written, &at.written, Some(&unfolds));
     Some((at, meeting))
 }
 

@@ -833,8 +833,16 @@ impl<'a> Elaborator<'a> {
         let Some(dropped) = self.tidied(&proof, said, &bare, scope, facts)? else {
             return Ok(None);
         };
-        let Some(met) =
-            self.written_out_carried(&bare, dropped, &bare_read, scope, facts)?
+        // Turned where the record met it turned: dropping an identity element
+        // leaves each equation where it stood.
+        let turns = Meeting {
+            turned: met.turned,
+            turns: met.turns.clone(),
+            ..Meeting::default()
+        };
+        let Some(met) = self.turned_written_out(
+            &bare, dropped, &bare_read, &turns, said_in, scope, facts,
+        )?
         else {
             return Ok(None);
         };

@@ -569,23 +569,37 @@ impl<'a> Elaborator<'a> {
         let Some(proof) = self.line_in_hand(&line, scope, facts)? else {
             return Ok(None);
         };
-        // A stated line puts the term in a number system, one token.
+        self.held_as_stated(said, line, proof, system, scope, facts)
+    }
+
+    /// ( scope -> said ∈ system ) from `proof` of `line`, a line stating the
+    /// term in a set (`Shown::Stated`): a number system, one token, the line
+    /// read as `said` there and carried up to `system`; or a range, which
+    /// puts its member in the least number system it lies in and every one
+    /// holding that, as the line says them (`implied`,
+    /// `rules::RANGE_WITHIN`). None where the line does not give it.
+    pub(in crate::elab) fn held_as_stated(
+        &mut self,
+        said: &Rpn,
+        line: Rpn,
+        proof: Proof,
+        system: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
         let set = self.rpn(&self.to_term(&line).children()[1]);
         let Some(label) = set.alone().map(String::from) else {
-            return Ok(None);
+            let more = self.implied(&line, &proof, scope, facts)?;
+            return self.held(&more, &t!(said, system, "wcel"), scope);
         };
-        // The line alone, read as `said` in its set.
         let one = Facts::new();
         self.know(&one, line, proof);
         let Some(held) = self.held(&one, &t!(said, set, "wcel"), scope)? else {
             return Ok(None);
         };
-        Ok(
-            match self.carried_within(said, &label, system, held, scope)? {
-                Built(p) => Some(p),
-                Declined(_) => None,
-            },
-        )
+        Ok(self
+            .carried_within(said, &label, system, held, scope)?
+            .built())
     }
 
     /// ( scope -> line ) for a line the record names: held among `facts`,

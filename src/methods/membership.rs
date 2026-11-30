@@ -520,10 +520,20 @@ fn stated_by<'f>(term: &Node, system: System, facts: &'f Facts) -> Option<&'f No
     facts.facts.iter().find(|f| {
         f.notation() == MEMBERSHIP
             && matches!(f.children.as_slice(), [held, set]
-                if set.notation() == NUMBER_SYSTEMS
-                    && same(held, term, facts.ctx)
-                    && System::of_sign(&set.text).is_some_and(|k| k.within(system)))
+                if same(held, term, facts.ctx)
+                    && stated_system(set).is_some_and(|k| k.within(system)))
     })
+}
+
+/// The number system a line saying a term is in `set` puts it in: the
+/// system `set` is, or the least one a range lies in, ℕ₀ of {0, …, b}
+/// (`citing::range_system`, `SYNTAX.md`). None for any other set.
+fn stated_system(set: &Node) -> Option<System> {
+    match set.notation() {
+        n if n == NUMBER_SYSTEMS => System::of_sign(&set.text),
+        n if n == INTEGER_RANGE => range_system(set),
+        _ => None,
+    }
 }
 
 /// The terms the equations among the facts put `term` beside: b of a = b

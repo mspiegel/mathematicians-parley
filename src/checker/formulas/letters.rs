@@ -816,17 +816,56 @@ pub fn check_contradicting(
     }
 }
 
+/// What a case that says it is the claim assumes, and the claim of its
+/// block, each read whole; None where either does not read, which
+/// `check_formulas` reports.
+struct ClaimedSides {
+    assumed: Node,
+    claim: Node,
+}
+
+fn claimed_sides(
+    thm: &Theorem,
+    owner: &Step,
+    case: &Opener,
+    known: &Known,
+) -> Option<ClaimedSides> {
+    Some(ClaimedSides {
+        assumed: known.whole(owner, &case.body(&thm.path))?,
+        claim: known.whole(owner, &owner.claim)?,
+    })
+}
+
+/// How each opener that stands for part of its block's claim meets that
+/// part, by the opener's line (`CheckedTheorem::opener_met`): an `assume`
+/// line of a `proof` block, as the page writes it, with what the claim
+/// supposes there (`peel`), and a case that says it is the claim with the
+/// claim. The opener is the first tree. An opener that does not meet its
+/// part has none, and the checks report it.
+pub fn opener_meetings(thm: &Theorem, known: &Known) -> IndexMap<usize, Meeting> {
+    let mut out = IndexMap::new();
+    for owner in &thm.steps {
+        for owed in block_owes(owner, known).unwrap_or_default() {
+            out.extend(owed.assumed_met);
+        }
+        for o in owner.openers.iter().filter(|o| o.is_claim) {
+            let met = claimed_sides(thm, owner, o, known)
+                .and_then(|s| known.alike_how(&s.assumed, &s.claim));
+            if let Some(met) = met {
+                out.insert(o.line, met);
+            }
+        }
+    }
+    out
+}
+
 /// A case that says it is the claim assumes what its block claims, and has
 /// no steps: there is nothing in it to show.
 pub fn check_claimed_cases(report: &mut Report, thm: &Theorem, known: &Known) {
     for owner in &thm.steps {
         for o in owner.openers.iter().filter(|o| o.is_claim) {
-            let assumed = known.whole(owner, &o.body(&thm.path));
-            let claim = known.whole(owner, &owner.claim);
-            let differ = match (&assumed, &claim) {
-                (Some(a), Some(c)) => !known.alike(a, c),
-                _ => false,
-            };
+            let differ = claimed_sides(thm, owner, o, known)
+                .is_some_and(|s| !known.alike(&s.assumed, &s.claim));
             if differ {
                 report.say(
                     &thm.path,

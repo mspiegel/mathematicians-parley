@@ -103,6 +103,12 @@ nowhere else on the citation's account.
   domain as the line that states it writes it, and where that stands.
   Metamath proves every hypothesis from its entry, and an entry that does
   not give its hypothesis is a gap in the build, never a search.
+  A membership a letter's introduction says once and a line the citation
+  names gives as well is placed on the one standing first on the page:
+  `N ∈ ℕ₀` on `let N ∈ ℕ₀` above a cited `N ∈ {0, …, N}`. A wider system
+  counts as given, `x ∈ ℚ` by `let x ∈ ℤ`; a narrower one does not, and a
+  bound a `let` implies, 1 ≤ k of `let k ∈ ℕ`, is not said once and stays
+  on the line that is cited.
   A hypothesis the citation's values make true is still placed where a line
   states it. Lean names that line as the item's argument. Each entry also
   says where the item writes the hypothesis (`Supplied::at`): its
@@ -208,7 +214,9 @@ nowhere else on the citation's account.
   counted among the sentence's parts joined by "and". Where the line implies
   the fact rather than writing it, `implied` names the rule
   (`citing::Implication`). The rules are a range's bound, `k ≤ n` of
-  `k ∈ {1, …, n}`; what ℕ or ℕ₀ says of a term, `n > 0` of `n ∈ ℕ`; a subset
+  `k ∈ {1, …, n}`; a range's number system, `k ∈ ℕ` of `k ∈ {1, …, n}`,
+  ℕ₀ from 0 and ℤ from anywhere, and every system holding it
+  (`RangeSystem`); what ℕ or ℕ₀ says of a term, `n > 0` of `n ∈ ℕ`; a subset
   written as a power-set membership; that a triangle's points are apart,
   P ≠ Q of `P, Q, R form a triangle` (`TriangleApart`, with which pair); and
   the others `implied_by` gives.
@@ -257,8 +265,11 @@ nowhere else on the citation's account.
   justification, how the lines it names give its fact (`Restated`):
   - `Stated`: a line states it, a sentence, a part of one, a "for all"
     read at a block's letter or what a line implies; `k ≥ 1: from K` finds
-    `K` saying `k ∈ ℕ`. With how the line meets it where not as written,
-    turned round or with identity elements dropped (`meeting`).
+    `K` saying `k ∈ ℕ`. With how the line meets the fact as the requires
+    line writes it, a define the lines cite read out where the two differ:
+    turned round, with identity elements dropped, or with a define read
+    (`meeting`); `a + 1 ≠ 0: from D1, 1` meets line 1's `0 ≠ e` turned, e
+    read as a + 1.
   - `UnderClaim`: a requires line of the claim's own "for all" letter that
     a line states under the claim's "for all", or as a part of its own "for
     all"'s body (`part`).
@@ -347,7 +358,11 @@ nowhere else on the citation's account.
   requires line whose reason is one, that takes its equation from a define by
   cases. `turned` says the define's name is on the claim's right side. Each condition holds, for the case it gives, or fails,
   for the cases after it, with where a line the step cites says so
-  (`FirstAt`). It also records how the case's value meets the claim's other
+  (`FirstAt`). With it, how that line's part as the page writes it meets
+  the condition (`PassedCondition::meeting`): `0 = b(k)` meets `b(k) = 0`
+  turned, and a failing condition's denial `0 ≠ b(k)` meets it turned
+  inside the "not". Metamath turns the line there before reading the case.
+  It also records how the case's value meets the claim's other
   side. The check that the step's claim is the define's value reads the
   step the same way (`value_given`). Lean puts each condition by
   `if_pos h` or `if_neg h`, h that line.
@@ -485,6 +500,13 @@ nowhere else on the citation's account.
   in what is owed (`Meeting::turns`), `[0]` of the `k = 1` in "k = 1 or
   k = n! + k" met with "1 = k or k = n! + k", and a backend turns it
   there. Lean closes the block by the one tactic that meeting gives.
+- `opener_met`: how each opener that stands for part of its block's claim
+  meets that part, by the opener's line (`formulas::opener_meetings`): a
+  `proof` block's `assume` line, as the page writes it, with what the claim
+  supposes there, and a case that says it is the claim with the claim.
+  `0 ≠ b` assumed where the claim supposes `b ≠ 0` is met turned, and
+  Metamath carries the claim's supposition to the block's by that meeting
+  before giving the block's proof back under it.
 - `ends_written_out`: for a theorem whose statement writes a define out,
   how the step ending the proof meets the conclusion as set.mm states it,
   with the defines written out (`sorts::statement_definitions`). It is

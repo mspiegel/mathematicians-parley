@@ -1091,20 +1091,30 @@ impl<'a> Elaborator<'a> {
                 .held(&facts, &assumed, &scope)?
                 .expect("the case just laid down");
             if assumed != claim {
-                // The claim written another way, `b = a` for `a = b`.
-                let alike = self.written_out_alike(
-                    &self.to_term(&assumed),
-                    &self.to_term(&claim),
+                // The claim written another way, `b = a` for `a = b`,
+                // carried as the record says the two met.
+                let Some(met) = self.checked.opener_met.get(&o.line).cloned() else {
+                    return Err(self.unreached(
+                        o.line,
+                        "a claimed case the record holds no meeting with the claim for",
+                    ));
+                };
+                let carried = self.met_carried(
+                    &assumed,
+                    proof,
+                    &claim,
+                    &met,
+                    Tree::First,
                     &scope,
                     &facts,
                 )?;
-                let Built(alike) = alike else {
+                let Some(carried) = carried else {
                     return Err(self.defect(
                         o.line,
                         "the case's assumption is not the block's claim",
                     ));
                 };
-                proof = pf!(self.b; scope, assumed, claim, proof, alike, "mpbid");
+                proof = carried;
             }
             block.parts.insert(
                 part,

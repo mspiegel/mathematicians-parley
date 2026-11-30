@@ -1573,7 +1573,7 @@ impl<'a> Elaborator<'a> {
 /// Where sentence `r` of `count` stands where they are joined by "and" left
 /// to right, `((a ∧ b) ∧ c)`: the side of each "and" taken to it. None
 /// where there is no sentence `r`.
-fn sentence_place(r: usize, count: usize) -> Option<Vec<usize>> {
+pub(in crate::elab) fn sentence_place(r: usize, count: usize) -> Option<Vec<usize>> {
     match (count, r + 1 == count) {
         (0, _) => None,
         (1, _) => (r == 0).then(Vec::new),

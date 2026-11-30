@@ -511,6 +511,43 @@ impl<'a> Proof<'a> {
                     )),
                 }
             }
+            // A system a range puts its member in: one Lean's type holds,
+            // `True`; ℕ₀ or ℕ, the bound Lean writes it as, `0 ≤ k` or `0 <
+            // k`, from the range's lower bound by the lemma
+            // `rules::RANGE_WITHIN` names for that bound.
+            Implication::RangeSystem { .. } if target.is_truth() => {
+                Route::Built(Printed::constant(
+                    "True.intro",
+                    super::super::doc::Source::Core,
+                    super::super::doc::LeanType::Prop,
+                ))
+            }
+            Implication::RangeSystem { lemma } => {
+                let system = match &target.kind {
+                    super::super::doc::TermKind::Infix { op, .. } if op.symbol == "≤" => {
+                        Some(rules::System::N0)
+                    }
+                    super::super::doc::TermKind::Infix { op, .. } if op.symbol == "<" => {
+                        Some(rules::System::N)
+                    }
+                    _ => None,
+                };
+                let row = system.and_then(|s| {
+                    rules::RANGE_WITHIN
+                        .iter()
+                        .find(|r| rules::System::of_label(r.system) == Some(s))
+                });
+                match row.and_then(|r| r.lean) {
+                    Some(lean) => Route::Built(range_bound(
+                        lean,
+                        "Finset.mem_Icc",
+                        found.proof.clone(),
+                    )),
+                    None => Route::no(format!(
+                        "the system {lemma} puts a range's member in, which Lean writes otherwise"
+                    )),
+                }
+            }
             Implication::RangeBound { lemma } => {
                 let says = match self.line_statement(found) {
                     Route::Built(s) => s,

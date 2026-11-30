@@ -195,18 +195,14 @@ impl<'a> Elaborator<'a> {
         if lookup(rules::WITHIN, system).is_none()
             && lookup(rules::IMPLIED, system).is_none()
         {
-            // A range is no number system, and a line saying a term is in
-            // one says its bounds and nothing past them (`SYNTAX.md`):
-            // `mun:range-integer` is how a page says its member is whole. A
-            // sum's index is in its range as the sum runs over it, and is a
-            // whole number there (`elfznn0`), as a family's values are read.
+            // A line saying a term is in a range says its bounds, and puts
+            // it in the least number system the range lies in, ℕ₀ of {0, …,
+            // b} by `elfznn0`, and every system holding that one
+            // (`SYNTAX.md`, `rules::RANGE_WITHIN`).
             for (_page, lemma) in rules::RANGE_BOUNDS {
                 if let Some(made) = self.lemma_step(lemma, &node) {
                     bounds.push((self.rpn(&made.reached), vec![made]));
                 }
-            }
-            if self.in_family == 0 {
-                return bounds;
             }
             let where_ = &node.children()[1];
             if where_.variable().is_some()
@@ -365,7 +361,10 @@ impl<'a> Elaborator<'a> {
                 }
                 at = after;
             }
-            self.know(&out, claim, held);
+            // A fact two chains reach is kept as the first reaches it: a
+            // range's bound by its own lemma, 1 ≤ k of k ∈ {1, …, n} by
+            // `elfzle1`, not through the system the range puts k in.
+            self.know_default(&out, claim, held);
         }
         Ok(out)
     }

@@ -3,6 +3,7 @@
 use std::{iter, slice};
 
 use super::*;
+use crate::checker::library::Said;
 use crate::checker::record::{
     AppliedDomain, Applies, BinderLetter, Cited, ConclusionDomains, DomainSaid,
     MetTrees, RecursionStep, StatedSupply,
@@ -1852,9 +1853,22 @@ pub(super) fn introduced_placed(
     lets.into_iter().find_map(|r| {
         let stated = scope.get(r.as_str())?;
         let says = known.says(stated, &defined);
-        let s = says.iter().find(|s| known.alike(&s.cited, fact))?;
+        let s = says
+            .iter()
+            .filter(|s| !range_system_implied(s))
+            .find(|s| known.alike(&s.cited, fact))?;
         placed(&r, s, &says, known.sentence_count(stated))
     })
+}
+
+/// Whether `said` is the system a range puts its letter in, implied by the
+/// range: said once where the range's `let` introduces the letter, and read
+/// as the letter's own (`SYNTAX.md`, a letter introduced in a range).
+fn range_system_implied(said: &Said) -> bool {
+    matches!(
+        said.implied,
+        Some(i) if matches!(i.rule, citing::Implication::RangeSystem { .. })
+    )
 }
 
 /// Each type the item named asks of a function `at` defines

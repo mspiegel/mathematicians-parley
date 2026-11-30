@@ -594,6 +594,10 @@ pub enum Implication {
     /// A bound of a range, `a ≤ x` or `x ≤ b` of `x ∈ {a, …, b}`, by the
     /// lemma (`rules::RANGE_BOUNDS`).
     RangeBound { lemma: &'static str },
+    /// The number system a range puts its member in, `x ∈ ℕ₀` of `x ∈ {0,
+    /// …, b}`: ℕ from 1, ℕ₀ from 0 and ℤ from anywhere, by the row's lemma
+    /// (`rules::RANGE_WITHIN`).
+    RangeSystem { lemma: &'static str },
     /// A membership of a wider number system, `x ∈ ℝ` of `x ∈ ℤ`.
     WiderSystem,
     /// What a membership of a number system says of its term, `x > 0` of
@@ -628,6 +632,19 @@ fn function_type_of(fact: &Node, g: &Grammar) -> Option<(Node, &'static str)> {
     Some((node, lemma))
 }
 
+/// `term ∈ S`, S the number system the page writes `sign`: a membership is
+/// `x ∈ S` with the number system at S, read as the system that fills it
+/// whatever the page's S is.
+fn membership_in(term: &Node, sign: &'static str, env: Env, sorts: &Sorts) -> Node {
+    let mut local = sorts.clone();
+    local.insert("x".into(), Sort::of("number"));
+    let set = template(sign, env, &local);
+    let mut systems = local.clone();
+    systems.insert("S".into(), set.sort.clone());
+    let put = Binding::from([(Symbol::of("x"), term.clone()), (Symbol::of("S"), set)]);
+    substitute_apart_by(&template("x ∈ S", env, &systems), &put, &env.g.binders())
+}
+
 /// `implied_facts`, each with the rule that gives it.
 pub fn implied_by(fact: &Node, env: Env, sorts: &Sorts) -> Vec<(Node, Implication)> {
     if let Some((typed, lemma)) = function_type_of(fact, env.g) {
@@ -658,10 +675,23 @@ pub fn implied_by(fact: &Node, env: Env, sorts: &Sorts) -> Vec<(Node, Implicatio
         && both
         && fact.children[1].notation() == INTEGER_RANGE
     {
-        return range_bounds(fact, env, sorts)
+        let mut said: Vec<(Node, Implication)> = range_bounds(fact, env, sorts)
             .into_iter()
             .map(|(bound, lemma)| (bound, Implication::RangeBound { lemma }))
             .collect();
+        // The least system the range lies in, and every one holding it, as
+        // a line saying that system says them (`WiderSystem`).
+        if let Some(row) = super::once::range_row(&fact.children[1]) {
+            let least = rules::System::of_label(row.system);
+            for (sign, label) in rules::SYSTEM_OF {
+                let wider = rules::System::of_label(label);
+                if wider.is_some() && rules::System::maybe_within(least, wider) {
+                    let member = membership_in(&fact.children[0], sign, env, sorts);
+                    said.push((member, Implication::RangeSystem { lemma: row.lemma }));
+                }
+            }
+        }
+        return said;
     }
     if fact.notation() != MEMBERSHIP
         || !both
@@ -674,8 +704,7 @@ pub fn implied_by(fact: &Node, env: Env, sorts: &Sorts) -> Vec<(Node, Implicatio
     let mut local = sorts.clone();
     local.insert("x".into(), Sort::of("number"));
     let binders = env.g.binders();
-    // Each says one thing of x, `x ∈ ℝ` or `x ≥ 0`: a membership is `x ∈ S`
-    // with the number system at S.
+    // Each says one thing of x, `x ∈ ℝ` or `x ≥ 0`.
     let mut said: Vec<(Node, Implication)> = rules::SYSTEM_OF
         .iter()
         .filter(|(_, big)| {
@@ -683,18 +712,10 @@ pub fn implied_by(fact: &Node, env: Env, sorts: &Sorts) -> Vec<(Node, Implicatio
             big.is_some() && big != system && rules::System::maybe_within(system, big)
         })
         .map(|(sign, _)| {
-            // S is read as the number system that fills it, whatever the
-            // page's S is.
-            let set = template(sign, env, &local);
-            let mut systems = local.clone();
-            systems.insert("S".into(), set.sort.clone());
-            let put = Binding::from([
-                (Symbol::of("x"), term.clone()),
-                (Symbol::of("S"), set),
-            ]);
-            let wider =
-                substitute_apart_by(&template("x ∈ S", env, &systems), &put, &binders);
-            (wider, Implication::WiderSystem)
+            (
+                membership_in(&term, sign, env, sorts),
+                Implication::WiderSystem,
+            )
         })
         .collect();
     let put = Binding::from([(Symbol::of("x"), term)]);

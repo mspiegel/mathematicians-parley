@@ -148,8 +148,8 @@ theorem euler (n : ℤ) (hH1 : 0 < n) (a : ℤ) (hH3 : (Int.gcd a n : ℤ) = 1) 
     -- 11.4. substitute f(r) = (r·a) mod n (line 11.3) into line 11.2
     exact Eq.subst (motive := (fun t : ℤ => r * a ≡ t [ZMOD n])) s11_3.symm s11_2
   -- 12. thm:product-congruent X := S, from 4, 5, 11
-  have r158_1 : Set.MapsTo f S S := by exact s8
-  have s12 : (∏ᶠ r ∈ S, (r * a : ℤ)) ≡ (∏ᶠ r ∈ S, (f r : ℤ)) [ZMOD n] := by exact (Parley.Items.Stdlib.Divisibility.thm_product_congruent (f := f) (X := S) s5 s4 (c := a) (n := n) hH1 s11 r158_1)
+  have r156_1 : Set.MapsTo f S S := by exact s8
+  have s12 : (∏ᶠ r ∈ S, (r * a : ℤ)) ≡ (∏ᶠ r ∈ S, (f r : ℤ)) [ZMOD n] := by exact (Parley.Items.Stdlib.Divisibility.thm_product_congruent (f := f) (X := S) s5 s4 (c := a) (n := n) hH1 s11 r156_1)
   -- 13. def:φ, from D1
   have s13 : (Nat.totient n.toNat : ℤ) = (S.ncard : ℤ) := by
     simp only [hD1] at ⊢
@@ -174,19 +174,19 @@ theorem euler (n : ℤ) (hH1 : 0 < n) (a : ℤ) (hH3 : (Int.gcd a n : ℤ) = 1) 
   -- 18. thm:product-coprime, from 4, 5, 17
   have s18 : (Int.gcd (∏ᶠ r ∈ S, (r : ℤ)) n : ℤ) = 1 := by exact (Parley.Items.Stdlib.Divisibility.thm_product_coprime (X := S) s5 s4 (n := n) hH1 s17)
   -- 19. def:congruent-mod, from 16
-  have r182_1 : 0 < (Nat.totient n.toNat : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_phi_natural (n := n) hH1)
+  have r180_1 : 0 < (Nat.totient n.toNat : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_phi_natural (n := n) hH1)
   have s19 : n ∣ a ^ Nat.totient n.toNat * (∏ᶠ r ∈ S, (r : ℤ)) - (∏ᶠ r ∈ S, (r : ℤ)) := by exact ((Parley.Items.Stdlib.Divisibility.def_congruent_mod (n := n) (a := a ^ Nat.totient n.toNat * (∏ᶠ r ∈ S, (r : ℤ))) (b := ∏ᶠ r ∈ S, (r : ℤ)))).mp s16
   -- 20. substitute
-  have r187_1 : 0 < (Nat.totient n.toNat : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_phi_natural (n := n) hH1)
+  have r185_1 : 0 < (Nat.totient n.toNat : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_phi_natural (n := n) hH1)
   have s20 : n ∣ (a ^ Nat.totient n.toNat - 1) * (∏ᶠ r ∈ S, (r : ℤ)) := by
     have c1 : a ^ Nat.totient n.toNat * (∏ᶠ r ∈ S, (r : ℤ)) - (∏ᶠ r ∈ S, (r : ℤ)) = (a ^ Nat.totient n.toNat - 1) * (∏ᶠ r ∈ S, (r : ℤ)) := by ring1
     have row1 : n ∣ (a ^ Nat.totient n.toNat - 1) * (∏ᶠ r ∈ S, (r : ℤ)) := Eq.subst (motive := (fun t : ℤ => n ∣ t)) c1 s19
     exact row1
   -- 21. thm:coprime-divides c := ∏(r ∈ S) r, from 18, 20
-  have r194_2 : 0 < (Nat.totient n.toNat : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_phi_natural (n := n) hH1)
+  have r192_2 : 0 < (Nat.totient n.toNat : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_phi_natural (n := n) hH1)
   have s21 : n ∣ a ^ Nat.totient n.toNat - 1 := by exact (Parley.Items.Stdlib.Divisibility.thm_coprime_divides (x := a ^ Nat.totient n.toNat - 1) (c := ∏ᶠ r ∈ S, (r : ℤ)) (n := n) hH1 s20 s18)
   -- 22. def:congruent-mod, from 21
-  have r199_1 : 0 < (Nat.totient n.toNat : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_phi_natural (n := n) hH1)
+  have r197_1 : 0 < (Nat.totient n.toNat : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_phi_natural (n := n) hH1)
   exact ((Parley.Items.Stdlib.Divisibility.def_congruent_mod (n := n) (a := a ^ Nat.totient n.toNat) (b := (1 : ℤ)))).mpr s21
 
 end Parley.Proofs.Wiedijk.Euler.Euler

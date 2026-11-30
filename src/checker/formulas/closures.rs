@@ -8,7 +8,7 @@ use crate::checker::library;
 use crate::checker::record::{DefineSide, Facing, PassedCondition, TakenCase};
 use crate::corpus::proof;
 use crate::matching;
-use crate::matching::{Defined, Definitions};
+use crate::matching::{Defined, Definitions, Tree};
 use crate::methods::pairs::Coordinate;
 use crate::methods::surds::Verdict as Surd;
 use crate::methods::{field, pairs};
@@ -1306,6 +1306,8 @@ pub(super) enum Case {
 pub(super) struct Passed {
     pub(super) holds: bool,
     pub(super) fact: Node,
+    /// The condition as the define writes it, at the step's values.
+    pub(super) condition: Node,
 }
 
 /// A condition is said where a fact is it, or denies it, as one formula
@@ -1328,6 +1330,7 @@ pub(super) fn case_taken(
             passed.push(Passed {
                 holds: true,
                 fact: f.clone(),
+                condition,
             });
             return Case::Value { value, passed };
         }
@@ -1339,6 +1342,7 @@ pub(super) fn case_taken(
             passed.push(Passed {
                 holds: false,
                 fact: f.clone(),
+                condition,
             });
             node = rest;
             continue;
@@ -2023,11 +2027,30 @@ fn placed_conditions(
 ) -> Vec<PassedCondition> {
     passed
         .iter()
-        .map(|p| PassedCondition {
-            holds: p.holds,
-            said_by: fact_placed(step, &p.fact, known),
+        .map(|p| {
+            let met = fact_met(step, &p.fact, known);
+            PassedCondition {
+                holds: p.holds,
+                said_by: met.as_ref().map(|m| m.at.clone()),
+                meeting: met.and_then(|m| condition_met(p, &m.written, known)),
+            }
         })
         .collect()
+}
+
+/// How a line's part as the page writes it, `written`, meets the condition
+/// `passed` passes, `written` the first tree: the condition itself where it
+/// holds, and what a denial denies where it fails, `0 = b(k)` of
+/// `¬(0 = b(k))` for the condition `b(k) = 0`. None where the two meet only
+/// with the citation's defines written out.
+fn condition_met(passed: &Passed, written: &Node, known: &Known) -> Option<Meeting> {
+    if passed.holds {
+        return known.alike_how(written, &passed.condition);
+    }
+    let denied = written.children.first()?;
+    known
+        .alike_how(denied, &passed.condition)
+        .map(|m| m.within(Tree::First, 0))
 }
 
 /// Where in a line the step cites the fact stands, the first line that says
@@ -2038,12 +2061,29 @@ pub(in crate::checker) fn fact_placed(
     fact: &Node,
     known: &Known,
 ) -> Option<FirstAt> {
+    fact_met(step, fact, known).map(|m| m.at)
+}
+
+/// Where a fact stands in a line the step cites, and the line's part there
+/// as the page writes it (`fact_met`).
+struct FactMet {
+    at: FirstAt,
+    written: Node,
+}
+
+/// `fact_placed`, with the line's part as the page writes it.
+fn fact_met(step: &Step, fact: &Node, known: &Known) -> Option<FactMet> {
     let scope = known.scope(step);
     let defined = known.citing_step(step);
     step.just.refs.iter().find_map(|r| {
         let stated = scope.get(r)?;
         let says = known.says(stated, &defined);
         let s = says.iter().find(|s| known.alike(&s.cited, fact))?;
-        super::super::citations::placed(r, s, &says, known.sentence_count(stated))
+        let at =
+            super::super::citations::placed(r, s, &says, known.sentence_count(stated))?;
+        Some(FactMet {
+            at,
+            written: s.written.clone(),
+        })
     })
 }

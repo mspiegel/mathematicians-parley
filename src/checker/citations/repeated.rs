@@ -53,8 +53,15 @@ pub fn check_repeated(
             let mut uncited = lighter.clone();
             uncited.just.refs.clear();
             let bounded = bound_below(step, i, &said, known);
+            // A calculation's citations are its links', each in hand at its
+            // own link only: a requires line may serve a link that does not
+            // cite the line saying its fact, `a·f(a) ∈ ℤ` for a link `≡
+            // a·f(a) (mod p)  5.7` where another link cites the line saying
+            // f(a) ∈ {2, …, p − 2}.
+            let calculation = !chain_links(&step.just, &thm.path).is_empty();
             let repeated = (says(&known.read_out_parts(&uncited, library)) && !bounded)
-                || (says(&known.read_out_parts(&lighter, library))
+                || (!calculation
+                    && says(&known.read_out_parts(&lighter, library))
                     && !bounded
                     && !needed_below(step, i, &said, known, library));
             if repeated {

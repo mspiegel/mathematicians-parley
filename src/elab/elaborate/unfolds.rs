@@ -1100,22 +1100,7 @@ impl<'a> Elaborator<'a> {
                 let Some(proof) = self.named_line(step, &line, scope, facts)? else {
                     return Ok(None);
                 };
-                // The line puts the term in a number system, one token, read
-                // as `said` there and carried up to `system`.
-                let stated_set = self.rpn(&self.to_term(&line).children()[1]);
-                let Some(label) = stated_set.alone().map(String::from) else {
-                    return Ok(None);
-                };
-                let one = Facts::new();
-                self.know(&one, line, proof);
-                let Some(held) =
-                    self.held(&one, &t!(&said, &stated_set, "wcel"), scope)?
-                else {
-                    return Ok(None);
-                };
-                Ok(self
-                    .carried_within(&said, &label, &set, held, scope)?
-                    .built())
+                self.held_as_stated(&said, line, proof, &set, scope, facts)
             }
             Shown::Beside {
                 equation,
@@ -2553,6 +2538,7 @@ impl<'a> Elaborator<'a> {
             }
             Implication::OtherForm { .. }
             | Implication::RangeBound { .. }
+            | Implication::RangeSystem { .. }
             | Implication::WiderSystem
             | Implication::SystemFact { .. } => {
                 let more = Facts::new();

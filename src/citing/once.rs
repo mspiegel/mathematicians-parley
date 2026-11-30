@@ -109,6 +109,12 @@ pub fn closed_interval(set: &Node) -> Option<(&Node, System)> {
 /// ℕ from 1, ℕ₀ from 0, and ℤ from anywhere (`rules::RANGE_WITHIN`, which
 /// the elaborator reads as well).
 pub fn range_system(range: &Node) -> Option<System> {
+    range_row(range).and_then(|row| System::of_label(row.system))
+}
+
+/// The row of `rules::RANGE_WITHIN` putting the members of a range {a, …,
+/// b} in its least number system, with set.mm's lemma for it.
+pub fn range_row(range: &Node) -> Option<&'static rules::RangeWithin> {
     let start = range.children.first()?;
     let begins = (start.notation() == NUMERAL)
         .then(|| {
@@ -122,7 +128,6 @@ pub fn range_system(range: &Node) -> Option<System> {
     rules::RANGE_WITHIN
         .iter()
         .find(|row| row.first.is_none() || row.first == begins)
-        .and_then(|row| System::of_label(row.system))
 }
 
 /// The memberships the page says once of the terms `parts` names, in every

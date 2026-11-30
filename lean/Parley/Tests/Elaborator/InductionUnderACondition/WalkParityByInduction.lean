@@ -215,7 +215,7 @@ theorem walk_parity_by_induction {α β : Type*} [Nonempty α] [Nonempty β] (V 
   have s2a : 0 ≤ k := by exact (((Parley.Items.Stdlib.Sums.def_range0 (k := k) (n := n) hH2)).mp hH6).1
   have s2b : k ≤ n := by exact (((Parley.Items.Stdlib.Sums.def_range0 (k := k) (n := n) hH2)).mp hH6).2
   -- 3. instantiate j := k in line 1, from 2
-  have s3 : ∀ y ∈ V \ ({v (0 : ℤ)} : Set α), Odd ({i ∈ (Set.Icc (1 : ℤ) k : Set ℤ) | y ∈ G (e i)}.ncard : ℤ) ↔ y = v k := by exact (s1 k s2a s2b)
+  have s3 : ∀ y ∈ V \ ({v (0 : ℤ)} : Set α), Odd ({i ∈ (Set.Icc (1 : ℤ) k : Set ℤ) | y ∈ G (e i)}.ncard : ℤ) ↔ y = v k := by exact (s1 k (le_trans (by norm_num) (Finset.mem_Icc.mp hH6).1) s2b)
   -- 4. instantiate y := x in line 3, from H7
   exact (s3 x hH7)
 

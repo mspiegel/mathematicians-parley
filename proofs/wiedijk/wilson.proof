@@ -38,7 +38,6 @@ import mundane theorem    stdlib/sums/product-first
 import definition         stdlib/sums/range-between
 import mundane theorem    stdlib/sums/range-inside
 import mundane theorem    stdlib/sums/range-from-bounds
-import mundane theorem    stdlib/sums/range-integer
 import mundane theorem    stdlib/sums/range-finite
 import mundane theorem    stdlib/sums/range-in-integers
 import definition         stdlib/sets/set-builder
@@ -362,7 +361,7 @@ let f(a) = (a^(p − 2)) mod p, for a ∈ {2, …, p − 2}                   (D
           let a ∈ {2, …, p − 2}                                       (K3)
 
           5.6.1.  f(a) ∈ ℤ
-                  mun:range-integer, from 5.5
+                  membership, from 5.5
 
     5.7.  For all a ∈ {2, …, p − 2}, a·f(a) ≡ 1 (mod p).
           proof
@@ -523,7 +522,7 @@ let f(a) = (a^(p − 2)) mod p, for a ∈ {2, …, p − 2}                   (D
                             restate 5.9, contradicting 5.13.4.5
 
           5.13.5. 0 < f(a)
-                  inequalities, from 5.5, 5.6, 5.13.2
+                  inequalities, from 5.5, 5.13.2
 
           5.13.6. f(a) ∈ ℕ
                   mun:pos-int-nat m := f(a), from 5.6, 5.13.5
@@ -539,7 +538,6 @@ let f(a) = (a^(p − 2)) mod p, for a ∈ {2, …, p − 2}                   (D
 
           5.13.10. f(a) < p − 1
                   inequalities, from 5.5, 5.13.4
-                  requires f(a) ∈ ℤ: from 5.6
 
           5.13.11. f(a) + 1 ≤ p − 1
                   mun:integer-step m := f(a), n := p − 1, from 5.6, 5.13.10
@@ -589,7 +587,7 @@ let f(a) = (a^(p − 2)) mod p, for a ∈ {2, …, p − 2}                   (D
                   instantiate a := f(a) in line 5.5, from 5.13
 
           5.15.2. f(f(a)) ∈ ℤ
-                  mun:range-integer, from 5.15.1
+                  membership, from 5.15.1
 
           5.15.3. f(f(a))·f(a) = f(a)·f(f(a))
                   algebra, from 5.6, 5.15.2

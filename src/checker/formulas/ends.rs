@@ -20,6 +20,20 @@ pub(in crate::checker) struct Owed {
     /// line makes of it (`after_by`).
     pub(in crate::checker) ends: Ends,
     pub(super) called: String,
+    /// How each `assume` line the part's `proof` block takes off its claim
+    /// meets what the claim supposes there, by the line's number
+    /// (`peel`); empty for a part that peels nothing.
+    pub(in crate::checker) assumed_met: IndexMap<usize, Meeting>,
+}
+
+/// What a `proof` block owes once its openers are taken off its claim
+/// (`peel`), with how each `assume` line met what the claim supposes.
+pub(super) struct Peeled {
+    /// The claim with each opener's layer taken off.
+    pub(super) rest: Node,
+    /// How each `assume` line, as the page writes it (the first tree), met
+    /// what the claim supposes there (the second), by the line's number.
+    pub(super) assumed_met: IndexMap<usize, Meeting>,
 }
 
 /// What the last step of a part ends on.
@@ -39,6 +53,7 @@ impl Owed {
             ends: Ends::Claim(claim.clone()),
             claim,
             called,
+            assumed_met: IndexMap::new(),
         }
     }
 }
@@ -126,12 +141,15 @@ pub(in crate::checker) fn block_owes_read(
         (Some(Method::Proof), [one]) => {
             let called = owner.called();
             let own = owner.opening(None).own;
-            let rest = peel(&called, &own, one, known)?;
-            vec![Owed::new(
-                None,
-                vec![rest],
-                format!("the proof block of {called}"),
-            )]
+            let peeled = peel(&called, &own, one, known)?;
+            vec![Owed {
+                assumed_met: peeled.assumed_met,
+                ..Owed::new(
+                    None,
+                    vec![peeled.rest],
+                    format!("the proof block of {called}"),
+                )
+            }]
         }
         // Each direction ends on the side of "A ↔ B" the other assumes; a
         // claim of another shape is `check_both_directions`'s to report.
@@ -591,9 +609,10 @@ pub(super) fn peel(
     opens: &[&Opener],
     claim: &Node,
     known: &Known,
-) -> Checked<Node> {
+) -> Checked<Peeled> {
     let path = &known.thm.path;
     let mut rest = claim.clone();
+    let mut assumed_met = IndexMap::new();
     for o in opens {
         rest = match (o.kind, rest.notation()) {
             (Intro::Let, FOR_ALL) if rest.children.len() == 3 => {
@@ -633,7 +652,7 @@ pub(super) fn peel(
                     Some(whole) => whole,
                     None => known.parse(&body.formula()?)?,
                 };
-                if !known.alike(&assumed, &rest.children[0]) {
+                let Some(meeting) = known.alike_how(&assumed, &rest.children[0]) else {
                     return Err(Problem::new(
                         path,
                         o.line,
@@ -643,7 +662,8 @@ pub(super) fn peel(
                             known.print(&rest.children[0])
                         ),
                     ));
-                }
+                };
+                assumed_met.insert(o.line, meeting);
                 rest.children[1].clone()
             }
             (Intro::Let, _) => {
@@ -666,7 +686,7 @@ pub(super) fn peel(
             }
         };
     }
-    Ok(rest)
+    Ok(Peeled { rest, assumed_met })
 }
 
 /// What a part owes, with what its `by` line makes of it (`Owed::ends`):
@@ -678,9 +698,12 @@ pub(super) fn after_by(owner: &Step, owed: Owed, known: &Known) -> Checked<Owed>
         return Ok(owed);
     };
     let called = owner.part_called(owed.part);
-    let ends = match (by.method, owed.claim.as_slice()) {
-        (Method::Contradiction, _) => Ends::Contradiction,
-        (_, [one]) => Ends::Claim(vec![peel(&called, &opening.inner, one, known)?]),
+    let (ends, assumed_met) = match (by.method, owed.claim.as_slice()) {
+        (Method::Contradiction, _) => (Ends::Contradiction, IndexMap::new()),
+        (_, [one]) => {
+            let peeled = peel(&called, &opening.inner, one, known)?;
+            (Ends::Claim(vec![peeled.rest]), peeled.assumed_met)
+        }
         (_, many) => {
             return Err(Problem::new(
                 &known.thm.path,
@@ -692,6 +715,8 @@ pub(super) fn after_by(owner: &Step, owed: Owed, known: &Known) -> Checked<Owed>
             ))
         }
     };
+    let mut owed = owed;
+    owed.assumed_met.extend(assumed_met);
     Ok(Owed { ends, ..owed })
 }
 

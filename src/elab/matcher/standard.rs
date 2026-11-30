@@ -27,8 +27,13 @@ fn turned_at(term: &Term, place: &[usize]) -> Option<Term> {
             _ => None,
         };
     };
+    // The page's "not" over an equation set.mm spells `wne`, `x ≠ y`: its
+    // sides are the equation's.
+    if let (Some("wne"), 0, [], [l, r]) = (term.label(), step, rest, kids) {
+        return Some(term.with_children(vec![r.clone(), l.clone()]));
+    }
     let child = match (term.label(), step) {
-        (Some("wral" | "wrex"), 2) | (Some("wal" | "wex"), 1) => 0,
+        (Some("wral" | "wrex"), 2) | (Some("wal" | "wex"), 1) | (Some("wn"), 0) => 0,
         (Some("wi" | "wa" | "wo" | "wb"), k) if k < kids.len() => k,
         _ => return None,
     };

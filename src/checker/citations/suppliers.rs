@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use super::*;
 use crate::checker::record::{MetTrees, StatedAt};
-use crate::citing::SaidOnceFact;
+use crate::citing::{Implication, SaidOnceFact};
 use crate::formula::ByShape;
 use crate::matching::{expand, Meeting, Reading, Unfolds};
 use crate::notations::FUNCTIONS_FROM;
@@ -354,15 +354,23 @@ impl<'a> Suppliers<'a> {
                 library,
             )
         });
+        let once = || said_once_at(self.step, self.item, fact, unfolds, known, library);
+        // A membership both a line the step cites and a letter's
+        // introduction give is taken from the one standing first on the
+        // page.
         if let Some(at) = line {
+            let introduced = once()
+                .filter(|o| said_once_membership(fact, o))
+                .filter(|o| stands_before(known, self.step, o, &at));
+            if let Some(introduced) = introduced {
+                return Some(SuppliedBy::SaidOnce(introduced));
+            }
             return Some(SuppliedBy::Line(at));
         }
         if let Some(by) = self.in_requires(fact) {
             return Some(by);
         }
-        if let Some(line) =
-            said_once_at(self.step, self.item, fact, unfolds, known, library)
-        {
+        if let Some(line) = once() {
             return Some(SuppliedBy::SaidOnce(line));
         }
         // A membership the said-once walk gives, for its reason. Of those
@@ -1097,5 +1105,29 @@ pub fn check_conclusion(
             };
             report.say(&thm.path, just.line, said);
         }
+    }
+}
+
+/// Whether `fact`, where its introduction `at` gives it, is a membership the
+/// page says once there (`SYNTAX.md`, a membership is said once): the
+/// letter's in the set its line names, or in a number system holding that
+/// one, the system a range puts it in among them. A bound or another fact a
+/// `let` implies, 1 ≤ k of `let k ∈ ℕ`, is not, and is cited.
+fn said_once_membership(fact: &Node, at: &FirstAt) -> bool {
+    fact.notation() == MEMBERSHIP
+        && matches!(
+            at.implied,
+            None | Some(Implication::WiderSystem | Implication::RangeSystem { .. })
+        )
+}
+
+/// Whether the line `a` places a fact on stands above the line `b` does, on
+/// the page of `step`'s theorem; false where either is not found.
+fn stands_before(known: &Known, step: &Step, a: &FirstAt, b: &FirstAt) -> bool {
+    let scope = known.scope(step);
+    let page = |at: &FirstAt| scope.get(&at.line).and_then(|s| s.line());
+    match (page(a), page(b)) {
+        (Some(a), Some(b)) => a < b,
+        _ => false,
     }
 }

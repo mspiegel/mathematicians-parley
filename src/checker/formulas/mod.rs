@@ -89,7 +89,8 @@ use self::letters::*;
 pub use self::letters::{
     assumed_meetings, check_both_directions, check_claimed_cases, check_contradicting,
     check_contradiction, check_impossible, check_letters_introduced,
-    check_statement_names, check_structure_parts, contradictions, suppositions,
+    check_statement_names, check_structure_parts, contradictions, opener_meetings,
+    suppositions,
 };
 pub(super) use self::relations::define_equation;
 use self::relations::*;
