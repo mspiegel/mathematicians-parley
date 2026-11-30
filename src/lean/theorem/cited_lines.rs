@@ -773,25 +773,25 @@ impl<'a> Proof<'a> {
         )
     }
 
-    /// A part of a cited item's sentence at the citation's values, written as
-    /// the step's lines are: the values put into its tree, a function or
-    /// property given as a value applied where the sentence applies it, by
-    /// the theorem's writer, in the calculation's type where it is a row of
-    /// one. None where the writer cannot write it.
-    pub(super) fn written_at_values(
-        &self,
-        part: &Node,
-        binding: &Binding,
-    ) -> Option<Printed> {
-        let at_values = self.at_values(part, binding);
+    /// A part of a cited item's sentence at the citation's values, as the
+    /// checker read it there (`Cited::given`), written as the step's lines
+    /// are (`written_tree`) with each notation in its standard spelling
+    /// (`matching::standard`), as Lean's statement of the item is. None
+    /// where the writer cannot write it.
+    pub(super) fn written_standard(&self, tree: &Node) -> Option<Printed> {
+        self.written_tree(&matching::standard(tree, self.sources.ctx))
+    }
+
+    /// A tree written as the step's lines are, in the calculation's type
+    /// where it is a row of one: a part of a cited item or line at the
+    /// citation's values, as the checker read it there. None where the
+    /// writer cannot write it.
+    pub(super) fn written_tree(&self, tree: &Node) -> Option<Printed> {
         match self.worked_in.get() {
-            Some(at)
-                if at_values.notation() == EQUALITY
-                    || at_values.notation() == ORDER =>
-            {
-                self.writer.closed_formula(&at_values, at).built()
+            Some(at) if tree.notation() == EQUALITY || tree.notation() == ORDER => {
+                self.writer.closed_formula(tree, at).built()
             }
-            _ => self.writer.formula(&at_values).built(),
+            _ => self.writer.formula(tree).built(),
         }
     }
 

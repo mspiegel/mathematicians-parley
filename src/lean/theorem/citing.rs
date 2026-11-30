@@ -2601,17 +2601,19 @@ impl<'a> Proof<'a> {
         // spelt otherwise than Lean's statement of that part, which
         // the reading of the item then reads as it
         // (`spelling::read_as_written`).
+        // What the reading gives at the values is the checker's
+        // (`Cited::given`); the part of its "and" the step takes is Lean's
+        // path through it.
         let given = match way {
-            Way::AsWritten => Some(&sentence.says),
-            Way::Forward => node_consequent(&sentence.says),
+            Way::AsWritten | Way::Forward => cited.given.get(k).cloned().flatten(),
             Way::Backward => None,
         };
-        let as_written = match (given, &path) {
+        let as_written = match (&given, &path) {
             (Some(given), Some(path)) => node_along(given, path, &self.writer),
-            (given, None) => given,
+            (given, None) => given.as_ref(),
             (None, Some(_)) => None,
         }
-        .and_then(|part| self.written_at_values(part, &cited.binding));
+        .and_then(|part| self.written_standard(part));
         // Where the two are one statement (`one_statement`), the writer's
         // copy, whose terms carry the types Lean's statement of an item over
         // any ring leaves to Lean, is what the closer compares with the
@@ -2755,11 +2757,15 @@ impl<'a> Proof<'a> {
         if as_claimed && !by_to_nat {
             return Route::Built(doc::Proof::Term(mpr));
         }
-        // The definition's left side at the citation's values, as the
-        // step's lines write it, read from the reading and met with
-        // the claim, as a sentence read forwards is.
-        let written = node_antecedent(&sentence.says)
-            .and_then(|part| self.written_at_values(part, &cited.binding));
+        // The definition's left side at the citation's values, which the
+        // backwards reading gives (`Cited::given`), as the step's lines
+        // write it, met with the claim as a sentence read forwards is.
+        let written = cited
+            .given
+            .get(k)
+            .cloned()
+            .flatten()
+            .and_then(|left| self.written_standard(&left));
         let read = match (&written, &left, claim_lean) {
             (Some(written), Some(left), Some(claim)) if !by_to_nat => {
                 let said = match one_statement(written, left) {

@@ -25,6 +25,8 @@ const DEFINE_IN_INEQUALITIES: &str =
 const CUBIC: &str = "proofs/wiedijk/cubic/cubic";
 const SQUARE_BELOW_ROOT: &str = "proofs/hammack/positive-number-with-square-below-root/positive-number-with-square-below-root";
 const PATH_TWO_ODD_ENDS: &str = "tests/notations/graphs/a-path-has-two-odd-ends";
+const IDENTITY_PLUS_TWO: &str =
+    "proofs/hammack/identity-plus-two-limit/identity-plus-two-limit";
 
 /// The checker's records of these theorems, as the build reads them.
 fn read(names: &[&str]) -> CheckedCorpus {
@@ -123,15 +125,40 @@ fn a_later_part_of_an_and_knows_what_the_earlier_bounds() {
     let read = read(&[SQUARE_BELOW_ROOT]);
     let record = &read.theorems[SQUARE_BELOW_ROOT];
     // The conclusion's "x > 0 and x² < √x": x ≥ 0 for the √x.
-    let x_bounded = record.statement_part_bounds.iter().any(|(before, said)| {
-        before.len() == 1
-            && before[0].0.shape() == "order:>(name:x, numeral:0)"
-            && said
-                .terms
-                .iter()
-                .any(|b| b.term.shape() == "name:x" && b.least == 0)
-    });
+    let x_bounded = record
+        .statement_part_bounds
+        .before
+        .iter()
+        .any(|(before, said)| {
+            before.len() == 1
+                && before[0].0.shape() == "order:>(name:x, numeral:0)"
+                && said
+                    .terms
+                    .iter()
+                    .any(|b| b.term.shape() == "name:x" && b.least == 0)
+        });
     assert!(x_bounded, "{:?}", record.statement_part_bounds);
+}
+
+#[test]
+fn a_citation_records_what_the_item_gives_at_its_values_whole() {
+    let read = read(&[IDENTITY_PLUS_TWO]);
+    let i = step_index(&read, IDENTITY_PLUS_TWO, "1.1.2");
+    let cited = read.theorems[IDENTITY_PLUS_TWO].cited[i]
+        .as_ref()
+        .expect("the step cites abs-difference-lt");
+    // c := 0, δ := ε, read forwards: both parts, though each part of the
+    // claim met one of them.
+    let given: Vec<String> = cited
+        .given
+        .iter()
+        .flatten()
+        .map(|g| read.grammar.print(g))
+        .collect();
+    assert!(
+        given.iter().any(|g| g == "0 − ε < x and x < 0 + ε"),
+        "{given:?}"
+    );
 }
 
 #[test]

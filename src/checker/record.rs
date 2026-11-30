@@ -236,6 +236,10 @@ pub struct GroupFacts {
     /// of the domain and the codomain, as a theorem's are
     /// (`CheckedTheorem::function_systems`).
     pub function_systems: IndexMap<String, Between>,
+    /// What the parts of its sentences bound inside them, and its binders'
+    /// letters by their sets, read with its letters and `bounds`
+    /// (`CheckedTheorem::part_bounds`).
+    pub part_bounds: PartBounds,
 }
 
 /// A condition of a define by cases that a step citing it passes: `t = c`
@@ -631,6 +635,12 @@ pub struct CheckedTheorem {
     /// with the step's letters and `bounds`. A backend that writes a later
     /// part knowing the earlier reads it here.
     pub part_bounds: Vec<PartBounds>,
+    /// Each formula of the page, and each assertion a `let` makes, with every
+    /// name a term define of the statement gives written out as the term it
+    /// names (`statement_definitions`), by the formula as the page writes
+    /// it; a formula it leaves as it is has no entry. Lean states the
+    /// statement so.
+    pub statement_written: IndexMap<ByShape, Node>,
     /// `part_bounds` of the statement's formulas, its hypotheses, its
     /// conclusion and its defines, read with the header's letters and
     /// `statement_bounds`: x ≥ 0 of `x > 0` for the √x of "there is x ∈ ℝ
@@ -1028,6 +1038,13 @@ pub struct Cited {
     /// For each of `meetings`, the two trees it is a meeting of
     /// (`MetTrees`), which its places are counted in.
     pub met_trees: Vec<Option<MetTrees>>,
+    /// For each of `concluded`, what the item's sentence gives at the
+    /// citation's values, read the recorded way (`Concluded::way`), whole:
+    /// "0 − ε < x and x < 0 + ε" of abs-difference-lt at c := 0, δ := ε,
+    /// read forwards, whichever part of it met the claim. A backend writes a
+    /// citation's part from it (`citing::filled`). None where the item's
+    /// group has no such reading.
+    pub given: Vec<Option<Node>>,
     /// For each of `concluded`, where the claim's sentence is one part of
     /// what the sentence's part gives once read at the binding, a property
     /// applied taken as its body: which part of that "and", counted from 0

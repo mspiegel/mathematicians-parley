@@ -1757,9 +1757,11 @@ impl<'a> Proof<'a> {
         }
         let (owes, owed_nodes) = match owed {
             Owing::Written(Some(owed)) => {
+                // Written where the part closes, in its last step's scope.
+                let writer = self.writer_of(step);
                 let mut owes = Vec::new();
                 for o in owed {
-                    match self.writer.formula(o) {
+                    match writer.formula(o) {
                         Route::Built(p) => owes.push(p),
                         Route::Declined(d) => return Route::Declined(d),
                     }
@@ -2215,8 +2217,18 @@ impl<'a> Proof<'a> {
     /// count Lean took in ℕ∞, `V.encard = 2`, before its set was known
     /// finite.
     pub(super) fn stated_here(&self, node: Node, name: String) -> LineSentence {
+        Self::stated_with(&self.writer, node, name)
+    }
+
+    /// `stated_here`, written with `writer`: an induction's hypothesis, the
+    /// body of the owner's claim, in the owner's scope (`writer_of`).
+    pub(super) fn stated_with(
+        writer: &Writer,
+        node: Node,
+        name: String,
+    ) -> LineSentence {
         LineSentence {
-            says: self.writer.formula(&node).built(),
+            says: writer.formula(&node).built(),
             ..LineSentence::only(node, name)
         }
     }

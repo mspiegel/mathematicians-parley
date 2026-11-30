@@ -17,8 +17,9 @@ use indexmap::IndexMap;
 use super::doc::LeanType;
 use super::templates::{Num, Slot, Template, Templates};
 use crate::citing::bounds::{self, PartBounds, SaidBounds};
+use crate::formula::symbol::Symbol;
 use crate::formula::{Grammar, Node};
-use crate::matching::Context;
+use crate::matching::{self, Binding, Context};
 use crate::methods::membership;
 use crate::methods::terms::Targets;
 use crate::notations::{
@@ -409,6 +410,23 @@ pub struct Writer<'a> {
     /// records them (`CheckedTheorem::part_bounds`): a later part of "P and
     /// Q" or "if P then Q" is written knowing the earlier (`knowing`).
     pub part_bounds: Rc<PartBounds>,
+    /// Each time a lookup in `part_bounds` found no entry for what it
+    /// asked, what it asked: parts or a binder the checker read nowhere.
+    /// Shared by every writer made from this one.
+    pub part_misses: Rc<RefCell<Vec<String>>>,
+    /// Where this writer writes a substitution's motive, the line put into
+    /// with a letter at the places the equation's side stands: the letter
+    /// and that side. The motive is written in the forms the line is, so
+    /// what its parts bound is looked up as the line's (`read_back`).
+    pub motive: Option<Rc<Motive>>,
+}
+
+/// A substitution's motive letter and the side of the equation it stands
+/// for at the places (`Writer::motive`).
+#[derive(Clone, Debug)]
+pub struct Motive {
+    pub letter: String,
+    pub stands_for: Node,
 }
 
 /// The writer's view for the shared rule of what terms are at least
@@ -650,6 +668,8 @@ impl<'a> Writer<'a> {
             things: Default::default(),
             recorded_systems: Default::default(),
             part_bounds: Default::default(),
+            part_misses: Default::default(),
+            motive: None,
         }
     }
 
@@ -678,6 +698,8 @@ impl<'a> Writer<'a> {
             things: self.things.clone(),
             recorded_systems: self.recorded_systems.clone(),
             part_bounds: self.part_bounds.clone(),
+            part_misses: self.part_misses.clone(),
+            motive: self.motive.clone(),
         }
     }
 
@@ -831,17 +853,32 @@ impl<'a> Writer<'a> {
         let system = system_of(set)?;
         let mut inner = self.with_letters(self.letters.clone());
         inner.introduce(&letter.text, system);
-        inner.bounds = bounds::inside_quantifier(self, letter, set);
+        inner.bounds = self.inside_binder(letter, set);
         Some(inner)
     }
 
     /// This writer with `letter` bounded by the set it runs over, as a
-    /// quantifier's letter is (`bounds::inside_quantifier`): the argument of
-    /// a function the header lets, read in its domain.
+    /// quantifier's letter is (`inside_binder`): the argument of a function
+    /// the header lets, read in its domain.
     pub fn in_domain(&self, letter: &Node, set: &Node) -> Writer<'a> {
         let mut w = self.with_letters(self.letters.clone());
-        w.bounds = bounds::inside_quantifier(self, letter, set);
+        w.bounds = self.inside_binder(letter, set);
         w
+    }
+
+    /// What is bound below inside a binder of `letter` over `set`: nothing
+    /// of another letter by that name, and of the letter the least its set
+    /// gives, as the checker recorded it (`PartBounds::binders`).
+    pub fn inside_binder(&self, letter: &Node, set: &Node) -> SaidBounds {
+        let key = bounds::binder_key(letter, &self.read_back(set));
+        let least = match self.part_bounds.binders.get(&key) {
+            Some(least) => *least,
+            None => {
+                self.missed(format!("the binder {letter:?} over {set:?}"));
+                None
+            }
+        };
+        bounds::inside_binder(&self.bounds, letter, least)
     }
 
     /// This writer knowing what `before`, the parts before a part of a
@@ -850,10 +887,48 @@ impl<'a> Writer<'a> {
     /// nothing of them.
     pub fn knowing(&self, before: &[Node]) -> Writer<'a> {
         let mut w = self.with_letters(self.letters.clone());
-        if let Some(added) = self.part_bounds.get(&bounds::parts_key(before)) {
-            w.bounds = self.bounds.with(added);
+        // No parts before the first, which bound nothing.
+        if before.is_empty() {
+            return w;
+        }
+        let asked: Vec<Node> = before.iter().map(|n| self.read_back(n)).collect();
+        match self.part_bounds.before.get(&bounds::parts_key(&asked)) {
+            Some(added) => w.bounds = self.bounds.with(&self.motive_bounds(added)),
+            None => self.missed(format!("the parts before {before:?}")),
         }
         w
+    }
+
+    /// `node` as the line a substitution's motive is written from has it:
+    /// the motive's letter read back as the side it stands for (`motive`);
+    /// the node itself outside a motive.
+    fn read_back(&self, node: &Node) -> Node {
+        let Some(m) = &self.motive else {
+            return node.clone();
+        };
+        let put = Binding::from([(Symbol::of(&m.letter), m.stands_for.clone())]);
+        matching::substitute_apart_by(node, &put, &self.grammar.binders())
+    }
+
+    /// What the line's parts bound, said of the motive's letter where they
+    /// say it of the side it stands for (`motive`).
+    fn motive_bounds(&self, said: &SaidBounds) -> SaidBounds {
+        let Some(m) = &self.motive else {
+            return said.clone();
+        };
+        let mut out = said.clone();
+        for b in &mut out.terms {
+            if b.term.spelt_alike(&m.stands_for) {
+                b.term = Node::name(m.stands_for.sort.clone(), &m.letter);
+            }
+        }
+        out
+    }
+
+    /// A lookup in `part_bounds` that found no entry for `what`, kept in
+    /// `part_misses`.
+    fn missed(&self, what: String) {
+        self.part_misses.borrow_mut().push(what);
     }
 
     /// The greatest whole number the term is shown to be at least: by a

@@ -1464,8 +1464,11 @@ impl<'a> Proof<'a> {
         let left = (0..taken_off).try_fold(body, |at, _| {
             node_consequent(at).filter(|_| at.notation() != BICONDITIONAL)
         });
-        let written = left.and_then(|at| self.written_at_values(at, &binding));
-        let page = left.map(|at| self.at_values(at, &binding));
+        // Written as the checker read it at the values, what is left of the
+        // instance (`Instantiated::met_trees`), where the line's body leaves
+        // something once its conditions are taken off.
+        let page = left.map(|_| recorded.met_trees.item.clone());
+        let written = page.as_ref().and_then(|at| self.written_tree(at));
         let applied = Printed {
             kind: super::super::doc::TermKind::App {
                 head: Box::new(name.clone()),

@@ -36,7 +36,9 @@ nowhere else on the citation's account.
 - `items`: every sentence of every item the corpus may cite, read once for
   the corpus and shared by every theorem's record.
 - `outside`, `statement_definitions`: the definitions the theorem sees,
-  written out, which the statement is read with.
+  written out, which the statement is read with. `statement_written` holds
+  each formula of the page with the statement's term defines written out,
+  as Lean states the statement.
 - `blocks`, `places`, `defines`: the proof's structure, where each step and
   each define stands.
 - `sorts`: the sort of each name, as the theorem's one reading settles it.
@@ -58,7 +60,11 @@ nowhere else on the citation's account.
   concluded sentence is. Within a group, the reading whose hypotheses and
   claim meet as written is taken before one that meets them turned or with
   places swapped: "T ≠ R" from "R is between S and T" is between-apart's
-  T ≠ R, and not its S ≠ R at S := T.
+  T ≠ R, and not its S ≠ R at S := T. `Cited::given` holds, for each
+  concluded sentence, what the item's sentence gives at the citation's
+  values, read the recorded way, whole: "0 − ε < x and x < 0 + ε" of
+  abs-difference-lt at c := 0, δ := ε, though each part of the claim met
+  one part of it. Lean writes the citation's part from it.
 - `Cited::supplied`: for each hypothesis of the group a citation takes, in
   the group's order, where the fact stands (`SuppliedBy`). It is one of: a
   line the citation names, a sentence or part of one, or what one implies
@@ -617,27 +623,36 @@ nowhere else on the citation's account.
   each with the sentence that says it (`Bound::said_by`). Lean writes a
   square root or a real power of a base at least 0 as a real one, as
   Metamath proves `√x ∈ ℝ` from `0 ≤ x`. Where Lean converts a power, it
-  proves the exponent at least 0 from that sentence. Inside a formula, Lean
-  reads a quantifier's set, a sum's range and a header's member by the
-  shared bounds rule as it writes it (`citing::bounds::inside_quantifier`),
-  starting from these recorded facts, and that decides only which Lean type
-  a term is written in. What a formula's earlier parts bound is recorded
-  (`part_bounds`).
+  proves the exponent at least 0 from that sentence. Inside a formula, what
+  its earlier parts and its binders' sets bound is recorded too
+  (`part_bounds`). A sum's term Lean reads under its range by the shared
+  rule as it writes it (`citing::bounds::inside_sum`).
 - `step_bounds`: for each step, what its own lines bound below besides the
   lines in scope: its requires lines, the lines it cites, a cited "for all"
   read at the block's letter, and a membership shown beside an equation.
   Lean writes a substitution's casts from it.
-- `part_bounds`, `statement_part_bounds`: what the parts before a part of a
-  formula bound below, keyed by those parts: x ≥ 0 of `x > 0` for the √x
-  of "there is x ∈ ℝ such that x > 0 and x² < √x". The parts are those
-  before a later part of an "and", a comma conjunction, an implication or
-  a conditional; inside "for all x ∈ S" or "there is x ∈ S", x is in S's
-  system and bounded by it. `part_bounds` holds each step's claim and
-  requires lines, by the step's index, read with the step's letters and
-  `bounds`. `statement_part_bounds` holds the hypotheses, the conclusion
-  and the defines, read with the header's letters and `statement_bounds`.
-  Lean writes the later part knowing them. Metamath writes √x one way
-  whatever is known, and reads none of them.
+- `part_bounds`, `statement_part_bounds`: what is bound below inside a
+  formula, beside the lines in scope (`PartBounds`).
+  - `before`: what the parts before a part bound, keyed by those parts:
+    x ≥ 0 of `x > 0` for the √x of "there is x ∈ ℝ such that x > 0 and
+    x² < √x". The parts are those before a later part of an "and", a comma
+    conjunction, an implication or a conditional.
+  - `binders`: the least a binder's letter is by the set it runs over, 0
+    of the x of "for all x ∈ ℕ₀", and of a define's argument in its domain.
+
+  `part_bounds` holds, by the step's index and read with the step's
+  letters and `bounds`, every formula written at the step. That is its
+  claim and requires lines, the lines that open the block it owns, the
+  lines it and its rows cite, and what it cites at the values
+  (`Cited::met_trees`, `Cited::given`, `Cited::unfolded`, the values
+  themselves). It also holds what it instantiates, substitutes into or
+  obtains from, the defines written at it, and what the block it stands in
+  owes. `statement_part_bounds` holds the statement's formulas, as the page
+  writes them and with its defines written out (`statement_written`), read
+  with the header's letters and `statement_bounds`. An item's group holds
+  its own (`GroupFacts::part_bounds`). Lean writes each formula knowing
+  them. A lookup the record holds nothing for declines the theorem.
+  Metamath writes √x one way whatever is known, and reads none of them.
 - `page_bounds`: what any line of the theorem bounds below. That is the
   statement's hypotheses, the lines in scope at every step and every
   requires line (a step's or a naming `let`'s), each term at the greatest

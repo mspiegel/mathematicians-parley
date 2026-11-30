@@ -763,6 +763,7 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                     .insert(g.identity.clone(), LetterType::Identity(g.group.clone()));
             }
             w.bounds = read.bounds.clone();
+            w.part_bounds = Rc::new(read.part_bounds.clone());
             w.function_systems = Rc::new(read.function_systems.clone());
             let typed: &[Want] = checked
                 .library
@@ -1232,6 +1233,13 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                 Route::Built(p) => p,
                 Route::Declined(d) => return Route::Declined(d),
             };
+            // Every bound inside its sentences is the record's
+            // (`GroupFacts::part_bounds`).
+            if let Some(what) = w.part_misses.borrow().first() {
+                return Route::no(format!(
+                    "the writer asked what {what} bound, which the checker read nowhere"
+                ));
+            }
             let lets = super::statement::let_letters(&record.hypotheses, &record.path);
             let binders = super::statement::with_sethoods(binders, &lets, &[&prop]);
             let name = if total == 1 {

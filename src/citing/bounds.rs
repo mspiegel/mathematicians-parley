@@ -42,15 +42,30 @@ pub struct Bound {
     pub said_by: Option<Node>,
 }
 
-/// What the parts before a part of a formula bound below, keyed by those
-/// parts as the page writes them: x ≥ 0 of `x > 0` for the √x of "x > 0
-/// and x² < √x". Of an "and", a comma conjunction, an implication and a
-/// conditional, each part is read knowing the parts before it.
-pub type PartBounds = IndexMap<Vec<ByShape>, SaidBounds>;
+/// What is bound below inside a formula, beside the lines in scope: what a
+/// part's earlier parts say, and what a binder's set says of its letter.
+#[derive(Clone, Debug, Default)]
+pub struct PartBounds {
+    /// What the parts before a part bound below, keyed by those parts as
+    /// the page writes them: x ≥ 0 of `x > 0` for the √x of "x > 0 and
+    /// x² < √x". Of an "and", a comma conjunction, an implication and a
+    /// conditional, each part is read knowing the parts before it.
+    pub before: IndexMap<Vec<ByShape>, SaidBounds>,
+    /// The least a binder's letter is by the set it runs over, keyed by the
+    /// letter and the set (`binder_key`): 0 of the x of "for all x ∈ ℕ₀",
+    /// or of a define's argument in its domain; None of a set that bounds
+    /// nothing, x ∈ ℝ.
+    pub binders: IndexMap<(ByShape, ByShape), Option<i64>>,
+}
 
-/// The key `PartBounds` holds the parts before a part by.
+/// The key `PartBounds::before` holds the parts before a part by.
 pub fn parts_key(parts: &[Node]) -> Vec<ByShape> {
     parts.iter().cloned().map(ByShape).collect()
+}
+
+/// The key `PartBounds::binders` holds a binder's letter and set by.
+pub fn binder_key(letter: &Node, set: &Node) -> (ByShape, ByShape) {
+    (ByShape(letter.clone()), ByShape(set.clone()))
 }
 
 impl SaidBounds {
@@ -295,16 +310,22 @@ pub fn inside_sum<A: BoundsAsk>(
     said
 }
 
-/// What lines bound inside "for all x ∈ S" or "there is x ∈ S": nothing of
-/// another x, and of x the least of S, x ≥ 0 of "for all x ∈ ℕ₀", as of a
-/// letter the header lets.
-pub fn inside_quantifier<A: BoundsAsk>(
-    ask: &A,
+/// The least a letter is that runs over `set`, 0 of ℕ₀, 1 of ℕ, a of [a, b]:
+/// of x inside "for all x ∈ S" or "there is x ∈ S", as of a letter the
+/// header lets (`inside_binder`). None where the set bounds nothing.
+pub fn binder_least<A: BoundsAsk>(ask: &A, set: &Node) -> Option<i64> {
+    set_least(ask, set, &[])
+}
+
+/// `said` inside a binder of `letter`: nothing of another letter by that
+/// name, and of the letter `least` where its set gives one.
+pub fn inside_binder(
+    said: &SaidBounds,
     letter: &Node,
-    set: &Node,
+    least: Option<i64>,
 ) -> SaidBounds {
-    let mut said = ask.bounds().without_letter(&letter.text);
-    if let Some(least) = set_least(ask, set, &[]) {
+    let mut said = said.without_letter(&letter.text);
+    if let Some(least) = least {
         said.terms.push(Bound {
             term: letter.clone(),
             least,

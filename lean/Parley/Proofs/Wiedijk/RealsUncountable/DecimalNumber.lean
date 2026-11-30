@@ -246,7 +246,7 @@ theorem decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n
   have s7 : S ⊆ (Set.univ : Set ℝ) := by
     simp only [hD4] at ⊢
     push_cast at ⊢
-    have hI : {t : ℝ | ∃ a : ℤ, 0 ≤ a ∧ t = (N a : ℝ) / 10 ^ a.toNat} ⊆ (Set.univ : Set ℝ) := by (have h := ((Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun y : ℝ => ∃ k : ℤ, 0 ≤ k ∧ y = (N k : ℝ) / 10 ^ k.toNat)) (X := (Set.univ : Set ℝ)))); simp only [Set.mem_univ, true_and] at h; exact h)
+    have hI : {t : ℝ | ∃ k : ℤ, 0 ≤ k ∧ t = (N k : ℝ) / 10 ^ k.toNat} ⊆ (Set.univ : Set ℝ) := by (have h := ((Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun y : ℝ => ∃ k : ℤ, 0 ≤ k ∧ y = (N k : ℝ) / 10 ^ k.toNat)) (X := (Set.univ : Set ℝ)))); simp only [Set.mem_univ, true_and] at h; exact h)
     exact hI
   -- 8. proof
   have s8 : ∀ k : ℤ, 0 ≤ k → (L k : ℝ) ∈ S := by
@@ -254,7 +254,7 @@ theorem decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n
     -- 8.1. D5
     have s8_1 : L k = (N k : ℚ) / 10 ^ k.toNat := by simp (disch := omega) only [hD5]
     -- 8.2. def:set-builder u := L(k), from D4, 8.1
-    have hI : (L k : ℝ) ∈ {t : ℝ | ∃ a : ℤ, 0 ≤ a ∧ t = (N a : ℝ) / 10 ^ a.toNat} := by (have h := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun y : ℝ => ∃ k : ℤ, 0 ≤ k ∧ y = (N k : ℝ) / 10 ^ k.toNat)) (X := (Set.univ : Set ℝ)) (u := (L k : ℝ)))).mpr ⟨Set.mem_univ _, k, hK8, (show (L k : ℝ) = (N k : ℝ) / 10 ^ k.toNat by have h := (Rat.cast_inj (α := ℝ)).mpr s8_1; simp only [Rat.cast_div, Rat.cast_pow, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h)⟩); simp only [Set.mem_univ, true_and] at h; exact h)
+    have hI : (L k : ℝ) ∈ {t : ℝ | ∃ k : ℤ, 0 ≤ k ∧ t = (N k : ℝ) / 10 ^ k.toNat} := by (have h := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun y : ℝ => ∃ k : ℤ, 0 ≤ k ∧ y = (N k : ℝ) / 10 ^ k.toNat)) (X := (Set.univ : Set ℝ)) (u := (L k : ℝ)))).mpr ⟨Set.mem_univ _, k, hK8, (show (L k : ℝ) = (N k : ℝ) / 10 ^ k.toNat by have h := (Rat.cast_inj (α := ℝ)).mpr s8_1; simp only [Rat.cast_div, Rat.cast_pow, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h)⟩); simp only [Set.mem_univ, true_and] at h; exact h)
     exact hI
   -- 9. instantiate k := 0 in line 8
   have s9 : (L 0 : ℝ) ∈ S := by exact (s8 (0 : ℤ) (by norm_num))

@@ -1023,7 +1023,7 @@ impl Writer<'_> {
         inner.introduce(&letter.text, system);
         // The letter is bounded by the set it runs over, x ≥ 0 of "for all
         // x ∈ ℕ₀", as a letter the header lets is, for a square root of it.
-        inner.bounds = bounds::inside_quantifier(self, letter, set);
+        inner.bounds = self.inside_binder(letter, set);
         let body = match inner.formula(body) {
             Route::Built(b) => b,
             Route::Declined(d) => return Route::Declined(d),

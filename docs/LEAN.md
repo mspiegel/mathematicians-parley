@@ -17,10 +17,12 @@ finite, and the page with outside defines written out are the record's
 (`docs/CHECKER.md`). The writer keeps the choices that are Lean's own: the
 Lean type of an item's untyped letter, and how a fact is written, a range
 line's integer `∃ m : ℤ, ↑m = k ∧ m ∈ …` among them. What one formula's
-earlier parts bound and make finite is the record's too (`part_bounds`,
-`joined_finite`). Only a quantifier's set and a header's member the writer
-reads by the shared bounds rule as it writes, to choose a term's Lean type
-(`docs/CHECKER.md`, `bounds`).
+earlier parts and its binders' sets bound, and what its parts make finite,
+are the record's too (`part_bounds`, `joined_finite`). The writer writes the
+trees the checker read (a cited item's part at the values, an instance, the
+statement with its defines written out) and looks each fact up there. A
+lookup the record holds nothing for declines the theorem (`docs/CHECKER.md`,
+`bounds`).
 Where Lean's types force a difference, this document says so where it
 describes it: a rational's membership in ℤ as a witness, `∃ m : ℤ, (m : ℚ) =
 t`, or a real power of a base not shown at least 0 as the complex principal

@@ -165,7 +165,7 @@ impl<'a> Proof<'a> {
                     s.text()
                 ));
             };
-            let mut writer = self.writer.with_letters(self.writer.letters.clone());
+            let mut writer = self.writer_of(step);
             for (set, why) in finite.by_others.iter().chain(&finite.by_itself) {
                 writer.finite.entry(set.clone()).or_insert(why.clone());
             }
@@ -314,6 +314,54 @@ impl<'a> Proof<'a> {
             .map(|m| (x.text.to_string(), m))
     }
 
+    /// The writer as it stands in step `i`'s scope, as the checker recorded
+    /// each fact there: what the lines in scope bound and make finite, the
+    /// letters' systems, and what its formulas' earlier parts bound. A
+    /// step's claim is written in it wherever it is written, a block's last
+    /// step at the block's close as at the step.
+    pub(super) fn writer_at(&self, i: usize) -> Writer<'a> {
+        let mut w = self.writer.with_letters(self.writer.letters.clone());
+        // A square root of y − 3 is Mathlib's real one once a line in scope
+        // says y − 3 ≥ 0 (`Writer::principal_is_real`), as the check read
+        // the lines in scope (`CheckedTheorem::bounds`).
+        if let Some(said) = self.rec.bounds.get(i) {
+            w.bounds = said.clone();
+        }
+        // A set a line in scope says is finite, W of a step "W is finite"
+        // above, is counted as a natural number from there on, as one the
+        // hypotheses make finite is (`CheckedTheorem::finite_at`).
+        w.finite = self.rec.said_finite.sets.clone();
+        // Of a set both give a reason for, the step's own, from the lines in
+        // scope there: R ⊆ X of a finite X, where the theorem has only that R
+        // is bound over sets of finite sets, which names no line to prove it
+        // from.
+        if let Some(said) = self.rec.finite_at.get(i) {
+            for (set, why) in said {
+                w.finite.insert(set.clone(), why.clone());
+            }
+        }
+        // The step's letters in the systems the checker records them in
+        // (`CheckedTheorem::introduced`), which the said-once walk reads.
+        w.recorded_systems =
+            Rc::new(self.rec.introduced.get(i).cloned().unwrap_or_default());
+        // What a formula's earlier parts bound, read in this step's scope
+        // (`CheckedTheorem::part_bounds`).
+        w.part_bounds =
+            Rc::new(self.rec.part_bounds.get(i).cloned().unwrap_or_default());
+        w
+    }
+
+    /// The writer `step`'s claim is written with: the writer as it stands
+    /// while that step is the one being written, what its own lines have
+    /// added included; and its scope (`writer_at`) where another step's
+    /// claim is written, a block's last step at the block's close.
+    pub(super) fn writer_of(&self, step: &Step) -> Writer<'a> {
+        match CheckedTheorem::index_of(self.thm, step) {
+            Some(i) if self.step_now.get() != Some(i) => self.writer_at(i),
+            _ => self.writer.with_letters(self.writer.letters.clone()),
+        }
+    }
+
     pub(super) fn step(&mut self, i: usize, depth: usize) -> Route<()> {
         let step = &self.thm.steps[i];
         // A function the header lets by its value is its equation for every
@@ -350,33 +398,7 @@ impl<'a> Proof<'a> {
                 "a step cites a function the header lets through a method, which its equation for every x is not put in by",
             );
         }
-        // A square root of y − 3 is Mathlib's real one once a line in scope
-        // says y − 3 ≥ 0 (`Writer::principal_is_real`), as the check read
-        // the lines in scope (`CheckedTheorem::bounds`).
-        if let Some(said) = self.rec.bounds.get(i) {
-            self.writer.bounds = said.clone();
-        }
-        // A set a line in scope says is finite, W of a step "W is finite"
-        // above, is counted as a natural number from there on, as one the
-        // hypotheses make finite is (`CheckedTheorem::finite_at`).
-        self.writer.finite = self.rec.said_finite.sets.clone();
-        // Of a set both give a reason for, the step's own, from the lines in
-        // scope there: R ⊆ X of a finite X, where the theorem has only that R
-        // is bound over sets of finite sets, which names no line to prove it
-        // from.
-        if let Some(said) = self.rec.finite_at.get(i) {
-            for (set, why) in said {
-                self.writer.finite.insert(set.clone(), why.clone());
-            }
-        }
-        // The step's letters in the systems the checker records them in
-        // (`CheckedTheorem::introduced`), which the said-once walk reads.
-        self.writer.recorded_systems =
-            Rc::new(self.rec.introduced.get(i).cloned().unwrap_or_default());
-        // What a formula's earlier parts bound, read in this step's scope
-        // (`CheckedTheorem::part_bounds`).
-        self.writer.part_bounds =
-            Rc::new(self.rec.part_bounds.get(i).cloned().unwrap_or_default());
+        self.writer = self.writer_at(i);
         // The defines written above this step in its block, where the
         // checker opens them.
         let due: Vec<usize> = (0..self.thm.defines.len())

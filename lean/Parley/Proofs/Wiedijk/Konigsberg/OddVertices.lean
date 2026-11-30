@@ -59,7 +59,7 @@ theorem odd_vertices {α β : Type*} [Nonempty α] [Nonempty β] (V : Set α) (E
   -- 1. obtain n, e, v: def:traversable, from H2
   obtain ⟨n, s1a, e, s1b, v, s1c, s1d⟩ := ((Parley.Items.Stdlib.Graphs.def_traversable (E := E) (V := V) (G := G))).mp hH2
   -- 2. def:euler-path, from 1
-  have s2a : ∀ i : ℤ, i ∈ Finset.Icc 1 n → G (e i) = Sym2.mk (v (i - 1)) (v i) := by exact (((Parley.Items.Stdlib.Graphs.def_euler_path (E := E) (V := V) (G := G) (e := e) (v := v) (n := n) s1a s1b s1c)).mp s1d).1.1
+  have s2a : ∀ i : ℤ, i ∈ Finset.Icc 1 n → G (e i) = Sym2.mk (v (i - 1)) (v i) := (((Parley.Items.Stdlib.Graphs.def_euler_path (E := E) (V := V) (G := G) (e := e) (v := v) (n := n) s1a s1b s1c)).mp s1d).1.1
   have s2b : Set.MapsTo e (Set.Icc (1 : ℤ) n : Set ℤ) E ∧ Set.InjOn e (Set.Icc (1 : ℤ) n : Set ℤ) := by exact (((Parley.Items.Stdlib.Graphs.def_euler_path (E := E) (V := V) (G := G) (e := e) (v := v) (n := n) s1a s1b s1c)).mp s1d).1.2
   have s2c : ∀ a ∈ E, ∃ i : ℤ, i ∈ Finset.Icc 1 n ∧ a = e i := by exact (((Parley.Items.Stdlib.Graphs.def_euler_path (E := E) (V := V) (G := G) (e := e) (v := v) (n := n) s1a s1b s1c)).mp s1d).2
   -- 3. proof
@@ -67,9 +67,7 @@ theorem odd_vertices {α β : Type*} [Nonempty α] [Nonempty β] (V : Set α) (E
     intro u hK1
     -- 3.1. def:set-builder, from K1
     have s3_1a : u ∈ V := by exact (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun x : α => Odd ({a ∈ E | x ∈ G a}.ncard : ℤ))) (X := V) (u := u))).mp hK1).1
-    have s3_1b : Odd ({a ∈ E | u ∈ G a}.ncard : ℤ) := by
-      have hI : Odd ({b ∈ E | u ∈ G b}.ncard : ℤ) := by exact ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun x : α => Odd ({a ∈ E | x ∈ G a}.ncard : ℤ))) (X := V) (u := u))).mp hK1).2)
-      exact hI
+    have s3_1b : Odd ({a ∈ E | u ∈ G a}.ncard : ℤ) := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun x : α => Odd ({a ∈ E | x ∈ G a}.ncard : ℤ))) (X := V) (u := u))).mp hK1).2
     -- 3.2. axi:excluded-middle
     have s3_2 : u = v (0 : ℤ) ∨ ¬ u = v (0 : ℤ) := by exact (Parley.Items.Stdlib.Reasoning.axi_excluded_middle (P := u = v (0 : ℤ)))
     -- 3.3. cases, from 3.2

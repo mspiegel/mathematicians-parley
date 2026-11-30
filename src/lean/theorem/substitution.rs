@@ -738,9 +738,19 @@ impl<'a> Proof<'a> {
                      at: super::super::templates::Num| {
                         let mut letters = self.writer.letters.clone();
                         letters.insert(letter.to_string(), LetterType::Number(at));
-                        self.writer
-                            .with_letters(letters)
-                            .formula(&mark_places(start, places, &named))
+                        let mut w = self.writer.with_letters(letters);
+                        // The letter stands for what stands at the places,
+                        // as the line is written (`Writer::motive`).
+                        w.motive = places
+                            .first()
+                            .and_then(|p| matching::node_at(start, p))
+                            .map(|side| {
+                                Rc::new(super::super::expr::Motive {
+                                    letter: letter.to_string(),
+                                    stands_for: side.clone(),
+                                })
+                            });
+                        w.formula(&mark_places(start, places, &named))
                             .map(|body| lambda(letter, LeanType::Num(at), body))
                     };
                 let first_motive = match stage(&rec.start, &own, ty) {
@@ -1268,6 +1278,10 @@ impl<'a> Proof<'a> {
                 said_by: None,
             });
         }
+        w.motive = Some(Rc::new(super::super::expr::Motive {
+            letter: letter.to_string(),
+            stands_for: was.clone(),
+        }));
     }
 
     /// A letter for a substitution's motive, fresh to `start`, what the

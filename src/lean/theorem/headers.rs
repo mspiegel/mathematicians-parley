@@ -10,9 +10,9 @@ use super::super::templates::Num;
 use super::*;
 use crate::citing::HypothesisAt;
 use crate::corpus::{Define, DefineLine, DefineParts, Recursion, RuleText};
-use crate::formula::symbol::Symbol;
+use crate::formula::ByShape;
 use crate::formula::Sort;
-use crate::matching::{Binding, Context, Defined};
+use crate::matching::{Context, Defined};
 use crate::notations::{IN, INTEGER_RANGE, MEMBERSHIP, NUMBER_SYSTEMS};
 use crate::{corpus, matching};
 
@@ -313,15 +313,6 @@ pub(super) fn consequent(statement: &Printed) -> Option<Printed> {
     }
 }
 
-/// The side a backward reading of a definition reaches, `A` of "A if and
-/// only if B", as the page's tree has it; None for another sentence.
-pub(super) fn node_antecedent(sentence: &Node) -> Option<&Node> {
-    match (sentence.notation(), sentence.children.as_slice()) {
-        (BICONDITIONAL, [left, _]) => Some(left),
-        _ => None,
-    }
-}
-
 /// The side a forward reading of a sentence reaches, `B` of "A if and only
 /// if B" or of "if A then B", as the page's tree has it; None for another
 /// sentence.
@@ -586,37 +577,14 @@ pub(super) fn hypothesis_sentences(
 }
 
 /// A tree of the statement with each name a define of it, or of its file,
-/// gives written out as the term it names, as the checker reads the
-/// statement (`CheckedTheorem::statement_definitions`).
-pub(super) fn defined_out(node: &Node, rec: &CheckedTheorem, writer: &Writer) -> Node {
-    let put: Binding = rec
-        .statement_definitions
-        .iter()
-        .filter_map(|(name, d)| match d {
-            Defined::Term(t) => Some((Symbol::of(name), t.clone())),
-            Defined::Rule(_) => None,
-        })
-        .collect();
-    if put.is_empty() {
-        return node.clone();
+/// gives written out as the term it names, as the checker wrote it
+/// (`CheckedTheorem::statement_written`); the tree itself where that
+/// leaves it as it is.
+pub(super) fn defined_out(node: &Node, rec: &CheckedTheorem) -> Node {
+    match rec.statement_written.get(&ByShape(node.clone())) {
+        Some(written) => written.clone(),
+        None => node.clone(),
     }
-    // A define's term may name one defined before it, E = {c ∈ O : …} of an
-    // O defined above: put again while a define's name is left in the
-    // tree, once for each define at most.
-    let binders = writer.grammar.binders();
-    let named = |n: &Node| {
-        matching::free_names(n, &binders)
-            .iter()
-            .any(|name| put.contains_key(&Symbol::of(name)))
-    };
-    let mut out = node.clone();
-    for _ in 0..put.len() {
-        if !named(&out) {
-            break;
-        }
-        out = matching::substitute_apart_by(&out, &put, &binders);
-    }
-    out
 }
 
 /// The defines a theorem's statement is read with, each a name and the term
@@ -761,12 +729,12 @@ pub(super) fn header_reading(
                 .copied()
                 .filter(|n| !(n.is_name() && *n.text == *param.name))
                 .filter(|n| {
-                    let out = defined_out(n, rec, writer);
+                    let out = defined_out(n, rec);
                     writer.set_members(&out).is_some()
                 })
                 .collect();
             match sets.as_slice() {
-                [one] => defined_out(one, rec, writer),
+                [one] => defined_out(one, rec),
                 _ => {
                     return Route::no(
                         "a function the header lets on no set Lean has a type for",
@@ -784,7 +752,7 @@ pub(super) fn header_reading(
         // that names the argument; any other value is no set.
         .filter(|n| match sets {
             true => n.names().iter().any(|m| *m == *param.name),
-            false => writer.set_members(&defined_out(n, rec, writer)).is_none(),
+            false => writer.set_members(&defined_out(n, rec)).is_none(),
         })
         .collect();
     // A value that is the argument itself, f(n) = n, is read once with it.

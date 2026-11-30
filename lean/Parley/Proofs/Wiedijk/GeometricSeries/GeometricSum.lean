@@ -56,7 +56,9 @@ theorem geometric_sum (a : ℝ) (hH2 : a ≠ 1) (n : ℤ) (hH3 : 0 ≤ n) :
       -- 1.1. calculation
       have s1_1 : (∑ j ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (a ^ j.toNat : ℝ)) = 1 := by
         calc (∑ j ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (a ^ j.toNat : ℝ)) = (∑ j ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (a ^ j.toNat : ℝ)) := rfl
-          _ = a ^ 0 := by (have h := (Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun j : ℤ => a ^ j.toNat)) (a := (0 : ℤ))); simp (disch := omega) only [Int.toNat_add, Int.toNat_mul, Int.reduceToNat] at h; push_cast at h ⊢; linear_combination h)
+          _ = a ^ 0 := by
+              have hI : (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (a ^ k.toNat : ℝ)) = a ^ 0 := by exact ((Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun j : ℤ => a ^ j.toNat)) (a := (0 : ℤ))))
+              exact hI
           _ = 1 := by ring1
       -- 1.2. calculation
       have r26_1 : 1 - a ≠ 0 := by intro h; exact hH2 (by linear_combination (-1) * h)

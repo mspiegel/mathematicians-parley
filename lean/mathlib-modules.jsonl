@@ -912,7 +912,6 @@
 {"key":"{a, a, a}","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"{a, a}","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"{a}","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
-{"key":"{b ∈ a | (sorry : Prop)}","kind":"term","modules":["Batteries.Util.ExtendedBinder","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"{c : ℤ | (sorry : Prop)}","kind":"term","modules":["Batteries.Util.ExtendedBinder","Mathlib.Data.Int.Notation","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"{c ∈ (sorry : Set (Set ℤ)) | (sorry : Prop)}","kind":"term","modules":["Batteries.Util.ExtendedBinder","Mathlib.Data.Int.Notation","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"{d : ℤ | (sorry : Prop)}","kind":"term","modules":["Batteries.Util.ExtendedBinder","Mathlib.Data.Int.Notation","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
@@ -1401,7 +1400,6 @@
 {"key":"∃ d : ℤ, (sorry : Prop)","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∃ d : ℤ, (sorry : Prop) ∧ (sorry : Prop)","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∃ e : ℤ → β, (sorry : Prop) ∧ (sorry : Prop)","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}
-{"key":"∃ e : ℤ, (sorry : Prop)","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∃ f : Set α → α, (sorry : Prop) ∧ (sorry : Prop)","kind":"term","modules":["Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∃ f : α → β, (sorry : Prop) ∧ (sorry : Prop)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∃ f : ℂ → ℝ, (sorry : Prop) ∧ (sorry : Prop)","kind":"term","modules":["Mathlib.Basic.Complex.Basic","Mathlib.Basic.Real.Basic","Mathlib.Tactic.NormNum.Basic"]}
@@ -1494,6 +1492,7 @@
 {"key":"∑ b ∈ (sorry : Set ℤ), (sorry : ℚ)","kind":"term","modules":["Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Notation","Mathlib.Data.Rat.Defs","Mathlib.Data.Rat.Init","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.BigOperators","Mathlib.Tactic.Positivity.Finset","Mathlib.Algebra.BigOperators.Group.Finset.Defs"]}
 {"key":"∑ b ∈ (sorry : Set ℤ), (sorry : ℝ)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Notation","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.BigOperators","Mathlib.Tactic.Positivity.Finset","Mathlib.Algebra.BigOperators.Group.Finset.Defs"]}
 {"key":"∑ b ∈ (sorry : Set ℤ), (sorry : ℤ)","kind":"term","modules":["Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Notation","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.BigOperators","Mathlib.Tactic.Positivity.Finset","Mathlib.Algebra.Group.Int.Defs","Mathlib.Algebra.BigOperators.Group.Finset.Defs"]}
+{"key":"∑ c ∈ (sorry : Set ℤ), (sorry : ℂ)","kind":"term","modules":["Mathlib.Basic.Complex.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Notation","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.BigOperators","Mathlib.Tactic.Positivity.Finset","Mathlib.Algebra.BigOperators.Group.Finset.Defs"]}
 {"key":"∑ c ∈ (sorry : Set ℤ), (sorry : ℝ)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Notation","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.BigOperators","Mathlib.Tactic.Positivity.Finset","Mathlib.Algebra.BigOperators.Group.Finset.Defs"]}
 {"key":"∑ i ∈ (sorry : Set ℤ), (sorry : ℤ)","kind":"term","modules":["Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Notation","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.BigOperators","Mathlib.Tactic.Positivity.Finset","Mathlib.Algebra.Group.Int.Defs","Mathlib.Algebra.BigOperators.Group.Finset.Defs"]}
 {"key":"∑ j ∈ (sorry : Set ℤ), (sorry : ℚ)","kind":"term","modules":["Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Notation","Mathlib.Data.Rat.Defs","Mathlib.Data.Rat.Init","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.BigOperators","Mathlib.Tactic.Positivity.Finset","Mathlib.Algebra.BigOperators.Group.Finset.Defs"]}

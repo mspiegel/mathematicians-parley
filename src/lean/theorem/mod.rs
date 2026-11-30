@@ -327,7 +327,7 @@ fn statement(
         for s in s {
             if let Some(name) = &s.name {
                 into.push(StatedHypothesis {
-                    node: defined_out(&s.node, rec, writer),
+                    node: defined_out(&s.node, rec),
                     name: name.clone(),
                     at: HypothesisAt {
                         line,
@@ -359,7 +359,7 @@ fn statement(
         let Some(node) = rec.page.get(&s) else {
             return Route::no(format!("{}, which the checker did not read", s.text()));
         };
-        let node = &defined_out(node, rec, writer);
+        let node = &defined_out(node, rec);
         let prop = match writer.formula(node) {
             Route::Built(p) => p,
             Route::Declined(d) => return Route::Declined(d),
@@ -955,6 +955,14 @@ pub fn theorem(
         Route::Declined(d) => return Route::Declined(d),
     };
     proof.close(1, closing, thm.conclusion_line, Spot::Statement);
+    // Every bound inside a formula is the record's (`part_bounds`): one the
+    // writer asked of parts or a binder the checker read nowhere is a tree
+    // the writer made for itself.
+    if let Some(what) = proof.writer.part_misses.borrow().first() {
+        return Route::no(format!(
+            "the writer asked what {what} bound, which the checker read nowhere"
+        ));
+    }
     let decl = super::doc::file::Declaration {
         name: snake(&thm.name),
         binders: decl_binders,

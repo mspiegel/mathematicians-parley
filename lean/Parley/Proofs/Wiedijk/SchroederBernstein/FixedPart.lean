@@ -68,7 +68,9 @@ theorem fixed_part {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α) (B :
     -- 6.1. def:part-builder, from D2, K6
     have s6_1 : X ⊆ A := by exact (((Parley.Items.Stdlib.Sets.def_part_builder (P := (fun X : Set α => M X ∩ X = ∅)) (X := A) (u := X))).mp hK6).1
     -- 6.2. def:part-builder, from D2, K6
-    have s6_2 : M X ∩ X = ∅ := by exact_mod_cast (((Parley.Items.Stdlib.Sets.def_part_builder (P := (fun X : Set α => M X ∩ X = ∅)) (X := A) (u := X))).mp hK6).2
+    have s6_2 : M X ∩ X = ∅ := by
+      have hI : M X ∩ X = ∅ := by exact ((((Parley.Items.Stdlib.Sets.def_part_builder (P := (fun X : Set α => M X ∩ X = ∅)) (X := A) (u := X))).mp hK6).2)
+      exact hI
     -- 6.3. mun:union-contains-member Y := X, from D3, K6
     have s6_3 : X ⊆ C := by
       simp only [hD3] at ⊢

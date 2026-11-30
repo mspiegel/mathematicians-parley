@@ -666,7 +666,12 @@ impl<'a> Proof<'a> {
                             .filter_map(|s| self.rec.page.get(s).cloned())
                             .collect();
                         if let [node] = nodes.as_slice() {
-                            let said = self.stated_here(node.clone(), label.clone());
+                            // In the owner's scope, not the earlier case's.
+                            let said = Self::stated_with(
+                                &self.writer_of(step),
+                                node.clone(),
+                                label.clone(),
+                            );
                             self.store(o.label.clone(), vec![said]);
                         }
                     }
@@ -924,7 +929,11 @@ impl<'a> Proof<'a> {
                         .unwrap_or_else(|| "IH".to_string());
                     if let Some(o) = openers.iter().find(|o| o.is_hypothesis) {
                         self.named.insert(o.label.clone(), vec![hypothesis.clone()]);
-                        let said = self.stated_here(body.clone(), hypothesis.clone());
+                        let said = Self::stated_with(
+                            &self.writer_of(step),
+                            body.clone(),
+                            hypothesis.clone(),
+                        );
                         self.store(o.label.clone(), vec![said]);
                     }
                     let letter_line = openers
@@ -1139,7 +1148,11 @@ impl<'a> Proof<'a> {
                     }
                     self.named
                         .insert(hypothesis.label.clone(), vec![ih_name.clone()]);
-                    let said = self.stated_here(body.clone(), ih_name.clone());
+                    let said = Self::stated_with(
+                        &self.writer_of(step),
+                        body.clone(),
+                        ih_name.clone(),
+                    );
                     self.store(hypothesis.label.clone(), vec![said]);
                     Tactic::Intro(vec![name.clone(), guard_name, ih_name])
                 }
@@ -1278,6 +1291,9 @@ impl<'a> Proof<'a> {
         depth: usize,
     ) -> Route<()> {
         let spot = Self::step_spot(step);
+        // The lines that open the owner's block, a later case's among them
+        // after the earlier case's steps, in the owner's scope.
+        self.writer = self.writer_of(step);
         for o in openers {
             let label = line_name(&o.label);
             self.named.insert(o.label.clone(), vec![label.clone()]);

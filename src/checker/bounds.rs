@@ -135,7 +135,7 @@ pub fn said_beside(
 /// `letters` and `said` (`citing::bounds::PartBounds`), added to `out`
 /// where it holds nothing for those parts yet: inside "for all x ∈ S" or
 /// "there is x ∈ S" with x in S's system and bounded by it
-/// (`bounds::inside_quantifier`), and each later part of an "and", a comma
+/// (`bounds::binder_least`, `PartBounds::binders`), and each later part of an "and", a comma
 /// conjunction, an implication or a conditional read knowing the earlier.
 pub fn parts_bounded(
     lines: &[Node],
@@ -154,6 +154,27 @@ pub fn parts_bounded(
     }
 }
 
+/// The least `letter`, a define's argument, is in `domain`, read with
+/// `letters` and `said` (`bounds::binder_least`), added to `out`'s binders
+/// as a binder's letter is.
+pub fn argument_bounded(
+    letter: &Node,
+    domain: &Node,
+    letters: &Introduced,
+    said: &SaidBounds,
+    ctx: &Context,
+    out: &mut PartBounds,
+) {
+    let ask = ScopeAsk {
+        letters: letters.clone(),
+        said: said.clone(),
+        ctx,
+    };
+    out.binders
+        .entry(bounds::binder_key(letter, domain))
+        .or_insert(bounds::binder_least(&ask, domain));
+}
+
 /// `parts_bounded` of one formula, read with `ask`.
 fn part_bounds_in(node: &Node, ask: &ScopeAsk<'_>, out: &mut PartBounds) {
     if let ([letter, set, body], FOR_ALL | THERE_IS) =
@@ -165,8 +186,12 @@ fn part_bounds_in(node: &Node, ask: &ScopeAsk<'_>, out: &mut PartBounds) {
             Some(system) => letters.insert(letter.text.to_string(), system),
             None => letters.shift_remove(&*letter.text),
         };
+        let least = bounds::binder_least(ask, set);
+        out.binders
+            .entry(bounds::binder_key(letter, set))
+            .or_insert(least);
         let inner = ScopeAsk {
-            said: bounds::inside_quantifier(ask, letter, set),
+            said: bounds::inside_binder(&ask.said, letter, least),
             letters,
             ctx: ask.ctx,
         };
@@ -194,7 +219,7 @@ fn part_bounds_in(node: &Node, ask: &ScopeAsk<'_>, out: &mut PartBounds) {
             letters: ask.letters.clone(),
             ctx: ask.ctx,
         };
-        out.entry(bounds::parts_key(before)).or_insert(added);
+        out.before.entry(bounds::parts_key(before)).or_insert(added);
         part_bounds_in(child, &inner, out);
     }
 }

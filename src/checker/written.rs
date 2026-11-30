@@ -16,6 +16,7 @@ use super::record::{
     AlgebraMade, CheckedTheorem, OrderFact, ShownBy, SuppliedBy, Unfolded,
 };
 use super::CheckedCorpus;
+use crate::citing::bounds::PartBounds;
 use crate::citing::finite::{FiniteBy, FiniteSets, Making};
 use crate::citing::{finite, number_sets, Group, Introduced, Want};
 use crate::corpus::proof::{Hypothesis, Intro};
@@ -478,6 +479,7 @@ pub fn written_out(
     written.claim_finite = super::claim_finite_of(thm, &written, ctx);
     written.joined_finite = super::joined_finite_of(thm, &written, ctx);
     written.part_bounds = super::part_bounds_of(thm, &written, ctx);
+    written.statement_written = super::statement_written_of(&written, &checked.grammar);
     written.statement_part_bounds = super::statement_part_bounds_of(thm, &written, ctx);
     written.step_bounds = super::step_bounds_of(thm, &written, ctx);
     written.requires_finite = super::requires_finite_of(thm, &written, ctx);
@@ -683,11 +685,17 @@ fn group_facts(
     let finite = finite::said_finite(&wants, &[], &[], &positive);
     let lines: Vec<&Node> = typed.iter().chain(&wants).collect();
     let function_systems = number_sets::function_systems(&lines, &IndexMap::new());
+    // What the parts of each of its sentences bound inside it, read with
+    // its own letters and what its hypotheses bound, as a theorem's are.
+    let sentences: Vec<Node> = wants.iter().chain(&group.gives).cloned().collect();
+    let mut part_bounds = PartBounds::default();
+    super::bounds::parts_bounded(&sentences, &letters, &bounds, ctx, &mut part_bounds);
     super::record::GroupFacts {
         bounds,
         finite,
         set_systems,
         function_systems,
+        part_bounds,
     }
 }
 

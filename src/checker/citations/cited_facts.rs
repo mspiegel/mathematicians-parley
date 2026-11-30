@@ -318,6 +318,7 @@ pub fn cited(step: &Step, library: &Library, known: &Known) -> Option<Cited> {
         facings,
         meetings: met.meetings,
         met_trees: met.trees,
+        given: met.given,
         within,
         binding: taken.binding.clone(),
         bound: taken.bound.clone(),
@@ -682,12 +683,17 @@ pub(super) fn meetings(
     let mut out = Meetings {
         meetings: Vec::new(),
         trees: Vec::new(),
+        given: Vec::new(),
     };
     for (k, c) in taken.concluded.iter().enumerate() {
-        let met = group.gives.get(c.sentence).and_then(|said| {
-            let read = readings(said, library)
-                .into_iter()
-                .find(|r| r.way == c.way)?;
+        let read = group.gives.get(c.sentence).and_then(|said| {
+            readings(said, library).into_iter().find(|r| r.way == c.way)
+        });
+        out.given.push(
+            read.as_ref()
+                .map(|r| filled(&r.claimed, &taken.binding, &library.ctx)),
+        );
+        let met = read.and_then(|read| {
             let claim = claims.get(k)?;
             let (meeting, item) = meeting_of(
                 &read.claimed,
@@ -718,6 +724,9 @@ pub(super) fn meetings(
 pub(super) struct Meetings {
     pub(super) meetings: Vec<Option<Meeting>>,
     pub(super) trees: Vec<Option<MetTrees>>,
+    /// For each concluded sentence, what the item's sentence gives at the
+    /// citation's values, read the recorded way, whole (`Cited::given`).
+    pub(super) given: Vec<Option<Node>>,
 }
 
 /// How `claim` meets what an item's sentence `claimed` gives at the
@@ -1025,6 +1034,7 @@ pub fn cited_requires(
         facings,
         meetings: met.meetings,
         met_trees: met.trees,
+        given: met.given,
         within,
         binding: taken.binding.clone(),
         bound: taken.bound,
