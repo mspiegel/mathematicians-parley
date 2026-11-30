@@ -214,11 +214,10 @@ impl<'a> Proof<'a> {
 
     /// The proof that a define's argument is in its domain, as the record
     /// says (`AppliedDomain::said`): the line's sentence or part that says
-    /// it; of a claim said of every member, the member's own fact, `member`,
+    /// it, or what one implies (`line_says`); of a claim said of every member, the member's own fact, `member`,
     /// where the claim's step has one; or, of the one membership rule's walk
     /// over the page's letters alone, `0 ≤ e` in ℕ₀ (`nonneg_by`) and `0 <
-    /// e` in ℕ (`positive_by`). Declined of a fact a line implies without
-    /// writing it.
+    /// e` in ℕ (`positive_by`).
     pub(super) fn domain_proof(
         &self,
         applied: &AppliedDomain,
@@ -230,8 +229,8 @@ impl<'a> Proof<'a> {
             {
                 self.line_part(at).map(|found| found.proof)
             }
-            (DomainSaid::Line(_) | DomainSaid::Introduced(_), _) => {
-                Route::no("a domain a line implies")
+            (DomainSaid::Line(at) | DomainSaid::Introduced(at), _) => {
+                self.line_says(at).map(|(proof, _)| proof)
             }
             (DomainSaid::TakenFrom(_), _) => {
                 Route::no("a domain with points taken out, which a line says")

@@ -359,9 +359,8 @@ impl<'a> Suppliers<'a> {
         // introduction give is taken from the one standing first on the
         // page.
         if let Some(at) = line {
-            let introduced = once()
-                .filter(|o| said_once_membership(fact, o))
-                .filter(|o| stands_before(known, self.step, o, &at));
+            let introduced =
+                once().filter(|o| stands_first(fact, o, &at, self.step, known));
             if let Some(introduced) = introduced {
                 return Some(SuppliedBy::SaidOnce(introduced));
             }
@@ -1106,6 +1105,21 @@ pub fn check_conclusion(
             report.say(&thm.path, just.line, said);
         }
     }
+}
+
+/// Whether `fact`, which a letter's introduction `introduced` and a line the
+/// step cites, `cited`, both give, is taken from the introduction: a
+/// membership the page says once there, above the cited line. Of two lines
+/// giving one membership the one standing first on the page gives it.
+pub(super) fn stands_first(
+    fact: &Node,
+    introduced: &FirstAt,
+    cited: &FirstAt,
+    step: &Step,
+    known: &Known,
+) -> bool {
+    said_once_membership(fact, introduced)
+        && stands_before(known, step, introduced, cited)
 }
 
 /// Whether `fact`, where its introduction `at` gives it, is a membership the

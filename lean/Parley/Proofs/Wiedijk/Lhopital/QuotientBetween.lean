@@ -64,23 +64,23 @@ theorem quotient_between (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a b
   -- 5. algebra
   have s5 : c = c := by ring1
   -- 6. D1, from H3, 5
-  have s6 : F c = 0 := by simp (disch := omega) only [hD1, if_pos s5]
+  have s6 : F c = 0 := by simp (disch := omega) only [hD1, ite_eq_left s5]
   -- 7. D2, from H3, 5
-  have s7 : G c = 0 := by simp (disch := omega) only [hD2, if_pos s5]
+  have s7 : G c = 0 := by simp (disch := omega) only [hD2, ite_eq_left s5]
   -- 8. proof
   have s8 : ∀ t ∈ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ), F t = f t := by
     intro t hK1
     -- 8.1. mun:remove-member, from K1
     have s8_1 : t ∈ (Set.Ioo a b : Set ℝ) ∧ t ≠ c := by exact ((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.Ioo a b : Set ℝ)) (a := c) (u := t))).mp hK1
     -- 8.2. D1, from 8.1
-    simp (disch := omega) only [hD1, if_neg s8_1.2]
+    simp (disch := omega) only [hD1, ite_eq_right s8_1.2]
   -- 9. proof
   have s9 : ∀ t ∈ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ), G t = g t := by
     intro t hK2
     -- 9.1. mun:remove-member, from K2
     have s9_1 : t ∈ (Set.Ioo a b : Set ℝ) ∧ t ≠ c := by exact ((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.Ioo a b : Set ℝ)) (a := c) (u := t))).mp hK2
     -- 9.2. D2, from 9.1
-    simp (disch := omega) only [hD2, if_neg s9_1.2]
+    simp (disch := omega) only [hD2, ite_eq_right s9_1.2]
   -- 10. proof
   have s10 : ∀ t ∈ (Set.Ioo a b : Set ℝ), True := by
     intro t hK3

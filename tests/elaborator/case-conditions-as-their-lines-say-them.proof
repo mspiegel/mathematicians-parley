@@ -1,0 +1,137 @@
+theorem a-condition-held-turned
+  note        H2 says 0 = x where the define's condition is t = 0.
+  let x ∈ ℝ                                                           (H1)
+  let f(t) = 1    if t = 0
+             t    otherwise,   for t ∈ ℝ                              (D1)
+         reads 1 at 0, and t itself elsewhere
+  assume 0 = x                                                        (H2)
+  then f(x) = 1
+
+1.  f(x) = 1
+    D1, from H2
+
+theorem a-condition-denied-turned
+  note        H2 says 0 ≠ x where the define's condition t = 0 fails.
+  let x ∈ ℝ                                                           (H1)
+  let f(t) = 1    if t = 0
+             t    otherwise,   for t ∈ ℝ                              (D1)
+         reads 1 at 0, and t itself elsewhere
+  assume 0 ≠ x                                                        (H2)
+  then f(x) = x
+
+1.  f(x) = x
+    D1, from H2
+
+theorem a-proof-define-condition-held-turned
+  note        The define stands in the proof, and H2 says its condition
+              turned.
+  let x ∈ ℝ                                                           (H1)
+  assume 0 = x                                                        (H2)
+  then 1 + 1 = 2
+
+let f(t) = 1    if t = 0
+           t    otherwise,   for t ∈ ℝ                                (D1)
+       reads 1 at 0, and t itself elsewhere
+
+1.  f(x) = 1
+    D1, from H2
+
+2.  f(x) + 1 = 2
+    algebra, from 1
+
+3.  1 + 1 = 2
+    substitute f(x) = 1 (line 1) into line 2
+
+theorem a-condition-turned-inside-an-and
+  note        H3 says 0 = x and y = 0 where the condition is t = 0 and
+              y = 0: one equation turned inside the "and".
+  let x ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  let f(t) = 1    if t = 0 and y = 0
+             t    otherwise,   for t ∈ ℝ                              (D1)
+         reads 1 where both are 0, and t itself elsewhere
+  assume 0 = x and y = 0                                              (H3)
+  then f(x) = 1
+
+1.  f(x) = 1
+    D1, from H3
+
+theorem an-order-condition-written-from-the-other-side
+  note        H2 says 0 < x where the condition is t > 0.
+  let x ∈ ℝ                                                           (H1)
+  let f(t) = 1    if t > 0
+             t    otherwise,   for t ∈ ℝ                              (D1)
+         reads 1 above 0, and t itself elsewhere
+  assume 0 < x                                                        (H2)
+  then f(x) = 1
+
+1.  f(x) = 1
+    D1, from H2
+
+theorem a-recursion-order-condition-from-the-other-side
+  note        H2 says 5 > N where the recursion's condition is k < 5.
+  let N ∈ ℕ₀                                                          (H1)
+  let b(0) = 1,
+      b(k + 1) = 0            if k < 5
+                 b(k) + 1     otherwise,   for k ∈ ℕ₀                 (D1)
+         reads 0 early on, and one more each step after
+  assume 5 > N                                                        (H2)
+  then b(N + 1) = 0
+
+1.  b(N + 1) = 0
+    D1, from H2
+
+theorem a-recursion-condition-a-range-implies
+  note        H3 puts m in {1, …, 9}, which says the recursion's condition
+              m ≥ 1 as a bound of the range.
+  let N ∈ ℕ₀                                                          (H1)
+  let m ∈ ℤ                                                           (H2)
+  let b(0) = 1,
+      b(k + 1) = 0            if m ≥ 1
+                 b(k) + 1     otherwise,   for k ∈ ℕ₀                 (D1)
+         reads 0 at each step where m is at least 1
+  assume m ∈ {1, …, 9}                                                (H3)
+  then b(N + 1) = 0
+
+1.  b(N + 1) = 0
+    D1, from H3
+
+theorem a-condition-a-range-implies
+  note        H2 puts x in {1, …, 9}, which says the condition t ≥ 1.
+  let x ∈ ℤ                                                           (H1)
+  let f(t) = 1    if t ≥ 1
+             t    otherwise,   for t ∈ ℤ                              (D1)
+         reads 1 from 1 on, and t itself below
+  assume x ∈ {1, …, 9}                                                (H2)
+  then f(x) = 1
+
+1.  f(x) = 1
+    D1, from H2
+
+theorem a-recursion-condition-turned-inside-an-and
+  note        H2 says 0 = b(N) and N < 5 where the recursion's condition is
+              b(k) = 0 and k < 5.
+  let N ∈ ℕ₀                                                          (H1)
+  let b(0) = 1,
+      b(k + 1) = 0            if b(k) = 0 and k < 5
+                 b(k) + 1     otherwise,   for k ∈ ℕ₀                 (D1)
+         reads 0 early on once it has reached 0, and one more otherwise
+  assume 0 = b(N) and N < 5                                           (H2)
+  then b(N + 1) = 0
+
+1.  b(N + 1) = 0
+    D1, from H2
+
+theorem a-recursion-condition-denied-inside-an-and
+  note        H2 denies 0 = b(N) and N < 5: one equation turned inside the
+              "and" the line denies.
+  let N ∈ ℕ₀                                                          (H1)
+  let b(0) = 1,
+      b(k + 1) = 0            if b(k) = 0 and k < 5
+                 b(k) + 1     otherwise,   for k ∈ ℕ₀                 (D1)
+         reads 0 early on once it has reached 0, and one more otherwise
+  assume not (0 = b(N) and N < 5)                                     (H2)
+  then b(N + 1) = b(N) + 1
+
+1.  b(N + 1) = b(N) + 1
+    D1, from H2

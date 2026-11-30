@@ -197,7 +197,8 @@ pub(super) struct DefinedAt<'a> {
 
 /// What says the argument of the application `asked`, in a step whose claim
 /// is `claim` and whose facts are `facts`, is in the define's domain: a
-/// fact the step has, where a line writes it; the claim's member, of a
+/// fact the step has, where a line writes it, or the line introducing the
+/// argument where that stands first (`stands_first`); the claim's member, of a
 /// claim said of every member; the line introducing the argument; or the
 /// index of a sum or a sequence's limit in the claim whose range lies
 /// inside the domain. None where none of these says it.
@@ -217,7 +218,11 @@ fn domain_said(
     let cited = facts.iter().find(|f| known.alike(f, fact));
     cited
         .and_then(|f| super::super::formulas::fact_placed(step, f, known))
-        .map(DomainSaid::Line)
+        .map(|line| {
+            introduced_placed(thm, step, fact, known)
+                .filter(|i| stands_first(fact, i, &line, step, known))
+                .map_or_else(|| DomainSaid::Line(line), DomainSaid::Introduced)
+        })
         .or_else(|| {
             // The binder that gives the argument, the claim's own or one
             // inside it.

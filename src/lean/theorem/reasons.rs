@@ -15,8 +15,8 @@ use crate::formula::Sort;
 use crate::matching::{Binding, Meeting};
 use crate::methods::pairs::Coordinate;
 use crate::notations::{
-    BY_CASES, CARDINALITY, FOR_ALL, INTEGER_RANGE, JOINS, LOGICAL_NOT, MAP, MEMBERSHIP,
-    NUMERAL, SET_BUILDER,
+    BY_CASES, CARDINALITY, CONJUNCTION, DISJUNCTION, FOR_ALL, INTEGER_RANGE, JOINS,
+    LOGICAL_NOT, MAP, MEMBERSHIP, NUMERAL, SET_BUILDER,
 };
 use crate::{corpus, matching};
 
@@ -141,42 +141,18 @@ impl<'a> Proof<'a> {
     }
 
     /// The rewrites that take a recursion's step rule by cases to the case
-    /// the checker took at the step on `line` (`CheckedTheorem::define_cases`):
-    /// each condition that holds by `ite_eq_left`, each that fails by
-    /// `ite_eq_right`, from the line the record names, turned where the line
-    /// met the condition turned (`PassedCondition::meeting`), `0 = b(k)` for
-    /// `b(k) = 0`.
+    /// the checker took at the step on `line` (`CheckedTheorem::define_cases`),
+    /// each condition as `case_conditions` proves it, in the rule's own type.
     fn recursion_case(&self, line: usize) -> Route<Vec<Tactic>> {
         let Some(taken) = self.rec.define_cases.get(&line) else {
             return Route::no("a recursion's case the checker did not record");
         };
-        let mut out = Vec::new();
-        for condition in &taken.passed {
-            let Some(at) = &condition.said_by else {
-                return Route::no("a case's condition said by no line the step cites");
-            };
-            let found = match self.line_part(at) {
-                Route::Built(f) => f,
-                Route::Declined(d) => return Route::Declined(d),
-            };
-            let turned = condition.meeting.as_ref().is_some_and(|m| m.turned);
-            let proof = match turned {
-                true => t::symm(found.proof),
-                false => found.proof,
-            };
-            let lemma = match condition.holds {
-                true => "ite_eq_left",
-                false => "ite_eq_right",
-            };
-            let rule = Printed::applied(
-                lemma,
-                super::super::doc::Source::Mathlib,
-                vec![proof],
-                super::super::doc::LeanType::Prop,
-            );
-            out.push(t::call("rw", vec![t::rules(vec![rule]), t::at_h(false)]));
-        }
-        Route::Built(out)
+        self.case_conditions(taken, None).map(|conditions| {
+            conditions
+                .into_iter()
+                .map(|c| t::call("rw", vec![t::rules(vec![c]), t::at_h(false)]))
+                .collect()
+        })
     }
 
     /// A claim that a term of a wider type is an integer, a rational or a
@@ -390,21 +366,12 @@ impl<'a> Proof<'a> {
                             && self
                                 .rec
                                 .define_cases
-                                .contains_key(&reason.just.line)
-                            && self
-                                .rec
-                                .domains_read
                                 .contains_key(&reason.just.line) =>
                     {
                         let taken = &self.rec.define_cases[&reason.just.line];
-                        let domain = self.domain_proof(
-                            &self.rec.domains_read[&reason.just.line][0],
-                            None,
-                        );
-                        match (domain, self.conditions_put(taken, node)) {
-                            (Route::Built(domain), Route::Built(conditions)) => {
-                                let equation =
-                                    hyp_applied(&hyp, vec![elided_term(), domain]);
+                        let equation = self.header_equation(&hyp, reason.just.line);
+                        match (equation, self.conditions_put(taken, node)) {
+                            (Route::Built(equation), Route::Built(conditions)) => {
                                 let mut rules = vec![t::forwards(equation)];
                                 rules.extend(conditions);
                                 let alone =
@@ -2539,9 +2506,29 @@ impl<'a> Proof<'a> {
         }
     }
 
+    /// The equation of a function the header lets, its hypothesis `hyp`, at
+    /// the argument the reason on `line` gives it: `hD1 _ h`, h what puts the
+    /// argument in the domain (`domains_read`), or `hD1 _` where Lean states
+    /// the equation of the whole type and asks nothing of the argument.
+    fn header_equation(&self, hyp: &str, line: usize) -> Route<Printed> {
+        let guarded = matches!(
+            self.header_equations.get(hyp).map(|s| &bare_term(s).kind),
+            Some(TermKind::Quantified { guard: Some(_), .. })
+        );
+        if !guarded {
+            return Route::Built(hyp_applied(hyp, vec![elided_term()]));
+        }
+        let Some(applied) = self.rec.domains_read.get(&line).and_then(|a| a.first())
+        else {
+            return Route::no("a header's function at an argument with no domain");
+        };
+        self.domain_proof(applied, None)
+            .map(|domain| hyp_applied(hyp, vec![elided_term(), domain]))
+    }
+
     /// The rewrites that take a define by cases to the case the checker
-    /// took (`define_cases`): `if_pos h` of each condition passed that
-    /// holds and `if_neg h` of each that fails, h the line that says so.
+    /// took (`define_cases`), each condition as `case_conditions` proves it,
+    /// in the claim's type.
     pub(super) fn conditions_put(
         &self,
         taken: &TakenCase,
@@ -2551,29 +2538,54 @@ impl<'a> Proof<'a> {
             Route::Built(c) => relation_type(&c),
             Route::Declined(d) => return Route::Declined(d),
         };
+        self.case_conditions(taken, claim_type).map(|conditions| {
+            conditions
+                .into_iter()
+                .map(super::super::tactics::forwards)
+                .collect()
+        })
+    }
+
+    /// Each condition of a define by cases passed to reach the case the
+    /// checker took: `ite_eq_left h` of one that holds and `ite_eq_right h`
+    /// of one that fails, h what the line the record names says or implies
+    /// (`line_says`), with each equation the record met turned turned where
+    /// it stands (`PassedCondition::meeting`, `turned_as_met`), `0 = b(k)`
+    /// for `b(k) = 0`. In the claim's type, `claim_type`, where one is given.
+    fn case_conditions(
+        &self,
+        taken: &TakenCase,
+        claim_type: Option<LeanType>,
+    ) -> Route<Vec<Printed>> {
         let mut out = Vec::new();
         for condition in &taken.passed {
             let Some(at) = &condition.said_by else {
                 return Route::no("a case's condition said by no line the step cites");
             };
-            let found = match self.line_part(at) {
-                Route::Built(f) => f,
+            let (held, says) = match self.line_says(at) {
+                Route::Built(found) => found,
                 Route::Declined(d) => return Route::Declined(d),
             };
-            if at.implied.is_some() {
-                return Route::no(
-                    "a case's condition a line implies without saying it",
-                );
-            }
+            let met = condition.meeting.as_ref().filter(|m| !m.turns.is_empty());
+            let (held, written) = match met {
+                Some(met) => {
+                    let (Some(proof), Some(written)) = (
+                        turned_as_met(held, &says, &at.written, met),
+                        met.with_turned(&at.written),
+                    ) else {
+                        return Route::no(
+                            "a case's condition met turned where no lemma turns it",
+                        );
+                    };
+                    (proof, written)
+                }
+                None => (held, at.written.clone()),
+            };
             // A line Lean states in a narrower type than the claim's is the
             // condition stated in the claim's type: cast up, `(by
             // exact_mod_cast h : …)`, or, a fact of numerals alone, `¬ (1/2 :
             // ℚ) < 1/2` beside a define over ℝ, which holds no cast to move,
             // worked out there, `(by norm_num : ¬ (1/2 : ℝ) < 1/2)`.
-            let says = match self.line_statement(&found) {
-                Route::Built(s) => s,
-                Route::Declined(d) => return Route::Declined(d),
-            };
             // A condition of things, t ∉ C, is of its own type whatever the
             // claim's, h(t) = g⁻¹(t) of another; only numbers are cast.
             let proof = match (relation_type(&says), &claim_type) {
@@ -2586,7 +2598,7 @@ impl<'a> Proof<'a> {
                             "a case's condition said by a line in a wider type than the claim's",
                         );
                     }
-                    let restated = match self.writer.closed_formula(&at.written, *c) {
+                    let restated = match self.writer.closed_formula(&written, *c) {
                         Route::Built(r) => r,
                         Route::Declined(d) => return Route::Declined(d),
                     };
@@ -2594,25 +2606,89 @@ impl<'a> Proof<'a> {
                         false => norm_num_term(),
                         true => super::super::tactics::by_term(
                             super::super::doc::Proof::By(
-                                super::super::tactics::exact_mod_cast(found.proof),
+                                super::super::tactics::exact_mod_cast(held),
                             ),
                         ),
                     };
                     ascribed(up, restated)
                 }
-                _ => found.proof,
+                _ => held,
             };
             let lemma = match condition.holds {
-                true => "if_pos",
-                false => "if_neg",
+                true => "ite_eq_left",
+                false => "ite_eq_right",
             };
-            out.push(super::super::tactics::forwards(Printed::applied(
+            out.push(Printed::applied(
                 lemma,
                 super::super::doc::Source::Core,
                 vec![proof],
                 super::super::doc::LeanType::Prop,
-            )));
+            ));
         }
         Route::Built(out)
     }
+}
+
+/// `proof` of `says`, which writes the page's `node`, with each equation
+/// `met` took the other way round turned at its place (`Meeting::turns`):
+/// `.symm` or `Ne.symm` where the equation is the whole of it
+/// (`turned_proof`), and otherwise carried across the "and", "or" and "not"
+/// above it by their congruences, `(and_congr eq_comm Iff.rfl).mp h`. None
+/// where an equation stands under anything else.
+fn turned_as_met(
+    proof: Printed,
+    says: &Printed,
+    node: &Node,
+    met: &Meeting,
+) -> Option<Printed> {
+    let whole = match (node.notation(), node.children.as_slice()) {
+        (LOGICAL_NOT, [inner]) if inner.notation() == EQUALITY => vec![vec![0]],
+        _ => vec![Vec::new()],
+    };
+    if met.turns == whole {
+        return Some(super::terms::turned_proof(proof, says));
+    }
+    let across = turning_iff(node, &met.turns)?;
+    Some(applied_to(fields(t::bracket(across), &["mp"]), proof))
+}
+
+/// The proof that `node` holds just when it does with the equation at each
+/// of `places` turned: `eq_comm` of the equation, the congruence of each
+/// "and", "or" and "not" above one, and `Iff.rfl` of a part with none. None
+/// where a place is under anything else, or is no equation.
+fn turning_iff(node: &Node, places: &[Vec<usize>]) -> Option<Printed> {
+    if places.is_empty() {
+        return Some(Printed::constant(
+            "Iff.rfl",
+            doc::Source::Core,
+            LeanType::Prop,
+        ));
+    }
+    if node.notation() == EQUALITY && places.iter().all(Vec::is_empty) {
+        return Some(Printed::constant(
+            "eq_comm",
+            doc::Source::Core,
+            LeanType::Prop,
+        ));
+    }
+    let congruence = match node.notation() {
+        CONJUNCTION => "and_congr",
+        DISJUNCTION => "or_congr",
+        LOGICAL_NOT => "not_congr",
+        _ => return None,
+    };
+    let mut parts = Vec::new();
+    for (k, child) in node.children.iter().enumerate() {
+        let inside: Vec<Vec<usize>> = places
+            .iter()
+            .filter(|p| p.first() == Some(&k))
+            .map(|p| p[1..].to_vec())
+            .collect();
+        parts.push(turning_iff(child, &inside)?);
+    }
+    let reached = places
+        .iter()
+        .all(|p| p.first().is_some_and(|k| *k < node.children.len()));
+    reached
+        .then(|| Printed::applied(congruence, doc::Source::Core, parts, LeanType::Prop))
 }

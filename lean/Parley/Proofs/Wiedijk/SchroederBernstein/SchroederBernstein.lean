@@ -54,7 +54,7 @@ theorem schroeder_bernstein {α β : Type*} [Nonempty α] [Nonempty β] (A : Set
     -- 3.5. def:difference, from 3.4
     have s3_5 : y ∈ B := by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := B) (Z := R) (u := y))).mp s3_4a).1
     -- 3.6. D2, from 3.1
-    have s3_6 : h t = LeanBridges.Functions.inverse g B t := by simp (disch := omega) only [hD2, if_neg s3_1b]
+    have s3_6 : h t = LeanBridges.Functions.inverse g B t := by simp (disch := omega) only [hD2, ite_eq_right s3_1b]
     -- 3.7. calculation
     have s3_7 : h t = y := by
       calc h t = LeanBridges.Functions.inverse g B t := s3_6
@@ -77,7 +77,7 @@ theorem schroeder_bernstein {α β : Type*} [Nonempty α] [Nonempty β] (A : Set
     intro hS1
     -- 4.1. D2, from K2
     have r221_1 : u ∈ A := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := C) (Y := A) (u := u) s2a hK2)
-    have s4_1 : h u = f u := by simp (disch := omega) only [hD2, if_pos hK2]
+    have s4_1 : h u = f u := by simp (disch := omega) only [hD2, ite_eq_left hK2]
     -- 4.2. mun:value-in-image, from D1, K2
     have r225_1 : C ⊆ A := by exact s2a
     have s4_2 : f u ∈ R := by
@@ -103,7 +103,7 @@ theorem schroeder_bernstein {α β : Type*} [Nonempty α] [Nonempty β] (A : Set
     · skip
       -- 5.2.1. D2, from C1
       have r253_1 : s ∈ A := by exact hK4
-      have s5_2_1 : h s = f s := by simp (disch := omega) only [hD2, if_pos hC1]
+      have s5_2_1 : h s = f s := by simp (disch := omega) only [hD2, ite_eq_left hC1]
       -- 5.2.2. mun:function-value x := s, from K4
       have s5_2_2 : f s ∈ B := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := A) (E := B) (f := f) (x := s) hK4 hH3.1)
       -- 5.2.3. substitute h(s) = f(s) (line 5.2.1) into line 5.2.2
@@ -135,10 +135,10 @@ theorem schroeder_bernstein {α β : Type*} [Nonempty α] [Nonempty β] (A : Set
       · skip
         -- 7.3.1.1. D2, from C3
         have r303_1 : s ∈ A := by exact hK5
-        have s7_3_1_1 : h s = f s := by simp (disch := omega) only [hD2, if_pos hC3]
+        have s7_3_1_1 : h s = f s := by simp (disch := omega) only [hD2, ite_eq_left hC3]
         -- 7.3.1.2. D2, from C4
         have r307_1 : t ∈ A := by exact hK6
-        have s7_3_1_2 : h t = f t := by simp (disch := omega) only [hD2, if_pos hC4]
+        have s7_3_1_2 : h t = f t := by simp (disch := omega) only [hD2, ite_eq_left hC4]
         -- 7.3.1.3. calculation
         have s7_3_1_3 : f s = f t := by
           calc f s = h s := s7_3_1_1.symm
@@ -189,7 +189,7 @@ theorem schroeder_bernstein {α β : Type*} [Nonempty α] [Nonempty β] (A : Set
       have s8_2_2 : x ∈ A := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := C) (Y := A) (u := x) s2a s8_2_1a)
       -- 8.2.3. D2, from 8.2.1
       have r382_1 : x ∈ A := by exact s8_2_2
-      have s8_2_3 : h x = f x := by simp (disch := omega) only [hD2, if_pos s8_2_1a]
+      have s8_2_3 : h x = f x := by simp (disch := omega) only [hD2, ite_eq_left s8_2_1a]
       -- 8.2.4. calculation
       have s8_2_4 : b = h x := by
         calc b = f x := s8_2_1b
@@ -210,7 +210,7 @@ theorem schroeder_bernstein {α β : Type*} [Nonempty α] [Nonempty β] (A : Set
       have s8_2_10a : g b ∈ A := by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := A) (Z := C) (u := g b))).mp s8_2_9).1
       have s8_2_10b : ¬ g b ∈ C := by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := A) (Z := C) (u := g b))).mp s8_2_9).2
       -- 8.2.11. D2, from 8.2.10
-      have s8_2_11 : h (g b) = LeanBridges.Functions.inverse g B (g b) := by simp (disch := omega) only [hD2, if_neg s8_2_10b]
+      have s8_2_11 : h (g b) = LeanBridges.Functions.inverse g B (g b) := by simp (disch := omega) only [hD2, ite_eq_right s8_2_10b]
       -- 8.2.12. calculation
       have s8_2_12 : b = h (g b) := by
         calc b = LeanBridges.Functions.inverse g B (g b) := (Parley.Items.Stdlib.Functions.mun_inverse_value (X := A) (Y := B) (g := g) (y := b) hH4 hK7).symm

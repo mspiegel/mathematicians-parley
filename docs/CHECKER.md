@@ -400,7 +400,8 @@ nowhere else on the citation's account.
   label, or a map, the page's own or one a define's name stands for.
   What says the argument is in the domain:
   - a line the step cites (`Line`);
-  - the `let` introducing it (`Introduced`);
+  - the `let` introducing it (`Introduced`), also where a line the step
+    cites gives the same membership and the `let` stands first on the page;
   - a requires line (`Requires`);
   - a binder's member: a "for all", a "there is", or a sum or product over
     a set runs it over the set it writes, an integral over the closed

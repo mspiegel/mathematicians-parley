@@ -80,7 +80,7 @@ theorem rationals_countable :
       rcases s4_2 with hC1 | hC2
       · skip
         -- 4.3.1. D2, from C1
-        have s4_3_1 : s x = 0 := by simp (disch := omega) only [hD2, if_pos hC1]
+        have s4_3_1 : s x = 0 := by simp (disch := omega) only [hD2, ite_eq_left hC1]
         -- 4.3.2. def:abs x := numer(x), from C1
         have s4_3_2 : abs (Rat.num x) = Rat.num x := by exact (Parley.Items.Stdlib.Numbers.def_abs_1 (x := Rat.num x)) hC1
         -- 4.3.3. calculation
@@ -89,7 +89,7 @@ theorem rationals_countable :
           _ = (1 - 2 * s x) * abs (Rat.num x) := congrArg (fun t : ℤ => (1 - 2 * t) * abs (Rat.num x)) s4_3_1.symm
       · skip
         -- 4.3.4. D2, from C2
-        have s4_3_4 : s x = 1 := by simp (disch := omega) only [hD2, if_neg hC2]
+        have s4_3_4 : s x = 1 := by simp (disch := omega) only [hD2, ite_eq_right hC2]
         -- 4.3.5. inequalities, from C2
         have s4_3_5 : Rat.num x < 0 := by linarith only [hC2]
         -- 4.3.6. def:abs x := numer(x), from 4.3.5

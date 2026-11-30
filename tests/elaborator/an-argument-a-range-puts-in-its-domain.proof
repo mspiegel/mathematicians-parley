@@ -1,0 +1,39 @@
+theorem an-argument-said-by-its-let-and-a-range
+  note        H1 and H2 both say N ∈ ℕ₀, the domain of b: H1 stands first on
+              the page, and H2 is cited for the condition k ≥ 1.
+  let N ∈ ℕ₀                                                          (H1)
+  let b(0) = 1,
+      b(k + 1) = 0            if k ≥ 1
+                 b(k) + 1     otherwise,   for k ∈ ℕ₀                 (D1)
+         reads 0 from its second step on
+  assume N ∈ {1, …, 9}                                                (H2)
+  then b(N + 1) = 0
+
+1.  b(N + 1) = 0
+    D1, from H2
+
+theorem an-argument-let-over-a-range
+  note        The cited line is the `let` over a range that introduces N,
+              which puts N in ℕ, inside the domain ℕ₀.
+  let N ∈ {1, …, 9}                                                   (H1)
+  let b(0) = 1,
+      b(k + 1) = 0            if k ≥ 1
+                 b(k) + 1     otherwise,   for k ∈ ℕ₀                 (D1)
+         reads 0 from its second step on
+  then b(N + 1) = 0
+
+1.  b(N + 1) = 0
+    D1, from H1
+
+theorem an-argument-only-a-range-puts-in-its-domain
+  note        H1 says only that N is an integer, and the range of H2 alone
+              puts it in ℕ₀.
+  let N ∈ ℤ                                                           (H1)
+  assume N ∈ {0, …, 9}                                                (H2)
+  let b(0) = 1,
+      b(k + 1) = b(k) + 1,   for k ∈ ℕ₀                               (D1)
+         reads one more each step, from 1
+  then b(N + 1) = b(N) + 1
+
+1.  b(N + 1) = b(N) + 1
+    D1, from H2

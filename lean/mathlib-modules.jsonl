@@ -49,6 +49,7 @@
 {"key":"Finset.sum_congr rfl","kind":"const","modules":[]}
 {"key":"Finset.sum_mul","kind":"const","modules":["Mathlib.Algebra.BigOperators.Ring.Finset"]}
 {"key":"Finset.sum_sub_distrib","kind":"const","modules":["Mathlib.Algebra.BigOperators.Group.Finset.Defs"]}
+{"key":"Iff.rfl","kind":"const","modules":[]}
 {"key":"Int.cast_id","kind":"const","modules":[]}
 {"key":"Int.cast_inj","kind":"const","modules":["Mathlib.Data.Int.Cast.Lemmas"]}
 {"key":"Int.cast_injective","kind":"const","modules":["Mathlib.Data.Int.Cast.Lemmas"]}
@@ -198,6 +199,7 @@
 {"key":"add_nonneg","kind":"const","modules":["Mathlib.Algebra.Order.Monoid.Unbundled.Basic"]}
 {"key":"add_pos","kind":"const","modules":["Mathlib.Algebra.Order.Monoid.Unbundled.Basic"]}
 {"key":"add_zero","kind":"const","modules":["Mathlib.Algebra.Group.Monoid"]}
+{"key":"and_congr","kind":"const","modules":[]}
 {"key":"congrArg","kind":"const","modules":[]}
 {"key":"deriv","kind":"const","modules":["Mathlib.Analysis.Calculus.Deriv.Basic"]}
 {"key":"dist","kind":"const","modules":[]}
@@ -205,6 +207,7 @@
 {"key":"div_eq_iff","kind":"const","modules":["Mathlib.Algebra.GroupWithZero.Units.Basic"]}
 {"key":"div_eq_mul_one_div","kind":"const","modules":["Mathlib.Algebra.Group.Basic"]}
 {"key":"div_one","kind":"const","modules":["Mathlib.Algebra.Group.Basic"]}
+{"key":"eq_comm","kind":"const","modules":[]}
 {"key":"exists_eq_left","kind":"const","modules":[]}
 {"key":"exists_eq_left'","kind":"const","modules":[]}
 {"key":"exists_eq_right","kind":"const","modules":[]}
@@ -213,8 +216,6 @@
 {"key":"ge_iff_le.mp","kind":"const","modules":[]}
 {"key":"gt_iff_lt","kind":"const","modules":[]}
 {"key":"gt_iff_lt.mp","kind":"const","modules":[]}
-{"key":"if_neg","kind":"const","modules":[]}
-{"key":"if_pos","kind":"const","modules":[]}
 {"key":"implies_true","kind":"const","modules":[]}
 {"key":"inv_eq_of_mul_eq_one_left","kind":"const","modules":["Mathlib.Algebra.Group.DivInvMonoid"]}
 {"key":"ite","kind":"const","modules":["Mathlib.Tactic.Positivity.Basic"]}
@@ -242,6 +243,7 @@
 {"key":"neg_ne_zero.mp","kind":"const","modules":[]}
 {"key":"nhds","kind":"const","modules":["Mathlib.Topology.Defs.Filter"]}
 {"key":"nhdsWithin","kind":"const","modules":["Mathlib.Topology.Defs.Filter"]}
+{"key":"not_congr","kind":"const","modules":[]}
 {"key":"not_lt.mpr","kind":"const","modules":[]}
 {"key":"one_add_one_eq_two","kind":"const","modules":["Mathlib.Data.Nat.Cast.Defs"]}
 {"key":"one_mul","kind":"const","modules":["Mathlib.Algebra.Group.Monoid"]}
@@ -664,6 +666,7 @@
 {"key":"add_nonneg a a","kind":"term","modules":["Mathlib.Algebra.Group.Monoid","Mathlib.Order.Defs.PartialOrder","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Ineq","Mathlib.Algebra.Order.Monoid.Unbundled.Basic"]}
 {"key":"add_pos (sorry : Prop) a","kind":"term","modules":["Mathlib.Algebra.Order.Monoid.Unbundled.Basic"]}
 {"key":"add_pos a a","kind":"term","modules":["Mathlib.Algebra.Group.Monoid","Mathlib.Order.Defs.PartialOrder","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Ineq","Mathlib.Algebra.Order.Monoid.Unbundled.Basic"]}
+{"key":"and_congr (sorry : Prop) (sorry : Prop)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"a⁻¹","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Inv","Mathlib.Algebra.Order.Field.Basic"]}
 {"key":"congrArg (sorry : Prop) a","kind":"term","modules":[]}
 {"key":"congrArg (sorry : Set (Set ℤ) → ℤ) a","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Eq"]}
@@ -832,11 +835,10 @@
 {"key":"gt_iff_lt.mp (sorry : Prop)","kind":"term","modules":[]}
 {"key":"gt_iff_lt.mp a","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Ineq"]}
 {"key":"if h : (sorry : Prop) then a else (sorry : ℤ)","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}
-{"key":"if_neg (sorry : Prop)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
-{"key":"if_neg a","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
-{"key":"if_pos a","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"inv_eq_of_mul_eq_one_left a","kind":"term","modules":["Mathlib.Algebra.Group.DivInvMonoid","Mathlib.Algebra.Group.Monoid","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Eq","Mathlib.Tactic.Positivity.Basic"]}
+{"key":"ite_eq_left (sorry : Prop)","kind":"term","modules":[]}
 {"key":"ite_eq_left a","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
+{"key":"ite_eq_right (sorry : Prop)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"ite_eq_right a","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"iteratedDeriv (sorry : ℕ) (sorry : ℝ → ℝ)","kind":"term","modules":["Mathlib.Analysis.InnerProductSpace.Basic","Mathlib.Analysis.InnerProductSpace.Defs","Mathlib.Analysis.RCLike.Basic","Mathlib.Basic.Real.Basic","Mathlib.Data.Nat.Notation","Mathlib.Tactic.NormNum.Basic","Mathlib.Analysis.Calculus.IteratedDeriv.Defs","Mathlib.Analysis.Normed.Field.Basic","Mathlib.Analysis.Normed.Group.Defs","Mathlib.Analysis.Normed.Group.Real"]}
 {"key":"le_antisymm a a","kind":"term","modules":["Mathlib.Order.Defs.PartialOrder","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Ineq"]}
@@ -881,6 +883,7 @@
 {"key":"neg_ne_zero.mp a","kind":"term","modules":["Mathlib.Algebra.Group.Basic","Mathlib.Algebra.Group.DivInvMonoid","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"nhds (sorry : ℝ)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Tactic.NormNum.Basic","Mathlib.Topology.Defs.Filter","Mathlib.Topology.UniformSpace.Defs","Mathlib.Topology.MetricSpace.Pseudo.Defs"]}
 {"key":"nhdsWithin (sorry : ℝ) (sorry : Prop)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Topology.Defs.Filter","Mathlib.Topology.UniformSpace.Defs","Mathlib.Topology.MetricSpace.Pseudo.Defs"]}
+{"key":"not_congr (sorry : Prop)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"not_lt.mpr a","kind":"term","modules":["Mathlib.Order.Defs.LinearOrder","Mathlib.Order.Defs.PartialOrder","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Ineq"]}
 {"key":"pow_lt_pow_left₀ a (sorry : Prop) a","kind":"term","modules":["Mathlib.Algebra.Order.GroupWithZero.Basic"]}
 {"key":"pow_lt_pow_left₀ a a a","kind":"term","modules":["Mathlib.Algebra.GroupWithZero.Defs","Mathlib.Order.Defs.PartialOrder","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Ineq","Mathlib.Algebra.Order.GroupWithZero.Basic"]}
