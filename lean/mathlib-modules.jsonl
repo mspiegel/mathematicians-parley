@@ -722,6 +722,7 @@
 {"key":"fun h => a","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"fun h0 => by skip","kind":"term","modules":[]}
 {"key":"fun h1 => by skip","kind":"term","modules":[]}
+{"key":"fun h_p => a","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"fun i : ℤ => (sorry : Prop)","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"fun i : ℤ => (sorry : ℝ)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"fun i : ℤ => (sorry : ℤ × ℤ)","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}

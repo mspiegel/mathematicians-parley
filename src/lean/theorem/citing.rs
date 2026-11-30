@@ -267,6 +267,16 @@ impl<'a> Proof<'a> {
                 &made, equation,
             )]));
         }
+        // An equation the chain runs the other way from, `2^1 − 1 = S(0)`
+        // claimed of a chain from S(0) (`calculation_ends`, `turned`): the
+        // goal turned by `symm`, and the chain as written. An order turned,
+        // a ≥ b of a chain from b to a, is the same claim in Lean.
+        let equation = claim_now.as_ref().is_some_and(|c| c.notation() == EQUALITY);
+        if equation && ends.is_some_and(|m| m.turned) {
+            let mut turned = vec![t::call("symm", vec![])];
+            turned.extend(block);
+            return Route::Built(super::super::doc::Proof::Block(turned));
+        }
         Route::Built(super::super::doc::Proof::Block(block))
     }
 

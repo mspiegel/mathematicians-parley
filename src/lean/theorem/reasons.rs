@@ -74,38 +74,16 @@ impl<'a> Proof<'a> {
     /// at 0, and otherwise F's step at the index, `hD1.2 n h`, `h` what the
     /// record says puts the index in the domain (`member`, the claim's
     /// member's fact, where that is the claim's member), with the arguments
-    /// put in one form. A rule by cases is taken at the case the cited lines
-    /// say: an equation its condition, `ite_eq_left`; one denied,
-    /// `otherwise`, `ite_eq_right`.
+    /// put in one form. A step rule by cases is taken at the case the
+    /// checker took (`recursion_case`).
     pub(super) fn recursion_clause(
         &self,
         cited: &CitedRecursion,
         line: usize,
-        cases: &[super::super::algebra::Cited],
         member: Option<Printed>,
         writer: &Writer,
     ) -> Route<super::super::doc::Proof> {
         let (r, hyp) = (&cited.rule, &cited.hypothesis);
-        let mut case_rewrites: Vec<Tactic> = Vec::new();
-        if cited.by_cases {
-            for c in cases {
-                let lemma = match (c.node.notation(), c.node.children.as_slice()) {
-                    (EQUALITY, _) => "ite_eq_left",
-                    (LOGICAL_NOT, [inner]) if inner.notation() == EQUALITY => {
-                        "ite_eq_right"
-                    }
-                    _ => continue,
-                };
-                let rule = Printed::applied(
-                    lemma,
-                    super::super::doc::Source::Mathlib,
-                    vec![c.proof.clone()],
-                    super::super::doc::LeanType::Prop,
-                );
-                case_rewrites
-                    .push(t::call("rw", vec![t::rules(vec![rule]), t::at_h(false)]));
-            }
-        }
         let Some(taken) = self.rec.recursion_steps.get(&line) else {
             return Route::no("a recursion step the checker did not record");
         };
@@ -151,10 +129,54 @@ impl<'a> Proof<'a> {
         };
         let at_step = fields(t::bracket(at), &step);
         let mut tactics = vec![t::name_h(&at_step)];
-        tactics.extend(case_rewrites);
+        if cited.by_cases {
+            match self.recursion_case(line) {
+                Route::Built(rewrites) => tactics.extend(rewrites),
+                Route::Declined(d) => return Route::Declined(d),
+            }
+        }
         tactics.push(worked);
         tactics.push(closed);
         Route::Built(doc::Proof::By(Tactic::Seq(tactics)))
+    }
+
+    /// The rewrites that take a recursion's step rule by cases to the case
+    /// the checker took at the step on `line` (`CheckedTheorem::define_cases`):
+    /// each condition that holds by `ite_eq_left`, each that fails by
+    /// `ite_eq_right`, from the line the record names, turned where the line
+    /// met the condition turned (`PassedCondition::meeting`), `0 = b(k)` for
+    /// `b(k) = 0`.
+    fn recursion_case(&self, line: usize) -> Route<Vec<Tactic>> {
+        let Some(taken) = self.rec.define_cases.get(&line) else {
+            return Route::no("a recursion's case the checker did not record");
+        };
+        let mut out = Vec::new();
+        for condition in &taken.passed {
+            let Some(at) = &condition.said_by else {
+                return Route::no("a case's condition said by no line the step cites");
+            };
+            let found = match self.line_part(at) {
+                Route::Built(f) => f,
+                Route::Declined(d) => return Route::Declined(d),
+            };
+            let turned = condition.meeting.as_ref().is_some_and(|m| m.turned);
+            let proof = match turned {
+                true => t::symm(found.proof),
+                false => found.proof,
+            };
+            let lemma = match condition.holds {
+                true => "ite_eq_left",
+                false => "ite_eq_right",
+            };
+            let rule = Printed::applied(
+                lemma,
+                super::super::doc::Source::Mathlib,
+                vec![proof],
+                super::super::doc::LeanType::Prop,
+            );
+            out.push(t::call("rw", vec![t::rules(vec![rule]), t::at_h(false)]));
+        }
+        Route::Built(out)
     }
 
     /// A claim that a term of a wider type is an integer, a rational or a
@@ -323,7 +345,6 @@ impl<'a> Proof<'a> {
                 // A rule said for every n, F(n + 1) = 2F(n): said of one n.
                 Some(r) => {
                     let (intros, _, writer) = self.peel(node);
-                    let cases = self.cited_parts(&reason.just.from);
                     // The claim's member, where it is said of every one.
                     let member = match (
                         claimed_member(node, self.writer.grammar),
@@ -337,7 +358,7 @@ impl<'a> Proof<'a> {
                         }
                         _ => None,
                     };
-                    self.recursion_clause(&r, reason.just.line, &cases, member, &writer)
+                    self.recursion_clause(&r, reason.just.line, member, &writer)
                         .map(|clause| match intros.is_empty() {
                             true => clause,
                             false => doc::Proof::By(Tactic::Seq(vec![

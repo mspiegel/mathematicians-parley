@@ -1,0 +1,251 @@
+import mundane theorem    stdlib/reasoning/modus-ponens
+import mundane theorem    stdlib/functions/inverse-value
+import theorem            proofs/setmm/value-of-onto/value-of-onto
+import mundane theorem    stdlib/numbers/exponent-step
+import mundane theorem    stdlib/sums/sum-extended
+import mundane theorem    stdlib/sums/sum-single
+import mundane theorem    stdlib/divisibility/congruent-in-range
+import definition         stdlib/sets/set-builder
+import definition         stdlib/divisibility/gcd
+
+theorem an-assumption-written-the-other-way
+  note        The block assumes 0 ≠ b and supposes 0 = a where the claim
+              supposes b ≠ 0 and denies a = 0: the block's openers meet the
+              claim turned, as the record says (`opener_met`).
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  then if (if a = 0 then b = 0) then if b ≠ 0 then a ≠ 0
+  by          proof
+
+assume if a = 0 then b = 0                                            (K1)
+assume 0 ≠ b                                                          (K2)
+by          contradiction
+suppose 0 = a                                                         (S)
+
+1.  0 = b
+    mun:modus-ponens, from K1, S
+
+2.  0 ≠ b
+    restate K2, contradicting 1
+
+theorem a-claimed-case-written-the-other-way
+  note        The second case says it is the claim, written 2 = P for the
+              block's P = 2 (`opener_met`).
+  let P ∈ ℕ                                                           (H1)
+  assume 1 = 2 or 2 = P                                               (H2)
+  then P = 2
+
+1.  P = 2
+    cases, from H2
+
+    case
+    assume 1 = 2                                                      (C1)
+
+    1.1.  1 ≠ 2
+          arithmetic, contradicting C1
+
+    case
+    assume 2 = P, which is the claim                                  (C2)
+
+theorem an-obtained-part-written-the-other-way
+  note        The step obtains F(x) = C where the theorem it cites says
+              C = F(x): the citation meets the theorem's "there is" itself,
+              and the obtained line is turned as it is laid down.
+  let A be a set                                                      (H1)
+  let B be a set                                                      (H2)
+  let F : A → B be one-to-one                                         (H3)
+  assume B = F[A]                                                     (H4)
+  let C ∈ B                                                           (H5)
+  then F⁻¹(C) ∈ A
+
+1.  x ∈ A. F(x) = C.
+    obtain x: thm:value-of-onto y := C, from H4, H5
+
+2.  x = F⁻¹(F(x))
+    mun:inverse-value g := F, y := x, from H3, 1
+
+3.  x = F⁻¹(C)
+    substitute C = F(x) (line 1) into line 2
+
+4.  F⁻¹(C) ∈ A
+    substitute F⁻¹(C) = x (line 3) into line 1
+
+theorem an-instance-turned-without-its-zero
+  note        At k := 0 the hypothesis says a(0 + 1) = a(0) + 2, which the
+              step claims turned round and without the 0: dropped and
+              turned at once.
+  let a : ℕ₀ → ℝ                                                      (H1)
+  assume for all k ∈ ℕ₀, a(k + 1) = a(k) + 2                          (H2)
+  then a(0) + 2 = a(1)
+
+1.  a(0) + 2 = a(1)
+    instantiate k := 0 in H2
+
+theorem an-induction-ending-turned
+  note        The base ends on 2^1 − 1 = S(0) and the step on
+              2^((k + 1) + 1) − 1 = S(k + 1): each instance turned round,
+              with an identity element written or left out.
+  let n ∈ ℕ                                                           (H1)
+  then Σ(k = 0 to n) 2^k = 2^(n + 1) − 1
+
+let S(m) = Σ(j = 0 to m) 2^j, for m ∈ ℕ₀                              (D1)
+       reads the sum of the powers of 2 from 2^0 to 2^m
+
+1.  For all k ∈ ℕ₀, S(k) = 2^(k + 1) − 1.
+    induction on k starting at 0
+
+    base
+    1.1.  2^1 − 1 = S(0)
+          calculation
+            S(0) = Σ(j = 0 to 0) 2^j    D1
+                 = 2^0                  mun:sum-single a := 0
+                 = 2^1 − 1              arithmetic
+
+    step
+    let k ∈ ℕ₀                                                        (K)
+    assume step 1 is true for k, the induction hypothesis             (IH)
+
+    1.2.  S(k) + 2^(k + 1) = S(k + 1)
+          calculation
+            S(k + 1) = Σ(j = 0 to k + 1) 2^j              D1
+                     = Σ(j = 0 to k) 2^j + 2^(k + 1)      mun:sum-extended a := 0, n := k
+                     = S(k) + 2^(k + 1)                   D1
+          requires k ≥ 0: from K
+
+    1.3.  2^(k + 1)·2 = 2^((k + 1) + 1)
+          mun:exponent-step a := 2, m := k + 1
+
+    1.4.  2^((k + 1) + 1) − 1 = S(k + 1)
+          calculation
+            S(k + 1) = S(k) + 2^(k + 1)                 1.2
+                     = 2^(k + 1) − 1 + 2^(k + 1)        substitute IH
+                     = 2^(k + 1)·2 − 1                  algebra
+                     = 2^((k + 1) + 1) − 1              substitute line 1.3
+
+2.  Σ(k = 0 to n) 2^k = 2^(n + 1) − 1
+    calculation
+      Σ(k = 0 to n) 2^k = S(n)              D1
+                        = 2^(n + 1) − 1     instantiate k := n in line 1
+
+theorem an-induction-step-ending-turned-without-its-zero
+  note        The step ends on m + 1 = (m + 1) + 0, its instance turned
+              round with the 0 written: the identity law it asks of the
+              step's letter is proved where that letter's membership stands.
+  assume for all m ∈ ℕ₀, m ≥ 0                                        (H1)
+  then for all m ∈ ℕ₀, m + 0 = m
+
+1.  For all m ∈ ℕ₀, m + 0 = m.
+    induction on m starting at 0
+
+    base
+    1.1.  0 = 0 + 0
+          arithmetic
+
+    step
+    let m ∈ ℕ₀                                                        (K)
+    assume step 1 is true for m, the induction hypothesis             (IH)
+
+    1.2.  m + 1 = (m + 1) + 0
+          algebra
+
+theorem a-direction-ending-turned
+  note        Each direction's `by proof` block ends on 0 = c where it owes
+              c = 0: the last line is turned where the record met it turned
+              before the block's openers are given back.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let c ∈ ℝ                                                           (H3)
+  then (if (a = 0 and b = 0) then c = 0) ↔ (if a = 0 then (if b = 0 then c = 0))
+  by          both directions
+
+direction
+assume if (a = 0 and b = 0) then c = 0                                (D1)
+by          proof
+assume 0 = a                                                          (K1)
+assume 0 = b                                                          (K2)
+
+1.  a = 0 and b = 0
+    join K1, K2
+
+2.  0 = c
+    mun:modus-ponens, from D1, 1
+
+direction
+assume if a = 0 then (if b = 0 then c = 0)                            (D2)
+by          proof
+assume a = 0 and b = 0                                                (K3)
+
+3.  If b = 0 then c = 0.
+    mun:modus-ponens, from D2, K3
+
+4.  0 = c
+    mun:modus-ponens, from K3, 3
+
+theorem a-case-condition-held-the-other-way
+  note        H2 says 0 = b(N), and the recursion's condition is b(k) = 0:
+              the case is taken from H2 turned (`PassedCondition::meeting`).
+  let N ∈ ℕ₀                                                          (H1)
+  let b(0) = 1,
+      b(k + 1) = 0            if b(k) = 0
+                 b(k) + 1     otherwise,   for k ∈ ℕ₀                 (D1)
+         reads 0 once it has reached 0, and one more each step before
+  assume 0 = b(N)                                                     (H2)
+  then b(N + 1) = 0
+
+1.  b(N + 1) = 0
+    D1, from H2
+
+theorem a-case-condition-denied-the-other-way
+  note        H2 says 0 ≠ b(N), the recursion's condition b(k) = 0 denied
+              and turned inside the "not" (`PassedCondition::meeting`).
+  let N ∈ ℕ₀                                                          (H1)
+  let b(0) = 1,
+      b(k + 1) = 0            if b(k) = 0
+                 b(k) + 1     otherwise,   for k ∈ ℕ₀                 (D1)
+         reads 0 once it has reached 0, and one more each step before
+  assume 0 ≠ b(N)                                                     (H2)
+  then b(N + 1) = b(N) + 1
+
+1.  b(N + 1) = b(N) + 1
+    D1, from H2
+
+theorem a-requires-line-read-through-a-define-turned
+  note        The requires line asks a + 1 ≠ 0, which line 1 says as
+              0 ≠ e with e read as a + 1: the record meets the two as
+              written, the define read out (`Restated::Stated`).
+  let a ∈ ℝ                                                           (H1)
+  assume 0 ≠ a + 1                                                    (H2)
+  then 1 = (a + 1)/(a + 1)
+
+let e = a + 1, a real number                                          (D1)
+    membership
+    reads one more than a
+
+1.  0 ≠ e
+    substitute e = a + 1 (D1) into H2
+
+2.  1 = (a + 1)/(a + 1)
+    algebra
+    requires a + 1 ≠ 0: from D1, 1
+
+theorem a-congruence-swapped-between-range-members
+  note        Step 1.3 claims t = s, so the item's x ≡ y is asked as
+              t ≡ s (mod n) where K3 says s ≡ t (mod n). The swap asks s and
+              t to be integers, which only the ranges 1.1 and 1.2 say.
+  let n ∈ ℕ                                                           (H1)
+  then for all s, t ∈ {r ∈ {0, …, n − 1} : gcd(r, n) = 1}, if s ≡ t (mod n) then t = s
+
+1.  For all s, t ∈ {r ∈ {0, …, n − 1} : gcd(r, n) = 1}, if s ≡ t (mod n) then t = s.
+    proof
+    let s ∈ {r ∈ {0, …, n − 1} : gcd(r, n) = 1}                       (K1)
+    let t ∈ {r ∈ {0, …, n − 1} : gcd(r, n) = 1}                       (K2)
+    assume s ≡ t (mod n)                                              (K3)
+
+    1.1.  s ∈ {0, …, n − 1}. gcd(s, n) = 1.
+          def:set-builder u := s, from K1
+
+    1.2.  t ∈ {0, …, n − 1}. gcd(t, n) = 1.
+          def:set-builder u := t, from K2
+
+    1.3.  t = s
+          mun:congruent-in-range, from K3, 1.1, 1.2

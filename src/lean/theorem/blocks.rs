@@ -702,14 +702,24 @@ impl<'a> Proof<'a> {
                         return Route::Declined(d);
                     }
                     // A case that says it is the claim assumes what is owed,
-                    // and has no steps.
+                    // and has no steps; turned where the record met it with
+                    // the claim turned, `2 = P` for `P = 2` (`opener_met`).
                     let claimed =
-                        step.openers.iter().any(|o| o.part == *part && o.is_claim);
-                    let closing = match children.is_empty() && claimed {
-                        true => Closing::Tactic(Box::new(Tactic::Exact(
-                            super::super::tactics::hyp(label),
-                        ))),
-                        false => match self.closing(
+                        step.openers.iter().find(|o| o.part == *part && o.is_claim);
+                    let closing = match (children.is_empty(), claimed) {
+                        (true, Some(o)) => {
+                            let held = super::super::tactics::hyp(label);
+                            let turned = self
+                                .rec
+                                .opener_met
+                                .get(&o.line)
+                                .is_some_and(|m| m.turned);
+                            Closing::Tactic(Box::new(Tactic::Exact(match turned {
+                                true => super::super::tactics::symm(held),
+                                false => held,
+                            })))
+                        }
+                        _ => match self.closing(
                             children.last().copied(),
                             Owing::Written(block.ends_written(*part)),
                         ) {
