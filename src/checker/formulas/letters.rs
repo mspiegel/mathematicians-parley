@@ -3,7 +3,6 @@
 use std::iter;
 
 use super::*;
-use crate::matching::Definitions;
 use crate::targets::{GRAPH_PARTS, GROUP_PARTS};
 
 /// Each letter a step's claim or requires line writes free is one the step
@@ -358,14 +357,13 @@ pub(super) fn part_supposition(
     part: Option<usize>,
     owed: &[Owed],
     written: &[Owed],
-    outside: &Definitions,
     known: &Known,
 ) -> Option<SupposedReading> {
     let opening = owner.opening(part);
     let opener = opening.inner.first().filter(|o| o.kind == Intro::Suppose)?;
     let body = opener.body(&thm.path);
     let supposed = match body.sentences().as_slice() {
-        [one] => known.read_citing(one, outside),
+        [one] => known.read_written(one),
         _ => None,
     };
     let one_owed = |owed: &[Owed]| {
@@ -393,7 +391,6 @@ pub fn suppositions(
     known: &Known,
 ) -> IndexMap<usize, Supposition> {
     let wrappers = wrappers(env);
-    let outside = known.citing(&[]);
     let mut readings = Vec::new();
     for step in &thm.steps {
         if step.just.head.is(Method::Contradiction) {
@@ -413,9 +410,8 @@ pub fn suppositions(
         let written =
             block_owes_read(step, known, Reading::Written).unwrap_or_default();
         for by in by_parts {
-            readings.extend(part_supposition(
-                thm, step, by.part, &owed, &written, &outside, known,
-            ));
+            readings
+                .extend(part_supposition(thm, step, by.part, &owed, &written, known));
         }
     }
     readings
@@ -574,7 +570,6 @@ pub(super) fn check_part_contradictions(
     let Ok(owed) = block_owes(owner, known) else {
         return;
     };
-    let outside = known.citing(&[]);
     for by in owner
         .by_lines
         .iter()
@@ -582,8 +577,7 @@ pub(super) fn check_part_contradictions(
     {
         let called = owner.part_called(by.part);
         // A part with no supposition is `check_part_by`'s to report.
-        let Some(reading) =
-            part_supposition(thm, owner, by.part, &owed, &[], &outside, known)
+        let Some(reading) = part_supposition(thm, owner, by.part, &owed, &[], known)
         else {
             continue;
         };

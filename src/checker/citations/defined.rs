@@ -268,7 +268,6 @@ fn taken_from_placed(
     };
     // The `let` introducing the argument, which says its set as it stands.
     let scope = known.scope(step);
-    let defined = known.citing_step(step);
     thm.hypotheses
         .iter()
         .filter(|h| h.kind == Intro::Let)
@@ -276,7 +275,7 @@ fn taken_from_placed(
         .filter_map(|label| scope.get(label).map(|stated| (label, stated)))
         .find_map(|(label, stated)| {
             known
-                .says(stated, &defined)
+                .says_written(stated)
                 .into_iter()
                 .enumerate()
                 .find_map(|(i, said)| {

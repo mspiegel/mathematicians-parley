@@ -88,8 +88,8 @@ pub(in crate::checker) fn block_owes(
 /// How `block_owes_read` reads a block's claim.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(in crate::checker) enum Reading {
-    /// As the checks compare it: with the outside defines written out, in
-    /// the standard order (`Known::read_citing`).
+    /// As the checks compare it: as written, in the standard order
+    /// (`Known::read_written`).
     Compared,
     /// As the page writes it (`Known::read_as_written`): what a backend's
     /// goal is, the claim it states with the block's lines taken off.
@@ -102,13 +102,12 @@ pub(in crate::checker) fn block_owes_read(
     known: &Known,
     reading: Reading,
 ) -> Checked<Vec<Owed>> {
-    let outside = known.citing(&[]);
     let Some(claim) = owner
         .claim
         .sentences()
         .iter()
         .map(|s| match reading {
-            Reading::Compared => known.read_citing(s, &outside),
+            Reading::Compared => known.read_written(s),
             Reading::Written => known.read_as_written(s),
         })
         .collect::<Option<Vec<Node>>>()
@@ -185,12 +184,11 @@ pub(in crate::checker) fn block_owes_read(
 /// define written out, so that a defined name is compared as it is written
 /// on both sides.
 pub fn check_block_ends(report: &mut Report, thm: &Theorem, known: &Known) {
-    let outside = known.citing(&[]);
     let read = |written: &Written| -> Option<Vec<Node>> {
         written
             .sentences()
             .iter()
-            .map(|s| known.read_citing(s, &outside))
+            .map(|s| known.read_written(s))
             .collect()
     };
     for owner in &thm.steps {
@@ -281,7 +279,6 @@ pub(super) struct Ending {
 /// for any other step, and where the two do not say as many sentences.
 pub(super) fn endings(thm: &Theorem, step: &Step, known: &Known) -> Vec<Ending> {
     let mut out = Vec::new();
-    let outside = known.citing(&[]);
     for owner in &thm.steps {
         let Ok(owed) = block_owes(owner, known) else {
             continue;
@@ -297,8 +294,7 @@ pub(super) fn endings(thm: &Theorem, step: &Step, known: &Known) -> Vec<Ending> 
             if last.is_none_or(|l| l.line != step.line) {
                 continue;
             }
-            let said =
-                conjuncts_read(&step.claim, known, |s| known.read_citing(s, &outside));
+            let said = conjuncts_read(&step.claim, known, |s| known.read_written(s));
             if let Some(said) = said {
                 let owed = claim.iter().flat_map(|n| known.conjuncts(n)).collect();
                 paired(said, owed, &called, &mut out);

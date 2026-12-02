@@ -372,28 +372,19 @@ impl<'a> Known<'a> {
         conjoined(self.env.g, read?)
     }
 
-    /// Each thing a line says, read: a sentence of what is written, or a
-    /// formula its introduction asserts; with defined names kept, or with
-    /// what `defined` writes out and in the standard order (`read_citing`).
-    /// One that does not read is None, which `check_formulas` reports of a
-    /// sentence and the elaborator of an introduction.
-    fn said_parts(
-        &self,
-        stated: &Stated,
-        defined: Option<&Definitions>,
-    ) -> Vec<Option<Node>> {
-        let cited = |n: Node| match defined {
-            Some(d) => standard(&expand(&n, d), self.ctx),
-            None => n,
-        };
+    /// Each thing a line says, read as written: a sentence of what is
+    /// written, or a formula its introduction asserts. One that does not
+    /// read is None, which `check_formulas` reports of a sentence and the
+    /// elaborator of an introduction.
+    fn said_parts(&self, stated: &Stated) -> Vec<Option<Node>> {
         match stated {
             Stated::Written(w) | Stated::InBlocks { line: w, .. } => w
                 .sentences()
                 .iter()
-                .map(|s| self.read_as_written(s).map(cited))
+                .map(|s| self.read_as_written(s))
                 .collect(),
             Stated::Introduced(i) => match i.asserted(self.env.g, &self.sorts) {
-                Ok(said) => said.into_iter().map(|n| Some(cited(n))).collect(),
+                Ok(said) => said.into_iter().map(Some).collect(),
                 Err(_) => vec![None],
             },
             Stated::Kind { name, set } => {
@@ -405,7 +396,7 @@ impl<'a> Known<'a> {
                     }
                     _ => None,
                 };
-                vec![said.map(cited)]
+                vec![said]
             }
             Stated::Hypothesis(claim) => {
                 let statement = claim
@@ -416,7 +407,7 @@ impl<'a> Known<'a> {
                         (FOR_ALL, [_, _, body]) => Some(body.clone()),
                         _ => None,
                     });
-                vec![statement.map(cited)]
+                vec![statement]
             }
         }
     }
@@ -650,7 +641,7 @@ impl<'a> Known<'a> {
     /// How many sentences the line writes, those that do not read among
     /// them: what `SaidFrom::Sentence` counts.
     pub fn sentence_count(&self, stated: &Stated) -> usize {
-        self.said_parts(stated, None).len()
+        self.said_parts(stated).len()
     }
 
     /// Everything a cited line says (`SYNTAX.md`, What a cited line says):
@@ -662,7 +653,7 @@ impl<'a> Known<'a> {
     /// in the line it comes from. A sentence that does not read is left
     /// out, as `check_formulas` reports it.
     pub fn says(&self, stated: &Stated, defined: &Definitions) -> Vec<Said> {
-        let sentences: Vec<Option<Node>> = self.said_parts(stated, None);
+        let sentences: Vec<Option<Node>> = self.said_parts(stated);
         let mut written: Vec<Saying> = Vec::new();
         let read: Vec<&Node> = sentences.iter().flatten().collect();
         for (i, sentence) in sentences.iter().enumerate() {
@@ -670,7 +661,7 @@ impl<'a> Known<'a> {
                 continue;
             };
             self.say_of(sentence, i, SaidFrom::Sentence(i), &mut written);
-            for at in self.at_block_letters(stated, slice::from_ref(sentence), None) {
+            for at in self.at_block_letters(stated, slice::from_ref(sentence)) {
                 let from = SaidFrom::AtLetter {
                     sentence: i,
                     part: None,
@@ -684,8 +675,7 @@ impl<'a> Known<'a> {
             let parts = conjuncts_in(sentence, self.ctx, self.env.g);
             if parts.len() > 1 {
                 for (j, part) in parts.iter().enumerate() {
-                    for at in self.at_block_letters(stated, slice::from_ref(part), None)
-                    {
+                    for at in self.at_block_letters(stated, slice::from_ref(part)) {
                         let from = SaidFrom::PartAtLetter {
                             sentence: i,
                             part: j,
@@ -701,7 +691,7 @@ impl<'a> Known<'a> {
                 .filter(|s| s.from == SaidFrom::Members(i))
                 .map(|s| s.node.clone())
                 .collect();
-            for at in self.at_block_letters(stated, &members, None) {
+            for at in self.at_block_letters(stated, &members) {
                 written.push(Saying::of(at, SaidFrom::Members(i)));
             }
         }
@@ -797,7 +787,7 @@ impl<'a> Known<'a> {
     /// `check_formulas`'s to report, and a check of what the line says is
     /// then not judged.
     pub fn reads(&self, stated: &Stated) -> bool {
-        self.said_parts(stated, None).iter().all(Option::is_some)
+        self.said_parts(stated).iter().all(Option::is_some)
     }
 
     /// What a line writes, for `join` (`SYNTAX.md`, What a cited line says),
@@ -839,10 +829,7 @@ impl<'a> Known<'a> {
     /// page is written: the letters a sentence binds, the applications it
     /// writes. A sentence that does not read is left out.
     pub fn sentences(&self, stated: &Stated) -> Vec<Node> {
-        self.said_parts(stated, None)
-            .into_iter()
-            .flatten()
-            .collect()
+        self.said_parts(stated).into_iter().flatten().collect()
     }
 
     /// What a cited line says (`says`) for a route that reads what a
@@ -861,15 +848,9 @@ impl<'a> Known<'a> {
     /// What the "for all" sentences `said` of a line say at the letter of a
     /// block around the citing step (`SYNTAX.md`): "for all a ∈ X, P(a)" in a
     /// block that opened with `let x ∈ X` supplies P(x). The lets are read
-    /// as `said` was, with `defined` written out or not; where two give
-    /// letters of X the citation says neither.
-    fn at_block_letters(
-        &self,
-        stated: &Stated,
-        said: &[Node],
-        defined: Option<&Definitions>,
-    ) -> Vec<Node> {
-        let members = self.block_members(stated, defined);
+    /// as written; where two give letters of X the citation says neither.
+    fn at_block_letters(&self, stated: &Stated, said: &[Node]) -> Vec<Node> {
+        let members = self.block_members(stated);
         let mut out = Vec::new();
         for sentence in said {
             let Some(k) = self.block_letter(&members, sentence) else {
@@ -889,18 +870,14 @@ impl<'a> Known<'a> {
     /// The memberships the `let` lines a line is cited under say, `x ∈ X`
     /// (`Stated::InBlocks`), each with where it stands; none for a line
     /// cited otherwise.
-    fn block_members(
-        &self,
-        stated: &Stated,
-        defined: Option<&Definitions>,
-    ) -> Vec<LetMember> {
+    fn block_members(&self, stated: &Stated) -> Vec<LetMember> {
         let Stated::InBlocks { lets, .. } = stated else {
             return Vec::new();
         };
         lets.iter()
             .flat_map(|l| {
                 let introduced = Stated::Introduced(l.introduction.clone());
-                self.said_parts(&introduced, defined)
+                self.said_parts(&introduced)
                     .into_iter()
                     .enumerate()
                     .filter_map(|(k, m)| m.map(|m| (k, m)))
@@ -985,7 +962,7 @@ impl<'a> Known<'a> {
             .filter(|(key, _)| self.in_reach(key, step))
             .map(|(_, stated)| stated)
             .filter(|stated| stated.line().is_none_or(|l| l < step.line))
-            .flat_map(|stated| self.said_parts(stated, None))
+            .flat_map(|stated| self.said_parts(stated))
             .flatten()
             .collect()
     }
@@ -998,12 +975,12 @@ impl<'a> Known<'a> {
         line: &str,
         stated: &Stated,
     ) -> Vec<super::record::ReadAt> {
-        let placed = self.block_members(stated, None);
+        let placed = self.block_members(stated);
         if placed.is_empty() {
             return Vec::new();
         }
         let mut out = Vec::new();
-        for sentence in self.said_parts(stated, None).into_iter().flatten() {
+        for sentence in self.said_parts(stated).into_iter().flatten() {
             let mut sentences = vec![sentence.clone()];
             let parts = conjuncts_in(&sentence, self.ctx, self.env.g);
             if parts.len() > 1 {
@@ -1388,7 +1365,7 @@ pub fn introduced(known: &Known, step: &Step) -> Introduced {
 fn introduced_by(known: &Known, introducing: &[IntroducingLine]) -> Introduced {
     let mut out = Introduced::new();
     for line in introducing {
-        for node in known.said_parts(&line.stated, None).into_iter().flatten() {
+        for node in known.said_parts(&line.stated).into_iter().flatten() {
             if let Some((letter, system)) = introduction(&node) {
                 out.insert(letter, system);
             }
@@ -1418,7 +1395,7 @@ fn places_by(
     for line in introducing {
         let says = known.says_written(&line.stated);
         let own = known.sentence_count(&line.stated);
-        for node in known.said_parts(&line.stated, None).into_iter().flatten() {
+        for node in known.said_parts(&line.stated).into_iter().flatten() {
             let Some((letter, _)) = introduction(&node) else {
                 continue;
             };
@@ -1464,7 +1441,7 @@ fn points_by(known: &Known, introducing: &[IntroducingLine]) -> BTreeSet<String>
                 out.insert(name.clone());
             }
         }
-        for node in known.said_parts(stated, None).into_iter().flatten() {
+        for node in known.said_parts(stated).into_iter().flatten() {
             if let [letter, set] = node.children.as_slice() {
                 if node.notation() == MEMBERSHIP
                     && set.notation() == PLANE
@@ -1568,7 +1545,7 @@ pub fn let_assertions(known: &Known) -> Vec<Vec<Node>> {
                 return Vec::new();
             }
             known
-                .said_parts(&Stated::Introduced(Introduction::read(body)), None)
+                .said_parts(&Stated::Introduced(Introduction::read(body)))
                 .into_iter()
                 .flatten()
                 .collect()
@@ -1594,7 +1571,7 @@ pub fn opener_assertions(known: &Known) -> IndexMap<usize, Vec<Node>> {
             continue;
         }
         let said: Vec<Node> = known
-            .said_parts(&Stated::Introduced(Introduction::read(body)), None)
+            .said_parts(&Stated::Introduced(Introduction::read(body)))
             .into_iter()
             .flatten()
             .collect();
@@ -1618,7 +1595,7 @@ pub fn parts_in_scope(known: &Known, step: &Step) -> Vec<(Node, Node)> {
     let here = known.in_scope(step);
     here.introducing
         .iter()
-        .flat_map(|line| known.said_parts(&line.stated, None).into_iter().flatten())
+        .flat_map(|line| known.said_parts(&line.stated).into_iter().flatten())
         .filter_map(|n| part_pair(&n))
         .collect()
 }
@@ -1640,7 +1617,7 @@ pub(super) fn part_pair(said: &Node) -> Option<(Node, Node)> {
 fn typed_by(known: &Known, introducing: &[IntroducingLine]) -> Vec<Node> {
     introducing
         .iter()
-        .flat_map(|line| known.said_parts(&line.stated, None).into_iter().flatten())
+        .flat_map(|line| known.said_parts(&line.stated).into_iter().flatten())
         .filter(|n| TYPING.contains(&n.notation()))
         .filter(|n| n.children.len() == 3 && n.children[0].is_name())
         .collect()
