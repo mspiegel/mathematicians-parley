@@ -1668,12 +1668,42 @@ impl<'a> Proof<'a> {
                     Shown::Walked { taken, .. } if taken.is_empty() => {
                         NotZeroBy::Positive
                     }
-                    _ => {
-                        return Route::no(format!(
-                        "{}, a positive integer by a derivation Lean writes no ≠ 0 of",
-                        self.writer.grammar.print(&part.term)
-                    ))
+                    // A function's value by its type, as a membership step
+                    // proves it (`typed_bound`), 0 < f(x) in ℤ, turned to
+                    // f(x) ≠ 0.
+                    Shown::Valued { typed, .. } => {
+                        let bound = match part.term.children.as_slice() {
+                            [_, at] => self.typed_bound(typed, at, &named),
+                            _ => None,
+                        };
+                        match bound {
+                            Some(bound) => NotZeroBy::Line {
+                                proof: fields(bound, &["ne'"]),
+                                stated: Some(Num::Int),
+                            },
+                            None => {
+                                return Route::no(format!(
+                                    "{}, a function's value Lean is not shown the type of",
+                                    self.writer.grammar.print(&part.term)
+                                ))
+                            }
+                        }
                     }
+                    // Any other derivation, by the bound a membership in ℕ
+                    // is proved by from the step's lines (`said_bound`), 0 <
+                    // d in ℤ, turned to d ≠ 0.
+                    _ => match self.said_bound(&part.term, rules::System::N, &[]) {
+                        Some(bound) => NotZeroBy::Line {
+                            proof: fields(bound, &["ne'"]),
+                            stated: Some(Num::Int),
+                        },
+                        None => {
+                            return Route::no(format!(
+                                "{}, a positive integer by a derivation Lean writes no bound of",
+                                self.writer.grammar.print(&part.term)
+                            ))
+                        }
+                    },
                 },
                 NonzeroBy::Stated { from, .. } => match self.line_nonzero(from, &facts)
                 {

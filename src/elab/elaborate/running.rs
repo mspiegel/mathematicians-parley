@@ -1267,7 +1267,7 @@ impl<'a> Elaborator<'a> {
                     let made = me.names_and_sets_kept(|me| {
                         if let Some((page, _)) = &letter {
                             me.names.insert(page.clone(), fixed.clone());
-                            me.sets.insert(page.clone(), within.clone());
+                            me.let_into(page.clone(), within.clone());
                         }
                         me.with_requires(how, step, node, &at, inner, lifted, lines)
                     });

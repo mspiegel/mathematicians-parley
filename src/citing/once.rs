@@ -14,6 +14,7 @@
 //! write.
 
 use std::collections::BTreeSet;
+use std::convert::Infallible;
 
 use indexmap::IndexMap;
 use num_bigint::BigInt;
@@ -953,7 +954,21 @@ pub fn nonzero_parts<T>(
     divisor: &Node,
     said: &dyn Fn(&Node) -> Option<T>,
 ) -> Option<Vec<(Node, T)>> {
-    let parts: Vec<&Node> = match (
+    let tree = nonzero_tree(divisor, &mut |d: &Node| Ok::<_, Infallible>(said(d)));
+    let mut out = Vec::new();
+    match tree {
+        Ok(Some(tree)) => tree.into_wholes(&mut out),
+        Ok(None) => return None,
+        Err(never) => match never {},
+    }
+    Some(out)
+}
+
+/// The parts a divisor's ≠ 0 follows from, as the page writes it: a
+/// product's two factors, a quotient's two sides, a negation's one, and a
+/// power's base where the exponent is a numeral. Empty for any other term.
+pub fn divisor_parts(divisor: &Node) -> Vec<&Node> {
+    match (
         divisor.notation(),
         divisor.spelling(),
         divisor.children.as_slice(),
@@ -964,17 +979,76 @@ pub fn nonzero_parts<T>(
         (UNARY_MINUS, _, [a]) => vec![a],
         (POWER | SUPERSCRIPT, _, [base, e]) if e.notation() == NUMERAL => vec![base],
         _ => Vec::new(),
-    };
-    let apart = (!parts.is_empty())
-        .then(|| {
-            let mut out = Vec::new();
-            for part in parts {
-                out.extend(nonzero_parts(part, said)?);
+    }
+}
+
+/// A divisor as a reader holds it, taken apart by the page's parts
+/// (`divisor_parts`): a backend holding its own form of the term carries
+/// that form beside the page's, part by part.
+pub trait Divisor: Sized {
+    fn parts(&self) -> Vec<Self>;
+}
+
+impl Divisor for Node {
+    fn parts(&self) -> Vec<Node> {
+        divisor_parts(self).into_iter().cloned().collect()
+    }
+}
+
+/// How a divisor is shown not zero in the one order (`nonzero_tree`).
+pub enum NonzeroTree<D, T> {
+    /// Each of its parts shown so, in the order `Divisor::parts` gives.
+    Parts {
+        term: D,
+        parts: Vec<NonzeroTree<D, T>>,
+    },
+    /// The divisor whole, by `how`.
+    Whole { term: D, how: T },
+}
+
+impl<D, T> NonzeroTree<D, T> {
+    /// Each part shown whole, with how, from the left.
+    pub fn into_wholes(self, out: &mut Vec<(D, T)>) {
+        match self {
+            NonzeroTree::Parts { parts, .. } => {
+                for part in parts {
+                    part.into_wholes(out);
+                }
             }
-            Some(out)
-        })
-        .flatten();
-    apart.or_else(|| said(divisor).map(|how| vec![(divisor.clone(), how)]))
+            NonzeroTree::Whole { term, how } => out.push((term, how)),
+        }
+    }
+}
+
+/// The one order a divisor is shown not zero in: each of its parts by
+/// this same order, where every part is; otherwise the divisor whole,
+/// where `said` finds a reason for it. None where neither holds. `said`
+/// may fail, for a backend whose reading of a part can, and the failure is
+/// passed up.
+pub fn nonzero_tree<D: Divisor + Clone, T, E>(
+    divisor: &D,
+    said: &mut dyn FnMut(&D) -> Result<Option<T>, E>,
+) -> Result<Option<NonzeroTree<D, T>>, E> {
+    let parts = divisor.parts();
+    if !parts.is_empty() {
+        let mut shown = Vec::new();
+        for part in &parts {
+            match nonzero_tree(part, said)? {
+                Some(tree) => shown.push(tree),
+                None => break,
+            }
+        }
+        if shown.len() == parts.len() {
+            return Ok(Some(NonzeroTree::Parts {
+                term: divisor.clone(),
+                parts: shown,
+            }));
+        }
+    }
+    Ok(said(divisor)?.map(|how| NonzeroTree::Whole {
+        term: divisor.clone(),
+        how,
+    }))
 }
 
 /// Whether a divisor is a term of numerals alone whose value, as

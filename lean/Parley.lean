@@ -942,6 +942,8 @@ public import Parley.Tests.Elaborator.APhraseWithAWherePart.ACliqueIsLarge
 public import Parley.Tests.Elaborator.APhraseWithAWherePart.ARisingRunIsLong
 public import Parley.Tests.Elaborator.APhraseWithAnd.ACommonDivisorDividesTheFirst
 public import Parley.Tests.Elaborator.APointSaidBackOverThePlane.APointSaidBackOverThePlane
+public import Parley.Tests.Elaborator.APositiveDivisorByItsDerivation.ADivisorAValueIntoTheNaturals
+public import Parley.Tests.Elaborator.APositiveDivisorByItsDerivation.ADivisorBuiltOnAStatedValue
 public import Parley.Tests.Elaborator.APowerSaidNotZero.APowerSaidNotZero
 public import Parley.Tests.Elaborator.AProductFromAToBCitedOverASet.AProductFromAToBCitedOverASet
 public import Parley.Tests.Elaborator.AProductOfADefineSaidOnce.AProductOfADefineSaidOnce

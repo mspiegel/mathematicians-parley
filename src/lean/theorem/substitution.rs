@@ -2079,6 +2079,43 @@ impl<'a> Proof<'a> {
         ))
     }
 
+    /// The bound of a function's value f(x) by its type `map`, f : X → Y,
+    /// among the lines `refs` names, at the point `at`, x: the type `Set.MapsTo
+    /// f X Y` applied to the point's membership of X, which a set-builder
+    /// or `Set.univ` holds as its bound. None where no line named is the
+    /// type, or the point's bound is not written.
+    pub(super) fn typed_bound(
+        &self,
+        map: &Node,
+        at: &Node,
+        refs: &[String],
+    ) -> Option<Printed> {
+        let ctx = self.sources.ctx;
+        let typed = self
+            .cited_parts(refs)
+            .into_iter()
+            .find(|c| read_alike(&c.node, map, ctx))?;
+        let [_, domain, _] = map.children.as_slice() else {
+            return None;
+        };
+        if domain.notation() != NUMBER_SYSTEMS {
+            return None;
+        }
+        let point = match System::of_sign(&domain.text)? {
+            s @ (System::N0 | System::N) => self.said_bound(at, s, refs)?,
+            _ => Printed::applied(
+                "Set.mem_univ",
+                super::super::doc::Source::Mathlib,
+                vec![Printed::of(
+                    super::super::doc::TermKind::Elided,
+                    super::super::doc::LeanType::Prop,
+                )],
+                super::super::doc::LeanType::Prop,
+            ),
+        };
+        Some(applied_to(typed.proof, point))
+    }
+
     /// A `membership` claim `t ∈ ℕ₀` or `t ∈ ℕ` of a t Lean writes in ℤ,
     /// which Lean states as its bound, `0 ≤ t` or `0 < t`, as the checker
     /// found it shown (`members_shown`): beside a cited equation, t = u,
@@ -2136,36 +2173,7 @@ impl<'a> Proof<'a> {
                 }
                 self.bound_beside(beside, system, just, &cited)
             }
-            // The type `Set.MapsTo f X Y` applied to the point's membership
-            // of X, which a set-builder or `Set.univ` holds as its bound.
-            ShownBy::Typed { map, at } => {
-                let ctx = self.sources.ctx;
-                let typed = self
-                    .cited_parts(&just.refs)
-                    .into_iter()
-                    .find(|c| read_alike(&c.node, map, ctx))?;
-                let [_, domain, _] = map.children.as_slice() else {
-                    return None;
-                };
-                if domain.notation() != NUMBER_SYSTEMS {
-                    return None;
-                }
-                let point = match System::of_sign(&domain.text)? {
-                    s @ (System::N0 | System::N) => {
-                        self.said_bound(at, s, &just.refs)?
-                    }
-                    _ => Printed::applied(
-                        "Set.mem_univ",
-                        super::super::doc::Source::Mathlib,
-                        vec![Printed::of(
-                            super::super::doc::TermKind::Elided,
-                            super::super::doc::LeanType::Prop,
-                        )],
-                        super::super::doc::LeanType::Prop,
-                    ),
-                };
-                Some(applied_to(typed.proof, point))
-            }
+            ShownBy::Typed { map, at } => self.typed_bound(map, at, &just.refs),
             // The define put in, `rw [hD1]`, and the value's own bound.
             ShownBy::Define { value } => {
                 let define = just

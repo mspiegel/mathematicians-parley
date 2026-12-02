@@ -326,6 +326,27 @@ impl<'a> Elaborator<'a> {
         Ok(Some(pf!(self.b; scope, said, want, proof, alike, "mpbid")))
     }
 
+    /// ( scope -> want ) from `proof` of ( scope -> said ), where the two
+    /// differ only in the letters they bind (`rebound`): ∀x ∈ ℕ as ∀q ∈ ℕ,
+    /// carried across by `renaming_apart`. The one way the build carries a
+    /// fact over renamed letters. None where they differ otherwise.
+    pub fn renamed_across(
+        &mut self,
+        said: &Rpn,
+        proof: Proof,
+        want: &Rpn,
+        scope: &Rpn,
+    ) -> Checked<Option<Proof>> {
+        if !self.rebound(said, want) {
+            return Ok(None);
+        }
+        let Some(across) = self.renaming_apart(said, want)? else {
+            return Ok(None);
+        };
+        let tied = pf!(self.b; t!(said, want, "wb"), scope, across, "a1i");
+        Ok(Some(pf!(self.b; scope, said, want, proof, tied, "mpbid")))
+    }
+
     /// `renaming` by way of letters neither statement holds: every letter
     /// the first statement binds where the second binds another, under a
     /// statement's binder or a class's, is moved to one nothing holds, and

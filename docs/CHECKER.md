@@ -624,7 +624,9 @@ nowhere else on the citation's account.
   parts where each part is shown not 0, and whole otherwise
   (`citing::nonzero_parts`).
   Lean writes a fact for each and clears the divisions by `field`: a stated
-  line by its `h.ne'`, a positive integer of letters alone by `positivity`.
+  line by its `h.ne'`, a positive integer of letters alone by `positivity`,
+  and one by any other derivation by the bound a membership step proves it
+  by (`said_bound`, `typed_bound`), `0 < d`, by its `.ne'`.
   Metamath proves each the same way: numerals by their value, `Positive`
   from the derivation (`recorded_positive`, `nnne0d`), and `Stated` from
   that sentence alone.

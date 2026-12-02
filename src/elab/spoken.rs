@@ -367,6 +367,12 @@ impl Elaborator<'_> {
         self.page_node_under(term, &IndexMap::new(), None)
     }
 
+    /// `page_node` of a set, read where a set is wanted: `( A (,) B )` is
+    /// the open interval (A, B), which reads as a pair anywhere else.
+    pub(super) fn page_set(&self, term: &Term) -> Option<Node> {
+        self.page_node_under(term, &IndexMap::new(), Some("set"))
+    }
+
     /// Every way the page could have written a term, where two notations
     /// build it alike: "P is on line AB" and "A, B, P are collinear" are one
     /// formula in the kernel. A denial is each reading of what it denies,

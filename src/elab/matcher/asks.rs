@@ -772,13 +772,10 @@ impl Elaborator<'_> {
         {
             return Ok(Built(pf!(self.b; scope, said, want, proof, alike, "mpbid")));
         }
-        // The same "for all" over another letter: ∀x ∈ ℕ as ∀q ∈ ℕ
-        // (`renaming`).
-        if given.label() == Some("wral") && wanted.label() == Some("wral") {
-            if let Some(iff) = self.renaming(&given, wanted)? {
-                let tied = pf!(self.b; t!(said, want, "wb"), scope, iff, "a1i");
-                return Ok(Built(pf!(self.b; scope, said, want, proof, tied, "mpbid")));
-            }
+        // The same claim over other bound letters: ∀x ∈ ℕ as ∀q ∈ ℕ
+        // (`renamed_across`).
+        if let Some(across) = self.renamed_across(said, proof.clone(), &want, scope)? {
+            return Ok(Built(across));
         }
         // A part of it: the conjunct of an "and" the lemma asks, carried on
         // as any item hypothesis is.

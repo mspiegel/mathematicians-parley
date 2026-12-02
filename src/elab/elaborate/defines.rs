@@ -539,7 +539,7 @@ impl<'a> Elaborator<'a> {
                 .all(|n| self.names.contains_key(n.as_str()));
             if ours && named {
                 let set = self.term(&b.set)?;
-                self.sets.insert(b.letter.clone(), set);
+                self.let_into(b.letter.clone(), set);
                 added.sets.push(b.letter.clone());
             }
         }

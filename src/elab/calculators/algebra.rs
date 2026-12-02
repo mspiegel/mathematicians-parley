@@ -3,12 +3,46 @@
 use std::mem;
 
 use super::*;
-use crate::checker::record::{NonzeroBy, NotZero};
+use crate::checker::record::NonzeroBy;
+use crate::citing::{self, NonzeroTree};
 use crate::elab::matcher::Reads;
 use crate::elab::state::Divided;
+use crate::formula::Node;
 use crate::matching::Tree;
 use crate::methods::membership::Shown;
 use crate::rules::System;
+
+/// A divisor the build asks of, as the page writes it (`page_node`) and as
+/// the kernel holds it. The one order takes it apart by the page's tree
+/// (`citing::divisor_parts`), and each part carries the kernel's term in
+/// the same place, which the build proves not zero.
+#[derive(Clone)]
+struct ReadDivisor {
+    page: Node,
+    kernel: Term,
+}
+
+impl citing::Divisor for ReadDivisor {
+    /// The page's parts beside the kernel's children in the same places: a
+    /// product, a quotient and a power are `co` with the operation last,
+    /// and a negation `cneg`. No parts where the kernel's term is neither.
+    fn parts(&self) -> Vec<ReadDivisor> {
+        let parts = citing::divisor_parts(&self.page);
+        let kids = self.kernel.children();
+        let applied = matches!(self.kernel.label(), Some("co" | "cneg"));
+        if !applied || kids.len() < parts.len() {
+            return Vec::new();
+        }
+        parts
+            .into_iter()
+            .zip(kids)
+            .map(|(page, kernel)| ReadDivisor {
+                page: page.clone(),
+                kernel: kernel.clone(),
+            })
+            .collect()
+    }
+}
 
 /// How a divisor the build asks of is the page's term a record entry names
 /// (`Elaborator::asked_of`).
@@ -484,7 +518,7 @@ impl<'a> Elaborator<'a> {
     }
 
     /// ( scope -> divisor =/= 0 ) of a divisor the reason being built divides
-    /// by, as the checker recorded it (`reason_divided`, `recorded_apart`),
+    /// by, as the checker recorded it (`reason_divided`, `recorded_whole`),
     /// `written` being the lines the page writes in scope where an emitter
     /// is given them; outside a reason the record names no divisor, and only
     /// numerals whose value is not zero are shown so.
@@ -506,20 +540,16 @@ impl<'a> Elaborator<'a> {
         apart
     }
 
-    /// ( scope -> divisor =/= 0 ): a reason's divisor as the checker
-    /// recorded it (`divided`, `recorded_apart`); and a membership's, by the
-    /// order a membership takes evidence of a divisor in (`ELABORATION.md`,
-    /// a divisor's ≠ 0), or a decline:
-    ///
-    /// 1. a term of numerals alone whose value is not zero, worked out as
-    ///    `arithmetic` works one out, or a positive integer the page says
-    ///    once (`SYNTAX.md`), which rests on no line;
-    /// 2. a line the step may rest on saying it (`written_nonzero`);
-    /// 3. its parts: a product, a quotient, a negation or a power to a
-    ///    numeral is not zero when its parts are, each by this same order.
-    ///
-    /// A line saying the whole comes before its parts: a step citing t² ≠ 0
-    /// rests on that.
+    /// ( scope -> divisor =/= 0 ) in the checker's one order
+    /// (`citing::nonzero_tree`, `ELABORATION.md`, a divisor's ≠ 0): each
+    /// part of a product, a quotient, a negation or a power to a numeral
+    /// where each is shown so, and otherwise the divisor whole. The divisor
+    /// is read back as the page writes it (`page_node`), the page's tree
+    /// says what its parts are, and each part is proved of the kernel's
+    /// term beside it (`ReadDivisor`). A part is shown whole as the checker
+    /// recorded it, inside a reason (`divided`, `recorded_whole`), and
+    /// elsewhere by what the step may rest on (`said_whole`). A decline
+    /// where neither holds.
     pub fn divisor_apart(
         &mut self,
         divisor: &Rpn,
@@ -527,49 +557,97 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
         implied: &OnceCell<Vec<Facts>>,
     ) -> Checked<Route<Proof>> {
-        if let Some(divided) = self.divided.clone() {
-            return self.recorded_apart(divisor, &divided, scope, facts, implied);
+        let apart = t!(divisor, "cc0", "wne");
+        let kernel = self.to_term(divisor);
+        let Some(page) = self.page_node(&kernel) else {
+            return Ok(self.no(
+                "{} is a divisor the page writes no way, which its ≠ 0 is read in",
+                &[&apart],
+            ));
+        };
+        let read = ReadDivisor { page, kernel };
+        let divided = self.divided.clone();
+        let tree = citing::nonzero_tree(&read, &mut |part: &ReadDivisor| {
+            let part = self.rpn(&part.kernel);
+            match &divided {
+                Some(divided) => self.recorded_whole(&part, divided, scope, facts),
+                None => self.said_whole(&part, scope, facts, implied),
+            }
+        })?;
+        match tree {
+            Some(tree) => self.tree_apart(tree, scope, facts),
+            None => Ok(self.no(
+                "nothing says {}, which this step needs to divide by it",
+                &[&apart],
+            )),
         }
+    }
+
+    /// ( scope -> divisor =/= 0 ) of the divisor whole, outside a reason:
+    /// a term of numerals alone whose value is not zero, worked out as
+    /// `arithmetic` works one out, or a positive integer the page says once
+    /// (`SYNTAX.md`), which rest on no line; or a line the step may rest on
+    /// saying it (`written_nonzero`). None where none does.
+    fn said_whole(
+        &mut self,
+        divisor: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+        implied: &OnceCell<Vec<Facts>>,
+    ) -> Checked<Option<Route<Proof>>> {
         let apart = t!(divisor, "cc0", "wne");
         // `facts` are what the step may rest on (`in_hand`), and nothing else
         // in scope is read (`GOALS.md` decision 9).
         let numeral = numerals::value(&self.to_term(divisor)).filter(|v| !v.is_zero());
         if let Some(value) = numeral {
             let closed = numerals::ne0(&self.b, value);
-            return Ok(Built(pf!(self.b; apart, scope, closed, "a1i")));
+            return Ok(Some(Built(pf!(self.b; apart, scope, closed, "a1i"))));
         }
         if let Some(found) = self.closed_nonzero(divisor, scope, facts)? {
-            return Ok(Built(found));
+            return Ok(Some(Built(found)));
         }
         if let Some(positive) = self.positive_divisor(divisor, scope, facts)? {
-            return Ok(Built(positive));
+            return Ok(Some(Built(positive)));
         }
-        if let Some(found) = self.written_nonzero(scope, facts, implied, divisor)? {
-            return Ok(Built(found));
-        }
-        if let Built(found) = self.parts_apart(divisor, scope, facts, implied)? {
-            return Ok(Built(found));
-        }
-        Ok(self.no(
-            "nothing says {}, which this step needs to divide by it",
-            &[&apart],
-        ))
+        Ok(self
+            .written_nonzero(scope, facts, implied, divisor)?
+            .map(Built))
     }
 
-    /// ( scope -> divisor =/= 0 ) as the checker recorded it not zero
-    /// (`NotZero`): numerals alone, a positive integer the page says once,
-    /// or the one line the record names, the divisor whole where the record
-    /// names it; else a product of parts the record says are positive
-    /// integers, shown in ℕ whole (`positive_by_record`); else each of its
-    /// parts (`parts_apart`). A decline where the record holds none.
-    fn recorded_apart(
+    /// ( scope -> divisor =/= 0 ) from how the one order showed it
+    /// (`citing::nonzero_tree`): a part shown whole by its own proof, and
+    /// one shown by its parts from theirs (`joined_apart`).
+    fn tree_apart(
+        &mut self,
+        tree: NonzeroTree<ReadDivisor, Route<Proof>>,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Proof>> {
+        match tree {
+            NonzeroTree::Whole { how, .. } => Ok(how),
+            NonzeroTree::Parts { term, parts } => {
+                let mut apart = Vec::new();
+                for part in parts {
+                    apart.push(take!(self.tree_apart(part, scope, facts)?));
+                }
+                let divisor = self.rpn(&term.kernel);
+                self.joined_apart(&divisor, apart, scope, facts)
+            }
+        }
+    }
+
+    /// ( scope -> divisor =/= 0 ) of the divisor whole as the checker
+    /// recorded it not zero (`NotZero`): numerals alone, a positive integer
+    /// by the derivation recorded, or the one line the record names. None
+    /// where the record names no such part; a decline where it names one
+    /// the build does not reach.
+    fn recorded_whole(
         &mut self,
         divisor: &Rpn,
         divided: &Divided,
         scope: &Rpn,
         facts: &Facts,
-        implied: &OnceCell<Vec<Facts>>,
-    ) -> Checked<Route<Proof>> {
+    ) -> Checked<Option<Route<Proof>>> {
         let recorded = &divided.recorded;
         let apart = t!(divisor, "cc0", "wne");
         // Numerals alone rest on no line: their value says it, of a divisor
@@ -578,10 +656,10 @@ impl<'a> Elaborator<'a> {
             numerals::value(&self.to_term(divisor)).filter(|v| !v.is_zero())
         {
             let closed = numerals::ne0(&self.b, value);
-            return Ok(Built(pf!(self.b; apart, scope, closed, "a1i")));
+            return Ok(Some(Built(pf!(self.b; apart, scope, closed, "a1i"))));
         }
         if let Some(found) = self.closed_nonzero(divisor, scope, facts)? {
-            return Ok(Built(found));
+            return Ok(Some(Built(found)));
         }
         // The record names the page's term, and the normaliser asks of the
         // same term in its own form (`asked_of`): the term is shown not zero
@@ -638,27 +716,15 @@ impl<'a> Elaborator<'a> {
                 )),
                 (None, _) => None,
             };
-            return Ok(match found {
+            return Ok(Some(match found {
                 Some(p) => Built(p),
                 None => self.no(
                     "the checker recorded why {} holds, and the build does not reach it",
                     &[&apart],
                 ),
-            });
+            }));
         }
-        // A product of positive integers, or one to a numeral power, is a
-        // positive integer: where the record says each part is one, the
-        // whole is shown in ℕ (`positive_divisor`), as a part is.
-        if self.positive_by_record(&self.to_term(divisor), recorded, scope, facts)? {
-            return Ok(match self.positive_divisor(divisor, scope, facts)? {
-                Some(p) => Built(p),
-                None => self.no(
-                    "the checker recorded each part of {} a positive integer, and the build does not reach it",
-                    &[&apart],
-                ),
-            });
-        }
-        self.parts_apart(divisor, scope, facts, implied)
+        Ok(None)
     }
 
     /// ( scope -> divisor =/= 0 ) of a positive integer, the divisor in ℕ
@@ -690,7 +756,7 @@ impl<'a> Elaborator<'a> {
     /// A so defined; or the normaliser's spelling of it, 1·x¹ + 3·1 asked of x + 3,
     /// with ( scope -> named = asked ) (`apart_as_written`). A product the
     /// normaliser asks of, 1·|AP|¹, is no entry's term, and is taken apart
-    /// (`parts_apart`).
+    /// by the one order (`divisor_apart`).
     fn asked_of(
         &mut self,
         divisor: &Rpn,
@@ -786,76 +852,17 @@ impl<'a> Elaborator<'a> {
         self.rpn(&standard)
     }
 
-    /// Whether `term` is a product, or a power to a numeral, whose every
-    /// part the record says is a positive integer, said once
-    /// (`NonzeroBy::Positive`) or read from a line saying it is in ℕ, or is
-    /// of numerals alone whose value is a whole number above 0.
-    fn positive_by_record(
-        &mut self,
-        term: &Term,
-        recorded: &[NotZero],
-        scope: &Rpn,
-        facts: &Facts,
-    ) -> Checked<bool> {
-        let kids = term.children();
-        let how = (term.variable().is_none()
-            && term.label() == Some("co")
-            && kids.len() == 3)
-            .then(|| self.rpn(&kids[2]).alone().map(String::from))
-            .flatten();
-        let parts: Vec<&Term> = match how.as_deref() {
-            Some("cmul") => vec![&kids[0], &kids[1]],
-            Some("cexp") if numerals::value(&kids[1]).is_some() => vec![&kids[0]],
-            _ => return Ok(false),
-        };
-        for part in parts {
-            // Numerals alone whose value is a whole number above 0: 3, 2!.
-            if matches!(field::closed_value(part), Built(Value::Exact(v)) if v.is_integer() && v.is_positive())
-            {
-                continue;
-            }
-            if self.positive_by_record(part, recorded, scope, facts)? {
-                continue;
-            }
-            let part = self.rpn(part);
-            let mut positive = false;
-            for entry in recorded {
-                let natural = match &entry.by {
-                    NonzeroBy::Positive { .. } => true,
-                    NonzeroBy::Stated { from, .. } => {
-                        let from = self.term(from)?;
-                        let from = self.to_term(&from);
-                        from.label() == Some("wcel")
-                            && self.rpn(&from.children()[1]) == t!("cn")
-                    }
-                    NonzeroBy::Numerals => false,
-                };
-                if !natural {
-                    continue;
-                }
-                let named = self.term(&entry.term)?;
-                if self.asked_of(&part, &named, scope, facts)?.is_some() {
-                    positive = true;
-                    break;
-                }
-            }
-            if !positive {
-                return Ok(false);
-            }
-        }
-        Ok(true)
-    }
-
-    /// ( scope -> divisor =/= 0 ) from its parts, each by `divisor_apart`:
-    /// a product or a quotient by `mulne0d` or `divne0d`, a negation by
-    /// `negne0d`, a power to a numeral by `expne0d`, the numeral 0 among
-    /// them. A decline for any other divisor, or a part not so.
-    pub(super) fn parts_apart(
+    /// ( scope -> divisor =/= 0 ) from `apart`, each of its parts not zero
+    /// in order: a product or a quotient by `mulne0d` or `divne0d`, a
+    /// negation by `negne0d`, a power to a numeral by `expne0d`, the
+    /// numeral 0 among them. A decline for any other divisor, or a part not
+    /// in ℂ.
+    fn joined_apart(
         &mut self,
         divisor: &Rpn,
+        apart: Vec<Proof>,
         scope: &Rpn,
         facts: &Facts,
-        implied: &OnceCell<Vec<Facts>>,
     ) -> Checked<Route<Proof>> {
         let term = self.to_term(divisor);
         if term.variable().is_some() {
@@ -877,11 +884,14 @@ impl<'a> Elaborator<'a> {
                 "the divisor is no product, quotient, negation or power to a numeral",
             )),
         };
+        if parts.len() != apart.len() {
+            return Ok(Route::no(
+                "the page's parts of the divisor are not the kernel's",
+            ));
+        }
         let mut held = Vec::new();
-        let mut apart = Vec::new();
         for part in &parts {
             held.push(take!(self.in_cc(part, scope, facts)?));
-            apart.push(take!(self.divisor_apart(part, scope, facts, implied)?));
         }
         let mut binds = binds! {"ph" => scope, "A" => parts[0]};
         if let Some(second) = parts.get(1) {

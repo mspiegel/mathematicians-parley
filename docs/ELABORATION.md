@@ -1085,47 +1085,35 @@ page writes it and not of its canonical form, carried across R = P/Q
 `k ≠ 0` and `k + 1 ≠ 0`; the canonical form of `k(k + 1)` is `k² + k`, of
 which the page says nothing.
 
-A divisor's `≠ 0` is taken in one order wherever it is asked
-(`divisor_apart`): of R above, of a divisor written as a product, a
-negation or a power in the claim or a line the step cites, of a
-denominator's atoms, of a quotient a membership is built for, and of what
-`not_zero` is asked.
+A divisor's `≠ 0` is taken in one order wherever it is asked, the
+checker's (`citing::nonzero_tree`, `divisor_apart`): of R above, of a
+divisor written as a product, a negation or a power in the claim or a line
+the step cites, of a denominator's atoms, of a quotient a membership is
+built for, and of what `not_zero` is asked. A product, a quotient, a
+negation or a power to a numeral, 0 among them, is taken by its parts
+where each part is shown not zero, each by this same order (`mulne0d`,
+`divne0d`, `negne0d`, `expne0d`); otherwise the divisor is taken whole.
+The divisor is read back as the page writes it (`page_node`), so the
+page's tree says what its parts are, and each part is proved of the
+kernel's term in the same place.
 
-1. A term of numerals alone whose value is not zero, worked out as
+Inside a reason the checker recorded why each part it divides by is not
+zero (`CheckedTheorem::divided_by`), and the build reads that for the part
+whole: numerals by their value, a positive integer from the derivation
+recorded (`recorded_positive`), or a stated line from that sentence alone.
+Elsewhere, at a quotient a membership is built for (`divisor_written`) and
+at a term holding a letter the build fixed itself, a sum's index, the
+record names no divisor, and the part whole is:
+
+1. a term of numerals alone whose value is not zero, worked out as
    `arithmetic` works one out, or a positive integer the membership rule
-   puts in ℕ (`SYNTAX.md`), which rests on no line.
-2. A line the step may rest on saying so: as `≠`, either way round, as the
+   puts in ℕ (`SYNTAX.md`), which rests on no line;
+2. a line the step may rest on saying so: as `≠`, either way round, as the
    denial of an equation, as the divisor above zero or below it
    (`gt0ne0d`, `lt0ne0d`), or as a membership that says so (`let k ∈ ℕ`).
-3. Its parts: a product, a quotient, a negation, or a power to a numeral,
-   0 among them, is not zero when its parts are not (`mulne0d`, `divne0d`,
-   `negne0d`, `expne0d`), each part by this same order.
-4. A closed value not zero, worked out as `arithmetic` works one out.
-5. A line in scope the step does not name, which the step then rests on.
-6. The search, which offers only what the step may rest on.
 
-The divisors of an `algebra` reason are not walked through this order. The
-checker's record says why each is not zero (`CheckedTheorem::divided_by`),
-in one order of its own (`citing::nonzero_parts`). A product, a quotient,
-a negation or a power to a numeral is taken by its parts where each part is
-shown not zero, each by this same order. Otherwise the divisor is taken
-whole: numerals as in 1, a positive integer from the derivation recorded
-(`recorded_positive`), or a stated line from that sentence alone. So
-(a − b)!·b! is (a − b)! and b!, each a positive integer, and a step citing
-2·t ≠ 0 and 0 < t rests on 2 and 0 < t.
-
-Where it is asked decides how far the order goes. A quotient a membership is
-built for stops at 3 (`divisor_written`), since its divisor's `≠ 0` is the
-step's to name; a method's normaliser goes to 5, and to 6 where it is given
-a way to search; `not_zero` takes every stage but 5. A line saying the
-whole comes before its parts, and the parts before a line the step does not
-name: a step whose requires line says t² ≠ 0 rests on that line and not on
-a t ≠ 0 above it that it does not name; one saying each factor is not zero
-rests on those lines and not on one above saying the product is; and one
-naming x > 0 rests on that and not on an uncited x ≠ 0. The checker's yes
-or no for a divisor (`nonzero_by_parts`) walks its record's order, parts
-before the whole. Either order gives the same answer, so the two tools
-agree on which lines a step need not write.
+So (a − b)!·b! is (a − b)! and b!, each a positive integer, and a step
+citing 2·t ≠ 0 and 0 < t rests on 2 and 0 < t.
 
 A finite sum the step reads as linear (`METHODS.md`) is written out by the
 oracle the normaliser asks (`linear_sum`), and the parts' sums it gives are

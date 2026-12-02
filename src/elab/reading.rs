@@ -788,7 +788,7 @@ impl<'a> Elaborator<'a> {
                 }
                 if node.notation() == MEMBERSHIP {
                     let set = self.term(&node.children[1])?;
-                    self.sets.insert(introduced.text.to_string(), set);
+                    self.let_into(introduced.text.to_string(), set);
                 }
             }
             nodes.push(node);

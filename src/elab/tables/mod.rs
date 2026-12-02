@@ -313,13 +313,14 @@ impl OnceAsk for BuildOnce<'_, '_> {
 
     /// A page letter in scope is in the system the checker recorded it in,
     /// a point in ℂ; a letter the term binds itself, a sum's index, is in
-    /// the set its binder gives it.
+    /// the system of the set its binder gives it, worked out where it was
+    /// let in (`let_into`).
     fn letter(&mut self, term: &Term) -> Option<System> {
-        let (letter, set) = self.me.introduced_in(&self.me.rpn(term))?;
+        let (letter, let_set) = self.me.introduced_in(&self.me.rpn(term))?;
         match self.me.recorded_letter(&letter) {
             Some(RecordedLetter::Number(system)) => Some(system),
             Some(RecordedLetter::Point) => Some(System::C),
-            None => System::of_label(self.me.introduced_system(&set)?),
+            None => let_set.system,
         }
     }
 

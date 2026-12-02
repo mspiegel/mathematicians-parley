@@ -31,6 +31,7 @@ use crate::mm::library::{render, Layered, Signature};
 use crate::mm::spell::{Binds, Builder, Proof};
 use crate::mm::Rpn;
 use crate::outcome::{Decline, Problem, Route};
+use crate::rules::System;
 use crate::sorts::Env;
 use crate::targets::{self, Commuting, Identity};
 
@@ -90,6 +91,17 @@ pub enum LemmaSide {
     Left,
     /// The right side of its `↔`, whose left side is given.
     Right,
+}
+
+/// The set a letter was let into, and the number system its members are in
+/// as the checker reads the set (`citing::set_system`), worked out once
+/// where the letter is let in (`Elaborator::let_into`).
+#[derive(Clone, Debug)]
+pub struct LetSet {
+    pub set: Rpn,
+    /// ℝ for [0, 1], ℕ for {1, …, n}; None for a set no number system
+    /// holds the members of, a set named by a letter.
+    pub system: Option<System>,
 }
 
 /// One scope frame: the scope with an assumption conjoined, the assumption,
@@ -340,8 +352,8 @@ pub struct Elaborator<'a> {
     pub at: usize,
     /// Readable name -> kernel term.
     pub names: IndexMap<String, Rpn>,
-    /// Readable name -> the set it was let into.
-    pub sets: IndexMap<String, Rpn>,
+    /// Readable name -> the set it was let into, with its number system.
+    pub sets: IndexMap<String, LetSet>,
     /// The letters the `let x ∈ X` lines opening the blocks around the
     /// step introduce, outermost first (`know_at_letters`).
     pub block_letters: Vec<BlockLetter>,

@@ -221,19 +221,13 @@ impl<'a> Elaborator<'a> {
         }
         // A claim filed under this key that differs from the one wanted only
         // in the letters it binds (`bound_canonical`) is carried across by
-        // renaming them, the latest proved first.
+        // renaming them (`renamed_across`), the latest proved first.
         for said in claims.iter().rev() {
-            if !self.rebound(said, wanted) {
-                continue;
-            }
             let Some(proof) = facts.proof(said) else {
                 continue;
             };
-            if let Some(across) = self.renaming_apart(said, wanted)? {
-                let turned = pf!(self.b; t!(said, wanted, "wb"), scope, across, "a1i");
-                return Ok(Some(
-                    pf!(self.b; scope, said, wanted, proof, turned, "mpbid"),
-                ));
+            if let Some(across) = self.renamed_across(said, proof, wanted, scope)? {
+                return Ok(Some(across));
             }
         }
         // The normalizer proves under the innermost frame it may (`allowed`),

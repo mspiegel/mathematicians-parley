@@ -1,0 +1,22 @@
+theorem a-divisor-a-value-into-the-naturals
+  note        f(k) is a positive integer because f takes ℕ into ℕ and k is
+              in ℕ: the step cites the type, and divides by f(k).
+  let f : ℕ → ℕ                                                       (H1)
+  let k ∈ ℕ                                                           (H2)
+  then f(k)/f(k) = 1
+
+1.  f(k)/f(k) = 1
+    algebra, from H1
+
+theorem a-divisor-built-on-a-stated-value
+  note        f(k) + 1 is a positive integer because a line says f(k) is
+              in ℕ, and 1 is added to it.
+  let f : ℕ → ℕ                                                       (H1)
+  let k ∈ ℕ                                                           (H2)
+  then (f(k) + 1)/(f(k) + 1) = 1
+
+1.  f(k) ∈ ℕ
+    membership, from H1
+
+2.  (f(k) + 1)/(f(k) + 1) = 1
+    algebra, from 1

@@ -1468,7 +1468,7 @@ impl<'a> Elaborator<'a> {
                         .sets
                         .iter()
                         .find(|(letter, s)| {
-                            **s == domain
+                            s.set == domain
                                 && self.names.get(*letter).is_some_and(|k| *k == point)
                         })
                         .map(|(letter, _)| letter.clone());
@@ -1847,7 +1847,7 @@ impl<'a> Elaborator<'a> {
         self.sets
             .iter()
             .find(|(letter, own)| {
-                **own == set && self.names.get(*letter) == Some(&said)
+                own.set == set && self.names.get(*letter) == Some(&said)
             })
             .map(|(letter, _)| letter.clone())
     }

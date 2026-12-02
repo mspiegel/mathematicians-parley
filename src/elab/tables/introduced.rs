@@ -4,6 +4,7 @@ use super::*;
 use crate::checker::record::{HeldByLines, IntervalEnds, Shown};
 use crate::citing;
 use crate::elab::matcher::Held;
+use crate::elab::state::LetSet;
 use crate::rules::System;
 
 /// A function's type and its point's membership of the domain, each with
@@ -111,10 +112,10 @@ impl<'a> Elaborator<'a> {
                 self.numeral_within(&goal, scope, facts)
             }
             OnceReason::Letter => {
-                let (letter, set) = self
+                let (letter, let_set) = self
                     .introduced_in(said)
                     .expect("a letter the walk found introduced");
-                self.letter_within(said, &letter, &set, system, scope, facts)
+                self.letter_within(said, &letter, &let_set.set, system, scope, facts)
             }
             OnceReason::Real => self.real_within(&term, system, scope, facts),
             OnceReason::Distance => self.distance_within(&term, system, scope, facts),
@@ -238,8 +239,12 @@ impl<'a> Elaborator<'a> {
             .iter()
             .filter(|(_, sort)| sort.is("point"))
             .map(|(letter, _)| (letter.clone(), t!("cc")));
-        let letters: Vec<(String, Rpn)> =
-            self.sets.clone().into_iter().chain(points).collect();
+        let letters: Vec<(String, Rpn)> = self
+            .sets
+            .iter()
+            .map(|(letter, let_set)| (letter.clone(), let_set.set.clone()))
+            .chain(points)
+            .collect();
         for (letter, set) in letters {
             let Some(kernel) = self.names.get(&letter).cloned() else {
                 continue;
@@ -704,43 +709,48 @@ impl<'a> Elaborator<'a> {
         Ok(None)
     }
 
-    /// The letter whose kernel term is `said`, and the number system the
-    /// line introducing it put it in; None for anything else. A point is a
-    /// complex number in set.mm, which its `let` line says (`note_introduced`
-    /// keeps it so), as a lemma's side condition asks of a distance's ends.
-    pub(in crate::elab) fn introduced_in(&self, said: &Rpn) -> Option<(String, Rpn)> {
+    /// The letter whose kernel term is `said`, and the set the line
+    /// introducing it put it in, with that set's number system; None for
+    /// anything else, a letter let into a set no system holds included. A
+    /// point is a complex number in set.mm, which its `let` line says
+    /// (`note_introduced` keeps it so), as a lemma's side condition asks of
+    /// a distance's ends.
+    pub(in crate::elab) fn introduced_in(
+        &self,
+        said: &Rpn,
+    ) -> Option<(String, LetSet)> {
         let point = self.names.iter().find(|(name, kernel)| {
             *kernel == said && self.sorts_now.get(*name).is_some_and(|s| s.is("point"))
         });
         if let Some((letter, _)) = point {
-            return Some((letter.clone(), t!("cc")));
+            let set = LetSet {
+                set: t!("cc"),
+                system: Some(System::C),
+            };
+            return Some((letter.clone(), set));
         }
-        self.sets.iter().find_map(|(letter, set)| {
+        self.sets.iter().find_map(|(letter, let_set)| {
             let ours = self.names.get(letter).is_some_and(|k| k == said);
-            let counted = self.introduced_system(set).is_some();
-            (ours && counted).then(|| (letter.clone(), set.clone()))
+            (ours && let_set.system.is_some())
+                .then(|| (letter.clone(), let_set.clone()))
         })
     }
 
-    /// The number system a letter introduced in `set` is in first: the
-    /// system itself, the one a range lies in (`range_system`), or the one
-    /// an interval lies in (`interval_within`), each with points taken out
-    /// too, as the checker reads it (`citing::once::set_system`): a member
-    /// of ℝ ∖ {2} is in ℝ. None for any other set.
-    pub(super) fn introduced_system(&self, set: &Rpn) -> Option<&'static str> {
-        if let Some(from) = self.taken_from(set) {
-            return self.introduced_system(&from);
-        }
-        if let Some((label, _)) = set
-            .alone()
-            .and_then(|s| rules::SYSTEMS.iter().find(|(label, _)| *label == s))
-        {
-            return Some(label);
-        }
-        if let Some((system, _)) = self.range_system(set) {
-            return Some(system);
-        }
-        self.interval_within(set).map(|i| i.system)
+    /// Let `letter` into `set`, with the number system its members are in
+    /// (`set_system`), worked out here once for every lookup of the letter.
+    pub(in crate::elab) fn let_into(&mut self, letter: String, set: Rpn) {
+        let system = self.set_system(&set);
+        self.sets.insert(letter, LetSet { set, system });
+    }
+
+    /// The number system a member of `set` is in, as the checker reads it
+    /// (`citing::set_system`): the set read back as the page writes it
+    /// where a set is wanted (`page_set`), so that a member of ℝ ∖ {2} is
+    /// in ℝ and one of (0, 1) in ℝ. None for any other set.
+    pub(in crate::elab) fn set_system(&self, set: &Rpn) -> Option<System> {
+        self.page_set(&self.to_term(set))
+            .as_ref()
+            .and_then(citing::set_system)
     }
 
     /// The row of `rules::INTERVAL_WITHIN` for an interval (a, b) or
@@ -859,7 +869,7 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Route<Proof>> {
-        let base = self.introduced_system(set).unwrap_or_default();
+        let base = self.set_system(set).map(System::label).unwrap_or_default();
         if rules::within_path(Some(base), system.alone()).is_none() {
             return Ok(Route::no(format!("{set} is not inside {system}")));
         }

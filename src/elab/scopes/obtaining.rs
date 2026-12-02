@@ -491,7 +491,7 @@ impl<'a> Elaborator<'a> {
         }
         for (name, (variable, over_term)) in got.iter().zip(layers.iter()) {
             self.names.insert(name.clone(), t!(variable, "cv"));
-            self.sets.insert(name.clone(), over_term.clone());
+            self.let_into(name.clone(), over_term.clone());
         }
         // Read after the obtained names are bound, so a sentence naming one of
         // them is about the variable the existential introduced.
@@ -569,16 +569,15 @@ impl<'a> Elaborator<'a> {
             }
             // The item binds its own letters inside the set, `⋃(Y ∈ C) Y`,
             // and the page may bind another, `⋃(B ∈ F) B`: the two are one
-            // claim (`renaming_apart`), and the line is known as written.
-            if let Some(renamed) = self.renaming_apart(&member, &said)? {
+            // claim (`renamed_across`), and the line is known as written.
+            if self.rebound(&member, &said) {
                 if let Some(held) = self.held(&lifted, &member, &inner)? {
-                    let proof = self.b.ap(
-                        "sylib",
-                        &binds! {"ph" => &inner, "ps" => &member, "ch" => &said},
-                        &[&held, &renamed],
-                    );
-                    self.know(&lifted, said, proof);
-                    continue;
+                    if let Some(proof) =
+                        self.renamed_across(&member, held, &said, &inner)?
+                    {
+                        self.know(&lifted, said, proof);
+                        continue;
+                    }
                 }
             }
             let alike = self.written_out_alike(
@@ -1095,7 +1094,7 @@ impl<'a> Elaborator<'a> {
         self.know(facts, term.clone(), both.clone());
         self.lines
             .set(kinded.label.clone(), line.restated(term, both));
-        self.sets.insert(kinded.name.clone(), set);
+        self.let_into(kinded.name.clone(), set);
         self.note_introduced(scope, facts)
     }
 
