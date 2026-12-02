@@ -48,3 +48,20 @@ theorem roots-both-shown-real
 
 2.  √a = √b ↔ a = b
     thm:roots-one-shown-real, from H4, 1
+
+theorem roots-both-shown-real-turned
+  note        As roots-both-shown-real, with line 1 turned round: the line
+              meets the cited hypothesis turned, and √a is carried across
+              its two forms all the same.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume 0 ≤ a                                                        (H3)
+  assume 0 ≤ b                                                        (H4)
+  then √a = √b ↔ a = b
+
+1.  a = (√a)²
+    def:sqrt x := a
+    requires a ≥ 0: from H3
+
+2.  √a = √b ↔ a = b
+    thm:roots-one-shown-real, from H4, 1

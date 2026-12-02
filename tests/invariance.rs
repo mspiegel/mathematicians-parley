@@ -636,7 +636,7 @@ fn a_rewritten_proof_is_one_lean_accepts() {
     // As the sweep over Metamath, which runs the checker in each slot too.
     env::set_var("PARLEY_THREADS", "1");
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    lean_gate::compiled(root).unwrap_or_else(|why| panic!("{why}"));
+    lean_gate::compiled(root, SLOTS).unwrap_or_else(|why| panic!("{why}"));
     let clean = Memory::copy(&Disk::new(root), &["corpus", "proofs", "tests"]).unwrap();
     let mut table = ModuleTable::read(&Disk::new(root)).expect("the table");
     let base = lean_of(&clean, &table, &IndexMap::new()).made.files;
@@ -666,7 +666,7 @@ fn a_rewritten_proof_is_one_lean_accepts() {
         .flat_map(|lean| lean.made.unanswered.iter().cloned())
         .collect();
     if !asked.is_empty() {
-        table.ask(root, &asked).expect("Lean answers");
+        table.ask(root, &asked, SLOTS).expect("Lean answers");
     }
     let dump = env::var("INVARIANCE_DUMP").ok();
     let mut breaks: Vec<String> = Vec::new();
@@ -676,8 +676,9 @@ fn a_rewritten_proof_is_one_lean_accepts() {
             true => Vec::new(),
             false => {
                 let (made, differ) = (&lean.made, &lean.differ);
-                let run = lean_gate::accepted_joined(root, made, differ, &modules)
-                    .unwrap_or_else(|why| panic!("{}: {why}", change.name));
+                let run =
+                    lean_gate::accepted_joined(root, made, differ, &modules, SLOTS)
+                        .unwrap_or_else(|why| panic!("{}: {why}", change.name));
                 if let Some(dir) = &dump {
                     let at = Path::new(dir).join(change.name.replace(' ', "-"));
                     fs::create_dir_all(&at).unwrap();

@@ -17,8 +17,9 @@ use parley::checker::record::{
 use parley::checker::CheckedCorpus;
 use parley::citing::finite::{FiniteBy, Making};
 use parley::corpus::Theorem;
-use parley::formula::Grammar;
+use parley::formula::{page, Grammar, Node};
 use parley::matching::Meeting;
+use parley::notations::UNARY_MINUS;
 
 /// What a rewrite of requires lines changes in the record, by the place of
 /// each requires line, `requires line 1 of step 2`.
@@ -390,7 +391,8 @@ pub fn printed_but(
         writeln!(out, "{} divides by {}", reason_at(*line), parts.join(", ")).unwrap();
     }
     for (line, made) in &record.combinations {
-        writeln!(out, "{} is {}", reason_at(*line), algebra_made(made, g)).unwrap();
+        let at = reason_at(*line);
+        writeln!(out, "{at} is {}", algebra_made(made, flipped(&at), g)).unwrap();
     }
     for ends in &record.interval_ends {
         writeln!(
@@ -402,17 +404,24 @@ pub fn printed_but(
         )
         .unwrap();
     }
+    // What each line holds, in no order: an equation turned round holds the
+    // same facts of its other side first.
     for (line, held) in &record.held_by_lines {
-        for h in held {
-            writeln!(
-                out,
-                "{} holds {} in {} {}",
-                reason_at(*line),
-                g.print(&h.term),
-                h.system.label(),
-                shown_words(&h.shown, g)
-            )
-            .unwrap();
+        let mut holds: Vec<String> = held
+            .iter()
+            .map(|h| {
+                format!(
+                    "{} holds {} in {} {}",
+                    reason_at(*line),
+                    g.print(&h.term),
+                    h.system.label(),
+                    shown_words(&h.shown, g)
+                )
+            })
+            .collect();
+        holds.sort();
+        for h in holds {
+            writeln!(out, "{h}").unwrap();
         }
     }
     for (line, names) in &record.defines_read {
@@ -545,8 +554,13 @@ fn citation(cited: &Cited, g: &Grammar, rewritten: &dyn Fn(&str) -> bool) -> Str
         .collect();
     // Each reading's parts asked first, each with the line read from and
     // how it met the part where that took anything (`Cited::firsts`).
+    // How a requires line the rewrite changed meets is left out, as it is
+    // where the line supplies a hypothesis.
     let first_words = |f: &First| match &f.meeting {
-        Some(m) if !m.as_written() => {
+        Some(m)
+            if !m.as_written()
+                && !matches!(&f.by, SuppliedBy::Line(at) if rewritten(&at.line)) =>
+        {
             format!("{} met {}", supplier(g, &f.by), meeting_words(m))
         }
         _ => supplier(g, &f.by),
@@ -871,8 +885,10 @@ fn weighed(found: &Weighed<OrderFact>) -> String {
 }
 
 /// How an `algebra` claim is made of the lines it cites
-/// (`record::AlgebraMade`).
-fn algebra_made(made: &AlgebraMade, g: &Grammar) -> String {
+/// (`record::AlgebraMade`), read as the claim turned round where it is
+/// `flipped`: a disequality turned round is the cited one times the
+/// multiplier's negative.
+fn algebra_made(made: &AlgebraMade, flipped: bool, g: &Grammar) -> String {
     match made {
         AlgebraMade::Sum(sum) => {
             let terms: Vec<String> = sum
@@ -892,17 +908,27 @@ fn algebra_made(made: &AlgebraMade, g: &Grammar) -> String {
         AlgebraMade::Rescaled(r) => format!(
             "{} times {}, its equation the claim's times {} at reading {}",
             order_fact(&r.fact),
-            g.print(&r.by),
-            g.print(&r.back.multiplier),
+            g.print(&signed(&r.by, flipped, g)),
+            g.print(&signed(&r.back.multiplier, flipped, g)),
             r.back.reading
         ),
         AlgebraMade::Pairs(each) => {
             let each: Vec<String> = each
                 .iter()
-                .map(|(at, one)| format!("at {at:?} {}", algebra_made(one, g)))
+                .map(|(at, one)| format!("at {at:?} {}", algebra_made(one, flipped, g)))
                 .collect();
             format!("by coordinate: {}", each.join("; "))
         }
+    }
+}
+
+/// A multiplier as the record writes it (`checker::formulas::relations`:
+/// a negative one under a unary minus), negated where `flipped`.
+fn signed(multiplier: &Node, flipped: bool, g: &Grammar) -> Node {
+    match (flipped, multiplier.notation() == UNARY_MINUS) {
+        (false, _) => multiplier.clone(),
+        (true, true) => multiplier.children[0].clone(),
+        (true, false) => page::made_by_name(g, UNARY_MINUS, vec![multiplier.clone()]),
     }
 }
 

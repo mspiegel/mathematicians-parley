@@ -39,6 +39,7 @@ use crate::methods::terms::Targets;
 use crate::outcome::{Decline, Problem, Route};
 use crate::said::Said;
 use crate::source::Disk;
+use crate::threads::threads;
 
 /// The Lean bridges, a library of their own in `corpus/lean-bridges/`,
 /// written by hand: the module importing them all.
@@ -667,7 +668,7 @@ fn made_with_modules(
     let mut table = ModuleTable::read(source)?;
     let mut made = make(checked, &table)?;
     if !made.unanswered.is_empty() {
-        table.ask(root, &made.unanswered)?;
+        table.ask(root, &made.unanswered, threads())?;
         made = make(checked, &table)?;
     }
     if let Some(l) = made.unanswered.first() {

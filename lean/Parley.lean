@@ -973,6 +973,7 @@ public import Parley.Tests.Elaborator.ARequiresLineReadAtAMember.ARequiresLineFr
 public import Parley.Tests.Elaborator.ARequiresWeakeningWithItsMembership.ARequiresWeakeningWithItsMembership
 public import Parley.Tests.Elaborator.ARootInTwoForms.RootsOneShownReal
 public import Parley.Tests.Elaborator.ARootInTwoForms.RootsBothShownReal
+public import Parley.Tests.Elaborator.ARootInTwoForms.RootsBothShownRealTurned
 public import Parley.Tests.Elaborator.ARootSaidReal.ARootSaidReal
 public import Parley.Tests.Elaborator.ASequenceGivenAsAMap.ALimitOfAMap
 public import Parley.Tests.Elaborator.ASequenceGivenAsAMap.ALateBoundOverAnotherLetter

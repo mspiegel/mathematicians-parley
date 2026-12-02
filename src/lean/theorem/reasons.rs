@@ -2303,6 +2303,12 @@ impl<'a> Proof<'a> {
             }
             return Some(Proved::Simplified { rules, line: proof });
         }
+        // A root the line writes as the real root and the hypothesis as the
+        // complex power, or the other way, crossed once the line is turned,
+        // as a line met as written is (`roots_crossed`).
+        if let Some(by) = self.roots_crossed(&proof, &says, wanted) {
+            return Some(Proved::Term(t::by_term(doc::Proof::By(by))));
+        }
         match self.casts_apart(&says, wanted) {
             Some(apart) => cast_proved(apart, proof, &says, wanted),
             None => Some(Proved::Term(proof)),

@@ -18,6 +18,7 @@ use super::build::lean::{failures_said, make, Failure, Made};
 use super::lean_joined::{At, Joined};
 use crate::checker;
 use crate::lean::export::{Export, STANDARD_AXIOMS};
+use crate::lean::lake;
 use crate::lean::modules::{ModuleTable, TABLE};
 use crate::lean::names::path_of_module;
 use crate::lean::readback::differences;
@@ -25,6 +26,7 @@ use crate::lean::theorem::Spot;
 use crate::outcome::Problem;
 use crate::said::Said;
 use crate::source::{Disk, Source};
+use crate::threads::threads;
 use std::collections::BTreeSet;
 use std::io::{self, Write};
 use std::process::Stdio;
@@ -164,10 +166,7 @@ pub fn accepted(root: &Path) -> Said {
         Ok(made) => made,
         Err(said) => return said,
     };
-    let build = Command::new("lake")
-        .arg("build")
-        .current_dir(&project)
-        .output();
+    let build = lake(&project, threads()).arg("build").output();
     let build = match build {
         Ok(out) => out,
         Err(e) => {
@@ -209,7 +208,7 @@ pub fn accepted(root: &Path) -> Said {
         .keys()
         .filter(|decl| !failed.contains(module_of_decl(decl)))
         .collect();
-    match read_back(&project, &made, &checked) {
+    match read_back(&project, &made, &checked, threads()) {
         Ok(lines) if lines.is_empty() => {
             said.printed += &format!(
                 "each of {} statements read back does the page's arithmetic, on Lean's own axioms\n",
@@ -257,7 +256,7 @@ pub fn accepted_edited(source: &dyn Source, edited: &[String]) -> Said {
             said.status = 1;
             continue;
         };
-        let run = match lean_reads(&project, &text) {
+        let run = match lean_reads(&project, &text, threads()) {
             Ok(run) => run,
             Err(e) => {
                 said.complained += &format!("lean did not run on {file}: {e}\n");
@@ -286,13 +285,12 @@ struct Run {
     accepted: bool,
 }
 
-/// Lean over `text`, read from stdin in the project, every error of it
-/// reported.
-fn lean_reads(project: &Path, text: &str) -> io::Result<Run> {
+/// Lean over `text`, read from stdin in the project, on `threads` threads,
+/// every error of it reported.
+fn lean_reads(project: &Path, text: &str, threads: usize) -> io::Result<Run> {
     let _one = LAKE.lock().unwrap_or_else(PoisonError::into_inner);
-    let mut child = Command::new("lake")
+    let mut child = lake(project, threads)
         .args(["env", "lean", "-DmaxErrors=100000", "--stdin"])
-        .current_dir(project)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -321,16 +319,17 @@ pub struct JoinedRun {
 }
 
 /// Lean over the files `paths` of `made`, joined (`lean_joined`), against
-/// what the tree at `root` has compiled (`compiled`). `modules` are imported
-/// beside those the files import.
+/// what the tree at `root` has compiled (`compiled`), Lean on `threads`
+/// threads. `modules` are imported beside those the files import.
 pub fn accepted_joined(
     root: &Path,
     made: &Made,
     paths: &BTreeSet<String>,
     modules: &BTreeSet<String>,
+    threads: usize,
 ) -> Result<JoinedRun, String> {
     let joined = Joined::of(made, paths, modules);
-    let run = lean_reads(&root.join(PROJECT), &joined.text)
+    let run = lean_reads(&root.join(PROJECT), &joined.text, threads)
         .map_err(|e| format!("lean did not run: {e}"))?;
     let place = |line| joined.at(line);
     let refused: Vec<String> = refusals(&as_built_by_lake(&run.output, place), made)
@@ -393,7 +392,7 @@ pub fn evaluate(root: &Path, wanted: Option<&str>) -> Said {
             None => BTreeSet::new(),
         },
     };
-    if let Err(why) = lake_built(root, &["LeanBridges"]) {
+    if let Err(why) = lake_built(root, &["LeanBridges"], threads()) {
         return stopped(why);
     }
     // A file that imports the whole of Mathlib is read apart, or every other
@@ -406,7 +405,7 @@ pub fn evaluate(root: &Path, wanted: Option<&str>) -> Said {
         });
     let mut refused = Vec::new();
     for read in [&parts, &whole].into_iter().filter(|r| !r.is_empty()) {
-        match accepted_joined(root, &made, read, &BTreeSet::new()) {
+        match accepted_joined(root, &made, read, &BTreeSet::new(), threads()) {
             Ok(run) => refused.extend(run.refused),
             Err(why) => return stopped(why),
         }
@@ -444,19 +443,19 @@ fn with_imports(made: &Made, path: &str) -> BTreeSet<String> {
 }
 
 /// Every Lean file of the tree at `root` compiled, as a text read against
-/// them needs.
-pub fn compiled(root: &Path) -> Result<(), String> {
-    lake_built(root, &[])
+/// them needs, Lean on `threads` threads.
+pub fn compiled(root: &Path, threads: usize) -> Result<(), String> {
+    lake_built(root, &[], threads)
 }
 
-/// `lake build` of `targets`, or of everything where there are none.
-fn lake_built(root: &Path, targets: &[&str]) -> Result<(), String> {
+/// `lake build` of `targets`, or of everything where there are none, Lean
+/// on `threads` threads.
+fn lake_built(root: &Path, targets: &[&str], threads: usize) -> Result<(), String> {
     let project = root.join(PROJECT);
     ready(&project)?;
-    let out = Command::new("lake")
+    let out = lake(&project, threads)
         .arg("build")
         .args(targets)
-        .current_dir(&project)
         .output()
         .map_err(|e| format!("lake build did not run: {e}"))?;
     match out.status.success() {
@@ -630,15 +629,15 @@ fn read_back(
     project: &Path,
     made: &Made,
     decls: &[&String],
+    threads: usize,
 ) -> Result<Vec<String>, String> {
     if decls.is_empty() {
         return Ok(Vec::new());
     }
     let export = project.join(EXPORTER);
     if !export.exists() {
-        let built = Command::new("lake")
+        let built = lake(project, threads)
             .args(["build", "lean4export"])
-            .current_dir(project)
             .output()
             .map_err(|e| format!("lake build lean4export did not run: {e}"))?;
         if !built.status.success() {
@@ -652,9 +651,8 @@ fn read_back(
     args.extend(modules.iter().map(|m| m.to_string()));
     args.push("--".to_string());
     args.extend(decls.iter().map(|d| d.to_string()));
-    let out = Command::new("lake")
+    let out = lake(project, threads)
         .args(&args)
-        .current_dir(project)
         .output()
         .map_err(|e| format!("lean4export did not run: {e}"))?;
     if !out.status.success() {

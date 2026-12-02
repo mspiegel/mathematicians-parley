@@ -6,6 +6,9 @@
 //! (`clippy.toml`).
 #![deny(clippy::disallowed_methods)]
 
+use std::path::Path;
+use std::process::Command;
+
 pub mod algebra;
 pub mod casts;
 pub mod doc;
@@ -22,3 +25,14 @@ pub mod statement;
 pub mod tactics;
 pub mod templates;
 pub mod theorem;
+
+/// `lake` in the Lean project at `project`, Lean on at most `threads`
+/// threads (`LEAN_NUM_THREADS`, which Lake's own jobs and each Lean it
+/// starts read): where nothing says, Lean takes every core.
+pub fn lake(project: &Path, threads: usize) -> Command {
+    let mut command = Command::new("lake");
+    command
+        .current_dir(project)
+        .env("LEAN_NUM_THREADS", threads.to_string());
+    command
+}

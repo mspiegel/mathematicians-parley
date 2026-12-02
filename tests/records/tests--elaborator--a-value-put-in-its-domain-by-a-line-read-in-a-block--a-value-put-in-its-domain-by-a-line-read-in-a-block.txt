@@ -4,18 +4,18 @@ block of 1: 1.1
 step 1.1 instantiates H2 sentence 0, conditions taken off [], guards [y by H1 sentence 1]
 step 1 has letters 
 step 1.1 has letters x at K1 sentence 0
+step 1 holds x in cc stated
 step 1 holds x in cn stated
 step 1 holds x in cn0 stated
-step 1 holds x in cz stated
 step 1 holds x in cq stated
 step 1 holds x in cr stated
-step 1 holds x in cc stated
+step 1 holds x in cz stated
+step 1.1 holds 10 − x in cc stated
 step 1.1 holds 10 − x in cn stated
 step 1.1 holds 10 − x in cn0 stated
-step 1.1 holds 10 − x in cz stated
 step 1.1 holds 10 − x in cq stated
 step 1.1 holds 10 − x in cr stated
-step 1.1 holds 10 − x in cc stated
+step 1.1 holds 10 − x in cz stated
 read 1: for all x ∈ {1, …, 9}, 10 − x ≤ 9  as  for-all:forall∈,(name:x, integer-range:{,…,}(numeral:1, numeral:9), order:≤(additive:−(numeral:10, name:x), numeral:9))  a statement
 read 4: for all x ∈ {1, …, 9}, 10 − x ∈ {1, …, 9}  as  for-all:forall∈,(name:x, integer-range:{,…,}(numeral:1, numeral:9), membership:∈(additive:−(numeral:10, name:x), integer-range:{,…,}(numeral:1, numeral:9)))  a statement
 read 5: for all y ∈ {1, …, 9}, y ≤ 9  as  for-all:forall∈,(name:y, integer-range:{,…,}(numeral:1, numeral:9), order:≤(name:y, numeral:9))  a statement
