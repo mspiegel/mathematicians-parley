@@ -365,17 +365,22 @@ impl<'a> Elaborator<'a> {
             if node.variable().is_some() {
                 continue;
             }
-            if node.label() != Some("cv") {
-                out.extend(
-                    node.children()
-                        .iter()
-                        .filter_map(|c| c.variable_symbol())
-                        .filter(|v| self.is_setvar(&self.float_of(v))),
-                );
-            }
+            out.extend(self.binder_letters(&node));
             rest.extend(node.children().iter().cloned());
         }
         out
+    }
+
+    /// The set variables `node` binds as its own children (`letters_bound`).
+    fn binder_letters(&self, node: &Term) -> Vec<Symbol> {
+        if node.label() == Some("cv") {
+            return Vec::new();
+        }
+        node.children()
+            .iter()
+            .filter_map(|c| c.variable_symbol())
+            .filter(|v| self.is_setvar(&self.float_of(v)))
+            .collect()
     }
 
     /// The term with each letter a binder binds moved to one nothing holds,
@@ -506,13 +511,18 @@ impl<'a> Elaborator<'a> {
     /// (`named_body`), parts first, and nothing else changed: a map applied
     /// stays applied. Writing a name out is the build's own business, how it
     /// spells a define; reading a define out at an argument is the
-    /// checker's, which records where it did (`Meeting::unfolded`).
+    /// checker's, which records where it did (`Meeting::unfolded`). A letter
+    /// `term` binds is no name inside its binder, whatever setvar spells it:
+    /// a cited item's k of ∏(k = 1 to n) a(k) is not the P whose setvar is k.
     pub fn names_out(&mut self, term: &Term) -> Term {
         if term.variable().is_some() || term.children().is_empty() {
             return term.clone();
         }
+        let outside = self.binding.clone();
+        self.binding.extend(self.binder_letters(term));
         let kids: Vec<Term> =
             term.children().iter().map(|c| self.names_out(c)).collect();
+        self.binding = outside;
         let parts = term.with_children(kids);
         let binding = self.binding.clone();
         match self.named_body(&parts, &binding) {

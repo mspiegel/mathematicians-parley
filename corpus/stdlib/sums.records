@@ -263,34 +263,6 @@ mundane theorem range-difference
               from n, which is what lets x^(n − k) be a power with a natural
               exponent.
 
-mundane theorem range-integer
-  let a ∈ ℤ                                                           (H1)
-  let b ∈ ℤ                                                           (H2)
-  let k ∈ {a, …, b}                                                   (H3)
-  then        k ∈ ℤ
-  metamath-proof elfzelz
-  metamath-hypotheses H3
-  lean-proof  by simp_all
-
-mundane theorem range-nat0
-  let n ∈ ℤ                                                           (H1)
-  let k ∈ {0, …, n}                                                   (H2)
-  then        k ∈ ℕ₀
-  metamath-proof elfznn0
-  metamath-hypotheses H2
-  lean-proof  (Finset.mem_Icc.mp h2).1
-
-mundane theorem range-nat
-  let n ∈ ℤ                                                           (H1)
-  let k ∈ {1, …, n}                                                   (H2)
-  then        k ∈ ℕ
-  metamath-proof elfznn
-  metamath-hypotheses H2
-  note        No proof cites it: a line saying k ∈ {1, …, n} says k ∈ ℕ as
-              well, and a line said of every k ∈ ℕ answers a hypothesis over
-              the range (`SYNTAX.md`), both by this lemma.
-  lean-proof  by (aesop)
-
 definition range
   let n ∈ ℤ                                                           (H1)
   then        k ∈ {1, …, n} ↔ k ∈ ℕ and k ≤ n

@@ -25,12 +25,13 @@ theorem an_assumption_written_the_other_way (a : ℝ) (b : ℝ) :
   -- the theorem. proof
   intro hK1
   intro hK2
+  have hK2 := Ne.symm hK2
   intro h_hS
   have hS : 0 = a := h_hS.symm
   -- 1. mun:modus-ponens, from K1, S
   have s1 : 0 = b := by exact (Parley.Items.Stdlib.Reasoning.mun_modus_ponens (P := a = 0) (Q := 0 = b) (fun h_p => (hK1 h_p).symm) hS.symm)
   -- 2. restate K2
-  have s2 : 0 ≠ b := by exact Ne.symm hK2
+  have s2 : 0 ≠ b := by exact hK2
   exact s2 s1
 
 end Parley.Tests.Elaborator.RelationsWrittenTheOtherWay.AnAssumptionWrittenTheOtherWay

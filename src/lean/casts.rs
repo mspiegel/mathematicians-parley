@@ -57,6 +57,9 @@ pub enum CastOp {
     /// numeral under it to `NNRat.divNat 1 3`, which the goal's `1 / 3` is
     /// not, and `push_cast` takes the cast to the numeral.
     NumeralQuotient,
+    /// A quotient of integers cast up, `(a : ℚ) / (b : ℚ)`, in a statement a
+    /// line says and a goal asks with the quotient in a wider field.
+    IntegerQuotient,
 }
 
 /// A type the table casts between: a number type, or ℕ∞, where a count of
@@ -114,7 +117,7 @@ impl OpTable {
     fn joined_by(&self) -> &'static str {
         match self.op {
             CastOp::Eq | CastOp::Lt | CastOp::Le => "↔",
-            CastOp::NumeralQuotient => "→",
+            CastOp::NumeralQuotient | CastOp::IntegerQuotient => "→",
             _ => "=",
         }
     }
@@ -125,7 +128,7 @@ impl OpTable {
     /// alike and say nothing of a line against a goal.
     fn tactics(&self) -> (&'static str, &'static str) {
         match self.op {
-            CastOp::NumeralQuotient => (
+            CastOp::NumeralQuotient | CastOp::IntegerQuotient => (
                 "intro h; push_cast at h ⊢; exact h",
                 "intro h; exact_mod_cast h",
             ),
@@ -392,6 +395,13 @@ const TABLES: &[OpTable] = &[
         ],
     },
     OpTable {
+        op: CastOp::IntegerQuotient,
+        binders: "(a b : ℤ) (x : {S})",
+        lhs: "x = (a : {S}) / (b : {S})",
+        rhs: "(x : {T}) = (a : {T}) / (b : {T})",
+        facts: &[moves_by_norm_cast(Q, R)],
+    },
+    OpTable {
         op: CastOp::Eq,
         binders: "(a b : {S})",
         lhs: "((a : {S}) : {T}) = ((b : {S}) : {T})",
@@ -535,6 +545,157 @@ pub fn norm_cast_lifts_relation(relation: &Term, to: &super::doc::LeanType) -> b
             facts(op, from, to).is_some_and(|f| f.norm_cast)
         }
         _ => false,
+    }
+}
+
+/// Whether the table says `exact_mod_cast` takes `says` to `claim`: every
+/// cast of both moves (`norm_cast_moves_all`), and each relation of the one
+/// is in the type of the other's, or is one `norm_cast` takes to it
+/// (`norm_cast_lifts_relation`), under the same binders, "and"s, "or"s,
+/// arrows and "not"s. Both are read as Lean's notations unfold, `a > b` as
+/// `b < a`.
+pub fn norm_cast_crosses(says: &Term, claim: &Term) -> bool {
+    let read = super::doc::forms::unfolded;
+    let (says, claim) = (read(says), read(claim));
+    // A quotient of integers in ℚ is taken to the one in ℝ as it stands,
+    // where the table says so: none of its casts has to move through it.
+    let quotients = facts(CastOp::IntegerQuotient, Q, R).is_some_and(|f| f.norm_cast);
+    let held = |t: &Term| match quotients {
+        true => integer_quotients_held(t),
+        false => t.clone(),
+    };
+    norm_cast_moves_all(&held(&says))
+        && norm_cast_moves_all(&held(&claim))
+        && relations_cross(&says, &claim)
+}
+
+/// The term with each quotient of integers cast to ℚ or ℝ read as one letter
+/// of its type. One of integers themselves, which Lean rounds, is left.
+fn integer_quotients_held(term: &Term) -> Term {
+    let cast_integer = |t: &Term, ty: &super::doc::LeanType| {
+        let mut at = t;
+        while let TermKind::Paren(inner) = &at.kind {
+            at = inner;
+        }
+        matches!(&at.kind, TermKind::Cast { inner, to } if to == ty
+            && matches!(inner.kind, TermKind::Letter(_))
+            && inner.ty == Some(super::doc::LeanType::Num(Num::Int)))
+    };
+    if let (TermKind::Infix { op, lhs, rhs }, Some(ty)) = (&term.kind, &term.ty) {
+        let field = [Num::Rat, Num::Real].map(super::doc::LeanType::Num);
+        if op.symbol == "/"
+            && field.contains(ty)
+            && cast_integer(lhs, ty)
+            && cast_integer(rhs, ty)
+        {
+            return Term::letter("q", ty.clone());
+        }
+    }
+    let mut out = term.clone();
+    for c in out.children_mut() {
+        *c = integer_quotients_held(c);
+    }
+    out
+}
+
+/// Whether the two are one statement but for how each writes the casts on
+/// its leaves, `((gcd a b : ℤ) : ℚ)` beside `(gcd a b : ℚ)`: every cast of
+/// both stands on a letter, a numeral or a function's value, so none has to
+/// move through an operation, and each relation is in the other's type.
+pub fn leaf_casts_apart(says: &Term, claim: &Term) -> bool {
+    let read = super::doc::forms::unfolded;
+    let (says, claim) = (read(says), read(claim));
+    casts_at_leaves(&says)
+        && casts_at_leaves(&claim)
+        && norm_cast_form(&says) == norm_cast_form(&claim)
+        && relations_cross(&says, &claim)
+}
+
+/// Whether no cast of `term` stands on an operation.
+fn casts_at_leaves(term: &Term) -> bool {
+    let on_operation = |t: &Term| {
+        let TermKind::Cast { inner, .. } = &t.kind else {
+            return false;
+        };
+        let mut at: &Term = inner;
+        while let TermKind::Cast { inner, .. } | TermKind::Paren(inner) = &at.kind {
+            at = inner;
+        }
+        matches!(
+            at.kind,
+            TermKind::Infix { .. } | TermKind::Neg(_) | TermKind::Bound { .. }
+        )
+    };
+    !term.walk().into_iter().any(on_operation)
+}
+
+/// Whether each relation of `says` is in the type of `claim`'s in its place,
+/// or is one the table says `norm_cast` takes to it, either way.
+fn relations_cross(says: &Term, claim: &Term) -> bool {
+    use super::doc::forms::relation_type;
+    match (&says.kind, &claim.kind) {
+        (TermKind::Paren(s), _) => relations_cross(s, claim),
+        (_, TermKind::Paren(c)) => relations_cross(says, c),
+        (TermKind::Not(s), TermKind::Not(c)) => relations_cross(s, c),
+        (
+            TermKind::Quantified {
+                quant: sq,
+                letter_ty: st,
+                guard: sg,
+                body: sb,
+                ..
+            },
+            TermKind::Quantified {
+                quant: cq,
+                letter_ty: ct,
+                guard: cg,
+                body: cb,
+                ..
+            },
+        ) => {
+            let guards = match (sg, cg) {
+                (Some(s), Some(c)) => relations_cross(s, c),
+                (None, None) => true,
+                _ => false,
+            };
+            sq == cq && st == ct && guards && relations_cross(sb, cb)
+        }
+        (
+            TermKind::Infix {
+                op: so,
+                lhs: sl,
+                rhs: sr,
+            },
+            TermKind::Infix {
+                op: co,
+                lhs: cl,
+                rhs: cr,
+            },
+        ) if matches!(so.symbol, "∧" | "∨" | "→" | "↔") => {
+            so == co && relations_cross(sl, cl) && relations_cross(sr, cr)
+        }
+        _ => match (relation_type(says), relation_type(claim)) {
+            (Some(s), Some(c)) if s != c => {
+                let crosses = norm_cast_lifts_relation(says, &c)
+                    || norm_cast_lifts_relation(claim, &s);
+                // A quotient stands between ℚ and ℝ alone, which is what the
+                // table says of it.
+                let divides = |t: &Term| {
+                    t.walk().into_iter().any(
+                        |n| matches!(&n.kind, TermKind::Infix { op, .. } if op.symbol == "/"),
+                    )
+                };
+                let rational = super::doc::LeanType::Num(Num::Rat);
+                let real = super::doc::LeanType::Num(Num::Real);
+                let fields =
+                    (s == rational && c == real) || (s == real && c == rational);
+                crosses && (fields || !(divides(says) || divides(claim)))
+            }
+            (Some(_), Some(_)) => true,
+            // No relation of numbers: the same statement but for casts.
+            (None, None) => norm_cast_form(says) == norm_cast_form(claim),
+            _ => false,
+        },
     }
 }
 
@@ -861,6 +1022,113 @@ mod tests {
         assert!(matches!(order.kind, TermKind::Infix { .. }));
         assert!(norm_cast_lifts_relation(&order, &LeanType::Num(Num::Real)));
         assert!(!norm_cast_lifts_relation(&order, &int));
+    }
+
+    /// "There is m with `of(m)`", m an integer, `of` given m as it stands.
+    fn there_is(of: impl Fn(Term) -> Term) -> Term {
+        let int = LeanType::Num(Num::Int);
+        let body = of(Term::letter("m", int.clone()));
+        Term::of(
+            TermKind::Quantified {
+                quant: super::super::doc::Quant::Exists,
+                letter: "m".to_string(),
+                letter_ty: int,
+                guard: None,
+                body: Box::new(body),
+                bounded: false,
+            },
+            LeanType::Prop,
+        )
+    }
+
+    fn infix(op: &str, lhs: Term, rhs: Term, ty: LeanType) -> Term {
+        let op = super::super::doc::Op::of(op).expect("an operator");
+        Term::infix(op, lhs, rhs, ty)
+    }
+
+    /// An order of integers under a "there is" is taken to the reals; one
+    /// under another quantifier, or of another type's letter, is not it.
+    #[test]
+    fn an_order_under_there_is_crosses() {
+        let (int, real) = (LeanType::Num(Num::Int), LeanType::Num(Num::Real));
+        let big = || Term::letter("M", int.clone());
+        let up = |t: Term| Term::cast(t, real.clone());
+        let narrow = there_is(|m| infix("<", big(), m, LeanType::Prop));
+        let wide = there_is(|m| infix("<", up(big()), up(m), LeanType::Prop));
+        assert!(norm_cast_crosses(&wide, &narrow));
+        assert!(norm_cast_crosses(&narrow, &wide));
+        let TermKind::Quantified { body, .. } = &wide.kind else {
+            panic!("a there is");
+        };
+        assert!(!norm_cast_crosses(body, &narrow));
+    }
+
+    /// `m = 7 / 2` of integers, which Lean rounds, is not `m = 7 / 2` of
+    /// reals, of letters or of numerals.
+    #[test]
+    fn a_division_of_integers_does_not_cross() {
+        let (int, real) = (LeanType::Num(Num::Int), LeanType::Num(Num::Real));
+        let up = |t: Term| Term::cast(t, real.clone());
+        let a = |n: &str| Term::letter(n, int.clone());
+        let narrow = there_is(|m| {
+            let quotient = infix("/", a("a"), a("b"), int.clone());
+            infix("=", m, quotient, LeanType::Prop)
+        });
+        let wide = there_is(|m| {
+            let quotient = infix("/", up(a("a")), up(a("b")), real.clone());
+            infix("=", up(m), quotient, LeanType::Prop)
+        });
+        assert!(!norm_cast_crosses(&wide, &narrow));
+        let digits = |d: &str, ty: &LeanType| Term::numeral(d, ty.clone());
+        let narrow = there_is(|m| {
+            let quotient =
+                infix("/", digits("7", &int), digits("2", &int), int.clone());
+            infix("=", m, quotient, LeanType::Prop)
+        });
+        let wide = there_is(|m| {
+            let quotient =
+                infix("/", digits("7", &real), digits("2", &real), real.clone());
+            infix("=", up(m), quotient, LeanType::Prop)
+        });
+        assert!(!norm_cast_crosses(&wide, &narrow));
+    }
+
+    /// A quotient of integers crosses from ℚ to ℝ, where it is one fact, and
+    /// not from ℤ, where Lean rounds it.
+    #[test]
+    fn a_quotient_of_integers_crosses_between_fields_alone() {
+        let int = LeanType::Num(Num::Int);
+        let (rat, real) = (LeanType::Num(Num::Rat), LeanType::Num(Num::Real));
+        let over = |ty: &LeanType| {
+            let up = |n: &str| Term::cast(Term::letter(n, int.clone()), ty.clone());
+            infix("/", up("a"), up("b"), ty.clone())
+        };
+        let says = infix(
+            "=",
+            Term::letter("x", rat.clone()),
+            over(&rat),
+            LeanType::Prop,
+        );
+        let claim = infix(
+            "=",
+            Term::cast(Term::letter("x", rat.clone()), real.clone()),
+            over(&real),
+            LeanType::Prop,
+        );
+        assert!(norm_cast_crosses(&says, &claim));
+        let rounded = infix(
+            "=",
+            Term::letter("y", int.clone()),
+            infix(
+                "/",
+                Term::letter("a", int.clone()),
+                Term::letter("b", int.clone()),
+                int.clone(),
+            ),
+            LeanType::Prop,
+        );
+        assert!(!norm_cast_crosses(&rounded, &claim));
+        assert!(!norm_cast_crosses(&rounded, &says));
     }
 
     /// The type the table casts between prints as Lean writes it.

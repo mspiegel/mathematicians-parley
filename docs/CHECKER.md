@@ -41,6 +41,11 @@ nowhere else on the citation's account.
   as Lean states the statement.
 - `blocks`, `places`, `defines`: the proof's structure, where each step and
   each define stands.
+- `unstated_defines`: the header's defines of functions and recursions
+  whose names the statement does not write, in a hypothesis, the
+  conclusion, or a header define the statement writes. Lean, which states
+  a header's function, opens these in the proof, as it opens a define
+  below the conclusion (`opened_in_proof`).
 - `sorts`: the sort of each name, as the theorem's one reading settles it.
 - `problems`: what the checker reports. A backend builds a theorem only where
   this is empty.
@@ -67,9 +72,10 @@ nowhere else on the citation's account.
   one part of it. Lean writes the citation's part from it.
 - `Cited::supplied`: for each hypothesis of the group a citation takes, in
   the group's order, where the fact stands (`SuppliedBy`). It is one of: a
-  line the citation names, a sentence or part of one, or what one implies
-  (`Line`); one of the step's requires lines above the citing line, or what
-  it implies (`Requires`); the `let` or `obtain` line that introduces a
+  line the citation names, or one of the step's requires lines above the
+  citing line, a sentence or part of one, or what one implies (`Line`),
+  a requires line read as a line the step cites is and named as `FirstAt`
+  names it; the `let` or `obtain` line that introduces a
   letter, for a membership said once (`SaidOnce`); a membership said once
   of a term no `let` line writes, `k + 1 ∈ ℕ₀` of a k in ℕ₀, with the
   reason the said-once walk gives, and each part the walk takes from a
@@ -81,8 +87,10 @@ nowhere else on the citation's account.
   `k ∈ {1, …, m}` (`Through`); the membership the claim's own "for all"
   gives its letter (`Bound`); an equation the same on both sides once
   identity elements are dropped (`Identity`); an "and" whose parts stand
-  apart, each placed (`Parts`); a function's type where the citation's
-  values give the function as a rule, `t : {1, …, n + 1} → ℝ` of
+  apart, each placed (`Parts`), with the part at the citation's values and,
+  where a line writes it, how the part met what the line writes
+  (`SuppliedPart`), which Lean turns the line by; a function's type where
+  the citation's values give the function as a rule, `t : {1, …, n + 1} → ℝ` of
   b ↦ 1/2^(b!), with why the rule's term lies in the codomain at its
   letter, the letter put in the domain's system, or, over a set that is
   no range, in the system a line the step names says the set lies inside,
@@ -208,7 +216,11 @@ nowhere else on the citation's account.
   is read out, `s = (|BC| + |AC| + |AB|)/2` of s := (|BC| + |CA| + |AB|)/2,
   is an identity (`SuppliedBy::Identity`) whose meeting places the
   read-out.
-- `FirstAt`: where a fact stands in a line. Its sentence is counted by its
+- `FirstAt`: where a fact stands in a line. The line is named as the page
+  cites it, by its number or label; a requires line, which the page cites
+  by neither, is named by the page line it is on, `requires@409`
+  (`requires_label`), and each backend keeps a step's requires lines under
+  that name. Its sentence is counted by its
   place among the sentences the line writes, from 0. Past those come the
   line's "for all" sentences read at a block's letter, in order. Its part is
   counted among the sentence's parts joined by "and". Where the line implies
@@ -245,9 +257,10 @@ nowhere else on the citation's account.
   requires line's, five facts (`Instantiated`). The first is the sentence
   of the line instantiated (`FirstAt`). The second is each condition taken
   off on the way to the claim, with where the line that meets it stands
-  (`Condition`). The third is how what is left meets the claim
-  (`meeting`), with the two trees it is a meeting of, which its places are
-  counted in (`met_trees`): what is left of the instance first, and the
+  and how what that line writes met it (`Condition`): `0 ≠ b` meets `b ≠ 0`
+  turned, and Lean turns the line. The third is how what is left meets the
+  claim (`meeting`), with the two trees it is a meeting of, which its places
+  are counted in (`met_trees`): what is left of the instance first, and the
   claim second. The checker reads a define read out in that meeting at a
   binder's letter from those trees, when it places the argument's domain
   (`bound_read_outs`). The fourth
@@ -282,6 +295,11 @@ nowhere else on the citation's account.
   Lean proves `Stated` and `UnderClaim` from that line, `s5_9 a hK8`,
   adding `.symm` or `simpa only` by the meeting, and `(s4 x).1` for a part;
   the Metamath writer reads all four.
+- `restated_sentences`: for each `restate` step whose claim is several
+  sentences, by the line of its justification, how the lines it names give
+  each sentence, in order, as `Stated` says it. None for a sentence no line
+  states. Lean proves each sentence from its entry, as it does a step of one
+  sentence.
 - `link_places`: for each link of a calculation that cites a line, where in
   the line the link stands (`FirstAt`), by the link's line. A link read off
   a chain, `a = c` of `a = b = c`, stands at the chain's sentence, with the
@@ -297,9 +315,10 @@ nowhere else on the citation's account.
   builds it rising reads the facing of the link it builds the other way
   round.
 - `link_meetings`: for each link of a calculation that cites a line, how
-  the line meets the link where not as written (`Known::alike_how`), its
-  identity elements dropped. Lean proves the link through it, `simpa only
-  [mul_one] using …`.
+  the line meets the link where not as written (`Known::alike_how`), turned
+  or with its identity elements dropped. Both are compared as the page
+  writes them, so a define the step cites is read into neither. Lean proves
+  the link through it, `simpa only [mul_one] using …`.
 - `substituted`: for each `substitute` step and calculation row that
   writes no rows, how its substitution makes the claim (`Substituted`), by
   its line. It holds the equation as the page writes it, and where the line
@@ -377,8 +396,10 @@ nowhere else on the citation's account.
   same fact as `ChainLink::define_facing`. A define of a function or a
   recursion says no one equation and has none.
 - `substitute_ends`: of each `substitute` step with rows, where the first
-  row stands in the line it cites, and how the last row meets the claim,
-  with whether it meets it as the claim's other form.
+  row stands in the line it cites and how it met that line (`first_met`),
+  and how the last row meets the claim, with whether it meets it as the
+  claim's other form. Where the first row met its line turned, Lean starts
+  the rows from the line turned.
 - `domains_read`: for each reason, by the line it is on, each application
   of a function a define in scope gives, or of a map the page writes,
   `(n ∈ ℕ ↦ s(n))(j)`, a define of two giving an entry for each argument,
@@ -399,10 +420,9 @@ nowhere else on the citation's account.
   (`Applies`): a function or recursion a define gives, by the define's
   label, or a map, the page's own or one a define's name stands for.
   What says the argument is in the domain:
-  - a line the step cites (`Line`);
+  - a line the step cites, or one of its requires lines (`Line`);
   - the `let` introducing it (`Introduced`), also where a line the step
     cites gives the same membership and the `let` stands first on the page;
-  - a requires line (`Requires`);
   - a binder's member: a "for all", a "there is", or a sum or product over
     a set runs it over the set it writes, an integral over the closed
     interval between its ends, a series from 1 or 0 over ℕ or ℕ₀, with the
@@ -454,8 +474,8 @@ nowhere else on the citation's account.
   combination the checker decided it by (`inequalities::combined`), then
   the equation of each define the step cites, which it reads written out.
   Each fact is placed as `FirstAt` (a sentence, a part, or what one
-  implies, `k ≥ 1` of `k ∈ ℕ`), as a define's kind, as a requires line
-  above, or as what the member a claim said of every member is read at
+  implies, `k ≥ 1` of `k ∈ ℕ`), in a line the step cites or a requires
+  line above, as a define's kind, or as what the member a claim said of every member is read at
   implies, `i ≥ 1` of `i ∈ ℕ` (`OrderFact::Member`), with the fact as the
   page writes it. The record also holds the disequalities the combination takes
   both ways, and for a `≠` claim the fact that says it. A step with rows
@@ -657,6 +677,12 @@ nowhere else on the citation's account.
   its earlier parts and its binders' sets bound is recorded too
   (`part_bounds`). A sum's term Lean reads under its range by the shared
   rule as it writes it (`citing::bounds::inside_sum`).
+- `statement_roots`: what the hypotheses say without writing it, `A ≥ 0`
+  of a real letter A where one asserts an order √A is a side of, since only
+  a real number is ordered and √A is real only of an A at least 0
+  (`bounds::roots_said`). None of a letter a hypothesis bounds. Each is
+  among the statement's bounds and every step's. Lean, whose real root is
+  taken of every number, states it.
 - `step_bounds`: for each step, what its own lines bound below besides the
   lines in scope: its requires lines, the lines it cites, a cited "for all"
   read at the block's letter, and a membership shown beside an equation.

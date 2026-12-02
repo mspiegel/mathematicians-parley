@@ -132,7 +132,7 @@ theorem inverse_square_has_no_limit (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.
     have s10_16 : t * (j : ℝ) = 1 := by
       simp only [hD1] at ⊢
       push_cast at ⊢
-      have hz1 : (j : ℚ) ≠ 0 := (by positivity); field
+      have hz1 : (j : ℝ) ≠ 0 := (by positivity); field
     set T : ℝ := t ^ 2 with hD2
     -- 10.17. mun:square-positive x := t, from D2, 10.9
     have s10_17 : T > 0 := by

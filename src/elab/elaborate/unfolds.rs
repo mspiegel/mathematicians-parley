@@ -428,7 +428,7 @@ impl<'a> Elaborator<'a> {
                         want: fact.clone(),
                         by: by.clone(),
                         at: None,
-                        meeting: meeting.clone(),
+                        meeting: meeting.as_deref().cloned(),
                         met_trees: None,
                         narrowed: None,
                         witnesses: Vec::new(),
@@ -593,7 +593,7 @@ impl<'a> Elaborator<'a> {
                         .unwrap_or_default();
                     let lines = self.lines.clone();
                     let Some((said, shown)) =
-                        self.recorded_fact(step, &supplied.by, scope, facts, &lines)?
+                        self.recorded_fact(&supplied.by, scope, facts, &lines)?
                     else {
                         return Ok(None);
                     };
@@ -1578,32 +1578,6 @@ impl<'a> Elaborator<'a> {
                     .line_for_all(at, wanted, narrowed, scope, facts)?
                     .and_then(Route::built))
             }
-            SuppliedBy::Requires { line, implied } => {
-                let Some(r) = self.requires_line(step, *line) else {
-                    return Ok(None);
-                };
-                let said = self.claim_of(&r.fact)?;
-                let Some(proof) = self.held(facts, &said, scope)? else {
-                    return Ok(None);
-                };
-                if said == *wanted {
-                    return Ok(Some(proof));
-                }
-                if implied.is_none() {
-                    return self.carried_to(
-                        step, &said, &proof, wanted, meeting, scope, facts,
-                    );
-                }
-                // What the line implies: read off it where the reading
-                // gives it, and otherwise worked out from it (`settle`).
-                let more = self.implied(&said, &proof, scope, facts)?;
-                if let Some(p) = self.held(&more, wanted, scope)? {
-                    return Ok(Some(p));
-                }
-                let held = facts.copy();
-                self.know(&held, said, proof);
-                Ok(self.settle(&self.to_term(wanted), scope, &held, 3)?.built())
-            }
             SuppliedBy::SaidOnce(_) => {
                 // The membership a `let` writes, x ∈ X for `let x ∈ X`, is
                 // its own, whatever set X is.
@@ -1730,7 +1704,7 @@ impl<'a> Elaborator<'a> {
                 let mut joined: Option<(Rpn, Proof)> = None;
                 for (part, by) in asked.iter().zip(parts) {
                     let Some(p) =
-                        self.supplied_proof(step, by, None, part, scope, facts)?
+                        self.supplied_proof(step, &by.by, None, part, scope, facts)?
                     else {
                         return Ok(None);
                     };
@@ -1834,22 +1808,6 @@ impl<'a> Elaborator<'a> {
                 Declined(_) => None,
             },
         )
-    }
-
-    /// The requires line the checker names by its place `line` among a
-    /// step's (`SuppliedBy::Requires`): the step's own, or, for a requires
-    /// line proved as a step (`as_a_step`), those of the step or `let` it
-    /// stands under.
-    pub(in crate::elab) fn requires_line(
-        &self,
-        step: &Step,
-        line: usize,
-    ) -> Option<Requires> {
-        let owner = match step.requires.is_empty() {
-            true => self.requires_owner.as_ref(),
-            false => Some(step),
-        };
-        owner.and_then(|s| s.requires.get(line)).cloned()
     }
 
     /// The letter a membership said once (`SuppliedBy::SaidOnce`) is of,
@@ -1995,13 +1953,15 @@ impl<'a> Elaborator<'a> {
                     self.defect(step.line, "four trees read as other than four")
                 })?
                 .map(|t| self.rpn(&t));
-        // The trees have the record's read-outs made, so each is reached by
-        // reading those defines out (`met_written_out`).
+        // The trees have the record's read-outs made and are in their
+        // standard form, so each is reached by reading those defines out,
+        // and each map applied as its rule (`met_written_out`).
+        let met_standard = met.clone().respelt(true);
         let Some(p) = self.met_written_out(
             said,
             proof,
             &said_tree,
-            met,
+            &met_standard,
             trees.said_in,
             scope,
             facts,
@@ -2033,7 +1993,15 @@ impl<'a> Elaborator<'a> {
         };
         // `wanted` names what its tree reads out, so the record's read-outs
         // in that tree are read in it, the second term here.
-        self.met_written_out(&wanted_tree, p, wanted, met, trees.said_in, scope, facts)
+        self.met_written_out(
+            &wanted_tree,
+            p,
+            wanted,
+            &met_standard,
+            trees.said_in,
+            scope,
+            facts,
+        )
     }
 
     /// ( scope -> wanted ) from `proof` of `said`, the fact a line writes,
@@ -2309,14 +2277,13 @@ impl<'a> Elaborator<'a> {
     /// The fact the checker recorded as supplied by `by`, as the line says
     /// it in set.mm, with its proof: in a line the step names, the
     /// statement the checker found it in (`recorded_statement`), matched to
-    /// what the line says up to a renamed bound variable; in one of the
-    /// step's requires lines, its claim. None for a fact said once or
-    /// unstated, or one a line implies without writing it, which the
-    /// backend works out (`settle`); and for a line saying nothing the
-    /// checker read there.
+    /// what the line says up to a renamed bound variable, a requires line
+    /// among them by the record's name for it (`requires_label`). None for a
+    /// fact said once or unstated, or one a line implies without writing it,
+    /// which the backend works out (`settle`); and for a line saying nothing
+    /// the checker read there.
     pub(in crate::elab) fn recorded_fact(
         &mut self,
-        step: &Step,
         by: &SuppliedBy,
         scope: &Rpn,
         facts: &Facts,
@@ -2324,16 +2291,6 @@ impl<'a> Elaborator<'a> {
     ) -> Checked<Option<(Rpn, Proof)>> {
         match by {
             SuppliedBy::Line(at) => self.line_fact(at, scope, facts, lines),
-            SuppliedBy::Requires {
-                line,
-                implied: None,
-            } => {
-                let Some(r) = step.requires.get(*line) else {
-                    return Ok(None);
-                };
-                let said = self.claim_of(&r.fact)?;
-                Ok(self.held(facts, &said, scope)?.map(|p| (said, p)))
-            }
             _ => Ok(None),
         }
     }

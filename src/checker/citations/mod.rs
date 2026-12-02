@@ -51,9 +51,12 @@ use crate::sorts::{types_a_function, TYPING};
 
 use self::cited_facts::*;
 pub use self::cited_facts::{
-    at_member, cited, cited_requires, obtained_there, requires_cited, restatements,
+    at_member, cited, cited_requires, obtained_there, requires_cited,
+    restated_sentences, restatements,
 };
-pub(super) use self::cited_facts::{define_facing, facing_of, fact_at, placed};
+pub(super) use self::cited_facts::{
+    define_facing, facing_of, fact_at, fact_in_requires, placed,
+};
 use self::defined::*;
 pub use self::defined::{
     bound_read_outs, check_cited_domains, check_define_domains, check_defined_types,

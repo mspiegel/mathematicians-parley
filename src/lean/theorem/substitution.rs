@@ -1144,6 +1144,7 @@ impl<'a> Proof<'a> {
     ) -> Route<super::super::doc::Proof> {
         let Putting {
             rec,
+            claim,
             was,
             now,
             ty,
@@ -1166,7 +1167,10 @@ impl<'a> Proof<'a> {
             }
         };
         // Written in the wider of the claim side's type and the
-        // equation's. An equation in a narrower type put only at
+        // equation's, and at least the type the claim's sides are computed
+        // in, which `congrArg` must make: b ≥ 0 and nothing said of a, a
+        // put for b in the real √b makes the complex power √a, so the
+        // motive is complex. An equation in a narrower type put only at
         // places of the side's arithmetic is stated in the wider
         // first, as `widened` states it, and the motive's letter is of
         // the wider: cast inside the motive, it would be pushed onto
@@ -1181,7 +1185,11 @@ impl<'a> Proof<'a> {
         let at = match set_side {
             true => ty,
             false => match self.writer.carrier(&rec.start) {
-                Route::Built(n) => n.max(ty),
+                Route::Built(n) => claim
+                    .children
+                    .iter()
+                    .filter_map(|c| self.writer.carrier(c).built())
+                    .fold(n.max(ty), Ord::max),
                 Route::Declined(d) => return Route::Declined(d),
             },
         };
@@ -1487,7 +1495,14 @@ impl<'a> Proof<'a> {
             });
         }
         if !just.rows.is_empty() {
-            return self.substitute_rows(just, writer);
+            // The rows end in the page's whole claim.
+            let sentences = self.claim_trees(just.line);
+            return match sentences.len() > 1 {
+                true => self.sentence_of_whole(sentences, k, |_| {
+                    self.substitute_rows(just, writer)
+                }),
+                false => self.substitute_rows(just, writer),
+            };
         }
         // Substituting from a function the header lets by its value: its
         // equation for every x, put in where f is applied.
@@ -2195,11 +2210,12 @@ impl<'a> Proof<'a> {
                     )));
                 }
                 let bound = self.said_bound(value, system, &just.refs)?;
+                let equation = match self.header_guard(define) {
+                    Some(_) => self.header_equation_of_claim(define, just.line)?,
+                    None => t::hyp(define),
+                };
                 Some(t::by_term(super::super::doc::Proof::By(Tactic::Seq(vec![
-                    t::call(
-                        "rw",
-                        vec![TacticArg::Rules(vec![t::forwards(t::hyp(define))])],
-                    ),
+                    t::call("rw", vec![TacticArg::Rules(vec![t::forwards(equation)])]),
                     Tactic::Exact(bound),
                 ]))))
             }
@@ -2369,6 +2385,29 @@ impl<'a> Proof<'a> {
         }
     }
 
+    /// The first row of a `substitute`, `formula`, which the line it cites
+    /// says in several sentences, `parts`: the row as the writer writes it,
+    /// proved by the sentences joined as it joins them. None where the line
+    /// has another number of sentences in Lean than the row has parts.
+    fn row_of_sentences(
+        &self,
+        formula: &Written,
+        parts: Vec<super::super::algebra::Cited>,
+        writer: &Writer,
+    ) -> Option<super::super::algebra::Cited> {
+        let node = self.tree(formula).built()?;
+        let says = writer.formula(&node).built()?;
+        if super::conversions::conjoined_parts(&says).len() != parts.len() {
+            return None;
+        }
+        let mut proofs = parts.into_iter().map(|p| p.proof);
+        Some(super::super::algebra::Cited {
+            proof: super::cited_lines::proofs_nested(&says, &mut proofs)?,
+            says: Some(says),
+            node,
+        })
+    }
+
     /// `substitute` in rows: each row the row above with the change its
     /// reason proves put in, the first row the line it cites, and the last
     /// the claim.
@@ -2399,9 +2438,47 @@ impl<'a> Proof<'a> {
         let mut above_cited: Option<super::super::algebra::Cited> =
             match self.trees.get(first.cite.trim()).map(Vec::as_slice) {
                 Some([one]) => Some(one.cited()),
-                _ => None,
+                Some(several) => {
+                    let parts = several.iter().map(LineSentence::cited).collect();
+                    self.row_of_sentences(&first.formula, parts, writer)
+                }
+                None => None,
             };
         let mut haves = Vec::new();
+        let ends = self.rec.substitute_ends.get(&just.line);
+        // A first row written the other way round from its line is the line
+        // turned (`RowEnds::first_met`), and the rows go on from that.
+        let first_turns = ends
+            .and_then(|e| e.first_met.as_ref())
+            .map_or(&[][..], |m| m.turns.as_slice());
+        if !first_turns.is_empty() {
+            let start = match self.tree(&first.formula) {
+                Route::Built(n) => n,
+                Route::Declined(d) => return Route::Declined(d),
+            };
+            let says = match writer.formula(&start) {
+                Route::Built(p) => p,
+                Route::Declined(d) => return Route::Declined(d),
+            };
+            let line = super::super::tactics::hyp(&above);
+            let Some(proof) =
+                super::reasons::turned_as_met(line, &says, &start, first_turns)
+            else {
+                return Route::no("a first row turned where no lemma turns it");
+            };
+            let name = "row0".to_string();
+            haves.push(Tactic::Have {
+                name: name.clone(),
+                says: says.clone(),
+                proof: Box::new(super::super::doc::Proof::Term(proof)),
+            });
+            above_cited = Some(super::super::algebra::Cited {
+                node: start,
+                proof: super::super::tactics::hyp(&name),
+                says: Some(says),
+            });
+            above = name;
+        }
         for (k, row) in rows.iter().enumerate().skip(1) {
             let row_node = match self.tree(&row.formula) {
                 Route::Built(n) => n,
@@ -2521,9 +2598,27 @@ impl<'a> Proof<'a> {
             });
             above = row_name;
         }
-        let last = super::super::doc::Proof::By(Tactic::Exact(
-            super::super::tactics::hyp(&above),
-        ));
+        // The last row is the claim, turned where the record met it turned.
+        let last_turns = ends.map_or(&[][..], |e| e.last.turns.as_slice());
+        let row = super::super::tactics::hyp(&above);
+        let row = match (last_turns.is_empty(), above_cited) {
+            (true, _) => row,
+            (false, Some(super::super::algebra::Cited { node, says, .. })) => {
+                let turned = says.and_then(|says| {
+                    super::reasons::turned_as_met(row, &says, &node, last_turns)
+                });
+                match turned {
+                    Some(turned) => turned,
+                    None => {
+                        return Route::no("a last row turned where no lemma turns it")
+                    }
+                }
+            }
+            (false, None) => {
+                return Route::no("a last row turned, of several sentences")
+            }
+        };
+        let last = super::super::doc::Proof::By(Tactic::Exact(row));
         Route::Built(haves_then(haves, last))
     }
 
@@ -2756,7 +2851,11 @@ impl<'a> Proof<'a> {
             let Location::Hypothesis(name) = &place.at else {
                 continue;
             };
-            if giving.contains(name) {
+            // A line said of the whole number a term is, `∃ m : ℤ, (m : ℚ) =
+            // a/k ∧ …`, is opened at the number where it is used
+            // (`at_named_numbers`), by the term it writes.
+            let opened = place.stated.iter().any(opens_with_number);
+            if giving.contains(name) || opened {
                 continue;
             }
             let here: Vec<super::super::doc::Rule> = rules

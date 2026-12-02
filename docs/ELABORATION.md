@@ -27,7 +27,10 @@ theorem is named in full, by its proof file and its own name:
 `proofs/wiedijk/sqrt2-irrational/odd-square`. `parley gate` checks what was built, and
 its second stage builds everything afresh in memory and compares it with the
 files in the tree, so an elaborator broken while the built files are left
-alone fails the gate.
+alone fails the gate. `parley evaluate metamath [<name>]` runs the verifier
+alone, over every Metamath file in the tree, or the named theorem's and those
+it includes. It reads the files as they are and writes nothing.
+`parley evaluate lean [<name>]` asks Lean the same (`LEAN.md`).
 
 The elaborator and the Lean writer use one strategy wherever their targets
 allow it (`GOALS.md` decision 20). Where the Lean writer needs a fact the
@@ -2302,7 +2305,9 @@ because every proof carries what on the page it rests on.
 A proof is a `spell.Proof`: its text, and its **origin** — the things a reader
 can point at that went into it: a hypothesis (`H1`), a block's assumption
 (`S`, or `4 assumes` where the text gives it no label), a proved line (`3.1`),
-a requires line (`requires@47`). Library labels are never origins. A proof is
+a requires line (`requires@47`, the record's name for it, under which the
+elaborator also keeps the line in scope once proved, where the record places
+a fact in it). Library labels are never origins. A proof is
 not text, and `str` and a format refuse it, so code that handled one as a
 string cannot quietly drop what it rests on. `Builder.seq` builds terms and
 proofs alike and tells them apart by the last token, which reverse Polish makes
@@ -2459,11 +2464,10 @@ line's entry in the same record (`reason_allows`).
     kernel keeps no record of which notation wrote a term, and "P is on line
     AB" is "A, B, P are collinear" there, so the elaborator asks of every
     reading of the term.
-    A line saying a term is in a range says nothing past itself, since a
-    range is no number system (`SYNTAX.md`): `mun:range-integer` is how a
-    page says such a term is whole. A letter introduced in a range is the
-    exception, an integer said once, in ℕ from 1 and ℕ₀ from 0
-    (`RANGE_WITHIN`, read by the checker's `introduction` and the
+    A line saying a letter is in a range says it is in the range's system
+    as well (`SYNTAX.md`): ℤ, and ℕ for a range from 1 and ℕ₀ for one
+    from 0, as a letter introduced in a range is an integer said once
+    there (`RANGE_WITHIN`, read by the checker's `introduction` and the
     elaborator's `range_system`); and so is a sum's index, a whole number
     as the sum runs over its range, as a family's values are read
     (`in_family`).
@@ -2492,7 +2496,8 @@ line's entry in the same record (`reason_allows`).
     pattern is read is decided by what is matched after it.
     `tests/invariance.rs` rewrites the proofs in ways that keep what they
     say — operators unspaced, an order or an
-    equation turned round — and asks that both tools still accept them.
+    equation turned round — and asks that both tools still accept them, and
+    that Lean does (`LEAN.md`).
 
 What a line is *used for* is known too, though nothing reports it: a numbered
 line whose every use is by requires lines, or by the hypotheses of items

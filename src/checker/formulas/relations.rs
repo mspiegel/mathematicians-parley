@@ -1520,15 +1520,9 @@ pub(super) fn combined_order(
                     OrderFact::Line(source) => Some(OrderFact::Line(FirstAt {
                         written: one.node.clone(),
                         implied: Some(one.rule),
+                        implying: Some(Box::new(source.written.clone())),
                         ..source
                     })),
-                    OrderFact::Requires {
-                        line,
-                        implied: None,
-                    } => Some(OrderFact::Requires {
-                        line,
-                        implied: Some(one.rule),
-                    }),
                     OrderFact::Define(define) => Some(OrderFact::Kind {
                         define,
                         implied: one.rule,
@@ -1604,12 +1598,11 @@ pub(super) fn order_fact(
     library: &Library,
 ) -> Option<OrderFact> {
     let Some(r) = at.refs.get(line) else {
-        let k = line - at.refs.len();
-        let above = at.above.get(k)?;
-        return (above.fact.sentences().len() == 1).then_some(OrderFact::Requires {
-            line: k,
-            implied: None,
-        });
+        let above = at.above.get(line - at.refs.len())?;
+        return super::super::citations::fact_in_requires(
+            at.refs, above, fact, known, library,
+        )
+        .map(OrderFact::Line);
     };
     if thm.defines.iter().any(|d| d.label == *r) {
         return Some(OrderFact::Define(r.clone()));
@@ -2053,16 +2046,20 @@ pub fn substitute_row_ends(
             continue;
         };
         let scope = known.scope(step);
-        let first_at = scope.get(&first.cite).and_then(|stated| {
+        let mut first_at = None;
+        let mut first_met = None;
+        if let Some(stated) = scope.get(&first.cite) {
             let says = known.says(stated, &known.citing_step(step));
-            let s = says.iter().find(|s| known.alike(&s.cited, &start))?;
-            super::super::citations::placed(
-                &first.cite,
-                s,
-                &says,
-                known.sentence_count(stated),
-            )
-        });
+            if let Some(s) = says.iter().find(|s| known.alike(&s.cited, &start)) {
+                first_at = super::super::citations::placed(
+                    &first.cite,
+                    s,
+                    &says,
+                    known.sentence_count(stated),
+                );
+                first_met = known.alike_how(&s.cited, &start);
+            }
+        }
         let other = said_otherwise(&ends, known.env, &known.sorts);
         let met = known
             .alike_how(&ends, &claim)
@@ -2076,6 +2073,7 @@ pub fn substitute_row_ends(
                 just.line,
                 super::super::record::RowEnds {
                     first: first_at,
+                    first_met,
                     last,
                     last_other_form,
                 },

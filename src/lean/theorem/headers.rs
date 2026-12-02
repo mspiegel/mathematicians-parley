@@ -1010,7 +1010,7 @@ pub(super) fn recursion_arithmetic(
     rec: &CheckedTheorem,
 ) -> BTreeMap<String, usize> {
     let mut out = BTreeMap::new();
-    for d in thm.defines.iter().filter(|d| d.line < thm.conclusion_line) {
+    for d in thm.defines.iter().filter(|d| !rec.opened_in_proof(thm, d)) {
         let r = match corpus::define_parts(&d.text) {
             Route::Built(DefineParts::Recursion(r)) => r,
             // A function the header lets by its value: the value, which its
@@ -1078,7 +1078,7 @@ pub(super) fn header_recursions(
     rec: &CheckedTheorem,
 ) -> Route<Vec<Binder>> {
     let mut out = Vec::new();
-    for d in thm.defines.iter().filter(|d| d.line < thm.conclusion_line) {
+    for d in thm.defines.iter().filter(|d| !rec.opened_in_proof(thm, d)) {
         let r = match corpus::define_parts(&d.text) {
             Route::Built(DefineParts::Recursion(r)) => r,
             // A function of more than one argument is written out where it is

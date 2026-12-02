@@ -31,6 +31,7 @@ public import Mathlib.Tactic.Positivity.Finset
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Ring.Basic
+public import Mathlib.Tactic.Set
 public import Parley.Items.Stdlib.Counting
 public import Parley.Items.Stdlib.Sums
 
@@ -40,8 +41,9 @@ public section
 
 namespace Parley.Proofs.Hammack.SumOfBinomialsAlongADiagonal.SumOfBinomialsAlongADiagonal
 
-theorem sum_of_binomials_along_a_diagonal (n : ℤ) (hH1 : 0 ≤ n) (k : ℤ) (hH2 : 0 ≤ k) (S : ℤ → ℤ) (hD1 : ∀ m : ℤ, 0 ≤ m → S m = (∑ j ∈ Finset.Icc (0 : ℤ) m, ((LeanBridges.Counting.choose (n + j) j : ℤ) : ℤ))) :
+theorem sum_of_binomials_along_a_diagonal (n : ℤ) (hH1 : 0 ≤ n) (k : ℤ) (hH2 : 0 ≤ k) :
     (∑ j ∈ Finset.Icc (0 : ℤ) k, ((LeanBridges.Counting.choose (n + j) j : ℤ) : ℤ)) = (LeanBridges.Counting.choose (n + k + 1) k : ℤ) := by
+  set S : ℤ → ℤ := fun m : ℤ => ∑ j ∈ Finset.Icc (0 : ℤ) m, ((LeanBridges.Counting.choose (n + j) j : ℤ) : ℤ) with hD1
   -- 1. induction on m starting at 0
   have s1 : ∀ m : ℤ, 0 ≤ m → S m = (LeanBridges.Counting.choose (n + m + 1) m : ℤ) := by
     intro m h_m

@@ -1274,16 +1274,25 @@ pub struct Value {
 pub type Values = IndexMap<String, Value>;
 
 /// The term with each letter of `values` put as its value, to `depth`
-/// levels of values naming other letters.
-fn with_values(term: &Term, values: &Values, depth: usize) -> Term {
-    if let TermKind::Letter(name) = &term.kind {
-        if let (Some(v), true) = (values.get(name), depth > 0) {
-            return with_values(&v.value, values, depth - 1);
-        }
-    }
+/// levels of values naming other letters. A letter bound in the term is
+/// none of them, whatever it is called: the x of `∏ x ∈ S, x` beside a `set
+/// x := …`.
+pub fn with_values(term: &Term, values: &Values, depth: usize) -> Term {
+    let put: BTreeMap<String, Term> = values
+        .iter()
+        .map(|(name, v)| (name.clone(), v.value.clone()))
+        .collect();
+    let names = |t: &Term| {
+        t.walk().into_iter().any(
+            |n| matches!(&n.kind, TermKind::Letter(l) if put.contains_key(l.as_str())),
+        )
+    };
     let mut out = term.clone();
-    for c in out.children_mut() {
-        *c = with_values(c, values, depth);
+    for _ in 0..depth {
+        if !names(&out) {
+            break;
+        }
+        out = all_substituted_free(&out, &put);
     }
     out
 }
@@ -1394,6 +1403,63 @@ pub fn turned_statement(term: &Term) -> Term {
         },
         _ => turned(term),
     }
+}
+
+/// The statements an "and", an "or", an "if", an "if and only if" or a "not"
+/// joins, in order, with Lean's congruence of it; None of any other
+/// statement, and of a denied equation, which is turned as one.
+pub fn connective(term: &Term) -> Option<(&'static str, Vec<&Term>)> {
+    match &term.kind {
+        TermKind::Paren(inner) => connective(inner),
+        TermKind::Not(inner) if !denies_equation(term) => {
+            Some(("not_congr", vec![&**inner]))
+        }
+        TermKind::Infix { op, lhs, rhs } => {
+            let congruence = match op.symbol {
+                "∧" => "and_congr",
+                "∨" => "or_congr",
+                "→" => "imp_congr",
+                "↔" => "iff_congr",
+                _ => return None,
+            };
+            Some((congruence, vec![&**lhs, &**rhs]))
+        }
+        _ => None,
+    }
+}
+
+/// The statement with each equation at a place in `turns` turned, a place
+/// being a path through what `connective` takes apart.
+pub fn turned_statement_at(term: &Term, turns: &[Vec<usize>]) -> Term {
+    if let TermKind::Paren(inner) = &term.kind {
+        return turned_statement_at(inner, turns);
+    }
+    let parts = connective(term).map_or(0, |(_, parts)| parts.len());
+    if turns.is_empty() {
+        return term.clone();
+    }
+    if parts == 0 || turns.iter().any(Vec::is_empty) {
+        return turned_statement(term);
+    }
+    let mut out = term.clone();
+    let mut sides: Vec<&mut Term> = match &mut out.kind {
+        TermKind::Not(inner) => vec![&mut **inner],
+        TermKind::Infix { lhs, rhs, .. } => vec![&mut **lhs, &mut **rhs],
+        _ => Vec::new(),
+    };
+    for (k, side) in sides.iter_mut().enumerate() {
+        **side = turned_statement_at(side, &places_under(turns, k));
+    }
+    out
+}
+
+/// Those of `turns` in the `k`-th part, each from that part's top.
+pub fn places_under(turns: &[Vec<usize>], k: usize) -> Vec<Vec<usize>> {
+    turns
+        .iter()
+        .filter(|place| place.first() == Some(&k))
+        .map(|place| place[1..].to_vec())
+        .collect()
 }
 
 /// Whether Lean writes the two alike once each letter a `set` names is read
@@ -1949,10 +2015,45 @@ fn compare(item: &Term, line: &Term, out: &mut Vec<FormDifference>) {
     }
 }
 
+/// Whether `wanted` leaves Lean a term to fill, `_`, and is `says` but for
+/// what it leaves: each `_` stands for what `says` has there.
+pub fn fills(says: &Term, wanted: &Term) -> bool {
+    let elided = |t: &Term| matches!(t.kind, TermKind::Elided);
+    wanted.walk().into_iter().any(elided) && filled_by(says, wanted)
+}
+
+fn filled_by(says: &Term, wanted: &Term) -> bool {
+    if matches!(wanted.kind, TermKind::Elided) {
+        return true;
+    }
+    let (xs, ys) = (children(says), children(wanted));
+    // The nodes alone, their parts taken away.
+    let alone = |t: &Term| {
+        let mut t = t.clone();
+        for c in t.children_mut() {
+            *c = Term {
+                kind: TermKind::Elided,
+                ty: None,
+            };
+        }
+        t.untyped()
+    };
+    xs.len() == ys.len()
+        && alone(says) == alone(wanted)
+        && xs.into_iter().zip(ys).all(|(x, y)| filled_by(x, y))
+}
+
 /// Whether two terms are one term but for their forms: alike once every
 /// cast, `toNat` and spare bracket is taken off, with a count alike in
-/// either form.
+/// either form, bound letters as any others, `{x ∈ V | …}` as `{b ∈ V | …}`,
+/// and each as Lean's notations unfold, `b > 0` as `0 < b`.
 pub fn alike(a: &Term, b: &Term) -> bool {
+    let read = |t: &Term| bound_renamed(&unfolded(t));
+    written_alike_but_forms(&read(a), &read(b))
+}
+
+/// `alike`, bound letters as written.
+fn written_alike_but_forms(a: &Term, b: &Term) -> bool {
     let strip = |t: &Term| -> Term {
         let mut t = t.clone();
         while let TermKind::Paren(x)
@@ -1975,7 +2076,10 @@ pub fn alike(a: &Term, b: &Term) -> bool {
     let (xs, ys) = (children(&a), children(&b));
     leaves_agree
         && xs.len() == ys.len()
-        && xs.into_iter().zip(ys).all(|(x, y)| alike(x, y))
+        && xs
+            .into_iter()
+            .zip(ys)
+            .all(|(x, y)| written_alike_but_forms(x, y))
 }
 
 /// The terms directly inside a node, in order, as both sides are walked.

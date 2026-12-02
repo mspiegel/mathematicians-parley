@@ -1,0 +1,11 @@
+theorem an-instance-said-in-sentences-of-and
+  note        The line says three things joined by "and"; the step says the
+              first two joined and the third as a sentence of its own. Each
+              sentence is the part of the instance it says, found on the
+              whole as the page joins the sentences.
+  let q ∈ ℕ                                                           (H1)
+  assume for all k ∈ ℕ, k ≥ 1 and k + 1 ≥ 2 and k + 2 ≥ 3             (H2)
+  then q ≥ 1 and q + 1 ≥ 2. q + 2 ≥ 3.
+
+1.  q ≥ 1 and q + 1 ≥ 2. q + 2 ≥ 3.
+    instantiate k := q in H2

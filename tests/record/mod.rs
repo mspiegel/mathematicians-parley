@@ -12,11 +12,10 @@ use std::slice;
 use parley::checker::record::{
     Added, AlgebraMade, Cited, DomainSaid, Facing, First, FirstAt, InDomain, NonzeroBy,
     OrderFact, OrderPart, Restated, Shown, ShownPart, StatedIn, SuppliedBy, Unfolded,
-    Weighed,
+    Weighed, REQUIRES_PREFIX,
 };
 use parley::checker::CheckedCorpus;
 use parley::citing::finite::{FiniteBy, Making};
-use parley::corpus::proof::chain_reasons;
 use parley::corpus::Theorem;
 use parley::formula::Grammar;
 use parley::matching::Meeting;
@@ -76,39 +75,22 @@ pub fn printed_but(
             writeln!(out, "  {part} owes {}", claim.join(". ")).unwrap();
         }
     }
-    // Whether the requires line at place `k` of the step numbered `step` is
-    // one the rewrite changed.
-    let rewritten_in = |step: String| {
-        move |k: usize| omitted(&format!("requires line {} of step {step}", k + 1))
+    // Whether the line the record names `label` is a requires line the
+    // rewrite changed.
+    let rewritten = |label: &str| {
+        label
+            .strip_prefix(REQUIRES_PREFIX)
+            .and_then(|line| line.parse().ok())
+            .is_some_and(|line| omitted(&requires_at(thm, line)))
     };
     for (i, cited) in record.cited.iter().enumerate() {
         let Some(cited) = cited else { continue };
-        let rewritten = rewritten_in(number(i));
         writeln!(out, "step {} {}", number(i), citation(cited, g, &rewritten)).unwrap();
     }
     for (line, cited) in &record.cited_requires {
         let at = requires_at(thm, *line);
         if !omitted(&at) {
-            // The step whose requires lines the citation reads, as
-            // `citations::requires_cited` files it: the step a requires
-            // line is of, or whose calculation row's reason it is. The
-            // citation of a `let` line's reason reads the let's own, which
-            // name no step.
-            let owner = thm
-                .steps
-                .iter()
-                .find(|s| {
-                    s.requires.iter().any(|r| r.line == *line)
-                        || chain_reasons(&s.just, &thm.path)
-                            .iter()
-                            .any(|r| r.line == *line)
-                })
-                .map(|s| s.number.to_string());
-            let printed = match owner {
-                Some(step) => citation(cited, g, &rewritten_in(step)),
-                None => citation(cited, g, &|_| false),
-            };
-            writeln!(out, "{at} {printed}").unwrap();
+            writeln!(out, "{at} {}", citation(cited, g, &rewritten)).unwrap();
         }
     }
     for (i, sums) in record.said_sums.iter().enumerate() {
@@ -328,7 +310,6 @@ pub fn printed_but(
                 DomainSaid::TakenFrom(at) => {
                     format!("the set it is taken from, {}", place(at))
                 }
-                DomainSaid::Requires { line } => format!("requires line {}", line + 1),
                 DomainSaid::Member { set } => {
                     format!("the claim's member, of {}", g.print(set))
                 }
@@ -447,7 +428,28 @@ pub fn printed_but(
         }
         writeln!(out, "{said}").unwrap();
     }
-    out
+    requires_named(&out, thm)
+}
+
+/// `printed` with each requires line the record names by its page line,
+/// `requires@409`, named by its step and its place among the step's
+/// (`requires_at`), so that a rewrite moving lines leaves the print as it
+/// was.
+fn requires_named(printed: &str, thm: &Theorem) -> String {
+    let mut named = String::new();
+    let mut rest = printed;
+    while let Some(k) = rest.find(REQUIRES_PREFIX) {
+        named.push_str(&rest[..k]);
+        let after = &rest[k + REQUIRES_PREFIX.len()..];
+        let digits = after.chars().take_while(char::is_ascii_digit).count();
+        match after[..digits].parse() {
+            Ok(line) => named.push_str(&requires_at(thm, line)),
+            Err(_) => named.push_str(REQUIRES_PREFIX),
+        }
+        rest = &after[digits..];
+    }
+    named.push_str(rest);
+    named
 }
 
 /// The requires line on `line`, by its step and its place among the step's
@@ -513,10 +515,10 @@ fn making(made: &Making, g: &Grammar) -> String {
     }
 }
 
-/// A citation in one line. `rewritten` says whether the requires line at
-/// that place among the citing step's is one a rewrite changed, whose
-/// meeting with what it supplies is not compared.
-fn citation(cited: &Cited, g: &Grammar, rewritten: &dyn Fn(usize) -> bool) -> String {
+/// A citation in one line. `rewritten` says whether the line the record
+/// names so is a requires line a rewrite changed, whose meeting with what
+/// it supplies is not compared.
+fn citation(cited: &Cited, g: &Grammar, rewritten: &dyn Fn(&str) -> bool) -> String {
     // A binding says what each letter stands for, in no order.
     let mut binding: Vec<String> = cited
         .binding
@@ -583,8 +585,7 @@ fn citation(cited: &Cited, g: &Grammar, rewritten: &dyn Fn(usize) -> bool) -> St
             };
             // How a requires line the rewrite changed meets is left out, as
             // that line's own citation is (`RequiresRewrite::omitted`).
-            let changed =
-                matches!(s.by, SuppliedBy::Requires { line, .. } if rewritten(line));
+            let changed = matches!(&s.by, SuppliedBy::Line(at) if rewritten(&at.line));
             if let Some(m) = s.meeting.as_ref().filter(|m| !m.as_written() && !changed)
             {
                 write!(said, " met {}", meeting_words(m)).unwrap();
@@ -712,7 +713,7 @@ fn meeting_words(m: &Meeting) -> String {
 fn unfolded_parts(
     parts: &[Unfolded],
     g: &Grammar,
-    rewritten: &dyn Fn(usize) -> bool,
+    rewritten: &dyn Fn(&str) -> bool,
 ) -> String {
     let each: Vec<String> = parts
         .iter()
@@ -721,8 +722,7 @@ fn unfolded_parts(
                 let mut said = format!("{} by {}", g.print(fact), supplier(g, by));
                 // How a requires line the rewrite changed meets is left
                 // out, as it is of a supplier (`citation`).
-                let changed =
-                    matches!(by, SuppliedBy::Requires { line, .. } if rewritten(*line));
+                let changed = matches!(by, SuppliedBy::Line(at) if rewritten(&at.line));
                 if let Some(m) =
                     meeting.as_ref().filter(|m| !m.as_written() && !changed)
                 {
@@ -914,10 +914,6 @@ fn order_fact(fact: &OrderFact) -> String {
         OrderFact::Kind {
             define, implied, ..
         } => format!("kind of {define} implied by {implied:?}"),
-        OrderFact::Requires { line, implied } => match implied {
-            Some(rule) => format!("requires {} implied by {rule:?}", line + 1),
-            None => format!("requires {}", line + 1),
-        },
         OrderFact::Member { implied, .. } => format!("member implied by {implied:?}"),
     }
 }
@@ -928,10 +924,6 @@ fn supplier(g: &Grammar, by: &SuppliedBy) -> String {
     match by {
         SuppliedBy::Line(at) => place(at),
         SuppliedBy::SaidOnce(at) => format!("once {}", place(at)),
-        SuppliedBy::Requires { line, implied } => match implied {
-            Some(rule) => format!("requires {} implied by {rule:?}", line + 1),
-            None => format!("requires {}", line + 1),
-        },
         SuppliedBy::Walked(walked) => {
             let mut said = format!("walked {:?}", walked.reason);
             for part in &walked.stated {
@@ -955,11 +947,12 @@ fn supplier(g: &Grammar, by: &SuppliedBy) -> String {
         }
         SuppliedBy::Bound { letter } => format!("bound {letter}"),
         SuppliedBy::Identity(met) => format!("identity {met:?}"),
+        // A part's supplier; how it met the line is a backend's to read.
         SuppliedBy::Parts(parts) => format!(
             "parts [{}]",
             parts
                 .iter()
-                .map(|p| supplier(g, p))
+                .map(|p| supplier(g, &p.by))
                 .collect::<Vec<_>>()
                 .join("; ")
         ),

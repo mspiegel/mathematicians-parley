@@ -7,6 +7,7 @@
 [[profile.default.overrides]]
 filter = '''
     test(=a_proof_means_what_it_says_however_it_spells_it)
+    | test(=a_rewritten_proof_is_one_lean_accepts)
     | test(=sampled::a_proof_means_what_it_says_in_any_mix_of_spellings)
     | test(=the_gate_catches_every_planted_defect)
     | test(=a_wrong_proof_is_refused_and_never_verified)

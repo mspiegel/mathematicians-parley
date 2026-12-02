@@ -1,5 +1,7 @@
 //! Renaming, tidying and reaching.
 
+use std::mem;
+
 use super::*;
 use crate::elab;
 
@@ -605,8 +607,14 @@ impl<'a> Elaborator<'a> {
             crossing,
             seed.as_ref()
         )?);
-        let back = self.respelt(&proof, &self.rpn(&other), &self.rpn(goal), scope)?;
-        Ok(match back {
+        // The two differ in their bound letters alone, so a defined name in
+        // them stays a name: written out, g(y) would be its map applied to
+        // y, which asks that y is in the map's domain.
+        let defined: BTreeSet<String> = self.defined_by.values().cloned().collect();
+        let kept = mem::replace(&mut self.kept_named, defined);
+        let back = self.respelt(&proof, &self.rpn(&other), &self.rpn(goal), scope);
+        self.kept_named = kept;
+        Ok(match back? {
             Some(p) => Built(p),
             None => Declined(why),
         })

@@ -1,0 +1,50 @@
+import definition         stdlib/numbers/sqrt
+
+theorem roots-one-shown-real
+  note        Only b is shown at least 0, so Lean writes √b as the real root
+              and √a as the complex power. The step putting a = b into √a =
+              √a makes both complex powers, and the claim is carried there by
+              the one root equal to the other where b ≥ 0.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume 0 ≤ b                                                        (H4)
+  assume (√a)² = a                                                    (H5)
+  then √a = √b ↔ a = b
+
+1.  √a = √b ↔ a = b
+    both directions
+
+    direction
+    assume √a = √b                                                    (D1)
+
+    1.1.  (√b)² = a
+          substitute √a = √b (D1) into H5
+
+    1.2.  a = b
+          calculation
+            a = (√b)²     1.1
+              = b         def:sqrt x := b
+          requires b ≥ 0: from H4
+
+    direction
+    assume a = b                                                      (D2)
+
+    1.3.  √a = √b
+          substitute a = b (D2)
+
+theorem roots-both-shown-real
+  note        Here a is shown at least 0 too, so Lean writes √a as the real
+              root; the cited theorem writes it as the complex power, and
+              each of its hypotheses and its conclusion are carried across.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  assume 0 ≤ a                                                        (H3)
+  assume 0 ≤ b                                                        (H4)
+  then √a = √b ↔ a = b
+
+1.  (√a)² = a
+    def:sqrt x := a
+    requires a ≥ 0: from H3
+
+2.  √a = √b ↔ a = b
+    thm:roots-one-shown-real, from H4, 1

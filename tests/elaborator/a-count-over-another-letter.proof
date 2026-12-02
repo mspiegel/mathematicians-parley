@@ -1,0 +1,20 @@
+theorem at-most-two-positive
+  note        Nothing here says X is finite, so its count is one in ℕ∞.
+  let X ⊆ ℤ                                                           (H1)
+  assume |{x ∈ X : x > 0}| ≤ 2                                        (H2)
+  then |{x ∈ X : x > 0}| ≤ 2
+
+1.  |{x ∈ X : x > 0}| ≤ 2
+    restate H2
+
+theorem cited-over-another-letter
+  note        Here the set is finite, so its count is a natural number; the
+              item counts the same set over x, as 0 < x, and the claim over
+              b, as b > 0.
+  let X ⊆ ℤ                                                           (H1)
+  assume {b ∈ X : b > 0} is finite                                    (H2)
+  assume |{b ∈ X : b > 0}| ≤ 2                                        (H3)
+  then |{b ∈ X : b > 0}| ≤ 2
+
+1.  |{b ∈ X : b > 0}| ≤ 2
+    thm:at-most-two-positive, from H1, H3

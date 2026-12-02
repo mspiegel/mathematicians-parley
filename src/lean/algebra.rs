@@ -439,6 +439,7 @@ fn unequal(
         divisors: &[],
         worked_in: None,
         commuted: false,
+        numeral_first: false,
     };
     algebra(
         writer,
@@ -519,6 +520,10 @@ pub struct AlgebraReading<'a> {
     /// The step's lines write a notation that stands in no order in more
     /// than one order (`CheckedTheorem::commuted_by_lines`).
     pub commuted: bool,
+    /// A line in scope is an equation with numerals alone on its left, `1 =
+    /// s + 2/d`, which `field` would rewrite 1 by, without end: the
+    /// hypotheses but the divisors' are cleared for it.
+    pub numeral_first: bool,
 }
 
 /// The Lean proof of an `algebra` claim from the lines cited, made of them
@@ -537,6 +542,7 @@ pub fn algebra(
         divisors,
         worked_in,
         commuted,
+        numeral_first,
     } = reading;
     let (taken_at, multipliers) = match made {
         Making::Rescaled(back) => {
@@ -585,6 +591,9 @@ pub fn algebra(
     let identity = || match (divides, linear) {
         (true, _) => {
             let mut steps = identity_haves.clone();
+            if numeral_first {
+                steps.extend(all_but(&identity_haves));
+            }
             steps.push(cleared());
             Tactic::Seq(steps)
         }
@@ -947,6 +956,20 @@ fn divides_by_term(node: &Node) -> bool {
 /// tactic for an identity of a field.
 fn cleared() -> Tactic {
     t::call("field", vec![])
+}
+
+/// `clear * - hz1 hz2`: every hypothesis dropped but those `haves` state and
+/// what they are of. None where they state none.
+fn all_but(haves: &[Tactic]) -> Option<Tactic> {
+    let names: Vec<&str> = haves
+        .iter()
+        .filter_map(|h| match h {
+            Tactic::Have { name, .. } => Some(name.as_str()),
+            _ => None,
+        })
+        .collect();
+    let kept = t::hyp(&format!("* - {}", names.join(" ")));
+    (!names.is_empty()).then(|| t::call("clear", vec![TacticArg::Term(kept)]))
 }
 
 /// Whether a statement as the page writes it multiplies a finite sum by a

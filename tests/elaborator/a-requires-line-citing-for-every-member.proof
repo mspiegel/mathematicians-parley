@@ -1,0 +1,32 @@
+import mundane theorem    stdlib/functions/function-into
+import mundane theorem    stdlib/functions/function-value
+import mundane theorem    stdlib/polynomials/integer-polynomial-real
+
+theorem a-requires-line-citing-for-every-member
+  note        The requires line says f's values are real at every x, and its
+              item is cited at one x, as a step's is. The step's claim f : ℝ
+              → ℝ takes f's values among the reals, from that line.
+  let F : ℂ → ℂ                                                       (H1)
+  assume F is a polynomial with integer coefficients                  (H2)
+  then for all x ∈ ℝ, F(x) ∈ ℝ
+
+let f(x) = F(x), for x ∈ ℝ                                            (D1)
+    reads F on the real line
+
+1.  f : ℝ → ℝ
+    mun:function-into
+    requires For all x ∈ ℝ, f(x) ∈ ℝ: mun:integer-polynomial-real, from D1, H2
+    requires f is a function on ℝ: from D1
+
+2.  For all x ∈ ℝ, F(x) ∈ ℝ.
+    proof
+    let x ∈ ℝ                                                         (K1)
+
+    2.1.  f(x) ∈ ℝ
+          mun:function-value, from K1, 1
+
+    2.2.  f(x) = F(x)
+          D1, from K1
+
+    2.3.  F(x) ∈ ℝ
+          substitute f(x) = F(x) (line 2.2) into line 2.1

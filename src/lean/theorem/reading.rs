@@ -9,7 +9,7 @@ use super::super::templates::Num;
 use super::super::{doc, expr, tactics as t};
 use super::*;
 use crate::checker::record::{
-    HeldByLines, NonzeroBy, Restated, SentenceFinite, Shown, ShownBy,
+    requires_label, HeldByLines, NonzeroBy, Restated, SentenceFinite, Shown, ShownBy,
 };
 use crate::citing::{
     reason_within, speaks_of_claim_letter, under_claim_binders, Introduced, OnceReason,
@@ -371,8 +371,9 @@ impl<'a> Proof<'a> {
         // A membership needs no value of it: q(x) ∈ ℝ of q into ℝ is what
         // Lean's type of q says. An order step adds its equation at the
         // argument it applies it to, a citation of an item or an algebra
-        // rewrites the goal by it, and a restated limit is the line's from
-        // where the domain starts (`domains_read`).
+        // rewrites the goal by it, a restated limit is the line's from where
+        // the domain starts (`domains_read`), and an instance is rewritten by
+        // it, or the goal is, whichever names the function (`instantiate`).
         let through = !matches!(
             step.just.head,
             Head::Define
@@ -385,6 +386,7 @@ impl<'a> Proof<'a> {
                         | Method::Inequalities
                         | Method::Algebra
                         | Method::Restate
+                        | Method::Instantiate
                 )
         );
         if through
@@ -405,7 +407,7 @@ impl<'a> Proof<'a> {
             .filter(|&d| {
                 !self.defined.contains(&d)
                     && self.thm.defines[d].line < step.line
-                    && self.thm.defines[d].line > self.thm.conclusion_line
+                    && self.rec.opened_in_proof(self.thm, &self.thm.defines[d])
                     && self.rec.defines.get(d).copied().flatten() == self.rec.places[i]
             })
             .collect();
@@ -432,6 +434,8 @@ impl<'a> Proof<'a> {
         // A requires line is the step's, and the citation on one reads the
         // step's requires lines above it by the step's names.
         self.step_now.set(Some(i));
+        // Each requires line as it is stated, by its name.
+        let mut narrows: Vec<(String, Printed)> = Vec::new();
         for (k, r) in step.requires.iter().enumerate() {
             let node = match self.tree(&r.fact) {
                 Route::Built(n) => n,
@@ -478,6 +482,9 @@ impl<'a> Proof<'a> {
             let proof = match &under {
                 // Its whole numbers named from the lines its own reason
                 // cites, p^(a′ − a) ∈ ℤ from 3.3.
+                None if self.cited_at_member(reason) => {
+                    self.proof_at_member(reason, 0, &node)
+                }
                 None => {
                     let facts = self.cited_parts(&just.refs);
                     self.proof_named_from(reason, 0, &node, i, &facts)
@@ -496,7 +503,7 @@ impl<'a> Proof<'a> {
                         _ => None,
                     };
                     match part {
-                        None => match self.restated_proof(just.line, wrapped) {
+                        None => match self.restated_proof(just.line, 0, wrapped) {
                             Some(p) => Route::Built(p),
                             None => Route::no(
                                 "a requires line its line says otherwise for all",
@@ -525,9 +532,12 @@ impl<'a> Proof<'a> {
             // its `have` states, whatever writer later reads it: under the
             // claim's binders where it is said so, `∀ x ∈ ℚ, denom(x) ∈ ℕ`,
             // which says nothing of a later x.
+            // Kept under the record's name for it (`requires_label`), where
+            // the record places a fact the step's citation takes.
             let mut line = LineSentence::only(stated.clone(), name.clone());
             line.says = Some(fact.clone());
-            self.trees.insert(name.clone(), vec![line]);
+            self.trees.insert(requires_label(r.line), vec![line]);
+            narrows.push((name.clone(), fact.clone()));
             self.push_at(
                 depth,
                 Tactic::Have {
@@ -539,10 +549,11 @@ impl<'a> Proof<'a> {
                 spot.clone(),
             );
         }
+        // A function the step's claim types, f : ℝ → ℝ, narrowed from the
+        // requires line that says its values are so.
+        self.narrow_at_step(i, &narrows, step.line, depth);
         let mut named: BTreeSet<String> = step.just.refs.iter().cloned().collect();
-        named.extend(
-            (0..step.requires.len()).map(|k| format!("r{}_{}", step.line, k + 1)),
-        );
+        named.extend(step.requires.iter().map(|r| requires_label(r.line)));
         *self.named_now.borrow_mut() = Some(named);
         *self.held_now.borrow_mut() = self.held_at(step.just.line);
         self.step_now.set(Some(i));
@@ -596,23 +607,9 @@ impl<'a> Proof<'a> {
             Route::Declined(d) => return Route::Declined(d),
         };
         for (k, (node, prop)) in claim.iter().enumerate() {
-            // A citation for a claim said "for all k ∈ …" the checker read at
-            // a member (`CheckedTheorem::at_member`): the item cited at that
-            // k, given as a method takes it (`peel`). An item that says the
-            // "for all" itself is cited whole.
-            let cites_for_all = matches!(reason.just.head, Head::Item { .. })
-                && self.rec.at_member.contains_key(&reason.just.line);
-            let proof = if cites_for_all {
-                let (intros, body, inner) = self.peel(node);
-                let outer = mem::replace(&mut self.writer, inner);
-                let proof = self.proof_of(reason, places[k], body);
-                self.writer = outer;
-                proof.map(|p| match intros.is_empty() {
-                    true => p,
-                    false => after_intros(&intros, p),
-                })
-            } else {
-                self.proof_with_named(reason, places[k], node, i)
+            let proof = match self.cited_at_member(reason) {
+                true => self.proof_at_member(reason, places[k], node),
+                false => self.proof_with_named(reason, places[k], node, i),
             };
             let proof = match proof {
                 Route::Built(t) => t,
@@ -860,6 +857,32 @@ impl<'a> Proof<'a> {
         doc::Proof::Block(steps)
     }
 
+    /// Whether `reason` is a citation for a claim said "for all k ∈ …" the
+    /// checker read at a member (`CheckedTheorem::at_member`). An item that
+    /// says the "for all" itself is cited whole.
+    fn cited_at_member(&self, reason: Reason) -> bool {
+        matches!(reason.just.head, Head::Item { .. })
+            && self.rec.at_member.contains_key(&reason.just.line)
+    }
+
+    /// The proof of a claim `node` read at a member (`cited_at_member`): the
+    /// item cited at that k, given as a method takes it (`peel`).
+    fn proof_at_member(
+        &mut self,
+        reason: Reason,
+        k: usize,
+        node: &Node,
+    ) -> Route<doc::Proof> {
+        let (intros, body, inner) = self.peel(node);
+        let outer = mem::replace(&mut self.writer, inner);
+        let proof = self.proof_of(reason, k, body);
+        self.writer = outer;
+        proof.map(|p| match intros.is_empty() {
+            true => p,
+            false => after_intros(&intros, p),
+        })
+    }
+
     /// `proof_with_named`, its numbers named from `facts`: a step's lines,
     /// or those a requires line's own reason cites.
     pub(super) fn proof_named_from(
@@ -870,6 +893,16 @@ impl<'a> Proof<'a> {
         i: usize,
         facts: &[super::super::algebra::Cited],
     ) -> Route<super::super::doc::Proof> {
+        // A restated line that Lean states as it states the claim is the
+        // line, whatever whole numbers the two name.
+        if matches!(
+            reason.just.head,
+            Head::Method(Method::Restate) | Head::Lines
+        ) {
+            if let Some(line) = self.restated_whole(reason.just.line, k, node) {
+                return Route::Built(line);
+            }
+        }
         let Some(letters) = self.rec.introduced.get(i).cloned() else {
             return Route::no("a step the checker's record has no letters for");
         };
@@ -1431,7 +1464,7 @@ impl<'a> Proof<'a> {
     /// whole-number slot that Lean does not compute as one, as a claim of
     /// one part alone takes it (`Writer::wide_in_slot`): "a/k is even or
     /// b/k is even" gives a/k and b/k. Empty of any other claim.
-    fn wide_in_parts(&self, node: &Node) -> Vec<WideTerm> {
+    pub(super) fn wide_in_parts(&self, node: &Node) -> Vec<WideTerm> {
         let w = &self.writer;
         if let Some((l, r)) = w.and_sides(node) {
             return [l, r].iter().flat_map(|p| self.part_wides(p)).collect();
@@ -1458,7 +1491,7 @@ impl<'a> Proof<'a> {
     /// slot that Lean does not compute as one, in the order
     /// `Writer::slot_witness` gives them their witnesses, the first
     /// outermost: gcd(b/k, a/k) = gcd(a/k, b/k) gives b/k, then a/k.
-    fn leaf_wides(&self, node: &Node) -> Vec<WideTerm> {
+    pub(super) fn leaf_wides(&self, node: &Node) -> Vec<WideTerm> {
         let mut out = Vec::new();
         let mut w = self.writer.with_letters(self.writer.letters.clone());
         let mut at = node.clone();
@@ -2228,10 +2261,22 @@ impl<'a> Proof<'a> {
         // A line that gives a number is left as it is: the number is chosen
         // from it, and a rewritten copy would be another line.
         let giving: Vec<String> = used.iter().map(|u| u.line.proof.text()).collect();
-        let refs: Vec<&String> = reason.just.refs.iter().collect();
+        let required = self.required_names(reason.just);
+        let refs: Vec<&String> = reason.just.refs.iter().chain(&required).collect();
         steps.extend(self.put_numbers_in_lines(&refs, &giving, &by_term));
         steps.push(tactic_of(&proof));
         Route::Built(doc::Proof::By(Tactic::Seq(steps)))
+    }
+
+    /// The names the requires lines of the step justified by `just` are kept
+    /// under (`requires_label`); none of a reason that is no step's.
+    fn required_names(&self, just: &Justification) -> Vec<String> {
+        self.thm
+            .steps
+            .iter()
+            .filter(|s| s.just.line == just.line)
+            .flat_map(|s| s.requires.iter().map(|r| requires_label(r.line)))
+            .collect()
     }
 
     /// The hypothesis of a function the theorem's header lets by its value,
@@ -2247,7 +2292,7 @@ impl<'a> Proof<'a> {
             .thm
             .defines
             .iter()
-            .find(|d| d.label == label && d.line < self.thm.conclusion_line)?;
+            .find(|d| d.label == label && !self.rec.opened_in_proof(self.thm, d))?;
         match corpus::define_parts(&d.text) {
             // One of several arguments is written out where it is applied
             // (`checker::written`), and has no hypothesis to name.

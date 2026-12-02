@@ -67,7 +67,7 @@ theorem rationals_countable :
       _ = f n := hA1
       _ = (n : ℚ) := by simp (disch := omega) only [hD1]
   -- 3. def:one-to-one, from 1, 2
-  have s3 : Set.MapsTo f {n : ℤ | 0 < n} (Set.univ : Set ℚ) ∧ Set.InjOn f {n : ℤ | 0 < n} := ((Parley.Items.Stdlib.Functions.def_one_to_one (X := {n : ℤ | 0 < n}) (Y := (Set.univ : Set ℚ)) (f := f) (Set.mapsTo_univ _ _))).mpr ⟨Set.mapsTo_univ _ _, by exact_mod_cast s2⟩
+  have s3 : Set.MapsTo f {n : ℤ | 0 < n} (Set.univ : Set ℚ) ∧ Set.InjOn f {n : ℤ | 0 < n} := ((Parley.Items.Stdlib.Functions.def_one_to_one (X := {n : ℤ | 0 < n}) (Y := (Set.univ : Set ℚ)) (f := f) (Set.mapsTo_univ _ _))).mpr ⟨Set.mapsTo_univ _ _, s2⟩
   -- 4. proof
   have s4 : ∀ x : ℚ, 0 ≤ s x ∧ Rat.num x = (1 - 2 * s x) * abs (Rat.num x) := by
     intro x
@@ -155,7 +155,6 @@ theorem rationals_countable :
   -- 8. def:one-to-one, from 6, 7
   have s8 : Set.MapsTo g (Set.univ : Set ℚ) {n : ℤ | 0 < n} ∧ Set.InjOn g (Set.univ : Set ℚ) := ((Parley.Items.Stdlib.Functions.def_one_to_one (X := (Set.univ : Set ℚ)) (Y := {n : ℤ | 0 < n}) (f := g) s6)).mpr ⟨s6, by intro s _ t _; exact s7 s t⟩
   -- 9. thm:schroeder-bernstein A := ℕ, B := ℚ, from 3, 8
-  have hI : ∃ g : ℤ → ℚ, Set.BijOn g {n : ℤ | 0 < n} (Set.univ : Set ℚ) := by exact ((Parley.Proofs.Wiedijk.SchroederBernstein.SchroederBernstein.schroeder_bernstein (A := {n : ℤ | 0 < n}) (B := (Set.univ : Set ℚ)) (f := f) s3 (g := g) s8))
-  exact hI
+  exact (Parley.Proofs.Wiedijk.SchroederBernstein.SchroederBernstein.schroeder_bernstein (A := {n : ℤ | 0 < n}) (B := (Set.univ : Set ℚ)) (f := f) s3 (g := g) s8)
 
 end Parley.Proofs.Wiedijk.RationalsCountable.RationalsCountable

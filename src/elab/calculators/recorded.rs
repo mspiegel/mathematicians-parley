@@ -6,7 +6,6 @@
 use super::*;
 use crate::checker::record::{Added, Multiple, OrderFact, OrderPart, Weighed};
 use crate::corpus::proof::Manipulation;
-use crate::elab::provenance::requirement;
 
 /// A fact a recorded combination adds, as the build proves it: the line it
 /// is cited from and the fact as that line says it, with the step's defined
@@ -215,8 +214,7 @@ impl<'a> Elaborator<'a> {
 
     /// Where the build proves the fact `fact` of `step` from: the line it is
     /// cited from and what that line says, read as the step's lines are
-    /// (`read_alike`). None for a fact a requires line above implies, which
-    /// the record places by no written fact.
+    /// (`read_alike`). None where the step has no such requires line.
     fn fact_stands(
         &mut self,
         step: &Step,
@@ -226,17 +224,6 @@ impl<'a> Elaborator<'a> {
     ) -> Checked<Option<Stands>> {
         let (cited, written) = match fact {
             OrderFact::Line(at) => (at.line.clone(), self.term(&at.written)?),
-            OrderFact::Requires {
-                line,
-                implied: None,
-            } => {
-                let Some(above) = self.requires_line(step, *line) else {
-                    return Ok(None);
-                };
-                let said = self.claim_of(&above.fact)?;
-                (requirement(above.line), said)
-            }
-            OrderFact::Requires { .. } => return Ok(None),
             OrderFact::Define(label) => {
                 let Some(said) = self.line_writes(label, lines).into_iter().next()
                 else {

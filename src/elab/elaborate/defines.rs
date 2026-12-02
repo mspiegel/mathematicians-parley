@@ -512,14 +512,7 @@ impl<'a> Elaborator<'a> {
             };
             places.push(place);
         }
-        for (letter, place) in unnamed.iter().zip(&places) {
-            self.names.insert(letter.clone(), t!(self.rpn(place), "cv"));
-        }
-        let pattern = self.term(arg);
-        for letter in &unnamed {
-            self.names.shift_remove(letter);
-        }
-        let pattern = self.to_term(&pattern?);
+        let pattern = self.term_at_places(arg, &unnamed, &places)?;
         let open: BTreeSet<Symbol> =
             places.iter().filter_map(Term::variable_symbol).collect();
         let Some(binding) = fit(&pattern, &ground, &Binding::new(), &open) else {
@@ -584,18 +577,78 @@ impl<'a> Elaborator<'a> {
             }
             _ => return Ok(None),
         };
-        // A set naming a letter the scope here has no kernel name for, the
-        // induction letter of a sum in a line cited from outside, is no set
-        // a binder here runs over.
-        let named = set
+        let Some(set) = self.binder_set_held(set, at, held)? else {
+            return Ok(None);
+        };
+        self.held_in_domain(at, &set, domain, scope, held)
+    }
+
+    /// `set`, which a binder of the page's runs over, as the scope writes it.
+    /// A letter of it with no kernel name here, the n of {1, …, n} where an
+    /// outer "for all" binds n, is the setvar the build bound there: the one
+    /// `at ∈ {1, …, _}` holds in its place, as the walk under the binder laid
+    /// it down. None where such a letter has no membership to be read from,
+    /// the induction letter of a sum in a line cited from outside, whose set
+    /// no binder here runs over.
+    fn binder_set_held(
+        &mut self,
+        set: &Node,
+        at: &Rpn,
+        held: &Facts,
+    ) -> Checked<Option<Rpn>> {
+        let unnamed: Vec<String> = set
             .names()
             .iter()
-            .all(|n| self.names.contains_key(n.as_str()));
-        if !named {
-            return Ok(None);
+            .filter(|n| !self.names.contains_key(n.as_str()))
+            .map(|n| n.to_string())
+            .collect();
+        if unnamed.is_empty() {
+            return Ok(Some(self.term(set)?));
         }
-        let set = self.term(set)?;
-        self.held_in_domain(at, &set, domain, scope, held)
+        for said in held.keys() {
+            let said = self.to_term(&said);
+            let (Some("wcel"), [member, within]) = (said.label(), said.children())
+            else {
+                continue;
+            };
+            if self.rpn(member) != *at {
+                continue;
+            }
+            let mut places: Vec<Term> = Vec::new();
+            for _ in &unnamed {
+                let mut seen: Vec<&Term> = vec![within];
+                seen.extend(places.iter());
+                let Some(place) = self.unheld(&seen) else {
+                    return Ok(None);
+                };
+                places.push(place);
+            }
+            let pattern = self.term_at_places(set, &unnamed, &places)?;
+            let open: BTreeSet<Symbol> =
+                places.iter().filter_map(Term::variable_symbol).collect();
+            if fit(&pattern, within, &Binding::new(), &open).is_some() {
+                return Ok(Some(self.rpn(within)));
+            }
+        }
+        Ok(None)
+    }
+
+    /// `node` as the scope writes it, each of `letters`, which the scope has
+    /// no kernel name for, written as the setvar in its place in `places`.
+    fn term_at_places(
+        &mut self,
+        node: &Node,
+        letters: &[String],
+        places: &[Term],
+    ) -> Checked<Term> {
+        for (letter, place) in letters.iter().zip(places) {
+            self.names.insert(letter.clone(), t!(self.rpn(place), "cv"));
+        }
+        let written = self.term(node);
+        for letter in letters {
+            self.names.shift_remove(letter);
+        }
+        Ok(self.to_term(&written?))
     }
 
     /// ( scope -> at ∈ domain ) from `at ∈ set` held, as a binder lays it
@@ -767,21 +820,6 @@ impl<'a> Elaborator<'a> {
                 Ok(self
                     .letter_within(at, &letter, &set, domain, scope, held)?
                     .built())
-            }
-            // One of the step's requires lines, as it holds it.
-            DomainSaid::Requires { line } => {
-                let Some(step) = self.step_now.and_then(|i| self.thm.steps.get(i))
-                else {
-                    return Ok(None);
-                };
-                let Some(r) = self.requires_line(step, *line) else {
-                    return Ok(None);
-                };
-                let said = self.claim_of(&r.fact)?;
-                if said != wanted {
-                    return Ok(None);
-                }
-                self.held(held, &said, scope)
             }
             // The claim's member, which the scope under its binder holds.
             // A binder's letter, which `bound_in_domain` takes.

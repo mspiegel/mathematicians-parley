@@ -80,7 +80,9 @@ it names, and for each constant, term and tactic it uses, the Mathlib modules
 Lean gives. Lean is asked once per name, by `lean/scripts/ModulesOf.lean`. The
 answers are kept in `lean/mathlib-modules.jsonl`, whose first line names the
 Mathlib revision and the hash of the script they came from, and the build asks
-again for any name that is missing or out of date.
+again for any name that is missing or out of date. A letter's type is asked
+with the letter named `x`, whatever the page names it, so renaming a letter
+asks nothing new.
 
 Where a citation's item, with its letters given, meets the line it proves, the
 two trees are compared (`doc::forms`). Casts are first pushed down, as
@@ -90,8 +92,11 @@ calculation is compared as the calculation states it. What is left is a form
 the writer chose: a count in ℕ beside one in
 ℕ∞, a `toNat` on one side, or a cast to another type. A count is converted as
 described under "Sets and functions", and a power as described under "Number
-types"; any other difference fails the build. An item that Lean writes exactly as it writes the line closes the step
-by `exact` alone.
+types". Any other difference is closed only where a fact says how, the cast
+table's or the checker's meeting (the closer, under "Casts" below); where
+none does, the step declines, and the theorem is a failure of the build
+(`Made::failures`). An item that Lean writes exactly as it writes the line
+closes the step by `exact` alone.
 
 How a line proves a statement elsewhere comes from the record. A block's last
 step meets what it owes, a supposition what it denies, a contradicting step
@@ -105,7 +110,11 @@ its own choice of casts and `toNat`. Two statements apart only there close by
 
 A cited fact is found where the checker placed it (`FirstAt`). That place is a
 sentence by its place on the page, a part of it, a "for all" read at the
-block's letter, or what it implies. A range's bound is
+block's letter, or what it implies, in a line the step cites or one of its
+requires lines. A requires line's `have` is named by its step's line and
+its place among the step's, from 1, `r42_1`; the writer keeps it under the
+record's name for it, the requires line's own page line, `requires@43`, so
+it is read as any line is. A range's bound is
 `(Finset.mem_Icc.mp h).1` or `.2`. `0 < n` of `n ∈ ℕ` is the hypothesis
 itself, and `n ≠ 0` is its `.ne'`. `X ⊆ A` of `X ∈ 𝒫A` is the hypothesis as it
 stands.
@@ -146,6 +155,10 @@ of different kinds written in one type take one motive. Put into a line,
 `Eq.subst` along the
 motive takes the line to the claim; put into a side of the claim `t = t′`,
 `congrArg` of the motive is the claim, turned where the side is its right.
+Put into a claim side, the motive is written at least in the type the
+claim's sides are computed in, which `congrArg` must make: with b ≥ 0 and
+nothing said of a, a put for b in the real √b makes the complex √a, so the
+motive is complex.
 An equation in a narrower type than a claim side whose places are all of
 its arithmetic is first stated in the wider, as a line's is, cast up with
 `push_cast` and `linear_combination`, and the motive's letter is of the
@@ -437,7 +450,11 @@ out; a letter of ℕ stays a natural number, cast up where it meets them.
 
 A property, `let P be a property of the elements of X`, is
 `(P : α → Prop)` and P(t) is `P t`; a citation gives it `fun t => …`. A group
-is `{G : Type*} [Group G]`, its operation `*`, its identity `1`; a polynomial
+is `{G : Type*} [Group G]`, its operation `*`, its identity `1`. A citation of
+an item stated of a group G gives it the citing theorem's group, by the
+value of the item's letter or else the theorem's own, in the item's types
+as well as its terms: `g ∈ (H : Set P)` where the page lets P, not `(H : Set
+G)` (`group_given`). A polynomial
 is a function from ℂ to ℂ among the bridges' polynomials. One with integer
 coefficients is among the bridges' `integerPolynomials`, set.mm's Poly ℤ:
 the functions a polynomial over ℤ gives. deg(F) is the bridges' `degree F`,
@@ -613,7 +630,13 @@ its definition as a hypothesis. `let f(x) = 2x + 1, for x ∈ ℝ` is
 `(f : ℝ → ℝ) (hD1 : ∀ x : ℝ, f x = 2 * x + 1)`, guarded by the domain where
 that is a set, which is then its domain. A step that applies such a function
 puts in its equation at the argument, `hD1 _ h`, h what the record found puts
-the argument in the domain (`applied_domains`). An order step adds it as a
+the argument in the domain (`applied_domains`). A function on the whole of
+its type has an equation that asks nothing of the argument, `hD1 _`. A step
+said of every member, "for all i ∈ {1, …, n}", gives the equation that
+member's own fact, `hD1 i h_i`. A theorem citing one whose header lets a
+function, where the citation gives the function as a rule, gives the rule
+itself, `fun m => ∑ j ∈ Finset.Icc 1 m, j`, and its equation true by
+computing it, `fun _ _ => rfl`. An order step adds it as a
 fact, a citation of an item or an algebra rewrites the goal by it, and at a
 sum's index it is used term by term,
 `Finset.sum_congr rfl (by intro k h; exact hD1 k (…))`, the index's fact read
@@ -633,7 +656,12 @@ It has no letter or hypothesis of its own.
 ## Analysis
 
 √x, π, ln, exp, sin and cos are Mathlib's `Real.sqrt`, `Real.pi`, `Real.log`,
-`Real.exp`, `Real.sin` and `Real.cos`, and e is `Real.exp 1`. Their
+`Real.exp`, `Real.sin` and `Real.cos`, and e is `Real.exp 1`; √x is
+`Real.sqrt x` where the record bounds x at least 0, and otherwise the
+complex power `(x : ℂ) ^ (1 / 2 : ℂ)`. A hypothesis that orders √A, or says
+it is a side of an order, bounds A so (`statement_roots`), since only a real
+number is ordered: Lean proves the complex root real exactly where A ≥ 0,
+and then equal to `Real.sqrt A`. Their
 arithmetic, √8 = 2√2 or sin(9π/4) = √2/2, is proved value by value as the
 method table says, and an item
 stated over ℂ cited at reals is read back in ℝ (each complex operation read
@@ -795,3 +823,30 @@ claim closes by its assumption.
   none in a type that computes otherwise, and it rests on no axiom beyond
   Lean's own (`propext`, `Classical.choice`, `Quot.sound`), so a `sorry` is
   red. Without Mathlib downloaded the stage is red and says how to get it.
+
+## Evaluating without the gate
+
+```
+parley evaluate lean [<name>]
+```
+
+asks Lean whether it accepts every file the build writes, or the named
+theorem's and those it imports. It writes no proof file. It says each refusal
+against the theorem, the step and the line of the proof file, and each
+failure of the build (`Made::failures`): what the writer cannot write of a
+theorem the checker accepts, and what is not built because of another
+failure. It exits 1 where there is either. A file
+in the tree that is not what a build makes ends it before Lean is run.
+
+The bridges are compiled first. The files are then joined into one text, each
+after those it imports, and one run of Lean reads it (`lean_joined`), because
+Lean loads Mathlib each time it starts. A file that imports the whole of
+Mathlib is read in a run of its own. The joined files share their imports, so
+one that does not import what it uses is accepted here, and `lake build`
+catches it. The command reads no statement back and does not ask what axioms
+a proof rests on, as the ninth stage does.
+
+`tests/invariance.rs` reads Lean the same way: for each way of rewriting the
+proofs that keeps what they say, it asks that the build fail on nothing
+(`Made::failures`), and that Lean accept every file written otherwise than
+the corpus's (`a_rewritten_proof_is_one_lean_accepts`).

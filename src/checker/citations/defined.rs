@@ -290,8 +290,10 @@ fn taken_from_placed(
                         line: label.clone(),
                         sentence: Some(i),
                         part: None,
+                        at_letter: false,
                         written: said.written.clone(),
                         implied: None,
+                        implying: None,
                         pair: None,
                     })
                 })
@@ -299,8 +301,8 @@ fn taken_from_placed(
         .map(DomainSaid::TakenFrom)
 }
 
-/// The step's own requires line that writes `fact`, by its place among
-/// them, as a citation's supplier is placed (`Suppliers::in_requires`).
+/// Where the step's own requires lines say `fact`, as a citation's supplier
+/// is placed (`Suppliers::in_requires`).
 fn requires_placed(
     step: &Step,
     fact: &Node,
@@ -309,10 +311,7 @@ fn requires_placed(
 ) -> Option<DomainSaid> {
     let suppliers = Suppliers::new(step, &step.just.refs, None, None, known, library);
     match suppliers.in_requires(fact)? {
-        SuppliedBy::Requires {
-            line,
-            implied: None,
-        } => Some(DomainSaid::Requires { line }),
+        SuppliedBy::Line(at) => Some(DomainSaid::Line(at)),
         _ => None,
     }
 }
@@ -480,11 +479,18 @@ pub fn domains_read(
         // ℝ with for all n ∈ ℕ, …`, each placed by the binder there or
         // the one membership rule with the binders' memberships.
         if reason.just.line == step.just.line && reason.reason_of.is_none() {
-            let existence =
-                super::substitutes::obtained_reading(step, thm, library, known)
-                    .and_then(|read| read.existence);
+            let read = super::substitutes::obtained_reading(step, thm, library, known);
+            let (existence, line_writes) = match read {
+                Some(read) => (read.existence, read.line_writes),
+                None => (None, None),
+            };
             if let Some(tree) = existence {
-                found.extend(existence_domains(&tree, &used, &placing, known, library));
+                // A map is read as the line applies it, which the standard
+                // spelling reads as its rule.
+                let maps_in = line_writes.as_ref().unwrap_or(&tree);
+                found.extend(existence_domains(
+                    &tree, maps_in, &used, &placing, known, library,
+                ));
                 found.extend(obtained_domains(step, &tree, &used, &placing, known));
             }
         }
@@ -564,18 +570,20 @@ pub fn domains_read(
 /// obtains from: each define or map applied at a value holding a letter
 /// the tree binds, placed by the binder that gives it (`binder_placed`), or
 /// by the one membership rule with the tree's binders' memberships
-/// (`DomainPlacing::shown_in_tree`).
+/// (`DomainPlacing::shown_in_tree`). The maps are those of `maps_in`, the
+/// same "there is" as the line it is taken from writes it.
 fn existence_domains(
     tree: &Node,
+    maps_in: &Node,
     functions: &[Defined],
     placing: &DomainPlacing<'_>,
     known: &Known,
     library: &Library,
 ) -> Vec<AppliedDomain> {
-    let mut bound = BTreeSet::new();
-    letters_bound(tree, known.ctx, &mut bound);
     let mut out = Vec::new();
-    let mut place = |applies: Applies, arg: &Node, fact: &Node| {
+    let mut place = |tree: &Node, applies: Applies, arg: &Node, fact: &Node| {
+        let mut bound = BTreeSet::new();
+        letters_bound(tree, known.ctx, &mut bound);
         if arg.names().is_disjoint(&bound) {
             return;
         }
@@ -593,13 +601,13 @@ fn existence_domains(
     };
     for asked in applied(functions, tree, false, known) {
         if let Some(fact) = asked.says.first() {
-            place(Applies::Define(asked.label.clone()), &asked.arg, fact);
+            place(tree, Applies::Define(asked.label.clone()), &asked.arg, fact);
         }
     }
-    for node in tree.walk() {
+    for node in maps_in.walk() {
         for (arg, domain) in matching::map_arguments(&node) {
             let fact = page::made(known.env.g, IN, vec![arg.clone(), domain]);
-            place(Applies::Map, &arg, &fact);
+            place(maps_in, Applies::Map, &arg, &fact);
         }
     }
     out

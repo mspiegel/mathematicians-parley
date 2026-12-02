@@ -138,11 +138,16 @@ pub(super) fn cast_proved(
     let fields = super::super::spelling::fields_of;
     let mut apart = apart;
     apart.lift |= fields(says).last() < fields(wanted).last();
-    let by = if norm_cast_moves_all(says) && norm_cast_moves_all(wanted) {
+    // A rule applied, `(fun n => ∑ …) a`, `push_cast` reads as its value and
+    // `norm_cast` leaves as it stands.
+    let reduced = super::super::doc::forms::beta_reduced;
+    let applied = |t: &Printed| reduced(t).untyped() != t.untyped();
+    let normed = !applied(says) && !applied(wanted);
+    let by = if normed && norm_cast_moves_all(says) && norm_cast_moves_all(wanted) {
         CastsBy::NormCast
     } else if !apart.lift
-        && push_cast_moves_all_in_sides(says)
-        && push_cast_moves_all_in_sides(wanted)
+        && push_cast_moves_all_in_sides(&reduced(says))
+        && push_cast_moves_all_in_sides(&reduced(wanted))
     {
         CastsBy::PushCast
     } else {
@@ -800,7 +805,9 @@ pub(super) fn read_down(
         .filter(|n| !claimed.contains(n))
         .max();
     match wider {
-        Some(Num::Complex) => {
+        // Each complex operation by the lemma that takes it down; one with
+        // no such lemma is not taken.
+        Some(Num::Complex) if super::super::spelling::comes_down(says) => {
             Some(super::super::spelling::read_from_complex(term, says))
         }
         _ => None,

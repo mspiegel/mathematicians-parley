@@ -26,6 +26,27 @@ use crate::notations::{
 use crate::rules::WHOLE;
 use crate::{corpus, matching, rules};
 
+/// What a line says, faced as what is asked of it (`Proof::line_faced`).
+struct LineFaced {
+    proof: Printed,
+    says: Printed,
+    /// Its page's sentence, faced alike.
+    written: Node,
+}
+
+/// The proof of a line that gives a set's count, the count on its left:
+/// `h.symm` of 2 = |Y|.
+fn count_first(said: &LineSentence) -> Printed {
+    match said.node.children.as_slice() {
+        [left, right]
+            if left.notation() != CARDINALITY && right.notation() == CARDINALITY =>
+        {
+            t::symm(said.proof.clone())
+        }
+        _ => said.proof.clone(),
+    }
+}
+
 impl<'a> Proof<'a> {
     /// The proof of `fact`, a define of a kind's, by the define's reason.
     pub(super) fn kind_proof(
@@ -1123,7 +1144,10 @@ impl<'a> Proof<'a> {
             .built()
         {
             Some(p) => Some(after_known(known, p)),
-            None => self.with_known(&shown.by, wanted, known),
+            None => {
+                let turned = shown.meeting.as_ref().filter(|m| !m.turns.is_empty());
+                self.with_known(&shown.by, wanted, turned, known)
+            }
         }
     }
 
@@ -1250,6 +1274,40 @@ impl<'a> Proof<'a> {
         })
     }
 
+    /// What the line at `at` says, as the record met it with what is asked:
+    /// turned, and its page's sentence with it, where the whole of it is an
+    /// equation met turned and nothing else is taken; as it stands otherwise.
+    fn line_faced(
+        &self,
+        by: &SuppliedBy,
+        met: Option<&matching::Meeting>,
+    ) -> Route<LineFaced> {
+        let written = match by {
+            SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at) => at.written.clone(),
+            _ => return Route::no("a fact no one line says"),
+        };
+        let (proof, says) = match self.line_proof(by) {
+            Route::Built(p) => p,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        let whole = [Vec::<usize>::new()];
+        let turned = met
+            .filter(|m| super::citing::turned_alone(m) && m.turns == whole)
+            .and_then(|m| m.with_turned(&written));
+        Route::Built(match turned {
+            Some(written) => LineFaced {
+                proof: super::terms::turned_proof(proof, &says),
+                says: forms::turned_statement(&says),
+                written,
+            },
+            None => LineFaced {
+                proof,
+                says,
+                written,
+            },
+        })
+    }
+
     /// The proof of a hypothesis of a cited item from what the checker
     /// found supplies it (`Supplied`), `wanted` as Lean asks it at the
     /// citation's values: a count equal to itself, which the values make
@@ -1288,14 +1346,19 @@ impl<'a> Proof<'a> {
                     }
                 }
             }
-            SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at)
+            SuppliedBy::Line(_) | SuppliedBy::SaidOnce(_)
                 if wanted.has_count(Extended) =>
             {
-                let (proof, says) = match self.line_says(at) {
-                    Route::Built(p) => p,
+                let faced = match self.line_faced(&s.by, s.meeting.as_ref()) {
+                    Route::Built(faced) => faced,
                     Route::Declined(d) => return Route::Declined(d),
                 };
-                if let Some(met) = self.count_values(at, &proof, &says, wanted) {
+                let LineFaced {
+                    proof,
+                    says,
+                    written,
+                } = faced;
+                if let Some(met) = self.count_values(&written, &proof, &says, wanted) {
                     return met;
                 }
                 if !says.has_count(Natural) {
@@ -1306,7 +1369,7 @@ impl<'a> Proof<'a> {
                     None => Route::no("a count in ℕ∞ of a set not shown finite"),
                 }
             }
-            _ => match self.counts_apart(&s.by, wanted) {
+            _ => match self.counts_apart(&s.by, wanted, s.meeting.as_ref()) {
                 Some(met) => met,
                 None => match self.supplied_proof(&s.by, wanted, s.meeting.as_ref()) {
                     Route::Built(p) => Route::Built(p),
@@ -1354,21 +1417,23 @@ impl<'a> Proof<'a> {
         &self,
         by: &SuppliedBy,
         wanted: &Printed,
+        met: Option<&matching::Meeting>,
     ) -> Option<Route<Printed>> {
-        let (SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at)) = by else {
-            return None;
-        };
-        let (proof, says) = self.line_says(at).built()?;
+        let LineFaced {
+            proof,
+            says,
+            written,
+        } = self.line_faced(by, met).built()?;
         let apart = (wanted.has_count(Extended) && says.has_count(Natural))
             || (wanted.has_count(Natural) && says.has_count(Extended));
         if !apart {
             return None;
         }
-        if let Some(met) = self.count_values(at, &proof, &says, wanted) {
+        if let Some(met) = self.count_values(&written, &proof, &says, wanted) {
             return Some(met);
         }
         Some(
-            match self.counted_between(&proof, &says, wanted, &[&at.written]) {
+            match self.counted_between(&proof, &says, wanted, &[&written]) {
                 Some(p) => Route::Built(p),
                 None => Route::no("a count in ℕ∞ of a set not shown finite"),
             },
@@ -1382,13 +1447,13 @@ impl<'a> Proof<'a> {
     /// the other (`count_value_made`). None where they are not such a pair.
     pub(super) fn count_values(
         &self,
-        at: &FirstAt,
+        written: &Node,
         proof: &Printed,
         says: &Printed,
         wanted: &Printed,
     ) -> Option<Route<Printed>> {
         let (EQUALITY, [count, value]) =
-            (at.written.notation(), at.written.children.as_slice())
+            (written.notation(), written.children.as_slice())
         else {
             return None;
         };
@@ -1430,7 +1495,7 @@ impl<'a> Proof<'a> {
         let in_extended = |written: &Printed| {
             wanted.walk().iter().any(|c| {
                 matches!(&c.kind, TermKind::Count { set, form: CountForm::Extended }
-                    if set.untyped() == written.untyped())
+                    if forms::alike(set, written))
             })
         };
         if let Some(each) = self.counted_across_each(proof.clone(), wanted, at_values) {
@@ -1492,7 +1557,7 @@ impl<'a> Proof<'a> {
         let in_extended = |written: &Printed| {
             body.walk().iter().any(|c| {
                 matches!(&c.kind, TermKind::Count { set, form: CountForm::Extended }
-                    if set.untyped() == written.untyped())
+                    if forms::alike(set, written))
             })
         };
         let mut rules = Vec::new();
@@ -1595,7 +1660,7 @@ impl<'a> Proof<'a> {
             [says, wanted].iter().any(|s| {
                 s.walk().iter().any(|c| {
                     matches!(&c.kind, TermKind::Count { set, form: CountForm::Extended }
-                        if set.untyped() == written.untyped())
+                        if forms::alike(set, written))
                 })
             })
         };
@@ -2360,8 +2425,32 @@ impl<'a> Proof<'a> {
         {
             return Some(super::super::tactics::hyp(have));
         }
-        let why = finite::finite_by(&self.writer.finite, set)?;
+        let why = finite::finite_by(&self.writer.finite, set)
+            .or_else(|| self.finite_as_written_otherwise(set))?;
         self.proof_of_finite(&why, set)
+    }
+
+    /// Why a set the record shows finite as the page writes it otherwise is
+    /// finite: one set to the checker, its bound letter renamed or its order
+    /// turned, `{x ∈ X : 0 < x}` of `{b ∈ X : b > 0}`, as a cited item at
+    /// its values writes the set a line of the step writes.
+    fn finite_as_written_otherwise(&self, set: &Node) -> Option<FiniteBy> {
+        let ctx = self.sources.ctx;
+        let read = matching::standard(set, ctx);
+        let none = IndexMap::new();
+        self.writer
+            .finite
+            .iter()
+            .find(|(k, _)| {
+                matching::alike(
+                    &matching::standard(&k.0, ctx),
+                    &read,
+                    ctx,
+                    &none,
+                    &none,
+                )
+            })
+            .map(|(_, why)| why.clone())
     }
 
     /// Whether `says` counts `set` itself in ℕ∞, `S.encard`, and not only
@@ -2433,7 +2522,7 @@ impl<'a> Proof<'a> {
                 Some(Printed::applied(
                     "Set.finite_of_encard_eq_coe",
                     super::super::doc::Source::Mathlib,
-                    vec![self.line_sentence(line)?.proof.clone()],
+                    vec![count_first(self.line_sentence(line)?)],
                     super::super::doc::LeanType::Prop,
                 ))
             }
@@ -2445,13 +2534,29 @@ impl<'a> Proof<'a> {
                 at_least_one: true,
             } => {
                 let said = self.line_sentence(line)?;
-                let [_, value] = said.node.children.as_slice() else {
+                let [left, right] = said.node.children.as_slice() else {
                     return None;
+                };
+                // The line may write the count on its right, 2 = |Y|.
+                let on_right = left.notation() != CARDINALITY
+                    || (right.notation() == CARDINALITY
+                        && !left.children.first().is_some_and(|s| s.spelt_alike(set)));
+                let value = match on_right {
+                    true => left,
+                    false => right,
                 };
                 // The number as the line states it, and the statement that
                 // it is above 0, which a numeral's `norm_num` is told.
                 let says = said.says.as_ref()?;
-                let (_, number) = super::orders::equation_sides(says)?;
+                let (lhs, rhs) = super::orders::equation_sides(says)?;
+                let number = match on_right {
+                    true => lhs,
+                    false => rhs,
+                };
+                let line = match on_right {
+                    true => t::symm(said.proof.clone()),
+                    false => said.proof.clone(),
+                };
                 let ty = number
                     .ty
                     .clone()
@@ -2484,7 +2589,7 @@ impl<'a> Proof<'a> {
                 let not_zero = untyped_lambda(
                     &["h0"],
                     t::by_term(super::super::doc::Proof::By(Tactic::Seq(vec![
-                        t::name_h(&said.proof),
+                        t::name_h(&line),
                         t::call("rw", vec![t::rules(vec![t::hyp("h0")]), at]),
                         Tactic::Exact(applied_to(
                             ne,
@@ -2521,7 +2626,7 @@ impl<'a> Proof<'a> {
                 Some(Printed::applied(
                     "Set.finite_of_encard_eq_coe",
                     super::super::doc::Source::Mathlib,
-                    vec![said.proof.clone()],
+                    vec![count_first(said)],
                     super::super::doc::LeanType::Prop,
                 ))
             }

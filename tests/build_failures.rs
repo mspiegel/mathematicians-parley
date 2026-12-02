@@ -19,6 +19,7 @@ use parley::lean::doc::file::Lookup;
 use parley::lean::modules::{Answer, ModuleTable};
 use parley::lean::names::{module_of, path_of_module};
 use parley::source::{Disk, Memory, Overlay, Source};
+use parley::tools::build::lean::{Failure, FailureKind};
 use parley::tools::build::{artifacts, lean, metamath};
 
 /// The file whose two theorems the cases use: `successor-at-zero` cites
@@ -197,22 +198,23 @@ fn every_lean_failure_is_found_in_one_run_and_the_rest_is_built() {
     assert_eq!(rejected.len(), 2, "the table has two library modules");
     let made = lean::make(&checked, &table).unwrap();
 
+    let failures = made.failures();
+    let failed = |name: &str| {
+        let of = |f: &&Failure| f.name == name && f.kind == FailureKind::NotBuilt;
+        failures
+            .iter()
+            .find(of)
+            .unwrap_or_else(|| panic!("{name} is reported: {failures:?}"))
+    };
+    assert_eq!(failed(CITED).why, "the checker refuses it");
+    assert!(!failed(CITED).after, "it fails of its own");
     assert_eq!(
-        made.failed.get(CITED).map(String::as_str),
-        Some("the checker refuses it"),
-        "{:?}",
-        made.failed
+        failed(CITER).why,
+        format!("it cites {CITED}, which was not built")
     );
-    assert_eq!(
-        made.failed.get(CITER).map(String::as_str),
-        Some(format!("it cites {CITED}, which was not built").as_str()),
-        "{:?}",
-        made.failed
-    );
+    assert!(failed(CITER).after, "it fails only by what it cites");
     for module in &rejected {
-        let why = made.failed.get(module).unwrap_or_else(|| {
-            panic!("{module} is reported: {:?}", made.failed.keys())
-        });
+        let why = &failed(module).why;
         assert!(why.contains("planted"), "{module}: {why}");
     }
     for module in &rejected {

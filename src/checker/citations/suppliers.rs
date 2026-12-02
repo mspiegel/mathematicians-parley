@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::sync::Arc;
 
 use super::*;
-use crate::checker::record::{MetTrees, StatedAt};
+use crate::checker::record::{MetTrees, StatedAt, SuppliedPart};
 use crate::citing::{Implication, SaidOnceFact};
 use crate::formula::ByShape;
 use crate::matching::{expand, Meeting, Reading, Unfolds};
@@ -22,8 +22,10 @@ pub(super) struct Suppliers<'a> {
     pub(super) step: &'a Step,
     pub(super) refs: &'a [String],
     pub(super) item: Option<&'a str>,
-    /// The requires lines the citation reads, each as its sentences.
-    pub(super) required: Vec<Vec<Node>>,
+    /// Of a citation on a requires line, that line's page line: the
+    /// requires lines it reads are those above it; None of a step's own
+    /// citation, which reads them all.
+    pub(super) below: Option<usize>,
     /// The citation's parts with its defines read out, as the lines are
     /// read here (`Spelt::ReadOut`).
     pub(super) parts: Rc<Parts>,
@@ -61,17 +63,6 @@ impl<'a> Suppliers<'a> {
         // The lines read with the defines the citation cites written out:
         // the step's own, or a requires line's (`unfolded_parts`).
         let defined = known.citing_item(refs, item);
-        let read = |r: &Requires| -> Vec<Node> {
-            r.fact
-                .sentences()
-                .iter()
-                .filter_map(|s| known.read_citing(s, &defined))
-                .collect()
-        };
-        let required: Vec<Vec<Node>> = match below {
-            None => step.requires.iter().map(read).collect(),
-            Some(line) => step.requires_above(line).map(read).collect(),
-        };
         // A citation on a requires line reads that line's parts, the member
         // a claim's "for all" gives among them (`requires_parts`); one on
         // the step, the step's.
@@ -96,7 +87,7 @@ impl<'a> Suppliers<'a> {
             step,
             refs,
             item,
-            required,
+            below,
             parts,
             unfolds: Unfolds {
                 defines: (*defined).clone(),
@@ -153,27 +144,6 @@ impl<'a> Suppliers<'a> {
                     .map(|(implied, _)| implied)
                     .find(|implied| states(implied))?
             }
-            // So of a fact one of the step's requires lines implies.
-            SuppliedBy::Requires {
-                line,
-                implied: Some(rule),
-            } => self
-                .required
-                .get(*line)?
-                .iter()
-                .flat_map(|s| implied_by(s, self.known.env, &self.known.sorts))
-                .filter(|(_, r)| r == rule)
-                .map(|(implied, _)| implied)
-                .find(|implied| states(implied))?,
-            SuppliedBy::Requires {
-                line,
-                implied: None,
-            } => self
-                .required
-                .get(*line)?
-                .iter()
-                .find(|s| states(s))?
-                .clone(),
             _ => return None,
         };
         // A line narrowed to the set asked is met over that set.
@@ -281,8 +251,24 @@ impl<'a> Suppliers<'a> {
         // An "and", part by part.
         let parts = conjuncts(fact, library);
         if parts.len() > 1 {
-            let placed: Vec<SuppliedBy> = parts.iter().map(|p| self.by(p)).collect();
-            if !placed.iter().any(|p| matches!(p, SuppliedBy::Unstated)) {
+            let placed: Vec<SuppliedPart> = parts
+                .iter()
+                .map(|part| {
+                    let by = self.by(part);
+                    let meeting = match &by {
+                        SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at) => {
+                            known.alike_how(part, &at.written)
+                        }
+                        _ => None,
+                    };
+                    SuppliedPart {
+                        fact: part.clone(),
+                        by,
+                        meeting,
+                    }
+                })
+                .collect();
+            if !placed.iter().any(|p| matches!(p.by, SuppliedBy::Unstated)) {
                 return Some(SuppliedBy::Parts(placed));
             }
         }
@@ -306,33 +292,21 @@ impl<'a> Suppliers<'a> {
     /// Where `fact`, in its standard form, stands on a line: one the step
     /// names, a requires line, a `let` line that says it once, or the
     /// said-once walk's reason. None where no line says it.
-    /// The requires line of the step that writes `fact`, or else one that
-    /// implies it, `[0, 1] ⊆ ℝ` of `[0, 1] ∈ 𝒫ℝ`, by its place among the
-    /// lines the citation reads; None where none does.
+    /// Where a requires line the citation reads says `fact`, placed as a
+    /// line the step cites is (`requires_at`): a sentence of it, a part, or
+    /// what it implies, `[0, 1] ⊆ ℝ` of `[0, 1] ∈ 𝒫ℝ`. None where none does.
     pub(super) fn in_requires(&self, fact: &Node) -> Option<SuppliedBy> {
-        let known = self.known;
         let ctx = &self.library.ctx;
         let states = |s: &Node| self.alike(&standard(s, ctx), fact);
-        let written = self
-            .required
-            .iter()
-            .position(|said| said.iter().any(states))
-            .map(|line| SuppliedBy::Requires {
-                line,
-                implied: None,
-            });
-        let implied = || {
-            self.required.iter().enumerate().find_map(|(line, said)| {
-                said.iter()
-                    .flat_map(|s| implied_by(s, known.env, &known.sorts))
-                    .find(|(i, _)| states(i))
-                    .map(|(_, rule)| SuppliedBy::Requires {
-                        line,
-                        implied: Some(rule),
-                    })
-            })
-        };
-        written.or_else(implied)
+        requires_at(
+            self.step,
+            self.below,
+            &self.unfolds.defines,
+            &states,
+            self.known,
+            self.library,
+        )
+        .map(SuppliedBy::Line)
     }
 
     pub(super) fn said(&self, fact: &Node) -> Option<SuppliedBy> {

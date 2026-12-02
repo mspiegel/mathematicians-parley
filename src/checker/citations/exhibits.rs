@@ -786,6 +786,7 @@ pub(super) fn conditions_supplied(
     .map(|s| Condition {
         read: s.want,
         by: s.by,
+        meeting: s.meeting,
     })
     .collect()
 }

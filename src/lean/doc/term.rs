@@ -44,6 +44,30 @@ pub enum LeanType {
 }
 
 impl LeanType {
+    /// The type with the group `theirs` in it made `ours`.
+    pub fn with_group(&self, theirs: &str, ours: &str) -> LeanType {
+        let named = |g: &String| match g == theirs {
+            true => ours.to_string(),
+            false => g.clone(),
+        };
+        let inner = |t: &LeanType| Box::new(t.with_group(theirs, ours));
+        match self {
+            LeanType::Elements(g) => LeanType::Elements(named(g)),
+            LeanType::Subgroup(g) => LeanType::Subgroup(named(g)),
+            LeanType::Set(t) => LeanType::Set(inner(t)),
+            LeanType::Sym2(t) => LeanType::Sym2(inner(t)),
+            LeanType::Prod(a, b) => LeanType::Prod(inner(a), inner(b)),
+            LeanType::Fun { from, to } => LeanType::Fun {
+                from: inner(from),
+                to: inner(to),
+            },
+            LeanType::Within(set) => {
+                LeanType::Within(Box::new(set.with_group(theirs, ours)))
+            }
+            other => other.clone(),
+        }
+    }
+
     /// Whether it is made of a type an item leaves for its citation to
     /// give, a type variable `α` or the general number type `K`: `Set α`
     /// is, `Set ℤ` is not.
@@ -373,6 +397,10 @@ impl Arg {
         })
     }
 }
+
+/// What a sample names a letter it binds. It is none of the letters a
+/// placeholder writes (`Term::placeholder`), so a sample binds none of those.
+pub const SAMPLE_LETTER: &str = "x";
 
 /// A Lean term or proposition, with its type where the writer knows it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -796,8 +824,28 @@ impl Term {
                 for c in sample.children_mut() {
                     *c = Term::placeholder(c);
                 }
+                sample.name_letters_as_samples();
                 Some(sample.text())
             }
+        }
+    }
+
+    /// Names each letter the node itself binds as a sample names one, so
+    /// that two nodes apart only in their letters are one sample.
+    fn name_letters_as_samples(&mut self) {
+        match &mut self.kind {
+            TermKind::Quantified { letter, .. } | TermKind::Bound { letter, .. } => {
+                *letter = SAMPLE_LETTER.to_string();
+            }
+            TermKind::Lambda { letters, .. } => {
+                for (k, letter) in letters.iter_mut().enumerate() {
+                    *letter = format!("{SAMPLE_LETTER}{k}");
+                }
+            }
+            TermKind::DependentIf { proof, .. } => {
+                *proof = SAMPLE_LETTER.to_string();
+            }
+            _ => {}
         }
     }
 
@@ -1371,6 +1419,25 @@ impl Term {
             _ => self.ty.clone(),
         };
         Some(Term { kind, ty })
+    }
+
+    /// The term with the types of the group `theirs`, an item's, made those
+    /// of `ours`, the group a citation gives it: `(H : Set G)` as `(H : Set
+    /// P)`.
+    pub fn with_group(&self, theirs: &str, ours: &str) -> Term {
+        let mut out = self.clone();
+        out.ty = out.ty.map(|ty| ty.with_group(theirs, ours));
+        match &mut out.kind {
+            TermKind::Cast { to, .. } => *to = to.with_group(theirs, ours),
+            TermKind::Quantified { letter_ty, .. } => {
+                *letter_ty = letter_ty.with_group(theirs, ours)
+            }
+            _ => {}
+        }
+        for c in out.children_mut() {
+            *c = c.with_group(theirs, ours);
+        }
+        out
     }
 
     /// The term with an item's general number type, `K`, made the type a

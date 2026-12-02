@@ -27,9 +27,11 @@ theorem a_direction_ending_turned (a : ℝ) (b : ℝ) (c : ℝ) :
   · skip
     intro hD1
     intro hK1
+    have hK1 := hK1.symm
     intro hK2
+    have hK2 := hK2.symm
     -- 1. join K1, K2
-    have s1 : a = 0 ∧ b = 0 := ⟨hK1, hK2⟩
+    have s1 : a = 0 ∧ b = 0 := ⟨hK1.symm, hK2.symm⟩
     -- 2. mun:modus-ponens, from D1, 1
     have s2 : 0 = c := by exact (Parley.Items.Stdlib.Reasoning.mun_modus_ponens (P := a = 0 ∧ b = 0) (Q := 0 = c) (fun h_p => (hD1 h_p).symm) s1)
     exact s2.symm

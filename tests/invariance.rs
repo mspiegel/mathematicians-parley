@@ -27,16 +27,20 @@ use std::path::Path;
 use std::sync::Arc;
 use std::{env, fs};
 
+use indexmap::IndexMap;
 use parley::checker::{checked, CheckedCorpus};
 use parley::corpus::corpus;
 use parley::corpus::proof::cited_items;
 use parley::elab::elaborate::Options;
 use parley::elab::Library;
+use parley::lean::doc::file::Lookup;
+use parley::lean::modules::{Answer, ModuleTable};
 use parley::mm::where_set_mm;
 use parley::source::{Disk, Memory, Overlay, Source};
 use parley::threads::in_order_slots;
+use parley::tools::build::lean::{self, Failure, Made};
 use parley::tools::build::{library, verified, Libraries, Loaded};
-use parley::tools::{path_of, verify};
+use parley::tools::{lean_gate, path_of, verify};
 
 use parley::checker;
 use parley::corpus::{skeleton, Head, Theorem};
@@ -552,6 +556,150 @@ fn rewritten_requires(before: &CheckedCorpus, after: &Theorem) -> BTreeSet<Strin
         }
     }
     out
+}
+
+/// What the Lean build makes of a changed corpus, and what is its own to
+/// answer for.
+struct LeanOf {
+    made: Made,
+    /// The files it writes otherwise than the corpus's are.
+    differ: BTreeSet<String>,
+    /// Everything the build fails on (`Made::failures`), but for a theorem
+    /// the checker refuses, which is the checker's break, and one that cites
+    /// another not written, which is that one's.
+    failures: Vec<String>,
+}
+
+/// The Lean of a changed corpus, the files alone kept that differ from
+/// `base`'s. The modules of what the table does not answer are not among a
+/// file's imports: `LeanOf::modules` has them once Lean is asked.
+fn lean_of(
+    tree: &Memory,
+    table: &ModuleTable,
+    base: &IndexMap<String, String>,
+) -> LeanOf {
+    let front = changed_front(tree, &|_| true)
+        .unwrap_or_else(|out| panic!("the changed corpus reads:\n{}", out.printed));
+    let mut made = lean::make(&front.checked, table).expect("the Lean is made");
+    let refused = |name: &str| {
+        let record = front.checked.theorems.get(name);
+        record.is_none_or(|r| !r.problems.is_empty())
+    };
+    let failures = made
+        .failures()
+        .iter()
+        .filter(|f| !f.after && !refused(&f.name))
+        .map(Failure::said)
+        .collect();
+    let differ: BTreeSet<String> = made
+        .files
+        .iter()
+        .filter(|(path, _)| path.starts_with("lean/Parley/"))
+        .filter(|(path, text)| base.get(*path) != Some(*text))
+        .map(|(path, _)| path.clone())
+        .collect();
+    made.keep_only(&differ);
+    LeanOf {
+        made,
+        differ,
+        failures,
+    }
+}
+
+impl LeanOf {
+    /// The modules of what its files write that the table did not answer
+    /// when they were written, as `table` answers it since. What Lean does
+    /// not read fails the build.
+    fn modules(&mut self, table: &ModuleTable) -> BTreeSet<String> {
+        let mut out = BTreeSet::new();
+        for lookup in &self.made.unanswered {
+            match table.answers.get(lookup) {
+                Some(Answer::Modules(modules)) => out.extend(modules.iter().cloned()),
+                Some(Answer::Unread(why)) => self
+                    .failures
+                    .push(format!("Lean does not read `{}`: {why}", lookup.key())),
+                None => panic!("Lean gave no answer for `{}`", lookup.key()),
+            }
+        }
+        out
+    }
+}
+
+/// A rewritten proof is one Lean accepts as well: the build of a changed
+/// corpus fails on nothing (`Made::failures`), and Lean accepts each file written otherwise than the
+/// corpus's is. A change's files are joined and read by one run of Lean
+/// (`lean_joined`), one change at a time, since a run holds several GB.
+/// INVARIANCE_ONLY keeps the changes whose name holds it, and
+/// INVARIANCE_DUMP keeps each joined text and what Lean said of it.
+#[test]
+fn a_rewritten_proof_is_one_lean_accepts() {
+    // As the sweep over Metamath, which runs the checker in each slot too.
+    env::set_var("PARLEY_THREADS", "1");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    lean_gate::compiled(root).unwrap_or_else(|why| panic!("{why}"));
+    let clean = Memory::copy(&Disk::new(root), &["corpus", "proofs", "tests"]).unwrap();
+    let mut table = ModuleTable::read(&Disk::new(root)).expect("the table");
+    let base = lean_of(&clean, &table, &IndexMap::new()).made.files;
+    let only = env::var("INVARIANCE_ONLY").ok();
+    let changes: Vec<Change> = changes()
+        .into_iter()
+        .filter(|c| only.as_ref().is_none_or(|o| c.name.contains(o.as_str())))
+        .collect();
+    let context = Context::new(
+        corpus(&clean).expect("the corpus reads"),
+        checker::obtained_there(&clean).expect("the corpus reads"),
+        checker::bound_there(&clean).expect("the corpus reads"),
+        checker::said_once_there(&clean).expect("the corpus reads"),
+        checker::needed_there(&clean).expect("the corpus reads"),
+    );
+    let trees: Vec<Memory> = changes
+        .iter()
+        .map(|c| changed(&clean, &context, c).tree)
+        .collect();
+    let mut written: Vec<LeanOf> =
+        in_order_slots(SLOTS, &trees, || (), |_, tree| lean_of(tree, &table, &base));
+    // A run of Lean holds several GB, and the changed corpora as much.
+    drop(trees);
+    drop(context);
+    let asked: BTreeSet<Lookup> = written
+        .iter()
+        .flat_map(|lean| lean.made.unanswered.iter().cloned())
+        .collect();
+    if !asked.is_empty() {
+        table.ask(root, &asked).expect("Lean answers");
+    }
+    let dump = env::var("INVARIANCE_DUMP").ok();
+    let mut breaks: Vec<String> = Vec::new();
+    for (change, lean) in changes.iter().zip(&mut written) {
+        let modules = lean.modules(&table);
+        let refused = match lean.differ.is_empty() {
+            true => Vec::new(),
+            false => {
+                let (made, differ) = (&lean.made, &lean.differ);
+                let run = lean_gate::accepted_joined(root, made, differ, &modules)
+                    .unwrap_or_else(|why| panic!("{}: {why}", change.name));
+                if let Some(dir) = &dump {
+                    let at = Path::new(dir).join(change.name.replace(' ', "-"));
+                    fs::create_dir_all(&at).unwrap();
+                    fs::write(at.join("joined.lean"), &run.text).unwrap();
+                    fs::write(at.join("said"), &run.output).unwrap();
+                }
+                run.refused
+            }
+        };
+        println!(
+            "{}: {} files read, {} refusals, {} build failures",
+            change.name,
+            lean.differ.len(),
+            refused.len(),
+            lean.failures.len()
+        );
+        for (stage, said) in [("write", &lean.failures), ("lean", &refused)] {
+            let found = said.iter();
+            breaks.extend(found.map(|s| format!("{} | {stage} | {s}", change.name)));
+        }
+    }
+    assert!(breaks.is_empty(), "breaks:\n{}", breaks.join("\n"));
 }
 
 #[test]

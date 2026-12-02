@@ -4,7 +4,7 @@ use std::ptr;
 
 use super::*;
 use crate::checker::record::{
-    BodyPart, ChainTerms, MetTrees, Narrowed, Pointwise, SubsetLine,
+    requires_label, BodyPart, ChainTerms, MetTrees, Narrowed, Pointwise, SubsetLine,
 };
 use crate::corpus::proof;
 use crate::matching::{Definitions, Meeting};
@@ -512,7 +512,7 @@ pub(super) fn unfolded_parts(
         )
         .pop();
         let (by, meeting) = match supplied {
-            Some(s) => (s.by, s.meeting),
+            Some(s) => (s.by, s.meeting.map(Box::new)),
             None => (SuppliedBy::Unstated, None),
         };
         Unfolded::Fact { fact, by, meeting }
@@ -1123,13 +1123,6 @@ fn reading_firsts(suppliers: &Suppliers, firsts: &[FirstFact]) -> Vec<First> {
         let placed = |o: &First| match (&o.by, &by) {
             (SuppliedBy::Line(a), SuppliedBy::Line(b))
             | (SuppliedBy::SaidOnce(a), SuppliedBy::SaidOnce(b)) => a.same_place(b),
-            (
-                SuppliedBy::Requires { line, implied },
-                SuppliedBy::Requires {
-                    line: other,
-                    implied: theirs,
-                },
-            ) => line == other && implied == theirs,
             _ => false,
         };
         if !out.iter().any(placed) {
@@ -1226,40 +1219,96 @@ pub(super) fn line_at(
     let defined = known.citing_item(refs, item);
     refs.iter().find_map(|r| {
         let stated = scope.get(r)?;
-        // Counted as the page writes them: the line's sentences by their
-        // place, then each "for all" of it read at a block's letter, in
-        // order, past the line's own.
-        let says = known.says(stated, &defined);
-        let own = known.sentence_count(stated);
-        let sentences = says.iter().filter_map(|s| match s.from {
-            SaidFrom::Sentence(k) => Some((k, s)),
-            _ => None,
-        });
-        let at = says
-            .iter()
-            .filter(|s| matches!(s.from, SaidFrom::AtLetter { part: None, .. }))
-            .enumerate()
-            .map(|(k, s)| (own + k, s));
-        let said: Vec<(usize, &super::super::library::Said)> =
-            sentences.chain(at).collect();
-        line_states(states, r, &said, library)
-            .or_else(|| {
-                // The equation between two terms of a chain the line writes,
-                // x² = 0 of x² = y = 0 (`FirstAt::pair`).
-                says.iter()
-                    .filter(|s| matches!(s.from, SaidFrom::Pair { .. }))
-                    .find(|s| states(&s.cited))
-                    .and_then(|s| placed(r, s, &says, own))
-            })
-            .or_else(|| {
-                // What the line implies, where it writes nothing that states
-                // the fact.
-                says.iter()
-                    .filter(|s| s.implied.is_some())
-                    .find(|s| states(&s.cited))
-                    .and_then(|s| placed(r, s, &says, own))
-            })
+        place_on(r, stated, states, &defined, known, library)
     })
+}
+
+/// Where the requires line `req` states `fact`, read as a line
+/// the step cites is (`place_on`), with the defines `refs` cites written
+/// out: the place of a fact an order step takes from a requires line above
+/// it.
+pub(in crate::checker) fn fact_in_requires(
+    refs: &[String],
+    req: &Requires,
+    fact: &Node,
+    known: &Known,
+    library: &Library,
+) -> Option<FirstAt> {
+    let defined = known.citing_item(refs, None);
+    let states = |said: &Node| states_through(said, fact, None, library);
+    let stated = super::super::library::Stated::Written(req.fact.clone());
+    let label = requires_label(req.line);
+    place_on(&label, &stated, &states, &defined, known, library)
+}
+
+/// Where the requires lines of `step` say what `states` accepts, each read
+/// as a line the step cites is (`place_on`) and named as the record names a
+/// requires line (`requires_label`): those above the line `below` where a
+/// requires line's own citation asks, all of them where the step's does.
+pub(super) fn requires_at(
+    step: &Step,
+    below: Option<usize>,
+    defined: &Definitions,
+    states: &dyn Fn(&Node) -> bool,
+    known: &Known,
+    library: &Library,
+) -> Option<FirstAt> {
+    let above: Vec<&Requires> = match below {
+        Some(line) => step.requires_above(line).collect(),
+        None => step.requires.iter().collect(),
+    };
+    above.into_iter().find_map(|r| {
+        let stated = super::super::library::Stated::Written(r.fact.clone());
+        let label = requires_label(r.line);
+        place_on(&label, &stated, states, defined, known, library)
+    })
+}
+
+/// Where the line `stated`, named `line`, says what `states` accepts, read
+/// with the defines `defined` written out: a sentence, a part of one, a
+/// "for all" read at a block's letter, the line's sentences together, the
+/// equation between two terms of a chain it writes, or what it implies.
+/// Counted as the page writes them: the line's sentences by their place,
+/// then each "for all" of it read at a block's letter, in order, past the
+/// line's own.
+fn place_on(
+    line: &str,
+    stated: &super::super::library::Stated,
+    states: &dyn Fn(&Node) -> bool,
+    defined: &Definitions,
+    known: &Known,
+    library: &Library,
+) -> Option<FirstAt> {
+    let says = known.says(stated, defined);
+    let own = known.sentence_count(stated);
+    let sentences = says.iter().filter_map(|s| match s.from {
+        SaidFrom::Sentence(k) => Some((k, s)),
+        _ => None,
+    });
+    let at = says
+        .iter()
+        .filter(|s| matches!(s.from, SaidFrom::AtLetter { part: None, .. }))
+        .enumerate()
+        .map(|(k, s)| (own + k, s));
+    let said: Vec<(usize, &super::super::library::Said)> =
+        sentences.chain(at).collect();
+    line_states(states, line, &said, library)
+        .or_else(|| {
+            // The equation between two terms of a chain the line writes,
+            // x² = 0 of x² = y = 0 (`FirstAt::pair`).
+            says.iter()
+                .filter(|s| matches!(s.from, SaidFrom::Pair { .. }))
+                .find(|s| states(&s.cited))
+                .and_then(|s| placed(line, s, &says, own))
+        })
+        .or_else(|| {
+            // What the line implies, where it writes nothing that states
+            // the fact.
+            says.iter()
+                .filter(|s| s.implied.is_some())
+                .find(|s| states(&s.cited))
+                .and_then(|s| placed(line, s, &says, own))
+        })
 }
 
 /// Where each `restate` step's claim of one sentence, and each requires line
@@ -1368,6 +1417,32 @@ pub fn restatements(
         {
             out.insert(by.line, stated(found));
         }
+    }
+    out
+}
+
+/// How the lines give each sentence of a `restate` step of several
+/// (`CheckedTheorem::restated_sentences`).
+pub fn restated_sentences(
+    thm: &Theorem,
+    library: &Library,
+    known: &Known,
+) -> IndexMap<usize, Vec<Option<Restated>>> {
+    let mut out = IndexMap::new();
+    for step in &thm.steps {
+        let sentences = step.claim.sentences();
+        if !step.just.head.is(Method::Restate) || sentences.len() < 2 {
+            continue;
+        }
+        let each = sentences
+            .iter()
+            .map(|s| {
+                let said = known.read_as_written(s)?;
+                restated_node_at(step, &step.just.refs, &said, known, library)
+                    .map(stated)
+            })
+            .collect();
+        out.insert(step.just.line, each);
     }
     out
 }
@@ -1503,7 +1578,18 @@ pub(super) fn restated_at(
     library: &Library,
 ) -> Option<(FirstAt, Option<Meeting>)> {
     let written = known.whole_as_written(said)?;
-    let fact = standard(&written, &library.ctx);
+    restated_node_at(step, refs, &written, known, library)
+}
+
+/// `restated_at` of a restatement read, `written`.
+fn restated_node_at(
+    step: &Step,
+    refs: &[String],
+    written: &Node,
+    known: &Known,
+    library: &Library,
+) -> Option<(FirstAt, Option<Meeting>)> {
+    let fact = standard(written, &library.ctx);
     let at = fact_at(step, refs, None, &fact, known, library)?;
     // The fact as the requires line writes it met with the line's part as
     // the page writes it, a define the line cites read out where the two
@@ -1511,7 +1597,7 @@ pub(super) fn restated_at(
     let unfolds = Unfolds {
         defines: (*known.citing_item(refs, None)).clone(),
     };
-    let meeting = known.alike_through(&written, &at.written, Some(&unfolds));
+    let meeting = known.alike_through(written, &at.written, Some(&unfolds));
     Some((at, meeting))
 }
 
@@ -1595,7 +1681,8 @@ pub(in crate::checker) fn placed(
     let (sentence, part) = match from {
         SaidFrom::Whole => (None, None),
         SaidFrom::Sentence(k) => (Some(k), None),
-        SaidFrom::Part { sentence, part } => (Some(sentence), Some(part)),
+        SaidFrom::Part { sentence, part }
+        | SaidFrom::PartAtLetter { sentence, part } => (Some(sentence), Some(part)),
         // The equation between two terms of the chain the sentence is.
         SaidFrom::Pair { sentence, from, to } => {
             pair = Some(ChainTerms { from, to });
@@ -1616,12 +1703,17 @@ pub(in crate::checker) fn placed(
         }
         SaidFrom::Implied(_) | SaidFrom::Members(_) => return None,
     };
+    let implying = implied
+        .and_then(|_| says.iter().find(|o| o.from == from && o.implied.is_none()))
+        .map(|o| Box::new(o.written.clone()));
     Some(FirstAt {
         line: line.to_string(),
         sentence,
         part,
+        at_letter: matches!(from, SaidFrom::PartAtLetter { .. }),
         written: s.written.clone(),
         implied,
+        implying,
         pair,
     })
 }
@@ -1639,8 +1731,10 @@ pub(super) fn line_states(
         line: line.to_string(),
         sentence,
         part,
+        at_letter: false,
         written,
         implied: None,
+        implying: None,
         pair: None,
     };
     for &(i, s) in said {

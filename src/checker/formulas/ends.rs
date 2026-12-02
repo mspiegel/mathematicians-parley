@@ -756,7 +756,7 @@ pub fn cases_splits(thm: &Theorem, known: &Known) -> IndexMap<usize, CasesSplit>
     let mut out = IndexMap::new();
     for owner in &thm.steps {
         if let CasesRead::Found(split) = cases_read(owner, thm, known) {
-            out.insert(owner.just.line, split);
+            out.insert(owner.just.line, *split);
         }
     }
     out
@@ -768,7 +768,7 @@ enum CasesRead {
     /// reports.
     Unread,
     /// The line and how the cases' assumptions joined by "or" meet it.
-    Found(CasesSplit),
+    Found(Box<CasesSplit>),
     /// The line, `cited`, does not claim the cases' assumptions joined.
     Refused { cited: String },
 }
@@ -839,11 +839,11 @@ fn cases_read(owner: &Step, thm: &Theorem, known: &Known) -> CasesRead {
             continue;
         };
         if let Some(at) = super::super::citations::placed(cited, s, &says, own) {
-            return CasesRead::Found(CasesSplit {
+            return CasesRead::Found(Box::new(CasesSplit {
                 at,
                 meeting,
                 read_out,
-            });
+            }));
         }
     }
     CasesRead::Refused {

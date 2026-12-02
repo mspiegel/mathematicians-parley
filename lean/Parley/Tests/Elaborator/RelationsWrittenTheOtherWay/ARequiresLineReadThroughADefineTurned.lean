@@ -31,6 +31,6 @@ theorem a_requires_line_read_through_a_define_turned (a : ℝ) (hH2 : 0 ≠ a + 
   have s1 : 0 ≠ e := Eq.subst (motive := (fun t : ℝ => 0 ≠ t)) hD1.symm hH2
   -- 2. algebra
   have r227_1 : a + 1 ≠ 0 := by exact Ne.symm s1
-  have hz1 : a + 1 ≠ 0 := r227_1; field
+  have hz1 : a + 1 ≠ 0 := r227_1; clear * - hz1; field
 
 end Parley.Tests.Elaborator.RelationsWrittenTheOtherWay.ARequiresLineReadThroughADefineTurned

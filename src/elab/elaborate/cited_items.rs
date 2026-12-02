@@ -870,7 +870,7 @@ impl<'a> Elaborator<'a> {
     ) -> Checked<Proof> {
         if let Some(guard) = inst.guards.iter().find(|g| g.letter == letter) {
             if let Some(proof) =
-                self.recorded_as(step, &guard.by, member, scope, facts, lines)?
+                self.recorded_as(&guard.by, member, scope, facts, lines)?
             {
                 return Ok(proof);
             }
@@ -891,9 +891,7 @@ impl<'a> Elaborator<'a> {
         from_lines: &Facts,
         lines: &Lines,
     ) -> Checked<Proof> {
-        if let Some(proof) =
-            self.recorded_as(step, by, asks, scope, from_lines, lines)?
-        {
+        if let Some(proof) = self.recorded_as(by, asks, scope, from_lines, lines)? {
             return Ok(proof);
         }
         let written = self
@@ -926,15 +924,13 @@ impl<'a> Elaborator<'a> {
     /// otherwise; None where the record names no line for it.
     pub(in crate::elab) fn recorded_as(
         &mut self,
-        step: &Step,
         by: &SuppliedBy,
         wanted: &Rpn,
         scope: &Rpn,
         facts: &Facts,
         lines: &Lines,
     ) -> Checked<Option<Proof>> {
-        let Some((said, proof)) = self.recorded_fact(step, by, scope, facts, lines)?
-        else {
+        let Some((said, proof)) = self.recorded_fact(by, scope, facts, lines)? else {
             return Ok(None);
         };
         if said == *wanted {

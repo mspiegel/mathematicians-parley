@@ -7,7 +7,7 @@ use crate::checker::record::{FirstAt, Substituted, SubstitutedInto, TakenCase};
 use crate::citing::part_at;
 use crate::corpus::proof;
 use crate::matching;
-use crate::matching::{Flip, Meeting, SubstitutionPlaces};
+use crate::matching::{node_at, Flip, Meeting, SubstitutionPlaces};
 
 /// A `substitute` claims the line it puts its equation into with one side
 /// put for the other at some of the places it stands, or with no line to
@@ -504,8 +504,10 @@ pub fn sentence_substitutions(
                         line: at.line.clone(),
                         sentence: Some(k),
                         part: None,
+                        at_letter: false,
                         written: start.clone(),
                         implied: None,
+                        implying: None,
                         pair: None,
                     }),
                     start,
@@ -776,14 +778,22 @@ pub(super) struct ObtainedReading {
     /// The "there is" read at the step's values, which the build reads
     /// the obtained letters out of; None where none is found.
     pub(super) existence: Option<Node>,
+    /// It as the line it is taken from writes it, a map applied not read as
+    /// its rule; None where it is an item's.
+    pub(super) line_writes: Option<Node>,
 }
 
 /// The "there is" an obtain that cites no item takes from the line it
 /// names (`line_existence`).
 enum LineExistence {
     /// The one the line says, and where on the line it stands; None where
-    /// no one place on the line states it.
-    Found { node: Node, at: Option<FirstAt> },
+    /// no one place on the line states it. `node` is in the standard
+    /// spelling, `written` as the line writes it.
+    Found {
+        node: Node,
+        written: Node,
+        at: Option<FirstAt>,
+    },
     /// Why the line states no one existence to obtain from.
     Fault(&'static str),
 }
@@ -831,9 +841,11 @@ fn line_existence(
             ))
         }
     };
+    let written = one.clone();
     let one = standard(one, &library.ctx);
     let unfolds = known.parts(step, library).unfolds.clone();
     Some(LineExistence::Found {
+        written,
         at: fact_at_through(
             step,
             &just.refs,
@@ -859,6 +871,7 @@ pub(super) fn obtained_reading(
         faults: Vec::new(),
         parts: Vec::new(),
         existence: None,
+        line_writes: None,
     };
     let just = &step.just;
     if !just.head.is(Method::Obtain) {
@@ -870,7 +883,10 @@ pub(super) fn obtained_reading(
     let names: Vec<&str> = just.obtained.iter().map(String::as_str).collect();
     let existence = match just.cited_item() {
         None => match line_existence(step, library, known)? {
-            LineExistence::Found { node, .. } => Some(node),
+            LineExistence::Found { node, written, .. } => {
+                reading.line_writes = Some(written);
+                Some(node)
+            }
             LineExistence::Fault(says) => {
                 reading.faults.push((
                     just.line,
@@ -1026,6 +1042,18 @@ pub(super) fn obtained_reading(
         .iter()
         .map(|w| substitute_apart(w, &put, &library.ctx))
         .collect();
+    // The same parts as the line writes them, a map applied to a letter not
+    // yet read as its rule there: which of them the claim meets only
+    // respelt is asked of these.
+    let owes_written: Vec<Node> = reading
+        .line_writes
+        .as_ref()
+        .and_then(|w| node_at(w, &body_at))
+        .map(|b| conjuncts(b, library))
+        .unwrap_or_default()
+        .iter()
+        .map(|w| substitute_apart(w, &put, &library.ctx))
+        .collect();
     // Each part of each sentence after the memberships, with its
     // sentence's place in the claim and its own in the sentence.
     let claimed: Vec<(usize, usize, Node)> = said
@@ -1057,6 +1085,11 @@ pub(super) fn obtained_reading(
             break;
         };
         let owed = left.remove(at);
+        let respelt = owes_written
+            .get(owed)
+            .and_then(|w| meets(c, w))
+            .is_some_and(|m| m.respelled);
+        let meeting = meeting.respelt(respelt);
         let ands = &library.ctx.conjunctions;
         let sides = |node: &Node, i: usize| {
             part_at(node, i, ands)

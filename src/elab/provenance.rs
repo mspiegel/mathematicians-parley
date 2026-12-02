@@ -15,7 +15,7 @@ use std::{iter, mem};
 
 use crate::elab::matcher::Held;
 
-use super::cited::Subset;
+use super::cited::{Line, Subset};
 use super::state::Elaborator;
 use super::tables::TypedAt;
 use super::{Facts, Lines};
@@ -31,7 +31,8 @@ use crate::outcome::{Built, Checked, Declined, Route};
 use crate::rules::{self, lookup};
 use crate::{pf, t, take, targets};
 
-pub const REQUIRES: &str = "requires@";
+use crate::checker::record::requires_label;
+pub use crate::checker::record::REQUIRES_PREFIX as REQUIRES;
 
 /// What a letter's membership in a number system is called as the origin of
 /// a proof (`Elaborator::introduced_membership`): the page says it once, on
@@ -58,10 +59,10 @@ pub fn within(facts: &Facts, allowed: &BTreeSet<String>) -> Facts {
     facts.filtered(|_, p| rests_within(allowed, p))
 }
 
-/// What a `requires` line is called as the origin of a proof: it has no
-/// number of its own, so it is named by where it stands.
+/// What a `requires` line is called as the origin of a proof and among the
+/// lines in scope: the name the record gives it (`requires_label`).
 pub fn requirement(line: usize) -> String {
-    format!("{REQUIRES}{line}")
+    requires_label(line)
 }
 
 /// The name a proof's origin holds for what the checker recorded a line may
@@ -412,6 +413,10 @@ impl<'a> Elaborator<'a> {
             // A line saying several sentences says each of them, as a line
             // the step cites does.
             self.know_conjuncts(&known, &term, &made, scope);
+            // A line in scope under the record's name for it, where the
+            // record places a fact the step's citation takes.
+            let line = Line::new(term.clone(), made.clone(), vec![want.clone()]);
+            self.lines.set(requirement(r.line), line);
             self.know(&known, term, made);
         }
         Ok(known)

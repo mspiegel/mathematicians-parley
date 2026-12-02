@@ -281,10 +281,6 @@ pub(super) struct AgreementAsked<'a> {
     pub(super) bound: &'a [super::super::doc::forms::BoundPower],
     /// The identity elements the checker dropped meeting the two.
     pub(super) identities: Vec<&'static str>,
-    /// The page line of the step.
-    pub(super) line: usize,
-    /// The item cited.
-    pub(super) item: &'a str,
 }
 
 /// How a cited item agrees with its claim (`Proof::agreement`).
@@ -400,6 +396,9 @@ pub(super) struct FormComparison {
     /// The powers under a sum whose exponent names its letter, converted for
     /// each letter in its range.
     pub(super) bound: Vec<super::super::doc::forms::BoundPower>,
+    /// What differs, in words, that the conversion of counts and powers
+    /// leaves and the cast table does not cover.
+    pub(super) uncovered: Option<String>,
     /// The rewrites of the identity elements the checker dropped meeting the
     /// reading with the claim (`Cited::meetings`).
     pub(super) identities: Vec<&'static str>,
@@ -794,6 +793,202 @@ pub(super) struct HeaderApplied {
     pub(super) define: CitedDefine,
     /// Its equation at the argument, `hD1 _ hH2`.
     pub(super) equation: Printed,
+    /// What it is applied to.
+    pub(super) place: HeaderPlace,
+}
+
+/// What a step applies a header function to.
+#[derive(Clone)]
+pub(super) enum HeaderPlace {
+    /// A term.
+    Argument(Node),
+    /// The index of a sum or a product over this range.
+    Summed(Node),
+}
+
+/// The equations of `headers` that rewrite `node`, one for each argument and
+/// each range it applies a function over: a rewrite takes every place one of
+/// them stands, and of two sums over two ranges the one.
+pub(super) fn header_rules(
+    headers: &[HeaderApplied],
+    node: &Node,
+) -> Vec<super::super::doc::Rule> {
+    let mut taken: Vec<&HeaderApplied> = Vec::new();
+    for h in headers.iter().filter(|h| h.stands_in(node)) {
+        if !taken.iter().any(|seen| seen.same_place(h)) {
+            taken.push(h);
+        }
+    }
+    taken
+        .into_iter()
+        .map(|h| t::forwards(h.equation.clone()))
+        .collect()
+}
+
+impl HeaderApplied {
+    /// Whether the two apply one function to one argument, or over one range.
+    fn same_place(&self, other: &HeaderApplied) -> bool {
+        self.define.name.text == other.define.name.text
+            && match (&self.place, &other.place) {
+                (HeaderPlace::Argument(a), HeaderPlace::Argument(b))
+                | (HeaderPlace::Summed(a), HeaderPlace::Summed(b)) => a.spelt_alike(b),
+                _ => false,
+            }
+    }
+
+    /// Whether `node` applies the function so: the argument's equation, or
+    /// the sum's, rewrites it.
+    pub(super) fn stands_in(&self, node: &Node) -> bool {
+        let applies = |n: &Node, arg: &Node| {
+            matches!((n.notation(), n.children.as_slice()), (APPLICATION, [f, a])
+                if f.text == self.define.name.text && a.spelt_alike(arg))
+        };
+        let over = |n: &Node, range: &Node| {
+            let names = n.names();
+            let runs = match n.children.as_slice() {
+                [_, from, to, _] => {
+                    let ends = [from, to];
+                    range.children.len() == 2
+                        && ends
+                            .iter()
+                            .zip(&range.children)
+                            .all(|(a, b)| a.spelt_alike(b))
+                }
+                [_, set, _] => set.spelt_alike(range),
+                _ => false,
+            };
+            runs && names.contains(&self.define.name.text.to_string())
+        };
+        node.walk().iter().any(|n| match &self.place {
+            HeaderPlace::Argument(arg) => applies(n, arg),
+            HeaderPlace::Summed(range) => over(n, range),
+        })
+    }
+}
+
+/// The equation a function the header lets is stated by, `∀ m : ℤ, 0 < m → S
+/// m = ∑ j ∈ Finset.Icc 1 m, j`.
+pub(super) struct HeaderEquation {
+    /// The function, S.
+    pub(super) name: String,
+    letter: String,
+    letter_ty: super::super::doc::LeanType,
+    guard: Option<Printed>,
+    /// `∑ j ∈ Finset.Icc 1 m, j`.
+    rule: Printed,
+}
+
+impl HeaderEquation {
+    /// The equation `says` is; None of any other statement.
+    pub(super) fn of(says: &Printed) -> Option<HeaderEquation> {
+        let TermKind::Quantified {
+            quant: Quant::ForAll,
+            letter,
+            letter_ty,
+            guard,
+            body,
+            ..
+        } = &super::terms::bare_term(says).kind
+        else {
+            return None;
+        };
+        let TermKind::Infix { op, lhs, rhs } = &super::terms::bare_term(body).kind
+        else {
+            return None;
+        };
+        let TermKind::App { head, .. } = &super::terms::bare_term(lhs).kind else {
+            return None;
+        };
+        let TermKind::Letter(name) = &super::terms::bare_term(head).kind else {
+            return None;
+        };
+        (op.symbol == "=").then(|| HeaderEquation {
+            name: name.clone(),
+            letter: letter.clone(),
+            letter_ty: letter_ty.clone(),
+            guard: guard.as_deref().cloned(),
+            rule: (**rhs).clone(),
+        })
+    }
+
+    /// The equation by which the header of `sentence` lets the function
+    /// `name`; None of any other letter.
+    pub(super) fn in_sentence(
+        sentence: &Sentence,
+        name: &str,
+    ) -> Option<HeaderEquation> {
+        sentence.binders.iter().find_map(|b| match b {
+            Binder::Fact { says, at: None, .. } => {
+                HeaderEquation::of(says).filter(|e| e.name == name)
+            }
+            _ => None,
+        })
+    }
+
+    /// The function as what the equation says it is, `fun m : ℤ => ∑ j ∈
+    /// Finset.Icc 1 m, j`.
+    pub(super) fn value(&self) -> Printed {
+        super::terms::lambda(&self.letter, self.letter_ty.clone(), self.rule.clone())
+    }
+
+    /// Its proof of the function so given, `fun _ _ => rfl`.
+    pub(super) fn by_computing(&self) -> Printed {
+        let letters = match &self.guard {
+            Some(_) => vec!["_".to_string(), "_".to_string()],
+            None => vec!["_".to_string()],
+        };
+        let rfl = Printed::constant(
+            "rfl",
+            super::super::doc::Source::Core,
+            super::super::doc::LeanType::Prop,
+        );
+        super::super::tactics::bracket(Printed::of(
+            TermKind::Lambda {
+                letters,
+                body: Box::new(rfl),
+            },
+            super::super::doc::LeanType::Prop,
+        ))
+    }
+}
+
+/// A cited item's group and the one the citation gives it
+/// (`Proof::group_given`), by their page names.
+pub(super) struct GroupGiven {
+    pub(super) theirs: String,
+    pub(super) ours: String,
+}
+
+/// The member a claim "for all" is said of.
+pub(super) struct ClaimMember {
+    /// Its Lean letter, i.
+    pub(super) letter: String,
+    /// What puts it in a header function's domain.
+    pub(super) fact: Printed,
+}
+
+/// What a header function's equation asks of its argument.
+pub(super) struct HeaderGuard {
+    /// The equation's letter, the i of `∀ i, i ∈ Finset.Icc 1 n → g i = 1`.
+    pub(super) letter: String,
+    /// `i ∈ Finset.Icc 1 n`.
+    pub(super) says: Printed,
+}
+
+impl HeaderGuard {
+    /// Whether it asks that the argument be in a set, which `omega` does not
+    /// show, and not a bound, `0 < i`.
+    pub(super) fn is_member(&self) -> bool {
+        matches!(&super::terms::bare_term(&self.says).kind,
+            super::super::doc::TermKind::Infix { op, .. } if op.symbol == "∈")
+    }
+
+    /// What it asks of the letter `name`.
+    pub(super) fn at(&self, name: &str) -> Printed {
+        let arg = super::super::tactics::hyp(name);
+        self.says
+            .substituted(&BTreeMap::from([(self.letter.clone(), arg)]))
+    }
 }
 
 /// A define a step cites: its letter, the term it names, and the Lean name

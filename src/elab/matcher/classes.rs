@@ -24,13 +24,13 @@ pub(in crate::elab) struct WitnessFacts {
 fn unfolded_supplied(
     fact: &Node,
     by: &SuppliedBy,
-    meeting: &Option<Meeting>,
+    meeting: Option<&Meeting>,
 ) -> Supplied {
     Supplied {
         want: fact.clone(),
         by: by.clone(),
         at: None,
-        meeting: meeting.clone(),
+        meeting: meeting.cloned(),
         met_trees: None,
         narrowed: None,
         witnesses: Vec::new(),
@@ -528,7 +528,7 @@ impl<'a> Elaborator<'a> {
                             "the checker recorded a witness's domain as no fact",
                         ));
                     };
-                    members.push(unfolded_supplied(fact, by, meeting));
+                    members.push(unfolded_supplied(fact, by, meeting.as_deref()));
                     at = inner;
                 }
                 rest => {
@@ -539,7 +539,7 @@ impl<'a> Elaborator<'a> {
                                 "the checker recorded a \"there is\" inside the body beside other parts",
                             ));
                         };
-                        body.push(unfolded_supplied(fact, by, meeting));
+                        body.push(unfolded_supplied(fact, by, meeting.as_deref()));
                     }
                     break;
                 }
@@ -597,14 +597,14 @@ impl<'a> Elaborator<'a> {
         let mut shown: Vec<Supplied> = Vec::new();
         for w in &supplied.witnesses {
             at.insert(Symbol::of(&w.letter), w.value.clone());
-            shown.push(unfolded_supplied(&w.said, &w.member, &None));
+            shown.push(unfolded_supplied(&w.said, &w.member, None));
         }
         let mut body = &supplied.want;
         while library.exists.contains(&body.notation()) && body.children.len() == 3 {
             body = &body.children[2];
         }
         if !library.exists.contains(&body.notation()) {
-            shown.push(unfolded_supplied(body, &supplied.by, &None));
+            shown.push(unfolded_supplied(body, &supplied.by, None));
         }
         let wanted = self.to_term(wanted);
         let layers = self.layers_of(&wanted);

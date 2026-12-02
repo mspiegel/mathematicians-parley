@@ -279,9 +279,9 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Proofs/Wiedijk/Binomial/BinomialStep.lean",
         step: "32",
-        holds: "(have h := (Parley.Items.Stdlib.Sums.mun_sum_add",
+        holds: "by exact (Parley.Items.Stdlib.Sums.mun_sum_add (t := p) (u := q) (a := (0 : ℤ)) (b := m + 1)).symm",
         list: false,
-        why: "a calculation row citing an item's equation the route leaves to the closer: casts push_cast moves within each side, the same atoms, facing known: linear_combination, the casts of a compound term pushed in first (`ring_combination`)",
+        why: "a calculation row the record says the item's equation faces the other way, and nothing else apart: the item turned (`Cited::facings`)",
     },
     Site {
         file: "lean/Parley/Proofs/Hammack/SumOfCubes/SumOfCubes.lean",

@@ -122,6 +122,9 @@ pub enum SaidFrom {
         sentence: usize,
         part: Option<usize>,
     },
+    /// A part of a sentence joined by "and" that is a "for all", read at a
+    /// block's letter.
+    PartAtLetter { sentence: usize, part: usize },
     /// What a membership, a range or a function's type the sentence says
     /// implies.
     Implied(usize),
@@ -676,9 +679,9 @@ impl<'a> Known<'a> {
                 for (j, part) in parts.iter().enumerate() {
                     for at in self.at_block_letters(stated, slice::from_ref(part), None)
                     {
-                        let from = SaidFrom::AtLetter {
+                        let from = SaidFrom::PartAtLetter {
                             sentence: i,
-                            part: Some(j),
+                            part: j,
                         };
                         self.say_of(&at, i, from, &mut written);
                     }
@@ -726,10 +729,12 @@ impl<'a> Known<'a> {
         if parts.len() > 1 {
             for (j, part) in parts.into_iter().enumerate() {
                 let tag = match from {
-                    SaidFrom::AtLetter { .. } => SaidFrom::AtLetter {
-                        sentence: i,
-                        part: Some(j),
-                    },
+                    SaidFrom::AtLetter { .. } | SaidFrom::PartAtLetter { .. } => {
+                        SaidFrom::AtLetter {
+                            sentence: i,
+                            part: Some(j),
+                        }
+                    }
                     _ => SaidFrom::Part {
                         sentence: i,
                         part: j,
@@ -898,7 +903,9 @@ impl<'a> Known<'a> {
                             sentence: Some(k),
                             part: None,
                             written: m.clone(),
+                            at_letter: false,
                             implied: None,
+                            implying: None,
                             pair: None,
                         },
                         member: m,

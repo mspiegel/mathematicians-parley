@@ -89,9 +89,9 @@ theorem lhopital (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a b : Set �
       -- 10.3.4. instantiate x := ξ in line 10.2, from 10.3.1, 10.3.2, 10.3.3
       have s10_3_4 : abs (q ξ - L) < ε := by exact (s10_2b ξ s10_3_1a ⟨s10_3_3.2, s10_3_2⟩)
       -- 10.3.5. D1, from 10.3.1
-      have s10_3_5 : q ξ = (deriv f) ξ / (deriv g) ξ := by simp (disch := omega) only [hD1]
+      have s10_3_5 : q ξ = (deriv f) ξ / (deriv g) ξ := by simp (disch := omega) only [hD1 _ s10_3_1a]
       -- 10.3.6. D2, from K2
-      have s10_3_6 : r x = f x / g x := by simp (disch := omega) only [hD2]
+      have s10_3_6 : r x = f x / g x := by simp (disch := omega) only [hD2 _ hK2]
       -- 10.3.7. calculation
       have s10_3_7 : r x = q ξ := by
         calc r x = f x / g x := s10_3_6

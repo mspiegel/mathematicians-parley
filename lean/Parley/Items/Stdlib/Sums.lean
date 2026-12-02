@@ -177,18 +177,6 @@ theorem mun_range_difference (a : ℤ) (n : ℤ) (k : ℤ) (h3 : k ∈ Finset.Ic
     0 ≤ n - k :=
   LeanBridges.Sums.range_difference a n k h3
 
-theorem mun_range_integer (a : ℤ) (b : ℤ) (k : ℤ) (h3 : k ∈ Finset.Icc a b) :
-    True :=
-  by simp_all
-
-theorem mun_range_nat0 (n : ℤ) (k : ℤ) (h2 : k ∈ Finset.Icc (0 : ℤ) n) :
-    0 ≤ k :=
-  (Finset.mem_Icc.mp h2).1
-
-theorem mun_range_nat (n : ℤ) (k : ℤ) (h2 : k ∈ Finset.Icc (1 : ℤ) n) :
-    0 < k :=
-  by (aesop)
-
 theorem def_range (k : ℤ) (n : ℤ) :
     k ∈ Finset.Icc (1 : ℤ) n ↔ 0 < k ∧ k ≤ n :=
   by rw [Finset.mem_Icc]; omega

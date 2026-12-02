@@ -1,10 +1,7 @@
 module
 
-public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
-public import Mathlib.Data.Int.Order.Basic
-public import Mathlib.Data.Set.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
@@ -15,17 +12,17 @@ public import Mathlib.Tactic.NormNum.Ineq
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
-public import Parley.Items.Stdlib.Sums
 
-/-! Written from tests/stdlib/sums.proof by parley build lean. -/
+/-! Written from tests/elaborator/a-define-read-over-another-letter.proof by parley build lean. -/
 
 public section
 
-namespace Parley.Tests.Stdlib.Sums.RangeNat
+namespace Parley.Tests.Elaborator.ADefineReadOverAnotherLetter.TermsOverK
 
-theorem range_nat (n : ℤ) (k : ℤ) (hH2 : k ∈ Finset.Icc (1 : ℤ) n) :
-    0 < k := by
-  -- 1. mun:sums-range-nat, from H2
-  exact (Parley.Items.Stdlib.Sums.mun_range_nat (n := n) (k := k) hH2)
+theorem terms_over_k (m : ℤ) (hH1 : 0 < m) :
+    True := by
+  -- the theorem. proof
+  -- what this block shows, Lean's types give
+  exact trivial
 
-end Parley.Tests.Stdlib.Sums.RangeNat
+end Parley.Tests.Elaborator.ADefineReadOverAnotherLetter.TermsOverK

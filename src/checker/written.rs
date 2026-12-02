@@ -92,16 +92,15 @@ pub fn record_graphs(records: &[Record]) -> IndexMap<String, GraphLetters> {
 /// writes there, those inside what lines give together among them.
 fn supplied_written(by: &mut super::record::SuppliedBy, out: &impl Fn(&Node) -> Node) {
     match by {
-        SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at) => {
-            at.written = out(&at.written)
-        }
+        SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at) => at.write_out(out),
         SuppliedBy::Through { carrier, member } => {
             supplied_written(carrier, out);
             supplied_written(member, out);
         }
         SuppliedBy::Parts(parts) => {
             for p in parts {
-                supplied_written(p, out);
+                p.fact = out(&p.fact);
+                supplied_written(&mut p.by, out);
             }
         }
         // The declared type, or the line saying the values, stands on a
@@ -115,8 +114,7 @@ fn supplied_written(by: &mut super::record::SuppliedBy, out: &impl Fn(&Node) -> 
                 supplied_written(&mut part.by, out);
             }
         }
-        SuppliedBy::Requires { .. }
-        | SuppliedBy::Bound { .. }
+        SuppliedBy::Bound { .. }
         | SuppliedBy::Identity(_)
         | SuppliedBy::Pointwise(_)
         | SuppliedBy::Unstated => {}
@@ -316,17 +314,24 @@ pub fn written_out(
         .values_mut()
         .flatten()
         .map(|w| &mut w.at);
+    let restated_sentences = written
+        .restated_sentences
+        .values_mut()
+        .flatten()
+        .flatten()
+        .filter_map(|r| r.at_mut());
     for at in written
         .link_places
         .values_mut()
         .chain(written.restated.values_mut().filter_map(|r| r.at_mut()))
+        .chain(restated_sentences)
         .chain(chained)
         .chain(ordered)
         .chain(antisymmetric)
         .chain(joined)
         .chain(joined_wholes)
     {
-        at.written = out(&at.written);
+        at.write_out(&out);
     }
     for part in written.joined_claim.values_mut().flatten() {
         *part = out(part);
@@ -337,7 +342,7 @@ pub fn written_out(
         }
     }
     for i in written.instantiated.values_mut() {
-        i.at.written = out(&i.at.written);
+        i.at.write_out(&out);
         for g in &mut i.guards {
             g.written = out(&g.written);
         }
@@ -354,23 +359,23 @@ pub fn written_out(
         }
     }
     for c in written.contradicted.values_mut() {
-        c.at.written = out(&c.at.written);
+        c.at.write_out(&out);
     }
     for c in written.cases_from.values_mut() {
-        c.at.written = out(&c.at.written);
+        c.at.write_out(&out);
     }
     for at in written
         .introduced_at
         .iter_mut()
         .flat_map(|m| m.values_mut())
     {
-        at.written = out(&at.written);
+        at.write_out(&out);
     }
     for p in written.obtained_parts.values_mut().flatten() {
         p.owed_written = out(&p.owed_written);
     }
     for at in written.obtained_from.values_mut() {
-        at.written = out(&at.written);
+        at.write_out(&out);
     }
     // A substitution's places are paths into what it is put into, which
     // writing a define out moves, s(n + (j + 1)) becoming a sum over its
@@ -403,10 +408,10 @@ pub fn written_out(
         s.start = start;
         s.put = put;
         if let Some(from) = &mut s.from {
-            from.written = out(&from.written);
+            from.write_out(&out);
         }
         if let super::record::SubstitutedInto::Line(at) = &mut s.into {
-            at.written = out(&at.written);
+            at.write_out(&out);
         }
         true
     };
@@ -478,7 +483,7 @@ pub fn written_out(
     // counts a set only with deg written out.
     written.claim_finite = super::claim_finite_of(thm, &written, ctx);
     written.joined_finite = super::joined_finite_of(thm, &written, ctx);
-    written.part_bounds = super::part_bounds_of(thm, &written, ctx);
+    written.part_bounds = super::part_bounds_of(thm, &written, ctx, &checked.grammar);
     written.statement_written = super::statement_written_of(&written, &checked.grammar);
     written.statement_part_bounds = super::statement_part_bounds_of(thm, &written, ctx);
     written.step_bounds = super::step_bounds_of(thm, &written, ctx);

@@ -69,6 +69,11 @@ pub enum StatedAt {
     /// page never writes (`with_sethoods`). A citation meets it with the
     /// citing statement's own fact of the letter it gives.
     Sethood(String),
+    /// That the letter of this page name is at least 0, which a hypothesis
+    /// says of its square root without writing it
+    /// (`CheckedTheorem::statement_roots`). A citation meets it with why what
+    /// it gives the letter is at least 0.
+    Root(String),
 }
 
 impl Binder {
@@ -88,9 +93,21 @@ impl Binder {
             },
             Binder::Letter { ty, .. } => Doc::Typed {
                 text: self.lean(),
+                sample: self.sample().lean(),
                 ty: Some(ty.lean_type()),
             },
         }
+    }
+
+    /// The binder with its letter named as a sample names one.
+    fn sample(&self) -> Binder {
+        let mut out = self.clone();
+        match &mut out {
+            Binder::Letter { name, .. } | Binder::Fact { name, .. } => {
+                *name = super::doc::term::SAMPLE_LETTER.to_string();
+            }
+        }
+        out
     }
 
     pub fn lean(&self) -> String {
@@ -431,7 +448,11 @@ pub fn things_binder(
             text.push_str(&format!(" [{} {n}]", super::expr::ZF_SETS));
         }
     }
-    Some(super::doc::file::Binder::Typed { text, ty: None })
+    Some(super::doc::file::Binder::Typed {
+        sample: text.clone(),
+        text,
+        ty: None,
+    })
 }
 
 /// That a thing is one of ZF's sets, `LeanBridges.ZF.IsSet X`.

@@ -3,6 +3,7 @@
 use std::cmp::Reverse;
 
 use parley::corpus::Step;
+use parley::notations::NUMERAL;
 use parley::sorts;
 
 use super::*;
@@ -705,6 +706,19 @@ pub(super) fn naming_follows(
                         }
                     }
                 }
+                // A substitution putting 0 or 1 for a term leaves an identity
+                // element beside what it stood by, and dropping it asks that
+                // what is left is a number (`SYNTAX.md`), which a substitute,
+                // citing no define, cannot say of the name.
+                Method::Substitute
+                    if step.just.refs.iter().any(|r| {
+                        scope.get(r).is_some_and(|line| {
+                            puts_identity_beside(ctx, thm, step, part, line.text())
+                        })
+                    }) =>
+                {
+                    return None;
+                }
                 Method::Substitute
                 | Method::Join
                 | Method::Restate
@@ -730,6 +744,54 @@ pub(super) fn naming_follows(
         }
     }
     Some(cite)
+}
+
+/// Whether the equation `step` of `thm` writes to substitute puts 0 or 1 for
+/// a term that `line`, what a line it cites says, writes beside `part`, as
+/// the other side of an operation: C(m + 1, −1) of `C(m + 1, −1) + Σ …`.
+fn puts_identity_beside(
+    ctx: &Context,
+    thm: &Theorem,
+    step: &Step,
+    part: &Part,
+    line: &str,
+) -> bool {
+    let Some(equation) = &step.just.equation else {
+        return false;
+    };
+    let sorts = sorts_in_scope(
+        thm,
+        Env {
+            g: &ctx.g,
+            scopes: &ctx.corpus.scopes,
+        },
+    );
+    let read = equation
+        .formula()
+        .and_then(|sentence| sentence.read(&ctx.g, &sorts));
+    let tree = read.unwrap_or_else(|p| panic!("step {}: {p}", step.number));
+    let identity = |side: &Node| {
+        side.notation() == NUMERAL && matches!(side.text.as_str(), "0" | "1")
+    };
+    let put: Vec<String> = match tree.children.as_slice() {
+        [left, right] if identity(right) => vec![ctx.g.print(left)],
+        [left, right] if identity(left) => vec![ctx.g.print(right)],
+        _ => return false,
+    };
+    sentences(line).iter().any(|sentence| {
+        let read = read_one(sentence, &ctx.g, &sorts);
+        let tree = read.unwrap_or_else(|p| panic!("step {}: {p}", step.number));
+        let beside = |one: &Node, other: &Node| {
+            put.contains(&ctx.g.print(one))
+                && other
+                    .written(sentence)
+                    .is_some_and(|w| w.trim() == part.text)
+        };
+        tree.walk().iter().any(|n| match n.children.as_slice() {
+            [a, b] => beside(a, b) || beside(b, a),
+            _ => false,
+        })
+    })
 }
 
 /// A letter for the name of a part that nothing in reach writes: a capital

@@ -1332,6 +1332,7 @@ pub fn declaration(
         .iter()
         .map(|g| Doc::Typed {
             text: g.binders(),
+            sample: g.binders(),
             ty: None,
         })
         .collect();

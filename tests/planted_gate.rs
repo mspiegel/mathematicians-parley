@@ -285,7 +285,7 @@ fn cases() -> Vec<Case> {
             file: "corpus/stdlib/sets.records",
             old: "  lean-proof  Set.union_self Y\n",
             new: "  lean-proof  not yet implemented\n",
-            expect: "the Lean build cannot write this, which the checker accepts: ",
+            expect: "the Lean build cannot write these, which the checker accepts:",
         },
         Case {
             name: "a broken tactic in a Lean file",

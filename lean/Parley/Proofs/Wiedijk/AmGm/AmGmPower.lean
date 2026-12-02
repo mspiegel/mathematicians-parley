@@ -155,7 +155,7 @@ theorem am_gm_power (n : ℤ) (hH1 : 0 < n) (a : ℤ → ℝ) (hH3 : ∀ k : ℤ
           calc A ^ j.toNat * x = A ^ j.toNat * A * (1 + (r - 1) * ((j : ℝ) + 1)) := by linear_combination (-(A ^ j.toNat)) * s1_19_8
             _ ≤ A ^ j.toNat * A * r ^ (j + 1).toNat := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := 1 + (r - 1) * ((j : ℝ) + 1)) (y := r ^ (j + 1).toNat) (c := A ^ j.toNat * A) s1_19_4 s1_19_6)
             _ = A ^ (j + 1).toNat * r ^ (j + 1).toNat := congrArg (fun t : ℝ => t * r ^ (j + 1).toNat) s1_19_9.symm
-            _ = (A * r) ^ (j + 1).toNat := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_of_product (a := A) (b := r) (n := j + 1) (add_nonneg (le_of_lt (lt_of_lt_of_le zero_lt_one hK1)) (by norm_num))).symm; simp (disch := omega) only [Int.toNat_add, Int.toNat_mul, Int.reduceToNat] at h ⊢; linear_combination h)
+            _ = (A * r) ^ (j + 1).toNat := by exact (Parley.Items.Stdlib.Numbers.mun_power_of_product (a := A) (b := r) (n := j + 1) (add_nonneg (le_of_lt (lt_of_lt_of_le zero_lt_one hK1)) (by norm_num))).symm
             _ = B ^ (j + 1).toNat := congrArg (fun t : ℝ => t ^ (j + 1).toNat) s1_19_7
         · skip
           -- 1.19.11. substitute 0 = A (C4)

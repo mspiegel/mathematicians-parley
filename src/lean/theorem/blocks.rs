@@ -9,14 +9,41 @@ use super::super::templates::Num;
 use super::*;
 use crate::checker::record::{Block, ObtainedPart};
 use crate::corpus::Opener;
+use crate::formula::page;
 use crate::formula::symbol::Symbol;
 use crate::matching;
 use crate::matching::Binding;
 use crate::notations::{
-    FOR_ALL, FUNCTION_TYPE, INTEGER_RANGE, MEMBERSHIP, POWERSET, SUBSET, THERE_IS,
-    THERE_IS_SOME,
+    FOR_ALL, FUNCTION_TYPE, INTEGER_RANGE, LOGICAL_NOT, MEMBERSHIP, POWERSET, SUBSET,
+    THERE_IS, THERE_IS_SOME,
 };
 use crate::sorts::introduction::{Form, Introduction};
+
+/// `says`, which writes the page's `node` turned, turned back, where the
+/// whole of it is what is turned: an equation, or the one a "not" denies.
+/// None where `turns` are inside it.
+fn turned_whole(says: Printed, node: &Node, turns: &[Vec<usize>]) -> Option<Printed> {
+    let whole = match node.notation() {
+        LOGICAL_NOT => vec![0],
+        _ => Vec::new(),
+    };
+    (turns == [whole]).then(|| forms::turned_statement(&says))
+}
+
+/// Those of `turns` in the `case`-th of `cases` assumptions, each from that
+/// assumption's top, where `turns` are places in the assumptions joined by
+/// "or" from the left, (a ∨ b) ∨ c (`page::disjoined`).
+fn turned_in_case(turns: &[Vec<usize>], case: usize, cases: usize) -> Vec<Vec<usize>> {
+    let mut at = vec![0; cases - 1 - case];
+    if case > 0 {
+        at.push(1);
+    }
+    turns
+        .iter()
+        .filter_map(|turn| turn.strip_prefix(at.as_slice()))
+        .map(<[usize]>::to_vec)
+        .collect()
+}
 
 impl<'a> Proof<'a> {
     pub(super) fn obtain(&mut self, i: usize, depth: usize) -> Route<()> {
@@ -238,6 +265,20 @@ impl<'a> Proof<'a> {
                                 || !p.meeting.identities.is_empty()
                         })
                 });
+                // That meeting, of a sentence that is one part.
+                let whole_met = at.and_then(|((place, _, _), _)| {
+                    let found: Vec<&ObtainedPart> = self
+                        .rec
+                        .obtained_parts
+                        .get(&step.just.line)?
+                        .iter()
+                        .filter(|p| p.sentence == *place)
+                        .collect();
+                    match found.as_slice() {
+                        [one] => Some(&one.meeting),
+                        _ => None,
+                    }
+                });
                 let lean = match &owed {
                     Some(stated) => Some(stated.clone()),
                     None => self.writer.formula(part).built(),
@@ -260,6 +301,9 @@ impl<'a> Proof<'a> {
                             says,
                             from: as_obtained,
                             lean,
+                            turns: whole_met.map_or(Vec::new(), |m| m.turns.clone()),
+                            turned_alone: whole_met
+                                .is_some_and(super::citing::turned_alone),
                         });
                     }
                     _ => {
@@ -283,11 +327,28 @@ impl<'a> Proof<'a> {
             Self::step_spot(step),
         );
         for r in restated {
-            let Some(proved) = self.proof_meeting(
-                super::super::tactics::hyp(&r.from),
-                &r.lean,
-                &r.says,
-            ) else {
+            let from = super::super::tactics::hyp(&r.from);
+            let direct = self.proof_meeting(from.clone(), &r.lean, &r.says);
+            // A part turned that the two as they stand do not meet by: turned
+            // first, and met as one facing the page's; or, turned and nothing
+            // else, taken in the forms Lean has it in.
+            let turned_lean = forms::turned_statement_at(&r.lean, &r.turns);
+            let turned = match (direct.is_none(), r.turns.is_empty()) {
+                (true, false) => super::terms::turned_at(from, &r.lean, &r.turns),
+                _ => None,
+            };
+            let proved = direct
+                .or_else(|| self.proof_meeting(turned.clone()?, &turned_lean, &r.says));
+            if let (None, Some(term), true) = (&proved, &turned, r.turned_alone) {
+                let named = Tactic::Name {
+                    name: r.name.clone(),
+                    term: term.clone(),
+                };
+                self.push_at(depth, named, step.line, Self::step_spot(step));
+                as_stated.push((r.name, turned_lean));
+                continue;
+            }
+            let Some(proved) = proved else {
                 return Route::no(format!(
                     "an obtain whose part Lean states as {}, and the page as {}",
                     r.lean.text(),
@@ -611,7 +672,9 @@ impl<'a> Proof<'a> {
                 // case a part of an "or" read from the right.
                 let mut names = labels.iter();
                 let pattern = or_pattern(&said.node, &mut names);
-                let line = if disjuncts(&said.node) == labels.len() {
+                let as_grouped = disjuncts(&said.node) == labels.len();
+                let turns = split.meeting.turns.clone();
+                let line = if as_grouped {
                     Tactic::Rcases {
                         from: source.clone(),
                         pattern,
@@ -650,7 +713,7 @@ impl<'a> Proof<'a> {
                     }
                 };
                 self.push_at(depth + 1, line, step.line, spot.clone());
-                for (part, label) in parts.iter().zip(&labels) {
+                for (k, (part, label)) in parts.iter().zip(&labels).enumerate() {
                     // Each case starts from the letters as the block found
                     // them: a letter one case lets is none of the next's.
                     self.writer.letters = kept.clone();
@@ -690,6 +753,24 @@ impl<'a> Proof<'a> {
                         step.line,
                         spot.clone(),
                     );
+                    // What `rcases` gives is the "or"'s part, and the case's
+                    // own where the "or" was first restated as the cases
+                    // say it.
+                    let opener = step.openers.iter().find(|o| o.part == *part);
+                    if let (Some(o), true) = (opener, as_grouped) {
+                        let nodes: Vec<Node> = o
+                            .body(&self.thm.path)
+                            .sentences()
+                            .iter()
+                            .filter_map(|s| self.rec.page.get(s).cloned())
+                            .collect();
+                        let turns = turned_in_case(&turns, k, labels.len());
+                        if let Route::Declined(d) =
+                            self.as_the_page_assumes(o, &nodes, &turns, depth + 2)
+                        {
+                            return Route::Declined(d);
+                        }
+                    }
                     // The lines after the case's `by` line open its method's
                     // block: a supposition, or a proof block's lets.
                     let inner: Vec<Opener> =
@@ -1517,7 +1598,16 @@ impl<'a> Proof<'a> {
                     // says what the goal the part opens assumes there, as
                     // Lean states it (`assumed_here`).
                     let n = nodes.len();
-                    let side = self.assumed_here().filter(|_| n == 1);
+                    let turns = self.assumed_turned(step, o);
+                    let given = self.assumed_here().filter(|_| n == 1);
+                    // Turned, it says what the restating of it says.
+                    let side = match (turns.as_slice(), nodes.as_slice()) {
+                        ([], _) => given.clone(),
+                        (_, [node]) => {
+                            given.clone().and_then(|g| turned_whole(g, node, &turns))
+                        }
+                        _ => None,
+                    };
                     let said = nodes
                         .iter()
                         .enumerate()
@@ -1534,6 +1624,11 @@ impl<'a> Proof<'a> {
                         .collect();
                     self.store(o.label.clone(), said);
                     self.intro(depth, vec![label.clone()], o.line, &spot);
+                    if let Route::Declined(d) =
+                        self.as_the_page_assumes(o, &nodes, &turns, depth)
+                    {
+                        return Route::Declined(d);
+                    }
                 }
                 Intro::Suppose => {
                     let Some(node) = nodes.first() else {
@@ -1556,6 +1651,64 @@ impl<'a> Proof<'a> {
                 }
             }
         }
+        Route::Built(())
+    }
+
+    /// The places an `assume` line's equations stand turned beside what Lean
+    /// gives for it: what a direction of the step's "↔" starts from
+    /// (`assumed_met`), and otherwise what a block's claim supposes there
+    /// (`opener_met`).
+    fn assumed_turned(&self, step: &Step, o: &Opener) -> Vec<Vec<usize>> {
+        let direction = match o.part {
+            Some(part) if step.just.head.is(Method::BothDirections) && !o.after_by => {
+                self.rec
+                    .assumed_met
+                    .get(&step.line)
+                    .and_then(|m| m.get(part))
+            }
+            _ => self.rec.opener_met.get(&o.line),
+        };
+        direction.map_or_else(Vec::new, |met| met.turns.clone())
+    }
+
+    /// The hypothesis an `assume` line or a case names, restated as the page
+    /// writes it where Lean gives it with the equations at `turns` the other
+    /// way round: `have hC1 := hC1.symm` of a case that assumes A = X of an
+    /// "or" saying X = A, in the forms Lean gives the two. `nodes` are the
+    /// line's sentences.
+    fn as_the_page_assumes(
+        &mut self,
+        o: &Opener,
+        nodes: &[Node],
+        turns: &[Vec<usize>],
+        depth: usize,
+    ) -> Route<()> {
+        if turns.is_empty() {
+            return Route::Built(());
+        }
+        let Some(node) = page::conjoined(self.writer.grammar, nodes.to_vec()) else {
+            return Route::no("an assumption the checker did not read");
+        };
+        let name = line_name(&o.label);
+        // Whether the whole of a sentence is a denied equation is all its
+        // statement is asked; what it says, Lean has of the hypothesis.
+        let says = match nodes {
+            [one] => match self.writer.formula(one) {
+                Route::Built(s) => s,
+                Route::Declined(d) => return Route::Declined(d),
+            },
+            _ => Printed::truth(),
+        };
+        let Some(proof) =
+            super::reasons::turned_as_met(t::hyp(&name), &says, &node, turns)
+        else {
+            return Route::no(format!(
+                "the assumption {}, turned where no lemma turns it",
+                self.writer.grammar.print(&node)
+            ));
+        };
+        let restated = Tactic::Name { name, term: proof };
+        self.push_at(depth, restated, o.line, Spot::Statement);
         Route::Built(())
     }
 

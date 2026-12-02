@@ -1,0 +1,32 @@
+import mundane theorem    stdlib/sets/in-union-left
+
+theorem a-lemma-with-an-unused-map
+  note        f and B are let and never used: a citation gives them no
+              value, and the claim does not tell Lean the type of f's values.
+  let A be a set                                                      (H1)
+  let B be a set                                                      (H2)
+  let f : A → B                                                       (H3)
+  let W ⊆ A                                                           (H4)
+  let X ⊆ A                                                           (H5)
+  then For all t ∈ W, t ∈ W ∪ X.
+
+1.  For all t ∈ W, t ∈ W ∪ X.
+    proof
+    let t ∈ W                                                         (K1)
+
+    1.1.  t ∈ W ∪ X
+          mun:in-union-left Y := W, Z := X, from K1
+
+theorem citing-it-giving-no-map
+  note        The citation gives f no value. Lean is given the identity map,
+              into all of A's type, which is a map of the item's type where
+              the map goes into a set given no value.
+  let A be a set                                                      (H1)
+  let B be a set                                                      (H2)
+  let f : A → B                                                       (H3)
+  let W ⊆ A                                                           (H4)
+  let X ⊆ A                                                           (H5)
+  then For all t ∈ W, t ∈ W ∪ X.
+
+1.  For all t ∈ W, t ∈ W ∪ X.
+    thm:a-lemma-with-an-unused-map, from H4, H5

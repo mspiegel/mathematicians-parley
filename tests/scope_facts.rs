@@ -8,7 +8,7 @@ use parley::checker::record::CheckedTheorem;
 use parley::checker::{checked_where, CheckedCorpus};
 use parley::citing::bounds::SaidBounds;
 use parley::citing::finite;
-use parley::source::Disk;
+use parley::source::{Disk, Overlay};
 
 const PRODUCT_CONSTANT: &str = "stdlib/sums/product-constant";
 const BOUND_BY_ALGEBRA: &str =
@@ -326,6 +326,61 @@ fn the_defines_a_step_reads_are_in_the_order_they_are_written() {
         defines_read_at(&read, CUBIC, "12.3.5.1"),
         Some(vec!["ω₁".to_string(), "y".to_string(), "v".to_string()])
     );
+}
+
+/// What the checker records the hypotheses of a theorem say of a root's
+/// number, the theorem's header being `lines`.
+fn roots_of(lines: &str) -> Vec<String> {
+    const PAGE: &str = "tests/elaborator/a-root.proof";
+    const NAME: &str = "tests/elaborator/a-root/a-root";
+    let disk = Disk::new(Path::new(env!("CARGO_MANIFEST_DIR")).to_path_buf());
+    let mut tree = Overlay::new(&disk);
+    let page = format!(
+        "theorem a-root\n  let A ∈ ℝ    (H1)\n  let B ∈ ℝ    (H2)\n{lines}  then B = B\n\n1.  B = B\n    algebra\n"
+    );
+    tree.write(PAGE, page.into_bytes());
+    let read = match checked_where(&tree, |n| n == NAME) {
+        Ok(read) => read,
+        Err(said) => panic!("the page does not read:\n{}", said.complained),
+    };
+    read.theorems[NAME]
+        .statement_roots
+        .iter()
+        .map(|n| read.grammar.print(n))
+        .collect()
+}
+
+#[test]
+fn an_order_of_a_root_says_its_number_is_at_least_zero() {
+    assert_eq!(roots_of("  assume √A ≥ 0    (H3)\n"), ["A ≥ 0"]);
+    assert_eq!(roots_of("  assume B < √A    (H3)\n"), ["A ≥ 0"]);
+    // As a part of an "and", and once however often it is said.
+    let both = "  assume A = B and √A ≥ 0    (H3)\n  assume √A < 2    (H4)\n";
+    assert_eq!(roots_of(both), ["A ≥ 0"]);
+}
+
+#[test]
+fn an_order_of_a_root_that_is_only_mentioned_says_nothing() {
+    let none: [String; 0] = [];
+    for line in [
+        "A < B ↔ √A < √B",
+        "if √A ≥ 0 then A = B",
+        "not (√A ≥ 0)",
+        "A = B or √A ≥ 0",
+        // Real, and of no order: the root is written as it is.
+        "√A ∈ ℝ",
+        // A longer term may be real of a root that is not.
+        "√A + B ≥ 0",
+    ] {
+        assert_eq!(
+            roots_of(&format!("  assume {line}    (H3)\n")),
+            none,
+            "{line}"
+        );
+    }
+    // A number a line bounds needs no root to say it.
+    let bounded = "  assume A ≥ 0    (H3)\n  assume √A < 2    (H4)\n";
+    assert_eq!(roots_of(bounded), none);
 }
 
 #[test]

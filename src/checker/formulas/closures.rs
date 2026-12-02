@@ -1066,9 +1066,11 @@ pub fn link_places(thm: &Theorem, library: &Library, known: &Known) -> LinkPlace
                 )
             });
             if let Some(at) = placed {
-                // How the line as written met the link, where not as written.
-                if let Some(met) = known
-                    .alike_how(&reading.said, &at.written)
+                // How the line as written met the link as written, where not
+                // as written: a define the step cites is read into neither.
+                if let Some(met) = link
+                    .claim(known)
+                    .and_then(|claim| known.alike_how(&claim, &at.written))
                     .filter(|m| !m.as_written())
                 {
                     out.meetings.insert(link.line.line, met);
