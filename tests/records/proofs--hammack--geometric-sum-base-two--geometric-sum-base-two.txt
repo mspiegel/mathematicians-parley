@@ -3,13 +3,169 @@ block of 1: 1.1, 1.2, 1.3, 1.4
   part 0 owes S(0) = 2^(0 + 1) − 1
   part 1 owes S(k + 1) = 2^(k + 1 + 1) − 1
 step 1.3 cites stdlib/numbers/exponent-step group 0; a := 2, m := k + 1; concludes 0 AsWritten; from no line; supplied by 1.1 walked Numeral, 2.1 walked Built([Letter, Numeral]); letters a cc from cn, m cn0 from cn0; facing straight; met as written
-requires line on line 21 cites stdlib/sums/sum-single group 0; a := 0, t := property-of(2^j); concludes 0 AsWritten; from no line; supplied by 1.1 walked Numeral, 2.1 unstated; letters a cz from cn0, t none from none; facing straight; met renamed
-requires line on line 31 cites stdlib/sums/sum-extended group 0; a := 0, n := k, t := property-of(2^j); concludes 0 AsWritten; from no line; supplied by 1.1 walked Numeral, 2.1 once K sentence 0 implied by WiderSystem, 3.1 requires 1, 4.1 unstated; letters a cz from cn0, n cz from cn0, t none from none; facing straight; met renamed
+requires line on line 21 cites stdlib/sums/sum-single group 0; a := 0, t := property-of(2^j); concludes 0 AsWritten; from no line; supplied by 1.1 walked Numeral, 2.1 pointwise 2^j at j in {0, …, 0} in R; letters a cz from cn0, t none from none; facing straight; met renamed
+requires line on line 31 cites stdlib/sums/sum-extended group 0; a := 0, n := k, t := property-of(2^j); concludes 0 AsWritten; from no line; supplied by 1.1 walked Numeral, 2.1 once K sentence 0 implied by WiderSystem, 3.1 requires line 1 of step 1.2 sentence 0 met respelled, 4.1 pointwise 2^j at j in {0, …, k + 1} in R; letters a cz from cn0, n cz from cn0, t none from none; facing straight; met renamed
 step 2 says once Σ(k = 0 to n) 2^k is a number
 a row of step 2 instantiates 1 sentence 0, conditions taken off [], guards [k by once H1 sentence 0 implied by WiderSystem]
 a row of step 1.4 links from 1.2 sentence 0
 requires line 1 of step 1.2 restates K sentence 0 implied by SystemFact { lemma: "nn0ge0" }
 a row of step 1.4 links facing straight
+step 1 has its define's argument in the domain by the claim's member, of ℕ₀
+step 1.1 has its define's argument in the domain by walked Numeral
+step 1.1 has its define's argument in the domain by walked Numeral
+a row of step 1.1 has its map's argument in the domain by the claim's member, of {0, …, 0}
+step 1.2 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 1.2 has its define's argument in the domain by its introduction, K sentence 0
+step 1.2 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 1.2 has its define's argument in the domain by its introduction, K sentence 0
+a row of step 1.2 has its map's argument in the domain by the claim's member, of {0, …, k + 1}
+step 1.4 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 1.4 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 1.4 has its define's argument in the domain by its introduction, K sentence 0
+step 1.4 has its define's argument in the domain by its introduction, K sentence 0
+step 1.4 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 1.4 has its define's argument in the domain by its introduction, K sentence 0
+a row of step 1.4 has its define's argument in the domain by its introduction, K sentence 0
+a row of step 1.4 has its define's argument in the domain by its introduction, K sentence 0
+step 2 has its define's argument in the domain by its introduction, H1 sentence 0 implied by WiderSystem
+a row of step 2 has its define's argument in the domain by its introduction, H1 sentence 0 implied by WiderSystem
+step 1 has letters n at H1 sentence 0
+step 1.2 has letters n at H1 sentence 0, k at K sentence 0
+step 2 has letters n at H1 sentence 0
+a row of step 1.4 is the sum of nothing, reading 0
+step 1 holds 2^(k + 1) in cc a power [2 in cc walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+step 1 holds 2^(k + 1) in cn a power [2 in cn walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+step 1 holds 2^(k + 1) in cn0 a power [2 in cn0 walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+step 1 holds 2^(k + 1) in cq a power [2 in cq walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+step 1 holds 2^(k + 1) in cr a power [2 in cr walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+step 1 holds 2^(k + 1) in cz a power [2 in cz walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+step 1 holds k in cc stated
+step 1 holds k in cn0 stated
+step 1 holds k in cq stated
+step 1 holds k in cr stated
+step 1 holds k in cz stated
+step 1.1 holds 2^1 in cc a power [2 in cc walked Numeral; 1 in cn0 walked Numeral]
+step 1.1 holds 2^1 in cn a power [2 in cn walked Numeral; 1 in cn0 walked Numeral]
+step 1.1 holds 2^1 in cn0 a power [2 in cn0 walked Numeral; 1 in cn0 walked Numeral]
+step 1.1 holds 2^1 in cq a power [2 in cq walked Numeral; 1 in cn0 walked Numeral]
+step 1.1 holds 2^1 in cr a power [2 in cr walked Numeral; 1 in cn0 walked Numeral]
+step 1.1 holds 2^1 in cz a power [2 in cz walked Numeral; 1 in cn0 walked Numeral]
+step 1.1 holds Σ(j = 0 to 0) 2^j in cc summed [2^j in cc walked Built([Numeral])]
+step 1.1 holds Σ(j = 0 to 0) 2^j in cr summed [2^j in cr walked Built([Numeral])]
+a row of step 1.1 holds 2^0 in cc a power [2 in cc walked Numeral; 0 in cn0 walked Numeral]
+a row of step 1.1 holds 2^0 in cn a power [2 in cn walked Numeral; 0 in cn0 walked Numeral]
+a row of step 1.1 holds 2^0 in cn0 a power [2 in cn0 walked Numeral; 0 in cn0 walked Numeral]
+a row of step 1.1 holds 2^0 in cq a power [2 in cq walked Numeral; 0 in cn0 walked Numeral]
+a row of step 1.1 holds 2^0 in cr a power [2 in cr walked Numeral; 0 in cn0 walked Numeral]
+a row of step 1.1 holds 2^0 in cz a power [2 in cz walked Numeral; 0 in cn0 walked Numeral]
+a row of step 1.1 holds Σ(j = 0 to 0) 2^j in cc summed [2^j in cc walked Built([Numeral])]
+a row of step 1.1 holds Σ(j = 0 to 0) 2^j in cr summed [2^j in cr walked Built([Numeral])]
+step 1.2 holds 2^(k + 1) in cc a power [2 in cc walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+step 1.2 holds 2^(k + 1) in cn a power [2 in cn walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+step 1.2 holds 2^(k + 1) in cn0 a power [2 in cn0 walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+step 1.2 holds 2^(k + 1) in cq a power [2 in cq walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+step 1.2 holds 2^(k + 1) in cr a power [2 in cr walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+step 1.2 holds 2^(k + 1) in cz a power [2 in cz walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+step 1.2 holds Σ(j = 0 to k + 1) 2^j in cc summed [2^j in cc walked Built([Numeral])]
+step 1.2 holds Σ(j = 0 to k + 1) 2^j in cr summed [2^j in cr walked Built([Numeral])]
+step 1.2 holds Σ(j = 0 to k) 2^j in cc summed [2^j in cc walked Built([Numeral])]
+step 1.2 holds Σ(j = 0 to k) 2^j in cr summed [2^j in cr walked Built([Numeral])]
+requires line 1 of step 1.2 holds k in cc stated
+requires line 1 of step 1.2 holds k in cn0 stated
+requires line 1 of step 1.2 holds k in cq stated
+requires line 1 of step 1.2 holds k in cr stated
+requires line 1 of step 1.2 holds k in cz stated
+a row of step 1.2 holds 2^(k + 1) in cc a power [2 in cc walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 1.2 holds 2^(k + 1) in cn a power [2 in cn walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 1.2 holds 2^(k + 1) in cn0 a power [2 in cn0 walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 1.2 holds 2^(k + 1) in cq a power [2 in cq walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 1.2 holds 2^(k + 1) in cr a power [2 in cr walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 1.2 holds 2^(k + 1) in cz a power [2 in cz walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 1.2 holds Σ(j = 0 to k + 1) 2^j in cc summed [2^j in cc walked Built([Numeral])]
+a row of step 1.2 holds Σ(j = 0 to k + 1) 2^j in cr summed [2^j in cr walked Built([Numeral])]
+a row of step 1.2 holds Σ(j = 0 to k) 2^j in cc summed [2^j in cc walked Built([Numeral])]
+a row of step 1.2 holds Σ(j = 0 to k) 2^j in cr summed [2^j in cr walked Built([Numeral])]
+step 1.3 holds 2^(k + 1 + 1) in cc a power [2 in cc walked Numeral; k + 1 + 1 in cn0 walked Built([Built([Letter, Numeral]), Numeral])]
+step 1.3 holds 2^(k + 1 + 1) in cn a power [2 in cn walked Numeral; k + 1 + 1 in cn0 walked Built([Built([Letter, Numeral]), Numeral])]
+step 1.3 holds 2^(k + 1 + 1) in cn0 a power [2 in cn0 walked Numeral; k + 1 + 1 in cn0 walked Built([Built([Letter, Numeral]), Numeral])]
+step 1.3 holds 2^(k + 1 + 1) in cq a power [2 in cq walked Numeral; k + 1 + 1 in cn0 walked Built([Built([Letter, Numeral]), Numeral])]
+step 1.3 holds 2^(k + 1 + 1) in cr a power [2 in cr walked Numeral; k + 1 + 1 in cn0 walked Built([Built([Letter, Numeral]), Numeral])]
+step 1.3 holds 2^(k + 1 + 1) in cz a power [2 in cz walked Numeral; k + 1 + 1 in cn0 walked Built([Built([Letter, Numeral]), Numeral])]
+step 1.3 holds 2^(k + 1) in cc a power [2 in cc walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+step 1.3 holds 2^(k + 1) in cn a power [2 in cn walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+step 1.3 holds 2^(k + 1) in cn0 a power [2 in cn0 walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+step 1.3 holds 2^(k + 1) in cq a power [2 in cq walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+step 1.3 holds 2^(k + 1) in cr a power [2 in cr walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+step 1.3 holds 2^(k + 1) in cz a power [2 in cz walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+step 1.4 holds 2^(k + 1 + 1) in cc a power [2 in cc walked Numeral; k + 1 + 1 in cn0 walked Built([Built([Letter, Numeral]), Numeral])]
+step 1.4 holds 2^(k + 1 + 1) in cn a power [2 in cn walked Numeral; k + 1 + 1 in cn0 walked Built([Built([Letter, Numeral]), Numeral])]
+step 1.4 holds 2^(k + 1 + 1) in cn0 a power [2 in cn0 walked Numeral; k + 1 + 1 in cn0 walked Built([Built([Letter, Numeral]), Numeral])]
+step 1.4 holds 2^(k + 1 + 1) in cq a power [2 in cq walked Numeral; k + 1 + 1 in cn0 walked Built([Built([Letter, Numeral]), Numeral])]
+step 1.4 holds 2^(k + 1 + 1) in cr a power [2 in cr walked Numeral; k + 1 + 1 in cn0 walked Built([Built([Letter, Numeral]), Numeral])]
+step 1.4 holds 2^(k + 1 + 1) in cz a power [2 in cz walked Numeral; k + 1 + 1 in cn0 walked Built([Built([Letter, Numeral]), Numeral])]
+step 1.4 holds 2^(k + 1) in cc a power [2 in cc walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+step 1.4 holds 2^(k + 1) in cn a power [2 in cn walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+step 1.4 holds 2^(k + 1) in cn0 a power [2 in cn0 walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+step 1.4 holds 2^(k + 1) in cq a power [2 in cq walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+step 1.4 holds 2^(k + 1) in cr a power [2 in cr walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+step 1.4 holds 2^(k + 1) in cz a power [2 in cz walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+step 1.4 holds 2^(k + 1) · 2 in cc beside 2^(k + 1 + 1) walked Built([Numeral])
+step 1.4 holds 2^(k + 1) · 2 in cn beside 2^(k + 1 + 1) walked Built([Numeral])
+step 1.4 holds 2^(k + 1) · 2 in cn0 beside 2^(k + 1 + 1) walked Built([Numeral])
+step 1.4 holds 2^(k + 1) · 2 in cq beside 2^(k + 1 + 1) walked Built([Numeral])
+step 1.4 holds 2^(k + 1) · 2 in cr beside 2^(k + 1 + 1) walked Built([Numeral])
+step 1.4 holds 2^(k + 1) · 2 in cz beside 2^(k + 1 + 1) walked Built([Numeral])
+step 1.4 holds S(k + 1) in cc beside S(k) + 2^(k + 1) walked Built([Stated, Stated]) [S(k) in cc beside 2^(k + 1) − 1 walked Built([Built([Numeral]), Numeral]); 2^(k + 1) in cc a power [2 in cc walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]]
+step 1.4 holds S(k + 1) in cq beside S(k) + 2^(k + 1) walked Built([Stated, Stated]) [S(k) in cq beside 2^(k + 1) − 1 walked Built([Built([Numeral]), Numeral]); 2^(k + 1) in cq a power [2 in cq walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]]
+step 1.4 holds S(k + 1) in cr beside S(k) + 2^(k + 1) walked Built([Stated, Stated]) [S(k) in cr beside 2^(k + 1) − 1 walked Built([Built([Numeral]), Numeral]); 2^(k + 1) in cr a power [2 in cr walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]]
+step 1.4 holds S(k + 1) in cz beside S(k) + 2^(k + 1) walked Built([Stated, Stated]) [S(k) in cz beside 2^(k + 1) − 1 walked Built([Built([Numeral]), Numeral]); 2^(k + 1) in cz a power [2 in cz walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]]
+step 1.4 holds S(k) in cc beside 2^(k + 1) − 1 walked Built([Built([Numeral]), Numeral])
+step 1.4 holds S(k) in cq beside 2^(k + 1) − 1 walked Built([Built([Numeral]), Numeral])
+step 1.4 holds S(k) in cr beside 2^(k + 1) − 1 walked Built([Built([Numeral]), Numeral])
+step 1.4 holds S(k) in cz beside 2^(k + 1) − 1 walked Built([Built([Numeral]), Numeral])
+a row of step 1.4 holds 2^(k + 1) in cc a power [2 in cc walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 1.4 holds 2^(k + 1) in cn a power [2 in cn walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 1.4 holds 2^(k + 1) in cn0 a power [2 in cn0 walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 1.4 holds 2^(k + 1) in cq a power [2 in cq walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 1.4 holds 2^(k + 1) in cr a power [2 in cr walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 1.4 holds 2^(k + 1) in cz a power [2 in cz walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 1.4 holds 2^(k + 1) in cc a power [2 in cc walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 1.4 holds 2^(k + 1) in cn a power [2 in cn walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 1.4 holds 2^(k + 1) in cn0 a power [2 in cn0 walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 1.4 holds 2^(k + 1) in cq a power [2 in cq walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 1.4 holds 2^(k + 1) in cr a power [2 in cr walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 1.4 holds 2^(k + 1) in cz a power [2 in cz walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 1.4 holds 2^(k + 1 + 1) in cc a power [2 in cc walked Numeral; k + 1 + 1 in cn0 walked Built([Built([Letter, Numeral]), Numeral])]
+a row of step 1.4 holds 2^(k + 1 + 1) in cn a power [2 in cn walked Numeral; k + 1 + 1 in cn0 walked Built([Built([Letter, Numeral]), Numeral])]
+a row of step 1.4 holds 2^(k + 1 + 1) in cn0 a power [2 in cn0 walked Numeral; k + 1 + 1 in cn0 walked Built([Built([Letter, Numeral]), Numeral])]
+a row of step 1.4 holds 2^(k + 1 + 1) in cq a power [2 in cq walked Numeral; k + 1 + 1 in cn0 walked Built([Built([Letter, Numeral]), Numeral])]
+a row of step 1.4 holds 2^(k + 1 + 1) in cr a power [2 in cr walked Numeral; k + 1 + 1 in cn0 walked Built([Built([Letter, Numeral]), Numeral])]
+a row of step 1.4 holds 2^(k + 1 + 1) in cz a power [2 in cz walked Numeral; k + 1 + 1 in cn0 walked Built([Built([Letter, Numeral]), Numeral])]
+a row of step 1.4 holds 2^(k + 1) in cc a power [2 in cc walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 1.4 holds 2^(k + 1) in cn a power [2 in cn walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 1.4 holds 2^(k + 1) in cn0 a power [2 in cn0 walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 1.4 holds 2^(k + 1) in cq a power [2 in cq walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 1.4 holds 2^(k + 1) in cr a power [2 in cr walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 1.4 holds 2^(k + 1) in cz a power [2 in cz walked Numeral; k + 1 in cn0 walked Built([Letter, Numeral])]
+step 2 holds 2^(n + 1) in cc a power [2 in cc walked Numeral; n + 1 in cn0 walked Built([Letter, Numeral])]
+step 2 holds 2^(n + 1) in cn a power [2 in cn walked Numeral; n + 1 in cn0 walked Built([Letter, Numeral])]
+step 2 holds 2^(n + 1) in cn0 a power [2 in cn0 walked Numeral; n + 1 in cn0 walked Built([Letter, Numeral])]
+step 2 holds 2^(n + 1) in cq a power [2 in cq walked Numeral; n + 1 in cn0 walked Built([Letter, Numeral])]
+step 2 holds 2^(n + 1) in cr a power [2 in cr walked Numeral; n + 1 in cn0 walked Built([Letter, Numeral])]
+step 2 holds 2^(n + 1) in cz a power [2 in cz walked Numeral; n + 1 in cn0 walked Built([Letter, Numeral])]
+step 2 holds Σ(j = 0 to k) 2^j in cc summed [2^j in cc walked Built([Numeral])]
+step 2 holds Σ(j = 0 to k) 2^j in cr summed [2^j in cr walked Built([Numeral])]
+step 2 holds Σ(k = 0 to n) 2^k in cc summed [2^k in cc walked Built([Numeral])]
+step 2 holds Σ(k = 0 to n) 2^k in cr summed [2^k in cr walked Built([Numeral])]
+a row of step 2 holds 2^(n + 1) in cc a power [2 in cc walked Numeral; n + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 2 holds 2^(n + 1) in cn a power [2 in cn walked Numeral; n + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 2 holds 2^(n + 1) in cn0 a power [2 in cn0 walked Numeral; n + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 2 holds 2^(n + 1) in cq a power [2 in cq walked Numeral; n + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 2 holds 2^(n + 1) in cr a power [2 in cr walked Numeral; n + 1 in cn0 walked Built([Letter, Numeral])]
+a row of step 2 holds 2^(n + 1) in cz a power [2 in cz walked Numeral; n + 1 in cn0 walked Built([Letter, Numeral])]
+step 1.1 writes out S
+step 1.2 writes out S
+step 2 writes out S
 read 5: Σ(k = 0 to n) 2^k = 2^(n + 1) − 1  as  equality:=(sum:Σ(=to)(name:k, numeral:0, name:n, power:^(numeral:2, name:k)), additive:−(power:^(numeral:2, additive:+(name:n, numeral:1)), numeral:1))  a statement
 read 8: n ∈ ℕ  as  membership:∈(name:n, number-systems:ℕ)  a statement
 read 9: Σ(k = 0 to n) 2^k = 2^(n + 1) − 1  as  equality:=(sum:Σ(=to)(name:k, numeral:0, name:n, power:^(numeral:2, name:k)), additive:−(power:^(numeral:2, additive:+(name:n, numeral:1)), numeral:1))  a statement
@@ -53,6 +209,6 @@ read 47: Σ(k = 0 to n) 2^k  as  sum:Σ(=to)(name:k, numeral:0, name:n, power:^(
 read 48: 2^(n + 1) − 1  as  additive:−(power:^(numeral:2, additive:+(name:n, numeral:1)), numeral:1)  a number
 read 48: S(n) = 2^(n + 1) − 1  as  equality:=(application:()(name:S, name:n), additive:−(power:^(numeral:2, additive:+(name:n, numeral:1)), numeral:1))  a statement
 read 48: n  as  name:n  a number
-step 1.1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [Dropped { operation: "additive", literal: "+", hole: 0, element: "0", pattern: 0, tree: Second, at: [1, 0, 1] }], flips: [] }]
-step 1.4 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }]
-step 2 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }]
+step 1.1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [Dropped { operation: "additive", literal: "+", hole: 0, element: "0", pattern: 0, tree: Second, at: [1, 0, 1] }], flips: [], unfolded: [], turns: [] }]
+step 1.4 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
+step 2 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]

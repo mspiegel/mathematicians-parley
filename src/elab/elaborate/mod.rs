@@ -10,8 +10,8 @@
 //! Two things shape the code. A step is elaborated in deduction form, so
 //! every line is an implication whose antecedent is the scope it sits in.
 //! And the readable layer writes which side condition a step needs but never
-//! how to prove it, so what the text leaves out is settled from the lemmas
-//! `rules::MEMBERSHIP` names.
+//! how to prove it, so what the text leaves out is settled from the
+//! checker's record and the shared rules.
 //!
 //! What is not expanded is stated at the head of the file it writes: a
 //! closure method, or an item the database gives no target for.

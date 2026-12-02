@@ -29,6 +29,7 @@ axiom extensionality
   assume for all t ∈ Y, t ∈ X                                         (H4)
   then        X = Y
   metamath-proof metamath-bridges/zfc/gext
+  metamath-hypotheses H3, H4
   note        A set is its members: two sets each of whose members is in
               the other are one set. set.mm's ax-ext, said of sets as the
               page writes them.
@@ -52,6 +53,7 @@ axiom unions
   assume C exists                                                     (H2)
   then        ⋃(X ∈ C) X exists
   metamath-proof metamath-bridges/zfc/giunex
+  metamath-hypotheses H2
   note        What is in some member of a collection that exists makes a
               collection that exists.
   lean-proof  LeanBridges.ZF.unions C h1
@@ -61,6 +63,7 @@ axiom power-sets
   assume X exists                                                     (H2)
   then        𝒫X exists
   metamath-proof pwexg
+  metamath-hypotheses H2
   note        The parts of a collection that exists make one that exists.
   lean-proof  LeanBridges.ZF.power_sets X h1
 
@@ -70,6 +73,7 @@ axiom separation
   let P be a property of the elements of X                            (H3)
   then        {t ∈ X : P(t)} exists
   metamath-proof rabexg
+  metamath-hypotheses H2
   note        The members of a collection that exists with a property make
               one that exists. A property is not a thing, so this is one
               axiom for every property.
@@ -82,6 +86,7 @@ axiom replacement
   let E : Y → Z                                                       (H4)
   then        {E(s) : s ∈ Y} exists
   metamath-proof metamath-bridges/zfc/grnmptex
+  metamath-hypotheses H2
   note        The values a function takes on a collection that exists make
               one that exists.
   lean-proof  LeanBridges.ZF.replacement Y h1 Z hZ_set E hE
@@ -100,6 +105,7 @@ axiom choice
   assume for all X ∈ C, X ≠ ∅                                         (H3)
   then        there is f : C → ⋃(Y ∈ C) Y with for all X ∈ C, f(X) ∈ X
   metamath-proof metamath-bridges/zfc/gchoice
+  metamath-hypotheses H2, H3
   note        A collection that exists, of non-empty sets, has a function
               choosing a member of each. The union's letter Y is not the
               letter X the "for all" binds, as set.mm keeps a map's
@@ -212,6 +218,7 @@ definition pair
   let x be an element                                                 (H1)
   then        x ∈ {u, w} ↔ x = u or x = w
   metamath-proof elprg
+  metamath-hypotheses none
   note        What is in a set of two listed things is one of the two.
   lean-proof  Iff.rfl
 
@@ -222,6 +229,7 @@ mundane theorem pair-equal
   let d be an element                                                 (H4)
   then        {a, b} = {c, d} ↔ (a = c and b = d) or (a = d and b = c)
   metamath-proof preq12bg
+  metamath-hypotheses none, none, none, none
   note        Two sets of two listed things are one set when they list the
               same two, in either order.
   lean-proof  Set.pair_eq_pair_iff
@@ -233,6 +241,7 @@ mundane theorem pair-parts-equal
   let d be an element                                                 (H4)
   then        (a, b) = (c, d) ↔ a = c and b = d
   metamath-proof opthg
+  metamath-hypotheses none, none
   note        Two pairs are one pair when their first parts are equal and
               their second parts are, the order counting, as it does not
               for {a, b} (`pair-equal`).
@@ -273,6 +282,7 @@ mundane theorem triple-members
   let w be an element                                                 (H3)
   then        u ∈ {u, v, w}. v ∈ {u, v, w}. w ∈ {u, v, w}.
   metamath-proof tpid1g, tpid2g, tpid3g
+  metamath-hypotheses tpid1g: none; tpid2g: none; tpid3g: none
   note        Each thing a set lists is in it.
   lean-proof  by simp ; by simp ; by simp
 
@@ -286,6 +296,7 @@ mundane theorem difference-set
   let a be an element                                                 (H2)
   then        X ∖ {a} exists
   metamath-proof difexg
+  metamath-hypotheses none
   lean-proof  LeanBridges.ZF.difference_set X a hX_set
 
 mundane theorem subset-of-difference
@@ -293,6 +304,7 @@ mundane theorem subset-of-difference
   assume Y ⊆ X ∖ {a}                                                  (H2)
   then        a ∉ Y
   metamath-proof ssdifsn
+  metamath-hypotheses H2
   metamath-reads right side part 2
   note        The half of `ssdifsn` the corpus wants. Being inside X ∖ {a}
               says two things at once, and this is the second of them.
@@ -351,6 +363,7 @@ mundane theorem in-union-singleton
   let a be an element                                                 (H1)
   then        a ∈ Y ∪ {a}
   metamath-proof elun2
+  metamath-hypotheses none
   lean-proof  by simp_all
 
 mundane theorem listed-repeat
@@ -418,6 +431,7 @@ mundane theorem subset-into-difference
   assume a ∉ Y                                                        (H3)
   then        Y ⊆ X ∖ {a}
   metamath-proof ssdifsn
+  metamath-hypotheses H2, H3
   metamath-reads left side
   note        The other half of `ssdifsn` from `mun:stdlib/sets/subset-of-difference`:
               inside X and without a is inside X ∖ {a}.
@@ -636,6 +650,7 @@ mundane theorem union-contains-member
   assume Y ∈ D                                                        (H1)
   then        Y ⊆ ⋃(X ∈ D) X
   metamath-proof ssiun2s with C := Y
+  metamath-hypotheses none, H1
   note        ssiun2 says it with one letter for the member and the union's
               index; ssiun2s keeps them apart, as the page does, and ties
               them by its hypothesis that the two sets agree where they are

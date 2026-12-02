@@ -14,17 +14,21 @@
 use std::path::Path;
 use std::process::Command;
 
-use super::build::lean::{make, Made};
+use super::build::lean::{failures_said, make, Failure, Made};
+use super::lean_joined::{At, Joined};
 use crate::checker;
 use crate::lean::export::{Export, STANDARD_AXIOMS};
+use crate::lean::lake;
 use crate::lean::modules::{ModuleTable, TABLE};
+use crate::lean::names::path_of_module;
 use crate::lean::readback::differences;
 use crate::lean::theorem::Spot;
 use crate::outcome::Problem;
 use crate::said::Said;
 use crate::source::{Disk, Source};
+use crate::threads::threads;
 use std::collections::BTreeSet;
-use std::io::Write;
+use std::io::{self, Write};
 use std::process::Stdio;
 use std::sync::{Mutex, PoisonError};
 
@@ -116,17 +120,9 @@ pub fn fresh_in(source: &dyn Source) -> Said {
             said.complained += &format!("{path} is no longer made by the build\n");
         }
     }
-    // Every theorem of the corpus is built in Lean, as in Metamath: one the
-    // writer cannot write, or one not built because of a failure, fails the
-    // gate.
-    for (name, why) in &made.gaps {
-        said.complained += &format!(
-            "{name}: the Lean build cannot write this, which the checker accepts: {why}\n"
-        );
-    }
-    for (name, why) in &made.failed {
-        said.complained += &format!("{name}: not built because of a failure: {why}\n");
-    }
+    // Every theorem of the corpus is built in Lean, as in Metamath: what
+    // fails the build fails the gate.
+    said.complained += &failures_said(&made.failures());
     if !said.complained.is_empty() {
         said.printed += "run parley build lean\n";
         said.status = 1;
@@ -170,10 +166,7 @@ pub fn accepted(root: &Path) -> Said {
         Ok(made) => made,
         Err(said) => return said,
     };
-    let build = Command::new("lake")
-        .arg("build")
-        .current_dir(&project)
-        .output();
+    let build = lake(&project, threads()).arg("build").output();
     let build = match build {
         Ok(out) => out,
         Err(e) => {
@@ -215,7 +208,7 @@ pub fn accepted(root: &Path) -> Said {
         .keys()
         .filter(|decl| !failed.contains(module_of_decl(decl)))
         .collect();
-    match read_back(&project, &made, &checked) {
+    match read_back(&project, &made, &checked, threads()) {
         Ok(lines) if lines.is_empty() => {
             said.printed += &format!(
                 "each of {} statements read back does the page's arithmetic, on Lean's own axioms\n",
@@ -263,35 +256,16 @@ pub fn accepted_edited(source: &dyn Source, edited: &[String]) -> Said {
             said.status = 1;
             continue;
         };
-        let _one = LAKE.lock().unwrap_or_else(PoisonError::into_inner);
-        let checked = Command::new("lake")
-            .args(["env", "lean", "--stdin"])
-            .current_dir(&project)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .and_then(|mut child| {
-                if let Some(mut stdin) = child.stdin.take() {
-                    stdin.write_all(text.as_bytes())?;
-                }
-                child.wait_with_output()
-            });
-        let out = match checked {
-            Ok(out) => out,
+        let run = match lean_reads(&project, &text, threads()) {
+            Ok(run) => run,
             Err(e) => {
                 said.complained += &format!("lean did not run on {file}: {e}\n");
                 said.status = 1;
                 continue;
             }
         };
-        let output = format!(
-            "{}{}",
-            String::from_utf8_lossy(&out.stdout),
-            String::from_utf8_lossy(&out.stderr)
-        );
-        let in_project = file.trim_start_matches(&format!("{PROJECT}/"));
-        refused.extend(refusals(&as_built_by_lake(&output, in_project), &made));
+        let place = |line| Some(At { path: file, line });
+        refused.extend(refusals(&as_built_by_lake(&run.output, place), &made));
     }
     for r in &refused {
         said.complained += &format!("{}\n", r.said);
@@ -305,10 +279,215 @@ pub fn accepted_edited(source: &dyn Source, edited: &[String]) -> Said {
     said
 }
 
-/// Lean's messages of a file read from stdin, `<stdin>:15:4: error: …`,
-/// as `lake build` writes them of the file, `error: Parley/…/X.lean:15:4:
-/// …`, which `refusals` reads.
-fn as_built_by_lake(output: &str, file: &str) -> String {
+/// What Lean said of a text, and whether it accepted it.
+struct Run {
+    output: String,
+    accepted: bool,
+}
+
+/// Lean over `text`, read from stdin in the project, on `threads` threads,
+/// every error of it reported.
+fn lean_reads(project: &Path, text: &str, threads: usize) -> io::Result<Run> {
+    let _one = LAKE.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut child = lake(project, threads)
+        .args(["env", "lean", "-DmaxErrors=100000", "--stdin"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    if let Some(mut stdin) = child.stdin.take() {
+        stdin.write_all(text.as_bytes())?;
+    }
+    let out = child.wait_with_output()?;
+    Ok(Run {
+        output: format!(
+            "{}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        ),
+        accepted: out.status.success(),
+    })
+}
+
+/// What Lean said of files joined into one text.
+pub struct JoinedRun {
+    /// Each thing it refused, said against the page.
+    pub refused: Vec<String>,
+    /// The text, and all Lean said of it, which a refusal is read against.
+    pub text: String,
+    pub output: String,
+}
+
+/// Lean over the files `paths` of `made`, joined (`lean_joined`), against
+/// what the tree at `root` has compiled (`compiled`), Lean on `threads`
+/// threads. `modules` are imported beside those the files import.
+pub fn accepted_joined(
+    root: &Path,
+    made: &Made,
+    paths: &BTreeSet<String>,
+    modules: &BTreeSet<String>,
+    threads: usize,
+) -> Result<JoinedRun, String> {
+    let joined = Joined::of(made, paths, modules);
+    let run = lean_reads(&root.join(PROJECT), &joined.text, threads)
+        .map_err(|e| format!("lean did not run: {e}"))?;
+    let place = |line| joined.at(line);
+    let refused: Vec<String> = refusals(&as_built_by_lake(&run.output, place), made)
+        .into_iter()
+        .map(|r| r.said)
+        .collect();
+    if !run.accepted && refused.is_empty() {
+        return Err(format!("lean failed and refused no file:\n{}", run.output));
+    }
+    Ok(JoinedRun {
+        refused,
+        text: joined.text,
+        output: run.output,
+    })
+}
+
+/// `parley evaluate lean [name]`: Lean over every Lean file of the tree at
+/// `root`, or over the theorem `wanted`'s and those it imports, joined
+/// (`accepted_joined`), each refusal said against the page. Nothing is
+/// written. The tree's files are to be what a build makes, since a refusal
+/// is placed on the page by what the build knows of each line.
+pub fn evaluate(root: &Path, wanted: Option<&str>) -> Said {
+    let stopped = |why: String| Said {
+        printed: String::new(),
+        complained: format!("{why}\n"),
+        status: 2,
+    };
+    let source = Disk::new(root.to_path_buf());
+    let made = match made(&source) {
+        Ok(made) => made,
+        Err(said) => return said,
+    };
+    let stale = made
+        .files
+        .iter()
+        .find(|(path, text)| source.read_text(path).ok().as_ref() != Some(*text));
+    if let Some((path, _)) = stale {
+        return stopped(format!(
+            "{path} is not what a build makes: run parley build lean"
+        ));
+    }
+    let failures: Vec<Failure> = made
+        .failures()
+        .into_iter()
+        .filter(|f| wanted.is_none_or(|w| w == f.name))
+        .collect();
+    let paths: BTreeSet<String> = match wanted {
+        // `lean/Parley.lean` states nothing: it imports the rest.
+        None => made
+            .files
+            .keys()
+            .filter(|p| p.starts_with("lean/Parley/"))
+            .cloned()
+            .collect(),
+        Some(name) => match made.origins.iter().find(|(_, o)| o.theorem == name) {
+            Some((path, _)) => with_imports(&made, path),
+            None if failures.is_empty() => {
+                return stopped(format!("the Lean build makes no theorem {name}"))
+            }
+            None => BTreeSet::new(),
+        },
+    };
+    if let Err(why) = lake_built(root, &["LeanBridges"], threads()) {
+        return stopped(why);
+    }
+    // A file that imports the whole of Mathlib is read apart, or every other
+    // would be read with it.
+    let (whole, parts): (BTreeSet<String>, BTreeSet<String>) =
+        paths.into_iter().partition(|path| {
+            made.imports
+                .get(path)
+                .is_some_and(|i| i.iter().any(|m| m == "Mathlib"))
+        });
+    let mut refused = Vec::new();
+    for read in [&parts, &whole].into_iter().filter(|r| !r.is_empty()) {
+        match accepted_joined(root, &made, read, &BTreeSet::new(), threads()) {
+            Ok(run) => refused.extend(run.refused),
+            Err(why) => return stopped(why),
+        }
+    }
+    let mut said = Said {
+        printed: format!(
+            "{} Lean files read, {} refusals, {} build failures\n",
+            parts.len() + whole.len(),
+            refused.len(),
+            failures.len()
+        ),
+        ..Said::default()
+    };
+    said.complained = failures_said(&failures);
+    for r in &refused {
+        said.complained += &format!("{r}\n");
+    }
+    said.status = i32::from(!said.complained.is_empty());
+    said
+}
+
+/// `path` and every file of the build it imports, through those it imports.
+fn with_imports(made: &Made, path: &str) -> BTreeSet<String> {
+    let mut out = BTreeSet::from([path.to_string()]);
+    let mut pending = vec![path.to_string()];
+    while let Some(at) = pending.pop() {
+        for module in made.imports.get(&at).into_iter().flatten() {
+            let import = path_of_module(module);
+            if made.files.contains_key(&import) && out.insert(import.clone()) {
+                pending.push(import);
+            }
+        }
+    }
+    out
+}
+
+/// Every Lean file of the tree at `root` compiled, as a text read against
+/// them needs, Lean on `threads` threads.
+pub fn compiled(root: &Path, threads: usize) -> Result<(), String> {
+    lake_built(root, &[], threads)
+}
+
+/// `lake build` of `targets`, or of everything where there are none, Lean
+/// on `threads` threads.
+fn lake_built(root: &Path, targets: &[&str], threads: usize) -> Result<(), String> {
+    let project = root.join(PROJECT);
+    ready(&project)?;
+    let out = lake(&project, threads)
+        .arg("build")
+        .args(targets)
+        .output()
+        .map_err(|e| format!("lake build did not run: {e}"))?;
+    match out.status.success() {
+        true => Ok(()),
+        false => Err(format!(
+            "lake build failed:\n{}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        )),
+    }
+}
+
+/// A message's kind, error or warning, and what follows it: Lean names the
+/// kind alone, `error: …`, or with a code, `error(lean.unknownIdentifier):
+/// …`. None of a line that is neither.
+fn message_kind(message: &str) -> Option<(&'static str, &str)> {
+    ["error", "warning"].into_iter().find_map(|kind| {
+        let rest = message.strip_prefix(kind)?;
+        let (code, said) = rest.split_once(": ")?;
+        (code.is_empty() || (code.starts_with('(') && code.ends_with(')')))
+            .then_some((kind, said))
+    })
+}
+
+/// Lean's messages of a text read from stdin, `<stdin>:15:4: error: …`, as
+/// `lake build` writes them of a file, `error: Parley/…/X.lean:15:4: …`,
+/// which `refusals` reads. `place` gives the file and line that a line of
+/// the text is; a message of a line of no file keeps no place.
+fn as_built_by_lake<'p>(
+    output: &str,
+    place: impl Fn(usize) -> Option<At<'p>>,
+) -> String {
     let mut out = String::new();
     for line in output.lines() {
         let Some(rest) = line.strip_prefix("<stdin>:") else {
@@ -322,16 +501,16 @@ fn as_built_by_lake(output: &str, file: &str) -> String {
         else {
             continue;
         };
-        let message = message.trim_start();
-        let (kind, said) = match (
-            message.strip_prefix("error: "),
-            message.strip_prefix("warning: "),
-        ) {
-            (Some(m), _) => ("error", m),
-            (None, Some(m)) => ("warning", m),
-            (None, None) => continue,
+        let Some((kind, said)) = message_kind(message.trim_start()) else {
+            continue;
         };
-        out.push_str(&format!("{kind}: {file}:{at}:{col}: {said}\n"));
+        match at.parse().ok().and_then(&place) {
+            Some(at) => {
+                let file = at.path.trim_start_matches(&format!("{PROJECT}/"));
+                out.push_str(&format!("{kind}: {file}:{}:{col}: {said}\n", at.line));
+            }
+            None => out.push_str(&format!("{kind}: {said}\n")),
+        }
     }
     out
 }
@@ -450,15 +629,15 @@ fn read_back(
     project: &Path,
     made: &Made,
     decls: &[&String],
+    threads: usize,
 ) -> Result<Vec<String>, String> {
     if decls.is_empty() {
         return Ok(Vec::new());
     }
     let export = project.join(EXPORTER);
     if !export.exists() {
-        let built = Command::new("lake")
+        let built = lake(project, threads)
             .args(["build", "lean4export"])
-            .current_dir(project)
             .output()
             .map_err(|e| format!("lake build lean4export did not run: {e}"))?;
         if !built.status.success() {
@@ -472,9 +651,8 @@ fn read_back(
     args.extend(modules.iter().map(|m| m.to_string()));
     args.push("--".to_string());
     args.extend(decls.iter().map(|d| d.to_string()));
-    let out = Command::new("lake")
+    let out = lake(project, threads)
         .args(&args)
-        .current_dir(project)
         .output()
         .map_err(|e| format!("lean4export did not run: {e}"))?;
     if !out.status.success() {
@@ -507,4 +685,25 @@ fn read_back(
         }
     }
     Ok(lines)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_error_is_read_with_its_code_and_without() {
+        let output = "<stdin>:3:1: error: plain\n\
+                      <stdin>:4:1: error(lean.unknownIdentifier): coded\n\
+                      <stdin>:5:1: warning: warned\n\
+                      <stdin>:6:1: info: told\n";
+        let path = "lean/Parley/A.lean";
+        let read = as_built_by_lake(output, |line| Some(At { path, line }));
+        assert_eq!(
+            read,
+            "error: Parley/A.lean:3:1: plain\n\
+             error: Parley/A.lean:4:1: coded\n\
+             warning: Parley/A.lean:5:1: warned\n"
+        );
+    }
 }

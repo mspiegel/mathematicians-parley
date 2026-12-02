@@ -3,16 +3,30 @@
 use std::mem;
 
 use super::*;
-use crate::methods::algebra::apart_at;
+use crate::checker::record::{NonzeroBy, NotZero};
+use crate::elab::matcher::Reads;
+use crate::elab::state::Divided;
+use crate::matching::Tree;
+use crate::methods::membership::Shown;
+use crate::rules::System;
+
+/// How a divisor the build asks of is the page's term a record entry names
+/// (`Elaborator::asked_of`).
+enum AskedAs {
+    /// Spelt as the page spells it, in standard form.
+    Page,
+    /// The normaliser's spelling of it: ( scope -> named = asked ).
+    Normal(Proof),
+}
 
 impl<'a> Elaborator<'a> {
     pub(super) fn ask<'s>(&'s mut self, spec: &'s Spec) -> Ask<'s, 'a> {
         Ask { el: self, spec }
     }
 
-    /// Decided by `field`, then proved by `normal`. A step that is not an
-    /// identity of the field is refused rather than assumed; what `normal`
-    /// does not yet write is taken as stated.
+    /// The claim as the checker found it made of the lines it cites
+    /// (`reason_made`), proved by `normal`. Each part the reason divides by
+    /// is shown not zero as the checker recorded it (`reason_divided`).
     pub fn algebra(
         &mut self,
         step: &Step,
@@ -21,15 +35,35 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
         lines: &Lines,
     ) -> Checked<Route<Proof>> {
+        let Some(made) = self.reason_made.clone() else {
+            return Ok(Route::no(
+                "an algebra claim the checker recorded no making of",
+            ));
+        };
+        self.algebra_made(step, &made, term, scope, facts, lines)
+    }
+
+    /// `algebra` of a claim made as `made` says.
+    fn algebra_made(
+        &mut self,
+        step: &Step,
+        made: &AlgebraMade,
+        term: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+        lines: &Lines,
+    ) -> Checked<Route<Proof>> {
         if let Some(pairs) = pairs::relation(&self.to_term(term)) {
-            return self.algebra_pairs(step, &pairs, scope, facts, lines);
+            let AlgebraMade::Pairs(each) = made else {
+                return Ok(Route::no("two pairs the checker recorded as one claim"));
+            };
+            return self.algebra_pairs(step, &pairs, each, scope, facts, lines);
         }
         // A defined name is read as what it names, as `inequalities` reads
         // it: the claim and each cited line are taken with their defined
         // names written out, decided so, and the proof is carried back to
         // the claim as the page writes it.
         let out = take!(self.names_written_out(
-            Some(step),
             &step.just.refs,
             term,
             scope,
@@ -40,42 +74,52 @@ impl<'a> Elaborator<'a> {
         // elements are dropped, as the checker reads the step: where the
         // claim or a line it cites has one, the claim and the lines are
         // decided bare, and the proof carried back.
-        let mut found: Route<Proof> = Route::no("nothing to decide bare");
-        if let Built(bare) =
-            self.identities_written_out(&step.just.refs, &out, scope)?
-        {
-            // The cited lines are read from the elaborator's own table as
-            // well as from the ones handed down, a membership of an atom
-            // among them, so the bare lines stand there while they are
-            // decided.
-            let kept = mem::replace(&mut self.lines, bare.lines.clone());
-            let decided = self.field_either_way(
-                step,
-                &bare.term,
-                scope,
-                &bare.facts,
-                &bare.lines,
-            );
-            self.lines = kept;
-            if let Built(p) = decided? {
-                if let Some(back) =
-                    self.tidied(&p, &bare.term, &out.term, scope, &out.facts)?
-                {
-                    found = Built(back);
+        let found = match self.identities_written_out(&step.just.refs, &out, scope)? {
+            Built(bare) => {
+                // The cited lines are read from the elaborator's own table as
+                // well as from the ones handed down, a membership of an atom
+                // among them, so the bare lines stand there while they are
+                // decided.
+                let kept = mem::replace(&mut self.lines, bare.lines.clone());
+                let decided = self.field_made(step, made, &bare, scope);
+                self.lines = kept;
+                match decided? {
+                    Built(p) => {
+                        match self
+                            .tidied(&p, &bare.term, &out.term, scope, &out.facts)?
+                        {
+                            Some(back) => Built(back),
+                            None => {
+                                Route::no("the claim read bare is not carried back")
+                            }
+                        }
+                    }
+                    Declined(d) => Declined(d),
                 }
             }
-        }
-        let found = match found {
-            Built(p) => Built(p),
-            Declined(_) => self
-                .algebra_written_out(step, &out.term, scope, &out.facts, &out.lines)?,
+            Declined(_) => self.field_made(step, made, &out, scope)?,
         };
+        if let Declined(d) = &found {
+            // Found but not written is a gap in the method, and nothing is
+            // taken in its place: the build stops here.
+            return Err(self.defect(
+                step.line,
+                format!(
+                    "algebra cannot write the proof the checker found of step {}: {}",
+                    step.number,
+                    self.say(d)
+                ),
+            ));
+        }
         if out.term == *term {
             return Ok(found);
         }
         let proof = take!(found);
         let (said, want) = (self.to_term(&out.term), self.to_term(term));
-        let Built(back) = self.same(&said, &want, scope, facts, Some(step))? else {
+        // The claim names the defines `out` writes out.
+        let reads = Reads::Reason { side: Tree::Second };
+        let Built(back) = self.written_out_read(&said, &want, reads, scope, facts)?
+        else {
             return Ok(Route::no("the claim written out is not carried back"));
         };
         Ok(Built(
@@ -84,13 +128,14 @@ impl<'a> Elaborator<'a> {
     }
 
     /// Two pairs compared coordinate by coordinate by `algebra`
-    /// (`METHODS.md`, Pairs): both coordinates' equations, or the
-    /// difference at the first coordinate whose difference rescales one
-    /// the step cites (`methods::algebra::apart_at`).
+    /// (`METHODS.md`, Pairs), each coordinate's claim made as the checker
+    /// found (`AlgebraMade::Pairs`): both coordinates' equations, or the
+    /// difference at the coordinate the pairs are apart at.
     pub(super) fn algebra_pairs(
         &mut self,
         step: &Step,
         pairs: &PairRelation,
+        each: &[(Coordinate, AlgebraMade)],
         scope: &Rpn,
         facts: &Facts,
         lines: &Lines,
@@ -98,84 +143,102 @@ impl<'a> Elaborator<'a> {
         if !pairs.apart {
             let mut proved = Vec::new();
             for at in Coordinate::BOTH {
+                let Some((_, made)) = each.iter().find(|(c, _)| *c == at) else {
+                    return Ok(Route::no(
+                        "a coordinate the checker recorded no making at",
+                    ));
+                };
                 let equation = self.rpn(&pairs.equation(at));
-                proved.push(take!(self.algebra(step, &equation, scope, facts, lines)?));
+                proved.push(take!(
+                    self.algebra_made(step, made, &equation, scope, facts, lines)?
+                ));
             }
             return Ok(Built(
                 self.pairs_equal(pairs, scope, &proved[0], &proved[1]),
             ));
         }
-        let cited: Vec<Term> = step
-            .just
-            .refs
-            .iter()
-            .filter_map(|r| self.line_written(r, lines).map(|l| self.to_term(&l.claim)))
-            .collect();
-        let labels = self.b.flabel.clone();
-        let Some(at) = apart_at(pairs, &cited, &labels) else {
-            return Ok(Route::no(
-                "no coordinate's difference is a disequality the step cites, rescaled",
-            ));
+        let [(at, made)] = each else {
+            return Ok(Route::no("pairs apart at other than one coordinate"));
         };
-        let denial = self.rpn(&pairs.denial(at));
-        let apart = take!(self.algebra(step, &denial, scope, facts, lines)?);
+        let denial = self.rpn(&pairs.denial(*at));
+        let apart = take!(self.algebra_made(step, made, &denial, scope, facts, lines)?);
         let members = self.number_members(pairs, scope, facts)?;
-        Ok(Built(self.pairs_apart(pairs, scope, at, &apart, &members)))
+        Ok(Built(self.pairs_apart(pairs, scope, *at, &apart, &members)))
     }
 
-    /// `prove_field` of the claim, or of the claim turned round: an equation
-    /// is one claim either way round, and a route that reaches `b = a`
-    /// reaches the claim `a = b` turned (`turned_claim`).
-    pub(super) fn field_either_way(
+    /// The claim and lines `out` holds, read as `out` read them, proved as
+    /// `made` says the claim is made of the lines: an identity, a sum of
+    /// the cited equations, or a cited disequality rescaled.
+    fn field_made(
         &mut self,
         step: &Step,
-        term: &Rpn,
+        made: &AlgebraMade,
+        out: &WrittenOut,
         scope: &Rpn,
-        facts: &Facts,
-        lines: &Lines,
     ) -> Checked<Route<Proof>> {
-        let found = self.prove_field(Some(step), term, scope, facts, lines)?;
-        if !found.is_declined() {
-            return Ok(found);
-        }
-        if let Some((turned, flip)) = self.turned_claim(term) {
-            if let Built(p) =
-                self.prove_field(Some(step), &turned, scope, facts, lines)?
-            {
-                let Sides { left, right } = self.equation_sides(&turned);
-                return Ok(Built(pf!(self.b; scope, left, right, p, flip)));
+        // Every finite sum the step reads is written over one letter nothing
+        // holds, as `prove_field` writes it.
+        let linear = self.sums_linear(&out.term, Some(step), &out.lines);
+        let letter = match linear {
+            true => {
+                let mut seen: Vec<Term> =
+                    vec![self.to_term(&out.term), self.to_term(scope)];
+                for r in &step.just.refs {
+                    if let Some(line) = self.line_written(r, &out.lines) {
+                        seen.push(self.to_term(&line.claim));
+                    }
+                }
+                let refs: Vec<&Term> = seen.iter().collect();
+                self.unheld(&refs).map(|v| self.rpn(&v).to_string())
             }
-        }
-        Ok(found)
+            false => None,
+        };
+        let kept = mem::replace(&mut self.sum_letter, letter);
+        let proved = field::reading_sums(linear, || {
+            self.field_made_read(step, made, out, scope)
+        });
+        self.sum_letter = kept;
+        proved
     }
 
-    /// `algebra` over a claim and lines whose defined names are written out.
-    pub(super) fn algebra_written_out(
+    /// `field_made`, with the step's sums read as it reads them.
+    fn field_made_read(
         &mut self,
         step: &Step,
-        term: &Rpn,
+        made: &AlgebraMade,
+        out: &WrittenOut,
         scope: &Rpn,
-        facts: &Facts,
-        lines: &Lines,
     ) -> Checked<Route<Proof>> {
-        let found = self.field_either_way(step, term, scope, facts, lines)?;
-        if let Declined(d) = &found {
-            // Decided but not written is a gap in the method, and nothing is
-            // taken in its place: the build stops here.
-            return Err(self.defect(
-                step.line,
-                format!(
-                    "step {} is an identity, and algebra cannot write its proof: {}",
-                    step.number,
-                    self.say(d)
-                ),
-            ));
+        // A `requires` line is where a step says its denominator is not
+        // zero, so what the normalizer is asked is asked of those as well;
+        // and what the step cites is laid over the scope's copies, so that
+        // a fact one of its lines says is taken from that line.
+        let supplied = self.supplied(Some(step), scope, &out.facts)?;
+        let facts = self.with_cited(Some(step), scope, &supplied, None)?;
+        let mut w = Work::new(Spec {
+            scope: scope.clone(),
+            facts: facts.clone(),
+            apart: true,
+            written: Some(facts.clone()),
+            atoms: RefCell::default(),
+            implied: Implied::default(),
+        });
+        let goal = self.to_term(&out.term);
+        match made {
+            AlgebraMade::Sum(sum) if sum.terms.is_empty() => {
+                let Sides { left, right } = self.equation_sides(&out.term);
+                self.same_polynomial(&mut w, &left, &right)
+            }
+            AlgebraMade::Sum(sum) => {
+                self.summed_from_cited(sum, out, scope, &facts, &mut w)
+            }
+            AlgebraMade::Rescaled(r) => {
+                self.apart_from_cited(step, r, &goal, out, scope, &facts, &mut w)
+            }
+            AlgebraMade::Pairs(_) => Ok(Route::no("pairs read as one claim")),
         }
-        Ok(found)
     }
 
-    /// An `algebra` claim, by whichever of the routes reaches it, in the
-    /// order they cost; refused in the words of every route that declined.
     /// Whether a step reads its sums as linear: one of them, in its claim or
     /// a line it cites, is linear in something (`field::says_something_linear`).
     pub fn sums_linear(&self, term: &Rpn, step: Option<&Step>, lines: &Lines) -> bool {
@@ -192,6 +255,8 @@ impl<'a> Elaborator<'a> {
             .any(|t| field::says_something_linear(t, &labels))
     }
 
+    /// An identity of the field (`field_proved`), its sums read as the step
+    /// reads them.
     pub fn prove_field(
         &mut self,
         step: Option<&Step>,
@@ -219,29 +284,25 @@ impl<'a> Elaborator<'a> {
             None
         };
         let kept = mem::replace(&mut self.sum_letter, letter);
-        let out = field::reading_sums(linear, || {
-            self.field_proved(step, term, scope, facts, lines)
-        });
+        let out =
+            field::reading_sums(linear, || self.field_proved(step, term, scope, facts));
         self.sum_letter = kept;
         out
     }
 
+    /// An identity of the field, proved by `normal`, the facts the step
+    /// cites laid over the scope's where a step asks it.
     pub(super) fn field_proved(
         &mut self,
         step: Option<&Step>,
         term: &Rpn,
         scope: &Rpn,
         facts: &Facts,
-        lines: &Lines,
     ) -> Checked<Route<Proof>> {
         let goal = self.to_term(term);
-        let apart = goal.variable().is_none()
-            && goal.label() == Some("wn")
-            && goal.children().len() == 1;
-        if !apart
-            && (goal.variable().is_some()
-                || goal.label() != Some("wceq")
-                || goal.children().len() != 2)
+        if goal.variable().is_some()
+            || goal.label() != Some("wceq")
+            || goal.children().len() != 2
         {
             return Ok(Route::no("the claim is not an equation"));
         }
@@ -264,303 +325,122 @@ impl<'a> Elaborator<'a> {
             atoms: RefCell::default(),
             implied: Implied::default(),
         });
-        if apart {
-            return self.apart_from_cited(step, &goal, scope, &facts, lines, &mut w);
-        }
         let left = self.rpn(&goal.children()[0]);
         let right = self.rpn(&goal.children()[1]);
-        // Each route's decline, written out only if every route declines.
-        let mut declines = Vec::new();
-        let found = self.same_polynomial(&mut w, &left, &right)?;
-        match found {
-            Built(p) => return Ok(Built(p)),
-            Declined(d) => declines.push(d),
-        }
-        if let Some(step) = step {
-            for route in 0..3 {
-                let found = match route {
-                    0 => self.scaled_from_cited(
-                        step, &left, &right, scope, &facts, lines, &mut w,
-                    )?,
-                    1 => self.crossed_from_cited(
-                        step, &left, &right, scope, &facts, lines, &mut w,
-                    )?,
-                    _ => self.summed_from_cited(
-                        step, &left, &right, scope, &facts, lines, &mut w,
-                    )?,
-                };
-                match found {
-                    Built(p) => return Ok(Built(p)),
-                    Declined(d) => declines.push(d),
-                }
-            }
-        }
-        let said: Vec<String> = declines.iter().map(|d| self.say(d)).collect();
-        Ok(Route::no(said.join("; ")))
+        self.same_polynomial(&mut w, &left, &right)
     }
 
     /// A disequality that is a cited one rescaled: the cited fact becomes a
     /// difference that is not zero, the two differences are shown to be one
     /// polynomial, and the claim's difference is not zero either, the cited
     /// difference multiplied by any rational other than 0 (`METHODS.md`).
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn apart_from_cited(
         &mut self,
-        step: Option<&Step>,
+        step: &Step,
+        rescaled: &Rescaled,
         goal: &Term,
+        out: &WrittenOut,
         scope: &Rpn,
         facts: &Facts,
-        lines: &Lines,
         w: &mut Work,
     ) -> Checked<Route<Proof>> {
-        let Some(step) = step else {
-            return Ok(Route::no("a disequality needs the step it cites"));
-        };
         let labels = self.b.flabel.clone();
-        let claim = field::denied(goal, &labels);
+        let lines = &out.lines;
         let inner = goal.children()[0].clone();
         let (lhs, rhs) = (
             self.rpn(&inner.children()[0]),
             self.rpn(&inner.children()[1]),
         );
         let whole = t!(lhs, rhs, "cmin", "co");
-        for r in &step.just.refs {
-            for said in self.line_writes(r, lines) {
-                let node = self.to_term(&said);
-                let cited = field::denied(&node, &labels);
-                let Some(numerators) = rescales(cited.as_ref(), claim.as_ref()) else {
-                    continue;
-                };
-                let pair = node.children()[0].clone();
-                let (p, qq) =
-                    (self.rpn(&pair.children()[0]), self.rpn(&pair.children()[1]));
-                let mut gap = t!(p, qq, "cmin", "co");
-                // A disequality is read by its numerator, so the two
-                // differences are one a multiple of the other by the scale
-                // of their numerators times the ratio of their denominators,
-                // where both are numbers: k(k + 1)/2 − 0 is 1/2 of k(k + 1) − 0.
-                let below = |t: &Rpn| {
-                    field::read(&self.to_term(t), &labels)
-                        .under
-                        .constant_value()
-                };
-                let scale = match (below(&gap), below(&whole)) {
-                    (Some(theirs), Some(ours)) if !ours.is_zero() => {
-                        numerators * theirs / ours
-                    }
-                    _ => numerators,
-                };
-                let given = take!(self.cited_fact(r, &node, scope, facts, lines)?);
-                let pp = self.membership(&p, "cc", scope, &w.spec.facts)?;
-                let pq = self.membership(&qq, "cc", scope, &w.spec.facts)?;
-                let turned = self.b.ap(
-                    "neqned",
-                    &binds! {"ph" => scope, "A" => &p, "B" => &qq},
-                    &[&given],
-                );
-                let mut apart = self.b.ap(
-                    "subne0d",
-                    &binds! {"ph" => scope, "A" => &p, "B" => &qq},
-                    &[&pp, &pq, &turned],
-                );
-                if scale == q(-1) {
-                    let pg = self.membership(&gap, "cc", scope, &w.spec.facts)?;
-                    apart = self.b.ap(
-                        "negne0d",
-                        &binds! {"ph" => scope, "A" => &gap},
-                        &[&pg, &apart],
-                    );
-                    gap = t!(gap, "cneg");
-                } else if scale != q(1) {
-                    // Any other rational multiple (`METHODS.md`): the scale is
-                    // a closed number other than 0, k(k + 1)/2 ≠ 0 from
-                    // k(k + 1) ≠ 0 at 1/2.
-                    let times = field::spell_rational(&scale);
-                    let what = format!(
-                        "the scale {} of step {}",
-                        self.render(&times),
-                        step.number
-                    );
-                    let apart_from_zero = t!(times, "cc0", "wne");
-                    let nonzero = self.closed_fact(
-                        &apart_from_zero,
-                        scope,
-                        facts,
-                        &what,
-                        Some(step),
-                    )?;
-                    let ps = self.membership(&times, "cc", scope, &w.spec.facts)?;
-                    let pg = self.membership(&gap, "cc", scope, &w.spec.facts)?;
-                    apart = self.b.ap(
-                        "mulne0d",
-                        &binds! {"ph" => scope, "A" => &times, "B" => &gap},
-                        &[&ps, &pg, &nonzero, &apart],
-                    );
-                    gap = t!(times, gap, "cmul", "co");
-                }
-                let alike = take!(self.same_polynomial(w, &gap, &whole)?);
-                let pl = self.membership(&lhs, "cc", scope, &w.spec.facts)?;
-                let pr = self.membership(&rhs, "cc", scope, &w.spec.facts)?;
-                let moved = self.b.ap(
-                    "eqnetrrd",
-                    &binds! {"ph" => scope, "A" => &gap, "B" => &whole, "C" => "cc0"},
-                    &[&alike, &apart],
-                );
-                let differ = self.b.ap(
-                    "subne0ad",
-                    &binds! {"ph" => scope, "A" => &lhs, "B" => &rhs},
-                    &[&pl, &pr, &moved],
-                );
-                return Ok(Built(self.b.ap(
-                    "neneqd",
-                    &binds! {"ph" => scope, "A" => &lhs, "B" => &rhs},
-                    &[&differ],
-                )));
-            }
+        // The cited disequality and the number its polynomial is multiplied
+        // by to be the claim's, as the checker found them.
+        let OrderFact::Line(at) = &rescaled.fact else {
+            return Ok(Route::no(
+                "a rescaled disequality other than a cited line's",
+            ));
+        };
+        let written = self.term(&at.written)?;
+        let node = self.read_alike(&self.to_term(&written), &out.read);
+        let by = self.term(&rescaled.by)?;
+        let Value::Exact(numerators) = take!(field::closed_value(&self.to_term(&by)))
+        else {
+            return Ok(Route::no("a rescaling by no exact number"));
+        };
+        let r = &at.line;
+        let pair = node.children()[0].clone();
+        let (p, qq) = (self.rpn(&pair.children()[0]), self.rpn(&pair.children()[1]));
+        let mut gap = t!(p, qq, "cmin", "co");
+        // A disequality is read by its numerator, so the two
+        // differences are one a multiple of the other by the scale
+        // of their numerators times the ratio of their denominators,
+        // where both are numbers: k(k + 1)/2 − 0 is 1/2 of k(k + 1) − 0.
+        let below = |t: &Rpn| {
+            field::read(&self.to_term(t), &labels)
+                .under
+                .constant_value()
+        };
+        let scale = match (below(&gap), below(&whole)) {
+            (Some(theirs), Some(ours)) if !ours.is_zero() => numerators * theirs / ours,
+            _ => numerators,
+        };
+        let given = take!(self.cited_fact(r, &node, scope, facts, lines)?);
+        let pp = self.membership(&p, "cc", scope, &w.spec.facts)?;
+        let pq = self.membership(&qq, "cc", scope, &w.spec.facts)?;
+        let turned = self.b.ap(
+            "neqned",
+            &binds! {"ph" => scope, "A" => &p, "B" => &qq},
+            &[&given],
+        );
+        let mut apart = self.b.ap(
+            "subne0d",
+            &binds! {"ph" => scope, "A" => &p, "B" => &qq},
+            &[&pp, &pq, &turned],
+        );
+        if scale == q(-1) {
+            let pg = self.membership(&gap, "cc", scope, &w.spec.facts)?;
+            apart = self.b.ap(
+                "negne0d",
+                &binds! {"ph" => scope, "A" => &gap},
+                &[&pg, &apart],
+            );
+            gap = t!(gap, "cneg");
+        } else if scale != q(1) {
+            // Any other rational multiple (`METHODS.md`): the scale is
+            // a closed number other than 0, k(k + 1)/2 ≠ 0 from
+            // k(k + 1) ≠ 0 at 1/2.
+            let times = field::spell_rational(&scale);
+            let what =
+                format!("the scale {} of step {}", self.render(&times), step.number);
+            let apart_from_zero = t!(times, "cc0", "wne");
+            let nonzero =
+                self.closed_fact(&apart_from_zero, scope, facts, &what, Some(step))?;
+            let ps = self.membership(&times, "cc", scope, &w.spec.facts)?;
+            let pg = self.membership(&gap, "cc", scope, &w.spec.facts)?;
+            apart = self.b.ap(
+                "mulne0d",
+                &binds! {"ph" => scope, "A" => &times, "B" => &gap},
+                &[&ps, &pg, &nonzero, &apart],
+            );
+            gap = t!(times, gap, "cmul", "co");
         }
-        Ok(Route::no("no cited disequality is the claim rescaled"))
-    }
-
-    /// A claim the cited equation already is, once its division goes:
-    /// `divmuleq` is the step between them.
-    #[allow(clippy::too_many_arguments)]
-    pub(super) fn crossed_from_cited(
-        &mut self,
-        step: &Step,
-        left: &Rpn,
-        right: &Rpn,
-        scope: &Rpn,
-        facts: &Facts,
-        lines: &Lines,
-        w: &mut Work,
-    ) -> Checked<Route<Proof>> {
-        let labels = self.b.flabel.clone();
-        let want = field::equation(&self.to_term(&t!(left, right, "wceq")), &labels);
-        for r in &step.just.refs {
-            // A line saying several things is read a sentence at a time, as
-            // any line a step cites is.
-            for part in self.line_writes(r, lines) {
-                let cited = self.to_term(&part);
-                if cited.variable().is_some()
-                    || cited.label() != Some("wceq")
-                    || cited.children().len() != 2
-                {
-                    continue;
-                }
-                let mine = field::equation(&cited, &labels);
-                match (&want, &mine) {
-                    (Some(want), Some(mine)) if mine == want => {}
-                    _ => continue,
-                }
-                let Built(given) = self.cited_fact(r, &cited, scope, facts, lines)?
-                else {
-                    continue;
-                };
-                let found = self.cleared(w, &cited, left, right, given)?;
-                if !found.is_declined() {
-                    return Ok(found);
-                }
-            }
-        }
-        Ok(Route::no("no cited equation is the claim divided"))
-    }
-
-    /// The cited equation with its denominators multiplied out.
-    pub(super) fn cleared(
-        &mut self,
-        w: &mut Work,
-        cited: &Term,
-        left: &Rpn,
-        right: &Rpn,
-        given: Proof,
-    ) -> Checked<Route<Proof>> {
-        let labels = self.b.flabel.clone();
-        let was: Vec<Rpn> = cited.children().iter().map(|c| self.rpn(c)).collect();
-        let mut quotients = Vec::new();
-        for (side, said) in cited.children().iter().zip(&was) {
-            let Quotiented { over, under, proof } =
-                take!(w
-                    .e
-                    .normalize_quotient(&mut self.ask(&w.spec), side, &labels)?);
-            quotients.push(w.e.as_quotient(
-                &mut self.ask(&w.spec),
-                over,
-                under,
-                proof,
-                said,
-            )?);
-        }
-        let (below, beneath, second) = quotients.pop().unwrap();
-        let (over, under, first) = quotients.pop().unwrap();
-        let (a, b) = (Emitter::spell_run(&over), Emitter::spell_run(&under));
-        let (c, d) = (Emitter::spell_run(&below), Emitter::spell_run(&beneath));
-        let p1 = w.e.pair_of(&mut self.ask(&w.spec), &under)?;
-        let p2 = w.e.pair_of(&mut self.ask(&w.spec), &beneath)?;
-        let (p1, p2) = (take!(p1), take!(p2));
-        let u = w.spec.scope.clone();
-        let rc1 = w.e.run_cc(&mut self.ask(&w.spec), &over)?;
-        let rc2 = w.e.run_cc(&mut self.ask(&w.spec), &below)?;
-        let quotient = t!(t!(a, b, "cdiv", "co"), t!(c, d, "cdiv", "co"), "wceq");
-        let crossed_eq = t!(t!(a, d, "cmul", "co"), t!(c, b, "cmul", "co"), "wceq");
-        let matched = self.b.ap(
-            "3eqtr3d",
-            &binds! {"ph" => &u, "A" => &was[0], "B" => &was[1], "C" => t!(a, b, "cdiv", "co"), "D" => t!(c, d, "cdiv", "co")},
-            &[&given, &first, &second],
+        let alike = take!(self.same_polynomial(w, &gap, &whole)?);
+        let pl = self.membership(&lhs, "cc", scope, &w.spec.facts)?;
+        let pr = self.membership(&rhs, "cc", scope, &w.spec.facts)?;
+        let moved = self.b.ap(
+            "eqnetrrd",
+            &binds! {"ph" => scope, "A" => &gap, "B" => &whole, "C" => "cc0"},
+            &[&alike, &apart],
         );
-        let tops = self.b.ap("jca", &binds! {"ph" => &u, "ps" => t!(a, "cc", "wcel"), "ch" => t!(c, "cc", "wcel")}, &[&rc1, &rc2]);
-        let pair = |x: &Rpn| t!(t!(x, "cc", "wcel"), t!(x, "cc0", "wne"), "wa");
-        let bottoms = self.b.ap(
-            "jca",
-            &binds! {"ph" => &u, "ps" => pair(&b), "ch" => pair(&d)},
-            &[&p1, &p2],
-        );
-        let law = self.b.ap(
-            "divmuleq",
-            &binds! {"A" => &a, "B" => &c, "C" => &b, "D" => &d},
-            &[],
-        );
-        let turn = self.b.ap(
-            "syl2anc",
-            &binds! {"ph" => &u, "ps" => t!(t!(a, "cc", "wcel"), t!(c, "cc", "wcel"), "wa"),
-            "ch" => t!(pair(&b), pair(&d), "wa"), "th" => t!(quotient, crossed_eq, "wb")},
-            &[&tops, &bottoms, &law],
-        );
-        let crossed = self.b.ap(
-            "mpbid",
-            &binds! {"ph" => &u, "ps" => &quotient, "ch" => &crossed_eq},
-            &[&matched, &turn],
-        );
-        // The claim and the crossed equation are one polynomial, which says
-        // their differences agree and not their sides: (H(b) − H(a))·1 =
-        // 0·(b − a) carries H(b) = H(a) with each side split otherwise.
-        let facts = w.spec.facts.clone();
-        let (p, q) = (t!(a, d, "cmul", "co"), t!(c, b, "cmul", "co"));
-        let p_cc = self.in_cc(&p, &u, &facts)?;
-        let gap = t!(p, q, "cmin", "co");
-        let whole = t!(left, right, "cmin", "co");
-        let alike = self.same_polynomial(w, &gap, &whole)?;
-        let left_cc = self.in_cc(left, &u, &facts)?;
-        let right_cc = self.in_cc(right, &u, &facts)?;
-        let (p_cc, alike, left_cc, right_cc) =
-            (take!(p_cc), take!(alike), take!(left_cc), take!(right_cc));
-        let vanishes = self.b.ap(
-            "subeq0bd",
-            &binds! {"ph" => &u, "A" => &p, "B" => &q},
-            &[&p_cc, &crossed],
-        );
-        let reached = self.b.ap(
-            "eqtr3d",
-            &binds! {"ph" => &u, "A" => &gap, "B" => &whole, "C" => "cc0"},
-            &[&alike, &vanishes],
-        );
-        let turn = self.b.ap(
-            "subeq0ad",
-            &binds! {"ph" => &u, "A" => left, "B" => right},
-            &[&left_cc, &right_cc],
+        let differ = self.b.ap(
+            "subne0ad",
+            &binds! {"ph" => scope, "A" => &lhs, "B" => &rhs},
+            &[&pl, &pr, &moved],
         );
         Ok(Built(self.b.ap(
-            "mpbid",
-            &binds! {"ph" => &u, "ps" => t!(whole, "cc0", "wceq"), "ch" => t!(left, right, "wceq")},
-            &[&reached, &turn],
+            "neneqd",
+            &binds! {"ph" => scope, "A" => &lhs, "B" => &rhs},
+            &[&differ],
         )))
     }
 
@@ -575,26 +455,23 @@ impl<'a> Elaborator<'a> {
         said: &Rpn,
     ) -> Checked<Proof> {
         let kept = OnceCell::new();
-        self.not_zero_named(scope, facts, &kept, said, said)
+        self.not_zero_named(scope, facts, &kept, None, said, said)
     }
 
     /// `not_zero`, where what is asked is a form the normaliser made of a
-    /// divisor the page wrote as `named`, which a defect names. Every stage
-    /// of `divisor_apart` but a line the step does not name, the search
-    /// last.
+    /// divisor the page wrote as `named`, which a defect names, proved as
+    /// the checker recorded it (`reason_apart`), with the lines the page
+    /// writes in scope where the emitter is given them (`written`).
     pub fn not_zero_named(
         &mut self,
         scope: &Rpn,
         facts: &Facts,
         implied: &OnceCell<Vec<Facts>>,
+        written: Option<&Facts>,
         said: &Rpn,
         named: &Rpn,
     ) -> Checked<Proof> {
-        let reach = Reach {
-            in_scope: None,
-            search: true,
-        };
-        match self.divisor_apart(said, scope, facts, implied, &reach)? {
+        match self.reason_apart(said, scope, facts, implied, written)? {
             Built(p) => Ok(p),
             Declined(_) => Err(self.defect(
                 self.at,
@@ -606,35 +483,56 @@ impl<'a> Elaborator<'a> {
         }
     }
 
-    /// ( scope -> divisor =/= 0 ) by the one order the build takes evidence
-    /// of a divisor in (`ELABORATION.md`, a divisor's ≠ 0), or a decline:
+    /// ( scope -> divisor =/= 0 ) of a divisor the reason being built divides
+    /// by, as the checker recorded it (`reason_divided`, `recorded_apart`),
+    /// `written` being the lines the page writes in scope where an emitter
+    /// is given them; outside a reason the record names no divisor, and only
+    /// numerals whose value is not zero are shown so.
+    pub fn reason_apart(
+        &mut self,
+        divisor: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+        implied: &OnceCell<Vec<Facts>>,
+        written: Option<&Facts>,
+    ) -> Checked<Route<Proof>> {
+        let divided = Divided {
+            recorded: self.reason_divided.clone().unwrap_or_default(),
+            written: written.map(Facts::copy),
+        };
+        let kept = self.divided.replace(divided);
+        let apart = self.divisor_apart(divisor, scope, facts, implied);
+        self.divided = kept;
+        apart
+    }
+
+    /// ( scope -> divisor =/= 0 ): a reason's divisor as the checker
+    /// recorded it (`divided`, `recorded_apart`); and a membership's, by the
+    /// order a membership takes evidence of a divisor in (`ELABORATION.md`,
+    /// a divisor's ≠ 0), or a decline:
     ///
     /// 1. a term of numerals alone whose value is not zero, worked out as
     ///    `arithmetic` works one out, or a positive integer the page says
     ///    once (`SYNTAX.md`), which rests on no line;
     /// 2. a line the step may rest on saying it (`written_nonzero`);
     /// 3. its parts: a product, a quotient, a negation or a power to a
-    ///    numeral is not zero when its parts are, each by this same order;
-    /// 4. a line in scope the step does not name, where `reach` gives them,
-    ///    which the step then rests on;
-    /// 5. the search, where `reach` says, which offers only lines the step
-    ///    may rest on.
+    ///    numeral is not zero when its parts are, each by this same order.
     ///
-    /// A line saying the whole comes before its parts, and the parts before
-    /// a line the step does not name: a step citing t² ≠ 0 rests on that,
-    /// and one naming x ≠ 0 rests on that, not on an uncited 1/x ≠ 0.
+    /// A line saying the whole comes before its parts: a step citing t² ≠ 0
+    /// rests on that.
     pub fn divisor_apart(
         &mut self,
         divisor: &Rpn,
         scope: &Rpn,
         facts: &Facts,
         implied: &OnceCell<Vec<Facts>>,
-        reach: &Reach,
     ) -> Checked<Route<Proof>> {
+        if let Some(divided) = self.divided.clone() {
+            return self.recorded_apart(divisor, &divided, scope, facts, implied);
+        }
         let apart = t!(divisor, "cc0", "wne");
         // `facts` are what the step may rest on (`in_hand`), and nothing else
-        // in scope is read until `reach` lets a line it does not name be read
-        // (`GOALS.md` decision 9).
+        // in scope is read (`GOALS.md` decision 9).
         let numeral = numerals::value(&self.to_term(divisor)).filter(|v| !v.is_zero());
         if let Some(value) = numeral {
             let closed = numerals::ne0(&self.b, value);
@@ -649,37 +547,303 @@ impl<'a> Elaborator<'a> {
         if let Some(found) = self.written_nonzero(scope, facts, implied, divisor)? {
             return Ok(Built(found));
         }
-        if let Some(lines) = &reach.in_scope {
-            if let Some(found) =
-                self.written_nonzero(scope, lines.lines, lines.named, divisor)?
-            {
-                return Ok(Built(found));
-            }
-        }
-        if let Built(found) = self.parts_apart(divisor, scope, facts, implied, reach)? {
+        if let Built(found) = self.parts_apart(divisor, scope, facts, implied)? {
             return Ok(Built(found));
-        }
-        if let Some(lines) = &reach.in_scope {
-            if let Some(found) =
-                self.written_nonzero(scope, lines.lines, lines.implied, divisor)?
-            {
-                return Ok(Built(found));
-            }
-        }
-        if reach.search {
-            // Any other divisor's `≠ 0` is the page's to say, so no
-            // membership said once leads to it (`READERS.md`).
-            self.beyond_once += 1;
-            let found = self.settle(&self.to_term(&apart), scope, facts, 3, None, None);
-            self.beyond_once -= 1;
-            if let Built(p) = found? {
-                return Ok(Built(p));
-            }
         }
         Ok(self.no(
             "nothing says {}, which this step needs to divide by it",
             &[&apart],
         ))
+    }
+
+    /// ( scope -> divisor =/= 0 ) as the checker recorded it not zero
+    /// (`NotZero`): numerals alone, a positive integer the page says once,
+    /// or the one line the record names, the divisor whole where the record
+    /// names it; else a product of parts the record says are positive
+    /// integers, shown in ℕ whole (`positive_by_record`); else each of its
+    /// parts (`parts_apart`). A decline where the record holds none.
+    fn recorded_apart(
+        &mut self,
+        divisor: &Rpn,
+        divided: &Divided,
+        scope: &Rpn,
+        facts: &Facts,
+        implied: &OnceCell<Vec<Facts>>,
+    ) -> Checked<Route<Proof>> {
+        let recorded = &divided.recorded;
+        let apart = t!(divisor, "cc0", "wne");
+        // Numerals alone rest on no line: their value says it, of a divisor
+        // the page writes and of one the normaliser makes of them alike.
+        if let Some(value) =
+            numerals::value(&self.to_term(divisor)).filter(|v| !v.is_zero())
+        {
+            let closed = numerals::ne0(&self.b, value);
+            return Ok(Built(pf!(self.b; apart, scope, closed, "a1i")));
+        }
+        if let Some(found) = self.closed_nonzero(divisor, scope, facts)? {
+            return Ok(Built(found));
+        }
+        // The record names the page's term, and the normaliser asks of the
+        // same term in its own form (`asked_of`): the term is shown not zero
+        // as the page writes it, and carried to the form asked.
+        for entry in recorded {
+            let named = self.term(&entry.term)?;
+            let Some(how) = self.asked_of(divisor, &named, scope, facts)? else {
+                continue;
+            };
+            // What is shown not zero: the divisor asked, spelt as the page
+            // spells it, or else the page's term, carried after.
+            let shown = match &how {
+                AskedAs::Page => divisor.clone(),
+                AskedAs::Normal(_) => named.clone(),
+            };
+            let given = match &entry.by {
+                // Proved above, where its value is not zero.
+                NonzeroBy::Numerals => None,
+                NonzeroBy::Positive { shown: derived } => {
+                    self.recorded_positive(&shown, derived, scope, facts)?
+                }
+                // The line the record names, held among the facts a membership
+                // is answered from and the lines the page writes alike.
+                NonzeroBy::Stated { from, .. } => {
+                    let from = self.term(from)?;
+                    let lines = match &divided.written {
+                        Some(written) => facts.with(written),
+                        None => facts.copy(),
+                    };
+                    // That line alone says the divisor is not zero, with the
+                    // memberships in hand for carrying it to the spelling
+                    // asked.
+                    match self.recorded_line(&from, &lines, scope)? {
+                        Some(said) => {
+                            let only = facts.filtered(|c, _| c.ends_with(&["wcel"]));
+                            self.know(&only, said.claim, said.proof);
+                            self.written_nonzero(
+                                scope,
+                                &only,
+                                &OnceCell::new(),
+                                &shown,
+                            )?
+                        }
+                        None => None,
+                    }
+                }
+            };
+            let found = match (given, &how) {
+                (Some(given), AskedAs::Page) => Some(given),
+                (Some(given), AskedAs::Normal(same)) => Some(self.b.ap(
+                    "eqnetrrd",
+                    &binds! {"ph" => scope, "A" => &named, "B" => divisor, "C" => "cc0"},
+                    &[same, &given],
+                )),
+                (None, _) => None,
+            };
+            return Ok(match found {
+                Some(p) => Built(p),
+                None => self.no(
+                    "the checker recorded why {} holds, and the build does not reach it",
+                    &[&apart],
+                ),
+            });
+        }
+        // A product of positive integers, or one to a numeral power, is a
+        // positive integer: where the record says each part is one, the
+        // whole is shown in ℕ (`positive_divisor`), as a part is.
+        if self.positive_by_record(&self.to_term(divisor), recorded, scope, facts)? {
+            return Ok(match self.positive_divisor(divisor, scope, facts)? {
+                Some(p) => Built(p),
+                None => self.no(
+                    "the checker recorded each part of {} a positive integer, and the build does not reach it",
+                    &[&apart],
+                ),
+            });
+        }
+        self.parts_apart(divisor, scope, facts, implied)
+    }
+
+    /// ( scope -> divisor =/= 0 ) of a positive integer, the divisor in ℕ
+    /// by the derivation the checker recorded (`NonzeroBy::Positive`) and
+    /// so not zero (`nnne0d`). None where the derivation is not reached.
+    fn recorded_positive(
+        &mut self,
+        divisor: &Rpn,
+        shown: &Shown,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let Some(member) =
+            self.derived_membership_as(None, divisor, System::N, shown, scope, facts)?
+        else {
+            return Ok(None);
+        };
+        Ok(Some(self.b.ap(
+            "nnne0d",
+            &binds! {"ph" => scope, "A" => divisor},
+            &[&member],
+        )))
+    }
+
+    /// How a divisor asked is the page's term `named` the record names, or
+    /// None where it is not: the same term in standard form, with the
+    /// defines the reason is read with written out as the record spells it
+    /// (`recorded_out`), |BO| asked of |OB| and A of Σ(k = 1 to n) a(k)² with
+    /// A so defined; or the normaliser's spelling of it, 1·x¹ + 3·1 asked of x + 3,
+    /// with ( scope -> named = asked ) (`apart_as_written`). A product the
+    /// normaliser asks of, 1·|AP|¹, is no entry's term, and is taken apart
+    /// (`parts_apart`).
+    fn asked_of(
+        &mut self,
+        divisor: &Rpn,
+        named: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<AskedAs>> {
+        let (asked, recorded) = (self.to_term(divisor), self.to_term(named));
+        if self.alike_as_recorded(&asked, &recorded) {
+            return Ok(Some(AskedAs::Page));
+        }
+        let mut w = Work::plain(scope, facts);
+        let labels = self.b.flabel.clone();
+        let subject = self.to_term(named);
+        Ok(
+            match w.e.normalize(&mut self.ask(&w.spec), &subject, &labels)? {
+                Built((items, same)) if Emitter::spell_run(&items) == *divisor => {
+                    Some(AskedAs::Normal(same))
+                }
+                _ => None,
+            },
+        )
+    }
+
+    /// The line the record names, `from`, as the build holds it under
+    /// `scope`: among `lines`, or among what the step wrote, its requires
+    /// lines (`written_held`), each found by standard form as `held` finds
+    /// a fact; else the one of either that is `from` with the defines the
+    /// reason is read with written out, as the record spells it, A > 0 of
+    /// Σ(k = 1 to n) a(k)² > 0 with A so defined (`alike_as_recorded`).
+    fn recorded_line(
+        &mut self,
+        from: &Rpn,
+        lines: &Facts,
+        scope: &Rpn,
+    ) -> Checked<Option<ProvedClaim>> {
+        let found = |claim: &Rpn, proof: Proof| ProvedClaim {
+            claim: claim.clone(),
+            proof,
+        };
+        if let Some(proof) = self.held(lines, from, scope)? {
+            return Ok(Some(found(from, proof)));
+        }
+        if let Some(w) = self.written_held(from)? {
+            if let Some(proof) = self.lifted_to(from, &w.proof, &w.at, scope) {
+                return Ok(Some(found(from, proof)));
+            }
+        }
+        let recorded = self.to_term(from);
+        for (claim, proof) in lines.entries() {
+            if self.alike_as_recorded(&self.to_term(&claim), &recorded) {
+                return Ok(Some(found(&claim, proof)));
+            }
+        }
+        let written = self.written.clone();
+        for (claim, proof) in written.facts().entries() {
+            if !self.alike_as_recorded(&self.to_term(&claim), &recorded) {
+                continue;
+            }
+            let Some(at) = written.at(&claim) else {
+                continue;
+            };
+            if let Some(proof) = self.lifted_to(&claim, &proof, at, scope) {
+                return Ok(Some(found(&claim, proof)));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Whether `asked`, a term the build holds, is `recorded`, a term the
+    /// checker's record of the reason being built names: the two in
+    /// standard form once the defines the reason is read with are written
+    /// out (`recorded_out`), and each sum is read over one letter neither
+    /// holds, as a sum a define names and the same sum the record writes
+    /// may run over other letters.
+    fn alike_as_recorded(&mut self, asked: &Term, recorded: &Term) -> bool {
+        let letter = self
+            .unheld(&[asked, recorded])
+            .map(|v| self.rpn(&v).to_string());
+        let asked = self.read_as_recorded(asked, letter.as_deref());
+        asked == self.read_as_recorded(recorded, letter.as_deref())
+    }
+
+    /// `term` as `alike_as_recorded` compares it: the reason's recorded
+    /// defines written out, each sum over `letter` where one is given, in
+    /// standard form.
+    fn read_as_recorded(&mut self, term: &Term, letter: Option<&str>) -> Rpn {
+        let mut out = self.recorded_out(term);
+        if let Some(letter) = letter {
+            out = self.sums_over(&out, letter);
+        }
+        let standard = self.standard(&out);
+        self.rpn(&standard)
+    }
+
+    /// Whether `term` is a product, or a power to a numeral, whose every
+    /// part the record says is a positive integer, said once
+    /// (`NonzeroBy::Positive`) or read from a line saying it is in ℕ, or is
+    /// of numerals alone whose value is a whole number above 0.
+    fn positive_by_record(
+        &mut self,
+        term: &Term,
+        recorded: &[NotZero],
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<bool> {
+        let kids = term.children();
+        let how = (term.variable().is_none()
+            && term.label() == Some("co")
+            && kids.len() == 3)
+            .then(|| self.rpn(&kids[2]).alone().map(String::from))
+            .flatten();
+        let parts: Vec<&Term> = match how.as_deref() {
+            Some("cmul") => vec![&kids[0], &kids[1]],
+            Some("cexp") if numerals::value(&kids[1]).is_some() => vec![&kids[0]],
+            _ => return Ok(false),
+        };
+        for part in parts {
+            // Numerals alone whose value is a whole number above 0: 3, 2!.
+            if matches!(field::closed_value(part), Built(Value::Exact(v)) if v.is_integer() && v.is_positive())
+            {
+                continue;
+            }
+            if self.positive_by_record(part, recorded, scope, facts)? {
+                continue;
+            }
+            let part = self.rpn(part);
+            let mut positive = false;
+            for entry in recorded {
+                let natural = match &entry.by {
+                    NonzeroBy::Positive { .. } => true,
+                    NonzeroBy::Stated { from, .. } => {
+                        let from = self.term(from)?;
+                        let from = self.to_term(&from);
+                        from.label() == Some("wcel")
+                            && self.rpn(&from.children()[1]) == t!("cn")
+                    }
+                    NonzeroBy::Numerals => false,
+                };
+                if !natural {
+                    continue;
+                }
+                let named = self.term(&entry.term)?;
+                if self.asked_of(&part, &named, scope, facts)?.is_some() {
+                    positive = true;
+                    break;
+                }
+            }
+            if !positive {
+                return Ok(false);
+            }
+        }
+        Ok(true)
     }
 
     /// ( scope -> divisor =/= 0 ) from its parts, each by `divisor_apart`:
@@ -692,7 +856,6 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
         implied: &OnceCell<Vec<Facts>>,
-        reach: &Reach,
     ) -> Checked<Route<Proof>> {
         let term = self.to_term(divisor);
         if term.variable().is_some() {
@@ -718,9 +881,7 @@ impl<'a> Elaborator<'a> {
         let mut apart = Vec::new();
         for part in &parts {
             held.push(take!(self.in_cc(part, scope, facts)?));
-            apart.push(take!(
-                self.divisor_apart(part, scope, facts, implied, reach)?
-            ));
+            apart.push(take!(self.divisor_apart(part, scope, facts, implied)?));
         }
         let mut binds = binds! {"ph" => scope, "A" => parts[0]};
         if let Some(second) = parts.get(1) {

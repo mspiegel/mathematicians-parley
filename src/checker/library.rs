@@ -6,9 +6,12 @@ use std::rc::Rc;
 use std::{iter, slice};
 
 use indexmap::IndexMap;
+
+use crate::methods::terms::Targets;
 use rustc_hash::FxHashMap;
 
-use super::record::{CheckedTheorem, PageReading, PartKey};
+use super::citations;
+use super::record::{CheckedTheorem, FirstAt, PageReading, PartKey};
 use super::structure::{labels_in_scope, Declared};
 use crate::citing::{
     self, at_a_member, conjuncts_in, finished, implied_by, introduction, said_once,
@@ -24,7 +27,7 @@ use crate::formula::symbol::Symbol;
 use crate::formula::{Node, Sorts};
 use crate::matching::{
     alike_how, expand, standard, standard_how, substitute_apart, substituted_in,
-    Binding, Context, Definitions, FxIndexMap, Meeting,
+    Binding, Context, Definitions, FxIndexMap, Meeting, Reading, Unfolds,
 };
 use crate::notations::{FOR_ALL, MEMBERSHIP, PLANE, POWERSET, SUBSET, SUM};
 use crate::outcome::Route;
@@ -119,6 +122,9 @@ pub enum SaidFrom {
         sentence: usize,
         part: Option<usize>,
     },
+    /// A part of a sentence joined by "and" that is a "for all", read at a
+    /// block's letter.
+    PartAtLetter { sentence: usize, part: usize },
     /// What a membership, a range or a function's type the sentence says
     /// implies.
     Implied(usize),
@@ -226,6 +232,10 @@ pub struct Known<'a> {
     /// What the notations are, read once for the corpus: which spelling of a
     /// relation is another turned around (`matching::standard`).
     pub ctx: &'a Context,
+    /// The notations' and library functions' targets, read once for the
+    /// corpus, which say what operation a term applies, as the membership
+    /// rule's closure reads it (`methods::membership::Facts::targets`).
+    pub targets: &'a Targets,
     /// The definitions from outside the theorem a citation may write out.
     outside: OutsideDefines,
     cited: RefCell<FxIndexMap<Vec<String>, Rc<Definitions>>>,
@@ -234,7 +244,7 @@ pub struct Known<'a> {
     /// place: a step's copies with a line taken away stand there too
     /// (`Known::in_scope`).
     in_scope: RefCell<FxIndexMap<(StepPlace, usize), Rc<InScope>>>,
-    parts: RefCell<FxIndexMap<PartsKey, Rc<Parts>>>,
+    parts: RefCell<FxIndexMap<(PartsKey, Spelt), Rc<Parts>>>,
     /// Each search a check has asked of a step's citation, which several
     /// checks ask alike: the parts and the groups are kept for the run
     /// (`parts`, `Library::groups`), so their addresses name them.
@@ -256,12 +266,14 @@ impl<'a> Known<'a> {
         env: Env<'a>,
         sorts: Sorts,
         ctx: &'a Context,
+        targets: &'a Targets,
     ) -> Known<'a> {
         Known {
             thm,
             env,
             sorts,
             ctx,
+            targets,
             outside: OutsideDefines::of(thm, env),
             cited: RefCell::new(FxIndexMap::default()),
             scopes: RefCell::new(FxIndexMap::default()),
@@ -477,11 +489,27 @@ impl<'a> Known<'a> {
     /// `alike`, with how the two met (`matching::Meeting`): respelt where
     /// they meet only once a side is in the standard spelling.
     pub fn alike_how(&self, a: &Node, b: &Node) -> Option<Meeting> {
+        self.alike_through(a, b, None)
+    }
+
+    /// `alike_how`, reading out a define of `unfolds` where the two differ
+    /// and the other asks for what it names (`matching::Reading`); the
+    /// meeting records where.
+    pub fn alike_through(
+        &self,
+        a: &Node,
+        b: &Node,
+        unfolds: Option<&Unfolds>,
+    ) -> Option<Meeting> {
         let none = IndexMap::new();
+        let reading = match unfolds {
+            Some(u) => Reading::with(self.ctx, u),
+            None => Reading::plain(self.ctx),
+        };
         let (sa, ra) = standard_how(a, self.ctx);
         let (sb, rb) = standard_how(b, self.ctx);
-        let met = alike_how(&sa, &sb, self.ctx, &none, &none)?;
-        let respelt = (ra || rb) && alike_how(a, b, self.ctx, &none, &none).is_none();
+        let met = alike_how(&sa, &sb, reading, &none, &none)?;
+        let respelt = (ra || rb) && alike_how(a, b, reading, &none, &none).is_none();
         Some(met.respelt(respelt))
     }
 
@@ -528,6 +556,19 @@ impl<'a> Known<'a> {
     /// it is stated over with it (`citing_step`).
     pub fn citing_item(&self, refs: &[String], item: Option<&str>) -> Rc<Definitions> {
         self.citing(&citing_labels(self.thm, self.env.scopes, refs, item))
+    }
+
+    /// A sentence read as written, in the standard order two trees are
+    /// compared in (`matching::standard`); None where it does not read.
+    pub fn read_written(&self, sentence: &Sentence) -> Option<Node> {
+        self.read_as_written(sentence)
+            .map(|n| standard(&n, self.ctx))
+    }
+
+    /// Everything a cited line says (`says`), each as the page writes it,
+    /// in the standard order.
+    pub fn says_written(&self, stated: &Stated) -> Vec<Said> {
+        self.says(stated, &Definitions::new())
     }
 
     /// A sentence read with what `defined` writes out (`citing`), in the
@@ -638,9 +679,9 @@ impl<'a> Known<'a> {
                 for (j, part) in parts.iter().enumerate() {
                     for at in self.at_block_letters(stated, slice::from_ref(part), None)
                     {
-                        let from = SaidFrom::AtLetter {
+                        let from = SaidFrom::PartAtLetter {
                             sentence: i,
-                            part: Some(j),
+                            part: j,
                         };
                         self.say_of(&at, i, from, &mut written);
                     }
@@ -688,10 +729,12 @@ impl<'a> Known<'a> {
         if parts.len() > 1 {
             for (j, part) in parts.into_iter().enumerate() {
                 let tag = match from {
-                    SaidFrom::AtLetter { .. } => SaidFrom::AtLetter {
-                        sentence: i,
-                        part: Some(j),
-                    },
+                    SaidFrom::AtLetter { .. } | SaidFrom::PartAtLetter { .. } => {
+                        SaidFrom::AtLetter {
+                            sentence: i,
+                            part: Some(j),
+                        }
+                    }
                     _ => SaidFrom::Part {
                         sentence: i,
                         part: j,
@@ -860,7 +903,9 @@ impl<'a> Known<'a> {
                             sentence: Some(k),
                             part: None,
                             written: m.clone(),
+                            at_letter: false,
                             implied: None,
+                            implying: None,
                             pair: None,
                         },
                         member: m,
@@ -1019,6 +1064,7 @@ impl<'a> Known<'a> {
         let made = Rc::new(InScope {
             introducing: introducing(self, step),
             introduced: OnceCell::new(),
+            places: OnceCell::new(),
             points: OnceCell::new(),
             typed: OnceCell::new(),
         });
@@ -1026,8 +1072,20 @@ impl<'a> Known<'a> {
         made
     }
 
-    /// What a step's justification supplies and claims.
+    /// What a step's justification supplies and claims, as the page writes
+    /// it, with the defines it cites carried to the matcher
+    /// (`Spelt::Written`).
     pub fn parts(&self, step: &Step, library: &Library) -> Rc<Parts> {
+        self.parts_spelt(step, library, Spelt::Written)
+    }
+
+    /// `parts` with every define the step cites read out
+    /// (`Spelt::ReadOut`).
+    pub fn read_out_parts(&self, step: &Step, library: &Library) -> Rc<Parts> {
+        self.parts_spelt(step, library, Spelt::ReadOut)
+    }
+
+    fn parts_spelt(&self, step: &Step, library: &Library, spelt: Spelt) -> Rc<Parts> {
         // A requires line read as a step has its step's number and its own
         // claim and reason, so those are part of what the parts depend on.
         let key = (
@@ -1040,10 +1098,11 @@ impl<'a> Known<'a> {
                 .map(|r| r.fact.text().to_string())
                 .collect(),
         );
+        let key = (key, spelt);
         if let Some(found) = self.parts.borrow().get(&key) {
             return found.clone();
         }
-        let made = Rc::new(citation_parts(step, library, self));
+        let made = Rc::new(citation_parts(step, library, self, spelt));
         self.parts.borrow_mut().insert(key, made.clone());
         made
     }
@@ -1223,16 +1282,34 @@ pub fn listed_seed(
     }
 }
 
+/// How a citation's lines are read (`citation_parts`). A defined name and
+/// the term it names are one formula where the step cites the define
+/// (`Known::citing`), in the facts, the claim and the written
+/// instantiation alike.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Spelt {
+    /// As the page writes them, with the defines the citation cites
+    /// carried beside them (`Parts::unfolds`): a match reads one out where
+    /// the item asks for what it names.
+    Written,
+    /// With every define the citation cites read out.
+    ReadOut,
+}
+
 /// What a citation supplies, what it claims, and what it says its variables
-/// stand for.
-///
-/// A defined name and the term it names are one formula where the step cites
-/// the define, so all three are expanded with what it cites
-/// (`Known::citing`): the facts, the claim, and the written instantiation
-/// alike.
-fn citation_parts(step: &Step, library: &Library, known: &Known) -> Parts {
+/// stand for, read as `spelt` says.
+fn citation_parts(
+    step: &Step,
+    library: &Library,
+    known: &Known,
+    spelt: Spelt,
+) -> Parts {
     let scope = known.scope(step);
-    let defined = known.citing_step(step);
+    let cited = known.citing_step(step);
+    let defined = match spelt {
+        Spelt::Written => Rc::new(Definitions::new()),
+        Spelt::ReadOut => cited.clone(),
+    };
     let read = |s: &Sentence| known.read_citing(s, &defined);
     let mut facts: Vec<Node> = Vec::new();
     for r in &step.just.refs {
@@ -1265,7 +1342,7 @@ fn citation_parts(step: &Step, library: &Library, known: &Known) -> Parts {
             // A step said of every member introduces the member as the same
             // step's block would by its `let`: j of "for all j ∈ {1, …, m}"
             // is in ℕ, the system the range is in (`SYNTAX.md`).
-            if let Some((letter, system)) = citing::introduction(&member, &letters) {
+            if let Some((letter, system)) = citing::introduction(&member) {
                 letters.insert(letter, system);
             }
             let mut facts = facts;
@@ -1274,6 +1351,11 @@ fn citation_parts(step: &Step, library: &Library, known: &Known) -> Parts {
         }
         None => finished(facts, claims, seed, library, &known.sorts),
     };
+    if spelt == Spelt::Written {
+        parts.unfolds = Some(Rc::new(Unfolds {
+            defines: (*cited).clone(),
+        }));
+    }
     let typed = typed_in_scope(known, step);
     let points = points_introduced(known, step);
     said_once(&mut parts, &letters, &points, &typed, library, &known.sorts);
@@ -1296,12 +1378,58 @@ pub fn introduced(known: &Known, step: &Step) -> Introduced {
 }
 
 /// `introduced`, from the introducing lines in scope.
-fn introduced_by(known: &Known, introducing: &[Stated]) -> Introduced {
+fn introduced_by(known: &Known, introducing: &[IntroducingLine]) -> Introduced {
     let mut out = Introduced::new();
-    for stated in introducing {
-        for node in known.said_parts(stated, None).into_iter().flatten() {
-            if let Some((letter, system)) = introduction(&node, &out) {
+    for line in introducing {
+        for node in known.said_parts(&line.stated, None).into_iter().flatten() {
+            if let Some((letter, system)) = introduction(&node) {
                 out.insert(letter, system);
+            }
+        }
+    }
+    out
+}
+
+/// Where each letter in scope at `step` is introduced in the number system
+/// `introduced` gives it: the line, and the sentence of it, that last puts
+/// the letter in a system, as a citation of the line is placed
+/// (`citations::placed`). `let q ∈ ℤ` and a later `obtain` saying q ∈ ℕ₀
+/// place q at the `obtain`.
+pub fn introduced_places(known: &Known, step: &Step) -> IndexMap<String, FirstAt> {
+    let here = known.in_scope(step);
+    here.places
+        .get_or_init(|| places_by(known, &here.introducing))
+        .clone()
+}
+
+/// `introduced_places`, from the introducing lines in scope.
+fn places_by(
+    known: &Known,
+    introducing: &[IntroducingLine],
+) -> IndexMap<String, FirstAt> {
+    let mut out = IndexMap::new();
+    for line in introducing {
+        let says = known.says_written(&line.stated);
+        let own = known.sentence_count(&line.stated);
+        for node in known.said_parts(&line.stated, None).into_iter().flatten() {
+            let Some((letter, _)) = introduction(&node) else {
+                continue;
+            };
+            // The line's reading of the membership, as a citation reads it; a
+            // line with no label has no place to name.
+            let place = line.label.as_deref().and_then(|label| {
+                says.iter()
+                    .filter(|s| s.implied.is_none())
+                    .find(|s| known.alike(&s.cited, &node))
+                    .and_then(|s| citations::placed(label, s, &says, own))
+            });
+            match place {
+                Some(at) => {
+                    out.insert(letter, at);
+                }
+                None => {
+                    out.shift_remove(&letter);
+                }
             }
         }
     }
@@ -1321,9 +1449,9 @@ pub fn points_introduced(known: &Known, step: &Step) -> BTreeSet<String> {
 }
 
 /// `points_introduced`, from the introducing lines in scope.
-fn points_by(known: &Known, introducing: &[Stated]) -> BTreeSet<String> {
+fn points_by(known: &Known, introducing: &[IntroducingLine]) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
-    for stated in introducing {
+    for IntroducingLine { stated, .. } in introducing {
         if let Stated::Introduced(i) = stated {
             if let Form::Point(name) = &i.form {
                 out.insert(name.clone());
@@ -1398,7 +1526,14 @@ pub fn sums_said_once(known: &Known, step: &Step) -> Vec<Node> {
     };
     let mut out: Vec<Node> = Vec::new();
     for node in written.iter().flat_map(|n| n.walk()).filter(in_scope) {
-        let said = citing::sum_said_once(&node, System::C, &letters, &typed, known.ctx);
+        let said = citing::sum_said_once(
+            &node,
+            System::C,
+            &letters,
+            &typed,
+            known.targets,
+            known.ctx,
+        );
         if said {
             out.push(node);
         }
@@ -1476,7 +1611,7 @@ pub fn parts_in_scope(known: &Known, step: &Step) -> Vec<(Node, Node)> {
     let here = known.in_scope(step);
     here.introducing
         .iter()
-        .flat_map(|stated| known.said_parts(stated, None).into_iter().flatten())
+        .flat_map(|line| known.said_parts(&line.stated, None).into_iter().flatten())
         .filter_map(|n| part_pair(&n))
         .collect()
 }
@@ -1495,10 +1630,10 @@ pub(super) fn part_pair(said: &Node) -> Option<(Node, Node)> {
 }
 
 /// `typed_in_scope`, from the introducing lines in scope.
-fn typed_by(known: &Known, introducing: &[Stated]) -> Vec<Node> {
+fn typed_by(known: &Known, introducing: &[IntroducingLine]) -> Vec<Node> {
     introducing
         .iter()
-        .flat_map(|stated| known.said_parts(stated, None).into_iter().flatten())
+        .flat_map(|line| known.said_parts(&line.stated, None).into_iter().flatten())
         .filter(|n| TYPING.contains(&n.notation()))
         .filter(|n| n.children.len() == 3 && n.children[0].is_name())
         .collect()
@@ -1521,47 +1656,81 @@ pub fn typed_seed(
 /// introducing lines, and what `introduced`, `points_introduced` and
 /// `typed_in_scope` read off them, each read when first asked for.
 pub struct InScope {
-    introducing: Vec<Stated>,
+    introducing: Vec<IntroducingLine>,
     introduced: OnceCell<Introduced>,
+    places: OnceCell<IndexMap<String, FirstAt>>,
     points: OnceCell<BTreeSet<String>>,
     typed: OnceCell<Vec<Node>>,
+}
+
+/// A line introducing what is in scope, and the reference that names it:
+/// a `let`'s label, an `obtain`'s step number, a kind's define's label;
+/// None for a theorem's `let` written without one, which nothing cites.
+pub struct IntroducingLine {
+    pub label: Option<String>,
+    pub stated: Stated,
+}
+
+/// The theorem's own `let` lines, each by the line it is on.
+fn theorem_lets(known: &Known) -> Vec<(usize, IntroducingLine)> {
+    let path = &known.thm.path;
+    known
+        .thm
+        .hypotheses
+        .iter()
+        .filter(|h| h.kind == Intro::Let)
+        .map(|h| {
+            let stated = Stated::Introduced(Introduction::read(h.body(path)));
+            let label = h.label.clone();
+            (h.line, IntroducingLine { label, stated })
+        })
+        .collect()
+}
+
+/// What is in scope at the theorem's statement: the letters its `let`
+/// lines introduce and the function types they give, as `introduced` and
+/// `typed_in_scope` read them at a step.
+pub fn statement_scope(known: &Known) -> (Introduced, Vec<Node>) {
+    let lines: Vec<IntroducingLine> = theorem_lets(known)
+        .into_iter()
+        .map(|(_, line)| line)
+        .collect();
+    (introduced_by(known, &lines), typed_by(known, &lines))
 }
 
 /// The lines introducing what is in scope at `step`, in the order they are
 /// written: a `let` of the theorem or of a block around the step, an
 /// `obtain` above it in a block around it, and a naming `let` of a kind.
-fn introducing(known: &Known, step: &Step) -> Vec<Stated> {
+fn introducing(known: &Known, step: &Step) -> Vec<IntroducingLine> {
     let path = &known.thm.path;
     // What each introducing line says, by the line it is on.
-    let mut said: Vec<(usize, Stated)> = known
-        .thm
-        .hypotheses
-        .iter()
-        .filter(|h| h.kind == Intro::Let)
-        .map(|h| (h.line, Stated::Introduced(Introduction::read(h.body(path)))))
-        .collect();
+    let mut said = theorem_lets(known);
     let visible = labels_in_scope(known.thm, known.shape(), step, known.env.scopes);
     for other in &known.thm.steps {
         for o in &other.openers {
             if o.kind == Intro::Let
                 && visible.get(&o.label) == Some(&Declared::Block(o.line))
             {
-                let introduced = Introduction::read(o.body(path));
-                said.push((o.line, Stated::Introduced(introduced)));
+                let stated = Stated::Introduced(Introduction::read(o.body(path)));
+                let label = Some(o.label.clone());
+                said.push((o.line, IntroducingLine { label, stated }));
             }
         }
         let around = other.number.parent().contains(&step.number);
         if other.just.head.is(Method::Obtain) && other.line < step.line && around {
-            said.push((other.line, Stated::Written(other.claim.clone())));
+            let stated = Stated::Written(other.claim.clone());
+            let label = Some(other.number.to_string());
+            said.push((other.line, IntroducingLine { label, stated }));
         }
     }
     for k in kinded_above(known.thm, known.shape(), step, known.env) {
-        let kind = Stated::Kind {
+        let stated = Stated::Kind {
             name: Written::new(&k.name, path, k.shown.line),
             set: Written::new(&k.set, path, k.shown.line),
         };
-        said.push((k.shown.line, kind));
+        let label = Some(k.label.clone());
+        said.push((k.shown.line, IntroducingLine { label, stated }));
     }
     said.sort_by_key(|(line, _)| *line);
-    said.into_iter().map(|(_, stated)| stated).collect()
+    said.into_iter().map(|(_, line)| line).collect()
 }

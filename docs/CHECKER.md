@@ -20,6 +20,15 @@ A step's fact kept in a map is kept by the line of its justification: a
 step's reason, or a calculation row's, a substitute row's or a requires
 line's own. A list holds one entry for each step, in the proof's order.
 
+A citation's lines are read as the page writes them, and the record keeps
+the page's names: a value is `s`, not what `s` names. The defines a step
+cites travel with its lines (`Parts::unfolds`), and a comparison reads one
+out only where the two trees differ and the other asks for what it names
+(`matching::Reading`). Each meeting places every define it read out
+(`Meeting::unfolded`): which define, in which of the two trees, where in
+it, and what it read as. A backend reads a define out at those places and
+nowhere else on the citation's account.
+
 ## The reading
 
 - `page`: every formula on the page, read once, which both backends write
@@ -27,9 +36,16 @@ line's own. A list holds one entry for each step, in the proof's order.
 - `items`: every sentence of every item the corpus may cite, read once for
   the corpus and shared by every theorem's record.
 - `outside`, `statement_definitions`: the definitions the theorem sees,
-  written out, which the statement is read with.
+  written out, which the statement is read with. `statement_written` holds
+  each formula of the page with the statement's term defines written out,
+  as Lean states the statement.
 - `blocks`, `places`, `defines`: the proof's structure, where each step and
   each define stands.
+- `unstated_defines`: the header's defines of functions and recursions
+  whose names the statement does not write, in a hypothesis, the
+  conclusion, or a header define the statement writes. Lean, which states
+  a header's function, opens these in the proof, as it opens a define
+  below the conclusion (`opened_in_proof`).
 - `sorts`: the sort of each name, as the theorem's one reading settles it.
 - `problems`: what the checker reports. A backend builds a theorem only where
   this is empty.
@@ -49,29 +65,66 @@ line's own. A list holds one entry for each step, in the proof's order.
   concluded sentence is. Within a group, the reading whose hypotheses and
   claim meet as written is taken before one that meets them turned or with
   places swapped: "T ≠ R" from "R is between S and T" is between-apart's
-  T ≠ R, and not its S ≠ R at S := T.
+  T ≠ R, and not its S ≠ R at S := T. `Cited::given` holds, for each
+  concluded sentence, what the item's sentence gives at the citation's
+  values, read the recorded way, whole: "0 − ε < x and x < 0 + ε" of
+  abs-difference-lt at c := 0, δ := ε, though each part of the claim met
+  one part of it. Lean writes the citation's part from it.
 - `Cited::supplied`: for each hypothesis of the group a citation takes, in
   the group's order, where the fact stands (`SuppliedBy`). It is one of: a
-  line the citation names, a sentence or part of one, or what one implies
-  (`Line`); one of the step's requires lines above the citing line, or what
-  it implies (`Requires`); the `let` or `obtain` line that introduces a
+  line the citation names, or one of the step's requires lines above the
+  citing line, a sentence or part of one, or what one implies (`Line`),
+  a requires line read as a line the step cites is and named as `FirstAt`
+  names it; the `let` or `obtain` line that introduces a
   letter, for a membership said once (`SaidOnce`); a membership said once
   of a term no `let` line writes, `k + 1 ∈ ℕ₀` of a k in ℕ₀, with the
-  reason the said-once walk gives (`Walked`); a membership a function's
+  reason the said-once walk gives, and each part the walk takes from a
+  line with where that part's membership stands, `a(n) ∈ ℝ` of
+  `a(n) + 1 ∈ ℝ` through the type line `a : ℕ → ℝ` and n's `let`
+  (`Walked`, `SaidOnceFact::stated`); a membership a function's
   type, a subset or a "for all" line carries, each of the two on its line,
   `k ∈ {1, …, n}` from `{1, …, m} ⊆ {1, …, n}` and the `let` line saying
   `k ∈ {1, …, m}` (`Through`); the membership the claim's own "for all"
   gives its letter (`Bound`); an equation the same on both sides once
   identity elements are dropped (`Identity`); an "and" whose parts stand
-  apart, each placed (`Parts`); or no line, for a fact the citation's
-  values make true (`Unstated`).
+  apart, each placed (`Parts`), with the part at the citation's values and,
+  where a line writes it, how the part met what the line writes
+  (`SuppliedPart`), which Lean turns the line by; a function's type where
+  the citation's values give the function as a rule, `t : {1, …, n + 1} → ℝ` of
+  b ↦ 1/2^(b!), with why the rule's term lies in the codomain at its
+  letter, the letter put in the domain's system, or, over a set that is
+  no range, in the system a line the step names says the set lies inside,
+  with where that line stands (`within`), by the one membership
+  rule (`Pointwise`, `membership::shown`); Metamath reads it, and Lean,
+  whose types carry the fact, does not; a page function's type cited on a
+  part of the domain the page gives it, `B : {1, …, p} → ℝ` of a
+  `let B : ℕ → ℝ` or of a line the step reads saying it, with where that
+  type stands and the domain narrowed by the row of `rules::RANGE_WITHIN`
+  or `WITHIN` (`OnAPart`, `Narrowed`); a defined function's type on a set,
+  said of its values there by a line, `for all i ∈ {1, …, m + 1}, q(i) ∈ ℝ`
+  of `q : {1, …, m + 1} → ℝ` (`DefinedValues`), with where that line
+  stands; Metamath reads both, and Lean, which proves the guard over the
+  whole type, does not; or no line, for a fact the citation's values make
+  true (`Unstated`). A "there is" no line states whole is
+  supplied at the witnesses the citation gives its letters
+  (`Supplied::witnesses`): each witness, its membership of the letter's
+  domain as the line that states it writes it, and where that stands.
+  Metamath proves every hypothesis from its entry, and an entry that does
+  not give its hypothesis is a gap in the build, never a search.
+  A membership a letter's introduction says once and a line the citation
+  names gives as well is placed on the one standing first on the page:
+  `N ∈ ℕ₀` on `let N ∈ ℕ₀` above a cited `N ∈ {0, …, N}`. A wider system
+  counts as given, `x ∈ ℚ` by `let x ∈ ℤ`; a narrower one does not, and a
+  bound a `let` implies, 1 ≤ k of `let k ∈ ℕ`, is not said once and stays
+  on the line that is cited.
   A hypothesis the citation's values make true is still placed where a line
   states it. Lean names that line as the item's argument. Each entry also
   says where the item writes the hypothesis (`Supplied::at`): its
   hypothesis line and the sentence of that line, each counted from 0. A
   backend that states the item names its hypotheses by the same place, and
   finds each one's entry by it. Each entry also says how the line met the
-  hypothesis at the citation's values (`Supplied::meeting`), as
+  hypothesis at the citation's values (`Supplied::meeting`), with the two
+  trees it met in (`met_trees`), which its places are counted in, as
   `Cited::meetings` says it for a conclusion: a listed set's members in
   another order, identity elements dropped, the sides turned. None where
   no line writes the fact; for a fact a line implies, how the implied fact
@@ -86,22 +139,35 @@ line's own. A list holds one entry for each step, in the proof's order.
   it, the one written the same is taken: `m + 1 ∈ ℕ₀`, not `1·(m + 1) ∈
   ℕ₀`. The comparison reads those two as one, but the second's reason is
   about another term.
+- `Cited::kinds`: for each hypothesis of a cited item that names a thing
+  of a kind the page never states, `let A be a set`, `let G be a group
+  with …`, `let P be a point`, the line that introduces what stands for
+  it: the last `let` in reach whose names hold it, or an `obtain` above.
+  None where the value is no letter so introduced, ℕ or {1, …, m}, whose
+  kind its shape gives. Metamath proves a point's membership of ℂ from
+  its `let`, and any other kind from the value's shape, offered only what
+  rests on the sorts and that line.
 - `Cited::unfolded`: for each conclusion a citation reads backwards, what
   the right side of its `↔` asks at the citation's values (`Unfolded`), its
   parts joined by "and" in order. A "there is" whose letter the citation
   gives a witness is the witness, that it is in the letter's domain, and the
   parts of its body at it; any other part is a fact. Each fact carries where
-  it stands, placed as a hypothesis is (`SuppliedBy`). The right side is
-  read at the define's name where the citation's value is a define's rule,
-  g of g(x) = f(x) for x ∈ L, and each fact is sought as the step's lines
-  are read, with the defines the step cites written out. For `def:set-builder
+  it stands, placed as a hypothesis is (`SuppliedBy`), and how the line met
+  it (`Unfolded::Fact::meeting`): `|a(n)| < ε` on a line for `|a(n) − 0| <
+  ε`. The right side is
+  read at the citation's values as the page writes them, g of g(x) = f(x)
+  for x ∈ L where the step names g, and each fact is sought among the
+  step's lines as written, a define the step cites read out only where the
+  fact and a line differ. For `def:set-builder
   u := L(k)` with P "there is a ∈ ℕ₀ with y = N(a)/10^a" and witness k:
   L(k) ∈ ℝ, unstated; then k, with k ∈ ℕ₀ by the `let` line, and L(k) =
   N(k)/10^k by line 8.1. Lean builds `.mpr ⟨…⟩` from it. How the right
   side was shown is one method both backends ask (`Cited::unfolding`): a
   "there is" a cited line states whole (`Stated`), one "there is" at its
-  witness (`Witnessed`), or part by part (`Parts`). Metamath takes the
-  witnesses from the values recorded (`Unfolded::Witness`).
+  witness (`Witnessed`), or part by part (`Parts`). Metamath shows each
+  part from its record, a fact at the lemma's place in the letters the
+  lemma took from the line, a "there is" at its recorded witness, and puts
+  them together in the lemma's grouping of "and"s.
 - `Cited::item_letters`: for each letter of a cited item the binding fills,
   the Parley number system the item takes it in, by its own hypothesis
   `x ∈ S`, and the narrowest the page says its value is in once
@@ -122,33 +188,47 @@ line's own. A list holds one entry for each step, in the proof's order.
   part met it. Lean rewrites by those identities (`sub_zero`, `zero_add`,
   …) where it converts a power at the step, and turns each flip by an exact
   instance of the notation's swap lemma, `dist_comm C A`. Every conclusion
-  has one. A letter bound to a rule standing alone, function-into's f at
-  x ↦ f(x), is met with the rule where it stands, as the claim reads the
-  define g that names it.
+  has one. Where the two meet only once a define the citation cites is read
+  out, the meeting places it (`Meeting::unfolded`), with the two trees it
+  met in (`Cited::met_trees`). A letter met first as a
+  rule standing alone, function-into's f at x ↦ f(x), and again as the
+  define g whose rule that is, is bound to g, which has a domain the rule
+  alone does not.
 - `Cited::within`: for each conclusion a citation takes, where the claim's
   sentence is one part of what the item's part gives read at the values, a
   property applied taken as its body, which part of that "and". `P(u)` at
   P := S ↦ N ∈ S and for all p ∈ S, p ≤ N gives "for all p ∈ T, p ≤ N" as
   part 1. Lean projects to it.
-- `Cited::firsts`: where each fact a reading of a definition starts from
-  stands, found as a hypothesis the citation needs is (`Cited::supplied`):
-  the cited line, or the sentence of one, with the fact as the page writes
-  it (`FirstAt::written`); else a requires line, or the `let` line that
-  says a membership once. Metamath unfolds the definition from a cited line
-  among them; Lean gives each to `.mp`, and to `.mpr` for the witnesses'
-  facts. How the line met each fact is kept beside it
-  (`Cited::firsts_meetings`), as `Cited::meetings` keeps it for a
-  conclusion. Where the line meets the fact only with the defines the
-  citation cites read out, `i ∈ S` for `i ∈ {i ∈ … : …}`, the meeting says
-  so (`Meeting::defines_read`), and Metamath fits the definition to the
-  line read that way.
-- `FirstAt`: where a fact stands in a line. Its sentence is counted by its
+- `Cited::firsts`: for each reading in `Cited::concluded`, by its place
+  there, each part of what the reading asks first (`First`): the part as
+  the item writes it at the citation's values (`asked`), where it stands,
+  found as a hypothesis the citation needs is (`by`), the cited line or
+  the sentence of one, a requires line, the `let` line that says a
+  membership once, or `Unstated`; and how the line met it (`meeting`), with
+  the two trees it met in (`met_trees`), which its places are counted in, as
+  `Cited::meetings` keeps it for a conclusion. Metamath proves the
+  reading's premise from these parts, joined in order, one side of an
+  "or" where the premise is one, and gives it to the lemma; Lean gives
+  each to `.mp`, and to `.mpr` for the witnesses' facts. Where the line meets the fact only with a define the citation
+  cites read out, `i ∈ S` for `i ∈ {i ∈ … : …}`, the meeting places it
+  (`Meeting::unfolded`), and Metamath fits the definition to the line read
+  out at those places. A hypothesis whose two sides are one once a define
+  is read out, `s = (|BC| + |AC| + |AB|)/2` of s := (|BC| + |CA| + |AB|)/2,
+  is an identity (`SuppliedBy::Identity`) whose meeting places the
+  read-out.
+- `FirstAt`: where a fact stands in a line. The line is named as the page
+  cites it, by its number or label; a requires line, which the page cites
+  by neither, is named by the page line it is on, `requires@409`
+  (`requires_label`), and each backend keeps a step's requires lines under
+  that name. Its sentence is counted by its
   place among the sentences the line writes, from 0. Past those come the
   line's "for all" sentences read at a block's letter, in order. Its part is
   counted among the sentence's parts joined by "and". Where the line implies
   the fact rather than writing it, `implied` names the rule
   (`citing::Implication`). The rules are a range's bound, `k ≤ n` of
-  `k ∈ {1, …, n}`; what ℕ or ℕ₀ says of a term, `n > 0` of `n ∈ ℕ`; a subset
+  `k ∈ {1, …, n}`; a range's number system, `k ∈ ℕ` of `k ∈ {1, …, n}`,
+  ℕ₀ from 0 and ℤ from anywhere, and every system holding it
+  (`RangeSystem`); what ℕ or ℕ₀ says of a term, `n > 0` of `n ∈ ℕ`; a subset
   written as a power-set membership; that a triangle's points are apart,
   P ≠ Q of `P, Q, R form a triangle` (`TriangleApart`, with which pair); and
   the others `implied_by` gives.
@@ -161,28 +241,48 @@ line's own. A list holds one entry for each step, in the proof's order.
   (`ObtainedPart`). Lean restates a part the checker met otherwise than as
   written. Each pairing carries the body's part as the checker read it
   (`owed_written`), since the checker counts parts as the page writes them.
+  Each pairing also keeps where the two stand: the claim's part in its
+  sentence (`part_at`) and the body's part in the "there is" (`owed_at`),
+  down each "there is" and the sides of each "and". A place the meeting
+  records in a part is that part's place followed by it, so a backend turns
+  an equation where the record met it turned. `obtained_existence` holds
+  the "there is" itself, at the step's values: "there is n ∈ ℤ with
+  n·2 = a".
 - `obtained_from`: for each obtain from a line, where on it the "there is"
   stands (`FirstAt`): the line's one "there is" among what it says, a
   sentence, a part of one or a "for all" read at a block's letter; or the
   line's one sentence where it says it another way, "there is a ∈ A" with
   no body. Both backends obtain from it.
 - `instantiated`: for each instantiation, a step's, a calculation row's or a
-  requires line's, four facts (`Instantiated`). The first is the sentence
+  requires line's, five facts (`Instantiated`). The first is the sentence
   of the line instantiated (`FirstAt`). The second is each condition taken
   off on the way to the claim, with where the line that meets it stands
-  (`Condition`). The third is how what is left meets the claim. The fourth
+  and how what that line writes met it (`Condition`): `0 ≠ b` meets `b ≠ 0`
+  turned, and Lean turns the line. The third is how what is left meets the
+  claim (`meeting`), with the two trees it is a meeting of, which its places
+  are counted in (`met_trees`): what is left of the instance first, and the
+  claim second. The checker reads a define read out in that meeting at a
+  binder's letter from those trees, when it places the argument's domain
+  (`bound_read_outs`). The fourth
   is each value the step puts in a domain, with where its membership stands
   (`Guard`): f(a) ∈ {2, …, p − 2} of `a := f(a)`, by line 5.13 read at the
   block's a. Lean instantiates that sentence, passes each guard and
   condition from the line that states it, and closes the step by that
-  meeting.
+  meeting. The fifth is the letter of the line the values leave open that
+  the step reads at its claim's own letter, with that letter (`AtClaim`),
+  where there is one: m of "for all N ∈ ℕ, for all m ∈ {2, …, N}, …" at
+  N := n in a claim "for all m ∈ {2, …, n}". Both backends give the letter
+  that value at the member.
 - `restated`: for each `restate` step whose claim is one sentence, and each
   requires line reasoned from lines alone, by the line of the
   justification, how the lines it names give its fact (`Restated`):
   - `Stated`: a line states it, a sentence, a part of one, a "for all"
     read at a block's letter or what a line implies; `k ≥ 1: from K` finds
-    `K` saying `k ∈ ℕ`. With how the line meets it where not as written,
-    turned round or with identity elements dropped (`meeting`).
+    `K` saying `k ∈ ℕ`. With how the line meets the fact as the requires
+    line writes it, a define the lines cite read out where the two differ:
+    turned round, with identity elements dropped, or with a define read
+    (`meeting`); `a + 1 ≠ 0: from D1, 1` meets line 1's `0 ≠ e` turned, e
+    read as a + 1.
   - `UnderClaim`: a requires line of the claim's own "for all" letter that
     a line states under the claim's "for all", or as a part of its own "for
     all"'s body (`part`).
@@ -195,6 +295,11 @@ line's own. A list holds one entry for each step, in the proof's order.
   Lean proves `Stated` and `UnderClaim` from that line, `s5_9 a hK8`,
   adding `.symm` or `simpa only` by the meeting, and `(s4 x).1` for a part;
   the Metamath writer reads all four.
+- `restated_sentences`: for each `restate` step whose claim is several
+  sentences, by the line of its justification, how the lines it names give
+  each sentence, in order, as `Stated` says it. None for a sentence no line
+  states. Lean proves each sentence from its entry, as it does a step of one
+  sentence.
 - `link_places`: for each link of a calculation that cites a line, where in
   the line the link stands (`FirstAt`), by the link's line. A link read off
   a chain, `a = c` of `a = b = c`, stands at the chain's sentence, with the
@@ -210,9 +315,10 @@ line's own. A list holds one entry for each step, in the proof's order.
   builds it rising reads the facing of the link it builds the other way
   round.
 - `link_meetings`: for each link of a calculation that cites a line, how
-  the line meets the link where not as written (`Known::alike_how`), its
-  identity elements dropped. Lean proves the link through it, `simpa only
-  [mul_one] using …`.
+  the line meets the link where not as written (`Known::alike_how`), turned
+  or with its identity elements dropped. Both are compared as the page
+  writes them, so a define the step cites is read into neither. Lean proves
+  the link through it, `simpa only [mul_one] using …`.
 - `substituted`: for each `substitute` step and calculation row that
   writes no rows, how its substitution makes the claim (`Substituted`), by
   its line. It holds the equation as the page writes it, and where the line
@@ -271,7 +377,11 @@ line's own. A list holds one entry for each step, in the proof's order.
   requires line whose reason is one, that takes its equation from a define by
   cases. `turned` says the define's name is on the claim's right side. Each condition holds, for the case it gives, or fails,
   for the cases after it, with where a line the step cites says so
-  (`FirstAt`). It also records how the case's value meets the claim's other
+  (`FirstAt`). With it, how that line's part as the page writes it meets
+  the condition (`PassedCondition::meeting`): `0 = b(k)` meets `b(k) = 0`
+  turned, and a failing condition's denial `0 ≠ b(k)` meets it turned
+  inside the "not". Metamath turns the line there before reading the case.
+  It also records how the case's value meets the claim's other
   side. The check that the step's claim is the define's value reads the
   step the same way (`value_given`). Lean puts each condition by
   `if_pos h` or `if_neg h`, h that line.
@@ -286,23 +396,61 @@ line's own. A list holds one entry for each step, in the proof's order.
   same fact as `ChainLink::define_facing`. A define of a function or a
   recursion says no one equation and has none.
 - `substitute_ends`: of each `substitute` step with rows, where the first
-  row stands in the line it cites, and how the last row meets the claim,
-  with whether it meets it as the claim's other form.
-- `define_domains`: for each step citing a function a define lets on a
-  domain, or substituting the define's equation at an argument, each
-  application of that function in the claim or the equation, in order,
-  with what says its argument is in the domain (`AppliedDomain`,
-  `DomainSaid`): a line the step cites, else
-  the `let` line introducing the argument (`Line`); or, for a claim said of
-  every member of a set inside the domain, the member itself (`Member`).
-  Lean puts the function's equation at that argument, `hD1 _ h`, h that
-  line or, after `intro j h_j`, the member's fact or a range's lower bound.
-- `applied_domains`: for each step of a method, or citing an item, that
-  applies a function a define lets on a domain, each application with what
-  says its argument is in the domain (`AppliedDomain`): a line (`Line`), the
-  claim's member (`Member`), or, at a sum's index, the sum's range lying
-  inside the domain (`SumRange`), and at a sequence's index in a cited limit,
-  ℕ inside it (`LimitIndex`). Lean puts the equation in at each argument.
+  row stands in the line it cites and how it met that line (`first_met`),
+  and how the last row meets the claim, with whether it meets it as the
+  claim's other form. Where the first row met its line turned, Lean starts
+  the rows from the line turned.
+- `domains_read`: for each reason, by the line it is on, each application
+  of a function a define in scope gives, or of a map the page writes,
+  `(n ∈ ℕ ↦ s(n))(j)`, a define of two giving an entry for each argument,
+  with what says its argument is in
+  the domain (`AppliedDomain`, `DomainSaid`). A reason is a step, a requires
+  line, a calculation or substitute row's reason, or a `let`'s reason. A
+  hypothesis is one too, by its line, for what the build reads with its
+  names before any step. The applications are those in its claim and the
+  lines it cites, and those its citation reads out to meet the item
+  (`Meeting::unfolded`, in each conclusion, supplied hypothesis and first
+  part). They are every application in its claim; each map the item's
+  statements apply at the citation's values, and each rule the citation
+  gives a function letter, read at the letter the item's binder runs over
+  the rule's domain; and, of an obtain, what it reads out of the "there
+  is" it obtains from. And, in a reason read with defines written out
+  (`defines_read`), each application in such a define's value at its
+  argument: g(x) in F(x) = f(x) + g(x). Each entry names what it applies
+  (`Applies`): a function or recursion a define gives, by the define's
+  label, or a map, the page's own or one a define's name stands for.
+  What says the argument is in the domain:
+  - a line the step cites, or one of its requires lines (`Line`);
+  - the `let` introducing it (`Introduced`), also where a line the step
+    cites gives the same membership and the `let` stands first on the page;
+  - a binder's member: a "for all", a "there is", or a sum or product over
+    a set runs it over the set it writes, an integral over the closed
+    interval between its ends, a series from 1 or 0 over ℕ or ℕ₀, with the
+    binder's set (`Member`), an entry for each set where several binders
+    give it;
+  - the line or `let` saying the argument is in the domain with points
+    taken out, x ∈ V ∖ {v(0)} (`TakenFrom`);
+  - a sum's range (`SumRange`), or ℕ at a sequence's index (`LimitIndex`);
+  - the membership rule (`Shown`);
+  - the membership rule applied to the argument with its define written
+    out, each line it names with where the step supplies it
+    (`ShownReadOut`);
+  - what supplies a cited item's hypothesis, a cited "for all" read at the
+    step's letter (`Supplied`).
+
+  Each entry keeps the letters its argument holds that a binder around it
+  binds, with their sets (`binders`). An application a meeting reads out that none of these places is a
+  problem of the step, which the checker reports, so no backend meets it.
+  Lean puts the define's equation in at each argument; Metamath proves the
+  membership from the entry.
+- `conclusion_domains`: the conclusion's applications, which the last step
+  carried to the statement as set.mm writes it reads, each placed from what
+  the proof holds at its outermost level, with the last step's reason line,
+  where Metamath reads them.
+- `function_types`: for each reason, by its line, the function types it
+  has in reach, as the page writes them: those the `let` and `obtain` lines
+  in scope give, and those the lines it names write. Metamath takes a
+  function's type from these to prove its value.
 - `links`: for each `transitivity` step, by the line of its justification,
   its chain (`Chain`): each link (`ChainLink`), with the relation the cited
   line gives, where it stands (`OrderFact`: a sentence or part of the line,
@@ -326,16 +474,21 @@ line's own. A list holds one entry for each step, in the proof's order.
   combination the checker decided it by (`inequalities::combined`), then
   the equation of each define the step cites, which it reads written out.
   Each fact is placed as `FirstAt` (a sentence, a part, or what one
-  implies, `k ≥ 1` of `k ∈ ℕ`), as a define's kind, as a requires line
-  above, or as what the member a claim said of every member is read at
+  implies, `k ≥ 1` of `k ∈ ℕ`), in a line the step cites or a requires
+  line above, as a define's kind, or as what the member a claim said of every member is read at
   implies, `i ≥ 1` of `i ∈ ℕ` (`OrderFact::Member`), with the fact as the
   page writes it. The record also holds the disequalities the combination takes
   both ways, and for a `≠` claim the fact that says it. A step with rows
   adds the line its first row writes out, and records which way a final
-  `weakening` to `≠` runs. Lean proves each part by `linarith only` over
-  those facts; the Metamath writer leaves out of a plain step's proof each
-  written part of its cited lines that no part of the claim adds, takes
-  both ways or restates.
+  `weakening` to `≠` runs. For a plain step's part, the record also holds
+  how its facts and the part denied contradict, each fact at its multiple,
+  the part denied taken once (`OrderPart::combination`, `Weighed`). That is
+  one sum, or a disequality taken both ways with a combination for each
+  reading. The disequality is a cited one, or the claim denied where the
+  claim is an equation. Lean proves each part by `linarith only` over
+  those facts, and the Metamath writer writes that combination. A step
+  with rows, and a requires line naming one manipulation, records none:
+  each row names how it is made.
 - `antisymmetric`: for each `antisymmetry` step, the line that says the
   claim's left side is at most its right, and the line that says the
   converse. Lean writes `le_antisymm` of the two.
@@ -347,7 +500,12 @@ line's own. A list holds one entry for each step, in the proof's order.
   `joined_claim` holds each part as the claim writes it, a phrase whose
   meaning is an "and", `a is odd`, being one part; `joined_wholes` holds
   each run of parts one line states whole, which the page joins as it
-  stands. Lean puts the lines together, `⟨s3_5, s3_8⟩`.
+  stands. `joined_finite` holds, for each part, the sets it vouches for
+  itself by a count at least 1, which Lean's line for that part counts in
+  ℕ. Each part also keeps how its line met it (`JoinedPart::meeting`),
+  and each whole run how its line met the run (`JoinedWhole::meeting`), the
+  run placed through a define read out where `join_places` reads one. Lean
+  puts the lines together, `⟨s3_5, s3_8⟩`.
 
 ## Blocks
 
@@ -359,8 +517,24 @@ line's own. A list holds one entry for each step, in the proof's order.
 - `ends_met`: how each step that ends a block or the proof meets what it
   owes (`matching::Meeting`). The step may be turned round, have parts in
   another order or identity elements dropped, have bound letters renamed,
-  or be respelled. Lean closes the block by the one tactic that meeting
-  gives.
+  or be respelled. Each equation taken the other way round keeps its place
+  in what is owed (`Meeting::turns`), `[0]` of the `k = 1` in "k = 1 or
+  k = n! + k" met with "1 = k or k = n! + k", and a backend turns it
+  there. Lean closes the block by the one tactic that meeting gives.
+- `opener_met`: how each opener that stands for part of its block's claim
+  meets that part, by the opener's line (`formulas::opener_meetings`): a
+  `proof` block's `assume` line, as the page writes it, with what the claim
+  supposes there, and a case that says it is the claim with the claim.
+  `0 ≠ b` assumed where the claim supposes `b ≠ 0` is met turned, and
+  Metamath carries the claim's supposition to the block's by that meeting
+  before giving the block's proof back under it.
+- `ends_written_out`: for a theorem whose statement writes a define out,
+  how the step ending the proof meets the conclusion as set.mm states it,
+  with the defines written out (`sorts::statement_definitions`). It is
+  keyed by the line of the step's justification: one meeting for each part
+  of its "and", each define read out where the two differ. Metamath carries
+  the last step to its statement by it. Lean states the conclusion with the
+  defines' names, and reads `ends_met`.
 - `supposed`: how each contradiction's supposition stands to what it shows,
   by the line of the `suppose`: the claim negated, or the thing the claim
   negates, with what it is set against as written, and how the two meet.
@@ -370,6 +544,13 @@ line's own. A list holds one entry for each step, in the proof's order.
   or a case, where in line N the thing the step opposes stands (`FirstAt`).
   It also gives which of the two says the other negated, and how they meet.
   Lean closes the block on the pair.
+- `rests_on`: what each step, the block each step opens, and each requires
+  line or reason of a chain line or row may rest on (`RestsOn`, `Resting`):
+  the lines a reason cites, the line it contradicts, its requires lines and
+  those above, the defines it reads them with, and for a block its own
+  steps, openers, assumptions, inner defines and what its joins and closing
+  contradiction cite (`ELABORATION.md`, the proof rules). Metamath checks
+  each proof against it, adding the sorts its kernel holds.
 
 ## Facts about terms
 
@@ -422,7 +603,8 @@ line's own. A list holds one entry for each step, in the proof's order.
 - `inspected`: for each claim the `inspection` method decides holds, a
   step's or a requires line's, by the line its reason is on, the case that
   decided it (`Inspection`): an "or" of what a term is, read against a
-  cited membership of a range or a listed set, with that line (`OneOf`);
+  cited membership of a range or a listed set, with where in that line the
+  membership stands (`OneOf::at`, a `FirstAt`);
   whether a number is prime; that nothing is in ∅; a membership of a
   listed set, or its denial; the size of a listed set; the size of a set
   taken by a property from a listed set, or that set said equal to the
@@ -436,14 +618,23 @@ line's own. A list holds one entry for each step, in the proof's order.
   divides by and why it is not 0: a line the reason rests on says so
   (`Stated`, with what says it, `d ≠ 0`, `0 < d` or another sign, and the
   sentence it is read from, the line itself or a fact implying it, `d ∈ ℕ`
-  of `d > 0`); it is numerals; or it is a positive integer by what the page
-  says once (`Positive`). Lean writes a fact for each and clears the
-  divisions by `field`.
+  of `d > 0`); it is numerals; or it is a positive integer, which the one
+  membership rule puts in ℕ (`Positive`, with the derivation, `shown`).
+  Lean writes a fact for each and clears the divisions by `field`: a stated
+  line by its `h.ne'`, a positive integer of letters alone by `positivity`.
+  Metamath proves each the same way: numerals by their value, `Positive`
+  from the derivation (`recorded_positive`, `nnne0d`), and `Stated` from
+  that sentence alone.
 - `held_by_lines`: the parts of the terms each reason writes, and of the
   lines it names, that those lines put in a number system, by the line the
   reason is on: a step's, a requires line's, or the reason under a define
-  that says a kind. Each says how: a line states it, an equation puts it
-  beside a term in the system, or the closure table puts it there. Lean
+  that says a kind. Each carries how, as the one membership rule derives it
+  (`Shown`, `methods::membership::shown`): a stated line, the walk of what
+  the page says once with each part it took as it stands, a closure-table
+  row with its parts, a sum by its term, a power, a function's value by a
+  cited type and the point in its domain, a term by cases, or a cited
+  equation beside a term with that term's own derivation. Metamath proves
+  the tree (`derived_membership`); Lean reads it. Lean
   names a part whole only from such a line, m of m² from `m ∈ ℕ` where the
   step names it, and never from a line the reason does not name.
 - `commuted_by_lines`: for each step, requires line, calculation row and
@@ -464,13 +655,60 @@ line's own. A list holds one entry for each step, in the proof's order.
   part of a set said as `X ⊆ A` is read as "for all x ∈ X, x ∈ A". The
   Metamath writer reads a line at a block's letter only where a reading
   says so: at a block's opening, those of the first step below its `let`.
+- `at_member`: each step and requires line the checker reads at a member
+  of its claim's "for all" (`SYNTAX.md`, a step said of every member), by
+  the line of its justification, with the binder taken off: the letter, its
+  set, and whether it ranges over the parts of the set, "for all X ⊆ A"
+  (`AtMember`). It holds what `citing::at_a_member` decides of a define, an
+  item and the three methods that prove one fact, and an instantiation that
+  reads a letter at the claim's own (`Instantiated::at_claim`). A step not
+  here is proved whole. Metamath proves the body at the member and
+  generalises (`by_method_written`). Lean opens the one binder, `intro k
+  h_k`, and proves the body. Neither decides it for itself.
+  `SuppliedBy::Bound`, the claim's own membership, is given only in such a
+  step.
 - `statement_bounds`, `bounds`: what the statement's hypotheses, and the
   lines in scope above each step, bound below, y − 3 ≥ 0 of `y ≥ 3` or
   x ≥ 1 of `x ∈ ℕ` (`citing::bounds`), read with the letters in scope,
   each with the sentence that says it (`Bound::said_by`). Lean writes a
   square root or a real power of a base at least 0 as a real one, as
   Metamath proves `√x ∈ ℝ` from `0 ≤ x`. Where Lean converts a power, it
-  proves the exponent at least 0 from that sentence.
+  proves the exponent at least 0 from that sentence. Inside a formula, what
+  its earlier parts and its binders' sets bound is recorded too
+  (`part_bounds`). A sum's term Lean reads under its range by the shared
+  rule as it writes it (`citing::bounds::inside_sum`).
+- `statement_roots`: what the hypotheses say without writing it, `A ≥ 0`
+  of a real letter A where one asserts an order √A is a side of, since only
+  a real number is ordered and √A is real only of an A at least 0
+  (`bounds::roots_said`). None of a letter a hypothesis bounds. Each is
+  among the statement's bounds and every step's. Lean, whose real root is
+  taken of every number, states it.
+- `step_bounds`: for each step, what its own lines bound below besides the
+  lines in scope: its requires lines, the lines it cites, a cited "for all"
+  read at the block's letter, and a membership shown beside an equation.
+  Lean writes a substitution's casts from it.
+- `part_bounds`, `statement_part_bounds`: what is bound below inside a
+  formula, beside the lines in scope (`PartBounds`).
+  - `before`: what the parts before a part bound, keyed by those parts:
+    x ≥ 0 of `x > 0` for the √x of "there is x ∈ ℝ such that x > 0 and
+    x² < √x". The parts are those before a later part of an "and", a comma
+    conjunction, an implication or a conditional.
+  - `binders`: the least a binder's letter is by the set it runs over, 0
+    of the x of "for all x ∈ ℕ₀", and of a define's argument in its domain.
+
+  `part_bounds` holds, by the step's index and read with the step's
+  letters and `bounds`, every formula written at the step. That is its
+  claim and requires lines, the lines that open the block it owns, the
+  lines it and its rows cite, and what it cites at the values
+  (`Cited::met_trees`, `Cited::given`, `Cited::unfolded`, the values
+  themselves). It also holds what it instantiates, substitutes into or
+  obtains from, the defines written at it, and what the block it stands in
+  owes. `statement_part_bounds` holds the statement's formulas, as the page
+  writes them and with its defines written out (`statement_written`), read
+  with the header's letters and `statement_bounds`. An item's group holds
+  its own (`GroupFacts::part_bounds`). Lean writes each formula knowing
+  them. A lookup the record holds nothing for declines the theorem.
+  Metamath writes √x one way whatever is known, and reads none of them.
 - `page_bounds`: what any line of the theorem bounds below. That is the
   statement's hypotheses, the lines in scope at every step and every
   requires line (a step's or a naming `let`'s), each term at the greatest
@@ -484,6 +722,27 @@ line's own. A list holds one entry for each step, in the proof's order.
   1 by the step's bounds, which says whether its line is written
   `W.ncard = 2` or `W.encard = m`, and so how a backend proves W finite
   from it.
+- `claim_finite`: for each sentence of each step's claim, the sets the
+  claim's other sentences make finite, and those it vouches for itself by a
+  count at least 1 (`SentenceFinite`). `requires_finite`: for each requires
+  line, the sets the requires lines above it make finite. Both are read of
+  the page as written, with defines written out.
+- `defines_read`: the defined names each reason is read with written out,
+  by the line the reason is on. The written-out record (`written`) leaves
+  off a define it writes out everywhere, so what remains is what a backend
+  writes out at that step. Lean writes out every define listed, by its
+  equation; one whose value is of a wider type than its name, e = p/d for
+  an integer e, first moves its places to that type (`qify`, `rify`). A
+  listed define Lean has no equation of is a gap.
+- `combinations`: how each `algebra` claim is made of the lines it cites,
+  by the line its reason is on (`AlgebraMade`): a sum of cited equations,
+  each with its multiplier written as a page term (`Combination`); a
+  disequality rescaling a cited one by a number, with how its claim is read
+  back (`Rescaled`); or pairs compared coordinate by coordinate (`Pairs`).
+  Both backends write the making recorded and search for none.
+- `interval_ends`: each closed interval a line lets a letter range over,
+  with how its ends are numbers (`IntervalEnds`). Metamath proves a member
+  real from it (`out_of_interval`).
 - `element_systems`: the number system each letter the page puts in sets
   of numbers is in, the widest of them, A of `A ∈ ℝ ∖ ℚ`. Lean gives `let A
   be an element` that type.

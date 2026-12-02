@@ -7,5 +7,5 @@ $[ stdlib/proved.mm $]
 
 ${
   tests.stdlib.geometry.angle-same-ray $p |- ( ( ( ( ( ( A e. CC /\ B e. CC ) /\ C e. CC ) /\ D e. CC ) /\ ( B = C \/ ( ( D - B ) / ( C - B ) ) e. RR ) ) /\ 0 < ( ( Im ` ( ( D - B ) / ( A - B ) ) ) x. ( Im ` ( ( C - B ) / ( A - B ) ) ) ) ) -> ( abs ` ( ( A - B ) ang ( D - B ) ) ) = ( abs ` ( ( A - B ) ang ( C - B ) ) ) ) $=
-    ( gangsameray ) BCADE $.
+    ( cc wcel wa wceq cmin co cdiv cr wo cc0 cim cfv cmul clt wbr cang cabs simpl id syl simpr jca gangsameray ) AEFZBEFZGZCEFZGZDEFZGZBCHZDBIJZCBIJZKJZLFZMZGZNUPABIJZKJZOPZUQVBKJZOPZQJZRSZGZVIVBUPTJUAPVBUQTJUAPHVIVAVHVIUNUTVIULUMVIUJUKVIUHUIVIVAUHVAVHUBZVAUNUHUNUTUBZUNULUHULUMUBZULUJUHUJUKUBZUJUHUHUHUIUBUHUCUDUDUDUDUDVIVAUIVJVAUNUIVKUNULUIVLULUJUIVMUHUIUEUDUDUDUDUFVIVAUKVJVAUNUKVKUNULUKVLUJUKUEUDUDUDUFVIVAUMVJVAUNUMVKULUMUEUDUDUFVIVAUTVJUNUTUEUDUFVAVHUEUFBCADUGUD $.
 $}

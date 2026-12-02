@@ -1,8 +1,6 @@
 import definition         stdlib/sums/range as sums-range
 import definition         stdlib/sums/range-between as sums-range-between
 import mundane theorem    stdlib/sums/range-empty as sums-range-empty
-import mundane theorem    stdlib/sums/range-nat as sums-range-nat
-import mundane theorem    stdlib/sums/range-nat0 as sums-range-nat0
 import mundane theorem    stdlib/sums/range-single as sums-range-single
 import mundane theorem    stdlib/sums/range-split as sums-range-split
 import mundane theorem    stdlib/sums/range-extended as sums-range-extended
@@ -22,22 +20,6 @@ theorem sum-empty-set
 
 1.  Σ(k ∈ ∅) k² = 0
     mun:sums-sum-empty-set
-
-theorem range-nat
-  let n ∈ ℤ                                                           (H1)
-  let k ∈ {1, …, n}                                                   (H2)
-  then k ∈ ℕ
-
-1.  k ∈ ℕ
-    mun:sums-range-nat, from H2
-
-theorem range-nat0
-  let n ∈ ℤ                                                           (H1)
-  let k ∈ {0, …, n}                                                   (H2)
-  then k ∈ ℕ₀
-
-1.  k ∈ ℕ₀
-    mun:sums-range-nat0, from H2
 
 theorem range
   let n ∈ ℤ                                                           (H1)

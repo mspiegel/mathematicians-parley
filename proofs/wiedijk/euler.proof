@@ -13,7 +13,6 @@ import mundane theorem    stdlib/divisibility/congruent-in-range
 import mundane theorem    stdlib/divisibility/mod-congruent
 import mundane theorem    stdlib/divisibility/mod-equal-congruent
 import theorem            stdlib/divisibility/gcd-mod
-import mundane theorem    stdlib/divisibility/mod-natural
 import mundane theorem    stdlib/divisibility/mod-less
 import mundane theorem    stdlib/divisibility/phi-natural
 import mundane theorem    stdlib/functions/function-into
@@ -22,7 +21,6 @@ import mundane theorem    stdlib/counting/finite-part
 import mundane theorem    stdlib/sums/range-finite
 import mundane theorem    stdlib/sums/range-from-bounds
 import mundane theorem    stdlib/sums/range-in-integers
-import mundane theorem    stdlib/sums/range-integer
 import definition         stdlib/sets/set-builder
 import mundane theorem    stdlib/sets/set-builder-subset
 import mundane theorem    stdlib/sets/subset-transitive
@@ -69,18 +67,16 @@ let f(r) = (r·a) mod n, for r ∈ S                                    (D2)
 
     6.2.  gcd((r·a) mod n, n) = 1
           calculation
-            gcd((r·a) mod n, n) = gcd(r·a, n)        thm:gcd-mod
+            gcd((r·a) mod n, n) = gcd(r·a, n)        thm:gcd-mod, from 6.1
                                 = 1                  mun:coprime-product, from H3, 6.1
-          requires r ∈ ℤ: mun:range-integer, from 6.1
 
     6.3.  (r·a) mod n < n
           mun:mod-less
-          requires r ∈ ℤ: mun:range-integer, from 6.1
+          requires r ∈ ℤ: from 6.1
 
     6.4.  (r·a) mod n ∈ {0, …, n − 1}
           mun:range-from-bounds, from 6.3
-          requires r ∈ ℤ: mun:range-integer, from 6.1
-          requires (r·a) mod n ∈ ℕ₀: mun:mod-natural, from H1
+          requires r ∈ ℤ: from 6.1
 
     6.5.  (r·a) mod n ∈ S
           def:set-builder u := (r·a) mod n, from D1, 6.2, 6.4
@@ -118,13 +114,13 @@ let f(r) = (r·a) mod n, for r ∈ S                                    (D2)
 
     7.6.  s·a ≡ t·a (mod n)
           mun:mod-equal-congruent, from 7.5
-          requires s ∈ ℤ: mun:range-integer, from 7.1
-          requires t ∈ ℤ: mun:range-integer, from 7.2
+          requires s ∈ ℤ: from 7.1
+          requires t ∈ ℤ: from 7.2
 
     7.7.  s ≡ t (mod n)
           thm:congruent-cancel c := a, from H3, 7.6
-          requires s ∈ ℤ: mun:range-integer, from 7.1
-          requires t ∈ ℤ: mun:range-integer, from 7.2
+          requires s ∈ ℤ: from 7.1
+          requires t ∈ ℤ: from 7.2
 
     7.8.  s = t
           mun:congruent-in-range, from 7.1, 7.2, 7.7
@@ -148,14 +144,14 @@ let f(r) = (r·a) mod n, for r ∈ S                                    (D2)
 
     11.2. r·a ≡ (r·a) mod n (mod n)
           mun:mod-congruent
-          requires r ∈ ℤ: mun:range-integer, from 11.1
+          requires r ∈ ℤ: from 11.1
 
     11.3. f(r) = (r·a) mod n
           D2, from K5
 
     11.4. r·a ≡ f(r) (mod n)
           substitute f(r) = (r·a) mod n (line 11.3) into line 11.2
-          requires r ∈ ℤ: mun:range-integer, from 11.1
+          requires r ∈ ℤ: from 11.1
 
 12. ∏(r ∈ S) r·a ≡ ∏(r ∈ S) f(r) (mod n)
     thm:product-congruent X := S, from 4, 5, 11

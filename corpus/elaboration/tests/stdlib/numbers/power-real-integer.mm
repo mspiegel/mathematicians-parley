@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.stdlib.numbers.power-real-integer $p |- ( ( ( A e. RR /\ -. A = 0 ) /\ B e. ZZ ) -> ( A ^ ( B - 1 ) ) e. RR ) $=
-    ( cr wcel cc0 wceq wn wa cz wne c1 cmin co w3a cexp simpl id syl simpr neqcomd wb df-ne a1i eqcom bicomd notbid bitrd mpbid 1z zsubcld 3jca reexpclz ) ACDZAEFZGZHZBIDZHZUMAEJZBKLMZIDZNAUTOMCDURUMUSVAURUPUMUPUQPZUPUMUMUMUOPUMQRRUREAFZGZUSURAEURUPUOVBUMUOSRTURUSVDURUSUOVDUSUOUAURAEUBUCURUNVCURVCUNVCUNUAUREAUDUCUEUFUGUEUHURBKUPUQSKIDURUIUCUJUKAUTULR $.
+    ( cr wcel cc0 wceq wn wa cz wne c1 cmin co w3a cexp simpl id syl simpr wb df-ne a1i mpbird 1z zsubcld 3jca reexpclz ) ACDZAEFZGZHZBIDZHZUHAEJZBKLMZIDZNAUOOMCDUMUHUNUPUMUKUHUKULPZUKUHUHUHUJPUHQRRUMUNUJUMUKUJUQUHUJSRUNUJTUMAEUAUBUCUMBKUKULSKIDUMUDUBUEUFAUOUGR $.
 $}

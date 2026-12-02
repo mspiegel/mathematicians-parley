@@ -100,7 +100,7 @@ theorem liouville (F : ℂ → ℂ) (hH2 : F ∈ LeanBridges.Polynomials.integer
         _ = 0 := hH6
     exact_mod_cast h
   -- 7. obtain δ: thm:roots-isolated, from H2, H4, H6
-  obtain ⟨δ, ⟨s7a, s7b⟩⟩ := (Parley.Items.Stdlib.Polynomials.thm_roots_isolated (F := F) hH2 (N := N) hH3 hH4 (α := α) hH6)
+  obtain ⟨δ, ⟨s7a, s7b⟩⟩ := (Parley.Items.Stdlib.Polynomials.thm_roots_isolated (F := F) hH2 (N := (LeanBridges.Polynomials.degree F : ℤ)) (lt_of_lt_of_eq (hH3) (hH4).symm) rfl (α := α) hH6)
   -- 8. mun:interval-real
   have s8 : (Set.Icc (α - 1) (α + 1) : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_interval_real (a := α - 1) (b := α + 1))
   -- 9. mun:subset-self
@@ -201,7 +201,7 @@ theorem liouville (F : ℂ → ℂ) (hH2 : F ∈ LeanBridges.Polynomials.integer
         have s26_3_4_8 : 1 / (q : ℝ) ^ N.toNat / K ≤ K * abs (α - (p : ℝ) / (q : ℝ)) / K := by exact (Parley.Items.Stdlib.Numbers.mun_divide_le (x := 1 / (q : ℝ) ^ N.toNat) (y := K * abs (α - (p : ℝ) / (q : ℝ))) (c := K) s26_3_4_7 s16)
         -- 26.3.4.9. algebra
         have r591_1 : K ≠ 0 := ne_of_gt (by linarith only [s16])
-        have s26_3_4_9 : K * abs (α - (p : ℝ) / (q : ℝ)) / K = abs (α - (p : ℝ) / (q : ℝ)) := by have hz1 : K ≠ 0 := r591_1; field
+        have s26_3_4_9 : K * abs (α - (p : ℝ) / (q : ℝ)) / K = abs (α - (p : ℝ) / (q : ℝ)) := by have hz1 : K ≠ 0 := r591_1; have hz2 : (q : ℝ) ≠ 0 := (by positivity); field
         -- 26.3.4.10. mun:divide-le x := c, y := 1/(2K), c := q^N, from 20, 24, 26.2
         have s26_3_4_10 : c / (q : ℝ) ^ N.toNat ≤ 1 / (2 * K) / (q : ℝ) ^ N.toNat := by exact (Parley.Items.Stdlib.Numbers.mun_divide_le (x := c) (y := 1 / (2 * K)) (c := (q : ℝ) ^ N.toNat) s24b (by exact_mod_cast gt_iff_lt.mp s26_2))
         -- 26.3.4.11. algebra

@@ -14,6 +14,7 @@
 //! - `line_sentences`: the sentences it was read from.
 
 use super::state::{Elaborator, ProvedClaim};
+use super::tables::{Leaf, Row};
 use super::{Facts, Lines};
 use crate::checker::record::ReadAt;
 use crate::corpus::Step;
@@ -22,6 +23,14 @@ use crate::mm::spell::Proof;
 use crate::mm::Rpn;
 use crate::outcome::{Built, Checked};
 use crate::{pf, t};
+
+/// One set inside another, ( scope -> part C_ whole ), as a line says it
+/// (`subset_said`).
+pub struct Subset {
+    pub part: Rpn,
+    pub whole: Rpn,
+    pub inside: Proof,
+}
 
 /// A claim, a proof of it at one scope, and the sentences it was read from.
 ///
@@ -125,15 +134,20 @@ impl<'a> Elaborator<'a> {
         self.know(&out, line.term.clone(), whole.clone());
         self.unpack_all(&line.term, &whole, scope, &out);
         self.know_chains(&line.sentences, &line.term, &whole, scope, &out);
+        // A "for all" the line writes, read at the letter of a `let` above
+        // the step, as the checker reads it (`CheckedTheorem::read_at`),
+        // the line written below the `let` as well as above it.
+        let readings = self.step_readings();
+        for (claim, proof) in out.entries() {
+            self.know_at_letters(&claim, &proof, scope, &out, cite, &readings)?;
+        }
         for (claim, proof) in out.entries() {
             if let Some(members) = self.subset_members(&claim, &proof, scope) {
                 if !self.holds(&out, &members.claim) {
                     self.know(&out, members.claim.clone(), members.proof.clone());
                 }
-                // Read at a block's letter, as a "for all" the line writes is
-                // (`know_in_scope_at_letters`); one that does not fit gives
-                // nothing.
-                let readings = self.step_readings();
+                // Read at a block's letter, as a "for all" the line writes is;
+                // one that does not fit gives nothing.
                 self.know_at_letters(
                     &members.claim,
                     &members.proof,
@@ -158,23 +172,11 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
     ) -> Option<ProvedClaim> {
         let node = self.to_term(claim);
-        let [part, whole] = node.children() else {
-            return None;
-        };
-        let (part, whole) = (self.rpn(part), self.rpn(whole));
-        let (whole, inside) = match node.label() {
-            Some("wss") => (whole, proof.clone()),
-            Some("wcel") => {
-                let set = self.to_term(&whole);
-                let ([within], Some("cpw")) = (set.children(), set.label()) else {
-                    return None;
-                };
-                let within = self.rpn(within);
-                let inside = pf!(self.b; scope, part, within, proof, "elpwid");
-                (within, inside)
-            }
-            _ => return None,
-        };
+        let Subset {
+            part,
+            whole,
+            inside,
+        } = self.subset_said(claim, proof, scope)?;
         let letter = self.unheld(&[&self.to_term(scope), &node])?;
         let spare = self.rpn(&letter);
         let x = t!(spare, "cv");
@@ -185,6 +187,43 @@ impl<'a> Elaborator<'a> {
             claim: t!(member, spare, part, "wral"),
             proof: every,
         })
+    }
+
+    /// ( scope -> part C_ whole ) from `claim`, proved by `proof`: `A ⊆ B`
+    /// as it stands, or `A ∈ 𝒫B` as a `let A ⊆ B` is read (`elpwid`). None
+    /// for any other claim.
+    pub(in crate::elab) fn subset_said(
+        &mut self,
+        claim: &Rpn,
+        proof: &Proof,
+        scope: &Rpn,
+    ) -> Option<Subset> {
+        let node = self.to_term(claim);
+        let [part, whole] = node.children() else {
+            return None;
+        };
+        let (part, whole) = (self.rpn(part), self.rpn(whole));
+        match node.label() {
+            Some("wss") => Some(Subset {
+                part,
+                whole,
+                inside: proof.clone(),
+            }),
+            Some("wcel") => {
+                let set = self.to_term(&whole);
+                let ([within], Some("cpw")) = (set.children(), set.label()) else {
+                    return None;
+                };
+                let within = self.rpn(within);
+                let inside = pf!(self.b; scope, part, within, proof, "elpwid");
+                Some(Subset {
+                    part,
+                    whole: within,
+                    inside,
+                })
+            }
+            _ => None,
+        }
     }
 
     /// Everything the cited line `cite` says (`SYNTAX.md`, What a cited line
@@ -225,9 +264,14 @@ impl<'a> Elaborator<'a> {
                         .all(|o| o.starts_with(super::provenance::MEMBERSHIP))
                 });
                 if !out.keys().contains(&other) {
-                    if let Built(alike) =
-                        self.same(&read, &turned, scope, &said_once, None)?
-                    {
+                    if let Built(alike) = self.congruence(
+                        &read,
+                        &turned,
+                        scope,
+                        &said_once,
+                        None,
+                        &Leaf::Rows(vec![Row::InNoOrder]),
+                    )? {
                         let given =
                             pf!(self.b; scope, claim, other, proof, alike, "mpbid");
                         self.know(&out, other, given);

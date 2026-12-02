@@ -35,7 +35,7 @@ impl<'a> Elaborator<'a> {
             return Ok(p);
         }
         if let Some(pairs) = pairs::relation(&goal) {
-            return self.real_pairs(&pairs, &goal, scope, facts, what);
+            return self.real_pairs(&pairs, scope, facts, what);
         }
         match reals::decide_closed(&goal) {
             Built(Verdict::Holds(true)) => {}
@@ -59,11 +59,10 @@ impl<'a> Elaborator<'a> {
 
     /// Two pairs of closed real terms, compared coordinate by coordinate
     /// (`METHODS.md`, Pairs): both coordinates' equations, or the
-    /// difference at the first coordinate whose equation is false.
+    /// difference at the coordinate the checker found apart.
     pub(super) fn real_pairs(
         &mut self,
         pairs: &PairRelation,
-        goal: &Term,
         scope: &Rpn,
         facts: &Facts,
         what: &str,
@@ -76,8 +75,13 @@ impl<'a> Elaborator<'a> {
             }
             return Ok(self.pairs_equal(pairs, scope, &proved[0], &proved[1]));
         }
-        let Some(at) = pairs.apart_at(&mut real_equal) else {
-            return Err(self.real_unshown(reals::decide_closed(goal), what));
+        // The coordinate the checker found the pairs apart at
+        // (`CheckedTheorem::pairs_apart`).
+        let Some(at) = self.reason_apart else {
+            return Err(self.defect(
+                self.at,
+                format!("{what}, which the checker recorded no coordinate apart of"),
+            ));
         };
         let denial = self.rpn(&pairs.denial(at));
         let apart = self.real_fact(&denial, scope, facts, what)?;

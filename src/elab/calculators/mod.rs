@@ -21,17 +21,15 @@ use num_traits::{One, Signed, ToPrimitive, Zero};
 
 use super::elaborate::Sides;
 use super::field::{self, numeral as n, q, Poly, Value, Verdict, DIV, Q, SUB};
-use super::linear::{self, Certificate, How};
+use super::linear::{self, How};
 use super::normal::{Emitter, Oracle, Quotiented, Run};
 use super::state::{Elaborator, ProvedClaim, Vars};
 use super::{numerals, Facts, Line, Lines};
+use crate::checker::record::{AlgebraMade, Combination, OrderFact, Rescaled};
 use crate::corpus::proof::{rows, RowReason};
 use crate::corpus::{Item, Method, RecordKind, Step};
 use crate::formula::symbol::Symbol;
-pub use crate::methods::algebra::rescales;
-use crate::methods::algebra::{
-    claim_says, combination, denominators, readings, Factor,
-};
+use crate::methods::algebra::{claim_says, denominators, readings, Factor};
 use crate::methods::pairs::{self, Coordinate, PairRelation};
 use crate::mm::kernel::Term;
 use crate::mm::spell::{Builder, Proof};
@@ -40,10 +38,13 @@ use crate::outcome::{Built, Checked, Declined, Problem, Route};
 use crate::rules::{self, lookup};
 use crate::{binds, pf, t, take};
 
+pub(in crate::elab) use sums::{RecordedTerms, TermsBy};
+
 mod algebra;
 mod bounds;
 mod ordering;
 mod polynomials;
+mod recorded;
 mod rows;
 mod sums;
 mod values;
@@ -61,40 +62,17 @@ pub struct Spec {
     /// the same question: four asks in five during a comparison of two
     /// polynomials were one already answered.
     pub atoms: RefCell<IndexMap<Rpn, Proof>>,
-    /// What each of `facts` and of `written` also says (`implied`), in their
-    /// order, worked out the first time a denominator asks: every
-    /// denominator asked it of every fact again.
+    /// What each of `facts` also says (`implied`), in their order, worked
+    /// out the first time a denominator asks: every denominator asked it of
+    /// every fact again.
     pub implied: Implied,
 }
 
-/// How far `Elaborator::divisor_apart` looks for a divisor's ≠ 0 past the
-/// lines the step may rest on and the divisor's parts.
-pub struct Reach<'r> {
-    /// The lines the page writes in scope (stage 4).
-    pub in_scope: Option<InScope<'r>>,
-    /// Whether the search is asked last (stage 5).
-    pub search: bool,
-}
-
-/// The lines the page writes in scope, as `Reach` reads them: those of
-/// them the step may rest on with the lines the step names, and the rest
-/// after the divisor's parts, each with what it also says worked out once.
-pub struct InScope<'r> {
-    pub lines: &'r Facts,
-    /// What each of `lines` also says.
-    pub implied: &'r OnceCell<Vec<Facts>>,
-    /// What each of `lines` the step may rest on also says.
-    pub named: &'r OnceCell<Vec<Facts>>,
-}
-
-/// What each fact of a table also says (`Elaborator::implied`), by the
-/// table: the facts a membership is answered from, and those the page
-/// writes.
+/// What each fact a membership is answered from also says
+/// (`Elaborator::implied`).
 #[derive(Default)]
 pub struct Implied {
     facts: OnceCell<Vec<Facts>>,
-    written: OnceCell<Vec<Facts>>,
-    named: OnceCell<Vec<Facts>>,
 }
 
 /// An emitter and what it asks, which live as long as one calculation.
@@ -184,42 +162,20 @@ impl Oracle for Ask<'_, '_> {
     fn apart(&mut self, said: &Rpn, named: &Rpn) -> Checked<Proof> {
         let (scope, facts) = (&self.spec.scope, &self.spec.facts);
         let implied = &self.spec.implied.facts;
-        self.el.not_zero_named(scope, facts, implied, said, named)
-    }
-
-    fn written(&mut self, said: &Rpn) -> Checked<Option<Proof>> {
-        let facts = self.spec.written.clone().unwrap_or_default();
-        let implied = &self.spec.implied.written;
+        let written = self.spec.written.as_ref();
         self.el
-            .written_nonzero(&self.spec.scope, &facts, implied, said)
+            .not_zero_named(scope, facts, implied, written, said, named)
     }
 
-    fn named(&mut self, said: &Rpn) -> Checked<Option<Proof>> {
-        let facts = self.spec.written.clone().unwrap_or_default();
-        let implied = &self.spec.implied.named;
-        self.el
-            .written_nonzero(&self.spec.scope, &facts, implied, said)
-    }
-
-    fn positive(&mut self, said: &Rpn) -> Checked<Option<Proof>> {
-        let (scope, facts) = (self.spec.scope.clone(), self.spec.facts.clone());
-        self.el.positive_divisor(said, &scope, &facts)
-    }
-
-    fn nonzero(&mut self, said: &Rpn, search: bool) -> Checked<Route<Proof>> {
+    fn nonzero(&mut self, said: &Rpn) -> Checked<Route<Proof>> {
         let spec = self.spec;
-        let in_scope = spec.written.as_ref().map(|lines| InScope {
-            lines,
-            implied: &spec.implied.written,
-            named: &spec.implied.named,
-        });
-        let reach = Reach {
-            in_scope,
-            search: search && spec.apart,
-        };
-        let implied = &spec.implied.facts;
-        self.el
-            .divisor_apart(said, &spec.scope, &spec.facts, implied, &reach)
+        self.el.reason_apart(
+            said,
+            &spec.scope,
+            &spec.facts,
+            &spec.implied.facts,
+            spec.written.as_ref(),
+        )
     }
 
     fn linear_sum(&mut self, said: &Rpn) -> Checked<Route<(Term, Proof)>> {
@@ -232,15 +188,6 @@ impl Oracle for Ask<'_, '_> {
 
     fn shown(&self, said: &Rpn) -> String {
         self.el.render(said)
-    }
-}
-
-/// Whether an equation of closed terms holds, as `arithmetic` works it
-/// out; None where it does not work it out.
-fn closed_equal(equation: &Term) -> Option<bool> {
-    match field::decide_closed(equation) {
-        Built(Verdict::Holds(holds)) => Some(holds),
-        _ => None,
     }
 }
 
@@ -280,28 +227,6 @@ pub fn order_sides(goal: &Term) -> Option<(Term, Term, &'static str)> {
         _ => return None,
     };
     Some((kids[0].clone(), kids[1].clone(), how))
-}
-
-/// How many times the claim the cited equation is, if a whole number of 2
-/// or more: both are the polynomial that must vanish, so one being a
-/// multiple of the other is the two saying the same thing at different
-/// scales.
-pub fn whole_multiple(cited: Option<&Poly>, claim: Option<&Poly>) -> Option<i64> {
-    let (cited, claim) = (cited?, claim?);
-    let lead = claim.lead()?;
-    let theirs = cited.terms.get(lead)?;
-    let times = theirs / &claim.terms[lead];
-    if !times.is_integer() {
-        return None;
-    }
-    let whole = times.to_integer().to_i64()?;
-    if whole < 2 {
-        return None;
-    }
-    if *cited != claim.scaled(&times) {
-        return None;
-    }
-    Some(whole)
 }
 
 /// The term a combination multiplies one cited equation by, or None where a
@@ -363,14 +288,6 @@ pub(super) fn negative_power(term: &Term) -> bool {
     here || kids.iter().any(negative_power)
 }
 
-/// What an inequalities step with rows is proved from (`algebra_rows`): the
-/// lines it cites with each algebra row's side equations, and the table
-/// holding them.
-struct RowsRewritten {
-    refs: Vec<String>,
-    lines: Lines,
-}
-
 /// A divisor −(c/e) of an algebra claim, and its parts, as set.mm writes
 /// them (`negated_top_apart`).
 struct NegatedQuotient {
@@ -426,6 +343,20 @@ struct WrittenOut {
     term: Rpn,
     facts: Facts,
     lines: Lines,
+    /// How the lines were read, which reads any other term of the step's
+    /// alike (`read_alike`).
+    read: LinesRead,
+}
+
+/// How `names_written_out` and `identities_written_out` read a step's
+/// lines (`WrittenOut::read`).
+#[derive(Clone, Default)]
+struct LinesRead {
+    /// The letter every sum is written over, where a defined name is
+    /// written out (`written_out`).
+    letter: Option<String>,
+    /// Whether identity elements are dropped (`without_identities`).
+    bare: bool,
 }
 
 /// What a sum read as linear is shown at a member, each under the member's

@@ -1,18 +1,25 @@
 theorem proofs/wiedijk/ballot/prefix-unchanged
 block of 1: 1.1, 1.2
-step 1.1 cites stdlib/sums/range-bounds group 0; a := 1, b := i, k := p; concludes 1 AsWritten; from no line; supplied by 1.1 walked Numeral, 2.1 once H2 sentence 0, 3.1 S1 sentence 0; letters a cz from cn, b cz from cz, k none from cz; facing none; met as written
-step 2 cites stdlib/sets/singleton-outside group 0; Y := {1, …, i}, a := p; concludes 0 AsWritten; from no line; supplied by 1.1 1 sentence 0; letters Y none from none, a none from cz; facing straight; met as written
+step 1.1 cites stdlib/sums/range-bounds group 0; a := 1, b := i, k := p; concludes 1 AsWritten; from no line; supplied by 1.1 walked Numeral, 2.1 once H2 sentence 0, 3.1 S1 sentence 0; letters a cz from cn, b cz from cz, k none from cn; facing none; met as written
+step 2 cites stdlib/sets/singleton-outside group 0; Y := {1, …, i}, a := p; concludes 0 AsWritten; from no line; supplied by 1.1 1 sentence 0, 1.1 a of its kind by H3; letters Y none from none, a none from cz; facing straight; met as written
 step 4 cites stdlib/sets/difference-subset group 0; X := {1, …, i}, Y := T; concludes 0 AsWritten; from no line; supplied by ; letters X none from none, Y none from none; facing none; met as written
-step 5 cites stdlib/sets/not-in-subset group 0; Y := {1, …, i} ∖ T, Z := {1, …, i}, a := p; concludes 0 AsWritten; from no line; supplied by 1.1 1 sentence 0, 2.1 4 sentence 0; letters Y none from none, Z none from none, a none from cz; facing none; met as written
+step 5 cites stdlib/sets/not-in-subset group 0; Y := {1, …, i} ∖ T, Z := {1, …, i}, a := p; concludes 0 AsWritten; from no line; supplied by 1.1 1 sentence 0, 2.1 4 sentence 0, 1.1 a of its kind by H3; letters Y none from none, Z none from none, a none from cz; facing none; met as written
 requires line on line 218 cites stdlib/sets/intersection-distributes group 0; X := {1, …, i}, Y := T, Z := {p}; concludes 0 AsWritten; from no line; supplied by ; letters X none from none, Y none from none, Z none from none; facing straight; met as written
 requires line on line 220 cites stdlib/sets/union-empty group 0; Y := {1, …, i} ∩ T; concludes 0 AsWritten; from no line; supplied by ; letters Y none from none; facing straight; met as written
 requires line on line 230 cites stdlib/sets/difference-by-union group 0; X := {1, …, i}, Y := T, Z := {p}; concludes 0 AsWritten; from no line; supplied by ; letters X none from none, Y none from none, Z none from none; facing straight; met as written
-requires line on line 231 cites stdlib/sets/difference-absent group 0; Y := {1, …, i} ∖ T, a := p; concludes 0 AsWritten; from no line; supplied by 1.1 5 sentence 0; letters Y none from none, a none from cz; facing straight; met as written
+requires line on line 231 cites stdlib/sets/difference-absent group 0; Y := {1, …, i} ∖ T, a := p; concludes 0 AsWritten; from no line; supplied by 1.1 5 sentence 0, 1.1 a of its kind by H3; letters Y none from none, a none from cz; facing straight; met as written
 finite G, by Define("G")
 set T holds numbers of cn
-step 1.2 sentence 0 part 0 adds [H4 sentence 0]
+step 1.2 sentence 0 part 0 adds [H4 sentence 0] as 1 times the claim denied + 1 times H4 sentence 0
 step 7 joins in sentence 0 [3 sentence 0]
 step 7 joins in sentence 1 [6 sentence 0]
+step 1 has letters i at H2 sentence 0, p at H3 sentence 0
+step 1.1 holds p in cc stated
+step 1.1 holds p in cn stated
+step 1.1 holds p in cn0 stated
+step 1.1 holds p in cq stated
+step 1.1 holds p in cr stated
+step 1.1 holds p in cz stated
 read 194: {1, …, i} ∖ (T ∪ {p}) = {1, …, i} ∖ T  as  equality:=(set-operations:∖(integer-range:{,…,}(numeral:1, name:i), set-operations:∪(name:T, singleton:{}(name:p))), set-operations:∖(integer-range:{,…,}(numeral:1, name:i), name:T))  a statement
 read 194: {1, …, i} ∩ (T ∪ {p}) = {1, …, i} ∩ T  as  equality:=(set-operations:∩(integer-range:{,…,}(numeral:1, name:i), set-operations:∪(name:T, singleton:{}(name:p))), set-operations:∩(integer-range:{,…,}(numeral:1, name:i), name:T))  a statement
 read 197: T  as  name:T  a set of numbers
@@ -61,6 +68,6 @@ read 231: p  as  name:p  a number
 read 231: {1, …, i} ∖ T  as  set-operations:∖(integer-range:{,…,}(numeral:1, name:i), name:T)  a set
 read 233: {1, …, i} ∖ (T ∪ {p}) = {1, …, i} ∖ T  as  equality:=(set-operations:∖(integer-range:{,…,}(numeral:1, name:i), set-operations:∪(name:T, singleton:{}(name:p))), set-operations:∖(integer-range:{,…,}(numeral:1, name:i), name:T))  a statement
 read 233: {1, …, i} ∩ (T ∪ {p}) = {1, …, i} ∩ T  as  equality:=(set-operations:∩(integer-range:{,…,}(numeral:1, name:i), set-operations:∪(name:T, singleton:{}(name:p))), set-operations:∩(integer-range:{,…,}(numeral:1, name:i), name:T))  a statement
-step 7 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }, Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }]
-suppose on line 205: Denial, meeting Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }
-step 1.2 contradicts 1.1: Step, meeting Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }
+step 7 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }, Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
+suppose on line 205: Denial, meeting Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }
+step 1.2 contradicts 1.1: Step, meeting Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }

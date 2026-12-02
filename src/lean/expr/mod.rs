@@ -16,8 +16,12 @@ use indexmap::IndexMap;
 
 use super::doc::LeanType;
 use super::templates::{Num, Slot, Template, Templates};
-use crate::citing::bounds::{self, SaidBounds};
+use crate::citing::bounds::{self, PartBounds, SaidBounds};
+use crate::formula::symbol::Symbol;
 use crate::formula::{Grammar, Node};
+use crate::matching::{self, Binding, Context};
+use crate::methods::membership;
+use crate::methods::terms::Targets;
 use crate::notations::{
     CARDINALITY, EMPTY_SET, EQUALITY, EQUALS, FOR_ALL, INTEGER_RANGE, LOGICAL_NOT,
     MEMBERSHIP, NAME, NATURALS, NATURALS0, NUMBER_SYSTEMS, NUMERAL, ORDER,
@@ -329,6 +333,10 @@ pub struct Writer<'a> {
     /// (`matching::Context::conjunctions`), which every question of whether
     /// a tree is an "and" asks (`is_and`).
     pub ands: &'a FxIndexSet<NotationId>,
+    /// The reading's notations and the targets, which the one membership
+    /// rule reads a term by (`membership::shown`, `said_whole`).
+    pub ctx: &'a Context,
+    pub targets: &'a Targets,
     pub letters: Letters,
     /// The letters the page puts in ℕ or ℕ₀, each a Lean integer with its
     /// fact 0 < n or 0 ≤ n beside it, as set.mm's n ∈ ℕ is a fact about a
@@ -394,6 +402,31 @@ pub struct Writer<'a> {
     /// checker records them (`CheckedTheorem::thing_types`), an item's read
     /// of its sentences. A set letter's things take its type variable.
     pub things: Rc<ThingTypes>,
+    /// The number system the checker records each letter in scope at the
+    /// step in (`CheckedTheorem::introduced`), which the said-once walk
+    /// reads it by (`page_systems`). Empty outside a step.
+    pub recorded_systems: Rc<Introduced>,
+    /// What the parts before a part of a formula bound below, as the checker
+    /// records them (`CheckedTheorem::part_bounds`): a later part of "P and
+    /// Q" or "if P then Q" is written knowing the earlier (`knowing`).
+    pub part_bounds: Rc<PartBounds>,
+    /// Each time a lookup in `part_bounds` found no entry for what it
+    /// asked, what it asked: parts or a binder the checker read nowhere.
+    /// Shared by every writer made from this one.
+    pub part_misses: Rc<RefCell<Vec<String>>>,
+    /// Where this writer writes a substitution's motive, the line put into
+    /// with a letter at the places the equation's side stands: the letter
+    /// and that side. The motive is written in the forms the line is, so
+    /// what its parts bound is looked up as the line's (`read_back`).
+    pub motive: Option<Rc<Motive>>,
+}
+
+/// A substitution's motive letter and the side of the equation it stands
+/// for at the places (`Writer::motive`).
+#[derive(Clone, Debug)]
+pub struct Motive {
+    pub letter: String,
+    pub stands_for: Node,
 }
 
 /// The writer's view for the shared rule of what terms are at least
@@ -608,12 +641,15 @@ impl<'a> Writer<'a> {
     pub fn new(
         grammar: &'a Grammar,
         templates: &'a Templates,
-        ands: &'a FxIndexSet<NotationId>,
+        ctx: &'a Context,
+        targets: &'a Targets,
     ) -> Writer<'a> {
         Writer {
             grammar,
             templates,
-            ands,
+            ands: &ctx.conjunctions,
+            ctx,
+            targets,
             letters: IndexMap::new(),
             wholes: IndexMap::new(),
             general: None,
@@ -630,6 +666,10 @@ impl<'a> Writer<'a> {
             root_forms: Default::default(),
             function_systems: Default::default(),
             things: Default::default(),
+            recorded_systems: Default::default(),
+            part_bounds: Default::default(),
+            part_misses: Default::default(),
+            motive: None,
         }
     }
 
@@ -638,6 +678,8 @@ impl<'a> Writer<'a> {
             grammar: self.grammar,
             templates: self.templates,
             ands: self.ands,
+            ctx: self.ctx,
+            targets: self.targets,
             letters,
             wholes: self.wholes.clone(),
             general: self.general,
@@ -654,12 +696,21 @@ impl<'a> Writer<'a> {
             root_forms: self.root_forms.clone(),
             function_systems: self.function_systems.clone(),
             things: self.things.clone(),
+            recorded_systems: self.recorded_systems.clone(),
+            part_bounds: self.part_bounds.clone(),
+            part_misses: self.part_misses.clone(),
+            motive: self.motive.clone(),
         }
     }
 
     /// Give a letter the type its number system makes it: the page's ℕ and
     /// ℕ₀ are integers, kept in `wholes`, and any other system its own type.
+    /// A letter a formula binds, or a cited item's, is that letter from
+    /// here on, not the step's letter the record holds by the same name.
     pub fn introduce(&mut self, letter: &str, system: System) {
+        if self.recorded_systems.contains_key(letter) {
+            Rc::make_mut(&mut self.recorded_systems).shift_remove(letter);
+        }
         self.letters
             .insert(letter.to_string(), LetterType::Number(letter_type(system)));
         match system {
@@ -673,11 +724,15 @@ impl<'a> Writer<'a> {
     }
 
     /// The number system each number letter in scope is in, as the
-    /// said-once rule reads them: a letter of `wholes` in ℕ or ℕ₀, any
-    /// other in its type's.
+    /// said-once rule reads them: a step's letter in the system the checker
+    /// records it in (`recorded_systems`); a letter a formula binds or a
+    /// cited item has, which no step's record holds, as the writer
+    /// introduced it, of `wholes` in ℕ or ℕ₀, any other in its type's.
     pub fn page_systems(&self) -> Introduced {
-        self.letters
+        let mut systems: Introduced = self
+            .letters
             .iter()
+            .filter(|(name, _)| !self.recorded_systems.contains_key(*name))
             .filter_map(|(name, ty)| {
                 let LetterType::Number(n) = ty else {
                     return None;
@@ -692,7 +747,11 @@ impl<'a> Writer<'a> {
                 };
                 Some((name.clone(), system))
             })
-            .collect()
+            .collect();
+        for (name, system) in self.recorded_systems.iter() {
+            systems.insert(name.clone(), *system);
+        }
+        systems
     }
 
     /// Whether the page says once that a term is in ℕ₀ (`citing::within`):
@@ -701,14 +760,13 @@ impl<'a> Writer<'a> {
     /// number as `(t).toNat`, and a power to it is a natural power.
     pub fn said_whole(&self, node: &Node) -> bool {
         let letters = self.page_systems();
-        let nonzero = |d: &Node| citing::nonzero_said_once(d, &letters);
+        let given = self.said_once_given();
+        let nonzero = |d: &Node| membership::nonzero(d, &given);
         // An integer by its letters and its build that a hypothesis of the
         // theorem says is at least 0, `p − 1` beside `p ≥ 1`, as the check
         // read the hypotheses (`whole_bounds`), is a whole number as surely
         // as one its build makes so, in every step alike.
-        let integer = |t: &Node| {
-            citing::within(t, rules::System::Z, &letters, &nonzero, &|_, _| false)
-        };
+        let integer = |t: &Node| membership::holds(t, rules::System::Z, &given);
         let bounded = |t: &Node, s: rules::System| {
             let least = match s {
                 rules::System::N0 => 0,
@@ -720,7 +778,26 @@ impl<'a> Writer<'a> {
                     b.least >= least && bounds::BoundsAsk::same(self, &b.term, t)
                 })
         };
-        citing::within(node, rules::System::N0, &letters, &nonzero, &bounded)
+        // What the one rule says over no lines, or what such a bound says.
+        let said = |t: &Node, s: rules::System| {
+            membership::holds(t, s, &given) || bounded(t, s)
+        };
+        citing::within(node, rules::System::N0, &letters, &nonzero, &said)
+    }
+
+    /// What the one membership rule reads over no lines (`membership::shown`):
+    /// the letters the page puts in a number system once, as Lean holds
+    /// them (`page_systems`).
+    pub fn said_once_given(&self) -> membership::Facts<'a> {
+        membership::Facts {
+            facts: &[],
+            letters: self.page_systems(),
+            ranged: IndexMap::new(),
+            typed: &[],
+            in_sums: &[],
+            targets: self.targets,
+            ctx: self.ctx,
+        }
     }
 
     /// What the set `a` counts holds, where `b` counts ∅: |S| beside |∅|.
@@ -776,17 +853,82 @@ impl<'a> Writer<'a> {
         let system = system_of(set)?;
         let mut inner = self.with_letters(self.letters.clone());
         inner.introduce(&letter.text, system);
-        inner.bounds = bounds::inside_quantifier(self, letter, set);
+        inner.bounds = self.inside_binder(letter, set);
         Some(inner)
     }
 
-    pub fn knowing(&self, lines: &[Node]) -> Writer<'a> {
-        let mut said = self.bounds.clone();
-        let all: Vec<&Node> = lines.iter().collect();
-        bounds::from_lines(self, &all, &mut said);
+    /// This writer with `letter` bounded by the set it runs over, as a
+    /// quantifier's letter is (`inside_binder`): the argument of a function
+    /// the header lets, read in its domain.
+    pub fn in_domain(&self, letter: &Node, set: &Node) -> Writer<'a> {
         let mut w = self.with_letters(self.letters.clone());
-        w.bounds = said;
+        w.bounds = self.inside_binder(letter, set);
         w
+    }
+
+    /// What is bound below inside a binder of `letter` over `set`: nothing
+    /// of another letter by that name, and of the letter the least its set
+    /// gives, as the checker recorded it (`PartBounds::binders`).
+    pub fn inside_binder(&self, letter: &Node, set: &Node) -> SaidBounds {
+        let key = bounds::binder_key(letter, &self.read_back(set));
+        let least = match self.part_bounds.binders.get(&key) {
+            Some(least) => *least,
+            None => {
+                self.missed(format!("the binder {letter:?} over {set:?}"));
+                None
+            }
+        };
+        bounds::inside_binder(&self.bounds, letter, least)
+    }
+
+    /// This writer knowing what `before`, the parts before a part of a
+    /// formula, bound below, as the checker recorded it
+    /// (`CheckedTheorem::part_bounds`); nothing more where it recorded
+    /// nothing of them.
+    pub fn knowing(&self, before: &[Node]) -> Writer<'a> {
+        let mut w = self.with_letters(self.letters.clone());
+        // No parts before the first, which bound nothing.
+        if before.is_empty() {
+            return w;
+        }
+        let asked: Vec<Node> = before.iter().map(|n| self.read_back(n)).collect();
+        match self.part_bounds.before.get(&bounds::parts_key(&asked)) {
+            Some(added) => w.bounds = self.bounds.with(&self.motive_bounds(added)),
+            None => self.missed(format!("the parts before {before:?}")),
+        }
+        w
+    }
+
+    /// `node` as the line a substitution's motive is written from has it:
+    /// the motive's letter read back as the side it stands for (`motive`);
+    /// the node itself outside a motive.
+    fn read_back(&self, node: &Node) -> Node {
+        let Some(m) = &self.motive else {
+            return node.clone();
+        };
+        let put = Binding::from([(Symbol::of(&m.letter), m.stands_for.clone())]);
+        matching::substitute_apart_by(node, &put, &self.grammar.binders())
+    }
+
+    /// What the line's parts bound, said of the motive's letter where they
+    /// say it of the side it stands for (`motive`).
+    fn motive_bounds(&self, said: &SaidBounds) -> SaidBounds {
+        let Some(m) = &self.motive else {
+            return said.clone();
+        };
+        let mut out = said.clone();
+        for b in &mut out.terms {
+            if b.term.spelt_alike(&m.stands_for) {
+                b.term = Node::name(m.stands_for.sort.clone(), &m.letter);
+            }
+        }
+        out
+    }
+
+    /// A lookup in `part_bounds` that found no entry for `what`, kept in
+    /// `part_misses`.
+    fn missed(&self, what: String) {
+        self.part_misses.borrow_mut().push(what);
     }
 
     /// The greatest whole number the term is shown to be at least: by a

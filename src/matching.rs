@@ -11,7 +11,9 @@
 //! binding, so they are checked rather than trusted; a citation that writes
 //! none is read the same way.
 
+use std::cmp::Reverse;
 use std::collections::BTreeSet;
+use std::ops::Deref;
 use std::slice;
 use std::sync::Arc;
 
@@ -91,6 +93,175 @@ pub struct Context {
     /// records' `identity` field. It goes without saying wherever it
     /// stands, so every match and comparison reads x + 0 as x (`SYNTAX.md`).
     pub identities: FxIndexMap<Spelling, IdentityElement>,
+}
+
+/// The defines a comparison may read out where two trees differ, by the
+/// name each defines (`Reading`): what a citation cites, which the page
+/// writes by name and a comparison reads as what it names only where the
+/// other tree asks for that.
+#[derive(Clone, Debug, Default)]
+pub struct Unfolds {
+    pub defines: Definitions,
+}
+
+/// What a match or a comparison reads its trees with: the notations
+/// (`Context`), and the defines it may read out where the two differ
+/// (`Unfolds`), none deeper than `budget` on any one path. With no defines
+/// the trees are compared as they are written.
+#[derive(Clone, Copy)]
+pub struct Reading<'a> {
+    pub ctx: &'a Context,
+    pub unfolds: Option<&'a Unfolds>,
+    pub budget: u8,
+}
+
+impl<'a> Reading<'a> {
+    /// A reading with no defines to read out.
+    pub fn plain(ctx: &'a Context) -> Reading<'a> {
+        Reading {
+            ctx,
+            unfolds: None,
+            budget: 0,
+        }
+    }
+
+    /// A reading that may read out the defines `unfolds` holds, as deep
+    /// as `expand` reads them.
+    pub fn with(ctx: &'a Context, unfolds: &'a Unfolds) -> Reading<'a> {
+        Reading {
+            ctx,
+            unfolds: Some(unfolds),
+            budget: 8,
+        }
+    }
+
+    /// The reading one define deeper along a path, where it may read one
+    /// more; None where it has no defines or has read as deep as it may.
+    fn deeper(self) -> Option<Reading<'a>> {
+        let unfolds = self.unfolds?;
+        (self.budget > 0 && !unfolds.defines.is_empty()).then(|| Reading {
+            budget: self.budget - 1,
+            ..self
+        })
+    }
+
+    /// The define `node` names at its head, where this reading may read
+    /// it out: a name a term or a function of one argument defines, or a
+    /// defined function applied to as many values as it takes.
+    fn define_at(&self, node: &Node) -> Option<(&'a str, &'a Defined)> {
+        let unfolds = self.unfolds?;
+        if self.budget == 0 {
+            return None;
+        }
+        let head = match node.is_name() {
+            true => node,
+            false
+                if matches!(node.notation(), APPLICATION | APPLICATION_TO_TWO)
+                    && node.children.len() >= 2
+                    && node.children[0].is_name() =>
+            {
+                &node.children[0]
+            }
+            false => return None,
+        };
+        let (name, defined) = unfolds.defines.get_key_value(head.text.as_str())?;
+        Some((name.as_str(), defined))
+    }
+}
+
+/// The define at the head of `node` read out one step and put in standard
+/// form, with the name it defines: a term for its name; a function of one
+/// argument standing alone as its rule, a property with the argument as
+/// its hole; a defined function applied, its rule at the values; a defined
+/// map applied, the map's rule at the values. None where the head is no
+/// define this reading may read out, a function of several arguments
+/// stands alone, or a name that is no map is applied.
+fn unfold_head(node: &Node, ctx: Reading<'_>) -> Option<(Node, String)> {
+    let (name, defined) = ctx.define_at(node)?;
+    let read = match (defined, node.is_name()) {
+        (Defined::Term(term), true) => term.clone(),
+        (Defined::Rule(rule), true) => {
+            let [param] = rule.params.as_slice() else {
+                return None;
+            };
+            Node::property(&param.name, rule.body.clone())
+        }
+        (Defined::Rule(rule), false) => rule.at(&node.children[1..])?,
+        // A name a map defines, applied, is the map applied, which reads as
+        // its rule at the values (`map_applied`): p(t) with p := (s ∈ A ↦
+        // f(s)) is f(t).
+        (Defined::Term(term), false) => {
+            let mut applied = vec![term.clone()];
+            applied.extend(node.children[1..].iter().cloned());
+            map_applied(&node.with_children(applied), ctx.ctx)?
+        }
+    };
+    Some((standard(&read, ctx.ctx), name.to_string()))
+}
+
+/// `node` with each of its parts whose head is a define read out, put in
+/// standard form again, where reading a part out changes how the node
+/// itself is spelt: `∏(k ∈ R) k` with R := {1, …, n} is the product from 1
+/// to n, and `x + Z` with Z := 0 holds its identity. With each part read
+/// out, by its place in `tree`. None where no part's head is a define this
+/// reading may read out.
+fn parts_unfolded(
+    node: &Node,
+    tree: Tree,
+    ctx: Reading<'_>,
+) -> Option<(Node, Vec<Unfold>)> {
+    let mut read = Vec::new();
+    let mut kids = Vec::with_capacity(node.children.len());
+    for (i, child) in node.children.iter().enumerate() {
+        match unfold_head(child, ctx) {
+            Some((part, name)) => {
+                read.push(Unfold {
+                    name,
+                    tree,
+                    at: vec![i],
+                    read: part.clone(),
+                });
+                kids.push(part);
+            }
+            None => kids.push(child.clone()),
+        }
+    }
+    if read.is_empty() {
+        return None;
+    }
+    Some((standard(&node.with_children(kids), ctx.ctx), read))
+}
+
+/// Whether `node` or one of its parts has a define at its head that this
+/// reading may read out: what a match does not refuse at its root, since
+/// reading it out may make the ground what the pattern asks.
+fn unfoldable(node: &Node, ctx: Reading<'_>) -> bool {
+    ctx.define_at(node).is_some()
+        || node.children.iter().any(|c| ctx.define_at(c).is_some())
+}
+
+/// `node`, a value the match bound a pattern's function letter to, read as
+/// what it names where it is a define: a function's name as its rule, a
+/// map's as the map, which is what a letter applied in the pattern asks.
+fn value_read(node: &Node, ctx: Reading<'_>) -> Node {
+    match node.is_name() {
+        true => unfold_head(node, ctx).map_or_else(|| node.clone(), |(read, _)| read),
+        false => node.clone(),
+    }
+}
+
+impl<'a> From<&'a Context> for Reading<'a> {
+    fn from(ctx: &'a Context) -> Reading<'a> {
+        Reading::plain(ctx)
+    }
+}
+
+impl Deref for Reading<'_> {
+    type Target = Context;
+
+    fn deref(&self) -> &Context {
+        self.ctx
+    }
 }
 
 /// The maps every match and comparison looks a notation up in, at each
@@ -899,15 +1070,17 @@ fn order_places(a: &Node, b: &Node, ctx: &Context) -> Vec<Vec<usize>> {
 /// Returns the binding, or None where the pattern does not fit. Two trees
 /// are compared up to the letters they bind and the order of an equation's
 /// sides (`alike`), and a binder of the pattern's may take the ground's
-/// letter (`bound_as`).
-pub fn match_tree(
+/// letter (`bound_as`). Where `ctx` is a `Reading` with defines, a define
+/// is read out where the pattern asks for what it names.
+pub fn match_tree<'c>(
     pattern: &Node,
     ground: &Node,
     binding: &Binding,
     variables: &BTreeSet<String>,
     sites: &IndexSet<NodeId>,
-    ctx: &Context,
+    ctx: impl Into<Reading<'c>>,
 ) -> Option<Binding> {
+    let ctx = ctx.into();
     // Most matches are refused at the root, by a notation that differs, and
     // the binding is copied only for one that is not.
     if refused_at_root(pattern, ground, binding, variables, ctx) {
@@ -947,13 +1120,14 @@ fn refused_at_root(
     ground: &Node,
     binding: &Binding,
     variables: &BTreeSet<String>,
-    ctx: &Context,
+    ctx: Reading<'_>,
 ) -> bool {
     !is_variable(pattern, variables)
-        && !applies_variable(pattern, variables, ctx)
+        && !applies_variable(pattern, variables, &ctx)
         && differs(pattern, ground)
-        && !holds_identity(pattern, binding, variables, ctx)
+        && !holds_identity(pattern, binding, variables, &ctx)
         && identity_kept(ground, ctx).is_none()
+        && !unfoldable(ground, ctx)
 }
 
 /// Whether a pattern's operation holds its identity element in a hole:
@@ -989,14 +1163,15 @@ fn identity_of<'c>(node: &Node, ctx: &'c Context) -> Option<&'c IdentityElement>
 /// a claim may fit more than one way, and which way is the citation is
 /// decided by the rest of the claim and by the cited lines: `{a, b} ⊆ S`
 /// against `{v, w} ⊆ S` with a := v and with a := w.
-pub fn match_every_way(
+pub fn match_every_way<'c>(
     pattern: &Node,
     ground: &Node,
     binding: &Binding,
     variables: &BTreeSet<String>,
     sites: &IndexSet<NodeId>,
-    ctx: &Context,
+    ctx: impl Into<Reading<'c>>,
 ) -> Vec<Binding> {
+    let ctx = ctx.into();
     let mut found: Vec<Binding> = Vec::new();
     if refused_at_root(pattern, ground, binding, variables, ctx) {
         return found;
@@ -1028,7 +1203,7 @@ fn fit(
     binding: &mut Binding,
     variables: &BTreeSet<String>,
     sites: &IndexSet<NodeId>,
-    ctx: &Context,
+    ctx: Reading<'_>,
 ) -> bool {
     fit_each(pattern, ground, binding, variables, sites, ctx, &mut |_| {
         true
@@ -1040,7 +1215,9 @@ fn fit(
 ///
 /// Matching only ever adds a variable the binding does not have, and adds it
 /// at the end, so an attempt that fails is undone by cutting the binding
-/// back to the length it had before. Copying the binding at every node of
+/// back to the length it had before; a value it puts in place of one the
+/// variable has, a define's name for what it reads out to, it puts back
+/// where the attempt fails. Copying the binding at every node of
 /// every attempt instead measured at a quarter of a check. When this gives
 /// back false, the binding is as it was.
 fn fit_each(
@@ -1049,19 +1226,38 @@ fn fit_each(
     binding: &mut Binding,
     variables: &BTreeSet<String>,
     sites: &IndexSet<NodeId>,
-    ctx: &Context,
+    ctx: Reading<'_>,
     then: &mut Then,
 ) -> bool {
     let before = binding.len();
     if is_variable(pattern, variables) {
-        if let Some(seen) = binding.get(&pattern.text) {
-            return alike(seen, ground, ctx, &IndexMap::new(), &IndexMap::new())
-                && then(binding);
+        if let Some(seen) = binding.get(&pattern.text).cloned() {
+            let none = IndexMap::new();
+            let Some(met) = alike_how(&seen, ground, ctx, &none, &none) else {
+                return false;
+            };
+            // A rule standing alone, met again as the name of a define that
+            // reads out to it, is that define: g of g(x) = f(x) for x ∈ L,
+            // met first as x ↦ f(x), is f on L, a domain the rule alone
+            // does not have. Any other value is kept as it was first met.
+            let named = seen.notation() == PROPERTY_OF
+                && ground.is_name()
+                && !met.unfolded.is_empty()
+                && met.unfolded.iter().all(|u| u.tree == Tree::Second);
+            if !named {
+                return then(binding);
+            }
+            binding.insert(pattern.text, ground.clone());
+            if then(binding) {
+                return true;
+            }
+            binding.insert(pattern.text, seen);
+            return false;
         }
         binding.insert(pattern.text, ground.clone());
         return then_kept(true, before, binding, then);
     }
-    if applies_variable(pattern, variables, ctx) {
+    if applies_variable(pattern, variables, &ctx) {
         if ctx.props.get(&pattern.notation()).map(String::as_str) != Some("function") {
             let fits = property(pattern, ground, binding, sites, ctx);
             return then_kept(fits, before, binding, then);
@@ -1069,7 +1265,7 @@ fn fit_each(
         // A rule or a map filled in is matched in the pattern's place, but
         // not one that names the page's letter of the pattern's
         // (`names_its_letter`).
-        let own = names_its_letter(pattern, binding, ctx);
+        let own = names_its_letter(pattern, binding, &ctx);
         if let Some(filled) =
             rule_at_open_argument(pattern, binding, variables, ctx).filter(|_| !own)
         {
@@ -1081,7 +1277,7 @@ fn fit_each(
         if let Some(fits) = family(pattern, ground, binding, variables, sites, ctx) {
             return then_kept(fits, before, binding, then);
         }
-        if let Some(rule) = applied_as_rule(pattern, ground, binding, sites, ctx) {
+        if let Some(rule) = applied_as_rule(pattern, ground, binding, sites, &ctx) {
             // t is first the function the ground applies, and then the rule
             // that applies it: f stands for t only where the item's other
             // mentions of t say f's domain, and a product over a part of
@@ -1108,9 +1304,9 @@ fn rule_at_open_argument(
     pattern: &Node,
     binding: &Binding,
     variables: &BTreeSet<String>,
-    ctx: &Context,
+    ctx: Reading<'_>,
 ) -> Option<Node> {
-    let stands = binding.get(&pattern.children[0].text)?;
+    let stands = &value_read(binding.get(&pattern.children[0].text)?, ctx);
     let [arg] = &pattern.children[1..] else {
         return None;
     };
@@ -1122,20 +1318,24 @@ fn rule_at_open_argument(
     }
     let mut put = Binding::new();
     put.insert(stands.text, arg.clone());
-    Some(substitute_apart(&stands.children[0], &put, ctx))
+    Some(substitute_apart(&stands.children[0], &put, &ctx))
 }
 
 /// t(u) where t is bound already to a map: the map's rule with u, as the
 /// pattern writes it, for the letter it binds (`map_applied`): L'Hôpital's
 /// f(x)/g(x), with f the map sending y ∈ D to u(y), is u(x)/g(x). None
 /// where t is bound to no map.
-fn map_at_argument(pattern: &Node, binding: &Binding, ctx: &Context) -> Option<Node> {
-    let stands = binding.get(&pattern.children[0].text)?;
-    let mut children = vec![stands.clone()];
+fn map_at_argument(
+    pattern: &Node,
+    binding: &Binding,
+    ctx: Reading<'_>,
+) -> Option<Node> {
+    let stands = value_read(binding.get(&pattern.children[0].text)?, ctx);
+    let mut children = vec![stands];
     children.extend(pattern.children[1..].iter().cloned());
     map_applied(
         &Node::of(pattern.spelling(), pattern.sort.clone(), children),
-        ctx,
+        &ctx,
     )
 }
 
@@ -1217,20 +1417,20 @@ fn fit_structure(
     binding: &mut Binding,
     variables: &BTreeSet<String>,
     sites: &IndexSet<NodeId>,
-    ctx: &Context,
+    ctx: Reading<'_>,
     then: &mut Then,
 ) -> bool {
     // A product over a set whose set is still to be bound meets a product
     // from a to b as the product over {a, …, b}, the form it is the
     // standard of (`Context::filled`).
-    if let Some(open) = unfilled(pattern, ground, ctx) {
+    if let Some(open) = unfilled(pattern, ground, &ctx) {
         return fit_structure(pattern, &open, binding, variables, sites, ctx, then);
     }
     // Whether the pattern fitted as written, its parts against the ground's,
     // in some way. An identity element is read away only where it did not.
     let mut written = false;
     if !differs(pattern, ground) {
-        let pattern = bound_as(pattern, ground, binding, variables, ctx);
+        let pattern = bound_as(pattern, ground, binding, variables, &ctx);
         // The letters a binder binds are paired before what it binds them
         // over, wherever the notation writes them: ∫(a to x) f(t) dt names
         // its letter last, and f(t) read before t is paired would make f
@@ -1271,7 +1471,7 @@ fn fit_structure(
                 return true;
             }
         } else {
-            for children in orders(&pattern, ground, ctx) {
+            for children in orders(&pattern, ground, &ctx) {
                 let parts = Parts {
                     pattern: &pattern.children,
                     ground: &children,
@@ -1284,6 +1484,17 @@ fn fit_structure(
         }
     }
     if written {
+        // A function letter applied meets a define applied both as written,
+        // F := f, and read out, where the item's other mentions of F ask for
+        // what f is: f(x) with f(x) := F(x) is F(x), whose F is the page's.
+        // The way as written is offered first.
+        if let (true, Some(deeper), Some((read, _))) = (
+            applies_variable(pattern, variables, &ctx),
+            ctx.deeper(),
+            unfold_head(ground, ctx),
+        ) {
+            return fit_each(pattern, &read, binding, variables, sites, deeper, then);
+        }
         return false;
     }
     // x + 0 is x wherever it stands (`Context::identities`): in the pattern,
@@ -1291,8 +1502,25 @@ fn fit_structure(
     if without_identity(pattern, ground, binding, variables, sites, ctx, then) {
         return true;
     }
-    match identity_kept(ground, ctx) {
-        Some(kept) => fit_each(pattern, &kept, binding, variables, sites, ctx, then),
+    if let Some(kept) = identity_kept(ground, ctx) {
+        if fit_each(pattern, &kept, binding, variables, sites, ctx, then) {
+            return true;
+        }
+    }
+    // A define the pattern asks for what it names is read out there, and
+    // only there: the ground's head, else a part whose reading respells
+    // the ground (`Reading`). A variable of the pattern binds the ground as
+    // written, so what no structure asks for keeps the page's spelling.
+    let Some(deeper) = ctx.deeper() else {
+        return false;
+    };
+    if let Some((read, _)) = unfold_head(ground, ctx) {
+        return fit_each(pattern, &read, binding, variables, sites, deeper, then);
+    }
+    match parts_unfolded(ground, Tree::Second, ctx) {
+        Some((read, _)) => {
+            fit_each(pattern, &read, binding, variables, sites, deeper, then)
+        }
         None => false,
     }
 }
@@ -1330,7 +1558,7 @@ fn fit_parts(
     binding: &mut Binding,
     variables: &BTreeSet<String>,
     sites: &IndexSet<NodeId>,
-    ctx: &Context,
+    ctx: Reading<'_>,
     then: &mut Then,
 ) -> bool {
     let Some(&i) = parts.order.get(at) else {
@@ -1371,7 +1599,7 @@ fn fit_in_any_order(
     binding: &mut Binding,
     variables: &BTreeSet<String>,
     sites: &IndexSet<NodeId>,
-    ctx: &Context,
+    ctx: Reading<'_>,
     then: &mut Then,
 ) -> bool {
     let Some(&part) = pairing.order.get(at) else {
@@ -1511,6 +1739,10 @@ fn parts_related_how(
         .find_map(|(way, places)| {
             let mut out = Meeting {
                 turned: way > 0,
+                turns: match way > 0 && ctx.equations.contains(&a.notation()) {
+                    true => vec![Vec::new()],
+                    false => Vec::new(),
+                },
                 ..Meeting::default()
             };
             for (k, (x, &at)) in a.children.iter().zip(places.iter()).enumerate() {
@@ -1550,10 +1782,10 @@ fn without_identity(
     binding: &mut Binding,
     variables: &BTreeSet<String>,
     sites: &IndexSet<NodeId>,
-    ctx: &Context,
+    ctx: Reading<'_>,
     then: &mut Then,
 ) -> bool {
-    let Some(law) = identity_of(pattern, ctx) else {
+    let Some(law) = identity_of(pattern, ctx.ctx) else {
         return false;
     };
     for &hole in &law.holes {
@@ -1635,10 +1867,10 @@ fn bound_as(
 /// the same place, and a free letter must be the same letter on both sides,
 /// never one the other side binds. An equation is alike either way round
 /// (`orders`).
-pub fn alike(
+pub fn alike<'c>(
     a: &Node,
     b: &Node,
-    ctx: &Context,
+    ctx: impl Into<Reading<'c>>,
     ours: &IndexMap<Symbol, Symbol>,
     theirs: &IndexMap<Symbol, Symbol>,
 ) -> bool {
@@ -1662,16 +1894,47 @@ pub struct Meeting {
     /// `0 < x` or x² as x^2, or a map applied read as its rule
     /// (`standard`).
     pub respelled: bool,
-    /// The line's defined names read as what they name, as the citation
-    /// reads a define it cites: `i ∈ S` met as `i ∈ {i ∈ … : …}`, S the
-    /// define (`Known::read_citing`).
-    pub defines_read: bool,
     /// Each identity element dropped, x + 0 read as x.
     pub identities: Vec<Dropped>,
     /// Each notation whose parts stand in no order that met with its parts
     /// paired other than in their places, where it stands.
     pub flips: Vec<Flip>,
+    /// Each define read out where the two differed and the other asked for
+    /// what it names (`Reading`), the outermost first.
+    pub unfolded: Vec<Unfold>,
+    /// Where each equation taken the other way round stands in the first
+    /// tree (`turned`): the place of each child to go down by from its
+    /// root, `[0]` of the `k = 1` in "k = 1 or k = n! + k" met with "1 = k
+    /// or k = n! + k". A backend turns it there by its own lemma. Two holes
+    /// of another notation taken the other way round are a flip
+    /// (`flips`), which holds its own place.
+    pub turns: Vec<Vec<usize>>,
 }
+
+/// A define read out where a comparison needed what it names: `S` of `i ∈
+/// S` read as `{i ∈ … : …}` where the other tree writes that. The name, the
+/// tree it stood in, its place there, counted in that tree with the
+/// unfoldings before it made, and what it was read as there, which a
+/// backend reaches from the name by the define's equation. A meeting's
+/// identities and flips are placed in the trees with every unfolding made.
+#[derive(Clone, Debug)]
+pub struct Unfold {
+    pub name: String,
+    pub tree: Tree,
+    pub at: Vec<usize>,
+    pub read: Node,
+}
+
+impl PartialEq for Unfold {
+    fn eq(&self, other: &Unfold) -> bool {
+        self.name == other.name
+            && self.tree == other.tree
+            && self.at == other.at
+            && self.read.shape() == other.read.shape()
+    }
+}
+
+impl Eq for Unfold {}
 
 /// A notation whose parts stand in no order (`commutes`), met with its
 /// parts in another order than the other tree writes them: |AB| against
@@ -1729,14 +1992,20 @@ impl Meeting {
     /// The same meeting, with one of its trees the `index`-th child of a
     /// larger one: each place in that tree gains the step. A flip's place is
     /// in the first tree.
-    fn within(mut self, tree: Tree, index: usize) -> Meeting {
+    pub fn within(mut self, tree: Tree, index: usize) -> Meeting {
         if tree == Tree::First {
             for flip in &mut self.flips {
                 flip.at.insert(0, index);
             }
+            for turn in &mut self.turns {
+                turn.insert(0, index);
+            }
         }
         for dropped in self.identities.iter_mut().filter(|d| d.tree == tree) {
             dropped.at.insert(0, index);
+        }
+        for unfold in self.unfolded.iter_mut().filter(|u| u.tree == tree) {
+            unfold.at.insert(0, index);
         }
         self
     }
@@ -1753,8 +2022,8 @@ impl Meeting {
         !self.turned
             && !self.permuted
             && !self.respelled
-            && !self.defines_read
             && self.identities.is_empty()
+            && self.unfolded.is_empty()
     }
 
     /// Whether the parts of a notation that stand in any order were paired
@@ -1764,8 +2033,8 @@ impl Meeting {
         self.permuted
             && !self.turned
             && !self.respelled
-            && !self.defines_read
             && self.identities.is_empty()
+            && self.unfolded.is_empty()
     }
 
     /// Both meetings at once: what either took.
@@ -1774,10 +2043,31 @@ impl Meeting {
         self.permuted |= other.permuted;
         self.renamed |= other.renamed;
         self.respelled |= other.respelled;
-        self.defines_read |= other.defines_read;
         self.identities.extend(other.identities);
         self.flips.extend(other.flips);
+        self.unfolded.extend(other.unfolded);
+        self.turns.extend(other.turns);
         self
+    }
+
+    /// The first tree with each equation the meeting took the other way
+    /// round turned at its place (`turns`), the deepest first so that each
+    /// place still names its equation: the first tree written as the second
+    /// writes those equations. None where a place is no equation of the
+    /// tree, so `tree` is not the one met.
+    pub fn with_turned(&self, tree: &Node) -> Option<Node> {
+        let mut turns = self.turns.clone();
+        turns.sort_by_key(|t| Reverse(t.len()));
+        let mut out = tree.clone();
+        for at in &turns {
+            let equation = node_at(&out, at)?;
+            let [left, right] = equation.children.as_slice() else {
+                return None;
+            };
+            let turned = equation.with_children(vec![right.clone(), left.clone()]);
+            out = put_at_places(&out, slice::from_ref(at), &turned);
+        }
+        Some(out)
     }
 
     /// `tree`, the one of the two trees the meeting is of that `which`
@@ -1793,6 +2083,27 @@ impl Meeting {
             out = put_at_places(&out, slice::from_ref(&dropped.at), &kept);
         }
         Some(out)
+    }
+
+    /// `tree`, the one of the two trees the meeting is of that `which`
+    /// names, with each define the meeting read out in it put as what it
+    /// was read as, at its place, the outermost first. None where a place
+    /// is no part of the tree, so `tree` is not the one met. What a
+    /// meeting's identities are dropped from (`with_identities_dropped`).
+    pub fn with_unfolded(&self, tree: &Node, which: Tree) -> Option<Node> {
+        let mut out = tree.clone();
+        for unfold in self.unfolded.iter().filter(|u| u.tree == which) {
+            node_at(&out, &unfold.at)?;
+            out = put_at_places(&out, slice::from_ref(&unfold.at), &unfold.read);
+        }
+        Some(out)
+    }
+
+    /// Whether the two met with something read at its argument: a define
+    /// read out (`unfolded`), or a map applied read as its rule, which is
+    /// one of the spellings `respelled` covers.
+    pub fn reads_out(&self) -> bool {
+        !self.unfolded.is_empty() || self.respelled
     }
 
     /// The same meeting, with a side read in another spelling where
@@ -1831,14 +2142,17 @@ pub enum Tree {
     Second,
 }
 
-/// `alike`, with how the two met; None where they are not alike.
-pub fn alike_how(
+/// `alike`, with how the two met; None where they are not alike. Where
+/// `ctx` is a `Reading` with defines, a define is read out where the two
+/// trees differ, and the meeting records where.
+pub fn alike_how<'c>(
     a: &Node,
     b: &Node,
-    ctx: &Context,
+    ctx: impl Into<Reading<'c>>,
     ours: &IndexMap<Symbol, Symbol>,
     theirs: &IndexMap<Symbol, Symbol>,
 ) -> Option<Meeting> {
+    let ctx = ctx.into();
     if let Some(met) = alike_as_written(a, b, ctx, ours, theirs) {
         return Some(met);
     }
@@ -1850,9 +2164,69 @@ pub fn alike_how(
             return Some(met.within(Tree::First, kept.place).with(kept.met));
         }
     }
-    let kept = identity_kept_how(b, Tree::Second, ctx)?;
-    alike_how(a, &kept.node, ctx, ours, theirs)
-        .map(|met| met.within(Tree::Second, kept.place).with(kept.met))
+    if let Some(kept) = identity_kept_how(b, Tree::Second, ctx) {
+        if let Some(met) = alike_how(a, &kept.node, ctx, ours, theirs) {
+            return Some(met.within(Tree::Second, kept.place).with(kept.met));
+        }
+    }
+    alike_unfolded(a, b, ctx, ours, theirs)
+}
+
+/// `alike_how` of two trees that meet neither as written nor with an
+/// identity element dropped, once a define is read out where one differs
+/// from the other (`Reading`): the define at the head of the first, else
+/// at the second's, else at the head of a part whose reading respells the
+/// node. The read-outs are recorded where they were made, the outermost
+/// first. None where the reading has no defines to read out.
+fn alike_unfolded(
+    a: &Node,
+    b: &Node,
+    ctx: Reading<'_>,
+    ours: &IndexMap<Symbol, Symbol>,
+    theirs: &IndexMap<Symbol, Symbol>,
+) -> Option<Meeting> {
+    let deeper = ctx.deeper()?;
+    for tree in [Tree::First, Tree::Second] {
+        let node = if tree == Tree::First { a } else { b };
+        let Some((read, name)) = unfold_head(node, ctx) else {
+            continue;
+        };
+        let met = match tree {
+            Tree::First => alike_how(&read, b, deeper, ours, theirs),
+            Tree::Second => alike_how(a, &read, deeper, ours, theirs),
+        };
+        if let Some(met) = met {
+            let here = Meeting {
+                unfolded: vec![Unfold {
+                    name,
+                    tree,
+                    at: Vec::new(),
+                    read,
+                }],
+                ..Meeting::default()
+            };
+            return Some(here.with(met));
+        }
+    }
+    for tree in [Tree::First, Tree::Second] {
+        let node = if tree == Tree::First { a } else { b };
+        let Some((read, parts)) = parts_unfolded(node, tree, ctx) else {
+            continue;
+        };
+        let met = match tree {
+            Tree::First => alike_how(&read, b, deeper, ours, theirs),
+            Tree::Second => alike_how(a, &read, deeper, ours, theirs),
+        };
+        if let Some(met) = met {
+            let here = Meeting {
+                unfolded: parts,
+                respelled: true,
+                ..Meeting::default()
+            };
+            return Some(here.with(met));
+        }
+    }
+    None
 }
 
 /// The operand an identity element leaves (`identity_kept_how`): the
@@ -1868,15 +2242,15 @@ struct Kept {
 /// with its identity in a hole the record allows it: x for x + 0. None
 /// otherwise. The identity may itself be written with one left out, so
 /// a^(0 + 1) leaves a.
-fn identity_kept(node: &Node, ctx: &Context) -> Option<Node> {
-    identity_kept_how(node, Tree::First, ctx).map(|kept| kept.node)
+fn identity_kept<'c>(node: &Node, ctx: impl Into<Reading<'c>>) -> Option<Node> {
+    identity_kept_how(node, Tree::First, ctx.into()).map(|kept| kept.node)
 }
 
 /// `identity_kept`, with the elements dropped, `node` standing at the root
 /// of `tree`: one its identity was itself written with, then the
 /// operation's.
-fn identity_kept_how(node: &Node, tree: Tree, ctx: &Context) -> Option<Kept> {
-    let law = identity_of(node, ctx)?;
+fn identity_kept_how(node: &Node, tree: Tree, ctx: Reading<'_>) -> Option<Kept> {
+    let law = identity_of(node, ctx.ctx)?;
     law.holes.iter().find_map(|&hole| {
         let at = &node.children[hole];
         let mut met = Meeting::default();
@@ -1973,7 +2347,7 @@ pub fn bare(node: &Node, ctx: &Context) -> Node {
 fn alike_as_written(
     a: &Node,
     b: &Node,
-    ctx: &Context,
+    ctx: Reading<'_>,
     ours: &IndexMap<Symbol, Symbol>,
     theirs: &IndexMap<Symbol, Symbol>,
 ) -> Option<Meeting> {
@@ -1995,7 +2369,7 @@ fn alike_as_written(
         return None;
     }
     let Some(shape) = ctx.binders.get(&a.notation()) else {
-        return parts_related_how(a, b, ctx, &|x, y| {
+        return parts_related_how(a, b, &ctx, &|x, y| {
             alike_how(x, y, ctx, ours, theirs)
         });
     };
@@ -2033,7 +2407,7 @@ fn alike_as_written(
 }
 
 /// Whether two trees are one formula, compared from the top.
-pub fn alike_top(a: &Node, b: &Node, ctx: &Context) -> bool {
+pub fn alike_top<'c>(a: &Node, b: &Node, ctx: impl Into<Reading<'c>>) -> bool {
     alike(a, b, ctx, &IndexMap::new(), &IndexMap::new())
 }
 
@@ -2279,11 +2653,11 @@ fn property(
     ground: &Node,
     binding: &mut Binding,
     sites: &IndexSet<NodeId>,
-    ctx: &Context,
+    ctx: Reading<'_>,
 ) -> bool {
     let name = &pattern.children[0].text;
-    let arg = read_at(&pattern.children[1], binding, ctx);
-    let Some(stands) = binding.get(name) else {
+    let arg = read_at(&pattern.children[1], binding, &ctx);
+    let Some(stands) = binding.get(name).map(|s| value_read(s, ctx)) else {
         if !sites.contains(&pattern.id()) || !arg.is_name() {
             return false; // only the inside occurrence decides
         }
@@ -2295,7 +2669,7 @@ fn property(
     }
     let mut at = Binding::new();
     at.insert(stands.text, arg);
-    let filled = substitute_apart(&stands.children[0], &at, ctx);
+    let filled = substitute_apart(&stands.children[0], &at, &ctx);
     alike_top(&filled, ground, ctx)
 }
 
@@ -2375,22 +2749,22 @@ fn family(
     binding: &mut Binding,
     variables: &BTreeSet<String>,
     sites: &IndexSet<NodeId>,
-    ctx: &Context,
+    ctx: Reading<'_>,
 ) -> Option<bool> {
     let name = &pattern.children[0].text;
-    let arg = read_at(&pattern.children[1], binding, ctx);
-    let stands = binding.get(name).cloned();
+    let arg = read_at(&pattern.children[1], binding, &ctx);
+    let stands = binding.get(name).map(|s| value_read(s, ctx));
     if let Some(stands) = &stands {
         if stands.notation() == PROPERTY_OF {
             let mut at = Binding::new();
             at.insert(stands.text, arg.clone());
-            let filled = substitute_apart(&stands.children[0], &at, ctx);
+            let filled = substitute_apart(&stands.children[0], &at, &ctx);
             // At a letter still to be bound, a "there is"'s own in u =
             // E(s), the rule there is matched, which binds it: E(s) with E
             // the map n ↦ 2n meets 2m at s := m. A rule naming the page's
             // letter of the pattern's is compared as written
             // (`names_its_letter`).
-            if !names_its_letter(pattern, binding, ctx)
+            if !names_its_letter(pattern, binding, &ctx)
                 && is_variable(&arg, variables)
                 && !binding.contains_key(&arg.text)
             {
@@ -2674,4 +3048,366 @@ pub fn substitute_apart_by(
         })
         .collect();
     node.with_children(children)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::corpus::Within;
+    use crate::formula::notation_id::NO_LITERAL;
+    use crate::formula::Sort;
+    use crate::notations::{EQUALS, IN, MAP, PLUS, WITHOUT};
+
+    fn name(letter: &str) -> Node {
+        Node::name(Sort::of("set"), letter)
+    }
+
+    fn made(spelling: Spelling, children: Vec<Node>) -> Node {
+        Node::of(spelling, Sort::of("set"), children)
+    }
+
+    fn member(a: Node, set: Node) -> Node {
+        made(IN, vec![a, set])
+    }
+
+    fn without(a: Node, b: Node) -> Node {
+        made(WITHOUT, vec![a, b])
+    }
+
+    fn plus(a: Node, b: Node) -> Node {
+        made(PLUS, vec![a, b])
+    }
+
+    fn equal(a: Node, b: Node) -> Node {
+        made(EQUALS, vec![a, b])
+    }
+
+    fn variables(names: &[&str]) -> BTreeSet<String> {
+        names.iter().map(|n| n.to_string()).collect()
+    }
+
+    /// S defined as A ∖ B.
+    fn s_is_a_without_b() -> Unfolds {
+        let mut defines = Definitions::new();
+        defines.insert(
+            "S".to_string(),
+            Defined::Term(without(name("A"), name("B"))),
+        );
+        Unfolds { defines }
+    }
+
+    fn fitted(
+        pattern: &Node,
+        ground: &Node,
+        letters: &[&str],
+        ctx: Reading<'_>,
+    ) -> Option<Binding> {
+        let sites = IndexSet::new();
+        match_tree(
+            pattern,
+            ground,
+            &Binding::new(),
+            &variables(letters),
+            &sites,
+            ctx,
+        )
+    }
+
+    fn bound(binding: &Binding, letter: &str) -> String {
+        binding[&Symbol::of(letter)].shape().to_string()
+    }
+
+    #[test]
+    fn a_name_is_read_out_where_the_pattern_asks_for_what_it_names() {
+        let ctx = Context::default();
+        let unfolds = s_is_a_without_b();
+        let pattern = member(name("u"), without(name("X"), name("Y")));
+        let ground = member(name("i"), name("S"));
+        let read = Reading::with(&ctx, &unfolds);
+        let binding = fitted(&pattern, &ground, &["u", "X", "Y"], read)
+            .expect("S read as A ∖ B fits X ∖ Y");
+        assert_eq!(bound(&binding, "u"), name("i").shape());
+        assert_eq!(bound(&binding, "X"), name("A").shape());
+        assert_eq!(bound(&binding, "Y"), name("B").shape());
+        // As written, without the define, nothing fits.
+        let plain = Reading::plain(&ctx);
+        assert!(fitted(&pattern, &ground, &["u", "X", "Y"], plain).is_none());
+    }
+
+    #[test]
+    fn a_variable_binds_the_page_s_term_as_written() {
+        let ctx = Context::default();
+        let unfolds = s_is_a_without_b();
+        let pattern = member(name("u"), name("X"));
+        let ground = member(name("i"), name("S"));
+        let read = Reading::with(&ctx, &unfolds);
+        let binding = fitted(&pattern, &ground, &["u", "X"], read).expect("it fits");
+        assert_eq!(bound(&binding, "X"), name("S").shape());
+    }
+
+    #[test]
+    fn a_defined_function_applied_is_read_as_its_rule_at_the_values() {
+        let ctx = Context::default();
+        // g(x) := x + 1
+        let rule = Rule {
+            params: vec![Param {
+                name: "x".to_string(),
+                domain: "ℕ".to_string(),
+                within: Within::Members,
+                said: "x ∈ ℕ".to_string(),
+            }],
+            read: Vec::new(),
+            body: plus(name("x"), Node::numeral("1")),
+            binders: Arc::new(FxIndexMap::default()),
+        };
+        let mut defines = Definitions::new();
+        defines.insert("g".to_string(), Defined::Rule(rule));
+        let unfolds = Unfolds { defines };
+        let applied = made(
+            Spelling::new(APPLICATION, NO_LITERAL),
+            vec![name("g"), Node::numeral("3")],
+        );
+        let pattern = plus(name("a"), name("b"));
+        let read = Reading::with(&ctx, &unfolds);
+        let binding = fitted(&pattern, &applied, &["a", "b"], read)
+            .expect("g(3) read as 3 + 1 fits a + b");
+        assert_eq!(bound(&binding, "a"), Node::numeral("3").shape());
+        assert_eq!(bound(&binding, "b"), Node::numeral("1").shape());
+    }
+
+    #[test]
+    fn an_identity_element_spelt_as_a_define_is_dropped() {
+        let mut ctx = Context::default();
+        ctx.identities.insert(
+            PLUS,
+            IdentityElement {
+                element: "0".to_string(),
+                holes: vec![1],
+                pattern: 0,
+            },
+        );
+        let mut defines = Definitions::new();
+        defines.insert("Z".to_string(), Defined::Term(Node::numeral("0")));
+        let unfolds = Unfolds { defines };
+        let none = IndexMap::new();
+        let met = alike_how(
+            &plus(name("x"), name("Z")),
+            &name("x"),
+            Reading::with(&ctx, &unfolds),
+            &none,
+            &none,
+        )
+        .expect("x + Z, Z := 0, meets x");
+        assert_eq!(met.unfolded.len(), 1);
+        assert_eq!(met.unfolded[0].name, "Z");
+        assert_eq!(met.unfolded[0].at, vec![1]);
+        assert_eq!(met.identities.len(), 1);
+    }
+
+    #[test]
+    fn a_letter_bound_by_name_meets_the_term_the_name_reads_as() {
+        let ctx = Context::default();
+        let unfolds = s_is_a_without_b();
+        let pattern = equal(name("X"), name("X"));
+        let ground = equal(name("S"), without(name("A"), name("B")));
+        let read = Reading::with(&ctx, &unfolds);
+        let binding = fitted(&pattern, &ground, &["X"], read)
+            .expect("X is S, and S read out is A ∖ B");
+        assert_eq!(bound(&binding, "X"), name("S").shape());
+        let plain = Reading::plain(&ctx);
+        assert!(fitted(&pattern, &ground, &["X"], plain).is_none());
+    }
+
+    #[test]
+    fn a_meeting_records_where_a_define_was_read_out() {
+        let ctx = Context::default();
+        let unfolds = s_is_a_without_b();
+        let none = IndexMap::new();
+        let read_out = without(name("A"), name("B"));
+        let met = alike_how(
+            &member(name("i"), name("S")),
+            &member(name("i"), read_out.clone()),
+            Reading::with(&ctx, &unfolds),
+            &none,
+            &none,
+        )
+        .expect("i ∈ S meets i ∈ A ∖ B");
+        assert_eq!(
+            met.unfolded,
+            vec![Unfold {
+                name: "S".to_string(),
+                tree: Tree::First,
+                at: vec![1],
+                read: read_out.clone(),
+            }]
+        );
+        // The first tree with the read-out made is the second.
+        let made = met
+            .with_unfolded(&member(name("i"), name("S")), Tree::First)
+            .expect("the place is in the tree");
+        assert_eq!(made.shape(), member(name("i"), read_out).shape());
+    }
+
+    #[test]
+    fn a_part_is_read_out_where_that_respells_the_node() {
+        // A product over a set holding a range is the product from one end
+        // to the other: over(R, t) with R := range(1, n) is from-to(1, n, t).
+        let spelt =
+            |notation: &str| Spelling::new(NotationId::of(notation), NO_LITERAL);
+        let (over, range, from_to) = (
+            spelt("test-over"),
+            spelt("test-range"),
+            spelt("test-from-to"),
+        );
+        let mut ctx = Context::default();
+        ctx.filled.insert(
+            over,
+            vec![Filled {
+                hole: 1,
+                inner: range,
+                standard: from_to,
+                places: vec![Source::Inner(1), Source::Inner(2), Source::Outer(2)],
+            }],
+        );
+        let set = made(range, vec![Node::numeral("1"), name("n")]);
+        let mut defines = Definitions::new();
+        defines.insert("R".to_string(), Defined::Term(set.clone()));
+        let unfolds = Unfolds { defines };
+        let none = IndexMap::new();
+        let written = made(over, vec![name("R"), name("t")]);
+        let standard = made(from_to, vec![Node::numeral("1"), name("n"), name("t")]);
+        let met = alike_how(
+            &written,
+            &standard,
+            Reading::with(&ctx, &unfolds),
+            &none,
+            &none,
+        )
+        .expect("over(R, t), R := range(1, n), meets from-to(1, n, t)");
+        assert!(met.respelled);
+        assert_eq!(
+            met.unfolded,
+            vec![Unfold {
+                name: "R".to_string(),
+                tree: Tree::First,
+                at: vec![0],
+                read: set,
+            }]
+        );
+        assert!(alike_how(&written, &standard, &ctx, &none, &none).is_none());
+    }
+
+    fn applied(f: &str, arg: Node) -> Node {
+        made(Spelling::new(APPLICATION, NO_LITERAL), vec![name(f), arg])
+    }
+
+    #[test]
+    fn a_defined_map_applied_is_read_as_its_rule_at_the_value() {
+        let ctx = Context::default();
+        // p := (s ∈ A ↦ s + 1)
+        let map = made(
+            Spelling::new(MAP, NO_LITERAL),
+            vec![name("s"), name("A"), plus(name("s"), Node::numeral("1"))],
+        );
+        let mut defines = Definitions::new();
+        defines.insert("p".to_string(), Defined::Term(map));
+        let unfolds = Unfolds { defines };
+        let pattern = plus(name("a"), name("b"));
+        let read = Reading::with(&ctx, &unfolds);
+        let binding = fitted(&pattern, &applied("p", name("t")), &["a", "b"], read)
+            .expect("p(t) read as t + 1 fits a + b");
+        assert_eq!(bound(&binding, "a"), name("t").shape());
+        assert_eq!(bound(&binding, "b"), Node::numeral("1").shape());
+    }
+
+    #[test]
+    fn a_function_letter_meets_a_defined_function_both_ways() {
+        let mut ctx = Context::default();
+        ctx.props.insert(APPLICATION, "function".to_string());
+        // f(x) := F(x)
+        let rule = Rule {
+            params: vec![Param {
+                name: "x".to_string(),
+                domain: "ℝ".to_string(),
+                within: Within::Members,
+                said: "x ∈ ℝ".to_string(),
+            }],
+            read: Vec::new(),
+            body: applied("F", name("x")),
+            binders: Arc::new(FxIndexMap::default()),
+        };
+        let mut defines = Definitions::new();
+        defines.insert("f".to_string(), Defined::Rule(rule));
+        let unfolds = Unfolds { defines };
+        let ways = match_every_way(
+            &applied("G", name("u")),
+            &applied("f", name("y")),
+            &Binding::new(),
+            &variables(&["G", "u"]),
+            &IndexSet::new(),
+            Reading::with(&ctx, &unfolds),
+        );
+        let gs: Vec<String> = ways.iter().map(|b| bound(b, "G")).collect();
+        assert_eq!(
+            gs,
+            vec![name("f").shape().to_string(), name("F").shape().to_string()]
+        );
+    }
+
+    #[test]
+    fn a_rule_met_again_as_its_define_is_bound_to_the_name() {
+        let ctx = Context::default();
+        // f(x) := F(x)
+        let rule = Rule {
+            params: vec![Param {
+                name: "x".to_string(),
+                domain: "ℝ".to_string(),
+                within: Within::Members,
+                said: "x ∈ ℝ".to_string(),
+            }],
+            read: Vec::new(),
+            body: applied("F", name("x")),
+            binders: Arc::new(FxIndexMap::default()),
+        };
+        let mut defines = Definitions::new();
+        defines.insert("f".to_string(), Defined::Rule(rule));
+        // e := a + 1
+        defines.insert("e".to_string(), Defined::Term(plus(name("a"), name("1"))));
+        let unfolds = Unfolds { defines };
+        let met_as = |first: Node, ground: &str| {
+            let mut seed = Binding::new();
+            seed.insert(Symbol::of("G"), first);
+            let ways = match_every_way(
+                &name("G"),
+                &name(ground),
+                &seed,
+                &variables(&["G"]),
+                &IndexSet::new(),
+                Reading::with(&ctx, &unfolds),
+            );
+            ways.iter().map(|b| bound(b, "G")).collect::<Vec<String>>()
+        };
+        // x ↦ F(x), which has no domain, is f on ℝ.
+        assert_eq!(
+            met_as(Node::property("x", applied("F", name("x"))), "f"),
+            vec![name("f").shape().to_string()]
+        );
+        // a + 1, met again as e, stays as it was first met.
+        let sum = plus(name("a"), name("1"));
+        assert_eq!(met_as(sum.clone(), "e"), vec![sum.shape().to_string()]);
+    }
+
+    #[test]
+    fn nothing_is_read_out_without_defines() {
+        let ctx = Context::default();
+        let none = IndexMap::new();
+        let met = alike_how(
+            &member(name("i"), name("S")),
+            &member(name("i"), without(name("A"), name("B"))),
+            &ctx,
+            &none,
+            &none,
+        );
+        assert!(met.is_none());
+    }
 }

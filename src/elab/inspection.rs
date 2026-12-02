@@ -18,6 +18,7 @@ use super::field::{self, Verdict};
 use super::pairs::InClass;
 use super::state::Elaborator;
 use super::{numerals, Facts};
+use crate::checker::record::{FirstAt, Inspection};
 use crate::corpus::Step;
 use crate::methods::inspection::{
     disjuncts, integer_value, is_prime, least_factor, range_elements,
@@ -39,17 +40,6 @@ struct Listing {
     elements: Vec<Term>,
     /// ( scope -> set = the union of the elements' singletons ).
     proof: Proof,
-}
-
-/// The sentences a line joins with "and", however it groups them.
-fn conjuncts(line: &Term) -> Vec<Term> {
-    if line.variable().is_some() {
-        return vec![line.clone()];
-    }
-    match line.label() {
-        Some("wa" | "w3a") => line.children().iter().flat_map(conjuncts).collect(),
-        _ => vec![line.clone()],
-    }
 }
 
 /// What the cited lines settle of a property at one element.
@@ -131,13 +121,9 @@ impl Elaborator<'_> {
             self.unpack(&fact, &proof, scope, &known, usize::MAX);
         }
         let claim = self.to_term(term);
-        let lines: Vec<Rpn> = step
-            .just
-            .refs
-            .iter()
-            .filter_map(|r| self.line_written(r, &self.lines).map(|l| l.claim))
-            .collect();
-        let made = self.inspected(&claim, scope, &known, &lines)?;
+        // The case the checker found decides the claim (`inspected`).
+        let recorded = self.checked.inspected.get(&step.just.line).cloned();
+        let made = self.inspected(&claim, scope, &known, recorded.as_ref())?;
         match made {
             Built(p) => Ok(Built(p)),
             Declined(d) => Err(self.defect(
@@ -153,14 +139,14 @@ impl Elaborator<'_> {
 
     /// The claim, a membership or an equation, with each side worked out to
     /// what the cited lines make it (`value`) and the two compared; or a
-    /// line of "or"s read against a membership `lines`, the cited lines,
-    /// say (`one_of`).
+    /// line of "or"s read against the cited membership the checker found
+    /// decides it (`Inspection::OneOf`, `one_of`).
     fn inspected(
         &mut self,
         claim: &Term,
         scope: &Rpn,
         known: &Facts,
-        lines: &[Rpn],
+        recorded: Option<&Inspection>,
     ) -> Checked<Route<Proof>> {
         let kids = claim.children().to_vec();
         // "n is prime", a word whose record names inspection in `decided`.
@@ -212,9 +198,16 @@ impl Elaborator<'_> {
                 let inner = kids[0].children().to_vec();
                 let (element, set) = (&inner[0], &inner[1]);
                 let listing = take!(self.set_value(set, scope, known)?);
+                // Of a pair, the coordinate each listed member differs from
+                // it at, as the checker found it (`Inspection::Member`).
+                let apart = match recorded {
+                    Some(Inspection::Member { apart }) => apart.as_slice(),
+                    _ => &[],
+                };
                 let outside = take!(self.not_in_union(
                     element,
                     &listing.elements,
+                    apart,
                     scope,
                     known
                 )?);
@@ -222,19 +215,21 @@ impl Elaborator<'_> {
                     .map(Built)
             }
             // A line of equations joined by "or", or one equation alone, is
-            // read against a cited membership in a listed set where there is
-            // one, and an equation is otherwise read as an equation.
-            Some("wceq" | "wo") if claim.variable().is_none() => {
-                match self.listed_membership(claim, scope, known, lines)? {
-                    Some(found) => self.one_of(claim, found, scope, known),
-                    None if claim.label() == Some("wceq") => {
-                        self.equation(&kids[0], &kids[1], scope, known)
-                    }
-                    None => Ok(Route::no(
-                        "nothing cited puts in a listed set the one term every equation of the claim names",
-                    )),
+            // read against the cited membership in a listed set the checker
+            // found decides it, and an equation is otherwise read as an
+            // equation.
+            Some("wceq" | "wo") if claim.variable().is_none() => match recorded {
+                Some(Inspection::OneOf { at, .. }) => {
+                    let found = take!(self.listed_membership(claim, at, scope, known)?);
+                    self.one_of(claim, found, scope, known)
                 }
-            }
+                _ if claim.label() == Some("wceq") => {
+                    self.equation(&kids[0], &kids[1], scope, known)
+                }
+                _ => Ok(Route::no(
+                    "the checker found no cited membership in a listed set deciding it",
+                )),
+            },
             _ => Ok(Route::no(
                 "inspection says what is in a listed set, that two things it \
                  can work out are equal, or which element of a listed set a \
@@ -545,41 +540,39 @@ impl Elaborator<'_> {
     }
 
     /// The cited `t ∈ S` a line of equations joined by "or", or one equation
-    /// alone, is read against, as the checker reads it: the first whose t
-    /// is one side of every equation and whose S comes to a listed set
-    /// (`set_value`). None where nothing cited does.
+    /// alone, is read against: the one the checker found decides it, where
+    /// `at` places it (`Inspection::OneOf`), t one side of every equation
+    /// and S coming to a listed set (`set_value`). A decline where it is not
+    /// so.
     fn listed_membership(
         &mut self,
         claim: &Term,
+        at: &FirstAt,
         scope: &Rpn,
         known: &Facts,
-        lines: &[Rpn],
-    ) -> Checked<Option<Membership>> {
-        let sentences = disjuncts(claim);
-        let cited: Vec<Term> = lines
-            .iter()
-            .flat_map(|l| conjuncts(&self.to_term(l)))
-            .collect();
-        for said in cited {
-            if said.variable().is_some() || said.label() != Some("wcel") {
-                continue;
-            }
-            let element = &said.children()[0];
-            let named: Option<Vec<Named>> =
-                sentences.iter().map(|s| self.says_of(s, element)).collect();
-            let Some(named) = named else {
-                continue;
-            };
-            let set = said.children()[1].clone();
-            if let Built(listing) = self.set_value(&set, scope, known)? {
-                return Ok(Some(Membership {
-                    said,
-                    named,
-                    listing,
-                }));
-            }
+    ) -> Checked<Route<Membership>> {
+        let written = self.term(&at.written)?;
+        let said = self.to_term(&written);
+        if said.variable().is_some() || said.label() != Some("wcel") {
+            return Ok(Route::no("the membership the checker found is none"));
         }
-        Ok(None)
+        let element = &said.children()[0];
+        let named: Option<Vec<Named>> = disjuncts(claim)
+            .iter()
+            .map(|s| self.says_of(s, element))
+            .collect();
+        let Some(named) = named else {
+            return Ok(Route::no(
+                "an equation of the claim does not name the membership's term",
+            ));
+        };
+        let set = said.children()[1].clone();
+        let listing = take!(self.set_value(&set, scope, known)?);
+        Ok(Built(Membership {
+            said,
+            named,
+            listing,
+        }))
     }
 
     /// A line of "or"s, `t = s₁ or … or t = sₙ`, or one equation `t = s`,
@@ -1285,11 +1278,13 @@ impl Elaborator<'_> {
     }
 
     /// ( scope -> ¬ t ∈ the union of `elements`' singletons ), from the
-    /// cited lines saying t differs from each.
+    /// cited lines saying t differs from each; a pair t differs from each
+    /// listed pair at the coordinate `apart` gives it, in the list's order.
     fn not_in_union(
         &mut self,
         element: &Term,
         elements: &[Term],
+        apart: &[Option<Coordinate>],
         scope: &Rpn,
         known: &Facts,
     ) -> Checked<Route<Proof>> {
@@ -1304,7 +1299,8 @@ impl Elaborator<'_> {
         }
         if elements.len() == 1 {
             let c = self.rpn(&elements[0]);
-            let apart = take!(self.differs(element, &elements[0], scope, known)?);
+            let at = apart.first().copied().flatten();
+            let apart = take!(self.differs(element, &elements[0], at, scope, known)?);
             let law = self.b.ap("nelsn", &binds! {"A" => &t, "B" => &c}, &[]);
             return Ok(Built(self.b.ap(
                 "syl",
@@ -1314,9 +1310,12 @@ impl Elaborator<'_> {
             )));
         }
         let (init, last) = elements.split_at(elements.len() - 1);
+        let (apart_init, apart_last) = apart.split_at(apart.len().min(init.len()));
         let (front, back) = (self.union_of(init), self.union_of(last));
-        let not_front = take!(self.not_in_union(element, init, scope, known)?);
-        let not_back = take!(self.not_in_union(element, last, scope, known)?);
+        let not_front =
+            take!(self.not_in_union(element, init, apart_init, scope, known)?);
+        let not_back =
+            take!(self.not_in_union(element, last, apart_last, scope, known)?);
         let (in_front, in_back) = (t!(t, front, "wcel"), t!(t, back, "wcel"));
         let both = self.b.ap(
             "jca",
@@ -1353,19 +1352,21 @@ impl Elaborator<'_> {
     }
 
     /// ( scope -> t ≠ c ): two numerals by their values, as `arithmetic`
-    /// decides it, since a numeral is a value and not a name; anything else
+    /// decides it, since a numeral is a value and not a name; two pairs at
+    /// the coordinate `at` the checker found them apart at; anything else
     /// from a cited line saying the two differ, either way round.
     fn differs(
         &mut self,
         one: &Term,
         other: &Term,
+        at: Option<Coordinate>,
         scope: &Rpn,
         known: &Facts,
     ) -> Checked<Route<Proof>> {
         let (a, b) = (self.rpn(one), self.rpn(other));
         let apart = Term::apply("wne", vec![one.clone(), other.clone()]);
         if let Some(pairs) = pairs::relation(&apart) {
-            return self.pairs_differ(&pairs, scope, known);
+            return self.pairs_differ(&pairs, at, scope, known);
         }
         let valued =
             |t: &Term| matches!(field::closed_value(t), Built(field::Value::Exact(_)));
@@ -1426,7 +1427,8 @@ impl Elaborator<'_> {
         known: &Facts,
     ) -> Checked<Route<Proof>> {
         if pairs.apart {
-            let differ = take!(self.pairs_differ(pairs, scope, known)?);
+            let at = self.reason_apart;
+            let differ = take!(self.pairs_differ(pairs, at, scope, known)?);
             if pairs.spelt_ne {
                 return Ok(Built(differ));
             }
@@ -1453,30 +1455,31 @@ impl Elaborator<'_> {
     }
 
     /// ( scope -> <. a , b >. ≠ <. c , d >. ): two pairs differ where a
-    /// coordinate does, by `differs`, at the first coordinate it shows
-    /// apart (`METHODS.md`, Pairs).
+    /// coordinate does, by `differs`, at the coordinate `at` the checker
+    /// found them apart at (`CheckedTheorem::pairs_apart`,
+    /// `Inspection::Member`; `METHODS.md`, Pairs). A decline where it
+    /// recorded none.
     fn pairs_differ(
         &mut self,
         pairs: &PairRelation,
+        at: Option<Coordinate>,
         scope: &Rpn,
         known: &Facts,
     ) -> Checked<Route<Proof>> {
-        let mut shown = None;
-        for at in Coordinate::BOTH {
-            if let Built(p) =
-                self.differs(pairs.left_at(at), pairs.right_at(at), scope, known)?
-            {
-                shown = Some((at, p));
-                break;
-            }
-        }
-        let Some((at, differ)) = shown else {
+        let Some(at) = at else {
             return Ok(Route::no(format!(
-                "nothing cited says a coordinate of {} differs from that of {}",
+                "the checker recorded no coordinate {} differs from {} at",
                 self.render(&self.rpn(&Term::apply("cop", pairs.left.to_vec()))),
                 self.render(&self.rpn(&Term::apply("cop", pairs.right.to_vec())))
             )));
         };
+        let differ = take!(self.differs(
+            pairs.left_at(at),
+            pairs.right_at(at),
+            None,
+            scope,
+            known
+        )?);
         let (x, y) = (self.rpn(pairs.left_at(at)), self.rpn(pairs.right_at(at)));
         let apart = self.b.ap(
             "neneqd",
@@ -1509,7 +1512,7 @@ impl Elaborator<'_> {
         known: &Facts,
     ) -> Checked<Route<Proof>> {
         let said = self.to_term(&t!(self.rpn(element), "cvv", "wcel"));
-        self.settle(&said, scope, known, 3, None, None)
+        self.settle(&said, scope, known, 3)
     }
 
     /// What the cited lines settle of the property `body`, which binds
@@ -1555,7 +1558,7 @@ impl Elaborator<'_> {
             ))));
         }
         let outside =
-            take!(self.not_in_union(member, &listing.elements, scope, known)?);
+            take!(self.not_in_union(member, &listing.elements, &[], scope, known)?);
         Ok(Built(Settled::Fails(
             self.carried_out(member, set, &listing, outside, scope)?,
         )))
@@ -2215,7 +2218,7 @@ impl Elaborator<'_> {
             )));
         }
         let finite = self.finite(init);
-        let absent = take!(self.not_in_union(&last[0], init, scope, known)?);
+        let absent = take!(self.not_in_union(&last[0], init, &[], scope, known)?);
         let in_fin = t!(front, "cfn", "wcel");
         let not_in = t!(t!(c, front, "wcel"), "wn");
         let finite =

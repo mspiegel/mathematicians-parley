@@ -50,7 +50,11 @@ theorem prime_by_trial_division (p : ℤ) (hH1 : 0 < p) (hH2 : p > 1) (hH3 : ∀
     have hD1_kind : ∃ m : ℤ, 0 < m ∧ (m : ℚ) = (p : ℚ) / (d : ℚ) := by exact ((Parley.Items.Stdlib.Divisibility.mun_divides_quotient (n := p) hH1 (d := d) hK)).mp hC
     obtain ⟨e, hD1_pos, hD1⟩ := hD1_kind
     -- 1.1. algebra, from D1
-    have s1_1 : p = d * e := by qify at *; have hz1 : (d : ℚ) ≠ 0 := (by positivity); linear_combination (norm := (field)) (-(d : ℚ)) * hD1
+    have s1_1 : p = d * e := by
+      qify at ⊢
+      simp only [hD1] at ⊢
+      push_cast at ⊢
+      have hz1 : (d : ℚ) ≠ 0 := (by positivity); field
     -- 1.2. mun:not-either P := d = 1, Q := d = p, from S
     have s1_2a : d ≠ 1 := by
       have hI : d ≠ 1 := by exact ((((Parley.Items.Stdlib.Reasoning.mun_not_either (P := d = 1) (Q := d = p))).mp hS).1)
@@ -97,7 +101,7 @@ theorem prime_by_trial_division (p : ℤ) (hH1 : 0 < p) (hH2 : p > 1) (hH3 : ∀
         -- 1.11.6. inequalities
         have s1_11_6 : e ≤ d := by linarith only [hC2]
         -- 1.11.7. mun:multiply-le x := e, y := d, c := e, from D1, 1.11.6
-        have s1_11_7 : e * e ≤ e * d := by exact_mod_cast (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := (e : ℚ)) (y := (d : ℚ)) (c := (e : ℚ)) (by exact_mod_cast s1_11_6) (by exact_mod_cast gt_iff_lt.mp hD1_pos))
+        have s1_11_7 : e * e ≤ e * d := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := e) (y := d) (c := e) s1_11_6 hD1_pos)
         -- 1.11.8. algebra, from 1.1
         have s1_11_8 : p = e * d := by linear_combination s1_1
         -- 1.11.9. def:divides d := e, n := p, from 1.11.8
@@ -112,7 +116,7 @@ theorem prime_by_trial_division (p : ℤ) (hH1 : 0 < p) (hH2 : p > 1) (hH3 : ∀
     exact s1_2b s1_11
   -- 2. join H2, 1
   have s2a : p > 1 := hH2
-  have s2b : ∀ d : ℤ, 0 < d → d ∣ p → d = 1 ∨ d = p := by intro d h_d; exact s1 d h_d
+  have s2b : ∀ d : ℤ, 0 < d → d ∣ p → d = 1 ∨ d = p := s1
   -- 3. def:prime, from 2
   exact ((Parley.Items.Stdlib.Divisibility.def_prime (p := p) hH1)).mpr ⟨s2a, s2b⟩
 

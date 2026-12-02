@@ -9,11 +9,12 @@ use indexmap::{IndexMap, IndexSet};
 use super::formulas::chain_links;
 use super::library::{
     introduced, listed_seed, parts_in_scope, typed_in_scope, typed_seed, Known,
-    SaidFrom, Search,
+    SaidFrom, Search, Spelt,
 };
 use super::record::{
-    Cited, Condition, Exhibit, Facing, FirstAt, Guard, Instantiated, ItemLetter,
-    JoinedWhole, Narrowed, ObtainedPart, Restated, Supplied, SuppliedBy, Unfolded,
+    AtMember, Cited, Condition, Exhibit, Facing, First, FirstAt, Guard, Instantiated,
+    ItemLetter, JoinedPart, JoinedWhole, KindSaid, Narrowed, ObtainedPart, Restated,
+    Supplied, SuppliedBy, Unfolded, WitnessIn,
 };
 use super::structure::letters_in_scope;
 use super::Report;
@@ -22,8 +23,8 @@ use crate::citing::{
     finished, function_values, identities_unsaid, implied_by, index_system, obtained,
     obtains, range_system, readings, said_once, said_otherwise, search, stood_for,
     substitution_unsaid, supply, taken, taken_ways, type_said_otherwise, with_parts,
-    witnesses_unsaid, Bound, CodomainAsk, Concluded, Group, Introduced, Library, Parts,
-    Sites, Supplying, Taken, Way, Ways,
+    witnesses_unsaid, Bound, Cite, CodomainAsk, Concluded, FirstFact, Group,
+    Introduced, Library, Parts, Sites, Supplying, Taken, Way, Ways,
 };
 use crate::corpus::proof::{chain_reasons, reason_as_step, Requires};
 use crate::corpus::skeleton::Source;
@@ -35,7 +36,7 @@ use crate::formula::symbol::Symbol;
 use crate::formula::{ByShape, Node, Sort};
 use crate::matching::{
     alike, binding_sites, expand, match_tree, standard, substitute_apart, Binding,
-    Context, FxIndexMap, FxIndexSet,
+    Context, FxIndexMap, FxIndexSet, Unfolds,
 };
 use crate::notations::{
     APPLICATION, APPLICATION_TO_TWO, BICONDITIONAL, CONDITIONAL, CONGRUENT_MOD,
@@ -50,16 +51,21 @@ use crate::sorts::{types_a_function, TYPING};
 
 use self::cited_facts::*;
 pub use self::cited_facts::{
-    cited, cited_requires, obtained_there, requires_cited, restatements,
+    at_member, cited, cited_requires, obtained_there, requires_cited,
+    restated_sentences, restatements,
 };
-pub(super) use self::cited_facts::{define_facing, facing_of, fact_at, placed};
+pub(super) use self::cited_facts::{
+    define_facing, facing_of, fact_at, fact_in_requires, placed,
+};
 use self::defined::*;
 pub use self::defined::{
-    applied_domains, check_cited_domains, check_conclusion_domains,
-    check_define_domains, check_defined_types, check_stated_domains, define_domains,
+    bound_read_outs, check_cited_domains, check_define_domains, check_defined_types,
+    check_read_out_domains, check_stated_domains, check_statement_domains,
+    conclusion_domains, domains_read, function_types, read_outs, recursion_steps,
 };
 pub(super) use self::defined::{
-    defined_functions, domains_unsaid, letters_bound, Defined,
+    defined_functions, domains_unsaid, letters_bound, read_out_unplaced_at, Defined,
+    RecordedReads,
 };
 use self::exhibits::*;
 pub use self::exhibits::{

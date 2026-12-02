@@ -1,0 +1,24 @@
+import theorem            stdlib/calculus/monotone-limit
+import mundane theorem    stdlib/functions/function-into
+
+define u(n) := 1/n, for n ∈ ℕ                                         (D0)
+       reads one over n
+
+theorem a-limit-obtained-of-a-map
+  note        Line 1 says the limit of the map sending n to u(n), applied at
+              a; the obtain claims it of u(n) itself. The map applied is read
+              as its rule, at the index of a limit, which runs over ℕ.
+  assume For all n ∈ ℕ, u(n) ≤ u(n + 1).                              (H1)
+  assume For all n ∈ ℕ, u(n) ≤ 1.                                     (H2)
+  assume For all n ∈ ℕ, u(n) ∈ ℝ.                                     (H3)
+  then there is L ∈ ℝ with u(n) → L as n → ∞
+
+1.  there is L ∈ ℝ with (the map sending n ∈ ℕ to u(n))(a) → L as a → ∞
+    thm:monotone-limit x := (n ∈ ℕ ↦ u(n)), B := 1, from H1, H2
+    requires (n ∈ ℕ ↦ u(n)) : ℕ → ℝ: mun:function-into, from H3
+
+2.  L ∈ ℝ. u(n) → L as n → ∞.
+    obtain L from line 1
+
+3.  There is L ∈ ℝ with u(n) → L as n → ∞.
+    exhibit, from 2

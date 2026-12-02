@@ -37,6 +37,7 @@ public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
+public import Mathlib.Tactic.Ring.Basic
 public import Mathlib.Tactic.Set
 public import Mathlib.Tactic.SetNotationForOrder
 public import Mathlib.Topology.Defs.Filter
@@ -75,7 +76,7 @@ theorem a_map_over_a_set_binding_its_letter (g : ℝ → ℝ) (hD2 : ∀ x : ℝ
     have s2_3a : Real.sqrt x ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_2 (x := x) s2_2)
     have s2_3b : Real.sqrt x ^ 2 = x := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := x) s2_2)
     -- 2.4. D2, from K1
-    have s2_4 : g x = Real.sqrt x := by simp (disch := omega) only [hD2]
+    have s2_4 : g x = Real.sqrt x := by simp (disch := omega) only [hD2 _ hK1]
     -- 2.5. substitute g(x) = √x (line 2.4) into line 2.3
     exact trivial
   -- 3. mun:function-into, from 2
@@ -140,9 +141,9 @@ theorem a_map_over_a_set_binding_its_letter (g : ℝ → ℝ) (hD2 : ∀ x : ℝ
       -- 4.8.6. membership, from 4.3, 4.8.3
       -- 4.8.7. mun:abs-real x := √x − √c, from 4.8.6
       -- 4.8.8. D2, from K4
-      have s4_8_8 : g x = Real.sqrt x := by simp (disch := omega) only [hD2]
+      have s4_8_8 : g x = Real.sqrt x := by simp (disch := omega) only [hD2 _ hK4]
       -- 4.8.9. D2, from K2
-      have s4_8_9 : g c = Real.sqrt c := by simp (disch := omega) only [hD2]
+      have s4_8_9 : g c = Real.sqrt c := by simp (disch := omega) only [hD2 _ hK2]
       -- 4.8.10. algebra, from 4.3, 4.8.3
       have s4_8_10 : (Real.sqrt x - Real.sqrt c) * (Real.sqrt x + Real.sqrt c) = x - c := by linear_combination (-1) * s4_3b + s4_8_3b
       -- 4.8.11. inequalities, from 4.3, 4.8.3
@@ -167,7 +168,7 @@ theorem a_map_over_a_set_binding_its_letter (g : ℝ → ℝ) (hD2 : ∀ x : ℝ
       -- 4.8.18. mun:product-nonneg x := |√x − √c|, y := √x, from 4.8.3, 4.8.7, 4.8.12
       have s4_8_18 : abs (Real.sqrt x - Real.sqrt c) * Real.sqrt x ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_nonneg (x := abs (Real.sqrt x - Real.sqrt c)) (y := Real.sqrt x) s4_8_12 s4_8_3a)
       -- 4.8.19. algebra, from 4.3, 4.8.3
-      have s4_8_19 : abs (Real.sqrt x - Real.sqrt c) * (Real.sqrt x + Real.sqrt c) = abs (Real.sqrt x - Real.sqrt c) * Real.sqrt x + Real.sqrt c * abs (Real.sqrt x - Real.sqrt c) := by linear_combination 0
+      have s4_8_19 : abs (Real.sqrt x - Real.sqrt c) * (Real.sqrt x + Real.sqrt c) = abs (Real.sqrt x - Real.sqrt c) * Real.sqrt x + Real.sqrt c * abs (Real.sqrt x - Real.sqrt c) := by ring1
       -- 4.8.20. transitivity, from 4.8.17, 4.8.19
       have s4_8_20 : abs (x - c) = abs (Real.sqrt x - Real.sqrt c) * Real.sqrt x + Real.sqrt c * abs (Real.sqrt x - Real.sqrt c) := by exact Eq.trans s4_8_17 s4_8_19
       -- 4.8.21. inequalities
@@ -175,7 +176,7 @@ theorem a_map_over_a_set_binding_its_letter (g : ℝ → ℝ) (hD2 : ∀ x : ℝ
       -- 4.8.22. transitivity, from 4.8.21, 4.8.20
       have s4_8_22 : Real.sqrt c * abs (Real.sqrt x - Real.sqrt c) ≤ abs (x - c) := by exact LE.le.trans_eq s4_8_21 s4_8_20.symm
       -- 4.8.23. algebra, from 4.3
-      have s4_8_23 : ε * Real.sqrt c = Real.sqrt c * ε := by linear_combination 0
+      have s4_8_23 : ε * Real.sqrt c = Real.sqrt c * ε := by ring1
       -- 4.8.24. transitivity, from 4.8.22, A2, 4.8.23
       have s4_8_24 : Real.sqrt c * abs (Real.sqrt x - Real.sqrt c) < Real.sqrt c * ε := by exact LT.lt.trans_eq (lt_of_le_of_lt s4_8_22 hA2) s4_8_23
       -- 4.8.25. mun:less-scaled x := |√x − √c|, y := ε, c := √c, from 4.3, 4.4, 4.8.7, 4.8.24

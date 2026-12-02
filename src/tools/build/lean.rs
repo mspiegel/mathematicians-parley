@@ -39,6 +39,7 @@ use crate::methods::terms::Targets;
 use crate::outcome::{Decline, Problem, Route};
 use crate::said::Said;
 use crate::source::Disk;
+use crate::threads::threads;
 
 /// The Lean bridges, a library of their own in `corpus/lean-bridges/`,
 /// written by hand: the module importing them all.
@@ -60,11 +61,14 @@ pub struct Made {
     pub looked_up: BTreeSet<Lookup>,
     /// Each item or theorem that could not be written, and why: a gap of
     /// the Lean writer's.
-    pub gaps: IndexMap<String, String>,
+    gaps: IndexMap<String, String>,
     /// Each theorem or file not built because of a failure, and why: the
     /// checker refuses it, Lean does not read what the writer wrote of it,
     /// or it cites one of those. Every one is found in a run.
-    pub failed: IndexMap<String, String>,
+    failed: IndexMap<String, String>,
+    /// Those of `gaps` and `failed` not written only because what they cite
+    /// was not.
+    after: BTreeSet<String>,
     /// Each declaration written, by its full Lean name, with the arithmetic
     /// the page writes in its statement, which the gate's read-back
     /// compares with what Lean elaborated.
@@ -72,21 +76,105 @@ pub struct Made {
     /// Each theorem's file, by its path, with where on the page each of its
     /// lines was written for.
     pub origins: IndexMap<String, Origins>,
-    /// Each citation whose item, read as written, writes a term in another
-    /// form than the line it proves (`doc::forms`), said in words, by the
-    /// theorem whose file writes it: a theorem not built has none.
-    pub forms: IndexMap<String, Vec<String>>,
+}
+
+/// Why a build fails on a theorem, an item or a file.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FailureKind {
+    /// The writer cannot write it.
+    Unwritten,
+    /// It is not built because of another failure: the checker refuses it,
+    /// or Lean does not read what was written of it.
+    NotBuilt,
+}
+
+impl FailureKind {
+    /// Every kind, in the order a build says them.
+    const ALL: [FailureKind; 2] = [FailureKind::Unwritten, FailureKind::NotBuilt];
+
+    /// What a build says above the failures of this kind.
+    fn heading(self) -> &'static str {
+        match self {
+            FailureKind::Unwritten => {
+                "the Lean build cannot write these, which the checker accepts"
+            }
+            FailureKind::NotBuilt => "not built because of a failure",
+        }
+    }
+}
+
+/// One thing a build fails on (`Made::failures`).
+#[derive(Clone, Debug)]
+pub struct Failure {
+    pub kind: FailureKind,
+    /// The theorem, item or file, by its full name.
+    pub name: String,
+    pub why: String,
+    /// Whether it is so only because what it cites is not written.
+    pub after: bool,
+}
+
+impl Failure {
+    /// The failure in one line.
+    pub fn said(&self) -> String {
+        format!("{}: {}", self.name, self.why)
+    }
+}
+
+/// `failures` as a build says them, each kind under its heading.
+pub fn failures_said(failures: &[Failure]) -> String {
+    let mut out = String::new();
+    for kind in FailureKind::ALL {
+        let of_kind: Vec<&Failure> =
+            failures.iter().filter(|f| f.kind == kind).collect();
+        if of_kind.is_empty() {
+            continue;
+        }
+        out += &format!("\n{}:\n", kind.heading());
+        for f in of_kind {
+            out += &format!("  {}\n", f.said());
+        }
+    }
+    out
 }
 
 impl Made {
+    /// Everything the build fails on, in the order it says them. A build that
+    /// has none, and an answer for every lookup (`unanswered`), is good.
+    pub fn failures(&self) -> Vec<Failure> {
+        let failure = |kind, name: &String, why: &String| Failure {
+            kind,
+            name: name.clone(),
+            why: why.clone(),
+            after: self.after.contains(name),
+        };
+        let gaps = self
+            .gaps
+            .iter()
+            .map(|(name, why)| failure(FailureKind::Unwritten, name, why));
+        let failed = self
+            .failed
+            .iter()
+            .map(|(name, why)| failure(FailureKind::NotBuilt, name, why));
+        gaps.chain(failed).collect()
+    }
+
     /// What the writer declined of the item or theorem `name`: a gap.
     fn declined(&mut self, name: String, d: &Decline) {
         self.gaps.insert(name, d.reason());
     }
 
+    /// Drops every file but `paths`, with what is kept by a file's path.
+    pub fn keep_only(&mut self, paths: &BTreeSet<String>) {
+        self.files.retain(|path, _| paths.contains(path));
+        self.imports.retain(|path, _| paths.contains(path));
+        self.origins.retain(|path, _| paths.contains(path));
+    }
+
     /// The theorem `name` not written because it cites `cited`, which is
     /// not: as `cited` was, failed or a gap.
     fn not_built_after(&mut self, name: String, cited: &str) {
+        self.after.insert(name.clone());
         if self.failed.contains_key(cited) {
             self.failed
                 .insert(name, format!("it cites {cited}, which was not built"));
@@ -239,7 +327,7 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
     let targets = Targets::of(&checked.grammar, &checked.corpus.records);
     let ctx = Context::new(&checked.grammar.notations, &checked.corpus.records);
     let mut made = Made::default();
-    let writer = Writer::new(&checked.grammar, &templates, &ctx.conjunctions);
+    let writer = Writer::new(&checked.grammar, &templates, &ctx, &targets);
 
     // The library's items with a lean field, by full name, and each
     // module's declarations.
@@ -414,14 +502,6 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
                 continue;
             }
         };
-        for note in &file.forms {
-            made.forms.entry(name.clone()).or_default().push(format!(
-                "{name}: line {}: {}: {}",
-                note.page_line,
-                note.item,
-                note.difference.describe()
-            ));
-        }
         let module = module_of(&name);
         // The modules of the items it cites, which must be written for it
         // to be, and beside them the library it uses.
@@ -509,7 +589,6 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
             made.files.shift_remove(&path);
             made.imports.shift_remove(&path);
             made.origins.shift_remove(&path);
-            made.forms.shift_remove(&name);
             if let Some(s) = items.get(&name).and_then(|it| it.sentences.first()) {
                 made.statements.shift_remove(&s.decl);
             }
@@ -589,7 +668,7 @@ fn made_with_modules(
     let mut table = ModuleTable::read(source)?;
     let mut made = make(checked, &table)?;
     if !made.unanswered.is_empty() {
-        table.ask(root, &made.unanswered)?;
+        table.ask(root, &made.unanswered, threads())?;
         made = make(checked, &table)?;
     }
     if let Some(l) = made.unanswered.first() {
@@ -625,9 +704,9 @@ pub fn run(root: &Path, wanted: Option<&str>) -> Said {
     };
     if let Some(name) = wanted {
         if !made.files.contains_key(&path_of_module(&module_of(name))) {
-            let why = made.gaps.get(name).or(made.failed.get(name));
-            said.complained = match why {
-                Some(why) => format!("{name} is not in the Lean build: {why}\n"),
+            let failure = made.failures().into_iter().find(|f| f.name == name);
+            said.complained = match failure {
+                Some(f) => format!("{name} is not in the Lean build: {}\n", f.why),
                 None => format!("no theorem {name}\n"),
             };
             said.status = 2;
@@ -663,32 +742,9 @@ pub fn run(root: &Path, wanted: Option<&str>) -> Said {
             }
         }
     }
-    // An item that writes a term in another form than the line it proves
-    // leaves Lean a search to close the step: the writer is to convert it
-    // (`doc::forms`), and the build fails until it does.
-    if !made.forms.is_empty() {
-        said.complained +=
-            "\ncitations whose item writes a term in another form than the line:\n";
-        for note in made.forms.values().flatten() {
-            said.complained += &format!("  {note}\n");
-        }
-        failed = true;
-    }
-    if !made.gaps.is_empty() {
-        said.complained +=
-            "\nthe Lean build cannot write these, which the checker accepts:\n";
-        for (name, why) in &made.gaps {
-            said.complained += &format!("  {name}: {why}\n");
-        }
-        failed = true;
-    }
-    if !made.failed.is_empty() {
-        said.complained += "\nnot built because of a failure:\n";
-        for (name, why) in &made.failed {
-            said.complained += &format!("  {name}: {why}\n");
-        }
-        failed = true;
-    }
+    let failures = made.failures();
+    said.complained += &failures_said(&failures);
+    failed |= !failures.is_empty();
     said.printed += &format!("\n{} built, {changed} changed\n", made.files.len());
     if failed {
         said.status = 1;

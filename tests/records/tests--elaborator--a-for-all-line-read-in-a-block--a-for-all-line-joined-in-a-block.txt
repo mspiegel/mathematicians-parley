@@ -4,6 +4,27 @@ block of 1: 1.1
 block of 2: 2.1
   the block owes z · 1 = z
 step 2.1 restates 1 sentence 1
+step 1 has letters 
+step 1.1 has letters x at K1 sentence 0
+step 2 has letters 
+step 2.1 has letters z at K2 sentence 0
+step 1.1 is the sum of nothing, reading 0
+step 1 holds x in cc stated
+step 1 holds x in cq stated
+step 1 holds x in cr stated
+step 1 holds x in cz stated
+step 2 holds z in cc stated
+step 2 holds z in cq stated
+step 2 holds z in cr stated
+step 2 holds z in cz stated
+step 2.1 holds z in cc beside z · 1 walked Built([Letter, Numeral])
+step 2.1 holds z in cq beside z · 1 walked Built([Letter, Numeral])
+step 2.1 holds z in cr beside z · 1 walked Built([Letter, Numeral])
+step 2.1 holds z in cz beside z · 1 walked Built([Letter, Numeral])
+step 2.1 holds z · 1 in cc beside z walked Letter
+step 2.1 holds z · 1 in cq beside z walked Letter
+step 2.1 holds z · 1 in cr beside z walked Letter
+step 2.1 holds z · 1 in cz beside z walked Letter
 read 35: for all z ∈ ℤ, z·1 = z  as  for-all:forall∈,(name:z, number-systems:ℤ, equality:=(multiplicative:·(name:z, numeral:1), name:z))  a statement
 read 38: for all z ∈ ℤ, z·1 = z  as  for-all:forall∈,(name:z, number-systems:ℤ, equality:=(multiplicative:·(name:z, numeral:1), name:z))  a statement
 read 40: For all x ∈ ℤ, x·1 = x  as  for-all:forall∈,(name:x, number-systems:ℤ, equality:=(multiplicative:·(name:x, numeral:1), name:x))  a statement
@@ -12,6 +33,6 @@ read 44: x·1 = x  as  equality:=(multiplicative:·(name:x, numeral:1), name:x) 
 read 47: For all z ∈ ℤ, z·1 = z  as  for-all:forall∈,(name:z, number-systems:ℤ, equality:=(multiplicative:·(name:z, numeral:1), name:z))  a statement
 read 49: z ∈ ℤ  as  membership:∈(name:z, number-systems:ℤ)  a statement
 read 51: z·1 = z  as  equality:=(multiplicative:·(name:z, numeral:1), name:z)  a statement
-step 1.1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }]
-step 2 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }]
-step 2.1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }]
+step 1.1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
+step 2 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
+step 2.1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]

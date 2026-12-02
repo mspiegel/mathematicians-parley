@@ -165,8 +165,8 @@ const SITES: &[Site] = &[
         why: "an item in ℂ cited at a real, ‖(x : ℂ)‖ beside |x|, no form it writes that the step does not: its casts moved to meet the step's, exact_mod_cast",
     },
     Site {
-        file: "lean/Parley/Proofs/Wiedijk/PrimeFactorisation/PrimeFactorisation.lean",
-        step: "1.17",
+        file: "lean/Parley/Proofs/Setmm/BinomialBasics/ChooseTwo.lean",
+        step: "2.3.16",
         holds: "exact_mod_cast",
         list: false,
         why: "a citation the route leaves to the closer, alike but for casts, every cast one norm_cast moves: exact_mod_cast",
@@ -278,10 +278,10 @@ const SITES: &[Site] = &[
     },
     Site {
         file: "lean/Parley/Proofs/Wiedijk/Binomial/BinomialStep.lean",
-        step: "30",
-        holds: "(have h := (Parley.Items.Stdlib.Sums.mun_sum_add",
+        step: "32",
+        holds: "by exact (Parley.Items.Stdlib.Sums.mun_sum_add (t := p) (u := q) (a := (0 : ℤ)) (b := m + 1)).symm",
         list: false,
-        why: "a calculation row citing an item's equation the route leaves to the closer: casts push_cast moves within each side, the same atoms, facing known: linear_combination, the casts of a compound term pushed in first (`ring_combination`)",
+        why: "a calculation row the record says the item's equation faces the other way, and nothing else apart: the item turned (`Cited::facings`)",
     },
     Site {
         file: "lean/Parley/Proofs/Hammack/SumOfCubes/SumOfCubes.lean",
@@ -328,7 +328,7 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Proofs/Wiedijk/RealsUncountable/DecimalNumber.lean",
         step: "16.21",
-        holds: "have r607_2 : 0 ≤ d n := by exact (hH2 n hK6).1",
+        holds: "have r605_2 : 0 ≤ d n := by exact (hH2 n hK6).1",
         list: false,
         why: "a requires line reasoned from lines alone, a part of a \"for all\" line read at the block's letter (CheckedTheorem::restated)",
     },
@@ -349,14 +349,14 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Proofs/Wiedijk/RealsUncountable/DecimalNumber.lean",
         step: "6.4.1",
-        holds: ".mpr ⟨⟨_, rfl⟩, r405_1⟩",
+        holds: ".mpr ⟨⟨_, rfl⟩, r403_1⟩",
         list: false,
         why: "a definition read backwards, its right side's parts each from where the checker found it (Cited::unfolded): k − j an integer, which Lean writes as the integer it is, `⟨_, rfl⟩`, and 0 ≤ k − j, the step's requires line",
     },
     Site {
         file: "lean/Parley/Proofs/Wiedijk/RealsUncountable/DecimalNumber.lean",
         step: "3.16",
-        holds: "(by exact_mod_cast s3_9.1) (by exact_mod_cast gt_iff_lt.mp r256_3)",
+        holds: "(by exact_mod_cast s3_9.1) (by exact_mod_cast gt_iff_lt.mp r254_3)",
         list: false,
         why: "hypotheses supplied by lines in ℤ where the item asks them in ℚ: taken across by exact_mod_cast, which the cast table says moves the order, the line saying > turned to the < Lean asks first",
     },
@@ -473,11 +473,18 @@ const SITES: &[Site] = &[
         why: "a guard g ∈ (the functions from X to Y), written as the \"for all\" writes it, `Set.MapsTo g X Y`",
     },
     Site {
-        file: "lean/Parley/Proofs/Wiedijk/RealsUncountable/DecimalNumber.lean",
-        step: "11",
-        holds: "(s10 (0 : ℤ) (by norm_num) s h_s)",
+        file: "lean/Parley/Proofs/Wiedijk/PrimeFactorisation/PrimeFactorisation.lean",
+        step: "2",
+        holds: ":= by intro m h_m; exact (s1 n hH1 m h_m)",
         list: false,
-        why: "a letter Lean opens where the claim says a phrase, s of \"an upper bound of S\": the membership the claim was opened with",
+        why: "a step the checker read at a member (CheckedTheorem::at_member): an instantiation leaving m open, read at the claim's own m (Instantiated::at_claim), its guard the membership the claim is opened with",
+    },
+    Site {
+        file: "lean/Parley/Proofs/Hammack/PrimeByTrialDivision/PrimeByTrialDivision.lean",
+        step: "2",
+        holds: "d = 1 ∨ d = p := s1",
+        list: false,
+        why: "a step the checker read whole, a join of a \"for all\" line (no CheckedTheorem::at_member): the line itself, no letter opened",
     },
     Site {
         file: "lean/Parley/Stdlib/Calculus/MonotoneLimit.lean",

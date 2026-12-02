@@ -114,6 +114,26 @@ pub const METAMATH_READS: &str = "metamath-reads";
 /// The item's hypotheses in the order its lemma asks for them.
 pub const METAMATH_HYPOTHESES: &str = "metamath-hypotheses";
 
+/// The `metamath-hypotheses` entry for a hypothesis set.mm asks of its own,
+/// which no item hypothesis stands for.
+pub const NO_ITEM_HYPOTHESIS: &str = "none";
+
+/// The `metamath-hypotheses` entry for the cited sentence's own condition
+/// or letter.
+pub const SENTENCE_PREMISE: &str = "premise";
+
+/// What one hypothesis a lemma asks stands for (`Record::metamath_asks`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Ask {
+    /// These item hypotheses, by label, joined where there are several.
+    Items(Vec<String>),
+    /// None of the item's: set.mm's own, proved by its own rule.
+    None,
+    /// The cited sentence's own condition or letter, proved from what the
+    /// checker records as supplying it (`Cited::firsts`).
+    Premise,
+}
+
 /// Which side of a lemma's `↔` a sentence is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Side {
@@ -445,30 +465,111 @@ impl Record {
         Ok(out)
     }
 
-    /// The labels of its hypotheses in the order its lemma asks for them
-    /// (`metamath-hypotheses`); empty where the record says nothing, and the
-    /// lemma asks for them in the item's order. Err with what is wrong where
-    /// a label is none of the item's hypotheses, or is said twice.
-    pub fn metamath_hypotheses(&self) -> Result<Vec<String>, String> {
+    /// The lemmas its `metamath-proof` names, in order, by label: the names
+    /// before any `with`, a bridge's by the last part of its path,
+    /// `metamath-bridges/calculus/gdvlocv` as `gdvlocv`. Empty where it
+    /// names none.
+    pub fn metamath_lemmas(&self) -> Vec<&str> {
+        let Some(target) = self.metamath_target() else {
+            return Vec::new();
+        };
+        let named = target.split(" with ").next().unwrap_or_default();
+        named
+            .split(',')
+            .map(str::trim)
+            .filter(|l| !l.is_empty())
+            .filter_map(|l| l.rsplit('/').next())
+            .collect()
+    }
+
+    /// What each hypothesis `lemma` asks stands for, in the lemma's order
+    /// (`metamath-hypotheses`, `DATABASE.md`). Empty where the record says
+    /// nothing of the lemma, and it asks the item's hypotheses one for one
+    /// in the item's order. Err as `metamath_lists` says.
+    pub fn metamath_asks(&self, lemma: &str) -> Result<Vec<Ask>, String> {
+        Ok(self
+            .metamath_lists()?
+            .into_iter()
+            .find(|(of, _)| of == lemma)
+            .map(|(_, asks)| asks)
+            .unwrap_or_default())
+    }
+
+    /// Each list `metamath-hypotheses` gives, with the lemma it is of: one
+    /// list headed `lemma:` for each lemma it names, separated by semicolons,
+    /// or one bare list where `metamath-proof` names one lemma. Empty where
+    /// the record has no such field. Err with what is wrong where a head is
+    /// none of its lemmas, a lemma is headed twice, a bare list stands where
+    /// it names several lemmas, or a list is wrong as `asks_listed` says.
+    pub fn metamath_lists(&self) -> Result<Vec<(String, Vec<Ask>)>, String> {
         let Some(value) = self.field(METAMATH_HYPOTHESES) else {
             return Ok(Vec::new());
         };
-        let mut out: Vec<String> = Vec::new();
+        let lemmas = self.metamath_lemmas();
+        let mut out: Vec<(String, Vec<Ask>)> = Vec::new();
+        for list in value.split(';').map(str::trim) {
+            let (lemma, entries) = match list.split_once(':') {
+                Some((head, rest)) => (str::trim(head).to_string(), rest),
+                None => match lemmas.as_slice() {
+                    [one] => (one.to_string(), list),
+                    _ => {
+                        return Err(
+                            "its metamath-proof names several lemmas, so each list says which it is of"
+                                .to_string(),
+                        )
+                    }
+                },
+            };
+            if !lemmas.contains(&lemma.as_str()) {
+                return Err(format!("{} is none of its lemmas", repr(&lemma)));
+            }
+            if out.iter().any(|(of, _)| *of == lemma) {
+                return Err(format!("{} has two lists", repr(&lemma)));
+            }
+            out.push((lemma, self.asks_listed(entries)?));
+        }
+        Ok(out)
+    }
+
+    /// One lemma's list: entries separated by commas, each one item
+    /// hypothesis's label, several joined by spaces, `none` or `premise`.
+    /// Err with what is wrong where a label is none of the item's
+    /// hypotheses, a label is said twice in one entry, or an entry is empty.
+    /// One label may stand in several entries, where one item hypothesis
+    /// gives two of the lemma's: `fsum1` takes `sum-single`'s H1 alone and
+    /// again to place a in {a, …, a}.
+    fn asks_listed(&self, value: &str) -> Result<Vec<Ask>, String> {
+        let mut out: Vec<Ask> = Vec::new();
         for entry in value.split(',').map(str::trim) {
-            if !self
-                .hypotheses
-                .iter()
-                .any(|h| h.label.as_deref() == Some(entry))
-            {
-                return Err(format!(
-                    "{} is none of its hypotheses' labels",
-                    repr(entry)
-                ));
+            if entry.is_empty() {
+                return Err("an entry is empty".to_string());
             }
-            if out.iter().any(|o| o == entry) {
-                return Err(format!("{} is said twice", repr(entry)));
+            if entry == NO_ITEM_HYPOTHESIS {
+                out.push(Ask::None);
+                continue;
             }
-            out.push(entry.to_string());
+            if entry == SENTENCE_PREMISE {
+                out.push(Ask::Premise);
+                continue;
+            }
+            let mut labels = Vec::new();
+            for label in entry.split_whitespace() {
+                if !self
+                    .hypotheses
+                    .iter()
+                    .any(|h| h.label.as_deref() == Some(label))
+                {
+                    return Err(format!(
+                        "{} is none of its hypotheses' labels",
+                        repr(label)
+                    ));
+                }
+                if labels.iter().any(|o| o == label) {
+                    return Err(format!("{} is said twice in one entry", repr(label)));
+                }
+                labels.push(label.to_string());
+            }
+            out.push(Ask::Items(labels));
         }
         Ok(out)
     }

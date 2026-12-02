@@ -3,8 +3,10 @@
 use std::mem;
 
 use super::*;
-use crate::checker::record::Unfolding;
-use crate::matching::Meeting;
+use crate::checker::record::{OrderFact, Unfolding};
+use crate::elab::matcher::Reads;
+use crate::elab::tables::{Leaf, Row};
+use crate::matching::{Meeting, Tree};
 
 impl<'a> Elaborator<'a> {
     /// Use the lemma of the sentence the checker read the citation as
@@ -127,7 +129,7 @@ impl<'a> Elaborator<'a> {
                     return Ok(Built(proof));
                 }
                 let across =
-                    self.same(&self.to_term(&said), &want, scope, &held, Some(step))?;
+                    self.written_out_alike(&self.to_term(&said), &want, scope, &held)?;
                 if let Built(across) = across {
                     return Ok(Built(
                         pf!(self.b; scope, said, term, proof, across, "mpbid"),
@@ -203,13 +205,20 @@ impl<'a> Elaborator<'a> {
             let Some(held) = self.held(facts, &written.claim, scope)? else {
                 continue;
             };
-            let alike = self.same(
+            // The statement means its defines written out
+            // (`CheckedTheorem::statement_definitions`), so the two differ
+            // only where the statement reads one at its argument, which the
+            // checker places by the hypothesis's line (`domains_read`).
+            let kept = self.reason_line.replace(h.line);
+            let alike = self.written_out_read(
                 &self.to_term(&written.claim),
                 &self.to_term(&named),
+                Reads::Statement,
                 scope,
                 facts,
-                None,
-            )?;
+            );
+            self.reason_line = kept;
+            let alike = alike?;
             let Built(alike) = alike else {
                 continue;
             };
@@ -286,7 +295,9 @@ impl<'a> Elaborator<'a> {
             let (link, proof) = match chosen.get(i) {
                 Some(link) => {
                     let part = self.term(&link.said)?;
-                    let define = self.thm.defines.iter().any(|d| d.label == *r);
+                    // Where the checker placed the link (`ChainLink::at`): a
+                    // define's equation, or a sentence of a cited line.
+                    let define = matches!(link.at, Some(OrderFact::Define(_)));
                     if part == held.claim {
                         (part, carried)
                     } else if define {
@@ -311,9 +322,19 @@ impl<'a> Elaborator<'a> {
                         };
                         (part, proof)
                     } else {
-                        let apart =
-                            facts.with(&self.line_says(r, scope, facts, lines)?);
-                        let Some(proof) = self.held(&apart, &part, scope)? else {
+                        let Some(OrderFact::Line(at)) = &link.at else {
+                            return Err(self.defect(
+                                step.line,
+                                format!(
+                                    "the checker placed {} nowhere in {r}",
+                                    self.render(&part)
+                                ),
+                            ));
+                        };
+                        let says = self.line_says(r, scope, facts, lines)?;
+                        let Some(proof) =
+                            self.placed_proof(at, None, &part, &says, scope, facts)?
+                        else {
                             return Err(self.defect(
                                 step.line,
                                 format!(
@@ -370,7 +391,7 @@ impl<'a> Elaborator<'a> {
         // step.
         let known = self.supplied(Some(step), scope, facts)?;
         let Some(run) = self.writing(scope, &known, false, |me| {
-            me.folded_up(step, scope, &known, lines, links, &joints)
+            me.folded_up(step, scope, &known, links, &joints)
         })?
         else {
             return Err(self.defect(
@@ -409,12 +430,11 @@ impl<'a> Elaborator<'a> {
                 )),
             };
         }
-        let alike = match self.same(
+        let alike = match self.written_out_alike(
             &self.to_term(&reached),
             &self.to_term(term),
             scope,
             facts,
-            Some(step),
         )? {
             Built(p) => p,
             Declined(d) => {
@@ -442,7 +462,6 @@ impl<'a> Elaborator<'a> {
         step: &Step,
         scope: &Rpn,
         facts: &Facts,
-        lines: &Lines,
         links: Vec<ChainRun>,
         joints: &[Meeting],
     ) -> Checked<Option<ChainRun>> {
@@ -454,7 +473,17 @@ impl<'a> Elaborator<'a> {
             let bridged = joints.get(w + 1).is_some_and(|joint| !joint.as_written());
             if bridged {
                 let (from, to) = (self.to_term(&run.right), self.to_term(&link.left));
-                let Built(proof) = self.alike(&from, &to, scope, facts, Some(step))?
+                // As the joint meets: an identity element dropped, a
+                // notation's holes in the build's order, or the build's
+                // writing of a definition.
+                let Built(proof) = self.congruence(
+                    &from,
+                    &to,
+                    scope,
+                    facts,
+                    Some(step),
+                    &Leaf::Rows(vec![Row::WrittenOut, Row::InNoOrder, Row::Identity]),
+                )?
                 else {
                     return Ok(None);
                 };
@@ -464,8 +493,7 @@ impl<'a> Elaborator<'a> {
                     relation: None,
                     proof,
                 };
-                let Some(joined) =
-                    self.folded_link(step, scope, facts, lines, run, bridge)?
+                let Some(joined) = self.folded_link(step, scope, facts, run, bridge)?
                 else {
                     return Ok(None);
                 };
@@ -473,9 +501,7 @@ impl<'a> Elaborator<'a> {
             } else if link.left != run.right {
                 return Ok(None);
             }
-            let Some(joined) =
-                self.folded_link(step, scope, facts, lines, run, link)?
-            else {
+            let Some(joined) = self.folded_link(step, scope, facts, run, link)? else {
                 return Ok(None);
             };
             run = joined;
@@ -490,7 +516,6 @@ impl<'a> Elaborator<'a> {
         step: &Step,
         scope: &Rpn,
         facts: &Facts,
-        lines: &Lines,
         run: ChainRun,
         link: ChainRun,
     ) -> Checked<Option<ChainRun>> {
@@ -515,7 +540,7 @@ impl<'a> Elaborator<'a> {
                     let mut real = Vec::new();
                     for t in [left, right, nxt] {
                         let wanted = self.to_term(&t!(t, "cr", "wcel"));
-                        match self.settle(&wanted, scope, facts, 3, Some(step), Some(lines))? {
+                        match self.settle(&wanted, scope, facts, 3)? {
                             Built(p) => real.push(p),
                             Declined(d) => {
                                 return Err(self.defect(
@@ -609,11 +634,6 @@ impl<'a> Elaborator<'a> {
         let chain = chain?;
         let falling = chain.falls();
         let chain = chain.upward();
-        let mut defines: BTreeSet<String> =
-            self.thm.defines.iter().map(|d| d.label.clone()).collect();
-        for v in self.visible_outside() {
-            defines.insert(self.outside_label(&v.name, &v.define, v.scope));
-        }
         // What a line claims: the term before it, its relation, the term it
         // reaches and the modulus it says, as one formula; and the term it
         // reaches, which the next line goes on from.
@@ -669,7 +689,6 @@ impl<'a> Elaborator<'a> {
             scope,
             facts,
             lines,
-            &defines,
             falling,
         )?;
         for (before, line) in chain.lines.iter().zip(&chain.lines[1..]) {
@@ -682,49 +701,19 @@ impl<'a> Elaborator<'a> {
                     "a line of the chain is a letter, not a relation",
                 ));
             };
+            // How a chain's links may join, a congruence with an order or
+            // with one of another modulus, and each link going on from the
+            // term the one above reaches, is the checker's to decide
+            // (`structure::check_chain`, `check_chain_congruences`); the
+            // build joins them as written.
             let joined_congruence = self.congruence_sides(&joined);
             if modulus.is_some() || joined_congruence.is_some() {
-                let ordered = (modulus.is_none() && said == "wbr")
-                    || (joined_congruence.is_none() && joined_label == "wbr");
-                if ordered {
-                    return Err(self.unreached(
-                        step.line,
-                        "a congruence and an order join into nothing",
-                    ));
-                }
-                let (n, from, to) = match &joined_congruence {
-                    Some(c) => {
-                        (Some(c.modulus.clone()), c.left.clone(), c.right.clone())
-                    }
-                    None => (
-                        None,
-                        self.rpn(&joined.children()[0]),
-                        self.rpn(&joined.children()[1]),
-                    ),
+                let (n, to) = match &joined_congruence {
+                    Some(c) => (Some(c.modulus.clone()), c.right.clone()),
+                    None => (None, self.rpn(&joined.children()[1])),
                 };
-                if from != right {
-                    return Err(self.unreached(
-                        step.line,
-                        "a link that reads the other way round from the one above it",
-                    ));
-                }
-                if modulus.is_some() && n.is_none() {
-                    return Err(self.unreached(
-                        step.line,
-                        "a chain that has become a congruence does not go back to =",
-                    ));
-                }
-                if let (Some(a), Some(b)) = (&modulus, &n) {
-                    if a != b {
-                        return Err(self.unreached(
-                            step.line,
-                            "a chain's congruences are modulo one number",
-                        ));
-                    }
-                }
                 let held = self.link_held(
-                    step, line, &joined, &written, scope, facts, lines, &defines,
-                    falling,
+                    step, line, &joined, &written, scope, facts, lines, falling,
                 )?;
                 let m = modulus.clone().or(n.clone()).expect("a congruence");
                 if modulus.is_none() && said == "wceq" {
@@ -763,16 +752,9 @@ impl<'a> Elaborator<'a> {
                         ),
                     ));
                 };
-                if self.rpn(&joined.children()[0]) != right {
-                    return Err(self.unreached(
-                        step.line,
-                        "a link that reads the other way round from the one above it",
-                    ));
-                }
                 let nxt = self.rpn(&joined.children()[1]);
                 let held = self.link_held(
-                    step, line, &joined, &written, scope, facts, lines, &defines,
-                    falling,
+                    step, line, &joined, &written, scope, facts, lines, falling,
                 )?;
                 // A calculation only joins (`SYNTAX.md`), so it asks no
                 // membership: the links fold in ℝ*, where each order puts
@@ -805,18 +787,12 @@ impl<'a> Elaborator<'a> {
                     format!("no transitivity folds {said} into {joined_label}"),
                 ));
             };
-            if self.rpn(&joined.children()[0]) != right {
-                return Err(self.unreached(
-                    step.line,
-                    "a link that reads the other way round from the one above it",
-                ));
-            }
             let nxt = self.rpn(&joined.children()[1]);
             if joined_label == "wbr" {
                 relation = self.rpn(&joined.children()[2]).to_string();
             }
             let held = self.link_held(
-                step, line, &joined, &written, scope, facts, lines, &defines, falling,
+                step, line, &joined, &written, scope, facts, lines, falling,
             )?;
             proof = pf!(self.b; scope, left, right, nxt, relation, proof, held, fold);
             right = nxt;
@@ -835,16 +811,32 @@ impl<'a> Elaborator<'a> {
         if reached == *term {
             return Ok(Built(proof));
         }
-        let alike = take!(self.same(
-            &self.to_term(&reached),
-            &self.to_term(term),
+        // How the chain's ends meet the claim, as the checker recorded it
+        // (`CheckedTheorem::calculation_ends`): a listed set's members in
+        // another order, a distance's ends the other way round.
+        let Some(met) = self.checked.calculation_ends.get(&step.just.line).cloned()
+        else {
+            return Err(self.defect(
+                step.line,
+                "the checker recorded no meeting of the chain's ends with the claim",
+            ));
+        };
+        let facts = self.in_hand(facts);
+        match self.met_carried(
+            &reached,
+            proof,
+            term,
+            &met,
+            Tree::First,
             scope,
-            facts,
-            Some(step)
-        )?);
-        Ok(Built(
-            pf!(self.b; scope, reached, term, proof, alike, "mpbid"),
-        ))
+            &facts,
+        )? {
+            Some(carried) => Ok(Built(carried)),
+            None => Err(self.defect(
+                step.line,
+                "the chain's ends do not meet the claim as the checker recorded",
+            )),
+        }
     }
 
     /// A congruence's modulus and the two terms whose difference it divides,

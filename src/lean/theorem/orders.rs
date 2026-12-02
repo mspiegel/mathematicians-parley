@@ -8,9 +8,11 @@ use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
 use crate::checker::record::{
-    AppliedDomain, DomainSaid, Instantiated, OrderFact, OrderPart, Weakened,
+    AppliedDomain, DomainSaid, Instantiated, JoinedPart, JoinedWhole, OrderFact,
+    OrderPart, Weakened,
 };
-use crate::citing::{bounds, finite, Implication};
+use crate::citing::finite::FiniteSets;
+use crate::citing::{finite, Implication};
 use crate::corpus::{DefineParts, RuleText};
 use crate::formula::node::ByShape;
 use crate::formula::symbol::Symbol;
@@ -268,7 +270,9 @@ impl<'a> Proof<'a> {
                 (false, s) => (proof, s),
             });
         }
-        if read.iter().any(|(_, s)| matches!(*s, ">" | "≥")) {
+        // A chain going down as the checker read it (`Chain::falls`) is
+        // built from its last link up.
+        if chain.falls {
             let mut up = Vec::new();
             for (p, s) in read.into_iter().rev() {
                 match s {
@@ -689,7 +693,7 @@ impl<'a> Proof<'a> {
             },
             // A function the header lets on a domain: its equation at the
             // argument the step applies it to, `hD1 _ ha : q a = a + 1`, the
-            // membership from where the record found it (`applied_domains`).
+            // membership from where the record found it (`domains_read`).
             OrderFact::Define(label) if self.header_function_named(label).is_some() => {
                 return self.header_equation_at(label, w)
             }
@@ -737,32 +741,6 @@ impl<'a> Proof<'a> {
                     Route::Built(says) => (proof, says, kind.node.clone()),
                     Route::Declined(d) => return Route::Declined(d),
                 }
-            }
-            OrderFact::Requires {
-                line,
-                implied: None,
-            } => {
-                let Some(step) = self.step_now.get().map(|i| &self.thm.steps[i]) else {
-                    return Route::no("a requires line outside a step");
-                };
-                let name = format!("r{}_{}", step.line, line + 1);
-                let Some([said]) = self.trees.get(&name).map(Vec::as_slice) else {
-                    return Route::no(
-                        "a requires line above, not one sentence in Lean",
-                    );
-                };
-                let says = match self.line_statement(&said.cited()) {
-                    Route::Built(s) => s,
-                    Route::Declined(d) => return Route::Declined(d),
-                };
-                (super::super::tactics::hyp(&name), says, said.node.clone())
-            }
-            OrderFact::Requires {
-                implied: Some(_), ..
-            } => {
-                return Route::no(
-                    "what a requires line above implies, in an order step",
-                );
             }
             // The member's fact is its guard, `h_i : 0 < i` of `intro i
             // h_i` over ℕ, which is what the membership says of i.
@@ -823,7 +801,7 @@ impl<'a> Proof<'a> {
     }
 
     /// The equation of a function the header lets, `label`, at the one
-    /// argument the step applies it to (`applied_domains`): `hD1 _ ha`,
+    /// argument the step applies it to (`domains_read`): `hD1 _ ha`,
     /// saying `q a = a + 1`, ha the membership from where the record found
     /// it. Declined where the step applies it at no argument or at several.
     fn header_equation_at(&self, label: &str, w: &Writer) -> Route<OrderFactTerm> {
@@ -832,9 +810,9 @@ impl<'a> Proof<'a> {
         };
         let at: Vec<&AppliedDomain> = self
             .rec
-            .applied_domains
+            .domains_read
             .get(&step.just.line)
-            .map(|all| all.iter().filter(|a| a.label == label).collect())
+            .map(|all| all.iter().filter(|a| a.define() == Some(label)).collect())
             .unwrap_or_default();
         let [applied] = at.as_slice() else {
             return Route::no(
@@ -871,7 +849,7 @@ impl<'a> Proof<'a> {
         // The body past the guard, `q a = a + 1`: the quantifier holds the
         // guard apart from it.
         let statement = body.substituted(&BTreeMap::from([(letter.clone(), arg)]));
-        let domain = match self.domain_proof(&applied.said, None) {
+        let domain = match self.domain_proof(applied, None) {
             Route::Built(p) => p,
             Route::Declined(d) => return Route::Declined(d),
         };
@@ -896,7 +874,7 @@ impl<'a> Proof<'a> {
 
     /// Each function the header lets that a step citing an item applies, at
     /// each argument the record found its domain said for
-    /// (`applied_domains`): the define as `put_define` writes it out, and its
+    /// (`domains_read`): the define as `put_define` writes it out, and its
     /// equation there, `hD1 _ hH2 : V N = {S ∈ 𝒫 (Set.Icc 1 N) | N ∈ S}`.
     /// Declined where the record found no domain for a header function the
     /// step cites.
@@ -915,9 +893,13 @@ impl<'a> Proof<'a> {
             };
             let at: Vec<&AppliedDomain> = self
                 .rec
-                .applied_domains
+                .domains_read
                 .get(&just.line)
-                .map(|all| all.iter().filter(|a| a.label == *label).collect())
+                .map(|all| {
+                    all.iter()
+                        .filter(|a| a.define() == Some(label.as_str()))
+                        .collect()
+                })
                 .unwrap_or_default();
             if at.is_empty() {
                 return Route::no(
@@ -932,14 +914,38 @@ impl<'a> Proof<'a> {
                 // the equation at its index, whose range the record found
                 // inside the domain, `Finset.sum_congr rfl (by intro k h;
                 // exact hD1 k (…))`, k's fact from its place in the range.
-                if let DomainSaid::SumRange = applied.said {
+                if let DomainSaid::SumRange { range } = &applied.said {
                     out.push(HeaderApplied {
                         define: define.clone(),
-                        equation: sum_term_by_term(&hyp, &applied.arg.text),
+                        equation: sum_term_by_term(
+                            &hyp,
+                            &define.name.text,
+                            &applied.arg.text,
+                        ),
+                        place: HeaderPlace::Summed(range.clone()),
                     });
                     continue;
                 }
-                let domain = match self.domain_proof(&applied.said, None) {
+                let place = HeaderPlace::Argument(applied.arg.clone());
+                // A function on the whole of a type asks nothing.
+                if self.header_guard(&hyp).is_none() {
+                    out.push(HeaderApplied {
+                        define: define.clone(),
+                        equation: super::terms::hyp_applied(
+                            &hyp,
+                            vec![super::terms::elided_term()],
+                        ),
+                        place,
+                    });
+                    continue;
+                }
+                let member = match applied.said {
+                    DomainSaid::Member { .. } => {
+                        self.claim_member_fact(&hyp, just.line).map(|m| m.fact)
+                    }
+                    _ => None,
+                };
+                let domain = match self.domain_proof(applied, member) {
                     Route::Built(p) => p,
                     Route::Declined(d) => return Route::Declined(d),
                 };
@@ -949,6 +955,7 @@ impl<'a> Proof<'a> {
                         &hyp,
                         vec![super::terms::elided_term(), domain],
                     ),
+                    place,
                 });
             }
         }
@@ -1026,9 +1033,12 @@ impl<'a> Proof<'a> {
         ))
     }
 
-    /// `join`: sentence `k` of the claim, `node`, from where the checker
-    /// found each of its parts (`CheckedTheorem::joined`), each part the
-    /// line that says it, in `⟨…⟩` as the sentence joins them.
+    /// `join`: sentence `k` of the claim, `node`, from the parts the
+    /// checker took it apart into (`CheckedTheorem::joined_claim`) and
+    /// where it found each (`CheckedTheorem::joined`): each part the line
+    /// that says it, a run one line states whole that line as it stands
+    /// (`CheckedTheorem::joined_wholes`), in `⟨…⟩` as the sentence joins
+    /// them.
     pub(super) fn join_proof(
         &self,
         line: usize,
@@ -1036,61 +1046,107 @@ impl<'a> Proof<'a> {
         node: &Node,
         w: &Writer,
     ) -> Route<super::super::doc::Proof> {
-        let Some(parts) = self.rec.joined.get(&line).and_then(|j| j.get(k)) else {
+        let (Some(joined), Some(claim), Some(finite)) = (
+            self.rec.joined.get(&line),
+            self.rec.joined_claim.get(&line),
+            self.rec.joined_finite.get(&line),
+        ) else {
             return Route::no("a join the checker placed no parts of");
         };
-        let mut left = parts.iter();
-        let term = match self.joined_term(node, &mut left, w) {
+        let Some(places) = joined.get(k) else {
+            return Route::no("a join the checker placed no parts of");
+        };
+        let first: usize = joined[..k].iter().map(Vec::len).sum();
+        let span = first..first + places.len();
+        let (Some(written), Some(finite)) = (claim.get(span.clone()), finite.get(span))
+        else {
+            return Route::no("a join recorded with more places than parts");
+        };
+        // A step no run of whose parts one line states whole has no entry.
+        let wholes = self
+            .rec
+            .joined_wholes
+            .get(&line)
+            .map_or(&[][..], Vec::as_slice);
+        let mut parts = JoinParts {
+            written,
+            places,
+            finite,
+            wholes,
+            first,
+            next: 0,
+        };
+        let term = match self.joined_term(node, &mut parts, w) {
             Route::Built(t) => t,
             Route::Declined(d) => return Route::Declined(d),
         };
-        match left.next() {
-            None => Route::Built(super::super::doc::Proof::Term(term)),
-            Some(_) => Route::no("a join recorded with more parts than its claim"),
+        match parts.next == written.len() {
+            true => Route::Built(super::super::doc::Proof::Term(term)),
+            false => Route::no("a join recorded with more parts than its claim"),
         }
     }
 
-    /// The proof of `node`, a sentence of a join or a part of one, taking
-    /// its parts joined by "and" from `parts` left to right: each the line
-    /// that says it, read at the names the claim is opened under where
-    /// Lean states it under them.
-    pub(super) fn joined_term<'p>(
+    /// The proof of `node`, a sentence of a join or a part of one, whose
+    /// parts are the next of `parts` left to right: where `node` is a run
+    /// one line states whole, that line; where it is the next part, the
+    /// line that says it; else its "and", or its chain's links, each joined
+    /// in `⟨…⟩` as Lean writes them.
+    pub(super) fn joined_term(
         &self,
         node: &Node,
-        parts: &mut impl Iterator<Item = &'p FirstAt>,
+        parts: &mut JoinParts<'_>,
         w: &Writer,
     ) -> Route<Printed> {
-        if let Some((left, right)) = w.and_sides(node) {
-            let mut items = Vec::new();
-            for child in [left, right] {
-                match self.joined_term(child, parts, w) {
-                    Route::Built(t) => items.push(t),
-                    Route::Declined(d) => return Route::Declined(d),
-                }
-            }
-            return Route::Built(super::super::expr::anonymous(items));
+        let start = parts.next;
+        if let Some(whole) = parts.whole_at(node, w) {
+            parts.next += whole.count;
+            let vouched = &parts.finite[start..parts.next];
+            let met = whole.meeting.as_ref();
+            return self.joined_leaf(node, &whole.at, met, vouched, w);
         }
-        // a = b = c: its links, each a part, as the checker reads a chain
-        // (`page::chain_links`) and the writer joins them.
-        if let Some(links) = page::chain_links(w.grammar, node) {
-            let mut items = Vec::new();
-            for link in &links {
-                match self.joined_term(link, parts, w) {
-                    Route::Built(t) => items.push(t),
-                    Route::Declined(d) => return Route::Declined(d),
-                }
-            }
-            return Route::Built(super::super::expr::anonymous(items));
+        if parts
+            .written
+            .get(start)
+            .is_some_and(|p| node.spelt_alike(p))
+        {
+            parts.next += 1;
+            let vouched = &parts.finite[start..parts.next];
+            let place = &parts.places[start];
+            let met = place.meeting.as_ref();
+            return self.joined_leaf(node, &place.at, met, vouched, w);
         }
-        let Some(at) = parts.next() else {
-            return Route::no("a join recorded with fewer parts than its claim");
+        let Some(children) = join_children(node, w) else {
+            return Route::no("a join's sentence holding no part the checker took");
         };
+        let mut items = Vec::new();
+        for child in &children {
+            match self.joined_term(child, parts, w) {
+                Route::Built(t) => items.push(t),
+                Route::Declined(d) => return Route::Declined(d),
+            }
+        }
+        Route::Built(super::super::expr::anonymous(items))
+    }
+
+    /// The proof of `node`, a part of a join or a run of its parts, by the
+    /// line that says it (`at`), read at the names the claim is opened
+    /// under where Lean states it under them, and turned where the record
+    /// met the line and the part turned (`met`), with what each part it
+    /// holds says of its own sets (`vouched`).
+    fn joined_leaf(
+        &self,
+        node: &Node,
+        at: &FirstAt,
+        met: Option<&matching::Meeting>,
+        vouched: &[FiniteSets],
+        w: &Writer,
+    ) -> Route<Printed> {
         // The part as the step's line states it, a count it gives as a
-        // number at least 1 vouching for its own set (`claimed_all`).
-        let positive = |n: &Node| bounds::least(w, n).is_some_and(|l| l >= 1);
+        // number at least 1 vouching for its own set, as the checker
+        // recorded it (`CheckedTheorem::joined_finite`).
         let mut w = w.with_letters(w.letters.clone());
-        for (set, why) in finite::finite_sets_vouched([node], &positive) {
-            w.finite.entry(set).or_insert(why);
+        for (set, why) in vouched.iter().flatten() {
+            w.finite.entry(set.clone()).or_insert(why.clone());
         }
         let wanted = match w.formula(node) {
             Route::Built(s) => s,
@@ -1111,6 +1167,19 @@ impl<'a> Proof<'a> {
         };
         let (proof, says) = read_at_intros(&proof, &says, &self.intros_now.borrow())
             .unwrap_or((proof, says));
+        let proof = match met.filter(|m| !m.turns.is_empty()) {
+            Some(met) => {
+                match super::reasons::turned_as_met(proof, &says, node, &met.turns) {
+                    Some(turned) => turned,
+                    None => {
+                        return Route::no(
+                            "a part of a join turned where no lemma turns it",
+                        )
+                    }
+                }
+            }
+            None => proof,
+        };
         if super::super::doc::forms::relation_types_apart(&says, &wanted) {
             // A line that counts a set in ℕ∞, of a part this step counts in
             // ℕ, each set finite here: bridged by `Set.Finite.cast_ncard_eq`.
@@ -1191,6 +1260,54 @@ impl<'a> Proof<'a> {
             proofs,
             LeanType::Prop,
         )))
+    }
+
+    /// `instantiate`, with the functions the header lets that the step cites
+    /// (`header_functions_applied`): the instance proved as the checker read
+    /// it (`Instantiated::met_trees`), each function rewritten by its equation
+    /// where the instance names it, and in the goal where the claim does.
+    pub(super) fn instance_with_headers(
+        &self,
+        just: &Justification,
+        k: usize,
+        node: &Node,
+        writer: &Writer,
+    ) -> Route<doc::Proof> {
+        let headers = match self.header_functions_applied(just) {
+            Route::Built(h) => h,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        if headers.is_empty() {
+            return self.instantiate(just, k, node, writer);
+        }
+        let Some(recorded) = self.rec.instantiated.get(&just.line) else {
+            return Route::no("an instantiate the checker read no instance of");
+        };
+        let item = recorded.met_trees.item.clone();
+        let says = match writer.formula(&item) {
+            Route::Built(says) => says,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        let proof = match self.instantiate(just, k, &item, writer) {
+            Route::Built(p) => p,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        let rewrites = |within: &Node, at: Option<doc::Location>| {
+            let rules = header_rules(&headers, within);
+            let mut args = vec![TacticArg::Rules(rules.clone())];
+            args.extend(at.map(|at| TacticArg::At(vec![at])));
+            (!rules.is_empty()).then(|| t::call("rw", args))
+        };
+        let mut steps = vec![Tactic::Have {
+            name: "h".to_string(),
+            says,
+            proof: Box::new(proof),
+        }];
+        let at_h = doc::Location::Hypothesis("h".to_string());
+        steps.extend(rewrites(&item, Some(at_h)));
+        steps.extend(rewrites(node, None));
+        steps.push(Tactic::Exact(t::hyp("h")));
+        Route::Built(doc::Proof::Block(steps))
     }
 
     /// `instantiate`: the "for all" line at the values given, each guard
@@ -1284,60 +1401,20 @@ impl<'a> Proof<'a> {
             let [letter, set, inner] = body.children.as_slice() else {
                 break;
             };
-            // A letter given no value is read at the block's letter of its
-            // type the claim writes and the line does not, as the checker
-            // reads it.
+            // A letter given no value is read at the claim's own letter where
+            // the checker read it there (`Instantiated::at_claim`); otherwise
+            // the claim is itself a "for all" the line says at the values
+            // given, and keeps the letters given none.
             let value = match just.values.pairs().find(|(n, _)| *n == &*letter.text) {
                 Some((_, given)) => match self.tree(given) {
                     Route::Built(v) => v,
                     Route::Declined(d) => return Route::Declined(d),
                 },
-                None => {
-                    // The names the line writes free: a letter it binds
-                    // itself, as the block's may be named, is not one.
-                    let own = matching::free_names(
-                        line,
-                        &self.sources.checked.grammar.binders(),
-                    );
-                    // A range's letter is an integer.
-                    let ty = if set.notation() == INTEGER_RANGE {
-                        Some(super::super::templates::Num::Int)
-                    } else {
-                        super::super::expr::system_of(set)
-                            .map(super::super::expr::letter_type)
-                    };
-                    // A set's letter is a member of its kind.
-                    let member = writer.members_of(set).map(|m| m.letter());
-                    // Where several fit, a letter given to another of the
-                    // line's letters, the N of `m := N`, is that one's value
-                    // and not this one's.
-                    let given: Vec<String> = just
-                        .values
-                        .pairs()
-                        .filter_map(|(_, v)| self.tree(v).built())
-                        .flat_map(|v| v.names())
-                        .collect();
-                    let fits = |n: &String| {
-                        let has = writer.letters.get(n.as_str());
-                        !own.contains(n)
-                            && (ty.is_some_and(|t| has == Some(&LetterType::Number(t)))
-                                || (member.is_some() && has == member.as_ref()))
-                    };
-                    let mut at: Vec<String> =
-                        node.names().into_iter().filter(|n| fits(n)).collect();
-                    if at.len() > 1 {
-                        at.retain(|n| !given.contains(n));
-                    }
-                    // A claim that is itself a "for all" keeps the letters
-                    // given no value: the line is read at those given.
-                    let [at] = at.as_slice() else {
-                        if node.notation() == FOR_ALL {
-                            break;
-                        }
-                        return Route::no(format!("no value for {}", letter.text));
-                    };
-                    Node::name(letter.sort.clone(), at)
-                }
+                None => match &recorded.at_claim {
+                    Some(open) if open.letter == *letter.text => open.claim.clone(),
+                    _ if node.notation() == FOR_ALL => break,
+                    _ => return Route::no(format!("no value for {}", letter.text)),
+                },
             };
             binding.insert(Symbol::of(&letter.text), value.clone());
             // A member of a set: the value, and that it is in the set.
@@ -1349,8 +1426,7 @@ impl<'a> Proof<'a> {
                     }
                     Route::Declined(d) => return Route::Declined(d),
                 }
-                let Some(guard) = self.value_guard(recorded, &letter.text, &value)
-                else {
+                let Some(guard) = self.value_guard(recorded, &letter.text) else {
                     return Route::no(UNSUPPLIED_GUARD);
                 };
                 args.push(guard);
@@ -1369,8 +1445,7 @@ impl<'a> Proof<'a> {
                     }
                     Route::Declined(d) => return Route::Declined(d),
                 }
-                let Some(guard) = self.value_guard(recorded, &letter.text, &value)
-                else {
+                let Some(guard) = self.value_guard(recorded, &letter.text) else {
                     return Route::no(UNSUPPLIED_GUARD);
                 };
                 args.push(guard);
@@ -1412,7 +1487,7 @@ impl<'a> Proof<'a> {
                     given.push((p.clone(), guarded));
                     args.push(p);
                     if guarded {
-                        match self.value_guard(recorded, &letter.text, &value) {
+                        match self.value_guard(recorded, &letter.text) {
                             Some(g) => args.push(g),
                             None => return Route::no(UNSUPPLIED_GUARD),
                         }
@@ -1432,10 +1507,12 @@ impl<'a> Proof<'a> {
         for (k, condition) in recorded.conditions.iter().enumerate() {
             let proof = match &instance {
                 Route::Built(i) => {
-                    match self.counts_apart(&condition.by, &i.conditions[k]) {
+                    let met = condition.meeting.as_ref();
+                    let turned = met.filter(|m| super::citing::turned_alone(m));
+                    match self.counts_apart(&condition.by, &i.conditions[k], met) {
                         Some(met) => met.built(),
                         None => self
-                            .supplied_proof(&condition.by, &i.conditions[k], None)
+                            .supplied_proof(&condition.by, &i.conditions[k], turned)
                             .built(),
                     }
                 }
@@ -1454,8 +1531,11 @@ impl<'a> Proof<'a> {
         let left = (0..taken_off).try_fold(body, |at, _| {
             node_consequent(at).filter(|_| at.notation() != BICONDITIONAL)
         });
-        let written = left.and_then(|at| self.written_at_values(at, &binding));
-        let page = left.map(|at| self.at_values(at, &binding));
+        // Written as the checker read it at the values, what is left of the
+        // instance (`Instantiated::met_trees`), where the line's body leaves
+        // something once its conditions are taken off.
+        let page = left.map(|_| recorded.met_trees.item.clone());
+        let written = page.as_ref().and_then(|at| self.written_tree(at));
         let applied = Printed {
             kind: super::super::doc::TermKind::App {
                 head: Box::new(name.clone()),
@@ -1928,7 +2008,6 @@ impl<'a> Proof<'a> {
         let mut out: Vec<CitedDefine> = refs
             .iter()
             .filter(|r| self.thm.defines.iter().any(|d| d.label == **r))
-            .filter(|r| !self.witnessed.contains(*r))
             .flat_map(|r| self.trees.get(r).into_iter().flatten())
             .filter_map(|line| match line.node.children.as_slice() {
                 [name, value] if line.node.notation() == EQUALITY && name.is_name() => {
@@ -1944,6 +2023,42 @@ impl<'a> Proof<'a> {
             .collect();
         out.extend(refs.iter().filter_map(|r| self.cited_function_define(r)));
         out
+    }
+
+    /// The defines among the lines a reason on `line` cites that the checker
+    /// read it with written out (`CheckedTheorem::defines_read`), in the
+    /// order they are written; declined where Lean has no equation of one.
+    /// A function the header lets is written out by its equation at each
+    /// argument the step applies it to (`header_functions_applied`), and is
+    /// not among them.
+    pub(super) fn defines_read(
+        &self,
+        line: usize,
+        refs: &[String],
+    ) -> Route<Vec<CitedDefine>> {
+        let cited = self.cited_defines(refs);
+        let headers: Vec<String> = refs
+            .iter()
+            .filter(|r| self.header_function_named(r).is_some())
+            .filter_map(|r| self.thm.defines.iter().find(|d| d.label == *r))
+            .filter_map(|d| corpus::define_parts(&d.text).built())
+            .flat_map(|parts| parts.names())
+            .collect();
+        let mut out = Vec::new();
+        for name in self.rec.defines_read.get(&line).into_iter().flatten() {
+            match cited.iter().find(|d| *d.name.text == **name) {
+                Some(d) => out.push(d.clone()),
+                None if headers.contains(name) => {}
+                // One of the file's, which Lean writes out where it stands.
+                None if self.rec.outside.iter().any(|(n, _)| **n == **name) => {}
+                None => {
+                    return Route::no(format!(
+                        "{name}, a define the checker read written out, which Lean has no equation of"
+                    ))
+                }
+            }
+        }
+        Route::Built(out)
     }
 
     /// A define of a function of one argument `param` on page line `line`,
@@ -2027,7 +2142,7 @@ impl<'a> Proof<'a> {
             .thm
             .defines
             .iter()
-            .find(|d| d.label == label && d.line > self.thm.conclusion_line)?;
+            .find(|d| d.label == label && self.rec.opened_in_proof(self.thm, d))?;
         let Route::Built(DefineParts::One(def)) = corpus::define_parts(&line.text)
         else {
             return None;
@@ -2178,10 +2293,11 @@ fn numerals_worked(p: &Printed) -> Printed {
 }
 
 /// A sum of a function the header lets, `hyp` its equation, said term by
-/// term by that equation at the sum's index `index`: `Finset.sum_congr rfl
-/// (by intro k h; exact hD1 k (by simp only [Finset.mem_Icc] at h ⊢;
-/// omega))`, the index's fact read off its place in the range.
-fn sum_term_by_term(hyp: &str, index: &str) -> Printed {
+/// term by that equation at the sum's index `index`: `Finset.sum_congr (f :=
+/// q) rfl (by intro k h; exact hD1 k (by simp only [Finset.mem_Icc] at h ⊢;
+/// omega))`, the index's fact read off its place in the range. It names the
+/// function, so that of several sums a rewrite finds one still of it.
+fn sum_term_by_term(hyp: &str, function: &str, index: &str) -> Printed {
     let k = super::super::names::letter(index);
     let in_domain = t::by_term(doc::Proof::By(Tactic::Seq(vec![
         t::simp_only(
@@ -2196,18 +2312,25 @@ fn sum_term_by_term(hyp: &str, index: &str) -> Printed {
         Tactic::Intro(vec![k.clone(), "h".to_string()]),
         Tactic::Exact(super::terms::hyp_applied(hyp, vec![t::hyp(&k), in_domain])),
     ])));
-    Printed::applied(
-        "Finset.sum_congr",
-        super::super::doc::Source::Mathlib,
-        vec![
-            Printed::constant(
-                "rfl",
-                super::super::doc::Source::Core,
-                super::super::doc::LeanType::Prop,
-            ),
-            term,
-        ],
+    let rfl = Printed::constant(
+        "rfl",
+        super::super::doc::Source::Core,
         super::super::doc::LeanType::Prop,
+    );
+    Printed::of(
+        TermKind::App {
+            head: Box::new(Printed::head("Finset.sum_congr", Source::Mathlib)),
+            args: vec![
+                doc::Arg::Named {
+                    name: "f".to_string(),
+                    value: t::hyp(&super::super::names::letter(function)),
+                },
+                doc::Arg::Explicit(rfl),
+                doc::Arg::Explicit(term),
+            ],
+            explicit: false,
+        },
+        LeanType::Prop,
     )
 }
 
@@ -2218,5 +2341,57 @@ pub(super) fn equation_sides(p: &Printed) -> Option<(&Printed, &Printed)> {
         TermKind::Infix { op, lhs, rhs } if op.symbol == "=" => Some((lhs, rhs)),
         TermKind::Paren(inner) => equation_sides(inner),
         _ => None,
+    }
+}
+
+/// One sentence of a `join` step's claim as the checker took it apart: its
+/// parts as the page writes them (`CheckedTheorem::joined_claim`), where
+/// each stands (`CheckedTheorem::joined`), and the runs one line states
+/// whole (`CheckedTheorem::joined_wholes`), with how many of its parts the
+/// proof has taken so far.
+pub(super) struct JoinParts<'r> {
+    pub(super) written: &'r [Node],
+    pub(super) places: &'r [JoinedPart],
+    /// What each part says of its own sets
+    /// (`CheckedTheorem::joined_finite`).
+    pub(super) finite: &'r [FiniteSets],
+    /// The step's runs, each placed among the whole claim's parts.
+    pub(super) wholes: &'r [JoinedWhole],
+    /// Where the sentence's first part stands among the whole claim's.
+    pub(super) first: usize,
+    pub(super) next: usize,
+}
+
+impl<'r> JoinParts<'r> {
+    /// The run one line states whole that `node` is, beginning at the next
+    /// part: one the record begins there, of as many parts as `node` holds.
+    fn whole_at(&self, node: &Node, w: &Writer) -> Option<&'r JoinedWhole> {
+        let here = self.first + self.next;
+        let whole = self.wholes.iter().find(|h| h.first == here)?;
+        (self.span(node, self.next, w) == Some(whole.count)).then_some(whole)
+    }
+
+    /// How many of the sentence's parts `node` holds, the first of them
+    /// the one at `from`; None where its parts are not the next ones.
+    fn span(&self, node: &Node, from: usize, w: &Writer) -> Option<usize> {
+        if self.written.get(from).is_some_and(|p| node.spelt_alike(p)) {
+            return Some(1);
+        }
+        let mut held = 0;
+        for child in &join_children(node, w)? {
+            held += self.span(child, from + held, w)?;
+        }
+        Some(held)
+    }
+}
+
+/// What a sentence of a join joins: the two sides of its "and", or the
+/// links of its chain, `a = b` and `b = c` of `a = b = c`, as the checker
+/// reads a chain (`page::chain_links`) and the writer joins them. None of
+/// anything else.
+fn join_children(node: &Node, w: &Writer) -> Option<Vec<Node>> {
+    match w.and_sides(node) {
+        Some((left, right)) => Some(vec![left.clone(), right.clone()]),
+        None => page::chain_links(w.grammar, node),
     }
 }

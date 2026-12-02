@@ -7,14 +7,61 @@ step 5 cites stdlib/counting/card-nat0 group 0; X := A; concludes 0 AsWritten; f
 step 6 cites stdlib/counting/card-nat0 group 0; X := B ∖ A; concludes 0 AsWritten; from no line; supplied by 1.1 2 sentence 0; letters X none from none; facing none; met as written
 step 7 cites stdlib/counting/card-nat0 group 0; X := A ∩ B; concludes 0 AsWritten; from no line; supplied by 1.1 4 sentence 0; letters X none from none; facing none; met as written
 step 8 cites stdlib/sets/disjoint-difference group 0; Y := A, Z := B; concludes 0 AsWritten; from no line; supplied by ; letters Y none from none, Z none from none; facing straight; met as written
-step 9 cites stdlib/counting/card-disjoint-union group 0; X := A, Y := B ∖ A, m := |A|, n := |B ∖ A|; concludes 0 AsWritten; from no line; supplied by 3.1 5 sentence 0, 4.1 6 sentence 0, 5.1 identity Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }, 6.1 identity Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }, 7.1 8 sentence 0; letters X none from none, Y none from none, m cn0 from cn0, n cn0 from cn0; facing straight; met as written
+step 9 cites stdlib/counting/card-disjoint-union group 0; X := A, Y := B ∖ A, m := |A|, n := |B ∖ A|; concludes 0 AsWritten; from no line; supplied by 3.1 5 sentence 0, 4.1 6 sentence 0, 5.1 identity Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }, 6.1 identity Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }, 7.1 8 sentence 0, 1.1 X of its kind by H1, 2.1 Y of its kind by its own shape; letters X none from none, Y none from none, m cn0 from cn0, n cn0 from cn0; facing straight; met as written
 step 10 cites stdlib/sets/union-difference group 0; Y := A, Z := B; concludes 0 AsWritten; from no line; supplied by ; letters Y none from none, Z none from none; facing straight; met as written
 step 12 cites stdlib/sets/intersection-commutes group 0; Y := B, Z := A; concludes 0 AsWritten; from no line; supplied by ; letters Y none from none, Z none from none; facing straight; met as written
 step 13 cites stdlib/sets/intersection-and-difference-disjoint group 0; Y := B, Z := A; concludes 0 AsWritten; from no line; supplied by ; letters Y none from none, Z none from none; facing straight; met as written
 step 15 cites stdlib/sets/intersection-and-difference group 0; Y := B, Z := A; concludes 0 AsWritten; from no line; supplied by ; letters Y none from none, Z none from none; facing straight; met as written
-step 17 cites stdlib/counting/card-disjoint-union group 0; X := A ∩ B, Y := B ∖ A, m := |A ∩ B|, n := |B ∖ A|; concludes 0 AsWritten; from no line; supplied by 3.1 7 sentence 0, 4.1 6 sentence 0, 5.1 identity Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }, 6.1 identity Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }, 7.1 14 sentence 0; letters X none from none, Y none from none, m cn0 from cn0, n cn0 from cn0; facing straight; met as written
+step 17 cites stdlib/counting/card-disjoint-union group 0; X := A ∩ B, Y := B ∖ A, m := |A ∩ B|, n := |B ∖ A|; concludes 0 AsWritten; from no line; supplied by 3.1 7 sentence 0, 4.1 6 sentence 0, 5.1 identity Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }, 6.1 identity Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }, 7.1 14 sentence 0, 1.1 X of its kind by its own shape, 2.1 Y of its kind by its own shape; letters X none from none, Y none from none, m cn0 from cn0, n cn0 from cn0; facing straight; met as written
 finite A, by Said("A is finite")
 finite B, by Said("B is finite")
+step 1 has letters 
+step 19 is the sum of 11 sentence 0 times 1 + 18 sentence 0 times −1, reading 0
+step 9 holds |A| in cc stated
+step 9 holds |A| in cn0 stated
+step 9 holds |A| in cq stated
+step 9 holds |A| in cr stated
+step 9 holds |A| in cz stated
+step 9 holds |B ∖ A| in cc stated
+step 9 holds |B ∖ A| in cn0 stated
+step 9 holds |B ∖ A| in cq stated
+step 9 holds |B ∖ A| in cr stated
+step 9 holds |B ∖ A| in cz stated
+step 17 holds |A ∩ B| in cc stated
+step 17 holds |A ∩ B| in cn0 stated
+step 17 holds |A ∩ B| in cq stated
+step 17 holds |A ∩ B| in cr stated
+step 17 holds |A ∩ B| in cz stated
+step 17 holds |B ∖ A| in cc stated
+step 17 holds |B ∖ A| in cn0 stated
+step 17 holds |B ∖ A| in cq stated
+step 17 holds |B ∖ A| in cr stated
+step 17 holds |B ∖ A| in cz stated
+step 19 holds |A ∩ B| in cc stated
+step 19 holds |A ∩ B| in cn0 stated
+step 19 holds |A ∩ B| in cq stated
+step 19 holds |A ∩ B| in cr stated
+step 19 holds |A ∩ B| in cz stated
+step 19 holds |A ∪ B| in cc beside |A| + |B ∖ A| walked Built([Stated, Stated]) [|A| in cc stated; |B ∖ A| in cc stated]
+step 19 holds |A ∪ B| in cn0 beside |A| + |B ∖ A| walked Built([Stated, Stated]) [|A| in cn0 stated; |B ∖ A| in cn0 stated]
+step 19 holds |A ∪ B| in cq beside |A| + |B ∖ A| walked Built([Stated, Stated]) [|A| in cq stated; |B ∖ A| in cq stated]
+step 19 holds |A ∪ B| in cr beside |A| + |B ∖ A| walked Built([Stated, Stated]) [|A| in cr stated; |B ∖ A| in cr stated]
+step 19 holds |A ∪ B| in cz beside |A| + |B ∖ A| walked Built([Stated, Stated]) [|A| in cz stated; |B ∖ A| in cz stated]
+step 19 holds |A| in cc stated
+step 19 holds |A| in cn0 stated
+step 19 holds |A| in cq stated
+step 19 holds |A| in cr stated
+step 19 holds |A| in cz stated
+step 19 holds |B ∖ A| in cc stated
+step 19 holds |B ∖ A| in cn0 stated
+step 19 holds |B ∖ A| in cq stated
+step 19 holds |B ∖ A| in cr stated
+step 19 holds |B ∖ A| in cz stated
+step 19 holds |B| in cc beside |A ∩ B| + |B ∖ A| walked Built([Stated, Stated]) [|A ∩ B| in cc stated; |B ∖ A| in cc stated]
+step 19 holds |B| in cn0 beside |A ∩ B| + |B ∖ A| walked Built([Stated, Stated]) [|A ∩ B| in cn0 stated; |B ∖ A| in cn0 stated]
+step 19 holds |B| in cq beside |A ∩ B| + |B ∖ A| walked Built([Stated, Stated]) [|A ∩ B| in cq stated; |B ∖ A| in cq stated]
+step 19 holds |B| in cr beside |A ∩ B| + |B ∖ A| walked Built([Stated, Stated]) [|A ∩ B| in cr stated; |B ∖ A| in cr stated]
+step 19 holds |B| in cz beside |A ∩ B| + |B ∖ A| walked Built([Stated, Stated]) [|A ∩ B| in cz stated; |B ∖ A| in cz stated]
 read 15: |A ∪ B| = |A| + |B| − |A ∩ B|  as  equality:=(cardinality:||(set-operations:∪(name:A, name:B)), additive:−(additive:+(cardinality:||(name:A), cardinality:||(name:B)), cardinality:||(set-operations:∩(name:A, name:B))))  a statement
 read 19: A  as  name:A  a set of things of a sort not yet settled
 read 20: B  as  name:B  a set of things of a sort not yet settled
@@ -73,4 +120,4 @@ read 75: |B ∖ A|  as  cardinality:||(set-operations:∖(name:B, name:A))  a nu
 read 78: |B| = |A ∩ B| + |B ∖ A|  as  equality:=(cardinality:||(name:B), additive:+(cardinality:||(set-operations:∩(name:A, name:B)), cardinality:||(set-operations:∖(name:B, name:A))))  a statement
 read 79: (A ∩ B) ∪ (B ∖ A) = B  as  equality:=(set-operations:∪(set-operations:∩(name:A, name:B), set-operations:∖(name:B, name:A)), name:B)  a statement
 read 81: |A ∪ B| = |A| + |B| − |A ∩ B|  as  equality:=(cardinality:||(set-operations:∪(name:A, name:B)), additive:−(additive:+(cardinality:||(name:A), cardinality:||(name:B)), cardinality:||(set-operations:∩(name:A, name:B))))  a statement
-step 19 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }]
+step 19 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]

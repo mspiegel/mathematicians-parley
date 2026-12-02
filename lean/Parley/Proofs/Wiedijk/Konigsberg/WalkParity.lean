@@ -46,7 +46,7 @@ namespace Parley.Proofs.Wiedijk.Konigsberg.WalkParity
 theorem walk_parity {α β : Type*} [Nonempty α] [Nonempty β] (V : Set α) (E : Set β) (G : β → Sym2 α) [LeanBridges.Graphs.Multigraph V E G] (n : ℤ) (hH2 : 0 ≤ n) (e : ℤ → β) (hH3 : Set.MapsTo e (Set.Icc (1 : ℤ) n : Set ℤ) E) (v : ℤ → α) (hH4 : Set.MapsTo v (Set.Icc (0 : ℤ) n : Set ℤ) V) (hH5 : ((∀ i : ℤ, i ∈ Finset.Icc 1 n → G (e i) = Sym2.mk (v (i - 1)) (v i)) ∧ Set.MapsTo e (Set.Icc (1 : ℤ) n : Set ℤ) E ∧ Set.InjOn e (Set.Icc (1 : ℤ) n : Set ℤ)) ∧ (∀ a ∈ E, ∃ i : ℤ, i ∈ Finset.Icc 1 n ∧ a = e i)) (x : α) (hH6 : x ∈ V) (hH7 : ¬ x = v (0 : ℤ)) (hH8 : ¬ x = v n) :
     Even ({a ∈ E | x ∈ G a}.ncard : ℤ) := by
   -- 1. def:euler-path, from H5
-  have s1a : ∀ i : ℤ, i ∈ Finset.Icc 1 n → G (e i) = Sym2.mk (v (i - 1)) (v i) := by exact (((Parley.Items.Stdlib.Graphs.def_euler_path (E := E) (V := V) (G := G) (e := e) (v := v) (n := n) hH2 hH3 hH4)).mp hH5).1.1
+  have s1a : ∀ i : ℤ, i ∈ Finset.Icc 1 n → G (e i) = Sym2.mk (v (i - 1)) (v i) := (((Parley.Items.Stdlib.Graphs.def_euler_path (E := E) (V := V) (G := G) (e := e) (v := v) (n := n) hH2 hH3 hH4)).mp hH5).1.1
   have s1b : Set.MapsTo e (Set.Icc (1 : ℤ) n : Set ℤ) E ∧ Set.InjOn e (Set.Icc (1 : ℤ) n : Set ℤ) := by exact (((Parley.Items.Stdlib.Graphs.def_euler_path (E := E) (V := V) (G := G) (e := e) (v := v) (n := n) hH2 hH3 hH4)).mp hH5).1.2
   have s1c : ∀ a ∈ E, ∃ i : ℤ, i ∈ Finset.Icc 1 n ∧ a = e i := by exact (((Parley.Items.Stdlib.Graphs.def_euler_path (E := E) (V := V) (G := G) (e := e) (v := v) (n := n) hH2 hH3 hH4)).mp hH5).2
   -- 2. thm:degree-by-walk, from H6, 1
@@ -118,8 +118,6 @@ theorem walk_parity {α β : Type*} [Nonempty α] [Nonempty β] (V : Set α) (E 
       _ = m + m := s8
       _ = 2 * m := by ring1
   -- 10. def:even n := deg(x), from 9
-  have r250_1 : 0 ≤ ({i ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | x ∈ G (e i)}.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_count_nat0 (P := (fun i : ℤ => x ∈ G (e i))) (k := n))
-  have r250_2 : 0 ≤ ({a ∈ E | x ∈ G a}.ncard : ℤ) := le_of_le_of_eq (r250_1) (s2).symm
   exact ((Parley.Items.Stdlib.Divisibility.def_even (n := ({a ∈ E | x ∈ G a}.ncard : ℤ)))).mpr ⟨m, s9⟩
 
 end Parley.Proofs.Wiedijk.Konigsberg.WalkParity

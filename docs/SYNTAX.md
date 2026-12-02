@@ -717,7 +717,12 @@ of
   number system containing that one. What else the range says, a ≤ k and
   k ≤ b, is cited, by the line that says the range;
 - a letter introduced in an interval, `let x ∈ (a, b)` or `let x ∈ [a, b]`,
-  or in one with points taken out, `let x ∈ (a, b) ∖ {c}`: x ∈ ℝ, and x ∈ ℂ, where for [a, b] its ends are numbers said once. What
+  or in one with points taken out, `let x ∈ (a, b) ∖ {c}`: x ∈ ℝ and x ∈ ℂ,
+  by the interval's shape. A closed interval's ends must be real numbers by
+  the membership rule, read where the interval is written with the letters
+  and function types in scope, and the checker reports one whose end is
+  not: "the `let` line lets a letter range over [a, b], and nothing in scope
+  says b ∈ ℝ: an interval's ends are numbers". What
   else the interval says, a < x and x < b, or a ≤ x and x ≤ b, is cited, by
   the line that says the interval;
 - a term built from those by +, −, ·, unary −, a power whose exponent is a
@@ -727,8 +732,9 @@ of
   A quotient's divisor not being zero is the step's to write or cite, unless
   the page says it once: of a term of numerals alone that `arithmetic`
   works out to a value other than zero, `3`, `1 − 2` and `10^0`; of a
-  positive integer, a term these rules put in ℕ, as k, k + 1, j·(j + 1)
-  and 2^n are where k, j ∈ ℕ and n ∈ ℕ₀; or of a product, a quotient, a
+  positive integer, a term the membership rule puts in ℕ, as k, k + 1,
+  j·(j + 1) and 2^n are where k, j ∈ ℕ and n ∈ ℕ₀, and f(k) is where the
+  step cites `f : ℕ → ℕ`; or of a product, a quotient, a
   negation or a power to a numeral, 0 included, whose parts are each not
   zero by this same rule: `x·2`, `−x` and `x⁰` are not zero where a line
   says `x ≠ 0`, or `x > 0`. A sum's term that divides by something holding the
@@ -769,14 +775,15 @@ a requires line says `N(n) ∈ ℝ`, `N(n) + 1`, `2·N(n)` and `N(n)²` are real
 too, and a line saying so does no work. A letter is such a term as well: a
 line the step names saying q ∈ ℕ₀ puts q there though a `let` or an
 `obtain` put it in ℤ, the narrower system standing. A line putting a letter
-in a range says its bounds and nothing past them, and that r ∈ {0, …, n − 1} is whole is
-`mun:range-integer`, cited; but a step said of every member of a range,
-"for all j ∈ {1, …, m}, …" justified as at a member, introduces j as its
-block's `let` would, in ℕ here. Everything else a step needs to be
+in a range puts it in ℤ, as a `let` does, and in ℕ where the range starts
+at 1 and ℕ₀ where it starts at 0: r ∈ {0, …, n − 1} says r ∈ ℕ₀, and its
+bounds, 0 ≤ r and r ≤ n − 1, are what else it says. A step said of every
+member of a range, "for all j ∈ {1, …, m}, …" justified as at a member,
+introduces j as its block's `let` would. Everything else a step needs to be
 a number is written as before: a defined name, a function's value outside a
-sum, a sum the rule above does not reach, a power whose exponent is any
-other term, 2^(j + 1) or 2^k with k ∈ ℤ, |x|,
-n!, a remainder, C(n, k), and anything a library item builds.
+sum, a sum the rule above does not reach, a power whose exponent is not
+said once in ℕ₀, 2^k with k ∈ ℤ, and anything a library item builds beyond
+the kinds `READERS.md` lists.
 
 **A function's type and a point of its domain say the value is in the
 codomain.** `let a : {1, …, n} → ℝ (H2)` and `let k ∈ {1, …, n} (K4)`, cited
@@ -809,8 +816,15 @@ other: an item whose conclusions say "for all" anywhere is read as written,
 as `sum-zero-terms` gives one and `upper-bound` unfolds to one, and an item
 whose conclusions do not is applied at a member; a define, which says one
 equation, is read at a member, and so are `membership`, `algebra` and
-`inequalities`, which each prove one fact. A step whose body needs more than
-one step is still a block.
+`inequalities`, which each prove one fact. An `instantiate` that gives no
+value to a letter of its line ranging over the claim's set reads that letter
+at the claim's own, and is read at a member too: `instantiate N := n in line
+1`, where line 1 says "for all N ∈ ℕ, for all m ∈ {2, …, N}, m is a product
+of primes", claims "for all m ∈ {2, …, n}, m is a product of primes" of each
+m. Only the claim's outer "for all" is taken off. Any other step claiming a
+"for all" proves it whole, as `join`, `restate`, `substitute`,
+`transitivity` and an instantiation leaving no letter open do. A step whose
+body needs more than one step is still a block.
 
 A naming line gives an object a name. In a theorem it opens with `let` and
 `=`, is labelled rather than numbered, and stands where the name is first
@@ -919,11 +933,26 @@ One exception: a step citing a theorem of its own file that is stated in
 terms of that file's defines needs not cite those defines. The theorem and the
 step speak of the same name, so nothing is expanded on the page:
 `s(D(f(n), n)) ≠ D(f(n), n)` cites `thm:digit-step`, which is stated of s,
-and not the define of s. A domain the define gives still has to be written:
-where the theorem applies s to a term the step builds, as `digit-step-twice`
-cited at D(f(n), n) applies it to s(D(f(n), n)), the step writes `requires
-s(D(f(n), n)) ∈ ℤ`. A theorem of another file reaches the step's names only
+and not the define of s. A domain the define gives still has to hold:
+where the step and the theorem meet only with s read out at a term, as
+`s(s(D(f(n), n))) ≠ D(f(n), n)` meets `digit-step-twice` cited at D(f(n), n)
+by reading s out at s(D(f(n), n)), s(D(f(n), n)) must be in ℤ. A line the
+step cites may say so, or the membership rule may build it with s written
+out, (D(f(n), n) + 1) mod 10 from line 1's D(f(n), n) ∈ ℤ. A theorem of
+another file reaches the step's names only
 through an import, which the step cites.
+
+**A define read out is read in its domain.** Wherever the checker reads a
+define out to meet what a step cites, its rule holds only at an argument in
+the define's domain, and the step owes that membership. That covers the
+step's claim against the item's conclusion, a cited line against one of the
+item's hypotheses, and a value the step gives the item, e := t(k) of a
+theorem whose e appears in its hypotheses alone. A line the step cites says
+it, or one of its requires lines, the `let` introducing the argument, or a
+membership said once. An argument holding a letter the formula binds needs
+nothing, since its binder says it of every value. A `let` with a reason is
+read as a step: its reason cites a define or a theorem as a step does, owes
+the same memberships, and cites no line it does not need.
 
 **A step that does not cite a define keeps the name as a name.** `x₁ ∈ S`,
 from the define of S and lines saying x₁ ∈ [a, b] and f(x₁) < 0, uses what S
@@ -955,6 +984,20 @@ cites or requires a line saying m − 1 ∈ ℕ₀, unless what it cites makes t
 membership by `membership`. A
 function only one proof needs is defined there and nowhere else: it takes
 no letter from any other proof.
+
+**A statement speaks only of values its defines give.** Each argument the
+theorem's hypotheses or its conclusion give a function a define gives is in
+the define's domain, and something before the sentence says so: its own
+binders, a `let` line, the membership rule (a letter a binder runs over a
+range is in the system the range starts in, k of `Σ(k = 1 to n)` in ℕ), a
+hypothesis above it, or a line of the proof outside a block. For a
+hypothesis, that line must rest only on the hypotheses above it. A "for
+all" line is read at a binder's letter: `fibonacci-odd-sum`'s
+`Σ(k = 1 to n) F(2k − 1)`, with F on ℕ₀, is said by its step 3, `For all
+k ∈ ℕ, 2k − 1 ∈ ℕ`. `ballot-recurrence`'s H4, at G(m − 1, n), is said by
+its step 1, `m − 1 ∈ ℕ₀`, which rests on H1 alone. A statement applying F
+at k − 2 with k from 1 is refused: it speaks of F(−1), which no define
+gives.
 
 **A define may name a function of two arguments**, each with its domain, in
 order: `define G(a, n) := Σ(j = 0 to n) a^j, for a ∈ ℝ, n ∈ ℕ₀ (D1)` is "the

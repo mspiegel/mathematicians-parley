@@ -9,9 +9,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
-use std::process::Command;
 
 use super::doc::file::Lookup;
+use super::lake;
 use crate::outcome::Problem;
 use crate::source::Source;
 use serde_json::{from_slice, from_str, Value};
@@ -193,12 +193,13 @@ impl ModuleTable {
             .collect()
     }
 
-    /// Lean's answers for `asked`, from the Lean project under `root`,
-    /// added to the table.
+    /// Lean's answers for `asked`, from the Lean project under `root`, Lean
+    /// on `threads` threads, added to the table.
     pub fn ask(
         &mut self,
         root: &Path,
         asked: &BTreeSet<Lookup>,
+        threads: usize,
     ) -> Result<(), Problem> {
         let failed = |why: String| Problem::new(SCRIPT, 1, why);
         let project = root.join("lean");
@@ -212,9 +213,8 @@ impl ModuleTable {
         let lines: Vec<String> = asked.iter().map(|l| line_of(l, None)).collect();
         fs::write(project.join(questions), lines.join("\n") + "\n")
             .map_err(|e| failed(e.to_string()))?;
-        let run = Command::new("lake")
+        let run = lake(&project, threads)
             .args(["env", "lean", "--run", SCRIPT, questions, answers])
-            .current_dir(&project)
             .output()
             .map_err(|e| failed(format!("lake did not run: {e}")))?;
         if !run.status.success() {

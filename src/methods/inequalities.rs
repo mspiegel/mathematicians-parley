@@ -6,11 +6,14 @@
 
 use std::collections::BTreeSet;
 
+use num_traits::Zero;
+
 use crate::mm::kernel::{FloatLabels, Term};
 
 use super::algebra::parts;
 use super::field::q;
-use super::linear::{self, How};
+use super::field::Q;
+use super::linear::{self, Contradiction, How};
 use crate::rules;
 use crate::rules::SPLIT;
 
@@ -166,35 +169,35 @@ fn with_denial(
     Denied { all, all_lines }
 }
 
-/// The facts of `given` a claim that is no disequality adds, by their
-/// place: the first combination of them that adds as they stand
-/// (`linear::alike_combinations`, resting on the most of the lines
-/// `lines` says each is of) whose sum is the claim (`sums_to`). Where
-/// a disequality is among the facts, the one combination `linear::
-/// used_facts` takes, which takes it both ways. None where no combination
-/// is the claim.
+/// How the facts of `given` and the claim denied, last, contradict where
+/// the claim is no disequality, by their places: the first combination of
+/// them that adds as they stand (`linear::alike_combinations`, resting on
+/// the most of the lines `lines` says each is of) whose sum is the claim
+/// (`sums_to`). Where a disequality is among the facts, the one
+/// contradiction `linear::contradiction` finds, which takes it both ways.
+/// None where no combination is the claim.
 fn accepted(
     part: &Term,
     claim: &linear::Fact,
     given: &Given,
     lines: &[Option<usize>],
     labels: &FloatLabels,
-) -> Option<BTreeSet<usize>> {
+) -> Option<Contradiction> {
     let Denied { all, all_lines } = with_denial(&given.facts, claim, lines);
-    let combinations: Vec<BTreeSet<usize>> = if all.iter().any(|f| f.how == How::Ne) {
-        linear::used_facts(&all, &all_lines, true)
+    let found: Vec<Contradiction> = if all.iter().any(|f| f.how == How::Ne) {
+        linear::contradiction(&all, &all_lines, true)
             .into_iter()
             .collect()
     } else {
         linear::alike_combinations(&all, &all_lines)
             .found
             .into_iter()
-            .map(|weights| weights.keys().copied().collect())
+            .map(Contradiction::Combined)
             .collect()
     };
-    combinations
+    found
         .into_iter()
-        .find(|used| sums_to(part, claim, given, used, labels))
+        .find(|one| sums_to(part, claim, given, &one.used(), labels))
 }
 
 /// Whether the facts of `given` at `used` add to the claim as they stand
@@ -267,6 +270,122 @@ pub struct PartUses {
     pub split: Vec<Source>,
     /// For a disequality, the fact that says it.
     pub restates: Option<Restating>,
+    /// How the facts and the claim denied contradict, with each fact's
+    /// multiple; None for a disequality, which restates a fact.
+    pub combination: Option<Weighed<Source>>,
+}
+
+/// What a combination adds (`Weighed`): one of the facts, or the claim
+/// denied.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Added<F> {
+    Fact(F),
+    Denied,
+}
+
+/// One fact or the claim denied, and its multiple in a combination.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Multiple<F> {
+    pub added: Added<F>,
+    pub times: Q,
+}
+
+/// How the facts a claim rests on and the claim denied contradict
+/// (`linear::Contradiction`), each fact named by `F`: one combination, or
+/// a disequality taken both ways, a fact's or the claim denied where the
+/// claim is an equation, with a combination for each reading, in which the
+/// disequality stands for that reading.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Weighed<F> {
+    Sum(Vec<Multiple<F>>),
+    Split {
+        at: Added<F>,
+        below: Box<Weighed<F>>,
+        above: Box<Weighed<F>>,
+    },
+}
+
+impl<F> Weighed<F> {
+    /// The same with each fact named by `name`; None where one has no name.
+    pub fn named<G>(&self, name: &impl Fn(&F) -> Option<G>) -> Option<Weighed<G>> {
+        let added = |a: &Added<F>| -> Option<Added<G>> {
+            Some(match a {
+                Added::Fact(f) => Added::Fact(name(f)?),
+                Added::Denied => Added::Denied,
+            })
+        };
+        Some(match self {
+            Weighed::Sum(sum) => Weighed::Sum(
+                sum.iter()
+                    .map(|m| {
+                        Some(Multiple {
+                            added: added(&m.added)?,
+                            times: m.times.clone(),
+                        })
+                    })
+                    .collect::<Option<_>>()?,
+            ),
+            Weighed::Split { at, below, above } => Weighed::Split {
+                at: added(at)?,
+                below: Box::new(below.named(name)?),
+                above: Box::new(above.named(name)?),
+            },
+        })
+    }
+}
+
+/// `found`, each place named by `name`: a fact, or the claim denied. None
+/// where a place has no name. Each sum that takes the claim denied is
+/// scaled to take it once, so that a fact's multiple is what it is taken at
+/// to make the claim; a sum without it, the facts refuting each other, is
+/// kept as found.
+pub fn weighed<F>(
+    found: &Contradiction,
+    name: &impl Fn(usize) -> Option<Added<F>>,
+) -> Option<Weighed<F>> {
+    Some(match found {
+        Contradiction::Combined(weights) => {
+            let mut named = Vec::new();
+            for (&j, w) in weights.iter().filter(|(_, w)| !w.is_zero()) {
+                named.push((name(j)?, w.clone()));
+            }
+            let unit = named
+                .iter()
+                .find(|(a, _)| matches!(a, Added::Denied))
+                .map(|(_, w)| w.clone())
+                .unwrap_or_else(|| q(1));
+            Weighed::Sum(
+                named
+                    .into_iter()
+                    .map(|(added, w)| Multiple {
+                        added,
+                        times: w / &unit,
+                    })
+                    .collect(),
+            )
+        }
+        Contradiction::Split { at, below, above } => Weighed::Split {
+            at: name(*at)?,
+            below: Box::new(weighed(below, name)?),
+            above: Box::new(weighed(above, name)?),
+        },
+    })
+}
+
+/// `found`, over the facts `read` gives and the claim denied after them, by
+/// where each fact comes from (`weighed`).
+fn by_source(found: &Contradiction, read: &Given) -> Option<Weighed<Source>> {
+    let denied = read.facts.len();
+    weighed(found, &|j: usize| -> Option<Added<Source>> {
+        if j == denied {
+            return Some(Added::Denied);
+        }
+        match (read.term_of.get(j), read.implied_of.get(j)) {
+            (Some(Some(i)), _) => Some(Added::Fact(Source::Cited(*i))),
+            (_, Some(Some(i))) => Some(Added::Fact(Source::Implied(*i))),
+            _ => None,
+        }
+    })
 }
 
 /// What a claim that follows combines (`combined`).
@@ -315,8 +434,12 @@ pub fn combined(
             });
             continue;
         }
-        let used = accepted(&part.term, &part.fact, &read, &lines, labels)?;
-        let mut uses = PartUses::default();
+        let found = accepted(&part.term, &part.fact, &read, &lines, labels)?;
+        let used = found.used();
+        let mut uses = PartUses {
+            combination: Some(by_source(&found, &read)?),
+            ..PartUses::default()
+        };
         for &j in &used {
             let source = match (read.term_of.get(j), read.implied_of.get(j)) {
                 (Some(Some(i)), _) => Source::Cited(*i),

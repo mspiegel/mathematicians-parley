@@ -3,37 +3,36 @@
 //! This is the third of the elaborator's six parts (`ELABORATION.md`, "How
 //! the elaborator is built"). Given a lemma's statement, a claim, and the
 //! facts a step names, it produces what the lemma's variables stand for and
-//! the antecedents left to discharge, and discharges them. `settle` is the
-//! search for a side condition the page does not write, through the lemmas
-//! `rules::MEMBERSHIP` declares; `apply_lemma` fits one named lemma;
+//! the antecedents left to discharge, and discharges them. `settle` proves a
+//! side condition the page does not write, by the routes the record and the
+//! shared rules give and the one lemma `rules::PHRASINGS` names for set.mm's
+//! wording of a fact; `apply_lemma` fits one named lemma;
 //! `rewrite` and `descend` carry an equation to where it is used inside a
 //! term.
 //!
 //! What it matches modulo is written here as cases: a claim spelt with other
 //! bound letters (`respelt`, `renaming`), a biconditional read either way
 //! (`fits`, `one_direction`), an equation that says a term another way
-//! (`rewritten`, `said_otherwise`), a lemma's implicit substitution
+//! (`rewritten`), a lemma's implicit substitution
 //! (`instanced`, `substituted_slot`, `as_class`), an existential introduced
-//! or eliminated (`witnessed`, `introduced`, `through_existential`), and a
+//! or eliminated (`witnessed_at`, `introduced`, `through_existential`), and a
 //! conjunct projected (`as_conjunct`).
 
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
-use indexmap::{IndexMap, IndexSet};
+use indexmap::IndexMap;
 
 use super::elaborate::Sides;
 use super::provenance::{from_requires, may_rest_on, MEMBERSHIP};
 use super::state::{
-    fit, fit_respelt, names_of, Binding, Elaborator, Frame, HeadKey, LemmaSide, Role,
-    Shape, Vars,
+    fit, fit_respelt, names_of, Binding, Elaborator, Frame, LemmaSide, Shape, Vars,
 };
-use super::tables::{Leaf, Row};
+use super::tables::{Leaf, MapsRead, Row};
 use super::{Facts, Lines, WrittenFact};
-use crate::corpus::Step;
-use crate::formula::notation_id::NotationId;
+use crate::corpus::{Ask, Step};
 use crate::formula::symbol::Symbol;
-use crate::formula::{ByShape, Node};
+use crate::formula::Node;
 use crate::mm::kernel::Term;
 use crate::mm::spell::Proof;
 use crate::mm::{Rpn, Signature};
@@ -44,8 +43,10 @@ use crate::{binds, pf, t, take};
 pub(in crate::elab) use self::pieces::reorders;
 use self::pieces::*;
 pub use self::pieces::{as_class, conjuncts_of, sethood};
+pub(in crate::elab) use self::standard::Reads;
 
 mod applying;
+mod asks;
 mod classes;
 mod closing;
 mod facts;
@@ -97,6 +98,76 @@ pub enum How {
     /// Two holes in no order put in order, `commutes any order of holes 1
     /// and 2`, by the lemma of `rules::PAIRS_EXCHANGED` named.
     Exchanged(&'static str),
+}
+
+/// A fact in hand and its proof, ( scope -> said ).
+#[derive(Clone, Copy)]
+pub struct Held<'h> {
+    pub said: &'h Rpn,
+    pub proof: &'h Proof,
+}
+
+/// One hypothesis of a cited item, as the step supplies it: ( scope ->
+/// said ), at the citation's values.
+#[derive(Clone)]
+pub struct ItemFact {
+    /// Its place among the item's hypotheses, counted from 0.
+    pub place: usize,
+    pub said: Rpn,
+    pub proof: Proof,
+}
+
+/// The cited item's hypotheses as the step supplies them
+/// (`recorded_hypotheses`): as facts, and each by its place.
+pub struct RecordedHypotheses {
+    pub facts: Facts,
+    pub items: Vec<ItemFact>,
+}
+
+/// A cited library item's hypotheses as the step supplies them, and what
+/// its record says each hypothesis of its lemma stands for: what
+/// `proof_from_lemma` proves the lemma's hypotheses from, for the lemmas
+/// the record names, at the citation's scope.
+#[derive(Clone)]
+pub struct ItemHypotheses {
+    /// The record's `metamath-hypotheses`, by lemma, one entry per lemma
+    /// hypothesis; a lemma not listed pairs them one for one in the item's
+    /// order.
+    pub lists: Vec<(String, Vec<Ask>)>,
+    /// The label of each of the item's hypotheses, by place.
+    pub labels: Vec<Option<String>>,
+    pub items: Vec<ItemFact>,
+    /// The set.mm lemmas the record names.
+    pub lemmas: Vec<String>,
+    /// The citation's scope, which the items are proved under.
+    pub scope: Rpn,
+    /// The facts at the citation, read only for a letter's sethood, which
+    /// its `let` line seals there (`sethoods`).
+    pub at_citation: Facts,
+}
+
+/// The entries a lemma's hypotheses are proved by, in its order
+/// (`Elaborator::lemma_entries`), and how far they are taken.
+pub struct Entries {
+    /// One to a hypothesis the lemma asks, as `DATABASE.md` counts them.
+    pub asks: Vec<Ask>,
+    /// Whether the record lists them; where it does not they are the
+    /// item's hypotheses one for one, which a lemma may ask fewer of.
+    pub listed: bool,
+    /// The next entry to take.
+    pub next: usize,
+}
+
+/// Where a lemma's hypotheses are proved by their entries: the scope, what
+/// the step holds there, and the lemma and line a defect names.
+#[derive(Clone, Copy)]
+pub struct EntryAt<'e> {
+    pub scope: &'e Rpn,
+    /// What the step holds, where a thing in the class its `let` line names
+    /// is found (`conjuncts_by_entries`).
+    pub held: &'e Facts,
+    pub label: &'e str,
+    pub line: usize,
 }
 
 /// A link of a chain of equalities or equivalences: ( scope -> from = to ),

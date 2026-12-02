@@ -12,7 +12,6 @@ public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
-public import Mathlib.Tactic.NormNum.Core
 public import Mathlib.Tactic.NormNum.Eq
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Rify
@@ -27,6 +26,6 @@ namespace Parley.Tests.Elaborator.InspectionCasesOfARange.OneOfARangeOfOne
 theorem one_of_a_range_of_one (k : ℤ) (hH1 : k ∈ Finset.Icc (2 : ℤ) (2 : ℤ)) :
     2 = k := by
   -- 1. inspection, from H1
-  (have h := hH1; norm_num [Finset.mem_Icc, Set.mem_Icc] at h; norm_cast at h; omega)
+  (have h := hH1; simp only [Finset.mem_Icc, Set.mem_Icc] at h; omega)
 
 end Parley.Tests.Elaborator.InspectionCasesOfARange.OneOfARangeOfOne

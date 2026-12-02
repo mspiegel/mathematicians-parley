@@ -3,9 +3,12 @@
 use std::ptr;
 
 use super::*;
-use crate::checker::record::{BodyPart, ChainTerms, MetTrees};
-use crate::corpus::Values;
+use crate::checker::record::{
+    requires_label, BodyPart, ChainTerms, MetTrees, Narrowed, Pointwise, SubsetLine,
+};
+use crate::corpus::proof;
 use crate::matching::{Definitions, Meeting};
+use crate::methods::membership;
 use crate::{citing, matching};
 
 /// A requires line whose cited item does not give its fact.
@@ -34,12 +37,15 @@ pub(super) fn unconcluded(
         let Some(groups) = library.groups(&step.just.item(&named)) else {
             continue;
         };
-        let Some(parts) = requires_parts(step, req, &[], known, library) else {
+        let Some(parts) =
+            requires_parts(step, req, &[], known, library, Spelt::Written)
+        else {
             continue;
         };
         // One use of the item, as a step's citation is read: a line that
         // needs the item applied again writes each use as its own line.
-        if concludes(&groups, &parts.claims, &parts.facts, &parts.seed, library) {
+        let cite = parts.cite(library);
+        if concludes(&groups, &parts.claims, &parts.facts, &parts.seed, &cite) {
             continue;
         }
         let alone = || Some(Rc::new(concluded_alone(&groups, &parts, library)));
@@ -52,24 +58,62 @@ pub(super) fn unconcluded(
     out
 }
 
+/// The member a requires line said of every member, "for all n ∈ ℕ, P", is
+/// read at, `n ∈ ℕ`, where the item it cites says no "for all" of its own
+/// (`citing::at_a_member`), read with the defines the line cites written
+/// out; None for any other requires line.
+pub(super) fn requires_member(
+    step: &Step,
+    req: &Requires,
+    known: &Known,
+    library: &Library,
+) -> Option<Node> {
+    let item = req.cited_item().map(|(named, _)| step.just.item(&named));
+    let at_member = item
+        .as_deref()
+        .and_then(|name| library.item(name))
+        .is_some_and(|i| !i.says_for_all());
+    if !at_member {
+        return None;
+    }
+    let defined = known.citing_item(req.lines(), item.as_deref());
+    let claims: Vec<Node> = req
+        .fact
+        .sentences()
+        .iter()
+        .filter_map(|s| known.read_citing(s, &defined))
+        .collect();
+    let [claim] = claims.as_slice() else {
+        return None;
+    };
+    claimed_member(claim, library.env.g).map(|(member, _)| member)
+}
+
 /// What a requires line's citation supplies and claims: the line's fact is
 /// its claim, and its facts are the lines its reason names, the requires
 /// lines above it, and the member a claim said of every member names, each
-/// read with the defines the line cites, all but those `without` names.
-/// None where the fact does not read, which `check_formulas` reports.
+/// read with the defines the line cites as `spelt` says, all but those
+/// `without` names. None where the fact does not read, which
+/// `check_formulas` reports.
 pub(super) fn requires_parts(
     step: &Step,
     req: &Requires,
     without: &[&str],
     known: &Known,
     library: &Library,
+    spelt: Spelt,
 ) -> Option<Parts> {
     let scope = known.scope(step);
     let mut refs = req.lines().to_vec();
     refs.retain(|r| !without.contains(&r.as_str()));
-    // A define is written out where the line cites it (`Known::citing`).
+    // A define is one formula with its name where the line cites it
+    // (`Known::citing`).
     let item = req.cited_item().map(|(named, _)| step.just.item(&named));
-    let defined = known.citing_item(&refs, item.as_deref());
+    let cited = known.citing_item(&refs, item.as_deref());
+    let defined = match spelt {
+        Spelt::Written => Rc::new(Definitions::new()),
+        Spelt::ReadOut => cited.clone(),
+    };
     let read_all = |written: &Written| -> Vec<Node> {
         written
             .sentences()
@@ -116,8 +160,7 @@ pub(super) fn requires_parts(
     if step.openers.is_empty() {
         if let [claim] = read_all(&step.claim).as_slice() {
             if let Some((member, _)) = claimed_member(claim, library.env.g) {
-                if let Some((letter, system)) = citing::introduction(&member, &in_scope)
-                {
+                if let Some((letter, system)) = citing::introduction(&member) {
                     in_scope.insert(letter, system);
                 }
                 read.push(member);
@@ -142,6 +185,11 @@ pub(super) fn requires_parts(
     // on a requires line reaches what it reaches cited by a step, the
     // memberships the page says once among them.
     let mut parts = finished(read, claims, seed, library, &known.sorts);
+    if spelt == Spelt::Written {
+        parts.unfolds = Some(Rc::new(matching::Unfolds {
+            defines: (*cited).clone(),
+        }));
+    }
     let typed = super::super::library::typed_in_scope(known, step);
     said_once(
         &mut parts,
@@ -209,26 +257,42 @@ pub fn cited(step: &Step, library: &Library, known: &Known) -> Option<Cited> {
         return None;
     };
     let before: usize = groups[..taken.group].iter().map(|g| g.gives.len()).sum();
-    let stated = taken.first_pairs(&groups, &parts.facts, library);
-    let (firsts, firsts_meetings) =
-        firsts_at(step, &step.just.refs, &item, &stated, None, known, library);
-    let mut supplying = taken.supplying_facts(&groups, &parts.facts, library);
+    let cite = parts.cite(library);
+    let stated = taken.first_pairs(&groups, &parts.facts, &cite);
+    let firsts = firsts_at(step, &step.just.refs, &item, &stated, None, known, library);
+    let mut supplying = taken.supplying_facts(&groups, &parts.facts, &cite);
     supplying.extend(typed_supplying(&item, library));
     let supplied = supplied_at(
         step,
         &step.just.refs,
         Some(&item),
         supplying,
-        &with_seed(&taken.binding, &parts.seed),
+        Values {
+            binding: &with_seed(&taken.binding, &parts.seed),
+            bound: Some(&taken.bound),
+        },
         None,
         known,
         library,
     );
-    let item_letters =
-        item_letters(&groups[taken.group], &taken.binding, step, &parts, known);
-    let facings = facings(&groups, taken, &parts.claims, known, library);
-    let met = meetings(&groups, taken, &parts.claims, known, library);
-    let within = parts_within(&groups, taken, &parts.claims, known, library);
+    let kinds = kinds_said(
+        step,
+        &item,
+        &with_seed(&taken.binding, &parts.seed),
+        known,
+        library,
+    );
+    let item_letters = item_letters(
+        &groups[taken.group],
+        &taken.binding,
+        step,
+        &parts,
+        known,
+        library,
+    );
+    let facings = facings(&groups, taken, &parts, known, library);
+    let met = meetings(&groups, taken, &parts, known, library);
+    let within = parts_within(&groups, taken, &parts, known, library);
     let sought = Sought {
         refs: &step.just.refs,
         requires: None,
@@ -242,29 +306,95 @@ pub fn cited(step: &Step, library: &Library, known: &Known) -> Option<Cited> {
         known,
         library,
     );
-    let pairs = pairs_as_written(&step.just.values, &item, &parts.seed, known, library);
     let mut out = Cited {
         item,
         group: taken.group,
         obtained: taken.obtained.map(|k| before + k),
         concluded: across_groups(taken, before),
         firsts,
-        firsts_meetings,
         supplied,
+        kinds,
         item_letters,
         facings,
         meetings: met.meetings,
         met_trees: met.trees,
+        given: met.given,
         within,
-        binding: rules_by_name(&taken.binding, step, known, library),
+        binding: taken.binding.clone(),
         bound: taken.bound.clone(),
         written: parts.seed.clone(),
-        pairs,
         unfolded,
         recursions: IndexMap::new(),
     };
     out.recursions = recursions_met(&out, known, library);
     Some(out)
+}
+
+/// Each step and requires line read at a member of its claim's "for all"
+/// (`CheckedTheorem::at_member`), by the line of its justification: what
+/// `citing::at_a_member` decides of it, or an instantiation reading a letter
+/// its line binds at the claim's own (`Instantiated::at_claim`), its claim
+/// read as written.
+pub fn at_member(
+    thm: &Theorem,
+    library: &Library,
+    known: &Known,
+    instantiated: &IndexMap<usize, Instantiated>,
+) -> IndexMap<usize, AtMember> {
+    let mut out = IndexMap::new();
+    for step in &thm.steps {
+        at_member_of(step, library, known, instantiated, &mut out);
+        for req in &step.requires {
+            if let Some(as_step) = requires_read_as_step(step, req) {
+                at_member_of(&as_step, library, known, instantiated, &mut out);
+            }
+        }
+    }
+    out
+}
+
+/// `at_member` of one step, added to `out` where it is read at a member.
+fn at_member_of(
+    step: &Step,
+    library: &Library,
+    known: &Known,
+    instantiated: &IndexMap<usize, Instantiated>,
+    out: &mut IndexMap<usize, AtMember>,
+) {
+    let claims: Option<Vec<Node>> = step
+        .claim
+        .sentences()
+        .iter()
+        .map(|s| known.read_written(s))
+        .collect();
+    let Some(claims) = claims else {
+        return; // `check_formulas` says it does not read
+    };
+    let at_claim = instantiated
+        .get(&step.just.line)
+        .is_some_and(|i| i.at_claim.is_some());
+    let read = match (at_claim, claims.as_slice()) {
+        (true, [claim]) => citing::claimed_member(claim, library.env.g),
+        _ => citing::at_a_member(step, &claims, library),
+    };
+    let Some((member, _)) = read else {
+        return;
+    };
+    let part = match member.notation() {
+        MEMBERSHIP => false,
+        SUBSET => true,
+        _ => return,
+    };
+    if let [letter, set] = member.children.as_slice() {
+        out.insert(
+            step.just.line,
+            AtMember {
+                letter: letter.text.to_string(),
+                set: set.clone(),
+                part,
+            },
+        );
+    }
 }
 
 /// For each sentence `taken` concludes read backwards, what the right side
@@ -294,12 +424,7 @@ pub(super) fn unfolded(
             if said.notation() != BICONDITIONAL {
                 return None;
             }
-            // A value that is the rule of a define the step cites is that
-            // define's name (`rules_by_name`), as the record's binding has
-            // it: g, of g(x) = f(x) for x ∈ L, and not its rule standing
-            // alone, which reads as f and drops L.
-            let binding = rules_by_name(&taken.binding, step, known, library);
-            let at = filled(right, &binding, &library.ctx);
+            let at = filled(right, &taken.binding, &library.ctx);
             let witnesses = Binding::new();
             let bound = bound_renamed(right, &at, &taken.bound);
             Some(unfolded_parts(
@@ -368,7 +493,7 @@ pub(super) fn unfolded_parts(
     let fact = |fact: Node, at: &Binding| {
         let fact = substitute_apart(&fact, at, &library.ctx);
         let read = standard(&expand(&fact, &defined), &library.ctx);
-        let by = supplied_at(
+        let supplied = supplied_at(
             step,
             sought.refs,
             Some(item),
@@ -377,14 +502,20 @@ pub(super) fn unfolded_parts(
                 fact: Some(read),
                 at: None,
             }],
-            &Binding::new(),
+            Values {
+                binding: &Binding::new(),
+                bound: None,
+            },
             sought.requires,
             known,
             library,
         )
-        .pop()
-        .map_or(SuppliedBy::Unstated, |s| s.by);
-        Unfolded::Fact { fact, by }
+        .pop();
+        let (by, meeting) = match supplied {
+            Some(s) => (s.by, s.meeting.map(Box::new)),
+            None => (SuppliedBy::Unstated, None),
+        };
+        Unfolded::Fact { fact, by, meeting }
     };
     conjuncts(node, library)
         .into_iter()
@@ -444,17 +575,17 @@ pub(super) fn unfolded_parts(
 /// For each sentence `taken` concludes, which way the item's equation read
 /// at the binding faces the claim's sentence it gives, the claim's
 /// sentences by their place (`record::Cited::facings`). Sides are compared
-/// as `Known::alike_how` compares, bound letters renamed and spellings
-/// read alike.
+/// as `Known::alike_through` compares, bound letters renamed, spellings
+/// read alike, and the citation's defines read out where a side asks.
 pub(super) fn facings(
     groups: &[Group],
     taken: &Taken,
-    claims: &[Node],
+    parts: &Parts,
     known: &Known,
     library: &Library,
 ) -> Vec<Option<Facing>> {
     let group = &groups[taken.group];
-    let claims = &citing::claims_taken(group, claims, library);
+    let claims = &citing::claims_taken(group, &parts.claims, library);
     taken
         .concluded
         .iter()
@@ -465,7 +596,7 @@ pub(super) fn facings(
                 .into_iter()
                 .find(|r| r.way == c.way)?;
             let item = filled(&read.claimed, &taken.binding, &library.ctx);
-            facing_of(&item, claims.get(k)?, known)
+            facing_of(&item, claims.get(k)?, parts.unfolds.as_deref(), known)
         })
         .collect()
 }
@@ -483,7 +614,7 @@ pub(in crate::checker) fn define_facing(
     known: &Known,
 ) -> Option<Facing> {
     if let Some(named) = named {
-        return facing_of(named, equation, known);
+        return facing_of(named, equation, None, known);
     }
     let d = thm.defines.iter().find(|d| d.label == label)?;
     let rule = DefinedRule::of(d, known).ok()??;
@@ -503,14 +634,16 @@ pub(in crate::checker) fn define_facing(
 
 /// Which way one equation, or one congruence, faces another: a side of the
 /// one alike the same side of the other, or only the other side, as
-/// `Known::alike_how` compares them; None where the two are not both
-/// equations, or both congruences with moduli alike, or no side meets.
+/// `Known::alike_through` compares them with `unfolds`; None where the two
+/// are not both equations, or both congruences with moduli alike, or no
+/// side meets.
 pub(in crate::checker) fn facing_of(
     item: &Node,
     claim: &Node,
+    unfolds: Option<&Unfolds>,
     known: &Known,
 ) -> Option<Facing> {
-    let meets = |a: &Node, b: &Node| known.alike_how(a, b).is_some();
+    let meets = |a: &Node, b: &Node| known.alike_through(a, b, unfolds).is_some();
     let sided = match (item.notation(), claim.notation()) {
         (EQUALITY, EQUALITY) => true,
         (CONGRUENT_MOD, CONGRUENT_MOD) => meets(&item.children[2], &claim.children[2]),
@@ -532,31 +665,45 @@ pub(in crate::checker) fn facing_of(
 
 /// For each sentence `taken` concludes, how the item's sentence read at the
 /// binding met the claim's sentence it gives (`record::Cited::meetings`), as
-/// `Known::alike_how` meets them: the whole, or else the part its reading's
-/// "and" gives (`Concluded::part`); and where that is an "and" of which the
-/// claim is one part (`parts_within`), that part. None where nothing of it
-/// meets the claim's sentence, or more than one part does.
+/// `Known::alike_through` meets them with the citation's defines: the
+/// whole, or else the part its reading's "and" gives (`Concluded::part`);
+/// and where that is an "and" of which the claim is one part
+/// (`parts_within`), that part. None where nothing of it meets the claim's
+/// sentence, or more than one part does.
 pub(super) fn meetings(
     groups: &[Group],
     taken: &Taken,
-    claims: &[Node],
+    parts: &Parts,
     known: &Known,
     library: &Library,
 ) -> Meetings {
     let group = &groups[taken.group];
-    let claims = &citing::claims_taken(group, claims, library);
+    let claims = &citing::claims_taken(group, &parts.claims, library);
+    let unfolds = parts.unfolds.as_deref();
     let mut out = Meetings {
         meetings: Vec::new(),
         trees: Vec::new(),
+        given: Vec::new(),
     };
     for (k, c) in taken.concluded.iter().enumerate() {
-        let met = group.gives.get(c.sentence).and_then(|said| {
-            let read = readings(said, library)
-                .into_iter()
-                .find(|r| r.way == c.way)?;
+        let read = group.gives.get(c.sentence).and_then(|said| {
+            readings(said, library).into_iter().find(|r| r.way == c.way)
+        });
+        out.given.push(
+            read.as_ref()
+                .map(|r| filled(&r.claimed, &taken.binding, &library.ctx)),
+        );
+        let met = read.and_then(|read| {
             let claim = claims.get(k)?;
-            let (meeting, item) =
-                meeting_of(&read.claimed, c.part, taken, claim, known, library)?;
+            let (meeting, item) = meeting_of(
+                &read.claimed,
+                c.part,
+                taken,
+                claim,
+                unfolds,
+                known,
+                library,
+            )?;
             Some((
                 meeting,
                 MetTrees {
@@ -577,6 +724,9 @@ pub(super) fn meetings(
 pub(super) struct Meetings {
     pub(super) meetings: Vec<Option<Meeting>>,
     pub(super) trees: Vec<Option<MetTrees>>,
+    /// For each concluded sentence, what the item's sentence gives at the
+    /// citation's values, read the recorded way, whole (`Cited::given`).
+    pub(super) given: Vec<Option<Node>>,
 }
 
 /// How `claim` meets what an item's sentence `claimed` gives at the
@@ -587,11 +737,16 @@ fn meeting_of(
     part: Option<usize>,
     taken: &Taken,
     claim: &Node,
+    unfolds: Option<&Unfolds>,
     known: &Known,
     library: &Library,
 ) -> Option<(Meeting, Node)> {
     let binding = &taken.binding;
-    let met = |item: Node| known.alike_how(&item, claim).map(|m| (m, item));
+    let met = |item: Node| {
+        known
+            .alike_through(&item, claim, unfolds)
+            .map(|m| (m, item))
+    };
     let whole = filled(claimed, binding, &library.ctx);
     if let Some(found) = met(whole.clone()) {
         return Some(found);
@@ -625,17 +780,20 @@ fn meeting_of(
 /// from 0 with every conjunction taken apart (`record::Cited::within`). The
 /// item's part is the one its reading's "and" gives (`Concluded::part`), a
 /// property applied in it read as the property's body at its argument; None
-/// where that meets the claim's sentence whole, as `Known::alike_how` meets
-/// them, or no part of it does, or more than one does.
+/// where that meets the claim's sentence whole, as `Known::alike_through`
+/// meets them with the citation's defines, or no part of it does, or more
+/// than one does.
 pub(super) fn parts_within(
     groups: &[Group],
     taken: &Taken,
-    claims: &[Node],
+    parts: &Parts,
     known: &Known,
     library: &Library,
 ) -> Vec<Option<usize>> {
     let group = &groups[taken.group];
-    let claims = &citing::claims_taken(group, claims, library);
+    let claims = &citing::claims_taken(group, &parts.claims, library);
+    let unfolds = parts.unfolds.as_deref();
+    let meets = |a: &Node, b: &Node| known.alike_through(a, b, unfolds).is_some();
     taken
         .concluded
         .iter()
@@ -651,14 +809,14 @@ pub(super) fn parts_within(
             };
             let item = filled(&part, &taken.binding, &library.ctx);
             let claim = claims.get(k)?;
-            if known.alike_how(&item, claim).is_some() {
+            if meets(&item, claim) {
                 return None;
             }
             let parts = conjuncts(&item, library);
             let mut meet = parts
                 .iter()
                 .enumerate()
-                .filter(|(_, p)| known.alike_how(p, claim).is_some())
+                .filter(|(_, p)| meets(p, claim))
                 .map(|(j, _)| j);
             match (parts.len() > 1, meet.next(), meet.next()) {
                 (true, Some(j), None) => Some(j),
@@ -670,15 +828,16 @@ pub(super) fn parts_within(
 
 /// For each letter of the group a citation takes that the binding gives a
 /// value, the number system the item takes it in, by the group's own
-/// hypothesis `x ∈ S`, and the narrowest the page says its value is in
-/// once (`citing::within`), by its letters' introducing lines and the
-/// memberships the step's facts state (`record::ItemLetter`).
+/// hypothesis `x ∈ S`, and the narrowest the page says its value is in,
+/// by the one membership rule (`membership::shown`) over the step's facts
+/// (`record::ItemLetter`).
 pub(super) fn item_letters(
     group: &Group,
     binding: &Binding,
     step: &Step,
     parts: &Parts,
     known: &Known,
+    library: &Library,
 ) -> Vec<ItemLetter> {
     let letters = super::super::library::introduced(known, step);
     let item_system = |letter: Symbol| {
@@ -695,18 +854,21 @@ pub(super) fn item_letters(
             }
         })
     };
-    let stated = |term: &Node, system: System| {
-        parts
-            .facts
-            .iter()
-            .any(|f| match (f.notation(), f.children.as_slice()) {
-                (MEMBERSHIP, [t, set]) => {
-                    set.notation() == NUMBER_SYSTEMS
-                        && System::of_sign(&set.text) == Some(system)
-                        && known.alike(t, term)
-                }
-                _ => false,
-            })
+    let typed: Vec<Node> = parts
+        .facts
+        .iter()
+        .filter(|f| types_a_function(f))
+        .cloned()
+        .collect();
+    let in_sums = super::super::library::typed_in_scope(known, step);
+    let given = membership::Facts {
+        facts: &parts.facts,
+        letters,
+        ranged: IndexMap::new(),
+        typed: &typed,
+        in_sums: &in_sums,
+        targets: &library.targets,
+        ctx: known.ctx,
     };
     let narrowest = |value: &Node| {
         [
@@ -718,15 +880,7 @@ pub(super) fn item_letters(
             System::C,
         ]
         .into_iter()
-        .find(|s| {
-            citing::within(
-                value,
-                *s,
-                &letters,
-                &|d| citing::nonzero_said_once(d, &letters),
-                &stated,
-            )
-        })
+        .find(|s| membership::holds(value, *s, &given))
     };
     binding
         .iter()
@@ -739,74 +893,6 @@ pub(super) fn item_letters(
                 .flatten(),
         })
         .collect()
-}
-
-/// The binding with each value that is the rule of a define the step cites
-/// written as the define's name. A defined function standing alone is its
-/// rule where two formulas are compared (`matching::expand`), so the item's
-/// g of product-reindex is bound to x ↦ f(x) where the page's g is f on L.
-/// The build reads the name as the map its define makes, over the define's
-/// domain, which is the function the item needs; a rule alone has no
-/// domain to build one over.
-pub(super) fn rules_by_name(
-    binding: &Binding,
-    step: &Step,
-    known: &Known,
-    library: &Library,
-) -> Binding {
-    let defined = known.citing_step(step);
-    let named = |value: &Node| {
-        defined.iter().find_map(|(name, d)| {
-            let matching::Defined::Rule(rule) = d else {
-                return None;
-            };
-            let [param] = rule.params.as_slice() else {
-                return None;
-            };
-            let read = Node::property(&param.name, expand(&rule.body, &defined));
-            alike(
-                &read,
-                value,
-                &library.ctx,
-                &IndexMap::new(),
-                &IndexMap::new(),
-            )
-            .then(|| {
-                let sort = known.sorts.get(name.as_str()).cloned();
-                Node::name(sort.unwrap_or_else(Sort::none), name)
-            })
-        })
-    };
-    binding
-        .iter()
-        .map(|(letter, value)| {
-            let kept = match value.notation() == PROPERTY_OF {
-                true => named(value).unwrap_or_else(|| value.clone()),
-                false => value.clone(),
-            };
-            (*letter, kept)
-        })
-        .collect()
-}
-
-/// The citation's own pairs `v := t` as the page writes them, its defines
-/// kept, each read as its place in the item `item` wants it; and, for a
-/// letter the pairs leave out, what the seed `seed` gives it, a graph's
-/// listed name (`listed_seed`). The search reads the pairs with the defines
-/// the step cites read out; a backend holds a define by its name and reads
-/// it out only where it needs to.
-fn pairs_as_written(
-    values: &Values,
-    item: &str,
-    seed: &Binding,
-    known: &Known,
-    library: &Library,
-) -> Binding {
-    let mut out = known.seed(values, &Definitions::new(), library.item_sorts(item));
-    for (letter, value) in seed {
-        out.entry(*letter).or_insert_with(|| value.clone());
-    }
-    out
 }
 
 /// Each requires line's citation of an item, by the line it is on
@@ -829,9 +915,24 @@ pub fn requires_cited(
             }
         }
     }
+    for under in let_reasons(thm, known) {
+        for req in &under.requires {
+            if let Some(read) = cited_requires(&under, req, library, known) {
+                out.insert(req.line, read);
+            }
+        }
+    }
+    out
+}
+
+/// The step each `let` with a reason is read under (`LetReason::under`):
+/// the step below it, with the let's requires lines and then its reason as
+/// requires lines, each resting on those above it. A let whose kind does not
+/// read is reported where the checker judges the let, and the build builds
+/// nothing with a problem.
+pub(in crate::checker) fn let_reasons(thm: &Theorem, known: &Known) -> Vec<Step> {
+    let mut out = Vec::new();
     for d in &thm.defines {
-        // A let whose kind does not read is reported where the checker
-        // judges the let, and the build builds nothing with a problem.
         let Ok(Some(kinded)) = d.kinded(&thm.path, &known.env.g.members) else {
             continue;
         };
@@ -839,14 +940,7 @@ pub fn requires_cited(
         else {
             continue;
         };
-        // The let's requires lines are read under it as well, each resting
-        // on those above it.
-        let under = reason.under(&d.label, after, kinded.shown.fact.clone());
-        for req in &under.requires {
-            if let Some(read) = cited_requires(&under, req, library, known) {
-                out.insert(req.line, read);
-            }
-        }
+        out.push(reason.under(&d.label, after, kinded.shown.fact.clone()));
     }
     out
 }
@@ -865,15 +959,15 @@ pub fn cited_requires(
     let (named, _) = req.cited_item()?;
     let item = step.just.item(&named);
     let groups = library.groups(&item)?;
-    let parts = requires_parts(step, req, &[], known, library)?;
-    let Built(taken) =
-        taken(&groups, &parts.claims, &parts.facts, &parts.seed, library)
+    let parts = requires_parts(step, req, &[], known, library, Spelt::Written)?;
+    let cite = parts.cite(library);
+    let Built(taken) = taken(&groups, &parts.claims, &parts.facts, &parts.seed, &cite)
     else {
         return None;
     };
     let before: usize = groups[..taken.group].iter().map(|g| g.gives.len()).sum();
-    let stated = taken.first_pairs(&groups, &parts.facts, library);
-    let (firsts, firsts_meetings) = firsts_at(
+    let stated = taken.first_pairs(&groups, &parts.facts, &cite);
+    let firsts = firsts_at(
         step,
         req.lines(),
         &item,
@@ -882,23 +976,39 @@ pub fn cited_requires(
         known,
         library,
     );
-    let mut supplying = taken.supplying_facts(&groups, &parts.facts, library);
+    let mut supplying = taken.supplying_facts(&groups, &parts.facts, &cite);
     supplying.extend(typed_supplying(&item, library));
     let supplied = supplied_at(
         step,
         req.lines(),
         Some(&item),
         supplying,
-        &with_seed(&taken.binding, &parts.seed),
+        Values {
+            binding: &with_seed(&taken.binding, &parts.seed),
+            bound: Some(&taken.bound),
+        },
         Some(req.line),
         known,
         library,
     );
-    let item_letters =
-        item_letters(&groups[taken.group], &taken.binding, step, &parts, known);
-    let facings = facings(&groups, &taken, &parts.claims, known, library);
-    let met = meetings(&groups, &taken, &parts.claims, known, library);
-    let within = parts_within(&groups, &taken, &parts.claims, known, library);
+    let kinds = kinds_said(
+        step,
+        &item,
+        &with_seed(&taken.binding, &parts.seed),
+        known,
+        library,
+    );
+    let item_letters = item_letters(
+        &groups[taken.group],
+        &taken.binding,
+        step,
+        &parts,
+        known,
+        library,
+    );
+    let facings = facings(&groups, &taken, &parts, known, library);
+    let met = meetings(&groups, &taken, &parts, known, library);
+    let within = parts_within(&groups, &taken, &parts, known, library);
     let sought = Sought {
         refs: req.lines(),
         requires: Some(req.line),
@@ -912,24 +1022,23 @@ pub fn cited_requires(
         known,
         library,
     );
-    let pairs = pairs_as_written(req.values(), &item, &parts.seed, known, library);
     let mut out = Cited {
         item,
         group: taken.group,
         obtained: taken.obtained.map(|k| before + k),
         concluded: across_groups(&taken, before),
         firsts,
-        firsts_meetings,
         supplied,
+        kinds,
         item_letters,
         facings,
         meetings: met.meetings,
         met_trees: met.trees,
+        given: met.given,
         within,
-        binding: rules_by_name(&taken.binding, step, known, library),
+        binding: taken.binding.clone(),
         bound: taken.bound,
         written: parts.seed,
-        pairs,
         unfolded,
         recursions: IndexMap::new(),
     };
@@ -973,44 +1082,64 @@ pub(super) fn with_seed(binding: &Binding, seed: &Binding) -> Binding {
     out
 }
 
-/// Where each of `firsts` stands, searched as a hypothesis the citation
-/// needs is (`Suppliers`): among the lines `refs` names at `step`, the
-/// sentence of a line it is, or is a part of, or the line where it is the
-/// line's sentences together, each read as the citation of `item` reads
-/// them; else a requires line, the `let` line that says it once, or the
-/// said-once walk. Each place once; a fact nothing supplies has none.
+/// Where each part of what each reading asks first stands, by the
+/// reading's place, searched as a hypothesis the citation needs is
+/// (`Suppliers`): among the lines `refs` names at `step`, the sentence of
+/// a line it is, or is a part of, or the line where it is the line's
+/// sentences together, each read as the citation of `item` reads them;
+/// else a requires line, the `let` line that says it once, or the
+/// said-once walk. A part no fact states is `Unstated`. Within a reading,
+/// each place once.
 pub(super) fn firsts_at(
     step: &Step,
     refs: &[String],
     item: &str,
-    firsts: &[(Node, Node)],
+    readings: &[Vec<FirstFact>],
     below: Option<usize>,
     known: &Known,
     library: &Library,
-) -> (Vec<SuppliedBy>, Vec<Option<Meeting>>) {
+) -> Vec<Vec<First>> {
     let suppliers = Suppliers::new(step, refs, Some(item), below, known, library);
-    let mut out: Vec<SuppliedBy> = Vec::new();
-    let mut met: Vec<Option<Meeting>> = Vec::new();
-    for (asked, first) in firsts {
-        let by = suppliers.by(first);
-        let placed = |o: &SuppliedBy| match (o, &by) {
+    readings
+        .iter()
+        .map(|firsts| reading_firsts(&suppliers, firsts))
+        .collect()
+}
+
+/// `firsts_at` of one reading.
+fn reading_firsts(suppliers: &Suppliers, firsts: &[FirstFact]) -> Vec<First> {
+    let mut out: Vec<First> = Vec::new();
+    for first in firsts {
+        let Some(fact) = &first.fact else {
+            out.push(First {
+                asked: first.asked.clone(),
+                by: SuppliedBy::Unstated,
+                meeting: None,
+                met_trees: None,
+            });
+            continue;
+        };
+        let by = suppliers.by(fact);
+        let placed = |o: &First| match (&o.by, &by) {
             (SuppliedBy::Line(a), SuppliedBy::Line(b))
             | (SuppliedBy::SaidOnce(a), SuppliedBy::SaidOnce(b)) => a.same_place(b),
-            (
-                SuppliedBy::Requires { line, implied },
-                SuppliedBy::Requires {
-                    line: other,
-                    implied: theirs,
-                },
-            ) => line == other && implied == theirs,
             _ => false,
         };
-        if !matches!(by, SuppliedBy::Unstated) && !out.iter().any(placed) {
-            met.push(suppliers.meeting(asked, first, &by, None));
-            out.push(by);
+        if !out.iter().any(placed) {
+            let met = suppliers.met(&first.asked, fact, &by, None);
+            let (meeting, met_trees) = match met {
+                Some(met) => (Some(met.meeting), Some(met.trees)),
+                None => (None, None),
+            };
+            out.push(First {
+                asked: first.asked.clone(),
+                by,
+                meeting,
+                met_trees,
+            });
         }
     }
-    (out, met)
+    out
 }
 
 /// Where `fact` stands among the lines `refs` names at `step`, each read as
@@ -1024,7 +1153,21 @@ pub(in crate::checker) fn fact_at(
     known: &Known,
     library: &Library,
 ) -> Option<FirstAt> {
-    let states = |said: &Node| states(said, fact, library);
+    fact_at_through(step, refs, item, fact, None, known, library)
+}
+
+/// `fact_at`, with a define of `unfolds` read out where `fact` and a line
+/// differ (`states_through`).
+pub(super) fn fact_at_through(
+    step: &Step,
+    refs: &[String],
+    item: Option<&str>,
+    fact: &Node,
+    unfolds: Option<&Unfolds>,
+    known: &Known,
+    library: &Library,
+) -> Option<FirstAt> {
+    let states = |said: &Node| states_through(said, fact, unfolds, library);
     line_at(step, refs, item, &states, known, library)
 }
 
@@ -1056,7 +1199,7 @@ pub(super) fn witnessed_at(
     let states = |said: &Node| {
         let mut with: Vec<Node> = vec![said.clone()];
         with.extend(facts.iter().cloned());
-        citing::supplier(fact, &with, &none, &open, library, &sites)
+        citing::supplier(fact, &with, &none, &open, &Cite::plain(library), &sites)
             .is_some_and(|took| ptr::eq(took, &with[0]))
     };
     line_at(step, refs, item, &states, known, library)
@@ -1076,40 +1219,96 @@ pub(super) fn line_at(
     let defined = known.citing_item(refs, item);
     refs.iter().find_map(|r| {
         let stated = scope.get(r)?;
-        // Counted as the page writes them: the line's sentences by their
-        // place, then each "for all" of it read at a block's letter, in
-        // order, past the line's own.
-        let says = known.says(stated, &defined);
-        let own = known.sentence_count(stated);
-        let sentences = says.iter().filter_map(|s| match s.from {
-            SaidFrom::Sentence(k) => Some((k, s)),
-            _ => None,
-        });
-        let at = says
-            .iter()
-            .filter(|s| matches!(s.from, SaidFrom::AtLetter { part: None, .. }))
-            .enumerate()
-            .map(|(k, s)| (own + k, s));
-        let said: Vec<(usize, &super::super::library::Said)> =
-            sentences.chain(at).collect();
-        line_states(states, r, &said, library)
-            .or_else(|| {
-                // The equation between two terms of a chain the line writes,
-                // x² = 0 of x² = y = 0 (`FirstAt::pair`).
-                says.iter()
-                    .filter(|s| matches!(s.from, SaidFrom::Pair { .. }))
-                    .find(|s| states(&s.cited))
-                    .and_then(|s| placed(r, s, &says, own))
-            })
-            .or_else(|| {
-                // What the line implies, where it writes nothing that states
-                // the fact.
-                says.iter()
-                    .filter(|s| s.implied.is_some())
-                    .find(|s| states(&s.cited))
-                    .and_then(|s| placed(r, s, &says, own))
-            })
+        place_on(r, stated, states, &defined, known, library)
     })
+}
+
+/// Where the requires line `req` states `fact`, read as a line
+/// the step cites is (`place_on`), with the defines `refs` cites written
+/// out: the place of a fact an order step takes from a requires line above
+/// it.
+pub(in crate::checker) fn fact_in_requires(
+    refs: &[String],
+    req: &Requires,
+    fact: &Node,
+    known: &Known,
+    library: &Library,
+) -> Option<FirstAt> {
+    let defined = known.citing_item(refs, None);
+    let states = |said: &Node| states_through(said, fact, None, library);
+    let stated = super::super::library::Stated::Written(req.fact.clone());
+    let label = requires_label(req.line);
+    place_on(&label, &stated, &states, &defined, known, library)
+}
+
+/// Where the requires lines of `step` say what `states` accepts, each read
+/// as a line the step cites is (`place_on`) and named as the record names a
+/// requires line (`requires_label`): those above the line `below` where a
+/// requires line's own citation asks, all of them where the step's does.
+pub(super) fn requires_at(
+    step: &Step,
+    below: Option<usize>,
+    defined: &Definitions,
+    states: &dyn Fn(&Node) -> bool,
+    known: &Known,
+    library: &Library,
+) -> Option<FirstAt> {
+    let above: Vec<&Requires> = match below {
+        Some(line) => step.requires_above(line).collect(),
+        None => step.requires.iter().collect(),
+    };
+    above.into_iter().find_map(|r| {
+        let stated = super::super::library::Stated::Written(r.fact.clone());
+        let label = requires_label(r.line);
+        place_on(&label, &stated, states, defined, known, library)
+    })
+}
+
+/// Where the line `stated`, named `line`, says what `states` accepts, read
+/// with the defines `defined` written out: a sentence, a part of one, a
+/// "for all" read at a block's letter, the line's sentences together, the
+/// equation between two terms of a chain it writes, or what it implies.
+/// Counted as the page writes them: the line's sentences by their place,
+/// then each "for all" of it read at a block's letter, in order, past the
+/// line's own.
+fn place_on(
+    line: &str,
+    stated: &super::super::library::Stated,
+    states: &dyn Fn(&Node) -> bool,
+    defined: &Definitions,
+    known: &Known,
+    library: &Library,
+) -> Option<FirstAt> {
+    let says = known.says(stated, defined);
+    let own = known.sentence_count(stated);
+    let sentences = says.iter().filter_map(|s| match s.from {
+        SaidFrom::Sentence(k) => Some((k, s)),
+        _ => None,
+    });
+    let at = says
+        .iter()
+        .filter(|s| matches!(s.from, SaidFrom::AtLetter { part: None, .. }))
+        .enumerate()
+        .map(|(k, s)| (own + k, s));
+    let said: Vec<(usize, &super::super::library::Said)> =
+        sentences.chain(at).collect();
+    line_states(states, line, &said, library)
+        .or_else(|| {
+            // The equation between two terms of a chain the line writes,
+            // x² = 0 of x² = y = 0 (`FirstAt::pair`).
+            says.iter()
+                .filter(|s| matches!(s.from, SaidFrom::Pair { .. }))
+                .find(|s| states(&s.cited))
+                .and_then(|s| placed(line, s, &says, own))
+        })
+        .or_else(|| {
+            // What the line implies, where it writes nothing that states
+            // the fact.
+            says.iter()
+                .filter(|s| s.implied.is_some())
+                .find(|s| states(&s.cited))
+                .and_then(|s| placed(line, s, &says, own))
+        })
 }
 
 /// Where each `restate` step's claim of one sentence, and each requires line
@@ -1218,6 +1417,32 @@ pub fn restatements(
         {
             out.insert(by.line, stated(found));
         }
+    }
+    out
+}
+
+/// How the lines give each sentence of a `restate` step of several
+/// (`CheckedTheorem::restated_sentences`).
+pub fn restated_sentences(
+    thm: &Theorem,
+    library: &Library,
+    known: &Known,
+) -> IndexMap<usize, Vec<Option<Restated>>> {
+    let mut out = IndexMap::new();
+    for step in &thm.steps {
+        let sentences = step.claim.sentences();
+        if !step.just.head.is(Method::Restate) || sentences.len() < 2 {
+            continue;
+        }
+        let each = sentences
+            .iter()
+            .map(|s| {
+                let said = known.read_as_written(s)?;
+                restated_node_at(step, &step.just.refs, &said, known, library)
+                    .map(stated)
+            })
+            .collect();
+        out.insert(step.just.line, each);
     }
     out
 }
@@ -1352,9 +1577,27 @@ pub(super) fn restated_at(
     known: &Known,
     library: &Library,
 ) -> Option<(FirstAt, Option<Meeting>)> {
-    let fact = standard(&known.whole_as_written(said)?, &library.ctx);
+    let written = known.whole_as_written(said)?;
+    restated_node_at(step, refs, &written, known, library)
+}
+
+/// `restated_at` of a restatement read, `written`.
+fn restated_node_at(
+    step: &Step,
+    refs: &[String],
+    written: &Node,
+    known: &Known,
+    library: &Library,
+) -> Option<(FirstAt, Option<Meeting>)> {
+    let fact = standard(written, &library.ctx);
     let at = fact_at(step, refs, None, &fact, known, library)?;
-    let meeting = known.alike_how(&fact, &at.written);
+    // The fact as the requires line writes it met with the line's part as
+    // the page writes it, a define the line cites read out where the two
+    // differ: `a + 1 ≠ 0` meets `0 ≠ e` turned, e read as a + 1.
+    let unfolds = Unfolds {
+        defines: (*known.citing_item(refs, None)).clone(),
+    };
+    let meeting = known.alike_through(written, &at.written, Some(&unfolds));
     Some((at, meeting))
 }
 
@@ -1367,6 +1610,7 @@ pub(super) fn said_once_at(
     step: &Step,
     item: Option<&str>,
     fact: &Node,
+    unfolds: Option<&Unfolds>,
     known: &Known,
     library: &Library,
 ) -> Option<FirstAt> {
@@ -1391,14 +1635,29 @@ pub(super) fn said_once_at(
     // A line in another case of the same "cases" is in no reach of the
     // step, 3.1's m ∈ ℕ of the first case for a step of the second.
     lines.retain(|n| known.in_reach(n, step));
-    fact_at(step, &lines, item, fact, known, library)
+    fact_at_through(step, &lines, item, fact, unfolds, known, library)
 }
 
 /// Whether `said`, read in the standard order, states `fact`.
 pub(super) fn states(said: &Node, fact: &Node, library: &Library) -> bool {
+    states_through(said, fact, None, library)
+}
+
+/// `states`, with a define of `unfolds` read out where the two differ and
+/// one asks for what it names (`matching::Reading`).
+pub(super) fn states_through(
+    said: &Node,
+    fact: &Node,
+    unfolds: Option<&Unfolds>,
+    library: &Library,
+) -> bool {
     let ctx = &library.ctx;
     let none = IndexMap::new();
-    alike(&standard(said, ctx), fact, ctx, &none, &none)
+    let reading = match unfolds {
+        Some(u) => matching::Reading::with(ctx, u),
+        None => matching::Reading::plain(ctx),
+    };
+    alike(&standard(said, ctx), fact, reading, &none, &none)
 }
 
 /// Where `s`, one of the things the line `line` says (`says`, of a line
@@ -1422,7 +1681,8 @@ pub(in crate::checker) fn placed(
     let (sentence, part) = match from {
         SaidFrom::Whole => (None, None),
         SaidFrom::Sentence(k) => (Some(k), None),
-        SaidFrom::Part { sentence, part } => (Some(sentence), Some(part)),
+        SaidFrom::Part { sentence, part }
+        | SaidFrom::PartAtLetter { sentence, part } => (Some(sentence), Some(part)),
         // The equation between two terms of the chain the sentence is.
         SaidFrom::Pair { sentence, from, to } => {
             pair = Some(ChainTerms { from, to });
@@ -1443,12 +1703,17 @@ pub(in crate::checker) fn placed(
         }
         SaidFrom::Implied(_) | SaidFrom::Members(_) => return None,
     };
+    let implying = implied
+        .and_then(|_| says.iter().find(|o| o.from == from && o.implied.is_none()))
+        .map(|o| Box::new(o.written.clone()));
     Some(FirstAt {
         line: line.to_string(),
         sentence,
         part,
+        at_letter: matches!(from, SaidFrom::PartAtLetter { .. }),
         written: s.written.clone(),
         implied,
+        implying,
         pair,
     })
 }
@@ -1466,8 +1731,10 @@ pub(super) fn line_states(
         line: line.to_string(),
         sentence,
         part,
+        at_letter: false,
         written,
         implied: None,
+        implying: None,
         pair: None,
     };
     for &(i, s) in said {
@@ -1513,6 +1780,56 @@ pub(super) fn typed_supplying(item: &str, library: &Library) -> Vec<Supplying> {
         .collect()
 }
 
+/// Each hypothesis of `item` that names a thing of a kind
+/// (`Library::kind_lines`), with the line in scope at `step` that
+/// introduces the citation's value for its letter (`KindSaid::line`): the
+/// last `let` or `obtain` in reach whose names hold it, as a later
+/// introduction stands over an earlier one.
+pub(super) fn kinds_said(
+    step: &Step,
+    item: &str,
+    binding: &Binding,
+    known: &Known,
+    library: &Library,
+) -> Vec<KindSaid> {
+    let scope = known.scope(step);
+    library
+        .kind_lines(item)
+        .into_iter()
+        .map(|kind| {
+            let value = binding
+                .get(kind.letter.as_str())
+                .filter(|v| v.is_name())
+                .map(|v| v.text.to_string());
+            let line = value.and_then(|v| {
+                let lets = scope.iter().filter_map(|(label, stated)| match stated {
+                    super::super::library::Stated::Introduced(i)
+                        if i.names().contains(&v) =>
+                    {
+                        Some(label.clone())
+                    }
+                    _ => None,
+                });
+                let obtains = known
+                    .thm
+                    .steps
+                    .iter()
+                    .filter(|o| o.just.head.is(Method::Obtain) && o.line < step.line)
+                    .filter(|o| o.just.obtained.contains(&v))
+                    .filter_map(|o| o.number.number().map(|n| n.to_string()));
+                lets.chain(obtains)
+                    .filter(|label| known.in_reach(label, step))
+                    .last()
+            });
+            KindSaid {
+                at: kind.at,
+                letter: kind.letter,
+                line,
+            }
+        })
+        .collect()
+}
+
 /// What supplies each hypothesis of the group `taken` takes, in the group's
 /// order (`Cited::supplied`): the fact the search took for it, placed among
 /// the lines `refs` names, or among the step's requires lines the citation
@@ -1520,18 +1837,21 @@ pub(super) fn typed_supplying(item: &str, library: &Library) -> Vec<Supplying> {
 /// the line `below` (`Step::requires_above`). A hypothesis the search took
 /// no fact for, one the citation's values make true, is placed where a line
 /// states it at those values (`binding`) all the same, since a backend that
-/// cannot work it out takes that line.
+/// cannot work it out takes that line. A "there is" no line states whole is
+/// supplied at the witnesses the search gave its letters (`bound`), each
+/// with where its membership stands (`Supplied::witnesses`).
 #[allow(clippy::too_many_arguments)]
 pub(super) fn supplied_at(
     step: &Step,
     refs: &[String],
     item: Option<&str>,
     supplying: Vec<Supplying>,
-    binding: &Binding,
+    values: Values,
     below: Option<usize>,
     known: &Known,
     library: &Library,
 ) -> Vec<Supplied> {
+    let Values { binding, bound } = values;
     let ctx = &library.ctx;
     let suppliers = Suppliers::new(step, refs, item, below, known, library);
     supplying
@@ -1547,19 +1867,424 @@ pub(super) fn supplied_at(
                 Some(f) if !alike(&f, &at_values, ctx, &none, &none) => f,
                 _ => at_values,
             };
-            let by = suppliers.by(&fact);
+            let by = match suppliers.by(&fact) {
+                SuppliedBy::Unstated => {
+                    // A rule's type is held as `terms_unsaid` accepts it: by a
+                    // line saying its term at every point, and where none
+                    // does, by the one membership rule.
+                    let typed_at = substitute_apart(&want, binding, ctx);
+                    if let Some(by) =
+                        rule_said_pointwise(&typed_at, step, known, &suppliers)
+                    {
+                        by
+                    } else if let Some(rule) =
+                        rule_typed(&typed_at, step, known, library, &suppliers)
+                    {
+                        SuppliedBy::Pointwise(rule)
+                    } else {
+                        typed_on_a_set(
+                            &typed_at, step, below, known, library, &suppliers,
+                        )
+                        .unwrap_or(SuppliedBy::Unstated)
+                    }
+                }
+                by => by,
+            };
             // The hypothesis as the citation asks it, a property given read
             // as its body where it is applied (`filled`), as a conclusion's
             // meeting reads it, met with the line as the line writes it.
             let asked = filled(&want, binding, ctx);
             let narrowed = narrowed_of(&asked, &fact, ctx);
+            let met = suppliers.met(&asked, &fact, &by, narrowed.as_ref());
+            let (meeting, met_trees) = match met {
+                Some(met) => (Some(met.meeting), Some(met.trees)),
+                None => (None, None),
+            };
+            let witnesses = match (bound, &meeting) {
+                (Some(bound), None) => {
+                    witnesses_in(&want, &by, binding, bound, &suppliers)
+                }
+                _ => Vec::new(),
+            };
             Supplied {
-                meeting: suppliers.meeting(&asked, &fact, &by, narrowed.as_ref()),
+                meeting,
+                met_trees,
                 narrowed,
                 want,
                 by,
                 at,
+                witnesses,
             }
         })
         .collect()
+}
+
+/// Why a function's type the citation's values give as a rule holds,
+/// `t : {1, …, n + 1} → ℝ` of b ↦ 1/2^(b!): the rule's term in the
+/// codomain at its letter, put in the domain, by the one membership rule
+/// (`rule_term_shown`), from the facts the step reads out, with where the
+/// line stands that puts a set that is no range inside the letter's system
+/// (`Pointwise::within`). None for any other fact, or where the rule does
+/// not show it, as where its term divides by its letter and a line must
+/// say it (`terms_unsaid`).
+fn rule_typed(
+    fact: &Node,
+    step: &Step,
+    known: &Known,
+    library: &Library,
+    suppliers: &Suppliers,
+) -> Option<Pointwise> {
+    let (FUNCTION_TYPE, [rule, domain, codomain]) =
+        (fact.notation(), fact.children.as_slice())
+    else {
+        return None;
+    };
+    if rule.notation() != PROPERTY_OF {
+        return None;
+    }
+    let [term] = rule.children.as_slice() else {
+        return None;
+    };
+    let at = PointOfASet {
+        term,
+        letter: &rule.text,
+        domain,
+        codomain,
+    };
+    // The rule's term from the lines the step cites and its requires lines,
+    // which a backend holds at the step, besides numerals, the letter in its
+    // domain and the types in scope: a fact the checker works out is no
+    // line a backend can name.
+    let lines = cited_line_facts(step, known);
+    let made = rule_term_shown(&at, step, &lines, known, library)?;
+    let within = made.within.map(|inside| SubsetLine {
+        system: inside.system,
+        by: Box::new(suppliers.by(&inside.line)),
+        line: inside.line,
+    });
+    Some(Pointwise {
+        letter: rule.text.to_string(),
+        term: term.clone(),
+        domain: domain.clone(),
+        system: made.system,
+        shown: made.shown,
+        within,
+    })
+}
+
+/// A rule's type `(k ↦ e) : D → E` held by a line the step names saying e
+/// at every point of a set holding D, `for all k ∈ {0, …, m}, C(m, k)·
+/// x^((m + 1) − k)·y^k ∈ ℝ`, as `AskedType::said_pointwise` accepts it for
+/// `terms_unsaid`: the line, and where it stands. None where no line says
+/// it, or the fact is no rule's type.
+fn rule_said_pointwise(
+    fact: &Node,
+    step: &Step,
+    known: &Known,
+    suppliers: &Suppliers,
+) -> Option<SuppliedBy> {
+    let (FUNCTION_TYPE, Some(rule)) = (fact.notation(), fact.children.first()) else {
+        return None;
+    };
+    if rule.notation() != PROPERTY_OF {
+        return None;
+    }
+    let asked = AskedType {
+        asked: fact.clone(),
+        open: BTreeSet::new(),
+        filled: false,
+        rule: None,
+    };
+    let ctx = known.ctx;
+    let line = cited_line_facts(step, known)
+        .into_iter()
+        .find(|f| asked.said_pointwise(f, known, ctx))?;
+    let domain = fact.children.get(1)?;
+    Some(SuppliedBy::DefinedValues {
+        by: Box::new(suppliers.by(&line)),
+        over: dropped_to_domain(&line, domain, ctx),
+        values: line,
+    })
+}
+
+/// The domain a "for all" line is asked over, where the line's set is it
+/// only with identity elements dropped, {0, …, 0 + 1} for a line over
+/// {0, …, 1} (`SuppliedBy::DefinedValues::over`). None where the set is
+/// written as the domain, or is a number system holding it.
+fn dropped_to_domain(line: &Node, domain: &Node, ctx: &Context) -> Option<Node> {
+    let set = line.children.get(1)?;
+    if set.notation() == NUMBER_SYSTEMS {
+        return None;
+    }
+    let none = IndexMap::new();
+    let met = matching::alike_how(set, domain, ctx, &none, &none)?;
+    (!met.identities.is_empty()).then(|| domain.clone())
+}
+
+/// The facts `check_defined_types` reads a citation's define types against,
+/// by the line the citation is on (`below`): the step's read out
+/// (`read_out_parts`); a requires line's parts, read out (`requires_parts`);
+/// a calculation's row read as a step resting on its step's requires lines
+/// (`check_link_reasons`), read out. A define a row does not cite stays a
+/// name there, `q(i)`, where its step, citing it in another row, writes its
+/// rule, `F(2·i)`.
+fn defines_checked_facts(
+    step: &Step,
+    below: Option<usize>,
+    known: &Known,
+    library: &Library,
+) -> Vec<Node> {
+    let Some(line) = below else {
+        return known.read_out_parts(step, library).facts.clone();
+    };
+    if let Some(req) = step.requires.iter().find(|r| r.line == line) {
+        return requires_parts(step, req, &[], known, library, Spelt::ReadOut)
+            .map(|p| p.facts.clone())
+            .unwrap_or_default();
+    }
+    let rows = chain_reasons(&step.just, &known.thm.path);
+    let Some(row) = rows.iter().find(|r| r.line == line) else {
+        return Vec::new();
+    };
+    let Ok(by) = &row.by else {
+        return Vec::new();
+    };
+    let mut as_step = reason_as_step(step, row, by);
+    as_step.requires = step.requires.clone();
+    known.read_out_parts(&as_step, library).facts.clone()
+}
+
+/// A page function's type the citation asks on a set, as the checker
+/// accepts it. Of a function the page does not define: the type its `let`
+/// line declares where that domain holds the asked one
+/// (`declared_domain_holds`), and otherwise a line saying its values there
+/// (`types_unstated`'s `values_said`). Of a define, by
+/// `check_defined_types`' routes: a line typing it (`said`), and otherwise a
+/// line saying its values (`values_said`). Each over the facts the check
+/// reads (`defines_checked_facts`). None for any other fact, or where none
+/// of these gives it.
+fn typed_on_a_set(
+    fact: &Node,
+    step: &Step,
+    below: Option<usize>,
+    known: &Known,
+    library: &Library,
+    suppliers: &Suppliers,
+) -> Option<SuppliedBy> {
+    let (FUNCTION_TYPE, [function, ..]) = (fact.notation(), fact.children.as_slice())
+    else {
+        return None;
+    };
+    let defined = defined_functions(&proof::in_scope(known.thm, known.env.scopes))
+        .iter()
+        .any(|d| d.name == function.text.as_str());
+    let facts = defines_checked_facts(step, below, known, library);
+    if !defined {
+        let declared: Vec<Node> = super::super::library::typed_in_scope(known, step)
+            .into_iter()
+            .filter(|d| d.children.first().is_some_and(|g| g.text == function.text))
+            .collect();
+        if declared_holds(fact, &declared, known) {
+            return declared_on_a_part(fact, declared, known, suppliers);
+        }
+    } else {
+        let said: Vec<Node> = facts
+            .iter()
+            .filter(|f| {
+                TYPING.contains(&f.notation())
+                    && f.children.first().is_some_and(|g| g.text == function.text)
+            })
+            .cloned()
+            .collect();
+        if !said.is_empty() {
+            return declared_on_a_part(fact, said, known, suppliers);
+        }
+    }
+    let values = values_fact(fact, &facts, library)?;
+    match suppliers.by(values) {
+        SuppliedBy::Unstated => None,
+        by => Some(SuppliedBy::DefinedValues {
+            over: fact
+                .children
+                .get(1)
+                .and_then(|domain| dropped_to_domain(values, domain, &library.ctx)),
+            values: values.clone(),
+            by: Box::new(by),
+        }),
+    }
+}
+
+/// Whether the types a function's `let` lines declare, `declared`, hold the
+/// domain the citation asks, as `declared_domain_holds` reads it: there is
+/// one, and each is on the same set or on a number system the asked range or
+/// system lies inside.
+fn declared_holds(fact: &Node, declared: &[Node], known: &Known) -> bool {
+    let [_, domain, _] = fact.children.as_slice() else {
+        return false;
+    };
+    let inside = match domain.notation() {
+        INTEGER_RANGE => citing::range_system(domain),
+        NUMBER_SYSTEMS => System::of_sign(&domain.text),
+        _ => None,
+    };
+    !declared.is_empty()
+        && declared.iter().all(|d| {
+            let own = &d.children[1];
+            known.alike(own, domain)
+                || system_named(own)
+                    .zip(inside)
+                    .is_some_and(|(own, asked)| asked.within(own))
+        })
+}
+
+/// A page function's type the citation asks on a part of the domain one of
+/// `types` gives it, `B : {1, …, p} → ℝ` of `B : ℕ → ℝ`: the type whose
+/// domain holds the asked one, as `declared_domain_holds` reads it, a range
+/// or a number system inside the declared system, its codomain the same or
+/// inside the declared one, with where it stands (`Suppliers::by`). None
+/// for any other fact, or where no such type holds it or nothing places
+/// one.
+fn declared_on_a_part(
+    fact: &Node,
+    types: Vec<Node>,
+    known: &Known,
+    suppliers: &Suppliers,
+) -> Option<SuppliedBy> {
+    let (FUNCTION_TYPE, [function, domain, codomain]) =
+        (fact.notation(), fact.children.as_slice())
+    else {
+        return None;
+    };
+    if !function.is_name() {
+        return None;
+    }
+    let inside = match domain.notation() {
+        INTEGER_RANGE => citing::range_system(domain),
+        NUMBER_SYSTEMS => System::of_sign(&domain.text),
+        _ => None,
+    }?;
+    let holds = |own: &Node, asked: &Node| {
+        known.alike(own, asked)
+            || system_named(own)
+                .zip(system_named(asked))
+                .is_some_and(|(own, asked)| asked.within(own))
+    };
+    types
+        .into_iter()
+        .filter(|d| d.children.first().is_some_and(|f| f.text == function.text))
+        .find_map(|declared| {
+            let [_, own_domain, own_codomain] = declared.children.as_slice() else {
+                return None;
+            };
+            let part = system_named(own_domain).is_some_and(|own| inside.within(own))
+                && !known.alike(own_domain, domain);
+            if !part || !holds(own_codomain, codomain) {
+                return None;
+            }
+            let typed = match suppliers.by(&declared) {
+                SuppliedBy::Unstated => return None,
+                by => by,
+            };
+            Some(SuppliedBy::OnAPart {
+                narrowed: Narrowed {
+                    from: own_domain.clone(),
+                    to: domain.clone(),
+                },
+                declared: declared.clone(),
+                typed: Box::new(typed),
+            })
+        })
+}
+
+/// What the lines a step cites write, the step's and its requires lines',
+/// and the requires lines themselves, as written: the facts a backend holds
+/// at the step (`library::sums_said_once` reads the same). A rule's term is
+/// judged from these, by the check and the record alike (`terms_unsaid`,
+/// `rule_typed`).
+pub(super) fn cited_line_facts(step: &Step, known: &Known) -> Vec<Node> {
+    let scope = known.scope(step);
+    let mut out: Vec<Node> = step
+        .requires
+        .iter()
+        .flat_map(|r| r.fact.sentences())
+        .filter_map(|s| known.read_as_written(&s))
+        .collect();
+    let refs = step
+        .just
+        .refs
+        .iter()
+        .chain(step.requires.iter().flat_map(|r| r.refs()));
+    for r in refs {
+        if let Some(stated) = scope.get(r) {
+            out.extend(known.writes(stated, &known.citing_step(step)));
+        }
+    }
+    out
+}
+
+/// The values a citation supplies a hypothesis at, where it is a "there
+/// is": what goes in `supplied_at`, the citation's values and, where a
+/// "there is" was supplied, the witnesses (`Taken::bound`).
+pub(super) struct Values<'b> {
+    pub(super) binding: &'b Binding,
+    /// The value the search gave each letter a hypothesis's "there is"
+    /// binds; None where nothing supplied is a "there is" of the item's.
+    pub(super) bound: Option<&'b Binding>,
+}
+
+/// Each letter of `want`'s "there is", outermost first, with its witness
+/// in `bound` and where the witness's membership of the domain at the
+/// values stands (`Supplied::witnesses`); empty for any other fact, or
+/// where a letter has no witness. A "there is" with no body, "there is s ∈
+/// S", has for its witness the member the line that supplies it, `by`,
+/// says is in S, `a ∈ S`.
+fn witnesses_in(
+    want: &Node,
+    by: &SuppliedBy,
+    binding: &Binding,
+    bound: &Binding,
+    suppliers: &Suppliers,
+) -> Vec<WitnessIn> {
+    let library = suppliers.library;
+    let ctx = &library.ctx;
+    let mut at = binding.clone();
+    let mut body = Some(want);
+    let mut out = Vec::new();
+    while let Some(node) = body.filter(|n| library.exists.contains(&n.notation())) {
+        let (letter, domain, inner) = match node.children.as_slice() {
+            [letter, domain, inner] => (letter, domain, Some(inner)),
+            [letter, domain] => (letter, domain, None),
+            _ => break,
+        };
+        let stated_member = || match by {
+            SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at) if inner.is_none() => {
+                match (at.written.notation(), at.written.children.as_slice()) {
+                    (MEMBERSHIP, [member, _]) => Some(member.clone()),
+                    _ => None,
+                }
+            }
+            _ => None,
+        };
+        // A bodiless "there is" takes the member its line states: the
+        // search's `bound` also holds what a conclusion's own binder of the
+        // same letter met, the s of "for all s ∈ S".
+        let Some(value) = stated_member().or_else(|| bound.get(&letter.text).cloned())
+        else {
+            return Vec::new();
+        };
+        let domain = substitute_apart(domain, &at, ctx);
+        let member = standard(
+            &bound_in(Bound::Member, &value, &domain, library.env.g),
+            ctx,
+        );
+        out.push(WitnessIn {
+            letter: letter.text.to_string(),
+            member: suppliers.by(&member),
+            said: member,
+            value: value.clone(),
+        });
+        at.insert(letter.text, value);
+        body = inner;
+    }
+    out
 }

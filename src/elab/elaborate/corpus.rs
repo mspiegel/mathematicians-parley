@@ -1,15 +1,16 @@
 //! Citing a theorem the corpus proves.
 
 use std::collections::VecDeque;
-use std::iter;
+use std::{iter, slice};
 
 use super::cited_items::ShownPart;
 use super::unfolds::{PlacedTrees, RecordedSupply};
 use super::*;
-use crate::checker::record::{Facing, Supplied};
+use crate::checker::record::{Facing, First, Supplied};
 use crate::citing::Way as Read;
 use crate::corpus::records::LemmaReading;
 use crate::corpus::Hypothesis;
+use crate::elab::provenance::MEMBERSHIP as SAID_ONCE;
 use crate::matching::{Meeting, Tree};
 use crate::notations::{EQUALITY, FOR_ALL, THERE_IS, TIMES};
 use crate::sorts;
@@ -26,6 +27,7 @@ impl<'a> Elaborator<'a> {
     fn hypothesis_supplied(
         &mut self,
         step: &Step,
+        at: usize,
         h: &Hypothesis,
         path: &str,
         entry: Option<&Supplied>,
@@ -48,7 +50,8 @@ impl<'a> Elaborator<'a> {
             )
         );
         if kind_only {
-            return self.own_hypothesis(step, one, scope, known);
+            let line = self.kind_line(step, at)?;
+            return self.own_hypothesis(step, line, form.as_ref(), one, scope, known);
         }
         let Some(entry) = entry else {
             return Err(self.unreached(
@@ -92,40 +95,176 @@ impl<'a> Elaborator<'a> {
         let Some(own) = own else {
             return Ok(given);
         };
-        let left = self.own_hypothesis(step, &own, scope, known)?;
+        // A function's type is written on the line the record names for the
+        // part beside it, `f : S → S is one-to-one`, or the `let` saying
+        // `f : ℕ → ℤ be one-to-one and onto`; a ∉ X's sethood is the kind
+        // the line introducing a says.
+        let line = match form {
+            Some(Form::FunctionBeing { .. }) => match &entry.by {
+                SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at) => {
+                    Some(at.line.clone())
+                }
+                _ => None,
+            },
+            _ => self.kind_line(step, at)?,
+        };
+        let left =
+            self.own_hypothesis(step, line, form.as_ref(), &own, scope, known)?;
         Ok(pf!(self.b; scope, own, recorded, left, given, "jca"))
     }
 
-    /// ( scope -> one ) for what only set.mm asks of a cited theorem's
-    /// hypothesis, which no page line writes: that a point is a complex
-    /// number, a class a set, a structure a group, and a function's type a
-    /// line keeps apart from its claim. Said once where the page lets the
-    /// letter, held among the step's facts, or built from the term's
-    /// structure (`settle_or_bare`).
+    /// The line the checker recorded as introducing the value of the cited
+    /// item's hypothesis `at`, which names a thing of a kind (`Cited::kinds`);
+    /// None where no line introduces it, ℕ or {1, …, m}.
+    fn kind_line(&self, step: &Step, at: usize) -> Checked<Option<String>> {
+        let Some(cited) = self.citation_read(step) else {
+            return Err(self.unreached(
+                step.line,
+                "the checker recorded no reading of this citation",
+            ));
+        };
+        Ok(cited
+            .kinds
+            .iter()
+            .find(|k| k.at.line == at)
+            .and_then(|k| k.line.clone()))
+    }
+
+    /// ( scope -> one ) for a fact a cited item's `let` asks that the checker
+    /// records no supplier for (`Library::kind_lines`): what a kind form
+    /// says, a point in ℂ, a class a set, a structure a group, and the left
+    /// part of what `a ∉ X` and `let f : A → B be one-to-one` say. From
+    /// `line`, where the record places it: a point's `let` says its
+    /// membership once; the rest is built from the value's shape
+    /// (`settle_or_bare`), offered only what rests on the sorts, that line,
+    /// and what is said once, and is said once itself.
     fn own_hypothesis(
         &mut self,
         step: &Step,
+        line: Option<String>,
+        form: Option<&Form>,
         one: &Rpn,
         scope: &Rpn,
         known: &Facts,
     ) -> Checked<Proof> {
-        if let Built(p) = self.said_once_proof(&self.to_term(one), scope, known)? {
-            return Ok(p);
+        let made = match (form, line) {
+            // A point's membership of ℂ is its `let`'s own, said once.
+            (Some(Form::Point(_)), Some(_)) => {
+                let member = self.to_term(one);
+                let said = self.rpn(&member.children()[0]);
+                let letter = self
+                    .names
+                    .iter()
+                    .find(|(_, kernel)| **kernel == said)
+                    .map(|(name, _)| name.clone());
+                match letter {
+                    Some(letter) => {
+                        self.introduced_held(&said, &letter, &t!("cc"), scope, known)?
+                    }
+                    None => None,
+                }
+            }
+            // Built from the value's shape, offered what rests on the sorts,
+            // the letters' kinds any step may rest on (a `let`'s sethood
+            // among them, `let_sethood`), and on the line the record names:
+            // what it says and its own sort. X ⊆ A's letter is a set as each
+            // variable is, A ∖ B as its parts are, a group's carrier as each
+            // function's value is.
+            (_, line) => {
+                // Each claim the line gave, with its own proof at the step's
+                // scope, which the step rests on unnamed (`said_by_line`);
+                // and the facts below.
+                let said = Facts::new();
+                if let Some(line) = &line {
+                    for (claim, proof) in self.said_by_line(known, line) {
+                        self.know(&said, claim, proof);
+                    }
+                }
+                let own: Vec<String> = match &line {
+                    Some(line) => vec![line.clone(), format!("{line}∈")],
+                    None => Vec::new(),
+                };
+                // A fact said once, a define's type or a letter's
+                // membership (`membership@`), is one too: every step rests on
+                // it unnamed (`rests_on_named`).
+                for (fact, proof) in known.entries() {
+                    let kept = proof.origin.iter().all(|o| {
+                        self.sorts.contains(o)
+                            || own.contains(o)
+                            || o.starts_with(SAID_ONCE)
+                    });
+                    if kept {
+                        self.know(&said, fact, proof);
+                    }
+                }
+                // A function's type the named line writes with more said of
+                // the function, f : ℕ → ℚ of `f : ℕ → ℚ is one-to-one`.
+                let typed = match &line {
+                    Some(line) => self.type_of_line(line, one, scope, &said)?,
+                    None => None,
+                };
+                let made = match typed {
+                    Some(p) => Some(p),
+                    None => self
+                        .settle_or_bare(&self.to_term(one), scope, &said)?
+                        .built(),
+                };
+                // The kind a `let` gives is said once, as a letter's
+                // membership is (`READERS.md`): a step citing an item that
+                // asks it rests on it without naming the line.
+                match &line {
+                    Some(line) => {
+                        let said_once = format!("{SAID_ONCE}{line}");
+                        made.map(|p| self.seal(p, &said_once))
+                    }
+                    None => made,
+                }
+            }
+        };
+        match made {
+            Some(p) => Ok(p),
+            None => Err(self.nothing_supplies(step, one)),
         }
-        if let Some(p) = self.held(known, one, scope)? {
-            return Ok(p);
+    }
+
+    /// ( scope -> one ) for a function's type `one`, F : A --> B, where a
+    /// sentence of `line` writes it with more said of F, `F : A → B is
+    /// one-to-one` (`typed_from`). None where no sentence of the line does.
+    fn type_of_line(
+        &mut self,
+        line: &str,
+        one: &Rpn,
+        scope: &Rpn,
+        said: &Facts,
+    ) -> Checked<Option<Proof>> {
+        if self.to_term(one).label() != Some("wf") {
+            return Ok(None);
         }
-        match self.settle_or_bare(&self.to_term(one), scope, known, None, None)? {
-            Built(p) => Ok(p),
-            Declined(_) => Err(self.defect(
-                step.line,
-                format!(
-                    "nothing supplies {}, which {} assumes",
-                    self.render(one),
-                    step.just.head
-                ),
-            )),
+        for node in self.line_sentences(line, &self.lines.clone()) {
+            let claim = self.term(&node)?;
+            let Some(held) = self.held(said, &claim, scope)? else {
+                continue;
+            };
+            if let Some((typed, p)) = self.typed_from(&node, &claim, held, scope) {
+                if typed == *one {
+                    return Ok(Some(p));
+                }
+            }
         }
+        Ok(None)
+    }
+
+    /// The defect where what the record names does not give `one`, which
+    /// the step's cited item assumes.
+    fn nothing_supplies(&self, step: &Step, one: &Rpn) -> Problem {
+        self.defect(
+            step.line,
+            format!(
+                "nothing supplies {}, which {} assumes",
+                self.render(one),
+                step.just.head
+            ),
+        )
     }
 
     /// Apply a theorem this corpus proves, as this elaborator states it: its
@@ -399,7 +538,7 @@ impl<'a> Elaborator<'a> {
                 "the checker recorded no reading of this citation",
             ));
         };
-        let values = cited.values_as_written();
+        let values = cited.binding_with_written();
         for (i, (one, h)) in wanted.iter().zip(&other.hypotheses).enumerate() {
             let entry = cited
                 .supplied
@@ -407,6 +546,7 @@ impl<'a> Elaborator<'a> {
                 .find(|s| s.at.is_some_and(|a| a.line == i));
             let proof = self.hypothesis_supplied(
                 step,
+                i,
                 h,
                 &other.path,
                 entry,
@@ -571,40 +711,32 @@ impl<'a> Elaborator<'a> {
             return Ok((first.wanted, first.whole));
         }
         let second = again(self, &apart)?;
-        let held: BTreeSet<String> = second
-            .given
-            .iter()
-            .filter(|g| apart.contains(&g.name))
-            .flat_map(|g| spelt_in(self, &g.term))
-            .collect();
-        let moving: Vec<Symbol> = bound_in(self, &second)
-            .intersection(&held)
-            .map(|v| Symbol::of(v))
-            .collect();
+        // Each value read again as a class of its own, and put in for it
+        // apart from the theorem's bound letters (`put_apart`).
+        let mut values = Binding::new();
+        for g in second.given.iter().filter(|g| apart.contains(&g.name)) {
+            if let Some(class) = self.to_term(&g.class).variable_symbol() {
+                values.insert(class, self.to_term(&g.term));
+            }
+        }
         let terms: Vec<Term> = second
             .wanted
             .iter()
             .chain(iter::once(&second.whole))
-            .chain(second.given.iter().map(|g| &g.term))
             .map(|t| self.to_term(t))
             .collect();
-        let refs: Vec<&Term> = terms.iter().collect();
-        let Some(mut binding) = self.unheld_for(moving, &refs) else {
+        let Some(mut put) = self.put_apart(&terms, &values, &BTreeSet::new()) else {
             return Err(self.defect(
                 self.at,
                 "no letter is left to move the cited theorem's bound letters apart from what the citation gives it",
             ));
         };
-        for g in second.given.iter().filter(|g| apart.contains(&g.name)) {
-            if let Some(class) = self.to_term(&g.class).variable_symbol() {
-                binding.insert(class, self.to_term(&g.term));
-            }
+        let whole = put.pop().map(|t| self.rpn(&t));
+        let wanted = put.iter().map(|t| self.rpn(t)).collect();
+        match whole {
+            Some(whole) => Ok((wanted, whole)),
+            None => Err(self.defect(self.at, "a cited theorem read with no statement")),
         }
-        let put = |me: &Self, t: &Rpn| me.rpn(&me.to_term(t).substitute(&binding));
-        Ok((
-            second.wanted.iter().map(|t| put(self, t)).collect(),
-            put(self, &second.whole),
-        ))
     }
 
     /// ( scope -> term ) from the cited theorem's statement `whole`, of
@@ -643,16 +775,22 @@ impl<'a> Elaborator<'a> {
                     "the checker obtains from a sentence the cited theorem does not have",
                 ));
             };
+            // What is wanted is the sentence over the letters the step
+            // obtains, with the defines the checker read out of it named, so
+            // the two meet as the parts did but for any turn: a claimed part
+            // the record met turned is carried to as the obtained line is
+            // laid down (`obtained_line`).
             let renamed = Meeting {
-                renamed: true,
-                ..Meeting::default()
+                turned: false,
+                turns: Vec::new(),
+                ..self.obtained_meeting(step)
             };
             return match self.met_as(
                 &there,
                 shown,
                 term,
                 &renamed,
-                Tree::First,
+                Tree::Second,
                 scope,
                 facts,
             )? {
@@ -668,18 +806,20 @@ impl<'a> Elaborator<'a> {
             };
         }
         let mut readings = Vec::new();
-        for concluded in &cited.concluded {
+        for (k, concluded) in cited.concluded.iter().enumerate() {
             let Some((sentence, shown)) = said.get(concluded.sentence).cloned() else {
                 return Err(self.unreached(
                     step.line,
                     "the checker concluded a sentence the cited theorem does not have",
                 ));
             };
+            let firsts = cited.firsts.get(k).map_or(&[][..], Vec::as_slice);
             readings.push(self.read_way(
                 step,
                 &sentence,
                 shown,
                 concluded.way,
+                firsts,
                 scope,
                 facts,
             )?);
@@ -750,14 +890,15 @@ impl<'a> Elaborator<'a> {
                     "the checker recorded no meeting of the reading with the claim",
                 ));
             };
-            // Identity elements the record drops are dropped where it
-            // places them, in the two trees it met (`Cited::met_trees`),
-            // as the item writes its sentence (`carried_at_places`).
-            if !met.identities.is_empty() {
+            // Identity elements the record drops, and defines it reads out,
+            // are dropped and read out where it places them, in the two
+            // trees it met (`Cited::met_trees`), as the item writes its
+            // sentence (`carried_at_places`).
+            if !met.identities.is_empty() || !met.unfolded.is_empty() {
                 let Some(trees) = cited.met_trees.get(k).cloned().flatten() else {
                     return Err(self.unreached(
                         step.line,
-                        "the checker recorded no trees for a meeting it placed identities in",
+                        "the checker recorded no trees for a meeting it placed identities or read-outs in",
                     ));
                 };
                 let placed = PlacedTrees {
@@ -772,7 +913,7 @@ impl<'a> Elaborator<'a> {
                     return Err(self.defect(
                         step.line,
                         format!(
-                            "{} gives {}, and the checker read it as the claim's {} with identity elements dropped",
+                            "{} gives {}, and the checker read it as the claim's {} with identity elements dropped or defines read out",
                             step.just.head,
                             self.render(&part),
                             self.render(&piece)
@@ -796,6 +937,28 @@ impl<'a> Elaborator<'a> {
                     (turned, pf!(self.b; scope, left, right, shown, flip))
                 }
                 _ => (part, shown),
+            };
+            // The turn the facing records is the meeting's, made already.
+            let met = match cited.facings.get(k).copied().flatten() {
+                Some(Facing::Turned) => Meeting {
+                    turned: false,
+                    ..met
+                },
+                _ => met,
+            };
+            // Spelt back to the page first, as the item's record says set.mm
+            // writes it (`metamath-reads`).
+            let spelt = self.lemma_reading(cited);
+            let (part, shown) = match self.spelt_back(
+                &part,
+                shown.clone(),
+                &piece,
+                spelt,
+                scope,
+                &held,
+            )? {
+                Some(back) => back,
+                None => (part, shown),
             };
             match self.met_as(&part, shown, &piece, &met, Tree::First, scope, &held)? {
                 Some(proof) => proved.push(ShownPart { want: piece, proof }),
@@ -883,7 +1046,7 @@ impl<'a> Elaborator<'a> {
             };
             node = part;
         }
-        let binding: NodeBinding = cited.values_as_written().into_iter().collect();
+        let binding: NodeBinding = cited.binding_with_written().into_iter().collect();
         node = filled(&node, &binding, &library.ctx);
         if let Some(w) = within {
             let Some(part) = citing::conjuncts(&node, &library).get(w).cloned() else {
@@ -896,7 +1059,7 @@ impl<'a> Elaborator<'a> {
 
     /// Sentence `sentence` of the cited item, counted across its groups,
     /// read `way` (`citing::readings`), in the item's letters.
-    fn reading_node(
+    pub(in crate::elab) fn reading_node(
         &mut self,
         step: &Step,
         cited: &Cited,
@@ -964,7 +1127,7 @@ impl<'a> Elaborator<'a> {
             node = factors_swapped(&node);
         }
         let library = self.item_library();
-        let binding: NodeBinding = cited.values_as_written().into_iter().collect();
+        let binding: NodeBinding = cited.binding_with_written().into_iter().collect();
         let filled = filled(&node, &binding, &library.ctx);
         self.read_apart(step, &filled)
     }
@@ -981,14 +1144,31 @@ impl<'a> Elaborator<'a> {
         step: &Step,
         filled: &Node,
     ) -> Checked<Term> {
+        let mut read = self.read_apart_together(step, slice::from_ref(filled))?;
+        match read.pop() {
+            Some(term) => Ok(term),
+            None => Err(self.defect(step.line, "no tree to read the item by")),
+        }
+    }
+
+    /// `trees` read as terms as `read_apart` reads one, each letter that one
+    /// of them binds and a name of the proof holds given one letter nothing
+    /// holds, the same in all of them: the two trees a meeting is of spell
+    /// a define's bound letter alike once it is read out in each.
+    pub(in crate::elab) fn read_apart_together(
+        &mut self,
+        step: &Step,
+        trees: &[Node],
+    ) -> Checked<Vec<Term>> {
         let held = self.names_held();
-        let mut bound = Vec::new();
-        let mut rest = vec![filled.clone()];
+        let mut bound: Vec<Symbol> = Vec::new();
+        let mut rest: Vec<Node> = trees.to_vec();
         while let Some(node) = rest.pop() {
             if let Some(at) = self.binders.get(&node.notation()).cloned() {
                 for at in at {
                     let letter = &node.children[at];
                     if letter.is_name()
+                        && !bound.contains(&letter.text)
                         && held.contains(&self.binder_var(&letter.text)?)
                     {
                         bound.push(letter.text);
@@ -1005,9 +1185,9 @@ impl<'a> Elaborator<'a> {
             self.bound_as
                 .insert(name.to_string(), self.rpn(letter).to_string());
         }
-        let read = self.term(filled);
+        let read: Checked<Vec<Rpn>> = trees.iter().map(|t| self.term(t)).collect();
         self.bound_as = kept;
-        Ok(self.to_term(&read?))
+        Ok(read?.iter().map(|r| self.to_term(r)).collect())
     }
 
     /// The part of the "and" `whole` that is `target` up to the letters each
@@ -1065,7 +1245,7 @@ impl<'a> Elaborator<'a> {
     /// Each of the `count` sentences `whole` joins by "and", left to right,
     /// with its proof under `scope` from `proof` of the whole (`claim_of`
     /// joins them so).
-    fn sentences_proved(
+    pub(in crate::elab) fn sentences_proved(
         &mut self,
         whole: &Rpn,
         proof: Proof,
@@ -1111,14 +1291,17 @@ impl<'a> Elaborator<'a> {
 
     /// A cited sentence read the way the checker recorded (`Way`): as it
     /// stands; "A ↔ B" or "if A then B" with A, giving B; or "A ↔ B" with
-    /// B, giving A; the A or B from where the checker recorded it stands
-    /// (`Cited::firsts`).
+    /// B, giving A; the A or B from where the checker recorded its parts
+    /// stand, `firsts` the reading's own (`Cited::firsts`), joined as
+    /// `SuppliedBy::Parts` joins them.
+    #[allow(clippy::too_many_arguments)]
     fn read_way(
         &mut self,
         step: &Step,
         sentence: &Rpn,
         shown: Proof,
         way: Read,
+        firsts: &[First],
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<(Rpn, Proof)> {
@@ -1138,21 +1321,9 @@ impl<'a> Elaborator<'a> {
             Read::Backward => (b.clone(), a.clone()),
             _ => (a.clone(), b.clone()),
         };
-        // The premise is the fact the checker read the reading from, where
-        // it recorded it stands (`Cited::firsts`).
-        let firsts = self
-            .citation_read(step)
-            .map(|c| c.firsts.clone())
-            .unwrap_or_default();
-        let mut found = None;
-        for by in &firsts {
-            if let Some(p) =
-                self.supplied_proof(step, by, None, &given, scope, facts)?
-            {
-                found = Some(p);
-                break;
-            }
-        }
+        // The premise is the fact the checker read the reading from, each of
+        // its parts where the record says it stands (`firsts_proof`).
+        let found = self.firsts_proof(step, firsts, &given, scope, facts)?;
         let Some(held) = found else {
             return Err(self.defect(
                 step.line,

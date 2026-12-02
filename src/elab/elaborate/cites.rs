@@ -2,9 +2,65 @@
 
 use super::*;
 use crate::corpus::records::{LemmaReading, Side};
+use crate::corpus::Ask;
+use crate::elab::matcher::{ItemFact, ItemHypotheses};
 use crate::formula::{page, Sort};
 use crate::matching;
 use crate::notations::PROPERTY_OF;
+
+/// The item's hypotheses as a citation reads them, and the record's entries
+/// for a lemma, which `hypotheses_met` pairs.
+struct EntriesRead<'r> {
+    /// What the record says each hypothesis the lemma asks stands for.
+    entries: &'r [Ask],
+    /// Each hypothesis the step supplies, by label, at the citation's
+    /// values.
+    said: &'r [(String, Term)],
+}
+
+/// `binding` with what the lemma's ask `ask` takes from the item's
+/// hypotheses, by the record's entries from `next` on (`metamath-hypotheses`):
+/// the whole from the one item hypothesis the next entry names, however many
+/// facts set.mm writes it as, `gbetne0`'s "R is between S and T"; otherwise
+/// an "and" part by part, `fco`'s g's type and f's. A part whose entry is
+/// set.mm's own (`none`), the sentence's premise, several items joined, or a
+/// hypothesis the step supplies no fact for, takes no letter. None where an
+/// item hypothesis the entry names is not what the lemma asks.
+fn hypotheses_met(
+    ask: &Term,
+    read: &EntriesRead<'_>,
+    next: &mut usize,
+    binding: &Binding,
+    variables: &Vars,
+) -> Option<Binding> {
+    let said = match read.entries.get(*next) {
+        Some(Ask::Items(labels)) => match labels.as_slice() {
+            [label] => read.said.iter().find(|(l, _)| l == label).map(|(_, s)| s),
+            _ => None,
+        },
+        _ => None,
+    };
+    if let Some(filled) = said.and_then(|s| fit(ask, s, binding, variables)) {
+        *next += 1;
+        return Some(filled);
+    }
+    if matches!(ask.label(), Some("wa" | "w3a")) {
+        let mut binding = binding.clone();
+        for part in ask.children() {
+            binding = hypotheses_met(part, read, next, &binding, variables)?;
+        }
+        return Some(binding);
+    }
+    match (read.entries.get(*next), said) {
+        // Past the entries: the other side of the sentence's ↔.
+        (None, _) => Some(binding.clone()),
+        (Some(_), Some(_)) => None,
+        (Some(_), None) => {
+            *next += 1;
+            Some(binding.clone())
+        }
+    }
+}
 
 impl<'a> Elaborator<'a> {
     /// An existence claim shown by naming something that answers it: the
@@ -172,16 +228,15 @@ impl<'a> Elaborator<'a> {
     }
 
     /// A definition used the other way: its right side, an existence claim
-    /// with as many witnesses as it quantifies over, is proved from the lines
-    /// the step names as `exhibit` proves one (`witnessed`), and the
-    /// definition folds it into the claim.
+    /// with as many witnesses as it quantifies over, is shown at the
+    /// witnesses the checker recorded it unfolded at (`folded_at_witness`),
+    /// and the definition folds it into the claim.
     pub(super) fn conclude(
         &mut self,
         step: &Step,
         term: &Rpn,
         scope: &Rpn,
         facts: &Facts,
-        lines: &Lines,
     ) -> Checked<Route<Proof>> {
         let head = step.just.head.to_string();
         // The values are read in the proof's names, before any letter of
@@ -290,9 +345,8 @@ impl<'a> Elaborator<'a> {
             self.rpn(&whole.children()[2]),
         );
         let supplied = self.supplied(Some(step), scope, facts)?;
-        let p_ex = take!(
-            self.folded_at_witness(step, &whole, flipped, scope, &supplied, lines)?
-        );
+        let p_ex =
+            take!(self.folded_at_witness(step, &whole, flipped, scope, &supplied)?);
         let (made, _) = take!(self.unfolding(
             step,
             &lemma,
@@ -378,12 +432,16 @@ impl<'a> Elaborator<'a> {
         let facts = &self.with_defined_types(step, item, scope, facts)?;
         // The facts the checker recorded as supplying the item's hypotheses,
         // which discharge the lemma's antecedents that are those hypotheses.
-        let given = self.recorded_hypotheses(step, scope, facts)?;
+        let recorded = self.recorded_hypotheses(step, scope, facts)?;
+        let items =
+            self.item_hypotheses(step, item, &labels, recorded.items, scope, facts)?;
+        let given = recorded.facts;
         // The facts carried to the hypotheses are the step's own, which a
         // lemma asking one under its own context, `( ph /\ k e. A ) -> B = C`
         // of a sum's term, settles from as from a line.
         let facts = &facts.with(&given);
         let kept = self.hypotheses_given.replace(given);
+        let kept_items = self.item_facts.replace(items);
         // The claim as the record reads it, and where the record names a
         // witness the item's lemmas build together, as they build it.
         let found = match self.recorded_library(step, term, scope, facts, item, &seed) {
@@ -392,6 +450,7 @@ impl<'a> Elaborator<'a> {
             Err(e) => Err(e),
         };
         self.hypotheses_given = kept;
+        self.item_facts = kept_items;
         match found? {
             Built(p) => Ok(Built(p)),
             Declined(d) => Err(self.defect(
@@ -558,7 +617,7 @@ impl<'a> Elaborator<'a> {
         // in the item's letters; `claim_from_readings` carries the readings
         // to the claim as the record's meetings say they meet.
         let mut readings = Vec::new();
-        for concluded in &cited.concluded {
+        for (k, concluded) in cited.concluded.iter().enumerate() {
             let Some(paired) = paired.get(concluded.sentence) else {
                 return Err(self.unreached(
                     step.line,
@@ -569,6 +628,7 @@ impl<'a> Elaborator<'a> {
                 return Ok(None);
             }
             let side = self.side_of(step, concluded.way, paired.reading)?;
+            self.premise_given(step, &cited, k, scope, facts)?;
             let instance = self.sentence_read(
                 step,
                 &cited,
@@ -605,6 +665,122 @@ impl<'a> Elaborator<'a> {
         }
         self.claim_from_readings(step, term, &cited, readings, scope, facts)
             .map(Some)
+    }
+
+    /// For the `k`th concluded sentence read through its `↔` or "if", the
+    /// side it is read from, proved from where the checker recorded its
+    /// parts stand (`firsts_proof`), and given to the lemma as a recorded
+    /// hypothesis is (`hypotheses_given`). Nothing for a sentence read as
+    /// written.
+    fn premise_given(
+        &mut self,
+        step: &Step,
+        cited: &Cited,
+        k: usize,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<()> {
+        let concluded = &cited.concluded[k];
+        if concluded.way == citing::Way::AsWritten {
+            return Ok(());
+        }
+        let firsts = cited.firsts.get(k).map_or(&[][..], Vec::as_slice);
+        let whole = self.sentence_read(
+            step,
+            cited,
+            concluded.sentence,
+            citing::Way::AsWritten,
+            LemmaReading::default(),
+        )?;
+        let [a, b] = whole.children() else {
+            return Err(self.unreached(
+                step.line,
+                "the checker read a sentence through, which is no ↔ or if",
+            ));
+        };
+        let premise = match concluded.way {
+            citing::Way::Backward => self.rpn(b),
+            _ => self.rpn(a),
+        };
+        // The step's requires lines, each proved with the ones above it, as
+        // a recorded hypothesis is carried from them (`recorded_hypotheses`).
+        let facts = &facts.with(&self.supplied(Some(step), scope, facts)?);
+        let Some(proof) = self.firsts_proof(step, firsts, &premise, scope, facts)?
+        else {
+            return Err(self.defect(
+                step.line,
+                format!(
+                    "{} gives what step {} claims where {} holds, and the line the checker read that from does not give it",
+                    step.just.head,
+                    step.number,
+                    self.render(&premise)
+                ),
+            ));
+        };
+        let given = self.hypotheses_given.get_or_insert_with(Facts::new);
+        let given = given.clone();
+        self.know(&given, premise, proof);
+        Ok(())
+    }
+
+    /// ( scope -> goal ) for an obtain citing a record: the sentence the
+    /// checker obtains from (`Cited::obtained`), taken whole, proved by the
+    /// lemma the record pairs it with (`sentence_lemmas`) at the side and
+    /// the part its `metamath-reads` names (`lemma_instance`), as a citation
+    /// proves a sentence it concludes. None where the record names a witness
+    /// the item's lemmas build together (`by_lemmas`).
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn obtained_library(
+        &mut self,
+        step: &Step,
+        goal: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+        item: &'a Record,
+        seed: &Binding,
+    ) -> Checked<Option<Proof>> {
+        let Some(cited) = self.citation_read(step).cloned() else {
+            return Err(self.unreached(
+                step.line,
+                "the checker recorded no reading of this citation",
+            ));
+        };
+        let paired = targets::sentence_lemmas(item)
+            .map_err(|why| self.defect(step.line, format!("{}: {why}", cited.item)))?;
+        let Some(paired) = cited.obtained.and_then(|i| paired.get(i)) else {
+            return Err(self.unreached(
+                step.line,
+                "the checker obtains from a sentence the record pairs with no lemma",
+            ));
+        };
+        if paired.reading.witness {
+            return Ok(None);
+        }
+        let side = self.side_of(step, citing::Way::AsWritten, paired.reading)?;
+        let label = paired.labels[0].clone();
+        let goal_term = self.to_term(goal);
+        let proof = self.lemma_instance(
+            &label,
+            &goal_term,
+            side,
+            paired.reading.part,
+            scope,
+            facts,
+            step,
+            seed,
+        )?;
+        match proof {
+            Built(p) => Ok(Some(p)),
+            Declined(d) => Err(self.defect(
+                step.line,
+                format!(
+                    "{label}, which {} names, does not give what step {} obtains from: {}",
+                    cited.item,
+                    step.number,
+                    self.say(&d)
+                ),
+            )),
+        }
     }
 
     /// ( scope -> instance ) by `label`: the lemma applied at the side of
@@ -658,23 +834,33 @@ impl<'a> Elaborator<'a> {
         };
         // A part need not name every variable of the whole: what is left
         // open is what the item's hypotheses say at the citation's values,
-        // as the lemma's antecedents and its given side ask them.
+        // each the lemma's ask in the order the record says it asks them
+        // (`metamath-hypotheses`, the item's order by default).
         if names_of(&whole).iter().any(|v| !binding.contains_key(v)) {
-            let mut asks = Vec::new();
-            let mut walk = self.statement(label);
-            while matches!(walk.label(), Some("wi") | Some("wb")) {
-                asks.push(walk.children()[0].clone());
-                asks.push(walk.children()[1].clone());
-                walk = walk.children()[1].clone();
+            let asks = self.lemma_asks(label, side);
+            let said = self.item_hypotheses_labelled(step)?;
+            let (entries, listed) = self.entries_of(step, label)?;
+            let read = EntriesRead {
+                entries: &entries,
+                said: &said,
+            };
+            let mut next = 0;
+            for ask in &asks {
+                let Some(filled) =
+                    hypotheses_met(ask, &read, &mut next, &binding, &variables)
+                else {
+                    return Ok(self.no(
+                        format!("{label} asks {{}}, which is not the item hypotheses its entries name"),
+                        &[&self.rpn(ask)],
+                    ));
+                };
+                binding = filled;
             }
-            let hypotheses = self.item_hypotheses_read(step)?;
-            for ask in asks {
-                for said in &hypotheses {
-                    if let Some(filled) = fit(&ask, said, &binding, &variables) {
-                        binding = filled;
-                        break;
-                    }
-                }
+            if listed && next != entries.len() {
+                return Ok(Route::no(format!(
+                    "{label} asks {next} facts, and the record's metamath-hypotheses lists {}",
+                    entries.len()
+                )));
             }
         }
         let at = whole.substitute(&binding);
@@ -698,7 +884,7 @@ impl<'a> Elaborator<'a> {
         };
         let target = self.rpn(instance);
         Ok(
-            match self.same_carried(&taken, proof, &target, scope, facts)? {
+            match self.written_out_carried(&taken, proof, &target, scope, facts)? {
                 Some(p) => Built(p),
                 None => {
                     Route::no(format!("part {} of {label} is not the sentence", q + 1))
@@ -707,22 +893,108 @@ impl<'a> Elaborator<'a> {
         )
     }
 
+    /// What the lemma `label` asks, in order: each antecedent, then, where
+    /// the sentence is one side of its `↔` (`side`), the other side, which
+    /// it is read from (`hypotheses_met` pairs them with the item's).
+    fn lemma_asks(&self, label: &str, side: LemmaSide) -> Vec<Term> {
+        let mut asks = Vec::new();
+        let mut walk = self.statement(label);
+        while walk.label() == Some("wi") {
+            asks.push(walk.children()[0].clone());
+            walk = walk.children()[1].clone();
+        }
+        if walk.label() == Some("wb") {
+            match side {
+                LemmaSide::Left => asks.push(walk.children()[1].clone()),
+                LemmaSide::Right => asks.push(walk.children()[0].clone()),
+                LemmaSide::Whole => {}
+            }
+        }
+        asks
+    }
+
+    /// The cited record's hypotheses as the step supplies them (`items`,
+    /// from `recorded_hypotheses`), with what the record says each
+    /// hypothesis of its lemmas `lemmas` stands for (`metamath_asks`), at
+    /// the citation's scope.
+    pub(super) fn item_hypotheses(
+        &self,
+        step: &Step,
+        record: &Record,
+        lemmas: &[String],
+        items: Vec<ItemFact>,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<ItemHypotheses> {
+        let lists = record
+            .metamath_lists()
+            .map_err(|why| self.defect(step.line, format!("{}: {why}", record.name)))?;
+        Ok(ItemHypotheses {
+            lists,
+            labels: record.hypotheses.iter().map(|h| h.label.clone()).collect(),
+            items,
+            lemmas: lemmas.to_vec(),
+            scope: scope.clone(),
+            at_citation: facts.copy(),
+        })
+    }
+
     /// What each hypothesis of the item a step cites says at the citation's
     /// values (`Cited::supplied`, `binding_with_written`), as terms in the
-    /// step's names.
-    fn item_hypotheses_read(&mut self, step: &Step) -> Checked<Vec<Term>> {
+    /// step's names, by the hypothesis's label, for the ones the step
+    /// supplies.
+    fn item_hypotheses_labelled(
+        &mut self,
+        step: &Step,
+    ) -> Checked<Vec<(String, Term)>> {
         let Some(cited) = self.citation_read(step).cloned() else {
             return Ok(Vec::new());
         };
+        let labels: Vec<Option<String>> = match self.items.get(&cited.item) {
+            Some(Item::Record(r)) => {
+                r.hypotheses.iter().map(|h| h.label.clone()).collect()
+            }
+            _ => Vec::new(),
+        };
         let library = self.item_library();
-        let binding: NodeBinding = cited.values_as_written().into_iter().collect();
+        let binding: NodeBinding = cited.binding_with_written().into_iter().collect();
         let mut out = Vec::new();
-        for supplied in cited.supplied.iter().filter(|s| s.at.is_some()) {
-            let at = filled(&supplied.want, &binding, &library.ctx);
-            let read = self.term(&at)?;
-            out.push(self.to_term(&read));
+        for supplied in &cited.supplied {
+            let Some(at) = supplied.at else { continue };
+            let Some(Some(label)) = labels.get(at.line).cloned() else {
+                continue;
+            };
+            let filled = filled(&supplied.want, &binding, &library.ctx);
+            let read = self.term(&filled)?;
+            out.push((label, self.to_term(&read)));
         }
         Ok(out)
+    }
+
+    /// The entries for `lemma` in the record the step cites
+    /// (`metamath-hypotheses`), and whether it lists them; the item's
+    /// hypotheses one for one where it does not. None where the step cites
+    /// no record.
+    fn entries_of(&mut self, step: &Step, lemma: &str) -> Checked<(Vec<Ask>, bool)> {
+        let Some(cited) = self.citation_read(step).cloned() else {
+            return Ok((Vec::new(), false));
+        };
+        let Some(Item::Record(record)) = self.items.get(&cited.item) else {
+            return Ok((Vec::new(), false));
+        };
+        let listed = record
+            .metamath_asks(lemma)
+            .map_err(|why| self.defect(step.line, format!("{}: {why}", record.name)))?;
+        if !listed.is_empty() {
+            return Ok((listed, true));
+        }
+        let each = record
+            .hypotheses
+            .iter()
+            .filter_map(|h| h.label.clone())
+            .map(|l| Ask::Items(vec![l]))
+            .collect();
+        Ok((each, false))
     }
 
     /// What a `with` target says the lemma's variables stand for, read under
@@ -775,52 +1047,24 @@ impl<'a> Elaborator<'a> {
                     .collect(),
                 None => BTreeSet::new(),
             };
-        let mut out = Binding::new();
+        let mut names = Vec::new();
+        let mut terms = Vec::new();
         for (name, formula) in &fills {
             let fill = Written::new(formula, &item.path, item.line);
             let node =
                 self.in_its_names(Item::Record(item), |me| me.read_one(&fill))?;
             let node = filled(&node, &bound, &library.ctx);
             let term = self.term(&node)?;
-            let term = self.bound_apart_from(&self.to_term(&term), &theirs)?;
-            out.insert(Symbol::of(name), term);
+            names.push(Symbol::of(name));
+            terms.push(self.to_term(&term));
         }
-        Ok(out)
-    }
-
-    /// `term` with each set variable a part of it binds that is one of
-    /// `theirs` moved to a spare letter, one no name of the proof or the
-    /// page holds (`spare_var`), in that part.
-    pub(super) fn bound_apart_from(
-        &mut self,
-        term: &Term,
-        theirs: &BTreeSet<String>,
-    ) -> Checked<Term> {
-        if term.variable().is_some() {
-            return Ok(term.clone());
-        }
-        let mut term = term.clone();
-        if term.label() != Some("cv") {
-            let caught: Vec<String> = term
-                .children()
-                .iter()
-                .filter_map(|c| c.variable())
-                .filter(|v| theirs.contains(*v) && self.is_setvar(&self.float_of(v)))
-                .map(str::to_string)
-                .collect();
-            for letter in caught {
-                let spare = self.spare_var()?;
-                let mut put = Binding::new();
-                put.insert(Symbol::of(&letter), self.var_of(&spare));
-                term = term.substitute(&put);
-            }
-        }
-        let kids = term
-            .children()
-            .iter()
-            .map(|c| self.bound_apart_from(c, theirs))
-            .collect::<Checked<Vec<Term>>>()?;
-        Ok(term.with_children(kids))
+        let Some(apart) = self.put_apart(&terms, &Binding::new(), &theirs) else {
+            return Err(self.defect(
+                step.line,
+                "no letter is left to keep a fill's bound letters apart from the lemma's",
+            ));
+        };
+        Ok(names.into_iter().zip(apart).collect())
     }
 
     /// What a citation pushes, in the order the cited theorem's own statement
@@ -891,7 +1135,7 @@ impl<'a> Elaborator<'a> {
     /// citation fixes it, as a term in the step's own names, each read in
     /// the names as they stand before any is given, as the checker read the
     /// citation (`cited_here`): first what the citation's own pairs give as
-    /// the page writes them (`Cited::pairs`), `a := b/k, b := a/k` swapping
+    /// the page writes them (`Cited::written`), `a := b/k, b := a/k` swapping
     /// the two, a define they name kept by its name, then what
     /// its match gives the rest (`Cited::binding`). An obtain's is read off
     /// the lines it cites, as `obtain B: thm:convergent-bounded, from 1.1`
@@ -904,7 +1148,7 @@ impl<'a> Elaborator<'a> {
         let mut out = IndexMap::new();
         let obtain = step.just.head.is(Method::Obtain);
         let taken = self.cited_here(step, &other.qualified())?;
-        for (name, node) in &taken.pairs {
+        for (name, node) in &taken.written {
             let value = self.matched_value(other, name, node, &taken.binding)?;
             out.insert(name.to_string(), value);
         }
@@ -915,10 +1159,14 @@ impl<'a> Elaborator<'a> {
             {
                 continue;
             }
-            // An obtain reads a letter the proof names by the same word as
-            // that name, as it reads the item's sentence; only a letter the
-            // proof has no name for is taken from the lines.
-            if obtain && self.names.contains_key(name.as_str()) {
+            // An obtain reads a letter it obtains, which the proof names by
+            // the same word, as that name, as it reads the item's sentence;
+            // every other letter, `k` of `card-nonempty` where the proof has
+            // a k of its own, is what the match gives it.
+            if obtain
+                && step.just.obtained.iter().any(|o| *o == *name)
+                && self.names.contains_key(name.as_str())
+            {
                 continue;
             }
             let value = self.matched_value(other, name, node, &taken.binding)?;

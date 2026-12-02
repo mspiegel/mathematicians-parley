@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.stdlib.reasoning.iff-not-from-right $p |- ( ( ( A e. RR /\ ( A = 0 <-> ( A ^ 2 ) = 0 ) ) /\ -. ( A ^ 2 ) = 0 ) -> -. A = 0 ) $=
-    ( cr wcel cc0 wceq c2 cexp co wb wa wn simpr simpl syl mtbird ) ABCZADEZAFGHZDEZIZJZSKZJZQSUAUBLUCUATUAUBMPTLNO $.
+    ( cr wcel cc0 wceq c2 cexp co wb wa wn wne simpr df-ne a1i bicomd mpbid simpl syl mtbird ) ABCZADEZAFGHZDEZIZJZUDKZJZUBUDUHUCDLZUGUHUGUIUFUGMUHUIUGUIUGIZUHUCDNZOZPQULQUHUFUEUFUGRUAUEMST $.
 $}

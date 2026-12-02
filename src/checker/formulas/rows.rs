@@ -1,16 +1,16 @@
 //! Chain claims, inequality rows, kind methods and memberships.
 
-use super::super::record::{HeldByLines, Inspection, LinesHold, PlaceShown, ShownBy};
+use super::super::record::{HeldByLines, Inspection, PlaceShown, ShownBy, StatedIn};
 use super::*;
 use crate::methods::inspection;
 use crate::methods::inspection::{Facts, Inspected};
+use crate::methods::pairs::Coordinate;
 use std::iter;
 
 use crate::citing;
 use crate::citing::Introduced;
 use crate::corpus::{proof, DefineLine};
 use crate::formula::{page, ByShape};
-use methods_membership::HeldHow;
 use num_traits::{Signed, Zero};
 
 /// What a calculation's chain gives of its ends.
@@ -1173,6 +1173,42 @@ pub fn inspected(
     out
 }
 
+/// Each sentence the lines a claim cites supply, as `inspection` reads
+/// them, beside the reference it is read from.
+fn inspection_cited<'a>(
+    at: &'a ClosureClaim,
+    known: &Known,
+    targets: &Targets,
+) -> (Vec<Term>, Vec<(&'a String, Node)>) {
+    let scope = known.scope(at.step);
+    let defined = known.citing_step(at.step);
+    let mut cited: Vec<Term> = Vec::new();
+    let mut from: Vec<(&String, Node)> = Vec::new();
+    for r in at.refs {
+        let Some(stated) = scope.get(r) else {
+            continue;
+        };
+        for n in known.supplied(stated, &defined) {
+            cited.push(term_of_node(&n, targets));
+            from.push((r, n));
+        }
+    }
+    (cited, from)
+}
+
+/// The coordinate at which `inspection` shows a claim that two pairs
+/// differ apart, from the lines it cites (`Facts::pairs_apart_at`); None
+/// where the claim says no two pairs differ or none is shown apart.
+pub(super) fn inspection_pairs_apart(
+    at: &ClosureClaim,
+    known: &Known,
+    targets: &Targets,
+) -> Option<Coordinate> {
+    let claim = known.whole(at.step, at.claim)?;
+    let (cited, _) = inspection_cited(at, known, targets);
+    Facts::of(&cited).pairs_apart_at(&term_of_node(&claim, targets))
+}
+
 /// The case of `inspection` that decides one claim from the lines it
 /// cites, as `inspection_holds` reads them; None where it does not hold.
 pub(super) fn inspection_case(
@@ -1183,27 +1219,29 @@ pub(super) fn inspection_case(
     let claim = known.whole(at.step, at.claim)?;
     let scope = known.scope(at.step);
     let defined = known.citing_step(at.step);
-    // Each cited sentence beside the reference it is read from.
-    let mut cited: Vec<Term> = Vec::new();
-    let mut from: Vec<&String> = Vec::new();
-    for r in at.refs {
-        let Some(stated) = scope.get(r) else {
-            continue;
-        };
-        for n in known.supplied(stated, &defined) {
-            cited.push(term_of_node(&n, targets));
-            from.push(r);
-        }
-    }
+    let (cited, from) = inspection_cited(at, known, targets);
     Some(
         match Facts::of(&cited).case(&term_of_node(&claim, targets))? {
-            inspection::Case::OneOf { fact, range } => Inspection::OneOf {
-                from: from.get(fact)?.to_string(),
-                range,
-            },
+            inspection::Case::OneOf { fact, range } => {
+                // Where the membership stands in its line, as a citation's
+                // fact is placed (`citations::placed`).
+                let (r, said) = from.get(fact)?;
+                let stated = scope.get(*r)?;
+                let says = known.says(stated, &defined);
+                let s = says.iter().find(|s| known.alike(&s.cited, said))?;
+                Inspection::OneOf {
+                    at: super::super::citations::placed(
+                        r,
+                        s,
+                        &says,
+                        known.sentence_count(stated),
+                    )?,
+                    range,
+                }
+            }
             inspection::Case::Prime => Inspection::Prime,
             inspection::Case::Empty => Inspection::Empty,
-            inspection::Case::Member => Inspection::Member,
+            inspection::Case::Member { apart } => Inspection::Member { apart },
             inspection::Case::Size => Inspection::Size,
             inspection::Case::TakenSize { kept } => Inspection::TakenSize { kept },
             inspection::Case::Taken { kept } => Inspection::Taken { kept },
@@ -1225,10 +1263,37 @@ pub fn held_by_lines(
     let mut out = IndexMap::new();
     for step in &thm.steps {
         let at = ClosureClaim::step(step);
-        out.insert(step.just.line, held_at(&at, known, targets));
+        // An inequalities step with rows writes in its rows what it combines.
+        let rows: Vec<Node> = match proof::rows(&step.just, &thm.path) {
+            Some(Ok(rows)) => rows
+                .iter()
+                .filter_map(|r| r.formula.formula().ok())
+                .filter_map(|s| known.parse(&s).ok())
+                .collect(),
+            _ => Vec::new(),
+        };
+        out.insert(step.just.line, held_at_with(&at, &rows, known, targets));
         for req in &step.requires {
             if let Ok(by) = &req.by {
                 let at = ClosureClaim::requires(step, req);
+                out.insert(by.line, held_at(&at, known, targets));
+            }
+        }
+        // A calculation's rows and a substitution's, each by the line its
+        // reason is on, read as the requires line it is.
+        let substituted: Vec<Requires> =
+            match proof::substitute_rows(&step.just, &thm.path) {
+                Some(Ok(rows)) => rows.into_iter().filter_map(|r| r.reason).collect(),
+                _ => Vec::new(),
+            };
+        let reasons: Vec<Requires> = chain_links(&step.just, &thm.path)
+            .into_iter()
+            .filter_map(|link| link.line.reason)
+            .chain(substituted)
+            .collect();
+        for req in &reasons {
+            if let Ok(by) = &req.by {
+                let at = ClosureClaim::row(step, req);
                 out.insert(by.line, held_at(&at, known, targets));
             }
         }
@@ -1303,14 +1368,32 @@ pub fn commuted_by_lines(
     out
 }
 
-/// The number systems a part may be asked in.
-pub(super) const HELD_IN: [System; 5] =
-    [System::N, System::N0, System::Z, System::Q, System::R];
+/// The number systems a part may be asked in: ℂ too, where Metamath proves
+/// a term complex for each lemma of arithmetic it applies.
+pub(super) const HELD_IN: [System; 6] = [
+    System::N,
+    System::N0,
+    System::Z,
+    System::Q,
+    System::R,
+    System::C,
+];
 
 /// `held_by_lines` of one claim: every part of its terms and of its lines'
 /// that those lines put in a system, once for each system, with how.
 pub(super) fn held_at(
     at: &ClosureClaim,
+    known: &Known,
+    targets: &Targets,
+) -> Vec<super::super::record::HeldByLines> {
+    held_at_with(at, &[], known, targets)
+}
+
+/// `held_at`, of the terms `more` writes as well: an inequalities step's
+/// rows.
+fn held_at_with(
+    at: &ClosureClaim,
+    more: &[Node],
     known: &Known,
     targets: &Targets,
 ) -> Vec<super::super::record::HeldByLines> {
@@ -1328,8 +1411,13 @@ pub(super) fn held_at(
     let given = held.given(targets, known);
     let mut out: Vec<HeldByLines> = Vec::new();
     let mut seen: FxIndexSet<(ByShape, System)> = FxIndexSet::default();
+    // The claim and what the reason rests on as its check reads it, the
+    // step's own requires lines among them (`MembershipIn::stated`).
+    let stated = held.stated.clone();
     for part in iter::once(&read.claimed)
         .chain(&read.lines)
+        .chain(&stated)
+        .chain(more)
         .flat_map(|n| n.walk())
     {
         if part.notation() == NUMERAL {
@@ -1339,18 +1427,14 @@ pub(super) fn held_at(
             if !seen.insert((part.by_shape(), system)) {
                 continue;
             }
-            let by = match methods_membership::held_otherwise(&part, system, &given) {
-                Some(HeldHow::Stated(line)) => LinesHold::Stated { line: line.clone() },
-                Some(HeldHow::Beside(b)) => {
-                    LinesHold::Beside(super::super::record::Besides::of(&b))
-                }
-                Some(HeldHow::Closed) => LinesHold::Closed,
-                None => continue,
+            let Some(shown) = methods_membership::held_shown(&part, system, &given)
+            else {
+                continue;
             };
             out.push(HeldByLines {
                 term: part.clone(),
                 system,
-                by,
+                shown,
             });
         }
     }
@@ -1359,7 +1443,7 @@ pub(super) fn held_at(
 
 /// Of a claim `t ∈ S` the `membership` method proves, how t is in S where
 /// an equation among what it rests on puts t beside a term in S
-/// (`methods::membership::atom_held_by`); None where t is said, or the
+/// (`methods::membership::shown`, `Besides::of`); None where t is said, or the
 /// claim is of another shape.
 pub(super) fn member_beside(
     at: &ClosureClaim,
@@ -1408,10 +1492,10 @@ pub(super) fn member_beside(
             by,
         })
     };
-    if let Some(methods_membership::Held::Beside(b)) =
-        methods_membership::atom_held_by(term, system, &given)
+    if let Some(b) = methods_membership::shown(term, system, &given)
+        .and_then(|s| super::super::record::Besides::of(&s))
     {
-        return shown(ShownBy::Beside(super::super::record::Besides::of(&b)));
+        return shown(ShownBy::Beside(b));
     }
     // A term a cited define writes out, read as its value.
     let as_written =
@@ -1512,6 +1596,9 @@ pub(super) struct MembershipIn {
     /// The facts the lines state, of which `facts` holds these and what
     /// they imply, `x > 0` of `x ∈ ℕ` (`implied_facts`).
     pub(super) stated: Vec<Node>,
+    /// Where the page writes each of `stated`, in its order; None for a
+    /// line of a read `ClosureClaim::read` did not make (`MembershipIn::of`).
+    pub(super) stated_in: Vec<Option<StatedIn>>,
     pub(super) letters: Introduced,
     pub(super) ranged: IndexMap<String, methods_membership::Range>,
     pub(super) typed: Vec<Node>,
@@ -1529,15 +1616,33 @@ impl MembershipIn {
         // A step's requires lines are among its facts in (`METHODS.md`), a
         // requires line's are the lines above it, which `read` holds.
         let mut lines = read.lines.clone();
+        // Where each line is, as `ClosureClaim::read` places it (`line_of`):
+        // a cited line by its reference, then a requires line above by its
+        // place among those. A read made otherwise, a chain's links by
+        // their place, has no such place.
+        let mut sources: Vec<Option<StatedIn>> = read
+            .line_of
+            .iter()
+            .map(|&i| match at.refs.get(i) {
+                Some(r) => Some(StatedIn::Cited { line: r.clone() }),
+                None => at
+                    .above
+                    .get(i - at.refs.len())
+                    .map(|r| StatedIn::Requires { line: r.line }),
+            })
+            .collect();
         if at.requires.is_none() {
             let defined = known.citing_step(at.step);
             for r in &at.step.requires {
-                lines.extend(
-                    r.fact
-                        .sentences()
-                        .iter()
-                        .filter_map(|s| known.read_citing(s, &defined)),
-                );
+                for said in r
+                    .fact
+                    .sentences()
+                    .iter()
+                    .filter_map(|s| known.read_citing(s, &defined))
+                {
+                    lines.push(said);
+                    sources.push(Some(StatedIn::Requires { line: r.line }));
+                }
             }
         }
         // A claim said of every member of a set is decided at a member, which
@@ -1550,6 +1655,7 @@ impl MembershipIn {
                 page::made_as(known.env.g, "_ ∈ _", vec![bound.clone(), set.clone()])
             {
                 lines.push(member);
+                sources.push(Some(StatedIn::Member));
             }
         }
         // A step said of every member in one line, and its requires lines,
@@ -1565,22 +1671,23 @@ impl MembershipIn {
                 }
             }
         }
-        let stated: Vec<Node> = lines.iter().flat_map(conjuncts).collect();
+        let mut stated: Vec<Node> = Vec::new();
+        let mut stated_in: Vec<Option<StatedIn>> = Vec::new();
+        for (line, source) in lines.iter().zip(&sources) {
+            for part in conjuncts(line) {
+                stated.push(part);
+                stated_in.push(source.clone());
+            }
+        }
         let mut facts = stated.clone();
         let implied: Vec<Node> = stated
             .iter()
             .flat_map(|f| implied_facts(f, known.env, &known.sorts))
             .collect();
         facts.extend(implied);
-        for f in &facts {
-            if let (MEMBERSHIP, [name, set]) = (f.notation(), f.children.as_slice()) {
-                if let (true, Some(system)) =
-                    (name.is_name(), System::of_sign(&set.text))
-                {
-                    letters.entry(name.text.to_string()).or_insert(system);
-                }
-            }
-        }
+        // A letter is said once by its introduction alone: where a line the
+        // reason names puts it in a system, the one rule takes that line
+        // (`membership::shown`), which a backend proves the letter by.
         // A function's type is cited for its values (`READERS.md`): the
         // types among what the claim rests on, and none merely in scope.
         let typed: Vec<Node> = facts
@@ -1591,6 +1698,7 @@ impl MembershipIn {
         MembershipIn {
             facts,
             stated,
+            stated_in,
             letters,
             ranged,
             typed,
@@ -1634,7 +1742,7 @@ pub(super) fn member_of(
     let system = match set.notation() {
         NUMBER_SYSTEMS => System::of_sign(&set.text),
         INTEGER_RANGE => citing::range_system(set),
-        _ => match citing::interval_system(set, letters) {
+        _ => match citing::interval_system(set) {
             Some(system) => Some(system),
             None => return true,
         },

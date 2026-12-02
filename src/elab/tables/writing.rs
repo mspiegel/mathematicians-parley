@@ -39,7 +39,7 @@ impl<'a> Elaborator<'a> {
         depth: i32,
     ) -> Checked<Route<Proof>> {
         let wanted = self.to_term(&t!(said, system, "wcel"));
-        self.settle(&wanted, scope, facts, depth, None, None)
+        self.settle(&wanted, scope, facts, depth)
     }
 
     /// ( scope -> given = want ), or `<->` for statements, where the walk
@@ -79,12 +79,28 @@ impl<'a> Elaborator<'a> {
             })
         });
         let fresh_bound = added.is_some_and(|v| self.binding.insert(v));
-        let walked = self.congruence(&moved, &moved_want, scope, facts, step, leaf);
+        let wff = self.is_wff(given);
+        // Two that differed in their letters alone are one once both are
+        // moved to the new letter.
+        let walked = match self.rpn(&moved) == self.rpn(&moved_want) {
+            true => {
+                let at = self.rpn(&moved);
+                Ok(Built(match wff {
+                    true => {
+                        self.b
+                            .ap("biidd", &binds! {"ph" => scope, "ps" => &at}, &[])
+                    }
+                    false => {
+                        self.b.ap("eqidd", &binds! {"ph" => scope, "A" => &at}, &[])
+                    }
+                }))
+            }
+            false => self.congruence(&moved, &moved_want, scope, facts, step, leaf),
+        };
         if let (true, Some(v)) = (fresh_bound, added) {
             self.binding.remove(&v);
         }
         let walked = take!(walked?);
-        let wff = self.is_wff(given);
         let (there, back) = if wff {
             (
                 self.renaming(given, &moved)?,
@@ -160,6 +176,21 @@ impl<'a> Elaborator<'a> {
         };
         let g: Vec<Rpn> = given.children().iter().map(|c| self.rpn(c)).collect();
         let w: Vec<Rpn> = want.children().iter().map(|c| self.rpn(c)).collect();
+        // Two binders over other letters whose bodies differ otherwise too
+        // are both moved to one letter nothing holds and walked there; two
+        // that differ in their letters alone are a renaming, which the leaf
+        // takes.
+        if let Some(place) = lookup(rules::LETTER_PLACE, &label) {
+            let letters =
+                |t: &Rpn| t.alone().filter(|n| self.is_setvar(&self.float_of(n)));
+            if g[place] != w[place]
+                && letters(&g[place]).is_some()
+                && letters(&w[place]).is_some()
+            {
+                return self
+                    .over_spare_letter(given, want, place, scope, facts, step, leaf);
+            }
+        }
         // Only the body is carried under the binder here, with the letter's
         // membership of the domain in hand: a defined name in the body read
         // at the letter is its rule only inside the define's domain. A
@@ -569,8 +600,27 @@ impl<'a> Elaborator<'a> {
                 "the lemma that carries this change up says otherwise",
             ));
         };
-        let proofs: Vec<&Proof> = proofs.iter().collect();
-        Ok(Built(self.b.ap(lifting, &self.spelt(&binding), &proofs)))
+        // Each hypothesis takes the change at the place it names, which need
+        // not be the order of the places in the term: `fveq12d` asks the
+        // function's equation first, where the term holds the argument first.
+        let changes: Vec<Rpn> = slots
+            .iter()
+            .map(|&i| {
+                let join = if self.is_wff(&kids[i]) { "wb" } else { "wceq" };
+                t!(scope, t!(spelt[i], other[i], join), "wi")
+            })
+            .collect();
+        let mut ordered = Vec::new();
+        for asked in self.sig(lifting).essentials.clone() {
+            let hypothesis = self.rpn(&self.essential(&asked).substitute(&binding));
+            let Some(at) = changes.iter().position(|c| *c == hypothesis) else {
+                return Ok(Route::no(
+                    "the lemma that carries this change up asks for another change",
+                ));
+            };
+            ordered.push(&proofs[at]);
+        }
+        Ok(Built(self.b.ap(lifting, &self.spelt(&binding), &ordered)))
     }
 
     /// ( scope -> given = want ), a map whose domain changes to one spelling
@@ -743,10 +793,6 @@ impl<'a> Elaborator<'a> {
             if super::super::calculators::negative_power(&goal.children()[0]) {
                 return self.within_by_value(goal, scope, facts);
             }
-            let found = self.settle(goal, scope, &Facts::new(), 4, None, None)?;
-            if !found.is_declined() {
-                return Ok(found);
-            }
             let found = self.by_value(goal, scope)?;
             if !found.is_declined() {
                 return Ok(found);
@@ -792,6 +838,21 @@ impl<'a> Elaborator<'a> {
                 iff,
             };
             return Ok(Built(self.carried_back(&at, &held, scope)));
+        }
+        // A negation is in a system closed under it as what it negates is
+        // (`rules::NEGATED`): −1 ∈ ℤ by `znegcld`.
+        let negated = system.alone().and_then(|s| lookup(rules::NEGATED, s));
+        if let (Some(law), (Some("cneg"), [y])) = (negated, (x.label(), x.children())) {
+            if system.alone() != Some("cq") {
+                let sy = self.rpn(y);
+                let inner = self.to_term(&t!(&sy, &system, "wcel"));
+                let held = take!(self.numeral_within(&inner, scope, facts)?);
+                return Ok(Built(self.b.ap(
+                    law,
+                    &binds! {"ph" => scope, "A" => &sy},
+                    &[&held],
+                )));
+            }
         }
         let law = match goal.children()[1].label() {
             Some("cr") => "qre",

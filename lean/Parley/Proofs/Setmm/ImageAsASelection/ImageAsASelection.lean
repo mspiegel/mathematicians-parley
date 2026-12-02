@@ -50,7 +50,9 @@ theorem image_as_a_selection {α β : Type*} [Nonempty α] [Nonempty β] (A : Se
   have s3 : ∀ u ∈ {y ∈ B | ∃ x ∈ X, F x = y}, u ∈ F '' (A ∩ X) := by
     intro u hK2
     -- 3.1. def:set-builder, from K2
-    have s3_1 : ∃ x ∈ X, F x = u := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun y : β => ∃ x ∈ X, F x = y)) (X := B) (u := u))).mp hK2).2
+    have s3_1 : ∃ x ∈ X, F x = u := by
+      have hI : ∃ x ∈ X, F x = u := by exact ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun y : β => ∃ x ∈ X, F x = y)) (X := B) (u := u))).mp hK2).2)
+      exact hI
     -- 3.2. obtain x from line 3.1
     obtain ⟨x, s3_2a, s3_2b⟩ := s3_1
     -- 3.3. mun:value-in-image, from H4, 3.2

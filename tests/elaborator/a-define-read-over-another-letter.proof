@@ -1,0 +1,46 @@
+import mundane theorem    stdlib/sums/sum-real
+import mundane theorem    stdlib/sums/sum-single
+
+define s(n) := Σ(k = 1 to n) 1/2^(k!), for n ∈ ℕ₀                     (D0)
+       reads the sum of the first n terms 1/2^(k!)
+
+theorem terms-over-k
+  let m ∈ ℕ                                                           (H1)
+  then For all k ∈ {1, …, m}, 1/2^(k!) ∈ ℝ.
+  by          proof
+
+let k ∈ {1, …, m}                                                     (K)
+
+1.  1/2^(k!) ∈ ℝ
+    membership
+
+theorem a-define-step-over-b
+  note        The define's sum binds k and the step's binds b: the two sides
+              are one sum with its letter renamed.
+  let m ∈ ℕ                                                           (H1)
+  then s(m) ∈ ℝ
+
+1.  s(m) = Σ(b = 1 to m) 1/2^(b!)
+    D0, from H1
+
+2.  For all b ∈ {1, …, m}, 1/2^(b!) ∈ ℝ.
+    thm:terms-over-k
+
+3.  Σ(b = 1 to m) 1/2^(b!) ∈ ℝ
+    mun:sum-real a := 1, b := m, from 2
+
+4.  s(m) ∈ ℝ
+    substitute Σ(b = 1 to m) 1/2^(b!) = s(m) (line 1) into line 3
+
+theorem a-define-row-over-t
+  note        So of a calculation's row citing the define, whose sum binds t.
+  then s(1) = 1/2
+
+1.  For all t ∈ {1, …, 1}, 1/2^(t!) ∈ ℝ.
+    thm:terms-over-k m := 1
+
+2.  s(1) = 1/2
+    calculation
+      s(1) = Σ(t = 1 to 1) 1/2^(t!)     D0
+           = 1/2^(1!)                   mun:sum-single a := 1, from 1
+           = 1/2                        arithmetic

@@ -52,7 +52,7 @@ theorem a_step_is_not_continuous (f : ℝ → ℝ) (hD1 : ∀ x : ℝ, x ∈ (Se
   -- 2. arithmetic
   have s2 : ¬ (1 / 2 : ℚ) < 1 / 2 := by norm_num
   -- 3. D1, from 1, 2
-  have s3 : f (1 / 2) = 1 := by simp (disch := omega) only [hD1 _ s1, if_neg (by norm_num : ¬ (1 / 2 : ℝ) < 1 / 2)]
+  have s3 : f (1 / 2) = 1 := by simp (disch := omega) only [hD1 _ s1, ite_eq_right (by norm_num : ¬ (1 / 2 : ℝ) < 1 / 2)]
   -- 4. contradiction
   intro hS
   -- 4.1. def:continuous-on D := [0, 1], from S
@@ -85,17 +85,17 @@ theorem a_step_is_not_continuous (f : ℝ → ℝ) (hD1 : ∀ x : ℝ, x ∈ (Se
   -- 4.11. def:interval a := 0, b := 1, x := x₁, from D3
   have r94_1 : 0 ≤ x₁ := by linarith only [s4_9, hD2, hD3]
   have r94_2 : x₁ ≤ 1 := by linarith only [s4_10]
-  have s4_11 : x₁ ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := 1 / 2 - m / 2) (a := (0 : ℝ)) (b := (1 : ℝ)))).mpr ⟨⟨by trivial, r94_1⟩, r94_2⟩
+  have s4_11 : x₁ ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := x₁) (a := (0 : ℝ)) (b := (1 : ℝ)))).mpr ⟨⟨by trivial, r94_1⟩, r94_2⟩
   -- 4.12. inequalities
   have s4_12 : -δ ≤ -min δ (1 / 2) := by linarith only [s4_5a]
   -- 4.13. mun:abs-difference-lt x := x₁, c := 1/2, from D3
   have r106_1 : 1 / 2 - δ < x₁ := by linarith only [s4_6, s4_12, hD2, hD3]
   have r106_2 : x₁ < 1 / 2 + δ := by linarith only [s4_3a, s4_8]
-  have s4_13 : abs (x₁ - 1 / 2) < δ := ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := 1 / 2 - m / 2) (c := (1 / 2 : ℝ)) (δ := δ))).mpr ⟨r106_1, r106_2⟩
+  have s4_13 : abs (x₁ - 1 / 2) < δ := ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := x₁) (c := (1 / 2 : ℝ)) (δ := δ))).mpr ⟨r106_1, r106_2⟩
   -- 4.14. instantiate x := x₁ in line 4.3, from 4.11, 4.13
   have s4_14 : abs (f x₁ - f (1 / 2)) < 1 / 2 := by exact (s4_3b x₁ s4_11 s4_13)
   -- 4.15. D1, from 4.8, 4.11
-  have s4_15 : f x₁ = 0 := by simp (disch := omega) only [hD1 _ s4_11, if_pos s4_8]
+  have s4_15 : f x₁ = 0 := by simp (disch := omega) only [hD1 _ s4_11, ite_eq_left s4_8]
   -- 4.16. substitute f(x₁) = 0 (line 4.15) into line 4.14
   have s4_16 : abs (0 - f (1 / 2)) < 1 / 2 := Eq.subst (motive := (fun t : ℝ => abs (t - f (1 / 2)) < 1 / 2)) s4_15 s4_14
   -- 4.17. substitute f(1/2) = 1 (line 3) into line 4.16
@@ -106,7 +106,7 @@ theorem a_step_is_not_continuous (f : ℝ → ℝ) (hD1 : ∀ x : ℝ, x ∈ (Se
   have s4_19 : (abs (0 - 1) : ℤ) = -(0 - 1) := by exact (Parley.Items.Stdlib.Numbers.def_abs_2 (x := (0 - 1 : ℤ))) (by norm_num)
   -- 4.20. calculation
   have s4_20 : (-(0 - 1) : ℚ) < 1 / 2 := by
-    calc (-(0 - 1) : ℚ) = abs (0 - 1) := by (have h := s4_19; revert h; norm_num)
+    calc (-(0 - 1) : ℚ) = abs (0 - 1) := by (have h := s4_19.symm; revert h; norm_num)
       _ < 1 / 2 := by (have h := s4_17; revert h; norm_num)
   exact absurd s4_20 (by norm_num)
 

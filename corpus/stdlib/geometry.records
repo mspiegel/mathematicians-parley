@@ -57,6 +57,7 @@ mundane theorem angle-real
   assume P ≠ R                                                        (H6)
   then        ∠PQR ∈ ℝ. ∠PQR ≥ 0.
   metamath-proof metamath-bridges/geometry/gangbnd3
+  metamath-hypotheses none, none, none, H4, H5
   metamath-reads part 1, part 2
   note        ∠PQR is an absolute value, so it is real and at least 0; what
               makes that a proof is that ang of the two differences is a
@@ -83,6 +84,7 @@ mundane theorem signed-angle-real
   assume R ≠ Q                                                        (H5)
   then        ∡PQR ∈ ℝ. −π < ∡PQR. ∡PQR ≤ π.
   metamath-proof metamath-bridges/geometry/gsangcl
+  metamath-hypotheses none, none, none, H4, H5
   metamath-reads part 1, part 2, part 3
   lean-proof  trivial ; Complex.neg_pi_lt_arg _ ; Complex.arg_le_pi _
 
@@ -95,6 +97,7 @@ mundane theorem signed-angle-reverse
   assume ∡PQR ≠ π                                                     (H6)
   then        ∡RQP = −∡PQR
   metamath-proof metamath-bridges/geometry/gsangrev
+  metamath-hypotheses none, none, none, H4, H5, H6
   note        Turned the other way, the signed angle changes sign; at π, a
               straight angle, it is π both ways.
   lean-proof  by rw [← inv_div, Complex.arg_inv, if_neg h3]
@@ -108,6 +111,7 @@ theorem signed-angle-sum
   assume P ≠ R                                                        (H6)
   then        ∡RQP + ∡PRQ + ∡QPR ∈ {−π, π}
   metamath-proof metamath-bridges/geometry/gang180
+  metamath-hypotheses none, none, none, H4, H5, H6
   note        The signed angles of a triangle, each turned the same way
               around it, add to π or to −π as the triangle runs
               counterclockwise or clockwise. The three points need only be
@@ -120,6 +124,7 @@ mundane theorem signed-angle-zero
   assume P ≠ Q                                                        (H3)
   then        ∡PQP = 0
   metamath-proof metamath-bridges/circles/gsangid
+  metamath-hypotheses none, none, H3
   note        A ray turned to itself turns through nothing.
   lean-proof  by rw [div_self (sub_ne_zero.mpr h1), Complex.arg_one]
 
@@ -133,6 +138,7 @@ mundane theorem three-rays
   assume X ≠ Q                                                        (H7)
   then        there is k ∈ ℤ with ∡AQX + ∡XQB = ∡AQB + 2·k·π
   metamath-proof metamath-bridges/circles/gsang3
+  metamath-hypotheses none, none, none, none, H5, H6, H7
   note        Three rays from Q: turning from QA to QX and then on to QB
               turns from QA to QB, give or take whole turns, since each
               signed angle is kept between −π and π.
@@ -148,6 +154,7 @@ mundane theorem isosceles-signed-angles
   assume |AQ| = |BQ|                                                  (H7)
   then        ∡QAB = ∡ABQ
   metamath-proof metamath-bridges/circles/gisosctr with C := Q
+  metamath-hypotheses none, none, none, H4, H5, H6, H7
   note        The base angles of an isosceles triangle, each turned the same
               way round it, are equal as signed angles: from AQ to AB at A
               and from BA to BQ at B. isosceles-angles says it unsigned.
@@ -161,6 +168,7 @@ mundane theorem same-side-turns-alike
   assume C and D are on the same side of line AB                      (H5)
   then        ∡ACB·∡ADB > 0
   metamath-proof metamath-bridges/circles/gsamesang
+  metamath-hypotheses none, none, none, none, H5
   note        Two points on one side of a line see a segment of it turned
               the same way: the signed angle ACB is positive when C is on the
               counterclockwise side of AB and negative on the other.
@@ -262,6 +270,7 @@ mundane theorem distance-symmetric
   let Q be a point                                                    (H2)
   then        |PQ| = |QP|
   metamath-proof abssub
+  metamath-hypotheses none, none
   lean-proof  dist_comm P Q
 
 mundane theorem angle-symmetric
@@ -271,6 +280,7 @@ mundane theorem angle-symmetric
   assume P, Q, R form a triangle                                      (H4)
   then        ∠PQR = ∠RQP
   metamath-proof metamath-bridges/geometry/gangsym3
+  metamath-hypotheses none, none, none, H4
   lean-proof  EuclideanGeometry.angle_comm P Q R
 
 mundane theorem angle-turned
@@ -282,6 +292,7 @@ mundane theorem angle-turned
   assume P ≠ R                                                        (H6)
   then        ∠PQR = ∠RQP
   metamath-proof metamath-bridges/geometry/gangsym3
+  metamath-hypotheses none, none, none, H4, H5
   note        As angle-symmetric, for points that may lie on a line: the
               angle between two arms does not depend on which is named first.
   lean-proof  EuclideanGeometry.angle_comm P Q R
@@ -347,6 +358,7 @@ mundane theorem line-turned
   let B be a point                                                    (H2)
   then        line AB = line BA
   metamath-proof metamath-bridges/postulates/glineturn
+  metamath-hypotheses none, none
   lean-proof  lean-bridges/geometry/line-turned
 
 mundane theorem on-line-cases
@@ -358,6 +370,7 @@ mundane theorem on-line-cases
   then        P = Q or (P is between Q and R) or P = R or
               (R is between Q and P) or (Q is between P and R)
   metamath-proof metamath-bridges/plane/gonline
+  metamath-hypotheses none, none, none, H4, H5
   note        A point of a line through two points is one of them, between
               them, or beyond one of them, which a figure shows and a proof
               takes as the cases there are.
@@ -383,6 +396,7 @@ mundane theorem perpendicular-by-right-angle
   assume P ≠ R                                                        (H6)
   then        line QP ⊥ line QR ↔ ∠PQR = 90°
   metamath-proof metamath-bridges/triangles/gperp90
+  metamath-hypotheses none, none, none, H4, H5
   note        Two lines through Q are perpendicular when the angle between
               them at Q is a right angle.
   lean-proof  lean-bridges/geometry/perpendicular-by-right-angle
@@ -407,6 +421,7 @@ mundane theorem midpoint-unique
   assume N is the midpoint of AB                                      (H6)
   then        M = N
   metamath-proof metamath-bridges/plane/gmiduniq
+  metamath-hypotheses none, none, none, none, H5, H6
   note        A segment has one midpoint, which is what "the midpoint of AB"
               takes for granted.
   lean-proof  lean-bridges/geometry/midpoint-unique
@@ -420,6 +435,7 @@ mundane theorem midpoint-determines-end
   assume M is the midpoint of AC                                      (H6)
   then        B = C
   metamath-proof metamath-bridges/plane/gmidend
+  metamath-hypotheses none, none, none, none, H5, H6
   note        The reflection of a point through another is one point: B is
               the point beyond M from A at the distance |AM|.
   lean-proof  lean-bridges/geometry/midpoint-determines-end
@@ -448,6 +464,7 @@ axiom supplementary-angles
   assume D ≠ C                                                        (H8)
   then        ∠ABD + ∠DBC = 180°
   metamath-proof metamath-bridges/plane/gsupp
+  metamath-hypotheses none, none, none, none, H5, H6
   note        Two angles on a line, Euclid I.13: with B on the segment AC,
               the angles ABD and DBC make a straight angle wherever D is.
               SMSG's postulate 14, the supplement postulate: two angles
@@ -460,6 +477,7 @@ theorem triangle-inequality-points
   let R be a point                                                    (H3)
   then        |PR| ≤ |PQ| + |QR|
   metamath-proof abs3dif
+  metamath-hypotheses none, none, none
   lean-proof  dist_triangle P Q R
 
 mundane theorem angle-addition
@@ -472,6 +490,7 @@ mundane theorem angle-addition
   assume C ≠ M                                                        (H7)
   then        ∠ACM + ∠MCB = ∠ACB
   metamath-proof metamath-bridges/plane/gangadd
+  metamath-hypotheses none, none, none, none, H5, H6
   note        A point of the side AB splits the angle at C in two. With T
               the point beyond C from A, angles-on-a-line makes ACM, MCB
               and BCT a straight angle, and supplementary-angles makes ACB
@@ -485,6 +504,7 @@ mundane theorem distance-nonneg
   let Q be a point                                                    (H2)
   then        |PQ| ≥ 0
   metamath-proof metamath-bridges/plane/gdistnn
+  metamath-hypotheses none, none
   lean-proof  dist_nonneg
 
 axiom distance-positive
@@ -493,6 +513,7 @@ axiom distance-positive
   assume P ≠ Q                                                        (H3)
   then        |PQ| > 0
   metamath-proof metamath-bridges/plane/gdistpos
+  metamath-hypotheses none, none, H3
   note        SMSG's postulate 2, the distance postulate: two distinct
               points are a positive distance apart.
   lean-proof  dist_pos.mpr h1
@@ -502,6 +523,7 @@ mundane theorem distance-zero
   let Q be a point                                                    (H2)
   then        |PQ| = 0 ↔ P = Q
   metamath-proof metamath-bridges/plane/gdist0
+  metamath-hypotheses none, none
   note        A point is at distance 0 from itself and from no other point.
   lean-proof  dist_eq_zero
 
@@ -550,6 +572,7 @@ mundane theorem points-apart-by-coordinates
   assume B = (c, d)                                                   (H8)
   then        A ≠ B ↔ (a, b) ≠ (c, d)
   metamath-proof metamath-bridges/plane/gptapart
+  metamath-hypotheses H3, H4, H5, H6, H7, H8
   note        On the left (a, b) and (c, d) are points, as A and B are;
               on the right they are pairs, which `arithmetic` compares
               coordinate by coordinate (`METHODS.md`, Pairs).
@@ -566,6 +589,7 @@ mundane theorem distance-of-points-by-coordinates
   assume B = (c, d)                                                   (H8)
   then        |AB| = √((a − c)² + (b − d)²)
   metamath-proof metamath-bridges/plane/gptdist
+  metamath-hypotheses H3, H4, H5, H6, H7, H8
   note        distance-by-coordinates for two points named by letters, so a
               proof that gives its points coordinates reads each distance
               off in one step.
@@ -578,6 +602,7 @@ mundane theorem between-symmetric
   assume R is between S and T                                         (H4)
   then        R is between T and S
   metamath-proof metamath-bridges/triangles/gbetsym
+  metamath-hypotheses none, none, none, H4
   lean-proof  h1.symm
 
 mundane theorem between-apart
@@ -587,6 +612,7 @@ mundane theorem between-apart
   assume R is between S and T                                         (H4)
   then        S ≠ R. T ≠ R.
   metamath-proof metamath-bridges/plane/gbetne0
+  metamath-hypotheses none, none, none, H4
   metamath-reads part 1, part 2
   note        A point between two others is apart from both, so the
               angles and triangles at it are defined.
@@ -599,6 +625,7 @@ mundane theorem between-ends-apart
   assume R is between S and T                                         (H4)
   then        S ≠ T
   metamath-proof metamath-bridges/plane/gbetends
+  metamath-hypotheses none, none, none, H4
   note        A segment with a point strictly between its ends has two ends.
   lean-proof  h1.left_ne_right
 
@@ -609,6 +636,7 @@ mundane theorem between-collinear
   assume R is between S and T                                         (H4)
   then        T, R, S are collinear
   metamath-proof metamath-bridges/plane/gbetcol
+  metamath-hypotheses none, none, none, H4
   note        A point between two others is on their line.
   lean-proof  h1.symm.wbtw.collinear
 
@@ -621,6 +649,7 @@ mundane theorem triangle-on-side
   assume S is between Q and R                                         (H6)
   then        P, Q, S form a triangle
   metamath-proof metamath-bridges/triangles/gtriside
+  metamath-hypotheses none, none, none, none, H5, H6
   note        A point of the side QR, apart from its ends, makes a smaller
               triangle with the vertex opposite and either end: S lies on
               line QR, which P does not.
@@ -637,6 +666,7 @@ mundane theorem angle-along-segment
   assume R ≠ Q                                                        (H8)
   then        ∠SPR = ∠QPR
   metamath-proof metamath-bridges/triangles/gangseg
+  metamath-hypotheses none, none, none, none, H5, H6
   note        S on the segment from P to Q is on the ray from P through Q,
               so the angle that ray makes with PR is the same measured to S
               as to Q.
@@ -649,6 +679,7 @@ mundane theorem segment-addition
   assume S is between P and Q                                         (H4)
   then        |PS| + |SQ| = |PQ|
   metamath-proof metamath-bridges/triangles/gsegadd
+  metamath-hypotheses none, none, none, H4
   lean-proof  lean-bridges/geometry/segment-addition
 
 mundane theorem sine-positive
@@ -658,6 +689,7 @@ mundane theorem sine-positive
   assume P, Q, R form a triangle                                      (H4)
   then        sin(∠PQR) > 0
   metamath-proof metamath-bridges/triangles/gsinpos
+  metamath-hypotheses none, none, none, H4
   note        An angle of a triangle is strictly between 0° and 180°, where
               the sine is positive.
   lean-proof  EuclideanGeometry.sin_pos_of_not_collinear h1.2.2.2
@@ -669,6 +701,7 @@ theorem law-of-sines
   assume P, Q, R form a triangle                                      (H4)
   then        |PQ|·sin(∠PQR) = |PR|·sin(∠QRP)
   metamath-proof metamath-bridges/triangles/glawsin
+  metamath-hypotheses none, none, none, H4
   note        Each side over the sine of the angle opposite it is the same:
               PR is opposite Q and PQ opposite R, so |PR|/sin(∠PQR) =
               |PQ|/sin(∠QRP), written without division.
@@ -694,6 +727,7 @@ theorem area-by-sine
   assume Q ≠ P                                                        (H6)
   then        the area of △PQR = (1/2)·(|QR|·|PR|)·sin(∠QRP)
   metamath-proof metamath-bridges/triangles/garea
+  metamath-hypotheses none, none, none, H4, H5
   lean-proof  lean-bridges/geometry/area-by-sine
 
 mundane theorem area-real
@@ -704,6 +738,7 @@ mundane theorem area-real
   assume Q ≠ R                                                        (H5)
   then        the area of △PQR ∈ ℝ
   metamath-proof metamath-bridges/triangles/gareacl
+  metamath-hypotheses none, none, none, H4, H5
   lean-proof  trivial
 
 axiom area-positive
@@ -713,6 +748,7 @@ axiom area-positive
   assume P, Q, R form a triangle                                      (H4)
   then        the area of △PQR > 0
   metamath-proof metamath-bridges/triangles/gareapos
+  metamath-hypotheses none, none, none, H4
   note        SMSG's postulate 17, said of a triangle: a triangle has a
               positive area.
   lean-proof  lean-bridges/geometry/area-positive
@@ -727,6 +763,7 @@ theorem heron
   assume s = (|QR| + |PR| + |PQ|)/2                                   (H7)
   then        the area of △PQR = √(s·(s − |QR|)·((s − |PR|)·(s − |PQ|)))
   metamath-proof metamath-bridges/triangles/gheron
+  metamath-hypotheses none, none, none, H5, H6, H7
   note        Heron's formula: the area from the three sides alone, s being
               half the perimeter.
   lean-proof  lean-bridges/geometry/heron
@@ -740,6 +777,7 @@ theorem law-of-cosines
   assume P ≠ R                                                        (H6)
   then        |RP|² = |PQ|² + |QR|² − 2·(|PQ|·|QR|·cos(∠PQR))
   metamath-proof metamath-bridges/geometry/glawcos
+  metamath-hypotheses none, none, none, H4, H5
   note        The side opposite Q, from the two sides at Q and the angle
               between them; at a right angle the last term is 0 and it is
               Pythagoras.
@@ -761,6 +799,7 @@ mundane theorem angle-equal-by-cosine
   assume P′ ≠ R′                                                      (H13)
   then        ∠PQR = ∠P′Q′R′
   metamath-proof metamath-bridges/geometry/gangeq3
+  metamath-hypotheses none, none, none, none, none, none, H7, H8, H9, H10, H11
   note        An angle is between 0° and 180°, where the cosine is one-to-one.
   lean-proof  Real.injOn_cos ⟨EuclideanGeometry.angle_nonneg _ _ _, EuclideanGeometry.angle_le_pi _ _ _⟩ ⟨EuclideanGeometry.angle_nonneg _ _ _, EuclideanGeometry.angle_le_pi _ _ _⟩ h5
 
@@ -779,6 +818,7 @@ mundane theorem angle-order-by-cosine
   assume P′ ≠ R′                                                      (H12)
   then        ∠PQR < ∠P′Q′R′ ↔ cos(∠P′Q′R′) < cos(∠PQR)
   metamath-proof metamath-bridges/geometry/gangord3
+  metamath-hypotheses none, none, none, none, none, none, H7, H8, H9, H10
   note        An angle is between 0° and 180°, where the cosine falls: the
               larger angle has the smaller cosine.
   lean-proof  (StrictAntiOn.lt_iff_gt Real.strictAntiOn_cos ⟨EuclideanGeometry.angle_nonneg _ _ _, EuclideanGeometry.angle_le_pi _ _ _⟩ ⟨EuclideanGeometry.angle_nonneg _ _ _, EuclideanGeometry.angle_le_pi _ _ _⟩).symm
@@ -792,6 +832,7 @@ mundane theorem right-angle-by-cosine
   assume P ≠ R                                                        (H6)
   then        ∠PQR = 90° ↔ cos(∠PQR) = 0
   metamath-proof metamath-bridges/triangles/gright3
+  metamath-hypotheses none, none, none, H4, H5
   lean-proof  by rw [show (90 : ℝ) * Real.pi / 180 = Real.pi / 2 by ring, ← Real.cos_pi_div_two]; exact Real.injOn_cos.eq_iff ⟨EuclideanGeometry.angle_nonneg _ _ _, EuclideanGeometry.angle_le_pi _ _ _⟩ ⟨by positivity, by linarith [Real.pi_pos]⟩ |>.symm
 
 mundane theorem right-angle-triangle
@@ -804,6 +845,7 @@ mundane theorem right-angle-triangle
   assume P ≠ R                                                        (H7)
   then        P, Q, R form a triangle
   metamath-proof metamath-bridges/plane/grttri
+  metamath-hypotheses none, none, none, H4, H5, H6
   note        The arms of a right angle are not on one line.
   lean-proof  lean-bridges/geometry/right-angle-triangle
 
@@ -817,6 +859,7 @@ mundane theorem cosine-right-triangle
   assume P ≠ Q                                                        (H7)
   then        |QR| = |QP|·cos(∠RQP)
   metamath-proof metamath-bridges/plane/gcosrt
+  metamath-hypotheses none, none, none, H4, H5, H6
   note        In a triangle with a right angle at R, the side QR next to
               the angle at Q is the hypotenuse times that angle's cosine:
               the cosine is the adjacent side over the hypotenuse, which is
@@ -832,6 +875,7 @@ mundane theorem angle-at-most-straight
   assume P ≠ R                                                        (H6)
   then        ∠PQR ≤ 180°
   metamath-proof metamath-bridges/plane/gangle180
+  metamath-hypotheses none, none, none, H4, H5
   lean-proof  (EuclideanGeometry.angle_le_pi P Q R).trans_eq (by ring)
 
 mundane theorem angle-by-cosine
@@ -846,6 +890,7 @@ mundane theorem angle-by-cosine
   assume P ≠ R                                                        (H9)
   then        ∠PQR = x ↔ cos(∠PQR) = cos(x)
   metamath-proof metamath-bridges/plane/gangcos
+  metamath-hypotheses none, none, none, H5, H6, H4, H7, H8
   note        An angle is read from its cosine, as right-angle-by-cosine
               reads a right angle: on [0°, 180°] the cosine takes each value
               once.
@@ -865,6 +910,7 @@ axiom side-angle-side
   assume |QR| = |Q′R′|                                                (H11)
   then        triangle PQR ≅ triangle P′Q′R′
   metamath-proof metamath-bridges/geometry/gsas
+  metamath-hypotheses none, none, none, none, none, none, H7, H8, H9, H10, H11
   note        The isosceles proof instantiates A, B, C, A′, B′, C′, which are not
               this statement's variable names. One of the two must change; the
               merge changed neither. See DATABASE.md.
@@ -888,6 +934,7 @@ axiom line-uniqueness
   assume B is on line CD                                              (H8)
   then        line AB = line CD
   metamath-proof metamath-bridges/postulates/glineuniq
+  metamath-hypotheses none, none, none, none, H5, H6, H7, H8
   note        SMSG's postulate 1: two distinct points lie on exactly one
               line. Lines are said by two of their points, so the postulate
               says that any two distinct points of a line make that line.
@@ -907,6 +954,7 @@ axiom angle-measure
   assume P, Q, R form a triangle                                      (H4)
   then        ∠PQR > 0°. ∠PQR < 180°.
   metamath-proof metamath-bridges/postulates/gangmeas
+  metamath-hypotheses none, none, none, H4
   metamath-reads part 1, part 2
   note        SMSG's postulate 11: an angle, two rays from one point not on
               one line, has a measure strictly between 0° and 180°.
@@ -922,6 +970,7 @@ axiom ruler
   then        there is f : line AB → ℝ with f : line AB → ℝ is one-to-one and
               onto and for all P, Q ∈ line AB, |PQ| = |f(P) − f(Q)|
   metamath-proof metamath-bridges/postulates/gruler
+  metamath-hypotheses none, none, H3
   note        SMSG's postulate 3, the ruler: the points of a line are paired
               with the real numbers so that a distance is a difference of
               coordinates.
@@ -935,6 +984,7 @@ axiom ruler-placement
               onto and f(A) = 0 and f(B) > 0 and for all P, Q ∈ line AB,
               |PQ| = |f(P) − f(Q)|
   metamath-proof metamath-bridges/postulates/grulerplace
+  metamath-hypotheses none, none, H3
   note        SMSG's postulate 4: a ruler may be laid along a line with any
               point of it at 0 and any other on the positive side.
   lean-proof  lean-bridges/geometry/ruler-placement
@@ -953,6 +1003,7 @@ axiom parallel-uniqueness
   assume line PD ∥ line AB                                            (H11)
   then        line PC = line PD
   metamath-proof metamath-bridges/postulates/gparuniq
+  metamath-hypotheses none, none, none, none, none, H6, H7, H8, H9, H10, H11
   note        SMSG's postulate 16, the parallel postulate: through a point
               not on a line there is at most one line parallel to it. That
               there is one is thm:stdlib/geometry/parallel-through.
@@ -969,6 +1020,7 @@ axiom plane-separation
   then        P and Q are on the same side of line AB or P and Q are on
               opposite sides of line AB
   metamath-proof metamath-bridges/postulates/gplanesep
+  metamath-hypotheses none, none, none, none, H5, H6, H7
   note        SMSG's postulate 9, the plane separation postulate, in three
               parts: a line divides the points off it into two sides, each
               side holds a segment between two of its points
@@ -987,6 +1039,7 @@ axiom plane-separation-convex
   assume X is between P and Q                                         (H8)
   then        X and P are on the same side of line AB
   metamath-proof metamath-bridges/postulates/gplanesepcvx
+  metamath-hypotheses none, none, none, none, none, H6, H7, H8
   note        SMSG's postulate 9, second part: each side of a line is
               convex.
   lean-proof  lean-bridges/geometry/plane-separation-convex
@@ -1001,6 +1054,7 @@ axiom plane-separation-crossing
   then        there is X ∈ 𝔼² with X is on line AB and
               (X is between P and Q)
   metamath-proof metamath-bridges/postulates/gplanesepcross
+  metamath-hypotheses none, none, none, none, H5, H6
   note        SMSG's postulate 9, third part: a segment joining the two
               sides of a line meets the line.
   lean-proof  lean-bridges/geometry/plane-separation-crossing
@@ -1016,6 +1070,7 @@ axiom angle-construction
   then        there is D ∈ 𝔼² with D and C are on the same side of line AB
               and ∠BAD = x
   metamath-proof metamath-bridges/postulates/gangconsm
+  metamath-hypotheses none, none, none, H4, H5, H6, H7
   note        SMSG's postulate 12, the angle construction postulate: on a
               given side of a line, a ray from a point of it makes each
               angle from 0° to 180° with the line, in two parts. This is
@@ -1035,6 +1090,7 @@ axiom angle-construction-unique
   assume ∠BAD = ∠BAE                                                  (H9)
   then        E ∈ ray AD
   metamath-proof metamath-bridges/postulates/gangconsuniq
+  metamath-hypotheses none, none, none, none, none, H6, H7, H8, H9
   note        SMSG's postulate 12, second part: the ray is the only one.
   lean-proof  lean-bridges/geometry/angle-construction-unique
 
@@ -1048,6 +1104,7 @@ axiom angle-addition-inside
   assume D and B are on the same side of line AC                      (H7)
   then        ∠BAD + ∠DAC = ∠BAC
   metamath-proof metamath-bridges/postulates/gangaddin
+  metamath-hypotheses none, none, none, none, H5, H6, H7
   note        SMSG's postulate 13, the angle addition postulate: D is
               inside angle BAC, on C's side of line AB and B's side of line
               AC. mun:stdlib/geometry/angle-addition says the same of a D
@@ -1066,6 +1123,7 @@ axiom area-congruent
   assume triangle PQR ≅ triangle P′Q′R′                               (H9)
   then        the area of △PQR = the area of △P′Q′R′
   metamath-proof metamath-bridges/postulates/gareacong
+  metamath-hypotheses none, none, none, none, none, none, H7, H8, H9
   note        SMSG's postulate 18: congruent triangles have the same area.
   lean-proof  lean-bridges/geometry/area-congruent
 
@@ -1079,6 +1137,7 @@ axiom area-base-height
   assume line PH ⊥ line QR                                            (H7)
   then        the area of △PQR = (1/2)·|QR|·|PH|
   metamath-proof metamath-bridges/postulates/gareabh
+  metamath-hypotheses none, none, none, none, H5, H6, H7
   note        SMSG's postulate 20, said of a triangle: half the base times
               the height, where SMSG says it of a rectangle.
   lean-proof  lean-bridges/geometry/area-base-height
@@ -1092,6 +1151,7 @@ axiom area-addition
   assume D is between Q and R                                         (H6)
   then        the area of △PQR = the area of △PQD + the area of △PDR
   metamath-proof metamath-bridges/postulates/gareaadd
+  metamath-hypotheses none, none, none, none, H5, H6
   note        SMSG's postulate 19, said of a triangle cut in two by a
               segment from a vertex.
   lean-proof  lean-bridges/geometry/area-addition
@@ -1106,6 +1166,7 @@ mundane theorem midpoint-exists
   assume A ≠ B                                                        (H3)
   then        there is M ∈ 𝔼² with M is the midpoint of AB
   metamath-proof metamath-bridges/postulates/gmidex
+  metamath-hypotheses none, none, H3
   lean-proof  ⟨midpoint ℝ A B, Set.mem_univ _, sbtw_midpoint_of_ne ℝ h1, by rw [dist_left_midpoint_eq_dist_right_midpoint, dist_comm]⟩
 
 mundane theorem segment-extension
@@ -1116,6 +1177,7 @@ mundane theorem segment-extension
   assume r > 0                                                        (H5)
   then        there is X ∈ 𝔼² with (B is between A and X) and |BX| = r
   metamath-proof metamath-bridges/postulates/gextend
+  metamath-hypotheses none, none, H3, H4, H5
   note        Euclid's second postulate, a segment produced, with the length
               it is produced by.
   lean-proof  lean-bridges/geometry/segment-extension
@@ -1128,6 +1190,7 @@ mundane theorem segment-point
   assume r < |AB|                                                     (H5)
   then        there is X ∈ 𝔼² with (X is between A and B) and |AX| = r
   metamath-proof metamath-bridges/postulates/gsegpt
+  metamath-hypotheses none, none, H3, H4, H5
   note        A length shorter than a segment, laid off along it from one
               end.
   lean-proof  lean-bridges/geometry/segment-point
@@ -1140,6 +1203,7 @@ mundane theorem triangle-off-line
   assume not (P is on line QR)                                        (H5)
   then        P, Q, R form a triangle
   metamath-proof metamath-bridges/postulates/gtrioff
+  metamath-hypotheses none, none, none, H4, H5
   lean-proof  lean-bridges/geometry/triangle-off-line
 
 mundane theorem ray-on-line
@@ -1149,6 +1213,7 @@ mundane theorem ray-on-line
   assume P ∈ ray AB                                                   (H4)
   then        P is on line AB
   metamath-proof metamath-bridges/postulates/grayline
+  metamath-hypotheses none, none, none, H4
   note        A ray lies on its line.
   lean-proof  ⟨h1.1, h1.2.1⟩
 
@@ -1160,6 +1225,7 @@ mundane theorem same-not-opposite
   assume P and Q are on the same side of line AB                      (H5)
   then        not (P and Q are on opposite sides of line AB)
   metamath-proof metamath-bridges/postulates/gsidenot
+  metamath-hypotheses none, none, none, none, H5
   note        The two sides of a line do not meet, which SMSG's plane
               separation postulate says in calling them two sets.
   lean-proof  not_lt.mpr h1.le
@@ -1173,6 +1239,7 @@ mundane theorem parallel-turned
   assume line AB ∥ line CD                                            (H6)
   then        line CD ∥ line AB
   metamath-proof metamath-bridges/postulates/gparturn
+  metamath-hypotheses none, none, none, none, H5, H6
   note        Being parallel goes both ways.
   lean-proof  by rw [← inv_div, Complex.inv_im, h2, neg_zero, zero_div]
 
@@ -1184,6 +1251,7 @@ mundane theorem perpendicular-turned
   assume line AB ⊥ line CD                                            (H5)
   then        line BA ⊥ line CD
   metamath-proof metamath-bridges/postulates/gperpturn
+  metamath-hypotheses none, none, none, none, H5
   note        Line BA is line AB, so a line perpendicular to the one is
               perpendicular to the other.
   lean-proof  ⟨h1.1.symm, h1.2.1, by rw [← neg_sub B A, div_neg, Complex.neg_re, h1.2.2, neg_zero]⟩
@@ -1201,6 +1269,7 @@ mundane theorem perpendicular-along
   assume E ≠ F                                                        (H10)
   then        line AB ⊥ line EF
   metamath-proof metamath-bridges/postulates/gperpalong
+  metamath-hypotheses none, none, none, none, none, none, H7, H8, H9, H10
   note        Being perpendicular belongs to the line, not to the two
               points that name it.
   lean-proof  lean-bridges/geometry/perpendicular-along
@@ -1212,6 +1281,7 @@ mundane theorem area-rotated
   assume P, Q, R form a triangle                                      (H4)
   then        the area of △PQR = the area of △QRP
   metamath-proof metamath-bridges/postulates/garearot
+  metamath-hypotheses none, none, none, H4
   note        The area of a triangle does not depend on which vertex is
               named first.
   lean-proof  lean-bridges/geometry/area-rotated
@@ -1224,6 +1294,7 @@ mundane theorem same-side-turned
   assume P and Q are on the same side of line AB                      (H5)
   then        Q and P are on the same side of line AB
   metamath-proof metamath-bridges/postulates/gsameturn
+  metamath-hypotheses none, none, none, none, H5
   lean-proof  by rwa [mul_comm]
 
 mundane theorem opposite-sides-turned
@@ -1234,6 +1305,7 @@ mundane theorem opposite-sides-turned
   assume P and Q are on opposite sides of line AB                     (H5)
   then        Q and P are on opposite sides of line AB
   metamath-proof metamath-bridges/postulates/goppturn
+  metamath-hypotheses none, none, none, none, H5
   lean-proof  by rwa [mul_comm]
 
 mundane theorem same-side-same
@@ -1246,6 +1318,7 @@ mundane theorem same-side-same
   assume Q and R are on the same side of line AB                      (H7)
   then        P and R are on the same side of line AB
   metamath-proof metamath-bridges/postulates/gsametr
+  metamath-hypotheses none, none, none, none, none, H6, H7
   lean-proof  by nlinarith [mul_pos h1 h2, sq_nonneg (Complex.im ((Q - A) / (B - A)))]
 
 mundane theorem opposite-opposite-same
@@ -1258,6 +1331,7 @@ mundane theorem opposite-opposite-same
   assume Q and R are on opposite sides of line AB                     (H7)
   then        P and R are on the same side of line AB
   metamath-proof metamath-bridges/postulates/goppopp
+  metamath-hypotheses none, none, none, none, none, H6, H7
   lean-proof  by nlinarith [mul_pos_of_neg_of_neg h1 h2, sq_nonneg (Complex.im ((Q - A) / (B - A)))]
 
 mundane theorem same-opposite-opposite
@@ -1270,6 +1344,7 @@ mundane theorem same-opposite-opposite
   assume Q and R are on opposite sides of line AB                     (H7)
   then        P and R are on opposite sides of line AB
   metamath-proof metamath-bridges/postulates/gsameopp
+  metamath-hypotheses none, none, none, none, none, H6, H7
   lean-proof  by nlinarith [mul_neg_of_pos_of_neg h1 h2, sq_nonneg (Complex.im ((Q - A) / (B - A)))]
 
 mundane theorem same-side-of-line
@@ -1286,6 +1361,7 @@ mundane theorem same-side-of-line
   assume P and Q are on the same side of line AB                      (H11)
   then        P and Q are on the same side of line CD
   metamath-proof metamath-bridges/postulates/gsideline
+  metamath-hypotheses none, none, none, none, none, none, H7, H8, H9, H10, H11
   note        Which side a point is on belongs to the line, not to the two
               points that name it.
   lean-proof  lean-bridges/geometry/same-side-of-line
@@ -1304,6 +1380,7 @@ mundane theorem opposite-sides-of-line
   assume P and Q are on opposite sides of line AB                     (H11)
   then        P and Q are on opposite sides of line CD
   metamath-proof metamath-bridges/postulates/goppline
+  metamath-hypotheses none, none, none, none, none, none, H7, H8, H9, H10, H11
   lean-proof  lean-bridges/geometry/opposite-sides-of-line
 
 mundane theorem segment-off-line
@@ -1318,6 +1395,7 @@ mundane theorem segment-off-line
   assume X is between P and Q                                         (H9)
   then        X and P are on the same side of line AB
   metamath-proof metamath-bridges/postulates/gsegside
+  metamath-hypotheses none, none, none, none, none, H6, H7, H8, H9
   note        A segment from a point off a line to a point on it stays on
               the first point's side.
   lean-proof  lean-bridges/geometry/segment-off-line
@@ -1334,6 +1412,7 @@ mundane theorem segment-across-line
   assume M is between P and Q                                         (H9)
   then        P and Q are on opposite sides of line AB
   metamath-proof metamath-bridges/postulates/gsegcross
+  metamath-hypotheses none, none, none, none, none, H6, H7, H8, H9
   note        A segment through a point of a line, from a point off it,
               ends on the other side.
   lean-proof  lean-bridges/geometry/segment-across-line
@@ -1350,6 +1429,7 @@ mundane theorem segment-beyond-off-line
   assume X is between P and Q                                         (H9)
   then        P and X are on the same side of line AB
   metamath-proof metamath-bridges/postulates/gsegbeyond
+  metamath-hypotheses none, none, none, none, none, H6, H7, H8, H9
   note        A segment from a point of a line through a point off it goes
               on, past that point, on its side.
   lean-proof  lean-bridges/geometry/segment-beyond-off-line
@@ -1362,6 +1442,7 @@ mundane theorem same-side-off-line
   assume P and Q are on the same side of line AB                      (H5)
   then        A ≠ B. not (P is on line AB). not (Q is on line AB).
   metamath-proof metamath-bridges/postulates/gsameoffab, metamath-bridges/postulates/gsameoffp, metamath-bridges/postulates/gsameoffq
+  metamath-hypotheses gsameoffab: none, none, none, none, H5; gsameoffp: none, none, none, none, H5; gsameoffq: none, none, none, none, H5
   note        One target to a sentence.
   lean-proof  by rintro rfl; simp at h1 ; fun h => by rw [h.2, zero_mul] at h1; exact lt_irrefl 0 h1 ; fun h => by rw [h.2, mul_zero] at h1; exact lt_irrefl 0 h1
 
@@ -1373,6 +1454,7 @@ mundane theorem opposite-sides-off-line
   assume P and Q are on opposite sides of line AB                     (H5)
   then        A ≠ B. not (P is on line AB). not (Q is on line AB).
   metamath-proof metamath-bridges/postulates/goppoffab, metamath-bridges/postulates/goppoffp, metamath-bridges/postulates/goppoffq
+  metamath-hypotheses goppoffab: none, none, none, none, H5; goppoffp: none, none, none, none, H5; goppoffq: none, none, none, none, H5
   note        One target to a sentence.
   lean-proof  by rintro rfl; simp at h1 ; fun h => by rw [h.2, zero_mul] at h1; exact lt_irrefl 0 h1 ; fun h => by rw [h.2, mul_zero] at h1; exact lt_irrefl 0 h1
 
@@ -1382,6 +1464,7 @@ mundane theorem on-line-ends
   assume A ≠ B                                                        (H3)
   then        A is on line AB. B is on line AB.
   metamath-proof metamath-bridges/postulates/gonends1, metamath-bridges/postulates/gonends2
+  metamath-hypotheses gonends1: none, none; gonends2: none, none
   note        One target to a sentence.
   lean-proof  ⟨h1, by simp⟩ ; ⟨h1, by simp [div_self (sub_ne_zero.mpr h1.symm)]⟩
 
@@ -1392,6 +1475,7 @@ mundane theorem triangle-not-on-line
   assume P, Q, R form a triangle                                      (H4)
   then        not (P is on line QR)
   metamath-proof metamath-bridges/postulates/gtrinot
+  metamath-hypotheses none, none, none, H4
   lean-proof  fun h => h1.2.2.2 ((LeanBridges.Geometry.collinear_rot_231 P Q R).mpr ((LeanBridges.Geometry.mem_line_iff_collinear Q R P h1.2.1).mp h))
 
 mundane theorem triangle-extension
@@ -1403,6 +1487,7 @@ mundane theorem triangle-extension
   assume Q is between R and S                                         (H6)
   then        P, Q, S form a triangle
   metamath-proof metamath-bridges/postulates/gtriext
+  metamath-hypotheses none, none, none, none, H5, H6
   note        A side produced past a vertex, as triangle-on-side takes a
               point within it.
   lean-proof  lean-bridges/geometry/triangle-extension
@@ -1415,6 +1500,7 @@ mundane theorem off-line-apart
   assume not (P is on line AB)                                        (H5)
   then        P ≠ A. P ≠ B.
   metamath-proof metamath-bridges/postulates/goffapart1, metamath-bridges/postulates/goffapart2
+  metamath-hypotheses goffapart1: none, none, none, H5; goffapart2: none, none, none, H5
   note        One target to a sentence.
   lean-proof  fun h => h2 (by rw [h]; exact ⟨h1, by simp⟩) ; fun h => h2 (by rw [h]; exact ⟨h1, by simp [div_self (sub_ne_zero.mpr h1.symm)]⟩)
 
@@ -1427,6 +1513,7 @@ mundane theorem on-off-apart
   assume not (Y is on line AB)                                        (H6)
   then        X ≠ Y
   metamath-proof metamath-bridges/postulates/gonoffapart
+  metamath-hypotheses none, none, none, none, H5, H6
   lean-proof  fun h => h2 (h ▸ h1)
 
 mundane theorem off-line-through
@@ -1439,6 +1526,7 @@ mundane theorem off-line-through
   assume X ≠ R                                                        (H7)
   then        not (X is on line RP)
   metamath-proof metamath-bridges/postulates/gofflinethru
+  metamath-hypotheses none, none, none, none, H5, H6, H7
   note        Two lines through R meet only at R.
   lean-proof  lean-bridges/geometry/off-line-through
 
@@ -1451,6 +1539,7 @@ mundane theorem line-crossing-between
   assume S and X are on opposite sides of line RP                     (H6)
   then        R is between S and X
   metamath-proof metamath-bridges/postulates/glinecrossbet
+  metamath-hypotheses none, none, none, none, H5, H6
   note        A line through R crosses another line through R at R, so a
               point of it on the far side is beyond R.
   lean-proof  lean-bridges/geometry/line-crossing-between
@@ -1464,6 +1553,7 @@ mundane theorem angle-same-ray
   assume X and Q are on the same side of line PR                      (H6)
   then        ∠RPX = ∠RPQ
   metamath-proof metamath-bridges/postulates/gangsameray
+  metamath-hypotheses none, none, none, none, H5, H6
   note        A point of line PQ on Q's side of line PR is on the ray from
               P through Q, so it makes the same angle.
   lean-proof  lean-bridges/geometry/angle-same-ray
@@ -1480,6 +1570,7 @@ mundane theorem ray-side-transfer
   assume not (P is on line RQ)                                        (H9)
   then        X and P are on the same side of line RQ
   metamath-proof metamath-bridges/postulates/graysidetr
+  metamath-hypotheses none, none, none, none, none, H6, H7, H9
   note        A point on the ray from R through P is on P's side of every
               line through R that P is off.
   lean-proof  lean-bridges/geometry/ray-side-transfer
@@ -1496,6 +1587,7 @@ mundane theorem parallel-along
   assume E ≠ A                                                        (H9)
   then        line AE ∥ line DC
   metamath-proof metamath-bridges/postulates/gparalong
+  metamath-hypotheses none, none, none, none, none, H6, H7, H8, H9
   note        Being parallel belongs to the two lines, not to the points
               that name them.
   lean-proof  lean-bridges/geometry/parallel-along
@@ -1508,6 +1600,7 @@ mundane theorem off-line-swap
   assume not (Q is on line RP)                                        (H5)
   then        not (P is on line RQ)
   metamath-proof metamath-bridges/postulates/goffswap
+  metamath-hypotheses none, none, none, H5
   lean-proof  fun h => h2 ((LeanBridges.Geometry.mem_line_iff_collinear R P Q h1).mpr ((LeanBridges.Geometry.collinear_swap_23 R Q P).mp ((LeanBridges.Geometry.mem_line_iff_collinear R Q P h.1).mp h)))
 
 theorem vertical-angles

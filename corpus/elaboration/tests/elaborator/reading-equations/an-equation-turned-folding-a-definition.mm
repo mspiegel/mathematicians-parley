@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.elaborator.reading-equations.an-equation-turned-folding-a-definition $p |- ( ( A e. NN /\ ( 2 x. A ) = ( 1 sigma A ) ) -> ( 1 sigma A ) = ( 2 x. A ) ) $=
-    ( cn wcel c2 cmul co c1 csgm wceq wa simpr wb eqcom a1i mpbid ) ABCZDAEFZGAHFZIZJZSRQIZPSKSUALTQRMNO $.
+    ( cn wcel c2 cmul co c1 csgm wceq wa simpr eqcomd ) ABCZDAEFZGAHFZIZJNOMPKL $.
 $}

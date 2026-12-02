@@ -4,9 +4,10 @@ use std::iter;
 
 use super::*;
 use crate::checker::record::{FirstAt, Substituted, SubstitutedInto, TakenCase};
+use crate::citing::part_at;
 use crate::corpus::proof;
 use crate::matching;
-use crate::matching::{Flip, Meeting, SubstitutionPlaces};
+use crate::matching::{node_at, Flip, Meeting, SubstitutionPlaces};
 
 /// A `substitute` claims the line it puts its equation into with one side
 /// put for the other at some of the places it stands, or with no line to
@@ -93,7 +94,6 @@ pub(super) fn substitution_reading(
     };
     let claim = known.whole_as_written(&step.claim)?;
     let scope = known.scope(step);
-    let defined = known.citing_step(step);
     let is_define = |r: &str| thm.defines.iter().any(|d| d.label == r);
     // The line the equation is taken from, as it says its facts. A define
     // of a name says its equation, as a link citing it reads it; a define of
@@ -105,7 +105,7 @@ pub(super) fn substitution_reading(
         .filter(|s| !is_define(s))
         .and_then(|s| scope.get(s).filter(|st| known.reads(st)).map(|st| (s, st)));
     let source_says: Vec<super::super::library::Said> = from_line
-        .map(|(_, st)| known.says(st, &defined))
+        .map(|(_, st)| known.says_written(st))
         .unwrap_or_default();
     let place_of = |s: &super::super::library::Said| {
         from_line.and_then(|(line, st)| {
@@ -209,7 +209,7 @@ pub(super) fn substitution_reading(
             // of a range, and a part of a set said as `X ⊆ A` or as `X ∈ 𝒫A`
             // either way, as a reader puts X = ∅ into `let X ⊆ A` to make
             // X ⊆ ∅.
-            let says = known.says(stated, &defined);
+            let says = known.says_written(stated);
             let own = known.sentence_count(stated);
             let starts = || -> Vec<PutInto> {
                 says.iter()
@@ -285,9 +285,11 @@ pub(super) fn substitution_reading(
     // An identity element the putting makes and the claim leaves out is
     // dropped from a number, which a line says where the page does not say
     // it once.
-    let facts = known.parts(step, library).facts.clone();
+    let parts = known.parts(step, library);
     let starts: Vec<Node> = way.starts.iter().map(|s| s.start.clone()).collect();
-    let unsaid = substitution_unsaid(&starts, &way.aim, left, right, &facts, library);
+    let cite = parts.cite(library);
+    let unsaid =
+        substitution_unsaid(&starts, &way.aim, left, right, &parts.facts, &cite);
     let faults: Vec<String> = unsaid
         .first()
         .map(|left| {
@@ -312,7 +314,7 @@ pub(super) fn substitution_reading(
         .and_then(|s| define_facing(thm, s, equation, source_define.as_ref(), known));
     let line_facing = from
         .as_ref()
-        .and_then(|at| facing_of(&at.written, equation, known));
+        .and_then(|at| facing_of(&at.written, equation, None, known));
     // A claim made by making its other form (`rules::OTHER_FORMS`), `Q ∉
     // line HK` for `Q is not on line HK`, is recorded with that form as what
     // the putting makes, which a backend that writes the two alike closes
@@ -413,7 +415,7 @@ pub fn substitute_cases(
             if !thm.defines.iter().any(|d| d.label == source) {
                 continue;
             }
-            let parts = known.parts(&at, library);
+            let parts = known.read_out_parts(&at, library);
             if let Some(taken) = super::super::formulas::case_of(
                 &at,
                 &recorded.equation,
@@ -465,7 +467,7 @@ pub fn sentence_substitutions(
         let Some(stated) = scope.get(&at.line) else {
             continue;
         };
-        let says = known.says(stated, &known.citing_step(step));
+        let says = known.says_written(stated);
         let mut sentences: Vec<(usize, Node)> = says
             .iter()
             .filter_map(|said| match said.from {
@@ -502,8 +504,10 @@ pub fn sentence_substitutions(
                         line: at.line.clone(),
                         sentence: Some(k),
                         part: None,
+                        at_letter: false,
                         written: start.clone(),
                         implied: None,
+                        implying: None,
                         pair: None,
                     }),
                     start,
@@ -678,7 +682,7 @@ pub fn check_obtained(
             &parts.claims,
             &just.obtained,
             &parts.seed,
-            library,
+            &parts.cite(library),
         ) && unsupplied(step, known, library).is_none()
         {
             report.say(
@@ -728,6 +732,9 @@ pub struct Obtains {
     /// stands: a sentence, a part of one, or a "for all" read at a block's
     /// letter (`CheckedTheorem::obtained_from`).
     pub from: IndexMap<usize, FirstAt>,
+    /// The "there is" each obtain step obtains from, at the step's values
+    /// (`CheckedTheorem::obtained_existence`).
+    pub existence: IndexMap<usize, Node>,
 }
 
 /// `Obtains` of each obtain step; no parts for a step whose sentences do
@@ -736,6 +743,7 @@ pub fn obtained_parts(thm: &Theorem, library: &Library, known: &Known) -> Obtain
     let mut out = Obtains {
         parts: IndexMap::new(),
         from: IndexMap::new(),
+        existence: IndexMap::new(),
     };
     for step in &thm.steps {
         let just = &step.just;
@@ -754,6 +762,9 @@ pub fn obtained_parts(thm: &Theorem, library: &Library, known: &Known) -> Obtain
         };
         if read.faults.is_empty() {
             out.parts.insert(just.line, read.parts);
+            if let Some(existence) = read.existence {
+                out.existence.insert(just.line, existence);
+            }
         }
     }
     out
@@ -764,14 +775,25 @@ pub fn obtained_parts(thm: &Theorem, library: &Library, known: &Known) -> Obtain
 pub(super) struct ObtainedReading {
     pub(super) faults: Vec<(usize, String)>,
     pub(super) parts: Vec<ObtainedPart>,
+    /// The "there is" read at the step's values, which the build reads
+    /// the obtained letters out of; None where none is found.
+    pub(super) existence: Option<Node>,
+    /// It as the line it is taken from writes it, a map applied not read as
+    /// its rule; None where it is an item's.
+    pub(super) line_writes: Option<Node>,
 }
 
 /// The "there is" an obtain that cites no item takes from the line it
 /// names (`line_existence`).
 enum LineExistence {
     /// The one the line says, and where on the line it stands; None where
-    /// no one place on the line states it.
-    Found { node: Node, at: Option<FirstAt> },
+    /// no one place on the line states it. `node` is in the standard
+    /// spelling, `written` as the line writes it.
+    Found {
+        node: Node,
+        written: Node,
+        at: Option<FirstAt>,
+    },
     /// Why the line states no one existence to obtain from.
     Fault(&'static str),
 }
@@ -796,17 +818,19 @@ fn line_existence(
     if !known.reads(&stated) {
         return None;
     }
+    // Each thing the line says is taken for a "there is" as the defines the
+    // step cites read it, and kept as the page writes it.
     let defined = known.citing_step(step);
     let said = known.says(&stated, &defined);
     let existences: Vec<&Node> = said
         .iter()
-        .map(|s| &s.cited)
-        .filter(|s| library.ctx.existences.contains(&s.notation()))
+        .filter(|s| library.ctx.existences.contains(&s.cited.notation()))
+        .map(|s| &s.written)
         .collect();
     let sentences: Vec<&Node> = said
         .iter()
         .filter(|s| matches!(s.from, SaidFrom::Sentence(_)))
-        .map(|s| &s.cited)
+        .map(|s| &s.written)
         .collect();
     let one = match (existences.as_slice(), sentences.as_slice()) {
         ([], [one]) | ([one], _) => *one,
@@ -817,9 +841,21 @@ fn line_existence(
             ))
         }
     };
+    let written = one.clone();
+    let one = standard(one, &library.ctx);
+    let unfolds = known.parts(step, library).unfolds.clone();
     Some(LineExistence::Found {
-        node: one.clone(),
-        at: fact_at(step, &just.refs, None, one, known, library),
+        written,
+        at: fact_at_through(
+            step,
+            &just.refs,
+            None,
+            &one,
+            unfolds.as_deref(),
+            known,
+            library,
+        ),
+        node: one,
     })
 }
 
@@ -834,6 +870,8 @@ pub(super) fn obtained_reading(
     let mut reading = ObtainedReading {
         faults: Vec::new(),
         parts: Vec::new(),
+        existence: None,
+        line_writes: None,
     };
     let just = &step.just;
     if !just.head.is(Method::Obtain) {
@@ -845,7 +883,10 @@ pub(super) fn obtained_reading(
     let names: Vec<&str> = just.obtained.iter().map(String::as_str).collect();
     let existence = match just.cited_item() {
         None => match line_existence(step, library, known)? {
-            LineExistence::Found { node, .. } => Some(node),
+            LineExistence::Found { node, written, .. } => {
+                reading.line_writes = Some(written);
+                Some(node)
+            }
             LineExistence::Fault(says) => {
                 reading.faults.push((
                     just.line,
@@ -870,30 +911,56 @@ pub(super) fn obtained_reading(
                     return None;
                 };
                 let seed = &taken.binding;
+                // The right side where it says "there is", or the one part of
+                // it that does: `set-builder`'s "u ∈ X and P(u)" with P a
+                // "there is".
                 groups
                     .iter()
                     .flat_map(|g| &g.gives)
                     .filter(|g| g.notation() == BICONDITIONAL && g.children.len() == 2)
                     .map(|g| filled(&g.children[1], seed, &library.ctx))
-                    .find(|right| exhibited(right, library).is_some())
+                    .find_map(|right| match exhibited(&right, library) {
+                        Some(_) => Some(right),
+                        None => conjuncts(&right, library)
+                            .into_iter()
+                            .find(|part| exhibited(part, library).is_some()),
+                    })
             } else {
                 let read = searched(step, Search::Obtains, known, library)?;
                 let Built(taken) = &*read else {
                     return None; // `check_obtained` reports it
                 };
+                // A sentence that says "there is", or one whose `↔` says it
+                // on its right, given its left by a line the step cites:
+                // `mod-remainder` obtains q from a mod m = r.
                 groups[taken.group]
                     .gives
                     .iter()
                     .map(|g| filled(g, &taken.binding, &library.ctx))
-                    .find(|g| exhibited(g, library).is_some())
+                    .find_map(|g| match (g.notation(), g.children.as_slice()) {
+                        _ if exhibited(&g, library).is_some() => Some(g),
+                        (BICONDITIONAL, [_, right])
+                            if exhibited(right, library).is_some() =>
+                        {
+                            Some(right.clone())
+                        }
+                        _ => None,
+                    })
             }
         }
     };
     let existence = existence?;
+    reading.existence = Some(existence.clone());
+    // The claim and the "there is" are compared as written, a define the
+    // step cites read out where they differ (`Parts::unfolds`).
+    let unfolds = known.parts(step, library).unfolds.clone();
+    let meets = |a: &Node, b: &Node| known.alike_through(a, b, unfolds.as_deref());
     // The letters in the order the "there is" binds them, each the name
     // obtained in its place.
     let mut order: Vec<(&Node, &Node)> = Vec::new();
     let mut body = &existence;
+    // Where the body stands in the "there is", down each one it is under.
+    let mut body_at: Vec<usize> = Vec::new();
     while order.len() < names.len() {
         let Some(last) = body.children.last() else {
             break;
@@ -903,6 +970,7 @@ pub(super) fn obtained_reading(
             THERE_IS if kids.len() == 3 => order.push((&kids[0], &kids[1])),
             _ => break,
         }
+        body_at.push(kids.len() - 1);
         body = last;
     }
     if order.len() != names.len() {
@@ -941,7 +1009,7 @@ pub(super) fn obtained_reading(
         .claim
         .sentences()
         .iter()
-        .map(|s| known.read(step, s))
+        .map(|s| Some(standard(&known.read_as_written(s)?, &library.ctx)))
         .collect::<Option<Vec<Node>>>()
     else {
         return None; // `check_formulas` says it does not read
@@ -957,7 +1025,8 @@ pub(super) fn obtained_reading(
             _ => bound_in(Bound::Member, letter, domain, library.env.g),
         };
         let member = substitute_apart(&member, &put, &library.ctx);
-        if claimed.notation() == member.notation() && !known.alike(claimed, &member) {
+        if claimed.notation() == member.notation() && meets(claimed, &member).is_none()
+        {
             reading.faults.push((
                 step.line,
                 format!(
@@ -970,6 +1039,18 @@ pub(super) fn obtained_reading(
         }
     }
     let owes: Vec<Node> = conjuncts(body, library)
+        .iter()
+        .map(|w| substitute_apart(w, &put, &library.ctx))
+        .collect();
+    // The same parts as the line writes them, a map applied to a letter not
+    // yet read as its rule there: which of them the claim meets only
+    // respelt is asked of these.
+    let owes_written: Vec<Node> = reading
+        .line_writes
+        .as_ref()
+        .and_then(|w| node_at(w, &body_at))
+        .map(|b| conjuncts(b, library))
+        .unwrap_or_default()
         .iter()
         .map(|w| substitute_apart(w, &put, &library.ctx))
         .collect();
@@ -993,23 +1074,36 @@ pub(super) fn obtained_reading(
     for (k, (sentence, part, c)) in claimed.iter().enumerate() {
         let ahead = left.iter().position(|&o| o == k);
         let found = ahead
-            .and_then(|at| Some((at, known.alike_how(c, &owes[k])?)))
+            .and_then(|at| Some((at, meets(c, &owes[k])?)))
             .or_else(|| {
                 left.iter()
                     .enumerate()
-                    .find_map(|(at, &o)| Some((at, known.alike_how(c, &owes[o])?)))
+                    .find_map(|(at, &o)| Some((at, meets(c, &owes[o])?)))
             });
         let Some((at, meeting)) = found else {
             all = false;
             break;
         };
         let owed = left.remove(at);
+        let respelt = owes_written
+            .get(owed)
+            .and_then(|w| meets(c, w))
+            .is_some_and(|m| m.respelled);
+        let meeting = meeting.respelt(respelt);
+        let ands = &library.ctx.conjunctions;
+        let sides = |node: &Node, i: usize| {
+            part_at(node, i, ands)
+                .filter(|p| p.link.is_none())
+                .map(|p| p.sides)
+        };
         reading.parts.push(ObtainedPart {
             sentence: *sentence,
             part: *part,
             owed,
             owed_written: owes[owed].clone(),
             meeting,
+            part_at: sides(&said[*sentence], *part),
+            owed_at: sides(body, owed).map(|s| [body_at.clone(), s].concat()),
         });
     }
     if !all || !left.is_empty() {

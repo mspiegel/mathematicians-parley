@@ -205,6 +205,10 @@ pub(super) struct Restated {
     pub(super) says: Printed,
     pub(super) from: String,
     pub(super) lean: Printed,
+    /// The equations in it the record met turned (`Meeting::turns`).
+    pub(super) turns: Vec<Vec<usize>>,
+    /// Whether turning them is all the record took.
+    pub(super) turned_alone: bool,
 }
 
 /// How many parts an "and" holds, each "and" in it taken apart.

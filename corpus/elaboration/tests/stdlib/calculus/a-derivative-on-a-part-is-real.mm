@@ -7,5 +7,5 @@ $[ stdlib/proved.mm $]
 
 ${
   tests.stdlib.calculus.a-derivative-on-a-part-is-real $p |- ( ( ( ( ( A e. ~P RR /\ B : A --> RR ) /\ C e. ~P A ) /\ C C_ dom ( RR _D B ) ) /\ D e. C ) -> ( ( RR _D B ) ` D ) e. RR ) $=
-    ( cr cpw wcel wf wa cdv co cdm wss simpl id syl elpwi simpr gdvrepart ) AEFZGZAEBHZIZCAFZGZIZCEBJKZLZMZIZDCGZIZDACBULUAAEMULUJUAUJUKNZUJUFUAUFUINZUFUCUAUCUENZUCUAUAUAUBNUAOPPPPAEQPULUJUBUMUJUFUBUNUFUCUBUOUAUBRPPPULUJUIUMUFUIRPUJUKRS $.
+    ( cr cpw wcel wf wa cdv co cdm wss simpl id syl wi elpwi a1i mpd simpr gdvrepart ) AEFZGZAEBHZIZCAFZGZIZCEBJKZLZMZIZDCGZIZDACBUOUDAEMZUOUMUDUMUNNZUMUIUDUIULNZUIUFUDUFUHNZUFUDUDUDUENUDOPPPPUDUPQUOAERSTUOUMUEUQUMUIUEURUIUFUEUSUDUEUAPPPUOUMULUQUIULUAPUMUNUAUB $.
 $}

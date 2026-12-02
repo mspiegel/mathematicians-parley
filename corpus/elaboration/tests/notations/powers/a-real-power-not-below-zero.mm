@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.notations.powers.a-real-power-not-below-zero $p |- ( ( A e. RR /\ 0 <_ A ) -> 0 <_ ( A ^c ( 1 / 3 ) ) ) $=
-    ( cr wcel cc0 cle wbr wa c1 c3 cdiv co w3a ccxp simpl id syl simpr 1re a1i 3re cn wne 3nn nnne0 redivcld 3jca cxpge0 ) ABCZDAEFZGZUHUIHIJKZBCZLDAUKMKEFUJUHUIULUJUHUHUHUINUHOPUHUIQUJHIHBCUJRSIBCUJTSUJIUACZIDUBUMUJUCSIUDPUEUFAUKUGP $.
+    ( cr wcel cc0 cle wbr wa c1 c3 cdiv co w3a ccxp simpl id syl simpr cq cz cn 1z a1i 3nn znq syl2anc qre 3jca cxpge0 ) ABCZDAEFZGZUIUJHIJKZBCZLDAULMKEFUKUIUJUMUKUIUIUIUJNUIOPUIUJQUKULRCZUMUKHSCZITCZUNUOUKUAUBUPUKUCUBHIUDUEULUFPUGAULUHP $.
 $}

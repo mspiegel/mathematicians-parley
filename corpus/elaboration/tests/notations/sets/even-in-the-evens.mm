@@ -6,7 +6,7 @@ $( tests/notations/sets/even-in-the-evens, elaborated from tests/notations/sets.
 $[ stdlib/definitions.mm $]
 
 ${
-  $d k m x $.
+  $d j k m x $.
   tests.notations.sets.even-in-the-evens $p |- 4 e. { x e. NN | 2 || x } $=
-    ( c4 c2 cv cdvds wbr cn crab wcel wtru vk vm wceq wex cvv nnex a1i rabexg syl elisset wa 4nn cmul co cz 2nn nnzi 2nn0 nn0zi dvdsmul1 mp2an 2t2e4 breqtri jca wb id breq2d elrab mpbird simpr eqcomd eleq2d mpbid cbvrabv eqtrd ex exlimdv mpd mptru ) BCADZEFZAGHZIZJKDZCLDZEFZLGHZMZKNZVMJVQOIZVSJGOIZVTWAJPQVPLGORSKVQOTSJVRVMKJVRVMJVRUAZBVNIZVMWBBVQIZWCWBWDBGIZCBEFZUAZWBWEWFWEWBUBQWFWBCCCUCUDZBECUEIZWICWHEFCUFUGCUHUICCUJUKULUMQUNWDWGUOWBVPWFLBGVOBMZVOBCEWJUPUQURQUSWBVQVNBWBVNVQJVRUTZVAVBVCWBVNVLBWBVNVQVLWKVQVLMWBVPVKLAGVOVJMZVOVJCEWLUPUQVDQVEVBVCVFVGVHVI $.
+    ( c4 c2 cv cdvds wbr cn crab wcel wtru vk vm wceq wex cvv nnex a1i rabexg syl elisset wa 4nn cmul co cz 2nn nnzi 2nn0 nn0zi dvdsmul1 mp2an 2t2e4 breqtri jca wb id breq2d elrab mpbird simpr eleq2d bicomd mpbid vj cbvrabv eleq2i bitri bitrd ex exlimdv mpd mptru ) BCADZEFZAGHZIZJKDZCLDZEFZLGHZMZKNZVPJVTOIZWBJGOIZWCWDJPQVSLGORSKVTOTSJWAVPKJWAVPJWAUAZBVQIZVPWEBVTIZWFWEWGBGIZCBEFZUAZWEWHWIWHWEUBQWIWECCCUCUDZBECUEIZWLCWKEFCUFUGCUHUICCUJUKULUMQUNWGWJUOWEVSWILBGVRBMZVRBCEWMUPUQURQUSWEWFWGWEVQVTBJWAUTZVAZVBVCWEWFWGVPWOWGVPUOWEWGBCVDDZEFZVDGHZIVPVTWRBVSWQLVDGVRWPMZVRWPCEWSUPUQVEVFWRVOBWQVNVDAGWPVMMZWPVMCEWTUPUQVEVFVGQVHVCVIVJVKVL $.
 $}

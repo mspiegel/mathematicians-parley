@@ -66,14 +66,20 @@ theorem sum_of_powers (k : ℤ) (hH1 : 0 ≤ k) (m : ℤ) (hH2 : 0 ≤ m) :
     have c1 : k + 1 - 1 = k := by ring1
     have row1 : Polynomial.aeval ((n : ℂ) + 1) (Polynomial.bernoulli (k + 1).toNat) - Polynomial.aeval (n : ℂ) (Polynomial.bernoulli (k + 1).toNat) = ((k : ℂ) + 1) * (n : ℂ) ^ k.toNat := by (have h := Eq.subst (motive := (fun t : ℤ => Polynomial.aeval ((n : ℂ) + 1) (Polynomial.bernoulli (k + 1).toNat) - Polynomial.aeval (n : ℂ) (Polynomial.bernoulli (k + 1).toNat) = ((k : ℂ) + 1) * (n : ℂ) ^ t)) c1 s1_1; simp only [parley_zpow_toNat (n := k) (h := hH1)] at h ⊢; exact_mod_cast h)
     exact row1
-  -- 2. calculation
-  have r29_1 : m + 1 ≥ 0 := by linarith only [hH2]
-  have s2 : ((k : ℂ) + 1) * (∑ n ∈ Finset.Icc (0 : ℤ) m, ((n : ℂ) ^ k.toNat : ℂ)) = Polynomial.aeval ((m : ℂ) + 1) (Polynomial.bernoulli (k + 1).toNat) - Polynomial.aeval (0 : ℂ) (Polynomial.bernoulli (k + 1).toNat) := by
+  -- 2. proof
+  -- what this block shows, Lean's types give
+  -- 3. proof
+  -- what this block shows, Lean's types give
+  -- 4. calculation
+  have r45_1 : m + 1 ≥ 0 := by linarith only [hH2]
+  have s4 : ((k : ℂ) + 1) * (∑ n ∈ Finset.Icc (0 : ℤ) m, ((n : ℂ) ^ k.toNat : ℂ)) = Polynomial.aeval ((m : ℂ) + 1) (Polynomial.bernoulli (k + 1).toNat) - Polynomial.aeval (0 : ℂ) (Polynomial.bernoulli (k + 1).toNat) := by
     calc ((k : ℂ) + 1) * (∑ n ∈ Finset.Icc (0 : ℤ) m, ((n : ℂ) ^ k.toNat : ℂ)) = (∑ n ∈ Finset.Icc (0 : ℤ) m, (((k : ℂ) + 1) * (n : ℂ) ^ k.toNat : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_scaled (t := (fun n : ℤ => (n : ℂ) ^ k.toNat)) (a := (0 : ℤ)) (b := m) (c := (k : ℂ) + 1))
       _ = (∑ n ∈ Finset.Icc (0 : ℤ) m, (Polynomial.aeval ((n : ℂ) + 1) (Polynomial.bernoulli (k + 1).toNat) - Polynomial.aeval (n : ℂ) (Polynomial.bernoulli (k + 1).toNat) : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise_complex (t := (fun n : ℤ => ((k : ℂ) + 1) * (n : ℂ) ^ k.toNat)) (u := (fun n : ℤ => Polynomial.aeval ((n : ℂ) + 1) (Polynomial.bernoulli (k + 1).toNat) - Polynomial.aeval (n : ℂ) (Polynomial.bernoulli (k + 1).toNat))) (a := (0 : ℤ)) (b := m) (fun n h_n => (s1 n h_n).symm))
-      _ = Polynomial.aeval ((m : ℂ) + 1) (Polynomial.bernoulli (k + 1).toNat) - Polynomial.aeval (0 : ℂ) (Polynomial.bernoulli (k + 1).toNat) := by exact_mod_cast (Parley.Items.Stdlib.Sums.thm_sum_telescopes_up (t := (fun n : ℤ => Polynomial.aeval (n : ℂ) (Polynomial.bernoulli (k + 1).toNat))) (a := (0 : ℤ)) (b := m) r29_1)
-  -- 3. algebra, from 2
-  have r36_1 : 0 < k + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := k) hH1)
-  have hz1 : (k : ℂ) + 1 ≠ 0 := (by exact_mod_cast r36_1.ne'); linear_combination (norm := (field)) ((1) / (((k : ℂ) + 1))) * s2
+      _ = Polynomial.aeval ((m : ℂ) + 1) (Polynomial.bernoulli (k + 1).toNat) - Polynomial.aeval (0 : ℂ) (Polynomial.bernoulli (k + 1).toNat) := by
+          have hI : (∑ c ∈ Finset.Icc (0 : ℤ) m, (Polynomial.aeval ((c : ℂ) + 1) (Polynomial.bernoulli (k + 1).toNat) - Polynomial.aeval (c : ℂ) (Polynomial.bernoulli (k + 1).toNat) : ℂ)) = Polynomial.aeval ((m : ℂ) + 1) (Polynomial.bernoulli (k + 1).toNat) - Polynomial.aeval (0 : ℂ) (Polynomial.bernoulli (k + 1).toNat) := by (have h := ((Parley.Items.Stdlib.Sums.thm_sum_telescopes_up (t := (fun n : ℤ => Polynomial.aeval (n : ℂ) (Polynomial.bernoulli (k + 1).toNat))) (a := (0 : ℤ)) (b := m) r45_1)); push_cast at h ⊢; exact h)
+          exact hI
+  -- 5. algebra, from 4
+  have r52_1 : 0 < k + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := k) hH1)
+  have hz1 : (k : ℂ) + 1 ≠ 0 := (by exact_mod_cast r52_1.ne'); linear_combination (norm := (field)) ((1) / (((k : ℂ) + 1))) * s4
 
 end Parley.Proofs.Wiedijk.SumOfPowers.SumOfPowers

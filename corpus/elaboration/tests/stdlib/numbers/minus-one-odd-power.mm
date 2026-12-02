@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.stdlib.numbers.minus-one-odd-power $p |- ( ( A e. ZZ /\ ( A e. ZZ /\ -. 2 || A ) ) -> ( -u 1 ^ A ) = -u 1 ) $=
-    ( cz wcel c2 cdvds wbr wn wa c1 cneg cexp co wceq simpr m1expo syl ) ABCZQDAEFZGZHZHTIJZAKLUAMQTNAOP $.
+    ( cz wcel c2 cdvds wbr wn wa c1 cneg cexp co wceq simpr simpl syl simprd jca m1expo ) ABCZTDAEFZGZHZHZUCIJZAKLUEMUDTUBUDUCTTUCNZTUBOPUDTUBUFQRASP $.
 $}

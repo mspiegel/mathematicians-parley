@@ -151,9 +151,11 @@ run_tests() {
 }
 
 test_lane() {
+    # At the branch level every test runs past a failure, so that one run
+    # reports all of them.
     if [ -n "$branch" ]; then
         step test "cargo nextest run --release (all but the slowest)" \
-            run_tests -E "not ($slow)" || return 1
+            run_tests --no-fail-fast -E "not ($slow)" || return 1
     else
         step test "cargo nextest run --release" run_tests || return 1
     fi

@@ -64,6 +64,7 @@ mod orders;
 mod proved;
 mod reading;
 mod reasons;
+mod roots;
 mod substitution;
 mod terms;
 
@@ -73,20 +74,6 @@ mod terms;
 pub struct LeanFile {
     pub decl: super::doc::file::Declaration,
     pub origins: Vec<Origin>,
-    /// Where a citation's item writes a term in another form than the line
-    /// it proves.
-    pub forms: Vec<FormNote>,
-}
-
-/// A citation whose item, read as written, writes a term in another form
-/// than the line it proves.
-#[derive(Clone, Debug)]
-pub struct FormNote {
-    /// The line of the proof file the citation is on.
-    pub page_line: usize,
-    /// The item cited, by its full name.
-    pub item: String,
-    pub difference: super::doc::forms::FormDifference,
 }
 
 /// An item applied to what a citation gives it.
@@ -297,7 +284,7 @@ fn statement(
     let recursion_line = thm
         .defines
         .iter()
-        .filter(|d| d.line < thm.conclusion_line)
+        .filter(|d| !rec.opened_in_proof(thm, d))
         .filter(|d| match corpus::define_parts(&d.text) {
             Route::Built(DefineParts::Recursion(_)) => true,
             // One of several arguments is written out, and lets nothing.
@@ -327,7 +314,7 @@ fn statement(
         for s in s {
             if let Some(name) = &s.name {
                 into.push(StatedHypothesis {
-                    node: defined_out(&s.node, rec, writer),
+                    node: defined_out(&s.node, rec),
                     name: name.clone(),
                     at: HypothesisAt {
                         line,
@@ -354,12 +341,25 @@ fn statement(
             .collect::<Vec<_>>(),
         Route::Declined(d) => return Route::Declined(d),
     };
+    let mut binders = binders;
+    for at_least in &rec.statement_roots {
+        let says = match writer.formula(at_least) {
+            Route::Built(says) => says,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        let letter = at_least.children[0].text.to_string();
+        binders.push(Binder::Fact {
+            name: root_name(&letter),
+            says,
+            at: Some(super::statement::StatedAt::Root(letter)),
+        });
+    }
     let mut conclusion = Vec::new();
     for s in thm.stated().sentences() {
         let Some(node) = rec.page.get(&s) else {
             return Route::no(format!("{}, which the checker did not read", s.text()));
         };
-        let node = &defined_out(node, rec, writer);
+        let node = &defined_out(node, rec);
         let prop = match writer.formula(node) {
             Route::Built(p) => p,
             Route::Declined(d) => return Route::Declined(d),
@@ -376,6 +376,12 @@ fn statement(
         binders,
         conclusion,
     })
+}
+
+/// The name of the hypothesis that the letter `page` is at least 0
+/// (`StatedAt::Root`).
+fn root_name(page: &str) -> String {
+    format!("h{}_nonneg", super::names::letter(page))
 }
 
 /// Writes one theorem's proof.
@@ -413,9 +419,6 @@ struct Proof<'a> {
     /// The lines whose numbers a citation was given while its step was
     /// written, A/B of `A/B ∈ ℤ`, which the step's goal is put in terms of.
     said_used: RefCell<Vec<SaidUsed>>,
-    /// Where a citation's item, read as written, writes a term in another
-    /// form than the line it proves (`doc::forms`).
-    forms: RefCell<Vec<FormNote>>,
     /// While a step that names whole numbers is written
     /// (`proof_with_named`), the equations of each with its term: what a
     /// row citing a line in the page's forms is put in terms of.
@@ -522,6 +525,13 @@ struct NumberNamed {
     equation: Printed,
 }
 
+/// The part of a sentence in scope a term proves (`part_proved`).
+struct PartProved<'s, 'h> {
+    sentence: &'s LineSentence,
+    /// The part's path in the sentence's "and", `.1.2`; empty for the whole.
+    path: Vec<&'h str>,
+}
+
 /// A line taken to the numbers lines name for the terms it gives as whole
 /// numbers (`at_named_numbers`).
 struct LineAtNumbers {
@@ -529,6 +539,21 @@ struct LineAtNumbers {
     proof: Printed,
     /// What it then says.
     says: Printed,
+}
+
+/// Whether a statement opens with the whole number a term is, `∃ m : ℤ, (m :
+/// ℚ) = a/k ∧ …`.
+fn opens_with_number(statement: &Printed) -> bool {
+    match &statement.kind {
+        TermKind::Paren(inner) => opens_with_number(inner),
+        TermKind::Quantified {
+            quant: super::doc::Quant::Exists,
+            letter,
+            guard: Some(guard),
+            ..
+        } => witness_equation(guard, letter).is_some(),
+        _ => false,
+    }
 }
 
 /// The `t` of `↑m = t`, the equation a "there is" of the letter `m` gives
@@ -766,7 +791,8 @@ pub(super) fn statement_writer<'a>(
     let mut writer = Writer::new(
         &sources.checked.grammar,
         sources.templates,
-        &sources.ctx.conjunctions,
+        sources.ctx,
+        sources.targets,
     );
     writer.function_systems = Rc::new(rec.function_systems.clone());
     writer.things = Rc::new(rec.thing_types.clone());
@@ -776,6 +802,7 @@ pub(super) fn statement_writer<'a>(
     writer.bounds = rec.statement_bounds.clone();
     writer.whole_bounds = rec.statement_bounds.clone();
     writer.page_bounds = Rc::new(rec.page_bounds.clone());
+    writer.part_bounds = Rc::new(rec.statement_part_bounds.clone());
     writer
 }
 
@@ -801,7 +828,6 @@ pub fn theorem(
         row_stated: RefCell::new(None),
         in_witness: Cell::new(false),
         said_used: RefCell::new(Vec::new()),
-        forms: RefCell::new(Vec::new()),
         named_specs: Vec::new(),
         witnessed: BTreeSet::new(),
         witness_letters: Vec::new(),
@@ -854,9 +880,19 @@ pub fn theorem(
         proof.named.insert(label.clone(), names);
         proof.store(label, said);
     }
+    // What the hypotheses say of a root's number, which the page cites by no
+    // label and a bound is proved from (`bound_nonneg`).
+    for at_least in &rec.statement_roots {
+        let name = root_name(&at_least.children[0].text);
+        let said = LineSentence {
+            says: stated.get(name.as_str()).map(|p| (*p).clone()),
+            ..LineSentence::only(at_least.clone(), name.clone())
+        };
+        proof.store(name, vec![said]);
+    }
     // A recursion or a function the statement lets is cited by its label,
     // as its hypothesis (`header_recursions`).
-    for d in thm.defines.iter().filter(|d| d.line < thm.conclusion_line) {
+    for d in thm.defines.iter().filter(|d| !rec.opened_in_proof(thm, d)) {
         let function = match corpus::define_parts(&d.text) {
             Route::Built(DefineParts::Recursion(_)) => true,
             // One of several arguments is written out, and has no hypothesis.
@@ -953,6 +989,14 @@ pub fn theorem(
         Route::Declined(d) => return Route::Declined(d),
     };
     proof.close(1, closing, thm.conclusion_line, Spot::Statement);
+    // Every bound inside a formula is the record's (`part_bounds`): one the
+    // writer asked of parts or a binder the checker read nowhere is a tree
+    // the writer made for itself.
+    if let Some(what) = proof.writer.part_misses.borrow().first() {
+        return Route::no(format!(
+            "the writer asked what {what} bound, which the checker read nowhere"
+        ));
+    }
     let decl = super::doc::file::Declaration {
         name: snake(&thm.name),
         binders: decl_binders,
@@ -983,14 +1027,12 @@ pub fn theorem(
         }
         steps.push(step);
     }
-    let forms = proof.forms.take();
     Route::Built(LeanFile {
         decl: super::doc::file::Declaration {
             proof: super::doc::file::DeclProof::Steps(steps),
             ..decl
         },
         origins,
-        forms,
     })
 }
 

@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.stdlib.numbers.exponent-negative $p |- ( ( ( A e. RR /\ -. A = 0 ) /\ B e. ZZ ) -> ( A ^ -u B ) = ( 1 / ( A ^ B ) ) ) $=
-    ( cr wcel cc0 wceq wn wa cz cc wne w3a cneg cexp co c1 cdiv simpl id syl recn simpr neqcomd wb df-ne a1i eqcom bicomd notbid bitrd mpbid 3jca expnegz ) ACDZAEFZGZHZBIDZHZAJDZAEKZURLABMNOPABNOQOFUSUTVAURUSUNUTUSUQUNUQURRZUQUNUNUNUPRUNSTTAUATUSEAFZGZVAUSAEUSUQUPVBUNUPUBTUCUSVAVDUSVAUPVDVAUPUDUSAEUEUFUSUOVCUSVCUOVCUOUDUSEAUGUFUHUIUJUHUKUQURUBULABUMT $.
+    ( cr wcel cc0 wceq wn wa cz cc wne w3a cneg cexp co c1 cdiv simpl id syl recn simpr wb df-ne a1i mpbird 3jca expnegz ) ACDZAEFZGZHZBIDZHZAJDZAEKZUMLABMNOPABNOQOFUNUOUPUMUNUIUOUNULUIULUMRZULUIUIUIUKRUISTTAUATUNUPUKUNULUKUQUIUKUBTUPUKUCUNAEUDUEUFULUMUBUGABUHT $.
 $}

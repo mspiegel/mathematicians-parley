@@ -8,15 +8,15 @@ use super::super::doc::{forms, CountForm, LeanType, Quant, TermKind};
 use super::super::templates::Num;
 use super::super::{expr, tactics as t};
 use super::*;
+use crate::checker::record::Besides;
 use crate::citing::bounds::Bound;
 use crate::citing::finite::{FiniteBy, Making};
-use crate::citing::{
-    claimed_member, finite, nonzero_said_once, reason_within, OnceReason, SaidOnceFact,
-};
+use crate::citing::{claimed_member, finite, reason_within, OnceReason, SaidOnceFact};
 use crate::corpus::{Define, DefineParts};
 use crate::formula::node::Sort;
 use crate::formula::page;
 use crate::matching::Binding;
+use crate::methods::membership;
 use crate::notations::{
     ADDITIVE, APPLICATION, AT_LEAST, AT_MOST, CARDINALITY, EQUALS, FOR_ALL,
     FUNCTIONS_FROM, GREATER, INTEGER_RANGE, LESS, MEMBERSHIP, MULTIPLICATIVE, NUMERAL,
@@ -25,6 +25,27 @@ use crate::notations::{
 };
 use crate::rules::WHOLE;
 use crate::{corpus, matching, rules};
+
+/// What a line says, faced as what is asked of it (`Proof::line_faced`).
+struct LineFaced {
+    proof: Printed,
+    says: Printed,
+    /// Its page's sentence, faced alike.
+    written: Node,
+}
+
+/// The proof of a line that gives a set's count, the count on its left:
+/// `h.symm` of 2 = |Y|.
+fn count_first(said: &LineSentence) -> Printed {
+    match said.node.children.as_slice() {
+        [left, right]
+            if left.notation() != CARDINALITY && right.notation() == CARDINALITY =>
+        {
+            t::symm(said.proof.clone())
+        }
+        _ => said.proof.clone(),
+    }
+}
 
 impl<'a> Proof<'a> {
     /// The proof of `fact`, a define of a kind's, by the define's reason.
@@ -1123,7 +1144,10 @@ impl<'a> Proof<'a> {
             .built()
         {
             Some(p) => Some(after_known(known, p)),
-            None => self.with_known(&shown.by, wanted, known),
+            None => {
+                let turned = shown.meeting.as_ref().filter(|m| !m.turns.is_empty());
+                self.with_known(&shown.by, wanted, turned, known)
+            }
         }
     }
 
@@ -1250,6 +1274,40 @@ impl<'a> Proof<'a> {
         })
     }
 
+    /// What the line at `at` says, as the record met it with what is asked:
+    /// turned, and its page's sentence with it, where the whole of it is an
+    /// equation met turned and nothing else is taken; as it stands otherwise.
+    fn line_faced(
+        &self,
+        by: &SuppliedBy,
+        met: Option<&matching::Meeting>,
+    ) -> Route<LineFaced> {
+        let written = match by {
+            SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at) => at.written.clone(),
+            _ => return Route::no("a fact no one line says"),
+        };
+        let (proof, says) = match self.line_proof(by) {
+            Route::Built(p) => p,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        let whole = [Vec::<usize>::new()];
+        let turned = met
+            .filter(|m| super::citing::turned_alone(m) && m.turns == whole)
+            .and_then(|m| m.with_turned(&written));
+        Route::Built(match turned {
+            Some(written) => LineFaced {
+                proof: super::terms::turned_proof(proof, &says),
+                says: forms::turned_statement(&says),
+                written,
+            },
+            None => LineFaced {
+                proof,
+                says,
+                written,
+            },
+        })
+    }
+
     /// The proof of a hypothesis of a cited item from what the checker
     /// found supplies it (`Supplied`), `wanted` as Lean asks it at the
     /// citation's values: a count equal to itself, which the values make
@@ -1288,14 +1346,19 @@ impl<'a> Proof<'a> {
                     }
                 }
             }
-            SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at)
+            SuppliedBy::Line(_) | SuppliedBy::SaidOnce(_)
                 if wanted.has_count(Extended) =>
             {
-                let (proof, says) = match self.line_says(at) {
-                    Route::Built(p) => p,
+                let faced = match self.line_faced(&s.by, s.meeting.as_ref()) {
+                    Route::Built(faced) => faced,
                     Route::Declined(d) => return Route::Declined(d),
                 };
-                if let Some(met) = self.count_values(at, &proof, &says, wanted) {
+                let LineFaced {
+                    proof,
+                    says,
+                    written,
+                } = faced;
+                if let Some(met) = self.count_values(&written, &proof, &says, wanted) {
                     return met;
                 }
                 if !says.has_count(Natural) {
@@ -1306,7 +1369,7 @@ impl<'a> Proof<'a> {
                     None => Route::no("a count in ℕ∞ of a set not shown finite"),
                 }
             }
-            _ => match self.counts_apart(&s.by, wanted) {
+            _ => match self.counts_apart(&s.by, wanted, s.meeting.as_ref()) {
                 Some(met) => met,
                 None => match self.supplied_proof(&s.by, wanted, s.meeting.as_ref()) {
                     Route::Built(p) => Route::Built(p),
@@ -1354,21 +1417,23 @@ impl<'a> Proof<'a> {
         &self,
         by: &SuppliedBy,
         wanted: &Printed,
+        met: Option<&matching::Meeting>,
     ) -> Option<Route<Printed>> {
-        let (SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at)) = by else {
-            return None;
-        };
-        let (proof, says) = self.line_says(at).built()?;
+        let LineFaced {
+            proof,
+            says,
+            written,
+        } = self.line_faced(by, met).built()?;
         let apart = (wanted.has_count(Extended) && says.has_count(Natural))
             || (wanted.has_count(Natural) && says.has_count(Extended));
         if !apart {
             return None;
         }
-        if let Some(met) = self.count_values(at, &proof, &says, wanted) {
+        if let Some(met) = self.count_values(&written, &proof, &says, wanted) {
             return Some(met);
         }
         Some(
-            match self.counted_between(&proof, &says, wanted, &[&at.written]) {
+            match self.counted_between(&proof, &says, wanted, &[&written]) {
                 Some(p) => Route::Built(p),
                 None => Route::no("a count in ℕ∞ of a set not shown finite"),
             },
@@ -1382,13 +1447,13 @@ impl<'a> Proof<'a> {
     /// the other (`count_value_made`). None where they are not such a pair.
     pub(super) fn count_values(
         &self,
-        at: &FirstAt,
+        written: &Node,
         proof: &Printed,
         says: &Printed,
         wanted: &Printed,
     ) -> Option<Route<Printed>> {
         let (EQUALITY, [count, value]) =
-            (at.written.notation(), at.written.children.as_slice())
+            (written.notation(), written.children.as_slice())
         else {
             return None;
         };
@@ -1430,7 +1495,7 @@ impl<'a> Proof<'a> {
         let in_extended = |written: &Printed| {
             wanted.walk().iter().any(|c| {
                 matches!(&c.kind, TermKind::Count { set, form: CountForm::Extended }
-                    if set.untyped() == written.untyped())
+                    if forms::alike(set, written))
             })
         };
         if let Some(each) = self.counted_across_each(proof.clone(), wanted, at_values) {
@@ -1492,7 +1557,7 @@ impl<'a> Proof<'a> {
         let in_extended = |written: &Printed| {
             body.walk().iter().any(|c| {
                 matches!(&c.kind, TermKind::Count { set, form: CountForm::Extended }
-                    if set.untyped() == written.untyped())
+                    if forms::alike(set, written))
             })
         };
         let mut rules = Vec::new();
@@ -1595,7 +1660,7 @@ impl<'a> Proof<'a> {
             [says, wanted].iter().any(|s| {
                 s.walk().iter().any(|c| {
                     matches!(&c.kind, TermKind::Count { set, form: CountForm::Extended }
-                        if set.untyped() == written.untyped())
+                        if forms::alike(set, written))
                 })
             })
         };
@@ -1802,20 +1867,45 @@ impl<'a> Proof<'a> {
             .collect()
     }
 
-    /// The proof that `e` is above 0, `0 < e`, from why the said-once walk
-    /// puts it in ℕ (`citing::reason_within`), as `positive_by` writes it.
-    /// None where the walk does not put e in ℕ, or gives a reason
-    /// `positive_by` writes no proof for.
+    /// The proof that `e` is above 0, `0 < e`, from why the page says once
+    /// that it is in ℕ, the one rule over no lines (`membership::shown`), as
+    /// `positive_by` writes it. None where the rule does not put e in ℕ, or
+    /// gives a reason `positive_by` writes no proof for.
     pub(super) fn positive_proof(&self, e: &Node) -> Option<Printed> {
-        let letters = self.writer.page_systems();
-        let nonzero = |d: &Node| nonzero_said_once(d, &letters);
-        let said = |_: &Node, _: rules::System| None;
-        let reason = reason_within(e, rules::System::N, &letters, &nonzero, &said)?;
+        let given = self.writer.said_once_given();
+        let Some(shown) = membership::shown(e, rules::System::N, &given) else {
+            return self.bounded_positive(e);
+        };
         let facts = match self.step_now.get() {
             Some(i) => self.step_facts(i),
             None => Vec::new(),
         };
-        self.positive_by(e, &reason, &facts)
+        self.positive_by(e, &shown.reason(), &facts)
+    }
+
+    /// The proof that `e` is above 0 where the bounds rule puts it at 1 or
+    /// more (`citing::bounds::least`), as the checker reads a count given as
+    /// a number, k + 1 of a k ∈ ℕ₀ (`checker::bounds::positive_by`): each
+    /// letter in it at least 0 (`nonneg_proof`), and `linarith only` adds
+    /// them. None where the rule does not, or a letter is not shown at least
+    /// 0.
+    fn bounded_positive(&self, e: &Node) -> Option<Printed> {
+        if self.writer.least(e).is_none_or(|l| l < 1) {
+            return None;
+        }
+        let mut facts = Vec::new();
+        let mut seen: Vec<String> = Vec::new();
+        for part in e.walk() {
+            if !part.is_name() || seen.iter().any(|s| *s == *part.text) {
+                continue;
+            }
+            seen.push(part.text.to_string());
+            facts.push(self.nonneg_proof(&part, &[])?);
+        }
+        Some(t::by_term(super::super::doc::Proof::By(t::call(
+            "linarith",
+            vec![TacticArg::Only, t::rules(facts)],
+        ))))
     }
 
     /// The proof that the integer `e` is at least 0, `0 ≤ e`, from why the
@@ -1823,8 +1913,10 @@ impl<'a> Proof<'a> {
     /// Metamath build proves memberships from. A part the walk does not take
     /// apart is in ℕ₀ where `known` gives it, a hypothesis of a cited item
     /// the checker found supplied, or where a line the step names says so,
-    /// `i − n ∈ ℕ₀` of an `instantiate … from 2.1`. None where the walk does
-    /// not put e in ℕ₀, or gives a reason `nonneg_by` writes no proof for.
+    /// `i − n ∈ ℕ₀` of an `instantiate … from 2.1`; or as the one rule says
+    /// over no lines (`membership::shown`), a row of the closure among them.
+    /// None where neither puts e in ℕ₀, or the reason is one `nonneg_by`
+    /// writes no proof for.
     pub(super) fn nonneg_proof(
         &self,
         e: &Node,
@@ -1835,11 +1927,15 @@ impl<'a> Proof<'a> {
         known.extend(self.wholes_in_scope());
         let known = known.as_slice();
         let letters = self.writer.page_systems();
-        let nonzero = |d: &Node| nonzero_said_once(d, &letters);
+        let given = self.writer.said_once_given();
+        let nonzero = |d: &Node| membership::nonzero(d, &given);
         let said = |t: &Node, s: rules::System| {
-            (rules::System::N0.within(s)
-                && known.iter().any(|k| matching::alike_top(&k.term, t, ctx)))
-            .then_some(OnceReason::Stated)
+            if rules::System::N0.within(s)
+                && known.iter().any(|k| matching::alike_top(&k.term, t, ctx))
+            {
+                return Some(OnceReason::Stated);
+            }
+            membership::shown(t, s, &given).map(|shown| shown.reason())
         };
         let reason = reason_within(e, rules::System::N0, &letters, &nonzero, &said)?;
         self.nonneg_by(e, &reason, known)
@@ -1920,19 +2016,47 @@ impl<'a> Proof<'a> {
         {
             return Route::no("a said-once membership Lean states outside ℤ");
         }
-        let proof = match (system, relation_symbol(wanted)) {
-            // A natural number Lean casts up, `(Int.gcd s w : ℤ)`.
-            (Some(rules::System::N0), Some("≤")) if natural_cast_bounded(wanted) => {
-                Some(Printed::applied(
-                    "Nat.cast_nonneg",
-                    super::super::doc::Source::Mathlib,
-                    vec![Printed::of(
-                        super::super::doc::TermKind::Elided,
-                        LeanType::Prop,
-                    )],
+        // A natural number Lean casts up, `(Int.gcd s w : ℤ)` or a finite
+        // set's `(X.ncard : ℤ)`, is at least 0 by its type, however the walk
+        // took it.
+        if system == Some(rules::System::N0)
+            && relation_symbol(wanted) == Some("≤")
+            && natural_cast_bounded(wanted)
+        {
+            let p = Printed::applied(
+                "Nat.cast_nonneg",
+                super::super::doc::Source::Mathlib,
+                vec![Printed::of(
+                    super::super::doc::TermKind::Elided,
                     LeanType::Prop,
-                ))
-            }
+                )],
+                LeanType::Prop,
+            );
+            return Route::Built(match back {
+                Some(b) => b.then(p),
+                None => p,
+            });
+        }
+        // A term the walk took beside a cited equation (`Besides::of`), its
+        // bound carried along the equation from the other side's, as a
+        // `membership` claim shown so is (`bound_beside`).
+        if let (Some(beside), Some(system), Some(i)) =
+            (Besides::of(&walked.shown), system, self.step_now.get())
+        {
+            let just = &self.thm.steps[i].just;
+            let cited = self.cited_equations(&just.refs);
+            return match self.bound_beside(&beside, system, just, &cited) {
+                Some(p) => Route::Built(match back {
+                    Some(b) => b.then(p),
+                    None => p,
+                }),
+                None => Route::no(format!(
+                    "a membership beside an equation no bound is written for, of {}",
+                    self.writer.grammar.print(term)
+                )),
+            };
+        }
+        let proof = match (system, relation_symbol(wanted)) {
             (Some(rules::System::N0), Some("≤")) => {
                 self.nonneg_by(term, &walked.reason, &self.wholes_in_scope())
             }
@@ -2301,8 +2425,32 @@ impl<'a> Proof<'a> {
         {
             return Some(super::super::tactics::hyp(have));
         }
-        let why = finite::finite_by(&self.writer.finite, set)?;
+        let why = finite::finite_by(&self.writer.finite, set)
+            .or_else(|| self.finite_as_written_otherwise(set))?;
         self.proof_of_finite(&why, set)
+    }
+
+    /// Why a set the record shows finite as the page writes it otherwise is
+    /// finite: one set to the checker, its bound letter renamed or its order
+    /// turned, `{x ∈ X : 0 < x}` of `{b ∈ X : b > 0}`, as a cited item at
+    /// its values writes the set a line of the step writes.
+    fn finite_as_written_otherwise(&self, set: &Node) -> Option<FiniteBy> {
+        let ctx = self.sources.ctx;
+        let read = matching::standard(set, ctx);
+        let none = IndexMap::new();
+        self.writer
+            .finite
+            .iter()
+            .find(|(k, _)| {
+                matching::alike(
+                    &matching::standard(&k.0, ctx),
+                    &read,
+                    ctx,
+                    &none,
+                    &none,
+                )
+            })
+            .map(|(_, why)| why.clone())
     }
 
     /// Whether `says` counts `set` itself in ℕ∞, `S.encard`, and not only
@@ -2374,7 +2522,7 @@ impl<'a> Proof<'a> {
                 Some(Printed::applied(
                     "Set.finite_of_encard_eq_coe",
                     super::super::doc::Source::Mathlib,
-                    vec![self.line_sentence(line)?.proof.clone()],
+                    vec![count_first(self.line_sentence(line)?)],
                     super::super::doc::LeanType::Prop,
                 ))
             }
@@ -2386,13 +2534,29 @@ impl<'a> Proof<'a> {
                 at_least_one: true,
             } => {
                 let said = self.line_sentence(line)?;
-                let [_, value] = said.node.children.as_slice() else {
+                let [left, right] = said.node.children.as_slice() else {
                     return None;
+                };
+                // The line may write the count on its right, 2 = |Y|.
+                let on_right = left.notation() != CARDINALITY
+                    || (right.notation() == CARDINALITY
+                        && !left.children.first().is_some_and(|s| s.spelt_alike(set)));
+                let value = match on_right {
+                    true => left,
+                    false => right,
                 };
                 // The number as the line states it, and the statement that
                 // it is above 0, which a numeral's `norm_num` is told.
                 let says = said.says.as_ref()?;
-                let (_, number) = super::orders::equation_sides(says)?;
+                let (lhs, rhs) = super::orders::equation_sides(says)?;
+                let number = match on_right {
+                    true => lhs,
+                    false => rhs,
+                };
+                let line = match on_right {
+                    true => t::symm(said.proof.clone()),
+                    false => said.proof.clone(),
+                };
                 let ty = number
                     .ty
                     .clone()
@@ -2425,7 +2589,7 @@ impl<'a> Proof<'a> {
                 let not_zero = untyped_lambda(
                     &["h0"],
                     t::by_term(super::super::doc::Proof::By(Tactic::Seq(vec![
-                        t::name_h(&said.proof),
+                        t::name_h(&line),
                         t::call("rw", vec![t::rules(vec![t::hyp("h0")]), at]),
                         Tactic::Exact(applied_to(
                             ne,
@@ -2462,7 +2626,7 @@ impl<'a> Proof<'a> {
                 Some(Printed::applied(
                     "Set.finite_of_encard_eq_coe",
                     super::super::doc::Source::Mathlib,
-                    vec![said.proof.clone()],
+                    vec![count_first(said)],
                     super::super::doc::LeanType::Prop,
                 ))
             }

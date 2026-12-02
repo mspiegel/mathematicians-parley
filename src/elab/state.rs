@@ -14,15 +14,18 @@ use std::rc::Rc;
 
 use indexmap::{IndexMap, IndexSet};
 
+use super::matcher::ItemHypotheses;
 use super::{Facts, Lines, Written};
-use crate::checker::record::CheckedTheorem;
+use crate::checker::record::{AlgebraMade, CheckedTheorem, HeldByLines, NotZero};
 use crate::checker::LibraryReading;
 use crate::citing;
 use crate::corpus::{proof, written_text, FileScope, Item, Record, Step, Theorem};
 use crate::formula::notation_id::{LiteralId, NotationId, Spelling};
 use crate::formula::symbol::Symbol;
 use crate::formula::{Grammar, Node, Sorts};
+use crate::matching::Meeting;
 use crate::matching::{binding_context, Defined, FxIndexMap};
+use crate::methods::pairs::Coordinate;
 use crate::mm::kernel::{match_term, term_of, FloatLabels, Term, VarSet};
 use crate::mm::library::{render, Layered, Signature};
 use crate::mm::spell::{Binds, Builder, Proof};
@@ -189,6 +192,14 @@ pub struct Block {
     /// whose part it is and the part. Its `owner` then stands in for that
     /// step, with the `by` method and the openers after the line.
     pub by_part: Option<ByPart>,
+    /// For a `proof` block, how its last step meets what the block owes,
+    /// one meeting for each part of its "and", as the checker recorded it
+    /// (`CheckedTheorem::ends_met`); empty until the block closes.
+    pub last_meetings: Vec<Meeting>,
+    /// The frames the block opened, given back when it closes and kept
+    /// here: its last line is carried to what it owes inside them, where a
+    /// lemma it asks is proved at the frame its letters stand in.
+    pub frames_inside: Vec<Frame>,
 }
 
 /// The part of a block whose `by` line opened a block of its own.
@@ -222,25 +233,42 @@ pub struct PartEnd {
     /// The scope the claim is proved under.
     pub scope: Rpn,
     /// What is known there, which is what carrying the claim to the instance
-    /// the block wants may rest on (`Elaborator::reached`).
+    /// the block wants may rest on (`Elaborator::end_met`).
     pub facts: Facts,
+    /// The line of the justification of the step that ends the part, by
+    /// which the checker records how it meets what it owes
+    /// (`CheckedTheorem::ends_met`); None for a part that ends on what it
+    /// assumes.
+    pub ended_by: Option<usize>,
+    /// Where the part ends on a block its `by` line opened, how that block's
+    /// last step meets what the part owes (`Block::last_meetings`): the
+    /// block hands up what its last line says, over the bound letters the
+    /// build chose inside it, and the part's end carries it to the instance
+    /// (`Elaborator::end_met`). None for any other part.
+    pub by_block: Option<Vec<Meeting>>,
 }
 
-/// What a contradiction block's last step contradicts: the claim, and the
-/// proof of it the block closes on, the named line's own even where another
-/// line says the same.
+/// A claim and its denial, which a block or a case closes on (`pm2.21dd`):
+/// the step's line and the line it contradicts, as the checker recorded
+/// which denies the other (`CheckedTheorem::contradicted`), the one that
+/// asserts carried to what the other denies; or a step shown impossible
+/// and its denial (`denial_of`).
 #[derive(Clone)]
 pub struct Contradicted {
-    pub claim: Rpn,
-    pub proof: Proof,
-    /// Where one of the two denies the other with its points named in
-    /// another order, as `not (A, B, C are collinear)` does `C, A, B are
-    /// collinear`: the one that asserts, carried to the order its denial
-    /// names, while the block's scope still holds.
-    pub reordered: Option<ProvedClaim>,
-    /// Everything else the line says (`line_says`), any of which the last
-    /// step may deny.
-    pub says: Vec<ProvedClaim>,
+    /// What the denial denies, as it denies it.
+    pub holds: ProvedClaim,
+    /// `¬ holds`.
+    pub denial: ProvedClaim,
+}
+
+/// The divisors a reason's denominator is asked of, as the checker
+/// recorded each not zero (`CheckedTheorem::divided_by`), and the lines the
+/// page writes in scope, where the line a `NonzeroBy::Stated` entry names
+/// may stand when it is no fact a membership is answered from.
+#[derive(Clone)]
+pub struct Divided {
+    pub recorded: Vec<NotZero>,
+    pub written: Option<super::Facts>,
 }
 
 /// A claim and its proof under the scope it was proved in.
@@ -265,27 +293,6 @@ pub struct Recurrence {
     /// start⟩)` that hands each step its index; None for one whose rules
     /// see only the values.
     pub input: Option<Rpn>,
-}
-
-/// What a lemma is for, read off what it states.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Role {
-    /// Takes a thing in one number system to another.
-    Carrier,
-    /// Any other side condition.
-    Side,
-}
-
-/// Each declared lemma, with what its readings forwards and backwards can end
-/// on, and its role.
-pub type LemmaIndex = IndexMap<String, ([IndexSet<HeadKey>; 2], Role)>;
-
-/// How a lemma's conclusion constrains what it can match.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub enum HeadKey {
-    Any,
-    Member(Rpn),
-    Head(String),
 }
 
 pub struct Elaborator<'a> {
@@ -357,10 +364,17 @@ pub struct Elaborator<'a> {
     /// Terms whose membership is being read from an equation now, so that
     /// `x = y` and `y = x` do not send `part` from one to the other.
     pub equating: IndexSet<Rpn>,
+    /// The claim `tidied` is reaching now by dropping identity elements.
+    /// What the identity law asks inside is not reached that way: a ∈ ℂ
+    /// from a + 0 ∈ ℂ asks the law for a ∈ ℂ, and reaching that from
+    /// a + 0 ∈ ℂ again never ends.
+    pub tidying: IndexSet<Rpn>,
+    /// Terms the one membership rule is putting in a system now
+    /// (`member_by_rule`), so that carrying a line the derivation takes a
+    /// part from does not ask the rule of the same term again inside it.
+    pub ruling: IndexSet<Rpn>,
     /// (from system, to system) -> one lemma.
     pub bridges: Option<IndexMap<(String, String), String>>,
-    /// Declared lemma -> what its readings end on, and its role.
-    pub lemma_heads: Option<LemmaIndex>,
     /// Term, bound letters and the defined names it may read -> its standard
     /// form.
     pub standards: IndexMap<(Rpn, Vars, String), Term>,
@@ -402,9 +416,6 @@ pub struct Elaborator<'a> {
     /// The sums the step being elaborated writes that the page says are
     /// numbers once, as kernel terms (`CheckedTheorem::said_sums`).
     pub said_sums: BTreeSet<Rpn>,
-    /// Whether the order being proved is a plain `inequalities` step's,
-    /// which adds its facts as they stand (`linear::certificate`'s `alike`).
-    pub adding_only: bool,
     /// Where messages are being tested, each sentence said back as another
     /// term (`Options::say_back`).
     pub said_back: Option<Vec<String>>,
@@ -421,10 +432,44 @@ pub struct Elaborator<'a> {
     /// (`recorded_hypotheses`): what an antecedent that is one of them is
     /// discharged by.
     pub hypotheses_given: Option<super::Facts>,
+    /// The same hypotheses, each by its place among the item's
+    /// (`RecordedHypotheses::items`), with the item's record: what the
+    /// lemma's hypotheses are proved from, as `metamath-hypotheses` pairs
+    /// them (`asked_from_items`).
+    pub item_facts: Option<ItemHypotheses>,
     /// For the next lemma a record's citation applies, the part of its
     /// conclusion the claim is, as the record reads it (`LemmaSide`): taken
     /// by that application alone, and by none it makes inside itself.
     pub lemma_side: Option<LemmaSide>,
+    /// While a reason is built (`by_method`), each part it divides by with
+    /// why the checker found it not zero (`CheckedTheorem::divided_by`),
+    /// none where the record names none; None outside one.
+    pub reason_divided: Option<Vec<NotZero>>,
+    /// While a reason is built (`by_method`), the parts of its terms its
+    /// lines put in a number system, with how, as the checker found them
+    /// (`CheckedTheorem::held_by_lines`); None outside one.
+    pub reason_held: Option<Vec<HeldByLines>>,
+    /// While a reason is built (`by_method`), the defined names the checker
+    /// read it with written out (`CheckedTheorem::defines_read`); None
+    /// outside one.
+    pub reason_defines: Option<Vec<String>>,
+    /// While a reason is built (`by_method`), how the checker found its
+    /// `algebra` claim made of the lines it cites
+    /// (`CheckedTheorem::combinations`); None outside one, or of a reason
+    /// that is no `algebra`.
+    pub reason_made: Option<AlgebraMade>,
+    /// While a reason is built, the coordinate the checker found its claim
+    /// that two pairs differ apart at (`CheckedTheorem::pairs_apart`); None
+    /// outside one, or of a claim that says no two pairs differ.
+    pub reason_apart: Option<Coordinate>,
+    /// While a reason is built, the line it is on, by which the checker
+    /// keys what it recorded of the reason; None outside one.
+    pub reason_line: Option<usize>,
+    /// `reason_divided` while a calculator or the normaliser asks a
+    /// denominator's `≠ 0` (`not_zero_named`, `Oracle::nonzero`), which
+    /// `divisor_apart` proves it by; None otherwise, where a membership
+    /// asked on the way is no divisor of the reason's.
+    pub divided: Option<Divided>,
     /// How many searches for a divisor's `≠ 0` enclose this point. That a
     /// divisor is not zero is the page's to say, so no membership said once
     /// is offered on the way to it (`introduced_membership`, `not_zero`).
@@ -437,7 +482,6 @@ pub struct Elaborator<'a> {
     /// Side conditions the step being proved wrote, with the scope each was
     /// proved under.
     pub written: Written,
-    pub saying: IndexSet<Rpn>,
     pub rewriting: IndexSet<Rpn>,
     pub numbering: IndexSet<Rpn>,
     /// (membership, scope) -> what it came to.
@@ -593,8 +637,9 @@ impl<'a> Elaborator<'a> {
             rules_read: IndexMap::new(),
             supplying: IndexSet::new(),
             equating: IndexSet::new(),
+            tidying: IndexSet::new(),
+            ruling: IndexSet::new(),
             bridges: None,
-            lemma_heads: None,
             standards: IndexMap::new(),
             fact_keys: IndexMap::new(),
             trees: RefCell::new(FxIndexMap::default()),
@@ -607,17 +652,23 @@ impl<'a> Elaborator<'a> {
             binding: Vars::new(),
             in_family: 0,
             said_sums: BTreeSet::new(),
-            adding_only: false,
             said_back: None,
             resting: None,
             kept_named: BTreeSet::new(),
             hypotheses_given: None,
+            item_facts: None,
             lemma_side: None,
+            reason_divided: None,
+            reason_held: None,
+            reason_defines: None,
+            reason_made: None,
+            reason_apart: None,
+            reason_line: None,
+            divided: None,
             beyond_once: 0,
             sorts: BTreeSet::new(),
             let_lines: BTreeSet::new(),
             written: Written::new(),
-            saying: IndexSet::new(),
             rewriting: IndexSet::new(),
             numbering: IndexSet::new(),
             numbers: IndexMap::new(),

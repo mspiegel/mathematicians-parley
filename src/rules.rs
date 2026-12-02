@@ -10,13 +10,10 @@
 //! page and set.mm adds an entry, and the gate checks that every label here
 //! is one set.mm has (`every_label`).
 //!
-//! `MEMBERSHIP` says which set.mm lemmas an elaborator may lean on for what
-//! the readable layer never writes. That a sum of integers is an integer,
-//! that an integer is a real, that two integers may be multiplied either way
-//! round — these are facts about set.mm's library rather than about the
-//! readable corpus, and no field of a readable database is the place for
-//! them. They are one list tried by matching, because they are one question:
-//! what does set.mm already prove that says this?
+//! No table is searched for a lemma that fits. A fact the page never writes
+//! comes from the checker's record or the shared rules, and where set.mm
+//! words that fact otherwise, `PHRASINGS` names the one lemma that turns
+//! it into set.mm's wording.
 //!
 //! Where a table is looked up by key it is a slice searched in order; where
 //! a table is walked, the order written is what the walk sees. Either way
@@ -62,6 +59,7 @@ pub const CONGRUENCE: &[(&str, &[usize], &str)] = &[
     ("co", &[0], "oveq1d"),
     ("co", &[1], "oveq2d"),
     ("co", &[0, 1], "oveq12d"),
+    ("co", &[2], "oveqd"),
     ("wbr", &[0], "breq1d"),
     ("wbr", &[1], "breq2d"),
     ("wbr", &[0, 1], "breq12d"),
@@ -246,6 +244,18 @@ pub const BOUND: &[(&str, (&str, &str))] = &[
     ("wrex", ("rexbii", "cbvrexvw")),
     ("wral", ("ralbii", "cbvralvw")),
     ("wal", ("albii", "cbvalvw")),
+];
+
+// Where each binder holds the letter it binds, among its parts as set.mm
+// orders them.
+pub const LETTER_PLACE: &[(&str, usize)] = &[
+    ("wral", 1),
+    ("wrex", 1),
+    ("crab", 1),
+    ("cmpt", 0),
+    ("csu", 2),
+    ("cprod", 2),
+    ("cdit", 0),
 ];
 
 // A class that binds a name, and the lemma that changes the name; its
@@ -824,6 +834,28 @@ pub const INSIDE: &[Inside] = &[
 /// What carries a function's type to a codomain its own is inside.
 pub const WIDER_TYPE: &str = "fssd";
 
+/// A number system that is the integers from a numeral on, as a series runs
+/// its letter over it: the system, the numeral, and the lemma that says the
+/// two are one set, NN = ( ZZ>= ` 1 ).
+pub struct UpperIntegers {
+    pub system: &'static str,
+    pub start: &'static str,
+    pub lemma: &'static str,
+}
+
+pub const UPPER_INTEGERS: &[UpperIntegers] = &[
+    UpperIntegers {
+        system: "cn",
+        start: "c1",
+        lemma: "nnuz",
+    },
+    UpperIntegers {
+        system: "cn0",
+        start: "cc0",
+        lemma: "nn0uz",
+    },
+];
+
 // What else a membership says of its term, as the page writes it with x for
 // the term, and the lemma that says it (`SYNTAX.md`, what a membership line
 // says).
@@ -1056,6 +1088,264 @@ pub const FROM_NN0: &[(&str, Option<&str>)] = &[
     ("cc", Some("nn0cni")),
 ];
 
+/// A fact as set.mm phrases it where the page and the record say it
+/// otherwise, and the one lemma that respells it (`Elaborator::rephrased`).
+pub struct Phrasing {
+    /// The wanted fact's head: `wcel`, `wss`, `wne`, `wn`.
+    pub wants: &'static str,
+    /// The head of the part the fact keys by: a membership's set (`cuz`,
+    /// `crp`, `cfn`), a disequality's right side (`cc0`, `c0`), a
+    /// relation's relation (`cle`), what a negation denies (`wa`), an
+    /// equation's left side (`cpr`).
+    pub set: Option<&'static str>,
+    /// For a set applied to an argument, the argument: `c1` of ℤ≥1.
+    pub at: Option<&'static str>,
+    /// For a membership, what the member applies: the operation `cfz` of a
+    /// range in Fin, the function `cabs` of |x| in ℝ.
+    pub member: Option<&'static str>,
+    /// The lemma, and whether the wanted fact is its left side, read
+    /// backwards from the right.
+    pub lemma: &'static str,
+    pub backwards: bool,
+}
+
+// Each fact set.mm phrases its own way, most particular first: n ∈ ℤ≥m
+// is n ∈ ℤ with m ≤ n, as an item says it (n ∈ ℤ with 1 < n for ℤ≥2), A ∈
+// ℝ with 0 < A is A ∈ ℝ+, X ∈ 𝒫A is X ⊆ A, a ≠ b is ¬ a = b, and the
+// one-point range and the singleton hold their point. A natural number is
+// not 0, above 0 and at least 1, and one in ℕ₀ at least 0, as the one
+// membership rule reads a divisor in ℕ (`NonzeroHow::Positive`); ≤ holds
+// where < does. A range is finite, and so is a set
+// a line counts by a number in ℕ₀ (`citing::finite::FiniteBy::Counted`).
+// "Not both a = 0 and b = 0" holds where a ≠ 0, and a pair is the pair the
+// other way round (`rules::LISTED`, a listed set in no order). A subgroup
+// is inside its group's base set. The absolute value of a complex number
+// is real, and a Bernoulli polynomial's value at one is complex. A map that
+// sends no two points to one place is one-to-one, and so a bijection onto
+// its range, which is the set {E(s) : s ∈ Y} the page writes. A function
+// from A to B is a member of the functions from A to B.
+pub const PHRASINGS: &[Phrasing] = &[
+    Phrasing {
+        wants: "wcel",
+        set: Some("cuz"),
+        at: Some("c2"),
+        member: None,
+        lemma: "eluz2b1",
+        backwards: true,
+    },
+    Phrasing {
+        wants: "wcel",
+        set: Some("cuz"),
+        at: None,
+        member: None,
+        lemma: "eluz2",
+        backwards: true,
+    },
+    // After the general row, which `settle` takes first: a cited item's
+    // hypothesis n ∈ ℕ or n ∈ ℕ₀ reaches ℤ≥1 or ℤ≥0 by these
+    // (`Elaborator::item_phrased`, the rows of a shape in order).
+    Phrasing {
+        wants: "wcel",
+        set: Some("cuz"),
+        at: Some("c1"),
+        member: None,
+        lemma: "elnnuz",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wcel",
+        set: Some("cuz"),
+        at: Some("cc0"),
+        member: None,
+        lemma: "elnn0uz",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wcel",
+        set: Some("crp"),
+        at: None,
+        member: None,
+        lemma: "elrp",
+        backwards: true,
+    },
+    Phrasing {
+        wants: "wcel",
+        set: Some("cfz"),
+        at: None,
+        member: None,
+        lemma: "elfz3",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wcel",
+        set: Some("cmap"),
+        at: None,
+        member: None,
+        lemma: "elmapg",
+        backwards: true,
+    },
+    Phrasing {
+        wants: "wcel",
+        set: Some("cfn"),
+        at: None,
+        member: Some("cfz"),
+        lemma: "fzfi",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wcel",
+        set: Some("cr"),
+        at: None,
+        member: Some("cabs"),
+        lemma: "abscl",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wcel",
+        set: Some("cc"),
+        at: None,
+        member: Some("cbp"),
+        lemma: "bpolycl",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wcel",
+        set: Some("cfn"),
+        at: None,
+        member: None,
+        lemma: "hashvnfin",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wcel",
+        set: Some("csn"),
+        at: None,
+        member: None,
+        lemma: "snidg",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wss",
+        set: Some("cbs"),
+        at: None,
+        member: None,
+        lemma: "subgss",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wss",
+        set: None,
+        at: None,
+        member: None,
+        lemma: "elpwi",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wne",
+        set: Some("c0"),
+        at: None,
+        member: None,
+        lemma: "n0",
+        backwards: true,
+    },
+    Phrasing {
+        wants: "wne",
+        set: Some("cc0"),
+        at: None,
+        member: None,
+        lemma: "nnne0",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wbr",
+        set: Some("clt"),
+        at: None,
+        member: None,
+        lemma: "nngt0",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wne",
+        set: None,
+        at: None,
+        member: None,
+        lemma: "df-ne",
+        backwards: true,
+    },
+    Phrasing {
+        wants: "wo",
+        set: None,
+        at: None,
+        member: None,
+        lemma: "olc",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wbr",
+        set: Some("cle"),
+        at: Some("c1"),
+        member: None,
+        lemma: "nnge1",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wbr",
+        set: Some("cle"),
+        at: Some("cc0"),
+        member: None,
+        lemma: "nn0ge0",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wbr",
+        set: Some("cle"),
+        at: None,
+        member: None,
+        lemma: "ltle",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wn",
+        set: Some("wceq"),
+        at: None,
+        member: None,
+        lemma: "df-ne",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wn",
+        set: Some("wa"),
+        at: None,
+        member: None,
+        lemma: "intnanrt",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wceq",
+        set: Some("cpr"),
+        at: None,
+        member: None,
+        lemma: "prcom",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wf1o",
+        set: None,
+        at: None,
+        member: None,
+        lemma: "f1f1orn",
+        backwards: false,
+    },
+    Phrasing {
+        wants: "wf1",
+        set: None,
+        at: None,
+        member: None,
+        lemma: "f1mpt",
+        backwards: true,
+    },
+];
+
 // The lemma that makes a term a set, in set.mm's sense of not a proper
 // class, by the constructor at its head; what it asks is its parts'
 // sethood, which the same table answers. A kernel variable is a set by
@@ -1226,6 +1516,11 @@ pub const STANDARD: &[(&str, Side)] = &[
     ("elpwg", Side::Right),
 ];
 
+// The parts of set.mm's classes a rule of `STANDARD` may ask, `rexss` a
+// subset: (the part, the whole, the theorem saying so), each as set.mm
+// writes it. They are set.mm's own facts, of no page.
+pub const CLASS_PARTS: &[(&str, &str, &str)] = &[("cprime", "cn", "prmssnn")];
+
 // The identity laws, by which an identity element goes without saying
 // wherever it stands (`SYNTAX.md`): each says an operation with its identity
 // element in one hole is the other hole, as the notation records' `identity`
@@ -1278,8 +1573,7 @@ pub const PAIRS_EXCHANGED: &[(&str, &str)] = &[
 /// set, by which the standard form puts a listing's elements in order: the
 /// page lists them in no order (`commutes any order`). Each says the set
 /// before the exchange is the set after it, and needs nothing. A pair's two
-/// are exchanged by `prcom`, in `MEMBERSHIP`, as every two holes that
-/// commute are.
+/// are exchanged by `prcom`, in `PHRASINGS`.
 pub struct Listed {
     /// {A, B, C} = {B, A, C}.
     pub triple_first: &'static str,
@@ -1300,187 +1594,14 @@ pub const LISTED: Listed = Listed {
     singletons: "un23",
 };
 
-// Every lemma the elaborator may lean on for a fact the text does not
-// write, tried by matching its conclusion against what is wanted. A closed
-// one settles it outright, one with an antecedent leaves that antecedent to
-// settle in turn, and a biconditional is read whichever way reaches it.
-//
-// Saying it by statement rather than by shape is what lets one list answer
-// every side condition there is: `k e. CC` because k runs over a range of
-// integers, `( p ^ 2 ) e. ZZ` because p is one, `{ x e. A | ph } e. _V`
-// because A is a set. It is declared rather than searched for: an
-// elaborator that hunted through set.mm for anything that fitted would
-// settle side conditions by means the text never names. The comment on
-// each group says why it is here.
-pub const MEMBERSHIP: &[&str] = &[
-    "ax-1cn",
-    "1re",
-    "1z",
-    "1nn",
-    "2cn",
-    "2re",
-    "2z",
-    "2nn",
-    "0cn",
-    "0re",
-    "0z",
-    "0nn0",
-    "3cn",
-    "3re",
-    "3z",
-    "4cn",
-    "4re",
-    "4z",
-    // A numeral of more than one digit is not among these: its membership is
-    // built from its digits, because `deccl` asks its parts as closed facts
-    // and a search proves everything under the step's scope.
-    //
-    // A thing's membership of a wider system, from the narrowest system it
-    // is known in first, ℕ ⊂ ℕ₀ ⊂ ℤ ⊂ ℚ ⊂ ℝ ⊂ ℂ: the most precise fact is
-    // the one a membership rests on.
-    "nnz",
-    "nnq",
-    "nnre",
-    "nncn",
-    "nnnn0",
-    "nn0z",
-    "nn0re",
-    "nn0cn",
-    "zq",
-    "zre",
-    "zcn",
-    "qre",
-    "qcn",
-    "recn",
-    "elnnuz",
-    "eluz2",
-    "eluz2b1",
-    "eluz2b2",
-    "eluz2gt1",
-    // Where a restriction sits is not what a claim says, and set.mm states
-    // that in general: quantifying over a subset is quantifying over the set
-    // with membership of the subset in the body.
-    "rexss",
-    "prmssnn",
-    // A member of a difference is a member of the set taken from, as the
-    // checker reads `let x ∈ V ∖ {v(0)}` to put x in V.
-    "eldifi",
-    // A summation index runs over a range of integers, and what the summand
-    // asks of it is not always integrality.
-    "elfzelz",
-    "elfznn0",
-    "abscl",
-    "zaddcl",
-    "zsubcl",
-    "zmulcl",
-    "zsqcl",
-    // A sum asks that its range be finite and that each of its terms be a
-    // number, and a term is often a function's value at the index.
-    "fzfi",
-    "ffvelcdm",
-    "zexpcl",
-    // A binomial coefficient is a whole number at every integer, and a
-    // power's exponent n − k is a whole number when k is in 0 … n.
-    "bccl",
-    "fznn0sub",
-    // A Bernoulli polynomial's value at a complex number is one, which a
-    // sum of its values asks of each term.
-    "bpolycl",
-    // and an index of a sum to m is in the range to m + 1.
-    "fzelp1",
-    // An index of a sum from 1 is a natural number, where a power wants it.
-    "elfznn",
-    // set.mm says a coefficient is zero when k < 0 or n < k, as one
-    // disjunction, and a proof says which of the two holds.
-    "olc",
-    "orc",
-    "addcl",
-    "subcl",
-    "mulcl",
-    "sqcl",
-    "readdcl",
-    "remulcl",
-    "resqcl",
-    "renegcl",
-    "negcl",
-    "reexpcl",
-    "nn0expcl",
-    "2nn0",
-    "peano2nn0",
-    // and what a commuting pair asks, which `corpus/db/notation.records` declares
-    // by notation and this answers by statement
-    "mulcom",
-    "addcom",
-    "prcom",
-    // A singleton holds what it names, which `elpwg`'s users ask.
-    "snidg",
-    // A subgroup is a part of its group: a library item saying "H is a
-    // subgroup of G", as the reader does, answers a lemma asking H ⊆ G.
-    "subgss",
-    // Three points form a triangle, or are collinear, in any order
-    // (`forms-a-triangle`, `collinear`, `commutes any order`): a swap and a
-    // rotation reach every order.
-    "gtriswap",
-    "gtrirotate",
-    "gcolswap",
-    "gcolrotate",
-    // A map sends no two things to the same place, and set.mm reaches
-    // equinumerosity from it through the map itself.
-    "f1f1orn",
-    "f1mpt",
-    // and finiteness, which the readable layer never says at all.
-    "hashvnfin",
-    "enfi",
-    // A claim that there is one of a thing and says nothing about it is
-    // nonemptiness.
-    "ne0i",
-    "n0",
-    "rextru",
-    // and what an order relation asks, which is the same kind of thing.
-    "ltle",
-    "ltnri",
-    "leid",
-    "nn0ge0",
-    "nngt0",
-    "nn0p1gt0",
-    // A lemma stated over the integers asks what a natural number being one
-    // does not say in those words.
-    "nnne0",
-    // The two equations in this list, and what a fact is rewritten by.
-    "nn0absid",
-    "exp0",
-    // A disequality is one fact in two orders and the corpus writes it as a
-    // negated equation, which set.mm names and then commutes.
-    "df-ne",
-    "necom",
-    // A continuous function's domain and codomain lie in ℂ.
-    "cncfrss",
-    "cncfrss2",
-    // A range from a to a holds a, which a sum of one term asks of its
-    // term's argument.
-    "elfz3",
-    // and a part of ℝ is a part of ℂ, which continuity asks of a domain the
-    // page says is real.
-    "sstr",
-    "ax-resscn",
-    // And a pair that cannot both hold because one of them does not.
-    "intnanrt",
-    // A one-to-one function is a function.
-    "f1f",
-    // A function obtained from "there is f : X → Y with …" is held as a
-    // member of the functions from X to Y, and is a function from X to Y.
-    "elmapi",
-    // And a function from X to Y is a member of the functions from X to Y,
-    // which exhibiting it for "there is f : X → Y with …" asks.
-    "elmapg",
-    // A function on a set is a set, which an image under it asks.
-    "fex",
-    // A part of a set is a member of its power set, and the other way.
-    "gsspw",
-    "elpwi",
-    // A positive real is in ℝ⁺, which set.mm's laws of the logarithm ask of
-    // each argument, where the page says x ∈ ℝ and x > 0.
-    "elrp",
+/// The lemmas that take a thing in one number system to a wider one, A ∈ ℕ
+/// → A ∈ ℤ, by which a membership is carried up (`Elaborator::bridged`).
+/// Keyed by the two systems their statements name, the first for a pair
+/// kept, so the narrowest system a thing is known in comes first, ℕ ⊂ ℕ₀ ⊂
+/// ℤ ⊂ ℚ ⊂ ℝ ⊂ ℂ: the most precise fact is the one a membership rests on.
+pub const CARRIERS: &[&str] = &[
+    "nnz", "nnq", "nnre", "nncn", "nnnn0", "nn0z", "nn0re", "nn0cn", "zq", "zre",
+    "zcn", "qre", "qcn", "recn",
 ];
 
 /// Every string the tables hold, with the table that holds it, the tables
@@ -1502,6 +1623,7 @@ pub fn every_label() -> Vec<(&'static str, &'static str)> {
     for (k, (a, b)) in BOUND {
         put("BOUND", &[k, a, b]);
     }
+    put("CARRIERS", CARRIERS);
     for (k, v) in CLASS_BODY {
         put("CLASS_BODY", &[k, v]);
     }
@@ -1604,7 +1726,6 @@ pub fn every_label() -> Vec<(&'static str, &'static str)> {
             LISTED.singletons,
         ],
     );
-    put("MEMBERSHIP", MEMBERSHIP);
     for (k, v) in NEGATED {
         put("NEGATED", &[k, v]);
     }
@@ -1619,6 +1740,9 @@ pub fn every_label() -> Vec<(&'static str, &'static str)> {
         for form in family.forms {
             put("OTHER_FORMS", &[form.lemma]);
         }
+    }
+    for row in PHRASINGS {
+        put("PHRASINGS", &[row.lemma]);
     }
     for row in RANGE_WITHIN {
         put("RANGE_WITHIN", &[row.system]);

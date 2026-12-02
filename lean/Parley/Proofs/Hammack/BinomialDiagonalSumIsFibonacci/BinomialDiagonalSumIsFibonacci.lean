@@ -4,7 +4,6 @@ public import Counting
 public import Functions
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Group.Basic
-public import Mathlib.Algebra.Group.Defs
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Monoid.Unbundled.Basic
@@ -97,7 +96,7 @@ theorem binomial_diagonal_sum_is_fibonacci (n : ℤ) (hH1 : 0 ≤ n) (F : ℤ �
           _ = 1 + (LeanBridges.Counting.choose (1 - 1 : ℤ) (1 : ℤ) : ℤ) := congrArg (fun t : ℤ => t + (LeanBridges.Counting.choose (1 - 1 : ℤ) (1 : ℤ) : ℤ)) s2_7
           _ = 1 := by (have h := congrArg (fun t : ℤ => 1 + t) s2_10; revert h; norm_num)
       -- 2.12. D1
-      have s2_12 : G (0 + 1) = F 0 + G 0 := by have h := (hD1.2.2 ((0 + 1 : ℤ) - 1) (by omega)).2; simp only [sub_add_cancel] at h; ring_nf at h ⊢; linarith
+      have s2_12 : G (0 + 1) = F 0 + G 0 := by have h := (hD1.2.2 (0 : ℤ) (by norm_num)).2; ring_nf at h ⊢; linarith
       -- 2.13. D1
       have s2_13 : F 0 = 0 := by have h := hD1.1; ring_nf at h ⊢; linarith
       -- 2.14. calculation
@@ -126,9 +125,9 @@ theorem binomial_diagonal_sum_is_fibonacci (n : ℤ) (hH1 : 0 ≤ n) (F : ℤ �
       -- 2.19. instantiate i := j in line 1
       have s2_19 : 0 ≤ F j ∧ 0 ≤ G j := by exact (s1 j hK)
       -- 2.20. D1
-      have s2_20 : G (j + 1 + 1) = F (j + 1) + G (j + 1) := by have h := (hD1.2.2 ((j + 1 + 1) - 1) (by omega)).2; simp only [sub_add_cancel] at h; ring_nf at h ⊢; linarith
+      have s2_20 : G (j + 1 + 1) = F (j + 1) + G (j + 1) := by have h := (hD1.2.2 (j + 1) (add_nonneg (hK) (by norm_num))).2; ring_nf at h ⊢; linarith
       -- 2.21. D1
-      have s2_21 : F (j + 1) = G j := by have h := (hD1.2.2 ((j + 1) - 1) (by omega)).1; simp only [sub_add_cancel] at h; ring_nf at h ⊢; linarith
+      have s2_21 : F (j + 1) = G j := by have h := (hD1.2.2 j hK).1; ring_nf at h ⊢; linarith
       -- 2.22. calculation
       have r151_1 : 0 ≤ G (j + 1) := by exact s2_18.2
       have r151_2 : 0 ≤ G j := by exact s2_19.2
@@ -148,7 +147,7 @@ theorem binomial_diagonal_sum_is_fibonacci (n : ℤ) (hH1 : 0 ≤ n) (F : ℤ �
   -- 4. calculation
   have s4 : S n = G n := s3.1
   -- 5. D1
-  have s5 : F (n + 1) = G n := by have h := (hD1.2.2 ((n + 1) - 1) (by omega)).1; simp only [sub_add_cancel] at h; ring_nf at h ⊢; linarith
+  have s5 : F (n + 1) = G n := by have h := (hD1.2.2 n hH1).1; ring_nf at h ⊢; linarith
   -- 6. calculation
   calc (∑ k ∈ Finset.Icc (0 : ℤ) n, ((LeanBridges.Counting.choose (n - k) k : ℤ) : ℤ)) = S n := by simp (disch := omega) only [hD2]
     _ = G n := s4

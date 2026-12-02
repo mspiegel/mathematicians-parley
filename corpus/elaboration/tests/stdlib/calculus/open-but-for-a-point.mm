@@ -7,5 +7,5 @@ $[ stdlib/proved.mm $]
 
 ${
   tests.stdlib.calculus.open-but-for-a-point $p |- ( ( ( A e. RR /\ B e. RR ) /\ C e. ( A (,) B ) ) -> ( ( A (,) B ) \ { C } ) e. ( topGen ` ran (,) ) ) $=
-    ( cr wcel wa cioo co wss ioossre a1i crn ctg cfv iooretop simpr gopndifsn ) ADEZBDEZFZCABGHZEZFZCUAUADIUCABJKUAGLMNEUCABOKTUBPQ $.
+    ( cr wcel wa cioo co cpw wss cvv reex a1i ioossre jca gsspw syl wi elpwi mpd crn ctg cfv iooretop simpr gopndifsn ) ADEZBDEZFZCABGHZEZFZCUJULUJDIZEZUJDJZULDKEZUOFUNULUPUOUPULLMUOULABNMOUJDKPQUNUORULUJDSMTUJGUAUBUCEULABUDMUIUKUEUF $.
 $}

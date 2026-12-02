@@ -177,8 +177,8 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 1 cites H3, and mun:square-nonneg asks for nothing it says",
         ),
-        // [a, b] lies in ℝ only where its ends are real, so its member is a
-        // real number said once only where they are numbers said once.
+        // [a, b] is written only where its ends are real numbers, which the
+        // line letting a letter range over it is told.
         case(
             "a closed interval member whose end is not said real",
             vec![edit(
@@ -186,7 +186,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("  let b ∈ ℝ    (H2)\n  let x ∈ [a, b]    (H3)\n  then x² ≥ 0\n".to_string()),
                 "  let b ∈ ℂ    (H2)\n  let x ∈ [a, b]    (H3)\n  then x² ≥ 0\n".to_string(),
             )],
-            "step 1 cites mun:square-nonneg, which asks for x ∈ ℝ, and what it cites does not supply it",
+            "the `let` line lets a letter range over [a, b], and nothing in scope says b ∈ ℝ: an interval's ends are numbers",
         ),
         // The item's domain is a's, {1, …, n}, though the step cites a's type:
         // k ∈ ℤ, said once, does not put k in it.
@@ -207,6 +207,40 @@ pub(super) fn cases() -> Vec<Case> {
                 "    mun:function-value f := F, from H5\n".to_string(),
             )],
             "step 1 cites mun:function-value, which asks F : A → B, and no line the step names gives F a type; cite the line stating it, or say it in a requires line",
+        ),
+        // A sum's term the one rule judges is asked whatever it is built
+        // of: √(k − 2) at k = 0 is the root of −2, no real number.
+        case(
+            "cite a sum's item of a term that is no number at some index",
+            vec![edit(
+                "proofs/zz/root-sum.proof",
+                None,
+                "import mundane theorem    stdlib/sums/sum-real\n\ntheorem root-sum\n  let n ∈ ℕ₀                                                          (H1)\n  then Σ(k = 0 to n) √(k − 2) ∈ ℝ\n\n1.  Σ(k = 0 to n) √(k − 2) ∈ ℝ\n    mun:sum-real a := 0, b := n\n".to_string(),
+            )],
+            "step 1 cites mun:sum-real, which asks that every term √(k − 2) is in ℝ, and it is no number by what the page says once",
+        ),
+        // Over a set that is no range, the rule's letter is in ℤ by the
+        // line putting the set inside ℤ, and 1/x divides by it: x = 0 may
+        // be in U.
+        case(
+            "cite a product's item of a term over a set that divides by its letter",
+            vec![edit(
+                "proofs/zz/reciprocal-product.proof",
+                None,
+                "import mundane theorem    stdlib/sums/product-of-products\n\ntheorem reciprocal-product\n  let U ⊆ ℤ                                                           (H1)\n  assume U is finite                                                  (H2)\n  then ∏(x ∈ U) x·(1/x) = (∏(x ∈ U) x)·∏(x ∈ U) 1/x\n\n1.  ∏(x ∈ U) x·(1/x) = (∏(x ∈ U) x)·∏(x ∈ U) 1/x\n    mun:product-of-products, from H1, H2\n".to_string(),
+            )],
+            "step 1 cites mun:product-of-products, which asks that every term 1 / x is in ℝ, and it is no number by what the page says once",
+        ),
+        // A codomain the citation fixes to a set is asked as a number
+        // system is: s/2 at every integer s is not in every A ⊆ ℤ.
+        case(
+            "cite an item at a set for its codomain that its terms are not in",
+            vec![edit(
+                "proofs/zz/halves-in-a-set.proof",
+                None,
+                "import definition         stdlib/functions/set-image\n\ntheorem halves-in-a-set\n  let A ⊆ ℤ                                                           (H1)\n  then 1/2 ∈ {s/2 : s ∈ ℤ} ↔ there is s ∈ ℤ with 1/2 = s/2\n\n1.  1/2 ∈ {s/2 : s ∈ ℤ} ↔ there is s ∈ ℤ with 1/2 = s/2\n    def:set-image u := 1/2, Z := A\n".to_string(),
+            )],
+            "step 1 cites def:set-image, which asks that every term s / 2 is in A, and no line the step names says so",
         ),
         case(
             "chain congruences of terms nothing says are integers",
@@ -235,10 +269,10 @@ pub(super) fn cases() -> Vec<Case> {
             "substitute under \"is even\" a value nothing says is whole",
             vec![edit(
                 "proofs/hammack/fibonacci-even-iff-three-divides.proof",
-                Some("                  substitute n = 3q + 1 (line 5.14.5) into P1\n                  requires F(3q + 1) ∈ ℤ: from 5.14.7\n".to_string()),
-                "                  substitute n = 3q + 1 (line 5.14.5) into P1\n".to_string(),
+                Some("                  substitute n = 3q + 1 (line 5.13.5) into P1\n                  requires F(3q + 1) ∈ ℤ: from 5.13.7\n".to_string()),
+                "                  substitute n = 3q + 1 (line 5.13.5) into P1\n".to_string(),
             )],
-            "which step 5.14.8 puts where its notation asks one",
+            "which step 5.13.8 puts where its notation asks one",
         ),
         // A function's type is a declaration, and a codomain the item names
         // is asked for: ℂ is not inside ℝ.
@@ -339,15 +373,14 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "asks that every term f(k) is in ℝ, and it is no number by what the page says once",
         ),
-        // A range is no number system, and a line putting r in one says
-        // nothing past itself (`SYNTAX.md`): that r is whole is
-        // `mun:range-integer`, cited.
+        // A line putting r in a range puts it in ℤ, and only a line the step
+        // names does (`SYNTAX.md`): without one, r is no integer at the step.
         case(
-            "read a member of a range as an integer without range-integer",
+            "read a member of a range as an integer without the line saying the range",
             vec![
-                edit("proofs/wiedijk/euler.proof", Some("          requires r ∈ ℤ: mun:range-integer, from 6.1\n".to_string()), String::new()),
+                edit("proofs/wiedijk/euler.proof", Some("          mun:mod-less\n          requires r ∈ ℤ: from 6.1\n".to_string()), "          mun:mod-less\n".to_string()),
             ],
-            "step 6.2 cites mun:coprime-product, which asks for r ∈ ℤ",
+            "step 6.3 cites mun:mod-less, which asks for r · a ∈ ℤ",
         ),
         // The edges of the rule that a membership is said once (`READERS.md`).
         // A quotient is in a number system only where its divisor is not
@@ -485,17 +518,17 @@ pub(super) fn cases() -> Vec<Case> {
             "the requires line of step 6.2.10 cites 2, and mun:sum-real asks for nothing it says",
         ),
         // A requires line citing a sum's item is read as a step citing it,
-        // on a step citing no item itself: step 16 is a transitivity, and
-        // its line saying the harmonic block's sum is real asks the terms
-        // 1/k, k in a range from 2^j + 1, at every point.
+        // on a step citing no item itself: step 2.8 is a calculation, and
+        // its line saying the sum of (−1)^j/(2j + 1) is real asks that term
+        // at every point, which line 1 says.
         case(
             "a requires line on a method step citing a sum's item whose terms nothing says",
             vec![edit(
-                "proofs/wiedijk/harmonic.proof",
-                Some("    transitivity, from 15, 14, 11\n    requires for all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ: from 10\n".to_string()),
-                "    transitivity, from 15, 14, 11\n".to_string(),
+                "proofs/wiedijk/leibniz.proof",
+                Some("          requires Σ(j = 0 to n) (−1)^j/(2j + 1) ∈ ℝ: mun:sum-real a := 0, b := n, from 1\n".to_string()),
+                "          requires Σ(j = 0 to n) (−1)^j/(2j + 1) ∈ ℝ: mun:sum-real a := 0, b := n\n".to_string(),
             )],
-            "the requires line Σ(k = 2^j + 1 to 2^(j + 1)) 1/k ∈ ℝ of step 16 cites mun:sum-real, which asks that every term 1 / k is in ℝ",
+            "of step 2.8 cites mun:sum-real, which asks that every term",
         ),
         // A function the proof defines has its type said by a line the step
         // names, as any function's is: t is defined by D1, and its type is
@@ -504,10 +537,10 @@ pub(super) fn cases() -> Vec<Case> {
             "cite a sum's item of a defined function no line types",
             vec![edit(
                 "proofs/wiedijk/binomial.proof",
-                Some("    mun:sum-termwise a := 0, b := m, from 28\n    requires t : {0, …, m} → ℝ: from 2\n".to_string()),
-                "    mun:sum-termwise a := 0, b := m, from 28\n".to_string(),
+                Some("    mun:sum-termwise a := 0, b := m, from 30\n    requires t : {0, …, m} → ℝ: from 2\n".to_string()),
+                "    mun:sum-termwise a := 0, b := m, from 30\n".to_string(),
             )],
-            "step 29 cites mun:sum-termwise, which asks for t : {0, …, m} → ℝ, and nothing it cites or requires says it",
+            "step 31 cites mun:sum-termwise, which asks for t : {0, …, m} → ℝ, and nothing it cites or requires says it",
         ),
         // The same of a requires line citing the item, which sees only what
         // it cites.
@@ -515,10 +548,10 @@ pub(super) fn cases() -> Vec<Case> {
             "a requires line citing a sum's item of a defined function it does not type",
             vec![edit(
                 "proofs/wiedijk/binomial.proof",
-                Some("(line 15) into line 14\n    requires Σ(k = 0 to m) t(k) ∈ ℝ: from 7\n".to_string()),
-                "(line 15) into line 14\n    requires Σ(k = 0 to m) t(k) ∈ ℝ: mun:sum-real a := 0, b := m\n".to_string(),
+                Some("(line 16) into line 14\n    requires Σ(k = 0 to m) t(k) ∈ ℝ: from 7\n".to_string()),
+                "(line 16) into line 14\n    requires Σ(k = 0 to m) t(k) ∈ ℝ: mun:sum-real a := 0, b := m\n".to_string(),
             )],
-            "the requires line of step 16 cites mun:sum-real, which asks for t : {0, …, m} → ℝ, and nothing it cites says it",
+            "the requires line of step 17 cites mun:sum-real, which asks for t : {0, …, m} → ℝ, and nothing it cites says it",
         ),
         // A divisor the page says once is a positive integer needs no line
         // saying it is not zero: D1 lets k be a positive integer.

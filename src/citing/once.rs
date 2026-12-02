@@ -24,84 +24,97 @@ use crate::formula::notation_id::NotationId;
 use crate::formula::page::template;
 use crate::formula::symbol::Symbol;
 use crate::formula::{ByShape, Node, Sort, Sorts};
-use crate::matching::{alike_top, standard, substitute_apart, Binding, FxIndexSet};
+use crate::matching::{alike, expand, standard, substitute_apart, Binding, FxIndexSet};
 use crate::notations::{
-    ABSOLUTE_VALUE, APPLICATION, APPLICATION_TO_TWO, DEGREES, DISTANCE, DIVIDED, EULER,
-    FACTORIAL, IN, INTEGER_RANGE, JUXTAPOSITION, MAP, MEMBERSHIP, MINUS, MOD,
-    MULTIPLICATIVE, NUMBER_SYSTEMS, NUMERAL, PI, PLUS, POWER, SQUARE_ROOT, SUM,
-    SUPERSCRIPT, TIMES, UNARY_MINUS, WITHOUT,
+    ABSOLUTE_VALUE, APPLICATION, APPLICATION_TO_TWO, DEGREES, DISTANCE, DIVIDED,
+    EQUALITY, EULER, FACTORIAL, GREATER, IN, INTEGER_RANGE, JUXTAPOSITION, LESS,
+    LOGICAL_NOT, MAP, MEMBERSHIP, MINUS, MOD, MULTIPLICATIVE, NUMBER_SYSTEMS, NUMERAL,
+    PI, PLUS, POWER, SQUARE_ROOT, SUM, SUPERSCRIPT, TIMES, UNARY_MINUS, WITHOUT,
 };
 use crate::rules::{self, lookup, System};
 use crate::sorts::types_a_function;
 
 use super::library::Library;
-use super::parts::{bound_in, function_values, Bound, Parts, SaidOnceFact};
+use super::parts::{Parts, SaidOnceFact};
+use crate::checker::record::{StatedAt, SuppliedBy};
 use crate::formula::page;
-use crate::matching;
 use crate::matching::Context;
 use crate::methods::reals::{trig_value, Trig};
-use crate::methods::{reals, surds};
+use crate::methods::terms::Targets;
+use crate::methods::{membership, reals, surds};
 
 /// The number system each letter is introduced in, by the letter as the
 /// page writes it.
 pub type Introduced = IndexMap<String, System>;
 
-/// The letter and number system a sentence `x ∈ ℝ` introduces, `letters`
-/// being those introduced before it; None for any other sentence, a term in
-/// place of the letter included.
-pub fn introduction(said: &Node, letters: &Introduced) -> Option<(String, System)> {
+/// The letter and number system a sentence `x ∈ ℝ` introduces; None for
+/// any other sentence, a term in place of the letter included.
+pub fn introduction(said: &Node) -> Option<(String, System)> {
     let [letter, set] = said.children.as_slice() else {
         return None;
     };
     if said.spelling() != IN || !letter.is_name() {
         return None;
     }
-    Some((letter.text.to_string(), set_system(set, letters)?))
+    Some((letter.text.to_string(), set_system(set)?))
 }
 
 /// The number system a member of `set` is in: a number system's own, a
 /// range's (`range_system`) or an interval's (`interval_system`), and the
 /// same for each with points taken out, since a member of S ∖ {c} is a
 /// member of S: x ∈ ℝ ∖ {0} is in ℝ. None for a set none of these is.
-pub fn set_system(set: &Node, letters: &Introduced) -> Option<System> {
+pub fn set_system(set: &Node) -> Option<System> {
     if let ([from, _], true) = (set.children.as_slice(), set.spelling() == WITHOUT) {
-        return set_system(from, letters);
+        return set_system(from);
     }
     match set.notation() {
         NUMBER_SYSTEMS => System::of_sign(&set.text),
         INTEGER_RANGE => range_system(set),
-        _ => interval_system(set, letters),
+        _ => interval_system(set),
     }
 }
 
-/// The number system the declared table puts an interval in, ℝ for (a, b)
-/// and for [a, b] whose ends are numbers said once by `letters`
-/// (`rules::INTERVAL_WITHIN`, which the elaborator reads as well), and for
-/// an interval with points taken out, (a, b) ∖ {c}, whose members are its
-/// members; None for a set that is no interval, or a closed one whose ends
-/// are not said once.
-pub fn interval_system(set: &Node, letters: &Introduced) -> Option<System> {
+/// The number system the declared table puts an interval's members in, ℝ
+/// for (a, b) and [a, b] (`rules::INTERVAL_WITHIN`, which the elaborator
+/// reads as well), and for an interval with points taken out, (a, b) ∖
+/// {c}, whose members are its members; None for a set that is no interval.
+/// It is the interval's shape that says so: that a closed interval's ends
+/// are numbers is checked where the interval is written
+/// (`closed_interval`).
+pub fn interval_system(set: &Node) -> Option<System> {
     if let ([from, _], true) = (set.children.as_slice(), set.spelling() == WITHOUT) {
-        return interval_system(from, letters);
+        return interval_system(from);
     }
     let interval = rules::INTERVAL_WITHIN
         .iter()
         .find(|i| NotationId::of(i.notation) == set.notation())?;
-    if let Some(ends) = interval.ends {
-        let ends = System::of_label(ends)?;
-        let nonzero = |d: &Node| nonzero_said_once(d, letters);
-        let said = |end: &Node| within(end, ends, letters, &nonzero, &|_, _| false);
-        if !set.children.iter().all(said) {
-            return None;
-        }
-    }
     System::of_label(interval.system)
+}
+
+/// An interval whose ends the declared table asks are in a number system,
+/// [a, b] in ℝ, with points taken out or not: the interval itself, its
+/// points not taken out, and the system its ends are in. None for any
+/// other set.
+pub fn closed_interval(set: &Node) -> Option<(&Node, System)> {
+    if let ([from, _], true) = (set.children.as_slice(), set.spelling() == WITHOUT) {
+        return closed_interval(from);
+    }
+    let interval = rules::INTERVAL_WITHIN
+        .iter()
+        .find(|i| NotationId::of(i.notation) == set.notation())?;
+    Some((set, System::of_label(interval.ends?)?))
 }
 
 /// The least number system the declared table puts a range {a, …, b} in:
 /// ℕ from 1, ℕ₀ from 0, and ℤ from anywhere (`rules::RANGE_WITHIN`, which
 /// the elaborator reads as well).
 pub fn range_system(range: &Node) -> Option<System> {
+    range_row(range).and_then(|row| System::of_label(row.system))
+}
+
+/// The row of `rules::RANGE_WITHIN` putting the members of a range {a, …,
+/// b} in its least number system, with set.mm's lemma for it.
+pub fn range_row(range: &Node) -> Option<&'static rules::RangeWithin> {
     let start = range.children.first()?;
     let begins = (start.notation() == NUMERAL)
         .then(|| {
@@ -115,7 +128,6 @@ pub fn range_system(range: &Node) -> Option<System> {
     rules::RANGE_WITHIN
         .iter()
         .find(|row| row.first.is_none() || row.first == begins)
-        .and_then(|row| System::of_label(row.system))
 }
 
 /// The memberships the page says once of the terms `parts` names, in every
@@ -126,6 +138,11 @@ pub fn range_system(range: &Node) -> Option<System> {
 /// that `let k ∈ ℕ` gives k ∈ ℝ here and never k ≥ 1. A sum is said once
 /// by its term at every index, with the function types in scope, `typed`
 /// (`sum_said_once`).
+///
+/// What a term is said once to be is what the term it names is, so where
+/// the citation keeps its defines by name (`Parts::unfolds`) the walk reads
+/// the parts with each read out, and the memberships it finds are of the
+/// terms read out: s with s := (a + b)/2 is a number as (a + b)/2 is.
 pub fn said_once(
     parts: &mut Parts,
     introduced: &Introduced,
@@ -134,12 +151,35 @@ pub fn said_once(
     library: &Library,
     sorts: &Sorts,
 ) {
+    let Some(unfolds) = parts.unfolds.clone() else {
+        return said_once_read(parts, introduced, in_plane, typed, library, sorts);
+    };
+    let read = |n: &Node| standard(&expand(n, &unfolds.defines), &library.ctx);
+    let mut view = Parts {
+        facts: parts.facts.iter().map(read).collect(),
+        claims: parts.claims.iter().map(read).collect(),
+        seed: parts.seed.iter().map(|(k, v)| (*k, read(v))).collect(),
+        said_once: Vec::new(),
+        unfolds: None,
+    };
+    let before = view.facts.len();
+    said_once_read(&mut view, introduced, in_plane, typed, library, sorts);
+    parts.facts.extend(view.facts.drain(before..));
+    parts.said_once.extend(view.said_once);
+}
+
+/// `said_once` of parts whose terms are as the walk reads them.
+fn said_once_read(
+    parts: &mut Parts,
+    introduced: &Introduced,
+    in_plane: &BTreeSet<String>,
+    typed: &[Node],
+    library: &Library,
+    sorts: &Sorts,
+) {
+    // The letters a fact puts in a number system are numbers too, as the
+    // bound j of "for all j ∈ {1, …, m}" is, read at a member.
     let mut letters = introduced.clone();
-    // A term other than a letter that a fact puts in a number system is a
-    // number there as a letter is, and what the said-once operations build
-    // from it is too: N(n) + 1 ∈ ℝ where a line says N(n) ∈ ℝ, as a
-    // method's atoms are read (`methods::membership::said`).
-    let mut atoms: Vec<(Node, System)> = Vec::new();
     for f in &parts.facts {
         let [term, set] = f.children.as_slice() else {
             continue;
@@ -147,73 +187,31 @@ pub fn said_once(
         if f.notation() != MEMBERSHIP || set.notation() != NUMBER_SYSTEMS {
             continue;
         }
-        let Some(system) = System::of_sign(&set.text) else {
-            continue;
-        };
-        if !term.is_name() {
-            atoms.push((term.clone(), system));
-            continue;
+        if let (true, Some(system)) = (term.is_name(), System::of_sign(&set.text)) {
+            letters.entry(term.text.to_string()).or_insert(system);
         }
-        // Of two systems a letter is in, the narrower stands: a line saying
-        // q ∈ ℕ₀ narrows a q a `let` or an `obtain` put in ℤ.
-        letters
-            .entry(term.text.to_string())
-            .and_modify(|held| {
-                if system.within(*held) {
-                    *held = system;
-                }
-            })
-            .or_insert(system);
     }
-    // A function's value at a point the page puts in the function's domain
-    // once, a(n) with `let a : ℕ → ℝ` cited and `let n ∈ ℕ`, is in the
-    // codomain as at a point a line says (`SYNTAX.md`, a function's type
-    // and a point of its domain): the type line is cited, the point said
-    // once. A domain that is no number system, a range, asks its line.
-    let types: Vec<Node> = parts
+    // Whether and how the page says a membership is the one rule's
+    // (`membership::shown`): a letter in the system its introduction names,
+    // a line that narrows it, q ∈ ℕ₀ of a q a `let` put in ℤ, being a part
+    // the walk takes as it stands. A function's type the parts state is
+    // cited for its values; one in scope gives a sum's terms (`READERS.md`).
+    let cited_types: Vec<Node> = parts
         .facts
         .iter()
         .filter(|f| types_a_function(f))
         .cloned()
         .collect();
-    let mut points: Vec<Node> = Vec::new();
-    for typed in &types {
-        let [_, domain, _] = typed.children.as_slice() else {
-            continue;
-        };
-        let within = (domain.notation() == NUMBER_SYSTEMS)
-            .then(|| System::of_sign(&domain.text))
-            .flatten();
-        let Some(within) = within else {
-            continue;
-        };
-        for (letter, system) in &letters {
-            if system.within(within) {
-                let point = Node::name(Sort::none(), letter);
-                points.push(bound_in(Bound::Member, &point, domain, library.env.g));
-            }
-        }
-    }
-    if !points.is_empty() {
-        let typed_at: Vec<Node> = types.into_iter().chain(points).collect();
-        for value in function_values(&typed_at, library.env, sorts) {
-            if parts
-                .facts
-                .iter()
-                .any(|f| alike_top(f, &value, &library.ctx))
-            {
-                continue;
-            }
-            if let (Some(system), [term, _]) = (
-                value.children.get(1).and_then(|s| System::of_sign(&s.text)),
-                value.children.as_slice(),
-            ) {
-                atoms.push((term.clone(), system));
-            }
-            parts.facts.push(value);
-        }
-    }
     let ctx = &library.ctx;
+    let given = membership::Facts {
+        facts: &parts.facts,
+        letters: introduced.clone(),
+        ranged: IndexMap::new(),
+        typed: &cited_types,
+        in_sums: typed,
+        targets: &library.targets,
+        ctx,
+    };
     let mut local = sorts.clone();
     local.insert("x".into(), Sort::of("number"));
     // The code's own forms, read once here and filled with each term at x
@@ -221,29 +219,12 @@ pub fn said_once(
     // writes says nothing here, and its own checks report what it lacks.
     let fill =
         |made: &Node, put: Binding| standard(&substitute_apart(made, &put, ctx), ctx);
-    let signs: Vec<Option<Node>> = ["x ≠ 0", "x > 0", "x < 0"]
-        .iter()
-        .map(|said| template(said, library.env.g, &local).ok())
-        .collect();
     // S is read as the number system that fills it, whatever the page's S
     // is: each system's set and the membership in it, read once.
     let systems: Vec<Option<SystemForm>> = rules::SYSTEM_OF
         .iter()
         .map(|(sign, _)| system_form(sign, &local, library))
         .collect();
-    // A divisor is not zero where the page says once it is a positive
-    // integer, where a fact says so, as `≠ 0` or as a sign, or by its parts
-    // (`nonzero_by_parts`).
-    let said_nonzero = |d: &Node| -> bool {
-        if nonzero_said_once(d, &letters) {
-            return true;
-        }
-        signs.iter().flatten().any(|made| {
-            let want = fill(made, Binding::from([(Symbol::of("x"), d.clone())]));
-            parts.facts.iter().any(|f| alike_top(f, &want, ctx))
-        })
-    };
-    let nonzero = |d: &Node| nonzero_by_parts(d, &said_nonzero);
     let seeded: Vec<Node> = parts.seed.values().cloned().collect();
     let mut seen: FxIndexSet<ByShape> = FxIndexSet::default();
     let mut out = Vec::new();
@@ -266,17 +247,12 @@ pub fn said_once(
             let Some(system) = System::of_label(label) else {
                 continue;
             };
-            let given = Given {
-                atoms: &atoms,
-                letters: &letters,
-                typed,
-                ctx,
+            let (Some(shown), Some(SystemForm { set, member })) =
+                (membership::shown(&node, system, &given), form)
+            else {
+                continue;
             };
-            let said = |t: &Node, s: System| given.says(t, s);
-            let (Some(reason), Some(SystemForm { set, member })) = (
-                reason_within(&node, system, &letters, &nonzero, &said),
-                form,
-            ) else {
+            let membership::Shown::Walked { reason, taken } = &shown else {
                 continue;
             };
             let fact = fill(
@@ -287,13 +263,43 @@ pub fn said_once(
                 ]),
             );
             out.push(fact.clone());
-            walked.push(SaidOnceFact { fact, reason });
+            // Each part the walk took as it stands, which the checker places
+            // where it records the walk: one a line states, in the system the
+            // line puts it in, n ∈ ℕ of an n asked in ℤ.
+            let stated = taken
+                .iter()
+                .map(|part| StatedAt {
+                    term: part.term.clone(),
+                    system: line_system(&part.shown).unwrap_or(part.system),
+                    by: SuppliedBy::Unstated,
+                })
+                .collect();
+            walked.push(SaidOnceFact {
+                fact,
+                reason: reason.clone(),
+                stated,
+                shown: shown.clone(),
+            });
         }
     }
+    drop(given);
     out.extend(points_in_plane(parts, &seeded, in_plane, library));
     out.extend(maps_on_domains(parts, &seeded, library));
     parts.facts.extend(out);
     parts.said_once.extend(walked);
+}
+
+/// The number system the line stating a part puts it in, where the part is
+/// shown by a line (`membership::Shown::Stated`); None where it is shown
+/// otherwise.
+fn line_system(shown: &membership::Shown) -> Option<System> {
+    let membership::Shown::Stated { line } = shown else {
+        return None;
+    };
+    let set = line.children.get(1)?;
+    (set.notation() == NUMBER_SYSTEMS)
+        .then(|| System::of_sign(&set.text))
+        .flatten()
 }
 
 /// Each map the step's facts, claims or values write is a function on its
@@ -333,6 +339,20 @@ struct SystemForm {
 
 /// The `SystemForm` of the number system `sign` writes, read with `local`;
 /// None where the notation database does not declare what it writes.
+/// `term ∈ S` for the set of `system`, in the standard order, as the
+/// said-once walk writes a membership; None for a system with no sign.
+pub fn system_member(term: &Node, system: System, library: &Library) -> Option<Node> {
+    let ctx = &library.ctx;
+    let (sign, _) = rules::SYSTEM_OF
+        .iter()
+        .find(|(_, label)| System::of_label(label) == Some(system))?;
+    let mut local = Sorts::default();
+    local.insert("x".into(), Sort::of("number"));
+    let SystemForm { set, member } = system_form(sign, &local, library)?;
+    let put = Binding::from([(Symbol::of("x"), term.clone()), (Symbol::of("S"), set)]);
+    Some(standard(&substitute_apart(&member, &put, ctx), ctx))
+}
+
 fn system_form(
     sign: &'static str,
     local: &Sorts,
@@ -377,70 +397,45 @@ fn points_in_plane(
         .collect()
 }
 
-/// What the said-once walk takes as it stands, where it does not take a
-/// term apart: a term a fact puts in a number system, and a sum said once
-/// by its terms (`sum_said_once`).
-struct Given<'a> {
-    atoms: &'a [(Node, System)],
-    letters: &'a Introduced,
-    typed: &'a [Node],
-    ctx: &'a Context,
-}
-
-impl Given<'_> {
-    fn says(&self, term: &Node, system: System) -> Option<OnceReason> {
-        let none = IndexMap::new();
-        let stated = self.atoms.iter().any(|(a, s)| {
-            s.within(system) && matching::alike(a, term, self.ctx, &none, &none)
-        });
-        if stated {
-            return Some(OnceReason::Stated);
-        }
-        sum_said_once(term, system, self.letters, self.typed, self.ctx)
-            .then_some(OnceReason::Sum)
-    }
-}
-
-/// Whether `term` is a number by what the page says once of the letters in
-/// it: each letter one a fact puts in a number system or one `bound` binds
-/// over one, as a "there is q ∈ ℤ" does its q; a divisor not zero only
-/// where it is a numeral.
-pub fn a_number_said_once(
+/// Whether `term` is a number by the one membership rule
+/// (`membership::shown`) over `facts`: its letters each one a fact puts in a
+/// number system or one `bound` binds over one, as a "there is q ∈ ℤ" does
+/// its q; and a part the walk takes as it stands held by a line stating it,
+/// (x − a)·q(x) where a line says q(x) ∈ ℂ, by the closure, or beside an
+/// equation among `facts`.
+pub fn a_number(
     term: &Node,
     facts: &[Node],
     bound: &Introduced,
-    ctx: &Context,
+    library: &Library,
 ) -> bool {
     let mut letters = bound.clone();
-    // A term a fact puts in a number system is a number there as a letter
-    // is, and what +, − and · build from it is too: (x − a)·q(x) where a
-    // line says q(x) ∈ ℂ.
-    let mut atoms: Vec<(&Node, System)> = Vec::new();
     for f in facts {
-        let [name, set] = f.children.as_slice() else {
+        let (MEMBERSHIP, [name, set]) = (f.notation(), f.children.as_slice()) else {
             continue;
         };
-        if f.notation() != MEMBERSHIP || set.notation() != NUMBER_SYSTEMS {
-            continue;
-        }
-        let Some(system) = System::of_sign(&set.text) else {
-            continue;
-        };
-        if name.is_name() {
+        if let (true, Some(system)) = (
+            name.is_name() && set.notation() == NUMBER_SYSTEMS,
+            System::of_sign(&set.text),
+        ) {
             letters.entry(name.text.to_string()).or_insert(system);
-        } else {
-            atoms.push((name, system));
         }
     }
-    let positive = letters.clone();
-    let nonzero = |d: &Node| nonzero_said_once(d, &positive);
-    let said = |t: &Node, system: System| {
-        atoms.iter().any(|(a, s)| {
-            matching::alike(a, t, ctx, &IndexMap::new(), &IndexMap::new())
-                && s.within(system)
-        })
+    let typed: Vec<Node> = facts
+        .iter()
+        .filter(|f| types_a_function(f))
+        .cloned()
+        .collect();
+    let given = membership::Facts {
+        facts,
+        letters,
+        ranged: IndexMap::new(),
+        typed: &typed,
+        in_sums: &[],
+        targets: &library.targets,
+        ctx: &library.ctx,
     };
-    within(term, System::C, &letters, &nonzero, &said)
+    membership::holds(term, System::C, &given)
 }
 
 /// Why the page says once that a term is in a number system (`within`):
@@ -482,6 +477,9 @@ pub enum OnceReason {
     /// exponent is no part, being a numeral or a letter in ℕ or ℕ₀, and a
     /// quotient's divisor is not zero by `nonzero`.
     Built(Vec<OnceReason>),
+    /// N − k of a letter k running over a range {M, …, N}, which is in ℕ₀
+    /// and every system containing it (`OnceAsk::range_end_less`).
+    RangeEnd,
 }
 
 /// Whether `term` is in `system` by what the page says once, or by `said`,
@@ -507,10 +505,24 @@ pub fn reason_within(
     nonzero: &dyn Fn(&Node) -> bool,
     said: &dyn Fn(&Node, System) -> Option<OnceReason>,
 ) -> Option<OnceReason> {
+    reason_within_ranges(term, system, letters, nonzero, said, &|_, _| false)
+}
+
+/// `reason_within`, with `range_end_less` saying where a difference is a
+/// range's end less a letter running over it (`OnceAsk::range_end_less`).
+pub fn reason_within_ranges(
+    term: &Node,
+    system: System,
+    letters: &Introduced,
+    nonzero: &dyn Fn(&Node) -> bool,
+    said: &dyn Fn(&Node, System) -> Option<OnceReason>,
+    range_end_less: &dyn Fn(&Node, &Node) -> bool,
+) -> Option<OnceReason> {
     let mut page = PageOnce {
         letters,
         nonzero,
         said,
+        range_end_less,
     };
     reason(&mut page, term, system)
 }
@@ -571,6 +583,10 @@ pub trait OnceAsk {
     /// Why a part the walk does not take apart is in `system`: a line
     /// stating it (`Stated`), or a sum said once (`Sum`).
     fn said(&mut self, term: &Self::T, system: System) -> Option<OnceReason>;
+    /// Whether `minuend − subtrahend` is a range's end less a letter that
+    /// runs over the range, N − k for k ∈ {M, …, N} (`READERS.md`, a letter
+    /// introduced in a range).
+    fn range_end_less(&mut self, minuend: &Self::T, subtrahend: &Self::T) -> bool;
 }
 
 /// Why the page says once that `term` is in `system` (`READERS.md`,
@@ -610,6 +626,9 @@ pub fn reason<A: OnceAsk>(
             Some(OnceReason::Built(vec![reason(ask, a, system)?]))
         }
         Shape::Operation(op, a, b) => {
+            if op == "cmin" && System::N0.within(system) && ask.range_end_less(a, b) {
+                return Some(OnceReason::RangeEnd);
+            }
             if op == "cdiv" {
                 lookup(rules::DIVIDED, label)?;
                 if !ask.nonzero(b) {
@@ -771,6 +790,7 @@ struct PageOnce<'a> {
     letters: &'a Introduced,
     nonzero: &'a dyn Fn(&Node) -> bool,
     said: &'a dyn Fn(&Node, System) -> Option<OnceReason>,
+    range_end_less: &'a dyn Fn(&Node, &Node) -> bool,
 }
 
 impl OnceAsk for PageOnce<'_> {
@@ -859,106 +879,40 @@ impl OnceAsk for PageOnce<'_> {
     fn said(&mut self, term: &Node, system: System) -> Option<OnceReason> {
         (self.said)(term, system)
     }
+
+    fn range_end_less(&mut self, minuend: &Node, subtrahend: &Node) -> bool {
+        (self.range_end_less)(minuend, subtrahend)
+    }
 }
 
 /// Whether a sum over a range is a number the page says once (`READERS.md`,
-/// membership said once): its term is one at every index, by what the page
-/// says once and by the function types in scope, `typed`, as `a : {1, …,
-/// n} → ℝ` says a(k) is real where k runs from 1 to n. A term dividing by
-/// something other than a numeral is not, for the divisor may be zero at
-/// some index, nor is a value at a point outside its function's domain: a
-/// line says those.
+/// membership said once): the one rule over no lines (`membership::shown`),
+/// its term one at every index by what the page says once and by the
+/// function types in scope, `typed`, as `a : {1, …, n} → ℝ` says a(k) is
+/// real where k runs from 1 to n. A term dividing by what may be zero at
+/// some index is not, nor is a value at a point outside its function's
+/// domain: a line says those.
 pub fn sum_said_once(
     term: &Node,
     system: System,
     letters: &Introduced,
     typed: &[Node],
+    targets: &Targets,
     ctx: &Context,
 ) -> bool {
-    let (SUM, [index, start, end, body]) = (term.notation(), term.children.as_slice())
-    else {
-        return false;
-    };
-    if !matches!(system, System::R | System::C) || !index.is_name() {
+    if term.notation() != SUM {
         return false;
     }
-    let mut letters = letters.clone();
-    if let Some(inside) = index_system(start) {
-        letters.insert(index.text.to_string(), inside);
-    }
-    let at = SumIndex {
-        index: &index.text,
-        start,
-        end,
-        letters: &letters,
-        typed,
+    let given = membership::Facts {
+        facts: &[],
+        letters: letters.clone(),
+        ranged: IndexMap::new(),
+        typed: &[],
+        in_sums: typed,
+        targets,
         ctx,
     };
-    within(
-        body,
-        system,
-        &letters,
-        &|d| nonzero_said_once(d, &letters),
-        &|t, s| at.says(t, s),
-    )
-}
-
-/// What a sum's term is read with at each index: the index and its range,
-/// the letters said once there, and the function types in scope.
-struct SumIndex<'a> {
-    index: &'a str,
-    start: &'a Node,
-    end: &'a Node,
-    letters: &'a Introduced,
-    typed: &'a [Node],
-    ctx: &'a Context,
-}
-
-impl SumIndex<'_> {
-    /// Whether a part the walk does not take apart is in `system` at every
-    /// index: a sum inside the term by the same rule, or a function's value
-    /// at a point of its domain, by a type whose codomain is in `system`.
-    fn says(&self, term: &Node, system: System) -> bool {
-        if sum_said_once(term, system, self.letters, self.typed, self.ctx) {
-            return true;
-        }
-        let (APPLICATION, [f, x]) = (term.notation(), term.children.as_slice()) else {
-            return false;
-        };
-        self.typed.iter().any(|t| {
-            let [g, domain, codomain] = t.children.as_slice() else {
-                return false;
-            };
-            g.is_name()
-                && f.is_name()
-                && g.text == f.text
-                && codomain.notation() == NUMBER_SYSTEMS
-                && System::of_sign(&codomain.text).is_some_and(|s| s.within(system))
-                && self.in_domain(x, domain)
-        })
-    }
-
-    /// Whether the point `x` is in a function's `domain` at every index:
-    /// the index where the domain is the sum's own range, or a letter said
-    /// once in a number system the domain holds.
-    fn in_domain(&self, x: &Node, domain: &Node) -> bool {
-        let same = |a: &Node, b: &Node| {
-            matching::alike(a, b, self.ctx, &IndexMap::new(), &IndexMap::new())
-        };
-        if domain.notation() == INTEGER_RANGE {
-            return x.is_name()
-                && x.text == self.index
-                && matches!(domain.children.as_slice(), [a, b]
-                    if same(a, self.start) && same(b, self.end));
-        }
-        domain.notation() == NUMBER_SYSTEMS
-            && x.is_name()
-            && System::of_sign(&domain.text).is_some_and(|d| {
-                self.letters
-                    .get(x.text.as_str())
-                    .is_some_and(|s| s.within(d))
-            })
-    }
+    membership::holds(term, system, &given)
 }
 
 /// The number system a range from `start` puts its members in: ℕ from 1,
@@ -1010,13 +964,52 @@ pub fn closed_nonzero(divisor: &Node) -> bool {
     value(divisor).is_some_and(|v| !v.is_zero())
 }
 
-/// Whether a divisor goes without its `≠ 0` (`SYNTAX.md`): a term of
-/// numerals alone whose value is not zero, or a term the page says once is
-/// in ℕ by `letters`, a positive integer, as k, j·(j + 1), 2^n and (k + 1)!
-/// are where k, j and n are letters in ℕ.
-pub fn nonzero_said_once(divisor: &Node, letters: &Introduced) -> bool {
-    closed_nonzero(divisor)
-        || within(divisor, System::N, letters, &closed_nonzero, &|_, _| false)
+/// How a divisor, or a part of one, goes without its `≠ 0` (`SYNTAX.md`),
+/// so that a backend proves it the way the check found it.
+pub enum NonzeroHow<'f> {
+    /// A fact says so: `d ≠ 0` either way round, or a sign, `0 < d`,
+    /// `d > 0`, `d < 0` or `0 > d`. The fact as the check read it.
+    Stated(&'f Node),
+    /// Numerals alone, whose value is not zero: 3, 2 − 5.
+    Numerals,
+    /// A positive integer: the one membership rule puts it in ℕ
+    /// (`membership::shown`), as it does k, j·(j + 1), 2^n and (k + 1)!
+    /// where k, j and n are letters in ℕ. How it does is `shown`.
+    Positive(membership::Shown),
+}
+
+/// The one of `facts`, the lines the step cites and the facts read off
+/// them, that says a divisor is not zero: `d ≠ 0` either way round, or a
+/// sign, `0 < d`, `d > 0`, `d < 0` or `0 > d`. None where none does.
+pub fn stated_nonzero<'f>(
+    divisor: &Node,
+    facts: &'f [Node],
+    ctx: &Context,
+) -> Option<&'f Node> {
+    let zero = |n: &Node| n.notation() == NUMERAL && n.text == "0";
+    let none = IndexMap::new();
+    let is = |n: &Node| {
+        alike(
+            &standard(n, ctx),
+            &standard(divisor, ctx),
+            ctx,
+            &none,
+            &none,
+        )
+    };
+    facts.iter().find(
+        |f| match (f.spelling(), f.notation(), f.children.as_slice()) {
+            (_, LOGICAL_NOT, [inner]) => {
+                match (inner.notation(), inner.children.as_slice()) {
+                    (EQUALITY, [a, b]) => (is(a) && zero(b)) || (zero(a) && is(b)),
+                    _ => false,
+                }
+            }
+            (LESS, _, [a, b]) => (zero(a) && is(b)) || (is(a) && zero(b)),
+            (GREATER, _, [a, b]) => (is(a) && zero(b)) || (zero(a) && is(b)),
+            _ => false,
+        },
+    )
 }
 
 /// The value of a term built from numerals alone, worked out exactly; None

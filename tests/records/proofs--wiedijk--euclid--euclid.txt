@@ -20,11 +20,11 @@ block of 5.4: 5.4.1, 5.4.2, 5.4.3, 5.4.4, 5.4.5, 5.4.6, 5.4.7, 5.4.8, 5.4.9, 5.4
 block of 8: 8.1, 8.2, 8.3
 step 3.4 cites stdlib/reasoning/excluded-middle group 0; P := b(k) = 0; concludes 0 AsWritten; from no line; supplied by ; letters P none from none; facing none; met as written
 step 3.5.8 cites stdlib/numbers/nat0-nonzero group 0; m := b(k); concludes 0 AsWritten; from no line; supplied by 1.1 IH1 sentence 0 part 1, 2.1 C2 sentence 0; letters m cn0 from cn0; facing none; met as written
-step 3.5.9 cites stdlib/divisibility/mod-natural group 0; a := a(k), b := b(k); concludes 0 AsWritten; from no line; supplied by 1.1 requires 1, 2.1 3.5.8 sentence 0; letters a cz from cz, b cn from cn; facing none; met as written
+step 3.5.9 cites stdlib/divisibility/mod-natural group 0; a := a(k), b := b(k); concludes 0 AsWritten; from no line; supplied by 1.1 requires line 1 of step 3.5.9 sentence 0, 2.1 3.5.8 sentence 0; letters a cz from cz, b cn from cn; facing none; met as written
 step 4.2 cites stdlib/reasoning/excluded-middle group 0; P := b(k) = 0; concludes 0 AsWritten; from no line; supplied by ; letters P none from none; facing none; met as written
 step 4.3.6 cites stdlib/numbers/nat0-nonzero group 0; m := b(k); concludes 0 AsWritten; from no line; supplied by 1.1 3 sentence 1 part 1, 2.1 C4 sentence 0; letters m cn0 from cn0; facing none; met as written
 step 4.3.7 cites stdlib/numbers/nat0-int group 0; m := a(k); concludes 0 AsWritten; from no line; supplied by 1.1 3 sentence 1 part 0; letters m cn0 from cn0; facing none; met as written
-step 4.3.8 cites stdlib/divisibility/gcd-commutes group 0; a := b(k), b := a(k) mod b(k); concludes 0 AsWritten; from no line; supplied by 1.1 requires 1, 2.1 requires 2 implied by WiderSystem; letters a cz from cz, b cz from cn0; facing straight; met as written
+step 4.3.8 cites stdlib/divisibility/gcd-commutes group 0; a := b(k), b := a(k) mod b(k); concludes 0 AsWritten; from no line; supplied by 1.1 requires line 1 of step 4.3.8 sentence 0, 2.1 requires line 2 of step 4.3.8 sentence 0 implied by WiderSystem; letters a cz from cz, b cz from cn0; facing straight; met as written
 step 5.2 cites stdlib/reasoning/or-left group 0; P := b(0) ≤ N, Q := b(0) = 0; concludes 0 AsWritten; from no line; supplied by 1.1 5.1 sentence 0; letters P none from none, Q none from none; facing none; met as written
 step 5.3 cites stdlib/reasoning/excluded-middle group 0; P := b(k) = 0; concludes 0 AsWritten; from no line; supplied by ; letters P none from none; facing none; met as written
 step 5.4.2 cites stdlib/reasoning/or-right group 0; P := b(k + 1) + (k + 1) ≤ N, Q := b(k + 1) = 0; concludes 0 AsWritten; from no line; supplied by 1.1 5.4.1 sentence 0; letters P none from none, Q none from none; facing none; met as written
@@ -32,7 +32,7 @@ step 5.4.4 cites stdlib/numbers/nat0-nonzero group 0; m := b(k); concludes 0 AsW
 step 5.4.5 cites stdlib/numbers/nat0-int group 0; m := a(k); concludes 0 AsWritten; from no line; supplied by 1.1 3 sentence 1 part 0; letters m cn0 from cn0; facing none; met as written
 step 5.4.6 cites stdlib/divisibility/mod-less group 0; a := a(k), b := b(k); concludes 0 AsWritten; from no line; supplied by 1.1 5.4.5 sentence 0, 2.1 5.4.4 sentence 0; letters a cz from cz, b cn from cn; facing none; met as written
 step 5.4.7 cites stdlib/divisibility/mod-natural group 0; a := a(k), b := b(k); concludes 0 AsWritten; from no line; supplied by 1.1 5.4.5 sentence 0, 2.1 5.4.4 sentence 0; letters a cz from cz, b cn from cn; facing none; met as written
-step 5.4.10 cites stdlib/numbers/integer-step group 0; m := b(k + 1), n := b(k); concludes 0 AsWritten; from no line; supplied by 1.1 requires 1, 2.1 requires 2, 3.1 5.4.8 sentence 0; letters m cz from cz, n cz from cz; facing none; met as written
+step 5.4.10 cites stdlib/numbers/integer-step group 0; m := b(k + 1), n := b(k); concludes 0 AsWritten; from no line; supplied by 1.1 requires line 1 of step 5.4.10 sentence 0, 2.1 requires line 2 of step 5.4.10 sentence 0, 3.1 5.4.8 sentence 0; letters m cz from cz, n cz from cz; facing none; met as written
 step 5.4.11 cites stdlib/reasoning/disjunctive-syllogism group 0; P := b(k) + k ≤ N, Q := b(k) = 0; concludes 0 AsWritten; from no line; supplied by 1.1 IH3 sentence 0, 2.1 C6 sentence 0; letters P none from none, Q none from none; facing none; met as written
 step 5.4.14 cites stdlib/reasoning/or-left group 0; P := b(k + 1) + (k + 1) ≤ N, Q := b(k + 1) = 0; concludes 0 AsWritten; from no line; supplied by 1.1 5.4.13 sentence 0; letters P none from none, Q none from none; facing none; met as written
 step 8.1 cites stdlib/reasoning/disjunctive-syllogism group 0; P := b(N) + N ≤ N, Q := b(N) = 0; concludes 0 AsWritten; from no line; supplied by 1.1 7 sentence 0, 2.1 S sentence 0; letters P none from none, Q none from none; facing none; met as written
@@ -57,13 +57,888 @@ a row of step 4.3.9 links from 4.3.8 sentence 0
 a row of step 4.3.9 links from IH2 sentence 0
 step 5.1 sentence 0 part 0 adds [2 sentence 0]
 step 5.4.12 sentence 0 part 0 adds [5.4.10 sentence 0]
-step 8.3 sentence 0 part 0 adds [8.2 sentence 0 implied by SystemFact { lemma: "nnge1" }]
+step 8.3 sentence 0 part 0 adds [8.2 sentence 0 implied by SystemFact { lemma: "nnge1" }] as 1 times the claim denied + 1 times 8.2 sentence 0 implied by SystemFact { lemma: "nnge1" }
 step 3.3 joins in sentence 0 [3.1 sentence 0, 3.2 sentence 0]
 step 3.5.5 joins in sentence 0 [3.5.3 sentence 0, 3.5.4 sentence 0]
 step 3.5.12 joins in sentence 0 [3.5.10 sentence 0, 3.5.11 sentence 0]
 a row of step 4.3.3 links facing straight
 a row of step 4.3.9 links facing straight
 a row of step 4.3.9 links facing straight
+step 1 has its define's argument in the domain by walked Numeral
+step 2 has its define's argument in the domain by walked Numeral
+step 3 has its define's argument in the domain by the claim's member, of ℕ₀
+step 3 has its define's argument in the domain by the claim's member, of ℕ₀
+step 3.1 has its define's argument in the domain by walked Numeral
+step 3.1 has its define's argument in the domain by walked Numeral
+step 3.2 has its define's argument in the domain by walked Numeral
+step 3.2 has its define's argument in the domain by walked Numeral
+step 3.3 has its define's argument in the domain by walked Numeral
+step 3.3 has its define's argument in the domain by walked Numeral
+step 3.3 has its define's argument in the domain by walked Numeral
+step 3.3 has its define's argument in the domain by walked Numeral
+step 3.4 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.4 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 3.5 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 3.5 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5.1 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 3.5.1 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5.1 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5.2 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 3.5.2 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5.3 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 3.5.3 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 3.5.3 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5.3 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5.3 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5.4 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 3.5.4 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 3.5.5 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 3.5.5 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 3.5.5 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 3.5.5 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 3.5.6 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 3.5.6 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5.6 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5.7 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5.7 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 3.5.7 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5.7 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5.8 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5.8 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5.8 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5.8 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5.9 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5.9 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5.9 has its define's argument in the domain by its introduction, K1 sentence 0
+requires line 1 of step 3.5.9 has its define's argument in the domain by its introduction, K1 sentence 0
+requires line 1 of step 3.5.9 has its define's argument in the domain by its introduction, K1 sentence 0
+requires line 1 of step 3.5.9 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5.10 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 3.5.10 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 3.5.10 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5.10 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5.10 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5.11 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 3.5.11 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5.11 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 3.5.11 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5.11 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5.11 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3.5.12 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 3.5.12 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 3.5.12 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 3.5.12 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4 has its define's argument in the domain by the claim's member, of ℕ₀
+step 4 has its define's argument in the domain by the claim's member, of ℕ₀
+step 4.1 has its define's argument in the domain by walked Numeral
+step 4.1 has its define's argument in the domain by walked Numeral
+step 4.1 has its define's argument in the domain by walked Numeral
+step 4.1 has its define's argument in the domain by walked Numeral
+step 4.1 has its define's argument in the domain by walked Numeral
+step 4.1 has its define's argument in the domain by walked Numeral
+step 4.1 has its define's argument in the domain by walked Numeral
+a row of step 4.1 has its define's argument in the domain by walked Numeral
+a row of step 4.1 has its define's argument in the domain by walked Numeral
+a row of step 4.1 has its define's argument in the domain by walked Numeral
+a row of step 4.1 has its define's argument in the domain by walked Numeral
+a row of step 4.1 has its define's argument in the domain by walked Numeral
+a row of step 4.1 has its define's argument in the domain by walked Numeral
+step 4.2 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.2 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4.3 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4.3 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.1 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4.3.1 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.1 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.2 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4.3.2 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.3 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4.3.3 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4.3.3 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4.3.3 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.3 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4.3.3 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.3 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.3 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.3 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4.3.3 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4.3.3 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.3 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4.3.3 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.3 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.3 has its define's argument in the domain by its introduction, K2 sentence 0
+a row of step 4.3.3 has its define's argument in the domain by walked Built([Letter, Numeral])
+a row of step 4.3.3 has its define's argument in the domain by its introduction, K2 sentence 0
+a row of step 4.3.3 has its define's argument in the domain by walked Built([Letter, Numeral])
+a row of step 4.3.3 has its define's argument in the domain by walked Built([Letter, Numeral])
+a row of step 4.3.3 has its define's argument in the domain by walked Built([Letter, Numeral])
+a row of step 4.3.3 has its define's argument in the domain by its introduction, K2 sentence 0
+a row of step 4.3.3 has its define's argument in the domain by its introduction, K2 sentence 0
+a row of step 4.3.3 has its define's argument in the domain by its introduction, K2 sentence 0
+a row of step 4.3.3 has its define's argument in the domain by walked Built([Letter, Numeral])
+a row of step 4.3.3 has its define's argument in the domain by walked Built([Letter, Numeral])
+a row of step 4.3.3 has its define's argument in the domain by its introduction, K2 sentence 0
+a row of step 4.3.3 has its define's argument in the domain by its introduction, K2 sentence 0
+a row of step 4.3.3 has its define's argument in the domain by its introduction, K2 sentence 0
+a row of step 4.3.3 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.4 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4.3.4 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.4 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.5 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.5 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4.3.5 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.5 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.6 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.6 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.7 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.8 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.8 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.8 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.8 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.8 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.8 has its define's argument in the domain by its introduction, K2 sentence 0
+requires line 1 of step 4.3.8 has its define's argument in the domain by its introduction, K2 sentence 0
+requires line 2 of step 4.3.8 has its define's argument in the domain by its introduction, K2 sentence 0
+requires line 2 of step 4.3.8 has its define's argument in the domain by its introduction, K2 sentence 0
+requires line 2 of step 4.3.8 has its define's argument in the domain by its introduction, K2 sentence 0
+requires line 2 of step 4.3.8 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4.3.9 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4.3.9 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4.3.9 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+a row of step 4.3.9 has its define's argument in the domain by walked Built([Letter, Numeral])
+a row of step 4.3.9 has its define's argument in the domain by walked Built([Letter, Numeral])
+a row of step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+a row of step 4.3.9 has its define's argument in the domain by walked Built([Letter, Numeral])
+a row of step 4.3.9 has its define's argument in the domain by walked Built([Letter, Numeral])
+a row of step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+a row of step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+a row of step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+a row of step 4.3.9 has its define's argument in the domain by walked Built([Letter, Numeral])
+a row of step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+a row of step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+a row of step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+a row of step 4.3.9 has its define's argument in the domain by walked Built([Letter, Numeral])
+a row of step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+a row of step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+a row of step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+a row of step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+a row of step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+a row of step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+a row of step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+a row of step 4.3.9 has its define's argument in the domain by its introduction, K2 sentence 0
+step 5 has its define's argument in the domain by the claim's member, of ℕ₀
+step 5 has its define's argument in the domain by the claim's member, of ℕ₀
+step 5.1 has its define's argument in the domain by walked Numeral
+step 5.1 has its define's argument in the domain by walked Numeral
+step 5.2 has its define's argument in the domain by walked Numeral
+step 5.2 has its define's argument in the domain by walked Numeral
+step 5.2 has its define's argument in the domain by walked Numeral
+requires line 1 of step 5.2 has its define's argument in the domain by walked Numeral
+requires line 1 of step 5.2 has its define's argument in the domain by walked Numeral
+step 5.3 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.3 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 5.4 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 5.4 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.1 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 5.4.1 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.2 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 5.4.2 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 5.4.2 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 5.4.3 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.3 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 5.4.3 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.3 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.4 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.4 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.5 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.6 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.6 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.6 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.6 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.6 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.7 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.7 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.7 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.7 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.8 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 5.4.8 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.8 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.8 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 5.4.8 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.8 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.8 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.8 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.9 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 5.4.9 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.9 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 5.4.9 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.9 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.9 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.10 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 5.4.10 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.10 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 5.4.10 has its define's argument in the domain by its introduction, K3 sentence 0
+requires line 1 of step 5.4.10 has its define's argument in the domain by walked Built([Letter, Numeral])
+requires line 1 of step 5.4.10 has its define's argument in the domain by walked Built([Letter, Numeral])
+requires line 2 of step 5.4.10 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.11 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.11 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.11 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.11 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.12 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 5.4.12 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.12 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 5.4.12 has its define's argument in the domain by its introduction, K3 sentence 0
+requires line 1 of step 5.4.12 has its define's argument in the domain by walked Built([Letter, Numeral])
+requires line 1 of step 5.4.12 has its define's argument in the domain by walked Built([Letter, Numeral])
+requires line 2 of step 5.4.12 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.13 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 5.4.13 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 5.4.13 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.13 has its define's argument in the domain by its introduction, K3 sentence 0
+requires line 1 of step 5.4.13 has its define's argument in the domain by walked Built([Letter, Numeral])
+requires line 1 of step 5.4.13 has its define's argument in the domain by walked Built([Letter, Numeral])
+requires line 2 of step 5.4.13 has its define's argument in the domain by its introduction, K3 sentence 0
+step 5.4.14 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 5.4.14 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 5.4.14 has its define's argument in the domain by walked Built([Letter, Numeral])
+step 6 has its define's argument in the domain by its introduction, H2 sentence 0
+step 6 has its define's argument in the domain by its introduction, H2 sentence 0
+step 7 has its define's argument in the domain by its introduction, H2 sentence 0
+step 7 has its define's argument in the domain by its introduction, H2 sentence 0
+step 8 has its define's argument in the domain by its introduction, H2 sentence 0
+step 8.1 has its define's argument in the domain by its introduction, H2 sentence 0
+step 8.1 has its define's argument in the domain by its introduction, H2 sentence 0
+step 8.1 has its define's argument in the domain by its introduction, H2 sentence 0
+step 8.1 has its define's argument in the domain by its introduction, H2 sentence 0
+step 8.2 has its define's argument in the domain by its introduction, H2 sentence 0
+step 8.2 has its define's argument in the domain by its introduction, H2 sentence 0
+step 8.2 has its define's argument in the domain by its introduction, H2 sentence 0
+step 8.2 has its define's argument in the domain by its introduction, H2 sentence 0
+step 8.3 has its define's argument in the domain by its introduction, H2 sentence 0
+step 8.3 has its define's argument in the domain by its introduction, H2 sentence 0
+step 9 has its define's argument in the domain by its introduction, H2 sentence 0
+step 9 has its define's argument in the domain by its introduction, H2 sentence 0
+step 9 has its define's argument in the domain by its introduction, H2 sentence 0
+step 9 has its define's argument in the domain by its introduction, H2 sentence 0
+step 9 has its define's argument in the domain by its introduction, H2 sentence 0
+step 9 has its define's argument in the domain by its introduction, H2 sentence 0
+step 9 has its define's argument in the domain by its introduction, H2 sentence 0
+step 9 has its define's argument in the domain by its introduction, H2 sentence 0
+a row of step 9 has its define's argument in the domain by its introduction, H2 sentence 0
+a row of step 9 has its define's argument in the domain by its introduction, H2 sentence 0
+a row of step 9 has its define's argument in the domain by its introduction, H2 sentence 0
+a row of step 9 has its define's argument in the domain by its introduction, H2 sentence 0
+a row of step 9 has its define's argument in the domain by its introduction, H2 sentence 0
+a row of step 9 has its define's argument in the domain by its introduction, H2 sentence 0
+a row of step 9 has its define's argument in the domain by its introduction, H2 sentence 0
+a row of step 9 has its define's argument in the domain by its introduction, H2 sentence 0
+a row of step 9 has its define's argument in the domain by its introduction, H2 sentence 0
+a row of step 9 has its define's argument in the domain by its introduction, H2 sentence 0
+step 1 has letters M at H1 sentence 0, N at H2 sentence 0
+step 3.4 has letters M at H1 sentence 0, N at H2 sentence 0, k at K1 sentence 0
+step 4 has letters M at H1 sentence 0, N at H2 sentence 0
+step 4.2 has letters M at H1 sentence 0, N at H2 sentence 0, k at K2 sentence 0
+step 5 has letters M at H1 sentence 0, N at H2 sentence 0
+step 5.3 has letters M at H1 sentence 0, N at H2 sentence 0, k at K3 sentence 0
+step 6 has letters M at H1 sentence 0, N at H2 sentence 0
+step 3 holds k in cc stated
+step 3 holds k in cn0 stated
+step 3 holds k in cq stated
+step 3 holds k in cr stated
+step 3 holds k in cz stated
+step 3.1 holds M in cc stated
+step 3.1 holds M in cn0 stated
+step 3.1 holds M in cq stated
+step 3.1 holds M in cr stated
+step 3.1 holds M in cz stated
+step 3.1 holds a(0) in cc beside M walked Letter
+step 3.1 holds a(0) in cn0 beside M walked Letter
+step 3.1 holds a(0) in cq beside M walked Letter
+step 3.1 holds a(0) in cr beside M walked Letter
+step 3.1 holds a(0) in cz beside M walked Letter
+step 3.2 holds N in cc stated
+step 3.2 holds N in cn0 stated
+step 3.2 holds N in cq stated
+step 3.2 holds N in cr stated
+step 3.2 holds N in cz stated
+step 3.2 holds b(0) in cc beside N walked Letter
+step 3.2 holds b(0) in cn0 beside N walked Letter
+step 3.2 holds b(0) in cq beside N walked Letter
+step 3.2 holds b(0) in cr beside N walked Letter
+step 3.2 holds b(0) in cz beside N walked Letter
+step 3.3 holds a(0) in cc stated
+step 3.3 holds a(0) in cn0 stated
+step 3.3 holds a(0) in cq stated
+step 3.3 holds a(0) in cr stated
+step 3.3 holds a(0) in cz stated
+step 3.3 holds b(0) in cc stated
+step 3.3 holds b(0) in cn0 stated
+step 3.3 holds b(0) in cq stated
+step 3.3 holds b(0) in cr stated
+step 3.3 holds b(0) in cz stated
+step 3.5.1 holds b(k) in cc beside 0 walked Numeral
+step 3.5.1 holds b(k) in cn0 beside 0 walked Numeral
+step 3.5.1 holds b(k) in cq beside 0 walked Numeral
+step 3.5.1 holds b(k) in cr beside 0 walked Numeral
+step 3.5.1 holds b(k) in cz beside 0 walked Numeral
+step 3.5.2 holds b(k) in cc beside 0 walked Numeral
+step 3.5.2 holds b(k) in cn0 beside 0 walked Numeral
+step 3.5.2 holds b(k) in cq beside 0 walked Numeral
+step 3.5.2 holds b(k) in cr beside 0 walked Numeral
+step 3.5.2 holds b(k) in cz beside 0 walked Numeral
+step 3.5.3 holds a(k + 1) in cc beside a(k) walked Stated [a(k) in cc stated]
+step 3.5.3 holds a(k + 1) in cn0 beside a(k) walked Stated [a(k) in cn0 stated]
+step 3.5.3 holds a(k + 1) in cq beside a(k) walked Stated [a(k) in cq stated]
+step 3.5.3 holds a(k + 1) in cr beside a(k) walked Stated [a(k) in cr stated]
+step 3.5.3 holds a(k + 1) in cz beside a(k) walked Stated [a(k) in cz stated]
+step 3.5.3 holds a(k) in cc stated
+step 3.5.3 holds a(k) in cn0 stated
+step 3.5.3 holds a(k) in cq stated
+step 3.5.3 holds a(k) in cr stated
+step 3.5.3 holds a(k) in cz stated
+step 3.5.3 holds b(k) in cc stated
+step 3.5.3 holds b(k) in cn0 stated
+step 3.5.3 holds b(k) in cq stated
+step 3.5.3 holds b(k) in cr stated
+step 3.5.3 holds b(k) in cz stated
+step 3.5.4 holds b(k + 1) in cc beside 0 walked Numeral
+step 3.5.4 holds b(k + 1) in cn0 beside 0 walked Numeral
+step 3.5.4 holds b(k + 1) in cq beside 0 walked Numeral
+step 3.5.4 holds b(k + 1) in cr beside 0 walked Numeral
+step 3.5.4 holds b(k + 1) in cz beside 0 walked Numeral
+step 3.5.5 holds a(k + 1) in cc stated
+step 3.5.5 holds a(k + 1) in cn0 stated
+step 3.5.5 holds a(k + 1) in cq stated
+step 3.5.5 holds a(k + 1) in cr stated
+step 3.5.5 holds a(k + 1) in cz stated
+step 3.5.5 holds b(k + 1) in cc stated
+step 3.5.5 holds b(k + 1) in cn0 stated
+step 3.5.5 holds b(k + 1) in cq stated
+step 3.5.5 holds b(k + 1) in cr stated
+step 3.5.5 holds b(k + 1) in cz stated
+step 3.5.8 holds a(k) in cc stated
+step 3.5.8 holds a(k) in cn0 stated
+step 3.5.8 holds a(k) in cq stated
+step 3.5.8 holds a(k) in cr stated
+step 3.5.8 holds a(k) in cz stated
+step 3.5.8 holds b(k) in cc stated
+step 3.5.8 holds b(k) in cn0 stated
+step 3.5.8 holds b(k) in cq stated
+step 3.5.8 holds b(k) in cr stated
+step 3.5.8 holds b(k) in cz stated
+step 3.5.9 holds a(k) in cc stated
+step 3.5.9 holds a(k) in cq stated
+step 3.5.9 holds a(k) in cr stated
+step 3.5.9 holds a(k) in cz stated
+step 3.5.9 holds a(k) mod b(k) in cc by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+step 3.5.9 holds a(k) mod b(k) in cn0 by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+step 3.5.9 holds a(k) mod b(k) in cq by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+step 3.5.9 holds a(k) mod b(k) in cr by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+step 3.5.9 holds a(k) mod b(k) in cz by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+step 3.5.9 holds b(k) in cc stated
+step 3.5.9 holds b(k) in cn stated
+step 3.5.9 holds b(k) in cn0 stated
+step 3.5.9 holds b(k) in cq stated
+step 3.5.9 holds b(k) in cr stated
+step 3.5.9 holds b(k) in cz stated
+requires line 1 of step 3.5.9 holds a(k) in cc stated
+requires line 1 of step 3.5.9 holds a(k) in cn0 stated
+requires line 1 of step 3.5.9 holds a(k) in cq stated
+requires line 1 of step 3.5.9 holds a(k) in cr stated
+requires line 1 of step 3.5.9 holds a(k) in cz stated
+requires line 1 of step 3.5.9 holds b(k) in cc stated
+requires line 1 of step 3.5.9 holds b(k) in cn0 stated
+requires line 1 of step 3.5.9 holds b(k) in cq stated
+requires line 1 of step 3.5.9 holds b(k) in cr stated
+requires line 1 of step 3.5.9 holds b(k) in cz stated
+step 3.5.10 holds a(k + 1) in cc beside b(k) walked Stated [b(k) in cc stated]
+step 3.5.10 holds a(k + 1) in cn0 beside b(k) walked Stated [b(k) in cn0 stated]
+step 3.5.10 holds a(k + 1) in cq beside b(k) walked Stated [b(k) in cq stated]
+step 3.5.10 holds a(k + 1) in cr beside b(k) walked Stated [b(k) in cr stated]
+step 3.5.10 holds a(k + 1) in cz beside b(k) walked Stated [b(k) in cz stated]
+step 3.5.10 holds a(k) in cc stated
+step 3.5.10 holds a(k) in cn0 stated
+step 3.5.10 holds a(k) in cq stated
+step 3.5.10 holds a(k) in cr stated
+step 3.5.10 holds a(k) in cz stated
+step 3.5.10 holds b(k) in cc stated
+step 3.5.10 holds b(k) in cn0 stated
+step 3.5.10 holds b(k) in cq stated
+step 3.5.10 holds b(k) in cr stated
+step 3.5.10 holds b(k) in cz stated
+step 3.5.11 holds a(k) mod b(k) in cc stated
+step 3.5.11 holds a(k) mod b(k) in cn0 stated
+step 3.5.11 holds a(k) mod b(k) in cq stated
+step 3.5.11 holds a(k) mod b(k) in cr stated
+step 3.5.11 holds a(k) mod b(k) in cz stated
+step 3.5.11 holds b(k + 1) in cc beside a(k) mod b(k) walked Stated [a(k) mod b(k) in cc stated]
+step 3.5.11 holds b(k + 1) in cn0 beside a(k) mod b(k) walked Stated [a(k) mod b(k) in cn0 stated]
+step 3.5.11 holds b(k + 1) in cq beside a(k) mod b(k) walked Stated [a(k) mod b(k) in cq stated]
+step 3.5.11 holds b(k + 1) in cr beside a(k) mod b(k) walked Stated [a(k) mod b(k) in cr stated]
+step 3.5.11 holds b(k + 1) in cz beside a(k) mod b(k) walked Stated [a(k) mod b(k) in cz stated]
+step 3.5.12 holds a(k + 1) in cc stated
+step 3.5.12 holds a(k + 1) in cn0 stated
+step 3.5.12 holds a(k + 1) in cq stated
+step 3.5.12 holds a(k + 1) in cr stated
+step 3.5.12 holds a(k + 1) in cz stated
+step 3.5.12 holds b(k + 1) in cc stated
+step 3.5.12 holds b(k + 1) in cn0 stated
+step 3.5.12 holds b(k + 1) in cq stated
+step 3.5.12 holds b(k + 1) in cr stated
+step 3.5.12 holds b(k + 1) in cz stated
+step 4 holds gcd(M, N) in cc by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 4 holds gcd(M, N) in cn0 by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 4 holds gcd(M, N) in cq by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 4 holds gcd(M, N) in cr by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 4 holds gcd(M, N) in cz by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 4 holds k in cc stated
+step 4 holds k in cn0 stated
+step 4 holds k in cq stated
+step 4 holds k in cr stated
+step 4 holds k in cz stated
+step 4.1 holds a(0) in cc beside M walked Letter
+step 4.1 holds a(0) in cn0 beside M walked Letter
+step 4.1 holds a(0) in cq beside M walked Letter
+step 4.1 holds a(0) in cr beside M walked Letter
+step 4.1 holds a(0) in cz beside M walked Letter
+step 4.1 holds b(0) in cc beside N walked Letter
+step 4.1 holds b(0) in cn0 beside N walked Letter
+step 4.1 holds b(0) in cq beside N walked Letter
+step 4.1 holds b(0) in cr beside N walked Letter
+step 4.1 holds b(0) in cz beside N walked Letter
+step 4.1 holds gcd(M, N) in cc by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 4.1 holds gcd(M, N) in cn0 by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 4.1 holds gcd(M, N) in cq by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 4.1 holds gcd(M, N) in cr by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 4.1 holds gcd(M, N) in cz by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 4.1 holds gcd(a(0), b(0)) in cc by the cgcd row [a(0) in cz walked Stated [a(0) in cz beside M walked Letter]; b(0) in cz walked Stated [b(0) in cz beside N walked Letter]]
+step 4.1 holds gcd(a(0), b(0)) in cn0 by the cgcd row [a(0) in cz walked Stated [a(0) in cz beside M walked Letter]; b(0) in cz walked Stated [b(0) in cz beside N walked Letter]]
+step 4.1 holds gcd(a(0), b(0)) in cq by the cgcd row [a(0) in cz walked Stated [a(0) in cz beside M walked Letter]; b(0) in cz walked Stated [b(0) in cz beside N walked Letter]]
+step 4.1 holds gcd(a(0), b(0)) in cr by the cgcd row [a(0) in cz walked Stated [a(0) in cz beside M walked Letter]; b(0) in cz walked Stated [b(0) in cz beside N walked Letter]]
+step 4.1 holds gcd(a(0), b(0)) in cz by the cgcd row [a(0) in cz walked Stated [a(0) in cz beside M walked Letter]; b(0) in cz walked Stated [b(0) in cz beside N walked Letter]]
+a row of step 4.1 holds gcd(M, N) in cc by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+a row of step 4.1 holds gcd(M, N) in cn0 by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+a row of step 4.1 holds gcd(M, N) in cq by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+a row of step 4.1 holds gcd(M, N) in cr by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+a row of step 4.1 holds gcd(M, N) in cz by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 4.3 holds gcd(M, N) in cc by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 4.3 holds gcd(M, N) in cn0 by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 4.3 holds gcd(M, N) in cq by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 4.3 holds gcd(M, N) in cr by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 4.3 holds gcd(M, N) in cz by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 4.3.1 holds b(k) in cc beside 0 walked Numeral
+step 4.3.1 holds b(k) in cn0 beside 0 walked Numeral
+step 4.3.1 holds b(k) in cq beside 0 walked Numeral
+step 4.3.1 holds b(k) in cr beside 0 walked Numeral
+step 4.3.1 holds b(k) in cz beside 0 walked Numeral
+step 4.3.2 holds b(k) in cc beside 0 walked Numeral
+step 4.3.2 holds b(k) in cn0 beside 0 walked Numeral
+step 4.3.2 holds b(k) in cq beside 0 walked Numeral
+step 4.3.2 holds b(k) in cr beside 0 walked Numeral
+step 4.3.2 holds b(k) in cz beside 0 walked Numeral
+step 4.3.3 holds b(k + 1) in cc beside 0 walked Numeral
+step 4.3.3 holds b(k + 1) in cn0 beside 0 walked Numeral
+step 4.3.3 holds b(k + 1) in cq beside 0 walked Numeral
+step 4.3.3 holds b(k + 1) in cr beside 0 walked Numeral
+step 4.3.3 holds b(k + 1) in cz beside 0 walked Numeral
+step 4.3.3 holds b(k) in cc beside 0 walked Numeral
+step 4.3.3 holds b(k) in cn0 beside 0 walked Numeral
+step 4.3.3 holds b(k) in cq beside 0 walked Numeral
+step 4.3.3 holds b(k) in cr beside 0 walked Numeral
+step 4.3.3 holds b(k) in cz beside 0 walked Numeral
+step 4.3.3 holds gcd(M, N) in cc by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 4.3.3 holds gcd(M, N) in cn0 by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 4.3.3 holds gcd(M, N) in cq by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 4.3.3 holds gcd(M, N) in cr by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 4.3.3 holds gcd(M, N) in cz by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 4.3.3 holds gcd(a(k), b(k)) in cc beside gcd(M, N) walked Built([Letter, Letter])
+step 4.3.3 holds gcd(a(k), b(k)) in cn0 beside gcd(M, N) walked Built([Letter, Letter])
+step 4.3.3 holds gcd(a(k), b(k)) in cq beside gcd(M, N) walked Built([Letter, Letter])
+step 4.3.3 holds gcd(a(k), b(k)) in cr beside gcd(M, N) walked Built([Letter, Letter])
+step 4.3.3 holds gcd(a(k), b(k)) in cz beside gcd(M, N) walked Built([Letter, Letter])
+step 4.3.6 holds a(k) in cc stated
+step 4.3.6 holds a(k) in cn0 stated
+step 4.3.6 holds a(k) in cq stated
+step 4.3.6 holds a(k) in cr stated
+step 4.3.6 holds a(k) in cz stated
+step 4.3.6 holds b(k) in cc stated
+step 4.3.6 holds b(k) in cn0 stated
+step 4.3.6 holds b(k) in cq stated
+step 4.3.6 holds b(k) in cr stated
+step 4.3.6 holds b(k) in cz stated
+step 4.3.7 holds a(k) in cc stated
+step 4.3.7 holds a(k) in cn0 stated
+step 4.3.7 holds a(k) in cq stated
+step 4.3.7 holds a(k) in cr stated
+step 4.3.7 holds a(k) in cz stated
+step 4.3.7 holds b(k) in cc stated
+step 4.3.7 holds b(k) in cn0 stated
+step 4.3.7 holds b(k) in cq stated
+step 4.3.7 holds b(k) in cr stated
+step 4.3.7 holds b(k) in cz stated
+step 4.3.8 holds a(k) mod b(k) in cc stated
+step 4.3.8 holds a(k) mod b(k) in cn0 stated
+step 4.3.8 holds a(k) mod b(k) in cq stated
+step 4.3.8 holds a(k) mod b(k) in cr stated
+step 4.3.8 holds a(k) mod b(k) in cz stated
+step 4.3.8 holds b(k) in cc stated
+step 4.3.8 holds b(k) in cq stated
+step 4.3.8 holds b(k) in cr stated
+step 4.3.8 holds b(k) in cz stated
+step 4.3.8 holds gcd(a(k) mod b(k), b(k)) in cc by the cgcd row [a(k) mod b(k) in cz walked Stated [a(k) mod b(k) in cz stated]; b(k) in cz walked Stated [b(k) in cz stated]]
+step 4.3.8 holds gcd(a(k) mod b(k), b(k)) in cn0 by the cgcd row [a(k) mod b(k) in cz walked Stated [a(k) mod b(k) in cz stated]; b(k) in cz walked Stated [b(k) in cz stated]]
+step 4.3.8 holds gcd(a(k) mod b(k), b(k)) in cq by the cgcd row [a(k) mod b(k) in cz walked Stated [a(k) mod b(k) in cz stated]; b(k) in cz walked Stated [b(k) in cz stated]]
+step 4.3.8 holds gcd(a(k) mod b(k), b(k)) in cr by the cgcd row [a(k) mod b(k) in cz walked Stated [a(k) mod b(k) in cz stated]; b(k) in cz walked Stated [b(k) in cz stated]]
+step 4.3.8 holds gcd(a(k) mod b(k), b(k)) in cz by the cgcd row [a(k) mod b(k) in cz walked Stated [a(k) mod b(k) in cz stated]; b(k) in cz walked Stated [b(k) in cz stated]]
+step 4.3.8 holds gcd(b(k), a(k) mod b(k)) in cc by the cgcd row [b(k) in cz walked Stated [b(k) in cz stated]; a(k) mod b(k) in cz walked Stated [a(k) mod b(k) in cz stated]]
+step 4.3.8 holds gcd(b(k), a(k) mod b(k)) in cn0 by the cgcd row [b(k) in cz walked Stated [b(k) in cz stated]; a(k) mod b(k) in cz walked Stated [a(k) mod b(k) in cz stated]]
+step 4.3.8 holds gcd(b(k), a(k) mod b(k)) in cq by the cgcd row [b(k) in cz walked Stated [b(k) in cz stated]; a(k) mod b(k) in cz walked Stated [a(k) mod b(k) in cz stated]]
+step 4.3.8 holds gcd(b(k), a(k) mod b(k)) in cr by the cgcd row [b(k) in cz walked Stated [b(k) in cz stated]; a(k) mod b(k) in cz walked Stated [a(k) mod b(k) in cz stated]]
+step 4.3.8 holds gcd(b(k), a(k) mod b(k)) in cz by the cgcd row [b(k) in cz walked Stated [b(k) in cz stated]; a(k) mod b(k) in cz walked Stated [a(k) mod b(k) in cz stated]]
+requires line 1 of step 4.3.8 holds a(k) in cc stated
+requires line 1 of step 4.3.8 holds a(k) in cn0 stated
+requires line 1 of step 4.3.8 holds a(k) in cq stated
+requires line 1 of step 4.3.8 holds a(k) in cr stated
+requires line 1 of step 4.3.8 holds a(k) in cz stated
+requires line 1 of step 4.3.8 holds b(k) in cc stated
+requires line 1 of step 4.3.8 holds b(k) in cn0 stated
+requires line 1 of step 4.3.8 holds b(k) in cq stated
+requires line 1 of step 4.3.8 holds b(k) in cr stated
+requires line 1 of step 4.3.8 holds b(k) in cz stated
+requires line 2 of step 4.3.8 holds a(k) in cc stated
+requires line 2 of step 4.3.8 holds a(k) in cq stated
+requires line 2 of step 4.3.8 holds a(k) in cr stated
+requires line 2 of step 4.3.8 holds a(k) in cz stated
+requires line 2 of step 4.3.8 holds a(k) mod b(k) in cc by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+requires line 2 of step 4.3.8 holds a(k) mod b(k) in cn0 by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+requires line 2 of step 4.3.8 holds a(k) mod b(k) in cq by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+requires line 2 of step 4.3.8 holds a(k) mod b(k) in cr by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+requires line 2 of step 4.3.8 holds a(k) mod b(k) in cz by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+requires line 2 of step 4.3.8 holds b(k) in cc stated
+requires line 2 of step 4.3.8 holds b(k) in cn stated
+requires line 2 of step 4.3.8 holds b(k) in cn0 stated
+requires line 2 of step 4.3.8 holds b(k) in cq stated
+requires line 2 of step 4.3.8 holds b(k) in cr stated
+requires line 2 of step 4.3.8 holds b(k) in cz stated
+step 4.3.9 holds a(k + 1) in cc beside b(k) walked Stated [b(k) in cc stated]
+step 4.3.9 holds a(k + 1) in cn beside b(k) walked Stated [b(k) in cn stated]
+step 4.3.9 holds a(k + 1) in cn0 beside b(k) walked Stated [b(k) in cn0 stated]
+step 4.3.9 holds a(k + 1) in cq beside b(k) walked Stated [b(k) in cq stated]
+step 4.3.9 holds a(k + 1) in cr beside b(k) walked Stated [b(k) in cr stated]
+step 4.3.9 holds a(k + 1) in cz beside b(k) walked Stated [b(k) in cz stated]
+step 4.3.9 holds a(k) in cc stated
+step 4.3.9 holds a(k) in cq stated
+step 4.3.9 holds a(k) in cr stated
+step 4.3.9 holds a(k) in cz stated
+step 4.3.9 holds a(k) mod b(k) in cc by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+step 4.3.9 holds a(k) mod b(k) in cn0 by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+step 4.3.9 holds a(k) mod b(k) in cq by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+step 4.3.9 holds a(k) mod b(k) in cr by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+step 4.3.9 holds a(k) mod b(k) in cz by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+step 4.3.9 holds b(k + 1) in cc beside a(k) mod b(k) walked Built([Stated, Stated]) [a(k) mod b(k) in cc by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]]
+step 4.3.9 holds b(k + 1) in cn0 beside a(k) mod b(k) walked Built([Stated, Stated]) [a(k) mod b(k) in cn0 by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]]
+step 4.3.9 holds b(k + 1) in cq beside a(k) mod b(k) walked Built([Stated, Stated]) [a(k) mod b(k) in cq by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]]
+step 4.3.9 holds b(k + 1) in cr beside a(k) mod b(k) walked Built([Stated, Stated]) [a(k) mod b(k) in cr by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]]
+step 4.3.9 holds b(k + 1) in cz beside a(k) mod b(k) walked Built([Stated, Stated]) [a(k) mod b(k) in cz by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]]
+step 4.3.9 holds b(k) in cc stated
+step 4.3.9 holds b(k) in cn stated
+step 4.3.9 holds b(k) in cn0 stated
+step 4.3.9 holds b(k) in cq stated
+step 4.3.9 holds b(k) in cr stated
+step 4.3.9 holds b(k) in cz stated
+step 4.3.9 holds gcd(M, N) in cc by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 4.3.9 holds gcd(M, N) in cn0 by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 4.3.9 holds gcd(M, N) in cq by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 4.3.9 holds gcd(M, N) in cr by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 4.3.9 holds gcd(M, N) in cz by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 4.3.9 holds gcd(a(k + 1), b(k + 1)) in cc by the cgcd row [a(k + 1) in cz walked Stated [a(k + 1) in cz beside b(k) walked Stated [b(k) in cz stated]]; b(k + 1) in cz walked Stated [b(k + 1) in cz beside a(k) mod b(k) walked Built([Stated, Stated]) [a(k) mod b(k) in cz by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]]]]
+step 4.3.9 holds gcd(a(k + 1), b(k + 1)) in cn0 by the cgcd row [a(k + 1) in cz walked Stated [a(k + 1) in cz beside b(k) walked Stated [b(k) in cz stated]]; b(k + 1) in cz walked Stated [b(k + 1) in cz beside a(k) mod b(k) walked Built([Stated, Stated]) [a(k) mod b(k) in cz by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]]]]
+step 4.3.9 holds gcd(a(k + 1), b(k + 1)) in cq by the cgcd row [a(k + 1) in cz walked Stated [a(k + 1) in cz beside b(k) walked Stated [b(k) in cz stated]]; b(k + 1) in cz walked Stated [b(k + 1) in cz beside a(k) mod b(k) walked Built([Stated, Stated]) [a(k) mod b(k) in cz by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]]]]
+step 4.3.9 holds gcd(a(k + 1), b(k + 1)) in cr by the cgcd row [a(k + 1) in cz walked Stated [a(k + 1) in cz beside b(k) walked Stated [b(k) in cz stated]]; b(k + 1) in cz walked Stated [b(k + 1) in cz beside a(k) mod b(k) walked Built([Stated, Stated]) [a(k) mod b(k) in cz by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]]]]
+step 4.3.9 holds gcd(a(k + 1), b(k + 1)) in cz by the cgcd row [a(k + 1) in cz walked Stated [a(k + 1) in cz beside b(k) walked Stated [b(k) in cz stated]]; b(k + 1) in cz walked Stated [b(k + 1) in cz beside a(k) mod b(k) walked Built([Stated, Stated]) [a(k) mod b(k) in cz by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]]]]
+step 4.3.9 holds gcd(a(k) mod b(k), b(k)) in cc by the cgcd row [a(k) mod b(k) in cz walked Built([Stated, Stated]) [a(k) mod b(k) in cz by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]]; b(k) in cz walked Stated [b(k) in cz stated]]
+step 4.3.9 holds gcd(a(k) mod b(k), b(k)) in cn0 by the cgcd row [a(k) mod b(k) in cz walked Built([Stated, Stated]) [a(k) mod b(k) in cz by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]]; b(k) in cz walked Stated [b(k) in cz stated]]
+step 4.3.9 holds gcd(a(k) mod b(k), b(k)) in cq by the cgcd row [a(k) mod b(k) in cz walked Built([Stated, Stated]) [a(k) mod b(k) in cz by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]]; b(k) in cz walked Stated [b(k) in cz stated]]
+step 4.3.9 holds gcd(a(k) mod b(k), b(k)) in cr by the cgcd row [a(k) mod b(k) in cz walked Built([Stated, Stated]) [a(k) mod b(k) in cz by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]]; b(k) in cz walked Stated [b(k) in cz stated]]
+step 4.3.9 holds gcd(a(k) mod b(k), b(k)) in cz by the cgcd row [a(k) mod b(k) in cz walked Built([Stated, Stated]) [a(k) mod b(k) in cz by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]]; b(k) in cz walked Stated [b(k) in cz stated]]
+step 4.3.9 holds gcd(a(k), b(k)) in cc by the cgcd row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cz walked Stated [b(k) in cz stated]]
+step 4.3.9 holds gcd(a(k), b(k)) in cn0 by the cgcd row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cz walked Stated [b(k) in cz stated]]
+step 4.3.9 holds gcd(a(k), b(k)) in cq by the cgcd row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cz walked Stated [b(k) in cz stated]]
+step 4.3.9 holds gcd(a(k), b(k)) in cr by the cgcd row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cz walked Stated [b(k) in cz stated]]
+step 4.3.9 holds gcd(a(k), b(k)) in cz by the cgcd row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cz walked Stated [b(k) in cz stated]]
+step 4.3.9 holds gcd(b(k), a(k) mod b(k)) in cc by the cgcd row [b(k) in cz walked Stated [b(k) in cz stated]; a(k) mod b(k) in cz walked Built([Stated, Stated]) [a(k) mod b(k) in cz by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]]]
+step 4.3.9 holds gcd(b(k), a(k) mod b(k)) in cn0 by the cgcd row [b(k) in cz walked Stated [b(k) in cz stated]; a(k) mod b(k) in cz walked Built([Stated, Stated]) [a(k) mod b(k) in cz by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]]]
+step 4.3.9 holds gcd(b(k), a(k) mod b(k)) in cq by the cgcd row [b(k) in cz walked Stated [b(k) in cz stated]; a(k) mod b(k) in cz walked Built([Stated, Stated]) [a(k) mod b(k) in cz by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]]]
+step 4.3.9 holds gcd(b(k), a(k) mod b(k)) in cr by the cgcd row [b(k) in cz walked Stated [b(k) in cz stated]; a(k) mod b(k) in cz walked Built([Stated, Stated]) [a(k) mod b(k) in cz by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]]]
+step 4.3.9 holds gcd(b(k), a(k) mod b(k)) in cz by the cgcd row [b(k) in cz walked Stated [b(k) in cz stated]; a(k) mod b(k) in cz walked Built([Stated, Stated]) [a(k) mod b(k) in cz by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]]]
+a row of step 4.3.9 holds a(k) in cc stated
+a row of step 4.3.9 holds a(k) in cq stated
+a row of step 4.3.9 holds a(k) in cr stated
+a row of step 4.3.9 holds a(k) in cz stated
+a row of step 4.3.9 holds a(k) mod b(k) in cc by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+a row of step 4.3.9 holds a(k) mod b(k) in cn0 by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+a row of step 4.3.9 holds a(k) mod b(k) in cq by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+a row of step 4.3.9 holds a(k) mod b(k) in cr by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+a row of step 4.3.9 holds a(k) mod b(k) in cz by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+a row of step 4.3.9 holds b(k) in cc stated
+a row of step 4.3.9 holds b(k) in cn stated
+a row of step 4.3.9 holds b(k) in cn0 stated
+a row of step 4.3.9 holds b(k) in cq stated
+a row of step 4.3.9 holds b(k) in cr stated
+a row of step 4.3.9 holds b(k) in cz stated
+a row of step 4.3.9 holds gcd(a(k) mod b(k), b(k)) in cc by the cgcd row [a(k) mod b(k) in cz walked Built([Stated, Stated]) [a(k) mod b(k) in cz by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]]; b(k) in cz walked Stated [b(k) in cz stated]]
+a row of step 4.3.9 holds gcd(a(k) mod b(k), b(k)) in cn0 by the cgcd row [a(k) mod b(k) in cz walked Built([Stated, Stated]) [a(k) mod b(k) in cz by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]]; b(k) in cz walked Stated [b(k) in cz stated]]
+a row of step 4.3.9 holds gcd(a(k) mod b(k), b(k)) in cq by the cgcd row [a(k) mod b(k) in cz walked Built([Stated, Stated]) [a(k) mod b(k) in cz by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]]; b(k) in cz walked Stated [b(k) in cz stated]]
+a row of step 4.3.9 holds gcd(a(k) mod b(k), b(k)) in cr by the cgcd row [a(k) mod b(k) in cz walked Built([Stated, Stated]) [a(k) mod b(k) in cz by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]]; b(k) in cz walked Stated [b(k) in cz stated]]
+a row of step 4.3.9 holds gcd(a(k) mod b(k), b(k)) in cz by the cgcd row [a(k) mod b(k) in cz walked Built([Stated, Stated]) [a(k) mod b(k) in cz by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]]; b(k) in cz walked Stated [b(k) in cz stated]]
+a row of step 4.3.9 holds gcd(a(k), b(k)) in cc by the cgcd row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cz walked Stated [b(k) in cz stated]]
+a row of step 4.3.9 holds gcd(a(k), b(k)) in cn0 by the cgcd row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cz walked Stated [b(k) in cz stated]]
+a row of step 4.3.9 holds gcd(a(k), b(k)) in cq by the cgcd row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cz walked Stated [b(k) in cz stated]]
+a row of step 4.3.9 holds gcd(a(k), b(k)) in cr by the cgcd row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cz walked Stated [b(k) in cz stated]]
+a row of step 4.3.9 holds gcd(a(k), b(k)) in cz by the cgcd row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cz walked Stated [b(k) in cz stated]]
+step 5 holds k in cc stated
+step 5 holds k in cn0 stated
+step 5 holds k in cq stated
+step 5 holds k in cr stated
+step 5 holds k in cz stated
+step 5.1 holds b(0) in cc beside N walked Letter
+step 5.1 holds b(0) in cn0 beside N walked Letter
+step 5.1 holds b(0) in cq beside N walked Letter
+step 5.1 holds b(0) in cr beside N walked Letter
+step 5.1 holds b(0) in cz beside N walked Letter
+step 5.2 holds b(0) in cc stated
+step 5.2 holds b(0) in cr stated
+requires line 1 of step 5.2 holds b(0) in cc beside N walked Letter
+requires line 1 of step 5.2 holds b(0) in cn0 beside N walked Letter
+requires line 1 of step 5.2 holds b(0) in cq beside N walked Letter
+requires line 1 of step 5.2 holds b(0) in cr beside N walked Letter
+requires line 1 of step 5.2 holds b(0) in cz beside N walked Letter
+step 5.4.1 holds b(k) in cc beside 0 walked Numeral
+step 5.4.1 holds b(k) in cn0 beside 0 walked Numeral
+step 5.4.1 holds b(k) in cq beside 0 walked Numeral
+step 5.4.1 holds b(k) in cr beside 0 walked Numeral
+step 5.4.1 holds b(k) in cz beside 0 walked Numeral
+step 5.4.2 holds b(k + 1) in cc beside 0 walked Numeral
+step 5.4.2 holds b(k + 1) in cn0 beside 0 walked Numeral
+step 5.4.2 holds b(k + 1) in cq beside 0 walked Numeral
+step 5.4.2 holds b(k + 1) in cr beside 0 walked Numeral
+step 5.4.2 holds b(k + 1) in cz beside 0 walked Numeral
+step 5.4.4 holds a(k) in cc stated
+step 5.4.4 holds a(k) in cn0 stated
+step 5.4.4 holds a(k) in cq stated
+step 5.4.4 holds a(k) in cr stated
+step 5.4.4 holds a(k) in cz stated
+step 5.4.4 holds b(k) in cc stated
+step 5.4.4 holds b(k) in cn0 stated
+step 5.4.4 holds b(k) in cq stated
+step 5.4.4 holds b(k) in cr stated
+step 5.4.4 holds b(k) in cz stated
+step 5.4.5 holds a(k) in cc stated
+step 5.4.5 holds a(k) in cn0 stated
+step 5.4.5 holds a(k) in cq stated
+step 5.4.5 holds a(k) in cr stated
+step 5.4.5 holds a(k) in cz stated
+step 5.4.5 holds b(k) in cc stated
+step 5.4.5 holds b(k) in cn0 stated
+step 5.4.5 holds b(k) in cq stated
+step 5.4.5 holds b(k) in cr stated
+step 5.4.5 holds b(k) in cz stated
+step 5.4.6 holds a(k) in cc stated
+step 5.4.6 holds a(k) in cq stated
+step 5.4.6 holds a(k) in cr stated
+step 5.4.6 holds a(k) in cz stated
+step 5.4.6 holds a(k) mod b(k) in cc by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+step 5.4.6 holds a(k) mod b(k) in cn0 by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+step 5.4.6 holds a(k) mod b(k) in cq by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+step 5.4.6 holds a(k) mod b(k) in cr by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+step 5.4.6 holds a(k) mod b(k) in cz by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+step 5.4.6 holds b(k) in cc stated
+step 5.4.6 holds b(k) in cn stated
+step 5.4.6 holds b(k) in cn0 stated
+step 5.4.6 holds b(k) in cq stated
+step 5.4.6 holds b(k) in cr stated
+step 5.4.6 holds b(k) in cz stated
+step 5.4.7 holds a(k) in cc stated
+step 5.4.7 holds a(k) in cq stated
+step 5.4.7 holds a(k) in cr stated
+step 5.4.7 holds a(k) in cz stated
+step 5.4.7 holds a(k) mod b(k) in cc by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+step 5.4.7 holds a(k) mod b(k) in cn0 by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+step 5.4.7 holds a(k) mod b(k) in cq by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+step 5.4.7 holds a(k) mod b(k) in cr by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+step 5.4.7 holds a(k) mod b(k) in cz by the cmo row [a(k) in cz walked Stated [a(k) in cz stated]; b(k) in cn walked Stated [b(k) in cn stated]]
+step 5.4.7 holds b(k) in cc stated
+step 5.4.7 holds b(k) in cn stated
+step 5.4.7 holds b(k) in cn0 stated
+step 5.4.7 holds b(k) in cq stated
+step 5.4.7 holds b(k) in cr stated
+step 5.4.7 holds b(k) in cz stated
+step 5.4.9 holds a(k) mod b(k) in cc stated
+step 5.4.9 holds a(k) mod b(k) in cn0 stated
+step 5.4.9 holds a(k) mod b(k) in cq stated
+step 5.4.9 holds a(k) mod b(k) in cr stated
+step 5.4.9 holds a(k) mod b(k) in cz stated
+step 5.4.9 holds b(k + 1) in cc beside a(k) mod b(k) walked Stated [a(k) mod b(k) in cc stated]
+step 5.4.9 holds b(k + 1) in cn0 beside a(k) mod b(k) walked Stated [a(k) mod b(k) in cn0 stated]
+step 5.4.9 holds b(k + 1) in cq beside a(k) mod b(k) walked Stated [a(k) mod b(k) in cq stated]
+step 5.4.9 holds b(k + 1) in cr beside a(k) mod b(k) walked Stated [a(k) mod b(k) in cr stated]
+step 5.4.9 holds b(k + 1) in cz beside a(k) mod b(k) walked Stated [a(k) mod b(k) in cz stated]
+step 5.4.10 holds b(k + 1) in cc stated
+step 5.4.10 holds b(k + 1) in cq stated
+step 5.4.10 holds b(k + 1) in cr stated
+step 5.4.10 holds b(k + 1) in cz stated
+step 5.4.10 holds b(k) in cc stated
+step 5.4.10 holds b(k) in cq stated
+step 5.4.10 holds b(k) in cr stated
+step 5.4.10 holds b(k) in cz stated
+requires line 1 of step 5.4.10 holds b(k + 1) in cc stated
+requires line 1 of step 5.4.10 holds b(k + 1) in cn0 stated
+requires line 1 of step 5.4.10 holds b(k + 1) in cq stated
+requires line 1 of step 5.4.10 holds b(k + 1) in cr stated
+requires line 1 of step 5.4.10 holds b(k + 1) in cz stated
+requires line 2 of step 5.4.10 holds a(k) in cc stated
+requires line 2 of step 5.4.10 holds a(k) in cn0 stated
+requires line 2 of step 5.4.10 holds a(k) in cq stated
+requires line 2 of step 5.4.10 holds a(k) in cr stated
+requires line 2 of step 5.4.10 holds a(k) in cz stated
+requires line 2 of step 5.4.10 holds b(k + 1) in cc stated
+requires line 2 of step 5.4.10 holds b(k + 1) in cq stated
+requires line 2 of step 5.4.10 holds b(k + 1) in cr stated
+requires line 2 of step 5.4.10 holds b(k + 1) in cz stated
+requires line 2 of step 5.4.10 holds b(k) in cc stated
+requires line 2 of step 5.4.10 holds b(k) in cn0 stated
+requires line 2 of step 5.4.10 holds b(k) in cq stated
+requires line 2 of step 5.4.10 holds b(k) in cr stated
+requires line 2 of step 5.4.10 holds b(k) in cz stated
+step 5.4.12 holds b(k + 1) in cc stated
+step 5.4.12 holds b(k + 1) in cr stated
+step 5.4.12 holds b(k) in cc stated
+step 5.4.12 holds b(k) in cr stated
+requires line 1 of step 5.4.12 holds b(k + 1) in cc stated
+requires line 1 of step 5.4.12 holds b(k + 1) in cn0 stated
+requires line 1 of step 5.4.12 holds b(k + 1) in cq stated
+requires line 1 of step 5.4.12 holds b(k + 1) in cr stated
+requires line 1 of step 5.4.12 holds b(k + 1) in cz stated
+requires line 2 of step 5.4.12 holds a(k) in cc stated
+requires line 2 of step 5.4.12 holds a(k) in cn0 stated
+requires line 2 of step 5.4.12 holds a(k) in cq stated
+requires line 2 of step 5.4.12 holds a(k) in cr stated
+requires line 2 of step 5.4.12 holds a(k) in cz stated
+requires line 2 of step 5.4.12 holds b(k + 1) in cc stated
+requires line 2 of step 5.4.12 holds b(k + 1) in cr stated
+requires line 2 of step 5.4.12 holds b(k) in cc stated
+requires line 2 of step 5.4.12 holds b(k) in cn0 stated
+requires line 2 of step 5.4.12 holds b(k) in cq stated
+requires line 2 of step 5.4.12 holds b(k) in cr stated
+requires line 2 of step 5.4.12 holds b(k) in cz stated
+step 5.4.13 holds b(k + 1) in cc stated
+step 5.4.13 holds b(k + 1) in cr stated
+step 5.4.13 holds b(k) in cc stated
+step 5.4.13 holds b(k) in cr stated
+requires line 1 of step 5.4.13 holds b(k + 1) in cc stated
+requires line 1 of step 5.4.13 holds b(k + 1) in cn0 stated
+requires line 1 of step 5.4.13 holds b(k + 1) in cq stated
+requires line 1 of step 5.4.13 holds b(k + 1) in cr stated
+requires line 1 of step 5.4.13 holds b(k + 1) in cz stated
+requires line 2 of step 5.4.13 holds a(k) in cc stated
+requires line 2 of step 5.4.13 holds a(k) in cn0 stated
+requires line 2 of step 5.4.13 holds a(k) in cq stated
+requires line 2 of step 5.4.13 holds a(k) in cr stated
+requires line 2 of step 5.4.13 holds a(k) in cz stated
+requires line 2 of step 5.4.13 holds b(k + 1) in cc stated
+requires line 2 of step 5.4.13 holds b(k + 1) in cr stated
+requires line 2 of step 5.4.13 holds b(k) in cc stated
+requires line 2 of step 5.4.13 holds b(k) in cn0 stated
+requires line 2 of step 5.4.13 holds b(k) in cq stated
+requires line 2 of step 5.4.13 holds b(k) in cr stated
+requires line 2 of step 5.4.13 holds b(k) in cz stated
+step 8.2 holds a(N) in cc stated
+step 8.2 holds a(N) in cn0 stated
+step 8.2 holds a(N) in cq stated
+step 8.2 holds a(N) in cr stated
+step 8.2 holds a(N) in cz stated
+step 8.2 holds b(N) in cc stated
+step 8.2 holds b(N) in cn0 stated
+step 8.2 holds b(N) in cq stated
+step 8.2 holds b(N) in cr stated
+step 8.2 holds b(N) in cz stated
+step 8.3 holds b(N) in cc stated
+step 8.3 holds b(N) in cn stated
+step 8.3 holds b(N) in cn0 stated
+step 8.3 holds b(N) in cq stated
+step 8.3 holds b(N) in cr stated
+step 8.3 holds b(N) in cz stated
+step 9 holds a(N) in cc stated
+step 9 holds a(N) in cn0 stated
+step 9 holds a(N) in cq stated
+step 9 holds a(N) in cr stated
+step 9 holds a(N) in cz stated
+step 9 holds b(N) in cc stated
+step 9 holds b(N) in cn0 stated
+step 9 holds b(N) in cq stated
+step 9 holds b(N) in cr stated
+step 9 holds b(N) in cz stated
+step 9 holds gcd(M, N) in cc by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 9 holds gcd(M, N) in cn0 by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 9 holds gcd(M, N) in cq by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 9 holds gcd(M, N) in cr by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 9 holds gcd(M, N) in cz by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+a row of step 9 holds a(N) in cc stated
+a row of step 9 holds a(N) in cn0 stated
+a row of step 9 holds a(N) in cq stated
+a row of step 9 holds a(N) in cr stated
+a row of step 9 holds a(N) in cz stated
+a row of step 9 holds b(N) in cc stated
+a row of step 9 holds b(N) in cn0 stated
+a row of step 9 holds b(N) in cq stated
+a row of step 9 holds b(N) in cr stated
+a row of step 9 holds b(N) in cz stated
+a row of step 9 holds gcd(a(N), 0) in cc by the cgcd row [a(N) in cz walked Stated [a(N) in cz stated]; 0 in cz walked Numeral]
+a row of step 9 holds gcd(a(N), 0) in cn0 by the cgcd row [a(N) in cz walked Stated [a(N) in cz stated]; 0 in cz walked Numeral]
+a row of step 9 holds gcd(a(N), 0) in cq by the cgcd row [a(N) in cz walked Stated [a(N) in cz stated]; 0 in cz walked Numeral]
+a row of step 9 holds gcd(a(N), 0) in cr by the cgcd row [a(N) in cz walked Stated [a(N) in cz stated]; 0 in cz walked Numeral]
+a row of step 9 holds gcd(a(N), 0) in cz by the cgcd row [a(N) in cz walked Stated [a(N) in cz stated]; 0 in cz walked Numeral]
+a row of step 9 holds gcd(M, N) in cc by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+a row of step 9 holds gcd(M, N) in cn0 by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+a row of step 9 holds gcd(M, N) in cq by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+a row of step 9 holds gcd(M, N) in cr by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+a row of step 9 holds gcd(M, N) in cz by the cgcd row [M in cz walked Letter; N in cz walked Letter]
+step 3.5 splits 3.4 sentence 0
+step 4.3 splits 4.2 sentence 0
+step 5.4 splits 5.3 sentence 0
 read 16: a(N) = gcd(M, N)  as  equality:=(application:()(name:a, name:N), application-to-two:(,)(name:gcd, name:M, name:N))  a statement
 read 21: M ∈ ℕ₀  as  membership:∈(name:M, number-systems:ℕ₀)  a statement
 read 22: N ∈ ℕ₀  as  membership:∈(name:N, number-systems:ℕ₀)  a statement
@@ -202,18 +1077,18 @@ read 270: gcd(a(N), b(N))  as  application-to-two:(,)(name:gcd, application:()(n
 read 271: N  as  name:N  a number
 read 271: gcd(M, N)  as  application-to-two:(,)(name:gcd, name:M, name:N)  a number
 read 271: gcd(a(N), b(N)) = gcd(M, N)  as  equality:=(application-to-two:(,)(name:gcd, application:()(name:a, name:N), application:()(name:b, name:N)), application-to-two:(,)(name:gcd, name:M, name:N))  a statement
-step 3.3 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }, Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }]
-step 3.5 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }, Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }]
-step 3.5.5 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }, Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }]
-step 3.5.12 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }, Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }]
-step 4.1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }]
-step 4.3 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }]
-step 4.3.3 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }]
-step 4.3.9 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }]
-step 5.2 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [Dropped { operation: "additive", literal: "+", hole: 1, element: "0", pattern: 0, tree: Second, at: [0, 0] }], flips: [] }]
-step 5.4 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }]
-step 5.4.2 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }]
-step 5.4.14 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }]
-step 9 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }]
-suppose on line 256: ClaimDenied, meeting Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }
-step 8.3 contradicts 8.1: Step, meeting Meeting { turned: false, permuted: false, renamed: false, respelled: false, defines_read: false, identities: [], flips: [] }
+step 3.3 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }, Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
+step 3.5 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }, Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
+step 3.5.5 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }, Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
+step 3.5.12 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }, Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
+step 4.1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
+step 4.3 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
+step 4.3.3 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
+step 4.3.9 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
+step 5.2 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [Dropped { operation: "additive", literal: "+", hole: 1, element: "0", pattern: 0, tree: Second, at: [0, 0] }], flips: [], unfolded: [], turns: [] }]
+step 5.4 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
+step 5.4.2 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
+step 5.4.14 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
+step 9 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
+suppose on line 256: ClaimDenied, meeting Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }
+step 8.3 contradicts 8.1: Step, meeting Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }

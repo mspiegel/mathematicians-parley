@@ -97,7 +97,7 @@ impl<'a> Elaborator<'a> {
         );
         let every = t!(t!(rule, codomain, "wcel"), x, over, "wral");
         let Built(each) =
-            self.settle(&self.to_term(&every), scope, facts, depth - 1, None, None)?
+            self.settle(&self.to_term(&every), scope, facts, depth - 1)?
         else {
             return Ok(None);
         };
@@ -110,329 +110,87 @@ impl<'a> Elaborator<'a> {
         Ok(Some(pf!(self.b; scope, every, want, each, iff, "sylib")))
     }
 
-    /// ( scope -> wanted ) where a fact says it of every member of a set and
-    /// another puts a term in that set whose instance it is (`rspcv`), as
-    /// `instantiate` reads a line at a name the step gives. A sum lemma
-    /// moved to a letter the scope does not hold asks its terms at that
-    /// letter, and the line the step cites says them of every index. The
-    /// instance may spell a letter it binds otherwise than the wanted, as an
-    /// integral inside it over t where the lemma's is over k, and is carried
-    /// across that renaming as any fact is (`held_rebound`).
-    pub(crate) fn instance_of_universal(
+    /// ( scope -> wanted ) from `line`, ( scope -> for all x ∈ A, φ ), and
+    /// `member`, ( scope -> t ∈ A ), where `wanted` is φ at t, or that over
+    /// other bound letters (`renaming_apart`): `rspcv`, and `rsp` where t is
+    /// the letter x itself. None where `line` is no "for all", `member` puts
+    /// nothing in its set, or the instance is not `wanted`.
+    pub(crate) fn read_at_member(
         &mut self,
+        line: Held,
+        member: Held,
         wanted: &Rpn,
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Option<Proof>> {
-        for (said, held) in facts.entries() {
-            let whole = self.to_term(&said);
-            if whole.variable().is_some() || whole.label() != Some("wral") {
-                continue;
-            }
-            let (body, letter, domain) = (
-                whole.children()[0].clone(),
-                self.rpn(&whole.children()[1]),
-                self.rpn(&whole.children()[2]),
-            );
-            let mark = t!(letter, "cv");
-            for (member, inside) in facts.entries() {
-                let m = self.to_term(&member);
-                if m.variable().is_some()
-                    || m.label() != Some("wcel")
-                    || self.rpn(&m.children()[1]) != domain
-                {
-                    continue;
-                }
-                let at = self.rpn(&m.children()[0]);
-                let instance = self.rpn(&self.restated(&body, &mark, &at));
-                let across = if instance == *wanted {
-                    None
-                } else if self.rebound(&instance, wanted) {
-                    let Some(across) = self.renaming_apart(&instance, wanted)? else {
-                        continue;
-                    };
-                    Some(across)
-                } else {
-                    continue;
-                };
-                let ph = self.rpn(&body);
-                // At the letter it binds the instance is the body itself, and
-                // `rsp` takes it: `rspcv` keeps its term apart from the letter.
-                let applied = if at == mark {
-                    // `rsp` takes the "for all" first and the membership
-                    // second, the other way round from `rspcv`.
-                    let taken = self.b.ap(
-                        "rsp",
-                        &binds! {"ph" => &ph, "x" => &letter, "A" => &domain},
-                        &[],
-                    );
-                    self.b.ap(
-                        "com12",
-                        &binds! {"ph" => &said, "ps" => &member, "ch" => &ph},
-                        &[&taken],
-                    )
-                } else {
-                    let tie = self.to_term(&t!(
-                        t!(mark, at, "wceq"),
-                        t!(ph, instance, "wb"),
-                        "wi"
-                    ));
-                    let Built(asked) = self.prove_essential(&tie, scope, facts)? else {
-                        continue;
-                    };
-                    self.b.ap(
-                        "rspcv",
-                        &binds! {"ph" => &ph, "ps" => &instance, "x" => &letter, "A" => &at, "B" => &domain},
-                        &[&asked],
-                    )
-                };
-                let carried = pf!(self.b; scope, member, t!(said, instance, "wi"), inside, applied, "syl");
-                let proof = pf!(self.b; scope, said, instance, held, carried, "mpd");
-                let Some(across) = across else {
-                    return Ok(Some(proof));
-                };
-                let turned =
-                    pf!(self.b; t!(instance, wanted, "wb"), scope, across, "a1i");
-                return Ok(Some(
-                    pf!(self.b; scope, instance, wanted, proof, turned, "mpbid"),
-                ));
-            }
+        let (said, held) = (line.said, line.proof);
+        let whole = self.to_term(said);
+        if whole.variable().is_some() || whole.label() != Some("wral") {
+            return Ok(None);
         }
-        Ok(None)
-    }
-
-    /// `instance_of_universal` at a term no fact puts in the set: the wanted
-    /// is read as the "for all"'s body at some term, the term shown a member
-    /// of the set by the search, and the line taken there. A requires line
-    /// "for all i ∈ {1, …, 1}, i/(i + 1)! ∈ ℝ" is read at the numeral 1,
-    /// which no line puts in {1, …, 1}. A membership asked in a wider number
-    /// system than the body says is the body's carried there (`bridged`).
-    pub(crate) fn instance_at_a_term(
-        &mut self,
-        wanted: &Term,
-        scope: &Rpn,
-        facts: &Facts,
-        depth: i32,
-    ) -> Checked<Option<Proof>> {
-        for (said, _) in facts.entries() {
-            let whole = self.to_term(&said);
-            if whole.variable().is_some() || whole.label() != Some("wral") {
-                continue;
-            }
-            let (body, letter, domain) = (
-                whole.children()[0].clone(),
-                self.rpn(&whole.children()[1]),
-                self.rpn(&whole.children()[2]),
-            );
-            // The body with its letter a pattern variable no part of it names.
-            let text = self.rpn(&body);
-            let Some(hole) = ["A", "B", "C", "D", "E", "F"]
-                .into_iter()
-                .find(|v| !text.has(v))
-            else {
-                continue;
-            };
-            fn holed(t: &Term, letter: &str, hole: &Term) -> Term {
-                if t.label() == Some("cv") && t.children()[0].variable() == Some(letter)
-                {
-                    return hole.clone();
-                }
-                if t.variable().is_some() {
-                    return t.clone();
-                }
-                let kids = t
-                    .children()
-                    .iter()
-                    .map(|c| holed(c, letter, hole))
-                    .collect();
-                t.with_children(kids)
-            }
-            let Some(name) = whole.children()[1].variable().map(str::to_string) else {
-                continue;
-            };
-            let pattern = holed(&body, &name, &Term::var(hole));
-            let vars: Vars = [Symbol::of(hole)].into_iter().collect();
-            let membership = |t: &Term| {
-                t.label() == Some("wcel")
-                    && t.children().len() == 2
-                    && t.children()[1]
-                        .label()
-                        .is_some_and(|l| lookup(rules::SYSTEMS, l).is_some())
-            };
-            let binding = fit(&pattern, wanted, &Binding::new(), &vars).or_else(|| {
-                (membership(&pattern) && membership(wanted))
-                    .then(|| {
-                        fit(
-                            &pattern.children()[0],
-                            &wanted.children()[0],
-                            &Binding::new(),
-                            &vars,
-                        )
-                    })
-                    .flatten()
-            });
-            let Some(at) = binding.and_then(|b| b.get(hole).cloned()) else {
-                continue;
-            };
-            let at = self.rpn(&at);
-            if letter.alone().is_some_and(|l| at.has(l)) {
-                continue;
-            }
-            let member = self.to_term(&t!(at, domain, "wcel"));
-            let Built(inside) =
-                self.settle(&member, scope, facts, depth - 1, None, None)?
-            else {
-                continue;
-            };
-            let there = facts.copy();
-            self.know(&there, self.rpn(&member), inside);
-            let instance = self.rpn(&self.restated(&body, &t!(letter, "cv"), &at));
-            let Some(p) = self.instance_of_universal(&instance, scope, &there)? else {
-                continue;
-            };
-            let rpn = self.rpn(wanted);
-            if instance == rpn {
-                return Ok(Some(p));
-            }
-            self.know(&there, instance.clone(), p);
-            if let Some(found) = self.held(&there, &rpn, scope)? {
-                return Ok(Some(found));
-            }
-            if membership(wanted) {
-                let (s, sys) = (
-                    self.rpn(&wanted.children()[0]),
-                    self.rpn(&wanted.children()[1]),
-                );
-                if let Some(found) = self.bridged(&s, &sys, scope, &there)? {
-                    return Ok(Some(found));
-                }
-            }
-        }
-        Ok(None)
-    }
-
-    /// The declared lemmas that could conclude what is wanted, in order,
-    /// through an index built from each lemma's own statement.
-    pub(super) fn declared(&mut self, wanted: &Term, backwards: bool) -> Vec<String> {
-        let keys = self.head_keys(wanted);
-        let index = self.lemma_index();
-        index
-            .iter()
-            .filter(|(_, (heads, _))| {
-                heads[backwards as usize].iter().any(|k| keys.contains(k))
-            })
-            .map(|(label, _)| label.clone())
-            .collect()
-    }
-
-    /// The declared lemmas of one role, in the order they are declared.
-    pub fn declared_as(&mut self, role: Role) -> Vec<String> {
-        self.lemma_index()
-            .iter()
-            .filter(|(_, (_, said))| *said == role)
-            .map(|(label, _)| label.clone())
-            .collect()
-    }
-
-    /// Every declared lemma set.mm has, with its readings and its role.
-    pub(super) fn lemma_index(
-        &mut self,
-    ) -> &IndexMap<String, ([IndexSet<HeadKey>; 2], Role)> {
-        if self.lemma_heads.is_none() {
-            let mut index = IndexMap::new();
-            for label in rules::MEMBERSHIP {
-                if let Some(sig) = self.b.sigs.get(label) {
-                    let sig = sig.clone();
-                    index
-                        .insert(label.to_string(), (self.heads(&sig), self.role(&sig)));
-                }
-            }
-            self.lemma_heads = Some(index);
-        }
-        self.lemma_heads.as_ref().unwrap()
-    }
-
-    /// What a declared lemma is for, read off what it states.
-    pub(super) fn role(&self, sig: &Signature) -> Role {
-        let whole = self.statement(&sig.label);
-        if !sig.essentials.is_empty() {
-            return Role::Side;
-        }
-        if sig.floats.len() == 1 && whole.label() == Some("wi") {
-            let (given, gives) = (&whole.children()[0], &whole.children()[1]);
-            if given.label() == Some("wcel")
-                && gives.label() == Some("wcel")
-                && given.children()[0].variable().is_some()
-                && self.rpn(&given.children()[0]) == self.rpn(&gives.children()[0])
-            {
-                return Role::Carrier;
-            }
-        }
-        Role::Side
-    }
-
-    /// What each reading of a lemma can end on, forwards and backwards.
-    pub(super) fn heads(&self, sig: &Signature) -> [IndexSet<HeadKey>; 2] {
-        let whole = self.statement(&sig.label);
-        let mut reads = whole.clone();
-        while reads.label() == Some("wi") {
-            reads = reads.children()[1].clone();
-        }
-        let said = if whole.label() == Some("wb") {
-            whole.clone()
-        } else {
-            reads
-        };
-        let mut forward = vec![whole.clone()];
-        let mut backward = Vec::new();
-        if said.label() == Some("wb") {
-            forward.push(said.children()[1].clone());
-            backward.push(said.children()[0].clone());
-        }
-        let ends = |starts: Vec<Term>| {
-            let mut out = IndexSet::new();
-            for start in starts {
-                let mut node = start;
-                out.insert(self.head_key(&node));
-                while node.label() == Some("wi") && node.variable().is_none() {
-                    node = node.children()[1].clone();
-                    out.insert(self.head_key(&node));
-                }
-            }
-            out
-        };
-        [ends(forward), ends(backward)]
-    }
-
-    /// How a lemma's conclusion constrains what it can match.
-    pub(super) fn head_key(&self, node: &Term) -> HeadKey {
-        if node.variable().is_some() {
-            return HeadKey::Any;
-        }
-        if node.label() == Some("wcel")
-            && node.children().len() == 2
-            && node.children()[1].names().is_empty()
+        let (body, letter, domain) = (
+            whole.children()[0].clone(),
+            self.rpn(&whole.children()[1]),
+            self.rpn(&whole.children()[2]),
+        );
+        let mark = t!(letter, "cv");
+        let (member, inside) = (member.said, member.proof);
+        let m = self.to_term(member);
+        if m.variable().is_some()
+            || m.label() != Some("wcel")
+            || self.rpn(&m.children()[1]) != domain
         {
-            return HeadKey::Member(self.rpn(&node.children()[1]));
+            return Ok(None);
         }
-        match node.label() {
-            Some(label) => HeadKey::Head(label.to_string()),
-            None => HeadKey::Any,
-        }
-    }
-
-    /// The keys a lemma's conclusion may carry and still match `wanted`.
-    pub(super) fn head_keys(&self, wanted: &Term) -> IndexSet<HeadKey> {
-        let mut keys = IndexSet::new();
-        keys.insert(HeadKey::Any);
-        let Some(label) = wanted.label() else {
-            return keys;
+        let at = self.rpn(&m.children()[0]);
+        let instance = self.rpn(&self.restated(&body, &mark, &at));
+        let across = if instance == *wanted {
+            None
+        } else if self.rebound(&instance, wanted) {
+            let Some(across) = self.renaming_apart(&instance, wanted)? else {
+                return Ok(None);
+            };
+            Some(across)
+        } else {
+            return Ok(None);
         };
-        keys.insert(HeadKey::Head(label.to_string()));
-        if wanted.label() == Some("wcel") && wanted.children().len() == 2 {
-            keys.insert(HeadKey::Member(self.rpn(&wanted.children()[1])));
-        }
-        keys
+        let ph = self.rpn(&body);
+        // At the letter it binds the instance is the body itself, and
+        // `rsp` takes it: `rspcv` keeps its term apart from the letter.
+        let applied = if at == mark {
+            // `rsp` takes the "for all" first and the membership
+            // second, the other way round from `rspcv`.
+            let taken = self.b.ap(
+                "rsp",
+                &binds! {"ph" => &ph, "x" => &letter, "A" => &domain},
+                &[],
+            );
+            self.b.ap(
+                "com12",
+                &binds! {"ph" => said, "ps" => member, "ch" => &ph},
+                &[&taken],
+            )
+        } else {
+            let tie =
+                self.to_term(&t!(t!(mark, at, "wceq"), t!(ph, instance, "wb"), "wi"));
+            let Built(asked) = self.prove_essential(&tie, scope, facts)? else {
+                return Ok(None);
+            };
+            self.b.ap(
+                "rspcv",
+                &binds! {"ph" => &ph, "ps" => &instance, "x" => &letter, "A" => &at, "B" => &domain},
+                &[&asked],
+            )
+        };
+        let carried = pf!(self.b; scope, member, t!(said, instance, "wi"), inside, applied, "syl");
+        let proof = pf!(self.b; scope, said, instance, held, carried, "mpd");
+        let Some(across) = across else {
+            return Ok(Some(proof));
+        };
+        let turned = pf!(self.b; t!(instance, wanted, "wb"), scope, across, "a1i");
+        Ok(Some(
+            pf!(self.b; scope, instance, wanted, proof, turned, "mpbid"),
+        ))
     }
 
     /// What is wanted, with a term in it put as an equation in hand says.
@@ -459,7 +217,12 @@ impl<'a> Elaborator<'a> {
         out
     }
 
-    /// One pass over the equations in hand, for `rewritten`.
+    /// `rewritten`, for each part of `wanted`, outermost first, by the
+    /// equations in hand with a side of that part's form (`Facts::sides`):
+    /// each put as its other side, the result settled, and carried back by
+    /// the equation. An equation whose side differs from the part only in
+    /// its bound letters, Σ(k = 1 to n) a(k) for Σ(g = 1 to n) a(g), is
+    /// first carried to the part's letters (`renaming_apart`).
     pub(super) fn rewrite_by_facts(
         &mut self,
         wanted: &Term,
@@ -468,54 +231,104 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
         depth: i32,
     ) -> Checked<Route<Proof>> {
-        for said in facts.keys() {
-            let equation = self.to_term(&said);
-            if equation.label() != Some("wceq") || equation.children().len() != 2 {
+        let mut tried: BTreeSet<Rpn> = BTreeSet::new();
+        for part in parts_outermost_first(wanted) {
+            if part.variable().is_some()
+                || part.children().is_empty()
+                || part.label() == Some("cv")
+            {
                 continue;
             }
-            let (left, right) = (
-                equation.children()[0].clone(),
-                equation.children()[1].clone(),
-            );
-            for (old, new, flip) in [(&left, &right, true), (&right, &left, false)] {
-                if old.variable().is_some()
-                    || old.children().is_empty()
-                    || old.label() == Some("cv")
+            let was = self.rpn(&part);
+            // A numeral is a constant however set.mm spells it, and so is a
+            // sum of them.
+            if was.tokens().iter().all(|t| rules::numeric(t.as_str())) {
+                continue;
+            }
+            let key = self.side_key(&part);
+            if !tried.insert(key.clone()) {
+                continue;
+            }
+            for said in facts.with_side(&key) {
+                let equation = self.to_term(&said);
+                let [left, right] = equation.children() else {
+                    continue;
+                };
+                let (left, right) = (left.clone(), right.clone());
+                for (old, new, flip) in [(&left, &right, true), (&right, &left, false)]
                 {
-                    continue;
+                    if self.side_key(old) != key {
+                        continue;
+                    }
+                    let Some((said, held)) =
+                        self.equation_at(&said, old, &part, new, flip, scope, facts)?
+                    else {
+                        continue;
+                    };
+                    let put = self.replaced(wanted, &was, new);
+                    if self.rpn(&put) == *want {
+                        continue;
+                    }
+                    let Built(under) = self.settle(&put, scope, facts, depth - 1)?
+                    else {
+                        continue;
+                    };
+                    let leaf = Leaf::Rows(vec![Row::Cited {
+                        was: was.clone(),
+                        now: self.rpn(new),
+                        said,
+                        flip,
+                    }]);
+                    let Built(alike) =
+                        self.congruence(&put, wanted, scope, &held, None, &leaf)?
+                    else {
+                        continue;
+                    };
+                    return Ok(Built(
+                        pf!(self.b; scope, self.rpn(&put), want, under, alike, "mpbid"),
+                    ));
                 }
-                let (was, now) = (self.rpn(old), self.rpn(new));
-                // A numeral is a constant however set.mm spells it, and so is
-                // a sum of them.
-                if was.tokens().iter().all(|t| rules::numeric(t.as_str())) {
-                    continue;
-                }
-                let put = self.replaced(wanted, &was, new);
-                if self.rpn(&put) == *want {
-                    continue;
-                }
-                let Built(under) =
-                    self.settle(&put, scope, facts, depth - 1, None, None)?
-                else {
-                    continue;
-                };
-                let leaf = Leaf::Rows(vec![Row::Cited {
-                    was: was.clone(),
-                    now: now.clone(),
-                    said: said.clone(),
-                    flip,
-                }]);
-                let Built(alike) =
-                    self.congruence(&put, wanted, scope, facts, None, &leaf)?
-                else {
-                    continue;
-                };
-                return Ok(Built(
-                    pf!(self.b; scope, self.rpn(&put), want, under, alike, "mpbid"),
-                ));
             }
         }
         Ok(self.no("no equation in hand rewrites {}", &[want]))
+    }
+
+    /// The equation `said`, whose side `old` has the form of `part`, as it
+    /// says `part` is `new`, with the facts that hold it: `said` itself
+    /// where `old` is spelt as `part` is, else `said` with `old` put as
+    /// `part`, carried from `said` by renaming the letters `old` binds
+    /// (`renaming_apart`). `flip` where `old` is the left side. None where
+    /// the two do not rename into each other.
+    #[allow(clippy::too_many_arguments)]
+    fn equation_at(
+        &mut self,
+        said: &Rpn,
+        old: &Term,
+        part: &Term,
+        new: &Term,
+        flip: bool,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<(Rpn, Facts)>> {
+        if self.rpn(old) == self.rpn(part) {
+            return Ok(Some((said.clone(), facts.clone())));
+        }
+        let (part, new) = (self.rpn(part), self.rpn(new));
+        let here = match flip {
+            true => t!(part, new, "wceq"),
+            false => t!(new, part, "wceq"),
+        };
+        let Some(proof) = facts.proof(said) else {
+            return Ok(None);
+        };
+        let Some(across) = self.renaming_apart(said, &here)? else {
+            return Ok(None);
+        };
+        let turned = pf!(self.b; t!(said, here, "wb"), scope, across, "a1i");
+        let carried = pf!(self.b; scope, said, here, proof, turned, "mpbid");
+        let held = facts.copy();
+        self.know(&held, here.clone(), carried);
+        Ok(Some((here, held)))
     }
 
     /// `term` with every occurrence of the term spelt `was` put as `new`.
@@ -532,55 +345,6 @@ impl<'a> Elaborator<'a> {
                 .map(|c| self.replaced(c, was, new))
                 .collect(),
         )
-    }
-
-    /// What is wanted, held by the scope under another name for a term: a
-    /// declared equation is asked whether the fact in hand is the fact wanted
-    /// said differently, and the congruence carries it across.
-    ///
-    /// A fact is read in other words only where no other is being read so:
-    /// what this reaches through asks `settle` afresh, which starts its depth
-    /// over, and each fact it asks may be a larger term than the last
-    /// (|⌊A⌋| ∈ ℕ₀, then ||⌊A⌋|| ∈ ℕ₀), so a reading inside a reading has
-    /// nothing that must decrease and need not end. No proof of the corpus
-    /// reads a fact in other words inside such a reading.
-    pub(super) fn said_otherwise(
-        &mut self,
-        wanted: &Term,
-        scope: &Rpn,
-        facts: &Facts,
-        depth: i32,
-    ) -> Checked<Option<Proof>> {
-        let _ = depth;
-        let want = self.rpn(wanted);
-        if !self.saying.is_empty() {
-            return Ok(None);
-        }
-        self.saying.insert(want.clone());
-        let out = self.otherwise(wanted, &want, scope, facts);
-        self.saying.shift_remove(&want);
-        out
-    }
-
-    /// One pass over the facts in hand, for `said_otherwise`: the first
-    /// whose standard form is what is wanted's.
-    pub(super) fn otherwise(
-        &mut self,
-        wanted: &Term,
-        want: &Rpn,
-        scope: &Rpn,
-        facts: &Facts,
-    ) -> Checked<Option<Proof>> {
-        for (said, proof) in facts.entries() {
-            if said == *want {
-                continue;
-            }
-            let alike = self.same(&self.to_term(&said), wanted, scope, facts, None)?;
-            if let Built(alike) = alike {
-                return Ok(Some(pf!(self.b; scope, said, want, proof, alike, "mpbid")));
-            }
-        }
-        Ok(None)
     }
 
     /// Whether one lemma settles what is wanted, and how.
@@ -729,7 +493,7 @@ impl<'a> Elaborator<'a> {
             })
             .collect();
         for slot in antecedents {
-            if slot.names().iter().all(|n| binding.contains_key(&**n)) {
+            if slot.names().iter().all(|n| binding.contains_key(n)) {
                 continue;
             }
             let slot = self.read_through(slot, false, None);
@@ -747,7 +511,7 @@ impl<'a> Elaborator<'a> {
         }
         for slot in &whole {
             for piece in conjuncts_of(slot) {
-                if piece.names().iter().all(|n| binding.contains_key(&**n)) {
+                if piece.names().iter().all(|n| binding.contains_key(n)) {
                     continue;
                 }
                 // A fixed function's type is what a line says of it, not a
@@ -828,9 +592,7 @@ impl<'a> Elaborator<'a> {
                     t!(said, rest, join_token(*join))
                 };
             }
-            let Built(under) =
-                self.settle(&asks, scope, facts, depth - 1, None, None)?
-            else {
+            let Built(under) = self.settle(&asks, scope, facts, depth - 1)? else {
                 return Ok(None);
             };
             let first = proof.last() == label;
@@ -1213,6 +975,20 @@ impl<'a> Elaborator<'a> {
                         Row::InNoOrder => {
                             self.closed_in_no_order(one, other, where_, held)?
                         }
+                        Row::WrittenOut => {
+                            self.closed_written_out(one, other, where_, held)?
+                        }
+                        Row::Plainly => {
+                            self.closed_plainly(one, other, where_, held)?
+                        }
+                        Row::Renamed => self.closed_renamed(one, other, where_)?,
+                        Row::ReadOut(maps) => {
+                            self.closed_read_out(one, other, maps, where_, held)?
+                        }
+                        Row::Turned => self.closed_turned(one, other, where_),
+                        Row::Swapped => {
+                            self.closed_commuted(one, other, where_, held)?
+                        }
                     };
                     if found.is_some() {
                         return Ok(found);
@@ -1245,4 +1021,16 @@ impl<'a> Elaborator<'a> {
             }
         }
     }
+}
+
+/// Every part of `term`, itself first, each before the parts inside it,
+/// left to right.
+fn parts_outermost_first(term: &Term) -> Vec<Term> {
+    let mut out = Vec::new();
+    let mut open = vec![term.clone()];
+    while let Some(next) = open.pop() {
+        open.extend(next.children().iter().rev().cloned());
+        out.push(next);
+    }
+    out
 }

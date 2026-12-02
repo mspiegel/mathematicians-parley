@@ -1,7 +1,52 @@
 //! Introduced memberships, intervals and function values.
 
 use super::*;
+use crate::checker::record::{HeldByLines, IntervalEnds, Shown};
 use crate::citing;
+use crate::elab::matcher::Held;
+use crate::rules::System;
+
+/// A function's type and its point's membership of the domain, each with
+/// its proof (`Elaborator::value_by_type`): F : A --> B and x ∈ A.
+#[derive(Clone, Copy)]
+pub(in crate::elab) struct TypedAt<'a> {
+    pub typed: Held<'a>,
+    pub inside: Held<'a>,
+}
+
+/// A letter's membership of a range, as `Elaborator::range_member` finds
+/// it held.
+pub(in crate::elab) struct RangeMember {
+    /// `k e. ( M ... N )`.
+    pub member: Rpn,
+    /// M, the range's start.
+    pub start: Rpn,
+    /// Its proof under the scope.
+    pub proof: Proof,
+}
+
+/// What the checker recorded of a page letter in scope
+/// (`Elaborator::recorded_letter`).
+#[derive(Clone, Copy)]
+pub(in crate::elab) enum RecordedLetter {
+    /// Introduced in this number system, or the narrower a later line puts
+    /// it in.
+    Number(System),
+    /// Introduced as a point, which set.mm encodes as a complex number.
+    Point,
+}
+
+/// Which of the record's entries the said-once walk takes a part it does
+/// not take apart by (`Elaborator::recorded_hold`), as the checker's walk
+/// takes them in turn (`membership::shown`).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(in crate::elab) enum Holds {
+    /// A line stating it.
+    Stated,
+    /// A line stating it, a cited equation putting it beside a term that is
+    /// in the system, or a row of the closure.
+    Any,
+}
 
 impl<'a> Elaborator<'a> {
     /// `said ∈ system` as the page says it once (`READERS.md`, membership said
@@ -34,17 +79,28 @@ impl<'a> Elaborator<'a> {
         // Whether and why is the rule both tools read (`citing::reason`);
         // what is built here is the proof of the reason it gives.
         let term = self.to_term(said);
-        let mut ask = BuildOnce {
-            me: self,
-            scope,
-            facts,
-            problem: None,
-        };
-        let reason = citing::reason(&mut ask, &term, within);
-        if let Some(problem) = ask.problem {
-            return Err(problem);
+        // As the checker derives it (`membership::shown`): the walk with
+        // only stated lines for the parts it takes as they stand, then with
+        // cited equations as well.
+        let mut found = None;
+        for holds in [Holds::Stated, Holds::Any] {
+            let mut ask = BuildOnce {
+                me: self,
+                scope,
+                facts,
+                holds,
+                problem: None,
+            };
+            let reason = citing::reason(&mut ask, &term, within);
+            if let Some(problem) = ask.problem {
+                return Err(problem);
+            }
+            if let Some(reason) = reason {
+                found = Some((reason, holds));
+                break;
+            }
         }
-        let Some(reason) = reason else {
+        let Some((reason, holds)) = found else {
             return Ok(Route::no(
                 "not a numeral, an introduced letter, or built from them",
             ));
@@ -74,6 +130,24 @@ impl<'a> Elaborator<'a> {
                     facts
                 )?);
                 self.applied_within(&term, &real, system, scope)
+            }
+            // N − k of a k held in {M, …, N} is in ℕ₀ (`fznn0sub`), carried
+            // to `system`.
+            OnceReason::RangeEnd => {
+                let (n, k) =
+                    (self.rpn(&term.children()[0]), self.rpn(&term.children()[1]));
+                let Some(range) = self.range_member(&k, &n, scope, facts)? else {
+                    return Ok(Route::no("no line holds the letter in the range"));
+                };
+                let law = self.b.ap(
+                    "fznn0sub",
+                    &binds! {"K" => &k, "M" => &range.start, "N" => &n},
+                    &[],
+                );
+                let whole = t!(said, "cn0", "wcel");
+                let made =
+                    pf!(self.b; scope, range.member, whole, range.proof, law, "syl");
+                self.carried_within(said, "cn0", system, made, scope)
             }
             // n! of an n in ℕ₀ is in ℕ (`faccld`), carried to `system`.
             OnceReason::Factorial(_) => {
@@ -123,7 +197,13 @@ impl<'a> Elaborator<'a> {
             // a number there, carried up to `system`: N(n) + 1 ∈ ℝ where a
             // line says N(n) ∈ ℝ.
             OnceReason::Stated => {
-                match self.stated_within(said, system, scope, facts)? {
+                let found = match self.reads_record(&term) {
+                    true => {
+                        self.recorded_within(said, within, holds, system, scope, facts)?
+                    }
+                    false => self.stated_within(said, system, scope, facts)?,
+                };
+                match found {
                     Some(found) => Ok(Built(found)),
                     None => Ok(Route::no("no line the step names states it")),
                 }
@@ -147,9 +227,9 @@ impl<'a> Elaborator<'a> {
         }
     }
 
-    /// Keep, for each letter let into a number system and not yet kept, its
-    /// membership as `facts` hold it under `scope`, the scope its line opens:
-    /// what `introduced_membership` carries to any scope inside it.
+    /// Keep, for each letter let into a set and not yet kept, its membership
+    /// as `facts` hold it under `scope`, the scope its line opens: what
+    /// `introduced_held` carries to any scope inside it.
     pub fn note_introduced(&mut self, scope: &Rpn, facts: &Facts) -> Checked<()> {
         // A point is a complex number in set.mm, which its `let` line says;
         // a distance between two points is real by that (`distance_within`).
@@ -161,9 +241,6 @@ impl<'a> Elaborator<'a> {
         let letters: Vec<(String, Rpn)> =
             self.sets.clone().into_iter().chain(points).collect();
         for (letter, set) in letters {
-            if self.introduced_system(&set).is_none() {
-                continue;
-            }
             let Some(kernel) = self.names.get(&letter).cloned() else {
                 continue;
             };
@@ -321,6 +398,15 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Option<Proof>> {
+        // The end of the range a sum's index runs over, less the index,
+        // (m + 1) − a of a ∈ {0, …, m + 1}: what the sum's frame says.
+        if let Some(whole) = self.end_less_index(said, scope)? {
+            if let Built(proof) =
+                self.carried_within(said, "cn0", system, whole, scope)?
+            {
+                return Ok(Some(proof));
+            }
+        }
         for (_, set) in rules::SYSTEM_OF {
             let Some(held) = self.held(facts, &t!(said, set, "wcel"), scope)? else {
                 continue;
@@ -330,6 +416,217 @@ impl<'a> Elaborator<'a> {
             }
         }
         Ok(None)
+    }
+
+    /// How the reason being built holds `said` in `system`, as the checker
+    /// derived it for that system (`CheckedTheorem::held_by_lines`), where
+    /// it is of a kind `holds` takes: a line stating it, of that system or
+    /// one inside it, or, for that system, a cited equation putting it
+    /// beside a term in the system or a row of the closure as well. `said`
+    /// in the normaliser's spelling meets the page's term as a fact is found
+    /// (`fact_key`), f(a)¹ asked of f(a). None where the record holds it so
+    /// in no such way.
+    pub(in crate::elab) fn recorded_hold(
+        &mut self,
+        said: &Rpn,
+        system: System,
+        holds: Holds,
+    ) -> Checked<Option<HeldByLines>> {
+        let key = self.fact_key(said);
+        let held = self.reason_held.clone().unwrap_or_default();
+        for h in held {
+            // A line stating it in a system inside the one asked says it is
+            // there too; an equation or a row of the closure is the check's
+            // derivation for its own system alone.
+            let taken = match (&h.shown, holds) {
+                (Shown::Stated { .. }, _) => h.system.within(system),
+                (_, Holds::Any) => h.system == system,
+                (_, Holds::Stated) => false,
+            };
+            // A part of a line under a binder of its own, ε of "for all
+            // ε > 0, …", speaks of no letter in scope, and is no term asked.
+            if !taken || !self.in_scope_here(&h.term, &mut Vec::new()) {
+                continue;
+            }
+            let term = self.term(&h.term)?;
+            if self.fact_key(&term) == key {
+                return Ok(Some(h));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Whether a part the said-once walk asks of is held as the checker
+    /// recorded the reason being built (`reason_held`). Not outside a
+    /// reason, nor of a term speaking of a letter the build fixed itself: a
+    /// sum's term at its index (`summed`, `in_family`), or a variable free in
+    /// the term that no page name stands for, the letter of a "for all" the
+    /// build proves for a cited item. What the build put in hand with such a
+    /// letter holds it.
+    pub(in crate::elab) fn reads_record(&self, term: &Term) -> bool {
+        if self.reason_held.is_none() || self.in_family > 0 {
+            return false;
+        }
+        let page: BTreeSet<String> = self
+            .names
+            .values()
+            .filter_map(|t| {
+                let t = self.to_term(t);
+                (t.label() == Some("cv"))
+                    .then(|| t.children().first()?.variable().map(String::from))
+                    .flatten()
+            })
+            .collect();
+        free_variables(term, &mut Vec::new())
+            .iter()
+            .all(|v| page.contains(v))
+    }
+
+    /// Whether every name `node` writes is bound inside it or is a name the
+    /// build reads here, as `term` reads it: a name it has a kernel term
+    /// for or a definition from outside, and a library function applied by
+    /// its arguments (`library_application`); `bound` holds the letters the
+    /// binders around the part being read hold.
+    fn in_scope_here(&self, node: &Node, bound: &mut Vec<String>) -> bool {
+        if node.is_name() {
+            let name = node.text.to_string();
+            return bound.contains(&name)
+                || self.names.contains_key(&name)
+                || self.from_outside.contains_key(name.as_str());
+        }
+        if let Some((_, arguments)) = self.library_application(node) {
+            return arguments.iter().all(|a| self.in_scope_here(a, bound));
+        }
+        let held: Vec<usize> = self
+            .binders
+            .get(&node.notation())
+            .cloned()
+            .unwrap_or_default();
+        let depth = bound.len();
+        for &at in &held {
+            if let Some(h) = node.children.get(at).filter(|h| h.is_name()) {
+                bound.push(h.text.to_string());
+            }
+        }
+        let all = node
+            .children
+            .iter()
+            .enumerate()
+            .filter(|(at, _)| !held.contains(at))
+            .all(|(_, child)| self.in_scope_here(child, bound));
+        bound.truncate(depth);
+        all
+    }
+
+    /// ( scope -> said ∈ system ) as the checker recorded the reason holds
+    /// it (`recorded_hold`): by the line stating it, held among the facts or
+    /// what the step wrote, read as `said` in its own system and carried up
+    /// to `system`; or by its derivation otherwise (`derived_membership`), a
+    /// cited equation or a row of the closure. None where what the record
+    /// names is not held.
+    fn recorded_within(
+        &mut self,
+        said: &Rpn,
+        within: System,
+        holds: Holds,
+        system: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let Some(hold) = self.recorded_hold(said, within, holds)? else {
+            return Ok(None);
+        };
+        let line = match hold.shown {
+            Shown::Stated { ref line } => self.term(line)?,
+            shown => {
+                // A reason's requires lines are among its facts already.
+                let Some(proof) = self.derived_membership(
+                    None,
+                    &hold.term,
+                    hold.system,
+                    &shown,
+                    scope,
+                    facts,
+                )?
+                else {
+                    return Ok(None);
+                };
+                // The page's term as the derivation proves it, read as
+                // `said` in the same system and carried up to `system`.
+                let label = hold.system.label();
+                let derived = t!(self.term(&hold.term)?, label, "wcel");
+                let one = Facts::new();
+                self.know(&one, derived, proof);
+                let Some(held) = self.held(&one, &t!(said, label, "wcel"), scope)?
+                else {
+                    return Ok(None);
+                };
+                return Ok(self
+                    .carried_within(said, label, system, held, scope)?
+                    .built());
+            }
+        };
+        let Some(proof) = self.line_in_hand(&line, scope, facts)? else {
+            return Ok(None);
+        };
+        self.held_as_stated(said, line, proof, system, scope, facts)
+    }
+
+    /// ( scope -> said ∈ system ) from `proof` of `line`, a line stating the
+    /// term in a set (`Shown::Stated`): a number system, one token, the line
+    /// read as `said` there and carried up to `system`; or a range, which
+    /// puts its member in the least number system it lies in and every one
+    /// holding that, as the line says them (`implied`,
+    /// `rules::RANGE_WITHIN`). None where the line does not give it.
+    pub(in crate::elab) fn held_as_stated(
+        &mut self,
+        said: &Rpn,
+        line: Rpn,
+        proof: Proof,
+        system: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let set = self.rpn(&self.to_term(&line).children()[1]);
+        let Some(label) = set.alone().map(String::from) else {
+            let more = self.implied(&line, &proof, scope, facts)?;
+            return self.held(&more, &t!(said, system, "wcel"), scope);
+        };
+        let one = Facts::new();
+        self.know(&one, line, proof);
+        let Some(held) = self.held(&one, &t!(said, set, "wcel"), scope)? else {
+            return Ok(None);
+        };
+        Ok(self
+            .carried_within(said, &label, system, held, scope)?
+            .built())
+    }
+
+    /// ( scope -> line ) for a line the record names: held among `facts`,
+    /// or among what the step's lines wrote, or one part of an "and" a line
+    /// in hand says, t ∈ ℝ of `t ∈ ℝ and x ≤ t`, held whole. None where it
+    /// is none of these.
+    pub(in crate::elab) fn line_in_hand(
+        &mut self,
+        line: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        if let Some(proof) = self.held(facts, line, scope)? {
+            return Ok(Some(proof));
+        }
+        if let Some(w) = self.written_held(line)? {
+            if let Some(proof) = self.lifted_to(line, &w.proof, &w.at, scope) {
+                return Ok(Some(proof));
+            }
+        }
+        let parts = facts.copy();
+        for (fact, p) in facts.entries() {
+            if fact.ends_with(&["wa"]) {
+                self.unpack_all(&fact, &p, scope, &parts);
+            }
+        }
+        self.held(&parts, line, scope)
     }
 
     /// Keep the sums the step now being elaborated writes that the page
@@ -348,11 +645,70 @@ impl<'a> Elaborator<'a> {
         Ok(())
     }
 
+    /// What the checker recorded of the page letter `name` in scope at the
+    /// step being built (`CheckedTheorem::introduced`, `points_at`): its
+    /// number system, or that it is a point; None for a letter no line in
+    /// scope introduces, one the term being built binds itself, a sum's
+    /// index or an `obtain`'s own name.
+    pub(in crate::elab) fn recorded_letter(
+        &self,
+        name: &str,
+    ) -> Option<RecordedLetter> {
+        let i = self.step_now?;
+        if self.checked.points_at.get(i)?.contains(name) {
+            return Some(RecordedLetter::Point);
+        }
+        self.checked
+            .introduced
+            .get(i)?
+            .get(name)
+            .copied()
+            .map(RecordedLetter::Number)
+    }
+
+    /// The membership `k e. ( M ... N )` held for the letter `k` in a range
+    /// ending at `n`, among `facts` or as the scope holds it, with its
+    /// proof: what makes N − k a number in ℕ₀ (`OnceReason::RangeEnd`).
+    /// None where none is held.
+    pub(in crate::elab) fn range_member(
+        &mut self,
+        k: &Rpn,
+        n: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<RangeMember>> {
+        for said in facts.keys() {
+            let member = self.to_term(&said);
+            let (Some("wcel"), [x, range]) = (member.label(), member.children()) else {
+                continue;
+            };
+            let (Some("co"), [start, end, op]) = (range.label(), range.children())
+            else {
+                continue;
+            };
+            if self.rpn(op).alone() != Some("cfz")
+                || self.rpn(x) != *k
+                || self.rpn(end) != *n
+            {
+                continue;
+            }
+            let start = self.rpn(start);
+            if let Some(proof) = self.held(facts, &said, scope)? {
+                return Ok(Some(RangeMember {
+                    member: said,
+                    start,
+                    proof,
+                }));
+            }
+        }
+        Ok(None)
+    }
+
     /// The letter whose kernel term is `said`, and the number system the
     /// line introducing it put it in; None for anything else. A point is a
     /// complex number in set.mm, which its `let` line says (`note_introduced`
     /// keeps it so), as a lemma's side condition asks of a distance's ends.
-    pub(super) fn introduced_in(&self, said: &Rpn) -> Option<(String, Rpn)> {
+    pub(in crate::elab) fn introduced_in(&self, said: &Rpn) -> Option<(String, Rpn)> {
         let point = self.names.iter().find(|(name, kernel)| {
             *kernel == said && self.sorts_now.get(*name).is_some_and(|s| s.is("point"))
         });
@@ -446,22 +802,18 @@ impl<'a> Elaborator<'a> {
             .map(|row| (row.system, row.lemma))
     }
 
-    /// `said ∈ system` for a letter introduced in `set`, from the scope's
-    /// copy of its introducing line, sealed as `membership@<letter>` and
-    /// carried up `WITHIN` one lemma at a time.
-    pub(super) fn letter_within(
+    /// `said ∈ set` for the letter a `let` introduced in `set`, from the
+    /// scope's copy of its introducing line, sealed as `membership@<letter>`:
+    /// the `let` says it once, so a step need not name the line. None where
+    /// the introducing line is not in scope.
+    pub(crate) fn introduced_held(
         &mut self,
         said: &Rpn,
         letter: &str,
         set: &Rpn,
-        system: &Rpn,
         scope: &Rpn,
         facts: &Facts,
-    ) -> Checked<Route<Proof>> {
-        let base = self.introduced_system(set).unwrap_or_default();
-        if rules::within_path(Some(base), system.alone()).is_none() {
-            return Ok(Route::no(format!("{set} is not inside {system}")));
-        }
+    ) -> Checked<Option<Proof>> {
         let claim = t!(said, set, "wcel");
         let mut held = self.held(facts, &claim, scope)?;
         if held.is_none() {
@@ -472,10 +824,45 @@ impl<'a> Elaborator<'a> {
                 .filter(|(kept, _, _)| *kept == claim)
                 .find_map(|(_, proof, at)| self.lifted_to(&claim, proof, at, scope));
         }
-        let Some(held) = held else {
+        Ok(held.map(|h| self.seal(h, &format!("{MEMBERSHIP}{letter}"))))
+    }
+
+    /// `said ∈ system` for a letter introduced in `set`, from the scope's
+    /// copy of its introducing line (`introduced_held`), carried up `WITHIN`
+    /// one lemma at a time.
+    pub(in crate::elab) fn letter_within(
+        &mut self,
+        said: &Rpn,
+        letter: &str,
+        set: &Rpn,
+        system: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Proof>> {
+        let Some(proof) = self.introduced_held(said, letter, set, scope, facts)? else {
             return Ok(Route::no("the introducing line is not in scope"));
         };
-        let mut proof = self.seal(held, &format!("{MEMBERSHIP}{letter}"));
+        self.member_within(said, set, system, proof, scope, facts)
+    }
+
+    /// ( scope -> said e. system ) from `proof`, ( scope -> said e. set ):
+    /// a member of S ∖ {c} a member of S first, a range's or an interval's
+    /// member in the system the set lies in, and that carried up `WITHIN`
+    /// one lemma at a time. A decline where `set` does not lie inside
+    /// `system`.
+    pub(in crate::elab) fn member_within(
+        &mut self,
+        said: &Rpn,
+        set: &Rpn,
+        system: &Rpn,
+        mut proof: Proof,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Proof>> {
+        let base = self.introduced_system(set).unwrap_or_default();
+        if rules::within_path(Some(base), system.alone()).is_none() {
+            return Ok(Route::no(format!("{set} is not inside {system}")));
+        }
         // A member of S ∖ {c} is a member of S first, where S is a number
         // system or a range; an interval's points taken out are the
         // interval's own (`out_of_interval`).
@@ -601,16 +988,54 @@ impl<'a> Elaborator<'a> {
             return Ok(Route::no(format!("{set} has no two ends")));
         };
         let (low, high) = (self.rpn(low), self.rpn(high));
-        let ends_in = t!(ends);
-        let low_in = take!(self.introduced_membership(&low, &ends_in, scope, facts)?);
-        let high_in = take!(self.introduced_membership(&high, &ends_in, scope, facts)?);
+        let Some(recorded) = self.recorded_ends(set)? else {
+            return Err(self.defect(
+                self.thm.line,
+                format!("the checker recorded no ends of the interval {set}"),
+            ));
+        };
+        let Some(system) = System::of_label(ends) else {
+            return Ok(Route::no(format!("{ends} is no number system")));
+        };
+        let [low_term, high_term] = recorded.interval.children.as_slice() else {
+            return Ok(Route::no(format!("{set} has no two ends")));
+        };
+        let mut proved = Vec::new();
+        for (term, shown) in [(low_term, &recorded.low), (high_term, &recorded.high)] {
+            let Some(proof) =
+                self.derived_membership(None, term, system, shown, scope, facts)?
+            else {
+                return Err(self.defect(
+                    self.thm.line,
+                    format!(
+                        "the build does not reach the end of {set} as the checker recorded it in {ends}"
+                    ),
+                ));
+            };
+            proved.push(proof);
+        }
+        let [low_in, high_in] = proved.as_slice() else {
+            return Ok(Route::no(format!("{set} has no two ends")));
+        };
         let law = self.b.ap(interval.lemma, &self.spelt(&binding), &[]);
         Ok(Built(self.b.ap(
             "syl3anc",
             &binds! {"ph" => scope, "ps" => t!(low, ends, "wcel"),
             "ch" => t!(high, ends, "wcel"), "th" => &claim, "ta" => &gives},
-            &[&low_in, &high_in, &held, &law],
+            &[low_in, high_in, &held, &law],
         )))
+    }
+
+    /// How the checker recorded the ends of the closed interval `set`
+    /// numbers (`CheckedTheorem::interval_ends`); None where it recorded
+    /// none of that interval.
+    fn recorded_ends(&mut self, set: &Rpn) -> Checked<Option<IntervalEnds>> {
+        for entry in self.checked.interval_ends.clone() {
+            if self.term(&entry.interval)? == *set {
+                return Ok(Some(entry));
+            }
+        }
+        Ok(None)
     }
 
     /// ( scope -> said e. system ) from ( scope -> said e. set ), along the
@@ -654,13 +1079,13 @@ impl<'a> Elaborator<'a> {
         Ok(Built(proof))
     }
 
-    /// One part of a compound, in a number system, or a decline.
-    ///
-    /// The step's own line first, then that line carried by one lemma, then
-    /// the part built in turn if it is a compound. A numeral is the
-    /// library's. What the scope holds is last, and only exactly: it is a
-    /// line the page wrote, and a step using it without naming it is what
-    /// provenance is there to see.
+    /// One part of a compound, in a number system, or a decline, as the
+    /// checker derived it for the reason being built: by the said-once walk,
+    /// whose parts taken as they stand, the term itself among them, are
+    /// held as the record says (`introduced_membership`, `recorded_hold`);
+    /// else built from its parts, each a part in turn. A term the record
+    /// cannot name, one speaking of a letter the build fixed itself
+    /// (`reads_record`), is `part_unrecorded`'s.
     pub fn part(
         &mut self,
         said: &Rpn,
@@ -668,31 +1093,13 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Route<Proof>> {
-        let want = t!(said, system, "wcel");
-        let found = self.held(facts, &want, scope)?;
-        if let Some(f) = &found {
-            if from_requires(f) {
-                return Ok(Built(f.clone()));
-            }
+        if !self.reads_record(&self.to_term(said)) {
+            return self.part_unrecorded(said, system, scope, facts);
         }
-        if let Some(w) = self.written_held(&want)? {
-            if let Some(lifted) = self.lifted_to(&want, &w.proof, &w.at, scope) {
-                return Ok(Built(lifted));
-            }
-        }
-        // What the page says once, where the letters are introduced, before
-        // a cited line: a line cited only for it is cited for nothing.
         if let Built(said_once) =
             self.introduced_membership(said, system, scope, facts)?
         {
             return Ok(Built(said_once));
-        }
-        if let Some(carried) = self.bridged(said, system, scope, facts)? {
-            return Ok(Built(carried));
-        }
-        let term = self.to_term(said);
-        if linear::numeral(&term, self.flabel()).is_some() {
-            return self.settle(&self.to_term(&want), scope, facts, 3, None, None);
         }
         let made = self.built(
             said,
@@ -701,102 +1108,50 @@ impl<'a> Elaborator<'a> {
             &mut |me, term, into| me.part(term, into, scope, facts),
             Some(&mut |me, divisor| me.divisor_written(divisor, scope, facts)),
         )?;
-        if !made.is_declined() {
-            return Ok(made);
-        }
-        if let Some(f) = found {
-            return Ok(Built(f));
-        }
-        // A closed term `arithmetic` works out and the walk does not take
-        // apart, (1 + 1)!, is in a system where its value is.
-        let labels = self.b.flabel.clone();
-        if let Some((value, equal)) =
-            super::super::numerals::worked(&self.b, &term, &labels)
-        {
-            let spelt = super::super::numerals::spell(value);
-            if spelt != *said {
-                if let Built(inside) = self.part(&spelt, system, scope, facts)? {
-                    return Ok(Built(self.b.ap(
-                        "eqeltrid",
-                        &binds! {"ph" => scope, "A" => said, "B" => &spelt, "C" => system},
-                        &[&equal, &inside],
-                    )));
-                }
-            }
-        }
-        if let Some(valued) = self.function_value(said, system, scope, facts)? {
-            return Ok(Built(valued));
-        }
-        // A finite sum is a number because its terms are (`summed`).
-        if term.variable().is_none() && term.label() == Some("csu") {
-            if let Built(p) = self.summed(&term, system, scope, facts, None)? {
-                return Ok(Built(p));
-            }
-        }
-        if let Some(p) = self.equated_part(said, system, scope, facts)? {
-            return Ok(Built(p));
-        }
         // A term the walk took apart names the part nothing says, as the
         // checker names the first part not said; an atom names itself.
-        if matches!(&made, Declined(d) if d.reason() != NOT_BUILT) {
-            return Ok(made);
+        match &made {
+            Declined(d) if d.reason() == NOT_BUILT => {
+                Ok(self.no("nothing written says {}", &[&t!(said, system, "wcel")]))
+            }
+            _ => Ok(made),
         }
-        Ok(self.no("nothing written says {}", &[&want]))
     }
 
-    /// `said ∈ system` from an equation in hand with `said` on one side: the
-    /// term is in what the other side is in (`eqeltrd`), as a reader takes
-    /// a(0) = 0 to say a(0) ∈ ℝ, whatever method the step names
-    /// (`METHODS.md`). The other side may not hold `said`, and a term
-    /// already being read this way is not read again, so that two equations
-    /// cannot send it round.
-    pub(super) fn equated_part(
+    /// `part` of a term the record cannot name (`reads_record`): a sum's
+    /// term at its index, or a term speaking of a letter the build fixed.
+    /// By the said-once walk; else, as a sum's term is a number at every
+    /// index by the function types in scope (`READERS.md`), a function's
+    /// value by its type (`function_value`); else built from its parts, each
+    /// a part in turn.
+    fn part_unrecorded(
         &mut self,
         said: &Rpn,
         system: &Rpn,
         scope: &Rpn,
         facts: &Facts,
-    ) -> Checked<Option<Proof>> {
-        if self.equating.contains(said) {
-            return Ok(None);
+    ) -> Checked<Route<Proof>> {
+        if let Built(said_once) =
+            self.introduced_membership(said, system, scope, facts)?
+        {
+            return Ok(Built(said_once));
         }
-        // An equation the step may rest on (`in_hand`): a line it cites or
-        // one of its own requires lines.
-        for (fact, proof) in facts.entries() {
-            let node = self.to_term(&fact);
-            if node.variable().is_some()
-                || node.label() != Some("wceq")
-                || node.children().len() != 2
-            {
-                continue;
-            }
-            let (left, right) =
-                (self.rpn(&node.children()[0]), self.rpn(&node.children()[1]));
-            // The other side may hold the term itself, x = (√x)², and is a
-            // number by its own parts; `equating` keeps the search from
-            // coming back to the term through it.
-            let (other, equal) = if left == *said {
-                (right, proof)
-            } else if right == *said {
-                let turned = self.b.ap(
-                    "eqcomd",
-                    &binds! {"ph" => scope, "A" => &left, "B" => &right},
-                    &[&proof],
-                );
-                (left, turned)
-            } else {
-                continue;
-            };
-            self.equating.insert(said.clone());
-            let made = self.part(&other, system, scope, facts);
-            self.equating.shift_remove(said);
-            if let Built(inner) = made? {
-                return Ok(Some(
-                    pf!(self.b; scope, said, other, system, equal, inner, "eqeltrd"),
-                ));
-            }
+        if let Some(valued) = self.function_value(said, system, scope, facts)? {
+            return Ok(Built(valued));
         }
-        Ok(None)
+        let made = self.built(
+            said,
+            system,
+            scope,
+            &mut |me, term, into| me.part(term, into, scope, facts),
+            Some(&mut |me, divisor| me.divisor_written(divisor, scope, facts)),
+        )?;
+        match &made {
+            Declined(d) if d.reason() == NOT_BUILT => {
+                Ok(self.no("nothing written says {}", &[&t!(said, system, "wcel")]))
+            }
+            _ => Ok(made),
+        }
     }
 
     /// `( F ` x ) ∈ system` where a fact in hand gives F's type, F : A → B,
@@ -848,90 +1203,200 @@ impl<'a> Elaborator<'a> {
         }
         let (point, function) =
             (self.rpn(&term.children()[0]), self.rpn(&term.children()[1]));
-        for (typed, held) in facts.entries() {
+        // The function types the reason has in reach, as the checker records
+        // them (`CheckedTheorem::function_types`), each held.
+        let recorded = self
+            .reason_line
+            .and_then(|l| self.checked.function_types.get(&l))
+            .cloned()
+            .unwrap_or_default();
+        for node in &recorded {
+            let typed = self.term(node)?;
             let t = self.to_term(&typed);
             if t.variable().is_some() || t.label() != Some("wf") {
                 continue;
             }
-            let (domain, codomain, typed_function) = (
-                self.rpn(&t.children()[0]),
-                self.rpn(&t.children()[1]),
-                self.rpn(&t.children()[2]),
-            );
+            let Some(held) = self.held(facts, &typed, scope)? else {
+                continue;
+            };
+            let (domain, typed_function) =
+                (self.rpn(&t.children()[0]), self.rpn(&t.children()[2]));
             // A define's map whose rule at the point is the value: g, f on
             // L, typed g : L → U, puts f(x) in U at x ∈ L, since g(x) is
             // f(x) there (`applied_proof`).
-            let through = match typed_function == function {
-                true if maps_only => continue,
-                true => None,
-                false => match self.map_read_as(&point, &typed_function, said) {
-                    Some(at) => Some(at),
-                    None => continue,
+            let fits = match typed_function == function {
+                true => !maps_only,
+                false => self.map_read_as(&point, &typed_function, said).is_some(),
+            };
+            if !fits {
+                continue;
+            }
+            let inside = t!(&point, &domain, "wcel");
+            let Some(at) =
+                self.point_in_domain(&point, &domain, &function, scope, facts)?
+            else {
+                continue;
+            };
+            let given = TypedAt {
+                typed: Held {
+                    said: &typed,
+                    proof: &held,
+                },
+                inside: Held {
+                    said: &inside,
+                    proof: &at,
                 },
             };
-            let inside = t!(&point, &domain, "wcel");
-            let Built(at) =
-                self.settle(&self.to_term(&inside), scope, facts, 2, None, None)?
-            else {
-                continue;
-            };
-            let value = t!(said, &codomain, "wcel");
-            let shown = through.clone().unwrap_or_else(|| said.clone());
-            let law = self.b.ap(
-                "ffvelcdm",
-                &binds! {"F" => &typed_function, "A" => &domain, "B" => &codomain, "C" => &point},
-                &[],
-            );
-            let mut made = self.b.ap(
-                "syl2anc",
-                &binds! {"ph" => scope, "ps" => &typed, "ch" => &inside, "th" => t!(&shown, &codomain, "wcel")},
-                &[&held, &at, &law],
-            );
-            if let Some(at_map) = &through {
-                let Built(equal) =
-                    self.applied_proof(&self.to_term(at_map), &term, scope, facts)?
-                else {
-                    continue;
-                };
-                made = self.b.ap(
-                    "eqeltrrd",
-                    &binds! {"ph" => scope, "A" => at_map, "B" => said, "C" => &codomain},
-                    &[&equal, &made],
-                );
-            }
-            if codomain == *system {
+            if let Some(made) = self.value_by_type(said, given, system, scope, facts)? {
                 return Ok(Some(made));
             }
-            // A codomain that is a range puts the value in the system the
-            // range lies in, as a letter let into the range is (`SYNTAX.md`,
-            // a function's type and a point of its domain).
-            if let Some((inside, lemma)) = self.range_system(&codomain) {
-                match self
-                    .out_of_range(said, &codomain, inside, lemma, made, system, scope)?
-                {
-                    Built(carried) => return Ok(Some(carried)),
-                    Declined(_) => continue,
-                }
-            }
-            let (Some(from), Some(to)) = (codomain.alone(), system.alone()) else {
-                continue;
-            };
-            let Some(label) = self
-                .bridge_labels()
-                .get(&(from.to_string(), to.to_string()))
-                .cloned()
-            else {
-                continue;
-            };
-            let push = self.sig(&label).push()[0].to_string();
-            let law = self.b.ap(&label, &binds! {push => said}, &[]);
-            return Ok(Some(self.b.ap(
-                "syl",
-                &binds! {"ph" => scope, "ps" => &value, "ch" => t!(said, system, "wcel")},
-                &[&made, &law],
-            )));
         }
         Ok(None)
+    }
+
+    /// ( scope -> point ∈ domain ) for the point of a function's value: held,
+    /// as a binder's letter is where the walk lays it down; as the record
+    /// places it (`domain_membership`); or said once, a letter a `ranges
+    /// over` line puts in the domain (`said_once_proof`). None where none of
+    /// these gives it, which nothing searches for. `function` is the
+    /// function applied at the point, as the value writes it.
+    fn point_in_domain(
+        &mut self,
+        point: &Rpn,
+        domain: &Rpn,
+        function: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let inside = t!(point, domain, "wcel");
+        if let Some(p) = self.held(facts, &inside, scope)? {
+            return Ok(Some(p));
+        }
+        if let Built(p) =
+            self.domain_membership(point, domain, function, scope, facts)?
+        {
+            return Ok(Some(p));
+        }
+        Ok(self
+            .said_once_proof(&self.to_term(&inside), scope, facts)?
+            .built())
+    }
+
+    /// ( scope -> said ∈ system ) for a value `said`, ( F ` x ), from
+    /// `given`: F's type, F : A --> B, and x ∈ A, each with its proof. The
+    /// value is in B by `ffvelcdm`, carried to `system` (`value_carried`).
+    /// Where F is a define's map whose rule at x is `said`, g : L → U for
+    /// f(x), g(x) is read as f(x) there (`applied_proof`). None where the
+    /// type is of another function, or x is not its point.
+    pub(in crate::elab) fn value_by_type(
+        &mut self,
+        said: &Rpn,
+        given: TypedAt<'_>,
+        system: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let term = self.to_term(said);
+        let typed = self.to_term(given.typed.said);
+        let inside = self.to_term(given.inside.said);
+        let (Some("cfv"), [point, function]) = (term.label(), term.children()) else {
+            return Ok(None);
+        };
+        let (Some("wf"), [domain, codomain, typed_function]) =
+            (typed.label(), typed.children())
+        else {
+            return Ok(None);
+        };
+        let (Some("wcel"), [at, set]) = (inside.label(), inside.children()) else {
+            return Ok(None);
+        };
+        let (point, function) = (self.rpn(point), self.rpn(function));
+        let (domain, codomain, typed_function) = (
+            self.rpn(domain),
+            self.rpn(codomain),
+            self.rpn(typed_function),
+        );
+        if self.rpn(at) != point || self.rpn(set) != domain {
+            return Ok(None);
+        }
+        let through = match typed_function == function {
+            true => None,
+            false => match self.map_read_as(&point, &typed_function, said) {
+                Some(at_map) => Some(at_map),
+                None => return Ok(None),
+            },
+        };
+        let shown = through.clone().unwrap_or_else(|| said.clone());
+        let law = self.b.ap(
+            "ffvelcdm",
+            &binds! {"F" => &typed_function, "A" => &domain, "B" => &codomain, "C" => &point},
+            &[],
+        );
+        let mut made = self.b.ap(
+            "syl2anc",
+            &binds! {"ph" => scope, "ps" => given.typed.said, "ch" => given.inside.said, "th" => t!(&shown, &codomain, "wcel")},
+            &[given.typed.proof, given.inside.proof, &law],
+        );
+        // The map read at the point, which `given` puts in the map's domain,
+        // the type's.
+        if let Some(at_map) = &through {
+            let Built(equal) = self.applied_proof(
+                &self.to_term(at_map),
+                &term,
+                scope,
+                facts,
+                Some(given.inside),
+            )?
+            else {
+                return Ok(None);
+            };
+            made = self.b.ap(
+                "eqeltrrd",
+                &binds! {"ph" => scope, "A" => at_map, "B" => said, "C" => &codomain},
+                &[&equal, &made],
+            );
+        }
+        self.value_carried(said, &codomain, system, made, scope)
+    }
+
+    /// ( scope -> said ∈ system ) from `made`, ( scope -> said ∈ codomain ):
+    /// a codomain that is the system is it; one that is a range puts the
+    /// value in the system the range lies in, as a letter let into the range
+    /// is (`SYNTAX.md`, a function's type and a point of its domain); a
+    /// number system is carried by one bridging lemma. None for any other.
+    pub(in crate::elab) fn value_carried(
+        &mut self,
+        said: &Rpn,
+        codomain: &Rpn,
+        system: &Rpn,
+        made: Proof,
+        scope: &Rpn,
+    ) -> Checked<Option<Proof>> {
+        if codomain == system {
+            return Ok(Some(made));
+        }
+        if let Some((inside, lemma)) = self.range_system(codomain) {
+            return Ok(self
+                .out_of_range(said, codomain, inside, lemma, made, system, scope)?
+                .built());
+        }
+        let (Some(from), Some(to)) = (codomain.alone(), system.alone()) else {
+            return Ok(None);
+        };
+        let Some(label) = self
+            .bridge_labels()
+            .get(&(from.to_string(), to.to_string()))
+            .cloned()
+        else {
+            return Ok(None);
+        };
+        let push = self.sig(&label).push()[0].to_string();
+        let law = self.b.ap(&label, &binds! {push => said}, &[]);
+        Ok(Some(self.b.ap(
+            "syl",
+            &binds! {"ph" => scope, "ps" => t!(said, codomain, "wcel"), "ch" => t!(said, system, "wcel")},
+            &[&made, &law],
+        )))
     }
 
     /// The map `named` applied at `point`, where `named` is a define's map
@@ -955,7 +1420,7 @@ impl<'a> Elaborator<'a> {
     /// the range's lemma (`rules::RANGE_WITHIN`) puts its member in the
     /// system the range lies in, `inside`, and `carried_within` takes it on.
     #[allow(clippy::too_many_arguments)]
-    pub(super) fn out_of_range(
+    pub(in crate::elab) fn out_of_range(
         &mut self,
         said: &Rpn,
         range: &Rpn,
@@ -984,12 +1449,12 @@ impl<'a> Elaborator<'a> {
         self.carried_within(said, inside, system, proof, scope)
     }
 
-    /// The lemmas `rules::MEMBERSHIP` declares that take a thing in one
-    /// number system to another, by the two systems.
+    /// The lemmas `rules::CARRIERS` names, which take a thing in one number
+    /// system to another, by the two systems.
     pub(super) fn bridge_labels(&mut self) -> IndexMap<(String, String), String> {
         if self.bridges.is_none() {
             let mut bridges = IndexMap::new();
-            for label in self.declared_as(super::super::state::Role::Carrier) {
+            for label in rules::CARRIERS.iter().map(|l| l.to_string()) {
                 let whole = self.statement(&label);
                 let (given, gives) = (&whole.children()[0], &whole.children()[1]);
                 // Keyed by the two systems' labels: a carrier takes a thing in
@@ -1038,4 +1503,32 @@ impl<'a> Elaborator<'a> {
         }
         Ok(out)
     }
+}
+
+/// The variables `term` uses free: each under a `cv` no part around it
+/// binds, a part binding a variable being one that holds it as an operand of
+/// its own, as set.mm writes a sum's index or a class's letter
+/// (`free_moved`); `bound` holds those the parts around it bind.
+fn free_variables(term: &Term, bound: &mut Vec<String>) -> BTreeSet<String> {
+    if term.label() == Some("cv") {
+        return term
+            .children()
+            .first()
+            .and_then(|v| v.variable())
+            .filter(|v| !bound.iter().any(|b| b == v))
+            .map(|v| BTreeSet::from([v.to_string()]))
+            .unwrap_or_default();
+    }
+    let depth = bound.len();
+    bound.extend(
+        term.children()
+            .iter()
+            .filter_map(|c| c.variable().map(String::from)),
+    );
+    let mut out = BTreeSet::new();
+    for child in term.children() {
+        out.extend(free_variables(child, bound));
+    }
+    bound.truncate(depth);
+    out
 }

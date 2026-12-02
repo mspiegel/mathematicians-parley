@@ -9,5 +9,5 @@ ${
   $d A m $.
   $d B m $.
   tests.elaborator.a-define-put-into-a-line.a-define-put-into-a-line $p |- ( ( A e. _V /\ B e. _V ) -> ( A i^i B ) C_ A ) $=
-    ( cvv wcel wa vm cv cin wceq wex wss simpl id syl inex1g elisset inss1 a1i simpr eqcomd sseq1d mpbid ex exlimdv mpd ) ACDZBCDZEZFGZABHZIZFJZUJAKZUHUJCDZULUHUFUNUHUFUFUFUGLUFMNABCONFUJCPNUHUKUMFUHUKUMUHUKEZUIAKZUMUOUMUPUMUOABQRUOUJUIAUOUIUJUHUKSZTUAUBUOUIUJAUQUAUBUCUDUE $.
+    ( cvv wcel wa vm cv cin wceq wex wss simpl id syl inex1g elisset inss1 a1i simpr sseq1d bicomd mpbid ex exlimdv mpd ) ACDZBCDZEZFGZABHZIZFJZUJAKZUHUJCDZULUHUFUNUHUFUFUFUGLUFMNABCONFUJCPNUHUKUMFUHUKUMUHUKEZUIAKZUMUOUMUPUMUOABQRUOUPUMUOUIUJAUHUKSZTZUAUBURUBUCUDUE $.
 $}

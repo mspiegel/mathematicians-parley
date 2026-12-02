@@ -75,6 +75,7 @@ theorem algebraic-root
   then        there is F : ℂ → ℂ with (F is a polynomial with integer
               coefficients and deg(F) ∈ ℕ and F(α) = 0)
   metamath-proof metamath-bridges/polynomials/galgroot
+  metamath-hypotheses H2
   note        What being algebraic is: a root of a polynomial with integer
               coefficients, other than 0, so of degree at least 1.
   lean-proof  by obtain ⟨F, hF, hd, hα⟩ := LeanBridges.Polynomials.algebraic_root α h2; exact ⟨F, Set.mapsTo_univ _ _, ⟨hF, by exact_mod_cast hd⟩, hα⟩
@@ -95,6 +96,7 @@ theorem integer-polynomial-at-a-fraction
   let q ∈ ℕ                                                           (H4)
   then        q^deg(F)·F(p/q) ∈ ℤ
   metamath-proof metamath-bridges/polynomials/gaalioulem1
+  metamath-hypotheses H2, H3, H4
   note        Each term a·(p/q)^k of F(p/q), k at most the degree, times
               q^deg(F) is an integer, so the whole is.
   lean-proof  LeanBridges.Polynomials.integer_polynomial_at_a_fraction F h1 p q h3
@@ -105,6 +107,7 @@ mundane theorem integer-polynomial-real
   let x ∈ ℝ                                                           (H3)
   then        F(x) ∈ ℝ
   metamath-proof metamath-bridges/polynomials/gplyzre with F := F
+  metamath-hypotheses H2, H3
   lean-proof  LeanBridges.Polynomials.integer_polynomial_real F h1 x
 
 theorem roots-isolated
@@ -118,6 +121,7 @@ theorem roots-isolated
   then        there exists δ > 0 such that r = α for all r ∈ ℝ with
               (|α − r| ≤ δ and F(r) = 0)
   metamath-proof metamath-bridges/polynomials/grootsiso
+  metamath-hypotheses H2, H3, H4, H5
   note        A polynomial other than 0 has finitely many roots, so the
               others lie some distance from α.
   lean-proof  LeanBridges.Polynomials.roots_isolated F h1 (by rw [← h3] at h2; exact_mod_cast h2) α
@@ -130,6 +134,7 @@ theorem polynomial-on-the-reals
   then        f is continuous on ℝ. f is differentiable on ℝ.
               f′ : ℝ → ℝ. f′ is continuous on ℝ.
   metamath-proof metamath-bridges/polynomials/gplyrecn, metamath-bridges/polynomials/gplyredv, metamath-bridges/polynomials/gplyredvf, metamath-bridges/polynomials/gplyredvcn
+  metamath-hypotheses gplyrecn: H2, H3, H4; gplyredv: H2, H3, H4; gplyredvcn: H2, H3, H4; gplyredvf: H2, H3, H4
   note        F on the real line: continuous, differentiable everywhere, and
               its derivative is a polynomial too, so continuous.
   lean-proof  (LeanBridges.Polynomials.polynomial_on_the_reals F h1 f h2).1.continuousOn ; fun x _ => (LeanBridges.Polynomials.polynomial_on_the_reals F h1 f h2).2.1 x ; trivial ; (LeanBridges.Polynomials.polynomial_on_the_reals F h1 f h2).2.2.continuousOn

@@ -10,15 +10,16 @@ use std::fmt::Write as _;
 use std::slice;
 
 use parley::checker::record::{
-    Cited, DomainSaid, Facing, FirstAt, OrderFact, OrderPart, Restated, SuppliedBy,
-    Unfolded,
+    Added, AlgebraMade, Cited, DomainSaid, Facing, First, FirstAt, InDomain, NonzeroBy,
+    OrderFact, OrderPart, Restated, Shown, ShownPart, StatedIn, SuppliedBy, Unfolded,
+    Weighed, REQUIRES_PREFIX,
 };
 use parley::checker::CheckedCorpus;
 use parley::citing::finite::{FiniteBy, Making};
-use parley::corpus::proof::chain_reasons;
 use parley::corpus::Theorem;
-use parley::formula::Grammar;
+use parley::formula::{page, Grammar, Node};
 use parley::matching::Meeting;
+use parley::notations::UNARY_MINUS;
 
 /// What a rewrite of requires lines changes in the record, by the place of
 /// each requires line, `requires line 1 of step 2`.
@@ -75,39 +76,22 @@ pub fn printed_but(
             writeln!(out, "  {part} owes {}", claim.join(". ")).unwrap();
         }
     }
-    // Whether the requires line at place `k` of the step numbered `step` is
-    // one the rewrite changed.
-    let rewritten_in = |step: String| {
-        move |k: usize| omitted(&format!("requires line {} of step {step}", k + 1))
+    // Whether the line the record names `label` is a requires line the
+    // rewrite changed.
+    let rewritten = |label: &str| {
+        label
+            .strip_prefix(REQUIRES_PREFIX)
+            .and_then(|line| line.parse().ok())
+            .is_some_and(|line| omitted(&requires_at(thm, line)))
     };
     for (i, cited) in record.cited.iter().enumerate() {
         let Some(cited) = cited else { continue };
-        let rewritten = rewritten_in(number(i));
         writeln!(out, "step {} {}", number(i), citation(cited, g, &rewritten)).unwrap();
     }
     for (line, cited) in &record.cited_requires {
         let at = requires_at(thm, *line);
         if !omitted(&at) {
-            // The step whose requires lines the citation reads, as
-            // `citations::requires_cited` files it: the step a requires
-            // line is of, or whose calculation row's reason it is. The
-            // citation of a `let` line's reason reads the let's own, which
-            // name no step.
-            let owner = thm
-                .steps
-                .iter()
-                .find(|s| {
-                    s.requires.iter().any(|r| r.line == *line)
-                        || chain_reasons(&s.just, &thm.path)
-                            .iter()
-                            .any(|r| r.line == *line)
-                })
-                .map(|s| s.number.to_string());
-            let printed = match owner {
-                Some(step) => citation(cited, g, &rewritten_in(step)),
-                None => citation(cited, g, &|_| false),
-            };
-            writeln!(out, "{at} {printed}").unwrap();
+            writeln!(out, "{at} {}", citation(cited, g, &rewritten)).unwrap();
         }
     }
     for (i, sums) in record.said_sums.iter().enumerate() {
@@ -178,7 +162,7 @@ pub fn printed_but(
                         .collect::<Vec<_>>()
                         .join(", ");
                     let by: Vec<String> =
-                        at.shown.iter().map(|s| supplier(&s.by)).collect();
+                        at.shown.iter().map(|s| supplier(g, &s.by)).collect();
                     format!("{values}; facts by {}", by.join(", "))
                 }
                 None => "no value".to_string(),
@@ -213,11 +197,11 @@ pub fn printed_but(
     };
     for (line, inst) in &record.instantiated {
         let conditions: Vec<String> =
-            inst.conditions.iter().map(|c| supplier(&c.by)).collect();
+            inst.conditions.iter().map(|c| supplier(g, &c.by)).collect();
         let guards: Vec<String> = inst
             .guards
             .iter()
-            .map(|g| format!("{} by {}", g.letter, supplier(&g.by)))
+            .map(|guard| format!("{} by {}", guard.letter, supplier(g, &guard.by)))
             .collect();
         writeln!(
             out,
@@ -226,6 +210,21 @@ pub fn printed_but(
             place(&inst.at),
             conditions.join(", "),
             guards.join(", ")
+        )
+        .unwrap();
+    }
+    for (line, member) in &record.at_member {
+        let over = if member.part {
+            "parts of"
+        } else {
+            "members of"
+        };
+        writeln!(
+            out,
+            "{} is read at {}, over the {over} {}",
+            reason_at(*line),
+            member.letter,
+            g.print(&member.set)
         )
         .unwrap();
     }
@@ -253,7 +252,15 @@ pub fn printed_but(
     }
     for (line, sentences) in &record.joined {
         for (k, parts) in sentences.iter().enumerate() {
-            let at: Vec<String> = parts.iter().map(place).collect();
+            let at: Vec<String> = parts
+                .iter()
+                .map(|p| match &p.meeting {
+                    Some(m) if !m.as_written() => {
+                        format!("{} met {}", place(&p.at), meeting_words(m))
+                    }
+                    _ => place(&p.at),
+                })
+                .collect();
             writeln!(
                 out,
                 "{} joins in sentence {k} [{}]",
@@ -294,17 +301,42 @@ pub fn printed_but(
             .unwrap();
         }
     }
-    for (line, applied) in &record.define_domains {
+    for (line, applied) in &record.domains_read {
         for one in applied {
             let by = match &one.said {
                 DomainSaid::Line(at) => place(at),
-                DomainSaid::Member => "the claim's member".to_string(),
-                DomainSaid::SumRange => "the sum's range".to_string(),
+                DomainSaid::Introduced(at) => {
+                    format!("its introduction, {}", place(at))
+                }
+                DomainSaid::TakenFrom(at) => {
+                    format!("the set it is taken from, {}", place(at))
+                }
+                DomainSaid::Member { set } => {
+                    format!("the claim's member, of {}", g.print(set))
+                }
+                DomainSaid::SumRange { range } => {
+                    format!("the sum's range, {}", g.print(range))
+                }
                 DomainSaid::LimitIndex => "the sequence's index".to_string(),
+                DomainSaid::Shown { shown, .. } => shown_words(shown, g),
+                DomainSaid::ShownReadOut { shown, read, .. } => {
+                    format!(
+                        "{}, written out as {}",
+                        shown_words(shown, g),
+                        g.print(read)
+                    )
+                }
+                DomainSaid::Supplied(by) => {
+                    format!("what supplies a hypothesis, {}", supplier(g, by))
+                }
+            };
+            let whose = match one.define() {
+                Some(_) => "define's",
+                None => "map's",
             };
             writeln!(
                 out,
-                "{} has its define's argument in the domain by {by}",
+                "{} has its {whose} argument in the domain by {by}",
                 reason_at(*line)
             )
             .unwrap();
@@ -322,7 +354,111 @@ pub fn printed_but(
     for (line, at) in &record.obtained_from {
         writeln!(out, "{} obtains from {}", reason_at(*line), place(at)).unwrap();
     }
-    out
+    // Where each letter is introduced, at each step whose letters' places
+    // differ from the step's before it.
+    let mut before: Option<Vec<String>> = None;
+    for (i, places) in record.introduced_at.iter().enumerate() {
+        let each: Vec<String> = places
+            .iter()
+            .map(|(letter, at)| format!("{letter} at {}", place(at)))
+            .collect();
+        if before.as_ref() == Some(&each) {
+            continue;
+        }
+        writeln!(out, "step {} has letters {}", number(i), each.join(", ")).unwrap();
+        before = Some(each);
+    }
+    for (line, parts) in &record.divided_by {
+        let parts: Vec<String> = parts
+            .iter()
+            .map(|p| {
+                let by = match &p.by {
+                    NonzeroBy::Stated { at, .. } => match at {
+                        StatedIn::Cited { line } => format!("by {line}"),
+                        StatedIn::Requires { line } => {
+                            format!("by {}", requires_at(thm, *line))
+                        }
+                        StatedIn::Member => "by its member".to_string(),
+                    },
+                    NonzeroBy::Numerals => "by its numerals".to_string(),
+                    NonzeroBy::Positive { shown } => {
+                        format!("a positive integer {}", shown_words(shown, g))
+                    }
+                };
+                format!("{} {by}", g.print(&p.term))
+            })
+            .collect();
+        writeln!(out, "{} divides by {}", reason_at(*line), parts.join(", ")).unwrap();
+    }
+    for (line, made) in &record.combinations {
+        let at = reason_at(*line);
+        writeln!(out, "{at} is {}", algebra_made(made, flipped(&at), g)).unwrap();
+    }
+    for ends in &record.interval_ends {
+        writeln!(
+            out,
+            "{} has ends {}, {}",
+            g.print(&ends.interval),
+            shown_words(&ends.low, g),
+            shown_words(&ends.high, g)
+        )
+        .unwrap();
+    }
+    // What each line holds, in no order: an equation turned round holds the
+    // same facts of its other side first.
+    for (line, held) in &record.held_by_lines {
+        let mut holds: Vec<String> = held
+            .iter()
+            .map(|h| {
+                format!(
+                    "{} holds {} in {} {}",
+                    reason_at(*line),
+                    g.print(&h.term),
+                    h.system.label(),
+                    shown_words(&h.shown, g)
+                )
+            })
+            .collect();
+        holds.sort();
+        for h in holds {
+            writeln!(out, "{h}").unwrap();
+        }
+    }
+    for (line, names) in &record.defines_read {
+        writeln!(out, "{} writes out {}", reason_at(*line), names.join(", ")).unwrap();
+    }
+    for (line, split) in &record.cases_from {
+        let mut said = format!("{} splits {}", reason_at(*line), place(&split.at));
+        if !split.meeting.as_written() {
+            write!(said, " met {}", meeting_words(&split.meeting)).unwrap();
+        }
+        if split.read_out {
+            said.push_str(" with its defines written out");
+        }
+        writeln!(out, "{said}").unwrap();
+    }
+    requires_named(&out, thm)
+}
+
+/// `printed` with each requires line the record names by its page line,
+/// `requires@409`, named by its step and its place among the step's
+/// (`requires_at`), so that a rewrite moving lines leaves the print as it
+/// was.
+fn requires_named(printed: &str, thm: &Theorem) -> String {
+    let mut named = String::new();
+    let mut rest = printed;
+    while let Some(k) = rest.find(REQUIRES_PREFIX) {
+        named.push_str(&rest[..k]);
+        let after = &rest[k + REQUIRES_PREFIX.len()..];
+        let digits = after.chars().take_while(char::is_ascii_digit).count();
+        match after[..digits].parse() {
+            Ok(line) => named.push_str(&requires_at(thm, line)),
+            Err(_) => named.push_str(REQUIRES_PREFIX),
+        }
+        rest = &after[digits..];
+    }
+    named.push_str(rest);
+    named
 }
 
 /// The requires line on `line`, by its step and its place among the step's
@@ -388,10 +524,10 @@ fn making(made: &Making, g: &Grammar) -> String {
     }
 }
 
-/// A citation in one line. `rewritten` says whether the requires line at
-/// that place among the citing step's is one a rewrite changed, whose
-/// meeting with what it supplies is not compared.
-fn citation(cited: &Cited, g: &Grammar, rewritten: &dyn Fn(usize) -> bool) -> String {
+/// A citation in one line. `rewritten` says whether the line the record
+/// names so is a requires line a rewrite changed, whose meeting with what
+/// it supplies is not compared.
+fn citation(cited: &Cited, g: &Grammar, rewritten: &dyn Fn(&str) -> bool) -> String {
     // A binding says what each letter stands for, in no order.
     let mut binding: Vec<String> = cited
         .binding
@@ -416,20 +552,27 @@ fn citation(cited: &Cited, g: &Grammar, rewritten: &dyn Fn(usize) -> bool) -> St
             None => format!("{} {:?}", c.sentence, c.way),
         })
         .collect();
-    // Each line read from, and how it met what the reading asks first
-    // where it took anything (`Cited::firsts_meetings`).
+    // Each reading's parts asked first, each with the line read from and
+    // how it met the part where that took anything (`Cited::firsts`).
+    // How a requires line the rewrite changed meets is left out, as it is
+    // where the line supplies a hypothesis.
+    let first_words = |f: &First| match &f.meeting {
+        Some(m)
+            if !m.as_written()
+                && !matches!(&f.by, SuppliedBy::Line(at) if rewritten(&at.line)) =>
+        {
+            format!("{} met {}", supplier(g, &f.by), meeting_words(m))
+        }
+        _ => supplier(g, &f.by),
+    };
     let firsts: Vec<String> = cited
         .firsts
         .iter()
-        .enumerate()
-        .map(
-            |(k, by)| match cited.firsts_meetings.get(k).cloned().flatten() {
-                Some(m) if !m.as_written() => {
-                    format!("{} met {}", supplier(by), meeting_words(&m))
-                }
-                _ => supplier(by),
-            },
-        )
+        .filter(|reading| !reading.is_empty())
+        .map(|reading| {
+            let parts: Vec<String> = reading.iter().map(first_words).collect();
+            format!("[{}]", parts.join(", "))
+        })
         .collect();
     let from = if firsts.is_empty() {
         "no line".to_string()
@@ -445,14 +588,18 @@ fn citation(cited: &Cited, g: &Grammar, rewritten: &dyn Fn(usize) -> bool) -> St
         .map(|s| {
             let mut said = match s.at {
                 Some(at) => {
-                    format!("{}.{} {}", at.line + 1, at.sentence + 1, supplier(&s.by))
+                    format!(
+                        "{}.{} {}",
+                        at.line + 1,
+                        at.sentence + 1,
+                        supplier(g, &s.by)
+                    )
                 }
-                None => supplier(&s.by),
+                None => supplier(g, &s.by),
             };
             // How a requires line the rewrite changed meets is left out, as
             // that line's own citation is (`RequiresRewrite::omitted`).
-            let changed =
-                matches!(s.by, SuppliedBy::Requires { line, .. } if rewritten(line));
+            let changed = matches!(&s.by, SuppliedBy::Line(at) if rewritten(&at.line));
             if let Some(m) = s.meeting.as_ref().filter(|m| !m.as_written() && !changed)
             {
                 write!(said, " met {}", meeting_words(m)).unwrap();
@@ -460,8 +607,23 @@ fn citation(cited: &Cited, g: &Grammar, rewritten: &dyn Fn(usize) -> bool) -> St
             if let Some(n) = &s.narrowed {
                 write!(said, " narrowed to {}", g.print(&n.to)).unwrap();
             }
+            for w in &s.witnesses {
+                write!(
+                    said,
+                    " at {} := {}, {} by {}",
+                    w.letter,
+                    g.print(&w.value),
+                    g.print(&w.said),
+                    supplier(g, &w.member)
+                )
+                .unwrap();
+            }
             said
         })
+        .chain(cited.kinds.iter().map(|k| {
+            let by = k.line.as_deref().unwrap_or("its own shape");
+            format!("{}.1 {} of its kind by {by}", k.at.line + 1, k.letter)
+        }))
         .collect();
     // Each letter's number systems, the item's then its value's, in no
     // order.
@@ -511,7 +673,7 @@ fn citation(cited: &Cited, g: &Grammar, rewritten: &dyn Fn(usize) -> bool) -> St
                 .iter()
                 .map(|u| match u {
                     None => "none".to_string(),
-                    Some(parts) => format!("[{}]", unfolded_parts(parts, g)),
+                    Some(parts) => format!("[{}]", unfolded_parts(parts, g, rewritten)),
                 })
                 .collect();
             format!("; unfolded {}", each.join(", "))
@@ -545,7 +707,7 @@ fn meeting_words(m: &Meeting) -> String {
         (m.permuted, "permuted"),
         (m.renamed, "renamed"),
         (m.respelled, "respelled"),
-        (m.defines_read, "defines read"),
+        (!m.unfolded.is_empty(), "defines read out"),
         (!m.identities.is_empty(), "identities dropped"),
         (!m.flips.is_empty(), "flipped"),
     ] {
@@ -562,12 +724,25 @@ fn meeting_words(m: &Meeting) -> String {
 /// The parts of a definition's right side (`Cited::unfolded`): each fact
 /// and what supplies it, each witness with its membership and its body's
 /// parts.
-fn unfolded_parts(parts: &[Unfolded], g: &Grammar) -> String {
+fn unfolded_parts(
+    parts: &[Unfolded],
+    g: &Grammar,
+    rewritten: &dyn Fn(&str) -> bool,
+) -> String {
     let each: Vec<String> = parts
         .iter()
         .map(|p| match p {
-            Unfolded::Fact { fact, by } => {
-                format!("{} by {}", g.print(fact), supplier(by))
+            Unfolded::Fact { fact, by, meeting } => {
+                let mut said = format!("{} by {}", g.print(fact), supplier(g, by));
+                // How a requires line the rewrite changed meets is left
+                // out, as it is of a supplier (`citation`).
+                let changed = matches!(by, SuppliedBy::Line(at) if rewritten(&at.line));
+                if let Some(m) =
+                    meeting.as_ref().filter(|m| !m.as_written() && !changed)
+                {
+                    write!(said, " met {}", meeting_words(m)).unwrap();
+                }
+                said
             }
             Unfolded::Witness {
                 value,
@@ -576,12 +751,65 @@ fn unfolded_parts(parts: &[Unfolded], g: &Grammar) -> String {
             } => format!(
                 "witness {} with {}; {}",
                 g.print(value),
-                unfolded_parts(slice::from_ref(member.as_ref()), g),
-                unfolded_parts(body, g)
+                unfolded_parts(slice::from_ref(member.as_ref()), g, rewritten),
+                unfolded_parts(body, g, rewritten)
             ),
         })
         .collect();
     each.join(", ")
+}
+
+/// How the one membership rule derives a membership (`record::Shown`), in
+/// words: by its shape and its terms, never a line's text, which a respelt
+/// line changes and the record's meaning does not.
+fn shown_words(shown: &Shown, g: &Grammar) -> String {
+    let part = |p: &ShownPart| {
+        format!(
+            "{} in {} {}",
+            g.print(&p.term),
+            p.system.label(),
+            shown_words(&p.shown, g)
+        )
+    };
+    let parts = |ps: &[&ShownPart]| {
+        let each: Vec<String> = ps.iter().map(|p| part(p)).collect();
+        format!("[{}]", each.join("; "))
+    };
+    match shown {
+        Shown::Walked { reason, taken } => match taken.as_slice() {
+            [] => format!("walked {reason:?}"),
+            _ => format!(
+                "walked {reason:?} {}",
+                parts(&taken.iter().collect::<Vec<_>>())
+            ),
+        },
+        Shown::Stated { .. } => "stated".to_string(),
+        Shown::Whole { op, parts: whole } => {
+            format!(
+                "by the {op} row {}",
+                parts(&whole.iter().collect::<Vec<_>>())
+            )
+        }
+        Shown::Summed {
+            pointwise: Some(_), ..
+        } => "summed by a line at every index".to_string(),
+        Shown::Summed { body: Some(b), .. } => format!("summed {}", parts(&[b])),
+        Shown::Summed { .. } => "summed".to_string(),
+        Shown::Powered { base, exponent } => {
+            format!("a power {}", parts(&[base, exponent]))
+        }
+        Shown::Valued { at, .. } => match at.as_ref() {
+            InDomain::Within(p) => format!("valued {}", parts(&[p])),
+            InDomain::Ranged => "valued over its range".to_string(),
+            InDomain::Stated { .. } => "valued at a stated point".to_string(),
+        },
+        Shown::Cased { value, otherwise } => {
+            format!("by cases {}", parts(&[value, otherwise]))
+        }
+        Shown::Beside {
+            other, other_shown, ..
+        } => format!("beside {} {}", g.print(other), shown_words(other_shown, g)),
+    }
 }
 
 /// Which way an equation or congruence faces another, in a word.
@@ -628,7 +856,80 @@ fn order_part(part: &OrderPart, flipped: bool) -> String {
     if let Some(w) = part.weakened {
         write!(said, " weakened from {w:?}").unwrap();
     }
+    if let Some(c) = &part.combination {
+        write!(said, " as {}", weighed(c)).unwrap();
+    }
     said
+}
+
+/// How an order step's part combines its facts (`record::Weighed`): each
+/// fact and the claim denied at its multiple, and a split's two readings.
+fn weighed(found: &Weighed<OrderFact>) -> String {
+    let added = |a: &Added<OrderFact>| match a {
+        Added::Fact(f) => order_fact(f),
+        Added::Denied => "the claim denied".to_string(),
+    };
+    match found {
+        Weighed::Sum(sum) => sum
+            .iter()
+            .map(|m| format!("{} times {}", m.times, added(&m.added)))
+            .collect::<Vec<_>>()
+            .join(" + "),
+        Weighed::Split { at, below, above } => format!(
+            "{} taken both ways, below ({}), above ({})",
+            added(at),
+            weighed(below),
+            weighed(above)
+        ),
+    }
+}
+
+/// How an `algebra` claim is made of the lines it cites
+/// (`record::AlgebraMade`), read as the claim turned round where it is
+/// `flipped`: a disequality turned round is the cited one times the
+/// multiplier's negative.
+fn algebra_made(made: &AlgebraMade, flipped: bool, g: &Grammar) -> String {
+    match made {
+        AlgebraMade::Sum(sum) => {
+            let terms: Vec<String> = sum
+                .terms
+                .iter()
+                .map(|t| {
+                    format!("{} times {}", order_fact(&t.fact), g.print(&t.multiplier))
+                })
+                .collect();
+            let terms = match terms.is_empty() {
+                true => "nothing".to_string(),
+                false => terms.join(" + "),
+            };
+            let linear = if sum.linear { ", its sums linear" } else { "" };
+            format!("the sum of {terms}, reading {}{linear}", sum.reading)
+        }
+        AlgebraMade::Rescaled(r) => format!(
+            "{} times {}, its equation the claim's times {} at reading {}",
+            order_fact(&r.fact),
+            g.print(&signed(&r.by, flipped, g)),
+            g.print(&signed(&r.back.multiplier, flipped, g)),
+            r.back.reading
+        ),
+        AlgebraMade::Pairs(each) => {
+            let each: Vec<String> = each
+                .iter()
+                .map(|(at, one)| format!("at {at:?} {}", algebra_made(one, flipped, g)))
+                .collect();
+            format!("by coordinate: {}", each.join("; "))
+        }
+    }
+}
+
+/// A multiplier as the record writes it (`checker::formulas::relations`:
+/// a negative one under a unary minus), negated where `flipped`.
+fn signed(multiplier: &Node, flipped: bool, g: &Grammar) -> Node {
+    match (flipped, multiplier.notation() == UNARY_MINUS) {
+        (false, _) => multiplier.clone(),
+        (true, true) => multiplier.children[0].clone(),
+        (true, false) => page::made_by_name(g, UNARY_MINUS, vec![multiplier.clone()]),
+    }
 }
 
 /// Where a fact an order step adds stands (`record::OrderFact`).
@@ -639,33 +940,72 @@ fn order_fact(fact: &OrderFact) -> String {
         OrderFact::Kind {
             define, implied, ..
         } => format!("kind of {define} implied by {implied:?}"),
-        OrderFact::Requires { line, implied } => match implied {
-            Some(rule) => format!("requires {} implied by {rule:?}", line + 1),
-            None => format!("requires {}", line + 1),
-        },
         OrderFact::Member { implied, .. } => format!("member implied by {implied:?}"),
     }
 }
 
-/// What supplies a hypothesis (`record::SuppliedBy`).
-fn supplier(by: &SuppliedBy) -> String {
+/// What supplies a hypothesis (`record::SuppliedBy`); a walk with the
+/// places of the parts it takes from lines (`SaidOnceFact::stated`).
+fn supplier(g: &Grammar, by: &SuppliedBy) -> String {
     match by {
         SuppliedBy::Line(at) => place(at),
         SuppliedBy::SaidOnce(at) => format!("once {}", place(at)),
-        SuppliedBy::Requires { line, implied } => match implied {
-            Some(rule) => format!("requires {} implied by {rule:?}", line + 1),
-            None => format!("requires {}", line + 1),
-        },
-        SuppliedBy::Walked(walked) => format!("walked {:?}", walked.reason),
+        SuppliedBy::Walked(walked) => {
+            let mut said = format!("walked {:?}", walked.reason);
+            for part in &walked.stated {
+                write!(
+                    said,
+                    "; {} in {:?} by {}",
+                    g.print(&part.term),
+                    part.system,
+                    supplier(g, &part.by)
+                )
+                .unwrap();
+            }
+            said
+        }
         SuppliedBy::Through { carrier, member } => {
-            format!("through {} and {}", supplier(carrier), supplier(member))
+            format!(
+                "through {} and {}",
+                supplier(g, carrier),
+                supplier(g, member)
+            )
         }
         SuppliedBy::Bound { letter } => format!("bound {letter}"),
         SuppliedBy::Identity(met) => format!("identity {met:?}"),
+        // A part's supplier; how it met the line is a backend's to read.
         SuppliedBy::Parts(parts) => format!(
             "parts [{}]",
-            parts.iter().map(supplier).collect::<Vec<_>>().join("; ")
+            parts
+                .iter()
+                .map(|p| supplier(g, &p.by))
+                .collect::<Vec<_>>()
+                .join("; ")
         ),
+        SuppliedBy::Pointwise(rule) => format!(
+            "pointwise {} at {} in {} in {:?}",
+            g.print(&rule.term),
+            rule.letter,
+            g.print(&rule.domain),
+            rule.system
+        ),
+        SuppliedBy::OnAPart {
+            declared,
+            typed,
+            narrowed,
+        } => format!(
+            "on a part {} of {} by {}",
+            g.print(&narrowed.to),
+            g.print(declared),
+            supplier(g, typed)
+        ),
+        SuppliedBy::DefinedValues { values, by, over } => {
+            let over = match over {
+                Some(domain) => format!(" over {}", g.print(domain)),
+                None => String::new(),
+            };
+            format!("values {}{over} by {}", g.print(values), supplier(g, by))
+        }
         SuppliedBy::Unstated => "unstated".to_string(),
     }
 }

@@ -4,6 +4,17 @@ use std::{mem, slice};
 
 use super::*;
 use crate::corpus::skeleton;
+use crate::elab::tables::Row;
+
+/// The facts the checker read a folding from (`Cited::firsts`), joined by
+/// "and" in the record's order, each as its line states it, which fix what
+/// a definition's right side says beyond its left (`unfolding`).
+pub struct Folded {
+    pub facts: Rpn,
+    /// Whether the record says a line leaves an identity element out where
+    /// the definition writes it (`Meeting::identities`).
+    pub identities: bool,
+}
 
 impl<'a> Elaborator<'a> {
     /// The biconditional a definition's lemma gives, in scope, and the right
@@ -24,7 +35,7 @@ impl<'a> Elaborator<'a> {
         over: Option<&Rpn>,
         scope: &Rpn,
         facts: &Facts,
-        hint: Option<&Rpn>,
+        hint: Option<&Folded>,
     ) -> Checked<Route<(Proof, Rpn)>> {
         let _ = over;
         let sig = self.sig(lemma).clone();
@@ -57,14 +68,29 @@ impl<'a> Elaborator<'a> {
         }
         // A lemma's left side need not fix everything it mentions, so what
         // the caller can say of the right side fixes the rest.
-        // The fit is made as written, then as the standard form reads the
-        // two, as `apply_lemma` fits an antecedent: the page's x ≠ c is
-        // "not (x = c)" where a lemma writes `=/=`; and then with identity
-        // elements dropped, as the checker reads a cited line
-        // (`identities_dropped`), as written and in the standard form.
-        // What is offered may be the facts a step names joined, a define's
-        // equation among them, and then the right side is one of them.
-        if let Some(offered) = hint.or(ex) {
+        // The facts the checker read a folding from (`Folded`) fix it as the
+        // standard form reads the two, with identity elements dropped where
+        // the record says the lines leave them out.
+        if let Some(folded) = hint {
+            let (right, held) = match folded.identities {
+                true => (
+                    self.identities_dropped(&reads.children()[1], &binding),
+                    self.without_identities(&self.to_term(&folded.facts)),
+                ),
+                false => (reads.children()[1].clone(), self.to_term(&folded.facts)),
+            };
+            if let Some(filled) =
+                self.fits_as(&right, &held, &variables, Some(&binding))
+            {
+                binding = filled;
+            }
+        }
+        // The right side the caller gives is fitted as written, then as the
+        // standard form reads the two, as `apply_lemma` fits an antecedent:
+        // the page's x ≠ c is "not (x = c)" where a lemma writes `=/=`; and
+        // then with identity elements dropped, as the checker reads a cited
+        // line (`identities_dropped`), as written and in the standard form.
+        if let Some(offered) = ex {
             let offered = self.to_term(offered);
             let mut pieces = vec![offered.clone()];
             pieces.extend(super::super::matcher::conjuncts_of(&offered));
@@ -304,13 +330,26 @@ impl<'a> Elaborator<'a> {
         };
         // No bridge means the lemma unfolds to a wording this step cannot be
         // reached from, which is this route not applying.
-        let across = take!(self.bridging(
-            &self.to_term(&given),
-            &self.to_term(ex),
-            scope,
-            facts,
-            Some(step)
-        )?);
+        // Each product's factors the other way where the item's record says
+        // set.mm writes them so (`metamath-reads factors swapped`).
+        let swapped = self
+            .citation_read(step)
+            .cloned()
+            .is_some_and(|c| self.lemma_reading(&c).factors_swapped);
+        let (given_term, ex_term) = (self.to_term(&given), self.to_term(ex));
+        let across = match swapped {
+            false => {
+                take!(self.written_out_alike(&given_term, &ex_term, scope, facts)?)
+            }
+            true => take!(self.congruence(
+                &given_term,
+                &ex_term,
+                scope,
+                facts,
+                Some(step),
+                &Leaf::Rows(vec![Row::Swapped, Row::WrittenOut, Row::InNoOrder]),
+            )?),
+        };
         Ok(Built((
             pf!(self.b; scope, left, given, ex, proof, across, "bitrd"),
             ex.clone(),
@@ -401,6 +440,11 @@ impl<'a> Elaborator<'a> {
         let lines = Lines::new();
         for ((h, t), node) in hypotheses.iter().zip(&terms).zip(&nodes) {
             let proof = self.held(&facts, t, &scope)?.expect("a hypothesis's fact");
+            // A `let x ∈ X` of the theorem's is a letter the "for all"s
+            // cited below are read at, as a block's is (`add_block_letter`).
+            if let (Intro::Let, Some(label)) = (h.kind, &h.label) {
+                self.add_block_letter(t, &proof, &scope, label);
+            }
             lines.set(
                 h.label.clone().unwrap_or_default(),
                 Line::new(t.clone(), proof, vec![node.clone()]),
@@ -554,8 +598,8 @@ impl<'a> Elaborator<'a> {
                     .expect("the step's line");
                 let body = self.owed_goal(&owner)?;
                 let made = match (&step.just.contradicting, denied) {
-                    (Some(other), _) => {
-                        self.by_opposites(&step, &held, other, &body, &scope, &facts)?
+                    (Some(_), _) => {
+                        self.by_opposites(&step, &held, &body, &scope, &facts)?
                     }
                     // The step's line and its denial, worked out above.
                     (None, Some(not)) => {
@@ -606,43 +650,49 @@ impl<'a> Elaborator<'a> {
             .expect("the last line");
         let mut proof = held.proof;
         // The last line says it with the names, the statement with what they
-        // name; the standard form reads the two as one.
+        // name: carried to the statement as the checker recorded the proof's
+        // last step meets it (`CheckedTheorem::ends_met`).
         let said = held.claim;
-        // Three points in no order, named in another order than the
-        // statement's, are carried to its order as a cited line is.
-        if said != goal && self.reorders(&said, &goal) {
-            proof = match self.reached(&proof, &said, &goal, &scope, &facts)? {
+        if said != goal {
+            let number = last.strip_suffix(" by").unwrap_or(&last);
+            let line = self
+                .thm
+                .steps
+                .iter()
+                .find(|s| number_of(s) == number)
+                .map(|s| s.just.line);
+            // set.mm states the conclusion with its defines written out, so
+            // the last step meets it as the record has it written out
+            // (`ends_written_out`), where the statement writes one out.
+            let meetings = line
+                .and_then(|l| {
+                    self.checked
+                        .ends_written_out
+                        .get(&l)
+                        .or_else(|| self.checked.ends_met.get(&l))
+                })
+                .cloned();
+            let (Some(line), Some(meetings)) = (line, meetings) else {
+                return Err(self.unreached(
+                    self.thm.line,
+                    "the checker recorded no meeting of the last step with the statement",
+                ));
+            };
+            // A define the statement writes out is read at its argument in
+            // the domain the checker recorded at the last step, where it read
+            // the define out (`formulas::proof_end_read`).
+            let carried = self.holding_reason(line, |me| {
+                me.ended_as_met(&said, proof, &goal, &meetings, &scope, &facts)
+            });
+            proof = match carried? {
                 Some(p) => p,
                 None => {
                     return Err(self.defect(
                         self.thm.line,
-                        "the last step names the statement's points in an order \
-                         the build cannot reach"
-                            .to_string(),
+                        "the last step does not say what the theorem states",
                     ));
                 }
             };
-        } else if said != goal {
-            let alike = self.same(
-                &self.to_term(&said),
-                &self.to_term(&goal),
-                &scope,
-                &facts,
-                None,
-            )?;
-            let alike = match alike {
-                Built(p) => p,
-                Declined(d) => {
-                    return Err(self.defect(
-                        self.thm.line,
-                        format!(
-                            "the last step does not say what the theorem states: {}",
-                            self.say(&d)
-                        ),
-                    ));
-                }
-            };
-            proof = pf!(self.b; scope, said, goal, proof, alike, "mpbid");
         }
         for close in closers.iter().rev() {
             proof = self.close(close, proof, &goal)?;
@@ -722,10 +772,9 @@ impl<'a> Elaborator<'a> {
             .line_written(&last, &self.lines)
             .expect("the step's line");
         let (term, proof) = match (&step.just.contradicting, denied) {
-            (Some(other), _) => {
+            (Some(_), _) => {
                 let claim = self.claim_of(&block.owner.claim)?;
-                let made =
-                    self.by_opposites(step, &held, other, &claim, scope, facts)?;
+                let made = self.by_opposites(step, &held, &claim, scope, facts)?;
                 (claim, made)
             }
             (None, Some(not)) => {
@@ -748,19 +797,30 @@ impl<'a> Elaborator<'a> {
             proof,
             scope: scope.clone(),
             facts: ended,
+            ended_by: Some(step.just.line),
+            by_block: None,
         };
         // A case ending on the claim written another way, |OP|² for
         // |PO|², is carried to the claim here, while the case's
         // letters and facts are in hand: at the block's close only
         // the block's are, and what a carrying lemma asks of its terms
-        // would be proved there, under the narrower scope.
-        if block.owner.just.head.is(Method::Cases) {
+        // would be proved there, under the narrower scope. Only the case's
+        // last step ends it (`CheckedTheorem::last_in`).
+        let last_of_part = CheckedTheorem::index_of(self.thm, step).is_some_and(|at| {
+            self.checked.places[at]
+                .is_some_and(|p| self.checked.last_in(p.block, p.part) == Some(at))
+        });
+        if block.owner.just.head.is(Method::Cases) && last_of_part {
             let claim = self.claim_of(&block.owner.claim)?;
             if end.claim != claim {
-                if let Some(carried) = self.direction_reached(&end, &claim)? {
-                    end.claim = claim;
-                    end.proof = carried;
-                }
+                let Some(carried) = self.end_met(&end, &claim)? else {
+                    return Err(self.unreached(
+                        step.line,
+                        "the case's end does not meet the block's claim as the checker recorded",
+                    ));
+                };
+                end.claim = claim;
+                end.proof = carried;
             }
         }
         block.parts.insert(part, end);
@@ -822,12 +882,15 @@ impl<'a> Elaborator<'a> {
             self.closed_fact(&negated, scope, facts, &what, None)?
         };
         self.know(facts, negated.clone(), proof.clone());
+        // The step's line and its denial are the pair a contradiction closes
+        // on.
         if self.in_contradiction {
             self.contradicted = Some(Contradicted {
-                claim: negated.clone(),
-                proof: proof.clone(),
-                reordered: None,
-                says: Vec::new(),
+                holds: held,
+                denial: ProvedClaim {
+                    claim: negated.clone(),
+                    proof: proof.clone(),
+                },
             });
         }
         Ok(proof)
@@ -861,44 +924,20 @@ impl<'a> Elaborator<'a> {
 
     /// ( scope -> claim ) from a step's line and the line it contradicts, the
     /// one a formula and the other, or a sentence of it, that formula negated
-    /// (`pm2.21dd`), found as a contradiction block finds its pair.
+    /// (`pm2.21dd`), as the checker recorded the pair (`opposed`).
     pub(super) fn by_opposites(
         &mut self,
         step: &Step,
         held: &ProvedClaim,
-        other: &str,
         claim: &Rpn,
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Proof> {
-        let lines = self.lines.clone();
-        let Some(there) = self.line_written(other, &lines) else {
-            return Err(
-                self.unreached(step.line, format!("{other} is no line in scope"))
-            );
-        };
-        let pair = Facts::new();
-        self.know(&pair, held.claim.clone(), held.proof.clone());
-        let carried = self.carried(other, facts, &lines);
-        self.know(&pair, there.claim.clone(), carried);
-        let offered = [held.claim.clone(), there.claim.clone()];
-        let Some((first, second, known)) = self.opposing(&offered, &pair, scope)?
-        else {
-            return Err(self.defect(
-                step.line,
-                format!("the step and {other} are not a formula and its negation"),
-            ));
-        };
-        let one = self
-            .held(&known, &first, scope)?
-            .expect("a claim `opposing` found held");
-        let two = self
-            .held(&known, &second, scope)?
-            .expect("a claim `opposing` found held");
+        let pair = self.opposed(step, held.clone(), scope, facts)?;
         Ok(self.b.ap(
             "pm2.21dd",
-            &binds! {"ph" => scope, "ps" => &first, "ch" => claim},
-            &[&one, &two],
+            &binds! {"ph" => scope, "ps" => &pair.holds.claim, "ch" => claim},
+            &[&pair.holds.proof, &pair.denial.proof],
         ))
     }
 
@@ -911,13 +950,62 @@ impl<'a> Elaborator<'a> {
         closers: Vec<Closer>,
     ) -> Checked<(Rpn, Facts, Vec<Closer>)> {
         let number = number_of(step);
-        let named = self.named(step, &number, false);
+        let named = self.named(step, false);
         self.resting_on(Some(named), |me| {
             me.one_step(step, &number, scope, facts, closers)
         })
     }
 
+    /// `f`, run with what the checker recorded of the reason on `line` held
+    /// for as long as it builds (`reason_held`, `reason_divided`,
+    /// `reason_defines`, `reason_made`, `reason_apart`): the parts its lines
+    /// hold, the parts it divides by, the defined names it reads written
+    /// out, how an `algebra` claim is made of its lines, and the coordinate
+    /// two pairs it says differ are apart at.
+    pub(crate) fn holding_reason<T>(
+        &mut self,
+        line: usize,
+        f: impl FnOnce(&mut Self) -> T,
+    ) -> T {
+        let held = self.checked.held_by_lines.get(&line).cloned();
+        let divided = self.checked.divided_by.get(&line).cloned();
+        let defines = self.checked.defines_read.get(&line).cloned();
+        let making = self.checked.combinations.get(&line).cloned();
+        let kept_held = self.reason_held.replace(held.unwrap_or_default());
+        let kept_divided = self.reason_divided.replace(divided.unwrap_or_default());
+        let kept_defines = self.reason_defines.replace(defines.unwrap_or_default());
+        let kept_making = mem::replace(&mut self.reason_made, making);
+        let apart = self.checked.pairs_apart.get(&line).copied();
+        let kept_apart = mem::replace(&mut self.reason_apart, apart);
+        let kept_line = self.reason_line.replace(line);
+        let made = f(self);
+        self.reason_line = kept_line;
+        self.reason_held = kept_held;
+        self.reason_divided = kept_divided;
+        self.reason_defines = kept_defines;
+        self.reason_made = kept_making;
+        self.reason_apart = kept_apart;
+        made
+    }
+
+    /// One step's proof, with what the checker recorded of its reason held
+    /// for as long as it is built (`holding_reason`); a reason inside it, a
+    /// requires line's or a row's, holds its own (`by_method`).
     pub(super) fn one_step(
+        &mut self,
+        step: &Step,
+        number: &str,
+        scope: &Rpn,
+        facts: &Facts,
+        closers: Vec<Closer>,
+    ) -> Checked<(Rpn, Facts, Vec<Closer>)> {
+        self.holding_reason(step.just.line, |me| {
+            me.one_step_held(step, number, scope, facts, closers)
+        })
+    }
+
+    /// `one_step`, with the step's held parts held.
+    fn one_step_held(
         &mut self,
         step: &Step,
         number: &str,
@@ -930,7 +1018,7 @@ impl<'a> Elaborator<'a> {
         self.at = step.line;
         self.step_now = CheckedTheorem::index_of(self.thm, step);
         self.note_said_sums()?;
-        let resting = self.named(step, number, false);
+        let resting = self.named(step, false);
         self.named_first(&step.just.refs, &resting, facts);
         if step.just.head.is(Method::Obtain) {
             return self.obtain(step, number, scope, facts, closers);
@@ -1029,7 +1117,7 @@ impl<'a> Elaborator<'a> {
         let kept = mem::replace(&mut self.lines, lines.clone());
         // The line rests on what it names and nothing else the step names
         // (R2), as a requires line does.
-        let allowed = self.reason_allows(step, req);
+        let allowed = self.reason_allows(req);
         let made = self.resting_on(Some(allowed), |me| {
             let named = me.in_hand(facts);
             me.by_method_written(&how, &at, &node, &term, scope, &named, &lines)
@@ -1108,28 +1196,12 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
         lines: &Lines,
     ) -> Checked<Route<Option<Proof>>> {
-        // Said of every member: an item whose conclusions say no "for all", a
-        // define, and a method proving one fact, are applied at a member and
-        // the claim generalised; the checker reads an item's citation the same
-        // way (`SYNTAX.md`, a step said of every member). The requires lines
-        // are then about that member, and are proved where it is in scope.
-        let at_a_member = match how {
-            How::Cite | How::Reading(_) | How::UnfoldEquation => {
-                !self.item_cited(&step.just.head.to_string())?.says_for_all()
-            }
-            How::Define => true,
-            How::Named(m) => {
-                matches!(
-                    m,
-                    Method::Membership
-                        | Method::Algebra
-                        | Method::Inequalities
-                        | Method::Transitivity
-                        | Method::Antisymmetry
-                )
-            }
-            _ => false,
-        };
+        // Said of every member: a step the checker read at a member of its
+        // claim's "for all" is proved there and the claim generalised
+        // (`CheckedTheorem::at_member`; `SYNTAX.md`, a step said of every
+        // member). The requires lines are then about that member, and are
+        // proved where it is in scope.
+        let at_a_member = self.checked.at_member.contains_key(&step.just.line);
         // The claim says "for all" on the page, and not in its kernel form
         // only: "1 is an upper bound of [0, 1]" is a "for all" in set.mm's
         // words and none in the page's, and is cited whole.
@@ -1294,7 +1366,7 @@ impl<'a> Elaborator<'a> {
             }
             let held = self.carried(&r, facts, lines);
             if let Built(carried) =
-                self.hypothesis_by_its_names(&r, lines, &held, scope, facts, step)?
+                self.hypothesis_by_its_names(&r, lines, &held, scope, facts)?
             {
                 out.get_or_insert_with(|| lines.copy()).set(r, carried);
             }
@@ -1302,9 +1374,27 @@ impl<'a> Elaborator<'a> {
         Ok(out.unwrap_or_else(|| lines.clone()))
     }
 
-    /// A step's proof by the method its justification names.
+    /// A step's proof by the method its justification names, with what the
+    /// checker recorded of its reason held (`holding_reason`).
     #[allow(clippy::too_many_arguments)]
     pub(super) fn by_method(
+        &mut self,
+        how: &How,
+        step: &Step,
+        node: &Node,
+        term: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+        lines: &Lines,
+    ) -> Checked<Route<Option<Proof>>> {
+        self.holding_reason(step.just.line, |me| {
+            me.by_method_divided(how, step, node, term, scope, facts, lines)
+        })
+    }
+
+    /// `by_method`, with the reason's divisors held.
+    #[allow(clippy::too_many_arguments)]
+    fn by_method_divided(
         &mut self,
         how: &How,
         step: &Step,
@@ -1358,9 +1448,7 @@ impl<'a> Elaborator<'a> {
             How::Reading(Way::AsStated) => {
                 self.cite(step, term, scope, facts, lines)?
             }
-            How::Reading(Way::Conclude) => {
-                self.conclude(step, term, scope, facts, lines)?
-            }
+            How::Reading(Way::Conclude) => self.conclude(step, term, scope, facts)?,
             How::Reading(way) => {
                 let item = self.item_cited(&step.just.head.to_string())?;
                 self.trying(item, step, *way, term, scope, facts, lines)?

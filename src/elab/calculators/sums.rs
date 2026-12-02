@@ -3,11 +3,31 @@
 use std::iter;
 
 use super::*;
+use crate::formula::Node;
+use crate::methods::membership::ShownPart;
+
+/// How `summed_by` shows a sum's term at each index of its range.
+pub(in crate::elab) enum TermsBy<'r> {
+    /// By the term's own membership, from what the facts there give.
+    Search,
+    /// By the derivation the checker recorded (`Shown::Summed`).
+    Recorded(RecordedTerms<'r>),
+}
+
+/// A sum's term at its index as the checker's derivation says it is in the
+/// system (`Shown::Summed`): by `pointwise`, a line saying the term at every
+/// point of a set holding the range, or else by `body`, the term's own
+/// derivation, where `index` is the sum's letter as the page writes it.
+pub(in crate::elab) struct RecordedTerms<'r> {
+    pub index: &'r Node,
+    pub pointwise: Option<&'r Node>,
+    pub body: Option<&'r ShownPart>,
+}
 
 impl<'a> Elaborator<'a> {
     /// The scope widened by one member of `over`, and the facts with what
     /// that membership says laid beside it.
-    pub(super) fn fixed(
+    pub(in crate::elab) fn fixed(
         &mut self,
         scope: &Rpn,
         known: &Facts,
@@ -260,19 +280,33 @@ impl<'a> Elaborator<'a> {
         known: &Facts,
         step: Option<&Step>,
     ) -> Checked<Route<Proof>> {
-        self.in_family += 1;
-        let out = self.summed_terms(whole, system, scope, known, step);
-        self.in_family -= 1;
-        out
+        self.summed_by(whole, system, scope, known, step, &TermsBy::Search)
     }
 
-    pub(super) fn summed_terms(
+    /// `summed`, each term at its index shown as `by` says.
+    pub(in crate::elab) fn summed_by(
         &mut self,
         whole: &Term,
         system: &Rpn,
         scope: &Rpn,
         known: &Facts,
         step: Option<&Step>,
+        by: &TermsBy,
+    ) -> Checked<Route<Proof>> {
+        self.in_family += 1;
+        let out = self.summed_terms(whole, system, scope, known, step, by);
+        self.in_family -= 1;
+        out
+    }
+
+    fn summed_terms(
+        &mut self,
+        whole: &Term,
+        system: &Rpn,
+        scope: &Rpn,
+        known: &Facts,
+        step: Option<&Step>,
+        by: &TermsBy,
     ) -> Checked<Route<Proof>> {
         let lemma = match system.alone().unwrap_or_default() {
             "cr" => Some("fsumrecl"),
@@ -318,7 +352,7 @@ impl<'a> Elaborator<'a> {
             let mut put = IndexMap::new();
             put.insert(Symbol::of(name), fresh);
             let moved = whole.substitute(&put);
-            let shown = take!(self.summed(&moved, system, scope, known, step)?);
+            let shown = take!(self.summed_by(&moved, system, scope, known, step, by)?);
             let said = t!(self.rpn(&moved), system, "wcel");
             let want = t!(self.rpn(whole), system, "wcel");
             let Some(across) = self.renaming_apart(&said, &want)? else {
@@ -342,15 +376,19 @@ impl<'a> Elaborator<'a> {
         let each = self.frames_kept(|me| {
             let (inner, lifted) = me.fixed(scope, known, &index, &limits)?;
             let claim = Term::apply("wcel", vec![summand.clone(), system_term.clone()]);
-            // A line saying the term at every index says it, whatever the
-            // term; a term dividing by the index is so only by such a line
-            // (`methods::membership::summed`).
-            let by_line = me.said_at_every_index(&claim, &inner, &lifted)?;
-            if let Built(_) = by_line {
-                return Ok(by_line);
+            if let TermsBy::Recorded(recorded) = by {
+                return me.term_by_record(
+                    recorded, &summand, &index, system, &inner, &lifted, step,
+                );
             }
+            // A term dividing by the index is a number only by a line saying
+            // it at every index (`methods::membership::summed`), which the
+            // record names (`TermsBy::Recorded`).
             if !said_once && me.divides_by_index(&summand, &letter, &inner, &lifted)? {
-                return Ok(by_line);
+                return Ok(me.no(
+                    "no recorded line says {} at every index",
+                    &[&me.rpn(&claim)],
+                ));
             }
             me.member_of(&claim, &inner, &lifted, step)
         })?;
@@ -395,99 +433,8 @@ impl<'a> Elaborator<'a> {
         Ok(false)
     }
 
-    /// A sum's term at its index taken from a line the step cites saying it
-    /// at every point of a set holding the range (`instance_of_universal`,
-    /// `instance_at_a_term`), and from nothing else: its divisor holds the
-    /// index, which nothing outside the sum can say is not zero.
-    pub(super) fn said_at_every_index(
-        &mut self,
-        claim: &Term,
-        scope: &Rpn,
-        facts: &Facts,
-    ) -> Checked<Route<Proof>> {
-        let wanted = self.rpn(claim);
-        if let Some(p) = self.instance_of_universal(&wanted, scope, facts)? {
-            return Ok(Built(p));
-        }
-        if let Some(p) = self.instance_at_a_term(claim, scope, facts, 3)? {
-            return Ok(Built(p));
-        }
-        Ok(self.no("no line the step cites says {} at every index", &[&wanted]))
-    }
-
-    /// A claim of two sentences joined by "and", each proved in turn.
-    pub(super) fn both_halves(
-        &mut self,
-        refs: &[String],
-        goal: &Term,
-        scope: &Rpn,
-        facts: &Facts,
-        lines: &Lines,
-        skip: &[Rpn],
-    ) -> Checked<Route<Proof>> {
-        let halves: Vec<Rpn> = goal.children().iter().map(|c| self.rpn(c)).collect();
-        let mut made = Vec::new();
-        for one in &halves {
-            made.push(self.prove_order(refs, one, scope, facts, lines, skip)?);
-        }
-        let mut proofs = Vec::new();
-        for one in made {
-            proofs.push(take!(one));
-        }
-        Ok(Built(
-            pf!(self.b; scope, halves[0], halves[1], proofs[0], proofs[1], "jca"),
-        ))
-    }
-
-    /// `a ≠ b` as the strict bound between them the cited facts give.
-    pub(super) fn apart_by_order(
-        &mut self,
-        refs: &[String],
-        goal: &Term,
-        scope: &Rpn,
-        facts: &Facts,
-        lines: &Lines,
-        skip: &[Rpn],
-    ) -> Checked<Route<Proof>> {
-        if goal.variable().is_some()
-            || goal.label() != Some("wn")
-            || goal.children()[0].label() != Some("wceq")
-        {
-            return Ok(Route::no("the claim is not a disequality"));
-        }
-        let pair = goal.children()[0].clone();
-        let (a, b) = (self.rpn(&pair.children()[0]), self.rpn(&pair.children()[1]));
-        for (lo, hi, turn) in [(&b, &a, "gtned"), (&a, &b, "ltned")] {
-            let Built(below) = self.prove_order(
-                refs,
-                &t!(lo, hi, "clt", "wbr"),
-                scope,
-                facts,
-                lines,
-                skip,
-            )?
-            else {
-                continue;
-            };
-            let real = self.membership(lo, "cr", scope, facts)?;
-            let apart = self.b.ap(
-                turn,
-                &binds! {"ph" => scope, "A" => lo, "B" => hi},
-                &[&real, &below],
-            );
-            return Ok(Built(self.b.ap(
-                "neneqd",
-                &binds! {"ph" => scope, "A" => &a, "B" => &b},
-                &[&apart],
-            )));
-        }
-        Ok(Route::no(
-            "the cited facts put neither side below the other",
-        ))
-    }
-
     /// Any positive combination of cited facts, and a number left over,
-    /// written as the certificate stands: the weights are made whole by
+    /// written as the record's multiples have it: the weights are made whole by
     /// taking the claim's difference `W` times over, each fact is said
     /// against zero and scaled keeping its strictness, what is left over is
     /// one more fact, and the lot is added two at a time.

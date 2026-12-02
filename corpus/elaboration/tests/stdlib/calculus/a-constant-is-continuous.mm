@@ -6,9 +6,9 @@ $( tests/stdlib/calculus/a-constant-is-continuous, elaborated from tests/stdlib/
 $[ stdlib/proved.mm $]
 
 ${
-  $d k m y $.
-  $d A k m y $.
-  $d B k m y $.
+  $d k m x y $.
+  $d A k m x y $.
+  $d B k m x y $.
   tests.stdlib.calculus.a-constant-is-continuous $p |- ( ( ( A e. ~P RR /\ B : A --> RR ) /\ A. y e. A ( B ` y ) = 5 ) -> ( B |` A ) e. ( A -cn-> RR ) ) $=
-    ( cr cpw wcel wf wa cv cfv c5 wceq wral vm wss simpl id syl elpwi 5re a1i simpr wb vk fveq2d eqeq1d cbvralvw bitri mpbid gcncfconstres ) BDEZFZBDCGZHZAIZCJZKLZABMZHZNKBCUSULBDOUSUNULUNURPZUNULULULUMPULQRRBDSRKDFUSTUAUSUNUMUTULUMUBRUSURNIZCJZKLZNBMZUNURUBURVDUCUSURUDIZCJZKLZUDBMVDUQVGAUDBUOVELZUPVFKVHUOVECVHQUEUFUGVGVCUDNBVEVALZVFVBKVIVEVACVIQUEUFUGUHUAUIUJ $.
+    ( cr cpw wcel wf wa cv cfv c5 wceq wral vm wss simpl id syl wi elpwi a1i mpd 5re simpr vx wb fveq2d eqeq1d cbvralvw bitri mpbid vk gcncfconstres ) BDEZFZBDCGZHZAIZCJZKLZABMZHZNKBCVBUOBDOZVBUQUOUQVAPZUQUOUOUOUPPUOQRRUOVCSVBBDTUAUBKDFVBUCUAVBUQUPVDUOUPUDRVBUEIZCJZKLZUEBMZNIZCJZKLZNBMZVBVAVHUQVAUDVAVHUFVBVAVLVHUTVKANBURVILZUSVJKVMURVICVMQUGUHUIVKVGNUEBVIVELZVJVFKVNVIVECVNQUGUHUIUJUAUKVHVLUFVBVHULIZCJZKLZULBMVLVGVQUEULBVEVOLZVFVPKVRVEVOCVRQUGUHUIVQVKULNBVOVILZVPVJKVSVOVICVSQUGUHUIUJUAUKUM $.
 $}

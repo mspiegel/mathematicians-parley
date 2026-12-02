@@ -8,8 +8,9 @@ use indexmap::IndexMap;
 
 use super::library::{Known, SaidFrom, Stated};
 use super::record::{
-    Antisymmetric, Chain, ChainLink, CheckedTheorem, Contradicted, FirstAt, Negating,
-    OrderFact, OrderPart, OrderRestated, OrderStep, Supposed, Supposition, Weakened,
+    Antisymmetric, CasesSplit, Chain, ChainLink, CheckedTheorem, Contradicted, FirstAt,
+    Negating, OrderFact, OrderPart, OrderRestated, OrderStep, Supposed, Supposition,
+    Weakened,
 };
 use super::structure::{defined_below, introduced, letters_in_scope};
 use super::Report;
@@ -63,36 +64,40 @@ pub use self::clashes::{
 pub(super) use self::clashes::{claim_parts, one_formula_parts, FormulaPart};
 use self::closures::*;
 pub(super) use self::closures::{
-    arithmetic_worked, case_of, fact_placed, real_worked, RealWorked, Worked,
+    arithmetic_worked, case_of, fact_placed, real_worked, recursions_taken, RealWorked,
+    RecursionTaken, Worked,
 };
 pub use self::closures::{
     check_chain_links, check_closed_arithmetic, check_closed_by_arithmetic,
     check_closed_by_real_arithmetic, check_define_citation, check_membership_claims,
     check_real_arithmetic_holds, check_recursions, define_cases, define_facings,
-    define_link_meetings, define_sides, link_places, pairs_apart,
+    define_link_meetings, define_sides, defines_read, link_places, pairs_apart,
+    row_reasons,
 };
 use self::ends::*;
 pub(super) use self::ends::{
     block_owes, block_owes_read, last_of_part, Ends, Owed, Reading,
 };
 pub use self::ends::{
-    chain_links, check_algebra_holds, check_arithmetic_holds, check_block_ends,
-    check_cases_cited, check_chain_congruences, check_ends_numbered,
-    check_place_systems, ended_meetings, ends_asking, ends_unnumbered, places_at, Link,
+    cases_splits, chain_links, check_algebra_holds, check_arithmetic_holds,
+    check_block_ends, check_cases_cited, check_chain_congruences, check_ends_numbered,
+    check_place_systems, ended_meetings, ended_written_out, ends_asking,
+    ends_unnumbered, places_at, proof_end_read, Link,
 };
 pub(super) use self::letters::wrappers;
 use self::letters::*;
 pub use self::letters::{
-    check_both_directions, check_claimed_cases, check_contradicting,
+    assumed_meetings, check_both_directions, check_claimed_cases, check_contradicting,
     check_contradiction, check_impossible, check_letters_introduced,
-    check_statement_names, check_structure_parts, contradictions, suppositions,
+    check_statement_names, check_structure_parts, contradictions, opener_meetings,
+    suppositions,
 };
 pub(super) use self::relations::define_equation;
 use self::relations::*;
 pub use self::relations::{
     antisymmetries, calculation_meetings, check_calculation_claims, check_define_names,
-    check_substitute_rows, check_transitivity, divided_by, finite_under, order_steps,
-    substitute_row_ends, transitivity_links,
+    check_substitute_rows, check_transitivity, combinations, divided_by, finite_under,
+    order_steps, substitute_row_ends, transitivity_links,
 };
 use self::rows::*;
 pub use self::rows::{

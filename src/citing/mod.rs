@@ -13,17 +13,18 @@ pub use asked::{asked, asks_of, filled, Asked};
 pub use conclude::{
     claims_taken, concludes, identities_unsaid, link_unsaid, not_numbers, obtained,
     obtains, substitution_unsaid, taken, taken_ways, witnesses_unsaid, Concluded,
-    Supplying, Taken,
+    FirstFact, Supplying, Taken,
 };
 pub use library::{
-    conjuncts, conjuncts_in, part_at, readings, supplies, with_parts, Group,
-    HypothesisAt, Library, PartAt, PlaceSystems, Proved, Want, Way,
+    conjuncts, conjuncts_in, part_at, readings, supplies, with_parts, Cite, Group,
+    HypothesisAt, KindLine, Library, PartAt, PlaceSystems, Proved, Want, Way,
 };
 pub use once::{
-    a_number_said_once, closed_nonzero, index_system, interval_system, introduction,
-    log_taken, nonzero_by_parts, nonzero_said_once, range_system, reason,
-    reason_within, root_taken, said_once, set_system, sum_said_once, within,
-    Introduced, OnceAsk, OnceReason, Shape,
+    a_number, closed_interval, closed_nonzero, index_system, interval_system,
+    introduction, log_taken, nonzero_by_parts, range_system, reason, reason_within,
+    reason_within_ranges, root_taken, said_once, set_system, stated_nonzero,
+    sum_said_once, system_member, within, Introduced, NonzeroHow, OnceAsk, OnceReason,
+    Shape,
 };
 pub use parts::{
     at_a_member, bound_in, claimed_member, finished, function_values, implied_by,

@@ -224,17 +224,19 @@ fn a_step_the_build_cannot_prove_is_a_gap() {
 /// An obtain takes its "there is" from the group of the cited record the
 /// checker found it in. No library record says one in a second group, so
 /// this one is planted: a first group that is `subset-self`, and a second
-/// that is `card-nonempty`, which a proof obtains from.
+/// that a set of a size above 0 has a member, `hashgt0elex`, which asks
+/// that X is a set and that its size is above 0, which a proof obtains
+/// from.
 #[test]
 fn an_obtain_from_a_records_second_group_builds() {
     const RECORD: &str = "
 mundane theorem subset-self-then-nonempty
   let X be a set                                                      (H1)
   then        X ⊆ X
-  let k ∈ ℕ₀                                                          (H2)
-  assume |X| = k + 1                                                  (H3)
+  assume |X| > 0                                                      (H2)
   then        there is a ∈ X
   metamath-proof ssid, hashgt0elex with V := X
+  metamath-hypotheses hashgt0elex: none, H2
   lean-proof  not yet implemented
 ";
     const PROOF: &str =
@@ -245,13 +247,13 @@ theorem an-obtain-from-a-second-group
   assume |A| = 1                                                      (H2)
   then there is a ∈ A
 
-1.  |A| = 0 + 1
+1.  |A| > 0
     calculation
-      |A| = 1         H2
-          = 0 + 1     arithmetic
+      |A| = 1     H2
+          > 0     arithmetic
 
 2.  a ∈ A
-    obtain a: mun:subset-self-then-nonempty X := A, k := 0, from 1
+    obtain a: mun:subset-self-then-nonempty X := A, from 1
 
 3.  There is a ∈ A.
     exhibit, from 2
@@ -298,8 +300,8 @@ fn cases() -> Vec<Case> {
             "name the wrong clause in a definition's metamath-proof",
             "proofs/wiedijk/triangle-inequality/abs-bounds",
             "corpus/stdlib/numbers.records",
-            "  metamath-proof absid, absnid\n",
-            "  metamath-proof absid, absid\n",
+            "  metamath-proof absid, absnid\n  metamath-hypotheses absid: H1, premise; absnid: H1, premise\n",
+            "  metamath-proof absid, absid\n  metamath-hypotheses absid: H1, premise\n",
             "the build cannot yet prove this, which the checker accepts: absid, which stdlib/numbers/abs names, does not give",
         )
         .at("proofs/wiedijk/triangle-inequality.proof", "2.6.  |x| = −x"),
@@ -310,20 +312,21 @@ fn cases() -> Vec<Case> {
             "leave out the lemma saying the supremum is least",
             "proofs/wiedijk/intermediate-value/intermediate-value",
             "corpus/stdlib/calculus.records",
-            "  metamath-proof suprcl, suprub, suprleub with c := sup S",
-            "  metamath-proof suprcl, suprub with c := sup S",
+            "  metamath-proof suprcl, suprub, suprleub with c := sup S\n  metamath-hypotheses suprleub: H1, H2, H3, premise; suprub: H1, H2, H3, premise\n",
+            "  metamath-proof suprcl, suprub with c := sup S\n  metamath-hypotheses suprub: H1, H2, H3, premise\n",
             "axi:stdlib/calculus/completeness's metamath-proof names suprcl, suprub, and none of them reaches what step 8 obtains",
         ),
         // A metamath-proof is where the claim lands, and a variable bound to
         // the wrong name makes it land somewhere else. That is reported, not
-        // assumed.
+        // assumed: with the size bound to the set, the lemma asks that the
+        // set is in ℕ₀, which the entry for H3 does not give.
         case(
             "bind a metamath-proof variable to the wrong name",
             "proofs/wiedijk/subsets/subsets-count",
             "corpus/stdlib/counting.records",
             "  metamath-proof hashdifsnp1 with V := X, N := a, Y := k",
             "  metamath-proof hashdifsnp1 with V := X, N := a, Y := X",
-            "hashdifsnp1, which stdlib/counting/card-remove names, does not give",
+            "hashdifsnp1 (hashdifsnp1) asks ( r e. _V /\\ s e. r /\\ r e. NN0 ), which",
         ),
         // A definition read with no pair for its subject is about the proof's
         // letter of the same name (`SYNTAX.md`). odd-square has an n, so

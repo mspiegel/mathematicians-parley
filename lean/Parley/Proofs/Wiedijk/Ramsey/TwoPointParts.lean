@@ -24,6 +24,7 @@ public import Mathlib.Tactic.TypeStar
 public import Parley.Items.Stdlib.Counting
 public import Parley.Items.Stdlib.Reasoning
 public import Parley.Items.Stdlib.Sets
+public import Parley.Stdlib.Counting.CardNonempty
 
 /-! Written from proofs/wiedijk/ramsey.proof by parley build lean. -/
 
@@ -53,7 +54,7 @@ theorem two_point_parts {α : Type*} [Nonempty α] (W : Set α) (v : α) (hH2 : 
     -- 5.2. mun:card-remove X := Y, a := v, k := 1, from C1, 5.1
     have s5_2 : ((Y \ ({v} : Set α)).ncard : ℤ) = 1 := by exact (Parley.Items.Stdlib.Counting.mun_card_remove (X := Y) (a := v) hC1 (k := (1 : ℤ)) (by norm_num) s5_1)
     -- 5.3. obtain w: mun:card-nonempty X := Y ∖ {v}, k := 0, from 5.2
-    obtain ⟨w, s5_3, _⟩ := (Parley.Items.Stdlib.Counting.mun_card_nonempty (X := Y \ ({v} : Set α)) (k := (0 : ℤ)) (by norm_num) (by simpa only [zero_add, Int.cast_zero] using s5_2))
+    obtain ⟨w, s5_3, _⟩ := (Parley.Stdlib.Counting.CardNonempty.card_nonempty (X := Y \ ({v} : Set α)) (k := (0 : ℤ)) (by norm_num) (by simpa only [zero_add, Int.cast_zero] using s5_2))
     -- 5.4. mun:remove-member u := w, a := v, from 5.3
     have s5_4a : w ∈ Y := by exact (((Parley.Items.Stdlib.Sets.mun_remove_member (Y := Y) (a := v) (u := w))).mp s5_3).1
     have s5_4b : ¬ w = v := by exact (((Parley.Items.Stdlib.Sets.mun_remove_member (Y := Y) (a := v) (u := w))).mp s5_3).2

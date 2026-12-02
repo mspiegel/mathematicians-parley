@@ -6,10 +6,10 @@ $( tests/elaborator/integral/integral-over-a-letter-in-use, elaborated from test
 $[ stdlib/definitions.mm $]
 
 ${
-  $d k m t x $.
-  $d A k m t x $.
-  $d B k m t x $.
-  $d C k m t x $.
+  $d j k m t x $.
+  $d A j k m t x $.
+  $d B j k m t x $.
+  $d C j k m t x $.
   tests.elaborator.integral.integral-over-a-letter-in-use $p |- ( ( ( A e. RR /\ B e. RR ) /\ C e. RR ) -> S_ [ A -> B ] x _d x = S_ [ A -> B ] t _d t ) $=
-    ( cr wcel wa vk cv vm cdit wceq wex cvv ditgex a1i elisset syl simpr id cbvditgv eqtrd eqeq1d mpbid ex exlimdv mpd ) CFGZDFGZHZEFGZHZIJZKCDKJZLZMZINZACDAJZLZBCDBJZLZMZUMUPOGZURVDUMKCDUOPQIUPORSUMUQVCIUMUQVCUMUQHZUNVBMVCVEUNUPVBUMUQTZUPVBMVEKBCDUOVAUOVAMUAUBQUCVEUNUTVBVEUNUPUTVFUPUTMVEKACDUOUSUOUSMUAUBQUCUDUEUFUGUH $.
+    ( cr wcel wa vk cv vm cdit wceq wex cvv ditgex a1i elisset syl simpr id cbvditgv eqtrd eqeq1d wb vj eqeq1i bitri bitrd mpbid ex exlimdv mpd ) CFGZDFGZHZEFGZHZIJZKCDKJZLZMZINZACDAJZLZBCDBJZLZMZURVAOGZVCVIURKCDUTPQIVAORSURVBVHIURVBVHURVBHZUSVGMZVHVJUSVAVGURVBTZVAVGMZVJKBCDUTVFUTVFMUAUBQUCVJVKVMVHVJUSVAVGVLUDVMVHUEVJVMUFCDUFJZLZVGMVHVAVOVGKUFCDUTVNUTVNMUAUBUGVOVEVGUFACDVNVDVNVDMUAUBUGUHQUIUJUKULUM $.
 $}

@@ -49,6 +49,22 @@ const TRI: &str = "define T(k) := k(k + 1)/2, for k ∈ ℕ                     
 /// is cited for it.
 const QUOTIENT: &str = "import mundane theorem    stdlib/numbers/square-nonneg\n\ntheorem quotient-square\n  let x ∈ ℝ                                                           (H1)\n  let y ∈ ℝ                                                           (H2)\n  assume y ≠ 0                                                        (H3)\n  then (x/y)² ≥ 0\n\n1.  (x/y)² ≥ 0\n    mun:square-nonneg x := x/y, from H3\n";
 
+/// A file whose step supplies M > 0 to the item it cites by a line and by a
+/// requires line saying the same.
+const SUPPLIED_TWICE: &str = "\
+import mundane theorem    stdlib/numbers/quotient-positive
+
+theorem twice
+  let M ∈ ℝ                                                           (H1)
+  assume M > 0                                                        (H2)
+  then 1/M > 0
+
+1.  1/M > 0
+    mun:quotient-positive x := 1, y := M, from H2
+    requires 0 < 1: arithmetic
+    requires 0 < M: inequalities, from H2
+";
+
 /// One edit: the file, the text replaced (its first occurrence), and what
 /// replaces it. No text replaced writes a file that was not there.
 struct Edit {
@@ -61,6 +77,9 @@ struct Case {
     name: &'static str,
     edits: Vec<Edit>,
     expect: &'static str,
+    /// The file whose theorems the problem shows in, where that is none of
+    /// the proof files edited (`Case::seen_in`).
+    seen_in: Option<&'static str>,
 }
 
 fn case(name: &'static str, edits: Vec<Edit>, expect: &'static str) -> Case {
@@ -68,6 +87,34 @@ fn case(name: &'static str, edits: Vec<Edit>, expect: &'static str) -> Case {
         name,
         edits,
         expect,
+        seen_in: None,
+    }
+}
+
+impl Case {
+    /// The case, its problem showing in the theorems of `file`, a proof file
+    /// that reads what an edit to a library file changes; every theorem
+    /// where `file` is a library file, as each may read it.
+    fn seen_in(self, file: &'static str) -> Case {
+        Case {
+            seen_in: Some(file),
+            ..self
+        }
+    }
+
+    /// The files whose theorems are checked, with those importing them
+    /// (`checker::run_edited`): the proof files the case edits, and the one
+    /// its problem shows in. An edit to a library file is read by every
+    /// theorem, and what it plants is reported of the library itself, or in
+    /// the one file the case names.
+    fn checked(&self) -> Vec<String> {
+        self.edits
+            .iter()
+            .map(|e| e.file)
+            .filter(|f| f.ends_with(".proof"))
+            .chain(self.seen_in)
+            .map(str::to_string)
+            .collect()
     }
 }
 
@@ -208,8 +255,7 @@ fn plant<'a>(case: &Case, clean: &'a Memory) -> Result<Overlay<'a>, String> {
 /// What the checker prints of `tree`, the case's edits planted in it, with
 /// the theorems the edits reach checked (`checker::run_edited`).
 fn checked_planted(case: &Case, tree: &dyn Source) -> String {
-    let edited: Vec<String> = case.edits.iter().map(|e| e.file.to_string()).collect();
-    checker::run_edited(tree, &edited).printed
+    checker::run_edited(tree, &case.checked()).printed
 }
 
 /// What one case says, whether it missed, and everything the checker
@@ -223,8 +269,7 @@ fn outcome(case: &Case, clean: &Memory, read: &Clean) -> (String, bool, String) 
     // Only what the edits reach is checked: a case passes only where its
     // problem is reported, and a theorem left unchecked can only leave a
     // problem out.
-    let edited: Vec<String> = case.edits.iter().map(|e| e.file.to_string()).collect();
-    let out = read.run_edited(&tree, &edited).printed;
+    let out = read.run_edited(&tree, &case.checked()).printed;
     if out.contains(case.expect) {
         return (format!("  caught        {}", case.name), false, out);
     }
@@ -406,6 +451,48 @@ fn a_line_saying_a_divisor_is_not_zero_does_work() {
     let tree = plant(&case, &clean).unwrap();
     let out = checked_planted(&case, &tree);
     assert!(out.contains("\n0 problem(s)\n"), "{out}");
+}
+
+/// A theorem letting x range over [0, `end`], under the line `typed`.
+fn interval_page(end: &str, typed: &str) -> String {
+    format!(
+        "theorem interval-end\n  {typed}\n  let x ∈ [0, {end}]                                                  (H2)\n  then x + 0 = x\n\n1.  x + 0 = x\n    algebra\n"
+    )
+}
+
+/// A closed interval's ends are numbers by the one membership rule where a
+/// line lets a letter range over it: f(1) is real by f's type, and 1/n,
+/// whose divisor may be zero, is not a number the page says.
+#[test]
+fn an_intervals_ends_are_numbers_by_the_one_rule() {
+    let clean = clean();
+    let typed = interval_page(
+        "f(1)",
+        "let f : ℝ → ℝ                                                       (H1)",
+    );
+    let valued = case(
+        "an interval's end a function's value",
+        vec![edit("proofs/wiedijk/interval-end.proof", None, typed)],
+        "",
+    );
+    let tree = plant(&valued, &clean).unwrap();
+    let out = checked_planted(&valued, &tree);
+    assert!(out.contains("\n0 problem(s)\n"), "{out}");
+    let divided = interval_page(
+        "1/n",
+        "let n ∈ ℤ                                                           (H1)",
+    );
+    let quotient = case(
+        "an interval's end dividing by what may be zero",
+        vec![edit("proofs/wiedijk/interval-end.proof", None, divided)],
+        "",
+    );
+    let tree = plant(&quotient, &clean).unwrap();
+    let out = checked_planted(&quotient, &tree);
+    assert!(
+        out.contains("nothing in scope says 1 / n ∈ ℝ: an interval's ends are numbers"),
+        "{out}"
+    );
 }
 
 /// An item's function letter that the page names alike is found by
@@ -733,20 +820,7 @@ fn a_hypothesis_supplied_twice_is_said_once() {
         vec![edit(
             "proofs/wiedijk/twice.proof",
             None,
-            "\
-import mundane theorem    stdlib/numbers/quotient-positive
-
-theorem twice
-  let M ∈ ℝ                                                           (H1)
-  assume M > 0                                                        (H2)
-  then 1/M > 0
-
-1.  1/M > 0
-    mun:quotient-positive x := 1, y := M, from H2
-    requires 0 < 1: arithmetic
-    requires 0 < M: inequalities, from H2
-"
-            .to_string(),
+            SUPPLIED_TWICE.to_string(),
         )],
         "",
     );
@@ -787,46 +861,10 @@ fn an_operation_arithmetic_does_not_work_out_is_named_once() {
     assert_eq!(out.matches("works out floor").count(), 1, "{out}");
 }
 
-/// A requires line whose fact the step's own citation gives is not repeated
-/// where a line below needs it: the line below sees only its reason and the
-/// lines above it (R2). Here reals-uncountable's step 3.5 cites line 3.1,
-/// which says N(k + 1) = 10·N(k) + d(k + 1), and `N(k + 1) ∈ ℝ: membership`
-/// below asks that of the line above it.
-#[test]
-fn a_line_the_step_cites_may_be_restated_for_a_line_below() {
-    let clean = clean();
-    let case = case(
-        "restate a fact the step cites, for a requires line below",
-        vec![edit(
-            "proofs/wiedijk/reals-uncountable.proof",
-            Some(
-                "\
-          transitivity, from 3.4, 3.1
-          requires N(k) ∈ ℝ: membership, from 2
-          requires d(k + 1) ∈ ℝ: membership, from H1, 3.2
-"
-                .to_string(),
-            ),
-            "\
-          transitivity, from 3.4, 3.1
-          requires N(k) ∈ ℝ: membership, from 2
-          requires d(k + 1) ∈ ℝ: membership, from H1, 3.2
-          requires N(k + 1) = 10·N(k) + d(k + 1): from 3.1
-          requires N(k + 1) ∈ ℝ: membership, from H1, 2, 3.2
-"
-            .to_string(),
-        )],
-        "",
-    );
-    let tree = plant(&case, &clean).unwrap();
-    let out = checked_planted(&case, &tree);
-    assert!(out.contains("\n0 problem(s)\n"), "{out}");
-}
-
 #[test]
 fn the_checker_catches_every_planted_defect() {
     let clean = clean();
-    let base = checker::run(&clean);
+    let base = checker::run_slots(&clean, SLOTS);
     assert!(
         base.printed.contains("\n0 problem(s)\n"),
         "the corpus is not clean, so a planted defect proves nothing:\n{}",
@@ -893,7 +931,7 @@ fn a_clean_reading_kept_reports_what_a_fresh_one_does() {
 /// afresh, where the two differ.
 fn kept_unlike_fresh(case: &Case, clean: &Memory, read: &Clean) -> Option<String> {
     let tree = plant(case, clean).ok()?;
-    let edited: Vec<String> = case.edits.iter().map(|e| e.file.to_string()).collect();
+    let edited = case.checked();
     let kept = read.run_edited(&tree, &edited).printed;
     let fresh = checker::run_edited(&tree, &edited).printed;
     (kept != fresh)

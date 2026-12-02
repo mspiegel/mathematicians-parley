@@ -2,12 +2,16 @@
 
 use indexmap::IndexMap;
 
-use crate::corpus::{Head, Step};
+use crate::checker::record::StatedAt;
+use crate::corpus::{Head, Method, Step};
 use crate::formula::grammar::Grammar;
 use crate::formula::notation_id::NotationId;
 use crate::formula::symbol::Symbol;
 use crate::formula::{page, Node, Sort, Sorts, Whole};
-use crate::matching::{standard, substitute_apart_by, Binding};
+use std::rc::Rc;
+
+use crate::matching::{standard, substitute_apart_by, Binding, Unfolds};
+use crate::methods::membership::Shown;
 use crate::notations::{
     FOR_ALL, FOR_ALL_PART, FUNCTION_TYPE, IN, INTEGER_RANGE, MEMBERSHIP,
     NUMBER_SYSTEMS, PROPERTY_OF, SUBSET_OF,
@@ -17,7 +21,7 @@ use crate::rules;
 use crate::sorts::{types_a_function, Env, TYPING};
 
 use super::conclude::taken;
-use super::library::{with_parts, Library};
+use super::library::{with_parts, Cite, Library};
 use crate::matching;
 
 /// A claim "for all k ∈ X, P" read at a member: the membership k ∈ X, which
@@ -36,6 +40,12 @@ pub fn at_a_member(
         return None;
     };
     let just = &step.just;
+    // `membership`, `algebra` and `inequalities` each prove one fact, so a
+    // "for all" they claim is proved at a member.
+    let one_fact = [Method::Membership, Method::Algebra, Method::Inequalities];
+    if one_fact.iter().any(|m| just.head.is(*m)) {
+        return claimed_member(claim, library.env.g);
+    }
     // A define says what its name is equal to, never a "for all", so a
     // step citing one for a "for all" is read at a member.
     if just.head != Head::Define {
@@ -133,7 +143,8 @@ pub fn typed_seed(parts: &mut Parts, name: &str, ours: &[Node], library: &Librar
 pub fn stood_for(parts: &Parts, name: &str, library: &Library) -> Binding {
     let mut stands = parts.seed.clone();
     if let Some(groups) = &library.groups(name) {
-        let taken = taken(groups, &parts.claims, &parts.facts, &parts.seed, library);
+        let cite = parts.cite(library);
+        let taken = taken(groups, &parts.claims, &parts.facts, &parts.seed, &cite);
         if let Built(t) = taken {
             for (letter, value) in t.binding {
                 stands.entry(letter).or_insert(value);
@@ -152,6 +163,20 @@ pub struct Parts {
     /// The memberships the said-once walk adds to `facts`, each with why
     /// the walk gives it (`once::said_once`).
     pub said_once: Vec<SaidOnceFact>,
+    /// The defines the citation cites, where its parts keep them by name
+    /// and a match reads one out where the item asks for what it names
+    /// (`matching::Reading`).
+    pub unfolds: Option<Rc<Unfolds>>,
+}
+
+impl Parts {
+    /// The library as this citation reads it, with its defines (`Cite`).
+    pub fn cite<'l, 'a>(&'l self, library: &'l Library<'a>) -> Cite<'l, 'a> {
+        Cite {
+            library,
+            unfolds: self.unfolds.as_deref(),
+        }
+    }
 }
 
 /// A membership no line states that the page says once, `k + 1 ∈ ℕ₀` of a
@@ -161,6 +186,15 @@ pub struct SaidOnceFact {
     /// The membership, in the standard order.
     pub fact: Node,
     pub reason: super::once::OnceReason,
+    /// Each part the walk took from a line (`OnceReason::Stated`), with the
+    /// system the line puts it in, in the order the walk took them; where
+    /// each stands is the checker's to record (`Suppliers::with_places`),
+    /// and `Unstated` as the walk makes it.
+    pub stated: Vec<StatedAt>,
+    /// How the one membership rule derives the fact
+    /// (`methods::membership::shown`), each of `stated` a part it took as
+    /// it stands, with how that part is shown.
+    pub shown: Shown,
 }
 
 /// The parts of a citation from the facts as read: each with its parts, what
@@ -202,6 +236,7 @@ pub fn finished(
         claims,
         seed,
         said_once: Vec::new(),
+        unfolds: None,
     }
 }
 
@@ -559,6 +594,10 @@ pub enum Implication {
     /// A bound of a range, `a ≤ x` or `x ≤ b` of `x ∈ {a, …, b}`, by the
     /// lemma (`rules::RANGE_BOUNDS`).
     RangeBound { lemma: &'static str },
+    /// The number system a range puts its member in, `x ∈ ℕ₀` of `x ∈ {0,
+    /// …, b}`: ℕ from 1, ℕ₀ from 0 and ℤ from anywhere, by the row's lemma
+    /// (`rules::RANGE_WITHIN`).
+    RangeSystem { lemma: &'static str },
     /// A membership of a wider number system, `x ∈ ℝ` of `x ∈ ℤ`.
     WiderSystem,
     /// What a membership of a number system says of its term, `x > 0` of
@@ -593,6 +632,19 @@ fn function_type_of(fact: &Node, g: &Grammar) -> Option<(Node, &'static str)> {
     Some((node, lemma))
 }
 
+/// `term ∈ S`, S the number system the page writes `sign`: a membership is
+/// `x ∈ S` with the number system at S, read as the system that fills it
+/// whatever the page's S is.
+fn membership_in(term: &Node, sign: &'static str, env: Env, sorts: &Sorts) -> Node {
+    let mut local = sorts.clone();
+    local.insert("x".into(), Sort::of("number"));
+    let set = template(sign, env, &local);
+    let mut systems = local.clone();
+    systems.insert("S".into(), set.sort.clone());
+    let put = Binding::from([(Symbol::of("x"), term.clone()), (Symbol::of("S"), set)]);
+    substitute_apart_by(&template("x ∈ S", env, &systems), &put, &env.g.binders())
+}
+
 /// `implied_facts`, each with the rule that gives it.
 pub fn implied_by(fact: &Node, env: Env, sorts: &Sorts) -> Vec<(Node, Implication)> {
     if let Some((typed, lemma)) = function_type_of(fact, env.g) {
@@ -623,10 +675,23 @@ pub fn implied_by(fact: &Node, env: Env, sorts: &Sorts) -> Vec<(Node, Implicatio
         && both
         && fact.children[1].notation() == INTEGER_RANGE
     {
-        return range_bounds(fact, env, sorts)
+        let mut said: Vec<(Node, Implication)> = range_bounds(fact, env, sorts)
             .into_iter()
             .map(|(bound, lemma)| (bound, Implication::RangeBound { lemma }))
             .collect();
+        // The least system the range lies in, and every one holding it, as
+        // a line saying that system says them (`WiderSystem`).
+        if let Some(row) = super::once::range_row(&fact.children[1]) {
+            let least = rules::System::of_label(row.system);
+            for (sign, label) in rules::SYSTEM_OF {
+                let wider = rules::System::of_label(label);
+                if wider.is_some() && rules::System::maybe_within(least, wider) {
+                    let member = membership_in(&fact.children[0], sign, env, sorts);
+                    said.push((member, Implication::RangeSystem { lemma: row.lemma }));
+                }
+            }
+        }
+        return said;
     }
     if fact.notation() != MEMBERSHIP
         || !both
@@ -639,8 +704,7 @@ pub fn implied_by(fact: &Node, env: Env, sorts: &Sorts) -> Vec<(Node, Implicatio
     let mut local = sorts.clone();
     local.insert("x".into(), Sort::of("number"));
     let binders = env.g.binders();
-    // Each says one thing of x, `x ∈ ℝ` or `x ≥ 0`: a membership is `x ∈ S`
-    // with the number system at S.
+    // Each says one thing of x, `x ∈ ℝ` or `x ≥ 0`.
     let mut said: Vec<(Node, Implication)> = rules::SYSTEM_OF
         .iter()
         .filter(|(_, big)| {
@@ -648,18 +712,10 @@ pub fn implied_by(fact: &Node, env: Env, sorts: &Sorts) -> Vec<(Node, Implicatio
             big.is_some() && big != system && rules::System::maybe_within(system, big)
         })
         .map(|(sign, _)| {
-            // S is read as the number system that fills it, whatever the
-            // page's S is.
-            let set = template(sign, env, &local);
-            let mut systems = local.clone();
-            systems.insert("S".into(), set.sort.clone());
-            let put = Binding::from([
-                (Symbol::of("x"), term.clone()),
-                (Symbol::of("S"), set),
-            ]);
-            let wider =
-                substitute_apart_by(&template("x ∈ S", env, &systems), &put, &binders);
-            (wider, Implication::WiderSystem)
+            (
+                membership_in(&term, sign, env, sorts),
+                Implication::WiderSystem,
+            )
         })
         .collect();
     let put = Binding::from([(Symbol::of("x"), term)]);

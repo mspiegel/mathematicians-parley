@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.stdlib.trigonometry.cos-nonneg $p |- ( A e. ( -u ( _pi / 2 ) [,] ( _pi / 2 ) ) -> 0 <_ ( cos ` A ) ) $=
-    ( cosq14ge0 ) AB $.
+    ( cpi c2 cdiv co cneg cicc wcel cc0 ccos cfv cle wbr id cosq14ge0 syl ) ABCDEZFZQGEZHZTIAJKLMTNAOP $.
 $}

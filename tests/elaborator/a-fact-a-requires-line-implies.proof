@@ -1,0 +1,18 @@
+import mundane theorem    stdlib/numbers/square-equal
+
+theorem a-fact-a-requires-line-implies
+  note        The last requires line is shown from the one above it, which
+              puts m·n in ℕ and so above 0: the order step uses what that
+              line implies, which no line writes.
+  let m ∈ ℕ                                                           (H1)
+  let n ∈ ℕ                                                           (H2)
+  let w ∈ ℝ                                                           (H3)
+  assume w ≥ 0                                                        (H4)
+  assume w² = (m·n)²                                                  (H5)
+  then w = m·n
+
+1.  w = m·n
+    mun:square-equal x := w, y := m·n, from H5
+    requires w ≥ 0: inequalities, from H4
+    requires m·n ∈ ℕ: membership
+    requires m·n ≥ 0: inequalities

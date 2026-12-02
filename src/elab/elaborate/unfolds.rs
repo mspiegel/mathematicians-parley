@@ -1,13 +1,66 @@
 //! Unfolding definitions and hypotheses.
 
+use std::slice;
+
+use super::running::Folded;
 use super::*;
-use crate::checker::record::Supplied;
-use crate::citing::HypothesisAt;
+use crate::checker::record::{
+    First, HeldByLines, InDomain, ObtainedPart, Pointwise, Shown, ShownPart,
+    SubsetLine, Supplied, Unfolded,
+};
+use crate::citing::{HypothesisAt, Implication};
 use crate::corpus::records::LemmaReading;
-use crate::elab::provenance::rests_on_only;
+use crate::elab::calculators::{RecordedTerms, TermsBy};
+use crate::elab::cited::Subset;
+use crate::elab::matcher::{Held, ItemFact, Reads, RecordedHypotheses};
+use crate::elab::provenance::MEMBERSHIP as SAID_ONCE;
 use crate::elab::tables::Row;
-use crate::matching::{standard, Meeting, Tree};
+use crate::formula::{page, Sort};
+use crate::matching::{standard, substitute_apart_by, Meeting, Tree};
 use crate::notations::{FOR_ALL, PROPERTY_OF};
+use crate::rules::System;
+
+/// A rule as a map (`Elaborator::rule_map`): the map, and its letter,
+/// domain and term as the kernel spells them.
+pub(in crate::elab) struct RuleMap {
+    pub map: Rpn,
+    pub letter: Term,
+    pub domain: Term,
+    pub body: Term,
+}
+
+/// A rule's letter fixed in its domain (`Elaborator::rule_letter_within`): the
+/// letter, the domain, and the scope that fixes the one in the other.
+#[derive(Clone, Copy)]
+pub(in crate::elab) struct LetterAt<'a> {
+    pub letter: &'a Rpn,
+    pub set: &'a Rpn,
+    pub inner: &'a Rpn,
+}
+
+/// A cited function's type whose function is a rule, as set.mm asks it
+/// both ways (`Elaborator::derived_membership_of_rule`).
+pub(in crate::elab) struct RuleTyped {
+    /// A. x e. D e e. S: the rule's term at every point of the domain.
+    pub each: Rpn,
+    /// Its proof under the scope.
+    pub every: Proof,
+    /// ( x e. D |-> e ) : D --> S: the rule as a map.
+    pub map_type: Rpn,
+    /// Its proof under the scope.
+    pub typed: Proof,
+}
+
+/// One part of a definition's right side as the page reads it, shown as
+/// the checker recorded it (`unfolded_proof`).
+struct ShownPiece {
+    term: Rpn,
+    proof: Proof,
+    /// For a fact a line supplies, its record (`Unfolded::Fact`), from which
+    /// it is shown at the lemma's place in the lemma's letters
+    /// (`assembled`). None for a "there is" shown at its witness.
+    record: Option<Supplied>,
+}
 
 /// What the checker recorded as supplying a fact (`Supplied`), with the
 /// values its hypothesis is read at: the citation's (`binding_with_written`)
@@ -43,9 +96,9 @@ impl<'a> Elaborator<'a> {
     /// carried from the hypothesis as it is held. Where the theorem is
     /// stated over a define, the hypothesis is held written out, as the
     /// statement says it, while the steps speak of the name (`ELABORATION.md`,
-    /// a definition from outside the theorem); `same` carries one to the
-    /// other, reading the name as its rule where the facts put each argument
-    /// in the define's domain. The step reads the defines the hypothesis
+    /// a definition from outside the theorem); `written_out_alike` carries
+    /// one to the other, reading the name as its rule where the facts put
+    /// each argument in the define's domain. The step reads the defines the hypothesis
     /// names without citing them, as a step citing a theorem stated over them
     /// does (`sorts::stated_over`), and rests on them so (`named`). A decline
     /// where the two are one term, the line says several sentences, or the
@@ -57,7 +110,6 @@ impl<'a> Elaborator<'a> {
         held: &Proof,
         scope: &Rpn,
         facts: &Facts,
-        step: &Step,
     ) -> Checked<Route<Line>> {
         let (Some(line), Some(as_held)) =
             (lines.get(label), self.line_written(label, lines))
@@ -87,12 +139,15 @@ impl<'a> Elaborator<'a> {
             allowed.extend(over);
         }
         let offered = self.in_hand(&offered);
-        let alike = self.same(
+        // The statement means its defines written out
+        // (`CheckedTheorem::statement_definitions`), so the two differ only
+        // where the hypothesis reads one at its argument.
+        let alike = self.written_out_read(
             &self.to_term(&as_held.claim),
             &self.to_term(&named),
+            Reads::Statement,
             scope,
             &offered,
-            Some(step),
         );
         self.resting = kept;
         let alike = take!(alike?);
@@ -218,7 +273,6 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
         lines: &Lines,
     ) -> Checked<Route<Proof>> {
-        let refs = &step.just.refs;
         // A claim the lemma's left side fits only as the standard form reads
         // it is reached at the lemma's own instance and carried by `same`.
         let mut whole = self.statement(lemma);
@@ -240,27 +294,42 @@ impl<'a> Elaborator<'a> {
                 self.one_equivalent(lemma, step, &instance, scope, facts, lines)?
             );
             let held = self.known_implied(Some(step), scope, facts)?;
-            let alike = take!(self.same_through_names(
+            // The claim names the defines the lemma's instance has written
+            // out, as the checker read the reason (`defines_read`).
+            let alike = take!(self.written_out_read(
                 &self.to_term(&instance),
                 &self.to_term(term),
+                Reads::Reason { side: Tree::Second },
                 scope,
                 &held,
-                None,
             )?);
             return Ok(Built(
                 pf!(self.b; scope, instance, term, made, alike, "mpbid"),
             ));
         }
-        // What a lemma's right side says beyond what its left fixes can only
-        // come from the lines the step cites, in the order it writes them.
-        let said: Vec<Rpn> = refs
-            .iter()
-            .filter_map(|r| self.line_written(r, lines).map(|l| l.claim))
-            .collect();
-        let mut hint = said.first().cloned();
-        for extra in said.iter().skip(1) {
-            hint = Some(t!(hint.unwrap(), extra, "wa"));
+        // What a lemma's right side says beyond what its left fixes comes
+        // from the facts the checker read the folding from, each as its line
+        // states it where the record places it (`Cited::firsts`).
+        let firsts: Vec<First> = self
+            .citation_read(step)
+            .map(|c| c.firsts.iter().flatten().cloned().collect())
+            .unwrap_or_default();
+        let mut said: Option<Rpn> = None;
+        for first in &firsts {
+            let SuppliedBy::Line(at) = &first.by else {
+                continue;
+            };
+            if let Some((fact, _)) = self.line_fact(at, scope, facts, lines)? {
+                said = Some(match said {
+                    None => fact,
+                    Some(before) => t!(before, fact, "wa"),
+                });
+            }
         }
+        let identities = firsts
+            .iter()
+            .any(|f| f.meeting.as_ref().is_some_and(|m| !m.identities.is_empty()));
+        let hint = said.map(|facts| Folded { facts, identities });
         // The right side is what the step supplies, and not whatever the
         // scope would give; and what the lemma asks is asked of the same,
         // its requires lines included, as where a definition unfolds.
@@ -276,24 +345,303 @@ impl<'a> Elaborator<'a> {
             &known,
             hint.as_ref()
         )?);
-        // The right side is settled as the checker reads the lines that
-        // answer it, with identity elements dropped (`settle_or_bare`).
-        let under = take!(self.settle_or_bare(
-            &self.to_term(&right),
-            scope,
-            &known,
-            Some(step),
-            Some(lines)
-        )?);
+        // The right side's parts as the page reads them, each shown as the
+        // checker recorded it shown (`Cited::unfolded`), put together in the
+        // lemma's grouping and spelling of them.
+        let pieces = take!(self.unfolded_proof(step, scope, &known)?);
+        let mut next = 0;
+        let assembled =
+            self.assembled(step, &right, &pieces, &mut next, scope, &known)?;
+        let Some(under) = assembled.filter(|_| next == pieces.len()) else {
+            return Ok(self.no(
+                "the parts the checker recorded do not make the lemma's {}",
+                &[&right],
+            ));
+        };
         Ok(Built(
             pf!(self.b; scope, term, right, under, says, "mpbird"),
         ))
     }
 
+    /// The parts of the right side of the definition a step folds, as the
+    /// page reads it at the citation's values and the checker took it apart
+    /// (`citing::conjuncts`), in order, each with its proof, shown as the
+    /// checker recorded it (`Cited::unfolded`): a fact from what supplies
+    /// it, a "there is" at the witness it was unfolded at
+    /// (`unfolded_witness`).
+    fn unfolded_proof(
+        &mut self,
+        step: &Step,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Vec<ShownPiece>>> {
+        let Some(cited) = self.citation_read(step).cloned() else {
+            return Err(self.unreached(
+                step.line,
+                "the checker recorded no reading of this citation",
+            ));
+        };
+        let unfolded = cited
+            .unfolded
+            .iter()
+            .enumerate()
+            .find_map(|(k, u)| u.as_ref().map(|parts| (k, parts.clone())));
+        let Some((k, parts)) = unfolded else {
+            return Err(self.unreached(
+                step.line,
+                "the checker recorded no unfolding of the right side",
+            ));
+        };
+        // The right side's parts as the checker took it apart: its tree at
+        // the citation's values, split as `citing::conjuncts` splits it.
+        let sentence = cited.concluded[k].sentence;
+        let read = self.reading_node(step, &cited, sentence, citing::Way::AsWritten)?;
+        let [_, right] = read.children.as_slice() else {
+            return Err(self.unreached(
+                step.line,
+                "the checker read backwards a sentence that is no ↔",
+            ));
+        };
+        let library = self.item_library();
+        let binding: NodeBinding = cited.binding_with_written().into_iter().collect();
+        let right = filled(right, &binding, &library.ctx);
+        let mut asked = Vec::new();
+        for piece in citing::conjuncts(&right, &library) {
+            let read = self.read_apart(step, &piece)?;
+            asked.push(self.rpn(&read));
+        }
+        if asked.len() != parts.len() {
+            return Err(self.unreached(
+                step.line,
+                "the checker recorded another number of parts than the right side joins",
+            ));
+        }
+        // A fact is met as the record says its supplier met it, and read at
+        // no item's values: the right side is the citation's already.
+        let values = NodeBinding::new();
+        let mut shown = Vec::new();
+        for (part, piece) in parts.iter().zip(&asked) {
+            let mut record = None;
+            let proof = match part {
+                Unfolded::Fact { fact, by, meeting } => {
+                    let supplied = Supplied {
+                        want: fact.clone(),
+                        by: by.clone(),
+                        at: None,
+                        meeting: meeting.as_deref().cloned(),
+                        met_trees: None,
+                        narrowed: None,
+                        witnesses: Vec::new(),
+                    };
+                    record = Some(supplied.clone());
+                    // Read apart from the step's names, as a hypothesis is
+                    // (`recorded_hypotheses`), so that its bound letter is
+                    // spelt with a variable no name holds.
+                    let read = self.read_apart(step, fact)?;
+                    let wanted = self.rpn(&read);
+                    let recorded = RecordedSupply {
+                        supplied: &supplied,
+                        values: &values,
+                    };
+                    let Some(p) = self.supplied_proof(
+                        step,
+                        by,
+                        Some(recorded),
+                        &wanted,
+                        scope,
+                        facts,
+                    )?
+                    else {
+                        return Ok(self.no(
+                            "what the checker recorded as supplying {} does not give it",
+                            &[&wanted],
+                        ));
+                    };
+                    if wanted == *piece {
+                        p
+                    } else {
+                        let carried = self
+                            .carried_to(step, &wanted, &p, piece, None, scope, facts)?;
+                        let Some(c) = carried else {
+                            return Ok(self.no(
+                                "the recorded fact {} does not carry to {}",
+                                &[&wanted, piece],
+                            ));
+                        };
+                        c
+                    }
+                }
+                Unfolded::Witness { .. } => take!(self.unfolded_witness(
+                    step,
+                    slice::from_ref(part),
+                    &self.to_term(piece),
+                    false,
+                    scope,
+                    facts,
+                )?),
+            };
+            shown.push(ShownPiece {
+                term: piece.clone(),
+                proof,
+                record,
+            });
+        }
+        Ok(Built(shown))
+    }
+
+    /// ( scope -> target ) for the lemma's right side, built in its own
+    /// grouping of "and"s (`jca`, `3jca`) from `pieces`, the parts the
+    /// checker took the page's right side apart into, in order from
+    /// `next`: each place a piece fills taken as it stands where the lemma
+    /// spells it alike; where it spells it otherwise, one whose line leaves
+    /// an identity element out, as the lemma then does, shown at the
+    /// lemma's place from its supplier as the record says the two met, and
+    /// any other carried by `same`. None where the pieces do not fill it.
+    #[allow(clippy::too_many_arguments)]
+    fn assembled(
+        &mut self,
+        step: &Step,
+        target: &Rpn,
+        pieces: &[ShownPiece],
+        next: &mut usize,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        if let Some(piece) = pieces.get(*next).filter(|p| p.term == *target) {
+            *next += 1;
+            return Ok(Some(piece.proof.clone()));
+        }
+        let node = self.to_term(target);
+        match (node.label(), node.children()) {
+            (Some("wa"), [left, right]) => {
+                let (left, right) = (self.rpn(left), self.rpn(right));
+                let Some(l) =
+                    self.assembled(step, &left, pieces, next, scope, facts)?
+                else {
+                    return Ok(None);
+                };
+                let Some(r) =
+                    self.assembled(step, &right, pieces, next, scope, facts)?
+                else {
+                    return Ok(None);
+                };
+                Ok(Some(pf!(self.b; scope, left, right, l, r, "jca")))
+            }
+            (Some("w3a"), [a, b, c]) => {
+                let (a, b, c) = (self.rpn(a), self.rpn(b), self.rpn(c));
+                let mut made = Vec::new();
+                for one in [&a, &b, &c] {
+                    let Some(p) =
+                        self.assembled(step, one, pieces, next, scope, facts)?
+                    else {
+                        return Ok(None);
+                    };
+                    made.push(p);
+                }
+                Ok(Some(self.b.ap(
+                    "3jca",
+                    &binds! {"ph" => scope, "ps" => &a, "ch" => &b, "th" => &c},
+                    &[&made[0], &made[1], &made[2]],
+                )))
+            }
+            _ => {
+                let Some(piece) = pieces.get(*next) else {
+                    return Ok(None);
+                };
+                *next += 1;
+                let (term, proof) = (piece.term.clone(), piece.proof.clone());
+                // A fact a line supplies is shown at the lemma's place from
+                // the line, in the letters the lemma took from it, as the
+                // record says the two met: the identity elements the line
+                // leaves out put back where the place keeps them, |a(n) − 0|
+                // for |a(n)|, and left out where it leaves them out too.
+                let keeps = self.rpn(&self.without_identities(&node)) != *target;
+                if let Some(record) = &piece.record {
+                    let supplied = match keeps {
+                        true => record.clone(),
+                        false => Supplied {
+                            meeting: record.meeting.as_ref().map(|m| Meeting {
+                                identities: Vec::new(),
+                                ..m.clone()
+                            }),
+                            ..record.clone()
+                        },
+                    };
+                    let values = NodeBinding::new();
+                    let recorded = RecordedSupply {
+                        supplied: &supplied,
+                        values: &values,
+                    };
+                    let given = self.supplied_proof(
+                        step,
+                        &supplied.by,
+                        Some(recorded),
+                        target,
+                        scope,
+                        facts,
+                    )?;
+                    if given.is_some() {
+                        return Ok(given);
+                    }
+                    // The line's fact as the page writes it, spelt as set.mm
+                    // writes the lemma, as the item's record says
+                    // (`metamath-reads`).
+                    let spelt = self
+                        .citation_read(step)
+                        .cloned()
+                        .map(|c| self.lemma_reading(&c))
+                        .unwrap_or_default();
+                    let lines = self.lines.clone();
+                    let Some((said, shown)) =
+                        self.recorded_fact(&supplied.by, scope, facts, &lines)?
+                    else {
+                        return Ok(None);
+                    };
+                    let Some((at, proof)) =
+                        self.spelt_back(&said, shown, target, spelt, scope, facts)?
+                    else {
+                        return Ok(None);
+                    };
+                    // Left over its own letters, renamed to the lemma's.
+                    return self.written_out_carried(&at, proof, target, scope, facts);
+                }
+                // Spelt as set.mm writes the lemma, as the item's record says
+                // (`metamath-reads`).
+                let spelt = self
+                    .citation_read(step)
+                    .cloned()
+                    .map(|c| self.lemma_reading(&c))
+                    .unwrap_or_default();
+                let (term, proof) = match self.spelt_back(
+                    &term,
+                    proof.clone(),
+                    target,
+                    spelt,
+                    scope,
+                    facts,
+                )? {
+                    Some(back) => back,
+                    None => (term, proof),
+                };
+                if term == *target {
+                    return Ok(Some(proof));
+                }
+                let across =
+                    self.written_out_alike(&self.to_term(&term), &node, scope, facts)?;
+                Ok(match across {
+                    Built(across) => {
+                        Some(pf!(self.b; scope, term, target, proof, across, "mpbid"))
+                    }
+                    Declined(_) => None,
+                })
+            }
+        }
+    }
+
     /// How the cited item's definition is written in its lemma, as its
     /// record says (`metamath-reads`): a definition says one sentence. As
     /// stated where the record says nothing.
-    fn lemma_reading(&self, cited: &Cited) -> LemmaReading {
+    pub(in crate::elab) fn lemma_reading(&self, cited: &Cited) -> LemmaReading {
         let Some(Item::Record(record)) = self.items.get(&cited.item) else {
             return LemmaReading::default();
         };
@@ -330,7 +678,10 @@ impl<'a> Elaborator<'a> {
                 "the checker recorded no reading of this citation",
             ));
         };
-        let Some(first) = cited.firsts.first() else {
+        let Some(First {
+            by: first, meeting, ..
+        }) = cited.firsts.first().and_then(|reading| reading.first())
+        else {
             return Err(self.unreached(
                 step.line,
                 "the checker recorded nothing the definition is unfolded from",
@@ -354,22 +705,32 @@ impl<'a> Elaborator<'a> {
                 "the fact the checker recorded the definition as unfolded from is not in hand",
             ));
         };
-        let written = self.to_term(&said);
-        // The line met the definition's side with the defines the step
-        // cites read out where the record says so (`Meeting::defines_read`);
-        // the member a claim's "for all" gives is read as the claim is,
-        // through them.
-        let defines_read = match first {
-            SuppliedBy::Bound { .. } => true,
-            _ => cited
-                .firsts_meetings
-                .first()
-                .and_then(Option::as_ref)
-                .is_some_and(|m| m.defines_read),
-        };
-        let read = match defines_read {
-            true => self.read_out(&written),
-            false => written,
+        // The line met the definition's side with each define the record
+        // places read out there (`Meeting::unfolded`); the member a claim's
+        // "for all" gives is read as the claim is, through them.
+        let met = meeting.as_ref();
+        let read = match (first, met) {
+            (SuppliedBy::Bound { .. }, _) => {
+                let written = self.to_term(&said);
+                self.read_out(&written)
+            }
+            (SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at), Some(met))
+                if !met.unfolded.is_empty() =>
+            {
+                let ctx = &self.item_library().ctx;
+                let Some(node) =
+                    met.with_unfolded(&standard(&at.written, ctx), Tree::Second)
+                else {
+                    return Err(self.unreached(
+                        step.line,
+                        "the checker placed a define read out where the line has none",
+                    ));
+                };
+                // A letter the define's body binds that a name of the
+                // proof holds is read apart from it (`read_apart`).
+                self.read_apart(step, &node)?
+            }
+            _ => self.to_term(&said),
         };
         let Some(binding) =
             fit(left, &read, &Binding::new(), variables).filter(|b| !b.is_empty())
@@ -383,7 +744,17 @@ impl<'a> Elaborator<'a> {
         if read_rpn == said {
             return Ok(Built((binding, shown)));
         }
-        match self.same(&self.to_term(&said), &read, scope, facts, None)? {
+        // `said` names what `read` has read out: the meeting's read-outs in
+        // the line, its second tree, or for a member a "for all" gives, the
+        // defines the checker read the reason with.
+        let reads = match (first, met) {
+            (SuppliedBy::Line(_) | SuppliedBy::SaidOnce(_), Some(met)) => Reads::Met {
+                met,
+                said_in: Tree::Second,
+            },
+            _ => Reads::Reason { side: Tree::First },
+        };
+        match self.written_out_read(&self.to_term(&said), &read, reads, scope, facts)? {
             Built(alike) => Ok(Built((
                 binding,
                 pf!(self.b; scope, said, read_rpn, shown, alike, "mpbid"),
@@ -400,7 +771,7 @@ impl<'a> Elaborator<'a> {
     /// the facts as each step types its functions: a function from A to B
     /// is a member of the functions from A to B (`elmapg`), A and B being
     /// sets, carried to `wanted` where that spells the sets otherwise
-    /// (`same_carried`). None where `wanted` is no membership in a set of
+    /// (`written_out_carried`). None where `wanted` is no membership in a set of
     /// maps, or the line writes no type that is held.
     fn member_of_maps(
         &mut self,
@@ -448,7 +819,660 @@ impl<'a> Elaborator<'a> {
         );
         let iff = pf!(self.b; scope, t!(set_b, set_a, "wa"), t!(member, typed, "wb"), both, law, "syl");
         let made = pf!(self.b; scope, member, typed, type_proof, iff, "mpbird");
-        self.same_carried(&member, made, wanted, scope, facts)
+        self.written_out_carried(&member, made, wanted, scope, facts)
+    }
+
+    /// A cited function's type whose function the citation's values give
+    /// as a rule (`SuppliedBy::Pointwise`), read both ways set.mm asks it:
+    /// ( scope -> A. x e. D e e. S ), its term in S at each x in D, each by
+    /// the derivation the checker recorded (`derived_membership_as`), the
+    /// letter put in D as a sum's index is (`fixed`); and the rule as a map,
+    /// ( scope -> ( x e. D |-> e ) : D --> S ), by `fmptd`. None where the
+    /// record's derivation does not build.
+    pub(in crate::elab) fn derived_membership_of_rule(
+        &mut self,
+        step: &Step,
+        rule: &Pointwise,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<RuleTyped>> {
+        let sort = rule
+            .term
+            .walk()
+            .into_iter()
+            .find(|n| n.is_name() && n.text == rule.letter)
+            .map(|n| n.sort.clone())
+            .or_else(|| rule.domain.sort.held())
+            .unwrap_or_else(Sort::unknown);
+        // The map binds a letter of its own, apart from every letter the
+        // step holds, the domain and the term write, as `rule_as_map`'s does.
+        let used: BTreeSet<String> = rule
+            .term
+            .names()
+            .into_iter()
+            .chain(rule.domain.names())
+            .chain(self.names.keys().cloned())
+            .collect();
+        let mut made_map = None;
+        for fresh in MAP_LETTERS.iter().filter(|l| !used.contains(**l)) {
+            let Some(built) = self.rule_map(rule, sort.clone(), fresh)? else {
+                return Ok(None);
+            };
+            // A letter the scope binds, a hypothesis's "for all u ∈ U", is
+            // one `ralrimiva` keeps apart from the map's.
+            if self
+                .rpn(&built.letter)
+                .alone()
+                .is_some_and(|l| scope.has(l))
+            {
+                continue;
+            }
+            made_map = Some(built);
+            break;
+        }
+        let Some(RuleMap {
+            map,
+            letter: x,
+            domain,
+            body,
+        }) = made_map
+        else {
+            return Ok(None);
+        };
+        let codomain = t!(rule.system.label());
+        // The term at the letter, the letter put in the domain as a sum's
+        // index is (`fixed`, the range's systems among its facts), and named
+        // as the map's own letter while its derivation is read.
+        self.in_family += 1;
+        let each = self.frames_kept(|me| {
+            let (inner, lifted) = me.fixed(scope, facts, &x, &domain)?;
+            if let Some(within) = &rule.within {
+                let letter = me.rpn(&x);
+                let set = me.rpn(&domain);
+                let at = LetterAt {
+                    letter: &letter,
+                    set: &set,
+                    inner: &inner,
+                };
+                if !me.rule_letter_within(step, within, at, scope, facts, &lifted)? {
+                    return Ok(None);
+                }
+            }
+            let said = me.rpn(&body);
+            me.names_kept(|me| {
+                me.names.insert(rule.letter.clone(), t!(me.rpn(&x), "cv"));
+                me.derived_membership_as(
+                    Some(step),
+                    &said,
+                    rule.system,
+                    &rule.shown,
+                    &inner,
+                    &lifted,
+                )
+            })
+        });
+        self.in_family -= 1;
+        let Some(each) = each? else {
+            return Ok(None);
+        };
+        let (x, domain, body) = (self.rpn(&x), self.rpn(&domain), self.rpn(&body));
+        let every = self.b.ap(
+            "ralrimiva",
+            &binds! {"ph" => scope, "ps" => t!(body, codomain, "wcel"), "x" => &x, "A" => &domain},
+            &[&each],
+        );
+        let named = pf!(self.b; map, "eqid");
+        let typed = self.b.ap(
+            "fmptd",
+            &binds! {"ph" => scope, "x" => &x, "A" => &domain, "B" => &body, "C" => &codomain, "F" => &map},
+            &[&each, &named],
+        );
+        Ok(Some(RuleTyped {
+            each: t!(t!(body, codomain, "wcel"), x, domain, "wral"),
+            every,
+            map_type: t!(domain, codomain, map, "wf"),
+            typed,
+        }))
+    }
+
+    /// A rule as a map over its domain, `( x e. D |-> e )`, its letter
+    /// spelt `fresh` (`derived_membership_of_rule`). None where the map
+    /// notation does not build it.
+    fn rule_map(
+        &mut self,
+        rule: &Pointwise,
+        sort: Sort,
+        fresh: &str,
+    ) -> Checked<Option<RuleMap>> {
+        let letter = Node::name(sort, fresh);
+        let mut put = NodeBinding::new();
+        put.insert(rule.letter.as_str().into(), letter.clone());
+        let term = substitute_apart_by(&rule.term, &put, &self.g.binders());
+        let Some(map_node) = page::made_as(
+            self.g,
+            "the map sending _ ∈ _ to _",
+            vec![letter, rule.domain.clone(), term],
+        ) else {
+            return Ok(None);
+        };
+        let map = self.term(&map_node)?;
+        let made = self.to_term(&map);
+        let (Some("cmpt"), [x, domain, body]) = (made.label(), made.children()) else {
+            return Ok(None);
+        };
+        Ok(Some(RuleMap {
+            letter: x.clone(),
+            domain: domain.clone(),
+            body: body.clone(),
+            map,
+        }))
+    }
+
+    /// Holds among `lifted` ( inner -> x ∈ N ) for a rule's letter over a
+    /// set that is no range, `inner` fixing x in the set: the line the
+    /// record names putting the set inside N (`Pointwise::within`), `U ⊆ ℤ`
+    /// or `U ∈ 𝒫ℤ` (`subset_said`), carried in to `inner`, and x's place in
+    /// the set, by `sseldd`. False where the line is not in hand, or puts
+    /// another set inside N.
+    fn rule_letter_within(
+        &mut self,
+        step: &Step,
+        within: &SubsetLine,
+        at: LetterAt<'_>,
+        scope: &Rpn,
+        facts: &Facts,
+        lifted: &Facts,
+    ) -> Checked<bool> {
+        let LetterAt { letter, set, inner } = at;
+        let line = self.term(&within.line)?;
+        let Some(held) = self.named_line(Some(step), &line, scope, facts)? else {
+            return Ok(false);
+        };
+        let Some(Subset {
+            part,
+            whole,
+            inside,
+        }) = self.subset_said(&line, &held, scope)
+        else {
+            return Ok(false);
+        };
+        if part != *set || whole.alone() != Some(within.system.label()) {
+            return Ok(false);
+        }
+        let contained = t!(part, whole, "wss");
+        let Some(inside) = self.lifted_to(&contained, &inside, scope, inner) else {
+            return Ok(false);
+        };
+        let x = t!(letter, "cv");
+        let place = t!(x, part, "wcel");
+        let Some(placed) = self.held(lifted, &place, inner)? else {
+            return Ok(false);
+        };
+        let member = t!(x, whole, "wcel");
+        let proof = pf!(self.b; inner, part, whole, x, inside, placed, "sseldd");
+        self.know(lifted, member, proof);
+        Ok(true)
+    }
+
+    /// ( scope -> term ∈ system ) by its derivation as the one membership
+    /// rule gives it (`Shown`): a line it names stated, carried up to
+    /// `system`; an equation it names with its other side by that side's
+    /// own derivation (`eqeltrd`); or the walk, each part it took as it
+    /// stands by its own derivation. A line it names is among `facts`, the
+    /// lines the step cites, or is one of `step`'s requires lines
+    /// (`named_line`). None for a row of the closure, or where a line it
+    /// names is neither.
+    pub(in crate::elab) fn derived_membership(
+        &mut self,
+        step: Option<&Step>,
+        term: &Node,
+        system: System,
+        shown: &Shown,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let said = self.term(term)?;
+        self.derived_membership_as(step, &said, system, shown, scope, facts)
+    }
+
+    /// `derived_membership` of the term `said` as the kernel spells it,
+    /// where the page's term the derivation is of is that term.
+    pub(in crate::elab) fn derived_membership_as(
+        &mut self,
+        step: Option<&Step>,
+        said: &Rpn,
+        system: System,
+        shown: &Shown,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        // A term already being derived is not derived again inside its own
+        // derivation, where finding a line it names works a fact out that
+        // asks the term once more.
+        if self.equating.contains(said) {
+            return Ok(None);
+        }
+        self.equating.insert(said.clone());
+        let made = self.derived_membership_of(step, said, system, shown, scope, facts);
+        self.equating.shift_remove(said);
+        made
+    }
+
+    /// ( scope -> line ) for a line a derivation names: one of `step`'s
+    /// requires lines, proved as that line is (`required`), or else one in
+    /// hand (`line_in_hand`). None where it is neither.
+    fn named_line(
+        &mut self,
+        step: Option<&Step>,
+        line: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        if let Some(step) = step {
+            for r in &step.requires {
+                let node = self.read_one(&r.fact)?;
+                if self.term(&node)? == *line {
+                    return Ok(Some(self.required(step, line, scope, facts)?));
+                }
+            }
+        }
+        self.line_in_hand(line, scope, facts)
+    }
+
+    /// `derived_membership` of the term `said`.
+    fn derived_membership_of(
+        &mut self,
+        step: Option<&Step>,
+        said: &Rpn,
+        system: System,
+        shown: &Shown,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let said = said.clone();
+        let set = t!(system.label());
+        // A walk that took the term itself as it stands is how that part is
+        // held (`Shown::as_held`).
+        let shown = shown.as_held();
+        match shown {
+            Shown::Stated { line } => {
+                let line = self.term(line)?;
+                let Some(proof) = self.named_line(step, &line, scope, facts)? else {
+                    return Ok(None);
+                };
+                self.held_as_stated(&said, line, proof, &set, scope, facts)
+            }
+            Shown::Beside {
+                equation,
+                other,
+                term_left,
+                other_shown,
+            } => {
+                let equation = self.term(equation)?;
+                let Some(equal) = self.named_line(step, &equation, scope, facts)?
+                else {
+                    return Ok(None);
+                };
+                let sides = self.to_term(&equation);
+                let [left, right] = sides.children() else {
+                    return Ok(None);
+                };
+                let (left, right) = (self.rpn(left), self.rpn(right));
+                let (side, beside, equal) = match term_left {
+                    true => (left, right, equal),
+                    false => {
+                        let turned = self.b.ap(
+                            "eqcomd",
+                            &binds! {"ph" => scope, "A" => &left, "B" => &right},
+                            &[&equal],
+                        );
+                        (right, left, turned)
+                    }
+                };
+                if side != said {
+                    return Ok(None);
+                }
+                let Some(inner) = self.derived_membership(
+                    step,
+                    other,
+                    system,
+                    other_shown,
+                    scope,
+                    facts,
+                )?
+                else {
+                    return Ok(None);
+                };
+                Ok(Some(
+                    pf!(self.b; scope, said, beside, set, equal, inner, "eqeltrd"),
+                ))
+            }
+            Shown::Walked { taken, .. } => {
+                let known = facts.copy();
+                let mut held = Vec::new();
+                for part in taken {
+                    let library = self.item_library();
+                    let Some(member_node) =
+                        citing::system_member(&part.term, part.system, &library)
+                    else {
+                        return Ok(None);
+                    };
+                    let Some(proof) = self.derived_membership(
+                        step,
+                        &part.term,
+                        part.system,
+                        &part.shown,
+                        scope,
+                        facts,
+                    )?
+                    else {
+                        return Ok(None);
+                    };
+                    let member = self.term(&member_node)?;
+                    self.know(&known, member, proof);
+                    held.push(HeldByLines {
+                        term: part.term.clone(),
+                        system: part.system,
+                        shown: Shown::Stated { line: member_node },
+                    });
+                }
+                let kept = self.reason_held.replace(held);
+                let made = self.said_once_proof(
+                    &self.to_term(&t!(&said, &set, "wcel")),
+                    scope,
+                    &known,
+                );
+                self.reason_held = kept;
+                Ok(made?.built())
+            }
+            Shown::Valued { typed, at } => {
+                self.derived_value(step, &said, typed, at, &set, scope, facts)
+            }
+            // A sum by its terms at each index, each as the derivation has
+            // it.
+            Shown::Summed {
+                index,
+                pointwise,
+                body,
+            } => {
+                let recorded = RecordedTerms {
+                    index,
+                    pointwise: pointwise.as_ref(),
+                    body: body.as_deref(),
+                };
+                Ok(self
+                    .summed_by(
+                        &self.to_term(&said),
+                        &set,
+                        scope,
+                        facts,
+                        step,
+                        &TermsBy::Recorded(recorded),
+                    )?
+                    .built())
+            }
+            // A whole number's row, a power, a term by cases: built from its
+            // parts, each derived as the record has it and held for the
+            // closure, which takes each part from what is held.
+            Shown::Whole { .. } | Shown::Powered { .. } | Shown::Cased { .. } => {
+                let known = facts.copy();
+                for part in recorded_parts(shown) {
+                    let Some(proof) = self.derived_membership(
+                        step,
+                        &part.term,
+                        part.system,
+                        &part.shown,
+                        scope,
+                        facts,
+                    )?
+                    else {
+                        return Ok(None);
+                    };
+                    let member =
+                        t!(self.term(&part.term)?, part.system.label(), "wcel");
+                    self.know(&known, member, proof);
+                }
+                let named = facts.clone();
+                Ok(self
+                    .built(
+                        &said,
+                        &set,
+                        scope,
+                        &mut |me, part, into| {
+                            me.recorded_part(part, into, scope, &known)
+                        },
+                        Some(&mut |me, divisor| {
+                            me.divisor_written(divisor, scope, &named)
+                        }),
+                    )?
+                    .built())
+            }
+        }
+    }
+
+    /// ( scope -> part ∈ into ) for a part of a term a derivation builds,
+    /// as `known` holds it: each part the derivation records is derived and
+    /// held there first. Declined where it is held in no system the closure
+    /// asks, which the record's derivation does not give.
+    fn recorded_part(
+        &mut self,
+        part: &Rpn,
+        into: &Rpn,
+        scope: &Rpn,
+        known: &Facts,
+    ) -> Checked<Route<Proof>> {
+        let goal = t!(part, into, "wcel");
+        match self.held(known, &goal, scope)? {
+            Some(proof) => Ok(Built(proof)),
+            None => Ok(self.no("the derivation records no part {}", &[&goal])),
+        }
+    }
+
+    /// ( scope -> summand ∈ system ) for a sum's term at its index, `scope`
+    /// fixing `index` in the range, as the checker's derivation says
+    /// (`RecordedTerms`): the line it names read at the index (`rspcv`), the
+    /// index put in the line's set as `fixed` laid it down; or else the
+    /// term's own derivation, the page's index read as the sum's letter.
+    /// Either is carried up to `system`. Declined where what it names is not
+    /// held, or the line read at the index is not the term.
+    #[allow(clippy::too_many_arguments)]
+    pub(in crate::elab) fn term_by_record(
+        &mut self,
+        recorded: &RecordedTerms,
+        summand: &Term,
+        index: &Term,
+        system: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+        step: Option<&Step>,
+    ) -> Checked<Route<Proof>> {
+        let said = self.rpn(summand);
+        let letter = t!(self.rpn(index), "cv");
+        if let Some(line) = recorded.pointwise {
+            return self.term_by_line(line, &said, &letter, system, scope, facts, step);
+        }
+        let Some(part) = recorded.body else {
+            return Ok(self.no("the derivation shows the sum {} by nothing", &[&said]));
+        };
+        let derived = self.names_kept(|me| {
+            me.names
+                .insert(recorded.index.text.to_string(), letter.clone());
+            let term = me.term(&part.term)?;
+            let proof = me.derived_membership(
+                step,
+                &part.term,
+                part.system,
+                &part.shown,
+                scope,
+                facts,
+            )?;
+            Ok(proof.map(|proof| (term, proof)))
+        })?;
+        let Some((term, proof)) = derived else {
+            return Ok(self.no("the derivation's term {} does not build", &[&said]));
+        };
+        if term != said {
+            return Ok(self.no("the derivation is of a term other than {}", &[&said]));
+        }
+        self.carried_within(&said, part.system.label(), system, proof, scope)
+    }
+
+    /// ( scope -> said ∈ system ) for a sum's term at `letter`, its index,
+    /// from `line`, ( for all x ∈ D, value ∈ into ), read at the index:
+    /// the index in D as the facts hold it, which `fixed` laid down with
+    /// what its range implies; and the value carried from `into` up to
+    /// `system`.
+    #[allow(clippy::too_many_arguments)]
+    fn term_by_line(
+        &mut self,
+        line: &Node,
+        said: &Rpn,
+        letter: &Rpn,
+        system: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+        step: Option<&Step>,
+    ) -> Checked<Route<Proof>> {
+        let line = self.term(line)?;
+        let Some(held) = self.named_line(step, &line, scope, facts)? else {
+            return Ok(
+                self.no("the line the derivation names is not in hand: {}", &[&line])
+            );
+        };
+        let whole = self.to_term(&line);
+        let (Some("wral"), [body, _, domain]) = (whole.label(), whole.children())
+        else {
+            return Ok(
+                self.no("the line the derivation names is no for all: {}", &[&line])
+            );
+        };
+        let (Some("wcel"), [_, into]) = (body.label(), body.children()) else {
+            return Ok(self.no(
+                "the line the derivation names is no membership: {}",
+                &[&line],
+            ));
+        };
+        let (domain, into) = (self.rpn(domain), self.rpn(into));
+        let member = t!(letter, domain, "wcel");
+        let Some(inside) = self.held(facts, &member, scope)? else {
+            return Ok(self.no("the sum's index is not held in {}", &[&domain]));
+        };
+        let wanted = t!(said, into, "wcel");
+        let Some(proof) = self.read_at_member(
+            Held {
+                said: &line,
+                proof: &held,
+            },
+            Held {
+                said: &member,
+                proof: &inside,
+            },
+            &wanted,
+            scope,
+            facts,
+        )?
+        else {
+            return Ok(self.no("the line read at the index is not {}", &[&wanted]));
+        };
+        let Some(label) = into.alone().map(String::from) else {
+            return Ok(
+                self.no("the line puts the term in no number system: {}", &[&into])
+            );
+        };
+        self.carried_within(said, &label, system, proof, scope)
+    }
+
+    /// ( scope -> said ∈ set ) for a function's value f(x) by the type the
+    /// derivation names (`Shown::Valued`), f : D → E: the type a line the
+    /// derivation names, x in D as the derivation has it (`InDomain`), and
+    /// the value in E (`ffvelcdm`), carried to `set` (`value_carried`). None
+    /// where the type is not of `said`'s function, or what it names is not
+    /// held.
+    #[allow(clippy::too_many_arguments)]
+    fn derived_value(
+        &mut self,
+        step: Option<&Step>,
+        said: &Rpn,
+        typed: &Node,
+        at: &InDomain,
+        set: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let typed = self.term(typed)?;
+        let Some(held) = self.named_line(step, &typed, scope, facts)? else {
+            return Ok(None);
+        };
+        let term = self.to_term(said);
+        let t = self.to_term(&typed);
+        let ([point, function], [domain, codomain, typed_function]) =
+            (term.children(), t.children())
+        else {
+            return Ok(None);
+        };
+        let (point, function) = (self.rpn(point), self.rpn(function));
+        let (domain, codomain, typed_function) = (
+            self.rpn(domain),
+            self.rpn(codomain),
+            self.rpn(typed_function),
+        );
+        if function != typed_function {
+            return Ok(None);
+        }
+        let inside = t!(&point, &domain, "wcel");
+        let in_domain = match at {
+            InDomain::Within(part) => {
+                if self.term(&part.term)? != point {
+                    return Ok(None);
+                }
+                self.derived_membership(
+                    step,
+                    &part.term,
+                    part.system,
+                    &part.shown,
+                    scope,
+                    facts,
+                )?
+            }
+            InDomain::Stated { line } => {
+                let line = self.term(line)?;
+                self.named_line(step, &line, scope, facts)?
+            }
+            // The point is a letter running over the range the domain writes:
+            // a line in hand says so, or the line introducing it.
+            InDomain::Ranged => match self.held(facts, &inside, scope)? {
+                Some(p) => Some(p),
+                None => {
+                    let letter = self
+                        .sets
+                        .iter()
+                        .find(|(letter, s)| {
+                            **s == domain
+                                && self.names.get(*letter).is_some_and(|k| *k == point)
+                        })
+                        .map(|(letter, _)| letter.clone());
+                    match letter {
+                        Some(letter) => self
+                            .introduced_held(&point, &letter, &domain, scope, facts)?,
+                        None => None,
+                    }
+                }
+            },
+        };
+        let Some(in_domain) = in_domain else {
+            return Ok(None);
+        };
+        let law = self.b.ap(
+            "ffvelcdm",
+            &binds! {"F" => &function, "A" => &domain, "B" => &codomain, "C" => &point},
+            &[],
+        );
+        let made = self.b.ap(
+            "syl2anc",
+            &binds! {"ph" => scope, "ps" => &typed, "ch" => &inside, "th" => t!(said, &codomain, "wcel")},
+            &[&held, &in_domain, &law],
+        );
+        self.value_carried(said, &codomain, set, made, scope)
     }
 
     /// ( scope -> wanted ) for a hypothesis of a cited item, from what the
@@ -471,12 +1495,22 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
     ) -> Checked<Option<Proof>> {
         let meeting = recorded.and_then(|r| r.supplied.meeting.as_ref());
+        // A "there is" no line states whole, at the witnesses the checker
+        // supplied it at.
+        if let Some(r) = recorded.filter(|r| !r.supplied.witnesses.is_empty()) {
+            return self
+                .supplied_at_witness(step, r.supplied, r.values, wanted, scope, facts);
+        }
         let lines = self.lines.clone();
         // A function's type the line or the `let` writes is kept among the
         // step's facts, as each step types its functions, and not in the
-        // line's claim.
+        // line's claim; one the line gives a narrower codomain is that type
+        // widened (`type_widened`).
         let typed = self.to_term(wanted).label() == Some("wf");
-        if typed && matches!(by, SuppliedBy::Line(_) | SuppliedBy::SaidOnce(_)) {
+        if let (true, SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at)) = (typed, by) {
+            if at.implied == Some(Implication::WiderCodomain) {
+                return Ok(self.type_widened(wanted, facts, scope));
+            }
             return self.held(facts, wanted, scope);
         }
         // set.mm asks a function's membership in the set of maps where the
@@ -494,9 +1528,16 @@ impl<'a> Elaborator<'a> {
                 // point or a function it obtains, which rests on the line's
                 // sort (`{line}∈`) as a `let` does.
                 let held = self.line_supplies(&at.line, scope, facts, &lines)?;
+                // Each origin the line, its sort, or a membership said once,
+                // which every step rests on unnamed (`rests_on_named`): an
+                // obtained point's membership of ℂ among them.
                 let sort = format!("{}∈", at.line);
                 for (said, proof) in facts.entries() {
-                    if rests_on_only(&proof, &at.line) || rests_on_only(&proof, &sort) {
+                    let on_line = !proof.origin.is_empty()
+                        && proof.origin.iter().all(|o| {
+                            *o == at.line || *o == sort || o.starts_with(SAID_ONCE)
+                        });
+                    if on_line {
                         self.know_default(&held, said, proof);
                     }
                 }
@@ -527,56 +1568,128 @@ impl<'a> Elaborator<'a> {
                         }
                     }
                 }
-                if let Some(p) = self.placed_proof(at, wanted, &held, scope, facts)? {
+                if let Some(p) =
+                    self.placed_proof(at, meeting, wanted, &held, scope, facts)?
+                {
                     return Ok(Some(p));
                 }
                 let narrowed = recorded.is_some_and(|r| r.supplied.narrowed.is_some());
                 Ok(self
-                    .line_for_all(&at.line, wanted, narrowed, scope, facts)?
+                    .line_for_all(at, wanted, narrowed, scope, facts)?
                     .and_then(Route::built))
             }
-            SuppliedBy::Requires { line, implied } => {
-                let owner = match step.requires.is_empty() {
-                    true => self.step_now.and_then(|i| self.thm.steps.get(i)),
-                    false => Some(step),
-                };
-                let Some(r) = owner.and_then(|s| s.requires.get(*line)) else {
-                    return Ok(None);
-                };
-                let said = self.claim_of(&r.fact)?;
-                let Some(proof) = self.held(facts, &said, scope)? else {
-                    return Ok(None);
-                };
-                if said == *wanted {
-                    return Ok(Some(proof));
-                }
-                if implied.is_none() {
-                    return self.carried_to(
-                        step, &said, &proof, wanted, meeting, scope, facts,
+            SuppliedBy::SaidOnce(_) => {
+                // The membership a `let` writes, x ∈ X for `let x ∈ X`, is
+                // its own, whatever set X is.
+                if let Some(letter) = self.let_letter(wanted) {
+                    let member = self.to_term(wanted);
+                    let (said, set) = (
+                        self.rpn(&member.children()[0]),
+                        self.rpn(&member.children()[1]),
                     );
+                    return self.introduced_held(&said, &letter, &set, scope, facts);
                 }
-                // What the line implies: read off it where the reading
-                // gives it, and otherwise worked out from it (`settle`).
-                let more = self.implied(&said, &proof, scope, facts)?;
-                if let Some(p) = self.held(&more, wanted, scope)? {
-                    return Ok(Some(p));
-                }
-                let held = facts.copy();
-                self.know(&held, said, proof);
                 Ok(self
-                    .settle(&self.to_term(wanted), scope, &held, 3, None, None)?
+                    .said_once_proof(&self.to_term(wanted), scope, facts)?
                     .built())
             }
-            SuppliedBy::SaidOnce(_) | SuppliedBy::Walked(_) => Ok(self
-                .said_once_proof(&self.to_term(wanted), scope, facts)?
-                .built()),
+            // A walk's parts taken from lines, each from where the checker
+            // placed it (`SaidOnceFact::stated`), among what the walk builds
+            // on.
+            SuppliedBy::Walked(walked) => {
+                let known = facts.copy();
+                // The parts the walk took as they stand are what it holds
+                // stated while it walks (`reason_held`), each as the one rule
+                // derived it (`SaidOnceFact::shown`): from where the checker
+                // placed a stated one, and otherwise by its derivation.
+                let taken: &[ShownPart] = match &walked.shown {
+                    Shown::Walked { taken, .. } => taken,
+                    _ => &[],
+                };
+                let mut held = Vec::new();
+                for (k, part) in walked.stated.iter().enumerate() {
+                    let library = self.item_library();
+                    let Some(member_node) =
+                        citing::system_member(&part.term, part.system, &library)
+                    else {
+                        return Ok(None);
+                    };
+                    let member = self.term(&member_node)?;
+                    let proof = match taken.get(k).map(|t| &t.shown) {
+                        Some(shown) if !matches!(shown, Shown::Stated { .. }) => self
+                            .derived_membership(
+                            Some(step),
+                            &part.term,
+                            part.system,
+                            shown,
+                            scope,
+                            facts,
+                        )?,
+                        _ => self.supplied_proof(
+                            step, &part.by, None, &member, scope, facts,
+                        )?,
+                    };
+                    let Some(proof) = proof else {
+                        return Ok(None);
+                    };
+                    self.know(&known, member, proof);
+                    held.push(HeldByLines {
+                        term: part.term.clone(),
+                        system: part.system,
+                        shown: Shown::Stated { line: member_node },
+                    });
+                }
+                // The walk's own fact, a define the step cites written out
+                // as the checker read it, carried to the hypothesis.
+                let walk = self.term(&walked.fact)?;
+                let kept = self.reason_held.replace(held);
+                let walked_proof =
+                    self.said_once_proof(&self.to_term(&walk), scope, &known);
+                self.reason_held = kept;
+                let Built(proof) = walked_proof? else {
+                    return Ok(None);
+                };
+                if walk == *wanted {
+                    return Ok(Some(proof));
+                }
+                self.carried_to(step, &walk, &proof, wanted, None, scope, facts)
+            }
             SuppliedBy::Through { carrier, member } => Ok(self
                 .through_proof(carrier, member, wanted, scope, facts)?
                 .and_then(Route::built)),
             SuppliedBy::Bound { .. } => self.held(facts, wanted, scope),
             SuppliedBy::Identity(met) => self.identity_proof(wanted, met, scope, facts),
-            SuppliedBy::Unstated => Ok(self
-                .settle_or_bare(&self.to_term(wanted), scope, facts, None, None)?
+            SuppliedBy::Pointwise(rule) => {
+                let Some(read) =
+                    self.derived_membership_of_rule(step, rule, scope, facts)?
+                else {
+                    return Ok(None);
+                };
+                if *wanted == read.each {
+                    return Ok(Some(read.every));
+                }
+                if *wanted == read.map_type {
+                    return Ok(Some(read.typed));
+                }
+                // The map over another letter, the one the step writes
+                // (`renaming`).
+                let (made, want) = (self.to_term(&read.map_type), self.to_term(wanted));
+                let Some(iff) = self.renaming(&made, &want)? else {
+                    return Ok(None);
+                };
+                let tied =
+                    pf!(self.b; t!(read.map_type, wanted, "wb"), scope, iff, "a1i");
+                Ok(Some(
+                    pf!(self.b; scope, read.map_type, wanted, read.typed, tied, "mpbid"),
+                ))
+            }
+            // A type asked on a part of the domain is no function's type in
+            // set.mm, whose domain is fixed; an item's is read from the
+            // declared type (`recorded_hypotheses`).
+            SuppliedBy::OnAPart { .. }
+            | SuppliedBy::DefinedValues { .. }
+            | SuppliedBy::Unstated => Ok(self
+                .settle_or_bare(&self.to_term(wanted), scope, facts)?
                 .built()),
             SuppliedBy::Parts(parts) => {
                 // A chain is its equations joined, besides itself.
@@ -591,7 +1704,7 @@ impl<'a> Elaborator<'a> {
                 let mut joined: Option<(Rpn, Proof)> = None;
                 for (part, by) in asked.iter().zip(parts) {
                     let Some(p) =
-                        self.supplied_proof(step, by, None, part, scope, facts)?
+                        self.supplied_proof(step, &by.by, None, part, scope, facts)?
                     else {
                         return Ok(None);
                     };
@@ -612,6 +1725,110 @@ impl<'a> Elaborator<'a> {
                 self.carried_to(step, &made, &proof, wanted, meeting, scope, facts)
             }
         }
+    }
+
+    /// ( scope -> premise ) for what a reading asks first, from its parts
+    /// where the checker recorded them standing (`Cited::firsts`): each part
+    /// as the item writes it at the citation's values (`First::asked`), from
+    /// its supplier as the record says the two met, the parts joined by
+    /// "and" in order and carried to `premise` where it groups or spells
+    /// them otherwise. None where a supplier does not give its part.
+    pub(in crate::elab) fn firsts_proof(
+        &mut self,
+        step: &Step,
+        firsts: &[First],
+        premise: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let values = NodeBinding::new();
+        let mut joined: Option<(Rpn, Proof)> = None;
+        for first in firsts {
+            let read = self.read_apart(step, &first.asked)?;
+            let part = self.rpn(&read);
+            let supplied = Supplied {
+                want: first.asked.clone(),
+                by: first.by.clone(),
+                at: None,
+                meeting: first.meeting.clone(),
+                met_trees: None,
+                narrowed: None,
+                witnesses: Vec::new(),
+            };
+            let recorded = RecordedSupply {
+                supplied: &supplied,
+                values: &values,
+            };
+            let Some(proof) = self.supplied_proof(
+                step,
+                &first.by,
+                Some(recorded),
+                &part,
+                scope,
+                facts,
+            )?
+            else {
+                return Ok(None);
+            };
+            joined = Some(match joined {
+                None => (part, proof),
+                Some((left, q)) => (
+                    t!(left, part, "wa"),
+                    pf!(self.b; scope, left, part, q, proof, "jca"),
+                ),
+            });
+        }
+        let Some((made, proof)) = joined else {
+            return Ok(None);
+        };
+        if made == *premise {
+            return Ok(Some(proof));
+        }
+        // An "or" asks one of its sides, which the part is.
+        let whole = self.to_term(premise);
+        if let (Some("wo"), [left, right]) = (whole.label(), whole.children()) {
+            let (left, right) = (self.rpn(left), self.rpn(right));
+            if made == left {
+                return Ok(Some(pf!(self.b; scope, left, right, proof, "orcd")));
+            }
+            if made == right {
+                return Ok(Some(pf!(self.b; scope, right, left, proof, "olcd")));
+            }
+        }
+        Ok(
+            match self.written_out_alike(
+                &self.to_term(&made),
+                &self.to_term(premise),
+                scope,
+                facts,
+            )? {
+                Built(across) => {
+                    Some(pf!(self.b; scope, made, premise, proof, across, "mpbid"))
+                }
+                Declined(_) => None,
+            },
+        )
+    }
+
+    /// The letter a membership said once (`SuppliedBy::SaidOnce`) is of,
+    /// where it is the letter's membership in the set its `let` put it in:
+    /// x for x ∈ X from `let x ∈ X`. None for any other fact said once,
+    /// which the said-once walk reaches from the `let`.
+    fn let_letter(&self, wanted: &Rpn) -> Option<String> {
+        let member = self.to_term(wanted);
+        if member.label() != Some("wcel") || member.children().len() != 2 {
+            return None;
+        }
+        let (said, set) = (
+            self.rpn(&member.children()[0]),
+            self.rpn(&member.children()[1]),
+        );
+        self.sets
+            .iter()
+            .find(|(letter, own)| {
+                **own == set && self.names.get(*letter) == Some(&said)
+            })
+            .map(|(letter, _)| letter.clone())
     }
 
     /// ( scope -> wanted ) for an equation whose two sides are one at the
@@ -655,7 +1872,7 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
     ) -> Checked<Option<Proof>> {
         let Some(met) = recorded.supplied.meeting.as_ref() else {
-            return self.same_carried(said, proof, wanted, scope, facts);
+            return self.written_out_carried(said, proof, wanted, scope, facts);
         };
         let library = self.item_library();
         let ctx = &library.ctx;
@@ -703,8 +1920,17 @@ impl<'a> Elaborator<'a> {
             Tree::First => Tree::Second,
             Tree::Second => Tree::First,
         };
-        let (said_tree, wanted_tree) =
-            (standard(&trees.said, ctx), standard(&trees.wanted, ctx));
+        // Each define the record reads out is put as what it reads as, at
+        // its place (`Meeting::with_unfolded`), before the identities go.
+        let (Some(said_tree), Some(wanted_tree)) = (
+            met.with_unfolded(&standard(&trees.said, ctx), trees.said_in),
+            met.with_unfolded(&standard(&trees.wanted, ctx), wanted_in),
+        ) else {
+            return Err(self.unreached(
+                step.line,
+                "the checker placed a define read out where one of the two it met has none",
+            ));
+        };
         let (Some(said_bare), Some(wanted_bare)) = (
             met.with_identities_dropped(&said_tree, trees.said_in),
             met.with_identities_dropped(&wanted_tree, wanted_in),
@@ -714,11 +1940,33 @@ impl<'a> Elaborator<'a> {
                 "the checker placed an identity element where one of the two it met has none",
             ));
         };
-        let said_tree = self.term(&said_tree)?;
-        let said_bare = self.term(&said_bare)?;
-        let wanted_bare = self.term(&wanted_bare)?;
-        let wanted_tree = self.term(&wanted_tree)?;
-        let Some(p) = self.same_carried(said, proof, &said_tree, scope, facts)? else {
+        // A letter a define read out binds that a name of the proof holds
+        // is read as one nothing holds, the same in all four trees, so that
+        // the two the meeting is of spell it alike (`read_apart_together`).
+        let read = self.read_apart_together(
+            step,
+            &[said_tree, said_bare, wanted_bare, wanted_tree],
+        )?;
+        let [said_tree, said_bare, wanted_bare, wanted_tree] =
+            <[Term; 4]>::try_from(read)
+                .map_err(|_| {
+                    self.defect(step.line, "four trees read as other than four")
+                })?
+                .map(|t| self.rpn(&t));
+        // The trees have the record's read-outs made and are in their
+        // standard form, so each is reached by reading those defines out,
+        // and each map applied as its rule (`met_written_out`).
+        let met_standard = met.clone().respelt(true);
+        let Some(p) = self.met_written_out(
+            said,
+            proof,
+            &said_tree,
+            &met_standard,
+            trees.said_in,
+            scope,
+            facts,
+        )?
+        else {
             return Ok(None);
         };
         let Some(p) = self.tidied(&p, &said_tree, &said_bare, scope, facts)? else {
@@ -743,7 +1991,17 @@ impl<'a> Elaborator<'a> {
         let Some(p) = self.tidied(&p, &wanted_bare, &wanted_tree, scope, facts)? else {
             return Ok(None);
         };
-        self.same_carried(&wanted_tree, p, wanted, scope, facts)
+        // `wanted` names what its tree reads out, so the record's read-outs
+        // in that tree are read in it, the second term here.
+        self.met_written_out(
+            &wanted_tree,
+            p,
+            wanted,
+            &met_standard,
+            trees.said_in,
+            scope,
+            facts,
+        )
     }
 
     /// ( scope -> wanted ) from `proof` of `said`, the fact a line writes,
@@ -785,9 +2043,7 @@ impl<'a> Elaborator<'a> {
         }
         let held = facts.copy();
         self.know(&held, said.clone(), proof.clone());
-        Ok(self
-            .settle(&self.to_term(wanted), scope, &held, 3, None, None)?
-            .built())
+        Ok(self.settle(&self.to_term(wanted), scope, &held, 3)?.built())
     }
 
     /// What the line `at` names says there, as the checker read it
@@ -802,20 +2058,25 @@ impl<'a> Elaborator<'a> {
     /// as supplying it (`Cited::supplied`, `supplied_proof`), carried to the
     /// hypothesis the way the record says the two met (`Supplied::meeting`).
     /// Only a fact a line or a requires line writes is among them, and not
-    /// one what the record names does not give.
+    /// one what the record names does not give. Each is also kept by its
+    /// place among the item's hypotheses (`RecordedHypotheses::items`).
     pub(in crate::elab) fn recorded_hypotheses(
         &mut self,
         step: &Step,
         scope: &Rpn,
         facts: &Facts,
-    ) -> Checked<Facts> {
+    ) -> Checked<RecordedHypotheses> {
         let given = Facts::new();
+        let mut items: Vec<ItemFact> = Vec::new();
         let Some(cited) = self.citation_read(step).cloned() else {
-            return Ok(given);
+            return Ok(RecordedHypotheses {
+                facts: given,
+                items,
+            });
         };
         // The values the checker read each hypothesis at, the citation's
         // own pairs among them (`citations::with_seed`).
-        let binding = cited.values_as_written();
+        let binding = cited.binding_with_written();
         let library = self.item_library();
         // A function's type, and a finite group's `let`, are held among
         // the step's facts, as each step types its functions, and the
@@ -833,13 +2094,91 @@ impl<'a> Elaborator<'a> {
         let facts = &facts.with(&self.supplied(Some(step), scope, facts)?);
         for supplied in &cited.supplied {
             let node = filled(&supplied.want, &binding, &library.ctx);
-            // A function's type, or a finite group's, is the one the step
-            // holds, as each step types its functions; it is given as it is
-            // held, and not carried from a line. One naming a letter the
+            // A function's type, or a finite group's, is proved from where
+            // the record places it, a wider codomain than its line's by the
+            // inclusion (`type_widened`). One naming a letter the
             // binding leaves out, the W of `f : X → W`, or binds to a rule,
             // which stands for no term alone, says nothing at the values
             // (`citing::asked`).
             if supplied.at.is_some_and(|at| typed.contains(&at)) {
+                // A type whose function the citation's values give as a rule
+                // is its term at every point of the domain, by the derivation
+                // the checker recorded (`SuppliedBy::Pointwise`): what a
+                // lemma asks of the values, under its own letter or at a
+                // point; and the rule as a map, held for a lemma asking the
+                // type.
+                if let SuppliedBy::Pointwise(rule) = &supplied.by {
+                    let made =
+                        self.derived_membership_of_rule(step, rule, scope, facts)?;
+                    // Both are the item's hypothesis: the "for all" first, which
+                    // an entry naming it takes (`by_entry`).
+                    if let (Some(read), Some(at)) = (made, supplied.at) {
+                        items.push(ItemFact {
+                            place: at.line,
+                            said: read.each.clone(),
+                            proof: read.every.clone(),
+                        });
+                        items.push(ItemFact {
+                            place: at.line,
+                            said: read.map_type.clone(),
+                            proof: read.typed.clone(),
+                        });
+                        self.know(&given, read.each, read.every);
+                        self.know(&given, read.map_type, read.typed);
+                    }
+                    continue;
+                }
+                // A page function asked on a part of its domain is its type
+                // as the page declares it, from where the checker records it
+                // stands (`SuppliedBy::OnAPart`): what a lemma asks of its
+                // values is read from it at the lemma's letter or at a value.
+                // A defined function's or a rule's values said on the set by
+                // a line are that line's "for all", read as any is
+                // (`DefinedValues`), and carried to the domain the citation
+                // asks where the line's set is it once identity elements are
+                // dropped (`over`).
+                let source = match &supplied.by {
+                    SuppliedBy::OnAPart {
+                        declared, typed, ..
+                    } => Some((declared, typed, None)),
+                    SuppliedBy::DefinedValues { values, by, over } => {
+                        Some((values, by, over.as_ref()))
+                    }
+                    _ => None,
+                };
+                if let Some((said, by, over)) = source {
+                    let wanted = self.term(said)?;
+                    let proof = match self.held(facts, &wanted, scope)? {
+                        Some(p) => Some(p),
+                        None => {
+                            self.supplied_proof(step, by, None, &wanted, scope, facts)?
+                        }
+                    };
+                    if let (Some(proof), Some(at)) = (proof, supplied.at) {
+                        // The line over the asked domain first, which an entry
+                        // naming the hypothesis takes (`by_entry`).
+                        if let Some(domain) = over {
+                            let carried = self.values_over(
+                                said, domain, &wanted, &proof, scope, facts,
+                            )?;
+                            if let Some((over_said, over_proof)) = carried {
+                                items.push(ItemFact {
+                                    place: at.line,
+                                    said: over_said.clone(),
+                                    proof: over_proof.clone(),
+                                });
+                                self.know(&given, over_said, over_proof);
+                            }
+                        }
+                        items.push(ItemFact {
+                            place: at.line,
+                            said: wanted.clone(),
+                            proof: proof.clone(),
+                        });
+                        self.know(&given, wanted, proof);
+                    }
+                    continue;
+                }
                 let unfixed = supplied.want.names().iter().any(|n| {
                     let fixed = binding
                         .get(n.as_str())
@@ -850,17 +2189,23 @@ impl<'a> Elaborator<'a> {
                     continue;
                 }
                 let wanted = self.term(&node)?;
-                if let Some(proof) = self.held(facts, &wanted, scope)? {
+                if let Some(proof) = self.supplied_proof(
+                    step,
+                    &supplied.by,
+                    None,
+                    &wanted,
+                    scope,
+                    facts,
+                )? {
+                    if let Some(at) = supplied.at {
+                        items.push(ItemFact {
+                            place: at.line,
+                            said: wanted.clone(),
+                            proof: proof.clone(),
+                        });
+                    }
                     self.know(&given, wanted, proof);
                 }
-                continue;
-            }
-            // A fact said once, walked to or unstated is settled where the
-            // lemma asks it, and only a fact a line writes is carried here.
-            if !matches!(
-                supplied.by,
-                SuppliedBy::Line(_) | SuppliedBy::Requires { implied: None, .. }
-            ) {
                 continue;
             }
             // Read as the reading the lemma is applied at is (`read_apart`),
@@ -879,24 +2224,66 @@ impl<'a> Elaborator<'a> {
                 scope,
                 facts,
             )?;
-            if let Some(proof) = carried {
-                self.know(&given, wanted, proof);
+            // The checker accepts the step and names what supplies the
+            // hypothesis; a build that cannot use it has a gap.
+            let Some(proof) = carried else {
+                return Err(self.defect(
+                    step.line,
+                    format!(
+                        "what the checker recorded as supplying {} does not give it",
+                        self.render(&wanted),
+                    ),
+                ));
+            };
+            if let Some(at) = supplied.at {
+                items.push(ItemFact {
+                    place: at.line,
+                    said: wanted.clone(),
+                    proof: proof.clone(),
+                });
             }
+            self.know(&given, wanted, proof);
         }
-        Ok(given)
+        Ok(RecordedHypotheses {
+            facts: given,
+            items,
+        })
+    }
+
+    /// A "for all" line `said`, proved by `proof` as `wanted`, carried to the
+    /// same "for all" over `domain`, which its set is once identity elements
+    /// are dropped (`SuppliedBy::DefinedValues::over`): over {0, …, 0 + 1}
+    /// from a line over {0, …, 1}, by the identity laws (`tidied`). None
+    /// where the line is no "for all" or the two do not meet so.
+    fn values_over(
+        &mut self,
+        said: &Node,
+        domain: &Node,
+        wanted: &Rpn,
+        proof: &Proof,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<(Rpn, Proof)>> {
+        let [bound, _, body] = said.children.as_slice() else {
+            return Ok(None);
+        };
+        let over =
+            said.with_children(vec![bound.clone(), domain.clone(), body.clone()]);
+        let over = self.term(&over)?;
+        let carried = self.tidied(proof, wanted, &over, scope, facts)?;
+        Ok(carried.map(|p| (over, p)))
     }
 
     /// The fact the checker recorded as supplied by `by`, as the line says
     /// it in set.mm, with its proof: in a line the step names, the
     /// statement the checker found it in (`recorded_statement`), matched to
-    /// what the line says up to a renamed bound variable; in one of the
-    /// step's requires lines, its claim. None for a fact said once or
-    /// unstated, or one a line implies without writing it, which the
-    /// backend works out (`settle`); and for a line saying nothing the
-    /// checker read there.
+    /// what the line says up to a renamed bound variable, a requires line
+    /// among them by the record's name for it (`requires_label`). None for a
+    /// fact said once or unstated, or one a line implies without writing it,
+    /// which the backend works out (`settle`); and for a line saying nothing
+    /// the checker read there.
     pub(in crate::elab) fn recorded_fact(
         &mut self,
-        step: &Step,
         by: &SuppliedBy,
         scope: &Rpn,
         facts: &Facts,
@@ -904,16 +2291,6 @@ impl<'a> Elaborator<'a> {
     ) -> Checked<Option<(Rpn, Proof)>> {
         match by {
             SuppliedBy::Line(at) => self.line_fact(at, scope, facts, lines),
-            SuppliedBy::Requires {
-                line,
-                implied: None,
-            } => {
-                let Some(r) = step.requires.get(*line) else {
-                    return Ok(None);
-                };
-                let said = self.claim_of(&r.fact)?;
-                Ok(self.held(facts, &said, scope)?.map(|p| (said, p)))
-            }
             _ => Ok(None),
         }
     }
@@ -985,26 +2362,24 @@ impl<'a> Elaborator<'a> {
         )))
     }
 
-    /// ( scope -> term ) from the line the checker placed it in (`at`): as
-    /// `held` holds it, the line's claim or a conjunct of it, written so or
-    /// over other bound letters; that line's statement there, carried by
-    /// `same` where the line spells it otherwise, or with an identity
-    /// element the claim leaves out, K divides M for K divides M^1, by
-    /// `tidied`; a fact the line implies without writing it, `k ≥ 1` of
-    /// `k ∈ ℕ`, worked out from what is held (`settle`). None where none
-    /// of these gives it.
+    /// ( scope -> term ) from the line the checker placed it in (`at`), met
+    /// as the record says (`meeting`): as `held` holds it, the line's claim
+    /// or a conjunct of it, written so or over other bound letters; that
+    /// line's statement there, carried by `tidied` where the meeting drops
+    /// an identity element, K divides M for K divides M^1, and by `same`
+    /// where it otherwise spells the two apart; a fact the line implies
+    /// without writing it, by the recorded rule (`FirstAt::implied`) from
+    /// the sentence that implies it. None where that does not give it.
     pub(in crate::elab) fn placed_proof(
         &mut self,
         at: &FirstAt,
+        meeting: Option<&Meeting>,
         term: &Rpn,
         held: &Facts,
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Option<Proof>> {
         if let Some(p) = self.held(held, term, scope)? {
-            return Ok(Some(p));
-        }
-        if let Some(p) = self.held_rebound(held, term, scope)? {
             return Ok(Some(p));
         }
         // The line's sentences together, which a line held sentence by
@@ -1017,41 +2392,158 @@ impl<'a> Elaborator<'a> {
                 if said == *term {
                     return Ok(Some(proof));
                 }
+                // Met otherwise, as the record says: respelled, `H is on
+                // line CB` for `C, B, H are collinear`.
+                if meeting.is_some_and(|m| !m.as_written()) {
+                    return self.line_met(&said, proof, term, meeting, scope, facts);
+                }
             }
         }
         let lines = self.lines.clone();
-        if let Some((said, proof)) = self.line_fact(at, scope, facts, &lines)? {
-            if said == *term {
-                return Ok(Some(proof));
-            }
-            if let Built(alike) = self.same(
-                &self.to_term(&said),
-                &self.to_term(term),
-                scope,
-                facts,
-                None,
-            )? {
-                return Ok(Some(pf!(self.b; scope, said, term, proof, alike, "mpbid")));
-            }
+        if let Some(rule) = at.implied {
+            return self.implied_proof(rule, term, held, scope, facts);
+        }
+        let Some((said, proof)) = self.line_fact(at, scope, facts, &lines)? else {
+            return Ok(None);
+        };
+        if said == *term {
+            return Ok(Some(proof));
+        }
+        if meeting.is_some_and(|m| !m.identities.is_empty()) {
             return self.tidied(&proof, &said, term, scope, facts);
         }
-        // What the line says implies it: `k ∈ {1, …, n}` says 1 ≤ k, and
-        // `C ∈ 𝒫A` says C ⊆ A, the other spelling of a part of a set.
-        for (said, proof) in held.entries() {
-            let more = self.implied(&said, &proof, scope, facts)?;
-            if let Some(p) = self.held(&more, term, scope)? {
-                return Ok(Some(p));
+        self.line_met(&said, proof, term, meeting, scope, facts)
+    }
+
+    /// ( scope -> term ) from `proof` of what a line says, `said`, carried
+    /// as the record met the term with the line (`met_carried`), the line
+    /// the second tree as each record placing a term in a line has it
+    /// (`Suppliers::met`, `restated_at`), or, where it recorded no meeting,
+    /// as one claim but for the build's own writing of it
+    /// (`written_out_carried`).
+    fn line_met(
+        &mut self,
+        said: &Rpn,
+        proof: Proof,
+        term: &Rpn,
+        meeting: Option<&Meeting>,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        if let Some(met) = meeting {
+            return self.met_carried(
+                said,
+                proof,
+                term,
+                met,
+                Tree::Second,
+                scope,
+                facts,
+            );
+        }
+        if said == term {
+            return Ok(Some(proof));
+        }
+        // With no meeting recorded, the two differ only by the defines the
+        // step cites, which the checker reads wherever they stand.
+        let labels = match self.step_now.and_then(|i| self.thm.steps.get(i)) {
+            Some(step) => self.defines_cited(step),
+            None => Vec::new(),
+        };
+        let (given, wanted) = (self.to_term(said), self.to_term(term));
+        let reads = Reads::Cited { labels: &labels };
+        let across = self.written_out_read(&given, &wanted, reads, scope, facts)?;
+        Ok(across
+            .built()
+            .map(|alike| pf!(self.b; scope, said, term, proof, alike, "mpbid")))
+    }
+
+    /// The labels of the defines `step` cites: the one it is by, and those
+    /// it names among its lines.
+    pub(super) fn defines_cited(&self, step: &Step) -> Vec<String> {
+        let mut out: Vec<String> = step.just.defined.iter().cloned().collect();
+        for r in step.just.refs.iter().map(|r| r.to_string()) {
+            if !out.contains(&r) && self.defined_by.values().any(|l| *l == r) {
+                out.push(r);
             }
         }
-        if at.implied.is_none() {
-            return Ok(None);
+        out
+    }
+
+    /// ( scope -> term ) for a fact the line the checker placed it in
+    /// implies without writing it, by the rule it recorded
+    /// (`FirstAt::implied`), from what the line holds (`held`), a naming
+    /// `let`'s kind among it: `k ∈ {1, …, n}` says 1 ≤ k by its range's
+    /// bound, `C ∈ 𝒫A` says C ⊆ A by the other form, `e ∈ ℕ` says e ∈ ℝ,
+    /// `f : X → ℤ` says f : X → ℝ (`type_widened`). A rule the implication
+    /// table does not hold, two vertices of a triangle apart or a function's
+    /// type, is worked out from what the line holds (`settle`). None where
+    /// that does not give it.
+    fn implied_proof(
+        &mut self,
+        rule: Implication,
+        term: &Rpn,
+        held: &Facts,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        match rule {
+            Implication::WiderCodomain => Ok(self.type_widened(term, held, scope)),
+            Implication::TriangleApart { .. } | Implication::FunctionType { .. } => {
+                let known = facts.with(held);
+                Ok(self.settle(&self.to_term(term), scope, &known, 3)?.built())
+            }
+            Implication::OtherForm { .. }
+            | Implication::RangeBound { .. }
+            | Implication::RangeSystem { .. }
+            | Implication::WiderSystem
+            | Implication::SystemFact { .. } => {
+                let more = Facts::new();
+                for (said, proof) in held.entries() {
+                    let implied = self.implied(&said, &proof, scope, facts)?;
+                    for (fact, p) in implied.entries() {
+                        self.know_default(&more, fact, p);
+                    }
+                }
+                self.held(&more, term, scope)
+            }
         }
-        Ok(
-            match self.settle(&self.to_term(term), scope, facts, 3, None, None)? {
-                Built(p) => Some(p),
-                Declined(_) => None,
-            },
-        )
+    }
+
+    /// ( scope -> F : A --> C ) from a type `held` gives F on the same
+    /// domain, F : A --> B, B a number system inside C, by `fssd` and the
+    /// inclusion (`rules::INSIDE`). None where `held` gives no such type.
+    fn type_widened(&mut self, term: &Rpn, held: &Facts, scope: &Rpn) -> Option<Proof> {
+        let wanted = self.to_term(term);
+        let (Some("wf"), [domain, codomain, f]) = (wanted.label(), wanted.children())
+        else {
+            return None;
+        };
+        let (domain, codomain, f) = (self.rpn(domain), self.rpn(codomain), self.rpn(f));
+        for (said, typed) in held.entries() {
+            let given = self.to_term(&said);
+            let (Some("wf"), [a, b, g]) = (given.label(), given.children()) else {
+                continue;
+            };
+            if self.rpn(a) != domain || self.rpn(g) != f {
+                continue;
+            }
+            let narrow = self.rpn(b);
+            let Some(inside) = rules::INSIDE.iter().find(|i| {
+                narrow.alone() == Some(i.small) && codomain.alone() == Some(i.big)
+            }) else {
+                continue;
+            };
+            let closed = self.b.ap(inside.lemma, &binds! {}, &[]);
+            let within =
+                pf!(self.b; t!(&narrow, &codomain, "wss"), scope, closed, "a1i");
+            return Some(self.b.ap(
+                rules::WIDER_TYPE,
+                &binds! {"ph" => scope, "A" => &domain, "B" => &narrow, "C" => &codomain, "F" => &f},
+                &[&typed, &within],
+            ));
+        }
+        None
     }
 
     /// What a substitution hypothesis says its property half is, where the
@@ -1176,37 +2668,19 @@ impl<'a> Elaborator<'a> {
             }
         }
         // A letter the lemma binds is kept apart from every letter the
-        // values spell: `divides` binds n, and unfolding "m + n is even"
-        // under it would capture the step's own n. Where one meets, it takes
-        // a letter nothing holds, as `applied_body` moves a rule's letter.
-        let values: Vec<Term> = binding.values().cloned().collect();
-        let spelt: BTreeSet<String> = values
-            .iter()
-            .flat_map(|v| {
-                self.rpn(v)
-                    .tokens()
-                    .iter()
-                    .map(|t| String::from(*t))
-                    .collect::<Vec<_>>()
-            })
-            .collect();
-        let meeting: Vec<Symbol> = self
-            .letters_bound(&reads)
-            .iter()
-            .filter(|v| !binding.contains_key(*v) && spelt.contains(&self.float_of(v)))
-            .copied()
-            .collect();
-        if !meeting.is_empty() {
-            // Apart from the lemma's own letters too, so that no two of its
-            // binders come to bind one letter.
-            let mut seen: Vec<&Term> = values.iter().collect();
-            seen.push(&reads);
-            if let Some(moved) = self.unheld_for(meeting, &seen) {
-                binding.extend(moved);
-            }
-        }
-        let left = self.rpn(&reads.children()[0].substitute(&binding));
-        let right = self.rpn(&reads.children()[1].substitute(&binding));
+        // values spell (`put_apart`): `divides` binds n, and unfolding "m +
+        // n is even" under it would capture the step's own n.
+        let Some([put]) = self
+            .put_apart(slice::from_ref(&reads), &binding, &BTreeSet::new())
+            .and_then(|p| <[Term; 1]>::try_from(p).ok())
+        else {
+            return Err(self.defect(
+                step.line,
+                "no letter is left to keep the lemma's bound letters apart from the values",
+            ));
+        };
+        let left = self.rpn(&put.children()[0]);
+        let right = self.rpn(&put.children()[1]);
         // What carries the unfolding to the claim asks from what the step
         // names, requires lines included.
         let facts = named;
@@ -1270,16 +2744,37 @@ impl<'a> Elaborator<'a> {
                 ),
             ));
         };
-        let renamed = Meeting {
-            renamed: true,
-            ..Meeting::default()
+        // Spelt back to the page first, as the definition's record says
+        // set.mm writes it (`metamath-reads`), over set.mm's letters.
+        let spelt = self.lemma_reading(&cited);
+        let renamed = self.obtained_meeting(step);
+        // Toward the page's own wording, the step's turned back at each
+        // place the record met a part of it turned (`claimed_turns`), which
+        // the meeting then carries.
+        let places = self.claimed_turns(step, step.just.obtained.len());
+        let toward = match self.turned_at_places(&self.to_term(term), &places) {
+            Some(turned) => self.rpn(&turned),
+            None => term.clone(),
         };
-        match self.met_as(
+        let (there, shown) = match self.spelt_back(
             there,
             shown.clone(),
+            &toward,
+            spelt,
+            scope,
+            facts,
+        )? {
+            Some(back) => back,
+            None => (there.clone(), shown.clone()),
+        };
+        // The checker met each claimed part with the "there is"'s part, that
+        // second (`CheckedTheorem::obtained_parts`).
+        match self.met_as(
+            &there,
+            shown,
             term,
             &renamed,
-            Tree::First,
+            Tree::Second,
             scope,
             facts,
         )? {
@@ -1288,10 +2783,137 @@ impl<'a> Elaborator<'a> {
                 step.line,
                 format!(
                     "the \"there is\" the checker obtains from says {}, and the step obtains {}",
-                    self.render(there),
+                    self.render(&there),
                     self.render(term)
                 ),
             )),
         }
+    }
+
+    /// How the "there is" an obtain step obtains meets the one the checker
+    /// obtains from: over its own letters, with each part's equation turned
+    /// where the checker met that part turned, at its place in the "there
+    /// is" (`ObtainedPart::owed_at`), and each define it read out in a part
+    /// read out there (`CheckedTheorem::obtained_parts`).
+    pub(in crate::elab) fn obtained_meeting(&self, step: &Step) -> Meeting {
+        let parts = self
+            .checked
+            .obtained_parts
+            .get(&step.just.line)
+            .cloned()
+            .unwrap_or_default();
+        Meeting {
+            renamed: true,
+            turned: parts.iter().any(|p| p.meeting.turned),
+            turns: parts.iter().flat_map(turns_in_existence).collect(),
+            respelled: parts.iter().any(|p| p.meeting.respelled),
+            unfolded: parts
+                .iter()
+                .flat_map(|p| p.meeting.unfolded.clone())
+                .collect(),
+            ..Meeting::default()
+        }
+    }
+
+    /// ( scope -> page ) from `proof` of `said`, a "there is" set.mm writes
+    /// otherwise than the page as `spelt` says (`metamath-reads`): its
+    /// equation turned round (`Row::Turned`), each product's factors the
+    /// other way (`Row::Swapped`), and nothing else changed. `page` is
+    /// `toward`, what the step writes, over `said`'s bound letters, which a
+    /// renaming then carries across. None where `spelt` changes nothing,
+    /// or the two are not so.
+    pub(in crate::elab) fn spelt_back(
+        &mut self,
+        said: &Rpn,
+        proof: Proof,
+        toward: &Rpn,
+        spelt: LemmaReading,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<(Rpn, Proof)>> {
+        if !spelt.turned && !spelt.factors_swapped {
+            return Ok(None);
+        }
+        // The step's letters put back to set.mm's, binder by binder.
+        let (from, to) = (self.to_term(said), self.to_term(toward));
+        let mut letters = Binding::new();
+        let (mut a, mut b) = (&from, &to);
+        while let (Some("wrex"), Some("wrex")) = (a.label(), b.label()) {
+            if let (Some(x), Some(y)) = (
+                a.children()[1].variable_symbol(),
+                b.children()[1].variable_symbol(),
+            ) {
+                letters.insert(y, Term::var(x));
+            }
+            a = &a.children()[0];
+            b = &b.children()[0];
+        }
+        let page = to.substitute(&letters);
+        // The equation turned first, where it stands, and then each product
+        // the other way: the two in turn, each as the record says.
+        let (mut at, mut proof) = (said.clone(), proof);
+        if spelt.turned {
+            let Some(turned) = self.turned_inside(&from) else {
+                return Ok(None);
+            };
+            let Built(across) = self.congruence(
+                &from,
+                &turned,
+                scope,
+                facts,
+                None,
+                &Leaf::Rows(vec![Row::Turned]),
+            )?
+            else {
+                return Ok(None);
+            };
+            let next = self.rpn(&turned);
+            proof = pf!(self.b; scope, at, next, proof, across, "mpbid");
+            at = next;
+        }
+        let target = self.rpn(&page);
+        if spelt.factors_swapped && at != target {
+            let Built(across) = self.congruence(
+                &self.to_term(&at),
+                &page,
+                scope,
+                facts,
+                None,
+                &Leaf::Rows(vec![Row::Swapped]),
+            )?
+            else {
+                return Ok(None);
+            };
+            proof = pf!(self.b; scope, at, target, proof, across, "mpbid");
+            at = target;
+        }
+        Ok(Some((at, proof)))
+    }
+}
+
+/// The places an obtained part's turned equations stand in the "there is"
+/// it is a part of: its place there and each turn's place in the part
+/// (`ObtainedPart::owed_at`, `Meeting::turns`). None of a part that has no
+/// place of its own, a link of a chain.
+fn turns_in_existence(part: &ObtainedPart) -> Vec<Vec<usize>> {
+    match &part.owed_at {
+        Some(at) => part
+            .meeting
+            .turns
+            .iter()
+            .map(|turn| [at.as_slice(), turn.as_slice()].concat())
+            .collect(),
+        None => Vec::new(),
+    }
+}
+
+/// The parts a derivation of a whole-number row, a power or a term by
+/// cases records, each with its own derivation, in order.
+fn recorded_parts(shown: &Shown) -> Vec<&ShownPart> {
+    match shown {
+        Shown::Whole { parts, .. } => parts.iter().collect(),
+        Shown::Powered { base, exponent } => vec![base, exponent],
+        Shown::Cased { value, otherwise } => vec![value, otherwise],
+        _ => Vec::new(),
     }
 }

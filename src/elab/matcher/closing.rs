@@ -320,27 +320,6 @@ impl<'a> Elaborator<'a> {
         self.same_by(given, want, scope, facts, step, vec![Row::Standard])
     }
 
-    /// `same`, where the two may also differ by an identity element left
-    /// out (`Row::Identity`): what the checker reads as one term
-    /// (`Known::alike`), (∏(y ∈ Y) 1)·1 and ∏(y ∈ Y) 1.
-    pub fn alike(
-        &mut self,
-        given: &Term,
-        want: &Term,
-        scope: &Rpn,
-        facts: &Facts,
-        step: Option<&Step>,
-    ) -> Checked<Route<Proof>> {
-        self.same_by(
-            given,
-            want,
-            scope,
-            facts,
-            step,
-            vec![Row::Standard, Row::Identity],
-        )
-    }
-
     /// `same` by the rows given.
     pub(super) fn same_by(
         &mut self,
@@ -386,17 +365,22 @@ impl<'a> Elaborator<'a> {
             if node.variable().is_some() {
                 continue;
             }
-            if node.label() != Some("cv") {
-                out.extend(
-                    node.children()
-                        .iter()
-                        .filter_map(|c| c.variable_symbol())
-                        .filter(|v| self.is_setvar(&self.float_of(v))),
-                );
-            }
+            out.extend(self.binder_letters(&node));
             rest.extend(node.children().iter().cloned());
         }
         out
+    }
+
+    /// The set variables `node` binds as its own children (`letters_bound`).
+    fn binder_letters(&self, node: &Term) -> Vec<Symbol> {
+        if node.label() == Some("cv") {
+            return Vec::new();
+        }
+        node.children()
+            .iter()
+            .filter_map(|c| c.variable_symbol())
+            .filter(|v| self.is_setvar(&self.float_of(v)))
+            .collect()
     }
 
     /// The term with each letter a binder binds moved to one nothing holds,
@@ -523,6 +507,30 @@ impl<'a> Elaborator<'a> {
         parts
     }
 
+    /// The term with each defined name read as what it stands for
+    /// (`named_body`), parts first, and nothing else changed: a map applied
+    /// stays applied. Writing a name out is the build's own business, how it
+    /// spells a define; reading a define out at an argument is the
+    /// checker's, which records where it did (`Meeting::unfolded`). A letter
+    /// `term` binds is no name inside its binder, whatever setvar spells it:
+    /// a cited item's k of ∏(k = 1 to n) a(k) is not the P whose setvar is k.
+    pub fn names_out(&mut self, term: &Term) -> Term {
+        if term.variable().is_some() || term.children().is_empty() {
+            return term.clone();
+        }
+        let outside = self.binding.clone();
+        self.binding.extend(self.binder_letters(term));
+        let kids: Vec<Term> =
+            term.children().iter().map(|c| self.names_out(c)).collect();
+        self.binding = outside;
+        let parts = term.with_children(kids);
+        let binding = self.binding.clone();
+        match self.named_body(&parts, &binding) {
+            Some(body) => self.names_out(&body),
+            None => parts,
+        }
+    }
+
     /// One rewrite toward the standard form at the head of `term`; None
     /// where nothing rewrites the head.
     pub fn standard_step(&mut self, term: &Term) -> Option<(How, Term)> {
@@ -546,15 +554,8 @@ impl<'a> Elaborator<'a> {
         if term.variable().is_some() {
             return None;
         }
-        for rule in self.rewrites(false).iter() {
-            if let Some(bound) = fit(&rule.given, term, &Binding::new(), &rule.names) {
-                if rule.gives.names().iter().all(|n| bound.contains_key(&**n)) {
-                    return Some((
-                        How::Rule(rule.label.clone()),
-                        rule.gives.substitute(&bound),
-                    ));
-                }
-            }
+        if let Some(found) = self.plain_rule(term) {
+            return Some(found);
         }
         if term.label() == Some("wceq") && term.children().len() == 2 {
             let (a, b) = (&term.children()[0], &term.children()[1]);
@@ -942,7 +943,8 @@ impl<'a> Elaborator<'a> {
 
     /// ( where -> ( A F B ) = S ), S the rule of F's map of two at A and B:
     /// `ovmpoga` at the map as written, and the define's equation carries it
-    /// to the name (`oveqd`). A decline where A or B is not shown to be in
+    /// to the name (`oveqd`), A and B each in its domain as the record places
+    /// it (`domain_membership`). A decline where A or B is not shown to be in
     /// its domain.
     pub(super) fn applied_proof_of_two(
         &mut self,
@@ -979,17 +981,21 @@ impl<'a> Elaborator<'a> {
             &binds! {"ph" => &x_is, "ps" => &y_is, "A" => &r, "B" => &halfway, "C" => &s},
             &[&first, &second],
         );
+        // Each argument in its domain as the record places it, the two
+        // arguments each by their own entry (`domain_membership`).
         let mut members = Vec::new();
-        for want in [t!(a, c, "wcel"), t!(b, d, "wcel"), t!(s, "cvv", "wcel")] {
-            members.push(take!(self.settle(
-                &self.to_term(&want),
-                where_,
-                held,
-                3,
-                None,
-                None
-            )?));
+        for (at, domain) in [(&a, &c), (&b, &d)] {
+            members.push(take!(
+                self.domain_membership(at, domain, &written, where_, held)?
+            ));
         }
+        let value_set = t!(s, "cvv", "wcel");
+        members.push(take!(self.settle(
+            &self.to_term(&value_set),
+            where_,
+            held,
+            3
+        )?));
         let mapped = self.rpn(&map);
         let closed = self.b.ap(
             "ovmpoga",

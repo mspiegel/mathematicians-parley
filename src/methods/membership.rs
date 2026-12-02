@@ -9,20 +9,19 @@
 //! table: an operation `rules::WHOLE` names by its target, and a sum over a
 //! range by its term at every index.
 
+use std::cell::RefCell;
+
 use indexmap::IndexMap;
 
 use super::terms::Targets;
-use crate::citing::{
-    index_system, nonzero_by_parts, nonzero_said_once, range_system, sum_said_once,
-    within, Introduced,
-};
+use crate::citing::{index_system, range_system, Introduced, NonzeroHow, OnceReason};
 use crate::formula::symbol::Symbol;
 use crate::formula::Node;
-use crate::matching::{alike, standard, substitute_apart, Binding, Context};
+use crate::matching::{alike_how, standard, substitute_apart, Binding, Context};
 use crate::notations::{
-    ADDITIVE, APPLICATION, BY_CASES, DIVIDED, EQUALITY, FOR_ALL, GREATER,
-    INTEGER_RANGE, JUXTAPOSITION, LESS, LOGICAL_NOT, MEMBERSHIP, MULTIPLICATIVE,
-    NUMBER_SYSTEMS, NUMERAL, POWER, SUM, SUPERSCRIPT, UNARY_MINUS,
+    ADDITIVE, APPLICATION, BY_CASES, DIVIDED, EQUALITY, FOR_ALL, INTEGER_RANGE,
+    JUXTAPOSITION, MEMBERSHIP, MULTIPLICATIVE, NUMBER_SYSTEMS, NUMERAL, POWER, SUM,
+    SUPERSCRIPT, UNARY_MINUS,
 };
 use crate::rules::{self, System};
 use crate::{citing, matching};
@@ -63,32 +62,456 @@ pub struct Range {
 /// saying t = u and u = t end.
 const CARRIED: usize = 3;
 
-/// Whether `term` is in `system` by what `facts` give.
+/// How the page says a term is in a number system (`shown`): the one rule
+/// every context asks a membership by (`READERS.md`, membership said once;
+/// `SYNTAX.md`), as a derivation a backend proves the membership by.
+#[derive(Clone, Debug)]
+pub enum Shown {
+    /// By the said-once walk (`citing::reason`): what the page says once,
+    /// and what +, −, ·, /, powers and the rest build from it. Each part the
+    /// walk took as it stands, a `Stated` or `Sum` leaf of `reason`, is in
+    /// `taken` with how it is shown, in the order the walk took them.
+    Walked {
+        reason: OnceReason,
+        taken: Vec<ShownPart>,
+    },
+    /// A cited line states it, of a system inside the one asked.
+    Stated { line: Node },
+    /// An operation the closure table says gives a whole number
+    /// (`rules::WHOLE`, by the term's target): x mod n in ℕ₀ of x ∈ ℤ and
+    /// n ∈ ℕ, its two parts in the systems the row asks.
+    Whole { op: String, parts: Vec<ShownPart> },
+    /// A sum over a range in ℝ or ℂ: by a cited line saying its term at
+    /// every point of a set holding the range, or by its term at the index,
+    /// the index in the system its range lies in. `index` is the sum's
+    /// letter, which `body`'s term holds free.
+    Summed {
+        index: Node,
+        pointwise: Option<Node>,
+        body: Option<Box<ShownPart>>,
+    },
+    /// A power a^e, a in the system and e in ℕ₀, where the walk does not
+    /// take the exponent: 2^j ∈ ℤ where a cited line says j ∈ ℕ₀.
+    Powered {
+        base: Box<ShownPart>,
+        exponent: Box<ShownPart>,
+    },
+    /// A function's value f(x), by the cited type `typed`, f : D → E, E in
+    /// the system, and x in D.
+    Valued { typed: Node, at: Box<InDomain> },
+    /// A term by cases, each of its values in the system.
+    Cased {
+        value: Box<ShownPart>,
+        otherwise: Box<ShownPart>,
+    },
+    /// A cited equation puts it beside `other`, which is in the system as
+    /// `other_shown` says; `term_left` where the term is the left side.
+    Beside {
+        equation: Node,
+        other: Node,
+        term_left: bool,
+        other_shown: Box<Shown>,
+    },
+}
+
+/// A term with how the page says it is in `system`.
+#[derive(Clone, Debug)]
+pub struct ShownPart {
+    pub term: Node,
+    pub system: System,
+    pub shown: Shown,
+}
+
+/// How a function's argument is in the domain its type writes
+/// (`Shown::Valued`).
+#[derive(Clone, Debug)]
+pub enum InDomain {
+    /// A domain that is a number system, the argument in it as shown.
+    Within(Box<ShownPart>),
+    /// The argument is a letter running over the range the domain writes:
+    /// a sum's index, or a letter a range introduces.
+    Ranged,
+    /// A cited line says the argument is in the domain.
+    Stated { line: Node },
+}
+
+/// How the page says `term` is in `system` by what `facts` give, the one
+/// rule every context asks a membership by; None where it does not. The
+/// term is read with its identity elements dropped (`SYNTAX.md`, an
+/// identity element goes without saying), so 2^(d·1) is the power to the
+/// letter d.
+///
+/// The said-once walk comes first, with only stated lines for the parts it
+/// takes as they stand, since a line cited only for what is said once does
+/// no work. Otherwise the walk takes each such part by any way the page
+/// shows one (`otherwise`): a stated line, the closure, or an equation.
+pub fn shown(term: &Node, system: System, facts: &Facts) -> Option<Shown> {
+    let term = &matching::bare(term, facts.ctx);
+    shown_at(term, system, facts, &Carry::from(CARRIED))
+}
+
+/// How far a cited equation may still carry a term on, and the terms the
+/// equations so far carried it through, the first term first: a term is
+/// not carried back to one of these, so x = y read the other way is not
+/// taken for y.
+#[derive(Clone)]
+struct Carry {
+    depth: usize,
+    past: Vec<Node>,
+}
+
+impl Carry {
+    /// At most `depth` equations, none passed through yet.
+    fn from(depth: usize) -> Carry {
+        Carry {
+            depth,
+            past: Vec::new(),
+        }
+    }
+}
+
+/// `shown`, as far as `carry` lets an equation carry a term on.
+fn shown_at(
+    term: &Node,
+    system: System,
+    facts: &Facts,
+    carry: &Carry,
+) -> Option<Shown> {
+    walked(term, system, facts, carry, Leaves::Stated)
+        .or_else(|| walked(term, system, facts, carry, Leaves::Any))
+}
+
+/// What the walk takes a part it does not take apart by (`walked`).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Leaves {
+    /// A cited line stating it.
+    Stated,
+    /// Any way the page shows a part (`otherwise`).
+    Any,
+}
+
+/// `Shown::Walked` of `term`, each part the walk takes as it stands taken
+/// as `leaves` says; None where the walk does not reach it.
+fn walked(
+    term: &Node,
+    system: System,
+    facts: &Facts,
+    carry: &Carry,
+    leaves: Leaves,
+) -> Option<Shown> {
+    let taken: RefCell<Vec<ShownPart>> = RefCell::new(Vec::new());
+    let nonzero = |d: &Node| nonzero_at(d, facts, carry);
+    let said = |t: &Node, s: System| -> Option<OnceReason> {
+        // A letter its introduction puts in the system is said once; a
+        // line saying so too does no work, and the walk reads the letter.
+        if t.is_name()
+            && facts
+                .letters
+                .get(t.text.as_str())
+                .is_some_and(|l| l.within(s))
+        {
+            return None;
+        }
+        let shown = match leaves {
+            Leaves::Stated => {
+                stated_by(t, s, facts).map(|line| Shown::Stated { line: line.clone() })
+            }
+            Leaves::Any => otherwise(t, s, facts, carry),
+        }?;
+        let reason = shown.reason();
+        taken.borrow_mut().push(ShownPart {
+            term: t.clone(),
+            system: s,
+            shown,
+        });
+        Some(reason)
+    };
+    // N − k of a letter k running over a range ending at N (`READERS.md`, a
+    // letter introduced in a range).
+    let range_end_less = |minuend: &Node, subtrahend: &Node| {
+        subtrahend.is_name()
+            && facts
+                .ranged
+                .get(subtrahend.text.as_str())
+                .is_some_and(|r| same(minuend, &r.end, facts.ctx))
+    };
+    let reason = citing::reason_within_ranges(
+        term,
+        system,
+        &facts.letters,
+        &nonzero,
+        &said,
+        &range_end_less,
+    )?;
+    Some(Shown::Walked {
+        reason,
+        taken: taken.into_inner(),
+    })
+}
+
+/// How a part the walk does not take apart is in `system`: a cited line
+/// states it; the closure puts it there, by an operation the closure table
+/// names, a sum, a power, a function's value or a term by cases; or a cited
+/// equation puts it beside a term that is. None where none does.
+fn otherwise(
+    term: &Node,
+    system: System,
+    facts: &Facts,
+    carry: &Carry,
+) -> Option<Shown> {
+    if let Some(line) = stated_by(term, system, facts) {
+        return Some(Shown::Stated { line: line.clone() });
+    }
+    closed(term, system, facts, carry).or_else(|| beside(term, system, facts, carry))
+}
+
+/// `term` in `system` by a row of the closure; None where none puts it
+/// there.
+fn closed(term: &Node, system: System, facts: &Facts, carry: &Carry) -> Option<Shown> {
+    whole_shown(term, system, facts, carry)
+        .or_else(|| summed_shown(term, system, facts, carry))
+        .or_else(|| powered_shown(term, system, facts, carry))
+        .or_else(|| valued_shown(term, system, facts, carry))
+        .or_else(|| cased_shown(term, system, facts, carry))
+}
+
+/// `term` in `system` beside the other side of the first cited equation
+/// whose other side is, and is no term `carry` already passed through.
+fn beside(term: &Node, system: System, facts: &Facts, carry: &Carry) -> Option<Shown> {
+    let mut on = Carry {
+        depth: carry.depth.checked_sub(1)?,
+        past: carry.past.clone(),
+    };
+    on.past.push(term.clone());
+    besides_by(term, facts).into_iter().find_map(|b| {
+        if on.past.iter().any(|t| same(t, b.other, facts.ctx)) {
+            return None;
+        }
+        let other_shown = shown_at(b.other, system, facts, &on)?;
+        Some(Shown::Beside {
+            equation: b.equation.clone(),
+            other: b.other.clone(),
+            term_left: b.term_left,
+            other_shown: Box::new(other_shown),
+        })
+    })
+}
+
+/// `term` in `system` as a `ShownPart`; None where it is not.
+fn part_shown(
+    term: &Node,
+    system: System,
+    facts: &Facts,
+    carry: &Carry,
+) -> Option<ShownPart> {
+    Some(ShownPart {
+        term: term.clone(),
+        system,
+        shown: shown_at(term, system, facts, carry)?,
+    })
+}
+
+/// A term whose operation the closure table says gives a whole number
+/// (`rules::WHOLE`), in a system holding ℕ₀, its parts in what the table
+/// asks. The operation is read off the term's target, a notation's or a
+/// library function's (`Targets::operation`).
+fn whole_shown(
+    term: &Node,
+    system: System,
+    facts: &Facts,
+    carry: &Carry,
+) -> Option<Shown> {
+    if !System::N0.within(system) {
+        return None;
+    }
+    let op = facts.targets.operation(term)?;
+    let w = rules::WHOLE.iter().find(|w| w.op == op.label)?;
+    let ([left, right], Some(left_in), Some(right_in)) = (
+        op.parts.as_slice(),
+        System::of_label(w.left.1),
+        System::of_label(w.right.1),
+    ) else {
+        return None;
+    };
+    Some(Shown::Whole {
+        op: w.op.to_string(),
+        parts: vec![
+            part_shown(left, left_in, facts, carry)?,
+            part_shown(right, right_in, facts, carry)?,
+        ],
+    })
+}
+
+/// A term by cases, what a define by cases writes out to, in a system
+/// where each of its values is: s(x) ∈ ℕ₀ where s is 0 or 1.
+fn cased_shown(
+    term: &Node,
+    system: System,
+    facts: &Facts,
+    carry: &Carry,
+) -> Option<Shown> {
+    let (BY_CASES, [value, _, otherwise]) = (term.notation(), term.children.as_slice())
+    else {
+        return None;
+    };
+    Some(Shown::Cased {
+        value: Box::new(part_shown(value, system, facts, carry)?),
+        otherwise: Box::new(part_shown(otherwise, system, facts, carry)?),
+    })
+}
+
+/// A power a^e in a system the closure table closes under powers, a in it
+/// and e in ℕ₀: 2^j ∈ ℤ where j ∈ ℕ₀.
+fn powered_shown(
+    term: &Node,
+    system: System,
+    facts: &Facts,
+    carry: &Carry,
+) -> Option<Shown> {
+    let (POWER | SUPERSCRIPT, [base, exponent]) =
+        (term.notation(), term.children.as_slice())
+    else {
+        return None;
+    };
+    rules::closed("cexp", system.label())?;
+    Some(Shown::Powered {
+        exponent: Box::new(part_shown(exponent, System::N0, facts, carry)?),
+        base: Box::new(part_shown(base, system, facts, carry)?),
+    })
+}
+
+/// A function's value f(x) in a system holding E, where a cited type says
+/// `f : D → E` and x is in D.
+fn valued_shown(
+    term: &Node,
+    system: System,
+    facts: &Facts,
+    carry: &Carry,
+) -> Option<Shown> {
+    let (APPLICATION, [f, at]) = (term.notation(), term.children.as_slice()) else {
+        return None;
+    };
+    facts.typed.iter().find_map(|t| {
+        let [g, domain, codomain] = t.children.as_slice() else {
+            return None;
+        };
+        if !same(g, f, facts.ctx)
+            || !codomain_system(codomain).is_some_and(|s| s.within(system))
+        {
+            return None;
+        }
+        Some(Shown::Valued {
+            typed: t.clone(),
+            at: Box::new(in_domain_shown(at, domain, facts, carry)?),
+        })
+    })
+}
+
+/// How `x` is in the set `domain` a function is typed over: in a number
+/// system as shown, by running over the range the domain writes, or by a
+/// cited line saying so.
+fn in_domain_shown(
+    x: &Node,
+    domain: &Node,
+    facts: &Facts,
+    carry: &Carry,
+) -> Option<InDomain> {
+    if domain.notation() == NUMBER_SYSTEMS {
+        let s = System::of_sign(&domain.text)?;
+        return Some(InDomain::Within(Box::new(part_shown(x, s, facts, carry)?)));
+    }
+    let runs_over = x.is_name()
+        && facts.ranged.get(x.text.as_str()).is_some_and(|r| {
+            matches!(domain.children.as_slice(), [a, b]
+                if domain.notation() == INTEGER_RANGE
+                    && same(a, &r.start, facts.ctx)
+                    && same(b, &r.end, facts.ctx))
+        });
+    if runs_over {
+        return Some(InDomain::Ranged);
+    }
+    facts
+        .facts
+        .iter()
+        .find(|f| {
+            f.notation() == MEMBERSHIP
+                && matches!(f.children.as_slice(), [y, set]
+                    if same(y, x, facts.ctx) && same(set, domain, facts.ctx))
+        })
+        .map(|line| InDomain::Stated { line: line.clone() })
+}
+
+/// A sum over a range in ℝ or ℂ, its term in that system at every index:
+/// the index is in the system its range lies in (`rules::RANGE_WITHIN`), and
+/// a term dividing by something that holds the index is one a fact says at
+/// every point of a set holding the range (`SYNTAX.md`). The function types
+/// in scope say what a type says of the term at each index.
+fn summed_shown(
+    term: &Node,
+    system: System,
+    facts: &Facts,
+    carry: &Carry,
+) -> Option<Shown> {
+    let sum = Summed::of(term)?;
+    if !matches!(system, System::R | System::C) {
+        return None;
+    }
+    let index = term.children[0].clone();
+    // A line saying the term at every index of the sum says the sum is a
+    // number, whatever the term is; a term dividing by the index is so only
+    // by such a line, since nothing else says its divisor is not zero.
+    if let Some(line) = facts
+        .facts
+        .iter()
+        .find(|f| said_pointwise(f, &sum, system, facts.ctx))
+    {
+        return Some(Shown::Summed {
+            index,
+            pointwise: Some(line.clone()),
+            body: None,
+        });
+    }
+    let mut letters = facts.letters.clone();
+    if let Some(inside) = index_system(sum.start) {
+        letters.insert(sum.index.to_string(), inside);
+    }
+    let mut ranged = facts.ranged.clone();
+    ranged.insert(
+        sum.index.to_string(),
+        Range {
+            start: sum.start.clone(),
+            end: sum.end.clone(),
+        },
+    );
+    let typed: Vec<Node> = facts.typed.iter().chain(facts.in_sums).cloned().collect();
+    let at = Facts {
+        facts: facts.facts,
+        letters,
+        ranged,
+        typed: &typed,
+        in_sums: facts.in_sums,
+        targets: facts.targets,
+        ctx: facts.ctx,
+    };
+    if divides_by(sum.body, sum.index, None, &at) {
+        return None;
+    }
+    Some(Shown::Summed {
+        index,
+        pointwise: None,
+        body: Some(Box::new(part_shown(sum.body, system, &at, carry)?)),
+    })
+}
+
+/// Whether `term` is in `system` by what `facts` give (`shown`).
 pub fn holds(term: &Node, system: System, facts: &Facts) -> bool {
-    member(term, system, facts, CARRIED)
+    shown(term, system, facts).is_some()
 }
 
 /// Whether the page says `term` is in `system`, which a method's atoms ask
-/// of it (`READERS.md`, membership is said once): by the walk, or by a fact
-/// stating the membership of what the walk does not take apart. A power to
-/// an exponent other than a numeral or a letter in ℕ or ℕ₀, a function's
-/// value or a sum is not reached from its parts, as `holds` reaches it; a
-/// line says it. The term is read with
-/// its identity elements dropped (`SYNTAX.md`, an identity element goes
-/// without saying), so 2^(d·1) is the power to the letter d.
+/// of it: the one rule (`shown`).
 pub fn said(term: &Node, system: System, facts: &Facts) -> bool {
-    let term = &matching::bare(term, facts.ctx);
-    let nonzero = |d: &Node| nonzero(d, facts);
-    let stated = |t: &Node, s: System| {
-        sum_said_once(t, s, &facts.letters, facts.in_sums, facts.ctx)
-            || stated_in(t, s, facts)
-    };
-    within(term, system, &facts.letters, &nonzero, &stated)
-}
-
-/// Whether a fact states `term` is in a number system inside `system`.
-fn stated_in(term: &Node, system: System, facts: &Facts) -> bool {
-    stated_by(term, system, facts).is_some()
+    holds(term, system, facts)
 }
 
 /// The fact stating `term` is in a number system inside `system`; None
@@ -97,10 +520,20 @@ fn stated_by<'f>(term: &Node, system: System, facts: &'f Facts) -> Option<&'f No
     facts.facts.iter().find(|f| {
         f.notation() == MEMBERSHIP
             && matches!(f.children.as_slice(), [held, set]
-                if set.notation() == NUMBER_SYSTEMS
-                    && same(held, term, facts.ctx)
-                    && System::of_sign(&set.text).is_some_and(|k| k.within(system)))
+                if same(held, term, facts.ctx)
+                    && stated_system(set).is_some_and(|k| k.within(system)))
     })
+}
+
+/// The number system a line saying a term is in `set` puts it in: the
+/// system `set` is, or the least one a range lies in, ℕ₀ of {0, …, b}
+/// (`citing::range_system`, `SYNTAX.md`). None for any other set.
+fn stated_system(set: &Node) -> Option<System> {
+    match set.notation() {
+        n if n == NUMBER_SYSTEMS => System::of_sign(&set.text),
+        n if n == INTEGER_RANGE => range_system(set),
+        _ => None,
+    }
 }
 
 /// The terms the equations among the facts put `term` beside: b of a = b
@@ -113,27 +546,14 @@ fn besides<'f>(term: &Node, facts: &'f Facts) -> Vec<&'f Node> {
 }
 
 /// A term an equation among the facts puts beside another.
-pub struct Beside<'f> {
+struct Beside<'f> {
     /// The equation, as the facts hold it.
-    pub equation: &'f Node,
+    equation: &'f Node,
     /// Its other side.
-    pub other: &'f Node,
+    other: &'f Node,
     /// Whether the term is the equation's left side: `a·f(a)` of
     /// `a·f(a) = f(a)·a`.
-    pub term_left: bool,
-    /// The fact stating the other side is in the system, where one does
-    /// (`stated_by`); None where it is said once or the closure table puts
-    /// it there.
-    pub other_stated: Option<&'f Node>,
-    /// The row of the closure table that puts the other side in the
-    /// system by its own operation, with its two parts, where no fact
-    /// states it: (t + 1) mod 10 beside s(t) of s(t) = (t + 1) mod 10.
-    pub other_row: Option<(&'static rules::Whole, [&'f Node; 2])>,
-    /// Another equation among the facts that puts the other side beside a
-    /// term in the system, where no fact states it, no row puts it there
-    /// and the page does not say it once: y = r carrying x on from x = y,
-    /// where x = y = r and only r is real.
-    pub other_beside: Option<Box<Beside<'f>>>,
+    term_left: bool,
 }
 
 /// `besides`, each with the equation that puts the term there.
@@ -146,173 +566,98 @@ fn besides_by<'f>(term: &Node, facts: &'f Facts) -> Vec<Beside<'f>> {
                 equation: f,
                 other: b,
                 term_left: true,
-                other_stated: None,
-                other_row: None,
-                other_beside: None,
             }),
             (EQUALITY, [a, b]) if same(b, term, facts.ctx) => Some(Beside {
                 equation: f,
                 other: a,
                 term_left: false,
-                other_stated: None,
-                other_row: None,
-                other_beside: None,
             }),
             _ => None,
         })
         .collect()
 }
 
-/// `b`, which puts `term` beside its other side, with how that side is in
-/// `system`: the fact stating it, or else the closure table's row of its
-/// own operation, its parts walked to `depth`, or else another equation
-/// carrying it on (`carried_on`).
-fn with_other_held<'f>(
-    term: &Node,
-    b: Beside<'f>,
-    system: System,
-    facts: &'f Facts,
-    depth: usize,
-) -> Beside<'f> {
-    with_other_held_past(&[term], b, system, facts, depth)
-}
-
-/// `with_other_held`, where `past` are the terms the equations so far
-/// carried the claim's term through, the claim's term first.
-fn with_other_held_past<'f>(
-    past: &[&Node],
-    b: Beside<'f>,
-    system: System,
-    facts: &'f Facts,
-    depth: usize,
-) -> Beside<'f> {
-    let other_stated = stated_by(b.other, system, facts);
-    let other_row = match other_stated {
-        Some(_) => None,
-        None => whole_by(b.other, system, facts, depth),
-    };
-    let other_beside = match (other_stated, &other_row) {
-        (None, None) if !member(b.other, system, facts, 0) => {
-            carried_on(past, b.other, system, facts, depth)
-        }
-        _ => None,
-    };
-    Beside {
-        other_stated,
-        other_row,
-        other_beside,
-        ..b
-    }
-}
-
-/// The equation among the facts that carries `other`, the side an equation
-/// put a term beside, on to a term in `system`, as `held_at` found it
-/// there: y = r of x = y = r, where only r is real. A term already passed
-/// through (`past`) is not gone back to, so x = y read the other way is
-/// not taken for y. None where `depth` is spent or no equation carries it.
-fn carried_on<'f>(
-    past: &[&Node],
-    other: &Node,
-    system: System,
-    facts: &'f Facts,
-    depth: usize,
-) -> Option<Box<Beside<'f>>> {
-    let depth = depth.checked_sub(1)?;
-    let mut through = past.to_vec();
-    through.push(other);
-    let b = besides_by(other, facts).into_iter().find(|b| {
-        !through.iter().any(|t| same(t, b.other, facts.ctx))
-            && member(b.other, system, facts, depth)
-    })?;
-    Some(Box::new(with_other_held_past(
-        &through, b, system, facts, depth,
-    )))
-}
-
-/// How an atom is in its system (`atom_held`), so that a backend proves it
-/// the way the check found it.
-pub enum Held<'f> {
-    /// Said: by the walk the page says memberships once by, or a fact.
-    Said,
-    /// Put by a cited equation beside a term in the system.
-    Beside(Beside<'f>),
-}
-
 /// Whether an atom of an `algebra` or `inequalities` step is in `system`
 /// (`METHODS.md`, membership, Facts in: the test every method's side
-/// conditions are asked by): said, or given by a cited equation that puts it
-/// beside a term in `system`, as citing a(0) = 0 says a(0) is a number.
+/// conditions are asked by): the one rule (`shown`), as citing a(0) = 0
+/// says a(0) is a number.
 pub fn atom_held(term: &Node, system: System, facts: &Facts) -> bool {
-    atom_held_by(term, system, facts).is_some()
+    holds(term, system, facts)
 }
 
-/// `atom_held`, with how; None where the atom is not held.
-pub fn atom_held_by<'f>(
-    term: &Node,
-    system: System,
-    facts: &'f Facts,
-) -> Option<Held<'f>> {
-    if said(term, system, facts) {
-        return Some(Held::Said);
+impl Shown {
+    /// The walk's reason for a term so shown (`citing::OnceReason`): the
+    /// walk's own; a sum's; a whole number's row of the closure as its
+    /// operation built from its parts, each by its own reason, as a backend
+    /// reads a row (x mod n of x ∈ ℤ and n ∈ ℕ); and any other a part the
+    /// walk takes as it stands.
+    pub fn reason(&self) -> OnceReason {
+        match self {
+            Shown::Walked { reason, .. } => reason.clone(),
+            Shown::Summed { .. } => OnceReason::Sum,
+            Shown::Whole { parts, .. } => {
+                OnceReason::Built(parts.iter().map(|p| p.shown.reason()).collect())
+            }
+            _ => OnceReason::Stated,
+        }
     }
-    besides_by(term, facts)
-        .into_iter()
-        .find(|b| holds(b.other, system, facts))
-        .map(|b| Held::Beside(with_other_held(term, b, system, facts, CARRIED)))
+
+    /// How the term itself is held where the walk took it as it stands, its
+    /// one part: a stated line, a row of the closure or a cited equation.
+    /// The derivation itself where the walk took the term apart, or the
+    /// derivation is no walk.
+    pub fn as_held(&self) -> &Shown {
+        match self {
+            // The walk took the term itself where its reason is its one
+            // part's own.
+            Shown::Walked { reason, taken } => match taken.as_slice() {
+                [part] if part.shown.reason() == *reason => &part.shown,
+                _ => self,
+            },
+            _ => self,
+        }
+    }
 }
 
 /// Whether a bare `from` line reads `term ∈ system` off its facts
-/// (`SYNTAX.md`): said, as a method's atoms are, or a function's value at a
-/// point of its domain by a type among them. It builds nothing from parts
-/// beyond what is said once, which is the `membership` method's to do.
+/// (`SYNTAX.md`): the one rule (`shown`).
 pub fn read_off(term: &Node, system: System, facts: &Facts) -> bool {
-    said(term, system, facts) || valued(term, system, facts, 0)
+    holds(term, system, facts)
 }
 
 fn member(term: &Node, system: System, facts: &Facts, depth: usize) -> bool {
-    let nonzero = |d: &Node| nonzero(d, facts);
-    let said = |t: &Node, s: System| said_otherwise(t, s, facts, depth);
-    within(term, system, &facts.letters, &nonzero, &said)
+    shown_at(term, system, facts, &Carry::from(depth)).is_some()
 }
 
 /// Whether two terms are one, each read in its standard spelling as
-/// `Known::alike` reads them: x² is x^2, whichever way a line was read.
+/// `Known::alike` reads them: x² is x^2, whichever way a line was read. No
+/// identity element is dropped: a + 0 is a only where a is a number, which
+/// is what a line about a + 0 would be read to show of a.
 fn same(a: &Node, b: &Node, ctx: &Context) -> bool {
-    alike(
+    alike_how(
         &standard(a, ctx),
         &standard(b, ctx),
         ctx,
         &IndexMap::new(),
         &IndexMap::new(),
     )
+    .is_some_and(|met| met.identities.is_empty())
 }
 
-/// Whether a divisor is not zero: a numeral other than zero or a term the
-/// page says once is a positive integer (`nonzero_said_once`), a fact
+/// Whether a divisor is not zero: numerals alone whose value is not zero,
+/// a positive integer, a term the one rule puts in ℕ (`shown`), a fact
 /// saying it, as `d ≠ 0` either way round or as a sign, `0 < d` or `d < 0`,
 /// or its parts: a product, a quotient, a negation or a power to a numeral
 /// is not zero when its parts are (`ELABORATION.md`, the divisor's order).
 pub fn nonzero(divisor: &Node, facts: &Facts) -> bool {
-    nonzero_by_parts(divisor, &|d| said_nonzero(d, facts))
+    nonzero_at(divisor, facts, &Carry::from(CARRIED))
 }
 
-/// Whether the page says a divisor is not zero once, or a fact says it
-/// (`nonzero`).
-fn said_nonzero(divisor: &Node, facts: &Facts) -> bool {
-    said_nonzero_how(divisor, facts).is_some()
-}
-
-/// How a divisor, or a part of one, is not zero (`nonzero_how`), so that a
-/// backend proves it the way the check found it.
-pub enum NonzeroHow<'f> {
-    /// A fact says so: `d ≠ 0` either way round, or a sign, `0 < d`,
-    /// `d > 0`, `d < 0` or `0 > d`. The fact as the check read it.
-    Stated(&'f Node),
-    /// Numerals alone, whose value is not zero: 3, 2 − 5.
-    Numerals,
-    /// A positive integer by what the page says once: k, j·(j + 1), 2^n and
-    /// (k + 1)! where k, j and n are letters in ℕ (`nonzero_said_once`).
-    Positive,
+/// `nonzero`, as far as `carry` lets an equation carry a term on: a
+/// divisor inside a term the walk takes apart is asked under the walk's own
+/// carry, so that an equation carrying a term to one dividing by it ends.
+fn nonzero_at(divisor: &Node, facts: &Facts, carry: &Carry) -> bool {
+    citing::nonzero_by_parts(divisor, &|d| said_nonzero_how(d, facts, carry).is_some())
 }
 
 /// Each part of a divisor `nonzero` reads as not zero, with how: each part
@@ -346,38 +691,30 @@ pub fn nonzero_how<'f>(
         })
         .flatten();
     apart.or_else(|| {
-        said_nonzero_how(divisor, facts).map(|how| vec![(divisor.clone(), how)])
+        said_nonzero_how(divisor, facts, &Carry::from(CARRIED))
+            .map(|how| vec![(divisor.clone(), how)])
     })
 }
 
-/// How the page says a divisor is not zero once, or which fact says it;
-/// None where neither does (`said_nonzero`).
-fn said_nonzero_how<'f>(divisor: &Node, facts: &'f Facts) -> Option<NonzeroHow<'f>> {
+/// How a divisor is not zero (`SYNTAX.md`), in one fixed order: numerals
+/// alone whose value is not zero; a positive integer, which the one rule
+/// puts in ℕ (`shown`), so that a line saying it is not zero does no work;
+/// or one of the facts saying so. None where none does. A divisor of a
+/// term at a bound letter, a sum's index or a rule's parameter, has no
+/// fact of its own, since a line speaks of the proof's letters; such a
+/// test passes no facts.
+fn said_nonzero_how<'f>(
+    divisor: &Node,
+    facts: &'f Facts,
+    carry: &Carry,
+) -> Option<NonzeroHow<'f>> {
     if citing::closed_nonzero(divisor) {
         return Some(NonzeroHow::Numerals);
     }
-    if nonzero_said_once(divisor, &facts.letters) {
-        return Some(NonzeroHow::Positive);
+    if let Some(shown) = shown_at(divisor, System::N, facts, carry) {
+        return Some(NonzeroHow::Positive(shown));
     }
-    let zero = |n: &Node| n.notation() == NUMERAL && n.text == "0";
-    let is = |n: &Node| same(n, divisor, facts.ctx);
-    facts
-        .facts
-        .iter()
-        .find(
-            |f| match (f.spelling(), f.notation(), f.children.as_slice()) {
-                (_, LOGICAL_NOT, [inner]) => {
-                    match (inner.notation(), inner.children.as_slice()) {
-                        (EQUALITY, [a, b]) => (is(a) && zero(b)) || (zero(a) && is(b)),
-                        _ => false,
-                    }
-                }
-                (LESS, _, [a, b]) => (zero(a) && is(b)) || (is(a) && zero(b)),
-                (GREATER, _, [a, b]) => (is(a) && zero(b)) || (zero(a) && is(b)),
-                _ => false,
-            },
-        )
-        .map(NonzeroHow::Stated)
+    citing::stated_nonzero(divisor, facts.facts, facts.ctx).map(NonzeroHow::Stated)
 }
 
 /// The first part of `term` nothing in `facts` says is in `system`, as a
@@ -436,96 +773,79 @@ pub fn unsaid_part(divisor: &Node, facts: &Facts) -> Option<Node> {
         .or_else(|| Some(divisor.clone()))
 }
 
-/// Whether a part the walk does not take apart is in `system`: a fact
-/// says so, of a system inside it; a cited equation puts it beside a term
-/// that is; or the closure table puts it there, by its operation, as a sum
-/// over a range, a power, a function's value or a term by cases.
-fn said_otherwise(term: &Node, system: System, facts: &Facts, depth: usize) -> bool {
-    held_at(term, system, facts, depth).is_some()
+/// How `facts` hold a part the walk takes as it stands in `system`, as
+/// `shown` takes such a part (`otherwise`): a stated line, a row of the
+/// closure, or a cited equation, each with how its own parts are shown.
+/// None where none does.
+pub fn held_shown(term: &Node, system: System, facts: &Facts) -> Option<Shown> {
+    otherwise(term, system, facts, &Carry::from(CARRIED))
 }
 
-/// How a part the walk does not take apart is in its system
-/// (`held_otherwise`), so that a backend proves it the way the check found
-/// it.
-pub enum HeldHow<'f> {
-    /// A fact states it, of a system inside the one asked.
-    Stated(&'f Node),
-    /// A cited equation puts it beside a term in the system.
-    Beside(Beside<'f>),
-    /// The closure table puts it there, by its operation, as a sum over a
-    /// range, a power, a function's value or a term by cases.
-    Closed,
-}
-
-/// How a part the walk does not take apart is in `system` by what `facts`
-/// give (`said_otherwise`); None where it is not.
-pub fn held_otherwise<'f>(
-    term: &Node,
-    system: System,
-    facts: &'f Facts,
-) -> Option<HeldHow<'f>> {
-    held_at(term, system, facts, CARRIED)
-}
-
-fn held_at<'f>(
-    term: &Node,
-    system: System,
-    facts: &'f Facts,
-    depth: usize,
-) -> Option<HeldHow<'f>> {
-    if let Some(line) = stated_by(term, system, facts) {
-        return Some(HeldHow::Stated(line));
-    }
-    if depth > 0 {
-        if let Some(b) = besides_by(term, facts)
-            .into_iter()
-            .find(|b| member(b.other, system, facts, depth - 1))
-        {
-            return Some(HeldHow::Beside(with_other_held(
-                term,
-                b,
-                system,
-                facts,
-                depth - 1,
-            )));
+impl Shown {
+    /// Each term and line the derivation writes, for `f` to rewrite in
+    /// place: the written record writes out what the checked one reads.
+    pub fn nodes_mut(&mut self, f: &mut dyn FnMut(&mut Node)) {
+        match self {
+            Shown::Walked { taken, .. } => {
+                for part in taken {
+                    part.nodes_mut(f);
+                }
+            }
+            Shown::Stated { line } => f(line),
+            Shown::Whole { parts, .. } => {
+                for part in parts {
+                    part.nodes_mut(f);
+                }
+            }
+            Shown::Summed {
+                index,
+                pointwise,
+                body,
+            } => {
+                f(index);
+                if let Some(line) = pointwise {
+                    f(line);
+                }
+                if let Some(body) = body {
+                    body.nodes_mut(f);
+                }
+            }
+            Shown::Powered { base, exponent } => {
+                base.nodes_mut(f);
+                exponent.nodes_mut(f);
+            }
+            Shown::Valued { typed, at } => {
+                f(typed);
+                match at.as_mut() {
+                    InDomain::Within(part) => part.nodes_mut(f),
+                    InDomain::Ranged => {}
+                    InDomain::Stated { line } => f(line),
+                }
+            }
+            Shown::Cased { value, otherwise } => {
+                value.nodes_mut(f);
+                otherwise.nodes_mut(f);
+            }
+            Shown::Beside {
+                equation,
+                other,
+                other_shown,
+                ..
+            } => {
+                f(equation);
+                f(other);
+                other_shown.nodes_mut(f);
+            }
         }
     }
-    let closed = whole(term, system, facts, depth)
-        || summed(term, system, facts, depth)
-        || powered(term, system, facts, depth)
-        || valued(term, system, facts, depth)
-        || cased(term, system, facts, depth);
-    closed.then_some(HeldHow::Closed)
 }
 
-/// A term by cases, what a define by cases writes out to, in a system
-/// where each of its values is: s(x) ∈ ℕ₀ where s is 0 or 1.
-fn cased(term: &Node, system: System, facts: &Facts, depth: usize) -> bool {
-    let (BY_CASES, [value, _, otherwise]) = (term.notation(), term.children.as_slice())
-    else {
-        return false;
-    };
-    member(value, system, facts, depth) && member(otherwise, system, facts, depth)
-}
-
-/// A power a^e in a system the closure table closes under powers, a in it
-/// and e in ℕ₀: 2^j ∈ ℤ where j ∈ ℕ₀. A power to a numeral is the walk's.
-fn powered(term: &Node, system: System, facts: &Facts, depth: usize) -> bool {
-    let (POWER | SUPERSCRIPT, [base, exponent]) =
-        (term.notation(), term.children.as_slice())
-    else {
-        return false;
-    };
-    rules::closed("cexp", system.label()).is_some()
-        && member(exponent, System::N0, facts, depth)
-        && member(base, system, facts, depth)
-}
-
-/// A function's value f(x) in a system holding E, where a type in scope
-/// says `f : D → E` and x is in D: by a number system D holds, by a range
-/// D x runs over, or by a fact putting x in D.
-fn valued(term: &Node, system: System, facts: &Facts, depth: usize) -> bool {
-    typed_by(term, system, facts, depth).is_some()
+impl ShownPart {
+    /// `Shown::nodes_mut`, of the term too.
+    pub fn nodes_mut(&mut self, f: &mut dyn FnMut(&mut Node)) {
+        f(&mut self.term);
+        self.shown.nodes_mut(f);
+    }
 }
 
 /// The type among `facts`, `f : X → Y`, that puts `term`, a function's
@@ -534,15 +854,6 @@ pub fn value_typed_by<'f>(
     term: &Node,
     system: System,
     facts: &'f Facts,
-) -> Option<&'f Node> {
-    typed_by(term, system, facts, 0)
-}
-
-fn typed_by<'f>(
-    term: &Node,
-    system: System,
-    facts: &'f Facts,
-    depth: usize,
 ) -> Option<&'f Node> {
     let (APPLICATION, [f, at]) = (term.notation(), term.children.as_slice()) else {
         return None;
@@ -553,7 +864,7 @@ fn typed_by<'f>(
         };
         same(g, f, facts.ctx)
             && codomain_system(codomain).is_some_and(|s| s.within(system))
-            && in_domain(at, domain, facts, depth)
+            && in_domain_shown(at, domain, facts, &Carry::from(0)).is_some()
     })
 }
 
@@ -566,122 +877,6 @@ fn codomain_system(codomain: &Node) -> Option<System> {
         INTEGER_RANGE => range_system(codomain),
         _ => None,
     }
-}
-
-/// Whether `x` is in the set `domain` a function is typed over.
-fn in_domain(x: &Node, domain: &Node, facts: &Facts, depth: usize) -> bool {
-    if domain.notation() == NUMBER_SYSTEMS {
-        return System::of_sign(&domain.text)
-            .is_some_and(|s| member(x, s, facts, depth));
-    }
-    let runs_over = x.is_name()
-        && facts.ranged.get(x.text.as_str()).is_some_and(|r| {
-            matches!(domain.children.as_slice(), [a, b]
-                if domain.notation() == INTEGER_RANGE
-                    && same(a, &r.start, facts.ctx)
-                    && same(b, &r.end, facts.ctx))
-        });
-    runs_over
-        || facts.facts.iter().any(|f| {
-            f.notation() == MEMBERSHIP
-                && matches!(f.children.as_slice(), [y, set]
-                    if same(y, x, facts.ctx) && same(set, domain, facts.ctx))
-        })
-}
-
-/// A term whose operation the closure table says gives a whole number
-/// (`rules::WHOLE`), in a system holding ℕ₀, its parts in what the table
-/// asks. The operation is read off the term's target, a notation's or a
-/// library function's (`Targets::operation`).
-fn whole(term: &Node, system: System, facts: &Facts, depth: usize) -> bool {
-    whole_by(term, system, facts, depth).is_some()
-}
-
-/// The row of the closure table that puts `term` in `system`
-/// (`rules::WHOLE`), with the term's two parts; None where none does.
-pub fn whole_row<'n>(
-    term: &'n Node,
-    system: System,
-    facts: &Facts,
-) -> Option<(&'static rules::Whole, [&'n Node; 2])> {
-    whole_by(term, system, facts, CARRIED)
-}
-
-fn whole_by<'n>(
-    term: &'n Node,
-    system: System,
-    facts: &Facts,
-    depth: usize,
-) -> Option<(&'static rules::Whole, [&'n Node; 2])> {
-    let op = facts.targets.operation(term)?;
-    let w = rules::WHOLE.iter().find(|w| w.op == op.label)?;
-    let ([left, right], Some(left_in), Some(right_in)) = (
-        op.parts.as_slice(),
-        System::of_label(w.left.1),
-        System::of_label(w.right.1),
-    ) else {
-        return None;
-    };
-    (System::N0.within(system)
-        && member(left, left_in, facts, depth)
-        && member(right, right_in, facts, depth))
-    .then_some((w, [*left, *right]))
-}
-
-/// A sum over a range in ℝ or ℂ, its term in that system at every index:
-/// the index is in the system its range lies in (`rules::RANGE_WITHIN`), and
-/// a term dividing by something that holds the index is one a fact says at
-/// every point of a set holding the range (`SYNTAX.md`).
-fn summed(term: &Node, system: System, facts: &Facts, depth: usize) -> bool {
-    let (SUM, [index, start, end, body]) = (term.notation(), term.children.as_slice())
-    else {
-        return false;
-    };
-    if !matches!(system, System::R | System::C) || !index.is_name() {
-        return false;
-    }
-    let mut letters = facts.letters.clone();
-    if let Some(inside) = index_system(start) {
-        letters.insert(index.text.to_string(), inside);
-    }
-    // A line saying the term at every index of the sum says the sum is a
-    // number, whatever the term is; a term dividing by the index is so only
-    // by such a line, since nothing else says its divisor is not zero.
-    let sum = Summed {
-        index: &index.text,
-        body,
-        start,
-        end,
-    };
-    if facts
-        .facts
-        .iter()
-        .any(|f| said_pointwise(f, &sum, system, facts.ctx))
-    {
-        return true;
-    }
-    if divides_by(body, &index.text, &letters) {
-        return false;
-    }
-    let mut ranged = facts.ranged.clone();
-    ranged.insert(
-        index.text.to_string(),
-        Range {
-            start: start.clone(),
-            end: end.clone(),
-        },
-    );
-    let typed: Vec<Node> = facts.typed.iter().chain(facts.in_sums).cloned().collect();
-    let at = Facts {
-        facts: facts.facts,
-        letters,
-        ranged,
-        typed: &typed,
-        in_sums: facts.in_sums,
-        targets: facts.targets,
-        ctx: facts.ctx,
-    };
-    member(body, system, &at, depth)
 }
 
 /// The atoms of a term and the divisors it writes, as `algebra` reads it
@@ -729,15 +924,37 @@ impl Parts {
     }
 }
 
-/// Whether `term` divides by something holding the letter `index` that the
-/// page does not say once is a positive integer, `letters` holding the
-/// index's own system (`citing::nonzero_said_once`).
-pub fn divides_by(term: &Node, index: &str, letters: &Introduced) -> bool {
+/// Whether `term` divides by something holding the letter `index` that is
+/// not zero by the one rule over no lines (`nonzero`): the index in
+/// `inside`, the system its range or set puts it in, and the letters and
+/// function types in scope as `at` holds them; 1/f(k) of `f : ℕ → ℕ` is a
+/// positive integer at every k in ℕ. A line saying `b ≠ 0` speaks of the
+/// proof's letters, not of every value of the index, so no fact is asked.
+pub fn divides_by(
+    term: &Node,
+    index: &str,
+    inside: Option<System>,
+    at: &Facts,
+) -> bool {
+    let mut letters = at.letters.clone();
+    if let Some(inside) = inside {
+        letters.insert(index.to_string(), inside);
+    }
+    let unlined = Facts {
+        facts: &[],
+        letters,
+        ranged: at.ranged.clone(),
+        typed: at.in_sums,
+        in_sums: at.in_sums,
+        targets: at.targets,
+        ctx: at.ctx,
+    };
     term.walk().iter().any(|part| {
         part.spelling() == DIVIDED
-            && part.children.get(1).is_some_and(|d| {
-                d.names().contains(index) && !nonzero_said_once(d, letters)
-            })
+            && part
+                .children
+                .get(1)
+                .is_some_and(|d| d.names().contains(index) && !nonzero(d, &unlined))
     })
 }
 

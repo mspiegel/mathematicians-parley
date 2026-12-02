@@ -52,7 +52,7 @@ theorem a-step-is-not-continuous
           obtain δ from line 4.2
 
     let m = min(δ, 1/2), a real number                                (D2)
-           mun:min-real x := δ, y := 1/2, from 4.3
+           mun:min-real x := δ, y := 1/2
            reads the smaller of δ and 1/2
 
     let x₁ = 1/2 − m/2, a real number                                 (D3)

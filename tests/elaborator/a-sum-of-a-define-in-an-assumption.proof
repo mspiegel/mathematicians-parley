@@ -1,0 +1,25 @@
+import theorem            stdlib/sums/sum-telescopes
+import mundane theorem    stdlib/sums/sum-termwise
+
+define T(k) := k(k + 1)/2, for k ∈ ℕ                                  (D1)
+       reads the k-th triangular number
+
+theorem a-sum-of-a-define-in-an-assumption
+  note        The assumptions apply T inside a sum, at the sum's own letter,
+              in the range up to n, which an outer "for all" binds: the
+              build reads k in {1, …, n} at whatever letter it bound n to.
+  assume for all k ∈ ℕ, 1 / T(k) = 2 / k − 2 / (k + 1)                (H1)
+  assume for all k ∈ ℕ, 1 / T(k) ∈ ℝ                                  (H2)
+  assume for all k ∈ ℕ, 2 / k ∈ ℝ                                     (H3)
+  assume for all k ∈ ℕ, 2 / k − 2 / (k + 1) ∈ ℝ                       (H4)
+  then For all n ∈ ℕ, Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1).
+
+1.  For all n ∈ ℕ, Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1).
+    proof
+    let n ∈ ℕ                                                         (K1)
+
+    1.1.  Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1)
+          calculation
+            Σ(k = 1 to n) 1/T(k) = Σ(k = 1 to n) (2/k − 2/(k + 1))    mun:sum-termwise a := 1, b := n, from H1, H2, H4
+                                 = 2 − 2/(n + 1)                      thm:sum-telescopes a := 1, b := n, from H3
+          requires n + 1 ≥ 1: inequalities, from K1

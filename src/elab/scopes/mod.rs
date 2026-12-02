@@ -54,6 +54,9 @@ pub(crate) struct OpenerLayer {
     pub what: Rpn,
     /// The set a fixed name runs over, where there is one.
     pub over: Option<Rpn>,
+    /// The opener's line, which the record keys how it met the claim by
+    /// (`CheckedTheorem::opener_met`).
+    pub line: usize,
 }
 
 /// A set of functions, as kernel terms: the functions from `domain` to

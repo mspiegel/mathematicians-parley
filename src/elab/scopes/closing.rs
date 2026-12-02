@@ -2,8 +2,13 @@
 
 use std::mem;
 
+use super::obtaining::sentence_place;
 use super::*;
 use crate::elab;
+use crate::elab::matcher::Reads;
+use crate::elab::tables::{Leaf, Row};
+use crate::formula::page;
+use crate::matching::{Meeting, Tree};
 
 impl<'a> Elaborator<'a> {
     /// What a block gives back, by the lemma its kind closes with.
@@ -30,7 +35,7 @@ impl<'a> Elaborator<'a> {
         };
         // A block gives back its scope and its names together.
         block.inner = self.bound_as.clone();
-        self.frames.truncate(block.frame + 1);
+        block.frames_inside = self.frames.split_off(block.frame + 1);
         self.names = block.named.clone();
         self.bound_as = block.bound.clone();
         self.block_letters.truncate(block.letters_at);
@@ -46,6 +51,16 @@ impl<'a> Elaborator<'a> {
                 let held = self
                     .line_written(&last, &self.lines)
                     .expect("the block's last line");
+                // How the block's last step meets what the block owes, as
+                // the checker recorded it (`CheckedTheorem::ends_met`).
+                block.last_meetings = self
+                    .thm
+                    .steps
+                    .iter()
+                    .find(|s| number_of(s) == last)
+                    .and_then(|s| self.checked.ends_met.get(&s.just.line))
+                    .cloned()
+                    .unwrap_or_default();
                 let owed = owed.expect("a proof block's goal");
                 let made = self.close_proof_block(block, &held, &inside, &owed)?;
                 closers.truncate(block.opened_at);
@@ -112,82 +127,75 @@ impl<'a> Elaborator<'a> {
         let step = &block.owner;
         let scope = &block.outer;
         let supposed = block.supposed.clone().unwrap_or_default();
-        let Some(other) = self.contradicted.clone() else {
+        // The claim and its denial the last step and the line it contradicts
+        // make, as the checker recorded them (`opposed`), or a step shown
+        // impossible and its denial (`denial_of`).
+        let Some(pair) = self.contradicted.clone() else {
             return Err(
                 self.unreached(step.line, "the block's last step contradicts no line")
             );
         };
-        let held = self
-            .last
-            .as_ref()
-            .and_then(|l| self.line_written(l, &self.lines));
-        // The line named is known by its own proof.
-        let facts = facts.copy();
-        self.know(&facts, other.claim.clone(), other.proof);
-        let mut offered = vec![other.claim];
-        if let Some(h) = &held {
-            offered.push(h.claim.clone());
-        }
-        // One of the two carried to the order of points its denial names,
-        // while the block's scope held (`contradicted_at`).
-        if let Some(carried) = other.reordered {
-            self.know(&facts, carried.claim.clone(), carried.proof);
-            offered.push(carried.claim);
-        }
-        for said in other.says {
-            self.know(&facts, said.claim.clone(), said.proof);
-            offered.push(said.claim);
-        }
-        let Some((first, second, known)) = self.opposing(&offered, &facts, deep)?
-        else {
-            return Err(self.defect(
-                step.line,
-                "the last step and the line it contradicts are not a contradiction",
-            ));
-        };
         let claim = self.block_claim(step)?;
-        let one = self
-            .held(&known, &first, deep)?
-            .expect("a claim `opposing` found held");
-        let two = self
-            .held(&known, &second, deep)?
-            .expect("a claim `opposing` found held");
+        let (first, one, two) = (pair.holds.claim, pair.holds.proof, pair.denial.proof);
         let mut proof = pf!(self.b; deep, first, claim, one, two, "pm2.21dd");
         for close in inside.iter().rev() {
             proof = self.close(close, proof, &claim)?;
         }
         let lifted = pf!(self.b; scope, supposed, claim, proof, "ex");
-        if claim == t!(supposed, "wn") {
-            return Ok((
-                claim.clone(),
-                pf!(self.b; scope, supposed, lifted, "pm2.01d"),
+        // How the supposition stands to the claim, as the checker recorded
+        // it (`CheckedTheorem::supposed`, by the `suppose` line).
+        let supposition = step
+            .openers
+            .iter()
+            .find(|o| o.kind == Intro::Suppose)
+            .and_then(|o| self.checked.supposed.get(&o.line))
+            .cloned();
+        let Some(record::Supposition { shape, meeting, .. }) = supposition else {
+            return Err(self.unreached(
+                step.line,
+                "the checker recorded no shape of the block's supposition",
             ));
-        }
-        if supposed == t!(claim, "wn") {
-            return Ok((claim.clone(), pf!(self.b; scope, claim, lifted, "pm2.18d")));
-        }
+        };
         let ends = Supposed {
             supposed: &supposed,
             claim: &claim,
             lifted: &lifted,
         };
-        if let Built(proof) = self.supposed_otherwise(&ends, scope, &known)? {
-            return Ok((claim.clone(), proof));
+        let made = match shape {
+            // The claim is the supposition negated: shown directly.
+            record::Supposed::Denial if claim == t!(supposed, "wn") => {
+                Built(pf!(self.b; scope, supposed, lifted, "pm2.01d"))
+            }
+            record::Supposed::Denial => {
+                self.denied_otherwise(&ends, &meeting, scope, facts)?
+            }
+            // The supposition is the claim negated: reductio.
+            record::Supposed::ClaimDenied if supposed == t!(claim, "wn") => {
+                Built(pf!(self.b; scope, claim, lifted, "pm2.18d"))
+            }
+            record::Supposed::ClaimDenied => {
+                self.supposed_denial_otherwise(&ends, &meeting, scope, facts)?
+            }
+        };
+        match made {
+            Built(proof) => Ok((claim, proof)),
+            Declined(_) => Err(self.unreached(
+                step.line,
+                "the supposition does not meet the claim as the checker recorded",
+            )),
         }
-        Err(self.defect(
-            step.line,
-            "the block claims neither its supposition negated nor what its supposition denies",
-        ))
     }
 
-    /// ( scope -> claim ) where the block supposes what its claim denies, or
-    /// denies what its claim says, written another way, as the checker reads
-    /// the two alike: a ≠ 1 from `suppose 1 = a`. The spellings' equivalence
-    /// (`same`) carries the supposition to the claim's spelling, and the
-    /// contradiction closes there.
-    pub(super) fn supposed_otherwise(
+    /// ( scope -> claim ) where the claim is ¬X and the block supposed X
+    /// written another way, as the checker reads the two alike
+    /// (`Supposed::Denial`): a ≠ 1 from `suppose 1 = a`. The equivalence of
+    /// the two as the checker met them (`met`, `met_equivalence`) carries
+    /// the supposition to the claim's spelling, and the contradiction
+    /// closes there.
+    pub(super) fn denied_otherwise(
         &mut self,
         ends: &Supposed,
+        met: &Meeting,
         scope: &Rpn,
         known: &Facts,
     ) -> Checked<Route<Proof>> {
@@ -197,159 +205,97 @@ impl<'a> Elaborator<'a> {
             lifted,
         } = *ends;
         let (claim_term, supposed_term) = (self.to_term(claim), self.to_term(supposed));
-        // Reductio: the claim is ¬X, and the block supposed X written
-        // otherwise.
-        if claim_term.label() == Some("wn") {
-            let x = self.rpn(&claim_term.children()[0]);
-            let alike = take!(self.same(
-                &supposed_term,
-                &claim_term.children()[0],
-                scope,
-                known,
-                None
-            )?);
-            let not_supposed = t!(supposed, "wn");
-            let neg = self.b.ap(
-                "notbid",
-                &binds! {"ph" => scope, "ps" => supposed, "ch" => &x},
-                &[&alike],
-            );
-            let turned = self.b.ap(
-                "imbi2d",
-                &binds! {"ph" => scope, "ps" => &not_supposed, "ch" => claim, "th" => supposed},
-                &[&neg],
-            );
-            let denying = self.b.ap(
-                "mpbird",
-                &binds! {"ph" => scope, "ps" => t!(supposed, not_supposed, "wi"),
-                "ch" => t!(supposed, claim, "wi")},
-                &[lifted, &turned],
-            );
-            let denied = self.b.ap(
-                "pm2.01d",
-                &binds! {"ph" => scope, "ps" => supposed},
-                &[&denying],
-            );
-            return Ok(Built(self.b.ap(
-                "mpbid",
-                &binds! {"ph" => scope, "ps" => &not_supposed, "ch" => claim},
-                &[&denied, &neg],
-            )));
+        if claim_term.label() != Some("wn") {
+            return Ok(Route::no("the claim denies nothing"));
         }
-        // Indirect proof: the block supposed ¬Y, and the claim is Y written
-        // otherwise.
-        if supposed_term.label() == Some("wn") {
-            let y = self.rpn(&supposed_term.children()[0]);
-            let alike = take!(self.same(
-                &supposed_term.children()[0],
-                &claim_term,
-                scope,
-                known,
-                None
-            )?);
-            let turned = self.b.ap(
-                "imbi2d",
-                &binds! {"ph" => scope, "ps" => &y, "ch" => claim, "th" => supposed},
-                &[&alike],
-            );
-            let back = self.b.ap(
-                "mpbird",
-                &binds! {"ph" => scope, "ps" => t!(supposed, y, "wi"),
-                "ch" => t!(supposed, claim, "wi")},
-                &[lifted, &turned],
-            );
-            let got =
-                self.b
-                    .ap("pm2.18d", &binds! {"ph" => scope, "ps" => &y}, &[&back]);
-            return Ok(Built(self.b.ap(
-                "mpbid",
-                &binds! {"ph" => scope, "ps" => &y, "ch" => claim},
-                &[&got, &alike],
-            )));
-        }
-        Ok(Route::no(
-            "the claim is no supposition denied, written any way",
-        ))
+        let x = self.rpn(&claim_term.children()[0]);
+        // The checker met the claim first and the supposition second
+        // (`Supposed::Denial`).
+        let alike = take!(self.met_equivalence(
+            &supposed_term,
+            &claim_term.children()[0],
+            met,
+            Tree::Second,
+            scope,
+            known
+        )?);
+        let not_supposed = t!(supposed, "wn");
+        let neg = self.b.ap(
+            "notbid",
+            &binds! {"ph" => scope, "ps" => supposed, "ch" => &x},
+            &[&alike],
+        );
+        let turned = self.b.ap(
+            "imbi2d",
+            &binds! {"ph" => scope, "ps" => &not_supposed, "ch" => claim, "th" => supposed},
+            &[&neg],
+        );
+        let denying = self.b.ap(
+            "mpbird",
+            &binds! {"ph" => scope, "ps" => t!(supposed, not_supposed, "wi"),
+            "ch" => t!(supposed, claim, "wi")},
+            &[lifted, &turned],
+        );
+        let denied = self.b.ap(
+            "pm2.01d",
+            &binds! {"ph" => scope, "ps" => supposed},
+            &[&denying],
+        );
+        Ok(Built(self.b.ap(
+            "mpbid",
+            &binds! {"ph" => scope, "ps" => &not_supposed, "ch" => claim},
+            &[&denied, &neg],
+        )))
     }
 
-    /// A claim and its negation, among the parts of what the block holds.
-    pub fn opposing(
+    /// ( scope -> claim ) where the block supposed ¬Y and the claim is Y
+    /// written another way (`Supposed::ClaimDenied`), carried across by the
+    /// equivalence of the two as the checker met them (`met_equivalence`).
+    pub(super) fn supposed_denial_otherwise(
         &mut self,
-        lines: &[Rpn],
-        facts: &Facts,
+        ends: &Supposed,
+        met: &Meeting,
         scope: &Rpn,
-    ) -> Checked<Option<(Rpn, Rpn, Facts)>> {
-        let known = facts.copy();
-        for line in lines {
-            if let Some(p) = self.held(&known, line, scope)? {
-                self.unpack_all(line, &p, scope, &known);
-            }
+        known: &Facts,
+    ) -> Checked<Route<Proof>> {
+        let Supposed {
+            supposed,
+            claim,
+            lifted,
+        } = *ends;
+        let (claim_term, supposed_term) = (self.to_term(claim), self.to_term(supposed));
+        if supposed_term.label() != Some("wn") {
+            return Ok(Route::no("the supposition denies nothing"));
         }
-        let parts: Vec<Rpn> = lines.iter().flat_map(|l| self.parts(l)).collect();
-        let seen: Vec<Rpn> = parts
-            .into_iter()
-            .filter(|t| self.holds(&known, t))
-            .collect();
-        for one in &seen {
-            for other in &seen {
-                if *other == t!(one, "wn") {
-                    return Ok(Some((one.clone(), other.clone(), known)));
-                }
-            }
-        }
-        // The two may deny one another written different ways, `a = b` and
-        // `b ≠ a`: the fact is carried to the spelling its denial has.
-        for one in &seen {
-            for other in &seen {
-                let denied = self.to_term(other);
-                if denied.label() != Some("wn") {
-                    continue;
-                }
-                let inner = self.rpn(&denied.children()[0]);
-                if inner == *one {
-                    continue;
-                }
-                let alike = self.same(
-                    &self.to_term(one),
-                    &denied.children()[0],
-                    scope,
-                    &known,
-                    None,
-                )?;
-                let Built(alike) = alike else {
-                    continue;
-                };
-                let held = self
-                    .held(&known, one, scope)?
-                    .expect("a fact just seen held");
-                let carried = pf!(self.b; scope, one, inner, held, alike, "mpbid");
-                self.know(&known, inner.clone(), carried);
-                return Ok(Some((inner, other.clone(), known)));
-            }
-        }
-        Ok(None)
-    }
-
-    /// An existence over `depth` names whose body is an equation, with the
-    /// equation turned around; None where the body is no equation.
-    pub fn existence_turned(&self, ex: &Rpn, depth: usize) -> Option<Rpn> {
-        let whole = self.to_term(ex);
-        let mut layers: Vec<Term> = Vec::new();
-        let mut rest = whole;
-        for _ in 0..depth {
-            if rest.label() != Some("wrex") {
-                return None;
-            }
-            layers.push(rest.clone());
-            rest = rest.children()[0].clone();
-        }
-        let (turned, _) = self.turned_claim(&self.rpn(&rest))?;
-        let mut body = self.to_term(&turned);
-        for layer in layers.iter().rev() {
-            let kids = layer.children();
-            body = Term::apply("wrex", vec![body, kids[1].clone(), kids[2].clone()]);
-        }
-        Some(self.rpn(&body))
+        let y = self.rpn(&supposed_term.children()[0]);
+        // The checker met the supposition first (`Supposed::ClaimDenied`).
+        let alike = take!(self.met_equivalence(
+            &supposed_term.children()[0],
+            &claim_term,
+            met,
+            Tree::First,
+            scope,
+            known
+        )?);
+        let turned = self.b.ap(
+            "imbi2d",
+            &binds! {"ph" => scope, "ps" => &y, "ch" => claim, "th" => supposed},
+            &[&alike],
+        );
+        let back = self.b.ap(
+            "mpbird",
+            &binds! {"ph" => scope, "ps" => t!(supposed, y, "wi"),
+            "ch" => t!(supposed, claim, "wi")},
+            &[lifted, &turned],
+        );
+        let got = self
+            .b
+            .ap("pm2.18d", &binds! {"ph" => scope, "ps" => &y}, &[&back]);
+        Ok(Built(self.b.ap(
+            "mpbid",
+            &binds! {"ph" => scope, "ps" => &y, "ch" => claim},
+            &[&got, &alike],
+        )))
     }
 
     /// A fact and every conjunct inside it, the whole one first.
@@ -514,6 +460,7 @@ impl<'a> Elaborator<'a> {
                     how: "ralrimiva",
                     what: self.rpn(&kids[1]),
                     over: Some(self.rpn(&kids[2])),
+                    line: o.line,
                 });
                 rest = kids[0].clone();
             } else if o.kind == Intro::Let && rest.label() == Some("wal") {
@@ -525,6 +472,7 @@ impl<'a> Elaborator<'a> {
                     how: "alrimiv",
                     what: self.rpn(&kids[1]),
                     over: None,
+                    line: o.line,
                 });
                 rest = kids[0].clone();
             } else if o.kind == Intro::Assume && rest.label() == Some("wi") {
@@ -533,6 +481,7 @@ impl<'a> Elaborator<'a> {
                     how: "ex",
                     what: self.rpn(&kids[0]),
                     over: None,
+                    line: o.line,
                 });
                 rest = kids[1].clone();
             } else if o.kind == Intro::Let {
@@ -572,7 +521,13 @@ impl<'a> Elaborator<'a> {
         // for `g(s) = g(t)`; its steps were proved under that.
         let mut scopes = Vec::new();
         let mut scope = block.outer.clone();
-        for (i, OpenerLayer { how, what, over }) in layers.iter().enumerate() {
+        for (
+            i,
+            OpenerLayer {
+                how, what, over, ..
+            },
+        ) in layers.iter().enumerate()
+        {
             scopes.push(scope.clone());
             scope = if *how == "ex" {
                 t!(scope, block.opened.get(i).unwrap_or(what), "wa")
@@ -601,44 +556,95 @@ impl<'a> Elaborator<'a> {
         // line opened claims what its last line says where that is what the
         // part owes said another way, L(p) for L(p + 0): the part's close
         // carries it there, as it carries a step's claim (`close_induction`,
-        // `direction_reached`).
+        // `end_met`).
         let want = owed.clone();
-        let (mut proof, mut said, as_said) =
-            match self.respelt(&proof, &said, &want, &scope)? {
-                Some(proof) => (proof, want, false),
-                None if block.by_part.is_some() => (proof, said, true),
-                None => {
+        // A block a part's `by` line opened hands up what its last line
+        // says, with how that meets what the part owes (`last_meetings`),
+        // and the part's end carries it there under the part's own scope
+        // (`end_met`): a membership the block's own letters hold stands only
+        // inside it. Any other block carries its last line to what it owes
+        // as the record says the two meet.
+        let meetings = &block.last_meetings;
+        let facts = self.in_hand(&block.facts);
+        // The carry is made inside the block's own frames, which it has
+        // given back: an identity law it asks of the block's letter, z·1 = z
+        // of a z the block lets, is proved where that letter's membership
+        // stands, not one frame out.
+        let carried =
+            match (block.by_part.is_some(), meetings.is_empty() && said != want) {
+                (true, _) | (false, true) => None,
+                (false, false) => self.frames_kept(|me| {
+                    me.frames.extend(block.frames_inside.iter().cloned());
+                    me.ended_as_met(
+                        &said,
+                        proof.clone(),
+                        &want,
+                        meetings,
+                        &scope,
+                        &facts,
+                    )
+                })?,
+            };
+        let (mut proof, mut said, as_said) = match carried {
+            Some(proof) => (proof, want, false),
+            // Turned where the record met the last line turned, in the last
+            // line's own tree, before the openers are given back over it.
+            None if block.by_part.is_some() => {
+                let turned =
+                    self.turned_as_met(&said, proof, meetings, &scope, &facts)?;
+                let Some(turned) = turned else {
                     return Err(self.defect(
                         step.line,
-                        "the block does not reach what it claims of the name it fixed",
-                    ))
-                }
-            };
-        for (i, (OpenerLayer { how, what, over }, outer)) in
-            layers.iter().zip(scopes.iter()).enumerate().rev()
+                        "the block's last line is not turned where the record met it turned",
+                    ));
+                };
+                (turned.proof, turned.claim, true)
+            }
+            None => {
+                return Err(self.defect(
+                    step.line,
+                    "the block does not reach what it claims of the name it fixed",
+                ))
+            }
+        };
+        for (
+            i,
+            (
+                OpenerLayer {
+                    how,
+                    what,
+                    over,
+                    line,
+                },
+                outer,
+            ),
+        ) in layers.iter().zip(scopes.iter()).enumerate().rev()
         {
             match *how {
                 "ex" => {
-                    // Given back as written, and then as the claim supposes
-                    // it, where the two are one claim said two ways.
+                    // The steps were proved under the assumption as the
+                    // block writes it. Where the claim supposes it another
+                    // way, what the claim supposes is carried to it as the
+                    // record says the two met, and the block's proof is
+                    // given back under the claim's.
                     let written = block.opened.get(i).unwrap_or(what);
-                    proof = pf!(self.b; outer, written, said, proof, "ex");
                     if written != what {
-                        let Built(alike) = self.same(
-                            &self.to_term(what),
-                            &self.to_term(written),
+                        let carried = self.assumed_as_written(
                             outer,
+                            what,
+                            written,
+                            *line,
                             &block.outside,
-                            Some(step),
-                        )?
-                        else {
+                        )?;
+                        let Some(carried) = carried else {
                             return Err(self.defect(
                                 step.line,
                                 "the block assumes other than what its claim supposes",
                             ));
                         };
-                        proof = pf!(self.b; outer, what, written, said, alike, proof, "sylbid");
+                        proof = pf!(self.b; outer, what, written, said, carried, proof, "syldan");
                     }
+                    proof = pf!(self.b; outer, what, said, proof, "ex");
                     said = t!(what, said, "wi");
                 }
                 "alrimiv" => {
@@ -658,7 +664,10 @@ impl<'a> Elaborator<'a> {
                 }
             }
         }
-        if as_said {
+        // A block a part's `by` line opened gives back what it proved, the
+        // part's instance over the letters the build chose inside it, which
+        // the part's end carries to the instance (`end_met`).
+        if as_said || block.by_part.is_some() {
             return Ok((said, proof));
         }
         Ok((claim, proof))
@@ -683,64 +692,593 @@ impl<'a> Elaborator<'a> {
             );
         }
         let claim = self.claim_of(&step.claim)?;
-        let left = self.term(&block.assumed[&0].0)?;
-        let right = self.term(&block.assumed[&1].0)?;
-        // Each direction ends on the side it does not assume as the text
-        // writes it, which may rename a bound letter: a part ending on a
-        // proof block fixing t says the side over the block's own t.
-        let allowed = Some(self.named(step, &number_of(step), true));
-        let forward = self.resting_on(allowed.clone(), |me| {
-            me.direction_reached(&block.parts[&0], &right)
-        })?;
-        let backward = self
-            .resting_on(allowed, |me| me.direction_reached(&block.parts[&1], &left))?;
+        let sides = self.to_term(&claim);
+        let [left, right] = sides.children() else {
+            return Err(self.unreached(step.line, "the claim is not \"A ↔ B\""));
+        };
+        let (left, right) = (self.rpn(left), self.rpn(right));
+        let Some(met) = self.checked.assumed_met.get(&step.line).cloned() else {
+            return Err(self.unreached(
+                step.line,
+                "the checker recorded no meeting of the directions with the claim",
+            ));
+        };
+        // Each direction ends on the side it does not assume, as the
+        // checker met its end with that side, which may rename a bound
+        // letter: a part ending on a proof block fixing t says the side over
+        // the block's own t.
+        let allowed = Some(self.named(step, true));
+        let forward = self
+            .resting_on(allowed.clone(), |me| me.end_met(&block.parts[&0], &right))?;
+        let backward =
+            self.resting_on(allowed, |me| me.end_met(&block.parts[&1], &left))?;
         let (Some(forward), Some(backward)) = (forward, backward) else {
             return Err(self.unreached(
                 step.line,
                 "a direction does not end on the side it does not assume",
             ));
         };
-        let joined = t!(left, right, "wb");
-        let mut proof = self.b.ap(
-            "impbida",
-            &binds! {"ph" => scope, "ps" => &left, "ch" => &right},
-            &[&forward, &backward],
-        );
-        if claim != joined {
-            // The sides assumed as the claim writes them, or another way,
-            // `c² = a² + b²` for `a² + b² = c²`.
-            let alike = self.same(
-                &self.to_term(&joined),
-                &self.to_term(&claim),
-                scope,
-                &block.outside,
-                Some(step),
-            )?;
-            let Built(alike) = alike else {
-                return Err(self.defect(
+        // Each direction holds under its assumption as written; it is put
+        // under the claim's side by the meeting the checker recorded, `3 = n
+        // + 1` assumed for `n + 1 = 3`.
+        let assumed = [
+            self.term(&block.assumed[&0].0)?,
+            self.term(&block.assumed[&1].0)?,
+        ];
+        let ends = [(&left, &right, forward), (&right, &left, backward)];
+        let mut under_sides = Vec::new();
+        for ((side, other, proof), (assumed, met)) in
+            ends.into_iter().zip(assumed.iter().zip(&met))
+        {
+            if side == assumed {
+                under_sides.push(proof);
+                continue;
+            }
+            let Some(as_assumed) =
+                self.side_as_assumed(scope, &block.outside, side, assumed, met)?
+            else {
+                return Err(self.unreached(
                     step.line,
-                    "the directions do not assume the two sides of the claim, in order",
+                    "a direction's assumption does not meet the claim's side as recorded",
                 ));
             };
-            proof = pf!(self.b; scope, joined, claim, proof, alike, "mpbid");
+            under_sides.push(self.b.ap(
+                "syldan",
+                &binds! {"ph" => scope, "ps" => side, "ch" => assumed, "th" => other},
+                &[&as_assumed, &proof],
+            ));
         }
+        let proof = self.b.ap(
+            "impbida",
+            &binds! {"ph" => scope, "ps" => &left, "ch" => &right},
+            &[&under_sides[0], &under_sides[1]],
+        );
         Ok((claim, proof))
+    }
+
+    /// ( ( scope ∧ side ) → assumed ): a direction's assumption as written
+    /// from the claim's side it starts from, carried as the checker
+    /// recorded the two meet (`met`, the assumption its first tree). None
+    /// where the carry does not reach it.
+    fn side_as_assumed(
+        &mut self,
+        scope: &Rpn,
+        outside: &Facts,
+        side: &Rpn,
+        assumed: &Rpn,
+        met: &Meeting,
+    ) -> Checked<Option<Proof>> {
+        let (inner, lifted) = self.widen(scope, outside, side, None);
+        let held = pf!(self.b; scope, side, "simpr");
+        self.met_carried(side, held, assumed, met, Tree::Second, &inner, &lifted)
     }
 
     /// The proof a part ends on, of what `want` says: a direction's side it
     /// does not assume, or a case's claim. Its own where it says `want` as
-    /// written, and otherwise carried there (`reached`); None where it says
-    /// something else.
-    pub fn direction_reached(
-        &mut self,
-        end: &PartEnd,
-        want: &Rpn,
-    ) -> Checked<Option<Proof>> {
+    /// written; otherwise carried there as the checker recorded its last
+    /// step meets what it owes (`CheckedTheorem::ends_met`): with identity
+    /// elements dropped (`tidied`) where a part met with them dropped, and
+    /// as one fact spelt otherwise (`same`) where none did. None where the
+    /// carry does not reach it.
+    pub fn end_met(&mut self, end: &PartEnd, want: &Rpn) -> Checked<Option<Proof>> {
         if end.claim == *want {
             return Ok(Some(end.proof.clone()));
         }
+        let meetings = end
+            .ended_by
+            .and_then(|line| self.checked.ends_met.get(&line));
+        // A part its `by` line opened a block for ends on what that block's
+        // last line says under the block's openers, carried as the record
+        // says the last line meets what the part owes.
+        if let Some(meetings) = end.by_block.clone() {
+            let facts = self.in_hand(&end.facts);
+            return self.handed_up_as_met(
+                &end.claim,
+                end.proof.clone(),
+                want,
+                &meetings,
+                &end.scope,
+                &facts,
+            );
+        }
+        let Some(meetings) = meetings.cloned() else {
+            return Err(self.unreached(
+                end.ended_by.unwrap_or_default(),
+                "the checker recorded no meeting of the part's end with what it owes",
+            ));
+        };
         let facts = self.in_hand(&end.facts);
-        self.reached(&end.proof, &end.claim, want, &end.scope, &facts)
+        // Carried at a frame of the part's own scope: an identity law it asks
+        // of the part's letter, j + 0 = j of a j the step lets, is proved
+        // where that letter's membership stands, after the part has closed.
+        self.frames_kept(|me| {
+            me.frames.push(Frame {
+                scope: end.scope.clone(),
+                added: None,
+                facts: Facts::new(),
+            });
+            me.ended_as_met(
+                &end.claim,
+                end.proof.clone(),
+                want,
+                &meetings,
+                &end.scope,
+                &facts,
+            )
+        })
+    }
+
+    /// ( scope -> want ) from `proof` of `said`, what a block a part's `by`
+    /// line opened hands up, carried to the part's instance as the record
+    /// says the block's last line meets what the part owes (`meetings`):
+    /// where it meets with identity elements dropped, each side without
+    /// them (`tidied`), the two over the bound letters each chose
+    /// (`renaming`), and the instance's put back; where it meets as written,
+    /// over the bound letters alone; and otherwise as one fact spelt
+    /// otherwise (`same`). None where the carry does not reach it.
+    fn handed_up_as_met(
+        &mut self,
+        said: &Rpn,
+        proof: Proof,
+        want: &Rpn,
+        meetings: &[Meeting],
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        if said == want {
+            return Ok(Some(proof));
+        }
+        let across = |me: &mut Self, from: &Rpn, proof: Proof, to: &Rpn| {
+            if from == to {
+                return Ok(Some(proof));
+            }
+            let Some(same) = me.renaming(&me.to_term(from), &me.to_term(to))? else {
+                return Ok(None);
+            };
+            Ok(Some(me.b.ap(
+                "sylib",
+                &binds! {"ph" => scope, "ps" => from, "ch" => to},
+                &[&proof, &same],
+            )))
+        };
+        if meetings.iter().any(|m| !m.identities.is_empty()) {
+            let said_bare = self.rpn(&self.without_identities(&self.to_term(said)));
+            let want_bare = self.rpn(&self.without_identities(&self.to_term(want)));
+            let Some(bare) = self.tidied(&proof, said, &said_bare, scope, facts)?
+            else {
+                return Ok(None);
+            };
+            let Some(renamed) = across(self, &said_bare, bare, &want_bare)? else {
+                return Ok(None);
+            };
+            return self.tidied(&renamed, &want_bare, want, scope, facts);
+        }
+        if meetings.iter().all(Meeting::as_written) {
+            return across(self, said, proof, want);
+        }
+        self.written_out_carried(said, proof, want, scope, facts)
+    }
+
+    /// ( scope -> want ) from `proof` of `said`, what a step ending a part
+    /// or a block says, carried to what it owes as the checker recorded the
+    /// two meet (`meetings`, one for each part of its "and", `said` the first
+    /// tree of each). An end of several parts met each its own way is
+    /// carried whole: with identity elements dropped where one met so, and
+    /// otherwise as one fact spelt otherwise. None where the carry does not
+    /// reach it.
+    /// ( scope -> want ) from `proof` of `said`, both the sentences of a
+    /// claim joined by "and" as `claim_of` joins them, each sentence of
+    /// `said` carried to the one of `want` by its own meeting (`meetings`,
+    /// one for each, in order) and the sentences joined again by `jca`.
+    /// None where the meetings are not one for each sentence, or a sentence
+    /// is not carried.
+    fn carried_by_sentences(
+        &mut self,
+        said: &Rpn,
+        proof: Proof,
+        want: &Rpn,
+        meetings: &[Meeting],
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let count = meetings.len();
+        let given = self.sentences_proved(said, proof, count, scope);
+        let wanted = self.sentences_of(want, count);
+        if given.len() != count || wanted.len() != count {
+            return Ok(None);
+        }
+        let mut joined: Option<(Rpn, Proof)> = None;
+        for (((part, shown), aim), met) in given.into_iter().zip(&wanted).zip(meetings)
+        {
+            let Some(carried) =
+                self.met_carried(&part, shown, aim, met, Tree::First, scope, facts)?
+            else {
+                return Ok(None);
+            };
+            joined = Some(match joined {
+                None => (aim.clone(), carried),
+                Some((so_far, held)) => (
+                    t!(so_far, aim, "wa"),
+                    pf!(self.b; scope, so_far, aim, held, carried, "jca"),
+                ),
+            });
+        }
+        Ok(joined.map(|(_, proof)| proof))
+    }
+
+    /// The `count` sentences `whole` joins by "and", left to right, as
+    /// `claim_of` joins them: fewer where it is not so many.
+    fn sentences_of(&self, whole: &Rpn, count: usize) -> Vec<Rpn> {
+        let node = self.to_term(whole);
+        match (count > 1, node.label(), node.children()) {
+            (true, Some("wa"), [rest, last]) => {
+                let mut out = self.sentences_of(&self.rpn(rest), count - 1);
+                out.push(self.rpn(last));
+                out
+            }
+            _ => vec![whole.clone()],
+        }
+    }
+
+    /// ( scope -> want ), the cases' assumptions joined by "or", from `proof`
+    /// of `said`, the line the cases split, where the record met the two
+    /// with equations turned (`Meeting::turns`, places in the assumptions'
+    /// disjunction): the assumptions joined as the checker joined them
+    /// (`page::disjoined`) and turned at those places, which the line meets
+    /// as the rest of the meeting says, then turned back by each equation's
+    /// own lemma (`Row::Turned`). None where the carry does not reach it.
+    #[allow(clippy::too_many_arguments)]
+    fn turned_cases_carried(
+        &mut self,
+        said: &Rpn,
+        proof: Proof,
+        want: &Rpn,
+        assumed: &[Node],
+        met: &Meeting,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let Some(joined) = page::disjoined(self.g, assumed.to_vec()) else {
+            return Ok(None);
+        };
+        let Some(turned) = met.with_turned(&joined) else {
+            return Ok(None);
+        };
+        let turned = self.term(&turned)?;
+        let rest = Meeting {
+            turned: false,
+            turns: Vec::new(),
+            ..met.clone()
+        };
+        let Some(on_line) =
+            self.met_carried(said, proof, &turned, &rest, Tree::Second, scope, facts)?
+        else {
+            return Ok(None);
+        };
+        let across = self.congruence(
+            &self.to_term(&turned),
+            &self.to_term(want),
+            scope,
+            facts,
+            None,
+            &Leaf::Rows(vec![Row::Turned]),
+        )?;
+        Ok(across
+            .built()
+            .map(|alike| pf!(self.b; scope, turned, want, on_line, alike, "mpbid")))
+    }
+
+    /// ( ( outer /\ supposed ) -> written ): what a claim supposes carried
+    /// to an opener that says it another way, `b ≠ 0` to `0 ≠ b`, as the
+    /// record says the opener on line `line` met it (`opener_met`, the
+    /// opener the first tree). None where the carry does not reach it.
+    pub(in crate::elab) fn assumed_as_written(
+        &mut self,
+        outer: &Rpn,
+        supposed: &Rpn,
+        written: &Rpn,
+        line: usize,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let Some(met) = self.checked.opener_met.get(&line).cloned() else {
+            return Err(self.unreached(
+                line,
+                "an opener the record holds no meeting with the claim for",
+            ));
+        };
+        let scope = t!(outer, supposed, "wa");
+        let held = pf!(self.b; outer, supposed, "simpr");
+        self.met_carried(supposed, held, written, &met, Tree::Second, &scope, facts)
+    }
+
+    /// `said`, proved by `proof`, turned where the record met it turned
+    /// (`meetings`, one for each sentence of its "and", `said` the first
+    /// tree of each): a relation turned whole by its own lemma, `x ≠ y` for
+    /// `y ≠ x` (`turned_claim`), and otherwise each equation at its place
+    /// (`Meeting::turns`) in its sentence, the sentence at its place among
+    /// those joined by "and" (`sentence_place`). As it stands where none met
+    /// turned; None where a place is not followed down to an equation.
+    pub(in crate::elab) fn turned_as_met(
+        &mut self,
+        said: &Rpn,
+        proof: Proof,
+        meetings: &[Meeting],
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<ProvedClaim>> {
+        if !meetings.iter().any(|m| m.turned) {
+            return Ok(Some(ProvedClaim {
+                claim: said.clone(),
+                proof,
+            }));
+        }
+        if let [met] = meetings {
+            if met.turns.iter().all(Vec::is_empty) {
+                if let Some((turned, flip)) = self.turned_claim(said) {
+                    let Sides { left, right } = self.equation_sides(said);
+                    return Ok(Some(ProvedClaim {
+                        claim: turned,
+                        proof: pf!(self.b; scope, left, right, proof, flip),
+                    }));
+                }
+            }
+        }
+        let mut places = Vec::new();
+        for (k, met) in meetings.iter().enumerate() {
+            let Some(at) = sentence_place(k, meetings.len()) else {
+                return Ok(None);
+            };
+            places.extend(met.turns.iter().map(|t| [at.clone(), t.clone()].concat()));
+        }
+        let term = self.to_term(said);
+        let Some(turned) = self.turned_at_places(&term, &places) else {
+            return Ok(None);
+        };
+        let turns = Meeting {
+            turned: true,
+            turns: places,
+            ..Meeting::default()
+        };
+        let alike =
+            self.met_equivalence(&term, &turned, &turns, Tree::First, scope, facts)?;
+        let Built(alike) = alike else {
+            return Ok(None);
+        };
+        let claim = self.rpn(&turned);
+        Ok(Some(ProvedClaim {
+            proof: pf!(self.b; scope, said, claim, proof, alike, "mpbid"),
+            claim,
+        }))
+    }
+
+    pub(in crate::elab) fn ended_as_met(
+        &mut self,
+        said: &Rpn,
+        proof: Proof,
+        want: &Rpn,
+        meetings: &[Meeting],
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        if said == want {
+            return Ok(Some(proof));
+        }
+        match meetings {
+            [met] => {
+                self.met_carried(said, proof, want, met, Tree::First, scope, facts)
+            }
+            // A part taken the other way round is carried by its own
+            // meeting, each part apart, and the parts joined again.
+            many if many.iter().any(|m| m.turned) => {
+                self.carried_by_sentences(said, proof, want, many, scope, facts)
+            }
+            many if many.iter().any(|m| !m.identities.is_empty()) => {
+                self.tidied(&proof, said, want, scope, facts)
+            }
+            // Parts met with defines read out are carried whole, each define
+            // read where the two still differ.
+            many if many.iter().any(Meeting::reads_out) => {
+                let read = Meeting {
+                    unfolded: many.iter().flat_map(|m| m.unfolded.clone()).collect(),
+                    respelled: many.iter().any(|m| m.respelled),
+                    ..Meeting::default()
+                };
+                self.met_written_out(
+                    said,
+                    proof,
+                    want,
+                    &read,
+                    Tree::First,
+                    scope,
+                    facts,
+                )
+            }
+            _ => self.written_out_carried(said, proof, want, scope, facts),
+        }
+    }
+
+    /// ( scope -> want ) from `proof` of `said`, carried as the checker
+    /// recorded the two meet (`met`, `said` in the tree `said_in`): as it
+    /// stands where the two are one; with identity elements dropped
+    /// (`tidied`); turned back by its relation's own lemma, `x ≠ y` for
+    /// `y ≠ x` (`turned_claim`); with places swapped by the notation's own
+    /// swap, a segment's ends (`met_as`); over other bound letters
+    /// (`renaming`); and otherwise as one fact spelt otherwise (`same`).
+    /// None where the carry does not reach it.
+    #[allow(clippy::too_many_arguments)]
+    pub(in crate::elab) fn met_carried(
+        &mut self,
+        said: &Rpn,
+        proof: Proof,
+        want: &Rpn,
+        met: &Meeting,
+        said_in: Tree,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        if said == want {
+            return Ok(Some(proof));
+        }
+        // Identities dropped and defines read out, both where the record
+        // places them, are carried in one walk.
+        if !met.identities.is_empty() && met.reads_out() {
+            let (given, wanted) = (self.to_term(said), self.to_term(want));
+            let reads = Reads::Met { met, said_in };
+            let across = self.written_out_read(&given, &wanted, reads, scope, facts)?;
+            return Ok(across
+                .built()
+                .map(|alike| pf!(self.b; scope, said, want, proof, alike, "mpbid")));
+        }
+        // Identities dropped, and turned where the record met it turned: the
+        // whole claim, `2^1 − 1 = S(0)` for `S(0) = 2^(0 + 1) − 1`, tidied to
+        // the wanted turned round and turned back by its relation's own
+        // lemma; an equation inside it where it stands (`met_as`).
+        if !met.identities.is_empty() {
+            if !met.turned {
+                return self.tidied(&proof, said, want, scope, facts);
+            }
+            if met.turns.iter().all(Vec::is_empty) {
+                if let Some((turned, flip)) = self.turned_claim(want) {
+                    let tidied = self.tidied(&proof, said, &turned, scope, facts)?;
+                    let Some(tidied) = tidied else {
+                        return Ok(None);
+                    };
+                    let Sides { left, right } = self.equation_sides(&turned);
+                    return Ok(Some(pf!(self.b; scope, left, right, tidied, flip)));
+                }
+            }
+            return self.met_as(said, proof, want, met, said_in, scope, facts);
+        }
+        if met.turned && met.flips.is_empty() {
+            if let Some((turned, flip)) = self.turned_claim(want) {
+                if turned == *said {
+                    let Sides { left, right } = self.equation_sides(&turned);
+                    return Ok(Some(pf!(self.b; scope, left, right, proof, flip)));
+                }
+            }
+        }
+        if !met.flips.is_empty() {
+            return self.met_as(said, proof, want, met, said_in, scope, facts);
+        }
+        // A bound letter renamed is the claim over other letters (`renaming`).
+        if met.renamed {
+            if let Some(same) =
+                self.renaming(&self.to_term(said), &self.to_term(want))?
+            {
+                return Ok(Some(self.b.ap(
+                    "sylib",
+                    &binds! {"ph" => scope, "ps" => said, "ch" => want},
+                    &[&proof, &same],
+                )));
+            }
+        }
+        // The two one claim as the page writes them: they differ by the
+        // definitions the build writes out in one of them.
+        self.turned_written_out(said, proof, want, met, said_in, scope, facts)
+    }
+
+    /// ( scope -> want ) from `proof` of `said`, turned round where the
+    /// record says the two met turned (`met`), by the relation's own lemma
+    /// or, an equation under a "for all" or a "there is", where it stands
+    /// (`Row::Turned`); and the rest, letters renamed and definitions
+    /// written out, as one claim but for the build's writing of it
+    /// (`written_out_carried`), `said` in the tree `said_in`. None where the
+    /// carry does not reach it.
+    #[allow(clippy::too_many_arguments)]
+    pub(in crate::elab) fn turned_written_out(
+        &mut self,
+        said: &Rpn,
+        proof: Proof,
+        want: &Rpn,
+        met: &Meeting,
+        said_in: Tree,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        if !met.turned {
+            return self.met_written_out(said, proof, want, met, said_in, scope, facts);
+        }
+        if let Some((turned, flip)) = self.turned_claim(said) {
+            let Sides { left, right } = self.equation_sides(said);
+            let proof = pf!(self.b; scope, left, right, proof, flip);
+            return self
+                .met_written_out(&turned, proof, want, met, said_in, scope, facts);
+        }
+        // An equation turned under a "for all" or a "there is".
+        let (given, wanted) = (self.to_term(said), self.to_term(want));
+        Ok(self
+            .met_equivalence(&given, &wanted, met, said_in, scope, facts)?
+            .built()
+            .map(|alike| pf!(self.b; scope, said, want, proof, alike, "mpbid")))
+    }
+
+    /// ( scope -> want ) from `proof` of `said`, the two met as `met` says
+    /// but for how the build spells them: with each define or map the
+    /// checker read out read at its argument where `met` records one
+    /// (`Meeting::reads_out`, `written_out_read`), `said` in the tree
+    /// `said_in`, and otherwise by the build's spelling alone
+    /// (`written_out_carried`). None where they differ otherwise.
+    #[allow(clippy::too_many_arguments)]
+    pub(in crate::elab) fn met_written_out(
+        &mut self,
+        said: &Rpn,
+        proof: Proof,
+        want: &Rpn,
+        met: &Meeting,
+        said_in: Tree,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        if said == want || !met.reads_out() {
+            return self.written_out_carried(said, proof, want, scope, facts);
+        }
+        let (given, wanted) = (self.to_term(said), self.to_term(want));
+        let reads = Reads::Met { met, said_in };
+        let across = self.written_out_read(&given, &wanted, reads, scope, facts)?;
+        Ok(across
+            .built()
+            .map(|alike| pf!(self.b; scope, said, want, proof, alike, "mpbid")))
+    }
+
+    /// ( scope -> want ) from `proof` of `said`, the two one claim but for
+    /// how the build spells them (`written_out_alike`). None where they
+    /// differ otherwise.
+    pub(in crate::elab) fn written_out_carried(
+        &mut self,
+        said: &Rpn,
+        proof: Proof,
+        want: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        if said == want {
+            return Ok(Some(proof));
+        }
+        let (given, wanted) = (self.to_term(said), self.to_term(want));
+        let across = self.written_out_alike(&given, &wanted, scope, facts)?;
+        Ok(across
+            .built()
+            .map(|alike| pf!(self.b; scope, said, want, proof, alike, "mpbid")))
     }
 
     pub(super) fn close_cases(&mut self, block: &Block) -> Checked<(Rpn, Proof)> {
@@ -762,7 +1300,7 @@ impl<'a> Elaborator<'a> {
         // `y ≠ x`, as the checker reads it; it is carried to the claim.
         let mut said: Vec<Proof> = Vec::new();
         for p in &order {
-            let Some(shown) = self.direction_reached(&block.parts[p], &claim)? else {
+            let Some(shown) = self.end_met(&block.parts[p], &claim)? else {
                 return Err(self
                     .unreached(step.line, "a case does not end on the block's claim"));
             };
@@ -779,50 +1317,58 @@ impl<'a> Elaborator<'a> {
             );
             which = t!(which, one, "wo");
         }
-        // The line split is the first the step cites that is not a define;
-        // a define cited beside it reads its name, as the checker takes it.
-        let cited = step
-            .just
-            .refs
-            .iter()
-            .find(|r| !self.thm.defines.iter().any(|d| d.label == **r))
-            .unwrap_or(&step.just.refs[0])
-            .clone();
-        let mut disjunction = self.carried(&cited, &block.outside, &self.lines.clone());
-        let cited_term = self
-            .line_written(&cited, &self.lines)
-            .map(|l| l.claim)
-            .unwrap_or_default();
+        // The disjunction where the checker recorded it in the line the
+        // cases split (`CheckedTheorem::cases_from`): its sentence, or that
+        // sentence read at a block's letter.
+        let Some(split) = self.checked.cases_from.get(&step.just.line).cloned() else {
+            return Err(self
+                .unreached(step.line, "the checker recorded no line the cases split"));
+        };
         let wanted = t!(which, assumed[last], "wo");
-        // Inside a block, a "for all" line is the disjunction read at the
-        // block's letter (`line_says`), as the checker takes it.
         let lines = self.lines.clone();
-        let read_at = self.line_says(&cited, scope, &block.outside, &lines)?;
-        let at_letter = read_at
-            .entries()
-            .into_iter()
-            .find(|(said, _)| *said == wanted);
-        if let Some((_, proof)) = at_letter {
-            disjunction = proof;
-        } else if wanted != cited_term {
-            // A case may write its disjunct another way, `0 = b(k)` for
-            // `b(k) = 0`; the line is carried across to the cases' spelling.
-            let alike = self.same(
-                &self.to_term(&cited_term),
-                &self.to_term(&wanted),
+        let Some((split_said, held)) =
+            self.line_fact(&split.at, scope, &block.outside, &lines)?
+        else {
+            return Err(self.unreached(
+                step.line,
+                "the line the checker recorded the cases split does not say it",
+            ));
+        };
+        // A case may write its disjunct another way, `0 = b(k)` for
+        // `b(k) = 0`, as the record's meeting says (`CasesSplit::meeting`,
+        // the cases' disjunction its first tree and the line its second);
+        // the line is carried across to the cases' spelling by it.
+        let outside = self.in_hand(&block.outside);
+        let carried = match split.meeting.turns.is_empty() {
+            true => self.met_carried(
+                &split_said,
+                held,
+                &wanted,
+                &split.meeting,
+                Tree::Second,
                 scope,
-                &block.outside,
-                Some(step),
-            )?;
-            let Built(alike) = alike else {
-                return Err(self.defect(
-                    step.line,
-                    "the cases are not the disjunction the block cites, taken in order",
-                ));
-            };
-            disjunction =
-                pf!(self.b; scope, cited_term, wanted, disjunction, alike, "mpbid");
-        }
+                &outside,
+            )?,
+            false => {
+                let assumed_nodes: Vec<Node> =
+                    order.iter().map(|p| block.assumed[p].0.clone()).collect();
+                self.turned_cases_carried(
+                    &split_said,
+                    held,
+                    &wanted,
+                    &assumed_nodes,
+                    &split.meeting,
+                    scope,
+                    &outside,
+                )?
+            }
+        };
+        let Some(disjunction) = carried else {
+            return Err(self.unreached(
+                step.line,
+                "the line the cases split does not meet the cases as the checker recorded",
+            ));
+        };
         let proof = self.b.ap(
             "mpjaodan",
             &binds! {"ph" => scope, "ps" => &which, "ch" => &claim, "th" => &assumed[last]},
@@ -845,26 +1391,17 @@ impl<'a> Elaborator<'a> {
         let step = &block.owner;
         let scope = &block.outer;
         // A base part and a step part, as the checker holds.
-        let PartEnd {
-            claim: base_claim,
-            proof: base,
-            scope: beneath,
-            facts: outside,
-        } = block
+        let base_end = block
             .parts
             .get(&0)
             .expect("an induction's base part")
             .clone();
-        let PartEnd {
-            claim: step_claim,
-            proof: stepped,
-            scope: under,
-            facts: inside,
-        } = block
+        let step_end = block
             .parts
             .get(&1)
             .expect("an induction's step part")
             .clone();
+        let under = step_end.scope.clone();
         let name = block.over.clone().unwrap_or_default();
         let general = t!(block.base.clone().unwrap_or_default(), "cv");
         let Some(variable) = block.variable.clone() else {
@@ -995,15 +1532,10 @@ impl<'a> Elaborator<'a> {
         // rename a bound letter or leave out an identity element (`SYNTAX.md`).
         // What an identity element asks, x ∈ ℂ, is answered from what the
         // induction's own lines name and nothing else in scope.
-        let allowed = Some(self.named(step, &number_of(step), true));
-        let base = self.resting_on(allowed.clone(), |me| {
-            let outside = me.in_hand(&outside);
-            me.reached(&base, &base_claim, &claimed, &beneath, &outside)
-        })?;
-        let stepped = self.resting_on(allowed, |me| {
-            let inside = me.in_hand(&inside);
-            me.reached(&stepped, &step_claim, &reached, &under, &inside)
-        })?;
+        let allowed = Some(self.named(step, true));
+        let base =
+            self.resting_on(allowed.clone(), |me| me.end_met(&base_end, &claimed))?;
+        let stepped = self.resting_on(allowed, |me| me.end_met(&step_end, &reached))?;
         let Some(stepped) = stepped else {
             return Err(
                 self.defect(step.line, "the step does not reach the next instance")

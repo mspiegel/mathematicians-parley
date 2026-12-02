@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.stdlib.geometry.distance-symmetric $p |- ( ( A e. CC /\ B e. CC ) -> ( abs ` ( A - B ) ) = ( abs ` ( B - A ) ) ) $=
-    ( abssub ) ABC $.
+    ( cc wcel wa cmin co cabs cfv wceq simpl id syl simpr jca abssub ) ACDZBCDZEZSABFGHIBAFGHIJSQRSQQQRKQLMQRNOABPM $.
 $}

@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.stdlib.divisibility.odd-not-even $p |- ( ( A e. ZZ /\ ( A e. ZZ /\ -. 2 || A ) ) -> -. 2 || A ) $=
-    ( cz wcel c2 cdvds wbr wn wa simpr syl ) ABCZKDAEFZGZHZHNMKNIKMIJ $.
+    ( cz wcel c2 cdvds wbr wn wa simpr simpl syl simprd jca ) ABCZNDAEFZGZHZHZQPRNPRQNNQIZNPJKRNPSLMNPIK $.
 $}

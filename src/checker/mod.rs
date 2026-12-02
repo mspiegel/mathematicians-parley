@@ -8,14 +8,18 @@
 
 use std::borrow::Cow;
 use std::collections::BTreeSet;
+use std::iter;
 use std::rc::Rc;
+use std::slice;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
+
+use crate::methods::terms::Targets;
 use std::thread;
 
 use indexmap::{IndexMap, IndexSet};
 
-use crate::citing::{Library, Proved};
+use crate::citing::{Introduced, Library, Proved};
 use crate::corpus::proof::{chain_reasons, reason_as_step};
 use crate::corpus::{
     index, link_definitions, link_functions, module_of, parse_database, parse_proof,
@@ -23,8 +27,8 @@ use crate::corpus::{
     RecordKind, ScopeId, Step, Theorem,
 };
 use crate::formula::notation_id::Spelling;
-use crate::formula::page::{Sentence, Written};
-use crate::formula::{Grammar, Node, Sorts};
+use crate::formula::page::{self, Sentence, Written};
+use crate::formula::{Grammar, Node, Sort, Sorts};
 use crate::matching::Context;
 use crate::outcome::{At, Checked, Problem, Route};
 use crate::sorts::{
@@ -33,19 +37,22 @@ use crate::sorts::{
 use crate::source::Source;
 use crate::text::check_encoding;
 
-use crate::citing::bounds::SaidBounds;
+use crate::citing::bounds::{PartBounds, SaidBounds};
 use crate::citing::finite::{FiniteSets, Named, SaidFinite};
 use crate::citing::number_sets::Between;
 use crate::citing::things::ThingTypes;
-use crate::citing::{finite, number_sets, Introduced};
+use crate::citing::{finite, number_sets};
 use crate::corpus::proof::CHAIN_RELATIONS;
 use crate::corpus::{
     phrases, proof, DefineLine, DefineParts, Justification, Requires, RuleText,
 };
+use crate::formula::node::ByShape;
 use crate::formula::notation_id::NotationId;
+use crate::formula::symbol::Symbol;
 use crate::formula::token::RAISED;
+use crate::formula::Binds;
 use crate::formula::{Whole, RAISED_HOLE};
-use crate::matching::{Defined, Definitions};
+use crate::matching::{Binding, Defined, Definitions, FxIndexMap};
 use crate::notations::{APPLICATION, FOR_ALL, FUNCTION_TYPE, MEMBERSHIP};
 use crate::rules::System;
 /// What the check printed, and the status it exits with.
@@ -61,8 +68,10 @@ mod bounds;
 mod citations;
 mod database;
 mod formulas;
+mod intervals;
 mod library;
 pub mod record;
+mod rests;
 mod structure;
 pub mod written;
 
@@ -126,6 +135,19 @@ impl Report {
 /// Check the corpus under the source's root.
 pub fn run(source: &dyn Source) -> Outcome {
     run_named(source, None)
+}
+
+/// `run` on `slots` workers, whatever `PARLEY_THREADS` says: for a test that
+/// nextest gives that many slots (`threads::in_order_slots`).
+pub fn run_slots(source: &dyn Source, slots: usize) -> Outcome {
+    let ask = Ask {
+        wanted: &|_| true,
+        pairs: PairsAsked::Yes,
+    };
+    match front_on(slots, source, &ask) {
+        Ok(front) => front.said(),
+        Err(out) => out,
+    }
 }
 
 /// Check the theorem whose full name is `name`, or every theorem of the
@@ -224,13 +246,21 @@ impl Front {
 /// does not hold the others back. What reading the corpus finds is said
 /// once, by the first, which also reads the library.
 pub fn front(source: &dyn Source, ask: &Ask<'_>) -> Result<Front, Outcome> {
+    front_on(threads::threads(), source, ask)
+}
+
+/// `front` on `workers` workers, whatever `PARLEY_THREADS` says.
+fn front_on(
+    workers: usize,
+    source: &dyn Source,
+    ask: &Ask<'_>,
+) -> Result<Front, Outcome> {
     let read = read_corpus(source, &FileReads::new())?;
     if !read.whole {
         let counts = counts_of(&read.corpus);
         return Err(summary(read.report, counts));
     }
     let next = AtomicUsize::new(0);
-    let workers = threads::threads();
     let done = thread::scope(|scope| {
         let running: Vec<_> = (0..workers)
             .map(|w| {
@@ -463,6 +493,58 @@ pub fn hypothesis_lines(thm: &Theorem, record: &CheckedTheorem) -> Vec<Node> {
     out
 }
 
+/// The header's defines of functions and recursions the statement does not
+/// write (`CheckedTheorem::unstated_defines`): the names it writes are those
+/// free in its hypotheses and its conclusion, and in each define of the
+/// header it writes.
+fn unstated_defines(
+    thm: &Theorem,
+    record: &CheckedTheorem,
+    binders: &FxIndexMap<NotationId, Binds>,
+) -> BTreeSet<String> {
+    let mut written: BTreeSet<String> = hypothesis_lines(thm, record)
+        .iter()
+        .chain(
+            thm.stated()
+                .sentences()
+                .iter()
+                .filter_map(|s| record.page.get(s)),
+        )
+        .flat_map(|n| matching::free_names(n, binders))
+        .collect();
+    let header: Vec<&DefineLine> = thm
+        .defines
+        .iter()
+        .filter(|d| d.line < thm.conclusion_line)
+        .collect();
+    // A define the statement writes, by its name, writes what its own line
+    // does; from the last, as a define names those above it.
+    for d in header.iter().rev() {
+        let Route::Built(parts) = corpus::define_parts(&d.text) else {
+            continue;
+        };
+        // A phrase gives no name: what it means is taken as written.
+        let phrase = matches!(parts, DefineParts::Phrase(_));
+        if phrase || parts.names().iter().any(|n| written.contains(n)) {
+            let line = record.page.entries().filter(|(key, _)| key.line == d.line);
+            written.extend(line.flat_map(|(_, n)| matching::free_names(n, binders)));
+        }
+    }
+    header
+        .into_iter()
+        .filter(|d| match corpus::define_parts(&d.text) {
+            Route::Built(parts @ DefineParts::Recursion(_)) => {
+                !parts.names().iter().any(|n| written.contains(n))
+            }
+            Route::Built(DefineParts::One(one)) if one.params.len() == 1 => {
+                !written.contains(&one.name)
+            }
+            _ => false,
+        })
+        .map(|d| d.label.clone())
+        .collect()
+}
+
 /// Every define the theorem sees, each with its value, as
 /// `citing::finite::finite_names` reads them: those its file writes above
 /// it or imports first, as the record holds them written out, since the
@@ -556,6 +638,506 @@ pub fn finite_at_lines(
         .collect()
 }
 
+/// What each step's own lines bound below beside the lines in scope
+/// (`CheckedTheorem::step_bounds`): its requires lines and the lines its
+/// reason cites, as the record's page reads them, with the step's letters
+/// and what is in scope.
+pub fn step_bounds_of(
+    thm: &Theorem,
+    record: &CheckedTheorem,
+    ctx: &Context,
+) -> Vec<SaidBounds> {
+    let none = SaidBounds::default();
+    let mut out = Vec::new();
+    for (i, step) in thm.steps.iter().enumerate() {
+        let letters = record.introduced.get(i).cloned().unwrap_or_default();
+        let said = record.bounds.get(i).unwrap_or(&none);
+        let mut sentences: Vec<Sentence> = step
+            .requires
+            .iter()
+            .flat_map(|r| r.fact.sentences())
+            .collect();
+        for cited in step.just.cited_once() {
+            sentences.extend(line_sentences(thm, &cited));
+        }
+        let mut lines: Vec<Node> = sentences
+            .iter()
+            .filter_map(|s| record.page.get(s))
+            .cloned()
+            .collect();
+        // A cited "for all" read at the block's letter (`read_at`), and a
+        // membership the step shows beside an equation (`places_shown`),
+        // as the step's lines hold them.
+        for read in record.read_at.get(i).into_iter().flatten() {
+            if let [letter, _, body] = read.said.children.as_slice() {
+                let put = Binding::from([(letter.text, read.letter.clone())]);
+                lines.push(matching::substitute_apart(body, &put, ctx));
+            }
+        }
+        for shown in record.places_shown.get(i).into_iter().flatten() {
+            if let record::ShownBy::Beside(beside) = &shown.by {
+                if let Some(stated) = &beside.other_stated {
+                    if let [_, set] = stated.children.as_slice() {
+                        lines.push(
+                            stated.with_children(vec![shown.term.clone(), set.clone()]),
+                        );
+                    }
+                }
+            }
+        }
+        out.push(bounds::said_beside(&lines, &letters, said, ctx));
+    }
+    out
+}
+
+/// The sentences of the line the page cites as `cited`: a step's claim,
+/// a hypothesis, or a block's opener; none for any other.
+fn line_sentences(thm: &Theorem, cited: &str) -> Vec<Sentence> {
+    if let Some(step) = thm
+        .steps
+        .iter()
+        .find(|s| s.number.number().is_some_and(|n| n.to_string() == cited))
+    {
+        return step.claim.sentences();
+    }
+    if let Some(h) = thm
+        .hypotheses
+        .iter()
+        .find(|h| h.label.as_deref() == Some(cited))
+    {
+        return h.body(&thm.path).sentences();
+    }
+    thm.steps
+        .iter()
+        .flat_map(|s| &s.openers)
+        .find(|o| o.label == cited)
+        .map(|o| o.body(&thm.path).sentences())
+        .unwrap_or_default()
+}
+
+/// The sets each sentence of each step's claim is written with as finite
+/// (`CheckedTheorem::claim_finite`): those the claim's other sentences make
+/// finite, and those it vouches for itself, a count at least 1 by the
+/// step's letters and the bounds in scope.
+pub fn claim_finite_of(
+    thm: &Theorem,
+    record: &CheckedTheorem,
+    ctx: &Context,
+) -> Vec<Vec<record::SentenceFinite>> {
+    let none = SaidBounds::default();
+    let mut out = Vec::new();
+    for (i, step) in thm.steps.iter().enumerate() {
+        let letters = record.introduced.get(i).cloned().unwrap_or_default();
+        let said = record.bounds.get(i).unwrap_or(&none);
+        let positive = bounds::positive_by(&letters, said, ctx);
+        let sentences: Vec<Option<&Node>> = step
+            .claim
+            .sentences()
+            .iter()
+            .map(|s| record.page.get(s))
+            .collect();
+        let mut each = Vec::new();
+        for (at, node) in sentences.iter().enumerate() {
+            let others = sentences
+                .iter()
+                .enumerate()
+                .filter(|(k, _)| *k != at)
+                .filter_map(|(_, o)| *o);
+            each.push(record::SentenceFinite {
+                by_others: finite::finite_sets(others, &positive),
+                by_itself: finite::finite_sets_vouched(node.iter().copied(), &positive),
+            });
+        }
+        out.push(each);
+    }
+    out
+}
+
+/// What the parts before a part of each formula of each step bound below,
+/// by the step's index (`CheckedTheorem::part_bounds`): its claim and
+/// requires lines, read with the step's letters and the bounds in scope
+/// there.
+pub fn part_bounds_of(
+    thm: &Theorem,
+    record: &CheckedTheorem,
+    ctx: &Context,
+    grammar: &Grammar,
+) -> Vec<PartBounds> {
+    let none = SaidBounds::default();
+    let mut out = Vec::new();
+    for (i, step) in thm.steps.iter().enumerate() {
+        let letters = record.introduced.get(i).cloned().unwrap_or_default();
+        let said = record.bounds.get(i).unwrap_or(&none);
+        // Its claim and requires lines, the lines that open the block it
+        // owns, written as the block opens, and the lines it cites, which a
+        // backend writes again where it uses them, as `step_bounds` reads.
+        let mut sentences = step_formulas(step);
+        for opener in &step.openers {
+            sentences.extend(opener.body(&thm.path).sentences());
+        }
+        for cited in step.just.cited_once() {
+            sentences.extend(line_sentences(thm, &cited));
+        }
+        let mut lines: Vec<Node> = sentences
+            .iter()
+            .filter_map(|s| record.page.get(s).cloned())
+            .collect();
+        // A claim of several sentences, joined by "and" as the page joins
+        // them, which a backend proves whole where a sentence is itself an
+        // "and" (`SYNTAX.md`, a step's sentences).
+        let claimed: Vec<Node> = step
+            .claim
+            .sentences()
+            .iter()
+            .filter_map(|s| record.page.get(s).cloned())
+            .collect();
+        if claimed.len() > 1 {
+            lines.extend(page::conjoined(grammar, claimed));
+        }
+        // What the item the step cites says at the citation's values, and
+        // each its requires lines cite: its conclusion and each hypothesis a
+        // line supplies, as the checker read them there (`Cited::met_trees`,
+        // `Supplied::met_trees`).
+        let by_requires = step
+            .requires
+            .iter()
+            .filter_map(|r| record.cited_requires.get(&r.line));
+        for cited in record.cited.get(i).into_iter().flatten().chain(by_requires) {
+            let met = cited.met_trees.iter().flatten();
+            let supplied = cited.supplied.iter().filter_map(|s| s.met_trees.as_ref());
+            lines.extend(met.chain(supplied).map(|t| t.item.clone()));
+            // What each concluded sentence gives at the values, whole
+            // (`Cited::given`), in the standard spelling a backend writes
+            // it in.
+            lines.extend(
+                cited
+                    .given
+                    .iter()
+                    .flatten()
+                    .map(|g| matching::standard(g, ctx)),
+            );
+            // A definition's right side read at the citation's values, part
+            // by part (`Cited::unfolded`).
+            for parts in cited.unfolded.iter().flatten() {
+                unfolded_facts(parts, &mut lines);
+            }
+            // The values it gives the item's letters (`Cited::binding`).
+            lines.extend(cited.binding.values().cloned());
+        }
+        // What it instantiates, at its values, the step's own instantiation
+        // and its requires lines' (`CheckedTheorem::instantiated`): what is
+        // left of the instance and each condition taken off.
+        let own =
+            iter::once(step.just.line).chain(step.requires.iter().map(|r| r.line));
+        for line in own {
+            if let Some(inst) = record.instantiated.get(&line) {
+                lines.push(inst.at.written.clone());
+                lines.push(inst.met_trees.item.clone());
+                lines.extend(inst.conditions.iter().map(|c| c.read.clone()));
+            }
+        }
+        // What it substitutes into, its equation, and what each side put at
+        // the recorded places makes (`CheckedTheorem::substituted`, of the
+        // step, its sentences and its rows).
+        let rows_end = thm
+            .steps
+            .get(i + 1)
+            .map_or(usize::MAX, |next| next.just.line);
+        let substituted = record
+            .substituted
+            .get(&step.just.line)
+            .into_iter()
+            .chain(
+                record
+                    .substituted_sentences
+                    .iter()
+                    .filter(|((line, _), _)| *line == step.just.line)
+                    .map(|(_, s)| s),
+            )
+            .chain(
+                record
+                    .substituted_rows
+                    .iter()
+                    .filter(|(line, _)| (step.just.line..rows_end).contains(*line))
+                    .map(|(_, s)| s),
+            );
+        for sub in substituted {
+            substitution_trees(sub, &mut lines);
+        }
+        // A define of the proof written at this step, the first below it in
+        // its block: its line's formulas.
+        for d in defines_written_at(thm, record, i) {
+            let mut on_line: Vec<(&record::PartKey, &Node)> = record
+                .page
+                .entries()
+                .filter(|(key, _)| key.line == thm.defines[d].line)
+                .collect();
+            on_line.sort_by(|(a, _), (b, _)| a.text.cmp(&b.text));
+            lines.extend(on_line.into_iter().map(|(_, n)| n.clone()));
+        }
+        // What an `obtain` takes from: the "there is" it reads and each part
+        // of it the claim owes (`obtained_from`, `ObtainedPart::owed_written`).
+        if let Some(from) = record.obtained_from.get(&step.just.line) {
+            lines.push(from.written.clone());
+        }
+        for part in record
+            .obtained_parts
+            .get(&step.just.line)
+            .into_iter()
+            .flatten()
+        {
+            lines.push(part.owed_written.clone());
+        }
+        // What the block it stands in owes, which a backend writes where a
+        // part of the block closes, at its last step (`Block::owes`).
+        for block in record.blocks.iter().filter(|b| b.children.contains(&i)) {
+            for owed in &block.owes {
+                lines.extend(owed.written.iter().chain(&owed.ends).cloned());
+            }
+        }
+        let mut here = PartBounds::default();
+        bounds::parts_bounded(&lines, &letters, said, ctx, &mut here);
+        define_arguments_bounded(thm, record, &letters, said, ctx, &mut here);
+        out.push(here);
+    }
+    out
+}
+
+/// `part_bounds_of` of every formula of the page no step holds
+/// (`CheckedTheorem::statement_part_bounds`): the hypotheses, the
+/// conclusion and the defines, read with the header's letters and what the
+/// hypotheses bound, in the order they stand.
+pub fn statement_part_bounds_of(
+    thm: &Theorem,
+    record: &CheckedTheorem,
+    ctx: &Context,
+) -> PartBounds {
+    let of_steps: BTreeSet<(usize, String)> = thm
+        .steps
+        .iter()
+        .flat_map(step_formulas)
+        .map(|s| (s.line(), s.text().to_string()))
+        .collect();
+    let mut rest: Vec<(&record::PartKey, &Node)> = record
+        .page
+        .entries()
+        .filter(|(key, _)| !of_steps.contains(&(key.line, key.text.clone())))
+        .collect();
+    rest.sort_by(|(a, _), (b, _)| (a.line, &a.text).cmp(&(b.line, &b.text)));
+    let mut rest: Vec<Node> = rest.into_iter().map(|(_, n)| n.clone()).collect();
+    // Each as Lean states it, its defines written out (`statement_written`).
+    rest.extend(record.statement_written.values().cloned());
+    let header = record.introduced.first().cloned().unwrap_or_default();
+    let mut out = PartBounds::default();
+    bounds::parts_bounded(&rest, &header, &record.statement_bounds, ctx, &mut out);
+    define_arguments_bounded(
+        thm,
+        record,
+        &header,
+        &record.statement_bounds,
+        ctx,
+        &mut out,
+    );
+    out
+}
+
+/// Each define's argument read in its domain as a binder's letter is, x of
+/// "f(x) = √x, for x ∈ [0, 1]" at least 0, with `letters` and `said`, added
+/// to `out`'s binders: a backend writes a function define's equation for
+/// every argument of its domain wherever it uses it. The domain is a
+/// formula of the define's line, which a backend may also take with the
+/// statement's defines written out.
+fn define_arguments_bounded(
+    thm: &Theorem,
+    record: &CheckedTheorem,
+    letters: &Introduced,
+    said: &SaidBounds,
+    ctx: &Context,
+    out: &mut PartBounds,
+) {
+    for d in &thm.defines {
+        let Route::Built(DefineParts::One(one)) = corpus::define_parts(&d.text) else {
+            continue;
+        };
+        let on_line: Vec<Node> = record
+            .page
+            .entries()
+            .filter(|(key, _)| key.line == d.line)
+            .flat_map(|(_, n)| {
+                let written =
+                    record.statement_written.get(&ByShape(n.clone())).cloned();
+                iter::once(n.clone()).chain(written)
+            })
+            .collect();
+        for param in &one.params {
+            let letter = Node::name(Sort::none(), &param.name);
+            for domain in &on_line {
+                bounds::argument_bounded(&letter, domain, letters, said, ctx, out);
+            }
+        }
+    }
+}
+
+/// Each formula of the page, and each assertion a `let` makes, with every
+/// name a term define of the statement gives written out as the term it
+/// names (`CheckedTheorem::statement_written`), where that changes it.
+pub fn statement_written_of(
+    record: &CheckedTheorem,
+    grammar: &Grammar,
+) -> IndexMap<ByShape, Node> {
+    let put: Binding = record
+        .statement_definitions
+        .iter()
+        .filter_map(|(name, d)| match d {
+            Defined::Term(t) => Some((Symbol::of(name), t.clone())),
+            Defined::Rule(_) => None,
+        })
+        .collect();
+    let mut out = IndexMap::new();
+    if put.is_empty() {
+        return out;
+    }
+    let binders = grammar.binders();
+    let page = record.page.entries().map(|(_, n)| n);
+    for node in page.chain(record.asserted.iter().flatten()) {
+        let written = written_out(node, &put, &binders);
+        if !written.spelt_alike(node) {
+            out.insert(ByShape(node.clone()), written);
+        }
+    }
+    out
+}
+
+/// `node` with each name `put` gives written out as its term, again while a
+/// name is left, once for each name at most: a define's term may name one
+/// defined before it, E = {c ∈ O : …} of an O defined above.
+fn written_out(
+    node: &Node,
+    put: &Binding,
+    binders: &FxIndexMap<NotationId, Binds>,
+) -> Node {
+    let named = |n: &Node| {
+        matching::free_names(n, binders)
+            .iter()
+            .any(|name| put.contains_key(&Symbol::of(name)))
+    };
+    let mut out = node.clone();
+    for _ in 0..put.len() {
+        if !named(&out) {
+            break;
+        }
+        out = matching::substitute_apart_by(&out, put, binders);
+    }
+    out
+}
+
+/// The defines of the proof, below its conclusion, that stand first above
+/// step `i` in its block: written at that step, in its scope.
+fn defines_written_at(thm: &Theorem, record: &CheckedTheorem, i: usize) -> Vec<usize> {
+    let in_block = |d: usize, j: usize| {
+        record.defines.get(d).copied().flatten()
+            == record.places.get(j).copied().flatten()
+    };
+    (0..thm.defines.len())
+        .filter(|&d| record.opened_in_proof(thm, &thm.defines[d]))
+        .filter(|&d| {
+            let first = (0..thm.steps.len())
+                .find(|&j| thm.defines[d].line < thm.steps[j].line && in_block(d, j));
+            first == Some(i)
+        })
+        .collect()
+}
+
+/// What a substitution writes, added to `out`: what it is put into, its
+/// equation, and that with each side of the equation put at the places.
+fn substitution_trees(sub: &record::Substituted, out: &mut Vec<Node>) {
+    out.push(sub.start.clone());
+    out.push(sub.equation.clone());
+    for side in &sub.equation.children {
+        out.push(matching::put_at_places(&sub.start, &sub.put.places, side));
+    }
+}
+
+/// Each fact `parts` holds, a witness's membership and its body's parts
+/// among them, added to `out`.
+fn unfolded_facts(parts: &[record::Unfolded], out: &mut Vec<Node>) {
+    for part in parts {
+        match part {
+            record::Unfolded::Fact { fact, .. } => out.push(fact.clone()),
+            record::Unfolded::Witness { member, body, .. } => {
+                unfolded_facts(slice::from_ref(member.as_ref()), out);
+                unfolded_facts(body, out);
+            }
+        }
+    }
+}
+
+/// The sentences of a step's claim and of its requires lines.
+fn step_formulas(step: &Step) -> Vec<Sentence> {
+    step.claim
+        .sentences()
+        .into_iter()
+        .chain(step.requires.iter().flat_map(|r| r.fact.sentences()))
+        .collect()
+}
+
+/// What each part of each `join` step's claim says of its own sets
+/// (`CheckedTheorem::joined_finite`), a count at least 1 by the step's
+/// letters and the bounds in scope, part by part as `joined_claim` holds
+/// them.
+pub fn joined_finite_of(
+    thm: &Theorem,
+    record: &CheckedTheorem,
+    ctx: &Context,
+) -> IndexMap<usize, Vec<FiniteSets>> {
+    let none = SaidBounds::default();
+    let mut out = IndexMap::new();
+    for (i, step) in thm.steps.iter().enumerate() {
+        let Some(parts) = record.joined_claim.get(&step.just.line) else {
+            continue;
+        };
+        let letters = record.introduced.get(i).cloned().unwrap_or_default();
+        let said = record.bounds.get(i).unwrap_or(&none);
+        let positive = bounds::positive_by(&letters, said, ctx);
+        let each = parts
+            .iter()
+            .map(|part| finite::finite_sets_vouched(iter::once(part), &positive))
+            .collect();
+        out.insert(step.just.line, each);
+    }
+    out
+}
+
+/// The sets each requires line is written with as finite, those the step's
+/// requires lines above it make finite (`CheckedTheorem::requires_finite`),
+/// a count at least 1 by the step's letters and the bounds in scope.
+pub fn requires_finite_of(
+    thm: &Theorem,
+    record: &CheckedTheorem,
+    ctx: &Context,
+) -> IndexMap<usize, FiniteSets> {
+    let none = SaidBounds::default();
+    let mut out = IndexMap::new();
+    for (i, step) in thm.steps.iter().enumerate() {
+        let letters = record.introduced.get(i).cloned().unwrap_or_default();
+        let said = record.bounds.get(i).unwrap_or(&none);
+        let positive = bounds::positive_by(&letters, said, ctx);
+        let mut above: Vec<&Node> = Vec::new();
+        for r in &step.requires {
+            out.insert(
+                r.line,
+                finite::finite_sets(above.iter().copied(), &positive),
+            );
+            if let Some(node) =
+                r.fact.sentences().first().and_then(|s| record.page.get(s))
+            {
+                above.push(node);
+            }
+        }
+    }
+    out
+}
+
 pub fn finite_of(ctx: &Context, thm: &Theorem, record: &CheckedTheorem) -> SaidFinite {
     let defines = finite_defines(thm, record);
     let lines: Vec<&Node> = record.page.entries().map(|(_, node)| node).collect();
@@ -567,18 +1149,12 @@ pub fn finite_of(ctx: &Context, thm: &Theorem, record: &CheckedTheorem) -> SaidF
 }
 
 /// The number system each set letter of numbers holds, read from the
-/// record's page with the letters its steps introduce
-/// (`citing::number_sets::set_letter_systems`). A backend that writes the
-/// page otherwise reads it again of the page it writes, as `finite_of`.
+/// record's page (`citing::number_sets::set_letter_systems`). A backend
+/// that writes the page otherwise reads it again of the page it writes, as
+/// `finite_of`.
 pub fn set_systems_of(record: &CheckedTheorem) -> IndexMap<String, System> {
-    let mut letters = Introduced::new();
-    for step in &record.introduced {
-        for (name, system) in step {
-            letters.entry(name.clone()).or_insert(*system);
-        }
-    }
     let lines: Vec<&Node> = record.page.entries().map(|(_, node)| node).collect();
-    let mut out = number_sets::set_letter_systems(&lines, &letters);
+    let mut out = number_sets::set_letter_systems(&lines);
     // A set of numbers no line places among narrower ones, `let A be a set`
     // with 3 ∈ A, holds complex numbers, set.mm's numbers: the page says no
     // narrower system of it.
@@ -630,28 +1206,16 @@ pub fn thing_types_of(
 /// is in, the widest of them, A of `A ∈ ℝ ∖ ℚ` (`CheckedTheorem::
 /// element_systems`), read from the record's page as `set_systems_of`.
 pub fn element_systems_of(record: &CheckedTheorem) -> IndexMap<String, System> {
-    let mut letters = Introduced::new();
-    for step in &record.introduced {
-        for (name, system) in step {
-            letters.entry(name.clone()).or_insert(*system);
-        }
-    }
     let lines: Vec<&Node> = record.page.entries().map(|(_, node)| node).collect();
-    number_sets::element_systems(&lines, &letters, &record.set_systems)
+    number_sets::element_systems(&lines, &record.set_systems)
 }
 
 /// The function letters the page's lines give a type between sets of
 /// numbers, with their systems (`CheckedTheorem::function_systems`), read
 /// from the record's page as `set_systems_of`.
 pub fn function_systems_of(record: &CheckedTheorem) -> IndexMap<String, Between> {
-    let mut letters = Introduced::new();
-    for step in &record.introduced {
-        for (name, system) in step {
-            letters.entry(name.clone()).or_insert(*system);
-        }
-    }
     let lines: Vec<&Node> = record.page.entries().map(|(_, node)| node).collect();
-    number_sets::function_systems(&lines, &letters, &record.set_systems)
+    number_sets::function_systems(&lines, &record.set_systems)
 }
 
 /// The steps that say which numbers each of the theorem's defines gives
@@ -673,14 +1237,13 @@ pub fn define_values_of(
         .collect();
     let mut out: IndexMap<String, Vec<record::ValuesSaid>> = IndexMap::new();
     for (i, step) in thm.steps.iter().enumerate() {
-        let letters = record.introduced.get(i).cloned().unwrap_or_default();
         let lines: Vec<&Node> = step
             .claim
             .sentences()
             .iter()
             .filter_map(|s| record.page.get(s))
             .collect();
-        let system_of = |set: &Node| match citing::set_system(set, &letters) {
+        let system_of = |set: &Node| match citing::set_system(set) {
             Some(s) => Some(s),
             None if set.is_name() => record.set_systems.get(&*set.text).copied(),
             None => None,
@@ -692,7 +1255,7 @@ pub fn define_values_of(
                 said.push((name, system, typed));
             }
         }
-        let sets = number_sets::set_letter_systems(&lines, &letters);
+        let sets = number_sets::set_letter_systems(&lines);
         said.extend(sets.into_iter().map(|(name, system)| (name, system, false)));
         for (name, system, typed) in said {
             if !names.contains(&name) {
@@ -903,6 +1466,16 @@ fn theorem_record(
         .iter()
         .map(|step| library::introduced(&c.known[i], step))
         .collect();
+    record.introduced_at = thm
+        .steps
+        .iter()
+        .map(|step| library::introduced_places(&c.known[i], step))
+        .collect();
+    record.points_at = thm
+        .steps
+        .iter()
+        .map(|step| library::points_introduced(&c.known[i], step))
+        .collect();
     record.cited = thm
         .steps
         .iter()
@@ -919,15 +1492,23 @@ fn theorem_record(
     let obtains = citations::obtained_parts(thm, c.library, &c.known[i]);
     record.obtained_parts = obtains.parts;
     record.obtained_from = obtains.from;
+    record.obtained_existence = obtains.existence;
     record.instantiated = citations::instantiations(thm, c.library, &c.known[i]);
     record.restated = citations::restatements(thm, c.library, &c.known[i]);
+    record.restated_sentences =
+        citations::restated_sentences(thm, c.library, &c.known[i]);
     record.define_links = formulas::define_link_meetings(thm, &c.known[i]);
-    record.define_cases = formulas::define_cases(thm, c.library, &c.known[i]);
+    // How each step citing a recursion takes it, read once for the records
+    // that say of it (`recursion_taken`).
+    let recursions = formulas::recursions_taken(thm, c.library, &c.known[i]);
+    record.define_cases =
+        formulas::define_cases(thm, c.library, &c.known[i], &recursions);
     let links = formulas::link_places(thm, c.library, &c.known[i]);
     record.link_places = links.places;
     record.link_facings = links.facings;
     record.define_facings = formulas::define_facings(thm, &c.known[i]);
-    record.define_sides = formulas::define_sides(thm, c.library, &c.known[i]);
+    record.define_sides =
+        formulas::define_sides(thm, c.library, &c.known[i], &recursions);
     record.link_meetings = links.meetings;
     record.substituted = citations::substitutions(thm, c.library, &c.known[i]);
     record.define_cases.extend(citations::substitute_cases(
@@ -937,17 +1518,17 @@ fn theorem_record(
         &record.substituted,
     ));
     record.substituted_rows = citations::row_substitutions(thm, c.library, &c.known[i]);
-    record.define_domains =
-        citations::define_domains(thm, c.library, &c.known[i], &record.substituted);
-    record.applied_domains =
-        citations::applied_domains(thm, c.library, &c.known[i], c.scopes);
     record.substituted_sentences =
         citations::sentence_substitutions(thm, &c.known[i], &record.substituted);
     record.asserted = library::let_assertions(&c.known[i]);
     record.opener_asserted = library::opener_assertions(&c.known[i]);
     record.supposed = formulas::suppositions(thm, c.env, &c.known[i]);
     record.contradicted = formulas::contradictions(thm, c.env, &c.known[i]);
+    record.cases_from = formulas::cases_splits(thm, &c.known[i]);
     record.ends_met = formulas::ended_meetings(thm, &c.known[i]);
+    record.ends_written_out = formulas::ended_written_out(thm, &c.known[i]);
+    record.assumed_met = formulas::assumed_meetings(thm, &c.known[i]);
+    record.opener_met = formulas::opener_meetings(thm, &c.known[i]);
     record.calculation_ends = formulas::calculation_meetings(thm, &c.known[i]);
     record.substitute_ends = formulas::substitute_row_ends(thm, &c.known[i]);
     record.places_shown = thm
@@ -964,6 +1545,44 @@ fn theorem_record(
     record.commuted_by_lines =
         formulas::commuted_by_lines(thm, &c.known[i], &c.library.targets);
     record.divided_by = formulas::divided_by(thm, &c.known[i], &c.library.targets);
+    record.combinations = formulas::combinations(thm, &c.known[i], c.library);
+    record.interval_ends = intervals::interval_ends(thm, &c.known[i]);
+    record.rests_on = rests::rests_on(thm, &c.known[i], c.library);
+    record.defines_read = formulas::defines_read(thm, &c.known[i]);
+    let read_outs = citations::read_outs(
+        thm,
+        &c.known[i],
+        c.scopes,
+        &record.cited,
+        &record.cited_requires,
+    );
+    let bound_reads = citations::bound_read_outs(
+        thm,
+        &c.known[i],
+        c.scopes,
+        &record.cited,
+        &record.cited_requires,
+        &record.instantiated,
+    );
+    let reads = citations::RecordedReads {
+        read_outs: &read_outs,
+        defines_read: &record.defines_read,
+    };
+    record.domains_read = citations::domains_read(
+        thm,
+        c.library,
+        &c.known[i],
+        c.scopes,
+        &reads,
+        &bound_reads,
+    );
+    record.conclusion_domains =
+        citations::conclusion_domains(thm, &c.known[i], c.library, c.scopes);
+    record.function_types = citations::function_types(thm, &c.known[i]);
+    record.recursion_steps =
+        citations::recursion_steps(thm, c.library, &c.known[i], &recursions);
+    record.at_member =
+        citations::at_member(thm, c.library, &c.known[i], &record.instantiated);
     let ctx = &c.library.ctx;
     let in_scope: Vec<Vec<Node>> = thm
         .steps
@@ -1020,6 +1639,24 @@ fn theorem_record(
     let header = record.introduced.first().cloned().unwrap_or_default();
     record.statement_bounds =
         bounds::said_by(&hypothesis_lines(thm, &record), &header, &c.library.ctx);
+    record.unstated_defines =
+        unstated_defines(thm, &record, &c.known[i].env.g.binders());
+    // What a root said to be real says of the number under it, which no
+    // hypothesis writes: bounded in the statement and at every step alike.
+    record.statement_roots = bounds::roots_said(
+        &hypothesis_lines(thm, &record),
+        &header,
+        &record.statement_bounds,
+        &c.library.ctx,
+        c.library.env.g,
+    );
+    for at_least in &record.statement_roots {
+        let bound = bounds::root_bound(at_least);
+        record.statement_bounds.terms.push(bound.clone());
+        for said in &mut record.bounds {
+            said.terms.push(bound.clone());
+        }
+    }
     record.outside = c.known[i].outside_definitions().clone();
     record.said_finite = finite_of(&c.library.ctx, thm, &record);
     record.finite_under = formulas::finite_under(&record.page);
@@ -1035,6 +1672,11 @@ fn theorem_record(
         at
     };
     record.finite_at = finite_at;
+    record.claim_finite = claim_finite_of(thm, &record, &c.library.ctx);
+    record.joined_finite = joined_finite_of(thm, &record, &c.library.ctx);
+    record.part_bounds = part_bounds_of(thm, &record, &c.library.ctx, c.library.env.g);
+    record.step_bounds = step_bounds_of(thm, &record, &c.library.ctx);
+    record.requires_finite = requires_finite_of(thm, &record, &c.library.ctx);
     record.set_systems = set_systems_of(&record);
     record.thing_types = thing_types_of(thm, &record, &c.known[i]);
     record.element_systems = element_systems_of(&record);
@@ -1042,6 +1684,9 @@ fn theorem_record(
     record.define_values = define_values_of(thm, &record);
     record.items = Arc::clone(items);
     record.statement_definitions = statement_definitions(thm, c.env, &c.known[i].sorts);
+    record.statement_written = statement_written_of(&record, c.env.g);
+    record.statement_part_bounds =
+        statement_part_bounds_of(thm, &record, &c.library.ctx);
     let requires_said =
         bounds::said_by(&requires_lines(thm, &c.known[i]), &header, &c.library.ctx);
     record.page_bounds = page_bounds(&record, &requires_said);
@@ -1276,7 +1921,13 @@ impl<'a> Checking<'a> {
             &mut self.store,
         );
         let library = self.library;
-        let k = Known::new(thm, self.env, settled(&reader, &self.store), &library.ctx);
+        let k = Known::new(
+            thm,
+            self.env,
+            settled(&reader, &self.store),
+            &library.ctx,
+            &library.targets,
+        );
         let mut report = Report::default();
         checks(&mut report, self, thm, &k, &reader.clashes);
         report.problems.iter().map(|p| p.to_string()).collect()
@@ -1876,6 +2527,7 @@ fn prepared_in<T>(
         statements.insert(thm.qualified(), reader);
     }
     let ctx = Context::new(&env.g.notations, records);
+    let targets = Targets::of(env.g, records);
     angles::check_record_angles(&mut report, records, env, &record_sorts, &ctx);
     let mut known: Vec<Known> = Vec::new();
     let mut clashes: Vec<Vec<infer::Clash>> = Vec::new();
@@ -1892,7 +2544,7 @@ fn prepared_in<T>(
                 (settled(&reader, &store), reader.clashes)
             }
         };
-        known.push(Known::new(thm, env, sorts, &ctx));
+        known.push(Known::new(thm, env, sorts, &ctx, &targets));
         clashes.push(clashed);
     }
     // A theorem is cited by its statement, which is all a proof citing it
@@ -2114,7 +2766,7 @@ fn check_holds(
 ) {
     check_passes(report, c, thm, k, clashes);
     formulas::check_ends_numbered(report, thm, k, c.library);
-    citations::check_conclusion_domains(report, thm, c.library, k, c.scopes);
+    citations::check_statement_domains(report, thm, c.library, k, c.scopes);
 }
 
 /// A requires line does work (`SYNTAX.md`, requires; `DATABASE.md`, a named
@@ -2352,6 +3004,7 @@ fn link_passes(report: &mut Report, c: &Checking<'_>, thm: &Theorem, k: &Known<'
     citations::check_define_domains(report, thm, library, k, scopes);
     citations::check_stated_domains(report, thm, library, k, scopes);
     citations::check_cited_domains(report, thm, library, k, scopes);
+    citations::check_read_out_domains(report, thm, library, k, scopes);
     formulas::check_method_cites_used(report, thm, library, k, scopes);
     for step in &thm.steps {
         structure::check_justification_form(report, &thm.path, &step.just);
@@ -2415,6 +3068,7 @@ fn check_passes(
     formulas::check_inspection_holds(report, thm, k, targets);
     formulas::check_membership_claims(report, thm, k);
     angles::check_angle_points(report, thm, k);
+    intervals::check_interval_ends(report, thm, k);
     citations::check_hypotheses(report, thm, library, k);
     citations::check_conclusion(report, thm, library, k);
     citations::check_recursions_cited(report, thm, library, k);
@@ -2442,6 +3096,7 @@ fn check_passes(
     citations::check_define_domains(report, thm, library, k, scopes);
     citations::check_stated_domains(report, thm, library, k, scopes);
     citations::check_cited_domains(report, thm, library, k, scopes);
+    citations::check_read_out_domains(report, thm, library, k, scopes);
     formulas::check_method_cites_used(report, thm, library, k, scopes);
     formulas::check_chain_links(report, thm, library, k, scopes);
     check_link_reasons(report, c, thm, k);

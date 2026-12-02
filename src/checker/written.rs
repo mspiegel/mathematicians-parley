@@ -12,9 +12,12 @@ use std::{iter, slice};
 
 use indexmap::IndexMap;
 
-use super::record::{CheckedTheorem, LinesHold, ShownBy, SuppliedBy, Unfolded};
+use super::record::{
+    AlgebraMade, CheckedTheorem, OrderFact, ShownBy, SuppliedBy, Unfolded,
+};
 use super::CheckedCorpus;
-use crate::citing::finite::{FiniteBy, Making};
+use crate::citing::bounds::PartBounds;
+use crate::citing::finite::{FiniteBy, FiniteSets, Making};
 use crate::citing::{finite, number_sets, Group, Introduced, Want};
 use crate::corpus::proof::{Hypothesis, Intro};
 use crate::corpus::{Record, RecordKind, Theorem};
@@ -89,22 +92,31 @@ pub fn record_graphs(records: &[Record]) -> IndexMap<String, GraphLetters> {
 /// writes there, those inside what lines give together among them.
 fn supplied_written(by: &mut super::record::SuppliedBy, out: &impl Fn(&Node) -> Node) {
     match by {
-        SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at) => {
-            at.written = out(&at.written)
-        }
+        SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at) => at.write_out(out),
         SuppliedBy::Through { carrier, member } => {
             supplied_written(carrier, out);
             supplied_written(member, out);
         }
         SuppliedBy::Parts(parts) => {
             for p in parts {
-                supplied_written(p, out);
+                p.fact = out(&p.fact);
+                supplied_written(&mut p.by, out);
             }
         }
-        SuppliedBy::Requires { .. }
-        | SuppliedBy::Walked(_)
-        | SuppliedBy::Bound { .. }
+        // The declared type, or the line saying the values, stands on a
+        // line like any other.
+        SuppliedBy::OnAPart { typed, .. } => supplied_written(typed, out),
+        SuppliedBy::DefinedValues { by, .. } => supplied_written(by, out),
+        // The walk's own fact is as the walk read it; where each part it
+        // took from a line stands is a line's like any other.
+        SuppliedBy::Walked(walked) => {
+            for part in &mut walked.stated {
+                supplied_written(&mut part.by, out);
+            }
+        }
+        SuppliedBy::Bound { .. }
         | SuppliedBy::Identity(_)
+        | SuppliedBy::Pointwise(_)
         | SuppliedBy::Unstated => {}
     }
 }
@@ -117,7 +129,7 @@ fn unfolded_written(
 ) {
     for part in parts {
         match part {
-            Unfolded::Fact { fact, by } => {
+            Unfolded::Fact { fact, by, .. } => {
                 *fact = out(fact);
                 supplied_written(by, out);
             }
@@ -174,6 +186,12 @@ pub fn written_out(
     let binding =
         |b: &Binding| -> Binding { b.iter().map(|(k, v)| (*k, out(v))).collect() };
     let mut written = rec.clone();
+    // A define written out here is written out in every line the build is
+    // handed, so no reason is left to read it written out.
+    for names in written.defines_read.values_mut() {
+        names.retain(|name| !rules.contains_key(name));
+    }
+    written.defines_read.retain(|_, names| !names.is_empty());
     written.page = super::record::PageReading::new(
         rec.page
             .entries()
@@ -200,11 +218,17 @@ pub fn written_out(
         .chain(written.cited_requires.values_mut())
     {
         c.binding = binding(&c.binding);
-        for f in &mut c.firsts {
-            supplied_written(f, &out);
+        for f in c.firsts.iter_mut().flatten() {
+            f.asked = out(&f.asked);
+            supplied_written(&mut f.by, &out);
         }
         for s in &mut c.supplied {
             supplied_written(&mut s.by, &out);
+            for w in &mut s.witnesses {
+                w.value = out(&w.value);
+                w.said = out(&w.said);
+                supplied_written(&mut w.member, &out);
+            }
         }
         for parts in c.unfolded.iter_mut().flatten() {
             unfolded_written(parts, &out);
@@ -258,8 +282,14 @@ pub fn written_out(
                 .chain(p.split.iter_mut())
                 .chain(p.restates.as_mut().map(|r| &mut r.by))
         });
+    let mut made_facts = Vec::new();
+    for made in written.combinations.values_mut() {
+        for m in made_parts(made, &mut made_facts) {
+            *m = out(m);
+        }
+    }
     let mut ordered = Vec::new();
-    for fact in order_facts {
+    for fact in order_facts.chain(made_facts) {
         match fact {
             super::record::OrderFact::Line(at) => ordered.push(at),
             super::record::OrderFact::Kind { written, .. }
@@ -273,23 +303,35 @@ pub fn written_out(
         .antisymmetric
         .values_mut()
         .flat_map(|a| [&mut a.below, &mut a.above]);
-    let joined = written.joined.values_mut().flatten().flatten();
+    let joined = written
+        .joined
+        .values_mut()
+        .flatten()
+        .flatten()
+        .map(|p| &mut p.at);
     let joined_wholes = written
         .joined_wholes
         .values_mut()
         .flatten()
         .map(|w| &mut w.at);
+    let restated_sentences = written
+        .restated_sentences
+        .values_mut()
+        .flatten()
+        .flatten()
+        .filter_map(|r| r.at_mut());
     for at in written
         .link_places
         .values_mut()
         .chain(written.restated.values_mut().filter_map(|r| r.at_mut()))
+        .chain(restated_sentences)
         .chain(chained)
         .chain(ordered)
         .chain(antisymmetric)
         .chain(joined)
         .chain(joined_wholes)
     {
-        at.written = out(&at.written);
+        at.write_out(&out);
     }
     for part in written.joined_claim.values_mut().flatten() {
         *part = out(part);
@@ -300,7 +342,7 @@ pub fn written_out(
         }
     }
     for i in written.instantiated.values_mut() {
-        i.at.written = out(&i.at.written);
+        i.at.write_out(&out);
         for g in &mut i.guards {
             g.written = out(&g.written);
         }
@@ -317,13 +359,23 @@ pub fn written_out(
         }
     }
     for c in written.contradicted.values_mut() {
-        c.at.written = out(&c.at.written);
+        c.at.write_out(&out);
+    }
+    for c in written.cases_from.values_mut() {
+        c.at.write_out(&out);
+    }
+    for at in written
+        .introduced_at
+        .iter_mut()
+        .flat_map(|m| m.values_mut())
+    {
+        at.write_out(&out);
     }
     for p in written.obtained_parts.values_mut().flatten() {
         p.owed_written = out(&p.owed_written);
     }
     for at in written.obtained_from.values_mut() {
-        at.written = out(&at.written);
+        at.write_out(&out);
     }
     // A substitution's places are paths into what it is put into, which
     // writing a define out moves, s(n + (j + 1)) becoming a sum over its
@@ -356,10 +408,10 @@ pub fn written_out(
         s.start = start;
         s.put = put;
         if let Some(from) = &mut s.from {
-            from.written = out(&from.written);
+            from.write_out(&out);
         }
         if let super::record::SubstitutedInto::Line(at) = &mut s.into {
-            at.written = out(&at.written);
+            at.write_out(&out);
         }
         true
     };
@@ -402,18 +454,17 @@ pub fn written_out(
     }
     for part in written.divided_by.values_mut().flatten() {
         part.term = out(&part.term);
-        if let super::record::NonzeroBy::Stated { line, from } = &mut part.by {
+        if let super::record::NonzeroBy::Stated { line, from, .. } = &mut part.by {
             *line = out(line);
             *from = out(from);
         }
     }
+    for member in written.at_member.values_mut() {
+        member.set = out(&member.set);
+    }
     for held in written.held_by_lines.values_mut().flatten() {
         held.term = out(&held.term);
-        match &mut held.by {
-            LinesHold::Stated { line } => *line = out(line),
-            LinesHold::Beside(b) => beside_written(b),
-            LinesHold::Closed => {}
-        }
+        held.shown.nodes_mut(&mut |n| *n = out(n));
     }
     // The sets the page makes finite, read of the page as written here: a
     // letter bound in a define written out, the c of {c ∈ 𝒫{1, …, k} : …},
@@ -425,14 +476,18 @@ pub fn written_out(
     written.finite_at = rec
         .finite_at
         .iter()
-        .map(|sets| {
-            sets.iter()
-                .map(|(set, why)| {
-                    (written_key(set, &out), finite_by_written(why, &out))
-                })
-                .collect()
-        })
+        .map(|sets| finite_sets_written(sets, &out))
         .collect();
+    // What a claim's sentences and the requires lines above make finite,
+    // read of the page as written here, as `said_finite` is: deg(A) = 2
+    // counts a set only with deg written out.
+    written.claim_finite = super::claim_finite_of(thm, &written, ctx);
+    written.joined_finite = super::joined_finite_of(thm, &written, ctx);
+    written.part_bounds = super::part_bounds_of(thm, &written, ctx, &checked.grammar);
+    written.statement_written = super::statement_written_of(&written, &checked.grammar);
+    written.statement_part_bounds = super::statement_part_bounds_of(thm, &written, ctx);
+    written.step_bounds = super::step_bounds_of(thm, &written, ctx);
+    written.requires_finite = super::requires_finite_of(thm, &written, ctx);
     written.finite_under = super::formulas::finite_under(&written.page);
     written.set_systems = super::set_systems_of(&written);
     written.element_systems = super::element_systems_of(&written);
@@ -441,8 +496,41 @@ pub fn written_out(
 }
 
 /// A tree keyed by its shape, written out.
+/// The multipliers an `algebra` making writes, each to be written out;
+/// the facts it takes are put in `facts`.
+fn made_parts<'m>(
+    made: &'m mut AlgebraMade,
+    facts: &mut Vec<&'m mut OrderFact>,
+) -> Vec<&'m mut Node> {
+    match made {
+        AlgebraMade::Sum(sum) => sum
+            .terms
+            .iter_mut()
+            .map(|t| {
+                facts.push(&mut t.fact);
+                &mut t.multiplier
+            })
+            .collect(),
+        AlgebraMade::Rescaled(r) => {
+            facts.push(&mut r.fact);
+            vec![&mut r.by, &mut r.back.multiplier]
+        }
+        AlgebraMade::Pairs(each) => each
+            .iter_mut()
+            .flat_map(|(_, one)| made_parts(one, facts))
+            .collect(),
+    }
+}
+
 fn written_key(key: &ByShape, out: &impl Fn(&Node) -> Node) -> ByShape {
     ByShape(out(&key.0))
+}
+
+/// Finite sets with each set and why written out.
+fn finite_sets_written(sets: &FiniteSets, out: &impl Fn(&Node) -> Node) -> FiniteSets {
+    sets.iter()
+        .map(|(set, why)| (written_key(set, out), finite_by_written(why, out)))
+        .collect()
 }
 
 /// Why a set is finite, each line and set it names written out.
@@ -585,7 +673,7 @@ fn group_facts(
         .iter()
         .map(|says| {
             let said: Vec<&Node> = wants.iter().chain(iter::once(says)).collect();
-            number_sets::set_letter_systems(&said, &none)
+            number_sets::set_letter_systems(&said)
         })
         .collect();
     // A count is at least 1 by the number systems the item's own hypotheses
@@ -593,7 +681,7 @@ fn group_facts(
     // what they bound.
     let mut letters = Introduced::new();
     for want in &wants {
-        if let Some((letter, system)) = citing::introduction(want, &letters) {
+        if let Some((letter, system)) = citing::introduction(want) {
             letters.insert(letter, system);
         }
     }
@@ -601,13 +689,18 @@ fn group_facts(
     let positive = super::bounds::positive_by(&letters, &bounds, ctx);
     let finite = finite::said_finite(&wants, &[], &[], &positive);
     let lines: Vec<&Node> = typed.iter().chain(&wants).collect();
-    let function_systems =
-        number_sets::function_systems(&lines, &letters, &IndexMap::new());
+    let function_systems = number_sets::function_systems(&lines, &IndexMap::new());
+    // What the parts of each of its sentences bound inside it, read with
+    // its own letters and what its hypotheses bound, as a theorem's are.
+    let sentences: Vec<Node> = wants.iter().chain(&group.gives).cloned().collect();
+    let mut part_bounds = PartBounds::default();
+    super::bounds::parts_bounded(&sentences, &letters, &bounds, ctx, &mut part_bounds);
     super::record::GroupFacts {
         bounds,
         finite,
         set_systems,
         function_systems,
+        part_bounds,
     }
 }
 

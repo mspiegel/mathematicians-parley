@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.stdlib.trigonometry.cos-complex $p |- ( A e. CC -> ( cos ` A ) e. CC ) $=
-    ( coscl ) AB $.
+    ( cc wcel ccos cfv id coscl syl ) ABCZIADEBCIFAGH $.
 $}

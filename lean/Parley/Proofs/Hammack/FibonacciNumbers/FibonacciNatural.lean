@@ -1,7 +1,6 @@
 module
 
 public import Functions
-public import Mathlib.Algebra.Group.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Monoid.Unbundled.Basic
 public import Mathlib.Data.Int.ModEq
@@ -48,9 +47,9 @@ theorem fibonacci_natural (F : ℤ → ℤ) (G : ℤ → ℤ) (hD1 : F 0 = (0 : 
     exact ⟨(s1_5).1, (s1_5).2⟩
   | succ k hK hIH =>
     -- 1.6. D1
-    have s1_6 : F (k + 1) = G k := by have h := (hD1.2.2 ((k + 1) - 1) (by omega)).1; simp only [sub_add_cancel] at h; ring_nf at h ⊢; linarith
+    have s1_6 : F (k + 1) = G k := by have h := (hD1.2.2 k hK).1; ring_nf at h ⊢; linarith
     -- 1.7. D1
-    have s1_7 : G (k + 1) = F k + G k := by have h := (hD1.2.2 ((k + 1) - 1) (by omega)).2; simp only [sub_add_cancel] at h; ring_nf at h ⊢; linarith
+    have s1_7 : G (k + 1) = F k + G k := by have h := (hD1.2.2 k hK).2; ring_nf at h ⊢; linarith
     -- 1.8. membership, from IH, 1.6
     have s1_8 : 0 ≤ F (k + 1) := le_of_le_of_eq (hIH.2) (s1_6).symm
     -- 1.9. membership, from IH, 1.7

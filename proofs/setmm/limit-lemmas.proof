@@ -1,6 +1,5 @@
 import theorem            proofs/wiedijk/triangle-inequality/abs-bounds
 import mundane theorem    stdlib/numbers/abs-product
-import mundane theorem    stdlib/numbers/abs-real
 import mundane theorem    stdlib/numbers/multiply-le
 import mundane theorem    stdlib/numbers/quotient-nonneg
 import mundane theorem    stdlib/numbers/real-closure
@@ -64,66 +63,63 @@ theorem scaled-small
   assume |u| < ε/(2·(|C| + 1))                                        (H5)
   then |C·u| < ε
 
-1.  |C| ∈ ℝ
-    mun:abs-real x := C
-
-2.  |C| ≥ 0
+1.  |C| ≥ 0
     thm:abs-nonneg x := C
 
 let d = |C| + 1, a real number                                        (D1)
-    mun:real-closure x := |C|, y := 1, from 1
+    mun:real-closure x := |C|, y := 1
     reads one more than the size of C
 
-3.  d > 0
-    inequalities, from D1, 2
+2.  d > 0
+    inequalities, from D1, 1
 
-4. 2·d ≠ 0
+3. 2·d ≠ 0
     inequalities
-      d > 0            3
+      d > 0            2
       2·d > 0          multiplying by 2
       2·d ≠ 0          weakening
 
-5.  |u| < ε/(2·d)
-    inequalities, from D1, H5, 4
+4.  |u| < ε/(2·d)
+    inequalities, from D1, H5, 3
 
-6.  |u| ≤ ε/(2·d)
+5.  |u| ≤ ε/(2·d)
     inequalities
-      |u| < ε/(2·d)    5
+      |u| < ε/(2·d)    4
       |u| ≤ ε/(2·d)    weakening
-    requires d ≠ 0: weakening, from 3
+    requires d ≠ 0: weakening, from 2
 
-7.  d·|u| ≤ d·(ε/(2·d))
-    mun:multiply-le x := |u|, y := ε/(2·d), c := d, from 3, 6
+6.  d·|u| ≤ d·(ε/(2·d))
+    mun:multiply-le x := |u|, y := ε/(2·d), c := d, from 2, 5
 
-8.  d·(ε/(2·d)) = ε/2
+7.  d·(ε/(2·d)) = ε/2
     algebra
-    requires 2·d ≠ 0: from 4
+    requires 2·d ≠ 0: from 3
 
-9.  d·|u| = |C|·|u| + |u|
+8.  d·|u| = |C|·|u| + |u|
     algebra, from D1
 
-10. |u| ≥ 0
+9.  |u| ≥ 0
     thm:abs-nonneg x := u
 
-11. |C|·|u| ≤ |C|·|u| + |u|
+10. |C|·|u| ≤ |C|·|u| + |u|
     inequalities
-      |u| ≥ 0                      10
+      |u| ≥ 0                      9
       |C|·|u| + |u| ≥ |C|·|u|      adding |C|·|u|
       |C|·|u| ≤ |C|·|u| + |u|      restate
 
-12. |C|·|u| ≤ ε/2
-    transitivity, from 11, 9, 7, 8
-    requires d ≠ 0: weakening, from 3
+11. |C|·|u| ≤ ε/2
+    transitivity, from 10, 8, 6, 7
+    requires d ≠ 0: weakening, from 2
 
-13. |C·u| = |C|·|u|
+12. |C·u| = |C|·|u|
     mun:abs-product x := C, y := u
 
-14. ε/2 < ε
+13. ε/2 < ε
     inequalities
       ε > 0            H4
       ε/2 > 0          multiplying by 1/2
       ε > ε/2          adding ε/2
       ε/2 < ε          restate
 
-15. |C·u| < ε
-    transitivity, from 13, 12, 14
+14. |C·u| < ε
+    transitivity, from 12, 11, 13

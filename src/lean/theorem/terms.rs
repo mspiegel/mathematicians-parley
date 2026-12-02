@@ -119,6 +119,31 @@ pub(super) fn hyp_applied(hyp: &str, args: Vec<Printed>) -> Printed {
     }
 }
 
+/// The range a line says an integer equal to a term is in, `m ∈ Finset.Icc a
+/// b` of `∃ m : ℤ, (m : ℝ) = s ∧ m ∈ Finset.Icc a b`, as Lean writes a term
+/// of a wider type in a range of integers; None of any other line.
+pub(super) fn witness_range(says: &Printed) -> Option<&Printed> {
+    let TermKind::Quantified {
+        quant: Quant::Exists,
+        guard: None,
+        body,
+        ..
+    } = &bare_term(says).kind
+    else {
+        return None;
+    };
+    match &bare_term(body).kind {
+        TermKind::Infix { op, lhs, rhs } if op.symbol == "∧" => {
+            let equal = matches!(
+                &bare_term(lhs).kind,
+                TermKind::Infix { op, .. } if op.symbol == "="
+            );
+            equal.then(|| bare_term(rhs))
+        }
+        _ => None,
+    }
+}
+
 /// The bounds a range line gives, `x ∈ Finset.Icc a b` proved by `proof`:
 /// `a ≤ x` and `x ≤ b`, by `Finset.mem_Icc`; none for any other line.
 pub(super) fn range_bounds(says: &Printed, proof: &Printed) -> Vec<(Printed, Printed)> {
@@ -214,6 +239,62 @@ pub(super) fn trivial() -> Printed {
 /// (h k h_k).symm`.
 pub(super) fn turned_proof(proof: Printed, says: &Printed) -> Printed {
     turned_under(proof, says, None)
+}
+
+/// A proof of `says` with the equations at `turns` turned
+/// (`Meeting::turns`): the whole of it (`turned_proof`), or those inside an
+/// "and", an "or", an "if and only if" or a "not", by the congruences of
+/// those, `(or_congr eq_comm Iff.rfl).mp h`. `.symm` of an "or" would swap
+/// its sides. None where a turned equation stands under anything else.
+pub(super) fn turned_at(
+    proof: Printed,
+    says: &Printed,
+    turns: &[Vec<usize>],
+) -> Option<Printed> {
+    let inside = matches!(
+        super::super::doc::forms::connective(says),
+        Some(("and_congr" | "or_congr" | "iff_congr" | "not_congr", _))
+    );
+    if !inside || turns.is_empty() || turns.iter().any(Vec::is_empty) {
+        return Some(turned_proof(proof, says));
+    }
+    let across = turning_iff_of(says, turns)?;
+    Some(applied_to(
+        fields(super::super::tactics::bracket(across), &["mp"]),
+        proof,
+    ))
+}
+
+/// The proof that `says` holds just when it does with the equations at
+/// `turns` turned.
+fn turning_iff_of(says: &Printed, turns: &[Vec<usize>]) -> Option<Printed> {
+    let lemma = |name| Printed::constant(name, Source::Core, LeanType::Prop);
+    if turns.is_empty() {
+        return Some(lemma("Iff.rfl"));
+    }
+    match super::super::doc::forms::connective(says) {
+        Some((congruence, parts)) if !turns.iter().any(Vec::is_empty) => {
+            let mut proofs = Vec::new();
+            for (k, part) in parts.into_iter().enumerate() {
+                let within = super::super::doc::forms::places_under(turns, k);
+                proofs.push(turning_iff_of(part, &within)?);
+            }
+            Some(Printed::applied(
+                congruence,
+                Source::Core,
+                proofs,
+                LeanType::Prop,
+            ))
+        }
+        Some(_) => None,
+        None if super::super::doc::forms::denies_equation(says) => {
+            Some(lemma("ne_comm"))
+        }
+        None => match super::headers::relation_symbol(says) {
+            Some("=") => Some(lemma("eq_comm")),
+            _ => None,
+        },
+    }
 }
 
 /// `turned_proof`, inside the binders of the letter `letter` where there is
@@ -1827,6 +1908,27 @@ pub(super) fn chosen_witnesses(term: &Printed) -> Vec<Printed> {
         }
     }
     out
+}
+
+/// `term` with `now` at each place `was` stands.
+pub(super) fn with_term_put(term: &Printed, was: &Printed, now: &Printed) -> Printed {
+    if term.untyped() == was.untyped() {
+        return now.clone();
+    }
+    let mut out = term.clone();
+    for child in out.children_mut() {
+        *child = with_term_put(child, was, now);
+    }
+    out
+}
+
+/// Whether `term` is the number chosen from `h`, `Classical.choose h`.
+pub(super) fn chosen_from(term: &Printed, h: &Printed) -> bool {
+    let TermKind::App { head, args, .. } = &term.kind else {
+        return false;
+    };
+    is_constant(head, "Classical.choose")
+        && matches!(args.as_slice(), [Arg::Explicit(of)] if of.untyped() == h.untyped())
 }
 
 /// The membership the claim's own "for all" gives its letter, as the page

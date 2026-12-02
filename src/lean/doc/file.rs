@@ -58,8 +58,13 @@ impl Lookup {
 pub enum Binder {
     /// A letter of a type, `(x : ℝ)`, or types with their classes, `{α :
     /// Type*}`: its Lean text, and the type where it is one the model
-    /// has.
-    Typed { text: String, ty: Option<LeanType> },
+    /// has. `sample` is the text Lean is asked the modules of, a letter's
+    /// name `SAMPLE_LETTER`: a name asks nothing.
+    Typed {
+        text: String,
+        sample: String,
+        ty: Option<LeanType>,
+    },
     /// A hypothesis, `(h : says)`.
     Fact { name: String, says: Term },
 }
@@ -175,8 +180,8 @@ impl Declaration {
     pub fn lookups(&self) -> BTreeSet<Lookup> {
         let mut out = BTreeSet::new();
         for b in &self.binders {
-            if let Binder::Typed { text, .. } = b {
-                out.insert(Lookup::Term(format!("∀ {text}, True")));
+            if let Binder::Typed { sample, .. } = b {
+                out.insert(Lookup::Term(format!("∀ {sample}, True")));
             }
         }
         let parts = self.parts();

@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.stdlib.trigonometry.sin-positive $p |- ( A e. ( 0 (,) _pi ) -> 0 < ( sin ` A ) ) $=
-    ( sinq12gt0 ) AB $.
+    ( cc0 cpi cioo co wcel csin cfv clt wbr id sinq12gt0 syl ) ABCDEZFZOBAGHIJOKALM $.
 $}

@@ -19,6 +19,7 @@ use parley::lean::doc::file::Lookup;
 use parley::lean::modules::{Answer, ModuleTable};
 use parley::lean::names::{module_of, path_of_module};
 use parley::source::{Disk, Memory, Overlay, Source};
+use parley::tools::build::lean::{Failure, FailureKind};
 use parley::tools::build::{artifacts, lean, metamath};
 
 /// The file whose two theorems the cases use: `successor-at-zero` cites
@@ -89,7 +90,7 @@ fn built_file(root: &Path, name: &str) -> PathBuf {
 fn a_refused_theorem_and_what_cites_it_are_not_built_and_the_rest_is() {
     let root = small_tree("refused", None);
     // A clean build first, so that each file has an old copy to remove.
-    let clean = metamath::run(&root, None);
+    let clean = metamath::run(&root, None, metamath::unmeasured);
     assert_eq!(clean.status, 0, "{}{}", clean.printed, clean.complained);
     let (cited, citer, other) = (
         built_file(&root, CITED),
@@ -107,7 +108,7 @@ fn a_refused_theorem_and_what_cites_it_are_not_built_and_the_rest_is() {
     .unwrap();
     let check = checker::run(&Disk::new(root.clone()));
     assert_eq!(check.status, 1, "the planted defect is a problem");
-    let built = metamath::run(&root, None);
+    let built = metamath::run(&root, None, metamath::unmeasured);
 
     assert!(
         built.printed.starts_with(&check.printed),
@@ -146,7 +147,7 @@ fn a_problem_outside_every_theorem_ends_the_build_with_the_check() {
     );
     let check = checker::run(&Disk::new(root.clone()));
     assert_eq!(check.status, 1, "{}", check.printed);
-    let built = metamath::run(&root, None);
+    let built = metamath::run(&root, None, metamath::unmeasured);
     assert_eq!(built.status, 1);
     assert_eq!(built.printed, check.printed, "the build is the check alone");
     assert!(
@@ -197,22 +198,23 @@ fn every_lean_failure_is_found_in_one_run_and_the_rest_is_built() {
     assert_eq!(rejected.len(), 2, "the table has two library modules");
     let made = lean::make(&checked, &table).unwrap();
 
+    let failures = made.failures();
+    let failed = |name: &str| {
+        let of = |f: &&Failure| f.name == name && f.kind == FailureKind::NotBuilt;
+        failures
+            .iter()
+            .find(of)
+            .unwrap_or_else(|| panic!("{name} is reported: {failures:?}"))
+    };
+    assert_eq!(failed(CITED).why, "the checker refuses it");
+    assert!(!failed(CITED).after, "it fails of its own");
     assert_eq!(
-        made.failed.get(CITED).map(String::as_str),
-        Some("the checker refuses it"),
-        "{:?}",
-        made.failed
+        failed(CITER).why,
+        format!("it cites {CITED}, which was not built")
     );
-    assert_eq!(
-        made.failed.get(CITER).map(String::as_str),
-        Some(format!("it cites {CITED}, which was not built").as_str()),
-        "{:?}",
-        made.failed
-    );
+    assert!(failed(CITER).after, "it fails only by what it cites");
     for module in &rejected {
-        let why = made.failed.get(module).unwrap_or_else(|| {
-            panic!("{module} is reported: {:?}", made.failed.keys())
-        });
+        let why = &failed(module).why;
         assert!(why.contains("planted"), "{module}: {why}");
     }
     for module in &rejected {

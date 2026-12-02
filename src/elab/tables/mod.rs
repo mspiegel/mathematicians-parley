@@ -34,6 +34,7 @@ use crate::mm::Rpn;
 use crate::outcome::{Built, Checked, Declined, Problem, Route};
 use crate::rules::{self, lookup, numeral_label, System};
 use crate::{binds, citing, pf, t, take};
+pub(in crate::elab) use introduced::{Holds, RecordedLetter, TypedAt};
 
 mod implied;
 mod introduced;
@@ -75,6 +76,56 @@ pub enum Row {
     /// no order, |AB| and |BA| (`Elaborator::pairs_in_order`). Nothing else
     /// is reordered.
     InNoOrder,
+    /// The two are one term but for definitions written out where one
+    /// names them: a defined name as its body, a map applied as its rule at
+    /// the argument (`Elaborator::closed_written_out`). Nothing else is
+    /// rewritten.
+    WrittenOut,
+    /// The two are one term but for how the build spells it: a defined name
+    /// as its body, and a rule of `rules::STANDARD` that asks nothing or
+    /// whose asks the record gives (`Elaborator::closed_plainly`). No define
+    /// is read at an argument.
+    Plainly,
+    /// The two are one term but for the letters they bind
+    /// (`Elaborator::closed_renamed`). Nothing else is rewritten.
+    Renamed,
+    /// A map applied read at its argument where the two differ, one side's
+    /// rule there, read once or again inside, being the other side
+    /// (`Elaborator::closed_read_out`): only the maps `MapsRead` lets each
+    /// side read. Nothing else is rewritten.
+    ReadOut(MapsRead),
+    /// An equation and the same equation turned round, by `eqcom`, where
+    /// the checker recorded the two met turned (`Meeting::turned`).
+    Turned,
+    /// A product and the same product with its factors the other way, by
+    /// `mulcomd`, where the item's record says set.mm writes them so
+    /// (`metamath-reads factors swapped`).
+    Swapped,
+}
+
+/// The maps each of two terms a walk carries one to the other may read as
+/// their rule at the argument (`Row::ReadOut`), as the build spells each
+/// once its defined names are written out: `given` for the first term,
+/// `want` for the second, as the record says each tree reads.
+#[derive(Clone, Debug, Default)]
+pub struct MapsRead {
+    pub given: Vec<Rpn>,
+    pub want: Vec<Rpn>,
+}
+
+impl MapsRead {
+    /// The two lists for the pair taken the other way round.
+    pub fn turned(&self) -> MapsRead {
+        MapsRead {
+            given: self.want.clone(),
+            want: self.given.clone(),
+        }
+    }
+
+    /// Whether neither term may read a map.
+    pub fn is_empty(&self) -> bool {
+        self.given.is_empty() && self.want.is_empty()
+    }
 }
 
 /// What the walk asks where two terms differ.
@@ -143,6 +194,9 @@ struct BuildOnce<'m, 'a> {
     me: &'m mut Elaborator<'a>,
     scope: &'m Rpn,
     facts: &'m Facts,
+    /// Which of the record's entries a part the walk takes as it stands
+    /// may be held by.
+    holds: Holds,
     problem: Option<Problem>,
 }
 
@@ -257,9 +311,16 @@ impl OnceAsk for BuildOnce<'_, '_> {
         }
     }
 
+    /// A page letter in scope is in the system the checker recorded it in,
+    /// a point in ℂ; a letter the term binds itself, a sum's index, is in
+    /// the set its binder gives it.
     fn letter(&mut self, term: &Term) -> Option<System> {
-        let (_, set) = self.me.introduced_in(&self.me.rpn(term))?;
-        System::of_label(self.me.introduced_system(&set)?)
+        let (letter, set) = self.me.introduced_in(&self.me.rpn(term))?;
+        match self.me.recorded_letter(&letter) {
+            Some(RecordedLetter::Number(system)) => Some(system),
+            Some(RecordedLetter::Point) => Some(System::C),
+            None => System::of_label(self.me.introduced_system(&set)?),
+        }
     }
 
     /// A letter the page gives the point sort, as `let A be a point` does.
@@ -274,15 +335,41 @@ impl OnceAsk for BuildOnce<'_, '_> {
             .is_some_and(|found| matches!(found, Built(_)))
     }
 
+    /// Whether the reason's lines hold the part as the checker recorded it,
+    /// a line stating it or a cited equation (`recorded_hold`); a sum said
+    /// once otherwise. A letter its introduction puts in the system is read
+    /// as a letter, as the checker reads it (`membership::shown`): a line
+    /// saying so too does no work.
     fn said(&mut self, term: &Term, system: System) -> Option<OnceReason> {
         let said = self.me.rpn(term);
-        let stated =
-            self.me
-                .stated_within(&said, &t!(system.label()), self.scope, self.facts);
-        if self.keep(stated).flatten().is_some() {
+        let stated = match self.me.reads_record(term) {
+            true => {
+                let hold = self.me.recorded_hold(&said, system, self.holds);
+                self.keep(hold).flatten().is_some()
+            }
+            false => {
+                let stated = self.me.stated_within(
+                    &said,
+                    &t!(system.label()),
+                    self.scope,
+                    self.facts,
+                );
+                self.keep(stated).flatten().is_some()
+            }
+        };
+        if stated {
             return Some(OnceReason::Stated);
         }
         self.me.said_sums.contains(&said).then_some(OnceReason::Sum)
+    }
+
+    /// Whether the subtrahend is a letter held in a range ending at the
+    /// minuend (`Elaborator::range_member`), as a sum's index fixed in its
+    /// range is.
+    fn range_end_less(&mut self, minuend: &Term, subtrahend: &Term) -> bool {
+        let (n, k) = (self.me.rpn(minuend), self.me.rpn(subtrahend));
+        let member = self.me.range_member(&k, &n, self.scope, self.facts);
+        self.keep(member).flatten().is_some()
     }
 }
 
@@ -293,9 +380,15 @@ impl OnceAsk for BuildOnce<'_, '_> {
 /// throughout.
 fn moved_letter(term: &Term, place: usize, fresh: &Term) -> Option<Term> {
     let letter = term.children()[place].variable()?.to_string();
-    let over_a_domain = matches!(term.label(), Some("wral" | "wrex" | "crab"))
-        && term.children().len() == 3
-        && place == 1;
+    // The parts a binder holds outside the letter's reach, its domain, a
+    // sum's range, an integral's ends, keep their letters.
+    let outside: &[usize] = match (term.label(), place) {
+        (Some("wral" | "wrex" | "crab"), 1) => &[2],
+        (Some("cmpt"), 0) => &[1],
+        (Some("csu" | "cprod"), 2) => &[0],
+        (Some("cdit"), 0) => &[1, 2],
+        _ => &[],
+    };
     let kids = term.children();
     let moved = kids
         .iter()
@@ -303,7 +396,7 @@ fn moved_letter(term: &Term, place: usize, fresh: &Term) -> Option<Term> {
         .map(|(at, kid)| {
             if at == place {
                 fresh.clone()
-            } else if over_a_domain && at == 2 {
+            } else if outside.contains(&at) {
                 kid.clone()
             } else {
                 free_moved(kid, &letter, fresh)

@@ -81,6 +81,7 @@ mundane theorem walk-step
   assume v and e form a walk of n edges                               (H6)
   then        e(i) joins v(i − 1) and v(i)
   metamath-proof metamath-bridges/graphs/gwalkstep
+  metamath-hypotheses H6, H5
   note        Each edge of a walk joins the vertices on either side of it.
   lean-proof  lean-bridges/graphs/walk-step
 
@@ -92,6 +93,7 @@ mundane theorem joined-incident
   assume a joins u and w                                              (H5)
   then        u is incident with a. w is incident with a.
   metamath-proof metamath-bridges/graphs/gjoinend1, metamath-bridges/graphs/gjoinend2
+  metamath-hypotheses gjoinend1: H3, H5; gjoinend2: H4, H5
   lean-proof  lean-bridges/graphs/joined-incident-left ; lean-bridges/graphs/joined-incident-right
 
 mundane theorem walk-distinct
@@ -103,6 +105,7 @@ mundane theorem walk-distinct
   assume v and e form a walk of n edges                               (H6)
   then        v(i − 1) ≠ v(i)
   metamath-proof metamath-bridges/graphs/gwalkne
+  metamath-hypotheses none, H4, H6, H5
   note        A walk never stays where it is: an edge of a multigraph joins
               two different vertices.
   lean-proof  lean-bridges/graphs/walk-distinct
@@ -113,6 +116,7 @@ mundane theorem incident-of-joined
   assume a joins u and w                                              (H3)
   then        x is incident with a ↔ x = u or x = w
   metamath-proof metamath-bridges/graphs/gends
+  metamath-hypotheses H2, H3
   note        The vertices incident with an edge that joins u and w are u
               and w.
   lean-proof  lean-bridges/graphs/incident-of-joined
@@ -128,6 +132,7 @@ mundane theorem not-incident
   assume x ≠ w                                                        (H8)
   then        x is not incident with a
   metamath-proof metamath-bridges/graphs/gnotend
+  metamath-hypotheses H6, H7, H8
   lean-proof  lean-bridges/graphs/not-incident
 
 mundane theorem join-distinct
@@ -138,6 +143,7 @@ mundane theorem join-distinct
   assume a joins u and w                                              (H5)
   then        u ≠ w
   metamath-proof metamath-bridges/graphs/gjoinne
+  metamath-hypotheses none, H3, H5
   lean-proof  lean-bridges/graphs/join-distinct
 
 definition degree
@@ -145,6 +151,7 @@ definition degree
   let x ∈ V                                                           (H2)
   then        deg(x) = |{a ∈ E : x is incident with a}|
   metamath-proof metamath-bridges/graphs/gdeg
+  metamath-hypotheses none, H2
   note        The degree of a vertex is how many edges it is incident with. A
               multigraph has no edge from a vertex to itself, so no edge counts
               twice.

@@ -1,5 +1,6 @@
 //! Closure claims, real arithmetic, links and recursions.
 
+use std::rc::Rc;
 use std::slice;
 
 use super::*;
@@ -7,6 +8,7 @@ use crate::checker::library;
 use crate::checker::record::{DefineSide, Facing, PassedCondition, TakenCase};
 use crate::corpus::proof;
 use crate::matching;
+use crate::matching::{Defined, Definitions, Tree};
 use crate::methods::pairs::Coordinate;
 use crate::methods::surds::Verdict as Surd;
 use crate::methods::{field, pairs};
@@ -129,32 +131,7 @@ impl<'s> ClosureClaim<'s> {
         targets: &Targets,
         differing: bool,
     ) -> Option<ClosureRead> {
-        // The defines written out are those the claim cites, `refs`: the
-        // step's own, or fewer where a check asks what a line does.
-        let item = match self.requires {
-            Some(_) => None,
-            None => self.step.just.cited_item().map(|c| self.step.just.item(&c)),
-        };
-        // A `membership` citing a let that says its kind of number takes the
-        // kind, u(x) ∈ ℝ of `let u(x) = …, a real number`, and leaves the
-        // name standing (`SYNTAX.md`: a step that needs a value's
-        // membership cites the label); any other method reads its rule.
-        let kinded: Vec<String> = match self.membership() {
-            true => {
-                library::kinded_above(known.thm, known.shape(), self.step, known.env)
-                    .into_iter()
-                    .map(|k| k.label)
-                    .collect()
-            }
-            false => Vec::new(),
-        };
-        let written_out: Vec<String> = self
-            .refs
-            .iter()
-            .filter(|r| !kinded.contains(r))
-            .cloned()
-            .collect();
-        let defined = known.citing_item(&written_out, item.as_deref());
+        let defined = self.defined(known);
         // A claim of several sentences is their conjunction (`SYNTAX.md`),
         // as `0 ≤ e. e ≤ 9.` is `0 ≤ e and e ≤ 9`.
         let sentences: Vec<Node> = self
@@ -196,6 +173,92 @@ impl<'s> ClosureClaim<'s> {
         })
     }
 
+    /// What the claim is read with written out (`read`): the defines it
+    /// cites, `refs`, the step's own or fewer where a check asks what a
+    /// line does, and those a theorem of this file it cites is stated over.
+    fn defined(&self, known: &Known) -> Rc<Definitions> {
+        let item = match self.requires {
+            Some(_) => None,
+            None => self.step.just.cited_item().map(|c| self.step.just.item(&c)),
+        };
+        // A `membership` citing a let that says its kind of number takes the
+        // kind, u(x) ∈ ℝ of `let u(x) = …, a real number`, and leaves the
+        // name standing (`SYNTAX.md`: a step that needs a value's
+        // membership cites the label); any other method reads its rule.
+        let kinded: Vec<String> = match self.membership() {
+            true => {
+                library::kinded_above(known.thm, known.shape(), self.step, known.env)
+                    .into_iter()
+                    .map(|k| k.label)
+                    .collect()
+            }
+            false => Vec::new(),
+        };
+        let written_out: Vec<String> = self
+            .refs
+            .iter()
+            .filter(|r| !kinded.contains(r))
+            .cloned()
+            .collect();
+        known.citing_item(&written_out, item.as_deref())
+    }
+
+    /// The defined names the claim is read with written out (`read`): each
+    /// of `defined` that the claim, a line it cites or a requires line above
+    /// names as written, and each such name's value names in turn, in the
+    /// order the defines are written. A define is written in terms of those
+    /// above it, so writing each out in turn from the last leaves none: v
+    /// before ω₁ where v's value names ω₁.
+    pub(super) fn defines_read(&self, known: &Known) -> Vec<String> {
+        let defined = self.defined(known);
+        if defined.is_empty() {
+            return Vec::new();
+        }
+        let scope = known.scope(self.step);
+        let mut written: Vec<Node> = self
+            .claim
+            .sentences()
+            .iter()
+            .filter_map(|s| known.read_written(s))
+            .collect();
+        for r in self.refs {
+            if let Some(stated) = scope.get(r) {
+                written.extend(known.supplied(stated, &Definitions::new()));
+            }
+        }
+        for above in &self.above {
+            written.extend(
+                above
+                    .fact
+                    .sentences()
+                    .iter()
+                    .filter_map(|s| known.read_written(s)),
+            );
+        }
+        let mut named: BTreeSet<String> = BTreeSet::new();
+        let mut rest: Vec<Node> = written;
+        while let Some(node) = rest.pop() {
+            for part in node.walk() {
+                if !part.is_name() || named.contains(part.text.as_str()) {
+                    continue;
+                }
+                let Some(value) = defined.get(part.text.as_str()) else {
+                    continue;
+                };
+                named.insert(part.text.to_string());
+                rest.push(match value {
+                    Defined::Term(t) => t.clone(),
+                    Defined::Rule(rule) => rule.body.clone(),
+                });
+            }
+        }
+        defined
+            .keys()
+            .filter(|name| named.contains(*name))
+            .cloned()
+            .collect()
+    }
+
     /// Whether the claim's reason is the `membership` method: the requires
     /// line's own, or the step's.
     fn membership(&self) -> bool {
@@ -220,6 +283,67 @@ impl<'s> ClosureClaim<'s> {
     }
 }
 
+/// The rows of a step giving a reason of their own, each read as a
+/// requires line is, its row as its fact: a calculation's links reasoned
+/// `algebra` or by an item, and a substitution's rows. Every requires line
+/// of the step is in hand for each (`MembershipIn::of`).
+pub fn row_reasons(step: &Step, path: &str) -> Vec<Requires> {
+    let substituted: Vec<Requires> = match proof::substitute_rows(&step.just, path) {
+        Some(Ok(rows)) => rows.into_iter().filter_map(|r| r.reason).collect(),
+        _ => Vec::new(),
+    };
+    chain_links(&step.just, path)
+        .into_iter()
+        .filter_map(|link| link.line.reason)
+        .chain(substituted)
+        .collect()
+}
+
+/// The defined names each reason is read with written out
+/// (`CheckedTheorem::defines_read`), by the line the reason is on: a
+/// step's, a requires line's, a calculation's or a substitution's row's,
+/// and the reason under a define that says a kind. A reason that names no
+/// define it cites has no entry.
+pub fn defines_read(thm: &Theorem, known: &Known) -> IndexMap<usize, Vec<String>> {
+    let mut out = IndexMap::new();
+    let mut put = |line: usize, at: &ClosureClaim| {
+        let names = at.defines_read(known);
+        if !names.is_empty() {
+            out.insert(line, names);
+        }
+    };
+    for step in &thm.steps {
+        put(step.just.line, &ClosureClaim::step(step));
+        for req in &step.requires {
+            if let Ok(by) = &req.by {
+                put(by.line, &ClosureClaim::requires(step, req));
+            }
+        }
+        for req in &row_reasons(step, &thm.path) {
+            if let Ok(by) = &req.by {
+                put(by.line, &ClosureClaim::row(step, req));
+            }
+        }
+    }
+    for d in &thm.defines {
+        let Ok(Some(kinded)) = d.kinded(&thm.path, &known.env.g.members) else {
+            continue;
+        };
+        let (Some(after), Some(reason)) = (thm.step_after(d.line), d.reason.as_ref())
+        else {
+            continue;
+        };
+        let under = reason.under(&d.label, after, kinded.shown.fact.clone());
+        let Some(req) = under.requires.last() else {
+            continue;
+        };
+        if let Ok(by) = &req.by {
+            put(by.line, &ClosureClaim::requires(&under, req));
+        }
+    }
+    out
+}
+
 /// A term a decider names, in the page's words: the part of what it read
 /// that makes that term (`term_of_node`), printed.
 pub(super) fn printed(
@@ -238,11 +362,11 @@ pub(super) fn printed(
 }
 
 /// The coordinate each claim that two pairs differ is shown at, by the line
-/// its reason is on (`CheckedTheorem::pairs_apart`): a step's and each
-/// requires line's whose reason is `arithmetic`, `real arithmetic` or
-/// `algebra`, as that method found it (`methods::pairs`). (1, 1) ≠ (2, 3)
-/// by arithmetic is apart at the first; (a, b) ≠ (c, d) by algebra from
-/// b ≠ d at the second.
+/// its reason is on (`CheckedTheorem::pairs_apart`): a step's, each
+/// requires line's, and each calculation or substitute row's whose reason
+/// is `arithmetic`, `real arithmetic`, `algebra` or `inspection`, as that
+/// method found it (`methods::pairs`). (1, 1) ≠ (2, 3) by arithmetic is
+/// apart at the first; (a, b) ≠ (c, d) by algebra from b ≠ d at the second.
 pub fn pairs_apart(
     thm: &Theorem,
     known: &Known,
@@ -259,6 +383,15 @@ pub fn pairs_apart(
                 continue;
             };
             let at = ClosureClaim::requires(step, req);
+            if let Some(c) = pair_apart_at(&at, by.head.method(), known, targets) {
+                out.insert(by.line, c);
+            }
+        }
+        for req in &proof::chain_reasons(&step.just, &thm.path) {
+            let Ok(by) = &req.by else {
+                continue;
+            };
+            let at = ClosureClaim::row(step, req);
             if let Some(c) = pair_apart_at(&at, by.head.method(), known, targets) {
                 out.insert(by.line, c);
             }
@@ -300,6 +433,7 @@ fn pair_apart_at(
             reals::pairs_apart_at(&apart(&term)?)
         }
         Method::Algebra => algebra_decided(at, known, targets)?.pair_apart,
+        Method::Inspection => super::rows::inspection_pairs_apart(at, known, targets),
         _ => None,
     }
 }
@@ -932,9 +1066,11 @@ pub fn link_places(thm: &Theorem, library: &Library, known: &Known) -> LinkPlace
                 )
             });
             if let Some(at) = placed {
-                // How the line as written met the link, where not as written.
-                if let Some(met) = known
-                    .alike_how(&reading.said, &at.written)
+                // How the line as written met the link as written, where not
+                // as written: a define the step cites is read into neither.
+                if let Some(met) = link
+                    .claim(known)
+                    .and_then(|claim| known.alike_how(&claim, &at.written))
                     .filter(|m| !m.as_written())
                 {
                     out.meetings.insert(link.line.line, met);
@@ -947,6 +1083,7 @@ pub fn link_places(thm: &Theorem, library: &Library, known: &Known) -> LinkPlace
                     super::super::citations::facing_of(
                         &reading.says[k].cited,
                         &reading.said,
+                        None,
                         known,
                     ),
                 );
@@ -1055,11 +1192,13 @@ pub fn check_chain_links(
             // What the link drops an identity element from is a number by
             // what the step names or the page says once, the link's own
             // letters among them.
+            let step_parts = known.read_out_parts(step, library);
             let mut parts = Parts {
-                facts: known.parts(step, library).facts.clone(),
+                facts: step_parts.facts.clone(),
                 claims: vec![said.clone()],
                 seed: Binding::new(),
                 said_once: Vec::new(),
+                unfolds: step_parts.unfolds.clone(),
             };
             let introduced = super::super::library::introduced(known, step);
             let typed = super::super::library::typed_in_scope(known, step);
@@ -1073,7 +1212,7 @@ pub fn check_chain_links(
                 &known.sorts,
             );
             if let Some(left) =
-                link_unsaid(&said, &lines, &parts.facts, library).first()
+                link_unsaid(&said, &lines, &parts.facts, &parts.cite(library)).first()
             {
                 report.say(
                     &thm.path,
@@ -1169,6 +1308,8 @@ pub(super) enum Case {
 pub(super) struct Passed {
     pub(super) holds: bool,
     pub(super) fact: Node,
+    /// The condition as the define writes it, at the step's values.
+    pub(super) condition: Node,
 }
 
 /// A condition is said where a fact is it, or denies it, as one formula
@@ -1191,6 +1332,7 @@ pub(super) fn case_taken(
             passed.push(Passed {
                 holds: true,
                 fact: f.clone(),
+                condition,
             });
             return Case::Value { value, passed };
         }
@@ -1202,6 +1344,7 @@ pub(super) fn case_taken(
             passed.push(Passed {
                 holds: false,
                 fact: f.clone(),
+                condition,
             });
             node = rest;
             continue;
@@ -1288,10 +1431,26 @@ pub(super) fn recursion_equation(
 /// `recursion_equation` reads it: the conditions passed to reach it, which
 /// side of the equation is the sequence's value, and how the value the
 /// define gives meets the other side; or what is wrong with the claim.
-pub(super) struct RecursionTaken {
+pub(in crate::checker) struct RecursionTaken {
     pub(super) passed: Vec<Passed>,
     pub(super) turned: bool,
     pub(super) meeting: Option<Meeting>,
+    /// The sequence whose value the define gives, F of F(n + 1).
+    pub(in crate::checker) name: String,
+    /// Its argument as the claim writes it, n + 1.
+    pub(in crate::checker) arg: Node,
+    /// The index the step rule is taken at, n of F(n + 1); None at 0, the
+    /// start.
+    pub(in crate::checker) index: Option<IndexFact>,
+}
+
+/// The index a recursion's step rule is taken at, with the fact among the
+/// step's that says it is in the domain.
+pub(in crate::checker) struct IndexFact {
+    /// n.
+    pub(in crate::checker) index: Node,
+    /// n ∈ ℕ₀.
+    pub(in crate::checker) fact: Node,
 }
 
 /// `recursion_equation`, with the case the claim takes where it is right.
@@ -1340,21 +1499,28 @@ pub(super) fn recursion_taken(
             ));
             continue;
         };
-        if let Some(index) = &index {
-            let said_in = facts.iter().any(|f| {
-                f.notation() == MEMBERSHIP
-                    && f.children.len() == 2
-                    && known.alike(&f.children[0], index)
-                    && f.children[1].text == said.domain
-            });
-            if !said_in {
-                why = Some(format!(
-                    "no line it cites says the index is in {}",
-                    said.domain
-                ));
-                continue;
+        let index_in = match &index {
+            None => None,
+            Some(index) => {
+                let said_in = facts.iter().find(|f| {
+                    f.notation() == MEMBERSHIP
+                        && f.children.len() == 2
+                        && known.alike(&f.children[0], index)
+                        && f.children[1].text == said.domain
+                });
+                let Some(fact) = said_in else {
+                    why = Some(format!(
+                        "no line it cites says the index is in {}",
+                        said.domain
+                    ));
+                    continue;
+                };
+                Some(IndexFact {
+                    index: index.clone(),
+                    fact: fact.clone(),
+                })
             }
-        }
+        };
         match case_taken(&term, facts, wrappers, known) {
             Case::Unsaid(reason) => {
                 why = Some(reason.to_string());
@@ -1366,6 +1532,9 @@ pub(super) fn recursion_taken(
                         passed,
                         turned,
                         meeting: known.alike_how(&got, other),
+                        name: name.to_string(),
+                        arg: one.children[1].clone(),
+                        index: index_in,
                     });
                 }
             }
@@ -1499,7 +1668,7 @@ pub fn check_define_citation(
         let label = just.defined.clone().unwrap_or_default();
         let say = format!("step {} cites {label}", step.number);
         if let Some((recursion, line)) = recursion_cited(thm, &label) {
-            let parts = known.parts(step, library);
+            let parts = known.read_out_parts(step, library);
             if let Some(why) = recursion_equation(
                 &parts.claims,
                 &parts.facts,
@@ -1521,7 +1690,7 @@ pub fn check_define_citation(
             );
             continue;
         };
-        let parts = known.parts(step, library);
+        let parts = known.read_out_parts(step, library);
         let written: Result<Vec<Node>, _> = step
             .claim
             .sentences()
@@ -1601,24 +1770,17 @@ pub fn define_cases(
     thm: &Theorem,
     library: &Library,
     known: &Known,
+    recursions: &IndexMap<usize, RecursionTaken>,
 ) -> IndexMap<usize, TakenCase> {
     let wrappers = wrappers(library.env);
     let defines = define_labels(thm, known.env.scopes);
     let mut out = IndexMap::new();
     for step in thm.steps.iter().filter(|s| s.just.head == Head::Define) {
         let label = step.just.defined.as_deref().unwrap_or_default();
-        let parts = known.parts(step, library);
-        if let Some((recursion, line)) = recursion_cited(thm, label) {
+        let parts = known.read_out_parts(step, library);
+        if recursion_cited(thm, label).is_some() {
             // A recursion's rule by cases, in the case the lines say.
-            let Ok(taken) = recursion_taken(
-                &parts.claims,
-                &parts.facts,
-                &recursion,
-                line,
-                known,
-                &wrappers,
-                &library.ctx.equations,
-            ) else {
+            let Some(taken) = recursions.get(&step.just.line) else {
                 continue;
             };
             if !taken.passed.is_empty() {
@@ -1627,7 +1789,7 @@ pub fn define_cases(
                     TakenCase {
                         passed: placed_conditions(step, &taken.passed, known),
                         turned: taken.turned,
-                        meeting: taken.meeting,
+                        meeting: taken.meeting.clone(),
                     },
                 );
             }
@@ -1653,12 +1815,43 @@ pub fn define_cases(
             let Some(claim) = link.claim(known) else {
                 continue;
             };
-            let parts = known.parts(step, library);
+            let parts = known.read_out_parts(step, library);
             if let Some(taken) =
                 case_of(step, &claim, &parts.facts, &wrappers, library, known)
             {
                 out.insert(link.line.line, taken);
             }
+        }
+    }
+    out
+}
+
+/// Of each step citing a define by recursion that `check_define_citation`
+/// accepts, the value it takes and the index the rule is taken at
+/// (`recursion_taken`), by the step's line.
+pub(in crate::checker) fn recursions_taken(
+    thm: &Theorem,
+    library: &Library,
+    known: &Known,
+) -> IndexMap<usize, RecursionTaken> {
+    let wrappers = wrappers(library.env);
+    let mut out = IndexMap::new();
+    for step in thm.steps.iter().filter(|s| s.just.head == Head::Define) {
+        let label = step.just.defined.as_deref().unwrap_or_default();
+        let Some((recursion, line)) = recursion_cited(thm, label) else {
+            continue;
+        };
+        let parts = known.read_out_parts(step, library);
+        if let Ok(taken) = recursion_taken(
+            &parts.claims,
+            &parts.facts,
+            &recursion,
+            line,
+            known,
+            &wrappers,
+            &library.ctx.equations,
+        ) {
+            out.insert(step.just.line, taken);
         }
     }
     out
@@ -1674,26 +1867,17 @@ pub fn define_sides(
     thm: &Theorem,
     library: &Library,
     known: &Known,
+    recursions: &IndexMap<usize, RecursionTaken>,
 ) -> IndexMap<usize, DefineSide> {
     let wrappers = wrappers(library.env);
     let mut out = IndexMap::new();
     for step in thm.steps.iter().filter(|s| s.just.head == Head::Define) {
         let label = step.just.defined.as_deref().unwrap_or_default();
-        let parts = known.parts(step, library);
+        let parts = known.read_out_parts(step, library);
         // A recursion names each sequence it defines.
         let (names, by_value) = match recursion_cited(thm, label) {
-            Some((recursion, line)) => {
-                let turned = recursion_taken(
-                    &parts.claims,
-                    &parts.facts,
-                    &recursion,
-                    line,
-                    known,
-                    &wrappers,
-                    &library.ctx.equations,
-                )
-                .ok()
-                .map(|taken| taken.turned);
+            Some((recursion, _)) => {
+                let turned = recursions.get(&step.just.line).map(|taken| taken.turned);
                 (recursion.names, turned)
             }
             None => match define_named(thm, label, known.env.scopes) {
@@ -1761,7 +1945,7 @@ pub(in crate::checker) fn define_named_facing(
     known: &Known,
 ) -> Option<Facing> {
     let named = define_equation(thm, step, label, known)?;
-    super::super::citations::facing_of(&named, claim, known)
+    super::super::citations::facing_of(&named, claim, None, known)
 }
 
 /// Which way each calculation link citing a define of a name, and each step
@@ -1845,11 +2029,30 @@ fn placed_conditions(
 ) -> Vec<PassedCondition> {
     passed
         .iter()
-        .map(|p| PassedCondition {
-            holds: p.holds,
-            said_by: fact_placed(step, &p.fact, known),
+        .map(|p| {
+            let met = fact_met(step, &p.fact, known);
+            PassedCondition {
+                holds: p.holds,
+                said_by: met.as_ref().map(|m| m.at.clone()),
+                meeting: met.and_then(|m| condition_met(p, &m.written, known)),
+            }
         })
         .collect()
+}
+
+/// How a line's part as the page writes it, `written`, meets the condition
+/// `passed` passes, `written` the first tree: the condition itself where it
+/// holds, and what a denial denies where it fails, `0 = b(k)` of
+/// `¬(0 = b(k))` for the condition `b(k) = 0`. None where the two meet only
+/// with the citation's defines written out.
+fn condition_met(passed: &Passed, written: &Node, known: &Known) -> Option<Meeting> {
+    if passed.holds {
+        return known.alike_how(written, &passed.condition);
+    }
+    let denied = written.children.first()?;
+    known
+        .alike_how(denied, &passed.condition)
+        .map(|m| m.within(Tree::First, 0))
 }
 
 /// Where in a line the step cites the fact stands, the first line that says
@@ -1860,12 +2063,29 @@ pub(in crate::checker) fn fact_placed(
     fact: &Node,
     known: &Known,
 ) -> Option<FirstAt> {
+    fact_met(step, fact, known).map(|m| m.at)
+}
+
+/// Where a fact stands in a line the step cites, and the line's part there
+/// as the page writes it (`fact_met`).
+struct FactMet {
+    at: FirstAt,
+    written: Node,
+}
+
+/// `fact_placed`, with the line's part as the page writes it.
+fn fact_met(step: &Step, fact: &Node, known: &Known) -> Option<FactMet> {
     let scope = known.scope(step);
     let defined = known.citing_step(step);
     step.just.refs.iter().find_map(|r| {
         let stated = scope.get(r)?;
         let says = known.says(stated, &defined);
         let s = says.iter().find(|s| known.alike(&s.cited, fact))?;
-        super::super::citations::placed(r, s, &says, known.sentence_count(stated))
+        let at =
+            super::super::citations::placed(r, s, &says, known.sentence_count(stated))?;
+        Some(FactMet {
+            at,
+            written: s.written.clone(),
+        })
     })
 }

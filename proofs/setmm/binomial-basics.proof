@@ -6,7 +6,6 @@ import theorem            proofs/setmm/factorial-by-predecessor/factorial-by-pre
 import mundane theorem    stdlib/numbers/nat-minus-one
 import axiom              stdlib/reasoning/excluded-middle
 import mundane theorem    stdlib/counting/binomial-outside
-import mundane theorem    stdlib/sums/range-nat0
 import mundane theorem    stdlib/sums/range-difference
 import definition         stdlib/sums/range-between
 
@@ -260,65 +259,62 @@ theorem choose-complement
     case
     assume K ∈ {0, …, N}                                              (C1)
 
-    2.1.  K ∈ ℕ₀
-          mun:range-nat0 n := N, from C1
-
-    2.2.  N − K ∈ ℕ₀
+    2.1.  N − K ∈ ℕ₀
           mun:range-difference a := 0, n := N, from C1
 
-    2.3.  0 ≤ N − K. N − K ≤ N.
-          inequalities, from 2.1, 2.2
+    2.2.  0 ≤ N − K. N − K ≤ N.
+          inequalities, from C1
 
-    2.4.  N − K ∈ {0, …, N}
-          def:range-between k := N − K, a := 0, b := N, from 2.3
+    2.3.  N − K ∈ {0, …, N}
+          def:range-between k := N − K, a := 0, b := N, from 2.2
 
-    2.5.  N − (N − K) = K
+    2.4.  N − (N − K) = K
           algebra
 
-    2.6.  (N − (N − K))! = K!
-          substitute N − (N − K) = K (line 2.5)
+    2.5.  (N − (N − K))! = K!
+          substitute N − (N − K) = K (line 2.4)
 
-    2.7.  (N − K)! ∈ ℕ
-          mun:factorial-nat n := N − K, from 2.2
+    2.6.  (N − K)! ∈ ℕ
+          mun:factorial-nat n := N − K, from 2.1
 
-    2.8.  K! ∈ ℕ
-          mun:factorial-nat n := K, from 2.1
+    2.7.  K! ∈ ℕ
+          mun:factorial-nat n := K, from C1
 
-    2.9.  C(N, K) = C(N, N − K)
+    2.8.  C(N, K) = C(N, N − K)
           calculation
             C(N, K) = N!/((N − K)!·K!)                  def:C n := N, k := K, from C1
-                    = N!/(K!·(N − K)!)                  algebra, from 2.7, 2.8
-                    = N!/((N − (N − K))!·(N − K)!)      substitute line 2.6
-                    = C(N, N − K)                       def:C n := N, k := N − K, from 2.4
+                    = N!/(K!·(N − K)!)                  algebra, from 2.6, 2.7
+                    = N!/((N − (N − K))!·(N − K)!)      substitute line 2.5
+                    = C(N, N − K)                       def:C n := N, k := N − K, from 2.3
 
     case
     assume K ∉ {0, …, N}                                              (C2)
 
-    2.10. N − K ∉ {0, …, N}
+    2.9.  N − K ∉ {0, …, N}
           contradiction
           suppose N − K ∈ {0, …, N}                                   (S)
 
-          2.10.1. 0 ≤ N − K. N − K ≤ N.
+          2.9.1.  0 ≤ N − K. N − K ≤ N.
                   def:range-between k := N − K, a := 0, b := N, from S
 
-          2.10.2. K ≥ 0
+          2.9.2.  K ≥ 0
                   inequalities
-                    N − K ≤ N       2.10.1
+                    N − K ≤ N       2.9.1
                     −K ≤ 0          adding −N
                     K ≥ 0           multiplying by −1
 
-          2.10.3. K ≤ N
+          2.9.3.  K ≤ N
                   inequalities
-                    0 ≤ N − K       2.10.1
+                    0 ≤ N − K       2.9.1
                     K ≤ N           adding K
 
-          2.10.4. K ∈ {0, …, N}
-                  def:range-between k := K, a := 0, b := N, from 2.10.2, 2.10.3
+          2.9.4.  K ∈ {0, …, N}
+                  def:range-between k := K, a := 0, b := N, from 2.9.2, 2.9.3
 
-          2.10.5. K ∉ {0, …, N}
-                  restate C2, contradicting 2.10.4
+          2.9.5.  K ∉ {0, …, N}
+                  restate C2, contradicting 2.9.4
 
-    2.11. C(N, K) = C(N, N − K)
+    2.10. C(N, K) = C(N, N − K)
           calculation
             C(N, K) = 0            mun:binomial-outside n := N, k := K, from C2
-                    = C(N, N − K)  mun:binomial-outside n := N, k := N − K, from 2.10
+                    = C(N, N − K)  mun:binomial-outside n := N, k := N − K, from 2.9

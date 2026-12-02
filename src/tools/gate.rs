@@ -47,7 +47,8 @@ use crate::said::Said;
 use crate::source::{Disk, Source};
 
 use super::build::metamath::{
-    artifacts, made_in_waves, reached_by, verified, Artifact, Libraries, MadeAs, Shared,
+    artifacts, made_in_waves, reached_by, unmeasured, verified, Artifact, Libraries,
+    MadeAs, Shared,
 };
 use super::{assumed, labels, restated, tested, verify};
 use crate::{checker, threads};
@@ -101,7 +102,7 @@ fn built_as(
     let mut differ = 0;
     // Made as the build makes them (`made_in_waves`), and each compared with
     // the file the tree holds.
-    let ordered = made_in_waves(&shared, &all, |artifact, made| {
+    let ordered = made_in_waves(&shared, &all, unmeasured, |artifact, made| {
         let path = artifact.path();
         match made {
             MadeAs::Made { text, .. } => match source.read_text(&path) {
@@ -153,6 +154,42 @@ pub fn verifies(source: &dyn Source, libraries: Option<&Libraries>) -> Said {
             status: 2,
         },
     }
+}
+
+/// `parley evaluate metamath [name]`: the verifier over every Metamath file
+/// of the tree at `root`, or over the theorem `wanted`'s and those it
+/// includes. Nothing is written.
+pub fn evaluate_metamath(root: &Path, wanted: Option<&str>) -> Said {
+    let stopped = |why: String| Said {
+        printed: String::new(),
+        complained: format!("{why}\n"),
+        status: 2,
+    };
+    let source = Disk::new(root.to_path_buf());
+    let setmm = where_set_mm(None, root);
+    let libraries = match setmm.as_deref().map(Libraries::read).transpose() {
+        Ok(libraries) => libraries,
+        Err(problem) => return stopped(problem.to_string()),
+    };
+    let found = match corpus(&source) {
+        Ok(found) => found,
+        Err(problem) => return stopped(problem.to_string()),
+    };
+    let built = match wanted {
+        None => verified(&found),
+        Some(name) => {
+            let every = artifacts(&found);
+            let Some(artifact) = every.iter().find(|a| a.name == name) else {
+                return stopped(format!("the Metamath build makes no theorem {name}"));
+            };
+            // What it is built after is what it includes.
+            reached_by(&every, &[artifact.path()])
+                .into_iter()
+                .map(Artifact::path)
+                .collect()
+        }
+    };
+    verify::run(&source, &built, libraries.as_ref())
 }
 
 /// Run every stage over the tree at `root`.

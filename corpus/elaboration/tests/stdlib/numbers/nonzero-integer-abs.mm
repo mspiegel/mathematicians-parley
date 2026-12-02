@@ -7,5 +7,5 @@ $[ stdlib/proved.mm $]
 
 ${
   tests.stdlib.numbers.nonzero-integer-abs $p |- ( ( A e. ZZ /\ -. A = 0 ) -> 1 <_ ( abs ` A ) ) $=
-    ( cz wcel cc0 wceq wn wa wne c1 cabs cfv cle wbr simpl id syl simpr neqcomd wb df-ne a1i eqcom bicomd notbid bitrd mpbid jca gzabsge1 ) ABCZADEZFZGZUIADHZGIAJKLMULUIUMULUIUIUIUKNUIOPULDAEZFZUMULADUIUKQRULUMUOULUMUKUOUMUKSULADTUAULUJUNULUNUJUNUJSULDAUBUAUCUDUEUCUFUGAUHP $.
+    ( cz wcel cc0 wceq wn wa wne c1 cabs cfv cle wbr simpl id syl simpr wb df-ne a1i mpbird jca gzabsge1 ) ABCZADEZFZGZUDADHZGIAJKLMUGUDUHUGUDUDUDUFNUDOPUGUHUFUDUFQUHUFRUGADSTUAUBAUCP $.
 $}

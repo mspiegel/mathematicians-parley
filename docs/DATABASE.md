@@ -252,16 +252,24 @@ lemma's conclusion the sentence is:
   `as stated, part 1, part 2`. A side and a part may be said together:
   `subset-of-difference` concludes a ∉ Y, the second part of `ssdifsn`'s
   right side, `right side part 2`;
+- `witness`: the item's one sentence is a "there is" whose witness the
+  `with` names, and the lemmas give, in the order `metamath-proof` names
+  them, the witness's membership of the "there is"'s set and then each part
+  of what the sentence says of the witness, from the left.
+  `completeness` names suprcl, suprub and suprleub `with c := sup S`: sup S
+  is real, nothing in S is above it, and it is at most anything nothing in
+  S is above. A build that finds more or fewer parts than lemmas refuses the
+  record.
 - `turned`: the lemma writes the equation, or a definition's `↔`, the other
   way round from the `then` line;
 - `factors swapped`: the lemma writes each product of two factors in its
   sentence the other way round from the `then` line, k·d where the page
-  writes d·k. It may follow `turned`: `def:stdlib/divisibility/divides`
-  says "there is k ∈ ℤ with n = d·k", and set.mm's `divides` says
-  k·d = n, so its entry is `turned factors swapped`;
-- `witness`: the item's one sentence is a "there is" whose witness the
-  `with` names, and each lemma gives one part of what it says of the
-  witness. `completeness` names suprcl, suprub and suprleub `with c := sup S`.
+  writes d·k, and the build puts each back, each factor a number by the one
+  membership rule. It may follow `turned`: `def:stdlib/divisibility/divides`
+  says "there is k ∈ ℤ with n = d·k", and set.mm's `divides` says k·d = n,
+  so its entry is `turned factors swapped`;
+  `mun:stdlib/divisibility/divides-combination` says e divides a·x + b·y,
+  and `dvds2ln` writes x·a + y·b, so its entry is `factors swapped`.
 
 Each sentence takes the next lemma `metamath-proof` names, but a `part N`
 that follows `part N − 1` of the same side is a further part of the lemma
@@ -269,12 +277,40 @@ before it, and takes none of its own: `gcd-integer`'s `as stated, part 1,
 part 2` reads `gcdcl`, then `gcddvds` twice. The checker refuses readings
 that take more or fewer lemmas than the record names.
 
-`metamath-hypotheses` lists the item's hypotheses, by label, in the order the
-lemma asks for them. Each `$e` hypothesis counts as one, and so does each
-part of an antecedent that joins several. `composition-function`'s `fco` asks
-g's type before f's: `H2, H1`. A fact set.mm asks that the page never writes,
-such as a class being a set, a point being in ℂ, or ℂ where the item says ℝ,
-is not listed. The build supplies it (`ELABORATION.md`).
+`metamath-hypotheses` says, for each hypothesis the lemma asks, in the order
+it asks them, which of the item's hypotheses it stands for. Each `$e`
+hypothesis counts as one, and so does each hypothesis an antecedent joins:
+`fco`'s one antecedent joins g's type and f's. An antecedent that is one
+hypothesis as set.mm spells it counts once, however many facts set.mm writes
+it as: `gbetne0`'s "R is between S and T" is three facts joined, and one
+hypothesis. An entry names one item hypothesis by label, or several joined,
+`H1 H2 H3`, or is `none` or `premise`, and entries are separated by commas:
+`sum-extended`'s `fsump1` is `H1 H2 H3, H4, none`. A record whose
+`metamath-proof` names several lemmas heads each list with its lemma, the
+lists separated by semicolons, and a lemma not named asks the item's
+hypotheses one for one: `gcd`'s is `gcddvds: H1 H2; dvdslegcd: premise, H1,
+H2, none`. A record naming one lemma writes its list alone.
+
+- Several joined are one hypothesis as set.mm spells it: `fsump1` asks a, n
+  and n ≥ a as N ∈ ℤ≥M.
+- A lemma hypothesis may say its item hypothesis otherwise: read at the
+  lemma's own letter, as `fsump1` asks t(k) ∈ ℂ for each k in the range
+  where H4 says t : {a, …, n + 1} → ℝ, or in a wider number system, ℂ where
+  the item says ℝ. The build carries the item's to set.mm's wording by one
+  fixed lemma for each change (`ELABORATION.md`).
+- `none` is a hypothesis set.mm asks of its own that no item hypothesis
+  stands for: `fsump1`'s substitution `k = N + 1 → A = B`, a class being a
+  set, a point being in ℂ. The build supplies it.
+- `premise` is the cited sentence's own condition or letter, not a
+  hypothesis of the item: `C`'s `bcval2` asks k ∈ {0, …, n}, the "if" of
+  its second sentence, and is `H1, premise`; `gcd`'s `dvdslegcd` asks
+  e ∈ ℤ, the letter of its last. It is proved from what the checker records
+  as supplying the sentence's condition (`Cited::firsts`), by the same
+  changes as an item hypothesis.
+
+`composition-function`'s `fco` asks g's type before f's: `H2, H1`. Where each
+lemma hypothesis stands for one item hypothesis, in the item's order, the
+field is left out.
 
 The gate's restatement stage cites each item from its own hypotheses, read
 through both fields. A field that misstates its lemma fails there, at the
@@ -468,21 +504,26 @@ repaired.
   defects each of the gate's other stages must catch, and that a compressed
   proof is the proof it was made from. `parley gate` is whether
   the corpus is right,
-  in seven stages: the checker over the corpus; every artifact built afresh and
+  in nine stages: the checker over the corpus; every artifact built afresh and
   compared with the file in the tree, so that a broken elaborator with its old
   files left in place fails here; every set.mm label the database names; that
   every library item is cited by a proof or has a test; that no elaborated
   proof takes a step as stated that `ELABORATION.md` does not record; a
   verifier not written for this project, `metamath-rs`, over every proof the
   elaborator has written; and every library item with a metamath-proof restated by a
-  theorem citing it, built and verified. set.mm belongs to metamath and is not vendored: it
+  theorem citing it, built and verified; every Lean file built afresh and
+  compared with the file in the tree; and Lean accepting every file, each
+  statement read back as the page's (`LEAN.md`, "The gate"). set.mm belongs to metamath and is not vendored: it
   is found by `SET_MM` or by a copy or link at the root, and without it the
   gate fails and says how to supply it, because a gate that skipped a stage
   would be saying green about something it had not looked at.
 - **`scripts/precommit.sh --branch` is what must be green before a commit to
   a branch.** It runs the same with `parley check` in place of the gate and
-  without the four slowest test binaries (invariance, planted_elaborate,
-  planted_gate, coverage): about a minute against four. Every artifact is
+  without the slowest tests: invariance's sweeps (its sampled mixes stay),
+  planted_elaborate, planted_gate, coverage, build_failures, and the test that
+  checks every planted case twice, against the clean corpus read once and
+  read afresh (`scripts/precommit.sh` names them). It took about 8.5 minutes
+  when last measured. Every artifact is
   still built, kernel-checked as it is built, and committed. What it leaves
   out the full run holds, so a branch is run without `--branch` before it is
   merged to main.

@@ -374,7 +374,7 @@ pub(super) fn function_fixed(piece: &Term, binding: &Binding) -> bool {
 /// The things a lemma's antecedent asks, one conjunct at a time.
 /// Whether `binding` gives every letter of `slot` a value.
 pub(super) fn decides(slot: &Term, binding: &Binding) -> bool {
-    slot.names().iter().all(|n| binding.contains_key(&**n))
+    slot.names().iter().all(|n| binding.contains_key(n))
 }
 
 /// Whether a term is a conjunction, of two parts or of three.

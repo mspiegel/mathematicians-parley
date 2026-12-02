@@ -30,6 +30,7 @@ mundane theorem sum-divisible
   assume for all k ∈ ℕ₀, m divides t(k)                               (H4)
   then        m divides Σ(k = 0 to n) t(k)
   metamath-proof fsumdvds
+  metamath-hypotheses none, H2, H3, H4
   note        A number dividing every term divides the sum. set.mm asks it
               only of the terms the sum takes, k from 0 to n; asked of every
               k ∈ ℕ₀ it asks more, which is what a proof that fixes an
@@ -41,6 +42,7 @@ mundane theorem sum-integer
   let t : ℕ₀ → ℤ                                                      (H2)
   then        Σ(k = 0 to n) t(k) ∈ ℤ
   metamath-proof fsumzcl
+  metamath-hypotheses none, H2
   lean-proof  by simp_all
 
 mundane theorem sum-difference
@@ -49,6 +51,7 @@ mundane theorem sum-difference
   let u : ℕ₀ → ℤ                                                      (H3)
   then        Σ(k = 0 to n) (t(k) − u(k)) = Σ(k = 0 to n) t(k) − Σ(k = 0 to n) u(k)
   metamath-proof fsumsub
+  metamath-hypotheses none, H2, H3
   lean-proof  by simp_all
 
 mundane theorem sum-single
@@ -56,6 +59,7 @@ mundane theorem sum-single
   let t : {a, …, a} → ℝ                                               (H2)
   then        Σ(k = a to a) t(k) = t(a)
   metamath-proof fsum1
+  metamath-hypotheses none, H1, H1 H2
   lean-proof  lean-bridges/sums/sum-single
 
 mundane theorem sum-last
@@ -63,6 +67,7 @@ mundane theorem sum-last
   let t : {0, …, n + 1} → ℝ                                           (H2)
   then        Σ(k = 0 to n + 1) t(k) = Σ(k = 0 to n) t(k) + t(n + 1)
   metamath-proof fsump1
+  metamath-hypotheses H1, H2, none
   lean-proof  lean-bridges/sums/sum-last
 
 mundane theorem sum-extended
@@ -72,6 +77,7 @@ mundane theorem sum-extended
   let t : {a, …, n + 1} → ℝ                                           (H4)
   then        Σ(k = a to n + 1) t(k) = Σ(k = a to n) t(k) + t(n + 1)
   metamath-proof fsump1
+  metamath-hypotheses H1 H2 H3, H4, none
   lean-proof  lean-bridges/sums/sum-extended
   note        `sum-last` from a start of the proof's own choosing: the sum
               formula counts from 1, where `sum-last` counts from 0.
@@ -83,6 +89,7 @@ theorem sum-telescopes
   let t : {a, …, b + 1} → ℝ                                           (H4)
   then        Σ(k = a to b) (t(k) − t(k + 1)) = t(a) − t(b + 1)
   metamath-proof telfsum
+  metamath-hypotheses none, none, none, none, H2, H1 H3, H4
   note        A telescoping sum: each term's second half cancels the next
               term's first, and what is left is the first and the last.
   lean-proof  by obtain ⟨n, hn⟩ : ∃ n : ℕ, b = a - 1 + n := ⟨(b - (a - 1)).toNat, by omega⟩; subst hn; clear h3; induction n with | zero => (simp only [Nat.cast_zero, add_zero]; rw [Finset.Icc_eq_empty_of_lt (by omega)]; simp) | succ k ih => (rw [(show a - 1 + ((k + 1 : ℕ) : ℤ) = (a - 1 + k) + 1 by push_cast; ring), (show Finset.Icc a (a - 1 + k + 1) = insert (a - 1 + k + 1) (Finset.Icc a (a - 1 + k)) by ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega), Finset.sum_insert (by simp), ih]; ring)
@@ -94,6 +101,7 @@ theorem sum-telescopes-up
   let t : {a, …, b + 1} → ℂ                                           (H4)
   then        Σ(k = a to b) (t(k + 1) − t(k)) = t(b + 1) − t(a)
   metamath-proof telfsum2
+  metamath-hypotheses none, none, none, none, H2, H1 H3, H4
   note        The telescoping sum with each term's differences taken the
               other way, each value less the one before, over ℂ as set.mm
               states it: what is left is the last less the first.
@@ -104,6 +112,7 @@ mundane theorem sum-first
   let t : {0, …, n} → ℝ                                               (H2)
   then        Σ(k = 0 to n) t(k) = t(0) + Σ(k = 0 + 1 to n) t(k)
   metamath-proof fsum1p
+  metamath-hypotheses H1, H2, none
   note        The rest of the sum starts at 0 + 1, as set.mm writes it; a
               proof that wants 1 there substitutes.
   lean-proof  lean-bridges/sums/sum-first
@@ -115,6 +124,7 @@ mundane theorem sum-shift
   let t : {a, …, b} → ℝ                                               (H4)
   then        Σ(k = a to b) t(k) = Σ(k = a + c to b + c) t(k − c)
   metamath-proof fsumshft
+  metamath-hypotheses H3, H1, H2, H4, none
   note        The same terms counted from a different start: the term the
               left side takes at k, the right side takes at k + c.
   lean-proof  lean-bridges/sums/sum-shift
@@ -126,6 +136,7 @@ mundane theorem sum-scaled
   let t : {a, …, b} → ℝ                                               (H4)
   then        c·(Σ(k = a to b) t(k)) = Σ(k = a to b) c·t(k)
   metamath-proof fsummulc2
+  metamath-hypotheses none, H3, H4
   lean-proof  Finset.mul_sum _ _ _
 
 mundane theorem sum-add
@@ -135,6 +146,7 @@ mundane theorem sum-add
   let u : {a, …, b} → ℝ                                               (H4)
   then        Σ(k = a to b) (t(k) + u(k)) = Σ(k = a to b) t(k) + Σ(k = a to b) u(k)
   metamath-proof fsumadd
+  metamath-hypotheses none, H3, H4
   lean-proof  Finset.sum_add_distrib
 
 mundane theorem sum-termwise
@@ -145,6 +157,7 @@ mundane theorem sum-termwise
   assume for all k ∈ {a, …, b}, t(k) = u(k)                           (H5)
   then        Σ(k = a to b) t(k) = Σ(k = a to b) u(k)
   metamath-proof sumeq2dv
+  metamath-hypotheses H5
   lean-proof  Finset.sum_congr rfl h3
   note        Two sums over one range are equal when their terms are, index
               by index. The terms need agree only where the sum takes them,
@@ -159,6 +172,7 @@ mundane theorem sum-termwise-complex
   assume for all k ∈ {a, …, b}, t(k) = u(k)                           (H5)
   then        Σ(k = a to b) t(k) = Σ(k = a to b) u(k)
   metamath-proof sumeq2dv
+  metamath-hypotheses H5
   lean-proof  Finset.sum_congr rfl h3
   note        `sum-termwise` for terms that are complex numbers.
 
@@ -168,6 +182,7 @@ mundane theorem sum-real
   let t : {a, …, b} → ℝ                                               (H3)
   then        Σ(k = a to b) t(k) ∈ ℝ
   metamath-proof fsumrecl
+  metamath-hypotheses none, H3
   lean-proof  trivial
 
 mundane theorem product-real
@@ -176,6 +191,7 @@ mundane theorem product-real
   let t : {a, …, b} → ℝ                                               (H3)
   then        ∏(k ∈ {a, …, b}) t(k) ∈ ℝ
   metamath-proof fprodrecl
+  metamath-hypotheses none, H3
   lean-proof  trivial
 
 mundane theorem product-range-nonneg
@@ -185,6 +201,7 @@ mundane theorem product-range-nonneg
   assume for all k ∈ {a, …, b}, t(k) ≥ 0                              (H4)
   then        ∏(k ∈ {a, …, b}) t(k) ≥ 0
   metamath-proof metamath-bridges/ranges/gfprodge0
+  metamath-hypotheses H3, H4
   note        As sum-nonneg, for a product: factors none of them negative
               have a product that is not negative.
   lean-proof  Finset.prod_nonneg h3
@@ -194,6 +211,7 @@ mundane theorem product-single
   let t : {a, …, a} → ℝ                                               (H2)
   then        ∏(k ∈ {a, …, a}) t(k) = t(a)
   metamath-proof fprod1
+  metamath-hypotheses none, H1, H1 H2
   lean-proof  lean-bridges/sums/product-single
 
 mundane theorem product-extended
@@ -203,6 +221,7 @@ mundane theorem product-extended
   let t : {a, …, n + 1} → ℝ                                           (H4)
   then        ∏(k ∈ {a, …, n + 1}) t(k) = (∏(k ∈ {a, …, n}) t(k))·t(n + 1)
   metamath-proof fprodp1
+  metamath-hypotheses H1 H2 H3, H4, none
   note        As sum-extended, for a product: the last factor split off.
   lean-proof  lean-bridges/sums/product-extended
 
@@ -213,6 +232,7 @@ mundane theorem product-first
   let t : {a, …, b} → ℝ                                               (H4)
   then        ∏(k = a to b) t(k) = t(a)·∏(k = a + 1 to b) t(k)
   metamath-proof fprod1p
+  metamath-hypotheses H1 H2 H3, H4, none
   note        As sum-first, for a product: the first factor split off.
   lean-proof  by rw [(show Finset.Icc a b = insert a (Finset.Icc (a + 1) b) by ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega), Finset.prod_insert (by simp)]
 
@@ -224,6 +244,7 @@ mundane theorem product-termwise
   assume for all k ∈ {a, …, b}, t(k) = u(k)                           (H5)
   then        ∏(k ∈ {a, …, b}) t(k) = ∏(k ∈ {a, …, b}) u(k)
   metamath-proof prodeq2dv
+  metamath-hypotheses H5
   note        As sum-termwise, for a product: two products over one range
               are equal when their factors are, index by index. The two
               functions need agree only on the range, and either may be
@@ -236,35 +257,11 @@ mundane theorem range-difference
   let k ∈ {a, …, n}                                                   (H3)
   then        n − k ∈ ℕ₀
   metamath-proof fznn0sub
+  metamath-hypotheses H3
   lean-proof  lean-bridges/sums/range-difference
   note        An index no greater than n leaves a whole number when taken
               from n, which is what lets x^(n − k) be a power with a natural
               exponent.
-
-mundane theorem range-integer
-  let a ∈ ℤ                                                           (H1)
-  let b ∈ ℤ                                                           (H2)
-  let k ∈ {a, …, b}                                                   (H3)
-  then        k ∈ ℤ
-  metamath-proof elfzelz
-  lean-proof  by simp_all
-
-mundane theorem range-nat0
-  let n ∈ ℤ                                                           (H1)
-  let k ∈ {0, …, n}                                                   (H2)
-  then        k ∈ ℕ₀
-  metamath-proof elfznn0
-  lean-proof  (Finset.mem_Icc.mp h2).1
-
-mundane theorem range-nat
-  let n ∈ ℤ                                                           (H1)
-  let k ∈ {1, …, n}                                                   (H2)
-  then        k ∈ ℕ
-  metamath-proof elfznn
-  note        No proof cites it: a line saying k ∈ {1, …, n} says k ∈ ℕ as
-              well, and a line said of every k ∈ ℕ answers a hypothesis over
-              the range (`SYNTAX.md`), both by this lemma.
-  lean-proof  by (aesop)
 
 definition range
   let n ∈ ℤ                                                           (H1)
@@ -323,6 +320,7 @@ mundane theorem range-within
   assume k ≤ n                                                        (H4)
   then        {a, …, k} ⊆ {a, …, n}
   metamath-proof fzss2 with M := a, K := k, N := n
+  metamath-hypotheses H2 H3 H4
   note        A range that stops sooner lies inside one that stops later.
   lean-proof  Set.Icc_subset_Icc_right h4
 
@@ -356,6 +354,7 @@ mundane theorem range-bounds
   let k ∈ {a, …, b}                                                   (H3)
   then        a ≤ k. k ≤ b.
   metamath-proof elfzle1, elfzle2
+  metamath-hypotheses elfzle1: H3; elfzle2: H3
   lean-proof  (Finset.mem_Icc.mp h3).1 ; (Finset.mem_Icc.mp h3).2
 
 mundane theorem sum-split
@@ -379,6 +378,7 @@ mundane theorem sum-le
   assume for all k ∈ {a, …, b}, t(k) ≤ u(k)                           (H5)
   then        Σ(k = a to b) t(k) ≤ Σ(k = a to b) u(k)
   metamath-proof fsumle
+  metamath-hypotheses none, H3, H4, H5
   note        A sum whose every term is at most another's, index by index,
               is at most the other sum.
   lean-proof  Finset.sum_le_sum h3
@@ -399,6 +399,7 @@ mundane theorem sum-constant-over
   let c ∈ ℂ                                                           (H3)
   then        Σ(x ∈ X) c = |X|·c
   metamath-proof fsumconst
+  metamath-hypotheses H2, H3
   note        The same term once for each member of X, whatever X holds.
   lean-proof  by rw [finsum_mem_eq_finite_toFinset_sum _ h1, Finset.sum_const, nsmul_eq_mul, Set.ncard_eq_toFinset_card _ h1]
 
@@ -409,6 +410,7 @@ mundane theorem sum-empty-range
   let t : {a, …, b} → ℝ                                               (H4)
   then        Σ(k = a to b) t(k) = 0
   metamath-proof metamath-bridges/ranges/gfsum0
+  metamath-hypotheses H1, H2, H3
   note        A range that ends before it starts has no terms, and their sum
               is 0: Σ(k = 1 to 0) (2k − 1) = 0 is the base case of an
               induction from 0 over a sum from 1.
@@ -430,6 +432,7 @@ mundane theorem sum-of-three
   assume b ≠ c                                                        (H6)
   then        Σ(d ∈ {a, b, c}) d = a + b + c
   metamath-proof sumtp with V := ℝ, W := ℝ, X := ℝ
+  metamath-hypotheses none, none, none, H1 H2 H3, H1 H2 H3, H4, H5, H6
   note        Three different numbers listed, summed. sumtp asks each
               number to lie in some set, and ℝ is the one they lie in.
   lean-proof  by rw [finsum_mem_insert _ (by simp [h4, h5]) (Set.toFinite _), finsum_mem_pair h6]; ring
@@ -441,6 +444,7 @@ mundane theorem sum-nonneg
   assume for all k ∈ {a, …, b}, t(k) ≥ 0                              (H4)
   then        Σ(k = a to b) t(k) ≥ 0
   metamath-proof fsumge0
+  metamath-hypotheses none, H3, H4
   lean-proof  Finset.sum_nonneg h3
 
 mundane theorem sum-zero-terms
@@ -451,6 +455,7 @@ mundane theorem sum-zero-terms
   assume Σ(k = a to b) t(k) = 0                                       (H5)
   then        for all k ∈ {a, …, b}, t(k) = 0
   metamath-proof fsum00
+  metamath-hypotheses none, H3, H4, H5
   metamath-reads right side
   note        A sum of terms none of them negative is 0 only where every
               term is.
@@ -493,7 +498,7 @@ mundane theorem product-split
   let t : X → ℝ                                                       (H5)
   then        ∏(x ∈ X) t(x) = (∏(x ∈ Y) t(x))·∏(x ∈ Z) t(x)
   metamath-proof fprodsplit
-  metamath-hypotheses H4, H3, H2
+  metamath-hypotheses H4, H3, H2, H5
   note        A finite set made of two parts with nothing in common: the
               product over it is the product over one part times the
               product over the other.
@@ -506,6 +511,7 @@ mundane theorem product-reindex
   let t : Z → ℝ                                                       (H4)
   then        ∏(z ∈ Z) t(z) = ∏(y ∈ Y) t(g(y))
   metamath-proof metamath-bridges/totient/gfprodf1o
+  metamath-hypotheses none, H2, H3, H4
   note        g pairs each member of Y with one of Z, so the factors over
               Z are those over Y, counted through g.
   lean-proof  by rw [← h2.2.2.image_eq_of_mapsTo h2.1]; exact finprod_mem_image h2.2.1
@@ -517,6 +523,7 @@ mundane theorem product-of-products
   let u : X → ℝ                                                       (H4)
   then        ∏(x ∈ X) t(x)·u(x) = (∏(x ∈ X) t(x))·∏(x ∈ X) u(x)
   metamath-proof fprodmul
+  metamath-hypotheses H2, H3, H4
   note        Each factor a product of two: the two kinds of factor may be
               multiplied out separately.
   lean-proof  by exact finprod_mem_mul_distrib h1
@@ -526,6 +533,7 @@ mundane theorem product-of-ones
   assume X is finite                                                  (H2)
   then        ∏(x ∈ X) 1 = 1
   metamath-proof prod1
+  metamath-hypotheses H2
   lean-proof  by (simp_all; done)
 
 mundane theorem product-empty
@@ -546,6 +554,7 @@ mundane theorem product-add-one
   let t : X → ℝ                                                       (H6)
   then        ∏(x ∈ Y ∪ {a}) t(x) = (∏(x ∈ Y) t(x))·t(a)
   metamath-proof metamath-bridges/induction/gprodaddone
+  metamath-hypotheses H3, H2, H4, H5, H6, none
   note        A member added to a finite set multiplies the product by its
               term, the step of an induction over the parts of a finite set.
   lean-proof  by rw [Set.union_singleton, finprod_mem_insert _ h4 h2, mul_comm]

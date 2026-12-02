@@ -61,6 +61,7 @@ mundane theorem int-closure
   let b ∈ ℤ                                                           (H2)
   then        a + b ∈ ℤ. a − b ∈ ℤ. a·b ∈ ℤ.
   metamath-proof zsqcl, zaddcl, zsubcl, zmulcl
+  metamath-hypotheses zsqcl: H1
   lean-proof trivial ; trivial ; trivial ; trivial
   note        The square stands in a group of its own because it needs one
               integer and the rest need two. A proof asking only that n² is an
@@ -309,6 +310,7 @@ mundane theorem product-nonzero
   assume y ≠ 0                                                        (H4)
   then        x·y ≠ 0
   metamath-proof mulne0
+  metamath-hypotheses H1, H3, H2, H4
   lean-proof  mul_ne_zero h3 h4
 
 mundane theorem power-integer
@@ -425,6 +427,7 @@ mundane theorem real-power-of-power
   let b ∈ ℂ                                                           (H4)
   then        x^(a·b) = (x^a)^b
   metamath-proof cxpmul
+  metamath-hypotheses H1 H2, H3, H4
   lean-proof  by rw [Complex.ofReal_cpow h2.le, ← Complex.cpow_mul] <;> rw [← Complex.ofReal_log h2.le, ← Complex.ofReal_mul, Complex.ofReal_im] <;> linarith [Real.pi_pos]
 
 mundane theorem root-power
@@ -502,6 +505,7 @@ definition abs
   let x ∈ ℝ                                                           (H1)
   then        if x ≥ 0 then |x| = x. if x < 0 then |x| = −x.
   metamath-proof absid, absnid
+  metamath-hypotheses absid: H1, premise; absnid: H1, premise
   lean-proof  lean-bridges/numbers/abs-1 ; lean-bridges/numbers/abs-2
   note        set.mm defines abs on ℂ by df-abs as √(x·x̄); absid and absnid are
               the real case. So this elaborates to a pair of theorems, not to a
@@ -639,6 +643,7 @@ mundane theorem multiply-le
   assume c > 0                                                        (H5)
   then        c·x ≤ c·y
   metamath-proof lemul2
+  metamath-hypotheses H1, H2, H3, H5, H4
   metamath-reads right side
   lean-proof mul_le_mul_of_nonneg_left h4 h5.le
   note        `inequalities` multiplies a line only by a number, so a step
@@ -652,6 +657,7 @@ mundane theorem multiply-le-nonneg
   assume c ≥ 0                                                        (H5)
   then        x·c ≤ y·c
   metamath-proof lemul1a
+  metamath-hypotheses H1, H2, H3, H5, H4
   note        As multiply-le, by a factor that may be 0, written on the
               right.
   lean-proof  MulPosMono.mul_le_mul_of_nonneg_right h5 h4
@@ -670,6 +676,7 @@ mundane theorem square-equal
   assume y ≥ 0                                                        (H4)
   then        x² = y² ↔ x = y
   metamath-proof sq11
+  metamath-hypotheses H1, H3, H2, H4
   lean-proof  sq_eq_sq₀ h3 h4
 
 mundane theorem square-less
@@ -679,6 +686,7 @@ mundane theorem square-less
   assume y ≥ 0                                                        (H4)
   then        x < y ↔ x² < y²
   metamath-proof lt2sq
+  metamath-hypotheses H1, H3, H2, H4
   lean-proof  lean-bridges/numbers/square-less
 
 mundane theorem square-le
@@ -688,6 +696,7 @@ mundane theorem square-le
   assume y ≥ 0                                                        (H4)
   then        x ≤ y ↔ x² ≤ y²
   metamath-proof le2sq
+  metamath-hypotheses H1, H3, H2, H4
   lean-proof  lean-bridges/numbers/square-le
   note        square-less with ≤ for <: of two numbers at least 0, the
               larger has the larger square.
@@ -699,6 +708,7 @@ mundane theorem product-nonneg
   assume y ≥ 0                                                        (H4)
   then        x·y ≥ 0
   metamath-proof mulge0
+  metamath-hypotheses H1, H3, H2, H4
   lean-proof mul_nonneg h3 h4
   note        `inequalities` combines bounds and multiplies one only by a
               number, so a product of two terms each at least 0 cites this.
@@ -710,6 +720,7 @@ mundane theorem product-positive
   assume y > 0                                                        (H4)
   then        x·y > 0
   metamath-proof mulgt0
+  metamath-hypotheses H1, H3, H2, H4
   note        As product-nonneg, strictly.
   lean-proof  mul_pos h3 h4
 
@@ -778,6 +789,7 @@ mundane theorem power-less
   assume x < y                                                        (H5)
   then        x^n < y^n
   metamath-proof expmordi
+  metamath-hypotheses H1, H2, H4, H5, H3
   note        Of two numbers at least 0, the larger has the larger n-th
               power.
   lean-proof  pow_lt_pow_left₀ h5 h4 (by omega)
@@ -793,6 +805,7 @@ mundane theorem quotients-compared
   assume w ≤ y                                                        (H8)
   then        x/y ≤ z/w
   metamath-proof lediv12a
+  metamath-hypotheses H1, H3, H5, H6, H4, H2, H7, H8
   note        A smaller top over a larger bottom: both moves make the
               quotient smaller.
   lean-proof  div_le_div₀ (h5.trans h6) h6 h7 h8
@@ -811,6 +824,7 @@ mundane theorem quotient-nonneg
   assume y > 0                                                        (H4)
   then        x/y ≥ 0
   metamath-proof divge0
+  metamath-hypotheses H1, H3, H2, H4
   lean-proof div_nonneg h3 h4.le
   note        As product-nonneg, for a quotient by a term above 0.
 
@@ -821,6 +835,7 @@ mundane theorem quotient-positive
   assume y > 0                                                        (H4)
   then        x/y > 0
   metamath-proof divgt0
+  metamath-hypotheses H1, H3, H2, H4
   note        As quotient-nonneg, strictly: ε/2 > 0 and ε/(2·d) > 0 are what
               a limit proof takes them from.
   lean-proof  div_pos h3 h4
@@ -893,6 +908,7 @@ mundane theorem divide-le
   assume c > 0                                                        (H5)
   then        x/c ≤ y/c
   metamath-proof lediv1
+  metamath-hypotheses H1, H2, H3, H5, H4
   metamath-reads right side
   lean-proof  lean-bridges/numbers/divide-le
   note        As multiply-le, for dividing both sides by a positive term.
@@ -905,7 +921,7 @@ mundane theorem multiply-cancel
   assume c ≠ 0                                                        (H5)
   then        a = b
   metamath-proof mulcan2ad
-  metamath-hypotheses H5, H4
+  metamath-hypotheses H1, H2, H3, H5, H4
   lean-proof mul_right_cancel₀ h5 h4
   note        A common factor that is not 0 cancels. `algebra` multiplies
               equations together but never divides one by a factor, so the

@@ -61,6 +61,7 @@ mundane theorem factorial-divisible
   assume m ≤ n                                                        (H3)
   then        m divides n!
   metamath-proof dvdsfac
+  metamath-hypotheses H2, H2 H1 H3
   lean-proof  lean-bridges/counting/factorial-divisible
 
 mundane theorem card-zero
@@ -68,6 +69,7 @@ mundane theorem card-zero
   assume |X| = 0                                                      (H2)
   then        X = ∅
   metamath-proof hasheq0
+  metamath-hypotheses none, H2
   metamath-reads right side
   lean-proof  Set.encard_eq_zero.mp (by simpa using h1)
 
@@ -75,6 +77,7 @@ mundane theorem card-singleton
   let x be an element                                                 (H1)
   then        |{x}| = 1
   metamath-proof hashsng
+  metamath-hypotheses none
   note        A singleton has one element only when there is an element for it
               to have: `{ x }` for a proper class x is empty, and `hashsng`
               asks for the set because of it.
@@ -85,11 +88,8 @@ mundane theorem card-nonempty
   let k ∈ ℕ₀                                                          (H2)
   assume |X| = k + 1                                                  (H3)
   then        there is a ∈ X
-  metamath-proof hashgt0elex with V := X
-  note        `hashgt0elex` asks that the size be positive where the
-              hypothesis says what the size is, so the size is read as
-              k + 1 through that hypothesis before `nn0p1gt0` answers.
-  lean-proof  (Set.nonempty_of_ncard_ne_zero (by omega)).imp fun _ h => ⟨h, trivial⟩
+  metamath-proof stdlib/counting/card-nonempty
+  lean-proof  stdlib/counting/card-nonempty
 
 mundane theorem card-remove
   let X be a set                                                      (H1)
@@ -98,6 +98,7 @@ mundane theorem card-remove
   assume |X| = k + 1                                                  (H4)
   then        |X ∖ {a}| = k
   metamath-proof hashdifsnp1 with V := X, N := a, Y := k
+  metamath-hypotheses none, H2, H3, H4
   note        `hashdifsnp1` states this item whole, hypotheses included:
               the size is given as k + 1, so nothing asks that X be finite.
   lean-proof  by rw [Set.ncard_diff_singleton_of_mem h1]; omega
@@ -109,9 +110,8 @@ mundane theorem card-bijection
   assume |X| = m                                                      (H4)
   assume there is a bijection from X to Y                             (H5)
   then        |Y| = m
-  metamath-proof hashen with A := X, B := Y
-  metamath-reads left side
-  lean-proof  by obtain ⟨g, hg⟩ := h3; rw [← hg.image_eq, hg.injOn.encard_image, h2]
+  metamath-proof stdlib/counting/card-bijection
+  lean-proof  stdlib/counting/card-bijection
 
 mundane theorem card-disjoint-union
   let X be a set                                                      (H1)
@@ -123,6 +123,7 @@ mundane theorem card-disjoint-union
   assume X ∩ Y = ∅                                                    (H7)
   then        |X ∪ Y| = m + n
   metamath-proof hashun with A := X, B := Y
+  metamath-hypotheses H3 H5, H4 H6, H7
   lean-proof  by have hX : X.Finite := Set.finite_of_encard_eq_coe h3; have hY : Y.Finite := Set.finite_of_encard_eq_coe h4; have hm : X.ncard = m.toNat := (by rw [← hX.cast_ncard_eq] at h3; exact_mod_cast h3); have hn : Y.ncard = n.toNat := (by rw [← hY.cast_ncard_eq] at h4; exact_mod_cast h4); rw [Set.ncard_union_eq (Set.disjoint_iff_inter_eq_empty.mpr h5) hX hY, hm, hn]; omega
 
 definition C
@@ -136,6 +137,7 @@ definition C
   then        if k ∈ {0, …, n} then C(n, k) = n!/((n − k)!·k!).
               if n < k then C(n, k) = 0.
   metamath-proof bcneg1, bcval2, bcval4
+  metamath-hypotheses bcneg1: H1; bcval2: premise; bcval4: H1, H2, premise
   lean-proof  lean-bridges/counting/C-1 ; lean-bridges/counting/C-2 ; lean-bridges/counting/C-3
   note        set.mm defines C(n, k) for every integer k, as 0 outside
               0 … n, and the formula is its value inside. That it is 0 above
@@ -158,6 +160,7 @@ theorem absorption
   let k ∈ {0, …, n}                                                   (H2)
   then        C(n + 1, k + 1) = C(n, k)·((n + 1)/(k + 1))
   metamath-proof bcp1nk
+  metamath-hypotheses H2
   lean-proof lean-bridges/counting/absorption
   note        The absorption identity, as set.mm states it: multiplied out,
               (k + 1)·C(n + 1, k + 1) = (n + 1)·C(n, k), which is
@@ -215,6 +218,7 @@ mundane theorem binomial-nat
   let k ∈ {0, …, n}                                                   (H2)
   then        C(n, k) ∈ ℕ
   metamath-proof bccl2
+  metamath-hypotheses H2
   lean-proof lean-bridges/counting/choose-pos
   note        A coefficient inside 0 … n is a positive whole number: it
               counts the parts of k elements of a set of n, and there is at
@@ -258,6 +262,7 @@ mundane theorem card-finite
   assume |X| = m                                                      (H3)
   then        X is finite
   metamath-proof hashvnfin with S := X, N := m
+  metamath-hypotheses none, H2, H3
   note        A set whose size is a whole number is finite: an infinite
               set's size is +∞ in set.mm, which is no whole number.
   lean-proof  Set.finite_of_encard_eq_coe h2
@@ -274,6 +279,7 @@ mundane theorem card-at-least-one
   assume X ≠ ∅                                                        (H2)
   then        |X| ≥ 1
   metamath-proof hashge1
+  metamath-hypotheses none, H2
   note        A set with something in it has at least one element. set.mm
               says it of every set, finite or not, since +∞ ≥ 1 too.
   lean-proof  lean-bridges/counting/card-at-least-one
@@ -317,6 +323,7 @@ mundane theorem count-nat0
   let k ∈ ℤ                                                           (H2)
   then        |{i ∈ {1, …, k} : P(i)}| ∈ ℕ₀
   metamath-proof metamath-bridges/counts/gcntcl
+  metamath-hypotheses H2
   note        A count of numbers among the first k is a whole number.
   lean-proof  lean-bridges/counting/count-nat0
 
@@ -333,6 +340,7 @@ mundane theorem count-step-holds
   assume P(k + 1)                                                     (H3)
   then        |{i ∈ {1, …, k + 1} : P(i)}| = |{i ∈ {1, …, k} : P(i)}| + 1
   metamath-proof metamath-bridges/counts/gcntsuc
+  metamath-hypotheses H2, H3, none
   note        One more number, which has the property, counts once more.
   lean-proof  lean-bridges/counting/count-step-holds
 
@@ -342,6 +350,7 @@ mundane theorem count-step-fails
   assume not P(k + 1)                                                 (H3)
   then        |{i ∈ {1, …, k + 1} : P(i)}| = |{i ∈ {1, …, k} : P(i)}|
   metamath-proof metamath-bridges/counts/gcntsucn
+  metamath-hypotheses H2, H3, none
   note        One more number, which lacks the property, adds nothing.
   lean-proof  lean-bridges/counting/count-step-fails
 
@@ -352,6 +361,7 @@ mundane theorem count-same
   assume for all i ∈ {1, …, n}, P(i) ↔ Q(i)                           (H4)
   then        |{i ∈ {1, …, n} : P(i)}| = |{i ∈ {1, …, n} : Q(i)}|
   metamath-proof metamath-bridges/counts/gcntsame
+  metamath-hypotheses H3, H4
   note        Two properties that hold of the same numbers count the same.
   lean-proof  lean-bridges/counting/count-same
 
@@ -362,6 +372,7 @@ mundane theorem count-either
   assume for all i ∈ {1, …, n}, not (P(i) and Q(i))                   (H4)
   then        |{i ∈ {1, …, n} : P(i) or Q(i)}| = |{i ∈ {1, …, n} : P(i)}| + |{i ∈ {1, …, n} : Q(i)}|
   metamath-proof metamath-bridges/counts/gcnteither
+  metamath-hypotheses H3, H4
   note        The numbers with one property or the other, never both, are
               those with the first and those with the second, counted
               apart.
@@ -372,6 +383,7 @@ mundane theorem count-shift
   let n ∈ ℤ                                                           (H2)
   then        |{i ∈ {1, …, n} : P(i − 1)}| = |{i ∈ {0, …, n − 1} : P(i)}|
   metamath-proof metamath-bridges/counts/gcntshift
+  metamath-hypotheses H2, none, none
   note        Counting i with P(i − 1) for i from 1 to n is counting j with
               P(j) for j from 0 to n − 1: each i is j + 1.
   lean-proof  lean-bridges/counting/count-shift
@@ -382,6 +394,7 @@ mundane theorem count-first-fails
   assume not P(0)                                                     (H3)
   then        |{i ∈ {0, …, m} : P(i)}| = |{i ∈ {1, …, m} : P(i)}|
   metamath-proof metamath-bridges/counts/gcntfirst
+  metamath-hypotheses H2, H3, none
   note        A first number without the property adds nothing.
   lean-proof  lean-bridges/counting/count-first-fails
 
@@ -391,6 +404,7 @@ mundane theorem count-last-fails
   assume not P(n)                                                     (H3)
   then        |{i ∈ {1, …, n} : P(i)}| = |{i ∈ {1, …, n − 1} : P(i)}|
   metamath-proof metamath-bridges/counts/gcntlast
+  metamath-hypotheses H2, H3, none
   note        A last number without the property adds nothing.
   lean-proof  lean-bridges/counting/count-last-fails
 
@@ -409,6 +423,7 @@ mundane theorem card-subset
   assume A ⊆ B                                                        (H3)
   then        |A| ≤ |B|
   metamath-proof hashss
+  metamath-hypotheses none, H3
   lean-proof  Set.encard_le_encard h1
 
 mundane theorem card-pair-distinct
@@ -416,6 +431,7 @@ mundane theorem card-pair-distinct
   let w be an element                                                 (H2)
   then        u ≠ w ↔ |{u, w}| = 2
   metamath-proof hashprg
+  metamath-hypotheses none, none
   lean-proof  by constructor; (intro h; exact_mod_cast Set.ncard_pair h); (intro h huw; subst huw; simp at h)
 
 mundane theorem card-two
@@ -426,6 +442,7 @@ mundane theorem card-two
   assume a ≠ b                                                        (H5)
   then        Y = {a, b}
   metamath-proof hash2prd
+  metamath-hypotheses none, H2, H3, H4, H5
   note        A set of two elements is any two different elements of it,
               listed.
   lean-proof  lean-bridges/counting/card-two
@@ -435,6 +452,7 @@ mundane theorem card-positive
   assume 0 < |X|                                                      (H2)
   then        X ≠ ∅
   metamath-proof hashgt0n0
+  metamath-hypotheses none, H2
   note        A set whose size is above 0 is not empty, and
               `mun:stdlib/sets/nonempty-member` names an element of it.
   lean-proof  lean-bridges/counting/card-positive
@@ -450,6 +468,7 @@ mundane theorem card-add-one
   let a ∉ X                                                           (H2)
   then        |X ∪ {a}| = |X| + 1
   metamath-proof hashunsng
+  metamath-hypotheses none, H1, H2
   note        One element more, which was not there already, counts once
               more.
   lean-proof  by rw [Set.union_singleton, Set.ncard_insert_of_notMem h2 h1]; push_cast; ring
@@ -468,6 +487,7 @@ theorem pigeonhole
   let f : X → Y be one-to-one                                         (H2)
   then        |X| ≤ |Y|
   metamath-proof metamath-bridges/sets/gf1hashle
+  metamath-hypotheses none, H2
   note        A function that sends no two points of X to one place needs
               as many places as X has points: put more than |Y| things into
               Y and two of them share a place.
@@ -480,6 +500,7 @@ theorem count-functions
   assume Y is finite                                                  (H4)
   then        |the functions from X to Y| = |Y|^|X|
   metamath-proof metamath-bridges/counts/gmapcnt
+  metamath-hypotheses H3, H4
   note        Each of the |X| elements of X goes to one of the |Y| elements
               of Y.
   lean-proof  by obtain ⟨m, hm, he⟩ := LeanBridges.Counting.count_functions X Y h1 h2; rw [Set.ncard_def, hm, ENat.toNat_natCast]; exact he
@@ -492,6 +513,7 @@ theorem count-one-to-one
   assume |X| ≤ |Y|                                                    (H5)
   then        |{f ∈ the functions from X to Y : f : X → Y is one-to-one}| = ∏(k ∈ {0, …, |X| − 1}) (|Y| − k)
   metamath-proof metamath-bridges/counts/gf1cnt
+  metamath-hypotheses H3, H4, H5
   note        The one-to-one functions from X to Y number
               |Y|·(|Y| − 1)·…·(|Y| − |X| + 1): each element of X in turn
               goes to one of the elements of Y not yet used.

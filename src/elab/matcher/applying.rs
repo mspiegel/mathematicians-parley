@@ -233,7 +233,7 @@ impl<'a> Elaborator<'a> {
                 if let Some(bound) =
                     fit(&rule.given, &term, &Binding::new(), &rule.names)
                 {
-                    if rule.gives.names().iter().all(|n| bound.contains_key(&**n)) {
+                    if rule.gives.names().iter().all(|n| bound.contains_key(n)) {
                         return self.read_through(
                             &rule.gives.substitute(&bound),
                             named,
@@ -286,7 +286,7 @@ impl<'a> Elaborator<'a> {
     /// spare letter, and the induction hypothesis it is the consequent of is
     /// not. The line is fitted with the fixed letters left open, and each
     /// must come out the formula it has, or that formula over other bound
-    /// letters, which `held_rebound` carries across when the hypothesis is
+    /// letters, which `held` carries across when the hypothesis is
     /// proved.
     pub(super) fn fit_over_bound(
         &self,
@@ -422,7 +422,7 @@ impl<'a> Elaborator<'a> {
                 if unit
                     .names()
                     .iter()
-                    .any(|n| variables.contains(n) && !binding.contains_key(&**n))
+                    .any(|n| variables.contains(n) && !binding.contains_key(n))
                 {
                     continue;
                 }
@@ -621,8 +621,8 @@ impl<'a> Elaborator<'a> {
                                 label, &instance, scope, facts, step, false, seed,
                             )?;
                             if let Built(made) = made {
-                                if let Built(alike) =
-                                    self.same(&instance, goal, scope, facts, None)?
+                                if let Built(alike) = self
+                                    .written_out_alike(&instance, goal, scope, facts)?
                                 {
                                     let (i, g) = (self.rpn(&instance), self.rpn(goal));
                                     return Ok(Built(
@@ -711,6 +711,26 @@ impl<'a> Elaborator<'a> {
         };
         let _ = &reads;
 
+        // The letters the claim leaves open are fixed by the record's
+        // entries first, where they apply (`bound_by_entries`).
+        let stated: Vec<Term> = sig
+            .essentials
+            .iter()
+            .map(|e| self.essential(e))
+            .chain(
+                antecedents
+                    .iter()
+                    .filter(|a| a.variable().is_none())
+                    .cloned(),
+            )
+            .collect();
+        // A letter a `with` target fills is the record's to say already.
+        let mut named = variables.clone();
+        named.extend(
+            seed.map(|s| s.keys().copied().collect::<Vars>())
+                .unwrap_or_default(),
+        );
+        let binding = self.bound_by_entries(label, &stated, binding, &named, scope);
         let fitted = self.fit_variables(VariablesAsked {
             label,
             sig: &sig,
@@ -897,7 +917,7 @@ impl<'a> Elaborator<'a> {
             }
             let said = said.children()[1].clone();
             if said.variable().is_some()
-                || said.names().iter().all(|n| binding.contains_key(&**n))
+                || said.names().iter().all(|n| binding.contains_key(n))
             {
                 continue;
             }
@@ -958,7 +978,7 @@ impl<'a> Elaborator<'a> {
             let keys = facts.keys();
             for slot in antecedents {
                 if slot.variable().is_some()
-                    || slot.names().iter().all(|n| binding.contains_key(&**n))
+                    || slot.names().iter().all(|n| binding.contains_key(n))
                 {
                     continue;
                 }
@@ -1063,7 +1083,7 @@ impl<'a> Elaborator<'a> {
             };
             let pieces: Vec<Term> = match slot {
                 None => loose.clone(),
-                Some(s) if s.names().iter().all(|n| binding.contains_key(&**n)) => {
+                Some(s) if s.names().iter().all(|n| binding.contains_key(n)) => {
                     continue
                 }
                 Some(s) if s.variable().is_some() => {
@@ -1109,7 +1129,7 @@ impl<'a> Elaborator<'a> {
             // antecedent that is still open is matched against something the
             // step already has, one conjunct at a time.
             for (i, piece) in pieces.iter().enumerate() {
-                if piece.names().iter().all(|n| binding.contains_key(&**n)) {
+                if piece.names().iter().all(|n| binding.contains_key(n)) {
                     continue;
                 }
                 // What is still to be matched: the pieces after this one and
@@ -1206,10 +1226,26 @@ impl<'a> Elaborator<'a> {
             Some(given) if where_ == *scope => known.with(given),
             _ => known.copy(),
         };
+        // The cited item's own lemma at the citation's scope proves each
+        // hypothesis by the entry the record pairs it with, and nothing is
+        // looked for (`metamath-hypotheses`, `lemma_entries`).
+        let line = step.map_or(0, |s| s.line);
+        let mut entries = self.lemma_entries(label, &where_);
         let mut asked_all = Vec::new();
         for e in &sig.essentials {
             let asked = self.essential(e).substitute(&binding);
-            asked_all.push(self.prove_essential(&asked, &where_, &offered)?);
+            asked_all.push(match entries.as_mut() {
+                Some(entries) => {
+                    let at = EntryAt {
+                        scope: &where_,
+                        held: &offered,
+                        label,
+                        line,
+                    };
+                    Built(self.essential_by_entry(&asked, entries, at)?)
+                }
+                None => self.prove_essential(&asked, &where_, &offered)?,
+            });
         }
         let mut essentials = Vec::new();
         for one in asked_all {
@@ -1233,7 +1269,22 @@ impl<'a> Elaborator<'a> {
         for (i, slot) in antecedents.iter().enumerate() {
             let asks = slot.substitute(&binding);
             let asks_rpn = self.rpn(&asks);
-            let mut is_scope = asks_rpn == where_;
+            // A formula the lemma asks, where the record's entries say what
+            // gives it; a deduction form's φ is the context, which they do
+            // not count.
+            // The cited sentence's own premise, where the citation reads it
+            // through its ↔ (the slot joined by ↔) or its "if", stands as an
+            // antecedent too, and is an entry only where the record pairs it
+            // with `premise` (`premise_given`).
+            let premise_next = entries
+                .as_ref()
+                .is_some_and(|e| e.asks.get(e.next) == Some(&Ask::Premise));
+            let read_through = self.is_sentence_premise(&asks_rpn)
+                || (joins[i] != Join::Implies && self.premise_read());
+            let by_entries = entries.is_some()
+                && slot.variable().is_none()
+                && (premise_next || !read_through);
+            let mut is_scope = asks_rpn == where_ && !by_entries;
             // Standing under a scope rests on every line it is made of. Where
             // the step does not name them all, as where a letter's membership
             // is said once and its line not cited, the formula is settled a
@@ -1280,12 +1331,6 @@ impl<'a> Elaborator<'a> {
             } else {
                 (asks_rpn.clone(), rest.clone())
             };
-            // A "there is" the lemma asks can be given by an instance a line
-            // the step cites names; only then is the step passed.
-            let instanced = self
-                .parts(&asks_rpn)
-                .iter()
-                .any(|p| self.to_term(p).label() == Some("wrex"));
             // A hypothesis of the cited record, by the fact the checker
             // recorded as supplying it (`hypotheses_given`), at the values
             // the checker read: only an antecedent of that hypothesis's
@@ -1302,13 +1347,22 @@ impl<'a> Elaborator<'a> {
             };
             let mut under = if is_scope {
                 Built(pf!(self.b; where_, "id"))
+            } else if let (true, Some(entries)) = (by_entries, entries.as_mut()) {
+                let held = match &self.hypotheses_given {
+                    Some(given) => known.with(given),
+                    None => known.copy(),
+                };
+                let at = EntryAt {
+                    scope: &where_,
+                    held: &held,
+                    label,
+                    line,
+                };
+                Built(self.antecedent_by_entries(&asks, entries, at)?)
             } else if let Some(p) = recorded {
                 Built(p)
-            } else if instanced && step.is_some() {
-                let lines = self.lines.clone();
-                self.settle(&asks, &where_, &known, 3, step, Some(&lines))?
             } else {
-                self.settle(&asks, &where_, &known, 3, None, None)?
+                self.settle(&asks, &where_, &known, 3)?
             };
             // An antecedent the lemma's frame does not hold may be one an
             // inner assumption gives, as a case that a sum is 0 gives a lemma
@@ -1343,10 +1397,22 @@ impl<'a> Elaborator<'a> {
                 } else {
                     (asks_rpn.clone(), rest.clone())
                 };
-                under = self.settle(&asks, &where_, &known, 3, None, None)?;
+                under = self.settle(&asks, &where_, &known, 3)?;
             }
             let under = take!(under);
             proof = pf!(self.b; where_, x, y, under, proof, discharge(joins[i], first));
+        }
+        if let Some(entries) = entries.as_ref().filter(|e| e.listed) {
+            if entries.next != entries.asks.len() {
+                return Err(self.defect(
+                    line,
+                    format!(
+                        "{label} asks {} hypotheses, and the record's metamath-hypotheses lists {}",
+                        entries.next,
+                        entries.asks.len()
+                    ),
+                ));
+            }
         }
         if stood_under {
             // An antecedent that is the scope is supplied by standing under
@@ -1382,7 +1448,7 @@ impl<'a> Elaborator<'a> {
         let known = facts.copy();
         let said = self.rpn(&said);
         self.know(&known, said.clone(), proof.clone());
-        let settled = self.settle(goal, scope, &known, 3, None, None)?;
+        let settled = self.settle(goal, scope, &known, 3)?;
         if !settled.is_declined() {
             return Ok(settled);
         }
@@ -1420,7 +1486,7 @@ impl<'a> Elaborator<'a> {
             }
         }
         if want.label() != Some("wi") {
-            return self.settle(want, scope, facts, 3, None, None);
+            return self.settle(want, scope, facts, 3);
         }
         let (left, right) = (&kids[0], &kids[1]);
         let under = self.rpn(left);
@@ -1468,7 +1534,7 @@ impl<'a> Elaborator<'a> {
             );
         }
         if under == *scope {
-            return self.settle(right, scope, facts, 3, None, None);
+            return self.settle(right, scope, facts, 3);
         }
         if left.label() == Some("wa") && self.rpn(&left.children()[0]) == *scope {
             let extra = self.rpn(&left.children()[1]);
@@ -1499,9 +1565,9 @@ impl<'a> Elaborator<'a> {
             }
             // One level deeper than `settle`'s default: what is asked of an
             // index is asked through the range it runs over.
-            return self.settle(right, &under, &wider, 4, None, None);
+            return self.settle(right, &under, &wider, 4);
         }
-        self.settle(right, &under, &Facts::new(), 3, None, None)
+        self.settle(right, &under, &Facts::new(), 3)
     }
 
     /// What a lemma asks of each index, from a line saying it of all: that is
@@ -1540,8 +1606,7 @@ impl<'a> Elaborator<'a> {
                 continue;
             }
             let inside = t!(self.rpn(&index), self.rpn(&over), "wcel");
-            let Built(there) =
-                self.settle(&self.to_term(&inside), under, facts, 3, None, None)?
+            let Built(there) = self.settle(&self.to_term(&inside), under, facts, 3)?
             else {
                 continue;
             };

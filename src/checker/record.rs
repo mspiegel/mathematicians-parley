@@ -6,24 +6,27 @@
 //! The build is handed this rather than working it out again as it walks
 //! the proof, so the two cannot read one proof two ways.
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use indexmap::IndexMap;
 use rustc_hash::FxHashMap;
 
-use crate::citing::bounds::SaidBounds;
+use crate::citing::bounds::{PartBounds, SaidBounds};
 use crate::citing::finite::{FiniteSets, SaidFinite};
 use crate::citing::number_sets::Between;
 use crate::citing::things::ThingTypes;
 use crate::citing::{
     Concluded, Group, HypothesisAt, Implication, Introduced, SaidOnceFact, Want,
 };
-use crate::corpus::{Step, StepPlace, Theorem};
+use crate::corpus::{DefineLine, Step, StepPlace, Theorem};
 use crate::formula::node::ByShape;
 use crate::formula::page::Sentence;
 use crate::formula::symbol::Symbol;
 use crate::formula::{Node, Sorts};
 use crate::matching::{Binding, Definitions, Flip, Meeting, SubstitutionPlaces};
+pub use crate::methods::inequalities::{Added, Multiple, Weighed};
+pub use crate::methods::membership::{InDomain, Shown, ShownPart};
 use crate::methods::pairs::Coordinate;
 use crate::notations::{THERE_IS, THERE_IS_SOME};
 use crate::outcome::{Checked, Problem};
@@ -233,6 +236,10 @@ pub struct GroupFacts {
     /// of the domain and the codomain, as a theorem's are
     /// (`CheckedTheorem::function_systems`).
     pub function_systems: IndexMap<String, Between>,
+    /// What the parts of its sentences bound inside them, and its binders'
+    /// letters by their sets, read with its letters and `bounds`
+    /// (`CheckedTheorem::part_bounds`).
+    pub part_bounds: PartBounds,
 }
 
 /// A condition of a define by cases that a step citing it passes: `t = c`
@@ -244,6 +251,11 @@ pub struct PassedCondition {
     /// The fact that says so, where a line the step cites states it; None
     /// where it comes from a requires line or is not found in one.
     pub said_by: Option<FirstAt>,
+    /// How the line's part as the page writes it (the first tree) meets the
+    /// condition (the second), where `said_by` places one: `0 = b(k)` meets
+    /// `b(k) = 0` turned. None where the two meet only with the citation's
+    /// defines written out.
+    pub meeting: Option<Meeting>,
 }
 
 /// The case of a define by cases a step takes, as the checker read it.
@@ -321,6 +333,17 @@ pub struct CheckedTheorem {
     /// said-once walk reads letters by (`citing::reason`), so that a backend
     /// asking it of a term asks with the checker's letters.
     pub introduced: Vec<Introduced>,
+    /// Where each letter of `introduced` is put in its number system, by
+    /// the step's index (`library::introduced_places`): the line, and the
+    /// sentence and part of it, that last says the letter's membership, as
+    /// a citation of that line is placed. A letter of a `let` with no label
+    /// has no place.
+    pub introduced_at: Vec<IndexMap<String, FirstAt>>,
+    /// The letters in scope introduced as points, by the step's index
+    /// (`library::points_introduced`): `let A be a point`, or a line saying
+    /// A ∈ 𝔼². A point is in no number system the page writes; a backend
+    /// that encodes points as complex numbers reads them here.
+    pub points_at: Vec<BTreeSet<String>>,
     /// Each step's citation of an item, by the step's index; None for a step
     /// that cites none, or whose citation no group of the item reads, which
     /// the checker reports.
@@ -347,7 +370,7 @@ pub struct CheckedTheorem {
     /// claim, each of its parts joined by "and", in order
     /// (`citations::join_places`). A step with a part found in no one line,
     /// one said only with a define's name read out, is left out.
-    pub joined: IndexMap<usize, Vec<Vec<FirstAt>>>,
+    pub joined: IndexMap<usize, Vec<Vec<JoinedPart>>>,
     /// Of each `join` step in `joined`, each run of its claim's parts, a
     /// sentence or an "and" of several parts, that one line it cites states
     /// whole, by the line of its justification (`citations::join_wholes`):
@@ -358,6 +381,12 @@ pub struct CheckedTheorem {
     /// (`citations::join_claim_parts`): a phrase whose meaning is an "and",
     /// `a is odd`, is one part.
     pub joined_claim: IndexMap<usize, Vec<Node>>,
+    /// Of each `join` step in `joined_claim`, what each part says of its
+    /// own sets, a count it gives as a number at least 1 by the step's
+    /// letters and `bounds`, in the order `joined_claim` holds them
+    /// (`citing::finite::finite_sets_vouched`). Lean writes each part as a
+    /// line of its own, which vouches for what it counts.
+    pub joined_finite: IndexMap<usize, Vec<FiniteSets>>,
     /// What each `exhibit` step shows, by the line of its justification: for each
     /// sentence of its claim, the values of its "there is" and where each
     /// fact it says of them stands (`citations::exhibit_values`).
@@ -373,6 +402,10 @@ pub struct CheckedTheorem {
     /// a line of one sentence that says it otherwise, "there is a ∈ A" with
     /// no body, that sentence.
     pub obtained_from: IndexMap<usize, FirstAt>,
+    /// The "there is" each obtain step obtains from, read at the step's
+    /// values, by the line of its justification: "there is n ∈ ℤ with n·2 =
+    /// a". Its parts' places are `ObtainedPart::owed_at`.
+    pub obtained_existence: IndexMap<usize, Node>,
     /// How each instantiation's instance reaches its claim, a step's, a
     /// calculation row's or a requires line's, by the line of its
     /// justification
@@ -382,6 +415,10 @@ pub struct CheckedTheorem {
     /// each requires line reasoned from lines alone (`Restated`), by the
     /// line of its justification (`citations::restatements`).
     pub restated: IndexMap<usize, Restated>,
+    /// Of a `restate` step of several sentences, how the lines give each, in
+    /// order, by the line of its justification; None for a sentence no line
+    /// states (`citations::restated_sentences`).
+    pub restated_sentences: IndexMap<usize, Vec<Option<Restated>>>,
     /// How each calculation link citing a define, and each step whose reason
     /// is defines, meets the defines written out: its equation's two sides
     /// once each define's name is its value, a "for all"'s at its body; None
@@ -397,18 +434,6 @@ pub struct CheckedTheorem {
     /// (`formulas::define_sides`), by the step's line. A step that claims a
     /// function on a set is left out.
     pub define_sides: IndexMap<usize, DefineSide>,
-    /// Of each step citing a function a define lets on a domain, `H(x) for
-    /// x ∈ A ∪ B`, or substituting the define's equation at an argument,
-    /// what says the argument of each application it makes of the function is
-    /// in that domain, in the order the applications stand in the claim or
-    /// the equation. By the step's line (`citations::define_domains`).
-    pub define_domains: IndexMap<usize, Vec<AppliedDomain>>,
-    /// Of each step of a method or an item citing a function a define lets
-    /// on a domain, each application whose domain the step asks, with what
-    /// says the
-    /// argument is in it: q(a) of a transitivity from D1, a ∈ ℕ on the `let`
-    /// line. By the step's line (`citations::applied_domains`).
-    pub applied_domains: IndexMap<usize, Vec<AppliedDomain>>,
     /// Where in the line each calculation link cites the link stands, by
     /// the link's line (`formulas::link_places`). A link read off a chain,
     /// a = c of a = b = c, is placed at the chain's sentence with the pair it
@@ -463,10 +488,33 @@ pub struct CheckedTheorem {
     /// or a case closes it on, by the line of its justification
     /// (`formulas::contradictions`).
     pub contradicted: IndexMap<usize, Contradicted>,
+    /// What each `cases` step splits, by the line of its justification
+    /// (`formulas::cases_splits`).
+    pub cases_from: IndexMap<usize, CasesSplit>,
     /// How each step that ends a block, a part of one or the proof meets
     /// what it owes, by the line of its justification: one meeting for each
     /// part of its "and" in order (`formulas::ended_meetings`).
     pub ends_met: IndexMap<usize, Vec<Meeting>>,
+    /// How the step ending the proof meets the conclusion as the statement
+    /// means it, its defines written out as set.mm states it
+    /// (`sorts::statement_definitions`), by the line of its justification:
+    /// one meeting for each part of its "and", each define read out where
+    /// the two differ (`formulas::ended_written_out`). Only for a theorem
+    /// whose statement writes a define out. A backend that states the
+    /// conclusion with the defines' names reads `ends_met` instead.
+    pub ends_written_out: IndexMap<usize, Vec<Meeting>>,
+    /// How each `both directions` step's directions assume the claim's
+    /// sides: for each direction in order, its assumption as written (the
+    /// first tree) met with the side it starts from (the second). By the
+    /// step's line (`formulas::assumed_meetings`).
+    pub assumed_met: IndexMap<usize, Vec<Meeting>>,
+    /// How each opener that stands for part of its block's claim meets that
+    /// part, by the opener's line (`formulas::opener_meetings`): a `proof`
+    /// block's `assume` line, as the page writes it (the first tree), with
+    /// what the claim supposes there, and a case that says it is the claim
+    /// with the claim. A backend carries the one to the other as they met:
+    /// `0 ≠ b` assumed where the claim supposes `b ≠ 0` is met turned.
+    pub opener_met: IndexMap<usize, Meeting>,
     /// How each calculation's first and last terms meet the step's claim,
     /// by the line of its justification: permuted where a listed set's
     /// members stand in another order (`formulas::calculation_meetings`).
@@ -520,6 +568,60 @@ pub struct CheckedTheorem {
     /// divisions knowing each, `3n − 1` by the line saying `3n − 1 ≠ 0`
     /// and N! as a positive integer.
     pub divided_by: IndexMap<usize, Vec<NotZero>>,
+    /// How an `algebra` claim is made of the lines it cites, by the line
+    /// its reason is on, as `divided_by` keys them
+    /// (`formulas::combinations`): the backends write what is recorded,
+    /// and do not look for it.
+    pub combinations: IndexMap<usize, AlgebraMade>,
+    /// Each closed interval the page lets a letter range over, by a `let`,
+    /// an `obtain`, a "for all" or a "there is", with how its ends are
+    /// numbers (`intervals::interval_ends`), once for each interval. The
+    /// interval's shape puts its members in ℝ; a backend proving a member
+    /// real from the interval proves the ends as recorded here.
+    pub interval_ends: Vec<IntervalEnds>,
+    /// What each step, block and requires line may rest on
+    /// (`checker::rests`).
+    pub rests_on: RestsOn,
+    /// The defined names a reason is read with written out, by the line the
+    /// reason is on: a step's, a requires line's, a calculation's or a
+    /// substitution's row, or the reason under a define that says a kind
+    /// (`formulas::defines_read`). Each is a define the reason cites, or one
+    /// a theorem of the file it cites is stated over, that the claim, a line
+    /// it cites or a requires line above names, or that such a define's value
+    /// names, in the order the defines are written. A define is written in
+    /// terms of those above it, so a backend writing each out in turn from
+    /// the last leaves none. A function's name stands for each of its
+    /// applications, written out at its argument.
+    pub defines_read: IndexMap<usize, Vec<String>>,
+    /// For each reason, by the line it is on, each application of a
+    /// function a define in scope gives, in its claim and the lines it
+    /// cites, with what says the argument is in the define's domain
+    /// (`citations::domains_read`). A backend writing the define out at the
+    /// argument proves the membership so.
+    pub domains_read: IndexMap<usize, Vec<AppliedDomain>>,
+    /// The conclusion's applications of the defines in scope, which the last
+    /// step carried to the statement as set.mm writes it reads at each
+    /// argument, each placed from what the proof holds at its outermost
+    /// level, with the last step's reason line, where the carrying is built
+    /// (`citations::conclusion_domains`). None where the conclusion applies
+    /// none, or the proof has no last step.
+    pub conclusion_domains: Option<ConclusionDomains>,
+    /// For each reason, by its line, the function types it has in reach,
+    /// as the page writes them: those the `let` and `obtain` lines in scope
+    /// give, and those the lines it names write (`citations::function_types`).
+    /// A backend proving a function's value takes the function's type from
+    /// these.
+    pub function_types: IndexMap<usize, Vec<Node>>,
+    /// Of each step citing a define by recursion, the value it takes and
+    /// the index the step rule is taken at, with what says the index is in
+    /// the domain (`citations::recursion_steps`). By the step's line.
+    pub recursion_steps: IndexMap<usize, RecursionStep>,
+    /// Each step and requires line the checker reads at a member of its
+    /// claim's "for all" (`SYNTAX.md`, a step said of every member;
+    /// `citing::at_a_member`), by the line of its justification, with the
+    /// binder taken off. A backend proves the body at that letter and
+    /// generalises; one not here is proved whole.
+    pub at_member: IndexMap<usize, AtMember>,
     /// Each "for all" a line a step may cite says that the step reads at a
     /// block's letter, with that letter, by the step's index
     /// (`Known::letters_read_at`): 5.6's "for all a ∈ {2, …, p − 2}, f(a) ∈
@@ -529,11 +631,29 @@ pub struct CheckedTheorem {
     /// What the statement's hypotheses bound below, y − 3 ≥ 0 of `y ≥ 3`
     /// (`citing::bounds`), read with the letters the header lets.
     pub statement_bounds: SaidBounds,
+    /// What the hypotheses say without writing it: `A ≥ 0` of a real letter A
+    /// where one asserts an order √A is a side of, as only a real number is
+    /// ordered and √A is real only of an A at least 0
+    /// (`checker::bounds::roots_said`). None of a letter a hypothesis bounds.
+    /// Each is among the statement's bounds and every step's. A backend
+    /// whose real root is taken of every number states it.
+    pub statement_roots: Vec<Node>,
+    /// The labels of the header's defines of functions and recursions whose
+    /// names the statement does not write: not in a hypothesis, not in the
+    /// conclusion, and not in a define of the header the statement writes. A
+    /// backend that states a header's function opens these in the proof, as
+    /// a define below the conclusion is opened (`opened_in_proof`).
+    pub unstated_defines: BTreeSet<String>,
     /// What the lines in scope at each step bound below, by the step's
     /// index, read with the step's letters (`checker::bounds`). A backend
     /// writes a square root or a real power of a base at least 0 as a real
     /// one, as Metamath proves `√x ∈ ℝ` from `0 ≤ x`.
     pub bounds: Vec<SaidBounds>,
+    /// What each step's own lines bound below besides, by the step's index:
+    /// `bounds`, with what its requires lines and the facts its reason
+    /// reads bound (`checker::bounds::said_beside`), as `φ(p) = p − 1`
+    /// is written in ℕ where a requires line says p − 1 ∈ ℕ₀.
+    pub step_bounds: Vec<SaidBounds>,
     /// What any line of the theorem bounds below: the statement's
     /// hypotheses, the lines in scope at every step and every requires
     /// line, a step's or a naming `let`'s, together (`statement_bounds`,
@@ -542,12 +662,38 @@ pub struct CheckedTheorem {
     /// throughout, as the statement's own may come before the line that
     /// shows it.
     pub page_bounds: SaidBounds,
+    /// What the parts before a part of each formula of a step bound below,
+    /// by the step's index, by those parts (`citing::bounds::PartBounds`,
+    /// `checker::bounds::parts_bounded`): its claim and requires lines, read
+    /// with the step's letters and `bounds`. A backend that writes a later
+    /// part knowing the earlier reads it here.
+    pub part_bounds: Vec<PartBounds>,
+    /// Each formula of the page, and each assertion a `let` makes, with every
+    /// name a term define of the statement gives written out as the term it
+    /// names (`statement_definitions`), by the formula as the page writes
+    /// it; a formula it leaves as it is has no entry. Lean states the
+    /// statement so.
+    pub statement_written: IndexMap<ByShape, Node>,
+    /// `part_bounds` of the statement's formulas, its hypotheses, its
+    /// conclusion and its defines, read with the header's letters and
+    /// `statement_bounds`: x ≥ 0 of `x > 0` for the √x of "there is x ∈ ℝ
+    /// such that x > 0 and x² < √x".
+    pub statement_part_bounds: PartBounds,
     /// The sets the lines in scope at each step say are finite in words,
     /// `W is finite` or `B ⊆ A` of a finite A, as printed, each with why,
     /// by the step's index (`citing::finite::finite_sets_in_words`): a
     /// count of one is a natural number from there on, as of one
     /// `said_finite` holds.
     pub finite_at: Vec<FiniteSets>,
+    /// Each sentence of each step's claim, by the step's index and the
+    /// sentence's place in the claim, with the sets it is written with as
+    /// finite (`SentenceFinite`), a count at least 1 read by the step's
+    /// letters and `bounds`.
+    pub claim_finite: Vec<Vec<SentenceFinite>>,
+    /// Each requires line, by the page line it is on, with the sets the
+    /// step's requires lines above it make finite, "X is finite" of the set
+    /// this one counts (`Step::requires_above`).
+    pub requires_finite: IndexMap<usize, FiniteSets>,
     /// Of each "if P then Q" on the page, the sets P makes finite within Q,
     /// as `finite_sets` reads P: X of "if |X| = m then |𝒫X| = 2^m", by the
     /// whole sentence as a tree (`formulas::finite_under`). A backend that
@@ -592,27 +738,77 @@ pub struct ReadAt {
 }
 
 /// A part a reason's lines put in a number system, and how
-/// (`CheckedTheorem::held_by_lines`).
+/// (`CheckedTheorem::held_by_lines`): the derivation the one membership
+/// rule gives for a part the walk takes as it stands
+/// (`methods::membership::held_shown`), a stated line, a row of the
+/// closure or a cited equation, never `Shown::Walked` at its root.
 #[derive(Clone, Debug)]
 pub struct HeldByLines {
     pub term: Node,
     pub system: System,
-    pub by: LinesHold,
+    pub shown: Shown,
 }
 
-/// How a reason's lines put a part in a number system
-/// (`methods::membership::HeldHow`).
+/// The sets one sentence of a step's claim is written with as finite
+/// (`CheckedTheorem::claim_finite`), beside those the lines in scope make
+/// finite (`finite_at`).
+#[derive(Clone, Debug, Default)]
+pub struct SentenceFinite {
+    /// What the claim's other sentences make finite, W of "W is finite and
+    /// |W| ≥ k" at its second sentence (`citing::finite::finite_sets`).
+    pub by_others: FiniteSets,
+    /// What the sentence says of itself, a count it gives as a number at
+    /// least 1, which vouches for its own set; a count that may be 0 does
+    /// not (`citing::finite::finite_sets_vouched`).
+    pub by_itself: FiniteSets,
+}
+
+/// One thing on the page a step, a block or a requires line may rest on
+/// (`CheckedTheorem::rests_on`).
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Resting {
+    /// A line by the number or label the page cites it by: a step, a
+    /// hypothesis, a block's opener, or a define.
+    Named(String),
+    /// A requires line, by the page line it is on.
+    Requires(usize),
+    /// What the block of the step so numbered assumes.
+    Assumes(String),
+    /// A define the page imports without a label, by the name it gives,
+    /// which no line can cite.
+    Unlabelled(String),
+}
+
+/// What each step and requires line may rest on, by the page's rules
+/// (`checker::rests`, `ELABORATION.md` proof rules). A backend that builds
+/// a proof by a search of its own checks the proof against it.
+#[derive(Clone, Debug, Default)]
+pub struct RestsOn {
+    /// Each step alone, by the step's index: the lines its reason cites,
+    /// the line it contradicts, its requires lines, and the defines its
+    /// reason and its chain's reasons read with.
+    pub steps: Vec<BTreeSet<Resting>>,
+    /// Each step closing the block it opens, by the step's index: what the
+    /// step alone may rest on, and the block's own steps and their requires
+    /// lines, its openers, what it assumes, the defines inside it, the lines
+    /// a `join` or `restate` inside it cites, and the line a step closing on
+    /// a contradiction contradicts.
+    pub blocks: Vec<BTreeSet<Resting>>,
+    /// Each requires line, by the page line it is on: the lines its reason
+    /// cites, the defines it reads with, the requires lines above it, and
+    /// itself.
+    pub requires: IndexMap<usize, BTreeSet<Resting>>,
+}
+
+/// A closed interval a line lets a letter range over, its ends each in the
+/// system the interval asks, ℝ for [a, b], as the one membership rule
+/// shows it over no lines (`CheckedTheorem::interval_ends`).
 #[derive(Clone, Debug)]
-pub enum LinesHold {
-    /// A line states it, of a system inside the one recorded: `line` is
-    /// that sentence, as the check read it.
-    Stated { line: Node },
-    /// An equation a line says puts it beside `other`, a term in the
-    /// system (`Besides`).
-    Beside(Besides),
-    /// The closure table puts it there by its operation, x mod n in ℕ₀ of
-    /// x ∈ ℤ and n ∈ ℕ, its parts held as the walk reads them.
-    Closed,
+pub struct IntervalEnds {
+    /// The interval, without any points the line takes out of it.
+    pub interval: Node,
+    pub low: Shown,
+    pub high: Shown,
 }
 
 /// A part a reason divides by, and why it is not zero
@@ -623,19 +819,49 @@ pub struct NotZero {
     pub by: NonzeroBy,
 }
 
+/// The binder a step read at a member takes off its claim
+/// (`CheckedTheorem::at_member`): "for all k ∈ X" gives letter k over X, and
+/// "for all X ⊆ A" letter X over the parts of A.
+#[derive(Clone, Debug)]
+pub struct AtMember {
+    pub letter: String,
+    pub set: Node,
+    /// The letter runs over the parts of `set`, `X ⊆ A`, not its members.
+    pub part: bool,
+}
+
 /// Why a part a reason divides by is not zero.
 #[derive(Clone, Debug)]
 pub enum NonzeroBy {
     /// A line the reason rests on says so: `line` is what says it, as the
     /// check read it, `d ≠ 0` either way round or a sign, `0 < d`, `d > 0`,
     /// `d < 0` or `0 > d`; `from` is the sentence it is read from, `line`
-    /// itself or a fact implying it, `d ∈ ℕ` of `d > 0`.
-    Stated { line: Node, from: Node },
+    /// itself or a fact implying it, `d ∈ ℕ` of `d > 0`; `at` is where the
+    /// page writes `from`.
+    Stated {
+        line: Node,
+        from: Node,
+        at: StatedIn,
+    },
     /// Numerals alone, whose value is not zero.
     Numerals,
-    /// A positive integer by what the page says once: k, j·(j + 1), 2^n
-    /// and (k + 1)! where k, j and n are letters in ℕ.
-    Positive,
+    /// A positive integer: the one membership rule puts it in ℕ, as it
+    /// does k, j·(j + 1), 2^n and (k + 1)! where k, j and n are letters in
+    /// ℕ, and f(k) where f : ℕ → ℕ; `shown` is how.
+    Positive { shown: Shown },
+}
+
+/// Where the page writes a line a reason rests on (`NonzeroBy::Stated`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum StatedIn {
+    /// A line the reason cites, by the reference that names it.
+    Cited { line: String },
+    /// A requires line, the step's own or one above the requires line the
+    /// reason is of, by the page line it is on.
+    Requires { line: usize },
+    /// What a claim said of every member gives its member: x ∈ [a, b] of
+    /// "for all x ∈ [a, b], …".
+    Member,
 }
 
 /// A term a step puts where a notation asks a number system, and how the
@@ -649,18 +875,21 @@ pub struct PlaceShown {
 
 /// The case of `inspection` that decided a claim
 /// (`CheckedTheorem::inspected`, `methods::inspection::Case`).
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 pub enum Inspection {
     /// A line of "or"s saying what a term is, one equation for each element
-    /// of the set a cited membership puts it in: that membership's line, by
-    /// its reference, and whether the set is a range of integers.
-    OneOf { from: String, range: bool },
+    /// of the set a cited membership puts it in: where that membership
+    /// stands among the cited lines, and whether the set is a range of
+    /// integers.
+    OneOf { at: FirstAt, range: bool },
     /// Whether a number is prime.
     Prime,
     /// That nothing is in ∅.
     Empty,
-    /// A membership of a set listed in full, or its denial.
-    Member,
+    /// A membership of a set listed in full, or its denial. Of a pair said
+    /// not to be in it, `apart` says of each listed member, in the list's
+    /// order, the coordinate it differs from the pair at; empty otherwise.
+    Member { apart: Vec<Option<Coordinate>> },
     /// The size of a set listed in full.
     Size,
     /// The size of a set taken by a property from a set listed in full;
@@ -744,23 +973,45 @@ pub struct Besides {
 }
 
 impl Besides {
-    /// The record of `methods::membership`'s `Beside`.
-    pub fn of(b: &crate::methods::membership::Beside) -> Besides {
-        Besides {
-            equation: b.equation.clone(),
-            other: b.other.clone(),
-            facing: match b.term_left {
+    /// The equation a derivation holds a term by, where it holds the term
+    /// itself so (`Shown::as_held`), with how the other side is held: a
+    /// stated line, a whole number's row, another equation, or else as the
+    /// page says it once. None where the term is held otherwise.
+    pub fn of(shown: &Shown) -> Option<Besides> {
+        let Shown::Beside {
+            equation,
+            other,
+            term_left,
+            other_shown,
+        } = shown.as_held()
+        else {
+            return None;
+        };
+        let held = other_shown.as_held();
+        Some(Besides {
+            equation: equation.clone(),
+            other: other.clone(),
+            facing: match term_left {
                 true => Facing::Straight,
                 false => Facing::Turned,
             },
-            other_stated: b.other_stated.cloned(),
-            other_row: b.other_row.map(|(row, [left, right])| WholeRow {
-                op: row.op.to_string(),
-                left: left.clone(),
-                right: right.clone(),
-            }),
-            other_beside: b.other_beside.as_deref().map(|o| Box::new(Besides::of(o))),
-        }
+            other_stated: match held {
+                Shown::Stated { line } => Some(line.clone()),
+                _ => None,
+            },
+            other_row: match held {
+                Shown::Whole { op, parts } => match parts.as_slice() {
+                    [left, right] => Some(WholeRow {
+                        op: op.clone(),
+                        left: left.term.clone(),
+                        right: right.term.clone(),
+                    }),
+                    _ => None,
+                },
+                _ => None,
+            },
+            other_beside: Besides::of(held).map(Box::new),
+        })
     }
 }
 
@@ -789,22 +1040,18 @@ pub struct Cited {
     /// (`targets::clauses`). None for an obtain, which takes its group's
     /// "there is" whole.
     pub concluded: Vec<Concluded>,
-    /// Where the facts the citation's readings are taken from stand
-    /// (`Taken::firsts`), found as a hypothesis the citation needs is
-    /// (`supplied`): the cited line, or the sentence of it, a definition is
-    /// unfolded from; else a requires line, or the `let` line that says a
-    /// membership once. A fact nothing supplies has none.
-    pub firsts: Vec<SuppliedBy>,
-    /// How the line each of `firsts` names met the fact the citation
-    /// reads from it (`Known::alike_how`), one for each, as
-    /// `Supplied::meeting` records it for a hypothesis: the fact's parts in
-    /// another order, the sides turned, identity elements dropped. None
-    /// where no line writes it.
-    pub firsts_meetings: Vec<Option<Meeting>>,
+    /// What each reading of `concluded` is taken from, by the reading's
+    /// place there, an obtain's "there is" its one: each part of what the
+    /// reading asks first (`Taken::asks_first`), in order, with where it
+    /// stands. Empty for a reading as written, which asks nothing first.
+    pub firsts: Vec<Vec<First>>,
     /// What supplies each hypothesis of the group the citation takes, in
     /// the group's order: the fact the search took for it (`supplier`),
     /// and where that fact stands.
     pub supplied: Vec<Supplied>,
+    /// Each hypothesis of the item that names a thing of a kind, with the
+    /// line that introduces what stands for it (`citations::kinds_said`).
+    pub kinds: Vec<KindSaid>,
     /// Each item letter the binding gives a value, with the number system
     /// the item takes it in and its value's (`citations::item_letters`).
     pub item_letters: Vec<ItemLetter>,
@@ -824,6 +1071,13 @@ pub struct Cited {
     /// For each of `meetings`, the two trees it is a meeting of
     /// (`MetTrees`), which its places are counted in.
     pub met_trees: Vec<Option<MetTrees>>,
+    /// For each of `concluded`, what the item's sentence gives at the
+    /// citation's values, read the recorded way (`Concluded::way`), whole:
+    /// "0 − ε < x and x < 0 + ε" of abs-difference-lt at c := 0, δ := ε,
+    /// read forwards, whichever part of it met the claim. A backend writes a
+    /// citation's part from it (`citing::filled`). None where the item's
+    /// group has no such reading.
+    pub given: Vec<Option<Node>>,
     /// For each of `concluded`, where the claim's sentence is one part of
     /// what the sentence's part gives once read at the binding, a property
     /// applied taken as its body: which part of that "and", counted from 0
@@ -836,11 +1090,6 @@ pub struct Cited {
     /// the checker reads them (`Parts::seed`): what an obtain unfolds a
     /// definition at, where it claims no conclusion of the item.
     pub written: Binding,
-    /// The same pairs as the page writes them, with the defines the step
-    /// cites kept, `Y := A ∖ M(C)` where the checker reads C out
-    /// (`citations::pairs_as_written`), and what `written` gives a letter
-    /// they leave out.
-    pub pairs: Binding,
     /// For each of `concluded` read backwards, what the right side of its
     /// `↔` asks at the citation's values, its parts joined by "and" in
     /// order, and where each fact stands (`citations::unfolded`): `u ∈ X
@@ -868,18 +1117,6 @@ impl Cited {
         out
     }
 
-    /// The binding with what the citation's own pairs give each letter as
-    /// the page writes it (`pairs`), in place of the search's reading: Y of
-    /// `Y := A ∖ M(C)` as A ∖ M(C), the define C kept, which a backend
-    /// holding C by its name reads as written.
-    pub fn values_as_written(&self) -> Binding {
-        let mut out = self.binding.clone();
-        for (letter, value) in &self.pairs {
-            out.insert(*letter, value.clone());
-        }
-        out
-    }
-
     /// How the right side the `k`th concluded sentence reads backwards was
     /// shown (`unfolded`); None for a sentence read otherwise.
     pub fn unfolding(&self, k: usize) -> Option<Unfolding> {
@@ -888,7 +1125,7 @@ impl Cited {
             && parts.iter().any(|p| {
                 matches!(
                     p,
-                    Unfolded::Fact { fact, by: SuppliedBy::Line(_) }
+                    Unfolded::Fact { fact, by: SuppliedBy::Line(_), .. }
                         if matches!(fact.notation(), THERE_IS | THERE_IS_SOME)
                 )
             });
@@ -931,8 +1168,14 @@ pub enum Unfolding {
 /// (`Cited::unfolded`).
 #[derive(Clone, Debug)]
 pub enum Unfolded {
-    /// A fact, and what supplies it.
-    Fact { fact: Node, by: SuppliedBy },
+    /// A fact, what supplies it, and how the fact the supplier states met
+    /// it (`Supplied::meeting`): `|a(n)| < ε` on a line for `|a(n) − 0| <
+    /// ε`, the identity element dropped. None where no line writes it.
+    Fact {
+        fact: Node,
+        by: SuppliedBy,
+        meeting: Option<Box<Meeting>>,
+    },
     /// A "there is": the witness the citation gives its letter, that the
     /// witness is in the letter's domain, and the parts of its body at the
     /// witness.
@@ -992,6 +1235,22 @@ pub struct Contradicted {
     pub meeting: Meeting,
 }
 
+/// The line a `cases` step splits, the first it cites that is not a
+/// define, and how its cases' assumptions joined by "or" meet it
+/// (`formulas::cases_splits`): `cases, from H9` of H9 "H = C or H ≠ C".
+#[derive(Clone, Debug)]
+pub struct CasesSplit {
+    /// What of the line the cases split: its one sentence, its sentences
+    /// together, or its sentence read at a block's letter.
+    pub at: FirstAt,
+    /// How the cases' assumptions joined by "or", the first tree, meet it
+    /// (`Known::alike_how`): an equation or an order either way round.
+    pub meeting: Meeting,
+    /// Whether they meet the line only with the defines it cites written
+    /// out (`Said::cited`), and not as the page writes it.
+    pub read_out: bool,
+}
+
 /// Of a step and the line it contradicts, the one that says the other
 /// negated.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1023,11 +1282,26 @@ pub struct RowEnds {
     /// Where in the line the first row cites that row stands; None where
     /// the line's sentences say it only together.
     pub first: Option<FirstAt>,
+    /// How that fact of the line, the first tree, meets the first row
+    /// (`Known::alike_how`); None where the two meet only as `Known::alike`
+    /// reads them, or no line's fact is found.
+    pub first_met: Option<Meeting>,
     /// How the last row meets the claim (`Known::alike_how`).
     pub last: Meeting,
     /// Whether the last row writes the claim in its other form
     /// (`rules::OTHER_FORMS`) and meets the claim only so.
     pub last_other_form: bool,
+}
+
+/// A part of an "and" no one line says (`SuppliedBy::Parts`).
+#[derive(Clone, Debug)]
+pub struct SuppliedPart {
+    /// The part, at the citation's values.
+    pub fact: Node,
+    pub by: SuppliedBy,
+    /// How the part, the first tree, meets the fact the line writes for it
+    /// (`Known::alike_how`). None where no line writes it.
+    pub meeting: Option<Meeting>,
 }
 
 /// A line a citation names that states a fact its reading is taken from.
@@ -1045,6 +1319,11 @@ pub struct FirstAt {
     /// counted from 0 left to right with every conjunction taken apart
     /// (`citing::conjuncts`).
     pub part: Option<usize>,
+    /// Whether the fact is that part, a "for all", read at a block's letter:
+    /// p(x) = … of "q is a polynomial and (for all x ∈ ℂ, p(x) = …)" at the
+    /// block's x. The letter is the one the line is read at
+    /// (`CheckedTheorem::read_at`).
+    pub at_letter: bool,
     /// The fact as the page writes it, with its defines kept: what a
     /// backend that names the line's sentences its own way finds it by.
     pub written: Node,
@@ -1052,11 +1331,25 @@ pub struct FirstAt {
     /// the sentence or part named above says what implies it, `k ∈ {1, …,
     /// n}` of `k ≤ n`.
     pub implied: Option<Implication>,
+    /// Of an implied fact, what the line writes that implies it, `q ∈ ℕ` of
+    /// `q > 0`: a backend finds the part by it.
+    pub implying: Option<Box<Node>>,
     /// Where the fact is the equation between two terms of a chain the
     /// sentence writes, x = w of x = y = z = w, which two: a backend proves
     /// it by joining the chain's links between them.
     pub pair: Option<ChainTerms>,
 }
+
+/// The name the record gives a requires line, by the page line it is on,
+/// where a place names it (`FirstAt::line`): the page cites no requires
+/// line, so it has no number or label of its own. Each backend keeps a
+/// step's requires lines under this name.
+pub fn requires_label(line: usize) -> String {
+    format!("{REQUIRES_PREFIX}{line}")
+}
+
+/// What every requires line's name (`requires_label`) opens with.
+pub const REQUIRES_PREFIX: &str = "requires@";
 
 /// Two terms of a chain of equations, by their places among its terms from
 /// 0, the first before the second (`FirstAt::pair`).
@@ -1077,44 +1370,150 @@ pub struct BodyPart {
     pub of: usize,
 }
 
-/// An application of a function a define lets on a domain, in a step of a
-/// method citing the define, and what says its argument is in the domain
-/// (`CheckedTheorem::applied_domains`).
+/// An application of a function a define lets on a domain, or of a map the
+/// page writes, in a reason, and what says its argument is in the domain
+/// (`CheckedTheorem::domains_read`).
 #[derive(Clone, Debug)]
 pub struct AppliedDomain {
-    /// The define's label, D1.
-    pub label: String,
+    /// What is applied: a define's function, or a map.
+    pub applies: Applies,
     /// The argument, a of q(a).
     pub arg: Node,
     pub said: DomainSaid,
+    /// Each letter of the argument a binder of the reason's claim gives,
+    /// with the set it runs over: j of `for all j ∈ ℕ₀, s(n + j) ≤ …`,
+    /// over ℕ₀. What `said` derives takes the letter there; a backend binds
+    /// it to whatever letter it gave the binder.
+    pub binders: Vec<BinderLetter>,
+}
+
+/// The conclusion's applications (`CheckedTheorem::conclusion_domains`):
+/// the last step's reason line, and an entry for each.
+#[derive(Clone, Debug)]
+pub struct ConclusionDomains {
+    pub line: usize,
+    pub entries: Vec<AppliedDomain>,
+}
+
+/// What an application in `domains_read` applies.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Applies {
+    /// The function a define lets, by the define's label, D1.
+    Define(String),
+    /// A map the page writes, `(n ∈ ℕ ↦ s(n))`, or one a define names, read
+    /// as written there.
+    Map,
+}
+
+impl AppliedDomain {
+    /// The label of the define whose function this applies; None for a map.
+    pub fn define(&self) -> Option<&str> {
+        match &self.applies {
+            Applies::Define(label) => Some(label),
+            Applies::Map => None,
+        }
+    }
+}
+
+/// A letter a binder gives, and the set it runs over
+/// (`AppliedDomain::binders`).
+#[derive(Clone, Debug)]
+pub struct BinderLetter {
+    pub letter: String,
+    pub set: Node,
+}
+
+/// The value a step citing a define by recursion takes
+/// (`CheckedTheorem::recursion_steps`): F(n + 1) by the step rule at n.
+#[derive(Clone, Debug)]
+pub struct RecursionStep {
+    /// The sequence, F.
+    pub name: String,
+    /// Its argument as the claim writes it, n + 1.
+    pub arg: Node,
+    /// The index the step rule is taken at, n, as an application of the
+    /// rule at it whose argument is in the domain; None at 0, where the
+    /// start gives the value.
+    pub index: Option<AppliedDomain>,
 }
 
 /// What says a define's argument is in the define's domain
-/// (`CheckedTheorem::define_domains`).
+/// (`CheckedTheorem::domains_read`).
 #[derive(Clone, Debug)]
 pub enum DomainSaid {
-    /// A line says it: one the step cites, or else the `let` line that
-    /// introduces the argument.
+    /// A line the step cites says it.
     Line(FirstAt),
+    /// The `let` line introducing the argument, a letter, says it: said
+    /// once, which a step rests on without citing the line.
+    Introduced(FirstAt),
+    /// A line the step cites, or the `let` introducing the argument, says
+    /// it is in the domain with points taken out, `x ∈ V ∖ {v(0)}` over a
+    /// define on V: a member of S ∖ C is a member of S.
+    TakenFrom(FirstAt),
     /// The claim is said of every member of a set inside the domain, and the
     /// argument is the member: `for all j ∈ {1, …, m}` over a define on ℕ.
-    Member,
+    /// `set` is the set the claim's binder runs over, {1, …, m}.
+    Member { set: Node },
     /// The argument is the index of a sum in the claim, and the range the
     /// sum runs over lies inside the domain: k of Σ(k = 1 to n) t(k) over a
-    /// define on ℕ.
-    SumRange,
+    /// define on ℕ. `range` is that range, {1, …, n}.
+    SumRange { range: Node },
     /// The argument is the index of a sequence's limit in a line the step
     /// cites, which runs over ℕ, and the domain holds ℕ: n of `S(n) → K as
     /// n → ∞` over a define on ℕ.
     LimitIndex,
+    /// The domain is a number system, and the one membership rule puts the
+    /// argument in it, as `shown` derives (`methods::membership::shown`):
+    /// n of F(n) over a define on ℕ₀ where n ∈ ℕ.
+    Shown { system: System, shown: Shown },
+    /// The domain is a number system, and the one membership rule puts the
+    /// argument in it once the defines the step's citation reads are written
+    /// out of it, `read` (`methods::membership::shown`): s(D(f(n), n)) over
+    /// a define of s on ℤ, read as (D(f(n), n) + 1) mod 10, where a cited
+    /// line says D(f(n), n) ∈ ℤ.
+    ShownReadOut {
+        system: System,
+        shown: Shown,
+        read: Node,
+        /// Each line the derivation names, with where the step supplies it
+        /// as it supplies a cited item's hypothesis (`Suppliers::by`): the
+        /// D(f(n), n) ∈ ℤ the derivation states is line 1's "for all" read
+        /// at the step's n.
+        stated: Vec<StatedSupply>,
+    },
+    /// Where the step supplies it as a cited item's hypothesis is supplied
+    /// (`citations::Suppliers::by`): a cited "for all n ∈ ℕ, D(f(n), n) ∈
+    /// ℤ" read at the step's n, of s(D(f(n), n)) over a define on ℤ.
+    Supplied(SuppliedBy),
+}
+
+/// A line a membership's derivation names, and where the step supplies it
+/// (`DomainSaid::ShownReadOut`).
+#[derive(Clone, Debug)]
+pub struct StatedSupply {
+    /// The line's fact as the derivation names it.
+    pub fact: Node,
+    pub by: SuppliedBy,
 }
 
 impl FirstAt {
+    /// What the line itself writes: what implies the fact, or the fact.
+    pub fn line_writes(&self) -> &Node {
+        self.implying.as_deref().unwrap_or(&self.written)
+    }
+
+    /// The place with `out` applied to what the line writes.
+    pub fn write_out(&mut self, out: &impl Fn(&Node) -> Node) {
+        self.written = out(&self.written);
+        self.implying = self.implying.as_deref().map(|n| Box::new(out(n)));
+    }
+
     /// Whether the two name one place: the line, sentence and part.
     pub fn same_place(&self, other: &FirstAt) -> bool {
         self.line == other.line
             && self.sentence == other.sentence
             && self.part == other.part
+            && self.at_letter == other.at_letter
     }
 }
 
@@ -1134,8 +1533,19 @@ pub struct ObtainedPart {
     /// for the one the "there is" binds: what a backend finds among the
     /// body's parts.
     pub owed_written: Node,
-    /// How the two meet (`Known::alike_how`).
+    /// How the two meet (`Known::alike_how`), the claim's part the first
+    /// tree: its places count from that part.
     pub meeting: Meeting,
+    /// Where the claim's part stands in its sentence, the side of each "and"
+    /// taken to it (`citing::part_at`): a place of `meeting` in the part is
+    /// `part_at` and that place in the sentence. None for a link of a
+    /// chain of equations, which has no place of its own.
+    pub part_at: Option<Vec<usize>>,
+    /// Where the "there is"'s part stands in it (`obtained_existence`), down
+    /// each "there is" to its body and the side of each "and" taken there:
+    /// a place of `meeting` is `owed_at` and that place in the "there is".
+    /// None for a link of a chain of equations.
+    pub owed_at: Option<Vec<usize>>,
 }
 
 /// A `transitivity` step's chain (`CheckedTheorem::links`): its links in
@@ -1216,6 +1626,77 @@ pub struct OrderPart {
     /// Where the part is a disequality a `weakening` row or manipulation
     /// makes of an order, which way the order runs.
     pub weakened: Option<Weakened>,
+    /// How the facts it rests on and the part denied contradict, each with
+    /// its multiple, the part denied taken once: the combination the checker
+    /// decided a plain step by, each fact at 1 or, an equation turned, −1. A
+    /// disequality taken both ways has a combination for each reading. None
+    /// for a part that restates a disequality, and for rows or a
+    /// manipulation, each row of which names how it is made.
+    pub combination: Option<Weighed<OrderFact>>,
+}
+
+/// How an `algebra` claim is made of the lines it cites
+/// (`CheckedTheorem::combinations`, `methods::algebra::Made`).
+#[derive(Clone, Debug)]
+pub enum AlgebraMade {
+    /// An equation, the sum of cited equations.
+    Sum(Combination),
+    /// A disequality, a cited one rescaled.
+    Rescaled(Rescaled),
+    /// A relation between two pairs, by coordinate: each coordinate's
+    /// equation, or the disequality at the coordinate the pairs are apart
+    /// at (`CheckedTheorem::pairs_apart`).
+    Pairs(Vec<(Coordinate, AlgebraMade)>),
+}
+
+/// A disequality that is a cited one rescaled (`AlgebraMade::Rescaled`).
+#[derive(Clone, Debug)]
+pub struct Rescaled {
+    /// Where the cited disequality stands.
+    pub fact: OrderFact,
+    /// The number the cited disequality's polynomial is multiplied by to be
+    /// the claim's (`methods::algebra::rescales`), as a term of the page's.
+    pub by: Node,
+    /// The cited disequality's equation as the claim's equation times a
+    /// number: what a backend writes that supposes the claim's equation and
+    /// reaches the cited one's, which the cited line denies.
+    pub back: Scaled,
+}
+
+/// One equation as another times a multiplier (`Rescaled::back`): the
+/// reading of the one made (`methods::algebra::readings`), and the
+/// multiplier as a term of the page's.
+#[derive(Clone, Debug)]
+pub struct Scaled {
+    pub reading: usize,
+    pub multiplier: Node,
+}
+
+/// How an `algebra` equation is made of the equations it cites
+/// (`AlgebraMade::Sum`, `methods::algebra::Sum`): one reading
+/// of the claim, with the divisors it writes divided out or not, is the sum
+/// of each cited equation, read with the most divided out, times its
+/// multiplier.
+#[derive(Clone, Debug)]
+pub struct Combination {
+    /// The reading of the claim, by its place among
+    /// `methods::algebra::readings` of it.
+    pub reading: usize,
+    /// Whether the step reads its sums as linear
+    /// (`field::says_something_linear`).
+    pub linear: bool,
+    /// Each equation the sum takes, in the order the step cites them.
+    pub terms: Vec<Combined>,
+}
+
+/// One equation of a combination (`Combination`).
+#[derive(Clone, Debug)]
+pub struct Combined {
+    /// Where the equation stands.
+    pub fact: OrderFact,
+    /// What it is multiplied by, as a term of the page's: a number, or a
+    /// polynomial in terms the step writes.
+    pub multiplier: Node,
 }
 
 /// A disequality a fact says (`OrderPart::restates`).
@@ -1252,12 +1733,6 @@ pub enum OrderFact {
         implied: Implication,
         written: Node,
     },
-    /// One of the step's own requires lines above the one the fact is
-    /// for, by its place among them, counted from 0, or what it implies.
-    Requires {
-        line: usize,
-        implied: Option<Implication>,
-    },
     /// What the member a claim said of every member is read at implies,
     /// `i ≥ 1` of `i ∈ ℕ`: the rule, and the fact as the page writes it.
     Member { implied: Implication, written: Node },
@@ -1275,6 +1750,20 @@ pub struct JoinedWhole {
     pub count: usize,
     /// Where the line states the run.
     pub at: FirstAt,
+    /// How the line met the run (`JoinedPart::meeting`).
+    pub meeting: Option<Meeting>,
+}
+
+/// One part of a `join` step's claim and where it stands
+/// (`CheckedTheorem::joined`).
+#[derive(Clone, Debug)]
+pub struct JoinedPart {
+    pub at: FirstAt,
+    /// How the line met the part as the page writes it (`Known::alike_how`),
+    /// a define the step cites read out where the two differ
+    /// (`Meeting::unfolded`), as `Supplied::meeting` records it for a
+    /// hypothesis.
+    pub meeting: Option<Meeting>,
 }
 
 /// How an `antisymmetry` step's two lines make its equation
@@ -1298,10 +1787,28 @@ pub struct Instantiated {
     pub conditions: Vec<Condition>,
     /// How what is left meets the claim (`Known::alike_how`).
     pub meeting: Meeting,
+    /// The two trees `meeting` is of: what is left of the instance, the
+    /// first, and the claim, the second.
+    pub met_trees: MetTrees,
     /// Each value the step puts in a domain, in the order the line binds
     /// their letters, with where its membership of the domain stands
     /// (`citations::value_guards`).
     pub guards: Vec<Guard>,
+    /// The letter of the line the values leave open that the step reads at
+    /// its claim's own letter (`citations::open_at_claim`): k of "for all N,
+    /// for all k ∈ {1, …, N}, P" at N := n, in a claim "for all k ∈ {1, …,
+    /// n}". Such a step is read at a member (`CheckedTheorem::at_member`).
+    pub at_claim: Option<AtClaim>,
+}
+
+/// A letter an instantiation leaves open, read at the claim's own
+/// (`Instantiated::at_claim`).
+#[derive(Clone, Debug)]
+pub struct AtClaim {
+    /// The letter of the line, as the page writes it, as a guard names it.
+    pub letter: String,
+    /// The letter of the claim's "for all", which the step gives it.
+    pub claim: Node,
 }
 
 /// A condition of an instance an instantiation takes off: `for all s ∈ S,
@@ -1312,6 +1819,8 @@ pub struct Condition {
     /// The condition at the values, as compared, defined names written out.
     pub read: Node,
     pub by: SuppliedBy,
+    /// How the fact the line writes met the condition (`Supplied::meeting`).
+    pub meeting: Option<Meeting>,
 }
 
 /// A value an instantiation puts in a domain: `f(a) ∈ {2, …, p − 2}` of
@@ -1425,6 +1934,44 @@ pub struct Exhibit {
     pub shown: Vec<Supplied>,
 }
 
+/// One part of what a reading of a cited item asks first, the definition's
+/// side it is unfolded from (`Cited::firsts`): where it stands, found as a
+/// hypothesis the citation needs is (`Cited::supplied`), the cited line,
+/// the sentence of it, a requires line or the `let` line that says a
+/// membership once, or `Unstated` where nothing does, a part the
+/// citation's values make true.
+#[derive(Clone, Debug)]
+pub struct First {
+    /// The part as the item writes it, at the citation's values: the tree
+    /// `meeting` counts its first places in.
+    pub asked: Node,
+    pub by: SuppliedBy,
+    /// How the line met the part at the citation's values
+    /// (`Known::alike_how`), as `Supplied::meeting` records it for a
+    /// hypothesis: the part's own parts in another order, the sides turned,
+    /// identity elements dropped. None where no line writes it.
+    pub meeting: Option<Meeting>,
+    /// The two trees `meeting` is a meeting of, as `Supplied::met_trees`
+    /// records them. None where `meeting` is.
+    pub met_trees: Option<MetTrees>,
+}
+
+/// A hypothesis of a cited item that names a thing of a kind the page never
+/// states of it, `let A be a set`, `let G be a group with …`
+/// (`Library::kind_lines`; `Cited::kinds`), and where the citing proof
+/// says what stands for it is one.
+#[derive(Clone, Debug)]
+pub struct KindSaid {
+    pub at: HypothesisAt,
+    /// The item's letter for the thing.
+    pub letter: String,
+    /// The line in scope that introduces the citation's value for the
+    /// letter, by its label: a `let` of the header or of a block around the
+    /// step, or an `obtain` above it. None where the value is no letter so
+    /// introduced, ℝ or sup S, whose kind its own shape gives.
+    pub line: Option<String>,
+}
+
 /// What supplies one hypothesis of a cited item (`Cited::supplied`).
 #[derive(Clone, Debug)]
 pub struct Supplied {
@@ -1441,10 +1988,50 @@ pub struct Supplied {
     /// elements dropped, the two sides turned. None where no line writes
     /// it.
     pub meeting: Option<Meeting>,
+    /// The two trees `meeting` is a meeting of: the hypothesis at the
+    /// citation's values (`MetTrees::item`) and the line's fact as it was
+    /// compared (`MetTrees::claim`), which its places are counted in. None
+    /// where `meeting` is.
+    pub met_trees: Option<MetTrees>,
     /// Where the line says a "for all" over a set the hypothesis asks of a
     /// set inside it (`SYNTAX.md`; `citing::supply::narrowed`): "for all k ∈
     /// ℕ" for "for all k ∈ {1, …, n}". None where the two are over one set.
     pub narrowed: Option<Narrowed>,
+    /// Of a "there is" no line states whole, each letter it binds, outermost
+    /// first, with the value the search gave it (`Cited::bound`) and where
+    /// that value's membership of the letter's domain stands: `by` then
+    /// says where the body stands at those values, a line that states it
+    /// (`citations::witnessed_at`) or none, where the body says what goes
+    /// without saying. Empty where a line states the "there is" whole, and
+    /// for any other hypothesis.
+    pub witnesses: Vec<WitnessIn>,
+}
+
+/// A value a "there is" hypothesis is supplied at
+/// (`Supplied::witnesses`): k′ := m·(2m + 1) of "there is k′ ∈ ℤ with
+/// 3·k·(k + 1) = 6·k′", with where m·(2m + 1) ∈ ℤ stands.
+#[derive(Clone, Debug)]
+pub struct WitnessIn {
+    /// The item's letter.
+    pub letter: String,
+    pub value: Node,
+    /// The value's membership of the letter's domain at the citation's
+    /// values, in the standard order.
+    pub said: Node,
+    /// Where that membership stands.
+    pub member: SuppliedBy,
+}
+
+/// A part a said-once walk takes from a line (`OnceReason::Stated`) and
+/// where it stands (`SaidOnceFact::stated`): a(n) in ℝ of `a(n) + 1 ∈ ℝ`,
+/// through the type line `a : ℕ → ℝ` and n's `let`.
+#[derive(Clone, Debug)]
+pub struct StatedAt {
+    pub term: Node,
+    pub system: System,
+    /// Where the part's membership stands, found as a hypothesis's is
+    /// (`Suppliers::placed`), never by the walk itself.
+    pub by: SuppliedBy,
 }
 
 /// A "for all" a line says over one set and a hypothesis asks over a set
@@ -1503,6 +2090,16 @@ impl Restated {
         }
     }
 
+    /// How the line met the claim, where the record says.
+    pub fn meeting(&self) -> Option<&Meeting> {
+        match self {
+            Restated::Stated { meeting, .. } | Restated::UnderClaim { meeting, .. } => {
+                meeting.as_ref()
+            }
+            Restated::Narrowed { .. } | Restated::Lines(_) => None,
+        }
+    }
+
     /// `at`, to rewrite.
     pub fn at_mut(&mut self) -> Option<&mut FirstAt> {
         match self {
@@ -1519,13 +2116,6 @@ impl Restated {
 pub enum SuppliedBy {
     /// A line the citation names, a sentence of it, or a part of one.
     Line(FirstAt),
-    /// One of the step's own `requires` lines.
-    Requires {
-        /// The line, by its place among the step's, counted from 0.
-        line: usize,
-        /// Where the line does not write the fact but implies it, the rule.
-        implied: Option<Implication>,
-    },
     /// A `let` line in scope the step does not name: a membership said once
     /// where the letter is let, or what that membership implies.
     SaidOnce(FirstAt),
@@ -1552,9 +2142,83 @@ pub enum SuppliedBy {
     Identity(Meeting),
     /// No one line: an "and" no one line says, each part placed as a fact
     /// is, in the order the "and" joins them (`citing::conjuncts`).
-    Parts(Vec<SuppliedBy>),
+    Parts(Vec<SuppliedPart>),
+    /// No line: a function's type where the citation's values give the
+    /// function as a rule, `t : {1, …, n + 1} → ℝ` of b ↦ 1/2^(b!), with
+    /// why the rule's term is in the codomain at its letter (`Pointwise`).
+    /// Metamath reads it; Lean's types carry the fact.
+    Pointwise(Pointwise),
+    /// A page function's type cited on a part of the domain the page
+    /// declares it on, `B : {1, …, p} → ℝ` of the page's `B : ℕ → ℝ`: the
+    /// declared type, where it stands, and the domain narrowed. Metamath
+    /// reads it; Lean proves the guard over the whole type.
+    OnAPart {
+        /// The type as the page declares it, `B : ℕ → ℝ`.
+        declared: Node,
+        /// Where the declared type stands.
+        typed: Box<SuppliedBy>,
+        /// The declared domain and the part the citation asks, by the row
+        /// of `rules::RANGE_WITHIN` or `WITHIN` that puts the one inside
+        /// the other.
+        narrowed: Narrowed,
+    },
+    /// A defined function's type the citation asks on a set, or a rule's
+    /// type, said of its values there by a line, `for all i ∈ {1, …,
+    /// m + 1}, q(i) ∈ ℝ` of `q : {1, …, m + 1} → ℝ` (`citations::
+    /// values_said`), or `for all k ∈ {1, …, n}, 1/k ∈ ℝ` of `(k ↦ 1/k) :
+    /// {1, …, n} → ℝ`: the line's fact and where it stands. Metamath reads
+    /// it; Lean proves the guard over the whole type.
+    DefinedValues {
+        /// The "for all" the line says.
+        values: Node,
+        /// Where it stands.
+        by: Box<SuppliedBy>,
+        /// The domain the citation asks, where the line's set is it only
+        /// with identity elements dropped (`Meeting::identities`): {0, …,
+        /// 0 + 1} for a line over {0, …, 1}, which a backend carries the
+        /// line to by its identity laws. None where the line's set is
+        /// written as the domain, or is a number system holding it.
+        over: Option<Node>,
+    },
     /// No line: a fact the citation's values make true.
     Unstated,
+}
+
+/// Why a rule's term lies in the codomain a function's type asks, at every
+/// point of its domain (`SuppliedBy::Pointwise`): the letter put in the
+/// domain's system, and its range where the domain is one, or in the
+/// system a line the step names says a set that is no range lies inside
+/// (`within`), by the one membership rule (`methods::membership::shown`).
+#[derive(Clone, Debug)]
+pub struct Pointwise {
+    /// The rule's letter, b of b ↦ 1/2^(b!).
+    pub letter: String,
+    /// The rule's term at the letter, 1/2^(b!).
+    pub term: Node,
+    /// The domain the letter ranges over, {1, …, n + 1}.
+    pub domain: Node,
+    /// The number system the codomain names, which the term is shown in.
+    pub system: System,
+    /// How the term is shown there.
+    pub shown: Shown,
+    /// Over a domain that is neither a range nor a number system, the line
+    /// putting it inside the system the letter is in, `U ⊆ ℤ`. None over a
+    /// range or a number system, or where no line the step names does, and
+    /// the letter is in no system.
+    pub within: Option<SubsetLine>,
+}
+
+/// A line the step names saying a rule's domain lies inside a number
+/// system, `U ⊆ ℤ`, or `U ∈ 𝒫ℤ` as `let U ⊆ ℤ` is read, which puts the
+/// rule's letter in that system (`Pointwise::within`).
+#[derive(Clone, Debug)]
+pub struct SubsetLine {
+    /// The system the set lies inside, ℤ.
+    pub system: System,
+    /// The line's fact as the step reads it.
+    pub line: Node,
+    /// Where the line stands.
+    pub by: Box<SuppliedBy>,
 }
 
 /// Whether `step` owns a block: it opens one with a line above its steps,
@@ -1621,6 +2285,14 @@ impl CheckedTheorem {
                         || s.just.rows.iter().any(|(_, no)| *no == step.line)
                 })
             })
+    }
+
+    /// Whether `define`, a define of `thm`, is one the proof opens and the
+    /// statement does not write: one below the conclusion, or a function of
+    /// the header's the statement says nothing of (`unstated_defines`).
+    pub fn opened_in_proof(&self, thm: &Theorem, define: &DefineLine) -> bool {
+        define.line > thm.conclusion_line
+            || self.unstated_defines.contains(&define.label)
     }
 
     /// The block the step at `owner` opens, where it opens one.

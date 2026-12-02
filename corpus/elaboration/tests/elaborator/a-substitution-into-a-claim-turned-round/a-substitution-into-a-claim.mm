@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.elaborator.a-substitution-into-a-claim-turned-round.a-substitution-into-a-claim $p |- ( ( A : NN0 --> NN /\ ( A ` 0 ) = 1 ) -> ( 0 + ( A ` 0 ) ) = ( 0 + 1 ) ) $=
-    ( cn0 cn wf cc0 cfv c1 wceq wa caddc co simpr eqcomd cc wcel ax-1cn a1i addlid syl 1nn eleq1d mpbid nncn eqeq12d ) BCADZEAFZGHZIZEGJKZEUFJKZUHGUFHUIUJHUHUFGUEUGLZMZUHGUIUFUJUHUIGUHGNOZUIGHUMUHPQGRSMUHUJUFUHUFNOZUJUFHUHUFCOZUNUHGCOZUOUPUHTQUHGUFCULUAUBUFUCSUFRSMUDUBM $.
+    ( cn0 cn wf cc0 cfv c1 wceq wa caddc co simpr eqcomd cc wcel ax-1cn a1i addlid syl eqeltrd eqeq12d mpbid ) BCADZEAFZGHZIZEGJKZEUDJKZUFGUDHUGUHHUFUDGUCUELZMUFGUGUDUHUFUGGUFGNOZUGGHUJUFPQZGRSMUFUHUDUFUDNOUHUDHUFUDGNUIUKTUDRSMUAUBM $.
 $}

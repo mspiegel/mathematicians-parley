@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.notations.powers.a-real-power-of-a-real-power $p |- ( ( ( ( A e. RR /\ 0 < A ) /\ B e. RR ) /\ C e. RR ) -> ( A ^c ( B x. C ) ) = ( ( A ^c B ) ^c C ) ) $=
-    ( cr wcel cc0 clt wbr wa crp cc w3a cmul co ccxp wceq simpl id syl simpr jca elrp sylibr recn 3jca cxpmul ) ADEZFAGHZIZBDEZIZCDEZIZAJEZUJCKEZLABCMNONABONCONPUMUNUJUOUMUIUNUMUGUHUMUKUGUKULQZUKUIUGUIUJQZUIUGUGUGUHQUGRSSSUMUKUHUPUKUIUHUQUGUHTSSUAAUBUCUMUKUJUPUIUJTSUMULUOUKULTCUDSUEABCUFS $.
+    ( cr wcel cc0 clt wbr wa crp cc w3a cmul co ccxp wceq simpl id syl simpr jca wb elrp a1i mpbird recn 3jca cxpmul ) ADEZFAGHZIZBDEZIZCDEZIZAJEZULCKEZLABCMNONABONCONPUOUPULUQUOUPUKUOUIUJUOUMUIUMUNQZUMUKUIUKULQZUKUIUIUIUJQUIRSSSUOUMUJURUMUKUJUSUIUJTSSUAUPUKUBUOAUCUDUEUOUMULURUKULTSUOUNUQUMUNTCUFSUGABCUHS $.
 $}

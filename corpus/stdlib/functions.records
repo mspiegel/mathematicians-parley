@@ -39,6 +39,7 @@ mundane theorem added-elements-are-new
   assume for all s ∈ Y, s ∪ {a} ∉ Z                                   (H3)
   then        for all u ∈ {s ∪ {a} : s ∈ Y}, u ∉ Z
   metamath-proof ralrnmpt
+  metamath-hypotheses none, none, none, H3
   metamath-reads left side
   note        Running over the sets with a added is running over the sets and
               adding a, which `ralrnmpt` says of the range of any map written
@@ -64,11 +65,12 @@ mundane theorem image-of-injection
   let a be an element                                                 (H2)
   assume for all S, T ∈ Y, if S ∪ {a} = T ∪ {a} then S = T            (H3)
   then        there is a bijection from Y to {S ∪ {a} : S ∈ Y}
-  metamath-proof f1oeng with F := the map sending S ∈ Y to S ∪ {a}
+  metamath-proof metamath-bridges/functions/gsnunen
+  metamath-hypotheses none, H3
   note        A map that sends no two things to the same place pairs its
               domain off against what comes out of it. Narrowed to the one
               map the corpus builds, as `mun:stdlib/functions/added-elements-are-new` is: the
-              readable layer states the property and the `target` names the
+              readable layer states the property and the bridge names the
               map, because a reader says "if S ∪ {a} = T ∪ {a} then S = T"
               and does not name a function to say it.
   lean-proof  ⟨fun S => S ∪ ({a} : Set α), Set.mapsTo_image _ _, fun S hS T hT h => h1 S hS T hT h, Set.surjOn_image _ _⟩
@@ -79,6 +81,7 @@ mundane theorem added-element-in-image
   let s ∈ Y                                                           (H3)
   then        s ∪ {a} ∈ {t ∪ {a} : t ∈ Y}
   metamath-proof elrnmpt1s
+  metamath-hypotheses none, none, H3, none
   note        Narrowed to the one map the corpus writes, as
               `mun:stdlib/functions/added-elements-are-new` is.
   lean-proof  by aesop
@@ -89,6 +92,7 @@ mundane theorem added-elements-stay-inside
   assume for all s ∈ Y, s ∪ {a} ∈ Z                                   (H3)
   then        {s ∪ {a} : s ∈ Y} ⊆ Z
   metamath-proof rnmptss
+  metamath-hypotheses none, H3
   note        Narrowed to the one map the corpus writes, as
               `mun:stdlib/functions/added-elements-are-new` is.
   lean-proof  by aesop
@@ -115,6 +119,7 @@ mundane theorem image-monotone
   assume Y ⊆ Z                                                        (H2)
   then        f[Y] ⊆ f[Z]
   metamath-proof imass2
+  metamath-hypotheses H2
   lean-proof  Set.image_mono (Set.inter_subset_inter_right X h1)
 
 mundane theorem function-into
@@ -208,6 +213,7 @@ mundane theorem composition-value
   let x ∈ X                                                           (H3)
   then        (g ∘ f)(x) = g(f(x))
   metamath-proof fvco3
+  metamath-hypotheses H1, H3
   lean-proof  rfl
 
 mundane theorem composition-one-to-one
@@ -215,6 +221,7 @@ mundane theorem composition-one-to-one
   let g : Y → W be one-to-one                                         (H2)
   then        g ∘ f : X → W is one-to-one
   metamath-proof f1co
+  metamath-hypotheses H2, H1
   note        Two different points stay apart under f, and their images
               stay apart under g.
   lean-proof  ⟨h2.1.comp h1.1, h2.2.comp h1.2 h1.1⟩
@@ -224,6 +231,7 @@ definition bijection
   let f : X → Y be one-to-one and onto                                (H2)
   then        there is a bijection from X to Y
   metamath-proof f1oeng
+  metamath-hypotheses none, H2
   note        A function that never sends two things to one place and
               reaches every point pairs its domain off against its
               codomain: one such function is what there being a bijection

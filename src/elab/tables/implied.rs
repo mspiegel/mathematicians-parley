@@ -29,10 +29,7 @@ impl<'a> Elaborator<'a> {
         }
         for part in &kids[..2] {
             let want = self.to_term(&t!(self.rpn(part), system, "wcel"));
-            if self
-                .settle(&want, scope, offered, 3, None, None)?
-                .is_declined()
-            {
+            if self.settle(&want, scope, offered, 3)?.is_declined() {
                 return self.unsaid_part(part, system, scope, offered);
             }
         }
@@ -75,7 +72,7 @@ impl<'a> Elaborator<'a> {
             }
         }
         let offered = facts.with(&written);
-        match self.settle(&self.to_term(&want), scope, &offered, 3, None, None)? {
+        match self.settle(&self.to_term(&want), scope, &offered, 3)? {
             Built(p) => Ok(p),
             Declined(_) => {
                 // A quotient is a number once its divisor is not zero, and
@@ -86,10 +83,7 @@ impl<'a> Elaborator<'a> {
                 .then(|| self.rpn(&whole.children()[1]));
                 if let Some(divisor) = divisor {
                     let apart = self.to_term(&t!(&divisor, "cc0", "wne"));
-                    if self
-                        .settle(&apart, scope, &offered, 3, None, None)?
-                        .is_declined()
-                    {
+                    if self.settle(&apart, scope, &offered, 3)?.is_declined() {
                         return Err(self.defect(
                             self.at,
                             format!(
@@ -125,15 +119,6 @@ impl<'a> Elaborator<'a> {
                 ))
             }
         }
-    }
-
-    /// What a membership says of its term besides itself, as (claim, lemmas)
-    /// pairs: the lemmas carry the membership to the claim one after another.
-    pub fn implied_terms(&self, said: &Rpn) -> Vec<(Rpn, Vec<String>)> {
-        self.implied_chains(said)
-            .into_iter()
-            .map(|(claim, chain)| (claim, chain.into_iter().map(|l| l.lemma).collect()))
-            .collect()
     }
 
     /// Whether a claim has the shape of a form `rules::OTHER_FORMS` names,
@@ -187,7 +172,9 @@ impl<'a> Elaborator<'a> {
             .find_map(|form| self.lemma_step(form.lemma, &node))
     }
 
-    /// `implied_terms` with each lemma's binding and what it reaches.
+    /// What a membership says of its term besides itself, each with the
+    /// lemmas that carry the membership to it one after another, with each
+    /// lemma's binding and what it reaches.
     pub(super) fn implied_chains(&self, said: &Rpn) -> Vec<(Rpn, Vec<Link>)> {
         let node = self.to_term(said);
         if let Some(made) = self.other_form(said) {
@@ -208,18 +195,14 @@ impl<'a> Elaborator<'a> {
         if lookup(rules::WITHIN, system).is_none()
             && lookup(rules::IMPLIED, system).is_none()
         {
-            // A range is no number system, and a line saying a term is in
-            // one says its bounds and nothing past them (`SYNTAX.md`):
-            // `mun:range-integer` is how a page says its member is whole. A
-            // sum's index is in its range as the sum runs over it, and is a
-            // whole number there (`elfznn0`), as a family's values are read.
+            // A line saying a term is in a range says its bounds, and puts
+            // it in the least number system the range lies in, ℕ₀ of {0, …,
+            // b} by `elfznn0`, and every system holding that one
+            // (`SYNTAX.md`, `rules::RANGE_WITHIN`).
             for (_page, lemma) in rules::RANGE_BOUNDS {
                 if let Some(made) = self.lemma_step(lemma, &node) {
                     bounds.push((self.rpn(&made.reached), vec![made]));
                 }
-            }
-            if self.in_family == 0 {
-                return bounds;
             }
             let where_ = &node.children()[1];
             if where_.variable().is_some()
@@ -350,8 +333,7 @@ impl<'a> Elaborator<'a> {
                 let after = self.rpn(&link.reached);
                 // ( scope -> ( X e. _V /\ at ) ), for a lemma asking a set.
                 for set in &link.sets {
-                    let Built(made) = self.settle(set, scope, facts, 3, None, None)?
-                    else {
+                    let Built(made) = self.settle(set, scope, facts, 3)? else {
                         continue 'claims;
                     };
                     let both = t!(self.rpn(set), at, "wa");
@@ -379,7 +361,10 @@ impl<'a> Elaborator<'a> {
                 }
                 at = after;
             }
-            self.know(&out, claim, held);
+            // A fact two chains reach is kept as the first reaches it: a
+            // range's bound by its own lemma, 1 ≤ k of k ∈ {1, …, n} by
+            // `elfzle1`, not through the system the range puts k in.
+            self.know_default(&out, claim, held);
         }
         Ok(out)
     }
@@ -467,8 +452,8 @@ impl<'a> Elaborator<'a> {
     }
 
     /// `said ∈ system`, carried in one lemma from a membership written: only
-    /// the lemmas `rules::MEMBERSHIP` declares that take a thing in one
-    /// number system to another, and only one of them.
+    /// the lemmas `rules::CARRIERS` names, which take a thing in one number
+    /// system to another, and only one of them.
     pub fn bridged(
         &mut self,
         said: &Rpn,
@@ -527,36 +512,68 @@ impl<'a> Elaborator<'a> {
             if h.kind != Intro::Let || h.text.contains(" be a set") {
                 continue;
             }
-            let subject = node.leftmost().text.to_string();
-            let Some(kernel) = self.names.get(&subject).cloned() else {
-                continue;
-            };
-            let said = t!(kernel, "cvv", "wcel");
-            let origin = format!("sethood@{label}");
-            let membership = if node.notation() == notations::MEMBERSHIP {
-                self.held(facts, t, scope)?
-            } else {
-                None
-            };
-            if let Some(held) = self.held(facts, &said, scope)? {
-                let sealed = self.seal(held, &origin);
-                self.know(facts, said, sealed);
-            } else if let Some(held) = membership {
-                let parts = self.to_term(t);
-                let (a, b) = (
-                    self.rpn(&parts.children()[0]),
-                    self.rpn(&parts.children()[1]),
-                );
-                let law = self.b.ap("elex", &binds! {"A" => &a, "B" => &b}, &[]);
-                let made = pf!(self.b; scope, t, said, held, law, "syl");
-                let sealed = self.seal(made, &origin);
-                self.know(facts, said, sealed);
-            } else {
-                continue;
+            if let Some(origin) = self.let_sethood(&label, node, t, scope, facts)? {
+                out.insert(origin);
             }
-            out.insert(origin);
         }
         Ok(out)
+    }
+
+    /// The sethood of the class one `let` line introduces (`sethoods`),
+    /// put in `facts` sealed as `sethood@<label>`, an origin any step may
+    /// rest on as it may on a sort line (`sorts`): held already, from the
+    /// letter's membership (`elex`), or from what the letter is by its
+    /// shape and what is in scope (`settle_or_bare`), a subset of a set or
+    /// a group's carrier. The origin, or None where none of them gives it.
+    pub fn let_sethood(
+        &mut self,
+        label: &str,
+        node: &Node,
+        t: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<String>> {
+        let subject = node.leftmost().text.to_string();
+        let Some(kernel) = self.names.get(&subject).cloned() else {
+            return Ok(None);
+        };
+        let said = t!(kernel, "cvv", "wcel");
+        let origin = format!("sethood@{label}");
+        let membership = if node.notation() == notations::MEMBERSHIP {
+            self.held(facts, t, scope)?
+        } else {
+            None
+        };
+        // A function's own `let` line types it, and a function on a set is
+        // one (`function_a_set`).
+        let typed = match self.let_typed(node, t, scope, facts)? {
+            Some((typed, line)) => self
+                .function_a_set(&kernel, &typed, line, scope, facts)?
+                .built(),
+            None => None,
+        };
+        let made = if let Some(held) = self.held(facts, &said, scope)? {
+            held
+        } else if let Some(made) = typed {
+            made
+        } else if let Some(held) = membership {
+            let parts = self.to_term(t);
+            let (a, b) = (
+                self.rpn(&parts.children()[0]),
+                self.rpn(&parts.children()[1]),
+            );
+            let law = self.b.ap("elex", &binds! {"A" => &a, "B" => &b}, &[]);
+            pf!(self.b; scope, t, said, held, law, "syl")
+        } else {
+            match self.settle_or_bare(&self.to_term(&said), scope, facts)? {
+                Built(p) => p,
+                Declined(_) => return Ok(None),
+            }
+        };
+        let sealed = self.seal(made, &origin);
+        self.know(facts, said, sealed);
+        self.sorts.insert(origin.clone());
+        Ok(Some(origin))
     }
 
     /// `term ∈ V` from the constructor at the term's head; else a decline.
@@ -592,12 +609,166 @@ impl<'a> Elaborator<'a> {
             )));
         }
         let Some(lemma) = lemma else {
-            return Ok(Route::no(format!(
-                "no lemma makes a {} a set",
-                head.label().unwrap_or("None")
-            )));
+            return self.typed_a_set(head, scope, facts);
         };
         self.apply_lemma(lemma, wanted, scope, facts, None, false, None)
+    }
+
+    /// ( scope -> F e. _V ) for a function letter F by its type the record
+    /// holds at the step, F : A → B (`CheckedTheorem::typed`), proved as
+    /// the page says it once (`said_once_proof`), and `function_a_set`. A
+    /// decline where the record types no such letter.
+    fn typed_a_set(
+        &mut self,
+        head: &Term,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Proof>> {
+        let kernel = self.rpn(head);
+        let Some((typed_rpn, typed_proof)) =
+            take!(self.recorded_type(&kernel, scope, facts)?)
+        else {
+            return Ok(Route::no("the record's line types no function"));
+        };
+        self.function_a_set(&kernel, &typed_rpn, typed_proof, scope, facts)
+    }
+
+    /// ( scope -> F : A --> B ) for the function letter whose kernel is
+    /// `kernel`, by the line the record types it with at the step
+    /// (`CheckedTheorem::typed`): the line held as the step names it, or
+    /// as the page says it once (`said_once_proof`), read as the type it
+    /// writes (`typed_from`). A decline where the record types no such
+    /// letter; None where its line writes no function's type.
+    pub(in crate::elab) fn recorded_type(
+        &mut self,
+        kernel: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Option<(Rpn, Proof)>>> {
+        let Some(name) = self
+            .names
+            .iter()
+            .find(|(_, k)| *k == kernel)
+            .map(|(n, _)| n.clone())
+        else {
+            return Ok(Route::no("not a letter of the page"));
+        };
+        let typed = self
+            .step_now
+            .and_then(|i| self.checked.typed.get(i))
+            .cloned()
+            .unwrap_or_default();
+        let Some(line) = typed.iter().find(|t| {
+            t.children
+                .first()
+                .is_some_and(|f| f.is_name() && f.text == name)
+        }) else {
+            return Ok(Route::no(format!("the record types no function {name}")));
+        };
+        let line = line.clone();
+        let said_rpn = self.term(&line)?;
+        let said_proof = match self.held(facts, &said_rpn, scope)? {
+            Some(p) => p,
+            None => {
+                take!(self.said_once_proof(&self.to_term(&said_rpn), scope, facts)?)
+            }
+        };
+        Ok(Built(self.typed_from(&line, &said_rpn, said_proof, scope)))
+    }
+
+    /// ( scope -> F : A --> B ) from a `let` line typing F, `t` its claim:
+    /// the line itself, or one saying more of F with its type, `F : A → B
+    /// is one-to-one`, by the notation's lemma (`rules::TYPED_BY`). None
+    /// where the line types no function.
+    fn let_typed(
+        &mut self,
+        node: &Node,
+        t: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<(Rpn, Proof)>> {
+        let Some(line) = self.held(facts, t, scope)? else {
+            return Ok(None);
+        };
+        Ok(self.typed_from(node, t, line, scope))
+    }
+
+    /// ( scope -> F : A --> B ) from `line`, ( scope -> t ), `t` the claim
+    /// of `node`: the type itself, or a sentence saying more of F with its
+    /// type, by the notation's lemma (`rules::TYPED_BY`). None for any other
+    /// sentence.
+    pub(in crate::elab) fn typed_from(
+        &mut self,
+        node: &Node,
+        t: &Rpn,
+        line: Proof,
+        scope: &Rpn,
+    ) -> Option<(Rpn, Proof)> {
+        let claim = self.to_term(t);
+        // A line saying two things of F, its type first: each part in turn.
+        if let (Some("wa"), [left, right], [l, r]) =
+            (claim.label(), claim.children(), node.children.as_slice())
+        {
+            let (left, right) = (self.rpn(left), self.rpn(right));
+            let first = pf!(self.b; scope, left, right, line.clone(), "simpld");
+            if let Some(found) = self.typed_from(l, &left, first, scope) {
+                return Some(found);
+            }
+            let second = pf!(self.b; scope, left, right, line, "simprd");
+            return self.typed_from(r, &right, second, scope);
+        }
+        let Some(lemma) = lookup(rules::TYPED_BY, &node.notation_name()) else {
+            return (claim.label() == Some("wf")).then(|| (t.clone(), line));
+        };
+        let [domain, codomain, f] = claim.children() else {
+            return None;
+        };
+        let (domain, codomain, f) = (self.rpn(domain), self.rpn(codomain), self.rpn(f));
+        let typed = t!(&domain, &codomain, &f, "wf");
+        let law = self.b.ap(
+            lemma,
+            &binds! {"A" => &domain, "B" => &codomain, "F" => &f},
+            &[],
+        );
+        Some((
+            typed.clone(),
+            pf!(self.b; scope, t, typed, line, law, "syl"),
+        ))
+    }
+
+    /// ( scope -> F e. _V ) from `typed`, ( scope -> F : A --> B ), and A a
+    /// set (`fex`): set.mm asks a function to be a set where a lemma takes
+    /// it as one, and the page never says so.
+    fn function_a_set(
+        &mut self,
+        kernel: &Rpn,
+        typed_rpn: &Rpn,
+        typed_proof: Proof,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Proof>> {
+        let typed_term = self.to_term(typed_rpn);
+        let (Some("wf"), [domain, codomain, _]) =
+            (typed_term.label(), typed_term.children())
+        else {
+            return Ok(Route::no("the type is no function's type"));
+        };
+        let (domain, codomain) = (self.rpn(domain), self.rpn(codomain));
+        let domain_set = t!(&domain, "cvv", "wcel");
+        let domain_proof =
+            take!(self.settle(&self.to_term(&domain_set), scope, facts, 3)?);
+        Ok(Built(self.closure(
+            "fex",
+            &[
+                ("F", kernel),
+                ("A", &domain),
+                ("B", &codomain),
+                ("C", &t!("cvv")),
+            ],
+            &[(typed_rpn.clone(), typed_proof), (domain_set, domain_proof)],
+            &t!(&kernel, "cvv", "wcel"),
+            scope,
+        )))
     }
 
     /// A closure lemma at `vars`, from the proofs of what it asks of the
@@ -789,11 +960,11 @@ impl<'a> Elaborator<'a> {
             scope,
             &mut |me, term, system| {
                 let goal = me.to_term(&t!(term, system, "wcel"));
-                me.settle(&goal, scope, facts, depth, None, None)
+                me.settle(&goal, scope, facts, depth)
             },
             Some(&mut |me, divisor| {
                 let goal = me.to_term(&t!(divisor, "cc0", "wne"));
-                me.settle(&goal, scope, facts, depth, None, None)
+                me.settle(&goal, scope, facts, depth)
             }),
         )
     }
@@ -824,17 +995,18 @@ impl<'a> Elaborator<'a> {
     /// divisor not being zero is the page's to say, in a requires line or a
     /// line the step cites, unless the page says it once, of a term of
     /// numerals alone whose value is not zero or of a positive integer, and
-    /// is not searched for (`divisor_apart`, stages 1 to 3).
+    /// is not searched for (`divisor_apart`). Inside a reason the record
+    /// is read for (`reads_record`), as the checker recorded the reason's
+    /// divisors (`reason_apart`).
     pub fn divisor_written(
         &mut self,
         divisor: &Rpn,
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Route<Proof>> {
-        let reach = super::super::calculators::Reach {
-            in_scope: None,
-            search: false,
-        };
-        self.divisor_apart(divisor, scope, facts, &OnceCell::new(), &reach)
+        match self.reads_record(&self.to_term(divisor)) {
+            true => self.reason_apart(divisor, scope, facts, &OnceCell::new(), None),
+            false => self.divisor_apart(divisor, scope, facts, &OnceCell::new()),
+        }
     }
 }

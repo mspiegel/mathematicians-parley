@@ -3,6 +3,7 @@
 use std::borrow::Cow;
 use std::cell::{OnceCell, RefCell};
 use std::collections::BTreeSet;
+use std::ops::Deref;
 use std::rc::Rc;
 use std::slice;
 use std::sync::Arc;
@@ -14,7 +15,8 @@ use crate::formula::notation_id::NotationId;
 use crate::formula::page::{chain_links, chain_pairs, Written};
 use crate::formula::{Binds, Grammar, Node, Sorts};
 use crate::matching::{
-    expand, free_names, standard, Context, Defined, Definitions, FxIndexMap, FxIndexSet,
+    expand, free_names, standard, Context, Defined, Definitions, FxIndexMap,
+    FxIndexSet, Unfolds,
 };
 use crate::methods::terms::Targets;
 use crate::notations::{
@@ -48,6 +50,15 @@ pub struct Want {
     pub text: String,
     pub tree: Node,
     pub at: HypothesisAt,
+}
+
+/// A `let` line of an item that names a thing of a kind
+/// (`Library::kind_lines`): where the item writes it, and the item's letter
+/// for the thing.
+#[derive(Clone, Debug)]
+pub struct KindLine {
+    pub at: HypothesisAt,
+    pub letter: String,
 }
 
 /// An item's hypotheses, each with its kind, and the sorts they are read
@@ -279,6 +290,41 @@ pub struct Library<'a> {
     places: OnceCell<Rc<PlaceSystems>>,
 }
 
+/// The library as one citation reads it: with the defines the citing step
+/// cites, which a match or comparison reads out where the other tree asks
+/// for what one names (`matching::Reading`). It stands for the library
+/// wherever one is asked for, and its matches read through `reading`.
+#[derive(Clone, Copy)]
+pub struct Cite<'l, 'a> {
+    pub library: &'l Library<'a>,
+    pub unfolds: Option<&'l Unfolds>,
+}
+
+impl<'l, 'a> Cite<'l, 'a> {
+    /// The library read with no defines to read out.
+    pub fn plain(library: &'l Library<'a>) -> Cite<'l, 'a> {
+        Cite {
+            library,
+            unfolds: None,
+        }
+    }
+
+    /// What a match or comparison of this citation reads with.
+    pub fn reading(&self) -> matching::Reading<'l> {
+        match self.unfolds {
+            Some(unfolds) => matching::Reading::with(&self.library.ctx, unfolds),
+            None => matching::Reading::plain(&self.library.ctx),
+        }
+    }
+}
+
+impl<'a> Deref for Cite<'_, 'a> {
+    type Target = Library<'a>;
+    fn deref(&self) -> &Library<'a> {
+        self.library
+    }
+}
+
 /// The number system each place of a notation is in, by the definition
 /// that defines it: `definition divides` lets d and n in ℤ, so both places
 /// of "d divides n" are in ℤ. None at a place the definition leaves open.
@@ -446,6 +492,44 @@ impl<'a> Library<'a> {
             Some(h) => self.function_lines(h.said, h.sorts),
             None => Vec::new(),
         }
+    }
+
+    /// The `let` lines of the item of that full name that name a thing of a
+    /// kind the page never states of it, each with the item's letter for
+    /// the thing: a set, a point, an element, a group, a graph, the sethood
+    /// of `a ∉ X`, and the type of `f : A → B be one-to-one`. What set.mm
+    /// asks of them, A ∈ V or G ∈ Grp, is the build's own; where the
+    /// citing proof says the thing is one is the checker's to record
+    /// (`Cited::kinds`).
+    pub fn kind_lines(&self, name: &str) -> Vec<KindLine> {
+        let Some(h) = self.hypotheses_of(name) else {
+            return Vec::new();
+        };
+        let mut out = Vec::new();
+        for (line, (kind, body)) in h.said.into_iter().enumerate() {
+            if kind != Intro::Let {
+                continue;
+            }
+            let introduced = Introduction::read(body);
+            let of_kind = matches!(
+                introduced.form,
+                Form::Set(_)
+                    | Form::Point(_)
+                    | Form::Element(_)
+                    | Form::NotIn(_)
+                    | Form::Group { .. }
+                    | Form::Graph(_)
+                    | Form::GraphListed(_)
+                    | Form::FunctionBeing { .. }
+            );
+            if let (true, Some(letter)) = (of_kind, introduced.name()) {
+                out.push(KindLine {
+                    at: HypothesisAt { line, sentence: 0 },
+                    letter: letter.to_string(),
+                });
+            }
+        }
+        out
     }
 
     /// What the `let` lines of the item of that full name say of a group

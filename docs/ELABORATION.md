@@ -27,7 +27,10 @@ theorem is named in full, by its proof file and its own name:
 `proofs/wiedijk/sqrt2-irrational/odd-square`. `parley gate` checks what was built, and
 its second stage builds everything afresh in memory and compares it with the
 files in the tree, so an elaborator broken while the built files are left
-alone fails the gate.
+alone fails the gate. `parley evaluate metamath [<name>]` runs the verifier
+alone, over every Metamath file in the tree, or the named theorem's and those
+it includes. It reads the files as they are and writes nothing.
+`parley evaluate lean [<name>]` asks Lean the same (`LEAN.md`).
 
 The elaborator and the Lean writer use one strategy wherever their targets
 allow it (`GOALS.md` decision 20). Where the Lean writer needs a fact the
@@ -201,13 +204,13 @@ through the proof rules (`check_step`). Every table is in `src/rules.rs`.
 
 The matcher compares through one standard form (above). What it keeps as
 named operations, because none is a rewrite of one statement into another,
-is ∃-introduction and elimination (`witnessed`, `introduced`,
+is ∃-introduction and elimination (`witnessed_at`, `introduced`,
 `through_existential`, `by_lemmas`), a lemma's implicit substitution
 (`instanced`, `substituted_slot`, `as_class`), taking one half of a
 conjunction (`as_conjunct`), a lemma said of every such name
 (`as_generalised`), a lemma at its own value (`at_its_own_value`), and
-re-indexing a sum (`letters_apart`). `settle`'s search for side conditions
-reads the declared lemmas through an index built from their statements.
+re-indexing a sum (`letters_apart`). `settle` searches no list of lemmas for
+a side condition ("Facts the text never writes", below).
 
 Measured on 2026-09-25, on the Python implementation the Rust one was ported
 from line for line, every proof, the definitions and the planted cases
@@ -256,11 +259,11 @@ nothing, in scattered branches rather than whole functions:
 | `provenance.py` | 82.1% | 5.8% | 12.0% |
 | `elaborate.py` | 78.5% | 7.7% | 13.8% |
 
-**It hardly searches.** Of the 3,983 side conditions `settle` answered, 73.7%
-were a fact already in hand and 22.0% came from structure (a conjunction
-split, a membership carried between number systems or through an operation, a
-digit, sethood). The search through declared lemmas answered 4.2%, with 45
-pairings of what was wanted and which lemma gave it, from 36 lemmas. Of the
+**It does not search.** A side condition `settle` answers is a fact in hand,
+one structure gives (a conjunction split, a membership carried between number
+systems or through an operation, a digit, sethood), one the checker's record
+places, or one set.mm words otherwise, by the one lemma `rules::PHRASINGS`
+names for that wording. Of the
 items whose metamath-proof names several lemmas, only `def:stdlib/sets/set-builder`
 names two, and `elrab` fitted all ten times.
 
@@ -384,13 +387,15 @@ A `proof` block gives back everything it took — `ex` for what it supposed,
 then one `ralrimiva` per name it fixed, innermost first; one that lets no
 name gives back only the `ex`.
 
-A step said of every member (`SYNTAX.md`) is the one-step block it abbreviates,
-built without one (`by_method_written`): the member is fixed in a frame of its
+A step the checker read at a member (`CheckedTheorem::at_member`; `SYNTAX.md`,
+a step said of every member) is the one-step block it abbreviates, built
+without one (`by_method_written`): the member is fixed in a frame of its
 own (`for_every`), the page's letter bound to it while the step and its
 requires lines are proved, and the claim generalised. The member takes the
 claim's own letter where neither the scope nor a name holds it, and a spare
 otherwise, renamed back after. Either is `reserved`, so no later step is handed
-it as a letter nothing holds. A definition the step cites unfolds the member's
+it as a letter nothing holds. An instantiation leaving a letter open gives it
+the member (`Instantiated::at_claim`). A definition the step cites unfolds the member's
 membership as it would a cited line (`member`), and so does one a requires
 line cites: a requires line naming a definition stated as a biconditional is
 read as a step citing it is (`reading`, `trying`), from the lines the
@@ -482,9 +487,17 @@ that may itself say "for all Y ∈ K", binding the same letter. So:
   scope's own spelt over the old, and where one binder sits inside another,
   as a sum inside a sequence, the inner is renamed first and carried up
   through the outer (`class_renamed_within`);
+- a value is put under a lemma's binder by one rule (`put_apart`): each
+  letter a binder binds that a value spells, or that the lemma keeps apart,
+  moves to a letter nothing holds, the same way across the lemma's
+  hypotheses and statement, as a set variable is one variable throughout a
+  theorem, and the values go in at once, so a value's own letter does not
+  move. A definition's lemma unfolded, a cited theorem read again with its
+  values as classes, a fill's own letters and a map's rule each take it;
 - a map's rule read at a value that spells the rule's own bound letters,
   bound there or not, is read in a second spelling of them, fixed once per
-  map (`rule_apart`), and the value taken from the map over that spelling,
+  map, every letter but the map's own moved apart (`rule_apart`,
+  `put_apart`), and the value taken from the map over that spelling,
   shown the same map closed (`class_alpha`, `mpteq12i`). Schröder–Bernstein
   reads M at C, and C written out is a union over sets whose condition is
   M's rule, so a map over its own letter would stand in the proof, which no
@@ -567,15 +580,21 @@ a side of the equation and the other has the other side there, the equation
 is the proof of that part. So the claim may put one side for the other at
 every place it stands or at some, as a reader may: `substitute p = p + 0
 (line 6.1.1) into line 6.1.3` takes a(p) ≤ a(p) to a(p) ≤ a(p + 0). Nothing
-is searched for; the trees decide. It takes a target — `into line 1`
+is searched for; the trees decide. The sentence the walk starts from, and
+what it makes, the claim, turned or in its other form, are the checker's
+(`CheckedTheorem::substituted`); a place where the two differ is the
+equation put there, or a distance with its points the other way round, as
+the record also places them (`Substituted::put`, `place_flips`). A
+substitute's rows are walked each against the row above, both written on
+the page. It takes a target — `into line 1`
 replaces a subterm of a cited line rather than of the step's own claim, and
 the claim is the default rather than the only choice; with no target, the
 claim's two sides are the two walked.
 
 **`substitute line L`**, with no equation written, takes the equation from
-line L. Where the line says several equations, the one used is the one that
-makes the claim when put in (`substitute_line`). It is then walked as
-above.
+line L. Where the line says several equations, the one used is the one the
+checker recorded (`Substituted::from`), where the line says it. It is then
+walked as above.
 
 A claim may hold its variable in several places at once, so the congruence
 machinery changes more than one operand at a time: `eqeq12d` and `oveq12d`
@@ -866,6 +885,12 @@ read and R1's `named` counts as rested on). A theorem of another file gives
 no such leave: its defines reach the step only through an import, which a
 step cites.
 
+A lemma's instance is fitted to the claim as the standard form reads it,
+with every define the step may rest on read out, and is met with the claim
+through that reading, its bound letters spelt as the instance spells them
+(`same_through_names`), by one route whether or not the claim names a
+define.
+
 **Sequences defined by recursion are one recursion over a state.** Euclid's
 `let a(0) = M, b(0) = N, a(k + 1) = …, b(k + 1) = …, for k ∈ ℕ₀`
 gives two sequences, and set.mm has one way to define by recursion: `seq`,
@@ -977,13 +1002,30 @@ vanish is −1 times what the other does. The polynomials decide that, nothing
 declares it, and the proof is `subeq0` either side of an identity the
 normaliser already builds.
 
-**`inequalities` decides linear arithmetic over an ordered field.** What picks
-which cited facts a claim is built from, and in what multiple, is
-`linear.certificate` — a Farkas certificate read off Fourier–Motzkin. A
-negation is a fact rather than a special case: `not ( d ≤ r )` is `r < d`. A
-disequality splits, since `a ≠ b` is `a < b or b < a`, and solving it means
-solving twice; the certificate returns both halves and each is the same claim
-one scope wider.
+Which cited equations an `algebra` claim is the sum of, and by what
+multipliers, which disequality it rescales, or which pairs it compares, is
+the checker's (`CheckedTheorem::combinations`). The build writes that making
+(`algebra_made`) and searches for no other, and one it cannot write is a
+defect.
+
+**`inequalities` decides linear arithmetic over an ordered field.** Which
+cited facts a plain step's claim is built from, and in what multiple, is the
+checker's (`CheckedTheorem::orders`, `OrderPart::combination`), from the
+Farkas certificate it reads off Fourier–Motzkin. The build writes that
+combination and finds none of its own (`recorded_order`). A negation is a
+fact rather than a special case: `not ( d ≤ r )` is `r < d`. A disequality
+splits, since `a ≠ b` is `a < b or b < a`, and the record holds the
+combination of each side, each the same claim one scope wider. An equation
+claim is its two bounds, b ≤ a where the claim denied reads a < b, and
+a ≤ b where it reads b < a, joined by `letri3`. A disequality between other
+terms with the same difference, `a − b ≠ 0` of `a ≠ b`, is that fact taken
+both ways. A step with rows is proved a row at a time (`rows_proved`), each
+row from the row above by the manipulation its reason names: `adding t` at
+1, `multiplying by c` at c (its size for an order), `algebra` with the
+equation of each side it rewrites, `restate` turning a relation round, and
+`weakening` by `ltled`, `eqled`, `ltned` or `gtned`. A requires line naming
+one manipulation is that one row (`manipulated`). An `antisymmetry` step
+joins the two bounds the checker recorded (`antisymmetric`) by `letri3`.
 
 The method also needs to rewrite by a cited equation, because a step may
 conclude something about `|x|` from a line saying what `|x|` equals, and
@@ -1013,11 +1055,11 @@ terms the page wrote, which the facts saying them are found by, and not a
 standard form's respelling, ⌊c·10ⁿ⌋ for ⌊10ⁿ·c⌋, that only the parts' own
 memberships could carry back. That is built from its parts by the
 closure table, each atom's membership from a line the step cites or writes,
-carried by one lemma (`bridged`), or from a cited equation with the atom on
-one side, whose other side is placed the same way and carried across by
-`eqeltrd` (`equated_part`, which every method's side conditions read, and
-which reads no term twice at once, so that x = y and y = x do not send it
-round); and `same` carries it back to the claim as written. A divisor is not
+carried by one lemma (`bridged`), or by the derivation the checker recorded
+for the reason (`CheckedTheorem::held_by_lines`, `derived_membership`): a
+cited equation with the atom on one side, carried across by `eqeltrd`, a
+closure row, a function's value by its type; and `same` carries it back to
+the claim as written. A divisor is not
 zero by the one order below (a divisor's `≠ 0`). A requires line may name it too, and
 is proved the same way from the lines it cites (`member_of`). A claim said of
 every member is proved of one fixed by `widen`, with what its membership says
@@ -1050,8 +1092,8 @@ denominator's atoms, of a quotient a membership is built for, and of what
 `not_zero` is asked.
 
 1. A term of numerals alone whose value is not zero, worked out as
-   `arithmetic` works one out, or a positive integer the page says once
-   (`SYNTAX.md`), which rests on no line.
+   `arithmetic` works one out, or a positive integer the membership rule
+   puts in ℕ (`SYNTAX.md`), which rests on no line.
 2. A line the step may rest on saying so: as `≠`, either way round, as the
    denial of an equation, as the divisor above zero or below it
    (`gt0ne0d`, `lt0ne0d`), or as a membership that says so (`let k ∈ ℕ`).
@@ -1061,6 +1103,12 @@ denominator's atoms, of a quotient a membership is built for, and of what
 4. A closed value not zero, worked out as `arithmetic` works one out.
 5. A line in scope the step does not name, which the step then rests on.
 6. The search, which offers only what the step may rest on.
+
+The divisors of an `algebra` reason are not walked through this order. The
+checker's record says why each is not zero (`CheckedTheorem::divided_by`):
+numerals as in 1, a positive integer from the derivation recorded
+(`recorded_positive`), a stated
+line from that sentence alone, and anything else by its parts, as in 3.
 
 Where it is asked decides how far the order goes. A quotient a membership is
 built for stops at 3 (`divisor_written`), since its divisor's `≠ 0` is the
@@ -1107,8 +1155,8 @@ quadratic. A power's exponent k is in ℤ for `expne0d` by `nnzi` from set.mm's
 `kn`, since set.mm names k ∈ ℤ only up to 3 and a denominator multiplied out
 without cancelling reaches A⁷.
 
-The certificate is written as it stands: any number of cited facts, each
-scaled by the weight the certificate gives it, and a number left over. The weights are brought to whole numbers by
+The combination is written as it stands: any number of cited facts, each
+scaled by the multiple the record gives it, and a number left over. The weights are brought to whole numbers by
 multiplying the claim through by a positive whole number `W`. Each fact is
 said as its difference against zero and scaled by `lemul2`, or by `ltmul2`
 for a strict one, which keeps it strict. The number left over is one more
@@ -1180,9 +1228,9 @@ sentences implies (`SYNTAX.md`): `let k ∈ ℕ` gives `k ∈ ℝ` by `nnre`,
 `k ≥ 1` by `nnge1`, `k > 0` by `nngt0` and `k ≠ 0` by `nnne0`, from the table in `rules.rs`
 (`implied`). An `obtain`'s names count as their line's: the scope holds
 `N ∈ ℕ` with line 3.1 as its origin, and `requires N ≠ 0: from 3.1` reads it
-there (`stated_by`). `inequalities` is offered the bounds, with the facts as
-written, and not the disequalities: `k ≠ 0` would split every certificate it
-stood in.
+there (`stated_by`). The checker's combination for `inequalities` takes the
+bounds a membership implies, with the facts as written, and not its
+disequalities: `k ≠ 0` would split every combination it stood in.
 
 Nothing generic stands after those. A claim that none of them supplies is
 either a method stated at the head of the file as unexpanded, or an error
@@ -1211,7 +1259,9 @@ own line. `requires C(N, k) ∈ ℕ₀: mun:binomial-nat0`, where H2
 lets k ∈ {0, …, N}, is taken by both with nothing cited: a letter introduced
 in a range is an integer said once (`SYNTAX.md`), as one introduced in ℤ is,
 and one introduced in an interval, with or without points taken out, a real
-number, as one introduced in ℝ is.
+number, as one introduced in ℝ is. The interval lemma asks its ends real
+(`geliccre`), and the build proves them by the derivation the checker
+recorded (`CheckedTheorem::interval_ends`).
 
 An item's hypothesis that is an equation whose two sides are one under the
 citation, |X| = m at m := |A|, needs no line (`SYNTAX.md`, "An identity element
@@ -1261,22 +1311,24 @@ proved from their reasons, and one that was not is a defect.
 
 ### Facts the text never writes
 
-What no `requires` line spells out is settled from `rules.MEMBERSHIP`: which
-set.mm lemma puts a sum of integers in ℤ, which moves an integer into ℂ, which
-puts a set-builder over a set in `_V`. That is a fact about the library rather
-than about the readable corpus, so no field of a readable database is its home.
-It is one list tried by matching, because putting a sum of integers in ℤ and
-putting a summation index in ℂ are one question asked twice.
+What no `requires` line spells out comes from the checker's record or the
+shared rules, and none of it is searched for:
 
-The list is read through an index the matcher builds from each lemma's own
-statement (`declared` in `src/elab/matcher/`): what each reading of it can
-conclude, and a membership's class where it fixes one. `settle` tries, in the
-declared order, only the lemmas that could conclude what is wanted, which is
-every lemma that would have matched. The same reading gives each lemma its
-role — of the 90 declared today, 12 are carriers `bridged` moves a
-membership between number systems with, and the rest side conditions — so a
-lemma is declared once, in the list, and nothing kept by hand says what it
-is for. What says one thing two ways, set.mm's form and the page's, is a
+- a membership by the one membership rule, carried to a wider number system
+  by the lemmas `rules::CARRIERS` names (`bridged`: `recn` takes k ∈ ℝ to
+  k ∈ ℂ);
+- a sum's index into its range, from the sum's frame;
+- a define's argument into its domain, as the record places it
+  (`domains_read`);
+- a function's type, from the record's `typed`.
+
+Where set.mm words a fact otherwise than the page, `rules::PHRASINGS` names
+the one lemma that turns the fact into set.mm's wording. Its rows are keyed
+by the fact's head, its set, its argument and its member: ℤ≥M by `eluz2`,
+ℝ⁺ by `elrp`, a disequality by `df-ne`, a finite range by `fzfi`. A fact the
+record and the rules do not give is a gap in the build, never a search.
+
+What says one thing two ways, set.mm's form and the page's, is a
 rule of the standard form (`rules.STANDARD`), and the matcher compares
 through it (`same`).
 
@@ -1322,9 +1374,10 @@ be use the row:
   its summand at k := 0, is carried the same way where nothing settles the
   claim from it (`at_its_own_value`).
 - **A witness** need not be named by a line where the body's equation has a
-  side that names none (`witnessed`): t = a·m + b·n at t := a·x + b·y is
-  a·x + b·y = a·x + b·y once m and n are read off the other side, and
-  `eqidd` proves it.
+  side that names none: t = a·m + b·n at t := a·x + b·y is
+  a·x + b·y = a·x + b·y once m and n are read off the other side. The
+  checker records it as an identity (`SuppliedBy::Identity`), and
+  `eqidd` proves it (`identity_proof`).
 - **A substitution** whose line leaves out an element it makes
   (`substituted_tidied`, `replaced_tidied`): the equation is put in at every
   place, either way round, that line is reached by the equation alone as any
@@ -1359,8 +1412,13 @@ of its own (`introduced_membership` in `src/elab/tables/`), and searches
 nothing:
 
 - a term a line the step names puts in a number system is a number there,
-  carried up `rules.WITHIN` (`stated_within`);
+  carried up `rules.WITHIN` (`stated_within`), which proves a term no
+  record names, a sum's term at its index;
 - a numeral is worked out, as `settle` works one out (`numeral_within`);
+- the range's end less a letter that runs over it, N − k for
+  k ∈ {M, …, N}, is in ℕ₀ by `fznn0sub` from the letter's place in the
+  range, which the letter's line, or a sum's index fixed in its range,
+  holds;
 - a square root of a rational of at least 0 is in ℝ (`resqrtcld`) and ℂ
   (`sqrtcld`), π by `pire` and `picn`, e by `ere`, a logarithm of a
   positive rational by `relogcld`, and a sine or cosine of an angle the
@@ -1374,21 +1432,32 @@ nothing:
   as the scope there holds it is kept with that scope (`note_introduced`),
   and carried to any scope inside it (`lifted_to`). A letter introduced
   twice, as a δ obtained in each of two cases, keeps both, and the one whose
-  scope holds where the step is is taken;
+  scope holds where the step is is taken. Which system a letter is in is the
+  checker's (`CheckedTheorem::introduced`, read by `recorded_letter`); the
+  build keeps only the proof of the line that says it, under the scope that
+  line opens. A letter the term being built binds itself, a sum's index or
+  the member a claim's "for all" is read at, is in the set its binder gives
+  it, which the term's own shape says and no page line decides;
 - a distance |PQ| between two letters introduced as points is in ℝ: each
   point is in ℂ by its sort, their difference too (`subcld`), and its
   absolute value is real (`abscld`); a real one is complex (`recnd`,
   `distance_within`);
 - a compound is built by the closure table, as `built` builds one, its parts
   by the same walk and its divisor's `≠ 0` from what the step names
-  (`divisor_written`), and only for the operations listed: a remainder, a
-  binomial coefficient, a function's value or a defined name is not
-  walked;
+  (`divisor_written`); where the record names a part of the reason, by the
+  derivation it records (`derived_membership`); a remainder and a binomial
+  coefficient by the table `WHOLE`, and a function's value by its cited
+  type;
 - a sum the checker found said once by its terms (`CheckedTheorem::said_sums`,
   kept for the step as kernel terms by `note_said_sums`) is in ℝ or ℂ by
   `fsumrecl` or `fsumcl`, its terms read from the scope at each index
   (`summed`). The build takes which sums those are from the record and
-  does not decide it.
+  does not decide it. A sum whose derivation the record names
+  (`Shown::Summed`) is shown the same way, each term at its index as that
+  derivation says: the line it names, `for all k ∈ D, t ∈ S` with D holding
+  the range, read at the index (`rspcv`), or else the term's own
+  derivation, the sum's letter read as its index. The build looks for no
+  line of its own.
 
 The proof of a letter's membership is sealed as `membership@<letter>`, an
 origin a proof may rest on without the step naming it, as it rests on a sort
@@ -1425,7 +1494,7 @@ line the page writes for it.
 
 A membership a step needs is looked for in a fixed order, which `part` holds:
 the step's own line for exactly that claim; the walk above; that line carried to another
-number system by one of the twelve lemmas `rules.MEMBERSHIP` declares for it
+number system by one of the fourteen lemmas `rules::CARRIERS` names
 (`bridged` — `recn` takes `k ∈ ℝ` to `k ∈ ℂ`); a compound built from its parts
 by the closure lemma for its operator (`built` — `readdcld` from `a ∈ ℝ` and
 `b ∈ ℝ`); a numeral from the library; the scope's own copy of the claim; and
@@ -1453,19 +1522,16 @@ B defined sums, is the sums' quotient read from B ∈ ℝ, A ∈ ℝ and A ≠ 0
 what it asks of a part it asks of the part written out: commuting
 (−B/A)²·A asks A in ℂ as the sum A stands for.
 
-A claim a fact says of every member of a set is settled from that fact and
-a line putting the term in the set (`instance_of_universal`, by `rspcv`), as
-`instantiate` reads a line at a name the step gives. A sum lemma moved to a
-letter the scope does not hold asks its terms at that letter, and the line
-the step cites says them of every index.
+A sum the `membership` method claims is built as the checker derived it
+(`Shown::Summed`): its terms at every index by the line the record names as
+saying them, read at the sum's letter, or by the term's own derivation.
+Nothing searches the facts for a line said of every member.
 
 The order is the point. Searched for first, `settle` tries its lemmas in the
 order the list gives them, and `zcn` stands before `recn` and before `mulcl`, so
 a claim came from whichever hypothesis happened to fit rather than from the
 line the page wrote. The search is not widened by this: `written` adds almost
-nothing to what it looks at, where handing `prove_order` every fact `supplied`
-proves put `abs-bounds` past ten million `fits` calls in a proof that takes
-five seconds.
+nothing to what it looks at.
 
 What a route is handed is only what the proof being built may rest on:
 inside a step, what R1 allows it; while a requires line, a chain line or a
@@ -1532,8 +1598,9 @@ a coefficient complex through ℕ₀, and searched for, each product was a lemma
 spent before the atoms were reached.
 
 A membership of ℝ⁺, which set.mm's laws of the logarithm ask of each
-argument (`relogmul`, `logltb`), is searched for by `elrp`, a declared
-lemma (`rules::MEMBERSHIP`): read from right to left it asks the term in ℝ
+argument (`relogmul`, `logltb`), is set.mm's wording of x ∈ ℝ and x > 0,
+and `rules::PHRASINGS` names `elrp` for it: read from right to left it asks
+the term in ℝ
 and above 0, each settled in turn. The page says x ∈ ℝ and x > 0, as
 `mun:stdlib/logarithms/ln-product` does, and never ℝ⁺ itself.
 
@@ -1590,6 +1657,127 @@ each partial sum to be real, and the triangular reciprocals write "for all
 n ∈ ℕ, Σ(k = 1 to n) 1/T(k) ∈ ℝ" on the step. Where the line binds the
 index's own letter, its body at the index is its body, and `rsp` reads it
 there; `rspcv` would keep the letter apart from what it substitutes.
+
+#### A cited item's hypotheses, as its lemma asks them
+
+A step citing a library item applies the set.mm lemma its record names. The
+lemma's hypotheses are proved from the item's, which the checker records as
+supplied (`Cited::supplied`). The record's `metamath-hypotheses` pairs them
+(`DATABASE.md`), each `$e` hypothesis and each hypothesis an antecedent
+joins, in the lemma's order. A record without the field pairs them one for
+one, in the item's order.
+
+An item hypothesis reaches set.mm's wording by the build's own tables, and
+nothing else:
+
+- as it stands, or as the build spells it: a defined name written out, a
+  plain rule of `rules::STANDARD`, such as `A ≠ B` as `¬ A = B` (`df-ne`);
+- a part of it: one conjunct of what the item hypothesis says, where the
+  lemma asks only that part (`simpl`, `simpr`): "A is odd" written out is
+  A ∈ ℤ ∧ ¬ 2 ∥ A, and `gomeo` asks ¬ 2 ∥ A from it;
+- in a wider number system: x ∈ ℝ for x ∈ ℂ, one lemma a step by
+  `rules::WITHIN`;
+- its sides turned: an equation a = b, or its denial a ≠ b, as set.mm's
+  b = a or b ≠ a, by `eqcom` (`rules::SYMMETRIC`; `necom` under ≠).
+  `angle-symmetric`'s H4 gives Q ≠ R, and `gangsym3` asks ¬ R = Q. This
+  holds in the backend only; on the page, only a `restate` row turns a
+  relation;
+- as set.mm phrases it: by a lemma `rules::PHRASINGS` names for the asked
+  fact's shape, its rows in the table's order, the first whose other side
+  the entry's item hypotheses reach: n ∈ ℤ≥1 is `eluz2` from n ∈ ℤ and
+  1 ≤ n, or `elnnuz` from n ∈ ℕ. The other side is taken from the entry's
+  item hypotheses in order, except a membership the page says once, which comes from the
+  membership rule as any step's does (`READERS.md`, membership said once);
+  nothing else is settled. So n ∈ ℤ≥a is a ∈ ℤ, n ∈ ℤ and a ≤ n (`eluz2`),
+  and `sum-telescopes`' (b + 1) ∈ ℤ≥a takes a ∈ ℤ and a ≤ b + 1 from its
+  items and b + 1 ∈ ℤ from the rule; x ∈ ℝ⁺ is x ∈ ℝ and 0 < x (`elrp`).
+  A row's lemma that implies in two steps, P → (Q → W), is read as
+  (P ∧ Q) → W (`imp`). A class letter its other side leaves open is fixed
+  by the entry's items in order, and a class it asks only to hold a set is
+  V, its part given by the sethood rule: `card-disjoint-union`'s `hashun`
+  asks X ∈ Fin, which `hashvnfin` gives from X ∈ V (X's sethood), m ∈ ℕ₀
+  and |X| = m, so its entry is `H3 H5`.
+  The other side may itself be phrased again, so long as each step's other
+  side is no larger than the fact before it and no fact comes twice in the
+  chain: `gcd`'s ¬(a = 0 ∧ b = 0) is ¬ a = 0 (`intnanrt`), a ≠ 0 (`df-ne`),
+  and a ∈ ℕ (`nnne0`), its H1. A conjunction the lemma asks takes the
+  entry's items part by part (`rules::JOIN`);
+- read under the lemma's own letter, or at a member: a "for all" over the
+  lemma's set (`r19.21bi`, its letter renamed to the lemma's first where
+  they differ), or over a set the lemma's is a part of, read at the member
+  by `rspcv`, its place as for a function's type below: `sum-divisible`'s
+  H4 is for all k ∈ ℕ₀, and `fsumdvds` asks it for j ∈ {0, …, n}, in ℕ₀ by
+  `elfznn0`; or a function's type read at the lemma's letter or at a
+  value (`ffvelcdmd`, `ffvelcdmda`). Where the lemma's set is a part of the
+  function's domain, the member's place in the domain comes from
+  `RANGE_WITHIN` or `WITHIN`, or from the membership rule: k ∈ {0, …, A} is
+  in ℕ₀ by `elfznn0`, for `B : ℕ₀ → ℤ`. A page function the citation asks
+  on a part of its domain is that type, as the page gives it, from where
+  the checker records it stands (`OnAPart`): `sum-extended`'s H4 at
+  t := B over {1, …, p} is the page's `B : ℕ → ℝ`, read at k, in ℕ by
+  `elfznn`. A defined function whose values a line says on the set,
+  `for all i ∈ {1, …, m + 1}, q(i) ∈ ℝ`, is that line's "for all", read as
+  any "for all" is (`DefinedValues`). A value's place in the domain
+  comes from the membership rule, or else from the entry's other item
+  hypotheses by the changes above: `sum-single`'s `fsum1` asks t(a) ∈ ℂ,
+  where H2 says t : {a, …, a} → ℝ, and a ∈ {a, …, a} is H1's a ∈ ℤ by
+  `elfz3`, so its entry is `H1 H2`. Then any change above.
+
+An entry naming an item hypothesis the step supplies no fact for is a defect
+in the record, not settled from what the step holds.
+
+`fsump1.2`, from `sum-extended`'s `t : {a, …, n + 1} → ℝ`, is the function's
+type read at k, then ℝ widened to ℂ. A set.mm phrasing new to the build goes
+in `PHRASINGS` once, and every record reads it there.
+
+A hypothesis the record pairs with `none` is set.mm's own:
+
+- a substitution tie, `( k = N + 1 → A = B )`, which `Row::Assumed` proves;
+- a naming, `F = F`, which is `eqid`;
+- a class being a set, by its sethood lemma;
+- a point in ℂ, a group in Grp, a graph in UMGraph: a thing in the class its
+  sort names, by its `let`, as the step holds it;
+- a numeral being prime, as the build decides it (`prime_decided`):
+  `euclemma`'s 2 ∈ ℙ.
+
+One of these may also reach set.mm's wording by one `PHRASINGS` row, its
+other side given by the rule, or with no other side where the row's lemma
+asks nothing: ({a, …, b}) ∈ Fin is `fzfi`. `in-union-singleton`'s `elun2`
+asks a ∈ {a}, which `snidg` gives from a ∈ V, a's sethood. A sethood under a "for all",
+∀s ∈ Y (s ∪ {a}) ∈ V, is the sethood rule at each s, carried in by `adantr`
+and closed by `ralrimiva`. `ralrimiva` keeps its letter out of the scope,
+bound places too, so where the scope spells it, as the item's own "for all
+s ∈ Y, s ∪ {a} ∉ Z" does, the claim is shown over a letter nothing holds and
+renamed back, as a sum is.
+
+The entries pair with the hypotheses the lemma asks as the item states it:
+its essentials, then each antecedent it implies from, counted as
+`DATABASE.md` counts them. Where a citation reads its sentence through its
+↔ or its "if", the side it reads from stands as one more antecedent; that
+is the sentence's premise, with no entry of its own unless the record says
+`premise` there. A letter of the lemma that no part of its statement names,
+nor its `with`, is fixed by the item hypothesis its entry names:
+`iff-not-from-right`'s `mtbird` asks ¬ch, and ch is what H2 denies, not
+some other denial the step holds.
+
+No lemma hypothesis is searched for. One the tables don't reach from the
+item hypotheses its entry names is a defect in the record. A cited
+function's type where the step writes the function as a formula,
+`sum-extended`'s `t : {a, …, n + 1} → ℝ` at t := b ↦ 1/2^(b!), is the rule
+as a map, `(b ∈ {a, …, n + 1} ↦ 1/2^(b!)) : {a, …, n + 1} → ℝ`, by `fmpt`
+from its term's membership at every b. Each one is built from the
+derivation the checker records (`Pointwise`), with b in its range's
+system. Over a set that is no range, the letter is in the number system a
+line the step names says the set lies inside, `U ⊆ ℤ`, by `sselda` from
+that line and the letter's place in the set (`Pointwise::within`). A page
+function's type asked with a wider codomain than its `let` line gives it
+is proved from where the record places that line (`WiderCodomain`), not
+looked for among the facts in hand.
+
+The restatement stage cites every item from its own hypotheses (`parley
+gate`), so an entry is built and checked whether or not a proof cites it.
+A record whose lemma the stage reaches another way, `modus-ponens` or a
+count over a property, is checked only where a proof cites it.
 
 A side condition's quotient is placed in ℂ or ℝ by `divcld` or `redivcld`
 from its parts and its divisor not being zero, which is settled like any
@@ -1675,15 +1863,41 @@ without them, meet by `same`, and `tidied` puts back what the claim keeps
 elaborator. `congruence` walks the term a substitution puts the equation
 into against the aim, which the record fixes, and builds the proof at each
 place they differ. `define_makes` carries a define's equation, the facts
-resting on that define alone, by `held_rebound` where the record gives a
-facing, because the elaborator's stored equation may bind a letter the page
-spells otherwise. `by_antisymmetry` looks up its two bounds, `a ≤ b` and
+resting on that define alone, by `held` where the record gives a facing,
+which finds a fact over other bound letters by its standard form and
+renames them, because the elaborator's stored equation may bind a letter
+the page spells otherwise. `by_antisymmetry` looks up its two bounds, `a ≤ b` and
 `b ≤ a`, among the facts by their statement; the record names the lines
 but adds nothing the lookup does not find. And the membership of an applied function's argument in its
-domain is taken from the line the record names (`applied_domains`,
-`define_domains`, `DomainSaid::Line`); where the argument is in the domain by
-the claim's member, a sum's range or a limit's index, or the line is not held
-there, it is settled from what the step holds.
+domain is proved from the record's entry for it (`domains_read`), for each
+argument of a define of two as for one: the line, `let` or requires line it
+names, a binder's member, a sum's range, a limit's index, or the membership
+rule's derivation. A function's value through its type and its point's
+membership (`SuppliedBy::Through`) is `ffvelcdm` at the two proofs the record
+names. An argument the record has no entry for is declined, never searched
+for: a hypothesis whose argument only a step's line places is read with the
+name at that step. A function's value is proved from its type, taken from
+the record's function types for the reason (`function_types`), and its
+point's place in the domain, the point held, placed by the record, or said
+once.
+
+Two claims are carried one to the other with a define read at its argument
+only where the record says the checker read it, and only in the claim it
+says (`Reads`):
+
+- a meeting's read-outs, each in the tree it names (`Meeting::unfolded`);
+  a line is the second tree wherever the record places a term in a line;
+- each define the step cites, wherever it stands, for a step by a define
+  or a link citing one, which the checker met with those defines written
+  out (`define_links`);
+- the defines the statement writes out, in the hypothesis that names them
+  (`statement_definitions`);
+- inside a reason with `defines_read`, those defines, in the claim that
+  names them, the caller having written the other out.
+
+A map the page writes is read at its rule wherever it is applied. An
+argument's membership is proved from the entry for the function applied
+(`Applies`), never from another function's entry for the same argument.
 
 What stays the elaborator's is every question about set.mm terms: which lemma
 carries one statement to another, how a lemma's antecedents pair with the
@@ -1898,19 +2112,18 @@ The orders follow five rules, and each search below is one of them applied.
    hypotheses come in statement order, and then the conjuncts of each; a
    block's opener comes after what held outside it; a proved step comes
    after everything before it. A lemma's open antecedent takes the first
-   fact that fits. A witness is the checker's reading of the cited lines
-   and the `requires` lines, never of the scope (`witnessed`). An inequality's
-   certificate (`linear::certificate`) eliminates atoms in the order the
-   cited facts first name them, and of the combinations that contradict
+   fact that fits. A witness, and every fact a cited item asks, is
+   taken from where the checker recorded it (`Cited::supplied`,
+   `Cited::firsts`, `Cited::unfolded`), never searched for among the lines
+   or the scope. An inequality's combination is the checker's
+   (`CheckedTheorem::orders`). Its certificate eliminates atoms in the
+   order the cited facts first name them, and of the combinations that contradict
    takes the one resting on the most cited lines, since every line a step
    cites must do work (R3), then the first of those.
-2. **As written comes before read another way.** A lemma is matched as it
-   is written before it is read backwards (`settle`: every declared lemma
-   forwards, then every one backwards, so that a biconditional turned round
-   never stands in for one that says what is wanted outright); a line
-   matched as it stands before as the standard form reads it (`opened`,
+2. **As written comes before read another way.** A line is matched as it
+   stands before as the standard form reads it (`opened`,
    `unfolds_from`); an equation facing the way it is written before turned
-   round (`witnessed`, `substitute`); a seed as the metamath-proof writes it before
+   round (`substitute`); a seed as the metamath-proof writes it before
    read through (`in_other_words`).
 3. **The nearer reading comes before the deeper one.** `apply_lemma` fits
    the claim to a lemma's conclusion at each level before peeling another
@@ -1930,12 +2143,9 @@ The orders follow five rules, and each search below is one of them applied.
      from its structure; a membership a `requires` line wrote in another
      system (`bridged`); a compound's membership from its parts; the claim
      over other bound letters; and, with depth left, its conjuncts, a
-     witness, a universal generalised, the declared lemmas, a fact in other
-     words (`said_otherwise`), and last a rewrite by an equation in hand. A
-     fact is read in other words only where no other is being read so: the
-     reading asks `settle` afresh, whose depth starts over, and each fact it
-     asks may be a larger term than the last, so a reading inside a reading
-     need not end.
+     universal generalised, a function's type the record holds, the fact in
+     a narrower system carried up, the one lemma `rules::PHRASINGS` names
+     for set.mm's wording, and last a rewrite by an equation in hand.
    - `apply_lemma`, where the conclusion does not fit as written: through an
      existential, at the seed the metamath-proof gives, through a conjunct, a
      universal generalised, in other words, and last with an identity
@@ -1943,7 +2153,12 @@ The orders follow five rules, and each search below is one of them applied.
      record's reading of the sentence, in the item's letters, and carried to
      the claim as the record's meetings say (`recorded_library`):
      mod-remainder at r := 0 gives q·N + 0 = A, and the meeting drops the
-     + 0 to give the claim q·N = A.
+     + 0 to give the claim q·N = A. An obtain is applied the same way, at
+     the sentence it obtains from (`obtained_library`). What a citation asks
+     is not searched for: each hypothesis of the cited item, the kind of
+     each thing it names, a reading's premise and a folded definition's
+     right side are proved from the record, and a record that does not
+     give one is a gap in the build.
    - `prove_field`: the two sides as one polynomial, then a cited line
      scaled, crossed, or summed.
    - a `requires` line (`by_its_reason`): read from the lines it cites before
@@ -1951,11 +2166,10 @@ The orders follow five rules, and each search below is one of them applied.
      reason.
 5. **A table is walked in the order it is written.** `rules.rs` says so for
    every table (an entry is not moved without a reason), and where a table
-   is walked the order decides: `rules::MEMBERSHIP` for the declared lemmas
-   (`lemma_index` keeps it), where the lemmas carrying a membership to a
-   wider system run from the narrowest system a thing is known in, ℕ ⊂ ℕ₀ ⊂
-   ℤ ⊂ ℚ ⊂ ℝ ⊂ ℂ, so the most precise fact is the one a membership rests
-   on; `rules::STANDARD` for the standard form (rules
+   is walked the order decides: `rules::CARRIERS`, which runs from the
+   narrowest system a thing is known in, ℕ ⊂ ℕ₀ ⊂ ℤ ⊂ ℚ ⊂ ℝ ⊂ ℂ, so the most
+   precise fact is the one a membership rests on; `rules::PHRASINGS`, where
+   the first row matching a fact's key is the one read; `rules::STANDARD` for the standard form (rules
    that ask nothing before rules that ask something), `WITHIN`, `SYSTEM_OF`,
    `IMPLIED`, `OTHER_FORMS` and `RANGE_WITHIN` for what a membership says. An item's
    `metamath-proof` is tried clause by clause in the order the record writes it
@@ -2091,7 +2305,9 @@ because every proof carries what on the page it rests on.
 A proof is a `spell.Proof`: its text, and its **origin** — the things a reader
 can point at that went into it: a hypothesis (`H1`), a block's assumption
 (`S`, or `4 assumes` where the text gives it no label), a proved line (`3.1`),
-a requires line (`requires@47`). Library labels are never origins. A proof is
+a requires line (`requires@47`, the record's name for it, under which the
+elaborator also keeps the line in scope once proved, where the record places
+a fact in it). Library labels are never origins. A proof is
 not text, and `str` and a format refuse it, so code that handled one as a
 string cannot quietly drop what it rests on. `Builder.seq` builds terms and
 proofs alike and tells them apart by the last token, which reverse Polish makes
@@ -2118,9 +2334,12 @@ Three rules follow, each a defect naming the line. R1 and R2 are checked
 where the proof is sealed, and R3 is the checker's. A step's proof, a
 block's, and an obtain's source all pass through
 one `check_step` in `src/elab/provenance.rs`, which applies R1 and then
-seals; what it allows is `named`, the same set `in_hand` narrows the step's
-table to while it is built. A requires line is checked by R2 where it is
-proved (`discharged_by`).
+seals; what it allows is `named`, the step's entry in the checker's record
+of what each step, block and requires line may rest on
+(`CheckedTheorem::rests_on`), with the sorts in scope; `in_hand` narrows the
+step's table to the same set while it is built. A requires line is checked
+by R2 where it is proved (`discharged_by`); what it allows is the requires
+line's entry in the same record (`reason_allows`).
 
 - **R1 — a step rests only on what it names**: the lines it cites, its own
   requires lines, the sorts in scope, and the memberships the page says once
@@ -2245,11 +2464,10 @@ proved (`discharged_by`).
     kernel keeps no record of which notation wrote a term, and "P is on line
     AB" is "A, B, P are collinear" there, so the elaborator asks of every
     reading of the term.
-    A line saying a term is in a range says nothing past itself, since a
-    range is no number system (`SYNTAX.md`): `mun:range-integer` is how a
-    page says such a term is whole. A letter introduced in a range is the
-    exception, an integer said once, in ℕ from 1 and ℕ₀ from 0
-    (`RANGE_WITHIN`, read by the checker's `introduction` and the
+    A line saying a letter is in a range says it is in the range's system
+    as well (`SYNTAX.md`): ℤ, and ℕ for a range from 1 and ℕ₀ for one
+    from 0, as a letter introduced in a range is an integer said once
+    there (`RANGE_WITHIN`, read by the checker's `introduction` and the
     elaborator's `range_system`); and so is a sum's index, a whole number
     as the sum runs over its range, as a family's values are read
     (`in_family`).
@@ -2278,7 +2496,8 @@ proved (`discharged_by`).
     pattern is read is decided by what is matched after it.
     `tests/invariance.rs` rewrites the proofs in ways that keep what they
     say — operators unspaced, an order or an
-    equation turned round — and asks that both tools still accept them.
+    equation turned round — and asks that both tools still accept them, and
+    that Lean does (`LEAN.md`).
 
 What a line is *used for* is known too, though nothing reports it: a numbered
 line whose every use is by requires lines, or by the hypotheses of items

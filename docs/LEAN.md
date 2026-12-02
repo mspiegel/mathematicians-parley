@@ -11,11 +11,18 @@ The writer follows the Metamath backend's strategy wherever Lean allows it
 to know about a term, that it is an integer or at least 0, it takes from the
 page's lines and from the checker's record, never from a reading of its own.
 Which line a step names puts a part in a number system, the letter a cited
-"for all" is read at, what the lines in scope bound below and make finite,
-and the page with outside defines written out are the record's
+"for all" is read at, what the lines in scope, a claim's other sentences,
+the requires lines above and a step's own lines bound below and make
+finite, and the page with outside defines written out are the record's
 (`docs/CHECKER.md`). The writer keeps the choices that are Lean's own: the
 Lean type of an item's untyped letter, and how a fact is written, a range
-line's integer `∃ m : ℤ, ↑m = k ∧ m ∈ …` among them.
+line's integer `∃ m : ℤ, ↑m = k ∧ m ∈ …` among them. What one formula's
+earlier parts and its binders' sets bound, and what its parts make finite,
+are the record's too (`part_bounds`, `joined_finite`). The writer writes the
+trees the checker read (a cited item's part at the values, an instance, the
+statement with its defines written out) and looks each fact up there. A
+lookup the record holds nothing for declines the theorem (`docs/CHECKER.md`,
+`bounds`).
 Where Lean's types force a difference, this document says so where it
 describes it: a rational's membership in ℤ as a witness, `∃ m : ℤ, (m : ℚ) =
 t`, or a real power of a base not shown at least 0 as the complex principal
@@ -73,7 +80,9 @@ it names, and for each constant, term and tactic it uses, the Mathlib modules
 Lean gives. Lean is asked once per name, by `lean/scripts/ModulesOf.lean`. The
 answers are kept in `lean/mathlib-modules.jsonl`, whose first line names the
 Mathlib revision and the hash of the script they came from, and the build asks
-again for any name that is missing or out of date.
+again for any name that is missing or out of date. A letter's type is asked
+with the letter named `x`, whatever the page names it, so renaming a letter
+asks nothing new.
 
 Where a citation's item, with its letters given, meets the line it proves, the
 two trees are compared (`doc::forms`). Casts are first pushed down, as
@@ -83,8 +92,11 @@ calculation is compared as the calculation states it. What is left is a form
 the writer chose: a count in ℕ beside one in
 ℕ∞, a `toNat` on one side, or a cast to another type. A count is converted as
 described under "Sets and functions", and a power as described under "Number
-types"; any other difference fails the build. An item that Lean writes exactly as it writes the line closes the step
-by `exact` alone.
+types". Any other difference is closed only where a fact says how, the cast
+table's or the checker's meeting (the closer, under "Casts" below); where
+none does, the step declines, and the theorem is a failure of the build
+(`Made::failures`). An item that Lean writes exactly as it writes the line
+closes the step by `exact` alone.
 
 How a line proves a statement elsewhere comes from the record. A block's last
 step meets what it owes, a supposition what it denies, a contradicting step
@@ -98,7 +110,11 @@ its own choice of casts and `toNat`. Two statements apart only there close by
 
 A cited fact is found where the checker placed it (`FirstAt`). That place is a
 sentence by its place on the page, a part of it, a "for all" read at the
-block's letter, or what it implies. A range's bound is
+block's letter, or what it implies, in a line the step cites or one of its
+requires lines. A requires line's `have` is named by its step's line and
+its place among the step's, from 1, `r42_1`; the writer keeps it under the
+record's name for it, the requires line's own page line, `requires@43`, so
+it is read as any line is. A range's bound is
 `(Finset.mem_Icc.mp h).1` or `.2`. `0 < n` of `n ∈ ℕ` is the hypothesis
 itself, and `n ≠ 0` is its `.ne'`. `X ⊆ A` of `X ∈ 𝒫A` is the hypothesis as it
 stands.
@@ -139,6 +155,10 @@ of different kinds written in one type take one motive. Put into a line,
 `Eq.subst` along the
 motive takes the line to the claim; put into a side of the claim `t = t′`,
 `congrArg` of the motive is the claim, turned where the side is its right.
+Put into a claim side, the motive is written at least in the type the
+claim's sides are computed in, which `congrArg` must make: with b ≥ 0 and
+nothing said of a, a put for b in the real √b makes the complex √a, so the
+motive is complex.
 An equation in a narrower type than a claim side whose places are all of
 its arithmetic is first stated in the wider, as a line's is, cast up with
 `push_cast` and `linear_combination`, and the motive's letter is of the
@@ -428,31 +448,13 @@ above and from 0, `{n : ℤ | 0 < n}` and `{n : ℤ | 0 ≤ n}`, so that a map f
 them into ℤ, or a set of them an integer is said to be in, has one type in and
 out; a letter of ℕ stays a natural number, cast up where it meets them.
 
-A count is a natural number, `A.ncard`, where the lines in scope show its set
-finite, and otherwise `Set.encard`, in ℕ∞, as set.mm's ♯ counts an infinite
-set as ∞; a set has one count form in each theorem. A set is finite where a
-hypothesis, or a line in scope in words (`A is finite`, `B ⊆ A` of a finite
-A), says so, and where it is ∅, listed, a range, or made by ∖, ∩, ∪, 𝒫,
-{x ∈ A : …} or {E(s) : s ∈ A} from finite sets. A count given as a number
-the page shows positive, |Y| = 2 or |Y| = n of an n ∈ ℕ, makes its set
-finite, in its own line and the lines after it: `Y.ncard = 2` holds of no
-infinite set, whose `ncard` is 0. A count given as a number that may be 0,
-|Y| = m, makes its set finite for the lines after it too, since
-`Y.encard = m` says Y has m elements; the line itself is written in ℕ∞,
-`Y.encard = m`, since `Y.ncard = 0` holds of every infinite set too. A
-citation whose item counts a set in the other form converts it: each count in
-ℕ∞ of a finite set is taken to its count in ℕ by `Set.Finite.cast_ncard_eq`,
-then `exact_mod_cast`. Where a set is not finite by these, a
-relation that computes with its count is not written. A step that computes by a
-ring or an order (`algebra`, `arithmetic`, `inequalities`) first takes each
-line it cites that counts a finite set in ℕ∞ to the integers: the count
-rewritten by `Set.Finite.cast_ncard_eq`, the equation read in ℕ
-(`norm_cast`) and said of integers (`zify`). A calculation worked in a wider
-field than its claim, whose terms count a set built by a condition, is built
-as written and met with the claim by `exact_mod_cast`, since `qify` and
-`rify` would rewrite the condition under its binder. A property, `let P be a property of the elements of X`, is
+A property, `let P be a property of the elements of X`, is
 `(P : α → Prop)` and P(t) is `P t`; a citation gives it `fun t => …`. A group
-is `{G : Type*} [Group G]`, its operation `*`, its identity `1`; a polynomial
+is `{G : Type*} [Group G]`, its operation `*`, its identity `1`. A citation of
+an item stated of a group G gives it the citing theorem's group, by the
+value of the item's letter or else the theorem's own, in the item's types
+as well as its terms: `g ∈ (H : Set P)` where the page lets P, not `(H : Set
+G)` (`group_given`). A polynomial
 is a function from ℂ to ℂ among the bridges' polynomials. One with integer
 coefficients is among the bridges' `integerPolynomials`, set.mm's Poly ℤ:
 the functions a polynomial over ℤ gives. deg(F) is the bridges' `degree F`,
@@ -502,6 +504,55 @@ page that says one exists, and the build fails on it.
 f(x, y) of a function on pairs is `f (x, y)`, each coordinate at the type
 f's domain gives it. Σ(d ∈ ℕ : d divides n) d is the sum over the set the
 condition makes, `∑ᶠ d ∈ {d : ℤ | 0 < d ∧ d ∣ n}, d`.
+
+### Counts: `ncard` and `encard`
+
+Lean has two counts of a set, and the build writes |A| as one of them:
+
+- `A.ncard`, a natural number, where the lines in scope show A finite;
+- `A.encard`, in ℕ∞, otherwise, as set.mm's ♯ counts an infinite set as ∞.
+
+The two differ on an infinite set: its `ncard` is 0 and its `encard` is ∞.
+So `Y.ncard = 0` would hold of every infinite set, and a count is written in
+ℕ only where nothing infinite could satisfy the line. A set has one count
+form in each theorem.
+
+**When a set is finite.** A set is finite where a hypothesis or a line in
+scope says so in words (`A is finite`, `B ⊆ A` of a finite A). It is also
+finite where it is ∅, listed, a range, or made by ∖, ∩, ∪, 𝒫, {x ∈ A : …} or
+{E(s) : s ∈ A} from finite sets. A count given as a number the page shows is
+at least 1, |Y| = 2 or |Y| = k + 1 of a k ∈ ℕ₀, makes its set finite in its
+own line and the lines after it. Such a line is written in ℕ,
+`(Y.ncard : ℤ) = k + 1`, since no infinite set satisfies it. A count given as
+a number that may be 0, |Y| = m, makes its set finite for the lines after it
+only. The line itself is written in ℕ∞, `Y.encard = m`.
+
+**Why the set is finite, as Lean proves it.** The proof is written from the
+reason the checker records (`citing::finite::FiniteBy`):
+
+- a line saying so, by its name;
+- a part of a finite set, by `.subset`;
+- a set made from finite ones, by Mathlib's lemma for how it is made;
+- a count at least 1, by `Set.finite_of_ncard_ne_zero`, with the number above
+  0 as the checker's bounds rule reads it (`citing::bounds::least`). Where the
+  number is in ℕ, that is the membership rule. Otherwise it is `linarith
+  only` over each letter's lower bound: `0 < k + 1` from `0 ≤ k`.
+
+**Where the two forms meet.** An item states each count in the form its own
+lines give: `mun:stdlib/counting/card-positive` says nothing of X being
+finite, so it asks `0 < X.encard`. A proof that cites it for a set it has
+shown finite holds `0 < X.ncard`. Each count in ℕ∞ of a finite set is taken
+to its count in ℕ by `Set.Finite.cast_ncard_eq`, then `exact_mod_cast`. This
+applies to what a citation concludes and to what it asks. A step that
+computes by a ring or an order (`algebra`, `arithmetic`, `inequalities`)
+first takes each line it cites that counts a finite set in ℕ∞ to the
+integers. The count is rewritten by `Set.Finite.cast_ncard_eq`, the equation
+read in ℕ (`norm_cast`), and said of integers (`zify`). A calculation worked
+in a wider field than its claim, whose terms count a set built by a
+condition, is built as written and met with the claim by `exact_mod_cast`,
+since `qify` and `rify` would rewrite the condition under its binder. Where a
+set is not shown finite by these, a relation that computes with its count is
+not written.
 
 ## Graphs
 
@@ -579,7 +630,13 @@ its definition as a hypothesis. `let f(x) = 2x + 1, for x ∈ ℝ` is
 `(f : ℝ → ℝ) (hD1 : ∀ x : ℝ, f x = 2 * x + 1)`, guarded by the domain where
 that is a set, which is then its domain. A step that applies such a function
 puts in its equation at the argument, `hD1 _ h`, h what the record found puts
-the argument in the domain (`applied_domains`). An order step adds it as a
+the argument in the domain (`applied_domains`). A function on the whole of
+its type has an equation that asks nothing of the argument, `hD1 _`. A step
+said of every member, "for all i ∈ {1, …, n}", gives the equation that
+member's own fact, `hD1 i h_i`. A theorem citing one whose header lets a
+function, where the citation gives the function as a rule, gives the rule
+itself, `fun m => ∑ j ∈ Finset.Icc 1 m, j`, and its equation true by
+computing it, `fun _ _ => rfl`. An order step adds it as a
 fact, a citation of an item or an algebra rewrites the goal by it, and at a
 sum's index it is used term by term,
 `Finset.sum_congr rfl (by intro k h; exact hD1 k (…))`, the index's fact read
@@ -599,7 +656,12 @@ It has no letter or hypothesis of its own.
 ## Analysis
 
 √x, π, ln, exp, sin and cos are Mathlib's `Real.sqrt`, `Real.pi`, `Real.log`,
-`Real.exp`, `Real.sin` and `Real.cos`, and e is `Real.exp 1`. Their
+`Real.exp`, `Real.sin` and `Real.cos`, and e is `Real.exp 1`; √x is
+`Real.sqrt x` where the record bounds x at least 0, and otherwise the
+complex power `(x : ℂ) ^ (1 / 2 : ℂ)`. A hypothesis that orders √A, or says
+it is a side of an order, bounds A so (`statement_roots`), since only a real
+number is ordered: Lean proves the complex root real exactly where A ≥ 0,
+and then equal to `Real.sqrt A`. Their
 arithmetic, √8 = 2√2 or sin(9π/4) = √2/2, is proved value by value as the
 method table says, and an item
 stated over ℂ cited at reals is read back in ℝ (each complex operation read
@@ -677,11 +739,11 @@ No proof is left to a general search tactic.
 
 | method | Lean |
 |---|---|
-| a citation | the item's theorem at the citation's values, each hypothesis by the line the checker found it supplied by (`Cited::supplied`), the number-system fact of an item letter's binder among them, the line's fact met as Lean states it: casts taken across (ℚ to ℝ by ℚ's cast lemmas, a negated equation by `Rat.cast_inj.not`), a listed set's membership read as its equations, a number a step names put back by its own equation, a range crossing between `Finset` and `Set` by `Finset.mem_Icc`; a hypothesis whose set the citation gives as all of ℝ or a range is taken from its line all the same; `.mp` from the line the reading starts from, `.mpr` with the right side built from its parts (`Cited::unfolded`): each witness, and each fact by the line that states it, as Lean states the part |
+| a citation | the item's theorem at the citation's values, each hypothesis by the line the checker found it supplied by (`Cited::supplied`), the number-system fact of an item letter's binder among them, the line's fact met as Lean states it: casts taken across (ℚ to ℝ by ℚ's cast lemmas, a negated equation by `Rat.cast_inj.not`), a listed set's membership read as its equations, a number a step names put back by its own equation, a range crossing between `Finset` and `Set` by `Finset.mem_Icc`; a hypothesis whose set the citation gives as all of ℝ or a range is taken from its line all the same; `.mp` from the line the reading starts from, `.mpr` with the right side built from its parts (`Cited::unfolded`): each witness, and each fact by the line that states it, as Lean states the part; a define the step cites written out in the goal only where the checker read it out in the claim to meet the item (`Meeting::unfolded`), so a value that names it keeps it, `(s := s)`; a hypothesis met through a define as an identity, `rw [hD1, dist_comm C A]`, its equation and then each flip |
 | obtain | `obtain ⟨k, …⟩ :=` the item's or the line's "there is"; a part the checker met otherwise than as written, or that Lean casts otherwise, is obtained under a name of its own and stated after as the page says it |
 | exhibit | `⟨w, h⟩`, each fact of the values by the line the checker found it stated by (`Exhibit::shown`) |
 | instantiate | the sentence the checker instantiated, at the values given, a letter given none at the block's letter, each guard and condition by the line the checker found it supplied by (`Instantiated::guards`, `Instantiated::conditions`); closed by the instance's meeting with the claim, or, where Lean states the two otherwise, by `linear_combination`, `linarith` or `exact` |
-| algebra | `ring1`, or `ring_nf` where the checker read two terms as one that differ inside a function's argument or an exponent; a step joining finite sums gathers each side into one sum (`Finset.mul_sum`, `Finset.sum_add_distrib`, …) and compares them term by term; from cited lines, `linear_combination` with the multipliers the method's decision finds, a multiplier's divisor written as the product of the parts the step divides by; where the step divides by a term, `field`, after a fact `hz` for each part it divides by, proved from the line the checker found (`CheckedTheorem::divided_by`), taken apart into its factors, or by `positivity`; each fact written with its factors in the order `field` writes them back, which numbers the goal's parts as it first meets them, and turned from the page's order by `ring` where the two differ; the defines written out only at the lines it cites and at its goal (`Proof::rewritten_at`), so a line it does not cite keeps its letters; at each place, only the defines its statement names or a define written out there brings in, then `push_cast` at each place that holds a cast or is given one by a define's value |
+| algebra | `ring1`, or `ring_nf` where the checker read two terms as one that differ inside a function's argument or an exponent; a step joining finite sums gathers each side into one sum (`Finset.mul_sum`, `Finset.sum_add_distrib`, …) and compares them term by term; from cited lines, `linear_combination` with the multipliers the checker recorded (`CheckedTheorem::combinations`), each a page term written as Lean writes it; a disequality, by the rescaling recorded; a multiplier's divisor written as the product of the parts the step divides by; where the step divides by a term, `field`, after a fact `hz` for each part it divides by, proved from the line the checker found (`CheckedTheorem::divided_by`), taken apart into its factors, a positive integer of letters alone by `positivity`; each fact written with its factors in the order `field` writes them back, which numbers the goal's parts as it first meets them, and turned from the page's order by `ring` where the two differ; every define the record lists for the reason written out (`defines_read`), one of a wider-typed value after `qify` or `rify` at its places, and only at the lines it cites and at its goal (`Proof::rewritten_at`), so a line it does not cite keeps its letters; at each place, only the defines its statement names or a define written out there brings in, then `push_cast` at each place that holds a cast or is given one by a define's value |
 | arithmetic | by what the claim holds: `norm_num`; a factorial, `norm_num [Nat.factorial]`; a sum or product over a range of numerals, `decide`, or `field_simp; norm_cast` where it divides; a fraction denied to be a whole number, `rintro ⟨m, _, h⟩; field_simp at h; norm_cast at h; omega`; a binomial coefficient of numerals declines |
 | real arithmetic | as the Metamath elaborator proves it (`reals`): each special value a `have` proved by its law, from the value the checker's decider works out (`methods::reals`, `methods::surds`): a root of a rational, its square part taken off (`Real.sqrt_mul`, `Real.sqrt_sq`); a quotient by a root, its divisor not 0 by its cofactor and the divisor times the value compared (`div_eq_iff`); a logarithm of q·eᵏ, its primes' (`Real.log_div`, `Real.log_mul`, `Real.log_pow`); an exponential of k + Σ nₚ·ln p (`Real.exp_add`, `Real.exp_nat_mul`, `Real.exp_log`); a sine or cosine of q·π, its whole turns, π and π/2 taken off and then the value Mathlib names; a power below 0, its value times the power above 0 being 1. An equation is then `linear_combination` of those facts and the multiples of (√p)² = p the sides differ by; a disequality, the difference times its cofactor a rational not 0, or of logarithms n times it ln r for r not 1; an order, `linarith only` over the difference's value and its sign as the decider shows it: a rational, ln r above 1 (`Real.log_pos`), or the bounds of its roots, π, e and logarithms (`Logarithms.log_above`, `Logarithms.log_below`) and of their products; a membership, the whole number; a link with letters, each part holding a letter an atom both sides share; a link of a chain in ℂ shown in ℝ and taken up by `exact_mod_cast` |
 | transitivity | the links the checker placed (`CheckedTheorem::links`), each read the way the chain goes and from the side Lean states it, `.symm` of an equation it reads turned, joined by the lemma for each pair of relations (`le_trans`, `lt_of_le_of_lt`, `Eq.trans_le`, …), a chain going down taken up from its last link, a chain of equations the claim turns taken `.symm`; a chain of equations of things other than numbers, sets `A = B = C`, composed as it stands; a link in a narrower type taken up by `show … by exact_mod_cast`; `exact`, or `exact_mod_cast` where the claim is in another type; `linarith only` over the links where the checker met them only with identities dropped; a link of ℚ taken to ℝ as an order step's fact is |
@@ -690,7 +752,7 @@ No proof is left to a general search tactic.
 | restate | the line the checker found the claim in (`CheckedTheorem::restated`), a "for all" read at a block's letter with its `let` line as the guard (`ReadAt::opened_by`) |
 | join | each part of the claim the line the checker found it in (`joined`), in `⟨…⟩` as the sentence joins them; a part Lean's types make true, `trivial`; a line Lean states under the claim's binders read at them |
 | membership | a membership Lean's types give, `trivial`; one of ℕ₀ or ℕ, its bound by the said-once walk's reason, or beside a cited equation, the other side's bound carried along it (`le_of_le_of_eq`); a define's value, `rw [hD1]` and the value's bound; a function's value, its type applied to the point's membership; the other side of an equation put in ℕ₀ by the closure table, `Int.emod_nonneg` or `Nat.cast_nonneg`; an integer the cited lines give, as a witness |
-| inspection | by the case recorded (`inspected`): one of a range, its bounds worked out (`norm_num … at h; norm_cast at h; omega`); one of a listed set, its members' equations and `tauto`; nothing in ∅, `Set.notMem_empty`; a listed set's membership or size, `simp`; a set taken by a property from a listed set, `ext x; simp only […]; omega`, and its size, `rw [Set.ncard_eq_toFinset_card']; decide`; a set of things taken by a property from a listed set, member by member, as recorded, with `sep_insert_of` and `sep_insert_of_not`; a prime, `norm_num` |
+| inspection | by the case recorded (`inspected`): one of a range, read from where the record places the membership (`OneOf::at`), its bounds worked out (`norm_num … at h; norm_cast at h; omega`); one of a listed set, its members' equations and `tauto`; nothing in ∅, `Set.notMem_empty`; a listed set's membership or size, `simp`; a set taken by a property from a listed set, `ext x; simp only […]; omega`, and its size, `rw [Set.ncard_eq_toFinset_card']; decide`; a set of things taken by a property from a listed set, member by member, as recorded, with `sep_insert_of` and `sep_insert_of_not`; a prime, `norm_num` |
 | substitute | `Eq.subst` along the motive the checker's record gives, or `congrArg` of it for a side of the claim (**A substitution**); `exact` of the line where the record puts the equation at no place; rows one at a time |
 | calculation | `calc`, each link by its reason; a link citing a line met as a cited hypothesis is (`said_proof`): turned, across casts, a congruence with its modulus; sides Lean writes alike, `rfl`; numerals alone, the line put in the goal and worked out; a chain worked in a wider type than its claim moves the goal there first, `qify` or `rify`, unless the claim is stated there already or the chain's counts are taken to integers after it |
 | proof | `intro` |
@@ -702,6 +764,12 @@ No proof is left to a general search tactic.
 A requires line is a `have` proved by its own reason, and a define is
 `set m : ℝ := … with D1`. A define the statement is read with is written out
 in Lean's statement and named again by `set` at the head of the proof.
+A step the checker read at a member (`at_member`) opens the claim's one
+binder, `intro k h_k`, and proves the body at k. Any other step claiming a
+"for all" proves it whole: a `join` or `restate` by the line itself, `:= s1`.
+An instantiation leaving a letter open gives it the claim's letter
+(`Instantiated::at_claim`), and its guard is `h_k`.
+
 A requires line of a step that says "for all x" is stated under the claim's
 binders, `have r102_3 : ∀ x : ℚ, 0 ≤ s x`. Inside its step it is the fact
 at the step's x, `r102_3 x`. It says nothing of a later step's x, which is
@@ -755,3 +823,30 @@ claim closes by its assumption.
   none in a type that computes otherwise, and it rests on no axiom beyond
   Lean's own (`propext`, `Classical.choice`, `Quot.sound`), so a `sorry` is
   red. Without Mathlib downloaded the stage is red and says how to get it.
+
+## Evaluating without the gate
+
+```
+parley evaluate lean [<name>]
+```
+
+asks Lean whether it accepts every file the build writes, or the named
+theorem's and those it imports. It writes no proof file. It says each refusal
+against the theorem, the step and the line of the proof file, and each
+failure of the build (`Made::failures`): what the writer cannot write of a
+theorem the checker accepts, and what is not built because of another
+failure. It exits 1 where there is either. A file
+in the tree that is not what a build makes ends it before Lean is run.
+
+The bridges are compiled first. The files are then joined into one text, each
+after those it imports, and one run of Lean reads it (`lean_joined`), because
+Lean loads Mathlib each time it starts. A file that imports the whole of
+Mathlib is read in a run of its own. The joined files share their imports, so
+one that does not import what it uses is accepted here, and `lake build`
+catches it. The command reads no statement back and does not ask what axioms
+a proof rests on, as the ninth stage does.
+
+`tests/invariance.rs` reads Lean the same way: for each way of rewriting the
+proofs that keeps what they say, it asks that the build fail on nothing
+(`Made::failures`), and that Lean accept every file written otherwise than
+the corpus's (`a_rewritten_proof_is_one_lean_accepts`).

@@ -8,16 +8,18 @@ use super::super::doc::{LeanType, Location, Op, Quant, Tactic, TacticArg, TermKi
 use super::super::templates::Num;
 use super::super::{doc, expr, tactics as t};
 use super::*;
-use crate::checker::record::{HeldByLines, LinesHold, NonzeroBy, Restated, ShownBy};
+use crate::checker::record::{
+    requires_label, HeldByLines, NonzeroBy, Restated, SentenceFinite, Shown, ShownBy,
+};
 use crate::citing::{
-    bounds, finite, nonzero_said_once, reason_within, speaks_of_claim_letter,
-    under_claim_binders, Introduced, OnceReason,
+    reason_within, speaks_of_claim_letter, under_claim_binders, Introduced, OnceReason,
 };
 use crate::corpus::DefineParts;
 use crate::formula::{page, Sort};
+use crate::methods::membership;
 use crate::notations::{
-    CARDINALITY, DISJUNCTION, FOR_ALL, FUNCTION_TYPE, LOGICAL_NOT, MEMBERSHIP, PI,
-    POWER, PROPERTY_OF, SQUARE_ROOT, SUBSET,
+    CARDINALITY, DISJUNCTION, FUNCTION_TYPE, LOGICAL_NOT, MEMBERSHIP, PI, POWER,
+    SQUARE_ROOT, SUBSET,
 };
 use crate::rules::WHOLE;
 use crate::{corpus, matching, rules};
@@ -127,6 +129,18 @@ impl<'a> Proof<'a> {
         })
     }
 
+    /// The sets sentence `at` of `step`'s claim is written with as finite,
+    /// as the checker recorded them (`CheckedTheorem::claim_finite`); None
+    /// where it recorded none.
+    pub(super) fn sentence_finite(
+        &self,
+        step: &Step,
+        at: usize,
+    ) -> Option<&SentenceFinite> {
+        let i = CheckedTheorem::index_of(self.thm, step)?;
+        self.rec.claim_finite.get(i)?.get(at)
+    }
+
     /// Every sentence of a step's claim with its place and its Lean text,
     /// those Lean's types already give among them, as `True`.
     pub(super) fn claimed_all(
@@ -134,12 +148,6 @@ impl<'a> Proof<'a> {
         step: &Step,
     ) -> Route<Vec<(usize, Node, Printed)>> {
         let mut out = Vec::new();
-        let sentences: Vec<Option<&Node>> = step
-            .claim
-            .sentences()
-            .iter()
-            .map(|s| self.rec.page.get(s))
-            .collect();
         for (at, s) in step.claim.sentences().into_iter().enumerate() {
             let Some(node) = self.rec.page.get(&s) else {
                 return Route::no(format!(
@@ -148,25 +156,18 @@ impl<'a> Proof<'a> {
                 ));
             };
             // A set the claim's other sentences say is finite counts as one
-            // here, W of "W is finite and |W| ≥ k", by the one reading of
-            // what lines make finite (`citing::finite::finite_sets`); and one
-            // the sentence says of itself, a count given as a number at least
-            // 1, by the step's bounds as the checker recorded them
-            // (`CheckedTheorem::bounds`). A count that may be 0 does not
-            // vouch for itself.
-            let others: Vec<&Node> = sentences
-                .iter()
-                .enumerate()
-                .filter(|(i, _)| *i != at)
-                .filter_map(|(_, o)| *o)
-                .collect();
-            let positive =
-                |n: &Node| bounds::least(&self.writer, n).is_some_and(|l| l >= 1);
-            let mut writer = self.writer.with_letters(self.writer.letters.clone());
-            let by_others = finite::finite_sets(others, &positive);
-            let by_itself = finite::finite_sets_vouched([node], &positive);
-            for (set, why) in by_others.into_iter().chain(by_itself) {
-                writer.finite.entry(set).or_insert(why);
+            // here, W of "W is finite and |W| ≥ k", and one the sentence
+            // says of itself, a count given as a number at least 1, as the
+            // checker recorded them (`CheckedTheorem::claim_finite`).
+            let Some(finite) = self.sentence_finite(step, at) else {
+                return Route::no(format!(
+                    "{}, a sentence the checker recorded no finite sets of",
+                    s.text()
+                ));
+            };
+            let mut writer = self.writer_of(step);
+            for (set, why) in finite.by_others.iter().chain(&finite.by_itself) {
+                writer.finite.entry(set.clone()).or_insert(why.clone());
             }
             // A claim of numerals alone is written in the type of the lines
             // it is reached from, where any are cited.
@@ -313,6 +314,54 @@ impl<'a> Proof<'a> {
             .map(|m| (x.text.to_string(), m))
     }
 
+    /// The writer as it stands in step `i`'s scope, as the checker recorded
+    /// each fact there: what the lines in scope bound and make finite, the
+    /// letters' systems, and what its formulas' earlier parts bound. A
+    /// step's claim is written in it wherever it is written, a block's last
+    /// step at the block's close as at the step.
+    pub(super) fn writer_at(&self, i: usize) -> Writer<'a> {
+        let mut w = self.writer.with_letters(self.writer.letters.clone());
+        // A square root of y − 3 is Mathlib's real one once a line in scope
+        // says y − 3 ≥ 0 (`Writer::principal_is_real`), as the check read
+        // the lines in scope (`CheckedTheorem::bounds`).
+        if let Some(said) = self.rec.bounds.get(i) {
+            w.bounds = said.clone();
+        }
+        // A set a line in scope says is finite, W of a step "W is finite"
+        // above, is counted as a natural number from there on, as one the
+        // hypotheses make finite is (`CheckedTheorem::finite_at`).
+        w.finite = self.rec.said_finite.sets.clone();
+        // Of a set both give a reason for, the step's own, from the lines in
+        // scope there: R ⊆ X of a finite X, where the theorem has only that R
+        // is bound over sets of finite sets, which names no line to prove it
+        // from.
+        if let Some(said) = self.rec.finite_at.get(i) {
+            for (set, why) in said {
+                w.finite.insert(set.clone(), why.clone());
+            }
+        }
+        // The step's letters in the systems the checker records them in
+        // (`CheckedTheorem::introduced`), which the said-once walk reads.
+        w.recorded_systems =
+            Rc::new(self.rec.introduced.get(i).cloned().unwrap_or_default());
+        // What a formula's earlier parts bound, read in this step's scope
+        // (`CheckedTheorem::part_bounds`).
+        w.part_bounds =
+            Rc::new(self.rec.part_bounds.get(i).cloned().unwrap_or_default());
+        w
+    }
+
+    /// The writer `step`'s claim is written with: the writer as it stands
+    /// while that step is the one being written, what its own lines have
+    /// added included; and its scope (`writer_at`) where another step's
+    /// claim is written, a block's last step at the block's close.
+    pub(super) fn writer_of(&self, step: &Step) -> Writer<'a> {
+        match CheckedTheorem::index_of(self.thm, step) {
+            Some(i) if self.step_now.get() != Some(i) => self.writer_at(i),
+            _ => self.writer.with_letters(self.writer.letters.clone()),
+        }
+    }
+
     pub(super) fn step(&mut self, i: usize, depth: usize) -> Route<()> {
         let step = &self.thm.steps[i];
         // A function the header lets by its value is its equation for every
@@ -322,8 +371,9 @@ impl<'a> Proof<'a> {
         // A membership needs no value of it: q(x) ∈ ℝ of q into ℝ is what
         // Lean's type of q says. An order step adds its equation at the
         // argument it applies it to, a citation of an item or an algebra
-        // rewrites the goal by it, and a restated limit is the line's from
-        // where the domain starts (`applied_domains`).
+        // rewrites the goal by it, a restated limit is the line's from where
+        // the domain starts (`domains_read`), and an instance is rewritten by
+        // it, or the goal is, whichever names the function (`instantiate`).
         let through = !matches!(
             step.just.head,
             Head::Define
@@ -336,6 +386,7 @@ impl<'a> Proof<'a> {
                         | Method::Inequalities
                         | Method::Algebra
                         | Method::Restate
+                        | Method::Instantiate
                 )
         );
         if through
@@ -349,32 +400,14 @@ impl<'a> Proof<'a> {
                 "a step cites a function the header lets through a method, which its equation for every x is not put in by",
             );
         }
-        // A square root of y − 3 is Mathlib's real one once a line in scope
-        // says y − 3 ≥ 0 (`Writer::principal_is_real`), as the check read
-        // the lines in scope (`CheckedTheorem::bounds`).
-        if let Some(said) = self.rec.bounds.get(i) {
-            self.writer.bounds = said.clone();
-        }
-        // A set a line in scope says is finite, W of a step "W is finite"
-        // above, is counted as a natural number from there on, as one the
-        // hypotheses make finite is (`CheckedTheorem::finite_at`).
-        self.writer.finite = self.rec.said_finite.sets.clone();
-        // Of a set both give a reason for, the step's own, from the lines in
-        // scope there: R ⊆ X of a finite X, where the theorem has only that R
-        // is bound over sets of finite sets, which names no line to prove it
-        // from.
-        if let Some(said) = self.rec.finite_at.get(i) {
-            for (set, why) in said {
-                self.writer.finite.insert(set.clone(), why.clone());
-            }
-        }
+        self.writer = self.writer_at(i);
         // The defines written above this step in its block, where the
         // checker opens them.
         let due: Vec<usize> = (0..self.thm.defines.len())
             .filter(|&d| {
                 !self.defined.contains(&d)
                     && self.thm.defines[d].line < step.line
-                    && self.thm.defines[d].line > self.thm.conclusion_line
+                    && self.rec.opened_in_proof(self.thm, &self.thm.defines[d])
                     && self.rec.defines.get(d).copied().flatten() == self.rec.places[i]
             })
             .collect();
@@ -401,7 +434,8 @@ impl<'a> Proof<'a> {
         // A requires line is the step's, and the citation on one reads the
         // step's requires lines above it by the step's names.
         self.step_now.set(Some(i));
-        let mut above: Vec<Node> = Vec::new();
+        // Each requires line as it is stated, by its name.
+        let mut narrows: Vec<(String, Printed)> = Vec::new();
         for (k, r) in step.requires.iter().enumerate() {
             let node = match self.tree(&r.fact) {
                 Route::Built(n) => n,
@@ -409,16 +443,16 @@ impl<'a> Proof<'a> {
             };
             // What the requires lines above make finite, "X is finite" of
             // the set this one counts, it counts as a natural number, as the
-            // check reads them (`Step::requires_above`).
-            let positive =
-                |n: &Node| bounds::least(&self.writer, n).is_some_and(|l| l >= 1);
-            let made: Vec<_> = finite::finite_sets(above.iter(), &positive)
-                .into_iter()
-                .collect();
+            // checker recorded it (`CheckedTheorem::requires_finite`).
+            let Some(made) = self.rec.requires_finite.get(&r.line) else {
+                return Route::no(format!(
+                    "the requires line on line {}, which the checker recorded no finite sets of",
+                    r.line
+                ));
+            };
             for (set, why) in made {
-                self.writer.finite.entry(set).or_insert(why);
+                self.writer.finite.entry(set.clone()).or_insert(why.clone());
             }
-            above.push(node.clone());
             // A requires line of a letter the claim says "for all" of, x²
             // ≥ 0 of every x ∈ [0, 1], is said under the claim's binders and
             // proved with its letters given.
@@ -448,6 +482,9 @@ impl<'a> Proof<'a> {
             let proof = match &under {
                 // Its whole numbers named from the lines its own reason
                 // cites, p^(a′ − a) ∈ ℤ from 3.3.
+                None if self.cited_at_member(reason) => {
+                    self.proof_at_member(reason, 0, &node)
+                }
                 None => {
                     let facts = self.cited_parts(&just.refs);
                     self.proof_named_from(reason, 0, &node, i, &facts)
@@ -466,7 +503,7 @@ impl<'a> Proof<'a> {
                         _ => None,
                     };
                     match part {
-                        None => match self.restated_proof(just.line, wrapped) {
+                        None => match self.restated_proof(just.line, 0, wrapped) {
                             Some(p) => Route::Built(p),
                             None => Route::no(
                                 "a requires line its line says otherwise for all",
@@ -495,9 +532,12 @@ impl<'a> Proof<'a> {
             // its `have` states, whatever writer later reads it: under the
             // claim's binders where it is said so, `∀ x ∈ ℚ, denom(x) ∈ ℕ`,
             // which says nothing of a later x.
+            // Kept under the record's name for it (`requires_label`), where
+            // the record places a fact the step's citation takes.
             let mut line = LineSentence::only(stated.clone(), name.clone());
             line.says = Some(fact.clone());
-            self.trees.insert(name.clone(), vec![line]);
+            self.trees.insert(requires_label(r.line), vec![line]);
+            narrows.push((name.clone(), fact.clone()));
             self.push_at(
                 depth,
                 Tactic::Have {
@@ -509,11 +549,11 @@ impl<'a> Proof<'a> {
                 spot.clone(),
             );
         }
-        let mut named: BTreeSet<String> =
-            step_cited_refs(step, &self.thm.path).into_iter().collect();
-        named.extend(
-            (0..step.requires.len()).map(|k| format!("r{}_{}", step.line, k + 1)),
-        );
+        // A function the step's claim types, f : ℝ → ℝ, narrowed from the
+        // requires line that says its values are so.
+        self.narrow_at_step(i, &narrows, step.line, depth);
+        let mut named: BTreeSet<String> = step.just.refs.iter().cloned().collect();
+        named.extend(step.requires.iter().map(|r| requires_label(r.line)));
         *self.named_now.borrow_mut() = Some(named);
         *self.held_now.borrow_mut() = self.held_at(step.just.line);
         self.step_now.set(Some(i));
@@ -567,24 +607,9 @@ impl<'a> Proof<'a> {
             Route::Declined(d) => return Route::Declined(d),
         };
         for (k, (node, prop)) in claim.iter().enumerate() {
-            // A citation for a claim said "for all k ∈ …" of an item said of
-            // one k, its letters given values in the claim's k: the item
-            // cited at that k, given as a method takes it (`peel`). An item
-            // that says the "for all" itself is cited whole.
-            let cites_for_all = matches!(reason.just.head, Head::Item { .. })
-                && node.notation() == FOR_ALL
-                && self.cited_at_bound_letter(reason.cited, node);
-            let proof = if cites_for_all {
-                let (intros, body, inner) = self.peel(node);
-                let outer = mem::replace(&mut self.writer, inner);
-                let proof = self.proof_of(reason, places[k], body);
-                self.writer = outer;
-                proof.map(|p| match intros.is_empty() {
-                    true => p,
-                    false => after_intros(&intros, p),
-                })
-            } else {
-                self.proof_with_named(reason, places[k], node, i)
+            let proof = match self.cited_at_member(reason) {
+                true => self.proof_at_member(reason, places[k], node),
+                false => self.proof_with_named(reason, places[k], node, i),
             };
             let proof = match proof {
                 Route::Built(t) => t,
@@ -832,6 +857,32 @@ impl<'a> Proof<'a> {
         doc::Proof::Block(steps)
     }
 
+    /// Whether `reason` is a citation for a claim said "for all k ∈ …" the
+    /// checker read at a member (`CheckedTheorem::at_member`). An item that
+    /// says the "for all" itself is cited whole.
+    fn cited_at_member(&self, reason: Reason) -> bool {
+        matches!(reason.just.head, Head::Item { .. })
+            && self.rec.at_member.contains_key(&reason.just.line)
+    }
+
+    /// The proof of a claim `node` read at a member (`cited_at_member`): the
+    /// item cited at that k, given as a method takes it (`peel`).
+    fn proof_at_member(
+        &mut self,
+        reason: Reason,
+        k: usize,
+        node: &Node,
+    ) -> Route<doc::Proof> {
+        let (intros, body, inner) = self.peel(node);
+        let outer = mem::replace(&mut self.writer, inner);
+        let proof = self.proof_of(reason, k, body);
+        self.writer = outer;
+        proof.map(|p| match intros.is_empty() {
+            true => p,
+            false => after_intros(&intros, p),
+        })
+    }
+
     /// `proof_with_named`, its numbers named from `facts`: a step's lines,
     /// or those a requires line's own reason cites.
     pub(super) fn proof_named_from(
@@ -842,6 +893,16 @@ impl<'a> Proof<'a> {
         i: usize,
         facts: &[super::super::algebra::Cited],
     ) -> Route<super::super::doc::Proof> {
+        // A restated line that Lean states as it states the claim is the
+        // line, whatever whole numbers the two name.
+        if matches!(
+            reason.just.head,
+            Head::Method(Method::Restate) | Head::Lines
+        ) {
+            if let Some(line) = self.restated_whole(reason.just.line, k, node) {
+                return Route::Built(line);
+            }
+        }
         let Some(letters) = self.rec.introduced.get(i).cloned() else {
             return Route::no("a step the checker's record has no letters for");
         };
@@ -930,7 +991,7 @@ impl<'a> Proof<'a> {
         // `¬ ∃ m : ℤ, …`, by the name they stand under, which a
         // restatement of them takes.
         let cited: Vec<CitedWitness> = self
-            .cited_parts(&step_cited_refs(&self.thm.steps[i], &self.thm.path))
+            .cited_parts(&self.thm.steps[i].just.cited_once())
             .into_iter()
             .filter(|c| matches!(c.proof.kind, super::super::doc::TermKind::Letter(_)))
             .filter_map(|c| {
@@ -1403,7 +1464,7 @@ impl<'a> Proof<'a> {
     /// whole-number slot that Lean does not compute as one, as a claim of
     /// one part alone takes it (`Writer::wide_in_slot`): "a/k is even or
     /// b/k is even" gives a/k and b/k. Empty of any other claim.
-    fn wide_in_parts(&self, node: &Node) -> Vec<WideTerm> {
+    pub(super) fn wide_in_parts(&self, node: &Node) -> Vec<WideTerm> {
         let w = &self.writer;
         if let Some((l, r)) = w.and_sides(node) {
             return [l, r].iter().flat_map(|p| self.part_wides(p)).collect();
@@ -1430,7 +1491,7 @@ impl<'a> Proof<'a> {
     /// slot that Lean does not compute as one, in the order
     /// `Writer::slot_witness` gives them their witnesses, the first
     /// outermost: gcd(b/k, a/k) = gcd(a/k, b/k) gives b/k, then a/k.
-    fn leaf_wides(&self, node: &Node) -> Vec<WideTerm> {
+    pub(super) fn leaf_wides(&self, node: &Node) -> Vec<WideTerm> {
         let mut out = Vec::new();
         let mut w = self.writer.with_letters(self.writer.letters.clone());
         let mut at = node.clone();
@@ -1551,7 +1612,8 @@ impl<'a> Proof<'a> {
             _ => rules::System::Z,
         };
         let said = |t: &Node, s: rules::System| self.held_reason(t, s, letters, facts);
-        let nonzero = |d: &Node| nonzero_said_once(d, letters);
+        let given = self.writer.said_once_given();
+        let nonzero = |d: &Node| membership::nonzero(d, &given);
         let Some(reason) = reason_within(term, system, letters, &nonzero, &said) else {
             return Route::no(format!(
                 "{}, put where a whole number is asked, is one by no line the step names",
@@ -1573,18 +1635,16 @@ impl<'a> Proof<'a> {
 
     /// The parts the reason on `line` divides by, with how Lean is shown
     /// each is not zero (`CheckedTheorem::divided_by`). Of a part a line
-    /// says is not zero, the line it is read from, among those the step
-    /// names, with the step's `defines` written out in it as the checker
-    /// reads it, turned to say `d ≠ 0` by what its Lean statement says
-    /// (`nonzero_turned`): `d ∈ ℕ` is `0 < d` in Lean, so `h.ne'`.
-    /// Numerals are left to `field_simp`, which works them out.
+    /// says is not zero, or says is in ℕ, the line it is read from, among
+    /// those the step names, with the step's `defines` written out in it
+    /// as the checker reads it (`line_nonzero`). A positive integer of
+    /// letters and numerals alone is `positivity`'s, and numerals are left
+    /// to `field_simp`, which works them out.
     pub(super) fn divisors_at(
         &self,
         line: usize,
         defines: &[CitedDefine],
     ) -> Route<Vec<super::super::algebra::NotZero>> {
-        let ctx = self.sources.ctx;
-        let standard = |n: &Node| matching::standard(n, ctx);
         let named: Vec<String> =
             self.named_now.borrow().iter().flatten().cloned().collect();
         let mut facts = self.cited_parts(&named);
@@ -1597,44 +1657,29 @@ impl<'a> Proof<'a> {
         for part in self.rec.divided_by.get(&line).into_iter().flatten() {
             let by = match &part.by {
                 NonzeroBy::Numerals => continue,
-                NonzeroBy::Positive => NotZeroBy::Positive,
-                NonzeroBy::Stated { from, .. } => {
-                    let from = standard(from);
-                    let said = facts
-                        .iter()
-                        .find(|f| matching::alike_top(&standard(&f.node), &from, ctx))
-                        .and_then(|f| {
-                            let says = f
-                                .says
-                                .clone()
-                                .or_else(|| self.writer.formula(&f.node).built())?;
-                            Some((f, says))
-                        });
-                    let Some((fact, says)) = said else {
+                NonzeroBy::Positive { shown } => match shown.as_held() {
+                    // A line says it is in ℕ, which Lean states as 0 < d.
+                    Shown::Stated { line } => match self.line_nonzero(line, &facts) {
+                        Route::Built(by) => by,
+                        Route::Declined(d) => return Route::Declined(d),
+                    },
+                    // The walk over letters and numerals alone, whose
+                    // bounds Lean holds as hypotheses.
+                    Shown::Walked { taken, .. } if taken.is_empty() => {
+                        NotZeroBy::Positive
+                    }
+                    _ => {
                         return Route::no(format!(
-                            "a divisor's ≠ 0 the checker read from {}, which no line the step names says in Lean",
-                            self.writer.grammar.print(&from)
-                        ));
-                    };
-                    let witnessed = || {
-                        natural_witnessed(&fact.node, &self.writer)
-                            .then(|| unwitnessed_nonzero(&fact.proof))
-                    };
-                    let Some(proof) =
-                        nonzero_turned(&fact.proof, &says).or_else(witnessed)
-                    else {
-                        return Route::no(format!(
-                            "a divisor's ≠ 0 read from {}, which Lean states as {}, no sign or ≠ 0",
-                            self.writer.grammar.print(&from),
-                            says.text()
-                        ));
-                    };
-                    let stated = match super::super::doc::forms::relation_type(&says) {
-                        Some(super::super::doc::LeanType::Num(n)) => Some(n),
-                        _ => None,
-                    };
-                    NotZeroBy::Line { proof, stated }
-                }
+                        "{}, a positive integer by a derivation Lean writes no ≠ 0 of",
+                        self.writer.grammar.print(&part.term)
+                    ))
+                    }
+                },
+                NonzeroBy::Stated { from, .. } => match self.line_nonzero(from, &facts)
+                {
+                    Route::Built(by) => by,
+                    Route::Declined(d) => return Route::Declined(d),
+                },
             };
             out.push(NotZero {
                 term: part.term.clone(),
@@ -1642,6 +1687,52 @@ impl<'a> Proof<'a> {
             });
         }
         Route::Built(out)
+    }
+
+    /// How Lean is shown a divisor is not zero by the line `from` the
+    /// checker read it from, among `facts`, those the step names, turned to
+    /// say `d ≠ 0` by what its Lean statement says (`nonzero_turned`):
+    /// `d ∈ ℕ` is `0 < d` in Lean, so `h.ne'`.
+    fn line_nonzero(
+        &self,
+        from: &Node,
+        facts: &[super::super::algebra::Cited],
+    ) -> Route<NotZeroBy> {
+        let ctx = self.sources.ctx;
+        let standard = |n: &Node| matching::standard(n, ctx);
+        let from = standard(from);
+        let said = facts
+            .iter()
+            .find(|f| matching::alike_top(&standard(&f.node), &from, ctx))
+            .and_then(|f| {
+                let says = f
+                    .says
+                    .clone()
+                    .or_else(|| self.writer.formula(&f.node).built())?;
+                Some((f, says))
+            });
+        let Some((fact, says)) = said else {
+            return Route::no(format!(
+                "a divisor's ≠ 0 the checker read from {}, which no line the step names says in Lean",
+                self.writer.grammar.print(&from)
+            ));
+        };
+        let witnessed = || {
+            natural_witnessed(&fact.node, &self.writer)
+                .then(|| unwitnessed_nonzero(&fact.proof))
+        };
+        let Some(proof) = nonzero_turned(&fact.proof, &says).or_else(witnessed) else {
+            return Route::no(format!(
+                "a divisor's ≠ 0 read from {}, which Lean states as {}, no sign or ≠ 0",
+                self.writer.grammar.print(&from),
+                says.text()
+            ));
+        };
+        let stated = match super::super::doc::forms::relation_type(&says) {
+            Some(super::super::doc::LeanType::Num(n)) => Some(n),
+            _ => None,
+        };
+        Route::Built(NotZeroBy::Line { proof, stated })
     }
 
     /// The record's parts held by the lines of the reason on `line`
@@ -1656,7 +1747,7 @@ impl<'a> Proof<'a> {
 
     /// How the lines of the reason being written hold `term` in `system`, as
     /// the check found it; None where they do not.
-    pub(super) fn held(&self, term: &Node, system: rules::System) -> Option<LinesHold> {
+    pub(super) fn held(&self, term: &Node, system: rules::System) -> Option<Shown> {
         let ctx = self.sources.ctx;
         let standard = |n: &Node| matching::standard(n, ctx);
         let term = standard(term);
@@ -1667,7 +1758,7 @@ impl<'a> Proof<'a> {
                 h.system == system
                     && matching::alike_top(&standard(&h.term), &term, ctx)
             })
-            .map(|h| h.by.clone())
+            .map(|h| h.shown.clone())
     }
 
     /// Why a part the said-once walk does not take apart is in `system`, as
@@ -1686,12 +1777,11 @@ impl<'a> Proof<'a> {
         // How the check found the part held, of the lines the reason names;
         // a line stating it, or one the equation it stands beside makes
         // (`shown_beside`), is among `facts` under its Lean name.
-        match self.held(term, system)? {
-            LinesHold::Stated { .. } | LinesHold::Beside { .. } => {
-                return named_line(facts, term, system, self.sources.ctx)
-                    .map(|_| OnceReason::Stated);
-            }
-            LinesHold::Closed => {}
+        // A row of the closure is built from its parts below; of the rows,
+        // only a whole number's is a Lean term the parts build.
+        if let Shown::Stated { .. } | Shown::Beside { .. } = self.held(term, system)? {
+            return named_line(facts, term, system, self.sources.ctx)
+                .map(|_| OnceReason::Stated);
         }
         let op = self.sources.targets.operation(term)?;
         let w = WHOLE.iter().find(|w| w.op == op.label)?;
@@ -1711,7 +1801,8 @@ impl<'a> Proof<'a> {
             return None;
         }
         let said = |t: &Node, s: rules::System| self.held_reason(t, s, letters, facts);
-        let nonzero = |d: &Node| nonzero_said_once(d, letters);
+        let given = self.writer.said_once_given();
+        let nonzero = |d: &Node| membership::nonzero(d, &given);
         let mut parts = Vec::new();
         for (part, within) in op.parts.iter().zip([left_in, right_in]) {
             parts.push(reason_within(part, within, letters, &nonzero, &said)?);
@@ -2106,7 +2197,8 @@ impl<'a> Proof<'a> {
         let mut facts = self.step_facts(i);
         facts.extend(self.cited_parts(refs));
         let said = |t: &Node, s: rules::System| self.held_reason(t, s, letters, &facts);
-        let nonzero = |d: &Node| nonzero_said_once(d, letters);
+        let given = self.writer.said_once_given();
+        let nonzero = |d: &Node| membership::nonzero(d, &given);
         let reason = reason_within(term, system, letters, &nonzero, &said);
         let reason = reason?;
         match system {
@@ -2169,40 +2261,22 @@ impl<'a> Proof<'a> {
         // A line that gives a number is left as it is: the number is chosen
         // from it, and a rewritten copy would be another line.
         let giving: Vec<String> = used.iter().map(|u| u.line.proof.text()).collect();
-        let refs: Vec<&String> = reason.just.refs.iter().collect();
+        let required = self.required_names(reason.just);
+        let refs: Vec<&String> = reason.just.refs.iter().chain(&required).collect();
         steps.extend(self.put_numbers_in_lines(&refs, &giving, &by_term));
         steps.push(tactic_of(&proof));
         Route::Built(doc::Proof::By(Tactic::Seq(steps)))
     }
 
-    /// Whether a citation gives its item's letters values in a letter the
-    /// claim's leading "for all" binds: the item is cited at that letter.
-    pub(super) fn cited_at_bound_letter(
-        &self,
-        cited: Option<&Cited>,
-        claim: &Node,
-    ) -> bool {
-        let Some(cited) = cited else {
-            return false;
-        };
-        let mut bound = Vec::new();
-        let mut body = claim;
-        while let (FOR_ALL, [letter, _, inner]) =
-            (body.notation(), body.children.as_slice())
-        {
-            bound.push(letter.text);
-            body = inner;
-        }
-        // A letter free in a value: a value that binds it itself, Q := "for
-        // all x, …", says the "for all" whole, and so does a function by its
-        // values, t := k ↦ a(k)², whose k is its own.
-        let binders = self.sources.checked.grammar.binders();
-        cited.binding.values().any(|v| {
-            let own = |n: &str| v.notation() == PROPERTY_OF && *v.text == *n;
-            matching::free_names(v, &binders)
-                .iter()
-                .any(|n| !own(n) && bound.iter().any(|b| **b == **n))
-        })
+    /// The names the requires lines of the step justified by `just` are kept
+    /// under (`requires_label`); none of a reason that is no step's.
+    fn required_names(&self, just: &Justification) -> Vec<String> {
+        self.thm
+            .steps
+            .iter()
+            .filter(|s| s.just.line == just.line)
+            .flat_map(|s| s.requires.iter().map(|r| requires_label(r.line)))
+            .collect()
     }
 
     /// The hypothesis of a function the theorem's header lets by its value,
@@ -2218,7 +2292,7 @@ impl<'a> Proof<'a> {
             .thm
             .defines
             .iter()
-            .find(|d| d.label == label && d.line < self.thm.conclusion_line)?;
+            .find(|d| d.label == label && !self.rec.opened_in_proof(self.thm, d))?;
         match corpus::define_parts(&d.text) {
             // One of several arguments is written out where it is applied
             // (`checker::written`), and has no hypothesis to name.

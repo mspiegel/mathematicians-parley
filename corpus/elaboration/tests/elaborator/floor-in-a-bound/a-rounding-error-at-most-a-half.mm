@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.elaborator.floor-in-a-bound.a-rounding-error-at-most-a-half $p |- ( ( ( A e. RR /\ 0 <_ ( ( |_ ` ( A + ( 1 / 2 ) ) ) - A ) ) /\ ( ( |_ ` ( A + ( 1 / 2 ) ) ) - A ) <_ ( 1 / 2 ) ) -> ( abs ` ( ( |_ ` ( A + ( 1 / 2 ) ) ) - A ) ) <_ ( 1 / 2 ) ) $=
-    ( cr wcel cc0 c1 c2 cdiv co caddc cfl cfv cmin cle wbr wa cabs wceq cz simpl id syl 1re a1i 2re cn wne 2nn nnne0 redivcld readdcld flcl zre resubcld simpr jca absid eqbrtrd ) ABCZDAEFGHZIHZJKZALHZMNZOZVBUSMNZOZVBPKZVBUSMVFVBBCZVCOVGVBQVFVHVCVFVAAVFVARCZVABCVFUTBCVIVFAUSVFVDURVDVESZVDURURURVCSZURTZUAZUAZVFEFEBCVFUBUCFBCVFUDUCVFFUECZFDUFVOVFUGUCFUHUAUIUJUTUKUAVAULUAVNUMVFVDVCVJURVCUNUAUOVBUPUAVDVEUNUQ $.
+    ( cr wcel cc0 c1 c2 cdiv co caddc cfl cfv cmin cle wbr wa cabs wceq cz simpl id syl cq cn 1z a1i 2nn znq syl2anc qre readdcld flcl zre resubcld simpr jca absid eqbrtrd ) ABCZDAEFGHZIHZJKZALHZMNZOZVBUSMNZOZVBPKZVBUSMVFVBBCZVCOVGVBQVFVHVCVFVAAVFVARCZVABCVFUTBCVIVFAUSVFVDURVDVESZVDURURURVCSZURTZUAZUAZVFUSUBCZUSBCVFERCZFUCCZVOVPVFUDUEVQVFUFUEEFUGUHUSUIUAUJUTUKUAVAULUAVNUMVFVDVCVJURVCUNUAUOVBUPUAVDVEUNUQ $.
 $}

@@ -470,7 +470,7 @@ let f(x) = F(x), for x ∈ ℝ                                            (D1)
     obtain M: thm:continuous-bounded a := α − 1, b := α + 1, f := (t ∈ [α − 1, α + 1] ↦ f′(t)), from 11, 13
 
 let K = max(M, 1), a real number                                      (D2)
-    mun:max-real x := M, y := 1, from 14
+    mun:max-real x := M, y := 1
     reads a bound on |f′| near α that is at least 1
 
 15. 1 ≤ K

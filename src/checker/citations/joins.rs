@@ -5,6 +5,7 @@ use crate::citing;
 use crate::corpus::{proof, DefineLine, Recursion};
 use crate::formula::page::chain_links;
 use crate::formula::Sorts;
+use crate::matching;
 use crate::methods::membership;
 use crate::methods::membership::Range;
 
@@ -241,7 +242,7 @@ pub fn check_subjects(
         {
             continue;
         }
-        let parts = known.parts(step, library);
+        let parts = known.read_out_parts(step, library);
         let refs: Vec<&str> = just.refs.iter().map(String::as_str).collect();
         let cites_one = known
             .lines_say(step, &refs)
@@ -279,16 +280,28 @@ pub fn check_subjects(
 /// cites (`CheckedTheorem::joined`): for each sentence of the claim, each
 /// of its parts joined by "and", by `fact_at` over the step's references,
 /// as `check_joins` matches them; a part said with a define's name the step
-/// cites, where the line states it with the name written out. A `restate`
-/// whose claim has several sentences is read as a join is. A step with a
-/// part no one line states is left out.
+/// cites, where the line states it with the name written out. Each with how
+/// the line met the part (`Suppliers::meeting`). A `restate` whose claim
+/// has several sentences is read as a join is. A step with a part no one
+/// line states is left out.
 pub fn join_places(
     thm: &Theorem,
     library: &Library,
     known: &Known,
-) -> IndexMap<usize, Vec<Vec<FirstAt>>> {
+) -> IndexMap<usize, Vec<Vec<JoinedPart>>> {
     let mut out = IndexMap::new();
     for step in thm.steps.iter().filter(|s| puts_parts_together(s)) {
+        let suppliers =
+            Suppliers::new(step, &step.just.refs, None, None, known, library);
+        let met = |part: &Node, at: FirstAt| JoinedPart {
+            meeting: suppliers.meeting(
+                part,
+                &standard(part, &library.ctx),
+                &SuppliedBy::Line(at.clone()),
+                None,
+            ),
+            at,
+        };
         let placed = step
             .claim
             .sentences()
@@ -322,8 +335,9 @@ pub fn join_places(
                                 library,
                             )
                         })
+                        .map(|at| met(part, at))
                     })
-                    .collect::<Option<Vec<FirstAt>>>()
+                    .collect::<Option<Vec<JoinedPart>>>()
             })
             .collect::<Option<Vec<_>>>();
         if let Some(placed) = placed {
@@ -413,7 +427,16 @@ fn whole_groups(
     if count > 1 {
         let whole = standard(node, &library.ctx);
         if let Some(at) = fact_at(step, &step.just.refs, None, &whole, known, library) {
-            out.push(JoinedWhole { first, count, at });
+            let suppliers =
+                Suppliers::new(step, &step.just.refs, None, None, known, library);
+            let meeting =
+                suppliers.meeting(node, &whole, &SuppliedBy::Line(at.clone()), None);
+            out.push(JoinedWhole {
+                first,
+                count,
+                at,
+                meeting,
+            });
         }
     }
     count
@@ -581,7 +604,7 @@ pub fn check_function_types(
             continue;
         }
         let asks = family_asks(step, known, library);
-        let cited = known.parts(step, library).facts.clone();
+        let cited = known.read_out_parts(step, library).facts.clone();
         codomains_unmet(report, thm, step, &item, &asks, &cited, known);
         let what = format!("step {}", step.number);
         let at = AskedAt {
@@ -640,7 +663,7 @@ pub(super) fn types_unstated(
     let Some(item) = at.step.just.cited_item() else {
         return;
     };
-    let parts = known.parts(at.step, library);
+    let parts = known.read_out_parts(at.step, library);
     let declared = typed_in_scope(known, at.step);
     for t in &asks.types {
         let function = &t.asked.children[0];
@@ -866,7 +889,7 @@ pub(super) fn terms_unsaid(
         return;
     };
     let asks = family_asks(step, known, library);
-    let parts = known.parts(step, library);
+    let parts = known.read_out_parts(step, library);
     for t in &asks.types {
         let Some((letter, term)) = t.pointwise() else {
             continue;
@@ -878,8 +901,9 @@ pub(super) fn terms_unsaid(
         // line; one holding a sum whose term divides by that sum's index is
         // a number where `membership` would build it, the sum's term said
         // at every point by a line the citation names.
-        let needs_saying = t.needs_saying(&asks.letters);
-        let inner = !t.inner_sums(&asks.letters).is_empty();
+        let given = asks.unlined(known);
+        let needs_saying = t.needs_saying(&given);
+        let inner = !t.inner_sums(&given).is_empty();
         let untyped = applies_untyped(term, thm, &parts.facts, known);
         let unplaced = !said_over_any_set(
             &PointOfASet {
@@ -892,24 +916,45 @@ pub(super) fn terms_unsaid(
             &typed_in_scope(known, step),
             known,
         );
-        if !needs_saying && !inner && !untyped && !unplaced {
+        // Where the one rule judges the term, into a number system, it is
+        // asked always: √(k − 2) at every k of {0, …, n} is no number the
+        // page says once, nor 1/x at every x of a set U ⊆ ℤ. Into a set the
+        // citation fixes, Z := A, it is asked as well, and only a line saying
+        // the term lies there gives it, since the rule cannot judge a member
+        // of a set: s/2 at every s ∈ ℤ is not in every A ⊆ ℤ. Into a letter
+        // the citation leaves open, which stands for any set and so for one
+        // holding every term, only the cases above are asked.
+        let judged = system_named(codomain).is_some();
+        let fixed = !judged && !open_codomain(codomain, &t.open);
+        if !judged && !fixed && !needs_saying && !inner && !untyped && !unplaced {
             continue;
         }
-        if parts
-            .facts
-            .iter()
-            .any(|f| t.said_pointwise(f, known, &asks.ctx))
-        {
+        // A term asked always is judged from the lines the step names, as
+        // the record holds it (`supplied_at`): a line saying the term at
+        // every point, and where none does, the one rule. Into an open
+        // letter, a line saying it may be one the parts read off another,
+        // which the record does not name.
+        let lines = cited_line_facts(step, known);
+        let read = if judged || fixed {
+            &lines
+        } else {
+            &parts.facts
+        };
+        if read.iter().any(|f| t.said_pointwise(f, known, &asks.ctx)) {
             continue;
         }
-        if !needs_saying && term_built(t, step, &parts.facts, known, library) {
+        if !needs_saying && term_built(t, step, &lines, known, library) {
             continue;
         }
+        let why = match fixed {
+            true => "no line the step names says so",
+            false => "it is no number by what the page says once",
+        };
         report.say(
             &thm.path,
             line,
             format!(
-                "{what} cites {item}, which asks that every term {} is in {}, and it is no number by what the page says once; cite a line saying for all {letter} ∈ {}, {} ∈ {}",
+                "{what} cites {item}, which asks that every term {} is in {}, and {why}; cite a line saying for all {letter} ∈ {}, {} ∈ {}",
                 known.print(term),
                 known.print(codomain),
                 known.print(domain),
@@ -918,6 +963,13 @@ pub(super) fn terms_unsaid(
             ),
         );
     }
+}
+
+/// Whether a cited type's codomain is the item's own letter, which the
+/// citation leaves `open` and so stands for any set: the Z of
+/// `def:set-image` where the citation writes no Z := ….
+fn open_codomain(codomain: &Node, open: &BTreeSet<String>) -> bool {
+    codomain.is_name() && open.contains(codomain.text.as_str())
 }
 
 /// Whether `term` applies a sequence a define by recursion of the proof
@@ -1008,27 +1060,27 @@ pub(super) fn said_over_any_set(
     };
     let mut letters = letters.clone();
     letters.shift_remove(at.letter);
-    let value_typed = |t: &Node, s: System| {
-        let (APPLICATION, [f, x]) = (t.notation(), t.children.as_slice()) else {
-            return false;
-        };
-        x.is_name()
-            && x.text == at.letter
-            && typed.iter().any(|ty| {
-                matches!(ty.children.as_slice(), [g, dom, cod]
-                    if g.is_name()
-                        && g.text == f.text
-                        && known.alike(dom, at.domain)
-                        && system_named(cod).is_some_and(|c| c.within(s)))
-            })
+    // The term at the join's own letter: a line speaks of the proof's
+    // letters, not of it, so the one rule reads no line but the letter's
+    // membership of the set, at which a type in scope on that set gives a
+    // function's value (`membership::shown`).
+    let point = at
+        .term
+        .walk()
+        .into_iter()
+        .find(|n| n.is_name() && n.text == at.letter)
+        .and_then(|x| page::made_as(known.env.g, "_ ∈ _", vec![x, at.domain.clone()]));
+    let member: Vec<Node> = point.into_iter().collect();
+    let given = membership::Facts {
+        facts: &member,
+        letters,
+        ranged: IndexMap::new(),
+        typed,
+        in_sums: &[],
+        targets: known.targets,
+        ctx: known.ctx,
     };
-    citing::within(
-        at.term,
-        system,
-        &letters,
-        &|d| citing::nonzero_said_once(d, &letters),
-        &value_typed,
-    )
+    membership::holds(at.term, system, &given)
 }
 
 /// Whether the term a function hypothesis `t : D → E` asks at every point
@@ -1046,14 +1098,74 @@ pub(super) fn term_built(
     else {
         return false;
     };
-    let Some(system) = (codomain.notation() == NUMBER_SYSTEMS)
-        .then(|| System::of_sign(&codomain.text))
-        .flatten()
-    else {
-        return false;
+    let at = PointOfASet {
+        term,
+        letter,
+        domain,
+        codomain,
     };
+    rule_term_shown(&at, step, facts, known, library).is_some()
+}
+
+/// How a rule's term is in the codomain a function's type asks, by the
+/// one membership rule (`rule_term_shown`).
+pub(super) struct RuleShown {
+    /// The number system the codomain names.
+    pub system: System,
+    /// How the term is shown there.
+    pub shown: membership::Shown,
+    /// Over a set that is no range, the line the letter takes its system
+    /// from (`domain_within`).
+    pub within: Option<DomainWithin>,
+}
+
+/// A line among the facts a citation is given saying a rule's domain lies
+/// inside a number system, `U ⊆ ℤ` (`Pointwise::within`).
+pub(super) struct DomainWithin {
+    /// The system, ℤ.
+    pub system: System,
+    /// The line's fact.
+    pub line: Node,
+}
+
+/// How a rule's term is in the codomain a function's type asks, its
+/// letter at a point of the domain, by the one membership rule
+/// (`methods::membership::shown`), from `facts`, what the citation is
+/// given. The letter is in the domain's system: a number system's, a
+/// range's, or, over a set that is neither, the system a line among the
+/// facts says the set lies inside (`domain_within`), and otherwise in none.
+/// None where the codomain is no number system, or the rule does not show
+/// it.
+pub(super) fn rule_term_shown(
+    at: &PointOfASet<'_>,
+    step: &Step,
+    facts: &[Node],
+    known: &Known,
+    library: &Library,
+) -> Option<RuleShown> {
+    let PointOfASet {
+        term,
+        letter,
+        domain,
+        codomain,
+    } = *at;
+    let system = (codomain.notation() == NUMBER_SYSTEMS)
+        .then(|| System::of_sign(&codomain.text))
+        .flatten()?;
+    // A fact with the rule's letter free speaks of the page's letter of
+    // that name, one point, and not of every point the rule is asked at:
+    // `Σ(k = 1 to n) 1/k ∈ ℝ` of the page's n says nothing of the rule
+    // n ↦ Σ(k = 1 to n) 1/k at the other points of ℕ. One binding the
+    // letter itself, Σ(k = 0 to m) t(k) ∈ ℝ, says nothing of any k.
+    let binders = known.env.g.binders();
+    let facts: Vec<Node> = facts
+        .iter()
+        .filter(|f| !matching::free_names(f, &binders).contains(letter))
+        .cloned()
+        .collect();
     let mut letters = super::super::library::introduced(known, step);
     let mut ranged = IndexMap::new();
+    let mut within = None;
     match (domain.notation(), domain.children.as_slice()) {
         (NUMBER_SYSTEMS, _) => {
             if let Some(s) = System::of_sign(&domain.text) {
@@ -1072,12 +1184,22 @@ pub(super) fn term_built(
                 },
             );
         }
-        _ => return false,
+        // The rule's letter is no letter of the page's, whatever the page
+        // introduced under its name.
+        _ => match domain_within(domain, &facts, known) {
+            Some(inside) => {
+                letters.insert(letter.to_string(), inside.system);
+                within = Some(inside);
+            }
+            None => {
+                letters.shift_remove(letter);
+            }
+        },
     }
     let mut typed = typed_in_scope(known, step);
     typed.extend(facts.iter().filter(|f| types_a_function(f)).cloned());
     let given = crate::methods::membership::Facts {
-        facts,
+        facts: &facts,
         letters,
         ranged,
         typed: &typed,
@@ -1085,5 +1207,44 @@ pub(super) fn term_built(
         targets: &library.targets,
         ctx: known.ctx,
     };
-    membership::holds(term, system, &given)
+    let shown = membership::shown(term, system, &given)?;
+    Some(RuleShown {
+        system,
+        shown,
+        within,
+    })
+}
+
+/// The line among `facts` saying `domain` lies inside a number system,
+/// `U ⊆ ℤ` or `U ∈ 𝒫ℤ` read as what a subset says of its members
+/// (`citing::subset_members`), of the narrowest system where several do.
+/// None where no fact says so.
+fn domain_within(domain: &Node, facts: &[Node], known: &Known) -> Option<DomainWithin> {
+    let none = IndexMap::new();
+    let found: Vec<DomainWithin> = facts
+        .iter()
+        .filter_map(|fact| {
+            let every = citing::subset_members(fact, known.env, &known.sorts)?;
+            let (FOR_ALL, [_, set, body]) =
+                (every.notation(), every.children.as_slice())
+            else {
+                return None;
+            };
+            let (MEMBERSHIP, [_, whole]) = (body.notation(), body.children.as_slice())
+            else {
+                return None;
+            };
+            let system = system_named(whole)?;
+            matching::alike(set, domain, known.ctx, &none, &none).then(|| {
+                DomainWithin {
+                    system,
+                    line: fact.clone(),
+                }
+            })
+        })
+        .collect();
+    let narrowest = found
+        .iter()
+        .position(|a| found.iter().all(|b| a.system.within(b.system)))?;
+    found.into_iter().nth(narrowest)
 }

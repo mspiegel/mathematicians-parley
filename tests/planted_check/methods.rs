@@ -481,6 +481,13 @@ pub(super) fn cases() -> Vec<Case> {
             "step 1 gives algebra for √2·√2 = 2, which real arithmetic can work out; a claim real arithmetic can work out cites real arithmetic",
         ),
         case(
+            "substitute from real arithmetic an equation it finds false",
+            vec![
+                edit("tests/elaborator/real-arithmetic-in-place.proof", Some("    substitute √8 = 2·√2 (real arithmetic) into H2".to_string()), "    substitute √8 = 3·√2 (real arithmetic) into H2".to_string()),
+            ],
+            "step 1 takes √8 = 3·√2 from real arithmetic, which ",
+        ),
+        case(
             "give algebra for a closed fact with a square root on a requires line",
             vec![
                 edit("tests/elaborator/real-arithmetic-in-place.proof", Some("    requires √2 − 1 ≠ 0: real arithmetic".to_string()), "    requires √2 − 1 ≠ 0: algebra".to_string()),

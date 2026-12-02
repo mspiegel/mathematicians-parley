@@ -3,16 +3,19 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::{env, io};
 
+use allocation_counter::measure;
 use parley::checker;
 use parley::said::Said;
 use parley::source::Disk;
 use parley::tools::build::{lean, metamath};
 use parley::tools::renumber::Run;
-use parley::tools::{gate, renumber};
+use parley::tools::{gate, lean_gate, renumber};
 
 const USAGE: &str = "usage: parley check [name]
        parley build metamath [name]
        parley build lean [name]
+       parley evaluate metamath [name]
+       parley evaluate lean [name]
        parley gate
        parley renumber <theorem> <steps> <shift> [--dry-run]
          <steps> is 4.2..4.9, 4.2.. (to the end of its block) or 4.2;
@@ -66,6 +69,13 @@ fn renumber(rest: &[String]) -> ExitCode {
     say(renumber::run(Path::new("."), name, &run, by, dry))
 }
 
+/// The most `run` held at once, in bytes, on this thread. Only the program
+/// links the crate that counts it, which takes the place of the allocator in
+/// whatever links it.
+fn peak_held(run: &mut dyn FnMut()) -> u64 {
+    measure(run).bytes_max
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
     let Some((sub, rest)) = args.split_first() else {
@@ -78,7 +88,7 @@ fn main() -> ExitCode {
     let most = match sub.as_str() {
         "gate" => 0,
         "check" => 1,
-        "build" => 2,
+        "build" | "evaluate" => 2,
         other => return refuse(&format!("unknown command {other}")),
     };
     if let Some(option) = rest.iter().find(|a| a.starts_with("--")) {
@@ -97,12 +107,23 @@ fn main() -> ExitCode {
         "build" => {
             let name = rest.get(1).map(String::as_str);
             match rest.first().map(String::as_str) {
-                Some("metamath") => say(metamath::run(root, name)),
+                Some("metamath") => say(metamath::run(root, name, peak_held)),
                 Some("lean") => say(lean::run(root, name)),
                 Some(other) => refuse(&format!(
                     "unknown backend {other}: build takes metamath or lean"
                 )),
                 None => refuse("build takes a backend: metamath or lean"),
+            }
+        }
+        "evaluate" => {
+            let name = rest.get(1).map(String::as_str);
+            match rest.first().map(String::as_str) {
+                Some("metamath") => say(gate::evaluate_metamath(root, name)),
+                Some("lean") => say(lean_gate::evaluate(root, name)),
+                Some(other) => refuse(&format!(
+                    "unknown backend {other}: evaluate takes metamath or lean"
+                )),
+                None => refuse("evaluate takes a backend: metamath or lean"),
             }
         }
         _ => say(gate::run(root)),

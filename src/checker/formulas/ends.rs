@@ -4,10 +4,11 @@ use super::super::record::{PlaceShown, ShownBy};
 use super::*;
 use std::iter;
 
-use crate::citing::PlaceSystems;
+use crate::checker::record::MetTrees;
+use crate::citing::{Cite, PlaceSystems};
 use crate::corpus;
-use crate::matching::Context;
-use methods_membership::Held;
+use crate::matching::{Context, Unfolds};
+use crate::sorts::statement_definitions;
 
 /// What one part of a block owes: the part, as its steps are numbered, the
 /// sentences its last step claims, and how a message names the part.
@@ -19,6 +20,20 @@ pub(in crate::checker) struct Owed {
     /// line makes of it (`after_by`).
     pub(in crate::checker) ends: Ends,
     pub(super) called: String,
+    /// How each `assume` line the part's `proof` block takes off its claim
+    /// meets what the claim supposes there, by the line's number
+    /// (`peel`); empty for a part that peels nothing.
+    pub(in crate::checker) assumed_met: IndexMap<usize, Meeting>,
+}
+
+/// What a `proof` block owes once its openers are taken off its claim
+/// (`peel`), with how each `assume` line met what the claim supposes.
+pub(super) struct Peeled {
+    /// The claim with each opener's layer taken off.
+    pub(super) rest: Node,
+    /// How each `assume` line, as the page writes it (the first tree), met
+    /// what the claim supposes there (the second), by the line's number.
+    pub(super) assumed_met: IndexMap<usize, Meeting>,
 }
 
 /// What the last step of a part ends on.
@@ -38,6 +53,7 @@ impl Owed {
             ends: Ends::Claim(claim.clone()),
             claim,
             called,
+            assumed_met: IndexMap::new(),
         }
     }
 }
@@ -125,12 +141,15 @@ pub(in crate::checker) fn block_owes_read(
         (Some(Method::Proof), [one]) => {
             let called = owner.called();
             let own = owner.opening(None).own;
-            let rest = peel(&called, &own, one, known)?;
-            vec![Owed::new(
-                None,
-                vec![rest],
-                format!("the proof block of {called}"),
-            )]
+            let peeled = peel(&called, &own, one, known)?;
+            vec![Owed {
+                assumed_met: peeled.assumed_met,
+                ..Owed::new(
+                    None,
+                    vec![peeled.rest],
+                    format!("the proof block of {called}"),
+                )
+            }]
         }
         // Each direction ends on the side of "A ↔ B" the other assumes; a
         // claim of another shape is `check_both_directions`'s to report.
@@ -250,6 +269,8 @@ pub(super) struct Ending {
     pub(super) owed: Node,
     /// What the step ends, for a message: "the base", or the proof.
     pub(super) called: String,
+    /// The step ends the proof, and `owed` is the theorem's conclusion.
+    pub(super) ends_proof: bool,
 }
 
 /// What `step` ends owing, each sentence it says beside the one it owes:
@@ -296,7 +317,12 @@ pub(super) fn endings(thm: &Theorem, step: &Step, known: &Known) -> Vec<Ending> 
         let said = conjuncts_read(&step.claim, |s| known.read_as_written(s));
         let owed = conjuncts_read(&stated, |s| known.read_as_written(s));
         if let (Some(said), Some(owed)) = (said, owed) {
-            paired(said, owed, "the proof", &mut out);
+            let mut ending = Vec::new();
+            paired(said, owed, "the proof", &mut ending);
+            out.extend(ending.into_iter().map(|e| Ending {
+                ends_proof: true,
+                ..e
+            }));
         }
     }
     out
@@ -322,6 +348,74 @@ pub fn ended_meetings(thm: &Theorem, known: &Known) -> IndexMap<usize, Vec<Meeti
         }
     }
     out
+}
+
+/// How the step ending the proof meets the conclusion as its statement
+/// means it, with its defines written out (`sorts::statement_definitions`),
+/// as set.mm states it, by the line of its justification
+/// (`proof_end_read`): one meeting for each part of its "and". None for a
+/// theorem whose statement writes no define out.
+pub fn ended_written_out(
+    thm: &Theorem,
+    known: &Known,
+) -> IndexMap<usize, Vec<Meeting>> {
+    thm.steps
+        .iter()
+        .filter_map(|step| {
+            let met = proof_end_read(thm, step, known)?;
+            Some((step.just.line, met.into_iter().map(|m| m.meeting).collect()))
+        })
+        .collect()
+}
+
+/// How one part of a step's "and" meets what it owes where the step ends,
+/// with the two trees compared.
+pub struct EndMet {
+    pub meeting: Meeting,
+    /// The step's part, the first tree, and what it owes, the second.
+    pub trees: MetTrees,
+}
+
+/// How `step`, where it ends the proof, meets the conclusion as the
+/// statement means it, its defines written out
+/// (`sorts::statement_definitions`), one for each part of its "and": each
+/// define the step names is read out where the two differ, and the meeting
+/// records where (`Meeting::unfolded`), so that each argument's domain is
+/// asked there (`read_outs`). None where the step ends no proof, the
+/// statement writes no define out, or a part does not meet, which the
+/// check reports.
+pub fn proof_end_read(
+    thm: &Theorem,
+    step: &Step,
+    known: &Known,
+) -> Option<Vec<EndMet>> {
+    let ends: Vec<Ending> = endings(thm, step, known)
+        .into_iter()
+        .filter(|e| e.ends_proof)
+        .collect();
+    if ends.is_empty() {
+        return None;
+    }
+    let stated = statement_definitions(thm, known.env, &known.sorts);
+    if stated.is_empty() {
+        return None;
+    }
+    let unfolds = Unfolds {
+        defines: stated.clone(),
+    };
+    ends.iter()
+        .map(|e| {
+            let owed = known.as_cited(&e.owed, &stated);
+            let meeting = known.alike_through(&e.said, &owed, Some(&unfolds))?;
+            Some(EndMet {
+                meeting,
+                trees: MetTrees {
+                    item: e.said.clone(),
+                    claim: owed,
+                },
+            })
+        })
+        .collect()
 }
 
 /// The conjuncts of what `written` says, each sentence read by `read`;
@@ -353,6 +447,7 @@ pub(super) fn paired(
             said,
             owed,
             called: called.to_string(),
+            ends_proof: false,
         });
     }
 }
@@ -370,7 +465,7 @@ pub fn ends_unnumbered(
     known: &Known,
     library: &Library,
 ) {
-    let facts = known.parts(step, library).facts.clone();
+    let facts = known.read_out_parts(step, library).facts.clone();
     for Unnumbered { left, called } in ends_asking(thm, step, known, library, &facts) {
         report.say(
             &thm.path,
@@ -402,14 +497,17 @@ pub fn ends_asking(
     facts: &[Node],
 ) -> Vec<Unnumbered> {
     let mut out: Vec<Unnumbered> = Vec::new();
-    for Ending { said, owed, called } in endings(thm, step, known) {
+    for Ending {
+        said, owed, called, ..
+    } in endings(thm, step, known)
+    {
         let (said, owed) = (standard(&said, known.ctx), standard(&owed, known.ctx));
         if !known.alike(&said, &owed) {
             continue;
         }
         let mut dropped = identities_dropped(&owed, &said, known.ctx);
         dropped.extend(identities_dropped(&said, &owed, known.ctx));
-        for left in not_numbers(dropped, &owed, &said, facts, library) {
+        for left in not_numbers(dropped, &owed, &said, facts, &Cite::plain(library)) {
             if !out.iter().any(|u| known.alike(&u.left, &left)) {
                 out.push(Unnumbered {
                     left,
@@ -511,9 +609,10 @@ pub(super) fn peel(
     opens: &[&Opener],
     claim: &Node,
     known: &Known,
-) -> Checked<Node> {
+) -> Checked<Peeled> {
     let path = &known.thm.path;
     let mut rest = claim.clone();
+    let mut assumed_met = IndexMap::new();
     for o in opens {
         rest = match (o.kind, rest.notation()) {
             (Intro::Let, FOR_ALL) if rest.children.len() == 3 => {
@@ -553,7 +652,7 @@ pub(super) fn peel(
                     Some(whole) => whole,
                     None => known.parse(&body.formula()?)?,
                 };
-                if !known.alike(&assumed, &rest.children[0]) {
+                let Some(meeting) = known.alike_how(&assumed, &rest.children[0]) else {
                     return Err(Problem::new(
                         path,
                         o.line,
@@ -563,7 +662,8 @@ pub(super) fn peel(
                             known.print(&rest.children[0])
                         ),
                     ));
-                }
+                };
+                assumed_met.insert(o.line, meeting);
                 rest.children[1].clone()
             }
             (Intro::Let, _) => {
@@ -586,7 +686,7 @@ pub(super) fn peel(
             }
         };
     }
-    Ok(rest)
+    Ok(Peeled { rest, assumed_met })
 }
 
 /// What a part owes, with what its `by` line makes of it (`Owed::ends`):
@@ -598,9 +698,12 @@ pub(super) fn after_by(owner: &Step, owed: Owed, known: &Known) -> Checked<Owed>
         return Ok(owed);
     };
     let called = owner.part_called(owed.part);
-    let ends = match (by.method, owed.claim.as_slice()) {
-        (Method::Contradiction, _) => Ends::Contradiction,
-        (_, [one]) => Ends::Claim(vec![peel(&called, &opening.inner, one, known)?]),
+    let (ends, assumed_met) = match (by.method, owed.claim.as_slice()) {
+        (Method::Contradiction, _) => (Ends::Contradiction, IndexMap::new()),
+        (_, [one]) => {
+            let peeled = peel(&called, &opening.inner, one, known)?;
+            (Ends::Claim(vec![peeled.rest]), peeled.assumed_met)
+        }
         (_, many) => {
             return Err(Problem::new(
                 &known.thm.path,
@@ -612,6 +715,8 @@ pub(super) fn after_by(owner: &Step, owed: Owed, known: &Known) -> Checked<Owed>
             ))
         }
     };
+    let mut owed = owed;
+    owed.assumed_met.extend(assumed_met);
     Ok(Owed { ends, ..owed })
 }
 
@@ -632,63 +737,7 @@ pub(super) fn conjuncts(node: &Node) -> Vec<Node> {
 /// the order of the "or".
 pub fn check_cases_cited(report: &mut Report, thm: &Theorem, known: &Known) {
     for owner in &thm.steps {
-        if !owner.just.head.is(Method::Cases) {
-            continue;
-        }
-        // The line split is the first the step cites that is not a define;
-        // a define cited beside it reads its name (What a cited line says).
-        let cited = owner
-            .just
-            .refs
-            .iter()
-            .find(|r| !names_define(thm, r))
-            .or(owner.just.refs.first());
-        let Some(cited) = cited else {
-            continue;
-        };
-        // A reference to nothing is `check_references`'s to report.
-        let scope = known.scope(owner);
-        let Some(said) = scope.get(cited) else {
-            continue;
-        };
-        let mut parts: Vec<_> = owner
-            .openers
-            .iter()
-            .filter(|o| o.kind == Intro::Assume && o.part.is_some() && !o.after_by)
-            .collect();
-        if parts.is_empty() {
-            continue;
-        }
-        parts.sort_by_key(|o| o.part);
-        // Each assumption as one formula, and those joined by "or".
-        let assumed: Option<Vec<Node>> = parts
-            .iter()
-            .map(|o| known.whole_as_written(&o.body(&thm.path)))
-            .collect();
-        let want = assumed.and_then(|a| disjoined(known.env.g, a));
-        let Some(want) = want else {
-            continue;
-        };
-        if !known.reads(said) {
-            continue;
-        }
-        // The line as a whole (`SYNTAX.md`, `cases`): its one sentence, or
-        // that sentence read at a block's letter, or its sentences joined.
-        let says = known.says(said, &known.citing_step(owner));
-        let sentences = says
-            .iter()
-            .filter(|s| matches!(s.from, SaidFrom::Sentence(_)))
-            .count();
-        let mut whole = says.iter().filter(|s| match s.from {
-            SaidFrom::Whole => true,
-            SaidFrom::Sentence(_) | SaidFrom::AtLetter { part: None, .. } => {
-                sentences == 1
-            }
-            _ => false,
-        });
-        if !whole
-            .any(|s| known.alike(&want, &s.written) || known.alike(&want, &s.cited))
-        {
+        if let CasesRead::Refused { cited } = cases_read(owner, thm, known) {
             report.say(
                 &thm.path,
                 owner.just.line,
@@ -698,6 +747,107 @@ pub fn check_cases_cited(report: &mut Report, thm: &Theorem, known: &Known) {
                 ),
             );
         }
+    }
+}
+
+/// What a `cases` step splits, by the line of its justification
+/// (`record::CasesSplit`), as `check_cases_cited` finds it.
+pub fn cases_splits(thm: &Theorem, known: &Known) -> IndexMap<usize, CasesSplit> {
+    let mut out = IndexMap::new();
+    for owner in &thm.steps {
+        if let CasesRead::Found(split) = cases_read(owner, thm, known) {
+            out.insert(owner.just.line, *split);
+        }
+    }
+    out
+}
+
+/// How a step reads the line its cases split (`cases_read`).
+enum CasesRead {
+    /// No `cases` step, or one whose line or assumptions another check
+    /// reports.
+    Unread,
+    /// The line and how the cases' assumptions joined by "or" meet it.
+    Found(Box<CasesSplit>),
+    /// The line, `cited`, does not claim the cases' assumptions joined.
+    Refused { cited: String },
+}
+
+/// The line a `cases` step splits and where in it the cases' assumptions
+/// joined by "or" stand, met as the page writes the line, or with the
+/// defines it cites written out.
+fn cases_read(owner: &Step, thm: &Theorem, known: &Known) -> CasesRead {
+    if !owner.just.head.is(Method::Cases) {
+        return CasesRead::Unread;
+    }
+    // The line split is the first the step cites that is not a define;
+    // a define cited beside it reads its name (What a cited line says).
+    let cited = owner
+        .just
+        .refs
+        .iter()
+        .find(|r| !names_define(thm, r))
+        .or(owner.just.refs.first());
+    let Some(cited) = cited else {
+        return CasesRead::Unread;
+    };
+    // A reference to nothing is `check_references`'s to report.
+    let scope = known.scope(owner);
+    let Some(said) = scope.get(cited) else {
+        return CasesRead::Unread;
+    };
+    let mut parts: Vec<_> = owner
+        .openers
+        .iter()
+        .filter(|o| o.kind == Intro::Assume && o.part.is_some() && !o.after_by)
+        .collect();
+    if parts.is_empty() {
+        return CasesRead::Unread;
+    }
+    parts.sort_by_key(|o| o.part);
+    // Each assumption as one formula, and those joined by "or".
+    let assumed: Option<Vec<Node>> = parts
+        .iter()
+        .map(|o| known.whole_as_written(&o.body(&thm.path)))
+        .collect();
+    let want = assumed.and_then(|a| disjoined(known.env.g, a));
+    let Some(want) = want else {
+        return CasesRead::Unread;
+    };
+    if !known.reads(said) {
+        return CasesRead::Unread;
+    }
+    // The line as a whole (`SYNTAX.md`, `cases`): its one sentence, or
+    // that sentence read at a block's letter, or its sentences joined.
+    let says = known.says(said, &known.citing_step(owner));
+    let sentences = says
+        .iter()
+        .filter(|s| matches!(s.from, SaidFrom::Sentence(_)))
+        .count();
+    let own = known.sentence_count(said);
+    let whole = says.iter().filter(|s| match s.from {
+        SaidFrom::Whole => true,
+        SaidFrom::Sentence(_) | SaidFrom::AtLetter { part: None, .. } => sentences == 1,
+        _ => false,
+    });
+    for s in whole {
+        let met = match known.alike_how(&want, &s.written) {
+            Some(meeting) => Some((meeting, false)),
+            None => known.alike_how(&want, &s.cited).map(|m| (m, true)),
+        };
+        let Some((meeting, read_out)) = met else {
+            continue;
+        };
+        if let Some(at) = super::super::citations::placed(cited, s, &says, own) {
+            return CasesRead::Found(Box::new(CasesSplit {
+                at,
+                meeting,
+                read_out,
+            }));
+        }
+    }
+    CasesRead::Refused {
+        cited: cited.clone(),
     }
 }
 
@@ -864,19 +1014,20 @@ pub fn places_at(step: &Step, known: &Known, library: &Library) -> PlacesAt {
             if out.unshown.iter().any(once) || out.shown.iter().any(shown_once) {
                 continue;
             }
-            match methods_membership::atom_held_by(&a.term, a.system, &given) {
-                Some(Held::Said) => out.shown.push(PlaceShown {
-                    term: a.term,
-                    system: a.system,
-                    by: ShownBy::Said,
-                }),
-                Some(Held::Beside(b)) => out.shown.push(PlaceShown {
-                    by: ShownBy::Beside(super::super::record::Besides::of(&b)),
-                    term: a.term,
-                    system: a.system,
-                }),
-                None => out.unshown.push(a),
-            }
+            let Some(shown) = methods_membership::shown(&a.term, a.system, &given)
+            else {
+                out.unshown.push(a);
+                continue;
+            };
+            let by = match super::super::record::Besides::of(&shown) {
+                Some(b) => ShownBy::Beside(b),
+                None => ShownBy::Said,
+            };
+            out.shown.push(PlaceShown {
+                term: a.term,
+                system: a.system,
+                by,
+            });
         }
     }
     out
@@ -1531,7 +1682,7 @@ pub(super) fn algebra_holds(
         report.say(&thm.path, at.line, at.said(said));
         return true;
     }
-    if let algebra::Verdict::Holds { combined } = &verdict {
+    if let algebra::Verdict::Holds { combined, .. } = &verdict {
         if let Some(said) = algebra_unsaid(at, &read, &facts, combined, known, targets)
         {
             report.say(&thm.path, at.line, at.said(said));

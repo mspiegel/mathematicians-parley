@@ -9,14 +9,14 @@ use indexmap::IndexMap;
 
 use crate::matching::{
     alike, alike_top, binding_sites, identities_dropped, match_every_way, match_tree,
-    property_said, put_everywhere, substitute_apart, Binding, Context, FxIndexSet,
+    property_said, put_everywhere, substitute_apart, Binding, FxIndexSet, Reading,
 };
 use crate::notations::{PROPERTY_OF, THERE_IS};
 use crate::outcome::{Built, Route};
 
 use super::asked::filled;
-use super::library::{conjuncts, either_way, readings, Group, Library, Way};
-use super::once::{a_number_said_once, Introduced};
+use super::library::{conjuncts, either_way, readings, Cite, Group, Library, Way};
+use super::once::{a_number, Introduced};
 use super::parts::{bound_in, Bound};
 use super::supply::{
     body_reading, search, supplier, supply, unwitnessed, written_alike, Sites,
@@ -52,7 +52,7 @@ fn take(
     given: &[Node],
     variables: &BTreeSet<String>,
     free: &BTreeSet<String>,
-    library: &Library,
+    library: &Cite,
     sites: &Sites,
     as_written: Option<&[bool]>,
     mut ways: Option<&mut Ways>,
@@ -198,14 +198,14 @@ fn claim_matched(
     binding: &Binding,
     variables: &BTreeSet<String>,
     sites: &Sites,
-    library: &Library,
+    library: &Cite,
 ) -> Vec<Binding> {
-    let ctx = &library.ctx;
+    let ctx = library.reading();
     let found = match_every_way(cand, claim, binding, variables, sites, ctx);
     if !found.is_empty() {
         return found;
     }
-    let Some(said) = property_said(cand, binding, variables, ctx) else {
+    let Some(said) = property_said(cand, binding, variables, &ctx) else {
         return Vec::new();
     };
     let parts = conjuncts(&said, library);
@@ -237,7 +237,7 @@ fn identities_on_numbers(
     claim: &Node,
     binding: &Binding,
     given: &[Node],
-    library: &Library,
+    library: &Cite,
 ) -> bool {
     unnumbered(cand, claim, binding, given, library).is_empty()
 }
@@ -249,11 +249,11 @@ fn unnumbered(
     claim: &Node,
     binding: &Binding,
     given: &[Node],
-    library: &Library,
+    library: &Cite,
 ) -> Vec<Node> {
-    let ctx = &library.ctx;
-    let instance = filled(cand, binding, ctx);
-    let dropped = identities_dropped(&instance, claim, ctx);
+    let ctx = library.reading();
+    let instance = filled(cand, binding, &ctx);
+    let dropped = identities_dropped(&instance, claim, &ctx);
     not_numbers(dropped, &instance, claim, given, library)
 }
 
@@ -264,9 +264,9 @@ pub fn not_numbers(
     instance: &Node,
     claim: &Node,
     given: &[Node],
-    library: &Library,
+    library: &Cite,
 ) -> Vec<Node> {
-    let ctx = &library.ctx;
+    let ctx = library.reading();
     if dropped.is_empty() {
         return dropped;
     }
@@ -281,7 +281,7 @@ pub fn not_numbers(
             let binds = library.exists.contains(&node.notation())
                 || library.every.contains(&node.notation());
             if binds && name.is_name() {
-                if let Some(system) = super::once::set_system(set, &bound) {
+                if let Some(system) = super::once::set_system(set) {
                     bound.insert(name.text.to_string(), system);
                 }
             }
@@ -290,7 +290,7 @@ pub fn not_numbers(
     dropped
         .into_iter()
         .filter(|left| {
-            !a_number_said_once(left, given, &bound, ctx)
+            !a_number(left, given, &bound, library.library)
                 && !given.iter().any(|f| {
                     library.members.contains(&f.notation())
                         && matches!(f.children.as_slice(), [term, set]
@@ -315,12 +315,12 @@ pub fn substitution_unsaid(
     left: &Node,
     right: &Node,
     facts: &[Node],
-    library: &Library,
+    library: &Cite,
 ) -> Vec<Node> {
-    let ctx = &library.ctx;
+    let ctx = library.reading();
     // Each read in the standard spelling, as whether the substitution holds
     // was decided (`Known::substituted`): ε > |x| is |x| < ε.
-    let s = |n: &Node| matching::standard(n, ctx);
+    let s = |n: &Node| matching::standard(n, &ctx);
     let (aim, left, right) = (&s(aim), &s(left), &s(right));
     let starts: Vec<Node> = starts.iter().map(s).collect();
     // What dropping an element leaves is asked first, wherever in the term
@@ -328,7 +328,7 @@ pub fn substitution_unsaid(
     // is a number, and a fit at some places would pass over that.
     for start in &starts {
         for (was, now) in [(left, right), (right, left)] {
-            let made = put_everywhere(start, was, now, ctx);
+            let made = put_everywhere(start, was, now, &ctx);
             if alike(&made, aim, ctx, &IndexMap::new(), &IndexMap::new()) {
                 let left_over = unnumbered(&made, aim, &Binding::new(), facts, library);
                 if !left_over.is_empty() {
@@ -354,17 +354,17 @@ pub fn substitution_unsaid(
 /// Whether a place in `start` that `was` stands at, as `put_everywhere`
 /// finds the places, is `was` only once an identity element is dropped:
 /// what is put there is then what is left of the place.
-fn dropped_at_sites(start: &Node, was: &Node, ctx: &Context) -> bool {
+fn dropped_at_sites(start: &Node, was: &Node, ctx: Reading<'_>) -> bool {
     // A place written as `was` is written is the place itself, and drops
     // nothing (`matching::put_places`).
     if start.spelt_alike(was) {
         return false;
     }
-    let inside = |c: &Node| matching::put_places(c, was, was, ctx).is_some();
+    let inside = |c: &Node| matching::put_places(c, was, was, &ctx).is_some();
     if start.children.iter().any(inside) {
         return start.children.iter().any(|c| dropped_at_sites(c, was, ctx));
     }
-    alike_top(start, was, ctx) && !identities_dropped(start, was, ctx).is_empty()
+    alike_top(start, was, ctx) && !identities_dropped(start, was, &ctx).is_empty()
 }
 
 /// What a calculation link leaves unsaid to be a number, where it is what
@@ -378,14 +378,15 @@ pub fn link_unsaid(
     link: &Node,
     says: &[Node],
     facts: &[Node],
-    library: &Library,
+    library: &Cite,
 ) -> Vec<Node> {
-    let ctx = &library.ctx;
+    let ctx = library.reading();
     let none = IndexMap::new();
     // A line saying the link as it stands, or the other way round, drops
     // nothing: `t + 0 = t` is `t = t + 0` read from its right.
     let as_it_stands = |s: &Node| {
-        identities_dropped(s, link, ctx).is_empty() && alike(s, link, ctx, &none, &none)
+        identities_dropped(s, link, &ctx).is_empty()
+            && alike(s, link, ctx, &none, &none)
     };
     if says
         .iter()
@@ -412,7 +413,7 @@ pub fn identities_unsaid(
     claims: &[Node],
     facts: &[Node],
     seed: &Binding,
-    library: &Library,
+    library: &Cite,
 ) -> Vec<Node> {
     each_match(groups, claims, seed, library, &mut |at| {
         unnumbered(at.candidate, at.claim, &at.found, facts, library)
@@ -437,7 +438,7 @@ fn each_match(
     groups: &[Group],
     claims: &[Node],
     seed: &Binding,
-    library: &Library,
+    library: &Cite,
     left: &mut dyn FnMut(Matched) -> Vec<Node>,
 ) -> Vec<Node> {
     let (whole, split) = (whole_claim(claims, library), split_claims(claims, library));
@@ -483,7 +484,7 @@ pub fn witnesses_unsaid(
     claims: &[Node],
     facts: &[Node],
     seed: &Binding,
-    library: &Library,
+    library: &Cite,
 ) -> Vec<Node> {
     each_match(groups, claims, seed, library, &mut |at| {
         let sites = &at.offer.sites;
@@ -534,7 +535,7 @@ fn supplied_first(
     given: &[Node],
     binding: &Binding,
     variables: &BTreeSet<String>,
-    library: &Library,
+    library: &Cite,
     sites: &Sites,
 ) -> Vec<Start> {
     // Every way, not the first: a line of two sentences supplies the
@@ -583,9 +584,11 @@ pub struct Taken {
     /// claim's order; none for an obtain, which takes the group's "there
     /// is" whole.
     pub concluded: Vec<Concluded>,
-    /// What the readings taken ask a fact to state first, in the item's
-    /// letters (`readings`); the facts that state it are `first_facts`.
-    pub asks_first: Vec<Node>,
+    /// What each reading taken asks a fact to state first, in the item's
+    /// letters (`readings`), by the reading's place in `concluded`, each
+    /// taken apart at its "and"s; an obtain's one reading for the "there
+    /// is". The facts that state it are `first_facts`.
+    pub asks_first: Vec<Vec<Node>>,
     /// For an obtain, the sentence of the group that says the "there is",
     /// by its place among the group's sentences.
     pub obtained: Option<usize>,
@@ -610,7 +613,7 @@ impl Taken {
         mut binding: Binding,
         concluded: Vec<Concluded>,
         of: &Group,
-        library: &Library,
+        library: &Cite,
     ) -> Taken {
         let free = of.free_names(&library.ctx.binders);
         let mut bound = binding.clone();
@@ -634,7 +637,7 @@ impl Taken {
         &self,
         groups: &[Group],
         facts: &[Node],
-        library: &Library,
+        library: &Cite,
     ) -> Vec<Node> {
         let Some(group) = groups.get(self.group) else {
             return Vec::new();
@@ -646,29 +649,25 @@ impl Taken {
         for t in &trees {
             binding_sites(t, &library.ctx, &[], &mut sites);
         }
-        first_facts(
-            &self.asks_first,
-            facts,
-            &self.binding,
-            &variables,
-            library,
-            &sites,
-        )
-        .into_iter()
-        .map(|(_, fact)| fact)
-        .collect()
+        self.asks_first
+            .iter()
+            .flat_map(|asks| {
+                first_facts(asks, facts, &self.binding, &variables, library, &sites)
+            })
+            .filter_map(|first| first.fact)
+            .collect()
     }
 
-    /// `first_facts`, each with what the reading asks first at the
-    /// citation's values: the definition's side as the item writes it, the
-    /// binding put in, which the fact that states it, a line's own, is met
-    /// with.
+    /// `first_facts` of each reading, by its place in `concluded`, each with
+    /// what the reading asks first at the citation's values: the
+    /// definition's side as the item writes it, the binding put in, which
+    /// the fact that states it, a line's own, is met with.
     pub fn first_pairs(
         &self,
         groups: &[Group],
         facts: &[Node],
-        library: &Library,
-    ) -> Vec<(Node, Node)> {
+        library: &Cite,
+    ) -> Vec<Vec<FirstFact>> {
         let Some(group) = groups.get(self.group) else {
             return Vec::new();
         };
@@ -679,14 +678,12 @@ impl Taken {
         for t in &trees {
             binding_sites(t, &library.ctx, &[], &mut sites);
         }
-        first_facts(
-            &self.asks_first,
-            facts,
-            &self.binding,
-            &variables,
-            library,
-            &sites,
-        )
+        self.asks_first
+            .iter()
+            .map(|asks| {
+                first_facts(asks, facts, &self.binding, &variables, library, &sites)
+            })
+            .collect()
     }
 }
 
@@ -699,7 +696,7 @@ impl Taken {
         &self,
         groups: &[Group],
         facts: &[Node],
-        library: &Library,
+        library: &Cite,
     ) -> Vec<Supplying> {
         let Some(group) = groups.get(self.group) else {
             return Vec::new();
@@ -757,30 +754,46 @@ impl Supplying {
     }
 }
 
-/// The fact that states each of `firsts` under the binding the search
-/// found, where one does (`supplier`).
+/// Each of `firsts` at the binding the search found, with the fact that
+/// states it there (`supplier`); none where no fact does, as a part the
+/// citation's values make true. A fact stating two parts is kept once.
 fn first_facts(
     firsts: &[Node],
     facts: &[Node],
     binding: &Binding,
     variables: &BTreeSet<String>,
-    library: &Library,
+    library: &Cite,
     sites: &Sites,
-) -> Vec<(Node, Node)> {
+) -> Vec<FirstFact> {
     let none = IndexMap::new();
-    let mut out: Vec<(Node, Node)> = Vec::new();
+    let mut out: Vec<FirstFact> = Vec::new();
     for first in firsts {
-        if let Some(fact) = supplier(first, facts, binding, variables, library, sites) {
-            if !out
-                .iter()
-                .any(|(_, f)| alike(f, fact, &library.ctx, &none, &none))
-            {
-                let asked = filled(first, binding, &library.ctx);
-                out.push((asked, fact.clone()));
-            }
+        let fact = supplier(first, facts, binding, variables, library, sites);
+        let again = fact.is_some_and(|fact| {
+            out.iter().any(|f| {
+                f.fact
+                    .as_ref()
+                    .is_some_and(|f| alike(f, fact, &library.ctx, &none, &none))
+            })
+        });
+        if !again {
+            out.push(FirstFact {
+                asked: filled(first, binding, &library.ctx),
+                fact: fact.cloned(),
+            });
         }
     }
     out
+}
+
+/// A part of what a reading asks first, at the citation's values, and the
+/// fact that states it (`first_facts`).
+#[derive(Clone, Debug)]
+pub struct FirstFact {
+    /// The part as the item writes it, the binding put in.
+    pub asked: Node,
+    /// The fact that states it; None where none does.
+    pub fact: Option<Node>,
 }
 
 /// Whether one group of an item's conclusions covers what is claimed.
@@ -789,7 +802,7 @@ pub fn concludes(
     claims: &[Node],
     facts: &[Node],
     seed: &Binding,
-    library: &Library,
+    library: &Cite,
 ) -> bool {
     !taken(groups, claims, facts, seed, library).is_declined()
 }
@@ -807,7 +820,7 @@ pub fn taken(
     claims: &[Node],
     facts: &[Node],
     seed: &Binding,
-    library: &Library,
+    library: &Cite,
 ) -> Route<Taken> {
     let (whole, split) = (whole_claim(claims, library), split_claims(claims, library));
     for (group, of) in groups.iter().enumerate() {
@@ -847,7 +860,7 @@ pub fn taken(
                 Taken::of(group, binding, concluded, &groups[group], library);
             taken.asks_first = chosen
                 .iter()
-                .flat_map(|&c| offer.candidates[c].1.iter().cloned())
+                .map(|&c| offer.candidates[c].1.clone())
                 .collect();
             return Built(taken);
         }
@@ -866,7 +879,7 @@ pub fn taken_ways(
     claims: &[Node],
     facts: &[Node],
     seed: &Binding,
-    library: &Library,
+    library: &Cite,
     found: &mut dyn FnMut(&[usize]),
 ) {
     let (whole, split) = (whole_claim(claims, library), split_claims(claims, library));
@@ -977,7 +990,7 @@ struct Offer {
 }
 
 impl Offer {
-    fn of(group: &Group, library: &Library) -> Offer {
+    fn of(group: &Group, library: &Cite) -> Offer {
         let gives = &group.gives;
         let mut candidates: Vec<(Node, Vec<Node>)> = Vec::new();
         let mut from = Vec::new();
@@ -1044,7 +1057,7 @@ pub fn obtains(
     claims: &[Node],
     names: &[String],
     seed: &Binding,
-    library: &Library,
+    library: &Cite,
 ) -> bool {
     !obtained(groups, facts, claims, names, seed, library).is_declined()
 }
@@ -1066,7 +1079,7 @@ pub fn obtained(
     claims: &[Node],
     names: &[String],
     seed: &Binding,
-    library: &Library,
+    library: &Cite,
 ) -> Route<Taken> {
     for (group, of) in groups.iter().enumerate() {
         let gives = &of.gives;
@@ -1117,7 +1130,7 @@ pub fn obtained(
                             &groups[group],
                             library,
                         );
-                        taken.asks_first = first;
+                        taken.asks_first = vec![first];
                         taken.obtained = Some(sentence);
                         return Built(taken);
                     }
@@ -1144,7 +1157,7 @@ fn fixed_by_claim(
     names: &[String],
     seed: &Binding,
     variables: &BTreeSet<String>,
-    library: &Library,
+    library: &Cite,
 ) -> Binding {
     let said: Vec<Node> = claims.iter().flat_map(|c| conjuncts(c, library)).collect();
     let mut fixed = Binding::new();
@@ -1191,7 +1204,7 @@ fn fixed_by_claim(
 
 /// Whether one part of what a definition says is a "there is", with a
 /// property it applies read as what the binding says the property is.
-fn existential(part: &Node, binding: &Binding, library: &Library) -> bool {
+fn existential(part: &Node, binding: &Binding, library: &Cite) -> bool {
     let mut part = part.clone();
     if library.ctx.props.contains_key(&part.notation())
         && part.children.len() == 2

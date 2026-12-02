@@ -127,6 +127,8 @@ fn spelling(said: &Printed, written: &Printed) -> Spelling {
     let mut at_item: Vec<&'static str> = Vec::new();
     let mut bridged: Vec<&'static str> = Vec::new();
     let mut at_step: Vec<&'static str> = Vec::new();
+    // Those that read the step's quantifiers over the whole of a type.
+    let mut over_type: Vec<&'static str> = Vec::new();
     let mut divided: Vec<&'static str> = Vec::new();
     let mut lifted_first = false;
     let item = said.walk();
@@ -140,13 +142,23 @@ fn spelling(said: &Printed, written: &Printed) -> Spelling {
                 quant,
                 guard: Some(guard),
                 ..
-            } if over_universe(guard) => match quant {
-                Quant::ForAll => {
-                    add_facts(&mut at_item, &["Set.mem_univ", "true_implies"])
+            } if over_universe(guard) => {
+                let facts: &[&'static str] = match quant {
+                    Quant::ForAll => &["Set.mem_univ", "true_implies"],
+                    Quant::Exists => &["Set.mem_univ", "true_and"],
+                    Quant::Fun => &[],
+                };
+                add_facts(&mut at_item, facts);
+                // A step that writes the same quantifier over the whole of a
+                // type is read over the type as the item is.
+                let written_so = step.iter().any(|n| {
+                    matches!(&n.kind, TermKind::Quantified { quant: q, guard: Some(g), .. }
+                        if q == quant && over_universe(g))
+                });
+                if written_so {
+                    add_facts(&mut over_type, facts);
                 }
-                Quant::Exists => add_facts(&mut at_item, &["Set.mem_univ", "true_and"]),
-                Quant::Fun => {}
-            },
+            }
             TermKind::Bound {
                 form: BoundForm::SetOfMember { set },
                 ..
@@ -221,6 +233,7 @@ fn spelling(said: &Printed, written: &Printed) -> Spelling {
             ],
         );
     }
+    add_facts(&mut at_step, &over_type);
     let item_ranges = item.iter().any(|n| member_of_range(n, "Set.Icc"));
     if item_ranges && step.iter().any(|n| member_of_range(n, "Finset.Icc")) {
         add_facts(&mut at_step, &["Finset.mem_Icc"]);
@@ -527,6 +540,25 @@ fn complex_operations(said: &Printed) -> Vec<&'static str> {
         }
     }
     out
+}
+
+/// Whether each complex operation of `said` has a lemma that takes it down
+/// to the reals (`complex_operation`).
+pub fn comes_down(said: &Printed) -> bool {
+    let operates = |n: &Printed| {
+        matches!(
+            n.kind,
+            TermKind::Infix { .. }
+                | TermKind::Neg(_)
+                | TermKind::App { .. }
+                | TermKind::Bound { .. }
+                | TermKind::Enclosed { .. }
+        )
+    };
+    said.walk()
+        .into_iter()
+        .filter(|n| n.ty == Some(LeanType::Num(Num::Complex)) && operates(n))
+        .all(|n| complex_operation(n).is_some())
 }
 
 /// The `Complex.ofReal_*` fact that reads the node, an operation in ℂ, as

@@ -816,17 +816,56 @@ pub fn check_contradicting(
     }
 }
 
+/// What a case that says it is the claim assumes, and the claim of its
+/// block, each read whole; None where either does not read, which
+/// `check_formulas` reports.
+struct ClaimedSides {
+    assumed: Node,
+    claim: Node,
+}
+
+fn claimed_sides(
+    thm: &Theorem,
+    owner: &Step,
+    case: &Opener,
+    known: &Known,
+) -> Option<ClaimedSides> {
+    Some(ClaimedSides {
+        assumed: known.whole(owner, &case.body(&thm.path))?,
+        claim: known.whole(owner, &owner.claim)?,
+    })
+}
+
+/// How each opener that stands for part of its block's claim meets that
+/// part, by the opener's line (`CheckedTheorem::opener_met`): an `assume`
+/// line of a `proof` block, as the page writes it, with what the claim
+/// supposes there (`peel`), and a case that says it is the claim with the
+/// claim. The opener is the first tree. An opener that does not meet its
+/// part has none, and the checks report it.
+pub fn opener_meetings(thm: &Theorem, known: &Known) -> IndexMap<usize, Meeting> {
+    let mut out = IndexMap::new();
+    for owner in &thm.steps {
+        for owed in block_owes(owner, known).unwrap_or_default() {
+            out.extend(owed.assumed_met);
+        }
+        for o in owner.openers.iter().filter(|o| o.is_claim) {
+            let met = claimed_sides(thm, owner, o, known)
+                .and_then(|s| known.alike_how(&s.assumed, &s.claim));
+            if let Some(met) = met {
+                out.insert(o.line, met);
+            }
+        }
+    }
+    out
+}
+
 /// A case that says it is the claim assumes what its block claims, and has
 /// no steps: there is nothing in it to show.
 pub fn check_claimed_cases(report: &mut Report, thm: &Theorem, known: &Known) {
     for owner in &thm.steps {
         for o in owner.openers.iter().filter(|o| o.is_claim) {
-            let assumed = known.whole(owner, &o.body(&thm.path));
-            let claim = known.whole(owner, &owner.claim);
-            let differ = match (&assumed, &claim) {
-                (Some(a), Some(c)) => !known.alike(a, c),
-                _ => false,
-            };
+            let differ = claimed_sides(thm, owner, o, known)
+                .is_some_and(|s| !known.alike(&s.assumed, &s.claim));
             if differ {
                 report.say(
                     &thm.path,
@@ -855,14 +894,79 @@ pub fn check_claimed_cases(report: &mut Report, thm: &Theorem, known: &Known) {
     }
 }
 
+/// Of each `both directions` step, by its line, how each direction's
+/// assumption, as the page writes it, meets the claim's side it starts
+/// from (`CheckedTheorem::assumed_met`), in the directions' order, as
+/// `check_both_directions` compares them. A step whose directions that
+/// check refuses is left out.
+pub fn assumed_meetings(thm: &Theorem, known: &Known) -> IndexMap<usize, Vec<Meeting>> {
+    let mut out = IndexMap::new();
+    for owner in &thm.steps {
+        let Ok(directions) = directions_of(thm, owner, known) else {
+            continue;
+        };
+        let met: Option<Vec<Meeting>> = directions
+            .iter()
+            .map(|d| known.alike_how(d.assumed.as_ref()?, &d.side))
+            .collect();
+        if let Some(met) = met {
+            out.insert(owner.line, met);
+        }
+    }
+    out
+}
+
+/// One direction of a `both directions` step: what it assumes, as the page
+/// writes it, and the claim's side it starts from.
+struct Direction {
+    /// None where the assumption does not read, which `check_formulas`
+    /// says.
+    assumed: Option<Node>,
+    side: Node,
+}
+
+/// What the step's two directions assume, in order, beside the claim's
+/// sides, as `check_both_directions` and `assumed_meetings` both read it;
+/// otherwise why the step is no `both directions` of a claim "A ↔ B", or
+/// None where it is no `both directions` step or its claim does not read.
+fn directions_of(
+    thm: &Theorem,
+    owner: &Step,
+    known: &Known,
+) -> Result<Vec<Direction>, Option<String>> {
+    if !owner.just.head.is(Method::BothDirections) {
+        return Err(None);
+    }
+    let claim = known.whole(owner, &owner.claim).ok_or(None)?;
+    if claim.notation() != BICONDITIONAL || claim.children.len() != 2 {
+        return Err(Some("its claim is not \"A ↔ B\"".into()));
+    }
+    let mut assumed: Vec<_> = owner
+        .openers
+        .iter()
+        .filter(|o| o.kind == Intro::Assume && o.part.is_some() && !o.after_by)
+        .collect();
+    assumed.sort_by_key(|o| o.part);
+    if owner.parts.len() != 2 || assumed.len() != 2 {
+        return Err(Some(
+            "it does not have two directions, each opening with `assume`".into(),
+        ));
+    }
+    Ok(assumed
+        .iter()
+        .zip(&claim.children)
+        .map(|(opener, side)| Direction {
+            assumed: known.whole(owner, &opener.body(&thm.path)),
+            side: side.clone(),
+        })
+        .collect())
+}
+
 /// A `both directions` block proves "A ↔ B" as a textbook proves an "if and
 /// only if": its first part assumes A, its second assumes B. What each
 /// ends on, the other side, is `check_block_ends`'s to see (`block_owes`).
 pub fn check_both_directions(report: &mut Report, thm: &Theorem, known: &Known) {
     for owner in &thm.steps {
-        if !owner.just.head.is(Method::BothDirections) {
-            continue;
-        }
         let say = |report: &mut Report, why: String| {
             report.say(
                 &thm.path,
@@ -870,30 +974,16 @@ pub fn check_both_directions(report: &mut Report, thm: &Theorem, known: &Known) 
                 format!("{} proves both directions, and {why}", owner.called()),
             );
         };
-        let Some(claim) = known.whole(owner, &owner.claim) else {
-            continue; // `check_formulas` says it does not read
+        let directions = match directions_of(thm, owner, known) {
+            Ok(directions) => directions,
+            Err(Some(why)) => {
+                say(report, why);
+                continue;
+            }
+            Err(None) => continue,
         };
-        if claim.notation() != BICONDITIONAL || claim.children.len() != 2 {
-            say(report, "its claim is not \"A ↔ B\"".into());
-            continue;
-        }
-        let mut assumed: Vec<_> = owner
-            .openers
-            .iter()
-            .filter(|o| o.kind == Intro::Assume && o.part.is_some() && !o.after_by)
-            .collect();
-        assumed.sort_by_key(|o| o.part);
-        if owner.parts.len() != 2 || assumed.len() != 2 {
-            say(
-                report,
-                "it does not have two directions, each opening with `assume`".into(),
-            );
-            continue;
-        }
-        for (n, opener) in assumed.iter().enumerate() {
-            let side = &claim.children[n];
-            let read = known.whole(owner, &opener.body(&thm.path));
-            if read.as_ref().is_some_and(|r| !known.alike(r, side)) {
+        for (n, d) in directions.iter().enumerate() {
+            if d.assumed.as_ref().is_some_and(|r| !known.alike(r, &d.side)) {
                 say(
                     report,
                     format!(

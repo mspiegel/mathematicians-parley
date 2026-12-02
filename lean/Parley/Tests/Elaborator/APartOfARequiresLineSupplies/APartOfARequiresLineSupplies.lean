@@ -1,0 +1,62 @@
+module
+
+public import Mathlib.Algebra.Group.DivInvMonoid
+public import Mathlib.Algebra.Group.Monoid
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+public import Mathlib.Algebra.Order.Field.Basic
+public import Mathlib.Algebra.Order.Floor.Defs
+public import Mathlib.Algebra.Order.Floor.Ring
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Data.Int.Cast.Basic
+public import Mathlib.Data.Int.ModEq
+public import Mathlib.Data.Int.Notation
+public import Mathlib.Data.Rat.Floor
+public import Mathlib.Order.Basic
+public import Mathlib.Order.Interval.Finset.Defs
+public import Mathlib.Tactic.Field
+public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Linarith.Frontend
+public import Mathlib.Tactic.NormNum
+public import Mathlib.Tactic.NormNum.Basic
+public import Mathlib.Tactic.NormNum.Eq
+public import Mathlib.Tactic.NormNum.Ineq
+public import Mathlib.Tactic.Positivity
+public import Mathlib.Tactic.Positivity.Basic
+public import Mathlib.Tactic.Positivity.Core
+public import Mathlib.Tactic.Rify
+public import Mathlib.Tactic.Ring
+public import Parley.Items.Stdlib.Numbers
+
+/-! Written from tests/elaborator/a-part-of-a-requires-line-supplies.proof by parley build lean. -/
+
+public section
+
+namespace Parley.Tests.Elaborator.APartOfARequiresLineSupplies.APartOfARequiresLineSupplies
+
+theorem a_part_of_a_requires_line_supplies (A : ℤ) (hH1 : 0 ≤ A) (B : ℤ) (hH2 : 0 < B) :
+    (A < B ↔ ⌊(A : ℝ) / (B : ℝ)⌋ = 0) := by
+  -- 1. algebra
+  have s1 : (B : ℝ) * ((A : ℝ) / (B : ℝ)) = (A : ℝ) := by have hz1 : (B : ℝ) ≠ 0 := (by positivity); field
+  -- 2. mun:quotient-nonneg x := A, y := B, from H1, H2
+  have s2 : 0 ≤ (A : ℝ) / (B : ℝ) := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_nonneg (x := (A : ℝ)) (y := (B : ℝ)) (by exact_mod_cast ge_iff_le.mp hH1) (by exact_mod_cast gt_iff_lt.mp hH2))
+  -- 3. both directions
+  constructor
+  · skip
+    intro hC1
+    -- 3.1. transitivity, from 1, C1
+    have s3_1 : (B : ℝ) * ((A : ℝ) / (B : ℝ)) < (B : ℝ) := by exact Eq.trans_lt s1 (show (A : ℝ) < (B : ℝ) by exact_mod_cast hC1)
+    -- 3.2. mun:floor-between x := A/B, k := 0, from 2
+    have r28_1 : (A : ℝ) / (B : ℝ) < 1 := ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := (A : ℝ) / (B : ℝ)) (y := (1 : ℝ)) (c := (B : ℝ)) (by exact_mod_cast gt_iff_lt.mp hH2))).mpr (by simpa only [mul_one] using s3_1)
+    exact ((Parley.Items.Stdlib.Numbers.mun_floor_between (x := (A : ℝ) / (B : ℝ)) (k := (0 : ℤ)))).mpr ⟨by simpa only [Int.cast_zero] using s2, by simpa only [Int.cast_zero, zero_add] using r28_1⟩
+  · skip
+    intro hC2
+    -- 3.3. mun:less-scaled x := A/B, y := 1, c := B, from H2
+    have r35_1 : 0 ≤ (A : ℝ) / (B : ℝ) ∧ (A : ℝ) / (B : ℝ) < 1 := by
+      have hI : 0 ≤ (A : ℝ) / (B : ℝ) ∧ (A : ℝ) / (B : ℝ) < 0 + 1 := by (have h := (((Parley.Items.Stdlib.Numbers.mun_floor_between (x := (A : ℝ) / (B : ℝ)) (k := (0 : ℤ)))).mp hC2); push_cast at h ⊢; exact h)
+      simpa only [zero_add] using hI
+    have s3_3 : (B : ℝ) * ((A : ℝ) / (B : ℝ)) < (B : ℝ) := by simpa only [mul_one] using ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := (A : ℝ) / (B : ℝ)) (y := (1 : ℝ)) (c := (B : ℝ)) (by exact_mod_cast gt_iff_lt.mp hH2))).mp r35_1.2
+    -- 3.4. transitivity, from 1, 3.3
+    exact_mod_cast Eq.trans_lt s1.symm s3_3
+
+end Parley.Tests.Elaborator.APartOfARequiresLineSupplies.APartOfARequiresLineSupplies

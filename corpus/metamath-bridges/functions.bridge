@@ -35,7 +35,12 @@
 #   `ffn` reads off f : A → B, for `def:stdlib/functions/preimage`;
 # - a one-to-one function onto B has an inverse from B to A: `f1f1orn`
 #   and `f1ocnv` turn it round onto its range, `fnima` makes the range
-#   f[A], which is B, for `mun:stdlib/functions/inverse-function`.
+#   f[A], which is B, for `mun:stdlib/functions/inverse-function`;
+# - adding one element to each set of A, where no two come out the same,
+#   pairs A off against what comes out: `f1mpt` reads the "no two the
+#   same" as the map being one-to-one, each value being a set (`unex`),
+#   `f1f1orn` makes it onto its range, and `f1oeng` gives the bijection,
+#   for `mun:stdlib/functions/image-of-injection`.
 
 $( Functions: images, inverses, a bijection from one-to-one and onto,
    and an onto function from a bijection. $)
@@ -44,6 +49,7 @@ $d f x y B $.
 $d x y F $.
 $d x D $.
 $d x S $.
+$d x y E $.
 
 # ( ( F : A --> B /\ S C_ A ) -> ( D e. ( F " S ) <-> E. x e. S D = ( F ` x ) ) )
 lemma gfvelima
@@ -157,4 +163,21 @@ lemma gfnfvima
   1 ffn |- ( F : A --> B -> F Fn A )
   2 fnfvima |- ( ( F Fn A /\ S C_ A /\ D e. S ) -> ( F ` D ) e. ( F " S ) )
   3 syl3an1 1 2 |- ( ( F : A --> B /\ S C_ A /\ D e. S ) -> ( F ` D ) e. ( F " S ) )
+
+# ( ( A e. V /\ A. x e. A A. y e. A ( ( x u. { E } ) = ( y u. { E } ) -> x = y ) )
+#   -> A ~~ ran ( x e. A |-> ( x u. { E } ) ) )
+lemma gsnunen
+  |- ( ( A e. V /\ A. x e. A A. y e. A ( ( x u. { E } ) = ( y u. { E } ) -> x = y ) ) -> A ~~ ran ( x e. A |-> ( x u. { E } ) ) )
+  1 eqid |- ( x e. A |-> ( x u. { E } ) ) = ( x e. A |-> ( x u. { E } ) )
+  2 uneq1 |- ( x = y -> ( x u. { E } ) = ( y u. { E } ) )
+  3 f1mpt 1 2 |- ( ( x e. A |-> ( x u. { E } ) ) : A -1-1-> _V <-> ( A. x e. A ( x u. { E } ) e. _V /\ A. x e. A A. y e. A ( ( x u. { E } ) = ( y u. { E } ) -> x = y ) ) )
+  4 vex |- x e. _V
+  5 snex |- { E } e. _V
+  6 unex 4 5 |- ( x u. { E } ) e. _V
+  7 rgenw 6 |- A. x e. A ( x u. { E } ) e. _V
+  8 mpbiran 7 3 |- ( ( x e. A |-> ( x u. { E } ) ) : A -1-1-> _V <-> A. x e. A A. y e. A ( ( x u. { E } ) = ( y u. { E } ) -> x = y ) )
+  9 f1f1orn |- ( ( x e. A |-> ( x u. { E } ) ) : A -1-1-> _V -> ( x e. A |-> ( x u. { E } ) ) : A -1-1-onto-> ran ( x e. A |-> ( x u. { E } ) ) )
+  10 sylbir 8 9 |- ( A. x e. A A. y e. A ( ( x u. { E } ) = ( y u. { E } ) -> x = y ) -> ( x e. A |-> ( x u. { E } ) ) : A -1-1-onto-> ran ( x e. A |-> ( x u. { E } ) ) )
+  11 f1oeng |- ( ( A e. V /\ ( x e. A |-> ( x u. { E } ) ) : A -1-1-onto-> ran ( x e. A |-> ( x u. { E } ) ) ) -> A ~~ ran ( x e. A |-> ( x u. { E } ) ) )
+  12 sylan2 10 11 |- ( ( A e. V /\ A. x e. A A. y e. A ( ( x u. { E } ) = ( y u. { E } ) -> x = y ) ) -> A ~~ ran ( x e. A |-> ( x u. { E } ) ) )
 

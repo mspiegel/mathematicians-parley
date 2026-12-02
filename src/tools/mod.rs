@@ -10,6 +10,7 @@ pub mod build;
 pub mod gate;
 pub mod labels;
 pub mod lean_gate;
+pub mod lean_joined;
 pub mod renumber;
 pub mod restated;
 pub mod tested;

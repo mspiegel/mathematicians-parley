@@ -8,5 +8,5 @@ $[ stdlib/definitions.mm $]
 ${
   $d A a $.
   tests.stdlib.sets.nonempty-member $p |- ( ( A e. _V /\ -. A = (/) ) -> E. a e. A T. ) $=
-    ( cvv wcel c0 wceq wn wa cv wex wtru wrex wne simpr wb df-ne a1i bicomd mpbid n0 sylib rextru ) ACDZAEFZGZHZBIZADZBJZKBALZUFAEMZUIUFUEUKUCUENUFUKUEUKUEOUFAEPQRSBATUAUIUJOUFBAUBQS $.
+    ( cvv wcel c0 wceq wn wa cv wex wtru wrex wne simpr wb df-ne a1i mpbird n0 sylib rextru mpbid ) ACDZAEFZGZHZBIZADZBJZKBALZUFAEMZUIUFUKUEUCUENUKUEOUFAEPQRBASTUIUJOUFBAUAQUB $.
 $}

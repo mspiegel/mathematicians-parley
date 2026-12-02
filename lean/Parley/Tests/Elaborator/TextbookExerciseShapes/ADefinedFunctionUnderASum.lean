@@ -34,6 +34,6 @@ namespace Parley.Tests.Elaborator.TextbookExerciseShapes.ADefinedFunctionUnderAS
 theorem a_defined_function_under_a_sum (n : ℤ) (hH1 : 0 < n) (t : ℤ → ℤ) (hD1 : ∀ j : ℤ, 0 < j → t j = j + 1) :
     (∑ k ∈ Finset.Icc (1 : ℤ) n, (t k : ℤ)) = (∑ k ∈ Finset.Icc (1 : ℤ) n, (k + 1 : ℤ)) := by
   -- 1. algebra, from D1
-  rw [Finset.sum_congr rfl (by intro k h; exact hD1 k (by simp only [Finset.mem_Icc] at h ⊢; omega))]
+  rw [Finset.sum_congr (f := t) rfl (by intro k h; exact hD1 k (by simp only [Finset.mem_Icc] at h ⊢; omega))]
 
 end Parley.Tests.Elaborator.TextbookExerciseShapes.ADefinedFunctionUnderASum

@@ -143,6 +143,11 @@ impl Term {
                 };
                 format!("{}.{field}", set.at(MAX))
             }
+            // A numeral is bracketed with its type: Lean reads `0.toNat` as a
+            // decimal.
+            TermKind::ToNat(x) if matches!(x.kind, TermKind::Numeral(_)) => {
+                format!("({} : ℤ).toNat", x.text())
+            }
             TermKind::ToNat(x) => format!("{}.toNat", x.at(MAX)),
             TermKind::Field { inner, field } => format!("{}.{field}", inner.at(MAX)),
             TermKind::Quantified {

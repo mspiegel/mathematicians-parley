@@ -41,7 +41,7 @@ theorem intersection_with_difference {α : Type*} [Nonempty α] (A : Set α) (B 
     -- 3.2. join K2, 3.1
     have s3_2 : u ∈ A ∧ u ∈ A \ B := ⟨s3_1.1, hK2⟩
     -- 3.3. def:intersection, from 3.2
-    exact ((Parley.Items.Stdlib.Sets.def_intersection (Y := A) (Z := A \ B) (u := u))).mpr ⟨s3_2.1, s3_2.2⟩
+    exact ((Parley.Items.Stdlib.Sets.def_intersection (Y := A) (Z := A \ B) (u := u))).mpr ⟨s3_2.1, hK2⟩
   -- 4. def:subset, from 3
   have s4 : A \ B ⊆ A ∩ (A \ B) := ((Parley.Items.Stdlib.Sets.def_subset (X := A \ B) (Y := A ∩ (A \ B)))).mpr s3
   -- 5. mun:subset-antisymmetric, from 2, 4

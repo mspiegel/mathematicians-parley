@@ -1,0 +1,12 @@
+theorem a-join-of-a-line-whole
+  note        A join whose claim holds a sentence one line states whole
+              takes that line as it stands for the sentence's parts.
+  let a ∈ ℝ                                                           (H1)
+  let b ∈ ℝ                                                           (H2)
+  let c ∈ ℝ                                                           (H3)
+  assume a > 0                                                        (H4)
+  assume b > 0 and c > 0                                              (H5)
+  then a > 0. b > 0 and c > 0.
+
+1.  a > 0. b > 0 and c > 0.
+    join H4, H5

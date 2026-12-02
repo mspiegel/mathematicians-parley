@@ -38,6 +38,8 @@ public import Parley.Proofs.Wiedijk.Combinations.AddElementBijection
 public import Parley.Proofs.Wiedijk.Combinations.AddElementDisjoint
 public import Parley.Proofs.Wiedijk.Combinations.ChooseFromNone
 public import Parley.Proofs.Wiedijk.Combinations.ChooseSplit
+public import Parley.Stdlib.Counting.CardBijection
+public import Parley.Stdlib.Counting.CardNonempty
 
 /-! Written from proofs/wiedijk/combinations.proof by parley build lean. -/
 
@@ -63,7 +65,7 @@ theorem combinations {α : Type*} [Nonempty α] (A : Set α) (n : ℤ) (hH1 : 0 
       intro j
       intro hC2
       -- 1.2. obtain a: mun:card-nonempty, from C2
-      obtain ⟨a, s1_2, _⟩ := (Parley.Items.Stdlib.Counting.mun_card_nonempty (X := X) (k := m) hK3 (by rw [Set.ncard_def, hC2, ENat.toNat_coe, Int.toNat_of_nonneg (add_nonneg (hK3) (by norm_num))]))
+      obtain ⟨a, s1_2, _⟩ := (Parley.Stdlib.Counting.CardNonempty.card_nonempty (X := X) (k := m) hK3 (by rw [Set.ncard_def, hC2, ENat.toNat_coe, Int.toNat_of_nonneg (add_nonneg (hK3) (by norm_num))]))
       -- 1.3. mun:card-remove, from C2, 1.2
       have s1_3 : ((X \ ({a} : Set α)).ncard : ℤ) = m := by exact (Parley.Items.Stdlib.Counting.mun_card_remove (X := X) (a := a) s1_2 (k := m) hK3 (by rw [Set.ncard_def, hC2, ENat.toNat_coe, Int.toNat_of_nonneg (add_nonneg (hK3) (by norm_num))]))
       -- 1.4. mun:card-finite m := m + 1, from C2
@@ -85,7 +87,7 @@ theorem combinations {α : Type*} [Nonempty α] (A : Set α) (n : ℤ) (hH1 : 0 
         push_cast at ⊢
         (have h := (Parley.Proofs.Wiedijk.Combinations.AddElementBijection.add_element_bijection (Y := X \ ({a} : Set α)) (a := a) r463_1 (j := j - 1)); simp only [LeanBridges.Counting.builder_count_spelt (X \ ({a} : Set α)) ((s1_4).subset (fun _ h => h.1))] at h ⊢; exact h)
       -- 1.8. mun:card-bijection X := V, Y := W, m := C(m, j − 1), from 1.6, 1.7
-      have s1_8 : (W.ncard : ℤ) = (LeanBridges.Counting.choose m (j - 1) : ℤ) := by rw [Set.ncard_def, (Parley.Items.Stdlib.Counting.mun_card_bijection (X := V) (Y := W) (m := (LeanBridges.Counting.choose m (j - 1) : ℤ)) (Nat.cast_nonneg _) (by (have h := congrArg Int.toNat (s1_6); rw [Int.toNat_natCast] at h; rw [← Set.Finite.cast_ncard_eq ((hD2_finite : (V : Set (Set α)).Finite)), h])) s1_7), ENat.toNat_coe, Int.toNat_of_nonneg (Nat.cast_nonneg _)]
+      have s1_8 : (W.ncard : ℤ) = (LeanBridges.Counting.choose m (j - 1) : ℤ) := by rw [Set.ncard_def, (Parley.Stdlib.Counting.CardBijection.card_bijection (X := V) (Y := W) (m := (LeanBridges.Counting.choose m (j - 1) : ℤ)) (Nat.cast_nonneg _) (by (have h := congrArg Int.toNat (s1_6); rw [Int.toNat_natCast] at h; rw [← Set.Finite.cast_ncard_eq ((hD2_finite : (V : Set (Set α)).Finite)), h])) s1_7), ENat.toNat_coe, Int.toNat_of_nonneg (Nat.cast_nonneg _)]
       -- 1.9. thm:add-element-disjoint Y := X ∖ {a}, from D1, D2, D3
       have r471_1 : ¬ a ∈ X \ ({a} : Set α) := by exact (Parley.Items.Stdlib.Sets.mun_not_in_difference (X := X) (a := a))
       have s1_9 : U ∩ W = ∅ := by

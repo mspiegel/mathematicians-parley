@@ -1,18 +1,26 @@
 //! What an algebra step leaves unsaid, relations and orders.
 
-use super::super::record::{NonzeroBy, NotZero};
+use super::super::record::{
+    AlgebraMade, Combination, Combined, NonzeroBy, NotZero, Rescaled, Scaled,
+};
 use super::*;
 use std::{iter, slice};
 
 use crate::checker::record::PageReading;
 use crate::citing::finite::FiniteSets;
+use crate::citing::NonzeroHow;
 use crate::citing::{finite, Implication};
+use crate::formula::grammar::Grammar;
 use crate::formula::node::ByShape;
+use crate::formula::page;
 use crate::matching::Defined;
+use crate::methods::field::{Poly, Q};
 use crate::methods::pairs::Coordinate;
 use crate::methods::{field, pairs};
+use crate::mm::Rpn;
+use crate::notations::{DIVIDED, MINUS, PLUS, POWER, TIMES, UNARY_MINUS};
 use crate::{citing, matching};
-use methods_membership::NonzeroHow;
+use num_traits::{One, Signed};
 
 /// An `algebra` claim as the method decides it: the claim and its lines
 /// read, the cited lines fact by fact, and the verdict.
@@ -22,6 +30,9 @@ pub(super) struct AlgebraDecided {
     /// counts among.
     pub(super) facts: Vec<Node>,
     pub(super) verdict: algebra::Verdict,
+    /// Whether the step reads its sums as linear
+    /// (`field::says_something_linear`).
+    pub(super) linear: bool,
     /// Of a claim that two pairs differ, the coordinate a cited difference
     /// shows them apart at (`algebra::apart_at`).
     pub(super) pair_apart: Option<Coordinate>,
@@ -62,15 +73,316 @@ pub(super) fn algebra_decided(
         read,
         facts,
         verdict,
+        linear,
         pair_apart,
     })
 }
 
-/// The parts each `algebra` reason divides by, with why each is not zero,
-/// by the line the reason is on (`CheckedTheorem::divided_by`): a step's,
-/// a requires line's, and a calculation row's, read as the requires line
-/// it is (`ChainLine::reason`). Of a claim that holds, the divisors of its
-/// claim and of the cited lines it combines, each taken apart as `nonzero`
+/// How each `algebra` equation is the sum of the equations it cites, by
+/// the line its reason is on (`CheckedTheorem::combinations`): a step's, a
+/// requires line's, and a calculation's or a substitution's row, as
+/// `divided_by` keys them.
+pub fn combinations(
+    thm: &Theorem,
+    known: &Known,
+    library: &Library,
+) -> IndexMap<usize, AlgebraMade> {
+    let mut out = IndexMap::new();
+    for step in &thm.steps {
+        if step.just.head.is(Method::Algebra) {
+            let whole = ClosureClaim::step(step);
+            if let Some(made) = combination_at(thm, &whole, known, library) {
+                out.insert(step.just.line, made);
+            }
+        }
+        let rows = row_reasons(thm, step);
+        let claims = step
+            .requires
+            .iter()
+            .map(|req| (req, ClosureClaim::requires(step, req)))
+            .chain(rows.iter().map(|req| (req, ClosureClaim::row(step, req))));
+        for (req, at) in claims {
+            let Ok(by) = &req.by else {
+                continue;
+            };
+            if !req.is(Method::Algebra) {
+                continue;
+            }
+            if let Some(made) = combination_at(thm, &at, known, library) {
+                out.insert(by.line, made);
+            }
+        }
+    }
+    out
+}
+
+/// The reasons of a step's calculation rows and substitution rows, each
+/// read as the requires line it is (`ChainLine::reason`).
+fn row_reasons(thm: &Theorem, step: &Step) -> Vec<Requires> {
+    let substituted: Vec<Requires> = match substitute_rows(&step.just, &thm.path) {
+        Some(Ok(rows)) => rows.into_iter().filter_map(|r| r.reason).collect(),
+        _ => Vec::new(),
+    };
+    chain_links(&step.just, &thm.path)
+        .into_iter()
+        .filter_map(|link| link.line.reason)
+        .chain(substituted)
+        .collect()
+}
+
+/// How `algebra` finds one claim is made of the lines it cites
+/// (`MadeReading`), each fact it takes placed where it stands
+/// (`order_fact`) and each multiplier written as a term of the page's
+/// (`multiplier_node`); None where the claim does not hold by algebra.
+fn combination_at(
+    thm: &Theorem,
+    at: &ClosureClaim,
+    known: &Known,
+    library: &Library,
+) -> Option<AlgebraMade> {
+    let targets = &library.targets;
+    let AlgebraDecided {
+        read,
+        facts,
+        verdict: algebra::Verdict::Holds { made, .. },
+        linear,
+        ..
+    } = algebra_decided(at, known, targets)?
+    else {
+        return None;
+    };
+    // The page's line each fact is of, as `combined_order` counts them.
+    let mut line_of: Vec<usize> = Vec::new();
+    for (said, &line) in read.lines.iter().zip(&read.line_of) {
+        line_of.extend(iter::repeat_n(line, conjuncts(said).len()));
+    }
+    // Each term the step writes, as `decide` read it, by its polynomial
+    // atom: what a multiplier is written in.
+    let labels = FloatLabels::new(IndexMap::new());
+    let mut atoms: IndexMap<Rpn, Node> = IndexMap::new();
+    for n in iter::once(&read.claimed).chain(&facts) {
+        for part in matching::bare(n, known.ctx).walk() {
+            let atom = term_of_node(&part, targets).rpn(&labels);
+            atoms.entry(atom).or_insert(part);
+        }
+    }
+    let claimed = term_of_node(&matching::bare(&read.claimed, known.ctx), targets);
+    MadeReading {
+        thm,
+        at,
+        known,
+        library,
+        facts: &facts,
+        line_of: &line_of,
+        atoms: &atoms,
+        linear,
+    }
+    .made(&made, &claimed)
+}
+
+/// What `combination_at` reads a combination with: the claim's place, the
+/// facts `decide` was given and the page's line each is of, and the terms
+/// the step writes by their polynomial atoms.
+struct MadeReading<'a> {
+    thm: &'a Theorem,
+    at: &'a ClosureClaim<'a>,
+    known: &'a Known<'a>,
+    library: &'a Library<'a>,
+    facts: &'a [Node],
+    line_of: &'a [usize],
+    atoms: &'a IndexMap<Rpn, Node>,
+    linear: bool,
+}
+
+impl MadeReading<'_> {
+    /// `made`, of the claim `claimed` as `decide` read it, put in the
+    /// record's terms.
+    fn made(&self, made: &algebra::Made, claimed: &Term) -> Option<AlgebraMade> {
+        match made {
+            algebra::Made::Sum(sum) => Some(AlgebraMade::Sum(self.sum(sum)?)),
+            algebra::Made::Rescaled { line, part, by } => {
+                let fact = self.equation(*line, *part)?;
+                let cited = self.read(&fact);
+                let labels = FloatLabels::new(IndexMap::new());
+                // The cited denial's equation as the claim's times a number.
+                let back = field::reading_sums(self.linear, || {
+                    match algebra::decide(
+                        cited.children().first()?,
+                        &[claimed.children().first()?.clone()],
+                        &labels,
+                    ) {
+                        algebra::Verdict::Holds {
+                            made: algebra::Made::Sum(sum),
+                            ..
+                        } => Some(sum),
+                        _ => None,
+                    }
+                });
+                let algebra::Sum { reading, terms } = back?;
+                let [one] = terms.as_slice() else {
+                    return None;
+                };
+                Some(AlgebraMade::Rescaled(Rescaled {
+                    fact: self.placed(*line, &fact)?,
+                    by: self.written(&field::constant(by.clone()))?,
+                    back: Scaled {
+                        reading,
+                        multiplier: self.written(&one.multiplier)?,
+                    },
+                }))
+            }
+            algebra::Made::Pairs(each) => {
+                let pairs = pairs::relation(claimed)?;
+                let mut out = Vec::new();
+                for (c, one) in each {
+                    let coordinate = match pairs.apart {
+                        true => pairs.denial(*c),
+                        false => pairs.equation(*c),
+                    };
+                    out.push((*c, self.made(one, &coordinate)?));
+                }
+                Some(AlgebraMade::Pairs(out))
+            }
+        }
+    }
+
+    fn sum(&self, sum: &algebra::Sum) -> Option<Combination> {
+        let mut terms = Vec::new();
+        for t in &sum.terms {
+            let fact = self.equation(t.line, t.part)?;
+            terms.push(Combined {
+                fact: self.placed(t.line, &fact)?,
+                multiplier: self.written(&t.multiplier)?,
+            });
+        }
+        Some(Combination {
+            reading: sum.reading,
+            linear: self.linear,
+            terms,
+        })
+    }
+
+    /// The relation `decide` took of fact `line`, by its place among
+    /// `algebra::parts` of it (`combined_fact`).
+    fn equation(&self, line: usize, part: usize) -> Option<Node> {
+        combined_fact(
+            self.facts.get(line)?,
+            part,
+            self.known,
+            &self.library.targets,
+        )
+    }
+
+    /// Where `fact`, of fact `line`, stands (`order_fact`).
+    fn placed(&self, line: usize, fact: &Node) -> Option<OrderFact> {
+        let of = *self.line_of.get(line)?;
+        order_fact(self.thm, self.at, of, fact, self.known, self.library)
+    }
+
+    /// A polynomial as a term of the page's (`multiplier_node`), its sums
+    /// read as the step reads them.
+    fn written(&self, p: &Poly) -> Option<Node> {
+        field::reading_sums(self.linear, || {
+            multiplier_node(p, self.atoms, self.known.env.g, &self.library.targets)
+        })
+    }
+
+    /// A fact as `decide` read it, its identity elements dropped.
+    fn read(&self, fact: &Node) -> Term {
+        term_of_node(&matching::bare(fact, self.known.ctx), &self.library.targets)
+    }
+}
+
+/// The equation a combination takes of a fact, by its place among
+/// `algebra::parts` of the fact as `decide` reads it: the fact itself, or
+/// one link of a chain the fact writes, y = z of x = y = z.
+fn combined_fact(
+    fact: &Node,
+    part: usize,
+    known: &Known,
+    targets: &Targets,
+) -> Option<Node> {
+    if part == 0 {
+        return Some(fact.clone());
+    }
+    let labels = FloatLabels::new(IndexMap::new());
+    let read = |n: &Node| term_of_node(&matching::bare(n, known.ctx), targets);
+    let wanted = algebra::parts(&read(fact))
+        .into_iter()
+        .nth(part)?
+        .rpn(&labels);
+    page::chain_links(known.env.g, fact)?
+        .into_iter()
+        .find(|link| read(link).rpn(&labels) == wanted)
+}
+
+/// A polynomial as a term of the page's: its terms in the order a
+/// polynomial is written (`field::order`), each a coefficient times
+/// powers of the atoms, an atom as the step writes it (`atoms`). None where
+/// an atom is one the step does not write, or the term does not read back
+/// as the polynomial.
+fn multiplier_node(
+    p: &Poly,
+    atoms: &IndexMap<Rpn, Node>,
+    grammar: &Grammar,
+    targets: &Targets,
+) -> Option<Node> {
+    let mut terms: Vec<_> = p.terms.iter().collect();
+    terms.sort_by_key(|(m, _)| field::order(m));
+    let mut out: Option<Node> = None;
+    for (monomial, weight) in terms {
+        let size = weight.abs();
+        let mut factors: Vec<Node> = Vec::new();
+        if !size.is_one() || monomial.is_empty() {
+            factors.push(rational_node(&size, grammar));
+        }
+        for (atom, k) in monomial {
+            let base = atoms.get(atom)?.clone();
+            factors.push(match k {
+                1 => base,
+                _ => page::made_by_name(
+                    grammar,
+                    POWER,
+                    vec![base, Node::numeral(&k.to_string())],
+                ),
+            });
+        }
+        let term = factors
+            .into_iter()
+            .reduce(|a, b| page::made(grammar, TIMES, vec![a, b]))?;
+        out = Some(match (out, weight.is_negative()) {
+            (None, false) => term,
+            (None, true) => page::made_by_name(grammar, UNARY_MINUS, vec![term]),
+            (Some(sum), false) => page::made(grammar, PLUS, vec![sum, term]),
+            (Some(sum), true) => page::made(grammar, MINUS, vec![sum, term]),
+        });
+    }
+    let node = out?;
+    let labels = FloatLabels::new(IndexMap::new());
+    let read = field::read(&term_of_node(&node, targets), &labels);
+    (read.over == p.times(&read.under)).then_some(node)
+}
+
+/// A positive rational as a term of the page's: a numeral, or the quotient
+/// of two.
+fn rational_node(value: &Q, grammar: &Grammar) -> Node {
+    let top = Node::numeral(&value.numer().to_string());
+    match value.is_integer() {
+        true => top,
+        false => page::made(
+            grammar,
+            DIVIDED,
+            vec![top, Node::numeral(&value.denom().to_string())],
+        ),
+    }
+}
+
+/// The parts each `algebra` and `inequalities` reason divides by, with
+/// why each is not zero, by the line the reason is on
+/// (`CheckedTheorem::divided_by`): a step's, a requires line's, and a
+/// calculation's or a substitution's row, read as the requires line it is
+/// (`ChainLine::reason`). Of a claim that holds, the divisors of the
+/// relations its check reads (`divided_at`), each taken apart as `nonzero`
 /// finds it not zero; a part nothing says is not zero is left out, as the
 /// check reports it.
 pub fn divided_by(
@@ -80,26 +392,64 @@ pub fn divided_by(
 ) -> IndexMap<usize, Vec<super::super::record::NotZero>> {
     let mut out = IndexMap::new();
     for step in &thm.steps {
-        if step.just.head.is(Method::Algebra) {
-            let parts = divided_at(&ClosureClaim::step(step), known, targets);
-            if !parts.is_empty() {
-                out.insert(step.just.line, parts);
+        let whole = ClosureClaim::step(step);
+        let mut parts = match &step.just.head {
+            h if h.is(Method::Algebra) => {
+                divided_at(Method::Algebra, &whole, known, targets)
             }
+            // A step with rows is its rows'.
+            h if h.is(Method::Inequalities) && step.just.rows.is_empty() => {
+                divided_at(Method::Inequalities, &whole, known, targets)
+            }
+            h if h.is(Method::Inequalities) => rows_divided(thm, step, known, targets),
+            _ => Vec::new(),
+        };
+        merge_divisors(&mut parts, walked_divisors(&whole, known, targets), known);
+        if !parts.is_empty() {
+            out.insert(step.just.line, parts);
         }
-        let rows: Vec<Requires> = chain_links(&step.just, &thm.path)
-            .into_iter()
-            .filter_map(|link| link.line.reason)
-            .collect();
+        // A calculation's rows and a substitution's, each by the line its
+        // reason is on.
+        let rows = row_reasons(thm, step);
         let claims = step
             .requires
             .iter()
             .map(|req| (req, ClosureClaim::requires(step, req)))
             .chain(rows.iter().map(|req| (req, ClosureClaim::row(step, req))));
         for (req, at) in claims {
-            let (true, Ok(by)) = (req.is(Method::Algebra), &req.by) else {
+            let Ok(by) = &req.by else {
                 continue;
             };
-            let parts = divided_at(&at, known, targets);
+            let method = [Method::Algebra, Method::Inequalities]
+                .into_iter()
+                .find(|&m| req.is(m));
+            let mut parts = match method {
+                Some(method) => divided_at(method, &at, known, targets),
+                None => Vec::new(),
+            };
+            merge_divisors(&mut parts, walked_divisors(&at, known, targets), known);
+            if !parts.is_empty() {
+                out.insert(by.line, parts);
+            }
+        }
+    }
+    // The reason under a define that says a kind, read as the requires line
+    // it is checked as, under the step after the define (`held_by_lines`).
+    for d in &thm.defines {
+        let Ok(Some(kinded)) = d.kinded(&thm.path, &known.env.g.members) else {
+            continue;
+        };
+        let (Some(after), Some(reason)) = (thm.step_after(d.line), d.reason.as_ref())
+        else {
+            continue;
+        };
+        let under = reason.under(&d.label, after, kinded.shown.fact.clone());
+        let Some(req) = under.requires.last() else {
+            continue;
+        };
+        if let Ok(by) = &req.by {
+            let at = ClosureClaim::requires(&under, req);
+            let parts = walked_divisors(&at, known, targets);
             if !parts.is_empty() {
                 out.insert(by.line, parts);
             }
@@ -108,43 +458,138 @@ pub fn divided_by(
     out
 }
 
-/// `divided_by` of one claim.
+/// The divisor of each quotient in the terms a reason's claim and what it
+/// rests on write, as its check reads them, the step's own requires lines
+/// among them (`MembershipIn::stated`), each taken apart as `nonzero` finds
+/// it not zero: what the said-once walk asks of a quotient's divisor where
+/// it puts a term in a number system (`citing::reason`).
+fn walked_divisors(
+    at: &ClosureClaim,
+    known: &Known,
+    targets: &Targets,
+) -> Vec<NotZero> {
+    let Some(read) = at.read(known, targets, true) else {
+        return Vec::new();
+    };
+    let held = MembershipIn::of(at, &read, known);
+    let quotients: Vec<Node> = iter::once(&read.claimed)
+        .chain(&read.lines)
+        .chain(&held.stated)
+        .flat_map(|n| n.walk())
+        .filter(|n| n.spelling() == DIVIDED && n.children.len() == 2)
+        .collect();
+    nonzero_in(at, &quotients, known, targets)
+}
+
+/// `parts` with each of `more` not already among them, by its term.
+fn merge_divisors(parts: &mut Vec<NotZero>, more: Vec<NotZero>, known: &Known) {
+    for m in more {
+        if !parts.iter().any(|p| known.alike(&p.term, &m.term)) {
+            parts.push(m);
+        }
+    }
+}
+
+/// `divided_by` of one claim, by `method`, `algebra` or `inequalities`:
+/// the relations its check reads, the claim and the cited facts the
+/// method combines (`algebra_unsaid`, `inequalities_unsaid`).
 pub(super) fn divided_at(
+    method: Method,
     at: &ClosureClaim,
     known: &Known,
     targets: &Targets,
 ) -> Vec<super::super::record::NotZero> {
-    let Some(AlgebraDecided {
-        read,
-        facts,
-        verdict: algebra::Verdict::Holds { combined },
-        ..
-    }) = algebra_decided(at, known, targets)
-    else {
+    let relations = match method {
+        Method::Algebra => {
+            let Some(AlgebraDecided {
+                read,
+                facts,
+                verdict: algebra::Verdict::Holds { combined, .. },
+                ..
+            }) = algebra_decided(at, known, targets)
+            else {
+                return Vec::new();
+            };
+            let mut relations = vec![read.claimed.clone()];
+            relations.extend(
+                combined
+                    .iter()
+                    .filter_map(|&i| facts.get(i))
+                    .filter(|n| algebra_relation(n))
+                    .cloned(),
+            );
+            relations
+        }
+        _ => {
+            let Some(mut read) = at.read(known, targets, false) else {
+                return Vec::new();
+            };
+            read.read_at_member(known);
+            let Some(relations) = inequalities_relations(&read, known, targets) else {
+                return Vec::new();
+            };
+            relations
+        }
+    };
+    nonzero_parts(at, &relations, known, targets)
+}
+
+/// `divided_by` of an `inequalities` step with rows: the relation each row
+/// writes, as `check_inequality_rows` reads the rows.
+fn rows_divided(
+    thm: &Theorem,
+    step: &Step,
+    known: &Known,
+    targets: &Targets,
+) -> Vec<NotZero> {
+    let Some(Ok(written)) = rows(&step.just, &thm.path) else {
         return Vec::new();
     };
-    // What says a divisor is not zero is read with the disequalities of the
-    // requires lines above kept, as `membership` reads a divisor's `≠ 0`
-    // (`ClosureClaim::read`).
+    let mut relations = Vec::new();
+    for row in &written {
+        let Ok(node) = row.formula.formula().and_then(|s| known.parse(&s)) else {
+            return Vec::new(); // `check_inequality_rows` reports it
+        };
+        relations.push(node);
+    }
+    nonzero_parts(&ClosureClaim::step(step), &relations, known, targets)
+}
+
+/// Each divisor of the sides of `relations`, taken apart as `nonzero`
+/// finds it not zero, with how: what says it is read with the
+/// disequalities of the requires lines above kept, as `membership` reads a
+/// divisor's `≠ 0` (`ClosureClaim::read`).
+fn nonzero_parts(
+    at: &ClosureClaim,
+    relations: &[Node],
+    known: &Known,
+    targets: &Targets,
+) -> Vec<NotZero> {
+    let sides: Vec<Node> = relations
+        .iter()
+        .flat_map(relation_sides)
+        .flat_map(|side| coordinates_of(side, targets))
+        .cloned()
+        .collect();
+    nonzero_in(at, &sides, known, targets)
+}
+
+/// Each divisor of the terms `sides`, taken apart as `nonzero` finds it not
+/// zero, with how (`nonzero_parts`).
+fn nonzero_in(
+    at: &ClosureClaim,
+    sides: &[Node],
+    known: &Known,
+    targets: &Targets,
+) -> Vec<NotZero> {
     let Some(mut with_unequal) = at.read(known, targets, true) else {
         return Vec::new();
     };
     with_unequal.read_at_member(known);
     let held = MembershipIn::of(at, &with_unequal, known);
     let given = held.given(targets, known);
-    let mut relations = vec![read.claimed.clone()];
-    relations.extend(
-        combined
-            .iter()
-            .filter_map(|&i| facts.get(i))
-            .filter(|n| algebra_relation(n))
-            .cloned(),
-    );
     let mut out: Vec<NotZero> = Vec::new();
-    for relation in &relations {
-        let sides = sides_of(relation)
-            .into_iter()
-            .flat_map(|side| coordinates_of(side, targets));
+    {
         for side in sides {
             for d in methods_membership::Parts::of(side).divisors {
                 for (term, how) in methods_membership::nonzero_how(&d, &given)
@@ -158,12 +603,12 @@ pub(super) fn divided_at(
                         NonzeroHow::Stated(line) => {
                             // The line it is read from: itself where a line
                             // states it, or the fact implying it.
-                            let Some(from) = held
+                            let Some(k) = held
                                 .stated
                                 .iter()
-                                .find(|s| known.alike(s, line))
+                                .position(|s| known.alike(s, line))
                                 .or_else(|| {
-                                    held.stated.iter().find(|s| {
+                                    held.stated.iter().position(|s| {
                                         implied_facts(s, known.env, &known.sorts)
                                             .iter()
                                             .any(|i| known.alike(i, line))
@@ -172,13 +617,19 @@ pub(super) fn divided_at(
                             else {
                                 continue;
                             };
+                            // `with_unequal` is `ClosureClaim::read`'s, so
+                            // every line it holds has its place.
+                            let Some(place) = held.stated_in[k].clone() else {
+                                continue;
+                            };
                             NonzeroBy::Stated {
                                 line: line.clone(),
-                                from: from.clone(),
+                                from: held.stated[k].clone(),
+                                at: place,
                             }
                         }
                         NonzeroHow::Numerals => NonzeroBy::Numerals,
-                        NonzeroHow::Positive => NonzeroBy::Positive,
+                        NonzeroHow::Positive(shown) => NonzeroBy::Positive { shown },
                     };
                     out.push(NotZero { term, by });
                 }
@@ -258,6 +709,18 @@ pub(super) fn inequalities_unsaid(
     known: &Known,
     targets: &Targets,
 ) -> Option<String> {
+    let relations = inequalities_relations(read, known, targets)?;
+    real_unsaid(at, read, &relations, known, targets)
+}
+
+/// The relations an `inequalities` claim's hypotheses are asked of: the
+/// claim's parts, and the facts of the cited lines the method combines
+/// (`inequalities::combined`); None where it combines none to the claim.
+pub(super) fn inequalities_relations(
+    read: &ClosureRead,
+    known: &Known,
+    targets: &Targets,
+) -> Option<Vec<Node>> {
     let labels = FloatLabels::new(IndexMap::new());
     // The cited lines fact by fact, so that a line saying several things
     // asks only of the ones combined.
@@ -278,11 +741,12 @@ pub(super) fn inequalities_unsaid(
     let terms: Vec<Term> = facts.iter().map(|n| term_of_node(n, targets)).collect();
     let claimed = term_of_node(&read.claimed, targets);
     let used = inequalities::combined(&claimed, &terms, &line_of, &implied, &labels)?;
-    let relations: Vec<Node> = conjuncts(&read.claimed)
-        .into_iter()
-        .chain(used.cited.iter().filter_map(|&i| facts.get(i).cloned()))
-        .collect();
-    real_unsaid(at, read, &relations, known, targets)
+    Some(
+        conjuncts(&read.claimed)
+            .into_iter()
+            .chain(used.cited.iter().filter_map(|&i| facts.get(i).cloned()))
+            .collect(),
+    )
 }
 
 /// What `relations` leave unsaid of an order's hypotheses (`METHODS.md`,
@@ -1056,15 +1520,9 @@ pub(super) fn combined_order(
                     OrderFact::Line(source) => Some(OrderFact::Line(FirstAt {
                         written: one.node.clone(),
                         implied: Some(one.rule),
+                        implying: Some(Box::new(source.written.clone())),
                         ..source
                     })),
-                    OrderFact::Requires {
-                        line,
-                        implied: None,
-                    } => Some(OrderFact::Requires {
-                        line,
-                        implied: Some(one.rule),
-                    }),
                     OrderFact::Define(define) => Some(OrderFact::Kind {
                         define,
                         implied: one.rule,
@@ -1110,11 +1568,16 @@ pub(super) fn combined_order(
                     uses.push(d.clone());
                 }
             }
+            let combination = match &part.combination {
+                Some(c) => Some(c.named(&|s: &inequalities::Source| fact_of(*s))?),
+                None => None,
+            };
             parts.push(OrderPart {
                 uses,
                 split: part.split.into_iter().map(fact_of).collect::<Option<_>>()?,
                 restates,
                 weakened: None,
+                combination,
             });
         }
         sentences.push(parts);
@@ -1135,12 +1598,11 @@ pub(super) fn order_fact(
     library: &Library,
 ) -> Option<OrderFact> {
     let Some(r) = at.refs.get(line) else {
-        let k = line - at.refs.len();
-        let above = at.above.get(k)?;
-        return (above.fact.sentences().len() == 1).then_some(OrderFact::Requires {
-            line: k,
-            implied: None,
-        });
+        let above = at.above.get(line - at.refs.len())?;
+        return super::super::citations::fact_in_requires(
+            at.refs, above, fact, known, library,
+        )
+        .map(OrderFact::Line);
     };
     if thm.defines.iter().any(|d| d.label == *r) {
         return Some(OrderFact::Define(r.clone()));
@@ -1203,6 +1665,7 @@ pub(super) fn rows_order(
                     turned: turns % 2 == 1,
                 }),
                 weakened: None,
+                combination: None,
             }]],
         });
     }
@@ -1212,6 +1675,7 @@ pub(super) fn rows_order(
             split: Vec::new(),
             restates: None,
             weakened,
+            combination: None,
         }]],
     })
 }
@@ -1260,6 +1724,7 @@ pub(super) fn manipulation_order(
             split: Vec::new(),
             restates: None,
             weakened,
+            combination: None,
         }]],
     })
 }
@@ -1581,16 +2046,20 @@ pub fn substitute_row_ends(
             continue;
         };
         let scope = known.scope(step);
-        let first_at = scope.get(&first.cite).and_then(|stated| {
+        let mut first_at = None;
+        let mut first_met = None;
+        if let Some(stated) = scope.get(&first.cite) {
             let says = known.says(stated, &known.citing_step(step));
-            let s = says.iter().find(|s| known.alike(&s.cited, &start))?;
-            super::super::citations::placed(
-                &first.cite,
-                s,
-                &says,
-                known.sentence_count(stated),
-            )
-        });
+            if let Some(s) = says.iter().find(|s| known.alike(&s.cited, &start)) {
+                first_at = super::super::citations::placed(
+                    &first.cite,
+                    s,
+                    &says,
+                    known.sentence_count(stated),
+                );
+                first_met = known.alike_how(&s.cited, &start);
+            }
+        }
         let other = said_otherwise(&ends, known.env, &known.sorts);
         let met = known
             .alike_how(&ends, &claim)
@@ -1604,6 +2073,7 @@ pub fn substitute_row_ends(
                 just.line,
                 super::super::record::RowEnds {
                     first: first_at,
+                    first_met,
                     last,
                     last_other_form,
                 },
