@@ -1501,7 +1501,7 @@ impl<'a> Proof<'a> {
             let proof = match &instance {
                 Route::Built(i) => {
                     let met = condition.meeting.as_ref();
-                    let turned = met.filter(|m| super::citing::turned_alone(m));
+                    let turned = met.filter(|m| m.turned_only());
                     match self.counts_apart(&condition.by, &i.conditions[k], met) {
                         Some(met) => met.built(),
                         None => self

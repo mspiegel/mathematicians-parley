@@ -28,7 +28,6 @@ theorem values_by_name (a : ℤ) (c : ℤ) (hH3 : c = a * 2) :
   have s1 : a ∣ c := ((Parley.Items.Stdlib.Divisibility.def_divides (d := a) (n := c))).mpr ⟨(2 : ℤ), hH3⟩
   -- 2. instantiate y := 1, x := a in H4
   -- 3. join 1, 2
-  have s3 : a ∣ c ∧ True := ⟨s1, trivial⟩
-  exact ⟨(s3).1, trivial⟩
+  exact ⟨s1, trivial⟩
 
 end Parley.Tests.Elaborator.ByName.ValuesByName

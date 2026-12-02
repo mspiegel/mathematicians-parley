@@ -24,8 +24,8 @@ use crate::methods::membership;
 use crate::methods::terms::Targets;
 use crate::notations::{
     CARDINALITY, EMPTY_SET, EQUALITY, EQUALS, FOR_ALL, INTEGER_RANGE, LOGICAL_NOT,
-    MEMBERSHIP, NAME, NATURALS, NATURALS0, NUMBER_SYSTEMS, NUMERAL, ORDER,
-    PRODUCT_OVER, SERIES, SUM_OVER, THERE_IS,
+    MEMBERSHIP, NAME, NUMBER_SYSTEMS, NUMERAL, ORDER, PRODUCT_OVER, SERIES, SUM_OVER,
+    THERE_IS,
 };
 use crate::outcome::Route;
 
@@ -1158,20 +1158,22 @@ pub enum System {
     Type(Num),
 }
 
-/// The number system a `number-systems` node names.
+/// The number system a `number-systems` node names, read by the one table
+/// of signs (`rules::System::of_sign`), as Lean holds it.
 pub fn system_of(set: &Node) -> Option<System> {
-    if set.spelling() == NATURALS {
-        return Some(System::Positive);
-    }
-    if set.spelling() == NATURALS0 {
-        return Some(System::NonNegative);
-    }
-    match &*set.text {
-        "ℤ" => Some(System::Type(Num::Int)),
-        "ℚ" => Some(System::Type(Num::Rat)),
-        "ℝ" => Some(System::Type(Num::Real)),
-        "ℂ" => Some(System::Type(Num::Complex)),
-        _ => None,
+    S::of_sign(&set.text).map(System::recorded)
+}
+
+impl System {
+    /// What a number system the checker names (`rules::System`) is to a
+    /// letter in Lean: ℕ and ℕ₀ are integers with a fact, and the others
+    /// their own types (`recorded_set_type`).
+    pub fn recorded(system: S) -> System {
+        match system {
+            S::N => System::Positive,
+            S::N0 => System::NonNegative,
+            other => System::Type(recorded_set_type(other)),
+        }
     }
 }
 

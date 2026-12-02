@@ -933,29 +933,48 @@ pub fn index_system(start: &Node) -> Option<System> {
         .and_then(|row| System::of_label(row.system))
 }
 
-/// Whether a divisor is not zero by `said`, or by its parts: a product, a
-/// quotient, a negation or a power to a numeral is not zero when its parts
-/// are, each by this same test. The checker's one order and list of parts
-/// for a divisor (`ELABORATION.md`, a divisor's ≠ 0), `said` being what a
-/// check takes as a line or the page saying it.
+/// Whether a divisor is not zero by `said`, or by its parts
+/// (`nonzero_parts`).
 pub fn nonzero_by_parts(divisor: &Node, said: &dyn Fn(&Node) -> bool) -> bool {
-    if said(divisor) {
-        return true;
-    }
-    match (
+    nonzero_parts(divisor, &|d| said(d).then_some(())).is_some()
+}
+
+/// What shows a divisor is not zero, and of what: its parts, a product, a
+/// quotient, a negation or a power to a numeral being not zero when its
+/// parts are, each part by this same order; and the divisor whole where
+/// its parts are not each shown so and `said` finds a reason for it. The
+/// checker's one order and list of parts for a divisor (`ELABORATION.md`,
+/// a divisor's ≠ 0), `said` being what a check takes as a line or the page
+/// saying it. Parts come first because a backend clearing the division
+/// meets the divisor part by part: (a − b)!·b! as (a − b)! and b!, each a
+/// positive integer, where Lean writes no ≠ 0 of the product's membership
+/// in ℕ. None where neither holds.
+pub fn nonzero_parts<T>(
+    divisor: &Node,
+    said: &dyn Fn(&Node) -> Option<T>,
+) -> Option<Vec<(Node, T)>> {
+    let parts: Vec<&Node> = match (
         divisor.notation(),
         divisor.spelling(),
         divisor.children.as_slice(),
     ) {
         (MULTIPLICATIVE | JUXTAPOSITION, _, [a, b]) | (_, DIVIDED, [a, b]) => {
-            nonzero_by_parts(a, said) && nonzero_by_parts(b, said)
+            vec![a, b]
         }
-        (UNARY_MINUS, _, [a]) => nonzero_by_parts(a, said),
-        (POWER | SUPERSCRIPT, _, [a, e]) => {
-            e.notation() == NUMERAL && nonzero_by_parts(a, said)
-        }
-        _ => false,
-    }
+        (UNARY_MINUS, _, [a]) => vec![a],
+        (POWER | SUPERSCRIPT, _, [base, e]) if e.notation() == NUMERAL => vec![base],
+        _ => Vec::new(),
+    };
+    let apart = (!parts.is_empty())
+        .then(|| {
+            let mut out = Vec::new();
+            for part in parts {
+                out.extend(nonzero_parts(part, said)?);
+            }
+            Some(out)
+        })
+        .flatten();
+    apart.or_else(|| said(divisor).map(|how| vec![(divisor.clone(), how)]))
 }
 
 /// Whether a divisor is a term of numerals alone whose value, as

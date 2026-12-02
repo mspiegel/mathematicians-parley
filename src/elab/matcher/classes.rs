@@ -425,7 +425,7 @@ impl<'a> Elaborator<'a> {
         Some(out)
     }
 
-    /// What an `exhibit` step of several letters proves: a "there is" at
+    /// What an `exhibit` step proves, of one letter or several: a "there is" at
     /// the witnesses the values the checker read the step as showing
     /// (`exhibited_here`), not searched for among the lines.
     pub fn exhibited(
@@ -635,7 +635,7 @@ impl<'a> Elaborator<'a> {
         // A witness may spell a letter the claim binds, as the n obtained
         // for "there are m, n ∈ ℕ with …" does, and `rspcev` keeps its
         // letter apart from what the body says. So the claim is shown under
-        // letters nothing holds and renamed back, as `exhibit` does for one.
+        // letters nothing holds and renamed back.
         let letters: Vec<Rpn> = layers.iter().map(|(_, v, _)| v.clone()).collect();
         let meets = found
             .values()

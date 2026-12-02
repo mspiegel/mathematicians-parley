@@ -133,8 +133,7 @@ theorem longest_runs (N : ℤ) (hH1 : 0 < N) (r : ℤ) (hH2 : 0 < r) (c : ℤ �
       -- 1.10.14. substitute u = |T| (line 1.10.1) into line 1.10.11
       have s1_10_14 : u ≤ r - 1 := Eq.subst (motive := (fun t : ℤ => t ≤ r - 1)) s1_10_1b.symm s1_10_11
       -- 1.10.15. join 1.10.13, 1.10.14
-      have s1_10_15 : True ∧ u ≤ r - 1 := ⟨trivial, s1_10_14⟩
-      exact ⟨trivial, (s1_10_15).2⟩
+      exact ⟨trivial, s1_10_14⟩
     -- 1.11. proof
     have s1_11 : ∀ u ∈ I k, True := by
       intro u hK6
@@ -179,8 +178,7 @@ theorem longest_runs (N : ℤ) (hH1 : 0 < N) (r : ℤ) (hH2 : 0 < r) (c : ℤ �
     -- 1.23. def:range-between k := L(k), a := 1, b := r − 1, from 1.21, 1.22
     have s1_23 : L k ∈ Finset.Icc (1 : ℤ) (r - 1) := ((Parley.Items.Stdlib.Sums.def_range_between (k := L k) (a := (1 : ℤ)) (b := r - 1))).mpr ⟨s1_21, s1_22⟩
     -- 1.24. join 1.17, 1.19, 1.22, 1.23
-    have s1_24 : ((L k ∈ I k ∧ (∀ s ∈ I k, s ≤ L k)) ∧ True) ∧ L k ∈ Finset.Icc (1 : ℤ) (r - 1) := ⟨⟨⟨s1_17, s1_19⟩, trivial⟩, s1_23⟩
-    exact ⟨⟨⟨(((s1_24).1).1).1, (((s1_24).1).1).2⟩, trivial⟩, (s1_24).2⟩
+    exact ⟨⟨⟨s1_17, s1_19⟩, trivial⟩, s1_23⟩
   -- 2. proof
   have s2 : ∀ i : ℤ, i ∈ Finset.Icc 1 N → (∀ j : ℤ, j ∈ Finset.Icc 1 N → i < j ∧ c i < c j → L i < L j) := by
     intro i hK8

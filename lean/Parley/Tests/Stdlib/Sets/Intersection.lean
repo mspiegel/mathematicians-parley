@@ -23,7 +23,6 @@ namespace Parley.Tests.Stdlib.Sets.Intersection
 theorem intersection {α : Type*} [Nonempty α] (Y : Set α) (Z : Set α) (u : α) (hH4 : u ∈ Y ∩ Z) :
     (u ∈ Y ∧ u ∈ Z) := by
   -- 1. def:sets-intersection, from H4
-  have s1 : u ∈ Y ∧ u ∈ Z := by exact ((Parley.Items.Stdlib.Sets.def_intersection (Y := Y) (Z := Z) (u := u))).mp hH4
-  exact ⟨(s1).1, (s1).2⟩
+  exact ((Parley.Items.Stdlib.Sets.def_intersection (Y := Y) (Z := Z) (u := u))).mp hH4
 
 end Parley.Tests.Stdlib.Sets.Intersection

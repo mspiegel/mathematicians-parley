@@ -352,7 +352,7 @@ impl AskedType {
         };
         self.inner_sums(given).iter().any(|sum| {
             crate::methods::membership::Summed::of(sum)
-                .is_some_and(|s| membership::said_pointwise(node, &s, system, ctx))
+                .is_some_and(|s| s.said_at_every_index(node, system, ctx))
         })
     }
 
@@ -360,40 +360,20 @@ impl AskedType {
     /// domain, that the term is in the type's codomain: `for all k ∈ ℕ,
     /// 1/T(k) ∈ ℝ` for `t : {1, …, n} → ℝ`, ℕ holding every member of a
     /// range from 1.
-    pub(super) fn said_pointwise(
-        &self,
-        node: &Node,
-        known: &Known,
-        ctx: &Context,
-    ) -> bool {
+    pub(super) fn said_pointwise(&self, node: &Node, ctx: &Context) -> bool {
         let (Some((letter, term)), [_, domain, codomain]) =
             (self.pointwise(), self.asked.children.as_slice())
         else {
             return false;
         };
-        let [bound, set, body] = node.children.as_slice() else {
-            return false;
-        };
-        if node.notation() != FOR_ALL || body.notation() != MEMBERSHIP {
-            return false;
-        }
-        let [value, into] = body.children.as_slice() else {
-            return false;
-        };
-        let at = Binding::from([(Symbol::of(letter), bound.clone())]);
-        let holds = known.alike(set, domain)
-            || (set.notation() == NUMBER_SYSTEMS
-                && range_system(domain).is_some_and(|inside| {
-                    System::of_sign(&set.text).is_some_and(|s| inside.within(s))
-                }));
-        let lands = known.alike(into, codomain)
-            || (into.notation() == NUMBER_SYSTEMS
-                && codomain.notation() == NUMBER_SYSTEMS
-                && System::maybe_within(
-                    System::of_sign(&into.text),
-                    System::of_sign(&codomain.text),
-                ));
-        holds && lands && known.alike(&substitute_apart(term, &at, ctx), value)
+        membership::said_pointwise(
+            node,
+            letter,
+            term,
+            membership::Points::Set(domain),
+            membership::Landing::Set(codomain),
+            ctx,
+        )
     }
 
     /// Whether `node` states this type, an open letter standing for any set.
@@ -572,7 +552,7 @@ impl FamilyAsks {
     pub(super) fn states(&self, node: &Node, known: &Known) -> bool {
         self.types.iter().any(|t| {
             t.stated_by(node, known)
-                || t.said_pointwise(node, known, &self.ctx)
+                || t.said_pointwise(node, &self.ctx)
                 || t.says_inner_term(node, &self.unlined(known), &self.ctx)
         })
     }
@@ -599,7 +579,7 @@ impl FamilyAsks {
         if self
             .types
             .iter()
-            .any(|t| t.said_pointwise(&node, known, &self.ctx))
+            .any(|t| t.said_pointwise(&node, &self.ctx))
         {
             return true;
         }

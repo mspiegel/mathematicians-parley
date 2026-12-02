@@ -99,8 +99,7 @@ theorem rationals_countable :
           _ = (1 - 2) * abs (Rat.num x) := congrArg (fun t : ℤ => (1 - 2) * t) s4_3_6.symm
           _ = (1 - 2 * s x) * abs (Rat.num x) := by (have h := (congrArg (fun t : ℤ => (1 - 2 * t) * abs (Rat.num x)) s4_3_4).symm; push_cast [mul_one] at h ⊢; exact_mod_cast h)
     -- 4.4. join 4.1, 4.3
-    have s4_4 : 0 ≤ s x ∧ Rat.num x = (1 - 2 * s x) * abs (Rat.num x) := ⟨s4_1, s4_3⟩
-    exact ⟨(s4_4).1, (s4_4).2⟩
+    exact ⟨s4_1, s4_3⟩
   -- 5. membership, from D3
   have r104_2 : ∀ x : ℚ, 0 < (Rat.den x : ℤ) := by intro x; (exact (Parley.Items.Stdlib.Numbers.mun_lowest_terms_parts_2 (x := x)))
   have r104_3 : ∀ x : ℚ, 0 ≤ s x := by intro x; (exact (s4 x).1)

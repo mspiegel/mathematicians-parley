@@ -1764,7 +1764,7 @@ pub fn check_last_step(report: &mut Report, thm: &Theorem, known: &Known) {
     let read = |w: &Written| -> Option<Vec<Node>> {
         let mut out = Vec::new();
         for s in w.sentences() {
-            out.extend(super::formulas::conjuncts(&known.read_as_written(&s)?));
+            out.extend(known.conjuncts(&known.read_as_written(&s)?));
         }
         Some(out)
     };

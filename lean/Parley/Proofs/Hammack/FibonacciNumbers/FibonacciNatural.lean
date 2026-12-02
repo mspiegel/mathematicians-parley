@@ -43,8 +43,7 @@ theorem fibonacci_natural (F : ℤ → ℤ) (G : ℤ → ℤ) (hD1 : F 0 = (0 : 
     -- 1.4. membership, from 1.2
     have s1_4 : 0 ≤ G 0 := le_of_le_of_eq (by norm_num) (s1_2).symm
     -- 1.5. join 1.3, 1.4
-    have s1_5 : 0 ≤ F 0 ∧ 0 ≤ G 0 := ⟨s1_3, s1_4⟩
-    exact ⟨(s1_5).1, (s1_5).2⟩
+    exact ⟨s1_3, s1_4⟩
   | succ k hK hIH =>
     -- 1.6. D1
     have s1_6 : F (k + 1) = G k := by have h := (hD1.2.2 k hK).1; ring_nf at h ⊢; linarith
@@ -55,7 +54,6 @@ theorem fibonacci_natural (F : ℤ → ℤ) (G : ℤ → ℤ) (hD1 : F 0 = (0 : 
     -- 1.9. membership, from IH, 1.7
     have s1_9 : 0 ≤ G (k + 1) := le_of_le_of_eq (add_nonneg (hIH.1) (hIH.2)) (s1_7).symm
     -- 1.10. join 1.8, 1.9
-    have s1_10 : 0 ≤ F (k + 1) ∧ 0 ≤ G (k + 1) := ⟨s1_8, s1_9⟩
-    exact ⟨(s1_10).1, (s1_10).2⟩
+    exact ⟨s1_8, s1_9⟩
 
 end Parley.Proofs.Hammack.FibonacciNumbers.FibonacciNatural

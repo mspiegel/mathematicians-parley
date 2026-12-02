@@ -12,7 +12,7 @@ use crate::corpus::Opener;
 use crate::formula::page;
 use crate::formula::symbol::Symbol;
 use crate::matching;
-use crate::matching::Binding;
+use crate::matching::{Binding, Meeting};
 use crate::notations::{
     FOR_ALL, FUNCTION_TYPE, INTEGER_RANGE, LOGICAL_NOT, MEMBERSHIP, POWERSET, SUBSET,
     THERE_IS, THERE_IS_SOME,
@@ -302,8 +302,7 @@ impl<'a> Proof<'a> {
                             from: as_obtained,
                             lean,
                             turns: whole_met.map_or(Vec::new(), |m| m.turns.clone()),
-                            turned_alone: whole_met
-                                .is_some_and(super::citing::turned_alone),
+                            turned_alone: whole_met.is_some_and(Meeting::turned_only),
                         });
                     }
                     _ => {

@@ -131,8 +131,7 @@ theorem decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n
         _ ≤ ((N k : ℚ) + 1) / 10 ^ k.toNat := s3_19
         _ = U k := by simp (disch := omega) only [hD6]
     -- 3.22. join 3.20, 3.21
-    have s3_22 : L k ≤ L (k + 1) ∧ U (k + 1) ≤ U k := ⟨s3_20, s3_21⟩
-    exact ⟨(s3_22).1, (s3_22).2⟩
+    exact ⟨s3_20, s3_21⟩
   -- 4. proof
   have s4 : ∀ k : ℤ, 0 ≤ k → (True ∧ True) ∧ L k ≤ U k := by
     intro k hK2
@@ -190,8 +189,7 @@ theorem decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n
       -- 5.14. algebra
       have s5_14 : p + g + 1 = p + (g + 1) := by ring1
       -- 5.15. substitute (p + g) + 1 = p + (g + 1) (line 5.14) into line 5.13
-      have s5_15 : L p ≤ L (p + (g + 1)) ∧ U (p + (g + 1)) ≤ U p := Eq.subst (motive := (fun t : ℤ => L p ≤ L t ∧ U t ≤ U p)) s5_14 s5_13
-      exact ⟨(s5_15).1, (s5_15).2⟩
+      exact Eq.subst (motive := (fun t : ℤ => L p ≤ L t ∧ U t ≤ U p)) s5_14 s5_13
   -- 6. proof
   have s6 : ∀ j : ℤ, 0 ≤ j → (∀ k : ℤ, 0 ≤ k → L j ≤ U k) := by
     intro j hJ1
@@ -294,8 +292,7 @@ theorem decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n
     -- 15.2. instantiate u := U(k) in line 13, from 10
     have s15_2 : c ≤ (U k : ℝ) := by exact (s13b (U k : ℝ) (s10 k hK5))
     -- 15.3. join 15.1, 15.2
-    have s15_3 : (L k : ℝ) ≤ c ∧ c ≤ (U k : ℝ) := ⟨s15_1, s15_2⟩
-    exact ⟨(s15_3).1, (s15_3).2⟩
+    exact ⟨s15_1, s15_2⟩
   -- 16. proof
   have s16 : ∀ n : ℤ, 0 < n → ⌊10 ^ n.toNat * c⌋ % (10 : ℤ) = d n ∨ ⌊10 ^ n.toNat * c⌋ % (10 : ℤ) = (d n + 1) % (10 : ℤ) := by
     intro n hK6

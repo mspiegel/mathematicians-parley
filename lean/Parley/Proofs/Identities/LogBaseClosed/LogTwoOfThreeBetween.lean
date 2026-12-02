@@ -88,7 +88,6 @@ theorem log_two_of_three_between :
     exact Real.log_ne_zero_of_pos_of_ne_one (show (0 : ℝ) < 2 by norm_num) (show (2 : ℝ) ≠ 1 by norm_num) (by linear_combination h + hf1)
   have s6 : Real.log (3 : ℝ) / Real.log (2 : ℝ) < 2 := by linarith only [s5]
   -- 7. join 3, 6
-  have s7 : 1 < Real.log (3 : ℝ) / Real.log (2 : ℝ) ∧ Real.log (3 : ℝ) / Real.log (2 : ℝ) < 2 := ⟨s3, s6⟩
-  exact ⟨(s7).1, (s7).2⟩
+  exact ⟨s3, s6⟩
 
 end Parley.Proofs.Identities.LogBaseClosed.LogTwoOfThreeBetween

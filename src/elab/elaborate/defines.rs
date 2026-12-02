@@ -235,15 +235,13 @@ impl<'a> Elaborator<'a> {
         // (`Chain::upward`), so the link built faces the line the other way.
         let turned_round = faces.map(|f| (f == Facing::Turned) != falling);
         // Turned: the equation the link claims is the line's turned round,
-        // with nothing else different between the two.
+        // with nothing else different between the two (`Meeting::
+        // turned_only`). A bound letter renamed is a step of its own in
+        // Metamath, so here it is something else.
         let turned_only = turned_round == Some(true)
-            && met.as_ref().is_none_or(|m| {
-                !m.permuted
-                    && !m.renamed
-                    && !m.respelled
-                    && m.flips.is_empty()
-                    && m.identities.is_empty()
-            });
+            && met
+                .as_ref()
+                .is_none_or(|m| (m.as_written() || m.turned_only()) && !m.renamed);
         // Spelt differently, or with an identity element dropped, and no
         // part in another order: the sides are the same once each spelling
         // is read, which `tidied` carries.

@@ -51,7 +51,6 @@ theorem a_naming_let_with_a_requires_line (A : ℂ) (B : ℂ) (C : ℂ) (hH4 : A
   -- 3. mun:square-nonneg x := cos(∠ABC)
   have s3 : Real.cos (EuclideanGeometry.angle A B C) ^ 2 ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_square_nonneg (x := Real.cos (EuclideanGeometry.angle A B C)))
   -- 4. join 2, 3
-  have s4 : Real.sqrt (Real.sqrt (dist A B)) ^ 2 ≥ 0 ∧ Real.cos (EuclideanGeometry.angle A B C) ^ 2 ≥ 0 := ⟨s2, s3⟩
-  exact ⟨(s4).1, (s4).2⟩
+  exact ⟨s2, s3⟩
 
 end Parley.Tests.Elaborator.ANamingLetWithARequiresLine.ANamingLetWithARequiresLine

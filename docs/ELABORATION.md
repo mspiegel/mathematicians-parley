@@ -1105,10 +1105,14 @@ denominator's atoms, of a quotient a membership is built for, and of what
 6. The search, which offers only what the step may rest on.
 
 The divisors of an `algebra` reason are not walked through this order. The
-checker's record says why each is not zero (`CheckedTheorem::divided_by`):
-numerals as in 1, a positive integer from the derivation recorded
-(`recorded_positive`), a stated
-line from that sentence alone, and anything else by its parts, as in 3.
+checker's record says why each is not zero (`CheckedTheorem::divided_by`),
+in one order of its own (`citing::nonzero_parts`). A product, a quotient,
+a negation or a power to a numeral is taken by its parts where each part is
+shown not zero, each by this same order. Otherwise the divisor is taken
+whole: numerals as in 1, a positive integer from the derivation recorded
+(`recorded_positive`), or a stated line from that sentence alone. So
+(a − b)!·b! is (a − b)! and b!, each a positive integer, and a step citing
+2·t ≠ 0 and 0 < t rests on 2 and 0 < t.
 
 Where it is asked decides how far the order goes. A quotient a membership is
 built for stops at 3 (`divisor_written`), since its divisor's `≠ 0` is the
@@ -1118,8 +1122,9 @@ whole comes before its parts, and the parts before a line the step does not
 name: a step whose requires line says t² ≠ 0 rests on that line and not on
 a t ≠ 0 above it that it does not name; one saying each factor is not zero
 rests on those lines and not on one above saying the product is; and one
-naming x > 0 rests on that and not on an uncited x ≠ 0. The checker asks
-the same of a divisor's parts (`nonzero_by_parts`), so that the two tools
+naming x > 0 rests on that and not on an uncited x ≠ 0. The checker's yes
+or no for a divisor (`nonzero_by_parts`) walks its record's order, parts
+before the whole. Either order gives the same answer, so the two tools
 agree on which lines a step need not write.
 
 A finite sum the step reads as linear (`METHODS.md`) is written out by the

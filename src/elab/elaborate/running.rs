@@ -1436,9 +1436,7 @@ impl<'a> Elaborator<'a> {
                 Method::Join | Method::Restate => {
                     return self.join(step, scope, facts).map(Built)
                 }
-                Method::Exhibit => {
-                    self.exhibit(step, node, term, scope, facts, lines)?
-                }
+                Method::Exhibit => self.exhibit(step, term, scope, facts, lines)?,
                 _ => unreachable!("a method EXPANDED holds"),
             },
             How::Define => self.by_define(step, term, scope, facts)?,

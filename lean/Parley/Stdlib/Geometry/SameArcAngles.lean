@@ -106,8 +106,7 @@ theorem same_arc_angles (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (O : ℂ) (hH6 :
       -- 19.8. transitivity, from 19.7, 11
       have s19_8 : Complex.arg ((B - C) / (A - C)) - Complex.arg ((B - D) / (A - D)) < Real.pi := by exact lt_of_lt_of_le s19_7 s11
       -- 19.9. join 19.6, 19.8
-      have s19_9 : -Real.pi < Complex.arg ((B - C) / (A - C)) - Complex.arg ((B - D) / (A - D)) ∧ Complex.arg ((B - C) / (A - C)) - Complex.arg ((B - D) / (A - D)) < Real.pi := ⟨s19_6, s19_8⟩
-      exact ⟨(s19_9).1, (s19_9).2⟩
+      exact ⟨s19_6, s19_8⟩
     · skip
       -- 19.10. inequalities
       have s19_10 : -Complex.arg ((B - C) / (A - C)) ≥ 0 := by linarith only [hC2]
@@ -126,8 +125,7 @@ theorem same_arc_angles (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (O : ℂ) (hH6 :
       -- 19.17. transitivity, from 19.15, 19.16
       have s19_17 : Complex.arg ((B - C) / (A - C)) - Complex.arg ((B - D) / (A - D)) < Real.pi := by exact lt_trans s19_15 s19_16
       -- 19.18. join 19.14, 19.17
-      have s19_18 : -Real.pi < Complex.arg ((B - C) / (A - C)) - Complex.arg ((B - D) / (A - D)) ∧ Complex.arg ((B - C) / (A - C)) - Complex.arg ((B - D) / (A - D)) < Real.pi := ⟨s19_14, s19_17⟩
-      exact ⟨(s19_18).1, (s19_18).2⟩
+      exact ⟨s19_14, s19_17⟩
   -- 20. substitute ∡ACB − ∡ADB = (j − i)·π (line 16) into line 19
   have s20 : -Real.pi < ((j : ℝ) - (i : ℝ)) * Real.pi := Eq.subst (motive := (fun t : ℝ => -Real.pi < t)) s16 s19.1
   -- 21. substitute ∡ACB − ∡ADB = (j − i)·π (line 16) into line 19

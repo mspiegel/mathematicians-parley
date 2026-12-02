@@ -25,9 +25,7 @@ namespace Parley.Tests.Stdlib.Sets.PairPartsEqual
 theorem pair_parts_equal (a : ℝ) (b : ℝ) (c : ℝ) (d : ℝ) (hH5 : ((a, b) : ℝ × ℝ) = (c, d)) :
     (a = c ∧ b = d) := by
   -- 1. mun:sets-pair-parts-equal, from H5
-  have s1 : a = c ∧ b = d := by
-    have hI : a = c ∧ b = d := by exact_mod_cast (((Parley.Items.Stdlib.Sets.mun_pair_parts_equal (a := (a : ℂ)) (b := (b : ℂ)) (c := (c : ℂ)) (d := (d : ℂ)))).mp (by (have h := hH5; simp only [Prod.mk.injEq] at h ⊢; exact_mod_cast h)))
-    exact hI
-  exact ⟨(s1).1, (s1).2⟩
+  have hI : a = c ∧ b = d := by exact_mod_cast (((Parley.Items.Stdlib.Sets.mun_pair_parts_equal (a := (a : ℂ)) (b := (b : ℂ)) (c := (c : ℂ)) (d := (d : ℂ)))).mp (by (have h := hH5; simp only [Prod.mk.injEq] at h ⊢; exact_mod_cast h)))
+  exact hI
 
 end Parley.Tests.Stdlib.Sets.PairPartsEqual

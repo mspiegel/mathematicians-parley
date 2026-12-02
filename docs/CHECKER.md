@@ -620,6 +620,9 @@ nowhere else on the citation's account.
   sentence it is read from, the line itself or a fact implying it, `d ∈ ℕ`
   of `d > 0`); it is numerals; or it is a positive integer, which the one
   membership rule puts in ℕ (`Positive`, with the derivation, `shown`).
+  A product, a quotient, a negation or a power to a numeral is taken by its
+  parts where each part is shown not 0, and whole otherwise
+  (`citing::nonzero_parts`).
   Lean writes a fact for each and clears the divisions by `field`: a stated
   line by its `h.ne'`, a positive integer of letters alone by `positivity`.
   Metamath proves each the same way: numerals by their value, `Positive`

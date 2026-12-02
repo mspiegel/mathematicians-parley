@@ -7,14 +7,9 @@ use super::super::doc::{Arg, LeanType, Op, Quant, Source, TermKind};
 use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
-use crate::formula::notation::Binds;
-use crate::formula::notation_id::NotationId;
+use crate::citing::conjuncts_in;
 use crate::formula::page;
-use crate::matching;
-use crate::matching::{Binding, FxIndexMap};
-use crate::notations::{
-    APPLICATION, HOLDS_OF, INTEGER_RANGE, MEMBERSHIP, MOD, NUMBER_SYSTEMS, PROPERTY_OF,
-};
+use crate::notations::{APPLICATION, INTEGER_RANGE, MEMBERSHIP, MOD, NUMBER_SYSTEMS};
 use crate::rules::System;
 
 /// The child indices that lead from `node` to a part of the shape of `part`,
@@ -117,83 +112,51 @@ pub(super) fn conjuncts(
     });
 }
 
-/// A claim proved from a term that gives it, as the claim's shape asks:
-/// an equation by the ring identity between the two, an order by linear
-/// arithmetic, anything else as it stands.
-/// A sentence of an item with each property the citation gives by what it
-/// says, P := t ↦ …, applied where the sentence applies it: P(u) its body
-/// with u's value for t. The item's other letters stay as its statement
-/// has them, as Lean's statement of it does.
-pub(super) fn read_at_values(
-    node: &Node,
-    binding: &Binding,
-    binders: &FxIndexMap<NotationId, Binds>,
-) -> Node {
-    // A property holds of a term, P(x), and a function letter applied to
-    // one, t(k): each read as the rule the citation gives the letter,
-    // `property-of`, with the term for its letter.
-    if let (HOLDS_OF | APPLICATION, [p, arg]) =
-        (node.notation(), node.children.as_slice())
-    {
-        if let Some(stands) = binding.get(&p.text).filter(|_| p.is_name()) {
-            if let (PROPERTY_OF, [body]) =
-                (stands.notation(), stands.children.as_slice())
-            {
-                let arg = matching::substitute_apart_by(arg, binding, binders);
-                let put = Binding::from([(stands.text, arg)]);
-                return matching::substitute_apart_by(body, &put, binders);
-            }
-        }
-    }
-    if node.children.is_empty() {
-        return node.clone();
-    }
-    node.with_children(
-        node.children
-            .iter()
-            .map(|c| read_at_values(c, binding, binders))
-            .collect(),
-    )
-}
-
 /// An `obtain` pattern for a sentence, one name to each part of its "and"
 /// as it nests, the names taken in order; a part left with no name is `_`.
 pub(super) fn shaped_pattern(said: &Node, names: &[String], w: &Writer) -> String {
-    match (names, w.and_sides(said)) {
+    pattern_of(&Nest::of(said, w), names)
+}
+
+/// `shaped_pattern` of the parts `nest` groups.
+fn pattern_of(nest: &Nest, names: &[String]) -> String {
+    match (names, nest) {
         ([], _) => "_".to_string(),
         ([one], _) => one.clone(),
-        // Each side takes as many names as it has parts, the left as many
-        // as it can while the right keeps one: an "and" that is one
-        // sentence of the page stays whole.
-        (_, Some((l, r))) => {
-            let take = conjunct_count(l, w).min(names.len() - 1);
-            let take = take.max(names.len().saturating_sub(conjunct_count(r, w)));
-            let (left, right) = names.split_at(take.min(names.len()));
-            format!(
-                "⟨{}, {}⟩",
-                shaped_pattern(l, left, w),
-                shaped_pattern(r, right, w)
-            )
+        (_, Nest::And { left, right, .. }) => {
+            let take = names_taken(left, right, names.len());
+            let (l, r) = names.split_at(take);
+            format!("⟨{}, {}⟩", pattern_of(left, l), pattern_of(right, r))
         }
-        (_, None) => names[0].clone(),
+        (_, Nest::Part(_)) => names[0].clone(),
     }
+}
+
+/// How many of `count` names the left of an "and" takes: as many as it has
+/// parts, as many as it can while the right keeps one, so that an "and"
+/// that is one sentence of the page stays whole.
+fn names_taken(left: &Nest, right: &Nest, count: usize) -> usize {
+    let take = left.count().min(count - 1);
+    take.max(count.saturating_sub(right.count())).min(count)
 }
 
 /// The parts of `said` an obtain pattern of `count` names takes, in order,
 /// split as `shaped_pattern` splits it.
 pub(super) fn shaped_parts(said: &Node, count: usize, w: &Writer) -> Vec<Node> {
-    match (count, w.and_sides(said)) {
+    parts_of(&Nest::of(said, w), count)
+}
+
+/// `shaped_parts` of the parts `nest` groups.
+fn parts_of(nest: &Nest, count: usize) -> Vec<Node> {
+    match (count, nest) {
         (0, _) => Vec::new(),
-        (1, _) => vec![said.clone()],
-        (_, Some((l, r))) => {
-            let take = conjunct_count(l, w).min(count - 1);
-            let take = take.max(count.saturating_sub(conjunct_count(r, w)));
-            let take = take.min(count);
-            let mut out = shaped_parts(l, take, w);
-            out.extend(shaped_parts(r, count - take, w));
+        (_, Nest::And { left, right, .. }) if count > 1 => {
+            let take = names_taken(left, right, count);
+            let mut out = parts_of(left, take);
+            out.extend(parts_of(right, count - take));
             out
         }
-        _ => vec![said.clone()],
+        _ => vec![nest.whole().clone()],
     }
 }
 
@@ -211,14 +174,11 @@ pub(super) struct Restated {
     pub(super) turned_alone: bool,
 }
 
-/// How many parts an "and" holds, each "and" in it taken apart and nothing
-/// else: the count `shaped_pattern` and `shaped_parts` give each side of an
-/// "and" as they walk it by `Writer::and_sides`, which goes no further.
+/// How many parts a sentence holds, as the checker counts them
+/// (`citing::conjuncts_in`): each "and" in it taken apart, and a chain of
+/// equations into its links.
 pub(super) fn conjunct_count(node: &Node, w: &Writer) -> usize {
-    match w.and_sides(node) {
-        Some((l, r)) => conjunct_count(l, w) + conjunct_count(r, w),
-        None => 1,
-    }
+    conjuncts_in(node, w.ctx, w.grammar).len()
 }
 
 /// A proof of a claim said "for all", made of a proof of its body: the

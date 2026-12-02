@@ -1956,14 +1956,11 @@ impl<'a> Proof<'a> {
             ));
         }
         let values = self.set_values();
-        // The last step that says what is owed as written proves it by its
-        // `have`, the goal's own proof.
-        if let ([(_, node, says)], [owe], [met], [name]) = (
-            all.as_slice(),
-            owes.as_slice(),
-            meetings.as_slice(),
-            names.as_slice(),
-        ) {
+        // The last step that says what is owed as written, each of its parts
+        // met as written, proves it by its `have`, the goal's own proof.
+        if let ([(_, node, says)], [owe], [name]) =
+            (all.as_slice(), owes.as_slice(), names.as_slice())
+        {
             // A statement that is no "there is" is no proof of one as it
             // stands: a count Lean asks as some natural number is made
             // below (`count_witness_made`).
@@ -1976,7 +1973,8 @@ impl<'a> Proof<'a> {
                     }
                 )
             };
-            if met.as_written()
+            if !meetings.is_empty()
+                && meetings.iter().all(|met| met.as_written())
                 && super::super::doc::forms::casts_differ(says, owe, &values).is_none()
                 && exists(says) == exists(owe)
             {

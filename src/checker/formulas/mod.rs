@@ -44,10 +44,9 @@ use crate::methods::{
 use crate::mm::kernel::{FloatLabels, Term};
 use crate::notations::{
     APPLICATION, APPLICATION_TO_TWO, AT_LEAST, AT_MOST, BICONDITIONAL, BY_CASES,
-    CONDITIONAL, CONJUNCTION, EQUALITY, EQUALS, EQUAL_CHAIN, FOR_ALL, FOR_ALL_SETS,
-    GREATER, IMPLICATION, INTEGER_RANGE, LESS, LOGICAL_NOT, MEMBERSHIP, NUMBER_SYSTEMS,
-    NUMERAL, ORDER, PLUS, PRODUCT, PRODUCT_OVER, REAL_POWER, SINGLETON, SUM, TIMES,
-    UNION,
+    CONDITIONAL, EQUALITY, EQUALS, EQUAL_CHAIN, FOR_ALL, FOR_ALL_SETS, GREATER,
+    IMPLICATION, INTEGER_RANGE, LESS, LOGICAL_NOT, MEMBERSHIP, NUMBER_SYSTEMS, NUMERAL,
+    ORDER, PLUS, PRODUCT, PRODUCT_OVER, REAL_POWER, SINGLETON, SUM, TIMES, UNION,
 };
 use crate::outcome::{Built, Checked, Declined, Problem};
 use crate::rules::System;
@@ -76,7 +75,7 @@ pub use self::closures::{
 };
 use self::ends::*;
 pub(super) use self::ends::{
-    block_owes, block_owes_read, conjuncts, last_of_part, Ends, Owed, Reading,
+    block_owes, block_owes_read, last_of_part, Ends, Owed, Reading,
 };
 pub use self::ends::{
     cases_splits, chain_links, check_algebra_holds, check_arithmetic_holds,

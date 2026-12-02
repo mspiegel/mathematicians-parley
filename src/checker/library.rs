@@ -486,6 +486,13 @@ impl<'a> Known<'a> {
         self.alike_how(a, b).is_some()
     }
 
+    /// The sentences a formula says: an "and" taken apart, and a chain of
+    /// equations into its links, as every reader of a part takes them
+    /// (`citing::conjuncts_in`).
+    pub fn conjuncts(&self, node: &Node) -> Vec<Node> {
+        conjuncts_in(node, self.ctx, self.env.g)
+    }
+
     /// `alike`, with how the two met (`matching::Meeting`): respelt where
     /// they meet only once a side is in the standard spelling.
     pub fn alike_how(&self, a: &Node, b: &Node) -> Option<Meeting> {

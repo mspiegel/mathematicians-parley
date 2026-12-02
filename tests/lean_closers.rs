@@ -34,7 +34,7 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Proofs/Setmm/ShiftByRational/ShiftByRational.lean",
         step: "2.8",
-        holds: ":= ⟨trivial, s2_7⟩",
+        holds: "⟨trivial, s2_7⟩",
         list: false,
         why: "a join with a part Lean's types make true, A ∈ ℂ of a letter in ℂ: `trivial`, its line written nowhere",
     },

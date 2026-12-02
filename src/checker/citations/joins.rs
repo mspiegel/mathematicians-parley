@@ -940,7 +940,7 @@ pub(super) fn terms_unsaid(
         } else {
             &parts.facts
         };
-        if read.iter().any(|f| t.said_pointwise(f, known, &asks.ctx)) {
+        if read.iter().any(|f| t.said_pointwise(f, &asks.ctx)) {
             continue;
         }
         if !needs_saying && term_built(t, step, &lines, known, library) {

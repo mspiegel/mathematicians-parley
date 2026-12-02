@@ -415,7 +415,7 @@ fn pair_apart_at(
             .sentences()
             .iter()
             .filter_map(|s| known.read_as_written(s))
-            .flat_map(|n| conjuncts(&n))
+            .flat_map(|n| known.conjuncts(&n))
             .collect();
         match facts.as_slice() {
             [one] => Some(one.clone()),
@@ -463,7 +463,7 @@ pub(in crate::checker) fn arithmetic_worked(
         .sentences()
         .iter()
         .filter_map(|s| known.read_as_written(s))
-        .flat_map(|n| conjuncts(&n))
+        .flat_map(|n| known.conjuncts(&n))
         .collect::<Vec<_>>();
     for node in facts {
         let node = written_out(&node, known);
@@ -508,7 +508,7 @@ pub(in crate::checker) fn real_worked(
         .sentences()
         .iter()
         .filter_map(|s| known.read_as_written(s))
-        .flat_map(|n| conjuncts(&n))
+        .flat_map(|n| known.conjuncts(&n))
         .collect();
     real_worked_of(&nodes, known, targets)
 }
@@ -577,7 +577,7 @@ pub(super) fn real_terms(
     Some(
         read?
             .iter()
-            .flat_map(conjuncts)
+            .flat_map(|n| known.conjuncts(n))
             .map(|n| real_term(&n, known, targets))
             .collect(),
     )
@@ -948,7 +948,7 @@ pub(super) fn membership_claim_refused(step: &Step, known: &Known) -> Option<Str
         let Ok(node) = known.parse(&sentence) else {
             continue;
         };
-        let joined = conjuncts(&node).len();
+        let joined = known.conjuncts(&node).len();
         if joined > 1 {
             return Some(many(joined));
         }

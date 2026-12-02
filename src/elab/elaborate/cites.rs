@@ -69,7 +69,6 @@ impl<'a> Elaborator<'a> {
     pub(super) fn exhibit(
         &mut self,
         step: &Step,
-        node: &Node,
         term: &Rpn,
         scope: &Rpn,
         facts: &Facts,
@@ -81,132 +80,11 @@ impl<'a> Elaborator<'a> {
                 self.unreached(step.line, "an exhibit that claims no existence")
             );
         }
-        // A claim may quantify over more than one name, and exhibiting a
-        // witness for each is what `exhibited` does.
-        if whole.children()[0].label() == Some("wrex") {
-            let supplied = self.supplied(Some(step), scope, facts)?;
-            self.cited_parts(step, scope, &supplied, lines)?;
-            return self.exhibited(step, &whole, scope, &supplied);
-        }
-        let (mut body, domain) =
-            (whole.children()[0].clone(), whole.children()[2].clone());
-        // The name the text quantifies under and the variable it stands for
-        // are two different things.
-        let said = node.children[0].text;
-        let mut stands = t!(self.binder_var(&said)?, "cv");
-        // The witness is the value the checker read the step as showing.
-        let values = self.exhibited_here(step)?;
-        let Some(witness) = values.get(&stands).cloned() else {
-            return Err(self.unreached(
-                step.line,
-                "the checker reads no value for the letter this exhibit binds",
-            ));
-        };
-        // The witness may be the very letter the claim binds, so the claim is
-        // exhibited under a letter nothing holds and renamed back.
-        let binder = self.binder_var(&said)?;
-        let mut apart = None;
-        let mut renamed = None;
-        if witness.has(&binder) {
-            let Some(letter) = self.unheld(&[&whole, &self.to_term(&witness)]) else {
-                return Err(
-                    self.defect(step.line, "no letter left to exhibit the witness by")
-                );
-            };
-            let spare = self.rpn(&letter).to_string();
-            stands = t!(spare, "cv");
-            let Some(bound) = whole.children()[1].variable() else {
-                return Err(self.unreached(
-                    step.line,
-                    "the \"there is\" this exhibit claims binds no letter",
-                ));
-            };
-            let mut put = Binding::new();
-            put.insert(Symbol::of(bound), letter.clone());
-            body = body.substitute(&put);
-            renamed = Some(Term::apply(
-                "wrex",
-                vec![body.clone(), letter, domain.clone()],
-            ));
-            apart = Some(spare);
-        }
-        let at = t!(stands, witness, "wceq");
-        // `there is s ∈ S` says nothing of s: its body is true, and true of
-        // any witness.
-        let (here, instance) = if let [_, _, said_of] = node.children.as_slice() {
-            let shape = self.names_kept(|me| -> Checked<Node> {
-                me.names.insert(said.to_string(), stands.clone());
-                me.freeze(said_of)
-            })?;
-            let identity = pf!(self.b; at, "id");
-            match self.rewrite(&shape, &stands, &witness, &at, &identity)? {
-                Built(made) => made,
-                Declined(d) => {
-                    return Err(self.defect(
-                        step.line,
-                        format!(
-                            "the witness stands nowhere in the claim: {}",
-                            self.say(&d)
-                        ),
-                    ));
-                }
-            }
-        } else {
-            let truth = self.rpn(&body);
-            let same = self
-                .b
-                .ap("biidd", &binds! {"ph" => &at, "ps" => &truth}, &[]);
-            (truth, same)
-        };
-        let known = self.supplied(Some(step), scope, facts)?;
-        self.cited_parts(step, scope, &known, lines)?;
-        let member = t!(witness, self.rpn(&domain), "wcel");
-        // What is left is that the witness lies in the domain and that the
-        // body holds of it, each from what the checker recorded as showing
-        // it (`Exhibit::shown`): the membership, then the body's parts.
-        let read = self.exhibit_read(step)?;
-        let values: NodeBinding = read.values.into_iter().collect();
-        let recorded = read.shown;
-        let Some((first, rest)) = recorded.split_first() else {
-            return Err(self.unreached(
-                step.line,
-                "the checker recorded nothing showing the witness in its domain",
-            ));
-        };
-        let in_domain =
-            self.shown_proof(step, first, &values, &member, scope, &known)?;
-        let said = self.shown_body(
-            step,
-            &self.to_term(&here),
-            rest,
-            &values,
-            false,
-            scope,
-            &known,
-        )?;
-        let shown = [in_domain, said];
-        let spare = apart.clone().unwrap_or(binder);
-        let claimed = match &renamed {
-            Some(r) => self.rpn(r),
-            None => term.clone(),
-        };
-        let both = pf!(self.b; scope, member, here, shown[0], shown[1], "jca");
-        let made = pf!(self.b; scope, t!(member, here, "wa"), claimed, both,
-            self.rpn(&body), here, spare, witness, self.rpn(&domain), instance, "rspcev", "syl");
-        let Some(renamed) = renamed else {
-            return Ok(Built(made));
-        };
-        let Some(back) = self.renaming(&renamed, &whole)? else {
-            return Err(self.defect(
-                step.line,
-                "the renamed claim does not read back as the claim",
-            ));
-        };
-        Ok(Built(self.b.ap(
-            "sylib",
-            &binds! {"ph" => scope, "ps" => &claimed, "ch" => term},
-            &[&made, &back],
-        )))
+        // A witness for each letter the claim binds, one or several, from
+        // what the checker recorded as showing it (`exhibited`).
+        let supplied = self.supplied(Some(step), scope, facts)?;
+        self.cited_parts(step, scope, &supplied, lines)?;
+        self.exhibited(step, &whole, scope, &supplied)
     }
 
     /// An existence claim with the equation under its quantifiers turned

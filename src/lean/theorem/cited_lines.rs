@@ -14,7 +14,7 @@ use crate::checker::record::{
     AppliedDomain, BodyPart, ChainTerms, DomainSaid, First, Instantiated, ObtainedPart,
     Restated, SuppliedPart,
 };
-use crate::citing::{claimed_member, Implication};
+use crate::citing::{claimed_member, filled, Implication};
 use crate::formula::node::Sort;
 use crate::formula::page;
 use crate::matching::{Binding, Meeting};
@@ -489,7 +489,7 @@ impl<'a> Proof<'a> {
             let read = super::terms::recorded_part_path(&found.node, j, &self.writer)
                 .and_then(|path| {
                     let part = super::super::algebra::Cited {
-                        node: node_along(&found.node, &path, &self.writer)?.clone(),
+                        node: node_along(&found.node, &path, &self.writer)?,
                         proof: fields(found.proof.clone(), &path),
                         says: found.says.as_ref().and_then(|s| along(s, &path)),
                     };
@@ -964,12 +964,8 @@ impl<'a> Proof<'a> {
     /// tree: the values put into it, a function or property given as a value
     /// applied where the sentence applies it.
     pub(super) fn at_values(&self, part: &Node, binding: &Binding) -> Node {
-        let read =
-            read_at_values(part, binding, &self.sources.checked.grammar.binders());
-        matching::standard(
-            &matching::substitute_apart(&read, binding, self.sources.ctx),
-            self.sources.ctx,
-        )
+        let ctx = self.sources.ctx;
+        matching::standard(&filled(part, binding, ctx), ctx)
     }
 
     /// A part of a cited item's sentence at the citation's values, as the
@@ -1256,7 +1252,7 @@ impl<'a> Proof<'a> {
         }
         // An item the claim is turned from, which the two as they stand do
         // not meet by: turned first, and then met as one facing the claim.
-        let turned_first = meeting.is_some_and(super::citing::turned_alone)
+        let turned_first = meeting.is_some_and(Meeting::turned_only)
             && matches!(facing, Some(Facing::Turned))
             && match (claim, says) {
                 (Some(claim), Some(says)) => {
@@ -1496,9 +1492,7 @@ impl<'a> Proof<'a> {
             // relation (`casts::norm_cast_lifts_relation`).
             // Turned, it is as written too: `facing` says which way.
             let as_written = turned_says.is_some()
-                || meeting.is_some_and(|m| {
-                    m.renamed_only() || super::citing::turned_alone(m)
-                });
+                || meeting.is_some_and(|m| m.renamed_only() || m.turned_only());
             let through_named =
                 !self.specs_in(node, &self.said_used.borrow()).is_empty();
             if as_written && through_named {
@@ -2292,10 +2286,7 @@ impl<'a> Proof<'a> {
                 for (part, by) in asked.iter().zip(stated) {
                     // A part turned, and met otherwise than the two as they
                     // stand are, is met as the record says.
-                    let turned = by
-                        .meeting
-                        .as_ref()
-                        .filter(|m| super::citing::turned_alone(m));
+                    let turned = by.meeting.as_ref().filter(|m| m.turned_only());
                     let met = match self.supplied_proof(&by.by, part, None) {
                         Route::Declined(_) if turned.is_some() => {
                             self.supplied_proof(&by.by, part, turned)
@@ -2338,7 +2329,7 @@ impl<'a> Proof<'a> {
     ) -> Option<Vec<SentenceAsked>> {
         let whole = at.sentence.is_none() && at.implied.is_none() && at.pair.is_none();
         let apart = |m: &Meeting| {
-            let turned = m.turned && !super::citing::turned_alone(m);
+            let turned = m.turned && !m.turned_only();
             turned || m.permuted || !m.identities.is_empty() || !m.unfolded.is_empty()
         };
         if !whole || meeting.is_some_and(apart) {
@@ -2510,9 +2501,7 @@ impl<'a> Proof<'a> {
             // that number, or taken apart, as any line is.
             let pairs = pair_equation(wanted)
                 && forms::relation_types_apart(&forms::turned_statement(&says), wanted);
-            if super::citing::turned_alone(met)
-                && (pairs || !chosen_witnesses(wanted).is_empty())
-            {
+            if met.turned_only() && (pairs || !chosen_witnesses(wanted).is_empty()) {
                 return match super::terms::turned_at(proof, &says, &met.turns) {
                     Some(turned) => {
                         let says = forms::turned_statement_at(&says, &met.turns);

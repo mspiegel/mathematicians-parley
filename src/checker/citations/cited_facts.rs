@@ -1998,7 +1998,7 @@ fn rule_said_pointwise(
     let ctx = known.ctx;
     let line = cited_line_facts(step, known)
         .into_iter()
-        .find(|f| asked.said_pointwise(f, known, ctx))?;
+        .find(|f| asked.said_pointwise(f, ctx))?;
     let domain = fact.children.get(1)?;
     Some(SuppliedBy::DefinedValues {
         by: Box::new(suppliers.by(&line)),

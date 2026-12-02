@@ -2051,6 +2051,18 @@ impl Meeting {
             && self.unfolded.is_empty()
     }
 
+    /// Whether equations were turned round (`turns`), and nothing else was
+    /// taken but a bound letter renamed: nothing permuted, flipped,
+    /// respelled, read out or without an identity.
+    pub fn turned_only(&self) -> bool {
+        !self.turns.is_empty()
+            && !self.permuted
+            && !self.respelled
+            && self.flips.is_empty()
+            && self.identities.is_empty()
+            && self.unfolded.is_empty()
+    }
+
     /// Both meetings at once: what either took.
     fn with(mut self, other: Meeting) -> Meeting {
         self.turned |= other.turned;

@@ -10,6 +10,7 @@ use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
 use crate::checker::record::{ChainTerms, Shown, SuppliedBy, Unfolded, Unfolding};
+use crate::citing::filled;
 use crate::corpus::proof::ChainLine;
 use crate::corpus::{proof, RecordKind};
 use crate::formula::page;
@@ -95,14 +96,6 @@ fn untold(asked: &InstanceAsked<'_>, name: &str, to: &Members) -> bool {
     !given
         && !asked.things.others.contains_key(var)
         && !asked.things.at.contains_key(var)
-}
-
-/// Whether a meeting is equations turned and nothing else.
-pub(super) fn turned_alone(met: &matching::Meeting) -> bool {
-    !met.permuted
-        && met.identities.is_empty()
-        && met.flips.is_empty()
-        && !met.turns.is_empty()
 }
 
 impl<'a> Proof<'a> {
@@ -473,7 +466,7 @@ impl<'a> Proof<'a> {
         // as any line.
         let meeting = self.rec.link_meetings.get(&line.line);
         let turned = meeting
-            .filter(|m| turned_alone(m))
+            .filter(|m| m.turned_only())
             .map(|met| (met, forms::turned_statement_at(&says, &met.turns)));
         // A count in ℕ∞ on one side, in ℤ on the other.
         let faced = turned.as_ref().and_then(|(met, turned)| {
@@ -524,7 +517,7 @@ impl<'a> Proof<'a> {
         let found = self.line_part(at).built()?;
         let (proof, says) = self.line_says(at).built()?;
         let meeting = self.rec.link_meetings.get(&line.line);
-        let (proof, says) = match meeting.filter(|m| turned_alone(m)) {
+        let (proof, says) = match meeting.filter(|m| m.turned_only()) {
             Some(met) => (
                 super::terms::turned_at(proof, &says, &met.turns)?,
                 forms::turned_statement_at(&says, &met.turns),
@@ -2263,10 +2256,10 @@ impl<'a> Proof<'a> {
                 // body (`at_values`), and the path to its part j there.
                 let part = match &path {
                     Some(path) => node_along(read, path, &self.writer),
-                    None => Some(read),
+                    None => Some(read.clone()),
                 };
                 let inner = part
-                    .map(|p| self.at_values(p, &cited.binding))
+                    .map(|p| self.at_values(&p, &cited.binding))
                     .and_then(|at| recorded_part_path(&at, j, &self.writer));
                 let Some(inner) = inner else {
                     return Route::no(
@@ -2689,19 +2682,29 @@ impl<'a> Proof<'a> {
         first: usize,
         node: &Node,
     ) -> Route<super::super::doc::Proof> {
-        let Some((left, right)) = self.writer.and_sides(node) else {
-            return self.conclusion(reason, first, node);
+        self.conclusion_nest(reason, first, &Nest::of(node, &self.writer))
+    }
+
+    /// `conclusion_parts` of the parts `nest` groups.
+    fn conclusion_nest(
+        &self,
+        reason: Reason,
+        first: usize,
+        nest: &Nest,
+    ) -> Route<super::super::doc::Proof> {
+        let Nest::And { left, right, .. } = nest else {
+            return self.conclusion(reason, first, nest.whole());
         };
-        let past = first + conjunct_count(left, &self.writer);
+        let past = first + left.count();
         let mut sides = Vec::new();
         for (from, side) in [(first, left), (past, right)] {
-            let says = match self.writer.formula(side) {
+            let says = match self.writer.formula(side.whole()) {
                 Route::Built(says) => says,
                 Route::Declined(d) => return Route::Declined(d),
             };
             sides.push(match lean_truth(&says) {
                 Some(p) => p,
-                None => match self.conclusion_parts(reason, from, side) {
+                None => match self.conclusion_nest(reason, from, side) {
                     Route::Built(doc::Proof::Term(p)) => p,
                     Route::Built(p) => super::super::tactics::by_term(p),
                     Route::Declined(d) => return Route::Declined(d),
@@ -3053,10 +3056,10 @@ impl<'a> Proof<'a> {
         };
         let as_written = match (&given, &path) {
             (Some(given), Some(path)) => node_along(given, path, &self.writer),
-            (given, None) => given.as_ref(),
+            (given, None) => given.clone(),
             (None, Some(_)) => None,
         }
-        .and_then(|part| self.written_standard(part));
+        .and_then(|part| self.written_standard(&part));
         // Where the two are one statement (`one_statement`), the writer's
         // copy, whose terms carry the types Lean's statement of an item over
         // any ring leaves to Lean, is what the closer compares with the
@@ -3766,9 +3769,14 @@ impl<'a> Proof<'a> {
         };
         // At the citation's values, a property given applied where the
         // sentence applies it: P(d) of set-builder is "there are m, n with
-        // d = a·m + b·n".
-        let says =
-            read_at_values(&says, &binding, &self.sources.checked.grammar.binders());
+        // d = a·m + b·n". The item's other letters stay as Lean's statement
+        // of it has them.
+        let properties: Binding = binding
+            .iter()
+            .filter(|(_, value)| value.notation() == PROPERTY_OF)
+            .map(|(letter, value)| (*letter, value.clone()))
+            .collect();
+        let says = filled(&says, &properties, self.sources.ctx);
         // A definition read forwards from the line that says its left side.
         let term = match iff {
             // An obtain takes one reading, the group's "there is".

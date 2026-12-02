@@ -242,8 +242,10 @@ pub fn check_block_ends(report: &mut Report, thm: &Theorem, known: &Known) {
             };
             // "A and B" is claimed by a step that says "A. B.", and the
             // other way round.
-            let ends: Vec<Node> = ends.iter().flat_map(conjuncts).collect();
-            let owes: Vec<Node> = claim.iter().flat_map(conjuncts).collect();
+            let ends: Vec<Node> =
+                ends.iter().flat_map(|n| known.conjuncts(n)).collect();
+            let owes: Vec<Node> =
+                claim.iter().flat_map(|n| known.conjuncts(n)).collect();
             let reached = ends.len() == owes.len()
                 && ends.iter().zip(&owes).all(|(e, c)| known.alike(e, c));
             if !reached {
@@ -295,9 +297,10 @@ pub(super) fn endings(thm: &Theorem, step: &Step, known: &Known) -> Vec<Ending> 
             if last.is_none_or(|l| l.line != step.line) {
                 continue;
             }
-            let said = conjuncts_read(&step.claim, |s| known.read_citing(s, &outside));
+            let said =
+                conjuncts_read(&step.claim, known, |s| known.read_citing(s, &outside));
             if let Some(said) = said {
-                let owed = claim.iter().flat_map(conjuncts).collect();
+                let owed = claim.iter().flat_map(|n| known.conjuncts(n)).collect();
                 paired(said, owed, &called, &mut out);
             }
         }
@@ -314,8 +317,8 @@ pub(super) fn endings(thm: &Theorem, step: &Step, known: &Known) -> Vec<Ending> 
     };
     if ends_proof {
         let stated = Written::new(&thm.conclusion, &thm.path, thm.line);
-        let said = conjuncts_read(&step.claim, |s| known.read_as_written(s));
-        let owed = conjuncts_read(&stated, |s| known.read_as_written(s));
+        let said = conjuncts_read(&step.claim, known, |s| known.read_as_written(s));
+        let owed = conjuncts_read(&stated, known, |s| known.read_as_written(s));
         if let (Some(said), Some(owed)) = (said, owed) {
             let mut ending = Vec::new();
             paired(said, owed, "the proof", &mut ending);
@@ -418,15 +421,16 @@ pub fn proof_end_read(
         .collect()
 }
 
-/// The conjuncts of what `written` says, each sentence read by `read`;
-/// None where one does not read.
+/// The conjuncts of what `written` says (`Known::conjuncts`), each sentence
+/// read by `read`; None where one does not read.
 pub(super) fn conjuncts_read(
     written: &Written,
+    known: &Known,
     read: impl Fn(&Sentence) -> Option<Node>,
 ) -> Option<Vec<Node>> {
     let mut out = Vec::new();
     for s in written.sentences() {
-        out.extend(conjuncts(&read(&s)?));
+        out.extend(known.conjuncts(&read(&s)?));
     }
     Some(out)
 }
@@ -718,15 +722,6 @@ pub(super) fn after_by(owner: &Step, owed: Owed, known: &Known) -> Checked<Owed>
     let mut owed = owed;
     owed.assumed_met.extend(assumed_met);
     Ok(Owed { ends, ..owed })
-}
-
-/// The sentences a formula says, an "and" taken apart, in order.
-pub(in crate::checker) fn conjuncts(node: &Node) -> Vec<Node> {
-    if node.notation() == CONJUNCTION && node.children.len() == 2 {
-        node.children.iter().flat_map(conjuncts).collect()
-    } else {
-        vec![node.clone()]
-    }
 }
 
 /// A `cases` block cites one line, and that line claims the cases'

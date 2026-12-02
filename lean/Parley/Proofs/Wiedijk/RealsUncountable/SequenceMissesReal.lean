@@ -59,8 +59,7 @@ theorem sequence_misses_real (f : ℤ → ℝ) :
     -- 2.6. D7
     have s2_6 : e n = (⌊10 ^ n.toNat * f n⌋ % (10 : ℤ) + 1) % (10 : ℤ) := by simp (disch := omega) only [hD7]
     -- 2.7. substitute e(n) = s(D(f(n), n)) (line 2.6) into line 2.5
-    have s2_7 : (((True ∧ 0 ≤ e n) ∧ e n ≤ 9) ∧ e n ≠ ⌊10 ^ n.toNat * f n⌋ % (10 : ℤ)) ∧ (e n + 1) % (10 : ℤ) ≠ ⌊10 ^ n.toNat * f n⌋ % (10 : ℤ) := Eq.subst (motive := (fun t : ℤ => (((True ∧ 0 ≤ t) ∧ t ≤ 9) ∧ t ≠ ⌊10 ^ n.toNat * f n⌋ % (10 : ℤ)) ∧ (t + 1) % (10 : ℤ) ≠ ⌊10 ^ n.toNat * f n⌋ % (10 : ℤ))) s2_6.symm s2_5
-    exact ⟨⟨⟨⟨trivial, ((((s2_7).1).1).1).2⟩, (((s2_7).1).1).2⟩, ((s2_7).1).2⟩, (s2_7).2⟩
+    exact Eq.subst (motive := (fun t : ℤ => (((True ∧ 0 ≤ t) ∧ t ≤ 9) ∧ t ≠ ⌊10 ^ n.toNat * f n⌋ % (10 : ℤ)) ∧ (t + 1) % (10 : ℤ) ≠ ⌊10 ^ n.toNat * f n⌋ % (10 : ℤ))) s2_6.symm s2_5
   -- 3. proof
   -- what this block shows, Lean's types give
   -- 4. mun:function-into, from 3
@@ -68,8 +67,7 @@ theorem sequence_misses_real (f : ℤ → ℝ) :
   have s5 : ∀ n : ℤ, 0 < n → 0 ≤ e n ∧ e n ≤ 9 := by
     intro n hK4
     -- 5.1. inequalities, from 2
-    have s5_1 : 0 ≤ e n ∧ e n ≤ 9 := ⟨by linarith only [(s2 n hK4).1.1.1.2], by linarith only [(s2 n hK4).1.1.2]⟩
-    exact ⟨(s5_1).1, (s5_1).2⟩
+    exact ⟨by linarith only [(s2 n hK4).1.1.1.2], by linarith only [(s2 n hK4).1.1.2]⟩
   -- 6. obtain x: thm:decimal-number d := e, from 5
   obtain ⟨x, s6⟩ := (Parley.Proofs.Wiedijk.RealsUncountable.DecimalNumber.decimal_number (d := e) s5)
   -- 7. proof

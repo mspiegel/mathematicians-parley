@@ -42,7 +42,6 @@ theorem a_label_given_again_inside_a_block :
   -- 1.3. inequalities
   have s1_3 : x ≥ 0 := by linarith only [hJ]
   -- 1.4. join 1.3, 1.2
-  have s1_4 : x ≥ 0 ∧ x + 1 > 0 := ⟨s1_3, s1_2⟩
-  exact ⟨(s1_4).1, (s1_4).2⟩
+  exact ⟨s1_3, s1_2⟩
 
 end Parley.Tests.Elaborator.ALabelGivenAgainInsideABlock.ALabelGivenAgainInsideABlock

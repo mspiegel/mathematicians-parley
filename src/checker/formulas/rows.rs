@@ -984,7 +984,7 @@ pub(super) fn inequalities_hold(
     let implied: Vec<Term> = read
         .lines
         .iter()
-        .flat_map(conjuncts)
+        .flat_map(|n| known.conjuncts(n))
         .flat_map(|part| implied_facts(&part, known.env, &known.sorts))
         .chain(read.member_implies(known))
         .map(|n| term_of_node(&n, targets))
@@ -1674,7 +1674,7 @@ impl MembershipIn {
         let mut stated: Vec<Node> = Vec::new();
         let mut stated_in: Vec<Option<StatedIn>> = Vec::new();
         for (line, source) in lines.iter().zip(&sources) {
-            for part in conjuncts(line) {
+            for part in known.conjuncts(line) {
                 stated.push(part);
                 stated_in.push(source.clone());
             }

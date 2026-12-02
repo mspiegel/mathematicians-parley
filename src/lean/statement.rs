@@ -14,15 +14,15 @@ use super::expr::{
     letter_type, system_of, LetterType, Members, Printed, System, Writer,
 };
 use crate::citing::things::ThingKey;
-use crate::citing::HypothesisAt;
+use crate::citing::{self, HypothesisAt};
 use crate::corpus::proof::Hypothesis;
 use crate::corpus::Intro;
 use crate::formula::Node;
 use crate::notations::{
-    EMPTY_SET, FUNCTION_TYPE, IN, INTEGER_RANGE, IS_AN_INTEGER_POLYNOMIAL,
-    IS_A_POLYNOMIAL, LISTED_FOUR, LISTED_THREE, LISTED_TWO, LOGICAL_NOT, MEMBERSHIP,
-    NUMBER_SYSTEMS, ONE_TO_ONE, ONE_TO_ONE_ONTO, ONTO, POLYNOMIALS, POWERSET,
-    SINGLETON, SUBGROUP, SUBSET,
+    EMPTY_SET, FUNCTION_TYPE, INTEGER_RANGE, IS_AN_INTEGER_POLYNOMIAL, IS_A_POLYNOMIAL,
+    LISTED_FOUR, LISTED_THREE, LISTED_TWO, LOGICAL_NOT, MEMBERSHIP, NUMBER_SYSTEMS,
+    ONE_TO_ONE, ONE_TO_ONE_ONTO, ONTO, POLYNOMIALS, POWERSET, SINGLETON, SUBGROUP,
+    SUBSET,
 };
 use crate::outcome::Route;
 use crate::rules;
@@ -179,16 +179,19 @@ pub struct Asked<'n> {
     pub at: HypothesisAt,
 }
 
-/// The letter and system a fact `x ∈ S` introduces, S a number system;
-/// None for any other fact.
+/// The letter and system a fact `x ∈ S` introduces (`citing::introduction`),
+/// S a number system, as Lean holds the system (`System::recorded`); None
+/// for any other fact. A letter in a range or an interval is Lean's to type
+/// otherwise (`range_letter`, `introduces_in_set`).
 pub fn introduces(node: &Node) -> Option<(String, System)> {
-    let [x, set] = node.children.as_slice() else {
+    let [_, set] = node.children.as_slice() else {
         return None;
     };
-    if node.spelling() != IN || !x.is_name() || set.notation() != NUMBER_SYSTEMS {
+    if set.notation() != NUMBER_SYSTEMS {
         return None;
     }
-    Some((x.text.to_string(), system_of(set)?))
+    let (letter, system) = citing::introduction(node)?;
+    Some((letter, System::recorded(system)))
 }
 
 /// The letter a fact `f : A → B` introduces, a function between number
@@ -240,13 +243,15 @@ pub fn introduces_polynomial(node: &Node) -> Option<String> {
 }
 
 /// The letter a fact `k ∈ {a, …, b}` introduces, an integer between the
-/// range's ends; None for any other fact.
+/// range's ends (`citing::introduction`); None for any other fact.
 pub fn range_letter(node: &Node) -> Option<String> {
-    let [x, set] = node.children.as_slice() else {
+    let [_, set] = node.children.as_slice() else {
         return None;
     };
-    let fits = node.spelling() == IN && x.is_name() && set.notation() == INTEGER_RANGE;
-    fits.then(|| x.text.to_string())
+    if set.notation() != INTEGER_RANGE {
+        return None;
+    }
+    citing::introduction(node).map(|(letter, _)| letter)
 }
 
 /// A letter a line introduces in or under a set, or as a map between sets.

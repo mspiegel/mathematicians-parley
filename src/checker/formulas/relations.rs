@@ -53,7 +53,7 @@ pub(super) fn algebra_decided(
     // (`SYNTAX.md`, "An identity element goes without saying"): F(0 + 1) and
     // F(1) are one atom.
     let ctx = &known.ctx;
-    let facts: Vec<Node> = read.lines.iter().flat_map(conjuncts).collect();
+    let facts: Vec<Node> = read.lines.iter().flat_map(|n| known.conjuncts(n)).collect();
     let cited: Vec<Term> = facts
         .iter()
         .map(|n| term_of_node(&matching::bare(n, ctx), targets))
@@ -154,7 +154,7 @@ fn combination_at(
     // The page's line each fact is of, as `combined_order` counts them.
     let mut line_of: Vec<usize> = Vec::new();
     for (said, &line) in read.lines.iter().zip(&read.line_of) {
-        line_of.extend(iter::repeat_n(line, conjuncts(said).len()));
+        line_of.extend(iter::repeat_n(line, known.conjuncts(said).len()));
     }
     // Each term the step writes, as `decide` read it, by its polynomial
     // atom: what a multiplier is written in.
@@ -727,7 +727,7 @@ pub(super) fn inequalities_relations(
     let mut facts: Vec<Node> = Vec::new();
     let mut line_of: Vec<usize> = Vec::new();
     for (said, &line) in read.lines.iter().zip(&read.line_of) {
-        for part in conjuncts(said) {
+        for part in known.conjuncts(said) {
             facts.push(part);
             line_of.push(line);
         }
@@ -742,7 +742,8 @@ pub(super) fn inequalities_relations(
     let claimed = term_of_node(&read.claimed, targets);
     let used = inequalities::combined(&claimed, &terms, &line_of, &implied, &labels)?;
     Some(
-        conjuncts(&read.claimed)
+        known
+            .conjuncts(&read.claimed)
             .into_iter()
             .chain(used.cited.iter().filter_map(|&i| facts.get(i).cloned()))
             .collect(),
@@ -1493,7 +1494,7 @@ pub(super) fn combined_order(
     let mut facts: Vec<Node> = Vec::new();
     let mut line_of: Vec<usize> = Vec::new();
     for (said, &line) in read.lines.iter().zip(&read.line_of) {
-        for part in conjuncts(said) {
+        for part in known.conjuncts(said) {
             facts.push(part);
             line_of.push(line);
         }

@@ -1292,7 +1292,7 @@ impl<'a> Proof<'a> {
         };
         let whole = [Vec::<usize>::new()];
         let turned = met
-            .filter(|m| super::citing::turned_alone(m) && m.turns == whole)
+            .filter(|m| m.turned_only() && m.turns == whole)
             .and_then(|m| m.with_turned(&written));
         Route::Built(match turned {
             Some(written) => LineFaced {

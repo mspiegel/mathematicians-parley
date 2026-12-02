@@ -313,22 +313,11 @@ pub(super) fn consequent(statement: &Printed) -> Option<Printed> {
     }
 }
 
-/// The part of an "and" a projection path takes, `.1.2`, as the page's tree
-/// nests the "and" (`leaf_path`); None where the sentence has no such part.
-pub(super) fn node_along<'n>(
-    sentence: &'n Node,
-    path: &[&str],
-    w: &Writer,
-) -> Option<&'n Node> {
-    let mut at = sentence;
-    for side in path {
-        let (l, r) = w.and_sides(at)?;
-        at = match *side {
-            "1" => l,
-            _ => r,
-        };
-    }
-    Some(at)
+/// The part of an "and" a projection path takes, `.1.2`, as Lean groups the
+/// sentence's parts (`Nest`); None where the sentence has no such part.
+pub(super) fn node_along(sentence: &Node, path: &[&str], w: &Writer) -> Option<Node> {
+    let nest = super::terms::Nest::of(sentence, w);
+    nest.along(path).map(|at| at.whole().clone())
 }
 
 /// The part of an "and" a projection path takes, `.1.2`, as Lean writes the

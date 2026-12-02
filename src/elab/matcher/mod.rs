@@ -23,6 +23,7 @@ use std::rc::Rc;
 
 use indexmap::IndexMap;
 
+use super::elaborate::TurnedProof;
 use super::provenance::{from_requires, may_rest_on, MEMBERSHIP};
 use super::state::{
     fit, fit_respelt, names_of, Binding, Elaborator, Frame, LemmaSide, Shape, Vars,

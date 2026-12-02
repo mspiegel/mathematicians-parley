@@ -9,7 +9,7 @@ use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
 use crate::checker::record::Narrowed;
-use crate::citing::part_at;
+use crate::citing::{conjuncts_in, part_at};
 use crate::formula::Whole;
 use crate::matching::{Context, Dropped, Flip, Meeting};
 use crate::methods::terms::Targets;
@@ -191,36 +191,153 @@ pub(super) fn and_leaves(
     out: &mut Vec<(Printed, Option<Printed>)>,
     w: &Writer,
 ) {
-    match (w.and_sides(node), and_sides(says)) {
-        (Some((nl, nr)), Some((l, r))) => {
-            let side = |field: &str| {
-                proof
-                    .clone()
-                    .map(|p| fields(super::super::tactics::bracket(p), &[field]))
-            };
-            and_leaves(nl, &l, side("1"), out, w);
-            and_leaves(nr, &r, side("2"), out, w);
-        }
-        _ => out.push((says.clone(), proof)),
-    }
+    Nest::of(node, w).leaves(says, proof, out);
 }
 
 /// The proof of `owe`, the sentence `node`, from the proofs of its parts in
-/// order, `⟨a, b⟩` as the page's "and" nests (`and_leaves`); None where
-/// too few are left.
+/// order, `⟨a, b⟩` as its parts nest (`Nest`); None where too few are left.
 pub(super) fn assembled_as(
     node: &Node,
     owe: &Printed,
     proofs: &mut impl Iterator<Item = Proved>,
     w: &Writer,
 ) -> Option<Proved> {
-    match (w.and_sides(node), and_sides(owe)) {
-        (Some((nl, nr)), Some((l, r))) => {
-            let a = assembled_as(nl, &l, proofs, w)?.term();
-            let b = assembled_as(nr, &r, proofs, w)?.term();
-            Some(Proved::Term(super::super::expr::anonymous(vec![a, b])))
+    Nest::of(node, w).assembled(owe, proofs)
+}
+
+/// The parts of a sentence as Lean's `∧` groups them. The parts are the ones
+/// the checker counts (`citing::conjuncts_in`): a page's "and" taken apart
+/// as the page nests it, and a chain of equations into its links. Lean
+/// writes a chain's links joined by `∧`, which groups to the right, so `x =
+/// y = z = w` is `x = y ∧ (y = z ∧ z = w)`, its first link beside the chain
+/// of the rest.
+pub(super) enum Nest {
+    /// One part.
+    Part(Node),
+    /// Two groups joined by `∧`, with the sentence they say together.
+    And {
+        whole: Node,
+        left: Box<Nest>,
+        right: Box<Nest>,
+    },
+}
+
+impl Nest {
+    /// The parts of `node`, grouped as Lean writes them.
+    pub(super) fn of(node: &Node, w: &Writer) -> Nest {
+        if let Some((left, right)) = w.and_sides(node) {
+            return Nest::And {
+                whole: node.clone(),
+                left: Box::new(Nest::of(left, w)),
+                right: Box::new(Nest::of(right, w)),
+            };
         }
-        _ => proofs.next(),
+        Nest::links(node, &conjuncts_in(node, w.ctx, w.grammar))
+    }
+
+    /// A sentence that is no "and", by its parts `links`: itself where it
+    /// is one part, and a chain's first link beside the chain of the rest.
+    fn links(node: &Node, links: &[Node]) -> Nest {
+        match links {
+            [first, rest @ ..] if !rest.is_empty() => Nest::And {
+                whole: node.clone(),
+                left: Box::new(Nest::Part(first.clone())),
+                right: Box::new(Nest::links(
+                    &node.with_children(node.children[1..].to_vec()),
+                    rest,
+                )),
+            },
+            [one] => Nest::Part(one.clone()),
+            _ => Nest::Part(node.clone()),
+        }
+    }
+
+    /// How many parts it holds.
+    pub(super) fn count(&self) -> usize {
+        match self {
+            Nest::Part(_) => 1,
+            Nest::And { left, right, .. } => left.count() + right.count(),
+        }
+    }
+
+    /// The sentence it says.
+    pub(super) fn whole(&self) -> &Node {
+        match self {
+            Nest::Part(node) | Nest::And { whole: node, .. } => node,
+        }
+    }
+
+    /// The projection that takes part `i`, counted as the checker counts
+    /// them (`citing::part_at`), `.2.1` of `y = z` in `x = y = z = w`; None
+    /// where there is no part `i`.
+    pub(super) fn path_to(&self, i: usize) -> Option<Vec<&'static str>> {
+        match self {
+            Nest::Part(_) => (i == 0).then(Vec::new),
+            Nest::And { left, right, .. } => {
+                let (side, inner) = match i < left.count() {
+                    true => ("1", left.path_to(i)?),
+                    false => ("2", right.path_to(i - left.count())?),
+                };
+                let mut path = vec![side];
+                path.extend(inner);
+                Some(path)
+            }
+        }
+    }
+
+    /// The group a projection path takes, `.1.2`; None where it has no such
+    /// group.
+    pub(super) fn along(&self, path: &[&str]) -> Option<&Nest> {
+        let Some((side, rest)) = path.split_first() else {
+            return Some(self);
+        };
+        let Nest::And { left, right, .. } = self else {
+            return None;
+        };
+        match *side {
+            "1" => left.along(rest),
+            _ => right.along(rest),
+        }
+    }
+
+    /// Each part as Lean writes it, `says` taken apart alike, with the term
+    /// that proves the part where `proof` proves the whole, `.1` and `.2` as
+    /// it nests; a part Lean writes whole is taken whole.
+    fn leaves(
+        &self,
+        says: &Printed,
+        proof: Option<Printed>,
+        out: &mut Vec<(Printed, Option<Printed>)>,
+    ) {
+        match (self, and_sides(says)) {
+            (Nest::And { left, right, .. }, Some((l, r))) => {
+                let side = |field: &str| {
+                    proof
+                        .clone()
+                        .map(|p| fields(super::super::tactics::bracket(p), &[field]))
+                };
+                left.leaves(&l, side("1"), out);
+                right.leaves(&r, side("2"), out);
+            }
+            _ => out.push((says.clone(), proof)),
+        }
+    }
+
+    /// The proof of `owe`, what this says, from the proofs of its parts in
+    /// order, `⟨a, b⟩` as they nest; None where too few are left.
+    fn assembled(
+        &self,
+        owe: &Printed,
+        proofs: &mut impl Iterator<Item = Proved>,
+    ) -> Option<Proved> {
+        match (self, and_sides(owe)) {
+            (Nest::And { left, right, .. }, Some((l, r))) => {
+                let a = left.assembled(&l, proofs)?.term();
+                let b = right.assembled(&r, proofs)?.term();
+                Some(Proved::Term(super::super::expr::anonymous(vec![a, b])))
+            }
+            _ => proofs.next(),
+        }
     }
 }
 
@@ -1009,26 +1126,28 @@ pub(super) fn leaf_path(
 
 /// The projection that takes the part the record numbers `i` of a reading,
 /// counted as the checker counts the parts of what an item gives
-/// (`citing::part_at`), `.1.2`; None where it has no part `i`, or that
-/// part is a link of a chain of equations, which no projection takes.
+/// (`citing::part_at`), `.1.2`: the sides of each "and" taken to reach it,
+/// then, where it is a link of a chain of equations, that link as Lean
+/// groups the chain (`Nest`). None where it has no part `i`.
 pub(super) fn recorded_part_path(
     node: &Node,
     i: usize,
     w: &Writer,
 ) -> Option<Vec<&'static str>> {
     let at = part_at(node, i, &w.ctx.conjunctions)?;
-    if at.link.is_some() {
-        return None;
+    let mut path: Vec<&'static str> = at
+        .sides
+        .iter()
+        .map(|&side| match side {
+            0 => "1",
+            _ => "2",
+        })
+        .collect();
+    if let Some(link) = at.link {
+        let nest = Nest::of(node, w);
+        path.extend(nest.along(&path)?.path_to(link)?);
     }
-    Some(
-        at.sides
-            .iter()
-            .map(|&side| match side {
-                0 => "1",
-                _ => "2",
-            })
-            .collect(),
-    )
+    Some(path)
 }
 
 /// A recursion's rules as one hypothesis: its starts, then for every k

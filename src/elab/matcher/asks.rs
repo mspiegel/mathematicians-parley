@@ -789,7 +789,13 @@ impl Elaborator<'_> {
                 }
             }
         }
-        if let Some((turned, turned_proof)) = self.sides_turned(&given, &proof, scope) {
+        // Its sides turned: an equation, a disequation or a denied equation
+        // (`turned_proof`).
+        if let Some(back) = self.turned_proof(scope, &self.rpn(&given), proof.clone()) {
+            let TurnedProof {
+                claim: turned,
+                proof: turned_proof,
+            } = back;
             if turned == want {
                 return Ok(Built(turned_proof));
             }
@@ -817,40 +823,6 @@ impl Elaborator<'_> {
         }
         let to = self.rpn(to);
         self.carried_within(&term, &from, &to, proof, scope)
-    }
-
-    /// ( scope -> b = a ), ( scope -> b =/= a ) or ( scope -> -. b = a ) from
-    /// `proof` of the item's a = b, a =/= b or -. a = b, its sides turned:
-    /// an equation or disequation by `turned_proof`, and a denied equation
-    /// by `rules::SYMMETRIC`'s `eqcom` under `notbii`. None where `given` is
-    /// none of them.
-    fn sides_turned(
-        &mut self,
-        given: &Term,
-        proof: &Proof,
-        scope: &Rpn,
-    ) -> Option<(Rpn, Proof)> {
-        if let (Some("wn"), [inner]) = (given.label(), given.children()) {
-            let (Some("wceq"), [a, b]) = (inner.label(), inner.children()) else {
-                return None;
-            };
-            let (a, b) = (self.rpn(a), self.rpn(b));
-            let (said, want) = (t!(t!(a, b, "wceq"), "wn"), t!(t!(b, a, "wceq"), "wn"));
-            let law = self.b.ap("eqcom", &binds! {"A" => &b, "B" => &a}, &[]);
-            let denied = self.b.ap(
-                "notbii",
-                &binds! {"ph" => t!(b, a, "wceq"), "ps" => t!(a, b, "wceq")},
-                &[&law],
-            );
-            let tied = pf!(self.b; t!(want, said, "wb"), scope, denied, "a1i");
-            let turned = pf!(self.b; scope, want, said, proof.clone(), tied, "mpbird");
-            return Some((want, turned));
-        }
-        if !matches!(given.label(), Some("wceq" | "wne")) {
-            return None;
-        }
-        let back = self.turned_proof(scope, &self.rpn(given), proof.clone())?;
-        Some((back.claim, back.proof))
     }
 
     /// ( scope -> wanted ) by the one lemma `rules::PHRASINGS` names for its

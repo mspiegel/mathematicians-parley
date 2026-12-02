@@ -463,7 +463,7 @@ fn summed_shown(
     if let Some(line) = facts
         .facts
         .iter()
-        .find(|f| said_pointwise(f, &sum, system, facts.ctx))
+        .find(|f| sum.said_at_every_index(f, system, facts.ctx))
     {
         return Some(Shown::Summed {
             index,
@@ -660,40 +660,16 @@ fn nonzero_at(divisor: &Node, facts: &Facts, carry: &Carry) -> bool {
     citing::nonzero_by_parts(divisor, &|d| said_nonzero_how(d, facts, carry).is_some())
 }
 
-/// Each part of a divisor `nonzero` reads as not zero, with how: each part
-/// of a product, a quotient, a negation or a power to a numeral, taken
-/// apart as far as each part is not zero, which is how a backend clearing
-/// the division meets them, 1·N! as 1 and N!; or the divisor whole, where
-/// one reason holds of it and not of each part. None where neither holds.
+/// What `nonzero` reads a divisor as not zero by, with how: each part of a
+/// product, a quotient, a negation or a power to a numeral where each is,
+/// and otherwise the divisor whole, in the one order
+/// (`citing::nonzero_parts`). None where neither holds.
 pub fn nonzero_how<'f>(
     divisor: &Node,
     facts: &'f Facts,
 ) -> Option<Vec<(Node, NonzeroHow<'f>)>> {
-    let parts: Vec<&Node> = match (
-        divisor.notation(),
-        divisor.spelling(),
-        divisor.children.as_slice(),
-    ) {
-        (MULTIPLICATIVE | JUXTAPOSITION, _, [a, b]) | (_, DIVIDED, [a, b]) => {
-            vec![a, b]
-        }
-        (UNARY_MINUS, _, [a]) => vec![a],
-        (POWER | SUPERSCRIPT, _, [a, e]) if e.notation() == NUMERAL => vec![a],
-        _ => Vec::new(),
-    };
-    let apart: Option<Vec<(Node, NonzeroHow<'f>)>> = (!parts.is_empty())
-        .then(|| {
-            let mut out = Vec::new();
-            for p in &parts {
-                out.extend(nonzero_how(p, facts)?);
-            }
-            Some(out)
-        })
-        .flatten();
-    apart.or_else(|| {
-        said_nonzero_how(divisor, facts, &Carry::from(CARRIED))
-            .map(|how| vec![(divisor.clone(), how)])
-    })
+    let carry = Carry::from(CARRIED);
+    citing::nonzero_parts(divisor, &|d| said_nonzero_how(d, facts, &carry))
 }
 
 /// How a divisor is not zero (`SYNTAX.md`), in one fixed order: numerals
@@ -981,15 +957,61 @@ impl<'n> Summed<'n> {
             end,
         })
     }
+
+    /// Whether `fact` says the sum's term is in a system within `system` at
+    /// every index of its range (`said_pointwise`): `for all k ∈ ℕ, 1/k ∈ ℝ`
+    /// for Σ(k = 1 to n) 1/k.
+    pub fn said_at_every_index(
+        &self,
+        fact: &Node,
+        system: System,
+        ctx: &Context,
+    ) -> bool {
+        let points = Points::Range {
+            start: self.start,
+            end: self.end,
+        };
+        said_pointwise(
+            fact,
+            self.index,
+            self.body,
+            points,
+            Landing::System(system),
+            ctx,
+        )
+    }
 }
 
-/// Whether `fact` says, at every point of a set holding the sum's range,
-/// that its term is in a system inside `system`: `for all k ∈ ℕ, 1/k ∈ ℝ`
-/// for Σ(k = 1 to n) 1/k.
+/// The points a fact said at every point must cover: a sum's range, from
+/// `start` to `end`, or the set a function type's domain names.
+pub enum Points<'n> {
+    Range { start: &'n Node, end: &'n Node },
+    Set(&'n Node),
+}
+
+/// What a term said at every point must be in: a number system, or the
+/// set a function type's codomain names.
+pub enum Landing<'n> {
+    System(System),
+    Set(&'n Node),
+}
+
+/// Whether `fact` says, at every point of `points`, that `term`, a term in
+/// `letter`, is in `landing`: `for all k ∈ ℕ, 1/k ∈ ℝ` for Σ(k = 1 to n)
+/// 1/k, and `for all k ∈ ℕ, 1/T(k) ∈ ℝ` for `t : {1, …, n} → ℝ`.
+///
+/// The fact's set covers the points where it is them, read alike, or where
+/// it is a number system holding the system the points are in, ℕ holding
+/// every member of a range from 1. What it puts the term in is the set
+/// asked, read alike, or a number system within the one asked. And its term
+/// is `term` at its letter, as `same` reads them, an identity element
+/// dropped in neither, since a + 0 is a number only where a is.
 pub fn said_pointwise(
     fact: &Node,
-    sum: &Summed,
-    system: System,
+    letter: &str,
+    term: &Node,
+    points: Points,
+    landing: Landing,
     ctx: &Context,
 ) -> bool {
     let (FOR_ALL, [bound, set, body]) = (fact.notation(), fact.children.as_slice())
@@ -1000,16 +1022,45 @@ pub fn said_pointwise(
     else {
         return false;
     };
-    let holds_range = match set.notation() {
-        NUMBER_SYSTEMS => {
-            System::maybe_within(index_system(sum.start), System::of_sign(&set.text))
-        }
-        INTEGER_RANGE => matches!(set.children.as_slice(), [a, b]
-            if same(a, sum.start, ctx) && same(b, sum.end, ctx)),
-        _ => false,
+    let system_of = |n: &Node| {
+        (n.notation() == NUMBER_SYSTEMS)
+            .then(|| System::of_sign(&n.text))
+            .flatten()
     };
-    let lands = into.notation() == NUMBER_SYSTEMS
-        && System::of_sign(&into.text).is_some_and(|s| s.within(system));
-    let at = Binding::from([(Symbol::of(sum.index), bound.clone())]);
-    holds_range && lands && same(&substitute_apart(sum.body, &at, ctx), value, ctx)
+    let (are_points, inside) = match points {
+        Points::Range { start, end } => {
+            let ends = matches!(
+                (set.notation(), set.children.as_slice()),
+                (INTEGER_RANGE, [a, b]) if read_alike(a, start, ctx) && read_alike(b, end, ctx)
+            );
+            (ends, index_system(start))
+        }
+        Points::Set(domain) => (read_alike(set, domain, ctx), range_system(domain)),
+    };
+    let covers = are_points
+        || inside.is_some_and(|i| system_of(set).is_some_and(|s| i.within(s)));
+    let (is_landing, asked) = match landing {
+        Landing::System(system) => (false, Some(system)),
+        Landing::Set(codomain) => {
+            (read_alike(into, codomain, ctx), system_of(codomain))
+        }
+    };
+    let lands = is_landing
+        || asked.is_some_and(|a| system_of(into).is_some_and(|s| s.within(a)));
+    let at = Binding::from([(Symbol::of(letter), bound.clone())]);
+    covers && lands && same(&substitute_apart(term, &at, ctx), value, ctx)
+}
+
+/// Whether two terms are one, each read in its standard spelling, an
+/// identity element dropped where it stands (`Known::alike`, which reads
+/// as this does with no define written out).
+fn read_alike(a: &Node, b: &Node, ctx: &Context) -> bool {
+    alike_how(
+        &standard(a, ctx),
+        &standard(b, ctx),
+        ctx,
+        &IndexMap::new(),
+        &IndexMap::new(),
+    )
+    .is_some()
 }
