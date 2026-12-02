@@ -434,10 +434,8 @@ impl<'a> Elaborator<'a> {
         wanted: &Term,
         scope: &Rpn,
         facts: &Facts,
-        lines: &Lines,
     ) -> Checked<Route<Proof>> {
         let layers = self.layers_of(wanted);
-        let sources = self.witness_sources(step, scope, facts, lines)?;
         let found = self.exhibited_here(step)?;
         if layers
             .iter()
@@ -454,16 +452,7 @@ impl<'a> Elaborator<'a> {
             values: read.values.into_iter().collect(),
             turned: false,
         };
-        self.witnessed_at(
-            step,
-            wanted,
-            &layers,
-            &found,
-            scope,
-            facts,
-            &sources,
-            Some(&recorded),
-        )
+        self.witnessed_at(step, wanted, &layers, &found, scope, facts, &recorded)
     }
 
     /// A definition's right side read backwards, a "there is" the checker
@@ -565,16 +554,7 @@ impl<'a> Elaborator<'a> {
             values: NodeBinding::new(),
             turned,
         };
-        self.witnessed_at(
-            step,
-            wanted,
-            layers,
-            &found,
-            scope,
-            facts,
-            &[],
-            Some(&recorded),
-        )
+        self.witnessed_at(step, wanted, layers, &found, scope, facts, &recorded)
     }
 
     /// ( scope -> wanted ) for a "there is" a cited item asks, which no line
@@ -621,16 +601,7 @@ impl<'a> Elaborator<'a> {
             turned: false,
         };
         Ok(self
-            .witnessed_at(
-                step,
-                &wanted,
-                &layers,
-                &found,
-                scope,
-                facts,
-                &[],
-                Some(&recorded),
-            )?
+            .witnessed_at(step, &wanted, &layers, &found, scope, facts, &recorded)?
             .built())
     }
 
@@ -647,42 +618,9 @@ impl<'a> Elaborator<'a> {
         layers
     }
 
-    /// The lines a step cites and its requires lines, with their proofs:
-    /// where witnesses are read. A line proved before a block opened holds
-    /// inside it too, and the scope's own copy is what says so where the
-    /// step sits.
-    pub(super) fn witness_sources(
-        &mut self,
-        step: &Step,
-        scope: &Rpn,
-        facts: &Facts,
-        lines: &Lines,
-    ) -> Checked<Vec<(Rpn, Proof)>> {
-        let mut sources: Vec<(Rpn, Proof)> = Vec::new();
-        for r in &step.just.refs {
-            let Some(cited) = self.line_written(r, lines) else {
-                continue;
-            };
-            let proof = match self.held(facts, &cited.claim, scope)? {
-                Some(p) => p,
-                None => cited.proof,
-            };
-            sources.push((cited.claim, proof));
-        }
-        for r in &step.requires {
-            let said = self.claim_of(&r.fact)?;
-            if let Some(proof) = self.held(facts, &said, scope)? {
-                sources.push((said, proof));
-            }
-        }
-        Ok(sources)
-    }
-
     /// A "there is" with the witnesses `found` for the claim's letters, by
-    /// the variable each stands for, and the lines the step cites and
-    /// requires, with their proofs. Where the checker recorded what shows
-    /// the "there is" (`recorded`), each fact is taken from there and from
-    /// nowhere else.
+    /// the variable each stands for, each fact that shows it taken from what
+    /// the checker recorded (`recorded`) and from nowhere else.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn witnessed_at(
         &mut self,
@@ -692,8 +630,7 @@ impl<'a> Elaborator<'a> {
         found: &IndexMap<Rpn, Rpn>,
         scope: &Rpn,
         facts: &Facts,
-        sources: &[(Rpn, Proof)],
-        recorded: Option<&WitnessFacts>,
+        recorded: &WitnessFacts,
     ) -> Checked<Route<Proof>> {
         // A witness may spell a letter the claim binds, as the n obtained
         // for "there are m, n ∈ ℕ with …" does, and `rspcev` keeps its
@@ -730,7 +667,7 @@ impl<'a> Elaborator<'a> {
                 })
                 .collect();
             let made = take!(self.witnessed_at(
-                step, &renamed, &apart, &carried, scope, facts, sources, recorded
+                step, &renamed, &apart, &carried, scope, facts, recorded
             )?);
             let Some(back) = self.renaming(&renamed, wanted)? else {
                 return Err(self.defect(
@@ -744,57 +681,31 @@ impl<'a> Elaborator<'a> {
                 &[&made, &back],
             )));
         }
-        // Where a line the step cites is all the claim says of the witnesses,
-        // its own proof is taken, turned where it faces the other way.
+        // The body at the witnesses.
         let mut innermost = layers[layers.len() - 1].0.clone();
         for (_, v, _) in layers {
             let mark = t!(v, "cv");
             innermost = self.restated(&innermost, &mark, &found[&mark]);
         }
-        let inner_rpn = self.rpn(&innermost);
-        let turned = turned_equation(&innermost).map(|t| self.rpn(&t));
-        let said = |want: &Rpn| sources.iter().find(|(s, _)| s == want).map(|(_, p)| p);
         // An exhibit's facts are the ones the checker recorded it as shown
         // by (`Exhibit::shown`): each letter in its domain, outermost first,
         // then each part of the body joined by "and".
-        let values = recorded.map(|r| r.values.clone()).unwrap_or_default();
-        let lemma_turned = recorded.is_some_and(|r| r.turned);
-        let recorded: Option<&Vec<Supplied>> = recorded.map(|r| &r.facts);
-        let (in_domains, in_body): (&[Supplied], &[Supplied]) = match recorded {
-            Some(all) if all.len() >= layers.len() => all.split_at(layers.len()),
-            Some(_) => {
-                return Err(self.unreached(
-                    step.line,
-                    "the checker recorded fewer facts than the exhibit's letters",
-                ))
-            }
-            None => (&[], &[]),
-        };
-        let mut proof = if recorded.is_some() {
-            self.shown_body(
-                step,
-                &innermost,
-                in_body,
-                &values,
-                lemma_turned,
-                scope,
-                facts,
-            )?
-        } else if inner_rpn.alone() == Some("wtru") {
-            // A body that says nothing of its variable holds outright, by
-            // the one lemma that states truth.
-            pf!(self.b; "wtru", scope, "tru", "a1i")
-        } else if let Some(p) = said(&inner_rpn) {
-            p.clone()
-        } else if let Some(p) = turned.as_ref().and_then(said) {
-            let (a, b) = (
-                self.rpn(&innermost.children()[0]),
-                self.rpn(&innermost.children()[1]),
-            );
-            pf!(self.b; scope, b, a, p, "eqcomd")
-        } else {
-            take!(self.settle_or_bare(&innermost, scope, facts)?)
-        };
+        if recorded.facts.len() < layers.len() {
+            return Err(self.unreached(
+                step.line,
+                "the checker recorded fewer facts than the exhibit's letters",
+            ));
+        }
+        let (in_domains, in_body) = recorded.facts.split_at(layers.len());
+        let mut proof = self.shown_body(
+            step,
+            &innermost,
+            in_body,
+            &recorded.values,
+            recorded.turned,
+            scope,
+            facts,
+        )?;
         for i in (0..layers.len()).rev() {
             let (body, var, over) = layers[i].clone();
             let mark = t!(var, "cv");
@@ -826,12 +737,14 @@ impl<'a> Elaborator<'a> {
                 take!(self.prove_essential(&tie, scope, facts)?)
             };
             let member = t!(witness, over, "wcel");
-            let supplied = match in_domains.get(i) {
-                Some(shown) => {
-                    self.shown_proof(step, shown, &values, &member, scope, facts)?
-                }
-                None => self.required(step, &member, scope, facts)?,
-            };
+            let supplied = self.shown_proof(
+                step,
+                &in_domains[i],
+                &recorded.values,
+                &member,
+                scope,
+                facts,
+            )?;
             let both = pf!(self.b; scope, member, ps, supplied, proof, "jca");
             proof = pf!(self.b; scope, t!(member, ps, "wa"), t!(ph, var, over, "wrex"), both,
                 ph, ps, var, witness, over, instance, "rspcev", "syl");

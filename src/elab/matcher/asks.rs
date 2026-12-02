@@ -64,10 +64,7 @@ impl Elaborator<'_> {
         let Some(given) = self.item_facts.clone() else {
             return binding;
         };
-        let mut hypotheses = Vec::new();
-        for ask in asks {
-            conjuncts_of(ask, &mut hypotheses);
-        }
+        let hypotheses: Vec<Term> = asks.iter().flat_map(conjuncts_of).collect();
         let mut binding = binding;
         for (ask, entry) in hypotheses.iter().zip(&entries.asks) {
             let Ask::Items(labels) = entry else { continue };
@@ -823,10 +820,10 @@ impl Elaborator<'_> {
     }
 
     /// ( scope -> b = a ), ( scope -> b =/= a ) or ( scope -> -. b = a ) from
-    /// `proof` of the item's a = b, a =/= b or -. a = b, its sides turned
-    /// (`rules::SYMMETRIC`'s `eqcom`: in its deduction forms `eqcomd` and
-    /// `necomd`, and under a denial by `notbii`). None where `given` is none
-    /// of them.
+    /// `proof` of the item's a = b, a =/= b or -. a = b, its sides turned:
+    /// an equation or disequation by `turned_proof`, and a denied equation
+    /// by `rules::SYMMETRIC`'s `eqcom` under `notbii`. None where `given` is
+    /// none of them.
     fn sides_turned(
         &mut self,
         given: &Term,
@@ -849,21 +846,11 @@ impl Elaborator<'_> {
             let turned = pf!(self.b; scope, want, said, proof.clone(), tied, "mpbird");
             return Some((want, turned));
         }
-        let (head, [a, b]) = (given.label()?, given.children()) else {
+        if !matches!(given.label(), Some("wceq" | "wne")) {
             return None;
-        };
-        let lemma = match head {
-            "wceq" => "eqcomd",
-            "wne" => "necomd",
-            _ => return None,
-        };
-        let (a, b) = (self.rpn(a), self.rpn(b));
-        let turned = self.b.ap(
-            lemma,
-            &binds! {"ph" => scope, "A" => &a, "B" => &b},
-            &[proof],
-        );
-        Some((t!(b, a, head), turned))
+        }
+        let back = self.turned_proof(scope, &self.rpn(given), proof.clone())?;
+        Some((back.claim, back.proof))
     }
 
     /// ( scope -> wanted ) by the one lemma `rules::PHRASINGS` names for its
@@ -944,8 +931,7 @@ impl Elaborator<'_> {
         // A class letter still open is the entry's to fix: each conjunct of
         // the other side fitted to the entry's items in order, `hashvnfin`'s
         // N to the m of |X| = m.
-        let mut conjuncts = Vec::new();
-        conjuncts_of(other, &mut conjuncts);
+        let conjuncts = conjuncts_of(other);
         for item in items {
             let said = self.to_term(&item.said);
             for part in &conjuncts {
@@ -1327,18 +1313,6 @@ struct Taken {
     at: usize,
     /// One to an item, true once it gives a part.
     used: Vec<bool>,
-}
-
-/// The conjuncts of `term`, through every "and".
-fn conjuncts_of(term: &Term, out: &mut Vec<Term>) {
-    match (term.label(), term.children()) {
-        (Some("wa" | "w3a"), parts) => {
-            for part in parts {
-                conjuncts_of(part, out);
-            }
-        }
-        _ => out.push(term.clone()),
-    }
 }
 
 /// Whether the class letter `v` stands in `term` only as the class of a

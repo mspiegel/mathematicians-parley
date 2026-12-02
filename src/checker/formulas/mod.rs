@@ -76,7 +76,7 @@ pub use self::closures::{
 };
 use self::ends::*;
 pub(super) use self::ends::{
-    block_owes, block_owes_read, last_of_part, Ends, Owed, Reading,
+    block_owes, block_owes_read, conjuncts, last_of_part, Ends, Owed, Reading,
 };
 pub use self::ends::{
     cases_splits, chain_links, check_algebra_holds, check_arithmetic_holds,

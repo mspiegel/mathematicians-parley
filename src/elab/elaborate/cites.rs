@@ -86,7 +86,7 @@ impl<'a> Elaborator<'a> {
         if whole.children()[0].label() == Some("wrex") {
             let supplied = self.supplied(Some(step), scope, facts)?;
             self.cited_parts(step, scope, &supplied, lines)?;
-            return self.exhibited(step, &whole, scope, &supplied, lines);
+            return self.exhibited(step, &whole, scope, &supplied);
         }
         let (mut body, domain) =
             (whole.children()[0].clone(), whole.children()[2].clone());
@@ -379,6 +379,24 @@ impl<'a> Elaborator<'a> {
             label => t!(right, left, label),
         })
         .map(|turned| (turned, flip))
+    }
+
+    /// ( scope -> turned ) from `proof` of ( scope -> claim ), `turned` being
+    /// `claim` with its sides the other way round, by the lemma
+    /// `turned_claim` names for its shape. None where `claim` is no equation
+    /// or disequation.
+    pub(crate) fn turned_proof(
+        &self,
+        scope: &Rpn,
+        claim: &Rpn,
+        proof: Proof,
+    ) -> Option<TurnedProof> {
+        let (turned, flip) = self.turned_claim(claim)?;
+        let Sides { left, right } = self.equation_sides(claim);
+        Some(TurnedProof {
+            claim: turned,
+            proof: pf!(self.b; scope, left, right, proof, flip),
+        })
     }
 
     /// The two sides of an equation or a disequation, as the lemma that

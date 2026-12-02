@@ -19,7 +19,7 @@ use crate::methods::pairs::Coordinate;
 use crate::methods::{field, pairs};
 use crate::mm::Rpn;
 use crate::notations::{DIVIDED, MINUS, PLUS, POWER, TIMES, UNARY_MINUS};
-use crate::{citing, matching};
+use crate::{citing, matching, rules};
 use num_traits::{One, Signed};
 
 /// An `algebra` claim as the method decides it: the claim and its lines
@@ -896,6 +896,18 @@ impl Rel {
         matches!(self, Rel::Gt | Rel::Ge)
     }
 
+    /// set.mm's label for the relation read going up, `>` as `<`: `wceq`,
+    /// `cle` or `clt`, as the rules compose a chain (`rules::link_composed`).
+    /// None for `≠`, which no chain joins by.
+    fn going_up(self) -> Option<&'static str> {
+        match self {
+            Rel::Eq => Some("wceq"),
+            Rel::Le | Rel::Ge => Some("cle"),
+            Rel::Lt | Rel::Gt => Some("clt"),
+            Rel::Ne => None,
+        }
+    }
+
     /// The same relation read from its right side: `a < b` is `b > a`.
     pub(super) fn converse(self) -> Rel {
         match self {
@@ -991,13 +1003,22 @@ impl Related {
 pub(super) fn chain_rel(links: &[Related]) -> Option<Rel> {
     let up = links.iter().any(|l| l.rel.up());
     let down = links.iter().any(|l| l.rel.down());
-    let strict = links.iter().any(|l| matches!(l.rel, Rel::Lt | Rel::Gt));
-    match (up, down) {
-        (true, true) => None,
-        (false, false) => Some(Rel::Eq),
-        (true, false) => Some(if strict { Rel::Lt } else { Rel::Le }),
-        (false, true) => Some(if strict { Rel::Gt } else { Rel::Ge }),
+    if up && down {
+        return None;
     }
+    // Each link read going up, `b > a` as `a < b`, composed as a chain going
+    // up composes (`rules::link_composed`), from `=`, which leaves whatever
+    // follows it as it is.
+    let joined = links.iter().try_fold("wceq", |above, l| {
+        rules::link_composed(above, l.rel.going_up()?)
+    })?;
+    Some(match (joined, down) {
+        ("cle", false) => Rel::Le,
+        ("clt", false) => Rel::Lt,
+        ("cle", true) => Rel::Ge,
+        ("clt", true) => Rel::Gt,
+        _ => Rel::Eq,
+    })
 }
 
 /// Whether `term` starts `link`, as written or, for an equation, from its

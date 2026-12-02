@@ -290,12 +290,13 @@ impl<'a> Elaborator<'a> {
                             return Ok(p);
                         }
                     }
-                    Some((turned, flip)) => {
+                    Some((turned, _)) => {
                         if let Some(p) =
                             self.tidied(&held, &said_as, turned, scope, facts)?
                         {
-                            let Sides { left, right } = self.equation_sides(turned);
-                            return Ok(pf!(self.b; scope, left, right, p, *flip));
+                            if let Some(back) = self.turned_proof(scope, turned, p) {
+                                return Ok(back.proof);
+                            }
                         }
                     }
                 }
@@ -350,21 +351,23 @@ impl<'a> Elaborator<'a> {
             !p.origin.is_empty() && p.origin.iter().all(|o| o == label)
         });
         if let Some(facing) = faces {
-            let (target, flip) = match facing {
-                Facing::Straight => (wanted.clone(), None),
-                Facing::Turned => match self.turned_claim(wanted) {
-                    Some((turned, flip)) => (turned, Some(flip)),
-                    None => (wanted.clone(), None),
-                },
+            let target = match facing {
+                Facing::Straight => None,
+                Facing::Turned => self.turned_claim(wanted).map(|(turned, _)| turned),
             };
-            if let Some(p) = self.held(&own, &target, scope)? {
-                return Ok(Built(match flip {
-                    None => p,
-                    Some(flip) => {
-                        let Sides { left, right } = self.equation_sides(&target);
-                        pf!(self.b; scope, left, right, p, flip)
+            match &target {
+                None => {
+                    if let Some(p) = self.held(&own, wanted, scope)? {
+                        return Ok(Built(p));
                     }
-                }));
+                }
+                Some(turned) => {
+                    if let Some(p) = self.held(&own, turned, scope)? {
+                        if let Some(back) = self.turned_proof(scope, turned, p) {
+                            return Ok(Built(back.proof));
+                        }
+                    }
+                }
             }
         }
         // The two sides meet with the define the step cites read out where

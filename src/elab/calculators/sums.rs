@@ -318,15 +318,6 @@ impl<'a> Elaborator<'a> {
             whole.children()[1].clone(),
             whole.children()[2].clone(),
         );
-        // A sum the checker found the page says once is a number by its
-        // terms at each index, whatever they divide by
-        // (`CheckedTheorem::said_sums`), over its own index or one it is
-        // renamed to.
-        let spelt = self.rpn(whole);
-        let said_once = self
-            .said_sums
-            .iter()
-            .any(|s| *s == spelt || self.rebound(s, &spelt));
         let Some(lemma) = lemma.filter(|_| {
             limits.variable().is_none()
                 && limits.label() == Some("co")
@@ -382,14 +373,9 @@ impl<'a> Elaborator<'a> {
                 );
             }
             // A term dividing by the index is a number only by a line saying
-            // it at every index (`methods::membership::summed`), which the
-            // record names (`TermsBy::Recorded`).
-            if !said_once && me.divides_by_index(&summand, &letter, &inner, &lifted)? {
-                return Ok(me.no(
-                    "no recorded line says {} at every index",
-                    &[&me.rpn(&claim)],
-                ));
-            }
+            // it at every index, which the checker asks of the step
+            // (`methods::membership::summed`) and the record names
+            // (`TermsBy::Recorded`).
             me.member_of(&claim, &inner, &lifted, step)
         })?;
         let each = take!(each);
@@ -398,39 +384,6 @@ impl<'a> Elaborator<'a> {
             &binds! {"ph" => scope, "A" => self.rpn(&limits), "B" => self.rpn(&summand), "k" => self.rpn(&index)},
             &[&finite, &each],
         )))
-    }
-
-    /// Whether a sum's term divides by something holding its index that the
-    /// page does not say once is a positive integer (`positive_divisor`),
-    /// `letter` as a proof spells it and `scope` fixing it in its range: a
-    /// divisor no line outside the sum can say is not zero (`SYNTAX.md`).
-    pub(super) fn divides_by_index(
-        &mut self,
-        summand: &Term,
-        letter: &Rpn,
-        scope: &Rpn,
-        facts: &Facts,
-    ) -> Checked<bool> {
-        if summand.variable().is_some() {
-            return Ok(false);
-        }
-        let kids = summand.children();
-        if summand.label() == Some("co")
-            && kids.len() == 3
-            && self.rpn(&kids[2]).alone() == Some("cdiv")
-        {
-            let divisor = self.rpn(&kids[1]);
-            let holds = letter.alone().is_some_and(|l| divisor.has(l));
-            if holds && self.positive_divisor(&divisor, scope, facts)?.is_none() {
-                return Ok(true);
-            }
-        }
-        for k in kids {
-            if self.divides_by_index(k, letter, scope, facts)? {
-                return Ok(true);
-            }
-        }
-        Ok(false)
     }
 
     /// Any positive combination of cited facts, and a number left over,

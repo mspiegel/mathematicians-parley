@@ -342,18 +342,6 @@ pub(super) fn holds_run(whole: &Rpn, part: &Rpn) -> bool {
             .any(|w| w == part.tokens())
 }
 
-/// The same equation with its sides the other way round; None for anything
-/// that is not an equation, whose sides are not interchangeable.
-pub(super) fn turned_equation(term: &Term) -> Option<Term> {
-    if term.label() != Some("wceq") || term.children().len() != 2 {
-        return None;
-    }
-    Some(Term::apply(
-        "wceq",
-        vec![term.children()[1].clone(), term.children()[0].clone()],
-    ))
-}
-
 /// Whether `piece` says what a function the binding fixes maps between: `F
 /// : A --> B`, F bound.
 pub(super) fn function_fixed(piece: &Term, binding: &Binding) -> bool {
@@ -382,6 +370,11 @@ pub(super) fn is_conjunction(term: &Term) -> bool {
     matches!(term.label(), Some("wa") | Some("w3a"))
 }
 
+/// The conjuncts of a set.mm term, left to right, with every `wa` and `w3a`
+/// in it taken apart too: the elaborator's one reading of an "and" at
+/// kernel level. A claim whose own set.mm form is a conjunction, "n is odd",
+/// is taken apart here; `parts_along` keeps such a claim whole by the
+/// page's tree.
 pub fn conjuncts_of(slot: &Term) -> Vec<Term> {
     let mut pieces = Vec::new();
     let mut parts = VecDeque::from([slot.clone()]);

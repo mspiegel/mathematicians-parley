@@ -101,10 +101,7 @@ impl<'a> Proof<'a> {
         // Parts of a notation that stand in no order, put in another order
         // than the claim writes them: what the putting makes, turned to the
         // claim by the notation's swap lemmas (`PutClosing::made`).
-        let turnable = !m.flips.is_empty()
-            && m.flips
-                .iter()
-                .all(|f| super::terms::turns_notation(&f.notation));
+        let turnable = !m.flips.is_empty() && super::terms::flips_turned(m);
         if (m.permuted && !turnable) || m.renamed {
             return Route::no("a putting that meets the claim other than as written");
         }

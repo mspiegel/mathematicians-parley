@@ -34,8 +34,6 @@ use crate::citing::number_sets::Between;
 use crate::citing::things::{ThingTypes, Things};
 use crate::citing::Introduced;
 use crate::formula::node::{ByShape, Whole};
-use crate::formula::notation_id::NotationId;
-use crate::matching::FxIndexSet;
 use crate::notations::{PRODUCT, REAL_POWER, SQUARE_ROOT, SUM, SUM_OVER_CONDITION};
 use crate::rules::System as S;
 use crate::{citing, rules};
@@ -329,12 +327,9 @@ pub const APP: u32 = 1023;
 pub struct Writer<'a> {
     pub grammar: &'a Grammar,
     pub templates: &'a Templates,
-    /// The notations the reading takes as "and", `A and B` and `A, and B`
-    /// (`matching::Context::conjunctions`), which every question of whether
-    /// a tree is an "and" asks (`is_and`).
-    pub ands: &'a FxIndexSet<NotationId>,
     /// The reading's notations and the targets, which the one membership
-    /// rule reads a term by (`membership::shown`, `said_whole`).
+    /// rule reads a term by (`membership::shown`, `said_whole`), and every
+    /// question of whether a tree is an "and" asks (`is_and`).
     pub ctx: &'a Context,
     pub targets: &'a Targets,
     pub letters: Letters,
@@ -622,9 +617,10 @@ impl<'a> Writer<'a> {
     }
 
     /// Whether `node` is an "and" of two sides, in any notation the reading
-    /// takes as one (`ands`).
+    /// takes as one, `A and B` and `A, and B`
+    /// (`matching::Context::conjunctions`).
     pub fn is_and(&self, node: &Node) -> bool {
-        self.ands.contains(&node.notation()) && node.children.len() == 2
+        self.ctx.conjunctions.contains(&node.notation()) && node.children.len() == 2
     }
 
     /// The two sides of `node` where it is an "and" (`is_and`); None of
@@ -647,7 +643,6 @@ impl<'a> Writer<'a> {
         Writer {
             grammar,
             templates,
-            ands: &ctx.conjunctions,
             ctx,
             targets,
             letters: IndexMap::new(),
@@ -677,7 +672,6 @@ impl<'a> Writer<'a> {
         Writer {
             grammar: self.grammar,
             templates: self.templates,
-            ands: self.ands,
             ctx: self.ctx,
             targets: self.targets,
             letters,

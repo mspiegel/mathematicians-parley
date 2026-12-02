@@ -306,11 +306,13 @@ impl<'a> Elaborator<'a> {
         // The same equation the other way round, as a block's last line may
         // claim what the block says turned (`SYNTAX.md`, an equation either
         // way round is the same claim).
-        if let Some((turned, flip)) = self.turned_claim(said) {
-            if turned == *want {
-                let Sides { left, right } = self.equation_sides(said);
-                return Ok(Some(pf!(self.b; scope, left, right, proof.clone(), flip)));
-            }
+        if self
+            .turned_claim(said)
+            .is_some_and(|(turned, _)| turned == *want)
+        {
+            return Ok(self
+                .turned_proof(scope, said, proof.clone())
+                .map(|t| t.proof));
         }
         let alike = self.written_out_alike(
             &self.to_term(said),

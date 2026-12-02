@@ -91,6 +91,17 @@ pub(super) struct PutFor<'t> {
     pub(super) now: &'t Rpn,
 }
 
+/// An equation put in at every place of a term, as `put_held` makes it.
+struct PutHeld {
+    /// The term with the equation put in, identity elements it makes kept.
+    made: Term,
+    /// `made` in reverse Polish.
+    literal: Rpn,
+    /// ( scope -> start = made ), or the same as a biconditional where the
+    /// term is a formula: the equation alone carrying the term across.
+    proof: Proof,
+}
+
 impl<'a> Elaborator<'a> {
     /// A hypothesis of the theorem as its one sentence reads in the proof,
     /// carried from the hypothesis as it is held. Where the theorem is
@@ -170,28 +181,12 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
         step: &Step,
     ) -> Checked<Option<Proof>> {
-        let bare =
-            |me: &Self, rpn: &Rpn| me.rpn(&me.without_identities(&me.to_term(rpn)));
-        let goal = bare(self, other);
-        let now_term = self.to_term(put.now);
-        let made = self.replaced(&self.to_term(start), put.was, &now_term);
-        let literal = self.rpn(&made);
-        if literal == *start || bare(self, &literal) != goal {
-            return Ok(None);
-        }
-        let Built(put) = self.congruence(
-            &self.to_term(start),
-            &made,
-            scope,
-            equation,
-            Some(step),
-            &Leaf::Rows(vec![super::super::tables::Row::Held]),
-        )?
+        let Some(held) = self.put_held(start, other, put, scope, equation, step)?
         else {
             return Ok(None);
         };
         let Built(across) = self.congruence(
-            &made,
+            &held.made,
             &self.to_term(other),
             scope,
             facts,
@@ -206,16 +201,58 @@ impl<'a> Elaborator<'a> {
             &[
                 ChainLink {
                     from: self.to_term(start),
-                    to: made.clone(),
-                    proof: put,
+                    to: held.made.clone(),
+                    proof: held.proof,
                 },
                 ChainLink {
-                    from: made,
+                    from: held.made,
                     to: self.to_term(other),
                     proof: across,
                 },
             ],
         )))
+    }
+
+    /// The equation `put` put in at every place of `start`, and the
+    /// congruence carrying `start` across to what that makes by the equation
+    /// alone (`Row::Held`): the first half of `replaced_tidied` and
+    /// `substituted_tidied`. None where putting it in changes nothing, makes
+    /// something other than `goal` once identity elements are dropped from
+    /// both, or the congruence is not reached.
+    fn put_held(
+        &mut self,
+        start: &Rpn,
+        goal: &Rpn,
+        put: PutFor<'_>,
+        scope: &Rpn,
+        equation: &Facts,
+        step: &Step,
+    ) -> Checked<Option<PutHeld>> {
+        let bare =
+            |me: &Self, rpn: &Rpn| me.rpn(&me.without_identities(&me.to_term(rpn)));
+        let goal = bare(self, goal);
+        let now_term = self.to_term(put.now);
+        let made = self.replaced(&self.to_term(start), put.was, &now_term);
+        let literal = self.rpn(&made);
+        if literal == *start || bare(self, &literal) != goal {
+            return Ok(None);
+        }
+        let Built(proof) = self.congruence(
+            &self.to_term(start),
+            &made,
+            scope,
+            equation,
+            Some(step),
+            &Leaf::Rows(vec![super::super::tables::Row::Held]),
+        )?
+        else {
+            return Ok(None);
+        };
+        Ok(Some(PutHeld {
+            made,
+            literal,
+            proof,
+        }))
     }
 
     /// A substitution whose claim leaves out an identity element it makes
@@ -237,27 +274,11 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
         step: &Step,
     ) -> Checked<Option<Proof>> {
-        let bare =
-            |me: &Self, rpn: &Rpn| me.rpn(&me.without_identities(&me.to_term(rpn)));
-        let goal = bare(self, aim);
-        let now_term = self.to_term(put.now);
-        let made = self.replaced(&self.to_term(start), put.was, &now_term);
-        let literal = self.rpn(&made);
-        if literal == *start || bare(self, &literal) != goal {
-            return Ok(None);
-        }
-        let Built(alike) = self.congruence(
-            &self.to_term(start),
-            &made,
-            scope,
-            equation,
-            Some(step),
-            &Leaf::Rows(vec![super::super::tables::Row::Held]),
-        )?
-        else {
+        let Some(held) = self.put_held(start, aim, put, scope, equation, step)? else {
             return Ok(None);
         };
-        let reached = pf!(self.b; scope, start, literal, given, alike, "mpbid");
+        let PutHeld { literal, proof, .. } = held;
+        let reached = pf!(self.b; scope, start, literal, given, proof, "mpbid");
         self.tidied(&reached, &literal, aim, scope, facts)
     }
 

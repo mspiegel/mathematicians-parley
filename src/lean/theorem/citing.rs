@@ -357,9 +357,7 @@ impl<'a> Proof<'a> {
         if let Some(met) = ends.filter(|m| {
             m.permuted
                 && !super::terms::permuted_only_listed(m)
-                && m.flips
-                    .iter()
-                    .all(|f| super::terms::turns_notation(&f.notation))
+                && super::terms::flips_turned(m)
         }) {
             let (Some(first), Some(last)) = (printed.first(), printed.last()) else {
                 return Route::no("a calculation with no terms");
@@ -639,7 +637,7 @@ impl<'a> Proof<'a> {
                 let cast = self.unfolds_to_casts(&printed[k], &printed[k + 1]);
                 Some(super::super::doc::Proof::By(simp_unfolded(
                     vec![h],
-                    met.as_ref().is_some_and(unfolds_alone) && !cast,
+                    met.as_ref().is_some_and(matching::Meeting::renamed_only) && !cast,
                     false,
                 )))
             }

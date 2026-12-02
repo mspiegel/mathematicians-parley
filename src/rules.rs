@@ -489,6 +489,20 @@ pub fn order_folding(above: &str, link: &str) -> Option<&'static OrderFold> {
         .find(|fold| fold.above == above && fold.link == link)
 }
 
+/// The relation a run whose relation is `above` and a link whose relation is
+/// `link` make together, each `wceq`, `cle` or `clt`, a chain going up: two
+/// equations an equation, an equation beside an order that order
+/// (`FOLDING`), and two orders what `ORDER_FOLDING` folds them into. None
+/// for any other pair.
+pub fn link_composed(above: &str, link: &str) -> Option<&'static str> {
+    const ORDERS: [&str; 2] = ["cle", "clt"];
+    match (above, link) {
+        ("wceq", "wceq") => Some("wceq"),
+        ("wceq", order) | (order, "wceq") => ORDERS.into_iter().find(|o| *o == order),
+        (above, link) => order_folding(above, link).map(|fold| fold.folded),
+    }
+}
+
 // A fact that conjoins several things says each of them, and the steps below
 // cite them one at a time: an `obtain` hands over one body saying that q is
 // positive, that x is p over q, and that nothing divides both.

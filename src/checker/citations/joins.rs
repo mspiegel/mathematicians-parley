@@ -237,7 +237,7 @@ pub fn check_subjects(
         let [left, right] = whole.children.as_slice() else {
             continue;
         };
-        if !library.bicond.contains(&whole.notation())
+        if !library.ctx.biconditionals.contains(&whole.notation())
             || !library.exists.contains(&right.notation())
         {
             continue;

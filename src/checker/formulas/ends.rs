@@ -721,7 +721,7 @@ pub(super) fn after_by(owner: &Step, owed: Owed, known: &Known) -> Checked<Owed>
 }
 
 /// The sentences a formula says, an "and" taken apart, in order.
-pub(super) fn conjuncts(node: &Node) -> Vec<Node> {
+pub(in crate::checker) fn conjuncts(node: &Node) -> Vec<Node> {
     if node.notation() == CONJUNCTION && node.children.len() == 2 {
         node.children.iter().flat_map(conjuncts).collect()
     } else {

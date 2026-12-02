@@ -379,8 +379,10 @@ impl<'a> Proof<'a> {
                             (Route::Built(equation), Route::Built(conditions)) => {
                                 let mut rules = vec![t::forwards(equation)];
                                 rules.extend(conditions);
-                                let alone =
-                                    taken.meeting.as_ref().is_some_and(unfolds_alone);
+                                let alone = taken
+                                    .meeting
+                                    .as_ref()
+                                    .is_some_and(Meeting::renamed_only);
                                 Route::Built(doc::Proof::By(simp_unfolded(
                                     rules,
                                     alone,
@@ -408,7 +410,8 @@ impl<'a> Proof<'a> {
                                 _ => false,
                             }
                         });
-                        let alone = met.as_ref().is_some_and(unfolds_alone) && !cast;
+                        let alone =
+                            met.as_ref().is_some_and(Meeting::renamed_only) && !cast;
                         self.define_rule(&hyp, reason.just.line).map(|rule| {
                             doc::Proof::By(simp_unfolded(
                                 vec![t::forwards(rule)],
@@ -470,7 +473,7 @@ impl<'a> Proof<'a> {
                                 },
                                 Route::Declined(_) => false,
                             };
-                            let alone = met.as_ref().is_some_and(unfolds_alone);
+                            let alone = met.as_ref().is_some_and(Meeting::renamed_only);
                             return Route::Built(doc::Proof::By(unfolded_by(
                                 &unfold,
                                 alone && !cast,
@@ -501,8 +504,10 @@ impl<'a> Proof<'a> {
                                 }
                             };
                             if let Route::Built(conditions) = conditions {
-                                let alone =
-                                    taken.meeting.as_ref().is_some_and(unfolds_alone);
+                                let alone = taken
+                                    .meeting
+                                    .as_ref()
+                                    .is_some_and(Meeting::renamed_only);
                                 let mut rules: Vec<super::super::doc::Rule> = unfold
                                     .iter()
                                     .map(|d| t::forwards(t::hyp(d)))

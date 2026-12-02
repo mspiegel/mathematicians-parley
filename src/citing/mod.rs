@@ -16,8 +16,9 @@ pub use conclude::{
     FirstFact, Supplying, Taken,
 };
 pub use library::{
-    conjuncts, conjuncts_in, part_at, readings, supplies, with_parts, Cite, Group,
-    HypothesisAt, KindLine, Library, PartAt, PlaceSystems, Proved, Want, Way,
+    conjuncts, conjuncts_in, forward_side, part_at, readings, supplies, with_parts,
+    Cite, Group, HypothesisAt, KindLine, Library, PartAt, PlaceSystems, Proved, Want,
+    Way,
 };
 pub use once::{
     a_number, closed_interval, closed_nonzero, index_system, interval_system,

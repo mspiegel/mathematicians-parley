@@ -22,8 +22,8 @@ use crate::formula::token::{Token, TokenKind};
 use crate::formula::{holds, notation, Grammar, Node, Sort, Sorts, Whole};
 use crate::matching::Defined;
 use crate::notations::{
-    CONJUNCTION, EMPTY_SET, EXISTS, FINITE, FOR_ALL, FUNCTION_TYPE, IS_A_POINT,
-    IS_A_POLYNOMIAL, MEMBERSHIP, NUMBER_SYSTEMS, POWERSET, SUBGROUP, SUBSET, WITHOUT,
+    EMPTY_SET, EXISTS, FINITE, FOR_ALL, FUNCTION_TYPE, IS_A_POINT, IS_A_POLYNOMIAL,
+    MEMBERSHIP, NUMBER_SYSTEMS, POWERSET, SUBGROUP, SUBSET, WITHOUT,
 };
 use crate::outcome::{Built, Declined};
 use crate::sorts::introduction::{Form, Introduction};
@@ -1761,19 +1761,10 @@ pub fn check_last_step(report: &mut Report, thm: &Theorem, known: &Known) {
     // A claim of several sentences is their conjunction, and so is one
     // sentence joining them with "and" (`SYNTAX.md`), so each side is
     // compared as the conjuncts it says, in order.
-    fn conjuncts(node: Node, out: &mut Vec<Node>) {
-        if node.notation() == CONJUNCTION && node.children.len() == 2 {
-            for part in node.children.iter() {
-                conjuncts(part.clone(), out);
-            }
-        } else {
-            out.push(node);
-        }
-    }
     let read = |w: &Written| -> Option<Vec<Node>> {
         let mut out = Vec::new();
         for s in w.sentences() {
-            conjuncts(known.read_as_written(&s)?, &mut out);
+            out.extend(super::formulas::conjuncts(&known.read_as_written(&s)?));
         }
         Some(out)
     };

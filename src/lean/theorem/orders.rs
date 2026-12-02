@@ -12,7 +12,7 @@ use crate::checker::record::{
     OrderPart, Weakened,
 };
 use crate::citing::finite::FiniteSets;
-use crate::citing::{finite, Implication};
+use crate::citing::{finite, forward_side, Implication};
 use crate::corpus::{DefineParts, RuleText};
 use crate::formula::node::ByShape;
 use crate::formula::symbol::Symbol;
@@ -290,17 +290,10 @@ impl<'a> Proof<'a> {
             return Route::no("a chain of no links");
         };
         for (next, s) in links {
-            let (lemma, joined) = match (rel, s) {
-                ("=", "=") => ("Eq.trans", "="),
-                ("=", "≤") => ("Eq.trans_le", "≤"),
-                ("=", "<") => ("Eq.trans_lt", "<"),
-                ("≤", "=") => ("LE.le.trans_eq", "≤"),
-                ("≤", "≤") => ("le_trans", "≤"),
-                ("≤", "<") => ("lt_of_le_of_lt", "<"),
-                ("<", "=") => ("LT.lt.trans_eq", "<"),
-                ("<", "≤") => ("lt_of_lt_of_le", "<"),
-                ("<", "<") => ("lt_trans", "<"),
-                _ => return Route::no("a chain whose links run both ways"),
+            let (Some(lemma), Some(joined)) =
+                (transitivity(rel, s), link_composed(rel, s))
+            else {
+                return Route::no("a chain whose links run both ways");
             };
             proof = Printed::applied(
                 lemma,
@@ -1528,8 +1521,10 @@ impl<'a> Proof<'a> {
         let instance = instance.map(|i| i.left);
         // What is left of the line once its letters are given and its
         // conditions taken off, at the values, as the step's lines write it.
+        let ctx = self.writer.ctx;
         let left = (0..taken_off).try_fold(body, |at, _| {
-            node_consequent(at).filter(|_| at.notation() != BICONDITIONAL)
+            forward_side(at, ctx)
+                .filter(|_| !ctx.biconditionals.contains(&at.notation()))
         });
         // Written as the checker read it at the values, what is left of the
         // instance (`Instantiated::met_trees`), where the line's body leaves
@@ -2187,6 +2182,43 @@ impl<'a> Proof<'a> {
                 .collect(),
         )
     }
+}
+
+/// Each relation a chain going up is built from, as Lean writes it, with
+/// set.mm's label for it, which the rules read relations by.
+const CHAIN_RELATIONS: [(&str, &str); 3] = [("=", "wceq"), ("≤", "cle"), ("<", "clt")];
+
+/// The relation a run of a chain going up and its next link make together,
+/// as Lean writes it (`rules::link_composed`). None for any other pair.
+fn link_composed(above: &str, link: &str) -> Option<&'static str> {
+    let label = |symbol: &str| {
+        CHAIN_RELATIONS
+            .iter()
+            .find(|(s, _)| *s == symbol)
+            .map(|(_, l)| *l)
+    };
+    let joined = rules::link_composed(label(above)?, label(link)?)?;
+    CHAIN_RELATIONS
+        .iter()
+        .find(|(_, l)| *l == joined)
+        .map(|(s, _)| *s)
+}
+
+/// Mathlib's transitivity joining a proof of the run above, `above`, and one
+/// of the next link, `link`, each `=`, `≤` or `<`. None for any other pair.
+fn transitivity(above: &str, link: &str) -> Option<&'static str> {
+    Some(match (above, link) {
+        ("=", "=") => "Eq.trans",
+        ("=", "≤") => "Eq.trans_le",
+        ("=", "<") => "Eq.trans_lt",
+        ("≤", "=") => "LE.le.trans_eq",
+        ("≤", "≤") => "le_trans",
+        ("≤", "<") => "lt_of_le_of_lt",
+        ("<", "=") => "LT.lt.trans_eq",
+        ("<", "≤") => "lt_of_lt_of_le",
+        ("<", "<") => "lt_trans",
+        _ => return None,
+    })
 }
 
 /// A term with its casts and brackets taken off, `((S.ncard : ℕ) : ℤ)` as

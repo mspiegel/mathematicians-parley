@@ -94,6 +94,15 @@ pub(crate) struct Sides {
     pub right: Rpn,
 }
 
+/// An equation or disequation turned round, with its proof
+/// (`Elaborator::turned_proof`).
+pub(crate) struct TurnedProof {
+    /// The claim with its sides the other way round.
+    pub claim: Rpn,
+    /// ( scope -> claim ).
+    pub proof: Proof,
+}
+
 /// A citation of a theorem proved in another file (`Elaborator::cited_pushes`).
 struct Pushed {
     /// What the citation pushes for each of the theorem's variables, in order.
@@ -234,22 +243,13 @@ enum How {
     Cite,
 }
 
-/// A conjunction taken apart, left to right, with every conjunction in it
-/// taken apart too, as the checker counts its parts (`citing::conjuncts`).
-fn conjunction_parts(term: &Term) -> Vec<Term> {
-    if matches!(term.label(), Some("wa") | Some("w3a")) {
-        return term.children().iter().flat_map(conjunction_parts).collect();
-    }
-    vec![term.clone()]
-}
-
 /// The parts of a sentence's set.mm form, taken apart where the sentence
 /// itself joins claims by "and" or chains equations, as the checker counts
 /// a `FirstAt`'s part (`citing::conjuncts`). A claim whose own set.mm form
 /// is a conjunction, as "n is odd" is n ∈ ℤ ∧ ¬ 2 ∥ n, stays one part.
 pub(super) fn parts_along(node: &Node, term: &Term) -> Vec<Term> {
     if node.notation() == EQUAL_CHAIN {
-        return conjunction_parts(term);
+        return conjuncts_of(term);
     }
     let joins = node.notation() == CONJUNCTION || node.notation() == COMMA_CONJUNCTION;
     if joins
@@ -559,8 +559,9 @@ pub(super) struct Given {
 enum Toward {
     /// The claim as written.
     Claim,
-    /// An equation claimed the other way round, turned by the lemma.
-    Turned(&'static str),
+    /// An equation claimed the other way round, turned back
+    /// (`turned_proof`).
+    Turned,
     /// The claim in its other form (`rules::OTHER_FORMS`), carried back.
     OtherForm,
 }

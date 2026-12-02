@@ -1377,7 +1377,7 @@ impl<'a> Elaborator<'a> {
                 }
             },
             (false, true) => match self.turned_claim(term) {
-                Some((turned, flip)) => (turned, Toward::Turned(flip)),
+                Some((turned, _)) => (turned, Toward::Turned),
                 // A congruence claimed the other way round from the line is
                 // put into the line's own turned form, which the line says
                 // (`line_says`).
@@ -1441,10 +1441,12 @@ impl<'a> Elaborator<'a> {
         };
         match toward {
             Toward::Claim => Ok(Built(made)),
-            Toward::Turned(flip) => {
-                let Sides { left, right } = self.equation_sides(&aim);
-                Ok(Built(pf!(self.b; scope, left, right, made, flip)))
-            }
+            Toward::Turned => match self.turned_proof(scope, &aim, made) {
+                Some(back) => Ok(Built(back.proof)),
+                None => {
+                    Err(self.unreached(step.line, "a turned claim that is no equation"))
+                }
+            },
             Toward::OtherForm => {
                 let carried = self.implied(&aim, &made, scope, facts)?;
                 match self.held(&carried, term, scope)? {

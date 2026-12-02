@@ -272,15 +272,14 @@ pub struct Library<'a> {
     /// Every item's groups as the checker read them, where this library is
     /// the build's: it then reads no item itself (`read_by_checker`).
     read_by_checker: Option<&'a IndexMap<String, Option<Arc<Vec<Group>>>>>,
-    /// Which notations are an existential, a universal, a membership, a
-    /// biconditional, an implication and a negation, taken from what they
-    /// target in the kernel rather than named here; a conjunction is the
-    /// context's (`Context::conjunctions`).
+    /// Which notations are an existential, a universal, a membership and a
+    /// negation, taken from what they target in the kernel rather than
+    /// named here; a conjunction, an implication and a biconditional are
+    /// the context's (`Context::conjunctions`, `implications`,
+    /// `biconditionals`).
     pub exists: FxIndexSet<NotationId>,
     pub every: FxIndexSet<NotationId>,
     pub members: FxIndexSet<NotationId>,
-    pub bicond: FxIndexSet<NotationId>,
-    pub implies: FxIndexSet<NotationId>,
     pub negations: FxIndexSet<NotationId>,
     pub ctx: Context,
     /// The notations' and library functions' targets, which the deciders
@@ -361,8 +360,6 @@ impl<'a> Library<'a> {
             exists: FxIndexSet::default(),
             every: FxIndexSet::default(),
             members: FxIndexSet::default(),
-            bicond: FxIndexSet::default(),
-            implies: FxIndexSet::default(),
             negations: FxIndexSet::default(),
             ctx,
             targets,
@@ -381,8 +378,6 @@ impl<'a> Library<'a> {
                 "wrex" => &mut lib.exists,
                 "wral" => &mut lib.every,
                 "wcel" => &mut lib.members,
-                "wb" => &mut lib.bicond,
-                "wi" => &mut lib.implies,
                 "wn" => &mut lib.negations,
                 _ => continue,
             };
@@ -670,7 +665,8 @@ impl<'a> Library<'a> {
                 .filter_map(letter_system)
                 .collect();
             for stated in self.trees(&record.stated(), sorts) {
-                let Some(defined) = defined_side(&stated, &self.bicond) else {
+                let Some(defined) = defined_side(&stated, &self.ctx.biconditionals)
+                else {
                     continue;
                 };
                 let places: Vec<Option<System>> = defined
@@ -1201,18 +1197,14 @@ pub fn readings(node: &Node, library: &Library) -> Vec<Reading> {
         first: Vec::new(),
         way: Way::AsWritten,
     }];
-    if node.children.len() == 2 {
-        let (left, right) = (&node.children[0], &node.children[1]);
-        if library.bicond.contains(&node.notation())
-            || library.implies.contains(&node.notation())
-        {
-            out.push(Reading {
-                claimed: right.clone(),
-                first: vec![left.clone()],
-                way: Way::Forward,
-            });
-        }
-        if library.bicond.contains(&node.notation()) {
+    if let Some(right) = forward_side(node, &library.ctx) {
+        let left = &node.children[0];
+        out.push(Reading {
+            claimed: right.clone(),
+            first: vec![left.clone()],
+            way: Way::Forward,
+        });
+        if library.ctx.biconditionals.contains(&node.notation()) {
             out.push(Reading {
                 claimed: left.clone(),
                 first: vec![right.clone()],
@@ -1221,4 +1213,15 @@ pub fn readings(node: &Node, library: &Library) -> Vec<Reading> {
         }
     }
     out
+}
+
+/// What "if A then B" or "A ↔ B" gives once A is stated: B, the side a
+/// forward reading claims (`Way::Forward`). None for any other sentence.
+pub fn forward_side<'n>(node: &'n Node, ctx: &Context) -> Option<&'n Node> {
+    let joins = ctx.implications.contains(&node.notation())
+        || ctx.biconditionals.contains(&node.notation());
+    match (joins, node.children.as_slice()) {
+        (true, [_, right]) => Some(right),
+        _ => None,
+    }
 }

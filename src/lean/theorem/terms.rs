@@ -778,6 +778,13 @@ pub(super) fn permuted_only_listed(met: &Meeting) -> bool {
     met.flips.iter().all(|f| !turns_notation(&f.notation))
 }
 
+/// Whether every notation a meeting paired in another order has a swap
+/// lemma Lean turns it by (`turns_notation`, `met_proof`): true of a
+/// meeting with no flips.
+pub(super) fn flips_turned(met: &Meeting) -> bool {
+    met.flips.iter().all(|f| turns_notation(&f.notation))
+}
+
 /// The two sides of an "and", as Lean writes it: `a ∧ b`, bracketed or
 /// not; of several sentences, which group to the right, the first and the
 /// rest.
@@ -1009,7 +1016,7 @@ pub(super) fn recorded_part_path(
     i: usize,
     w: &Writer,
 ) -> Option<Vec<&'static str>> {
-    let at = part_at(node, i, w.ands)?;
+    let at = part_at(node, i, &w.ctx.conjunctions)?;
     if at.link.is_some() {
         return None;
     }

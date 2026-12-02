@@ -313,16 +313,6 @@ pub(super) fn consequent(statement: &Printed) -> Option<Printed> {
     }
 }
 
-/// The side a forward reading of a sentence reaches, `B` of "A if and only
-/// if B" or of "if A then B", as the page's tree has it; None for another
-/// sentence.
-pub(super) fn node_consequent(sentence: &Node) -> Option<&Node> {
-    match (sentence.notation(), sentence.children.as_slice()) {
-        (BICONDITIONAL | CONDITIONAL | IMPLICATION, [_, right]) => Some(right),
-        _ => None,
-    }
-}
-
 /// The part of an "and" a projection path takes, `.1.2`, as the page's tree
 /// nests the "and" (`leaf_path`); None where the sentence has no such part.
 pub(super) fn node_along<'n>(

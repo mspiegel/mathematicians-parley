@@ -927,14 +927,13 @@ impl<'a> Elaborator<'a> {
             // round is turned first, by its own lemma (`Cited::facings`).
             let (part, shown) = match cited.facings.get(k).copied().flatten() {
                 Some(Facing::Turned) => {
-                    let Some((turned, flip)) = self.turned_claim(&part) else {
+                    let Some(turned) = self.turned_proof(scope, &part, shown) else {
                         return Err(self.unreached(
                             step.line,
                             "the checker turned a reading that is no equation",
                         ));
                     };
-                    let Sides { left, right } = self.equation_sides(&part);
-                    (turned, pf!(self.b; scope, left, right, shown, flip))
+                    (turned.claim, turned.proof)
                 }
                 _ => (part, shown),
             };

@@ -11,7 +11,7 @@ use crate::formula::notation::Binds;
 use crate::formula::notation_id::NotationId;
 use crate::formula::page;
 use crate::matching;
-use crate::matching::{Binding, FxIndexMap, Meeting};
+use crate::matching::{Binding, FxIndexMap};
 use crate::notations::{
     APPLICATION, HOLDS_OF, INTEGER_RANGE, MEMBERSHIP, MOD, NUMBER_SYSTEMS, PROPERTY_OF,
 };
@@ -211,7 +211,9 @@ pub(super) struct Restated {
     pub(super) turned_alone: bool,
 }
 
-/// How many parts an "and" holds, each "and" in it taken apart.
+/// How many parts an "and" holds, each "and" in it taken apart and nothing
+/// else: the count `shaped_pattern` and `shaped_parts` give each side of an
+/// "and" as they walk it by `Writer::and_sides`, which goes no further.
 pub(super) fn conjunct_count(node: &Node, w: &Writer) -> usize {
     match w.and_sides(node) {
         Some((l, r)) => conjunct_count(l, w) + conjunct_count(r, w),
@@ -803,19 +805,14 @@ pub(super) fn ascribed(proof: Printed, says: Printed) -> Printed {
     )
 }
 
-/// Whether the two sides of an equation a define makes true, met as the
-/// checker met them with the define written out, are then the same term,
-/// which `simp only [hD]` closes by reflexivity: bound letters may be
-/// renamed, which are the same term to Lean, and nothing else taken. An
-/// identity element dropped or a respelling is arithmetic left for
-/// `norm_num`.
-pub(super) fn unfolds_alone(met: &Meeting) -> bool {
-    met.renamed_only()
-}
-
 /// The equations of the defines `defines` applied, `simp (disch := omega)
 /// only [h]`, which closes a claim they make true as it stands; and where
-/// `alone` is false, the claim then worked out, `push_cast; norm_num`. Of a
+/// `alone` is false, the claim then worked out, `push_cast; norm_num`.
+/// `alone` is the checker's meeting of the two sides with the define
+/// written out taking nothing but renamed bound letters
+/// (`Meeting::renamed_only`), which are one term to Lean, so that `simp
+/// only` closes it by reflexivity; an identity element dropped or a
+/// respelling is arithmetic left for `norm_num`. Of a
 /// claim "for all x ∈ S, A = B", `implies_true` takes the `∀ x ∈ S, True`
 /// its body leaves.
 pub(super) fn unfolded_by(defines: &[String], alone: bool, for_all: bool) -> Tactic {

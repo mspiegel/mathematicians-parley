@@ -147,7 +147,7 @@ impl<'a> Proof<'a> {
             Route::Declined(d) => return Route::Declined(d),
         };
         let equation = hyp_applied(hyp, vec![t::hyp(letter), domain]);
-        let alone = met.as_ref().is_some_and(unfolds_alone);
+        let alone = met.as_ref().is_some_and(Meeting::renamed_only);
         Route::Built(super::super::doc::Proof::By(Tactic::Seq(vec![
             Tactic::Intro(intros.clone()),
             simp_unfolded(vec![t::forwards(equation)], alone, false),
@@ -1281,9 +1281,7 @@ impl<'a> Proof<'a> {
             if let Some(met) = meeting.filter(|m| {
                 !m.flips.is_empty()
                     && m.identities.is_empty()
-                    && m.flips
-                        .iter()
-                        .all(|f| super::terms::turns_notation(&f.notation))
+                    && super::terms::flips_turned(m)
             }) {
                 if let Some(Proved::Term(t)) =
                     self.met_proof(term.clone(), says, claim, met)

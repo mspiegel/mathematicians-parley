@@ -241,21 +241,6 @@ impl<'a> Elaborator<'a> {
         )
     }
 
-    /// A proof of `B = A` from one of `A = B`.
-    pub(super) fn turned_equation(
-        &mut self,
-        scope: &Rpn,
-        a: &Rpn,
-        b: &Rpn,
-        proof: &Proof,
-    ) -> Proof {
-        self.b.ap(
-            "eqcomd",
-            &binds! {"ph" => scope, "A" => a, "B" => b},
-            &[proof],
-        )
-    }
-
     /// A chain (`METHODS.md`, transitivity), folded a line at a time by the
     /// lemmas a calculation's links fold by (`rules::folding`,
     /// `rules::order_folding`), so that the proof rests on every line the
@@ -366,9 +351,13 @@ impl<'a> Elaborator<'a> {
             // side first, and walked going up, whichever way it is written.
             let turned = chosen.get(i).is_some_and(|l| l.turned);
             if run.relation.is_none() && turned != falls {
-                run.proof =
-                    self.turned_equation(scope, &run.left, &run.right, &run.proof);
-                mem::swap(&mut run.left, &mut run.right);
+                let equation = t!(&run.left, &run.right, "wceq");
+                if let Some(back) =
+                    self.turned_proof(scope, &equation, run.proof.clone())
+                {
+                    run.proof = back.proof;
+                    mem::swap(&mut run.left, &mut run.right);
+                }
             }
             links.push(run);
         }
@@ -407,8 +396,10 @@ impl<'a> Elaborator<'a> {
         // The claim writes the equation the other way round from the chain
         // (`Chain::claim_turned`).
         if recorded.claim_turned && run.relation.is_none() {
-            proof = self.turned_equation(scope, &run.left, &run.right, &run.proof);
-            reached = t!(&run.right, &run.left, "wceq");
+            if let Some(back) = self.turned_proof(scope, &reached, run.proof.clone()) {
+                proof = back.proof;
+                reached = back.claim;
+            }
         }
         if reached == *term {
             return Ok(proof);

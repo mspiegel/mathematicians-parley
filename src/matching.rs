@@ -72,6 +72,12 @@ pub struct Context {
     pub existences: FxIndexSet<NotationId>,
     /// The notations joining two claims by "and" (`wa`).
     pub conjunctions: FxIndexSet<NotationId>,
+    /// The notations saying one claim gives another, "if A then B" and "A
+    /// implies B" (`wi`).
+    pub implications: FxIndexSet<NotationId>,
+    /// The notations saying two claims hold together or not at all, "A if
+    /// and only if B" (`wb`).
+    pub biconditionals: FxIndexSet<NotationId>,
     /// The notations saying something of everything, over a set or not
     /// (`wral`, `wal`).
     pub universals: FxIndexSet<NotationId>,
@@ -377,6 +383,8 @@ impl Context {
             sums: ids_of(sums(records)),
             existences: ids_of(existences(records)),
             conjunctions: ids_of(conjunctions(records)),
+            implications: ids_of(targeting(records, "wi")),
+            biconditionals: ids_of(targeting(records, "wb")),
             universals: ids_of(universals(records)),
             turned: turned(notations, records),
             filled,
@@ -1007,8 +1015,14 @@ pub fn existences(records: &[Record]) -> IndexSet<String> {
 }
 
 /// The notations joining two claims by "and": the first word of their
-/// `metamath-syntax` is `wa`, as "wa, …" may say more after the label.
+/// `metamath-syntax` is `wa`.
 pub fn conjunctions(records: &[Record]) -> IndexSet<String> {
+    targeting(records, "wa")
+}
+
+/// The notations whose `metamath-syntax` has `label` for its first word, as
+/// "wa, …" may say more after the label.
+fn targeting(records: &[Record], label: &str) -> IndexSet<String> {
     let first_word = |r: &Record| -> String {
         str::trim(r.syntax())
             .chars()
@@ -1017,7 +1031,7 @@ pub fn conjunctions(records: &[Record]) -> IndexSet<String> {
     };
     records
         .iter()
-        .filter(|r| r.kind == RecordKind::Notation && first_word(r) == "wa")
+        .filter(|r| r.kind == RecordKind::Notation && first_word(r) == label)
         .map(|r| r.name.clone())
         .collect()
 }

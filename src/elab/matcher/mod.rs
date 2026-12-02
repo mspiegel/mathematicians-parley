@@ -23,13 +23,12 @@ use std::rc::Rc;
 
 use indexmap::IndexMap;
 
-use super::elaborate::Sides;
 use super::provenance::{from_requires, may_rest_on, MEMBERSHIP};
 use super::state::{
     fit, fit_respelt, names_of, Binding, Elaborator, Frame, LemmaSide, Shape, Vars,
 };
 use super::tables::{Leaf, MapsRead, Row};
-use super::{Facts, Lines, WrittenFact};
+use super::{Facts, WrittenFact};
 use crate::corpus::{Ask, Step};
 use crate::formula::symbol::Symbol;
 use crate::formula::Node;

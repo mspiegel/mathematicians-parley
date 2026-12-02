@@ -202,11 +202,12 @@ impl<'a> Elaborator<'a> {
             // An equation is held whichever way round it was proved: `m = |X|`
             // holds `|X| = m`. The standard form keeps the sides as written,
             // so the other way round is a fact of its own to look for.
-            if let Some((turned, flip)) = self.turned_claim(wanted) {
+            if let Some((turned, _)) = self.turned_claim(wanted) {
                 if !facts.under(&self.fact_key(&turned)).is_empty() {
                     if let Some(p) = self.held(facts, &turned, scope)? {
-                        let Sides { left, right } = self.equation_sides(&turned);
-                        return Ok(Some(pf!(self.b; scope, left, right, p, flip)));
+                        return Ok(self
+                            .turned_proof(scope, &turned, p)
+                            .map(|t| t.proof));
                     }
                 }
             }
@@ -269,15 +270,14 @@ impl<'a> Elaborator<'a> {
                         pf!(self.b; scope, stored, wanted, proof, across, "mpbid"),
                     ));
                 }
-                let Some((turned, flip)) = self.turned_claim(wanted) else {
+                let Some((turned, _)) = self.turned_claim(wanted) else {
                     return Ok(None);
                 };
                 let Some(p) = self.tidied(&proof, stored, &turned, scope, facts)?
                 else {
                     return Ok(None);
                 };
-                let Sides { left, right } = self.equation_sides(&turned);
-                Ok(Some(pf!(self.b; scope, left, right, p, flip)))
+                Ok(self.turned_proof(scope, &turned, p).map(|t| t.proof))
             }
         }
     }
