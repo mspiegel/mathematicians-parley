@@ -1517,6 +1517,14 @@ fn theorem_record(
         &c.known[i],
         &record.substituted,
     ));
+    record.value_meetings =
+        formulas::value_meetings(thm, c.library, &c.known[i], &recursions);
+    record.value_meetings.extend(citations::substitute_values(
+        thm,
+        c.library,
+        &c.known[i],
+        &record.substituted,
+    ));
     record.substituted_rows = citations::row_substitutions(thm, c.library, &c.known[i]);
     record.substituted_sentences =
         citations::sentence_substitutions(thm, &c.known[i], &record.substituted);

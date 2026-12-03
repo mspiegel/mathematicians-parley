@@ -398,6 +398,58 @@ pub fn substitute_cases(
 ) -> IndexMap<usize, TakenCase> {
     let wrappers = super::super::formulas::wrappers(library.env);
     let mut out = IndexMap::new();
+    for DefineSubstitution { at, equation } in define_substitutions(thm, substituted) {
+        let parts = known.parts(&at, library);
+        if let Some(taken) = super::super::formulas::case_of(
+            &at, equation, &parts, &wrappers, library, known,
+        ) {
+            out.insert(at.just.line, taken);
+        }
+    }
+    out
+}
+
+/// Of each `substitute` step, and each requires line whose reason is one,
+/// that takes its equation from a define, how the define's value at the
+/// side it names meets the other side (`CheckedTheorem::value_meetings`), as
+/// a step citing the define is read (`formulas::value_met`); by the line of
+/// the step's justification.
+pub fn substitute_values(
+    thm: &Theorem,
+    library: &Library,
+    known: &Known,
+    substituted: &IndexMap<usize, Substituted>,
+) -> IndexMap<usize, Meeting> {
+    let wrappers = super::super::formulas::wrappers(library.env);
+    let mut out = IndexMap::new();
+    for DefineSubstitution { at, equation } in define_substitutions(thm, substituted) {
+        let parts = known.parts(&at, library);
+        if let Some(met) = super::super::formulas::value_met(
+            equation, &parts, &wrappers, library, known,
+        ) {
+            out.insert(at.just.line, met);
+        }
+    }
+    out
+}
+
+/// A `substitute` step, or a requires line read as one, that takes its
+/// equation from a define (`define_substitutions`).
+struct DefineSubstitution<'s> {
+    /// The step, or the requires line read as a step.
+    at: Step,
+    /// The equation, as the page writes it (`Substituted::equation`).
+    equation: &'s Node,
+}
+
+/// Each `substitute` step, and each requires line whose reason is one, that
+/// takes its equation from a define of the theorem's, with the equation the
+/// checker recorded for it.
+fn define_substitutions<'s>(
+    thm: &Theorem,
+    substituted: &'s IndexMap<usize, Substituted>,
+) -> Vec<DefineSubstitution<'s>> {
+    let mut out = Vec::new();
     for step in &thm.steps {
         let reasons = step
             .requires
@@ -414,17 +466,10 @@ pub fn substitute_cases(
             if !thm.defines.iter().any(|d| d.label == source) {
                 continue;
             }
-            let parts = known.parts(&at, library);
-            if let Some(taken) = super::super::formulas::case_of(
-                &at,
-                &recorded.equation,
-                &parts,
-                &wrappers,
-                library,
-                known,
-            ) {
-                out.insert(at.just.line, taken);
-            }
+            out.push(DefineSubstitution {
+                at,
+                equation: &recorded.equation,
+            });
         }
     }
     out

@@ -430,6 +430,13 @@ pub struct CheckedTheorem {
     /// case, how it reaches that case and meets it. By the step's line
     /// (`formulas::define_cases`).
     pub define_cases: IndexMap<usize, TakenCase>,
+    /// Of each step whose equation is a define's value, a step citing the
+    /// define or a `substitute` from it, how the value at the side the
+    /// define names (the first tree) meets the other side, the step's
+    /// defines read out where the two differ (`formulas::value_given`). By
+    /// the step's line, or a requires line's read as a step
+    /// (`formulas::value_meetings`).
+    pub value_meetings: IndexMap<usize, Meeting>,
     /// Of each step citing a define of a name, a function or a recursion
     /// whose claim is one equation, which side has the define at its head
     /// (`formulas::define_sides`), by the step's line. A step that claims a
@@ -1598,6 +1605,10 @@ pub struct ChainLink {
     /// define's equation (`formulas::define_named_facing`); None where no
     /// side meets or the link cites no such define.
     pub define_facing: Option<Facing>,
+    /// Where the link cites a define, how its two sides meet with the define
+    /// read out where they differ (`formulas::define_link_meeting`), the
+    /// left side the first tree; None where the link cites no define.
+    pub define_met: Option<Meeting>,
 }
 
 /// What an order step rests on, by sentence of its claim

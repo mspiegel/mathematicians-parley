@@ -25,8 +25,9 @@ struct LettersAdded {
     sets: Vec<String>,
 }
 
-/// A step citing a define, and the define's label: what a value it reads
-/// out is read by (`Reads::Cited`).
+/// A step citing a define, and the define's label: whose record a value it
+/// reads out is met by (`CheckedTheorem::value_meetings`,
+/// `PassedCondition::meeting`).
 #[derive(Clone, Copy)]
 pub(super) struct DefineCited<'c> {
     pub step: &'c Step,
@@ -177,7 +178,19 @@ impl<'a> Elaborator<'a> {
                     (Facing::Turned, true) => Facing::Straight,
                 }
             });
-            return match self.define_makes(step, &wanted, faces, cite, scope, facts)? {
+            // The record met the link as written; a falling chain built going
+            // up has its sides the other way.
+            let Some(Some(met)) = self.checked.define_links.get(&link_line).cloned()
+            else {
+                return Err(self.unreached(
+                    step.line,
+                    "the checker recorded no meeting of the link's sides",
+                ));
+            };
+            let said_in = if falling { Tree::Second } else { Tree::First };
+            return match self
+                .define_makes(step, &wanted, faces, &met, said_in, cite, scope, facts)?
+            {
                 Built(p) => Ok(p),
                 Declined(d) => Err(self.defect(
                     step.line,
@@ -324,15 +337,18 @@ impl<'a> Elaborator<'a> {
     /// citing the define reads it (`SYNTAX.md`, a step may cite a define):
     /// the define's own equation, either way round and over another bound
     /// letter, as a define of a count read its index before the step's lines
-    /// took theirs; or two sides the standard form reads as one, the name
-    /// read as its rule. `faces` is which way `wanted` faces the define's
-    /// own equation, as the checker recorded it, and `label` is the define.
+    /// took theirs; or two sides that meet with the define read out where the
+    /// checker read it out, `met`, of which `wanted`'s left side is the tree
+    /// `said_in`. `faces` is which way `wanted` faces the define's own
+    /// equation, as the checker recorded it, and `label` is the define.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn define_makes(
         &mut self,
         step: &Step,
         wanted: &Rpn,
         faces: Option<Facing>,
+        met: &Meeting,
+        said_in: Tree,
         label: &str,
         scope: &Rpn,
         facts: &Facts,
@@ -368,15 +384,17 @@ impl<'a> Elaborator<'a> {
                 }
             }
         }
-        // The two sides meet with the define the step cites read out where
-        // they differ, as the checker read the link.
+        // The two sides meet with the define read out where the checker read
+        // it out (`CheckedTheorem::define_links`).
         let claim = self.to_term(wanted);
         let offered = facts.with(&known);
         self.written_out_read(
             &claim.children()[0],
             &claim.children()[1],
-            Reads::Cited {
-                labels: &[label.to_string()],
+            Reads::Met {
+                met,
+                said_in,
+                spelt: &[],
             },
             scope,
             &offered,
@@ -454,17 +472,15 @@ impl<'a> Elaborator<'a> {
         Ok(None)
     }
 
-    /// `label`, the define a step is read by, and each other define the
-    /// step cites (`defines_cited`): what the checker reads out wherever
-    /// it stands in the step (`Reads::Cited`).
-    fn defines_read_with(&self, step: &Step, label: &str) -> Vec<String> {
-        let mut out = vec![label.to_string()];
-        for other in self.defines_cited(step) {
-            if !out.contains(&other) {
-                out.push(other);
-            }
-        }
-        out
+    /// The names of the sequences the define `label` gives, where it is a
+    /// define by recursion: a value read by it, as `recursion_value` writes
+    /// it, spells them as set.mm's sequence term where the checker keeps the
+    /// names (`Reads::Met`'s `spelt`). None for another define.
+    fn sequences_spelt(&self, label: &str) -> Vec<String> {
+        self.recursion_maps
+            .get(label)
+            .map(|maps| maps.keys().cloned().collect())
+            .unwrap_or_default()
     }
 
     /// The label of the define whose function `term` applies at its head,
@@ -964,7 +980,24 @@ impl<'a> Elaborator<'a> {
         };
         if side == DefineSide::Inside {
             let faces = self.checked.define_facings.get(&step.just.line).copied();
-            return self.define_makes(step, term, faces, &label, scope, facts);
+            let Some(Some(met)) =
+                self.checked.define_links.get(&step.just.line).cloned()
+            else {
+                return Err(self.unreached(
+                    step.line,
+                    "the checker recorded no meeting of the claim's sides",
+                ));
+            };
+            return self.define_makes(
+                step,
+                term,
+                faces,
+                &met,
+                Tree::First,
+                &label,
+                scope,
+                facts,
+            );
         }
         let supplied = self.supplied(Some(step), scope, facts)?;
         let held = self.with_cited(Some(step), scope, &supplied, None)?;
@@ -999,10 +1032,21 @@ impl<'a> Elaborator<'a> {
         let (value, mut proof) =
             take!(self.define_value(Some(cited), one, &passed, scope, held)?);
         if self.rpn(&value) != self.rpn(other) {
-            // The step cites the define at this side, so the checker reads
-            // it out there (`CheckedTheorem::define_sides`).
-            let labels = self.defines_read_with(step, label);
-            let reads = Reads::Cited { labels: &labels };
+            // The value meets the other side with the step's defines read out
+            // where the checker read them out (`CheckedTheorem::value_meetings`).
+            let Some(met) = self.checked.value_meetings.get(&step.just.line).cloned()
+            else {
+                return Err(self.unreached(
+                    step.line,
+                    "the checker recorded no meeting of the define's value",
+                ));
+            };
+            let spelt = self.sequences_spelt(label);
+            let reads = Reads::Met {
+                met: &met,
+                said_in: Tree::First,
+                spelt: &spelt,
+            };
             let alike =
                 take!(self.written_out_read(&value, other, reads, scope, held)?);
             proof = self.b.ap(
@@ -1112,31 +1156,30 @@ impl<'a> Elaborator<'a> {
         else {
             return Ok(Route::no("the line the checker recorded is not in hand"));
         };
+        let Some(met) = met else {
+            return Err(self.unreached(
+                step.line,
+                "the checker recorded no meeting of the line with the condition",
+            ));
+        };
         // Turned where the checker met the line turned, `0 = b(k)` for the
         // condition `b(k) = 0`.
-        let ProvedClaim { claim: said, proof } = match met {
-            Some(met) => {
-                let turned = self.turned_as_met(
-                    &said,
-                    proof,
-                    slice::from_ref(met),
-                    scope,
-                    held,
-                )?;
-                let Some(turned) = turned else {
-                    return Ok(Route::no(
-                        "the line is not turned where the checker met it turned",
-                    ));
-                };
-                turned
-            }
-            None => ProvedClaim { claim: said, proof },
+        let turned =
+            self.turned_as_met(&said, proof, slice::from_ref(met), scope, held)?;
+        let Some(ProvedClaim { claim: said, proof }) = turned else {
+            return Ok(Route::no(
+                "the line is not turned where the checker met it turned",
+            ));
         };
-        // The condition as the define the step cites writes it, the define
-        // read at its argument where the checker took the case
-        // (`CheckedTheorem::define_cases`).
-        let labels = self.defines_read_with(step, label);
-        let reads = Reads::Cited { labels: &labels };
+        // The condition as the define the step cites writes it, the step's
+        // defines read out where the checker read them out
+        // (`PassedCondition::meeting`).
+        let spelt = self.sequences_spelt(label);
+        let reads = Reads::Met {
+            met,
+            said_in: Tree::First,
+            spelt: &spelt,
+        };
         let across = take!(self.written_out_read(
             &self.to_term(&said),
             asked,

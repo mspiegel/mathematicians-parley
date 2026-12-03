@@ -772,6 +772,7 @@ impl<'a> Elaborator<'a> {
             (SuppliedBy::Line(_) | SuppliedBy::SaidOnce(_), Some(met)) => Reads::Met {
                 met,
                 said_in: Tree::Second,
+                spelt: &[],
             },
             _ => Reads::Reason { side: Tree::First },
         };
@@ -2465,30 +2466,14 @@ impl<'a> Elaborator<'a> {
         if said == term {
             return Ok(Some(proof));
         }
-        // With no meeting recorded, the two differ only by the defines the
-        // step cites, which the checker reads wherever they stand.
-        let labels = match self.step_now.and_then(|i| self.thm.steps.get(i)) {
-            Some(step) => self.defines_cited(step),
-            None => Vec::new(),
-        };
+        // With no meeting recorded, the checker met the two as written: they
+        // differ only in how the build spells them.
         let (given, wanted) = (self.to_term(said), self.to_term(term));
-        let reads = Reads::Cited { labels: &labels };
-        let across = self.written_out_read(&given, &wanted, reads, scope, facts)?;
+        let across =
+            self.written_out_read(&given, &wanted, Reads::Written, scope, facts)?;
         Ok(across
             .built()
             .map(|alike| pf!(self.b; scope, said, term, proof, alike, "mpbid")))
-    }
-
-    /// The labels of the defines `step` cites: the one it is by, and those
-    /// it names among its lines.
-    pub(super) fn defines_cited(&self, step: &Step) -> Vec<String> {
-        let mut out: Vec<String> = step.just.defined.iter().cloned().collect();
-        for r in step.just.refs.iter().map(|r| r.to_string()) {
-            if !out.contains(&r) && self.defined_by.values().any(|l| *l == r) {
-                out.push(r);
-            }
-        }
-        out
     }
 
     /// ( scope -> term ) for a fact the line the checker placed it in

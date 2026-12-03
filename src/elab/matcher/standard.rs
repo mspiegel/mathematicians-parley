@@ -64,8 +64,15 @@ pub(in crate::elab) enum Reads<'r> {
     /// `said_in`): each define it read out, in the tree it read it in
     /// (`Meeting::unfolded`); a map the two write where it read one as its
     /// rule (`Meeting::respelled`); identity elements dropped where it
-    /// dropped them (`Meeting::identities`).
-    Met { met: &'r Meeting, said_in: Tree },
+    /// dropped them (`Meeting::identities`). And each name of `spelt`, in
+    /// both terms wherever it stands: the names of a define by recursion
+    /// whose value the build writes as set.mm's sequence term
+    /// (`recursion_value`), where the checker's value keeps the name.
+    Met {
+        met: &'r Meeting,
+        said_in: Tree,
+        spelt: &'r [String],
+    },
     /// Each application of the defines `labels` the step cites, in either
     /// term, wherever they stand: the two sides of a link or a step citing
     /// a define (`CheckedTheorem::define_links`, `define_sides`). A map the
@@ -1026,7 +1033,11 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Route<Proof>> {
-        let reads = Reads::Met { met, said_in };
+        let reads = Reads::Met {
+            met,
+            said_in,
+            spelt: &[],
+        };
         if !met.turned {
             return match met.reads_out() {
                 false => self.written_out_alike(given, want, scope, facts),
@@ -1500,7 +1511,16 @@ impl<'a> Elaborator<'a> {
                 out.given = written.clone();
                 out.want = written;
             }
-            Reads::Met { met, said_in } => {
+            Reads::Met {
+                met,
+                said_in,
+                spelt,
+            } => {
+                for name in spelt {
+                    let maps = self.maps_of_name(name);
+                    out.given.extend(maps.iter().cloned());
+                    out.want.extend(maps);
+                }
                 for unfold in &met.unfolded {
                     let maps = self.maps_of_name(&unfold.name);
                     match unfold.tree == said_in {

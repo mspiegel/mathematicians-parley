@@ -63,15 +63,15 @@ pub use self::clashes::{
 pub(super) use self::clashes::{claim_parts, one_formula_parts, FormulaPart};
 use self::closures::*;
 pub(super) use self::closures::{
-    arithmetic_worked, case_of, fact_placed, real_worked, recursions_taken, RealWorked,
-    RecursionTaken, Worked,
+    arithmetic_worked, case_of, fact_placed, real_worked, recursions_taken, value_met,
+    RealWorked, RecursionTaken, Worked,
 };
 pub use self::closures::{
     check_chain_links, check_closed_arithmetic, check_closed_by_arithmetic,
     check_closed_by_real_arithmetic, check_define_citation, check_membership_claims,
     check_real_arithmetic_holds, check_recursions, define_cases, define_facings,
     define_link_meetings, define_sides, defines_read, link_places, pairs_apart,
-    row_reasons,
+    row_reasons, value_meetings,
 };
 use self::ends::*;
 pub(super) use self::ends::{

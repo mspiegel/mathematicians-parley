@@ -9,7 +9,7 @@ use crate::checker::record::{DefineSide, Facing, PassedCondition, TakenCase};
 use crate::citing::ReadAtMember;
 use crate::corpus::proof;
 use crate::matching;
-use crate::matching::{Defined, Definitions, Reading, Tree};
+use crate::matching::{Defined, Definitions, Reading, Tree, Unfolds};
 use crate::methods::pairs::Coordinate;
 use crate::methods::surds::Verdict as Surd;
 use crate::methods::{field, pairs};
@@ -981,9 +981,20 @@ pub(super) fn define_link_meeting(
     link: &Link,
     known: &Known,
 ) -> Option<Option<Meeting>> {
-    let claim = link.claim(known)?;
-    let unfolds = known.unfolds_citing(slice::from_ref(&link.line.cite));
-    let EquationSides { left, right } = equation_sides(&claim)?;
+    define_equation_meeting(&link.claim(known)?, &link.line.cite, known)
+}
+
+/// How the two sides of `claim`, an equation citing the define `cite`, meet
+/// with it read out where they differ (`Known::alike_through`), the left
+/// side the first tree: Some(None) where they do not; None where `claim` is
+/// no equation.
+pub(in crate::checker) fn define_equation_meeting(
+    claim: &Node,
+    cite: &str,
+    known: &Known,
+) -> Option<Option<Meeting>> {
+    let unfolds = known.unfolds_citing(&[cite.to_string()]);
+    let EquationSides { left, right } = equation_sides(claim)?;
     Some(known.alike_through(left, right, Some(&unfolds)))
 }
 
@@ -1790,6 +1801,75 @@ pub fn check_define_citation(
     }
 }
 
+/// Of each step citing a define whose claim is one equation, how the
+/// define's value at the side it names meets the other side, the step's
+/// defines read out where the two differ (`CheckedTheorem::value_meetings`),
+/// as `value_given` and `recursion_taken` read the step; by the step's line.
+pub fn value_meetings(
+    thm: &Theorem,
+    library: &Library,
+    known: &Known,
+    recursions: &IndexMap<usize, RecursionTaken>,
+) -> IndexMap<usize, Meeting> {
+    let wrappers = wrappers(library.env);
+    let mut out = IndexMap::new();
+    for step in thm.steps.iter().filter(|s| s.just.head == Head::Define) {
+        let label = step.just.defined.as_deref().unwrap_or_default();
+        let met = match recursion_cited(thm, label) {
+            Some(_) => recursions
+                .get(&step.just.line)
+                .and_then(|taken| taken.meeting.clone()),
+            None => {
+                let parts = known.parts(step, library);
+                match parts.claims.as_slice() {
+                    [claim] => value_met(claim, &parts, &wrappers, library, known),
+                    _ => None,
+                }
+            }
+        };
+        if let Some(met) = met {
+            out.insert(step.just.line, met);
+        }
+    }
+    out
+}
+
+/// How the define's value at the side of `claim`, one equation, that has a
+/// define the step cites at its head meets the other side: the define read
+/// out there once, its case taken as `value_given` takes it, and the two
+/// met with the step's defines read out where they differ. The left side
+/// is tried first, as `value_given` tries it. None where the claim is no
+/// equation, or neither side's value meets the other.
+pub(in crate::checker) fn value_met(
+    claim: &Node,
+    parts: &Parts,
+    wrappers: &FxIndexSet<NotationId>,
+    library: &Library,
+    known: &Known,
+) -> Option<Meeting> {
+    if !library.ctx.equations.contains(&claim.notation()) {
+        return None;
+    }
+    let unfolds = parts.unfolds.as_deref()?;
+    let reading = matching::Reading::with(known.ctx, unfolds);
+    let [left, right] = claim.children.as_slice() else {
+        return None;
+    };
+    for (one, other) in [(left, right), (right, left)] {
+        let Some(read) = matching::head_read_out(one, reading) else {
+            continue;
+        };
+        let Case::Value { value, .. } = case_taken(&read, parts, wrappers, known)
+        else {
+            continue;
+        };
+        if let Some(met) = known.alike_through(&value, other, Some(unfolds)) {
+            return Some(met);
+        }
+    }
+    None
+}
+
 /// Of each step citing a define by cases whose value it claims in one case,
 /// the conditions it passes to reach it, each placed in the line the step
 /// cites that says it holds or fails, and how the case's value meets the
@@ -2058,10 +2138,12 @@ fn placed_conditions(
         .iter()
         .map(|p| {
             let met = fact_met(step, &p.fact, known);
+            let unfolds = known.unfolds_step(step);
             PassedCondition {
                 holds: p.holds,
                 said_by: met.as_ref().map(|m| m.at.clone()),
-                meeting: met.and_then(|m| condition_met(p, &m.written, known)),
+                meeting: met
+                    .and_then(|m| condition_met(p, &m.written, &unfolds, known)),
             }
         })
         .collect()
@@ -2070,15 +2152,20 @@ fn placed_conditions(
 /// How a line's part as the page writes it, `written`, meets the condition
 /// `passed` passes, `written` the first tree: the condition itself where it
 /// holds, and what a denial denies where it fails, `0 = b(k)` of
-/// `¬(0 = b(k))` for the condition `b(k) = 0`. None where the two meet only
-/// with the citation's defines written out.
-fn condition_met(passed: &Passed, written: &Node, known: &Known) -> Option<Meeting> {
+/// `¬(0 = b(k))` for the condition `b(k) = 0`; the step's defines, `unfolds`,
+/// read out where the two differ. None where the two do not meet.
+fn condition_met(
+    passed: &Passed,
+    written: &Node,
+    unfolds: &Unfolds,
+    known: &Known,
+) -> Option<Meeting> {
     if passed.holds {
-        return known.alike_how(written, &passed.condition);
+        return known.alike_through(written, &passed.condition, Some(unfolds));
     }
     let denied = written.children.first()?;
     known
-        .alike_how(denied, &passed.condition)
+        .alike_through(denied, &passed.condition, Some(unfolds))
         .map(|m| m.within(Tree::First, 0))
 }
 

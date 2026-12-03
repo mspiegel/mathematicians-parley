@@ -1362,6 +1362,7 @@ pub fn transitivity_links(
     known: &Known,
     library: &Library,
 ) -> IndexMap<usize, Chain> {
+    let defines = define_labels(thm, known.env.scopes);
     thm.steps
         .iter()
         .filter(|s| s.just.head.is(Method::Transitivity))
@@ -1386,6 +1387,11 @@ pub fn transitivity_links(
                         .iter()
                         .any(|d| d.label == *r)
                         .then(|| define_named_facing(thm, s, r, &link.said, known))
+                        .flatten(),
+                    define_met: defines
+                        .contains(r.as_str())
+                        .then(|| define_equation_meeting(&link.said, r, known))
+                        .flatten()
                         .flatten(),
                 })
                 .collect();

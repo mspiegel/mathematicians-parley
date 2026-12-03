@@ -288,10 +288,18 @@ impl<'a> Elaborator<'a> {
                     } else if define {
                         // A define in the chain is the equation it makes
                         // between its neighbours, as a link citing it reads.
+                        let Some(met) = &link.define_met else {
+                            return Err(self.unreached(
+                                step.line,
+                                "the checker recorded no meeting of a define link's sides",
+                            ));
+                        };
                         let Built(proof) = self.define_makes(
                             step,
                             &part,
                             link.define_facing,
+                            met,
+                            Tree::First,
                             r,
                             scope,
                             facts,
