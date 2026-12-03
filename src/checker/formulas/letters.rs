@@ -3,6 +3,7 @@
 use std::iter;
 
 use super::*;
+use crate::matching::Unfolds;
 use crate::targets::{GRAPH_PARTS, GROUP_PARTS};
 
 /// Each letter a step's claim or requires line writes free is one the step
@@ -269,23 +270,26 @@ pub(super) fn negates(
     a: Option<&Node>,
     b: Option<&Node>,
     wrappers: &FxIndexSet<NotationId>,
+    unfolds: Option<&Unfolds>,
     known: &Known,
 ) -> bool {
-    negates_how(a, b, wrappers, known).is_some()
+    negates_how(a, b, wrappers, unfolds, known).is_some()
 }
 
-/// `negates`, with how what `a` denies meets `b` (`Known::alike_how`).
+/// `negates`, with how what `a` denies meets `b`, a define of `unfolds` read
+/// out where the two differ (`Known::alike_through`).
 pub(super) fn negates_how(
     a: Option<&Node>,
     b: Option<&Node>,
     wrappers: &FxIndexSet<NotationId>,
+    unfolds: Option<&Unfolds>,
     known: &Known,
 ) -> Option<Meeting> {
     let (a, b) = (a?, b?);
     if a.children.is_empty() || !wrappers.contains(&a.notation()) {
         return None;
     }
-    known.alike_how(&a.children[0], b)
+    known.alike_through(&a.children[0], b, unfolds)
 }
 
 pub(in crate::checker) fn wrappers(env: Env) -> FxIndexSet<NotationId> {
@@ -322,10 +326,10 @@ impl SupposedReading {
         known: &Known,
     ) -> Option<(Supposed, Meeting)> {
         let (supposed, claimed) = (self.supposed.as_ref(), self.claimed.as_ref());
-        if let Some(met) = negates_how(supposed, claimed, wrappers, known) {
+        if let Some(met) = negates_how(supposed, claimed, wrappers, None, known) {
             return Some((Supposed::ClaimDenied, met));
         }
-        negates_how(claimed, supposed, wrappers, known)
+        negates_how(claimed, supposed, wrappers, None, known)
             .map(|met| (Supposed::Denial, met))
     }
 }
@@ -453,24 +457,31 @@ pub fn contradictions(
         let Some(said) = scope.get(other) else {
             continue;
         };
-        let claimed = known.whole(step, &step.claim);
-        let says = known.says(said, &known.citing_step(step));
+        let claimed = known.whole_as_written(&step.claim);
+        let unfolds = known.unfolds_step(step);
+        let says = known.says(said);
         let own = known.sentence_count(said);
         let found = says.iter().find_map(|s| {
-            let there = Some(s.cited.clone());
-            let (negated, meeting) =
-                match negates_how(claimed.as_ref(), there.as_ref(), &wrappers, known) {
-                    Some(met) => (Negating::Step, met),
-                    None => (
-                        Negating::Line,
-                        negates_how(
-                            there.as_ref(),
-                            claimed.as_ref(),
-                            &wrappers,
-                            known,
-                        )?,
-                    ),
-                };
+            let there = Some(s.standard.clone());
+            let (negated, meeting) = match negates_how(
+                claimed.as_ref(),
+                there.as_ref(),
+                &wrappers,
+                Some(&unfolds),
+                known,
+            ) {
+                Some(met) => (Negating::Step, met),
+                None => (
+                    Negating::Line,
+                    negates_how(
+                        there.as_ref(),
+                        claimed.as_ref(),
+                        &wrappers,
+                        Some(&unfolds),
+                        known,
+                    )?,
+                ),
+            };
             // A thing the line says that `FirstAt` cannot place, a chain's
             // equation between two terms, is no line a backend can name.
             let placed = super::super::citations::placed(other, s, &says, own)?;
@@ -718,20 +729,32 @@ pub fn check_impossible(
     }
 }
 
-/// Whether a step's claim and something the line `said` says (`Known::says`,
-/// with the defines the step cites written out) are a formula and that
-/// formula negated, either way round.
+/// Whether a step's claim and something the line `said` says (`Known::says`)
+/// are a formula and that formula negated, either way round, a define the
+/// step cites read out where the two differ.
 pub(super) fn opposes(
     step: &Step,
     said: &Stated,
     wrappers: &FxIndexSet<NotationId>,
     known: &Known,
 ) -> bool {
-    let claimed = known.whole(step, &step.claim);
-    known.says(said, &known.citing_step(step)).iter().any(|s| {
-        let there = Some(s.cited.clone());
-        negates(claimed.as_ref(), there.as_ref(), wrappers, known)
-            || negates(there.as_ref(), claimed.as_ref(), wrappers, known)
+    let claimed = known.whole_as_written(&step.claim);
+    let unfolds = known.unfolds_step(step);
+    known.says(said).iter().any(|s| {
+        let there = Some(s.standard.clone());
+        negates(
+            claimed.as_ref(),
+            there.as_ref(),
+            wrappers,
+            Some(&unfolds),
+            known,
+        ) || negates(
+            there.as_ref(),
+            claimed.as_ref(),
+            wrappers,
+            Some(&unfolds),
+            known,
+        )
     })
 }
 

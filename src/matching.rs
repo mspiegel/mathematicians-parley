@@ -225,6 +225,12 @@ fn unfold_head(node: &Node, ctx: Reading<'_>) -> Option<(Node, String)> {
     Some((read, name.to_string()))
 }
 
+/// The define at the head of `node` read out one step (`unfold_head`);
+/// None where its head is no define the reading may read out.
+pub fn head_read_out(node: &Node, ctx: Reading<'_>) -> Option<Node> {
+    unfold_head(node, ctx).map(|(read, _)| read)
+}
+
 /// `node` with each of its parts whose head is a define read out, put in
 /// standard form again where the reading spells it so
 /// (`Reading::spelt_standard`), where reading a part out changes how the node

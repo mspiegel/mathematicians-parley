@@ -481,10 +481,10 @@ pub fn check_instantiated(
         let alike = |a: &Node, b: &Node| known.alike_through(a, b, unfolds).is_some();
         let written = values_written(step, known);
         let mut said: Vec<InstancedSays> = known
-            .says_written(&line)
+            .says(&line)
             .into_iter()
             .map(|s| InstancedSays {
-                read: Some(s.cited),
+                read: Some(s.standard),
                 as_written: Some(s.written),
             })
             .collect();
@@ -726,7 +726,7 @@ pub(super) fn at_claim_written(
     known: &Known,
     library: &Library,
 ) -> Option<AtClaim> {
-    let open = open_at_claim(&said.cited, seed, step, known, library)?;
+    let open = open_at_claim(&said.standard, seed, step, known, library)?;
     let written = binders_of(&said.written).into_iter().nth(open.place)?;
     Some(AtClaim {
         letter: written.letter.text.to_string(),
@@ -748,8 +748,8 @@ pub(super) fn value_guards(
     library: &Library,
 ) -> Vec<Guard> {
     let written = values_written(step, known);
-    let seed = at_claim_letter(&said.cited, seed, step, known, library);
-    value_memberships(&said.cited, &said.written, &seed, &written, library)
+    let seed = at_claim_letter(&said.standard, seed, step, known, library);
+    value_memberships(&said.standard, &said.written, &seed, &written, library)
         .into_iter()
         .map(|m| {
             let by = supplied_at(
@@ -911,10 +911,12 @@ pub(super) fn instance_reading(
         let named = known.parts(step, library);
         let seed = &named.seed;
         let unfolds = named.unfolds.as_deref();
-        let says = known.says_written(&line);
+        let says = known.says(&line);
         let own = known.sentence_count(&line);
-        let fits: Vec<Fit> =
-            says.iter().map(|said| fit_of(&said.cited, seed)).collect();
+        let fits: Vec<Fit> = says
+            .iter()
+            .map(|said| fit_of(&said.standard, seed))
+            .collect();
         // The part instantiated is one the values fit: a part they leave
         // values over gives no instance, however its own letters fall.
         let instances: Vec<(&super::super::library::Said, Node)> = says
@@ -922,7 +924,7 @@ pub(super) fn instance_reading(
             .zip(&fits)
             .filter(|(_, fit)| **fit == Fit::Fits)
             .filter_map(|(said, _)| {
-                Some((said, instance_at(&said.cited, seed, library)?))
+                Some((said, instance_at(&said.standard, seed, library)?))
             })
             .collect();
         if !fits.contains(&Fit::Fits) {

@@ -297,7 +297,7 @@ impl<'a> Suppliers<'a> {
     /// what it implies, `[0, 1] ⊆ ℝ` of `[0, 1] ∈ 𝒫ℝ`. None where none does.
     pub(super) fn in_requires(&self, fact: &Node) -> Option<SuppliedBy> {
         let ctx = &self.library.ctx;
-        let states = |s: &Node| self.alike(&standard(s, ctx), fact);
+        let states = |s: &Node, _: &Unfolds| self.alike(&standard(s, ctx), fact);
         requires_at(
             self.step,
             self.below,
@@ -919,7 +919,7 @@ pub(super) fn maps_asked(step: &Step, known: &Known, library: &Library) -> MapsA
     let defined = known.citing_step(step);
     for r in &step.just.refs {
         if let Some(stated) = scope.get(r) {
-            written.extend(known.says_written(stated).into_iter().map(|s| s.written));
+            written.extend(known.says(stated).into_iter().map(|s| s.written));
         }
     }
     // A name the step cites a define of is the map it names, g(x) with

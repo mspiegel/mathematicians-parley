@@ -1170,7 +1170,9 @@ pub(super) fn fact_at_through(
     known: &Known,
     library: &Library,
 ) -> Option<FirstAt> {
-    let states = |said: &Node| states_through(said, fact, unfolds, library);
+    let states = |said: &Node, place: &Unfolds| {
+        states_through(said, fact, Some(unfolds.unwrap_or(place)), library)
+    };
     line_at(step, refs, item, &states, known, library)
 }
 
@@ -1199,10 +1201,14 @@ pub(super) fn witnessed_at(
     // The line first, then the step's facts, among which the search finds
     // the witness in its domain (`supply::witnessed_in`); the line states it
     // where the search takes the line.
-    let states = |said: &Node| {
+    let states = |said: &Node, place: &Unfolds| {
         let mut with: Vec<Node> = vec![said.clone()];
         with.extend(facts.iter().cloned());
-        citing::supplier(fact, &with, &none, &open, &Cite::plain(library), &sites)
+        let cite = Cite {
+            library,
+            unfolds: Some(place),
+        };
+        citing::supplier(fact, &with, &none, &open, &cite, &sites)
             .is_some_and(|took| ptr::eq(took, &with[0]))
     };
     line_at(step, refs, item, &states, known, library)
@@ -1214,7 +1220,7 @@ pub(super) fn line_at(
     step: &Step,
     refs: &[String],
     item: Option<&str>,
-    states: &dyn Fn(&Node) -> bool,
+    states: &dyn Fn(&Node, &Unfolds) -> bool,
     known: &Known,
     library: &Library,
 ) -> Option<FirstAt> {
@@ -1238,7 +1244,8 @@ pub(in crate::checker) fn fact_in_requires(
     library: &Library,
 ) -> Option<FirstAt> {
     let defined = known.citing_item(refs, None);
-    let states = |said: &Node| states_through(said, fact, None, library);
+    let states =
+        |said: &Node, place: &Unfolds| states_through(said, fact, Some(place), library);
     let stated = super::super::library::Stated::Written(req.fact.clone());
     let label = requires_label(req.line);
     place_on(&label, &stated, &states, &defined, known, library)
@@ -1252,7 +1259,7 @@ pub(super) fn requires_at(
     step: &Step,
     below: Option<usize>,
     defined: &Definitions,
-    states: &dyn Fn(&Node) -> bool,
+    states: &dyn Fn(&Node, &Unfolds) -> bool,
     known: &Known,
     library: &Library,
 ) -> Option<FirstAt> {
@@ -1277,13 +1284,16 @@ pub(super) fn requires_at(
 fn place_on(
     line: &str,
     stated: &super::super::library::Stated,
-    states: &dyn Fn(&Node) -> bool,
+    states: &dyn Fn(&Node, &Unfolds) -> bool,
     defined: &Definitions,
     known: &Known,
     library: &Library,
 ) -> Option<FirstAt> {
-    let says = known.says(stated, defined);
+    let says = known.says(stated);
     let own = known.sentence_count(stated);
+    let unfolds = Unfolds {
+        defines: defined.clone(),
+    };
     let sentences = says.iter().filter_map(|s| match s.from {
         SaidFrom::Sentence(k) => Some((k, s)),
         _ => None,
@@ -1295,13 +1305,13 @@ fn place_on(
         .map(|(k, s)| (own + k, s));
     let said: Vec<(usize, &super::super::library::Said)> =
         sentences.chain(at).collect();
-    line_states(states, line, &said, library)
+    line_states(states, &unfolds, line, &said, library)
         .or_else(|| {
             // The equation between two terms of a chain the line writes,
             // x² = 0 of x² = y = 0 (`FirstAt::pair`).
             says.iter()
                 .filter(|s| matches!(s.from, SaidFrom::Pair { .. }))
-                .find(|s| states(&s.cited))
+                .find(|s| states(&s.standard, &unfolds))
                 .and_then(|s| placed(line, s, &says, own))
         })
         .or_else(|| {
@@ -1309,7 +1319,7 @@ fn place_on(
             // the fact.
             says.iter()
                 .filter(|s| s.implied.is_some())
-                .find(|s| states(&s.cited))
+                .find(|s| states(&s.standard, &unfolds))
                 .and_then(|s| placed(line, s, &says, own))
         })
 }
@@ -1473,13 +1483,13 @@ fn narrowed_at(
     let ctx = &library.ctx;
     let asked = standard(fact, ctx);
     let scope = known.scope(step);
-    let defined = known.citing_item(req.lines(), None);
+    let unfolds = known.unfolds_citing(req.lines());
     req.lines().iter().find_map(|r| {
         let stated = scope.get(r)?;
-        let says = known.says(stated, &defined);
+        let says = known.says(stated);
         let own = known.sentence_count(stated);
         says.iter().find_map(|s| {
-            let narrowed = narrowed_of(&asked, &s.cited, ctx)?;
+            let narrowed = narrowed_of(&asked, &s.standard, ctx)?;
             // The asked "for all" over the line's set is the line's.
             let [letter, _, body] = asked.children.as_slice() else {
                 return None;
@@ -1489,9 +1499,7 @@ fn narrowed_at(
                 narrowed.from.clone(),
                 body.clone(),
             ]);
-            if !known.alike(&widened, &s.cited) {
-                return None;
-            }
+            known.alike_through(&widened, &s.standard, Some(&unfolds))?;
             let at = placed(r, s, &says, own)?;
             Some(Restated::Narrowed { at, narrowed })
         })
@@ -1536,27 +1544,34 @@ fn part_under_claim(
         return None;
     };
     let scope = known.scope(step);
-    let defined = known.citing_item(refs, None);
+    let unfolds = known.unfolds_citing(refs);
     refs.iter().find_map(|r| {
         let stated = scope.get(r)?;
-        let says = known.says(stated, &defined);
+        let says = known.says(stated);
         let own = known.sentence_count(stated);
         says.iter()
             .filter(|s| matches!(s.from, SaidFrom::Sentence(_)))
             .find_map(|s| {
                 let (FOR_ALL, [bound, over, body]) =
-                    (s.cited.notation(), s.cited.children.as_slice())
+                    (s.standard.notation(), s.standard.children.as_slice())
                 else {
                     return None;
                 };
-                if !states(over, &standard(set, &library.ctx), library) {
+                if !states_through(
+                    over,
+                    &standard(set, &library.ctx),
+                    Some(&unfolds),
+                    library,
+                ) {
                     return None;
                 }
                 let put = Binding::from([(bound.text, letter.clone())]);
                 let body = substitute_apart(body, &put, &library.ctx);
                 let parts = citing::conjuncts(&body, library);
                 let fact = standard(fact, &library.ctx);
-                let part = parts.iter().position(|p| states(p, &fact, library))?;
+                let part = parts
+                    .iter()
+                    .position(|p| states_through(p, &fact, Some(&unfolds), library))?;
                 let at = placed(r, s, &says, own)?;
                 Some((
                     at,
@@ -1572,7 +1587,7 @@ fn part_under_claim(
 /// Where `said`, a restatement, stands among the lines `refs` names
 /// (`fact_at`), and how the line as written met it (`Known::alike_how`).
 /// The fact is read in the standard order, as the lines it is sought among
-/// are (`states`): `k ≥ 1` as `1 ≤ k`.
+/// are (`states_through`): `k ≥ 1` as `1 ≤ k`.
 pub(super) fn restated_at(
     step: &Step,
     refs: &[String],
@@ -1641,13 +1656,9 @@ pub(super) fn said_once_at(
     fact_at_through(step, &lines, item, fact, unfolds, known, library)
 }
 
-/// Whether `said`, read in the standard order, states `fact`.
-pub(super) fn states(said: &Node, fact: &Node, library: &Library) -> bool {
-    states_through(said, fact, None, library)
-}
-
-/// `states`, with a define of `unfolds` read out where the two differ and
-/// one asks for what it names (`matching::Reading`).
+/// Whether `said`, read in the standard order, states `fact`, a define of
+/// `unfolds` read out where the two differ and one asks for what it names
+/// (`matching::Reading`).
 pub(super) fn states_through(
     said: &Node,
     fact: &Node,
@@ -1725,7 +1736,8 @@ pub(in crate::checker) fn placed(
 /// accepts, each sentence by its place (`FirstAt::sentence`), with what the
 /// page writes there.
 pub(super) fn line_states(
-    states: &dyn Fn(&Node) -> bool,
+    states: &dyn Fn(&Node, &Unfolds) -> bool,
+    unfolds: &Unfolds,
     line: &str,
     said: &[(usize, &super::super::library::Said)],
     library: &Library,
@@ -1741,11 +1753,14 @@ pub(super) fn line_states(
         pair: None,
     };
     for &(i, s) in said {
-        if states(&s.cited) {
+        if states(&s.standard, unfolds) {
             return Some(at(Some(i), None, s.written.clone()));
         }
         // Counted as written.
-        if let Some(j) = conjuncts(&s.cited, library).iter().position(states) {
+        if let Some(j) = conjuncts(&s.standard, library)
+            .iter()
+            .position(|c| states(c, unfolds))
+        {
             let written = conjuncts(&s.written, library)
                 .get(j)
                 .cloned()
@@ -1755,13 +1770,13 @@ pub(super) fn line_states(
     }
     let whole = conjoined(
         library.env.g,
-        said.iter().map(|(_, s)| s.cited.clone()).collect(),
+        said.iter().map(|(_, s)| s.standard.clone()).collect(),
     )?;
     let written = conjoined(
         library.env.g,
         said.iter().map(|(_, s)| s.written.clone()).collect(),
     )?;
-    states(&whole).then(|| at(None, None, written))
+    states(&whole, unfolds).then(|| at(None, None, written))
 }
 
 /// Each function-type `let` line of the item, `f : X → Y`, and what a
@@ -2217,7 +2232,7 @@ pub(super) fn cited_line_facts(step: &Step, known: &Known) -> Vec<Node> {
         .chain(step.requires.iter().flat_map(|r| r.refs()));
     for r in refs {
         if let Some(stated) = scope.get(r) {
-            out.extend(known.writes(stated, &known.citing_step(step)));
+            out.extend(known.writes(stated));
         }
     }
     out

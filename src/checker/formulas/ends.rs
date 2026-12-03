@@ -810,7 +810,8 @@ fn cases_read(owner: &Step, thm: &Theorem, known: &Known) -> CasesRead {
     }
     // The line as a whole (`SYNTAX.md`, `cases`): its one sentence, or
     // that sentence read at a block's letter, or its sentences joined.
-    let says = known.says(said, &known.citing_step(owner));
+    let unfolds = known.unfolds_step(owner);
+    let says = known.says(said);
     let sentences = says
         .iter()
         .filter(|s| matches!(s.from, SaidFrom::Sentence(_)))
@@ -822,19 +823,12 @@ fn cases_read(owner: &Step, thm: &Theorem, known: &Known) -> CasesRead {
         _ => false,
     });
     for s in whole {
-        let met = match known.alike_how(&want, &s.written) {
-            Some(meeting) => Some((meeting, false)),
-            None => known.alike_how(&want, &s.cited).map(|m| (m, true)),
-        };
-        let Some((meeting, read_out)) = met else {
+        let Some(meeting) = known.alike_through(&want, &s.written, Some(&unfolds))
+        else {
             continue;
         };
         if let Some(at) = super::super::citations::placed(cited, s, &says, own) {
-            return CasesRead::Found(Box::new(CasesSplit {
-                at,
-                meeting,
-                read_out,
-            }));
+            return CasesRead::Found(Box::new(CasesSplit { at, meeting }));
         }
     }
     CasesRead::Refused {

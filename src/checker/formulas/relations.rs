@@ -1038,7 +1038,7 @@ pub(super) fn line_relations(step: &Step, r: &str, known: &Known) -> Vec<Related
         return Vec::new();
     };
     let mut out: Vec<Related> = Vec::new();
-    for said in known.says_written(&stated) {
+    for said in known.says(&stated) {
         let Some(mut related) = Related::of(&said.written) else {
             continue;
         };
@@ -1198,11 +1198,7 @@ pub(super) fn cited_says(step: &Step, r: &str, known: &Known) -> Vec<Node> {
     let Some(stated) = known.scope(step).get(r).cloned() else {
         return Vec::new();
     };
-    known
-        .says_written(&stated)
-        .into_iter()
-        .map(|s| s.written)
-        .collect()
+    known.says(&stated).into_iter().map(|s| s.written).collect()
 }
 
 /// The lines a step cites, each as one link, in the order cited
@@ -2068,15 +2064,20 @@ pub fn substitute_row_ends(
         let mut first_at = None;
         let mut first_met = None;
         if let Some(stated) = scope.get(&first.cite) {
-            let says = known.says(stated, &known.citing_step(step));
-            if let Some(s) = says.iter().find(|s| known.alike(&s.cited, &start)) {
+            let unfolds = known.unfolds_step(step);
+            let says = known.says(stated);
+            if let Some(s) = says.iter().find(|s| {
+                known
+                    .alike_through(&s.standard, &start, Some(&unfolds))
+                    .is_some()
+            }) {
                 first_at = super::super::citations::placed(
                     &first.cite,
                     s,
                     &says,
                     known.sentence_count(stated),
                 );
-                first_met = known.alike_how(&s.cited, &start);
+                first_met = known.alike_through(&s.standard, &start, Some(&unfolds));
             }
         }
         let other = said_otherwise(&ends, known.env, &known.sorts);
@@ -2139,7 +2140,11 @@ pub fn check_substitute_rows(report: &mut Report, thm: &Theorem, known: &Known) 
         };
         if let Some(written) = read(&first.formula) {
             let said = known.lines_say(step, &[first.cite.as_str()]);
-            if !said.iter().any(|s| known.alike(s, &written)) {
+            let unfolds = known.unfolds_step(step);
+            if !said
+                .iter()
+                .any(|s| known.alike_through(s, &written, Some(&unfolds)).is_some())
+            {
                 report.say(
                     &thm.path,
                     first.line,

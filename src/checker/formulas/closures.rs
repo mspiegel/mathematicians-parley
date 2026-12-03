@@ -9,7 +9,7 @@ use crate::checker::record::{DefineSide, Facing, PassedCondition, TakenCase};
 use crate::citing::ReadAtMember;
 use crate::corpus::proof;
 use crate::matching;
-use crate::matching::{Defined, Definitions, Tree};
+use crate::matching::{Defined, Definitions, Reading, Tree};
 use crate::methods::pairs::Coordinate;
 use crate::methods::surds::Verdict as Surd;
 use crate::methods::{field, pairs};
@@ -1080,10 +1080,14 @@ pub fn link_places(thm: &Theorem, library: &Library, known: &Known) -> LinkPlace
             });
             if let Some(at) = placed {
                 // How the line as written met the link as written, where not
-                // as written: a define the step cites is read into neither.
+                // as written: a define the step cites read out where the two
+                // differ (`Meeting::unfolded`).
+                let unfolds = known.unfolds_step(step);
                 if let Some(met) = link
                     .claim(known)
-                    .and_then(|claim| known.alike_how(&claim, &at.written))
+                    .and_then(|claim| {
+                        known.alike_through(&claim, &at.written, Some(&unfolds))
+                    })
                     .filter(|m| !m.as_written())
                 {
                     out.meetings.insert(link.line.line, met);
@@ -1094,9 +1098,9 @@ pub fn link_places(thm: &Theorem, library: &Library, known: &Known) -> LinkPlace
                 out.facings.insert(
                     link.line.line,
                     super::super::citations::facing_of(
-                        &reading.says[k].cited,
+                        &reading.says[k].standard,
                         &reading.said,
-                        None,
+                        Some(&known.unfolds_step(step)),
                         known,
                     ),
                 );
@@ -1117,9 +1121,10 @@ pub struct LinkPlaces {
 }
 
 /// A calculation link read against the line it cites: what the line says
-/// (`Known::says`), the link as a citation of the step compares it, and
-/// which of the line's facts it is, the first alike (`alike_top`); None
-/// where the line is not in scope or the link does not read.
+/// (`Known::says`), the link as written in the standard order, and which
+/// of the line's facts it is, the first alike, the step's cited defines
+/// read out where the two differ (`alike_top`); None where the line is not
+/// in scope or the link does not read.
 pub(super) struct LinkReading {
     pub(super) says: Vec<super::super::library::Said>,
     pub(super) said: Node,
@@ -1137,12 +1142,13 @@ pub(super) fn link_reading(
     let scope = known.scope(step);
     let stated = scope.get(&link.line.cite)?;
     let claim = link.claim(known)?;
-    let defined = known.citing_step(step);
-    let said = known.as_cited(&claim, &defined);
-    let says = known.says(stated, &defined);
+    let unfolds = known.unfolds_step(step);
+    let said = standard(&claim, &library.ctx);
+    let says = known.says(stated);
+    let reading = Reading::with(&library.ctx, &unfolds);
     let at = says
         .iter()
-        .position(|s| alike_top(&said, &s.cited, &library.ctx));
+        .position(|s| alike_top(&said, &s.standard, reading));
     Some(LinkReading { says, said, at })
 }
 
@@ -1189,7 +1195,8 @@ pub fn check_chain_links(
                 continue;
             };
             let said = reading.said;
-            let lines: Vec<Node> = reading.says.into_iter().map(|s| s.cited).collect();
+            let lines: Vec<Node> =
+                reading.says.into_iter().map(|s| s.standard).collect();
             if reading.at.is_none() {
                 report.say(
                     &thm.path,
@@ -2089,11 +2096,15 @@ struct FactMet {
 /// `fact_placed`, with the line's part as the page writes it.
 fn fact_met(step: &Step, fact: &Node, known: &Known) -> Option<FactMet> {
     let scope = known.scope(step);
-    let defined = known.citing_step(step);
+    let unfolds = known.unfolds_step(step);
     step.just.refs.iter().find_map(|r| {
         let stated = scope.get(r)?;
-        let says = known.says(stated, &defined);
-        let s = says.iter().find(|s| known.alike(&s.cited, fact))?;
+        let says = known.says(stated);
+        let s = says.iter().find(|s| {
+            known
+                .alike_through(&s.standard, fact, Some(&unfolds))
+                .is_some()
+        })?;
         let at =
             super::super::citations::placed(r, s, &says, known.sentence_count(stated))?;
         Some(FactMet {

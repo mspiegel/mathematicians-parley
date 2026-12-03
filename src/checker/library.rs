@@ -63,9 +63,10 @@ pub type Statements = IndexMap<String, Stated>;
 /// One thing a cited line says (`Known::says`).
 #[derive(Clone, Debug)]
 pub struct Said {
-    /// As the checks compare it: with the defines the citation names written
-    /// out, in the standard order.
-    pub cited: Node,
+    /// As the page writes it, in the standard order the checks compare in;
+    /// a comparison reads a define the citation names out where the two
+    /// trees differ (`Known::alike_through`).
+    pub standard: Node,
     /// As the page writes it; a fact the line says without writing it is
     /// spelt as its rule spells it.
     pub written: Node,
@@ -586,12 +587,6 @@ impl<'a> Known<'a> {
             .map(|n| standard(&n, self.ctx))
     }
 
-    /// Everything a cited line says (`says`), each as the page writes it,
-    /// in the standard order.
-    pub fn says_written(&self, stated: &Stated) -> Vec<Said> {
-        self.says(stated, &Definitions::new())
-    }
-
     /// A sentence read with what `defined` writes out (`citing`), in the
     /// standard order two trees are compared in (`matching::standard`);
     /// None where it does not read.
@@ -671,10 +666,10 @@ impl<'a> Known<'a> {
     /// of a sentence joined by "and"; every equation of a chain; a "for all"
     /// read at the letter of a block around the step; and what a membership
     /// implies, a range's bounds and a function's wider types among it.
-    /// Each is given as written and as `defined` writes it out, with where
-    /// in the line it comes from. A sentence that does not read is left
-    /// out, as `check_formulas` reports it.
-    pub fn says(&self, stated: &Stated, defined: &Definitions) -> Vec<Said> {
+    /// Each is given as written, and so in the standard order, with where in
+    /// the line it comes from. A sentence that does not read is left out, as
+    /// `check_formulas` reports it.
+    pub fn says(&self, stated: &Stated) -> Vec<Said> {
         let sentences: Vec<Option<Node>> = self.said_parts(stated);
         let mut written: Vec<Saying> = Vec::new();
         let read: Vec<&Node> = sentences.iter().flatten().collect();
@@ -725,12 +720,12 @@ impl<'a> Known<'a> {
         }
         let mut out: Vec<Said> = Vec::new();
         for saying in written {
-            let cited = self.as_cited(&saying.node, defined);
-            if out.iter().any(|s| self.alike(&s.cited, &cited)) {
+            let standard = standard(&saying.node, self.ctx);
+            if out.iter().any(|s| self.alike(&s.standard, &standard)) {
                 continue;
             }
             out.push(Said {
-                cited,
+                standard,
                 written: saying.node,
                 from: saying.from,
                 implied: saying.implied,
@@ -818,8 +813,8 @@ impl<'a> Known<'a> {
     /// neighbouring terms among them; and a "for all" of it read at a
     /// block's letter, which is the line as the block reads it. Neither what
     /// it implies nor a chain's other equations.
-    pub fn writes(&self, stated: &Stated, defined: &Definitions) -> Vec<Node> {
-        self.says(stated, defined)
+    pub fn writes(&self, stated: &Stated) -> Vec<Node> {
+        self.says(stated)
             .into_iter()
             .filter(|s| {
                 !matches!(
@@ -835,12 +830,8 @@ impl<'a> Known<'a> {
     /// its members, as the page has it: what an item's search may be handed
     /// by the line beyond what the search reads of it itself, a function's
     /// type or a term at every point (`citations::does_other_work`).
-    pub fn writes_with_members(
-        &self,
-        stated: &Stated,
-        defined: &Definitions,
-    ) -> Vec<Node> {
-        self.says(stated, defined)
+    pub fn writes_with_members(&self, stated: &Stated) -> Vec<Node> {
+        self.says(stated)
             .into_iter()
             .filter(|s| !matches!(s.from, SaidFrom::Pair { .. } | SaidFrom::Implied(_)))
             .map(|s| s.written)
@@ -860,10 +851,10 @@ impl<'a> Known<'a> {
     /// (`METHODS.md`), so a fact the line only implies is left out here and
     /// is not counted as a line the step adds.
     pub fn supplied(&self, stated: &Stated, defined: &Definitions) -> Vec<Node> {
-        self.says(stated, defined)
+        self.says(stated)
             .into_iter()
             .filter(|s| !matches!(s.from, SaidFrom::Implied(_)))
-            .map(|s| s.cited)
+            .map(|s| self.as_cited(&s.written, defined))
             .collect()
     }
 
@@ -1035,15 +1026,15 @@ impl<'a> Known<'a> {
         self.env.g.print(node)
     }
 
-    /// Everything the lines `refs` name at `step` say (`says`), as the
-    /// checks of `step` compare it.
+    /// Everything the lines `refs` name at `step` say (`says`), as written
+    /// in the standard order; a comparison reads the step's cited defines
+    /// out where it differs (`unfolds_step`).
     pub fn lines_say(&self, step: &Step, refs: &[&str]) -> Vec<Node> {
         let scope = self.scope(step);
-        let defined = self.citing_step(step);
         refs.iter()
             .filter_map(|r| scope.get(*r))
-            .flat_map(|written| self.says(written, &defined))
-            .map(|s| s.cited)
+            .flat_map(|written| self.says(written))
+            .map(|s| s.standard)
             .collect()
     }
 
@@ -1415,7 +1406,7 @@ fn places_by(
 ) -> IndexMap<String, FirstAt> {
     let mut out = IndexMap::new();
     for line in introducing {
-        let says = known.says_written(&line.stated);
+        let says = known.says(&line.stated);
         let own = known.sentence_count(&line.stated);
         for node in known.said_parts(&line.stated).into_iter().flatten() {
             let Some((letter, _)) = introduction(&node) else {
@@ -1426,7 +1417,7 @@ fn places_by(
             let place = line.label.as_deref().and_then(|label| {
                 says.iter()
                     .filter(|s| s.implied.is_none())
-                    .find(|s| known.alike(&s.cited, &node))
+                    .find(|s| known.alike(&s.standard, &node))
                     .and_then(|s| citations::placed(label, s, &says, own))
             });
             match place {
@@ -1512,7 +1503,7 @@ pub fn sums_said_once(known: &Known, step: &Step) -> Vec<Node> {
         .chain(step.requires.iter().flat_map(|r| r.refs()));
     for r in refs {
         if let Some(stated) = scope.get(r) {
-            written.extend(known.writes(stated, &known.citing_step(step)));
+            written.extend(known.writes(stated));
         }
     }
     // A sum under a binder of the line, Σ(k = 1 to m) for all m, speaks of

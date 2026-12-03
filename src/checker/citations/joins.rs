@@ -508,7 +508,7 @@ pub fn check_joins(
             let Some(stated) = scope.get(r).filter(|s| known.reads(s)) else {
                 continue;
             };
-            cited.push((r, known.writes(stated, &known.citing_step(step))));
+            cited.push((r, known.writes(stated)));
         }
         if cited.len() != step.just.refs.len() {
             continue;

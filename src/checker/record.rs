@@ -1245,11 +1245,9 @@ pub struct CasesSplit {
     /// together, or its sentence read at a block's letter.
     pub at: FirstAt,
     /// How the cases' assumptions joined by "or", the first tree, meet it
-    /// (`Known::alike_how`): an equation or an order either way round.
+    /// (`Known::alike_through`): an equation or an order either way round,
+    /// a define the step cites read out where the two differ.
     pub meeting: Meeting,
-    /// Whether they meet the line only with the defines it cites written
-    /// out (`Said::cited`), and not as the page writes it.
-    pub read_out: bool,
 }
 
 /// Of a step and the line it contradicts, the one that says the other

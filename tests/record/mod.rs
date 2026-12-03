@@ -432,9 +432,6 @@ pub fn printed_but(
         if !split.meeting.as_written() {
             write!(said, " met {}", meeting_words(&split.meeting)).unwrap();
         }
-        if split.read_out {
-            said.push_str(" with its defines written out");
-        }
         writeln!(out, "{said}").unwrap();
     }
     requires_named(&out, thm)

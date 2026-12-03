@@ -700,7 +700,7 @@ pub fn check_requires_combined(
                 .refs
                 .iter()
                 .filter_map(|r| scope.get(r))
-                .flat_map(|s| known.writes(s, &known.citing_step(step))),
+                .flat_map(|s| known.writes(s)),
         );
         let said: Vec<Option<Node>> = step
             .requires
@@ -1220,7 +1220,7 @@ pub(super) fn inspection_case(
 ) -> Option<super::super::record::Inspection> {
     let claim = known.whole(at.step, at.claim)?;
     let scope = known.scope(at.step);
-    let defined = known.citing_step(at.step);
+    let unfolds = known.unfolds_step(at.step);
     let (cited, from) = inspection_cited(at, known, targets);
     Some(
         match Facts::of(&cited).case(&term_of_node(&claim, targets))? {
@@ -1229,8 +1229,12 @@ pub(super) fn inspection_case(
                 // fact is placed (`citations::placed`).
                 let (r, said) = from.get(fact)?;
                 let stated = scope.get(*r)?;
-                let says = known.says(stated, &defined);
-                let s = says.iter().find(|s| known.alike(&s.cited, said))?;
+                let says = known.says(stated);
+                let s = says.iter().find(|s| {
+                    known
+                        .alike_through(&s.standard, said, Some(&unfolds))
+                        .is_some()
+                })?;
                 Inspection::OneOf {
                     at: super::super::citations::placed(
                         r,

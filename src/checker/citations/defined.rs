@@ -276,7 +276,7 @@ fn taken_from_placed(
         .find_map(|(label, stated)| {
             // Placed by where in the line it is said (`placed`), as every
             // line a step cites is.
-            let says = known.says_written(stated);
+            let says = known.says(stated);
             let own = known.sentence_count(stated);
             says.iter()
                 .find(|said| {
@@ -1630,7 +1630,12 @@ pub fn recursion_steps(
                 };
                 let refs: Vec<&str> =
                     step.just.refs.iter().map(String::as_str).collect();
-                let cited = known.lines_say(step, &refs);
+                let defined = known.citing_step(step);
+                let cited: Vec<Node> = known
+                    .lines_say(step, &refs)
+                    .iter()
+                    .map(|n| known.as_cited(n, &defined))
+                    .collect();
                 let Some(ask) = asked.asked() else {
                     continue;
                 };
@@ -1845,7 +1850,7 @@ pub(super) fn introduced_placed(
     known: &Known,
 ) -> Option<FirstAt> {
     let scope = known.scope(step);
-    let defined = known.citing_step(step);
+    let unfolds = known.unfolds_step(step);
     let lets = thm
         .hypotheses
         .iter()
@@ -1860,11 +1865,12 @@ pub(super) fn introduced_placed(
         );
     lets.into_iter().find_map(|r| {
         let stated = scope.get(r.as_str())?;
-        let says = known.says(stated, &defined);
-        let s = says
-            .iter()
-            .filter(|s| !range_system_implied(s))
-            .find(|s| known.alike(&s.cited, fact))?;
+        let says = known.says(stated);
+        let s = says.iter().filter(|s| !range_system_implied(s)).find(|s| {
+            known
+                .alike_through(&s.standard, fact, Some(&unfolds))
+                .is_some()
+        })?;
         placed(&r, s, &says, known.sentence_count(stated))
     })
 }

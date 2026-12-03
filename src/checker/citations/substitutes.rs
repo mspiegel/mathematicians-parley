@@ -104,9 +104,8 @@ pub(super) fn substitution_reading(
         .as_deref()
         .filter(|s| !is_define(s))
         .and_then(|s| scope.get(s).filter(|st| known.reads(st)).map(|st| (s, st)));
-    let source_says: Vec<super::super::library::Said> = from_line
-        .map(|(_, st)| known.says_written(st))
-        .unwrap_or_default();
+    let source_says: Vec<super::super::library::Said> =
+        from_line.map(|(_, st)| known.says(st)).unwrap_or_default();
     let place_of = |s: &super::super::library::Said| {
         from_line.and_then(|(line, st)| {
             placed(line, s, &source_says, known.sentence_count(st))
@@ -209,7 +208,7 @@ pub(super) fn substitution_reading(
             // of a range, and a part of a set said as `X ⊆ A` or as `X ∈ 𝒫A`
             // either way, as a reader puts X = ∅ into `let X ⊆ A` to make
             // X ⊆ ∅.
-            let says = known.says_written(stated);
+            let says = known.says(stated);
             let own = known.sentence_count(stated);
             let starts = || -> Vec<PutInto> {
                 says.iter()
@@ -467,7 +466,7 @@ pub fn sentence_substitutions(
         let Some(stated) = scope.get(&at.line) else {
             continue;
         };
-        let says = known.says_written(stated);
+        let says = known.says(stated);
         let mut sentences: Vec<(usize, Node)> = says
             .iter()
             .filter_map(|said| match said.from {
@@ -818,13 +817,20 @@ fn line_existence(
     if !known.reads(&stated) {
         return None;
     }
-    // Each thing the line says is taken for a "there is" as the defines the
-    // step cites read it, and kept as the page writes it.
-    let defined = known.citing_step(step);
-    let said = known.says(&stated, &defined);
+    // Each thing the line says is a "there is" as written, or as a define
+    // the step cites at its head reads it, and is kept as the page writes
+    // it.
+    let cited = known.unfolds_step(step);
+    let reading = matching::Reading::with(&library.ctx, &cited);
+    let is_existence = |n: &Node| library.ctx.existences.contains(&n.notation());
+    let said = known.says(&stated);
     let existences: Vec<&Node> = said
         .iter()
-        .filter(|s| library.ctx.existences.contains(&s.cited.notation()))
+        .filter(|s| {
+            is_existence(&s.standard)
+                || matching::head_read_out(&s.standard, reading)
+                    .is_some_and(|r| is_existence(&r))
+        })
         .map(|s| &s.written)
         .collect();
     let sentences: Vec<&Node> = said
