@@ -26,8 +26,8 @@ pub(super) struct Suppliers<'a> {
     /// requires lines it reads are those above it; None of a step's own
     /// citation, which reads them all.
     pub(super) below: Option<usize>,
-    /// The citation's parts with its defines read out, as the lines are
-    /// read here (`Spelt::ReadOut`).
+    /// The citation's parts as written, its defines read out where a fact
+    /// and a line differ (`unfolds`).
     pub(super) parts: Rc<Parts>,
     /// The defines the citation cites: a fact is sought as it is written,
     /// and one of these is read out where it and a line differ
@@ -60,8 +60,8 @@ impl<'a> Suppliers<'a> {
         known: &'a Known<'a>,
         library: &'a Library<'a>,
     ) -> Suppliers<'a> {
-        // The lines read with the defines the citation cites written out:
-        // the step's own, or a requires line's (`unfolded_parts`).
+        // The defines the citation cites: the step's own, or a requires
+        // line's.
         let defined = known.citing_item(refs, item);
         // A citation on a requires line reads that line's parts, the member
         // a claim's "for all" gives among them (`requires_parts`); one on
@@ -69,10 +69,10 @@ impl<'a> Suppliers<'a> {
         let parts = below
             .and_then(|line| step.requires.iter().find(|r| r.line == line))
             .and_then(|req| {
-                requires_parts(step, req, &[], known, library, Spelt::ReadOut)
+                requires_parts(step, req, &[], known, library, Spelt::Written)
             })
             .map(Rc::new)
-            .unwrap_or_else(|| known.read_out_parts(step, library));
+            .unwrap_or_else(|| known.parts(step, library));
         // A requires line said of every member is read at its own member;
         // any other is read where its step is.
         let own = below

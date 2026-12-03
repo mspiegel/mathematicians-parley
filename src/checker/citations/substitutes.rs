@@ -414,11 +414,11 @@ pub fn substitute_cases(
             if !thm.defines.iter().any(|d| d.label == source) {
                 continue;
             }
-            let parts = known.read_out_parts(&at, library);
+            let parts = known.parts(&at, library);
             if let Some(taken) = super::super::formulas::case_of(
                 &at,
                 &recorded.equation,
-                &parts.facts,
+                &parts,
                 &wrappers,
                 library,
                 known,

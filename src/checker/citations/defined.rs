@@ -215,7 +215,10 @@ fn domain_said(
     let [_, domain] = fact.children.as_slice() else {
         return None;
     };
-    let cited = facts.iter().find(|f| known.alike(f, fact));
+    let unfolds = known.unfolds_step(step);
+    let cited = facts
+        .iter()
+        .find(|f| known.alike_through(f, fact, Some(&unfolds)).is_some());
     cited
         .and_then(|f| super::super::formulas::fact_placed(step, f, known))
         .map(|line| {
@@ -893,7 +896,7 @@ impl<'a> DomainPlacing<'a> {
         library: &'a Library<'a>,
     ) -> Option<DomainPlacing<'a>> {
         let claim = known.whole_as_written(&reason.claim)?;
-        let parts = known.read_out_parts(reason, library);
+        let parts = known.parts(reason, library);
         let mut letters = super::super::library::introduced(known, step);
         // A claim said of every member of a number system introduces its
         // letter there, k of "for all k ∈ ℕ₀, F(k + 2) = …".
@@ -1618,7 +1621,7 @@ pub fn recursion_steps(
                 let Some(claim) = known.whole_as_written(&step.claim) else {
                     continue;
                 };
-                let parts = known.read_out_parts(step, library);
+                let parts = known.parts(step, library);
                 let asked = Applied {
                     label: label.clone(),
                     arg: at.index.clone(),
@@ -1630,12 +1633,7 @@ pub fn recursion_steps(
                 };
                 let refs: Vec<&str> =
                     step.just.refs.iter().map(String::as_str).collect();
-                let defined = known.citing_step(step);
-                let cited: Vec<Node> = known
-                    .lines_say(step, &refs)
-                    .iter()
-                    .map(|n| known.as_cited(n, &defined))
-                    .collect();
+                let cited = known.lines_say(step, &refs);
                 let Some(ask) = asked.asked() else {
                     continue;
                 };

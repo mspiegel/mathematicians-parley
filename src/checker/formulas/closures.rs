@@ -1336,10 +1336,11 @@ pub(super) struct Passed {
 /// (`Known::alike`): `0 = b(k)` says the condition `b(k) = 0` holds.
 pub(super) fn case_taken(
     node: &Node,
-    facts: &[Node],
+    parts: &Parts,
     wrappers: &FxIndexSet<NotationId>,
     known: &Known,
 ) -> Case {
+    let facts = &parts.facts;
     let mut node = node.clone();
     let mut passed = Vec::new();
     while node.notation() == BY_CASES && node.children.len() == 3 {
@@ -1348,7 +1349,7 @@ pub(super) fn case_taken(
             node.children[1].clone(),
             node.children[2].clone(),
         );
-        if let Some(f) = facts.iter().find(|f| known.alike(f, &condition)) {
+        if let Some(f) = facts.iter().find(|f| known.alike_in(f, &condition, parts)) {
             passed.push(Passed {
                 holds: true,
                 fact: f.clone(),
@@ -1359,7 +1360,7 @@ pub(super) fn case_taken(
         if let Some(f) = facts.iter().find(|f| {
             wrappers.contains(&f.notation())
                 && !f.children.is_empty()
-                && known.alike(&f.children[0], &condition)
+                && known.alike_in(&f.children[0], &condition, parts)
         }) {
             passed.push(Passed {
                 holds: false,
@@ -1399,23 +1400,31 @@ pub(super) enum Given {
 pub(super) fn value_given(
     left: &Node,
     right: &Node,
-    facts: &[Node],
+    parts: &Parts,
     wrappers: &FxIndexSet<NotationId>,
     known: &Known,
 ) -> Given {
-    // Written out, the two sides one term: the claim is the define's
-    // value as the define writes it, whatever case holds, as
-    // `e(n) = s(D(f(n), n))` is where s is by cases.
-    if known.alike(left, right) {
+    // The two sides one term, each define the step cites read out where
+    // they differ: the claim is the define's value as the define writes
+    // it, whatever case holds, as `e(n) = s(D(f(n), n))` is where s is by
+    // cases.
+    if known.alike_in(left, right, parts) {
         return Given::AsWritten;
     }
+    let reading = parts
+        .unfolds
+        .as_deref()
+        .map(|u| matching::Reading::with(known.ctx, u));
     let mut why: Option<&'static str> = None;
     for (one, other, turned) in [(left, right, false), (right, left, true)] {
-        match case_taken(one, facts, wrappers, known) {
+        // The define at the side's head read out once, its cases among it.
+        let read = reading.and_then(|r| matching::head_read_out(one, r));
+        match case_taken(read.as_ref().unwrap_or(one), parts, wrappers, known) {
             Case::Unsaid(reason) => why = why.or(Some(reason)),
             Case::Value { value, passed } => {
-                if known.alike(&value, other) {
-                    let meeting = known.alike_how(&value, other);
+                let meeting =
+                    known.alike_through(&value, other, parts.unfolds.as_deref());
+                if meeting.is_some() {
                     return Given::Taken {
                         passed,
                         turned,
@@ -1437,14 +1446,14 @@ pub(super) fn value_given(
 /// since the rule holds only at a step the index takes.
 pub(super) fn recursion_equation(
     claims: &[Node],
-    facts: &[Node],
+    parts: &Parts,
     said: &Recursion,
     line: usize,
     known: &Known,
     wrappers: &FxIndexSet<NotationId>,
     equals: &FxIndexSet<NotationId>,
 ) -> Option<String> {
-    recursion_taken(claims, facts, said, line, known, wrappers, equals).err()
+    recursion_taken(claims, parts, said, line, known, wrappers, equals).err()
 }
 
 /// The case of a define by recursion a step's claim takes, as
@@ -1476,7 +1485,7 @@ pub(in crate::checker) struct IndexFact {
 /// `recursion_equation`, with the case the claim takes where it is right.
 pub(super) fn recursion_taken(
     claims: &[Node],
-    facts: &[Node],
+    parts: &Parts,
     said: &Recursion,
     line: usize,
     known: &Known,
@@ -1522,10 +1531,10 @@ pub(super) fn recursion_taken(
         let index_in = match &index {
             None => None,
             Some(index) => {
-                let said_in = facts.iter().find(|f| {
+                let said_in = parts.facts.iter().find(|f| {
                     f.notation() == MEMBERSHIP
                         && f.children.len() == 2
-                        && known.alike(&f.children[0], index)
+                        && known.alike_in(&f.children[0], index, parts)
                         && f.children[1].text == said.domain
                 });
                 let Some(fact) = said_in else {
@@ -1541,17 +1550,19 @@ pub(super) fn recursion_taken(
                 })
             }
         };
-        match case_taken(&term, facts, wrappers, known) {
+        match case_taken(&term, parts, wrappers, known) {
             Case::Unsaid(reason) => {
                 why = Some(reason.to_string());
                 continue;
             }
             Case::Value { value: got, passed } => {
-                if known.alike(&got, other) {
+                let meeting =
+                    known.alike_through(&got, other, parts.unfolds.as_deref());
+                if meeting.is_some() {
                     return Ok(RecursionTaken {
                         passed,
                         turned,
-                        meeting: known.alike_how(&got, other),
+                        meeting,
                         name: name.to_string(),
                         arg: one.children[1].clone(),
                         index: index_in,
@@ -1688,10 +1699,10 @@ pub fn check_define_citation(
         let label = just.defined.clone().unwrap_or_default();
         let say = format!("step {} cites {label}", step.number);
         if let Some((recursion, line)) = recursion_cited(thm, &label) {
-            let parts = known.read_out_parts(step, library);
+            let parts = known.parts(step, library);
             if let Some(why) = recursion_equation(
                 &parts.claims,
-                &parts.facts,
+                &parts,
                 &recursion,
                 line,
                 known,
@@ -1710,7 +1721,7 @@ pub fn check_define_citation(
             );
             continue;
         };
-        let parts = known.read_out_parts(step, library);
+        let parts = known.parts(step, library);
         let written: Result<Vec<Node>, _> = step
             .claim
             .sentences()
@@ -1768,9 +1779,7 @@ pub fn check_define_citation(
         }
         let (left, right) =
             (&parts.claims[0].children[0], &parts.claims[0].children[1]);
-        if let Given::Not(why) =
-            value_given(left, right, &parts.facts, &wrappers, known)
-        {
+        if let Given::Not(why) = value_given(left, right, &parts, &wrappers, known) {
             let tail = why.map(|w| format!(": {w}")).unwrap_or_default();
             report.say(
                 &thm.path,
@@ -1797,7 +1806,7 @@ pub fn define_cases(
     let mut out = IndexMap::new();
     for step in thm.steps.iter().filter(|s| s.just.head == Head::Define) {
         let label = step.just.defined.as_deref().unwrap_or_default();
-        let parts = known.read_out_parts(step, library);
+        let parts = known.parts(step, library);
         if recursion_cited(thm, label).is_some() {
             // A recursion's rule by cases, in the case the lines say.
             let Some(taken) = recursions.get(&step.just.line) else {
@@ -1818,9 +1827,7 @@ pub fn define_cases(
         let [claim] = parts.claims.as_slice() else {
             continue;
         };
-        if let Some(taken) =
-            case_of(step, claim, &parts.facts, &wrappers, library, known)
-        {
+        if let Some(taken) = case_of(step, claim, &parts, &wrappers, library, known) {
             out.insert(step.just.line, taken);
         }
     }
@@ -1835,9 +1842,9 @@ pub fn define_cases(
             let Some(claim) = link.claim(known) else {
                 continue;
             };
-            let parts = known.read_out_parts(step, library);
+            let parts = known.parts(step, library);
             if let Some(taken) =
-                case_of(step, &claim, &parts.facts, &wrappers, library, known)
+                case_of(step, &claim, &parts, &wrappers, library, known)
             {
                 out.insert(link.line.line, taken);
             }
@@ -1861,10 +1868,10 @@ pub(in crate::checker) fn recursions_taken(
         let Some((recursion, line)) = recursion_cited(thm, label) else {
             continue;
         };
-        let parts = known.read_out_parts(step, library);
+        let parts = known.parts(step, library);
         if let Ok(taken) = recursion_taken(
             &parts.claims,
-            &parts.facts,
+            &parts,
             &recursion,
             line,
             known,
@@ -1893,7 +1900,7 @@ pub fn define_sides(
     let mut out = IndexMap::new();
     for step in thm.steps.iter().filter(|s| s.just.head == Head::Define) {
         let label = step.just.defined.as_deref().unwrap_or_default();
-        let parts = known.read_out_parts(step, library);
+        let parts = known.parts(step, library);
         // A recursion names each sequence it defines.
         let (names, by_value) = match recursion_cited(thm, label) {
             Some((recursion, _)) => {
@@ -1909,7 +1916,7 @@ pub fn define_sides(
                             match value_given(
                                 &claim.children[0],
                                 &claim.children[1],
-                                &parts.facts,
+                                &parts,
                                 &wrappers,
                                 known,
                             ) {
@@ -2008,7 +2015,7 @@ pub fn define_facings(thm: &Theorem, known: &Known) -> IndexMap<usize, Facing> {
 pub(in crate::checker) fn case_of(
     step: &Step,
     claim: &Node,
-    facts: &[Node],
+    parts: &Parts,
     wrappers: &FxIndexSet<NotationId>,
     library: &Library,
     known: &Known,
@@ -2023,7 +2030,7 @@ pub(in crate::checker) fn case_of(
     } = value_given(
         &claim.children[0],
         &claim.children[1],
-        facts,
+        parts,
         wrappers,
         known,
     )
