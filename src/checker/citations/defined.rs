@@ -369,10 +369,6 @@ pub fn domains_read(
             continue;
         };
         let mut found = Vec::new();
-        // What the reason's citation reads out to meet what it cites,
-        // wherever it stands, the item's side among it (`read_outs`):
-        // each application once, one the claim or a cited line also
-        // gives taken there.
         // Every application in the claim, not only those a step citing
         // the define evaluates: one under a binder the build reads at the
         // binder's letter, f(t) in `∫(0 to 1) f(t) dt = …   D1`, which
@@ -398,14 +394,16 @@ pub fn domains_read(
         if reason.just.line == step.just.line && reason.reason_of.is_none() {
             asking.extend(chain_applications(thm, reason, &used, known));
         }
-        for more in read_outs.get(&reason.just.line).into_iter().flatten() {
-            let again = asking.iter().any(|a| {
-                a.label == more.label && a.arg.by_shape() == more.arg.by_shape()
-            });
-            if !again {
-                asking.push(more.clone());
-            }
-        }
+        // What the reason's citation adds by reading defines out to meet
+        // what it cites, on either side (`read_outs`): an application the
+        // claim or a cited line writes is theirs.
+        asking.extend(
+            read_outs
+                .get(&reason.just.line)
+                .into_iter()
+                .flatten()
+                .cloned(),
+        );
         for asked in asking {
             // An argument the reason places by a binder of its claim is
             // placed by each binder that gives it, j of Σ(j = 1 to k + 1)
@@ -536,15 +534,12 @@ pub fn domains_read(
             let Some(said) = said else {
                 continue;
             };
-            let entry = AppliedDomain {
+            found.push(AppliedDomain {
                 applies: Applies::Define(read.asked.label.clone()),
                 binders: binder_letters(&read.tree, &read.asked.arg, known),
                 arg: read.asked.arg.clone(),
                 said,
-            };
-            if !found.iter().any(|e| same_binder_place(e, &entry)) {
-                found.push(entry);
-            }
+            });
         }
         if !found.is_empty() {
             out.insert(reason.just.line, found);
@@ -719,10 +714,10 @@ pub(in crate::checker) struct RecordedReads<'r> {
     pub(in crate::checker) defines_read: &'r IndexMap<usize, Vec<String>>,
 }
 
-/// Each application of `used` in the values the defines of `read` take
-/// where `claim` applies them, read once at the arguments there
-/// (`matching::Rule::at`), and in the values those take in turn: what
-/// reading them out applies.
+/// Each application of `used` that reading out the defines of `read`
+/// where `claim` applies them adds, at the arguments there
+/// (`matching::Rule::applied_at`), and that reading those out adds in turn.
+/// One the arguments carry in is the claim's.
 fn applied_in_values(
     claim: &Node,
     used: &[Defined],
@@ -732,25 +727,27 @@ fn applied_in_values(
     let mut out = Vec::new();
     // A define is written in terms of those above it, so the readings end;
     // the depth bounds a file that names something after itself.
-    let mut open: Vec<(Node, u8)> = vec![(claim.clone(), 0)];
-    while let Some((node, depth)) = open.pop() {
-        for part in node.walk() {
-            if !matches!(part.notation(), APPLICATION | APPLICATION_TO_TWO) {
-                continue;
-            }
-            let Some((head, values)) = part.children.split_first() else {
-                continue;
-            };
-            let rule = match read.get(head.text.as_str()) {
-                Some(matching::Defined::Rule(rule)) if head.is_name() => rule,
-                _ => continue,
-            };
-            let Some(value) = rule.at(values) else {
-                continue;
-            };
-            out.extend(applied(used, &value, false, known));
+    let mut open: Vec<(Node, u8)> = claim
+        .walk()
+        .into_iter()
+        .filter(|part| matches!(part.notation(), APPLICATION | APPLICATION_TO_TWO))
+        .map(|part| (part.clone(), 0))
+        .collect();
+    while let Some((part, depth)) = open.pop() {
+        let Some((head, values)) = part.children.split_first() else {
+            continue;
+        };
+        let rule = match read.get(head.text.as_str()) {
+            Some(matching::Defined::Rule(rule)) if head.is_name() => rule,
+            _ => continue,
+        };
+        let Some(added) = rule.applied_at(values) else {
+            continue;
+        };
+        for a in added {
+            out.extend(applied(used, &a, true, known));
             if depth < 8 {
-                open.push((value, depth + 1));
+                open.push((a, depth + 1));
             }
         }
     }
@@ -813,22 +810,6 @@ pub fn function_types(thm: &Theorem, known: &Known) -> IndexMap<usize, Vec<Node>
         }
     }
     out
-}
-
-/// Whether two entries place one application by one binder: the same
-/// define at the same argument, by a "for all"'s set or a sum's range of
-/// one shape. A range written before a citation's values and after them
-/// are two places.
-fn same_binder_place(a: &AppliedDomain, b: &AppliedDomain) -> bool {
-    let set = |d: &AppliedDomain| match &d.said {
-        DomainSaid::Member { set } => Some(set.by_shape()),
-        DomainSaid::SumRange { range } => Some(range.by_shape()),
-        _ => None,
-    };
-    a.applies == b.applies
-        && a.arg.by_shape() == b.arg.by_shape()
-        && set(a).is_some()
-        && set(a) == set(b)
 }
 
 /// Each letter of `arg` a binder in `formula` gives, with the set it runs
@@ -1164,7 +1145,7 @@ fn read_out_unplaced(
         let Some(read) = read else {
             continue;
         };
-        let asked = cited_read_outs(read, &functions, known);
+        let asked = cited_readings(read, &functions, known);
         if asked.is_empty() {
             continue;
         }
@@ -1286,14 +1267,20 @@ pub fn read_outs(
         }
     }
     // The proof's end, read out to meet the conclusion as its statement
-    // means it (`proof_end_read`).
+    // means it (`proof_end_read`): the step's claim is the first tree.
     for step in &thm.steps {
         let asked: Vec<Applied> =
             super::super::formulas::proof_end_read(thm, step, known)
                 .into_iter()
                 .flatten()
                 .flat_map(|e| {
-                    read_out_applications(&e.meeting, &e.trees, &functions, known)
+                    read_out_applications(
+                        &e.meeting,
+                        &e.trees,
+                        matching::Tree::First,
+                        &functions,
+                        known,
+                    )
                 })
                 .collect();
         if !asked.is_empty() {
@@ -1321,6 +1308,18 @@ fn cited_read_outs(
 /// `cited_read_outs`, each with its tree, and those at a letter the tree
 /// binds too.
 fn cited_reads(cited: &Cited, functions: &[Defined], known: &Known) -> Vec<ReadIn> {
+    cited_meetings(cited)
+        .flat_map(|(m, t)| {
+            unfolded_applications(m, t, matching::Tree::Second, functions, known)
+        })
+        .collect()
+}
+
+/// Each meeting of a citation with the trees it met: its conclusions', its
+/// supplied hypotheses' and its readings' first parts'.
+fn cited_meetings(
+    cited: &Cited,
+) -> impl Iterator<Item = (&matching::Meeting, &MetTrees)> {
     let concluded = cited.meetings.iter().zip(&cited.met_trees);
     let supplied = cited.supplied.iter().map(|s| (&s.meeting, &s.met_trees));
     let firsts = cited
@@ -1332,8 +1331,43 @@ fn cited_reads(cited: &Cited, functions: &[Defined], known: &Known) -> Vec<ReadI
         .chain(supplied)
         .chain(firsts)
         .filter_map(|(m, t)| m.as_ref().zip(t.as_ref()))
-        .flat_map(|(m, t)| unfolded_applications(m, t, functions, known))
-        .collect()
+}
+
+/// Each application of `functions` a citation's meetings read out, at no
+/// letter its tree binds: wherever it stands, the page's line among them,
+/// since reading it out uses its define's rule, which holds only in the
+/// domain (`check_read_out_domains`).
+fn cited_readings(cited: &Cited, functions: &[Defined], known: &Known) -> Vec<Applied> {
+    let mut out = Vec::new();
+    for (meeting, trees) in cited_meetings(cited) {
+        let (mut item, mut claim) = (trees.item.clone(), trees.claim.clone());
+        for unfold in &meeting.unfolded {
+            let tree = match unfold.tree {
+                matching::Tree::First => &mut item,
+                matching::Tree::Second => &mut claim,
+            };
+            if let Some(node) = matching::node_at(tree, &unfold.at) {
+                let named: Vec<Defined> = functions
+                    .iter()
+                    .filter(|f| f.name == unfold.name)
+                    .cloned()
+                    .collect();
+                let mut bound = BTreeSet::new();
+                letters_bound(tree, known.ctx, &mut bound);
+                out.extend(
+                    applied(&named, node, true, known)
+                        .into_iter()
+                        .filter(|asked| asked.arg.names().is_disjoint(&bound)),
+                );
+            }
+            *tree = matching::put_at_places(
+                tree,
+                slice::from_ref(&unfold.at),
+                &unfold.read,
+            );
+        }
+    }
+    out
 }
 
 /// For each reason, by the line it is on, each application of a define a
@@ -1383,6 +1417,7 @@ pub fn bound_read_outs(
         out.entry(line).or_default().extend(unfolded_applications(
             &inst.meeting,
             &inst.met_trees,
+            matching::Tree::Second,
             &functions,
             known,
         ));
@@ -1396,7 +1431,11 @@ pub fn bound_read_outs(
             out.entry(step.just.line)
                 .or_default()
                 .extend(unfolded_applications(
-                    &e.meeting, &e.trees, &functions, known,
+                    &e.meeting,
+                    &e.trees,
+                    matching::Tree::First,
+                    &functions,
+                    known,
                 ));
             maps.entry(step.just.line)
                 .or_default()
@@ -1526,71 +1565,98 @@ fn unrecursive(functions: &[Defined]) -> Vec<Defined> {
         .collect()
 }
 
-/// The applications `meeting` reads out, each in the tree it stood in as
-/// the unfoldings before it left that tree (`Unfold::at`), with what each
-/// asks of its domain: those at no letter the tree binds.
+/// The applications `meeting` reads out that the page's tree `page` does
+/// not write (`unfolded_applications`), with what each asks of its domain:
+/// those at no letter their tree binds.
 fn read_out_applications(
     meeting: &matching::Meeting,
     trees: &MetTrees,
+    page: matching::Tree,
     functions: &[Defined],
     known: &Known,
 ) -> Vec<Applied> {
-    unfolded_applications(meeting, trees, functions, known)
+    unfolded_applications(meeting, trees, page, functions, known)
         .into_iter()
         .filter(|read| !read.bound)
         .map(|read| read.asked)
         .collect()
 }
 
-/// An application a meeting reads out, with the tree it stood in.
+/// An application a meeting's reading out adds, with the tree it stands in.
 #[derive(Clone)]
 pub struct ReadIn {
     pub asked: Applied,
-    /// The tree, as the unfoldings before it left it.
+    /// The tree, as the unfolding that added it left it.
     pub tree: Node,
     /// The argument holds a letter the tree binds.
     pub bound: bool,
 }
 
 /// `read_out_applications`, each with its tree, and those at a letter the
-/// tree binds too.
+/// tree binds too. `page` is the tree that is the page's own line, whose
+/// applications the line's reading gives (`domains_read`): there, what
+/// each unfolding adds (`Unfold::added`), the applications its define's own
+/// rule makes. In the other tree, the item at the step's values, also each
+/// application read out where the tree as met wrote it.
 fn unfolded_applications(
     meeting: &matching::Meeting,
     trees: &MetTrees,
+    page: matching::Tree,
     functions: &[Defined],
     known: &Known,
 ) -> Vec<ReadIn> {
     let (mut item, mut claim) = (trees.item.clone(), trees.claim.clone());
+    // The places in the tree that is not the page's an unfolding put a
+    // value at.
+    let mut read_at: Vec<&[usize]> = Vec::new();
     let mut out = Vec::new();
     for unfold in &meeting.unfolded {
+        let own = unfold.tree != page;
         let tree = match unfold.tree {
             matching::Tree::First => &mut item,
             matching::Tree::Second => &mut claim,
         };
-        if let Some(node) = matching::node_at(tree, &unfold.at) {
-            let named: Vec<Defined> = functions
-                .iter()
-                .filter(|f| f.name == unfold.name)
-                .cloned()
-                .collect();
-            // The application itself, which leads its own spine. One at a
-            // letter the tree binds, y of ∏(y ∈ L) g(y), is said of every
-            // value the binder gives it, and asks nothing of one, as in a
-            // cited line (`applied_in_cited`).
-            let mut bound = BTreeSet::new();
-            letters_bound(tree, known.ctx, &mut bound);
-            out.extend(applied(&named, node, true, known).into_iter().map(|asked| {
-                ReadIn {
-                    bound: !asked.arg.names().is_disjoint(&bound),
-                    asked,
-                    tree: tree.clone(),
-                }
-            }));
+        // Each leads its own spine. One at a letter the tree binds, y of
+        // ∏(y ∈ L) g(y), is said of every value the binder gives it, and
+        // asks nothing of one, as in a cited line (`applied_in_cited`).
+        let mut bound = BTreeSet::new();
+        if own && !read_at.iter().any(|p| unfold.at.starts_with(p)) {
+            if let Some(node) = matching::node_at(tree, &unfold.at) {
+                letters_bound(tree, known.ctx, &mut bound);
+                out.extend(read_in(functions, node, tree, &bound, known));
+            }
+        }
+        if own {
+            read_at.push(&unfold.at);
         }
         *tree =
             matching::put_at_places(tree, slice::from_ref(&unfold.at), &unfold.read);
+        bound.clear();
+        letters_bound(tree, known.ctx, &mut bound);
+        for added in &unfold.added {
+            out.extend(read_in(functions, added, tree, &bound, known));
+        }
     }
     out
+}
+
+/// The application `node` of one of `functions`, standing in `tree`, whose
+/// binders give the letters `bound`.
+fn read_in(
+    functions: &[Defined],
+    node: &Node,
+    tree: &Node,
+    bound: &BTreeSet<String>,
+    known: &Known,
+) -> Vec<ReadIn> {
+    applied(functions, node, true, known)
+        .into_iter()
+        .map(|asked| ReadIn {
+            bound: !asked.arg.names().is_disjoint(bound),
+            asked,
+            tree: tree.clone(),
+        })
+        .collect()
 }
 
 /// Of each step citing a define by recursion, the value it takes and the

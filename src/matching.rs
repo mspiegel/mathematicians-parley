@@ -11,6 +11,7 @@
 //! binding, so they are checked rather than trusted; a citation that writes
 //! none is read the same way.
 
+use std::borrow::Cow;
 use std::cmp::Reverse;
 use std::collections::BTreeSet;
 use std::ops::Deref;
@@ -199,30 +200,108 @@ impl<'a> Reading<'a> {
 /// define this reading may read out, a function of several arguments
 /// stands alone, or a name that is no map is applied.
 fn unfold_head(node: &Node, ctx: Reading<'_>) -> Option<(Node, String)> {
+    let put = head_put(node, ctx)?;
+    let read = match ctx.spelt_standard {
+        true => standard(&put.read, ctx.ctx),
+        false => put.read,
+    };
+    Some((read, put.name.to_string()))
+}
+
+/// `unfold_head` as a meeting records it (`Unfold`): with what reading the
+/// define out adds.
+fn unfold_head_recorded(node: &Node, ctx: Reading<'_>) -> Option<HeadRead> {
+    let put = head_put(node, ctx)?;
+    let added = applications_placed(&put.written, &put.read);
+    let read = match ctx.spelt_standard {
+        true => standard(&put.read, ctx.ctx),
+        false => put.read,
+    };
+    Some(HeadRead {
+        read,
+        name: put.name.to_string(),
+        added,
+    })
+}
+
+/// The define at the head of a node with its values put in, before it is
+/// put in standard form (`head_put`).
+struct HeadPut<'a> {
+    name: &'a str,
+    /// The tree the define writes.
+    written: Cow<'a, Node>,
+    /// The same tree with the values put in, each part that is no letter in
+    /// its place.
+    read: Node,
+}
+
+/// `unfold_head`'s reading, not yet in standard form, with the tree the
+/// define writes.
+fn head_put<'a>(node: &Node, ctx: Reading<'a>) -> Option<HeadPut<'a>> {
     let (name, defined) = ctx.define_at(node)?;
-    let read = match (defined, node.is_name()) {
-        (Defined::Term(term), true) => term.clone(),
+    let (written, read) = match (defined, node.is_name()) {
+        (Defined::Term(term), true) => (Cow::Borrowed(term), term.clone()),
         (Defined::Rule(rule), true) => {
             let [param] = rule.params.as_slice() else {
                 return None;
             };
-            Node::property(&param.name, rule.body.clone())
+            let property = Node::property(&param.name, rule.body.clone());
+            (Cow::Owned(property.clone()), property)
         }
-        (Defined::Rule(rule), false) => rule.at(&node.children[1..])?,
+        (Defined::Rule(rule), false) => {
+            (Cow::Borrowed(&rule.body), rule.at(&node.children[1..])?)
+        }
         // A name a map defines, applied, is the map applied, which reads as
         // its rule at the values (`map_applied`): p(t) with p := (s ∈ A ↦
         // f(s)) is f(t).
         (Defined::Term(term), false) => {
             let mut applied = vec![term.clone()];
             applied.extend(node.children[1..].iter().cloned());
-            map_applied(&node.with_children(applied), ctx.ctx)?
+            let read = map_applied(&node.with_children(applied), ctx.ctx)?;
+            (Cow::Borrowed(term.children.last()?), read)
         }
     };
-    let read = match ctx.spelt_standard {
-        true => standard(&read, ctx.ctx),
-        false => read,
-    };
-    Some((read, name.to_string()))
+    Some(HeadPut {
+        name,
+        written,
+        read,
+    })
+}
+
+/// A define at the head of a node read out one step, as a meeting records
+/// it (`unfold_head_recorded`).
+struct HeadRead {
+    /// What it reads as.
+    read: Node,
+    /// The name it defines.
+    name: String,
+    /// The applications reading it out adds (`Unfold::added`).
+    added: Vec<Node>,
+}
+
+/// Each application `written`, a define's own tree, makes, taken from
+/// `read`, the same tree with the values put in, where it stands there:
+/// putting values in leaves every part that is no letter in its place.
+fn applications_placed(written: &Node, read: &Node) -> Vec<Node> {
+    let mut places = Vec::new();
+    application_places(written, &mut Vec::new(), &mut places);
+    places
+        .iter()
+        .filter_map(|p| node_at(read, p))
+        .cloned()
+        .collect()
+}
+
+/// The place of each application in `node`, which stands at `at`.
+fn application_places(node: &Node, at: &mut Vec<usize>, out: &mut Vec<Vec<usize>>) {
+    if matches!(node.notation(), APPLICATION | APPLICATION_TO_TWO) {
+        out.push(at.clone());
+    }
+    for (k, child) in node.children.iter().enumerate() {
+        at.push(k);
+        application_places(child, at, out);
+        at.pop();
+    }
 }
 
 /// The define at the head of `node` read out one step (`unfold_head`);
@@ -246,13 +325,18 @@ fn parts_unfolded(
     let mut read = Vec::new();
     let mut kids = Vec::with_capacity(node.children.len());
     for (i, child) in node.children.iter().enumerate() {
-        match unfold_head(child, ctx) {
-            Some((part, name)) => {
+        match unfold_head_recorded(child, ctx) {
+            Some(HeadRead {
+                read: part,
+                name,
+                added,
+            }) => {
                 read.push(Unfold {
                     name,
                     tree,
                     at: vec![i],
                     read: part.clone(),
+                    added,
                 });
                 kids.push(part);
             }
@@ -1999,6 +2083,12 @@ pub struct Unfold {
     pub tree: Tree,
     pub at: Vec<usize>,
     pub read: Node,
+    /// The applications reading it out puts in the tree: each application
+    /// the define's own tree makes, at the values, as the define writes it
+    /// before any respelling. One the values carry in, s(t) in `(s(t) + 1)
+    /// mod 10` read from s(s(t)), stood in the tree before and is not among
+    /// them.
+    pub added: Vec<Node>,
 }
 
 impl PartialEq for Unfold {
@@ -2283,7 +2373,8 @@ fn alike_unfolded(
     let deeper = ctx.deeper()?;
     for tree in [Tree::First, Tree::Second] {
         let node = if tree == Tree::First { a } else { b };
-        let Some((read, name)) = unfold_head(node, ctx) else {
+        let Some(HeadRead { read, name, added }) = unfold_head_recorded(node, ctx)
+        else {
             continue;
         };
         let met = match tree {
@@ -2297,6 +2388,7 @@ fn alike_unfolded(
                     tree,
                     at: Vec::new(),
                     read,
+                    added,
                 }],
                 ..Meeting::default()
             };
@@ -2929,6 +3021,13 @@ impl Rule {
         }
         Some(substitute_apart_by(&self.body, &put, &self.binders))
     }
+
+    /// The applications the rule's body makes, with `values` put for its
+    /// arguments (`at`): what reading it out there adds, and not those the
+    /// values carry in (`Unfold::added`).
+    pub fn applied_at(&self, values: &[Node]) -> Option<Vec<Node>> {
+        Some(applications_placed(&self.body, &self.at(values)?))
+    }
 }
 
 /// What a defined name stands for: a term, or a function's rule.
@@ -3347,6 +3446,7 @@ mod tests {
                 tree: Tree::First,
                 at: vec![1],
                 read: read_out.clone(),
+                added: Vec::new(),
             }]
         );
         // The first tree with the read-out made is the second.
@@ -3400,6 +3500,7 @@ mod tests {
                 tree: Tree::First,
                 at: vec![0],
                 read: set,
+                added: Vec::new(),
             }]
         );
         assert!(alike_how(&written, &standard, &ctx, &none, &none).is_none());
