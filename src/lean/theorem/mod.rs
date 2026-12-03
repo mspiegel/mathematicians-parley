@@ -32,7 +32,7 @@ use crate::corpus::{Head, Intro, Justification, Method, Step, Theorem};
 use crate::formula::page::Written;
 use crate::formula::Node;
 use crate::notations::{BICONDITIONAL, CONDITIONAL, EQUALITY, IMPLICATION, ORDER};
-use crate::outcome::Route;
+use crate::outcome::{Checked, Route};
 
 use self::conversions::*;
 use self::headers::*;
@@ -64,6 +64,7 @@ mod orders;
 mod proved;
 mod reading;
 mod reasons;
+mod rests;
 mod roots;
 mod substitution;
 mod terms;
@@ -480,6 +481,10 @@ struct Proof<'a> {
     /// (`headers::header_function`), which a step applying the function
     /// reads at its argument.
     header_equations: BTreeMap<String, Printed>,
+    /// The page lines each proof written for a step or a requires line
+    /// uses, which the theorem's record must let it rest on
+    /// (`rests::rests_checked`).
+    rested: Vec<rests::Rested>,
 }
 
 /// A statement's fact that a thing is one of ZF's sets.
@@ -808,12 +813,35 @@ pub(super) fn statement_writer<'a>(
 
 /// The theorem written as a Lean file's declaration: its statement and its
 /// proof, with an origin for every line, counted from the first line of
-/// the declaration.
+/// the declaration. A proof of a step that rests on a line the record does
+/// not let it rest on is a defect (`rests::rests_checked`).
 pub fn theorem(
     sources: &Sources,
     thm: &Theorem,
     rec: &CheckedTheorem,
-) -> Route<LeanFile> {
+) -> Checked<Route<LeanFile>> {
+    let WrittenFile { file, rested } = match written(sources, thm, rec) {
+        Route::Built(w) => w,
+        Route::Declined(d) => return Ok(Route::Declined(d)),
+    };
+    rests::rests_checked(thm, rec, &rested)?;
+    Ok(Route::Built(file))
+}
+
+/// A theorem's Lean file, with the page lines each of its steps' proofs
+/// uses.
+struct WrittenFile {
+    file: LeanFile,
+    rested: Vec<rests::Rested>,
+}
+
+/// The theorem written (`theorem`), not yet checked for what its steps
+/// rest on.
+fn written(
+    sources: &Sources,
+    thm: &Theorem,
+    rec: &CheckedTheorem,
+) -> Route<WrittenFile> {
     let rec = as_written(rec);
     let mut proof = Proof {
         sources,
@@ -842,6 +870,7 @@ pub fn theorem(
         opening_goal: None,
         sethoods: Vec::new(),
         header_equations: BTreeMap::new(),
+        rested: Vec::new(),
     };
     let Statement {
         binders,
@@ -1027,12 +1056,15 @@ pub fn theorem(
         }
         steps.push(step);
     }
-    Route::Built(LeanFile {
-        decl: super::doc::file::Declaration {
-            proof: super::doc::file::DeclProof::Steps(steps),
-            ..decl
+    Route::Built(WrittenFile {
+        file: LeanFile {
+            decl: super::doc::file::Declaration {
+                proof: super::doc::file::DeclProof::Steps(steps),
+                ..decl
+            },
+            origins,
         },
-        origins,
+        rested: proof.rested,
     })
 }
 

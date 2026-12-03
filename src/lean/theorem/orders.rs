@@ -716,8 +716,10 @@ impl<'a> Proof<'a> {
                 implied,
                 written,
             } => {
-                let Some([kind]) =
-                    self.trees.get(&format!("{define} kind")).map(Vec::as_slice)
+                let Some([kind]) = self
+                    .trees
+                    .get(&super::kinds::kind_key(define))
+                    .map(Vec::as_slice)
                 else {
                     return Route::no("a define's kind Lean names no line of");
                 };

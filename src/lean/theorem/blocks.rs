@@ -718,9 +718,9 @@ impl<'a> Proof<'a> {
                     self.writer.letters = kept.clone();
                     self.writer.wholes = kept_wholes.clone();
                     self.trees = kept_lines.clone();
-                    self.named.insert(label.clone(), vec![label.clone()]);
                     // What the case assumes, for a step that cites it.
                     if let Some(o) = step.openers.iter().find(|o| o.part == *part) {
+                        self.named.insert(o.label.clone(), vec![label.clone()]);
                         let nodes: Vec<Node> = o
                             .body(&self.thm.path)
                             .sentences()

@@ -526,6 +526,7 @@ impl<'a> Proof<'a> {
                 Route::Built(t) => t,
                 Route::Declined(d) => return Route::Declined(d),
             };
+            self.note_rested(i, Some(r.line), &proof);
             let name = format!("r{}_{}", step.line, k + 1);
             // A requires line is a line in scope from here, as a step's
             // claim is: what names an integer it says one is. It says what
@@ -625,6 +626,7 @@ impl<'a> Proof<'a> {
                 }
                 _ => proof,
             };
+            self.note_rested(i, None, &proof);
             self.push_at(
                 depth,
                 Tactic::Have {

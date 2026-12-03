@@ -233,6 +233,79 @@ pub enum Proof {
     Block(Vec<Tactic>),
 }
 
+/// What a proof refers to: every term it writes, those of the proofs
+/// inside it included. The statements a `have` or a `calc` states are not
+/// among them, as a statement names letters, not the facts a proof uses;
+/// nor are the hypotheses a tactic works at, `h` of `rw [e] at h`, which it
+/// changes and does not use until a term names it.
+#[derive(Default)]
+pub struct Refers<'a> {
+    /// Every node of every term, a nested `by`'s among them.
+    pub terms: Vec<&'a Term>,
+}
+
+impl Proof {
+    /// What the proof refers to (`Refers`).
+    pub fn refers(&self) -> Refers<'_> {
+        let mut out = Refers::default();
+        out.proof(self);
+        out
+    }
+}
+
+impl<'a> Refers<'a> {
+    fn proof(&mut self, proof: &'a Proof) {
+        match proof {
+            Proof::Term(t) => self.term(t),
+            Proof::By(t) => self.tactic(t),
+            Proof::Block(ts) => ts.iter().for_each(|t| self.tactic(t)),
+        }
+    }
+
+    fn term(&mut self, term: &'a Term) {
+        for node in term.walk() {
+            self.terms.push(node);
+            if let super::term::TermKind::By(inner) = &node.kind {
+                self.proof(inner);
+            }
+        }
+    }
+
+    fn tactic(&mut self, tactic: &'a Tactic) {
+        match tactic {
+            Tactic::Exact(t) | Tactic::Fact(t) | Tactic::Name { term: t, .. } => {
+                self.term(t)
+            }
+            Tactic::Call { args, .. } => {
+                for arg in args {
+                    match arg {
+                        TacticArg::Term(t) | TacticArg::Using(t) => self.term(t),
+                        TacticArg::Rules(rules) => {
+                            rules.iter().for_each(|r| self.term(&r.by))
+                        }
+                        TacticArg::Setting { value, .. } => self.tactic(value),
+                        TacticArg::At(_) | TacticArg::Only | TacticArg::Flag(_) => {}
+                    }
+                }
+            }
+            Tactic::Seq(ts) => ts.iter().for_each(|t| self.tactic(t)),
+            Tactic::Group(t) | Tactic::Bullet(t) => self.tactic(t),
+            Tactic::Have { proof, .. } | Tactic::Replace { proof, .. } => {
+                self.proof(proof)
+            }
+            Tactic::Obtain { from, .. } | Tactic::Rcases { from, .. } => {
+                self.term(from)
+            }
+            Tactic::Set { value, .. } => self.term(value),
+            Tactic::Induction { using, .. } => self.term(using),
+            Tactic::Calc { links, .. } => {
+                links.iter().for_each(|l| self.proof(&l.proof))
+            }
+            Tactic::Comment(_) | Tactic::Intro(_) | Tactic::Alternative(_) => {}
+        }
+    }
+}
+
 impl TacticArg {
     /// The argument with each term a letter, as a tactic's sample takes it
     /// (`Tactic::sample`).

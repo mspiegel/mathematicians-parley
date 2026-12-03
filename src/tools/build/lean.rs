@@ -496,9 +496,13 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
             ctx: &ctx,
         };
         let file = match theorem(&sources, thm, rec) {
-            Route::Built(f) => f,
-            Route::Declined(d) => {
+            Ok(Route::Built(f)) => f,
+            Ok(Route::Declined(d)) => {
                 made.declined(name, &d);
+                continue;
+            }
+            Err(problem) => {
+                made.failed.insert(name, problem.to_string());
                 continue;
             }
         };

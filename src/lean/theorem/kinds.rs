@@ -26,6 +26,23 @@ use crate::notations::{
 use crate::rules::WHOLE;
 use crate::{corpus, matching, rules};
 
+/// What follows a define's label in the key its kind is kept under among
+/// the lines in scope (`kind_key`).
+const KIND_KEY: &str = " kind";
+
+/// The key among the lines in scope (`Proof::trees`) of the kind a define
+/// labelled `label` says of its name, `A ∈ ℕ` of `let A = …, a natural
+/// number`, kept apart from its equation.
+pub(super) fn kind_key(label: &str) -> String {
+    format!("{label}{KIND_KEY}")
+}
+
+/// The page line a key among the lines in scope stands for: a define's
+/// kind is a sentence of the define's line.
+pub(super) fn page_line(key: &str) -> &str {
+    key.strip_suffix(KIND_KEY).unwrap_or(key)
+}
+
 /// What a line says, faced as what is asked of it (`Proof::line_faced`).
 struct LineFaced {
     proof: Printed,
@@ -123,7 +140,7 @@ impl<'a> Proof<'a> {
             let member = fact
                 .with_children(vec![Node::name(body.sort.clone(), name), set.clone()]);
             self.store(
-                format!("{page_label} kind"),
+                kind_key(&page_label),
                 vec![LineSentence {
                     at: 0,
                     node: member,

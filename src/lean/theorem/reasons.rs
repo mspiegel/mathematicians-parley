@@ -2557,7 +2557,7 @@ impl<'a> Proof<'a> {
         // equation (`define`).
         let kind = self
             .trees
-            .get(&format!("{} kind", at.line))
+            .get(&super::kinds::kind_key(&at.line))
             .and_then(|said| said.first())
             .filter(|said| {
                 matches!(at.implied, Some(Implication::SystemFact { .. }))
