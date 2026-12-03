@@ -274,28 +274,20 @@ fn taken_from_placed(
         .filter_map(|h| h.label.as_ref())
         .filter_map(|label| scope.get(label).map(|stated| (label, stated)))
         .find_map(|(label, stated)| {
-            known
-                .says_written(stated)
-                .into_iter()
-                .enumerate()
-                .find_map(|(i, said)| {
-                    let written = &said.written;
-                    let ok = taken_from(written)
-                        && written
+            // Placed by where in the line it is said (`placed`), as every
+            // line a step cites is.
+            let says = known.says_written(stated);
+            let own = known.sentence_count(stated);
+            says.iter()
+                .find(|said| {
+                    taken_from(&said.written)
+                        && said
+                            .written
                             .children
                             .first()
-                            .is_some_and(|m| known.alike(m, member));
-                    ok.then(|| FirstAt {
-                        line: label.clone(),
-                        sentence: Some(i),
-                        part: None,
-                        at_letter: false,
-                        written: said.written.clone(),
-                        implied: None,
-                        implying: None,
-                        pair: None,
-                    })
+                            .is_some_and(|m| known.alike(m, member))
                 })
+                .and_then(|said| super::placed(label, said, &says, own))
         })
         .map(DomainSaid::TakenFrom)
 }

@@ -14,11 +14,11 @@ use crate::corpus::records::{
 };
 use crate::corpus::{in_stdlib, Intro, Record, RecordKind, Theorem, PART_MARKERS};
 use crate::formula::notation_id::NotationId;
-use crate::formula::page::Written;
+use crate::formula::page::{made_as, Written};
 use crate::formula::{
     categories_of, holes_in, patterns_of, Grammar, Node, Sorts, TERM_SORTS,
 };
-use crate::notations::FUNCTION_TYPE;
+use crate::notations::{FUNCTION_TYPE, LOGICAL_NOT};
 use crate::outcome::{Built, Declined};
 use crate::sorts::introduction::{Form, Introduction};
 use crate::sorts::{infer, settled, unlabel, Env};
@@ -806,6 +806,29 @@ pub fn introduction_problem(
                     prefix(body, 40)
                 ));
             }
+        }
+    }
+    // A membership and a thing not in a set say what the name is and
+    // nothing else: `let x ∈ A and x ≠ 0` fits the shape with "A and x ≠ 0"
+    // after the sign, which asserts, and asserting is `assume`'s.
+    let sign = match introduced.form {
+        Form::Member => Some("_ ∈ _"),
+        Form::NotIn(_) => Some("_ ∉ _"),
+        _ => None,
+    };
+    if let (Some(pattern), Ok(node)) = (sign, read(introduction)) {
+        // `a ∉ X` reads as not (a ∈ X), the membership its parts are in.
+        let parts = match (node.notation(), node.children.as_slice()) {
+            (LOGICAL_NOT, [inner]) => inner.children.clone(),
+            _ => node.children.clone(),
+        };
+        let alone = made_as(env.g, pattern, parts)
+            .is_some_and(|made| made.shape() == node.shape());
+        if !alone {
+            return Some(format!(
+                "`let {}` says more than what it introduces is; a `let` asserts nothing, so write the rest on an `assume` line",
+                prefix(body, 40)
+            ));
         }
     }
     if let Form::FunctionBeing { .. } = introduced.form {
