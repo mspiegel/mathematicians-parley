@@ -75,7 +75,7 @@ fn each_interval(
     found: &mut impl FnMut(&FormulaPart, &Node, System, [Option<Shown>; 2]),
 ) {
     let mut parts = claim_parts(thm);
-    parts.extend(one_formula_parts(thm));
+    parts.extend(one_formula_parts(thm, known));
     let statement = statement_scope(known);
     for part in parts {
         let (letters, typed): (Introduced, Vec<Node>) = match governing(thm, &part) {

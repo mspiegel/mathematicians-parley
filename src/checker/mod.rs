@@ -3047,6 +3047,7 @@ fn check_passes(
         &library.targets,
     );
     formulas::check_chain_congruences(report, thm);
+    formulas::check_chain_joins(report, thm, k);
     formulas::check_place_systems(report, thm, k, library);
     formulas::check_both_directions(report, thm, k);
     formulas::check_block_ends(report, thm, k);

@@ -776,6 +776,54 @@ fn sort_name(word: &str) -> bool {
         || matches!(word, "formula" | "function" | "property" | "variable")
 }
 
+/// Whether a `let` asserts something besides what it names, which is
+/// `assume`'s to do (`SYNTAX.md`), and `introduction_problem` reports.
+pub(in crate::checker) fn asserts(
+    introduced: &Introduction,
+    env: Env,
+    sorts: &Sorts,
+) -> bool {
+    match &introduced.form {
+        // A membership and a thing not in a set say what the name is and
+        // nothing else: `let x ∈ A and x ≠ 0` fits the shape with "A and
+        // x ≠ 0" after the sign.
+        Form::Member | Form::NotIn(_) => {
+            let pattern = match introduced.form {
+                Form::Member => "_ ∈ _",
+                _ => "_ ∉ _",
+            };
+            let Ok(node) = introduced.body.formula().and_then(|s| s.read(env.g, sorts))
+            else {
+                return false;
+            };
+            // `a ∉ X` reads as not (a ∈ X), the membership its parts are in.
+            let parts = match (node.notation(), node.children.as_slice()) {
+                (LOGICAL_NOT, [inner]) => inner.children.clone(),
+                _ => node.children.clone(),
+            };
+            !made_as(env.g, pattern, parts)
+                .is_some_and(|made| made.shape() == node.shape())
+        }
+        // A part and a function on a set name a set after the sign or `on`:
+        // `let X ⊆ A and B = B` writes a statement there. Read with no sorts
+        // settled, so A may stand in a statement, it reads as one.
+        Form::Part { whole: set, .. } | Form::FunctionOn { set, .. } => introduced
+            .part(set)
+            .formula()
+            .and_then(|s| s.read(env.g, &Sorts::default()))
+            .is_ok_and(|node| node.sort.is("formula")),
+        _ => false,
+    }
+}
+
+/// The report of a `let` that asserts besides naming (`asserts`).
+fn says_more(body: &str) -> String {
+    format!(
+        "`let {}` says more than what it introduces is; a `let` asserts nothing, so write the rest on an `assume` line",
+        prefix(body, 40)
+    )
+}
+
 /// What is wrong with a `let` body, or None. Used for a proof's lines and
 /// for an item's alike, since an item states its hypotheses the same way.
 pub fn introduction_problem(
@@ -808,28 +856,8 @@ pub fn introduction_problem(
             }
         }
     }
-    // A membership and a thing not in a set say what the name is and
-    // nothing else: `let x ∈ A and x ≠ 0` fits the shape with "A and x ≠ 0"
-    // after the sign, which asserts, and asserting is `assume`'s.
-    let sign = match introduced.form {
-        Form::Member => Some("_ ∈ _"),
-        Form::NotIn(_) => Some("_ ∉ _"),
-        _ => None,
-    };
-    if let (Some(pattern), Ok(node)) = (sign, read(introduction)) {
-        // `a ∉ X` reads as not (a ∈ X), the membership its parts are in.
-        let parts = match (node.notation(), node.children.as_slice()) {
-            (LOGICAL_NOT, [inner]) => inner.children.clone(),
-            _ => node.children.clone(),
-        };
-        let alone = made_as(env.g, pattern, parts)
-            .is_some_and(|made| made.shape() == node.shape());
-        if !alone {
-            return Some(format!(
-                "`let {}` says more than what it introduces is; a `let` asserts nothing, so write the rest on an `assume` line",
-                prefix(body, 40)
-            ));
-        }
+    if asserts(&introduced, env, sorts) {
+        return Some(says_more(body));
     }
     if let Form::FunctionBeing { .. } = introduced.form {
         if introduced.asserted(env.g, sorts).is_err() {

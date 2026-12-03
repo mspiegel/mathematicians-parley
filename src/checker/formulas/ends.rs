@@ -854,30 +854,52 @@ pub struct Link {
     pub line: ChainLine,
 }
 
+/// The terms a link joins, each read as written (`Link::parts`).
+pub struct LinkParts {
+    pub from: Node,
+    pub to: Node,
+    /// The modulus of a congruence.
+    pub modulus: Option<Node>,
+}
+
 impl Link {
-    /// What the link claims, `from rel to`, with its modulus where the
-    /// relation is a congruence, read as written; None where a part does
-    /// not read, or the line's relation and modulus do not make a link,
-    /// which the elaborator reports.
-    pub fn claim(&self, known: &Known) -> Option<Node> {
+    /// The terms the link joins, read as written; None where one does not
+    /// read, which `check_formulas` reports.
+    pub fn parts(&self, known: &Known) -> Option<LinkParts> {
         let read = |w: &Written| known.read_as_written(&w.formula().ok()?);
-        let (from, to) = (read(&self.from)?, read(&self.line.term)?);
         let modulus = match &self.line.modulus {
             Some(n) => Some(read(n)?),
             None => None,
         };
+        Some(LinkParts {
+            from: read(&self.from)?,
+            to: read(&self.line.term)?,
+            modulus,
+        })
+    }
+
+    /// `parts` joined by the line's relation (`page::related`), or why
+    /// they do not join.
+    pub fn related(&self, parts: &LinkParts, known: &Known) -> Checked<Node> {
         let at = (self.line.term.path(), self.line.line);
-        let (g, sorts) = (known.env.g, &known.sorts);
         related(
-            g,
-            sorts,
+            known.env.g,
+            &known.sorts,
             &self.line.relation,
-            &from,
-            &to,
-            modulus.as_ref(),
+            &parts.from,
+            &parts.to,
+            parts.modulus.as_ref(),
             at,
         )
-        .ok()
+    }
+
+    /// What the link claims, `from rel to`, with its modulus where the
+    /// relation is a congruence, read as written; None where a part does
+    /// not read (`check_formulas`), or the parts do not join by the line's
+    /// relation (`check_chain_joins`, `check_chain_congruences`).
+    pub fn claim(&self, known: &Known) -> Option<Node> {
+        let parts = self.parts(known)?;
+        self.related(&parts, known).ok()
     }
 }
 
@@ -1102,6 +1124,43 @@ pub(super) fn restates(step: &Step) -> bool {
     ]
     .into_iter()
     .any(|m| step.just.head.is(m))
+}
+
+/// Each calculation row joins the term before it to its own by its relation
+/// (`page::related`): `{1} ≤ {2}` reads each term and joins two sets by an
+/// order, which does not read, and is reported here, where `Link::claim`
+/// gives no claim for it. A relation or modulus a chain does not join by is
+/// `check_chain_congruences`'s, and a term that does not read
+/// `check_formulas`'s.
+pub fn check_chain_joins(report: &mut Report, thm: &Theorem, known: &Known) {
+    for step in &thm.steps {
+        for link in chain_links(&step.just, &thm.path) {
+            let joins = matches!(
+                (link.line.relation.as_str(), &link.line.modulus),
+                ("=" | "≤" | "<" | "≥" | ">", None) | ("≡", Some(_))
+            );
+            if !joins {
+                continue;
+            }
+            let Some(parts) = link.parts(known) else {
+                continue;
+            };
+            if link.related(&parts, known).is_err() {
+                let (from, to) = (known.print(&parts.from), known.print(&parts.to));
+                report.say(
+                    &thm.path,
+                    link.line.line,
+                    format!(
+                        "a link of step {} joins {from} to {to} by {}, which does not join {} and {}",
+                        step.number,
+                        link.line.relation,
+                        parts.from.sort.describe(),
+                        parts.to.sort.describe(),
+                    ),
+                );
+            }
+        }
+    }
 }
 
 pub fn check_chain_congruences(report: &mut Report, thm: &Theorem) {

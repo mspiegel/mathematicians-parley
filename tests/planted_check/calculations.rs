@@ -4,6 +4,17 @@ use super::*;
 
 pub(super) fn cases() -> Vec<Case> {
     vec![
+        // A calculation row joins its two terms by its relation; two sets
+        // joined by an order do not read, which no other check saw.
+        case(
+            "join two sets by an order in a calculation",
+            vec![edit(
+                "proofs/wiedijk/sets-ordered.proof",
+                None,
+                "theorem sets-ordered\n  let A be a set    (H1)\n  let B be a set    (H2)\n  assume A = B    (H3)\n  then A = B\n\n1.  A = B\n    calculation\n      A ≤ B            H3\n".to_string(),
+            )],
+            "a link of step 1 joins A to B by ≤, which does not join a set",
+        ),
         // An inequalities step's rows: the cited line written out, then the
         // row above with the manipulation each reason names, the last the
         // claim.

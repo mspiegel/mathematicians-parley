@@ -238,7 +238,7 @@ pub fn check_subjects(
             continue;
         };
         if !library.ctx.biconditionals.contains(&whole.notation())
-            || !library.exists.contains(&right.notation())
+            || !library.ctx.existences.contains(&right.notation())
         {
             continue;
         }
@@ -247,11 +247,11 @@ pub fn check_subjects(
         let cites_one = known
             .lines_say(step, &refs)
             .iter()
-            .any(|n| library.exists.contains(&n.notation()));
+            .any(|n| library.ctx.existences.contains(&n.notation()));
         let claims_one = parts
             .claims
             .iter()
-            .any(|n| library.exists.contains(&n.notation()));
+            .any(|n| library.ctx.existences.contains(&n.notation()));
         if cites_one || claims_one || parts.claims.is_empty() {
             continue;
         }

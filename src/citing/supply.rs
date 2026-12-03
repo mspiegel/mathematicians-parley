@@ -285,7 +285,7 @@ fn settled(
         && pattern.children[0].is_name();
     !(applied
         || pattern.notation() == FOR_ALL
-        || library.exists.contains(&pattern.notation()))
+        || library.ctx.existences.contains(&pattern.notation()))
 }
 
 /// One way a fact supplies a hypothesis: the binding it is supplied under,
@@ -397,7 +397,9 @@ fn fits(
         // write the same letter elsewhere: set-image's s in {E(s) : s ∈ Y}
         // is bound by the claim, and its "there is s ∈ Y" binds it anew.
         let mut inside = binding.clone();
-        if library.exists.contains(&first.notation()) && first.children.len() > 2 {
+        if library.ctx.existences.contains(&first.notation())
+            && first.children.len() > 2
+        {
             let read = body_reading(&first, binding, open_names.as_ref(), library);
             inside = read.inside;
             body_form = Some((read.body.clone(), read.seen));
@@ -427,7 +429,7 @@ fn fits(
                 }
                 if !matched
                     && is_first
-                    && library.exists.contains(&first.notation())
+                    && library.ctx.existences.contains(&first.notation())
                     && first.children.len() == 2
                     && library.members.contains(&fact.notation())
                     && fact.children.len() == 2
@@ -659,17 +661,25 @@ fn narrowed(
 /// variable and domain before it; one whose body is a "there is" again, as
 /// "there are m, n ∈ ℤ with …" builds, binds each in turn, so a "there is"
 /// of several names is read the same way as one of one.
-fn existential_levels<'n>(
-    exists: &'n Node,
-    library: &Cite,
-) -> (Vec<(&'n Node, &'n Node)>, &'n Node) {
-    let mut pairs = Vec::new();
+fn existential_levels<'n>(exists: &'n Node, library: &Cite) -> ExistsLevels<'n> {
+    let mut letters = Vec::new();
     let mut body = exists;
-    while library.exists.contains(&body.notation()) && body.children.len() == 3 {
-        pairs.push((&body.children[0], &body.children[1]));
+    while library.ctx.existences.contains(&body.notation()) && body.children.len() == 3
+    {
+        letters.push(ExistsLetter {
+            name: &body.children[0],
+            domain: &body.children[1],
+        });
         body = &body.children[2];
     }
-    (pairs, body)
+    ExistsLevels { letters, body }
+}
+
+/// What a "there is" binds, outermost first, and the body it says of them
+/// (`existential_levels`).
+struct ExistsLevels<'n> {
+    letters: Vec<ExistsLetter<'n>>,
+    body: &'n Node,
 }
 
 /// Whether `fact` says `value : X → Y`, where `domain` is the functions from
@@ -716,7 +726,7 @@ fn witnessed_in(
 }
 
 /// A letter a "there is" binds, and the domain it ranges over.
-pub(super) struct Unwitnessed<'n> {
+pub(super) struct ExistsLetter<'n> {
     pub(super) name: &'n Node,
     pub(super) domain: &'n Node,
 }
@@ -730,12 +740,12 @@ pub(super) fn unwitnessed<'n>(
     variables: &BTreeSet<String>,
     library: &Cite,
     sites: &Sites,
-) -> Vec<Unwitnessed<'n>> {
-    let (pairs, _) = existential_levels(exists, library);
-    pairs
+) -> Vec<ExistsLetter<'n>> {
+    existential_levels(exists, library)
+        .letters
         .into_iter()
-        .filter(|(name, _)| name.is_name())
-        .filter(|(name, domain)| {
+        .filter(|letter| letter.name.is_name())
+        .filter(|&ExistsLetter { name, domain }| {
             let Some(value) = binding.get(&name.text) else {
                 return true;
             };
@@ -756,7 +766,6 @@ pub(super) fn unwitnessed<'n>(
                     || typed_into(f, value, domain, binding, variables, library, sites)
             })
         })
-        .map(|(name, domain)| Unwitnessed { name, domain })
         .collect()
 }
 
@@ -777,10 +786,10 @@ pub(super) fn body_reading<'n>(
     open: &BTreeSet<String>,
     library: &Cite,
 ) -> BodyReading<'n> {
-    let (pairs, body) = existential_levels(exists, library);
+    let ExistsLevels { letters, body } = existential_levels(exists, library);
     let mut inside = binding.clone();
     let mut seen = open.clone();
-    for (name, _) in pairs {
+    for ExistsLetter { name, .. } in letters {
         if name.is_name() {
             seen.insert(name.text.to_string());
             inside.shift_remove(&name.text);

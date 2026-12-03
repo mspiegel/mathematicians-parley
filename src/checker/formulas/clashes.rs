@@ -3,6 +3,7 @@
 use std::slice;
 
 use super::*;
+use crate::checker::database::asserts;
 use crate::methods::{field, surds};
 
 /// The sorts an item's statement relates fit, as its reading found.
@@ -187,7 +188,7 @@ pub fn check_formulas(report: &mut Report, thm: &Theorem, env: Env, known: &Know
             }
         }
     }
-    for part in one_formula_parts(thm) {
+    for part in one_formula_parts(thm, known) {
         match part.written.formula().and_then(|s| known.parse(&s)) {
             Ok(node) => say_chain_inside(report, thm, &part, &node, known),
             Err(p) => say_unread(report, thm, env, &own, &part, p),
@@ -333,10 +334,14 @@ pub(in crate::checker) fn claim_parts(thm: &Theorem) -> Vec<FormulaPart> {
 /// requires line's fact (one per hypothesis of the item, `SYNTAX.md`), each
 /// value `x := t`, a substitute's equation, an induction's start, a
 /// calculation's terms and moduli, an `inequalities` step's rows and the
-/// terms they add or multiply by, and a define's parameter domains. A `let` line of none of the forms is
-/// `check_introductions`'s to report, and a chain or rows that do not cut
-/// `check_structure`'s.
-pub(in crate::checker) fn one_formula_parts(thm: &Theorem) -> Vec<FormulaPart> {
+/// terms they add or multiply by, and a define's parameter domains. A `let`
+/// line of none of the forms, or one that asserts besides naming
+/// (`database::asserts`), is `check_introductions`'s to report, and a
+/// chain or rows that do not cut `check_structure`'s.
+pub(in crate::checker) fn one_formula_parts(
+    thm: &Theorem,
+    known: &Known,
+) -> Vec<FormulaPart> {
     let mut out = Vec::new();
     let mut add =
         |line, what, written: &Written| out.push(FormulaPart::new(line, what, written));
@@ -355,6 +360,9 @@ pub(in crate::checker) fn one_formula_parts(thm: &Theorem) -> Vec<FormulaPart> {
         let line = body.line();
         let introduced = Introduction::read(body);
         if let Form::Other = introduced.form {
+            continue;
+        }
+        if asserts(&introduced, known.env, &known.sorts) {
             continue;
         }
         for part in introduced.parts() {

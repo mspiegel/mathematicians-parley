@@ -1028,16 +1028,10 @@ pub fn sums(records: &[Record]) -> IndexSet<String> {
         .collect()
 }
 
-/// The notations saying there is something: their `metamath-syntax` is `wrex`,
-/// once or nested, over whatever set.
+/// The notations saying there is something: the first word of their
+/// `metamath-syntax` is `wrex`, once or nested, over whatever set.
 pub fn existences(records: &[Record]) -> IndexSet<String> {
-    records
-        .iter()
-        .filter(|r| {
-            r.kind == RecordKind::Notation && str::trim(r.syntax()).starts_with("wrex")
-        })
-        .map(|r| r.name.clone())
-        .collect()
+    targeting(records, "wrex")
 }
 
 /// The notations joining two claims by "and": the first word of their

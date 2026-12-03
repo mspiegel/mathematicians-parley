@@ -19,8 +19,8 @@ use super::library::{conjuncts, either_way, readings, Cite, Group, Library, Way}
 use super::once::{a_number, Introduced};
 use super::parts::{bound_in, Bound};
 use super::supply::{
-    body_reading, search, supplier, supply, unwitnessed, written_alike, Sites,
-    Unwitnessed, Ways,
+    body_reading, search, supplier, supply, unwitnessed, written_alike, ExistsLetter,
+    Sites, Ways,
 };
 use crate::matching;
 use crate::notations::NUMBER_SYSTEMS;
@@ -278,7 +278,7 @@ pub fn not_numbers(
     let mut bound = Introduced::new();
     for node in claim.walk().into_iter().chain(instance.walk()) {
         if let [name, set, _] = node.children.as_slice() {
-            let binds = library.exists.contains(&node.notation())
+            let binds = library.ctx.existences.contains(&node.notation())
                 || library.every.contains(&node.notation());
             if binds && name.is_name() {
                 if let Some(system) = super::once::set_system(set) {
@@ -489,7 +489,7 @@ pub fn witnesses_unsaid(
     each_match(groups, claims, seed, library, &mut |at| {
         let sites = &at.offer.sites;
         for exists in at.first {
-            if !library.exists.contains(&exists.notation()) {
+            if !library.ctx.existences.contains(&exists.notation()) {
                 continue;
             }
             let read = body_reading(exists, &at.found, &at.offer.variables, library);
@@ -507,7 +507,7 @@ pub fn witnesses_unsaid(
                 let unsaid: Vec<Node> =
                     unwitnessed(exists, &got, facts, &read.seen, library, sites)
                         .into_iter()
-                        .filter_map(|Unwitnessed { name, domain }| {
+                        .filter_map(|ExistsLetter { name, domain }| {
                             let value = got.get(&name.text)?;
                             let set = substitute_apart(domain, &got, &library.ctx);
                             Some(bound_in(Bound::Member, value, &set, library.env.g))
@@ -1226,5 +1226,5 @@ fn existential(part: &Node, binding: &Binding, library: &Cite) -> bool {
         at.insert(stands.text, arg);
         part = substitute_apart(&stands.children[0], &at, &library.ctx);
     }
-    library.exists.contains(&part.notation())
+    library.ctx.existences.contains(&part.notation())
 }

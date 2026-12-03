@@ -22,8 +22,10 @@ pub(super) enum ChainClaim {
 }
 
 /// What `links` give, as `check_calculation_claims` reads it; None for no
-/// chain, a link that does not read (`check_formulas`' to report), or a
-/// congruence joined with an order (`check_chain_congruences`').
+/// chain, a link that does not read (`check_formulas`' to report) or whose
+/// terms its relation does not join (`check_chain_joins`'), or a
+/// congruence joined with an order (`check_chain_congruences`'). The ends
+/// join as the links do.
 pub(super) fn chain_claim(links: &[Link], known: &Known) -> Option<ChainClaim> {
     let read = |w: &Written| known.read_as_written(&w.formula().ok()?);
     let first = read(&links.first()?.from)?;

@@ -580,10 +580,12 @@ impl<'a> Elaborator<'a> {
             shown.push(unfolded_supplied(&w.said, &w.member, None));
         }
         let mut body = &supplied.want;
-        while library.exists.contains(&body.notation()) && body.children.len() == 3 {
+        while library.ctx.existences.contains(&body.notation())
+            && body.children.len() == 3
+        {
             body = &body.children[2];
         }
-        if !library.exists.contains(&body.notation()) {
+        if !library.ctx.existences.contains(&body.notation()) {
             shown.push(unfolded_supplied(body, &supplied.by, None));
         }
         let wanted = self.to_term(wanted);

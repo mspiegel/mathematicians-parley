@@ -369,20 +369,20 @@ pub(super) fn cases() -> Vec<Case> {
             "`let a ∉ X or a ∈ X` says more than what it introduces is",
         ),
         // The set a part or a function on a set is introduced with is a set:
-        // a statement joined to it does not read there.
+        // a statement joined to it asserts, as one after `∈` does.
         case(
             "assert more in a let line of a part",
             vec![
                 edit("proofs/setmm/image-as-a-selection.proof", Some("  let X ⊆ A                                                           (H4)\n".to_string()), "  let X ⊆ A and B = B                                                 (H4)\n".to_string()),
             ],
-            "the `let` line: 'A and B = B': A is a set",
+            "`let X ⊆ A and B = B` says more than what it introduces is",
         ),
         case(
             "assert more in a let line of a function on a set",
             vec![
                 edit("proofs/setmm/function-into-empty.proof", Some("  let F be a function on A                                            (H2)\n".to_string()), "  let F be a function on A and A = A                                  (H2)\n".to_string()),
             ],
-            "the `let` line: 'A and A = A': A is a set",
+            "`let F be a function on A and A = A` says more than what it introduces is",
         ),
         // An obtain states what its name is, and ⊆ says it of a part as ∈ 𝒫
         // would; with neither the name's sort is left to be inferred.

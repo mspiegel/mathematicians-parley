@@ -234,7 +234,7 @@ pub fn obtained_there(
                 let there_is = readings(said, library)
                     .into_iter()
                     .map(|r| r.claimed)
-                    .find(|t| library.exists.contains(&t.notation()))
+                    .find(|t| library.ctx.existences.contains(&t.notation()))
                     .unwrap_or_else(|| said.clone());
                 filled(&there_is, &taken.binding, &library.ctx)
             })
@@ -1186,7 +1186,7 @@ pub(super) fn witnessed_at(
     known: &Known,
     library: &Library,
 ) -> Option<FirstAt> {
-    if !library.exists.contains(&fact.notation()) {
+    if !library.ctx.existences.contains(&fact.notation()) {
         return None;
     }
     let none = Binding::new();
@@ -2249,7 +2249,9 @@ fn witnesses_in(
     let mut at = binding.clone();
     let mut body = Some(want);
     let mut out = Vec::new();
-    while let Some(node) = body.filter(|n| library.exists.contains(&n.notation())) {
+    while let Some(node) =
+        body.filter(|n| library.ctx.existences.contains(&n.notation()))
+    {
         let (letter, domain, inner) = match node.children.as_slice() {
             [letter, domain, inner] => (letter, domain, Some(inner)),
             [letter, domain] => (letter, domain, None),

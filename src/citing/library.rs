@@ -272,12 +272,11 @@ pub struct Library<'a> {
     /// Every item's groups as the checker read them, where this library is
     /// the build's: it then reads no item itself (`read_by_checker`).
     read_by_checker: Option<&'a IndexMap<String, Option<Arc<Vec<Group>>>>>,
-    /// Which notations are an existential, a universal, a membership and a
+    /// Which notations are a universal over a set, a membership and a
     /// negation, taken from what they target in the kernel rather than
-    /// named here; a conjunction, an implication and a biconditional are
-    /// the context's (`Context::conjunctions`, `implications`,
-    /// `biconditionals`).
-    pub exists: FxIndexSet<NotationId>,
+    /// named here; an existential, a conjunction, an implication and a
+    /// biconditional are the context's (`Context::existences`,
+    /// `conjunctions`, `implications`, `biconditionals`).
     pub every: FxIndexSet<NotationId>,
     pub members: FxIndexSet<NotationId>,
     pub negations: FxIndexSet<NotationId>,
@@ -357,7 +356,6 @@ impl<'a> Library<'a> {
             proved,
             cache: RefCell::new(IndexMap::new()),
             read_by_checker: None,
-            exists: FxIndexSet::default(),
             every: FxIndexSet::default(),
             members: FxIndexSet::default(),
             negations: FxIndexSet::default(),
@@ -365,8 +363,8 @@ impl<'a> Library<'a> {
             targets,
             places: OnceCell::new(),
         };
-        // A metamath field may say more after the target, as "wrex, and wrex
-        // under wn" does, so the target is its first word.
+        // A metamath field may say more after the target, as "wral over a
+        // power set" does, so the target is its first word.
         for r in records {
             if r.kind != RecordKind::Notation {
                 continue;
@@ -375,7 +373,6 @@ impl<'a> Library<'a> {
                 continue;
             };
             let set = match first.as_str() {
-                "wrex" => &mut lib.exists,
                 "wral" => &mut lib.every,
                 "wcel" => &mut lib.members,
                 "wn" => &mut lib.negations,

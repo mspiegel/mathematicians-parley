@@ -105,7 +105,7 @@ fn each_angle(
         .flat_map(|n| apart(&n, &ids))
         .collect();
     let mut parts = claim_parts(thm);
-    parts.extend(one_formula_parts(thm));
+    parts.extend(one_formula_parts(thm, known));
     parts.extend(naming_parts(thm));
     for part in parts {
         let step = governing(thm, &part);
