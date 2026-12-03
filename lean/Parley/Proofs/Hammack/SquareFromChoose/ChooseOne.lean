@@ -40,7 +40,7 @@ theorem choose_one (n : ℤ) (hH1 : 0 < n) :
     induction k, h_k using LeanBridges.Functions.le_induction with
     | base =>
       -- 1.1. thm:pascal n := 0, k := 1
-      have s1_1 : (LeanBridges.Counting.choose (0 : ℤ) (1 : ℤ) : ℤ) + (LeanBridges.Counting.choose (0 : ℤ) (1 - 1 : ℤ) : ℤ) = (LeanBridges.Counting.choose (1 : ℤ) (1 : ℤ) : ℤ) := by simpa only [Int.cast_one, Int.cast_zero, zero_add] using (Parley.Items.Stdlib.Counting.thm_pascal (n := (0 : ℤ)) (by norm_num) (k := (1 : ℤ)))
+      have s1_1 : (LeanBridges.Counting.choose (0 : ℤ) (1 : ℤ) : ℤ) + (LeanBridges.Counting.choose (0 : ℤ) (1 - 1 : ℤ) : ℤ) = (LeanBridges.Counting.choose (1 : ℤ) (1 : ℤ) : ℤ) := by simpa only [zero_add, Int.cast_one, Int.cast_zero] using (Parley.Items.Stdlib.Counting.thm_pascal (n := (0 : ℤ)) (by norm_num) (k := (1 : ℤ)))
       -- 1.2. substitute
       have s1_2 : (LeanBridges.Counting.choose (0 : ℤ) (1 : ℤ) : ℤ) + (LeanBridges.Counting.choose (0 : ℤ) (0 : ℤ) : ℤ) = (LeanBridges.Counting.choose (1 : ℤ) (1 : ℤ) : ℤ) := by
         have c1 : (1 - 1 : ℤ) = 0 := by norm_num

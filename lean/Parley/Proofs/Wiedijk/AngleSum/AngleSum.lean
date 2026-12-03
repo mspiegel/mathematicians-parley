@@ -47,7 +47,7 @@ theorem angle_sum (A : ℂ) (B : ℂ) (C : ℂ) (hH4 : LeanBridges.Geometry.Tria
   -- 4. calculation
   have r30_1 : B ≠ C := by exact (Parley.Items.Stdlib.Geometry.mun_opposite_sides_off_line_1 (A := B) (B := C) (P := E) (Q := A) s1g)
   have r30_2 : ¬ E ∈ LeanBridges.Geometry.line B C := by exact (Parley.Items.Stdlib.Geometry.mun_opposite_sides_off_line_2 (A := B) (B := C) (P := E) (Q := A) s1g)
-  have r30_3 : LeanBridges.Geometry.Triangle C B E := (by (have h := (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := E) (Q := B) (R := C) r30_1 r30_2); rw [LeanBridges.Geometry.triangle_swap_13 E B C] at h; exact h) : LeanBridges.Geometry.Triangle C B E)
+  have r30_3 : LeanBridges.Geometry.Triangle C B E := by exact (by (have h := (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := E) (Q := B) (R := C) r30_1 r30_2); rw [LeanBridges.Geometry.triangle_swap_13 E B C] at h; exact h) : LeanBridges.Geometry.Triangle C B E)
   calc EuclideanGeometry.angle B A C + EuclideanGeometry.angle A B C + EuclideanGeometry.angle B C A = EuclideanGeometry.angle D B A + EuclideanGeometry.angle A B C + EuclideanGeometry.angle B C A := congrArg (fun t : ℝ => t + EuclideanGeometry.angle A B C + EuclideanGeometry.angle B C A) s2.symm
     _ = EuclideanGeometry.angle D B A + EuclideanGeometry.angle A B C + EuclideanGeometry.angle E B C := congrArg (fun t : ℝ => EuclideanGeometry.angle D B A + EuclideanGeometry.angle A B C + t) s3.symm
     _ = (180 : ℝ) * Real.pi / 180 := by exact (Parley.Stdlib.Geometry.AnglesOnALine.angles_on_a_line (P := A) (Q := C) (R := B) (S := D) (T := E) s1e s1h s1f r30_3)

@@ -104,7 +104,7 @@ theorem alternate_angles_converse (P : ℂ) (Q : ℂ) (R : ℂ) (S : ℂ) (hH5 :
         -- 4.8.10. mun:line-crossing-between R := P, P := R, S := Q, from 4.2, 4.8.9
         have s4_8_10 : Sbtw ℝ Q P X := by exact (Parley.Items.Stdlib.Geometry.mun_line_crossing_between (P := R) (R := P) (S := Q) (X := X) s4_2c s4_8_9)
         -- 4.8.11. mun:triangle-off-line P := X, Q := R, R := P, from H5, 4.4
-        have s4_8_11 : LeanBridges.Geometry.Triangle R X P := (by (have h := (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := X) (Q := R) (R := P) (Ne.symm hH5.2.2.1) s4_4); rw [LeanBridges.Geometry.triangle_swap_12 X R P] at h; exact h) : LeanBridges.Geometry.Triangle R X P)
+        have s4_8_11 : LeanBridges.Geometry.Triangle R X P := by exact (by (have h := (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := X) (Q := R) (R := P) (Ne.symm hH5.2.2.1) s4_4); rw [LeanBridges.Geometry.triangle_swap_12 X R P] at h; exact h) : LeanBridges.Geometry.Triangle R X P)
         -- 4.8.12. thm:exterior-angle-greater A := R, B := X, C := P, D := Q, from 4.8.10, 4.8.11
         have r426_1 : LeanBridges.Geometry.Triangle R P Q := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_extension (P := R) (Q := P) (R := X) (S := Q) (by (have h := s4_8_11; rw [LeanBridges.Geometry.triangle_swap_23 R X P] at h; exact h) : LeanBridges.Geometry.Triangle R P X) (by (have h := s4_8_10; rw [sbtw_comm (x := Q) (y := P) (z := X)] at h; exact h) : Sbtw ℝ X P Q))
         have s4_8_12 : EuclideanGeometry.angle R P Q > EuclideanGeometry.angle X R P := by exact (Parley.Stdlib.Geometry.ExteriorAngleGreater.exterior_angle_greater (A := R) (B := X) (C := P) (D := Q) s4_8_11 (by (have h := s4_8_10; rw [sbtw_comm (x := Q) (y := P) (z := X)] at h; exact h) : Sbtw ℝ X P Q) r426_1)

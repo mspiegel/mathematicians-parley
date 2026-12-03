@@ -49,7 +49,7 @@ theorem law_of_cosines (P : ℂ) (Q : ℂ) (R : ℂ) (hH4 : LeanBridges.Geometry
   -- 3. thm:distance-from-foot, from H4, 1
   have s3 : dist H R ^ 2 = dist H Q ^ 2 + dist Q R ^ 2 - 2 * (dist P Q * dist Q R * Real.cos (EuclideanGeometry.angle P Q R)) := by exact (Parley.Proofs.Wiedijk.LawOfCosines.DistanceFromFoot.distance_from_foot (P := P) (Q := Q) (R := R) (H := H) hH4 s1b s1c s1d s1e)
   -- 4. calculation
-  calc dist R P ^ 2 = dist P H ^ 2 + dist H R ^ 2 := (by (have h := (Parley.Proofs.Wiedijk.LawOfCosines.PythagorasAtFoot.pythagoras_at_foot (P := P) (Q := R) (H := H) s1c hH4.2.2.1 s1e); rw [dist_comm P R] at h; exact h) : dist R P ^ 2 = dist P H ^ 2 + dist H R ^ 2)
+  calc dist R P ^ 2 = dist P H ^ 2 + dist H R ^ 2 := by exact (by (have h := (Parley.Proofs.Wiedijk.LawOfCosines.PythagorasAtFoot.pythagoras_at_foot (P := P) (Q := R) (H := H) s1c hH4.2.2.1 s1e); rw [dist_comm P R] at h; exact h) : dist R P ^ 2 = dist P H ^ 2 + dist H R ^ 2)
     _ = dist P Q ^ 2 - dist H Q ^ 2 + dist H R ^ 2 := by linear_combination (-1) * s2
     _ = dist P Q ^ 2 + dist Q R ^ 2 - 2 * (dist P Q * dist Q R * Real.cos (EuclideanGeometry.angle P Q R)) := by linear_combination s3
 

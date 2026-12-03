@@ -57,7 +57,7 @@ theorem no_votes_for_b (m : ℤ) (hH1 : 0 < m) :
       have hI : (c.ncard : ℤ) = m := by exact ((((Parley.Items.Stdlib.Sets.def_part_builder (P := (fun d : Set ℤ => (d.ncard : ℤ) = m)) (X := (Set.Icc (1 : ℤ) m : Set ℤ)) (u := c))).mp hK1).2)
       exact hI
     -- 1.2. thm:last-place n := 0, from 1.1
-    have s1_2 : (((Set.Icc (1 : ℤ) m : Set ℤ) \ c).ncard : ℤ) = 0 := by simpa only [Int.cast_one, add_zero] using (Parley.Proofs.Wiedijk.Ballot.LastPlace.last_place (m := m) (le_of_lt hH1) (n := (0 : ℤ)) (by norm_num) (c := c) (by simpa only [add_zero, Int.cast_one, Int.cast_zero] using s1_1a) s1_1b).1
+    have s1_2 : (((Set.Icc (1 : ℤ) m : Set ℤ) \ c).ncard : ℤ) = 0 := by simpa only [add_zero, Int.cast_one] using (Parley.Proofs.Wiedijk.Ballot.LastPlace.last_place (m := m) (le_of_lt hH1) (n := (0 : ℤ)) (by norm_num) (c := c) (by simpa only [add_zero, Int.cast_one, Int.cast_zero] using s1_1a) s1_1b).1
     -- 1.3. mun:card-zero X := {1, …, m} ∖ c, from 1.2
     have s1_3 : (Set.Icc (1 : ℤ) m : Set ℤ) \ c = ∅ := by exact (Parley.Items.Stdlib.Counting.mun_card_zero (X := (Set.Icc (1 : ℤ) m : Set ℤ) \ c) (by (have h := s1_2; rw [← Set.Finite.cast_ncard_eq (((Set.finite_Icc _ _).subset (fun _ h => h.1) : ((Set.Icc (1 : ℤ) m : Set ℤ) \ c : Set ℤ).Finite))]; exact_mod_cast h)))
     -- 1.4. mun:nothing-left-outside Y := {1, …, m}, X := c, from 1.3

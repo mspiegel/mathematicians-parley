@@ -1065,9 +1065,16 @@ impl<'a> Proof<'a> {
         )))
     }
 
+    /// A citation's conclusion, `term` of what Lean states the item gives,
+    /// `said`, read in the step's spelling, `written`, and met with the
+    /// claim: as the record met the two (`meeting`, `Cited::meetings`) where
+    /// it met them turned, with identity elements dropped or with parts in
+    /// another order, and as Lean reads them otherwise. None where they do
+    /// not meet so.
     pub(super) fn read_in_spelling(
         &self,
         cited: Option<&Cited>,
+        meeting: Option<&Meeting>,
         term: &Printed,
         said: &Printed,
         written: &Printed,
@@ -1159,13 +1166,18 @@ impl<'a> Proof<'a> {
         let turned = cited.is_some_and(|c| {
             c.facings.iter().any(|f| matches!(f, Some(Facing::Turned)))
         });
-        let met = match self.proof_meeting(read.clone(), written, claim) {
-            None if turned => self.proof_meeting(
-                super::super::tactics::symm(read),
-                &forms::turned_statement(written),
-                claim,
-            ),
-            met => met,
+        let recorded =
+            meeting.filter(|m| m.permuted || m.turned || !m.identities.is_empty());
+        let met = match recorded {
+            Some(m) => self.met_proof(read, written, claim, m),
+            None => match self.proof_meeting(read.clone(), written, claim) {
+                None if turned => self.proof_meeting(
+                    super::super::tactics::symm(read),
+                    &forms::turned_statement(written),
+                    claim,
+                ),
+                met => met,
+            },
         }?;
         // Where the table does not say one tactic moves the casts, only two
         // that ask none to move, once each `set` letter is its value.

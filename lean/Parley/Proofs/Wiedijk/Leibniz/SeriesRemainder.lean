@@ -81,7 +81,7 @@ theorem series_remainder :
     -- 2.2. thm:integral-recurrence n := 0
     have s2_2 : (∫ t in 0..1, (t ^ (2 * 1) / (1 + t ^ 2) : ℝ)) = 1 / (2 * 0 + 1) - (∫ t in 0..1, (t ^ (2 * 0) / (1 + t ^ 2) : ℝ)) := by
       have hI : (∫ t in 0..1, (t ^ (2 * (0 + 1)) / (1 + t ^ 2) : ℝ)) = 1 / (2 * 0 + 1) - (∫ t in 0..1, (t ^ (2 * 0) / (1 + t ^ 2) : ℝ)) := by (have h := ((Parley.Proofs.Wiedijk.Leibniz.IntegralRecurrence.integral_recurrence (n := (0 : ℤ)) (by norm_num))); push_cast at h ⊢; exact h)
-      simpa only [mul_one, zero_add] using hI
+      simpa only [zero_add] using hI
     -- 2.3. substitute
     have s2_3 : (∫ t in 0..1, (t ^ (2 * 1) / (1 + t ^ 2) : ℝ)) = 1 / (2 * 0 + 1) - Real.pi / 4 := by
       have c1 : (∫ t in 0..1, (t ^ (2 * 0) / (1 + t ^ 2) : ℝ)) = Real.pi / 4 := by exact Parley.Proofs.Wiedijk.Leibniz.IntegralOfArctanDerivative.integral_of_arctan_derivative

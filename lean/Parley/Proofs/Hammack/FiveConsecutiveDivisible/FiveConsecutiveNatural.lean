@@ -38,7 +38,7 @@ theorem five_consecutive_natural (m : ℤ) (hH1 : 0 ≤ m) :
   have s1 : (LeanBridges.Counting.choose m (0 : ℤ) : ℤ) = 1 := by exact (Parley.Items.Stdlib.Counting.mun_binomial_zero_index (n := m) hH1)
   -- 2. thm:scaled-binomial-step i := 0, j := 1
   have r60_1 : (1 - 1 : ℤ) = 0 := by norm_num
-  have s2 : 1 * (LeanBridges.Counting.choose (m + 1) (1 : ℤ) : ℤ) = (m + 1) * (LeanBridges.Counting.choose m (0 : ℤ) : ℤ) := by simpa only [Int.cast_one, Int.cast_zero, add_zero, one_mul] using (Parley.Proofs.Hammack.FiveConsecutiveDivisible.ScaledBinomialStep.scaled_binomial_step (m := m) hH1 (i := (0 : ℤ)) (by norm_num) (j := (1 : ℤ)) (by norm_num) (by norm_num))
+  have s2 : 1 * (LeanBridges.Counting.choose (m + 1) (1 : ℤ) : ℤ) = (m + 1) * (LeanBridges.Counting.choose m (0 : ℤ) : ℤ) := by simpa only [add_zero, Int.cast_one, Int.cast_zero] using (Parley.Proofs.Hammack.FiveConsecutiveDivisible.ScaledBinomialStep.scaled_binomial_step (m := m) hH1 (i := (0 : ℤ)) (by norm_num) (j := (1 : ℤ)) (by norm_num) (by norm_num))
   -- 3. thm:scaled-binomial-step i := 1, j := 2
   have r64_1 : (2 - 1 : ℤ) = 1 := by norm_num
   have s3 : 2 * (LeanBridges.Counting.choose (m + 2) (2 : ℤ) : ℤ) = (m + 2) * (LeanBridges.Counting.choose (m + 1) (1 : ℤ) : ℤ) := by exact (Parley.Proofs.Hammack.FiveConsecutiveDivisible.ScaledBinomialStep.scaled_binomial_step (m := m) hH1 (i := (1 : ℤ)) (by norm_num) (j := (2 : ℤ)) (by norm_num) (by norm_num))

@@ -70,7 +70,9 @@ theorem harmonic_unbounded (M : ℝ) :
       -- 2.2. calculation
       have s2_2 : (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ 0 : ℤ), (1 / (k : ℚ) : ℚ)) = 1 := by
         calc (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ 0 : ℤ), (1 / (k : ℚ) : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (1 / (k : ℚ) : ℚ)) := by (have h := congrArg (fun t : ℤ => ∑ k ∈ Finset.Icc (1 : ℤ) t, (1 / (k : ℚ) : ℚ)) s2_1; push_cast at h ⊢; exact_mod_cast h)
-          _ = 1 := by (have h := (Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun k : ℤ => 1 / (k : ℚ))) (a := (1 : ℤ))); simp only [Int.cast_one, div_one] at h ⊢; exact_mod_cast h)
+          _ = 1 := by
+              have hI : (∑ b ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (1 / (b : ℚ) : ℚ)) = 1 / 1 := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun k : ℤ => 1 / (k : ℚ))) (a := (1 : ℤ)))); push_cast at h ⊢; exact h)
+              simpa only [div_one, Int.cast_one] using hI
       -- 2.3. arithmetic
       have s2_3 : (1 : ℚ) ≥ 0 / 2 := by norm_num
       -- 2.4. transitivity, from 2.2, 2.3

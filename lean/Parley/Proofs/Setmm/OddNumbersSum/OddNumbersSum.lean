@@ -86,7 +86,7 @@ theorem odd_numbers_sum (N : ℤ) (hH1 : 0 ≤ N) :
     -- 3.4. mun:sum-first n := 0
     have s3_4 : (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (2 * k - 1 : ℤ)) = 2 * 0 - 1 + (∑ k ∈ Finset.Icc (1 : ℤ) (0 : ℤ), (2 * k - 1 : ℤ)) := by
       have hI : (∑ a ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (2 * a - 1 : ℤ)) = 2 * 0 - 1 + (∑ a ∈ Finset.Icc (0 + 1 : ℤ) (0 : ℤ), (2 * a - 1 : ℤ)) := by exact ((Parley.Items.Stdlib.Sums.mun_sum_first (t := (fun k : ℤ => 2 * k - 1)) (n := (0 : ℤ)) (by norm_num)))
-      simpa only [Int.cast_one, Int.cast_zero, zero_add] using hI
+      simpa only [zero_add, Int.cast_zero, Int.cast_one] using hI
     -- 3.5. algebra, from 3.3, 3.4
     have s3_5 : (∑ k ∈ Finset.Icc (1 : ℤ) (0 : ℤ), (2 * k - 1 : ℤ)) = 0 := by linear_combination s3_3 + (-1) * s3_4
     -- 3.6. calculation

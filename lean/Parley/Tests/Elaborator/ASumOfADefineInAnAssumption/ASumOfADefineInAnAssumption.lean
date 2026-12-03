@@ -43,6 +43,8 @@ theorem a_sum_of_a_define_in_an_assumption (hH1 : ∀ k : ℤ, 0 < k → 1 / ((k
   -- 1.1. calculation
   have r21_1 : n + 1 ≥ 1 := by linarith only [hK1]
   calc (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / ((k : ℚ) * ((k : ℚ) + 1) / 2) : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) n, (2 / (k : ℚ) - 2 / ((k : ℚ) + 1) : ℚ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun k : ℤ => 1 / ((k : ℚ) * ((k : ℚ) + 1) / 2))) (u := (fun k : ℤ => 2 / (k : ℚ) - 2 / ((k : ℚ) + 1))) (a := (1 : ℤ)) (b := n) (fun k h_k => hH1 k (lt_of_lt_of_le (by norm_num) (Finset.mem_Icc.mp h_k).1)))
-    _ = 2 - 2 / ((n : ℚ) + 1) := by (have h := (Parley.Items.Stdlib.Sums.thm_sum_telescopes (t := (fun k : ℤ => 2 / (k : ℚ))) (a := (1 : ℤ)) (b := n) r21_1); simp only [Int.cast_one, div_one] at h ⊢; exact_mod_cast h)
+    _ = 2 - 2 / ((n : ℚ) + 1) := by
+        have hI : (∑ c ∈ Finset.Icc (1 : ℤ) n, (2 / (c : ℚ) - 2 / ((c : ℚ) + 1) : ℚ)) = 2 / 1 - 2 / ((n : ℚ) + 1) := by (have h := ((Parley.Items.Stdlib.Sums.thm_sum_telescopes (t := (fun k : ℤ => 2 / (k : ℚ))) (a := (1 : ℤ)) (b := n) r21_1)); push_cast at h ⊢; exact h)
+        simpa only [div_one, Int.cast_one] using hI
 
 end Parley.Tests.Elaborator.ASumOfADefineInAnAssumption.ASumOfADefineInAnAssumption

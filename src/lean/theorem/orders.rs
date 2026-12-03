@@ -1694,7 +1694,7 @@ impl<'a> Proof<'a> {
                     printed: wanted,
                     stated: false,
                 };
-                self.read_in_spelling(None, &proof, said, written, claim)
+                self.read_in_spelling(None, None, &proof, said, written, claim)
             }
             _ => None,
         };

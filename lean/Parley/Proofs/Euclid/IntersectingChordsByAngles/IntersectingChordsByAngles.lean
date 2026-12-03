@@ -93,7 +93,7 @@ theorem intersecting_chords_by_angles (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (P
   -- 20. mun:segment-off-line B := C, P := B, Q := A, X := P, from H7, 2, 18, 19
   have s20 : 0 < Complex.im ((P - A) / (C - A)) * Complex.im ((B - A) / (C - A)) := by exact (Parley.Items.Stdlib.Geometry.mun_segment_off_line (A := A) (B := C) (P := B) (Q := A) (X := P) (Ne.symm s2.1) s18 s19 (by (have h := hH7; rw [sbtw_comm (x := A) (y := P) (z := B)] at h; exact h) : Sbtw ℝ B P A))
   -- 21. mun:between-collinear R := P, S := C, T := D, from H8
-  have s21 : Collinear ℝ {C, P, D} := (by (have h := (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := P) (S := C) (T := D) hH8); rw [LeanBridges.Geometry.collinear_swap_13 D P C] at h; exact h) : Collinear ℝ {C, P, D})
+  have s21 : Collinear ℝ {C, P, D} := by exact (by (have h := (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := P) (S := C) (T := D) hH8); rw [LeanBridges.Geometry.collinear_swap_13 D P C] at h; exact h) : Collinear ℝ {C, P, D})
   -- 22. def:on-line A := D, B := C, from 13, 21
   have s22 : P ∈ LeanBridges.Geometry.line D C := ((Parley.Items.Stdlib.Geometry.def_on_line (A := D) (B := C) (P := P) s13.1)).mpr (by (have h := s21; rw [LeanBridges.Geometry.collinear_rot_312 C P D] at h; exact h) : Collinear ℝ {D, C, P})
   -- 23. mun:on-line-ends A := D, from 13

@@ -91,7 +91,7 @@ theorem acute_angle_by_squares (A : ℂ) (B : ℂ) (C : ℂ) (hH4 : LeanBridges.
     -- 5.11. mun:right-angle-triangle P := A, Q := H, R := C, from C2, H4, 1, 5.10
     have s5_11 : LeanBridges.Geometry.Triangle A H C := by exact (Parley.Items.Stdlib.Geometry.mun_right_angle_triangle (P := A) (Q := H) (R := C) s1c (Ne.symm hC2) s5_10 hH4.2.2.1)
     -- 5.12. thm:pythagoras B := C, C := H, from 5.10, 5.11
-    have s5_12 : dist A C ^ 2 = dist A H ^ 2 + dist H C ^ 2 := (by (have h := (Parley.Proofs.Wiedijk.Pythagoras.Pythagoras.pythagoras (A := A) (B := C) (C := H) (by (have h := s5_11; rw [LeanBridges.Geometry.triangle_swap_23 A H C] at h; exact h) : LeanBridges.Geometry.Triangle A C H) s5_10); rw [dist_comm C H] at h; exact h) : dist A C ^ 2 = dist A H ^ 2 + dist H C ^ 2)
+    have s5_12 : dist A C ^ 2 = dist A H ^ 2 + dist H C ^ 2 := by exact (by (have h := (Parley.Proofs.Wiedijk.Pythagoras.Pythagoras.pythagoras (A := A) (B := C) (C := H) (by (have h := s5_11; rw [LeanBridges.Geometry.triangle_swap_23 A H C] at h; exact h) : LeanBridges.Geometry.Triangle A C H) s5_10); rw [dist_comm C H] at h; exact h) : dist A C ^ 2 = dist A H ^ 2 + dist H C ^ 2)
     -- 5.13. thm:angle-sum B := H, from 5.11
     have s5_13 : EuclideanGeometry.angle H A C + EuclideanGeometry.angle A H C + EuclideanGeometry.angle H C A = (180 : ℝ) * Real.pi / 180 := by exact (Parley.Stdlib.Geometry.AngleSum.angle_sum (A := A) (B := H) (C := C) s5_11)
     -- 5.14. axi:angle-measure P := H, Q := A, R := C, from 5.11

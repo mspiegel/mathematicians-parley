@@ -147,7 +147,7 @@ theorem parallel_equidistant (A : ℂ) (B : ℂ) (H : ℂ) (K : ℂ) (hH5 : A �
   -- 39. mun:between-ends-apart R := M, S := H, T := Z, from 11
   have s39 : H ≠ Z := by exact (Parley.Items.Stdlib.Geometry.mun_between_ends_apart (R := M) (S := H) (T := Z) s11b)
   -- 40. mun:between-collinear R := M, S := H, T := Z, from 11
-  have s40 : Collinear ℝ {H, M, Z} := (by (have h := (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := M) (S := H) (T := Z) s11b); rw [LeanBridges.Geometry.collinear_swap_13 Z M H] at h; exact h) : Collinear ℝ {H, M, Z})
+  have s40 : Collinear ℝ {H, M, Z} := by exact (by (have h := (Parley.Items.Stdlib.Geometry.mun_between_collinear (R := M) (S := H) (T := Z) s11b); rw [LeanBridges.Geometry.collinear_swap_13 Z M H] at h; exact h) : Collinear ℝ {H, M, Z})
   -- 41. def:on-line P := Z, A := H, B := M, from 9, 40
   have s41 : Z ∈ LeanBridges.Geometry.line H M := ((Parley.Items.Stdlib.Geometry.def_on_line (A := H) (B := M) (P := Z) s9)).mpr s40
   -- 42. mun:triangle-not-on-line P := A, Q := H, R := M, from 13

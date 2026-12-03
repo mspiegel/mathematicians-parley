@@ -251,9 +251,9 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Proofs/Wiedijk/Harmonic/HarmonicUnbounded.lean",
         step: "2.2",
-        holds: "simp only [Int.cast_one, div_one] at h",
+        holds: "simpa only [div_one, Int.cast_one] using hI",
         list: false,
-        why: "the identity the checker's meeting names, 1 / 1, all that stands apart, its 1 written cast up by the function applied: the cast taken off, then div_one",
+        why: "the identity the checker's meeting names, 1 / 1, all that stands apart, its 1 written cast up by the function applied: div_one beside the cast lemma of 1",
     },
     Site {
         file: "lean/Parley/Tests/Notations/Numbers/SqrtFourNotIrrational.lean",
@@ -293,7 +293,7 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Proofs/Setmm/EmptySum/EmptySum.lean",
         step: "2",
-        holds: "zero_add] using",
+        holds: "simpa only [zero_add, Int.cast_zero, Int.cast_one] using",
         list: false,
         why: "an item's equation whose atoms differ inside, ∑ over Icc (0 + 1) 0 beside Icc 1 0, which ring1 does not work in: met by the identity the checker's meeting names, simpa only [… zero_add], beside the cast lemmas of 0 and 1",
     },

@@ -3091,7 +3091,8 @@ impl<'a> Proof<'a> {
                     printed: claim,
                     stated,
                 };
-                self.read_in_spelling(Some(cited), &term, said, written, claim)
+                let meeting = cited.meetings.get(k).and_then(Option::as_ref);
+                self.read_in_spelling(Some(cited), meeting, &term, said, written, claim)
             }
             _ => None,
         };
@@ -3240,7 +3241,8 @@ impl<'a> Proof<'a> {
                     printed: claim,
                     stated,
                 };
-                self.read_in_spelling(Some(cited), &mpr, said, written, claim)
+                let meeting = cited.meetings.get(k).and_then(Option::as_ref);
+                self.read_in_spelling(Some(cited), meeting, &mpr, said, written, claim)
             }
             _ => None,
         };
