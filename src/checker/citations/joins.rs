@@ -279,8 +279,8 @@ pub fn check_subjects(
 /// Where each part of each `join` step's claim stands among the lines it
 /// cites (`CheckedTheorem::joined`): for each sentence of the claim, each
 /// of its parts joined by "and", by `fact_at` over the step's references,
-/// as `check_joins` matches them; a part said with a define's name the step
-/// cites, where the line states it with the name written out. Each with how
+/// as `check_joins` matches them, a define the step cites read out where
+/// the part and the line differ (`fact_at_through`). Each with how
 /// the line met the part (`Suppliers::meeting`). A `restate` whose claim
 /// has several sentences is read as a join is. A step with a part no one
 /// line states is left out.
@@ -293,6 +293,7 @@ pub fn join_places(
     for step in thm.steps.iter().filter(|s| puts_parts_together(s)) {
         let suppliers =
             Suppliers::new(step, &step.just.refs, None, None, known, library);
+        let unfolds = known.unfolds_step(step);
         let met = |part: &Node, at: FirstAt| JoinedPart {
             meeting: suppliers.meeting(
                 part,
@@ -311,30 +312,17 @@ pub fn join_places(
                 conjuncts(&sentence, library)
                     .iter()
                     .map(|part| {
-                        let standard_part = standard(part, &library.ctx);
-                        fact_at(
+                        // A define the step cites read out where the part
+                        // and a line differ, as `check_joins` compares them.
+                        fact_at_through(
                             step,
                             &step.just.refs,
                             None,
-                            &standard_part,
+                            &standard(part, &library.ctx),
+                            Some(&unfolds),
                             known,
                             library,
                         )
-                        .or_else(|| {
-                            // A part said with a define's name the step
-                            // cites, read with the name written out, as
-                            // `check_joins` compares it.
-                            let defined = known.citing_step(step);
-                            let written_out = known.as_cited(part, &defined);
-                            fact_at(
-                                step,
-                                &step.just.refs,
-                                None,
-                                &written_out,
-                                known,
-                                library,
-                            )
-                        })
                         .map(|at| met(part, at))
                     })
                     .collect::<Option<Vec<JoinedPart>>>()
@@ -527,14 +515,11 @@ pub fn check_joins(
         }
         // Where the step cites a define, a name and what it names are one
         // formula (`SYNTAX.md`, A defined name and the term it names), so
-        // a part and a sentence of the claim are also compared with the
-        // names the step cites read out.
-        let defined = known.citing_step(step);
-        let alike = |p: &Node, n: &Node| {
-            known.alike(p, n)
-                || known
-                    .alike(&known.as_cited(p, &defined), &known.as_cited(n, &defined))
-        };
+        // a part and a sentence of the claim are compared reading a name
+        // the step cites out where the two differ.
+        let unfolds = known.unfolds_step(step);
+        let alike =
+            |p: &Node, n: &Node| known.alike_through(p, n, Some(&unfolds)).is_some();
         let said = |n: &Node| {
             cited
                 .iter()

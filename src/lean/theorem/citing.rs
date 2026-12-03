@@ -592,9 +592,11 @@ impl<'a> Proof<'a> {
             .any(|p| p.has_to_nat())
             || line_to_nat;
         // A row the define makes true, as the checker met its two
-        // sides with the define written out (`define_links`): the
-        // define's equation, and then the work its meeting leaves,
-        // or the casts Lean writes on the row.
+        // sides with the define read out (`define_links`): the
+        // define's equation, which puts in every read-out, and then
+        // the work its meeting leaves beyond those
+        // (`Meeting::renamed_or_read_out`), or the casts Lean writes
+        // on the row.
         let met = self.rec.define_links.get(&line.line);
         // Two sides Lean writes alike once each `set` letter is
         // read as its value: `simp only [hD]` puts the values in
@@ -630,7 +632,9 @@ impl<'a> Proof<'a> {
                 let cast = self.unfolds_to_casts(&printed[k], &printed[k + 1]);
                 Some(super::super::doc::Proof::By(simp_unfolded(
                     vec![h],
-                    met.as_ref().is_some_and(matching::Meeting::renamed_only) && !cast,
+                    met.as_ref()
+                        .is_some_and(matching::Meeting::renamed_or_read_out)
+                        && !cast,
                     false,
                 )))
             }

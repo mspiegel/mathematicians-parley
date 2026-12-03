@@ -971,18 +971,17 @@ pub(super) fn define_labels(thm: &Theorem, scopes: &[FileScope]) -> BTreeSet<Str
         .collect()
 }
 
-/// How the two sides of a link citing a define meet once the define is
-/// written out (`Known::alike_how`): Some(None) where they do not; None
-/// where the link does not read or is no equation.
+/// How the two sides of a link citing a define meet, the define read out
+/// where they differ (`Known::alike_through`): Some(None) where they do
+/// not; None where the link does not read or is no equation.
 pub(super) fn define_link_meeting(
     link: &Link,
     known: &Known,
 ) -> Option<Option<Meeting>> {
     let claim = link.claim(known)?;
-    let cite = &link.line.cite;
-    let written = known.as_cited(&claim, &known.citing(slice::from_ref(cite)));
-    let (one, other) = equation_sides(&written)?;
-    Some(known.alike_how(one, other))
+    let unfolds = known.unfolds_citing(slice::from_ref(&link.line.cite));
+    let (one, other) = equation_sides(&claim)?;
+    Some(known.alike_through(one, other, Some(&unfolds)))
 }
 
 /// The two sides of an equation, read under each "for all" it stands in:
@@ -997,8 +996,10 @@ pub(super) fn equation_sides(statement: &Node) -> Option<(&Node, &Node)> {
 }
 
 /// How each link citing a define, and each step whose reason is defines it
-/// names, meets the defines written out: the two sides of the equation it
-/// claims, a "for all"'s at its body, or None where they do not meet; by the
+/// names, meets with the defines it cites read out where its sides differ:
+/// the two sides of the equation it claims, a "for all"'s at its body, the
+/// meeting saying where each was read out (`Meeting::unfolded`), or None
+/// where they do not meet; by the
 /// link's line or the line of the step's reason
 /// (`CheckedTheorem::define_links`).
 pub fn define_link_meetings(
@@ -1014,7 +1015,7 @@ pub fn define_link_meetings(
         .filter_map(|link| Some((link.line.line, define_link_meeting(&link, known)?)))
         .collect();
     for step in thm.steps.iter().filter(|s| s.just.head == Head::Define) {
-        let Some(claim) = known.whole(step, &step.claim) else {
+        let Some(claim) = known.whole_as_written(&step.claim) else {
             continue;
         };
         let cited: Vec<String> = step
@@ -1024,9 +1025,12 @@ pub fn define_link_meetings(
             .filter(|r| defines.contains(r.as_str()))
             .cloned()
             .collect();
-        let written = known.as_cited(&claim, &known.citing(&cited));
-        if let Some((one, other)) = equation_sides(&written) {
-            out.insert(step.just.line, known.alike_how(one, other));
+        let unfolds = known.unfolds_citing(&cited);
+        if let Some((one, other)) = equation_sides(&claim) {
+            out.insert(
+                step.just.line,
+                known.alike_through(one, other, Some(&unfolds)),
+            );
         }
     }
     out

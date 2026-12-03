@@ -1179,15 +1179,12 @@ pub(super) fn define_applied(
     };
     let before = terms_of(at.checked_sub(1), |c| c.left.clone());
     let after = terms_of(Some(at + 1), |c| c.right.clone());
-    let defined = known.citing(slice::from_ref(&r.to_string()));
+    let unfolds = known.unfolds_citing(slice::from_ref(&r.to_string()));
     let mut out = Vec::new();
     for one in &before {
         for other in &after {
-            let same = known.alike(
-                &known.as_cited(one, &defined),
-                &known.as_cited(other, &defined),
-            );
-            if same && !known.alike(one, other) {
+            let met = known.alike_through(one, other, Some(&unfolds));
+            if met.is_some_and(|m| !m.unfolded.is_empty()) {
                 let said = made(known.env.g, EQUALS, vec![one.clone(), other.clone()]);
                 out.extend(Related::of(&said));
             }

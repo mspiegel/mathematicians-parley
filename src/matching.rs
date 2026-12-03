@@ -119,6 +119,10 @@ pub struct Reading<'a> {
     pub ctx: &'a Context,
     pub unfolds: Option<&'a Unfolds>,
     pub budget: u8,
+    /// Whether a define read out is put in the standard spelling
+    /// (`standard`), as the trees it is compared with are; false where the
+    /// trees are compared as the page spells them.
+    pub spelt_standard: bool,
 }
 
 impl<'a> Reading<'a> {
@@ -128,6 +132,7 @@ impl<'a> Reading<'a> {
             ctx,
             unfolds: None,
             budget: 0,
+            spelt_standard: true,
         }
     }
 
@@ -138,6 +143,16 @@ impl<'a> Reading<'a> {
             ctx,
             unfolds: Some(unfolds),
             budget: 8,
+            spelt_standard: true,
+        }
+    }
+
+    /// The same reading, a define read out kept as its rule spells it, for
+    /// trees compared as the page spells them.
+    pub fn as_spelt(self) -> Reading<'a> {
+        Reading {
+            spelt_standard: false,
+            ..self
         }
     }
 
@@ -175,8 +190,9 @@ impl<'a> Reading<'a> {
     }
 }
 
-/// The define at the head of `node` read out one step and put in standard
-/// form, with the name it defines: a term for its name; a function of one
+/// The define at the head of `node` read out one step, in standard form
+/// where the reading spells it so (`Reading::spelt_standard`), with the
+/// name it defines: a term for its name; a function of one
 /// argument standing alone as its rule, a property with the argument as
 /// its hole; a defined function applied, its rule at the values; a defined
 /// map applied, the map's rule at the values. None where the head is no
@@ -202,11 +218,16 @@ fn unfold_head(node: &Node, ctx: Reading<'_>) -> Option<(Node, String)> {
             map_applied(&node.with_children(applied), ctx.ctx)?
         }
     };
-    Some((standard(&read, ctx.ctx), name.to_string()))
+    let read = match ctx.spelt_standard {
+        true => standard(&read, ctx.ctx),
+        false => read,
+    };
+    Some((read, name.to_string()))
 }
 
 /// `node` with each of its parts whose head is a define read out, put in
-/// standard form again, where reading a part out changes how the node
+/// standard form again where the reading spells it so
+/// (`Reading::spelt_standard`), where reading a part out changes how the node
 /// itself is spelt: `∏(k ∈ R) k` with R := {1, …, n} is the product from 1
 /// to n, and `x + Z` with Z := 0 holds its identity. With each part read
 /// out, by its place in `tree`. None where no part's head is a define this
@@ -235,7 +256,12 @@ fn parts_unfolded(
     if read.is_empty() {
         return None;
     }
-    Some((standard(&node.with_children(kids), ctx.ctx), read))
+    let node = node.with_children(kids);
+    let node = match ctx.spelt_standard {
+        true => standard(&node, ctx.ctx),
+        false => node,
+    };
+    Some((node, read))
 }
 
 /// Whether `node` or one of its parts has a define at its head that this
@@ -2038,6 +2064,13 @@ impl Meeting {
             && !self.respelled
             && self.identities.is_empty()
             && self.unfolded.is_empty()
+    }
+
+    /// Whether nothing was taken to pair the two but a define read out
+    /// (`unfolded`) and a bound letter renamed: what a backend's rewrite by
+    /// the define's equation leaves closed.
+    pub fn renamed_or_read_out(&self) -> bool {
+        !self.turned && !self.permuted && !self.respelled && self.identities.is_empty()
     }
 
     /// Whether the parts of a notation that stand in any order were paired

@@ -393,7 +393,8 @@ pub(super) fn member_in(
             if bound.is_name()
                 && member.is_name()
                 && bound.text == member.text
-                && (known.alike(over, set) || citing::set_within(over, set))
+                && (known.alike_through(over, set, Some(&known.unfolds_step(step))).is_some()
+                    || citing::set_within(over, set))
     )
 }
 

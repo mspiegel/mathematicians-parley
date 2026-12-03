@@ -420,10 +420,11 @@ pub struct CheckedTheorem {
     /// states (`citations::restated_sentences`).
     pub restated_sentences: IndexMap<usize, Vec<Option<Restated>>>,
     /// How each calculation link citing a define, and each step whose reason
-    /// is defines, meets the defines written out: its equation's two sides
-    /// once each define's name is its value, a "for all"'s at its body; None
-    /// where they do not meet and arithmetic is left. By the link's or the
-    /// step's line (`formulas::define_link_meetings`).
+    /// is defines, meets: its equation's two sides, a "for all"'s at its
+    /// body, each define it cites read out where the sides differ and the
+    /// meeting saying where (`Meeting::unfolded`); None where they do not
+    /// meet and arithmetic is left. By the link's or the step's line
+    /// (`formulas::define_link_meetings`).
     pub define_links: IndexMap<usize, Option<Meeting>>,
     /// Of each step citing a define by cases whose value it claims in one
     /// case, how it reaches that case and meets it. By the step's line

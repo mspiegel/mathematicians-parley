@@ -1663,7 +1663,10 @@ impl MembershipIn {
         // its set.
         let mut ranged = IndexMap::new();
         if at.step.openers.is_empty() {
-            if let Some(member) = known.step_member(at.step) {
+            if let Some(member) = known
+                .step_member(at.step)
+                .map(|m| known.as_cited(&m, &known.citing_step(at.step)))
+            {
                 if let (MEMBERSHIP, [bound, set]) =
                     (member.notation(), member.children.as_slice())
                 {

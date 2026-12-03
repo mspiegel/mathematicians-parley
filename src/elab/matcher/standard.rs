@@ -67,8 +67,8 @@ pub(in crate::elab) enum Reads<'r> {
     /// dropped them (`Meeting::identities`).
     Met { met: &'r Meeting, said_in: Tree },
     /// Each application of the defines `labels` the step cites, in either
-    /// term: the checker met the two with them written out wherever they
-    /// stand (`CheckedTheorem::define_links`, `define_sides`). A map the
+    /// term, wherever they stand: the two sides of a link or a step citing
+    /// a define (`CheckedTheorem::define_links`, `define_sides`). A map the
     /// two write is read as under `Written`.
     Cited { labels: &'r [String] },
     /// The defines the statement writes out

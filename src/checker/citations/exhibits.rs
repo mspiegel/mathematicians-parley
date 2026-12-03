@@ -640,17 +640,18 @@ pub(super) fn value_memberships(
 
 /// `seed` with the letter of `read`'s binders it gives no value, whose
 /// domain at the values before it is the set the claim's own "for all"
-/// ranges over, `member` (`Known::step_member`), given the claim's letter:
-/// "for all j ∈ {1, …, N}" at N := n, read in a claim "for all j ∈ {1, …,
-/// n}", at j.
+/// ranges over, `step`'s member (`Known::step_member`), given the claim's
+/// letter: "for all j ∈ {1, …, N}" at N := n, read in a claim "for all j ∈
+/// {1, …, n}", at j.
 pub(super) fn at_claim_letter(
     read: &Node,
     seed: &Binding,
-    member: Option<Node>,
+    step: &Step,
+    known: &Known,
     library: &Library,
 ) -> Binding {
     let mut out = seed.clone();
-    if let Some(open) = open_at_claim(read, seed, member, library) {
+    if let Some(open) = open_at_claim(read, seed, step, known, library) {
         out.insert(open.letter, open.claim);
     }
     out
@@ -658,15 +659,17 @@ pub(super) fn at_claim_letter(
 
 /// The binder of `read` the values in `seed` leave open that a step reads
 /// at its claim's own letter (`at_claim_letter`): the first one they give
-/// no value, where its domain at the values before it is the set `member`
-/// ranges over.
+/// no value, where its domain at the values before it is the set `step`'s
+/// member ranges over, a define the step cites read out where the two
+/// differ.
 pub(super) fn open_at_claim(
     read: &Node,
     seed: &Binding,
-    member: Option<Node>,
+    step: &Step,
+    known: &Known,
     library: &Library,
 ) -> Option<OpenAtClaim> {
-    let member = member?;
+    let member = known.step_member(step)?;
     let [letter, set] = member.children.as_slice() else {
         return None;
     };
@@ -675,19 +678,14 @@ pub(super) fn open_at_claim(
         .enumerate()
         .find(|(_, b)| !seed.contains_key(&b.letter.text))?;
     let domain = substitute_apart(&b.domain, seed, &library.ctx);
-    let none = IndexMap::new();
-    alike(
-        &standard(&domain, &library.ctx),
-        &standard(set, &library.ctx),
-        &library.ctx,
-        &none,
-        &none,
-    )
-    .then(|| OpenAtClaim {
-        place,
-        letter: b.letter.text,
-        claim: letter.clone(),
-    })
+    let unfolds = known.unfolds_step(step);
+    known
+        .alike_through(&domain, set, Some(&unfolds))
+        .map(|_| OpenAtClaim {
+            place,
+            letter: b.letter.text,
+            claim: letter.clone(),
+        })
 }
 
 /// A binder an instantiation leaves open, read at the claim's letter
@@ -706,10 +704,11 @@ pub(super) struct OpenAtClaim {
 pub(super) fn at_claim_written(
     said: &super::super::library::Said,
     seed: &Binding,
-    member: Option<Node>,
+    step: &Step,
+    known: &Known,
     library: &Library,
 ) -> Option<AtClaim> {
-    let open = open_at_claim(&said.cited, seed, member, library)?;
+    let open = open_at_claim(&said.cited, seed, step, known, library)?;
     let written = binders_of(&said.written).into_iter().nth(open.place)?;
     Some(AtClaim {
         letter: written.letter.text.to_string(),
@@ -731,7 +730,7 @@ pub(super) fn value_guards(
     library: &Library,
 ) -> Vec<Guard> {
     let written = values_written(step, known);
-    let seed = at_claim_letter(&said.cited, seed, known.step_member(step), library);
+    let seed = at_claim_letter(&said.cited, seed, step, known, library);
     value_memberships(&said.cited, &said.written, &seed, &written, library)
         .into_iter()
         .map(|m| {
@@ -947,12 +946,7 @@ pub(super) fn instance_reading(
                         claim: claim.clone(),
                     },
                     guards: value_guards(step, said, seed, known, library),
-                    at_claim: at_claim_written(
-                        said,
-                        seed,
-                        known.step_member(step),
-                        library,
-                    ),
+                    at_claim: at_claim_written(said, seed, step, known, library),
                 });
             // A condition of several parts is met where each part is. An
             // equation whose two sides are then the same needs no line

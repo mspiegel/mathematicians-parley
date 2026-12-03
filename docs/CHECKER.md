@@ -364,11 +364,13 @@ nowhere else on the citation's account.
   the sentence's place. A backend that names the sentences apart puts the
   equation into each.
 - `define_links`: for each calculation row citing a define, and each step
-  whose reason is defines it names, how the two sides of its equation meet
-  once the defines are written out, or that they do not meet and arithmetic
-  is left (`None`). A claim "for all x ∈ S, A = B" is read at its body.
-  Lean closes it by `simp only [hD]`, adding `push_cast; norm_num` where
-  that meeting, arithmetic left, or Lean's casts ask more.
+  whose reason is defines it names, how the two sides of its equation meet,
+  each define it cites read out where the two differ and the meeting saying
+  where (`Meeting::unfolded`), or that they do not meet and arithmetic is
+  left (`None`). A claim "for all x ∈ S, A = B" is read at its body.
+  Lean closes it by `simp only [hD]`, which puts in every read-out, adding
+  `push_cast; norm_num` where that meeting asks more than the read-outs,
+  arithmetic is left, or Lean's casts ask more.
 - `define_cases`: for each step citing a define by cases whose value it
   claims in one case, the conditions it passes to reach that case, in the
   define's order. A step citing a define by recursion has an entry too, for

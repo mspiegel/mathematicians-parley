@@ -351,7 +351,7 @@ impl<'a> Proof<'a> {
                 // A function the header lets by its value: its equation
                 // put in, f(a) its value at a, and the claim closed, as it
                 // stands where the checker met the claim's sides with the
-                // value written out (`define_links`), and once worked out
+                // value read out (`define_links`), and once worked out
                 // where it recorded arithmetic left. Not of a value by cases,
                 // whose case the record does not say, nor of a claim "for
                 // all", where the equation's condition, its argument in the
@@ -411,7 +411,8 @@ impl<'a> Proof<'a> {
                             }
                         });
                         let alone =
-                            met.as_ref().is_some_and(Meeting::renamed_only) && !cast;
+                            met.as_ref().is_some_and(Meeting::renamed_or_read_out)
+                                && !cast;
                         self.define_rule(&hyp, reason.just.line).map(|rule| {
                             doc::Proof::By(simp_unfolded(
                                 vec![t::forwards(rule)],
@@ -450,7 +451,7 @@ impl<'a> Proof<'a> {
                             .cloned()
                             .collect();
                         // The claim's sides as the checker met them with the
-                        // defines written out (`define_links`).
+                        // defines read out (`define_links`).
                         let met = self.rec.define_links.get(&reason.just.line);
                         // A define by cases, `h(i) = g(i) if i ≤ j, else p`,
                         // whose case the cited lines show: what the record
@@ -473,7 +474,8 @@ impl<'a> Proof<'a> {
                                 },
                                 Route::Declined(_) => false,
                             };
-                            let alone = met.as_ref().is_some_and(Meeting::renamed_only);
+                            let alone =
+                                met.as_ref().is_some_and(Meeting::renamed_or_read_out);
                             return Route::Built(doc::Proof::By(unfolded_by(
                                 &unfold,
                                 alone && !cast,

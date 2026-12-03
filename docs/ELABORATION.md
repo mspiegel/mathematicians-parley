@@ -1881,8 +1881,7 @@ says (`Reads`):
 - a meeting's read-outs, each in the tree it names (`Meeting::unfolded`);
   a line is the second tree wherever the record places a term in a line;
 - each define the step cites, wherever it stands, for a step by a define
-  or a link citing one, which the checker met with those defines written
-  out (`define_links`);
+  or a link citing one (`define_links`);
 - the defines the statement writes out, in the hypothesis that names them
   (`statement_definitions`);
 - inside a reason with `defines_read`, those defines, in the claim that

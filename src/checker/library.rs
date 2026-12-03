@@ -507,7 +507,8 @@ impl<'a> Known<'a> {
         let (sa, ra) = standard_how(a, self.ctx);
         let (sb, rb) = standard_how(b, self.ctx);
         let met = alike_how(&sa, &sb, reading, &none, &none)?;
-        let respelt = (ra || rb) && alike_how(a, b, reading, &none, &none).is_none();
+        let respelt =
+            (ra || rb) && alike_how(a, b, reading.as_spelt(), &none, &none).is_none();
         Some(met.respelt(respelt))
     }
 
@@ -556,6 +557,22 @@ impl<'a> Known<'a> {
         self.citing(&citing_labels(self.thm, self.env.scopes, refs, item))
     }
 
+    /// The defines a citation naming `refs` lets a comparison read out
+    /// where two trees differ (`citing`, `alike_through`).
+    pub fn unfolds_citing(&self, refs: &[String]) -> Unfolds {
+        Unfolds {
+            defines: (*self.citing(refs)).clone(),
+        }
+    }
+
+    /// The defines `step`'s citation lets a comparison read out where two
+    /// trees differ (`citing_step`, `alike_through`).
+    pub fn unfolds_step(&self, step: &Step) -> Unfolds {
+        Unfolds {
+            defines: (*self.citing_step(step)).clone(),
+        }
+    }
+
     /// A sentence read as written, in the standard order two trees are
     /// compared in (`matching::standard`); None where it does not read.
     pub fn read_written(&self, sentence: &Sentence) -> Option<Node> {
@@ -582,13 +599,12 @@ impl<'a> Known<'a> {
     }
 
     /// The membership a step said of every member in one line gives its
-    /// member, k ∈ X of "for all k ∈ X, P", read as its citations are
+    /// member, k ∈ X of "for all k ∈ X, P", read as written
     /// (`citing::claimed_member`); "for all X ⊆ A" gives X ⊆ A. None for a
     /// claim of another form or of more than one sentence.
     pub fn step_member(&self, step: &Step) -> Option<Node> {
-        let defined = self.citing_step(step);
         let [sentence] = step.claim.sentences().try_into().ok()?;
-        let whole = self.read_citing(&sentence, &defined)?;
+        let whole = self.read_written(&sentence)?;
         citing::claimed_member(&whole, self.env.g).map(|(member, _)| member)
     }
 
