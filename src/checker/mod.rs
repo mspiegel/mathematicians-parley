@@ -52,7 +52,7 @@ use crate::formula::symbol::Symbol;
 use crate::formula::token::RAISED;
 use crate::formula::Binds;
 use crate::formula::{Whole, RAISED_HOLE};
-use crate::matching::{Binding, Defined, Definitions, FxIndexMap};
+use crate::matching::{Binding, Defined, FxIndexMap};
 use crate::notations::{APPLICATION, FOR_ALL, FUNCTION_TYPE, MEMBERSHIP};
 use crate::rules::System;
 /// What the check printed, and the status it exits with.
@@ -1186,13 +1186,12 @@ pub fn thing_types_of(
         .iter()
         .chain(entries.into_iter().map(|(_, node)| node))
         .collect();
-    let none = Definitions::new();
     let mut given: Vec<(String, Node)> = Vec::new();
     for step in &thm.steps {
         if !step.just.head.is(Method::Instantiate) {
             continue;
         }
-        for (letter, value) in known.seed(&step.just.values, &none, None) {
+        for (letter, value) in known.seed(&step.just.values, None) {
             given.push((letter.to_string(), value));
         }
     }
@@ -2040,7 +2039,7 @@ pub fn said_once_there(source: &dyn Source) -> Result<Vec<SaidOnceThere>, Outcom
                     if !citer.just.refs.contains(&cited.number.to_string()) {
                         continue;
                     }
-                    let Some(claim) = k.whole(citer, &cited.claim) else {
+                    let Some(claim) = k.whole_written(&cited.claim) else {
                         continue;
                     };
                     if citations::membership_said_once(&claim, citer, k).is_some() {

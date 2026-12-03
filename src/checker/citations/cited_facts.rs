@@ -37,9 +37,7 @@ pub(super) fn unconcluded(
         let Some(groups) = library.groups(&step.just.item(&named)) else {
             continue;
         };
-        let Some(parts) =
-            requires_parts(step, req, &[], known, library, Spelt::Written)
-        else {
+        let Some(parts) = requires_parts(step, req, &[], known, library) else {
             continue;
         };
         // One use of the item, as a step's citation is read: a line that
@@ -91,16 +89,15 @@ pub(super) fn requires_member(
 /// What a requires line's citation supplies and claims: the line's fact is
 /// its claim, and its facts are the lines its reason names, the requires
 /// lines above it, and the member a claim said of every member names, each
-/// read with the defines the line cites as `spelt` says, all but those
-/// `without` names. None where the fact does not read, which
-/// `check_formulas` reports.
+/// as the page writes it, with the defines the line cites carried beside
+/// them (`Parts::unfolds`), all but those `without` names. None where the
+/// fact does not read, which `check_formulas` reports.
 pub(super) fn requires_parts(
     step: &Step,
     req: &Requires,
     without: &[&str],
     known: &Known,
     library: &Library,
-    spelt: Spelt,
 ) -> Option<Parts> {
     let scope = known.scope(step);
     let mut refs = req.lines().to_vec();
@@ -109,17 +106,7 @@ pub(super) fn requires_parts(
     // (`Known::citing`).
     let item = req.cited_item().map(|(named, _)| step.just.item(&named));
     let cited = known.citing_item(&refs, item.as_deref());
-    let defined = match spelt {
-        Spelt::Written => Rc::new(Definitions::new()),
-        Spelt::ReadOut => cited.clone(),
-    };
-    let read_all = |written: &Written| -> Vec<Node> {
-        written
-            .sentences()
-            .iter()
-            .filter_map(|s| known.read_citing(s, &defined))
-            .collect()
-    };
+    let read_all = |written: &Written| known.said_written(written);
     let mut claims = read_all(&req.fact);
     if claims.is_empty() {
         return None;
@@ -144,7 +131,7 @@ pub(super) fn requires_parts(
     }
     for r in &refs {
         if let Some(written) = scope.get(r) {
-            read.extend(known.supplied(written, &defined));
+            read.extend(known.supplied(written, &Definitions::new()));
         }
     }
     // A requires line may not cite another, but the facts the lines above
@@ -173,26 +160,17 @@ pub(super) fn requires_parts(
     let letters = req
         .cited_item()
         .and_then(|(named, _)| library.item_sorts(&step.just.item(&named)));
-    let mut seed = known.seed(req.values(), &defined, letters);
+    let mut seed = known.seed(req.values(), letters);
     if let Some((named, _)) = req.cited_item() {
-        listed_seed(
-            &mut seed,
-            &step.just.item(&named),
-            req.line,
-            known,
-            library,
-            &defined,
-        );
+        listed_seed(&mut seed, &step.just.item(&named), req.line, known, library);
     }
     // The facts a step's own citation is given, so that an item cited
     // on a requires line reaches what it reaches cited by a step, the
     // memberships the page says once among them.
     let mut parts = finished(read, claims, seed, library, &known.sorts);
-    if spelt == Spelt::Written {
-        parts.unfolds = Some(Rc::new(matching::Unfolds {
-            defines: (*cited).clone(),
-        }));
-    }
+    parts.unfolds = Some(Rc::new(matching::Unfolds {
+        defines: (*cited).clone(),
+    }));
     let typed = super::super::library::typed_in_scope(known, step);
     said_once(
         &mut parts,
@@ -962,7 +940,7 @@ pub fn cited_requires(
     let (named, _) = req.cited_item()?;
     let item = step.just.item(&named);
     let groups = library.groups(&item)?;
-    let parts = requires_parts(step, req, &[], known, library, Spelt::Written)?;
+    let parts = requires_parts(step, req, &[], known, library)?;
     let cite = parts.cite(library);
     let Built(taken) = taken(&groups, &parts.claims, &parts.facts, &parts.seed, &cite)
     else {
@@ -2054,7 +2032,7 @@ fn defines_checked_facts(
         return known.parts(step, library).facts.clone();
     };
     if let Some(req) = step.requires.iter().find(|r| r.line == line) {
-        return requires_parts(step, req, &[], known, library, Spelt::Written)
+        return requires_parts(step, req, &[], known, library)
             .map(|p| p.facts.clone())
             .unwrap_or_default();
     }

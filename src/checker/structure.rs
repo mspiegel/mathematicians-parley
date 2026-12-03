@@ -414,7 +414,7 @@ pub fn check_blocks(
                 .sentences()
                 .into_iter()
                 .next()
-                .and_then(|first| known.read(step, &first))
+                .and_then(|first| known.read_written(&first))
             {
                 let called = step.called();
                 check_proof_letters(report, thm, &called, &claim, &own, known);

@@ -345,8 +345,8 @@ pub(super) fn own_supposition(
     let opener = own.iter().find(|o| o.kind == Intro::Suppose)?;
     Some(SupposedReading {
         line: opener.line,
-        supposed: known.whole(step, &opener.body(&thm.path)),
-        claimed: known.whole(step, &step.claim),
+        supposed: known.whole_written(&opener.body(&thm.path)),
+        claimed: known.whole_written(&step.claim),
         written: known.whole_as_written(&step.claim),
     })
 }
@@ -667,7 +667,7 @@ pub fn check_impossible(
                 ),
             );
         }
-        if let Some(node) = known.whole(step, &step.claim) {
+        if let Some(node) = known.whole_written(&step.claim) {
             // A library function's name, ln in ln(2), is no letter.
             let named: Vec<String> = node
                 .walk()
@@ -808,7 +808,7 @@ pub fn check_contradicting(
         // The claim is the opposite of the line, or of one sentence of it:
         // a line may say several things and be contradicted in one, or in
         // all of them at once, since "A. B" is "A and B".
-        let claimed = known.whole(step, &step.claim);
+        let claimed = known.whole_written(&step.claim);
         let opposed = opposes(step, said, &wrappers, known);
         if claimed.is_some() && known.reads(said) && !opposed {
             report.say(
@@ -848,8 +848,8 @@ fn claimed_sides(
     known: &Known,
 ) -> Option<ClaimedSides> {
     Some(ClaimedSides {
-        assumed: known.whole(owner, &case.body(&thm.path))?,
-        claim: known.whole(owner, &owner.claim)?,
+        assumed: known.whole_written(&case.body(&thm.path))?,
+        claim: known.whole_written(&owner.claim)?,
     })
 }
 
@@ -954,7 +954,7 @@ fn directions_of(
     if !owner.just.head.is(Method::BothDirections) {
         return Err(None);
     }
-    let claim = known.whole(owner, &owner.claim).ok_or(None)?;
+    let claim = known.whole_written(&owner.claim).ok_or(None)?;
     if claim.notation() != BICONDITIONAL || claim.children.len() != 2 {
         return Err(Some("its claim is not \"A ↔ B\"".into()));
     }
@@ -973,7 +973,7 @@ fn directions_of(
         .iter()
         .zip(&claim.children)
         .map(|(opener, side)| Direction {
-            assumed: known.whole(owner, &opener.body(&thm.path)),
+            assumed: known.whole_written(&opener.body(&thm.path)),
             side: side.clone(),
         })
         .collect())

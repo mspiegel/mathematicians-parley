@@ -68,9 +68,7 @@ impl<'a> Suppliers<'a> {
         // the step, the step's.
         let parts = below
             .and_then(|line| step.requires.iter().find(|r| r.line == line))
-            .and_then(|req| {
-                requires_parts(step, req, &[], known, library, Spelt::Written)
-            })
+            .and_then(|req| requires_parts(step, req, &[], known, library))
             .map(Rc::new)
             .unwrap_or_else(|| known.parts(step, library));
         // A requires line said of every member is read at its own member;

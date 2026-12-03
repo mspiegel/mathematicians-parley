@@ -245,7 +245,7 @@ pub struct Known<'a> {
     /// place: a step's copies with a line taken away stand there too
     /// (`Known::in_scope`).
     in_scope: RefCell<FxIndexMap<(StepPlace, usize), Rc<InScope>>>,
-    parts: RefCell<FxIndexMap<(PartsKey, Spelt), Rc<Parts>>>,
+    parts: RefCell<FxIndexMap<PartsKey, Rc<Parts>>>,
     /// Each search a check has asked of a step's citation, which several
     /// checks ask alike: the parts and the groups are kept for the run
     /// (`parts`, `Library::groups`), so their addresses name them.
@@ -327,39 +327,43 @@ impl<'a> Known<'a> {
         self.shape.get_or_init(|| CheckedTheorem::of(self.thm))
     }
 
-    /// A sentence as the checks of `step` compare it: parsed with its sorts,
-    /// each defined name the step's citation lets it write out written out
-    /// (`citing`); None where it does not read, which `check_formulas`
-    /// reports.
-    pub fn read(&self, step: &Step, sentence: &Sentence) -> Option<Node> {
-        self.read_citing(sentence, &self.citing_step(step))
-    }
-
-    /// Each sentence of a written part as the checks of `step` compare it
-    /// (`read`), in the order written; one that does not read is left out,
-    /// as `check_formulas` reports it.
-    pub fn said(&self, step: &Step, written: &Written) -> Vec<Node> {
+    /// Each sentence of a written part as written, in the standard order two
+    /// trees are compared in (`read_written`), in the order written; one that
+    /// does not read is left out, as `check_formulas` reports it.
+    pub fn said_written(&self, written: &Written) -> Vec<Node> {
         written
             .sentences()
             .iter()
-            .filter_map(|s| self.read(step, s))
+            .filter_map(|s| self.read_written(s))
             .collect()
     }
 
-    /// A written part as one formula, as the checks of `step` compare it:
-    /// its sentence, or the conjunction of its sentences, as a claim of
-    /// several is one claim (`SYNTAX.md`); None where a sentence does not
-    /// read, which `check_formulas` reports.
-    pub fn whole(&self, step: &Step, written: &Written) -> Option<Node> {
-        let sentences = written.sentences();
-        let said: Vec<Node> = sentences
+    /// A written part as one formula, as written, in the standard order
+    /// (`read_written`): its sentence, or the conjunction of its sentences,
+    /// as a claim of several is one claim (`SYNTAX.md`); None where a
+    /// sentence does not read, which `check_formulas` reports.
+    pub fn whole_written(&self, written: &Written) -> Option<Node> {
+        let said: Option<Vec<Node>> = written
+            .sentences()
             .iter()
-            .filter_map(|s| self.read(step, s))
+            .map(|s| self.read_written(s))
             .collect();
-        if said.len() != sentences.len() {
-            return None;
-        }
-        conjoined(self.env.g, said)
+        conjoined(self.env.g, said?)
+    }
+
+    /// A written part as one formula as a calculating method at `step` reads
+    /// it: each define the step cites written out at every application, for
+    /// its value (`citing_step`), in the standard order; None where a
+    /// sentence does not read. `inspection` decides `2 ∈ S` of `let S = {1,
+    /// 2, 3}` so.
+    pub fn whole_valued(&self, step: &Step, written: &Written) -> Option<Node> {
+        let defined = self.citing_step(step);
+        let said: Option<Vec<Node>> = written
+            .sentences()
+            .iter()
+            .map(|s| self.read_citing(s, &defined))
+            .collect();
+        conjoined(self.env.g, said?)
     }
 
     /// A written part as one formula with its defined names kept (`whole`,
@@ -609,24 +613,11 @@ impl<'a> Known<'a> {
         citing::claimed_member(&whole, self.env.g).map(|at| at.member)
     }
 
-    /// A part that is one formula, read with what `defined` writes out;
-    /// None where it is not one formula that reads, which the elaborator
-    /// reports.
-    pub fn read_value(&self, value: &Written, defined: &Definitions) -> Option<Node> {
-        let sentence = value.formula().ok()?;
-        self.read_citing(&sentence, defined)
-    }
-
     /// What a citation's values `v := t` say each letter stands for, all
     /// read together, each as its place in the cited item wants it
-    /// (`letters`, its sorts), and with what `defined` writes out; nothing
+    /// (`letters`, its sorts), as written, in the standard order; nothing
     /// where one is not a formula that reads, which the elaborator reports.
-    pub fn seed(
-        &self,
-        values: &Values,
-        defined: &Definitions,
-        letters: Option<&Sorts>,
-    ) -> Binding {
+    pub fn seed(&self, values: &Values, letters: Option<&Sorts>) -> Binding {
         let Ok(read) = values.read_wanted(self.env.g, &self.sorts, letters) else {
             return Binding::new();
         };
@@ -646,12 +637,7 @@ impl<'a> Known<'a> {
             }
         }
         read.into_iter()
-            .map(|v| {
-                (
-                    Symbol::of(&v.name),
-                    standard(&expand(&v.value, defined), self.ctx),
-                )
-            })
+            .map(|v| (Symbol::of(&v.name), standard(&v.value, self.ctx)))
             .collect()
     }
 
@@ -1071,18 +1057,9 @@ impl<'a> Known<'a> {
 
     /// What a step's justification supplies and claims, as the page writes
     /// it, with the defines it cites carried to the matcher
-    /// (`Spelt::Written`).
+    /// (`Parts::unfolds`): a match reads one out where the item asks for
+    /// what it names.
     pub fn parts(&self, step: &Step, library: &Library) -> Rc<Parts> {
-        self.parts_spelt(step, library, Spelt::Written)
-    }
-
-    /// `parts` with every define the step cites read out
-    /// (`Spelt::ReadOut`).
-    pub fn read_out_parts(&self, step: &Step, library: &Library) -> Rc<Parts> {
-        self.parts_spelt(step, library, Spelt::ReadOut)
-    }
-
-    fn parts_spelt(&self, step: &Step, library: &Library, spelt: Spelt) -> Rc<Parts> {
         // A requires line read as a step has its step's number and its own
         // claim and reason, so those are part of what the parts depend on.
         let key = (
@@ -1095,11 +1072,10 @@ impl<'a> Known<'a> {
                 .map(|r| r.fact.text().to_string())
                 .collect(),
         );
-        let key = (key, spelt);
         if let Some(found) = self.parts.borrow().get(&key) {
             return found.clone();
         }
-        let made = Rc::new(citation_parts(step, library, self, spelt));
+        let made = Rc::new(citation_parts(step, library, self));
         self.parts.borrow_mut().insert(key, made.clone());
         made
     }
@@ -1266,52 +1242,32 @@ pub fn listed_seed(
     line: usize,
     known: &Known,
     library: &Library,
-    defined: &Definitions,
 ) {
     for name in library.listed_names(item) {
         if seed.contains_key(name.as_str()) {
             continue;
         }
         let said = Written::new(&name, &known.thm.path, line);
-        if let Some(got) = known.read_value(&said, defined) {
+        let Ok(sentence) = said.formula() else {
+            continue;
+        };
+        if let Some(got) = known.read_written(&sentence) {
             seed.insert(Symbol::of(&name), got);
         }
     }
 }
 
-/// How a citation's lines are read (`citation_parts`). A defined name and
-/// the term it names are one formula where the step cites the define
-/// (`Known::citing`), in the facts, the claim and the written
-/// instantiation alike.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Spelt {
-    /// As the page writes them, with the defines the citation cites
-    /// carried beside them (`Parts::unfolds`): a match reads one out where
-    /// the item asks for what it names.
-    Written,
-    /// With every define the citation cites read out.
-    ReadOut,
-}
-
 /// What a citation supplies, what it claims, and what it says its variables
-/// stand for, read as `spelt` says.
-fn citation_parts(
-    step: &Step,
-    library: &Library,
-    known: &Known,
-    spelt: Spelt,
-) -> Parts {
+/// stand for, as the page writes them, with the defines the step cites
+/// carried beside them (`Parts::unfolds`).
+fn citation_parts(step: &Step, library: &Library, known: &Known) -> Parts {
     let scope = known.scope(step);
     let cited = known.citing_step(step);
-    let defined = match spelt {
-        Spelt::Written => Rc::new(Definitions::new()),
-        Spelt::ReadOut => cited.clone(),
-    };
-    let read = |s: &Sentence| known.read_citing(s, &defined);
+    let read = |s: &Sentence| known.read_written(s);
     let mut facts: Vec<Node> = Vec::new();
     for r in &step.just.refs {
         if let Some(written) = scope.get(r) {
-            facts.extend(known.supplied(written, &defined));
+            facts.extend(known.supplied(written, &Definitions::new()));
         }
     }
     for r in &step.requires {
@@ -1322,7 +1278,7 @@ fn citation_parts(
         .just
         .cited_item()
         .and_then(|item| library.item_sorts(&step.just.item(&item)));
-    let mut seed = known.seed(&step.just.values, &defined, letters);
+    let mut seed = known.seed(&step.just.values, letters);
     if let Some(item) = step.just.cited_item() {
         listed_seed(
             &mut seed,
@@ -1330,7 +1286,6 @@ fn citation_parts(
             step.just.line,
             known,
             library,
-            &defined,
         );
     }
     let mut letters = introduced(known, step);
@@ -1348,11 +1303,9 @@ fn citation_parts(
         }
         None => finished(facts, claims, seed, library, &known.sorts),
     };
-    if spelt == Spelt::Written {
-        parts.unfolds = Some(Rc::new(Unfolds {
-            defines: (*cited).clone(),
-        }));
-    }
+    parts.unfolds = Some(Rc::new(Unfolds {
+        defines: (*cited).clone(),
+    }));
     let typed = typed_in_scope(known, step);
     let points = points_introduced(known, step);
     said_once(&mut parts, &letters, &points, &typed, library, &known.sorts);

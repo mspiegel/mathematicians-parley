@@ -693,7 +693,7 @@ pub fn check_requires_combined(
         };
         let mut combined: Vec<Node> = vec![read.claimed];
         combined.extend(read.lines);
-        combined.extend(known.whole(step, &step.claim));
+        combined.extend(known.whole_written(&step.claim));
         let scope = known.scope(step);
         combined.extend(
             step.just
@@ -705,7 +705,7 @@ pub fn check_requires_combined(
         let said: Vec<Option<Node>> = step
             .requires
             .iter()
-            .map(|r| known.whole(step, &r.fact))
+            .map(|r| known.whole_written(&r.fact))
             .collect();
         for (i, req) in step.requires.iter().enumerate() {
             let Some(fact) = &said[i] else {
@@ -947,7 +947,7 @@ pub fn check_method_cites_used(
         // what the elaborator judges by what the lines below rest on.
         for (i, req) in step.requires.iter().enumerate() {
             let membership = known
-                .whole(step, &req.fact)
+                .whole_written(&req.fact)
                 .is_some_and(|n| n.notation() == MEMBERSHIP);
             if i + 1 != step.requires.len() || membership {
                 continue;
@@ -1037,7 +1037,7 @@ pub fn check_inspection_holds(
             continue;
         }
         // A claim that does not read is `check_formulas`'s to report.
-        if known.whole(step, &step.claim).is_none() {
+        if known.whole_written(&step.claim).is_none() {
             continue;
         }
         if !inspection_holds(report, thm, &ClosureClaim::step(step), known, targets) {
@@ -1055,7 +1055,7 @@ pub(super) fn inspection_holds(
     known: &Known,
     targets: &Targets,
 ) -> bool {
-    let Some(claim) = known.whole(at.step, at.claim) else {
+    let Some(claim) = known.whole_valued(at.step, at.claim) else {
         return false;
     };
     let scope = known.scope(at.step);
@@ -1206,7 +1206,7 @@ pub(super) fn inspection_pairs_apart(
     known: &Known,
     targets: &Targets,
 ) -> Option<Coordinate> {
-    let claim = known.whole(at.step, at.claim)?;
+    let claim = known.whole_valued(at.step, at.claim)?;
     let (cited, _) = inspection_cited(at, known, targets);
     Facts::of(&cited).pairs_apart_at(&term_of_node(&claim, targets))
 }
@@ -1218,7 +1218,7 @@ pub(super) fn inspection_case(
     known: &Known,
     targets: &Targets,
 ) -> Option<super::super::record::Inspection> {
-    let claim = known.whole(at.step, at.claim)?;
+    let claim = known.whole_valued(at.step, at.claim)?;
     let scope = known.scope(at.step);
     let unfolds = known.unfolds_step(at.step);
     let (cited, from) = inspection_cited(at, known, targets);

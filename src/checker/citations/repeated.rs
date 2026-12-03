@@ -148,8 +148,7 @@ pub fn check_from_lines(
     for (step, reqs) in lines {
         for req in reqs.iter().filter(|r| r.is_lines()) {
             let read_off = |without: &[&str]| -> bool {
-                let Some(parts) =
-                    requires_parts(step, req, without, known, library, Spelt::Written)
+                let Some(parts) = requires_parts(step, req, without, known, library)
                 else {
                     return false;
                 };
@@ -187,20 +186,18 @@ pub fn check_from_lines(
                     continue;
                 }
                 let supplied =
-                    requires_parts(step, req, &[], known, library, Spelt::Written).map(
-                        |parts| {
-                            parts.claims.iter().all(|c| {
-                                from_lines_give(
-                                    c,
-                                    &parts,
-                                    step,
-                                    known,
-                                    library,
-                                    membership::holds,
-                                )
-                            })
-                        },
-                    );
+                    requires_parts(step, req, &[], known, library).map(|parts| {
+                        parts.claims.iter().all(|c| {
+                            from_lines_give(
+                                c,
+                                &parts,
+                                step,
+                                known,
+                                library,
+                                membership::holds,
+                            )
+                        })
+                    });
                 if supplied == Some(false) {
                     report.say(
                         &thm.path,
@@ -220,26 +217,20 @@ pub fn check_from_lines(
             // (`from_lines_give`): d(k) ∈ ℝ from d : ℕ₀ → ℤ at a k said once.
             let gives = |without: &[&str]| -> bool {
                 read_off(without)
-                    || requires_parts(
-                        step,
-                        req,
-                        without,
-                        known,
-                        library,
-                        Spelt::Written,
+                    || requires_parts(step, req, without, known, library).is_some_and(
+                        |parts| {
+                            parts.claims.iter().all(|c| {
+                                from_lines_give(
+                                    c,
+                                    &parts,
+                                    step,
+                                    known,
+                                    library,
+                                    membership::read_off,
+                                )
+                            })
+                        },
                     )
-                    .is_some_and(|parts| {
-                        parts.claims.iter().all(|c| {
-                            from_lines_give(
-                                c,
-                                &parts,
-                                step,
-                                known,
-                                library,
-                                membership::read_off,
-                            )
-                        })
-                    })
             };
             let refs = req.lines();
             let spare: Vec<&str> = refs
@@ -519,8 +510,7 @@ pub(super) fn needed_below(
         let Some((named, _)) = o.cited_item() else {
             return false;
         };
-        let Some(parts) = requires_parts(step, o, &[], known, library, Spelt::Written)
-        else {
+        let Some(parts) = requires_parts(step, o, &[], known, library) else {
             return false;
         };
         match asked(&step.just.item(&named), &parts, library) {
@@ -722,7 +712,7 @@ pub fn check_surplus(
                     && ends.iter().any(|u| known.alike(&n.children[0], &u.left))
             });
             // What keeps a line without a search is asked before the search.
-            if !asks.asks(step, &req.fact, known)
+            if !asks.asks(&req.fact, known)
                 && !domain
                 && !ended
                 && !built_on(req, step, known)

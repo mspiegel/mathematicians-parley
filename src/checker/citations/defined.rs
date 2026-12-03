@@ -87,9 +87,7 @@ pub fn check_defined_types(
                 continue;
             };
             let name = step.just.item(&item);
-            let Some(parts) =
-                requires_parts(step, req, &[], known, library, Spelt::Written)
-            else {
+            let Some(parts) = requires_parts(step, req, &[], known, library) else {
                 continue;
             };
             for said in defined_types_unsaid(&parts, &name, &at, library, known) {
@@ -3381,19 +3379,18 @@ pub(super) fn unsaid_by(
     for claim in &parts.claims {
         sum_indices(claim, &library.ctx, &mut indices);
     }
-    let shapes: FxIndexSet<ByShape> = facts.iter().map(Node::by_shape).collect();
-    let defined = known.citing_step(step);
     let mut seen: FxIndexSet<ByShape> = FxIndexSet::default();
     let mut out = Vec::new();
     for asked in asked {
         if !asked.arg.names().is_disjoint(&indices) {
             continue;
         }
-        // Compared with the facts as they are read, defines written out.
+        // Compared with the facts as written, the step's defines read out
+        // where the two differ.
         let said = asked
             .says
             .iter()
-            .any(|s| shapes.contains(&known.as_cited(s, &defined).by_shape()));
+            .any(|s| facts.iter().any(|f| known.alike_in(f, s, &parts)));
         if said || !seen.insert(asked.says[0].by_shape()) {
             continue;
         }

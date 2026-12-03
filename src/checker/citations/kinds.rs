@@ -115,7 +115,7 @@ pub fn check_kinds(
 pub(super) fn built_on(req: &Requires, step: &Step, known: &Known) -> bool {
     const ASKING: [Method; 3] =
         [Method::Membership, Method::Inequalities, Method::Algebra];
-    let Some(said) = known.whole(step, &req.fact) else {
+    let Some(said) = known.whole_written(&req.fact) else {
         return false;
     };
     // t ∈ X names t: a method asks it of its atoms. t ≠ 0, read as not
@@ -186,7 +186,7 @@ pub(super) fn built_on(req: &Requires, step: &Step, known: &Known) -> bool {
                 && matches!(&r.by, Ok(by) if matches!(by.head, Head::Manipulation(_)));
             manipulated || asking.iter().any(|m| r.is(*m))
         })
-        .filter_map(|r| known.whole(step, &r.fact).map(|n| (r, n)))
+        .filter_map(|r| known.whole_written(&r.fact).map(|n| (r, n)))
         .any(|(r, n)| {
             let held = if n.notation() == MEMBERSHIP && n.children.len() == 2 {
                 &n.children[0]
@@ -223,7 +223,7 @@ pub(super) fn built_on(req: &Requires, step: &Step, known: &Known) -> bool {
                 .iter()
                 .take_while(|o| o.line != r.line)
                 .filter(|o| o.line != req.line)
-                .flat_map(|o| known.said(step, &o.fact))
+                .flat_map(|o| known.said_written(&o.fact))
                 .any(|line| holds_atom(&line));
             written || defined_out || cited || above
         })
@@ -568,9 +568,9 @@ impl FamilyAsks {
     }
 
     /// Whether one requires line's fact is a membership the item's function
-    /// hypotheses ask for, read as the checks of its step read it.
-    pub(super) fn asks(&self, step: &Step, fact: &Written, known: &Known) -> bool {
-        let Some(node) = known.whole(step, fact) else {
+    /// hypotheses ask for, read as written.
+    pub(super) fn asks(&self, fact: &Written, known: &Known) -> bool {
+        let Some(node) = known.whole_written(fact) else {
             return false;
         };
         if node.notation() == FUNCTION_TYPE {

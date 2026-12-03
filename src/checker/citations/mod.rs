@@ -9,7 +9,7 @@ use indexmap::{IndexMap, IndexSet};
 use super::formulas::chain_links;
 use super::library::{
     introduced, listed_seed, parts_in_scope, typed_in_scope, typed_seed, Known,
-    SaidFrom, Search, SetPart, Spelt,
+    SaidFrom, Search, SetPart,
 };
 use super::record::{
     AtMember, Cited, Condition, Exhibit, Facing, First, FirstAt, Guard, Instantiated,

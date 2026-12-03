@@ -637,7 +637,7 @@ pub fn check_decided_words(
                 .flat_map(|stated| known.supplied(stated, &known.citing_step(step)))
                 .flat_map(|n| n.walk().iter().map(Node::spelling).collect::<Vec<_>>())
                 .collect();
-            if let Some(claim) = known.whole(step, &step.claim) {
+            if let Some(claim) = known.whole_written(&step.claim) {
                 for node in claim.walk() {
                     let Some(word) = words.get(&node.spelling()) else {
                         continue;
@@ -702,7 +702,7 @@ pub fn check_decided_words(
         });
         for (line, sentence) in sentences {
             let text = sentence.text();
-            let Some(mut node) = known.read(step, &sentence) else {
+            let Some(mut node) = known.read_written(&sentence) else {
                 continue;
             };
             // Each operation is named once for the sentence, however often
@@ -784,7 +784,7 @@ pub fn check_real_decided_words(
         let mut read: Vec<(usize, String, Node)> = Vec::new();
         for (line, written) in asked {
             for sentence in written.sentences() {
-                if let Some(node) = known.read(step, &sentence) {
+                if let Some(node) = known.read_written(&sentence) {
                     read.push((line, sentence.text().to_string(), node));
                 }
             }
