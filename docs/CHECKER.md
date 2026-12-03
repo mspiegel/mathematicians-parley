@@ -29,6 +29,14 @@ out only where the two trees differ and the other asks for what it names
 it, and what it read as. A backend reads a define out at those places and
 nowhere else on the citation's account.
 
+A calculating method is the exception: `algebra`, `inequalities`,
+`membership` and `inspection` calculate with a define's value, so they
+read each define the step cites out at every application
+(`Known::read_valued`): `d·|u|` of `let d = |C| + 1` is `(|C| + 1)·|u|`.
+There is no second tree to compare. The record names the defines each
+such reason was read with (`defines_read`), and a backend writes those
+out at that step.
+
 ## The reading
 
 - `page`: every formula on the page, read once, which both backends write
@@ -367,7 +375,10 @@ nowhere else on the citation's account.
   whose reason is defines it names, how the two sides of its equation meet,
   each define it cites read out where the two differ and the meeting saying
   where (`Meeting::unfolded`), or that they do not meet and arithmetic is
-  left (`None`). A claim "for all x ∈ S, A = B" is read at its body.
+  left (`None`). A transitivity chain's link citing a define carries the
+  same meeting as `ChainLink::define_met`. Metamath reads the define out at
+  the meeting's places and nowhere else. A claim "for all x ∈ S, A = B" is
+  read at its body.
   Lean closes it by `simp only [hD]`, which puts in every read-out, adding
   `push_cast; norm_num` where that meeting asks more than the read-outs,
   arithmetic is left, or Lean's casts ask more.
@@ -380,13 +391,23 @@ nowhere else on the citation's account.
   cases. `turned` says the define's name is on the claim's right side. Each condition holds, for the case it gives, or fails,
   for the cases after it, with where a line the step cites says so
   (`FirstAt`). With it, how that line's part as the page writes it meets
-  the condition (`PassedCondition::meeting`): `0 = b(k)` meets `b(k) = 0`
+  the condition, the step's defines read out where the two differ
+  (`PassedCondition::meeting`): `0 = b(k)` meets `b(k) = 0`
   turned, and a failing condition's denial `0 ≠ b(k)` meets it turned
-  inside the "not". Metamath turns the line there before reading the case.
+  inside the "not". Metamath turns the line there before reading the case,
+  and reads a define out at the meeting's places.
   It also records how the case's value meets the claim's other
   side. The check that the step's claim is the define's value reads the
   step the same way (`value_given`). Lean puts each condition by
   `if_pos h` or `if_neg h`, h that line.
+- `value_meetings`: for each step whose equation is a define's value, a
+  step citing the define or a `substitute` from it, how the value at the
+  side the define names meets the other side, the step's defines read out
+  where the two differ (`value_met`, `recursion_taken`). Metamath reads a
+  define out at the meeting's places. A recursion's value, as Metamath
+  writes it, spells its sequences as set.mm's term where the checker keeps
+  their names, so Metamath reads those names out in both terms as well
+  (`Reads::Met`'s `spelt`).
 - `define_sides`: of each step citing a define of a name, a function or a
   recursion whose claim is one equation, which side has the define at its
   head (`DefineSide`): left, right, or inside a side, as `p` in
