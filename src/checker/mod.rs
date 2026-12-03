@@ -53,7 +53,7 @@ use crate::formula::token::RAISED;
 use crate::formula::Binds;
 use crate::formula::{Whole, RAISED_HOLE};
 use crate::matching::{Binding, Defined, FxIndexMap};
-use crate::notations::{APPLICATION, FOR_ALL, FUNCTION_TYPE, MEMBERSHIP};
+use crate::notations::{APPLICATION, CARDINALITY, FOR_ALL, FUNCTION_TYPE, MEMBERSHIP};
 use crate::rules::System;
 /// What the check printed, and the status it exits with.
 pub use crate::said::Said as Outcome;
@@ -751,6 +751,83 @@ pub fn claim_finite_of(
         out.push(each);
     }
     out
+}
+
+/// For each step's citation, by the step's index, each set the item counts
+/// at the citation's values, in its standard spelling, that the page counts
+/// written otherwise, with the page's spelling (`Cited::counted_as`): one
+/// set to the checker, its bound letter renamed or its order turned,
+/// `{x ∈ X : 0 < x}` of `{b ∈ X : b > 0}`. The item counts in what it gives
+/// (`Cited::given`) and in its hypotheses at the values; the page in the
+/// step's claim and in the lines that supply those hypotheses.
+pub fn counted_as_of(
+    thm: &Theorem,
+    record: &CheckedTheorem,
+    ctx: &Context,
+) -> Vec<Vec<record::CountedAs>> {
+    let none = IndexMap::new();
+    let mut out = Vec::new();
+    for (step, cited) in thm.steps.iter().zip(&record.cited) {
+        let mut each: Vec<record::CountedAs> = Vec::new();
+        let Some(cited) = cited else {
+            out.push(each);
+            continue;
+        };
+        let supplying = cited.supplied.iter().filter_map(|s| match &s.by {
+            record::SuppliedBy::Line(at) | record::SuppliedBy::SaidOnce(at) => {
+                Some(&at.written)
+            }
+            _ => None,
+        });
+        let claimed: Vec<Node> = step
+            .claim
+            .sentences()
+            .iter()
+            .filter_map(|s| record.page.get(s))
+            .chain(supplying)
+            .flat_map(counted_sets)
+            .collect();
+        let asked: Vec<Node> = cited
+            .supplied
+            .iter()
+            .map(|s| citing::filled(&s.want, &cited.binding, ctx))
+            .collect();
+        let given = cited
+            .given
+            .iter()
+            .flatten()
+            .chain(&asked)
+            .flat_map(|g| counted_sets(&matching::standard(g, ctx)));
+        for item in given {
+            if claimed.iter().any(|c| c.spelt_alike(&item))
+                || each.iter().any(|e| e.item.spelt_alike(&item))
+            {
+                continue;
+            }
+            let read = matching::standard(&item, ctx);
+            let page = claimed.iter().find(|c| {
+                matching::alike(&matching::standard(c, ctx), &read, ctx, &none, &none)
+            });
+            if let Some(page) = page {
+                each.push(record::CountedAs {
+                    item,
+                    page: page.clone(),
+                });
+            }
+        }
+        out.push(each);
+    }
+    out
+}
+
+/// Each set `formula` counts, |A| of A.
+fn counted_sets(formula: &Node) -> Vec<Node> {
+    formula
+        .walk()
+        .into_iter()
+        .filter(|c| c.notation() == CARDINALITY)
+        .filter_map(|c| c.children.first().cloned())
+        .collect()
 }
 
 /// What the parts before a part of each formula of each step bound below,
@@ -1692,6 +1769,12 @@ fn theorem_record(
         unnamed.extend(more);
     }
     record.claim_finite = claim_finite_of(thm, &record, &c.library.ctx);
+    let counted = counted_as_of(thm, &record, &c.library.ctx);
+    for (cited, counted) in record.cited.iter_mut().zip(counted) {
+        if let Some(cited) = cited {
+            cited.counted_as = counted;
+        }
+    }
     record.joined_finite = joined_finite_of(thm, &record, &c.library.ctx);
     record.part_bounds = part_bounds_of(thm, &record, &c.library.ctx, c.library.env.g);
     record.step_bounds = step_bounds_of(thm, &record, &c.library.ctx);

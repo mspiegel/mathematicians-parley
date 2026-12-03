@@ -1126,6 +1126,11 @@ pub struct Cited {
     /// citation's part from it (`citing::filled`). None where the item's
     /// group has no such reading.
     pub given: Vec<Option<Node>>,
+    /// Each set `given` counts, in its standard spelling, that the claim
+    /// counts written otherwise, with the claim's (`CountedAs`): a backend
+    /// finds why the set is finite by the claim's spelling, which the
+    /// theorem's finite sets are kept under (`counted_as_of`).
+    pub counted_as: Vec<CountedAs>,
     /// For each of `concluded`, where the claim's sentence is one part of
     /// what the sentence's part gives once read at the binding, a property
     /// applied taken as its body: which part of that "and", counted from 0
@@ -1183,6 +1188,18 @@ impl Cited {
             _ => Unfolding::Parts,
         })
     }
+}
+
+/// A set a cited item counts at the citation's values that the step's
+/// claim counts written otherwise, one set to the checker
+/// (`Cited::counted_as`).
+#[derive(Clone, Debug)]
+pub struct CountedAs {
+    /// The set as the item counts it at the citation's values, in its
+    /// standard spelling, `{x ∈ X : 0 < x}`.
+    pub item: Node,
+    /// The same set as the step's claim writes it, `{b ∈ X : b > 0}`.
+    pub page: Node,
 }
 
 /// The two trees a concluded sentence's meeting is of (`Cited::meetings`),

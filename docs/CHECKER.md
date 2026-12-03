@@ -207,6 +207,14 @@ out at that step.
   property applied taken as its body, which part of that "and". `P(u)` at
   P := S ↦ N ∈ S and for all p ∈ S, p ≤ N gives "for all p ∈ T, p ≤ N" as
   part 1. Lean projects to it.
+- `Cited::counted_as`: each set a citation's item counts at its values, in
+  its standard spelling, that the page counts written otherwise, with the
+  page's spelling (`CountedAs`): `{x ∈ X : 0 < x}` of the claim's or a
+  supplying line's `{b ∈ X : b > 0}`, one set to the checker. The item
+  counts in what it gives (`Cited::given`) and in its hypotheses at the
+  values. The theorem's finite sets are kept as the page writes them
+  (`said_finite`, `finite_at`), so Lean finds why the item's set is finite
+  by the page's spelling, and writes its count `ncard`.
 - `Cited::firsts`: for each reading in `Cited::concluded`, by its place
   there, each part of what the reading asks first (`First`): the part as
   the item writes it at the citation's values (`asked`), where it stands,

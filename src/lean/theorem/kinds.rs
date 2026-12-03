@@ -2455,32 +2455,17 @@ impl<'a> Proof<'a> {
         {
             return Some(super::super::tactics::hyp(have));
         }
-        let why = finite::finite_by(&self.writer.finite, set)
-            .or_else(|| self.finite_as_written_otherwise(set))?;
+        // A set the step's cited item counts written otherwise than the page,
+        // `{x ∈ X : 0 < x}` of `{b ∈ X : b > 0}`, is finite by the page's
+        // spelling, which the record pairs it with (`Cited::counted_as`).
+        let counted = self
+            .step_now
+            .get()
+            .and_then(|i| self.rec.cited.get(i)?.as_ref())
+            .and_then(|c| c.counted_as.iter().find(|c| c.item.spelt_alike(set)));
+        let page = counted.map_or(set, |c| &c.page);
+        let why = finite::finite_by(&self.writer.finite, page)?;
         self.proof_of_finite(&why, set)
-    }
-
-    /// Why a set the record shows finite as the page writes it otherwise is
-    /// finite: one set to the checker, its bound letter renamed or its order
-    /// turned, `{x ∈ X : 0 < x}` of `{b ∈ X : b > 0}`, as a cited item at
-    /// its values writes the set a line of the step writes.
-    fn finite_as_written_otherwise(&self, set: &Node) -> Option<FiniteBy> {
-        let ctx = self.sources.ctx;
-        let read = matching::standard(set, ctx);
-        let none = IndexMap::new();
-        self.writer
-            .finite
-            .iter()
-            .find(|(k, _)| {
-                matching::alike(
-                    &matching::standard(&k.0, ctx),
-                    &read,
-                    ctx,
-                    &none,
-                    &none,
-                )
-            })
-            .map(|(_, why)| why.clone())
     }
 
     /// Whether `says` counts `set` itself in ℕ∞, `S.encard`, and not only
