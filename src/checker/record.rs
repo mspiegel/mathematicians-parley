@@ -831,15 +831,21 @@ pub struct Unnamed {
 /// Why a step may rest on a line it does not name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum UnnamedWhy {
-    /// It puts a letter in its number system, which is said once, where the
-    /// letter is introduced (`CheckedTheorem::introduced_at`).
+    /// It introduces a letter in a set, `let u ∈ A ∖ B` or `N ∈ ℕ` of an
+    /// `obtain`: the letter's membership of that set and of each number
+    /// system containing it is said once, where the letter is introduced
+    /// (`READERS.md`; `CheckedTheorem::introduced_at`). A block's `let`
+    /// line is one, so a "for all" the step cites is read at the block's
+    /// letter by it.
     SaidOnce,
     /// It gives a function obtained by a step its type, or says a letter is
     /// a point, as a sort line does.
     Typed,
-    /// It is the `let` line of the block around the step, which a "for all"
-    /// the step cites is read at (`CheckedTheorem::read_at`).
-    ReadAt,
+    /// It bounds a term below or makes a set finite, which a backend whose
+    /// library asks more than the page does takes from the lines in scope
+    /// (`LEAN.md`): `bounds`, `finite_at` and `said_finite`, and a define
+    /// those name.
+    InScope,
 }
 
 /// A closed interval a line lets a letter range over, its ends each in the

@@ -1614,8 +1614,7 @@ fn theorem_record(
                 .collect()
         })
         .collect();
-    record.rests_on.unnamed =
-        rests::unnamed(thm, &c.known[i], &record.introduced_at, &record.read_at);
+    record.rests_on.unnamed = rests::unnamed(thm, &c.known[i], &record.introduced_at);
     record.rests_on.sorts = rests::sorts(thm, &c.known[i]);
     // A block whose goals are a defect owes nothing here: the defect is
     // among the record's problems (`check_block_ends`), and the build builds
@@ -1682,6 +1681,16 @@ fn theorem_record(
         at
     };
     record.finite_at = finite_at;
+    let in_scope = rests::in_scope(
+        thm,
+        &c.known[i],
+        &record.bounds,
+        &record.finite_at,
+        &record.said_finite,
+    );
+    for (unnamed, more) in record.rests_on.unnamed.iter_mut().zip(in_scope) {
+        unnamed.extend(more);
+    }
     record.claim_finite = claim_finite_of(thm, &record, &c.library.ctx);
     record.joined_finite = joined_finite_of(thm, &record, &c.library.ctx);
     record.part_bounds = part_bounds_of(thm, &record, &c.library.ctx, c.library.env.g);

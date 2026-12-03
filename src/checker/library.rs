@@ -60,6 +60,16 @@ type SearchKey = (usize, usize, Search);
 /// with what the line says.
 pub type Statements = IndexMap<String, Stated>;
 
+/// One sentence of a line in scope at a step (`Known::scope_sentences`).
+pub struct ScopeSentence {
+    /// The line, by the reference that names it.
+    pub line: String,
+    /// The sentence's place among those the line writes, from 0.
+    pub sentence: usize,
+    /// The sentence as `scope_lines` reads it.
+    pub node: Node,
+}
+
 /// One thing a cited line says (`Known::says`).
 #[derive(Clone, Debug)]
 pub struct Said {
@@ -982,6 +992,29 @@ impl<'a> Known<'a> {
             .collect()
     }
 
+    /// The sentences `scope_lines` reads, each with the line it is on and
+    /// its place there.
+    pub fn scope_sentences(&self, step: &Step) -> Vec<ScopeSentence> {
+        let mut out = Vec::new();
+        for (key, stated) in self.scope(step).iter() {
+            if !self.in_reach(key, step)
+                || stated.line().is_some_and(|l| l >= step.line)
+            {
+                continue;
+            }
+            for (k, node) in self.said_parts(stated).into_iter().enumerate() {
+                if let Some(node) = node {
+                    out.push(ScopeSentence {
+                        line: key.clone(),
+                        sentence: k,
+                        node,
+                    });
+                }
+            }
+        }
+        out
+    }
+
     /// Each "for all" a cited line says that is read at a block's letter
     /// (`at_block_letters`), a sentence of it or one "and" part of one, with
     /// that letter (`CheckedTheorem::read_at`).
@@ -1416,16 +1449,39 @@ fn said_place(
 /// `obtain`, by the line and its sentence. Each is a sort, which a step
 /// rests on without naming the line.
 pub fn typed_places(known: &Known, step: &Step) -> Vec<FirstAt> {
+    introducing_places(known, step, |node| {
+        let typed = TYPING.contains(&node.notation())
+            && node.children.len() == 3
+            && node.children[0].is_name();
+        typed || point_said(node).is_some()
+    })
+}
+
+/// Where the introducing lines in scope at `step` put a letter in a set:
+/// `let u ∈ A ∖ B`, or `N ∈ ℕ` of an `obtain`, by the line and its
+/// sentence. A letter is in the set its introducing line names by that
+/// line, said once (`READERS.md`).
+pub fn membership_places(known: &Known, step: &Step) -> Vec<FirstAt> {
+    introducing_places(known, step, |node| {
+        node.notation() == MEMBERSHIP
+            && node.children.first().is_some_and(|letter| letter.is_name())
+    })
+}
+
+/// Where the introducing lines in scope at `step` say each sentence `keep`
+/// holds of, by the line and its sentence.
+fn introducing_places(
+    known: &Known,
+    step: &Step,
+    keep: impl Fn(&Node) -> bool,
+) -> Vec<FirstAt> {
     let here = known.in_scope(step);
     let mut out = Vec::new();
     for line in &here.introducing {
         let says = known.says(&line.stated);
         let own = known.sentence_count(&line.stated);
         for node in known.said_parts(&line.stated).into_iter().flatten() {
-            let typed = TYPING.contains(&node.notation())
-                && node.children.len() == 3
-                && node.children[0].is_name();
-            if typed || point_said(&node).is_some() {
+            if keep(&node) {
                 out.extend(said_place(known, line, &node, &says, own));
             }
         }

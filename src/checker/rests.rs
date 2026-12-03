@@ -14,13 +14,18 @@
 
 use std::collections::BTreeSet;
 
-use indexmap::IndexMap;
+use indexmap::{IndexMap, IndexSet};
 
 use super::library::{self, Known};
-use super::record::{FirstAt, ReadAt, Resting, RestsOn, Unnamed, UnnamedWhy};
+use super::record::{FirstAt, Resting, RestsOn, Unnamed, UnnamedWhy};
+use crate::citing::bounds::SaidBounds;
+use crate::citing::finite::{FiniteBy, FiniteSets, Making, SaidFinite};
 use crate::citing::Library;
 use crate::corpus::proof::{self, visible, Justification};
-use crate::corpus::{define_parts, DefineParts, Intro, Item, Method, Step, Theorem};
+use crate::corpus::{
+    define_parts, DefineLine, DefineParts, Intro, Item, Method, Step, Theorem,
+};
+use crate::formula::node::ByShape;
 use crate::notations::SUBGROUP;
 use crate::outcome::{Built, Checked};
 use crate::sorts;
@@ -111,15 +116,14 @@ pub fn sorts(thm: &Theorem, known: &Known) -> BTreeSet<String> {
 /// What each step, its block and its requires lines may rest on without
 /// naming it (`RestsOn::unnamed`), by the step's index: the line and
 /// sentence putting each letter in scope in its number system
-/// (`introduced_at`), those giving a function its type or saying a letter
-/// is a point (`library::typed_places`), and the `let` line of a block
-/// around the step where a line the step or its requires lines cite is a
-/// "for all" read at the block's letter (`read_at`).
+/// (`introduced_at`) or in the set its introducing line names
+/// (`library::membership_places`), the `let` line of a block around the
+/// step among them, and those giving a function its type or saying a
+/// letter is a point (`library::typed_places`).
 pub fn unnamed(
     thm: &Theorem,
     known: &Known,
     introduced_at: &[IndexMap<String, FirstAt>],
-    read_at: &[Vec<ReadAt>],
 ) -> Vec<BTreeSet<Unnamed>> {
     thm.steps
         .iter()
@@ -130,22 +134,138 @@ pub fn unnamed(
                 out.extend(places.values().map(|at| placed(at, UnnamedWhy::SaidOnce)));
             }
             out.extend(
+                library::membership_places(known, step)
+                    .iter()
+                    .map(|at| placed(at, UnnamedWhy::SaidOnce)),
+            );
+            out.extend(
                 library::typed_places(known, step)
                     .iter()
                     .map(|at| placed(at, UnnamedWhy::Typed)),
             );
-            let cited = cited_by(thm, step);
+            out
+        })
+        .collect()
+}
+
+/// The lines in scope at each step, by the step's index, that bound a term
+/// below or make a set finite, as `bounds`, `finite_at` and `said_finite`
+/// say it, each sentence on the line in scope that writes it, and the
+/// defines whose names those give finite sets
+/// (`UnnamedWhy::InScope`).
+pub fn in_scope(
+    thm: &Theorem,
+    known: &Known,
+    bounds: &[SaidBounds],
+    finite_at: &[FiniteSets],
+    said_finite: &SaidFinite,
+) -> Vec<BTreeSet<Unnamed>> {
+    let mut theorem_wide = FiniteSaid::default();
+    for by in said_finite.sets.values() {
+        theorem_wide.read(by);
+    }
+    thm.steps
+        .iter()
+        .enumerate()
+        .map(|(i, step)| {
+            let mut said = theorem_wide.clone();
+            if let Some(sets) = finite_at.get(i) {
+                for by in sets.values() {
+                    said.read(by);
+                }
+            }
+            if let Some(b) = bounds.get(i) {
+                said.sentences.extend(
+                    b.terms
+                        .iter()
+                        .filter_map(|t| t.said_by.clone())
+                        .map(ByShape),
+                );
+            }
+            let mut out: BTreeSet<Unnamed> = known
+                .scope_sentences(step)
+                .into_iter()
+                .filter(|s| said.sentences.contains(&ByShape(s.node.clone())))
+                .map(|s| Unnamed {
+                    line: s.line,
+                    sentence: Some(s.sentence),
+                    why: UnnamedWhy::InScope,
+                })
+                .collect();
             out.extend(
-                read_at
-                    .get(i)
-                    .into_iter()
-                    .flatten()
-                    .filter(|r| cited.contains(&r.line))
-                    .map(|r| placed(&r.opened_by, UnnamedWhy::ReadAt)),
+                thm.defines
+                    .iter()
+                    .filter(|d| {
+                        d.line < step.line
+                            && define_name(d).is_some_and(|n| said.defines.contains(&n))
+                    })
+                    .map(|d| Unnamed {
+                        line: d.label.clone(),
+                        sentence: None,
+                        why: UnnamedWhy::InScope,
+                    }),
             );
             out
         })
         .collect()
+}
+
+/// The sentences and define names reasons a set is finite are said by.
+#[derive(Clone, Default)]
+struct FiniteSaid {
+    sentences: IndexSet<ByShape>,
+    defines: BTreeSet<String>,
+}
+
+impl FiniteSaid {
+    /// What `by` reads, and what each reason inside it reads.
+    fn read(&mut self, by: &FiniteBy) {
+        match by {
+            FiniteBy::Said(line) | FiniteBy::Counted { line, .. } => {
+                self.sentences.insert(line.clone());
+            }
+            FiniteBy::Part { line, whole: inner }
+            | FiniteBy::Covered { line, over: inner } => {
+                self.sentences.insert(line.clone());
+                self.read(inner);
+            }
+            FiniteBy::Define(name) => {
+                self.defines.insert(name.clone());
+            }
+            FiniteBy::Bound(_) => {}
+            FiniteBy::MemberOf(inner) => self.read(inner),
+            FiniteBy::Made(making) => self.read_making(making),
+        }
+    }
+
+    /// What each part a set is made from is finite by.
+    fn read_making(&mut self, making: &Making) {
+        match making {
+            Making::Empty | Making::Listed | Making::Range => {}
+            Making::Minus(a)
+            | Making::Inter(a)
+            | Making::Powerset(a)
+            | Making::Builder(a)
+            | Making::Image(a)
+            | Making::Coset(a) => self.read(a),
+            Making::Union(a, b) | Making::Functions(a, b) | Making::Product(a, b) => {
+                self.read(a);
+                self.read(b);
+            }
+            Making::Applied(name) => {
+                self.defines.insert(name.clone());
+            }
+        }
+    }
+}
+
+/// The name a define line gives; None of a line that does not give one
+/// name a rule, which no reason names.
+fn define_name(d: &DefineLine) -> Option<String> {
+    match define_parts(&d.text) {
+        Built(DefineParts::One(def)) => Some(def.name),
+        _ => None,
+    }
 }
 
 /// The line and sentence `at` names, rested on unnamed for `why`.
@@ -155,18 +275,6 @@ fn placed(at: &FirstAt, why: UnnamedWhy) -> Unnamed {
         sentence: at.sentence,
         why,
     }
-}
-
-/// The lines `step`, its requires lines and its chain's reasons cite.
-fn cited_by(thm: &Theorem, step: &Step) -> BTreeSet<String> {
-    let mut out: BTreeSet<String> = step.just.refs.iter().cloned().collect();
-    let chained = proof::chain_reasons(&step.just, &thm.path);
-    for req in step.requires.iter().chain(&chained) {
-        if let Ok(by) = &req.by {
-            out.extend(by.refs.iter().cloned());
-        }
-    }
-    out
 }
 
 /// What the reason `by` on page line `line`, read as a requires line, may
