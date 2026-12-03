@@ -16,13 +16,15 @@ use std::collections::BTreeSet;
 
 use indexmap::IndexMap;
 
-use super::library::Known;
-use super::record::{Resting, RestsOn};
+use super::library::{self, Known};
+use super::record::{FirstAt, ReadAt, Resting, RestsOn, Unnamed, UnnamedWhy};
 use crate::citing::Library;
 use crate::corpus::proof::{self, visible, Justification};
-use crate::corpus::{define_parts, DefineParts, Item, Method, Step, Theorem};
+use crate::corpus::{define_parts, DefineParts, Intro, Item, Method, Step, Theorem};
+use crate::notations::SUBGROUP;
 use crate::outcome::{Built, Checked};
 use crate::sorts;
+use crate::sorts::introduction::{Form, Introduction};
 
 /// What each step, block and requires line of `thm` may rest on.
 pub fn rests_on(thm: &Theorem, known: &Known, library: &Library) -> RestsOn {
@@ -61,6 +63,108 @@ pub fn rests_on(thm: &Theorem, known: &Known, library: &Library) -> RestsOn {
         let resting =
             reason_rests_on(thm, known, library, reason.line, &reason.by, &lines);
         out.requires.insert(reason.line, resting);
+    }
+    out
+}
+
+/// The labels of the theorem's sort lines (`RestsOn::sorts`): its `let`
+/// lines and its blocks' that introduce a set, a point, a polynomial, a
+/// function, a group or a graph, and an `assume` saying there is a
+/// subgroup. An induction hypothesis assumes its claim's statement, and is
+/// no sort.
+pub fn sorts(thm: &Theorem, known: &Known) -> BTreeSet<String> {
+    let path = &thm.path;
+    let openers = thm
+        .steps
+        .iter()
+        .flat_map(|s| s.openers.iter().filter(|o| !o.is_hypothesis))
+        .map(|o| (o.kind, o.body(path), Some(o.label.clone())));
+    thm.hypotheses
+        .iter()
+        .map(|h| (h.kind, h.body(path), h.label.clone()))
+        .chain(openers)
+        .filter_map(|(kind, body, label)| {
+            let label = label.filter(|l| !l.is_empty())?;
+            let sort = match kind {
+                Intro::Let => matches!(
+                    Introduction::read(body).form,
+                    Form::Set(_)
+                        | Form::Point(_)
+                        | Form::Polynomial(_)
+                        | Form::Function
+                        | Form::FunctionBeing { .. }
+                        | Form::Group { .. }
+                        | Form::Graph(_)
+                        | Form::GraphListed(_)
+                ),
+                _ => body.sentences().iter().any(|s| {
+                    known
+                        .read_as_written(s)
+                        .is_some_and(|n| n.notation() == SUBGROUP)
+                }),
+            };
+            sort.then_some(label)
+        })
+        .collect()
+}
+
+/// What each step, its block and its requires lines may rest on without
+/// naming it (`RestsOn::unnamed`), by the step's index: the line and
+/// sentence putting each letter in scope in its number system
+/// (`introduced_at`), those giving a function its type or saying a letter
+/// is a point (`library::typed_places`), and the `let` line of a block
+/// around the step where a line the step or its requires lines cite is a
+/// "for all" read at the block's letter (`read_at`).
+pub fn unnamed(
+    thm: &Theorem,
+    known: &Known,
+    introduced_at: &[IndexMap<String, FirstAt>],
+    read_at: &[Vec<ReadAt>],
+) -> Vec<BTreeSet<Unnamed>> {
+    thm.steps
+        .iter()
+        .enumerate()
+        .map(|(i, step)| {
+            let mut out = BTreeSet::new();
+            if let Some(places) = introduced_at.get(i) {
+                out.extend(places.values().map(|at| placed(at, UnnamedWhy::SaidOnce)));
+            }
+            out.extend(
+                library::typed_places(known, step)
+                    .iter()
+                    .map(|at| placed(at, UnnamedWhy::Typed)),
+            );
+            let cited = cited_by(thm, step);
+            out.extend(
+                read_at
+                    .get(i)
+                    .into_iter()
+                    .flatten()
+                    .filter(|r| cited.contains(&r.line))
+                    .map(|r| placed(&r.opened_by, UnnamedWhy::ReadAt)),
+            );
+            out
+        })
+        .collect()
+}
+
+/// The line and sentence `at` names, rested on unnamed for `why`.
+fn placed(at: &FirstAt, why: UnnamedWhy) -> Unnamed {
+    Unnamed {
+        line: at.line.clone(),
+        sentence: at.sentence,
+        why,
+    }
+}
+
+/// The lines `step`, its requires lines and its chain's reasons cite.
+fn cited_by(thm: &Theorem, step: &Step) -> BTreeSet<String> {
+    let mut out: BTreeSet<String> = step.just.refs.iter().cloned().collect();
+    let chained = proof::chain_reasons(&step.just, &thm.path);
+    for req in step.requires.iter().chain(&chained) {
+        if let Ok(by) = &req.by {
+            out.extend(by.refs.iter().cloned());
+        }
     }
     out
 }

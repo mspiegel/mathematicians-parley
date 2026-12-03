@@ -1614,6 +1614,9 @@ fn theorem_record(
                 .collect()
         })
         .collect();
+    record.rests_on.unnamed =
+        rests::unnamed(thm, &c.known[i], &record.introduced_at, &record.read_at);
+    record.rests_on.sorts = rests::sorts(thm, &c.known[i]);
     // A block whose goals are a defect owes nothing here: the defect is
     // among the record's problems (`check_block_ends`), and the build builds
     // no theorem with one.

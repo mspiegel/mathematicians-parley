@@ -806,6 +806,40 @@ pub struct RestsOn {
     /// cites, the defines it reads with, the requires lines above it, and
     /// itself.
     pub requires: IndexMap<usize, BTreeSet<Resting>>,
+    /// What each step, its block and its requires lines may rest on without
+    /// naming it, by the step's index (`READERS.md`, what is said once).
+    pub unnamed: Vec<BTreeSet<Unnamed>>,
+    /// The labels of the theorem's sort lines: `let X be a set`, a point, a
+    /// polynomial, a function, a group or a graph, and a subgroup an
+    /// `assume` says there is. A sort is stated once, like a declared type,
+    /// and every step may rest on it without naming it.
+    pub sorts: BTreeSet<String>,
+}
+
+/// A line, or one sentence of it, a step may rest on without naming it
+/// (`RestsOn::unnamed`).
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Unnamed {
+    /// The line, by the reference that names it.
+    pub line: String,
+    /// The sentence of the line, by its place among the sentences it writes,
+    /// from 0; None for the whole line.
+    pub sentence: Option<usize>,
+    pub why: UnnamedWhy,
+}
+
+/// Why a step may rest on a line it does not name.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum UnnamedWhy {
+    /// It puts a letter in its number system, which is said once, where the
+    /// letter is introduced (`CheckedTheorem::introduced_at`).
+    SaidOnce,
+    /// It gives a function obtained by a step its type, or says a letter is
+    /// a point, as a sort line does.
+    Typed,
+    /// It is the `let` line of the block around the step, which a "for all"
+    /// the step cites is read at (`CheckedTheorem::read_at`).
+    ReadAt,
 }
 
 /// A closed interval a line lets a letter range over, its ends each in the

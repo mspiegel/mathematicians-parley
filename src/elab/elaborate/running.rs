@@ -701,56 +701,29 @@ impl<'a> Elaborator<'a> {
         Ok((goal, terms, proof))
     }
 
-    /// The letters the theorem introduces that are sorts, and its `let`
-    /// lines. A sort is stated once, like a declared type, and a step may
-    /// rest on it without naming it. A define is not one: a step that uses
-    /// what it says cites it, as it cites any line it uses.
+    /// The theorem's sort lines, as the checker records them
+    /// (`RestsOn::sorts`), and its `let` lines. A sort is stated once, like
+    /// a declared type, and a step may rest on it without naming it. A
+    /// define is not one: a step that uses what it says cites it, as it
+    /// cites any line it uses.
     pub(super) fn read_sorts(&mut self) {
-        let mut sorts: BTreeSet<String> = BTreeSet::new();
-        let path = &self.thm.path;
-        let mut lets: Vec<(Intro, Written, String)> = self
+        self.sorts = self.checked.rests_on.sorts.clone();
+        // An induction hypothesis assumes its claim's statement, and is no
+        // `let`.
+        let openers = self
+            .thm
+            .steps
+            .iter()
+            .flat_map(|s| s.openers.iter().filter(|o| !o.is_hypothesis))
+            .map(|o| (o.kind, Some(&o.label)));
+        self.let_lines = self
             .thm
             .hypotheses
             .iter()
-            .map(|h| (h.kind, h.body(path), h.label.clone().unwrap_or_default()))
-            .collect();
-        for s in &self.thm.steps {
-            // An induction hypothesis assumes its claim's statement, and is
-            // no sort.
-            for o in s.openers.iter().filter(|o| !o.is_hypothesis) {
-                lets.push((o.kind, o.body(path), o.label.clone()));
-            }
-        }
-        // A sort is what a set, a point, a polynomial, a function, a group or
-        // a graph is introduced as; and a subgroup an `assume` says there is.
-        for (kind, body, label) in &lets {
-            if label.is_empty() {
-                continue;
-            }
-            let sort = match kind {
-                Intro::Let => matches!(
-                    Introduction::read(body.clone()).form,
-                    Form::Set(_)
-                        | Form::Point(_)
-                        | Form::Polynomial(_)
-                        | Form::Function
-                        | Form::FunctionBeing { .. }
-                        | Form::Group { .. }
-                        | Form::Graph(_)
-                        | Form::GraphListed(_)
-                ),
-                // A line that does not read is reported where it is opened.
-                _ => self.read_one(body).is_ok_and(|n| is_subgroup(&n)),
-            };
-            if sort {
-                sorts.insert(label.clone());
-            }
-        }
-        self.sorts = sorts;
-        self.let_lines = lets
-            .iter()
-            .filter(|(kind, _, label)| *kind == Intro::Let && !label.is_empty())
-            .map(|(_, _, label)| label.clone())
+            .map(|h| (h.kind, h.label.as_ref()))
+            .chain(openers)
+            .filter(|(kind, _)| *kind == Intro::Let)
+            .filter_map(|(_, label)| label.filter(|l| !l.is_empty()).cloned())
             .collect();
     }
 

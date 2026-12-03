@@ -1381,15 +1381,7 @@ fn places_by(
             let Some((letter, _)) = introduction(&node) else {
                 continue;
             };
-            // The line's reading of the membership, as a citation reads it; a
-            // line with no label has no place to name.
-            let place = line.label.as_deref().and_then(|label| {
-                says.iter()
-                    .filter(|s| s.implied.is_none())
-                    .find(|s| known.alike(&s.standard, &node))
-                    .and_then(|s| citations::placed(label, s, &says, own))
-            });
-            match place {
+            match said_place(known, line, &node, &says, own) {
                 Some(at) => {
                     out.insert(letter, at);
                 }
@@ -1400,6 +1392,60 @@ fn places_by(
         }
     }
     out
+}
+
+/// Where `line` says `node`, as a citation of the line is placed: the
+/// line's reading of it, as a citation reads it. None where the line has no
+/// label, and so no place to name, or does not write `node`.
+fn said_place(
+    known: &Known,
+    line: &IntroducingLine,
+    node: &Node,
+    says: &[Said],
+    own: usize,
+) -> Option<FirstAt> {
+    let label = line.label.as_deref()?;
+    says.iter()
+        .filter(|s| s.implied.is_none())
+        .find(|s| known.alike(&s.standard, node))
+        .and_then(|s| citations::placed(label, s, says, own))
+}
+
+/// Where the introducing lines in scope at `step` give a function its type
+/// or say a letter is a point: `g : {1, …, j} → ℕ` or `A ∈ 𝔼²` of an
+/// `obtain`, by the line and its sentence. Each is a sort, which a step
+/// rests on without naming the line.
+pub fn typed_places(known: &Known, step: &Step) -> Vec<FirstAt> {
+    let here = known.in_scope(step);
+    let mut out = Vec::new();
+    for line in &here.introducing {
+        let says = known.says(&line.stated);
+        let own = known.sentence_count(&line.stated);
+        for node in known.said_parts(&line.stated).into_iter().flatten() {
+            let typed = TYPING.contains(&node.notation())
+                && node.children.len() == 3
+                && node.children[0].is_name();
+            if typed || point_said(&node).is_some() {
+                out.extend(said_place(known, line, &node, &says, own));
+            }
+        }
+    }
+    out
+}
+
+/// The letter a sentence says is a point, A of `A ∈ 𝔼²`; None for any other
+/// sentence.
+fn point_said(node: &Node) -> Option<&Node> {
+    match node.children.as_slice() {
+        [letter, set]
+            if node.notation() == MEMBERSHIP
+                && set.notation() == PLANE
+                && letter.is_name() =>
+        {
+            Some(letter)
+        }
+        _ => None,
+    }
 }
 
 /// The letters in scope at `step` that the page introduces as points, by
@@ -1424,13 +1470,8 @@ fn points_by(known: &Known, introducing: &[IntroducingLine]) -> BTreeSet<String>
             }
         }
         for node in known.said_parts(stated).into_iter().flatten() {
-            if let [letter, set] = node.children.as_slice() {
-                if node.notation() == MEMBERSHIP
-                    && set.notation() == PLANE
-                    && letter.is_name()
-                {
-                    out.insert(letter.text.to_string());
-                }
+            if let Some(letter) = point_said(&node) {
+                out.insert(letter.text.to_string());
             }
         }
     }

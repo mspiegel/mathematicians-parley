@@ -26,7 +26,7 @@ use indexmap::IndexMap;
 use super::field::{self, Verdict};
 use super::matcher::{conjuncts_of, ChainLink};
 use super::provenance::requirement;
-use super::reading::{is_subgroup, CLASS_NAMES};
+use super::reading::CLASS_NAMES;
 use super::scopes::written_parts;
 use super::state::{
     fit, names_of, number_of, Binding, Block, ByPart, Closer, Contradicted, Elaborator,
