@@ -808,7 +808,7 @@ impl<'a> Library<'a> {
         // definition it names is written out there, so what cites it is
         // compared with the rule and never with a name of its own. The
         // rule written out is put in the standard spelling as the rest
-        // is, as a citing step reads it (`Known::read_citing`): the x² of
+        // is, as a citing step reads it (`Known::read_valued`): the x² of
         // a define's rule is x^2.
         let own =
             statement_definitions(thm, self.env, &sorts_of_statement(thm, self.env));

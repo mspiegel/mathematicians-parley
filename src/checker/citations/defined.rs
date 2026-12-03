@@ -1012,7 +1012,7 @@ fn shown_read_out(
     library: &Library,
 ) -> Option<DomainSaid> {
     let defined = known.citing_item(slice::from_ref(&asked.label), None);
-    let written = known.as_cited(asked.says.first()?, &defined);
+    let written = known.valued(asked.says.first()?, &defined);
     let (MEMBERSHIP, [read, set]) = (written.notation(), written.children.as_slice())
     else {
         return None;
@@ -1025,7 +1025,7 @@ fn shown_read_out(
         .parts(step, library)
         .facts
         .iter()
-        .map(|f| known.as_cited(f, &defined))
+        .map(|f| known.valued(f, &defined))
         .collect();
     let mut typed = typed_in_scope(known, step);
     typed.extend(facts.iter().filter(|f| types_a_function(f)).cloned());
@@ -2776,12 +2776,12 @@ fn stated_domains(
         .parts(step, library)
         .facts
         .iter()
-        .map(|f| known.as_cited(f, &defined))
+        .map(|f| known.valued(f, &defined))
         .collect();
     let asked: Vec<Applied> = asked
         .into_iter()
         .filter(|a| {
-            let written = known.as_cited(&a.says[0], &defined);
+            let written = known.valued(&a.says[0], &defined);
             !built_from(&written, &facts, step, known, library)
         })
         .collect();

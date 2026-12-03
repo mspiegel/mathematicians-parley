@@ -131,7 +131,7 @@ pub(super) fn requires_parts(
     }
     for r in &refs {
         if let Some(written) = scope.get(r) {
-            read.extend(known.supplied(written, &Definitions::new()));
+            read.extend(known.supplied(written));
         }
     }
     // A requires line may not cite another, but the facts the lines above
@@ -468,7 +468,7 @@ pub(super) fn unfolded_parts(
     library: &Library,
 ) -> Vec<Unfolded> {
     // Each fact is sought as the citing lines are read, with the defines
-    // the citation cites written out (`Known::read_citing`): g(s) as f(s).
+    // the citation cites written out (`Known::read_valued`): g(s) as f(s).
     // A requires line cites its own lines, not the step's.
     let defined = known.citing_item(sought.refs, Some(item));
     let fact = |fact: Node, at: &Binding| {

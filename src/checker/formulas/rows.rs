@@ -1063,7 +1063,7 @@ pub(super) fn inspection_holds(
         .refs
         .iter()
         .filter_map(|r| scope.get(r))
-        .flat_map(|stated| known.supplied(stated, &known.citing_step(at.step)))
+        .flat_map(|stated| known.supplied_valued(stated, &known.citing_step(at.step)))
         .map(|n| term_of_node(&n, targets))
         .collect();
     let what = format!("step {} claims {}", at.step.number, known.print(&claim));
@@ -1190,7 +1190,7 @@ fn inspection_cited<'a>(
         let Some(stated) = scope.get(r) else {
             continue;
         };
-        for n in known.supplied(stated, &defined) {
+        for n in known.supplied_valued(stated, &defined) {
             cited.push(term_of_node(&n, targets));
             from.push((r, n));
         }
@@ -1644,7 +1644,7 @@ impl MembershipIn {
                     .fact
                     .sentences()
                     .iter()
-                    .filter_map(|s| known.read_citing(s, &defined))
+                    .filter_map(|s| known.read_valued(s, &defined))
                 {
                     lines.push(said);
                     sources.push(Some(StatedIn::Requires { line: r.line }));
@@ -1671,7 +1671,7 @@ impl MembershipIn {
         if at.step.openers.is_empty() {
             if let Some(member) = known
                 .step_member(at.step)
-                .map(|m| known.as_cited(&m, &known.citing_step(at.step)))
+                .map(|m| known.valued(&m, &known.citing_step(at.step)))
             {
                 if let (MEMBERSHIP, [bound, set]) =
                     (member.notation(), member.children.as_slice())

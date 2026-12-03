@@ -634,7 +634,9 @@ pub fn check_decided_words(
                 .refs
                 .iter()
                 .filter_map(|r| scope.get(r))
-                .flat_map(|stated| known.supplied(stated, &known.citing_step(step)))
+                .flat_map(|stated| {
+                    known.supplied_valued(stated, &known.citing_step(step))
+                })
                 .flat_map(|n| n.walk().iter().map(Node::spelling).collect::<Vec<_>>())
                 .collect();
             if let Some(claim) = known.whole_written(&step.claim) {

@@ -5,7 +5,7 @@ use std::{iter, slice};
 use super::*;
 use crate::checker::record::{AtClaim, MetTrees};
 use crate::citing::ExistsLetter;
-use crate::matching::{Definitions, Meeting};
+use crate::matching::Meeting;
 
 /// An exhibit's lines say every part of its body at one value.
 ///
@@ -75,7 +75,7 @@ pub(super) fn shows_value(
     let Some(written) = scope.get(r) else {
         return false;
     };
-    let said = known.supplied(written, &Definitions::new());
+    let said = known.supplied(written);
     let parts = known.parts(step, library);
     let cite = parts.cite(library);
     parts.claims.iter().any(|claim| {

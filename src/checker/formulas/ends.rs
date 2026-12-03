@@ -404,7 +404,7 @@ pub fn proof_end_read(
     };
     ends.iter()
         .map(|e| {
-            let owed = known.as_cited(&e.owed, &stated);
+            let owed = known.valued(&e.owed, &stated);
             let meeting = known.alike_through(&e.said, &owed, Some(&unfolds))?;
             Some(EndMet {
                 meeting,
@@ -963,7 +963,7 @@ pub fn places_at(step: &Step, known: &Known, library: &Library) -> PlacesAt {
         // or not: a substitution carries the name where its lines write it.
         // A function's define keeps its name, typed as its kind says.
         let defined = known.citing(&terms_defined_in_scope(step, known));
-        let claimed = known.as_cited(&claimed, &defined);
+        let claimed = known.valued(&claimed, &defined);
         let links = chain_links(&step.just, &known.thm.path);
         let mut asked = Vec::new();
         let mut lines = Vec::new();

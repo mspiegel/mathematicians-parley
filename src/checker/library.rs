@@ -361,7 +361,7 @@ impl<'a> Known<'a> {
         let said: Option<Vec<Node>> = written
             .sentences()
             .iter()
-            .map(|s| self.read_citing(s, &defined))
+            .map(|s| self.read_valued(s, &defined))
             .collect();
         conjoined(self.env.g, said?)
     }
@@ -436,9 +436,11 @@ impl<'a> Known<'a> {
         out
     }
 
-    /// A tree read as written, as the checks compare it once `defined` is
-    /// written out (`read_citing`).
-    pub fn as_cited(&self, node: &Node, defined: &Definitions) -> Node {
+    /// A tree as a calculating method reads it: each define of `defined`
+    /// written out at every application, for its value, in the standard
+    /// order (`read_valued`). A check comparing two trees reads them as
+    /// written and meets them through `alike_through`.
+    pub fn valued(&self, node: &Node, defined: &Definitions) -> Node {
         standard(&expand(node, defined), self.ctx)
     }
 
@@ -591,10 +593,12 @@ impl<'a> Known<'a> {
             .map(|n| standard(&n, self.ctx))
     }
 
-    /// A sentence read with what `defined` writes out (`citing`), in the
-    /// standard order two trees are compared in (`matching::standard`);
-    /// None where it does not read.
-    pub fn read_citing(
+    /// A sentence as a calculating method reads it: each define of
+    /// `defined` (`citing`) written out at every application, for its
+    /// value, in the standard order (`matching::standard`); None where it
+    /// does not read. `algebra` reads `d·|u|` of `let d = |C| + 1` as
+    /// `(|C| + 1)·|u|`.
+    pub fn read_valued(
         &self,
         sentence: &Sentence,
         defined: &Definitions,
@@ -835,12 +839,24 @@ impl<'a> Known<'a> {
     /// membership implies itself: an item's facts are finished with it
     /// (`citing::finished`), and a method takes it as an automatic fact
     /// (`METHODS.md`), so a fact the line only implies is left out here and
-    /// is not counted as a line the step adds.
-    pub fn supplied(&self, stated: &Stated, defined: &Definitions) -> Vec<Node> {
+    /// is not counted as a line the step adds. Each as written, in the
+    /// standard order (`Said::standard`).
+    pub fn supplied(&self, stated: &Stated) -> Vec<Node> {
         self.says(stated)
             .into_iter()
             .filter(|s| !matches!(s.from, SaidFrom::Implied(_)))
-            .map(|s| self.as_cited(&s.written, defined))
+            .map(|s| s.standard)
+            .collect()
+    }
+
+    /// What a cited line says (`supplied`) as a calculating method reads
+    /// it: each define of `defined` written out at every application, for
+    /// its value (`valued`).
+    pub fn supplied_valued(&self, stated: &Stated, defined: &Definitions) -> Vec<Node> {
+        self.says(stated)
+            .into_iter()
+            .filter(|s| !matches!(s.from, SaidFrom::Implied(_)))
+            .map(|s| self.valued(&s.written, defined))
             .collect()
     }
 
@@ -1267,7 +1283,7 @@ fn citation_parts(step: &Step, library: &Library, known: &Known) -> Parts {
     let mut facts: Vec<Node> = Vec::new();
     for r in &step.just.refs {
         if let Some(written) = scope.get(r) {
-            facts.extend(known.supplied(written, &Definitions::new()));
+            facts.extend(known.supplied(written));
         }
     }
     for r in &step.requires {

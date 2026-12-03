@@ -141,7 +141,7 @@ impl<'s> ClosureClaim<'s> {
             .claim
             .sentences()
             .iter()
-            .map(|s| known.read_citing(s, &defined))
+            .map(|s| known.read_valued(s, &defined))
             .collect::<Option<_>>()?;
         let claimed = conjoined(known.env.g, sentences.clone())?;
         let scope = known.scope(self.step);
@@ -151,7 +151,7 @@ impl<'s> ClosureClaim<'s> {
             let Some(written) = scope.get(r) else {
                 continue;
             };
-            for said in known.supplied(written, &defined) {
+            for said in known.supplied_valued(written, &defined) {
                 lines.push(said);
                 line_of.push(i);
             }
@@ -159,7 +159,7 @@ impl<'s> ClosureClaim<'s> {
         let labels = FloatLabels::new(IndexMap::new());
         for (k, o) in self.above.iter().enumerate() {
             for s in o.fact.sentences() {
-                let Some(said) = known.read_citing(&s, &defined) else {
+                let Some(said) = known.read_valued(&s, &defined) else {
                     continue;
                 };
                 let apart = linear::fact(&term_of_node(&said, targets), &labels)
@@ -226,7 +226,7 @@ impl<'s> ClosureClaim<'s> {
             .collect();
         for r in self.refs {
             if let Some(stated) = scope.get(r) {
-                written.extend(known.supplied(stated, &Definitions::new()));
+                written.extend(known.supplied(stated));
             }
         }
         for above in &self.above {

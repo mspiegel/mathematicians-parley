@@ -205,7 +205,7 @@ pub(super) fn built_on(req: &Requires, step: &Step, known: &Known) -> bool {
                 .fact
                 .sentences()
                 .iter()
-                .filter_map(|s| known.read_citing(s, &lower))
+                .filter_map(|s| known.read_valued(s, &lower))
                 .any(|line| holds_atom(&line));
             // A line the lower one cites, or another requires line above it,
             // carries the term to it: `deg(x) ∈ ℕ₀: membership, from 2` rests
@@ -216,7 +216,7 @@ pub(super) fn built_on(req: &Requires, step: &Step, known: &Known) -> bool {
                 .lines()
                 .iter()
                 .filter_map(|c| scope.get(c))
-                .flat_map(|written| known.supplied(written, &defined))
+                .flat_map(|written| known.supplied_valued(written, &defined))
                 .any(|line| holds_atom(&line));
             let above = step
                 .requires
