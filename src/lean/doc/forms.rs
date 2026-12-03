@@ -853,6 +853,26 @@ pub fn meets(given: &Term, line: &Term, values: &Values) -> Option<Meets> {
     casts_alike(given_written, line_written, values, false)
 }
 
+/// The rewrites that read the whole of a type away where `given` or `line`
+/// ranges over it, as Lean writes a "for all" over a number system the page
+/// names as a set, `∀ x ∈ Set.univ, P` (`universe_dropped`), and the `set`
+/// equations of the letters either names, as `Meets::Universe` has them,
+/// with no identity rules: what Lean's writing alone adds to a meeting the
+/// checker recorded. None where neither ranges over a whole type.
+pub fn universe_read(given: &Term, line: &Term, values: &Values) -> Option<Meets> {
+    let whole = |t: &Term| {
+        let valued = with_values(t, values, 8);
+        universe_dropped(&valued) != valued
+    };
+    if !whole(given) && !whole(line) {
+        return None;
+    }
+    Some(Meets::Universe {
+        rules: universe_rules(given, line, values, BTreeSet::new()),
+        through: equations_named(given, line, values),
+    })
+}
+
 /// The term with each integer range Lean writes as a finite set,
 /// `Finset.Icc a b`, read as the set it is, `Set.Icc a b`, a set's
 /// ascription to its own type taken off.

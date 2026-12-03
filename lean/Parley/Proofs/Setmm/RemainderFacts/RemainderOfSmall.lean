@@ -52,7 +52,7 @@ theorem remainder_of_small (A : ℝ) (B : ℝ) (hH3 : B > 0) (hH4 : 0 ≤ A) (hH
   have s4 : A / B < 1 := ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := A / B) (y := (1 : ℝ)) (c := B) hH3)).mpr (by simpa only [mul_one] using s3)
   -- 5. mun:floor-between x := A/B, k := 0, from 1, 4
   have r62_1 : B ≠ 0 := ne_of_gt (by linarith only [hH3])
-  have s5 : ⌊A / B⌋ = 0 := ((Parley.Items.Stdlib.Numbers.mun_floor_between (x := A / B) (k := (0 : ℤ)))).mpr ⟨by simpa only [Int.cast_zero] using s1, by simpa only [Int.cast_zero, zero_add] using s4⟩
+  have s5 : ⌊A / B⌋ = 0 := ((Parley.Items.Stdlib.Numbers.mun_floor_between (x := A / B) (k := (0 : ℤ)))).mpr ⟨by simpa only [Int.cast_zero] using s1, by simpa only [zero_add, Int.cast_zero] using s4⟩
   -- 6. calculation
   calc LeanBridges.Divisibility.mod A B = A - B * (⌊A / B⌋ : ℝ) := by exact (Parley.Items.Stdlib.Divisibility.mun_mod_value (a := A) (b := B) hH3)
     _ = A - B * 0 := by

@@ -2290,7 +2290,14 @@ impl<'a> Proof<'a> {
             return Some(Proved::Simplified { rules, line: proof });
         }
         if !met.identities.is_empty() {
-            let mut rules: Vec<&'static str> = Vec::new();
+            // The whole of a type Lean writes where the page names a number
+            // system, `∀ x ∈ Set.univ`, is read away first, as Lean's
+            // writing alone puts it there (`forms::universe_read`).
+            let (mut rules, through) =
+                match forms::universe_read(&says, wanted, &self.set_values()) {
+                    Some(forms::Meets::Universe { rules, through }) => (rules, through),
+                    _ => (Vec::new(), Vec::new()),
+                };
             for d in &met.identities {
                 let rule = identity_lemma(d)?;
                 if !rules.contains(&rule) {
@@ -2307,7 +2314,21 @@ impl<'a> Proof<'a> {
                     rules.push(rule);
                 }
             }
-            return Some(Proved::Simplified { rules, line: proof });
+            if through.is_empty() {
+                return Some(Proved::Simplified { rules, line: proof });
+            }
+            // Each `set` letter named by its equation first, as a meeting
+            // across the whole of a type is (`proof_meeting`).
+            let mut by: Vec<Printed> = through.iter().map(|e| t::hyp(e)).collect();
+            by.extend(rules.into_iter().map(t::lemma));
+            return Some(Proved::Term(t::by_term(doc::Proof::By(t::call(
+                "simpa",
+                vec![
+                    doc::TacticArg::Only,
+                    t::rules(by),
+                    doc::TacticArg::Using(proof),
+                ],
+            )))));
         }
         // A root the line writes as the real root and the hypothesis as the
         // complex power, or the other way, crossed once the line is turned,

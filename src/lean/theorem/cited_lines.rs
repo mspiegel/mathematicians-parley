@@ -2289,16 +2289,8 @@ impl<'a> Proof<'a> {
                 }
                 let mut proofs = Vec::new();
                 for (part, by) in asked.iter().zip(stated) {
-                    // A part turned, and met otherwise than the two as they
-                    // stand are, is met as the record says.
-                    let turned = by.meeting.as_ref().filter(|m| m.turned_only());
-                    let met = match self.supplied_proof(&by.by, part, None) {
-                        Route::Declined(_) if turned.is_some() => {
-                            self.supplied_proof(&by.by, part, turned)
-                        }
-                        met => met,
-                    };
-                    match met {
+                    // Each part met as the record met it.
+                    match self.supplied_proof(&by.by, part, by.meeting.as_ref()) {
                         Route::Built(p) => proofs.push(p),
                         Route::Declined(d) => return Route::Declined(d),
                     }
@@ -2532,25 +2524,6 @@ impl<'a> Proof<'a> {
                 Some(p) => Route::Built(p.term()),
                 None => Route::no("a line met otherwise than one tactic takes"),
             };
-        }
-        // A "there is" a line says with its map applied worked out and its
-        // letter renamed, `∃ x ∈ S, t = x.ncard` for `∃ s ∈ S, t = (fun x =>
-        // x.ncard) s`, which Lean takes as one statement
-        // (`forms::one_term_once_set`): the line itself.
-        if wanted.walk().iter().any(|n| {
-            matches!(
-                n.kind,
-                super::super::doc::TermKind::Quantified {
-                    quant: super::super::doc::Quant::Exists,
-                    ..
-                }
-            )
-        }) && super::super::doc::forms::one_term_once_set(
-            &says,
-            wanted,
-            &self.set_values(),
-        ) {
-            return Route::Built(proof);
         }
         // A membership Lean writes as the number it is with what the
         // number system asks of it, `∃ m : ℤ, 0 ≤ m ∧ (m : ℤ) = N` of N ∈

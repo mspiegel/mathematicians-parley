@@ -488,15 +488,7 @@ impl<'a> Proof<'a> {
                 let proof = super::terms::turned_at(proof, &says, &met.turns)?;
                 self.said_proof(proof, turned, &row, None).built()
             }
-            Some((met, turned)) => {
-                let straight =
-                    super::terms::turned_at(proof.clone(), &says, &met.turns)?;
-                match self.said_proof(proof, says, &row, meeting).built() {
-                    Some(p) => Some(p),
-                    None => self.said_proof(straight, turned, &row, None).built(),
-                }
-            }
-            None => self.said_proof(proof, says, &row, meeting).built(),
+            _ => self.said_proof(proof, says, &row, meeting).built(),
         }
     }
 
@@ -3436,9 +3428,11 @@ impl<'a> Proof<'a> {
 
     /// The proof of one fact of a definition's right side, `wanted` as Lean
     /// states it at the citation's values: from where the checker found it
-    /// supplied, turned where the record met the two turned (`met`), after
-    /// the tactics `known` that put a witness's facts in scope; None where
-    /// no line supplies it or the line says it otherwise than Lean asks.
+    /// supplied, met as the record met the two (`met`): turned at the
+    /// places it records, or otherwise as `said_proof` reads a meeting,
+    /// the identity elements dropped; after the tactics `known` that put a
+    /// witness's facts in scope. None where no line supplies it or the line
+    /// says it otherwise than Lean asks.
     pub(super) fn unfolded_fact(
         &self,
         wanted: &Printed,
@@ -3455,7 +3449,7 @@ impl<'a> Proof<'a> {
                 let says = forms::turned_statement_at(&says, &met.turns);
                 self.said_proof(proof, says, wanted, None)
             }
-            None => self.supplied_proof(by, wanted, None),
+            None => self.supplied_proof(by, wanted, met),
         };
         match supplied.built() {
             Some(p) => Some(after_known(known, p)),
