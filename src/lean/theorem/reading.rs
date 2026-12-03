@@ -1466,7 +1466,7 @@ impl<'a> Proof<'a> {
     /// b/k is even" gives a/k and b/k. Empty of any other claim.
     pub(super) fn wide_in_parts(&self, node: &Node) -> Vec<WideTerm> {
         let w = &self.writer;
-        if let Some((l, r)) = w.and_sides(node) {
+        if let Some(AndSides { left: l, right: r }) = w.and_sides(node) {
             return [l, r].iter().flat_map(|p| self.part_wides(p)).collect();
         }
         match (node.notation(), node.children.as_slice()) {
@@ -1520,7 +1520,7 @@ impl<'a> Proof<'a> {
         specs: &[Printed],
     ) -> Route<Printed> {
         let w = &self.writer;
-        if let Some((l, r)) = w.and_sides(node) {
+        if let Some(AndSides { left: l, right: r }) = w.and_sides(node) {
             let left = match self.witnessed_parts(
                 inner,
                 l,

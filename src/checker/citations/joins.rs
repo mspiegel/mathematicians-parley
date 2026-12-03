@@ -794,7 +794,7 @@ pub(super) fn unmet_codomains(
 /// the page writes them, and the parts the `let` lines in scope state.
 pub(super) struct PageCodomains<'k, 'a> {
     pub(super) known: &'k Known<'a>,
-    pub(super) parts: Vec<(Node, Node)>,
+    pub(super) parts: Vec<SetPart>,
 }
 
 impl CodomainAsk for PageCodomains<'_, '_> {
@@ -811,7 +811,7 @@ impl CodomainAsk for PageCodomains<'_, '_> {
     fn part(&self, small: &Node, big: &Node) -> bool {
         self.parts
             .iter()
-            .any(|(s, b)| self.known.alike(s, small) && self.known.alike(b, big))
+            .any(|p| self.known.alike(&p.small, small) && self.known.alike(&p.big, big))
     }
 }
 

@@ -5,6 +5,13 @@ use std::mem;
 use super::*;
 use crate::elab;
 
+/// One "there is" of a lemma's conclusion, as set.mm writes it: the letter
+/// it binds and the set the letter is in.
+struct ExistsLayer {
+    letter: Rpn,
+    domain: Rpn,
+}
+
 impl<'a> Elaborator<'a> {
     /// The two as one claim, spelt with different bound variables:
     /// `cbvrexvw` is set.mm saying those are one claim. Closed, and lifted
@@ -529,7 +536,7 @@ impl<'a> Elaborator<'a> {
         let kinds: IndexMap<&str, &str> = sig
             .floats
             .iter()
-            .map(|(t, v)| (v.as_str(), t.as_str()))
+            .map(|f| (f.variable.as_str(), f.typecode.as_str()))
             .collect();
         let mut apart: BTreeSet<Symbol> = BTreeSet::new();
         for (a, b) in &sig.disjoint {
@@ -789,16 +796,21 @@ impl<'a> Elaborator<'a> {
             strong = pf!(self.b; scope, self.rpn(&ground), self.rpn(&weaker), strong, law, "syl");
             ground = weaker;
         }
-        let mut layers: Vec<(Rpn, Rpn)> = Vec::new();
+        let mut layers: Vec<ExistsLayer> = Vec::new();
         let mut rest = ground.clone();
         while rest.label() == Some("wrex") {
             let kids = rest.children().to_vec();
-            layers.push((self.rpn(&kids[1]), self.rpn(&kids[2])));
+            layers.push(ExistsLayer {
+                letter: self.rpn(&kids[1]),
+                domain: self.rpn(&kids[2]),
+            });
             rest = kids[0].clone();
         }
         let body = self.rpn(&rest);
-        let memberships: Vec<Rpn> =
-            layers.iter().map(|(v, s)| t!(v, "cv", s, "wcel")).collect();
+        let memberships: Vec<Rpn> = layers
+            .iter()
+            .map(|l| t!(l.letter, "cv", l.domain, "wcel"))
+            .collect();
         let mut member =
             Rpn::joined(&memberships.iter().map(Rpn::tokens).collect::<Vec<_>>());
         if layers.len() > 1 {
@@ -817,8 +829,8 @@ impl<'a> Elaborator<'a> {
         } else {
             "rexlimdvva"
         };
-        let mut pushed: Vec<Rpn> = layers.iter().map(|(v, _)| v.clone()).collect();
-        pushed.extend(layers.iter().map(|(_, s)| s.clone()));
+        let mut pushed: Vec<Rpn> = layers.iter().map(|l| l.letter.clone()).collect();
+        pushed.extend(layers.iter().map(|l| l.domain.clone()));
         let lifted = pf!(self.b; outer, body, want, made, "ex");
         let mut all: Vec<crate::mm::spell::Part> =
             vec![elab::part(scope), elab::part(&body), elab::part(&want)];

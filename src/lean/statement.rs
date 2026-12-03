@@ -580,6 +580,15 @@ pub(super) fn record_domain(writer: &mut Writer, node: &Node) {
     }
 }
 
+/// A map letter of an item and the set it maps from, `f` and `[a, b]` of
+/// `f : [a, b] → ℝ`.
+pub struct MapDomain<'n> {
+    /// The map's letter.
+    pub map: &'n Node,
+    /// The set it maps from.
+    pub from: &'n Node,
+}
+
 /// The binders of what is asked, in order. `maps` are the maps an item has
 /// whose lines are not among what it asks, `f : [a, b] → ℝ`, by the letter
 /// and the set it maps from: each takes its domain once that set's letters
@@ -588,11 +597,11 @@ pub(super) fn record_domain(writer: &mut Writer, node: &Node) {
 pub fn binders(
     writer: &mut Writer,
     asked: &[Asked],
-    maps: &[(&Node, &Node)],
+    maps: &[MapDomain],
 ) -> Route<Vec<Binder>> {
     let mut out = Vec::new();
     for a in asked {
-        for (f, from) in maps {
+        for MapDomain { map: f, from } in maps {
             if writer.domains.contains_key(f.text.as_str()) {
                 continue;
             }

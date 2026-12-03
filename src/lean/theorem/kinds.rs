@@ -1035,7 +1035,8 @@ impl<'a> Proof<'a> {
                     Route::Built(p) => p,
                     Route::Declined(d) => return Route::Declined(d),
                 };
-                let (guard, next) = exists_at(lean_body.as_ref(), &term);
+                let ExistsAt { guard, body: next } =
+                    exists_at(lean_body.as_ref(), &term);
                 parts.push(term);
                 let Some(fact) = self.fact_shown(guard.as_ref(), &known, membership)
                 else {
@@ -1065,12 +1066,24 @@ impl<'a> Proof<'a> {
                     Route::Declined(d) => return Route::Declined(d),
                 };
                 let (asked, rest) = match exists_at(lean_body.as_ref(), &p) {
-                    (Some(guard), next) => (Some(guard), next),
-                    (None, Some(next)) => match and_sides(&next) {
-                        Some((first, rest)) => (Some(first), Some(rest)),
+                    ExistsAt {
+                        guard: Some(guard),
+                        body: next,
+                    } => (Some(guard), next),
+                    ExistsAt {
+                        guard: None,
+                        body: Some(next),
+                    } => match and_sides(&next) {
+                        Some(AndSides {
+                            left: first,
+                            right: rest,
+                        }) => (Some(first), Some(rest)),
                         None => (None, Some(next)),
                     },
-                    (None, None) => (None, None),
+                    ExistsAt {
+                        guard: None,
+                        body: None,
+                    } => (None, None),
                 };
                 parts.push(p);
                 let Some(fact) = self.fact_shown(asked.as_ref(), &known, membership)
@@ -1095,7 +1108,7 @@ impl<'a> Proof<'a> {
                     }
                 }
             };
-            let (guard, next) = match self.witness(value, ty) {
+            let ExistsAt { guard, body: next } = match self.witness(value, ty) {
                 Route::Built(w) => {
                     let at = exists_at(lean_body.as_ref(), &w.term);
                     parts.push(w.term);
@@ -1167,9 +1180,9 @@ impl<'a> Proof<'a> {
         // One entry left for all `said` says: the record holds it whole.
         let whole = shown.clone().count() == 1;
         match self.writer.and_sides(said).filter(|_| !whole) {
-            Some((l, r)) => {
+            Some(AndSides { left: l, right: r }) => {
                 let (wl, wr) = match wanted.and_then(and_sides) {
-                    Some((a, b)) => (Some(a), Some(b)),
+                    Some(AndSides { left: a, right: b }) => (Some(a), Some(b)),
                     None => (None, None),
                 };
                 let left = self.facts_shown(l, wl.as_ref(), known, shown)?;
@@ -1286,7 +1299,7 @@ impl<'a> Proof<'a> {
             SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at) => at.written.clone(),
             _ => return Route::no("a fact no one line says"),
         };
-        let (proof, says) = match self.line_proof(by) {
+        let ProofSays { proof, says } = match self.line_proof(by) {
             Route::Built(p) => p,
             Route::Declined(d) => return Route::Declined(d),
         };
@@ -1324,7 +1337,7 @@ impl<'a> Proof<'a> {
         // A line's "for all" over a set holding the one asked.
         if let Some(n) = &s.narrowed {
             let proof = match self.line_proof(&s.by) {
-                Route::Built((proof, _)) => proof,
+                Route::Built(ProofSays { proof, .. }) => proof,
                 Route::Declined(d) => return Route::Declined(d),
             };
             return match narrowed_proof(n, proof, wanted) {
@@ -1401,7 +1414,7 @@ impl<'a> Proof<'a> {
         let (SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at)) = &s.by else {
             return None;
         };
-        let (proof, says) = self.line_says(at).built()?;
+        let ProofSays { proof, says } = self.line_says(at).built()?;
         let asked = self.at_values(&s.want, binding);
         self.powers_converted_at(&[&at.written, &asked], &says, wanted, &proof, false)
             .map(super::super::tactics::by_term)
@@ -2548,7 +2561,8 @@ impl<'a> Proof<'a> {
                 // The number as the line states it, and the statement that
                 // it is above 0, which a numeral's `norm_num` is told.
                 let says = said.says.as_ref()?;
-                let (lhs, rhs) = super::orders::equation_sides(says)?;
+                let super::orders::EquationSides { lhs, rhs } =
+                    super::orders::equation_sides(says)?;
                 let number = match on_right {
                     true => lhs,
                     false => rhs,

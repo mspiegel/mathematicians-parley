@@ -7,6 +7,17 @@ use crate::corpus::Intro;
 use crate::notations;
 use crate::rules::System;
 
+/// What a fact's shape keys a row of `rules::PHRASINGS` by, besides its
+/// head (`phrasing_rows`).
+struct PhrasingKey {
+    /// The set or the side the shape keys by: a head, or the function a set
+    /// applied names, `cuz` of ℤ≥1.
+    set: Option<String>,
+    /// The argument of a set applied, or a relation's left side, where that
+    /// is one token: the `c1` of ℤ≥1 or of `1 ≤ n`.
+    at: Option<String>,
+}
+
 impl<'a> Elaborator<'a> {
     /// The standard form a fact is stored and found by (`Facts`): the claim
     /// with the normalizer's rules applied, parts first, and each symmetric
@@ -759,34 +770,51 @@ impl<'a> Elaborator<'a> {
         };
         // The set's head, and for a function applied, ℤ≥ at 1, the
         // function's name with the argument beside it.
-        let (set, at): (Option<String>, Option<String>) =
-            match (head, wanted.children()) {
-                ("wcel", [_, set]) => match (set.label(), set.children()) {
-                    (Some("cfv"), _) => self.applied_key(set),
-                    // A set an operation makes keys by the operation, the
-                    // range {a, …, b} by `cfz`, the maps from A to B by
-                    // `cmap`.
-                    (Some("co"), [_, _, op]) => (op.label().map(str::to_string), None),
-                    (label, _) => (label.map(str::to_string), None),
+        let PhrasingKey { set, at } = match (head, wanted.children()) {
+            ("wcel", [_, set]) => match (set.label(), set.children()) {
+                (Some("cfv"), _) => self.applied_key(set),
+                // A set an operation makes keys by the operation, the
+                // range {a, …, b} by `cfz`, the maps from A to B by
+                // `cmap`.
+                (Some("co"), [_, _, op]) => PhrasingKey {
+                    set: op.label().map(str::to_string),
+                    at: None,
                 },
-                // A subset keys by the set it is inside, a group's base
-                // set of `H ⊆ Base(G)`.
-                ("wss", [_, whole]) => self.applied_key(whole),
-                // A disequality keys by its right side, the empty set of
-                // `S ≠ ∅`.
-                ("wne", [_, right]) => (right.label().map(str::to_string), None),
-                // A relation keys by the relation, ≤ of `e ≤ 0`, with its
-                // left side where that is one token, the 1 of `1 ≤ n`.
-                ("wbr", [left, _, relation]) => (
-                    relation.label().map(str::to_string),
-                    self.rpn(left).alone().map(str::to_string),
-                ),
-                // A negation and an equation key by what they are of: an
-                // "and" denied, two pairs said equal.
-                ("wn", [inner]) => (inner.label().map(str::to_string), None),
-                ("wceq", [left, _]) => (left.label().map(str::to_string), None),
-                _ => (None, None),
-            };
+                (label, _) => PhrasingKey {
+                    set: label.map(str::to_string),
+                    at: None,
+                },
+            },
+            // A subset keys by the set it is inside, a group's base
+            // set of `H ⊆ Base(G)`.
+            ("wss", [_, whole]) => self.applied_key(whole),
+            // A disequality keys by its right side, the empty set of
+            // `S ≠ ∅`.
+            ("wne", [_, right]) => PhrasingKey {
+                set: right.label().map(str::to_string),
+                at: None,
+            },
+            // A relation keys by the relation, ≤ of `e ≤ 0`, with its
+            // left side where that is one token, the 1 of `1 ≤ n`.
+            ("wbr", [left, _, relation]) => PhrasingKey {
+                set: relation.label().map(str::to_string),
+                at: self.rpn(left).alone().map(str::to_string),
+            },
+            // A negation and an equation key by what they are of: an
+            // "and" denied, two pairs said equal.
+            ("wn", [inner]) => PhrasingKey {
+                set: inner.label().map(str::to_string),
+                at: None,
+            },
+            ("wceq", [left, _]) => PhrasingKey {
+                set: left.label().map(str::to_string),
+                at: None,
+            },
+            _ => PhrasingKey {
+                set: None,
+                at: None,
+            },
+        };
         // A member keys by what it applies: the operation of `a ∘ b`, the
         // function of `f(a)`, else its head.
         let member: Option<String> = match (head, wanted.children()) {
@@ -816,17 +844,23 @@ impl<'a> Elaborator<'a> {
     /// the function set.mm applies, ℤ≥ or a group's base set, with its
     /// argument where that is one token, `c1` of ℤ≥1. Any other term keys
     /// by its head alone.
-    fn applied_key(&self, t: &Term) -> (Option<String>, Option<String>) {
+    fn applied_key(&self, t: &Term) -> PhrasingKey {
         const NAMED: [&str; 2] = ["cuz", "cbs"];
         if let (Some("cfv"), [x, y]) = (t.label(), t.children()) {
             let (x, y) = (self.rpn(x), self.rpn(y));
             for (f, arg) in [(&y, &x), (&x, &y)] {
                 if let Some(f) = f.alone().filter(|f| NAMED.contains(f)) {
-                    return (Some(f.to_string()), arg.alone().map(str::to_string));
+                    return PhrasingKey {
+                        set: Some(f.to_string()),
+                        at: arg.alone().map(str::to_string),
+                    };
                 }
             }
         }
-        (t.label().map(str::to_string), None)
+        PhrasingKey {
+            set: t.label().map(str::to_string),
+            at: None,
+        }
     }
 
     /// ( scope -> x ∈ W ) for a letter its `let` puts in W with points taken
@@ -1000,7 +1034,7 @@ impl<'a> Elaborator<'a> {
         // The integers from M on, the index of a series: from 1 they are ℕ
         // (`elnnuz`), from 0 ℕ₀ (`elnn0uz`), and otherwise integers
         // (`eluzelz`).
-        if let (Some(f), at) = self.applied_key(range) {
+        if let PhrasingKey { set: Some(f), at } = self.applied_key(range) {
             if f == "cuz" {
                 let within = |inside: &str| t!(&x_rpn, inside, "wcel");
                 let at_range = t!(&x_rpn, &range_rpn, "wcel");
@@ -1040,7 +1074,12 @@ impl<'a> Elaborator<'a> {
                     .built());
             }
         }
-        let Some((inside, lemma)) = self.range_system(&range_rpn) else {
+        let Some(&rules::RangeWithin {
+            system: inside,
+            lemma,
+            ..
+        }) = self.range_system(&range_rpn)
+        else {
             return Ok(None);
         };
         Ok(self

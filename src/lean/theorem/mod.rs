@@ -16,7 +16,7 @@ use indexmap::{IndexMap, IndexSet};
 
 use super::doc::bridges::BridgeModule;
 use super::doc::{ListReason, Tactic, TacticArg};
-use super::expr::{LetterType, Printed, Writer};
+use super::expr::{AndSides, LetterType, Printed, Writer};
 use super::items::{Item, Sentence};
 use super::names::{line_name, snake};
 use super::spelling::{fields_of, number_types};

@@ -126,15 +126,26 @@ impl OpTable {
     /// to a goal, `→`, is checked as a closer takes it, the line `h` to the
     /// goal: `norm_cast` on an `↔` or `=` would bring both sides to one form
     /// alike and say nothing of a line against a goal.
-    fn tactics(&self) -> (&'static str, &'static str) {
+    fn tactics(&self) -> CheckTactics {
         match self.op {
-            CastOp::NumeralQuotient | CastOp::IntegerQuotient => (
-                "intro h; push_cast at h ⊢; exact h",
-                "intro h; exact_mod_cast h",
-            ),
-            _ => ("push_cast; try rfl", "norm_cast"),
+            CastOp::NumeralQuotient | CastOp::IntegerQuotient => CheckTactics {
+                push_cast: "intro h; push_cast at h ⊢; exact h",
+                norm_cast: "intro h; exact_mod_cast h",
+            },
+            _ => CheckTactics {
+                push_cast: "push_cast; try rfl",
+                norm_cast: "norm_cast",
+            },
         }
     }
+}
+
+/// The tactics an operation's two facts are checked by.
+struct CheckTactics {
+    /// Checks the fact `push_cast`, whether it moves a cast through.
+    push_cast: &'static str,
+    /// Checks the fact `norm_cast`, whether it moves a cast through.
+    norm_cast: &'static str,
 }
 
 const fn moves_both(from: Carrier, to: Carrier) -> CastFacts {
@@ -499,9 +510,9 @@ pub fn lean_test(module: &str) -> String {
                 if f.push_cast { "moves" } else { "stops" },
                 if f.norm_cast { "moves" } else { "stops" },
             ));
-            let (push_cast, norm_cast) = table.tactics();
-            out.push_str(&checked(push_cast, f.push_cast));
-            out.push_str(&checked(norm_cast, f.norm_cast));
+            let tactics = table.tactics();
+            out.push_str(&checked(tactics.push_cast, f.push_cast));
+            out.push_str(&checked(tactics.norm_cast, f.norm_cast));
             out.push('\n');
         }
     }

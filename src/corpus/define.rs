@@ -365,7 +365,7 @@ fn naming_line(text: &str) -> Option<NamingLine<'_>> {
         return None;
     }
     let (body, fors) = match for_clause(rest) {
-        Some((body, fors)) => (body, Some(fors)),
+        Some(ForClause { rule, fors }) => (rule, Some(fors)),
         None => (rest, None),
     };
     Some(NamingLine {
@@ -376,13 +376,24 @@ fn naming_line(text: &str) -> Option<NamingLine<'_>> {
     })
 }
 
+/// A rule cut at its `, for` clause.
+struct ForClause<'t> {
+    /// The rule before the comma.
+    rule: &'t str,
+    /// The clause after `for`.
+    fors: &'t str,
+}
+
 /// Where a rule's `, for` clause begins: a comma, then the word `for` and
 /// what follows it; the rule before it and the clause after `for`.
-fn for_clause(text: &str) -> Option<(&str, &str)> {
+fn for_clause(text: &str) -> Option<ForClause<'_>> {
     text.match_indices(',').find_map(|(at, _)| {
         let after = text[at + 1..].trim_start().strip_prefix("for")?;
         let fors = after.strip_prefix(char::is_whitespace)?.trim_start();
-        (at > 0 && !fors.is_empty()).then_some((&text[..at], fors))
+        (at > 0 && !fors.is_empty()).then_some(ForClause {
+            rule: &text[..at],
+            fors,
+        })
     })
 }
 

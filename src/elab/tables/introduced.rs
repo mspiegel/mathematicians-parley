@@ -319,7 +319,7 @@ impl<'a> Elaborator<'a> {
         // in scope (`said_by_lets`), as the checker reads them.
         let facts = &self.said_by_lets(facts);
         let mut declared: Vec<Rpn> = Vec::new();
-        let mut parts: Vec<(Rpn, Rpn)> = Vec::new();
+        let mut parts: Vec<PartStated> = Vec::new();
         for (claim, _) in facts.entries() {
             let said = self.to_term(&claim);
             match (said.label(), said.children()) {
@@ -328,12 +328,16 @@ impl<'a> Elaborator<'a> {
                 {
                     declared.push(self.rpn(b));
                 }
-                (Some("wss"), [small, big]) => {
-                    parts.push((self.rpn(small), self.rpn(big)))
-                }
+                (Some("wss"), [small, big]) => parts.push(PartStated {
+                    small: self.rpn(small),
+                    big: self.rpn(big),
+                }),
                 (Some("wcel"), [small, power]) if power.label() == Some("cpw") => {
                     if let [big] = power.children() {
-                        parts.push((self.rpn(small), self.rpn(big)));
+                        parts.push(PartStated {
+                            small: self.rpn(small),
+                            big: self.rpn(big),
+                        });
                     }
                 }
                 _ => {}
@@ -789,14 +793,14 @@ impl<'a> Elaborator<'a> {
         Some(self.rpn(&difference.children()[0]))
     }
 
-    /// The number system a range {a, …, b} puts its members in, and the
-    /// lemma saying so (`rules::RANGE_WITHIN`, which the checker reads as
-    /// well): ℕ from 1, ℕ₀ from 0, ℤ from anywhere. None for a set that is
-    /// no range.
+    /// The row of `rules::RANGE_WITHIN`, which the checker reads as well,
+    /// for the number system a range {a, …, b} puts its members in and the
+    /// lemma saying so: ℕ from 1, ℕ₀ from 0, ℤ from anywhere. None for a set
+    /// that is no range.
     pub(crate) fn range_system(
         &self,
         set: &Rpn,
-    ) -> Option<(&'static str, &'static str)> {
+    ) -> Option<&'static rules::RangeWithin> {
         let range = self.to_term(set);
         if range.variable().is_some()
             || range.label() != Some("co")
@@ -809,7 +813,6 @@ impl<'a> Elaborator<'a> {
         rules::RANGE_WITHIN
             .iter()
             .find(|row| row.first.is_none() || row.first == start.alone())
-            .map(|row| (row.system, row.lemma))
     }
 
     /// `said ∈ set` for the letter a `let` introduced in `set`, from the
@@ -901,7 +904,12 @@ impl<'a> Elaborator<'a> {
         // label.
         let range = self.range_system(set);
         let interval = self.interval_within(set);
-        if let Some((inside, lemma)) = range {
+        if let Some(&rules::RangeWithin {
+            system: inside,
+            lemma,
+            ..
+        }) = range
+        {
             let says = self.statement(lemma);
             let Some(binding) = fit(
                 &says.children()[0],
@@ -1385,7 +1393,12 @@ impl<'a> Elaborator<'a> {
         if codomain == system {
             return Ok(Some(made));
         }
-        if let Some((inside, lemma)) = self.range_system(codomain) {
+        if let Some(&rules::RangeWithin {
+            system: inside,
+            lemma,
+            ..
+        }) = self.range_system(codomain)
+        {
             return Ok(self
                 .out_of_range(said, codomain, inside, lemma, made, system, scope)?
                 .built());

@@ -23,3 +23,10 @@ pub const ELABORATION: &str = "corpus/elaboration";
 pub fn path_of(name: &str) -> String {
     format!("{ELABORATION}/{}.mm", text::spelt_in_ascii(name))
 }
+
+/// A file held in memory: where it goes and what it says.
+pub struct FileText {
+    /// Its path under the working tree.
+    pub path: String,
+    pub text: String,
+}

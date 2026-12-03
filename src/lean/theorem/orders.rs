@@ -427,7 +427,7 @@ impl<'a> Proof<'a> {
         parts: &mut impl Iterator<Item = &'p OrderPart>,
         w: &Writer,
     ) -> Route<super::super::doc::Proof> {
-        let Some((left, right)) = w.and_sides(node) else {
+        let Some(AndSides { left, right }) = w.and_sides(node) else {
             let Some(part) = parts.next() else {
                 return Route::no(
                     "an order step recorded with fewer parts than its claim",
@@ -681,7 +681,9 @@ impl<'a> Proof<'a> {
     ) -> Route<OrderFactTerm> {
         let (proof, says, node) = match fact {
             OrderFact::Line(at) => match self.line_says(at) {
-                Route::Built((proof, says)) => (proof, says, at.written.clone()),
+                Route::Built(ProofSays { proof, says }) => {
+                    (proof, says, at.written.clone())
+                }
                 Route::Declined(d) => return Route::Declined(d),
             },
             // A function the header lets on a domain: its equation at the
@@ -773,7 +775,7 @@ impl<'a> Proof<'a> {
         // read at them, `r1 x h_x`; linear arithmetic adds relations, not a
         // "for all" of them.
         let read_at = read_at_intros(&proof, &says, &self.intros_now.borrow());
-        let ((proof, says), at_intros) = match read_at {
+        let (ProofSays { proof, says }, at_intros) = match read_at {
             Some(read) => (read, true),
             None if matches!(
                 says.kind,
@@ -782,7 +784,7 @@ impl<'a> Proof<'a> {
             {
                 return Route::no("a \"for all\" an order step adds as a whole");
             }
-            None => ((proof, says), false),
+            None => (ProofSays { proof, says }, false),
         };
         Route::Built(OrderFactTerm {
             proof,
@@ -1154,12 +1156,13 @@ impl<'a> Proof<'a> {
                 super::super::doc::LeanType::Prop,
             ));
         }
-        let (proof, says) = match self.line_says(at) {
+        let found = match self.line_says(at) {
             Route::Built(found) => found,
             Route::Declined(d) => return Route::Declined(d),
         };
-        let (proof, says) = read_at_intros(&proof, &says, &self.intros_now.borrow())
-            .unwrap_or((proof, says));
+        let ProofSays { proof, says } =
+            read_at_intros(&found.proof, &found.says, &self.intros_now.borrow())
+                .unwrap_or(found);
         let proof = match met.filter(|m| !m.turns.is_empty()) {
             Some(met) => {
                 match super::reasons::turned_as_met(proof, &says, node, &met.turns) {
@@ -1236,7 +1239,7 @@ impl<'a> Proof<'a> {
         };
         let mut proofs = Vec::new();
         for at in [&rec.below, &rec.above] {
-            let (proof, says) = match self.line_says(at) {
+            let ProofSays { proof, says } = match self.line_says(at) {
                 Route::Built(found) => found,
                 Route::Declined(d) => return Route::Declined(d),
             };
@@ -1771,9 +1774,15 @@ impl<'a> Proof<'a> {
             TermKind::Count { set, form: f } if *f == form => Some((**set).clone()),
             _ => None,
         };
-        let (g_left, _) = equation_sides(guard)?;
-        let (b_left, number) = equation_sides(body)?;
-        let (w_left, w_right) = equation_sides(wanted)?;
+        let EquationSides { lhs: g_left, .. } = equation_sides(guard)?;
+        let EquationSides {
+            lhs: b_left,
+            rhs: number,
+        } = equation_sides(body)?;
+        let EquationSides {
+            lhs: w_left,
+            rhs: w_right,
+        } = equation_sides(wanted)?;
         let said_set = counted(g_left, CountForm::Extended)?;
         let claim_set = counted(w_left, CountForm::Natural)?;
         let named = matches!(&uncast(b_left).kind, TermKind::Letter(l) if l == letter);
@@ -1833,7 +1842,7 @@ impl<'a> Proof<'a> {
         else {
             return None;
         };
-        let (g_left, _) = equation_sides(guard)?;
+        let EquationSides { lhs: g_left, .. } = equation_sides(guard)?;
         // The number related to j by one relation in both, `(m : ℤ) = j` or
         // `(m : ℤ) ∣ |G|`.
         let sides = |p: &Printed| match &bare_term(p).kind {
@@ -2235,8 +2244,14 @@ fn uncast(p: &Printed) -> &Printed {
 /// value, `(S.ncard : ℤ) = j`: the two forms of one count the writer
 /// meets (`count_value_met`, `count_value_made`). None otherwise.
 pub(super) fn count_value_shape(extended: &Printed, natural: &Printed) -> Option<()> {
-    let (e_left, e_right) = equation_sides(extended)?;
-    let (n_left, n_right) = equation_sides(natural)?;
+    let EquationSides {
+        lhs: e_left,
+        rhs: e_right,
+    } = equation_sides(extended)?;
+    let EquationSides {
+        lhs: n_left,
+        rhs: n_right,
+    } = equation_sides(natural)?;
     let counted = |p: &Printed, form: CountForm| match &uncast(p).kind {
         TermKind::Count { set, form: f } if *f == form => Some((**set).clone()),
         _ => None,
@@ -2271,9 +2286,15 @@ pub(super) fn witness_to_value(
     else {
         return None;
     };
-    let (g_left, _) = equation_sides(guard)?;
-    let (b_left, number) = equation_sides(body)?;
-    let (w_left, w_right) = equation_sides(wanted)?;
+    let EquationSides { lhs: g_left, .. } = equation_sides(guard)?;
+    let EquationSides {
+        lhs: b_left,
+        rhs: number,
+    } = equation_sides(body)?;
+    let EquationSides {
+        lhs: w_left,
+        rhs: w_right,
+    } = equation_sides(wanted)?;
     let counted = |p: &Printed| match &uncast(p).kind {
         TermKind::Count {
             set,
@@ -2368,12 +2389,20 @@ fn sum_term_by_term(hyp: &str, function: &str, index: &str) -> Printed {
 
 /// The two sides of an equation as Lean writes it; None for any other
 /// statement.
-pub(super) fn equation_sides(p: &Printed) -> Option<(&Printed, &Printed)> {
+pub(super) fn equation_sides(p: &Printed) -> Option<EquationSides<'_>> {
     match &p.kind {
-        TermKind::Infix { op, lhs, rhs } if op.symbol == "=" => Some((lhs, rhs)),
+        TermKind::Infix { op, lhs, rhs } if op.symbol == "=" => {
+            Some(EquationSides { lhs, rhs })
+        }
         TermKind::Paren(inner) => equation_sides(inner),
         _ => None,
     }
+}
+
+/// The two sides of an equation as Lean writes it, `a` and `b` of `a = b`.
+pub(super) struct EquationSides<'p> {
+    pub(super) lhs: &'p Printed,
+    pub(super) rhs: &'p Printed,
 }
 
 /// One sentence of a `join` step's claim as the checker took it apart: its
@@ -2423,7 +2452,7 @@ impl<'r> JoinParts<'r> {
 /// anything else.
 fn join_children(node: &Node, w: &Writer) -> Option<Vec<Node>> {
     match w.and_sides(node) {
-        Some((left, right)) => Some(vec![left.clone(), right.clone()]),
+        Some(AndSides { left, right }) => Some(vec![left.clone(), right.clone()]),
         None => page::chain_links(w.grammar, node),
     }
 }

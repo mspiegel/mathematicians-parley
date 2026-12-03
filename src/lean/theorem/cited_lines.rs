@@ -37,7 +37,7 @@ fn named_member(says: &Printed, claim: &Printed, term: &Printed) -> Option<Print
     };
     let asked = match &bare_term(claim).kind {
         TermKind::Quantified { guard: Some(g), .. } => (**g).clone(),
-        TermKind::Quantified { body, .. } => and_sides(body)?.0,
+        TermKind::Quantified { body, .. } => and_sides(body)?.left,
         _ => return None,
     };
     let TermKind::Infix { op: asked, .. } = &bare_term(&asked).kind else {
@@ -91,7 +91,7 @@ pub(super) fn proofs_nested(
     proofs: &mut impl Iterator<Item = Printed>,
 ) -> Option<Printed> {
     match and_sides(wanted) {
-        Some((left, right)) => {
+        Some(AndSides { left, right }) => {
             let left = proofs_nested(&left, proofs)?;
             let right = proofs_nested(&right, proofs)?;
             Some(joined(vec![left], right))
@@ -177,7 +177,7 @@ impl<'a> Proof<'a> {
             | Restated::UnderClaim { at, meeting, .. } => (at, meeting.as_ref()),
             Restated::Narrowed { .. } | Restated::Lines(_) => return None,
         };
-        let (proof, says) = self.line_says(at).built()?;
+        let ProofSays { proof, says } = self.line_says(at).built()?;
         // A limit of a function the header lets, S(n) → K, restated with the
         // function's rule, at a sequence's index (`DomainSaid::LimitIndex`):
         // the line's sequence is the claim's from where the domain starts.
@@ -222,7 +222,7 @@ impl<'a> Proof<'a> {
         if !wide || !meeting.as_ref().is_none_or(Meeting::as_written) {
             return None;
         }
-        let (proof, says) = self.line_says(at).built()?;
+        let ProofSays { proof, says } = self.line_says(at).built()?;
         let claim = self.writer.formula(node).built()?;
         (says.untyped() == claim.untyped())
             .then_some(doc::Proof::By(Tactic::Exact(proof)))
@@ -350,7 +350,7 @@ impl<'a> Proof<'a> {
                 self.line_part(at).map(|found| found.proof)
             }
             (DomainSaid::Line(at) | DomainSaid::Introduced(at), _) => {
-                self.line_says(at).map(|(proof, _)| proof)
+                self.line_says(at).map(|found| found.proof)
             }
             (DomainSaid::TakenFrom(_), _) => {
                 Route::no("a domain with points taken out, which a line says")
@@ -588,7 +588,7 @@ pub(super) fn member_fact(member: &Node, h: &str, writer: &Writer) -> Route<Prin
         Route::Declined(d) => return Route::Declined(d),
     };
     match range_bounds(&says, &t::hyp(h)).into_iter().next() {
-        Some((proof, _)) => Route::Built(proof),
+        Some(ProofSays { proof, .. }) => Route::Built(proof),
         None => Route::no("a range member Lean writes otherwise"),
     }
 }
@@ -697,7 +697,7 @@ impl<'a> Proof<'a> {
                 // term, and the bound the number's own, cast up.
                 if let (Some(k), Some(range)) = (side, witness_range(&says)) {
                     let bound = range_bounds(range, &t::hyp("hw")).into_iter().nth(k);
-                    if let Some((bound, _)) = bound {
+                    if let Some(ProofSays { proof: bound, .. }) = bound {
                         let steps = vec![
                             Tactic::Obtain {
                                 names: ["w", "ew", "hw"].map(String::from).to_vec(),
@@ -717,7 +717,7 @@ impl<'a> Proof<'a> {
                     }
                 }
                 match side.and_then(|k| range_bounds(&says, &found.proof).into_iter().nth(k)) {
-                    Some((proof, _)) => Route::Built(proof),
+                    Some(ProofSays { proof, .. }) => Route::Built(proof),
                     None => Route::no(format!(
                         "the bound {lemma} of {}, which Lean does not write as a range",
                         says.text()
@@ -1663,7 +1663,7 @@ impl<'a> Proof<'a> {
         // An "and" read from two lines, one-to-one-onto from a one-to-one
         // line and an onto line: each side from its line, in the order the
         // checker read them (`⟨p, q⟩`).
-        if let ([left_at, right_at], Some((left, right))) =
+        if let ([left_at, right_at], Some(AndSides { left, right })) =
             (stated.as_slice(), and_sides(wanted))
         {
             let side = |f: &First, w: &Printed| {
@@ -1738,7 +1738,9 @@ impl<'a> Proof<'a> {
         };
         let beside = match (guard, and_sides(body)) {
             (Some(_), _) => Beside::Order,
-            (None, Some((first, _))) if relation_symbol(&first) == Some("=") => {
+            (None, Some(AndSides { left: first, .. }))
+                if relation_symbol(&first) == Some("=") =>
+            {
                 Beside::Range
             }
             (None, Some(_)) => Beside::Order,
@@ -1807,7 +1809,7 @@ impl<'a> Proof<'a> {
         };
         let mut parts: Vec<Printed> = guard.iter().map(|g| (**g).clone()).collect();
         match and_sides(body) {
-            Some((first, second)) => parts.extend([first, second]),
+            Some(AndSides { left, right }) => parts.extend([left, right]),
             None => parts.push((**body).clone()),
         }
         parts.iter().find_map(|p| witness_equation(p, letter))
@@ -2046,7 +2048,7 @@ impl<'a> Proof<'a> {
     /// sentence the step names, one of its requires lines, or a `let` line
     /// that says it once, where the record places it. Declined for anything
     /// else.
-    pub(super) fn line_proof(&self, by: &SuppliedBy) -> Route<(Printed, Printed)> {
+    pub(super) fn line_proof(&self, by: &SuppliedBy) -> Route<ProofSays> {
         match by {
             SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at) => self.line_says(at),
             _ => Route::no("a fact no one line says"),
@@ -2075,7 +2077,7 @@ impl<'a> Proof<'a> {
                 return self.sentences_supplied(each);
             }
         }
-        let (proof, says) = match by {
+        let ProofSays { proof, says } = match by {
             SuppliedBy::Line(_) | SuppliedBy::SaidOnce(_) => {
                 match self.line_proof(by) {
                     Route::Built(p) => p,
@@ -2088,14 +2090,14 @@ impl<'a> Proof<'a> {
             // and `⊆` each take a membership to one.
             // A "for all" line takes the member itself first, `hH6 x h_x`.
             SuppliedBy::Through { carrier, member } => {
-                let (c, says) = match self.line_proof(carrier) {
+                let ProofSays { proof: c, says } = match self.line_proof(carrier) {
                     Route::Built(p) => p,
                     Route::Declined(d) => return Route::Declined(d),
                 };
                 let (m, m_says) = match &**member {
                     SuppliedBy::Bound { letter } => (bound_proof(letter), None),
                     other => match self.line_proof(other) {
-                        Route::Built((m, s)) => (m, Some(s)),
+                        Route::Built(ProofSays { proof: m, says: s }) => (m, Some(s)),
                         Route::Declined(d) => return Route::Declined(d),
                     },
                 };
@@ -2116,7 +2118,8 @@ impl<'a> Proof<'a> {
                         p,
                     )
                 };
-                let (small, big) = subset_sides(&says).unzip();
+                let (small, big) =
+                    subset_sides(&says).map(|s| (s.smaller, s.larger)).unzip();
                 let m = crossed(m, m_says.as_ref(), small.as_ref());
                 let c = match small {
                     Some(_) => {
@@ -2344,7 +2347,7 @@ impl<'a> Proof<'a> {
         let mut parts = Vec::new();
         let mut rest = wanted.clone();
         for _ in 1..count {
-            let (left, right) = and_sides(&rest)?;
+            let AndSides { left, right } = and_sides(&rest)?;
             parts.push(right);
             rest = left;
         }
@@ -2433,7 +2436,14 @@ impl<'a> Proof<'a> {
         {
             return None;
         }
-        let ((sl, sr), (wl, wr)) = (and_sides(says)?, and_sides(wanted)?);
+        let AndSides {
+            left: sl,
+            right: sr,
+        } = and_sides(says)?;
+        let AndSides {
+            left: wl,
+            right: wr,
+        } = and_sides(wanted)?;
         // A proof listed part by part, `⟨h1, h2, h3⟩`, gives its first and
         // the rest; any other, its projections.
         let (pl, pr) = match &unparenthesized(proof).kind {
@@ -3299,7 +3309,7 @@ impl<'a> Proof<'a> {
 /// Of a set of the parts of Y with j elements counted as some natural
 /// number, `{S ∈ 𝒫 Y | ∃ m : ℕ, S.encard = m ∧ (m : ℤ) = j}`: Y, and j.
 /// None for any other term.
-fn parts_counted(p: &Printed) -> Option<(&Printed, &Printed)> {
+fn parts_counted(p: &Printed) -> Option<PartsCounted<'_>> {
     let TermKind::Bound {
         form: BoundForm::SetOfMember { set },
         letter,
@@ -3326,8 +3336,14 @@ fn parts_counted(p: &Printed) -> Option<(&Printed, &Printed)> {
     else {
         return None;
     };
-    let (g_left, g_right) = super::orders::equation_sides(guard)?;
-    let (b_left, j) = super::orders::equation_sides(said)?;
+    let super::orders::EquationSides {
+        lhs: g_left,
+        rhs: g_right,
+    } = super::orders::equation_sides(guard)?;
+    let super::orders::EquationSides {
+        lhs: b_left,
+        rhs: j,
+    } = super::orders::equation_sides(said)?;
     let counts_letter = matches!(&g_left.kind, TermKind::Count { set, form: CountForm::Extended }
         if matches!(&set.kind, TermKind::Letter(l) if l == letter));
     let is_m = |t: &Printed| {
@@ -3337,13 +3353,23 @@ fn parts_counted(p: &Printed) -> Option<(&Printed, &Printed)> {
         }
         matches!(&at.kind, TermKind::Letter(l) if l == m)
     };
-    (counts_letter && is_m(g_right) && is_m(b_left)).then_some((&**y, j))
+    (counts_letter && is_m(g_right) && is_m(b_left))
+        .then_some(PartsCounted { set: y, count: j })
+}
+
+/// A set of the parts of Y with j elements counted as some natural number
+/// (`parts_counted`), by Y and j.
+struct PartsCounted<'p> {
+    /// Y, whose parts it holds.
+    set: &'p Printed,
+    /// j, how many elements each part has.
+    count: &'p Printed,
 }
 
 /// Each Y of a set of the parts of Y with j elements a term counts as some
 /// natural number (`parts_counted`), into `out`.
 fn parts_counted_extended(p: &Printed, out: &mut Vec<Printed>) {
-    if let Some((y, _)) = parts_counted(p) {
+    if let Some(PartsCounted { set: y, .. }) = parts_counted(p) {
         if !out.iter().any(|o| o.untyped() == y.untyped()) {
             out.push(y.clone());
         }
@@ -3357,7 +3383,7 @@ fn parts_counted_extended(p: &Printed, out: &mut Vec<Printed>) {
 /// (`parts_counted`) counted in ℕ instead, `{S ∈ 𝒫 Y | (S.ncard : ℤ) = j}`:
 /// what `builder_count_spelt` rewrites it to.
 fn parts_counted_natural(p: &mut Printed) {
-    let natural = parts_counted(p).map(|(_, j)| j.clone());
+    let natural = parts_counted(p).map(|counted| counted.count.clone());
     if let (Some(j), TermKind::Bound { letter, body, .. }) = (natural, &mut p.kind) {
         let count = Printed::of(
             TermKind::Count {

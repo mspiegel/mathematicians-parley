@@ -68,6 +68,15 @@ pub struct MadeTerm {
     pub multiplier: Poly,
 }
 
+/// Where an equation `decide` was given stands among the cited lines'
+/// parts (`parts`).
+struct EquationAt {
+    /// The line among `cited`.
+    line: usize,
+    /// The part of the line among `parts` of it.
+    part: usize,
+}
+
 /// What a step whose claim `shown` the verdict refuses is told, the step
 /// by its name (`Step::called`: step 4, or let D2 for a let's reason), a
 /// term put in the page's words by `render`; None where the claim holds.
@@ -118,7 +127,7 @@ pub fn decide(claimed: &Term, cited: &[Term], labels: &FloatLabels) -> Verdict {
     let mut given = Vec::new();
     let mut unders = Vec::new();
     // The cited line and its part each equation given is.
-    let mut from: Vec<(usize, usize)> = Vec::new();
+    let mut from: Vec<EquationAt> = Vec::new();
     for (i, held) in cited.iter().enumerate() {
         for (k, node) in parts(held).into_iter().enumerate() {
             if let Some(one) = field::equation(&node, labels) {
@@ -126,7 +135,7 @@ pub fn decide(claimed: &Term, cited: &[Term], labels: &FloatLabels) -> Verdict {
                 let under = field::exactly(&denominators(&node, labels), &read.taken);
                 given.push(read.says);
                 unders.push(under);
-                from.push((i, k));
+                from.push(EquationAt { line: i, part: k });
             }
         }
     }
@@ -136,14 +145,14 @@ pub fn decide(claimed: &Term, cited: &[Term], labels: &FloatLabels) -> Verdict {
     match found {
         Some((reading, taken)) => {
             let mut combined: Vec<usize> =
-                taken.iter().map(|t| from[t.which].0).collect();
+                taken.iter().map(|t| from[t.which].line).collect();
             combined.sort();
             combined.dedup();
             let terms = taken
                 .iter()
                 .map(|t| MadeTerm {
-                    line: from[t.which].0,
-                    part: from[t.which].1,
+                    line: from[t.which].line,
+                    part: from[t.which].part,
                     multiplier: t.multiplier(),
                 })
                 .collect();

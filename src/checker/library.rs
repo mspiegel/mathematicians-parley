@@ -1605,9 +1605,17 @@ pub fn typed_in_scope(known: &Known, step: &Step) -> Vec<Node> {
         .clone()
 }
 
-/// The sets the introducing lines in scope at `step` put inside others, as
-/// pairs (small, big): `let X ⊆ ℤ` says X ∈ 𝒫ℤ, kept as (X, ℤ).
-pub fn parts_in_scope(known: &Known, step: &Step) -> Vec<(Node, Node)> {
+/// A set a sentence puts inside another: X and ℤ of `X ⊆ ℤ` or `X ∈ 𝒫ℤ`.
+pub struct SetPart {
+    /// The set inside, X.
+    pub small: Node,
+    /// The set it is inside, ℤ.
+    pub big: Node,
+}
+
+/// The sets the introducing lines in scope at `step` put inside others:
+/// `let X ⊆ ℤ` says X ∈ 𝒫ℤ, kept as X inside ℤ.
+pub fn parts_in_scope(known: &Known, step: &Step) -> Vec<SetPart> {
     let here = known.in_scope(step);
     here.introducing
         .iter()
@@ -1618,13 +1626,18 @@ pub fn parts_in_scope(known: &Known, step: &Step) -> Vec<(Node, Node)> {
 
 /// The two sets a sentence `X ⊆ Y` or `X ∈ 𝒫Y` says the first is inside
 /// the second of; None for any other sentence.
-pub(super) fn part_pair(said: &Node) -> Option<(Node, Node)> {
+pub(super) fn part_pair(said: &Node) -> Option<SetPart> {
     match (said.notation(), said.children.as_slice()) {
-        (SUBSET, [small, big]) => Some((small.clone(), big.clone())),
-        (MEMBERSHIP, [small, power]) if power.notation() == POWERSET => power
-            .children
-            .first()
-            .map(|big| (small.clone(), big.clone())),
+        (SUBSET, [small, big]) => Some(SetPart {
+            small: small.clone(),
+            big: big.clone(),
+        }),
+        (MEMBERSHIP, [small, power]) if power.notation() == POWERSET => {
+            power.children.first().map(|big| SetPart {
+                small: small.clone(),
+                big: big.clone(),
+            })
+        }
         _ => None,
     }
 }

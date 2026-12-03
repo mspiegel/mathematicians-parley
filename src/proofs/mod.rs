@@ -19,12 +19,19 @@ pub(crate) mod stdlib;
 pub(crate) mod worksheet;
 
 /// One lemma: its label, its statement, its proof, and the hypotheses it
-/// states, as (label, statement) pairs.
+/// states.
 pub struct Lemma {
     pub label: String,
     pub statement: String,
     pub proof: Proof,
-    pub hyps: Vec<(String, String)>,
+    pub hyps: Vec<Hypothesis>,
+}
+
+/// A hypothesis a lemma states, `label $e statement $.`.
+pub struct Hypothesis {
+    pub label: String,
+    /// What it states, `|- …`, as Metamath text.
+    pub statement: String,
 }
 
 impl Lemma {

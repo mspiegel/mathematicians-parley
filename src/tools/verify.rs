@@ -35,6 +35,7 @@ use crate::said::Said;
 use crate::source::Source;
 use crate::threads::threads;
 use crate::tools::build::Libraries;
+use crate::tools::FileText;
 
 static INCLUDE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\$\[\s*(\S+)\s*\$\]").expect("a valid pattern"));
@@ -67,10 +68,10 @@ fn included_as(path: &str) -> &str {
 /// Read off the inclusions so that a proof added later is covered without
 /// this being edited. set.mm is included too and is not one of these files,
 /// so it falls out of the difference on its own.
-fn roots(built: &[(String, String)]) -> Vec<String> {
-    let here: BTreeSet<&str> = built.iter().map(|(p, _)| included_as(p)).collect();
+fn roots(built: &[FileText]) -> Vec<String> {
+    let here: BTreeSet<&str> = built.iter().map(|f| included_as(&f.path)).collect();
     let mut included: BTreeSet<&str> = BTreeSet::new();
-    for (_, text) in built {
+    for FileText { text, .. } in built {
         for c in INCLUDE.captures_iter(text) {
             let name = c.get(1).map_or("", |m| m.as_str());
             if here.contains(name) {
@@ -111,13 +112,13 @@ fn used(text: &str) -> Vec<(&str, Vec<&str>)> {
 
 /// Each proof using a label that neither set.mm nor any file its own file
 /// reaches through its inclusions declares.
-fn unreached(texts: &[(String, String)], base: &BTreeSet<String>) -> Vec<String> {
+fn unreached(texts: &[FileText], base: &BTreeSet<String>) -> Vec<String> {
     let by_name: BTreeMap<&str, &str> = texts
         .iter()
-        .map(|(p, t)| (included_as(p), t.as_str()))
+        .map(|f| (included_as(&f.path), f.text.as_str()))
         .collect();
     let mut out = Vec::new();
-    for (path, text) in texts {
+    for FileText { path, text } in texts {
         let mut reached: BTreeSet<&str> = BTreeSet::new();
         let mut todo: Vec<&str> = vec![text];
         let mut seen: BTreeSet<&str> = BTreeSet::new();
@@ -176,7 +177,10 @@ pub fn run(
     let mut texts = Vec::new();
     for path in built {
         match source.read_text(path) {
-            Ok(text) => texts.push((path.clone(), text)),
+            Ok(text) => texts.push(FileText {
+                path: path.clone(),
+                text,
+            }),
             Err(e) => {
                 said.printed += &format!("{path}: {e}\n");
                 said.status = 2;
@@ -211,7 +215,10 @@ pub fn run(
     }
 
     let top = roots(&texts);
-    let proved: usize = texts.iter().map(|(_, t)| PROVES.find_iter(t).count()).sum();
+    let proved: usize = texts
+        .iter()
+        .map(|f| PROVES.find_iter(&f.text).count())
+        .sum();
     said.printed += &format!(
         "{proved} proofs in {} files, reached from {}\n",
         built.len(),
@@ -261,10 +268,10 @@ struct Joined {
 /// cost 4.6s where set.mm alone is 0.8s. Joined, the files are one segment
 /// and the table is copied once. What a file may use is still only what its
 /// own inclusions reach, which `unreached` holds before the verifier runs.
-fn joined(texts: &[(String, String)], roots: &[String]) -> Joined {
+fn joined(texts: &[FileText], roots: &[String]) -> Joined {
     let by_name: BTreeMap<&str, &str> = texts
         .iter()
-        .map(|(p, t)| (included_as(p), t.as_str()))
+        .map(|f| (included_as(&f.path), f.text.as_str()))
         .collect();
     fn visit<'t>(
         name: &'t str,

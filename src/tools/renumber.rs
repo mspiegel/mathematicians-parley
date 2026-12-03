@@ -141,7 +141,7 @@ pub fn run(root: &Path, name: &str, run: &Run, by: i64, dry: bool) -> Said {
         &old[thm.line.saturating_sub(1)..end],
         &changed.iter().map(|&i| old[i].trim()).collect::<Vec<_>>(),
     );
-    for (line, place) in &quoted {
+    for QuotedLine { line, place } in &quoted {
         printed += &format!("quoted in {place}: {line}\n");
     }
     for named in notes_naming(thm, &old[thm.line.saturating_sub(1)..end], &map) {
@@ -705,7 +705,7 @@ fn quoted_lines(
     file: &str,
     theorem: &[String],
     old: &[&str],
-) -> Vec<(String, String)> {
+) -> Vec<QuotedLine> {
     let mut places: Vec<(String, Vec<String>)> = Vec::new();
     // The planted cases are in a file for each topic, each case whole in one.
     if let Ok(dir) = fs::read_dir(root.join("tests/planted_check")) {
@@ -737,13 +737,26 @@ fn quoted_lines(
     let mut out = Vec::new();
     for line in old {
         for (place, quotes) in &places {
-            let found = (line.to_string(), place.clone());
+            let found = QuotedLine {
+                line: line.to_string(),
+                place: place.clone(),
+            };
             if quotes.iter().any(|q| q == line) && !out.contains(&found) {
                 out.push(found);
             }
         }
     }
     out
+}
+
+/// A changed line a planted test or a design document quotes
+/// (`quoted_lines`).
+#[derive(PartialEq)]
+struct QuotedLine {
+    /// The line as the theorem wrote it before the change.
+    line: String,
+    /// The file that quotes it, from the repository's root.
+    place: String,
 }
 
 /// The lines the planted tests' edits of `file` write, each trimmed: every

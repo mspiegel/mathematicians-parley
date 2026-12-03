@@ -66,7 +66,7 @@ pub struct ThingTypes {
     parent: BTreeMap<ThingKey, ThingKey>,
     /// Of each class of pairs, by its root, the keys of its two places: two
     /// classes of pairs joined join their places, place by place.
-    places: BTreeMap<ThingKey, (ThingKey, ThingKey)>,
+    places: BTreeMap<ThingKey, PairPlaces>,
     /// How many product or pair terms the lines have met.
     pair_terms: usize,
     /// Each key, in the order first met.
@@ -75,6 +75,19 @@ pub struct ThingTypes {
     /// The letters a "there is f : X → Y" binds, maps as a map letter of
     /// the sorts is.
     bound_maps: BTreeSet<String>,
+}
+
+/// The keys of the things a class of pairs holds in its two places.
+#[derive(Clone, Debug)]
+struct PairPlaces {
+    first: ThingKey,
+    second: ThingKey,
+}
+
+/// The keys of what a map takes and what it gives.
+struct MapSides {
+    takes: ThingKey,
+    gives: ThingKey,
 }
 
 impl ThingTypes {
@@ -153,7 +166,7 @@ impl ThingTypes {
 
     fn things_of(&self, key: &ThingKey) -> Things {
         match self.places.get(&self.root(key)) {
-            Some((first, second)) => Things::Pairs(
+            Some(PairPlaces { first, second }) => Things::Pairs(
                 Box::new(self.things_of(first)),
                 Box::new(self.things_of(second)),
             ),
@@ -190,7 +203,16 @@ impl ThingTypes {
         }
         self.parent.insert(rb.clone(), ra.clone());
         match (self.places.remove(&rb), self.places.get(&ra).cloned()) {
-            (Some((f2, s2)), Some((f1, s1))) => {
+            (
+                Some(PairPlaces {
+                    first: f2,
+                    second: s2,
+                }),
+                Some(PairPlaces {
+                    first: f1,
+                    second: s1,
+                }),
+            ) => {
                 self.join(Some(f1), Some(f2));
                 self.join(Some(s1), Some(s2));
             }
@@ -256,7 +278,7 @@ impl ThingTypes {
             (FUNCTION_TYPE | ONE_TO_ONE | ONTO | ONE_TO_ONE_ONTO, [f, from, to])
                 if is_map(f) || matches!(f.notation(), COMPOSITION | INVERSE) =>
             {
-                if let Some((takes, gives)) = self.sides(f, sorts) {
+                if let Some(MapSides { takes, gives }) = self.sides(f, sorts) {
                     let (a, b) = (self.class(from, sorts), self.class(to, sorts));
                     self.join(Some(takes), a);
                     self.join(Some(gives), b);
@@ -268,7 +290,7 @@ impl ThingTypes {
             (APPLICATION | IMAGE, [f, x]) => {
                 let arg = self.class(x, sorts);
                 match self.sides(f, sorts) {
-                    Some((takes, gives)) => {
+                    Some(MapSides { takes, gives }) => {
                         self.join(Some(takes), arg);
                         Some(gives)
                     }
@@ -298,8 +320,13 @@ impl ThingTypes {
                 let n = self.pair_terms;
                 self.pair_terms += 1;
                 let pairs = ThingKey::Pairs(n);
-                self.places
-                    .insert(pairs.clone(), (ThingKey::First(n), ThingKey::Second(n)));
+                self.places.insert(
+                    pairs.clone(),
+                    PairPlaces {
+                        first: ThingKey::First(n),
+                        second: ThingKey::Second(n),
+                    },
+                );
                 self.join(Some(ThingKey::First(n)), a);
                 self.join(Some(ThingKey::Second(n)), b);
                 Some(pairs)
@@ -327,11 +354,7 @@ impl ThingTypes {
     /// What a map term takes and gives: f's, g ∘ f's, or g⁻¹'s, the
     /// inverse taking what g gives back to what g takes; None for a term no
     /// map letter makes.
-    fn sides(
-        &mut self,
-        f: &Node,
-        sorts: Option<&Sorts>,
-    ) -> Option<(ThingKey, ThingKey)> {
+    fn sides(&mut self, f: &Node, sorts: Option<&Sorts>) -> Option<MapSides> {
         if map_letter(f, sorts) || (f.is_name() && self.bound_maps.contains(&*f.text)) {
             let (from, to) = (
                 ThingKey::From(f.text.to_string()),
@@ -339,15 +362,24 @@ impl ThingTypes {
             );
             self.meet(&from);
             self.meet(&to);
-            return Some((from, to));
+            return Some(MapSides {
+                takes: from,
+                gives: to,
+            });
         }
         match (f.notation(), f.children.as_slice()) {
-            (INVERSE, [g]) => self.sides(g, sorts).map(|(a, b)| (b, a)),
+            (INVERSE, [g]) => {
+                self.sides(g, sorts)
+                    .map(|MapSides { takes, gives }| MapSides {
+                        takes: gives,
+                        gives: takes,
+                    })
+            }
             (COMPOSITION, [g, inner]) => {
-                let (takes, mid) = self.sides(inner, sorts)?;
-                let (mid2, gives) = self.sides(g, sorts)?;
+                let MapSides { takes, gives: mid } = self.sides(inner, sorts)?;
+                let MapSides { takes: mid2, gives } = self.sides(g, sorts)?;
                 self.join(Some(mid), Some(mid2));
-                Some((takes, gives))
+                Some(MapSides { takes, gives })
             }
             _ => None,
         }

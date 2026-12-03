@@ -596,7 +596,9 @@ fn existence_domains(
         }
     }
     for node in maps_in.walk() {
-        for (arg, domain) in matching::map_arguments(&node) {
+        for matching::MapArgument { value: arg, domain } in
+            matching::map_arguments(&node)
+        {
             let fact = page::made(known.env.g, IN, vec![arg.clone(), domain]);
             place(maps_in, Applies::Map, &arg, &fact);
         }
@@ -1476,7 +1478,9 @@ fn cited_trees(cited: &Cited) -> impl Iterator<Item = &MetTrees> {
 fn map_reads(trees: &MetTrees, known: &Known) -> Vec<MapReadIn> {
     let mut out = Vec::new();
     for node in trees.item.walk() {
-        for (arg, domain) in matching::map_arguments(&node) {
+        for matching::MapArgument { value: arg, domain } in
+            matching::map_arguments(&node)
+        {
             let fact = page::made(known.env.g, IN, vec![arg.clone(), domain]);
             out.push(MapReadIn {
                 arg,
@@ -2201,7 +2205,7 @@ pub(in crate::checker) fn letters_bound(
     ctx: &Context,
     out: &mut BTreeSet<String>,
 ) {
-    let (held, _) = ctx.held_body(node.notation());
+    let held = ctx.held_body(node.notation()).held;
     for at in held {
         if let Some(letter) = node.children.get(at).filter(|c| c.is_name()) {
             out.insert(letter.text.to_string());
@@ -2436,7 +2440,7 @@ fn sum_range(
 /// notation database declares each sum holds its index in.
 pub(super) fn sum_indices(node: &Node, ctx: &Context, out: &mut BTreeSet<String>) {
     if ctx.sums.contains(&node.notation()) {
-        let (held, _) = ctx.held_body(node.notation());
+        let held = ctx.held_body(node.notation()).held;
         for at in held {
             if let Some(letter) = node.children.get(at).filter(|c| c.is_name()) {
                 out.insert(letter.text.to_string());

@@ -77,8 +77,7 @@ impl Reader {
                 break;
             }
             self.at += 1;
-            let (_, right) = op.needs();
-            let rhs = self.expr(right)?;
+            let rhs = self.expr(op.needs().rhs)?;
             lhs = match (op.symbol, self.peek()) {
                 ("≡", Some("[")) => {
                     self.at += 1;

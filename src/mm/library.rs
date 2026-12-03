@@ -45,14 +45,23 @@ impl Kind {
     }
 }
 
+/// A floating hypothesis, `$f typecode variable $.`: the variable it
+/// declares and the type it gives it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Float {
+    /// The type, `setvar`, `class` or `wff`.
+    pub typecode: Symbol,
+    pub variable: Symbol,
+}
+
 /// One label: what it concludes and what it wants pushed.
 #[derive(Clone, Debug)]
 pub struct Signature {
     pub label: Symbol,
     pub kind: Kind,
     pub statement: Vec<Symbol>,
-    /// (typecode, variable) of each mandatory float, in push order.
-    pub floats: Vec<(Symbol, Symbol)>,
+    /// Each mandatory float, in push order.
+    pub floats: Vec<Float>,
     pub essentials: Vec<Vec<Symbol>>,
     pub disjoint: BTreeSet<(Symbol, Symbol)>,
 }
@@ -60,15 +69,15 @@ pub struct Signature {
 impl Signature {
     /// The variables to push, in order.
     pub fn push(&self) -> Vec<&str> {
-        self.floats.iter().map(|(_, v)| v.as_str()).collect()
+        self.floats.iter().map(|f| f.variable.as_str()).collect()
     }
 
     /// The variable a binder in this statement introduces, if one does.
     pub fn bound(&self) -> Option<&str> {
         self.floats
             .iter()
-            .find(|(t, _)| t == "setvar")
-            .map(|(_, v)| v.as_str())
+            .find(|f| f.typecode == "setvar")
+            .map(|f| f.variable.as_str())
     }
 }
 
@@ -247,7 +256,7 @@ fn tokens<'t>(text: &'t str, out: &mut Vec<&'t str>) {
 #[derive(Default)]
 struct Scope {
     variables: FxIndexSet<Symbol>,
-    floats: Vec<(Symbol, Symbol)>,
+    floats: Vec<Float>,
     essentials: Vec<Vec<Symbol>>,
     disjoint: BTreeSet<(Symbol, Symbol)>,
 }
@@ -336,7 +345,10 @@ fn statement(
             }
         }
         "$f" => {
-            top.floats.push((body[0], body[1]));
+            top.floats.push(Float {
+                typecode: body[0],
+                variable: body[1],
+            });
             let label = label.unwrap_or_default();
             out.insert(
                 label,
@@ -383,9 +395,9 @@ fn assertion(
     let names = wanted.clone();
     let mut floats = Vec::new();
     for s in stack {
-        for &(typecode, var) in &s.floats {
-            if wanted.shift_remove(&var) {
-                floats.push((typecode, var));
+        for &float in &s.floats {
+            if wanted.shift_remove(&float.variable) {
+                floats.push(float);
             }
         }
     }

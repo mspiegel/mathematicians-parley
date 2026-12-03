@@ -1764,7 +1764,7 @@ impl<'a> Elaborator<'a> {
             .floats
             .iter()
             .zip(term.children())
-            .map(|((_, name), child)| (name.to_string(), self.rpn(child)))
+            .map(|(float, child)| (float.variable.to_string(), self.rpn(child)))
             .collect();
         let mut asked = Vec::new();
         for said in &sig.essentials {

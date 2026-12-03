@@ -114,6 +114,16 @@ pub struct Join {
     pub by: Wrap,
 }
 
+/// One binder of a pattern that spells a binder once for each of several
+/// names (`nests`): its two holes, counted from 1.
+#[derive(Clone, Debug)]
+pub struct Nest {
+    /// The hole holding the binder's name.
+    pub name: usize,
+    /// The hole holding the domain the name ranges over.
+    pub domain: usize,
+}
+
 /// A notation's `binds` line: the holes naming what a binder introduces, and
 /// the holes where those names are its own, counted from 0.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -160,9 +170,9 @@ pub struct Notation {
     /// of the node it builds (`places`).
     pub places: Option<Vec<usize>>,
     /// For a pattern that spells a binder once for each of several names,
-    /// the (name, domain) holes of each binder, outermost first; the
+    /// the name and domain holes of each binder, outermost first; the
     /// pattern's last hole is the innermost body (`nests`).
-    pub nests: Option<Vec<(usize, usize)>>,
+    pub nests: Option<Vec<Nest>>,
     pub bounds: Option<Bounds>,
     pub joins: Option<Join>,
     /// For a spelling that writes fewer holes than the notation it spells,
@@ -592,7 +602,7 @@ pub fn compile_notations(
                 .filter_map(|n| n.parse::<usize>().ok())
                 .collect()
         });
-        let nests: Option<Vec<(usize, usize)>> = r.field("nests").map(|p| {
+        let nests: Option<Vec<Nest>> = r.field("nests").map(|p| {
             p.split(',')
                 .filter_map(|level| {
                     let holes: Vec<usize> = level
@@ -600,7 +610,10 @@ pub fn compile_notations(
                         .filter_map(|n| n.parse::<usize>().ok())
                         .collect();
                     match holes.as_slice() {
-                        [name, domain] => Some((*name, *domain)),
+                        [name, domain] => Some(Nest {
+                            name: *name,
+                            domain: *domain,
+                        }),
                         _ => None,
                     }
                 })

@@ -52,7 +52,9 @@ pub fn check_angle_points(report: &mut Report, thm: &Theorem, known: &Known) {
         let same = |a: &Node, b: &Node| known.alike(a, b);
         let missing: Vec<String> = unsaid(angle, said, &same)
             .into_iter()
-            .map(|(p, q)| format!("{} ≠ {}", known.print(p), known.print(q)))
+            .map(|NotApart { one, other }| {
+                format!("{} ≠ {}", known.print(one), known.print(other))
+            })
             .collect();
         if !missing.is_empty() {
             told.push((part.line, angle.clone()));
@@ -123,16 +125,26 @@ fn each_angle(
     }
 }
 
+/// Two of an angle's points that nothing says differ, in the order the
+/// angle writes them.
+struct NotApart<'a> {
+    one: &'a Node,
+    other: &'a Node,
+}
+
 /// The pairs of an angle's points that nothing in `said` says differ.
 fn unsaid<'a>(
     angle: &'a Node,
     said: &[Apart],
     same: &impl Fn(&Node, &Node) -> bool,
-) -> Vec<(&'a Node, &'a Node)> {
+) -> Vec<NotApart<'a>> {
     [(0, 1), (1, 2), (0, 2)]
         .iter()
-        .map(|&(a, b)| (&angle.children[a], &angle.children[b]))
-        .filter(|(p, q)| !said.iter().any(|x| x.says(p, q, same)))
+        .map(|&(a, b)| NotApart {
+            one: &angle.children[a],
+            other: &angle.children[b],
+        })
+        .filter(|pair| !said.iter().any(|x| x.says(pair.one, pair.other, same)))
         .collect()
 }
 
@@ -186,8 +198,8 @@ pub fn check_record_angles(
                     }
                     let missing: Vec<String> = unsaid(angle, here, &same)
                         .into_iter()
-                        .map(|(p, q)| {
-                            format!("{} ≠ {}", env.g.print(p), env.g.print(q))
+                        .map(|NotApart { one, other }| {
+                            format!("{} ≠ {}", env.g.print(one), env.g.print(other))
                         })
                         .collect();
                     if !missing.is_empty() {

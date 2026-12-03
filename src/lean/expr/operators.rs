@@ -516,7 +516,13 @@ impl Writer<'_> {
         let derived =
             super::arguments::MapRule::of(f).is_some() || f.notation() == DERIVATIVE;
         let map = derived
-            && matches!(self.function_type(f), Route::Built((Num::Real, Num::Real)));
+            && matches!(
+                self.function_type(f),
+                Route::Built(FunctionTypes {
+                    from: Num::Real,
+                    to: Num::Real
+                })
+            );
         if !letter && !map {
             return Route::no(format!(
                 "{} is no function into ℝ",

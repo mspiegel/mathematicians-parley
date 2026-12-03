@@ -87,22 +87,29 @@ impl FormDifference {
 /// cast of the function's value is the function of the cast argument.
 pub fn differences(item: &Term, line: &Term, widen: &Widen) -> Vec<FormDifference> {
     let mut out = Vec::new();
-    let (item, line) = read_for_comparison(item, line, widen);
-    compare(&item, &line, &mut out);
+    let read = read_for_comparison(item, line, widen);
+    compare(&read.item, &read.line, &mut out);
     out
+}
+
+/// A cited item's statement and the line citing it, each read as
+/// `differences` compares them.
+struct ReadForComparison {
+    item: Term,
+    line: Term,
 }
 
 /// The two read as `differences` compares them: each as Lean's notations
 /// unfold, `a > b` as `b < a`, so that one relation written the two ways is
 /// compared side by side; casts pushed down; a relation of natural numbers
 /// cast up read in ℕ (`in_naturals`); and the narrower cast up to the wider.
-fn read_for_comparison(item: &Term, line: &Term, widen: &Widen) -> (Term, Term) {
+fn read_for_comparison(item: &Term, line: &Term, widen: &Widen) -> ReadForComparison {
     let (item, line) = (unfolded(item), unfolded(line));
     let (item, line) = (pushed(&item, widen), pushed(&line, widen));
     let (item, line) = (in_naturals(&item), in_naturals(&line));
     let line = lifted(&line, &item, widen).unwrap_or(line);
     let item = lifted(&item, &line, widen).unwrap_or(item);
-    (item, line)
+    ReadForComparison { item, line }
 }
 
 /// A relation between natural numbers cast to one type, `(a : ℤ) ≤ (b :

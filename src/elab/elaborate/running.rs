@@ -125,8 +125,8 @@ impl<'a> Elaborator<'a> {
             let setvars: BTreeSet<&str> = sig
                 .floats
                 .iter()
-                .filter(|(kind, _)| kind == "setvar")
-                .map(|(_, name)| name.as_str())
+                .filter(|float| float.typecode == "setvar")
+                .map(|float| float.variable.as_str())
                 .collect();
             let open: Vec<Symbol> = sig
                 .disjoint

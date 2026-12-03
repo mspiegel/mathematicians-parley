@@ -74,11 +74,11 @@ pub(super) fn conjuncts(
     out: &mut Vec<super::super::algebra::Cited>,
     w: &Writer,
 ) {
-    if let Some((left, right)) = w.and_sides(node) {
+    if let Some(AndSides { left, right }) = w.and_sides(node) {
         // The statement as stated, taken apart as the tree is; None where it
         // is no "and".
         let (said_left, said_right) = match says.as_ref().and_then(and_sides) {
-            Some((l, r)) => (Some(l), Some(r)),
+            Some(AndSides { left: l, right: r }) => (Some(l), Some(r)),
             None => (None, None),
         };
         conjuncts(left, fields(proof.clone(), &["1"]), said_left, out, w);
@@ -96,7 +96,7 @@ pub(super) fn conjuncts(
                 break;
             }
             let (said_link, said_rest) = match says.as_ref().and_then(and_sides) {
-                Some((l, r)) => (Some(l), Some(r)),
+                Some(AndSides { left: l, right: r }) => (Some(l), Some(r)),
                 None => (None, None),
             };
             conjuncts(link, fields(proof.clone(), &["1"]), said_link, out, w);
@@ -434,7 +434,10 @@ pub(super) fn lean_body_parts(
 /// its brackets: `a ∧ (b ∧ c)` as a, b, c; one part where it is no "and".
 pub(super) fn conjoined_parts(term: &Printed) -> Vec<Printed> {
     match and_sides(term) {
-        Some((lhs, rhs)) => {
+        Some(AndSides {
+            left: lhs,
+            right: rhs,
+        }) => {
             let mut out = conjoined_parts(&lhs);
             out.extend(conjoined_parts(&rhs));
             out
@@ -454,7 +457,10 @@ pub(super) fn conjoined_parts(term: &Printed) -> Vec<Printed> {
 /// is `.2`, of `A ∧ (B ∧ C)` `.2.2`. None where `term` has no part `k`.
 pub(super) fn conjunct_path(term: &Printed, k: usize) -> Option<Vec<&'static str>> {
     match and_sides(term) {
-        Some((lhs, rhs)) => {
+        Some(AndSides {
+            left: lhs,
+            right: rhs,
+        }) => {
             let left = conjoined_parts(&lhs).len();
             let (field, inner, at) = match k < left {
                 true => ("1", lhs, k),

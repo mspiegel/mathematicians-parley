@@ -1189,7 +1189,7 @@ impl<'a> Proof<'a> {
         Some(match inspected {
             Inspection::OneOf { at, range } => {
                 // The membership where the checker found it (`line_says`).
-                let (member, _) = self.line_says(at).built()?;
+                let ProofSays { proof: member, .. } = self.line_says(at).built()?;
                 // The set read through the cited equations that name it, then
                 // a range by its bounds, worked out and taken to ℤ where
                 // they are written in a wider type; a listed set by its
@@ -1766,10 +1766,11 @@ impl<'a> Proof<'a> {
             if def.kind.is_some() {
                 return Route::no("a define of a map said of a kind");
             }
-            let (from, to) = match self.writer.function_type(&body) {
-                Route::Built(t) => t,
-                Route::Declined(why) => return Route::Declined(why),
-            };
+            let super::super::expr::FunctionTypes { from, to } =
+                match self.writer.function_type(&body) {
+                    Route::Built(t) => t,
+                    Route::Declined(why) => return Route::Declined(why),
+                };
             let value = match self.writer.function_printed(&body) {
                 Route::Built(v) => v,
                 Route::Declined(why) => return Route::Declined(why),
@@ -2440,10 +2441,10 @@ impl<'a> Proof<'a> {
     ) -> Route<Printed> {
         let own = match self.claim(step) {
             Route::Built(said) => match said.as_slice() {
-                [(_, says)] => (
-                    super::super::tactics::hyp(&Self::names_of(step, 1)[0]),
-                    says.clone(),
-                ),
+                [(_, says)] => ProofSays {
+                    proof: super::super::tactics::hyp(&Self::names_of(step, 1)[0]),
+                    says: says.clone(),
+                },
                 // Several sentences, which are their "and", joined from the
                 // left as the page joins them.
                 several => {
@@ -2464,7 +2465,7 @@ impl<'a> Proof<'a> {
                             )
                         });
                     match joined {
-                        Some(own) => own,
+                        Some((proof, says)) => ProofSays { proof, says },
                         None => {
                             return Route::no(format!(
                             "step {} contradicts a line and claims nothing Lean states",
@@ -2480,7 +2481,16 @@ impl<'a> Proof<'a> {
             Route::Built(o) => o,
             Route::Declined(d) => return Route::Declined(d),
         };
-        let ((negation, says_not), (positive, says)) = match c.negated {
+        let (
+            ProofSays {
+                proof: negation,
+                says: says_not,
+            },
+            ProofSays {
+                proof: positive,
+                says,
+            },
+        ) = match c.negated {
             Negating::Step => (own, other),
             Negating::Line => (other, own),
         };
@@ -2527,12 +2537,13 @@ impl<'a> Proof<'a> {
         if at.implied.is_none() {
             return self.line_part(at);
         }
-        self.line_says(at)
-            .map(|(proof, says)| super::super::algebra::Cited {
+        self.line_says(at).map(|ProofSays { proof, says }| {
+            super::super::algebra::Cited {
                 node: at.written.clone(),
                 proof,
                 says: Some(says),
-            })
+            }
+        })
     }
 
     /// What stands where the checker found a fact in a line (`FirstAt`), as
@@ -2540,7 +2551,7 @@ impl<'a> Proof<'a> {
     /// sentence at that place, a "for all" of the line read at the block's
     /// letter the step names, `hH1 y`, or one part of either joined by
     /// "and", `hH1.2`.
-    pub(super) fn line_says(&self, at: &FirstAt) -> Route<(Printed, Printed)> {
+    pub(super) fn line_says(&self, at: &FirstAt) -> Route<ProofSays> {
         // A membership a define says of the name it gives, `let r = m/p, a
         // natural number`, is the define's kind, kept apart from its
         // equation (`define`).
@@ -2560,14 +2571,17 @@ impl<'a> Proof<'a> {
             },
         };
         let Some(rule) = at.implied else {
-            return self.line_statement(&found).map(|says| (found.proof, says));
+            return self.line_statement(&found).map(|says| ProofSays {
+                proof: found.proof,
+                says,
+            });
         };
         let says = match self.writer.formula(&at.written) {
             Route::Built(s) => s,
             Route::Declined(d) => return Route::Declined(d),
         };
         self.implied_proof(&found, rule, &says)
-            .map(|proof| (proof, says))
+            .map(|proof| ProofSays { proof, says })
     }
 
     /// The proof of a substitution's own equation where no line says it
@@ -2821,7 +2835,7 @@ impl<'a> Proof<'a> {
             let Some(at) = &condition.said_by else {
                 return Route::no("a case's condition said by no line the step cites");
             };
-            let (held, says) = match self.line_says(at) {
+            let ProofSays { proof: held, says } = match self.line_says(at) {
                 Route::Built(found) => found,
                 Route::Declined(d) => return Route::Declined(d),
             };
@@ -2889,7 +2903,7 @@ impl<'a> Proof<'a> {
 
 /// The condition and what stands otherwise of a term by cases, `c` and `b`
 /// of `@ite _ c _ a b`; None of any other term.
-fn cased(term: &Printed) -> Option<(&Printed, &Printed)> {
+fn cased(term: &Printed) -> Option<Cased<'_>> {
     let TermKind::App { head, args, .. } = &bare_term(term).kind else {
         return None;
     };
@@ -2900,7 +2914,17 @@ fn cased(term: &Printed) -> Option<(&Printed, &Printed)> {
     else {
         return None;
     };
-    (c.name == "ite").then_some((condition, otherwise))
+    (c.name == "ite").then_some(Cased {
+        condition,
+        otherwise,
+    })
+}
+
+/// A term by cases, `@ite _ c _ a b`, by its condition `c` and what stands
+/// otherwise, `b`.
+struct Cased<'p> {
+    condition: &'p Printed,
+    otherwise: &'p Printed,
 }
 
 /// The conditions of the first term by cases `stated` writes, as it states
@@ -2908,7 +2932,11 @@ fn cased(term: &Printed) -> Option<(&Printed, &Printed)> {
 fn conditions_stated(stated: Printed) -> Vec<Printed> {
     let mut out = Vec::new();
     let mut at = stated.walk().into_iter().find(|t| cased(t).is_some());
-    while let Some((condition, otherwise)) = at.and_then(cased) {
+    while let Some(Cased {
+        condition,
+        otherwise,
+    }) = at.and_then(cased)
+    {
         out.push(condition.clone());
         at = Some(otherwise);
     }

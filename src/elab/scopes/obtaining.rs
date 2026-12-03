@@ -1356,7 +1356,7 @@ impl<'a> Elaborator<'a> {
         let kinds: IndexMap<&str, &str> = sig
             .floats
             .iter()
-            .map(|(t, v)| (v.as_str(), t.as_str()))
+            .map(|f| (f.variable.as_str(), f.typecode.as_str()))
             .collect();
         let mut forbidden: BTreeSet<String> = BTreeSet::new();
         for (a, b) in &sig.disjoint {

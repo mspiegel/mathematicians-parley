@@ -16,6 +16,14 @@ struct Stands {
     said: Term,
 }
 
+/// The two terms a disequality says differ, in the order it writes them.
+struct Apart {
+    /// The term written left of ≠.
+    left: Rpn,
+    /// The term written right of ≠.
+    right: Rpn,
+}
+
 impl<'a> Elaborator<'a> {
     /// ( scope -> term ) for a plain order step, `term` its claim with its
     /// defined names written out as `lines` are (`read`): each part of the
@@ -111,9 +119,10 @@ impl<'a> Elaborator<'a> {
             // bound putting the claim's terms in order (`apart_by_sum`).
             let (theirs, ours) = (self.apart_pair(&stands.said), self.apart_pair(goal));
             let same_terms = match (&theirs, &ours) {
-                (Some((a, b)), Some((l, r))) => {
-                    (a == l && b == r) || (a == r && b == l)
-                }
+                (
+                    Some(Apart { left: a, right: b }),
+                    Some(Apart { left: l, right: r }),
+                ) => (a == l && b == r) || (a == r && b == l),
                 _ => false,
             };
             if !same_terms {
@@ -275,13 +284,16 @@ impl<'a> Elaborator<'a> {
 
     /// The two terms a disequality says differ, in either spelling of ≠;
     /// None for anything else.
-    fn apart_pair(&self, term: &Term) -> Option<(Rpn, Rpn)> {
+    fn apart_pair(&self, term: &Term) -> Option<Apart> {
         match (term.label(), term.children()) {
-            (Some("wne"), [a, b]) => Some((self.rpn(a), self.rpn(b))),
-            (Some("wn"), [inner]) if inner.label() == Some("wceq") => Some((
-                self.rpn(&inner.children()[0]),
-                self.rpn(&inner.children()[1]),
-            )),
+            (Some("wne"), [a, b]) => Some(Apart {
+                left: self.rpn(a),
+                right: self.rpn(b),
+            }),
+            (Some("wn"), [inner]) if inner.label() == Some("wceq") => Some(Apart {
+                left: self.rpn(&inner.children()[0]),
+                right: self.rpn(&inner.children()[1]),
+            }),
             _ => None,
         }
     }
@@ -982,7 +994,9 @@ impl<'a> Elaborator<'a> {
                 &[&rb, &turned],
             )));
         }
-        let Some((x, y)) = self.apart_pair(row).filter(|_| how == "<") else {
+        let Some(Apart { left: x, right: y }) =
+            self.apart_pair(row).filter(|_| how == "<")
+        else {
             return Ok(Route::no("a weakening this build does not write"));
         };
         let ra = self.membership(&a, "cr", scope, facts)?;

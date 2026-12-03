@@ -260,7 +260,7 @@ impl<'a> Proof<'a> {
         let SubstitutedInto::Line(at) = &rec.into else {
             return Route::no("a putting at no place into no line");
         };
-        let (proof, says) = match self.line_says(at) {
+        let ProofSays { proof, says } = match self.line_says(at) {
             Route::Built(both) => both,
             Route::Declined(d) => return Route::Declined(d),
         };

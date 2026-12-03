@@ -118,8 +118,8 @@ impl Term {
                 out
             }
             TermKind::Infix { op, lhs, rhs } => {
-                let (left, right) = op.needs();
-                format!("{} {} {}", lhs.at(left), op.symbol, rhs.at(right))
+                let needs = op.needs();
+                format!("{} {} {}", lhs.at(needs.lhs), op.symbol, rhs.at(needs.rhs))
             }
             TermKind::Not(p) => format!("¬ {}", p.at(40)),
             TermKind::Neg(x) => format!("-{}", x.at(76)),
@@ -262,7 +262,7 @@ impl Term {
                 PostfixMark::Inverse => format!("{}⁻¹", inner.at(MAX)),
             },
             TermKind::Section { op, left } => {
-                format!("({} {} ·)", left.at(op.needs().0), op.symbol)
+                format!("({} {} ·)", left.at(op.needs().lhs), op.symbol)
             }
             TermKind::DependentIf {
                 proof,

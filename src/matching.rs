@@ -94,7 +94,7 @@ pub struct Context {
     /// The notations two of whose holes stand in no order, by those two
     /// places counted from 0, `commutes any order of holes 1 and 2`: a ≡ b
     /// (mod n) is b ≡ a (mod n).
-    pub unordered_pairs: FxIndexMap<NotationId, (usize, usize)>,
+    pub unordered_pairs: FxIndexMap<NotationId, UnorderedHoles>,
     /// Each operation's identity element, by its spelling, from the
     /// records' `identity` field. It goes without saying wherever it
     /// stands, so every match and comparison reads x + 0 as x (`SYNTAX.md`).
@@ -374,11 +374,13 @@ fn unordered(records: &[Record]) -> IndexSet<String> {
 /// The notations whose record names two holes that stand in no order,
 /// `commutes any order of holes 1 and 2`, with those two places. A record's
 /// patterns build one notation, so the first such entry stands for it.
-fn unordered_pairs(records: &[Record]) -> FxIndexMap<NotationId, (usize, usize)> {
+fn unordered_pairs(records: &[Record]) -> FxIndexMap<NotationId, UnorderedHoles> {
     let mut out = FxIndexMap::default();
     for r in records.iter().filter(|r| r.kind == RecordKind::Notation) {
         let pair = targets::commutes_said(r).into_iter().find_map(|c| match c {
-            Some(Commutes::AnyOrderOf(i, j)) => Some((i, j)),
+            Some(Commutes::AnyOrderOf(one, other)) => {
+                Some(UnorderedHoles { one, other })
+            }
             _ => None,
         });
         if let Some(pair) = pair {
@@ -386,6 +388,14 @@ fn unordered_pairs(records: &[Record]) -> FxIndexMap<NotationId, (usize, usize)>
         }
     }
     out
+}
+
+/// The two places of a notation's holes, counted from 0, that stand in no
+/// order (`Context::unordered_pairs`).
+#[derive(Clone, Copy, Debug)]
+pub struct UnorderedHoles {
+    pub one: usize,
+    pub other: usize,
 }
 
 /// What a spelling is in its notation's standard order: the literal it is
@@ -422,10 +432,16 @@ impl Context {
 
     /// The places of a binder that hold the letters it binds, and those of
     /// the body they are bound in; neither for a notation that binds none.
-    pub fn held_body(&self, notation: NotationId) -> (Vec<usize>, Vec<usize>) {
+    pub fn held_body(&self, notation: NotationId) -> Binds {
         match self.binders.get(&notation) {
-            Some(b) => (b.held.clone(), b.body.clone()),
-            None => (Vec::new(), Vec::new()),
+            Some(b) => Binds {
+                held: b.held.clone(),
+                body: b.body.clone(),
+            },
+            None => Binds {
+                held: Vec::new(),
+                body: Vec::new(),
+            },
         }
     }
 }
@@ -555,7 +571,7 @@ pub fn binding_sites(
     {
         out.insert(pattern.id());
     }
-    let (held, body) = ctx.held_body(pattern.notation());
+    let Binds { held, body } = ctx.held_body(pattern.notation());
     let own: Vec<Symbol> = held
         .iter()
         .filter(|&&at| pattern.children[at].is_name())
@@ -986,19 +1002,37 @@ pub fn map_applied(node: &Node, ctx: &Context) -> Option<Node> {
     Some(substitute_apart(rule, &binding, ctx))
 }
 
+/// A value a map is applied at, and the domain the map gives that value.
+pub struct MapArgument {
+    pub value: Node,
+    pub domain: Node,
+}
+
 /// Each value a map applied in `node` is read at, with the domain the map
 /// gives that value: one for a map, two for a map of two. Empty for
 /// anything else.
-pub fn map_arguments(node: &Node) -> Vec<(Node, Node)> {
+pub fn map_arguments(node: &Node) -> Vec<MapArgument> {
     match (node.notation(), node.children.as_slice()) {
         (APPLICATION, [map, at]) => match (map.notation(), map.children.as_slice()) {
-            (MAP, [_, domain, _]) => vec![(at.clone(), domain.clone())],
+            (MAP, [_, domain, _]) => vec![MapArgument {
+                value: at.clone(),
+                domain: domain.clone(),
+            }],
             _ => Vec::new(),
         },
         (APPLICATION_TO_TWO, [map, a, b]) => {
             match (map.notation(), map.children.as_slice()) {
                 (MAP_OF_TWO, [_, first, _, second, _]) => {
-                    vec![(a.clone(), first.clone()), (b.clone(), second.clone())]
+                    vec![
+                        MapArgument {
+                            value: a.clone(),
+                            domain: first.clone(),
+                        },
+                        MapArgument {
+                            value: b.clone(),
+                            domain: second.clone(),
+                        },
+                    ]
                 }
                 _ => Vec::new(),
             }
@@ -1089,7 +1123,9 @@ fn order_places(a: &Node, b: &Node, ctx: &Context) -> Vec<Vec<usize>> {
     if ctx.equations.contains(&a.notation()) && b.children.len() == 2 {
         return vec![written, vec![1, 0]];
     }
-    if let Some(&(i, j)) = ctx.unordered_pairs.get(&a.notation()) {
+    if let Some(&UnorderedHoles { one: i, other: j }) =
+        ctx.unordered_pairs.get(&a.notation())
+    {
         if i.max(j) < b.children.len() {
             let mut turned = written.clone();
             turned.swap(i, j);
@@ -1469,7 +1505,7 @@ fn fit_structure(
         // over, wherever the notation writes them: ∫(a to x) f(t) dt names
         // its letter last, and f(t) read before t is paired would make f
         // a function of a letter it does not mention.
-        let (held, _) = ctx.held_body(pattern.notation());
+        let held = ctx.held_body(pattern.notation()).held;
         let mut first: Vec<usize> = held.clone();
         // A part holding an occurrence that decides what a function letter
         // stands for is paired before the parts that only check it:
@@ -1784,7 +1820,7 @@ fn parts_related_how(
             }
             // Two holes of a notation that stands in no order in those two
             // only, taken the other way round.
-            if let (true, Some(&(i, j))) =
+            if let (true, Some(&UnorderedHoles { one: i, other: j })) =
                 (way > 0, ctx.unordered_pairs.get(&a.notation()))
             {
                 let mut order: Vec<usize> = (0..a.children.len()).collect();
@@ -1854,7 +1890,7 @@ fn bound_as(
     variables: &BTreeSet<String>,
     ctx: &Context,
 ) -> Node {
-    let (held, body) = ctx.held_body(pattern.notation());
+    let Binds { held, body } = ctx.held_body(pattern.notation());
     let mut pattern = pattern.clone();
     for at in held {
         let ours = pattern.children[at].clone();
@@ -2396,6 +2432,13 @@ pub fn bare(node: &Node, ctx: &Context) -> Node {
     out
 }
 
+/// What two binders of one notation hold at one of the places that hold
+/// the letters they bind: `ours` of the first, `theirs` of the second.
+struct HeldLetters<'n> {
+    ours: &'n Node,
+    theirs: &'n Node,
+}
+
 /// `alike_how`, the two read as written at the head.
 fn alike_as_written(
     a: &Node,
@@ -2426,24 +2469,30 @@ fn alike_as_written(
             alike_how(x, y, ctx, ours, theirs)
         });
     };
-    let pairs: Vec<(&Node, &Node)> = shape
+    let pairs: Vec<HeldLetters> = shape
         .held
         .iter()
-        .map(|&at| (&a.children[at], &b.children[at]))
+        .map(|&at| HeldLetters {
+            ours: &a.children[at],
+            theirs: &b.children[at],
+        })
         .collect();
-    if pairs.iter().any(|(x, y)| !x.is_name() || !y.is_name()) {
+    if pairs
+        .iter()
+        .any(|p| !p.ours.is_name() || !p.theirs.is_name())
+    {
         return a.spelt_alike(b).then(Meeting::default);
     }
     let mut inner_ours = ours.clone();
     let mut inner_theirs = theirs.clone();
-    for (x, y) in &pairs {
-        inner_ours.insert(x.text, y.text);
+    for p in &pairs {
+        inner_ours.insert(p.ours.text, p.theirs.text);
     }
-    for (x, y) in &pairs {
-        inner_theirs.insert(y.text, x.text);
+    for p in &pairs {
+        inner_theirs.insert(p.theirs.text, p.ours.text);
     }
     let mut out = Meeting {
-        renamed: pairs.iter().any(|(x, y)| x.text != y.text),
+        renamed: pairs.iter().any(|p| p.ours.text != p.theirs.text),
         ..Meeting::default()
     };
     for (i, (p, q)) in a.children.iter().zip(b.children.iter()).enumerate() {

@@ -507,7 +507,8 @@ impl<'a> Work<'a> {
                 let Some(strict) = order(rel) else {
                     return Route::no("a relation real arithmetic does not decide");
                 };
-                let Some((low, high)) = self.ordered_sides(claim, a) else {
+                let Some(OrderSides { low, high }) = self.ordered_sides(claim, a)
+                else {
                     return Route::no("an order whose sides are not the claim's");
                 };
                 match self.order_facts(low, high, strict) {
@@ -560,7 +561,7 @@ impl<'a> Work<'a> {
             Some("cle") => false,
             _ => return Route::no("a relation real arithmetic does not decide"),
         };
-        let Some((low, high)) = self.ordered_sides(claim, lesser) else {
+        let Some(OrderSides { low, high }) = self.ordered_sides(claim, lesser) else {
             return Route::no("an order whose sides are not the claim's");
         };
         let facts = match self.order_facts(high, low, !strict) {
@@ -581,15 +582,15 @@ impl<'a> Work<'a> {
         &self,
         order: &'n Node,
         lesser: &Term,
-    ) -> Option<(&'n Node, &'n Node)> {
+    ) -> Option<OrderSides<'n>> {
         let [a, b] = order.children.as_slice() else {
             return None;
         };
         let at = |n: &Node| self.term(n).rpn(&self.labels);
         let want = lesser.rpn(&self.labels);
         match (at(a) == want, at(b) == want) {
-            (true, _) => Some((a, b)),
-            (_, true) => Some((b, a)),
+            (true, _) => Some(OrderSides { low: a, high: b }),
+            (_, true) => Some(OrderSides { low: b, high: a }),
             _ => None,
         }
     }
@@ -2016,6 +2017,14 @@ impl<'a> Work<'a> {
             leaves,
         })
     }
+}
+
+/// The two sides of an order, as the decider reads them.
+struct OrderSides<'n> {
+    /// The side the decider reads as the lesser.
+    low: &'n Node,
+    /// The other side.
+    high: &'n Node,
 }
 
 /// `-(x)`.

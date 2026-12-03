@@ -114,9 +114,9 @@ pub(super) fn part_written(
             says,
         });
     }
-    let (left, right) = w.and_sides(node)?;
+    let AndSides { left, right } = w.and_sides(node)?;
     let (said_left, said_right) = match says.as_ref().and_then(and_sides) {
-        Some((l, r)) => (Some(l), Some(r)),
+        Some(AndSides { left: l, right: r }) => (Some(l), Some(r)),
         None => (None, None),
     };
     part_written(
@@ -203,13 +203,24 @@ pub(super) fn to_nat_casts_removed(t: &Printed, found: &mut Vec<Printed>) -> Pri
 }
 
 /// The two sets of a subset, `A ⊆ B`; None of anything else.
-pub(super) fn subset_sides(says: &Printed) -> Option<(Printed, Printed)> {
+pub(super) fn subset_sides(says: &Printed) -> Option<SubsetSides> {
     match &unparenthesized(says).kind {
         super::super::doc::TermKind::Infix { op, lhs, rhs } if op.symbol == "⊆" => {
-            Some(((**lhs).clone(), (**rhs).clone()))
+            Some(SubsetSides {
+                smaller: (**lhs).clone(),
+                larger: (**rhs).clone(),
+            })
         }
         _ => None,
     }
+}
+
+/// The two sets of a subset, `A` and `B` of `A ⊆ B`.
+pub(super) struct SubsetSides {
+    /// The set said to be a subset, `A`.
+    pub(super) smaller: Printed,
+    /// The set it is in, `B`.
+    pub(super) larger: Printed,
 }
 
 /// The range a term is, `Finset.Icc` or `Set.Icc`, of the set itself or of
@@ -325,7 +336,7 @@ pub(super) fn node_along(sentence: &Node, path: &[&str], w: &Writer) -> Option<N
 pub(super) fn along(statement: &Printed, path: &[&str]) -> Option<Printed> {
     let mut at = statement.clone();
     for side in path {
-        let (l, r) = and_sides(&at)?;
+        let AndSides { left: l, right: r } = and_sides(&at)?;
         at = match *side {
             "1" => l,
             _ => r,
@@ -349,12 +360,13 @@ pub(super) fn right_side(statement: &Printed) -> Option<Printed> {
 /// A "there is" given its witness `value`: what its guard then says, where
 /// it has one, and its body at the witness; nothing known of either where
 /// `statement` is no "there is" over a type, or is not known.
-pub(super) fn exists_at(
-    statement: Option<&Printed>,
-    value: &Printed,
-) -> (Option<Printed>, Option<Printed>) {
+pub(super) fn exists_at(statement: Option<&Printed>, value: &Printed) -> ExistsAt {
+    let unknown = ExistsAt {
+        guard: None,
+        body: None,
+    };
     let Some(statement) = statement else {
-        return (None, None);
+        return unknown;
     };
     match &statement.kind {
         TermKind::Paren(inner) => exists_at(Some(inner), value),
@@ -367,10 +379,21 @@ pub(super) fn exists_at(
         } => {
             let at =
                 |t: &Printed| super::super::doc::forms::substituted(t, letter, value);
-            (guard.as_deref().map(at), Some(at(body)))
+            ExistsAt {
+                guard: guard.as_deref().map(at),
+                body: Some(at(body)),
+            }
         }
-        _ => (None, None),
+        _ => unknown,
     }
+}
+
+/// What a "there is" says at a witness (`exists_at`).
+pub(super) struct ExistsAt {
+    /// What its guard says, where it has one and the statement is known.
+    pub(super) guard: Option<Printed>,
+    /// Its body, where the statement is known.
+    pub(super) body: Option<Printed>,
 }
 
 /// The symbol of the relation `statement` states, `<` of `0 < x`; None for

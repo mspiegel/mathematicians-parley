@@ -388,7 +388,7 @@ pub struct Writer<'a> {
     /// one, the principal one in ℂ, or both, which the theorem's writer
     /// reports (`Writer::roots_written_both_ways`). Shared by every writer
     /// made from this one.
-    pub root_forms: Rc<RefCell<IndexMap<String, (bool, bool)>>>,
+    pub root_forms: Rc<RefCell<IndexMap<String, RootForms>>>,
     /// The systems of each function letter a line types between sets of
     /// numbers, as the checker records them (`CheckedTheorem::
     /// function_systems`, `GroupFacts::function_systems`).
@@ -625,9 +625,9 @@ impl<'a> Writer<'a> {
 
     /// The two sides of `node` where it is an "and" (`is_and`); None of
     /// anything else.
-    pub fn and_sides<'n>(&self, node: &'n Node) -> Option<(&'n Node, &'n Node)> {
+    pub fn and_sides<'n>(&self, node: &'n Node) -> Option<AndSides<&'n Node>> {
         match (self.is_and(node), node.children.as_slice()) {
-            (true, [l, r]) => Some((l, r)),
+            (true, [l, r]) => Some(AndSides { left: l, right: r }),
             _ => None,
         }
     }
@@ -969,12 +969,10 @@ impl<'a> Writer<'a> {
         }
         let real = self.principal_is_real(node);
         let mut forms = self.root_forms.borrow_mut();
-        let seen = forms
-            .entry(self.grammar.print(node))
-            .or_insert((false, false));
+        let seen = forms.entry(self.grammar.print(node)).or_default();
         match real {
-            true => seen.0 = true,
-            false => seen.1 = true,
+            true => seen.real = true,
+            false => seen.complex = true,
         }
     }
 
@@ -987,9 +985,30 @@ impl<'a> Writer<'a> {
         self.root_forms
             .borrow()
             .iter()
-            .find(|(_, (real, complex))| *real && *complex)
+            .find(|(_, forms)| forms.real && forms.complex)
             .map(|(term, _)| term.clone())
     }
+}
+
+/// The two sides of an "and", as a page tree (`Writer::and_sides`) or as
+/// Lean writes it: of several sentences, which group to the right, the
+/// first and the rest.
+#[derive(Clone, Copy, Debug)]
+pub struct AndSides<T> {
+    /// What stands before the "and".
+    pub left: T,
+    /// What stands after it.
+    pub right: T,
+}
+
+/// The forms one real power or square root has been written in
+/// (`Writer::root_forms`).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct RootForms {
+    /// Written as Mathlib's real one.
+    pub real: bool,
+    /// Written as the principal one in ℂ.
+    pub complex: bool,
 }
 
 /// The term bracketed as an argument is, unless it binds as tightly:
@@ -1182,7 +1201,7 @@ impl System {
 /// Lean's ℕ says, so it has none here; one from ℕ, ℕ₀ or a range is a
 /// function on all of ℤ, of which the page's facts say only what they say
 /// of the part it names.
-pub fn function_systems(from: &Node, to: &Node) -> Option<(Num, Num)> {
+pub fn function_systems(from: &Node, to: &Node) -> Option<FunctionTypes> {
     // A function on a range of integers, a sum's term t : {a, …, b} → ℝ, or
     // on ℕ or ℕ₀, is a function on all of ℤ, of which what is said uses the
     // part the page names: a sum's index is an integer, and a natural
@@ -1199,7 +1218,19 @@ pub fn function_systems(from: &Node, to: &Node) -> Option<(Num, Num)> {
     if gives == System::Positive {
         return None;
     }
-    Some((takes, letter_type(gives)))
+    Some(FunctionTypes {
+        from: takes,
+        to: letter_type(gives),
+    })
+}
+
+/// The Lean types of a function, `A → B` of `f : A → B`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FunctionTypes {
+    /// The type of what it takes, `A`.
+    pub from: Num,
+    /// The type of what it gives, `B`.
+    pub to: Num,
 }
 
 /// The system the index of a sum, product or series in `node` is in, where one runs

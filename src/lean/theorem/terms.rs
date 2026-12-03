@@ -146,7 +146,7 @@ pub(super) fn witness_range(says: &Printed) -> Option<&Printed> {
 
 /// The bounds a range line gives, `x ∈ Finset.Icc a b` proved by `proof`:
 /// `a ≤ x` and `x ≤ b`, by `Finset.mem_Icc`; none for any other line.
-pub(super) fn range_bounds(says: &Printed, proof: &Printed) -> Vec<(Printed, Printed)> {
+pub(super) fn range_bounds(says: &Printed, proof: &Printed) -> Vec<ProofSays> {
     let TermKind::Infix { op, lhs, rhs } = &says.kind else {
         return Vec::new();
     };
@@ -177,7 +177,16 @@ pub(super) fn range_bounds(says: &Printed, proof: &Printed) -> Vec<(Printed, Pri
     let at_most = |l: &Printed, r: &Printed| {
         Printed::infix(Op::AT_MOST, l.clone(), r.clone(), LeanType::Prop)
     };
-    vec![(side("1"), at_most(a, lhs)), (side("2"), at_most(lhs, b))]
+    vec![
+        ProofSays {
+            proof: side("1"),
+            says: at_most(a, lhs),
+        },
+        ProofSays {
+            proof: side("2"),
+            says: at_most(lhs, b),
+        },
+    ]
 }
 
 /// The parts of a sentence's "and" as the page writes it, `node`, each as
@@ -225,7 +234,7 @@ pub(super) enum Nest {
 impl Nest {
     /// The parts of `node`, grouped as Lean writes them.
     pub(super) fn of(node: &Node, w: &Writer) -> Nest {
-        if let Some((left, right)) = w.and_sides(node) {
+        if let Some(AndSides { left, right }) = w.and_sides(node) {
             return Nest::And {
                 whole: node.clone(),
                 left: Box::new(Nest::of(left, w)),
@@ -310,7 +319,7 @@ impl Nest {
         out: &mut Vec<(Printed, Option<Printed>)>,
     ) {
         match (self, and_sides(says)) {
-            (Nest::And { left, right, .. }, Some((l, r))) => {
+            (Nest::And { left, right, .. }, Some(AndSides { left: l, right: r })) => {
                 let side = |field: &str| {
                     proof
                         .clone()
@@ -331,7 +340,7 @@ impl Nest {
         proofs: &mut impl Iterator<Item = Proved>,
     ) -> Option<Proved> {
         match (self, and_sides(owe)) {
-            (Nest::And { left, right, .. }, Some((l, r))) => {
+            (Nest::And { left, right, .. }, Some(AndSides { left: l, right: r })) => {
                 let a = left.assembled(&l, proofs)?.term();
                 let b = right.assembled(&r, proofs)?.term();
                 Some(Proved::Term(super::super::expr::anonymous(vec![a, b])))
@@ -905,12 +914,13 @@ pub(super) fn flips_turned(met: &Meeting) -> bool {
 /// The two sides of an "and", as Lean writes it: `a ∧ b`, bracketed or
 /// not; of several sentences, which group to the right, the first and the
 /// rest.
-pub(super) fn and_sides(term: &Printed) -> Option<(Printed, Printed)> {
+pub(super) fn and_sides(term: &Printed) -> Option<AndSides<Printed>> {
     match &term.kind {
         TermKind::Paren(inner) => and_sides(inner),
-        TermKind::Infix { op, lhs, rhs } if *op == Op::AND => {
-            Some(((**lhs).clone(), (**rhs).clone()))
-        }
+        TermKind::Infix { op, lhs, rhs } if *op == Op::AND => Some(AndSides {
+            left: (**lhs).clone(),
+            right: (**rhs).clone(),
+        }),
         _ => None,
     }
 }
@@ -1092,7 +1102,7 @@ pub fn as_item(sources: &Sources, thm: &Theorem, rec: &CheckedTheorem) -> Route<
 /// gives A, B, C; anything else is one part.
 pub(super) fn and_parts<'n>(node: &'n Node, w: &Writer) -> Vec<&'n Node> {
     match w.and_sides(node) {
-        Some((l, r)) => {
+        Some(AndSides { left: l, right: r }) => {
             let mut out = and_parts(l, w);
             out.extend(and_parts(r, w));
             out
@@ -1109,7 +1119,7 @@ pub(super) fn leaf_path(
     w: &Writer,
 ) -> Option<Vec<&'static str>> {
     match w.and_sides(node) {
-        Some((l, r)) => {
+        Some(AndSides { left: l, right: r }) => {
             let left = and_parts(l, w).len();
             let (side, rest) = match i < left {
                 true => ("1", leaf_path(l, i, w)),
@@ -1266,6 +1276,12 @@ pub(super) fn mark_places(start: &Node, places: &[Vec<usize>], letter: &Node) ->
         })
         .collect();
     start.with_children(kids)
+}
+
+/// A term that proves a fact, and the statement Lean writes for the fact.
+pub(super) struct ProofSays {
+    pub(super) proof: Printed,
+    pub(super) says: Printed,
 }
 
 /// A fact an order step adds, as the writer reads it (`order_fact`).
@@ -1683,7 +1699,7 @@ pub(super) fn read_at_intros(
     proof: &Printed,
     says: &Printed,
     intros: &[String],
-) -> Option<(Printed, Printed)> {
+) -> Option<ProofSays> {
     let mut body = says;
     let mut args = Vec::new();
     let mut names = intros.iter();
@@ -1719,7 +1735,10 @@ pub(super) fn read_at_intros(
         },
         LeanType::Prop,
     );
-    Some((applied, body.clone()))
+    Some(ProofSays {
+        proof: applied,
+        says: body.clone(),
+    })
 }
 
 /// `by linarith only [facts]`, as a term. Where `split` holds disequalities
@@ -2092,7 +2111,10 @@ pub(super) fn number_member(statement: &Printed) -> Option<Witnessed> {
     // the body's "and".
     let (asked, named) = match guard {
         Some(g) => ((**g).clone(), (**body).clone()),
-        None => and_sides(body)?,
+        None => {
+            let sides = and_sides(body)?;
+            (sides.left, sides.right)
+        }
     };
     let TermKind::Infix { op, lhs, rhs } = &bare_term(&named).kind else {
         return None;

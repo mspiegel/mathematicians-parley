@@ -4,7 +4,7 @@ use std::iter;
 
 use super::*;
 use crate::checker::record::{FirstAt, Substituted, SubstitutedInto, TakenCase};
-use crate::citing::part_at;
+use crate::citing::{part_at, ExistsLetter};
 use crate::corpus::proof;
 use crate::matching;
 use crate::matching::{node_at, Flip, Meeting, SubstitutionPlaces};
@@ -957,7 +957,7 @@ pub(super) fn obtained_reading(
     let meets = |a: &Node, b: &Node| known.alike_through(a, b, unfolds.as_deref());
     // The letters in the order the "there is" binds them, each the name
     // obtained in its place.
-    let mut order: Vec<(&Node, &Node)> = Vec::new();
+    let mut order: Vec<ExistsLetter> = Vec::new();
     let mut body = &existence;
     // Where the body stands in the "there is", down each one it is under.
     let mut body_at: Vec<usize> = Vec::new();
@@ -967,7 +967,10 @@ pub(super) fn obtained_reading(
         };
         let kids = &body.children;
         match body.notation() {
-            THERE_IS if kids.len() == 3 => order.push((&kids[0], &kids[1])),
+            THERE_IS if kids.len() == 3 => order.push(ExistsLetter {
+                name: &kids[0],
+                domain: &kids[1],
+            }),
             _ => break,
         }
         body_at.push(kids.len() - 1);
@@ -992,7 +995,7 @@ pub(super) fn obtained_reading(
         return None;
     }
     let mut put = Binding::new();
-    for ((letter, _), name) in order.iter().zip(&names) {
+    for (ExistsLetter { name: letter, .. }, name) in order.iter().zip(&names) {
         if letter.text != *name {
             let written = Written::new(*name, &thm.path, just.line);
             let Some(named) = written
@@ -1017,7 +1020,14 @@ pub(super) fn obtained_reading(
     // A membership written `x ∈ S` is the one the "there is" gives, and
     // `X ⊆ A` is `X ∈ 𝒫A` written the other way; one its notation spells
     // otherwise, `f : X → Y`, is the elaborator's to read.
-    for ((letter, domain), claimed) in order.iter().zip(&said) {
+    for (
+        ExistsLetter {
+            name: letter,
+            domain,
+        },
+        claimed,
+    ) in order.iter().zip(&said)
+    {
         let member = match (claimed.notation(), domain.notation()) {
             (SUBSET, POWERSET) if domain.children.len() == 1 => {
                 bound_in(Bound::Part, letter, &domain.children[0], library.env.g)

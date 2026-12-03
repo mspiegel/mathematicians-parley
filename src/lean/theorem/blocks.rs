@@ -142,7 +142,7 @@ impl<'a> Proof<'a> {
         let mut said = &source.says;
         // A "there is" the sentence says after an "and", u ∈ X and (there
         // are m, n with …): what comes before it, unnamed, and then it.
-        while let Some((_, right)) = self.writer.and_sides(said) {
+        while let Some(AndSides { right, .. }) = self.writer.and_sides(said) {
             if right.notation() != THERE_IS {
                 break;
             }
@@ -1312,7 +1312,9 @@ impl<'a> Proof<'a> {
         match writer.function_between(from, to) {
             Some(LetterType::Function { from, to }) => {
                 match writer.function_type(value) {
-                    Route::Built(t) if t == (from, to) => {
+                    Route::Built(t)
+                        if t == (super::super::expr::FunctionTypes { from, to }) =>
+                    {
                         writer.function_printed(value)
                     }
                     Route::Built(_) => {

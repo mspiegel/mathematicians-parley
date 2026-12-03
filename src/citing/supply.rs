@@ -726,9 +726,9 @@ fn witnessed_in(
 }
 
 /// A letter a "there is" binds, and the domain it ranges over.
-pub(super) struct ExistsLetter<'n> {
-    pub(super) name: &'n Node,
-    pub(super) domain: &'n Node,
+pub struct ExistsLetter<'n> {
+    pub name: &'n Node,
+    pub domain: &'n Node,
 }
 
 /// Each letter a "there is" binds whose value none of the facts puts in

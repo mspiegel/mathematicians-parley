@@ -919,13 +919,29 @@ pub struct SaidOtherwise {
 /// A family of facts written in two forms, with the sorts of the letters
 /// its forms are written in.
 pub struct OtherForms {
-    pub letters: &'static [(&'static str, &'static str)],
+    pub letters: &'static [FormLetter],
     pub forms: &'static [SaidOtherwise],
+}
+
+/// A letter a family of other forms is written in, and its sort.
+pub struct FormLetter {
+    pub name: &'static str,
+    /// The sort's name, as `Sort::of` reads it.
+    pub sort: &'static str,
 }
 
 /// A part of a set is a member of its power set, and the other way round.
 pub const PARTS: OtherForms = OtherForms {
-    letters: &[("x", "set"), ("S", "set")],
+    letters: &[
+        FormLetter {
+            name: "x",
+            sort: "set",
+        },
+        FormLetter {
+            name: "S",
+            sort: "set",
+        },
+    ],
     forms: &[
         SaidOtherwise {
             written: "x ⊆ S",
@@ -943,7 +959,20 @@ pub const PARTS: OtherForms = OtherForms {
 /// A point on line AB is a member of line AB, the set, and the other way
 /// round, and so is a point not on it (`def:stdlib/geometry/line`).
 pub const ON_LINE: OtherForms = OtherForms {
-    letters: &[("P", "point"), ("A", "point"), ("B", "point")],
+    letters: &[
+        FormLetter {
+            name: "P",
+            sort: "point",
+        },
+        FormLetter {
+            name: "A",
+            sort: "point",
+        },
+        FormLetter {
+            name: "B",
+            sort: "point",
+        },
+    ],
     forms: &[
         SaidOtherwise {
             written: "P is on line AB",

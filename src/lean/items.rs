@@ -17,7 +17,7 @@ use super::doc::file::{Binder as Doc, DeclProof, Declaration};
 use super::expr::{LetterType, Writer, GENERAL};
 use super::names::{module_of, snake};
 use super::sets::set_type_in;
-use super::statement::{binders, Asked, Binder, StatedAt};
+use super::statement::{binders, Asked, Binder, MapDomain, StatedAt};
 use super::templates::Num;
 use crate::checker::{written, CheckedCorpus};
 use crate::citing::things::ThingTypes;
@@ -1174,10 +1174,10 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                     general: !letter.fixed && w.general == Some(letter.num),
                 });
             }
-            let domains: Vec<(&Node, &Node)> = maps
+            let domains: Vec<MapDomain> = maps
                 .iter()
                 .filter_map(|m| match m.tree.children.as_slice() {
-                    [f, from, _] => Some((f, from)),
+                    [f, from, _] => Some(MapDomain { map: f, from }),
                     _ => None,
                 })
                 .collect();

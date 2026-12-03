@@ -32,7 +32,7 @@ use std::collections::BTreeSet;
 
 use indexmap::IndexMap;
 
-use super::Lemma;
+use super::{Hypothesis, Lemma};
 use crate::formula::symbol::Symbol;
 use crate::mm::kernel::{match_term, same, Term};
 use crate::mm::spell::{Binds, Builder, Proof};
@@ -144,7 +144,7 @@ fn written(path: &str, text: &str) -> Checked<(String, Vec<Written>)> {
 /// One lemma, built from its lines.
 fn lemma(path: &str, written: &Written, b: &mut Builder) -> Checked<Lemma> {
     let defect = |line: usize, why: String| Problem::new(path, line, why);
-    let mut hyps: Vec<(String, String)> = Vec::new();
+    let mut hyps: Vec<Hypothesis> = Vec::new();
     let mut statement: Option<String> = None;
     let mut proved: IndexMap<String, Shown> = IndexMap::new();
     let mut last: Option<Shown> = None;
@@ -157,7 +157,10 @@ fn lemma(path: &str, written: &Written, b: &mut Builder) -> Checked<Lemma> {
             let term = formula(b, stated).map_err(|e| defect(*at, e))?;
             let proof = b.step(hyp);
             proved.insert(hyp.to_string(), Shown { proof, term });
-            hyps.push((hyp.to_string(), stated.to_string()));
+            hyps.push(Hypothesis {
+                label: hyp.to_string(),
+                statement: stated.to_string(),
+            });
             continue;
         }
         if said.starts_with("|-") {
@@ -198,7 +201,7 @@ fn lemma(path: &str, written: &Written, b: &mut Builder) -> Checked<Lemma> {
             "the last step does not prove the lemma".into(),
         ));
     }
-    let said: Vec<&str> = hyps.iter().map(|(_, s)| s.as_str()).collect();
+    let said: Vec<&str> = hyps.iter().map(|h| h.statement.as_str()).collect();
     b.define_with_hyps(&written.label, &statement, &said);
     Ok(Lemma {
         label: written.label.clone(),
@@ -234,7 +237,7 @@ fn step(
             taken.len()
         ));
     }
-    let variables: BTreeSet<Symbol> = sig.floats.iter().map(|&(_, v)| v).collect();
+    let variables: BTreeSet<Symbol> = sig.floats.iter().map(|f| f.variable).collect();
     let pattern = b.syntax().statement(&sig).map_err(|p| p.to_string())?;
     let mut binding = match_term(&pattern, ground, &IndexMap::new(), &variables)
         .ok_or_else(|| format!("{label} does not prove what the step says"))?;

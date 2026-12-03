@@ -54,7 +54,7 @@ use crate::mm::compress::{compressed, labels as compress_labels, shapes_of};
 use crate::mm::kernel::{Syntax, Term};
 use crate::mm::library::thousands;
 use crate::mm::spell::Proof;
-use crate::mm::{Kind, Layered, Lookup, Rpn, Signature, Signatures};
+use crate::mm::{Float, Kind, Layered, Lookup, Rpn, Signature, Signatures};
 use crate::notations::{
     COMMA_CONJUNCTION, CONJUNCTION, EQUAL_CHAIN, EXISTS, FUNCTION_TYPE, IS_A_POINT,
     MEMBERSHIP,
@@ -110,7 +110,7 @@ struct Pushed {
     /// The theorem's statement, typecode first, over its own variables.
     statement: Vec<Symbol>,
     /// Each of those variables with its typecode, in the order pushed.
-    floats: Vec<(Symbol, Symbol)>,
+    floats: Vec<Float>,
 }
 
 impl Pushed {
@@ -121,7 +121,7 @@ impl Pushed {
             .floats
             .iter()
             .zip(&self.values)
-            .filter(|((typecode, _), _)| typecode.as_str() == "setvar")
+            .filter(|(float, _)| float.typecode.as_str() == "setvar")
             .map(|(_, value)| value)
             .collect();
         letters
@@ -494,6 +494,34 @@ struct OrderLink<'a> {
     right: &'a Rpn,
     relation: &'a str,
     proof: &'a Proof,
+}
+
+/// Each end of an order link shown an extended real
+/// (`Elaborator::extended_ends`).
+struct ExtendedEnds {
+    /// ( scope -> left e. RR* ).
+    left: Proof,
+    /// ( scope -> right e. RR* ).
+    right: Proof,
+}
+
+/// A line of a calculation's chain read as one formula
+/// (`Elaborator::calculation`).
+struct LinkRead {
+    /// What the line claims: the term before it, its relation, the term it
+    /// reaches and the modulus it says.
+    claim: Node,
+    /// The term it reaches, which the next line goes on from.
+    to: Node,
+}
+
+/// The first term of a chain shown a number as the term its opening
+/// equations reach is (`Elaborator::congruence_joined`).
+struct FirstNumber {
+    /// ( scope -> first e. ZZ ).
+    integer: Proof,
+    /// ( scope -> first e. CC ).
+    complex: Proof,
 }
 
 /// A congruence a ≡ b (mod n), as set.mm writes it, n ∥ (a − b).

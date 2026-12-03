@@ -4,6 +4,7 @@ use std::{iter, slice};
 
 use super::*;
 use crate::checker::record::{AtClaim, MetTrees};
+use crate::citing::ExistsLetter;
 use crate::matching::{Definitions, Meeting};
 
 /// An exhibit's lines say every part of its body at one value.
@@ -413,16 +414,16 @@ pub(super) fn exhibited(claim: &Node, library: &Library) -> Option<Exhibited> {
     // is a "there is" again, as "there are k, m, n ∈ ℕ with …" builds, binds
     // each letter in turn. "There is s ∈ S" binds its letter over nothing,
     // and asks only that the value is in S.
-    let mut bound: Vec<(&Node, &Node)> = Vec::new();
+    let mut bound: Vec<ExistsLetter> = Vec::new();
     let mut body = Some(claim);
     while let Some(at) = body {
         match (at.notation(), at.children.as_slice()) {
-            (THERE_IS, [letter, domain, inner]) => {
-                bound.push((letter, domain));
+            (THERE_IS, [name, domain, inner]) => {
+                bound.push(ExistsLetter { name, domain });
                 body = Some(inner);
             }
-            (THERE_IS_SOME, [letter, domain]) => {
-                bound.push((letter, domain));
+            (THERE_IS_SOME, [name, domain]) => {
+                bound.push(ExistsLetter { name, domain });
                 body = None;
             }
             _ => break,
@@ -433,13 +434,24 @@ pub(super) fn exhibited(claim: &Node, library: &Library) -> Option<Exhibited> {
     }
     let mut wants: Vec<Node> = bound
         .iter()
-        .map(|(letter, domain)| bound_in(Bound::Member, letter, domain, library.env.g))
+        .map(|ExistsLetter { name, domain }| {
+            bound_in(Bound::Member, name, domain, library.env.g)
+        })
         .collect();
     if let Some(body) = body {
         wants.extend(conjuncts(body, library));
     }
-    let letters = bound.iter().map(|(l, _)| l.text.to_string()).collect();
+    let letters = bound.iter().map(|l| l.name.text.to_string()).collect();
     Some(Exhibited { wants, letters })
+}
+
+/// One thing the line an instantiation targets says; both None where the
+/// line does not read.
+struct InstancedSays {
+    /// As the checks compare it (`Said::cited`).
+    read: Option<Node>,
+    /// As the page writes it (`Said::written`).
+    as_written: Option<Node>,
 }
 
 /// An instantiation's values are in the domains they are put in.
@@ -468,20 +480,26 @@ pub fn check_instantiated(
         let unfolds = parts.unfolds.as_deref();
         let alike = |a: &Node, b: &Node| known.alike_through(a, b, unfolds).is_some();
         let written = values_written(step, known);
-        let mut said: Vec<(Option<Node>, Option<Node>)> = known
+        let mut said: Vec<InstancedSays> = known
             .says_written(&line)
             .into_iter()
-            .map(|s| (Some(s.cited), Some(s.written)))
+            .map(|s| InstancedSays {
+                read: Some(s.cited),
+                as_written: Some(s.written),
+            })
             .collect();
         if !known.reads(&line) {
-            said.push((None, None));
+            said.push(InstancedSays {
+                read: None,
+                as_written: None,
+            });
         }
         // What the values put in the domains need, each found among the
         // step's facts; unjudged where a domain is one `bound_in` does not
         // read, or a membership is missing and reported.
         let mut wants: Vec<Node> = Vec::new();
         let mut judged = true;
-        for (read, as_written) in said {
+        for InstancedSays { read, as_written } in said {
             let (Some(read), Some(as_written)) = (read, as_written) else {
                 judged = false;
                 continue;

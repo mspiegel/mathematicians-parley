@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use indexmap::IndexMap;
 
 use crate::formula::symbol::Symbol;
-use crate::formula::Node;
+use crate::formula::{Binds, Node};
 use crate::matching::{fresh_letters, substitute_apart, Binding, Context};
 use crate::notations::PROPERTY_OF;
 use crate::outcome::{Built, Declined, Route};
@@ -101,7 +101,7 @@ pub fn filled(node: &Node, bound: &Binding, ctx: &Context) -> Node {
     // one is kept apart from it, as `substitute_apart` keeps it: prime-factor's
     // `there is p ∈ ℕ with … p divides m` at m := p! + 1 binds another letter,
     // and never the p of p!.
-    let (held, body) = ctx.held_body(node.notation());
+    let Binds { held, body } = ctx.held_body(node.notation());
     if !held.is_empty() && held.iter().all(|&at| node.children[at].is_name()) {
         let own: BTreeSet<Symbol> =
             held.iter().map(|&at| node.children[at].text).collect();

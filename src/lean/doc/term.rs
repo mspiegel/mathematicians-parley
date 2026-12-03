@@ -262,13 +262,24 @@ impl Op {
     }
 
     /// The least precedence each side needs to stand unbracketed.
-    pub fn needs(self) -> (u32, u32) {
-        match self.assoc {
+    pub fn needs(self) -> SideNeeds {
+        let (lhs, rhs) = match self.assoc {
             Assoc::Left => (self.prec, self.prec + 1),
             Assoc::Right => (self.prec + 1, self.prec),
             Assoc::Neither => (self.prec + 1, self.prec + 1),
-        }
+        };
+        SideNeeds { lhs, rhs }
     }
+}
+
+/// The least precedence each side of an infix operator needs to stand
+/// unbracketed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SideNeeds {
+    /// What the term before the operator needs.
+    pub lhs: u32,
+    /// What the term after the operator needs.
+    pub rhs: u32,
 }
 
 /// How a count of a set is written.

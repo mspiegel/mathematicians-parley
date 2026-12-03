@@ -143,10 +143,17 @@ pub enum Leaf {
 }
 
 /// The build's codomains as `citing::codomain_reason` asks of them: kernel
-/// terms, and the parts the facts in scope state, `X ⊆ Y` or `X ∈ 𝒫Y`, as
-/// pairs (small, big).
+/// terms, and the parts the facts in scope state.
 struct KernelCodomains<'p> {
-    parts: &'p [(Rpn, Rpn)],
+    parts: &'p [PartStated],
+}
+
+/// A part a fact in scope states, `X ⊆ Y` or `X ∈ 𝒫Y`, as kernel terms.
+struct PartStated {
+    /// X, the part.
+    small: Rpn,
+    /// Y, the set it is a part of.
+    big: Rpn,
 }
 
 impl CodomainAsk for KernelCodomains<'_> {
@@ -161,7 +168,9 @@ impl CodomainAsk for KernelCodomains<'_> {
     }
 
     fn part(&self, small: &Rpn, big: &Rpn) -> bool {
-        self.parts.iter().any(|(s, b)| s == small && b == big)
+        self.parts
+            .iter()
+            .any(|p| p.small == *small && p.big == *big)
     }
 }
 

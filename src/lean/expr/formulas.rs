@@ -106,7 +106,10 @@ impl Writer<'_> {
             };
             if !matches!(
                 self.function_type(base),
-                Route::Built((Num::Real, Num::Real))
+                Route::Built(FunctionTypes {
+                    from: Num::Real,
+                    to: Num::Real
+                })
             ) {
                 return Route::no(format!(
                     "{} is defined at a point, of no function from ℝ to ℝ",
@@ -290,8 +293,16 @@ impl Writer<'_> {
                 };
                 // Between sets of numbers, g : D → ℝ: that g maps the one
                 // into the other, at the function's own types.
-                let Some((takes, gives)) = function_systems(from, to) else {
-                    let Route::Built((own_from, own_to)) = self.function_type(f) else {
+                let Some(FunctionTypes {
+                    from: takes,
+                    to: gives,
+                }) = function_systems(from, to)
+                else {
+                    let Route::Built(FunctionTypes {
+                        from: own_from,
+                        to: own_to,
+                    }) = self.function_type(f)
+                    else {
                         return Route::no(
                             "a function type between sets that are no number system",
                         );
@@ -318,9 +329,10 @@ impl Writer<'_> {
                 // the domain's numbers and gives numbers of the codomain:
                 // F : ℕ₀ → ℝ of F from ℤ into ℤ.
                 match self.function_type(f) {
-                    Route::Built((own_from, own_to))
-                        if takes <= own_from && own_to <= gives =>
-                    {
+                    Route::Built(FunctionTypes {
+                        from: own_from,
+                        to: own_to,
+                    }) if takes <= own_from && own_to <= gives => {
                         Route::Built(Printed::truth())
                     }
                     Route::Built(_) => {

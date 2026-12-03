@@ -980,16 +980,22 @@ pub(super) fn define_link_meeting(
 ) -> Option<Option<Meeting>> {
     let claim = link.claim(known)?;
     let unfolds = known.unfolds_citing(slice::from_ref(&link.line.cite));
-    let (one, other) = equation_sides(&claim)?;
-    Some(known.alike_through(one, other, Some(&unfolds)))
+    let EquationSides { left, right } = equation_sides(&claim)?;
+    Some(known.alike_through(left, right, Some(&unfolds)))
+}
+
+/// The two sides of an equation, as it writes them: `A` and `B` of `A = B`.
+pub(super) struct EquationSides<'n> {
+    pub(super) left: &'n Node,
+    pub(super) right: &'n Node,
 }
 
 /// The two sides of an equation, read under each "for all" it stands in:
 /// `A` and `B` of `for all x ∈ S, A = B`. None for a statement of another
 /// shape.
-pub(super) fn equation_sides(statement: &Node) -> Option<(&Node, &Node)> {
+pub(super) fn equation_sides(statement: &Node) -> Option<EquationSides<'_>> {
     match (statement.notation(), statement.children.as_slice()) {
-        (EQUALITY, [one, other]) => Some((one, other)),
+        (EQUALITY, [left, right]) => Some(EquationSides { left, right }),
         (FOR_ALL, [_, _, body]) => equation_sides(body),
         _ => None,
     }
@@ -1026,10 +1032,10 @@ pub fn define_link_meetings(
             .cloned()
             .collect();
         let unfolds = known.unfolds_citing(&cited);
-        if let Some((one, other)) = equation_sides(&claim) {
+        if let Some(EquationSides { left, right }) = equation_sides(&claim) {
             out.insert(
                 step.just.line,
-                known.alike_through(one, other, Some(&unfolds)),
+                known.alike_through(left, right, Some(&unfolds)),
             );
         }
     }
@@ -1916,7 +1922,7 @@ pub fn define_sides(
             continue;
         };
         // The equation a "for all" says of each member is the one.
-        let Some((left, right)) = equation_sides(&written) else {
+        let Some(EquationSides { left, right }) = equation_sides(&written) else {
             continue;
         };
         let heads = |side: &Node| match side.notation() {

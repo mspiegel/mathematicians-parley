@@ -31,8 +31,18 @@ regex!(NEXT_SECTION, r"(?m)^#{2,3} ");
 
 const SECTION: &str = "### Steps taken as stated";
 
-/// (file, label) pairs the section of `ELABORATION.md` names.
-fn recorded(text: &str) -> Option<BTreeSet<(String, String)>> {
+/// A step an elaborated file takes as stated, by its `$a` statement.
+/// Ordered by file, then label.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+struct TakenAsStated {
+    /// The elaborated file, from the repository's root.
+    file: String,
+    /// The label of its `$a` statement.
+    label: String,
+}
+
+/// The steps the section of `ELABORATION.md` names.
+fn recorded(text: &str) -> Option<BTreeSet<TakenAsStated>> {
     let at = text.find(SECTION)?;
     let after = &text[at + SECTION.len()..];
     let body = match NEXT_SECTION.find(after) {
@@ -42,13 +52,16 @@ fn recorded(text: &str) -> Option<BTreeSet<(String, String)>> {
     Some(
         RECORD
             .captures_iter(body)
-            .map(|c| (c[1].to_string(), c[2].to_string()))
+            .map(|c| TakenAsStated {
+                file: c[1].to_string(),
+                label: c[2].to_string(),
+            })
             .collect(),
     )
 }
 
-/// (file, label) pairs the elaborated proofs take as stated.
-fn taken(source: &dyn Source) -> BTreeSet<(String, String)> {
+/// The steps the elaborated proofs take as stated.
+fn taken(source: &dyn Source) -> BTreeSet<TakenAsStated> {
     let mut out = BTreeSet::new();
     for rel in source.found(".mm") {
         let read = ["proofs/", "tests/"].iter().any(|p| {
@@ -63,7 +76,10 @@ fn taken(source: &dyn Source) -> BTreeSet<(String, String)> {
             continue;
         };
         for c in AXIOM.captures_iter(&text) {
-            out.insert((rel.clone(), c[1].to_string()));
+            out.insert(TakenAsStated {
+                file: rel.clone(),
+                label: c[1].to_string(),
+            });
         }
     }
     out
@@ -82,11 +98,11 @@ pub fn run(source: &dyn Source) -> Said {
     let found = taken(source);
     let mut problems: Vec<String> = found
         .difference(&written)
-        .map(|(rel, label)| {
+        .map(|TakenAsStated { file: rel, label }| {
             format!("{rel}: {label} is taken as stated, and ELABORATION.md does not record it")
         })
         .collect();
-    problems.extend(written.difference(&found).map(|(rel, label)| {
+    problems.extend(written.difference(&found).map(|TakenAsStated { file: rel, label }| {
         format!("ELABORATION.md records {label} in {rel}, which that file no longer takes as stated")
     }));
     let mut printed: String = problems.iter().map(|p| format!("{p}\n")).collect();

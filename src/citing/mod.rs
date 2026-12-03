@@ -34,7 +34,8 @@ pub use parts::{
     SaidOnceFact,
 };
 pub use supply::{
-    largest_search, names_of, search, set_within, supplier, supply, Sites, Ways,
+    largest_search, names_of, search, set_within, supplier, supply, ExistsLetter,
+    Sites, Ways,
 };
 pub use typed::{codomain_reason, CodomainAsk, CodomainReason};
 

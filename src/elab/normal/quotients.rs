@@ -2,6 +2,14 @@
 
 use super::*;
 
+/// What a quotient asks of its denominator d, shown (`Emitter::denominator`).
+pub(super) struct Denominator {
+    /// ( under -> d e. CC ).
+    complex: Proof,
+    /// ( under -> d =/= 0 ).
+    nonzero: Proof,
+}
+
 impl Emitter {
     /// (items, ( under -> term = spell_run(items) )).
     ///
@@ -399,7 +407,7 @@ impl Emitter {
         &mut self,
         o: &mut dyn Oracle,
         under: &[(Monomial, Q)],
-    ) -> Checked<Route<(Proof, Proof)>> {
+    ) -> Checked<Route<Denominator>> {
         let said = Self::spell_run(under);
         // A numeral is not zero as a numeral. Otherwise what was kept while
         // the denominator was made (`keep_nonzero`) comes first, from the
@@ -412,16 +420,25 @@ impl Emitter {
             if monomial.is_empty() && weight.is_integer() && !weight.is_zero() {
                 let apart = take!(self.term_apart(o, monomial, weight)?);
                 let rc = self.run_cc(o, under)?;
-                return Ok(Built((rc, apart)));
+                return Ok(Built(Denominator {
+                    complex: rc,
+                    nonzero: apart,
+                }));
             }
         }
         if let Some(kept) = self.nonzero.get(&said).cloned() {
             let rc = self.run_cc(o, under)?;
-            return Ok(Built((rc, kept)));
+            return Ok(Built(Denominator {
+                complex: rc,
+                nonzero: kept,
+            }));
         }
         if let Built(recorded) = o.nonzero(&said)? {
             let rc = self.run_cc(o, under)?;
-            return Ok(Built((rc, recorded)));
+            return Ok(Built(Denominator {
+                complex: rc,
+                nonzero: recorded,
+            }));
         }
         let named = self
             .divisors
@@ -436,7 +453,10 @@ impl Emitter {
         }
         let rc = self.run_cc(o, under)?;
         let apart = o.apart(&said, &named)?;
-        Ok(Built((rc, apart)))
+        Ok(Built(Denominator {
+            complex: rc,
+            nonzero: apart,
+        }))
     }
 
     /// Keep that `run` is not zero, from `whole` not being zero and
@@ -484,7 +504,16 @@ impl Emitter {
     ) -> Checked<()> {
         let first = self.denominator(o, one)?;
         let second = self.denominator(o, other)?;
-        let (Built((held_a, apart_a)), Built((held_b, apart_b))) = (first, second)
+        let (
+            Built(Denominator {
+                complex: held_a,
+                nonzero: apart_a,
+            }),
+            Built(Denominator {
+                complex: held_b,
+                nonzero: apart_b,
+            }),
+        ) = (first, second)
         else {
             return Ok(());
         };
@@ -725,7 +754,10 @@ impl Emitter {
             &[&first],
         );
         let rc = self.run_cc(o, &over)?;
-        let (held, nonzero) = take!(self.denominator(o, &under)?);
+        let Denominator {
+            complex: held,
+            nonzero,
+        } = take!(self.denominator(o, &under)?);
         let law = o.b().ap(
             "divnegd",
             &binds! {"ph" => &self.under, "A" => &a, "B" => &b},
@@ -904,7 +936,10 @@ impl Emitter {
         // R is not 0 as the checker recorded it.
         let r_apart = take!(o.nonzero(&r_s)?);
         let p_cc = self.run_cc(o, &top)?;
-        let (q_cc, q_apart) = take!(self.denominator(o, &bottom)?);
+        let Denominator {
+            complex: q_cc,
+            nonzero: q_apart,
+        } = take!(self.denominator(o, &bottom)?);
         let p_apart = {
             let b = o.b();
             let moved = b.ap(
@@ -1029,7 +1064,10 @@ impl Emitter {
         under: &[(Monomial, Q)],
     ) -> Checked<Route<Proof>> {
         let said = Self::spell_run(under);
-        let (held, nonzero) = take!(self.denominator(o, under)?);
+        let Denominator {
+            complex: held,
+            nonzero,
+        } = take!(self.denominator(o, under)?);
         Ok(Built(o.b().ap(
             "jca",
             &binds! {"ph" => &self.under, "ps" => t!(said, "cc", "wcel"), "ch" => t!(said, "cc0", "wne")},

@@ -434,7 +434,7 @@ pub(super) fn for_all_carries(
 /// The membership `subset`, `A ⊆ B`, carries to `fact`, `t ∈ B`: `t ∈ A`.
 /// None where `subset` is no subset or `fact` no membership.
 pub(super) fn subset_member(subset: &Node, fact: &Node) -> Option<Node> {
-    let (small, _) = super::super::library::part_pair(subset)?;
+    let SetPart { small, .. } = super::super::library::part_pair(subset)?;
     match (fact.notation(), fact.children.as_slice()) {
         (MEMBERSHIP, [point, _]) => {
             Some(fact.with_children(vec![point.clone(), small]))
@@ -451,7 +451,7 @@ pub(super) fn subset_carries(
 ) -> bool {
     let none = IndexMap::new();
     let same = |a: &Node, b: &Node| alike(a, b, reading, &none, &none);
-    let Some((small, big)) = super::super::library::part_pair(subset) else {
+    let Some(SetPart { small, big }) = super::super::library::part_pair(subset) else {
         return false;
     };
     match (member.children.as_slice(), fact.children.as_slice()) {
@@ -940,7 +940,7 @@ pub(super) fn maps_applied(
     library: &Library,
     out: &mut Vec<Node>,
 ) {
-    for (at, domain) in matching::map_arguments(node) {
+    for matching::MapArgument { value: at, domain } in matching::map_arguments(node) {
         if at.names().iter().all(|n| !bound.iter().any(|b| b == n)) {
             out.push(page::made(library.env.g, IN, vec![at, domain]));
         }

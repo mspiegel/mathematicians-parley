@@ -51,10 +51,18 @@ fn typed_name(text: &str) -> Option<&str> {
     (arrow > 0 && !after.is_empty()).then_some(typed.name)
 }
 
+/// A line `f : A → B be one-to-one` cut at its `be`.
+struct TypedBeing<'t> {
+    /// The function's type, `f : A → B`.
+    typed: &'t str,
+    /// What `be` says of it, `one-to-one`.
+    being: &'t str,
+}
+
 /// A function's type and what `be` says of it, `f : A → B be one-to-one`:
 /// the type up to the first word `be` that follows a word after its arrow,
 /// and the words after that `be`; None where the line has no such `be`.
-fn typed_being(text: &str) -> Option<(&str, &str)> {
+fn typed_being(text: &str) -> Option<TypedBeing<'_>> {
     typed_name(text)?;
     let colon = text.find(':')?;
     for (arrow, _) in text.rmatch_indices('→').filter(|&(at, _)| at > colon) {
@@ -66,7 +74,10 @@ fn typed_being(text: &str) -> Option<(&str, &str)> {
             let at = word.as_ptr() as usize - text.as_ptr() as usize;
             let being = text[at + word.len()..].trim_start();
             if !being.is_empty() {
-                return Some((text[..at].trim_end(), being));
+                return Some(TypedBeing {
+                    typed: text[..at].trim_end(),
+                    being,
+                });
             }
         }
     }
@@ -267,7 +278,7 @@ impl Introduction {
             ["be", "a", "polynomial"] => return Form::Polynomial(name),
             _ => {}
         }
-        if let Some((typed, being)) = typed_being(text) {
+        if let Some(TypedBeing { typed, being }) = typed_being(text) {
             return Form::FunctionBeing {
                 typed: typed.to_string(),
                 being: being.to_string(),

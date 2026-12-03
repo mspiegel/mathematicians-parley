@@ -13,7 +13,7 @@ use rustc_hash::FxBuildHasher;
 use super::library::{library_functions, Function};
 use super::node::{describe_category, Node, Sort, Whole};
 use super::notation::{
-    binds_tighter, compile_notations, compile_precedence, Binds, Notation, Part,
+    binds_tighter, compile_notations, compile_precedence, Binds, Nest, Notation, Part,
     Tighter, Wrap,
 };
 use super::notation_id::NotationId;
@@ -1131,6 +1131,14 @@ fn bound_sorts(
     Ok(out.into_iter().collect())
 }
 
+/// The tokens a pattern's hole took: from the token at `from` up to, not
+/// including, the one at `to`.
+#[derive(Clone, Copy)]
+struct TokensTaken {
+    from: usize,
+    to: usize,
+}
+
 /// One sentence being read.
 ///
 /// A notation is recognised by trying it, so most of what is tried does not
@@ -1835,7 +1843,7 @@ impl<'a> Parser<'a> {
         let mut kids: Vec<Node> = Vec::new();
         // The tokens each hole took, for a message to quote; the value to
         // the left of an extension was read before it, and took none here.
-        let mut took: Vec<Option<(usize, usize)>> = Vec::new();
+        let mut took: Vec<Option<TokensTaken>> = Vec::new();
         for (k, part) in n.parts.iter().enumerate() {
             match part {
                 Part::Hole => {
@@ -1883,7 +1891,7 @@ impl<'a> Parser<'a> {
                             return Ok(None);
                         }
                         kids.push(kid);
-                        took.push(Some((from, self.i)));
+                        took.push(Some(TokensTaken { from, to: self.i }));
                     } else {
                         let at_edge = k == n.parts.len() - 1;
                         let mut after: Vec<&str> =
@@ -1904,7 +1912,7 @@ impl<'a> Parser<'a> {
                                 return Ok(None);
                             };
                             kids.push(kid);
-                            took.push(Some((from, self.i)));
+                            took.push(Some(TokensTaken { from, to: self.i }));
                             match repeat {
                                 Some(r)
                                     if self
@@ -1934,7 +1942,10 @@ impl<'a> Parser<'a> {
                     let leaf = Node::numeral(&lowered(&tok.text));
                     let leaf = leaf.spanned(tok.at, tok.at + tok.text.chars().count());
                     kids.push(leaf);
-                    took.push(Some((self.i, self.i + 1)));
+                    took.push(Some(TokensTaken {
+                        from: self.i,
+                        to: self.i + 1,
+                    }));
                     self.i += 1;
                 }
                 Part::Lit(lit) => {
@@ -1974,7 +1985,7 @@ impl<'a> Parser<'a> {
             if !fits(want, &kid.sort) {
                 let what = match span {
                     _ if kid.is_name() => kid.text.to_string(),
-                    Some((from, to)) => repr(&self.written(*from, *to)),
+                    Some(TokensTaken { from, to }) => repr(&self.written(*from, *to)),
                     None => format!("what stands before `{}`", n.pattern),
                 };
                 let why = format!(
@@ -2030,8 +2041,10 @@ impl<'a> Parser<'a> {
                 Built(set) => set.unwritten(),
                 Declined(why) => return Err(Stop::Waits(why)),
             };
-            let (Some(Some((from, _))), Some(Some((_, to)))) =
-                (took.get(b.name - 1).copied(), took.get(b.to - 1).copied())
+            let (
+                Some(Some(TokensTaken { from, .. })),
+                Some(Some(TokensTaken { to, .. })),
+            ) = (took.get(b.name - 1).copied(), took.get(b.to - 1).copied())
             else {
                 return self.no(|| format!("`{}` has no condition to read", n.pattern));
             };
@@ -2129,7 +2142,7 @@ impl<'a> Parser<'a> {
         // for all y ∈ ℤ, P".
         if let Some(levels) = &n.nests {
             let mut body = kids[kids.len() - 1].clone();
-            for (name, domain) in levels.iter().rev() {
+            for Nest { name, domain } in levels.iter().rev() {
                 let level = Node::of(
                     n.spelling(),
                     Sort::of(&n.yields),

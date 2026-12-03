@@ -695,7 +695,7 @@ pub(crate) fn product_widest<K: Ord + Clone>(
     let mut monomials: BTreeMap<(K, Basis, Basis), Q> = BTreeMap::new();
     for x in a {
         for y in b {
-            let (once, twice) = squared_apart(&x.basis, &y.basis);
+            let ProductPrimes { once, twice } = squared_apart(&x.basis, &y.basis);
             let key = (join(&x.atoms, &y.atoms), once, twice);
             *monomials.entry(key).or_insert_with(Q::zero) += &x.weight * &y.weight;
         }
@@ -731,9 +731,17 @@ pub(crate) fn product_cost(a: &Surd, b: &Surd) -> Result<u64, &'static str> {
     Ok(cube(terms))
 }
 
+/// The primes under the root of a product of two roots (`squared_apart`).
+struct ProductPrimes {
+    /// Those one of the two holds, in order.
+    once: Basis,
+    /// Those both hold, which the product holds squared.
+    twice: Basis,
+}
+
 /// The primes one of two roots holds, and those both hold, which their
 /// product holds squared.
-fn squared_apart(left: &Basis, right: &Basis) -> (Basis, Basis) {
+fn squared_apart(left: &Basis, right: &Basis) -> ProductPrimes {
     let once: Basis = left
         .iter()
         .filter(|p| !right.contains(p))
@@ -743,7 +751,7 @@ fn squared_apart(left: &Basis, right: &Basis) -> (Basis, Basis) {
     let mut once = once;
     once.sort_unstable();
     let twice: Basis = left.iter().filter(|p| right.contains(p)).copied().collect();
-    (once, twice)
+    ProductPrimes { once, twice }
 }
 
 /// What shows a value is not zero: nothing for a rational, which

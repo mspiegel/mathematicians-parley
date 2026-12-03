@@ -5,7 +5,7 @@ use std::iter::Peekable;
 use std::slice;
 
 use super::super::doc::{forms, CountForm, LeanType, Op, Source, TermKind};
-use super::super::expr::Members;
+use super::super::expr::{FunctionTypes, Members};
 use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
@@ -456,7 +456,7 @@ impl<'a> Proof<'a> {
         } = row;
         let at = self.rec.link_places.get(&line.line)?;
         let stated = self.line_part(at).built()?.says.is_some();
-        let (proof, says) = self.line_says(at).built()?;
+        let ProofSays { proof, says } = self.line_says(at).built()?;
         let row = calc_row(relation, modulus.as_ref(), &printed[k], &printed[k + 1])?;
         if !stated && (item_counts(&says) || item_counts(&row)) {
             return None;
@@ -515,7 +515,7 @@ impl<'a> Proof<'a> {
         } = row;
         let at = self.rec.link_places.get(&line.line)?;
         let found = self.line_part(at).built()?;
-        let (proof, says) = self.line_says(at).built()?;
+        let ProofSays { proof, says } = self.line_says(at).built()?;
         let meeting = self.rec.link_meetings.get(&line.line);
         let (proof, says) = match meeting.filter(|m| m.turned_only()) {
             Some(met) => (
@@ -1470,15 +1470,21 @@ impl<'a> Proof<'a> {
             }
             (LetterType::Function { from, to }, given) => {
                 match self.writer.function_type(value) {
-                    Route::Built(t) if t == (*from, given.unwrap_or(*to)) => {
+                    Route::Built(t)
+                        if t == (FunctionTypes {
+                            from: *from,
+                            to: given.unwrap_or(*to),
+                        }) =>
+                    {
                         self.writer.function_printed(value)
                     }
                     // A function that takes the letter's numbers
                     // and gives numbers within its type, t of ℤ
                     // into ℤ for f of ℕ into ℝ: t between casts.
-                    Route::Built((takes, gives))
-                        if *from <= takes && gives <= given.unwrap_or(*to) =>
-                    {
+                    Route::Built(FunctionTypes {
+                        from: takes,
+                        to: gives,
+                    }) if *from <= takes && gives <= given.unwrap_or(*to) => {
                         let wanted = given.unwrap_or(*to);
                         self.writer.function_printed(value).map(|f| {
                             mapped_through(
@@ -1938,10 +1944,15 @@ impl<'a> Proof<'a> {
                 let wanted = given.unwrap_or(*to);
                 let put = things.put(from, &things_at);
                 match self.writer.function_type(value) {
-                    Route::Built((_, gives)) if gives == wanted => {
+                    Route::Built(FunctionTypes { to: gives, .. })
+                        if gives == wanted =>
+                    {
                         self.writer.function_printed(value)
                     }
-                    Route::Built((takes, gives)) if gives < wanted => {
+                    Route::Built(FunctionTypes {
+                        from: takes,
+                        to: gives,
+                    }) if gives < wanted => {
                         self.writer.function_printed(value).map(|f| {
                             mapped_through(f, put.member_type(), takes, gives, wanted)
                         })
@@ -2035,7 +2046,7 @@ impl<'a> Proof<'a> {
                 self.writer.with_letters(letters).carrier(body)
             }
             (LetterType::Function { .. }, _) => {
-                self.writer.function_type(value).map(|(_, to)| to)
+                self.writer.function_type(value).map(|t| t.to)
             }
             // A map of things into numbers given by its values, x ↦ x·c: the
             // type of x·c with x a number of the type the things are given;
@@ -2066,7 +2077,7 @@ impl<'a> Proof<'a> {
                         to: super::super::expr::Members::Numbers(n),
                         ..
                     }) if value.is_name() => Route::Built(*n),
-                    _ => self.writer.function_type(value).map(|(_, to)| to),
+                    _ => self.writer.function_type(value).map(|t| t.to),
                 }
             }
             // A set given for a `Set K` letter: the type of its numbers.
@@ -2127,7 +2138,7 @@ impl<'a> Proof<'a> {
                 .filter(|_| known.is_empty());
         }
         cited.firsts.get(k)?.iter().find_map(|first| {
-            let (proof, says) = self.line_proof(&first.by).built()?;
+            let ProofSays { proof, says } = self.line_proof(&first.by).built()?;
             // The part of the definition's right side the claim is
             // (`Concluded::part`), projected from the line as Lean states the
             // meaning, `s12.1`; the whole line where the claim, as Lean
@@ -3407,7 +3418,7 @@ impl<'a> Proof<'a> {
                         _ => self.writer.set_term(value).built()?,
                     },
                 };
-                let (guard, at) = exists_at(Some(&lean), &term);
+                let ExistsAt { guard, body: at } = exists_at(Some(&lean), &term);
                 let at = at?;
                 let mut proofs = vec![term];
                 let mut inner: Vec<&Unfolded> = body.iter().collect();
@@ -3439,7 +3450,7 @@ impl<'a> Proof<'a> {
         // Turned first, and then met as any line is.
         let supplied = match turned {
             Some(met) => {
-                let (proof, says) = self.line_proof(by).built()?;
+                let ProofSays { proof, says } = self.line_proof(by).built()?;
                 let proof = super::terms::turned_at(proof, &says, &met.turns)?;
                 let says = forms::turned_statement_at(&says, &met.turns);
                 self.said_proof(proof, says, wanted, None)
@@ -3471,7 +3482,7 @@ impl<'a> Proof<'a> {
         {
             return None;
         }
-        let (proof, says) = self.line_proof(by).built()?;
+        let ProofSays { proof, says } = self.line_proof(by).built()?;
         let proof = match turned {
             Some(met) => super::terms::turned_at(proof, &says, &met.turns)?,
             None => proof,
@@ -3737,11 +3748,13 @@ impl<'a> Proof<'a> {
             let Some(at) = self.rec.obtained_from.get(&step.just.line) else {
                 return Route::no("an obtain from no line that says \"there is\"");
             };
-            return self.line_says(at).map(|(term, says)| Obtained {
-                term,
-                says: at.written.clone(),
-                binding: Binding::new(),
-                lean: Some(says),
+            return self.line_says(at).map(|ProofSays { proof: term, says }| {
+                Obtained {
+                    term,
+                    says: at.written.clone(),
+                    binding: Binding::new(),
+                    lean: Some(says),
+                }
             });
         }
         let reason = Reason {

@@ -585,7 +585,7 @@ impl<'a> Elaborator<'a> {
         &mut self,
         scope: &Rpn,
         link: &OrderLink,
-    ) -> (Proof, Proof) {
+    ) -> ExtendedEnds {
         let field = lookup(rules::ORDER_FIELD, link.relation)
             .expect("a chain folds only the orders `rules::ORDER_FOLDING` lists");
         let (a, b) = (link.left, link.right);
@@ -603,10 +603,10 @@ impl<'a> Elaborator<'a> {
             &[link.proof, &ends],
         );
         let parts = binds! {"ph" => scope, "ps" => &a_in, "ch" => &b_in};
-        (
-            self.b.ap("simpld", &parts, &[&pair]),
-            self.b.ap("simprd", &parts, &[&pair]),
-        )
+        ExtendedEnds {
+            left: self.b.ap("simpld", &parts, &[&pair]),
+            right: self.b.ap("simprd", &parts, &[&pair]),
+        }
     }
 
     pub(super) fn calculation(
@@ -628,21 +628,23 @@ impl<'a> Elaborator<'a> {
         // What a line claims: the term before it, its relation, the term it
         // reaches and the modulus it says, as one formula; and the term it
         // reaches, which the next line goes on from.
-        let link =
-            |me: &Self, from: &Node, line: &ChainLine| -> Checked<(Node, Node)> {
-                let to = me.read_one(&line.term)?;
-                let modulus = match &line.modulus {
-                    Some(n) => Some(me.read_one(n)?),
-                    None => None,
-                };
-                let at = (line.term.path(), line.line);
-                let (g, sorts) = (me.g, &me.sorts_now);
-                let claim =
-                    related(g, sorts, &line.relation, from, &to, modulus.as_ref(), at)?;
-                Ok((claim, to))
+        let link = |me: &Self, from: &Node, line: &ChainLine| -> Checked<LinkRead> {
+            let to = me.read_one(&line.term)?;
+            let modulus = match &line.modulus {
+                Some(n) => Some(me.read_one(n)?),
+                None => None,
             };
+            let at = (line.term.path(), line.line);
+            let (g, sorts) = (me.g, &me.sorts_now);
+            let claim =
+                related(g, sorts, &line.relation, from, &to, modulus.as_ref(), at)?;
+            Ok(LinkRead { claim, to })
+        };
         let start = self.read_one(&chain.start)?;
-        let (first, mut rest) = link(self, &start, &chain.lines[0])?;
+        let LinkRead {
+            claim: first,
+            to: mut rest,
+        } = link(self, &start, &chain.lines[0])?;
         let first_term = self.term(&first)?;
         let whole = self.to_term(&first_term);
         // A congruence joins the two terms whose difference its modulus
@@ -683,7 +685,10 @@ impl<'a> Elaborator<'a> {
             falling,
         )?;
         for (before, line) in chain.lines.iter().zip(&chain.lines[1..]) {
-            let (node, added) = link(self, &rest, line)?;
+            let LinkRead {
+                claim: node,
+                to: added,
+            } = link(self, &rest, line)?;
             let written = line.quoted(&before.term);
             let joined_term = self.term(&node)?;
             let joined = self.to_term(&joined_term);
@@ -762,8 +767,11 @@ impl<'a> Elaborator<'a> {
                     relation: &next_relation,
                     proof: &held,
                 };
-                let (first, middle) = self.extended_ends(scope, &before);
-                let (_, last) = self.extended_ends(scope, &after);
+                let ExtendedEnds {
+                    left: first,
+                    right: middle,
+                } = self.extended_ends(scope, &before);
+                let last = self.extended_ends(scope, &after).right;
                 proof = pf!(self.b; scope, left, right, nxt,
                     first, middle, last, proof, held, fold.extended);
                 right = nxt;
@@ -884,7 +892,7 @@ impl<'a> Elaborator<'a> {
         // The first term an integer as the term its equations reach is, where
         // the step's own lines say that one is: the line the chain names,
         // and no other the scope holds for its parts.
-        let mut through: Option<(Proof, Proof)> = None;
+        let mut through: Option<FirstNumber> = None;
         if let (true, Some(e)) = (before_congruent, equated) {
             if let Built(inside) = self.part(&e.term, &t!("cz"), scope, facts)? {
                 let integer = self.b.ap(
@@ -897,7 +905,7 @@ impl<'a> Elaborator<'a> {
                     &binds! {"ph" => scope, "A" => left},
                     &[&integer],
                 );
-                through = Some((integer, complex));
+                through = Some(FirstNumber { integer, complex });
             }
         }
         Ok(if !before_congruent {
@@ -916,7 +924,7 @@ impl<'a> Elaborator<'a> {
         } else {
             let (first, second) = (differ(left, middle), differ(middle, right));
             let first_integer = match &through {
-                Some((integer, _)) => {
+                Some(FirstNumber { integer, .. }) => {
                     let middle_integer = self.membership(middle, "cz", scope, facts)?;
                     self.b.ap(
                         "zsubcld",
@@ -937,7 +945,7 @@ impl<'a> Elaborator<'a> {
                 &[&integers[0], &integers[1], &integers[2], &before, &after],
             );
             let left_complex = match &through {
-                Some((_, complex)) => complex.clone(),
+                Some(FirstNumber { complex, .. }) => complex.clone(),
                 None => self.membership(left, "cc", scope, facts)?,
             };
             let numbers = [

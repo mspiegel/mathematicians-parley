@@ -603,6 +603,14 @@ pub fn define_sorts(
     Ok(out)
 }
 
+/// What a phrase's slots take, as one reading of its meaning settles them.
+struct SettledSlots {
+    /// The name of the phrase's notation record.
+    notation: String,
+    /// The record's `sort` field, `set, number → formula`.
+    sort: String,
+}
+
 /// Write into each phrase's notation record what its slots take, as its
 /// meaning settles it (`corpus::phrases`). Each slot's sort is read off the
 /// phrase's definition record, the phrase and its meaning; a meaning may
@@ -620,7 +628,7 @@ pub fn settle_phrases(records: &mut [Record], scopes: &[FileScope]) {
             return;
         };
         let env = Env { g: &g, scopes };
-        let mut settled_now: Vec<(String, String)> = Vec::new();
+        let mut settled_now: Vec<SettledSlots> = Vec::new();
         for p in &defines {
             let made = records.iter().find(|r| {
                 r.kind == RecordKind::Definition
@@ -632,10 +640,17 @@ pub fn settle_phrases(records: &mut [Record], scopes: &[FileScope]) {
             };
             let slots = infer::sort_lines_of_record(made, env, &p.said.slots());
             let name = phrases::notation_name(p.line, &p.said);
-            settled_now.push((name, format!("{} → formula", slots.join(", "))));
+            settled_now.push(SettledSlots {
+                notation: name,
+                sort: format!("{} → formula", slots.join(", ")),
+            });
         }
         let mut changed = false;
-        for (name, sort) in settled_now {
+        for SettledSlots {
+            notation: name,
+            sort,
+        } in settled_now
+        {
             let notation = records
                 .iter_mut()
                 .find(|r| r.kind == RecordKind::Notation && r.name == name);

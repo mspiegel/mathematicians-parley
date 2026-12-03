@@ -310,10 +310,10 @@ pub enum Bound {
 fn fits_form(
     form: &Node,
     fact: &Node,
-    letters: &[(&str, &str)],
+    letters: &[rules::FormLetter],
     put: &mut Binding,
 ) -> bool {
-    if form.is_name() && letters.iter().any(|(letter, _)| form.text == *letter) {
+    if form.is_name() && letters.iter().any(|letter| form.text == letter.name) {
         return match put.get(&form.text) {
             Some(held) => held.spelt_alike(fact),
             None => {
@@ -496,8 +496,8 @@ fn said_otherwise_by(
 ) -> Option<(Node, &'static str)> {
     for family in rules::OTHER_FORMS {
         let mut letters = sorts.clone();
-        for (letter, sort) in family.letters {
-            letters.insert((*letter).into(), Sort::of(sort));
+        for rules::FormLetter { name, sort } in family.letters {
+            letters.insert((*name).into(), Sort::of(sort));
         }
         for form in family.forms {
             let mut put = Binding::new();

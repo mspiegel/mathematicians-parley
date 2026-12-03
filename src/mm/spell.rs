@@ -29,7 +29,7 @@ use indexmap::IndexMap;
 use rustc_hash::FxHashMap;
 
 use super::kernel::{FloatLabels, Syntax};
-use super::library::{Kind, Layered, Signature};
+use super::library::{Float, Kind, Layered, Signature};
 use super::rpn::{Rpn, Spell};
 use crate::formula::symbol::Symbol;
 use crate::matching::FxIndexMap;
@@ -510,7 +510,7 @@ impl Builder {
             .floats
             .iter()
             .zip(floats)
-            .map(|(&(_, var), kid)| (var, *kid))
+            .map(|(float, kid)| (float.variable, *kid))
             .collect();
         let filled = |tokens: &[Symbol]| -> Print {
             tokens.iter().fold(Print::EMPTY, |out, t| {
@@ -533,7 +533,7 @@ impl Builder {
             }
         }
         for &(x, y) in &sig.disjoint {
-            let at = |v: Symbol| sig.floats.iter().position(|&(_, f)| f == v);
+            let at = |v: Symbol| sig.floats.iter().position(|f| f.variable == v);
             let (Some(a), Some(b)) = (at(x), at(y)) else {
                 continue;
             };
@@ -577,7 +577,7 @@ impl Builder {
     ) -> Vec<String> {
         let mut out = Vec::new();
         for t in tokens {
-            match sig.floats.iter().position(|(_, v)| v == t) {
+            match sig.floats.iter().position(|f| f.variable == *t) {
                 Some(n) => match self.spelt_statement(&floats[n]) {
                     Some(term) => out.extend(term.into_iter().skip(1)),
                     None => out.push(t.to_string()),
@@ -648,7 +648,10 @@ impl Builder {
             .iter()
             .map(|&v| {
                 let float = &self.sigs[self.flabel.get(&v).unwrap().as_str()];
-                (float.statement[0], v)
+                Float {
+                    typecode: float.statement[0],
+                    variable: v,
+                }
             })
             .collect();
         let label = Symbol::of(label);
@@ -710,9 +713,14 @@ impl Builder {
         let pushed: Vec<Rpn> = sig
             .floats
             .iter()
-            .map(|(_, var)| match binds.get(var.as_str()) {
+            .map(|float| match binds.get(float.variable.as_str()) {
                 Some(t) => t.clone(),
-                None => Rpn::from(self.flabel.get(var).into_iter().collect::<Vec<_>>()),
+                None => Rpn::from(
+                    self.flabel
+                        .get(&float.variable)
+                        .into_iter()
+                        .collect::<Vec<_>>(),
+                ),
             })
             .collect();
         let mut parts: Vec<Part> = pushed.iter().map(Part::from).collect();
@@ -891,7 +899,7 @@ impl Builder {
         let found = match self.sigs.get(label) {
             Some(sig) => {
                 let mut kinds: Vec<Symbol> =
-                    sig.floats.iter().map(|&(t, _)| t).collect();
+                    sig.floats.iter().map(|f| f.typecode).collect();
                 kinds.extend(iter::repeat_n(Symbol::of("|-"), sig.essentials.len()));
                 Taking {
                     label: sig.label,

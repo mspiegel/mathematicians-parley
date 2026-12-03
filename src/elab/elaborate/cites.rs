@@ -1017,7 +1017,10 @@ impl<'a> Elaborator<'a> {
             .iter()
             .map(|l| {
                 let float = &self.sig(l).statement;
-                (float[0], float[1])
+                Float {
+                    typecode: float[0],
+                    variable: float[1],
+                }
             })
             .collect();
         Ok(Pushed {

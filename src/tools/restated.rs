@@ -23,7 +23,7 @@ use indexmap::{IndexMap, IndexSet};
 use super::build::metamath::{
     artifacts, Artifact, Libraries, Maker, DEFINITIONS, PROVED,
 };
-use super::{path_of, verify};
+use super::{path_of, verify, FileText};
 use crate::checker::PairsAsked;
 use crate::corpus::{
     corpus, link_functions, parse_proof, Corpus, Hypothesis, Intro, ItemKind, Record,
@@ -439,7 +439,10 @@ pub fn restatements(records: &[Record], g: &Grammar) -> Checked<Restatements> {
                     .map_or("definition".to_string(), Record::header);
                 head.push_str(&format!("import {keyword} {item}\n"));
             }
-            (key, format!("{head}\n{body}"))
+            FileText {
+                path: key,
+                text: format!("{head}\n{body}"),
+            }
         })
         .collect();
     Ok(Restatements { files, schemas })
@@ -447,8 +450,8 @@ pub fn restatements(records: &[Record], g: &Grammar) -> Checked<Restatements> {
 
 /// What `restatements` makes of the library.
 pub struct Restatements {
-    /// A proof file per library file: (path, text).
-    pub files: Vec<(String, String)>,
+    /// A proof file per library file.
+    pub files: Vec<FileText>,
     /// The items that state a schema, which no proof restates, by name.
     pub schemas: Vec<String>,
 }
@@ -638,12 +641,12 @@ pub fn run_edited(
 /// what it read.
 fn built_and_verified(
     source: &dyn Source,
-    files: &[(String, String)],
+    files: &[FileText],
     wanted: &[Artifact],
     libraries: &Libraries,
 ) -> Said {
     let mut said = Said::default();
-    let mut made: Vec<(String, String)> = Vec::new();
+    let mut made: Vec<FileText> = Vec::new();
     {
         let records = match Memory::copy(source, &["corpus"]) {
             Ok(records) => records,
@@ -656,7 +659,7 @@ fn built_and_verified(
             }
         };
         let mut read = Overlay::new(&records);
-        for (path, text) in files {
+        for FileText { path, text } in files {
             read.write(path, text.clone().into_bytes());
         }
         // A restatement gives every letter its value on purpose, so no pair
@@ -673,7 +676,10 @@ fn built_and_verified(
         let mut maker = Maker::new(source, &checked, libraries);
         for artifact in wanted {
             match maker.make(artifact) {
-                Ok(text) => made.push((artifact.path(), text)),
+                Ok(text) => made.push(FileText {
+                    path: artifact.path(),
+                    text,
+                }),
                 Err(problem) => {
                     said.printed += &format!("{problem}\n");
                 }
@@ -691,7 +697,7 @@ fn built_and_verified(
     }
     let mut built = Overlay::new(source);
     let mut paths = vec![path_of(DEFINITIONS), path_of(PROVED)];
-    for (path, text) in made {
+    for FileText { path, text } in made {
         built.write(&path, text.into_bytes());
         paths.push(path);
     }
@@ -736,7 +742,7 @@ fn restated(source: &dyn Source, libraries: Option<&Libraries>, build: bool) -> 
         Ok(made) => made,
         Err(problem) => return fail(problem.to_string()),
     };
-    for (path, text) in &files {
+    for FileText { path, text } in &files {
         match parse_proof(path, text, all.scopes.len()) {
             Ok((scope, theorems)) => {
                 all.scopes.push(scope);

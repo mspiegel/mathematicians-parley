@@ -93,15 +93,15 @@ fn written(lemma: &Lemma, b: &Builder) -> String {
     let hyps = &lemma.hyps;
     if !hyps.is_empty() {
         out.push_str("  ${\n");
-        for (said, stated) in hyps {
-            out.push_str(&format!("    {said} $e {stated} $.\n"));
+        for hyp in hyps {
+            out.push_str(&format!("    {} $e {} $.\n", hyp.label, hyp.statement));
         }
     }
     out.push_str(&format!("  {} $p {} $=\n", lemma.label, lemma.statement));
     // What a lemma takes is the variables of its statement and hypotheses,
     // then the hypotheses.
     let words: Vec<&str> = iter::once(lemma.statement.as_str())
-        .chain(hyps.iter().map(|(_, s)| s.as_str()))
+        .chain(hyps.iter().map(|h| h.statement.as_str()))
         .flat_map(|s| s.split_whitespace())
         .collect();
     let mut floats: Vec<String> = words
@@ -112,7 +112,7 @@ fn written(lemma: &Lemma, b: &Builder) -> String {
         .collect();
     floats.sort_by_key(|one| b.float_order(one).unwrap_or(usize::MAX));
     let mut mandatory = floats;
-    mandatory.extend(hyps.iter().map(|(said, _)| said.clone()));
+    mandatory.extend(hyps.iter().map(|h| h.label.clone()));
     let (root, kinds) = shapes_of(&lemma.proof.items)
         .unwrap_or_else(|e| panic!("{}: {e}", lemma.label));
     let said = compressed(root, &kinds, &mandatory);

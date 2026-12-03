@@ -337,7 +337,7 @@ impl Writer<'_> {
             });
         }
         match self.function_type(f) {
-            Route::Built((from, to)) => Route::Built(Applied {
+            Route::Built(FunctionTypes { from, to }) => Route::Built(Applied {
                 takes: Members::Numbers(from),
                 gives: to,
             }),
@@ -347,7 +347,7 @@ impl Writer<'_> {
 
     /// The types a function takes and gives: a function letter's, or a
     /// composite's, g ∘ f taking what f takes and giving what g gives.
-    pub fn function_type(&self, f: &Node) -> Route<(Num, Num)> {
+    pub fn function_type(&self, f: &Node) -> Route<FunctionTypes> {
         // A map takes the numbers its set holds, as a letter of that set is
         // typed, and gives what its rule is computed in.
         if let Some(map) = MapRule::of(f) {
@@ -357,11 +357,19 @@ impl Writer<'_> {
             return self
                 .map_rule_writer(&map, over)
                 .carrier(map.rule)
-                .map(|to| (super::letter_type(over), to));
+                .map(|to| FunctionTypes {
+                    from: super::letter_type(over),
+                    to,
+                });
         }
         if f.is_name() {
             return match self.letters.get(f.text.as_str()) {
-                Some(LetterType::Function { from, to }) => Route::Built((*from, *to)),
+                Some(LetterType::Function { from, to }) => {
+                    Route::Built(FunctionTypes {
+                        from: *from,
+                        to: *to,
+                    })
+                }
                 _ => Route::no(format!("{} has no Lean function type", f.text)),
             };
         }
@@ -370,7 +378,10 @@ impl Writer<'_> {
         if let Some((g, _)) = self.inverse_of_function(f) {
             return match self.letters.get(g.text.as_str()) {
                 Some(LetterType::Function { from, to }) if from == to => {
-                    Route::Built((*to, *from))
+                    Route::Built(FunctionTypes {
+                        from: *to,
+                        to: *from,
+                    })
                 }
                 _ => Route::no(format!("{}⁻¹ of a function between two types", g.text)),
             };
@@ -381,9 +392,13 @@ impl Writer<'_> {
             (f.notation(), f.children.as_slice())
         {
             return match self.function_type(g) {
-                Route::Built((Num::Real, Num::Real)) => {
-                    Route::Built((Num::Real, Num::Real))
-                }
+                Route::Built(FunctionTypes {
+                    from: Num::Real,
+                    to: Num::Real,
+                }) => Route::Built(FunctionTypes {
+                    from: Num::Real,
+                    to: Num::Real,
+                }),
                 Route::Built(_) => {
                     Route::no("a derivative of a function not from ℝ to ℝ")
                 }
@@ -396,18 +411,18 @@ impl Writer<'_> {
         if f.notation() != COMPOSITION {
             return Route::no("a function that is no letter or composite");
         }
-        let (from, middle) = match self.function_type(inner) {
+        let FunctionTypes { from, to: middle } = match self.function_type(inner) {
             Route::Built(t) => t,
             Route::Declined(d) => return Route::Declined(d),
         };
-        let (takes, to) = match self.function_type(g) {
+        let FunctionTypes { from: takes, to } = match self.function_type(g) {
             Route::Built(t) => t,
             Route::Declined(d) => return Route::Declined(d),
         };
         if takes != middle {
             return Route::no("a composite of functions whose types do not meet");
         }
-        Route::Built((from, to))
+        Route::Built(FunctionTypes { from, to })
     }
 
     /// The function letter a term is the inverse of, g of g⁻¹, with the

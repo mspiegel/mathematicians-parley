@@ -1195,6 +1195,14 @@ fn stopped(parts: Vec<Route<Value>>) -> Stop {
     )
 }
 
+/// The two sides of a divisibility d ∥ n worked out (`integer_division`).
+pub struct IntegerDivision {
+    /// d, not 0.
+    pub divisor: BigInt,
+    /// n.
+    pub number: BigInt,
+}
+
 /// The two sides of a divisibility worked out, each an integer and the
 /// divisor not 0: what `arithmetic` decides one of (`METHODS.md`,
 /// arithmetic). A sign is turned by `negdvdsb` and `dvdsnegb`, so the
@@ -1202,7 +1210,7 @@ fn stopped(parts: Vec<Route<Value>>) -> Stop {
 pub fn integer_division(
     divisor: &Term,
     number: &Term,
-) -> Route<Result<(BigInt, BigInt), &'static str>> {
+) -> Route<Result<IntegerDivision, &'static str>> {
     let mut values = Vec::new();
     for side in [divisor, number] {
         match closed_value(side) {
@@ -1217,7 +1225,10 @@ pub fn integer_division(
             "is a divisibility arithmetic decides only of integers, by a divisor not 0",
         ));
     }
-    Built(Ok((d.to_integer(), n.to_integer())))
+    Built(Ok(IntegerDivision {
+        divisor: d.to_integer(),
+        number: n.to_integer(),
+    }))
 }
 
 /// Whether a relation between closed numeral terms holds.
@@ -1249,7 +1260,10 @@ pub fn decide_closed(claim: &Term) -> Route<Verdict> {
         return match integer_division(&kids[0], &kids[1]) {
             Declined(d) => Declined(d),
             Built(Err(why)) => Built(Verdict::Unworked(why)),
-            Built(Ok((d, n))) => Built(Verdict::Holds((n % d).is_zero() != negated)),
+            Built(Ok(IntegerDivision {
+                divisor: d,
+                number: n,
+            })) => Built(Verdict::Holds((n % d).is_zero() != negated)),
         };
     }
     enum Test {
