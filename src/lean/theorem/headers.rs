@@ -21,6 +21,8 @@ use crate::{corpus, matching};
 pub(super) struct PutBack {
     /// The statement with each such number written as its integer.
     pub(super) left: Printed,
+    /// The integers written for them, `2^p − 1`.
+    pub(super) integers: Vec<Printed>,
     /// The rewrites, each a name's own equation, that turn the statement
     /// as asked into `left`.
     pub(super) rules: Vec<super::super::doc::Rule>,
@@ -200,6 +202,16 @@ pub(super) fn to_nat_casts_removed(t: &Printed, found: &mut Vec<Printed>) -> Pri
         *c = to_nat_casts_removed(c, found);
     }
     out
+}
+
+/// Whether `t` writes the integer `u` outside any `toNat`: `2^p − 1` in
+/// `0 < 2^p − 1`, and not in `(2^p − 1).toNat`.
+pub(super) fn writes_outside_to_nat(t: &Printed, u: &Printed) -> bool {
+    match &t.kind {
+        TermKind::ToNat(_) => false,
+        _ if bare_term(t).untyped() == bare_term(u).untyped() => true,
+        _ => t.children().iter().any(|c| writes_outside_to_nat(c, u)),
+    }
 }
 
 /// The two sets of a subset, `A ⊆ B`; None of anything else.

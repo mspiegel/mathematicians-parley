@@ -66,7 +66,7 @@ theorem degree_by_walk {α β : Type*} [Nonempty α] [Nonempty β] (V : Set α) 
     -- 1.5. substitute g(i) = e(i) (line 1.4) into line 1.3
     exact Eq.subst (motive := (fun t : β => t ∈ T)) s1_4.symm s1_3
   -- 2. mun:function-into, from 1
-  have s2 : Set.MapsTo g S T := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := g) (X := S) (Y := T) (by exact_mod_cast s1))
+  have s2 : Set.MapsTo g S T := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := g) (X := S) (Y := T) s1)
   -- 3. def:one-to-one, from H4
   have s3 : ∀ s : ℤ, s ∈ Finset.Icc 1 n → (∀ t : ℤ, t ∈ Finset.Icc 1 n → e s = e t → s = t) := by
     have hI : ∀ s : ℤ, s ∈ Finset.Icc 1 n → (∀ t : ℤ, t ∈ Finset.Icc 1 n → e s = e t → s = t) := by (have h := ((((Parley.Items.Stdlib.Functions.def_one_to_one (X := (Set.Icc (1 : ℤ) n : Set ℤ)) (Y := E) (f := e) hH4.1)).mp hH4).2); simp only [Finset.mem_Icc]; exact h)
@@ -128,7 +128,7 @@ theorem degree_by_walk {α β : Type*} [Nonempty α] [Nonempty β] (V : Set α) 
     -- 6.8. exhibit, from 6.5, 6.7
     exact ⟨i, s6_5, s6_7⟩
   -- 7. def:bijection, from D1
-  have r143_1 : Set.MapsTo g S T ∧ Set.SurjOn g S T := ((Parley.Items.Stdlib.Functions.def_onto (X := S) (Y := T) (f := g) s2)).mpr ⟨s2, by intro y h_y; exact_mod_cast s6 y h_y⟩
+  have r143_1 : Set.MapsTo g S T ∧ Set.SurjOn g S T := ((Parley.Items.Stdlib.Functions.def_onto (X := S) (Y := T) (f := g) s2)).mpr ⟨s2, s6⟩
   have r143_2 : Set.MapsTo g S T ∧ Set.InjOn g S ∧ Set.SurjOn g S T := ((Parley.Items.Stdlib.Functions.def_one_to_one_onto (X := S) (Y := T) (f := g) s5.1)).mpr ⟨s5, r143_1⟩
   have s7 : ∃ g : ℤ → β, Set.BijOn g S T := by exact (Parley.Items.Stdlib.Functions.def_bijection (X := S) (Y := T) (f := g) r143_2)
   -- 8. calculation

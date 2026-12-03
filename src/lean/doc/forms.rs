@@ -706,6 +706,11 @@ pub enum Meets {
     /// types, a line in ℤ for a statement in ℚ, which `exact_mod_cast`
     /// takes up.
     Casts { through: Vec<String>, lift: bool },
+    /// Alike once each integer's `toNat` of a natural number cast up is
+    /// read as that number (`naturals_read`), σ of `((a : ℤ) * (b :
+    /// ℤ)).toNat` as σ of `a * b`, which `exact_mod_cast` reads so by
+    /// `Int.toNat_natCast`.
+    Naturals,
 }
 
 /// The type a statement's relation is stated in, `ℚ` of `(a : ℚ) ≤ b`, its
@@ -851,6 +856,17 @@ pub fn meets(given: &Term, line: &Term, values: &Values) -> Option<Meets> {
         }
     }
     casts_alike(given_written, line_written, values, false)
+        .or_else(|| casts_opened(given_written, line_written, values))
+        .or_else(|| naturals_alike(given_written, line_written, values))
+}
+
+/// `Meets::Naturals` where the two are alike once each `toNat` of a
+/// natural number cast up is read as that number, and one of them has
+/// such a `toNat`; None otherwise.
+fn naturals_alike(given: &Term, line: &Term, values: &Values) -> Option<Meets> {
+    let (given_read, line_read) = (naturals_read(given), naturals_read(line));
+    let read = given_read != *given || line_read != *line;
+    (read && alike_once_set(&given_read, &line_read, values)).then_some(Meets::Naturals)
 }
 
 /// The rewrites that read the whole of a type away where `given` or `line`
@@ -942,8 +958,8 @@ fn universe_dropped(term: &Term) -> Term {
     out
 }
 
-/// The rewrites that read `given` and `line`, each letter of `values` put as
-/// its value, alike as `universe_dropped` reads them, the identity rules
+/// The rewrites that read `given` and `line`, each letter `values_put`
+/// gives put as its value, alike as `universe_dropped` reads them, the identity rules
 /// `identities` after them: `Set.mem_univ` with `forall_const` for a "for
 /// all" over the whole of a type and `true_and` for a "there is",
 /// `Set.sep_univ` for a set-builder over it, `Set.mem_ofPred_eq` for a
@@ -961,8 +977,9 @@ fn universe_rules(
             rules.push(rule);
         }
     };
+    let put = values_put(given, line, values);
     for side in [given, line] {
-        for t in with_values(side, values, 8).walk() {
+        for t in with_values(side, &put, 8).walk() {
             match &t.kind {
                 TermKind::Quantified { quant, guard, .. }
                     if guard.as_deref().is_some_and(in_universe) =>
@@ -997,22 +1014,164 @@ fn universe_rules(
     rules
 }
 
-/// The `set` equations of the letters of `values` that `given` or `line`
-/// names.
+/// The `set` equations of the letters `values_put` gives.
 fn equations_named(given: &Term, line: &Term, values: &Values) -> Vec<String> {
-    let named: BTreeSet<&str> = [given, line]
-        .iter()
-        .flat_map(|t| t.walk())
-        .filter_map(|t| match &t.kind {
-            TermKind::Letter(l) => Some(l.as_str()),
-            _ => None,
-        })
-        .collect();
+    values_put(given, line, values)
+        .values()
+        .map(|v| v.equation.clone())
+        .collect()
+}
+
+/// The letters of `values` that `given` and `line` name a different number
+/// of times: where one writes the letter and the other its value. A letter
+/// the two name alike, `g x = g y` beside `g s = g t`, is met as it stands,
+/// and its value is no part of the meeting.
+fn values_put(given: &Term, line: &Term, values: &Values) -> Values {
     values
         .iter()
-        .filter(|(name, _)| named.contains(name.as_str()))
-        .map(|(_, v)| v.equation.clone())
+        .filter(|(name, _)| letter_count(given, name) != letter_count(line, name))
+        .map(|(name, v)| (name.clone(), v.clone()))
         .collect()
+}
+
+/// How many times `term` names `letter` free: a binder of that name, the
+/// `s` of `∀ s ∈ Set.univ` beside a `set s := …`, is renamed out of the
+/// way first.
+fn letter_count(term: &Term, letter: &str) -> usize {
+    let free = Term {
+        kind: TermKind::Letter(letter.to_string()),
+        ty: None,
+    };
+    term.binders_clear_of([&free])
+        .walk()
+        .iter()
+        .filter(|t| matches!(&t.kind, TermKind::Letter(l) if l == letter))
+        .count()
+}
+
+/// One step two statements open with alike (`opened_alike`).
+pub enum Opening {
+    /// A "for all" of `letter`, of type `ty`; `guarded` where each states
+    /// the same condition on it, `∀ x ∈ S`, which is taken as a hypothesis.
+    Letter {
+        letter: String,
+        ty: LeanType,
+        guarded: bool,
+    },
+    /// The same "if" on both, `0 < n →`, taken as a hypothesis.
+    Condition,
+}
+
+/// Two statements opened by the "for all"s and "if"s both begin with.
+pub struct Opened {
+    /// The steps opened, outermost first.
+    pub openings: Vec<Opening>,
+    /// What the first statement says once opened, in the second's letters.
+    pub given: Term,
+    /// What the second says once opened.
+    pub line: Term,
+}
+
+/// `given` and `line` opened by the "for all"s and "if"s both begin with,
+/// each condition alike on the two (`Meets::Same` or `Meets::Unfolded`),
+/// `given`'s letters put as `line`'s: `∀ j : ℤ, 0 < j → t j = j + 1`
+/// beside `∀ k : ℤ, 0 < k → f k = k + 1` opens to `t k = k + 1` and `f k
+/// = k + 1` by a letter and a condition.
+pub fn opened_alike(given: &Term, line: &Term, values: &Values) -> Opened {
+    let mut openings = Vec::new();
+    let (mut g, mut l) = (opened_from(given).clone(), opened_from(line).clone());
+    loop {
+        let next = match (&g.kind, &l.kind) {
+            (
+                TermKind::Quantified {
+                    quant: super::term::Quant::ForAll,
+                    letter: theirs,
+                    guard: their_guard,
+                    body: their_body,
+                    ..
+                },
+                TermKind::Quantified {
+                    quant: super::term::Quant::ForAll,
+                    letter,
+                    letter_ty,
+                    guard,
+                    body,
+                    ..
+                },
+            ) => {
+                let x = Term::letter(letter.clone(), letter_ty.clone());
+                let at = BTreeMap::from([(theirs.clone(), x)]);
+                let guarded = match (their_guard, guard) {
+                    (None, None) => false,
+                    (Some(a), Some(b))
+                        if alike_condition(&a.substituted(&at), b, values) =>
+                    {
+                        true
+                    }
+                    _ => break,
+                };
+                openings.push(Opening::Letter {
+                    letter: letter.clone(),
+                    ty: letter_ty.clone(),
+                    guarded,
+                });
+                (their_body.substituted(&at), (**body).clone())
+            }
+            (
+                TermKind::Infix {
+                    op: their_op,
+                    lhs: their_lhs,
+                    rhs: their_rhs,
+                },
+                TermKind::Infix { op, lhs, rhs },
+            ) if op.symbol == "→"
+                && their_op.symbol == "→"
+                && alike_condition(their_lhs, lhs, values) =>
+            {
+                openings.push(Opening::Condition);
+                ((**their_rhs).clone(), (**rhs).clone())
+            }
+            _ => break,
+        };
+        (g, l) = (opened_from(&next.0).clone(), opened_from(&next.1).clone());
+    }
+    Opened {
+        openings,
+        given: g,
+        line: l,
+    }
+}
+
+/// Whether a condition of `given` is the one `line` states, written alike
+/// or alike once read as Lean reads both.
+fn alike_condition(given: &Term, line: &Term, values: &Values) -> bool {
+    matches!(
+        meets(given, line, values),
+        Some(Meets::Same | Meets::Unfolded)
+    )
+}
+
+/// The statement inside its brackets and ascriptions.
+fn opened_from(term: &Term) -> &Term {
+    match &term.kind {
+        TermKind::Paren(inner) | TermKind::Cast { inner, .. } => opened_from(inner),
+        _ => term,
+    }
+}
+
+/// `Meets::Casts` where the two open with the same "for all"s and "if"s
+/// (`opened_alike`) and what each then says is apart only in casts: Lean
+/// takes each opened in turn and meets the two by their casts. None where
+/// they open with none, or differ in more.
+fn casts_opened(given: &Term, line: &Term, values: &Values) -> Option<Meets> {
+    let opened = opened_alike(given, line, values);
+    if opened.openings.is_empty() {
+        return None;
+    }
+    match meets(&opened.given, &opened.line, values)? {
+        casts @ Meets::Casts { .. } => Some(casts),
+        _ => None,
+    }
 }
 
 /// `Meets::Casts` where the two are alike once their casts are pushed
@@ -1303,7 +1462,8 @@ pub type Values = IndexMap<String, Value>;
 /// The term with each letter of `values` put as its value, to `depth`
 /// levels of values naming other letters. A letter bound in the term is
 /// none of them, whatever it is called: the x of `∏ x ∈ S, x` beside a `set
-/// x := …`.
+/// x := …`; and one a value names is renamed first, so the value's letter
+/// is not taken by it, the `s` of `g`'s value `… 5 ^ s q` put in `∀ s, g s`.
 pub fn with_values(term: &Term, values: &Values, depth: usize) -> Term {
     let put: BTreeMap<String, Term> = values
         .iter()
@@ -1319,7 +1479,7 @@ pub fn with_values(term: &Term, values: &Values, depth: usize) -> Term {
         if !names(&out) {
             break;
         }
-        out = all_substituted_free(&out, &put);
+        out = substituted_all(&out, &put);
     }
     out
 }

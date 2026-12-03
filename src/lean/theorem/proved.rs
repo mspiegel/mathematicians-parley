@@ -750,28 +750,6 @@ pub(super) fn ring_combination(
     t::on_h(proof, steps)
 }
 
-/// The statement with each `toNat` of a natural number written in ℤ read
-/// as that number (`casts::as_natural`), `((a : ℤ) * (b : ℤ)).toNat` as `a
-/// * b`, as `norm_cast` reads it by `Int.toNat_natCast`; every other
-/// `toNat` left.
-pub(super) fn naturals_read(term: &Printed) -> Printed {
-    let mut out = term.clone();
-    for c in out.children_mut() {
-        *c = naturals_read(c);
-    }
-    if let super::super::doc::TermKind::ToNat(inner) = &out.kind {
-        if !matches!(
-            unparenthesized(inner).kind,
-            super::super::doc::TermKind::ToNat(_)
-        ) {
-            if let Some(natural) = super::super::casts::as_natural(inner) {
-                return natural;
-            }
-        }
-    }
-    out
-}
-
 /// The `toNat`s a statement as Lean writes it takes, each by its text, in
 /// order, taken apart (`to_nat_read`), with no
 /// ascription of a term to its own type and its bound letters renamed in

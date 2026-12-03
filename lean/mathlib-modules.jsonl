@@ -211,7 +211,6 @@
 {"key":"exists_eq_left'","kind":"const","modules":[]}
 {"key":"exists_eq_right","kind":"const","modules":[]}
 {"key":"forall_const","kind":"const","modules":[]}
-{"key":"ge_iff_le","kind":"const","modules":[]}
 {"key":"ge_iff_le.mp","kind":"const","modules":[]}
 {"key":"gt_iff_lt","kind":"const","modules":[]}
 {"key":"gt_iff_lt.mp","kind":"const","modules":[]}

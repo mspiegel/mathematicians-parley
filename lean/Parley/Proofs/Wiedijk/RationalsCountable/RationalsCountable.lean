@@ -107,7 +107,7 @@ theorem rationals_countable :
   obtain ⟨g, s5_pos, s5_eq⟩ : ∃ g' : ℚ → ℤ, (∀ x : ℚ, 0 < g' x) ∧ (∀ x : ℚ, (g' x : ℚ) = g x) := ⟨fun x => (s5 x).choose, fun x => (s5 x).choose_spec.1, fun x => (s5 x).choose_spec.2⟩
   have hD3_g : ∀ x : ℚ, (g x : ℚ) = 2 ^ abs (Rat.num x) * 3 ^ Rat.den x * 5 ^ s x := fun x => (s5_eq x).trans (by simp only [hD3])
   -- 6. mun:function-into, from 5
-  have s6 : Set.MapsTo g (Set.univ : Set ℚ) {n : ℤ | 0 < n} := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := g) (X := (Set.univ : Set ℚ)) (Y := {n : ℤ | 0 < n}) (by simpa only [hD3, ge_iff_le, Set.mem_univ, forall_const, Set.mem_ofPred_eq] using s5_pos))
+  have s6 : Set.MapsTo g (Set.univ : Set ℚ) {n : ℤ | 0 < n} := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := g) (X := (Set.univ : Set ℚ)) (Y := {n : ℤ | 0 < n}) (by simpa only [Set.mem_univ, forall_const, Set.mem_ofPred_eq] using s5_pos))
   -- 7. proof
   have s7 : ∀ x : ℚ, ∀ y : ℚ, g x = g y → x = y := by
     intro x
@@ -152,7 +152,7 @@ theorem rationals_countable :
           exact congrArg (fun t : ℚ => (Rat.num y : ℚ) / t) e_w
       _ = y := s7_2b.symm
   -- 8. def:one-to-one, from 6, 7
-  have s8 : Set.MapsTo g (Set.univ : Set ℚ) {n : ℤ | 0 < n} ∧ Set.InjOn g (Set.univ : Set ℚ) := ((Parley.Items.Stdlib.Functions.def_one_to_one (X := (Set.univ : Set ℚ)) (Y := {n : ℤ | 0 < n}) (f := g) s6)).mpr ⟨s6, by intro s _ t _; exact s7 s t⟩
+  have s8 : Set.MapsTo g (Set.univ : Set ℚ) {n : ℤ | 0 < n} ∧ Set.InjOn g (Set.univ : Set ℚ) := ((Parley.Items.Stdlib.Functions.def_one_to_one (X := (Set.univ : Set ℚ)) (Y := {n : ℤ | 0 < n}) (f := g) s6)).mpr ⟨s6, by simpa only [Set.mem_univ, forall_const] using s7⟩
   -- 9. thm:schroeder-bernstein A := ℕ, B := ℚ, from 3, 8
   exact (Parley.Proofs.Wiedijk.SchroederBernstein.SchroederBernstein.schroeder_bernstein (A := {n : ℤ | 0 < n}) (B := (Set.univ : Set ℚ)) (f := f) s3 (g := g) s8)
 

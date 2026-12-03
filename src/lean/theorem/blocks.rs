@@ -1828,7 +1828,8 @@ impl<'a> Proof<'a> {
                 Meets::Identities(_)
                 | Meets::Ranges
                 | Meets::Universe { .. }
-                | Meets::Casts { .. },
+                | Meets::Casts { .. }
+                | Meets::Naturals,
             )
             | None => {
                 return Route::no(format!(

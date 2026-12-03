@@ -876,8 +876,28 @@ impl<'a> Proof<'a> {
 
     /// How `proof`, a line that says `says`, proves `wanted` as Lean has it
     /// (`forms::meets`): as it is, turned round, or by a tactic that moves
-    /// the one to the other; None where the two differ in more.
+    /// the one to the other; None where the two differ in more. A number the
+    /// step names as an integer's `toNat`, cast back, `((2^p − 1).toNat :
+    /// ℤ)`, is put back as the integer first where the line writes that
+    /// integer outside any `toNat` (`put_back`), by its name's own equation.
     pub(super) fn proof_meeting(
+        &self,
+        proof: Printed,
+        says: &Printed,
+        wanted: &Printed,
+    ) -> Option<Proved> {
+        let back = self
+            .put_back(wanted)
+            .filter(|b| b.integers.iter().any(|u| writes_outside_to_nat(says, u)));
+        let Some(back) = back else {
+            return self.proof_meeting_as_written(proof, says, wanted);
+        };
+        let met = self.proof_meeting_as_written(proof, says, &back.left)?;
+        Some(Proved::Term(back.then(met.term())))
+    }
+
+    /// `proof_meeting` of `wanted` as it is written.
+    fn proof_meeting_as_written(
         &self,
         proof: Printed,
         says: &Printed,
@@ -939,6 +959,9 @@ impl<'a> Proof<'a> {
                     },
                 }
             }
+            Meets::Naturals => Proved::Term(t::by_term(super::super::doc::Proof::By(
+                t::exact_mod_cast(proof),
+            ))),
         })
     }
 
@@ -2774,61 +2797,10 @@ impl<'a> Proof<'a> {
         if !forms::relation_types_agree(&says, wanted) {
             return Route::no("a line whose type is known on one side alone");
         }
-        match self.proof_meeting(proof.clone(), &says, wanted) {
+        match self.proof_meeting(proof, &says, wanted) {
             Some(p) => Route::Built(p.term()),
-            None => match self.for_all_converted(proof.clone(), &says, wanted) {
-                Some(p) => Route::Built(p),
-                None => match self
-                    .named_put_back(proof.clone(), &says, wanted)
-                    .or_else(|| self.to_nat_met(proof, &says, wanted))
-                {
-                    Some(p) => Route::Built(p),
-                    None => Route::no("a line that does not meet it"),
-                },
-            },
+            None => Route::no("a line that does not meet it"),
         }
-    }
-
-    /// The proof of `wanted`, which holds a number the step names as an
-    /// integer's `toNat`, cast back, `((2^p − 1).toNat : ℤ)`, from `proof`
-    /// of `says`, which writes the integer, `2^p − 1`: each such number put
-    /// back by its name's own equation (`SaidInteger::back`), and the line
-    /// meeting what is left. None where `wanted` holds no such number, or
-    /// what is left does not meet the line.
-    pub(super) fn named_put_back(
-        &self,
-        proof: Printed,
-        says: &Printed,
-        wanted: &Printed,
-    ) -> Option<Printed> {
-        let back = self.put_back(wanted)?;
-        let met = self.proof_meeting(proof, says, &back.left)?.term();
-        Some(back.then(met))
-    }
-
-    /// The proof of `wanted` from `proof` of `says`, the same once each
-    /// natural number cast to ℤ and taken back is read as that number
-    /// (`naturals_read`), σ of `((a : ℤ) * (b : ℤ)).toNat` as σ of `a * b`:
-    /// `exact_mod_cast proof`, which reads it so (`Int.toNat_natCast`).
-    /// None where they differ in more, or in nothing such.
-    pub(super) fn to_nat_met(
-        &self,
-        proof: Printed,
-        says: &Printed,
-        wanted: &Printed,
-    ) -> Option<Printed> {
-        let read = naturals_read(wanted);
-        let met = read != *wanted
-            && super::super::doc::forms::alike_once_set(
-                &naturals_read(says),
-                &read,
-                &self.set_values(),
-            );
-        met.then(|| {
-            super::super::tactics::by_term(super::super::doc::Proof::By(
-                super::super::tactics::exact_mod_cast(proof),
-            ))
-        })
     }
 
     /// `wanted` with each number the step names as an integer's `toNat`,
@@ -2857,7 +2829,11 @@ impl<'a> Proof<'a> {
             })?;
             rules.push(super::super::tactics::forwards(back));
         }
-        Some(PutBack { left, rules })
+        Some(PutBack {
+            left,
+            integers,
+            rules,
+        })
     }
 
     /// Whether the line `proof` proves is one the step's proof rewrites in
@@ -2890,8 +2866,9 @@ impl<'a> Proof<'a> {
 
     /// The proof of `wanted` from `proof` of `says` where the two open with
     /// the same "for all"s and "if"s, the conditions alike, and the last
-    /// statements differ only by casts (`forms::meets`, `Meets::Casts`):
-    /// `intro k h_1; exact_mod_cast h k h_1`. None for any other two.
+    /// statements differ only by casts (`forms::opened_alike`,
+    /// `Meets::Casts`): `intro k h_1; exact_mod_cast h k h_1`. None for any
+    /// other two.
     pub(super) fn casts_under(
         &self,
         proof: Printed,
@@ -2899,81 +2876,35 @@ impl<'a> Proof<'a> {
         wanted: &Printed,
     ) -> Option<Printed> {
         let values = self.set_values();
-        let mut intros: Vec<String> = Vec::new();
-        let mut applied = proof;
-        let (mut w, mut s) = (bare_term(wanted).clone(), bare_term(says).clone());
-        loop {
-            let next = match (&w.kind, &s.kind) {
-                (
-                    TermKind::Quantified {
-                        quant: Quant::ForAll,
-                        letter,
-                        letter_ty,
-                        guard,
-                        body,
-                        ..
-                    },
-                    TermKind::Quantified {
-                        quant: Quant::ForAll,
-                        letter: theirs,
-                        guard: their_guard,
-                        body: their_body,
-                        ..
-                    },
-                ) => {
-                    let x = Printed::letter(letter, letter_ty.clone());
-                    let at = BTreeMap::from([(theirs.clone(), x.clone())]);
-                    intros.push(letter.clone());
-                    applied = applied_to(applied, x);
-                    // The same condition on the letter, or none on either.
-                    match (guard, their_guard) {
-                        (None, None) => {}
-                        (Some(g), Some(their_g))
-                            if forms::meets(&their_g.substituted(&at), g, &values)
-                                .is_some_and(|m| {
-                                    matches!(
-                                        m,
-                                        forms::Meets::Same | forms::Meets::Unfolded
-                                    )
-                                }) =>
-                        {
-                            let h = format!("h_{letter}");
-                            intros.push(h.clone());
-                            applied = applied_to(applied, t::hyp(&h));
-                        }
-                        _ => break,
-                    }
-                    ((**body).clone(), their_body.substituted(&at))
-                }
-                (
-                    TermKind::Infix { op, lhs, rhs },
-                    TermKind::Infix {
-                        op: their_op,
-                        lhs: their_lhs,
-                        rhs: their_rhs,
-                    },
-                ) if op.symbol == "→"
-                    && their_op.symbol == "→"
-                    && forms::meets(their_lhs, lhs, &values).is_some_and(|m| {
-                        matches!(m, forms::Meets::Same | forms::Meets::Unfolded)
-                    }) =>
-                {
-                    let h = format!("h_{}", intros.len() + 1);
-                    intros.push(h.clone());
-                    applied = applied_to(applied, t::hyp(&h));
-                    ((**rhs).clone(), (**their_rhs).clone())
-                }
-                _ => break,
-            };
-            (w, s) = (bare_term(&next.0).clone(), bare_term(&next.1).clone());
-        }
+        let opened = forms::opened_alike(says, wanted, &values);
         let cast = matches!(
-            forms::meets(&s, &w, &values),
+            forms::meets(&opened.given, &opened.line, &values),
             Some(forms::Meets::Casts { .. })
         );
-        if intros.is_empty() || !cast {
+        if opened.openings.is_empty() || !cast {
             return None;
         }
+        let mut intros: Vec<String> = Vec::new();
+        let mut applied = proof;
+        for opening in &opened.openings {
+            let hypothesis = match opening {
+                forms::Opening::Letter {
+                    letter,
+                    ty,
+                    guarded,
+                } => {
+                    intros.push(letter.clone());
+                    applied = applied_to(applied, Printed::letter(letter, ty.clone()));
+                    guarded.then(|| format!("h_{letter}"))
+                }
+                forms::Opening::Condition => Some(format!("h_{}", intros.len() + 1)),
+            };
+            if let Some(h) = hypothesis {
+                intros.push(h.clone());
+                applied = applied_to(applied, t::hyp(&h));
+            }
+        }
+        let (s, w) = (opened.given, opened.line);
         // A relation of ℚ for the same of ℝ, which `norm_cast` does not take
         // up, the line holding no cast to ℝ: by the relation's lemma at ℝ,
         // ℚ's casts pushed down to the letters and numerals, and the two
@@ -2989,120 +2920,6 @@ impl<'a> Proof<'a> {
             Tactic::Intro(intros),
             t::exact_mod_cast(applied),
         ]))))
-    }
-
-    /// The proof of `wanted`, a "for all" over a set, from `proof` of
-    /// `says`, a "for all" whose body meets it where Lean writes the two
-    /// apart: over all of a type, `∀ x : ℝ, P x` for `∀ x ∈ Set.univ, P x`
-    /// (`intro x _; exact h x`); and with what a set of ℝ around each of
-    /// its points says of it, `Set.univ ∈ nhds x`, which Lean writes into a
-    /// differentiability on ℝ and the line does not
-    /// (`⟨Filter.univ_mem, h x hx⟩`). Any other "for all" is met under its
-    /// binders by its casts (`casts_under`). None for any other two.
-    pub(super) fn for_all_converted(
-        &self,
-        proof: Printed,
-        says: &Printed,
-        wanted: &Printed,
-    ) -> Option<Printed> {
-        let TermKind::Quantified {
-            quant: Quant::ForAll,
-            letter,
-            letter_ty,
-            guard: Some(guard),
-            body,
-            ..
-        } = &bare_term(wanted).kind
-        else {
-            return self.casts_under(proof, says, wanted);
-        };
-        let TermKind::Quantified {
-            quant: Quant::ForAll,
-            letter: theirs,
-            guard: their_guard,
-            body: their_body,
-            ..
-        } = &bare_term(says).kind
-        else {
-            return None;
-        };
-        // The line's body in the letter Lean asks it of.
-        let x = Printed::letter(letter, letter_ty.clone());
-        let their_body =
-            their_body.substituted(&BTreeMap::from([(theirs.clone(), x.clone())]));
-        let meets =
-            |a: &Printed, b: &Printed| forms::meets(a, b, &self.set_values()).is_some();
-        let hx = "hx".to_string();
-        let at_x = || applied_to(proof.clone(), x.clone());
-        let shown = match (&bare_term(guard).kind, their_guard) {
-            // Over all of a type, each "for all" in turn: `∀ s ∈ Set.univ,
-            // ∀ t ∈ Set.univ, …` of a line `∀ s, ∀ t, …`, `intro s _ t _`.
-            (TermKind::Infix { op, rhs, .. }, None)
-                if op.symbol == "∈" && is_constant(rhs, "Set.univ") =>
-            {
-                let mut intros = vec![letter.clone(), "_".to_string()];
-                let mut applied = at_x();
-                let (mut ours, mut theirs) = ((**body).clone(), their_body.clone());
-                while let (
-                    TermKind::Quantified {
-                        quant: Quant::ForAll,
-                        letter: next,
-                        letter_ty: next_ty,
-                        guard: Some(g),
-                        body: b,
-                        ..
-                    },
-                    TermKind::Quantified {
-                        quant: Quant::ForAll,
-                        letter: their_next,
-                        guard: None,
-                        body: tb,
-                        ..
-                    },
-                ) = (&bare_term(&ours).kind, &bare_term(&theirs).kind)
-                {
-                    let univ = matches!(&bare_term(g).kind,
-                        TermKind::Infix { op, rhs, .. } if op.symbol == "∈" && is_constant(rhs, "Set.univ"));
-                    if !univ {
-                        break;
-                    }
-                    let y = Printed::letter(next, next_ty.clone());
-                    intros.extend([next.clone(), "_".to_string()]);
-                    applied = applied_to(applied, y.clone());
-                    let tb = tb.substituted(&BTreeMap::from([(their_next.clone(), y)]));
-                    (ours, theirs) = ((**b).clone(), tb);
-                }
-                if !meets(&theirs, &ours) {
-                    return self.casts_under(proof.clone(), says, wanted);
-                }
-                vec![Tactic::Intro(intros), Tactic::Exact(applied)]
-            }
-            // The same set, with `Set.univ ∈ nhds x` before the line's body.
-            (_, Some(g)) if g.untyped() == guard.untyped() => {
-                let TermKind::Infix { op, lhs, rhs } = &bare_term(body).kind else {
-                    return self.casts_under(proof.clone(), says, wanted);
-                };
-                let around = matches!(&bare_term(lhs).kind, TermKind::Infix { op: m, lhs: u, .. }
-                    if m.symbol == "∈" && is_constant(u, "Set.univ"));
-                if op.symbol != "∧" || !around || !meets(&their_body, rhs) {
-                    return self.casts_under(proof.clone(), says, wanted);
-                }
-                let part = applied_to(at_x(), Printed::letter(&hx, LeanType::Prop));
-                vec![
-                    Tactic::Intro(vec![letter.clone(), hx.clone()]),
-                    Tactic::Exact(super::super::expr::anonymous(vec![
-                        Printed::constant(
-                            "Filter.univ_mem",
-                            super::super::doc::Source::Mathlib,
-                            LeanType::Prop,
-                        ),
-                        part,
-                    ])),
-                ]
-            }
-            _ => return self.casts_under(proof.clone(), says, wanted),
-        };
-        Some(t::by_term(super::super::doc::Proof::By(Tactic::Seq(shown))))
     }
 
     /// The proof that the value an instantiation gives `letter` is in its
