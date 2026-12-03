@@ -1107,7 +1107,7 @@ fn reading_firsts(suppliers: &Suppliers, firsts: &[FirstFact]) -> Vec<First> {
             _ => false,
         };
         if !out.iter().any(placed) {
-            let met = suppliers.met(&first.asked, fact, &by, None);
+            let met = suppliers.met(&first.asked, &by, None);
             let (meeting, met_trees) = match met {
                 Some(met) => (Some(met.meeting), Some(met.trees)),
                 None => (None, None),
@@ -1891,7 +1891,7 @@ pub(super) fn supplied_at(
             // meeting reads it, met with the line as the line writes it.
             let asked = filled(&want, binding, ctx);
             let narrowed = narrowed_of(&asked, &fact, ctx);
-            let met = suppliers.met(&asked, &fact, &by, narrowed.as_ref());
+            let met = suppliers.met(&asked, &by, narrowed.as_ref());
             let (meeting, met_trees) = match met {
                 Some(met) => (Some(met.meeting), Some(met.trees)),
                 None => (None, None),

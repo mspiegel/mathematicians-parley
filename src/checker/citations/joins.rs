@@ -295,12 +295,7 @@ pub fn join_places(
             Suppliers::new(step, &step.just.refs, None, None, known, library);
         let unfolds = known.unfolds_step(step);
         let met = |part: &Node, at: FirstAt| JoinedPart {
-            meeting: suppliers.meeting(
-                part,
-                &standard(part, &library.ctx),
-                &SuppliedBy::Line(at.clone()),
-                None,
-            ),
+            meeting: suppliers.meeting(part, &SuppliedBy::Line(at.clone()), None),
             at,
         };
         let placed = step
@@ -417,8 +412,7 @@ fn whole_groups(
         if let Some(at) = fact_at(step, &step.just.refs, None, &whole, known, library) {
             let suppliers =
                 Suppliers::new(step, &step.just.refs, None, None, known, library);
-            let meeting =
-                suppliers.meeting(node, &whole, &SuppliedBy::Line(at.clone()), None);
+            let meeting = suppliers.meeting(node, &SuppliedBy::Line(at.clone()), None);
             out.push(JoinedWhole {
                 first,
                 count,

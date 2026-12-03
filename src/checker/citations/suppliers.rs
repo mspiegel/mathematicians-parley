@@ -103,18 +103,17 @@ impl<'a> Suppliers<'a> {
         Reading::with(&self.library.ctx, &self.unfolds)
     }
 
-    /// How the line `by` names, as it writes `fact`, met `asked`, the
-    /// hypothesis at the citation's values (`Known::alike_how`); of a fact a
-    /// line implies, how that fact met it, `H ≠ Q` of a triangle met with the
-    /// asked `Q ≠ H`; None where no line writes or implies it.
+    /// How the fact the line `by` names met `asked`, the hypothesis at the
+    /// citation's values (`Known::alike_how`); of a fact a line implies, how
+    /// that fact met it, `H ≠ Q` of a triangle met with the asked `Q ≠ H`;
+    /// None where no line writes or implies it.
     pub(super) fn meeting(
         &self,
         asked: &Node,
-        fact: &Node,
         by: &SuppliedBy,
         narrowed: Option<&Narrowed>,
     ) -> Option<Meeting> {
-        self.met(asked, fact, by, narrowed).map(|met| met.meeting)
+        self.met(asked, by, narrowed).map(|met| met.meeting)
     }
 
     /// `meeting`, with the two trees it is a meeting of: `asked` first, and
@@ -122,26 +121,13 @@ impl<'a> Suppliers<'a> {
     pub(super) fn met(
         &self,
         asked: &Node,
-        fact: &Node,
         by: &SuppliedBy,
         narrowed: Option<&Narrowed>,
     ) -> Option<SupplyMet> {
-        let ctx = &self.library.ctx;
-        let states = |n: &Node| self.alike(&standard(n, ctx), fact);
+        // The fact as the line writes it, or, of one the line implies, the
+        // implied fact (`FirstAt::written`; what implies it is `implying`).
         let written = match by {
-            SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at) if at.implied.is_none() => {
-                at.written.clone()
-            }
-            // The fact the line implies by the recorded rule that is alike
-            // what is asked.
-            SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at) => {
-                let rule = at.implied?;
-                implied_by(&at.written, self.known.env, &self.known.sorts)
-                    .into_iter()
-                    .filter(|(_, r)| *r == rule)
-                    .map(|(implied, _)| implied)
-                    .find(|implied| states(implied))?
-            }
+            SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at) => at.written.clone(),
             _ => return None,
         };
         // A line narrowed to the set asked is met over that set.
