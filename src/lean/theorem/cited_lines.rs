@@ -1264,16 +1264,12 @@ impl<'a> Proof<'a> {
                 ))));
             }
         }
-        // An item the claim is turned from, which the two as they stand do
-        // not meet by: turned first, and then met as one facing the claim.
+        // An item the checker met turned and nothing else, facing the claim
+        // the other way: turned first, and then met as one facing the claim.
         let turned_first = meeting.is_some_and(Meeting::turned_only)
             && matches!(facing, Some(Facing::Turned))
-            && match (claim, says) {
-                (Some(claim), Some(says)) => {
-                    self.proof_meeting(term.clone(), says, claim).is_none()
-                }
-                _ => false,
-            };
+            && claim.is_some()
+            && says.is_some();
         let turned_says = says.filter(|_| turned_first).map(forms::turned_statement);
         let (term, says, facing, meeting) = match &turned_says {
             Some(turned) => (
@@ -1300,6 +1296,18 @@ impl<'a> Proof<'a> {
                 }
             }
             let agree = super::super::doc::forms::relation_types_agree(says, claim);
+            // The item met with the claim turned, or with identity elements
+            // dropped (`Cited::meetings`): met as the record met them, where
+            // the two state their relation in one type.
+            if let Some(met) = meeting
+                .filter(|m| m.turned || !m.identities.is_empty())
+                .filter(|_| agree)
+            {
+                return match self.met_proof(term.clone(), says, claim, met) {
+                    Some(p) => Route::Built(super::super::doc::Proof::Term(p.term())),
+                    None => Route::no("an item met otherwise than one tactic takes"),
+                };
+            }
             // Where the two are alike but for the types of their terms, or
             // apart only in casts, and `norm_cast` moves every cast in both
             // to the letters and numerals (`casts::norm_cast_moves_all`), it

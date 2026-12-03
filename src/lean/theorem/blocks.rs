@@ -309,6 +309,7 @@ impl<'a> Proof<'a> {
                             lean,
                             turns: whole_met.map_or(Vec::new(), |m| m.turns.clone()),
                             turned_alone: whole_met.is_some_and(Meeting::turned_only),
+                            met: whole_met.cloned(),
                         });
                     }
                     _ => {
@@ -333,7 +334,16 @@ impl<'a> Proof<'a> {
         );
         for r in restated {
             let from = super::super::tactics::hyp(&r.from);
-            let direct = self.proof_meeting(from.clone(), &r.lean, &r.says);
+            // As the record met the two where it met them otherwise than as
+            // written, and as Lean reads them otherwise.
+            let recorded = r
+                .met
+                .as_ref()
+                .filter(|m| m.turned || m.permuted || !m.identities.is_empty());
+            let direct = match recorded {
+                Some(m) => self.met_proof(from.clone(), &r.lean, &r.says, m),
+                None => self.proof_meeting(from.clone(), &r.lean, &r.says),
+            };
             // A part turned that the two as they stand do not meet by: turned
             // first, and met as one facing the page's; or, turned and nothing
             // else, taken in the forms Lean has it in.

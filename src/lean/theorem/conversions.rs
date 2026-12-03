@@ -9,6 +9,7 @@ use super::super::{doc, tactics as t};
 use super::*;
 use crate::citing::conjuncts_in;
 use crate::formula::page;
+use crate::matching::Meeting;
 use crate::notations::{APPLICATION, INTEGER_RANGE, MEMBERSHIP, MOD, NUMBER_SYSTEMS};
 use crate::rules::System;
 
@@ -172,6 +173,9 @@ pub(super) struct Restated {
     pub(super) turns: Vec<Vec<usize>>,
     /// Whether turning them is all the record took.
     pub(super) turned_alone: bool,
+    /// How the record met the sentence, where it is one part
+    /// (`ObtainedPart::meeting`).
+    pub(super) met: Option<Meeting>,
 }
 
 /// How many parts a sentence holds, as the checker counts them
