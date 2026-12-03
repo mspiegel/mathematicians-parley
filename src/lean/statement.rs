@@ -13,7 +13,7 @@ use super::doc::LeanType;
 use super::expr::{
     letter_type, system_of, LetterType, Members, Printed, System, Writer,
 };
-use crate::citing::things::ThingKey;
+use crate::citing::things::ThingsOf;
 use crate::citing::{self, HypothesisAt};
 use crate::corpus::proof::Hypothesis;
 use crate::corpus::Intro;
@@ -372,7 +372,7 @@ fn introduces_in_set(writer: &Writer, node: &Node) -> Option<InSet> {
             let a = writer.set_members(from)?;
             let b = match to.notation() {
                 EMPTY_SET => a.with_things(
-                    writer.things.var(&ThingKey::To(letter.text.to_string())),
+                    writer.things.var(&ThingsOf::To(letter.text.to_string())),
                 ),
                 _ => writer.set_members(to)?,
             };

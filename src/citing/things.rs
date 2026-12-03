@@ -32,7 +32,7 @@ pub fn map_letter(node: &Node, sorts: Option<&Sorts>) -> bool {
 /// What a statement's things are of: a letter's own, or what a map letter
 /// takes or gives.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub enum ThingKey {
+pub enum ThingsOf {
     /// The things a set, element or property letter is or holds or is of.
     Letter(String),
     /// What a map letter takes.
@@ -63,15 +63,15 @@ pub enum Things {
 /// the lines first name their things.
 #[derive(Clone, Debug, Default)]
 pub struct ThingTypes {
-    parent: BTreeMap<ThingKey, ThingKey>,
+    parent: BTreeMap<ThingsOf, ThingsOf>,
     /// Of each class of pairs, by its root, the keys of its two places: two
     /// classes of pairs joined join their places, place by place.
-    places: BTreeMap<ThingKey, PairPlaces>,
+    places: BTreeMap<ThingsOf, PairPlaces>,
     /// How many product or pair terms the lines have met.
     pair_terms: usize,
     /// Each key, in the order first met.
-    met: Vec<ThingKey>,
-    vars: BTreeMap<ThingKey, usize>,
+    met: Vec<ThingsOf>,
+    vars: BTreeMap<ThingsOf, usize>,
     /// The letters a "there is f : X → Y" binds, maps as a map letter of
     /// the sorts is.
     bound_maps: BTreeSet<String>,
@@ -80,14 +80,14 @@ pub struct ThingTypes {
 /// The keys of the things a class of pairs holds in its two places.
 #[derive(Clone, Debug)]
 struct PairPlaces {
-    first: ThingKey,
-    second: ThingKey,
+    first: ThingsOf,
+    second: ThingsOf,
 }
 
 /// The keys of what a map takes and what it gives.
 struct MapSides {
-    takes: ThingKey,
-    gives: ThingKey,
+    takes: ThingsOf,
+    gives: ThingsOf,
 }
 
 impl ThingTypes {
@@ -110,29 +110,29 @@ impl ThingTypes {
     ) -> ThingTypes {
         let mut out = ThingTypes::default();
         for set in sets {
-            out.meet(&ThingKey::Letter(set.clone()));
+            out.meet(&ThingsOf::Letter(set.clone()));
         }
         for line in lines {
             out.class(line, sorts);
         }
         for (letter, value) in given {
             let held = out.class(value, sorts);
-            out.join(Some(ThingKey::Letter(letter.clone())), held);
+            out.join(Some(ThingsOf::Letter(letter.clone())), held);
         }
         // Things a letter is or holds are numbered first: a map's side that
         // no letter is of, the numbers of `v : {0, …, n} → V`, takes no
         // type variable before V's.
-        let lettered: BTreeSet<ThingKey> = out
+        let lettered: BTreeSet<ThingsOf> = out
             .met
             .iter()
-            .filter(|k| matches!(k, ThingKey::Letter(_)))
+            .filter(|k| matches!(k, ThingsOf::Letter(_)))
             .map(|k| out.root(k))
             .collect();
-        let mut order: Vec<ThingKey> = out.met.clone();
+        let mut order: Vec<ThingsOf> = out.met.clone();
         order.sort_by_key(|k| !lettered.contains(&out.root(k)));
         // A class of pairs takes no variable of its own: its places do.
         order.retain(|k| !out.places.contains_key(&out.root(k)));
-        let mut roots: Vec<ThingKey> = Vec::new();
+        let mut roots: Vec<ThingsOf> = Vec::new();
         for key in order {
             let root = out.root(&key);
             let var = match roots.iter().position(|r| *r == root) {
@@ -149,22 +149,22 @@ impl ThingTypes {
 
     /// The type variable of these things; the first for any the lines do
     /// not name.
-    pub fn var(&self, key: &ThingKey) -> usize {
+    pub fn var(&self, key: &ThingsOf) -> usize {
         self.vars.get(key).copied().unwrap_or(0)
     }
 
     /// The type variable of a set, element or property letter's things.
     pub fn of_letter(&self, name: &str) -> usize {
-        self.var(&ThingKey::Letter(name.to_string()))
+        self.var(&ThingsOf::Letter(name.to_string()))
     }
 
     /// What a set, element or property letter's things are: of one type
     /// variable, or pairs, S of `S ⊆ X × Y` pairs of X's things and Y's.
     pub fn things_of_letter(&self, name: &str) -> Things {
-        self.things_of(&ThingKey::Letter(name.to_string()))
+        self.things_of(&ThingsOf::Letter(name.to_string()))
     }
 
-    fn things_of(&self, key: &ThingKey) -> Things {
+    fn things_of(&self, key: &ThingsOf) -> Things {
         match self.places.get(&self.root(key)) {
             Some(PairPlaces { first, second }) => Things::Pairs(
                 Box::new(self.things_of(first)),
@@ -174,7 +174,7 @@ impl ThingTypes {
         }
     }
 
-    fn root(&self, key: &ThingKey) -> ThingKey {
+    fn root(&self, key: &ThingsOf) -> ThingsOf {
         let mut at = key.clone();
         while let Some(up) = self.parent.get(&at) {
             at = up.clone();
@@ -182,7 +182,7 @@ impl ThingTypes {
         at
     }
 
-    fn meet(&mut self, key: &ThingKey) {
+    fn meet(&mut self, key: &ThingsOf) {
         if !self.met.contains(key) {
             self.met.push(key.clone());
         }
@@ -191,7 +191,7 @@ impl ThingTypes {
     /// The things of the two are of one type. Two classes of pairs joined
     /// join their first places and their second places; a class of pairs
     /// joined with any other makes its things pairs.
-    fn join(&mut self, a: Option<ThingKey>, b: Option<ThingKey>) {
+    fn join(&mut self, a: Option<ThingsOf>, b: Option<ThingsOf>) {
         let (Some(a), Some(b)) = (a, b) else {
             return;
         };
@@ -226,7 +226,7 @@ impl ThingTypes {
     /// The key of the things a term is, holds or is made of, joining what
     /// the term says are of one type; None for a statement, a number or a
     /// map.
-    fn class(&mut self, node: &Node, sorts: Option<&Sorts>) -> Option<ThingKey> {
+    fn class(&mut self, node: &Node, sorts: Option<&Sorts>) -> Option<ThingsOf> {
         let bound = self.bound_maps.clone();
         let is_map = |n: &Node| {
             map_letter(n, sorts) || (n.is_name() && bound.contains(&*n.text))
@@ -258,8 +258,8 @@ impl ThingTypes {
                 self.bound_maps.insert(f.text.to_string());
                 if let [from, to] = set.children.as_slice() {
                     let (a, b) = (self.class(from, sorts), self.class(to, sorts));
-                    self.join(Some(ThingKey::From(f.text.to_string())), a);
-                    self.join(Some(ThingKey::To(f.text.to_string())), b);
+                    self.join(Some(ThingsOf::From(f.text.to_string())), a);
+                    self.join(Some(ThingsOf::To(f.text.to_string())), b);
                 }
                 self.class(body, sorts);
                 None
@@ -268,7 +268,7 @@ impl ThingTypes {
                 if is_map(node) || node.sort.is("number") || node.sort.is("formula") {
                     return None;
                 }
-                let key = ThingKey::Letter(node.text.to_string());
+                let key = ThingsOf::Letter(node.text.to_string());
                 self.meet(&key);
                 Some(key)
             }
@@ -319,16 +319,16 @@ impl ThingTypes {
                 let (a, b) = (self.class(first, sorts), self.class(second, sorts));
                 let n = self.pair_terms;
                 self.pair_terms += 1;
-                let pairs = ThingKey::Pairs(n);
+                let pairs = ThingsOf::Pairs(n);
                 self.places.insert(
                     pairs.clone(),
                     PairPlaces {
-                        first: ThingKey::First(n),
-                        second: ThingKey::Second(n),
+                        first: ThingsOf::First(n),
+                        second: ThingsOf::Second(n),
                     },
                 );
-                self.join(Some(ThingKey::First(n)), a);
-                self.join(Some(ThingKey::Second(n)), b);
+                self.join(Some(ThingsOf::First(n)), a);
+                self.join(Some(ThingsOf::Second(n)), b);
                 Some(pairs)
             }
             // {E(s) : s ∈ Y}: s is of Y's things, and the set holds E(s)'s.
@@ -340,7 +340,7 @@ impl ThingTypes {
             // A statement joins its terms, u = E(s), x ∈ X, ∀ x ∈ X; a
             // number is made of numbers; a term of sets, X ∪ Y, joins them.
             _ => {
-                let classes: Vec<ThingKey> =
+                let classes: Vec<ThingsOf> =
                     kids.iter().filter_map(|k| self.class(k, sorts)).collect();
                 for pair in classes.windows(2) {
                     self.join(Some(pair[0].clone()), Some(pair[1].clone()));
@@ -357,8 +357,8 @@ impl ThingTypes {
     fn sides(&mut self, f: &Node, sorts: Option<&Sorts>) -> Option<MapSides> {
         if map_letter(f, sorts) || (f.is_name() && self.bound_maps.contains(&*f.text)) {
             let (from, to) = (
-                ThingKey::From(f.text.to_string()),
-                ThingKey::To(f.text.to_string()),
+                ThingsOf::From(f.text.to_string()),
+                ThingsOf::To(f.text.to_string()),
             );
             self.meet(&from);
             self.meet(&to);

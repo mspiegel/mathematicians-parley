@@ -16,7 +16,7 @@ use super::expr::{
 };
 use super::templates::Num;
 use crate::citing::finite::{is_finite, FiniteSets, SaidFinite};
-use crate::citing::things::{ThingKey, ThingTypes};
+use crate::citing::things::{ThingTypes, ThingsOf};
 use crate::citing::{bounds, finite};
 use crate::formula::{Node, Sort, Sorts, Whole};
 use crate::notations;
@@ -113,8 +113,8 @@ pub fn set_type_in(
     let ty = sorts.and_then(|s| s.get(name)).and_then(set_letter_type)?;
     Some(match ty {
         LetterType::Map { from, to } => LetterType::Map {
-            from: from.with_things(things.var(&ThingKey::From(name.to_string()))),
-            to: to.with_things(things.var(&ThingKey::To(name.to_string()))),
+            from: from.with_things(things.var(&ThingsOf::From(name.to_string()))),
+            to: to.with_things(things.var(&ThingsOf::To(name.to_string()))),
         },
         LetterType::Set(m) => {
             LetterType::Set(m.with_things_of(&things.things_of_letter(name)))
