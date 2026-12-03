@@ -67,7 +67,7 @@ pub fn check_defined_types(
         };
         if let Some(item) = step.just.cited_item() {
             let name = step.just.item(&item);
-            let parts = known.read_out_parts(step, library);
+            let parts = known.parts(step, library);
             for said in defined_types_unsaid(&parts, &name, &at, library, known) {
                 report.say(
                     &thm.path,
@@ -88,7 +88,7 @@ pub fn check_defined_types(
             };
             let name = step.just.item(&item);
             let Some(parts) =
-                requires_parts(step, req, &[], known, library, Spelt::ReadOut)
+                requires_parts(step, req, &[], known, library, Spelt::Written)
             else {
                 continue;
             };
@@ -3347,7 +3347,7 @@ pub(super) fn unsaid_by(
     library: &Library,
 ) -> Vec<Applied> {
     let links = chain_links(&step.just, &known.thm.path);
-    let parts = known.read_out_parts(step, library);
+    let parts = known.parts(step, library);
     let mut facts = parts.facts.clone();
     let from_links: Vec<String> = links
         .iter()

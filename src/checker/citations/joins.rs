@@ -242,7 +242,7 @@ pub fn check_subjects(
         {
             continue;
         }
-        let parts = known.read_out_parts(step, library);
+        let parts = known.parts(step, library);
         let refs: Vec<&str> = just.refs.iter().map(String::as_str).collect();
         let cites_one = known
             .lines_say(step, &refs)
@@ -589,7 +589,7 @@ pub fn check_function_types(
             continue;
         }
         let asks = family_asks(step, known, library);
-        let cited = known.read_out_parts(step, library).facts.clone();
+        let cited = known.parts(step, library).facts.clone();
         codomains_unmet(report, thm, step, &item, &asks, &cited, known);
         let what = format!("step {}", step.number);
         let at = AskedAt {
@@ -648,7 +648,7 @@ pub(super) fn types_unstated(
     let Some(item) = at.step.just.cited_item() else {
         return;
     };
-    let parts = known.read_out_parts(at.step, library);
+    let parts = known.parts(at.step, library);
     let declared = typed_in_scope(known, at.step);
     for t in &asks.types {
         let function = &t.asked.children[0];
@@ -751,6 +751,7 @@ pub(super) fn unmet_codomains(
 ) -> Vec<UnmetCodomain> {
     let mut out = Vec::new();
     let declared = typed_in_scope(known, step);
+    let unfolds = known.unfolds_step(step);
     let ask = PageCodomains {
         known,
         parts: parts_in_scope(known, step),
@@ -766,7 +767,7 @@ pub(super) fn unmet_codomains(
                 && f.children
                     .iter()
                     .zip(&t.asked.children)
-                    .all(|(a, b)| known.alike(a, b))
+                    .all(|(a, b)| known.alike_through(a, b, Some(&unfolds)).is_some())
         });
         if open || stated {
             continue;
@@ -874,7 +875,7 @@ pub(super) fn terms_unsaid(
         return;
     };
     let asks = family_asks(step, known, library);
-    let parts = known.read_out_parts(step, library);
+    let parts = known.parts(step, library);
     for t in &asks.types {
         let Some((letter, term)) = t.pointwise() else {
             continue;

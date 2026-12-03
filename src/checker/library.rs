@@ -557,6 +557,12 @@ impl<'a> Known<'a> {
         self.citing(&citing_labels(self.thm, self.env.scopes, refs, item))
     }
 
+    /// `alike`, reading out where the two trees differ the defines a
+    /// citation's parts carry (`Parts::unfolds`, `alike_through`).
+    pub fn alike_in(&self, a: &Node, b: &Node, parts: &Parts) -> bool {
+        self.alike_through(a, b, parts.unfolds.as_deref()).is_some()
+    }
+
     /// The defines a citation naming `refs` lets a comparison read out
     /// where two trees differ (`citing`, `alike_through`).
     pub fn unfolds_citing(&self, refs: &[String]) -> Unfolds {

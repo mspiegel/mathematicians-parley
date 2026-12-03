@@ -1205,7 +1205,7 @@ pub fn check_chain_links(
             // What the link drops an identity element from is a number by
             // what the step names or the page says once, the link's own
             // letters among them.
-            let step_parts = known.read_out_parts(step, library);
+            let step_parts = known.parts(step, library);
             let mut parts = Parts {
                 facts: step_parts.facts.clone(),
                 claims: vec![said.clone()],

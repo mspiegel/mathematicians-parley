@@ -2025,12 +2025,10 @@ fn dropped_to_domain(line: &Node, domain: &Node, ctx: &Context) -> Option<Node> 
 }
 
 /// The facts `check_defined_types` reads a citation's define types against,
-/// by the line the citation is on (`below`): the step's read out
-/// (`read_out_parts`); a requires line's parts, read out (`requires_parts`);
-/// a calculation's row read as a step resting on its step's requires lines
-/// (`check_link_reasons`), read out. A define a row does not cite stays a
-/// name there, `q(i)`, where its step, citing it in another row, writes its
-/// rule, `F(2·i)`.
+/// by the line the citation is on (`below`), each as written: the step's
+/// (`Known::parts`); a requires line's parts (`requires_parts`); a
+/// calculation's row read as a step resting on its step's requires lines
+/// (`check_link_reasons`).
 fn defines_checked_facts(
     step: &Step,
     below: Option<usize>,
@@ -2038,10 +2036,10 @@ fn defines_checked_facts(
     library: &Library,
 ) -> Vec<Node> {
     let Some(line) = below else {
-        return known.read_out_parts(step, library).facts.clone();
+        return known.parts(step, library).facts.clone();
     };
     if let Some(req) = step.requires.iter().find(|r| r.line == line) {
-        return requires_parts(step, req, &[], known, library, Spelt::ReadOut)
+        return requires_parts(step, req, &[], known, library, Spelt::Written)
             .map(|p| p.facts.clone())
             .unwrap_or_default();
     }
@@ -2054,7 +2052,7 @@ fn defines_checked_facts(
     };
     let mut as_step = reason_as_step(step, row, by);
     as_step.requires = step.requires.clone();
-    known.read_out_parts(&as_step, library).facts.clone()
+    known.parts(&as_step, library).facts.clone()
 }
 
 /// A page function's type the citation asks on a set, as the checker

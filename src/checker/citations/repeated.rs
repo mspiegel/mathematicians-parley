@@ -32,9 +32,13 @@ pub fn check_repeated(
 ) {
     for step in &thm.steps {
         for (i, req) in step.requires.iter().enumerate() {
-            let Some(said) = known.whole(step, &req.fact) else {
+            let Some(said) = known.whole_as_written(&req.fact) else {
                 continue;
             };
+            // The step's cited defines are read out where a fact and the
+            // line differ: the citation with its lines taken away still
+            // reads its defines.
+            let unfolds = known.unfolds_step(step);
             let mut lighter = step.clone();
             lighter.requires = step
                 .requires
@@ -48,8 +52,12 @@ pub fn check_repeated(
                 })
                 .map(|(_, o)| o.clone())
                 .collect();
-            let says =
-                |parts: &Parts| parts.facts.iter().any(|f| known.alike(f, &said));
+            let says = |parts: &Parts| {
+                parts
+                    .facts
+                    .iter()
+                    .any(|f| known.alike_through(f, &said, Some(&unfolds)).is_some())
+            };
             let mut uncited = lighter.clone();
             uncited.just.refs.clear();
             let bounded = bound_below(step, i, &said, known);
@@ -59,9 +67,9 @@ pub fn check_repeated(
             // a·f(a) (mod p)  5.7` where another link cites the line saying
             // f(a) ∈ {2, …, p − 2}.
             let calculation = !chain_links(&step.just, &thm.path).is_empty();
-            let repeated = (says(&known.read_out_parts(&uncited, library)) && !bounded)
+            let repeated = (says(&known.parts(&uncited, library)) && !bounded)
                 || (!calculation
-                    && says(&known.read_out_parts(&lighter, library))
+                    && says(&known.parts(&lighter, library))
                     && !bounded
                     && !needed_below(step, i, &said, known, library));
             if repeated {
@@ -141,7 +149,7 @@ pub fn check_from_lines(
         for req in reqs.iter().filter(|r| r.is_lines()) {
             let read_off = |without: &[&str]| -> bool {
                 let Some(parts) =
-                    requires_parts(step, req, without, known, library, Spelt::ReadOut)
+                    requires_parts(step, req, without, known, library, Spelt::Written)
                 else {
                     return false;
                 };
@@ -150,7 +158,7 @@ pub fn check_from_lines(
                 parts
                     .claims
                     .iter()
-                    .all(|c| facts.iter().any(|f| known.alike(f, c)))
+                    .all(|c| facts.iter().any(|f| known.alike_in(f, c, &parts)))
             };
             // A fact the lines do not give is the line's defect: it claims
             // its lines supply what they do not. They give it where they say
@@ -179,12 +187,12 @@ pub fn check_from_lines(
                     continue;
                 }
                 let supplied =
-                    requires_parts(step, req, &[], known, library, Spelt::ReadOut).map(
+                    requires_parts(step, req, &[], known, library, Spelt::Written).map(
                         |parts| {
                             parts.claims.iter().all(|c| {
                                 from_lines_give(
                                     c,
-                                    &parts.facts,
+                                    &parts,
                                     step,
                                     known,
                                     library,
@@ -218,13 +226,13 @@ pub fn check_from_lines(
                         without,
                         known,
                         library,
-                        Spelt::ReadOut,
+                        Spelt::Written,
                     )
                     .is_some_and(|parts| {
                         parts.claims.iter().all(|c| {
                             from_lines_give(
                                 c,
-                                &parts.facts,
+                                &parts,
                                 step,
                                 known,
                                 library,
@@ -274,12 +282,13 @@ pub(super) type Member = fn(&Node, System, &crate::methods::membership::Facts) -
 /// the page's rule, for whether a line among them is needed.
 pub(super) fn from_lines_give(
     claim: &Node,
-    facts: &[Node],
+    parts: &Parts,
     step: &Step,
     known: &Known,
     library: &Library,
     member: Member,
 ) -> bool {
+    let facts = &parts.facts;
     let letters = super::super::library::introduced(known, step);
     if let (MEMBERSHIP, [term, set]) = (claim.notation(), claim.children.as_slice()) {
         if let Some(system) = (set.notation() == NUMBER_SYSTEMS)
@@ -314,8 +323,13 @@ pub(super) fn from_lines_give(
             (claim.notation(), claim.children.as_slice())
         {
             let put = Binding::from([(bound.text, letter.clone())]);
-            return (known.alike(inner, over) || citing::set_within(inner, over))
-                && known.alike(&substitute_apart(body, &put, known.ctx), said);
+            return (known.alike_in(inner, over, parts)
+                || citing::set_within(inner, over))
+                && known.alike_in(
+                    &substitute_apart(body, &put, known.ctx),
+                    said,
+                    parts,
+                );
         }
         // At a member: the claim is the body, or one part of it, there.
         let variables = BTreeSet::from([bound.text.to_string()]);
@@ -450,7 +464,7 @@ pub(super) fn fails_without(
     let Some(ways) = ways.get_or_init(|| ways_supplied(step, known, library)) else {
         return false;
     };
-    let left = known.read_out_parts(lighter, library);
+    let left = known.parts(lighter, library);
     // What the argument rests on, asked rather than assumed: the facts left
     // are among these, and the claim and the seed are these, so the claim's
     // route is the one the ways were found by.
@@ -476,10 +490,13 @@ pub(super) fn bound_below(step: &Step, i: usize, said: &Node, known: &Known) -> 
     if said.notation() != MEMBERSHIP || rules::implied(system).is_empty() {
         return false;
     }
+    let unfolds = known.unfolds_step(step);
     step.requires[i + 1..].iter().any(|o| {
-        known.whole(step, &o.fact).is_some_and(|f| {
+        known.whole_as_written(&o.fact).is_some_and(|f| {
             matches!(f.notation(), ORDER | EQUALITY)
-                && f.walk().iter().any(|n| known.alike(n, term))
+                && f.walk()
+                    .iter()
+                    .any(|n| known.alike_through(n, term, Some(&unfolds)).is_some())
         })
     })
 }
@@ -502,12 +519,15 @@ pub(super) fn needed_below(
         let Some((named, _)) = o.cited_item() else {
             return false;
         };
-        let Some(parts) = requires_parts(step, o, &[], known, library, Spelt::ReadOut)
+        let Some(parts) = requires_parts(step, o, &[], known, library, Spelt::Written)
         else {
             return false;
         };
         match asked(&step.just.item(&named), &parts, library) {
-            Built(asks) => asks.hypotheses.iter().any(|h| known.alike(h, said)),
+            Built(asks) => asks
+                .hypotheses
+                .iter()
+                .any(|h| known.alike_in(h, said, &parts)),
             Declined(_) => false,
         }
     })
@@ -552,7 +572,7 @@ pub fn check_surplus(
             || !unmet_codomains(
                 step,
                 &family_asks(step, known, library),
-                &known.read_out_parts(step, library).facts,
+                &known.parts(step, library).facts,
                 known,
             )
             .is_empty()
@@ -570,7 +590,7 @@ pub fn check_surplus(
         let Some(takes) = found(Search::Takes) else {
             return false;
         };
-        known.read_out_parts(step, library).claims.is_empty() || takes
+        known.parts(step, library).claims.is_empty() || takes
     };
     let holds = |step: &Step| holds_given(step, false);
 
@@ -595,7 +615,7 @@ pub fn check_surplus(
                 continue;
             }
             let ways: OnceCell<Option<Vec<Vec<Node>>>> = OnceCell::new();
-            let facts = known.read_out_parts(&as_step, library);
+            let facts = known.parts(&as_step, library);
             let mut named_refs: IndexSet<&String> = IndexSet::new();
             named_refs.extend(as_step.just.refs.iter());
             let asks = family_asks(&as_step, known, library);
@@ -656,7 +676,7 @@ pub fn check_surplus(
         // The ways the step supplies its item, searched once and only if a
         // line asks (`fails_without`).
         let ways: OnceCell<Option<Vec<Vec<Node>>>> = OnceCell::new();
-        let facts = known.read_out_parts(step, library);
+        let facts = known.parts(step, library);
         let lost_without = |lighter: &Step| {
             fails_without(step, lighter, &ways, &facts, known, library)
         };
