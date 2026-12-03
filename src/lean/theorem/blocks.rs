@@ -53,6 +53,12 @@ impl<'a> Proof<'a> {
             Route::Declined(d) => return Route::Declined(d),
         };
         let used = mem::take(&mut *self.said_used.borrow_mut());
+        // What the source rests on, before the obtained lines are in scope.
+        self.note_rested(
+            i,
+            None,
+            &super::super::doc::Proof::Term(source.term.clone()),
+        );
         let step = &self.thm.steps[i];
         self.introduce(step);
         let claimed = match self.claimed(step) {
