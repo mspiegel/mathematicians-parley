@@ -2334,7 +2334,8 @@ by R2 where it is proved (`discharged_by`); what it allows is the requires
 line's entry in the same record (`reason_allows`).
 
 - **R1 — a step rests only on what it names**: the lines it cites, its own
-  requires lines, the sorts in scope, and the memberships the page says once
+  requires lines, the sorts in scope (`RestsOn::sorts`, read from the
+  checker's record), and the memberships the page says once
   (`membership@`); a block also on its own steps, what it
   assumes, and what a `join` closing it names (requirement 8). *step 3 rests
   on 1, which it does not name.*

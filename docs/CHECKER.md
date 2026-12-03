@@ -572,8 +572,16 @@ out at that step.
   the lines a reason cites, the line it contradicts, its requires lines and
   those above, the defines it reads them with, and for a block its own
   steps, openers, assumptions, inner defines and what its joins and closing
-  contradiction cite (`ELABORATION.md`, the proof rules). Metamath checks
-  each proof against it, adding the sorts its kernel holds.
+  contradiction cite (`ELABORATION.md`, the proof rules). Beside each step
+  it lists what the step may rest on without naming it (`unnamed`): the
+  line letting a letter whose membership the page says once, the line
+  giving a function's type or a point, and a line in scope that a bound or
+  a finite set the record gives the step is said by, or a define read for
+  one (`LEAN.md`). It lists the theorem's sorts too (`sorts`): the lines
+  letting a set, a point, a polynomial, a function, a group or a graph.
+  Metamath checks each proof against the lines and the sorts, with its own
+  finer origins for memberships said once (R1, R2); Lean checks each step's
+  proof against all of it (`LEAN.md`, "What a step rests on").
 
 ## Facts about terms
 

@@ -794,6 +794,24 @@ side as it writes the claim. The comparison reads an integer's `toNat` of
 naturals cast up as that natural; inside a witness's `refine` the claim is
 the goal left open.
 
+## What a step rests on
+
+A step's Lean proof rests only on what the checker lets the step rest on
+(`rests_on`, `docs/CHECKER.md`), as its Metamath proof does
+(`ELABORATION.md`, R1 and R2). Once the writer has written the proof of a
+claim's sentence, of a requires line or of an obtain's source, it lists the
+lines in scope the proof names: a hypothesis by its name, `s1_3a` or `hH4`,
+or a sentence by its projection, `hA1.2`. Each must be a line the step or
+the requires line names, the step's own line, one of the theorem's sorts,
+or a line the record lists as rested on unnamed. A proof naming any other
+line is a defect, and the theorem is not built: *step 3's Lean proof rests
+on 1, which it does not name.*
+
+The check reads the names the proof writes. A hypothesis a tactic only
+works at, `h` of `rw [e] at h`, is used only once a term names it. A tactic
+that reads the whole context, `positivity` or `omega`, is not looked into,
+nor are a block's closing lines.
+
 ## How a block ends
 
 A block, a part of one, or the theorem ends on its last step. Where that step
