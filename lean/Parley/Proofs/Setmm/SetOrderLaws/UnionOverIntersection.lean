@@ -43,7 +43,7 @@ theorem union_over_intersection {α : Type*} [Nonempty α] (A : Set α) (B : Set
       exact ((Parley.Items.Stdlib.Sets.def_intersection (Y := A ∪ B) (Z := A ∪ C) (u := u))).mpr ⟨s1_2_3.1, s1_2_3.2⟩
     · skip
       -- 1.2.5. def:intersection, from C2
-      have s1_2_5 : u ∈ B ∧ u ∈ C := by exact ((Parley.Items.Stdlib.Sets.def_intersection (Y := B) (Z := C) (u := u))).mp hC2
+      have s1_2_5 : u ∈ B ∧ u ∈ C := ⟨by exact (((Parley.Items.Stdlib.Sets.def_intersection (Y := B) (Z := C) (u := u))).mp hC2).1, by exact (((Parley.Items.Stdlib.Sets.def_intersection (Y := B) (Z := C) (u := u))).mp hC2).2⟩
       -- 1.2.6. mun:in-union-right, from 1.2.5
       have s1_2_6 : u ∈ A ∪ B := by exact (Parley.Items.Stdlib.Sets.mun_in_union_right (Y := A) (Z := B) (u := u) s1_2_5.1)
       -- 1.2.7. mun:in-union-right, from 1.2.5
@@ -58,7 +58,7 @@ theorem union_over_intersection {α : Type*} [Nonempty α] (A : Set α) (B : Set
   have s3 : ∀ u ∈ (A ∪ B) ∩ (A ∪ C), u ∈ A ∪ B ∩ C := by
     intro u hK2
     -- 3.1. def:intersection, from K2
-    have s3_1 : u ∈ A ∪ B ∧ u ∈ A ∪ C := by exact ((Parley.Items.Stdlib.Sets.def_intersection (Y := A ∪ B) (Z := A ∪ C) (u := u))).mp hK2
+    have s3_1 : u ∈ A ∪ B ∧ u ∈ A ∪ C := ⟨by exact (((Parley.Items.Stdlib.Sets.def_intersection (Y := A ∪ B) (Z := A ∪ C) (u := u))).mp hK2).1, by exact (((Parley.Items.Stdlib.Sets.def_intersection (Y := A ∪ B) (Z := A ∪ C) (u := u))).mp hK2).2⟩
     -- 3.2. def:union, from 3.1
     have s3_2 : u ∈ A ∨ u ∈ B := by exact ((Parley.Items.Stdlib.Sets.def_union (Y := A) (Z := B) (u := u))).mp s3_1.1
     -- 3.3. def:union, from 3.1

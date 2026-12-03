@@ -49,7 +49,7 @@ theorem disjoint_within_difference {α : Type*} [Nonempty α] (A : Set α) (B : 
       -- 4.1. instantiate t := s in line 3, from K
       have s4_1 : s ∈ C \ B := by exact (s3 s hK)
       -- 4.2. def:difference u := s, Y := C, Z := B, from 4.1
-      have s4_2 : s ∈ C ∧ ¬ s ∈ B := by exact ((Parley.Items.Stdlib.Sets.def_difference (Y := C) (Z := B) (u := s))).mp s4_1
+      have s4_2 : s ∈ C ∧ ¬ s ∈ B := ⟨by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := C) (Z := B) (u := s))).mp s4_1).1, by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := C) (Z := B) (u := s))).mp s4_1).2⟩
       -- 4.3. restate 4.2
       exact s4_2.2
     -- 5. calculation

@@ -67,9 +67,9 @@ theorem limit_at_most (x : ℤ → ℝ) (A : ℝ) (B : ℝ) (hH4 : Filter.Tendst
     have s1_11 : abs (x (P + Q) - B) < r / 2 := by exact (s1_7b (P + Q) (add_pos (s1_6a) (s1_7a)) s1_9)
     -- 1.12. membership, from H1
     -- 1.13. mun:abs-difference-lt x := x(P + Q), c := A, δ := r/2, from 1.10, 1.12
-    have s1_13 : A - r / 2 < x (P + Q) ∧ x (P + Q) < A + r / 2 := by exact ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := x (P + Q)) (c := A) (δ := r / 2))).mp s1_10
+    have s1_13 : A - r / 2 < x (P + Q) ∧ x (P + Q) < A + r / 2 := ⟨by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := x (P + Q)) (c := A) (δ := r / 2))).mp s1_10).1, by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := x (P + Q)) (c := A) (δ := r / 2))).mp s1_10).2⟩
     -- 1.14. mun:abs-difference-lt x := x(P + Q), c := B, δ := r/2, from 1.11, 1.12
-    have s1_14 : B - r / 2 < x (P + Q) ∧ x (P + Q) < B + r / 2 := by exact ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := x (P + Q)) (c := B) (δ := r / 2))).mp s1_11
+    have s1_14 : B - r / 2 < x (P + Q) ∧ x (P + Q) < B + r / 2 := ⟨by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := x (P + Q)) (c := B) (δ := r / 2))).mp s1_11).1, by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := x (P + Q)) (c := B) (δ := r / 2))).mp s1_11).2⟩
     -- 1.15. inequalities, from 1.12, 1.13
     have s1_15 : A - r / 2 < x (P + Q) := by linarith only [s1_13.1]
     -- 1.16. inequalities, from 1.12, 1.14

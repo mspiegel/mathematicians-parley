@@ -129,7 +129,7 @@ theorem reciprocal_square_no_limit (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.u
     calc f (1 + 1 / (N : ℝ)) = 1 / ((1 + 1 / (N : ℝ)) ^ 2 - 2 * (1 + 1 / (N : ℝ)) + 1) := by exact (hH2 (1 + 1 / (N : ℝ)) s17)
       _ = (N : ℝ) ^ 2 := by have hz1 : (N : ℝ) ≠ 0 := (by positivity); have hz2 : (1 + 1 / (N : ℝ)) ^ 2 - (1 + 1 / (N : ℝ)) * 2 + 1 ≠ 0 := (by rw [show (1 + 1 / (N : ℝ)) ^ 2 - (1 + 1 / (N : ℝ)) * 2 + 1 = (1 + 1 / (N : ℝ)) ^ 2 - 2 * (1 + 1 / (N : ℝ)) + 1 by ring]; exact (by exact_mod_cast s27)); field
   -- 29. mun:abs-difference-lt x := f(1 + 1/N), c := L, δ := 1, from 23
-  have s29 : L - 1 < f (1 + 1 / (N : ℝ)) ∧ f (1 + 1 / (N : ℝ)) < L + 1 := by exact ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := f (1 + 1 / (N : ℝ))) (c := L) (δ := (1 : ℝ)))).mp s23
+  have s29 : L - 1 < f (1 + 1 / (N : ℝ)) ∧ f (1 + 1 / (N : ℝ)) < L + 1 := ⟨by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := f (1 + 1 / (N : ℝ))) (c := L) (δ := (1 : ℝ)))).mp s23).1, by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := f (1 + 1 / (N : ℝ))) (c := L) (δ := (1 : ℝ)))).mp s23).2⟩
   -- 30. substitute f(1 + 1/N) = N² (line 28) into line 29
   have s30 : (N : ℝ) ^ 2 < L + 1 := Eq.subst (motive := (fun t : ℝ => t < L + 1)) s28 s29.2
   -- 31. mun:multiply-le x := 1, y := N, c := N, from 9

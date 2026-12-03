@@ -61,7 +61,7 @@ theorem one_over_n_does_not_tend_to_one :
   -- 2.5. inequalities, from 2.3
   have s2_5 : N + 1 > 0 := by linarith only [s2_3a]
   -- 2.6. mun:abs-difference-lt x := 1/(N + 1), c := 1, δ := 1/2, from 2.4
-  have s2_6 : 1 - 1 / 2 < 1 / ((N : ℚ) + 1) ∧ 1 / ((N : ℚ) + 1) < 1 + 1 / 2 := by exact ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := 1 / ((N : ℚ) + 1)) (c := (1 : ℚ)) (δ := (1 / 2 : ℚ)))).mp s2_4
+  have s2_6 : 1 - 1 / 2 < 1 / ((N : ℚ) + 1) ∧ 1 / ((N : ℚ) + 1) < 1 + 1 / 2 := ⟨by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := 1 / ((N : ℚ) + 1)) (c := (1 : ℚ)) (δ := (1 / 2 : ℚ)))).mp s2_4).1, by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := 1 / ((N : ℚ) + 1)) (c := (1 : ℚ)) (δ := (1 / 2 : ℚ)))).mp s2_4).2⟩
   -- 2.7. inequalities, from 2.3
   have s2_7 : 2 ≤ N + 1 := by linarith only [s2_3a]
   -- 2.8. mun:reciprocal-order x := 2, y := N + 1, from 2.7

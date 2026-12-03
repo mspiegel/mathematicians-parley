@@ -28,6 +28,6 @@ theorem a_set_of_pairs {α β : Type*} [Nonempty α] [Nonempty β] (X : Set α) 
   -- 1. mun:in-subset, from H6, H7
   have s1 : (a, b) ∈ X ×ˢ Y := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := S) (Y := X ×ˢ Y) (u := (a, b)) hH6 hH7)
   -- 2. mun:pair-in-product, from 1
-  exact ((Parley.Items.Stdlib.Sets.mun_pair_in_product (X := X) (Y := Y) (a := a) (b := b))).mp s1
+  exact ⟨by exact (((Parley.Items.Stdlib.Sets.mun_pair_in_product (X := X) (Y := Y) (a := a) (b := b))).mp s1).1, by exact (((Parley.Items.Stdlib.Sets.mun_pair_in_product (X := X) (Y := Y) (a := a) (b := b))).mp s1).2⟩
 
 end Parley.Tests.Elaborator.ProductsOfTwoTypes.ASetOfPairs

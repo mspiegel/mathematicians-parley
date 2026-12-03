@@ -65,9 +65,9 @@ theorem quadratic_limit (f : ℝ → ℝ) (hH2 : ∀ x : ℝ, f x = 4 * x ^ 2 + 
       intro x
       intro hA2
       -- 1.4.1. mun:lt-min z := |x − 1|, x := 1, y := ε/12, from A2, D1
-      have s1_4_1 : abs (x - 1) < 1 ∧ abs (x - 1) < ε / 12 := by exact ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := abs (x - 1)) (x := (1 : ℝ)) (y := ε / 12))).mp hA2.2
+      have s1_4_1 : abs (x - 1) < 1 ∧ abs (x - 1) < ε / 12 := ⟨by exact (((Parley.Items.Stdlib.Numbers.mun_lt_min (z := abs (x - 1)) (x := (1 : ℝ)) (y := ε / 12))).mp hA2.2).1, by exact (((Parley.Items.Stdlib.Numbers.mun_lt_min (z := abs (x - 1)) (x := (1 : ℝ)) (y := ε / 12))).mp hA2.2).2⟩
       -- 1.4.2. mun:abs-difference-lt c := 1, δ := 1, from 1.4.1
-      have s1_4_2 : 1 - 1 < x ∧ x < 1 + 1 := by exact ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := x) (c := (1 : ℝ)) (δ := (1 : ℝ)))).mp s1_4_1.1
+      have s1_4_2 : 1 - 1 < x ∧ x < 1 + 1 := ⟨by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := x) (c := (1 : ℝ)) (δ := (1 : ℝ)))).mp s1_4_1.1).1, by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := x) (c := (1 : ℝ)) (δ := (1 : ℝ)))).mp s1_4_1.1).2⟩
       -- 1.4.3. inequalities
       have s1_4_3 : 4 * x > 0 := by linarith only [s1_4_2.1]
       -- 1.4.4. inequalities, from 1.4.3

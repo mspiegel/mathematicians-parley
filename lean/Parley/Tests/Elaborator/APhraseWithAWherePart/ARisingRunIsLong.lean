@@ -31,7 +31,7 @@ namespace Parley.Tests.Elaborator.APhraseWithAWherePart.ARisingRunIsLong
 theorem a_rising_run_is_long (N : ℤ) (hH1 : 0 < N) (r : ℤ) (hH2 : 0 < r) (a : ℤ → ℝ) (hH3 : Set.MapsTo a (Set.Icc (1 : ℤ) N : Set ℤ) (Set.univ : Set ℝ) ∧ Set.InjOn a (Set.Icc (1 : ℤ) N : Set ℤ)) (S : Set ℤ) (hH4 : S ⊆ (Set.Icc (1 : ℤ) N : Set ℤ)) (hH5 : r ≤ (S.ncard : ℤ) ∧ (∀ i ∈ S, ∀ j ∈ S, i < j → a i < a j)) :
     r ≤ (S.ncard : ℤ) := by
   -- 1. D2, from H5
-  have s1 : r ≤ (S.ncard : ℤ) ∧ (∀ i ∈ S, ∀ j ∈ S, i < j → a i < a j) := hH5
+  have s1 : r ≤ (S.ncard : ℤ) ∧ (∀ i ∈ S, ∀ j ∈ S, i < j → a i < a j) := ⟨hH5.1, hH5.2⟩
   -- 2. restate 1
   exact s1.1
 

@@ -34,12 +34,12 @@ theorem split_by_membership {α : Type*} [Nonempty α] (A : Set α) (B : Set α)
     rcases s1_1 with hC1 | hC2
     · skip
       -- 1.2.1. def:intersection, from C1
-      have s1_2_1 : u ∈ A ∧ u ∈ B := by exact ((Parley.Items.Stdlib.Sets.def_intersection (Y := A) (Z := B) (u := u))).mp hC1
+      have s1_2_1 : u ∈ A ∧ u ∈ B := ⟨by exact (((Parley.Items.Stdlib.Sets.def_intersection (Y := A) (Z := B) (u := u))).mp hC1).1, by exact (((Parley.Items.Stdlib.Sets.def_intersection (Y := A) (Z := B) (u := u))).mp hC1).2⟩
       -- 1.2.2. restate 1.2.1
       exact s1_2_1.1
     · skip
       -- 1.2.3. def:difference, from C2
-      have s1_2_3 : u ∈ A ∧ ¬ u ∈ B := by exact ((Parley.Items.Stdlib.Sets.def_difference (Y := A) (Z := B) (u := u))).mp hC2
+      have s1_2_3 : u ∈ A ∧ ¬ u ∈ B := ⟨by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := A) (Z := B) (u := u))).mp hC2).1, by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := A) (Z := B) (u := u))).mp hC2).2⟩
       -- 1.2.4. restate 1.2.3
       exact s1_2_3.1
   -- 2. def:subset, from 1

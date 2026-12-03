@@ -67,7 +67,7 @@ theorem product_congruent_termwise {α : Type*} [Nonempty α] (X : Set α) (hH2 
     · intro Y hK hIH
       intro a hK2
       -- 3.6. def:difference u := a, Y := X, Z := Y, from K2
-      have s3_6 : a ∈ X ∧ ¬ a ∈ Y := by exact ((Parley.Items.Stdlib.Sets.def_difference (Y := X) (Z := Y) (u := a))).mp hK2
+      have s3_6 : a ∈ X ∧ ¬ a ∈ Y := ⟨by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := X) (Z := Y) (u := a))).mp hK2).1, by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := X) (Z := Y) (u := a))).mp hK2).2⟩
       -- 3.7. mun:finite-part, from H2, K
       have s3_7 : Y.Finite := by exact (Parley.Items.Stdlib.Counting.mun_finite_part (X := X) (Y := Y) hH2 hK)
       -- 3.8. instantiate Z := Y in line 1, from K

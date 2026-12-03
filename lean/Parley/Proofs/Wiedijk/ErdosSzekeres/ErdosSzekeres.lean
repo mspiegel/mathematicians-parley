@@ -69,7 +69,7 @@ theorem erdos_szekeres (r : ℤ) (hH1 : 0 < r) (s : ℤ) (hH2 : 0 < s) (N : ℤ)
     -- 1.4.1. obtain T from S3
     obtain ⟨T, s1_4_1a, s1_4_1b⟩ := hS3
     -- 1.4.2. D1, from 1.4.1
-    have s1_4_2 : s ≤ (T.ncard : ℤ) ∧ (∀ i ∈ T, ∀ j ∈ T, i < j → b i < b j) := s1_4_1b
+    have s1_4_2 : s ≤ (T.ncard : ℤ) ∧ (∀ i ∈ T, ∀ j ∈ T, i < j → b i < b j) := ⟨s1_4_1b.1, s1_4_1b.2⟩
     -- 1.4.3. proof
     have s1_4_3 : ∀ i ∈ T, ∀ j ∈ T, i < j → a i > a j := by
       intro i hK1
@@ -157,9 +157,11 @@ theorem erdos_szekeres (r : ℤ) (hH1 : 0 < r) (s : ℤ) (hH2 : 0 < s) (N : ℤ)
       -- 1.10.4.3. contradiction
       intro hS5
       -- 1.10.4.3.1. mun:pair-parts-equal, from D4, K5, K6, S5
-      have s1_10_4_3_1 : L i = L j ∧ M i = M j := by
-        have hI : L i = L j ∧ M i = M j := by exact_mod_cast (((Parley.Items.Stdlib.Sets.mun_pair_parts_equal (a := (L i : ℂ)) (b := (M i : ℂ)) (c := (L j : ℂ)) (d := (M j : ℂ)))).mp (by (have h := hS5; simp only [hD4, Prod.mk.injEq] at h ⊢; exact_mod_cast h)))
-        exact hI
+      have s1_10_4_3_1 : L i = L j ∧ M i = M j := ⟨by
+        have hI : L i = L j := by exact_mod_cast ((((Parley.Items.Stdlib.Sets.mun_pair_parts_equal (a := (L i : ℂ)) (b := (M i : ℂ)) (c := (L j : ℂ)) (d := (M j : ℂ)))).mp (by (have h := hS5; simp only [hD4, Prod.mk.injEq] at h ⊢; exact_mod_cast h))).1)
+        exact hI, by
+        have hI : M i = M j := by exact_mod_cast ((((Parley.Items.Stdlib.Sets.mun_pair_parts_equal (a := (L i : ℂ)) (b := (M i : ℂ)) (c := (L j : ℂ)) (d := (M j : ℂ)))).mp (by (have h := hS5; simp only [hD4, Prod.mk.injEq] at h ⊢; exact_mod_cast h))).2)
+        exact hI⟩
       -- 1.10.4.3.2. restate 1.10.4.3.1
       have s1_10_4_3_2 : L i = L j := by exact s1_10_4_3_1.1
       exact s1_10_4_2 s1_10_4_3_2
@@ -182,9 +184,11 @@ theorem erdos_szekeres (r : ℤ) (hH1 : 0 < r) (s : ℤ) (hH2 : 0 < s) (N : ℤ)
       -- 1.10.4.10. contradiction
       intro hS6
       -- 1.10.4.10.1. mun:pair-parts-equal, from D4, K5, K6, S6
-      have s1_10_4_10_1 : L i = L j ∧ M i = M j := by
-        have hI : L i = L j ∧ M i = M j := by exact_mod_cast (((Parley.Items.Stdlib.Sets.mun_pair_parts_equal (a := (L i : ℂ)) (b := (M i : ℂ)) (c := (L j : ℂ)) (d := (M j : ℂ)))).mp (by (have h := hS6; simp only [hD4, Prod.mk.injEq] at h ⊢; exact_mod_cast h)))
-        exact hI
+      have s1_10_4_10_1 : L i = L j ∧ M i = M j := ⟨by
+        have hI : L i = L j := by exact_mod_cast ((((Parley.Items.Stdlib.Sets.mun_pair_parts_equal (a := (L i : ℂ)) (b := (M i : ℂ)) (c := (L j : ℂ)) (d := (M j : ℂ)))).mp (by (have h := hS6; simp only [hD4, Prod.mk.injEq] at h ⊢; exact_mod_cast h))).1)
+        exact hI, by
+        have hI : M i = M j := by exact_mod_cast ((((Parley.Items.Stdlib.Sets.mun_pair_parts_equal (a := (L i : ℂ)) (b := (M i : ℂ)) (c := (L j : ℂ)) (d := (M j : ℂ)))).mp (by (have h := hS6; simp only [hD4, Prod.mk.injEq] at h ⊢; exact_mod_cast h))).2)
+        exact hI⟩
       -- 1.10.4.10.2. restate 1.10.4.10.1
       have s1_10_4_10_2 : M i = M j := by exact s1_10_4_10_1.2
       exact s1_10_4_9 s1_10_4_10_2

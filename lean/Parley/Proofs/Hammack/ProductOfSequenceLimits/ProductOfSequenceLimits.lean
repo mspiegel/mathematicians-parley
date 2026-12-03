@@ -123,7 +123,7 @@ theorem product_of_sequence_limits (a : ℤ → ℝ) (b : ℤ → ℝ) (L : ℝ)
       -- 7.20.4. instantiate n := n in line 7.15, from 7.20.2
       have s7_20_4 : abs (b n - M) < ε / (2 * s) := by exact (s7_15b n hK2 s7_20_2)
       -- 7.20.5. mun:lt-min z := |a(n) − L|, x := 1, y := ε/(2·t), from D3, 7.20.3
-      have s7_20_5 : abs (a n - L) < 1 ∧ abs (a n - L) < ε / (2 * t) := by exact ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := abs (a n - L)) (x := (1 : ℝ)) (y := ε / (2 * t)))).mp s7_20_3
+      have s7_20_5 : abs (a n - L) < 1 ∧ abs (a n - L) < ε / (2 * t) := ⟨by exact (((Parley.Items.Stdlib.Numbers.mun_lt_min (z := abs (a n - L)) (x := (1 : ℝ)) (y := ε / (2 * t)))).mp s7_20_3).1, by exact (((Parley.Items.Stdlib.Numbers.mun_lt_min (z := abs (a n - L)) (x := (1 : ℝ)) (y := ε / (2 * t)))).mp s7_20_3).2⟩
       -- 7.20.6. algebra
       have s7_20_6 : a n - L + L = a n := by ring1
       -- 7.20.7. calculation

@@ -50,7 +50,7 @@ namespace Parley.Proofs.Wiedijk.Liouville.NearARoot
 theorem near_a_root (f : ℝ → ℝ) (hH2 : ContinuousOn f (Set.univ : Set ℝ)) (hH3 : ∀ x ∈ (Set.univ : Set ℝ), (Set.univ : Set ℝ) ∈ nhds x ∧ DifferentiableAt ℝ f x) (α : ℝ) (hH5 : f α = 0) (K : ℝ) (hH7 : K > 0) (hH8 : ∀ t ∈ (Set.Icc (α - 1) (α + 1) : Set ℝ), abs ((deriv f) t) ≤ K) (x : ℝ) (hH10 : abs (α - x) ≤ 1) :
     abs (f x) ≤ K * abs (α - x) := by
   -- 1. mun:abs-difference-le x := α, c := x, δ := 1, from H10
-  have s1 : x - 1 ≤ α ∧ α ≤ x + 1 := by exact ((Parley.Items.Stdlib.Numbers.mun_abs_difference_le (x := α) (c := x) (δ := (1 : ℝ)))).mp hH10
+  have s1 : x - 1 ≤ α ∧ α ≤ x + 1 := ⟨by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_le (x := α) (c := x) (δ := (1 : ℝ)))).mp hH10).1, by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_le (x := α) (c := x) (δ := (1 : ℝ)))).mp hH10).2⟩
   -- 2. inequalities, from 1
   have s2 : α - 1 ≤ x := by linarith only [s1.2]
   -- 3. inequalities, from 1
@@ -59,7 +59,7 @@ theorem near_a_root (f : ℝ → ℝ) (hH2 : ContinuousOn f (Set.univ : Set ℝ)
   have s4 : ∀ t ∈ (Set.Icc x α : Set ℝ), abs ((deriv f) t) ≤ K := by
     intro t hK1
     -- 4.1. def:interval a := x, b := α, x := t, from K1
-    have s4_1 : (True ∧ x ≤ t) ∧ t ≤ α := by exact ((Parley.Items.Stdlib.Calculus.def_interval (x := t) (a := x) (b := α))).mp hK1
+    have s4_1 : (True ∧ x ≤ t) ∧ t ≤ α := ⟨⟨by trivial, by exact (((Parley.Items.Stdlib.Calculus.def_interval (x := t) (a := x) (b := α))).mp hK1).1.2⟩, by exact (((Parley.Items.Stdlib.Calculus.def_interval (x := t) (a := x) (b := α))).mp hK1).2⟩
     -- 4.2. transitivity, from 2, 4.1
     have s4_2 : α - 1 ≤ t := by exact le_trans s2 s4_1.1.2
     -- 4.3. inequalities, from 4.1
@@ -74,7 +74,7 @@ theorem near_a_root (f : ℝ → ℝ) (hH2 : ContinuousOn f (Set.univ : Set ℝ)
   have s5 : ∀ t ∈ (Set.Icc α x : Set ℝ), abs ((deriv f) t) ≤ K := by
     intro t hK2
     -- 5.1. def:interval a := α, b := x, x := t, from K2
-    have s5_1 : (True ∧ α ≤ t) ∧ t ≤ x := by exact ((Parley.Items.Stdlib.Calculus.def_interval (x := t) (a := α) (b := x))).mp hK2
+    have s5_1 : (True ∧ α ≤ t) ∧ t ≤ x := ⟨⟨by trivial, by exact (((Parley.Items.Stdlib.Calculus.def_interval (x := t) (a := α) (b := x))).mp hK2).1.2⟩, by exact (((Parley.Items.Stdlib.Calculus.def_interval (x := t) (a := α) (b := x))).mp hK2).2⟩
     -- 5.2. inequalities, from 5.1
     have s5_2 : α - 1 ≤ t := by linarith only [s5_1.1.2]
     -- 5.3. transitivity, from 5.1, 3

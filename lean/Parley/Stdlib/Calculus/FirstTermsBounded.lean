@@ -49,7 +49,7 @@ theorem first_terms_bounded (x : ℤ → ℝ) :
       intro m hK1
       have hK1_bounds := Finset.mem_Icc.mp hK1
       -- 1.2.1. def:range n := 1, k := m, from K1
-      have s1_2_1 : 0 < m ∧ m ≤ 1 := by exact ((Parley.Items.Stdlib.Sums.def_range (k := m) (n := (1 : ℤ)))).mp hK1
+      have s1_2_1 : 0 < m ∧ m ≤ 1 := ⟨by exact (((Parley.Items.Stdlib.Sums.def_range (k := m) (n := (1 : ℤ)))).mp hK1).1, by exact (((Parley.Items.Stdlib.Sums.def_range (k := m) (n := (1 : ℤ)))).mp hK1).2⟩
       -- 1.2.2. inequalities, from 1.2.1
       have s1_2_2 : m ≤ 1 := by linarith only [s1_2_1.2]
       -- 1.2.3. inequalities, from K1
@@ -80,7 +80,7 @@ theorem first_terms_bounded (x : ℤ → ℝ) :
       intro m hK2
       have hK2_bounds := Finset.mem_Icc.mp hK2
       -- 1.8.1. def:range n := K + 1, k := m, from K2
-      have s1_8_1 : 0 < m ∧ m ≤ K + 1 := by exact ((Parley.Items.Stdlib.Sums.def_range (k := m) (n := K + 1))).mp hK2
+      have s1_8_1 : 0 < m ∧ m ≤ K + 1 := ⟨by exact (((Parley.Items.Stdlib.Sums.def_range (k := m) (n := K + 1))).mp hK2).1, by exact (((Parley.Items.Stdlib.Sums.def_range (k := m) (n := K + 1))).mp hK2).2⟩
       -- 1.8.2. mun:le-cases x := m, y := K + 1, from 1.8.1
       have s1_8_2 : m < K + 1 ∨ m = K + 1 := by exact ((Parley.Items.Stdlib.Numbers.mun_le_cases (x := m) (y := K + 1))).mp s1_8_1.2
       -- 1.8.3. mun:abs-real x := x(m), from H1

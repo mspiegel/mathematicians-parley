@@ -85,7 +85,9 @@ theorem lhopital (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a b : Set �
       -- 10.3.2. transitivity, from 10.3.1, A2
       have s10_3_2 : abs (ξ - c) < δ := by exact lt_trans s10_3_1b.1 hA2.2
       -- 10.3.3. mun:remove-member, from 10.3.1
-      have s10_3_3 : ξ ∈ (Set.Ioo a b : Set ℝ) ∧ ξ ≠ c := by exact ((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.Ioo a b : Set ℝ)) (a := c) (u := ξ))).mp s10_3_1a
+      have s10_3_3 : ξ ∈ (Set.Ioo a b : Set ℝ) ∧ ξ ≠ c := ⟨by exact (((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.Ioo a b : Set ℝ)) (a := c) (u := ξ))).mp s10_3_1a).1, by
+        have hI : ξ ≠ c := by exact ((((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.Ioo a b : Set ℝ)) (a := c) (u := ξ))).mp s10_3_1a).2)
+        exact hI⟩
       -- 10.3.4. instantiate x := ξ in line 10.2, from 10.3.1, 10.3.2, 10.3.3
       have s10_3_4 : abs (q ξ - L) < ε := by exact (s10_2b ξ s10_3_1a ⟨s10_3_3.2, s10_3_2⟩)
       -- 10.3.5. D1, from 10.3.1

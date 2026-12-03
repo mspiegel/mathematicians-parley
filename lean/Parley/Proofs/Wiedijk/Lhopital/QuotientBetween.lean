@@ -71,14 +71,18 @@ theorem quotient_between (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a b
   have s8 : ∀ t ∈ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ), F t = f t := by
     intro t hK1
     -- 8.1. mun:remove-member, from K1
-    have s8_1 : t ∈ (Set.Ioo a b : Set ℝ) ∧ t ≠ c := by exact ((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.Ioo a b : Set ℝ)) (a := c) (u := t))).mp hK1
+    have s8_1 : t ∈ (Set.Ioo a b : Set ℝ) ∧ t ≠ c := ⟨by exact (((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.Ioo a b : Set ℝ)) (a := c) (u := t))).mp hK1).1, by
+      have hI : t ≠ c := by exact ((((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.Ioo a b : Set ℝ)) (a := c) (u := t))).mp hK1).2)
+      exact hI⟩
     -- 8.2. D1, from 8.1
     simp (disch := omega) only [hD1, ite_eq_right s8_1.2]
   -- 9. proof
   have s9 : ∀ t ∈ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ), G t = g t := by
     intro t hK2
     -- 9.1. mun:remove-member, from K2
-    have s9_1 : t ∈ (Set.Ioo a b : Set ℝ) ∧ t ≠ c := by exact ((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.Ioo a b : Set ℝ)) (a := c) (u := t))).mp hK2
+    have s9_1 : t ∈ (Set.Ioo a b : Set ℝ) ∧ t ≠ c := ⟨by exact (((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.Ioo a b : Set ℝ)) (a := c) (u := t))).mp hK2).1, by
+      have hI : t ≠ c := by exact ((((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.Ioo a b : Set ℝ)) (a := c) (u := t))).mp hK2).2)
+      exact hI⟩
     -- 9.2. D2, from 9.1
     simp (disch := omega) only [hD2, ite_eq_right s9_1.2]
   -- 10. proof
@@ -126,7 +130,9 @@ theorem quotient_between (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a b
     -- 21.2. substitute G′(t) = g′(t) (line 21.1) into H10
     exact Eq.subst (motive := (fun u : ℝ => u ≠ 0)) s21_1.symm (hH10 t hK5)
   -- 22. mun:remove-member, from H11
-  have s22 : x ∈ (Set.Ioo a b : Set ℝ) ∧ x ≠ c := by exact ((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.Ioo a b : Set ℝ)) (a := c) (u := x))).mp hH11
+  have s22 : x ∈ (Set.Ioo a b : Set ℝ) ∧ x ≠ c := ⟨by exact (((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.Ioo a b : Set ℝ)) (a := c) (u := x))).mp hH11).1, by
+    have hI : x ≠ c := by exact ((((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.Ioo a b : Set ℝ)) (a := c) (u := x))).mp hH11).2)
+    exact hI⟩
   -- 23. thm:quotient-two-points u := c, v := x, from H3, 11, 13, 14, 15, 17, 19, 21, 22
   have s23a : G c ≠ G x := by exact (Parley.Proofs.Wiedijk.Lhopital.QuotientTwoPoints.quotient_two_points (a := a) (b := b) (u := c) hH3 (v := x) s22.1 s22.2 (F := F) (Set.mapsTo_univ _ _) (G := G) (Set.mapsTo_univ _ _) s14 s15 s17 s19 s21).1
   have s23b : ∃ ξ ∈ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ), abs (ξ - c) < abs (x - c) ∧ (F x - F c) / (G x - G c) = (deriv F) ξ / (deriv G) ξ := by exact (Parley.Proofs.Wiedijk.Lhopital.QuotientTwoPoints.quotient_two_points (a := a) (b := b) (u := c) hH3 (v := x) s22.1 s22.2 (F := F) (Set.mapsTo_univ _ _) (G := G) (Set.mapsTo_univ _ _) s14 s15 s17 s19 s21).2

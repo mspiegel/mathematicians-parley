@@ -25,7 +25,7 @@ theorem a_common_divisor_divides_the_first (a : ℤ) (b : ℤ) (d : ℤ) (hH4 : 
   -- 1. restate H4
   have s1 : (True ∧ d ∣ a) ∧ d ∣ b := by exact hH4.1
   -- 2. D1, from 1
-  have s2 : (True ∧ d ∣ a) ∧ d ∣ b := s1
+  have s2 : (True ∧ d ∣ a) ∧ d ∣ b := ⟨⟨by trivial, s1.1.2⟩, s1.2⟩
   -- 3. restate 2
   exact s2.1.2
 

@@ -1381,7 +1381,7 @@ impl<'a> Proof<'a> {
                         Some(line) => {
                             let printed =
                                 super::super::tactics::bracket(line.chosen(*n));
-                            self.said_used.borrow_mut().push(SaidUsed {
+                            self.note_said_used(SaidUsed {
                                 line,
                                 term: self.writer.grammar.print(value),
                             });
@@ -2588,14 +2588,24 @@ impl<'a> Proof<'a> {
         })
     }
 
-    /// The sentences of the claim of the step justified at `line`, as the
-    /// checker read them; none of a reason that is no step's.
+    /// The sentences of the claim of the step or requires line justified at
+    /// `line`, as the checker read them; none of a reason that is neither's.
     pub(super) fn claim_trees(&self, line: usize) -> Vec<Node> {
-        self.thm
+        let steps = self
+            .thm
             .steps
             .iter()
             .filter(|s| s.just.line == line)
-            .flat_map(|s| s.claim.sentences())
+            .flat_map(|s| s.claim.sentences());
+        let requires = self
+            .thm
+            .steps
+            .iter()
+            .flat_map(|s| &s.requires)
+            .filter(|r| r.by.as_ref().is_ok_and(|just| just.line == line))
+            .flat_map(|r| r.fact.sentences());
+        steps
+            .chain(requires)
             .filter_map(|s| self.rec.page.get(&s).cloned())
             .collect()
     }
@@ -2673,7 +2683,7 @@ impl<'a> Proof<'a> {
             let prove = |whole: &Node| self.conclusion(reason, 0, whole);
             return self.sentence_of_whole(sentences, k, prove);
         }
-        let apart = counts.iter().any(|n| *n > 1) && sentences.len() > 1;
+        let apart = counts.iter().any(|n| *n > 1);
         if !apart || counts.iter().sum::<usize>() != concluded {
             return self.conclusion(reason, k, node);
         }
@@ -3606,6 +3616,20 @@ impl<'a> Proof<'a> {
             term,
             known: Some(Tactic::Seq(vec![have, Tactic::Fact(spec)])),
         })
+    }
+
+    /// Keeps that the step's proof names the number `used.line` gives for
+    /// its term (`said_used`): once, however many parts of the claim name
+    /// it, since the step's proof says what the number's line says of it
+    /// once before its parts.
+    pub(super) fn note_said_used(&self, used: SaidUsed) {
+        let mut all = self.said_used.borrow_mut();
+        let named = all
+            .iter()
+            .any(|u| u.term == used.term && u.line.proof == used.line.proof);
+        if !named {
+            all.push(used);
+        }
     }
 
     /// A line the step names saying a term is an integer, `(N − 1)/2 ∈ ℤ`,

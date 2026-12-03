@@ -31,7 +31,7 @@ namespace Parley.Tests.Elaborator.APhraseOfThreeSlots.ARootHasANaturalPower
 theorem a_root_has_a_natural_power (x : ℝ) (m : ℤ) (hH3 : 0 < m ∧ x ^ m = 1) :
     0 < m := by
   -- 1. D1 z := x, n := m, w := 1, from H3
-  have s1 : 0 < m ∧ x ^ m = 1 := hH3
+  have s1 : 0 < m ∧ x ^ m = 1 := ⟨hH3.1, hH3.2⟩
   -- 2. restate 1
   exact s1.1
 

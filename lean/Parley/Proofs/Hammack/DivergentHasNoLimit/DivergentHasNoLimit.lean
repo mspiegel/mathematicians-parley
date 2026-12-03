@@ -65,7 +65,7 @@ theorem divergent_has_no_limit (a : ℤ → ℝ) (hH2 : ∀ M : ℝ, ∃ N : ℤ
   -- 12. instantiate n := P + Q in line 6, from 10
   have s12 : a (P + Q) > L + 1 := by exact (s6b (P + Q) (add_pos (s4a) (s6a)) s10)
   -- 13. mun:abs-difference-lt x := a(P + Q), c := L, δ := 1, from 11
-  have s13 : L - 1 < a (P + Q) ∧ a (P + Q) < L + 1 := by exact ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := a (P + Q)) (c := L) (δ := (1 : ℝ)))).mp s11
+  have s13 : L - 1 < a (P + Q) ∧ a (P + Q) < L + 1 := ⟨by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := a (P + Q)) (c := L) (δ := (1 : ℝ)))).mp s11).1, by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := a (P + Q)) (c := L) (δ := (1 : ℝ)))).mp s11).2⟩
   -- 14. inequalities
   have s14 : a (P + Q) ≤ L + 1 := by linarith only [s13.2]
   -- 15. inequalities, from 14

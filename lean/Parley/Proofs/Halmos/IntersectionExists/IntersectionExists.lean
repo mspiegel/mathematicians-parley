@@ -29,14 +29,16 @@ theorem intersection_exists {α : Type*} [Nonempty α] [LeanBridges.ZF.Sets α] 
   have s1 : ∀ x ∈ {t ∈ A | t ∈ B}, x ∈ A ∩ B := by
     intro x hK1
     -- 1.1. def:set-builder X := A, from K1
-    have s1_1 : x ∈ A ∧ x ∈ B := by exact ((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun t : α => t ∈ B)) (X := A) (u := x))).mp hK1
+    have s1_1 : x ∈ A ∧ x ∈ B := ⟨by exact (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun t : α => t ∈ B)) (X := A) (u := x))).mp hK1).1, by
+      have hI : x ∈ B := by exact ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun t : α => t ∈ B)) (X := A) (u := x))).mp hK1).2)
+      exact hI⟩
     -- 1.2. def:intersection Y := A, Z := B, from 1.1
     exact ((Parley.Items.Stdlib.Sets.def_intersection (Y := A) (Z := B) (u := x))).mpr ⟨s1_1.1, s1_1.2⟩
   -- 2. proof
   have s2 : ∀ x ∈ A ∩ B, x ∈ {t ∈ A | t ∈ B} := by
     intro x hK2
     -- 2.1. def:intersection Y := A, Z := B, from K2
-    have s2_1 : x ∈ A ∧ x ∈ B := by exact ((Parley.Items.Stdlib.Sets.def_intersection (Y := A) (Z := B) (u := x))).mp hK2
+    have s2_1 : x ∈ A ∧ x ∈ B := ⟨by exact (((Parley.Items.Stdlib.Sets.def_intersection (Y := A) (Z := B) (u := x))).mp hK2).1, by exact (((Parley.Items.Stdlib.Sets.def_intersection (Y := A) (Z := B) (u := x))).mp hK2).2⟩
     -- 2.2. def:set-builder X := A, from 2.1
     exact ((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun t : α => t ∈ B)) (X := A) (u := x))).mpr ⟨s2_1.1, s2_1.2⟩
   -- 3. axi:separation X := A, from H2

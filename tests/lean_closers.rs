@@ -146,9 +146,9 @@ const SITES: &[Site] = &[
     Site {
         file: "lean/Parley/Tests/Stdlib/Sums/Range.lean",
         step: "1",
-        holds: "exact ⟨⟨_, (h).1, rfl⟩, by exact_mod_cast (h).2⟩",
+        holds: "(Classical.choose_spec hH3).2).1, rfl⟩, by exact_mod_cast",
         list: false,
-        why: "an \"and\" met as written, part by part: a membership of ℕ Lean writes as an integer of a real beside the item's 0 < c, and an order cast up",
+        why: "an \"and\" met as written, each part by its own conclusion: a membership of ℕ Lean writes as an integer of a real beside the item's 0 < c, and an order cast up",
     },
     Site {
         file: "lean/Parley/Proofs/Wiedijk/Harmonic/HarmonicBlock.lean",

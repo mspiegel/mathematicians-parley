@@ -1470,7 +1470,7 @@ impl<'a> Proof<'a> {
                 Route::Declined(d) => match self.integer_line(&value, ty) {
                     Some(line) => {
                         let printed = super::super::tactics::bracket(line.chosen(ty));
-                        self.said_used.borrow_mut().push(SaidUsed {
+                        self.note_said_used(SaidUsed {
                             line,
                             term: self.writer.grammar.print(&value),
                         });

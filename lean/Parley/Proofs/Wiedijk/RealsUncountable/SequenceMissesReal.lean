@@ -49,7 +49,7 @@ theorem sequence_misses_real (f : ℤ → ℝ) :
     intro n hK2
     -- 2.1. membership, from D2, 1
     -- 2.2. thm:digit-range t := D(f(n), n), from 1
-    have s2_2 : 0 ≤ (⌊10 ^ n.toNat * f n⌋ % (10 : ℤ) + 1) % (10 : ℤ) ∧ (⌊10 ^ n.toNat * f n⌋ % (10 : ℤ) + 1) % (10 : ℤ) ≤ 9 := by exact (Parley.Proofs.Wiedijk.RealsUncountable.DigitRange.digit_range (t := ⌊10 ^ n.toNat * f n⌋ % (10 : ℤ)))
+    have s2_2 : 0 ≤ (⌊10 ^ n.toNat * f n⌋ % (10 : ℤ) + 1) % (10 : ℤ) ∧ (⌊10 ^ n.toNat * f n⌋ % (10 : ℤ) + 1) % (10 : ℤ) ≤ 9 := ⟨((Parley.Proofs.Wiedijk.RealsUncountable.DigitRange.digit_range (t := ⌊10 ^ n.toNat * f n⌋ % (10 : ℤ)))).1, ((Parley.Proofs.Wiedijk.RealsUncountable.DigitRange.digit_range (t := ⌊10 ^ n.toNat * f n⌋ % (10 : ℤ)))).2⟩
     -- 2.3. thm:digit-step t := D(f(n), n), from 1
     have s2_3 : (⌊10 ^ n.toNat * f n⌋ % (10 : ℤ) + 1) % (10 : ℤ) ≠ ⌊10 ^ n.toNat * f n⌋ % (10 : ℤ) := by exact (Parley.Proofs.Wiedijk.RealsUncountable.DigitStep.digit_step (t := ⌊10 ^ n.toNat * f n⌋ % (10 : ℤ)))
     -- 2.4. thm:digit-step-twice t := D(f(n), n), from 1

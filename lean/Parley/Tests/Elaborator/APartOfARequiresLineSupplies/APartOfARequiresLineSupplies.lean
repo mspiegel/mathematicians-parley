@@ -52,9 +52,11 @@ theorem a_part_of_a_requires_line_supplies (A : ℤ) (hH1 : 0 ≤ A) (B : ℤ) (
   · skip
     intro hC2
     -- 3.3. mun:less-scaled x := A/B, y := 1, c := B, from H2
-    have r35_1 : 0 ≤ (A : ℝ) / (B : ℝ) ∧ (A : ℝ) / (B : ℝ) < 1 := by
-      have hI : 0 ≤ (A : ℝ) / (B : ℝ) ∧ (A : ℝ) / (B : ℝ) < 0 + 1 := by (have h := (((Parley.Items.Stdlib.Numbers.mun_floor_between (x := (A : ℝ) / (B : ℝ)) (k := (0 : ℤ)))).mp hC2); push_cast at h ⊢; exact h)
-      simpa only [zero_add] using hI
+    have r35_1 : 0 ≤ (A : ℝ) / (B : ℝ) ∧ (A : ℝ) / (B : ℝ) < 1 := ⟨by
+      have hI : 0 ≤ (A : ℝ) / (B : ℝ) := by (have h := ((((Parley.Items.Stdlib.Numbers.mun_floor_between (x := (A : ℝ) / (B : ℝ)) (k := (0 : ℤ)))).mp hC2).1); push_cast at h ⊢; exact h)
+      exact hI, by
+      have hI : (A : ℝ) / (B : ℝ) < 0 + 1 := by (have h := ((((Parley.Items.Stdlib.Numbers.mun_floor_between (x := (A : ℝ) / (B : ℝ)) (k := (0 : ℤ)))).mp hC2).2); push_cast at h ⊢; exact h)
+      simpa only [zero_add] using hI⟩
     have s3_3 : (B : ℝ) * ((A : ℝ) / (B : ℝ)) < (B : ℝ) := by simpa only [mul_one] using ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := (A : ℝ) / (B : ℝ)) (y := (1 : ℝ)) (c := (B : ℝ)) (by exact_mod_cast gt_iff_lt.mp hH2))).mp r35_1.2
     -- 3.4. transitivity, from 1, 3.3
     exact_mod_cast Eq.trans_lt s1.symm s3_3

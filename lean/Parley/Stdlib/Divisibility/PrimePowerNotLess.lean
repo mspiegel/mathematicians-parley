@@ -44,7 +44,7 @@ namespace Parley.Stdlib.Divisibility.PrimePowerNotLess
 theorem prime_power_not_less (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) (a : ℤ) (hH3 : 0 ≤ a) (a' : ℤ) (hH4 : 0 ≤ a') (m : ℤ) (m' : ℤ) (hH7 : (Int.gcd m p : ℤ) = 1) (hH8 : p ^ a.toNat * m = p ^ a'.toNat * m') :
     ¬ a < a' := by
   -- 1. def:prime, from H2
-  have s1 : p > 1 ∧ (∀ d : ℤ, 0 < d → d ∣ p → d = 1 ∨ d = p) := by exact ((Parley.Items.Stdlib.Divisibility.def_prime (p := p) hH1)).mp hH2
+  have s1 : p > 1 ∧ (∀ d : ℤ, 0 < d → d ∣ p → d = 1 ∨ d = p) := ⟨by exact (((Parley.Items.Stdlib.Divisibility.def_prime (p := p) hH1)).mp hH2).1, by exact (((Parley.Items.Stdlib.Divisibility.def_prime (p := p) hH1)).mp hH2).2⟩
   -- 2. restate 1
   have s2 : p > 1 := by exact s1.1
   -- 3. contradiction

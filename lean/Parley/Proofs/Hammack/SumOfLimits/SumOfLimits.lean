@@ -77,9 +77,9 @@ theorem sum_of_limits (a : ℤ → ℝ) (b : ℤ → ℝ) (L : ℝ) (M : ℝ) (h
       -- 1.12.4. instantiate n := n in line 1.7, from 1.12.2
       have s1_12_4 : abs (b n - M) < ε / 2 := by exact (s1_7b n hK2 s1_12_2)
       -- 1.12.5. mun:abs-difference-lt x := a(n), c := L, δ := ε/2, from 1.12.3
-      have s1_12_5 : L - ε / 2 < a n ∧ a n < L + ε / 2 := by exact ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := a n) (c := L) (δ := ε / 2))).mp s1_12_3
+      have s1_12_5 : L - ε / 2 < a n ∧ a n < L + ε / 2 := ⟨by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := a n) (c := L) (δ := ε / 2))).mp s1_12_3).1, by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := a n) (c := L) (δ := ε / 2))).mp s1_12_3).2⟩
       -- 1.12.6. mun:abs-difference-lt x := b(n), c := M, δ := ε/2, from 1.12.4
-      have s1_12_6 : M - ε / 2 < b n ∧ b n < M + ε / 2 := by exact ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := b n) (c := M) (δ := ε / 2))).mp s1_12_4
+      have s1_12_6 : M - ε / 2 < b n ∧ b n < M + ε / 2 := ⟨by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := b n) (c := M) (δ := ε / 2))).mp s1_12_4).1, by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := b n) (c := M) (δ := ε / 2))).mp s1_12_4).2⟩
       -- 1.12.7. inequalities, from 1.12.5, 1.12.6
       have s1_12_7 : L + M - ε < a n + b n := by linarith only [s1_12_5.1, s1_12_6.1]
       -- 1.12.8. inequalities, from 1.12.5, 1.12.6

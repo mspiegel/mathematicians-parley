@@ -28,7 +28,7 @@ theorem intersection_with_difference {α : Type*} [Nonempty α] (A : Set α) (B 
   have s1 : ∀ u ∈ A ∩ (A \ B), u ∈ A \ B := by
     intro u hK1
     -- 1.1. def:intersection, from K1
-    have s1_1 : u ∈ A ∧ u ∈ A \ B := by exact ((Parley.Items.Stdlib.Sets.def_intersection (Y := A) (Z := A \ B) (u := u))).mp hK1
+    have s1_1 : u ∈ A ∧ u ∈ A \ B := ⟨by exact (((Parley.Items.Stdlib.Sets.def_intersection (Y := A) (Z := A \ B) (u := u))).mp hK1).1, by exact (((Parley.Items.Stdlib.Sets.def_intersection (Y := A) (Z := A \ B) (u := u))).mp hK1).2⟩
     -- 1.2. restate 1.1
     exact s1_1.2
   -- 2. def:subset, from 1
@@ -37,7 +37,7 @@ theorem intersection_with_difference {α : Type*} [Nonempty α] (A : Set α) (B 
   have s3 : ∀ u ∈ A \ B, u ∈ A ∩ (A \ B) := by
     intro u hK2
     -- 3.1. def:difference, from K2
-    have s3_1 : u ∈ A ∧ ¬ u ∈ B := by exact ((Parley.Items.Stdlib.Sets.def_difference (Y := A) (Z := B) (u := u))).mp hK2
+    have s3_1 : u ∈ A ∧ ¬ u ∈ B := ⟨by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := A) (Z := B) (u := u))).mp hK2).1, by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := A) (Z := B) (u := u))).mp hK2).2⟩
     -- 3.2. join K2, 3.1
     have s3_2 : u ∈ A ∧ u ∈ A \ B := ⟨s3_1.1, hK2⟩
     -- 3.3. def:intersection, from 3.2

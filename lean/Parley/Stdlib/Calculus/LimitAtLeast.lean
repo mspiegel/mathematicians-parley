@@ -61,7 +61,7 @@ theorem limit_at_least (x : ℤ → ℝ) (L : ℝ) (hH3 : Filter.Tendsto (fun n 
   have s9 : B ≤ x (M + N) := by exact (hH6 (M + N) (add_pos (s5a) (hH5)) s7)
   -- 10. membership, from H1
   -- 11. mun:abs-difference-lt x := x(M + N), c := L, δ := B − L, from 8, 10
-  have s11 : L - (B - L) < x (M + N) ∧ x (M + N) < L + (B - L) := by exact ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := x (M + N)) (c := L) (δ := B - L))).mp s8
+  have s11 : L - (B - L) < x (M + N) ∧ x (M + N) < L + (B - L) := ⟨by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := x (M + N)) (c := L) (δ := B - L))).mp s8).1, by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := x (M + N)) (c := L) (δ := B - L))).mp s8).2⟩
   -- 12. inequalities, from 10, 11
   have s12 : x (M + N) < L + (B - L) := by linarith only [s11.2]
   -- 13. substitute
