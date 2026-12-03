@@ -1264,8 +1264,9 @@ pub(super) fn inspection_case(
 pub fn held_by_lines(
     thm: &Theorem,
     known: &Known,
-    targets: &Targets,
+    library: &Library,
 ) -> IndexMap<usize, Vec<super::super::record::HeldByLines>> {
+    let held_at = |at: &ClosureClaim| held_at_with(at, &[], known, library);
     let mut out = IndexMap::new();
     for step in &thm.steps {
         let at = ClosureClaim::step(step);
@@ -1278,11 +1279,11 @@ pub fn held_by_lines(
                 .collect(),
             _ => Vec::new(),
         };
-        out.insert(step.just.line, held_at_with(&at, &rows, known, targets));
+        out.insert(step.just.line, held_at_with(&at, &rows, known, library));
         for req in &step.requires {
             if let Ok(by) = &req.by {
                 let at = ClosureClaim::requires(step, req);
-                out.insert(by.line, held_at(&at, known, targets));
+                out.insert(by.line, held_at(&at));
             }
         }
         // A calculation's rows and a substitution's, each by the line its
@@ -1300,7 +1301,7 @@ pub fn held_by_lines(
         for req in &reasons {
             if let Ok(by) = &req.by {
                 let at = ClosureClaim::row(step, req);
-                out.insert(by.line, held_at(&at, known, targets));
+                out.insert(by.line, held_at(&at));
             }
         }
     }
@@ -1321,7 +1322,7 @@ pub fn held_by_lines(
         };
         if let Ok(by) = &req.by {
             let at = ClosureClaim::requires(&under, req);
-            out.insert(by.line, held_at(&at, known, targets));
+            out.insert(by.line, held_at(&at));
         }
     }
     out
@@ -1385,24 +1386,17 @@ pub(super) const HELD_IN: [System; 6] = [
     System::C,
 ];
 
-/// `held_by_lines` of one claim: every part of its terms and of its lines'
-/// that those lines put in a system, once for each system, with how.
-pub(super) fn held_at(
-    at: &ClosureClaim,
-    known: &Known,
-    targets: &Targets,
-) -> Vec<super::super::record::HeldByLines> {
-    held_at_with(at, &[], known, targets)
-}
-
-/// `held_at`, of the terms `more` writes as well: an inequalities step's
-/// rows.
+/// `held_by_lines` of one claim: every part of its terms, of its lines' and
+/// of the terms `more` writes (an inequalities step's rows) that those lines
+/// put in a system, once for each system, with how, and where a line states
+/// it, that line's place.
 fn held_at_with(
     at: &ClosureClaim,
     more: &[Node],
     known: &Known,
-    targets: &Targets,
+    library: &Library,
 ) -> Vec<super::super::record::HeldByLines> {
+    let targets = &library.targets;
     let Some(read) = at.read(known, targets, true) else {
         return Vec::new();
     };
@@ -1437,14 +1431,48 @@ fn held_at_with(
             else {
                 continue;
             };
+            let stated_at = match &shown {
+                methods_membership::Shown::Stated { line } => {
+                    stated_place(at, &held, line, known, library)
+                }
+                _ => None,
+            };
             out.push(HeldByLines {
                 term: part.clone(),
                 system,
                 shown,
+                stated_at,
             });
         }
     }
     out
+}
+
+/// Where the page states `fact`, one of the facts `held` takes from the
+/// lines a reason rests on (`MembershipIn::stated`): its line, sentence and
+/// part. None where `held` holds it as no line's, a member a claim said of
+/// every member gives, or what a fact implies.
+fn stated_place(
+    at: &ClosureClaim,
+    held: &MembershipIn,
+    fact: &Node,
+    known: &Known,
+    library: &Library,
+) -> Option<FirstAt> {
+    let k = held.stated.iter().position(|s| s.spelt_alike(fact))?;
+    match held.stated_in[k].as_ref()? {
+        StatedIn::Cited { line } => {
+            let i = at.refs.iter().position(|r| r == line)?;
+            super::relations::line_fact(at, i, fact, known, library)
+        }
+        StatedIn::Requires { line } => {
+            let req = at.step.requires.iter().find(|r| r.line == *line)?;
+            super::super::citations::fact_in_requires(
+                at.refs, req, fact, known, library,
+            )
+        }
+        StatedIn::Member => None,
+    }
 }
 
 /// Of a claim `t ∈ S` the `membership` method proves, how t is in S where

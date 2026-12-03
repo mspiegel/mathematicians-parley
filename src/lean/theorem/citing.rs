@@ -9,7 +9,7 @@ use super::super::expr::{FunctionTypes, Members};
 use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
-use crate::checker::record::{ChainTerms, Shown, SuppliedBy, Unfolded, Unfolding};
+use crate::checker::record::{ChainTerms, SuppliedBy, Unfolded, Unfolding};
 use crate::citing::filled;
 use crate::corpus::proof::ChainLine;
 use crate::corpus::{proof, RecordKind};
@@ -3632,11 +3632,12 @@ impl<'a> Proof<'a> {
         }
     }
 
-    /// A line the step names saying a term is an integer, `(N − 1)/2 ∈ ℤ`,
-    /// or that it is in a range, where `value` is that term as Lean writes
-    /// it, with its Lean name and what it says beside the equation; None
-    /// where no line says so. Lean states that line as `∃ m : ℤ, (m : ℚ) =
-    /// …`, so the integer is the witness it gives.
+    /// A line the step names saying `value` is an integer, `(N − 1)/2 ∈ ℤ`,
+    /// or that it is in a range, with its Lean name and what it says beside
+    /// the equation, from where the check found the line
+    /// (`HeldByLines::stated_at`); None where no line the step names states
+    /// it. Lean states that line as `∃ m : ℤ, (m : ℚ) = …`, so the integer
+    /// is the witness it gives.
     pub(super) fn integer_line(
         &self,
         value: &Node,
@@ -3645,7 +3646,6 @@ impl<'a> Proof<'a> {
         // Lean states each as `∃ m : T, ↑m = x` of a term wider than T, of ℤ,
         // ℚ and ℝ, and of ℕ and ℕ₀ as `∃ m : ℤ, 0 ≤ m ∧ ↑m = x`, whose
         // witness is an integer too.
-        let at = self.writer.carrier(value).built()?;
         let systems: Vec<super::super::expr::System> = match ty {
             super::super::templates::Num::Int => vec![
                 super::super::expr::System::Type(ty),
@@ -3657,11 +3657,6 @@ impl<'a> Proof<'a> {
             }
             _ => return None,
         };
-        let wanted = self.writer.number(value, at).built()?.untyped();
-        // Whether the check found a line the reason names stating the term
-        // in that system (`held`): such a line is the one taken. A range is
-        // no statement of a system, and its integer is Lean's way of
-        // writing the line.
         let asked = match ty {
             super::super::templates::Num::Int => rules::System::Z,
             super::super::templates::Num::Rat => rules::System::Q,
@@ -3669,66 +3664,30 @@ impl<'a> Proof<'a> {
         };
         // The check reads a step with the defines it names written out, d of
         // `from D3` as its value 2^(r!), and records what it found so.
-        let checked = self.with_named_defines(value);
-        let stated = matches!(self.held(&checked, asked), Some(Shown::Stated { .. }));
-        // The latest such line the step names, or part of an "and"; a "for
-        // all" line read at the block's letter the check read it at, f(a) ∈
-        // {0, …, p − 1} of every a read at the block's a
-        // (`at_recorded_letter`).
-        let named = self.named_now.borrow();
-        let letters = value.names();
-        let mut parts = Vec::new();
-        for (key, lines) in &self.trees {
-            if !named.as_ref().is_some_and(|n| n.contains(key)) {
-                continue;
+        let at = self.held_place(&self.with_named_defines(value), asked)?;
+        let (MEMBERSHIP, [_, set]) =
+            (at.written.notation(), at.written.children.as_slice())
+        else {
+            return None;
+        };
+        // A range of a wider term, k ∈ {1, …, n} of a real k, is its integer
+        // with the range, `∃ m : ℤ, ↑m = k ∧ m ∈ …` (`wide_range_member`).
+        let beside = match super::super::expr::system_of(set) {
+            Some(s) if systems.contains(&s) => match s {
+                super::super::expr::System::Type(_) => Beside::Nothing,
+                _ => Beside::Order,
+            },
+            None if ty == super::super::templates::Num::Int
+                && wide_range_member(&self.writer, &at.written) =>
+            {
+                Beside::Range
             }
-            for s in lines {
-                conjuncts(
-                    &s.node,
-                    s.proof.clone(),
-                    s.says.clone(),
-                    &mut parts,
-                    &self.writer,
-                );
-                if let Some(read) = self.at_recorded_letter(&s.cited(), &letters) {
-                    conjuncts(
-                        &read.node,
-                        read.proof,
-                        read.says,
-                        &mut parts,
-                        &self.writer,
-                    );
-                }
-            }
-        }
-        parts.iter().rev().find_map(|c| {
-            let [term, set] = c.node.children.as_slice() else {
-                return None;
-            };
-            if c.node.notation() != MEMBERSHIP {
-                return None;
-            }
-            // A range of a wider term, k ∈ {1, …, n} of a real k, is its
-            // integer with the range, `∃ m : ℤ, ↑m = k ∧ m ∈ …`
-            // (`wide_range_member`).
-            let beside = match super::super::expr::system_of(set) {
-                Some(s) if stated && systems.contains(&s) => match s {
-                    super::super::expr::System::Type(_) => Beside::Nothing,
-                    _ => Beside::Order,
-                },
-                None if ty == super::super::templates::Num::Int
-                    && wide_range_member(&self.writer, &c.node) =>
-                {
-                    Beside::Range
-                }
-                _ => return None,
-            };
-            let same = self.writer.number(term, at).built().map(|p| p.untyped())
-                == Some(wanted.clone());
-            same.then(|| SaidLine {
-                proof: c.proof.clone(),
-                beside,
-            })
+            _ => return None,
+        };
+        let found = self.line_says(&at).built()?;
+        Some(SaidLine {
+            proof: found.proof,
+            beside,
         })
     }
 

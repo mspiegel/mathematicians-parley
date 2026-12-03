@@ -1192,10 +1192,12 @@ impl<'a> Elaborator<'a> {
                     };
                     let member = self.term(&member_node)?;
                     self.know(&known, member, proof);
+                    // Proved here, on no page line.
                     held.push(HeldByLines {
                         term: part.term.clone(),
                         system: part.system,
                         shown: Shown::Stated { line: member_node },
+                        stated_at: None,
                     });
                 }
                 let kept = self.reason_held.replace(held);
@@ -1655,10 +1657,12 @@ impl<'a> Elaborator<'a> {
                         return Ok(None);
                     };
                     self.know(&known, member, proof);
+                    // Proved here, on no page line.
                     held.push(HeldByLines {
                         term: part.term.clone(),
                         system: part.system,
                         shown: Shown::Stated { line: member_node },
+                        stated_at: None,
                     });
                 }
                 // The walk's own fact, a define the step cites written out

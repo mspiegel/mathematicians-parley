@@ -1618,23 +1618,36 @@ pub(super) fn order_fact(
     known: &Known,
     library: &Library,
 ) -> Option<OrderFact> {
+    if let Some(r) = at.refs.get(line) {
+        if thm.defines.iter().any(|d| d.label == *r) {
+            return Some(OrderFact::Define(r.clone()));
+        }
+    }
+    line_fact(at, line, fact, known, library).map(OrderFact::Line)
+}
+
+/// Where `fact`, which the line at `line` among `at`'s lines says
+/// (`ClosureRead::line_of`), stands in it: a cited line's sentence or part,
+/// or a requires line above the step. None where the line does not say it.
+pub(super) fn line_fact(
+    at: &ClosureClaim,
+    line: usize,
+    fact: &Node,
+    known: &Known,
+    library: &Library,
+) -> Option<FirstAt> {
     let Some(r) = at.refs.get(line) else {
         let above = at.above.get(line - at.refs.len())?;
         return super::super::citations::fact_in_requires(
             at.refs, above, fact, known, library,
-        )
-        .map(OrderFact::Line);
+        );
     };
-    if thm.defines.iter().any(|d| d.label == *r) {
-        return Some(OrderFact::Define(r.clone()));
-    }
     // The line is read with every define the step cites written out, as
     // the step reads it; it is looked in first.
     let mut refs = vec![r.clone()];
     refs.extend(at.refs.iter().filter(|o| *o != r).cloned());
     super::super::citations::fact_at(at.step, &refs, None, fact, known, library)
         .filter(|found| found.line == *r)
-        .map(OrderFact::Line)
 }
 
 /// What an `inequalities` step with rows rests on: the line its first row

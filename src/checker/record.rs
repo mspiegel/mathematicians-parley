@@ -755,6 +755,12 @@ pub struct HeldByLines {
     pub term: Node,
     pub system: System,
     pub shown: Shown,
+    /// Where `shown` is `Shown::Stated`, the line the reason names that
+    /// states it, and the sentence or part: line 1b of `a/k ∈ ℤ`, which a
+    /// backend writing `a/k` as the integer that line gives names it by.
+    /// None of any other derivation, and of a membership a backend proves
+    /// for itself and holds as stated.
+    pub stated_at: Option<FirstAt>,
 }
 
 /// The sets one sentence of a step's claim is written with as finite

@@ -681,6 +681,12 @@ out at that step.
   the tree (`derived_membership`); Lean reads it. Lean
   names a part whole only from such a line, m of m² from `m ∈ ℕ` where the
   step names it, and never from a line the reason does not name.
+  Where the derivation is a stated line, the entry places it
+  (`HeldByLines::stated_at`, a `FirstAt`): the line, and the sentence or
+  the part of an "and" that states it, a requires line by its label. Lean
+  writes a term of a wider type that a line the step names puts in ℤ,
+  `a/k` of `a/k ∈ ℤ`, as the integer that line gives, and takes the line
+  from here, not by looking through the lines the step names.
 - `commuted_by_lines`: for each step, requires line, calculation row and
   substitute row, by the line its reason is on, the notations its claim and
   its lines write in more than one order of their parts, |AB| in one and

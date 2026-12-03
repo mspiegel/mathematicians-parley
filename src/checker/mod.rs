@@ -1624,8 +1624,7 @@ fn theorem_record(
         formulas::members_shown(thm, &c.known[i], &c.library.targets);
     record.inspected = formulas::inspected(thm, &c.known[i], &c.library.targets);
     record.pairs_apart = formulas::pairs_apart(thm, &c.known[i], &c.library.targets);
-    record.held_by_lines =
-        formulas::held_by_lines(thm, &c.known[i], &c.library.targets);
+    record.held_by_lines = formulas::held_by_lines(thm, &c.known[i], c.library);
     record.commuted_by_lines =
         formulas::commuted_by_lines(thm, &c.known[i], &c.library.targets);
     record.divided_by = formulas::divided_by(thm, &c.known[i], &c.library.targets);

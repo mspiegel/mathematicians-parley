@@ -1780,6 +1780,21 @@ impl<'a> Proof<'a> {
     /// How the lines of the reason being written hold `term` in `system`, as
     /// the check found it; None where they do not.
     pub(super) fn held(&self, term: &Node, system: rules::System) -> Option<Shown> {
+        self.held_entry(term, system).map(|h| h.shown)
+    }
+
+    /// Where a line the reason names states `term` in `system`, as the
+    /// check found it (`HeldByLines::stated_at`); None where none does.
+    pub(super) fn held_place(
+        &self,
+        term: &Node,
+        system: rules::System,
+    ) -> Option<FirstAt> {
+        self.held_entry(term, system)?.stated_at
+    }
+
+    /// The check's entry for `term` in `system` (`held_now`).
+    fn held_entry(&self, term: &Node, system: rules::System) -> Option<HeldByLines> {
         let ctx = self.sources.ctx;
         let standard = |n: &Node| matching::standard(n, ctx);
         let term = standard(term);
@@ -1790,7 +1805,7 @@ impl<'a> Proof<'a> {
                 h.system == system
                     && matching::alike_top(&standard(&h.term), &term, ctx)
             })
-            .map(|h| h.shown.clone())
+            .cloned()
     }
 
     /// Why a part the said-once walk does not take apart is in `system`, as
