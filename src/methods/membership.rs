@@ -328,8 +328,8 @@ fn whole_shown(
     let w = rules::WHOLE.iter().find(|w| w.op == op.label)?;
     let ([left, right], Some(left_in), Some(right_in)) = (
         op.parts.as_slice(),
-        System::of_label(w.left.1),
-        System::of_label(w.right.1),
+        System::of_label(w.left.system),
+        System::of_label(w.right.system),
     ) else {
         return None;
     };

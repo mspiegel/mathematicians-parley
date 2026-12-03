@@ -699,8 +699,8 @@ pub fn reason<A: OnceAsk>(
                 return None;
             }
             let (left, right) = (
-                System::of_label(whole.left.1)?,
-                System::of_label(whole.right.1)?,
+                System::of_label(whole.left.system)?,
+                System::of_label(whole.right.system)?,
             );
             let first = reason(ask, a, left)?;
             Some(OnceReason::Built(vec![first, reason(ask, b, right)?]))

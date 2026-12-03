@@ -1971,9 +1971,16 @@ pub struct BoundThere {
     pub path: String,
     /// The line of the citing step.
     pub line: usize,
-    /// Each letter of the cited theorem, and what it stands for there, in
-    /// the page's notation.
-    pub letters: Vec<(String, String)>,
+    /// Each letter of the cited theorem, and what it stands for there.
+    pub letters: Vec<LetterStands>,
+}
+
+/// A letter of a cited theorem and what a citing step makes it.
+pub struct LetterStands {
+    /// The letter, as the cited theorem names it.
+    pub letter: String,
+    /// The term it stands for at the citing step, in the page's notation.
+    pub stands_for: String,
 }
 
 /// What each citation of an item, in every theorem, makes the cited item's
@@ -1989,7 +1996,10 @@ pub fn bound_there(source: &dyn Source) -> Result<Vec<BoundThere>, Outcome> {
                         line: step.line,
                         letters: bound
                             .iter()
-                            .map(|(name, node)| (name.to_string(), k.print(node)))
+                            .map(|(name, node)| LetterStands {
+                                letter: name.to_string(),
+                                stands_for: k.print(node),
+                            })
                             .collect(),
                     });
                 }

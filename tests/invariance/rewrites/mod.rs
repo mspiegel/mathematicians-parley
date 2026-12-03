@@ -280,7 +280,11 @@ impl Context {
                 .collect(),
             bound: bound
                 .into_iter()
-                .map(|b| ((b.path, b.line), b.letters.into_iter().collect()))
+                .map(|b| {
+                    let letters = b.letters.into_iter();
+                    let stands = letters.map(|l| (l.letter, l.stands_for));
+                    ((b.path, b.line), stands.collect())
+                })
                 .collect(),
             said_once: said_once
                 .into_iter()

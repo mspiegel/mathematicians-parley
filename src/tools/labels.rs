@@ -136,7 +136,7 @@ fn named(namings: &[Naming], tables_at: &str) -> IndexMap<String, Where> {
             out.entry(entry.to_string()).or_insert_with(here);
         }
     }
-    for (table, one) in rules::every_label() {
+    for rules::TableEntry { table, entry: one } in rules::every_label() {
         if TABLED.is_match(one) {
             out.entry(one.to_string()).or_insert_with(|| Where {
                 place: tables_at.to_string(),

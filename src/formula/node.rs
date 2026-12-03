@@ -352,6 +352,16 @@ impl fmt::Display for Sort {
     }
 }
 
+/// The characters of a sentence a node was read from, as offsets from the
+/// sentence's start.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Span {
+    /// The first character.
+    pub from: usize,
+    /// The character after the last, the end being exclusive.
+    pub to: usize,
+}
+
 pub struct NodeData {
     pub sort: Sort,
     pub children: Vec<Node>,
@@ -371,7 +381,7 @@ pub struct NodeData {
     /// The characters of the sentence the parser read this node from, for
     /// a tool that restates a part of what was written; none for a node
     /// built any other way.
-    span: Option<(usize, usize)>,
+    span: Option<Span>,
     /// Whether the text wrote this node inside brackets, which closes it:
     /// what follows extends the group whatever its level.
     grouped: bool,
@@ -521,7 +531,7 @@ impl Node {
 
     /// Where in the sentence the parser read this node from, as character
     /// offsets, end exclusive.
-    pub fn span(&self) -> Option<(usize, usize)> {
+    pub fn span(&self) -> Option<Span> {
         self.span
     }
 
@@ -534,11 +544,11 @@ impl Node {
             "a span runs forwards, and {} was given {from}..{to}",
             self.notation_name()
         );
-        self.remade(Some((from, to)), self.grouped)
+        self.remade(Some(Span { from, to }), self.grouped)
     }
 
     /// This node with another span and bracketing, everything else kept.
-    fn remade(&self, span: Option<(usize, usize)>, grouped: bool) -> Node {
+    fn remade(&self, span: Option<Span>, grouped: bool) -> Node {
         Node(Arc::new(NodeData {
             sort: self.sort.clone(),
             children: self.children.clone(),
@@ -556,7 +566,7 @@ impl Node {
     /// The text the parser read this node from, cut from the sentence it
     /// read; None for a node it did not read.
     pub fn written(&self, sentence: &str) -> Option<String> {
-        let (from, to) = self.span()?;
+        let Span { from, to } = self.span()?;
         Some(sentence.chars().skip(from).take(to - from).collect())
     }
 

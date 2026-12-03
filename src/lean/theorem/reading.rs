@@ -1816,8 +1816,8 @@ impl<'a> Proof<'a> {
         let op = self.sources.targets.operation(term)?;
         let w = WHOLE.iter().find(|w| w.op == op.label)?;
         let (Some(left_in), Some(right_in)) = (
-            rules::System::of_label(w.left.1),
-            rules::System::of_label(w.right.1),
+            rules::System::of_label(w.left.system),
+            rules::System::of_label(w.right.system),
         ) else {
             return None;
         };

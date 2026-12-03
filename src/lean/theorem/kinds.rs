@@ -2411,7 +2411,7 @@ impl<'a> Proof<'a> {
         let step = &self.thm.steps[self.step_now.get()?];
         let sentence = step.claim.sentences().into_iter().next()?;
         let claim = self.rec.page.get(&sentence)?;
-        let (member, _) = claimed_member(claim, self.writer.grammar)?;
+        let member = claimed_member(claim, self.writer.grammar)?.member;
         let letter = member.children.first().filter(|l| l.is_name())?;
         let h = format!("h_{}", super::super::names::letter(&letter.text));
         self.intros_now

@@ -907,7 +907,7 @@ pub(super) fn maps_asked(step: &Step, known: &Known, library: &Library) -> MapsA
     let mut written: Vec<Node> = known
         .whole_as_written(&step.claim)
         .map(|claim| match claimed_member(&claim, library.env.g) {
-            Some((at, body)) => {
+            Some(citing::ReadAtMember { member: at, body }) => {
                 member = Some(standard(&at, &library.ctx));
                 body
             }

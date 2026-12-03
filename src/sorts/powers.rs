@@ -22,7 +22,7 @@ use indexmap::IndexSet;
 use crate::formula::notation::real_arithmetic_only;
 use crate::formula::notation_id::Spelling;
 use crate::formula::symbol::Symbol;
-use crate::formula::{Grammar, Node, Sorts};
+use crate::formula::{Grammar, Node, Sorts, Span};
 use crate::notations::{
     ABSOLUTE_VALUE, ADDITIVE, APPLICATION, APPLICATION_TO_TWO, CLOSED_INTERVAL,
     COMMA_CONJUNCTION, COMPLEXES, CONJUNCTION, DIVIDED, IMAGINARY_UNIT, IN,
@@ -188,7 +188,7 @@ impl Settling<'_> {
             node.with_children(children)
         };
         let made = match node.span() {
-            Some((from, to)) => made.spanned(from, to),
+            Some(Span { from, to }) => made.spanned(from, to),
             None => made,
         };
         Ok(match node.grouped() {

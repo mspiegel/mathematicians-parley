@@ -412,9 +412,9 @@ impl<'a> Elaborator<'a> {
             let element = self.to_term(&super::super::field::numeral(law.law.element));
             for &hole in &law.law.holes {
                 let (unit, kept) = if hole == 0 {
-                    (law.places.0, law.places.1)
+                    (law.places.left, law.places.right)
                 } else {
-                    (law.places.1, law.places.0)
+                    (law.places.right, law.places.left)
                 };
                 // The element is one the instance has, a variable already
                 // fixed as it: none is made up to read x as 0 + x.

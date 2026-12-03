@@ -14,7 +14,7 @@ use crate::checker::record::{
     AppliedDomain, BodyPart, ChainTerms, DomainSaid, First, Instantiated, ObtainedPart,
     Restated, SuppliedPart,
 };
-use crate::citing::{claimed_member, filled, Implication};
+use crate::citing::{claimed_member, filled, Implication, ReadAtMember};
 use crate::formula::node::Sort;
 use crate::formula::page;
 use crate::matching::{Binding, Meeting};
@@ -123,7 +123,9 @@ impl<'a> Proof<'a> {
         ) else {
             return Route::no("a claim \"for all\" with no domain or meeting recorded");
         };
-        let Some((member, _)) = claimed_member(node, self.writer.grammar) else {
+        let Some(ReadAtMember { member, .. }) =
+            claimed_member(node, self.writer.grammar)
+        else {
             return Route::no("a claim \"for all\" over no set");
         };
         let (intros, body, writer) = self.peel(node);

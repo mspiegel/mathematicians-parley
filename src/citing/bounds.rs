@@ -282,6 +282,14 @@ fn is_big_operator(node: &Node) -> bool {
         || matches!(&*node.notation_name(), "sum-over" | "product-over")
 }
 
+/// The ends of the range of integers a sum's index runs over, 1 and n of
+/// Σ(k = 1 to n) a(k) or of Σ(k ∈ {1, …, n}) a(k).
+#[derive(Clone, Copy)]
+pub struct RangeEnds<'n> {
+    pub from: &'n Node,
+    pub to: &'n Node,
+}
+
 /// What lines bound inside a sum by `index` over the range from `from` to
 /// `to`: nothing of another k than the index, and of the index what a line
 /// says at each k of that same range, a(k) of `for all k ∈ {1, …, n},
@@ -290,10 +298,10 @@ fn is_big_operator(node: &Node) -> bool {
 pub fn inside_sum<A: BoundsAsk>(
     ask: &A,
     index: &Node,
-    range: Option<(&Node, &Node)>,
+    range: Option<RangeEnds<'_>>,
 ) -> SaidBounds {
     let mut said = ask.bounds().without_letter(&index.text);
-    let Some((from, to)) = range else {
+    let Some(RangeEnds { from, to }) = range else {
         return said;
     };
     for line in &ask.bounds().over_ranges {

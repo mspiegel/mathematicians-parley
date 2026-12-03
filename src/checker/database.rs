@@ -659,7 +659,7 @@ pub fn check_unsorted(
     ) {
         if let Some(sig) = notations.signature(node.notation()) {
             if sig.holes() == node.children.len() {
-                for (element, set) in sig.members() {
+                for infer::MemberHoles { element, set } in sig.members() {
                     let named = &node.children[element];
                     if !named.is_name() {
                         continue;

@@ -593,10 +593,18 @@ pub struct Whole {
     pub op: &'static str,
     /// The closed lemma, `( ( A e. X /\ B e. Y ) -> ( A op B ) e. NN0 )`.
     pub lemma: &'static str,
-    /// The lemma's variable for the left part, and the system it asks.
-    pub left: (&'static str, &'static str),
-    /// The lemma's variable for the right part, and the system it asks.
-    pub right: (&'static str, &'static str),
+    /// The left part.
+    pub left: WholePart,
+    /// The right part.
+    pub right: WholePart,
+}
+
+/// A part of a `Whole` operation, as its lemma asks it.
+pub struct WholePart {
+    /// The lemma's variable for the part, `N` of `bccl`.
+    pub var: &'static str,
+    /// The system the lemma asks the part in, `cn0`.
+    pub system: &'static str,
 }
 
 // A binomial coefficient of a whole number and an integer, the greatest
@@ -606,26 +614,50 @@ pub const WHOLE: &[Whole] = &[
     Whole {
         op: "cbc",
         lemma: "bccl",
-        left: ("N", "cn0"),
-        right: ("K", "cz"),
+        left: WholePart {
+            var: "N",
+            system: "cn0",
+        },
+        right: WholePart {
+            var: "K",
+            system: "cz",
+        },
     },
     Whole {
         op: "cgcd",
         lemma: "gcdcl",
-        left: ("M", "cz"),
-        right: ("N", "cz"),
+        left: WholePart {
+            var: "M",
+            system: "cz",
+        },
+        right: WholePart {
+            var: "N",
+            system: "cz",
+        },
     },
     Whole {
         op: "clcm",
         lemma: "lcmcl",
-        left: ("M", "cz"),
-        right: ("N", "cz"),
+        left: WholePart {
+            var: "M",
+            system: "cz",
+        },
+        right: WholePart {
+            var: "N",
+            system: "cz",
+        },
     },
     Whole {
         op: "cmo",
         lemma: "zmodcl",
-        left: ("A", "cz"),
-        right: ("B", "cn"),
+        left: WholePart {
+            var: "A",
+            system: "cz",
+        },
+        right: WholePart {
+            var: "B",
+            system: "cn",
+        },
     },
 ];
 
@@ -870,18 +902,45 @@ pub const UPPER_INTEGERS: &[UpperIntegers] = &[
     },
 ];
 
+/// Something else a membership says of its term (`IMPLIED`).
+pub struct ImpliedFact {
+    /// The fact as the page writes it, with x for the term, `x ≥ 1`.
+    pub form: &'static str,
+    /// The lemma that says it, `nnge1`.
+    pub lemma: &'static str,
+}
+
 // What else a membership says of its term, as the page writes it with x for
 // the term, and the lemma that says it (`SYNTAX.md`, what a membership line
 // says).
-pub const IMPLIED: &[(&str, &[(&str, &str)])] = &[
+pub const IMPLIED: &[(&str, &[ImpliedFact])] = &[
     (
         "cn",
-        &[("x ≥ 1", "nnge1"), ("x > 0", "nngt0"), ("x ≠ 0", "nnne0")],
+        &[
+            ImpliedFact {
+                form: "x ≥ 1",
+                lemma: "nnge1",
+            },
+            ImpliedFact {
+                form: "x > 0",
+                lemma: "nngt0",
+            },
+            ImpliedFact {
+                form: "x ≠ 0",
+                lemma: "nnne0",
+            },
+        ],
     ),
-    ("cn0", &[("x ≥ 0", "nn0ge0")]),
+    (
+        "cn0",
+        &[ImpliedFact {
+            form: "x ≥ 0",
+            lemma: "nn0ge0",
+        }],
+    ),
 ];
 
-pub fn implied(system: Option<&str>) -> &'static [(&'static str, &'static str)] {
+pub fn implied(system: Option<&str>) -> &'static [ImpliedFact] {
     system.and_then(|s| lookup(IMPLIED, s)).unwrap_or(&[])
 }
 
@@ -1647,6 +1706,14 @@ pub const CARRIERS: &[&str] = &[
     "zcn", "qre", "qcn", "recn",
 ];
 
+/// One entry of a table, most often a label (`every_label`).
+pub struct TableEntry {
+    /// The name of the table that holds it, `ADDING`.
+    pub table: &'static str,
+    /// The entry, a key or a value of the table.
+    pub entry: &'static str,
+}
+
 /// Every string the tables hold, with the table that holds it, the tables
 /// in the order of their names, keys before values. Most are labels; the
 /// gate keeps those that look like one and checks each against set.mm, so a
@@ -1654,10 +1721,10 @@ pub const CARRIERS: &[&str] = &[
 ///
 /// `SYSTEMS` gives its keys alone, since each value is the suffix a digit's
 /// label ends with and not a label.
-pub fn every_label() -> Vec<(&'static str, &'static str)> {
-    let mut out: Vec<(&'static str, &'static str)> = Vec::new();
+pub fn every_label() -> Vec<TableEntry> {
+    let mut out: Vec<TableEntry> = Vec::new();
     let mut put = |table: &'static str, items: &[&'static str]| {
-        out.extend(items.iter().map(|s| (table, *s)));
+        out.extend(items.iter().map(|s| TableEntry { table, entry: s }));
     };
     for row in ADDING {
         put("ADDING", &[row.closed, row.deduction]);
@@ -1731,7 +1798,7 @@ pub fn every_label() -> Vec<(&'static str, &'static str)> {
     }
     for (k, said) in IMPLIED {
         put("IMPLIED", &[k]);
-        for (_, lemma) in *said {
+        for ImpliedFact { lemma, .. } in *said {
             put("IMPLIED", &[lemma]);
         }
     }
@@ -1822,7 +1889,7 @@ pub fn every_label() -> Vec<(&'static str, &'static str)> {
         }
     }
     for w in WHOLE {
-        put("WHOLE", &[w.op, w.lemma, w.left.1, w.right.1]);
+        put("WHOLE", &[w.op, w.lemma, w.left.system, w.right.system]);
     }
     put("WRAPS", &WRAPS);
     out

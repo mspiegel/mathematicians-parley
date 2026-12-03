@@ -19,7 +19,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::{fs, iter};
 
-use crate::corpus::lines::physical;
+use crate::corpus::lines::{physical, PhysicalPlace};
 use crate::corpus::proof::{references, Reference, Step, StepNo, StepPlace};
 use crate::corpus::skeleton::{self, is_number, Cited};
 use crate::corpus::{corpus, Theorem};
@@ -655,9 +655,10 @@ pub(crate) fn renumber(
         // What the reader read there is what the file writes there, or the
         // two disagree and nothing is cut.
         let written = number.to_string();
-        let placed = physical(&raw, line, cite.at)
-            .filter(|&(l, at)| raw[l].get(at..at + cite.len) == Some(written.as_str()));
-        let Some((l, at)) = placed else {
+        let placed = physical(&raw, line, cite.at).filter(|p| {
+            raw[p.line].get(p.byte..p.byte + cite.len) == Some(written.as_str())
+        });
+        let Some(PhysicalPlace { line: l, byte: at }) = placed else {
             return Err(format!(
                 "{}:{line}: the reader reads step {number} {} bytes into this line, and the file does not write it there",
                 thm.path, cite.at

@@ -4,7 +4,9 @@
 //! or a real power as a real one where its base is at least 0 takes that
 //! from here.
 
-use crate::citing::bounds::{self, Bound, BoundsAsk, PartBounds, SaidBounds};
+use crate::citing::bounds::{
+    self, Bound, BoundsAsk, PartBounds, RangeEnds, SaidBounds,
+};
 use crate::citing::{index_system, set_system, Introduced};
 use crate::formula::{page, Grammar, Node};
 use crate::matching;
@@ -49,7 +51,7 @@ impl BoundsAsk for ScopeAsk<'_> {
         }
         let mut letters = self.letters.clone();
         letters.shift_remove(&*summed.index.text);
-        if let Some((from, _)) = summed.range {
+        if let Some(RangeEnds { from, .. }) = summed.range {
             if let Some(s @ (System::N | System::N0)) = index_system(from) {
                 letters.insert(summed.index.text.to_string(), s);
             }
@@ -72,7 +74,7 @@ impl BoundsAsk for ScopeAsk<'_> {
 /// it runs over one, and its term.
 struct Summed<'n> {
     index: &'n Node,
-    range: Option<(&'n Node, &'n Node)>,
+    range: Option<RangeEnds<'n>>,
     term: &'n Node,
 }
 
@@ -81,14 +83,14 @@ impl<'n> Summed<'n> {
         match (node.notation(), node.children.as_slice()) {
             (SUM | PRODUCT, [index, from, to, term]) => Some(Summed {
                 index,
-                range: Some((from, to)),
+                range: Some(RangeEnds { from, to }),
                 term,
             }),
             (_, [index, set, term])
                 if matches!(&*node.notation_name(), "sum-over" | "product-over") =>
             {
                 let range = match (set.notation(), set.children.as_slice()) {
-                    (INTEGER_RANGE, [from, to]) => Some((from, to)),
+                    (INTEGER_RANGE, [from, to]) => Some(RangeEnds { from, to }),
                     _ => None,
                 };
                 Some(Summed { index, range, term })

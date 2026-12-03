@@ -24,6 +24,15 @@ use super::conclude::taken;
 use super::library::{with_parts, Cite, Library};
 use crate::matching;
 
+/// A claim "for all k ∈ X, P" read at a member k.
+pub struct ReadAtMember {
+    /// The membership k ∈ X, or X ⊆ A of "for all X ⊆ A", which the step
+    /// has as a fact.
+    pub member: Node,
+    /// P, which the step claims of the member.
+    pub body: Node,
+}
+
 /// A claim "for all k ∈ X, P" read at a member: the membership k ∈ X, which
 /// the step then has as a fact, and P, which it then claims (`SYNTAX.md`, a
 /// step said of every member). Which reading a citation takes is read off the
@@ -35,7 +44,7 @@ pub fn at_a_member(
     step: &Step,
     claims: &[Node],
     library: &Library,
-) -> Option<(Node, Node)> {
+) -> Option<ReadAtMember> {
     let [claim] = claims else {
         return None;
     };
@@ -243,7 +252,7 @@ pub fn finished(
 /// What a claim "for all k ∈ X, P" gives a step that proves it in one line:
 /// the membership k ∈ X, and P. "for all X ⊆ A" gives X ⊆ A. None for any
 /// other claim.
-pub fn claimed_member(claim: &Node, g: &Grammar) -> Option<(Node, Node)> {
+pub fn claimed_member(claim: &Node, g: &Grammar) -> Option<ReadAtMember> {
     // "for all X ⊆ A" ranges over the parts of A, and a member is one.
     let how = match claim.notation() {
         FOR_ALL => Bound::Member,
@@ -253,7 +262,10 @@ pub fn claimed_member(claim: &Node, g: &Grammar) -> Option<(Node, Node)> {
     let [letter, domain, body] = claim.children.as_slice() else {
         return None;
     };
-    Some((bound_in(how, letter, domain, g), body.clone()))
+    Some(ReadAtMember {
+        member: bound_in(how, letter, domain, g),
+        body: body.clone(),
+    })
 }
 
 /// Whether a fact speaks of a letter the claim's leading "for all" binds,
@@ -720,7 +732,7 @@ pub fn implied_by(fact: &Node, env: Env, sorts: &Sorts) -> Vec<(Node, Implicatio
         .collect();
     let put = Binding::from([(Symbol::of("x"), term)]);
     said.extend(rules::implied(system.map(rules::System::label)).iter().map(
-        |(form, lemma)| {
+        |rules::ImpliedFact { form, lemma }| {
             let fact =
                 substitute_apart_by(&template(form, env, &local), &put, &binders);
             (fact, Implication::SystemFact { lemma })

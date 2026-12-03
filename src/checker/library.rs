@@ -605,7 +605,7 @@ impl<'a> Known<'a> {
     pub fn step_member(&self, step: &Step) -> Option<Node> {
         let [sentence] = step.claim.sentences().try_into().ok()?;
         let whole = self.read_written(&sentence)?;
-        citing::claimed_member(&whole, self.env.g).map(|(member, _)| member)
+        citing::claimed_member(&whole, self.env.g).map(|at| at.member)
     }
 
     /// A part that is one formula, read with what `defined` writes out;
@@ -1338,7 +1338,7 @@ fn citation_parts(
     }
     let mut letters = introduced(known, step);
     let mut parts = match at_a_member(step, &claims, library) {
-        Some((member, body)) => {
+        Some(citing::ReadAtMember { member, body }) => {
             // A step said of every member introduces the member as the same
             // step's block would by its `let`: j of "for all j ∈ {1, …, m}"
             // is in ℕ, the system the range is in (`SYNTAX.md`).

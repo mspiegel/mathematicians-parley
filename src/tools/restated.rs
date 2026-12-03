@@ -31,7 +31,7 @@ use crate::corpus::{
 };
 use crate::formula::notation_id::NotationId;
 use crate::formula::page::{made_as, Sentence, Written};
-use crate::formula::{Grammar, Node, Sorts};
+use crate::formula::{Grammar, Node, Sorts, Span};
 use crate::notations::{FUNCTIONS_FROM, MEMBERSHIP, NUMBER_SYSTEMS};
 use crate::outcome::Built;
 use crate::said::Said;
@@ -135,9 +135,9 @@ impl<'a> Shapes<'a> {
             };
             let members = sig.members();
             for &held in &binds.held {
-                let (_, set) = members.iter().find(|(element, _)| *element == held)?;
+                let set = members.iter().find(|m| m.element == held)?.set;
                 let name_node = tree.children.get(held)?;
-                let set_node = tree.children.get(*set)?;
+                let set_node = tree.children.get(set)?;
                 names.push(Witness {
                     name: name_node.written(sentence)?,
                     membership: self.g.print(&self.membership(name_node, set_node)),
@@ -165,7 +165,8 @@ impl<'a> Shapes<'a> {
         let conjunction =
             self.builds.get(&body.notation()).map(String::as_str) == Some("wa");
         if let ([bound, rest], true) = (body.children.as_slice(), conjunction) {
-            let (Some((_, gap_from)), Some((gap_to, _))) = (bound.span(), rest.span())
+            let (Some(Span { to: gap_from, .. }), Some(Span { from: gap_to, .. })) =
+                (bound.span(), rest.span())
             else {
                 return body.written(sentence);
             };

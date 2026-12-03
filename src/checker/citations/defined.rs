@@ -898,7 +898,7 @@ impl<'a> DomainPlacing<'a> {
         // A claim said of every member of a number system introduces its
         // letter there, k of "for all k ∈ ℕ₀, F(k + 2) = …".
         if let Some((letter, system)) = citing::claimed_member(&claim, known.env.g)
-            .and_then(|(member, _)| citing::introduction(&member))
+            .and_then(|at| citing::introduction(&at.member))
         {
             letters.insert(letter, system);
         }
@@ -918,7 +918,7 @@ impl<'a> DomainPlacing<'a> {
         let member = known
             .whole_as_written(&step.claim)
             .and_then(|c| citing::claimed_member(&c, known.env.g))
-            .map(|(member, _)| standard(&member, &library.ctx));
+            .map(|at| standard(&at.member, &library.ctx));
         Some(DomainPlacing {
             thm,
             reason,
@@ -3362,7 +3362,7 @@ pub(super) fn unsaid_by(
             .claims
             .iter()
             .filter_map(|c| claimed_member(c, library.env.g))
-            .map(|(member, _)| member),
+            .map(|at| at.member),
     );
     let taken: Vec<Node> = facts
         .iter()

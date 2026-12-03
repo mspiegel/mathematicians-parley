@@ -251,7 +251,7 @@ impl<'a> Elaborator<'a> {
             }
             out.push((self.rpn(&here), chain));
         }
-        for (_page, lemma) in rules::implied(Some(system)) {
+        for rules::ImpliedFact { lemma, .. } in rules::implied(Some(system)) {
             let made = self
                 .lemma_step(lemma, &at)
                 .unwrap_or_else(|| panic!("{lemma} does not take {}", self.rpn(&at)));
@@ -858,8 +858,14 @@ impl<'a> Elaborator<'a> {
             // its parts are what `WHOLE` asks, carried to the system asked
             // by a bridge.
             if let Some(w) = rules::WHOLE.iter().find(|w| op.alone() == Some(w.op)) {
-                let (left_var, left_system) = w.left;
-                let (right_var, right_system) = w.right;
+                let rules::WholePart {
+                    var: left_var,
+                    system: left_system,
+                } = w.left;
+                let rules::WholePart {
+                    var: right_var,
+                    system: right_system,
+                } = w.right;
                 let pl = take!(parts(self, &left, &t!(left_system))?);
                 let pr = take!(parts(self, &right, &t!(right_system))?);
                 let law = self.b.ap(

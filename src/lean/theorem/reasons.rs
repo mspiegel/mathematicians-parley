@@ -9,7 +9,7 @@ use super::super::{doc, tactics as t};
 use super::*;
 use crate::checker::record::{AlgebraMade, Inspection, OrderFact, TakenCase};
 use crate::citing::finite::{FiniteBy, FiniteSets};
-use crate::citing::{claimed_member, finite, Implication};
+use crate::citing::{claimed_member, finite, Implication, ReadAtMember};
 use crate::corpus::{skeleton, DefineParts, Recursion};
 use crate::formula::Sort;
 use crate::matching::{Binding, Meeting};
@@ -331,7 +331,7 @@ impl<'a> Proof<'a> {
                         claimed_member(node, self.writer.grammar),
                         &intros[..],
                     ) {
-                        (Some((member, _)), [_, h]) => {
+                        (Some(ReadAtMember { member, .. }), [_, h]) => {
                             match cited_lines::member_fact(&member, h, &self.writer) {
                                 Route::Built(p) => Some(p),
                                 Route::Declined(d) => return Route::Declined(d),
@@ -2738,7 +2738,7 @@ impl<'a> Proof<'a> {
         let [letter, h] = intros.as_slice() else {
             return None;
         };
-        let (member, _) = claimed_member(&claim, self.writer.grammar)?;
+        let member = claimed_member(&claim, self.writer.grammar)?.member;
         let asked = self.header_guard(hyp)?.at(letter).untyped();
         let fact = match writer.formula(&member).built()?.untyped() == asked {
             true => t::hyp(h),

@@ -13,17 +13,29 @@ pub fn unlabelled(text: &str) -> bool {
     super::skeleton::label_at_end(text).is_none()
 }
 
+/// A place in a file: a physical line and a byte in it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PhysicalPlace {
+    /// The physical line, counted from 0.
+    pub line: usize,
+    /// The byte in that line, counted from its start.
+    pub byte: usize,
+}
+
 /// Where in the file `at` bytes into the logical line starting on `line`
 /// falls, as `read_lines` joins them: each physical line trimmed, and one
 /// character between it and the next. The physical line, counted from 0,
 /// and the byte in it; None past the file's end.
-pub fn physical(raw: &[&str], line: usize, at: usize) -> Option<(usize, usize)> {
+pub fn physical(raw: &[&str], line: usize, at: usize) -> Option<PhysicalPlace> {
     let mut left = at;
     for (index, text) in raw.iter().enumerate().skip(line.checked_sub(1)?) {
         let lead = text.len() - text.trim_start().len();
         let len = text.trim().len();
         if left < len {
-            return Some((index, lead + left));
+            return Some(PhysicalPlace {
+                line: index,
+                byte: lead + left,
+            });
         }
         left = left.checked_sub(len + 1)?;
     }
@@ -96,9 +108,10 @@ mod tests {
         let reason = &read[1];
         assert_eq!(reason.text, "mun:x a := 2, from 1, 12");
         let twelve = reason.text.find("12").unwrap();
-        assert_eq!(physical(&raw, reason.no, twelve), Some((2, 14)));
+        let place = |line, byte| Some(PhysicalPlace { line, byte });
+        assert_eq!(physical(&raw, reason.no, twelve), place(2, 14));
         assert_eq!(&raw[2][14..16], "12");
         let two = reason.text.find('2').unwrap();
-        assert_eq!(physical(&raw, reason.no, two), Some((1, 15)));
+        assert_eq!(physical(&raw, reason.no, two), place(1, 15));
     }
 }

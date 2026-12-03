@@ -85,7 +85,7 @@ pub(super) fn requires_member(
     let [claim] = claims.as_slice() else {
         return None;
     };
-    claimed_member(claim, library.env.g).map(|(member, _)| member)
+    claimed_member(claim, library.env.g).map(|at| at.member)
 }
 
 /// What a requires line's citation supplies and claims: the line's fact is
@@ -134,7 +134,9 @@ pub(super) fn requires_parts(
         .is_some_and(|i| !i.says_for_all());
     if at_member {
         if let [claim] = claims.as_slice() {
-            if let Some((member, body)) = claimed_member(claim, library.env.g) {
+            if let Some(citing::ReadAtMember { member, body }) =
+                claimed_member(claim, library.env.g)
+            {
                 read.push(member);
                 claims = vec![body];
             }
@@ -158,7 +160,9 @@ pub(super) fn requires_parts(
     let mut in_scope = introduced(known, step);
     if step.openers.is_empty() {
         if let [claim] = read_all(&step.claim).as_slice() {
-            if let Some((member, _)) = claimed_member(claim, library.env.g) {
+            if let Some(citing::ReadAtMember { member, .. }) =
+                claimed_member(claim, library.env.g)
+            {
                 if let Some((letter, system)) = citing::introduction(&member) {
                     in_scope.insert(letter, system);
                 }
@@ -376,7 +380,7 @@ fn at_member_of(
         (true, [claim]) => citing::claimed_member(claim, library.env.g),
         _ => citing::at_a_member(step, &claims, library),
     };
-    let Some((member, _)) = read else {
+    let Some(citing::ReadAtMember { member, .. }) = read else {
         return;
     };
     let part = match member.notation() {

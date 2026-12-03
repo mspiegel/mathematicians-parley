@@ -225,9 +225,9 @@ impl<'a> Elaborator<'a> {
             let element = super::super::field::numeral(law.law.element);
             for &hole in &law.law.holes {
                 let (at, other) = if hole == 0 {
-                    (law.places.0, law.places.1)
+                    (law.places.left, law.places.right)
                 } else {
-                    (law.places.1, law.places.0)
+                    (law.places.right, law.places.left)
                 };
                 if self.rpn(&term.children()[at]) == element {
                     return Some(term.children()[other].clone());
@@ -567,7 +567,10 @@ impl<'a> Elaborator<'a> {
             }
         }
         for c in self.commutes.clone() {
-            let (i, j) = c.places;
+            let targets::CommutingPlaces {
+                earlier: i,
+                later: j,
+            } = c.places;
             if term.label() != Some(c.constructor.as_str())
                 || term.children().len() != c.fixed.len() + 2
             {
@@ -702,8 +705,8 @@ impl<'a> Elaborator<'a> {
                 continue;
             };
             let (i, j) = (
-                Symbol::of(LETTERS[p.holes.0 - 1]),
-                Symbol::of(LETTERS[p.holes.1 - 1]),
+                Symbol::of(LETTERS[p.holes.lesser - 1]),
+                Symbol::of(LETTERS[p.holes.greater - 1]),
             );
             let (Some(a), Some(b)) = (bound.get(&i), bound.get(&j)) else {
                 continue;

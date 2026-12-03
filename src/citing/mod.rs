@@ -31,7 +31,7 @@ pub use parts::{
     at_a_member, bound_in, claimed_member, finished, function_values, implied_by,
     implied_facts, said_otherwise, speaks_of_claim_letter, stood_for, subset_members,
     type_said_otherwise, typed_seed, under_claim_binders, Bound, Implication, Parts,
-    SaidOnceFact,
+    ReadAtMember, SaidOnceFact,
 };
 pub use supply::{
     largest_search, names_of, search, set_within, supplier, supply, ExistsLetter,

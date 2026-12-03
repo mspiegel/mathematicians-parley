@@ -379,6 +379,16 @@ pub struct Signature {
     result: Template,
 }
 
+/// Two holes of a signature, one a thing and the other a set holding
+/// things of its sort (`Signature::members`), x and S of x ∈ S.
+#[derive(Clone, Copy, Debug)]
+pub struct MemberHoles {
+    /// The hole of the thing, by its place among the holes.
+    pub element: usize,
+    /// The hole of the set, by its place among the holes.
+    pub set: usize,
+}
+
 impl Signature {
     pub fn holes(&self) -> usize {
         self.parts.len()
@@ -402,17 +412,17 @@ impl Signature {
         matches!((self.parts.get(a), self.parts.get(b)), (Some(x), Some(y)) if x == y)
     }
 
-    /// Each (element, set) pair of holes the signature relates as a thing
-    /// and a set holding things of its sort: `α` and `set of α`, as a
-    /// membership's are.
-    pub fn members(&self) -> Vec<(usize, usize)> {
+    /// Each pair of holes the signature relates as a thing and a set
+    /// holding things of its sort: `α` and `set of α`, as a membership's
+    /// are.
+    pub fn members(&self) -> Vec<MemberHoles> {
         let mut out = Vec::new();
         for (i, a) in self.parts.iter().enumerate() {
             let Template::Var(x) = a else { continue };
             for (j, b) in self.parts.iter().enumerate() {
                 if let Template::Set(inner) = b {
                     if matches!(&**inner, Template::Var(y) if y == x) {
-                        out.push((i, j));
+                        out.push(MemberHoles { element: i, set: j });
                     }
                 }
             }

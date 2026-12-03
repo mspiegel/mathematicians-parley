@@ -171,8 +171,18 @@ pub fn lemma(record: &Record) -> (Option<String>, IndexMap<String, String>) {
 #[derive(Clone, Debug)]
 pub struct Commuting {
     pub constructor: String,
-    pub places: (usize, usize),
+    pub places: CommutingPlaces,
     pub fixed: IndexMap<usize, String>,
+}
+
+/// The two positions among a constructor's children that hold its
+/// exchangeable operands (`Commuting`), in the order they stand there.
+#[derive(Clone, Copy, Debug)]
+pub struct CommutingPlaces {
+    /// The earlier position, which the standard form gives the lesser term.
+    pub earlier: usize,
+    /// The later position.
+    pub later: usize,
 }
 
 /// What a notation's `commutes` field says of one pattern's holes.
@@ -265,7 +275,10 @@ pub fn commuting(records: &[Record]) -> Vec<Commuting> {
                 .collect();
             out.push(Commuting {
                 constructor: tokens[tokens.len() - 1].to_string(),
-                places: (sorted[0], sorted[1]),
+                places: CommutingPlaces {
+                    earlier: sorted[0],
+                    later: sorted[1],
+                },
                 fixed,
             });
         }
@@ -280,9 +293,21 @@ pub fn commuting(records: &[Record]) -> Vec<Commuting> {
 #[derive(Clone, Debug)]
 pub struct PairInAnyOrder {
     pub target: String,
-    pub holes: (usize, usize),
+    pub holes: PairHoles,
     pub count: usize,
     pub lemma: &'static str,
+}
+
+/// The two holes of a target that stand in no order (`PairInAnyOrder`),
+/// counted from 1 as the target writes them, in the order the `commutes`
+/// entry names them.
+#[derive(Clone, Copy, Debug)]
+pub struct PairHoles {
+    /// The hole named first, I of `any order of holes I and J`, which the
+    /// standard form gives the lesser term.
+    pub lesser: usize,
+    /// The hole named second, J.
+    pub greater: usize,
 }
 
 /// Each `commutes any order of holes I and J` entry whose target has an
@@ -304,7 +329,10 @@ pub fn pairs_in_any_order(records: &[Record]) -> Vec<PairInAnyOrder> {
             };
             out.push(PairInAnyOrder {
                 target: pattern.to_string(),
-                holes: (i + 1, j + 1),
+                holes: PairHoles {
+                    lesser: i + 1,
+                    greater: j + 1,
+                },
                 count: slots(pattern).len(),
                 lemma,
             });
@@ -363,8 +391,18 @@ pub fn identity_laws(records: &[Record]) -> Vec<IdentityLaw> {
 pub struct Identity {
     pub law: IdentityLaw,
     pub constructor: String,
-    pub places: (usize, usize),
+    pub places: OperandPlaces,
     pub fixed: IndexMap<usize, String>,
+}
+
+/// Where a two-hole operation's operands stand among its constructor's
+/// children (`Identity`).
+#[derive(Clone, Copy, Debug)]
+pub struct OperandPlaces {
+    /// The position of the left operand, hole 0.
+    pub left: usize,
+    /// The position of the right operand, hole 1.
+    pub right: usize,
 }
 
 /// The identity laws (`identity_laws`) with their set.mm form, each read
@@ -399,7 +437,10 @@ pub fn identities(records: &[Record]) -> Vec<Identity> {
             .collect();
         out.push(Identity {
             constructor: tokens[tokens.len() - 1].to_string(),
-            places: (places[&0], places[&1]),
+            places: OperandPlaces {
+                left: places[&0],
+                right: places[&1],
+            },
             fixed,
             law,
         });

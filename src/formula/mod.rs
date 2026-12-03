@@ -6,7 +6,7 @@
 //! notation is a database entry and never a change to this module.
 
 pub use grammar::{fits, holds, wanted_reading, Grammar, Sorts, TERM_SORTS};
-pub use node::{walk, ByShape, Node, NodeId, Sort, Whole};
+pub use node::{walk, ByShape, Node, NodeId, Sort, Span, Whole};
 pub use notation::{
     binds_tighter, categories_of, holes_in, patterns_of, Binds, Notation, Part,
     Tighter, RAISED_HOLE,

@@ -6,6 +6,7 @@ use std::slice;
 use super::*;
 use crate::checker::library;
 use crate::checker::record::{DefineSide, Facing, PassedCondition, TakenCase};
+use crate::citing::ReadAtMember;
 use crate::corpus::proof;
 use crate::matching;
 use crate::matching::{Defined, Definitions, Tree};
@@ -67,7 +68,9 @@ impl ClosureRead {
     /// the member, kept as `member`. The claim as it stands where it says
     /// no "for all".
     pub(super) fn read_at_member(&mut self, known: &Known) {
-        if let Some((member, body)) = claimed_member(&self.claimed, known.env.g) {
+        if let Some(ReadAtMember { member, body }) =
+            claimed_member(&self.claimed, known.env.g)
+        {
             self.member = Some(member);
             self.sentences = vec![body.clone()];
             self.claimed = body;

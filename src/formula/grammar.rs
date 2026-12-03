@@ -11,7 +11,7 @@ use indexmap::{IndexMap, IndexSet};
 use rustc_hash::FxBuildHasher;
 
 use super::library::{library_functions, Function};
-use super::node::{describe_category, Node, Sort, Whole};
+use super::node::{describe_category, Node, Sort, Span, Whole};
 use super::notation::{
     binds_tighter, compile_notations, compile_precedence, Binds, Nest, Notation, Part,
     Tighter, Wrap,
@@ -439,7 +439,7 @@ pub fn wanted_reading(g: &Grammar, node: &Node, want: &str) -> Option<Node> {
         node.children.clone(),
     );
     Some(match node.span() {
-        Some((from, to)) => read.spanned(from, to),
+        Some(Span { from, to }) => read.spanned(from, to),
         None => read,
     })
 }
@@ -1837,7 +1837,7 @@ impl<'a> Parser<'a> {
     /// a barrier, since only there can a looser notation swallow the rest.
     fn match_pattern(&mut self, n: &Notation, left: Option<&Node>) -> Reading {
         let begin = match left {
-            Some(l) => l.span().map(|s| s.0),
+            Some(l) => l.span().map(|s| s.from),
             None => self.t.get(self.i).map(|t| t.at),
         };
         let mut kids: Vec<Node> = Vec::new();
@@ -1856,7 +1856,7 @@ impl<'a> Parser<'a> {
                         if bound {
                             let name = Node::name(Sort::unknown(), &left.text);
                             kids.push(match left.span() {
-                                Some((from, to)) => name.spanned(from, to),
+                                Some(Span { from, to }) => name.spanned(from, to),
                                 None => name,
                             });
                         } else {
@@ -2112,7 +2112,9 @@ impl<'a> Parser<'a> {
                 vec![first.clone(), then.clone()],
             );
             kids[j.first - 1] = match (first.span(), then.span()) {
-                (Some(a), Some(b)) => joined.spanned(a.0.min(b.0), a.1.max(b.1)),
+                (Some(a), Some(b)) => {
+                    joined.spanned(a.from.min(b.from), a.to.max(b.to))
+                }
                 _ => joined,
             };
             gone = Some(j.then - 1);
@@ -2159,7 +2161,7 @@ impl<'a> Parser<'a> {
         // the node holding it is made.
         if let (Some(_), Some(_), Some(at)) = (begin, end, wrapped_at) {
             if let Some(span) = kids[at].children[0].span() {
-                kids[at] = kids[at].clone().spanned(span.0, span.1);
+                kids[at] = kids[at].clone().spanned(span.from, span.to);
             }
         }
         let node = Node::of(n.spelling(), yields, kids);
@@ -2193,9 +2195,11 @@ impl<'a> Parser<'a> {
         // written before what it joins, "for all ε > 0, A". Written after
         // it, "A for all n ≥ N", the two are no one stretch of the sentence,
         // and the node has no span.
-        let from = condition.span().map(|s| s.0);
+        let from = condition.span().map(|s| s.from);
         let spanned = |node: Node, over: &Node| match (from, over.span()) {
-            (Some(from), Some((start, to))) if from <= start => node.spanned(from, to),
+            (Some(from), Some(Span { from: start, to })) if from <= start => {
+                node.spanned(from, to)
+            }
             _ => node,
         };
         if level.is_none() || !in_run(body) {

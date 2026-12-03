@@ -749,7 +749,7 @@ impl Writer<'_> {
             }
         }
         let range = match &over {
-            Over::Range { from, to } => Some((*from, *to)),
+            Over::Range { from, to } => Some(bounds::RangeEnds { from, to }),
             Over::Set(_) | Over::Where { .. } => None,
         };
         inner.bounds = bounds::inside_sum(self, index, range);
