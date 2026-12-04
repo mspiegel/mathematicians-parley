@@ -64,18 +64,16 @@ pub(super) fn chain_claim(links: &[Link], known: &Known) -> Option<ChainClaim> {
 
 /// An `antisymmetry` step (`METHODS.md`, antisymmetry): it cites two lines,
 /// an order `a ≤ b` and its converse `b ≤ a`, and claims `a = b`, either way
-/// round, every atom of the two sides real.
+/// round, every atom of the two sides real. A requires line naming it is
+/// checked as the step it would be.
 pub fn check_antisymmetry(
     report: &mut Report,
     thm: &Theorem,
     known: &Known,
     targets: &Targets,
 ) {
-    for step in thm
-        .steps
-        .iter()
-        .filter(|s| s.just.head.is(Method::Antisymmetry))
-    {
+    for ClaimBy { step, called } in claims_by(thm, Method::Antisymmetry) {
+        let step = &step;
         let links = match cited_links(thm, step, known, "antisymmetry") {
             Ok(links) => links,
             Err(defect) => {
@@ -83,7 +81,6 @@ pub fn check_antisymmetry(
                 continue;
             }
         };
-        let number = &step.number;
         // Each read from below: `b ≥ a` is `a ≤ b`.
         let below: Vec<Related> = links
             .iter()
@@ -109,7 +106,7 @@ pub fn check_antisymmetry(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {number} cites by antisymmetry what is not two lines a ≤ b and b ≤ a, an order and its converse"
+                    "{called} cites by antisymmetry what is not two lines a ≤ b and b ≤ a, an order and its converse"
                 ),
             );
             continue;
@@ -130,7 +127,7 @@ pub fn check_antisymmetry(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {number} claims {}, and its lines give {} = {}",
+                    "{called} claims {}, and its lines give {} = {}",
                     step.claim_text(),
                     known.print(&equation.left),
                     known.print(&equation.right)

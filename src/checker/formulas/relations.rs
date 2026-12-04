@@ -1346,17 +1346,18 @@ pub(super) fn reaching_claim(
 /// The relation each line a `transitivity` step cites gives its chain, as
 /// written, with where it stands in the line and whether the chain reads it
 /// from its right side, by the line of each step's justification
-/// (`CheckedTheorem::links`); a step whose lines make no chain has none, and
-/// is among the theorem's problems.
+/// (`CheckedTheorem::links`), a requires line naming it by its own line; a
+/// step whose lines make no chain has none, and is among the theorem's
+/// problems.
 pub fn transitivity_links(
     thm: &Theorem,
     known: &Known,
     library: &Library,
 ) -> IndexMap<usize, Chain> {
     let defines = define_labels(thm, known.env.scopes);
-    thm.steps
+    claims_by(thm, Method::Transitivity)
         .iter()
-        .filter(|s| s.just.head.is(Method::Transitivity))
+        .map(|c| &c.step)
         .filter_map(|s| {
             let links = cited_links(thm, s, known, "transitivity").ok()?;
             let chain = faced(thm, s, &links, known).ok()?;
@@ -1795,16 +1796,16 @@ pub(super) fn weakened_of(rel: Rel) -> Option<Weakened> {
 /// How each `antisymmetry` step's two lines make its equation
 /// (`CheckedTheorem::antisymmetric`), by the line of its justification: the
 /// line that says the claim's left side is at most its right, and the line
-/// that says the converse, as `check_antisymmetry` pairs them. One citing a
-/// define is left out.
+/// that says the converse, as `check_antisymmetry` pairs them, a requires
+/// line naming it by its own line. One citing a define is left out.
 pub fn antisymmetries(
     thm: &Theorem,
     known: &Known,
     library: &Library,
 ) -> IndexMap<usize, Antisymmetric> {
-    thm.steps
+    claims_by(thm, Method::Antisymmetry)
         .iter()
-        .filter(|s| s.just.head.is(Method::Antisymmetry))
+        .map(|c| &c.step)
         .filter_map(|step| {
             let links = cited_links(thm, step, known, "antisymmetry").ok()?;
             let ([one, other], [r1, r2]) =
@@ -1922,21 +1923,55 @@ pub(super) fn faced(
     Ok(chain)
 }
 
+/// A claim a method proves, read as a step.
+pub(super) struct ClaimBy {
+    /// The step, or the requires line read as the step it would be
+    /// (`requires_as_step`), its justification standing on the requires
+    /// line.
+    pub(super) step: Step,
+    /// How a message names it: `step 3`, or `a requires line of step 3`.
+    pub(super) called: String,
+}
+
+/// Each claim the theorem proves by `method`: a step whose justification
+/// names it, and a requires line whose reason does, which answers to the
+/// method's check as a step would. A reason the reader could not cut is
+/// `check_citations`'s to report.
+pub(super) fn claims_by(thm: &Theorem, method: Method) -> Vec<ClaimBy> {
+    let mut out = Vec::new();
+    for step in &thm.steps {
+        if step.just.head.is(method) {
+            out.push(ClaimBy {
+                step: step.clone(),
+                called: format!("step {}", step.number),
+            });
+        }
+        for req in step.requires.iter().filter(|r| r.is(method)) {
+            let Ok(at) = requires_as_step(step, req) else {
+                continue;
+            };
+            out.push(ClaimBy {
+                step: at,
+                called: format!("a requires line of {}", step.called()),
+            });
+        }
+    }
+    out
+}
+
 /// A `transitivity` step (`METHODS.md`, transitivity): the lines it cites
 /// make a chain in the order cited, and the claim is the chain's first term
 /// related to its last by the chain's relation, written either way round.
-/// Where a link is an order, every atom of the chain is real.
+/// Where a link is an order, every atom of the chain is real. A requires
+/// line naming it is checked as the step it would be.
 pub fn check_transitivity(
     report: &mut Report,
     thm: &Theorem,
     known: &Known,
     targets: &Targets,
 ) {
-    for step in thm
-        .steps
-        .iter()
-        .filter(|s| s.just.head.is(Method::Transitivity))
-    {
+    for ClaimBy { step, called } in claims_by(thm, Method::Transitivity) {
+        let step = &step;
         let checked = cited_links(thm, step, known, "transitivity")
             .and_then(|links| chain_of(thm, step, &links, known).map(|c| (links, c)));
         let (links, chained) = match checked {
@@ -1955,8 +1990,7 @@ pub fn check_transitivity(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {} claims {}, and the chain it cites gives {} {} {}",
-                    step.number,
+                    "{called} claims {}, and the chain it cites gives {} {} {}",
                     step.claim_text(),
                     known.print(&chained.left),
                     sign(chained.rel),

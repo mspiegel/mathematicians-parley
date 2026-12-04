@@ -241,6 +241,21 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 1 claims a ≤ c, and the chain it cites gives a < c",
         ),
+        // A requires line naming transitivity is checked as the step it
+        // would be: a > 1 alone is a chain of one link, which gives a > 1.
+        case(
+            "a requires line by transitivity claiming other than the chain's ends",
+            vec![edit(
+                "tests/stdlib/numbers.proof",
+                Some(
+                    "    mun:numbers-power-cancel, from H4\n    requires a > 0: inequalities, from H4\n"
+                        .to_string(),
+                ),
+                "    mun:numbers-power-cancel, from H4\n    requires a > 0: transitivity, from H4\n"
+                    .to_string(),
+            )],
+            "a requires line of step 1 claims a > 0, and the chain it cites gives a > 1",
+        ),
         case(
             "antisymmetry of a strict order",
             vec![edit(
