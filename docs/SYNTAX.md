@@ -139,8 +139,10 @@ the 2 that is not there, and the checker reports it. A step is:
 3. Zero or more **requires** lines, one per hypothesis of the cited item
    that is not the conclusion of a cited line nor a membership the page
    says once (below, what a membership line says), each with a justification
-   of exactly one citation: a method that opens no block, such as
-   `arithmetic`, an item applied
+   of exactly one citation: a method that opens no block and introduces no
+   letter, so not `obtain`, such as `arithmetic`, which decides the fact as
+   it would decide the claim of a step citing what the line cites, under
+   the step's number and speaking of its member, an item applied
    to lines already present, or a line that states the fact — or the lines
    that state it together, a function's type and a point of its domain,
    `requires a(k) ∈ ℝ: from H2, K4` (below) — or one manipulation of the
