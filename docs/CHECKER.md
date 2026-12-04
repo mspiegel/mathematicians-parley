@@ -117,6 +117,9 @@ out at that step.
   supplied at the witnesses the citation gives its letters
   (`Supplied::witnesses`): each witness, its membership of the letter's
   domain as the line that states it writes it, and where that stands.
+  Both backends read it: Lean gives each witness, its guard where Lean
+  writes one from where the membership stands, and the body from the
+  line the entry names, `⟨b, h⟩`; it looks for no witness in the line.
   Metamath proves every hypothesis from its entry, and an entry that does
   not give its hypothesis is a gap in the build, never a search.
   A membership a letter's introduction says once and a line the citation
