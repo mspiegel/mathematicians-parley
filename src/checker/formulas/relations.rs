@@ -1355,9 +1355,8 @@ pub fn transitivity_links(
     library: &Library,
 ) -> IndexMap<usize, Chain> {
     let defines = define_labels(thm, known.env.scopes);
-    claims_by(thm, Method::Transitivity)
+    steps_by(thm, Method::Transitivity)
         .iter()
-        .map(|c| &c.step)
         .filter_map(|s| {
             let links = cited_links(thm, s, known, "transitivity").ok()?;
             let chain = faced(thm, s, &links, known).ok()?;
@@ -1803,9 +1802,8 @@ pub fn antisymmetries(
     known: &Known,
     library: &Library,
 ) -> IndexMap<usize, Antisymmetric> {
-    claims_by(thm, Method::Antisymmetry)
+    steps_by(thm, Method::Antisymmetry)
         .iter()
-        .map(|c| &c.step)
         .filter_map(|step| {
             let links = cited_links(thm, step, known, "antisymmetry").ok()?;
             let ([one, other], [r1, r2]) =
@@ -1923,37 +1921,21 @@ pub(super) fn faced(
     Ok(chain)
 }
 
-/// A claim a method proves, read as a step.
-pub(super) struct ClaimBy {
-    /// The step, or the requires line read as the step it would be
-    /// (`requires_as_step`), its justification standing on the requires
-    /// line.
-    pub(super) step: Step,
-    /// How a message names it: `step 3`, or `a requires line of step 3`.
-    pub(super) called: String,
-}
-
-/// Each claim the theorem proves by `method`: a step whose justification
-/// names it, and a requires line whose reason does, which answers to the
-/// method's check as a step would. A reason the reader could not cut is
-/// `check_citations`'s to report.
-pub(super) fn claims_by(thm: &Theorem, method: Method) -> Vec<ClaimBy> {
+/// Each claim the theorem proves by `method`, as a step: a step whose
+/// justification names it, and a requires line whose reason does, read as
+/// the step it would be (`requires_as_step`), its justification on the
+/// requires line. A reason the reader could not cut is `check_citations`'s
+/// to report.
+fn steps_by(thm: &Theorem, method: Method) -> Vec<Step> {
     let mut out = Vec::new();
     for step in &thm.steps {
         if step.just.head.is(method) {
-            out.push(ClaimBy {
-                step: step.clone(),
-                called: format!("step {}", step.number),
-            });
+            out.push(step.clone());
         }
         for req in step.requires.iter().filter(|r| r.is(method)) {
-            let Ok(at) = requires_as_step(step, req) else {
-                continue;
-            };
-            out.push(ClaimBy {
-                step: at,
-                called: format!("a requires line of {}", step.called()),
-            });
+            if let Ok(at) = requires_as_step(step, req) {
+                out.push(at);
+            }
         }
     }
     out
@@ -1962,16 +1944,18 @@ pub(super) fn claims_by(thm: &Theorem, method: Method) -> Vec<ClaimBy> {
 /// A `transitivity` step (`METHODS.md`, transitivity): the lines it cites
 /// make a chain in the order cited, and the claim is the chain's first term
 /// related to its last by the chain's relation, written either way round.
-/// Where a link is an order, every atom of the chain is real. A requires
-/// line naming it is checked as the step it would be.
+/// Where a link is an order, every atom of the chain is real.
 pub fn check_transitivity(
     report: &mut Report,
     thm: &Theorem,
     known: &Known,
     targets: &Targets,
 ) {
-    for ClaimBy { step, called } in claims_by(thm, Method::Transitivity) {
-        let step = &step;
+    for step in thm
+        .steps
+        .iter()
+        .filter(|s| s.just.head.is(Method::Transitivity))
+    {
         let checked = cited_links(thm, step, known, "transitivity")
             .and_then(|links| chain_of(thm, step, &links, known).map(|c| (links, c)));
         let (links, chained) = match checked {
@@ -1990,7 +1974,8 @@ pub fn check_transitivity(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "{called} claims {}, and the chain it cites gives {} {} {}",
+                    "step {} claims {}, and the chain it cites gives {} {} {}",
+                    step.number,
                     step.claim_text(),
                     known.print(&chained.left),
                     sign(chained.rel),

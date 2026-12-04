@@ -656,7 +656,7 @@ pub fn check_real_arithmetic_holds(
     targets: &Targets,
 ) {
     let shown = |fact: &Written| match real_worked(fact, known, targets) {
-        RealWorked::Unread => Shown::Unread(reals::UNREAD.to_string()),
+        RealWorked::Unread => Shown::Unread,
         worked => real_unshown(worked).map_or(Shown::Holds, Shown::Unshown),
     };
     for step in &thm.steps {

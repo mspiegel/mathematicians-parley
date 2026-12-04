@@ -1154,11 +1154,24 @@ pub struct Step {
     /// be (`Reason::under`), so that a message names the let; None for a step
     /// the proof writes.
     pub reason_of: Option<String>,
+    /// Of a reason read as the step it would be (`reason_as_step`), the
+    /// claim of the step it stands under: a step said of every member in one
+    /// line has its requires lines and its chain's lines speak of that member
+    /// (`SYNTAX.md`), and so does the reason read as a step. None for a step
+    /// the proof writes, which speaks of its own claim's.
+    pub under_claim: Option<Written>,
 }
 
 impl Step {
     pub fn claim_text(&self) -> String {
         self.claim.text().to_string()
+    }
+
+    /// The claim whose member the step's lines speak of: the claim of the
+    /// step a reason read as a step stands under (`under_claim`), or the
+    /// step's own.
+    pub fn member_claim(&self) -> &Written {
+        self.under_claim.as_ref().unwrap_or(&self.claim)
     }
 
     /// The step as a message names it: `step 4`, `let D1` for a let's

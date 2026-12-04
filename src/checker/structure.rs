@@ -139,6 +139,84 @@ pub fn labels_in_scope(
     out
 }
 
+/// A requires line, and a let's reason, is one line: it holds no block for a
+/// method that opens one, and introduces no letter, as `obtain` would. Each
+/// is a step of its own, cited where it is needed.
+pub fn check_one_line_reasons(report: &mut Report, thm: &Theorem) {
+    let mut lines: Vec<(&Requires, String)> = Vec::new();
+    for step in &thm.steps {
+        for req in &step.requires {
+            lines.push((
+                req,
+                format!(
+                    "the requires line {} of {}",
+                    str::trim(req.fact.text()),
+                    step.called()
+                ),
+            ));
+        }
+    }
+    for d in &thm.defines {
+        let Some(reason) = &d.reason else {
+            continue;
+        };
+        for req in &reason.requires {
+            lines.push((
+                req,
+                format!(
+                    "the requires line {} of let {}",
+                    str::trim(req.fact.text()),
+                    d.label
+                ),
+            ));
+        }
+    }
+    for (req, what) in lines {
+        // The reader reports a reason that does not read.
+        if let Ok(by) = req.by() {
+            if let Some(why) = more_than_one_line(&by.head) {
+                report.say(
+                    &thm.path,
+                    req.line,
+                    format!(
+                        "{what} names {}, {why}; prove it as a step and cite it",
+                        by.head
+                    ),
+                );
+            }
+        }
+    }
+    for d in &thm.defines {
+        let Some(reason) = &d.reason else {
+            continue;
+        };
+        if let Ok(by) = &reason.by {
+            if let Some(why) = more_than_one_line(&by.head) {
+                report.say(
+                    &thm.path,
+                    reason.line,
+                    format!(
+                        "the reason under let {} names {}, {why}; prove it as a step and cite it",
+                        d.label, by.head
+                    ),
+                );
+            }
+        }
+    }
+}
+
+/// Why a reason naming `head` cannot stand on one line, where it cannot:
+/// its method opens a block, or introduces letters.
+fn more_than_one_line(head: &Head) -> Option<&'static str> {
+    if head.takes_block() {
+        Some("which opens a block, and one line holds none")
+    } else if head.is(Method::Obtain) {
+        Some("which introduces letters, and one line introduces none")
+    } else {
+        None
+    }
+}
+
 /// The step numbered `number` that `step` stands under or is: the nearest
 /// written at or above it. A number written twice is `check_numbering`'s to
 /// report, and each of its steps keeps the blocks it is written in.
@@ -336,25 +414,6 @@ pub fn check_blocks(
                     step.number
                 ),
             );
-        }
-        // A requires line is one line, with no block for a method that
-        // opens one to hold.
-        for req in &step.requires {
-            let Ok(by) = req.by() else {
-                continue; // the reader reports a reason that does not read
-            };
-            if by.head.takes_block() {
-                report.say(
-                    &thm.path,
-                    req.line,
-                    format!(
-                        "the requires line {} of {} names {}, which opens a block, and a requires line holds none; prove it as a step and cite it",
-                        str::trim(req.fact.text()),
-                        step.called(),
-                        by.head
-                    ),
-                );
-            }
         }
         let declared = method.map(|m| declared_parts(m)).unwrap_or_default();
         if !declared.is_empty() && step.parts.is_empty() && has_children {

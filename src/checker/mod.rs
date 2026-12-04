@@ -109,28 +109,6 @@ impl Report {
             ),
         );
     }
-
-    /// A requires line resting on `method` that its decider settles neither
-    /// way, as `undecided` is for a step: a requires line's reason shows its
-    /// fact as a step's shows its claim.
-    pub fn undecided_requires(
-        &mut self,
-        path: &str,
-        method: Method,
-        step: &Step,
-        req: &Requires,
-    ) {
-        self.say(
-            path,
-            req.line,
-            format!(
-                "the requires line {} of {} names {}, which does not decide what it says",
-                req.fact,
-                step.called(),
-                method.as_str()
-            ),
-        );
-    }
 }
 
 /// Check the corpus under the source's root.
@@ -2767,8 +2745,8 @@ fn check_theorem(
 /// with them under it, and the checks a step's justification and its
 /// requires lines answer to run on that one step.
 /// What the checks find at a requires line is said there; what they find of
-/// the reason is `citations::check_kinds`'s and
-/// `formulas::check_kind_methods`'s to say.
+/// the reason is `citations::check_kinds`'s to say, and of a line whose
+/// reason is a method, `check_reasons_as_steps`'s.
 fn check_let_requires(
     report: &mut Report,
     c: &Checking<'_>,
@@ -2824,25 +2802,18 @@ fn check_let_requires(
     }
 }
 
-/// The checks a requires line's reason answers to that `link_passes` does
-/// not run: what a cited item asks for (`citations::check_requires`), and
-/// each method a requires line may name.
+/// The checks of a step's requires lines that read them where they stand:
+/// what a cited item asks for (`citations::check_requires`), and a
+/// manipulation of the one line it names. A requires line whose reason is
+/// a method is checked as the step it would be (`check_reasons_as_steps`).
 fn requires_passes(
     report: &mut Report,
     c: &Checking<'_>,
     thm: &Theorem,
     k: &Known<'_>,
 ) {
-    let targets = &c.library.targets;
     citations::check_requires(report, thm, c.library, k);
-    formulas::check_arithmetic_holds(report, thm, k, targets);
-    formulas::check_real_arithmetic_holds(report, thm, k, targets);
-    formulas::check_inequalities_holds(report, thm, k, targets);
-    formulas::check_requires_manipulations(report, thm, k, targets);
-    formulas::check_transitivity(report, thm, k, targets);
-    formulas::check_antisymmetry(report, thm, k, targets);
-    formulas::check_membership_holds(report, thm, k, targets);
-    formulas::check_inspection_holds(report, thm, k, targets);
+    formulas::check_requires_manipulations(report, thm, k, &c.library.targets);
 }
 
 /// Whether the theorem holds as written: every check but whether each line
@@ -3057,6 +3028,167 @@ fn check_link_reasons(
     }
 }
 
+/// A reason read as the step it would be, and how its problems are said.
+struct ReadAsStep {
+    /// The one step: the line's fact its claim, its reason the
+    /// justification.
+    step: Step,
+    /// The line a problem is said at.
+    said_at: usize,
+    /// What a problem is said of, before what the checks found.
+    said_of: String,
+}
+
+/// Each requires line, and each let's reason, whose reason is a method, as
+/// the step it would be (`requires_as_step`, `Reason::under`). A step's
+/// requires line, and a let's, rests on nothing but what it cites
+/// (`SYNTAX.md`); a let's reason rests besides on the let's requires lines,
+/// which stand under it. A reason citing an item, naming lines or naming a
+/// manipulation is checked where it stands (`requires_passes`,
+/// `citations::check_kinds`).
+fn reasons_as_steps(thm: &Theorem, k: &Known<'_>) -> Vec<ReadAsStep> {
+    let mut out = Vec::new();
+    for step in &thm.steps {
+        for req in &step.requires {
+            let Some(by) = by_method(&req.by) else {
+                continue;
+            };
+            out.push(ReadAsStep {
+                step: reason_as_step(step, req, &by),
+                said_at: req.line,
+                said_of: format!(
+                    "the requires line {} of {}, read as a step citing what it cites",
+                    req.fact,
+                    step.called()
+                ),
+            });
+        }
+    }
+    for d in &thm.defines {
+        let (Some(reason), Some(after)) = (d.reason.as_ref(), thm.step_after(d.line))
+        else {
+            continue;
+        };
+        for req in &reason.requires {
+            let Some(by) = by_method(&req.by) else {
+                continue;
+            };
+            out.push(ReadAsStep {
+                step: under_let(after, &d.label, req, &by),
+                said_at: req.line,
+                said_of: format!(
+                    "the requires line {} of let {}, read as a step citing what it cites",
+                    req.fact, d.label
+                ),
+            });
+        }
+        let (Ok(Some(kinded)), Some(by)) =
+            (d.kinded(&thm.path, &k.env.g.members), by_method(&reason.by))
+        else {
+            continue;
+        };
+        let mut as_step = under_let(after, &d.label, &kinded.shown, &by);
+        as_step.requires = reason.requires.clone();
+        out.push(ReadAsStep {
+            step: as_step,
+            said_at: d.line,
+            said_of: format!(
+                "the reason under let {} does not show {}",
+                d.label,
+                str::trim(kinded.shown.fact.text())
+            ),
+        });
+    }
+    out
+}
+
+/// A line under the let `label`, its reason or one of its requires lines,
+/// read as the step it would be: a requires line of `after`, the first step
+/// below the let (`GRAMMAR.md`, a naming let with a kind), standing where
+/// that step stands, so that it sees what is in scope there.
+fn under_let(after: &Step, label: &str, req: &Requires, by: &Justification) -> Step {
+    Step {
+        reason_of: Some(label.to_string()),
+        line: after.line,
+        ..reason_as_step(after, req, by)
+    }
+}
+
+/// A reason as the reader cut it, where it names a method; None for one
+/// citing an item, naming lines or a manipulation, and for one that did not
+/// cut, which `check_citations` reports.
+fn by_method(by: &Checked<Justification>) -> Option<Justification> {
+    by.as_ref()
+        .ok()
+        .filter(|by| by.head.method().is_some())
+        .cloned()
+}
+
+/// A requires line, and a let's reason, whose reason is a method is checked
+/// as the step it would be (`reasons_as_steps`): the checks a step's method
+/// answers to (`method_passes`) run on that one step, under what `k` knows
+/// of the whole theorem, and what they find at the line is said of it.
+fn check_reasons_as_steps(
+    report: &mut Report,
+    c: &Checking<'_>,
+    thm: &Theorem,
+    k: &Known<'_>,
+) {
+    for read in reasons_as_steps(thm, k) {
+        // What the checks find of the one step is found at its line or its
+        // justification's, which for a requires line of a step are one.
+        let at = [read.step.line, read.step.just.line];
+        let alone = Theorem {
+            steps: vec![read.step],
+            ..thm.clone()
+        };
+        let mut seen = Report::default();
+        method_passes(&mut seen, c, &alone, k);
+        for p in seen.problems {
+            if p.path == thm.path && at.contains(&p.line.line) {
+                report.say(
+                    &thm.path,
+                    read.said_at,
+                    format!("{}: {}", read.said_of, p.message),
+                );
+            }
+        }
+    }
+}
+
+/// The checks a step's method answers to, whether it gives the claim from
+/// what the step cites: those a requires line or a let's reason naming the
+/// method answers to as well (`check_reasons_as_steps`).
+fn method_passes(report: &mut Report, c: &Checking<'_>, thm: &Theorem, k: &Known<'_>) {
+    let (library, targets) = (c.library, &c.library.targets);
+    formulas::check_decided_words(report, thm, k, c.defined, c.operations, targets);
+    formulas::check_real_decided_words(
+        report,
+        thm,
+        k,
+        c.defined,
+        c.real_operations,
+        c.real_functions,
+        targets,
+    );
+    formulas::check_closed_by_arithmetic(report, thm, k, targets);
+    formulas::check_closed_by_real_arithmetic(report, thm, k, targets);
+    formulas::check_arithmetic_holds(report, thm, k, targets);
+    formulas::check_real_arithmetic_holds(report, thm, k, targets);
+    formulas::check_algebra_holds(report, thm, k, targets);
+    formulas::check_inequalities_holds(report, thm, k, targets);
+    formulas::check_transitivity(report, thm, k, targets);
+    formulas::check_antisymmetry(report, thm, k, targets);
+    formulas::check_membership_holds(report, thm, k, targets);
+    formulas::check_membership_claims(report, thm, k);
+    formulas::check_inspection_holds(report, thm, k, targets);
+    citations::check_joins(report, thm, library, k);
+    citations::check_substitutes(report, thm, library, k);
+    citations::check_exhibited(report, thm, library, k, c.partial);
+    citations::check_instantiated(report, thm, library, k);
+    citations::check_instance_claimed(report, thm, library, k);
+}
+
 /// The checks a step's justification answers to, which a chain line's own
 /// reason answers to as well (`check_link_reasons`). The checks of a
 /// theorem's shape, its numbering, blocks and what each step is for, are
@@ -3085,7 +3217,6 @@ fn link_passes(report: &mut Report, c: &Checking<'_>, thm: &Theorem, k: &Known<'
     formulas::check_define_citation(report, thm, library, k, scopes);
     formulas::check_define_names(report, thm, k, scopes);
     citations::check_kinds(report, thm, library, k);
-    formulas::check_kind_methods(report, thm, k, targets);
     citations::check_surplus(report, thm, library, k, scopes, c.partial);
     citations::check_defined_types(report, thm, library, k, scopes);
     citations::check_from_lines(report, thm, library, k, scopes, c.partial);
@@ -3175,7 +3306,6 @@ fn check_passes(
     citations::check_requires(report, thm, library, k);
     citations::check_requires_within(report, thm, library, k);
     citations::check_kinds(report, thm, library, k);
-    formulas::check_kind_methods(report, thm, k, &library.targets);
     citations::check_surplus(report, thm, library, k, scopes, c.partial);
     citations::check_defined_types(report, thm, library, k, scopes);
     // After the surplus of what a requires line cites, which says more of
@@ -3193,6 +3323,7 @@ fn check_passes(
     formulas::check_method_cites_used(report, thm, library, k, scopes, c.partial);
     formulas::check_chain_links(report, thm, library, k, scopes);
     check_link_reasons(report, c, thm, k);
+    check_reasons_as_steps(report, c, thm, k);
     formulas::check_calculation_claims(report, thm, k);
     formulas::check_substitute_rows(report, thm, k);
     structure::check_last_step(report, thm, k);
@@ -3226,6 +3357,7 @@ fn check_passes(
     structure::check_run_together(report, thm, c.words, c.env.g);
     structure::check_numbering(report, thm);
     structure::check_blocks(report, thm, c.methods, k);
+    structure::check_one_line_reasons(report, thm);
     for step in &thm.steps {
         structure::check_justification_form(report, &thm.path, &step.just);
         structure::check_requires_forms(report, &thm.path, step);

@@ -28,7 +28,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("inequalities, from S\n          requires 0 < a: from H2\n          requires √a ∈ ℝ: from H2, 1".to_string()),
                 "inequalities, from S\n          requires 0 < a: from H2\n          requires √a ∈ ℝ: algebra".to_string(),
             )],
-            "the requires line √a ∈ ℝ of step 2.1 names algebra, which does not decide what it says",
+            "the requires line √a ∈ ℝ of step 2.1, read as a step citing what it cites: step 2.1 names algebra, which does not decide what it claims",
         ),
         // A false divisibility of numerals, on a requires line: the checker
         // works it out as `arithmetic` does (`check_arithmetic_holds`).
@@ -39,7 +39,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("                       ≡ 1 (mod 3)        arithmetic\n".to_string()),
                 "                       ≡ 1 (mod 3)        arithmetic\n          requires 3 divides 10 − 2: arithmetic\n".to_string(),
             )],
-            "the requires line 3 divides 10 − 2 of step 1.3 is arithmetic, which is false",
+            "the requires line 3 divides 10 − 2 of step 1.3, read as a step citing what it cites: step 1.3 claims 3 divides 10 − 2, which is false",
         ),
         // An odd number is an integer, so arithmetic finds a half not odd
         // though it does not say whether 2 divides it.
@@ -285,7 +285,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("                       ≡ 1 (mod 3)        arithmetic\n".to_string()),
                 "                       ≡ 1 (mod 3)        arithmetic\n          requires 10 − 1 = 3·4: arithmetic\n".to_string(),
             )],
-            "the requires line 10 − 1 = 3·4 of step 1.3 is arithmetic, which is false",
+            "the requires line 10 − 1 = 3·4 of step 1.3, read as a step citing what it cites: step 1.3 claims 10 − 1 = 3·4, which is false",
         ),
         case(
             "claim a false numeral fact of digits",
@@ -294,7 +294,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("                       ≡ 1 (mod 3)        arithmetic\n".to_string()),
                 "                       ≡ 1 (mod 3)        arithmetic\n          requires 9 = 3·4: arithmetic\n".to_string(),
             )],
-            "the requires line 9 = 3·4 of step 1.3 is arithmetic, which is false",
+            "the requires line 9 = 3·4 of step 1.3, read as a step citing what it cites: step 1.3 claims 9 = 3·4, which is false",
         ),
         case(
             "divide by zero in a numeral fact",
@@ -303,7 +303,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("                       ≡ 1 (mod 3)        arithmetic\n".to_string()),
                 "                       ≡ 1 (mod 3)        arithmetic\n          requires 3/0 ∈ ℝ: arithmetic\n".to_string(),
             )],
-            "the requires line 3/0 ∈ ℝ of step 1.3 is arithmetic, which divides by zero",
+            "the requires line 3/0 ∈ ℝ of step 1.3, read as a step citing what it cites: step 1.3 claims 3/0 ∈ ℝ, which divides by zero",
         ),
         case(
             "state a numeral too large to work out",
@@ -312,7 +312,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("                       ≡ 1 (mod 3)        arithmetic\n".to_string()),
                 "                       ≡ 1 (mod 3)        arithmetic\n          requires 9^(9^9) ∈ ℕ: arithmetic\n".to_string(),
             )],
-            "the requires line 9^(9^9) ∈ ℕ of step 1.3 is arithmetic, which is too large to work out",
+            "the requires line 9^(9^9) ∈ ℕ of step 1.3, read as a step citing what it cites: step 1.3 claims 9^(9^9) ∈ ℕ, which is too large to work out",
         ),
         case(
             "raise a numeral to a power that is not whole",
@@ -421,7 +421,7 @@ pub(super) fn cases() -> Vec<Case> {
                 None,
                 "theorem requires-block\n  let x ∈ ℝ                                                           (H1)\n  assume x > 1                                                        (H2)\n  then (x·x)/x = x\n\n1.  (x·x)/x = x\n    algebra\n    requires x ≠ 0: cases, from H2\n".to_string(),
             )],
-            "the requires line x ≠ 0 of step 1 names cases, which opens a block, and a requires line holds none",
+            "the requires line x ≠ 0 of step 1 names cases, which opens a block, and one line holds none; prove it as a step and cite it",
         ),
         case(
             "give arithmetic a requires line with a letter in it",
@@ -430,7 +430,7 @@ pub(super) fn cases() -> Vec<Case> {
                 None,
                 "theorem requires-arithmetic\n  let x ∈ ℝ                                                           (H1)\n  assume x > 1                                                        (H2)\n  then (x·x)/x = x\n\n1.  (x·x)/x = x\n    algebra\n    requires x ≠ 0: arithmetic\n".to_string(),
             )],
-            "the requires line x ≠ 0 of step 1 is arithmetic, which is not a fact about numerals alone, and arithmetic decides nothing else",
+            "the requires line x ≠ 0 of step 1, read as a step citing what it cites: step 1 names arithmetic, which does not decide what it claims",
         ),
         // `arithmetic` takes a power only with a whole exponent, and a
         // principal power is no value of its.
@@ -492,7 +492,7 @@ pub(super) fn cases() -> Vec<Case> {
             vec![
                 edit("tests/elaborator/real-arithmetic-in-place.proof", Some("    requires √2 − 1 ≠ 0: real arithmetic".to_string()), "    requires √2 − 1 ≠ 0: algebra".to_string()),
             ],
-            "the requires line of step 1 gives algebra for √2 − 1 ≠ 0, which real arithmetic can work out; a fact real arithmetic can work out cites real arithmetic",
+            "the requires line √2 − 1 ≠ 0 of step 1, read as a step citing what it cites: step 1 gives algebra for √2 − 1 ≠ 0, which real arithmetic can work out; a claim real arithmetic can work out cites real arithmetic",
         ),
         // A false closed claim reached under a supposition is stated only by
         // the line marked impossible; the method that works it out would

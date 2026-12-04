@@ -140,17 +140,12 @@ pub fn check_from_lines(
         .collect();
     // A let's reason is read as a requires line of the step below it.
     // Its requires lines are the step's own, and are read there.
-    let under = super::super::formulas::reasons_under_lets(thm, known);
-    let lines = thm
-        .steps
-        .iter()
-        .map(|s| (s, &s.requires[..]))
-        .chain(under.iter().map(|u| {
-            (
-                &u.step,
-                u.step.requires.last().map_or(&[][..], slice::from_ref),
-            )
-        }));
+    let under = let_reasons(thm, known);
+    let lines = thm.steps.iter().map(|s| (s, &s.requires[..])).chain(
+        under
+            .iter()
+            .map(|u| (u, u.requires.last().map_or(&[][..], slice::from_ref))),
+    );
     for (step, reqs) in lines {
         for req in reqs.iter().filter(|r| r.is_lines()) {
             let read_off = |without: &[&str]| -> bool {

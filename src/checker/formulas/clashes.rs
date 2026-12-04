@@ -668,11 +668,6 @@ pub fn check_decided_words(
         if step.just.head.is(Method::Arithmetic) || impossible {
             asked.push((step.line, &step.claim));
         }
-        for r in &step.requires {
-            if r.is(Method::Arithmetic) {
-                asked.push((r.line, &r.fact));
-            }
-        }
         // A link naming `arithmetic` works out the pieces it changes, which
         // are asked as a step's claim is: (1 + 1)! = 2 is no fact of its.
         for link in chain_links(&step.just, &thm.path) {
@@ -772,11 +767,6 @@ pub fn check_real_decided_words(
             step.impossible && beyond_arithmetic(&step.claim, known, targets);
         if step.just.head.is(Method::RealArithmetic) || impossible {
             asked.push((step.line, &step.claim));
-        }
-        for r in &step.requires {
-            if r.is(Method::RealArithmetic) {
-                asked.push((r.line, &r.fact));
-            }
         }
         if let (Some(Source::RealArithmetic), Some(equation)) =
             (&step.just.source, &step.just.equation)

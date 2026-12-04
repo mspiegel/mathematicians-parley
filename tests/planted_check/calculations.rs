@@ -241,8 +241,8 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 1 claims a ≤ c, and the chain it cites gives a < c",
         ),
-        // A requires line naming transitivity is checked as the step it
-        // would be: a > 1 alone is a chain of one link, which gives a > 1.
+        // A requires line naming a method is checked as the step it would
+        // be: a > 1 alone is a chain of one link, which gives a > 1.
         case(
             "a requires line by transitivity claiming other than the chain's ends",
             vec![edit(
@@ -254,7 +254,46 @@ pub(super) fn cases() -> Vec<Case> {
                 "    mun:numbers-power-cancel, from H4\n    requires a > 0: transitivity, from H4\n"
                     .to_string(),
             )],
-            "a requires line of step 1 claims a > 0, and the chain it cites gives a > 1",
+            "the requires line a > 0 of step 1, read as a step citing what it cites: step 1 claims a > 0, and the chain it cites gives a > 1",
+        ),
+        case(
+            "a requires line by restate saying what its line does not",
+            vec![edit(
+                "tests/stdlib/numbers.proof",
+                Some(
+                    "    mun:numbers-power-cancel, from H4\n    requires a > 0: inequalities, from H4\n"
+                        .to_string(),
+                ),
+                "    mun:numbers-power-cancel, from H4\n    requires a > 0: restate H4\n".to_string(),
+            )],
+            "the requires line a > 0 of step 1, read as a step citing what it cites: step 1 restates H4 and claims a > 0, which no line it restates says",
+        ),
+        case(
+            "a requires line by inspection that inspection does not decide",
+            vec![edit(
+                "tests/stdlib/numbers.proof",
+                Some(
+                    "    mun:numbers-power-cancel, from H4\n    requires a > 0: inequalities, from H4\n"
+                        .to_string(),
+                ),
+                "    mun:numbers-power-cancel, from H4\n    requires a > 0: inspection, from H4\n"
+                    .to_string(),
+            )],
+            "the requires line a > 0 of step 1, read as a step citing what it cites: step 1 names inspection, which does not decide what it claims",
+        ),
+        // A requires line is one line, which introduces no letter.
+        case(
+            "a requires line by obtain",
+            vec![edit(
+                "tests/stdlib/numbers.proof",
+                Some(
+                    "    mun:numbers-power-cancel, from H4\n    requires a > 0: inequalities, from H4\n"
+                        .to_string(),
+                ),
+                "    mun:numbers-power-cancel, from H4\n    requires a > 0: obtain c from H4\n"
+                    .to_string(),
+            )],
+            "the requires line a > 0 of step 1 names obtain, which introduces letters, and one line introduces none; prove it as a step and cite it",
         ),
         case(
             "antisymmetry of a strict order",

@@ -619,10 +619,12 @@ impl<'a> Known<'a> {
 
     /// The membership a step said of every member in one line gives its
     /// member, k ∈ X of "for all k ∈ X, P", read as written
-    /// (`citing::claimed_member`); "for all X ⊆ A" gives X ⊆ A. None for a
-    /// claim of another form or of more than one sentence.
+    /// (`citing::claimed_member`); "for all X ⊆ A" gives X ⊆ A. A reason
+    /// read as a step speaks of the member of the step it stands under
+    /// (`Step::member_claim`). None for a claim of another form or of more
+    /// than one sentence.
     pub fn step_member(&self, step: &Step) -> Option<Node> {
-        let [sentence] = step.claim.sentences().try_into().ok()?;
+        let [sentence] = step.member_claim().sentences().try_into().ok()?;
         let whole = self.read_written(&sentence)?;
         citing::claimed_member(&whole, self.env.g).map(|at| at.member)
     }

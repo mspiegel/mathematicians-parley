@@ -1284,7 +1284,7 @@ pub fn check_arithmetic_holds(
     let shown = |fact: &Written| match arithmetic_worked(fact, known, targets) {
         Worked::Holds => Shown::Holds,
         Worked::Fails(why) => Shown::Unshown(why),
-        Worked::Undecided => Shown::Unread(ARITHMETIC_UNREAD.to_string()),
+        Worked::Undecided => Shown::Unread,
     };
     for step in &thm.steps {
         check_shown_by(report, thm, step, Method::Arithmetic, &shown);
@@ -1309,41 +1309,20 @@ pub fn check_arithmetic_holds(
     }
 }
 
-/// Why `arithmetic` does not show a fact a line gives it as a reason, a
-/// requires line's or a let's: it is false or has no value, or it is not a
-/// fact of numerals alone, which is all arithmetic decides. None where it
-/// holds.
-pub(super) fn arithmetic_unshown(
-    fact: &Written,
-    known: &Known,
-    targets: &Targets,
-) -> Option<String> {
-    match arithmetic_worked(fact, known, targets) {
-        Worked::Holds => None,
-        Worked::Fails(why) => Some(why),
-        Worked::Undecided => Some(ARITHMETIC_UNREAD.to_string()),
-    }
-}
-
-/// Why `arithmetic` does not show a fact that is not of numerals alone.
-pub(super) const ARITHMETIC_UNREAD: &str =
-    "is not a fact about numerals alone, and arithmetic decides nothing else";
-
 /// What a method working out closed facts, `arithmetic` or `real
 /// arithmetic`, says of one.
 pub(super) enum Shown {
     Holds,
     /// It does not hold, or is not the method's, and why.
     Unshown(String),
-    /// It is no fact the method reads, which a step leaves undecided and a
-    /// requires line is told, and why.
-    Unread(String),
+    /// It is no fact the method reads, which leaves the step undecided.
+    Unread,
 }
 
-/// A step whose reason is `method`, and each requires line of it naming
-/// `method`, by what the method says of each fact (`shown`): a step's claim
-/// it does not read is undecided, and any fact it does not show is reported
-/// with why.
+/// A step whose reason is `method`, by what the method says of its claim
+/// (`shown`): a claim it does not read is undecided, and one it does not
+/// show is reported with why. A requires line naming `method` is checked as
+/// the step it would be (`checker::check_reasons_as_steps`).
 pub(super) fn check_shown_by(
     report: &mut Report,
     thm: &Theorem,
@@ -1354,7 +1333,7 @@ pub(super) fn check_shown_by(
     if step.just.head.is(method) {
         match shown(&step.claim) {
             Shown::Holds => {}
-            Shown::Unread(_) => report.undecided(&thm.path, method, step),
+            Shown::Unread => report.undecided(&thm.path, method, step),
             // A line marked impossible is reached by its reasons from the
             // lines they cite, and the marker is what finds it false
             // (`SYNTAX.md`, contradiction): the method as its reason proves
@@ -1379,28 +1358,11 @@ pub(super) fn check_shown_by(
             ),
         }
     }
-    for req in &step.requires {
-        if !req.is(method) {
-            continue;
-        }
-        if let Shown::Unshown(why) | Shown::Unread(why) = shown(&req.fact) {
-            report.say(
-                &thm.path,
-                req.line,
-                format!(
-                    "the requires line {} of {} is {}, which {why}",
-                    req.fact,
-                    step.called(),
-                    method.as_str()
-                ),
-            );
-        }
-    }
 }
 
-/// Each step giving `algebra` or `inequalities` for a claim, and each
-/// requires line giving one of them for a fact, that `method` works out
-/// (`worked_out`, true or false where it decides every sentence): a true
+/// Each step giving `algebra` or `inequalities` for a claim that `method`
+/// works out (`worked_out`, true or false where it decides every
+/// sentence), a requires line among them as the step it would be: a true
 /// one cites `method`, and a false one is stated only by a line marked
 /// impossible, which states a false fact its method reaches from the lines
 /// it cites and which `method` would refuse (`METHODS.md`, arithmetic,
@@ -1438,27 +1400,6 @@ pub(super) fn check_closed_by(
                         just.head,
                         step.claim_text(),
                         why(holds, "claim")
-                    ),
-                );
-            }
-        }
-        for req in &step.requires {
-            let Some(given) = [Method::Algebra, Method::Inequalities]
-                .into_iter()
-                .find(|m| req.is(*m))
-            else {
-                continue;
-            };
-            if let Some(holds) = worked_out(&req.fact) {
-                report.say(
-                    &thm.path,
-                    req.line,
-                    format!(
-                        "the requires line of {} gives {} for {}, {}",
-                        step.called(),
-                        given.as_str(),
-                        req.fact,
-                        why(holds, "fact")
                     ),
                 );
             }
@@ -1604,18 +1545,6 @@ pub fn check_algebra_holds(
                 algebra_holds(report, thm, &ClosureClaim::step(step), known, targets);
             if !decided {
                 report.undecided(&thm.path, Method::Algebra, step);
-            }
-        }
-        for req in step.requires.iter().filter(|r| r.is(Method::Algebra)) {
-            let decided = algebra_holds(
-                report,
-                thm,
-                &ClosureClaim::requires(step, req),
-                known,
-                targets,
-            );
-            if !decided {
-                report.undecided_requires(&thm.path, Method::Algebra, step, req);
             }
         }
     }

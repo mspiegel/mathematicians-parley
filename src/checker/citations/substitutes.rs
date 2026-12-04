@@ -20,21 +20,9 @@ pub fn check_substitutes(
     library: &Library,
     known: &Known,
 ) {
-    // A requires line whose reason is `substitute` is the step it would be
-    // (`requires_read_as_step`), and its substitution makes its fact or is
-    // refused as a step's is.
-    let read: Vec<Step> = thm
-        .steps
-        .iter()
-        .flat_map(|step| {
-            iter::once(step.clone()).chain(
-                step.requires
-                    .iter()
-                    .filter_map(|req| requires_read_as_step(step, req)),
-            )
-        })
-        .collect();
-    for step in &read {
+    // A requires line whose reason is `substitute` is checked as the step it
+    // would be (`checker::check_reasons_as_steps`).
+    for step in &thm.steps {
         if let Some(reading) = substitution_reading(step, thm, library, known) {
             for fault in reading.faults {
                 report.say(&thm.path, step.just.line, fault);

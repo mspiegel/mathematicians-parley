@@ -11,7 +11,7 @@ use std::iter;
 
 use crate::citing;
 use crate::citing::Introduced;
-use crate::corpus::{proof, DefineLine};
+use crate::corpus::proof;
 use crate::formula::{page, ByShape};
 use num_traits::{Signed, Zero};
 
@@ -64,16 +64,19 @@ pub(super) fn chain_claim(links: &[Link], known: &Known) -> Option<ChainClaim> {
 
 /// An `antisymmetry` step (`METHODS.md`, antisymmetry): it cites two lines,
 /// an order `a ≤ b` and its converse `b ≤ a`, and claims `a = b`, either way
-/// round, every atom of the two sides real. A requires line naming it is
-/// checked as the step it would be.
+/// round, every atom of the two sides real.
 pub fn check_antisymmetry(
     report: &mut Report,
     thm: &Theorem,
     known: &Known,
     targets: &Targets,
 ) {
-    for ClaimBy { step, called } in claims_by(thm, Method::Antisymmetry) {
-        let step = &step;
+    for step in thm
+        .steps
+        .iter()
+        .filter(|s| s.just.head.is(Method::Antisymmetry))
+    {
+        let number = &step.number;
         let links = match cited_links(thm, step, known, "antisymmetry") {
             Ok(links) => links,
             Err(defect) => {
@@ -106,7 +109,7 @@ pub fn check_antisymmetry(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "{called} cites by antisymmetry what is not two lines a ≤ b and b ≤ a, an order and its converse"
+                    "step {number} cites by antisymmetry what is not two lines a ≤ b and b ≤ a, an order and its converse"
                 ),
             );
             continue;
@@ -127,7 +130,7 @@ pub fn check_antisymmetry(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "{called} claims {}, and its lines give {} = {}",
+                    "step {number} claims {}, and its lines give {} = {}",
                     step.claim_text(),
                     known.print(&equation.left),
                     known.print(&equation.right)
@@ -624,7 +627,8 @@ pub(super) fn sides_of(node: &Node) -> Vec<&Node> {
 /// claim of one sentence follows by linear arithmetic from what the lines it
 /// cites say and the bounds a membership among them implies
 /// (`methods::inequalities::decide`), each read as `check_algebra_holds`
-/// reads it; and a requires line's whose reason is `inequalities`.
+/// reads it. A requires line naming it is checked as the step it would be
+/// (`checker::check_reasons_as_steps`).
 pub fn check_inequalities_holds(
     report: &mut Report,
     thm: &Theorem,
@@ -637,12 +641,6 @@ pub fn check_inequalities_holds(
             let at = ClosureClaim::step(step);
             if !inequalities_hold(report, thm, &at, known, targets) {
                 report.undecided(&thm.path, Method::Inequalities, step);
-            }
-        }
-        for req in step.requires.iter().filter(|r| r.is(Method::Inequalities)) {
-            let at = ClosureClaim::requires(step, req);
-            if !inequalities_hold(report, thm, &at, known, targets) {
-                report.undecided_requires(&thm.path, Method::Inequalities, step, req);
             }
         }
     }
@@ -723,97 +721,6 @@ pub fn check_requires_combined(
 /// whether it decided, reporting what it refuses.
 pub(super) type Decides =
     fn(&mut Report, &Theorem, &ClosureClaim, &Known, &Targets) -> bool;
-
-/// A `let` saying what kind of number its name is shows it by its reason,
-/// as a requires line of the step after it would (`SYNTAX.md`, a let with a
-/// kind; `citations::check_kinds` for a reason citing an item): where the
-/// reason is a method, the method decides `gcd(s, w) ∈ ℕ`, and a reason it
-/// does not decide, or that leaves a hypothesis unsaid, is reported.
-pub fn check_kind_methods(
-    report: &mut Report,
-    thm: &Theorem,
-    known: &Known,
-    targets: &Targets,
-) {
-    for UnderLet {
-        define: d,
-        step: under,
-    } in reasons_under_lets(thm, known)
-    {
-        let Some(shown) = under.requires.last() else {
-            continue;
-        };
-        if shown.is(Method::Arithmetic) {
-            if let Some(why) = arithmetic_unshown(&shown.fact, known, targets) {
-                report.say(
-                    &thm.path,
-                    d.line,
-                    format!(
-                        "the reason under let {} does not show {}: arithmetic finds it {why}",
-                        d.label,
-                        str::trim(shown.fact.text())
-                    ),
-                );
-            }
-            continue;
-        }
-        let decides: Decides = if shown.is(Method::Membership) {
-            membership_holds
-        } else if shown.is(Method::Algebra) {
-            algebra_holds
-        } else if shown.is(Method::Inequalities) {
-            inequalities_hold
-        } else {
-            continue;
-        };
-        let mut scratch = Report::default();
-        let at = ClosureClaim::requires(&under, shown);
-        let decided = decides(&mut scratch, thm, &at, known, targets);
-        let why = match scratch.problems.first() {
-            Some(problem) => problem.message.clone(),
-            None if !decided => "its method does not decide it".to_string(),
-            None => continue,
-        };
-        report.say(
-            &thm.path,
-            d.line,
-            format!(
-                "the reason under let {} does not show {}: {why}",
-                d.label,
-                str::trim(shown.fact.text())
-            ),
-        );
-    }
-}
-
-/// A let saying what kind of number its name is, and the step below it
-/// with the let's requires lines and then its reason as its requires lines,
-/// which is how the reason is read (`SYNTAX.md`, a let with a kind). The
-/// reason is the last.
-pub struct UnderLet<'t> {
-    pub define: &'t DefineLine,
-    pub step: Step,
-}
-
-/// The theorem's lets that say a kind, each with its reason read as a
-/// requires line of the step after it (`UnderLet`); a let with no step
-/// after it is reported by the reader.
-pub fn reasons_under_lets<'t>(thm: &'t Theorem, known: &Known) -> Vec<UnderLet<'t>> {
-    thm.defines
-        .iter()
-        .filter_map(|d| {
-            let Ok(Some(kinded)) = d.kinded(&thm.path, &known.env.g.members) else {
-                return None;
-            };
-            let after = thm.step_after(d.line)?;
-            let reason = d.reason.as_ref()?;
-            Some(UnderLet {
-                define: d,
-                step: reason.under(&d.label, after, kinded.shown.fact.clone()),
-            })
-        })
-        .collect()
-}
 
 /// What a method step's lines are asked against: how its method decides,
 /// and the defines of functions the theorem may apply.
@@ -1076,11 +983,11 @@ pub(super) fn inspection_holds(
 }
 
 /// What `membership` claims holds (`METHODS.md`, membership): a step's claim
-/// `t ∈ S`, or `for all k ∈ X, t ∈ S` at a member of X, and a requires
-/// line's whose reason is `membership`, each decided by
+/// `t ∈ S`, or `for all k ∈ X, t ∈ S` at a member of X, decided by
 /// `methods::membership::holds` from what the lines it cites say, the
-/// requires lines above it, what a membership among them implies, and the
-/// memberships the page says once.
+/// step's requires lines, what a membership among them implies, and the
+/// memberships the page says once. A requires line naming it is checked as
+/// the step it would be (`checker::check_reasons_as_steps`).
 pub fn check_membership_holds(
     report: &mut Report,
     thm: &Theorem,
@@ -1096,12 +1003,6 @@ pub fn check_membership_holds(
                 && membership_claim_refused(step, known).is_none()
             {
                 report.undecided(&thm.path, Method::Membership, step);
-            }
-        }
-        for req in step.requires.iter().filter(|r| r.is(Method::Membership)) {
-            let at = ClosureClaim::requires(step, req);
-            if !membership_holds(report, thm, &at, known, targets) {
-                report.undecided_requires(&thm.path, Method::Membership, step, req);
             }
         }
     }

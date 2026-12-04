@@ -704,6 +704,7 @@ pub fn reason_as_step(step: &Step, req: &Requires, by: &Justification) -> Step {
         part_notes: IndexMap::new(),
         by_lines: Vec::new(),
         impossible: false,
+        under_claim: Some(step.member_claim().clone()),
         ..step.clone()
     }
 }

@@ -587,6 +587,7 @@ pub fn parse_proof(
                     by_lines: Vec::new(),
                     impossible: false,
                     reason_of: None,
+                    under_claim: None,
                 },
                 has_just: false,
             });
@@ -712,6 +713,7 @@ pub fn parse_proof(
                     by_lines: Vec::new(),
                     impossible: false,
                     reason_of: None,
+                    under_claim: None,
                 },
                 has_just: true,
             });
