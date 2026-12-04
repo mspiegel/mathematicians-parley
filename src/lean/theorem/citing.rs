@@ -1635,6 +1635,24 @@ impl<'a> Proof<'a> {
             .map(|u| u.line.clone())
     }
 
+    /// The h of a whole number the step named for a term (`name_wholes`)
+    /// whose order with 0 `wanted` asks, `0 < Classical.choose whole1`; None
+    /// of any other claim.
+    pub(super) fn named_order_asked(&self, wanted: &Printed) -> Option<Printed> {
+        let TermKind::Infix { op, lhs, rhs } = &bare_term(wanted).kind else {
+            return None;
+        };
+        if !matches!(op.symbol, "<" | "≤") || bare_term(lhs).text() != "0" {
+            return None;
+        }
+        let [named] = chosen_witnesses(rhs).try_into().ok()?;
+        self.writer
+            .integers
+            .iter()
+            .find(|i| i.value.is_none() && i.proof.untyped() == named.untyped())?;
+        Some(named)
+    }
+
     /// That a whole number the step named for a term (`name_wholes`) is above
     /// 0 or at least 0, `0 < Classical.choose whole1` for a cited item's
     /// `0 < a` at `a := a/k` or an exhibit's a/k ∈ ℕ, from `line`, the proof
@@ -1650,17 +1668,7 @@ impl<'a> Proof<'a> {
         says: &Printed,
         wanted: &Printed,
     ) -> Option<Printed> {
-        let TermKind::Infix { op, lhs, rhs } = &bare_term(wanted).kind else {
-            return None;
-        };
-        if !matches!(op.symbol, "<" | "≤") || bare_term(lhs).text() != "0" {
-            return None;
-        }
-        let [named] = chosen_witnesses(rhs).try_into().ok()?;
-        self.writer
-            .integers
-            .iter()
-            .find(|i| i.value.is_none() && i.proof.untyped() == named.untyped())?;
+        let named = self.named_order_asked(wanted)?;
         // The line's `∃ m : ℤ, 0 < m ∧ ↑m = t`: its order first, of 0, then
         // the equation of its letter.
         let TermKind::Quantified {
@@ -3401,27 +3409,7 @@ impl<'a> Proof<'a> {
                 let Unfolded::Fact { fact, by, .. } = member.as_ref() else {
                     return None;
                 };
-                let [_, set] = fact.children.as_slice() else {
-                    return None;
-                };
-                let system = super::super::expr::system_of(set);
-                let term = match system {
-                    Some(s) => {
-                        let w = self
-                            .witness(value, super::super::expr::letter_type(s))
-                            .built()?;
-                        known.extend(w.known);
-                        w.term
-                    }
-                    // A witness in a set: a number at its own type or a
-                    // member as the writer writes one.
-                    None => match self.writer.carrier(value) {
-                        Route::Built(at) if self.writer.is_number(value) => {
-                            self.writer.number_fixed(value, at).built()?
-                        }
-                        _ => self.writer.set_term(value).built()?,
-                    },
-                };
+                let term = self.witness_term(value, fact, known)?;
                 let ExistsAt { guard, body: at } = exists_at(Some(&lean), &term);
                 let at = at?;
                 let mut proofs = vec![term];
@@ -3436,6 +3424,90 @@ impl<'a> Proof<'a> {
                 Some(joined(proofs, body))
             }
         }
+    }
+
+    /// A "there is"'s witness `value` as Lean writes it, `member` its
+    /// membership of the letter's domain: in a number system, at the
+    /// letter's type (`witness`), with the tactics that put what a line said
+    /// of it in scope added to `known`; in a set, a number at its own type
+    /// or a member as the writer writes one. None where `member` is no
+    /// membership or Lean does not write the value.
+    fn witness_term(
+        &self,
+        value: &Node,
+        member: &Node,
+        known: &mut Vec<Tactic>,
+    ) -> Option<Printed> {
+        let [_, set] = member.children.as_slice() else {
+            return None;
+        };
+        match super::super::expr::system_of(set) {
+            Some(s) => {
+                let w = self
+                    .witness(value, super::super::expr::letter_type(s))
+                    .built()?;
+                known.extend(w.known);
+                Some(w.term)
+            }
+            None => match self.writer.carrier(value) {
+                Route::Built(at) if self.writer.is_number(value) => {
+                    self.writer.number_fixed(value, at).built()
+                }
+                _ => self.writer.set_term(value).built(),
+            },
+        }
+    }
+
+    /// The proof of a "there is" hypothesis no line states whole, `wanted`
+    /// as Lean asks it, at the witnesses the checker supplied it at
+    /// (`Supplied::witnesses`), outermost first: each witness, its guard
+    /// where Lean writes one from where the record places the witness's
+    /// membership, and the body at the witnesses from the line `s.by`
+    /// names. `⟨b, h⟩` of "there is u ∈ ℝ with u is an upper bound of S"
+    /// from `b is an upper bound of S`; `⟨a, h, trivial⟩` of "there is s ∈
+    /// S" from `a ∈ S`, whose body Lean writes `True`.
+    pub(super) fn supplied_at_witnesses(
+        &self,
+        s: &Supplied,
+        wanted: &Printed,
+    ) -> Route<Printed> {
+        let mut known = Vec::new();
+        let mut proofs = Vec::new();
+        let mut lean = wanted.clone();
+        for w in &s.witnesses {
+            let Some(term) = self.witness_term(&w.value, &w.said, &mut known) else {
+                return Route::no("a witness Lean does not write");
+            };
+            let ExistsAt { guard, body } = exists_at(Some(&lean), &term);
+            let Some(body) = body else {
+                return Route::no("more witnesses than Lean's \"there is\" binds");
+            };
+            proofs.push(term);
+            if let Some(guard) = guard {
+                match self.unfolded_fact(&guard, &w.member, None, &known) {
+                    Some(p) => proofs.push(p),
+                    None => {
+                        return Route::no(
+                            "a witness's membership no line says as Lean asks",
+                        )
+                    }
+                }
+            }
+            lean = body;
+        }
+        let body = if bare_term(&lean).is_truth() {
+            Printed::constant("trivial", Source::Core, LeanType::Prop)
+        } else {
+            match self.unfolded_fact(&lean, &s.by, s.meeting.as_ref(), &known) {
+                Some(p) => p,
+                None => {
+                    return Route::no(
+                        "a \"there is\"'s body no line says at its witnesses",
+                    )
+                }
+            }
+        };
+        Route::Built(joined(proofs, body))
     }
 
     /// The proof of one fact of a definition's right side, `wanted` as Lean

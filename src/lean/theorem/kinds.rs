@@ -1351,6 +1351,10 @@ impl<'a> Proof<'a> {
         binding: &Binding,
     ) -> Route<Printed> {
         let at_values = || self.at_values(&s.want, binding);
+        // A "there is" no line states whole, at the checker's witnesses.
+        if !s.witnesses.is_empty() {
+            return self.supplied_at_witnesses(s, wanted);
+        }
         // A line's "for all" over a set holding the one asked.
         if let Some(n) = &s.narrowed {
             let proof = match self.line_proof(&s.by) {

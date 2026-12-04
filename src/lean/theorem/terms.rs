@@ -2131,33 +2131,6 @@ pub(super) fn number_member(statement: &Printed) -> Option<Witnessed> {
     })
 }
 
-/// `wanted` read as `Witnessed` where it says a set has a member, `∃ s ∈
-/// S, True`, and `says` names one, `a ∈ S`: the witness a, asked `a ∈ S`
-/// as Lean writes the set. None for any other two.
-pub(super) fn member_named(wanted: &Printed, says: &Printed) -> Option<Witnessed> {
-    let TermKind::Quantified {
-        quant: Quant::Exists,
-        letter,
-        guard: Some(guard),
-        body,
-        ..
-    } = &bare_term(wanted).kind
-    else {
-        return None;
-    };
-    let TermKind::Infix { op, lhs, .. } = &bare_term(says).kind else {
-        return None;
-    };
-    if !body.is_truth() || op.symbol != "∈" {
-        return None;
-    }
-    let witness = bare_term(lhs).clone();
-    Some(Witnessed {
-        asked: guard.substituted(&BTreeMap::from([(letter.clone(), witness.clone())])),
-        witness,
-    })
-}
-
 /// The proof of `statement` where it says only that something is in the
 /// whole of a type, which holds of anything in Lean: a map into it,
 /// `Set.MapsTo f X Set.univ` (`Set.mapsTo_univ`); a member of it, `t ∈

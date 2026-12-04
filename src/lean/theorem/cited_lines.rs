@@ -1184,23 +1184,14 @@ impl<'a> Proof<'a> {
             true => term.clone(),
             false => t::hyp("hI"),
         };
-        // An item the record faces the other way from a claim, and that the
-        // two as they stand do not meet by, is turned first.
-        let turned = cited.is_some_and(|c| {
-            c.facings.iter().any(|f| matches!(f, Some(Facing::Turned)))
-        });
+        // An item the record met turned, or with identities dropped or a
+        // listed set's members in another order, is met so; any other as
+        // it stands.
         let recorded =
             meeting.filter(|m| m.permuted || m.turned || !m.identities.is_empty());
         let met = match recorded {
             Some(m) => self.met_proof(read, written, claim, m),
-            None => match self.proof_meeting(read.clone(), written, claim) {
-                None if turned => self.proof_meeting(
-                    super::super::tactics::symm(read),
-                    &forms::turned_statement(written),
-                    claim,
-                ),
-                met => met,
-            },
+            None => self.proof_meeting(read, written, claim),
         }?;
         // Where the table does not say one tactic moves the casts, only two
         // that ask none to move, once each `set` letter is its value.
@@ -1426,9 +1417,15 @@ impl<'a> Proof<'a> {
                 )));
             }
             // A root the item writes as a complex power and the claim as a
-            // real one.
-            if let Some(by) = self.roots_crossed(&term, says, claim) {
-                return Route::Built(doc::Proof::By(by));
+            // real one: crossed by the root's two forms, which the complex
+            // power's ℂ is no wider field than the claim's for.
+            if !self.roots_apart(says, claim).is_empty() {
+                return match self.roots_crossed(&term, says, claim) {
+                    Some(by) => Route::Built(doc::Proof::By(by)),
+                    None => {
+                        Route::no("a root in two forms whose casts no tactic moves")
+                    }
+                };
             }
             // An item worked in a wider field than the claim's, ℂ for a claim
             // in ℝ, taken down to it by the writer's own conversion, as an
@@ -1621,40 +1618,6 @@ impl<'a> Proof<'a> {
             ));
         }
         several_ways(unstated)
-    }
-
-    /// The proof of the side a forward reading of `statement`, an item's
-    /// sentence at the citation's values, starts from: the line the checker
-    /// read it from (`Cited::firsts`), met with that side as Lean has it;
-    /// None where no line the citation names says it.
-    /// `wanted`, a "there is" with no condition on its letter, `∃ u, P u`,
-    /// read as `Witnessed` where `says` is P of a term it names, `P b`: the
-    /// term of the line that, put for u, makes P meet the line as Lean has
-    /// them (`forms::meets`). None where no term of the line does.
-    pub(super) fn witness_in_line(
-        &self,
-        wanted: &Printed,
-        says: &Printed,
-    ) -> Option<Witnessed> {
-        let TermKind::Quantified {
-            quant: Quant::Exists,
-            letter,
-            guard: None,
-            body,
-            ..
-        } = &bare_term(wanted).kind
-        else {
-            return None;
-        };
-        let values = self.set_values();
-        says.walk().into_iter().find_map(|candidate| {
-            let witness = candidate.clone();
-            let asked =
-                body.substituted(&BTreeMap::from([(letter.clone(), witness.clone())]));
-            super::super::doc::forms::meets(&asked, says, &values)
-                .is_some()
-                .then_some(Witnessed { witness, asked })
-        })
     }
 
     /// The proof of a definition's left side, which a citation that
@@ -2087,6 +2050,51 @@ impl<'a> Proof<'a> {
         }
         given.push(self.proof_meeting(proof.clone(), says, &asked)?.term());
         Some(super::super::expr::anonymous(given))
+    }
+
+    /// The proof of `wanted` from `proof` of `says` where one of the two is
+    /// said of numbers lines name for terms, by the one shape the two have:
+    /// a line opening with the whole number a term is, read at the number
+    /// named for it (`at_named_numbers`); a claim opening so, given that
+    /// number (`of_named_numbers`); a named number's order, from the line
+    /// putting its term in ℕ or ℕ₀ (`named_number_order`); a claim of the
+    /// numbers from a line of their terms, where no claim's proof has put
+    /// the line in terms of them, each number put for its term
+    /// (`line_at_named`). Declined where the shape is one of the first
+    /// three and its proof does not follow; None where it is none of them
+    /// and the last does not apply.
+    fn named_numbers_proof(
+        &self,
+        proof: &Printed,
+        says: &Printed,
+        wanted: &Printed,
+        meeting: Option<&Meeting>,
+    ) -> Option<Route<Printed>> {
+        let asks_named = !chosen_witnesses(wanted).is_empty();
+        if asks_named && opens_with_number(bare_term(says)) {
+            return Some(match self.at_named_numbers(proof, says, wanted) {
+                Some(at) => self.said_proof(at.proof, at.says, wanted, meeting),
+                None => Route::no("a line of whole numbers no line names a number for"),
+            });
+        }
+        if opens_with_number(bare_term(wanted)) && !chosen_witnesses(says).is_empty() {
+            return Some(match self.of_named_numbers(proof, says, wanted) {
+                Some(p) => Route::Built(p),
+                None => {
+                    Route::no("whole numbers asked that the line names no number for")
+                }
+            });
+        }
+        if self.named_order_asked(wanted).is_some() {
+            return Some(match self.named_number_order(proof, says, wanted) {
+                Some(p) => Route::Built(p),
+                None => Route::no("a named number's order from a line of no order"),
+            });
+        }
+        if !asks_named || self.line_put_in_numbers(proof, wanted) {
+            return None;
+        }
+        self.line_at_named(proof, says, wanted).map(Route::Built)
     }
 
     /// The proof of the line `by` names and what it says in Lean: a line or
@@ -2585,50 +2593,8 @@ impl<'a> Proof<'a> {
                 None => Route::no("a line that does not say what a membership asks"),
             };
         }
-        // A set with a member, which Lean writes `∃ s ∈ S, True`, from a
-        // line naming one, `a ∈ S`: `⟨a, h, trivial⟩`.
-        if let Some(member) = member_named(wanted, &says) {
-            return match self.proof_meeting(proof, &says, &member.asked) {
-                Some(p) => Route::Built(super::super::expr::anonymous(vec![
-                    member.witness,
-                    p.term(),
-                    Printed::constant(
-                        "trivial",
-                        super::super::doc::Source::Core,
-                        super::super::doc::LeanType::Prop,
-                    ),
-                ])),
-                None => Route::no("a line naming a member of another set"),
-            };
-        }
-        // A "there is" the line says of one term, `∃ u, ∀ s ∈ S, s ≤ u` of
-        // a line `∀ s ∈ S, s ≤ b`: `⟨b, h⟩`.
-        if let Some(witness) = self.witness_in_line(wanted, &says) {
-            if let Some(p) = self.proof_meeting(proof.clone(), &says, &witness.asked) {
-                return Route::Built(super::super::expr::anonymous(vec![
-                    witness.witness,
-                    p.term(),
-                ]));
-            }
-        }
-        // A line of the whole numbers terms are, asked of the numbers lines
-        // name for them: the line at those numbers, met as any line is.
-        if let Some(at) = self.at_named_numbers(&proof, &says, wanted) {
-            return self.said_proof(at.proof, at.says, wanted, meeting);
-        }
-        if let Some(p) = self.of_named_numbers(&proof, &says, wanted) {
-            return Route::Built(p);
-        }
-        // A named number's order, from a line putting its term in ℕ or ℕ₀.
-        if let Some(order) = self.named_number_order(&proof, &says, wanted) {
-            return Route::Built(order);
-        }
-        // A line of the terms lines name numbers for, asked of those
-        // numbers where no claim's proof has put it in terms of them.
-        if !self.line_put_in_numbers(&proof, wanted) {
-            if let Some(p) = self.line_at_named(&proof, &says, wanted) {
-                return Route::Built(p);
-            }
+        if let Some(route) = self.named_numbers_proof(&proof, &says, wanted, meeting) {
+            return route;
         }
         // A number a line names, `Classical.choose r29_1` of `∃ m : ℤ, 0 ≤ m
         // ∧ (m : ℝ) = k^(n − 1) mod n`, asked of that line itself: what it
