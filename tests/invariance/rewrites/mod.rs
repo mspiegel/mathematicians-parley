@@ -26,7 +26,7 @@ use parley::corpus::{define_parts, naming_pieces, Corpus, DefineParts, Values};
 use parley::formula::grammar::{Grammar, Sorts};
 use parley::formula::node::Node;
 use parley::formula::page::{conjoined, made_as, Written};
-use parley::formula::token::{is_letter, is_mark, tokenise, Token, TokenKind};
+use parley::formula::token::{is_letter, is_mark, tokenise, Lexing, Token, TokenKind};
 use parley::matching::free_names;
 use parley::outcome::{Built, Checked, Route};
 use parley::sorts::introduction::Introduction;
@@ -327,6 +327,7 @@ impl Context {
                         &self.g.words,
                         &self.long_names,
                         &self.g.symbols,
+                        Lexing::Page,
                         "",
                         0,
                     )

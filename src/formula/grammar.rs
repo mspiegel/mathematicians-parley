@@ -17,7 +17,7 @@ use super::notation::{
     Tighter, Wrap,
 };
 use super::notation_id::NotationId;
-use super::token::{lowered, tokenise, Token, TokenKind};
+use super::token::{lowered, tokenise, Lexing, Token, TokenKind};
 use crate::corpus::{Record, RecordKind};
 use crate::outcome::{Built, Checked, Decline, Declined, Problem, Route};
 use crate::sorts::infer::{function_sort, signature, NotationSorts};
@@ -247,13 +247,28 @@ impl Grammar {
         )
     }
 
-    /// The sentence's tokens, read once.
+    /// The sentence's tokens, a page's read once. A record's condition is
+    /// read once for the run by its reader, and kept out of the cache, so
+    /// no page text is ever lexed with its holes.
     pub(super) fn tokens(
         &self,
         text: &str,
+        lexing: Lexing,
         path: &str,
         line: usize,
     ) -> Checked<Rc<Vec<Token>>> {
+        if lexing == Lexing::Holes {
+            return tokenise(
+                text,
+                &self.words,
+                &self.long_names,
+                &self.symbols,
+                lexing,
+                path,
+                line,
+            )
+            .map(Rc::new);
+        }
         if let Some(found) = self.tokens.borrow().get(text) {
             return Ok(Rc::clone(found));
         }
@@ -262,6 +277,7 @@ impl Grammar {
             &self.words,
             &self.long_names,
             &self.symbols,
+            lexing,
             path,
             line,
         )?);
@@ -466,12 +482,13 @@ pub fn wanted_reading(g: &Grammar, node: &Node, want: &str) -> Option<Node> {
 /// given one (`Stop::Waits`).
 pub(super) fn parse(
     text: &str,
+    lexing: Lexing,
     g: &Grammar,
     sorts: &Sorts,
     path: &str,
     line: usize,
 ) -> Checked<Route<Node>> {
-    let tokens = g.tokens(text, path, line)?;
+    let tokens = g.tokens(text, lexing, path, line)?;
     let key = reading(text, &tokens, sorts, &g.phrases);
     if let Some(found) = g.readings.borrow().get(&key) {
         return Ok(Built(found.clone()));
@@ -2037,7 +2054,14 @@ impl<'a> Parser<'a> {
                 self.refuse(self.i, why.clone());
                 return self.no(|| why);
             };
-            let set = match parse(&set, self.g, self.sorts, self.path, self.line)? {
+            let set = match parse(
+                &set,
+                Lexing::Page,
+                self.g,
+                self.sorts,
+                self.path,
+                self.line,
+            )? {
                 Built(set) => set.unwritten(),
                 Declined(why) => return Err(Stop::Waits(why)),
             };

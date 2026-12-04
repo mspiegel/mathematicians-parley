@@ -350,6 +350,18 @@ exp(ln 5) and cos(π/3). A function record carries the field only for
 `real arithmetic`; `gcd` carries none, so `real arithmetic` refuses
 gcd(4, 6). No word names `real arithmetic`.
 
+**An operation with a value only for some inputs says which, on its
+record.** A notation or function definition whose operation has a value
+only where a fact about its inputs holds carries a `condition` field: the
+fact, a formula over its holes, one per pattern. `/` asks `_2 ≠ 0`, √
+asks `_1 ≥ 0`, ln asks `_1 > 0`, and a power asks `_2 ∈ ℕ₀ or _1 ≠ 0`.
+The checker asks it at every application in what a proof claims or
+defines, and takes it as shown by the short list (`SYNTAX.md`) or by a
+line the step or define names, never by working it out further. An
+operation with a value everywhere, +, sin or exp, carries none. set.mm and
+Lean both give the others a value off their condition, x/0 among them, so
+neither backend would refuse a proof that leaves one unshown.
+
 **A `metamath-proof` that never fires is an error, not a shrug.** An item with no
 `metamath-proof` builds nothing, and a step citing it stops the build, except a
 definition read off a line the step cites that already says the claim. An

@@ -19,6 +19,15 @@ pub enum TokenKind {
     Close,
 }
 
+/// What a text may write as a name. The page writes letters; a record's
+/// `condition` also writes its holes, `_1`, `_2`, … (`DATABASE.md`), which
+/// no page may write.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Lexing {
+    Page,
+    Holes,
+}
+
 #[derive(Clone, Debug)]
 pub struct Token {
     pub kind: TokenKind,
@@ -90,6 +99,7 @@ pub fn tokenise(
     words: &IndexSet<String>,
     long_names: &IndexSet<String>,
     symbols: &[String],
+    lexing: Lexing,
     path: &str,
     line: usize,
 ) -> Checked<Vec<Token>> {
@@ -111,6 +121,16 @@ pub fn tokenise(
             while i < chars.len() && chars[i].is_whitespace() {
                 i += 1;
             }
+            continue;
+        }
+        if lexing == Lexing::Holes
+            && c == '_'
+            && chars.get(i + 1).is_some_and(char::is_ascii_digit)
+        {
+            let end = (i + 1..chars.len())
+                .find(|&j| !chars[j].is_ascii_digit())
+                .unwrap_or(chars.len());
+            i = take(&mut out, TokenKind::Name, chars[i..end].iter().collect(), i);
             continue;
         }
         if c == '(' || c == ')' {

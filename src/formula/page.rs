@@ -16,7 +16,7 @@ use super::grammar::{fits, parse, wanted_reading, Grammar, Sorts};
 use super::node::{Node, Sort};
 use super::notation_id::{NotationId, Spelling};
 use super::symbol::Symbol;
-use super::token::Token;
+use super::token::{Lexing, Token};
 use crate::matching;
 use crate::matching::Binding;
 use crate::notations::{AND, EQUALS, EQUAL_CHAIN, OR};
@@ -337,7 +337,7 @@ impl Sentence {
     /// `s(t)` before anything says whether s is a function or a number.
     pub fn read_so_far(&self, g: &Grammar, sorts: &Sorts) -> Checked<Route<Node>> {
         let Some(made) = self.made.as_deref() else {
-            return parse(&self.text, g, sorts, &self.path, self.line);
+            return parse(&self.text, Lexing::Page, g, sorts, &self.path, self.line);
         };
         let mut read = Vec::new();
         for part in parts_of(made) {
@@ -585,7 +585,7 @@ pub fn tokens(written: &Written, g: &Grammar) -> Checked<Vec<Token>> {
     written
         .sentences()
         .iter()
-        .map(|s| g.tokens(s.text(), s.path(), s.line()))
+        .map(|s| g.tokens(s.text(), Lexing::Page, s.path(), s.line()))
         .collect::<Checked<Vec<_>>>()
         .map(|all| all.iter().flat_map(|t| t.iter().cloned()).collect())
 }
@@ -607,6 +607,24 @@ pub fn read_back(g: &Grammar, node: &Node, sorts: &Sorts) -> Checked<Node> {
 /// is a tree.
 pub fn template(text: &'static str, g: &Grammar, sorts: &Sorts) -> Checked<Node> {
     Written::new(text, "", 0).formula()?.read(g, sorts)
+}
+
+/// A record's condition, a formula over the holes of the operation it is
+/// said of, `_2 ≠ 0` for a quotient (`DATABASE.md`), read with `sorts`
+/// giving each hole its sort. The holes are names here and nowhere else.
+pub fn condition(written: &Written, g: &Grammar, sorts: &Sorts) -> Checked<Node> {
+    let sentence = written.formula()?;
+    match parse(
+        sentence.text(),
+        Lexing::Holes,
+        g,
+        sorts,
+        sentence.path(),
+        sentence.line(),
+    )? {
+        Built(node) => Ok(node),
+        Declined(why) => Err(why.into_problem(sentence.path(), sentence.line())),
+    }
 }
 
 /// A template filled: each letter it writes read with the sort of the tree

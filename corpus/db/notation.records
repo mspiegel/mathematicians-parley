@@ -64,7 +64,12 @@
 #               additive and multiplicative ones, powers and a product over a
 #               range, carry none; any other is worked out only where its
 #               record says so (`DATABASE.md`, `METHODS.md`).
-#   binds       for a binder, which hole introduces the variable and which
+#   condition   what an operation asks of its holes to have a value, one
+#               formula over _1, _2, … per pattern, `none` where a pattern
+#               asks nothing: `none, _2 ≠ 0` for · and /. The checker asks it
+#               at every application in a step, a requires line, a row or a
+#               define's rule; a hypothesis is not asked (`DATABASE.md`).
+#   binds      for a binder, which hole introduces the variable and which
 #               hole it scopes over.
 #   negates     that one of the record's patterns is the negation of another,
 #               written "pattern 2 is logical-not of pattern 1". The two are
@@ -315,6 +320,7 @@ notation multiplicative
   commutes    yes, no
   identity    1 on either side, 1 on the right
   reads       times, divided by
+  condition   none, _2 ≠ 0
   metamath-syntax cmul, cdiv
   metamath-builds _1 _2 cmul co, _1 _2 cdiv co
   lean-builds α, α → α: _1 * _2 ; α≥ℚ, α≥ℚ → α≥ℚ: _1 / _2
@@ -351,6 +357,7 @@ notation power
   assoc       right
   identity    1 on the right
   reads       to the power
+  condition   _2 ∈ ℕ₀ or _1 ≠ 0
   metamath-syntax cexp
   metamath-builds _1 _2 cexp co
   lean-builds α, ℕ → α: _1 ^ _2
@@ -367,6 +374,7 @@ notation real-power
   assoc       right
   instead     of power, where the exponent is not whole
   reads       to the power
+  condition   _1 > 0
   metamath-syntax ccxp, the principal power, exp(y · log x) for x ≠ 0
   metamath-builds _1 _2 ccxp co
   lean-builds ℝ, ℝ → ℝ: _1 ^ _2 | ℂ, ℂ → ℂ: _1 ^ _2
@@ -397,6 +405,7 @@ notation square-root
   level       power
   reads       the square root of
   decided     real arithmetic
+  condition   _1 ≥ 0
   metamath-syntax csqrt
   metamath-builds _1 csqrt cfv
   lean-builds ℝ → ℝ: Real.sqrt _1 | ℂ → ℂ: _1 ^ (1 / 2 : ℂ)
@@ -411,6 +420,7 @@ notation root
   sort        number, number → number
   level       power
   reads       the root, of the index, of
+  condition   _1 is odd or _2 ≥ 0
   metamath-syntax the real root: x ↑𝑐 (1/n) for x ≥ 0, and −((−x) ↑𝑐 (1/n))
               below, by if
   metamath-builds cc0 _2 cle wbr _2 c1 _1 cdiv co ccxp co _2 cneg c1 _1 cdiv co ccxp co cneg cif

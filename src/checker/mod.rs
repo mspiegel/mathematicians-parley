@@ -66,6 +66,7 @@ pub use structure::{cited_in_order, out_of_reach, unresolved};
 mod angles;
 mod bounds;
 mod citations;
+pub mod conditions;
 mod database;
 mod formulas;
 mod intervals;
@@ -2628,6 +2629,8 @@ fn prepared_in<T>(
     let operations = formulas::operations(records);
     let real_operations = formulas::real_operations(records);
     let real_functions = formulas::real_functions(records);
+    let (_conditions, unread) = conditions::read(records, env.g);
+    report.problems.extend(unread);
 
     // Each theorem's lines, read once, after every statement it may cite.
     for thm in theorems {

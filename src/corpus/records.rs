@@ -275,6 +275,11 @@ impl<'a> Provided<'a> {
 /// function applied, with.
 pub const LEAN_BUILDS: &str = "lean-builds";
 
+/// What an operation asks of its holes to have a value, one formula over
+/// `_1`, `_2`, … per pattern, `none` where a pattern asks nothing
+/// (`DATABASE.md`).
+pub const CONDITION: &str = "condition";
+
 pub const FIELDS: [(RecordKind, &[&str]); 5] = [
     (
         RecordKind::Notation,
@@ -303,6 +308,7 @@ pub const FIELDS: [(RecordKind, &[&str]); 5] = [
             METAMATH_BUILDS,
             METAMATH_SYNTAX,
             "decided",
+            CONDITION,
             LEAN_BUILDS,
             "note",
         ],
@@ -335,6 +341,7 @@ pub const FIELDS: [(RecordKind, &[&str]); 5] = [
             "symbol",
             "defines",
             "decided",
+            CONDITION,
             LEAN_PROOF,
             LEAN_BUILDS,
             "note",

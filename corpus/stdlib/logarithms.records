@@ -19,8 +19,8 @@
 #   lean-proof      the same for the Lean build, a Mathlib proof in place of
 #                   a set.mm label
 #
-# Other fields: note, and for a function, sort, metamath-builds, reads and
-# decided; and where the lemma meets the item otherwise, metamath-reads and
+# Other fields: note, and for a function, sort, metamath-builds, reads,
+# decided and condition; and where the lemma meets the item otherwise, metamath-reads and
 # metamath-hypotheses (DATABASE.md).
 
 
@@ -30,6 +30,7 @@ definition ln
   lean-builds ℝ → ℝ: Real.log _1
   reads       the natural logarithm of
   decided     real arithmetic
+  condition   _1 > 0
   note        set.mm's log is taken in ℂ, its value at a negative number having
               an imaginary part; real arithmetic takes it only of a positive
               rational, or one times a whole power of e (METHODS.md), where it
