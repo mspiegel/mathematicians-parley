@@ -6,6 +6,6 @@ $( tests/notations/powers/real-powers-added, elaborated from tests/notations/pow
 $[ stdlib/definitions.mm $]
 
 ${
-  tests.notations.powers.real-powers-added $p |- ( ( ( ( A e. RR /\ -. A = 0 ) /\ B e. RR ) /\ C e. RR ) -> ( A ^c ( B + C ) ) = ( ( A ^c B ) x. ( A ^c C ) ) ) $=
-    ( cr wcel cc0 wceq wn wa cc wne w3a caddc co ccxp cmul simpl id syl recn simpr wb df-ne a1i mpbird jca 3jca cxpadd ) ADEZAFGZHZIZBDEZIZCDEZIZAJEZAFKZIZBJEZCJEZLABCMNONABONACONPNGUPUSUTVAUPUQURUPUIUQUPUNUIUNUOQZUNULUIULUMQZULUIUIUIUKQUIRSSSATSUPURUKUPUNUKVBUNULUKVCUIUKUASSURUKUBUPAFUCUDUEUFUPUMUTUPUNUMVBULUMUASBTSUPUOVAUNUOUACTSUGABCUHS $.
+  tests.notations.powers.real-powers-added $p |- ( ( ( ( A e. RR /\ 0 < A ) /\ B e. RR ) /\ C e. RR ) -> ( A ^c ( B + C ) ) = ( ( A ^c B ) x. ( A ^c C ) ) ) $=
+    ( cr wcel cc0 clt wbr wa cc wne w3a caddc co ccxp cmul wceq simpl id syl recn wn 0re a1i simpr gtned neneqd wb df-ne mpbird jca 3jca cxpadd ) ADEZFAGHZIZBDEZIZCDEZIZAJEZAFKZIZBJEZCJEZLABCMNONABONACONPNQUTVCVDVEUTVAVBUTUNVAUTURUNURUSRZURUPUNUPUQRZUPUNUNUNUORUNSTTTAUATUTVBAFQZUBZUTAFUTFAFDEUTUCUDUTURUOVFURUPUOVGUNUOUETTUFUGVBVIUHUTAFUIUDUJUKUTUQVDUTURUQVFUPUQUETBUATUTUSVEURUSUECUATULABCUMT $.
 $}

@@ -97,9 +97,11 @@ theorem integrand_continuous (n : ℤ) (hH1 : 0 ≤ n) (g : ℝ → ℝ) (hH2 : 
     -- 18.5. substitute v(x) = 1 + x² (line 18.4) into line 18.3
     exact Eq.subst (motive := (fun t : ℝ => t ≠ 0)) s18_4.symm s18_3
   -- 19. proof
+  have r300_1 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), v x ≠ 0 := by exact s18
   have s19 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), g x = u x / v x := by
     intro x hK2
     -- 19.1. instantiate x := x in H3, from D1, D4, K2
+    have r305_1 : v x ≠ 0 := by exact (s18 x hK2)
     exact (hH3 x hK2)
   -- 20. thm:continuous-quotient D := [0, 1], F := g, f := u, g := v, from 1, 7, 13, 14, 17, 18, 19
   exact (Parley.Items.Stdlib.Calculus.thm_continuous_quotient (F := g) (f := u) (g := v) (D := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) s1 s18 s19 s14 s17)

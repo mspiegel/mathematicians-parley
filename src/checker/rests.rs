@@ -2,8 +2,8 @@
 //! the proof rules; `SYNTAX.md`, what a block rests on).
 //!
 //! A step rests on the lines its reason cites, the line it contradicts and
-//! its own requires lines; a requires line on what its reason cites and the
-//! requires lines above it. Each also rests on the defines its reason reads
+//! its own requires lines; a requires line on what its reason cites alone,
+//! not on the step's other requires lines. Each also rests on the defines its reason reads
 //! what it cites with: the header defines a cited hypothesis is written in,
 //! the defines a cited theorem of the file is stated over, and this proof's
 //! define of a sequence by recursion a cited theorem of the file is stated
@@ -43,26 +43,27 @@ pub fn rests_on(thm: &Theorem, known: &Known, library: &Library) -> RestsOn {
         // A requires line, and a reason of its own a chain's line or a
         // substitute's row gives, which is read as a requires line of the
         // step.
+        for req in &step.requires {
+            let resting = reason_rests_on(thm, known, library, req.line, &req.by, &[]);
+            out.requires.insert(req.line, resting);
+        }
         let lines: Vec<usize> = step.requires.iter().map(|r| r.line).collect();
-        let chained = proof::chain_reasons(&step.just, &thm.path);
-        for req in step.requires.iter().chain(&chained) {
+        for req in &proof::chain_reasons(&step.just, &thm.path) {
             let resting =
                 reason_rests_on(thm, known, library, req.line, &req.by, &lines);
             out.requires.insert(req.line, resting);
         }
     }
     // The reason under a let that says a kind of number, read as the last
-    // requires line of the step below the let, its own requires lines above
-    // it (`Reason::under`).
+    // requires line of the step below the let, on its own requires lines
+    // (`Reason::under`).
     for d in &thm.defines {
         let Some(reason) = &d.reason else {
             continue;
         };
-        let mut lines: Vec<usize> = reason.requires.iter().map(|r| r.line).collect();
-        lines.push(reason.line);
+        let lines: Vec<usize> = reason.requires.iter().map(|r| r.line).collect();
         for req in &reason.requires {
-            let resting =
-                reason_rests_on(thm, known, library, req.line, &req.by, &lines);
+            let resting = reason_rests_on(thm, known, library, req.line, &req.by, &[]);
             out.requires.insert(req.line, resting);
         }
         let resting =
@@ -278,28 +279,24 @@ fn placed(at: &FirstAt, why: UnnamedWhy) -> Unnamed {
 }
 
 /// What the reason `by` on page line `line`, read as a requires line, may
-/// rest on: what it cites, the defines it reads with, the requires lines of
-/// its step written above it, of `lines`, and itself. A reason on none of
-/// `lines`, a chain's line's, is under them all.
+/// rest on: what it cites, the defines it reads with, the requires lines
+/// `under` it, and itself. A requires line is under none: it rests only on
+/// what its reason names (`SYNTAX.md`). A chain's line is under every
+/// requires line of its step, and a let's reason under the let's own.
 fn reason_rests_on(
     thm: &Theorem,
     known: &Known,
     library: &Library,
     line: usize,
     by: &Checked<Justification>,
-    lines: &[usize],
+    under: &[usize],
 ) -> BTreeSet<Resting> {
     let mut out = BTreeSet::new();
     if let Ok(by) = by {
         out.extend(by.refs.iter().cloned().map(Resting::Named));
         out.extend(read_with(thm, known, library, by));
     }
-    out.extend(
-        lines
-            .iter()
-            .take_while(|l| **l != line)
-            .map(|l| Resting::Requires(*l)),
-    );
+    out.extend(under.iter().map(|l| Resting::Requires(*l)));
     out.insert(Resting::Requires(line));
     out
 }

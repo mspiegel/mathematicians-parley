@@ -50,10 +50,11 @@ theorem quartic (a : ℂ) (b : ℂ) (c : ℂ) (d : ℂ) (x : ℂ) (P : ℂ) (hH7
   -- 4. algebra, from H20, H22
   have s4 : T + U / T = -(3 * M) - 2 * P := by have hz1 : T ≠ 0 := hH20; linear_combination (norm := (field)) ((9) / (((3 : ℂ)))) * hH22
   -- 5. calculation
+  have r58_1 : T ≠ 0 := by exact hH20
   have s5 : 27 * (M * (P + M) ^ 2 - Q ^ 2 - 4 * R * M) = 0 := by
     calc 27 * (M * (P + M) ^ 2 - Q ^ 2 - 4 * R * M) = -((-(3 * M) - 2 * P) ^ 3) + 3 * U * (-(3 * M) - 2 * P) + V := by linear_combination (9 * M + 6 * P) * hH13 + (-1) * hH15
       _ = -((T + U / T) ^ 3) + 3 * U * (T + U / T) + V := congrArg (fun t : ℂ => -(t ^ 3) + 3 * U * t + V) s4.symm
-      _ = 0 := by have hz1 : T ≠ 0 := hH20; linear_combination (norm := (field)) (-1) * s3
+      _ = 0 := by have hz1 : T ≠ 0 := r58_1; linear_combination (norm := (field)) (-1) * s3
   -- 6. algebra, from 5
   have s6 : M * (P + M) ^ 2 - Q ^ 2 - 4 * R * M = 0 := by linear_combination ((1 / 27 : ℂ)) * s5
   set y : ℂ := x + a / 4 with hD1
@@ -68,6 +69,7 @@ theorem quartic (a : ℂ) (b : ℂ) (c : ℂ) (d : ℂ) (x : ℂ) (P : ℂ) (hH7
     simp only [hD3] at ⊢
     have hz1 : S ≠ 0 := s1; linear_combination (norm := (field)) ((-64) / ((8) * (8))) * hH29
   -- 9. calculation
+  have r86_1 : S ≠ 0 := by exact s1
   have s9 : x ^ 4 + a * x ^ 3 + b * x ^ 2 + c * x + d = u * v := by
     calc x ^ 4 + a * x ^ 3 + b * x ^ 2 + c * x + d = y ^ 4 + (b - 3 / 8 * a ^ 2) * y ^ 2 + (c - a * b / 2 + a ^ 3 / 8) * y + (d - c * a / 4 + (a ^ 2 * b / 16 - 3 / 256 * a ^ 4)) := by
           simp only [hD1] at s7 s8 ⊢
@@ -75,7 +77,7 @@ theorem quartic (a : ℂ) (b : ℂ) (c : ℂ) (d : ℂ) (x : ℂ) (P : ℂ) (hH7
       _ = y ^ 4 + P * y ^ 2 + (c - a * b / 2 + a ^ 3 / 8) * y + (d - c * a / 4 + (a ^ 2 * b / 16 - 3 / 256 * a ^ 4)) := congrArg (fun t : ℂ => y ^ 4 + t * y ^ 2 + (c - a * b / 2 + a ^ 3 / 8) * y + (d - c * a / 4 + (a ^ 2 * b / 16 - 3 / 256 * a ^ 4))) hH7.symm
       _ = y ^ 4 + P * y ^ 2 + Q * y + (d - c * a / 4 + (a ^ 2 * b / 16 - 3 / 256 * a ^ 4)) := congrArg (fun t : ℂ => y ^ 4 + P * y ^ 2 + t * y + (d - c * a / 4 + (a ^ 2 * b / 16 - 3 / 256 * a ^ 4))) hH9.symm
       _ = y ^ 4 + P * y ^ 2 + Q * y + R := congrArg (fun t : ℂ => y ^ 4 + P * y ^ 2 + Q * y + t) hH11.symm
-      _ = (y ^ 2 + 2 * S * y + 2 * S ^ 2 + P / 2 - Q / 4 / S) * (y ^ 2 - 2 * S * y + 2 * S ^ 2 + P / 2 + Q / 4 / S) := by have hz1 : S ≠ 0 := s1; linear_combination (norm := (field)) ((-(64 * S ^ 4) - 16 * M * S ^ 2 - 32 * P * S ^ 2 - 8 * M * P - 4 * M ^ 2 - 4 * P ^ 2 + 16 * R) / ((S) * (S) * (64))) * hH25 + ((-4) / ((S) * (S) * (64))) * s6
+      _ = (y ^ 2 + 2 * S * y + 2 * S ^ 2 + P / 2 - Q / 4 / S) * (y ^ 2 - 2 * S * y + 2 * S ^ 2 + P / 2 + Q / 4 / S) := by have hz1 : S ≠ 0 := r86_1; linear_combination (norm := (field)) ((-(64 * S ^ 4) - 16 * M * S ^ 2 - 32 * P * S ^ 2 - 8 * M * P - 4 * M ^ 2 - 4 * P ^ 2 + 16 * R) / ((S) * (S) * (64))) * hH25 + ((-4) / ((S) * (S) * (64))) * s6
       _ = (y ^ 2 + 2 * S * y + 2 * S ^ 2 + P / 2 - Q / 4 / S) * v := congrArg (fun t : ℂ => (y ^ 2 + 2 * S * y + 2 * S ^ 2 + P / 2 - Q / 4 / S) * t) s8.symm
       _ = u * v := congrArg (fun t : ℂ => t * v) s7.symm
   -- 10. both directions

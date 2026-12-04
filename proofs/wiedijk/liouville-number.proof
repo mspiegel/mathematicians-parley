@@ -331,6 +331,7 @@ theorem later-at-most
             s(n + (i − n)) − s(n) ≤ 2/2^((n + 1)!) − 2/2^((n + 1)! + (i − n))      2.4
             s(i) − s(n) ≤ 2/2^((n + 1)!) − 2/2^((n + 1)! + (i − n))                algebra
             s(i) − s(n) ≤ 2/2^((n + 1)!) − g                                       substitute D1
+          requires i − n ∈ ℕ₀: from 2.1
 
     2.6.  g > 0
           mun:quotient-positive x := 2, y := 2^((n + 1)! + (i − n)), from D1, 2.3

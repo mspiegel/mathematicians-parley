@@ -81,13 +81,14 @@ theorem power_integral (m : ℤ) (hH1 : 0 ≤ m) :
   -- 4. D2
   have s4 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), q x = x ^ (m + 1).toNat := by simp (disch := omega) only [hD2, implies_true]
   -- 5. D3
+  have r76_1 : 0 < m + 1 := by exact s1
   have s5 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), F x = 1 / ((m : ℝ) + 1) * q x := by simp (disch := omega) only [hD3, implies_true]
   -- 6. membership, from D1
   have s6 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), True := by intro x h_x; exact by trivial
   -- 7. membership, from D2
   have s7 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), True := by intro x h_x; exact by trivial
   -- 8. membership, from D2, D3
-  have r85_1 : m + 1 ≠ 0 := s1.ne'
+  have r86_1 : m + 1 ≠ 0 := s1.ne'
   have s8 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), True := by intro x h_x; exact by trivial
   -- 9. mun:function-into, from 6
   have s9 : Set.MapsTo p (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := p) (X := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) (Y := (Set.univ : Set ℝ)) (by intro x _; exact Set.mem_univ _))
@@ -100,47 +101,47 @@ theorem power_integral (m : ℤ) (hH1 : 0 ≤ m) :
   -- 13. thm:continuous-power D := [0, 1], n := m + 1, from 2, 4, 10
   have s13 : ContinuousOn q (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.thm_continuous_power (g := q) (D := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) s2 (n := m + 1) (add_nonneg (hH1) (by norm_num)) s4)
   -- 14. thm:continuous-scaled D := [0, 1], c := 1/(m + 1), f := q, from 2, 5, 10, 11, 13
-  have r107_1 : m + 1 ≠ 0 := s1.ne'
+  have r108_1 : m + 1 ≠ 0 := s1.ne'
   have s14 : ContinuousOn F (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.thm_continuous_scaled (F := F) (f := q) (D := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) s2 (c := 1 / ((m : ℝ) + 1)) s5 s13)
   -- 15. thm:derivative-power D := [0, 1], U := (0, 1), n := m, from 2, 4, 10
-  have r111_1 : (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ) ⊆ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_within_closed (a := (0 : ℝ)) (b := (1 : ℝ)))
-  have r111_2 : IsOpen (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_interval_open (a := (0 : ℝ)) (b := (1 : ℝ)))
-  have s15 : ∀ x ∈ (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ), (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) ∈ nhds x ∧ DifferentiableAt ℝ q x := by exact (Parley.Items.Stdlib.Calculus.thm_derivative_power_1 (g := q) (D := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) (U := (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ)) s2 r111_1 r111_2 (n := m) hH1 s4)
+  have r112_1 : (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ) ⊆ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_within_closed (a := (0 : ℝ)) (b := (1 : ℝ)))
+  have r112_2 : IsOpen (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_interval_open (a := (0 : ℝ)) (b := (1 : ℝ)))
+  have s15 : ∀ x ∈ (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ), (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) ∈ nhds x ∧ DifferentiableAt ℝ q x := by exact (Parley.Items.Stdlib.Calculus.thm_derivative_power_1 (g := q) (D := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) (U := (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ)) s2 r112_1 r112_2 (n := m) hH1 s4)
   -- 16. thm:derivative-power D := [0, 1], U := (0, 1), n := m, from 2, 4, 10
-  have r116_1 : (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ) ⊆ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_within_closed (a := (0 : ℝ)) (b := (1 : ℝ)))
-  have r116_2 : IsOpen (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_interval_open (a := (0 : ℝ)) (b := (1 : ℝ)))
-  have s16 : ∀ x ∈ (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ), (deriv q) x = ((m : ℝ) + 1) * x ^ m.toNat := by exact (Parley.Items.Stdlib.Calculus.thm_derivative_power_2 (g := q) (D := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) (U := (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ)) s2 r116_1 r116_2 (n := m) hH1 s4)
+  have r117_1 : (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ) ⊆ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_within_closed (a := (0 : ℝ)) (b := (1 : ℝ)))
+  have r117_2 : IsOpen (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_interval_open (a := (0 : ℝ)) (b := (1 : ℝ)))
+  have s16 : ∀ x ∈ (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ), (deriv q) x = ((m : ℝ) + 1) * x ^ m.toNat := by exact (Parley.Items.Stdlib.Calculus.thm_derivative_power_2 (g := q) (D := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) (U := (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ)) s2 r117_1 r117_2 (n := m) hH1 s4)
   -- 17. thm:derivative-scaled D := [0, 1], U := (0, 1), c := 1/(m + 1), f := q, from 2, 5, 10, 11, 15
-  have r121_1 : (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ) ⊆ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_within_closed (a := (0 : ℝ)) (b := (1 : ℝ)))
-  have r121_2 : m + 1 ≠ 0 := s1.ne'
-  have s17 : ∀ x ∈ (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ), (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) ∈ nhds x ∧ DifferentiableAt ℝ F x := by exact (Parley.Items.Stdlib.Calculus.thm_derivative_scaled_1 (F := F) (f := q) (D := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) (U := (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ)) s2 r121_1 (c := 1 / ((m : ℝ) + 1)) s5 s15)
+  have r122_1 : (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ) ⊆ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_within_closed (a := (0 : ℝ)) (b := (1 : ℝ)))
+  have r122_2 : m + 1 ≠ 0 := s1.ne'
+  have s17 : ∀ x ∈ (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ), (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) ∈ nhds x ∧ DifferentiableAt ℝ F x := by exact (Parley.Items.Stdlib.Calculus.thm_derivative_scaled_1 (F := F) (f := q) (D := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) (U := (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ)) s2 r122_1 (c := 1 / ((m : ℝ) + 1)) s5 s15)
   -- 18. thm:derivative-scaled D := [0, 1], U := (0, 1), c := 1/(m + 1), f := q, from 2, 5, 10, 11, 15
-  have r126_1 : (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ) ⊆ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_within_closed (a := (0 : ℝ)) (b := (1 : ℝ)))
-  have r126_2 : m + 1 ≠ 0 := s1.ne'
-  have s18 : ∀ x ∈ (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ), (deriv F) x = 1 / ((m : ℝ) + 1) * (deriv q) x := by exact (Parley.Items.Stdlib.Calculus.thm_derivative_scaled_2 (F := F) (f := q) (D := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) (U := (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ)) s2 r126_1 (c := 1 / ((m : ℝ) + 1)) s5 s15)
+  have r127_1 : (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ) ⊆ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_within_closed (a := (0 : ℝ)) (b := (1 : ℝ)))
+  have r127_2 : m + 1 ≠ 0 := s1.ne'
+  have s18 : ∀ x ∈ (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ), (deriv F) x = 1 / ((m : ℝ) + 1) * (deriv q) x := by exact (Parley.Items.Stdlib.Calculus.thm_derivative_scaled_2 (F := F) (f := q) (D := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) (U := (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ)) s2 r127_1 (c := 1 / ((m : ℝ) + 1)) s5 s15)
   -- 19. proof
   have s19 : ∀ x ∈ (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ), (deriv F) x = p x := by
     intro x hK1
     -- 19.1. mun:in-subset, from K1
-    have r135_1 : (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ) ⊆ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_within_closed (a := (0 : ℝ)) (b := (1 : ℝ)))
-    have s19_1 : x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ)) (Y := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) (u := x) r135_1 hK1)
+    have r136_1 : (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ) ⊆ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_within_closed (a := (0 : ℝ)) (b := (1 : ℝ)))
+    have s19_1 : x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ)) (Y := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) (u := x) r136_1 hK1)
     -- 19.2. D1, from 19.1
     have s19_2 : p x = x ^ m.toNat := by simp (disch := omega) only [hD1]
     -- 19.3. calculation
-    have r142_1 : m + 1 ≠ 0 := s1.ne'
+    have r143_1 : m + 1 ≠ 0 := s1.ne'
     calc (deriv F) x = 1 / ((m : ℝ) + 1) * (deriv q) x := (s18 x hK1)
       _ = 1 / ((m : ℝ) + 1) * (((m : ℝ) + 1) * x ^ m.toNat) := congrArg (fun t : ℝ => 1 / ((m : ℝ) + 1) * t) (s16 x hK1)
-      _ = x ^ m.toNat := by have hz1 : (m : ℝ) + 1 ≠ 0 := (by exact_mod_cast r142_1); field
+      _ = x ^ m.toNat := by have hz1 : (m : ℝ) + 1 ≠ 0 := (by exact_mod_cast r143_1); field
       _ = p x := s19_2.symm
   -- 20. arithmetic
   have s20 : (0 : ℤ) < 1 := by norm_num
   -- 21. def:interval a := 0, b := 1, x := 0
-  have r153_1 : (0 : ℤ) ≤ 0 := by norm_num
-  have r153_2 : (0 : ℤ) ≤ 1 := by norm_num
+  have r154_1 : (0 : ℤ) ≤ 0 := by norm_num
+  have r154_2 : (0 : ℤ) ≤ 1 := by norm_num
   have s21 : (0 : ℝ) ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := (0 : ℝ)) (a := (0 : ℝ)) (b := (1 : ℝ)))).mpr ⟨⟨by trivial, by norm_num⟩, by norm_num⟩
   -- 22. def:interval a := 0, b := 1, x := 1
-  have r158_1 : (0 : ℤ) ≤ 1 := by norm_num
-  have r158_2 : (1 : ℤ) ≤ 1 := by norm_num
+  have r159_1 : (0 : ℤ) ≤ 1 := by norm_num
+  have r159_2 : (1 : ℤ) ≤ 1 := by norm_num
   have s22 : (1 : ℝ) ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := (1 : ℝ)) (a := (0 : ℝ)) (b := (1 : ℝ)))).mpr ⟨⟨by trivial, by norm_num⟩, by norm_num⟩
   -- 23. D2, from 22
   have s23 : q 1 = 1 ^ (m + 1).toNat := by simp (disch := omega) only [hD2]
@@ -151,10 +152,13 @@ theorem power_integral (m : ℤ) (hH1 : 0 ≤ m) :
   -- 26. mun:zero-power n := m + 1, from 1
   have s26 : (0 ^ (m + 1).toNat : ℤ) = 0 := by exact (Parley.Items.Stdlib.Numbers.mun_zero_power (n := m + 1) s1)
   -- 27. D3, from 22
+  have r176_1 : 0 < m + 1 := by exact s1
   have s27 : F 1 = 1 / ((m : ℝ) + 1) * q 1 := by simp (disch := omega) only [hD3]
   -- 28. D3, from 21
+  have r180_1 : 0 < m + 1 := by exact s1
   have s28 : F 0 = 1 / ((m : ℝ) + 1) * q 0 := by simp (disch := omega) only [hD3]
   -- 29. calculation
+  have r184_1 : 0 < m + 1 := by exact s1
   have s29 : F 1 = 1 / ((m : ℝ) + 1) * 1 := by
     calc F 1 = 1 / ((m : ℝ) + 1) * q 1 := s27
       _ = 1 / ((m : ℝ) + 1) * 1 ^ (m + 1).toNat := congrArg (fun t : ℝ => 1 / ((m : ℝ) + 1) * t) s23
@@ -162,6 +166,7 @@ theorem power_integral (m : ℤ) (hH1 : 0 ≤ m) :
           have e_w : (1 ^ (m + 1).toNat : ℚ) = 1 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s24; push_cast at h ⊢; linear_combination h
           (have h := congrArg (fun t : ℚ => 1 / ((m : ℚ) + 1) * t) e_w; push_cast at h ⊢; exact_mod_cast h)
   -- 30. calculation
+  have r191_1 : 0 < m + 1 := by exact s1
   have s30 : F 0 = 1 / ((m : ℝ) + 1) * 0 := by
     calc F 0 = 1 / ((m : ℝ) + 1) * q 0 := s28
       _ = 1 / ((m : ℝ) + 1) * 0 ^ (m + 1).toNat := congrArg (fun t : ℝ => 1 / ((m : ℝ) + 1) * t) s25
@@ -169,11 +174,11 @@ theorem power_integral (m : ℤ) (hH1 : 0 ≤ m) :
           have e_w : (0 ^ (m + 1).toNat : ℚ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s26; push_cast at h ⊢; linear_combination h
           (have h := congrArg (fun t : ℚ => 1 / ((m : ℚ) + 1) * t) e_w; push_cast at h ⊢; exact_mod_cast h)
   -- 31. calculation
-  have r193_1 : m + 1 ≠ 0 := s1.ne'
+  have r198_1 : m + 1 ≠ 0 := s1.ne'
   calc (∫ t in 0..1, (t ^ m.toNat : ℝ)) = (∫ t in 0..1, (p t : ℝ)) := by simp (disch := omega) only [hD1]
     _ = F 1 - F 0 := by exact (Parley.Proofs.Wiedijk.FundamentalCalculus.FundamentalCalculus.fundamental_calculus (a := (0 : ℝ)) (b := (1 : ℝ)) (by norm_num) (f := p) (Set.mapsTo_univ _ _) s12 (F := F) (Set.mapsTo_univ _ _) s14 s17 s19)
     _ = 1 / ((m : ℝ) + 1) * 1 - F 0 := congrArg (fun t : ℝ => t - F 0) s29
     _ = 1 / ((m : ℝ) + 1) * 1 - 1 / ((m : ℝ) + 1) * 0 := congrArg (fun t : ℝ => 1 / ((m : ℝ) + 1) * 1 - t) s30
-    _ = 1 / ((m : ℝ) + 1) := by have hz1 : (m : ℝ) + 1 ≠ 0 := (by exact_mod_cast r193_1); field
+    _ = 1 / ((m : ℝ) + 1) := by have hz1 : (m : ℝ) + 1 ≠ 0 := (by exact_mod_cast r198_1); field
 
 end Parley.Proofs.Wiedijk.Leibniz.PowerIntegral

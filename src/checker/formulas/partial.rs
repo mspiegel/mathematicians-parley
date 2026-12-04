@@ -1,0 +1,951 @@
+//! Every partial operation a line writes shows its condition (`DATABASE.md`,
+//! condition; `SYNTAX.md`): a quotient its divisor not zero, a square root
+//! its radicand at least 0, a logarithm its argument positive. A step's
+//! claim, a requires line's fact and a row's are each asked, as written;
+//! a condition is shown by the short list or by a line the claim rests
+//! on, a line it cites, a requires line, or what the line itself says, in
+//! another sentence or by a binder or an "if" it opens.
+
+use super::super::conditions::{Ask, Condition, Conditions};
+use super::super::record::{
+    ConditionBy, ConditionPart, PartialCondition, Sign, StatedIn,
+};
+use super::*;
+use crate::citing::{self, Introduced, NonzeroHow};
+use crate::formula::page;
+use crate::methods::membership::{self as members, Facts, Range, Summed};
+use crate::notations::{
+    AT_MOST, CONDITIONAL, DERIVATIVE, EQUALITY, FUNCTION_LIMIT, IMPLICATION, INTEGRAL,
+    LESS, LOGICAL_NOT, MAP, MINUS, NATURALS0, NTH_DERIVATIVE, REAL_POWER, SERIES,
+    SUBSET, SUM_OVER, TENDS_TO, THERE_IS, THERE_IS_SOME, UNARY_MINUS,
+};
+use std::ptr;
+use std::slice;
+
+/// One partial operation a claim writes, and what its condition asks there.
+struct Asked {
+    /// The line the claim's reason is on, where a problem is said.
+    line: usize,
+    /// The claim as a problem names it: "step 5", "a requires line of step 5".
+    what: String,
+    applied: Node,
+    asks: Node,
+    /// How it is shown; None where nothing shows it.
+    parts: Option<Vec<ConditionPart>>,
+}
+
+/// Each partial operation a step's claim, a requires line or a row writes
+/// shows its condition (`DATABASE.md`, condition).
+pub fn check_conditions(
+    report: &mut Report,
+    thm: &Theorem,
+    known: &Known,
+    targets: &Targets,
+    table: &Conditions,
+) {
+    for a in asked(thm, known, targets, table) {
+        if a.parts.is_some() {
+            continue;
+        }
+        report.say(
+            &thm.path,
+            a.line,
+            format!(
+                "{} writes {}, which asks {}, and nothing it cites or requires says so",
+                a.what,
+                known.print(&a.applied),
+                known.print(&a.asks)
+            ),
+        );
+    }
+}
+
+/// Each partial operation the claims write, by the line the claim's reason
+/// is on, with how its condition is shown (`CheckedTheorem::conditions`).
+pub fn conditions(
+    thm: &Theorem,
+    known: &Known,
+    targets: &Targets,
+    table: &Conditions,
+) -> IndexMap<usize, Vec<PartialCondition>> {
+    let mut out: IndexMap<usize, Vec<PartialCondition>> = IndexMap::new();
+    for a in asked(thm, known, targets, table) {
+        if let Some(parts) = a.parts {
+            out.entry(a.line).or_default().push(PartialCondition {
+                applied: a.applied,
+                asks: a.asks,
+                parts,
+            });
+        }
+    }
+    out
+}
+
+/// What the claim and the reading of it share while the claim is walked.
+struct Reading<'r> {
+    at: &'r ClosureClaim<'r>,
+    held: &'r MembershipIn,
+    known: &'r Known<'r>,
+    targets: &'r Targets,
+    table: &'r Conditions,
+    what: &'r str,
+    /// The place in the claim its block's lines speak of, where a `proof`
+    /// step's requires lines name them (`Within`).
+    within: Option<&'r WithinAt<'r>>,
+}
+
+/// A `proof` step's requires lines that name lines its own block proves
+/// (`Step::requires_within`): what they say holds at the block's `let`,
+/// an arbitrary member, so of every member the claim's "for all" ranges
+/// over. Where the block also opens with `assume`, its lines may rest on
+/// the assumption, so they are read only in the claim's "then" part, where
+/// the "if" part holds.
+struct Within {
+    facts: Vec<WithinFact>,
+    under_assume: bool,
+}
+
+/// A fact a `proof` step's requires line naming its block says, with the
+/// page line the requires line is on.
+#[derive(Clone)]
+struct WithinFact {
+    fact: Node,
+    line: usize,
+}
+
+/// `Within`'s facts, and the node of the claim they are said at: the body
+/// under the claim's "for all"s, or its "then" part.
+struct WithinAt<'w> {
+    facts: &'w [WithinFact],
+    at: &'w Node,
+}
+
+impl Within {
+    /// The requires lines of `step` naming lines of its own block, read;
+    /// None for a step with none, or one that is no `proof` step, whose
+    /// such lines `check_requires_within` refuses.
+    fn of(step: &Step, known: &Known) -> Option<Within> {
+        if step.requires_within.is_empty() || !step.just.head.is(Method::Proof) {
+            return None;
+        }
+        let mut facts = Vec::new();
+        for r in &step.requires_within {
+            let Some(said) = known.whole_as_written(&r.fact) else {
+                continue;
+            };
+            for fact in known.conjuncts(&said) {
+                facts.push(WithinFact { fact, line: r.line });
+            }
+        }
+        let under_assume = step.openers.iter().any(|o| o.kind == Intro::Assume);
+        Some(Within {
+            facts,
+            under_assume,
+        })
+    }
+
+    /// The node of `claim` the facts are said at: below its "for all"s, and
+    /// below its "if" where the block assumes; None where the claim has no
+    /// such shape, which the `proof` method's own check reports.
+    fn at<'c>(&self, claim: &'c Node) -> Option<&'c Node> {
+        let mut node = claim;
+        let mut bound = false;
+        while let (FOR_ALL, [_, _, body]) = (node.notation(), node.children.as_slice())
+        {
+            node = body;
+            bound = true;
+        }
+        if !bound {
+            return None;
+        }
+        if self.under_assume {
+            let (IMPLICATION | CONDITIONAL, [_, then]) =
+                (node.notation(), node.children.as_slice())
+            else {
+                return None;
+            };
+            node = then;
+        }
+        Some(node)
+    }
+}
+
+/// What stands at a place in the claim: the letters the binders above it
+/// introduce, and the facts the line says there, its other sentences and
+/// what a binder or an "if" above says.
+#[derive(Clone)]
+struct Place {
+    letters: Introduced,
+    ranged: IndexMap<String, Range>,
+    opened: Vec<Node>,
+    /// What a `proof` step's requires lines naming its block say here
+    /// (`Within`).
+    within: Vec<WithinFact>,
+    /// Terms a line the claim rests on says have a value here, whose
+    /// operations nothing asks again: (−1)^j/(2j + 1) inside "for all
+    /// j ∈ ℕ₀, …" where a cited line says it is in ℝ at every j.
+    valued: Vec<Node>,
+}
+
+/// Whether every partial operation a step's claim, its requires lines and
+/// its rows write shows its condition: a requires line or a cited line
+/// that shows one does work (`check_method_cites_used`).
+pub(in crate::checker) fn step_shown(
+    step: &Step,
+    path: &str,
+    known: &Known,
+    targets: &Targets,
+    table: &Conditions,
+) -> bool {
+    let mut out = Vec::new();
+    step_asked(step, path, known, targets, table, &mut out);
+    out.iter().all(|a| a.parts.is_some())
+}
+
+fn asked(
+    thm: &Theorem,
+    known: &Known,
+    targets: &Targets,
+    table: &Conditions,
+) -> Vec<Asked> {
+    let mut out = Vec::new();
+    for step in &thm.steps {
+        step_asked(step, &thm.path, known, targets, table, &mut out);
+    }
+    out
+}
+
+/// Whether the step's claim says again what lines already written say,
+/// whose operations were asked where those lines were written: a restate
+/// or a join, of the lines it names; `cases`, of what each case ends on;
+/// and `obtain ξ from line N`, of line N's body at ξ. An obtain from an
+/// item claims the item's conclusion, which no line of the proof wrote.
+fn says_again(step: &Step) -> bool {
+    let head = &step.just.head;
+    head.is(Method::Restate)
+        || head.is(Method::Join)
+        || head.is(Method::Cases)
+        || (head.is(Method::Obtain) && step.just.obtained_from.is_none())
+}
+
+/// The operations one step writes, in its claim, its requires lines and
+/// its rows, into `out`.
+fn step_asked(
+    step: &Step,
+    path: &str,
+    known: &Known,
+    targets: &Targets,
+    table: &Conditions,
+    out: &mut Vec<Asked>,
+) {
+    if !says_again(step) {
+        let whole = format!("step {}", step.number);
+        let within = Within::of(step, known);
+        let at = ClosureClaim::step(step);
+        claim_asked(&at, &whole, within.as_ref(), known, targets, table, out);
+    }
+    let required = format!("a requires line of step {}", step.number);
+    for req in &step.requires {
+        let at = ClosureClaim::requires(step, req);
+        claim_asked(&at, &required, None, known, targets, table, out);
+    }
+    let row = format!("a row of step {}", step.number);
+    for req in &row_reasons(step, path) {
+        let at = ClosureClaim::row(step, req);
+        claim_asked(&at, &row, None, known, targets, table, out);
+    }
+}
+
+/// The operations one claim writes, each with what it asks and how that
+/// is shown, into `out`; `within`, what a `proof` step's block says at its
+/// `let`.
+fn claim_asked(
+    at: &ClosureClaim,
+    what: &str,
+    within: Option<&Within>,
+    known: &Known,
+    targets: &Targets,
+    table: &Conditions,
+    out: &mut Vec<Asked>,
+) {
+    let written: Vec<Node> = at
+        .claim
+        .sentences()
+        .iter()
+        .filter_map(|s| known.read_written(s))
+        .collect();
+    let writes_one = written
+        .iter()
+        .any(|w| w.walk().iter().any(|n| applied(n, table, known).is_some()));
+    if !writes_one {
+        return;
+    }
+    // A claim that does not read is `check_formulas`'s to report.
+    let Some(read) = at.read(known, targets, true) else {
+        return;
+    };
+    let held = MembershipIn::of(at, &read, known);
+    let mut opened = Vec::new();
+    for w in &written {
+        for part in known.conjuncts(w) {
+            opened.extend(implied_facts(&part, known.env, &known.sorts));
+            opened.push(part);
+        }
+    }
+    let place = Place {
+        letters: held.letters.clone(),
+        ranged: held.ranged.clone(),
+        opened,
+        within: Vec::new(),
+        valued: Vec::new(),
+    };
+    // A `proof` step's claim is one sentence (`SYNTAX.md`), at whose body
+    // its block's lines are said.
+    let within_at = within.zip(written.first()).and_then(|(w, claim)| {
+        Some(WithinAt {
+            facts: &w.facts,
+            at: w.at(claim)?,
+        })
+    });
+    let reading = Reading {
+        at,
+        held: &held,
+        known,
+        targets,
+        table,
+        what,
+        within: within_at.as_ref(),
+    };
+    for w in &written {
+        walk(w, &place, &reading, out);
+    }
+}
+
+/// The condition `node` applies, with the terms in its holes, in order;
+/// None for a node that applies no partial operation.
+fn applied<'n, 't>(
+    node: &'n Node,
+    table: &'t Conditions,
+    known: &Known,
+) -> Option<(&'t Condition, Vec<&'n Node>)> {
+    if let Some(c) = table.operations.get(&node.spelling()) {
+        return Some((c, node.children.iter().collect()));
+    }
+    match (node.notation(), node.children.as_slice()) {
+        (APPLICATION, [f, x]) if f.is_name() && library_named(&f.text, known) => {
+            let c = table.functions.get(f.text.as_ref())?;
+            Some((c, vec![x]))
+        }
+        _ => None,
+    }
+}
+
+/// Each operation in `node` and below, asked where it stands.
+fn walk(node: &Node, place: &Place, reading: &Reading, out: &mut Vec<Asked>) {
+    // Whether a limit, a series, a derivative or an integral exists is a
+    // theorem about a whole function, not a fact about inputs, and nothing
+    // inside one is asked; a map's rule is a function's, asked with its
+    // domain as a define's is.
+    if [
+        FUNCTION_LIMIT,
+        SERIES,
+        DERIVATIVE,
+        NTH_DERIVATIVE,
+        INTEGRAL,
+        TENDS_TO,
+        MAP,
+    ]
+    .contains(&node.notation())
+    {
+        return;
+    }
+    if place.valued.iter().any(|t| reading.known.alike(t, node)) {
+        return;
+    }
+    // The node a `proof` step's block speaks of: what its requires lines
+    // name there is said from here down.
+    if let Some(w) = reading.within.filter(|w| ptr::eq(w.at, node)) {
+        let mut inner = place.clone();
+        inner.within.extend(w.facts.iter().cloned());
+        let unopened = Reading {
+            within: None,
+            ..*reading
+        };
+        return walk(node, &inner, &unopened, out);
+    }
+    if let Some((condition, holes)) = applied(node, reading.table, reading.known) {
+        out.push(ask(node, condition, &holes, place, reading));
+    }
+    let known = reading.known;
+    let kids = node.children.as_slice();
+    // A line the claim rests on saying a sum's term at every index of its
+    // range shows the term has a value there (`SYNTAX.md`), whatever its
+    // operations ask: `for all j ∈ ℕ₀, (−1)^j/(2j + 1) ∈ ℝ` for
+    // Σ(j = 0 to n) (−1)^j/(2j + 1). Only the range's ends are asked.
+    if let Some(sum) = Summed::of(node) {
+        let said = reading.held.facts.iter().any(|f| {
+            [System::R, System::C]
+                .iter()
+                .any(|&s| sum.said_at_every_index(f, s, known.ctx))
+        });
+        if said {
+            walk(sum.start, place, reading, out);
+            walk(sum.end, place, reading, out);
+            return;
+        }
+    }
+    let opened_at: Option<(usize, Place)> = match (node.notation(), kids) {
+        (SUM | PRODUCT, [index, start, end, _]) if index.is_name() => {
+            let mut inner = place.clone();
+            if let Some(system) = citing::index_system(start) {
+                inner.letters.insert(index.text.to_string(), system);
+            }
+            inner.ranged.insert(
+                index.text.to_string(),
+                Range {
+                    start: start.clone(),
+                    end: end.clone(),
+                },
+            );
+            // The index ranges over {start, …, end}, and a line said of
+            // every member of that set is said at it, as at a binder's
+            // letter.
+            if let Some(range) = page::made_as(
+                known.env.g,
+                "{_, …, _}",
+                vec![start.clone(), end.clone()],
+            ) {
+                let within = inner.letters.get(index.text.as_str()).copied();
+                for said in said_at_every_member(index, &range, within, reading) {
+                    if let Some(term) = number_valued(&said) {
+                        inner.valued.push(term.clone());
+                    }
+                    inner.opened.push(said);
+                }
+            }
+            Some((3, inner))
+        }
+        (n, [bound, set, _])
+            if bound.is_name()
+                && [FOR_ALL, THERE_IS, THERE_IS_SOME, PRODUCT_OVER, SUM_OVER]
+                    .contains(&n) =>
+        {
+            let mut inner = place.clone();
+            member_of(bound, set, &mut inner.letters, &mut inner.ranged);
+            if let Some(member) =
+                page::made_as(known.env.g, "_ ∈ _", vec![bound.clone(), set.clone()])
+            {
+                inner
+                    .opened
+                    .extend(implied_facts(&member, known.env, &known.sorts));
+                inner.opened.push(member);
+            }
+            let within = inner.letters.get(bound.text.as_str()).copied();
+            for said in said_at_every_member(bound, set, within, reading) {
+                if let Some(term) = number_valued(&said) {
+                    inner.valued.push(term.clone());
+                }
+                inner.opened.push(said);
+            }
+            Some((2, inner))
+        }
+        (IMPLICATION | CONDITIONAL, [given, _]) => {
+            let mut inner = place.clone();
+            for part in known.conjuncts(given) {
+                inner
+                    .opened
+                    .extend(implied_facts(&part, known.env, &known.sorts));
+                inner.opened.push(part);
+            }
+            Some((1, inner))
+        }
+        // An "and" read in order: its first part is said where the second
+        // is, x > 0 for √x in "there is x ∈ ℝ with x > 0 and x² < √x".
+        (n, [first, _]) if known.ctx.conjunctions.contains(&n) => {
+            let mut inner = place.clone();
+            for part in known.conjuncts(first) {
+                inner
+                    .opened
+                    .extend(implied_facts(&part, known.env, &known.sorts));
+                inner.opened.push(part);
+            }
+            Some((1, inner))
+        }
+        _ => None,
+    };
+    for (i, kid) in kids.iter().enumerate() {
+        match &opened_at {
+            Some((body, inner)) if *body == i => walk(kid, inner, reading, out),
+            _ => walk(kid, place, reading, out),
+        }
+    }
+}
+
+/// What `condition` asks of the operation `node` applies, its holes
+/// `holes`, and how that is shown at `place`.
+fn ask(
+    node: &Node,
+    condition: &Condition,
+    holes: &[&Node],
+    place: &Place,
+    reading: &Reading,
+) -> Asked {
+    let known = reading.known;
+    let mut facts = reading.held.facts.clone();
+    facts.extend(place.opened.iter().cloned());
+    facts.extend(place.within.iter().map(|w| w.fact.clone()));
+    // What a cited "for all" line says at a member here is said here, as
+    // what one says at a binder's letter is (`said_at_every_member`).
+    let said = said_at_members(&facts, reading);
+    let wider;
+    let place = if said.is_empty() {
+        place
+    } else {
+        let mut opened = place.opened.clone();
+        opened.extend(said.iter().cloned());
+        wider = Place {
+            opened,
+            ..place.clone()
+        };
+        facts.extend(said);
+        &wider
+    };
+    let given = Facts {
+        facts: &facts,
+        letters: place.letters.clone(),
+        ranged: place.ranged.clone(),
+        typed: &reading.held.typed,
+        in_sums: &reading.held.in_sums,
+        targets: reading.targets,
+        ctx: known.ctx,
+    };
+    let shown = Shower {
+        given: &given,
+        place,
+        reading,
+        holes,
+    };
+    let parts = if complex_power(node, holes, &given) {
+        Some(Vec::new())
+    } else {
+        shown.ask(&condition.ask)
+    };
+    let asks = filled(&condition.formula, holes, known);
+    Asked {
+        line: reading.at.line,
+        what: reading.what.to_string(),
+        applied: node.clone(),
+        asks,
+        parts,
+    }
+}
+
+/// What a line the claim rests on says at every member of `set`, read at
+/// `bound`: `v(x) ≠ 0` inside "for all x ∈ [0, 1], …" where a cited line
+/// says "for all x ∈ [0, 1], v(x) ≠ 0". A line over a number system holding
+/// `within`, the system the binder puts `bound` in, covers the set too:
+/// "for all x ∈ ℝ, 1 + x² > 0" inside "for all x ∈ (0, 1), …".
+fn said_at_every_member(
+    bound: &Node,
+    set: &Node,
+    within: Option<System>,
+    reading: &Reading,
+) -> Vec<Node> {
+    let known = reading.known;
+    let mut out = Vec::new();
+    for fact in &reading.held.facts {
+        let (FOR_ALL, [letter, over, body]) =
+            (fact.notation(), fact.children.as_slice())
+        else {
+            continue;
+        };
+        let holds = (over.notation() == NUMBER_SYSTEMS)
+            .then(|| System::of_sign(&over.text))
+            .flatten()
+            .zip(within)
+            .is_some_and(|(system, inside)| inside.within(system));
+        if !letter.is_name()
+            || !(holds || covers(over, set, &reading.held.facts, known))
+        {
+            continue;
+        }
+        let mut put = Binding::new();
+        put.insert(Symbol::of(&letter.text), bound.clone());
+        let at = substitute_apart_by(body, &put, &known.env.g.binders());
+        out.extend(known.conjuncts(&at));
+    }
+    out
+}
+
+/// Whether `node` is the complex power: a power whose exponent is not whole,
+/// of a base the page says is a complex number and does not show is real,
+/// `x^(1/3)` under `let x ∈ ℂ`. The principal power has a value at every
+/// complex base, and an order says nothing of one, so its condition asks
+/// nothing; a base shown real keeps the record's condition.
+fn complex_power(node: &Node, holes: &[&Node], given: &Facts) -> bool {
+    let [base, ..] = holes else {
+        return false;
+    };
+    node.notation() == REAL_POWER
+        && members::shown(base, System::R, given).is_none()
+        && members::shown(base, System::C, given).is_some()
+}
+
+/// What a line the claim rests on, "for all x ∈ S, P(x)", says at each
+/// term `facts` put in S: g′(ξ) ≠ 0 where the line says ξ ∈ (a, b) ∖ {c}
+/// and a cited line says "for all x ∈ (a, b) ∖ {c}, g′(x) ≠ 0". A set a
+/// fact says is within S is covered too (`covers`).
+fn said_at_members(facts: &[Node], reading: &Reading) -> Vec<Node> {
+    let known = reading.known;
+    let mut out = Vec::new();
+    for fact in &reading.held.facts {
+        let (FOR_ALL, [letter, over, body]) =
+            (fact.notation(), fact.children.as_slice())
+        else {
+            continue;
+        };
+        if !letter.is_name() {
+            continue;
+        }
+        for member in facts {
+            let (MEMBERSHIP, [term, set]) =
+                (member.notation(), member.children.as_slice())
+            else {
+                continue;
+            };
+            if !covers(over, set, facts, known) {
+                continue;
+            }
+            let mut put = Binding::new();
+            put.insert(Symbol::of(&letter.text), term.clone());
+            let at = substitute_apart_by(body, &put, &known.env.g.binders());
+            out.extend(known.conjuncts(&at));
+        }
+    }
+    out
+}
+
+/// Whether a "for all" line over `over` speaks of every member of `set`:
+/// the two are one set, or one of `facts` says `set ⊆ over`, as
+/// `(v, u) ⊆ (a, b) ∖ {u}` does for a line over `(a, b) ∖ {u}`.
+fn covers(over: &Node, set: &Node, facts: &[Node], known: &Known) -> bool {
+    known.alike(over, set)
+        || facts
+            .iter()
+            .any(|f| match (f.notation(), f.children.as_slice()) {
+                (SUBSET, [inner, outer]) => {
+                    known.alike(inner, set) && known.alike(outer, over)
+                }
+                _ => false,
+            })
+}
+
+/// The term a fact says is in ℝ or ℂ, where it says that.
+fn number_valued(fact: &Node) -> Option<&Node> {
+    let (MEMBERSHIP, [term, system]) = (fact.notation(), fact.children.as_slice())
+    else {
+        return None;
+    };
+    let real = (system.notation() == NUMBER_SYSTEMS)
+        .then(|| System::of_sign(&system.text))
+        .flatten()
+        .is_some_and(|s| matches!(s, System::R | System::C));
+    real.then_some(term)
+}
+
+/// The condition's formula at the operation's inputs.
+fn filled(formula: &Node, holes: &[&Node], known: &Known) -> Node {
+    let mut put = Binding::new();
+    for (i, hole) in holes.iter().enumerate() {
+        put.insert(Symbol::of(&format!("_{}", i + 1)), (*hole).clone());
+    }
+    substitute_apart_by(formula, &put, &known.env.g.binders())
+}
+
+/// What shows a condition at one place.
+struct Shower<'s> {
+    given: &'s Facts<'s>,
+    place: &'s Place,
+    reading: &'s Reading<'s>,
+    holes: &'s [&'s Node],
+}
+
+impl Shower<'_> {
+    fn ask(&self, ask: &Ask) -> Option<Vec<ConditionPart>> {
+        match ask {
+            Ask::Either(one, other) => self.ask(one).or_else(|| self.ask(other)),
+            Ask::Both(one, other) => {
+                let mut parts = self.ask(one)?;
+                parts.extend(self.ask(other)?);
+                Some(parts)
+            }
+            Ask::Closed(formula) => {
+                let fact = filled(formula, self.holes, self.reading.known);
+                self.closed_holds(&fact).then(|| {
+                    vec![ConditionPart {
+                        term: fact,
+                        sign: Sign::Closed,
+                        by: ConditionBy::Numerals,
+                    }]
+                })
+            }
+            Ask::NotZero(k) => self.leaf(*k, Sign::NotZero),
+            Ask::Positive(k) => self.leaf(*k, Sign::Positive),
+            Ask::AtLeastZero(k) => self.leaf(*k, Sign::AtLeastZero),
+            Ask::Whole(k) => self.leaf(*k, Sign::Whole),
+        }
+    }
+
+    /// A sign asked of the term in hole `k`: numerals alone deciding the
+    /// fact whole, `ln(2) ≠ 0`, and otherwise the short list or a line.
+    fn leaf(&self, k: usize, sign: Sign) -> Option<Vec<ConditionPart>> {
+        let term = self.holes.get(k)?;
+        if let Some(fact) = self.closed_fact(term, sign) {
+            return Some(vec![ConditionPart {
+                term: fact,
+                sign: Sign::Closed,
+                by: ConditionBy::Numerals,
+            }]);
+        }
+        // The lines a claim rests on are read with the defines its reason
+        // cites read out (`ClosureClaim::read`), so a term the line writes
+        // is looked for read the same way too: 2·d ≠ 0 is 2·(|C| + 1) ≠ 0
+        // where the step cites d's let.
+        let known = self.reading.known;
+        let valued = known.valued(term, &self.reading.at.defined(known));
+        self.term_shown(term, sign).or_else(|| {
+            if known.alike(&valued, term) {
+                return None;
+            }
+            self.term_shown(&valued, sign)
+        })
+    }
+
+    /// A sign asked of a term, by the short list or a line.
+    fn term_shown(&self, term: &Node, sign: Sign) -> Option<Vec<ConditionPart>> {
+        match sign {
+            Sign::NotZero => self.nonzero(term),
+            Sign::Positive => self.signed(term, true),
+            Sign::AtLeastZero => self.signed(term, false),
+            Sign::Whole => {
+                let shown = members::shown(term, System::N0, self.given)?;
+                Some(vec![ConditionPart {
+                    term: (*term).clone(),
+                    sign,
+                    by: ConditionBy::Member {
+                        system: System::N0,
+                        shown,
+                    },
+                }])
+            }
+            Sign::Closed => None,
+        }
+    }
+
+    /// The fact `sign` asks of a term with no letter in it, where numerals
+    /// alone decide it holds.
+    fn closed_fact(&self, term: &Node, sign: Sign) -> Option<Node> {
+        let known = self.reading.known;
+        let binders = known.env.g.binders();
+        if !free_names(term, &binders)
+            .iter()
+            .all(|name| library_named(name, known))
+        {
+            return None;
+        }
+        let zero = Node::numeral("0");
+        let g = known.env.g;
+        let fact = match sign {
+            Sign::NotZero => page::made_as(g, "_ ≠ _", vec![term.clone(), zero])?,
+            Sign::Positive => page::made(g, GREATER, vec![term.clone(), zero]),
+            Sign::AtLeastZero => page::made(g, AT_LEAST, vec![term.clone(), zero]),
+            Sign::Whole => page::made_as(
+                g,
+                "_ ∈ _",
+                vec![term.clone(), page::made(g, NATURALS0, Vec::new())],
+            )?,
+            Sign::Closed => return None,
+        };
+        self.closed_holds(&fact).then_some(fact)
+    }
+
+    /// Whether numerals alone decide a fact holds, by `arithmetic` or by
+    /// `real arithmetic`.
+    fn closed_holds(&self, fact: &Node) -> bool {
+        let (known, targets) = (self.reading.known, self.reading.targets);
+        let binders = known.env.g.binders();
+        if !free_names(fact, &binders)
+            .iter()
+            .all(|name| library_named(name, known))
+        {
+            return false;
+        }
+        let worked = written_out(fact, known);
+        if matches!(
+            decide_closed(&term_of_node(&worked, targets)),
+            Built(Verdict::Holds(true))
+        ) {
+            return true;
+        }
+        matches!(
+            real_worked_of(slice::from_ref(fact), known, targets),
+            RealWorked::Holds | RealWorked::NumeralsAlone
+        )
+    }
+
+    /// A term's `≠ 0`, part by part (`methods::membership::nonzero_how`).
+    fn nonzero(&self, term: &Node) -> Option<Vec<ConditionPart>> {
+        let Some(how) = members::nonzero_how(term, self.given) else {
+            return self.differing(term);
+        };
+        how.into_iter()
+            .map(|(part, how)| {
+                let by = match how {
+                    NonzeroHow::Stated(line) => self.stated(line)?,
+                    NonzeroHow::Numerals => ConditionBy::Numerals,
+                    NonzeroHow::Positive(shown) => ConditionBy::Member {
+                        system: System::N,
+                        shown,
+                    },
+                };
+                Some(ConditionPart {
+                    term: part,
+                    sign: Sign::NotZero,
+                    by,
+                })
+            })
+            .collect()
+    }
+
+    /// A difference `a − b` not 0 by a fact saying its two sides differ,
+    /// `a ≠ b` either way round: `G(v) − G(u)` beside `G(u) ≠ G(v)`. The
+    /// condition is that fact written another way, so the line saying it
+    /// shows it.
+    fn differing(&self, term: &Node) -> Option<Vec<ConditionPart>> {
+        let (MINUS, [a, b]) = (term.spelling(), term.children.as_slice()) else {
+            return None;
+        };
+        let known = self.reading.known;
+        let line = self.given.facts.iter().find(|f| {
+            let (LOGICAL_NOT, [inner]) = (f.notation(), f.children.as_slice()) else {
+                return false;
+            };
+            let (EQUALITY, [x, y]) = (inner.notation(), inner.children.as_slice())
+            else {
+                return false;
+            };
+            (known.alike(x, a) && known.alike(y, b))
+                || (known.alike(x, b) && known.alike(y, a))
+        })?;
+        Some(vec![ConditionPart {
+            term: term.clone(),
+            sign: Sign::NotZero,
+            by: self.stated(line)?,
+        }])
+    }
+
+    /// A term's `> 0`, or `≥ 0` where `strict` is false: numerals, a
+    /// positive integer or one in ℕ₀ by the membership rule, a line saying
+    /// it, or a product, quotient or power to a numeral of parts each so.
+    fn signed(&self, term: &Node, strict: bool) -> Option<Vec<ConditionPart>> {
+        let sign = if strict {
+            Sign::Positive
+        } else {
+            Sign::AtLeastZero
+        };
+        let part = |by| {
+            Some(vec![ConditionPart {
+                term: term.clone(),
+                sign,
+                by,
+            }])
+        };
+        if citing::closed_sign(term, strict) {
+            return part(ConditionBy::Numerals);
+        }
+        let systems: &[System] = if strict {
+            &[System::N]
+        } else {
+            &[System::N, System::N0]
+        };
+        for &system in systems {
+            if let Some(shown) = members::shown(term, system, self.given) {
+                return part(ConditionBy::Member { system, shown });
+            }
+        }
+        if let Some(line) = self.stated_sign(term, strict) {
+            return part(self.stated(line)?);
+        }
+        let parts = citing::divisor_parts(term);
+        if parts.is_empty() || term.notation() == UNARY_MINUS {
+            return None;
+        }
+        let mut out = Vec::new();
+        for p in parts {
+            out.extend(self.signed(p, strict)?);
+        }
+        Some(out)
+    }
+
+    /// The fact among those given that says `term > 0` either way round,
+    /// or where `strict` is false `term ≥ 0` or that.
+    fn stated_sign(&self, term: &Node, strict: bool) -> Option<&Node> {
+        let known = self.reading.known;
+        let zero = |n: &Node| n.notation() == NUMERAL && n.text == "0";
+        let is = |n: &Node| known.alike(n, term);
+        self.given
+            .facts
+            .iter()
+            .find(|f| match (f.spelling(), f.children.as_slice()) {
+                (GREATER, [a, b]) => is(a) && zero(b),
+                (LESS, [a, b]) => zero(a) && is(b),
+                (AT_LEAST, [a, b]) => !strict && is(a) && zero(b),
+                (AT_MOST, [a, b]) => !strict && zero(a) && is(b),
+                _ => false,
+            })
+    }
+
+    /// Where the page writes a fact the condition was read from: a line the
+    /// claim rests on, or the line itself.
+    fn stated(&self, line: &Node) -> Option<ConditionBy> {
+        let known = self.reading.known;
+        let held = self.reading.held;
+        let k = held
+            .stated
+            .iter()
+            .position(|s| known.alike(s, line))
+            .or_else(|| {
+                held.stated.iter().position(|s| {
+                    implied_facts(s, known.env, &known.sorts)
+                        .iter()
+                        .any(|i| known.alike(i, line))
+                })
+            });
+        if let Some(k) = k {
+            if let Some(at) = held.stated_in[k].clone() {
+                return Some(ConditionBy::Stated {
+                    line: line.clone(),
+                    from: held.stated[k].clone(),
+                    at,
+                });
+            }
+        }
+        if let Some(w) = self
+            .place
+            .within
+            .iter()
+            .find(|w| known.alike(&w.fact, line))
+        {
+            return Some(ConditionBy::Stated {
+                line: line.clone(),
+                from: w.fact.clone(),
+                at: StatedIn::Requires { line: w.line },
+            });
+        }
+        self.place
+            .opened
+            .iter()
+            .any(|o| known.alike(o, line))
+            .then(|| ConditionBy::Opened { line: line.clone() })
+    }
+}

@@ -75,6 +75,7 @@ let F(x) = (1/(m + 1))·q(x), for x ∈ [0, 1]                           (D3)
 
 5.  For all x ∈ [0, 1], F(x) = (1/(m + 1))·q(x).
     D3
+    requires m + 1 ∈ ℕ: from 1
 
 6.  For all x ∈ [0, 1], p(x) ∈ ℝ.
     membership, from D1
@@ -174,21 +175,25 @@ let F(x) = (1/(m + 1))·q(x), for x ∈ [0, 1]                           (D3)
 
 27. F(1) = (1/(m + 1))·q(1)
     D3, from 22
+    requires m + 1 ∈ ℕ: from 1
 
 28. F(0) = (1/(m + 1))·q(0)
     D3, from 21
+    requires m + 1 ∈ ℕ: from 1
 
 29. F(1) = (1/(m + 1))·1
     calculation
       F(1) = (1/(m + 1))·q(1)          27
            = (1/(m + 1))·1^(m + 1)     substitute line 23
            = (1/(m + 1))·1             substitute line 24
+    requires m + 1 ∈ ℕ: from 1
 
 30. F(0) = (1/(m + 1))·0
     calculation
       F(0) = (1/(m + 1))·q(0)          28
            = (1/(m + 1))·0^(m + 1)     substitute line 25
            = (1/(m + 1))·0             substitute line 26
+    requires m + 1 ∈ ℕ: from 1
 
 31. ∫(0 to 1) t^m dt = 1/(m + 1)
     calculation
@@ -294,10 +299,12 @@ let v(x) = 1 + x², for x ∈ [0, 1]                                     (D4)
 
 19. For all x ∈ [0, 1], g(x) = u(x)/v(x).
     proof
+    requires for all x ∈ [0, 1], v(x) ≠ 0: from 18
     let x ∈ [0, 1]                                                    (K2)
 
     19.1.  g(x) = u(x)/v(x)
            instantiate x := x in H3, from D1, D4, K2
+           requires v(x) ≠ 0: from 18
 
 20. g is continuous on [0, 1]
     thm:continuous-quotient D := [0, 1], F := g, f := u, g := v, from 1, 7, 13, 14, 17, 18, 19
@@ -316,113 +323,127 @@ let F(x) = arctan(x), for x ∈ [0, 1]                                  (D2)
 1.  [0, 1] ⊆ ℝ
     mun:interval-real
 
-2.  For all x ∈ [0, 1], g(x) = x^(2·0)/(1 + x²).
-    D1
+2.  For all x ∈ ℝ, 1 + x² > 0.
+    proof
+    let x ∈ ℝ                                                         (K3)
 
-3.  For all x ∈ [0, 1], F(x) = arctan(x).
+    2.1.  x² ≥ 0
+          mun:square-nonneg
+
+    2.2.  1 + x² > 0
+          inequalities, from 2.1
+
+3.  For all x ∈ [0, 1], g(x) = x^(2·0)/(1 + x²).
+    D1
+    requires for all x ∈ ℝ, 1 + x² > 0: from 2
+
+4.  For all x ∈ [0, 1], F(x) = arctan(x).
     D2
 
-4.  For all x ∈ [0, 1], F(x) ∈ ℝ.
+5.  For all x ∈ [0, 1], F(x) ∈ ℝ.
     mun:arctan-real, from D2
 
-5.  F : [0, 1] → ℝ
-    mun:function-into, from 4
+6.  F : [0, 1] → ℝ
+    mun:function-into, from 5
     requires F is a function on [0, 1]: from D2
 
-6.  For all x ∈ [0, 1], g(x) ∈ ℝ.
+7.  For all x ∈ [0, 1], g(x) ∈ ℝ.
     proof
     let x ∈ [0, 1]                                                    (K1)
 
-    6.1.  x² ≥ 0
+    7.1.  x² ≥ 0
           mun:square-nonneg
 
-    6.2.  g(x) ∈ ℝ
+    7.2.  g(x) ∈ ℝ
           membership, from D1, K1
-          requires 1 + x² > 0: inequalities, from 6.1
+          requires 1 + x² > 0: inequalities, from 7.1
 
-7.  g : [0, 1] → ℝ
-    mun:function-into, from 6
+8.  g : [0, 1] → ℝ
+    mun:function-into, from 7
     requires g is a function on [0, 1]: from D1
 
-8.  g is continuous on [0, 1]
-    thm:integrand-continuous n := 0, from 2, 7
+9.  g is continuous on [0, 1]
+    thm:integrand-continuous n := 0, from 3, 8
 
-9.  F is continuous on [0, 1]
-    thm:continuous-arctan D := [0, 1], from 1, 3, 5
+10. F is continuous on [0, 1]
+    thm:continuous-arctan D := [0, 1], from 1, 4, 6
 
-10. F is differentiable on (0, 1)
-    thm:derivative-arctan D := [0, 1], U := (0, 1), from 1, 3, 5
+11. F is differentiable on (0, 1)
+    thm:derivative-arctan D := [0, 1], U := (0, 1), from 1, 4, 6
     requires (0, 1) ⊆ [0, 1]: mun:open-within-closed
     requires (0, 1) is open: mun:open-interval-open
 
-11. For all x ∈ (0, 1), F′(x) = 1/(1 + x²).
-    thm:derivative-arctan D := [0, 1], U := (0, 1), from 1, 3, 5
+12. For all x ∈ (0, 1), F′(x) = 1/(1 + x²).
+    thm:derivative-arctan D := [0, 1], U := (0, 1), from 1, 4, 6
     requires (0, 1) ⊆ [0, 1]: mun:open-within-closed
     requires (0, 1) is open: mun:open-interval-open
+    requires for all x ∈ ℝ, 1 + x² > 0: from 2
 
-12. For all x ∈ (0, 1), F′(x) = g(x).
+13. For all x ∈ (0, 1), F′(x) = g(x).
     proof
     let x ∈ (0, 1)                                                    (K2)
 
-    12.1.  x ∈ [0, 1]
+    13.1.  x ∈ [0, 1]
            mun:in-subset, from K2
            requires (0, 1) ⊆ [0, 1]: mun:open-within-closed
 
-    12.2.  x^(2·0) = 1
+    13.2.  x^(2·0) = 1
            calculation
              x^(2·0) = x^0     arithmetic
                      = 1       algebra
 
-    12.3.  g(x) = x^(2·0)/(1 + x²)
-           D1, from 12.1
+    13.3.  g(x) = x^(2·0)/(1 + x²)
+           D1, from 13.1
+           requires 1 + x² > 0: from 2
 
-    12.4.  F′(x) = g(x)
+    13.4.  F′(x) = g(x)
            calculation
-             F′(x) = 1/(1 + x²)              11
-                   = x^(2·0)/(1 + x²)        substitute line 12.2
-                   = g(x)                    12.3
+             F′(x) = 1/(1 + x²)              12
+                   = x^(2·0)/(1 + x²)        substitute line 13.2
+                   = g(x)                    13.3
+           requires 1 + x² > 0: from 2
 
-13. 0 < 1
+14. 0 < 1
     arithmetic
 
-14. 0 ∈ [0, 1]
+15. 0 ∈ [0, 1]
     def:interval a := 0, b := 1, x := 0
     requires 0 ≤ 0: arithmetic
     requires 0 ≤ 1: arithmetic
 
-15. 1 ∈ [0, 1]
+16. 1 ∈ [0, 1]
     def:interval a := 0, b := 1, x := 1
     requires 0 ≤ 1: arithmetic
     requires 1 ≤ 1: arithmetic
 
-16. arctan(0) = 0. arctan(1) = π/4.
+17. arctan(0) = 0. arctan(1) = π/4.
     mun:arctan-values
 
-17. F(1) = arctan(1)
+18. F(1) = arctan(1)
+    D2, from 16
+
+19. F(0) = arctan(0)
     D2, from 15
 
-18. F(0) = arctan(0)
-    D2, from 14
-
-19. F(1) = π/4
+20. F(1) = π/4
     calculation
-      F(1) = arctan(1)      17
-           = π/4            16
+      F(1) = arctan(1)      18
+           = π/4            17
 
-20. F(0) = 0
+21. F(0) = 0
     calculation
-      F(0) = arctan(0)      18
-           = 0              16
+      F(0) = arctan(0)      19
+           = 0              17
 
-21. J(0) = ∫(0 to 1) g(t) dt
+22. J(0) = ∫(0 to 1) g(t) dt
     D0, from D1
 
-22. J(0) = π/4
+23. J(0) = π/4
     calculation
-      J(0) = ∫(0 to 1) g(t) dt     21
-           = F(1) − F(0)           thm:fundamental-calculus a := 0, b := 1, f := g, from 5, 7, 8, 9, 10, 12, 13
-           = π/4 − F(0)            substitute line 19
-           = π/4                   substitute line 20
+      J(0) = ∫(0 to 1) g(t) dt     22
+           = F(1) − F(0)           thm:fundamental-calculus a := 0, b := 1, f := g, from 6, 8, 9, 10, 11, 13, 14
+           = π/4 − F(0)            substitute line 20
+           = π/4                   substitute line 21
 
 theorem integral-recurrence
   note        t^(2n + 2)/(1 + t²) is t^(2n) less t^(2n)/(1 + t²), so J(n + 1)
@@ -457,6 +478,7 @@ let h(x) = x^(2(n + 1))/(1 + x²), for x ∈ [0, 1]                      (D3)
 
     1.5.  h(x) = x^(2(n + 1))/(1 + x²)
           D3, from K1
+          requires 1 + x² > 0: from 1.4
 
     1.6.  h(x) = f(x) − g(x)
           calculation
@@ -465,69 +487,88 @@ let h(x) = x^(2(n + 1))/(1 + x²), for x ∈ [0, 1]                      (D3)
                  = f(x) − g(x)                   algebra, from D1, D2, K1
           requires 1 + x² ≠ 0: weakening, from 1.4
 
-2.  For all x ∈ [0, 1], f(x) = x^(2n).
+2.  For all x ∈ ℝ, 1 + x² > 0.
+    proof
+    let x ∈ ℝ                                                         (K2)
+
+    2.1.  x² ≥ 0
+          mun:square-nonneg
+
+    2.2.  1 + x² > 0
+          inequalities, from 2.1
+
+3.  For all x ∈ [0, 1], f(x) = x^(2n).
     D1
 
-3.  For all x ∈ [0, 1], g(x) = x^(2n)/(1 + x²).
+4.  For all x ∈ [0, 1], g(x) = x^(2n)/(1 + x²).
     D2
+    requires for all x ∈ ℝ, 1 + x² > 0: from 2
 
-4.  [0, 1] ⊆ ℝ
+5.  [0, 1] ⊆ ℝ
     mun:interval-real
 
-5.  For all x ∈ [0, 1], f(x) ∈ ℝ.
+6.  For all x ∈ [0, 1], f(x) ∈ ℝ.
     membership, from D1
 
-6.  For all x ∈ [0, 1], g(x) ∈ ℝ.
-    membership, from D2
-    requires x² ≥ 0: mun:square-nonneg
-    requires 1 + x² > 0: inequalities
+7.  For all x ∈ [0, 1], g(x) ∈ ℝ.
+    proof
+    let x ∈ [0, 1]                                                    (K7)
 
-7.  For all x ∈ [0, 1], h(x) ∈ ℝ.
-    membership, from D3
-    requires x² ≥ 0: mun:square-nonneg
-    requires 1 + x² > 0: inequalities
+    7.1.  g(x) ∈ ℝ
+          membership, from D2, K7
+          requires 1 + x² > 0: from 2
 
-8.  f : [0, 1] → ℝ
-    mun:function-into, from 5
+8.  For all x ∈ [0, 1], h(x) ∈ ℝ.
+    proof
+    let x ∈ [0, 1]                                                    (K8)
+
+    8.1.  h(x) ∈ ℝ
+          membership, from D3, K8
+          requires 1 + x² > 0: from 2
+
+9.  f : [0, 1] → ℝ
+    mun:function-into, from 6
     requires f is a function on [0, 1]: from D1
 
-9.  g : [0, 1] → ℝ
-    mun:function-into, from 6
+10. g : [0, 1] → ℝ
+    mun:function-into, from 7
     requires g is a function on [0, 1]: from D2
 
-10. h : [0, 1] → ℝ
-    mun:function-into, from 7
+11. h : [0, 1] → ℝ
+    mun:function-into, from 8
     requires h is a function on [0, 1]: from D3
 
-11. f is continuous on [0, 1]
-    thm:continuous-power D := [0, 1], n := 2n, from 2, 4, 8
+12. f is continuous on [0, 1]
+    thm:continuous-power D := [0, 1], n := 2n, from 3, 5, 9
 
-12. g is continuous on [0, 1]
-    thm:integrand-continuous, from 3, 9
+13. g is continuous on [0, 1]
+    thm:integrand-continuous, from 4, 10
 
-13. 0 < 1
+14. 0 < 1
     arithmetic
 
-14. ∫(0 to 1) f(t) dt = ∫(0 to 1) t^(2n) dt
+15. ∫(0 to 1) f(t) dt = ∫(0 to 1) t^(2n) dt
     D1
 
-15. ∫(0 to 1) f(t) dt = 1/(2n + 1)
+16. ∫(0 to 1) f(t) dt = 1/(2n + 1)
     calculation
-      ∫(0 to 1) f(t) dt = ∫(0 to 1) t^(2n) dt     14
+      ∫(0 to 1) f(t) dt = ∫(0 to 1) t^(2n) dt     15
                         = 1/(2n + 1)              thm:power-integral m := 2n
+    requires 2n + 1 ∈ ℕ: mun:nat0-successor k := 2n
 
-16. J(n + 1) = ∫(0 to 1) h(t) dt
+17. J(n + 1) = ∫(0 to 1) h(t) dt
     D0, from D3
 
-17. J(n) = ∫(0 to 1) g(t) dt
+18. J(n) = ∫(0 to 1) g(t) dt
     D0, from D2
 
-18. J(n + 1) = 1/(2n + 1) − J(n)
+19. J(n + 1) = 1/(2n + 1) − J(n)
     calculation
-      J(n + 1) = ∫(0 to 1) h(t) dt                              16
-               = ∫(0 to 1) f(t) dt − ∫(0 to 1) g(t) dt          thm:integral-difference a := 0, b := 1, from 1, 8, 9, 10, 11, 12, 13
-               = 1/(2n + 1) − ∫(0 to 1) g(t) dt                 substitute line 15
-               = 1/(2n + 1) − J(n)                              substitute line 17
+      J(n + 1) = ∫(0 to 1) h(t) dt                              17
+               = ∫(0 to 1) f(t) dt − ∫(0 to 1) g(t) dt          thm:integral-difference a := 0, b := 1, from 1, 9, 10, 11, 12, 13, 14
+               = 1/(2n + 1) − ∫(0 to 1) g(t) dt                 substitute line 16
+               = 1/(2n + 1) − J(n)                              substitute line 18
+    requires 2n + 1 ∈ ℕ: mun:nat0-successor k := 2n
 
 theorem integral-bounds
   note        On [0, 1], t^(2n)/(1 + t²) lies between 0 and t^(2n), so its
@@ -544,66 +585,54 @@ let g(x) = x^(2n)/(1 + x²), for x ∈ [0, 1]                            (D2)
 1.  [0, 1] ⊆ ℝ
     mun:interval-real
 
-2.  For all x ∈ [0, 1], f(x) = x^(2n).
+2.  For all x ∈ ℝ, 1 + x² > 0.
+    proof
+    let x ∈ ℝ                                                         (K3)
+
+    2.1.  x² ≥ 0
+          mun:square-nonneg
+
+    2.2.  1 + x² > 0
+          inequalities, from 2.1
+
+3.  For all x ∈ [0, 1], f(x) = x^(2n).
     D1
 
-3.  For all x ∈ [0, 1], g(x) = x^(2n)/(1 + x²).
+4.  For all x ∈ [0, 1], g(x) = x^(2n)/(1 + x²).
     D2
+    requires for all x ∈ ℝ, 1 + x² > 0: from 2
 
-4.  For all x ∈ [0, 1], f(x) ∈ ℝ.
+5.  For all x ∈ [0, 1], f(x) ∈ ℝ.
     membership, from D1
 
-5.  For all x ∈ [0, 1], g(x) ∈ ℝ.
-    membership, from D2
-    requires x² ≥ 0: mun:square-nonneg
-    requires 1 + x² > 0: inequalities
+6.  For all x ∈ [0, 1], g(x) ∈ ℝ.
+    proof
+    let x ∈ [0, 1]                                                    (K6)
 
-6.  f : [0, 1] → ℝ
-    mun:function-into, from 4
+    6.1.  g(x) ∈ ℝ
+          membership, from D2, K6
+          requires 1 + x² > 0: from 2
+
+7.  f : [0, 1] → ℝ
+    mun:function-into, from 5
     requires f is a function on [0, 1]: from D1
 
-7.  g : [0, 1] → ℝ
-    mun:function-into, from 5
+8.  g : [0, 1] → ℝ
+    mun:function-into, from 6
     requires g is a function on [0, 1]: from D2
 
-8.  f is continuous on [0, 1]
-    thm:continuous-power D := [0, 1], n := 2n, from 1, 2, 6
+9.  f is continuous on [0, 1]
+    thm:continuous-power D := [0, 1], n := 2n, from 1, 3, 7
 
-9.  g is continuous on [0, 1]
-    thm:integrand-continuous, from 3, 7
+10. g is continuous on [0, 1]
+    thm:integrand-continuous, from 4, 8
 
-10. For all x ∈ [0, 1], g(x) ≥ 0.
+11. For all x ∈ [0, 1], g(x) ≥ 0.
     proof
     let x ∈ [0, 1]                                                    (K1)
 
-    10.1.  x ≥ 0
-           def:interval a := 0, b := 1, from K1
-
-    10.2.  x^(2n) ≥ 0
-           mun:power-nonneg a := x, m := 2n, from 10.1
-
-    10.3.  x² ≥ 0
-           mun:square-nonneg
-
-    10.4.  1 + x² > 0
-           inequalities, from 10.3
-
-    10.5.  x^(2n)/(1 + x²) ≥ 0
-           mun:quotient-nonneg x := x^(2n), y := 1 + x², from 10.2, 10.4
-
-    10.6.  g(x) = x^(2n)/(1 + x²)
-           D2, from K1
-
-    10.7.  g(x) ≥ 0
-           transitivity, from 10.6, 10.5
-           requires 1 + x² ≠ 0: weakening, from 10.4
-
-11. For all x ∈ [0, 1], g(x) ≤ f(x).
-    proof
-    let x ∈ [0, 1]                                                    (K2)
-
     11.1.  x ≥ 0
-           def:interval a := 0, b := 1, from K2
+           def:interval a := 0, b := 1, from K1
 
     11.2.  x^(2n) ≥ 0
            mun:power-nonneg a := x, m := 2n, from 11.1
@@ -611,67 +640,97 @@ let g(x) = x^(2n)/(1 + x²), for x ∈ [0, 1]                            (D2)
     11.3.  x² ≥ 0
            mun:square-nonneg
 
-    11.4.  1 ≤ 1 + x²
+    11.4.  1 + x² > 0
            inequalities, from 11.3
 
-    11.5.  1 + x² > 0
-           inequalities, from 11.3
+    11.5.  x^(2n)/(1 + x²) ≥ 0
+           mun:quotient-nonneg x := x^(2n), y := 1 + x², from 11.2, 11.4
 
-    11.6.  x^(2n)/(1 + x²) ≤ x^(2n)/1
-           mun:quotients-compared x := x^(2n), y := 1 + x², z := x^(2n), w := 1, from 11.2, 11.4
+    11.6.  g(x) = x^(2n)/(1 + x²)
+           D2, from K1
+           requires 1 + x² > 0: from 11.4
+
+    11.7.  g(x) ≥ 0
+           transitivity, from 11.6, 11.5
+           requires 1 + x² ≠ 0: weakening, from 11.4
+
+12. For all x ∈ [0, 1], g(x) ≤ f(x).
+    proof
+    let x ∈ [0, 1]                                                    (K2)
+
+    12.1.  x ≥ 0
+           def:interval a := 0, b := 1, from K2
+
+    12.2.  x^(2n) ≥ 0
+           mun:power-nonneg a := x, m := 2n, from 12.1
+
+    12.3.  x² ≥ 0
+           mun:square-nonneg
+
+    12.4.  1 ≤ 1 + x²
+           inequalities, from 12.3
+
+    12.5.  1 + x² > 0
+           inequalities, from 12.3
+
+    12.6.  x^(2n)/(1 + x²) ≤ x^(2n)/1
+           mun:quotients-compared x := x^(2n), y := 1 + x², z := x^(2n), w := 1, from 12.2, 12.4
+           requires 1 + x² > 0: from 12.5
            requires x^(2n) ≤ x^(2n): inequalities
            requires 0 < 1: arithmetic
 
-    11.7.  g(x) = x^(2n)/(1 + x²)
+    12.7.  g(x) = x^(2n)/(1 + x²)
            D2, from K2
+           requires 1 + x² > 0: from 12.5
 
-    11.8.  x^(2n)/1 = f(x)
+    12.8.  x^(2n)/1 = f(x)
            algebra, from D1, K2
 
-    11.9.  g(x) ≤ f(x)
-           transitivity, from 11.7, 11.6, 11.8
-           requires 1 + x² ≠ 0: weakening, from 11.5
+    12.9.  g(x) ≤ f(x)
+           transitivity, from 12.7, 12.6, 12.8
+           requires 1 + x² ≠ 0: weakening, from 12.5
 
-12. 0 < 1
+13. 0 < 1
     arithmetic
 
-13. ∫(0 to 1) g(t) dt ≥ 0
-    thm:integral-nonneg a := 0, b := 1, f := g, from 7, 9, 10, 12
+14. ∫(0 to 1) g(t) dt ≥ 0
+    thm:integral-nonneg a := 0, b := 1, f := g, from 8, 10, 11, 13
 
-14. ∫(0 to 1) g(t) dt ≤ ∫(0 to 1) f(t) dt
-    thm:integral-order a := 0, b := 1, f := g, g := f, from 6, 7, 8, 9, 11, 12
+15. ∫(0 to 1) g(t) dt ≤ ∫(0 to 1) f(t) dt
+    thm:integral-order a := 0, b := 1, f := g, g := f, from 7, 8, 9, 10, 12, 13
 
-15. ∫(0 to 1) t^(2n) dt = 1/(2n + 1)
+16. ∫(0 to 1) t^(2n) dt = 1/(2n + 1)
     thm:power-integral m := 2n
+    requires 2n + 1 ∈ ℕ: mun:nat0-successor k := 2n
 
-16. ∫(0 to 1) f(t) dt = ∫(0 to 1) t^(2n) dt
+17. ∫(0 to 1) f(t) dt = ∫(0 to 1) t^(2n) dt
     D1
 
-17. J(n) = ∫(0 to 1) g(t) dt
+18. J(n) = ∫(0 to 1) g(t) dt
     D0, from D2
 
-18. 1 ∈ [0, 1]
+19. 1 ∈ [0, 1]
     def:interval a := 0, b := 1, x := 1
     requires 0 ≤ 1: arithmetic
     requires 1 ≤ 1: arithmetic
 
-19. ∫(0 to 1) g(t) dt ∈ ℝ
-    mun:integral-real a := 0, b := 1, f := g, x := 1, from 7, 9, 12, 18
+20. ∫(0 to 1) g(t) dt ∈ ℝ
+    mun:integral-real a := 0, b := 1, f := g, x := 1, from 8, 10, 13, 19
 
-20. J(n) ∈ ℝ
-    substitute J(n) = ∫(0 to 1) g(t) dt (line 17) into line 19
+21. J(n) ∈ ℝ
+    substitute J(n) = ∫(0 to 1) g(t) dt (line 18) into line 20
 
-21. J(n) ≥ 0
-    transitivity, from 17, 13
-    requires J(n) ∈ ℝ: from 20
+22. J(n) ≥ 0
+    transitivity, from 18, 14
+    requires J(n) ∈ ℝ: from 21
 
-22. J(n) ≤ 1/(2n + 1)
-    transitivity, from 17, 14, 16, 15
-    requires J(n) ∈ ℝ: from 20
+23. J(n) ≤ 1/(2n + 1)
+    transitivity, from 18, 15, 17, 16
+    requires J(n) ∈ ℝ: from 21
     requires 2n + 1 ∈ ℕ: mun:nat0-successor k := 2n
 
-23. J(n) ∈ ℝ. J(n) ≥ 0. J(n) ≤ 1/(2n + 1).
-    join 20, 21, 22
+24. J(n) ∈ ℝ. J(n) ≥ 0. J(n) ≤ 1/(2n + 1).
+    join 21, 22, 23
 
 theorem series-remainder
   note        By induction on n: J(0) is π/4, and each term the sum gains is
@@ -685,6 +744,7 @@ theorem series-remainder
 
 2.  For all n ∈ ℕ₀, π/4 − Σ(j = 0 to n) (−1)^j/(2j + 1) = (−1)^(n + 1)·J(n + 1).
     induction on n starting at 0
+    requires for all j ∈ ℕ₀, (−1)^j/(2j + 1) ∈ ℝ: from 1
 
     base
     2.1.  Σ(j = 0 to 0) (−1)^j/(2j + 1) = 1
@@ -704,6 +764,7 @@ theorem series-remainder
           calculation
             π/4 − Σ(j = 0 to 0) (−1)^j/(2j + 1) = π/4 − 1        substitute line 2.1
                                                 = (−1)·J(1)      algebra, from 2.3
+          requires for all j ∈ ℕ₀, (−1)^j/(2j + 1) ∈ ℝ: from 1
 
     step
     let n ∈ ℕ₀                                                        (K)
@@ -711,9 +772,11 @@ theorem series-remainder
 
     2.5.  Σ(j = 0 to n + 1) (−1)^j/(2j + 1) = Σ(j = 0 to n) (−1)^j/(2j + 1) + (−1)^(n + 1)/(2(n + 1) + 1)
           mun:sum-last, from 1
+          requires 2(n + 1) + 1 ∈ ℕ: mun:nat0-successor k := 2(n + 1)
 
     2.6.  J((n + 1) + 1) = 1/(2(n + 1) + 1) − J(n + 1)
           thm:integral-recurrence n := n + 1
+          requires 2(n + 1) + 1 ∈ ℕ: mun:nat0-successor k := 2(n + 1)
 
     2.7.  (−1)^((n + 1) + 1) = (−1)^(n + 1)·(−1)
           mun:exponent-step a := −1, m := n + 1
@@ -724,7 +787,7 @@ theorem series-remainder
                                                     = (−1)^(n + 1)·J(n + 1) − (−1)^(n + 1)/(2(n + 1) + 1)                    algebra, from IH
                                                     = (−1)^(n + 1)·(−1)·J((n + 1) + 1)                                       algebra, from 2.6
                                                     = (−1)^((n + 1) + 1)·J((n + 1) + 1)                                      substitute line 2.7
-          requires Σ(j = 0 to n) (−1)^j/(2j + 1) ∈ ℝ: mun:sum-real a := 0, b := n, from 1
+          requires for all j ∈ ℕ₀, (−1)^j/(2j + 1) ∈ ℝ: from 1
           requires 2(n + 1) + 1 ∈ ℕ: mun:nat0-successor k := 2(n + 1)
           requires J(n + 1) ∈ ℝ: thm:integral-bounds n := n + 1
 
@@ -741,10 +804,12 @@ theorem leibniz
 
 2.  For all n ∈ ℕ₀, π/4 − Σ(k = 0 to n) (−1)^k/(2k + 1) = (−1)^(n + 1)·J(n + 1).
     thm:series-remainder
+    requires for all k ∈ ℕ₀, (−1)^k/(2k + 1) ∈ ℝ: from 1
 
 3.  For all ε > 0, there exists N ∈ ℕ such that
     |Σ(k = 0 to n) (−1)^k/(2k + 1) − π/4| < ε for all n ≥ N.
     proof
+    requires for all k ∈ ℕ₀, (−1)^k/(2k + 1) ∈ ℝ: from 1
     let ε ∈ ℝ                                                         (K1)
     assume ε > 0                                                      (A1)
 
@@ -753,15 +818,17 @@ theorem leibniz
 
     3.2.  For all n ≥ N, |Σ(k = 0 to n) (−1)^k/(2k + 1) − π/4| < ε.
           proof
+          requires for all k ∈ ℕ₀, (−1)^k/(2k + 1) ∈ ℝ: from 1
           let n ∈ ℕ                                                   (K2)
           assume n ≥ N                                                (A2)
 
           3.2.1.  π/4 − Σ(k = 0 to n) (−1)^k/(2k + 1) = (−1)^(n + 1)·J(n + 1)
                   instantiate n := n in line 2
+                  requires for all k ∈ ℕ₀, (−1)^k/(2k + 1) ∈ ℝ: from 1
 
           3.2.2.  Σ(k = 0 to n) (−1)^k/(2k + 1) − π/4 = −((−1)^(n + 1)·J(n + 1))
                   algebra, from 3.2.1
-                  requires Σ(k = 0 to n) (−1)^k/(2k + 1) ∈ ℝ: mun:sum-real a := 0, b := n, from 1
+                  requires for all k ∈ ℕ₀, (−1)^k/(2k + 1) ∈ ℝ: from 1
                   requires J(n + 1) ∈ ℝ: thm:integral-bounds n := n + 1
 
           3.2.3.  |−1| = 1
@@ -792,6 +859,7 @@ theorem leibniz
                                                           = 1·|J(n + 1)|                    substitute line 3.2.4
                                                           = 1·J(n + 1)                      substitute line 3.2.6
                                                           = J(n + 1)                        3.2.7
+                  requires for all k ∈ ℕ₀, (−1)^k/(2k + 1) ∈ ℝ: from 1
                   requires J(n + 1) ∈ ℝ: thm:integral-bounds n := n + 1
 
           3.2.9.  N ≤ 2(n + 1) + 1
@@ -804,9 +872,11 @@ theorem leibniz
 
           3.2.11. |Σ(k = 0 to n) (−1)^k/(2k + 1) − π/4| < ε
                   transitivity, from 3.2.8, 3.2.5, 3.2.10, 3.1
+                  requires for all k ∈ ℕ₀, (−1)^k/(2k + 1) ∈ ℝ: from 1
 
     3.3.  There exists N ∈ ℕ such that |Σ(k = 0 to n) (−1)^k/(2k + 1) − π/4| < ε for all n ≥ N.
           exhibit, from 3.2
+          requires for all k ∈ ℕ₀, (−1)^k/(2k + 1) ∈ ℝ: from 1
 
 4.  Σ(k = 0 to n) (−1)^k/(2k + 1) → π/4 as n → ∞
     def:tends-to L := π/4, from 3

@@ -32,10 +32,11 @@ namespace Parley.Tests.Elaborator.AFactARequiresLineImplies.AFactARequiresLineIm
 
 theorem a_fact_a_requires_line_implies (m : ℤ) (hH1 : 0 < m) (n : ℤ) (hH2 : 0 < n) (w : ℝ) (hH4 : w ≥ 0) (hH5 : w ^ 2 = ((m : ℝ) * (n : ℝ)) ^ 2) :
     w = (m : ℝ) * (n : ℝ) := by
-  -- 1. mun:square-equal x := w, y := m·n, from H5
-  have r14_1 : w ≥ 0 := by linarith only [hH4]
-  have r14_2 : 0 < m * n := mul_pos (hH1) (hH2)
-  have r14_3 : m * n ≥ 0 := by linarith only [r14_2]
-  exact ((Parley.Items.Stdlib.Numbers.mun_square_equal (x := w) (y := (m : ℝ) * (n : ℝ)) r14_1 (by exact_mod_cast ge_iff_le.mp r14_3))).mp hH5
+  -- 1. membership
+  have s1 : 0 < m * n := mul_pos (hH1) (hH2)
+  -- 2. mun:square-equal x := w, y := m·n, from H5
+  have r17_1 : w ≥ 0 := by linarith only [hH4]
+  have r17_2 : m * n ≥ 0 := by linarith only [s1]
+  exact ((Parley.Items.Stdlib.Numbers.mun_square_equal (x := w) (y := (m : ℝ) * (n : ℝ)) r17_1 (by exact_mod_cast ge_iff_le.mp r17_2))).mp hH5
 
 end Parley.Tests.Elaborator.AFactARequiresLineImplies.AFactARequiresLineImplies

@@ -9,7 +9,6 @@ import mundane theorem    stdlib/counting/card-equal
 import mundane theorem    stdlib/counting/card-difference
 import mundane theorem    stdlib/counting/card-zero
 import mundane theorem    stdlib/numbers/exponent-step
-import mundane theorem    stdlib/numbers/power-integer
 import mundane theorem    stdlib/sets/nothing-left-outside
 import mundane theorem    stdlib/sets/in-subset
 import definition         stdlib/functions/image
@@ -71,59 +70,77 @@ mundane theorem product-constant
   let c ∈ ℝ                                                           (H3)
   then ∏(x ∈ X) c = c^|X|
 
-1.  For all Y ⊆ X, ∏(x ∈ Y) c = c^|Y|.
+1.  For all Y ⊆ X, |Y| ∈ ℕ₀.
+    proof
+    let Y ⊆ X                                                         (K)
+
+    1.1.  Y is finite
+          mun:finite-part, from H2, K
+
+    1.2.  |Y| ∈ ℕ₀
+          mun:card-nat0 X := Y, from 1.1
+
+2.  For all Y ⊆ X, ∏(x ∈ Y) c = c^|Y|.
     induction on Y starting at ∅
     requires X is finite: from H2
+    requires for all Y ⊆ X, |Y| ∈ ℕ₀: from 1
 
     base
-    1.1.  ∏(x ∈ ∅) c = 1
+    2.1.  ∏(x ∈ ∅) c = 1
           mun:product-empty
 
-    1.2.  c^0 = 1
+    2.2.  c^0 = 1
           algebra
 
-    1.3.  c^|∅| = 1
+    2.3.  c^|∅| = 1
           substitute
-            c^0 = 1        1.2
+            c^0 = 1        2.2
             c^|∅| = 1      mun:card-empty
+          requires |∅| = 0: mun:card-empty
 
-    1.4.  ∏(x ∈ ∅) c = c^|∅|
-          transitivity, from 1.1, 1.3
+    2.4.  ∏(x ∈ ∅) c = c^|∅|
+          transitivity, from 2.1, 2.3
+          requires |∅| = 0: mun:card-empty
 
     step
     let Y ⊆ X                                                         (K)
-    assume step 1 is true for Y, the induction hypothesis             (IH)
+    assume step 2 is true for Y, the induction hypothesis             (IH)
     let a ∈ X ∖ Y                                                     (K2)
 
-    1.5.  a ∈ X and a ∉ Y
+    2.5.  a ∈ X and a ∉ Y
           def:difference u := a, Y := X, Z := Y, from K2
 
-    1.6.  Y is finite
+    2.6.  Y is finite
           mun:finite-part, from H2, K
 
-    1.7.  ∏(x ∈ Y ∪ {a}) c = (∏(x ∈ Y) c)·c
-          mun:product-add-one, from K, 1.5, 1.6
+    2.7.  ∏(x ∈ Y ∪ {a}) c = (∏(x ∈ Y) c)·c
+          mun:product-add-one, from K, 2.5, 2.6
 
-    1.8.  |Y| ∈ ℕ₀
-          mun:card-nat0 X := Y, from 1.6
+    2.8.  |Y| ∈ ℕ₀
+          mun:card-nat0 X := Y, from 2.6
 
-    1.9.  c^(|Y| + 1) = c^|Y|·c
-          mun:exponent-step a := c, m := |Y|, from 1.8
+    2.9.  c^(|Y| + 1) = c^|Y|·c
+          mun:exponent-step a := c, m := |Y|, from 2.8
 
-    1.10. ∏(x ∈ Y ∪ {a}) c = c^|Y|·c
-          substitute ∏(x ∈ Y) c = c^|Y| (IH) into line 1.7
+    2.10. ∏(x ∈ Y ∪ {a}) c = c^|Y|·c
+          substitute ∏(x ∈ Y) c = c^|Y| (IH) into line 2.7
+          requires |Y| ∈ ℕ₀: from 2.8
 
-    1.11. ∏(x ∈ Y ∪ {a}) c = c^(|Y| + 1)
-          transitivity, from 1.10, 1.9
+    2.11. ∏(x ∈ Y ∪ {a}) c = c^(|Y| + 1)
+          transitivity, from 2.10, 2.9
+          requires |Y| ∈ ℕ₀: from 2.8
 
-    1.12. ∏(x ∈ Y ∪ {a}) c = c^|Y ∪ {a}|
+    2.12. ∏(x ∈ Y ∪ {a}) c = c^|Y ∪ {a}|
           substitute
-            ∏(x ∈ Y ∪ {a}) c = c^(|Y| + 1)      1.11
-            ∏(x ∈ Y ∪ {a}) c = c^|Y ∪ {a}|      mun:card-add-one X := Y, from 1.5, 1.6
+            ∏(x ∈ Y ∪ {a}) c = c^(|Y| + 1)      2.11
+            ∏(x ∈ Y ∪ {a}) c = c^|Y ∪ {a}|      mun:card-add-one X := Y, from 2.5, 2.6
+          requires |Y ∪ {a}| = |Y| + 1: mun:card-add-one X := Y, from 2.5, 2.6
+          requires |Y| ∈ ℕ₀: from 2.8
 
-2.  ∏(x ∈ X) c = c^|X|
-    instantiate Y := X in line 1
+3.  ∏(x ∈ X) c = c^|X|
+    instantiate Y := X in line 2
     requires X ⊆ X: mun:subset-self
+    requires |X| ∈ ℕ₀: mun:card-nat0, from H2
 
 theorem product-factor
   note        A factor common to every term comes out of the product once
@@ -151,6 +168,7 @@ theorem product-factor
     substitute
       ∏(x ∈ X) x·c = (∏(x ∈ X) x)·∏(x ∈ X) c      2
       ∏(x ∈ X) x·c = (∏(x ∈ X) x)·c^|X|           mun:product-constant, from H2
+    requires |X| ∈ ℕ₀: mun:card-nat0, from H2
 
 4.  ∏(x ∈ X) x ∈ ℤ
     mun:product-integer, from H1, H2
@@ -160,8 +178,8 @@ theorem product-factor
 
 6.  ∏(x ∈ X) x·c = c^|X|·∏(x ∈ X) x
     algebra, from 3
+    requires |X| ∈ ℕ₀: from 5
     requires ∏(x ∈ X) x ∈ ℝ: from 4
-    requires c^|X| ∈ ℤ: mun:power-integer a := c, m := |X|, from 5
 
 theorem product-reorder
   note        A one-to-one function from a finite set to itself takes each

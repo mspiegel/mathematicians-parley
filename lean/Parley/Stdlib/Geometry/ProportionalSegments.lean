@@ -130,8 +130,8 @@ theorem proportional_segments (P : ℂ) (Q : ℂ) (R : ℂ) (X : ℂ) (Y : ℂ) 
   -- 26. axi:distance-positive P := X, Q := N, from 12
   have s26 : dist X N > 0 := by exact (Parley.Items.Stdlib.Geometry.axi_distance_positive (P := X) (Q := N) s12f)
   -- 27. mun:multiply-cancel a := (1/2)·|PX|·|PR|, b := (1/2)·|PY|·|PQ|, c := |XN|, from 25
-  have r4151_1 : dist X N ≠ 0 := ne_of_gt (by linarith only [s26])
-  have s27 : 1 / 2 * dist P X * dist P R = 1 / 2 * dist P Y * dist P Q := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_cancel (a := 1 / 2 * dist P X * dist P R) (b := 1 / 2 * dist P Y * dist P Q) (c := dist X N) s25 r4151_1)
+  have r4170_1 : dist X N ≠ 0 := ne_of_gt (by linarith only [s26])
+  have s27 : 1 / 2 * dist P X * dist P R = 1 / 2 * dist P Y * dist P Q := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_cancel (a := 1 / 2 * dist P X * dist P R) (b := 1 / 2 * dist P Y * dist P Q) (c := dist X N) s25 r4170_1)
   -- 28. algebra, from 27
   linear_combination ((8) / ((4))) * s27
 

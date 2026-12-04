@@ -364,10 +364,12 @@ theorem a-second-sentence-by-membership
   let a ∈ ℝ                                                           (H1)
   let b ∈ ℝ                                                           (H2)
   assume a = 1. √b ∈ ℝ.                                               (H3)
+  assume b ≥ 0                                                        (H4)
   then √b + 1 ∈ ℝ
 
 1.  √b + 1 ∈ ℝ
     membership, from H3
+    requires b ≥ 0: from H4
 
 theorem an-and-part-by-membership
   note        Rule: sentences, a line P and Q. Route: membership, from L.
@@ -375,7 +377,9 @@ theorem an-and-part-by-membership
   let a ∈ ℝ                                                           (H1)
   let b ∈ ℝ                                                           (H2)
   assume a = 1 and √b ∈ ℝ                                             (H3)
+  assume b ≥ 0                                                        (H4)
   then √b + 1 ∈ ℝ
 
 1.  √b + 1 ∈ ℝ
     membership, from H3
+    requires b ≥ 0: from H4

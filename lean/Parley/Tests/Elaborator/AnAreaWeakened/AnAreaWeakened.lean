@@ -40,9 +40,11 @@ namespace Parley.Tests.Elaborator.AnAreaWeakened.AnAreaWeakened
 theorem an_area_weakened (A : ℂ) (B : ℂ) (C : ℂ) (hH4 : A ≠ C) (hH5 : B ≠ C) (hH6 : 1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C)))) > 0) (hH7 : (1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C))))) ^ 2 = 1 ^ 2) :
     1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C)))) = 1 := by
   -- 1. mun:area-real P := A, Q := B, R := C, from H4, H5
-  -- 2. mun:square-equal x := the area of △ABC, y := 1, from H7
-  have r20_2 : 1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C)))) ≥ 0 := by linarith only [hH6]
-  have r20_3 : (1 : ℤ) ≥ 0 := by norm_num
-  exact ((Parley.Items.Stdlib.Numbers.mun_square_equal (x := 1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C))))) (y := (1 : ℝ)) r20_2 (by norm_num))).mp hH7
+  -- 2. inequalities
+  have s2 : 1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C)))) ≥ 0 := by linarith only [hH6]
+  -- 3. mun:square-equal x := the area of △ABC, y := 1, from H7
+  have r26_2 : 1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C)))) ≥ 0 := by exact s2
+  have r26_3 : (1 : ℤ) ≥ 0 := by norm_num
+  exact ((Parley.Items.Stdlib.Numbers.mun_square_equal (x := 1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C))))) (y := (1 : ℝ)) r26_2 (by norm_num))).mp hH7
 
 end Parley.Tests.Elaborator.AnAreaWeakened.AnAreaWeakened

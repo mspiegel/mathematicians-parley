@@ -93,106 +93,166 @@ theorem cubic (a : ℂ) (b : ℂ) (c : ℂ) (d : ℂ) (x : ℂ) (hH6 : a ≠ 0) 
     push_cast at s6 s7 ⊢
     have hz1 : -1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ) ≠ 0 := left_ne_zero_of_mul s6; have hz2 : T ≠ 0 := hH15; have hz3 : -1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ) ≠ 0 := left_ne_zero_of_mul s7; linear_combination (norm := (field)) (((Real.sqrt (3 : ℝ) : ℂ) ^ 2 * Complex.I ^ 2 * T ^ 4 - T ^ 4 - 4 * M * T * y + 4 * M * T ^ 2 + 4 * M ^ 2) / ((-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) * (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) * (4) * (T) * (T))) * s4
   -- 11. calculation
+  have r93_1 : T ≠ 0 := by exact hH15
   have s11 : y ^ 3 - 3 * M * y + N = u * (v * w) := by
     calc y ^ 3 - 3 * M * y + N = u * (y ^ 2 - (T + M / T) * y + T ^ 2 - M + M ^ 2 / T ^ 2) := by
           simp only [hD4] at ⊢
-          have hz1 : T ≠ 0 := hH15; linear_combination (norm := (field)) (-1) * s8
+          have hz1 : T ≠ 0 := r93_1; linear_combination (norm := (field)) (-1) * s8
       _ = u * (v * w) := congrArg (fun t : ℂ => u * t) s10.symm
-  -- 12. both directions
+  -- 12. proof
+  have s12 : ∀ r ∈ ({(1 : ℂ), (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2, (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2} : Set ℂ), r * T ≠ 0 := by
+    intro r hK
+    -- 12.1. def:triple x := r, from K
+    have s12_1 : (r = 1 ∨ r = (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2) ∨ r = (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 := by exact ((Parley.Items.Stdlib.Sets.def_triple (u := (1 : ℂ)) (v := (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2) (w := (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2) (x := r))).mp hK
+    -- 12.2. cases, from 12.1
+    rcases s12_1 with (hC9 | hC10) | hC11
+    · skip
+      -- 12.2.1. arithmetic
+      have s12_2_1 : (1 : ℤ) ≠ 0 := by norm_num
+      -- 12.2.2. substitute
+      have s12_2_2 : r ≠ 0 := by
+        have c1 : 1 = r := congrArg (fun t : ℂ => t) hC9.symm
+        have row1 : r ≠ 0 := by
+          have s12_2_1_w : (1 : ℂ) ≠ 0 := by exact_mod_cast s12_2_1
+          exact Eq.subst (motive := (fun t : ℂ => t ≠ 0)) c1 s12_2_1_w
+        exact row1
+      -- 12.2.3. membership, from C9
+      -- 12.2.4. mun:product-nonzero x := r, y := T, from H15, 12.2.2, 12.2.3
+      exact (Parley.Items.Stdlib.Numbers.mun_product_nonzero (x := r) (y := T) s12_2_2 hH15)
+    · skip
+      -- 12.2.5. substitute
+      have s12_2_5 : r ≠ 0 := by
+        have c1 : ω₁ = (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 := congrArg (fun t : ℂ => t) hD1
+        have row1 : (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 ≠ 0 := Eq.subst (motive := (fun t : ℂ => t ≠ 0)) c1 s6
+        have c2 : (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 = r := congrArg (fun t : ℂ => t) hC10.symm
+        have row2 : r ≠ 0 := Eq.subst (motive := (fun t : ℂ => t ≠ 0)) c2 row1
+        exact row2
+      -- 12.2.6. membership, from C10, 1
+      -- 12.2.7. mun:product-nonzero x := r, y := T, from H15, 12.2.5, 12.2.6
+      exact (Parley.Items.Stdlib.Numbers.mun_product_nonzero (x := r) (y := T) s12_2_5 hH15)
+    · skip
+      -- 12.2.8. substitute
+      have s12_2_8 : r ≠ 0 := by
+        have c1 : ω₂ = (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 := congrArg (fun t : ℂ => t) hD2
+        have row1 : (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 ≠ 0 := Eq.subst (motive := (fun t : ℂ => t ≠ 0)) c1 s7
+        have c2 : (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 = r := congrArg (fun t : ℂ => t) hC11.symm
+        have row2 : r ≠ 0 := Eq.subst (motive := (fun t : ℂ => t ≠ 0)) c2 row1
+        exact row2
+      -- 12.2.9. membership, from C11, 1
+      -- 12.2.10. mun:product-nonzero x := r, y := T, from H15, 12.2.8, 12.2.9
+      exact (Parley.Items.Stdlib.Numbers.mun_product_nonzero (x := r) (y := T) s12_2_8 hH15)
+  -- 13. both directions
+  have r156_1 : a ≠ 0 := by exact hH6
+  have r156_2 : ∀ r ∈ ({(1 : ℂ), (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2, (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2} : Set ℂ), r * T ≠ 0 := by exact s12
   constructor
   · skip
     intro hA1
-    -- 12.1. calculation
-    have s12_1 : u * (v * w) = 0 := by
+    -- 13.1. calculation
+    have s13_1 : u * (v * w) = 0 := by
       calc u * (v * w) = y ^ 3 - 3 * M * y + N := s11.symm
         _ = 0 := by have hz1 : a ≠ 0 := hH6; linear_combination (norm := (field)) (27 * a ^ 2) * hA1 + (-(27 * a ^ 2)) * s9
-    -- 12.2. mun:zero-product x := u, y := v·w, from 12.1
-    have s12_2 : u = 0 ∨ v * w = 0 := by exact ((Parley.Items.Stdlib.Numbers.mun_zero_product (x := u) (y := v * w))).mp s12_1
-    -- 12.3. cases, from 12.2
-    rcases s12_2 with hC1 | hC2
+    -- 13.2. mun:zero-product x := u, y := v·w, from 13.1
+    have s13_2 : u = 0 ∨ v * w = 0 := by exact ((Parley.Items.Stdlib.Numbers.mun_zero_product (x := u) (y := v * w))).mp s13_1
+    -- 13.3. cases, from 13.2
+    rcases s13_2 with hC1 | hC2
     · skip
-      -- 12.3.1. algebra, from C1, D3, D4, H6, H15
-      have s12_3_1 : x = -((b + T + M / T) / (3 * a)) := by
+      -- 13.3.1. algebra, from C1, D3, D4, H6, H15
+      have s13_3_1 : x = -((b + T + M / T) / (3 * a)) := by
         simp only [hD3, hD4] at hC1
         have hz1 : T ≠ 0 := hH15; have hz2 : a ≠ 0 := hH6; linear_combination (norm := (field)) ((1) / ((3 * a))) * hC1
-      -- 12.3.2. mun:triple-members
-      have s12_3_2 : (1 : ℂ) ∈ ({(1 : ℂ), (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2, (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2} : Set ℂ) := by exact (Parley.Items.Stdlib.Sets.mun_triple_members_1 (u := (1 : ℂ)) (v := (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2) (w := (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2))
-      -- 12.3.3. exhibit, from 12.3.1, 12.3.2
-      exact ⟨(1 : ℂ), s12_3_2, by simpa only [one_mul] using s12_3_1⟩
+      -- 13.3.2. mun:triple-members
+      have s13_3_2 : (1 : ℂ) ∈ ({(1 : ℂ), (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2, (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2} : Set ℂ) := by exact (Parley.Items.Stdlib.Sets.mun_triple_members_1 (u := (1 : ℂ)) (v := (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2) (w := (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2))
+      -- 13.3.3. exhibit, from 13.3.1, 13.3.2
+      have r184_1 : a ≠ 0 := by exact hH6
+      have r184_2 : ∀ r ∈ ({(1 : ℂ), (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2, (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2} : Set ℂ), r * T ≠ 0 := by exact s12
+      exact ⟨(1 : ℂ), s13_3_2, by simpa only [one_mul] using s13_3_1⟩
     · skip
-      -- 12.3.4. mun:zero-product x := v, y := w, from C2
-      have s12_3_4 : v = 0 ∨ w = 0 := by exact ((Parley.Items.Stdlib.Numbers.mun_zero_product (x := v) (y := w))).mp hC2
-      -- 12.3.5. cases, from 12.3.4
-      rcases s12_3_4 with hC3 | hC4
+      -- 13.3.4. mun:zero-product x := v, y := w, from C2
+      have s13_3_4 : v = 0 ∨ w = 0 := by exact ((Parley.Items.Stdlib.Numbers.mun_zero_product (x := v) (y := w))).mp hC2
+      -- 13.3.5. cases, from 13.3.4
+      rcases s13_3_4 with hC3 | hC4
       · skip
-        -- 12.3.5.1. algebra, from C3, D1, D3, D5, H6, H15, 1, 6
-        have s12_3_5_1 : x = -((b + (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 * T + M / ((-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 * T)) / (3 * a)) := by
+        -- 13.3.5.1. algebra, from C3, D1, D3, D5, H6, H15, 1, 6
+        have s13_3_5_1 : x = -((b + (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 * T + M / ((-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 * T)) / (3 * a)) := by
           simp only [hD1] at s6
           simp only [hD1, hD3, hD5] at hC3
           push_cast at s6 hC3
           have hz1 : -1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ) ≠ 0 := left_ne_zero_of_mul s6; have hz2 : T ≠ 0 := hH15; have hz3 : a ≠ 0 := hH6; linear_combination (norm := (field)) ((4) / ((3 * a) * ((2 : ℂ)) * ((2 : ℂ)))) * hC3
-        -- 12.3.5.2. mun:triple-members
-        have s12_3_5_2 : (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 ∈ ({(1 : ℂ), (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2, (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2} : Set ℂ) := by exact (Parley.Items.Stdlib.Sets.mun_triple_members_2 (u := (1 : ℂ)) (v := (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2) (w := (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2))
-        -- 12.3.5.3. exhibit, from 12.3.5.1, 12.3.5.2
-        exact ⟨(-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2, s12_3_5_2, s12_3_5_1⟩
+        -- 13.3.5.2. mun:triple-members
+        have s13_3_5_2 : (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 ∈ ({(1 : ℂ), (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2, (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2} : Set ℂ) := by exact (Parley.Items.Stdlib.Sets.mun_triple_members_2 (u := (1 : ℂ)) (v := (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2) (w := (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2))
+        -- 13.3.5.3. exhibit, from 13.3.5.1, 13.3.5.2
+        have r207_1 : a ≠ 0 := by exact hH6
+        have r207_2 : ∀ r ∈ ({(1 : ℂ), (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2, (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2} : Set ℂ), r * T ≠ 0 := by exact s12
+        exact ⟨(-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2, s13_3_5_2, s13_3_5_1⟩
       · skip
-        -- 12.3.5.4. algebra, from C4, D2, D3, D6, H6, H15, 1, 7
-        have s12_3_5_4 : x = -((b + (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 * T + M / ((-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 * T)) / (3 * a)) := by
+        -- 13.3.5.4. algebra, from C4, D2, D3, D6, H6, H15, 1, 7
+        have s13_3_5_4 : x = -((b + (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 * T + M / ((-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 * T)) / (3 * a)) := by
           simp only [hD2] at s7
           simp only [hD2, hD3, hD6] at hC4
           push_cast at s7 hC4
           have hz1 : -1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ) ≠ 0 := left_ne_zero_of_mul s7; have hz2 : T ≠ 0 := hH15; have hz3 : a ≠ 0 := hH6; linear_combination (norm := (field)) ((4) / ((3 * a) * ((2 : ℂ)) * ((2 : ℂ)))) * hC4
-        -- 12.3.5.5. mun:triple-members
-        have s12_3_5_5 : (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 ∈ ({(1 : ℂ), (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2, (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2} : Set ℂ) := by exact (Parley.Items.Stdlib.Sets.mun_triple_members_3 (u := (1 : ℂ)) (v := (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2) (w := (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2))
-        -- 12.3.5.6. exhibit, from 12.3.5.4, 12.3.5.5
-        exact ⟨(-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2, s12_3_5_5, s12_3_5_4⟩
+        -- 13.3.5.5. mun:triple-members
+        have s13_3_5_5 : (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 ∈ ({(1 : ℂ), (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2, (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2} : Set ℂ) := by exact (Parley.Items.Stdlib.Sets.mun_triple_members_3 (u := (1 : ℂ)) (v := (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2) (w := (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2))
+        -- 13.3.5.6. exhibit, from 13.3.5.4, 13.3.5.5
+        have r221_1 : a ≠ 0 := by exact hH6
+        have r221_2 : ∀ r ∈ ({(1 : ℂ), (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2, (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2} : Set ℂ), r * T ≠ 0 := by exact s12
+        exact ⟨(-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2, s13_3_5_5, s13_3_5_4⟩
   · skip
     intro hA2
-    -- 12.4. obtain r from A2
-    obtain ⟨r, s12_4a, s12_4b⟩ := hA2
-    -- 12.5. def:triple x := r, from 12.4
-    have s12_5 : (r = 1 ∨ r = (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2) ∨ r = (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 := by exact ((Parley.Items.Stdlib.Sets.def_triple (u := (1 : ℂ)) (v := (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2) (w := (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2) (x := r))).mp s12_4a
-    -- 12.6. cases, from 12.5
-    have s12_6 : u * (v * w) = 0 := by
-      rcases s12_5 with (hC6 | hC7) | hC8
+    -- 13.4. obtain r from A2
+    obtain ⟨r, s13_4a, s13_4b⟩ := hA2
+    -- 13.5. def:triple x := r, from 13.4
+    have s13_5 : (r = 1 ∨ r = (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2) ∨ r = (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 := by exact ((Parley.Items.Stdlib.Sets.def_triple (u := (1 : ℂ)) (v := (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2) (w := (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2) (x := r))).mp s13_4a
+    -- 13.6. cases, from 13.5
+    have s13_6 : u * (v * w) = 0 := by
+      rcases s13_5 with (hC6 | hC7) | hC8
       · skip
-        -- 12.6.1. substitute r = 1 (C6) into line 12.4
-        have s12_6_1 : x = -((b + 1 * T + M / (1 * T)) / (3 * a)) := Eq.subst (motive := (fun t : ℂ => x = -((b + t * T + M / (t * T)) / (3 * a)))) hC6 s12_4b
-        -- 12.6.2. algebra, from D3, D4, H6, H15, 12.6.1
-        have s12_6_2 : u = 0 := by
+        -- 13.6.1. substitute r = 1 (C6) into line 13.4
+        have r241_1 : T ≠ 0 := by exact hH15
+        have r241_2 : a ≠ 0 := by exact hH6
+        have s13_6_1 : x = -((b + 1 * T + M / (1 * T)) / (3 * a)) := Eq.subst (motive := (fun t : ℂ => x = -((b + t * T + M / (t * T)) / (3 * a)))) hC6 s13_4b
+        -- 13.6.2. algebra, from D3, D4, H6, H15, 13.6.1
+        have s13_6_2 : u = 0 := by
           simp only [hD3, hD4] at ⊢
-          have hz1 : T ≠ 0 := hH15; have hz2 : a ≠ 0 := hH6; linear_combination (norm := (field)) (3 * a) * s12_6_1
-        -- 12.6.3. algebra, from 12.6.2
-        linear_combination (v * w) * s12_6_2
+          have hz1 : T ≠ 0 := hH15; have hz2 : a ≠ 0 := hH6; linear_combination (norm := (field)) (3 * a) * s13_6_1
+        -- 13.6.3. algebra, from 13.6.2
+        linear_combination (v * w) * s13_6_2
       · skip
-        -- 12.6.4. substitute r = (−1 + i·√3)/2 (C7) into line 12.4
-        have s12_6_4 : x = -((b + (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 * T + M / ((-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 * T)) / (3 * a)) := Eq.subst (motive := (fun t : ℂ => x = -((b + t * T + M / (t * T)) / (3 * a)))) hC7 s12_4b
-        -- 12.6.5. algebra, from D1, D3, D5, H6, H15, 1, 6, 12.6.4
-        have s12_6_5 : v = 0 := by
+        -- 13.6.4. substitute r = (−1 + i·√3)/2 (C7) into line 13.4
+        have r255_1 : a ≠ 0 := by exact hH6
+        have r255_2 : T ≠ 0 := by exact hH15
+        have r255_3 : (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 ≠ 0 := by exact s6
+        have s13_6_4 : x = -((b + (-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 * T + M / ((-1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 * T)) / (3 * a)) := Eq.subst (motive := (fun t : ℂ => x = -((b + t * T + M / (t * T)) / (3 * a)))) hC7 s13_4b
+        -- 13.6.5. algebra, from D1, D3, D5, H6, H15, 1, 6, 13.6.4
+        have s13_6_5 : v = 0 := by
           simp only [hD1] at s6
           simp only [hD1, hD3, hD5] at ⊢
           push_cast at s6 ⊢
-          have hz1 : -1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ) ≠ 0 := left_ne_zero_of_mul s6; have hz2 : T ≠ 0 := hH15; have hz3 : a ≠ 0 := hH6; linear_combination (norm := (field)) ((12 * a) / (((2 : ℂ)) * ((2 : ℂ)))) * s12_6_4
-        -- 12.6.6. algebra, from 12.6.5
-        linear_combination (u * w) * s12_6_5
+          have hz1 : -1 + Complex.I * (Real.sqrt (3 : ℝ) : ℂ) ≠ 0 := left_ne_zero_of_mul s6; have hz2 : T ≠ 0 := hH15; have hz3 : a ≠ 0 := hH6; linear_combination (norm := (field)) ((12 * a) / (((2 : ℂ)) * ((2 : ℂ)))) * s13_6_4
+        -- 13.6.6. algebra, from 13.6.5
+        linear_combination (u * w) * s13_6_5
       · skip
-        -- 12.6.7. substitute r = (−1 − i·√3)/2 (C8) into line 12.4
-        have s12_6_7 : x = -((b + (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 * T + M / ((-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 * T)) / (3 * a)) := Eq.subst (motive := (fun t : ℂ => x = -((b + t * T + M / (t * T)) / (3 * a)))) hC8 s12_4b
-        -- 12.6.8. algebra, from D2, D3, D6, H6, H15, 1, 7, 12.6.7
-        have s12_6_8 : w = 0 := by
+        -- 13.6.7. substitute r = (−1 − i·√3)/2 (C8) into line 13.4
+        have r270_1 : a ≠ 0 := by exact hH6
+        have r270_2 : T ≠ 0 := by exact hH15
+        have r270_3 : (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 ≠ 0 := by exact s7
+        have s13_6_7 : x = -((b + (-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 * T + M / ((-1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ)) / 2 * T)) / (3 * a)) := Eq.subst (motive := (fun t : ℂ => x = -((b + t * T + M / (t * T)) / (3 * a)))) hC8 s13_4b
+        -- 13.6.8. algebra, from D2, D3, D6, H6, H15, 1, 7, 13.6.7
+        have s13_6_8 : w = 0 := by
           simp only [hD2] at s7
           simp only [hD2, hD3, hD6] at ⊢
           push_cast at s7 ⊢
-          have hz1 : -1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ) ≠ 0 := left_ne_zero_of_mul s7; have hz2 : T ≠ 0 := hH15; have hz3 : a ≠ 0 := hH6; linear_combination (norm := (field)) ((12 * a) / (((2 : ℂ)) * ((2 : ℂ)))) * s12_6_7
-        -- 12.6.9. algebra, from 12.6.8
-        linear_combination (u * v) * s12_6_8
-    -- 12.7. calculation
-    have s12_7 : y ^ 3 - 3 * M * y + N = 0 := by
+          have hz1 : -1 - Complex.I * (Real.sqrt (3 : ℝ) : ℂ) ≠ 0 := left_ne_zero_of_mul s7; have hz2 : T ≠ 0 := hH15; have hz3 : a ≠ 0 := hH6; linear_combination (norm := (field)) ((12 * a) / (((2 : ℂ)) * ((2 : ℂ)))) * s13_6_7
+        -- 13.6.9. algebra, from 13.6.8
+        linear_combination (u * v) * s13_6_8
+    -- 13.7. calculation
+    have s13_7 : y ^ 3 - 3 * M * y + N = 0 := by
       calc y ^ 3 - 3 * M * y + N = u * (v * w) := s11
-        _ = 0 := s12_6
-    -- 12.8. calculation
+        _ = 0 := s13_6
+    -- 13.8. calculation
+    have r287_1 : a ≠ 0 := by exact hH6
     calc a * x ^ 3 + b * x ^ 2 + c * x + d = (y ^ 3 - 3 * M * y + N) / (27 * a ^ 2) := s9
-      _ = 0 / (27 * a ^ 2) := congrArg (fun t : ℂ => t / (27 * a ^ 2)) s12_7
-      _ = 0 := by have hz1 : a ≠ 0 := hH6; field
+      _ = 0 / (27 * a ^ 2) := congrArg (fun t : ℂ => t / (27 * a ^ 2)) s13_7
+      _ = 0 := by have hz1 : a ≠ 0 := r287_1; field
 
 end Parley.Proofs.Wiedijk.Cubic.Cubic

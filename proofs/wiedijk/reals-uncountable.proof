@@ -642,7 +642,7 @@ let U(k) = (N(k) + 1)/10^k, for k ∈ ℕ₀                                 (D6
                       D(c, n) = ⌊10^n·c⌋ mod 10    16.20
                               = d(n)               mun:mod-remainder a := ⌊10^n·c⌋, m := 10, r := d(n), from 16.14, 16.24.4
                     requires d(n) ∈ ℕ₀: from 16.21
-                    requires d(n) < 10: inequalities, from H2
+                    requires d(n) < 10: inequalities, from H2, 16.21
 
            16.24.6. D(c, n) = d(n) or D(c, n) = s(d(n))
                     mun:or-left, from 16.24.5

@@ -27,11 +27,12 @@ theorem angle-sum
 3.  ∠EBC = ∠BCA
     thm:alternate-angles P := C, Q := A, R := B, S := E, from H4, 1
 
-4.  ∠BAC + ∠ABC + ∠BCA = 180°
+4.  B ≠ C. not (E is on line BC). not (A is on line BC).
+    mun:opposite-sides-off-line A := B, B := C, P := E, Q := A, from 1
+
+5.  ∠BAC + ∠ABC + ∠BCA = 180°
     calculation
       ∠BAC + ∠ABC + ∠BCA = ∠DBA + ∠ABC + ∠BCA      substitute line 2
                          = ∠DBA + ∠ABC + ∠EBC      substitute line 3
                          = 180°                    thm:angles-on-a-line P := A, Q := C, R := B, S := D, T := E, from 1
-    requires B ≠ C: mun:opposite-sides-off-line A := B, B := C, P := E, Q := A, from 1
-    requires E is not on line BC: mun:opposite-sides-off-line A := B, B := C, P := E, Q := A, from 1
-    requires C, B, E form a triangle: mun:triangle-off-line P := E, Q := B, R := C
+    requires C, B, E form a triangle: mun:triangle-off-line P := E, Q := B, R := C, from 4

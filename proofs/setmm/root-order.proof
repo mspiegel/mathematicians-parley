@@ -18,29 +18,37 @@ theorem root-order
 
 3.  A < B ↔ √A < √B
     both directions
+    requires 0 ≤ A: from H3
+    requires 0 ≤ B: from H4
 
     direction
     assume A < B                                                      (D1)
 
     3.1.  (√A)² < (√B)²
           transitivity, from 1, D1, 2
+          requires 0 ≤ A: from H3
+          requires 0 ≤ B: from H4
 
     3.2.  √A < √B
           mun:square-less x := √A, y := √B, from 3.1
-          requires √A ∈ ℝ: from 1
-          requires √B ∈ ℝ: from 2
-          requires √A ≥ 0: from 1
-          requires √B ≥ 0: from 2
+          requires 0 ≤ A: from H3
+          requires 0 ≤ B: from H4
+          requires √A ∈ ℝ: from H3, 1
+          requires √B ∈ ℝ: from H4, 2
+          requires √A ≥ 0: from H3, 1
+          requires √B ≥ 0: from H4, 2
 
     direction
     assume √A < √B                                                    (D2)
 
     3.3.  (√A)² < (√B)²
           mun:square-less x := √A, y := √B, from D2
-          requires √A ∈ ℝ: from 1
-          requires √B ∈ ℝ: from 2
-          requires √A ≥ 0: from 1
-          requires √B ≥ 0: from 2
+          requires 0 ≤ A: from H3
+          requires 0 ≤ B: from H4
+          requires √A ∈ ℝ: from H3, 1
+          requires √B ∈ ℝ: from H4, 2
+          requires √A ≥ 0: from H3, 1
+          requires √B ≥ 0: from H4, 2
 
     3.4.  A < B
           transitivity, from 1, 3.3, 2

@@ -82,9 +82,9 @@ suppose there is L ∈ ℝ with f tends to L at 0                         (S)
 
     10.5. 1/m ≤ 1/(2/p)
           mun:reciprocal-order x := 2/p, y := m, from 10.4
-          requires 2/p > 0: from 6
-          requires m > 0: from 10.2
           requires p ≠ 0: from 5
+          requires 2/p > 0: from 5, 6
+          requires m > 0: from 10.2
 
     10.6. 1/(2/p) = p/2
           algebra
@@ -124,6 +124,7 @@ suppose there is L ∈ ℝ with f tends to L at 0                         (S)
 
     10.15. f(t) = 1/t²
            instantiate x := t in H2, from 10.10
+           requires t > 0: from 10.8
 
     10.16. t·j = 1
            algebra, from D1
@@ -144,6 +145,7 @@ suppose there is L ∈ ℝ with f tends to L at 0                         (S)
 
     10.20. f(t) = 1/T
            substitute t² = T (D2) into line 10.15
+           requires T > 0: from 10.17
 
     10.21. f(t) = j²
            transitivity, from 10.20, 10.19

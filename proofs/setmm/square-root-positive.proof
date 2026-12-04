@@ -13,21 +13,26 @@ theorem square-root-positive
 
 2.  0 < √a
     contradiction
+    requires 0 < a: from H2
     suppose not 0 < √a                                                (S)
 
     2.1.  √a ≤ 0
           inequalities, from S
-          requires √a ∈ ℝ: from 1
+          requires 0 < a: from H2
+          requires √a ∈ ℝ: from H2, 1
 
     2.2.  √a ≥ 0
           inequalities, from 1
+          requires 0 < a: from H2
 
     2.3.  √a = 0
           antisymmetry, from 2.1, 2.2
-          requires √a ∈ ℝ: from 1
+          requires 0 < a: from H2
+          requires √a ∈ ℝ: from H2, 1
 
     2.4.  (√a)² = 0
           algebra, from 2.3
+          requires 0 < a: from H2
 
     2.5.  a = 0
           transitivity, from 1, 2.4

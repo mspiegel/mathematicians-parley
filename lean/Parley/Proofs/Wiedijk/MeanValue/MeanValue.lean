@@ -133,6 +133,7 @@ theorem mean_value (a : ℝ) (b : ℝ) (hH3 : a < b) (f : ℝ → ℝ) (hH4 : Se
     simp only [hD1] at s24
     have hz1 : b - a ≠ 0 := r145_1; linear_combination (norm := (field)) s24
   -- 26. exhibit, from 22, 25
+  have r152_1 : b - a > 0 := by exact s1
   exact ⟨c, s22a, s25⟩
 
 end Parley.Proofs.Wiedijk.MeanValue.MeanValue

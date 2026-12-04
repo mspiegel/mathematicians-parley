@@ -15,6 +15,7 @@ theorem geometric-sum
 
 1.  For all k ∈ ℕ₀, G(a, k) = (1 − a^(k + 1))/(1 − a).
     induction on k starting at 0
+    requires 1 − a ≠ 0: algebra, from H2
 
     base
     1.1.  G(a, 0) = 1
@@ -52,3 +53,4 @@ theorem geometric-sum
 
 2.  G(a, n) = (1 − a^(n + 1))/(1 − a)
     instantiate k := n in line 1
+    requires 1 − a ≠ 0: algebra, from H2

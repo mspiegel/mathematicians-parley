@@ -39,6 +39,7 @@ import mundane theorem    stdlib/numbers/exponent-sum as numbers-exponent-sum
 import mundane theorem    stdlib/numbers/exponent-sum-integer as numbers-exponent-sum-integer
 import mundane theorem    stdlib/numbers/exponent-negative as numbers-exponent-negative
 import mundane theorem    stdlib/numbers/product-nonzero as numbers-product-nonzero
+import mundane theorem    stdlib/numbers/power-nonzero as numbers-power-nonzero
 import mundane theorem    stdlib/numbers/power-cancel as numbers-power-cancel
 import mundane theorem    stdlib/numbers/power-order as numbers-power-order
 import mundane theorem    stdlib/numbers/minus-one-even-power as numbers-minus-one-even-power
@@ -240,6 +241,7 @@ theorem abs-quotient
 
 1.  |x/y| = |x|/|y|
     mun:numbers-abs-quotient, from H3
+    requires |y| > 0: mun:numbers-abs-positive x := y, from H3
 
 theorem abs-negative
   let x ∈ ℝ                                                           (H1)
@@ -359,6 +361,7 @@ theorem exponent-negative
 
 1.  a^(−m) = 1/a^m
     mun:numbers-exponent-negative, from H2
+    requires a^m ≠ 0: mun:numbers-power-nonzero, from H2
 
 theorem power-cancel
   let a ∈ ℝ                                                           (H1)
@@ -369,6 +372,7 @@ theorem power-cancel
 
 1.  a^m = a^n ↔ m = n
     mun:numbers-power-cancel, from H4
+    requires a > 0: inequalities, from H4
 
 theorem power-order
   let a ∈ ℝ                                                           (H1)
@@ -379,6 +383,7 @@ theorem power-order
 
 1.  m < n ↔ a^m < a^n
     mun:numbers-power-order, from H4
+    requires a > 0: inequalities, from H4
 
 theorem minus-one-even-power
   let n ∈ ℤ                                                           (H1)
@@ -481,6 +486,7 @@ theorem power-of-power-integer
 
 1.  z^(j·k) = (z^j)^k
     mun:numbers-power-of-power-integer a := z, m := j, n := k, from H2
+    requires z^j ≠ 0: mun:numbers-power-nonzero a := z, m := j, from H2
 
 theorem power-of-product
   let y ∈ ℂ                                                           (H1)

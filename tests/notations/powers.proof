@@ -42,10 +42,12 @@ theorem the-cube-of-a-cube-root
 
 theorem a-half-power
   let x ∈ ℝ                                                           (H1)
+  assume x ≥ 0                                                        (H2)
   then x^(1/2) = √x
 
 1.  x^(1/2) = √x
     mun:half-power
+    requires x ≥ 0: from H2
 
 theorem e-to-a-real-power
   let y ∈ ℝ                                                           (H1)
@@ -130,13 +132,14 @@ theorem a-real-power-not-below-zero
 theorem real-powers-added
   note        A sum in the exponent is the product of the two powers.
   let x ∈ ℝ                                                           (H1)
-  assume x ≠ 0                                                        (H2)
+  assume x > 0                                                        (H2)
   let a ∈ ℝ                                                           (H3)
   let b ∈ ℝ                                                           (H4)
   then x^(a + b) = x^a·x^b
 
 1.  x^(a + b) = x^a·x^b
     mun:real-power-sum, from H2
+    requires x ≠ 0: weakening, from H2
 
 theorem a-real-power-of-a-real-power
   let x ∈ ℝ                                                           (H1)
@@ -147,3 +150,4 @@ theorem a-real-power-of-a-real-power
 
 1.  x^(a·b) = (x^a)^b
     mun:real-power-of-power, from H2
+    requires x^a > 0: mun:real-power-positive y := a, from H2

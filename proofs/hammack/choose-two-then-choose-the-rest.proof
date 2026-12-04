@@ -57,15 +57,19 @@ theorem choose-two-then-choose-the-rest
 
 14. C(n, 2) = n!/((n − 2)!·2!)
     def:C k := 2, from 7
+    requires n − 2 ∈ ℕ₀: from 11
 
 15. C(n − 2, k − 2) = (n − 2)!/(((n − 2) − (k − 2))!·(k − 2)!)
     def:C n := n − 2, k := k − 2, from 10, 11
+    requires (n − 2) − (k − 2) ∈ ℕ₀: mun:range-difference a := 0, n := n − 2, k := k − 2, from 10
 
 16. C(n, k) = n!/((n − k)!·k!)
     def:C, from 9
+    requires n − k ∈ ℕ₀: from 13
 
 17. C(k, 2) = k!/((k − 2)!·2!)
     def:C n := k, k := 2, from 8
+    requires k − 2 ∈ {0, …, n − 2}: from 10
 
 18. (n − 2) − (k − 2) = n − k
     algebra
@@ -74,6 +78,8 @@ theorem choose-two-then-choose-the-rest
     substitute
       C(n − 2, k − 2) = (n − 2)!/(((n − 2) − (k − 2))!·(k − 2)!)      15
       C(n − 2, k − 2) = (n − 2)!/((n − k)!·(k − 2)!)                  substitute line 18
+    requires k − 2 ∈ {0, …, n − 2}: from 10
+    requires n − k ∈ ℕ₀: from 13
 
 20. C(n, 2)·C(n − 2, k − 2) = C(n, k)·C(k, 2)
     calculation

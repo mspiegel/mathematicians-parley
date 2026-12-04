@@ -856,13 +856,19 @@ requires line's reason is: a method or an item, and what it cites, all of it
 above the let.
 
 Where the item asks for a fact nothing above the let says, a requires line
-under the reason gives it, as one under a step does:
+under the reason gives it, as one under a step does.
+
+A requires line rests only on its own reason, so the |AB| ≥ 0 that the
+second one needs comes from line 1, not from the requires line above it:
 
 ```proof
+1.  |AB| ≥ 0
+    mun:distance-nonneg P := A, Q := B
+
 let r = √(√|AB|), a real number                                       (D1)
     def:sqrt x := √|AB|
-    requires |AB| ≥ 0: mun:distance-nonneg P := A, Q := B
-    requires √|AB| ∈ ℝ and √|AB| ≥ 0: def:sqrt x := |AB|
+    requires |AB| ≥ 0: from 1
+    requires √|AB| ∈ ℝ and √|AB| ≥ 0: def:sqrt x := |AB|, from 1
     reads the square root of the square root of the distance from A to B
 ```
 

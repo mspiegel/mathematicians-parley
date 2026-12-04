@@ -19,3 +19,4 @@ theorem ln-above-one-is-positive
 
 4.  ln(x) > 0
     substitute ln(1) = 0 (line 3) into line 2
+    requires x > 0: from 1

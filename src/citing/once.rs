@@ -1097,6 +1097,13 @@ pub fn closed_nonzero(divisor: &Node) -> bool {
     value(divisor).is_some_and(|v| !v.is_zero())
 }
 
+/// Whether a term of numerals alone is positive, or at least 0 where
+/// `strict` is false: 3, 2·5, 0 of the second. False for a term with a
+/// letter in it.
+pub fn closed_sign(term: &Node, strict: bool) -> bool {
+    value(term).is_some_and(|v| v.is_positive() || (!strict && v.is_zero()))
+}
+
 /// How a divisor, or a part of one, goes without its `≠ 0` (`SYNTAX.md`),
 /// so that a backend proves it the way the check found it.
 pub enum NonzeroHow<'f> {

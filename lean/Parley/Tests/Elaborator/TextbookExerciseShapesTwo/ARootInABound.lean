@@ -34,6 +34,7 @@ theorem a_root_in_a_bound (a : ℝ) (hH2 : a ≥ 0) (hH3 : ¬ a ≥ 2 * Real.sqr
   have s1a : Real.sqrt a ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_2 (x := a) hH2)
   have s1b : Real.sqrt a ^ 2 = a := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := a) hH2)
   -- 2. inequalities, from H3, 1
+  have r107_1 : a ≥ 0 := by exact hH2
   linarith only [hH3]
 
 end Parley.Tests.Elaborator.TextbookExerciseShapesTwo.ARootInABound

@@ -49,11 +49,12 @@ theorem remainder_shifts (X : ℝ) (M : ℝ) (hH3 : M > 0) (K : ℤ) :
     have row1 : ⌊(X + M * (K : ℝ)) / M⌋ = ⌊X / M⌋ + K := Eq.subst (motive := (fun t : ℝ => ⌊t⌋ = ⌊X / M⌋ + K)) c1 s2
     exact row1
   -- 4. calculation
-  calc LeanBridges.Divisibility.mod (X + M * (K : ℝ)) M = X + M * (K : ℝ) - M * (⌊(X + M * (K : ℝ)) / M⌋ : ℝ) := by exact (Parley.Items.Stdlib.Divisibility.mun_mod_value (a := X + M * (K : ℝ)) (b := M) hH3)
+  have r30_1 : M > 0 := by exact hH3
+  calc LeanBridges.Divisibility.mod (X + M * (K : ℝ)) M = X + M * (K : ℝ) - M * (⌊(X + M * (K : ℝ)) / M⌋ : ℝ) := by exact (Parley.Items.Stdlib.Divisibility.mun_mod_value (a := X + M * (K : ℝ)) (b := M) r30_1)
     _ = X + M * (K : ℝ) - M * ((⌊X / M⌋ : ℝ) + (K : ℝ)) := by
         have e_w : (⌊(X + M * (K : ℝ)) / M⌋ : ℝ) = (⌊X / M⌋ : ℝ) + (K : ℝ) := by have h := congrArg (fun x : ℤ => (x : ℝ)) s3; push_cast at h ⊢; linear_combination h
         exact congrArg (fun t : ℝ => X + M * (K : ℝ) - M * t) e_w
-    _ = X - M * (⌊X / M⌋ : ℝ) := by field
-    _ = LeanBridges.Divisibility.mod X M := by exact (Parley.Items.Stdlib.Divisibility.mun_mod_value (a := X) (b := M) hH3).symm
+    _ = X - M * (⌊X / M⌋ : ℝ) := by have hz1 : M ≠ 0 := r30_1.ne'; field
+    _ = LeanBridges.Divisibility.mod X M := by exact (Parley.Items.Stdlib.Divisibility.mun_mod_value (a := X) (b := M) r30_1).symm
 
 end Parley.Proofs.Setmm.RemainderFacts.RemainderShifts

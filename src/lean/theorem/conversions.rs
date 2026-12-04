@@ -1135,7 +1135,7 @@ pub(super) fn cast_carried(
             name: "h".to_string(),
             term: carried,
         },
-        t::push_cast(Some(t::at_h(false))),
+        t::push_cast(Some(t::at_h(true))),
         Tactic::Exact(t::hyp("h")),
     ]);
     super::super::doc::Proof::By(pushed)

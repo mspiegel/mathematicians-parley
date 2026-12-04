@@ -47,14 +47,16 @@ theorem mobius_one_to_one (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.univ : Set
       have hI : t ≠ 2 := by exact ((((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.univ : Set ℝ)) (a := (2 : ℝ)) (u := t))).mp hK2).2)
       exact hI
     -- 1.3. calculation
+    have r23_1 : s - 2 ≠ 0 := fun h => s1_1 (by linarith only [h])
+    have r23_2 : t - 2 ≠ 0 := fun h => s1_2 (by linarith only [h])
     have s1_3 : (5 * s + 1) / (s - 2) = (5 * t + 1) / (t - 2) := by
       calc (5 * s + 1) / (s - 2) = f s := by exact (hH2 s hK1).symm
         _ = f t := hA1
         _ = (5 * t + 1) / (t - 2) := by exact (hH2 t hK2)
     -- 1.4. algebra, from 1.3
-    have r29_1 : s - 2 ≠ 0 := fun h => s1_1 (by linarith only [h])
-    have r29_2 : t - 2 ≠ 0 := fun h => s1_2 (by linarith only [h])
-    have hz1 : s - 2 ≠ 0 := r29_1; have hz2 : t - 2 ≠ 0 := r29_2; linear_combination (norm := (field)) (-((1 / 11 : ℝ) * s * t) + (2 / 11 : ℝ) * s + (2 / 11 : ℝ) * t - (4 / 11 : ℝ)) * s1_3
+    have r31_1 : s - 2 ≠ 0 := fun h => s1_1 (by linarith only [h])
+    have r31_2 : t - 2 ≠ 0 := fun h => s1_2 (by linarith only [h])
+    have hz1 : s - 2 ≠ 0 := r31_1; have hz2 : t - 2 ≠ 0 := r31_2; linear_combination (norm := (field)) (-((1 / 11 : ℝ) * s * t) + (2 / 11 : ℝ) * s + (2 / 11 : ℝ) * t - (4 / 11 : ℝ)) * s1_3
   -- 2. def:one-to-one, from H1, 1
   exact ((Parley.Items.Stdlib.Functions.def_one_to_one (X := (Set.univ : Set ℝ) \ ({(2 : ℝ)} : Set ℝ)) (Y := (Set.univ : Set ℝ)) (f := f) (Set.mapsTo_univ _ _))).mpr ⟨Set.mapsTo_univ _ _, s1⟩
 

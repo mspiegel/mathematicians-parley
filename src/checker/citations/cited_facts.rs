@@ -134,10 +134,9 @@ pub(super) fn requires_parts(
             read.extend(known.supplied(written));
         }
     }
-    // A requires line may not cite another, but the facts the lines above
-    // it state are established for the same step and are what a dull fact
-    // its own citation asks for is written as.
-    for o in step.requires_above(req.line) {
+    // A let's reason rests on the let's requires lines as well
+    // (`Step::requires_under`).
+    for o in step.requires_under(req.line) {
         read.extend(read_all(&o.fact));
     }
     // A step said of every member in one line: its requires lines speak
@@ -1233,8 +1232,9 @@ pub(in crate::checker) fn fact_in_requires(
 
 /// Where the requires lines of `step` say what `states` accepts, each read
 /// as a line the step cites is (`place_on`) and named as the record names a
-/// requires line (`requires_label`): those above the line `below` where a
-/// requires line's own citation asks, all of them where the step's does.
+/// requires line (`requires_label`): all of them where the step's citation
+/// asks, and where the citation of the reason on the line `below` asks,
+/// those it rests on (`Step::requires_under`).
 pub(super) fn requires_at(
     step: &Step,
     below: Option<usize>,
@@ -1243,11 +1243,11 @@ pub(super) fn requires_at(
     known: &Known,
     library: &Library,
 ) -> Option<FirstAt> {
-    let above: Vec<&Requires> = match below {
-        Some(line) => step.requires_above(line).collect(),
+    let under: Vec<&Requires> = match below {
+        Some(line) => step.requires_under(line).collect(),
         None => step.requires.iter().collect(),
     };
-    above.into_iter().find_map(|r| {
+    under.into_iter().find_map(|r| {
         let stated = super::super::library::Stated::Written(r.fact.clone());
         let label = requires_label(r.line);
         place_on(&label, &stated, states, defined, known, library)
@@ -1343,9 +1343,9 @@ pub fn restatements(
             let Some(fact) = known.whole_as_written(&req.fact) else {
                 continue;
             };
-            let under_claim = claimed
-                .as_ref()
-                .filter(|claim| citing::speaks_of_claim_letter(claim, &fact));
+            let under_claim = claimed.as_ref().filter(|claim| {
+                citing::speaks_of_claim_letter(claim, &fact, &library.ctx.binders)
+            });
             if let Some(claim) = under_claim {
                 let under =
                     standard(&citing::under_claim_binders(claim, &fact), &library.ctx);
@@ -1400,6 +1400,15 @@ pub fn restatements(
             continue;
         };
         let under = reason.under(&d.label, after, kinded.shown.fact.clone());
+        // The let's own requires lines that name lines alone, each where a
+        // line states it, as a step's are.
+        let own = under.requires.len().saturating_sub(1);
+        for r in under.requires[..own].iter().filter(|r| r.is_lines()) {
+            if let Some(found) = restated_at(&under, r.lines(), &r.fact, known, library)
+            {
+                out.insert(r.line, stated(found));
+            }
+        }
         let Some(req) = under.requires.last().filter(|r| r.is_lines()) else {
             continue;
         };

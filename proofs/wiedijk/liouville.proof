@@ -104,6 +104,7 @@ let g = (t ∈ [a, b] ↦ f(t))                                           (D1)
 
 14. c ∈ (a, b). g′(c) = (g(b) − g(a))/(b − a).
     obtain c: thm:mean-value f := g, from H6, 4, 6, 12
+    requires 0 < b − a: adding −a, from H6
 
 15. a ∈ [a, b]
     def:interval x := a
@@ -127,6 +128,7 @@ let g = (t ∈ [a, b] ↦ f(t))                                           (D1)
             = (g(b) − g(a))/(b − a)        14
             = (f(b) − g(a))/(b − a)        substitute line 18
             = (f(b) − f(a))/(b − a)        substitute line 17
+    requires 0 < b − a: adding −a, from H6
 
 20. b − a > 0
     inequalities
@@ -520,7 +522,8 @@ let c = min(min(1, δ), 1/(2K)), a real number                         (D3)
     mun:lt-min z := 0, x := min(1, δ), y := 1/(2K), from D3, 18, 20, 21, 22
 
 24. c ≤ min(1, δ). c ≤ 1/(2K).
-    mun:min-le x := min(1, δ), y := 1/(2K), from D3, 18, 20
+    mun:min-le x := min(1, δ), y := 1/(2K), from D3, 18
+    requires K > 0: from 16
 
 25. min(1, δ) ≤ 1. min(1, δ) ≤ δ.
     mun:min-le x := 1, y := δ
@@ -593,7 +596,8 @@ let c = min(min(1, δ), 1/(2K)), a real number                         (D3)
                             requires K ≠ 0: weakening, from 16
 
                   26.3.4.10. c/q^N ≤ (1/(2K))/q^N
-                             mun:divide-le x := c, y := 1/(2K), c := q^N, from 20, 24, 26.2
+                             mun:divide-le x := c, y := 1/(2K), c := q^N, from 24, 26.2
+                             requires K > 0: from 16
 
                   26.3.4.11. (1/(2K))/q^N = ((1/q^N)/K)/2
                              algebra

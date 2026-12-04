@@ -29,6 +29,7 @@ namespace Parley.Proofs.Identities.ExpOfLnPlusOne.ExpOfLnPlusOne
 theorem exp_of_ln_plus_one (x : ℝ) (hH2 : x > 0) :
     Real.exp (Real.log x + 1) = Real.exp 1 * x := by
   -- 1. mun:exp-sum a := ln(x), b := 1
+  have r13_1 : x > 0 := by exact hH2
   have s1 : Real.exp (Real.log x + 1) = Real.exp (Real.log x) * Real.exp (1 : ℝ) := by (have h := (Parley.Items.Stdlib.Logarithms.mun_exp_sum (a := (Real.log x : ℂ)) (b := (1 : ℂ))); simp only [← Complex.ofReal_exp, ← Complex.ofReal_mul, ← Complex.ofReal_add, ← Complex.ofReal_one] at h; exact_mod_cast h)
   -- 2. substitute
   have s2 : Real.exp (Real.log x + 1) = x * Real.exp (1 : ℝ) := by
@@ -36,6 +37,7 @@ theorem exp_of_ln_plus_one (x : ℝ) (hH2 : x > 0) :
     have row1 : Real.exp (Real.log x + 1) = x * Real.exp (1 : ℝ) := Eq.subst (motive := (fun t : ℝ => Real.exp (Real.log x + 1) = t * Real.exp (1 : ℝ))) c1 s1
     exact row1
   -- 3. substitute
+  have r23_1 : x > 0 := by exact hH2
   have s3 : Real.exp (Real.log x + 1) = x * Real.exp 1 := by
     have c1 : Real.exp (1 : ℝ) = Real.exp 1 := by
       have hv1 : Real.exp (1 : ℝ) = Real.exp 1 := by rw []
@@ -43,6 +45,7 @@ theorem exp_of_ln_plus_one (x : ℝ) (hH2 : x > 0) :
     have row1 : Real.exp (Real.log x + 1) = x * Real.exp 1 := Eq.subst (motive := (fun t : ℝ => Real.exp (Real.log x + 1) = x * t)) c1 s2
     exact row1
   -- 4. algebra, from 3
+  have r29_1 : x > 0 := by exact hH2
   linear_combination s3
 
 end Parley.Proofs.Identities.ExpOfLnPlusOne.ExpOfLnPlusOne

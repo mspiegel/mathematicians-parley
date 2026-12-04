@@ -1,6 +1,8 @@
 //! Chain claims, inequality rows, kind methods and memberships.
 
+use super::super::conditions::Conditions;
 use super::super::record::{HeldByLines, Inspection, PlaceShown, ShownBy, StatedIn};
+use super::partial::step_shown;
 use super::*;
 use crate::methods::inspection;
 use crate::methods::inspection::{Facts, Inspected};
@@ -516,33 +518,13 @@ pub fn check_requires_manipulations(
             let Some(unsaid) = unsaid_of(&at, &read, &relations, known, targets) else {
                 continue;
             };
-            // A requires line takes what the lines above it state (`SYNTAX.md`),
-            // so a line below that would say it is named, read as if above.
-            let below = step
-                .requires
-                .iter()
-                .skip_while(|o| o.line != req.line)
-                .skip(1)
-                .find(|o| {
-                    let mut with = ClosureClaim::requires(step, req);
-                    with.above.push(o);
-                    with.read(known, targets, false).is_some_and(|read| {
-                        unsaid_of(&with, &read, &relations, known, targets)
-                            .is_none_or(|still| !still.same(&unsaid, known))
-                    })
-                });
             let said = unsaid.said(known);
-            let message = match (below, &unsaid) {
-                (Some(o), _) => format!(
-                    "{}; the requires line {} below says it, and a requires line takes only what the lines above it state: move it above",
-                    unsaid.told(known, "nothing above says"),
-                    str::trim(o.fact.text())
-                ),
-                (None, Unsaid::Real(_)) => format!(
-                    "{said}; a requires line by {} takes a membership from a requires line above it",
+            let message = match &unsaid {
+                Unsaid::Real(_) => format!(
+                    "{said}; a requires line by {} takes a membership only from the lines it names",
                     by.head
                 ),
-                (None, Unsaid::Nonzero(_)) => said,
+                Unsaid::Nonzero(_) => said,
             };
             report.say(&thm.path, req.line, message);
         }
@@ -889,17 +871,20 @@ impl CitesAsked<'_> {
 /// citing an item does (`check_surplus`; `DATABASE.md`, a named thing doing
 /// no work is an error): with the line taken away, the method no longer
 /// decides the claim, or a hypothesis of it, an atom's membership, a
-/// divisor's `≠ 0` or a define's argument in its domain, is left unsaid. A
-/// step that does not hold with all its lines is reported where the method
-/// is checked, and asked nothing here. A step with rows cites the one line
-/// its first row is.
+/// divisor's `≠ 0` or a define's argument in its domain, is left unsaid; or
+/// a partial operation the step writes no longer shows its condition
+/// (`partial::step_shown`). A step that does not hold with all its lines is
+/// reported where the method is checked, and asked nothing here. A step
+/// with rows cites the one line its first row is.
 pub fn check_method_cites_used(
     report: &mut Report,
     thm: &Theorem,
     library: &Library,
     known: &Known,
     scopes: &[FileScope],
+    table: &Conditions,
 ) {
+    let targets = &library.targets;
     let functions =
         super::super::citations::defined_functions(&proof::in_scope(thm, scopes));
     for step in &thm.steps {
@@ -922,6 +907,7 @@ pub fn check_method_cites_used(
         if !asked.holds(thm, step, known) {
             continue;
         }
+        let shown_whole = step_shown(step, &thm.path, known, targets, table);
         let mut seen = BTreeSet::new();
         for r in refs.iter().filter(|r| seen.insert(r.as_str())) {
             let without: Vec<String> =
@@ -932,7 +918,13 @@ pub fn check_method_cites_used(
             if reads_contradicted(step, &without, library, known) {
                 continue;
             }
-            if asked.holds_citing(thm, step, &without, known) {
+            // A line shown cited for a condition the step's operations ask
+            // does work.
+            let mut lighter = step.clone();
+            lighter.just.refs = without.clone();
+            let needed =
+                shown_whole && !step_shown(&lighter, &thm.path, known, targets, table);
+            if !needed && asked.holds_citing(thm, step, &without, known) {
                 report.say(
                     &thm.path,
                     step.just.line,
@@ -942,19 +934,20 @@ pub fn check_method_cites_used(
         }
         // A requires line other than a membership, `x ≠ 0` or an order,
         // does work in the same sense; a membership is
-        // `check_requires_combined`'s. A requires line rests on those above
-        // it (`SYNTAX.md`), so only the last is asked here: one above it is
-        // what the elaborator judges by what the lines below rest on.
+        // `check_requires_combined`'s. A requires line rests on no other
+        // (`SYNTAX.md`), so each is asked.
         for (i, req) in step.requires.iter().enumerate() {
             let membership = known
                 .whole_written(&req.fact)
                 .is_some_and(|n| n.notation() == MEMBERSHIP);
-            if i + 1 != step.requires.len() || membership {
+            if membership {
                 continue;
             }
             let mut lighter = step.clone();
             lighter.requires.remove(i);
-            if asked.holds(thm, &lighter, known) {
+            let needed =
+                shown_whole && !step_shown(&lighter, &thm.path, known, targets, table);
+            if !needed && asked.holds(thm, &lighter, known) {
                 report.say(
                     &thm.path,
                     req.line,

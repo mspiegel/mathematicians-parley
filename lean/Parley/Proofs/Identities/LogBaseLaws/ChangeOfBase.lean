@@ -31,6 +31,9 @@ theorem change_of_base (x : ℝ) (b : ℝ) (c : ℝ) (hH4 : x > 0) (hH5 : b > 0)
   -- 2. mun:ln-nonzero x := c, from H7, H8
   have s2 : Real.log c ≠ 0 := by exact (Parley.Items.Stdlib.Logarithms.mun_ln_nonzero (x := c) hH7 hH8)
   -- 3. algebra, from 1, 2
+  have r106_1 : b > 0 := by exact hH5
+  have r106_2 : c > 0 := by exact hH7
+  have r106_3 : x > 0 := by exact hH4
   have hz1 : Real.log c ≠ 0 := s2; have hz2 : Real.log b ≠ 0 := s1; field
 
 end Parley.Proofs.Identities.LogBaseLaws.ChangeOfBase

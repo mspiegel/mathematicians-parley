@@ -2,9 +2,9 @@ import definition         stdlib/numbers/sqrt
 import mundane theorem    stdlib/numbers/square-less
 
 theorem a-requires-weakening-with-its-membership
-  note        A requires line by a manipulation is a row of inequalities, and
-              takes the membership of each atom from a requires line above it:
-              √(x + 1) + √x > 0 weakened to ≠ 0 needs √(x + 1) and √x real.
+  note        A weakening is a row of inequalities, and takes the membership
+              of each atom from its step's requires lines: √(x + 1) + √x > 0
+              weakened to ≠ 0 needs √(x + 1) and √x real.
   let x ∈ ℝ                                                           (H1)
   assume x ≥ 0                                                        (H2)
   then √(x + 1) − √x = 1/(√(x + 1) + √x)
@@ -26,19 +26,35 @@ theorem a-requires-weakening-with-its-membership
       (√x)² = x                3
             < x + 1            4
             = (√(x + 1))²      2
+    requires x + 1 ≥ 0: from 1
+    requires x ≥ 0: from H2
 
 6.  √x < √(x + 1)
     mun:square-less x := √x, y := √(x + 1), from 2, 3, 5
+    requires x + 1 ≥ 0: from 1
+    requires x ≥ 0: from H2
 
 7.  √(x + 1) > 0
     transitivity, from 3, 6
-    requires √(x + 1) ∈ ℝ: from 2
+    requires x + 1 ≥ 0: from 1
+    requires √(x + 1) ∈ ℝ: from 1, 2
 
 8.  √(x + 1) + √x > 0
     inequalities, from 2, 3, 7
+    requires x + 1 ≥ 0: from 1
+    requires x ≥ 0: from H2
 
-9.  √(x + 1) − √x = 1/(√(x + 1) + √x)
+9.  √(x + 1) + √x ≠ 0
+    inequalities
+      √(x + 1) + √x > 0      8
+      √(x + 1) + √x ≠ 0      weakening
+    requires x + 1 ≥ 0: from 1
+    requires x ≥ 0: from H2
+    requires √(x + 1) ∈ ℝ: from 1, 2
+    requires √x ∈ ℝ: from H2, 3
+
+10. √(x + 1) − √x = 1/(√(x + 1) + √x)
     algebra, from 2, 3
-    requires √(x + 1) ∈ ℝ: from 2
-    requires √x ∈ ℝ: from 3
-    requires √(x + 1) + √x ≠ 0: weakening, from 8
+    requires x + 1 ≥ 0: from 1
+    requires x ≥ 0: from H2
+    requires √(x + 1) + √x ≠ 0: from H2, 1, 9

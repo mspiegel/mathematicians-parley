@@ -380,7 +380,7 @@ pub fn references(thm: &Theorem) -> Vec<Reference> {
             cite: c.clone(),
             line: step.just.line,
         }));
-        for r in &step.requires {
+        for r in step.requires.iter().chain(&step.requires_within) {
             cited_by(&mut out, &r.by, r.line);
         }
         for opener in step.openers.iter().filter(|o| o.is_hypothesis) {

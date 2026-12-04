@@ -29,6 +29,7 @@ namespace Parley.Tests.Stdlib.Numbers.PowerOfPowerInteger
 theorem power_of_power_integer (z : ℂ) (hH2 : z ≠ 0) (j : ℤ) (k : ℤ) :
     z ^ (j * k) = (z ^ j) ^ k := by
   -- 1. mun:numbers-power-of-power-integer a := z, m := j, n := k, from H2
+  have r487_1 : z ^ j ≠ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_power_nonzero (a := z) hH2 (m := j))
   exact (Parley.Items.Stdlib.Numbers.mun_power_of_power_integer (a := z) hH2 (m := j) (n := k))
 
 end Parley.Tests.Stdlib.Numbers.PowerOfPowerInteger

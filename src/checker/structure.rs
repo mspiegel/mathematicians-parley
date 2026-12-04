@@ -169,6 +169,18 @@ pub fn check_justification_form(
     }
 }
 
+/// The reason of each of `step`'s requires lines, its block's included,
+/// held to the productions of `GRAMMAR.md` as a step's is: a reason cut
+/// by no production is checked as no step would be. A reason the reader
+/// could not cut at all is reported where it is read.
+pub fn check_requires_forms(report: &mut Report, path: &str, step: &Step) {
+    for req in step.requires.iter().chain(&step.requires_within) {
+        if let Ok(by) = req.by() {
+            check_justification_form(report, path, by);
+        }
+    }
+}
+
 /// Every number once, under a step that exists, and each run of siblings
 /// counting 1, 2, 3 in the order the text writes them: a gap is a defect,
 /// since a reader meeting 3 after 1 looks for the 2 that is not there.
@@ -1676,7 +1688,7 @@ pub fn check_steps_used(report: &mut Report, thm: &Theorem, relied: &BTreeSet<St
     let mut cited: BTreeSet<String> = relied.clone();
     for step in &thm.steps {
         cites(&step.just, &mut cited);
-        for r in &step.requires {
+        for r in step.requires.iter().chain(&step.requires_within) {
             if let Ok(by) = &r.by {
                 cites(by, &mut cited);
             }

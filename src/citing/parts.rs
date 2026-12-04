@@ -7,7 +7,7 @@ use crate::corpus::{Head, Method, Step};
 use crate::formula::grammar::Grammar;
 use crate::formula::notation_id::NotationId;
 use crate::formula::symbol::Symbol;
-use crate::formula::{page, Node, Sort, Sorts, Whole};
+use crate::formula::{page, Binds, Node, Sort, Sorts, Whole};
 use std::rc::Rc;
 
 use crate::matching::{standard, substitute_apart_by, Binding, Unfolds};
@@ -269,8 +269,14 @@ pub fn claimed_member(claim: &Node, g: &Grammar) -> Option<ReadAtMember> {
 }
 
 /// Whether a fact speaks of a letter the claim's leading "for all" binds,
-/// x of `f′(x) ∈ ℝ` under "for all x ∈ (a, b) ∖ {c}".
-pub fn speaks_of_claim_letter(claim: &Node, fact: &Node) -> bool {
+/// x of `f′(x) ∈ ℝ` under "for all x ∈ (a, b) ∖ {c}": free in the fact,
+/// and not the x a "for all x ∈ ℝ" of its own holds. `binders` are the
+/// binding notations (`matching::free_names`).
+pub fn speaks_of_claim_letter(
+    claim: &Node,
+    fact: &Node,
+    binders: &matching::FxIndexMap<NotationId, Binds>,
+) -> bool {
     let mut body = claim;
     let mut bound = Vec::new();
     while let (FOR_ALL, [letter, _, inner]) =
@@ -279,8 +285,8 @@ pub fn speaks_of_claim_letter(claim: &Node, fact: &Node) -> bool {
         bound.push(letter.text.to_string());
         body = inner;
     }
-    let names = fact.names();
-    bound.iter().any(|b| names.iter().any(|n| **n == **b))
+    let free = matching::free_names(fact, binders);
+    bound.iter().any(|b| free.contains(b))
 }
 
 /// The fact under the claim's leading "for all" binders, x² ≥ 0 as "for

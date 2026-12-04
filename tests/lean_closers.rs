@@ -39,13 +39,6 @@ const SITES: &[Site] = &[
         why: "a join with a part Lean's types make true, A ∈ ℂ of a letter in ℂ: `trivial`, its line written nowhere",
     },
     Site {
-        file: "lean/Parley/Proofs/Wiedijk/Leibniz/IntegralBounds.lean",
-        step: "5",
-        holds: "intro x h_x; (linarith only [r556_1 x h_x])",
-        list: false,
-        why: "a requires line said for every x ∈ [0, 1], from one above it said so: that line read at the names the claim is opened under",
-    },
-    Site {
         file: "lean/Parley/Tests/Elaborator/AlgebraAndInequalitiesAtAMember/InequalitiesAtAMember.lean",
         step: "1",
         holds: "intro i h_i; linarith only [h_i]",
@@ -138,7 +131,7 @@ const SITES: &[Site] = &[
     },
     Site {
         file: "lean/Parley/Proofs/Wiedijk/Wilson/Wilson.lean",
-        step: "5.5.3",
+        step: "5.5.2",
         holds: "exact ⟨_, rfl, (Parley.Items.Stdlib.Sums.mun_range_from_bounds",
         list: false,
         why: "a range member Lean writes as the integer that is it, met as written through a named number: that number, rfl, and the item's membership",
@@ -418,8 +411,8 @@ const SITES: &[Site] = &[
     },
     Site {
         file: "lean/Parley/Proofs/Hammack/ReciprocalSquareNoLimit/ReciprocalSquareNoLimit.lean",
-        step: "17",
-        holds: "(Rat.cast_inj (α := ℝ)).not.mpr s16",
+        step: "16",
+        holds: "(Rat.cast_inj (α := ℝ)).not.mpr s15",
         list: false,
         why: "a disequality of ℚ taken to ℝ: the equation's cast lemma, negated (`rat_to_real`); and an \"and\" whose parts are in ℚ and ℝ met part by part (`parts_apart`)",
     },
@@ -502,8 +495,8 @@ const SITES: &[Site] = &[
     },
     Site {
         file: "lean/Parley/Proofs/Wiedijk/Wilson/Wilson.lean",
-        step: "5.5.3",
-        holds: "(by exact_mod_cast s5_5_2)",
+        step: "5.5.2",
+        holds: "(by exact_mod_cast s5_5_1)",
         list: false,
         why: "a cited line the step's proof puts in terms of a named number before the citation, read as rewritten (`line_put_in_numbers`)",
     },
@@ -565,8 +558,8 @@ const SITES: &[Site] = &[
     },
     Site {
         file: "lean/Parley/Tests/Notations/Continuity/AStepIsNotContinuous.lean",
-        step: "4.20",
-        holds: "_ < 1 / 2 := by (have h := s4_17; revert h; norm_num)",
+        step: "4.22",
+        holds: "_ < 1 / 2 := by (have h := s4_19; revert h; norm_num)",
         list: false,
         why: "a line of numerals alone for a statement of numerals alone Lean meets no other way: the line put in the goal and worked out, sound whether the line is true or false",
     },
@@ -796,8 +789,8 @@ const SITES: &[Site] = &[
     },
     Site {
         file: "lean/Parley/Proofs/Wiedijk/Wilson/Wilson.lean",
-        step: "5.5.2",
-        holds: "; rw [LeanBridges.Divisibility.mod_intCast _ _ (by omega)];",
+        step: "5.7.7",
+        holds: "rw [LeanBridges.Divisibility.mod_intCast _ _ (by omega)] at s5_7_6",
         list: false,
         why: "a remainder of named numbers and integer letters taken as the integers' `%` (`remainder_of_integers`)",
     },
@@ -831,8 +824,8 @@ const SITES: &[Site] = &[
     },
     Site {
         file: "lean/Parley/Proofs/Wiedijk/Wilson/Wilson.lean",
-        step: "5.7.8",
-        holds: "Eq.subst (motive := (fun t : ℤ => (Classical.choose whole1 : ℤ) ≡ t [ZMOD p])) s5_7_7.symm s5_7_6",
+        step: "5.7.7",
+        holds: "Eq.subst (motive := (fun t : ℤ => (a ^ (p - 2).toNat) ≡ t [ZMOD p])) s5_7_6.symm s5_7_5",
         list: false,
         why: "the motive's letter an integer in a slot of integers, where the line holds the term as the integer it is",
     },
@@ -964,7 +957,7 @@ const SITES: &[Site] = &[
     },
     Site {
         file: "lean/Parley/Proofs/Wiedijk/Konigsberg/OddVertices.lean",
-        step: "7",
+        step: "9",
         holds: "only [LeanBridges.Counting.some_count_iff]",
         list: false,
         why: "a closing whose statement counts a set as some natural number where the step counts it, finite: the property opened (`some_counts_opened`)",

@@ -425,10 +425,10 @@ pub(super) fn cases() -> Vec<Case> {
             "a requires line putting an equation into a line without its side",
             vec![edit(
                 "corpus/stdlib/geometry.proof",
-                Some("    requires Q is not on line HK: mun:off-line-along A := H, B := S, X := K, P := Q, from H15, 6, 8\n".to_string()),
-                "    requires Q is not on line HK: substitute line HK = line XY (line 7) into H16\n".to_string(),
+                Some("    requires Q, H, K form a triangle: mun:triangle-off-line P := Q, Q := H, R := K, from 6, 10\n".to_string()),
+                "    requires Q is not on line HK: substitute line HK = line XY (line 7) into H16\n    requires Q, H, K form a triangle: mun:triangle-off-line P := Q, Q := H, R := K, from 6, 10\n".to_string(),
             )],
-            "step 9 claims Q is not on line HK, which putting one side of line HK = (line XY) for the other does not make",
+            "step 11 claims Q is not on line HK, which putting one side of line HK = (line XY) for the other does not make",
         ),
         // A point on a line is a member of the line, the set
         // (`rules::OTHER_FORMS`), so an equation of lines is put into "H is

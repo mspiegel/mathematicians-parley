@@ -1049,14 +1049,14 @@ impl<'a> Elaborator<'a> {
 
     /// A requires line whose reason is a method or an item, proved as the
     /// step it would be (`requires_as_step`): the same method, chosen the
-    /// same way, by the same route a numbered step takes. The step's
-    /// requires lines above it, which `supplied` has proved and put in hand,
-    /// are lines it cites (R2), with what each says: `m·n ≥ 0: inequalities`
-    /// reads it off `m·n ∈ ℕ` above as off a cited line saying so. Two terms
-    /// differing is taken only from a line the requires line cites
-    /// (`METHODS.md`), so a disequality above is not among them. `what`
-    /// names the line in a message: a requires line of its step, or the
-    /// reason under a let.
+    /// same way, by the same route a numbered step takes. A requires line
+    /// rests only on what its reason names (`SYNTAX.md`). A let's reason
+    /// rests besides on the let's requires lines (`Step::requires_under`),
+    /// which `supplied` has proved and put in hand, as lines it cites (R2),
+    /// with what each says. Two terms differing is taken only from a line
+    /// the reason cites (`METHODS.md`), so a disequality among them is not.
+    /// `what` names the line in a message: a requires line of its step, or
+    /// the reason under a let.
     pub fn as_a_step(
         &mut self,
         step: &Step,
@@ -1068,17 +1068,17 @@ impl<'a> Elaborator<'a> {
         let mut at = requires_as_step(step, req)?;
         let lines = self.lines.copy();
         let labels = self.b.flabel.clone();
-        for o in step.requires_above(req.line) {
+        for o in step.requires_under(req.line) {
             let node = self.read_one(&o.fact)?;
-            let above = self.term(&node)?;
+            let under = self.term(&node)?;
             let key = requirement(o.line);
             let sealed = self
-                .held(facts, &above, scope)?
+                .held(facts, &under, scope)?
                 .filter(|p| p.origin.contains(&key));
-            let differing = linear::fact(&self.to_term(&above), &labels)
+            let differing = linear::fact(&self.to_term(&under), &labels)
                 .is_some_and(|f| f.how == linear::How::Ne);
             if let Some(proof) = sealed.filter(|_| !differing) {
-                lines.set(key.clone(), Line::new(above, proof, vec![node]));
+                lines.set(key.clone(), Line::new(under, proof, vec![node]));
                 at.just.refs.push(key);
             }
         }

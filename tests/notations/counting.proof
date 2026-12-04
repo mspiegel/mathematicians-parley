@@ -86,27 +86,30 @@ theorem choose-four-two
 2.  2! = 2
     thm:factorial-of-two
 
-3.  C(4, 2) = 4!/((4 − 2)!·2!)
-    def:C n := 4, k := 2
+3.  2 ∈ {0, …, 4}
+    def:range-between k := 2, a := 0, b := 4
     requires 0 ≤ 2: arithmetic
     requires 2 ≤ 4: arithmetic
-    requires 2 ∈ {0, …, 4}: def:range-between k := 2, a := 0, b := 4
 
-4.  4 − 2 = 2
+4.  C(4, 2) = 4!/((4 − 2)!·2!)
+    def:C n := 4, k := 2
+    requires 2 ∈ {0, …, 4}: from 3
+
+5.  4 − 2 = 2
     arithmetic
 
-5.  C(4, 2) = 4!/(2!·2!)
-    substitute 4 − 2 = 2 (line 4) into line 3
+6.  C(4, 2) = 4!/(2!·2!)
+    substitute 4 − 2 = 2 (line 5) into line 4
 
-6.  C(4, 2) = 24/(2!·2!)
-    substitute 4! = 24 (line 1) into line 5
+7.  C(4, 2) = 24/(2!·2!)
+    substitute 4! = 24 (line 1) into line 6
 
-7.  C(4, 2) = 24/(2·2)
-    substitute 2! = 2 (line 2) into line 6
+8.  C(4, 2) = 24/(2·2)
+    substitute 2! = 2 (line 2) into line 7
 
-8.  C(4, 2) = 6
+9.  C(4, 2) = 6
     calculation
-    C(4, 2) = 24/(2·2)     7
+    C(4, 2) = 24/(2·2)     8
             = 6            arithmetic
 
 theorem choose-two-three

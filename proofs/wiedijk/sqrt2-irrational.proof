@@ -80,13 +80,15 @@ theorem lowest-terms
     2.3.  d divides 1
           substitute gcd(p, q) = 1 (line 1) into line 2.2
 
-    2.4.  d = 1
-          mun:divides-one, from 2.3
-          requires 0 < d: inequalities, from 2.1
-          requires d ∈ ℕ: mun:pos-int-nat m := d, from 2.1
+    2.4.  0 < d
+          inequalities, from 2.1
 
-    2.5.  d ≠ 1
-          inequalities, contradicting 2.4
+    2.5.  d = 1
+          mun:divides-one, from 2.3
+          requires d ∈ ℕ: mun:pos-int-nat m := d, from 2.4
+
+    2.6.  d ≠ 1
+          inequalities, contradicting 2.5
             d > 1            2.1
             d ≠ 1            weakening
 

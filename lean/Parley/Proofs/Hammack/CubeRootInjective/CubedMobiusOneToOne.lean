@@ -55,11 +55,15 @@ theorem cubed_mobius_one_to_one (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.univ
     -- 1.4. algebra, from 1.2
     have s1_4 : t - 1 ≠ 0 := by intro h; exact s1_2 (by linear_combination h)
     -- 1.5. calculation
+    have r88_1 : s - 1 ≠ 0 := by exact s1_3
+    have r88_2 : t - 1 ≠ 0 := by exact s1_4
     have s1_5 : ((s + 1) / (s - 1)) ^ 3 = ((t + 1) / (t - 1)) ^ 3 := by
       calc ((s + 1) / (s - 1)) ^ 3 = f s := by exact (hH2 s hK1).symm
         _ = f t := hA1
         _ = ((t + 1) / (t - 1)) ^ 3 := by exact (hH2 t hK2)
     -- 1.6. thm:cube-injective a := (s + 1)/(s − 1), b := (t + 1)/(t − 1), from 1.5
+    have r96_1 : s - 1 ≠ 0 := by exact s1_3
+    have r96_2 : t - 1 ≠ 0 := by exact s1_4
     have s1_6 : (s + 1) / (s - 1) = (t + 1) / (t - 1) := by exact (Parley.Proofs.Hammack.CubeRootInjective.CubeInjective.cube_injective (a := (s + 1) / (s - 1)) (b := (t + 1) / (t - 1)) s1_5)
     -- 1.7. algebra, from 1.3, 1.4, 1.6
     have hz1 : s - 1 ≠ 0 := s1_3; have hz2 : t - 1 ≠ 0 := s1_4; linear_combination (norm := (field)) (-((1 / 2 : ℝ) * s * t) + (1 / 2 : ℝ) * s + (1 / 2 : ℝ) * t - (1 / 2 : ℝ)) * s1_6

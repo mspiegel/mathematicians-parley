@@ -140,19 +140,24 @@ let g(i) = e(i), for i ∈ S                                            (D3)
     6.8.  There is i ∈ S with a = g(i).
           exhibit, from 6.5, 6.7
 
-7.  There is a bijection from S to T.
-    def:bijection, from D1
-    requires g : S → T is onto: def:onto, from 2, 6
-    requires g : S → T is one-to-one and onto: def:one-to-one-onto, from 5
+7.  g : S → T is onto
+    def:onto, from 2, 6
 
-8.  deg(x) = |{i ∈ {1, …, n} : x is incident with e(i)}|
-    calculation
-      deg(x) = |T|                                     def:degree, from D2, H6
-             = |S|                                     mun:card-equal, from 7
-             = |{i ∈ {1, …, n} : x is incident with e(i)}|  D1
+8.  There is a bijection from S to T.
+    def:bijection, from D1
+    requires g : S → T is one-to-one and onto: def:one-to-one-onto, from 5, 7
+
+9.  S is finite
+    mun:finite-part
     requires S ⊆ {1, …, n}: mun:set-builder-subset, from D1
     requires {1, …, n} is finite: mun:range-finite
-    requires S is finite: mun:finite-part
+
+10. deg(x) = |{i ∈ {1, …, n} : x is incident with e(i)}|
+    calculation
+      deg(x) = |T|                                     def:degree, from D2, H6
+             = |S|                                     mun:card-equal, from 8
+             = |{i ∈ {1, …, n} : x is incident with e(i)}|  D1
+    requires S is finite: from 9
 
 theorem walk-parity
   note        Euler's argument. The walk starts at v(0), crosses e(1) to
@@ -315,12 +320,16 @@ theorem odd-vertices
 6.  |{v(0), v(n)}| ≤ 2
     mun:card-pair u := v(0), w := v(n)
 
-7.  |{x ∈ V : deg(x) is odd}| ≤ 2
+7.  {v(0), v(n)} is finite
+    mun:pair-finite
+
+8.  {x ∈ V : deg(x) is odd} is finite
+    mun:finite-part, from 4, 7
+
+9.  |{x ∈ V : deg(x) is odd}| ≤ 2
     transitivity, from 5, 6
-    requires {v(0), v(n)} is finite: mun:pair-finite
-    requires {x ∈ V : deg(x) is odd} is finite: mun:finite-part, from 4
-    requires |{x ∈ V : deg(x) is odd}| ∈ ℕ₀: mun:card-nat0
-    requires |{v(0), v(n)}| ∈ ℕ₀: mun:card-nat0
+    requires |{x ∈ V : deg(x) is odd}| ∈ ℕ₀: mun:card-nat0, from 8
+    requires |{v(0), v(n)}| ∈ ℕ₀: mun:card-nat0, from 7
 
 theorem konigsberg
   note        The seven bridges of Königsberg. A is the island, Kneiphof; B and

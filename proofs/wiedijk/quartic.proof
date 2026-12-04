@@ -59,7 +59,8 @@ theorem quartic
     calculation
       27·(M·(P + M)² − Q² − 4·R·M) = −(−3·M − 2·P)³ + 3·U·(−3·M − 2·P) + V    algebra, from H13, H15
                                    = −(T + U/T)³ + 3·U·(T + U/T) + V          substitute line 4
-                                   = 0                                        algebra, from H20, 3
+                                   = 0                                        algebra, from 3
+    requires T ≠ 0: from H20
 
 6.  M·(P + M)² − Q² − 4·R·M = 0
     algebra, from 5
@@ -88,9 +89,10 @@ let v = (y − S − J)·(y − S + J), a complex number                    (D3)
           = y⁴ + P·y² + (c − (a·b)/2 + a³/8)·y + (d − (c·a)/4 + ((a²·b)/16 − (3/256)·a⁴))                substitute H7
           = y⁴ + P·y² + Q·y + (d − (c·a)/4 + ((a²·b)/16 − (3/256)·a⁴))                                    substitute H9
           = y⁴ + P·y² + Q·y + R                                                                           substitute H11
-          = (y² + 2·S·y + 2·S² + P/2 − (Q/4)/S)·(y² − 2·S·y + 2·S² + P/2 + (Q/4)/S)                       algebra, from H25, 1, 6
+          = (y² + 2·S·y + 2·S² + P/2 − (Q/4)/S)·(y² − 2·S·y + 2·S² + P/2 + (Q/4)/S)                       algebra, from H25, 6
           = (y² + 2·S·y + 2·S² + P/2 − (Q/4)/S)·v                                                         substitute line 8
           = u·v                                                                                           substitute line 7
+    requires S ≠ 0: from 1
 
 10. x⁴ + a·x³ + b·x² + c·x + d = 0 ↔ (x = −a/4 − S + I or x = −a/4 − S − I) or (x = −a/4 + S + J or x = −a/4 + S − J)
     both directions

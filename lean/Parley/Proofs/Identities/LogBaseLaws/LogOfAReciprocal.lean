@@ -31,9 +31,10 @@ namespace Parley.Proofs.Identities.LogBaseLaws.LogOfAReciprocal
 theorem log_of_a_reciprocal (x : ℝ) (b : ℝ) (hH3 : x > 0) (hH4 : b > 0) (hH5 : b ≠ 1) :
     Real.log (1 / x) / Real.log b = -(Real.log x / Real.log b) := by
   -- 1. mun:ln-quotient x := 1, y := x, from H3
-  have r61_1 : (1 : ℤ) > 0 := by norm_num
+  have r65_1 : (1 : ℤ) > 0 := by norm_num
   have s1 : Real.log (1 / x) = Real.log (1 : ℝ) - Real.log x := by exact (Parley.Items.Stdlib.Logarithms.mun_ln_quotient (x := (1 : ℝ)) (y := x) (by norm_num) hH3)
   -- 2. substitute ln(1) = 0 (real arithmetic) into line 1
+  have r69_1 : x > 0 := by exact hH3
   have s2 : Real.log (1 / x) = 0 - Real.log x := by
     have e_real : Real.log (1 : ℝ) = 0 := by
       have hv1 : Real.log (1 : ℝ) = 0 := by rw [Real.log_one]
@@ -42,7 +43,10 @@ theorem log_of_a_reciprocal (x : ℝ) (b : ℝ) (hH3 : x > 0) (hH4 : b > 0) (hH5
   -- 3. mun:ln-nonzero x := b, from H4, H5
   have s3 : Real.log b ≠ 0 := by exact (Parley.Items.Stdlib.Logarithms.mun_ln_nonzero (x := b) hH4 hH5)
   -- 4. calculation
+  have r76_1 : x > 0 := by exact hH3
+  have r76_2 : b > 0 := by exact hH4
+  have r76_3 : Real.log b ≠ 0 := by exact s3
   calc Real.log (1 / x) / Real.log b = (0 - Real.log x) / Real.log b := congrArg (fun t : ℝ => t / Real.log b) s2
-    _ = -(Real.log x / Real.log b) := by have hz1 : Real.log b ≠ 0 := s3; field
+    _ = -(Real.log x / Real.log b) := by have hz1 : Real.log b ≠ 0 := r76_3; field
 
 end Parley.Proofs.Identities.LogBaseLaws.LogOfAReciprocal

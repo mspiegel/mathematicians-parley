@@ -29,6 +29,7 @@ namespace Parley.Tests.Notations.Powers.ARealPowerOfARealPower
 theorem a_real_power_of_a_real_power (x : ℝ) (hH2 : x > 0) (a : ℝ) (b : ℝ) :
     x ^ (a * b) = (x ^ a) ^ b := by
   -- 1. mun:real-power-of-power, from H2
+  have r151_1 : x ^ a > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_real_power_positive (x := x) hH2 (y := a))
   (have h := (Parley.Items.Stdlib.Numbers.mun_real_power_of_power (x := x) hH2 (a := a) (b := (b : ℂ))); simp (disch := positivity) only [← Complex.ofReal_cpow, ← Complex.ofReal_mul] at h; exact_mod_cast h)
 
 end Parley.Tests.Notations.Powers.ARealPowerOfARealPower

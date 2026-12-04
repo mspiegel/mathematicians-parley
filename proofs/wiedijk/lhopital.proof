@@ -95,13 +95,14 @@ theorem cauchy-quotient
     requires F(q) ∈ ℝ: from H8, 10
     requires G(p) ∈ ℝ: from H9, 9
     requires G(q) ∈ ℝ: from H9, 10
-    requires G(q) − G(p) ≠ 0: algebra, from 3
+    requires G(q) − G(p) ≠ 0: algebra, from H9, 3, 9, 10
     requires F′(ξ) ∈ ℝ: mun:derivative-real-on D := E, f := F, x := ξ, from H1, H2, H12, 5
     requires G′(ξ) ∈ ℝ: mun:derivative-real-on D := E, f := G, x := ξ, from H1, H2, H13, 5
     requires G′(ξ) ≠ 0: from 6
 
 12. There is ξ ∈ (p, q) with (F(q) − F(p))/(G(q) − G(p)) = F′(ξ)/G′(ξ).
-    exhibit, from 4, 11
+    exhibit, from 3, 4, 11
+    requires G′(ξ) ≠ 0: from 6
 
 13. G(p) ≠ G(q). There is ξ ∈ (p, q) with (F(q) − F(p))/(G(q) − G(p)) = F′(ξ)/G′(ξ).
     join 3, 12
@@ -189,8 +190,8 @@ theorem quotient-two-points
           requires F(v) ∈ ℝ: from H4, H6
           requires G(u) ∈ ℝ: from H3, H7
           requires G(v) ∈ ℝ: from H4, H7
-          requires G(u) − G(v) ≠ 0: algebra, from 4.6
-          requires G(v) − G(u) ≠ 0: algebra, from 4.6
+          requires G(u) − G(v) ≠ 0: algebra, from H3, H4, H7, 4.6
+          requires G(v) − G(u) ≠ 0: algebra, from H3, H4, H7, 4.6
           requires F′(ξ) ∈ ℝ: mun:derivative-real-on D := (a, b), U := (a, b) ∖ {u}, f := F, x := ξ, from H10, 1, 2, 4.9
           requires G′(ξ) ∈ ℝ: mun:derivative-real-on D := (a, b), U := (a, b) ∖ {u}, f := G, x := ξ, from H11, 1, 2, 4.9
           requires G′(ξ) ≠ 0: instantiate t := ξ in H12, from 4.9
@@ -214,7 +215,7 @@ theorem quotient-two-points
           requires v − u < 0: adding −u, from C1
 
     4.14. There is ξ ∈ (a, b) ∖ {u} with |ξ − u| < |v − u| and (F(v) − F(u))/(G(v) − G(u)) = F′(ξ)/G′(ξ).
-          exhibit, from 4.9, 4.10, 4.13
+          exhibit, from H12, 4.7, 4.9, 4.10, 4.13
 
     4.15. G(u) ≠ G(v). There is ξ ∈ (a, b) ∖ {u} with |ξ − u| < |v − u| and (F(v) − F(u))/(G(v) − G(u)) = F′(ξ)/G′(ξ).
           join 4.7, 4.14
@@ -287,7 +288,7 @@ theorem quotient-two-points
           requires v − u ≥ 0: weakening, from 4.26
 
     4.29. There is ξ ∈ (a, b) ∖ {u} with |ξ − u| < |v − u| and (F(v) − F(u))/(G(v) − G(u)) = F′(ξ)/G′(ξ).
-          exhibit, from 4.22, 4.23, 4.28
+          exhibit, from H12, 4.21, 4.22, 4.23, 4.28
 
     4.30. G(u) ≠ G(v). There is ξ ∈ (a, b) ∖ {u} with |ξ − u| < |v − u| and (F(v) − F(u))/(G(v) − G(u)) = F′(ξ)/G′(ξ).
           join 4.21, 4.29
@@ -496,8 +497,10 @@ let G(t) = 0       if t = c
       (F(x) − F(c))/(G(x) − G(c)) = F′(ξ)/G′(ξ)      28
       F(x)/(G(x) − G(c)) = F′(ξ)/G′(ξ)               substitute line 6
       F(x)/G(x) = F′(ξ)/G′(ξ)                        substitute line 7
+    requires 0 ≠ G(x): from 26
     requires F(x) ∈ ℝ: from 11, 22
     requires G(x) ∈ ℝ: from 13, 22
+    requires G′(ξ) ≠ 0: instantiate t := ξ in line 21, from 27
 
 30. F(x) = f(x)
     instantiate t := x in line 8, from H11
@@ -513,21 +516,30 @@ let G(t) = 0       if t = c
 
 34. f(x)/G(x) = F′(ξ)/G′(ξ)
     substitute F(x) = f(x) (line 30) into line 29
+    requires 0 ≠ G(x): from 26
+    requires G′(ξ) ≠ 0: instantiate t := ξ in line 21, from 27
 
 35. f(x)/g(x) = F′(ξ)/G′(ξ)
     substitute G(x) = g(x) (line 31) into line 34
+    requires g(x) ≠ 0: substitute G(x) = g(x) (line 31) into line 26
+    requires G′(ξ) ≠ 0: instantiate t := ξ in line 21, from 27
 
 36. f(x)/g(x) = f′(ξ)/G′(ξ)
     substitute F′(ξ) = f′(ξ) (line 32) into line 35
+    requires g(x) ≠ 0: substitute G(x) = g(x) (line 31) into line 26
+    requires G′(ξ) ≠ 0: instantiate t := ξ in line 21, from 27
 
 37. f(x)/g(x) = f′(ξ)/g′(ξ)
     substitute G′(ξ) = g′(ξ) (line 33) into line 36
+    requires g(x) ≠ 0: substitute G(x) = g(x) (line 31) into line 26
+    requires g′(ξ) ≠ 0: instantiate t := ξ in H10, from 27
 
 38. |ξ − c| < |x − c|
     restate 27
 
 39. There is ξ ∈ (a, b) ∖ {c} with |ξ − c| < |x − c| and f(x)/g(x) = f′(ξ)/g′(ξ).
-    exhibit, from 27, 37, 38
+    exhibit, from H10, 27, 37, 38
+    requires g(x) ≠ 0: substitute G(x) = g(x) (line 31) into line 26
 
 40. g(x) ≠ 0
     substitute G(x) = g(x) (line 31) into line 26
@@ -616,6 +628,7 @@ theorem lhopital
 
            10.3.1.  ξ ∈ (a, b) ∖ {c}. |ξ − c| < |x − c| and f(x)/g(x) = f′(ξ)/g′(ξ).
                     obtain ξ: thm:quotient-between, from H3, H7, H8, H9, H10, H11, K2
+                    requires g(x) ≠ 0: from 6
 
            10.3.2.  |ξ − c| < δ
                     transitivity, from 10.3.1, A2
@@ -628,9 +641,11 @@ theorem lhopital
 
            10.3.5.  q(ξ) = f′(ξ)/g′(ξ)
                     D1, from 10.3.1
+                    requires g′(ξ) ≠ 0: instantiate x := ξ in H11, from 10.3.1
 
            10.3.6.  r(x) = f(x)/g(x)
                     D2, from K2
+                    requires g(x) ≠ 0: from 6
 
            10.3.7.  r(x) = q(ξ)
                     calculation

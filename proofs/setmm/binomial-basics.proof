@@ -45,6 +45,7 @@ theorem choose-all
       C(N, N) = N!/((N − N)!·N!)     def:C n := N, k := N, from 2
               = N!/(1·N!)            substitute line 4
               = 1                    algebra
+    requires N − N ∈ ℕ₀: mun:range-difference a := 0, n := N, k := N, from 2
 
 theorem choose-one
   note        For N = 0 the lower index 1 is past the end of the row, so
@@ -86,7 +87,8 @@ theorem choose-one
             C(N, 1) = N!/((N − 1)!·1!)                 def:C n := N, k := 1, from 2.3
                     = N!/((N − 1)!·1)                  substitute line 2.4
                     = (N − 1)!·N/((N − 1)!·1)          substitute line 2.5
-                    = N                                algebra, from 2.6
+                    = N                                algebra
+          requires (N − 1)! ∈ ℕ: from 2.6
 
     case
     assume N = 0                                                      (C2)
@@ -131,6 +133,7 @@ theorem choose-next-row
                   = (N + 1)!/(1·N!)                  substitute line 4
                   = N!·(N + 1)/(1·N!)                substitute line 5
                   = N + 1                            algebra
+    requires (N + 1) − N ∈ ℕ₀: mun:range-difference a := 0, n := N + 1, k := N, from 2
 
 theorem choose-two
   note        Row N has no entry at 2 when N is 0 or 1, and N·(N − 1)/2 is 0
@@ -209,7 +212,9 @@ theorem choose-two
                             = N!/(((N − 1) − 1)!·2!)                                  substitute line 2.3.5
                             = N!/(((N − 1) − 1)!·2)                                   substitute line 2.3.9
                             = ((N − 1) − 1)!·(N − 1)·N/(((N − 1) − 1)!·2)             substitute line 2.3.11
-                            = N·(N − 1)/2                                             algebra, from 2.3.12
+                            = N·(N − 1)/2                                             algebra
+                  requires ((N − 1) − 1)! ∈ ℕ: from 2.3.12
+                  requires N − 2 ∈ ℕ₀: mun:range-difference a := 0, n := N, k := 2, from 2.3.3
 
           case
           assume N − 1 = 0                                            (C4)
@@ -283,9 +288,12 @@ theorem choose-complement
     2.8.  C(N, K) = C(N, N − K)
           calculation
             C(N, K) = N!/((N − K)!·K!)                  def:C n := N, k := K, from C1
-                    = N!/(K!·(N − K)!)                  algebra, from 2.6, 2.7
+                    = N!/(K!·(N − K)!)                  algebra
                     = N!/((N − (N − K))!·(N − K)!)      substitute line 2.5
                     = C(N, N − K)                       def:C n := N, k := N − K, from 2.3
+          requires (N − K)! ∈ ℕ: from 2.6
+          requires K! ∈ ℕ: from 2.7
+          requires N − (N − K) ∈ ℕ₀: mun:range-difference a := 0, n := N, k := N − K, from 2.3
 
     case
     assume K ∉ {0, …, N}                                              (C2)

@@ -4,6 +4,117 @@ use super::*;
 
 pub(super) fn cases() -> Vec<Case> {
     vec![
+        // Every partial operation a line writes shows its condition by a
+        // line the line names (`SYNTAX.md`): a quotient its divisor not 0,
+        // a logarithm its argument positive.
+        case(
+            "a step dividing by b − a with nothing saying b − a ≠ 0",
+            vec![edit(
+                "proofs/wiedijk/mean-value.proof",
+                Some("    algebra, from D1, 24\n    requires b − a ≠ 0: weakening, from 1\n".to_string()),
+                "    algebra, from D1, 24\n".to_string(),
+            )],
+            "which asks b − a ≠ 0, and nothing it cites or requires says so",
+        ),
+        case(
+            "a step writing ln(x) with nothing saying x > 0",
+            vec![edit(
+                "tests/stdlib/logarithms.proof",
+                Some("    mun:logarithms-exp-ln, from H2\n".to_string()),
+                "    mun:logarithms-exp-ln\n".to_string(),
+            )],
+            "step 1 writes ln(x), which asks x > 0, and nothing it cites or requires says so",
+        ),
+        // A `proof` step's condition may be shown by a line its own block
+        // proves at its `let`, named by a requires line under the step.
+        case(
+            "a proof step's quotient with no line of its block named",
+            vec![edit(
+                "proofs/hammack/compose-rational-and-line.proof",
+                Some("    requires x² + 1 > 0: from 1.3\n    requires (3x + 2)² + 1 > 0: from 1.9\n".to_string()),
+                String::new(),
+            )],
+            "step 1 writes 3 / (x^2 + 1), which asks x^2 + 1 ≠ 0, and nothing it cites or requires says so",
+        ),
+        case(
+            "a proof step naming a line of its block that does not say the fact",
+            vec![edit(
+                "proofs/hammack/compose-rational-and-line.proof",
+                Some("    requires x² + 1 > 0: from 1.3\n    requires (3x + 2)² + 1 > 0: from 1.9\n".to_string()),
+                "    requires x² + 1 > 0: from 1.2\n    requires (3x + 2)² + 1 > 0: from 1.9\n".to_string(),
+            )],
+            "a requires line of step 1 says x² + 1 > 0, which none of the lines it names says",
+        ),
+        // Read at the block's `let`, a line of the block is named only as
+        // what it says: a method working from it is a step the block would
+        // take.
+        case(
+            "a proof step's requires line working from a line of its block",
+            vec![edit(
+                "proofs/hammack/compose-rational-and-line.proof",
+                Some("    requires x² + 1 > 0: from 1.3\n".to_string()),
+                "    requires x² + 1 > 0: inequalities, from 1.3\n".to_string(),
+            )],
+            "a requires line of step 1 names a line inside the step's own block, and so says only `from` the lines that say it",
+        ),
+        // Only a `proof` step proving a "for all" by its `let` generalises
+        // what its block proves: a contradiction's block rests on its
+        // supposition.
+        case(
+            "a contradiction step naming a line of its own block",
+            vec![edit(
+                "proofs/wiedijk/lhopital.proof",
+                Some("          contradiction\n          suppose u ∈ (v, u)".to_string()),
+                "          contradiction\n          requires u < u: from 4.3.1\n          suppose u ∈ (v, u)".to_string(),
+            )],
+            "a requires line of step 4.3 names a line inside the step's own block, which only a `proof` step proving a \"for all\" by its `let` may do",
+        ),
+        // What the block proves at its `let` is what its own steps say; a
+        // line inside one of their blocks holds only in that block's case.
+        case(
+            "a requires line naming a line of a block inside the step's own block",
+            vec![edit(
+                "proofs/wiedijk/cubic.proof",
+                Some("    proof\n    let r ∈ {1, (−1 + i·√3)/2, (−1 − i·√3)/2}                         (K)\n".to_string()),
+                "    proof\n    requires r·T ≠ 0: from 12.2.4\n    let r ∈ {1, (−1 + i·√3)/2, (−1 − i·√3)/2}                         (K)\n".to_string(),
+            )],
+            "a requires line of step 12 cites line 12.2.4, which is inside the block of step 12.2, not one of the block's own steps",
+        ),
+        // A sum's index ranges over the sum's range, and a line said of
+        // every member of that range is said at it; with the line gone,
+        // nothing says the term's divisor is not 0.
+        case(
+            "a sum's term divided with no line saying its divisor at every index",
+            vec![edit(
+                "tests/stdlib/polynomials.proof",
+                Some("    def:B\n    requires for all k ∈ {0, …, n − 1}, (n − k) + 1 > 0: from 1\n".to_string()),
+                "    def:B\n".to_string(),
+            )],
+            "step 2 writes B(k, x) / (n − k + 1), which asks n − k + 1 ≠ 0, and nothing it cites or requires says so",
+        ),
+        // A "there is r ∈ S" is read at its letter by a line said of every
+        // member of S, here a listed set; without it, r·T is no divisor any
+        // line speaks of.
+        case(
+            "a divisor at the letter of a listed set with no line said of its members",
+            vec![edit(
+                "proofs/wiedijk/cubic.proof",
+                Some("                  exhibit, from 13.3.1, 13.3.2\n                  requires a ≠ 0: from H6\n                  requires for all r ∈ {1, (−1 + i·√3)/2, (−1 − i·√3)/2}, r·T ≠ 0: from 12\n".to_string()),
+                "                  exhibit, from 13.3.1, 13.3.2\n                  requires a ≠ 0: from H6\n".to_string(),
+            )],
+            "step 13.3.3 writes M / (r · T), which asks r · T ≠ 0, and nothing it cites or requires says so",
+        ),
+        // A real power asks its base positive, or at least 0 where the
+        // exponent is positive.
+        case(
+            "a real power whose base nothing says is at least 0",
+            vec![edit(
+                "tests/notations/powers.proof",
+                Some("    mun:half-power\n    requires x ≥ 0: from H2\n".to_string()),
+                "    mun:half-power\n".to_string(),
+            )],
+            "step 1 writes x^(1 / 2), which asks x > 0 or (x ≥ 0 and 1 / 2 > 0), and nothing it cites or requires says so",
+        ),
         // A letter of a range not starting at 1 or 0 is said once to be an
         // integer, and its being no zero is not: a divisor's `≠ 0` is written
         // where the page does not say once it is a positive integer.
@@ -11,10 +122,10 @@ pub(super) fn cases() -> Vec<Case> {
             "leave out a divisor's ≠ 0 built from a letter said once",
             vec![edit(
                 "proofs/wiedijk/harmonic.proof",
-                Some("          requires k ≠ 0: weakening, from 10.2\n".to_string()),
+                Some("          requires k ≠ 0: weakening, from 9.2\n".to_string()),
                 String::new(),
             )],
-            "1/k ∈ ℝ is not built from what step 10.3 cites: nothing says k ≠ 0, which it needs to divide by it",
+            "1/k ∈ ℝ is not built from what step 9.3 cites: nothing says k ≠ 0, which it needs to divide by it",
         ),
         // A membership step builds a typed value from the type it cites,
         // never one merely in scope: H1 types d, and with 16.22 left out the
@@ -40,17 +151,16 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "nothing says L(p) ∈ ℝ, which this step needs",
         ),
-        // A requires line by a manipulation takes an atom's membership from
-        // a requires line above it; with none it is told so, and with one
-        // below it is told to move that one above.
+        // A weakening row takes an atom's membership from its step's
+        // requires lines; with none it is told so.
         case(
-            "leave out the membership a requires-line weakening needs",
+            "leave out the membership a weakening row needs",
             vec![edit(
                 "tests/elaborator/a-requires-weakening-with-its-membership.proof",
-                Some("    requires √(x + 1) ∈ ℝ: from 2\n    requires √x ∈ ℝ: from 3\n    requires √(x + 1) + √x ≠ 0: weakening, from 8\n".to_string()),
-                "    requires √(x + 1) + √x ≠ 0: weakening, from 8\n".to_string(),
+                Some("    requires √(x + 1) ∈ ℝ: from 1, 2\n    requires √x ∈ ℝ: from H2, 3\n".to_string()),
+                String::new(),
             )],
-            "nothing says √(x + 1) ∈ ℝ, which this step needs; a requires line by weakening takes a membership from a requires line above it",
+            "nothing says √(x + 1) ∈ ℝ, which this step needs",
         ),
         // A distance between two points is real, said once where the points
         // are introduced (`READERS.md`), so a line writing it does nothing.
@@ -69,10 +179,10 @@ pub(super) fn cases() -> Vec<Case> {
             "membership said of every integer where a divisor may be zero",
             vec![edit(
                 "proofs/wiedijk/triangular-reciprocals.proof",
-                Some("requires for all k ∈ ℕ, 1/T(k) ∈ ℝ: from 2".to_string()),
+                Some("requires for all k ∈ ℕ, 1/T(k) ∈ ℝ: from 3".to_string()),
                 "requires for all k ∈ ℤ, 1/T(k) ∈ ℝ: membership, from D1".to_string(),
             )],
-            "the requires line for all k ∈ ℤ, 1/T(k) ∈ ℝ of step 8 cites D1 at k, so it needs k ∈ ℕ, and nothing it cites or the requires lines above it say it",
+            "the requires line for all k ∈ ℤ, 1/T(k) ∈ ℝ of step 6 cites D1 at k, so it needs k ∈ ℕ, and nothing it cites or the requires lines above it say it",
         ),
         // A membership line says what the table in `rules` says it does and
         // nothing more: k ∈ ℤ gives no k ≠ 0, and n ∈ ℝ gives no n ∈ ℤ, since
@@ -89,14 +199,14 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("    let k ∈ ℕ                                                         (K1)".to_string()),
                 "    let k ∈ ℤ                                                         (K1)".to_string(),
             )],
-            "step 1.1 cites D1 at k, so it needs k ∈ ℕ, and nothing it cites or requires says it",
+            "step 2.1 cites D1 at k, so it needs k ∈ ℕ, and nothing it cites or requires says it",
         ),
         case(
             "a membership read into a smaller number system",
             vec![edit(
                 "proofs/wiedijk/triangular-reciprocals.proof",
-                Some("    let n ∈ ℕ                                                         (K5)\n\n    5.1.  Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1)\n          calculation\n            Σ(k = 1 to n) 1/T(k) = Σ(k = 1 to n) (2/k − 2/(k + 1))    mun:sum-termwise a := 1, b := n, from 1, 2, 4\n                                 = 2 − 2/(n + 1)                      thm:sum-telescopes a := 1, b := n, from 3\n          requires n + 1 ≥ 1: inequalities, from K5\n".to_string()),
-                "    let n ∈ ℝ                                                         (K5)\n\n    5.1.  Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1)\n          calculation\n            Σ(k = 1 to n) 1/T(k) = Σ(k = 1 to n) (2/k − 2/(k + 1))    mun:sum-termwise a := 1, b := n, from 1, 2, 4\n                                 = 2 − 2/(n + 1)                      thm:sum-telescopes a := 1, b := n, from 3\n".to_string(),
+                Some("    let n ∈ ℕ                                                         (K5)\n\n    6.1.  Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1)\n          calculation\n            Σ(k = 1 to n) 1/T(k) = Σ(k = 1 to n) (2/k − 2/(k + 1))    mun:sum-termwise a := 1, b := n, from 2, 3, 5\n                                 = 2 − 2/(n + 1)                      thm:sum-telescopes a := 1, b := n, from 4\n          requires n + 1 ≥ 1: inequalities, from K5\n".to_string()),
+                "    let n ∈ ℝ                                                         (K5)\n\n    6.1.  Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1)\n          calculation\n            Σ(k = 1 to n) 1/T(k) = Σ(k = 1 to n) (2/k − 2/(k + 1))    mun:sum-termwise a := 1, b := n, from 2, 3, 5\n                                 = 2 − 2/(n + 1)                      thm:sum-telescopes a := 1, b := n, from 4\n".to_string(),
             )],
             "the statement says n ranges over ℕ, and this line puts it in ℝ",
         ),
@@ -333,9 +443,9 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "repeat a fact a line above already says",
             vec![
-                edit("proofs/wiedijk/binomial.proof", Some("          requires m − k ∈ ℕ₀: mun:range-difference a := 0, n := m, from J\n\n    8.4.".to_string()), "          requires m − k ∈ ℕ₀: mun:range-difference a := 0, n := m, from J\n          requires m − k ∈ ℝ: membership\n\n    8.4.".to_string()),
+                edit("proofs/wiedijk/binomial.proof", Some("          requires (m − k) + 1 = (m + 1) − k: from 9.2\n\n    9.4.".to_string()), "          requires (m − k) + 1 = (m + 1) − k: from 9.2\n          requires m − k ∈ ℝ: membership\n\n    9.4.".to_string()),
             ],
-            "the requires line of step 8.3 says m − k ∈ ℝ, which the page says once, where k and m are introduced",
+            "the requires line of step 9.3 says m − k ∈ ℝ, which the page says once, where k and m are introduced",
         ),
         case(
             "let a declared letter be in another set",
@@ -430,7 +540,7 @@ pub(super) fn cases() -> Vec<Case> {
             "an order whose atoms no line says are real",
             vec![edit(
                 "tests/elaborator/an-atom-not-said-real.proof",
-                Some("    requires √A ∈ ℝ: from 1\n    requires √B ∈ ℝ: from 2\n".to_string()),
+                Some("    requires √A ∈ ℝ: from H3, 1\n    requires √B ∈ ℝ: from H4, 2\n".to_string()),
                 String::new(),
             )],
             "nothing says √B ∈ ℝ, which this step needs",
@@ -505,28 +615,28 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "from 2 does not reach s(x) ∈ ℕ₀",
         ),
-        // A sum's terms are said real at every point by step 2, of k ∈ ℕ, and
-        // from 0 the first of them divides by T(0), which step 2 does not
+        // A sum's terms are said real at every point by step 3, of k ∈ ℕ, and
+        // from 0 the first of them divides by T(0), which step 3 does not
         // speak of.
         case(
             "membership of a sum whose first term divides by zero",
             vec![edit(
                 "proofs/wiedijk/triangular-reciprocals.proof",
-                Some("                  requires Σ(k = 1 to n) 1/T(k) ∈ ℝ: mun:sum-real a := 1, b := n, from 2\n\n    6.3.".to_string()),
-                "                  requires Σ(k = 0 to n) 1/T(k) ∈ ℝ: mun:sum-real a := 0, b := n, from 2\n\n    6.3.".to_string(),
+                Some("                  requires for all k ∈ ℕ, 1/T(k) ∈ ℝ: from 3\n\n    7.3.".to_string()),
+                "                  requires Σ(k = 0 to n) 1/T(k) ∈ ℝ: mun:sum-real a := 0, b := n, from 3\n\n    7.3.".to_string(),
             )],
-            "the requires line of step 6.2.10 cites 2, and mun:sum-real asks for nothing it says",
+            "the requires line Σ(k = 0 to n) 1/T(k) ∈ ℝ of step 7.2.10 cites mun:sum-real, which asks that every term 1 / T(k) is in ℝ",
         ),
         // A requires line citing a sum's item is read as a step citing it,
-        // on a step citing no item itself: step 2.8 is a calculation, and
-        // its line saying the sum of (−1)^j/(2j + 1) is real asks that term
-        // at every point, which line 1 says.
+        // on a step citing no item itself: step 2.8 is a calculation, and a
+        // line saying the sum of (−1)^j/(2j + 1) is real asks that term at
+        // every point, which only line 1 says.
         case(
             "a requires line on a method step citing a sum's item whose terms nothing says",
             vec![edit(
                 "proofs/wiedijk/leibniz.proof",
-                Some("          requires Σ(j = 0 to n) (−1)^j/(2j + 1) ∈ ℝ: mun:sum-real a := 0, b := n, from 1\n".to_string()),
-                "          requires Σ(j = 0 to n) (−1)^j/(2j + 1) ∈ ℝ: mun:sum-real a := 0, b := n\n".to_string(),
+                Some("          requires for all j ∈ ℕ₀, (−1)^j/(2j + 1) ∈ ℝ: from 1\n          requires 2(n + 1) + 1".to_string()),
+                "          requires Σ(j = 0 to n) (−1)^j/(2j + 1) ∈ ℝ: mun:sum-real a := 0, b := n\n          requires 2(n + 1) + 1".to_string(),
             )],
             "of step 2.8 cites mun:sum-real, which asks that every term",
         ),
@@ -548,8 +658,8 @@ pub(super) fn cases() -> Vec<Case> {
             "a requires line citing a sum's item of a defined function it does not type",
             vec![edit(
                 "proofs/wiedijk/binomial.proof",
-                Some("(line 16) into line 14\n    requires Σ(k = 0 to m) t(k) ∈ ℝ: from 7\n".to_string()),
-                "(line 16) into line 14\n    requires Σ(k = 0 to m) t(k) ∈ ℝ: mun:sum-real a := 0, b := m\n".to_string(),
+                Some("(line 16) into line 15\n    requires Σ(k = 0 to m) t(k) ∈ ℝ: from 7\n".to_string()),
+                "(line 16) into line 15\n    requires Σ(k = 0 to m) t(k) ∈ ℝ: mun:sum-real a := 0, b := m\n".to_string(),
             )],
             "the requires line of step 17 cites mun:sum-real, which asks for t : {0, …, m} → ℝ, and nothing it cites says it",
         ),
@@ -615,8 +725,8 @@ pub(super) fn cases() -> Vec<Case> {
             "leave out the requires line an antisymmetry step's atom needs",
             vec![edit(
                 "proofs/setmm/square-root-positive.proof",
-                Some("          antisymmetry, from 2.1, 2.2\n          requires √a ∈ ℝ: from 1\n".to_string()),
-                "          antisymmetry, from 2.1, 2.2\n".to_string(),
+                Some("          antisymmetry, from 2.1, 2.2\n          requires 0 < a: from H2\n          requires √a ∈ ℝ: from H2, 1\n".to_string()),
+                "          antisymmetry, from 2.1, 2.2\n          requires 0 < a: from H2\n".to_string(),
             )],
             "nothing says √a ∈ ℝ, which this step needs; antisymmetry takes a membership from a requires line",
         ),

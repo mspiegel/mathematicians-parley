@@ -11,6 +11,7 @@ use super::term::{
 };
 use crate::lean::expr::{bracketed, things_name, APP, GENERAL, MAX};
 use crate::lean::names;
+use crate::lean::templates::Num;
 
 impl LeanType {
     /// How Lean writes the type.
@@ -128,9 +129,17 @@ impl Term {
             // `(Filter.limUnder … : ℂ)` at ℂ, a limit of the terms cast. Its
             // own type said first, `((Filter.limUnder … : ℝ) : ℂ)`, casts the
             // real limit.
+            // An operation of integers, `a ^ n % p`, is elaborated so too, at
+            // the type it is cast to; said as an integer first, `((a ^ n % p
+            // : ℤ) : ℝ)`, it casts the integer.
             TermKind::Cast { inner, to } => match (&inner.kind, &inner.ty) {
                 (TermKind::App { args, .. }, Some(from @ LeanType::Num(_)))
                     if from != to && args.iter().any(Arg::is_fun) =>
+                {
+                    format!("(({} : {}) : {})", inner.text(), from.text(), to.text())
+                }
+                (kind, Some(from @ LeanType::Num(Num::Int)))
+                    if from != to && integer_operation(kind) =>
                 {
                     format!("(({} : {}) : {})", inner.text(), from.text(), to.text())
                 }
@@ -281,6 +290,15 @@ impl Term {
 
 /// An argument as it stands after what is applied: by place, bracketed as
 /// an argument, or by name.
+/// Whether a term is an operation, `a ^ n % p`, bracketed or not.
+fn integer_operation(kind: &TermKind) -> bool {
+    match kind {
+        TermKind::Infix { .. } => true,
+        TermKind::Paren(inner) => integer_operation(&inner.kind),
+        _ => false,
+    }
+}
+
 fn arg_text(arg: &Arg) -> String {
     match arg {
         Arg::Explicit(t) => t.at(MAX),

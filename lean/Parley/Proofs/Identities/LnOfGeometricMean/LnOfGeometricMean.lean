@@ -47,17 +47,23 @@ theorem ln_of_geometric_mean (x : ℝ) (y : ℝ) (hH3 : x > 0) (hH4 : y > 0) :
     have row1 : Real.sqrt (x * y) * Real.sqrt (x * y) > 0 := Eq.subst (motive := (fun t : ℝ => t > 0)) c1 s1
     exact row1
   -- 4. mun:factor-positive a := √(x·y), b := √(x·y), from 2, 3
+  have r30_1 : x * y > 0 := by exact s1
   have s4 : Real.sqrt (x * y) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_factor_positive (a := Real.sqrt (x * y)) (b := Real.sqrt (x * y)) s2a s3)
   -- 5. restate 2
   have s5 : Real.sqrt (x * y) ^ 2 = x * y := by exact s2b
   -- 6. calculation
+  have r37_1 : x * y > 0 := by exact s1
+  have r37_2 : Real.sqrt (x * y) > 0 := by exact s4
   have s6 : 2 * Real.log (Real.sqrt (x * y)) = Real.log x + Real.log y := by
     calc 2 * Real.log (Real.sqrt (x * y)) = Real.log (Real.sqrt (x * y) ^ 2) := by
-          have hI : Real.log (Real.sqrt (x * y) ^ 2) = 2 * Real.log (Real.sqrt (x * y)) := by (have h := ((Parley.Items.Stdlib.Logarithms.mun_ln_power (x := Real.sqrt (x * y)) (n := (2 : ℤ)) s4)); push_cast at h ⊢; exact h)
+          have hI : Real.log (Real.sqrt (x * y) ^ 2) = 2 * Real.log (Real.sqrt (x * y)) := by (have h := ((Parley.Items.Stdlib.Logarithms.mun_ln_power (x := Real.sqrt (x * y)) (n := (2 : ℤ)) r37_2)); push_cast at h ⊢; exact h)
           exact hI.symm
       _ = Real.log (x * y) := congrArg (fun t : ℝ => Real.log t) s5
       _ = Real.log x + Real.log y := by exact (Parley.Items.Stdlib.Logarithms.mun_ln_product (x := x) (y := y) hH3 hH4)
   -- 7. algebra, from 6
+  have r45_1 : x > 0 := by exact hH3
+  have r45_2 : y > 0 := by exact hH4
+  have r45_3 : Real.sqrt (x * y) > 0 := by exact s4
   linear_combination ((1) / (((2 : ℝ)))) * s6
 
 end Parley.Proofs.Identities.LnOfGeometricMean.LnOfGeometricMean

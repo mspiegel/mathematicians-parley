@@ -90,6 +90,8 @@ theorem choose_two (N : ℤ) (hH1 : 0 ≤ N) :
       -- 2.3.12. mun:factorial-nat n := (N − 1) − 1, from 2.3.1
       have s2_3_12 : 0 < (LeanBridges.Counting.factorial (N - 1 - 1) : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_factorial_nat (n := N - 1 - 1) s2_3_1)
       -- 2.3.13. calculation
+      have r209_1 : 0 < (LeanBridges.Counting.factorial (N - 1 - 1) : ℤ) := by exact s2_3_12
+      have r209_2 : 0 ≤ N - 2 := by exact (Parley.Items.Stdlib.Sums.mun_range_difference (a := (0 : ℤ)) (n := N) (k := (2 : ℤ)) s2_3_3)
       calc (LeanBridges.Counting.choose N (2 : ℤ) : ℚ) = (LeanBridges.Counting.factorial N : ℚ) / ((LeanBridges.Counting.factorial (N - 2) : ℚ) * (LeanBridges.Counting.factorial (2 : ℤ) : ℚ)) := by exact (Parley.Items.Stdlib.Counting.def_C_2 (n := N) hH1 (k := (2 : ℤ))) s2_3_3
         _ = (LeanBridges.Counting.factorial N : ℚ) / ((LeanBridges.Counting.factorial (N - 1 - 1) : ℚ) * (LeanBridges.Counting.factorial (2 : ℤ) : ℚ)) := by
             have e_w : (LeanBridges.Counting.factorial (N - 2) : ℚ) = (LeanBridges.Counting.factorial (N - 1 - 1) : ℚ) := by have h := congrArg (fun x : ℤ => (x : ℚ)) s2_3_5; push_cast at h ⊢; linear_combination h
@@ -100,7 +102,7 @@ theorem choose_two (N : ℤ) (hH1 : 0 ≤ N) :
         _ = (LeanBridges.Counting.factorial (N - 1 - 1) : ℚ) * ((N : ℚ) - 1) * (N : ℚ) / ((LeanBridges.Counting.factorial (N - 1 - 1) : ℚ) * 2) := by
             have e_w : (LeanBridges.Counting.factorial N : ℚ) = (LeanBridges.Counting.factorial (N - 1 - 1) : ℚ) * ((N : ℚ) - 1) * (N : ℚ) := by have h := congrArg (fun x : ℤ => (x : ℚ)) s2_3_11; push_cast at h ⊢; linear_combination h
             exact congrArg (fun t : ℚ => t / ((LeanBridges.Counting.factorial (N - 1 - 1) : ℚ) * 2)) e_w
-        _ = (N : ℚ) * ((N : ℚ) - 1) / 2 := by have hz1 : (LeanBridges.Counting.factorial (N - 1 - 1) : ℚ) ≠ 0 := (by exact_mod_cast s2_3_12.ne'); field
+        _ = (N : ℚ) * ((N : ℚ) - 1) / 2 := by have hz1 : (LeanBridges.Counting.factorial (N - 1 - 1) : ℚ) ≠ 0 := (by exact_mod_cast r209_1.ne'); field
     · skip
       -- 2.3.14. arithmetic
       have s2_3_14 : (1 : ℤ) < 2 := by norm_num

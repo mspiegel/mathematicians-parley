@@ -374,7 +374,7 @@ notation real-power
   assoc       right
   instead     of power, where the exponent is not whole
   reads       to the power
-  condition   _1 > 0
+  condition   _1 > 0 or (_1 ≥ 0 and _2 > 0)
   metamath-syntax ccxp, the principal power, exp(y · log x) for x ≠ 0
   metamath-builds _1 _2 ccxp co
   lean-builds ℝ, ℝ → ℝ: _1 ^ _2 | ℂ, ℂ → ℂ: _1 ^ _2

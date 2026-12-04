@@ -26,23 +26,34 @@ theorem sqrt-difference-reciprocal
       (√x)² = x                3
             < x + 1            4
             = (√(x + 1))²      2
+    requires x + 1 ≥ 0: from 1
+    requires x ≥ 0: from H2
 
 6.  √x < √(x + 1)
     mun:square-less x := √x, y := √(x + 1), from 2, 3, 5
+    requires x + 1 ≥ 0: from 1
+    requires x ≥ 0: from H2
 
 7.  √(x + 1) > 0
     transitivity, from 3, 6
-    requires √(x + 1) ∈ ℝ: from 2
+    requires x + 1 ≥ 0: from 1
+    requires √(x + 1) ∈ ℝ: from 1, 2
 
 8.  √(x + 1) + √x > 0
     inequalities, from 2, 3, 7
+    requires x + 1 ≥ 0: from 1
+    requires x ≥ 0: from H2
 
 9.  √(x + 1) + √x ≠ 0
     inequalities
       √(x + 1) + √x > 0       8
       √(x + 1) + √x ≠ 0       weakening
-    requires √(x + 1) ∈ ℝ: from 2
-    requires √x ∈ ℝ: from 3
+    requires x + 1 ≥ 0: from 1
+    requires x ≥ 0: from H2
+    requires √(x + 1) ∈ ℝ: from 1, 2
+    requires √x ∈ ℝ: from H2, 3
 
 10. √(x + 1) − √x = 1/(√(x + 1) + √x)
     algebra, from 2, 3, 9
+    requires x + 1 ≥ 0: from 1
+    requires x ≥ 0: from H2

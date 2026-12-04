@@ -8,7 +8,6 @@ import definition         stdlib/numbers/max
 import mundane theorem    stdlib/numbers/max-real
 import mundane theorem    stdlib/numbers/le-max
 import mundane theorem    stdlib/numbers/multiply-le
-import mundane theorem    stdlib/numbers/quotient-real
 import mundane theorem    stdlib/numbers/reciprocal-order-strict
 import mundane theorem    stdlib/numbers/reciprocal-positive
 import mundane theorem    stdlib/numbers/square-positive
@@ -49,115 +48,118 @@ suppose there is L ∈ ℝ with f tends to L at 1                         (S)
 6.  1/p > 0
     mun:reciprocal-positive x := p, from 4
 
-7.  1/p ∈ ℝ
-    mun:quotient-real x := 1, y := p, from 5
+7.  max(1/p, L + 1) ∈ ℝ
+    mun:max-real x := 1/p, y := L + 1
+    requires p > 0: from 4
 
-8.  max(1/p, L + 1) ∈ ℝ
-    mun:max-real x := 1/p, y := L + 1, from 7
+8.  N ∈ ℕ. N > max(1/p, L + 1).
+    obtain N: thm:archimedean-natural x := max(1/p, L + 1), from 7
+    requires p > 0: from 4
 
-9.  N ∈ ℕ. N > max(1/p, L + 1).
-    obtain N: thm:archimedean-natural x := max(1/p, L + 1), from 8
+9.  1/p ≤ max(1/p, L + 1)
+    mun:le-max x := 1/p, y := L + 1
+    requires p > 0: from 4
 
-10. 1/p ≤ max(1/p, L + 1)
-    mun:le-max x := 1/p, y := L + 1, from 7
+10. L + 1 ≤ max(1/p, L + 1)
+    mun:le-max x := 1/p, y := L + 1
+    requires p > 0: from 4
 
-11. L + 1 ≤ max(1/p, L + 1)
-    mun:le-max x := 1/p, y := L + 1, from 7
-
-12. 1/p < N
-    transitivity, from 10, 9
+11. 1/p < N
+    transitivity, from 9, 8
     requires p ≠ 0: from 5
-    requires max(1/p, L + 1) ∈ ℝ: from 8
+    requires max(1/p, L + 1) ∈ ℝ: from 5, 7
 
-13. L + 1 < N
-    transitivity, from 11, 9
-    requires max(1/p, L + 1) ∈ ℝ: from 8
+12. L + 1 < N
+    transitivity, from 10, 8
+    requires max(1/p, L + 1) ∈ ℝ: from 4, 7
 
-14. N > 0
-    inequalities, from 9
+13. N > 0
+    inequalities, from 8
 
-15. 1/N > 0
-    mun:reciprocal-positive x := N, from 14
+14. 1/N > 0
+    mun:reciprocal-positive x := N, from 13
 
-16. 1 + 1/N ≠ 1
+15. 1 + 1/N ≠ 1
     inequalities
-      1/N > 0          15
+      1/N > 0          14
       1 + 1/N > 1      adding 1
       1 + 1/N ≠ 1      weakening
 
-17. 1 + 1/N ∈ ℝ ∖ {1}
-    mun:remove-member u := 1 + 1/N, from 16
+16. 1 + 1/N ∈ ℝ ∖ {1}
+    mun:remove-member u := 1 + 1/N, from 15
 
-18. 1/N < 1/(1/p)
-    mun:reciprocal-order-strict x := 1/p, y := N, from 6, 7, 12, 14
+17. 1/N < 1/(1/p)
+    mun:reciprocal-order-strict x := 1/p, y := N, from 6, 11, 13
+    requires p > 0: from 4
 
-19. 1/N < p
+18. 1/N < p
     substitute
-      1/N < 1/(1/p)      18
+      1/N < 1/(1/p)      17
       1/N < p            algebra
     requires p ≠ 0: from 5
 
-20. 1 + 1/N − 1 = 1/N
+19. 1 + 1/N − 1 = 1/N
     algebra
 
-21. |1 + 1/N − 1| < p
+20. |1 + 1/N − 1| < p
     calculation
-      |1 + 1/N − 1| = |1/N|      substitute line 20
+      |1 + 1/N − 1| = |1/N|      substitute line 19
                     = 1/N        def:abs x := 1/N
-                    < p          19
-    requires 1/N ≥ 0: weakening, from 15
+                    < p          18
+    requires 1/N ≥ 0: weakening, from 14
 
-22. 1 + 1/N ≠ 1 and |1 + 1/N − 1| < p
-    join 16, 21
+21. 1 + 1/N ≠ 1 and |1 + 1/N − 1| < p
+    join 15, 20
 
-23. |f(1 + 1/N) − L| < 1
-    instantiate x := 1 + 1/N in line 4, from 17, 22
+22. |f(1 + 1/N) − L| < 1
+    instantiate x := 1 + 1/N in line 4, from 16, 21
 
-24. 1/N ≠ 0
+23. 1/N ≠ 0
     inequalities
-      1/N > 0        15
+      1/N > 0        14
       1/N ≠ 0        weakening
 
-25. (1/N)² > 0
-    mun:square-positive x := 1/N, from 24
+24. (1/N)² > 0
+    mun:square-positive x := 1/N, from 23
 
-26. (1 + 1/N)² − 2(1 + 1/N) + 1 > 0
+25. (1 + 1/N)² − 2(1 + 1/N) + 1 > 0
     substitute
-      (1/N)² > 0                           25
+      (1/N)² > 0                           24
       (1 + 1/N)² − 2(1 + 1/N) + 1 > 0      algebra
 
-27. (1 + 1/N)² − 2(1 + 1/N) + 1 ≠ 0
+26. (1 + 1/N)² − 2(1 + 1/N) + 1 ≠ 0
     inequalities
-      (1 + 1/N)² − 2(1 + 1/N) + 1 > 0        26
+      (1 + 1/N)² − 2(1 + 1/N) + 1 > 0        25
       (1 + 1/N)² − 2(1 + 1/N) + 1 ≠ 0        weakening
 
-28. f(1 + 1/N) = N²
+27. f(1 + 1/N) = N²
     calculation
-      f(1 + 1/N) = 1/((1 + 1/N)² − 2(1 + 1/N) + 1)    instantiate x := 1 + 1/N in H2, from 17
-                 = N²                                  algebra, from 27
+      f(1 + 1/N) = 1/((1 + 1/N)² − 2(1 + 1/N) + 1)    instantiate x := 1 + 1/N in H2, from 16
+                 = N²                                  algebra
+    requires (1 + 1/N)² − 2(1 + 1/N) + 1 ≠ 0: from 26
 
-29. L − 1 < f(1 + 1/N) and f(1 + 1/N) < L + 1
-    mun:abs-difference-lt x := f(1 + 1/N), c := L, δ := 1, from 23
-    requires f(1 + 1/N) ∈ ℝ: mun:function-value, from H1, 17
+28. L − 1 < f(1 + 1/N) and f(1 + 1/N) < L + 1
+    mun:abs-difference-lt x := f(1 + 1/N), c := L, δ := 1, from 22
+    requires f(1 + 1/N) ∈ ℝ: mun:function-value, from H1, 16
 
-30. N² < L + 1
-    substitute f(1 + 1/N) = N² (line 28) into line 29
+29. N² < L + 1
+    substitute f(1 + 1/N) = N² (line 27) into line 28
 
-31. N·1 ≤ N·N
-    mun:multiply-le x := 1, y := N, c := N, from 9
+30. N·1 ≤ N·N
+    mun:multiply-le x := 1, y := N, c := N, from 8
 
-32. N ≤ N²
+31. N ≤ N²
     inequalities
-      N·1 ≤ N·N      31
+      N·1 ≤ N·N      30
       N ≤ N²         algebra
 
-33. L + 1 < N²
-    transitivity, from 13, 32
+32. L + 1 < N²
+    transitivity, from 12, 31
 
-34. L + 1 ≤ N²
+33. L + 1 ≤ N²
     inequalities
-      L + 1 < N²     33
+      L + 1 < N²     32
       L + 1 ≤ N²     weakening
 
-35. not N² < L + 1
-    inequalities, from 34, contradicting 30
+34. not N² < L + 1
+    inequalities, from 33, contradicting 29

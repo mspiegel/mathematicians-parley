@@ -43,18 +43,19 @@ theorem remainder_of_small (A : ℝ) (B : ℝ) (hH3 : B > 0) (hH4 : 0 ≤ A) (hH
   -- 1. mun:quotient-nonneg x := A, y := B, from H3, H4
   have s1 : 0 ≤ A / B := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_nonneg (x := A) (y := B) hH4 hH3)
   -- 2. algebra
-  have r51_1 : B ≠ 0 := ne_of_gt (by linarith only [hH3])
-  have s2 : B * (A / B) = A := by have hz1 : B ≠ 0 := r51_1; field
+  have r52_1 : B ≠ 0 := ne_of_gt (by linarith only [hH3])
+  have s2 : B * (A / B) = A := by have hz1 : B ≠ 0 := r52_1; field
   -- 3. transitivity, from 2, H5
-  have r55_1 : B ≠ 0 := ne_of_gt (by linarith only [hH3])
+  have r56_1 : B ≠ 0 := ne_of_gt (by linarith only [hH3])
   have s3 : B * (A / B) < B := by exact Eq.trans_lt s2 hH5
   -- 4. mun:less-scaled x := A/B, y := 1, c := B, from H3, 3
   have s4 : A / B < 1 := ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := A / B) (y := (1 : ℝ)) (c := B) hH3)).mpr (by simpa only [mul_one] using s3)
   -- 5. mun:floor-between x := A/B, k := 0, from 1, 4
-  have r62_1 : B ≠ 0 := ne_of_gt (by linarith only [hH3])
+  have r63_1 : B ≠ 0 := ne_of_gt (by linarith only [hH3])
   have s5 : ⌊A / B⌋ = 0 := ((Parley.Items.Stdlib.Numbers.mun_floor_between (x := A / B) (k := (0 : ℤ)))).mpr ⟨by simpa only [Int.cast_zero] using s1, by simpa only [zero_add, Int.cast_zero] using s4⟩
   -- 6. calculation
-  calc LeanBridges.Divisibility.mod A B = A - B * (⌊A / B⌋ : ℝ) := by exact (Parley.Items.Stdlib.Divisibility.mun_mod_value (a := A) (b := B) hH3)
+  have r67_1 : B > 0 := by exact hH3
+  calc LeanBridges.Divisibility.mod A B = A - B * (⌊A / B⌋ : ℝ) := by exact (Parley.Items.Stdlib.Divisibility.mun_mod_value (a := A) (b := B) r67_1)
     _ = A - B * 0 := by
         have e_w : (⌊A / B⌋ : ℝ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℝ)) s5; push_cast at h ⊢; linear_combination h
         exact congrArg (fun t : ℝ => A - B * t) e_w

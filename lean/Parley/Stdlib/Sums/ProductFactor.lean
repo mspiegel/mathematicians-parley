@@ -28,7 +28,6 @@ public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.SetNotationForOrder
 public import Parley.Items.Stdlib.Counting
-public import Parley.Items.Stdlib.Numbers
 public import Parley.Items.Stdlib.Sets
 public import Parley.Items.Stdlib.Sums
 
@@ -51,6 +50,7 @@ theorem product_factor (X : Set ℤ) (hH1 : X ⊆ (Set.univ : Set ℤ)) (hH2 : X
     have hI : (∏ᶠ a ∈ X, (a * c : ℤ)) = (∏ᶠ a ∈ X, (a : ℤ)) * (∏ᶠ a ∈ X, (c : ℤ)) := by exact ((Parley.Items.Stdlib.Sums.mun_product_of_products (t := (fun x : ℤ => x)) (u := (fun x : ℤ => c)) (X := X) hH2))
     exact hI
   -- 3. substitute
+  have r167_1 : 0 ≤ (X.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := X) hH2)
   have s3 : (∏ᶠ x ∈ X, (x * c : ℤ)) = (∏ᶠ x ∈ X, (x : ℤ)) * c ^ X.ncard := by
     have c1 : (∏ᶠ x ∈ X, (c : ℤ)) = c ^ X.ncard := by exact (Parley.Items.Stdlib.Sums.mun_product_constant (X := X) hH2 (c := c))
     have row1 : (∏ᶠ x ∈ X, (x * c : ℤ)) = (∏ᶠ x ∈ X, (x : ℤ)) * c ^ X.ncard := Eq.subst (motive := (fun t : ℤ => (∏ᶠ x ∈ X, (x * c : ℤ)) = (∏ᶠ x ∈ X, (x : ℤ)) * t)) c1 s2
@@ -59,6 +59,7 @@ theorem product_factor (X : Set ℤ) (hH1 : X ⊆ (Set.univ : Set ℤ)) (hH2 : X
   -- 5. mun:card-nat0, from H2
   have s5 : 0 ≤ (X.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := X) hH2)
   -- 6. algebra, from 3
+  have r179_1 : 0 ≤ (X.ncard : ℤ) := by exact s5
   linear_combination s3
 
 end Parley.Stdlib.Sums.ProductFactor

@@ -3362,10 +3362,11 @@ pub fn conclusion_domains(
 }
 
 /// A requires line whose reason is a method or an item, read as the step it
-/// would be (`requires_as_step`), with the requires lines above it as its
-/// own, since it rests on them (`ELABORATION.md`, R2); None for a reason
-/// that is only `from`, which is read from the lines it names, and for one
-/// the skeleton reader could not cut, which `check_reason` reports.
+/// would be (`requires_as_step`), with the requires lines it rests on as
+/// its own (`Step::requires_under`): none for a requires line, the let's
+/// for a let's reason; None for a reason that is only `from`, which is read
+/// from the lines it names, and for one the skeleton reader could not cut,
+/// which `check_reason` reports.
 pub(super) fn requires_read_as_step(step: &Step, req: &Requires) -> Option<Step> {
     let Ok(by) = &req.by else {
         return None;
@@ -3374,7 +3375,7 @@ pub(super) fn requires_read_as_step(step: &Step, req: &Requires) -> Option<Step>
         return None;
     }
     let mut as_step = reason_as_step(step, req, by);
-    as_step.requires = step.requires_above(req.line).cloned().collect();
+    as_step.requires = step.requires_under(req.line).cloned().collect();
     Some(as_step)
 }
 

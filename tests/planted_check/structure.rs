@@ -173,7 +173,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "a block whose method takes none",
             vec![
-                edit("proofs/wiedijk/binomial.proof", Some("11. (m + 1) − (m + 1) = 0\n    algebra\n".to_string()), "11. (m + 1) − (m + 1) = 0\n    algebra\n\n    11.1.  m = m\n           algebra\n".to_string()),
+                edit("proofs/wiedijk/binomial.proof", Some("12. (m + 1) − (m + 1) = 0\n    algebra\n".to_string()), "12. (m + 1) − (m + 1) = 0\n    algebra\n\n    12.1.  m = m\n           algebra\n".to_string()),
             ],
             "takes no block",
         ),
@@ -379,9 +379,9 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "a label read as a sibling block's",
             vec![
-                edit("proofs/wiedijk/binomial.proof", Some("    21.1.  m − (k − 1) = (m + 1) − k\n           algebra\n".to_string()), "    21.1.  m − (k − 1) = (m + 1) − k\n           algebra\n           requires (m + 1) − k ∈ ℕ₀: mun:range-difference a := 0, n := m + 1, from J\n".to_string()),
+                edit("proofs/wiedijk/binomial.proof", Some("    22.1.  m − (k − 1) = (m + 1) − k\n           algebra\n".to_string()), "    22.1.  m − (k − 1) = (m + 1) − k\n           algebra\n           requires (m + 1) − k ∈ ℕ₀: mun:range-difference a := 0, n := m + 1, from J\n".to_string()),
             ],
-            "the requires line of step 21.1 cites mun:range-difference",
+            "the requires line of step 22.1 cites mun:range-difference",
         ),
         // Steps count 1, 2, 3 in the order they are written: a reader meeting 8
         // after 6 looks for a 7 that is not there.

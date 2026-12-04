@@ -127,19 +127,22 @@ theorem degree_by_walk {α β : Type*} [Nonempty α] [Nonempty β] (V : Set α) 
         _ = g i := s6_6.symm
     -- 6.8. exhibit, from 6.5, 6.7
     exact ⟨i, s6_5, s6_7⟩
-  -- 7. def:bijection, from D1
-  have r143_1 : Set.MapsTo g S T ∧ Set.SurjOn g S T := ((Parley.Items.Stdlib.Functions.def_onto (X := S) (Y := T) (f := g) s2)).mpr ⟨s2, s6⟩
-  have r143_2 : Set.MapsTo g S T ∧ Set.InjOn g S ∧ Set.SurjOn g S T := ((Parley.Items.Stdlib.Functions.def_one_to_one_onto (X := S) (Y := T) (f := g) s5.1)).mpr ⟨s5, r143_1⟩
-  have s7 : ∃ g : ℤ → β, Set.BijOn g S T := by exact (Parley.Items.Stdlib.Functions.def_bijection (X := S) (Y := T) (f := g) r143_2)
-  -- 8. calculation
-  have r148_1 : S ⊆ (Set.Icc (1 : ℤ) n : Set ℤ) := by
+  -- 7. def:onto, from 2, 6
+  have s7 : Set.MapsTo g S T ∧ Set.SurjOn g S T := ((Parley.Items.Stdlib.Functions.def_onto (X := S) (Y := T) (f := g) s2)).mpr ⟨s2, s6⟩
+  -- 8. def:bijection, from D1
+  have r146_1 : Set.MapsTo g S T ∧ Set.InjOn g S ∧ Set.SurjOn g S T := ((Parley.Items.Stdlib.Functions.def_one_to_one_onto (X := S) (Y := T) (f := g) s5.1)).mpr ⟨s5, s7⟩
+  have s8 : ∃ g : ℤ → β, Set.BijOn g S T := by exact (Parley.Items.Stdlib.Functions.def_bijection (X := S) (Y := T) (f := g) r146_1)
+  -- 9. mun:finite-part
+  have r150_1 : S ⊆ (Set.Icc (1 : ℤ) n : Set ℤ) := by
     simp only [hD1] at ⊢
     push_cast at ⊢
     (have h := (Parley.Items.Stdlib.Sets.mun_set_builder_subset (P := (fun i : ℤ => x ∈ G (e i))) (X := (Set.Icc (1 : ℤ) n : Set ℤ))); push_cast at h; exact h)
-  have r148_2 : (Set.Icc (1 : ℤ) n : Set ℤ).Finite := by exact (Parley.Items.Stdlib.Sums.mun_range_finite (a := (1 : ℤ)) (b := n))
-  have r148_3 : S.Finite := by exact (Parley.Items.Stdlib.Counting.mun_finite_part (X := (Set.Icc (1 : ℤ) n : Set ℤ)) (Y := S) r148_2 r148_1)
+  have r150_2 : (Set.Icc (1 : ℤ) n : Set ℤ).Finite := by exact (Parley.Items.Stdlib.Sums.mun_range_finite (a := (1 : ℤ)) (b := n))
+  have s9 : S.Finite := by exact (Parley.Items.Stdlib.Counting.mun_finite_part (X := (Set.Icc (1 : ℤ) n : Set ℤ)) (Y := S) r150_2 r150_1)
+  -- 10. calculation
+  have r155_1 : S.Finite := by exact s9
   calc ({a ∈ E | x ∈ G a}.ncard : ℤ) = (T.ncard : ℤ) := by simp only [hD2] at ⊢
-    _ = (S.ncard : ℤ) := by (have h := (Parley.Items.Stdlib.Counting.mun_card_equal (X := S) (Y := T) r148_3 s7); simp only [← Set.Finite.cast_ncard_eq ((hD2_finite : (T : Set β).Finite)), ← Set.Finite.cast_ncard_eq ((hD1_finite : (S : Set ℤ).Finite))] at h ⊢; exact_mod_cast h.symm)
+    _ = (S.ncard : ℤ) := by (have h := (Parley.Items.Stdlib.Counting.mun_card_equal (X := S) (Y := T) r155_1 s8); simp only [← Set.Finite.cast_ncard_eq ((hD2_finite : (T : Set β).Finite)), ← Set.Finite.cast_ncard_eq ((hD1_finite : (S : Set ℤ).Finite))] at h ⊢; exact_mod_cast h.symm)
     _ = ({i ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | x ∈ G (e i)}.ncard : ℤ) := by simp (disch := omega) only [hD1]
 
 end Parley.Proofs.Wiedijk.Konigsberg.DegreeByWalk

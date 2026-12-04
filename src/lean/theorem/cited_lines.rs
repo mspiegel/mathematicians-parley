@@ -1180,6 +1180,12 @@ impl<'a> Proof<'a> {
         {
             return None;
         }
+        // A root the item writes as the complex power and the claim as the
+        // real one is no spelling: the two forms are crossed by
+        // `roots_crossed`, where the closer meets them.
+        if !self.roots_apart(said, written).is_empty() {
+            return None;
+        }
         let read = match one_statement(written, said) {
             true => term.clone(),
             false => t::hyp("hI"),
@@ -1757,6 +1763,7 @@ impl<'a> Proof<'a> {
         Some(SaidLine {
             proof: h.clone(),
             beside,
+            value: None,
         })
     }
 
@@ -2108,6 +2115,29 @@ impl<'a> Proof<'a> {
         }
     }
 
+    /// The member a membership `by` places, written as a number of type
+    /// `n`: the claim's bound letter, or the term the line or the
+    /// said-once walk says is in its set. Declined for any other place.
+    fn member_term(&self, by: &SuppliedBy, n: Num) -> Route<Printed> {
+        let fact = match by {
+            SuppliedBy::Bound { letter } => {
+                return Route::Built(Printed::letter(
+                    super::super::names::letter(letter),
+                    LeanType::Num(n),
+                ))
+            }
+            SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at) => &at.written,
+            SuppliedBy::Walked(walked) => &walked.fact,
+            _ => return Route::no("a member no one membership places"),
+        };
+        match fact.children.as_slice() {
+            [term, _] if fact.notation() == MEMBERSHIP => {
+                self.writer.number_fixed(term, n)
+            }
+            _ => Route::no("a member placed by a line that is no membership"),
+        }
+    }
+
     /// The proof of a hypothesis of a cited item from where the checker
     /// found it supplied (`Cited::supplied`): the line, the sentence or
     /// the part of one the citation names or the `let` line that says it
@@ -2147,6 +2177,17 @@ impl<'a> Proof<'a> {
                     Route::Built(p) => p,
                     Route::Declined(d) => return Route::Declined(d),
                 };
+                // A "for all" over a type, `∀ x : ℝ, …`, takes the member
+                // alone: Lean's type holds what its membership says.
+                if let super::super::doc::TermKind::Quantified {
+                    quant: super::super::doc::Quant::ForAll,
+                    letter_ty: LeanType::Num(n),
+                    guard: None,
+                    ..
+                } = &bare_term(&says).kind
+                {
+                    return self.member_term(member, *n).map(|x| applied_to(c, x));
+                }
                 let (m, m_says) = match &**member {
                     SuppliedBy::Bound { letter } => (bound_proof(letter), None),
                     other => match self.line_proof(other) {
@@ -2821,9 +2862,17 @@ impl<'a> Proof<'a> {
             return false;
         }
         let chosen = chosen_witnesses(wanted);
-        let asks_named = used
-            .iter()
-            .any(|u| chosen.iter().any(|h| h.untyped() == u.line.proof.untyped()));
+        // A number written out (`SaidLine::value`) is asked where `wanted`
+        // writes it.
+        let parts: Vec<Printed> = wanted
+            .walk()
+            .into_iter()
+            .map(forms::ascriptions_dropped)
+            .collect();
+        let asks_named = used.iter().any(|u| match &u.line.value {
+            Some(v) => parts.contains(&forms::ascriptions_dropped(v)),
+            None => chosen.iter().any(|h| h.untyped() == u.line.proof.untyped()),
+        });
         let gives = used
             .iter()
             .any(|u| u.line.proof.untyped() == proof.untyped());

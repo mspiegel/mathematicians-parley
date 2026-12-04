@@ -84,19 +84,23 @@ theorem heron (A : ℂ) (B : ℂ) (C : ℂ) (hH4 : LeanBridges.Geometry.Triangle
   -- 7. mun:area-real P := A, Q := B, R := C, from H4
   -- 8. axi:area-positive P := A, Q := B, R := C, from H4
   have s8 : 1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C)))) > 0 := by exact (Parley.Items.Stdlib.Geometry.axi_area_positive (P := A) (Q := B) (R := C) hH4)
-  -- 9. mun:square-nonneg x := the area of △ABC, from 7
-  have s9 : (1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C))))) ^ 2 ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_square_nonneg (x := 1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C))))))
-  -- 10. substitute (the area of △ABC)² = s·(s − |BC|)·(s − |CA|)·(s − |AB|) (line 6) into line 9
-  have s10 : s * (s - dist B C) * (s - dist C A) * (s - dist A B) ≥ 0 := Eq.subst (motive := (fun t : ℝ => t ≥ 0)) s6 s9
-  -- 11. def:sqrt x := s·(s − |BC|)·(s − |CA|)·(s − |AB|), from 10
-  have s11a : Real.sqrt (s * (s - dist B C) * (s - dist C A) * (s - dist A B)) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_2 (x := s * (s - dist B C) * (s - dist C A) * (s - dist A B)) s10)
-  have s11b : Real.sqrt (s * (s - dist B C) * (s - dist C A) * (s - dist A B)) ^ 2 = s * (s - dist B C) * (s - dist C A) * (s - dist A B) := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := s * (s - dist B C) * (s - dist C A) * (s - dist A B)) s10)
-  -- 12. calculation
-  have s12 : (1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C))))) ^ 2 = Real.sqrt (s * (s - dist B C) * (s - dist C A) * (s - dist A B)) ^ 2 := by
+  -- 9. inequalities
+  have s9 : 1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C)))) ≥ 0 := by linarith only [s8]
+  -- 10. mun:square-nonneg x := the area of △ABC, from 7
+  have s10 : (1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C))))) ^ 2 ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_square_nonneg (x := 1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C))))))
+  -- 11. substitute (the area of △ABC)² = s·(s − |BC|)·(s − |CA|)·(s − |AB|) (line 6) into line 10
+  have s11 : s * (s - dist B C) * (s - dist C A) * (s - dist A B) ≥ 0 := Eq.subst (motive := (fun t : ℝ => t ≥ 0)) s6 s10
+  -- 12. def:sqrt x := s·(s − |BC|)·(s − |CA|)·(s − |AB|), from 11
+  have s12a : Real.sqrt (s * (s - dist B C) * (s - dist C A) * (s - dist A B)) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_2 (x := s * (s - dist B C) * (s - dist C A) * (s - dist A B)) s11)
+  have s12b : Real.sqrt (s * (s - dist B C) * (s - dist C A) * (s - dist A B)) ^ 2 = s * (s - dist B C) * (s - dist C A) * (s - dist A B) := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := s * (s - dist B C) * (s - dist C A) * (s - dist A B)) s11)
+  -- 13. calculation
+  have r74_1 : s * (s - dist B C) * (s - dist C A) * (s - dist A B) ≥ 0 := by exact s11
+  have s13 : (1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C))))) ^ 2 = Real.sqrt (s * (s - dist B C) * (s - dist C A) * (s - dist A B)) ^ 2 := by
     calc (1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C))))) ^ 2 = s * (s - dist B C) * (s - dist C A) * (s - dist A B) := s6
-      _ = Real.sqrt (s * (s - dist B C) * (s - dist C A) * (s - dist A B)) ^ 2 := s11b.symm
-  -- 13. mun:square-equal x := the area of △ABC, y := √(s·(s − |BC|)·(s − |CA|)·(s − |AB|)), from 11, 12
-  have r73_2 : 1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C)))) ≥ 0 := by linarith only [s8]
-  exact ((Parley.Items.Stdlib.Numbers.mun_square_equal (x := 1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C))))) (y := Real.sqrt (s * (s - dist B C) * (s - dist C A) * (s - dist A B))) r73_2 s11a)).mp s12
+      _ = Real.sqrt (s * (s - dist B C) * (s - dist C A) * (s - dist A B)) ^ 2 := s12b.symm
+  -- 14. mun:square-equal x := the area of △ABC, y := √(s·(s − |BC|)·(s − |CA|)·(s − |AB|)), from 12, 13
+  have r80_1 : s * (s - dist B C) * (s - dist C A) * (s - dist A B) ≥ 0 := by exact s11
+  have r80_3 : 1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C)))) ≥ 0 := by exact s9
+  exact ((Parley.Items.Stdlib.Numbers.mun_square_equal (x := 1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C))))) (y := Real.sqrt (s * (s - dist B C) * (s - dist C A) * (s - dist A B))) r80_3 s12a)).mp s13
 
 end Parley.Proofs.Wiedijk.Heron.Heron

@@ -102,6 +102,8 @@ import mundane theorem    stdlib/geometry/segment-point as geometry-segment-poin
 import axiom              stdlib/geometry/ruler as geometry-ruler
 import axiom              stdlib/geometry/ruler-placement as geometry-ruler-placement
 import definition         stdlib/sets/set-builder
+import mundane theorem    stdlib/numbers/square-nonneg
+import mundane theorem    stdlib/numbers/product-nonneg
 
 theorem point
   let A ∈ 𝔼²                                                          (H1)
@@ -438,8 +440,80 @@ theorem heron
   assume s = (|QR| + |PR| + |PQ|)/2                                   (H7)
   then the area of △PQR = √(s·(s − |QR|)·((s − |PR|)·(s − |PQ|)))
 
-1.  the area of △PQR = √(s·(s − |QR|)·((s − |PR|)·(s − |PQ|)))
+1.  |QR| ≤ |QP| + |PR|
+    thm:geometry-triangle-inequality-points P := Q, Q := P
+
+2.  |PR| ≤ |PQ| + |QR|
+    thm:geometry-triangle-inequality-points
+
+3.  |PQ| ≤ |PR| + |RQ|
+    thm:geometry-triangle-inequality-points Q := R, R := Q
+
+4.  (|QR| + |PR| + |PQ|)/2 − |QR| ≥ 0
+    inequalities
+      |QR| ≤ |QP| + |PR|                             1
+      |QR| + |QR| ≤ |QR| + |QP| + |PR|               adding |QR|
+      2·|QR| ≤ |QR| + |PR| + |PQ|                    algebra
+      |QR| ≤ (|QR| + |PR| + |PQ|)/2                  multiplying by 1/2
+      0 ≤ (|QR| + |PR| + |PQ|)/2 − |QR|              adding −|QR|
+      (|QR| + |PR| + |PQ|)/2 − |QR| ≥ 0              restate
+
+5.  s − |QR| ≥ 0
+    substitute
+      (|QR| + |PR| + |PQ|)/2 − |QR| ≥ 0      4
+      s − |QR| ≥ 0                           substitute H7
+
+6.  (|QR| + |PR| + |PQ|)/2 − |PR| ≥ 0
+    inequalities
+      |PR| ≤ |PQ| + |QR|                             2
+      |PR| + |PR| ≤ |PR| + |PQ| + |QR|               adding |PR|
+      2·|PR| ≤ |QR| + |PR| + |PQ|                    algebra
+      |PR| ≤ (|QR| + |PR| + |PQ|)/2                  multiplying by 1/2
+      0 ≤ (|QR| + |PR| + |PQ|)/2 − |PR|              adding −|PR|
+      (|QR| + |PR| + |PQ|)/2 − |PR| ≥ 0              restate
+
+7.  s − |PR| ≥ 0
+    substitute
+      (|QR| + |PR| + |PQ|)/2 − |PR| ≥ 0      6
+      s − |PR| ≥ 0                           substitute H7
+
+8.  (|QR| + |PR| + |PQ|)/2 − |PQ| ≥ 0
+    inequalities
+      |PQ| ≤ |PR| + |RQ|                             3
+      |PQ| + |PQ| ≤ |PQ| + |PR| + |RQ|               adding |PQ|
+      2·|PQ| ≤ |QR| + |PR| + |PQ|                    algebra
+      |PQ| ≤ (|QR| + |PR| + |PQ|)/2                  multiplying by 1/2
+      0 ≤ (|QR| + |PR| + |PQ|)/2 − |PQ|              adding −|PQ|
+      (|QR| + |PR| + |PQ|)/2 − |PQ| ≥ 0              restate
+
+9.  s − |PQ| ≥ 0
+    substitute
+      (|QR| + |PR| + |PQ|)/2 − |PQ| ≥ 0      8
+      s − |PQ| ≥ 0                           substitute H7
+
+10. (s − |QR|) + (s − |PR|) + (s − |PQ|) ≥ 0
+    inequalities, from 5, 7, 9
+
+11. s ≥ 0
+    substitute
+      (s − |QR|) + (s − |PR|) + (s − |PQ|) ≥ 0                   10
+      3·s − (|QR| + |PR| + |PQ|) ≥ 0                             algebra
+      3·((|QR| + |PR| + |PQ|)/2) − (|QR| + |PR| + |PQ|) ≥ 0      substitute H7
+      (|QR| + |PR| + |PQ|)/2 ≥ 0                                 algebra
+      s ≥ 0                                                      substitute H7
+
+12. s·(s − |QR|) ≥ 0
+    mun:product-nonneg x := s, y := s − |QR|, from 5, 11
+
+13. (s − |PR|)·(s − |PQ|) ≥ 0
+    mun:product-nonneg x := s − |PR|, y := s − |PQ|, from 7, 9
+
+14. s·(s − |QR|)·((s − |PR|)·(s − |PQ|)) ≥ 0
+    mun:product-nonneg x := s·(s − |QR|), y := (s − |PR|)·(s − |PQ|), from 12, 13
+
+15. the area of △PQR = √(s·(s − |QR|)·((s − |PR|)·(s − |PQ|)))
     thm:geometry-heron, from H5, H6, H7
+    requires s·(s − |QR|)·((s − |PR|)·(s − |PQ|)) ≥ 0: from 14
 
 theorem distance-nonneg
   let P be a point                                                    (H1)
@@ -481,8 +555,15 @@ theorem distance-by-coordinates
   let d ∈ ℝ                                                           (H4)
   then |(a, b)(c, d)| = √((a − c)² + (b − d)²)
 
-1.  |(a, b)(c, d)| = √((a − c)² + (b − d)²)
+1.  (a − c)² ≥ 0
+    mun:square-nonneg
+
+2.  (b − d)² ≥ 0
+    mun:square-nonneg
+
+3.  |(a, b)(c, d)| = √((a − c)² + (b − d)²)
     mun:geometry-distance-by-coordinates
+    requires (a − c)² + (b − d)² ≥ 0: inequalities, from 1, 2
 
 theorem collinear-by-coordinates
   let a ∈ ℝ                                                           (H1)
@@ -533,8 +614,15 @@ theorem distance-of-points-by-coordinates
   assume B = (c, d)                                                   (H8)
   then |AB| = √((a − c)² + (b − d)²)
 
-1.  |AB| = √((a − c)² + (b − d)²)
+1.  (a − c)² ≥ 0
+    mun:square-nonneg
+
+2.  (b − d)² ≥ 0
+    mun:square-nonneg
+
+3.  |AB| = √((a − c)² + (b − d)²)
     mun:geometry-distance-of-points-by-coordinates, from H7, H8
+    requires (a − c)² + (b − d)² ≥ 0: inequalities, from 1, 2
 
 theorem angle-at-most-straight
   let P be a point                                                    (H1)

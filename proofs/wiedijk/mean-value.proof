@@ -151,3 +151,4 @@ let F(x) = f(x) + g(x), for x ∈ [a, b]                                (D3)
 
 26. There is c ∈ (a, b) with f′(c) = (f(b) − f(a))/(b − a).
     exhibit, from 22, 25
+    requires b − a > 0: from 1

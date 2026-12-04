@@ -53,24 +53,32 @@ theorem heron
 8.  the area of △ABC > 0
     axi:area-positive P := A, Q := B, R := C, from H4
 
-9.  (the area of △ABC)² ≥ 0
+9.  the area of △ABC ≥ 0
+    inequalities
+      the area of △ABC > 0     8
+      the area of △ABC ≥ 0     weakening
+    requires the area of △ABC ∈ ℝ: from 7
+
+10. (the area of △ABC)² ≥ 0
     mun:square-nonneg x := the area of △ABC, from 7
 
-10. s·(s − |BC|)·(s − |CA|)·(s − |AB|) ≥ 0
-    substitute (the area of △ABC)² = s·(s − |BC|)·(s − |CA|)·(s − |AB|) (line 6) into line 9
+11. s·(s − |BC|)·(s − |CA|)·(s − |AB|) ≥ 0
+    substitute (the area of △ABC)² = s·(s − |BC|)·(s − |CA|)·(s − |AB|) (line 6) into line 10
 
-11. √(s·(s − |BC|)·(s − |CA|)·(s − |AB|)) ∈ ℝ.
+12. √(s·(s − |BC|)·(s − |CA|)·(s − |AB|)) ∈ ℝ.
     √(s·(s − |BC|)·(s − |CA|)·(s − |AB|)) ≥ 0.
     (√(s·(s − |BC|)·(s − |CA|)·(s − |AB|)))² = s·(s − |BC|)·(s − |CA|)·(s − |AB|).
-    def:sqrt x := s·(s − |BC|)·(s − |CA|)·(s − |AB|), from 10
+    def:sqrt x := s·(s − |BC|)·(s − |CA|)·(s − |AB|), from 11
     requires s·(s − |BC|)·(s − |CA|)·(s − |AB|) ∈ ℝ: membership, from D1
 
-12. (the area of △ABC)² = (√(s·(s − |BC|)·(s − |CA|)·(s − |AB|)))²
+13. (the area of △ABC)² = (√(s·(s − |BC|)·(s − |CA|)·(s − |AB|)))²
     calculation
       (the area of △ABC)² = s·(s − |BC|)·(s − |CA|)·(s − |AB|)                              6
-                          = (√(s·(s − |BC|)·(s − |CA|)·(s − |AB|)))²                         11
+                          = (√(s·(s − |BC|)·(s − |CA|)·(s − |AB|)))²                         12
+    requires s·(s − |BC|)·(s − |CA|)·(s − |AB|) ≥ 0: from 11
 
-13. the area of △ABC = √(s·(s − |BC|)·(s − |CA|)·(s − |AB|))
-    mun:square-equal x := the area of △ABC, y := √(s·(s − |BC|)·(s − |CA|)·(s − |AB|)), from 11, 12
+14. the area of △ABC = √(s·(s − |BC|)·(s − |CA|)·(s − |AB|))
+    mun:square-equal x := the area of △ABC, y := √(s·(s − |BC|)·(s − |CA|)·(s − |AB|)), from 12, 13
+    requires s·(s − |BC|)·(s − |CA|)·(s − |AB|) ≥ 0: from 11
     requires the area of △ABC ∈ ℝ: from 7
-    requires the area of △ABC ≥ 0: weakening, from 8
+    requires the area of △ABC ≥ 0: from 9

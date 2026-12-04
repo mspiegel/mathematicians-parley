@@ -28,6 +28,7 @@ theorem birthday
 
 5.  |S| = |{1, …, 365}|^|{1, …, 23}|
     thm:count-functions X := {1, …, 23}, Y := {1, …, 365}, from D1, 1, 2
+    requires |{1, …, 23}| ∈ ℕ₀: membership, from 3
 
 6.  |S| = 365^23
     substitute
@@ -59,3 +60,4 @@ theorem birthday
       |T|/|S| = |T|/365^23                                     substitute line 6
               = (∏(k ∈ {0, …, 22}) (365 − k))/365^23           substitute line 10
               < 1/2                                            11
+    requires |S| ∈ ℕ: membership, from 6

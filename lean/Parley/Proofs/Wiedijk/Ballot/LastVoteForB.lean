@@ -47,9 +47,9 @@ theorem last_vote_for_b (m : ℤ) (hH1 : 0 < m) (n : ℤ) (hH2 : 0 < n) (hH3 : n
   -- 1. mun:nat-minus-one
   have s1 : 0 ≤ n - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := n) hH2)
   -- 2. thm:places-before-last p := m + (n − 1), N := m + n
-  have r669_1 : 1 ≤ m + (n - 1) := by linarith only [hH1, hH2]
-  have r669_2 : m + (n - 1) + 1 = m + n := by ring1
-  have s2 : (Set.Icc (1 : ℤ) (m + (n - 1)) : Set ℤ) = (Set.Icc (1 : ℤ) (m + n) : Set ℤ) \ ({m + n} : Set ℤ) := by exact (Parley.Proofs.Wiedijk.Ballot.PlacesBeforeLast.places_before_last (p := m + (n - 1)) (N := m + n) r669_1 r669_2)
+  have r670_1 : 1 ≤ m + (n - 1) := by linarith only [hH1, hH2]
+  have r670_2 : m + (n - 1) + 1 = m + n := by ring1
+  have s2 : (Set.Icc (1 : ℤ) (m + (n - 1)) : Set ℤ) = (Set.Icc (1 : ℤ) (m + n) : Set ℤ) \ ({m + n} : Set ℤ) := by exact (Parley.Proofs.Wiedijk.Ballot.PlacesBeforeLast.places_before_last (p := m + (n - 1)) (N := m + n) r670_1 r670_2)
   -- 3. mun:difference-subset X := {1, …, m + n}, Y := {m + n}
   have s3 : (Set.Icc (1 : ℤ) (m + n) : Set ℤ) \ ({m + n} : Set ℤ) ⊆ (Set.Icc (1 : ℤ) (m + n) : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := (Set.Icc (1 : ℤ) (m + n) : Set ℤ)) (Y := ({m + n} : Set ℤ)))
   -- 4. substitute {1, …, m + (n − 1)} = {1, …, m + n} ∖ {m + n} (line 2) into line 3

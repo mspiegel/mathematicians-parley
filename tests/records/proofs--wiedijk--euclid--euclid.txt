@@ -834,10 +834,6 @@ requires line 2 of step 5.4.10 holds a(k) in cn0 stated
 requires line 2 of step 5.4.10 holds a(k) in cq stated
 requires line 2 of step 5.4.10 holds a(k) in cr stated
 requires line 2 of step 5.4.10 holds a(k) in cz stated
-requires line 2 of step 5.4.10 holds b(k + 1) in cc stated
-requires line 2 of step 5.4.10 holds b(k + 1) in cq stated
-requires line 2 of step 5.4.10 holds b(k + 1) in cr stated
-requires line 2 of step 5.4.10 holds b(k + 1) in cz stated
 requires line 2 of step 5.4.10 holds b(k) in cc stated
 requires line 2 of step 5.4.10 holds b(k) in cn0 stated
 requires line 2 of step 5.4.10 holds b(k) in cq stated
@@ -857,8 +853,6 @@ requires line 2 of step 5.4.12 holds a(k) in cn0 stated
 requires line 2 of step 5.4.12 holds a(k) in cq stated
 requires line 2 of step 5.4.12 holds a(k) in cr stated
 requires line 2 of step 5.4.12 holds a(k) in cz stated
-requires line 2 of step 5.4.12 holds b(k + 1) in cc stated
-requires line 2 of step 5.4.12 holds b(k + 1) in cr stated
 requires line 2 of step 5.4.12 holds b(k) in cc stated
 requires line 2 of step 5.4.12 holds b(k) in cn0 stated
 requires line 2 of step 5.4.12 holds b(k) in cq stated
@@ -878,8 +872,6 @@ requires line 2 of step 5.4.13 holds a(k) in cn0 stated
 requires line 2 of step 5.4.13 holds a(k) in cq stated
 requires line 2 of step 5.4.13 holds a(k) in cr stated
 requires line 2 of step 5.4.13 holds a(k) in cz stated
-requires line 2 of step 5.4.13 holds b(k + 1) in cc stated
-requires line 2 of step 5.4.13 holds b(k + 1) in cr stated
 requires line 2 of step 5.4.13 holds b(k) in cc stated
 requires line 2 of step 5.4.13 holds b(k) in cn0 stated
 requires line 2 of step 5.4.13 holds b(k) in cq stated

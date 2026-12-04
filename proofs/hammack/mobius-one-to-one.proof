@@ -25,6 +25,8 @@ theorem mobius-one-to-one
             (5s + 1)/(s − 2) = f(s)                instantiate x := s in H2, from K1
                              = f(t)                A1
                              = (5t + 1)/(t − 2)    instantiate x := t in H2, from K2
+          requires s − 2 ≠ 0: inequalities, from 1.1
+          requires t − 2 ≠ 0: inequalities, from 1.2
 
     1.4.  s = t
           algebra, from 1.3

@@ -46,13 +46,13 @@ theorem scaled_small (C : ℝ) (u : ℝ) (ε : ℝ) (hH4 : ε > 0) (hH5 : abs u 
   -- 4. inequalities, from D1, H5, 3
   have s4 : abs u < ε / (2 * d) := by linarith only [hH5, hD1]
   -- 5. inequalities
-  have r85_1 : d ≠ 0 := ne_of_gt (by linarith only [s2])
+  have r86_1 : d ≠ 0 := ne_of_gt (by linarith only [s2])
   have s5 : abs u ≤ ε / (2 * d) := by linarith only [s4]
   -- 6. mun:multiply-le x := |u|, y := ε/(2·d), c := d, from 2, 5
   have s6 : d * abs u ≤ d * (ε / (2 * d)) := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := abs u) (y := ε / (2 * d)) (c := d) s5 s2)
   -- 7. algebra
-  have r94_1 : 2 * d ≠ 0 := by exact s3
-  have s7 : d * (ε / (2 * d)) = ε / 2 := by have hz1 : d ≠ 0 := right_ne_zero_of_mul r94_1; field
+  have r95_1 : 2 * d ≠ 0 := by exact s3
+  have s7 : d * (ε / (2 * d)) = ε / 2 := by have hz1 : d ≠ 0 := right_ne_zero_of_mul r95_1; field
   -- 8. algebra, from D1
   have s8 : d * abs u = abs C * abs u + abs u := by
     simp only [hD1] at ⊢
@@ -62,7 +62,7 @@ theorem scaled_small (C : ℝ) (u : ℝ) (ε : ℝ) (hH4 : ε > 0) (hH5 : abs u 
   -- 10. inequalities
   have s10 : abs C * abs u ≤ abs C * abs u + abs u := by linarith only [s9]
   -- 11. transitivity, from 10, 8, 6, 7
-  have r110_1 : d ≠ 0 := ne_of_gt (by linarith only [s2])
+  have r111_1 : d ≠ 0 := ne_of_gt (by linarith only [s2])
   have s11 : abs C * abs u ≤ ε / 2 := by exact LE.le.trans_eq (le_trans (LE.le.trans_eq s10 s8.symm) s6) s7
   -- 12. mun:abs-product x := C, y := u
   have s12 : abs (C * u) = abs C * abs u := by exact (Parley.Items.Stdlib.Numbers.mun_abs_product (x := C) (y := u))

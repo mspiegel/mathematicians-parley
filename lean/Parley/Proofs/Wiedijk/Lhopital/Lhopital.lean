@@ -50,19 +50,19 @@ theorem lhopital (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a b : Set �
   -- 1. mun:open-interval-real
   have s1 : (Set.Ioo a b : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_interval_real (a := a) (b := b))
   -- 2. mun:subset-transitive X := (a, b) ∖ {c}, Y := (a, b), Z := ℝ, from 1
-  have r564_1 : (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ) ⊆ (Set.Ioo a b : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := (Set.Ioo a b : Set ℝ)) (Y := ({c} : Set ℝ)))
-  have s2 : (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_transitive (X := (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) (Y := (Set.Ioo a b : Set ℝ)) (Z := (Set.univ : Set ℝ)) r564_1 s1)
+  have r576_1 : (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ) ⊆ (Set.Ioo a b : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := (Set.Ioo a b : Set ℝ)) (Y := ({c} : Set ℝ)))
+  have s2 : (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_transitive (X := (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) (Y := (Set.Ioo a b : Set ℝ)) (Z := (Set.univ : Set ℝ)) r576_1 s1)
   -- 3. mun:subset-self
   have s3 : (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ) ⊆ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)))
   -- 4. membership, from D1
-  have r571_3 : ∀ x ∈ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ), (deriv g) x ≠ 0 := by exact hH11
+  have r583_3 : ∀ x ∈ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ), (deriv g) x ≠ 0 := by exact hH11
   have s4 : ∀ x ∈ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ), True := by intro x h_x; exact by trivial
   -- 5. mun:function-into, from 4
   have s5 : Set.MapsTo q ((Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := q) (X := (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) (Y := (Set.univ : Set ℝ)) (by intro x _; exact Set.mem_univ _))
   -- 6. thm:quotient-between f := f, from H3, H7, H8, H9, H10, H11
   have s6 : ∀ x ∈ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ), g x ≠ 0 := by intro x h_x; (exact (Parley.Proofs.Wiedijk.Lhopital.QuotientBetween.quotient_between (a := a) (b := b) (c := c) hH3 (f := f) (Set.mapsTo_univ _ _) (g := g) (Set.mapsTo_univ _ _) hH7 hH8 hH9 hH10 hH11 (x := x) h_x).1)
   -- 7. membership, from D2
-  have r584_3 : ∀ x ∈ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ), g x ≠ 0 := by exact s6
+  have r596_3 : ∀ x ∈ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ), g x ≠ 0 := by exact s6
   have s7 : ∀ x ∈ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ), True := by intro x h_x; exact by trivial
   -- 8. mun:function-into, from 7
   have s8 : Set.MapsTo r ((Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := r) (X := (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) (Y := (Set.univ : Set ℝ)) (by intro x _; exact Set.mem_univ _))
@@ -81,6 +81,7 @@ theorem lhopital (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a b : Set �
       intro x hK2
       intro hA2
       -- 10.3.1. obtain ξ: thm:quotient-between, from H3, H7, H8, H9, H10, H11, K2
+      have r629_1 : g x ≠ 0 := by exact (s6 x hK2)
       obtain ⟨ξ, s10_3_1a, s10_3_1b⟩ := (Parley.Proofs.Wiedijk.Lhopital.QuotientBetween.quotient_between (a := a) (b := b) (c := c) hH3 (f := f) (Set.mapsTo_univ _ _) (g := g) (Set.mapsTo_univ _ _) hH7 hH8 hH9 hH10 hH11 (x := x) hK2).2
       -- 10.3.2. transitivity, from 10.3.1, A2
       have s10_3_2 : abs (ξ - c) < δ := by exact lt_trans s10_3_1b.1 hA2.2
@@ -91,8 +92,10 @@ theorem lhopital (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a b : Set �
       -- 10.3.4. instantiate x := ξ in line 10.2, from 10.3.1, 10.3.2, 10.3.3
       have s10_3_4 : abs (q ξ - L) < ε := by exact (s10_2b ξ s10_3_1a ⟨s10_3_3.2, s10_3_2⟩)
       -- 10.3.5. D1, from 10.3.1
+      have r642_1 : (deriv g) ξ ≠ 0 := by exact (hH11 ξ s10_3_1a)
       have s10_3_5 : q ξ = (deriv f) ξ / (deriv g) ξ := by simp (disch := omega) only [hD1 _ s10_3_1a]
       -- 10.3.6. D2, from K2
+      have r646_1 : g x ≠ 0 := by exact (s6 x hK2)
       have s10_3_6 : r x = f x / g x := by simp (disch := omega) only [hD2 _ hK2]
       -- 10.3.7. calculation
       have s10_3_7 : r x = q ξ := by

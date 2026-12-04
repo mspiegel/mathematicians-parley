@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::Path;
 
-use parley::checker::conditions;
+use parley::checker::conditions::{self, Ask};
 use parley::corpus::{parse_database, Record};
 use parley::formula::Grammar;
 
@@ -61,17 +61,37 @@ fn every_partial_operation_states_a_condition_that_reads() {
         .operations
         .values()
         .chain(read.functions.values())
-        .map(|n| g.print(n))
+        .map(|c| g.print(&c.formula))
         .collect();
     assert_eq!(
         printed,
         [
             "_2 ≠ 0",
             "_2 ∈ ℕ₀ or _1 ≠ 0",
-            "_1 > 0",
+            "_1 > 0 or (_1 ≥ 0 and _2 > 0)",
             "_1 ≥ 0",
             "_1 is odd or _2 ≥ 0",
             "_1 > 0",
         ]
     );
+    // Each is read as the shape the checker asks: the root's "is odd" is
+    // decided on numerals alone.
+    let asks: Vec<Ask> = read
+        .operations
+        .values()
+        .chain(read.functions.values())
+        .map(|c| c.ask.clone())
+        .collect();
+    assert!(matches!(asks[0], Ask::NotZero(1)));
+    assert!(matches!(&asks[1], Ask::Either(whole, nonzero)
+        if matches!(**whole, Ask::Whole(1)) && matches!(**nonzero, Ask::NotZero(0))));
+    assert!(matches!(&asks[2], Ask::Either(positive, both)
+        if matches!(**positive, Ask::Positive(0))
+            && matches!(&**both, Ask::Both(base, exponent)
+                if matches!(**base, Ask::AtLeastZero(0))
+                    && matches!(**exponent, Ask::Positive(1)))));
+    assert!(matches!(asks[3], Ask::AtLeastZero(0)));
+    assert!(matches!(&asks[4], Ask::Either(odd, at_least)
+        if matches!(**odd, Ask::Closed(_)) && matches!(**at_least, Ask::AtLeastZero(1))));
+    assert!(matches!(asks[5], Ask::Positive(0)));
 }

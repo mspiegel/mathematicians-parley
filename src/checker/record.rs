@@ -576,6 +576,11 @@ pub struct CheckedTheorem {
     /// divisions knowing each, `3n − 1` by the line saying `3n − 1 ≠ 0`
     /// and N! as a positive integer.
     pub divided_by: IndexMap<usize, Vec<NotZero>>,
+    /// Each partial operation a step's claim, a requires line or a row
+    /// writes, with what its condition asks there and how that is shown, by
+    /// the line the claim's reason is on (`formulas::conditions`,
+    /// `DATABASE.md`, condition).
+    pub conditions: IndexMap<usize, Vec<PartialCondition>>,
     /// How an `algebra` claim is made of the lines it cites, by the line
     /// its reason is on, as `divided_by` keys them
     /// (`formulas::combinations`): the backends write what is recorded,
@@ -698,10 +703,6 @@ pub struct CheckedTheorem {
     /// finite (`SentenceFinite`), a count at least 1 read by the step's
     /// letters and `bounds`.
     pub claim_finite: Vec<Vec<SentenceFinite>>,
-    /// Each requires line, by the page line it is on, with the sets the
-    /// step's requires lines above it make finite, "X is finite" of the set
-    /// this one counts (`Step::requires_above`).
-    pub requires_finite: IndexMap<usize, FiniteSets>,
     /// Of each "if P then Q" on the page, the sets P makes finite within Q,
     /// as `finite_sets` reads P: X of "if |X| = m then |𝒫X| = 2^m", by the
     /// whole sentence as a tree (`formulas::finite_under`). A backend that
@@ -809,8 +810,8 @@ pub struct RestsOn {
     /// a contradiction contradicts.
     pub blocks: Vec<BTreeSet<Resting>>,
     /// Each requires line, by the page line it is on: the lines its reason
-    /// cites, the defines it reads with, the requires lines above it, and
-    /// itself.
+    /// cites, the defines it reads with, and itself. A chain's line also
+    /// rests on its step's requires lines, and a let's reason on the let's.
     pub requires: IndexMap<usize, BTreeSet<Resting>>,
     /// What each step, its block and its requires lines may rest on without
     /// naming it, by the step's index (`READERS.md`, what is said once).
@@ -903,6 +904,68 @@ pub enum NonzeroBy {
     /// does k, j·(j + 1), 2^n and (k + 1)! where k, j and n are letters in
     /// ℕ, and f(k) where f : ℕ → ℕ; `shown` is how.
     Positive { shown: Shown },
+}
+
+/// A partial operation the page writes, what its record's condition asks
+/// of its inputs there, and how that is shown (`CheckedTheorem::conditions`,
+/// `DATABASE.md`, condition).
+#[derive(Clone, Debug)]
+pub struct PartialCondition {
+    /// The operation as the page writes it, `1/(n − 2)`.
+    pub applied: Node,
+    /// What it asks, its holes filled: `n − 2 ≠ 0`.
+    pub asks: Node,
+    /// Each part what it asks follows from, with how each is shown: the
+    /// parts of `n − 2` where it is a product, and one part otherwise. Of
+    /// a condition of two ways, `_2 ∈ ℕ₀ or _1 ≠ 0`, the way shown.
+    pub parts: Vec<ConditionPart>,
+}
+
+/// One part of what a partial operation asks, and how it is shown.
+#[derive(Clone, Debug)]
+pub struct ConditionPart {
+    pub term: Node,
+    pub sign: Sign,
+    pub by: ConditionBy,
+}
+
+/// What a condition asks of a part.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Sign {
+    /// `t ≠ 0`.
+    NotZero,
+    /// `t > 0`.
+    Positive,
+    /// `t ≥ 0`.
+    AtLeastZero,
+    /// `t ∈ ℕ₀`.
+    Whole,
+    /// A fact of numerals alone, decided whole: `5 is odd`.
+    Closed,
+}
+
+/// How a part of a condition is shown: by the short list or by a line
+/// (`SYNTAX.md`).
+#[derive(Clone, Debug)]
+pub enum ConditionBy {
+    /// A line the claim rests on says so: `line` is what says it, as the
+    /// check read it, `t ≠ 0`, `t > 0` or `t ≥ 0` either way round; `from`
+    /// the sentence it is read from, `line` itself or a fact implying it;
+    /// `at` where the page writes `from`.
+    Stated {
+        line: Node,
+        from: Node,
+        at: StatedIn,
+    },
+    /// The line itself says so: another sentence of its claim, or what a
+    /// binder or an "if" it opens says of the part, `x > 0` of "for all
+    /// x ∈ (0, 1]".
+    Opened { line: Node },
+    /// Numerals alone decide it, by `arithmetic` or `real arithmetic`.
+    Numerals,
+    /// The one membership rule puts it in ℕ, a positive integer, or for
+    /// `t ≥ 0` and `t ∈ ℕ₀` in ℕ₀; `shown` is how.
+    Member { system: System, shown: Shown },
 }
 
 /// Where the page writes a line a reason rests on (`NonzeroBy::Stated`).

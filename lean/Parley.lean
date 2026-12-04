@@ -973,9 +973,6 @@ public import Parley.Tests.Elaborator.ARequiresLineCitingForEveryMember.ARequire
 public import Parley.Tests.Elaborator.ARequiresLineReadAtAMember.ARequiresLineInstantiating
 public import Parley.Tests.Elaborator.ARequiresLineReadAtAMember.ARequiresLineFromAForAll
 public import Parley.Tests.Elaborator.ARequiresWeakeningWithItsMembership.ARequiresWeakeningWithItsMembership
-public import Parley.Tests.Elaborator.ARootInTwoForms.RootsOneShownReal
-public import Parley.Tests.Elaborator.ARootInTwoForms.RootsBothShownReal
-public import Parley.Tests.Elaborator.ARootInTwoForms.RootsBothShownRealTurned
 public import Parley.Tests.Elaborator.ARootSaidReal.ARootSaidReal
 public import Parley.Tests.Elaborator.ASequenceGivenAsAMap.ALimitOfAMap
 public import Parley.Tests.Elaborator.ASequenceGivenAsAMap.ALateBoundOverAnotherLetter
@@ -1079,8 +1076,6 @@ public import Parley.Tests.Elaborator.AnObtainFromASecondSentence.AnObtainFromAS
 public import Parley.Tests.Elaborator.AnObtainFromTwoSentences.AnObtainFromTwoSentences
 public import Parley.Tests.Elaborator.AnOddFactorOfAnEvenProduct.AnOddFactorOfAnEvenProduct
 public import Parley.Tests.Elaborator.AnOrderClaimedWithAnIdentity.AnOrderClaimedWithAnIdentity
-public import Parley.Tests.Elaborator.AnOrderOfARoot.RootsSaidInOrder
-public import Parley.Tests.Elaborator.AnOrderOfARoot.RootsOfNumbersAtLeastZero
 public import Parley.Tests.Elaborator.BothDirections.OneMore
 public import Parley.Tests.Elaborator.BoundNames.SeriesUnderItsOwnLetters
 public import Parley.Tests.Elaborator.BoundNames.CitationUnderABoundName

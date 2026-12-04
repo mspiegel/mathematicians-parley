@@ -1,4 +1,5 @@
 import mundane theorem stdlib/geometry/distance-by-coordinates
+import mundane theorem stdlib/numbers/square-nonneg
 forbid theorem stdlib/geometry/law-of-cosines
 forbid theorem stdlib/geometry/law-of-sines
 
@@ -14,24 +15,47 @@ theorem midpoint-is-equidistant
   assume M = ((a + c)/2, (b + d)/2)                                   (H6)
   then |(a, b)M| = |M(c, d)|
 
-1.  |(a, b)((a + c)/2, (b + d)/2)| = √((a − (a + c)/2)² + (b − (b + d)/2)²)
+1.  (a − (a + c)/2)² ≥ 0
+    mun:square-nonneg
+
+2.  (b − (b + d)/2)² ≥ 0
+    mun:square-nonneg
+
+3.  (a − (a + c)/2)² + (b − (b + d)/2)² ≥ 0
+    inequalities, from 1, 2
+
+4.  ((a + c)/2 − c)² ≥ 0
+    mun:square-nonneg
+
+5.  ((b + d)/2 − d)² ≥ 0
+    mun:square-nonneg
+
+6.  ((a + c)/2 − c)² + ((b + d)/2 − d)² ≥ 0
+    inequalities, from 4, 5
+
+7.  |(a, b)((a + c)/2, (b + d)/2)| = √((a − (a + c)/2)² + (b − (b + d)/2)²)
     mun:distance-by-coordinates
+    requires (a − (a + c)/2)² + (b − (b + d)/2)² ≥ 0: from 3
 
-2.  |(a, b)M| = √((a − (a + c)/2)² + (b − (b + d)/2)²)
-    substitute M = ((a + c)/2, (b + d)/2) (H6) into line 1
+8.  |(a, b)M| = √((a − (a + c)/2)² + (b − (b + d)/2)²)
+    substitute M = ((a + c)/2, (b + d)/2) (H6) into line 7
+    requires (a − (a + c)/2)² + (b − (b + d)/2)² ≥ 0: from 3
 
-3.  |((a + c)/2, (b + d)/2)(c, d)| = √(((a + c)/2 − c)² + ((b + d)/2 − d)²)
+9.  |((a + c)/2, (b + d)/2)(c, d)| = √(((a + c)/2 − c)² + ((b + d)/2 − d)²)
     mun:distance-by-coordinates
+    requires ((a + c)/2 − c)² + ((b + d)/2 − d)² ≥ 0: from 6
 
-4.  |M(c, d)| = √(((a + c)/2 − c)² + ((b + d)/2 − d)²)
-    substitute M = ((a + c)/2, (b + d)/2) (H6) into line 3
+10. |M(c, d)| = √(((a + c)/2 − c)² + ((b + d)/2 − d)²)
+    substitute M = ((a + c)/2, (b + d)/2) (H6) into line 9
+    requires ((a + c)/2 − c)² + ((b + d)/2 − d)² ≥ 0: from 6
 
-5.  |(a, b)M| = √(((a + c)/2 − c)² + ((b + d)/2 − d)²)
+11. |(a, b)M| = √(((a + c)/2 − c)² + ((b + d)/2 − d)²)
     substitute
-      |(a, b)M| = √((a − (a + c)/2)² + (b − (b + d)/2)²)      2
+      |(a, b)M| = √((a − (a + c)/2)² + (b − (b + d)/2)²)      8
       |(a, b)M| = √(((a + c)/2 − c)² + ((b + d)/2 − d)²)      algebra
+    requires ((a + c)/2 − c)² + ((b + d)/2 − d)² ≥ 0: from 6
 
-6.  |(a, b)M| = |M(c, d)|
+12. |(a, b)M| = |M(c, d)|
     calculation
-      |(a, b)M| = √(((a + c)/2 − c)² + ((b + d)/2 − d)²)                  5
-                = |M(c, d)|                                               4
+      |(a, b)M| = √(((a + c)/2 − c)² + ((b + d)/2 − d)²)                  11
+                = |M(c, d)|                                               10

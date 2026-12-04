@@ -37,7 +37,7 @@ theorem a_sum_of_a_defined_function (k : ℤ) (hH1 : 0 < k) (x : ℝ) (hH3 : x >
   -- 1. proof
   -- what this block shows, Lean's types give
   -- 2. mun:sum-extended a := 1, n := k
-  have r52_1 : k ≥ 1 := by linarith only [hH1]
-  exact (Parley.Items.Stdlib.Sums.mun_sum_extended (t := t) (a := (1 : ℤ)) (n := k) r52_1)
+  have r54_1 : k ≥ 1 := by linarith only [hH1]
+  exact (Parley.Items.Stdlib.Sums.mun_sum_extended (t := t) (a := (1 : ℤ)) (n := k) r54_1)
 
 end Parley.Tests.Elaborator.AForAllOverARange.ASumOfADefinedFunction

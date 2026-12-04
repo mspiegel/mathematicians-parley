@@ -36,6 +36,7 @@ theorem a_root_said_real (A : ℝ) (hH2 : A ≥ 0) :
   -- 2. inequalities
   have s2 : A ≤ A + 1 := by linarith
   -- 3. transitivity, from 1, 2
+  have r15_1 : A ≥ 0 := by exact hH2
   exact Eq.trans_le s1 s2
 
 end Parley.Tests.Elaborator.ARootSaidReal.ARootSaidReal

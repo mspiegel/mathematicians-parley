@@ -106,14 +106,14 @@ theorem quotient_between (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a b
   -- 13. mun:function-into, from 12
   have s13 : Set.MapsTo G (Set.Ioo a b : Set ℝ) (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := G) (X := (Set.Ioo a b : Set ℝ)) (Y := (Set.univ : Set ℝ)) (by intro x _; exact Set.mem_univ _))
   -- 14. thm:continuous-extension U := (a, b), L := 0, from H3, H6, H8, 1, 6, 8, 11
-  have r432_1 : IsOpen (Set.Ioo a b : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_interval_open (a := a) (b := b))
-  have s14 : ContinuousOn F (Set.Ioo a b : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.thm_continuous_extension (f := f) (F := F) (U := (Set.Ioo a b : Set ℝ)) (c := c) s1 r432_1 hH3 (L := (0 : ℝ)) s8 s6 hH6 hH8)
+  have r433_1 : IsOpen (Set.Ioo a b : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_interval_open (a := a) (b := b))
+  have s14 : ContinuousOn F (Set.Ioo a b : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.thm_continuous_extension (f := f) (F := F) (U := (Set.Ioo a b : Set ℝ)) (c := c) s1 r433_1 hH3 (L := (0 : ℝ)) s8 s6 hH6 hH8)
   -- 15. thm:continuous-extension U := (a, b), L := 0, f := g, F := G, from H3, H7, H9, 1, 7, 9, 13
-  have r436_1 : IsOpen (Set.Ioo a b : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_interval_open (a := a) (b := b))
-  have s15 : ContinuousOn G (Set.Ioo a b : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.thm_continuous_extension (f := g) (F := G) (U := (Set.Ioo a b : Set ℝ)) (c := c) s1 r436_1 hH3 (L := (0 : ℝ)) s9 s7 hH7 hH9)
+  have r437_1 : IsOpen (Set.Ioo a b : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_interval_open (a := a) (b := b))
+  have s15 : ContinuousOn G (Set.Ioo a b : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.thm_continuous_extension (f := g) (F := G) (U := (Set.Ioo a b : Set ℝ)) (c := c) s1 r437_1 hH3 (L := (0 : ℝ)) s9 s7 hH7 hH9)
   -- 16. mun:open-without-point U := (a, b), from H3, 1
-  have r440_1 : IsOpen (Set.Ioo a b : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_interval_open (a := a) (b := b))
-  have s16 : IsOpen ((Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) := by exact (Parley.Items.Stdlib.Calculus.mun_open_without_point (U := (Set.Ioo a b : Set ℝ)) (c := c) s1 r440_1 hH3)
+  have r441_1 : IsOpen (Set.Ioo a b : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_interval_open (a := a) (b := b))
+  have s16 : IsOpen ((Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) := by exact (Parley.Items.Stdlib.Calculus.mun_open_without_point (U := (Set.Ioo a b : Set ℝ)) (c := c) s1 r441_1 hH3)
   -- 17. mun:derivative-local D := (a, b) ∖ {c}, E := (a, b), U := (a, b) ∖ {c}, from H6, 1, 2, 3, 4, 8, 11, 16
   have s17 : ∀ y ∈ ((Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)), (Set.Ioo a b : Set ℝ) ∈ nhds y ∧ DifferentiableAt ℝ F y := by exact (Parley.Items.Stdlib.Calculus.mun_derivative_local_1 (f := f) (F := F) (D := (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) (E := (Set.Ioo a b : Set ℝ)) (U := (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) s3 s1 s4 s2 s16 s8 hH6)
   -- 18. mun:derivative-local D := (a, b) ∖ {c}, E := (a, b), U := (a, b) ∖ {c}, from H6, 1, 2, 3, 4, 8, 11, 16
@@ -147,6 +147,8 @@ theorem quotient_between (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a b
   -- 28. restate 27
   have s28 : (F x - F c) / (G x - G c) = (deriv F) ξ / (deriv G) ξ := by exact s27b.2
   -- 29. substitute
+  have r495_1 : 0 ≠ G x := by exact Ne.symm s26
+  have r495_4 : (deriv G) ξ ≠ 0 := by exact (s21 ξ s27a)
   have s29 : F x / G x = (deriv F) ξ / (deriv G) ξ := by
     have c1 : F x - F c = F x := by (have h := congrArg (fun t : ℝ => F x - t) s6; push_cast [sub_zero] at h ⊢; exact_mod_cast h)
     have row1 : F x / (G x - G c) = (deriv F) ξ / (deriv G) ξ := Eq.subst (motive := (fun t : ℝ => t / (G x - G c) = (deriv F) ξ / (deriv G) ξ)) c1 s28
@@ -162,16 +164,25 @@ theorem quotient_between (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a b
   -- 33. instantiate t := ξ in line 20, from 27
   have s33 : (deriv G) ξ = (deriv g) ξ := by exact (s20 ξ s27a)
   -- 34. substitute F(x) = f(x) (line 30) into line 29
+  have r517_1 : 0 ≠ G x := by exact Ne.symm s26
+  have r517_2 : (deriv G) ξ ≠ 0 := by exact (s21 ξ s27a)
   have s34 : f x / G x = (deriv F) ξ / (deriv G) ξ := Eq.subst (motive := (fun t : ℝ => t / G x = (deriv F) ξ / (deriv G) ξ)) s30 s29
   -- 35. substitute G(x) = g(x) (line 31) into line 34
+  have r522_1 : g x ≠ 0 := Eq.subst (motive := (fun t : ℝ => t ≠ 0)) s31 s26
+  have r522_2 : (deriv G) ξ ≠ 0 := by exact (s21 ξ s27a)
   have s35 : f x / g x = (deriv F) ξ / (deriv G) ξ := Eq.subst (motive := (fun t : ℝ => f x / t = (deriv F) ξ / (deriv G) ξ)) s31 s34
   -- 36. substitute F′(ξ) = f′(ξ) (line 32) into line 35
+  have r527_1 : g x ≠ 0 := Eq.subst (motive := (fun t : ℝ => t ≠ 0)) s31 s26
+  have r527_2 : (deriv G) ξ ≠ 0 := by exact (s21 ξ s27a)
   have s36 : f x / g x = (deriv f) ξ / (deriv G) ξ := Eq.subst (motive := (fun t : ℝ => f x / g x = t / (deriv G) ξ)) s32 s35
   -- 37. substitute G′(ξ) = g′(ξ) (line 33) into line 36
+  have r532_1 : g x ≠ 0 := Eq.subst (motive := (fun t : ℝ => t ≠ 0)) s31 s26
+  have r532_2 : (deriv g) ξ ≠ 0 := by exact (hH10 ξ s27a)
   have s37 : f x / g x = (deriv f) ξ / (deriv g) ξ := Eq.subst (motive := (fun t : ℝ => f x / g x = (deriv f) ξ / t)) s33 s36
   -- 38. restate 27
   have s38 : abs (ξ - c) < abs (x - c) := by exact s27b.1
-  -- 39. exhibit, from 27, 37, 38
+  -- 39. exhibit, from H10, 27, 37, 38
+  have r540_1 : g x ≠ 0 := Eq.subst (motive := (fun t : ℝ => t ≠ 0)) s31 s26
   have s39 : ∃ ξ ∈ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ), abs (ξ - c) < abs (x - c) ∧ f x / g x = (deriv f) ξ / (deriv g) ξ := ⟨ξ, s27a, ⟨s27b.1, s37⟩⟩
   -- 40. substitute G(x) = g(x) (line 31) into line 26
   have s40 : g x ≠ 0 := Eq.subst (motive := (fun t : ℝ => t ≠ 0)) s31 s26

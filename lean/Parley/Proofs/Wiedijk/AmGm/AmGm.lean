@@ -84,6 +84,7 @@ theorem am_gm (n : ℤ) (hH1 : 0 < n) (a : ℤ → ℝ) (hH3 : ∀ k : ℤ, k �
     have s6_4 : ¬ P ≤ M ^ n.toNat := by linarith only [s6_3]
     exact s6_4 s1
   -- 7. calculation
+  have r292_1 : (∏ k ∈ Finset.Icc (1 : ℤ) n, (a k : ℝ)) ≥ 0 := by exact (Parley.Items.Stdlib.Sums.mun_product_range_nonneg (t := a) (a := (1 : ℤ)) (b := n) hH3)
   calc (∏ k ∈ Finset.Icc (1 : ℤ) n, (a k : ℝ)) ^ (1 / (n : ℝ)) = P ^ (1 / (n : ℝ)) := by simp (disch := omega) only [hD1]
     _ = r := by simp (disch := omega) only [hD3]
     _ ≤ M := s6

@@ -23,6 +23,8 @@ theorem exp-is-increasing
       ln(exp(a)) = a             mun:ln-exp x := a
                  < b             H3
                  = ln(exp(b))    mun:ln-exp x := b
+    requires exp(a) > 0: from 1
+    requires exp(b) > 0: from 2
 
 4.  exp(a) < exp(b)
     mun:ln-order x := exp(a), y := exp(b), from 1, 2, 3

@@ -10,6 +10,9 @@ use crate::formula::notation_id::Spelling;
 use crate::formula::page::{self, Written};
 use crate::formula::{Grammar, Node, Sort, Sorts};
 use crate::matching::free_names;
+use crate::notations::{
+    AND, AT_LEAST, EQUALITY, GREATER, LOGICAL_NOT, MEMBERSHIP, NATURALS0, NUMERAL, OR,
+};
 use crate::outcome::Problem;
 use crate::targets::split_entries;
 
@@ -22,9 +25,78 @@ const NONE: &str = "none";
 pub struct Conditions {
     /// By the spelling of the pattern that writes the operation: `/` of
     /// the multiplicative notation, and not its `·`.
-    pub operations: IndexMap<Spelling, Node>,
+    pub operations: IndexMap<Spelling, Condition>,
     /// By the library function's name: `ln`.
-    pub functions: IndexMap<String, Node>,
+    pub functions: IndexMap<String, Condition>,
+}
+
+/// One operation's condition, as its record writes it and as the checker
+/// asks it.
+#[derive(Clone, Debug)]
+pub struct Condition {
+    /// The formula over the holes, `_2 ≠ 0`.
+    pub formula: Node,
+    pub ask: Ask,
+}
+
+/// What a condition asks of a hole, by the shapes the short list reads
+/// (`SYNTAX.md`): each by the hole's place among the operation's inputs,
+/// 0 for `_1`.
+#[derive(Clone, Debug)]
+pub enum Ask {
+    /// `_k ≠ 0`.
+    NotZero(usize),
+    /// `_k > 0`.
+    Positive(usize),
+    /// `_k ≥ 0`.
+    AtLeastZero(usize),
+    /// `_k ∈ ℕ₀`.
+    Whole(usize),
+    /// Either of two, `_2 ∈ ℕ₀ or _1 ≠ 0`.
+    Either(Box<Ask>, Box<Ask>),
+    /// Both of two, `_1 ≥ 0 and _2 > 0`.
+    Both(Box<Ask>, Box<Ask>),
+    /// Any other formula, `_1 is odd`: shown only where numerals alone
+    /// decide it, its holes filled.
+    Closed(Node),
+}
+
+impl Ask {
+    /// The condition's shape, read off its tree.
+    pub fn of(formula: &Node) -> Ask {
+        let kids = formula.children.as_slice();
+        let zero = |n: &Node| n.notation() == NUMERAL && n.text == "0";
+        let shaped = match (formula.notation(), formula.spelling(), kids) {
+            (_, OR, [a, b]) => {
+                return Ask::Either(Box::new(Ask::of(a)), Box::new(Ask::of(b)))
+            }
+            (_, AND, [a, b]) => {
+                return Ask::Both(Box::new(Ask::of(a)), Box::new(Ask::of(b)))
+            }
+            (LOGICAL_NOT, _, [inner]) => {
+                match (inner.notation(), inner.children.as_slice()) {
+                    (EQUALITY, [h, z]) if zero(z) => hole(h).map(Ask::NotZero),
+                    _ => None,
+                }
+            }
+            (_, GREATER, [h, z]) if zero(z) => hole(h).map(Ask::Positive),
+            (_, AT_LEAST, [h, z]) if zero(z) => hole(h).map(Ask::AtLeastZero),
+            (MEMBERSHIP, _, [h, set]) if set.spelling() == NATURALS0 => {
+                hole(h).map(Ask::Whole)
+            }
+            _ => None,
+        };
+        shaped.unwrap_or_else(|| Ask::Closed(formula.clone()))
+    }
+}
+
+/// The place of the hole a name is, 0 for `_1`; None for any other term.
+fn hole(name: &Node) -> Option<usize> {
+    if !name.is_name() {
+        return None;
+    }
+    let digits = name.text.strip_prefix('_')?;
+    digits.parse::<usize>().ok()?.checked_sub(1)
 }
 
 /// The conditions the records state, and a problem for each that does not
@@ -118,7 +190,7 @@ fn one(
     line: usize,
     holes: &Sorts,
     g: &Grammar,
-) -> Result<Node, Problem> {
+) -> Result<Condition, Problem> {
     let written = Written::new(entry.trim(), &r.path, line);
     let node = page::condition(&written, g, holes)?;
     let strays: Vec<String> = free_names(&node, &g.binders())
@@ -137,5 +209,8 @@ fn one(
             ),
         ));
     }
-    Ok(node)
+    Ok(Condition {
+        ask: Ask::of(&node),
+        formula: node,
+    })
 }

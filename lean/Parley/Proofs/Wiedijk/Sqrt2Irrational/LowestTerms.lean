@@ -42,13 +42,14 @@ theorem lowest_terms (x : ℚ) :
     have s2_2 : d ∣ (Int.gcd p q : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.thm_divides_gcd (d := d) (a := p) (b := q) s2_1b s2_1c)
     -- 2.3. substitute gcd(p, q) = 1 (line 1) into line 2.2
     have s2_3 : d ∣ (1 : ℤ) := by (have h := Eq.subst (motive := (fun t : ℤ => d ∣ t)) s1c s2_2; push_cast at h ⊢; exact_mod_cast h)
-    -- 2.4. mun:divides-one, from 2.3
-    have r83_1 : 0 < d := by linarith only [s2_1a]
-    have r83_2 : 0 < d := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := d) r83_1)
-    have s2_4 : d = 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_one (d := d) r83_2 s2_3)
-    -- 2.5. inequalities
-    have s2_5 : d ≠ 1 := ne_of_gt (by linarith only [s2_1a])
-    exact s2_5 s2_4
+    -- 2.4. inequalities, from 2.1
+    have s2_4 : 0 < d := by linarith only [s2_1a]
+    -- 2.5. mun:divides-one, from 2.3
+    have r86_1 : 0 < d := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := d) s2_4)
+    have s2_5 : d = 1 := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_one (d := d) r86_1 s2_3)
+    -- 2.6. inequalities
+    have s2_6 : d ≠ 1 := ne_of_gt (by linarith only [s2_1a])
+    exact s2_6 s2_5
   -- 3. exhibit, from 1, 2
   exact ⟨p, q, ⟨⟨s1a, s1b⟩, s2⟩⟩
 

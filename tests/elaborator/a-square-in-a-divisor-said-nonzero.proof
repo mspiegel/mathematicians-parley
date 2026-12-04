@@ -19,10 +19,24 @@ theorem a-square-in-a-divisor-said-nonzero
     requires 1 + x² ≠ 0: weakening, from 2
 
 theorem a-requires-line-at-an-interval-member
-  note        The member of a step said of every x ∈ [0, 1] is a real number said once, for its requires lines as for its citation.
+  note        The member a block lets from [0, 1] is a real number said once, for its requires lines as for its citation, and a line said of every real number is read at it.
   then For all x ∈ [0, 1], 1/(1 + x²) ∈ ℝ.
 
-1.  For all x ∈ [0, 1], 1/(1 + x²) ∈ ℝ.
-    membership
-    requires x² ≥ 0: mun:square-nonneg
-    requires 1 + x² > 0: inequalities
+1.  For all x ∈ ℝ, 1 + x² > 0.
+    proof
+    let x ∈ ℝ                                                         (K1)
+
+    1.1.  x² ≥ 0
+          mun:square-nonneg
+
+    1.2.  1 + x² > 0
+          inequalities, from 1.1
+
+2.  For all x ∈ [0, 1], 1/(1 + x²) ∈ ℝ.
+    proof
+    requires for all x ∈ ℝ, 1 + x² > 0: from 1
+    let x ∈ [0, 1]                                                    (K2)
+
+    2.1.  1/(1 + x²) ∈ ℝ
+          membership
+          requires 1 + x² > 0: from 1

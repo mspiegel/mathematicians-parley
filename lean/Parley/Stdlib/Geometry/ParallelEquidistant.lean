@@ -212,56 +212,56 @@ theorem parallel_equidistant (A : ℂ) (B : ℂ) (H : ℂ) (K : ℂ) (hH5 : A �
   have s67 : EuclideanGeometry.angle W K H = EuclideanGeometry.angle K H A := by exact (Parley.Stdlib.Geometry.AlternateAngles.alternate_angles (P := H) (Q := A) (R := K) (S := W) (by (have h := s25; rw [LeanBridges.Geometry.triangle_swap_12 A H K] at h; exact h) : LeanBridges.Geometry.Triangle H A K) s62 s66)
   -- 68. mun:angle-turned P := K, Q := H, R := A, from 1, 2
   have s68 : EuclideanGeometry.angle K H A = EuclideanGeometry.angle A H K := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := K) (Q := H) (R := A) (Ne.symm s1a) s2a (Ne.symm s2b))
-  -- 69. axi:supplementary-angles A := Z, B := K, C := W, D := H, from 1, 56
-  have r3681_1 : H ≠ Z := by exact Ne.symm (Parley.Items.Stdlib.Geometry.mun_off_line_apart_1 (A := H) (B := K) (P := Z) s1a s63)
-  have r3681_2 : ¬ W ∈ LeanBridges.Geometry.line H K := by exact (Parley.Items.Stdlib.Geometry.mun_opposite_sides_off_line_3 (A := H) (B := K) (P := Z) (Q := W) s64)
-  have r3681_3 : H ≠ W := by exact Ne.symm (Parley.Items.Stdlib.Geometry.mun_off_line_apart_1 (A := H) (B := K) (P := W) s1a r3681_2)
-  have s69 : EuclideanGeometry.angle Z K H + EuclideanGeometry.angle H K W = (180 : ℝ) * Real.pi / 180 := by exact (Parley.Items.Stdlib.Geometry.axi_supplementary_angles (A := Z) (B := K) (C := W) (D := H) s56b s1a r3681_1 r3681_3)
-  -- 70. mun:angle-turned P := H, Q := K, R := W, from 1, 57
-  have r3687_1 : ¬ W ∈ LeanBridges.Geometry.line H K := by exact (Parley.Items.Stdlib.Geometry.mun_opposite_sides_off_line_3 (A := H) (B := K) (P := Z) (Q := W) s64)
-  have r3687_2 : H ≠ W := by exact Ne.symm (Parley.Items.Stdlib.Geometry.mun_off_line_apart_1 (A := H) (B := K) (P := W) s1a r3687_1)
-  have s70 : EuclideanGeometry.angle H K W = EuclideanGeometry.angle W K H := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := H) (Q := K) (R := W) s1a s57b r3687_2)
-  -- 71. mun:angle-turned P := H, Q := K, R := Z, from 1, 57
-  have r3692_1 : H ≠ Z := by exact Ne.symm (Parley.Items.Stdlib.Geometry.mun_off_line_apart_1 (A := H) (B := K) (P := Z) s1a s63)
-  have s71 : EuclideanGeometry.angle H K Z = EuclideanGeometry.angle Z K H := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := H) (Q := K) (R := Z) s1a s57a r3692_1)
-  -- 72. calculation
-  have r3696_1 : Z ≠ H := by exact Ne.symm (Parley.Items.Stdlib.Geometry.mun_between_ends_apart (R := M) (S := H) (T := Z) s11b)
-  have s72 : EuclideanGeometry.angle H K B = EuclideanGeometry.angle H K Z := by
+  -- 69. mun:opposite-sides-off-line A := H, B := K, P := Z, Q := W, from 64
+  have s69 : ¬ W ∈ LeanBridges.Geometry.line H K := by exact (Parley.Items.Stdlib.Geometry.mun_opposite_sides_off_line_3 (A := H) (B := K) (P := Z) (Q := W) s64)
+  -- 70. axi:supplementary-angles A := Z, B := K, C := W, D := H, from 1, 56
+  have r3691_1 : H ≠ Z := by exact Ne.symm (Parley.Items.Stdlib.Geometry.mun_off_line_apart_1 (A := H) (B := K) (P := Z) s1a s63)
+  have r3691_2 : H ≠ W := by exact Ne.symm (Parley.Items.Stdlib.Geometry.mun_off_line_apart_1 (A := H) (B := K) (P := W) s1a s69)
+  have s70 : EuclideanGeometry.angle Z K H + EuclideanGeometry.angle H K W = (180 : ℝ) * Real.pi / 180 := by exact (Parley.Items.Stdlib.Geometry.axi_supplementary_angles (A := Z) (B := K) (C := W) (D := H) s56b s1a r3691_1 r3691_2)
+  -- 71. mun:angle-turned P := H, Q := K, R := W, from 1, 57
+  have r3696_1 : H ≠ W := by exact Ne.symm (Parley.Items.Stdlib.Geometry.mun_off_line_apart_1 (A := H) (B := K) (P := W) s1a s69)
+  have s71 : EuclideanGeometry.angle H K W = EuclideanGeometry.angle W K H := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := H) (Q := K) (R := W) s1a s57b r3696_1)
+  -- 72. mun:angle-turned P := H, Q := K, R := Z, from 1, 57
+  have r3700_1 : H ≠ Z := by exact Ne.symm (Parley.Items.Stdlib.Geometry.mun_off_line_apart_1 (A := H) (B := K) (P := Z) s1a s63)
+  have s72 : EuclideanGeometry.angle H K Z = EuclideanGeometry.angle Z K H := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := H) (Q := K) (R := Z) s1a s57a r3700_1)
+  -- 73. calculation
+  have r3704_1 : Z ≠ H := by exact Ne.symm (Parley.Items.Stdlib.Geometry.mun_between_ends_apart (R := M) (S := H) (T := Z) s11b)
+  have s73 : EuclideanGeometry.angle H K B = EuclideanGeometry.angle H K Z := by
     calc EuclideanGeometry.angle H K B = EuclideanGeometry.angle B K H := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := H) (Q := K) (R := B) s1a s3b (Ne.symm s3a))
       _ = (90 : ℝ) * Real.pi / 180 := hH9
-      _ = EuclideanGeometry.angle H K Z := by linear_combination ((32400) / ((180) * (180))) * hH8 + ((180) / ((180))) * s67 + ((180) / ((180))) * s68 + ((-32400) / ((180) * (180))) * s69 + ((180) / ((180))) * s70 + ((-180) / ((180))) * s71
-  -- 73. mun:triangle-off-line P := B, Q := H, R := K, from 1
-  have s73 : LeanBridges.Geometry.Triangle B H K := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := B) (Q := H) (R := K) s1a s1c)
-  -- 74. mun:same-side-of-line A := H, B := K, C := K, D := H, P := Z, Q := B, from 1, 6, 38
-  have s74 : 0 < Complex.im ((Z - K) / (H - K)) * Complex.im ((B - K) / (H - K)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_of_line (A := H) (B := K) (C := K) (D := H) (P := Z) (Q := B) s1a (Ne.symm s1a) s6b s6a s38)
-  -- 75. mun:same-side-same A := K, B := H, P := B, Q := Z, R := B, from 74
-  have s75 : 0 < Complex.im ((B - K) / (H - K)) * Complex.im ((B - K) / (H - K)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_same (A := K) (B := H) (P := B) (Q := Z) (R := B) (by (have h := s74; rw [mul_comm (Complex.im ((Z - K) / (H - K))) (Complex.im ((B - K) / (H - K)))] at h; exact h) : 0 < Complex.im ((B - K) / (H - K)) * Complex.im ((Z - K) / (H - K))) s74)
-  -- 76. axi:angle-construction-unique A := K, B := H, C := B, D := B, E := Z, from 72, 73, 74, 75
-  have s76 : Z ∈ LeanBridges.Geometry.ray K B := by exact (Parley.Items.Stdlib.Geometry.axi_angle_construction_unique (E := Z) (A := K) (B := H) (C := B) (D := B) (by (have h := s73; rw [LeanBridges.Geometry.triangle_swap_13 B H K] at h; exact h) : LeanBridges.Geometry.Triangle K H B) s75 s74 s72)
-  -- 77. mun:ray-on-line P := Z, A := K, from 76
-  have s77 : Z ∈ LeanBridges.Geometry.line K B := by exact (Parley.Items.Stdlib.Geometry.mun_ray_on_line (P := Z) (A := K) (B := B) s76)
-  -- 78. contradiction
-  have s78 : Z = B := by
+      _ = EuclideanGeometry.angle H K Z := by linear_combination ((32400) / ((180) * (180))) * hH8 + ((180) / ((180))) * s67 + ((180) / ((180))) * s68 + ((-32400) / ((180) * (180))) * s70 + ((180) / ((180))) * s71 + ((-180) / ((180))) * s72
+  -- 74. mun:triangle-off-line P := B, Q := H, R := K, from 1
+  have s74 : LeanBridges.Geometry.Triangle B H K := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := B) (Q := H) (R := K) s1a s1c)
+  -- 75. mun:same-side-of-line A := H, B := K, C := K, D := H, P := Z, Q := B, from 1, 6, 38
+  have s75 : 0 < Complex.im ((Z - K) / (H - K)) * Complex.im ((B - K) / (H - K)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_of_line (A := H) (B := K) (C := K) (D := H) (P := Z) (Q := B) s1a (Ne.symm s1a) s6b s6a s38)
+  -- 76. mun:same-side-same A := K, B := H, P := B, Q := Z, R := B, from 75
+  have s76 : 0 < Complex.im ((B - K) / (H - K)) * Complex.im ((B - K) / (H - K)) := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_same (A := K) (B := H) (P := B) (Q := Z) (R := B) (by (have h := s75; rw [mul_comm (Complex.im ((Z - K) / (H - K))) (Complex.im ((B - K) / (H - K)))] at h; exact h) : 0 < Complex.im ((B - K) / (H - K)) * Complex.im ((Z - K) / (H - K))) s75)
+  -- 77. axi:angle-construction-unique A := K, B := H, C := B, D := B, E := Z, from 73, 74, 75, 76
+  have s77 : Z ∈ LeanBridges.Geometry.ray K B := by exact (Parley.Items.Stdlib.Geometry.axi_angle_construction_unique (E := Z) (A := K) (B := H) (C := B) (D := B) (by (have h := s74; rw [LeanBridges.Geometry.triangle_swap_13 B H K] at h; exact h) : LeanBridges.Geometry.Triangle K H B) s76 s75 s73)
+  -- 78. mun:ray-on-line P := Z, A := K, from 77
+  have s78 : Z ∈ LeanBridges.Geometry.line K B := by exact (Parley.Items.Stdlib.Geometry.mun_ray_on_line (P := Z) (A := K) (B := B) s77)
+  -- 79. contradiction
+  have s79 : Z = B := by
     by_contra (hS1 : Z ≠ B)
-    -- 78.1. axi:line-uniqueness A := Z, C := A, D := B, from H5, S1, 31, 36
-    have s78_1 : LeanBridges.Geometry.line Z B = LeanBridges.Geometry.line A B := by exact (Parley.Items.Stdlib.Geometry.axi_line_uniqueness (A := Z) (B := B) (C := A) (D := B) hS1 hH5 s36 s31)
-    -- 78.2. mun:on-line-ends A := K, from 3
-    have s78_2a : K ∈ LeanBridges.Geometry.line K B := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := K) (B := B) (Ne.symm s3b))
-    have s78_2b : B ∈ LeanBridges.Geometry.line K B := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := K) (B := B) (Ne.symm s3b))
-    -- 78.3. axi:line-uniqueness A := Z, C := K, D := B, from S1, 3, 77, 78.2
-    have s78_3 : LeanBridges.Geometry.line Z B = LeanBridges.Geometry.line K B := by exact (Parley.Items.Stdlib.Geometry.axi_line_uniqueness (A := Z) (B := B) (C := K) (D := B) hS1 (Ne.symm s3b) s77 s78_2b)
-    -- 78.4. calculation
-    have s78_4 : LeanBridges.Geometry.line A B = LeanBridges.Geometry.line K B := by
-      calc LeanBridges.Geometry.line A B = LeanBridges.Geometry.line Z B := s78_1.symm
-        _ = LeanBridges.Geometry.line K B := s78_3
-    -- 78.5. substitute line AB = line KB (line 78.4) into line 78.2
-    have s78_5 : K ∈ LeanBridges.Geometry.line A B := Eq.subst (motive := (fun t : Set ℂ => K ∈ t)) s78_4.symm s78_2a
-    -- 78.6. mun:parallel-off C := H, D := K, X := K, from H5, H7, 1, 78.5
-    have s78_6 : ¬ K ∈ LeanBridges.Geometry.line H K := by exact (Parley.Stdlib.Geometry.ParallelOff.parallel_off (A := A) (B := B) (C := H) (D := K) (X := K) hH5 s1a hH7 s1b s78_5)
-    exact s78_6 s6b
-  -- 79. substitute Z = B (line 78) into line 23
-  have s79 : dist A H = dist K B := Eq.subst (motive := (fun t : ℂ => dist A H = dist K t)) s78 s23a
-  -- 80. restate 79
-  exact (by (have h := s79; rw [dist_comm K B] at h; exact h) : dist A H = dist B K)
+    -- 79.1. axi:line-uniqueness A := Z, C := A, D := B, from H5, S1, 31, 36
+    have s79_1 : LeanBridges.Geometry.line Z B = LeanBridges.Geometry.line A B := by exact (Parley.Items.Stdlib.Geometry.axi_line_uniqueness (A := Z) (B := B) (C := A) (D := B) hS1 hH5 s36 s31)
+    -- 79.2. mun:on-line-ends A := K, from 3
+    have s79_2a : K ∈ LeanBridges.Geometry.line K B := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := K) (B := B) (Ne.symm s3b))
+    have s79_2b : B ∈ LeanBridges.Geometry.line K B := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_2 (A := K) (B := B) (Ne.symm s3b))
+    -- 79.3. axi:line-uniqueness A := Z, C := K, D := B, from S1, 3, 78, 79.2
+    have s79_3 : LeanBridges.Geometry.line Z B = LeanBridges.Geometry.line K B := by exact (Parley.Items.Stdlib.Geometry.axi_line_uniqueness (A := Z) (B := B) (C := K) (D := B) hS1 (Ne.symm s3b) s78 s79_2b)
+    -- 79.4. calculation
+    have s79_4 : LeanBridges.Geometry.line A B = LeanBridges.Geometry.line K B := by
+      calc LeanBridges.Geometry.line A B = LeanBridges.Geometry.line Z B := s79_1.symm
+        _ = LeanBridges.Geometry.line K B := s79_3
+    -- 79.5. substitute line AB = line KB (line 79.4) into line 79.2
+    have s79_5 : K ∈ LeanBridges.Geometry.line A B := Eq.subst (motive := (fun t : Set ℂ => K ∈ t)) s79_4.symm s79_2a
+    -- 79.6. mun:parallel-off C := H, D := K, X := K, from H5, H7, 1, 79.5
+    have s79_6 : ¬ K ∈ LeanBridges.Geometry.line H K := by exact (Parley.Stdlib.Geometry.ParallelOff.parallel_off (A := A) (B := B) (C := H) (D := K) (X := K) hH5 s1a hH7 s1b s79_5)
+    exact s79_6 s6b
+  -- 80. substitute Z = B (line 79) into line 23
+  have s80 : dist A H = dist K B := Eq.subst (motive := (fun t : ℂ => dist A H = dist K t)) s79 s23a
+  -- 81. restate 80
+  exact (by (have h := s80; rw [dist_comm K B] at h; exact h) : dist A H = dist B K)
 
 end Parley.Stdlib.Geometry.ParallelEquidistant

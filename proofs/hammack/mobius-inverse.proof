@@ -21,6 +21,7 @@ theorem mobius-inverse
 
 4.  For all y ∈ ℝ ∖ {5}, f⁻¹(y) = (2y + 1)/(y − 5).
     proof
+    requires y ≠ 5: from 4.1
     let y ∈ ℝ ∖ {5}                                                   (K1)
 
     4.1.  y ∈ ℝ. y ≠ 5.
@@ -36,6 +37,7 @@ theorem mobius-inverse
           calculation
             y = f(x)                  4.2
               = (5x + 1)/(x − 2)      instantiate x := x in H2, from 4.2
+          requires x − 2 ≠ 0: inequalities, from 4.3
 
     4.5.  f⁻¹(f(x)) = x
           mun:inverse-value g := f, y := x, from 1, 4.2

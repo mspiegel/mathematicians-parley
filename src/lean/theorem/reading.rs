@@ -441,24 +441,13 @@ impl<'a> Proof<'a> {
                 Route::Built(n) => n,
                 Route::Declined(d) => return Route::Declined(d),
             };
-            // What the requires lines above make finite, "X is finite" of
-            // the set this one counts, it counts as a natural number, as the
-            // checker recorded it (`CheckedTheorem::requires_finite`).
-            let Some(made) = self.rec.requires_finite.get(&r.line) else {
-                return Route::no(format!(
-                    "the requires line on line {}, which the checker recorded no finite sets of",
-                    r.line
-                ));
-            };
-            for (set, why) in made {
-                self.writer.finite.entry(set.clone()).or_insert(why.clone());
-            }
             // A requires line of a letter the claim says "for all" of, x²
             // ≥ 0 of every x ∈ [0, 1], is said under the claim's binders and
             // proved with its letters given.
+            let binders = self.writer.grammar.binders();
             let under = claimed
                 .as_ref()
-                .filter(|c| speaks_of_claim_letter(c, &node))
+                .filter(|c| speaks_of_claim_letter(c, &node, &binders))
                 .map(|c| under_claim_binders(c, &node));
             let stated = under.clone().unwrap_or_else(|| node.clone());
             let fact = match self.writer.formula(&stated) {
@@ -993,7 +982,7 @@ impl<'a> Proof<'a> {
         // `¬ ∃ m : ℤ, …`, by the name they stand under, which a
         // restatement of them takes.
         let cited: Vec<CitedWitness> = self
-            .cited_parts(&self.thm.steps[i].just.cited_once())
+            .cited_parts(&reason.just.cited_once())
             .into_iter()
             .filter(|c| matches!(c.proof.kind, super::super::doc::TermKind::Letter(_)))
             .filter_map(|c| {
@@ -1145,7 +1134,7 @@ impl<'a> Proof<'a> {
             terms.extend(w.term.walk());
         }
         let mut rules = Vec::new();
-        for a in atoms.iter().filter(|a| a.said.value.is_none()) {
+        for a in &atoms {
             let Some(term) = terms
                 .iter()
                 .find(|n| self.writer.grammar.print(n) == a.said.term)
@@ -1155,6 +1144,7 @@ impl<'a> Proof<'a> {
             let line = SaidLine {
                 proof: a.said.proof.clone(),
                 beside: Beside::Nothing,
+                value: a.said.value.clone(),
             };
             if let Some(rule) = self.spec_at_real(&line, line.equation(), term) {
                 rules.push(NumberRule {
@@ -1287,9 +1277,10 @@ impl<'a> Proof<'a> {
             if let Route::Built(node) = self.tree(&r.fact) {
                 let mut proof =
                     super::super::tactics::hyp(&format!("r{}_{}", step.line, k + 1));
+                let binders = self.writer.grammar.binders();
                 let under = claimed
                     .as_ref()
-                    .filter(|c| speaks_of_claim_letter(c, &node))
+                    .filter(|c| speaks_of_claim_letter(c, &node, &binders))
                     .map(|c| under_claim_binders(c, &node));
                 if let Some(wrapped) = under {
                     let (intros, _, _) = self.peel(&wrapped);
@@ -1921,6 +1912,22 @@ impl<'a> Proof<'a> {
         letters: &Introduced,
         facts: &[super::super::algebra::Cited],
     ) -> Route<super::super::doc::Proof> {
+        self.whole_written(term, letters, facts).map(|w| {
+            let shown =
+                Tactic::Exact(super::super::expr::anonymous(vec![w.number, w.equal]));
+            haves_then(w.haves, doc::Proof::By(shown))
+        })
+    }
+
+    /// The whole number a term Lean computes wider is, named from `facts`
+    /// with `letters` (`name_wholes`): the integer, its equation with the
+    /// term, and the haves of each named number the two rest on.
+    pub(super) fn whole_written(
+        &self,
+        term: &Node,
+        letters: &Introduced,
+        facts: &[super::super::algebra::Cited],
+    ) -> Route<WholeWritten> {
         let mut atoms = Vec::new();
         let int = super::super::templates::Num::Int;
         if let Route::Declined(d) =
@@ -1935,10 +1942,12 @@ impl<'a> Proof<'a> {
             Route::Declined(d) => return Route::Declined(d),
         };
         let specs: Vec<Printed> = atoms.iter().map(|a| spec_of(&a.said)).collect();
-        let equal = specs_equal_of(term, &specs);
-        let haves: Vec<Tactic> = atoms.iter().map(|a| a.have.clone()).collect();
-        let shown = Tactic::Exact(super::super::expr::anonymous(vec![number, equal]));
-        Route::Built(haves_then(haves, doc::Proof::By(shown)))
+        Route::Built(WholeWritten {
+            number,
+            equal: specs_equal_of(term, &specs),
+            haves: atoms.iter().map(|a| a.have.clone()).collect(),
+            written_out: atoms.iter().all(|a| a.said.value.is_some()),
+        })
     }
 
     /// `name_wholes` of one part, whose reason is `reason`, named in

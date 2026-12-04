@@ -24,6 +24,7 @@ public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Parley.Items.Stdlib.Geometry
+public import Parley.Items.Stdlib.Numbers
 
 /-! Written from tests/stdlib/geometry.proof by parley build lean. -/
 
@@ -33,7 +34,12 @@ namespace Parley.Tests.Stdlib.Geometry.DistanceOfPointsByCoordinates
 
 theorem distance_of_points_by_coordinates (A : ℂ) (B : ℂ) (a : ℝ) (b : ℝ) (c : ℝ) (d : ℝ) (hH7 : A = Complex.mk a b) (hH8 : B = Complex.mk c d) :
     dist A B = Real.sqrt ((a - c) ^ 2 + (b - d) ^ 2) := by
-  -- 1. mun:geometry-distance-of-points-by-coordinates, from H7, H8
+  -- 1. mun:square-nonneg
+  have s1 : (a - c) ^ 2 ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_square_nonneg (x := a - c))
+  -- 2. mun:square-nonneg
+  have s2 : (b - d) ^ 2 ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_square_nonneg (x := b - d))
+  -- 3. mun:geometry-distance-of-points-by-coordinates, from H7, H8
+  have r623_1 : (a - c) ^ 2 + (b - d) ^ 2 ≥ 0 := by linarith only [s1, s2]
   exact (Parley.Items.Stdlib.Geometry.mun_distance_of_points_by_coordinates (A := A) (B := B) (a := a) (b := b) (c := c) (d := d) hH7 hH8)
 
 end Parley.Tests.Stdlib.Geometry.DistanceOfPointsByCoordinates

@@ -705,10 +705,15 @@ struct NarrowingUndo {
 /// = t ∧ m ∈ Finset.Icc a b` (`integer_line`).
 #[derive(Clone)]
 struct SaidLine {
-    /// Its Lean name, or a part of one.
+    /// Its Lean name, or a part of one; of a number written out (`value`),
+    /// the proof of its equation with the term.
     proof: Printed,
     /// What the line says of its number besides the equation.
     beside: Beside,
+    /// The number written out, where the step's lines name it so,
+    /// `a ^ (p - 2).toNat % p` (`Proof::whole_written`); None where it is
+    /// the line's witness.
+    value: Option<Printed>,
 }
 
 /// What a `SaidLine` says of its number besides its equation with the term.
@@ -723,8 +728,11 @@ enum Beside {
 }
 
 impl SaidLine {
-    /// The number it gives, `Classical.choose h`.
+    /// The number it gives, `Classical.choose h`, or the number written out.
     fn chosen(&self, ty: super::templates::Num) -> Printed {
+        if let Some(value) = &self.value {
+            return value.clone();
+        }
         Printed::applied(
             "Classical.choose",
             super::doc::Source::Core,
@@ -733,8 +741,11 @@ impl SaidLine {
         )
     }
 
-    /// `Classical.choose_spec h`.
+    /// `Classical.choose_spec h`, or of a number written out its equation.
     fn spec(&self) -> Printed {
+        if self.value.is_some() {
+            return self.proof.clone();
+        }
         Printed::applied(
             "Classical.choose_spec",
             super::doc::Source::Core,

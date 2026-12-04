@@ -45,8 +45,10 @@ theorem arithmetic-geometric-mean
 
 9.  (√(A·B))² ≤ ((A + B)/2)²
     transitivity, from 2, 8, 6
+    requires A·B ≥ 0: from 1
     requires √(A·B) ∈ ℝ: def:sqrt x := A·B, from 1
 
 10. √(A·B) ≤ (A + B)/2
     mun:square-le x := √(A·B), y := (A + B)/2, from 3, 5, 9
+    requires A·B ≥ 0: from 1
     requires √(A·B) ∈ ℝ: def:sqrt x := A·B, from 1

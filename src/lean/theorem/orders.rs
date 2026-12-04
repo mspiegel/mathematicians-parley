@@ -1636,6 +1636,20 @@ impl<'a> Proof<'a> {
         // ℤ`, met as written: the step's proof first puts the claim in terms
         // of that number (`specs_in`, `proof_of`), and what is left is the
         // instance with its casts, as a citation so given is closed.
+        // A root the instance writes as a complex power and the claim as a
+        // real one, Heron's √(s·(s − a)·…) of a radicand a line shows at
+        // least 0: crossed by the root's two forms (`roots_crossed`), and
+        // no cast alone takes the one to the other.
+        if let Some((says, wanted)) = &lean {
+            if !self.roots_apart(says, wanted).is_empty() {
+                return match self.roots_crossed(&proof, says, wanted) {
+                    Some(by) => Route::Built(super::super::doc::Proof::By(by)),
+                    None => {
+                        Route::no("a root in two forms whose casts no tactic moves")
+                    }
+                };
+            }
+        }
         let met = &recorded.meeting;
         let through_named = !self.specs_in(node, &self.said_used.borrow()).is_empty();
         if through_named && met.renamed_only() {

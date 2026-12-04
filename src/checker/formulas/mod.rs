@@ -91,6 +91,8 @@ pub use self::letters::{
     check_statement_names, check_structure_parts, contradictions, opener_meetings,
     suppositions,
 };
+pub(super) use self::partial::step_shown;
+pub use self::partial::{check_conditions, conditions};
 pub(super) use self::relations::define_equation;
 use self::relations::*;
 pub use self::relations::{
@@ -110,5 +112,6 @@ mod clashes;
 mod closures;
 mod ends;
 mod letters;
+mod partial;
 mod relations;
 mod rows;

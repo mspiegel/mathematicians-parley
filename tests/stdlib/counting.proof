@@ -11,6 +11,9 @@ import theorem            stdlib/counting/absorption as counting-absorption
 import mundane theorem    stdlib/counting/binomial-one as counting-binomial-one
 import mundane theorem    stdlib/counting/binomial-all as counting-binomial-all
 import mundane theorem    stdlib/counting/binomial-two as counting-binomial-two
+import mundane theorem    stdlib/numbers/nat0-successor
+import mundane theorem    stdlib/counting/card-nat0
+import mundane theorem    stdlib/sums/range-difference
 
 theorem absorption
   let n ∈ ℕ₀                                                          (H1)
@@ -19,6 +22,7 @@ theorem absorption
 
 1.  C(n + 1, k + 1) = C(n, k)·((n + 1)/(k + 1))
     thm:counting-absorption, from H2
+    requires k + 1 ∈ ℕ: mun:nat0-successor
 
 theorem binomial-one
   let m ∈ ℕ₀                                                          (H1)
@@ -88,6 +92,7 @@ theorem binomial-coefficient
 
 1.  C(n, k) = n!/((n − k)!·k!)
     def:C, from H3
+    requires n − k ∈ ℕ₀: mun:range-difference a := 0, from H3
 
 theorem card-empty
   then |∅| = 0
@@ -110,6 +115,7 @@ theorem functions-counted
 
 1.  |the functions from A to B| = |B|^|A|
     thm:count-functions X := A, Y := B, from H3, H4
+    requires |A| ∈ ℕ₀: mun:card-nat0 X := A, from H3
 
 theorem one-to-one-counted
   note        The count of one-to-one functions cited where the page names

@@ -1,4 +1,6 @@
 import theorem            stdlib/geometry/heron
+import theorem            stdlib/geometry/triangle-inequality-points
+import mundane theorem    stdlib/numbers/product-nonneg
 forbid theorem            stdlib/geometry/law-of-cosines
 forbid theorem            stdlib/geometry/law-of-sines
 
@@ -11,11 +13,84 @@ theorem heron-formula
       reads half the perimeter of the triangle
   then the area of △ABC = √(s·(s − |BC|)·(s − |CA|)·(s − |AB|))
 
-1.  the area of △ABC = √(s·(s − |BC|)·((s − |AC|)·(s − |AB|)))
-    thm:heron P := A, Q := B, R := C, from D1, H4
+1.  |BC| ≤ |BA| + |AC|
+    thm:triangle-inequality-points P := B, Q := A, R := C
 
-2.  s·(s − |BC|)·(s − |CA|)·(s − |AB|) = s·(s − |BC|)·((s − |AC|)·(s − |AB|))
+2.  |CA| ≤ |CB| + |BA|
+    thm:triangle-inequality-points P := C, Q := B, R := A
+
+3.  |AB| ≤ |AC| + |CB|
+    thm:triangle-inequality-points P := A, Q := C, R := B
+
+4.  (|BC| + |CA| + |AB|)/2 − |BC| ≥ 0
+    inequalities
+      |BC| ≤ |BA| + |AC|                             1
+      |BC| + |BC| ≤ |BC| + |BA| + |AC|               adding |BC|
+      2·|BC| ≤ |BC| + |CA| + |AB|                    algebra
+      |BC| ≤ (|BC| + |CA| + |AB|)/2                  multiplying by 1/2
+      0 ≤ (|BC| + |CA| + |AB|)/2 − |BC|              adding −|BC|
+      (|BC| + |CA| + |AB|)/2 − |BC| ≥ 0              restate
+
+5.  s − |BC| ≥ 0
+    substitute
+      (|BC| + |CA| + |AB|)/2 − |BC| ≥ 0      4
+      s − |BC| ≥ 0                           substitute D1
+
+6.  (|BC| + |CA| + |AB|)/2 − |CA| ≥ 0
+    inequalities
+      |CA| ≤ |CB| + |BA|                             2
+      |CA| + |CA| ≤ |CA| + |CB| + |BA|               adding |CA|
+      2·|CA| ≤ |BC| + |CA| + |AB|                    algebra
+      |CA| ≤ (|BC| + |CA| + |AB|)/2                  multiplying by 1/2
+      0 ≤ (|BC| + |CA| + |AB|)/2 − |CA|              adding −|CA|
+      (|BC| + |CA| + |AB|)/2 − |CA| ≥ 0              restate
+
+7.  s − |AC| ≥ 0
+    substitute
+      (|BC| + |CA| + |AB|)/2 − |CA| ≥ 0      6
+      s − |AC| ≥ 0                           substitute D1
+
+8.  (|BC| + |CA| + |AB|)/2 − |AB| ≥ 0
+    inequalities
+      |AB| ≤ |AC| + |CB|                             3
+      |AB| + |AB| ≤ |AB| + |AC| + |CB|               adding |AB|
+      2·|AB| ≤ |BC| + |CA| + |AB|                    algebra
+      |AB| ≤ (|BC| + |CA| + |AB|)/2                  multiplying by 1/2
+      0 ≤ (|BC| + |CA| + |AB|)/2 − |AB|              adding −|AB|
+      (|BC| + |CA| + |AB|)/2 − |AB| ≥ 0              restate
+
+9.  s − |AB| ≥ 0
+    substitute
+      (|BC| + |CA| + |AB|)/2 − |AB| ≥ 0      8
+      s − |AB| ≥ 0                           substitute D1
+
+10. s ∈ ℝ
+    membership, from D1
+
+11. s ≥ 0
+    inequalities, from D1, 5, 7, 9
+
+12. s·(s − |BC|) ≥ 0
+    mun:product-nonneg x := s, y := s − |BC|, from 5, 10, 11
+
+13. (s − |AC|)·(s − |AB|) ≥ 0
+    mun:product-nonneg x := s − |AC|, y := s − |AB|, from 7, 9, 10
+
+14. s·(s − |BC|)·((s − |AC|)·(s − |AB|)) ≥ 0
+    mun:product-nonneg x := s·(s − |BC|), y := (s − |AC|)·(s − |AB|), from 10, 12, 13
+
+15. the area of △ABC = √(s·(s − |BC|)·((s − |AC|)·(s − |AB|)))
+    thm:heron P := A, Q := B, R := C, from D1, H4
+    requires s·(s − |BC|)·((s − |AC|)·(s − |AB|)) ≥ 0: from 14
+
+16. s·(s − |BC|)·(s − |CA|)·(s − |AB|) = s·(s − |BC|)·((s − |AC|)·(s − |AB|))
     algebra, from D1
 
-3.  the area of △ABC = √(s·(s − |BC|)·(s − |CA|)·(s − |AB|))
-    substitute s·(s − |BC|)·(s − |CA|)·(s − |AB|) = s·(s − |BC|)·((s − |AC|)·(s − |AB|)) (line 2) into line 1
+17. s·(s − |BC|)·(s − |CA|)·(s − |AB|) ≥ 0
+    substitute
+      s·(s − |BC|)·((s − |AC|)·(s − |AB|)) ≥ 0    14
+      s·(s − |BC|)·(s − |CA|)·(s − |AB|) ≥ 0      substitute line 16
+
+18. the area of △ABC = √(s·(s − |BC|)·(s − |CA|)·(s − |AB|))
+    substitute s·(s − |BC|)·(s − |CA|)·(s − |AB|) = s·(s − |BC|)·((s − |AC|)·(s − |AB|)) (line 16) into line 15
+    requires s·(s − |BC|)·(s − |CA|)·(s − |AB|) ≥ 0: from 17

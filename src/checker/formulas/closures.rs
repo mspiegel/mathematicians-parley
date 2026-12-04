@@ -22,7 +22,9 @@ pub(super) struct ClosureClaim<'s> {
     pub(super) step: &'s Step,
     pub(super) claim: &'s Written,
     pub(super) refs: &'s [String],
-    /// The requires lines above a requires line, whose facts it rests on.
+    /// The requires lines whose facts the claim rests on besides what it
+    /// names: the step's, for a row's reason; for a requires line, those
+    /// `Step::requires_under` gives, the let's for a let's reason.
     pub(super) above: Vec<&'s Requires>,
     /// Where a refusal is said.
     pub(super) line: usize,
@@ -115,7 +117,7 @@ impl<'s> ClosureClaim<'s> {
             step,
             claim: &req.fact,
             refs: req.lines(),
-            above: step.requires_above(req.line).collect(),
+            above: step.requires_under(req.line).collect(),
             line: req.line,
             requires: Some(req),
         }
@@ -179,7 +181,7 @@ impl<'s> ClosureClaim<'s> {
     /// What the claim is read with written out (`read`): the defines it
     /// cites, `refs`, the step's own or fewer where a check asks what a
     /// line does, and those a theorem of this file it cites is stated over.
-    fn defined(&self, known: &Known) -> Rc<Definitions> {
+    pub(super) fn defined(&self, known: &Known) -> Rc<Definitions> {
         let item = match self.requires {
             Some(_) => None,
             None => self.step.just.cited_item().map(|c| self.step.just.item(&c)),

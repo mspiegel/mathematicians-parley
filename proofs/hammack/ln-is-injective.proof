@@ -14,6 +14,8 @@ theorem ln-is-injective
 
 1.  x = y
     calculation
-      x = exp(ln(x))    mun:exp-ln, from H3
+      x = exp(ln(x))    mun:exp-ln
         = exp(ln(y))    substitute H5
-        = y             mun:exp-ln x := y, from H4
+        = y             mun:exp-ln x := y
+    requires x > 0: from H3
+    requires y > 0: from H4

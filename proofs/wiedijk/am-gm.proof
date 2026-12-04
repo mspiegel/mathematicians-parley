@@ -295,3 +295,4 @@ let r = P^(1/n), a real number                                        (D3)
                                  = r                           D3
                                  ≤ M                           6
                                  = (Σ(k = 1 to n) a(k))/n      D2
+    requires ∏(k = 1 to n) a(k) ≥ 0: mun:product-range-nonneg a := 1, b := n, from H3

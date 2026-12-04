@@ -158,6 +158,8 @@ let g(x) = 2^|numer(x)|·3^denom(x)·5^s(x), for x ∈ ℚ                  (D3)
               = numer(y)/denom(x)     substitute line 7.7
               = numer(y)/denom(y)     substitute line 7.6
               = y                               7.2
+          requires denom(x) ∈ ℕ: from 7.1
+          requires denom(y) ∈ ℕ: from 7.2
 
 8.  g : ℚ → ℕ is one-to-one
     def:one-to-one, from 6, 7

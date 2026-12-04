@@ -59,6 +59,7 @@ theorem choose_one (N : ℤ) (hH1 : 0 ≤ N) :
     -- 2.6. mun:factorial-nat n := N − 1, from 2.1
     have s2_6 : 0 < (LeanBridges.Counting.factorial (N - 1) : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_factorial_nat (n := N - 1) s2_1)
     -- 2.7. calculation
+    have r85_1 : 0 < (LeanBridges.Counting.factorial (N - 1) : ℤ) := by exact s2_6
     qify
     calc (LeanBridges.Counting.choose N (1 : ℤ) : ℚ) = (LeanBridges.Counting.factorial N : ℚ) / ((LeanBridges.Counting.factorial (N - 1) : ℚ) * (LeanBridges.Counting.factorial (1 : ℤ) : ℚ)) := by exact (Parley.Items.Stdlib.Counting.def_C_2 (n := N) hH1 (k := (1 : ℤ))) s2_3
       _ = (LeanBridges.Counting.factorial N : ℚ) / ((LeanBridges.Counting.factorial (N - 1) : ℚ) * 1) := by
@@ -67,7 +68,7 @@ theorem choose_one (N : ℤ) (hH1 : 0 ≤ N) :
       _ = (LeanBridges.Counting.factorial (N - 1) : ℚ) * (N : ℚ) / ((LeanBridges.Counting.factorial (N - 1) : ℚ) * 1) := by
           have e_w : (LeanBridges.Counting.factorial N : ℚ) = (LeanBridges.Counting.factorial (N - 1) : ℚ) * (N : ℚ) := by have h := congrArg (fun x : ℤ => (x : ℚ)) s2_5; push_cast at h ⊢; linear_combination h
           exact congrArg (fun t : ℚ => t / ((LeanBridges.Counting.factorial (N - 1) : ℚ) * 1)) e_w
-      _ = (N : ℚ) := by have hz1 : (LeanBridges.Counting.factorial (N - 1) : ℚ) ≠ 0 := (by exact_mod_cast s2_6.ne'); field
+      _ = (N : ℚ) := by have hz1 : (LeanBridges.Counting.factorial (N - 1) : ℚ) ≠ 0 := (by exact_mod_cast r85_1.ne'); field
   · skip
     -- 2.8. arithmetic
     have s2_8 : (0 : ℤ) < 1 := by norm_num

@@ -144,8 +144,8 @@ theorem altitude_foot (P : ℂ) (Q : ℂ) (R : ℂ) (hH4 : LeanBridges.Geometry.
       -- 18.11. mun:right-angle-triangle P := R, Q := D, R := Q, from H4, 16, 18.9, 18.10
       have s18_11 : LeanBridges.Geometry.Triangle R D Q := by exact (Parley.Items.Stdlib.Geometry.mun_right_angle_triangle (P := R) (Q := D) (R := Q) s16c (Ne.symm s18_9b) s18_10 (Ne.symm hH4.2.1))
       -- 18.12. thm:exterior-angle-greater-other A := R, B := D, C := Q, D := P, from C4, 18.11
-      have r1567_1 : LeanBridges.Geometry.Triangle R Q P := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_extension (P := R) (Q := Q) (R := D) (S := P) (by (have h := s18_11; rw [LeanBridges.Geometry.triangle_swap_23 R D Q] at h; exact h) : LeanBridges.Geometry.Triangle R Q D) (by (have h := hC4; rw [sbtw_comm (x := P) (y := Q) (z := D)] at h; exact h) : Sbtw ℝ D Q P))
-      have s18_12 : EuclideanGeometry.angle R Q P > EuclideanGeometry.angle R D Q := by exact (Parley.Stdlib.Geometry.ExteriorAngleGreaterOther.exterior_angle_greater_other (A := R) (B := D) (C := Q) (D := P) s18_11 (by (have h := hC4; rw [sbtw_comm (x := P) (y := Q) (z := D)] at h; exact h) : Sbtw ℝ D Q P) r1567_1)
+      have r1572_1 : LeanBridges.Geometry.Triangle R Q P := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_extension (P := R) (Q := Q) (R := D) (S := P) (by (have h := s18_11; rw [LeanBridges.Geometry.triangle_swap_23 R D Q] at h; exact h) : LeanBridges.Geometry.Triangle R Q D) (by (have h := hC4; rw [sbtw_comm (x := P) (y := Q) (z := D)] at h; exact h) : Sbtw ℝ D Q P))
+      have s18_12 : EuclideanGeometry.angle R Q P > EuclideanGeometry.angle R D Q := by exact (Parley.Stdlib.Geometry.ExteriorAngleGreaterOther.exterior_angle_greater_other (A := R) (B := D) (C := Q) (D := P) s18_11 (by (have h := hC4; rw [sbtw_comm (x := P) (y := Q) (z := D)] at h; exact h) : Sbtw ℝ D Q P) r1572_1)
       -- 18.13. substitute ∠RDQ = 90° (line 18.10) into line 18.12
       have s18_13 : EuclideanGeometry.angle R Q P > (90 : ℝ) * Real.pi / 180 := Eq.subst (motive := (fun t : ℝ => EuclideanGeometry.angle R Q P > t)) s18_10 s18_12
       -- 18.14. transitivity, from 18.13, 15
@@ -162,8 +162,8 @@ theorem altitude_foot (P : ℂ) (Q : ℂ) (R : ℂ) (hH4 : LeanBridges.Geometry.
       -- 18.18. mun:right-angle-triangle P := R, Q := D, R := P, from H4, 16, 18.16, 18.17
       have s18_18 : LeanBridges.Geometry.Triangle R D P := by exact (Parley.Items.Stdlib.Geometry.mun_right_angle_triangle (P := R) (Q := D) (R := P) s16c (Ne.symm s18_16a) s18_17 (Ne.symm hH4.2.2.1))
       -- 18.19. thm:exterior-angle-greater-other A := R, B := D, C := P, D := Q, from C5, 18.18
-      have r1596_1 : LeanBridges.Geometry.Triangle R P Q := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_extension (P := R) (Q := P) (R := D) (S := Q) (by (have h := s18_18; rw [LeanBridges.Geometry.triangle_swap_23 R D P] at h; exact h) : LeanBridges.Geometry.Triangle R P D) hC5)
-      have s18_19 : EuclideanGeometry.angle R P Q > EuclideanGeometry.angle R D P := by exact (Parley.Stdlib.Geometry.ExteriorAngleGreaterOther.exterior_angle_greater_other (A := R) (B := D) (C := P) (D := Q) s18_18 hC5 r1596_1)
+      have r1601_1 : LeanBridges.Geometry.Triangle R P Q := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_extension (P := R) (Q := P) (R := D) (S := Q) (by (have h := s18_18; rw [LeanBridges.Geometry.triangle_swap_23 R D P] at h; exact h) : LeanBridges.Geometry.Triangle R P D) hC5)
+      have s18_19 : EuclideanGeometry.angle R P Q > EuclideanGeometry.angle R D P := by exact (Parley.Stdlib.Geometry.ExteriorAngleGreaterOther.exterior_angle_greater_other (A := R) (B := D) (C := P) (D := Q) s18_18 hC5 r1601_1)
       -- 18.20. substitute ∠RDP = 90° (line 18.17) into line 18.19
       have s18_20 : EuclideanGeometry.angle R P Q > (90 : ℝ) * Real.pi / 180 := Eq.subst (motive := (fun t : ℝ => EuclideanGeometry.angle R P Q > t)) s18_17 s18_19
       -- 18.21. transitivity, from 18.20, 8

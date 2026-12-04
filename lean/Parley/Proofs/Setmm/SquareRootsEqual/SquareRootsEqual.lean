@@ -34,18 +34,23 @@ theorem square_roots_equal (a : ℝ) (b : ℝ) (hH3 : 0 ≤ a) (hH4 : 0 ≤ b) :
   have r12_1 : a ≥ 0 := by exact hH3
   have s1 : Real.sqrt a ^ 2 = a := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := a) r12_1)
   -- 2. both directions
+  have r16_1 : 0 ≤ a := by exact hH3
+  have r16_2 : 0 ≤ b := by exact hH4
   constructor
   · skip
     intro hD1
     -- 2.1. substitute √a = √b (D1) into line 1
+    have r24_1 : 0 ≤ b := by exact hH4
     have s2_1 : Real.sqrt b ^ 2 = a := Eq.subst (motive := (fun t : ℝ => t ^ 2 = a)) hD1 s1
     -- 2.2. calculation
-    have r25_1 : b ≥ 0 := by exact hH4
+    have r28_1 : b ≥ 0 := by exact hH4
     calc a = Real.sqrt b ^ 2 := s2_1.symm
-      _ = b := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := b) r25_1)
+      _ = b := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := b) r28_1)
   · skip
     intro hD2
     -- 2.3. substitute a = b (D2)
+    have r37_1 : 0 ≤ a := by exact hH3
+    have r37_2 : 0 ≤ b := by exact hH4
     exact congrArg (fun t : ℝ => Real.sqrt t) hD2
 
 end Parley.Proofs.Setmm.SquareRootsEqual.SquareRootsEqual

@@ -117,27 +117,34 @@ theorem image-of-parabola
             (√(y − 3))² = y − 3     4.3
                         ≤ 25        4.4
                         = 5²        arithmetic
+          requires y − 3 ≥ 0: from 4.2
 
     4.6.  √(y − 3) ≤ 5
           mun:square-le x := √(y − 3), y := 5, from 4.3, 4.5
+          requires y − 3 ≥ 0: from 4.2
           requires 0 ≤ 5: arithmetic
 
     4.7.  −3 ≤ √(y − 3)
           inequalities, from 4.3
+          requires y − 3 ≥ 0: from 4.2
 
     4.8.  √(y − 3) ∈ [−3, 5]
           def:interval a := −3, b := 5, x := √(y − 3), from 4.3, 4.6, 4.7
+          requires y − 3 ≥ 0: from 4.2
 
     4.9.  f(√(y − 3)) = (√(y − 3))² + 3
           instantiate x := √(y − 3) in H2, from 4.3
+          requires y − 3 ≥ 0: from 4.2
 
     4.10. f(√(y − 3)) ∈ f[[−3, 5]]
           mun:value-in-image Y := [−3, 5], s := √(y − 3), from 1, 4.8
+          requires y − 3 ≥ 0: from 4.2
 
     4.11. y ∈ f[[−3, 5]]
           substitute
             f(√(y − 3)) ∈ f[[−3, 5]]      4.10
             y ∈ f[[−3, 5]]                algebra, from 4.3, 4.9
+          requires y − 3 ≥ 0: from 4.2
 
 5.  [3, 28] ⊆ f[[−3, 5]]
     def:subset, from 4

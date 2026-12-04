@@ -15,12 +15,15 @@ theorem square-roots-equal
 
 2.  √a = √b ↔ a = b
     both directions
+    requires 0 ≤ a: from H3
+    requires 0 ≤ b: from H4
 
     direction
     assume √a = √b                                                    (D1)
 
     2.1.  (√b)² = a
           substitute √a = √b (D1) into line 1
+          requires 0 ≤ b: from H4
 
     2.2.  a = b
           calculation
@@ -33,3 +36,5 @@ theorem square-roots-equal
 
     2.3.  √a = √b
           substitute a = b (D2)
+          requires 0 ≤ a: from H3
+          requires 0 ≤ b: from H4

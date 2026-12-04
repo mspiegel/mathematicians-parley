@@ -34,22 +34,26 @@ theorem a-step-is-not-continuous
     contradiction
     suppose f is continuous on [0, 1]                                 (S)
 
-    4.1.  For all c ∈ [0, 1], for all ε > 0, there exists δ > 0 such that
+    4.1.  For all x ∈ [0, 1], f(x) ∈ ℝ.
+          membership, from D1
+
+    4.2.  f is a function on [0, 1]
+          D1
+
+    4.3.  For all c ∈ [0, 1], for all ε > 0, there exists δ > 0 such that
           |f(x) − f(c)| < ε for all x ∈ [0, 1] with |x − c| < δ.
           def:continuous-on D := [0, 1], from S
           requires [0, 1] ⊆ ℝ: mun:interval-real a := 0, b := 1
-          requires for all x ∈ [0, 1], f(x) ∈ ℝ: membership, from D1
-          requires f is a function on [0, 1]: from D1
-          requires f : [0, 1] → ℝ: mun:function-into
+          requires f : [0, 1] → ℝ: mun:function-into, from 4.1, 4.2
 
-    4.2.  There exists δ > 0 such that |f(x) − f(1/2)| < 1/2 for all
+    4.4.  There exists δ > 0 such that |f(x) − f(1/2)| < 1/2 for all
           x ∈ [0, 1] with |x − 1/2| < δ.
-          instantiate c := 1/2, ε := 1/2 in line 4.1, from 1
+          instantiate c := 1/2, ε := 1/2 in line 4.3, from 1
           requires 0 < 1/2: arithmetic
 
-    4.3.  δ ∈ ℝ. δ > 0.
+    4.5.  δ ∈ ℝ. δ > 0.
           For all x ∈ [0, 1], if |x − 1/2| < δ then |f(x) − f(1/2)| < 1/2.
-          obtain δ from line 4.2
+          obtain δ from line 4.4
 
     let m = min(δ, 1/2), a real number                                (D2)
            mun:min-real x := δ, y := 1/2
@@ -59,74 +63,74 @@ theorem a-step-is-not-continuous
            membership, from D2
            reads a point left of 1/2, within δ of it, and not below 0
 
-    4.4.  0 < min(δ, 1/2)
-          mun:lt-min z := 0, x := δ, y := 1/2, from 4.3
+    4.6.  0 < min(δ, 1/2)
+          mun:lt-min z := 0, x := δ, y := 1/2, from 4.5
           requires 0 < 1/2: arithmetic
 
-    4.5.  min(δ, 1/2) ≤ δ. min(δ, 1/2) ≤ 1/2.
+    4.7.  min(δ, 1/2) ≤ δ. min(δ, 1/2) ≤ 1/2.
           mun:min-le x := δ, y := 1/2
 
-    4.6.  0 < min(δ, 1/2)/2
+    4.8.  0 < min(δ, 1/2)/2
           inequalities
-            0 < min(δ, 1/2)                    4.4
+            0 < min(δ, 1/2)                    4.6
             0 < min(δ, 1/2)/2                  multiplying by 1/2
           requires min(δ, 1/2) ∈ ℝ: mun:min-real x := δ, y := 1/2
 
-    4.7.  1/2 − min(δ, 1/2)/2 < 1/2
+    4.9.  1/2 − min(δ, 1/2)/2 < 1/2
           inequalities
-            0 < min(δ, 1/2)/2                  4.6
+            0 < min(δ, 1/2)/2                  4.8
             1/2 − min(δ, 1/2)/2 < 1/2          adding 1/2 − min(δ, 1/2)/2
           requires min(δ, 1/2) ∈ ℝ: mun:min-real x := δ, y := 1/2
 
-    4.8.  x₁ < 1/2
-          inequalities, from D2, D3, 4.7
+    4.10. x₁ < 1/2
+          inequalities, from D2, D3, 4.9
 
-    4.9.  1/2 − min(δ, 1/2)/2 ≥ 1/4
+    4.11. 1/2 − min(δ, 1/2)/2 ≥ 1/4
           inequalities
-            min(δ, 1/2) ≤ 1/2                  4.5
+            min(δ, 1/2) ≤ 1/2                  4.7
             −min(δ, 1/2)/2 ≥ −1/4              multiplying by −1/2
             1/2 − min(δ, 1/2)/2 ≥ 1/4          adding 1/2
           requires min(δ, 1/2) ∈ ℝ: mun:min-real x := δ, y := 1/2
 
-    4.10. x₁ < 1
-          inequalities, from 4.8
+    4.12. x₁ < 1
+          inequalities, from 4.10
 
-    4.11. x₁ ∈ [0, 1]
+    4.13. x₁ ∈ [0, 1]
           def:interval a := 0, b := 1, x := x₁, from D3
-          requires 0 ≤ x₁: inequalities, from D2, D3, 4.9
-          requires x₁ ≤ 1: weakening, from 4.10
+          requires 0 ≤ x₁: inequalities, from D2, D3, 4.11
+          requires x₁ ≤ 1: weakening, from 4.12
 
-    4.12. −δ ≤ −min(δ, 1/2)
+    4.14. −δ ≤ −min(δ, 1/2)
           inequalities
-            min(δ, 1/2) ≤ δ                    4.5
+            min(δ, 1/2) ≤ δ                    4.7
             −min(δ, 1/2) ≥ −δ                  multiplying by −1
             −δ ≤ −min(δ, 1/2)                  restate
           requires min(δ, 1/2) ∈ ℝ: mun:min-real x := δ, y := 1/2
 
-    4.13. |x₁ − 1/2| < δ
+    4.15. |x₁ − 1/2| < δ
           mun:abs-difference-lt x := x₁, c := 1/2, from D3
-          requires 1/2 − δ < x₁: inequalities, from D2, D3, 4.6, 4.12
-          requires x₁ < 1/2 + δ: inequalities, from 4.3, 4.8
+          requires 1/2 − δ < x₁: inequalities, from D2, D3, 4.8, 4.14
+          requires x₁ < 1/2 + δ: inequalities, from 4.5, 4.10
 
-    4.14. |f(x₁) − f(1/2)| < 1/2
-          instantiate x := x₁ in line 4.3, from 4.11, 4.13
+    4.16. |f(x₁) − f(1/2)| < 1/2
+          instantiate x := x₁ in line 4.5, from 4.13, 4.15
 
-    4.15. f(x₁) = 0
-          D1, from 4.8, 4.11
+    4.17. f(x₁) = 0
+          D1, from 4.10, 4.13
 
-    4.16. |0 − f(1/2)| < 1/2
-          substitute f(x₁) = 0 (line 4.15) into line 4.14
+    4.18. |0 − f(1/2)| < 1/2
+          substitute f(x₁) = 0 (line 4.17) into line 4.16
 
-    4.17. |0 − 1| < 1/2
-          substitute f(1/2) = 1 (line 3) into line 4.16
+    4.19. |0 − 1| < 1/2
+          substitute f(1/2) = 1 (line 3) into line 4.18
 
-    4.18. 0 − 1 < 0
+    4.20. 0 − 1 < 0
           arithmetic
 
-    4.19. |0 − 1| = −(0 − 1)
-          def:abs x := 0 − 1, from 4.18
+    4.21. |0 − 1| = −(0 − 1)
+          def:abs x := 0 − 1, from 4.20
 
-    4.20. −(0 − 1) < 1/2, which is impossible
+    4.22. −(0 − 1) < 1/2, which is impossible
           calculation
-          −(0 − 1) = |0 − 1|     4.19
-                   < 1/2         4.17
+          −(0 − 1) = |0 − 1|     4.21
+                   < 1/2         4.19

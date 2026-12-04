@@ -608,6 +608,9 @@ pub(super) struct PutClosing {
     /// (`Meeting::flips`): the rewrites that turn it to the claim
     /// (`terms::flip_rewrites`).
     pub(super) turn: Vec<Printed>,
+    /// Whether the claim writes a term of those rewrites in the way they
+    /// start from, so that it is turned as well (`terms::rewritten_both_to`).
+    pub(super) turn_goal: bool,
 }
 
 impl PutClosing {
@@ -617,7 +620,12 @@ impl PutClosing {
     /// two.
     pub(super) fn close(&self, term: Printed) -> super::super::doc::Proof {
         let term = match &self.wanted {
-            Some(wanted) => super::terms::rewritten_to(term, self.turn.clone(), wanted),
+            Some(wanted) => super::terms::rewritten_both_to(
+                term,
+                self.turn.clone(),
+                wanted,
+                self.turn_goal,
+            ),
             None => term,
         };
         if self.cast_to_nat && self.dropped.is_empty() {
@@ -772,6 +780,27 @@ pub(super) const UNSUPPLIED_GUARD: &str =
 pub(super) struct Witness {
     pub(super) term: Printed,
     pub(super) known: Option<Tactic>,
+}
+
+/// The whole number a term Lean computes wider is, as the step's lines name
+/// it (`Proof::whole_written`).
+pub(super) struct WholeWritten {
+    /// The integer, `a ^ (p - 2).toNat % p`.
+    pub(super) number: Printed,
+    /// The proof that its cast is the term, `↑number = t`.
+    pub(super) equal: Printed,
+    /// The haves of each named number `number` and `equal` rest on.
+    pub(super) haves: Vec<Tactic>,
+    /// Whether each named number is written out, so that `number` names no
+    /// have and stands outside them.
+    pub(super) written_out: bool,
+}
+
+/// That a term Lean computes wider is a whole number, `∃ m : ℤ, ↑m = t`,
+/// and its proof from the whole numbers the step's lines name.
+pub(super) struct NamedWhole {
+    pub(super) says: Printed,
+    pub(super) proof: super::super::doc::Proof,
 }
 
 /// `proof`, after the tactics that put what lines say of the witnesses in

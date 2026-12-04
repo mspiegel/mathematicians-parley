@@ -26,9 +26,10 @@ theorem a-requires-line-adding-what-the-checker-added
 
 4.  1/m ≤ 1/(2/p)
     mun:reciprocal-order x := 2/p, y := m, from 3
-    requires 2/p > 0: from 1
-    requires m > 0: inequalities, from 2
     requires p ≠ 0: weakening, from H2
+    requires 2/p > 0: from H2, 1
+    requires m > 0: inequalities, from 2
 
 5.  there is n ∈ ℕ with 1/n ≤ 1/(2/p)
     exhibit, from 4
+    requires p > 0: from H2

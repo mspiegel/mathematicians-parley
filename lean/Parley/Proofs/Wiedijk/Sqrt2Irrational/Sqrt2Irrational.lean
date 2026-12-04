@@ -51,7 +51,7 @@ namespace Parley.Proofs.Wiedijk.Sqrt2Irrational.Sqrt2Irrational
 theorem sqrt2_irrational :
     Irrational (Real.sqrt (2 : ℝ)) := by
   -- 1. def:sqrt x := 2
-  have r104_1 : (2 : ℤ) ≥ 0 := by norm_num
+  have r106_1 : (2 : ℤ) ≥ 0 := by norm_num
   have s1 : Real.sqrt (2 : ℝ) ^ 2 = 2 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := (2 : ℝ)) (by norm_num))
   -- 2. contradiction
   have s2 : ¬ (∃ m : ℚ, (m : ℝ) = Real.sqrt (2 : ℝ)) := by
@@ -62,8 +62,8 @@ theorem sqrt2_irrational :
     -- 2.2. substitute √2 = p/q (line 2.1) into line 1
     have s2_2 : ((p : ℚ) / (q : ℚ)) ^ 2 = 2 := by (have h := Eq.subst (motive := (fun t : ℝ => t ^ 2 = 2)) s2_1b s1; push_cast at h ⊢; exact_mod_cast h)
     -- 2.3. algebra, from 2.2
-    have r119_1 : q ≠ 0 := ne_of_gt (by linarith only [s2_1a])
-    have s2_3 : p ^ 2 = 2 * q ^ 2 := by qify at *; have hz1 : (q : ℚ) ≠ 0 := (by exact_mod_cast r119_1); linear_combination (norm := (field)) ((q : ℚ) ^ 2) * s2_2
+    have r121_1 : q ≠ 0 := ne_of_gt (by linarith only [s2_1a])
+    have s2_3 : p ^ 2 = 2 * q ^ 2 := by qify at *; have hz1 : (q : ℚ) ≠ 0 := (by exact_mod_cast r121_1); linear_combination (norm := (field)) ((q : ℚ) ^ 2) * s2_2
     -- 2.4. def:even n := p², from 2.3
     have s2_4 : Even (p ^ 2) := ((Parley.Items.Stdlib.Divisibility.def_even (n := p ^ 2))).mpr ⟨q ^ 2, s2_3⟩
     -- 2.5. thm:even-square n := p, from 2.4
@@ -88,7 +88,7 @@ theorem sqrt2_irrational :
     -- 2.13. def:divides d := 2, n := q, from 2.11
     have s2_13 : (2 : ℤ) ∣ q := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (2 : ℤ)) (n := q))).mpr ⟨s, s2_11⟩
     -- 2.14. exhibit, from 2.12, 2.13
-    have r156_1 : (2 : ℤ) > 1 := by norm_num
+    have r158_1 : (2 : ℤ) > 1 := by norm_num
     have s2_14 : ∃ d : ℤ, (d > 1 ∧ d ∣ p) ∧ d ∣ q := ⟨(2 : ℤ), ⟨⟨by norm_num, s2_12⟩, s2_13⟩⟩
     exact s2_1c s2_14
   -- 3. def:irrational x := √2, from 2

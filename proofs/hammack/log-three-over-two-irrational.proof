@@ -116,6 +116,7 @@ theorem log-three-over-two-irrational
             ln(3^q) = q·ln(3)    mun:ln-power x := 3, n := q
                     = p·ln(2)    algebra, from 2.1
                     = ln(2^p)    mun:ln-power x := 2, n := p
+          requires p ∈ ℕ: from 2.4
           requires 3 > 0: arithmetic
           requires 2 > 0: arithmetic
           requires ln(2) ≠ 0: real arithmetic
@@ -132,7 +133,8 @@ theorem log-three-over-two-irrational
           calculation
             3^q = exp(ln(3^q))    mun:exp-ln x := 3^q, from 2.6
                 = exp(ln(2^p))    substitute line 2.5
-                = 2^p             mun:exp-ln x := 2^p, from 2.4, 2.7
+                = 2^p             mun:exp-ln x := 2^p, from 2.7
+          requires p ∈ ℕ: from 2.4
 
     2.9.  3^q is odd
           thm:power-of-three-odd n := q

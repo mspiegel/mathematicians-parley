@@ -41,26 +41,28 @@ theorem choose_four_two :
   have s1 : (LeanBridges.Counting.factorial (4 : ℤ) : ℤ) = 24 := by exact Parley.Tests.Notations.Counting.FactorialOfFour.factorial_of_four
   -- 2. thm:factorial-of-two
   have s2 : (LeanBridges.Counting.factorial (2 : ℤ) : ℤ) = 2 := by exact Parley.Tests.Notations.Counting.FactorialOfTwo.factorial_of_two
-  -- 3. def:C n := 4, k := 2
+  -- 3. def:range-between k := 2, a := 0, b := 4
   have r89_1 : (0 : ℤ) ≤ 2 := by norm_num
   have r89_2 : (2 : ℤ) ≤ 4 := by norm_num
-  have r89_3 : (2 : ℤ) ∈ Finset.Icc (0 : ℤ) (4 : ℤ) := ((Parley.Items.Stdlib.Sums.def_range_between (k := (2 : ℤ)) (a := (0 : ℤ)) (b := (4 : ℤ)))).mpr ⟨by norm_num, by norm_num⟩
-  have s3 : (LeanBridges.Counting.choose (4 : ℤ) (2 : ℤ) : ℚ) = (LeanBridges.Counting.factorial (4 : ℤ) : ℚ) / ((LeanBridges.Counting.factorial (4 - 2 : ℤ) : ℚ) * (LeanBridges.Counting.factorial (2 : ℤ) : ℚ)) := by exact (Parley.Items.Stdlib.Counting.def_C_2 (n := (4 : ℤ)) (by norm_num) (k := (2 : ℤ))) r89_3
-  -- 4. arithmetic
-  have s4 : (4 - 2 : ℤ) = 2 := by norm_num
-  -- 5. substitute 4 − 2 = 2 (line 4) into line 3
-  have s5 : (LeanBridges.Counting.choose (4 : ℤ) (2 : ℤ) : ℚ) = (LeanBridges.Counting.factorial (4 : ℤ) : ℚ) / ((LeanBridges.Counting.factorial (2 : ℤ) : ℚ) * (LeanBridges.Counting.factorial (2 : ℤ) : ℚ)) := by (have h := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.choose (4 : ℤ) (2 : ℤ) : ℚ) = (LeanBridges.Counting.factorial (4 : ℤ) : ℚ) / ((LeanBridges.Counting.factorial t : ℚ) * (LeanBridges.Counting.factorial (2 : ℤ) : ℚ)))) s4 s3; revert h; norm_num)
-  -- 6. substitute 4! = 24 (line 1) into line 5
-  have s6 : (LeanBridges.Counting.choose (4 : ℤ) (2 : ℤ) : ℚ) = 24 / ((LeanBridges.Counting.factorial (2 : ℤ) : ℚ) * (LeanBridges.Counting.factorial (2 : ℤ) : ℚ)) := by
+  have s3 : (2 : ℤ) ∈ Finset.Icc (0 : ℤ) (4 : ℤ) := ((Parley.Items.Stdlib.Sums.def_range_between (k := (2 : ℤ)) (a := (0 : ℤ)) (b := (4 : ℤ)))).mpr ⟨by norm_num, by norm_num⟩
+  -- 4. def:C n := 4, k := 2
+  have r94_1 : (2 : ℤ) ∈ Finset.Icc (0 : ℤ) (4 : ℤ) := by exact s3
+  have s4 : (LeanBridges.Counting.choose (4 : ℤ) (2 : ℤ) : ℚ) = (LeanBridges.Counting.factorial (4 : ℤ) : ℚ) / ((LeanBridges.Counting.factorial (4 - 2 : ℤ) : ℚ) * (LeanBridges.Counting.factorial (2 : ℤ) : ℚ)) := by exact (Parley.Items.Stdlib.Counting.def_C_2 (n := (4 : ℤ)) (by norm_num) (k := (2 : ℤ))) r94_1
+  -- 5. arithmetic
+  have s5 : (4 - 2 : ℤ) = 2 := by norm_num
+  -- 6. substitute 4 − 2 = 2 (line 5) into line 4
+  have s6 : (LeanBridges.Counting.choose (4 : ℤ) (2 : ℤ) : ℚ) = (LeanBridges.Counting.factorial (4 : ℤ) : ℚ) / ((LeanBridges.Counting.factorial (2 : ℤ) : ℚ) * (LeanBridges.Counting.factorial (2 : ℤ) : ℚ)) := by (have h := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.choose (4 : ℤ) (2 : ℤ) : ℚ) = (LeanBridges.Counting.factorial (4 : ℤ) : ℚ) / ((LeanBridges.Counting.factorial t : ℚ) * (LeanBridges.Counting.factorial (2 : ℤ) : ℚ)))) s5 s4; revert h; norm_num)
+  -- 7. substitute 4! = 24 (line 1) into line 6
+  have s7 : (LeanBridges.Counting.choose (4 : ℤ) (2 : ℤ) : ℚ) = 24 / ((LeanBridges.Counting.factorial (2 : ℤ) : ℚ) * (LeanBridges.Counting.factorial (2 : ℤ) : ℚ)) := by
     have e_w : (LeanBridges.Counting.factorial (4 : ℤ) : ℚ) = 24 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s1; push_cast at h ⊢; linear_combination h
-    exact Eq.subst (motive := (fun t : ℚ => (LeanBridges.Counting.choose (4 : ℤ) (2 : ℤ) : ℚ) = t / ((LeanBridges.Counting.factorial (2 : ℤ) : ℚ) * (LeanBridges.Counting.factorial (2 : ℤ) : ℚ)))) e_w s5
-  -- 7. substitute 2! = 2 (line 2) into line 6
-  have s7 : (LeanBridges.Counting.choose (4 : ℤ) (2 : ℤ) : ℚ) = 24 / (2 * 2) := by
+    exact Eq.subst (motive := (fun t : ℚ => (LeanBridges.Counting.choose (4 : ℤ) (2 : ℤ) : ℚ) = t / ((LeanBridges.Counting.factorial (2 : ℤ) : ℚ) * (LeanBridges.Counting.factorial (2 : ℤ) : ℚ)))) e_w s6
+  -- 8. substitute 2! = 2 (line 2) into line 7
+  have s8 : (LeanBridges.Counting.choose (4 : ℤ) (2 : ℤ) : ℚ) = 24 / (2 * 2) := by
     have e_w : (LeanBridges.Counting.factorial (2 : ℤ) : ℚ) = 2 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s2; push_cast at h ⊢; linear_combination h
-    exact Eq.subst (motive := (fun t : ℚ => (LeanBridges.Counting.choose (4 : ℤ) (2 : ℤ) : ℚ) = 24 / (t * t))) e_w s6
-  -- 8. calculation
+    exact Eq.subst (motive := (fun t : ℚ => (LeanBridges.Counting.choose (4 : ℤ) (2 : ℤ) : ℚ) = 24 / (t * t))) e_w s7
+  -- 9. calculation
   qify
-  calc (LeanBridges.Counting.choose (4 : ℤ) (2 : ℤ) : ℚ) = 24 / (2 * 2) := s7
+  calc (LeanBridges.Counting.choose (4 : ℤ) (2 : ℤ) : ℚ) = 24 / (2 * 2) := s8
     _ = 6 := by norm_num
 
 end Parley.Tests.Notations.Counting.ChooseFourTwo

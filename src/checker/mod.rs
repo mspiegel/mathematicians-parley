@@ -1186,36 +1186,6 @@ pub fn joined_finite_of(
     out
 }
 
-/// The sets each requires line is written with as finite, those the step's
-/// requires lines above it make finite (`CheckedTheorem::requires_finite`),
-/// a count at least 1 by the step's letters and the bounds in scope.
-pub fn requires_finite_of(
-    thm: &Theorem,
-    record: &CheckedTheorem,
-    ctx: &Context,
-) -> IndexMap<usize, FiniteSets> {
-    let none = SaidBounds::default();
-    let mut out = IndexMap::new();
-    for (i, step) in thm.steps.iter().enumerate() {
-        let letters = record.introduced.get(i).cloned().unwrap_or_default();
-        let said = record.bounds.get(i).unwrap_or(&none);
-        let positive = bounds::positive_by(&letters, said, ctx);
-        let mut above: Vec<&Node> = Vec::new();
-        for r in &step.requires {
-            out.insert(
-                r.line,
-                finite::finite_sets(above.iter().copied(), &positive),
-            );
-            if let Some(node) =
-                r.fact.sentences().first().and_then(|s| record.page.get(s))
-            {
-                above.push(node);
-            }
-        }
-    }
-    out
-}
-
 pub fn finite_of(ctx: &Context, thm: &Theorem, record: &CheckedTheorem) -> SaidFinite {
     let defines = finite_defines(thm, record);
     let lines: Vec<&Node> = record.page.entries().map(|(_, node)| node).collect();
@@ -1629,6 +1599,8 @@ fn theorem_record(
     record.commuted_by_lines =
         formulas::commuted_by_lines(thm, &c.known[i], &c.library.targets);
     record.divided_by = formulas::divided_by(thm, &c.known[i], &c.library.targets);
+    record.conditions =
+        formulas::conditions(thm, &c.known[i], &c.library.targets, c.partial);
     record.combinations = formulas::combinations(thm, &c.known[i], c.library);
     record.interval_ends = intervals::interval_ends(thm, &c.known[i]);
     record.rests_on = rests::rests_on(thm, &c.known[i], c.library);
@@ -1778,7 +1750,6 @@ fn theorem_record(
     record.joined_finite = joined_finite_of(thm, &record, &c.library.ctx);
     record.part_bounds = part_bounds_of(thm, &record, &c.library.ctx, c.library.env.g);
     record.step_bounds = step_bounds_of(thm, &record, &c.library.ctx);
-    record.requires_finite = requires_finite_of(thm, &record, &c.library.ctx);
     record.set_systems = set_systems_of(&record);
     record.thing_types = thing_types_of(thm, &record, &c.known[i]);
     record.element_systems = element_systems_of(&record);
@@ -1909,6 +1880,8 @@ pub struct Checking<'a> {
     real_operations: &'a IndexMap<NotationId, bool>,
     /// Each library function, and whether real arithmetic works it out.
     real_functions: &'a IndexMap<String, bool>,
+    /// What each partial operation asks of its inputs (`conditions`).
+    partial: &'a conditions::Conditions,
     methods: &'a IndexMap<String, &'a Record>,
     items: &'a IndexMap<String, Item<'a>>,
     statements: &'a IndexMap<String, infer::Reader>,
@@ -2629,7 +2602,7 @@ fn prepared_in<T>(
     let operations = formulas::operations(records);
     let real_operations = formulas::real_operations(records);
     let real_functions = formulas::real_functions(records);
-    let (_conditions, unread) = conditions::read(records, env.g);
+    let (partial, unread) = conditions::read(records, env.g);
     report.problems.extend(unread);
 
     // Each theorem's lines, read once, after every statement it may cite.
@@ -2697,6 +2670,7 @@ fn prepared_in<T>(
         operations: &operations,
         real_operations: &real_operations,
         real_functions: &real_functions,
+        partial: &partial,
         methods: &methods,
         items: &items,
         statements: &statements,
@@ -3110,16 +3084,16 @@ fn link_passes(report: &mut Report, c: &Checking<'_>, thm: &Theorem, k: &Known<'
     formulas::check_define_names(report, thm, k, scopes);
     citations::check_kinds(report, thm, library, k);
     formulas::check_kind_methods(report, thm, k, targets);
-    citations::check_surplus(report, thm, library, k, scopes);
+    citations::check_surplus(report, thm, library, k, scopes, c.partial);
     citations::check_defined_types(report, thm, library, k, scopes);
-    citations::check_from_lines(report, thm, library, k, scopes);
+    citations::check_from_lines(report, thm, library, k, scopes, c.partial);
     citations::check_instantiated(report, thm, library, k);
     citations::check_instance_claimed(report, thm, library, k);
     citations::check_define_domains(report, thm, library, k, scopes);
     citations::check_stated_domains(report, thm, library, k, scopes);
     citations::check_cited_domains(report, thm, library, k, scopes);
     citations::check_read_out_domains(report, thm, library, k, scopes);
-    formulas::check_method_cites_used(report, thm, library, k, scopes);
+    formulas::check_method_cites_used(report, thm, library, k, scopes, c.partial);
     for step in &thm.steps {
         structure::check_justification_form(report, &thm.path, &step.just);
     }
@@ -3182,6 +3156,7 @@ fn check_passes(
     formulas::check_membership_holds(report, thm, k, targets);
     formulas::check_inspection_holds(report, thm, k, targets);
     formulas::check_membership_claims(report, thm, k);
+    formulas::check_conditions(report, thm, k, targets, c.partial);
     angles::check_angle_points(report, thm, k);
     intervals::check_interval_ends(report, thm, k);
     citations::check_hypotheses(report, thm, library, k);
@@ -3196,23 +3171,24 @@ fn check_passes(
     citations::check_obtained(report, thm, library, k);
     citations::check_obtained_claims(report, thm, library, k);
     citations::check_requires(report, thm, library, k);
+    citations::check_requires_within(report, thm, library, k);
     citations::check_kinds(report, thm, library, k);
     formulas::check_kind_methods(report, thm, k, &library.targets);
-    citations::check_surplus(report, thm, library, k, scopes);
+    citations::check_surplus(report, thm, library, k, scopes, c.partial);
     citations::check_defined_types(report, thm, library, k, scopes);
     // After the surplus of what a requires line cites, which says more of
     // the line than that its term is not the step's.
     formulas::check_requires_combined(report, thm, k, targets);
     citations::check_repeated(report, thm, library, k);
-    citations::check_from_lines(report, thm, library, k, scopes);
-    citations::check_exhibited(report, thm, library, k);
+    citations::check_from_lines(report, thm, library, k, scopes, c.partial);
+    citations::check_exhibited(report, thm, library, k, c.partial);
     citations::check_instantiated(report, thm, library, k);
     citations::check_instance_claimed(report, thm, library, k);
     citations::check_define_domains(report, thm, library, k, scopes);
     citations::check_stated_domains(report, thm, library, k, scopes);
     citations::check_cited_domains(report, thm, library, k, scopes);
     citations::check_read_out_domains(report, thm, library, k, scopes);
-    formulas::check_method_cites_used(report, thm, library, k, scopes);
+    formulas::check_method_cites_used(report, thm, library, k, scopes, c.partial);
     formulas::check_chain_links(report, thm, library, k, scopes);
     check_link_reasons(report, c, thm, k);
     formulas::check_calculation_claims(report, thm, k);
@@ -3250,6 +3226,7 @@ fn check_passes(
     structure::check_blocks(report, thm, c.methods, k);
     for step in &thm.steps {
         structure::check_justification_form(report, &thm.path, &step.just);
+        structure::check_requires_forms(report, &thm.path, step);
         structure::check_chain(report, thm, step);
     }
     structure::check_citations(report, thm, c.items, c.methods, scopes);

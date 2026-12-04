@@ -64,6 +64,7 @@ theorem birthday :
   -- 4. mun:range-size n := 365
   have s4 : ((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) = 365 := by exact (Parley.Items.Stdlib.Counting.mun_range_size (n := (365 : ℤ)) (by norm_num))
   -- 5. thm:count-functions X := {1, …, 23}, Y := {1, …, 365}, from D1, 1, 2
+  have r29_1 : 0 ≤ ((Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ).ncard : ℤ) := le_of_le_of_eq (by norm_num) (s3).symm
   have s5 : (S.ncard : ℤ) = ((Set.Icc (1 : ℤ) (365 : ℤ) : Set ℤ).ncard : ℤ) ^ (Set.Icc (1 : ℤ) (23 : ℤ) : Set ℤ).ncard := by
     simp only [hD1] at ⊢
     push_cast at ⊢
@@ -117,6 +118,7 @@ theorem birthday :
   -- 11. arithmetic
   have s11 : (∏ k ∈ Finset.Icc (0 : ℤ) (22 : ℤ), (365 - (k : ℚ) : ℚ)) / 365 ^ 23 < 1 / 2 := by field_simp; norm_cast
   -- 12. calculation
+  have r58_1 : 0 < (S.ncard : ℤ) := lt_of_lt_of_eq (by norm_num) (s6).symm
   calc (T.ncard : ℚ) / (S.ncard : ℚ) = (T.ncard : ℚ) / 365 ^ 23 := by
         have e_nat : S.ncard = 365 ^ 23 := by exact_mod_cast s6
         have e_w : (S.ncard : ℚ) = 365 ^ 23 := by have h := congrArg (fun x : ℕ => (x : ℚ)) e_nat; push_cast at h ⊢; linear_combination h

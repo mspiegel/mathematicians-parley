@@ -17,5 +17,7 @@ theorem an-order-of-two-roots
 
 3.  √B < √A
     inequalities, from H5
-    requires √A ∈ ℝ: from 1
-    requires √B ∈ ℝ: from 2
+    requires 0 ≤ A: from H3
+    requires 0 ≤ B: from H4
+    requires √A ∈ ℝ: from H3, 1
+    requires √B ∈ ℝ: from H4, 2

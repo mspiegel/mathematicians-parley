@@ -132,95 +132,101 @@ let y = |OA|·sin(∠BOA)/(|OC|·sin(∠COB))                               (D2)
 let z = |OB|·sin(∠COB)/(|OA|·sin(∠AOC))                               (D3)
        reads the ratio of |FB| to |AF| that the angles at O give
 
-1.  |DC| = |BD|·|OC|·sin(∠AOC)/(|OB|·sin(∠BOA))
+1.  A, B, D form a triangle
+    mun:triangle-on-side P := A, Q := B, R := C, S := D, from H8, H9
+
+2.  B, A, O form a triangle
+    mun:triangle-on-side P := B, Q := A, R := D, S := O, from H12, 1
+
+3.  B, C, E form a triangle
+    mun:triangle-on-side P := B, Q := C, R := A, S := E, from H8, H10
+
+4.  C, B, O form a triangle
+    mun:triangle-on-side P := C, Q := B, R := E, S := O, from H13, 3
+
+5.  C, A, F form a triangle
+    mun:triangle-on-side P := C, Q := A, R := B, S := F, from H8, H11
+
+6.  A, C, O form a triangle
+    mun:triangle-on-side P := A, Q := C, R := F, S := O, from H14, 5
+
+7.  sin(∠BOA) > 0
+    mun:sine-positive P := B, Q := O, R := A, from 2
+
+8.  sin(∠COB) > 0
+    mun:sine-positive P := C, Q := O, R := B, from 4
+
+9.  sin(∠AOC) > 0
+    mun:sine-positive P := A, Q := O, R := C, from 6
+
+10. |OA| > 0
+    axi:distance-positive P := O, Q := A, from 2
+
+11. |OB| > 0
+    axi:distance-positive P := O, Q := B, from 2
+
+12. |OC| > 0
+    axi:distance-positive P := O, Q := C, from 4
+
+13. |DC| = |BD|·|OC|·sin(∠AOC)/(|OB|·sin(∠BOA))
     thm:cevian-ratio, from H8, H9, H12
     requires B ≠ O: mun:between-apart R := O, S := B, T := E, from H13
     requires C ≠ O: mun:between-apart R := O, S := C, T := F, from H14
+    requires |OB| ≠ 0: weakening, from 11
+    requires sin(∠BOA) ≠ 0: weakening, from 7
 
-2.  |EA| = |CE|·|OA|·sin(∠BOA)/(|OC|·sin(∠COB))
+14. |EA| = |CE|·|OA|·sin(∠BOA)/(|OC|·sin(∠COB))
     thm:cevian-ratio A := B, B := C, C := A, D := E, from H8, H10, H13
     requires C ≠ O: mun:between-apart R := O, S := C, T := F, from H14
     requires A ≠ O: mun:between-apart R := O, S := A, T := D, from H12
+    requires |OC| ≠ 0: weakening, from 12
+    requires sin(∠COB) ≠ 0: weakening, from 8
 
-3.  |FB| = |AF|·|OB|·sin(∠COB)/(|OA|·sin(∠AOC))
+15. |FB| = |AF|·|OB|·sin(∠COB)/(|OA|·sin(∠AOC))
     thm:cevian-ratio A := C, B := A, C := B, D := F, from H8, H11, H14
     requires A ≠ O: mun:between-apart R := O, S := A, T := D, from H12
     requires B ≠ O: mun:between-apart R := O, S := B, T := E, from H13
-
-4.  A, B, D form a triangle
-    mun:triangle-on-side P := A, Q := B, R := C, S := D, from H8, H9
-
-5.  B, A, O form a triangle
-    mun:triangle-on-side P := B, Q := A, R := D, S := O, from H12, 4
-
-6.  B, C, E form a triangle
-    mun:triangle-on-side P := B, Q := C, R := A, S := E, from H8, H10
-
-7.  C, B, O form a triangle
-    mun:triangle-on-side P := C, Q := B, R := E, S := O, from H13, 6
-
-8.  C, A, F form a triangle
-    mun:triangle-on-side P := C, Q := A, R := B, S := F, from H8, H11
-
-9.  A, C, O form a triangle
-    mun:triangle-on-side P := A, Q := C, R := F, S := O, from H14, 8
-
-10. sin(∠BOA) > 0
-    mun:sine-positive P := B, Q := O, R := A, from 5
-
-11. sin(∠COB) > 0
-    mun:sine-positive P := C, Q := O, R := B, from 7
-
-12. sin(∠AOC) > 0
-    mun:sine-positive P := A, Q := O, R := C, from 9
-
-13. |OA| > 0
-    axi:distance-positive P := O, Q := A, from 5
-
-14. |OB| > 0
-    axi:distance-positive P := O, Q := B, from 5
-
-15. |OC| > 0
-    axi:distance-positive P := O, Q := C, from 7
+    requires |OA| ≠ 0: weakening, from 10
+    requires sin(∠AOC) ≠ 0: weakening, from 9
 
 16. x ∈ ℝ
     membership, from D1
-    requires |OB| ≠ 0: weakening, from 14
-    requires sin(∠BOA) ≠ 0: weakening, from 10
+    requires |OB| ≠ 0: weakening, from 11
+    requires sin(∠BOA) ≠ 0: weakening, from 7
 
 17. y ∈ ℝ
     membership, from D2
-    requires |OC| ≠ 0: weakening, from 15
-    requires sin(∠COB) ≠ 0: weakening, from 11
+    requires |OC| ≠ 0: weakening, from 12
+    requires sin(∠COB) ≠ 0: weakening, from 8
 
 18. z ∈ ℝ
     membership, from D3
-    requires |OA| ≠ 0: weakening, from 13
-    requires sin(∠AOC) ≠ 0: weakening, from 12
+    requires |OA| ≠ 0: weakening, from 10
+    requires sin(∠AOC) ≠ 0: weakening, from 9
 
 19. |DC| = |BD|·x
-    algebra, from D1, 1
-    requires |OB| ≠ 0: weakening, from 14
-    requires sin(∠BOA) ≠ 0: weakening, from 10
+    algebra, from D1, 13
+    requires |OB| ≠ 0: weakening, from 11
+    requires sin(∠BOA) ≠ 0: weakening, from 7
 
 20. |EA| = |CE|·y
-    algebra, from D2, 2
-    requires |OC| ≠ 0: weakening, from 15
-    requires sin(∠COB) ≠ 0: weakening, from 11
+    algebra, from D2, 14
+    requires |OC| ≠ 0: weakening, from 12
+    requires sin(∠COB) ≠ 0: weakening, from 8
 
 21. |FB| = |AF|·z
-    algebra, from D3, 3
-    requires |OA| ≠ 0: weakening, from 13
-    requires sin(∠AOC) ≠ 0: weakening, from 12
+    algebra, from D3, 15
+    requires |OA| ≠ 0: weakening, from 10
+    requires sin(∠AOC) ≠ 0: weakening, from 9
 
 22. x·y·z = 1
     algebra, from D1, D2, D3
-    requires |OA| ≠ 0: weakening, from 13
-    requires |OB| ≠ 0: weakening, from 14
-    requires |OC| ≠ 0: weakening, from 15
-    requires sin(∠BOA) ≠ 0: weakening, from 10
-    requires sin(∠COB) ≠ 0: weakening, from 11
-    requires sin(∠AOC) ≠ 0: weakening, from 12
+    requires |OA| ≠ 0: weakening, from 10
+    requires |OB| ≠ 0: weakening, from 11
+    requires |OC| ≠ 0: weakening, from 12
+    requires sin(∠BOA) ≠ 0: weakening, from 7
+    requires sin(∠COB) ≠ 0: weakening, from 8
+    requires sin(∠AOC) ≠ 0: weakening, from 9
 
 23. |AF|·|BD|·|CE| = |FB|·|DC|·|EA|
     calculation

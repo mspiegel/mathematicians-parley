@@ -83,8 +83,8 @@ theorem odd_vertices {α β : Type*} [Nonempty α] [Nonempty β] (V : Set α) (E
           -- 3.3.2.1. thm:walk-parity x := u, from C2, S1, 1, 3.1
           have s3_3_2_1 : Even ({a ∈ E | u ∈ G a}.ncard : ℤ) := by exact (Parley.Proofs.Wiedijk.Konigsberg.WalkParity.walk_parity (V := V) (E := E) (G := G) (n := n) s1a (e := e) s1b (v := v) s1c s1d (x := u) s3_1a hC2 hS1)
           -- 3.3.2.2. mun:not-both, from 3.3.2.1
-          have r298_1 : ({a ∈ E | u ∈ G a}.ncard : ℤ) = ({i ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | u ∈ G (e i)}.ncard : ℤ) := by exact (Parley.Proofs.Wiedijk.Konigsberg.DegreeByWalk.degree_by_walk (V := V) (E := E) (G := G) (n := n) s1a (e := e) s2b.1 s2b s2c (x := u) s3_1a)
-          have r298_2 : 0 ≤ ({i ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | u ∈ G (e i)}.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_count_nat0 (P := (fun i : ℤ => u ∈ G (e i))) (k := n))
+          have r303_1 : ({a ∈ E | u ∈ G a}.ncard : ℤ) = ({i ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | u ∈ G (e i)}.ncard : ℤ) := by exact (Parley.Proofs.Wiedijk.Konigsberg.DegreeByWalk.degree_by_walk (V := V) (E := E) (G := G) (n := n) s1a (e := e) s2b.1 s2b s2c (x := u) s3_1a)
+          have r303_2 : 0 ≤ ({i ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | u ∈ G (e i)}.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_count_nat0 (P := (fun i : ℤ => u ∈ G (e i))) (k := n))
           have s3_3_2_2 : ¬ Odd ({a ∈ E | u ∈ G a}.ncard : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := ({a ∈ E | u ∈ G a}.ncard : ℤ)) s3_3_2_1)
           exact s3_3_2_2 s3_1b
         -- 3.3.3. mun:or-right, from 3.3.2
@@ -97,12 +97,14 @@ theorem odd_vertices {α β : Type*} [Nonempty α] [Nonempty β] (V : Set α) (E
   have s5 : ({x ∈ V | Odd ({a ∈ E | x ∈ G a}.ncard : ℤ)}.ncard : ℤ) ≤ (({v (0 : ℤ), v n} : Set α).ncard : ℤ) := by (have h := (Parley.Items.Stdlib.Counting.mun_card_subset (A := {x ∈ V | Odd ({a ∈ E | x ∈ G a}.ncard : ℤ)}) (B := ({v (0 : ℤ), v n} : Set α)) s4); simp only [← Set.Finite.cast_ncard_eq (((Set.toFinite _).subset s4 : ({x ∈ V | Odd ({a ∈ E | x ∈ G a}.ncard : ℤ)} : Set α).Finite)), ← Set.Finite.cast_ncard_eq ((Set.toFinite _ : (({v (0 : ℤ), v n} : Set α) : Set α).Finite))] at h ⊢; exact_mod_cast h)
   -- 6. mun:card-pair u := v(0), w := v(n)
   have s6 : (({v (0 : ℤ), v n} : Set α).ncard : ℤ) ≤ 2 := by exact (Parley.Items.Stdlib.Counting.mun_card_pair (u := v (0 : ℤ)) (w := v n))
-  -- 7. transitivity, from 5, 6
-  have r318_1 : ({v (0 : ℤ), v n} : Set α).Finite := by exact (Parley.Items.Stdlib.Sets.mun_pair_finite (u := v (0 : ℤ)) (w := v n))
-  have r318_2 : {x ∈ V | Odd ({a ∈ E | x ∈ G a}.ncard : ℤ)}.Finite := by exact (Parley.Items.Stdlib.Counting.mun_finite_part (X := ({v (0 : ℤ), v n} : Set α)) (Y := {x ∈ V | Odd ({a ∈ E | x ∈ G a}.ncard : ℤ)}) r318_1 s4)
-  have r318_3 : 0 ≤ ({x ∈ V | Odd ({a ∈ E | x ∈ G a}.ncard : ℤ)}.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := {x ∈ V | Odd ({a ∈ E | x ∈ G a}.ncard : ℤ)}) r318_2)
-  have r318_4 : 0 ≤ (({v (0 : ℤ), v n} : Set α).ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := ({v (0 : ℤ), v n} : Set α)) r318_1)
-  have s7 : ({x ∈ V | Odd ({a ∈ E | x ∈ G a}.ncard : ℤ)}.ncard : ℤ) ≤ 2 := by exact le_trans s5 s6
-  show {x ∈ V | ∃ m : ℕ, {a ∈ E | x ∈ G a}.encard = (m : ℕ∞) ∧ Odd (m : ℤ)}.encard ≤ ((2 : ℕ) : ℕ∞); simp (disch := exact Set.Finite.subset (LeanBridges.Sets.finite_of_covered_by_range _ _ _ s2c) (Set.sep_subset _ _)) only [LeanBridges.Counting.some_count_iff]; ((have h := s7; simp only [← Set.Finite.cast_ncard_eq (((Set.toFinite _).subset s4 : ({x ∈ V | Odd ({a ∈ E | x ∈ G a}.ncard : ℤ)} : Set α).Finite))] at h ⊢; exact_mod_cast h))
+  -- 7. mun:pair-finite
+  have s7 : ({v (0 : ℤ), v n} : Set α).Finite := by exact (Parley.Items.Stdlib.Sets.mun_pair_finite (u := v (0 : ℤ)) (w := v n))
+  -- 8. mun:finite-part, from 4, 7
+  have s8 : {x ∈ V | Odd ({a ∈ E | x ∈ G a}.ncard : ℤ)}.Finite := by exact (Parley.Items.Stdlib.Counting.mun_finite_part (X := ({v (0 : ℤ), v n} : Set α)) (Y := {x ∈ V | Odd ({a ∈ E | x ∈ G a}.ncard : ℤ)}) s7 s4)
+  -- 9. transitivity, from 5, 6
+  have r329_1 : 0 ≤ ({x ∈ V | Odd ({a ∈ E | x ∈ G a}.ncard : ℤ)}.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := {x ∈ V | Odd ({a ∈ E | x ∈ G a}.ncard : ℤ)}) s8)
+  have r329_2 : 0 ≤ (({v (0 : ℤ), v n} : Set α).ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := ({v (0 : ℤ), v n} : Set α)) s7)
+  have s9 : ({x ∈ V | Odd ({a ∈ E | x ∈ G a}.ncard : ℤ)}.ncard : ℤ) ≤ 2 := by exact le_trans s5 s6
+  show {x ∈ V | ∃ m : ℕ, {a ∈ E | x ∈ G a}.encard = (m : ℕ∞) ∧ Odd (m : ℤ)}.encard ≤ ((2 : ℕ) : ℕ∞); simp (disch := exact Set.Finite.subset (LeanBridges.Sets.finite_of_covered_by_range _ _ _ s2c) (Set.sep_subset _ _)) only [LeanBridges.Counting.some_count_iff]; ((have h := s9; simp only [← Set.Finite.cast_ncard_eq ((s8 : ({x ∈ V | Odd ({a ∈ E | x ∈ G a}.ncard : ℤ)} : Set α).Finite))] at h ⊢; exact_mod_cast h))
 
 end Parley.Proofs.Wiedijk.Konigsberg.OddVertices

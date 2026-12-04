@@ -134,15 +134,16 @@ theorem power_of_a_point (A : ℂ) (B : ℂ) (P : ℂ) (O : ℂ) (hH5 : Sbtw ℝ
           have s8_12_11 : ¬ O ∈ LeanBridges.Geometry.line M B := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_not_on_line (P := O) (Q := M) (R := B) s8_12_10)
           -- 8.12.12. mun:on-off-apart A := M, X := P, Y := O, from 8.12.9, 8.12.11
           have s8_12_12 : P ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_on_off_apart (A := M) (B := B) (X := P) (Y := O) s8_12_9 s8_12_11)
-          -- 8.12.13. mun:right-angle-along P := O, H := M, S := B, T := P, from 4, 8.4, 8.5, 8.12.9
-          have r2167_1 : ¬ O ∈ LeanBridges.Geometry.line M P := by exact (Parley.Stdlib.Geometry.OffLineAlong.off_line_along (A := M) (B := B) (X := P) (P := O) (Ne.symm s4b) s8_12_9 hC4 s8_12_11)
-          have r2167_2 : LeanBridges.Geometry.Triangle O M P := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := O) (Q := M) (R := P) (Ne.symm hC4) r2167_1)
-          have s8_12_13 : EuclideanGeometry.angle O M P = (90 : ℝ) * Real.pi / 180 := by exact (Parley.Stdlib.Geometry.RightAngleAlong.right_angle_along (P := O) (H := M) (S := B) (T := P) r2167_2.1 s4b s8_5 s8_12_9 (Ne.symm r2167_2.2.1) (Ne.symm s8_4) r2167_2)
-          -- 8.12.14. mun:right-angle-triangle P := O, Q := M, R := P, from C2, C4, 8.12.12, 8.12.13
-          have s8_12_14 : LeanBridges.Geometry.Triangle O M P := by exact (Parley.Items.Stdlib.Geometry.mun_right_angle_triangle (P := O) (Q := M) (R := P) hC2 hC4 s8_12_13 (Ne.symm s8_12_12))
-          -- 8.12.15. thm:pythagoras A := O, B := P, C := M, from 8.12.13, 8.12.14
-          have s8_12_15 : dist O P ^ 2 = dist O M ^ 2 + dist P M ^ 2 := by exact (Parley.Stdlib.Geometry.Pythagoras.pythagoras (A := O) (B := P) (C := M) (by (have h := s8_12_14; rw [LeanBridges.Geometry.triangle_swap_23 O M P] at h; exact h) : LeanBridges.Geometry.Triangle O P M) s8_12_13)
-          exact (by (have h := s8_12_15; rw [dist_comm O P] at h; exact h) : dist P O ^ 2 = dist O M ^ 2 + dist P M ^ 2)
+          -- 8.12.13. mun:off-line-along A := M, X := P, P := O, from C4, 4, 8.12.9, 8.12.11
+          have s8_12_13 : ¬ O ∈ LeanBridges.Geometry.line M P := by exact (Parley.Stdlib.Geometry.OffLineAlong.off_line_along (A := M) (B := B) (X := P) (P := O) (Ne.symm s4b) s8_12_9 hC4 s8_12_11)
+          -- 8.12.14. mun:right-angle-along P := O, H := M, S := B, T := P, from 4, 8.4, 8.5, 8.12.9
+          have r2176_1 : LeanBridges.Geometry.Triangle O M P := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := O) (Q := M) (R := P) (Ne.symm hC4) s8_12_13)
+          have s8_12_14 : EuclideanGeometry.angle O M P = (90 : ℝ) * Real.pi / 180 := by exact (Parley.Stdlib.Geometry.RightAngleAlong.right_angle_along (P := O) (H := M) (S := B) (T := P) r2176_1.1 s4b s8_5 s8_12_9 (Ne.symm r2176_1.2.1) (Ne.symm s8_4) r2176_1)
+          -- 8.12.15. mun:right-angle-triangle P := O, Q := M, R := P, from C2, C4, 8.12.12, 8.12.14
+          have s8_12_15 : LeanBridges.Geometry.Triangle O M P := by exact (Parley.Items.Stdlib.Geometry.mun_right_angle_triangle (P := O) (Q := M) (R := P) hC2 hC4 s8_12_14 (Ne.symm s8_12_12))
+          -- 8.12.16. thm:pythagoras A := O, B := P, C := M, from 8.12.14, 8.12.15
+          have s8_12_16 : dist O P ^ 2 = dist O M ^ 2 + dist P M ^ 2 := by exact (Parley.Stdlib.Geometry.Pythagoras.pythagoras (A := O) (B := P) (C := M) (by (have h := s8_12_15; rw [LeanBridges.Geometry.triangle_swap_23 O M P] at h; exact h) : LeanBridges.Geometry.Triangle O P M) s8_12_14)
+          exact (by (have h := s8_12_16; rw [dist_comm O P] at h; exact h) : dist P O ^ 2 = dist O M ^ 2 + dist P M ^ 2)
       -- 8.13. algebra, from 8.10, 8.12
       rw [dist_comm O A, dist_comm O M] at s8_10
       rw [dist_comm P O, dist_comm O M, dist_comm P M] at s8_12

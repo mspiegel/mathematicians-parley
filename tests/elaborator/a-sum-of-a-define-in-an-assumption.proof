@@ -16,6 +16,7 @@ theorem a-sum-of-a-define-in-an-assumption
 
 1.  For all n ∈ ℕ, Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1).
     proof
+    requires for all k ∈ ℕ, 1 / T(k) ∈ ℝ: from H2
     let n ∈ ℕ                                                         (K1)
 
     1.1.  Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1)

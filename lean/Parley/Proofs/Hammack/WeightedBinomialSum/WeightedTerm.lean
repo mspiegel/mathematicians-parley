@@ -52,6 +52,7 @@ theorem weighted_term (m : ℤ) (hH1 : 0 ≤ m) (k : ℤ) (hH2 : k ∈ Finset.Ic
   -- 3. def:range-between a := 0, b := m + 1, from 2
   have s3 : k ∈ Finset.Icc (0 : ℤ) (m + 1) := ((Parley.Items.Stdlib.Sums.def_range_between (k := k) (a := (0 : ℤ)) (b := m + 1))).mpr ⟨s2b, s2c⟩
   -- 4. def:C n := m + 1, from 3
+  have r31_1 : 0 ≤ m + 1 - k := by exact (Parley.Items.Stdlib.Sums.mun_range_difference (a := (0 : ℤ)) (n := m + 1) (k := k) s3)
   have s4 : (LeanBridges.Counting.choose (m + 1) k : ℚ) = (LeanBridges.Counting.factorial (m + 1) : ℚ) / ((LeanBridges.Counting.factorial (m + 1 - k) : ℚ) * (LeanBridges.Counting.factorial k : ℚ)) := by exact (Parley.Items.Stdlib.Counting.def_C_2 (n := m + 1) (add_nonneg (hH1) (by norm_num)) (k := k)) s3
   -- 5. inequalities, from 1
   have s5a : 0 ≤ k - 1 := by linarith only [s1a]
@@ -65,8 +66,8 @@ theorem weighted_term (m : ℤ) (hH1 : 0 ≤ m) (k : ℤ) (hH2 : k ∈ Finset.Ic
   -- 9. def:factorial n := m
   have s9 : (LeanBridges.Counting.factorial (m + 1) : ℤ) = (LeanBridges.Counting.factorial m : ℤ) * (m + 1) := by exact (Parley.Items.Stdlib.Counting.def_factorial_3 (n := m) hH1)
   -- 10. def:factorial n := k − 1
-  have r49_1 : 0 ≤ k - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := k) (lt_of_lt_of_le (by norm_num) (Finset.mem_Icc.mp hH2).1))
-  have s10 : (LeanBridges.Counting.factorial (k - 1 + 1) : ℤ) = (LeanBridges.Counting.factorial (k - 1) : ℤ) * (k - 1 + 1) := by exact (Parley.Items.Stdlib.Counting.def_factorial_3 (n := k - 1) r49_1)
+  have r50_1 : 0 ≤ k - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := k) (lt_of_lt_of_le (by norm_num) (Finset.mem_Icc.mp hH2).1))
+  have s10 : (LeanBridges.Counting.factorial (k - 1 + 1) : ℤ) = (LeanBridges.Counting.factorial (k - 1) : ℤ) * (k - 1 + 1) := by exact (Parley.Items.Stdlib.Counting.def_factorial_3 (n := k - 1) r50_1)
   -- 11. substitute
   have s11 : (LeanBridges.Counting.factorial k : ℤ) = (LeanBridges.Counting.factorial (k - 1) : ℤ) * k := by
     have c1 : k - 1 + 1 = k := by ring1
@@ -77,15 +78,20 @@ theorem weighted_term (m : ℤ) (hH1 : 0 ≤ m) (k : ℤ) (hH2 : k ∈ Finset.Ic
   -- 13. mun:factorial-nat n := (m + 1) − k, from 12
   have s13 : 0 < (LeanBridges.Counting.factorial (m + 1 - k) : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_factorial_nat (n := m + 1 - k) s12)
   -- 14. mun:factorial-nat n := k − 1
-  have r64_1 : 0 ≤ k - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := k) (lt_of_lt_of_le (by norm_num) (Finset.mem_Icc.mp hH2).1))
-  have s14 : 0 < (LeanBridges.Counting.factorial (k - 1) : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_factorial_nat (n := k - 1) r64_1)
+  have r65_1 : 0 ≤ k - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := k) (lt_of_lt_of_le (by norm_num) (Finset.mem_Icc.mp hH2).1))
+  have s14 : 0 < (LeanBridges.Counting.factorial (k - 1) : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_factorial_nat (n := k - 1) r65_1)
   -- 15. calculation
+  have r69_1 : k - 1 ∈ Finset.Icc (0 : ℤ) m := by exact s6
+  have r69_2 : 0 ≤ m + 1 - k := by exact s12
+  have r69_3 : 0 ≤ m - (k - 1) := by exact (Parley.Items.Stdlib.Sums.mun_range_difference (a := (0 : ℤ)) (n := m) (k := k - 1) s6)
   have s15 : (LeanBridges.Counting.choose m (k - 1) : ℚ) = (LeanBridges.Counting.factorial m : ℚ) / ((LeanBridges.Counting.factorial (m + 1 - k) : ℚ) * (LeanBridges.Counting.factorial (k - 1) : ℚ)) := by
-    calc (LeanBridges.Counting.choose m (k - 1) : ℚ) = (LeanBridges.Counting.factorial m : ℚ) / ((LeanBridges.Counting.factorial (m - (k - 1)) : ℚ) * (LeanBridges.Counting.factorial (k - 1) : ℚ)) := by exact (Parley.Items.Stdlib.Counting.def_C_2 (n := m) hH1 (k := k - 1)) s6
+    calc (LeanBridges.Counting.choose m (k - 1) : ℚ) = (LeanBridges.Counting.factorial m : ℚ) / ((LeanBridges.Counting.factorial (m - (k - 1)) : ℚ) * (LeanBridges.Counting.factorial (k - 1) : ℚ)) := by exact (Parley.Items.Stdlib.Counting.def_C_2 (n := m) hH1 (k := k - 1)) r69_1
       _ = (LeanBridges.Counting.factorial m : ℚ) / ((LeanBridges.Counting.factorial (m + 1 - k) : ℚ) * (LeanBridges.Counting.factorial (k - 1) : ℚ)) := by
           have e_w : (LeanBridges.Counting.factorial (m - (k - 1)) : ℚ) = (LeanBridges.Counting.factorial (m + 1 - k) : ℚ) := by have h := congrArg (fun x : ℤ => (x : ℚ)) s8; push_cast at h ⊢; linear_combination h
           exact congrArg (fun t : ℚ => (LeanBridges.Counting.factorial m : ℚ) / (t * (LeanBridges.Counting.factorial (k - 1) : ℚ))) e_w
   -- 16. calculation
+  have r77_1 : 0 < (LeanBridges.Counting.factorial (m + 1 - k) : ℤ) := by exact s13
+  have r77_2 : 0 < (LeanBridges.Counting.factorial (k - 1) : ℤ) := by exact s14
   qify
   calc (k : ℚ) * (LeanBridges.Counting.choose (m + 1) k : ℚ) = (k : ℚ) * ((LeanBridges.Counting.factorial (m + 1) : ℚ) / ((LeanBridges.Counting.factorial (m + 1 - k) : ℚ) * (LeanBridges.Counting.factorial k : ℚ))) := congrArg (fun t : ℚ => (k : ℚ) * t) s4
     _ = (k : ℚ) * ((LeanBridges.Counting.factorial m : ℚ) * ((m : ℚ) + 1) / ((LeanBridges.Counting.factorial (m + 1 - k) : ℚ) * (LeanBridges.Counting.factorial k : ℚ))) := by
@@ -94,7 +100,7 @@ theorem weighted_term (m : ℤ) (hH1 : 0 ≤ m) (k : ℤ) (hH2 : k ∈ Finset.Ic
     _ = (k : ℚ) * ((LeanBridges.Counting.factorial m : ℚ) * ((m : ℚ) + 1) / ((LeanBridges.Counting.factorial (m + 1 - k) : ℚ) * ((LeanBridges.Counting.factorial (k - 1) : ℚ) * (k : ℚ)))) := by
         have e_w : (LeanBridges.Counting.factorial k : ℚ) = (LeanBridges.Counting.factorial (k - 1) : ℚ) * (k : ℚ) := by have h := congrArg (fun x : ℤ => (x : ℚ)) s11; push_cast at h ⊢; linear_combination h
         exact congrArg (fun t : ℚ => (k : ℚ) * ((LeanBridges.Counting.factorial m : ℚ) * ((m : ℚ) + 1) / ((LeanBridges.Counting.factorial (m + 1 - k) : ℚ) * t))) e_w
-    _ = ((m : ℚ) + 1) * ((LeanBridges.Counting.factorial m : ℚ) / ((LeanBridges.Counting.factorial (m + 1 - k) : ℚ) * (LeanBridges.Counting.factorial (k - 1) : ℚ))) := by have hz1 : (LeanBridges.Counting.factorial (m + 1 - k) : ℚ) ≠ 0 := (by exact_mod_cast s13.ne'); have hz2 : (LeanBridges.Counting.factorial (k - 1) : ℚ) ≠ 0 := (by exact_mod_cast s14.ne'); have hz3 : (k : ℚ) ≠ 0 := (by positivity); field
+    _ = ((m : ℚ) + 1) * ((LeanBridges.Counting.factorial m : ℚ) / ((LeanBridges.Counting.factorial (m + 1 - k) : ℚ) * (LeanBridges.Counting.factorial (k - 1) : ℚ))) := by have hz1 : (LeanBridges.Counting.factorial (m + 1 - k) : ℚ) ≠ 0 := (by exact_mod_cast r77_1.ne'); have hz2 : (LeanBridges.Counting.factorial (k - 1) : ℚ) ≠ 0 := (by exact_mod_cast r77_2.ne'); have hz3 : (k : ℚ) ≠ 0 := (by positivity); field
     _ = ((m : ℚ) + 1) * (LeanBridges.Counting.choose m (k - 1) : ℚ) := congrArg (fun t : ℚ => ((m : ℚ) + 1) * t) s15.symm
 
 end Parley.Proofs.Hammack.WeightedBinomialSum.WeightedTerm

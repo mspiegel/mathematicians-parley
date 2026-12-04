@@ -18,12 +18,10 @@ import mundane theorem    stdlib/divisibility/gcd-commutes
 import mundane theorem    stdlib/divisibility/congruent-in-range
 import mundane theorem    stdlib/divisibility/mod-congruent
 import mundane theorem    stdlib/divisibility/mod-less
-import mundane theorem    stdlib/divisibility/mod-natural
 import mundane theorem    stdlib/numbers/integer-step
 import mundane theorem    stdlib/numbers/pos-int-nat
 import mundane theorem    stdlib/numbers/le-cases
 import mundane theorem    stdlib/numbers/exponent-step
-import mundane theorem    stdlib/numbers/power-integer
 import mundane theorem    stdlib/numbers/nat-minus-one
 import mundane theorem    stdlib/reasoning/disjunctive-syllogism-left
 import mundane theorem    stdlib/counting/factorial-product
@@ -340,21 +338,20 @@ let f(a) = (a^(p − 2)) mod p, for a ∈ {2, …, p − 2}                   (D
           proof
           let a ∈ {2, …, p − 2}                                       (K2)
 
-          5.5.1.  a^(p − 2) ∈ ℤ
-                  mun:power-integer m := p − 2, from 5.3
+          5.5.1.  (a^(p − 2)) mod p < p
+                  mun:mod-less
+                  requires p − 2 ∈ ℕ: from 5.3
 
-          5.5.2.  (a^(p − 2)) mod p < p
-                  mun:mod-less, from 5.5.1
+          5.5.2.  (a^(p − 2)) mod p ∈ {0, …, p − 1}
+                  mun:range-from-bounds, from 5.5.1
+                  requires p − 2 ∈ ℕ: from 5.3
 
-          5.5.3.  (a^(p − 2)) mod p ∈ {0, …, p − 1}
-                  mun:range-from-bounds, from 5.5.2
-                  requires (a^(p − 2)) mod p ∈ ℕ₀: mun:mod-natural, from 5.5.1
-
-          5.5.4.  f(a) = (a^(p − 2)) mod p
+          5.5.3.  f(a) = (a^(p − 2)) mod p
                   D1, from K2
+                  requires p − 2 ∈ ℕ: from 5.3
 
-          5.5.5.  f(a) ∈ {0, …, p − 1}
-                  substitute f(a) = (a^(p − 2)) mod p (line 5.5.4) into line 5.5.3
+          5.5.4.  f(a) ∈ {0, …, p − 1}
+                  substitute f(a) = (a^(p − 2)) mod p (line 5.5.3) into line 5.5.2
 
     5.6.  For all a ∈ {2, …, p − 2}, f(a) ∈ ℤ.
           proof
@@ -370,6 +367,7 @@ let f(a) = (a^(p − 2)) mod p, for a ∈ {2, …, p − 2}                   (D
 
           5.7.1.  a^φ(p) ≡ 1 (mod p)
                   thm:euler n := p, from 5.4
+                  requires 0 < a: inequalities, from K4
 
           5.7.2.  a^(p − 1) ≡ 1 (mod p)
                   substitute
@@ -384,41 +382,40 @@ let f(a) = (a^(p − 2)) mod p, for a ∈ {2, …, p − 2}                   (D
                   substitute
                     a^(p − 2 + 1) = a^(p − 2)·a      5.7.3
                     a^(p − 1) = a^(p − 2)·a          algebra
+                  requires p − 2 ∈ ℕ: from 5.3
+                  requires p − 1 ∈ ℕ₀: mun:nat-minus-one n := p
 
-          5.7.5.  a^(p − 2) ∈ ℤ
-                  mun:power-integer m := p − 2, from 5.3
+          5.7.5.  a^(p − 2) ≡ (a^(p − 2)) mod p (mod p)
+                  mun:mod-congruent x := a^(p − 2), n := p
+                  requires p − 2 ∈ ℕ: from 5.3
 
-          5.7.6.  a^(p − 2) ≡ (a^(p − 2)) mod p (mod p)
-                  mun:mod-congruent x := a^(p − 2), n := p, from 5.7.5
-
-          5.7.7.  f(a) = (a^(p − 2)) mod p
+          5.7.6.  f(a) = (a^(p − 2)) mod p
                   D1, from K4
+                  requires p − 2 ∈ ℕ: from 5.3
 
-          5.7.8.  a^(p − 2) ≡ f(a) (mod p)
-                  substitute f(a) = (a^(p − 2)) mod p (line 5.7.7) into line 5.7.6
-                  requires a^(p − 2) ∈ ℤ: from 5.7.5
+          5.7.7.  a^(p − 2) ≡ f(a) (mod p)
+                  substitute f(a) = (a^(p − 2)) mod p (line 5.7.6) into line 5.7.5
+                  requires p − 2 ∈ ℕ: from 5.3
 
-          5.7.9.  f(a)·a ≡ a^(p − 2)·a (mod p)
-                  thm:congruent-times c := a, from 5.6, 5.7.5, 5.7.8
+          5.7.8.  f(a)·a ≡ a^(p − 2)·a (mod p)
+                  thm:congruent-times c := a, from 5.6, 5.7.7
+                  requires p − 2 ∈ ℕ: from 5.3
 
-          5.7.10. f(a)·a ≡ a^(p − 1) (mod p)
-                  substitute a^(p − 1) = a^(p − 2)·a (line 5.7.4) into line 5.7.9
+          5.7.9.  f(a)·a ≡ a^(p − 1) (mod p)
+                  substitute a^(p − 1) = a^(p − 2)·a (line 5.7.4) into line 5.7.8
+                  requires p − 1 ∈ ℕ₀: mun:nat-minus-one n := p
                   requires f(a)·a ∈ ℤ: membership, from 5.6
-                  requires a^(p − 1) ∈ ℤ: membership, from 5.7.4, 5.7.5
 
-          5.7.11. a·f(a) = f(a)·a
+          5.7.10. a·f(a) = f(a)·a
                   algebra, from 5.6
 
-          5.7.12. a^(p − 1) ∈ ℤ
-                  membership, from 5.7.4, 5.7.5
-
-          5.7.13. a·f(a) ≡ 1 (mod p)
+          5.7.11. a·f(a) ≡ 1 (mod p)
                   calculation
-                    a·f(a) = f(a)·a            5.7.11
-                           ≡ a^(p − 1) (mod p)  5.7.10
+                    a·f(a) = f(a)·a            5.7.10
+                           ≡ a^(p − 1) (mod p)  5.7.9
                            ≡ 1 (mod p)          5.7.2
+                  requires p − 1 ∈ ℕ₀: mun:nat-minus-one n := p
                   requires f(a)·a ∈ ℤ: membership, from 5.6
-                  requires a^(p − 1) ∈ ℤ: from 5.7.12
 
     5.8.  For all a ∈ {2, …, p − 2}, not (p divides a − 1).
           proof

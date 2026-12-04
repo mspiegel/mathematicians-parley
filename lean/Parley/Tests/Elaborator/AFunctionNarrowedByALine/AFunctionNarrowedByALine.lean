@@ -59,7 +59,7 @@ theorem a_function_narrowed_by_a_line (n : ℤ) (hH1 : 0 < n) :
       exact ⟨(k ^ (n - 1).toNat), by (push_cast; simp only [whole1])⟩
     -- 2.2. mun:mod-natural, from 2.1
     have s2_2 : ∃ m : ℤ, 0 ≤ m ∧ (m : ℝ) = LeanBridges.Divisibility.mod ((k : ℝ) ^ (n - 1)) (n : ℝ) := by
-      have whole1 : ∃ m : ℤ, (m : ℝ) = (k : ℝ) ^ (n - 1) := by obtain ⟨m, hm⟩ := s2_1; exact ⟨m, by have h := congrArg (fun x => ((x : ℚ) : ℝ)) hm; push_cast at h; exact h⟩
+      have whole1 : ∃ m : ℤ, (m : ℝ) = (k : ℝ) ^ (n - 1) := by obtain ⟨m, hm⟩ := s2_1; exact ⟨m, by have h := congrArg (fun x => ((x : ℚ) : ℝ)) hm; push_cast at h ⊢; exact h⟩
       refine ⟨((Classical.choose whole1 : ℤ) % n), ?_, by (rw [← LeanBridges.Divisibility.mod_intCast _ _ (by omega)]; (push_cast; simp only [Classical.choose_spec whole1]))⟩
       (exact (Parley.Items.Stdlib.Divisibility.mun_mod_natural (a := (Classical.choose whole1 : ℤ)) (b := n) hH1))
     -- 2.3. D1, from K1
@@ -76,7 +76,7 @@ theorem a_function_narrowed_by_a_line (n : ℤ) (hH1 : 0 < n) :
     have whole1 : ((k : ℚ) : ℚ) ^ (n - 1).toNat = (k : ℚ) ^ (n - 1) := by rw [← zpow_natCast, Int.toNat_of_nonneg s1]
     exact ⟨(k ^ (n - 1).toNat), by (push_cast; simp only [whole1])⟩
   -- 3.2. mun:mod-less, from 3.1
-  have s3_2 : LeanBridges.Divisibility.mod ((k : ℝ) ^ (n - 1)) (n : ℝ) < (n : ℝ) := by rw [← (by have h := congrArg (fun x => ((x : ℚ) : ℝ)) (Classical.choose_spec s3_1); push_cast at h; exact h : ((Classical.choose s3_1 : ℤ) : ℝ) = (k : ℝ) ^ (n - 1))]; rw [LeanBridges.Divisibility.mod_intCast _ _ (by omega)]; (exact_mod_cast (Parley.Items.Stdlib.Divisibility.mun_mod_less (a := (Classical.choose s3_1)) (b := n) hH1))
+  have s3_2 : LeanBridges.Divisibility.mod ((k : ℝ) ^ (n - 1)) (n : ℝ) < (n : ℝ) := by rw [← (by have h := congrArg (fun x => ((x : ℚ) : ℝ)) (Classical.choose_spec s3_1); push_cast at h ⊢; exact h : ((Classical.choose s3_1 : ℤ) : ℝ) = (k : ℝ) ^ (n - 1))]; rw [LeanBridges.Divisibility.mod_intCast _ _ (by omega)]; (exact_mod_cast (Parley.Items.Stdlib.Divisibility.mun_mod_less (a := (Classical.choose s3_1)) (b := n) hH1))
   -- 3.3. D1, from K2
   have s3_3 : (f k : ℝ) = LeanBridges.Divisibility.mod ((k : ℝ) ^ (n - 1)) (n : ℝ) := by simp (disch := omega) only [hD1_f]
   -- 3.4. substitute f(k) = (k^(n − 1)) mod n (line 3.3) into line 3.2

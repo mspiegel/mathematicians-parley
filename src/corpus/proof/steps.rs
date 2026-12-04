@@ -487,6 +487,21 @@ impl Requires {
         }
     }
 
+    /// Whether the reason names a line inside the block of the numbered
+    /// step `step`, as a `proof` step's condition shown at its block's
+    /// `let` does (`Step::requires_within`).
+    pub fn cites_within(&self, step: &StepPlace) -> bool {
+        step.number().is_some()
+            && self
+                .lines()
+                .iter()
+                .filter_map(|r| StepNo::parse(r))
+                .any(|r| {
+                    let r = StepPlace::Step(r);
+                    r != *step && step.contains(&r)
+                })
+    }
+
     /// Everything the reason cites (`Justification::refs`); none for a
     /// reason the reader could not cut.
     pub fn refs(&self) -> &[String] {
@@ -1114,6 +1129,12 @@ pub struct Step {
     pub claim: Written,
     pub just: Justification,
     pub requires: Vec<Requires>,
+    /// The requires lines that name a line inside the step's own block
+    /// (`Requires::cites_within`): a `proof` step's conditions, shown by
+    /// lines its block proves at the block's `let` (`SYNTAX.md`). They are
+    /// read at the end of the block, not before the step, so the checker
+    /// checks them on their own and no backend proves them as the step's.
+    pub requires_within: Vec<Requires>,
     /// The part markers of the block it owns, with their lines.
     pub parts: Vec<(String, usize)>,
     pub openers: Vec<Opener>,
@@ -1216,12 +1237,19 @@ impl Step {
         }
     }
 
-    /// The requires lines written above the one on `line`, which it rests on
-    /// besides what it cites (`SYNTAX.md`: a requires line rests on its
-    /// reason and on the requires lines above it). A line below is not yet
-    /// established. Both tools read a requires line's ground from here; what
-    /// of it a method combines is the method's (`METHODS.md`).
-    pub fn requires_above(&self, line: usize) -> impl Iterator<Item = &Requires> {
-        self.requires.iter().take_while(move |o| o.line != line)
+    /// The requires lines the reason on `line` rests on besides what it
+    /// names. A requires line rests on none (`SYNTAX.md`). A chain line's
+    /// reason is no requires line, and rests on all of its step's, as the
+    /// step does (`ChainLine::reason`). A let's reason, read as a step
+    /// (`Reason::under`), rests on the let's requires lines, which stand
+    /// under it on the page: it is the line above them all.
+    pub fn requires_under(&self, line: usize) -> impl Iterator<Item = &Requires> {
+        let chain_line = !self.requires.iter().any(|o| o.line == line);
+        let reason = chain_line
+            || (self.reason_of.is_some()
+                && self.requires.iter().all(|o| o.line >= line));
+        self.requires
+            .iter()
+            .filter(move |o| reason && o.line != line)
     }
 }

@@ -140,7 +140,8 @@ let t = |M| + 1, a real number                                        (D2)
            reads the smaller of 1 and ε/(2·t)
 
     7.8.  0 < min(1, ε/(2·t))
-          mun:lt-min z := 0, x := 1, y := ε/(2·t), from 7.6, 7.7
+          mun:lt-min z := 0, x := 1, y := ε/(2·t), from 7.6
+          requires t > 0: from 4
           requires 0 < 1: arithmetic
 
     7.9.  m > 0
@@ -157,7 +158,7 @@ let t = |M| + 1, a real number                                        (D2)
 
     7.13. There exists N ∈ ℕ such that |b(n) − M| < ε/(2·s) for all n ≥ N.
           instantiate ε := ε/(2·s) in line 7.11, from 7.3
-          requires ε/(2·s) ∈ ℝ: mun:quotient-real x := ε, y := 2·s, from 7.2
+          requires s > 0: from 2
 
     7.14. P ∈ ℕ. |a(n) − L| < m for all n ≥ P.
           obtain P from line 7.12
@@ -199,10 +200,11 @@ let t = |M| + 1, a real number                                        (D2)
 
           7.20.4.  |b(n) − M| < ε/(2·s)
                    instantiate n := n in line 7.15, from 7.20.2
+                   requires s > 0: from 2
 
           7.20.5.  |a(n) − L| < 1 and |a(n) − L| < ε/(2·t)
                    mun:lt-min z := |a(n) − L|, x := 1, y := ε/(2·t), from D3, 7.20.3
-                   requires ε/(2·t) ∈ ℝ: from 7.7
+                   requires t > 0: from 4
                    requires |a(n) − L| ∈ ℝ: mun:abs-real x := a(n) − L, from H1
 
           7.20.6.  a(n) − L + L = a(n)

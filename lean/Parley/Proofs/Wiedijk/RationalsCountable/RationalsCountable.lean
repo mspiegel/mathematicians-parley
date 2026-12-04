@@ -143,6 +143,8 @@ theorem rationals_countable :
         _ = (1 - 2 * s y) * abs (Rat.num y) := congrArg (fun t : ℤ => (1 - 2 * s y) * t) s7_6a
         _ = Rat.num y := s7_4.2.symm
     -- 7.8. calculation
+    have r155_1 : 0 < (Rat.den x : ℤ) := by exact s7_1a
+    have r155_2 : 0 < (Rat.den y : ℤ) := by exact s7_2a
     calc x = (Rat.num x : ℚ) / (Rat.den x : ℚ) := s7_1b
       _ = (Rat.num y : ℚ) / (Rat.den x : ℚ) := by
           have e_w : (Rat.num x : ℚ) = (Rat.num y : ℚ) := by have h := congrArg (fun x : ℤ => (x : ℚ)) s7_7; push_cast at h ⊢; linear_combination h

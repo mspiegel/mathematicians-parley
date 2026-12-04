@@ -474,6 +474,10 @@ theorem mun_power_positive {K : Type*} [Field K] [LinearOrder K] [IsStrictOrdere
     0 < a ^ m :=
   zpow_pos h3 m
 
+theorem mun_power_nonzero {K : Type*} [Field K] [CharZero K] (a : K) (h2 : a ≠ 0) (m : ℤ) :
+    a ^ m ≠ 0 :=
+  zpow_ne_zero m h2
+
 theorem mun_power_exponent_le {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (a : K) (m : ℤ) (h2 : 0 ≤ m) (n : ℤ) (h3 : 0 ≤ n) (h4 : 1 ≤ a) (h5 : m ≤ n) :
     a ^ m.toNat ≤ a ^ n.toNat :=
   by exact pow_le_pow_right₀ h4 (by omega)

@@ -6,6 +6,6 @@ $( tests/notations/powers/a-half-power, elaborated from tests/notations/powers.p
 $[ stdlib/definitions.mm $]
 
 ${
-  tests.notations.powers.a-half-power $p |- ( A e. RR -> ( A ^c ( 1 / 2 ) ) = ( sqrt ` A ) ) $=
-    ( cr wcel cc c1 c2 cdiv co ccxp csqrt cfv wceq id recn syl cxpsqrt ) ABCZADCZAEFGHIHAJKLQQRQMANOAPO $.
+  tests.notations.powers.a-half-power $p |- ( ( A e. RR /\ 0 <_ A ) -> ( A ^c ( 1 / 2 ) ) = ( sqrt ` A ) ) $=
+    ( cr wcel cc0 cle wbr wa cc c1 c2 cdiv co ccxp csqrt cfv wceq simpl id syl recn cxpsqrt ) ABCZDAEFZGZAHCZAIJKLMLANOPUDUBUEUDUBUBUBUCQUBRSATSAUAS $.
 $}

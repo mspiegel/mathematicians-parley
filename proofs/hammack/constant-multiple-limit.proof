@@ -45,6 +45,7 @@ theorem constant-multiple-limit
 
     4.4.  There exists N ∈ ℕ such that |a(n) − L| < ε/(|c| + 1) for all n ≥ N.
           instantiate ε := ε/(|c| + 1) in line 4.3, from 4.1, 4.2
+          requires |c| + 1 > 0: from 2
 
     4.5.  N ∈ ℕ. |a(n) − L| < ε/(|c| + 1) for all n ≥ N.
           obtain N from line 4.4
@@ -62,6 +63,7 @@ theorem constant-multiple-limit
 
           4.6.3.  |a(n) − L| < ε/(|c| + 1)
                   instantiate n := n in line 4.5, from A2
+                  requires |c| + 1 > 0: from 2
 
           4.6.4.  |a(n) − L| ≥ 0
                   mun:abs-nonneg x := a(n) − L, from 4.6.1

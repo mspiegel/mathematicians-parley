@@ -11,6 +11,7 @@ import mundane theorem    stdlib/logarithms/ln-real as logarithms-ln-real
 import mundane theorem    stdlib/logarithms/ln-nonzero as logarithms-ln-nonzero
 import mundane theorem    stdlib/logarithms/exp-real as logarithms-exp-real
 import mundane theorem    stdlib/logarithms/exp-positive as logarithms-exp-positive
+import mundane theorem    stdlib/numbers/power-positive
 
 theorem ln-product
   let x ∈ ℝ                                                           (H1)
@@ -40,6 +41,7 @@ theorem ln-power
 
 1.  ln(x^n) = n·ln(x)
     mun:logarithms-ln-power, from H3
+    requires x^n > 0: mun:power-positive a := x, m := n, from H3
 
 theorem exp-ln
   let x ∈ ℝ                                                           (H1)
@@ -55,6 +57,7 @@ theorem ln-exp
 
 1.  ln(exp(x)) = x
     mun:logarithms-ln-exp
+    requires exp(x) > 0: mun:logarithms-exp-positive
 
 theorem exp-sum
   let a ∈ ℂ                                                           (H1)

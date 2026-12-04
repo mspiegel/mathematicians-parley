@@ -23,6 +23,7 @@ let q = ⌊A/B⌋, an integer                                             (D1)
 
 3.  A mod B = 0 ↔ A/B ∈ ℤ
     both directions
+    requires B ≠ 0: from 1
 
     direction
     assume A mod B = 0                                                (C1)
@@ -36,6 +37,7 @@ let q = ⌊A/B⌋, an integer                                             (D1)
 
     3.3.  A/B ∈ ℤ
           membership, from 3.2
+          requires B ≠ 0: from 1
 
     direction
     assume A/B ∈ ℤ                                                    (C2)
@@ -44,6 +46,7 @@ let q = ⌊A/B⌋, an integer                                             (D1)
           calculation
             q = ⌊A/B⌋     D1
               = A/B       thm:floor-of-integer A := A/B, from C2
+          requires B ≠ 0: from 1
 
     3.5.  A mod B = 0
           calculation

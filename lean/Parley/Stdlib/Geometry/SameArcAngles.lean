@@ -92,40 +92,41 @@ theorem same_arc_angles (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (O : ℂ) (hH6 :
       have s19_1 : Complex.arg ((B - D) / (A - D)) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_factor_positive (a := Complex.arg ((B - C) / (A - C))) (b := Complex.arg ((B - D) / (A - D))) hC1 s17)
       -- 19.2. inequalities
       have s19_2 : Complex.arg ((B - D) / (A - D)) * Complex.arg ((B - C) / (A - C)) > 0 := by linarith only [s17]
-      -- 19.3. mun:factor-positive a := ∡ADB, b := ∡ACB, from 9, 19.2
-      have r4959_2 : Complex.arg ((B - D) / (A - D)) ≥ 0 := by linarith only [s19_1]
-      have s19_3 : Complex.arg ((B - C) / (A - C)) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_factor_positive (a := Complex.arg ((B - D) / (A - D))) (b := Complex.arg ((B - C) / (A - C))) r4959_2 s19_2)
-      -- 19.4. inequalities
-      have s19_4 : Complex.arg ((B - C) / (A - C)) - Complex.arg ((B - D) / (A - D)) > -Complex.arg ((B - D) / (A - D)) := by linarith only [s19_3]
+      -- 19.3. inequalities
+      have s19_3 : Complex.arg ((B - D) / (A - D)) ≥ 0 := by linarith only [s19_1]
+      -- 19.4. mun:factor-positive a := ∡ADB, b := ∡ACB, from 9, 19.2, 19.3
+      have s19_4 : Complex.arg ((B - C) / (A - C)) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_factor_positive (a := Complex.arg ((B - D) / (A - D))) (b := Complex.arg ((B - C) / (A - C))) s19_3 s19_2)
       -- 19.5. inequalities
-      have s19_5 : -Complex.arg ((B - D) / (A - D)) ≥ -Real.pi := by linarith only [s14]
-      -- 19.6. transitivity, from 19.5, 19.4
-      have s19_6 : -Real.pi < Complex.arg ((B - C) / (A - C)) - Complex.arg ((B - D) / (A - D)) := by exact lt_of_le_of_lt s19_5 s19_4
-      -- 19.7. inequalities
-      have s19_7 : Complex.arg ((B - C) / (A - C)) - Complex.arg ((B - D) / (A - D)) < Complex.arg ((B - C) / (A - C)) := by linarith only [s19_1]
-      -- 19.8. transitivity, from 19.7, 11
-      have s19_8 : Complex.arg ((B - C) / (A - C)) - Complex.arg ((B - D) / (A - D)) < Real.pi := by exact lt_of_lt_of_le s19_7 s11
-      -- 19.9. join 19.6, 19.8
-      exact ⟨s19_6, s19_8⟩
+      have s19_5 : Complex.arg ((B - C) / (A - C)) - Complex.arg ((B - D) / (A - D)) > -Complex.arg ((B - D) / (A - D)) := by linarith only [s19_4]
+      -- 19.6. inequalities
+      have s19_6 : -Complex.arg ((B - D) / (A - D)) ≥ -Real.pi := by linarith only [s14]
+      -- 19.7. transitivity, from 19.6, 19.5
+      have s19_7 : -Real.pi < Complex.arg ((B - C) / (A - C)) - Complex.arg ((B - D) / (A - D)) := by exact lt_of_le_of_lt s19_6 s19_5
+      -- 19.8. inequalities
+      have s19_8 : Complex.arg ((B - C) / (A - C)) - Complex.arg ((B - D) / (A - D)) < Complex.arg ((B - C) / (A - C)) := by linarith only [s19_1]
+      -- 19.9. transitivity, from 19.8, 11
+      have s19_9 : Complex.arg ((B - C) / (A - C)) - Complex.arg ((B - D) / (A - D)) < Real.pi := by exact lt_of_lt_of_le s19_8 s11
+      -- 19.10. join 19.7, 19.9
+      exact ⟨s19_7, s19_9⟩
     · skip
-      -- 19.10. inequalities
-      have s19_10 : -Complex.arg ((B - C) / (A - C)) ≥ 0 := by linarith only [hC2]
       -- 19.11. inequalities
-      have s19_11 : -Complex.arg ((B - C) / (A - C)) * -Complex.arg ((B - D) / (A - D)) > 0 := by linarith only [s17]
-      -- 19.12. mun:factor-positive a := −∡ACB, b := −∡ADB, from 19.10, 19.11
-      have s19_12 : -Complex.arg ((B - D) / (A - D)) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_factor_positive (a := -Complex.arg ((B - C) / (A - C))) (b := -Complex.arg ((B - D) / (A - D))) s19_10 s19_11)
-      -- 19.13. inequalities
-      have s19_13 : Complex.arg ((B - C) / (A - C)) - Complex.arg ((B - D) / (A - D)) > Complex.arg ((B - C) / (A - C)) := by linarith only [s19_12]
-      -- 19.14. transitivity, from 10, 19.13
-      have s19_14 : -Real.pi < Complex.arg ((B - C) / (A - C)) - Complex.arg ((B - D) / (A - D)) := by exact lt_trans s10 s19_13
-      -- 19.15. inequalities
-      have s19_15 : Complex.arg ((B - C) / (A - C)) - Complex.arg ((B - D) / (A - D)) < -Complex.arg ((B - D) / (A - D)) := by linarith only [hC2]
+      have s19_11 : -Complex.arg ((B - C) / (A - C)) ≥ 0 := by linarith only [hC2]
+      -- 19.12. inequalities
+      have s19_12 : -Complex.arg ((B - C) / (A - C)) * -Complex.arg ((B - D) / (A - D)) > 0 := by linarith only [s17]
+      -- 19.13. mun:factor-positive a := −∡ACB, b := −∡ADB, from 19.11, 19.12
+      have s19_13 : -Complex.arg ((B - D) / (A - D)) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_factor_positive (a := -Complex.arg ((B - C) / (A - C))) (b := -Complex.arg ((B - D) / (A - D))) s19_11 s19_12)
+      -- 19.14. inequalities
+      have s19_14 : Complex.arg ((B - C) / (A - C)) - Complex.arg ((B - D) / (A - D)) > Complex.arg ((B - C) / (A - C)) := by linarith only [s19_13]
+      -- 19.15. transitivity, from 10, 19.14
+      have s19_15 : -Real.pi < Complex.arg ((B - C) / (A - C)) - Complex.arg ((B - D) / (A - D)) := by exact lt_trans s10 s19_14
       -- 19.16. inequalities
-      have s19_16 : -Complex.arg ((B - D) / (A - D)) < Real.pi := by linarith only [s13]
-      -- 19.17. transitivity, from 19.15, 19.16
-      have s19_17 : Complex.arg ((B - C) / (A - C)) - Complex.arg ((B - D) / (A - D)) < Real.pi := by exact lt_trans s19_15 s19_16
-      -- 19.18. join 19.14, 19.17
-      exact ⟨s19_14, s19_17⟩
+      have s19_16 : Complex.arg ((B - C) / (A - C)) - Complex.arg ((B - D) / (A - D)) < -Complex.arg ((B - D) / (A - D)) := by linarith only [hC2]
+      -- 19.17. inequalities
+      have s19_17 : -Complex.arg ((B - D) / (A - D)) < Real.pi := by linarith only [s13]
+      -- 19.18. transitivity, from 19.16, 19.17
+      have s19_18 : Complex.arg ((B - C) / (A - C)) - Complex.arg ((B - D) / (A - D)) < Real.pi := by exact lt_trans s19_16 s19_17
+      -- 19.19. join 19.15, 19.18
+      exact ⟨s19_15, s19_18⟩
   -- 20. substitute ∡ACB − ∡ADB = (j − i)·π (line 16) into line 19
   have s20 : -Real.pi < ((j : ℝ) - (i : ℝ)) * Real.pi := Eq.subst (motive := (fun t : ℝ => -Real.pi < t)) s16 s19.1
   -- 21. substitute ∡ACB − ∡ADB = (j − i)·π (line 16) into line 19
@@ -161,9 +162,9 @@ theorem same_arc_angles (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (O : ℂ) (hH6 :
   -- 33. algebra, from 32
   have s33 : Complex.arg ((B - C) / (A - C)) = Complex.arg ((B - D) / (A - D)) := by linear_combination s32
   -- 34. calculation
-  have r5106_1 : A ≠ B := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_1 (A := A) (B := B) (P := C) (Q := D) hH9)
-  calc EuclideanGeometry.angle A C B = abs (Complex.arg ((B - C) / (A - C))) := by exact (Parley.Items.Stdlib.Geometry.mun_signed_angle_size (P := A) (Q := C) (R := B) (Ne.symm s3) (Ne.symm s4) r5106_1).symm
+  have r5132_1 : A ≠ B := by exact (Parley.Items.Stdlib.Geometry.mun_same_side_off_line_1 (A := A) (B := B) (P := C) (Q := D) hH9)
+  calc EuclideanGeometry.angle A C B = abs (Complex.arg ((B - C) / (A - C))) := by exact (Parley.Items.Stdlib.Geometry.mun_signed_angle_size (P := A) (Q := C) (R := B) (Ne.symm s3) (Ne.symm s4) r5132_1).symm
     _ = abs (Complex.arg ((B - D) / (A - D))) := congrArg (fun t : ℝ => abs t) s33
-    _ = EuclideanGeometry.angle A D B := by exact (Parley.Items.Stdlib.Geometry.mun_signed_angle_size (P := A) (Q := D) (R := B) (Ne.symm s5) (Ne.symm s6) r5106_1)
+    _ = EuclideanGeometry.angle A D B := by exact (Parley.Items.Stdlib.Geometry.mun_signed_angle_size (P := A) (Q := D) (R := B) (Ne.symm s5) (Ne.symm s6) r5132_1)
 
 end Parley.Stdlib.Geometry.SameArcAngles

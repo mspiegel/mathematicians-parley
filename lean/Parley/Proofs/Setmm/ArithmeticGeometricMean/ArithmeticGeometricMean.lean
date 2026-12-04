@@ -51,8 +51,10 @@ theorem arithmetic_geometric_mean (A : ℝ) (B : ℝ) (hH3 : A ≥ 0) (hH4 : B �
   -- 8. inequalities
   have s8 : A * B ≤ A * B + ((A - B) / 2) ^ 2 := by linarith only [s7]
   -- 9. transitivity, from 2, 8, 6
+  have r46_1 : A * B ≥ 0 := by exact s1
   have s9 : Real.sqrt (A * B) ^ 2 ≤ ((A + B) / 2) ^ 2 := by exact LE.le.trans_eq (Eq.trans_le s2 s8) s6.symm
   -- 10. mun:square-le x := √(A·B), y := (A + B)/2, from 3, 5, 9
+  have r51_1 : A * B ≥ 0 := by exact s1
   exact ((Parley.Items.Stdlib.Numbers.mun_square_le (x := Real.sqrt (A * B)) (y := (A + B) / 2) s3 s5)).mpr s9
 
 end Parley.Proofs.Setmm.ArithmeticGeometricMean.ArithmeticGeometricMean

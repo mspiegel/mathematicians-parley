@@ -821,15 +821,6 @@ impl Unsaid {
             ),
         }
     }
-
-    /// Whether the two ask the same of the same term.
-    pub(super) fn same(&self, other: &Unsaid, known: &Known) -> bool {
-        match (self, other) {
-            (Unsaid::Real(a), Unsaid::Real(b))
-            | (Unsaid::Nonzero(a), Unsaid::Nonzero(b)) => known.alike(a, b),
-            _ => false,
-        }
-    }
 }
 
 /// `real_unsaid`, naming the term and what it needs.

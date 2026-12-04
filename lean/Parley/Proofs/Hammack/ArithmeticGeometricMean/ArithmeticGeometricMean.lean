@@ -44,18 +44,23 @@ theorem arithmetic_geometric_mean (a : ℝ) (b : ℝ) (hH3 : a > 0) (hH4 : b > 0
   have s4a : Real.sqrt (a * b) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_2 (x := a * b) s3)
   have s4b : Real.sqrt (a * b) ^ 2 = a * b := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := a * b) s3)
   -- 5. contradiction
+  have r32_1 : a * b ≥ 0 := by exact s3
   by_contra hS
   -- 5.1. inequalities, from S, 4
+  have r37_1 : a * b ≥ 0 := by exact s3
   have s5_1 : a + b < 2 * Real.sqrt (a * b) := by linarith only [hS]
   -- 5.2. inequalities
+  have r41_1 : a * b ≥ 0 := by exact s3
   have s5_2 : 2 * Real.sqrt (a * b) ≥ 0 := by linarith only [s4a]
   -- 5.3. inequalities, from H3, H4
   have s5_3 : a + b > 0 := by linarith only [hH3, hH4]
   -- 5.4. inequalities
   have s5_4 : a + b ≥ 0 := by linarith only [s5_3]
   -- 5.5. mun:square-less x := a + b, y := 2·√(a·b), from 5.1, 5.2, 5.4
+  have r55_1 : a * b ≥ 0 := by exact s3
   have s5_5 : (a + b) ^ 2 < (2 * Real.sqrt (a * b)) ^ 2 := by exact ((Parley.Items.Stdlib.Numbers.mun_square_less (x := a + b) (y := 2 * Real.sqrt (a * b)) s5_4 s5_2)).mp s5_1
   -- 5.6. substitute
+  have r60_1 : a * b ≥ 0 := by exact s3
   have s5_6 : (a + b) ^ 2 < 4 * (a * b) := by
     have c1 : (2 * Real.sqrt (a * b)) ^ 2 = 4 * (a * b) := by linear_combination (4) * s4b
     have row1 : (a + b) ^ 2 < 4 * (a * b) := Eq.subst (motive := (fun t : ℝ => (a + b) ^ 2 < t)) c1 s5_5

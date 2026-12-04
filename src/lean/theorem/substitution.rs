@@ -155,12 +155,18 @@ impl<'a> Proof<'a> {
             .iter()
             .filter_map(|n| self.writer.whole_back(n))
             .collect();
+        let wanted = self.claim_as_stated(line, claim);
+        let turn_goal = !turn.is_empty()
+            && wanted.as_ref().is_some_and(|w| {
+                super::terms::writes_first_way(&self.writer, &m.flips, w)
+            });
         Route::Built(PutClosing {
             cast_to_nat,
             dropped,
             backs,
-            wanted: self.claim_as_stated(line, claim),
+            wanted,
             turn,
+            turn_goal,
         })
     }
 
@@ -965,20 +971,24 @@ impl<'a> Proof<'a> {
             };
             // That the witness is the new term: by its casts, or, a
             // whole number the step names (`named_specs`), by the
-            // equation that names it.
-            let shows =
-                match w.names("Classical.choose") && !self.named_specs.is_empty() {
-                    false => t::call("norm_cast", vec![]),
-                    true => Tactic::Seq(vec![
-                        t::push_cast(None),
-                        t::simp_only(
-                            false,
-                            None,
-                            self.named_specs.iter().cloned().map(t::forwards).collect(),
-                            None,
-                        ),
-                    ]),
-                };
+            // equation that names it: a line's witness, or a power written
+            // out at its exponent's `toNat`, `a ^ (p - 1).toNat`.
+            let named = w.names("Classical.choose")
+                || w.walk()
+                    .iter()
+                    .any(|n| matches!(n.kind, super::super::doc::TermKind::ToNat(_)));
+            let shows = match named && !self.named_specs.is_empty() {
+                false => t::call("norm_cast", vec![]),
+                true => Tactic::Seq(vec![
+                    t::push_cast(None),
+                    t::simp_only(
+                        false,
+                        None,
+                        self.named_specs.iter().cloned().map(t::forwards).collect(),
+                        None,
+                    ),
+                ]),
+            };
             let said = Printed {
                 kind: super::super::doc::TermKind::App {
                     head: Box::new(t::bridge_lemma(lemma, BridgeModule::PowerTactics)),
@@ -2688,14 +2698,20 @@ impl<'a> Proof<'a> {
         wanted: super::super::templates::Num,
         writer: &Writer,
     ) -> Route<Widened> {
-        let sides: Vec<Node> = line
+        // `a ≠ b` is the negated equation, and widens as an order does, by
+        // its casts.
+        let (relation, unequal) = match (line.notation(), line.children.as_slice()) {
+            (LOGICAL_NOT, [inner]) if inner.notation() == EQUALITY => (inner, true),
+            _ => (line, false),
+        };
+        let sides: Vec<Node> = relation
             .children
             .iter()
             .filter(|c| writer.is_number(c))
             .cloned()
             .collect();
-        let equation = line.notation() == EQUALITY;
-        let order = line.notation() == ORDER;
+        let equation = !unequal && line.notation() == EQUALITY;
+        let order = unequal || line.notation() == ORDER;
         if !(equation || order) || sides.len() != 2 {
             return Route::no("a line widened that is no relation of two numbers");
         }
@@ -2715,12 +2731,18 @@ impl<'a> Proof<'a> {
             Err(_) => return Route::no("an equation of other than two sides"),
         };
         let wide = format!("{}_w", name.text().replace('.', "_"));
-        let op = match equation {
-            true => super::super::doc::Op::EQUALS,
-            false => match super::super::doc::Op::of(&line.spelling().text()) {
+        let op = match (equation, unequal) {
+            (true, _) => super::super::doc::Op::EQUALS,
+            (false, true) => match super::super::doc::Op::of("≠") {
                 Some(op) => op,
                 None => return Route::no("an order Lean writes no relation for"),
             },
+            (false, false) => {
+                match super::super::doc::Op::of(&line.spelling().text()) {
+                    Some(op) => op,
+                    None => return Route::no("an order Lean writes no relation for"),
+                }
+            }
         };
         let said = Printed::infix(op, left, right, super::super::doc::LeanType::Prop);
         // An equation mapped into the wider type, its casts pushed in, and

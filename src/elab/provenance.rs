@@ -83,17 +83,12 @@ pub fn from_requires(proof: &Proof) -> bool {
     proof.origin.iter().any(|o| o.starts_with(REQUIRES))
 }
 
-/// Whether a proof rests on exactly one item, and that one.
-/// What a requires line may not rest on: what it and the lines below it
-/// made, which a pass made before this one may hold. A line rests only on
-/// those above it (R2), and its own earlier proof would hide the line it
-/// names.
-fn not_above(step: &Step, req: &Requires) -> BTreeSet<String> {
-    step.requires
-        .iter()
-        .skip_while(|o| o.line != req.line)
-        .map(|o| requirement(o.line))
-        .collect()
+/// What a requires line may not rest on: what any requires line of its
+/// step made, itself included, which a pass made before this one may hold.
+/// A line rests only on what its reason names (R2), and its own earlier
+/// proof would hide the line it names.
+fn step_requires(step: &Step) -> BTreeSet<String> {
+    step.requires.iter().map(|o| requirement(o.line)).collect()
 }
 
 /// What a line's "for all" body has in the place of its letter, `mark`,
@@ -338,8 +333,8 @@ impl<'a> Elaborator<'a> {
     /// in the order the step writes them and offered alongside what the scope
     /// holds.
     ///
-    /// A requires line rests on the lines written above it (`SYNTAX.md`), and
-    /// each is proved with those in hand. A line naming an item is that item
+    /// A requires line rests only on what its reason names (`SYNTAX.md`),
+    /// and is offered only that (`reason_allows`). A line naming an item is that item
     /// cited, and citing it asks the step for its requires lines; asked while
     /// one is being proved, the answer is what that line was given, so no
     /// line below it is proved first.
@@ -376,17 +371,17 @@ impl<'a> Elaborator<'a> {
                     given = known.filtered_claims(|k, _| !same.iter().any(|s| s == k));
                 }
             }
-            let not_above = not_above(step, r);
-            let unbelow = |v: &Proof| !v.origin.iter().any(|o| not_above.contains(o));
+            let others = step_requires(step);
+            let apart = |v: &Proof| !v.origin.iter().any(|o| others.contains(o));
             let resting = self.reason_allows(r);
             // Only what the line may rest on is offered (R2): a claim the
             // scope holds otherwise, as H9's "not (C is on line AB)" is "not
             // (A is on line CB)" with its points reordered, would be found
             // before the reason and then refused for resting on H9.
-            let given = given.filtered(|_, v| unbelow(v) && rests_within(&resting, v));
+            let given = given.filtered(|_, v| apart(v) && rests_within(&resting, v));
             self.named_first(r.refs(), &resting, &given);
             let written = self.written.clone();
-            self.written = self.written.filtered(unbelow);
+            self.written = self.written.filtered(apart);
             self.supplying.insert(term.clone());
             let made = self.side(&want, r, scope, &given, Some(step));
             self.supplying.shift_remove(&term);
@@ -504,15 +499,23 @@ impl<'a> Elaborator<'a> {
         }
         // A member no fact puts in the line's set as written, which is in it
         // by the table or by closure: m ∈ ℕ is in ℕ₀, and so is m + 1
-        // (`within`). The member is what the line's body, matched against
-        // `term`, has in the letter's place, as the checker reads it.
+        // (`within`); or a membership the page says once, x ∈ ℝ of a block
+        // letting x ∈ [0, 1]. The member is what the line's body, matched
+        // against `term`, has in the letter's place, as the checker reads it.
         let Some(at) = member_giving(&body, &self.to_term(&mark), &self.to_term(term))
         else {
             return Ok(None);
         };
         let at = self.rpn(&at);
-        let Built(inside) = self.within(&at, &domain, scope, facts, 3)? else {
-            return Ok(None);
+        let inside = match self.within(&at, &domain, scope, facts, 3)? {
+            Built(p) => p,
+            Declined(_) => {
+                let member = self.to_term(&t!(&at, &domain, "wcel"));
+                match self.said_once_proof(&member, scope, facts)? {
+                    Built(p) => p,
+                    Declined(_) => return Ok(None),
+                }
+            }
         };
         self.taken_at((said, whole, &body, &mark), &at, inside, term, scope)
     }
@@ -701,11 +704,32 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Option<Route<Proof>>> {
-        let lines = self.lines.clone();
         let wanted = self.to_term(term);
-        if wanted.label() != Some("wcel") || wanted.children().len() != 2 {
-            return Ok(None);
+        if wanted.label() == Some("wcel") && wanted.children().len() == 2 {
+            let typed = self.through_type(carrier, member, &wanted, scope, facts)?;
+            if typed.is_some() {
+                return Ok(typed);
+            }
         }
+        // A "for all" the carrier's line says of each member: `for all k ∈
+        // ℕ₀, F(k) ∈ ℝ` at m, or `for all x ∈ ℝ, 1 + x² > 0` at x.
+        match carrier {
+            SuppliedBy::Line(at) => self.line_for_all(at, term, false, scope, facts),
+            _ => Ok(None),
+        }
+    }
+
+    /// `through_proof` for a membership `wanted`, by a function's type or a
+    /// subset the record names; None where neither gives it.
+    fn through_type(
+        &mut self,
+        carrier: &SuppliedBy,
+        member: &SuppliedBy,
+        wanted: &Term,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Route<Proof>>> {
+        let lines = self.lines.clone();
         let (value, system) = (
             self.rpn(&wanted.children()[0]),
             self.rpn(&wanted.children()[1]),
@@ -745,12 +769,7 @@ impl<'a> Elaborator<'a> {
                 }
             }
         }
-        // A "for all" the carrier's line says of each member: `for all k ∈
-        // ℕ₀, F(k) ∈ ℝ` at m.
-        match carrier {
-            SuppliedBy::Line(at) => self.line_for_all(at, term, false, scope, facts),
-            _ => Ok(None),
-        }
+        Ok(None)
     }
 
     /// ( scope -> fact ) for one of the two facts a `Through` names: a line's

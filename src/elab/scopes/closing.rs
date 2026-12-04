@@ -1142,6 +1142,21 @@ impl<'a> Elaborator<'a> {
         // Identities dropped and defines read out, both where the record
         // places them, are carried in one walk.
         if !met.identities.is_empty() && met.reads_out() {
+            // Turned first where the record met it turned, `d(1) = d(0) +
+            // 2` for `2·0 + 2 = 2·1`.
+            if met.turned {
+                if let Some((turned, flip)) = self.turned_claim(said) {
+                    let Sides { left, right } = self.equation_sides(said);
+                    let proof = pf!(self.b; scope, left, right, proof, flip);
+                    let unturned = Meeting {
+                        turned: false,
+                        ..met.clone()
+                    };
+                    return self.met_carried(
+                        &turned, proof, want, &unturned, said_in, scope, facts,
+                    );
+                }
+            }
             let (given, wanted) = (self.to_term(said), self.to_term(want));
             let reads = Reads::Met {
                 met,

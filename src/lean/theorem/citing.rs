@@ -1377,7 +1377,7 @@ impl<'a> Proof<'a> {
             (LetterType::Number(own), at) => {
                 let n = &at.unwrap_or(*own);
                 match self.writer.number_fixed(value, *n) {
-                    Route::Declined(d) => match self.integer_line(value, *n) {
+                    Route::Declined(d) => match self.said_number(value, *n) {
                         Some(line) => {
                             let printed =
                                 super::super::tactics::bracket(line.chosen(*n));
@@ -3624,14 +3624,49 @@ impl<'a> Proof<'a> {
     /// (`whole_witness`), chosen from the proof that there is one, and that
     /// proof's spec put in scope where the witness's facts are proved.
     pub(super) fn named_witness(&self, value: &Node) -> Route<Witness> {
+        let NamedWhole { says, proof } = match self.named_whole(value) {
+            Route::Built(n) => n,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        let name = "named_witness".to_string();
+        let have = have_bracketed(Tactic::Have {
+            name: name.clone(),
+            says,
+            proof: Box::new(proof),
+        });
+        let chosen = Printed::applied(
+            "Classical.choose",
+            super::super::doc::Source::Core,
+            vec![t::hyp(&name)],
+            LeanType::Num(super::super::templates::Num::Int),
+        );
+        let spec = Printed::applied(
+            "Classical.choose_spec",
+            super::super::doc::Source::Core,
+            vec![t::hyp(&name)],
+            LeanType::Prop,
+        );
+        let term = t::bracket(t::by_term(doc::Proof::By(Tactic::Seq(vec![
+            have.clone(),
+            Tactic::Exact(chosen),
+        ]))));
+        Route::Built(Witness {
+            term,
+            known: Some(Tactic::Seq(vec![have, Tactic::Fact(spec)])),
+        })
+    }
+
+    /// `∃ m : ℤ, ↑m = t` of a term `value` Lean computes wider, with its
+    /// proof from the whole number the step's lines name (`whole_witness`),
+    /// on one line, since it stands inside a term.
+    fn named_whole(&self, value: &Node) -> Route<NamedWhole> {
         let Some(i) = self.step_now.get() else {
-            return Route::no("a witness outside a step");
+            return Route::no("a whole number named outside a step");
         };
         let Some(letters) = self.rec.introduced.get(i) else {
             return Route::no("a step the checker's record has no letters for");
         };
         let facts = self.step_facts(i);
-        // The witness stands inside a term, so its proof is one line.
         let proof = match self.whole_witness(value, letters, &facts) {
             Route::Built(p) => on_one_line(p),
             Route::Declined(d) => return Route::Declined(d),
@@ -3662,31 +3697,67 @@ impl<'a> Proof<'a> {
             },
             LeanType::Prop,
         );
-        let name = "named_witness".to_string();
-        let have = have_bracketed(Tactic::Have {
-            name: name.clone(),
-            says,
-            proof: Box::new(proof),
-        });
-        let chosen = Printed::applied(
-            "Classical.choose",
-            super::super::doc::Source::Core,
-            vec![t::hyp(&name)],
-            LeanType::Num(super::super::templates::Num::Int),
-        );
-        let spec = Printed::applied(
-            "Classical.choose_spec",
-            super::super::doc::Source::Core,
-            vec![t::hyp(&name)],
+        Route::Built(NamedWhole { says, proof })
+    }
+
+    /// The line giving the number `value` is in `ty`, where Lean computes it
+    /// wider: one the step names that says so (`integer_line`), or, of an
+    /// integer, the whole number the step's lines name
+    /// (`named_whole_line`), a^(p − 2) of a line saying p − 2 ∈ ℕ.
+    fn said_number(
+        &self,
+        value: &Node,
+        ty: super::super::templates::Num,
+    ) -> Option<SaidLine> {
+        match self.integer_line(value, ty) {
+            Some(line) => Some(line),
+            None if ty == super::super::templates::Num::Int => {
+                self.named_whole_line(value).built()
+            }
+            None => None,
+        }
+    }
+
+    /// The whole number the step's lines name for `value`, as a line that
+    /// says it is one (`SaidLine`): the number written out, `a ^ (p -
+    /// 2).toNat % p`, so that what a cited item asks of it is proved of it
+    /// as written, and its equation with the term, `(show ↑n = t by …)`.
+    /// Declined where a named number is a witness, which its have alone
+    /// names.
+    pub(super) fn named_whole_line(&self, value: &Node) -> Route<SaidLine> {
+        let Some(i) = self.step_now.get() else {
+            return Route::no("a whole number named outside a step");
+        };
+        let Some(letters) = self.rec.introduced.get(i) else {
+            return Route::no("a step the checker's record has no letters for");
+        };
+        let facts = self.step_facts(i);
+        let whole = match self.whole_written(value, letters, &facts) {
+            Route::Built(w) if w.written_out => w,
+            Route::Built(_) => {
+                return Route::no("a whole number named only by a line's witness")
+            }
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        let at = match self.writer.carrier(value) {
+            Route::Built(n) => n,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        let written = match self.writer.number_fixed(value, at) {
+            Route::Built(p) => p,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        let says = Printed::infix(
+            Op::EQUALS,
+            Printed::cast(whole.number.clone(), self.writer.num_type(at)),
+            written,
             LeanType::Prop,
         );
-        let term = t::bracket(t::by_term(doc::Proof::By(Tactic::Seq(vec![
-            have.clone(),
-            Tactic::Exact(chosen),
-        ]))));
-        Route::Built(Witness {
-            term,
-            known: Some(Tactic::Seq(vec![have, Tactic::Fact(spec)])),
+        let proof = on_one_line(haves_then(whole.haves, doc::Proof::Term(whole.equal)));
+        Route::Built(SaidLine {
+            proof: t::bracket(shown(says, proof)),
+            beside: Beside::Nothing,
+            value: Some(t::bracket(whole.number)),
         })
     }
 
@@ -3760,6 +3831,7 @@ impl<'a> Proof<'a> {
         Some(SaidLine {
             proof: found.proof,
             beside,
+            value: None,
         })
     }
 

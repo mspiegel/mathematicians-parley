@@ -37,6 +37,7 @@ theorem quotient-positive
 
 2.  x/y ≠ 0
     contradiction
+    requires y > 0: from H4
     suppose x/y = 0                                                   (S)
 
     2.1.  x = 0

@@ -598,8 +598,8 @@ impl<'a> Elaborator<'a> {
             citing::Way::Backward => self.rpn(b),
             _ => self.rpn(a),
         };
-        // The step's requires lines, each proved with the ones above it, as
-        // a recorded hypothesis is carried from them (`recorded_hypotheses`).
+        // The step's requires lines, each proved from what its reason names,
+        // as a recorded hypothesis is carried from them (`recorded_hypotheses`).
         let facts = &facts.with(&self.supplied(Some(step), scope, facts)?);
         let Some(proof) = self.firsts_proof(step, firsts, &premise, scope, facts)?
         else {

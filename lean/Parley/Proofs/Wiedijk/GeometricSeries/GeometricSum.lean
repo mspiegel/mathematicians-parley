@@ -48,6 +48,7 @@ namespace Parley.Proofs.Wiedijk.GeometricSeries.GeometricSum
 theorem geometric_sum (a : ℝ) (hH2 : a ≠ 1) (n : ℤ) (hH3 : 0 ≤ n) :
     (∑ j ∈ Finset.Icc (0 : ℤ) n, (a ^ j.toNat : ℝ)) = (1 - a ^ (n + 1).toNat) / (1 - a) := by
   -- 1. induction on k starting at 0
+  have r16_1 : 1 - a ≠ 0 := by intro h; exact hH2 (by linear_combination (-1) * h)
   have s1 : ∀ k : ℤ, 0 ≤ k → (∑ j ∈ Finset.Icc (0 : ℤ) k, (a ^ j.toNat : ℝ)) = (1 - a ^ (k + 1).toNat) / (1 - a) := by
     intro k h_k
     replace h_k : 0 ≤ k := by omega
@@ -61,10 +62,10 @@ theorem geometric_sum (a : ℝ) (hH2 : a ≠ 1) (n : ℤ) (hH3 : 0 ≤ n) :
               exact hI
           _ = 1 := by ring1
       -- 1.2. calculation
-      have r26_1 : 1 - a ≠ 0 := by intro h; exact hH2 (by linear_combination (-1) * h)
+      have r27_1 : 1 - a ≠ 0 := by intro h; exact hH2 (by linear_combination (-1) * h)
       have s1_2 : (∑ j ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (a ^ j.toNat : ℝ)) = (1 - a) / (1 - a) := by
         calc (∑ j ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (a ^ j.toNat : ℝ)) = 1 := s1_1
-          _ = (1 - a) / (1 - a) := by have hz1 : 1 - a ≠ 0 := r26_1; field
+          _ = (1 - a) / (1 - a) := by have hz1 : 1 - a ≠ 0 := r27_1; field
       simpa only [zero_add, pow_one, Int.reduceAdd, Int.reduceToNat, Nat.reduceAdd, Int.cast_zero] using s1_2
     | succ k hK hIH =>
       -- 1.3. calculation
@@ -75,12 +76,13 @@ theorem geometric_sum (a : ℝ) (hH2 : a ≠ 1) (n : ℤ) (hH3 : 0 ≤ n) :
       -- 1.4. mun:exponent-step m := k + 1
       have s1_4 : a ^ (k + 1 + 1).toNat = a ^ (k + 1).toNat * a := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := a) (m := k + 1) (add_nonneg (hK) (by norm_num)))
       -- 1.5. calculation
-      have r45_1 : 1 - a ≠ 0 := by intro h; exact hH2 (by linear_combination (-1) * h)
+      have r46_1 : 1 - a ≠ 0 := by intro h; exact hH2 (by linear_combination (-1) * h)
       calc (∑ j ∈ Finset.Icc (0 : ℤ) (k + 1), (a ^ j.toNat : ℝ)) = (∑ j ∈ Finset.Icc (0 : ℤ) k, (a ^ j.toNat : ℝ)) + a ^ (k + 1).toNat := s1_3
         _ = (1 - a ^ (k + 1).toNat) / (1 - a) + a ^ (k + 1).toNat := congrArg (fun t : ℝ => t + a ^ (k + 1).toNat) hIH
-        _ = (1 - a ^ (k + 1).toNat * a) / (1 - a) := by have hz1 : 1 - a ≠ 0 := r45_1; field
+        _ = (1 - a ^ (k + 1).toNat * a) / (1 - a) := by have hz1 : 1 - a ≠ 0 := r46_1; field
         _ = (1 - a ^ (k + 1 + 1).toNat) / (1 - a) := congrArg (fun t : ℝ => (1 - t) / (1 - a)) s1_4.symm
   -- 2. instantiate k := n in line 1
+  have r54_1 : 1 - a ≠ 0 := by intro h; exact hH2 (by linear_combination (-1) * h)
   exact (s1 n hH3)
 
 end Parley.Proofs.Wiedijk.GeometricSeries.GeometricSum

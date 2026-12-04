@@ -77,19 +77,20 @@ fn a_part_of_a_finite_set_is_finite_in_the_steps_it_is_in_scope() {
     let read = read(&[PRODUCT_CONSTANT]);
     let record = &read.theorems[PRODUCT_CONSTANT];
     // Inside the induction's step part, `let Y ⊆ X` with X finite (H2):
-    // Y is finite at 1.5.
-    let i = step_index(&read, PRODUCT_CONSTANT, "1.5");
+    // Y is finite at 2.5.
+    let i = step_index(&read, PRODUCT_CONSTANT, "2.5");
     let y = finite::name_key("Y");
     assert!(
         record.finite_at[i].contains_key(&y),
         "{:?}",
         record.finite_at[i]
     );
-    // At step 1, which owns the induction, no line in scope lets Y.
+    // At step 2, which owns the induction, no line in scope lets Y.
+    let owner = step_index(&read, PRODUCT_CONSTANT, "2");
     assert!(
-        !record.finite_at[0].contains_key(&y),
+        !record.finite_at[owner].contains_key(&y),
         "{:?}",
-        record.finite_at[0]
+        record.finite_at[owner]
     );
 }
 
@@ -319,11 +320,11 @@ fn a_step_citing_a_define_reads_its_name_written_out() {
 #[test]
 fn the_defines_a_step_reads_are_in_the_order_they_are_written() {
     let read = read(&[CUBIC]);
-    // Step 12.3.5.1 cites D1 (ω₁), D3 (y) and D5 (v = y + ω₁·T + …), which
+    // Step 13.3.5.1 cites D1 (ω₁), D3 (y) and D5 (v = y + ω₁·T + …), which
     // names both of the others: writing v out first, then y and ω₁, leaves
     // none.
     assert_eq!(
-        defines_read_at(&read, CUBIC, "12.3.5.1"),
+        defines_read_at(&read, CUBIC, "13.3.5.1"),
         Some(vec!["ω₁".to_string(), "y".to_string(), "v".to_string()])
     );
 }

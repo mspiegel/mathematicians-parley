@@ -26,9 +26,13 @@ theorem sqrt-of-sum-bound
 
 5.  √a + √b ≥ 0
     inequalities, from 1, 2
+    requires a ≥ 0: from H3
+    requires b ≥ 0: from H4
 
 6.  √a·√b ≥ 0
     mun:product-nonneg x := √a, y := √b, from 1, 2
+    requires a ≥ 0: from H3
+    requires b ≥ 0: from H4
 
 7.  a + b ≤ a + b + 2·(√a·√b)
     inequalities
@@ -36,14 +40,22 @@ theorem sqrt-of-sum-bound
       0 ≤ √a·√b                          restate
       0 ≤ 2·(√a·√b)                      multiplying by 2
       a + b ≤ a + b + 2·(√a·√b)          adding a + b
-    requires √a ∈ ℝ: from 1
-    requires √b ∈ ℝ: from 2
+    requires a ≥ 0: from H3
+    requires b ≥ 0: from H4
+    requires √a ∈ ℝ: from H3, 1
+    requires √b ∈ ℝ: from H4, 2
 
 8.  (√(a + b))² ≤ (√a + √b)²
     calculation
       (√(a + b))² = a + b                 4
                   ≤ a + b + 2·(√a·√b)    7
                   = (√a + √b)²            algebra, from 1, 2
+    requires a + b ≥ 0: from 3
+    requires a ≥ 0: from H3
+    requires b ≥ 0: from H4
 
 9.  √(a + b) ≤ √a + √b
     mun:square-le x := √(a + b), y := √a + √b, from 1, 2, 4, 5, 8
+    requires a + b ≥ 0: from 3
+    requires a ≥ 0: from H3
+    requires b ≥ 0: from H4

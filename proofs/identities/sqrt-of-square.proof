@@ -23,6 +23,8 @@ theorem sqrt-of-square
     calculation
       (√(x²))² = x²      2
                = |x|²    mun:abs-square
+    requires x² ≥ 0: from 1
 
 5.  √(x²) = |x|
     mun:square-equal x := √(x²), y := |x|, from 2, 3, 4
+    requires x² ≥ 0: from 1

@@ -2,6 +2,8 @@
 
 use std::slice;
 
+use super::super::conditions::Conditions;
+use super::super::formulas::step_shown;
 use super::*;
 use crate::citing;
 use crate::corpus::proof;
@@ -112,19 +114,23 @@ pub(super) fn same_fact(known: &Known, a: &Written, b: &Written) -> bool {
 
 /// A requires line whose reason is only `from` uses each line it names.
 ///
-/// Such a line reads its fact off the lines it names and the requires lines
-/// above it (`ELABORATION.md`, R2), so a named line whose absence leaves the
-/// fact read off is one it uses nothing of: `requires d(n) ∈ ℤ: from H1, K6`
-/// where H1 says d : ℕ → ℤ and K6 lets n ∈ ℕ, which is said once. A fact is
-/// read off where the facts say it, or say a function's type and a point of
-/// its domain, a membership said once among them. The elaborator judges the
-/// same by what the line's proof rests on (`Elaborator::does_work`).
+/// Such a line reads its fact off the lines it names alone (`ELABORATION.md`,
+/// R2), so a named line whose absence leaves the fact read off is one it
+/// uses nothing of: `requires d(n) ∈ ℤ: from H1, K6` where H1 says
+/// d : ℕ → ℤ and K6 lets n ∈ ℕ, which is said once. A fact is read off
+/// where the facts say it, or say a function's type and a point of its
+/// domain, a membership said once among them. A named line that shows the
+/// condition of a partial operation the line writes does work as well, `3`
+/// of `requires √c ∈ ℝ: from 3, 4` where 3 says c ≥ 0
+/// (`formulas::step_shown`). The elaborator judges the same by what the
+/// line's proof rests on (`Elaborator::does_work`).
 pub fn check_from_lines(
     report: &mut Report,
     thm: &Theorem,
     library: &Library,
     known: &Known,
     scopes: &[FileScope],
+    table: &Conditions,
 ) {
     // The defines a line may name: the theorem's own, its file's and those
     // its file imports.
@@ -237,6 +243,7 @@ pub fn check_from_lines(
                 .iter()
                 .map(String::as_str)
                 .filter(|r| gives(&[r]))
+                .filter(|r| !shows_condition(thm, step, req, r, known, library, table))
                 .collect();
             // Lines each spare alone that the fact needs one of say it twice,
             // which `check_repeated` and the elaborator judge.
@@ -256,6 +263,31 @@ pub fn check_from_lines(
             }
         }
     }
+}
+
+/// Whether the line `r`, which the requires line `req` of `step` names,
+/// shows the condition of a partial operation the step's lines write: the
+/// step's operations are shown with it and not without it.
+fn shows_condition(
+    thm: &Theorem,
+    step: &Step,
+    req: &Requires,
+    r: &str,
+    known: &Known,
+    library: &Library,
+    table: &Conditions,
+) -> bool {
+    let mut lighter = step.clone();
+    let Some(at) = lighter.requires.iter_mut().find(|o| o.line == req.line) else {
+        return false;
+    };
+    if let Ok(by) = &mut at.by {
+        by.from.retain(|x| x != r);
+        by.refs.retain(|x| x != r);
+    }
+    let targets = &library.targets;
+    step_shown(step, &thm.path, known, targets, table)
+        && !step_shown(&lighter, &thm.path, known, targets, table)
 }
 
 /// How a membership is decided from facts (`methods::membership`).
@@ -539,6 +571,7 @@ pub fn check_surplus(
     library: &Library,
     known: &Known,
     scopes: &[FileScope],
+    table: &Conditions,
 ) {
     let defines: BTreeSet<&str> =
         thm.defines.iter().map(|d| d.label.as_str()).collect();
@@ -547,7 +580,8 @@ pub fn check_surplus(
     // A step holds where its item is supplied and concluded, and every
     // define it cites or reads out to meet its item has its arguments in
     // their domains: a line saying one is in its domain does work as surely
-    // as one supplying a hypothesis.
+    // as one supplying a hypothesis. So does a line showing the condition
+    // of a partial operation the step writes (`formulas::step_shown`).
     // `requires_concluded` says its requires lines' items are known to
     // conclude them: a requires line's parts are read from its own lines
     // and none the step cites, so a step that holds holds that still with a
@@ -558,6 +592,7 @@ pub fn check_surplus(
             || !map_domains_unsaid(step, known, library).is_empty()
             || (!requires_concluded && !unconcluded(step, known, library).is_empty())
             || !domains_unsaid(step, &functions, known, library).is_empty()
+            || !step_shown(step, &thm.path, known, &library.targets, table)
             || !read_out_unplaced_at(thm, step, &functions, known, library).is_empty()
             || !unmet_codomains(
                 step,

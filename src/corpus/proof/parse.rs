@@ -577,6 +577,7 @@ pub fn parse_proof(
                     claim: Written::new(said.claim, path, line.no),
                     just: placeholder_justification(),
                     requires: Vec::new(),
+                    requires_within: Vec::new(),
                     parts: Vec::new(),
                     openers: Vec::new(),
                     line: line.no,
@@ -701,6 +702,7 @@ pub fn parse_proof(
                     claim: Written::new(&conclusion, path, draft.thm.conclusion_line),
                     just,
                     requires: Vec::new(),
+                    requires_within: Vec::new(),
                     parts: Vec::new(),
                     openers: Vec::new(),
                     line: line.no,
@@ -960,7 +962,12 @@ pub fn parse_proof(
                     "requires line outside a step",
                 ));
             };
-            draft.steps[at].step.requires.push(requires);
+            let step = &mut draft.steps[at].step;
+            if requires.cites_within(&step.number) {
+                step.requires_within.push(requires);
+            } else {
+                step.requires.push(requires);
+            }
             continue;
         }
         if let Some(at) = step {

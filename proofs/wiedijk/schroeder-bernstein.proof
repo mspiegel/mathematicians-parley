@@ -424,7 +424,9 @@ theorem schroeder-bernstein
 9.  h : A → B is one-to-one
     def:one-to-one, from 6, 7
 
-10. There is a bijection from A to B.
+10. h : A → B is onto
+    def:onto, from 6, 8
+
+11. There is a bijection from A to B.
     def:bijection
-    requires h : A → B is onto: def:onto, from 6, 8
-    requires h : A → B is one-to-one and onto: def:one-to-one-onto, from 9
+    requires h : A → B is one-to-one and onto: def:one-to-one-onto, from 9, 10

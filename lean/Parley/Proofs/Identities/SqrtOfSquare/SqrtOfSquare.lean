@@ -44,10 +44,12 @@ theorem sqrt_of_square (x : ℝ) :
     have hI : 0 ≤ abs x := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (x : ℂ))))
     exact hI
   -- 4. calculation
+  have r22_1 : x ^ 2 ≥ 0 := by exact s1
   have s4 : Real.sqrt (x ^ 2) ^ 2 = abs x ^ 2 := by
     calc Real.sqrt (x ^ 2) ^ 2 = x ^ 2 := s2b
       _ = abs x ^ 2 := by exact (Parley.Items.Stdlib.Numbers.mun_abs_square (x := x)).symm
   -- 5. mun:square-equal x := √(x²), y := |x|, from 2, 3, 4
+  have r28_1 : x ^ 2 ≥ 0 := by exact s1
   exact ((Parley.Items.Stdlib.Numbers.mun_square_equal (x := Real.sqrt (x ^ 2)) (y := abs x) s2a s3)).mp s4
 
 end Parley.Proofs.Identities.SqrtOfSquare.SqrtOfSquare

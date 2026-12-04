@@ -57,14 +57,27 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 1 restates D1, and claims nothing it says",
         ),
+        // A requires line rests only on what its reason names (`SYNTAX.md`):
+        // a weakening does not take its atoms' memberships from the
+        // requires lines above it, nor an order step a fact a membership
+        // above it implies.
         case(
-            "write the membership a requires-line weakening needs below it",
+            "a requires-line weakening resting on the memberships above it",
             vec![edit(
                 "tests/elaborator/a-requires-weakening-with-its-membership.proof",
-                Some("    requires √(x + 1) ∈ ℝ: from 2\n    requires √x ∈ ℝ: from 3\n    requires √(x + 1) + √x ≠ 0: weakening, from 8\n".to_string()),
-                "    requires √(x + 1) + √x ≠ 0: weakening, from 8\n    requires √(x + 1) ∈ ℝ: from 2\n    requires √x ∈ ℝ: from 3\n".to_string(),
+                Some("    requires √(x + 1) + √x ≠ 0: from H2, 1, 9\n".to_string()),
+                "    requires √(x + 1) ∈ ℝ: from 1, 2\n    requires √x ∈ ℝ: from H2, 3\n    requires √(x + 1) + √x ≠ 0: weakening, from 8\n".to_string(),
             )],
-            "nothing above says √(x + 1) ∈ ℝ, which this step needs; the requires line √(x + 1) ∈ ℝ below says it, and a requires line takes only what the lines above it state: move it above",
+            "nothing says √(x + 1) ∈ ℝ, which this step needs; a requires line by weakening takes a membership only from the lines it names",
+        ),
+        case(
+            "a requires line resting on what a requires line above it implies",
+            vec![edit(
+                "tests/elaborator/a-fact-a-requires-line-implies.proof",
+                Some("    requires m·n ≥ 0: inequalities, from 1\n".to_string()),
+                "    requires m·n ∈ ℕ: membership\n    requires m·n ≥ 0: inequalities\n".to_string(),
+            )],
+            "the requires line m·n ≥ 0 of step 2, read as a step citing what it cites: m·n ≥ 0 does not follow from what step 2 cites",
         ),
         // A requires line of a closure step says a membership of a term the
         // step combines: step 17 combines no power of 3.
@@ -72,8 +85,8 @@ pub(super) fn cases() -> Vec<Case> {
             "a requires line of an inequalities step about a term it never combines",
             vec![edit(
                 "proofs/wiedijk/harmonic.proof",
-                Some("    requires for all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ: from 10\n\n18.".to_string()),
-                "    requires for all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ: from 10\n    requires 3^j ∈ ℝ: membership\n\n18.".to_string(),
+                Some("    requires for all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ: from 9\n\n18.".to_string()),
+                "    requires for all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ: from 9\n    requires 3^j ∈ ℝ: membership\n\n18.".to_string(),
             )],
             "says 3^j ∈ ℝ, and the step neither uses nor asks for it",
         ),
@@ -168,7 +181,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("= C(m, 0 − 1)·x^(m + 1)·y^0 + Σ(k = 1 to m + 1)".to_string()),
                 "= C(m, −1)·x^(m + 1)·y^0 + Σ(k = 1 to m + 1)".to_string(),
             )],
-            "step 24 claims something that mun:sum-first does not conclude",
+            "step 25 claims something that mun:sum-first does not conclude",
         ),
         // A `requires` line has a claim and a reason, and the reason is what
         // proves it. Here H6 does not say `C ≠ B`, and the step no longer
@@ -223,11 +236,11 @@ pub(super) fn cases() -> Vec<Case> {
                 ),
                 edit(
                     "proofs/wiedijk/binomial.proof",
-                    Some("    substitute C(m, 0 − 1)·x^(m + 1)·y^0 = 0 (line 23) into line 24\n".to_string()),
-                    "    substitute C(m, 0 − 1)·x^(m + 1)·y^0 = 0 (line 23) into line 24\n    requires x^m ∈ ℝ: mun:power-real a := x, m := m, from H1\n    requires Σ(k = 1 to m + 1) C(m, k − 1)·x^((m + 1) − k)·y^k ∈ ℝ: mun:sum-real a := 1, b := m + 1\n".to_string(),
+                    Some("    substitute C(m, 0 − 1)·x^(m + 1)·y^0 = 0 (line 24) into line 25\n".to_string()),
+                    "    substitute C(m, 0 − 1)·x^(m + 1)·y^0 = 0 (line 24) into line 25\n    requires x^m ∈ ℝ: mun:power-real a := x, m := m, from H1\n    requires Σ(k = 1 to m + 1) C(m, k − 1)·x^((m + 1) − k)·y^k ∈ ℝ: mun:sum-real a := 1, b := m + 1\n".to_string(),
                 ),
             ],
-            "the requires line of step 25 cites H1, and mun:power-real asks for nothing it says",
+            "the requires line of step 26 cites H1, and mun:power-real asks for nothing it says",
         ),
         // So does a let's reason, read as a requires line of the step below
         // it: k > 5 is asked for by nothing int-closure asks.
@@ -514,7 +527,7 @@ pub(super) fn cases() -> Vec<Case> {
             vec![
                 edit("proofs/wiedijk/binomial.proof", Some("= C(m, 0 − 1)·x^(m + 1)·y^0 + Σ(k = 1 to m + 1)".to_string()), "= C(m, −1)·x^(m + 1)·y^0 + Σ(k = 1 to m + 1)".to_string()),
             ],
-            "step 24 claims something that mun:sum-first does not conclude",
+            "step 25 claims something that mun:sum-first does not conclude",
         ),
         // A set-builder's equation needs no line where it is the same on both
         // sides once its witnesses are read off, and one where it is not:
@@ -868,7 +881,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "a term-by-term line over too short a range",
             vec![
-                edit("proofs/wiedijk/binomial.proof", Some("mun:sum-termwise a := 0, b := m + 1, from 29\n".to_string()), "mun:sum-termwise a := 0, b := m + 1, from 8\n".to_string()),
+                edit("proofs/wiedijk/binomial.proof", Some("mun:sum-termwise a := 0, b := m + 1, from 29\n".to_string()), "mun:sum-termwise a := 0, b := m + 1, from 9\n".to_string()),
             ],
             "step 32 cites mun:sum-termwise, which asks for",
         ),
@@ -876,9 +889,9 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "a coefficient called zero where k is not above n",
             vec![
-                edit("proofs/wiedijk/binomial.proof", Some("    def:C n := m, k := m + 1, from 9".to_string()), "    def:C n := m + 1, k := m + 1, from 9".to_string()),
+                edit("proofs/wiedijk/binomial.proof", Some("    def:C n := m, k := m + 1, from 10".to_string()), "    def:C n := m + 1, k := m + 1, from 10".to_string()),
             ],
-            "step 10 claims something that def:C does not conclude",
+            "step 11 claims something that def:C does not conclude",
         ),
         // A line said of every k ∈ ℕ answers a hypothesis over {1, …, n}, and not
         // one over {0, …, n}: the table puts the first range inside ℕ and not
@@ -886,9 +899,9 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "a for-every line over a set that does not hold the range",
             vec![
-                edit("proofs/wiedijk/triangular-reciprocals.proof", Some("            Σ(k = 1 to n) 1/T(k) = Σ(k = 1 to n) (2/k − 2/(k + 1))    mun:sum-termwise a := 1, b := n, from 1, 2, 4\n".to_string()), "            Σ(k = 0 to n) 1/T(k) = Σ(k = 0 to n) (2/k − 2/(k + 1))    mun:sum-termwise a := 0, b := n, from 1, 2, 4\n".to_string()),
+                edit("proofs/wiedijk/triangular-reciprocals.proof", Some("            Σ(k = 1 to n) 1/T(k) = Σ(k = 1 to n) (2/k − 2/(k + 1))    mun:sum-termwise a := 1, b := n, from 2, 3, 5\n".to_string()), "            Σ(k = 0 to n) 1/T(k) = Σ(k = 0 to n) (2/k − 2/(k + 1))    mun:sum-termwise a := 0, b := n, from 2, 3, 5\n".to_string()),
             ],
-            "step 5.1 cites mun:sum-termwise, which asks",
+            "step 6.1 cites mun:sum-termwise, which asks",
         ),
         // What a summand's function hypothesis asks is the membership of the
         // names the summand is built from, and asks nothing of 1 > 0.
@@ -1201,10 +1214,10 @@ pub(super) fn cases() -> Vec<Case> {
             "cite a let line only for the membership it says once, in a method step",
             vec![edit(
                 "proofs/wiedijk/binomial.proof",
-                Some("    21.2.  (k − 1) + 1 = k\n           algebra\n".to_string()),
-                "    21.2.  (k − 1) + 1 = k\n           algebra, from J\n".to_string(),
+                Some("    22.2.  (k − 1) + 1 = k\n           algebra\n".to_string()),
+                "    22.2.  (k − 1) + 1 = k\n           algebra, from J\n".to_string(),
             )],
-            "step 21.2 cites J and uses nothing it says",
+            "step 22.2 cites J and uses nothing it says",
         ),
         // Inspection reads the facts of what it cites, and C's degree is
         // read off H1 and the degree's definition, not off A's.

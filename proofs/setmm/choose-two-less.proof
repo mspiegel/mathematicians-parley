@@ -6,6 +6,7 @@ import mundane theorem    stdlib/counting/binomial-zero-index
 import definition         stdlib/numbers/nat0
 import mundane theorem    stdlib/numbers/nat-minus-one
 import definition         stdlib/sums/range-between
+import mundane theorem    stdlib/sums/range-difference
 
 theorem choose-two-less
   note        C(N + 1, N − 1) is (N + 1)! over 2!·(N − 1)!, and (N + 1)! is
@@ -78,7 +79,9 @@ theorem choose-two-less
                     C(N + 1, N − 1) = (N + 1)!/(((N + 1) − (N − 1))!·(N − 1)!)   def:C n := N + 1, k := N − 1, from 2.3.3
                                     = (N + 1)!/(2·(N − 1)!)                      substitute line 2.3.8
                                     = (N − 1)!·N·(N + 1)/(2·(N − 1)!)            substitute line 2.3.10
-                                    = (N + 1)·N/2                                algebra, from 2.3.1
+                                    = (N + 1)·N/2                                algebra
+                  requires (N − 1)! ∈ ℕ: from 2.3.1
+                  requires (N + 1) − (N − 1) ∈ ℕ₀: mun:range-difference a := 0, n := N + 1, k := N − 1, from 2.3.3
 
           case
           assume N − 1 = 0                                            (C4)

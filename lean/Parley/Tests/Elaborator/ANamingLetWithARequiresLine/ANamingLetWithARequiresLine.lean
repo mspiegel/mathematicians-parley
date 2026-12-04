@@ -41,16 +41,20 @@ namespace Parley.Tests.Elaborator.ANamingLetWithARequiresLine.ANamingLetWithAReq
 
 theorem a_naming_let_with_a_requires_line (A : ℂ) (B : ℂ) (C : ℂ) (hH4 : A ≠ B) (hH5 : C ≠ B) (hH6 : A ≠ C) :
     (Real.sqrt (Real.sqrt (dist A B)) ^ 2 ≥ 0 ∧ Real.cos (EuclideanGeometry.angle A B C) ^ 2 ≥ 0) := by
+  -- 1. mun:distance-nonneg P := A, Q := B
+  have s1 : dist A B ≥ 0 := by exact (Parley.Items.Stdlib.Geometry.mun_distance_nonneg (P := A) (Q := B))
   set r : ℝ := Real.sqrt (Real.sqrt (dist A B)) with hD1
-  -- 1. mun:square-nonneg
-  have s1 : r ^ 2 ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_square_nonneg (x := r))
-  -- 2. calculation
-  have s2 : Real.sqrt (Real.sqrt (dist A B)) ^ 2 ≥ 0 := by
+  -- 2. mun:square-nonneg
+  have s2 : r ^ 2 ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_square_nonneg (x := r))
+  -- 3. calculation
+  have r30_1 : dist A B ≥ 0 := by exact s1
+  have r30_2 : Real.sqrt (dist A B) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_2 (x := dist A B) s1)
+  have s3 : Real.sqrt (Real.sqrt (dist A B)) ^ 2 ≥ 0 := by
     calc Real.sqrt (Real.sqrt (dist A B)) ^ 2 = r ^ 2 := by simp (disch := omega) only [hD1]
-      _ ≥ 0 := s1
-  -- 3. mun:square-nonneg x := cos(∠ABC)
-  have s3 : Real.cos (EuclideanGeometry.angle A B C) ^ 2 ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_square_nonneg (x := Real.cos (EuclideanGeometry.angle A B C)))
-  -- 4. join 2, 3
-  exact ⟨s2, s3⟩
+      _ ≥ 0 := s2
+  -- 4. mun:square-nonneg x := cos(∠ABC)
+  have s4 : Real.cos (EuclideanGeometry.angle A B C) ^ 2 ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_square_nonneg (x := Real.cos (EuclideanGeometry.angle A B C)))
+  -- 5. join 3, 4
+  exact ⟨s3, s4⟩
 
 end Parley.Tests.Elaborator.ANamingLetWithARequiresLine.ANamingLetWithARequiresLine

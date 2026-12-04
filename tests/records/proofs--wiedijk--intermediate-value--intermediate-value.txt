@@ -137,8 +137,6 @@ requires line 1 of step 16.22 holds f(x₁) in cc valued at a stated point
 requires line 1 of step 16.22 holds f(x₁) in cr valued at a stated point
 requires line 2 of step 16.22 holds f(c) in cc valued at a stated point
 requires line 2 of step 16.22 holds f(c) in cr valued at a stated point
-requires line 2 of step 16.22 holds f(x₁) in cc stated
-requires line 2 of step 16.22 holds f(x₁) in cr stated
 step 16.23 holds f(c) in cc stated
 step 16.23 holds f(c) in cr stated
 step 16.23 holds f(x₁) in cc stated
@@ -147,8 +145,6 @@ requires line 1 of step 16.23 holds f(x₁) in cc valued at a stated point
 requires line 1 of step 16.23 holds f(x₁) in cr valued at a stated point
 requires line 2 of step 16.23 holds f(c) in cc valued at a stated point
 requires line 2 of step 16.23 holds f(c) in cr valued at a stated point
-requires line 2 of step 16.23 holds f(x₁) in cc stated
-requires line 2 of step 16.23 holds f(x₁) in cr stated
 step 16.27 holds f(c) in cc valued at a stated point
 step 16.27 holds f(c) in cr valued at a stated point
 step 16.29.3 holds s in cc stated
@@ -175,8 +171,6 @@ requires line 1 of step 16.29.8 holds f(s) in cc valued at a stated point
 requires line 1 of step 16.29.8 holds f(s) in cr valued at a stated point
 requires line 2 of step 16.29.8 holds f(c) in cc valued at a stated point
 requires line 2 of step 16.29.8 holds f(c) in cr valued at a stated point
-requires line 2 of step 16.29.8 holds f(s) in cc stated
-requires line 2 of step 16.29.8 holds f(s) in cr stated
 step 16.29.9 holds f(c) in cc stated
 step 16.29.9 holds f(c) in cr stated
 step 16.29.9 holds f(s) in cc stated
@@ -185,8 +179,6 @@ requires line 1 of step 16.29.9 holds f(s) in cc valued at a stated point
 requires line 1 of step 16.29.9 holds f(s) in cr valued at a stated point
 requires line 2 of step 16.29.9 holds f(c) in cc valued at a stated point
 requires line 2 of step 16.29.9 holds f(c) in cr valued at a stated point
-requires line 2 of step 16.29.9 holds f(s) in cc stated
-requires line 2 of step 16.29.9 holds f(s) in cr stated
 step 16.29.10 holds f(s) in cc stated
 step 16.29.10 holds f(s) in cr stated
 requires line 1 of step 16.29.10 holds f(s) in cc valued at a stated point

@@ -42,6 +42,7 @@ theorem a-definition-folded-without-its-pair
 
     2.4.  g(x) = √x
           D2, from K1
+          requires x > 0: from 2.1
 
     2.5.  g(x) ∈ ℝ
           substitute g(x) = √x (line 2.4) into line 2.3
@@ -70,20 +71,25 @@ theorem a-definition-folded-without-its-pair
 
     4.4.  √c > 0
           contradiction
+          requires c > 0: from 4.1
           suppose not √c > 0                                          (S1)
 
           4.4.1.  √c ≤ 0
                   inequalities, from S1, 4.3
+                  requires c > 0: from 4.1
 
           4.4.2.  √c ≥ 0
                   inequalities, from 4.3
+                  requires c > 0: from 4.1
 
           4.4.3.  √c = 0
                   antisymmetry, from 4.4.1, 4.4.2
-                  requires √c ∈ ℝ: from 4.3
+                  requires c > 0: from 4.1
+                  requires √c ∈ ℝ: from 4.1, 4.3
 
           4.4.4.  (√c)² = 0²
                   substitute √c = 0 (line 4.4.3)
+                  requires c > 0: from 4.1
 
           4.4.5.  0² = 0
                   arithmetic
@@ -105,15 +111,19 @@ theorem a-definition-folded-without-its-pair
 
     4.5.  ε·0 < ε·√c
           mun:less-scaled x := 0, y := √c, c := ε, from A1, 4.3, 4.4
+          requires c > 0: from 4.1
 
     4.6.  ε·√c ∈ ℝ
           membership, from 4.3
+          requires c > 0: from 4.1
 
     4.7.  ε·√c > 0
           inequalities, from 4.3, 4.5
+          requires c > 0: from 4.1
 
     4.8.  For all x ∈ D, if |x − c| < ε·√c then |g(x) − g(c)| < ε.
           proof
+          requires c > 0: from 4.1
           let x ∈ D                                                   (K4)
           assume |x − c| < ε·√c                                       (A2)
 
@@ -136,77 +146,113 @@ theorem a-definition-folded-without-its-pair
 
           4.8.6.  √x − √c ∈ ℝ
                   membership, from 4.3, 4.8.3
+                  requires c > 0: from 4.1
+                  requires x > 0: from 4.8.1
 
           4.8.7.  |√x − √c| ∈ ℝ
                   mun:abs-real x := √x − √c, from 4.8.6
+                  requires c > 0: from 4.1
+                  requires x > 0: from 4.8.1
 
           4.8.8.  g(x) = √x
                   D2, from K4
+                  requires x > 0: from 4.8.1
 
           4.8.9.  g(c) = √c
                   D2, from K2
+                  requires c > 0: from 4.1
 
           4.8.10. (√x − √c)·(√x + √c) = x − c
                   algebra, from 4.3, 4.8.3
+                  requires c > 0: from 4.1
+                  requires x > 0: from 4.8.1
 
           4.8.11. √x + √c ≥ 0
                   inequalities, from 4.3, 4.8.3
+                  requires c > 0: from 4.1
+                  requires x > 0: from 4.8.1
 
           4.8.12. |√x − √c| ≥ 0
                   mun:abs-nonneg x := √x − √c, from 4.8.6
+                  requires c > 0: from 4.1
+                  requires x > 0: from 4.8.1
 
           4.8.13. |√x + √c| = √x + √c
                   def:abs x := √x + √c, from 4.8.11
-                  requires √x + √c ∈ ℝ: membership, from 4.3, 4.8.3
+                  requires c > 0: from 4.1
+                  requires x > 0: from 4.8.1
+                  requires √x + √c ∈ ℝ: membership, from 4.1, 4.3, 4.8.1, 4.8.3
 
           4.8.14. |x − c| = |(√x − √c)·(√x + √c)|
                   substitute (√x − √c)·(√x + √c) = x − c (line 4.8.10)
+                  requires c > 0: from 4.1
+                  requires x > 0: from 4.8.1
 
           4.8.15. |(√x − √c)·(√x + √c)| = |√x − √c|·|√x + √c|
                   mun:abs-product x := √x − √c, y := √x + √c, from 4.8.6
-                  requires √x + √c ∈ ℝ: membership, from 4.3, 4.8.3
+                  requires c > 0: from 4.1
+                  requires x > 0: from 4.8.1
+                  requires √x + √c ∈ ℝ: membership, from 4.1, 4.3, 4.8.1, 4.8.3
 
           4.8.16. |√x − √c|·|√x + √c| = |√x − √c|·(√x + √c)
                   substitute |√x + √c| = √x + √c (line 4.8.13)
+                  requires c > 0: from 4.1
+                  requires x > 0: from 4.8.1
 
           4.8.17. |x − c| = |√x − √c|·(√x + √c)
                   calculation
                     |x − c| = |(√x − √c)·(√x + √c)|        4.8.14
                             = |√x − √c|·|√x + √c|          4.8.15
                             = |√x − √c|·(√x + √c)          4.8.16
+                  requires c > 0: from 4.1
+                  requires x > 0: from 4.8.1
 
           4.8.18. |√x − √c|·√x ≥ 0
                   mun:product-nonneg x := |√x − √c|, y := √x, from 4.8.3, 4.8.7, 4.8.12
+                  requires c > 0: from 4.1
+                  requires x > 0: from 4.8.1
 
           4.8.19. |√x − √c|·(√x + √c) = |√x − √c|·√x + √c·|√x − √c|
                   algebra, from 4.3, 4.8.3
+                  requires c > 0: from 4.1
+                  requires x > 0: from 4.8.1
 
           4.8.20. |√x − √c|·√x + √c·|√x − √c| ≥ √c·|√x − √c|
                   inequalities
                     |√x − √c|·√x ≥ 0                                 4.8.18
                     |√x − √c|·√x + √c·|√x − √c| ≥ √c·|√x − √c|       adding √c·|√x − √c|
-                  requires √x ∈ ℝ: from 4.8.3
-                  requires √c ∈ ℝ: from 4.3
+                  requires c > 0: from 4.1
+                  requires x > 0: from 4.8.1
+                  requires √x ∈ ℝ: from 4.8.1, 4.8.3
+                  requires √c ∈ ℝ: from 4.1, 4.3
 
           4.8.21. √c·|√x − √c| ≤ |x − c|
                   transitivity, from 4.8.20, 4.8.19, 4.8.17
-                  requires √x ∈ ℝ: from 4.8.3
-                  requires √c ∈ ℝ: from 4.3
+                  requires c > 0: from 4.1
+                  requires x > 0: from 4.8.1
+                  requires √x ∈ ℝ: from 4.8.1, 4.8.3
+                  requires √c ∈ ℝ: from 4.1, 4.3
 
           4.8.22. ε·√c = √c·ε
                   algebra, from 4.3
+                  requires c > 0: from 4.1
 
           4.8.23. √c·|√x − √c| < √c·ε
                   transitivity, from 4.8.21, A2, 4.8.22
-                  requires √c ∈ ℝ: from 4.3
-                  requires |√x − √c| ∈ ℝ: from 4.8.7
+                  requires c > 0: from 4.1
+                  requires x > 0: from 4.8.1
+                  requires √c ∈ ℝ: from 4.1, 4.3
+                  requires |√x − √c| ∈ ℝ: from 4.1, 4.8.1, 4.8.7
                   requires |x − c| ∈ ℝ: from 4.8.5
 
           4.8.24. |√x − √c| < ε
                   mun:less-scaled x := |√x − √c|, y := ε, c := √c, from 4.3, 4.4, 4.8.7, 4.8.23
+                  requires c > 0: from 4.1
+                  requires x > 0: from 4.8.1
 
           4.8.25. |g(x) − √c| < ε
                   substitute g(x) = √x (line 4.8.8) into line 4.8.24
+                  requires c > 0: from 4.1
 
           4.8.26. |g(x) − g(c)| < ε
                   substitute g(c) = √c (line 4.8.9) into line 4.8.25

@@ -42,17 +42,25 @@ theorem sqrt_of_product (a : ℝ) (b : ℝ) (hH3 : a ≥ 0) (hH4 : b ≥ 0) :
   have s4a : Real.sqrt (a * b) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_2 (x := a * b) s3)
   have s4b : Real.sqrt (a * b) ^ 2 = a * b := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := a * b) s3)
   -- 5. mun:product-nonneg x := √a, y := √b, from 1, 2
+  have r27_1 : a ≥ 0 := by exact hH3
+  have r27_2 : b ≥ 0 := by exact hH4
   have s5 : Real.sqrt a * Real.sqrt b ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_nonneg (x := Real.sqrt a) (y := Real.sqrt b) s1a s2a)
   -- 6. calculation
+  have r32_1 : a ≥ 0 := by exact hH3
+  have r32_2 : b ≥ 0 := by exact hH4
   have s6 : (Real.sqrt a * Real.sqrt b) ^ 2 = a * b := by
     calc (Real.sqrt a * Real.sqrt b) ^ 2 = Real.sqrt a ^ 2 * Real.sqrt b ^ 2 := by ring1
       _ = a * Real.sqrt b ^ 2 := congrArg (fun t : ℝ => t * Real.sqrt b ^ 2) s1b
       _ = a * b := congrArg (fun t : ℝ => a * t) s2b
   -- 7. calculation
+  have r40_1 : a ≥ 0 := by exact hH3
+  have r40_2 : b ≥ 0 := by exact hH4
   have s7 : Real.sqrt (a * b) ^ 2 = (Real.sqrt a * Real.sqrt b) ^ 2 := by
     calc Real.sqrt (a * b) ^ 2 = a * b := s4b
       _ = (Real.sqrt a * Real.sqrt b) ^ 2 := s6.symm
   -- 8. mun:square-equal x := √(a·b), y := √a·√b, from 1, 2, 4, 5, 7
+  have r47_1 : a ≥ 0 := by exact hH3
+  have r47_2 : b ≥ 0 := by exact hH4
   exact ((Parley.Items.Stdlib.Numbers.mun_square_equal (x := Real.sqrt (a * b)) (y := Real.sqrt a * Real.sqrt b) s4a s5)).mp s7
 
 end Parley.Proofs.Identities.SqrtOfProduct.SqrtOfProduct

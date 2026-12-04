@@ -89,6 +89,8 @@ theorem choose_two_less (N : ℤ) (hH1 : 0 ≤ N) :
         calc (LeanBridges.Counting.factorial (N + 1) : ℤ) = (LeanBridges.Counting.factorial N : ℤ) * (N + 1) := by exact (Parley.Items.Stdlib.Counting.def_factorial_3 (n := N) hH1)
           _ = (LeanBridges.Counting.factorial (N - 1) : ℤ) * N * (N + 1) := congrArg (fun t : ℤ => t * (N + 1)) s2_3_9
       -- 2.3.11. calculation
+      have r77_1 : 0 < (LeanBridges.Counting.factorial (N - 1) : ℤ) := by exact s2_3_1
+      have r77_2 : 0 ≤ N + 1 - (N - 1) := by exact (Parley.Items.Stdlib.Sums.mun_range_difference (a := (0 : ℤ)) (n := N + 1) (k := N - 1) s2_3_3)
       calc (LeanBridges.Counting.choose (N + 1) (N - 1) : ℚ) = (LeanBridges.Counting.factorial (N + 1) : ℚ) / ((LeanBridges.Counting.factorial (N + 1 - (N - 1)) : ℚ) * (LeanBridges.Counting.factorial (N - 1) : ℚ)) := by exact (Parley.Items.Stdlib.Counting.def_C_2 (n := N + 1) (add_nonneg (hH1) (by norm_num)) (k := N - 1)) s2_3_3
         _ = (LeanBridges.Counting.factorial (N + 1) : ℚ) / (2 * (LeanBridges.Counting.factorial (N - 1) : ℚ)) := by
             have e_w : (LeanBridges.Counting.factorial (N + 1 - (N - 1)) : ℚ) = 2 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s2_3_8; push_cast at h ⊢; linear_combination h
@@ -96,7 +98,7 @@ theorem choose_two_less (N : ℤ) (hH1 : 0 ≤ N) :
         _ = (LeanBridges.Counting.factorial (N - 1) : ℚ) * (N : ℚ) * ((N : ℚ) + 1) / (2 * (LeanBridges.Counting.factorial (N - 1) : ℚ)) := by
             have e_w : (LeanBridges.Counting.factorial (N + 1) : ℚ) = (LeanBridges.Counting.factorial (N - 1) : ℚ) * (N : ℚ) * ((N : ℚ) + 1) := by have h := congrArg (fun x : ℤ => (x : ℚ)) s2_3_10; push_cast at h ⊢; linear_combination h
             exact congrArg (fun t : ℚ => t / (2 * (LeanBridges.Counting.factorial (N - 1) : ℚ))) e_w
-        _ = ((N : ℚ) + 1) * (N : ℚ) / 2 := by have hz1 : (LeanBridges.Counting.factorial (N - 1) : ℚ) ≠ 0 := (by exact_mod_cast s2_3_1.ne'); field
+        _ = ((N : ℚ) + 1) * (N : ℚ) / 2 := by have hz1 : (LeanBridges.Counting.factorial (N - 1) : ℚ) ≠ 0 := (by exact_mod_cast r77_1.ne'); field
     · skip
       -- 2.3.12. calculation
       calc (LeanBridges.Counting.choose (N + 1) (N - 1) : ℚ) = (LeanBridges.Counting.choose (N + 1) (0 : ℤ) : ℚ) := by (have h := congrArg (fun t : ℤ => (LeanBridges.Counting.choose (N + 1) t : ℤ)) hC4; push_cast at h ⊢; exact_mod_cast h)

@@ -417,7 +417,7 @@ pub(super) fn cases() -> Vec<Case> {
             vec![
                 edit("proofs/wiedijk/konigsberg.proof", Some("requires S ⊆ {1, …, n}: mun:set-builder-subset, from D1\n".to_string()), "requires S ⊆ {1, …, n}: mun:set-builder-subset\n".to_string()),
             ],
-            "the requires line of step 8 needs something that mun:set-builder-subset does not conclude",
+            "the requires line of step 9 needs something that mun:set-builder-subset does not conclude",
         ),
         // So is a define from outside the theorem, here one imported: C(1)
         // is C applied, and tri-one concludes it of T's rule only where the
@@ -673,16 +673,16 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "a step citing a define for another function on a set",
             vec![
-                edit("proofs/wiedijk/binomial.proof", Some("    8.1.  t(k) = C(m, k)·x^(m − k)·y^k\n          D1, from J".to_string()), "    8.1.  p is a function on {0, …, m}\n          D1, from J".to_string()),
+                edit("proofs/wiedijk/binomial.proof", Some("    9.1.  t(k) = C(m, k)·x^(m − k)·y^k\n          D1, from J".to_string()), "    9.1.  p is a function on {0, …, m}\n          D1, from J".to_string()),
             ],
             "and claims that something other than t is a function on a set",
         ),
         case(
             "a step citing a define for no equation",
             vec![
-                edit("proofs/wiedijk/binomial.proof", Some("    8.1.  t(k) = C(m, k)·x^(m − k)·y^k\n          D1, from J".to_string()), "    8.1.  t(k) ≠ C(m, k)·x^(m − k)·y^k\n          D1, from J".to_string()),
+                edit("proofs/wiedijk/binomial.proof", Some("    9.1.  t(k) = C(m, k)·x^(m − k)·y^k\n          D1, from J".to_string()), "    9.1.  t(k) ≠ C(m, k)·x^(m − k)·y^k\n          D1, from J".to_string()),
             ],
-            "step 8.1 cites D1 and claims no one equation",
+            "step 9.1 cites D1 and claims no one equation",
         ),
         case(
             "a define with no reads line",
@@ -826,8 +826,8 @@ pub(super) fn cases() -> Vec<Case> {
             "a requires line under a let's reason that the reason does not use",
             vec![edit(
                 "tests/elaborator/a-naming-let-with-a-requires-line.proof",
-                Some("P := A, Q := B\n".to_string()),
-                "P := A, Q := B\n    requires |AC| ≥ 0: mun:distance-nonneg P := A, Q := C\n".to_string(),
+                Some("def:sqrt x := |AB|, from 1\n".to_string()),
+                "def:sqrt x := |AB|, from 1\n    requires |AC| ≥ 0: mun:distance-nonneg P := A, Q := C\n".to_string(),
             )],
             "the requires line of let D1 says |AC| ≥ 0, and neither def:sqrt nor the let's other lines ask for it",
         ),
@@ -835,20 +835,20 @@ pub(super) fn cases() -> Vec<Case> {
             "a let's reason without the requires lines its item asks for",
             vec![edit(
                 "tests/elaborator/a-naming-let-with-a-requires-line.proof",
-                Some("    requires |AB| ≥ 0: mun:distance-nonneg P := A, Q := B\n    requires √|AB| ∈ ℝ and √|AB| ≥ 0: def:sqrt x := |AB|\n".to_string()),
+                Some("    requires √|AB| ∈ ℝ and √|AB| ≥ 0: def:sqrt x := |AB|, from 1\n".to_string()),
                 String::new(),
             )],
             "the reason under let D1 cites def:sqrt, which asks for √|AB| ∈ ℝ; 0 ≤ √|AB|, and what it cites does not supply them",
         ),
         // A let's requires line answers to the item it cites as a step's
-        // does: the root of |AB| asks that |AB| is at least 0, which the
-        // line above it says.
+        // does: the root of |AB| asks that |AB| is at least 0, which line 1
+        // says.
         case(
             "a requires line under a let citing an item without a fact it asks for",
             vec![edit(
                 "tests/elaborator/a-naming-let-with-a-requires-line.proof",
-                Some("    requires |AB| ≥ 0: mun:distance-nonneg P := A, Q := B\n".to_string()),
-                String::new(),
+                Some("def:sqrt x := |AB|, from 1\n".to_string()),
+                "def:sqrt x := |AB|\n".to_string(),
             )],
             "the requires line of let D1 cites def:sqrt, which asks for 0 ≤ |AB|, and what it cites does not supply it",
         ),
@@ -921,10 +921,10 @@ pub(super) fn cases() -> Vec<Case> {
             "cite an item asking a define's value whole without the line that says it",
             vec![edit(
                 "proofs/wiedijk/wilson.proof",
-                Some("thm:congruent-times c := a, from 5.6, 5.7.5, 5.7.8".to_string()),
-                "thm:congruent-times c := a, from 5.7.5, 5.7.8".to_string(),
+                Some("thm:congruent-times c := a, from 5.6, 5.7.7".to_string()),
+                "thm:congruent-times c := a, from 5.7.7".to_string(),
             )],
-            "step 5.7.9 cites thm:congruent-times, which asks for f(a) ∈ ℤ, and what it cites does not supply it",
+            "step 5.7.8 cites thm:congruent-times, which asks for f(a) ∈ ℤ, and what it cites does not supply it",
         ),
         // A hypothesis applying a define speaks only of values the define
         // gives: F on ℕ₀ at k − 2, with k from 1, is F(−1), and a line

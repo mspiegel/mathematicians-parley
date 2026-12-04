@@ -15,22 +15,27 @@ theorem a-naming-let-with-a-requires-line
   assume A ≠ C                                                        (H6)
   then (√(√|AB|))² ≥ 0 and cos(∠ABC)² ≥ 0
 
+1.  |AB| ≥ 0
+    mun:distance-nonneg P := A, Q := B
+
 let r = √(√|AB|), a real number                                       (D1)
     def:sqrt x := √|AB|
-    requires |AB| ≥ 0: mun:distance-nonneg P := A, Q := B
-    requires √|AB| ∈ ℝ and √|AB| ≥ 0: def:sqrt x := |AB|
+    requires |AB| ≥ 0: from 1
+    requires √|AB| ∈ ℝ and √|AB| ≥ 0: def:sqrt x := |AB|, from 1
     reads the square root of the square root of the distance from A to B
 
-1.  r² ≥ 0
+2.  r² ≥ 0
     mun:square-nonneg
 
-2.  (√(√|AB|))² ≥ 0
+3.  (√(√|AB|))² ≥ 0
     calculation
       (√(√|AB|))² = r²     D1
-                  ≥ 0      1
+                  ≥ 0      2
+    requires |AB| ≥ 0: from 1
+    requires √|AB| ≥ 0: def:sqrt x := |AB|, from 1
 
-3.  cos(∠ABC)² ≥ 0
+4.  cos(∠ABC)² ≥ 0
     mun:square-nonneg x := cos(∠ABC)
 
-4.  (√(√|AB|))² ≥ 0 and cos(∠ABC)² ≥ 0
-    join 2, 3
+5.  (√(√|AB|))² ≥ 0 and cos(∠ABC)² ≥ 0
+    join 3, 4

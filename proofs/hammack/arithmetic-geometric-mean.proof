@@ -31,15 +31,18 @@ theorem arithmetic-geometric-mean
 
 5.  a + b ≥ 2·√(a·b)
     contradiction
+    requires a·b ≥ 0: from 3
     suppose not (a + b ≥ 2·√(a·b))                                    (S)
 
     5.1.  a + b < 2·√(a·b)
           inequalities, from S, 4
+          requires a·b ≥ 0: from 3
 
     5.2.  2·√(a·b) ≥ 0
           inequalities
             √(a·b) ≥ 0                  4
             2·√(a·b) ≥ 0                multiplying by 2
+          requires a·b ≥ 0: from 3
 
     5.3.  a + b > 0
           inequalities, from H3, H4
@@ -51,12 +54,14 @@ theorem arithmetic-geometric-mean
 
     5.5.  (a + b)² < (2·√(a·b))²
           mun:square-less x := a + b, y := 2·√(a·b), from 5.1, 5.2, 5.4
-          requires 2·√(a·b) ∈ ℝ: membership, from 4
+          requires a·b ≥ 0: from 3
+          requires 2·√(a·b) ∈ ℝ: membership, from 3, 4
 
     5.6.  (a + b)² < 4·(a·b)
           substitute
             (a + b)² < (2·√(a·b))²      5.5
             (a + b)² < 4·(a·b)          algebra, from 4
+          requires a·b ≥ 0: from 3
 
     5.7.  (a − b)² = (a + b)² − 4·(a·b)
           algebra

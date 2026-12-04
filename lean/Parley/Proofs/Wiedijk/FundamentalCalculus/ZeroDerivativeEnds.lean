@@ -52,15 +52,17 @@ theorem zero_derivative_ends (a : ℝ) (b : ℝ) (hH3 : a < b) (H : ℝ → ℝ)
   have r31_2 : b ≤ b := by linarith
   have s2 : b ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := b) (a := a) (b := b))).mpr ⟨⟨by trivial, r31_1⟩, r31_2⟩
   -- 3. obtain c: thm:mean-value f := H, from H3, H5, H6
+  have r36_1 : 0 < b - a := by linarith only [hH3]
   obtain ⟨c, s3a, s3b⟩ := (Parley.Proofs.Wiedijk.MeanValue.MeanValue.mean_value (a := a) (b := b) hH3 (f := H) (Set.mapsTo_univ _ _) hH5 hH6)
   -- 4. calculation
+  have r40_1 : 0 < b - a := by linarith only [hH3]
   have s4 : (H b - H a) / (b - a) = 0 := by
     calc (H b - H a) / (b - a) = (deriv H) c := s3b.symm
       _ = 0 := by exact (hH7 c s3a)
   -- 5. inequalities
   have s5 : b - a > 0 := by linarith only [hH3]
   -- 6. algebra, from 4
-  have r50_1 : b - a ≠ 0 := ne_of_gt (by linarith only [s5])
-  have hz1 : b - a ≠ 0 := r50_1; linear_combination (norm := (field)) (-a + b) * s4
+  have r52_1 : b - a ≠ 0 := ne_of_gt (by linarith only [s5])
+  have hz1 : b - a ≠ 0 := r52_1; linear_combination (norm := (field)) (-a + b) * s4
 
 end Parley.Proofs.Wiedijk.FundamentalCalculus.ZeroDerivativeEnds

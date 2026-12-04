@@ -37,6 +37,8 @@ theorem an_order_of_two_roots (A : ℝ) (B : ℝ) (hH3 : 0 ≤ A) (hH4 : 0 ≤ B
   have s2a : Real.sqrt B ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_2 (x := B) hH4)
   have s2b : Real.sqrt B ^ 2 = B := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := B) hH4)
   -- 3. inequalities, from H5
+  have r18_1 : 0 ≤ A := by exact hH3
+  have r18_2 : 0 ≤ B := by exact hH4
   linarith only [hH5]
 
 end Parley.Tests.Elaborator.AnAtomNotSaidReal.AnOrderOfTwoRoots

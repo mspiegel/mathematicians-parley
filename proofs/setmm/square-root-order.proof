@@ -19,6 +19,8 @@ theorem square-root-order
 
 3.  A ≤ B ↔ √A ≤ √B
     both directions
+    requires 0 ≤ A: from H3
+    requires 0 ≤ B: from H4
 
     direction
     assume A ≤ B                                                      (D1)
@@ -27,14 +29,18 @@ theorem square-root-order
 
     3.1.  √B < √A
           inequalities, from S1
-          requires √A ∈ ℝ: from 1
-          requires √B ∈ ℝ: from 2
+          requires 0 ≤ A: from H3
+          requires 0 ≤ B: from H4
+          requires √A ∈ ℝ: from H3, 1
+          requires √B ∈ ℝ: from H4, 2
 
     3.2.  B < A
           calculation
             B = (√B)²     2
               < (√A)²     mun:square-less x := √B, y := √A, from 1, 2, 3.1
               = A         1
+          requires 0 ≤ A: from H3
+          requires 0 ≤ B: from H4
 
     3.3.  not A ≤ B
           inequalities, from 3.2, contradicting D1
@@ -52,11 +58,17 @@ theorem square-root-order
             (√B)² = B     2
                   < A     3.4
                   = (√A)² 1
+          requires 0 ≤ A: from H3
+          requires 0 ≤ B: from H4
 
     3.6.  √B < √A
           mun:square-less x := √B, y := √A, from 1, 2, 3.5
+          requires 0 ≤ A: from H3
+          requires 0 ≤ B: from H4
 
     3.7.  not √A ≤ √B
           inequalities, from 3.6, contradicting D2
-          requires √A ∈ ℝ: from 1
-          requires √B ∈ ℝ: from 2
+          requires 0 ≤ A: from H3
+          requires 0 ≤ B: from H4
+          requires √A ∈ ℝ: from H3, 1
+          requires √B ∈ ℝ: from H4, 2

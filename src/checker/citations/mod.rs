@@ -89,6 +89,7 @@ pub use self::substitutes::{
 };
 use self::suppliers::*;
 pub use self::suppliers::{bound_there, check_conclusion, check_hypotheses, searched};
+pub use self::within::check_requires_within;
 
 mod cited_facts;
 mod defined;
@@ -98,3 +99,4 @@ mod kinds;
 mod repeated;
 mod substitutes;
 mod suppliers;
+mod within;

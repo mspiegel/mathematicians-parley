@@ -38,14 +38,19 @@ theorem square_root_positive (a : ℝ) (hH2 : 0 < a) :
   have s1a : Real.sqrt a ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_2 (x := a) r10_1)
   have s1b : Real.sqrt a ^ 2 = a := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := a) r10_1)
   -- 2. contradiction
+  have r14_1 : 0 < a := by exact hH2
   by_contra hS
   -- 2.1. inequalities, from S
+  have r19_1 : 0 < a := by exact hH2
   have s2_1 : Real.sqrt a ≤ 0 := by linarith only [hS]
   -- 2.2. inequalities, from 1
+  have r24_1 : 0 < a := by exact hH2
   have s2_2 : Real.sqrt a ≥ 0 := by linarith only [s1a]
   -- 2.3. antisymmetry, from 2.1, 2.2
+  have r28_1 : 0 < a := by exact hH2
   have s2_3 : Real.sqrt a = 0 := le_antisymm s2_1 s2_2
   -- 2.4. algebra, from 2.3
+  have r33_1 : 0 < a := by exact hH2
   have s2_4 : Real.sqrt a ^ 2 = 0 := by linear_combination (Real.sqrt a) * s2_3
   -- 2.5. transitivity, from 1, 2.4
   have s2_5 : a = 0 := by exact Eq.trans s1b.symm s2_4

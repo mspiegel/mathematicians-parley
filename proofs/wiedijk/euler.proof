@@ -18,6 +18,7 @@ import mundane theorem    stdlib/divisibility/phi-natural
 import mundane theorem    stdlib/functions/function-into
 import definition         stdlib/functions/one-to-one
 import mundane theorem    stdlib/counting/finite-part
+import mundane theorem    stdlib/counting/card-nat0
 import mundane theorem    stdlib/sums/range-finite
 import mundane theorem    stdlib/sums/range-from-bounds
 import mundane theorem    stdlib/sums/range-in-integers
@@ -164,12 +165,15 @@ let f(r) = (r·a) mod n, for r ∈ S                                    (D2)
     substitute
       ∏(r ∈ S) r·a ≡ ∏(r ∈ S) f(r) (mod n)          12
       a^|S|·∏(r ∈ S) r ≡ ∏(r ∈ S) f(r) (mod n)      thm:product-factor, from 4, 5
+    requires |S| ∈ ℕ₀: mun:card-nat0, from 4
 
 15. a^|S|·∏(r ∈ S) r ≡ ∏(r ∈ S) r (mod n)
     substitute ∏(r ∈ S) f(r) = ∏(r ∈ S) r (line 10) into line 14
+    requires |S| ∈ ℕ₀: mun:card-nat0, from 4
 
 16. a^φ(n)·∏(r ∈ S) r ≡ ∏(r ∈ S) r (mod n)
     substitute φ(n) = |S| (line 13) into line 15
+    requires φ(n) ∈ ℕ: mun:phi-natural
 
 17. For all r ∈ S, gcd(r, n) = 1.
     def:set-builder u := r, from D1

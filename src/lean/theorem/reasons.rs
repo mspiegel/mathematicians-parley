@@ -7,7 +7,9 @@ use super::super::doc::{forms, CountForm, LeanType, Location, Op, Quant, TermKin
 use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
-use crate::checker::record::{AlgebraMade, Inspection, OrderFact, TakenCase};
+use crate::checker::record::{
+    AlgebraMade, Inspection, OrderFact, Restated, SuppliedBy, TakenCase,
+};
 use crate::citing::finite::{FiniteBy, FiniteSets};
 use crate::citing::{claimed_member, finite, Implication, ReadAtMember};
 use crate::corpus::{skeleton, DefineParts, Recursion};
@@ -579,11 +581,23 @@ impl<'a> Proof<'a> {
             }
             // A requires line's lines: the fact is what they say, or
             // follows from it by arithmetic.
+            // A fact a line says of every member, taken at the member the
+            // record names (`SuppliedBy::Through`): `h2 x` of `for all x ∈
+            // ℝ, 1 + x² > 0` at a block's x.
             // A membership of ℕ₀ or ℕ they give, `gcd(s, w)² ∈ ℕ: from 1`,
             // by the said-once walk over them (`member_bound`).
-            Head::Lines => match self.member_bound(reason.just, node) {
-                Some(p) => Route::Built(doc::Proof::Term(p)),
-                None => Route::no("a requires line its lines give no bound for"),
+            Head::Lines => match self.rec.restated.get(&reason.just.line) {
+                Some(Restated::Lines(by @ SuppliedBy::Through { .. })) => {
+                    let wanted = match self.writer.formula(node) {
+                        Route::Built(w) => w,
+                        Route::Declined(d) => return Route::Declined(d),
+                    };
+                    self.supplied_proof(by, &wanted, None).map(doc::Proof::Term)
+                }
+                _ => match self.member_bound(reason.just, node) {
+                    Some(p) => Route::Built(doc::Proof::Term(p)),
+                    None => Route::no("a requires line its lines give no bound for"),
+                },
             },
         }
     }

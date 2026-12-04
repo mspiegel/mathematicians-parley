@@ -25,6 +25,7 @@ namespace Parley.Tests.Stdlib.Logarithms.LnExp
 theorem ln_exp (x : ℝ) :
     Real.log (Real.exp x) = x := by
   -- 1. mun:logarithms-ln-exp
+  have r58_1 : Real.exp x > 0 := by exact (Parley.Items.Stdlib.Logarithms.mun_exp_positive (x := x))
   exact (Parley.Items.Stdlib.Logarithms.mun_ln_exp (x := x))
 
 end Parley.Tests.Stdlib.Logarithms.LnExp

@@ -478,7 +478,7 @@ pub fn written_out(
         .iter()
         .map(|sets| finite_sets_written(sets, &out))
         .collect();
-    // What a claim's sentences and the requires lines above make finite,
+    // What a claim's sentences make finite,
     // read of the page as written here, as `said_finite` is: deg(A) = 2
     // counts a set only with deg written out.
     written.claim_finite = super::claim_finite_of(thm, &written, ctx);
@@ -487,7 +487,6 @@ pub fn written_out(
     written.statement_written = super::statement_written_of(&written, &checked.grammar);
     written.statement_part_bounds = super::statement_part_bounds_of(thm, &written, ctx);
     written.step_bounds = super::step_bounds_of(thm, &written, ctx);
-    written.requires_finite = super::requires_finite_of(thm, &written, ctx);
     written.finite_under = super::formulas::finite_under(&written.page);
     written.set_systems = super::set_systems_of(&written);
     written.element_systems = super::element_systems_of(&written);

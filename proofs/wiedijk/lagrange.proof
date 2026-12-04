@@ -252,13 +252,15 @@ let t(c) = g·c, for c ∈ H                                             (D1)
     7.4.  There is h ∈ H with u = t(h).
           exhibit, from 7.1, 7.3
 
-8.  There is a bijection from H to gH.
-    def:bijection
-    requires t : H → gH is onto: def:onto, from 4, 7
-    requires t : H → gH is one-to-one and onto: def:one-to-one-onto, from 6
+8.  t : H → gH is onto
+    def:onto, from 4, 7
 
-9.  |gH| = |H|
-    mun:card-equal X := H, Y := gH, from 2, 8
+9.  There is a bijection from H to gH.
+    def:bijection
+    requires t : H → gH is one-to-one and onto: def:one-to-one-onto, from 6, 8
+
+10. |gH| = |H|
+    mun:card-equal X := H, Y := gH, from 2, 9
 
 theorem lagrange
   note        The cosets of H split G into parts, each with as many elements

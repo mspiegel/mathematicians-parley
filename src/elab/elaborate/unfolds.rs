@@ -2114,7 +2114,7 @@ impl<'a> Elaborator<'a> {
             .chain(library.group_assertion_lines(&cited.item))
             .map(|w| w.at)
             .collect();
-        // The step's requires lines, each proved with the ones above it
+        // The step's requires lines, each proved from what its reason names
         // (`supplied`), which a hypothesis the record places in one is
         // carried from.
         let facts = &facts.with(&self.supplied(Some(step), scope, facts)?);

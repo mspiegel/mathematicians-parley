@@ -8,6 +8,7 @@ theorem a-for-all-line-in-a-requires-line
 
 1.  For all y ∈ ℝ, 1/(y² + 1) ∈ ℝ.
     proof
+    requires for all y ∈ ℝ, y² + 1 ≠ 0: from H1
     let y ∈ ℝ                                                         (K1)
 
     1.1.  1/(y² + 1) ∈ ℝ
@@ -23,6 +24,7 @@ theorem a-for-all-line-in-a-requires-line-by-a-method
 
 1.  For all y ∈ ℝ, 1/(y² + 1) ∈ ℝ.
     proof
+    requires for all y ∈ ℝ, y² + 1 > 0: from H1
     let y ∈ ℝ                                                         (K1)
 
     1.1.  1/(y² + 1) ∈ ℝ
@@ -222,11 +224,17 @@ theorem a-for-all-line-in-membership
   note        Block letter, read by membership: inside the block letting
               y ∈ ℝ, line H1 says √(y² + 1) ∈ ℝ.
   assume for all x ∈ ℝ, √(x² + 1) ∈ ℝ                                 (H1)
+  assume for all x ∈ ℝ, x² + 1 ≥ 0                                    (H2)
   then for all y ∈ ℝ, √(y² + 1) + 1 ∈ ℝ
 
 1.  For all y ∈ ℝ, √(y² + 1) + 1 ∈ ℝ.
     proof
+    requires y² + 1 ≥ 0: from 1.1
     let y ∈ ℝ                                                         (K1)
 
-    1.1.  √(y² + 1) + 1 ∈ ℝ
+    1.1.  y² + 1 ≥ 0
+          instantiate x := y in H2
+
+    1.2.  √(y² + 1) + 1 ∈ ℝ
           membership, from H1
+          requires y² + 1 ≥ 0: from 1.1

@@ -1,321 +1,456 @@
 theorem proofs/wiedijk/triangular-reciprocals/triangular-reciprocals
-block of 1: 1.1
-  the block owes 1 / T(k) = 2 / k − 2 / (k + 1)
+block of 1: 1.1, 1.2, 1.3, 1.4
+  the block owes 0 < T(k)
 block of 2: 2.1
-  the block owes 1 / T(k) ∈ ℝ
+  the block owes 1 / T(k) = 2 / k − 2 / (k + 1)
 block of 3: 3.1
-  the block owes 2 / k ∈ ℝ
+  the block owes 1 / T(k) ∈ ℝ
 block of 4: 4.1
-  the block owes 2 / k − 2 / (k + 1) ∈ ℝ
+  the block owes 2 / k ∈ ℝ
 block of 5: 5.1
+  the block owes 2 / k − 2 / (k + 1) ∈ ℝ
+block of 6: 6.1
   the block owes Σ(k = 1 to n) 1 / T(k) = 2 − 2 / (n + 1)
-block of 6: 6.1, 6.2, 6.3
+block of 7: 7.1, 7.2, 7.3
   the block owes there is N ∈ ℕ with (for all n ∈ ℕ, N ≤ n → |Σ(k = 1 to n) 1 / T(k) − 2| < ε)
-block of 6.2: 6.2.1, 6.2.2, 6.2.3, 6.2.4, 6.2.5, 6.2.6, 6.2.7, 6.2.8, 6.2.9, 6.2.10
+block of 7.2: 7.2.1, 7.2.2, 7.2.3, 7.2.4, 7.2.5, 7.2.6, 7.2.7, 7.2.8, 7.2.9, 7.2.10
   the block owes |Σ(k = 1 to n) 1 / T(k) − 2| < ε
-step 6.1 cites stdlib/numbers/archimedean group 0; x := ε / 2; concludes ; obtains sentence 0; from no line; supplied by 1.1 walked Built([Letter, Numeral]), 2.1 requires line 1 of step 6.1 sentence 0 met respelled; letters x cr from cr; facing ; met 
-step 6.2.2 cites stdlib/numbers/reciprocal-order group 0; x := N, y := n + 1; concludes 0 Forward; from [6.2.1 sentence 0]; supplied by 1.1 once 6.1 sentence 0 implied by WiderSystem, 2.1 requires line 1 of step 6.2.2 sentence 0 met respelled, 3.1 walked Built([Letter, Numeral]), 4.1 requires line 2 of step 6.2.2 sentence 0 met respelled; letters x cr from cn, y cr from cn; facing none; met as written
-step 6.2.3 cites stdlib/numbers/reciprocal-positive group 0; x := n + 1; concludes 0 AsWritten; from no line; supplied by 1.1 walked Built([Letter, Numeral]), 2.1 requires line 1 of step 6.2.3 sentence 0 met respelled; letters x cr from cn; facing none; met as written
-step 6.2.10 cites stdlib/numbers/abs-difference-lt group 0; c := 2, x := Σ(k = 1 to n) 1 / T(k), δ := ε; concludes 0 Backward; from [6.2.6 sentence 0, 6.2.9 sentence 0]; supplied by 1.1 requires line 1 of step 6.2.10 sentence 0, 2.1 walked Numeral, 3.1 once K6 sentence 0; letters c cr from cn, x cr from cr, δ cr from cr; facing none; met as written; unfolded [2 − ε < Σ(k = 1 to n) 1 / T(k) by 6.2.6 sentence 0, Σ(k = 1 to n) 1 / T(k) < 2 + ε by 6.2.9 sentence 0]
-step 7 cites stdlib/calculus/tends-to group 0; L := 2, x := property-of(Σ(k = 1 to n) 1 / T(k)), bound N := N, n := n, ε := ε; concludes 0 Backward; from [6 sentence 0 met renamed and respelled]; supplied by 2.1 walked Numeral, 1.1 values for all n ∈ ℕ, Σ(k = 1 to n) 1 / T(k) ∈ ℝ by requires line 1 of step 7 sentence 0; letters L cr from cn, x none from none; facing none; met renamed; unfolded [for all ε ∈ ℝ, 0 < ε → (there is N ∈ ℕ with (for all a ∈ ℕ, N ≤ a → |Σ(k = 1 to a) 1 / T(k) − 2| < ε)) by 6 sentence 0 met renamed and respelled]
-step 8 cites stdlib/calculus/series-sum group 0; L := 2, t := property-of(1 / T(k)), bound k := k, n := n; concludes 0 AsWritten; from no line; supplied by 2.1 walked Numeral, 3.1 7 sentence 0 met renamed, 1.1 values for all k ∈ ℕ, 1 / T(k) ∈ ℝ by requires line 1 of step 8 sentence 0; letters L cr from cn, t none from none; facing straight; met renamed
-requires line on line 57 cites stdlib/sums/sum-termwise group 0; a := 1, b := n, t := property-of(1 / T(k)), u := property-of(2 / k − 2 / (k + 1)), bound k := k; concludes 0 AsWritten; from no line; supplied by 1.1 walked Numeral, 2.1 once K5 sentence 0 implied by WiderSystem, 5.1 1 sentence 0 met renamed narrowed to {1, …, n}, 3.1 values for all k ∈ ℕ, 1 / T(k) ∈ ℝ by 2 sentence 0, 4.1 values for all k ∈ ℕ, 2 / k − 2 / (k + 1) ∈ ℝ by 4 sentence 0; letters a cz from cn, b cz from cn, t none from none, u none from none; facing straight; met renamed
-requires line on line 58 cites stdlib/sums/sum-telescopes group 0; a := 1, b := n, t := property-of(2 / k); concludes 0 AsWritten; from no line; supplied by 1.1 walked Numeral, 2.1 once K5 sentence 0 implied by WiderSystem, 3.1 requires line 1 of step 5.1 sentence 0 met respelled, 4.1 values for all k ∈ ℕ, 2 / k ∈ ℝ by 3 sentence 0; letters a cz from cn, b cz from cn, t none from none; facing straight; met renamed and identities dropped
-requires line 1 of step 6.2.10 cites stdlib/sums/sum-real group 0; a := 1, b := n, t := property-of(1 / T(k)); concludes 0 AsWritten; from no line; supplied by 1.1 walked Numeral, 2.1 once K7 sentence 0 implied by WiderSystem, 3.1 values for all k ∈ ℕ, 1 / T(k) ∈ ℝ by 2 sentence 0; letters a cz from cn, b cz from cn, t none from none; facing none; met renamed
-requires line 1 of step 7 cites stdlib/sums/sum-real group 0; a := 1, b := n, t := property-of(1 / T(k)); concludes 0 AsWritten; from no line; supplied by 1.1 walked Numeral, 2.1 walked Stated; n in N by walked Stated; n in N by bound n, 3.1 values for all k ∈ ℕ, 1 / T(k) ∈ ℝ by 2 sentence 0; letters a cz from cn, b cz from cn, t none from none; facing none; met renamed
-step 6.2.4 chains 1 / (n + 1) ≤ 1 / N (6.2.2 sentence 0) | 1 / N < ε / 2 (6.1 sentence 1)
-step 6.2.6 chains 2 − ε < 2 − 2 / (n + 1) (6.2.5 sentence 0) | Σ(k = 1 to n) 1 / T(k) = 2 − 2 / (n + 1) (5 sentence 1, turned)
-step 6.2.9 chains Σ(k = 1 to n) 1 / T(k) = 2 − 2 / (n + 1) (5 sentence 1) | 2 − 2 / (n + 1) < 2 + ε (6.2.8 sentence 0)
-step 6.3 exhibits in sentence 0 N := N; facts by once 6.1 sentence 0, 6.2 sentence 0
-requires line 1 of step 7 is read at n, over the members of ℕ
-requires line 1 of step 8 restates 2 sentence 0
-requires line 1 of step 5.1 sentence 0 part 0 adds [K5 sentence 0 implied by SystemFact { lemma: "nnge1" }] as 1 times the claim denied + 1 times K5 sentence 0 implied by SystemFact { lemma: "nnge1" }
-requires line 1 of step 6.1 sentence 0 part 0 adds [A1 sentence 0]
-step 6.2.1 sentence 0 part 0 adds [A2 sentence 0] as 1 times the claim denied + 1 times A2 sentence 0
-requires line 1 of step 6.2.2 sentence 0 part 0 adds [6.1 sentence 0 implied by SystemFact { lemma: "nnge1" }] as 1 times the claim denied + 1 times 6.1 sentence 0 implied by SystemFact { lemma: "nnge1" }
-requires line 2 of step 6.2.2 sentence 0 part 0 adds [K7 sentence 0 implied by SystemFact { lemma: "nnge1" }] as 1 times the claim denied + 1 times K7 sentence 0 implied by SystemFact { lemma: "nnge1" }
-requires line 1 of step 6.2.3 sentence 0 part 0 adds [K7 sentence 0 implied by SystemFact { lemma: "nnge1" }] as 1 times the claim denied + 1 times K7 sentence 0 implied by SystemFact { lemma: "nnge1" }
-step 6.2.5 sentence 0 part 0 adds [6.2.4 sentence 0]
-step 6.2.7 sentence 0 part 0 adds [6.2.3 sentence 0]
-step 6.2.8 sentence 0 part 0 adds [A1 sentence 0, 6.2.7 sentence 0] as 1 times the claim denied + 1 times A1 sentence 0 + 1 times 6.2.7 sentence 0
+step 1.2 cites stdlib/numbers/product-positive group 0; x := k, y := k + 1; concludes 0 AsWritten; from no line; supplied by 1.1 P sentence 0 implied by WiderSystem, 2.1 walked Built([Letter, Numeral]), 3.1 P sentence 0 implied by SystemFact { lemma: "nngt0" } met respelled, 4.1 1.1 sentence 0 met respelled; letters x cr from cn, y cr from cn; facing none; met as written
+step 1.3 cites stdlib/numbers/quotient-positive group 0; x := k · (k + 1), y := 2; concludes 0 AsWritten; from no line; supplied by 1.1 walked Built([Letter, Built([Letter, Numeral])]), 2.1 walked Numeral, 3.1 1.2 sentence 0 met respelled, 4.1 requires line 1 of step 1.3 sentence 0 met respelled; letters x cr from cn, y cr from cn; facing none; met as written
+step 7.1 cites stdlib/numbers/archimedean group 0; x := ε / 2; concludes ; obtains sentence 0; from no line; supplied by 1.1 walked Built([Letter, Numeral]), 2.1 requires line 1 of step 7.1 sentence 0 met respelled; letters x cr from cr; facing ; met 
+step 7.2.2 cites stdlib/numbers/reciprocal-order group 0; x := N, y := n + 1; concludes 0 Forward; from [7.2.1 sentence 0]; supplied by 1.1 once 7.1 sentence 0 implied by WiderSystem, 2.1 requires line 1 of step 7.2.2 sentence 0 met respelled, 3.1 walked Built([Letter, Numeral]), 4.1 requires line 2 of step 7.2.2 sentence 0 met respelled; letters x cr from cn, y cr from cn; facing none; met as written
+step 7.2.3 cites stdlib/numbers/reciprocal-positive group 0; x := n + 1; concludes 0 AsWritten; from no line; supplied by 1.1 walked Built([Letter, Numeral]), 2.1 requires line 1 of step 7.2.3 sentence 0 met respelled; letters x cr from cn; facing none; met as written
+step 7.2.10 cites stdlib/numbers/abs-difference-lt group 0; c := 2, x := Σ(k = 1 to n) 1 / T(k), δ := ε; concludes 0 Backward; from [7.2.6 sentence 0, 7.2.9 sentence 0]; supplied by 1.1 walked Sum; Σ(k = 1 to n) 1 / T(k) in R by unstated, 2.1 walked Numeral, 3.1 once K6 sentence 0; letters c cr from cn, x cr from cr, δ cr from cr; facing none; met as written; unfolded [2 − ε < Σ(k = 1 to n) 1 / T(k) by 7.2.6 sentence 0, Σ(k = 1 to n) 1 / T(k) < 2 + ε by 7.2.9 sentence 0]
+step 8 cites stdlib/calculus/tends-to group 0; L := 2, x := property-of(Σ(k = 1 to n) 1 / T(k)), bound N := N, n := n, ε := ε; concludes 0 Backward; from [7 sentence 0 met renamed and respelled]; supplied by 2.1 walked Numeral, 1.1 values for all n ∈ ℕ, Σ(k = 1 to n) 1 / T(k) ∈ ℝ by requires line 1 of step 8 sentence 0; letters L cr from cn, x none from none; facing none; met renamed; unfolded [for all ε ∈ ℝ, 0 < ε → (there is N ∈ ℕ with (for all a ∈ ℕ, N ≤ a → |Σ(k = 1 to a) 1 / T(k) − 2| < ε)) by 7 sentence 0 met renamed and respelled]
+step 9 cites stdlib/calculus/series-sum group 0; L := 2, t := property-of(1 / T(k)), bound k := k, n := n; concludes 0 AsWritten; from no line; supplied by 2.1 walked Numeral, 3.1 8 sentence 0 met renamed, 1.1 values for all k ∈ ℕ, 1 / T(k) ∈ ℝ by requires line 1 of step 9 sentence 0; letters L cr from cn, t none from none; facing straight; met renamed
+requires line on line 81 cites stdlib/sums/sum-termwise group 0; a := 1, b := n, t := property-of(1 / T(k)), u := property-of(2 / k − 2 / (k + 1)), bound k := k; concludes 0 AsWritten; from no line; supplied by 1.1 walked Numeral, 2.1 once K5 sentence 0 implied by WiderSystem, 5.1 2 sentence 0 met renamed narrowed to {1, …, n}, 3.1 values for all k ∈ ℕ, 1 / T(k) ∈ ℝ by 3 sentence 0, 4.1 values for all k ∈ ℕ, 2 / k − 2 / (k + 1) ∈ ℝ by 5 sentence 0; letters a cz from cn, b cz from cn, t none from none, u none from none; facing straight; met renamed
+requires line on line 82 cites stdlib/sums/sum-telescopes group 0; a := 1, b := n, t := property-of(2 / k); concludes 0 AsWritten; from no line; supplied by 1.1 walked Numeral, 2.1 once K5 sentence 0 implied by WiderSystem, 3.1 requires line 1 of step 6.1 sentence 0 met respelled, 4.1 values for all k ∈ ℕ, 2 / k ∈ ℝ by 4 sentence 0; letters a cz from cn, b cz from cn, t none from none; facing straight; met renamed and identities dropped
+requires line 1 of step 8 cites stdlib/sums/sum-real group 0; a := 1, b := n, t := property-of(1 / T(k)); concludes 0 AsWritten; from no line; supplied by 1.1 walked Numeral, 2.1 walked Stated; n in N by walked Stated; n in N by bound n, 3.1 values for all k ∈ ℕ, 1 / T(k) ∈ ℝ by 3 sentence 0; letters a cz from cn, b cz from cn, t none from none; facing none; met renamed
+step 7.2.4 chains 1 / (n + 1) ≤ 1 / N (7.2.2 sentence 0) | 1 / N < ε / 2 (7.1 sentence 1)
+step 7.2.6 chains 2 − ε < 2 − 2 / (n + 1) (7.2.5 sentence 0) | Σ(k = 1 to n) 1 / T(k) = 2 − 2 / (n + 1) (6 sentence 1, turned)
+step 7.2.9 chains Σ(k = 1 to n) 1 / T(k) = 2 − 2 / (n + 1) (6 sentence 1) | 2 − 2 / (n + 1) < 2 + ε (7.2.8 sentence 0)
+step 7.3 exhibits in sentence 0 N := N; facts by once 7.1 sentence 0, 7.2 sentence 0
+requires line 1 of step 8 is read at n, over the members of ℕ
+a row of step 1.4 links from 1.3 sentence 0
+requires line 1 of step 2 restates 1 sentence 0
+requires line 1 of step 3 restates 1 sentence 0
+requires line 1 of step 6 restates 3 sentence 0
+requires line 1 of step 7 restates 3 sentence 0
+requires line 1 of step 7.2 restates 3 sentence 0
+requires line 1 of step 7.2.6 restates 3 sentence 0
+requires line 1 of step 7.2.9 restates 3 sentence 0
+requires line 1 of step 7.2.10 restates 3 sentence 0
+requires line 1 of step 7.3 restates 3 sentence 0
+requires line 1 of step 9 restates 3 sentence 0
+step 1.1 sentence 0 part 0 adds [P sentence 0 implied by SystemFact { lemma: "nnge1" }] as 1 times the claim denied + 1 times P sentence 0 implied by SystemFact { lemma: "nnge1" }
+requires line 1 of step 6.1 sentence 0 part 0 adds [K5 sentence 0 implied by SystemFact { lemma: "nnge1" }] as 1 times the claim denied + 1 times K5 sentence 0 implied by SystemFact { lemma: "nnge1" }
+requires line 1 of step 7.1 sentence 0 part 0 adds [A1 sentence 0]
+step 7.2.1 sentence 0 part 0 adds [A2 sentence 0] as 1 times the claim denied + 1 times A2 sentence 0
+requires line 1 of step 7.2.2 sentence 0 part 0 adds [7.1 sentence 0 implied by SystemFact { lemma: "nnge1" }] as 1 times the claim denied + 1 times 7.1 sentence 0 implied by SystemFact { lemma: "nnge1" }
+requires line 2 of step 7.2.2 sentence 0 part 0 adds [K7 sentence 0 implied by SystemFact { lemma: "nnge1" }] as 1 times the claim denied + 1 times K7 sentence 0 implied by SystemFact { lemma: "nnge1" }
+requires line 1 of step 7.2.3 sentence 0 part 0 adds [K7 sentence 0 implied by SystemFact { lemma: "nnge1" }] as 1 times the claim denied + 1 times K7 sentence 0 implied by SystemFact { lemma: "nnge1" }
+step 7.2.5 sentence 0 part 0 adds [7.2.4 sentence 0]
+step 7.2.7 sentence 0 part 0 adds [7.2.3 sentence 0]
+step 7.2.8 sentence 0 part 0 adds [A1 sentence 0, 7.2.7 sentence 0] as 1 times the claim denied + 1 times A1 sentence 0 + 1 times 7.2.7 sentence 0
+a row of step 1.4 links facing none
 step 1 has its define's argument in the domain by the claim's member, of ℕ
-step 1.1 has its define's argument in the domain by its introduction, K1 sentence 0
-step 1.1 has its define's argument in the domain by its introduction, K1 sentence 0
+step 1.4 has its define's argument in the domain by its introduction, P sentence 0
+step 1.4 has its define's argument in the domain by its introduction, P sentence 0
 step 2 has its define's argument in the domain by the claim's member, of ℕ
-step 2.1 has its define's argument in the domain by its introduction, K2 sentence 0
-step 5 has its define's argument in the domain by the sum's range, {1, …, n}
-step 5.1 has its define's argument in the domain by the sum's range, {1, …, n}
-step 5.1 has its define's argument in the domain by the sum's range, {1, …, n}
-a row of step 5.1 has its define's argument in the domain by the sum's range, {1, …, n}
-a row of step 5.1 has its map's argument in the domain by the claim's member, of {1, …, n}
-a row of step 5.1 has its map's argument in the domain by the claim's member, of {1, …, n}
-a row of step 5.1 has its map's argument in the domain by the claim's member, of {1, …, n + 1}
+requires line 1 of step 2 has its define's argument in the domain by the claim's member, of ℕ
+step 2.1 has its define's argument in the domain by its introduction, K1 sentence 0
+step 2.1 has its define's argument in the domain by its introduction, K1 sentence 0
+step 3 has its define's argument in the domain by the claim's member, of ℕ
+requires line 1 of step 3 has its define's argument in the domain by the claim's member, of ℕ
+step 3.1 has its define's argument in the domain by its introduction, K2 sentence 0
 step 6 has its define's argument in the domain by the sum's range, {1, …, n}
-step 6.2 has its define's argument in the domain by the sum's range, {1, …, n}
-step 6.2.6 has its define's argument in the domain by the sum's range, {1, …, n}
-step 6.2.6 has its define's argument in the domain by the sum's range, {1, …, n}
-step 6.2.9 has its define's argument in the domain by the sum's range, {1, …, n}
-step 6.2.9 has its define's argument in the domain by the sum's range, {1, …, n}
-step 6.2.10 has its define's argument in the domain by the sum's range, {1, …, n}
-step 6.2.10 has its define's argument in the domain by the sum's range, {1, …, n}
-step 6.2.10 has its define's argument in the domain by the sum's range, {1, …, n}
-requires line 1 of step 6.2.10 has its define's argument in the domain by the sum's range, {1, …, n}
-requires line 1 of step 6.2.10 has its map's argument in the domain by the claim's member, of {1, …, n}
-step 6.3 has its define's argument in the domain by the sum's range, {1, …, n}
-step 6.3 has its define's argument in the domain by the sum's range, {1, …, n}
+requires line 1 of step 6 has its define's argument in the domain by the claim's member, of ℕ
+step 6.1 has its define's argument in the domain by the sum's range, {1, …, n}
+step 6.1 has its define's argument in the domain by the sum's range, {1, …, n}
+a row of step 6.1 has its define's argument in the domain by the sum's range, {1, …, n}
+a row of step 6.1 has its map's argument in the domain by the claim's member, of {1, …, n}
+a row of step 6.1 has its map's argument in the domain by the claim's member, of {1, …, n}
+a row of step 6.1 has its map's argument in the domain by the claim's member, of {1, …, n + 1}
 step 7 has its define's argument in the domain by the sum's range, {1, …, n}
-step 7 has its map's argument in the domain by the claim's member, of ℕ
-step 7 has its define's argument in the domain by the sum's range, {1, …, n}
-requires line 1 of step 7 has its define's argument in the domain by the sum's range, {1, …, n}
-requires line 1 of step 7 has its map's argument in the domain by the claim's member, of {1, …, n}
-step 8 has its define's argument in the domain by the claim's member, of ℕ
+requires line 1 of step 7 has its define's argument in the domain by the claim's member, of ℕ
+step 7.2 has its define's argument in the domain by the sum's range, {1, …, n}
+requires line 1 of step 7.2 has its define's argument in the domain by the claim's member, of ℕ
+step 7.2.6 has its define's argument in the domain by the sum's range, {1, …, n}
+step 7.2.6 has its define's argument in the domain by the sum's range, {1, …, n}
+requires line 1 of step 7.2.6 has its define's argument in the domain by the claim's member, of ℕ
+step 7.2.9 has its define's argument in the domain by the sum's range, {1, …, n}
+step 7.2.9 has its define's argument in the domain by the sum's range, {1, …, n}
+requires line 1 of step 7.2.9 has its define's argument in the domain by the claim's member, of ℕ
+step 7.2.10 has its define's argument in the domain by the sum's range, {1, …, n}
+step 7.2.10 has its define's argument in the domain by the sum's range, {1, …, n}
+step 7.2.10 has its define's argument in the domain by the sum's range, {1, …, n}
+requires line 1 of step 7.2.10 has its define's argument in the domain by the claim's member, of ℕ
+step 7.3 has its define's argument in the domain by the sum's range, {1, …, n}
+step 7.3 has its define's argument in the domain by the sum's range, {1, …, n}
+requires line 1 of step 7.3 has its define's argument in the domain by the claim's member, of ℕ
+step 8 has its define's argument in the domain by the sum's range, {1, …, n}
 step 8 has its map's argument in the domain by the claim's member, of ℕ
 step 8 has its define's argument in the domain by the sum's range, {1, …, n}
-requires line 1 of step 8 has its define's argument in the domain by the claim's member, of ℕ
-step 6.1 obtains sentence 1 part 0 is part 0
+requires line 1 of step 8 has its define's argument in the domain by the sum's range, {1, …, n}
+requires line 1 of step 8 has its map's argument in the domain by the claim's member, of {1, …, n}
+step 9 has its define's argument in the domain by the claim's member, of ℕ
+step 9 has its map's argument in the domain by the claim's member, of ℕ
+step 9 has its define's argument in the domain by the sum's range, {1, …, n}
+requires line 1 of step 9 has its define's argument in the domain by the claim's member, of ℕ
+step 7.1 obtains sentence 1 part 0 is part 0
 step 1 has letters 
-step 1.1 has letters k at K1 sentence 0
+step 1.1 has letters k at P sentence 0
 step 2 has letters 
-step 2.1 has letters k at K2 sentence 0
+step 2.1 has letters k at K1 sentence 0
 step 3 has letters 
-step 3.1 has letters k at K3 sentence 0
+step 3.1 has letters k at K2 sentence 0
 step 4 has letters 
-step 4.1 has letters k at K4 sentence 0
+step 4.1 has letters k at K3 sentence 0
 step 5 has letters 
-step 5.1 has letters n at K5 sentence 0
+step 5.1 has letters k at K4 sentence 0
 step 6 has letters 
-step 6.1 has letters ε at K6 sentence 0
-step 6.2 has letters ε at K6 sentence 0, N at 6.1 sentence 0
-step 6.2.1 has letters ε at K6 sentence 0, N at 6.1 sentence 0, n at K7 sentence 0
-step 6.3 has letters ε at K6 sentence 0, N at 6.1 sentence 0
+step 6.1 has letters n at K5 sentence 0
 step 7 has letters 
-step 1.1 divides by k a positive integer walked Letter, k + 1 a positive integer walked Built([Letter, Numeral]), 2 by its numerals
-a row of step 1.1 divides by k a positive integer walked Letter, k + 1 a positive integer walked Built([Letter, Numeral]), 2 by its numerals
+step 7.1 has letters ε at K6 sentence 0
+step 7.2 has letters ε at K6 sentence 0, N at 7.1 sentence 0
+step 7.2.1 has letters ε at K6 sentence 0, N at 7.1 sentence 0, n at K7 sentence 0
+step 7.3 has letters ε at K6 sentence 0, N at 7.1 sentence 0
+step 8 has letters 
 step 2.1 divides by k a positive integer walked Letter, k + 1 a positive integer walked Built([Letter, Numeral]), 2 by its numerals
-step 3.1 divides by k a positive integer walked Letter
-step 4.1 divides by k a positive integer walked Letter, k + 1 a positive integer walked Built([Letter, Numeral])
-step 5.1 divides by n + 1 a positive integer walked Built([Letter, Numeral]), n a positive integer walked Letter
-a row of step 5.1 divides by n a positive integer walked Letter, n + 1 a positive integer walked Built([Letter, Numeral])
-a row of step 5.1 divides by n + 1 a positive integer walked Built([Letter, Numeral]), n a positive integer walked Letter
-step 6.2.2 divides by n + 1 a positive integer walked Built([Letter, Numeral]), N a positive integer walked Letter
-requires line 1 of step 6.2.2 divides by N a positive integer walked Letter
-step 6.2.3 divides by n + 1 a positive integer walked Built([Letter, Numeral])
-step 6.2.4 divides by n + 1 a positive integer walked Built([Letter, Numeral]), N a positive integer walked Letter
-step 6.2.5 divides by n + 1 a positive integer walked Built([Letter, Numeral])
-step 6.2.6 divides by n + 1 a positive integer walked Built([Letter, Numeral])
-step 6.2.7 divides by n + 1 a positive integer walked Built([Letter, Numeral])
-step 6.2.8 divides by n + 1 a positive integer walked Built([Letter, Numeral])
-step 6.2.9 divides by n + 1 a positive integer walked Built([Letter, Numeral])
-a row of step 1.1 is the sum of nothing, reading 0
+a row of step 2.1 divides by k a positive integer walked Letter, k + 1 a positive integer walked Built([Letter, Numeral]), 2 by its numerals
+step 3.1 divides by k a positive integer walked Letter, k + 1 a positive integer walked Built([Letter, Numeral]), 2 by its numerals
+step 4.1 divides by k a positive integer walked Letter
+step 5.1 divides by k a positive integer walked Letter, k + 1 a positive integer walked Built([Letter, Numeral])
+step 6.1 divides by n + 1 a positive integer walked Built([Letter, Numeral]), n a positive integer walked Letter
+a row of step 6.1 divides by n a positive integer walked Letter, n + 1 a positive integer walked Built([Letter, Numeral])
+a row of step 6.1 divides by n + 1 a positive integer walked Built([Letter, Numeral]), n a positive integer walked Letter
+step 7.2.2 divides by n + 1 a positive integer walked Built([Letter, Numeral]), N a positive integer walked Letter
+requires line 1 of step 7.2.2 divides by N a positive integer walked Letter
+step 7.2.3 divides by n + 1 a positive integer walked Built([Letter, Numeral])
+step 7.2.4 divides by n + 1 a positive integer walked Built([Letter, Numeral]), N a positive integer walked Letter
+step 7.2.5 divides by n + 1 a positive integer walked Built([Letter, Numeral])
+step 7.2.6 divides by n + 1 a positive integer walked Built([Letter, Numeral])
+step 7.2.7 divides by n + 1 a positive integer walked Built([Letter, Numeral])
+step 7.2.8 divides by n + 1 a positive integer walked Built([Letter, Numeral])
+step 7.2.9 divides by n + 1 a positive integer walked Built([Letter, Numeral])
+a row of step 2.1 is the sum of nothing, reading 0
 step 1 holds k in cc stated
 step 1 holds k in cn stated
 step 1 holds k in cn0 stated
 step 1 holds k in cq stated
 step 1 holds k in cr stated
 step 1 holds k in cz stated
+step 1.1 holds k in cc stated
+step 1.1 holds k in cn stated
+step 1.1 holds k in cn0 stated
+step 1.1 holds k in cq stated
+step 1.1 holds k in cr stated
+step 1.1 holds k in cz stated
+step 1.2 holds k in cc stated
+step 1.2 holds k in cn stated
+step 1.2 holds k in cn0 stated
+step 1.2 holds k in cq stated
+step 1.2 holds k in cr stated
+step 1.2 holds k in cz stated
 step 2 holds k in cc stated
 step 2 holds k in cn stated
 step 2 holds k in cn0 stated
 step 2 holds k in cq stated
 step 2 holds k in cr stated
 step 2 holds k in cz stated
+requires line 1 of step 2 holds k in cc stated
+requires line 1 of step 2 holds k in cn stated
+requires line 1 of step 2 holds k in cn0 stated
+requires line 1 of step 2 holds k in cq stated
+requires line 1 of step 2 holds k in cr stated
+requires line 1 of step 2 holds k in cz stated
 step 3 holds k in cc stated
 step 3 holds k in cn stated
 step 3 holds k in cn0 stated
 step 3 holds k in cq stated
 step 3 holds k in cr stated
 step 3 holds k in cz stated
+requires line 1 of step 3 holds k in cc stated
+requires line 1 of step 3 holds k in cn stated
+requires line 1 of step 3 holds k in cn0 stated
+requires line 1 of step 3 holds k in cq stated
+requires line 1 of step 3 holds k in cr stated
+requires line 1 of step 3 holds k in cz stated
 step 4 holds k in cc stated
 step 4 holds k in cn stated
 step 4 holds k in cn0 stated
 step 4 holds k in cq stated
 step 4 holds k in cr stated
 step 4 holds k in cz stated
-step 5 holds n in cc stated
-step 5 holds n in cn stated
-step 5 holds n in cn0 stated
-step 5 holds n in cq stated
-step 5 holds n in cr stated
-step 5 holds n in cz stated
-step 5.1 holds 1 / T(n) in cc stated
-step 5.1 holds 1 / T(n) in cq beside 2 / n − 2 / (n + 1) walked Built([Built([Numeral, Letter]), Built([Numeral, Built([Letter, Numeral])])])
-step 5.1 holds 1 / T(n) in cr stated
-step 5.1 holds 2 / n in cc stated
-step 5.1 holds 2 / n in cr stated
-step 5.1 holds 2 / n − 2 / (n + 1) in cc stated
-step 5.1 holds 2 / n − 2 / (n + 1) in cr stated
-step 5.1 holds Σ(k = 1 to n) 1 / T(k) in cc summed by a line at every index
-step 5.1 holds Σ(k = 1 to n) 1 / T(k) in cr summed by a line at every index
-requires line 1 of step 5.1 holds n in cc stated
-requires line 1 of step 5.1 holds n in cn stated
-requires line 1 of step 5.1 holds n in cn0 stated
-requires line 1 of step 5.1 holds n in cq stated
-requires line 1 of step 5.1 holds n in cr stated
-requires line 1 of step 5.1 holds n in cz stated
-a row of step 5.1 holds 1 / T(n) in cc stated
-a row of step 5.1 holds 1 / T(n) in cq beside 2 / n − 2 / (n + 1) walked Built([Built([Numeral, Letter]), Built([Numeral, Built([Letter, Numeral])])])
-a row of step 5.1 holds 1 / T(n) in cr stated
-a row of step 5.1 holds 2 / n − 2 / (n + 1) in cc stated
-a row of step 5.1 holds 2 / n − 2 / (n + 1) in cr stated
-a row of step 5.1 holds Σ(k = 1 to n) (2 / k − 2 / (k + 1)) in cc summed by a line at every index
-a row of step 5.1 holds Σ(k = 1 to n) (2 / k − 2 / (k + 1)) in cr summed by a line at every index
-a row of step 5.1 holds Σ(k = 1 to n) 1 / T(k) in cc summed by a line at every index
-a row of step 5.1 holds Σ(k = 1 to n) 1 / T(k) in cr summed by a line at every index
-a row of step 5.1 holds 2 / n in cc stated
-a row of step 5.1 holds 2 / n in cr stated
-a row of step 5.1 holds Σ(k = 1 to n) (2 / k − 2 / (k + 1)) in cc summed [2 / k − 2 / (k + 1) in cc walked Built([Built([Numeral, Letter]), Built([Numeral, Built([Letter, Numeral])])])]
-a row of step 5.1 holds Σ(k = 1 to n) (2 / k − 2 / (k + 1)) in cr summed [2 / k − 2 / (k + 1) in cr walked Built([Built([Numeral, Letter]), Built([Numeral, Built([Letter, Numeral])])])]
-step 6 holds ε in cc stated
-step 6 holds ε in cr stated
-step 6.2 holds n in cc stated
-step 6.2 holds n in cn stated
-step 6.2 holds n in cn0 stated
-step 6.2 holds n in cq stated
-step 6.2 holds n in cr stated
-step 6.2 holds n in cz stated
-requires line 1 of step 6.2.2 holds N in cc stated
-requires line 1 of step 6.2.2 holds N in cn stated
-requires line 1 of step 6.2.2 holds N in cn0 stated
-requires line 1 of step 6.2.2 holds N in cq stated
-requires line 1 of step 6.2.2 holds N in cr stated
-requires line 1 of step 6.2.2 holds N in cz stated
-requires line 2 of step 6.2.2 holds n in cc stated
-requires line 2 of step 6.2.2 holds n in cn stated
-requires line 2 of step 6.2.2 holds n in cn0 stated
-requires line 2 of step 6.2.2 holds n in cq stated
-requires line 2 of step 6.2.2 holds n in cr stated
-requires line 2 of step 6.2.2 holds n in cz stated
-requires line 1 of step 6.2.3 holds n in cc stated
-requires line 1 of step 6.2.3 holds n in cn stated
-requires line 1 of step 6.2.3 holds n in cn0 stated
-requires line 1 of step 6.2.3 holds n in cq stated
-requires line 1 of step 6.2.3 holds n in cr stated
-requires line 1 of step 6.2.3 holds n in cz stated
-step 6.2.4 holds N in cc stated
-step 6.2.4 holds N in cn stated
-step 6.2.4 holds N in cn0 stated
-step 6.2.4 holds N in cq stated
-step 6.2.4 holds N in cr stated
-step 6.2.4 holds N in cz stated
-step 6.2.6 holds Σ(k = 1 to n) 1 / T(k) in cc beside 2 − 2 / (n + 1) walked Built([Numeral, Built([Numeral, Built([Letter, Numeral])])])
-step 6.2.6 holds Σ(k = 1 to n) 1 / T(k) in cq beside 2 − 2 / (n + 1) walked Built([Numeral, Built([Numeral, Built([Letter, Numeral])])])
-step 6.2.6 holds Σ(k = 1 to n) 1 / T(k) in cr beside 2 − 2 / (n + 1) walked Built([Numeral, Built([Numeral, Built([Letter, Numeral])])])
-step 6.2.9 holds Σ(k = 1 to n) 1 / T(k) in cc beside 2 − 2 / (n + 1) walked Built([Numeral, Built([Numeral, Built([Letter, Numeral])])])
-step 6.2.9 holds Σ(k = 1 to n) 1 / T(k) in cq beside 2 − 2 / (n + 1) walked Built([Numeral, Built([Numeral, Built([Letter, Numeral])])])
-step 6.2.9 holds Σ(k = 1 to n) 1 / T(k) in cr beside 2 − 2 / (n + 1) walked Built([Numeral, Built([Numeral, Built([Letter, Numeral])])])
-step 6.2.10 holds Σ(k = 1 to n) 1 / T(k) in cc stated
-step 6.2.10 holds Σ(k = 1 to n) 1 / T(k) in cr stated
-requires line 1 of step 6.2.10 holds 1 / T(n) in cc stated
-requires line 1 of step 6.2.10 holds 1 / T(n) in cr stated
-requires line 1 of step 6.2.10 holds Σ(k = 1 to n) 1 / T(k) in cc summed by a line at every index
-requires line 1 of step 6.2.10 holds Σ(k = 1 to n) 1 / T(k) in cr summed by a line at every index
-requires line 1 of step 7 holds n in cc stated
-requires line 1 of step 7 holds n in cn stated
-requires line 1 of step 7 holds n in cn0 stated
-requires line 1 of step 7 holds n in cq stated
-requires line 1 of step 7 holds n in cr stated
-requires line 1 of step 7 holds n in cz stated
-requires line 1 of step 7 holds Σ(k = 1 to n) 1 / T(k) in cc summed by a line at every index
-requires line 1 of step 7 holds Σ(k = 1 to n) 1 / T(k) in cr summed by a line at every index
-step 8 holds Σ(k = 1 to n) 1 / T(k) in cc summed by a line at every index
-step 8 holds Σ(k = 1 to n) 1 / T(k) in cr summed by a line at every index
-requires line 1 of step 8 holds k in cc stated
-requires line 1 of step 8 holds k in cn stated
-requires line 1 of step 8 holds k in cn0 stated
-requires line 1 of step 8 holds k in cq stated
-requires line 1 of step 8 holds k in cr stated
-requires line 1 of step 8 holds k in cz stated
-step 1.1 writes out T
+step 5 holds k in cc stated
+step 5 holds k in cn stated
+step 5 holds k in cn0 stated
+step 5 holds k in cq stated
+step 5 holds k in cr stated
+step 5 holds k in cz stated
+step 6 holds n in cc stated
+step 6 holds n in cn stated
+step 6 holds n in cn0 stated
+step 6 holds n in cq stated
+step 6 holds n in cr stated
+step 6 holds n in cz stated
+step 6 holds Σ(k = 1 to n) 1 / T(k) in cc summed by a line at every index
+step 6 holds Σ(k = 1 to n) 1 / T(k) in cr summed by a line at every index
+requires line 1 of step 6 holds k in cc stated
+requires line 1 of step 6 holds k in cn stated
+requires line 1 of step 6 holds k in cn0 stated
+requires line 1 of step 6 holds k in cq stated
+requires line 1 of step 6 holds k in cr stated
+requires line 1 of step 6 holds k in cz stated
+step 6.1 holds 1 / T(n) in cc stated
+step 6.1 holds 1 / T(n) in cq beside 2 / n − 2 / (n + 1) walked Built([Built([Numeral, Letter]), Built([Numeral, Built([Letter, Numeral])])])
+step 6.1 holds 1 / T(n) in cr stated
+step 6.1 holds 2 / n in cc stated
+step 6.1 holds 2 / n in cr stated
+step 6.1 holds 2 / n − 2 / (n + 1) in cc stated
+step 6.1 holds 2 / n − 2 / (n + 1) in cr stated
+step 6.1 holds Σ(k = 1 to n) 1 / T(k) in cc summed by a line at every index
+step 6.1 holds Σ(k = 1 to n) 1 / T(k) in cr summed by a line at every index
+requires line 1 of step 6.1 holds n in cc stated
+requires line 1 of step 6.1 holds n in cn stated
+requires line 1 of step 6.1 holds n in cn0 stated
+requires line 1 of step 6.1 holds n in cq stated
+requires line 1 of step 6.1 holds n in cr stated
+requires line 1 of step 6.1 holds n in cz stated
+a row of step 6.1 holds 1 / T(n) in cc stated
+a row of step 6.1 holds 1 / T(n) in cq beside 2 / n − 2 / (n + 1) walked Built([Built([Numeral, Letter]), Built([Numeral, Built([Letter, Numeral])])])
+a row of step 6.1 holds 1 / T(n) in cr stated
+a row of step 6.1 holds 2 / n − 2 / (n + 1) in cc stated
+a row of step 6.1 holds 2 / n − 2 / (n + 1) in cr stated
+a row of step 6.1 holds Σ(k = 1 to n) (2 / k − 2 / (k + 1)) in cc summed by a line at every index
+a row of step 6.1 holds Σ(k = 1 to n) (2 / k − 2 / (k + 1)) in cr summed by a line at every index
+a row of step 6.1 holds Σ(k = 1 to n) 1 / T(k) in cc summed by a line at every index
+a row of step 6.1 holds Σ(k = 1 to n) 1 / T(k) in cr summed by a line at every index
+a row of step 6.1 holds 2 / n in cc stated
+a row of step 6.1 holds 2 / n in cr stated
+a row of step 6.1 holds Σ(k = 1 to n) (2 / k − 2 / (k + 1)) in cc summed [2 / k − 2 / (k + 1) in cc walked Built([Built([Numeral, Letter]), Built([Numeral, Built([Letter, Numeral])])])]
+a row of step 6.1 holds Σ(k = 1 to n) (2 / k − 2 / (k + 1)) in cr summed [2 / k − 2 / (k + 1) in cr walked Built([Built([Numeral, Letter]), Built([Numeral, Built([Letter, Numeral])])])]
+step 7 holds Σ(k = 1 to n) 1 / T(k) in cc summed by a line at every index
+step 7 holds Σ(k = 1 to n) 1 / T(k) in cr summed by a line at every index
+step 7 holds ε in cc stated
+step 7 holds ε in cr stated
+requires line 1 of step 7 holds k in cc stated
+requires line 1 of step 7 holds k in cn stated
+requires line 1 of step 7 holds k in cn0 stated
+requires line 1 of step 7 holds k in cq stated
+requires line 1 of step 7 holds k in cr stated
+requires line 1 of step 7 holds k in cz stated
+step 7.2 holds n in cc stated
+step 7.2 holds n in cn stated
+step 7.2 holds n in cn0 stated
+step 7.2 holds n in cq stated
+step 7.2 holds n in cr stated
+step 7.2 holds n in cz stated
+step 7.2 holds Σ(k = 1 to n) 1 / T(k) in cc summed by a line at every index
+step 7.2 holds Σ(k = 1 to n) 1 / T(k) in cr summed by a line at every index
+requires line 1 of step 7.2 holds k in cc stated
+requires line 1 of step 7.2 holds k in cn stated
+requires line 1 of step 7.2 holds k in cn0 stated
+requires line 1 of step 7.2 holds k in cq stated
+requires line 1 of step 7.2 holds k in cr stated
+requires line 1 of step 7.2 holds k in cz stated
+requires line 1 of step 7.2.2 holds N in cc stated
+requires line 1 of step 7.2.2 holds N in cn stated
+requires line 1 of step 7.2.2 holds N in cn0 stated
+requires line 1 of step 7.2.2 holds N in cq stated
+requires line 1 of step 7.2.2 holds N in cr stated
+requires line 1 of step 7.2.2 holds N in cz stated
+requires line 2 of step 7.2.2 holds n in cc stated
+requires line 2 of step 7.2.2 holds n in cn stated
+requires line 2 of step 7.2.2 holds n in cn0 stated
+requires line 2 of step 7.2.2 holds n in cq stated
+requires line 2 of step 7.2.2 holds n in cr stated
+requires line 2 of step 7.2.2 holds n in cz stated
+requires line 1 of step 7.2.3 holds n in cc stated
+requires line 1 of step 7.2.3 holds n in cn stated
+requires line 1 of step 7.2.3 holds n in cn0 stated
+requires line 1 of step 7.2.3 holds n in cq stated
+requires line 1 of step 7.2.3 holds n in cr stated
+requires line 1 of step 7.2.3 holds n in cz stated
+step 7.2.4 holds N in cc stated
+step 7.2.4 holds N in cn stated
+step 7.2.4 holds N in cn0 stated
+step 7.2.4 holds N in cq stated
+step 7.2.4 holds N in cr stated
+step 7.2.4 holds N in cz stated
+step 7.2.6 holds 2 − 2 / (n + 1) in cc beside Σ(k = 1 to n) 1 / T(k) walked Sum [Σ(k = 1 to n) 1 / T(k) in cc summed by a line at every index]
+step 7.2.6 holds 2 − 2 / (n + 1) in cr beside Σ(k = 1 to n) 1 / T(k) walked Sum [Σ(k = 1 to n) 1 / T(k) in cr summed by a line at every index]
+step 7.2.6 holds Σ(k = 1 to n) 1 / T(k) in cc summed by a line at every index
+step 7.2.6 holds Σ(k = 1 to n) 1 / T(k) in cq beside 2 − 2 / (n + 1) walked Built([Numeral, Built([Numeral, Built([Letter, Numeral])])])
+step 7.2.6 holds Σ(k = 1 to n) 1 / T(k) in cr summed by a line at every index
+requires line 1 of step 7.2.6 holds 1 / T(n) in cc stated
+requires line 1 of step 7.2.6 holds 1 / T(n) in cr stated
+requires line 1 of step 7.2.6 holds k in cc stated
+requires line 1 of step 7.2.6 holds k in cn stated
+requires line 1 of step 7.2.6 holds k in cn0 stated
+requires line 1 of step 7.2.6 holds k in cq stated
+requires line 1 of step 7.2.6 holds k in cr stated
+requires line 1 of step 7.2.6 holds k in cz stated
+step 7.2.9 holds 2 − 2 / (n + 1) in cc beside Σ(k = 1 to n) 1 / T(k) walked Sum [Σ(k = 1 to n) 1 / T(k) in cc summed by a line at every index]
+step 7.2.9 holds 2 − 2 / (n + 1) in cr beside Σ(k = 1 to n) 1 / T(k) walked Sum [Σ(k = 1 to n) 1 / T(k) in cr summed by a line at every index]
+step 7.2.9 holds Σ(k = 1 to n) 1 / T(k) in cc summed by a line at every index
+step 7.2.9 holds Σ(k = 1 to n) 1 / T(k) in cq beside 2 − 2 / (n + 1) walked Built([Numeral, Built([Numeral, Built([Letter, Numeral])])])
+step 7.2.9 holds Σ(k = 1 to n) 1 / T(k) in cr summed by a line at every index
+requires line 1 of step 7.2.9 holds 1 / T(n) in cc stated
+requires line 1 of step 7.2.9 holds 1 / T(n) in cr stated
+requires line 1 of step 7.2.9 holds k in cc stated
+requires line 1 of step 7.2.9 holds k in cn stated
+requires line 1 of step 7.2.9 holds k in cn0 stated
+requires line 1 of step 7.2.9 holds k in cq stated
+requires line 1 of step 7.2.9 holds k in cr stated
+requires line 1 of step 7.2.9 holds k in cz stated
+step 7.2.10 holds Σ(k = 1 to n) 1 / T(k) in cc summed by a line at every index
+step 7.2.10 holds Σ(k = 1 to n) 1 / T(k) in cr summed by a line at every index
+requires line 1 of step 7.2.10 holds 1 / T(n) in cc stated
+requires line 1 of step 7.2.10 holds 1 / T(n) in cr stated
+requires line 1 of step 7.2.10 holds k in cc stated
+requires line 1 of step 7.2.10 holds k in cn stated
+requires line 1 of step 7.2.10 holds k in cn0 stated
+requires line 1 of step 7.2.10 holds k in cq stated
+requires line 1 of step 7.2.10 holds k in cr stated
+requires line 1 of step 7.2.10 holds k in cz stated
+step 7.3 holds Σ(k = 1 to n) 1 / T(k) in cc summed by a line at every index
+step 7.3 holds Σ(k = 1 to n) 1 / T(k) in cr summed by a line at every index
+requires line 1 of step 7.3 holds k in cc stated
+requires line 1 of step 7.3 holds k in cn stated
+requires line 1 of step 7.3 holds k in cn0 stated
+requires line 1 of step 7.3 holds k in cq stated
+requires line 1 of step 7.3 holds k in cr stated
+requires line 1 of step 7.3 holds k in cz stated
+requires line 1 of step 8 holds n in cc stated
+requires line 1 of step 8 holds n in cn stated
+requires line 1 of step 8 holds n in cn0 stated
+requires line 1 of step 8 holds n in cq stated
+requires line 1 of step 8 holds n in cr stated
+requires line 1 of step 8 holds n in cz stated
+requires line 1 of step 8 holds Σ(k = 1 to n) 1 / T(k) in cc summed by a line at every index
+requires line 1 of step 8 holds Σ(k = 1 to n) 1 / T(k) in cr summed by a line at every index
+step 9 holds Σ(k = 1 to n) 1 / T(k) in cc summed by a line at every index
+step 9 holds Σ(k = 1 to n) 1 / T(k) in cr summed by a line at every index
+requires line 1 of step 9 holds k in cc stated
+requires line 1 of step 9 holds k in cn stated
+requires line 1 of step 9 holds k in cn0 stated
+requires line 1 of step 9 holds k in cq stated
+requires line 1 of step 9 holds k in cr stated
+requires line 1 of step 9 holds k in cz stated
+step 1.4 writes out T
 step 2.1 writes out T
-read 11: ℕ  as  number-systems:ℕ  a set
-read 14: Σ(k = 1 to ∞) 1/T(k) = 2  as  equality:=(series:Σ(=to∞)(name:k, numeral:1, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2)  a statement
-read 19: Σ(k = 1 to ∞) 1/T(k) = 2  as  equality:=(series:Σ(=to∞)(name:k, numeral:1, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2)  a statement
-read 21: For all k ∈ ℕ, 1/T(k) = 2/k − 2/(k + 1)  as  for-all:forall∈,(name:k, number-systems:ℕ, equality:=(multiplicative:/(numeral:1, application:()(name:T, name:k)), additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1)))))  a statement
-read 23: k ∈ ℕ  as  membership:∈(name:k, number-systems:ℕ)  a statement
-read 25: 1/T(k) = 2/k − 2/(k + 1)  as  equality:=(multiplicative:/(numeral:1, application:()(name:T, name:k)), additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1))))  a statement
-read 27: 1/(k(k + 1)/2)  as  multiplicative:/(numeral:1, multiplicative:/(multiplicative:·(name:k, additive:+(name:k, numeral:1)), numeral:2))  a number
-read 27: 1/T(k)  as  multiplicative:/(numeral:1, application:()(name:T, name:k))  a number
-read 28: 1/(k(k + 1)/2) = 2/k − 2/(k + 1)  as  equality:=(multiplicative:/(numeral:1, multiplicative:/(multiplicative:·(name:k, additive:+(name:k, numeral:1)), numeral:2)), additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1))))  a statement
-read 28: 2/k − 2/(k + 1)  as  additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1)))  a number
-read 30: For all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
-read 32: k ∈ ℕ  as  membership:∈(name:k, number-systems:ℕ)  a statement
-read 34: 1/T(k) ∈ ℝ  as  membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ)  a statement
-read 37: For all k ∈ ℕ, 2/k ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:2, name:k), number-systems:ℝ))  a statement
-read 39: k ∈ ℕ  as  membership:∈(name:k, number-systems:ℕ)  a statement
-read 41: 2/k ∈ ℝ  as  membership:∈(multiplicative:/(numeral:2, name:k), number-systems:ℝ)  a statement
-read 44: For all k ∈ ℕ, 2/k − 2/(k + 1) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1))), number-systems:ℝ))  a statement
-read 46: k ∈ ℕ  as  membership:∈(name:k, number-systems:ℕ)  a statement
-read 48: 2/k − 2/(k + 1) ∈ ℝ  as  membership:∈(additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1))), number-systems:ℝ)  a statement
-read 51: For all n ∈ ℕ, Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1)  as  for-all:forall∈,(name:n, number-systems:ℕ, equality:=(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1)))))  a statement
-read 53: n ∈ ℕ  as  membership:∈(name:n, number-systems:ℕ)  a statement
-read 55: Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1)  as  equality:=(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))))  a statement
-read 57: 1  as  numeral:1  a number
-read 57: n  as  name:n  a number
-read 57: Σ(k = 1 to n) (2/k − 2/(k + 1))  as  sum:Σ(=to)(name:k, numeral:1, name:n, additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1))))  a number
-read 57: Σ(k = 1 to n) 1/T(k)  as  sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k)))  a number
-read 57: Σ(k = 1 to n) 1/T(k) = Σ(k = 1 to n) (2/k − 2/(k + 1))  as  equality:=(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), sum:Σ(=to)(name:k, numeral:1, name:n, additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1)))))  a statement
-read 58: 1  as  numeral:1  a number
-read 58: 2 − 2/(n + 1)  as  additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1)))  a number
-read 58: n  as  name:n  a number
-read 58: Σ(k = 1 to n) (2/k − 2/(k + 1)) = 2 − 2/(n + 1)  as  equality:=(sum:Σ(=to)(name:k, numeral:1, name:n, additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1)))), additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))))  a statement
-read 59: n + 1 ≥ 1  as  order:≥(additive:+(name:n, numeral:1), numeral:1)  a statement
-read 61: For all ε > 0, there exists N ∈ ℕ such that |Σ(k = 1 to n) 1/T(k) − 2| < ε for all n ≥ N  as  for-all:forall∈,(name:ε, number-systems:ℝ, conditional:ifthen(order:>(name:ε, numeral:0), there-is:thereis∈with(name:N, number-systems:ℕ, for-all:forall∈,(name:n, number-systems:ℕ, conditional:ifthen(order:≥(name:n, name:N), order:<(absolute-value:||(additive:−(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2)), name:ε))))))  a statement
-read 64: ε ∈ ℝ  as  membership:∈(name:ε, number-systems:ℝ)  a statement
-read 65: ε > 0  as  order:>(name:ε, numeral:0)  a statement
-read 67: 1/N < ε/2  as  order:<(multiplicative:/(numeral:1, name:N), multiplicative:/(name:ε, numeral:2))  a statement
-read 67: N ∈ ℕ  as  membership:∈(name:N, number-systems:ℕ)  a statement
-read 68: ε/2  as  multiplicative:/(name:ε, numeral:2)  a number
-read 69: 1/2  as  multiplicative:/(numeral:1, numeral:2)  a number
-read 69: ε/2 > 0  as  order:>(multiplicative:/(name:ε, numeral:2), numeral:0)  a statement
-read 71: For all n ≥ N, |Σ(k = 1 to n) 1/T(k) − 2| < ε  as  for-all:forall∈,(name:n, number-systems:ℕ, conditional:ifthen(order:≥(name:n, name:N), order:<(absolute-value:||(additive:−(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2)), name:ε)))  a statement
-read 73: n ∈ ℕ  as  membership:∈(name:n, number-systems:ℕ)  a statement
-read 74: n ≥ N  as  order:≥(name:n, name:N)  a statement
-read 76: N ≤ n + 1  as  order:≤(name:N, additive:+(name:n, numeral:1))  a statement
-read 79: 1/(n + 1) ≤ 1/N  as  order:≤(multiplicative:/(numeral:1, additive:+(name:n, numeral:1)), multiplicative:/(numeral:1, name:N))  a statement
-read 80: N  as  name:N  a number
-read 80: n + 1  as  additive:+(name:n, numeral:1)  a number
-read 81: N > 0  as  order:>(name:N, numeral:0)  a statement
-read 82: n + 1 > 0  as  order:>(additive:+(name:n, numeral:1), numeral:0)  a statement
-read 84: 1/(n + 1) > 0  as  order:>(multiplicative:/(numeral:1, additive:+(name:n, numeral:1)), numeral:0)  a statement
-read 85: n + 1  as  additive:+(name:n, numeral:1)  a number
-read 86: n + 1 > 0  as  order:>(additive:+(name:n, numeral:1), numeral:0)  a statement
-read 88: 1/(n + 1) < ε/2  as  order:<(multiplicative:/(numeral:1, additive:+(name:n, numeral:1)), multiplicative:/(name:ε, numeral:2))  a statement
-read 91: 2 − ε < 2 − 2/(n + 1)  as  order:<(additive:−(numeral:2, name:ε), additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))))  a statement
-read 93: 1/(n + 1) < ε/2  as  order:<(multiplicative:/(numeral:1, additive:+(name:n, numeral:1)), multiplicative:/(name:ε, numeral:2))  a statement
-read 94: 2  as  numeral:2  a number
-read 94: 2/(n + 1) < ε  as  order:<(multiplicative:/(numeral:2, additive:+(name:n, numeral:1)), name:ε)  a statement
-read 95: 2 − ε < 2 − 2/(n + 1)  as  order:<(additive:−(numeral:2, name:ε), additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))))  a statement
-read 95: 2 − ε − 2/(n + 1)  as  additive:−(additive:−(numeral:2, name:ε), multiplicative:/(numeral:2, additive:+(name:n, numeral:1)))  a number
-read 97: 2 − ε < Σ(k = 1 to n) 1/T(k)  as  order:<(additive:−(numeral:2, name:ε), sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))))  a statement
-read 100: 2 − 2/(n + 1) < 2  as  order:<(additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))), numeral:2)  a statement
-read 102: 1/(n + 1) > 0  as  order:>(multiplicative:/(numeral:1, additive:+(name:n, numeral:1)), numeral:0)  a statement
-read 103: −2  as  unary-minus:−(numeral:2)  a number
-read 103: −2/(n + 1) < 0  as  order:<(unary-minus:−(multiplicative:/(numeral:2, additive:+(name:n, numeral:1))), numeral:0)  a statement
-read 104: 2  as  numeral:2  a number
-read 104: 2 − 2/(n + 1) < 2  as  order:<(additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))), numeral:2)  a statement
-read 106: 2 − 2/(n + 1) < 2 + ε  as  order:<(additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))), additive:+(numeral:2, name:ε))  a statement
-read 109: Σ(k = 1 to n) 1/T(k) < 2 + ε  as  order:<(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), additive:+(numeral:2, name:ε))  a statement
-read 112: |Σ(k = 1 to n) 1/T(k) − 2| < ε  as  order:<(absolute-value:||(additive:−(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2)), name:ε)  a statement
-read 113: 2  as  numeral:2  a number
-read 113: Σ(k = 1 to n) 1/T(k)  as  sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k)))  a number
-read 113: ε  as  name:ε  a number
-read 114: 1  as  numeral:1  a number
-read 114: n  as  name:n  a number
-read 114: Σ(k = 1 to n) 1/T(k) ∈ ℝ  as  membership:∈(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), number-systems:ℝ)  a statement
-read 116: There exists N ∈ ℕ such that |Σ(k = 1 to n) 1/T(k) − 2| < ε for all n ≥ N  as  there-is:thereis∈with(name:N, number-systems:ℕ, for-all:forall∈,(name:n, number-systems:ℕ, conditional:ifthen(order:≥(name:n, name:N), order:<(absolute-value:||(additive:−(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2)), name:ε))))  a statement
-read 119: Σ(k = 1 to n) 1/T(k) → 2 as n → ∞  as  tends-to:→as→∞(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2, name:n)  a statement
+step 3.1 writes out T
+read 13: ℕ  as  number-systems:ℕ  a set
+read 16: Σ(k = 1 to ∞) 1/T(k) = 2  as  equality:=(series:Σ(=to∞)(name:k, numeral:1, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2)  a statement
+read 21: Σ(k = 1 to ∞) 1/T(k) = 2  as  equality:=(series:Σ(=to∞)(name:k, numeral:1, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2)  a statement
+read 23: For all k ∈ ℕ, T(k) > 0  as  for-all:forall∈,(name:k, number-systems:ℕ, order:>(application:()(name:T, name:k), numeral:0))  a statement
+read 25: k ∈ ℕ  as  membership:∈(name:k, number-systems:ℕ)  a statement
+read 27: k + 1 > 0  as  order:>(additive:+(name:k, numeral:1), numeral:0)  a statement
+read 30: k(k + 1) > 0  as  order:>(multiplicative:·(name:k, additive:+(name:k, numeral:1)), numeral:0)  a statement
+read 31: k  as  name:k  a number
+read 31: k + 1  as  additive:+(name:k, numeral:1)  a number
+read 33: k(k + 1)/2 > 0  as  order:>(multiplicative:/(multiplicative:·(name:k, additive:+(name:k, numeral:1)), numeral:2), numeral:0)  a statement
+read 34: 2  as  numeral:2  a number
+read 34: k(k + 1)  as  multiplicative:·(name:k, additive:+(name:k, numeral:1))  a number
+read 35: 2 > 0  as  order:>(numeral:2, numeral:0)  a statement
+read 37: T(k) > 0  as  order:>(application:()(name:T, name:k), numeral:0)  a statement
+read 39: T(k)  as  application:()(name:T, name:k)  a number
+read 39: k(k + 1)/2  as  multiplicative:/(multiplicative:·(name:k, additive:+(name:k, numeral:1)), numeral:2)  a number
+read 40: 0  as  numeral:0  a number
+read 42: For all k ∈ ℕ, 1/T(k) = 2/k − 2/(k + 1)  as  for-all:forall∈,(name:k, number-systems:ℕ, equality:=(multiplicative:/(numeral:1, application:()(name:T, name:k)), additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1)))))  a statement
+read 44: for all k ∈ ℕ, T(k) > 0  as  for-all:forall∈,(name:k, number-systems:ℕ, order:>(application:()(name:T, name:k), numeral:0))  a statement
+read 45: k ∈ ℕ  as  membership:∈(name:k, number-systems:ℕ)  a statement
+read 47: 1/T(k) = 2/k − 2/(k + 1)  as  equality:=(multiplicative:/(numeral:1, application:()(name:T, name:k)), additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1))))  a statement
+read 49: 1/(k(k + 1)/2)  as  multiplicative:/(numeral:1, multiplicative:/(multiplicative:·(name:k, additive:+(name:k, numeral:1)), numeral:2))  a number
+read 49: 1/T(k)  as  multiplicative:/(numeral:1, application:()(name:T, name:k))  a number
+read 50: 1/(k(k + 1)/2) = 2/k − 2/(k + 1)  as  equality:=(multiplicative:/(numeral:1, multiplicative:/(multiplicative:·(name:k, additive:+(name:k, numeral:1)), numeral:2)), additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1))))  a statement
+read 50: 2/k − 2/(k + 1)  as  additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1)))  a number
+read 52: For all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
+read 54: for all k ∈ ℕ, T(k) > 0  as  for-all:forall∈,(name:k, number-systems:ℕ, order:>(application:()(name:T, name:k), numeral:0))  a statement
+read 55: k ∈ ℕ  as  membership:∈(name:k, number-systems:ℕ)  a statement
+read 57: 1/T(k) ∈ ℝ  as  membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ)  a statement
+read 60: For all k ∈ ℕ, 2/k ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:2, name:k), number-systems:ℝ))  a statement
+read 62: k ∈ ℕ  as  membership:∈(name:k, number-systems:ℕ)  a statement
+read 64: 2/k ∈ ℝ  as  membership:∈(multiplicative:/(numeral:2, name:k), number-systems:ℝ)  a statement
+read 67: For all k ∈ ℕ, 2/k − 2/(k + 1) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1))), number-systems:ℝ))  a statement
+read 69: k ∈ ℕ  as  membership:∈(name:k, number-systems:ℕ)  a statement
+read 71: 2/k − 2/(k + 1) ∈ ℝ  as  membership:∈(additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1))), number-systems:ℝ)  a statement
+read 74: For all n ∈ ℕ, Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1)  as  for-all:forall∈,(name:n, number-systems:ℕ, equality:=(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1)))))  a statement
+read 76: for all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
+read 77: n ∈ ℕ  as  membership:∈(name:n, number-systems:ℕ)  a statement
+read 79: Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1)  as  equality:=(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))))  a statement
+read 81: 1  as  numeral:1  a number
+read 81: n  as  name:n  a number
+read 81: Σ(k = 1 to n) (2/k − 2/(k + 1))  as  sum:Σ(=to)(name:k, numeral:1, name:n, additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1))))  a number
+read 81: Σ(k = 1 to n) 1/T(k)  as  sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k)))  a number
+read 81: Σ(k = 1 to n) 1/T(k) = Σ(k = 1 to n) (2/k − 2/(k + 1))  as  equality:=(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), sum:Σ(=to)(name:k, numeral:1, name:n, additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1)))))  a statement
+read 82: 1  as  numeral:1  a number
+read 82: 2 − 2/(n + 1)  as  additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1)))  a number
+read 82: n  as  name:n  a number
+read 82: Σ(k = 1 to n) (2/k − 2/(k + 1)) = 2 − 2/(n + 1)  as  equality:=(sum:Σ(=to)(name:k, numeral:1, name:n, additive:−(multiplicative:/(numeral:2, name:k), multiplicative:/(numeral:2, additive:+(name:k, numeral:1)))), additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))))  a statement
+read 83: n + 1 ≥ 1  as  order:≥(additive:+(name:n, numeral:1), numeral:1)  a statement
+read 85: For all ε > 0, there exists N ∈ ℕ such that |Σ(k = 1 to n) 1/T(k) − 2| < ε for all n ≥ N  as  for-all:forall∈,(name:ε, number-systems:ℝ, conditional:ifthen(order:>(name:ε, numeral:0), there-is:thereis∈with(name:N, number-systems:ℕ, for-all:forall∈,(name:n, number-systems:ℕ, conditional:ifthen(order:≥(name:n, name:N), order:<(absolute-value:||(additive:−(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2)), name:ε))))))  a statement
+read 88: for all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
+read 89: ε ∈ ℝ  as  membership:∈(name:ε, number-systems:ℝ)  a statement
+read 90: ε > 0  as  order:>(name:ε, numeral:0)  a statement
+read 92: 1/N < ε/2  as  order:<(multiplicative:/(numeral:1, name:N), multiplicative:/(name:ε, numeral:2))  a statement
+read 92: N ∈ ℕ  as  membership:∈(name:N, number-systems:ℕ)  a statement
+read 93: ε/2  as  multiplicative:/(name:ε, numeral:2)  a number
+read 94: 1/2  as  multiplicative:/(numeral:1, numeral:2)  a number
+read 94: ε/2 > 0  as  order:>(multiplicative:/(name:ε, numeral:2), numeral:0)  a statement
+read 96: For all n ≥ N, |Σ(k = 1 to n) 1/T(k) − 2| < ε  as  for-all:forall∈,(name:n, number-systems:ℕ, conditional:ifthen(order:≥(name:n, name:N), order:<(absolute-value:||(additive:−(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2)), name:ε)))  a statement
+read 98: for all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
+read 99: n ∈ ℕ  as  membership:∈(name:n, number-systems:ℕ)  a statement
+read 100: n ≥ N  as  order:≥(name:n, name:N)  a statement
+read 102: N ≤ n + 1  as  order:≤(name:N, additive:+(name:n, numeral:1))  a statement
+read 105: 1/(n + 1) ≤ 1/N  as  order:≤(multiplicative:/(numeral:1, additive:+(name:n, numeral:1)), multiplicative:/(numeral:1, name:N))  a statement
+read 106: N  as  name:N  a number
+read 106: n + 1  as  additive:+(name:n, numeral:1)  a number
+read 107: N > 0  as  order:>(name:N, numeral:0)  a statement
+read 108: n + 1 > 0  as  order:>(additive:+(name:n, numeral:1), numeral:0)  a statement
+read 110: 1/(n + 1) > 0  as  order:>(multiplicative:/(numeral:1, additive:+(name:n, numeral:1)), numeral:0)  a statement
+read 111: n + 1  as  additive:+(name:n, numeral:1)  a number
+read 112: n + 1 > 0  as  order:>(additive:+(name:n, numeral:1), numeral:0)  a statement
+read 114: 1/(n + 1) < ε/2  as  order:<(multiplicative:/(numeral:1, additive:+(name:n, numeral:1)), multiplicative:/(name:ε, numeral:2))  a statement
+read 117: 2 − ε < 2 − 2/(n + 1)  as  order:<(additive:−(numeral:2, name:ε), additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))))  a statement
+read 119: 1/(n + 1) < ε/2  as  order:<(multiplicative:/(numeral:1, additive:+(name:n, numeral:1)), multiplicative:/(name:ε, numeral:2))  a statement
 read 120: 2  as  numeral:2  a number
-read 121: 1  as  numeral:1  a number
-read 121: for all n ∈ ℕ, Σ(k = 1 to n) 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:n, number-systems:ℕ, membership:∈(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), number-systems:ℝ))  a statement
-read 121: n  as  name:n  a number
-read 123: Σ(k = 1 to ∞) 1/T(k) = 2  as  equality:=(series:Σ(=to∞)(name:k, numeral:1, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2)  a statement
-read 124: 2  as  numeral:2  a number
+read 120: 2/(n + 1) < ε  as  order:<(multiplicative:/(numeral:2, additive:+(name:n, numeral:1)), name:ε)  a statement
+read 121: 2 − ε < 2 − 2/(n + 1)  as  order:<(additive:−(numeral:2, name:ε), additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))))  a statement
+read 121: 2 − ε − 2/(n + 1)  as  additive:−(additive:−(numeral:2, name:ε), multiplicative:/(numeral:2, additive:+(name:n, numeral:1)))  a number
+read 123: 2 − ε < Σ(k = 1 to n) 1/T(k)  as  order:<(additive:−(numeral:2, name:ε), sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))))  a statement
 read 125: for all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
-step 1.1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
+read 127: 2 − 2/(n + 1) < 2  as  order:<(additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))), numeral:2)  a statement
+read 129: 1/(n + 1) > 0  as  order:>(multiplicative:/(numeral:1, additive:+(name:n, numeral:1)), numeral:0)  a statement
+read 130: −2  as  unary-minus:−(numeral:2)  a number
+read 130: −2/(n + 1) < 0  as  order:<(unary-minus:−(multiplicative:/(numeral:2, additive:+(name:n, numeral:1))), numeral:0)  a statement
+read 131: 2  as  numeral:2  a number
+read 131: 2 − 2/(n + 1) < 2  as  order:<(additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))), numeral:2)  a statement
+read 133: 2 − 2/(n + 1) < 2 + ε  as  order:<(additive:−(numeral:2, multiplicative:/(numeral:2, additive:+(name:n, numeral:1))), additive:+(numeral:2, name:ε))  a statement
+read 136: Σ(k = 1 to n) 1/T(k) < 2 + ε  as  order:<(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), additive:+(numeral:2, name:ε))  a statement
+read 138: for all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
+read 140: |Σ(k = 1 to n) 1/T(k) − 2| < ε  as  order:<(absolute-value:||(additive:−(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2)), name:ε)  a statement
+read 141: 2  as  numeral:2  a number
+read 141: Σ(k = 1 to n) 1/T(k)  as  sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k)))  a number
+read 141: ε  as  name:ε  a number
+read 142: for all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
+read 144: There exists N ∈ ℕ such that |Σ(k = 1 to n) 1/T(k) − 2| < ε for all n ≥ N  as  there-is:thereis∈with(name:N, number-systems:ℕ, for-all:forall∈,(name:n, number-systems:ℕ, conditional:ifthen(order:≥(name:n, name:N), order:<(absolute-value:||(additive:−(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2)), name:ε))))  a statement
+read 146: for all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
+read 148: Σ(k = 1 to n) 1/T(k) → 2 as n → ∞  as  tends-to:→as→∞(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2, name:n)  a statement
+read 149: 2  as  numeral:2  a number
+read 150: 1  as  numeral:1  a number
+read 150: for all n ∈ ℕ, Σ(k = 1 to n) 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:n, number-systems:ℕ, membership:∈(sum:Σ(=to)(name:k, numeral:1, name:n, multiplicative:/(numeral:1, application:()(name:T, name:k))), number-systems:ℝ))  a statement
+read 150: n  as  name:n  a number
+read 152: Σ(k = 1 to ∞) 1/T(k) = 2  as  equality:=(series:Σ(=to∞)(name:k, numeral:1, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2)  a statement
+read 153: 2  as  numeral:2  a number
+read 154: for all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
+step 1.4 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
 step 2.1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
 step 3.1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
 step 4.1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
 step 5.1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
-step 6.2.10 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
-step 6.3 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
-step 8 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
+step 6.1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
+step 7.2.10 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
+step 7.3 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
+step 9 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]

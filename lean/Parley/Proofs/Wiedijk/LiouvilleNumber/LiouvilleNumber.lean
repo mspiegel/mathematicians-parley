@@ -129,7 +129,7 @@ theorem liouville_number :
     -- 10.2. obtain c: thm:liouville F := F, α := L, from D1, 10.1
     obtain ⟨c, ⟨s10_2a, s10_2b⟩⟩ := (Parley.Proofs.Wiedijk.Liouville.Liouville.liouville (F := F) s10_1.1.1 (N := N) hD1_pos (by rw [hD1]) (α := L) s10_1.2)
     -- 10.3. obtain m: thm:archimedean-natural x := 2/c
-    have r481_1 : c ≠ 0 := ne_of_gt (by linarith only [s10_2a])
+    have r482_1 : c ≠ 0 := ne_of_gt (by linarith only [s10_2a])
     obtain ⟨m, s10_3a, s10_3b⟩ := (Parley.Items.Stdlib.Numbers.thm_archimedean_natural (x := 2 / c))
     have hD2_kind : 0 < m + N := by exact (Parley.Items.Stdlib.Numbers.mun_nat_closure_1 (a := m) s10_3a (b := N) hD1_pos)
     set r : ℤ := m + N with hD2
@@ -148,7 +148,7 @@ theorem liouville_number :
       have e_w : 2 ^ LeanBridges.Counting.factorial r = (d : ℚ) := by have h := congrArg (fun x : ℤ => (x : ℚ)) hD3.symm; push_cast at h; linear_combination h
       exact Eq.subst (motive := (fun t : ℚ => ∃ m : ℤ, (m : ℚ) = t * (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)))) e_w s10_6
     -- 10.8. instantiate p := d·s(r), q := d in line 10.2, from D3, 10.7
-    have s10_8 : L = (d : ℝ) * (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) / (d : ℝ) ∨ c / (d : ℝ) ^ N.toNat < abs (L - (d : ℝ) * (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) / (d : ℝ)) := by rw [← (by have h := congrArg (fun x => ((x : ℚ) : ℝ)) (Classical.choose_spec s10_7); push_cast at h; exact h : ((Classical.choose s10_7 : ℤ) : ℝ) = (d : ℝ) * (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)))]; (exact_mod_cast (s10_2b (Classical.choose s10_7) d hD3_pos))
+    have s10_8 : L = (d : ℝ) * (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) / (d : ℝ) ∨ c / (d : ℝ) ^ N.toNat < abs (L - (d : ℝ) * (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) / (d : ℝ)) := by rw [← (by have h := congrArg (fun x => ((x : ℚ) : ℝ)) (Classical.choose_spec s10_7); push_cast at h ⊢; exact h : ((Classical.choose s10_7 : ℤ) : ℝ) = (d : ℝ) * (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)))]; (exact_mod_cast (s10_2b (Classical.choose s10_7) d hD3_pos))
     -- 10.9. substitute
     have s10_9 : L = (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) ∨ c / (d : ℝ) ^ N.toNat < abs (L - (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ))) := by
       have c1 : (d : ℚ) * (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) / (d : ℚ) = (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) := by have hz1 : (d : ℚ) ≠ 0 := (by positivity); field
@@ -168,8 +168,8 @@ theorem liouville_number :
       have e_w : 2 ^ LeanBridges.Counting.factorial (r + 1) = (e : ℚ) := by have h := congrArg (fun x : ℤ => (x : ℚ)) hD4.symm; push_cast at h; linear_combination h
       exact Eq.subst (motive := (fun t : ℚ => (∑ k ∈ Finset.Icc (1 : ℤ) (r + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 1 / t)) e_w s10_11
     -- 10.13. mun:reciprocal-positive x := e
-    have r527_1 : e > 0 := by linarith only [hD4_pos, hD4]
-    have s10_13 : 1 / (e : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (e : ℚ)) (by exact_mod_cast gt_iff_lt.mp r527_1))
+    have r528_1 : e > 0 := by linarith only [hD4_pos, hD4]
+    have s10_13 : 1 / (e : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (e : ℚ)) (by exact_mod_cast gt_iff_lt.mp r528_1))
     -- 10.14. inequalities
     have s10_14 : (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) < (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 1 / (e : ℚ) := by linarith only [s10_13]
     -- 10.15. calculation
@@ -188,9 +188,9 @@ theorem liouville_number :
     -- 10.19. thm:limit-at-most x := (n ∈ ℕ ↦ s(n)), B := s(r) + 2/e, N := r, from 9, 10.18
     have s10_19 : L ≤ (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) + 2 / (e : ℝ) := by exact (Parley.Items.Stdlib.Calculus.thm_limit_at_most (x := (fun x : ℤ => (((fun n : ℤ => ∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) (x : ℤ) : ℚ) : ℝ))) (L := L) (by push_cast at s9 ⊢; exact s9) (B := (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) + 2 / (e : ℝ)) (N := r) hD2_pos (by intro n h_n h_3; exact by have h := (Rat.cast_le (K := ℝ)).mpr (s10_18 n h_n h_3); simp only [Rat.cast_sum, Rat.cast_add, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; push_cast at h ⊢; exact h))
     -- 10.20. mun:quotient-positive x := 2, y := e
-    have r564_1 : (2 : ℤ) > 0 := by norm_num
-    have r564_2 : e > 0 := by linarith only [hD4_pos, hD4]
-    have s10_20 : 2 / (e : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := (2 : ℚ)) (y := (e : ℚ)) (by norm_num) (by exact_mod_cast gt_iff_lt.mp r564_2))
+    have r565_1 : (2 : ℤ) > 0 := by norm_num
+    have r565_2 : e > 0 := by linarith only [hD4_pos, hD4]
+    have s10_20 : 2 / (e : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := (2 : ℚ)) (y := (e : ℚ)) (by norm_num) (by exact_mod_cast gt_iff_lt.mp r565_2))
     -- 10.21. inequalities
     have s10_21 : -(2 / (e : ℚ)) ≤ 0 := by linarith only [s10_20]
     -- 10.22. inequalities
@@ -242,47 +242,47 @@ theorem liouville_number :
         exact Eq.subst (motive := (fun t : ℝ => c / (Q : ℝ) < 2 / t)) e_w row1
       exact row2
     -- 10.31. mun:product-positive x := Q, y := R
-    have r625_1 : Q > 0 := by linarith only [hD5_pos, hD5]
-    have r625_2 : R > 0 := by linarith only [hD6_pos, hD6]
-    have s10_31 : Q * R > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_positive (x := Q) (y := R) r625_1 r625_2)
+    have r626_1 : Q > 0 := by linarith only [hD5_pos, hD5]
+    have r626_2 : R > 0 := by linarith only [hD6_pos, hD6]
+    have s10_31 : Q * R > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_positive (x := Q) (y := R) r626_1 r626_2)
     -- 10.32. mun:cross-multiplied-order a := c, b := Q·R, c := 2, d := Q, from 10.30, 10.31
-    have r630_1 : Q > 0 := by linarith only [hD5_pos, hD5]
-    have s10_32 : c * ((Q : ℝ) * (R : ℝ)) < 2 * (Q : ℝ) := ((Parley.Items.Stdlib.Numbers.mun_cross_multiplied_order (a := c) (b := (Q : ℝ) * (R : ℝ)) (by exact_mod_cast gt_iff_lt.mp s10_31) (c := (2 : ℝ)) (d := (Q : ℝ)) (by exact_mod_cast gt_iff_lt.mp r630_1))).mpr s10_30
+    have r631_1 : Q > 0 := by linarith only [hD5_pos, hD5]
+    have s10_32 : c * ((Q : ℝ) * (R : ℝ)) < 2 * (Q : ℝ) := ((Parley.Items.Stdlib.Numbers.mun_cross_multiplied_order (a := c) (b := (Q : ℝ) * (R : ℝ)) (by exact_mod_cast gt_iff_lt.mp s10_31) (c := (2 : ℝ)) (d := (Q : ℝ)) (by exact_mod_cast gt_iff_lt.mp r631_1))).mpr s10_30
     -- 10.33. inequalities
     have s10_33 : (Q : ℝ) * (c * (R : ℝ)) < (Q : ℝ) * 2 := by linarith only [s10_32]
     -- 10.34. mun:less-scaled x := c·R, y := 2, c := Q, from 10.33
-    have r639_1 : Q > 0 := by linarith only [hD5_pos, hD5]
-    have s10_34 : c * (R : ℝ) < 2 := ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := c * (R : ℝ)) (y := (2 : ℝ)) (c := (Q : ℝ)) (by exact_mod_cast gt_iff_lt.mp r639_1))).mpr s10_33
+    have r640_1 : Q > 0 := by linarith only [hD5_pos, hD5]
+    have s10_34 : c * (R : ℝ) < 2 := ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := c * (R : ℝ)) (y := (2 : ℝ)) (c := (Q : ℝ)) (by exact_mod_cast gt_iff_lt.mp r640_1))).mpr s10_33
     -- 10.35. inequalities
     have s10_35 : c * (R : ℝ) ≤ 2 := by linarith only [s10_34]
     -- 10.36. inequalities, from 10.4
     have s10_36 : 1 ≤ (LeanBridges.Counting.factorial r : ℤ) := by linarith only [s10_4]
     -- 10.37. mun:multiply-le-nonneg x := 1, y := r!, c := m + 1, from 10.36
-    have r651_1 : m + 1 ≥ 0 := by linarith only [s10_3a]
-    have s10_37 : 1 * (m + 1) ≤ (LeanBridges.Counting.factorial r : ℤ) * (m + 1) := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le_nonneg (x := (1 : ℤ)) (y := (LeanBridges.Counting.factorial r : ℤ)) (c := m + 1) s10_36 r651_1)
+    have r652_1 : m + 1 ≥ 0 := by linarith only [s10_3a]
+    have s10_37 : 1 * (m + 1) ≤ (LeanBridges.Counting.factorial r : ℤ) * (m + 1) := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le_nonneg (x := (1 : ℤ)) (y := (LeanBridges.Counting.factorial r : ℤ)) (c := m + 1) s10_36 r652_1)
     -- 10.38. inequalities
     have s10_38 : m + 1 ≤ (LeanBridges.Counting.factorial r : ℤ) * (m + 1) := by linarith only [s10_37]
     -- 10.39. mun:power-exponent-le a := 2, m := m + 1, n := r!·(m + 1), from 10.38
-    have r660_1 : (1 : ℤ) ≤ 2 := by norm_num
+    have r661_1 : (1 : ℤ) ≤ 2 := by norm_num
     have s10_39 : (2 ^ (m + 1).toNat : ℤ) ≤ 2 ^ ((LeanBridges.Counting.factorial r : ℤ) * (m + 1)).toNat := by exact (Parley.Items.Stdlib.Numbers.mun_power_exponent_le (a := (2 : ℤ)) (m := m + 1) (add_nonneg (le_of_lt s10_3a) (by norm_num)) (n := (LeanBridges.Counting.factorial r : ℤ) * (m + 1)) (mul_nonneg (Nat.cast_nonneg _) (add_nonneg (le_of_lt s10_3a) (by norm_num))) (by norm_num) s10_38)
     -- 10.40. substitute 2^(r!·(m + 1)) = R (D6) into line 10.39
     have s10_40 : 2 ^ (m + 1).toNat ≤ R := Eq.subst (motive := (fun t : ℤ => 2 ^ (m + 1).toNat ≤ t)) hD6.symm s10_39
     -- 10.41. inequalities
     have s10_41 : m < 1 + 1 * (m + 1) := by linarith
     -- 10.42. calculation
-    have r670_1 : (1 : ℤ) ≥ -1 := by norm_num
+    have r671_1 : (1 : ℤ) ≥ -1 := by norm_num
     have s10_42 : m < R := by
       calc m < 1 + 1 * (m + 1) := s10_41
         _ ≤ (1 + 1) ^ (m + 1).toNat := by exact (Parley.Items.Stdlib.Numbers.thm_bernoulli_inequality (x := (1 : ℤ)) (n := m + 1) (add_nonneg (le_of_lt s10_3a) (by norm_num)) (by norm_num))
         _ = 2 ^ (m + 1).toNat := by norm_num
         _ ≤ R := s10_40
     -- 10.43. transitivity, from 10.3, 10.42
-    have r678_1 : c ≠ 0 := ne_of_gt (by linarith only [s10_2a])
+    have r679_1 : c ≠ 0 := ne_of_gt (by linarith only [s10_2a])
     have s10_43 : 2 / c < (R : ℝ) := by exact lt_trans s10_3b (show (m : ℝ) < (R : ℝ) by exact_mod_cast s10_42)
     -- 10.44. calculation
-    have r682_1 : c ≠ 0 := ne_of_gt (by linarith only [s10_2a])
+    have r683_1 : c ≠ 0 := ne_of_gt (by linarith only [s10_2a])
     have s10_44 : 2 < c * (R : ℝ) := by
-      calc (2 : ℝ) = c * (2 / c) := by have hz1 : c ≠ 0 := r682_1; field
+      calc (2 : ℝ) = c * (2 / c) := by have hz1 : c ≠ 0 := r683_1; field
         _ < c * (R : ℝ) := by exact ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := 2 / c) (y := (R : ℝ)) (c := c) s10_2a)).mp s10_43
     -- 10.45. inequalities, from 10.35
     have s10_45 : ¬ 2 < c * (R : ℝ) := by linarith only [s10_35]

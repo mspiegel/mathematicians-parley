@@ -12,6 +12,7 @@ theorem exp-of-ln-plus-one
 
 1.  exp(ln(x) + 1) = exp(ln(x))·exp(1)
     mun:exp-sum a := ln(x), b := 1
+    requires x > 0: from H2
     requires ln(x) ∈ ℝ: mun:ln-real, from H2
 
 2.  exp(ln(x) + 1) = x·exp(1)
@@ -23,6 +24,8 @@ theorem exp-of-ln-plus-one
     substitute
       exp(ln(x) + 1) = x·exp(1)      2
       exp(ln(x) + 1) = x·e           real arithmetic
+    requires x > 0: from H2
 
 4.  exp(ln(x) + 1) = e·x
     algebra, from 3
+    requires x > 0: from H2

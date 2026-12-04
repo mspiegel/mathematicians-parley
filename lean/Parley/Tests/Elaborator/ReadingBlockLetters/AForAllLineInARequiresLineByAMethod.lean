@@ -26,6 +26,7 @@ namespace Parley.Tests.Elaborator.ReadingBlockLetters.AForAllLineInARequiresLine
 theorem a_for_all_line_in_a_requires_line_by_a_method (hH1 : ∀ x : ℝ, x ^ 2 + 1 > 0) :
     True := by
   -- 1. proof
+  have r25_1 : ∀ y : ℝ, y ^ 2 + 1 > 0 := by exact hH1
   -- what this block shows, Lean's types give
   exact trivial
 

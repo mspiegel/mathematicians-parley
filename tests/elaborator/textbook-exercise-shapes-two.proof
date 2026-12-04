@@ -106,3 +106,4 @@ theorem a-root-in-a-bound
 
 2.  a < 2·√a
     inequalities, from H3, 1
+    requires a ≥ 0: from H2

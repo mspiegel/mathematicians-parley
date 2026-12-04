@@ -84,20 +84,22 @@ theorem mean_value_bound (f : ℝ → ℝ) (hH2 : ContinuousOn f (Set.univ : Set
   -- 13. mun:derivative-local D := ℝ, E := [a, b], U := (a, b), F := g, from 1, 2, 6, 7, 8, 9, 10, 11
   have s13 : ∀ x ∈ (Set.Ioo a b : Set ℝ), (deriv g) x = (deriv f) x := by exact (Parley.Items.Stdlib.Calculus.mun_derivative_local_2 (f := f) (F := g) (D := (Set.univ : Set ℝ)) (E := (Set.Icc a b : Set ℝ)) (U := (Set.Ioo a b : Set ℝ)) s2 s1 s8 s7 s9 s11 s10)
   -- 14. obtain c: thm:mean-value f := g, from H6, 4, 6, 12
+  have r105_1 : 0 < b - a := by linarith only [hH6]
   obtain ⟨c, s14a, s14b⟩ := (Parley.Proofs.Wiedijk.MeanValue.MeanValue.mean_value (a := a) (b := b) hH6 (f := g) (Set.mapsTo_univ _ _) s4 s12)
   -- 15. def:interval x := a
-  have r108_1 : a ≤ a := by linarith
-  have r108_2 : a ≤ b := by linarith only [hH6]
-  have s15 : a ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := a) (a := a) (b := b))).mpr ⟨⟨by trivial, r108_1⟩, r108_2⟩
+  have r109_1 : a ≤ a := by linarith
+  have r109_2 : a ≤ b := by linarith only [hH6]
+  have s15 : a ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := a) (a := a) (b := b))).mpr ⟨⟨by trivial, r109_1⟩, r109_2⟩
   -- 16. def:interval x := b
-  have r113_1 : a ≤ b := by linarith only [hH6]
-  have r113_2 : b ≤ b := by linarith
-  have s16 : b ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := b) (a := a) (b := b))).mpr ⟨⟨by trivial, r113_1⟩, r113_2⟩
+  have r114_1 : a ≤ b := by linarith only [hH6]
+  have r114_2 : b ≤ b := by linarith
+  have s16 : b ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := b) (a := a) (b := b))).mpr ⟨⟨by trivial, r114_1⟩, r114_2⟩
   -- 17. D1, from 15
   have s17 : g a = f a := by simp (disch := omega) only [hD1]
   -- 18. D1, from 16
   have s18 : g b = f b := by simp (disch := omega) only [hD1]
   -- 19. calculation
+  have r125_1 : 0 < b - a := by linarith only [hH6]
   have s19 : (deriv f) c = (f b - f a) / (b - a) := by
     calc (deriv f) c = (deriv g) c := by exact (s13 c s14a).symm
       _ = (g b - g a) / (b - a) := s14b
@@ -107,8 +109,8 @@ theorem mean_value_bound (f : ℝ → ℝ) (hH2 : ContinuousOn f (Set.univ : Set
   have s20 : b - a > 0 := by linarith only [hH6]
   -- 21. mun:derivative-real-on D := ℝ, U := ℝ, x := c, from H3, 2
   -- 22. algebra, from 19
-  have r140_3 : b - a ≠ 0 := ne_of_gt (by linarith only [s20])
-  have s22 : f b - f a = (deriv f) c * (b - a) := by have hz1 : b - a ≠ 0 := r140_3; linear_combination (norm := (field)) (a - b) * s19
+  have r142_3 : b - a ≠ 0 := ne_of_gt (by linarith only [s20])
+  have s22 : f b - f a = (deriv f) c * (b - a) := by have hz1 : b - a ≠ 0 := r142_3; linear_combination (norm := (field)) (a - b) * s19
   -- 23. mun:in-subset, from 7, 14
   have s23 : c ∈ (Set.Icc a b : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo a b : Set ℝ)) (Y := (Set.Icc a b : Set ℝ)) (u := c) s7 s14a)
   -- 24. instantiate t := c in H8, from 23

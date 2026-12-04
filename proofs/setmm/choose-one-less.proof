@@ -3,6 +3,7 @@ import definition         stdlib/counting/factorial
 import mundane theorem    stdlib/counting/binomial-zero-index
 import definition         stdlib/numbers/nat0
 import definition         stdlib/sums/range-between
+import mundane theorem    stdlib/sums/range-difference
 
 theorem choose-one-less
   note        Choosing N from N + 1 leaves one out, so there are N + 1 ways.
@@ -43,6 +44,7 @@ theorem choose-one-less
                         = (N + 1)!/(1·N!)                  substitute line 2.4
                         = N!·(N + 1)/(1·N!)                substitute line 2.5
                         = N + 1                            algebra
+          requires (N + 1) − N ∈ ℕ₀: mun:range-difference a := 0, n := N + 1, k := N, from 2.2
 
     case
     assume N = 0                                                      (C2)

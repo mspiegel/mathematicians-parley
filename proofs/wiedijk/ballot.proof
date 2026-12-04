@@ -22,6 +22,7 @@ import mundane theorem    stdlib/numbers/integer-step
 import mundane theorem    stdlib/numbers/le-cases
 import mundane theorem    stdlib/numbers/nat-minus-one
 import mundane theorem    stdlib/numbers/nat0-nonzero
+import mundane theorem    stdlib/numbers/nat0-successor
 import mundane theorem    stdlib/numbers/pos-int-nat
 import axiom              stdlib/reasoning/excluded-middle
 import mundane theorem    stdlib/sets/difference-absent
@@ -855,12 +856,14 @@ let V = {c ∈ G(m, n) : m + n ∉ c}                                     (D4)
 
 22. C((m + (n − 1)) + 1, (m − 1) + 1) = C(m + (n − 1), m − 1)·(((m + (n − 1)) + 1)/((m − 1) + 1))
     thm:absorption n := m + (n − 1), k := m − 1, from 2, 21
+    requires (m − 1) + 1 ∈ ℕ: mun:nat0-successor k := m − 1, from 1
 
 23. (m + (n − 1)) + 1 = m + n
     algebra
 
 24. C(m + n, (m − 1) + 1) = C(m + (n − 1), m − 1)·((m + n)/((m − 1) + 1))
     substitute (m + (n − 1)) + 1 = m + n (line 23) into line 22
+    requires (m − 1) + 1 ∈ ℕ: mun:nat0-successor k := m − 1, from 1
 
 25. C(m + n, m) = C(m + (n − 1), m − 1)·((m + n)/m)
     substitute

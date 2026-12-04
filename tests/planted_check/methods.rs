@@ -25,8 +25,8 @@ pub(super) fn cases() -> Vec<Case> {
             "give a requires line's membership a method that does not decide it",
             vec![edit(
                 "proofs/setmm/square-root-positive.proof",
-                Some("inequalities, from S\n          requires √a ∈ ℝ: from 1".to_string()),
-                "inequalities, from S\n          requires √a ∈ ℝ: algebra".to_string(),
+                Some("inequalities, from S\n          requires 0 < a: from H2\n          requires √a ∈ ℝ: from H2, 1".to_string()),
+                "inequalities, from S\n          requires 0 < a: from H2\n          requires √a ∈ ℝ: algebra".to_string(),
             )],
             "the requires line √a ∈ ℝ of step 2.1 names algebra, which does not decide what it says",
         ),
@@ -350,8 +350,8 @@ pub(super) fn cases() -> Vec<Case> {
             "a chain link whose closed piece is false",
             vec![edit(
                 "proofs/wiedijk/triangular-reciprocals.proof",
-                Some("    5.1.  Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1)\n          calculation\n            Σ(k = 1 to n) 1/T(k) = Σ(k = 1 to n) (2/k − 2/(k + 1))    mun:sum-termwise a := 1, b := n, from 1, 2, 4\n                                 = 2 − 2/(n + 1)                      thm:sum-telescopes a := 1, b := n, from 3\n".to_string()),
-                "    5.1.  Σ(k = 1 to n) 1/T(k) = 3 − 2/(n + 1)\n          calculation\n            Σ(k = 1 to n) 1/T(k) = Σ(k = 1 to n) (2/k − 2/(k + 1))    mun:sum-termwise a := 1, b := n, from 1, 2, 4\n                                 = 2/1 − 2/(n + 1)                    thm:sum-telescopes a := 1, b := n, from 3\n                                 = 3 − 2/(n + 1)                      arithmetic\n".to_string(),
+                Some("    6.1.  Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1)\n          calculation\n            Σ(k = 1 to n) 1/T(k) = Σ(k = 1 to n) (2/k − 2/(k + 1))    mun:sum-termwise a := 1, b := n, from 2, 3, 5\n                                 = 2 − 2/(n + 1)                      thm:sum-telescopes a := 1, b := n, from 4\n".to_string()),
+                "    6.1.  Σ(k = 1 to n) 1/T(k) = 3 − 2/(n + 1)\n          calculation\n            Σ(k = 1 to n) 1/T(k) = Σ(k = 1 to n) (2/k − 2/(k + 1))    mun:sum-termwise a := 1, b := n, from 2, 3, 5\n                                 = 2/1 − 2/(n + 1)                    thm:sum-telescopes a := 1, b := n, from 4\n                                 = 3 − 2/(n + 1)                      arithmetic\n".to_string(),
             )],
             "names arithmetic for 2/1 − 2/(n + 1) = 3 − 2/(n + 1), which is false",
         ),
@@ -599,7 +599,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "take an equation with a letter in it from arithmetic",
             vec![
-                edit("proofs/wiedijk/binomial.proof", Some("substitute C(m, m + 1)·x^((m + 1) − (m + 1))·y^(m + 1) = 0 (line 12)".to_string()), "substitute C(m, m + 1)·x^((m + 1) − (m + 1))·y^(m + 1) = 0 (arithmetic)".to_string()),
+                edit("proofs/wiedijk/binomial.proof", Some("substitute C(m, m + 1)·x^((m + 1) − (m + 1))·y^(m + 1) = 0 (line 13)".to_string()), "substitute C(m, m + 1)·x^((m + 1) − (m + 1))·y^(m + 1) = 0 (arithmetic)".to_string()),
             ],
             "from arithmetic, and it has a letter in it",
         ),
@@ -614,7 +614,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "membership named for a claim that is no membership",
             vec![
-                edit("proofs/wiedijk/triangular-reciprocals.proof", Some("    def:series-sum L := 2, from 7\n".to_string()), "    membership, from 7\n".to_string()),
+                edit("proofs/wiedijk/triangular-reciprocals.proof", Some("    def:series-sum L := 2, from 8\n".to_string()), "    membership, from 8\n".to_string()),
             ],
             "names membership for",
         ),
@@ -642,9 +642,9 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "algebra giving a claim of numerals alone",
             vec![
-                edit("proofs/wiedijk/binomial.proof", Some("11. (m + 1) − (m + 1) = 0\n    algebra".to_string()), "11. 2 + 2 = 4\n    algebra".to_string()),
+                edit("proofs/wiedijk/binomial.proof", Some("12. (m + 1) − (m + 1) = 0\n    algebra".to_string()), "12. 2 + 2 = 4\n    algebra".to_string()),
             ],
-            "step 11 gives algebra for 2 + 2 = 4, which arithmetic can work out",
+            "step 12 gives algebra for 2 + 2 = 4, which arithmetic can work out",
         ),
         case(
             "a chain line naming real arithmetic for a change with a letter in it",

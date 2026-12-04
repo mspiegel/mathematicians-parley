@@ -38,45 +38,47 @@ theorem harmonic-block
     6.1.  1/k ∈ ℝ
           membership
 
-7.  Σ(k = 1 to 2^(j + 1)) 1/k = Σ(k = 1 to 2^j) 1/k + Σ(k = 2^j + 1 to 2^(j + 1)) 1/k
-    mun:sum-split a := 1, b := 2^j, c := 2^(j + 1), from 5, 6
-    requires 1 ≤ 2^j + 1: inequalities, from 2
-
-8.  0 < 2^j + 1
+7.  0 < 2^j + 1
     inequalities, from 2
 
-9.  For all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/2^(j + 1) ≤ 1/k.
+8.  For all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/2^(j + 1) ≤ 1/k.
     proof
+    requires k > 0: from 8.2
     let k ∈ {2^j + 1, …, 2^(j + 1)}                                   (K2)
 
-    9.1.  2^j + 1 ≤ k. k ≤ 2^(j + 1).
+    8.1.  2^j + 1 ≤ k. k ≤ 2^(j + 1).
           mun:range-bounds a := 2^j + 1, b := 2^(j + 1), from K2
 
-    9.2.  k > 0
-          transitivity, from 8, 9.1
+    8.2.  k > 0
+          transitivity, from 7, 8.1
 
-    9.3.  1/2^(j + 1) ≤ 1/k
-          mun:reciprocal-order x := k, y := 2^(j + 1), from 9.1
-          requires k > 0: from 9.2
+    8.3.  1/2^(j + 1) ≤ 1/k
+          mun:reciprocal-order x := k, y := 2^(j + 1), from 8.1
+          requires k > 0: from 8.2
           requires 2^(j + 1) > 0: inequalities, from 3
 
-10. For all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ.
+9.  For all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ.
     proof
+    requires k > 0: from 9.2
     let k ∈ {2^j + 1, …, 2^(j + 1)}                                   (K3)
 
-    10.1. 2^j + 1 ≤ k. k ≤ 2^(j + 1).
+    9.1.  2^j + 1 ≤ k. k ≤ 2^(j + 1).
           mun:range-bounds a := 2^j + 1, b := 2^(j + 1), from K3
 
-    10.2. k > 0
-          transitivity, from 8, 10.1
+    9.2.  k > 0
+          transitivity, from 7, 9.1
 
-    10.3. 1/k ∈ ℝ
+    9.3.  1/k ∈ ℝ
           membership
-          requires k ≠ 0: weakening, from 10.2
+          requires k ≠ 0: weakening, from 9.2
+
+10. Σ(k = 1 to 2^(j + 1)) 1/k = Σ(k = 1 to 2^j) 1/k + Σ(k = 2^j + 1 to 2^(j + 1)) 1/k
+    mun:sum-split a := 1, b := 2^j, c := 2^(j + 1), from 5, 6, 9
+    requires 1 ≤ 2^j + 1: inequalities, from 2
 
 11. Σ(k = 2^j + 1 to 2^(j + 1)) 1/2^(j + 1) ≤ Σ(k = 2^j + 1 to 2^(j + 1)) 1/k
-    mun:sum-le a := 2^j + 1, b := 2^(j + 1), from 9
-    requires for all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ: from 10
+    mun:sum-le a := 2^j + 1, b := 2^(j + 1), from 8
+    requires for all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ: from 9
 
 12. 2^j + 1 ≤ 2^j·2
     inequalities, from 2
@@ -95,17 +97,17 @@ theorem harmonic-block
 
 16. 1/2 ≤ Σ(k = 2^j + 1 to 2^(j + 1)) 1/k
     transitivity, from 15, 14, 11
-    requires for all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ: from 10
+    requires for all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ: from 9
 
 17. Σ(k = 1 to 2^j) 1/k + 1/2 ≤ Σ(k = 1 to 2^j) 1/k + Σ(k = 2^j + 1 to 2^(j + 1)) 1/k
     inequalities
       1/2 ≤ Σ(k = 2^j + 1 to 2^(j + 1)) 1/k                                          16
       Σ(k = 1 to 2^j) 1/k + 1/2 ≤ Σ(k = 1 to 2^j) 1/k + Σ(k = 2^j + 1 to 2^(j + 1)) 1/k   adding Σ(k = 1 to 2^j) 1/k
-    requires for all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ: from 10
+    requires for all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ: from 9
 
 18. Σ(k = 1 to 2^(j + 1)) 1/k ≥ Σ(k = 1 to 2^j) 1/k + 1/2
-    transitivity, from 17, 7
-    requires for all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ: from 10
+    transitivity, from 17, 10
+    requires for all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ: from 9
 
 
 theorem harmonic-unbounded

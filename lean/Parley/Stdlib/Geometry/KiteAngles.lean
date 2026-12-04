@@ -93,11 +93,11 @@ theorem kite_angles (D : ℂ) (E : ℂ) (F : ℂ) (G : ℂ) (hH5 : LeanBridges.G
     -- 10.9. mun:crossing-triangle E := F, F := E, from H5, 1, 10.5, 10.8
     have s10_9 : LeanBridges.Geometry.Triangle D G F := by exact (Parley.Stdlib.Geometry.CrossingTriangle.crossing_triangle (D := D) (E := F) (F := E) (G := G) (X := X) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_swap_23 D E F] at h; exact h) : LeanBridges.Geometry.Triangle D F E) s10_8 s1c (Ne.symm s10_5b))
     -- 10.10. thm:isosceles-base-point, from H7, 1, 10.6
-    have r2881_1 : LeanBridges.Geometry.Triangle E D X := by exact (by (have h := (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := D) (Q := E) (R := F) (S := X) hH5 hC2); rw [LeanBridges.Geometry.triangle_swap_12 D E X] at h; exact h) : LeanBridges.Geometry.Triangle E D X)
-    have s10_10 : EuclideanGeometry.angle E D X = EuclideanGeometry.angle E G X := by exact (Parley.Stdlib.Geometry.IsoscelesBasePoint.isosceles_base_point (D := D) (G := G) (E := E) (X := X) s10_6 hH7 s1c r2881_1)
+    have r2890_1 : LeanBridges.Geometry.Triangle E D X := by exact (by (have h := (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := D) (Q := E) (R := F) (S := X) hH5 hC2); rw [LeanBridges.Geometry.triangle_swap_12 D E X] at h; exact h) : LeanBridges.Geometry.Triangle E D X)
+    have s10_10 : EuclideanGeometry.angle E D X = EuclideanGeometry.angle E G X := by exact (Parley.Stdlib.Geometry.IsoscelesBasePoint.isosceles_base_point (D := D) (G := G) (E := E) (X := X) s10_6 hH7 s1c r2890_1)
     -- 10.11. thm:isosceles-base-point E := F, from H8, 1, 10.9
-    have r2885_1 : LeanBridges.Geometry.Triangle F D X := by exact (by (have h := (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := D) (Q := F) (R := E) (S := X) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_swap_23 D E F] at h; exact h) : LeanBridges.Geometry.Triangle D F E) (by (have h := hC2; rw [sbtw_comm (x := E) (y := X) (z := F)] at h; exact h) : Sbtw ℝ F X E)); rw [LeanBridges.Geometry.triangle_swap_12 D F X] at h; exact h) : LeanBridges.Geometry.Triangle F D X)
-    have s10_11 : EuclideanGeometry.angle F D X = EuclideanGeometry.angle F G X := by exact (Parley.Stdlib.Geometry.IsoscelesBasePoint.isosceles_base_point (D := D) (G := G) (E := F) (X := X) s10_9 hH8 s1c r2885_1)
+    have r2894_1 : LeanBridges.Geometry.Triangle F D X := by exact (by (have h := (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := D) (Q := F) (R := E) (S := X) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_swap_23 D E F] at h; exact h) : LeanBridges.Geometry.Triangle D F E) (by (have h := hC2; rw [sbtw_comm (x := E) (y := X) (z := F)] at h; exact h) : Sbtw ℝ F X E)); rw [LeanBridges.Geometry.triangle_swap_12 D F X] at h; exact h) : LeanBridges.Geometry.Triangle F D X)
+    have s10_11 : EuclideanGeometry.angle F D X = EuclideanGeometry.angle F G X := by exact (Parley.Stdlib.Geometry.IsoscelesBasePoint.isosceles_base_point (D := D) (G := G) (E := F) (X := X) s10_9 hH8 s1c r2894_1)
     -- 10.12. mun:angle-addition A := E, B := F, C := D, M := X, from C2, H5, 4
     have s10_12 : EuclideanGeometry.angle E D X + EuclideanGeometry.angle X D F = EuclideanGeometry.angle E D F := by exact (Parley.Items.Stdlib.Geometry.mun_angle_addition (A := E) (B := F) (C := D) (M := X) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_rot_231 D E F] at h; exact h) : LeanBridges.Geometry.Triangle E F D) hC2 s4a)
     -- 10.13. mun:angle-addition A := E, B := F, C := G, M := X, from C2, 4, 5
@@ -131,17 +131,16 @@ theorem kite_angles (D : ℂ) (E : ℂ) (F : ℂ) (G : ℂ) (hH5 : LeanBridges.G
     have s10_25 : X ∈ LeanBridges.Geometry.line F E := ((Parley.Items.Stdlib.Geometry.def_on_line (A := F) (B := E) (P := X) (Ne.symm hH5.2.1))).mpr (by (have h := s10_24; rw [LeanBridges.Geometry.collinear_rot_231 X F E] at h; exact h) : Collinear ℝ {F, E, X})
     -- 10.26. mun:crossing-triangle E := F, F := E, from H5, 1, 10.22, 10.25
     have s10_26 : LeanBridges.Geometry.Triangle D G F := by exact (Parley.Stdlib.Geometry.CrossingTriangle.crossing_triangle (D := D) (E := F) (F := E) (G := G) (X := X) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_swap_23 D E F] at h; exact h) : LeanBridges.Geometry.Triangle D F E) s10_25 s1c s10_22b)
-    -- 10.27. thm:isosceles-base-point, from H7, 1, 10.23
-    have r2940_1 : ¬ D ∈ LeanBridges.Geometry.line E X := by exact (Parley.Stdlib.Geometry.OffLineAlong.off_line_along (A := E) (B := F) (X := X) (P := D) hH5.2.1 s1b (Ne.symm s10_21) s6)
-    have r2940_2 : LeanBridges.Geometry.Triangle E D X := by exact (by (have h := (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := D) (Q := E) (R := X) s10_21 r2940_1); rw [LeanBridges.Geometry.triangle_swap_12 D E X] at h; exact h) : LeanBridges.Geometry.Triangle E D X)
-    have s10_27 : EuclideanGeometry.angle E D X = EuclideanGeometry.angle E G X := by exact (Parley.Stdlib.Geometry.IsoscelesBasePoint.isosceles_base_point (D := D) (G := G) (E := E) (X := X) s10_23 hH7 s1c r2940_2)
-    -- 10.28. thm:isosceles-base-point E := F, from H8, 1, 10.26
-    have r2945_1 : LeanBridges.Geometry.Triangle F D X := by exact (by (have h := (Parley.Items.Stdlib.Geometry.mun_triangle_extension (P := D) (Q := F) (R := E) (S := X) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_swap_23 D E F] at h; exact h) : LeanBridges.Geometry.Triangle D F E) hC4); rw [LeanBridges.Geometry.triangle_swap_12 D F X] at h; exact h) : LeanBridges.Geometry.Triangle F D X)
-    have s10_28 : EuclideanGeometry.angle F D X = EuclideanGeometry.angle F G X := by exact (Parley.Stdlib.Geometry.IsoscelesBasePoint.isosceles_base_point (D := D) (G := G) (E := F) (X := X) s10_26 hH8 s1c r2945_1)
-    -- 10.29. mun:off-line-along A := E, B := F, P := D, from H5, 1, 6, 10.21
-    have s10_29 : ¬ D ∈ LeanBridges.Geometry.line E X := by exact (Parley.Stdlib.Geometry.OffLineAlong.off_line_along (A := E) (B := F) (X := X) (P := D) hH5.2.1 s1b (Ne.symm s10_21) s6)
-    -- 10.30. mun:triangle-off-line P := D, Q := E, R := X, from 10.21, 10.29
-    have s10_30 : LeanBridges.Geometry.Triangle D E X := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := D) (Q := E) (R := X) s10_21 s10_29)
+    -- 10.27. mun:off-line-along A := E, B := F, P := D, from H5, 1, 6, 10.21
+    have s10_27 : ¬ D ∈ LeanBridges.Geometry.line E X := by exact (Parley.Stdlib.Geometry.OffLineAlong.off_line_along (A := E) (B := F) (X := X) (P := D) hH5.2.1 s1b (Ne.symm s10_21) s6)
+    -- 10.28. thm:isosceles-base-point, from H7, 1, 10.23
+    have r2952_1 : LeanBridges.Geometry.Triangle E D X := by exact (by (have h := (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := D) (Q := E) (R := X) s10_21 s10_27); rw [LeanBridges.Geometry.triangle_swap_12 D E X] at h; exact h) : LeanBridges.Geometry.Triangle E D X)
+    have s10_28 : EuclideanGeometry.angle E D X = EuclideanGeometry.angle E G X := by exact (Parley.Stdlib.Geometry.IsoscelesBasePoint.isosceles_base_point (D := D) (G := G) (E := E) (X := X) s10_23 hH7 s1c r2952_1)
+    -- 10.29. thm:isosceles-base-point E := F, from H8, 1, 10.26
+    have r2956_1 : LeanBridges.Geometry.Triangle F D X := by exact (by (have h := (Parley.Items.Stdlib.Geometry.mun_triangle_extension (P := D) (Q := F) (R := E) (S := X) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_swap_23 D E F] at h; exact h) : LeanBridges.Geometry.Triangle D F E) hC4); rw [LeanBridges.Geometry.triangle_swap_12 D F X] at h; exact h) : LeanBridges.Geometry.Triangle F D X)
+    have s10_29 : EuclideanGeometry.angle F D X = EuclideanGeometry.angle F G X := by exact (Parley.Stdlib.Geometry.IsoscelesBasePoint.isosceles_base_point (D := D) (G := G) (E := F) (X := X) s10_26 hH8 s1c r2956_1)
+    -- 10.30. mun:triangle-off-line P := D, Q := E, R := X, from 10.21, 10.27
+    have s10_30 : LeanBridges.Geometry.Triangle D E X := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := D) (Q := E) (R := X) s10_21 s10_27)
     -- 10.31. mun:off-line-along A := E, B := F, P := G, from H5, 1, 2, 10.21
     have s10_31 : ¬ G ∈ LeanBridges.Geometry.line E X := by exact (Parley.Stdlib.Geometry.OffLineAlong.off_line_along (A := E) (B := F) (X := X) (P := G) hH5.2.1 s1b (Ne.symm s10_21) s2)
     -- 10.32. mun:triangle-off-line P := G, Q := E, R := X, from 10.21, 10.31
@@ -150,8 +149,8 @@ theorem kite_angles (D : ℂ) (E : ℂ) (F : ℂ) (G : ℂ) (hH5 : LeanBridges.G
     have s10_33 : EuclideanGeometry.angle E D F + EuclideanGeometry.angle F D X = EuclideanGeometry.angle E D X := by exact (Parley.Items.Stdlib.Geometry.mun_angle_addition (A := E) (B := X) (C := D) (M := F) (by (have h := s10_30; rw [LeanBridges.Geometry.triangle_rot_231 D E X] at h; exact h) : LeanBridges.Geometry.Triangle E X D) hC4 hH5.2.2.1)
     -- 10.34. mun:angle-addition A := E, B := X, C := G, M := F, from C4, 3, 10.32
     have s10_34 : EuclideanGeometry.angle E G F + EuclideanGeometry.angle F G X = EuclideanGeometry.angle E G X := by exact (Parley.Items.Stdlib.Geometry.mun_angle_addition (A := E) (B := X) (C := G) (M := F) (by (have h := s10_32; rw [LeanBridges.Geometry.triangle_rot_231 G E X] at h; exact h) : LeanBridges.Geometry.Triangle E X G) hC4 s3b)
-    -- 10.35. algebra, from 10.27, 10.28, 10.33, 10.34
-    linear_combination s10_27 + (-1) * s10_28 + s10_33 + (-1) * s10_34
+    -- 10.35. algebra, from 10.28, 10.29, 10.33, 10.34
+    linear_combination s10_28 + (-1) * s10_29 + s10_33 + (-1) * s10_34
   · skip
     -- 10.36. mun:between-apart R := E, S := X, T := F, from C5
     have s10_36a : X ≠ E := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := E) (S := X) (T := F) hC5)
@@ -167,16 +166,15 @@ theorem kite_angles (D : ℂ) (E : ℂ) (F : ℂ) (G : ℂ) (hH5 : LeanBridges.G
     -- 10.41. mun:crossing-triangle E := F, F := E, from H5, 1, 10.37, 10.40
     have s10_41 : LeanBridges.Geometry.Triangle D G F := by exact (Parley.Stdlib.Geometry.CrossingTriangle.crossing_triangle (D := D) (E := F) (F := E) (G := G) (X := X) (by (have h := hH5; rw [LeanBridges.Geometry.triangle_swap_23 D E F] at h; exact h) : LeanBridges.Geometry.Triangle D F E) s10_40 s1c s10_37)
     -- 10.42. thm:isosceles-base-point, from H7, 1, 10.38
-    have r2991_1 : LeanBridges.Geometry.Triangle E D X := by exact (by (have h := (Parley.Items.Stdlib.Geometry.mun_triangle_extension (P := D) (Q := E) (R := F) (S := X) hH5 (by (have h := hC5; rw [sbtw_comm (x := X) (y := E) (z := F)] at h; exact h) : Sbtw ℝ F E X)); rw [LeanBridges.Geometry.triangle_swap_12 D E X] at h; exact h) : LeanBridges.Geometry.Triangle E D X)
-    have s10_42 : EuclideanGeometry.angle E D X = EuclideanGeometry.angle E G X := by exact (Parley.Stdlib.Geometry.IsoscelesBasePoint.isosceles_base_point (D := D) (G := G) (E := E) (X := X) s10_38 hH7 s1c r2991_1)
-    -- 10.43. thm:isosceles-base-point E := F, from H8, 1, 10.41
-    have r2995_1 : ¬ D ∈ LeanBridges.Geometry.line F X := by exact (Parley.Stdlib.Geometry.OffLineAlong.off_line_along (A := F) (B := E) (X := X) (P := D) (Ne.symm hH5.2.1) s10_40 s10_37 s7)
-    have r2995_2 : LeanBridges.Geometry.Triangle F D X := by exact (by (have h := (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := D) (Q := F) (R := X) (Ne.symm s10_37) r2995_1); rw [LeanBridges.Geometry.triangle_swap_12 D F X] at h; exact h) : LeanBridges.Geometry.Triangle F D X)
-    have s10_43 : EuclideanGeometry.angle F D X = EuclideanGeometry.angle F G X := by exact (Parley.Stdlib.Geometry.IsoscelesBasePoint.isosceles_base_point (D := D) (G := G) (E := F) (X := X) s10_41 hH8 s1c r2995_2)
-    -- 10.44. mun:off-line-along A := F, B := E, P := D, from H5, 7, 10.37, 10.40
-    have s10_44 : ¬ D ∈ LeanBridges.Geometry.line F X := by exact (Parley.Stdlib.Geometry.OffLineAlong.off_line_along (A := F) (B := E) (X := X) (P := D) (Ne.symm hH5.2.1) s10_40 s10_37 s7)
-    -- 10.45. mun:triangle-off-line P := D, Q := F, R := X, from 10.37, 10.44
-    have s10_45 : LeanBridges.Geometry.Triangle D F X := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := D) (Q := F) (R := X) (Ne.symm s10_37) s10_44)
+    have r2999_1 : LeanBridges.Geometry.Triangle E D X := by exact (by (have h := (Parley.Items.Stdlib.Geometry.mun_triangle_extension (P := D) (Q := E) (R := F) (S := X) hH5 (by (have h := hC5; rw [sbtw_comm (x := X) (y := E) (z := F)] at h; exact h) : Sbtw ℝ F E X)); rw [LeanBridges.Geometry.triangle_swap_12 D E X] at h; exact h) : LeanBridges.Geometry.Triangle E D X)
+    have s10_42 : EuclideanGeometry.angle E D X = EuclideanGeometry.angle E G X := by exact (Parley.Stdlib.Geometry.IsoscelesBasePoint.isosceles_base_point (D := D) (G := G) (E := E) (X := X) s10_38 hH7 s1c r2999_1)
+    -- 10.43. mun:off-line-along A := F, B := E, P := D, from H5, 7, 10.37, 10.40
+    have s10_43 : ¬ D ∈ LeanBridges.Geometry.line F X := by exact (Parley.Stdlib.Geometry.OffLineAlong.off_line_along (A := F) (B := E) (X := X) (P := D) (Ne.symm hH5.2.1) s10_40 s10_37 s7)
+    -- 10.44. thm:isosceles-base-point E := F, from H8, 1, 10.41
+    have r3006_1 : LeanBridges.Geometry.Triangle F D X := by exact (by (have h := (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := D) (Q := F) (R := X) (Ne.symm s10_37) s10_43); rw [LeanBridges.Geometry.triangle_swap_12 D F X] at h; exact h) : LeanBridges.Geometry.Triangle F D X)
+    have s10_44 : EuclideanGeometry.angle F D X = EuclideanGeometry.angle F G X := by exact (Parley.Stdlib.Geometry.IsoscelesBasePoint.isosceles_base_point (D := D) (G := G) (E := F) (X := X) s10_41 hH8 s1c r3006_1)
+    -- 10.45. mun:triangle-off-line P := D, Q := F, R := X, from 10.37, 10.43
+    have s10_45 : LeanBridges.Geometry.Triangle D F X := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_off_line (P := D) (Q := F) (R := X) (Ne.symm s10_37) s10_43)
     -- 10.46. mun:off-line-along A := F, B := E, P := G, from H5, 8, 10.37, 10.40
     have s10_46 : ¬ G ∈ LeanBridges.Geometry.line F X := by exact (Parley.Stdlib.Geometry.OffLineAlong.off_line_along (A := F) (B := E) (X := X) (P := G) (Ne.symm hH5.2.1) s10_40 s10_37 s8)
     -- 10.47. mun:triangle-off-line P := G, Q := F, R := X, from 10.37, 10.46
@@ -193,7 +191,7 @@ theorem kite_angles (D : ℂ) (E : ℂ) (F : ℂ) (G : ℂ) (hH5 : LeanBridges.G
     have s10_52 : EuclideanGeometry.angle X D F = EuclideanGeometry.angle F D X := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := X) (Q := D) (R := F) (Ne.symm s4a) (Ne.symm hH5.2.2.1) s10_37)
     -- 10.53. mun:angle-turned P := X, Q := G, R := F, from 3, 4, 10.37
     have s10_53 : EuclideanGeometry.angle X G F = EuclideanGeometry.angle F G X := by exact (Parley.Items.Stdlib.Geometry.mun_angle_turned (P := X) (Q := G) (R := F) (Ne.symm s4b) (Ne.symm s3b) s10_37)
-    -- 10.54. algebra, from 10.42, 10.43, 10.48, 10.49, 10.50, 10.51, 10.52, 10.53
-    linear_combination (-1) * s10_42 + s10_43 + s10_48 + (-1) * s10_49 + (-1) * s10_50 + s10_51 + s10_52 + (-1) * s10_53
+    -- 10.54. algebra, from 10.42, 10.44, 10.48, 10.49, 10.50, 10.51, 10.52, 10.53
+    linear_combination (-1) * s10_42 + s10_44 + s10_48 + (-1) * s10_49 + (-1) * s10_50 + s10_51 + s10_52 + (-1) * s10_53
 
 end Parley.Stdlib.Geometry.KiteAngles

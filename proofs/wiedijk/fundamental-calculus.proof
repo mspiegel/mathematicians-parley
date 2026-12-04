@@ -35,11 +35,13 @@ theorem zero-derivative-ends
 
 3.  c ∈ (a, b). H′(c) = (H(b) − H(a))/(b − a).
     obtain c: thm:mean-value f := H, from H3, H5, H6
+    requires 0 < b − a: adding −a, from H3
 
 4.  (H(b) − H(a))/(b − a) = 0
     calculation
       (H(b) − H(a))/(b − a) = H′(c)                            3
                             = 0                                instantiate x := c in H7, from 3
+    requires 0 < b − a: adding −a, from H3
 
 5.  b − a > 0
     inequalities

@@ -743,6 +743,14 @@ mundane theorem power-positive
   metamath-proof expgt0
   lean-proof  zpow_pos h3 m
 
+mundane theorem power-nonzero
+  let a ∈ ℂ                                                           (H1)
+  assume a ≠ 0                                                        (H2)
+  let m ∈ ℤ                                                           (H3)
+  then        a^m ≠ 0
+  metamath-proof expne0i
+  lean-proof  zpow_ne_zero m h2
+
 mundane theorem power-exponent-le
   let a ∈ ℝ                                                           (H1)
   let m ∈ ℕ₀                                                          (H2)

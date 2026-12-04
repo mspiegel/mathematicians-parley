@@ -29,6 +29,8 @@ theorem exp_is_increasing (a : ℝ) (b : ℝ) (hH3 : a < b) :
   -- 2. mun:exp-positive x := b
   have s2 : Real.exp b > 0 := by exact (Parley.Items.Stdlib.Logarithms.mun_exp_positive (x := b))
   -- 3. calculation
+  have r21_1 : Real.exp a > 0 := by exact s1
+  have r21_2 : Real.exp b > 0 := by exact s2
   have s3 : Real.log (Real.exp a) < Real.log (Real.exp b) := by
     calc Real.log (Real.exp a) = a := by exact (Parley.Items.Stdlib.Logarithms.mun_ln_exp (x := a))
       _ < b := hH3

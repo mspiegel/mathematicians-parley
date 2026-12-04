@@ -78,7 +78,8 @@ theorem cauchy_quotient (E : Set ℝ) (hH1 : E ⊆ (Set.univ : Set ℝ)) (U : Se
   have r92_5 : G q - G p ≠ 0 := by intro h; exact s3 (by linear_combination (-1) * h)
   have r92_8 : (deriv G) ξ ≠ 0 := by exact s6
   have s11 : (F q - F p) / (G q - G p) = (deriv F) ξ / (deriv G) ξ := by have hz1 : G q - G p ≠ 0 := r92_5; have hz2 : (deriv G) ξ ≠ 0 := r92_8; linear_combination (norm := (field)) ((1) / ((G q - G p) * ((deriv G) ξ))) * s4b
-  -- 12. exhibit, from 4, 11
+  -- 12. exhibit, from 3, 4, 11
+  have r103_1 : (deriv G) ξ ≠ 0 := by exact s6
   have s12 : ∃ ξ ∈ (Set.Ioo p q : Set ℝ), (F q - F p) / (G q - G p) = (deriv F) ξ / (deriv G) ξ := ⟨ξ, s4a, s11⟩
   -- 13. join 3, 12
   have s13a : G p ≠ G q := s3

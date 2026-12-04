@@ -219,9 +219,10 @@ theorem schroeder_bernstein {α β : Type*} [Nonempty α] [Nonempty β] (A : Set
       exact ⟨g b, s8_2_10a, s8_2_12⟩
   -- 9. def:one-to-one, from 6, 7
   have s9 : Set.MapsTo h A B ∧ Set.InjOn h A := ((Parley.Items.Stdlib.Functions.def_one_to_one (X := A) (Y := B) (f := h) s6)).mpr ⟨s6, s7⟩
-  -- 10. def:bijection
-  have r427_1 : Set.MapsTo h A B ∧ Set.SurjOn h A B := ((Parley.Items.Stdlib.Functions.def_onto (X := A) (Y := B) (f := h) s6)).mpr ⟨s6, s8⟩
-  have r427_2 : Set.MapsTo h A B ∧ Set.InjOn h A ∧ Set.SurjOn h A B := ((Parley.Items.Stdlib.Functions.def_one_to_one_onto (X := A) (Y := B) (f := h) s9.1)).mpr ⟨s9, r427_1⟩
-  exact (Parley.Items.Stdlib.Functions.def_bijection (X := A) (Y := B) (f := h) r427_2)
+  -- 10. def:onto, from 6, 8
+  have s10 : Set.MapsTo h A B ∧ Set.SurjOn h A B := ((Parley.Items.Stdlib.Functions.def_onto (X := A) (Y := B) (f := h) s6)).mpr ⟨s6, s8⟩
+  -- 11. def:bijection
+  have r430_1 : Set.MapsTo h A B ∧ Set.InjOn h A ∧ Set.SurjOn h A B := ((Parley.Items.Stdlib.Functions.def_one_to_one_onto (X := A) (Y := B) (f := h) s9.1)).mpr ⟨s9, s10⟩
+  exact (Parley.Items.Stdlib.Functions.def_bijection (X := A) (Y := B) (f := h) r430_1)
 
 end Parley.Proofs.Wiedijk.SchroederBernstein.SchroederBernstein

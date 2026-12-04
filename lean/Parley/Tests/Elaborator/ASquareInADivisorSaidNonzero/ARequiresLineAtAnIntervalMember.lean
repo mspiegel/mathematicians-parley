@@ -28,9 +28,18 @@ namespace Parley.Tests.Elaborator.ASquareInADivisorSaidNonzero.ARequiresLineAtAn
 
 theorem a_requires_line_at_an_interval_member :
     (∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), True) := by
-  -- 1. membership
-  have r25_1 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), x ^ 2 ≥ 0 := by intro x h_x; (exact (Parley.Items.Stdlib.Numbers.mun_square_nonneg (x := x)))
-  have r25_2 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), 1 + x ^ 2 > 0 := by intro x h_x; (linarith only [r25_1 x h_x])
-  intro x h_x; exact by trivial
+  -- 1. proof
+  have s1 : ∀ x : ℝ, 1 + x ^ 2 > 0 := by
+    intro x
+    -- 1.1. mun:square-nonneg
+    have s1_1 : x ^ 2 ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_square_nonneg (x := x))
+    -- 1.2. inequalities, from 1.1
+    linarith only [s1_1]
+  -- 2. proof
+  have r35_1 : ∀ x : ℝ, 1 + x ^ 2 > 0 := by exact s1
+  intro x hK2
+  -- 2.1. membership
+  have r40_1 : 1 + x ^ 2 > 0 := s1 x
+  exact trivial
 
 end Parley.Tests.Elaborator.ASquareInADivisorSaidNonzero.ARequiresLineAtAnIntervalMember

@@ -720,10 +720,7 @@ pub(super) fn flip_rewrites(
         },
         ty: None,
     };
-    let print = |node: &Node| match node.notation_name().as_ref() {
-        "distance" => writer.number_fixed(node, Num::Real).built(),
-        _ => writer.formula(node).built(),
-    };
+    let print = |node: &Node| flipped_term(writer, node);
     let points = |node: &Node| -> Option<Vec<Printed>> {
         node.children
             .iter()
@@ -822,6 +819,34 @@ pub(super) fn flip_rewrites(
     Some(out)
 }
 
+/// A flip's term as Lean writes it: a distance as the real it is, anything
+/// else as a formula.
+pub(super) fn flipped_term(
+    writer: &super::super::expr::Writer,
+    node: &Node,
+) -> Option<Printed> {
+    match node.notation_name().as_ref() {
+        "distance" => writer.number_fixed(node, Num::Real).built(),
+        _ => writer.formula(node).built(),
+    }
+}
+
+/// Whether `to` writes the term of a flip in its first tree's way, which a
+/// rewrite of each flip from that way (`Toward::FromFirst`) turns there as
+/// well: `dist C A` on the side of `… − dist C A = s − dist A C` that the
+/// flip does not stand on.
+pub(super) fn writes_first_way(
+    writer: &super::super::expr::Writer,
+    flips: &[Flip],
+    to: &Printed,
+) -> bool {
+    let text = to.text();
+    flips
+        .iter()
+        .filter_map(|f| flipped_term(writer, &f.term))
+        .any(|first| text.contains(&first.text()))
+}
+
 /// `proof`, a proof of a statement Lean writes, rewritten by `rewrites`
 /// (`flip_rewrites`), and given the statement `to` it then proves, so that
 /// inside an unnamed `have` `rw` has no open goal of its own to close.
@@ -829,6 +854,19 @@ pub(super) fn rewritten_to(
     proof: Printed,
     rewrites: Vec<Printed>,
     to: &Printed,
+) -> Printed {
+    rewritten_both_to(proof, rewrites, to, false)
+}
+
+/// `rewritten_to`, the goal `to` rewritten too where `goal_too`: a rewrite
+/// turns every place it finds the term, and where `to` writes it in the way
+/// the rewrite starts from, the two meet only once both are turned. A goal
+/// with no such place is left, since `rw` fails where it finds none.
+pub(super) fn rewritten_both_to(
+    proof: Printed,
+    rewrites: Vec<Printed>,
+    to: &Printed,
+    goal_too: bool,
 ) -> Printed {
     if rewrites.is_empty() {
         return proof;
@@ -839,7 +877,10 @@ pub(super) fn rewritten_to(
         vec![
             t::call(
                 "rw",
-                vec![super::super::doc::TacticArg::Rules(rules), t::at_h(false)],
+                vec![
+                    super::super::doc::TacticArg::Rules(rules),
+                    t::at_h(goal_too),
+                ],
             ),
             super::super::doc::Tactic::Exact(t::hyp("h")),
         ],

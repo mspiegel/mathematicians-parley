@@ -15,6 +15,8 @@ use parley::checker::{checked_where, CheckedCorpus};
 use parley::source::Disk;
 
 const WILSON: &str = "proofs/wiedijk/wilson/wilson";
+const POWERS: &str =
+    "proofs/hammack/nine-powers-and-three-powers/positive-power-is-real";
 const RATIONALS: &str = "proofs/wiedijk/rationals-countable/rationals-countable";
 const FIBONACCI: &str =
     "proofs/hammack/fibonacci-even-iff-three-divides/fibonacci-even-iff-three-divides";
@@ -62,8 +64,14 @@ fn a_congruence_asks_its_sides_whole_and_says_how() {
         places.contains(&("a^(p − 1)".to_string(), "ℤ".to_string(), true)),
         "{places:?}"
     );
-    // 5.7.10's requires line a^(p − 1) ∈ ℤ is by `membership`, from 5.7.4
-    // a^(p − 1) = a^(p − 2)·a: beside that equation.
+}
+
+#[test]
+fn a_membership_from_an_equation_is_shown_beside_it() {
+    let read = read(&[POWERS]);
+    let record = &read.theorems[POWERS];
+    // 2.9's a^m ∈ ℝ is by `membership`, from 2.5 a^m = 1/a^(−m) among
+    // others: beside that equation.
     let beside: Vec<(String, String)> = record
         .members_shown
         .values()
@@ -77,7 +85,7 @@ fn a_congruence_asks_its_sides_whole_and_says_how() {
     assert!(
         beside
             .iter()
-            .any(|(t, e)| t == "a^(p − 1)" && e.contains("a^(p − 2)")),
+            .any(|(t, e)| t == "a^m" && e.contains("a^(−m)")),
         "{beside:?}"
     );
 }

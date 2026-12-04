@@ -42,7 +42,11 @@ theorem log-of-a-product
 3.  ln(x·y)/ln(b) = ln(x)/ln(b) + ln(y)/ln(b)
     calculation
       ln(x·y)/ln(b) = (ln(x) + ln(y))/ln(b)        substitute line 1
-                    = ln(x)/ln(b) + ln(y)/ln(b)    algebra, from 2
+                    = ln(x)/ln(b) + ln(y)/ln(b)    algebra
+    requires b > 0: from H6
+    requires ln(b) ≠ 0: from H6, 2
+    requires x > 0: from H4
+    requires y > 0: from H5
     requires ln(x) ∈ ℝ: mun:ln-real, from H4
     requires ln(y) ∈ ℝ: mun:ln-real x := y, from H5
     requires ln(b) ∈ ℝ: mun:ln-real x := b, from H6
@@ -64,6 +68,7 @@ theorem log-of-a-reciprocal
 
 2.  ln(1/x) = 0 − ln(x)
     substitute ln(1) = 0 (real arithmetic) into line 1
+    requires x > 0: from H3
 
 3.  ln(b) ≠ 0
     mun:ln-nonzero x := b, from H4, H5
@@ -71,7 +76,10 @@ theorem log-of-a-reciprocal
 4.  ln(1/x)/ln(b) = −(ln(x)/ln(b))
     calculation
       ln(1/x)/ln(b) = (0 − ln(x))/ln(b)    substitute line 2
-                    = −(ln(x)/ln(b))       algebra, from 3
+                    = −(ln(x)/ln(b))       algebra
+    requires x > 0: from H3
+    requires b > 0: from H4
+    requires ln(b) ≠ 0: from H4, 3
     requires ln(x) ∈ ℝ: mun:ln-real, from H3
     requires ln(b) ∈ ℝ: mun:ln-real x := b, from H4
 
@@ -97,6 +105,9 @@ theorem change-of-base
 
 3.  (ln(x)/ln(c))/(ln(b)/ln(c)) = ln(x)/ln(b)
     algebra, from 1, 2
+    requires b > 0: from H5
+    requires c > 0: from H7
+    requires x > 0: from H4
     requires ln(x) ∈ ℝ: mun:ln-real, from H4
     requires ln(b) ∈ ℝ: mun:ln-real x := b, from H5
     requires ln(c) ∈ ℝ: mun:ln-real x := c, from H7

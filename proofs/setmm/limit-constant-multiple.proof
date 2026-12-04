@@ -43,6 +43,7 @@ theorem limit-constant-multiple
 
     4.4.  There exists N ∈ ℕ such that |x(n) − L| < ε/(2·(|C| + 1)) for all n ≥ N.
           instantiate ε := ε/(2·(|C| + 1)) in line 4.3, from 4.1, 4.2
+          requires |C| + 1 > 0: from 2
 
     4.5.  N ∈ ℕ. |x(n) − L| < ε/(2·(|C| + 1)) for all n ≥ N.
           obtain N from line 4.4
@@ -54,6 +55,7 @@ theorem limit-constant-multiple
 
           4.6.1.  |x(n) − L| < ε/(2·(|C| + 1))
                   instantiate n := n in line 4.5, from A2
+                  requires |C| + 1 > 0: from 2
 
           4.6.2.  x(n) − L ∈ ℝ
                   membership, from H1
