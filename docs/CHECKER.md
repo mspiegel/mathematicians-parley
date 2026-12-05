@@ -112,8 +112,13 @@ out at that step.
   said of its values there by a line, `for all i ∈ {1, …, m + 1}, q(i) ∈ ℝ`
   of `q : {1, …, m + 1} → ℝ` (`DefinedValues`), with where that line
   stands; Metamath reads both, and Lean, which proves the guard over the
-  whole type, does not; or no line, for a fact the citation's values make
-  true (`Unstated`). A "there is" no line states whole is
+  whole type, does not; a fact numerals alone settle in plain arithmetic,
+  `0 < 1/3` (`Numerals`, `citing::numerals_hold`), which Metamath proves
+  as it proves a step citing `real arithmetic`, and Lean by `norm_num`; an
+  "or" by one of its sides, with which side and where that side stands
+  (`Either`, `OrSide`), which Metamath widens by `orcd` or `olcd`, and
+  Lean by `Or.inl` or `Or.inr`; or no line, for a fact the citation's
+  values make true (`Unstated`). A "there is" no line states whole is
   supplied at the witnesses the citation gives its letters
   (`Supplied::witnesses`): each witness, its membership of the letter's
   domain as the line that states it writes it, and where that stands.

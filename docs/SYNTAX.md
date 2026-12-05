@@ -739,9 +739,11 @@ of
   The condition is the step's to write or cite wherever the operation is
   written: in a claim, a requires line, a calculation row or a let's rule.
   It goes unwritten only where the page says it once:
-    - of a term of numerals alone that `arithmetic` or `real arithmetic`
-      decides: `3`, `1 − 2` and `10^0` are not zero, and `ln(2)` is above
-      0;
+    - of a term of numerals alone in plain arithmetic, numerals joined by
+      +, −, ·, / and whole powers, that `arithmetic` decides: `3`, `1 − 2`
+      and `10^0` are not zero. A term with a square root, a root, π, e, i,
+      degrees or a named function is not one, and its condition is a
+      line: `requires ln(2) ≠ 0: real arithmetic`;
     - of a positive integer, a term the membership rule puts in ℕ, which
       is above 0 and not zero. k, k + 1, j·(j + 1) and 2^n are, where k,
       j ∈ ℕ and n ∈ ℕ₀, and so is f(k) where the step cites `f : ℕ → ℕ`;
@@ -752,9 +754,15 @@ of
       `x ≠ 0` or `x > 0`.
 
   Nothing else is worked out: `1 + x² > 0` and `(a − c)² + (b − d)² ≥ 0`
-  are each a line. Hypotheses are not asked. Nor are limits, infinite
-  sums, derivatives and integrals, since whether one exists is a theorem
-  about a whole function.
+  are each a line. A theorem's own hypotheses and its `then` line are not
+  asked. Nor are limits, infinite sums, derivatives and integrals, since
+  whether one exists is a theorem about a whole function.
+
+  What a cited item asks is met the same way. A hypothesis that numerals
+  settle in plain arithmetic, `0 < 1/3` at y := 1/3, has no line, and a
+  line saying it does no work, which the checker reports. An "or" is met
+  by either of its sides, by such numerals or by a line saying that side:
+  `0 < x or 0 < 1/3` by its second.
 
   A sum's term that divides by something holding the
   sum's own letter, `1/T(k)` in `Σ(k = 1 to n)`, or `1/k` in `Σ(k = 0 to

@@ -236,8 +236,9 @@ on one step, and those lines buried the ones that can fail.
 
 What a partial operation demands is still written: a divisor's `≠ 0`, a
 radicand's `≥ 0`, a logarithm's `> 0`, each of which can fail, unless the
-page says it once (`SYNTAX.md`): a term of numerals alone
-whose value is not zero, as 2 and 1 − 3 are, or a positive integer, a term
+page says it once (`SYNTAX.md`): a term of numerals alone in plain
+arithmetic whose value is not zero, as 2 and 1 − 3 are, but not √5 or
+ln 2, whose condition is a line, or a positive integer, a term
 the rule puts in ℕ, such as k, k + 1 or 2^n with k ∈ ℕ and n ∈ ℕ₀. So is every membership the kinds above do
 not reach: a defined name whose naming line says no kind of number, a
 function's value outside a sum, a sum whose term divides or leaves its
