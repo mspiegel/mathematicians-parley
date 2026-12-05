@@ -570,19 +570,23 @@ pub struct CheckedTheorem {
     /// a backend turns each by its own lemma where it works on the terms
     /// as written.
     pub commuted_by_lines: IndexMap<usize, Vec<String>>,
-    /// Each part an `algebra` reason divides by, with why it is not zero,
-    /// by the line the reason is on: a step's, a requires line's or a
-    /// calculation row's (`formulas::divided_by`). A backend clears the
-    /// divisions knowing each, `3n − 1` by the line saying `3n − 1 ≠ 0`
-    /// and N! as a positive integer.
-    pub divided_by: IndexMap<usize, Vec<NotZero>>,
+    /// Each denominator an `algebra` or `inequalities` reason clears, with
+    /// why it is not zero there, by the line the reason is on: a step's, a
+    /// requires line's or a calculation row's (`formulas::cleared`). The
+    /// reason multiplies through by it, in its claim or in a line it
+    /// combines, and that holds only where it is not zero, so a backend
+    /// clears each knowing why: `3n − 1` by the line saying `3n − 1 ≠ 0`,
+    /// N! as a positive integer. A division the line writes is asked of
+    /// where it is written as well (`conditions`); this is what the reason
+    /// uses.
+    pub cleared: IndexMap<usize, Vec<NotZero>>,
     /// Each partial operation a step's claim, a requires line or a row
     /// writes, with what its condition asks there and how that is shown, by
     /// the line the claim's reason is on (`formulas::conditions`,
     /// `DATABASE.md`, condition).
     pub conditions: IndexMap<usize, Vec<PartialCondition>>,
     /// How an `algebra` claim is made of the lines it cites, by the line
-    /// its reason is on, as `divided_by` keys them
+    /// its reason is on, as `cleared` keys them
     /// (`formulas::combinations`): the backends write what is recorded,
     /// and do not look for it.
     pub combinations: IndexMap<usize, AlgebraMade>,
@@ -867,7 +871,7 @@ pub struct IntervalEnds {
 }
 
 /// A part a reason divides by, and why it is not zero
-/// (`CheckedTheorem::divided_by`, `methods::membership::nonzero_how`).
+/// (`CheckedTheorem::cleared`, `methods::membership::nonzero_how`).
 #[derive(Clone, Debug)]
 pub struct NotZero {
     pub term: Node,

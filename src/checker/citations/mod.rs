@@ -55,7 +55,7 @@ pub use self::cited_facts::{
     restated_sentences, restatements,
 };
 pub(super) use self::cited_facts::{
-    define_facing, facing_of, fact_at, fact_in_requires, placed,
+    define_facing, facing_of, fact_at, fact_in_requires, let_reasons, placed,
 };
 use self::defined::*;
 pub use self::defined::{

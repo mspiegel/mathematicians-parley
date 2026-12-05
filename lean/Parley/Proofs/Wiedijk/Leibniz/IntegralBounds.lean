@@ -69,6 +69,7 @@ theorem integral_bounds (n : ℤ) (hH1 : 0 ≤ n) :
     -- 2.2. inequalities, from 2.1
     linarith only [s2_1]
   set f : ℝ → ℝ := fun x : ℝ => x ^ (2 * n).toNat with hD1
+  have r611_1 : ∀ x : ℝ, 1 + x ^ 2 > 0 := by exact s2
   set g : ℝ → ℝ := fun x : ℝ => x ^ (2 * n).toNat / (1 + x ^ 2) with hD2
   -- 3. D1
   have s3 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), f x = x ^ (2 * n).toNat := by simp (disch := omega) only [hD1, implies_true]

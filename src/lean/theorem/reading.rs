@@ -362,67 +362,22 @@ impl<'a> Proof<'a> {
         }
     }
 
-    pub(super) fn step(&mut self, i: usize, depth: usize) -> Route<()> {
-        let step = &self.thm.steps[i];
-        // A function the header lets by its value is its equation for every
-        // x (`header_function`), which a step citing the define or
-        // substituting from it puts in, and a calculation's rows citing it;
-        // a step of another method citing it, an algebra from D1, does not.
-        // A membership needs no value of it: q(x) ∈ ℝ of q into ℝ is what
-        // Lean's type of q says. An order step adds its equation at the
-        // argument it applies it to, a citation of an item or an algebra
-        // rewrites the goal by it, a restated limit is the line's from where
-        // the domain starts (`domains_read`), and an instance is rewritten by
-        // it, or the goal is, whichever names the function (`instantiate`).
-        let through = !matches!(
-            step.just.head,
-            Head::Define
-                | Head::Item { .. }
-                | Head::Method(
-                    Method::Substitute
-                        | Method::Calculation
-                        | Method::Membership
-                        | Method::Transitivity
-                        | Method::Inequalities
-                        | Method::Algebra
-                        | Method::Restate
-                        | Method::Instantiate
-                )
-        );
-        if through
-            && step
-                .just
-                .refs
-                .iter()
-                .any(|r| self.header_function_named(r).is_some())
-        {
-            return Route::no(
-                "a step cites a function the header lets through a method, which its equation for every x is not put in by",
-            );
-        }
-        self.writer = self.writer_at(i);
-        // The defines written above this step in its block, where the
-        // checker opens them.
-        let due: Vec<usize> = (0..self.thm.defines.len())
-            .filter(|&d| {
-                !self.defined.contains(&d)
-                    && self.thm.defines[d].line < step.line
-                    && self.rec.opened_in_proof(self.thm, &self.thm.defines[d])
-                    && self.rec.defines.get(d).copied().flatten() == self.rec.places[i]
-            })
-            .collect();
-        for d in due {
-            if let Route::Declined(why) = self.define(d, depth) {
-                return Route::Declined(why);
-            }
-        }
-        let spot = Self::step_spot(step);
-        self.push_at(
-            depth,
-            Tactic::Comment(format!("{}. {}", step.number, step.just.text.trim())),
-            step.line,
-            spot.clone(),
-        );
+    /// Each requires line of `step` as it is stated, a `have` named for
+    /// `named_at`, its page line, and proved by its reason, with step `i`'s
+    /// scope: a step's own requires lines, or a let's, read as the step it
+    /// would be standing where step `i` stands (`DefineLine::as_step`). What
+    /// each says is given back by its name, for the functions the step's
+    /// claim narrows. A step's are `kept` as lines in scope from there; a
+    /// let's hold of the let alone, and no later step finds them.
+    fn requires_haves(
+        &mut self,
+        i: usize,
+        step: &Step,
+        named_at: usize,
+        kept: bool,
+        depth: usize,
+        spot: &Spot,
+    ) -> Route<Vec<(String, Printed)>> {
         // The claim's first sentence as the page reads it, whose leading
         // "for all" binds letters its requires lines may speak of.
         let claimed = step
@@ -431,10 +386,6 @@ impl<'a> Proof<'a> {
             .first()
             .and_then(|s| self.rec.page.get(s))
             .cloned();
-        // A requires line is the step's, and the citation on one reads the
-        // step's requires lines above it by the step's names.
-        self.step_now.set(Some(i));
-        // Each requires line as it is stated, by its name.
         let mut narrows: Vec<(String, Printed)> = Vec::new();
         for (k, r) in step.requires.iter().enumerate() {
             let node = match self.tree(&r.fact) {
@@ -516,7 +467,7 @@ impl<'a> Proof<'a> {
                 Route::Declined(d) => return Route::Declined(d),
             };
             self.note_rested(i, Some(r.line), &proof);
-            let name = format!("r{}_{}", step.line, k + 1);
+            let name = format!("r{}_{}", named_at, k + 1);
             // A requires line is a line in scope from here, as a step's
             // claim is: what names an integer it says one is. It says what
             // its `have` states, whatever writer later reads it: under the
@@ -524,9 +475,11 @@ impl<'a> Proof<'a> {
             // which says nothing of a later x.
             // Kept under the record's name for it (`requires_label`), where
             // the record places a fact the step's citation takes.
-            let mut line = LineSentence::only(stated.clone(), name.clone());
-            line.says = Some(fact.clone());
-            self.trees.insert(requires_label(r.line), vec![line]);
+            if kept {
+                let mut line = LineSentence::only(stated.clone(), name.clone());
+                line.says = Some(fact.clone());
+                self.trees.insert(requires_label(r.line), vec![line]);
+            }
             narrows.push((name.clone(), fact.clone()));
             self.push_at(
                 depth,
@@ -539,6 +492,104 @@ impl<'a> Proof<'a> {
                 spot.clone(),
             );
         }
+        Route::Built(narrows)
+    }
+
+    /// The requires lines of define `d`, a let with no reason, each a
+    /// `have` above the let: read as the step the let would be, standing
+    /// where the step below it stands, as the checker reads them
+    /// (`let_reasons`). They show the conditions its rule asks, `|OB| ≠ 0`
+    /// of a quotient over |OB|.
+    pub(super) fn let_requires(&mut self, d: usize, depth: usize) -> Route<()> {
+        let line = &self.thm.defines[d];
+        if line.reason.is_some() || line.requires.is_empty() {
+            return Route::Built(());
+        }
+        let Some(after) = self.thm.step_after(line.line) else {
+            return Route::no("a let below every step");
+        };
+        let Some(i) = CheckedTheorem::index_of(self.thm, after) else {
+            return Route::no("a let whose next step is not the theorem's");
+        };
+        let Some(step) = line.as_step(after, &self.thm.names) else {
+            return Route::no("a let that names no one term");
+        };
+        let was = self.step_now.replace(Some(i));
+        let made =
+            self.requires_haves(i, &step, line.line, false, depth, &Spot::Statement);
+        self.step_now.set(was);
+        made.map(|_| ())
+    }
+
+    pub(super) fn step(&mut self, i: usize, depth: usize) -> Route<()> {
+        let step = &self.thm.steps[i];
+        // A function the header lets by its value is its equation for every
+        // x (`header_function`), which a step citing the define or
+        // substituting from it puts in, and a calculation's rows citing it;
+        // a step of another method citing it, an algebra from D1, does not.
+        // A membership needs no value of it: q(x) ∈ ℝ of q into ℝ is what
+        // Lean's type of q says. An order step adds its equation at the
+        // argument it applies it to, a citation of an item or an algebra
+        // rewrites the goal by it, a restated limit is the line's from where
+        // the domain starts (`domains_read`), and an instance is rewritten by
+        // it, or the goal is, whichever names the function (`instantiate`).
+        let through = !matches!(
+            step.just.head,
+            Head::Define
+                | Head::Item { .. }
+                | Head::Method(
+                    Method::Substitute
+                        | Method::Calculation
+                        | Method::Membership
+                        | Method::Transitivity
+                        | Method::Inequalities
+                        | Method::Algebra
+                        | Method::Restate
+                        | Method::Instantiate
+                )
+        );
+        if through
+            && step
+                .just
+                .refs
+                .iter()
+                .any(|r| self.header_function_named(r).is_some())
+        {
+            return Route::no(
+                "a step cites a function the header lets through a method, which its equation for every x is not put in by",
+            );
+        }
+        self.writer = self.writer_at(i);
+        // The defines written above this step in its block, where the
+        // checker opens them.
+        let due: Vec<usize> = (0..self.thm.defines.len())
+            .filter(|&d| {
+                !self.defined.contains(&d)
+                    && self.thm.defines[d].line < step.line
+                    && self.rec.opened_in_proof(self.thm, &self.thm.defines[d])
+                    && self.rec.defines.get(d).copied().flatten() == self.rec.places[i]
+            })
+            .collect();
+        for d in due {
+            if let Route::Declined(why) = self.define(d, depth) {
+                return Route::Declined(why);
+            }
+        }
+        let spot = Self::step_spot(step);
+        self.push_at(
+            depth,
+            Tactic::Comment(format!("{}. {}", step.number, step.just.text.trim())),
+            step.line,
+            spot.clone(),
+        );
+        // A requires line is the step's, and the citation on one reads the
+        // step's requires lines above it by the step's names.
+        self.step_now.set(Some(i));
+        let narrows = match self.requires_haves(i, step, step.line, true, depth, &spot)
+        {
+            Route::Built(n) => n,
+            Route::Declined(d) => return Route::Declined(d),
+        };
         // A function the step's claim types, f : ℝ → ℝ, narrowed from the
         // requires line that says its values are so.
         self.narrow_at_step(i, &narrows, step.line, depth);
@@ -1627,7 +1678,7 @@ impl<'a> Proof<'a> {
     }
 
     /// The parts the reason on `line` divides by, with how Lean is shown
-    /// each is not zero (`CheckedTheorem::divided_by`). Of a part a line
+    /// each is not zero (`CheckedTheorem::cleared`). Of a part a line
     /// says is not zero, or says is in ℕ, the line it is read from, among
     /// those the step names, with the step's `defines` written out in it
     /// as the checker reads it (`line_nonzero`). A positive integer of
@@ -1647,7 +1698,7 @@ impl<'a> Proof<'a> {
             }
         }
         let mut out = Vec::new();
-        for part in self.rec.divided_by.get(&line).into_iter().flatten() {
+        for part in self.rec.cleared.get(&line).into_iter().flatten() {
             let by = match &part.by {
                 NonzeroBy::Numerals => continue,
                 NonzeroBy::Positive { shown } => match shown.as_held() {

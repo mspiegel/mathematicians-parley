@@ -4,6 +4,7 @@ use std::vec::IntoIter;
 
 use super::*;
 use crate::checker::record::{JoinedPart, JoinedWhole};
+use crate::corpus::DefineLine;
 use crate::elab;
 use crate::elab::matcher::conjuncts_of;
 use crate::matching::Tree;
@@ -956,7 +957,11 @@ impl<'a> Elaborator<'a> {
                     (scope, facts, closers) = self.one_define(
                         &d.label, d.line, &one.name, &made, &scope, &facts, closers,
                     )?;
-                    if let Some(kinded) = d.kinded(&self.thm.path, &self.g.members)? {
+                    let kinded = d.kinded(&self.thm.path, &self.g.members)?;
+                    if kinded.is_none() {
+                        self.let_requires_shown(&d, &scope, &facts)?;
+                    }
+                    if let Some(kinded) = kinded {
                         self.kind_shown(&kinded, &made, &scope, &facts)?;
                     }
                 }
@@ -966,6 +971,39 @@ impl<'a> Elaborator<'a> {
             }
         }
         Ok((scope, facts, closers))
+    }
+
+    /// The requires lines of a let that says no kind, each proved as the
+    /// let's would be were it the step it is read as, a requires line of the
+    /// step below it (`DefineLine::as_step`): they show the conditions its
+    /// rule asks, `|OB| ≠ 0` of a quotient over |OB|. What they say holds of
+    /// the let alone, and is not kept for the steps below it.
+    fn let_requires_shown(
+        &mut self,
+        d: &DefineLine,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<()> {
+        if d.requires.is_empty() {
+            return Ok(());
+        }
+        let Some(after) = self.thm.step_after(d.line) else {
+            return Err(self.unreached(
+                d.line,
+                format!(
+                    "let {} stands below every step, where no step uses it",
+                    d.label
+                ),
+            ));
+        };
+        let Some(after) = d.as_step(after, &self.thm.names) else {
+            return Err(self.unreached(
+                d.line,
+                format!("let {} names no one term to read as a step", d.label),
+            ));
+        };
+        self.supplied(Some(&after), scope, facts)?;
+        Ok(())
     }
 
     /// What a let saying a kind of number says of its name, `m ∈ ℕ`: the

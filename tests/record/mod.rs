@@ -368,7 +368,7 @@ pub fn printed_but(
         writeln!(out, "step {} has letters {}", number(i), each.join(", ")).unwrap();
         before = Some(each);
     }
-    for (line, parts) in &record.divided_by {
+    for (line, parts) in &record.cleared {
         let parts: Vec<String> = parts
             .iter()
             .map(|p| {

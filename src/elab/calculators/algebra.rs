@@ -255,7 +255,6 @@ impl<'a> Elaborator<'a> {
             apart: true,
             written: Some(facts.clone()),
             atoms: RefCell::default(),
-            implied: Implied::default(),
         });
         let goal = self.to_term(&out.term);
         match made {
@@ -357,7 +356,6 @@ impl<'a> Elaborator<'a> {
             apart: true,
             written: Some(facts.clone()),
             atoms: RefCell::default(),
-            implied: Implied::default(),
         });
         let left = self.rpn(&goal.children()[0]);
         let right = self.rpn(&goal.children()[1]);
@@ -488,8 +486,7 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
         said: &Rpn,
     ) -> Checked<Proof> {
-        let kept = OnceCell::new();
-        self.not_zero_named(scope, facts, &kept, None, said, said)
+        self.not_zero_named(scope, facts, None, said, said)
     }
 
     /// `not_zero`, where what is asked is a form the normaliser made of a
@@ -500,12 +497,11 @@ impl<'a> Elaborator<'a> {
         &mut self,
         scope: &Rpn,
         facts: &Facts,
-        implied: &OnceCell<Vec<Facts>>,
         written: Option<&Facts>,
         said: &Rpn,
         named: &Rpn,
     ) -> Checked<Proof> {
-        match self.reason_apart(said, scope, facts, implied, written)? {
+        match self.reason_apart(said, scope, facts, written)? {
             Built(p) => Ok(p),
             Declined(_) => Err(self.defect(
                 self.at,
@@ -527,7 +523,6 @@ impl<'a> Elaborator<'a> {
         divisor: &Rpn,
         scope: &Rpn,
         facts: &Facts,
-        implied: &OnceCell<Vec<Facts>>,
         written: Option<&Facts>,
     ) -> Checked<Route<Proof>> {
         let divided = Divided {
@@ -535,7 +530,7 @@ impl<'a> Elaborator<'a> {
             written: written.map(Facts::copy),
         };
         let kept = self.divided.replace(divided);
-        let apart = self.divisor_apart(divisor, scope, facts, implied);
+        let apart = self.divisor_apart(divisor, scope, facts);
         self.divided = kept;
         apart
     }
@@ -548,14 +543,13 @@ impl<'a> Elaborator<'a> {
     /// says what its parts are, and each part is proved of the kernel's
     /// term beside it (`ReadDivisor`). A part is shown whole as the checker
     /// recorded it, inside a reason (`divided`, `recorded_whole`), and
-    /// elsewhere by what the step may rest on (`said_whole`). A decline
-    /// where neither holds.
+    /// elsewhere by numerals or the one membership rule (`said_whole`). A
+    /// decline where neither holds.
     pub fn divisor_apart(
         &mut self,
         divisor: &Rpn,
         scope: &Rpn,
         facts: &Facts,
-        implied: &OnceCell<Vec<Facts>>,
     ) -> Checked<Route<Proof>> {
         let apart = t!(divisor, "cc0", "wne");
         let kernel = self.to_term(divisor);
@@ -571,7 +565,7 @@ impl<'a> Elaborator<'a> {
             let part = self.rpn(&part.kernel);
             match &divided {
                 Some(divided) => self.recorded_whole(&part, divided, scope, facts),
-                None => self.said_whole(&part, scope, facts, implied),
+                None => self.said_whole(&part, scope, facts),
             }
         })?;
         match tree {
@@ -586,14 +580,15 @@ impl<'a> Elaborator<'a> {
     /// ( scope -> divisor =/= 0 ) of the divisor whole, outside a reason:
     /// a term of numerals alone whose value is not zero, worked out as
     /// `arithmetic` works one out, or a positive integer the page says once
-    /// (`SYNTAX.md`), which rest on no line; or a line the step may rest on
-    /// saying it (`written_nonzero`). None where none does.
+    /// (`SYNTAX.md`). Neither rests on a line, and no line is looked for:
+    /// a divisor a line says is not zero is the checker's to find, and is
+    /// read from its record inside a reason (`recorded_whole`). None where
+    /// neither holds.
     fn said_whole(
         &mut self,
         divisor: &Rpn,
         scope: &Rpn,
         facts: &Facts,
-        implied: &OnceCell<Vec<Facts>>,
     ) -> Checked<Option<Route<Proof>>> {
         let apart = t!(divisor, "cc0", "wne");
         // `facts` are what the step may rest on (`in_hand`), and nothing else
@@ -606,12 +601,7 @@ impl<'a> Elaborator<'a> {
         if let Some(found) = self.closed_nonzero(divisor, scope, facts)? {
             return Ok(Some(Built(found)));
         }
-        if let Some(positive) = self.positive_divisor(divisor, scope, facts)? {
-            return Ok(Some(Built(positive)));
-        }
-        Ok(self
-            .written_nonzero(scope, facts, implied, divisor)?
-            .map(Built))
+        Ok(self.positive_divisor(divisor, scope, facts)?.map(Built))
     }
 
     /// ( scope -> divisor =/= 0 ) from how the one order showed it

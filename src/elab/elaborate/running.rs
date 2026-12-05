@@ -941,7 +941,7 @@ impl<'a> Elaborator<'a> {
         f: impl FnOnce(&mut Self) -> T,
     ) -> T {
         let held = self.checked.held_by_lines.get(&line).cloned();
-        let divided = self.checked.divided_by.get(&line).cloned();
+        let divided = self.checked.cleared.get(&line).cloned();
         let defines = self.checked.defines_read.get(&line).cloned();
         let making = self.checked.combinations.get(&line).cloned();
         let kept_held = self.reason_held.replace(held.unwrap_or_default());

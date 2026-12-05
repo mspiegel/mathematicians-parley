@@ -834,6 +834,14 @@ pub fn part_bounds_of(
         for cited in step.just.cited_once() {
             sentences.extend(line_sentences(thm, &cited));
         }
+        // The requires lines of each let above it, which are read as the
+        // step the let would be, standing where this step stands
+        // (`citations::let_reasons`).
+        for d in &thm.defines {
+            if thm.step_after(d.line).is_some_and(|s| s.line == step.line) {
+                sentences.extend(d.requires.iter().flat_map(|r| r.fact.sentences()));
+            }
+        }
         let mut lines: Vec<Node> = sentences
             .iter()
             .filter_map(|s| record.page.get(s).cloned())
@@ -1576,7 +1584,7 @@ fn theorem_record(
     record.held_by_lines = formulas::held_by_lines(thm, &c.known[i], c.library);
     record.commuted_by_lines =
         formulas::commuted_by_lines(thm, &c.known[i], &c.library.targets);
-    record.divided_by = formulas::divided_by(thm, &c.known[i], &c.library.targets);
+    record.cleared = formulas::cleared(thm, &c.known[i], &c.library.targets);
     record.conditions =
         formulas::conditions(thm, &c.known[i], &c.library.targets, c.partial);
     record.combinations = formulas::combinations(thm, &c.known[i], c.library);

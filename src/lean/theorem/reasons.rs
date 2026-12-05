@@ -1733,6 +1733,9 @@ impl<'a> Proof<'a> {
     /// whose hypothesis is the define's equation, named by its label.
     pub(super) fn define(&mut self, d: usize, depth: usize) -> Route<()> {
         self.defined.insert(d);
+        if let Route::Declined(why) = self.let_requires(d, depth) {
+            return Route::Declined(why);
+        }
         let line = &self.thm.defines[d];
         let def = match corpus::define_parts(&line.text) {
             Route::Built(DefineParts::One(def)) => def,

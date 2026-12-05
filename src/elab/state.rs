@@ -274,7 +274,7 @@ pub struct Contradicted {
 }
 
 /// The divisors a reason's denominator is asked of, as the checker
-/// recorded each not zero (`CheckedTheorem::divided_by`), and the lines the
+/// recorded each not zero (`CheckedTheorem::cleared`), and the lines the
 /// page writes in scope, where the line a `NonzeroBy::Stated` entry names
 /// may stand when it is no fact a membership is answered from.
 #[derive(Clone)]
@@ -454,7 +454,7 @@ pub struct Elaborator<'a> {
     /// by that application alone, and by none it makes inside itself.
     pub lemma_side: Option<LemmaSide>,
     /// While a reason is built (`by_method`), each part it divides by with
-    /// why the checker found it not zero (`CheckedTheorem::divided_by`),
+    /// why the checker found it not zero (`CheckedTheorem::cleared`),
     /// none where the record names none; None outside one.
     pub reason_divided: Option<Vec<NotZero>>,
     /// While a reason is built (`by_method`), the parts of its terms its

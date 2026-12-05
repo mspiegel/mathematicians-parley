@@ -8,7 +8,6 @@
 //! that shape and builds the proof from it. Nothing here searches: what a
 //! table has no entry for is declined, and left to what is tried after.
 
-use std::cell::OnceCell;
 use std::collections::BTreeSet;
 
 use indexmap::IndexMap;

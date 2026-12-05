@@ -9,7 +9,7 @@
 //! denominator is not a number, `field` clears it first, from a fact for
 //! each part it divides by, written as `field` writes that part
 //! (`FieldOrder`) and proved from the line the checker found
-//! (`CheckedTheorem::divided_by`). With no line cited the claim is an
+//! (`CheckedTheorem::cleared`). With no line cited the claim is an
 //! identity: `ring1`'s, or `field`'s where it divides.
 
 use std::{iter, slice};
@@ -53,7 +53,7 @@ pub struct Cited {
 }
 
 /// A part a step divides by, and how Lean is shown it is not zero, as the
-/// checker found it (`CheckedTheorem::divided_by`).
+/// checker found it (`CheckedTheorem::cleared`).
 pub struct NotZero {
     pub term: Node,
     pub by: NotZeroBy,
@@ -512,7 +512,7 @@ pub struct AlgebraReading<'a> {
     /// `ring1` takes each as its own atom.
     pub inside_terms: bool,
     /// The parts the step divides by, with how each is not 0
-    /// (`CheckedTheorem::divided_by`).
+    /// (`CheckedTheorem::cleared`).
     pub divisors: &'a [NotZero],
     /// The type a calculation the step is a row of is worked in, which a
     /// row's claim may be narrower than.

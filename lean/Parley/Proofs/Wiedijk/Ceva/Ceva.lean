@@ -72,8 +72,14 @@ theorem ceva (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (E : ℂ) (F : ℂ) (O : �
   have s11 : dist O B > 0 := by exact (Parley.Items.Stdlib.Geometry.axi_distance_positive (P := O) (Q := B) (Ne.symm s2.2.2.1))
   -- 12. axi:distance-positive P := O, Q := C, from 4
   have s12 : dist O C > 0 := by exact (Parley.Items.Stdlib.Geometry.axi_distance_positive (P := O) (Q := C) (Ne.symm s4.2.2.1))
+  have r162_1 : dist O B ≠ 0 := ne_of_gt (by linarith only [s11])
+  have r162_2 : Real.sin (EuclideanGeometry.angle B O A) ≠ 0 := ne_of_gt (by linarith only [s7])
   set x : ℝ := dist O C * Real.sin (EuclideanGeometry.angle A O C) / (dist O B * Real.sin (EuclideanGeometry.angle B O A)) with hD1
+  have r167_1 : dist O C ≠ 0 := ne_of_gt (by linarith only [s12])
+  have r167_2 : Real.sin (EuclideanGeometry.angle C O B) ≠ 0 := ne_of_gt (by linarith only [s8])
   set y : ℝ := dist O A * Real.sin (EuclideanGeometry.angle B O A) / (dist O C * Real.sin (EuclideanGeometry.angle C O B)) with hD2
+  have r172_1 : dist O A ≠ 0 := ne_of_gt (by linarith only [s10])
+  have r172_2 : Real.sin (EuclideanGeometry.angle A O C) ≠ 0 := ne_of_gt (by linarith only [s9])
   set z : ℝ := dist O B * Real.sin (EuclideanGeometry.angle C O B) / (dist O A * Real.sin (EuclideanGeometry.angle A O C)) with hD3
   -- 13. thm:cevian-ratio, from H8, H9, H12
   have r177_1 : B ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := O) (S := B) (T := E) hH13)

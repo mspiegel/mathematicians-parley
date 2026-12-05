@@ -77,6 +77,7 @@ theorem integral_of_arctan_derivative :
     have s2_1 : x ^ 2 ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_square_nonneg (x := x))
     -- 2.2. inequalities, from 2.1
     linarith only [s2_1]
+  have r333_1 : ∀ x : ℝ, 1 + x ^ 2 > 0 := by exact s2
   set g : ℝ → ℝ := fun x : ℝ => x ^ (2 * 0) / (1 + x ^ 2) with hD1
   set F : ℝ → ℝ := fun x : ℝ => Real.arctan x with hD2
   -- 3. D1

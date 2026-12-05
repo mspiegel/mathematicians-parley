@@ -4,6 +4,7 @@ use std::rc::Rc;
 use std::slice;
 
 use super::*;
+use crate::checker::citations::let_reasons;
 use crate::checker::library;
 use crate::checker::record::{DefineSide, Facing, PassedCondition, TakenCase};
 use crate::citing::ReadAtMember;
@@ -344,20 +345,13 @@ pub fn defines_read(thm: &Theorem, known: &Known) -> IndexMap<usize, Vec<String>
             }
         }
     }
-    for d in &thm.defines {
-        let Ok(Some(kinded)) = d.kinded(&thm.path, &known.env.g.members) else {
-            continue;
-        };
-        let (Some(after), Some(reason)) = (thm.step_after(d.line), d.reason.as_ref())
-        else {
-            continue;
-        };
-        let under = reason.under(d, after, kinded.shown.fact.clone());
-        let Some(req) = under.requires.last() else {
-            continue;
-        };
-        if let Ok(by) = &req.by {
-            put(by.line, &ClosureClaim::requires(&under, req));
+    // A let's requires lines, and the reason under a let that says a kind,
+    // each read as a requires line of the step the let is read as.
+    for under in let_reasons(thm, known) {
+        for req in &under.requires {
+            if let Ok(by) = &req.by {
+                put(by.line, &ClosureClaim::requires(&under, req));
+            }
         }
     }
     out

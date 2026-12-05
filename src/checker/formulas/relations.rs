@@ -81,7 +81,7 @@ pub(super) fn algebra_decided(
 /// How each `algebra` equation is the sum of the equations it cites, by
 /// the line its reason is on (`CheckedTheorem::combinations`): a step's, a
 /// requires line's, and a calculation's or a substitution's row, as
-/// `divided_by` keys them.
+/// `cleared` keys them.
 pub fn combinations(
     thm: &Theorem,
     known: &Known,
@@ -379,13 +379,13 @@ fn rational_node(value: &Q, grammar: &Grammar) -> Node {
 
 /// The parts each `algebra` and `inequalities` reason divides by, with
 /// why each is not zero, by the line the reason is on
-/// (`CheckedTheorem::divided_by`): a step's, a requires line's, and a
+/// (`CheckedTheorem::cleared`): a step's, a requires line's, and a
 /// calculation's or a substitution's row, read as the requires line it is
 /// (`ChainLine::reason`). Of a claim that holds, the divisors of the
 /// relations its check reads (`divided_at`), each taken apart as `nonzero`
 /// finds it not zero; a part nothing says is not zero is left out, as the
 /// check reports it.
-pub fn divided_by(
+pub fn cleared(
     thm: &Theorem,
     known: &Known,
     targets: &Targets,
@@ -490,7 +490,7 @@ fn merge_divisors(parts: &mut Vec<NotZero>, more: Vec<NotZero>, known: &Known) {
     }
 }
 
-/// `divided_by` of one claim, by `method`, `algebra` or `inequalities`:
+/// `cleared` of one claim, by `method`, `algebra` or `inequalities`:
 /// the relations its check reads, the claim and the cited facts the
 /// method combines (`algebra_unsaid`, `inequalities_unsaid`).
 pub(super) fn divided_at(
@@ -534,7 +534,7 @@ pub(super) fn divided_at(
     nonzero_parts(at, &relations, known, targets)
 }
 
-/// `divided_by` of an `inequalities` step with rows: the relation each row
+/// `cleared` of an `inequalities` step with rows: the relation each row
 /// writes, as `check_inequality_rows` reads the rows.
 fn rows_divided(
     thm: &Theorem,

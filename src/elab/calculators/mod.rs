@@ -62,17 +62,6 @@ pub struct Spec {
     /// the same question: four asks in five during a comparison of two
     /// polynomials were one already answered.
     pub atoms: RefCell<IndexMap<Rpn, Proof>>,
-    /// What each of `facts` also says (`implied`), in their order, worked
-    /// out the first time a denominator asks: every denominator asked it of
-    /// every fact again.
-    pub implied: Implied,
-}
-
-/// What each fact a membership is answered from also says
-/// (`Elaborator::implied`).
-#[derive(Default)]
-pub struct Implied {
-    facts: OnceCell<Vec<Facts>>,
 }
 
 /// An emitter and what it asks, which live as long as one calculation.
@@ -97,7 +86,6 @@ impl Work {
             apart: false,
             written: None,
             atoms: RefCell::default(),
-            implied: Implied::default(),
         })
     }
 }
@@ -161,21 +149,14 @@ impl Oracle for Ask<'_, '_> {
 
     fn apart(&mut self, said: &Rpn, named: &Rpn) -> Checked<Proof> {
         let (scope, facts) = (&self.spec.scope, &self.spec.facts);
-        let implied = &self.spec.implied.facts;
         let written = self.spec.written.as_ref();
-        self.el
-            .not_zero_named(scope, facts, implied, written, said, named)
+        self.el.not_zero_named(scope, facts, written, said, named)
     }
 
     fn nonzero(&mut self, said: &Rpn) -> Checked<Route<Proof>> {
         let spec = self.spec;
-        self.el.reason_apart(
-            said,
-            &spec.scope,
-            &spec.facts,
-            &spec.implied.facts,
-            spec.written.as_ref(),
-        )
+        self.el
+            .reason_apart(said, &spec.scope, &spec.facts, spec.written.as_ref())
     }
 
     fn linear_sum(&mut self, said: &Rpn) -> Checked<Route<(Term, Proof)>> {

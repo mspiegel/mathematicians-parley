@@ -434,7 +434,6 @@ impl<'a> Elaborator<'a> {
             apart: false,
             written: Some(known),
             atoms: RefCell::default(),
-            implied: Implied::default(),
         });
         let mut terms: Vec<Against> = Vec::new();
         for Part {

@@ -1011,8 +1011,8 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
     ) -> Checked<Route<Proof>> {
         match self.reads_record(&self.to_term(divisor)) {
-            true => self.reason_apart(divisor, scope, facts, &OnceCell::new(), None),
-            false => self.divisor_apart(divisor, scope, facts, &OnceCell::new()),
+            true => self.reason_apart(divisor, scope, facts, None),
+            false => self.divisor_apart(divisor, scope, facts),
         }
     }
 }

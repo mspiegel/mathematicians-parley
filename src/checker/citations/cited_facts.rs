@@ -906,22 +906,38 @@ pub fn requires_cited(
     out
 }
 
-/// The step each `let` with a reason is read under (`LetReason::under`):
-/// the step below it, with the let's requires lines and then its reason as
-/// requires lines, each resting on those above it. A let whose kind does not
-/// read is reported where the checker judges the let, and the build builds
-/// nothing with a problem.
+/// Whether `step`, one of `let_reasons`, is a let with no reason read as
+/// the step it would be.
+pub(in crate::checker) fn without_reason(thm: &Theorem, step: &Step) -> bool {
+    step.reason_of.as_ref().is_some_and(|label| {
+        thm.defines
+            .iter()
+            .any(|d| &d.label == label && d.reason.is_none())
+    })
+}
+
+/// The step each `let` with a reason or requires lines is read under: for
+/// a let with a reason (`Reason::under`), the step below it, with the let's
+/// requires lines and then its reason as requires lines, each resting on
+/// those above it; for a let that says no kind, the step it would be, its
+/// requires lines that step's (`DefineLine::as_step`). A let whose kind does
+/// not read is reported where the checker judges the let, and the build
+/// builds nothing with a problem.
 pub(in crate::checker) fn let_reasons(thm: &Theorem, known: &Known) -> Vec<Step> {
     let mut out = Vec::new();
     for d in &thm.defines {
-        let Ok(Some(kinded)) = d.kinded(&thm.path, &known.env.g.members) else {
+        let Some(after) = thm.step_after(d.line) else {
             continue;
         };
-        let (Some(after), Some(reason)) = (thm.step_after(d.line), d.reason.as_ref())
-        else {
-            continue;
-        };
-        out.push(reason.under(d, after, kinded.shown.fact.clone()));
+        match (d.kinded(&thm.path, &known.env.g.members), d.reason.as_ref()) {
+            (Ok(Some(kinded)), Some(reason)) => {
+                out.push(reason.under(d, after, kinded.shown.fact.clone()));
+            }
+            (Ok(None), None) if !d.requires.is_empty() => {
+                out.extend(d.as_step(after, &thm.names));
+            }
+            _ => {}
+        }
     }
     out
 }
@@ -1316,7 +1332,13 @@ pub fn restatements(
     known: &Known,
 ) -> IndexMap<usize, Restated> {
     let mut out = IndexMap::new();
-    for step in &thm.steps {
+    // A let that says no kind is read as the step it would be, and its
+    // requires lines are that step's; a let with a reason is below.
+    let lets: Vec<Step> = let_reasons(thm, known)
+        .into_iter()
+        .filter(|s| without_reason(thm, s))
+        .collect();
+    for step in thm.steps.iter().chain(&lets) {
         if step.just.head.is(Method::Restate) && step.claim.sentences().len() == 1 {
             if let Some(found) =
                 restated_at(step, &step.just.refs, &step.claim, known, library)

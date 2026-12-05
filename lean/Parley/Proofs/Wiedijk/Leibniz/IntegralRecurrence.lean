@@ -68,7 +68,9 @@ theorem integral_recurrence (n : ℤ) (hH1 : 0 ≤ n) :
     -- 1.2. inequalities, from 1.1
     linarith only [s1_1]
   set f : ℝ → ℝ := fun x : ℝ => x ^ (2 * n).toNat with hD1
+  have r470_1 : ∀ x : ℝ, 1 + x ^ 2 > 0 := by exact s1
   set g : ℝ → ℝ := fun x : ℝ => x ^ (2 * n).toNat / (1 + x ^ 2) with hD2
+  have r473_1 : ∀ x : ℝ, 1 + x ^ 2 > 0 := by exact s1
   set h : ℝ → ℝ := fun x : ℝ => x ^ (2 * (n + 1)).toNat / (1 + x ^ 2) with hD3
   -- 2. proof
   have s2 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), h x = f x - g x := by

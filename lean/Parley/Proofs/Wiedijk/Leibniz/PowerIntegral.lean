@@ -71,6 +71,7 @@ theorem power_integral (m : ℤ) (hH1 : 0 ≤ m) :
     (∫ t in 0..1, (t ^ m.toNat : ℝ)) = 1 / ((m : ℝ) + 1) := by
   set p : ℝ → ℝ := fun x : ℝ => x ^ m.toNat with hD1
   set q : ℝ → ℝ := fun x : ℝ => x ^ (m + 1).toNat with hD2
+  have r61_1 : 0 < m + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := m) hH1)
   set F : ℝ → ℝ := fun x : ℝ => 1 / ((m : ℝ) + 1) * q x with hD3
   -- 1. mun:nat0-successor k := m
   have s1 : 0 < m + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := m) hH1)

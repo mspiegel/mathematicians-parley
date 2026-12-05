@@ -98,6 +98,7 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
     -- 5.3. mun:pos-int-nat m := p − 2
     have r319_1 : 0 < p - 2 := by linarith only [s5_2]
     have s5_3 : 0 < p - 2 := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := p - 2) r319_1)
+    have r323_1 : 0 < p - 2 := by exact s5_3
     set f : ℤ → ℝ := fun a : ℤ => LeanBridges.Divisibility.mod ((a : ℝ) ^ (p - 2)) (p : ℝ) with hD1
     -- 5.4. proof
     have s5_4 : ∀ a : ℤ, a ∈ Finset.Icc 2 (p - 2) → (Int.gcd a p : ℤ) = 1 := by
