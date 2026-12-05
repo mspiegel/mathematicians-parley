@@ -730,15 +730,33 @@ of
   numeral or a letter introduced in ℕ or ℕ₀, and /, in each number system
   closed under what builds it (the table of closure
   lemmas in `src/rules.rs`): a·x + b·y ∈ ℤ where a, b, x and y are integers.
-  A quotient's divisor not being zero is the step's to write or cite, unless
-  the page says it once: of a term of numerals alone that `arithmetic`
-  works out to a value other than zero, `3`, `1 − 2` and `10^0`; of a
-  positive integer, a term the membership rule puts in ℕ, as k, k + 1,
-  j·(j + 1) and 2^n are where k, j ∈ ℕ and n ∈ ℕ₀, and f(k) is where the
-  step cites `f : ℕ → ℕ`; or of a product, a quotient, a
-  negation or a power to a numeral, 0 included, whose parts are each not
-  zero by this same rule: `x·2`, `−x` and `x⁰` are not zero where a line
-  says `x ≠ 0`, or `x > 0`. A sum's term that divides by something holding the
+
+  An operation with a value only for some inputs asks a condition of them,
+  which its record states (`DATABASE.md`). A quotient's divisor is not
+  zero. A square root's radicand is at least 0. A logarithm's argument is
+  above 0. A power's base is not zero unless its exponent is said in ℕ₀.
+
+  The condition is the step's to write or cite wherever the operation is
+  written: in a claim, a requires line, a calculation row or a let's rule.
+  It goes unwritten only where the page says it once:
+    - of a term of numerals alone that `arithmetic` or `real arithmetic`
+      decides: `3`, `1 − 2` and `10^0` are not zero, and `ln(2)` is above
+      0;
+    - of a positive integer, a term the membership rule puts in ℕ, which
+      is above 0 and not zero. k, k + 1, j·(j + 1) and 2^n are, where k,
+      j ∈ ℕ and n ∈ ℕ₀, and so is f(k) where the step cites `f : ℕ → ℕ`;
+    - of a term the rule puts in ℕ₀, which is at least 0;
+    - of a product, a quotient or a power to a numeral, 0 included, whose
+      parts are each shown by this same rule, and for "not zero" a
+      negation too. `x·2`, `−x` and `x⁰` are not zero where a line says
+      `x ≠ 0` or `x > 0`.
+
+  Nothing else is worked out: `1 + x² > 0` and `(a − c)² + (b − d)² ≥ 0`
+  are each a line. Hypotheses are not asked. Nor are limits, infinite
+  sums, derivatives and integrals, since whether one exists is a theorem
+  about a whole function.
+
+  A sum's term that divides by something holding the
   sum's own letter, `1/T(k)` in `Σ(k = 1 to n)`, or `1/k` in `Σ(k = 0 to
   n)`, has a divisor no line outside the sum can speak of, so the citation
   names a line saying the term at every point of a set holding the range,
@@ -961,6 +979,20 @@ membership said once. An argument holding a letter the formula binds needs
 nothing, since its binder says it of every value. A `let` with a reason is
 read as a step: its reason cites a define or a theorem as a step does, owes
 the same memberships, and cites no line it does not need.
+
+**A define written is written in its domain.** A step that writes a define
+applied, g(a), without citing the define, still claims g has a value at a.
+So a is in g's domain, said as it would be where the step cites the define.
+It is said by:
+
+- a line the step cites or requires;
+- the `let` or `obtain` introducing a;
+- the claim's own sentences;
+- the membership rule, or numerals that place a in the domain, 3 ∈ {2, …,
+  p − 2} where p ≥ 5.
+
+A letter the formula binds needs nothing. A recursion written and not read
+out asks its whole argument. A `join` writes nothing new, and asks nothing.
 
 **A step that does not cite a define keeps the name as a name.** `x₁ ∈ S`,
 from the define of S and lines saying x₁ ∈ [a, b] and f(x₁) < 0, uses what S

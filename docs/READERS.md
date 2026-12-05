@@ -234,15 +234,16 @@ demands it, and it still applies; what changes is where the page says it.
 Writing it at each use cost 990 of the corpus's 1,195 requires lines, eleven
 on one step, and those lines buried the ones that can fail.
 
-What a quotient demands is still written: its divisor's `≠ 0`, which can fail,
-unless the page says once the divisor is not zero: a term of numerals alone
+What a partial operation demands is still written: a divisor's `≠ 0`, a
+radicand's `≥ 0`, a logarithm's `> 0`, each of which can fail, unless the
+page says it once (`SYNTAX.md`): a term of numerals alone
 whose value is not zero, as 2 and 1 − 3 are, or a positive integer, a term
 the rule puts in ℕ, such as k, k + 1 or 2^n with k ∈ ℕ and n ∈ ℕ₀. So is every membership the kinds above do
 not reach: a defined name whose naming line says no kind of number, a
 function's value outside a sum, a sum whose term divides or leaves its
 function's domain, the size of a set, a power whose exponent is not said
 once in ℕ₀, 2^k with k ∈ ℤ or 2^(p − 1) with p ∈ ℤ, and any other term a library item builds, √x
-and ln x among them, whose argument must be positive. These
+and ln x among them, whose condition is written as above. These
 rest on a lemma or a line a reader may want to see, and a requires line
 points to it. Once one is written, what +, −, · and / build from it is not
 written again: a line saying N(n) ∈ ℝ says N(n) + 1 is real as well.

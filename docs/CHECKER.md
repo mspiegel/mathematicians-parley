@@ -672,10 +672,20 @@ out at that step.
   Metamath proves each the same way: numerals by their value, `Positive`
   from the derivation (`recorded_positive`, `nnne0d`), and `Stated` from
   that sentence alone.
+- `conditions`: each partial operation a step's claim, a requires line, a
+  calculation row or a let's rule writes, by the line the claim's reason is
+  on (a let's own line for its rule). Each entry holds the operation as
+  written, what its condition asks there (`n − 2 ≠ 0`), and how each part
+  is shown (`ConditionBy`): a line the claim rests on (`Stated`, placed as
+  `cleared`'s are), the line itself (`Opened`, another sentence or what a
+  binder it opens says), numerals alone, or the membership rule (`Member`,
+  with the derivation). `cleared` is narrower: it is what an `algebra` or
+  `inequalities` reason multiplies through by, which may also be a
+  denominator of a line it combines.
 - `held_by_lines`: the parts of the terms each reason writes, and of the
   lines it names, that those lines put in a number system, by the line the
-  reason is on: a step's, a requires line's, or the reason under a define
-  that says a kind. Each carries how, as the one membership rule derives it
+  reason is on: a step's, a requires line's, a let's requires line's, or
+  the reason under a define that says a kind. Each carries how, as the one membership rule derives it
   (`Shown`, `methods::membership::shown`): a stated line, the walk of what
   the page says once with each part it took as it stands, a closure-table
   row with its parts, a sum by its term, a power, a function's value by a
