@@ -102,33 +102,37 @@ let g = (t ∈ [a, b] ↦ f(t))                                           (D1)
 13. For all x ∈ (a, b), g′(x) = f′(x).
     mun:derivative-local D := ℝ, E := [a, b], U := (a, b), F := g, from 1, 2, 6, 7, 8, 9, 10, 11
 
-14. c ∈ (a, b). g′(c) = (g(b) − g(a))/(b − a).
-    obtain c: thm:mean-value f := g, from H6, 4, 6, 12
-    requires 0 < b − a: adding −a, from H6
-
-15. a ∈ [a, b]
+14. a ∈ [a, b]
     def:interval x := a
     requires a ≤ a: inequalities, from H4
     requires a ≤ b: weakening, from H6
 
-16. b ∈ [a, b]
+15. b ∈ [a, b]
     def:interval x := b
     requires a ≤ b: weakening, from H6
     requires b ≤ b: inequalities, from H5
 
+16. c ∈ (a, b). g′(c) = (g(b) − g(a))/(b − a).
+    obtain c: thm:mean-value f := g, from H6, 4, 6, 12
+    requires 0 < b − a: adding −a, from H6
+    requires a ∈ [a, b]: from 14
+    requires b ∈ [a, b]: from 15
+
 17. g(a) = f(a)
-    D1, from 15
+    D1, from 14
 
 18. g(b) = f(b)
-    D1, from 16
+    D1, from 15
 
 19. f′(c) = (f(b) − f(a))/(b − a)
     calculation
-      f′(c) = g′(c)                        instantiate x := c in line 13, from 14
-            = (g(b) − g(a))/(b − a)        14
+      f′(c) = g′(c)                        instantiate x := c in line 13, from 16
+            = (g(b) − g(a))/(b − a)        16
             = (f(b) − g(a))/(b − a)        substitute line 18
             = (f(b) − f(a))/(b − a)        substitute line 17
     requires 0 < b − a: adding −a, from H6
+    requires a ∈ [a, b]: from 14
+    requires b ∈ [a, b]: from 15
 
 20. b − a > 0
     inequalities
@@ -146,7 +150,7 @@ let g = (t ∈ [a, b] ↦ f(t))                                           (D1)
     requires b − a ≠ 0: weakening, from 20
 
 23. c ∈ [a, b]
-    mun:in-subset, from 7, 14
+    mun:in-subset, from 7, 16
 
 24. |f′(c)| ≤ M
     instantiate t := c in H8, from 23

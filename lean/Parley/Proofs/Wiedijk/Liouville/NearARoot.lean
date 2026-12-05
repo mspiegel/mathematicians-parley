@@ -65,9 +65,9 @@ theorem near_a_root (f : ℝ → ℝ) (hH2 : ContinuousOn f (Set.univ : Set ℝ)
     -- 4.3. inequalities, from 4.1
     have s4_3 : t ≤ α + 1 := by linarith only [s4_1.2]
     -- 4.4. def:interval a := α − 1, b := α + 1, x := t
-    have r276_1 : α - 1 ≤ t := by exact s4_2
-    have r276_2 : t ≤ α + 1 := by exact s4_3
-    have s4_4 : t ∈ (Set.Icc (α - 1) (α + 1) : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := t) (a := α - 1) (b := α + 1))).mpr ⟨⟨by trivial, r276_1⟩, r276_2⟩
+    have r280_1 : α - 1 ≤ t := by exact s4_2
+    have r280_2 : t ≤ α + 1 := by exact s4_3
+    have s4_4 : t ∈ (Set.Icc (α - 1) (α + 1) : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := t) (a := α - 1) (b := α + 1))).mpr ⟨⟨by trivial, r280_1⟩, r280_2⟩
     -- 4.5. instantiate t := t in H8, from 4.4
     exact (hH8 t s4_4)
   -- 5. proof
@@ -80,9 +80,9 @@ theorem near_a_root (f : ℝ → ℝ) (hH2 : ContinuousOn f (Set.univ : Set ℝ)
     -- 5.3. transitivity, from 5.1, 3
     have s5_3 : t ≤ α + 1 := by exact le_trans s5_1.2 s3
     -- 5.4. def:interval a := α − 1, b := α + 1, x := t
-    have r297_1 : α - 1 ≤ t := by exact s5_2
-    have r297_2 : t ≤ α + 1 := by exact s5_3
-    have s5_4 : t ∈ (Set.Icc (α - 1) (α + 1) : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := t) (a := α - 1) (b := α + 1))).mpr ⟨⟨by trivial, r297_1⟩, r297_2⟩
+    have r301_1 : α - 1 ≤ t := by exact s5_2
+    have r301_2 : t ≤ α + 1 := by exact s5_3
+    have s5_4 : t ∈ (Set.Icc (α - 1) (α + 1) : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := t) (a := α - 1) (b := α + 1))).mpr ⟨⟨by trivial, r301_1⟩, r301_2⟩
     -- 5.5. instantiate t := t in H8, from 5.4
     exact (hH8 t s5_4)
   -- 6. axi:excluded-middle
@@ -101,8 +101,8 @@ theorem near_a_root (f : ℝ → ℝ) (hH2 : ContinuousOn f (Set.univ : Set ℝ)
       have hI : 0 ≤ abs (α - x) := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (α : ℂ) - (x : ℂ))))
       exact hI
     -- 7.5. mun:product-nonneg x := K, y := |α − x|, from 7.4
-    have r326_1 : K ≥ 0 := by linarith only [hH7]
-    have s7_5 : K * abs (α - x) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_nonneg (x := K) (y := abs (α - x)) r326_1 s7_4)
+    have r330_1 : K ≥ 0 := by linarith only [hH7]
+    have s7_5 : K * abs (α - x) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_nonneg (x := K) (y := abs (α - x)) r330_1 s7_4)
     -- 7.6. transitivity, from 7.2, 7.3, 7.5
     exact Eq.trans_le (Eq.trans s7_2 (show (abs 0 : ℝ) = 0 by exact_mod_cast s7_3)) s7_5
   · skip

@@ -394,6 +394,28 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "step 1 writes D1 at n, so it needs n ∈ ℕ, and nothing it cites or requires says it",
         ),
+        // A substitute's rows are read as steps: a row writing g(n) asks
+        // n of g's domain as a claim does.
+        case(
+            "a substitute row writing a define outside its domain",
+            vec![edit(
+                "proofs/zz/writes-in-a-row.proof",
+                None,
+                "theorem writes-in-a-row\n  let n ∈ ℤ                                                           (H1)\n  then n + 1 = n + 1\n\nlet g(k) = k + 1, for k ∈ ℕ                                          (D1)\n       reads one more than k\n\n1.  n + 1 = n + 1\n    algebra\n\n2.  n + 1 = n + 1\n    substitute\n      n + 1 = n + 1                      1\n      n + 1 = g(n) − g(n) + n + 1        algebra\n      n + 1 = n + 1                      algebra\n".to_string(),
+            )],
+            "step 2 writes D1 at n, so it needs n ∈ ℕ, and nothing it cites or requires says it",
+        ),
+        // g is a map on [a, b], and step 16's claim writes g(a) without
+        // citing the define: a ∈ [a, b] is still asked.
+        case(
+            "a step writing a map's define at a value, without citing it",
+            vec![edit(
+                "proofs/wiedijk/liouville.proof",
+                Some("    requires a ∈ [a, b]: from 14\n".to_string()),
+                String::new(),
+            )],
+            "step 16 reads a map at a value, which asks for a ∈ [a, b], and nothing the step names says it",
+        ),
         case(
             "a let's requires line no condition of its rule asks for",
             vec![edit(

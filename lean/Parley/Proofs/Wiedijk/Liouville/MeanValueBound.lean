@@ -83,36 +83,40 @@ theorem mean_value_bound (f : ℝ → ℝ) (hH2 : ContinuousOn f (Set.univ : Set
   have s12 : ∀ x ∈ (Set.Ioo a b : Set ℝ), (Set.Icc a b : Set ℝ) ∈ nhds x ∧ DifferentiableAt ℝ g x := by exact (Parley.Items.Stdlib.Calculus.mun_derivative_local_1 (f := f) (F := g) (D := (Set.univ : Set ℝ)) (E := (Set.Icc a b : Set ℝ)) (U := (Set.Ioo a b : Set ℝ)) s2 s1 s8 s7 s9 s11 s10)
   -- 13. mun:derivative-local D := ℝ, E := [a, b], U := (a, b), F := g, from 1, 2, 6, 7, 8, 9, 10, 11
   have s13 : ∀ x ∈ (Set.Ioo a b : Set ℝ), (deriv g) x = (deriv f) x := by exact (Parley.Items.Stdlib.Calculus.mun_derivative_local_2 (f := f) (F := g) (D := (Set.univ : Set ℝ)) (E := (Set.Icc a b : Set ℝ)) (U := (Set.Ioo a b : Set ℝ)) s2 s1 s8 s7 s9 s11 s10)
-  -- 14. obtain c: thm:mean-value f := g, from H6, 4, 6, 12
-  have r105_1 : 0 < b - a := by linarith only [hH6]
-  obtain ⟨c, s14a, s14b⟩ := (Parley.Proofs.Wiedijk.MeanValue.MeanValue.mean_value (a := a) (b := b) hH6 (f := g) (Set.mapsTo_univ _ _) s4 s12)
-  -- 15. def:interval x := a
-  have r109_1 : a ≤ a := by linarith
-  have r109_2 : a ≤ b := by linarith only [hH6]
-  have s15 : a ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := a) (a := a) (b := b))).mpr ⟨⟨by trivial, r109_1⟩, r109_2⟩
-  -- 16. def:interval x := b
-  have r114_1 : a ≤ b := by linarith only [hH6]
-  have r114_2 : b ≤ b := by linarith
-  have s16 : b ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := b) (a := a) (b := b))).mpr ⟨⟨by trivial, r114_1⟩, r114_2⟩
-  -- 17. D1, from 15
+  -- 14. def:interval x := a
+  have r105_1 : a ≤ a := by linarith
+  have r105_2 : a ≤ b := by linarith only [hH6]
+  have s14 : a ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := a) (a := a) (b := b))).mpr ⟨⟨by trivial, r105_1⟩, r105_2⟩
+  -- 15. def:interval x := b
+  have r110_1 : a ≤ b := by linarith only [hH6]
+  have r110_2 : b ≤ b := by linarith
+  have s15 : b ∈ (Set.Icc a b : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := b) (a := a) (b := b))).mpr ⟨⟨by trivial, r110_1⟩, r110_2⟩
+  -- 16. obtain c: thm:mean-value f := g, from H6, 4, 6, 12
+  have r115_1 : 0 < b - a := by linarith only [hH6]
+  have r115_2 : a ∈ (Set.Icc a b : Set ℝ) := by exact s14
+  have r115_3 : b ∈ (Set.Icc a b : Set ℝ) := by exact s15
+  obtain ⟨c, s16a, s16b⟩ := (Parley.Proofs.Wiedijk.MeanValue.MeanValue.mean_value (a := a) (b := b) hH6 (f := g) (Set.mapsTo_univ _ _) s4 s12)
+  -- 17. D1, from 14
   have s17 : g a = f a := by simp (disch := omega) only [hD1]
-  -- 18. D1, from 16
+  -- 18. D1, from 15
   have s18 : g b = f b := by simp (disch := omega) only [hD1]
   -- 19. calculation
-  have r125_1 : 0 < b - a := by linarith only [hH6]
+  have r127_1 : 0 < b - a := by linarith only [hH6]
+  have r127_2 : a ∈ (Set.Icc a b : Set ℝ) := by exact s14
+  have r127_3 : b ∈ (Set.Icc a b : Set ℝ) := by exact s15
   have s19 : (deriv f) c = (f b - f a) / (b - a) := by
-    calc (deriv f) c = (deriv g) c := by exact (s13 c s14a).symm
-      _ = (g b - g a) / (b - a) := s14b
+    calc (deriv f) c = (deriv g) c := by exact (s13 c s16a).symm
+      _ = (g b - g a) / (b - a) := s16b
       _ = (f b - g a) / (b - a) := congrArg (fun t : ℝ => (t - g a) / (b - a)) s18
       _ = (f b - f a) / (b - a) := congrArg (fun t : ℝ => (f b - t) / (b - a)) s17
   -- 20. inequalities
   have s20 : b - a > 0 := by linarith only [hH6]
   -- 21. mun:derivative-real-on D := ℝ, U := ℝ, x := c, from H3, 2
   -- 22. algebra, from 19
-  have r142_3 : b - a ≠ 0 := ne_of_gt (by linarith only [s20])
-  have s22 : f b - f a = (deriv f) c * (b - a) := by have hz1 : b - a ≠ 0 := r142_3; linear_combination (norm := (field)) (a - b) * s19
-  -- 23. mun:in-subset, from 7, 14
-  have s23 : c ∈ (Set.Icc a b : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo a b : Set ℝ)) (Y := (Set.Icc a b : Set ℝ)) (u := c) s7 s14a)
+  have r146_3 : b - a ≠ 0 := ne_of_gt (by linarith only [s20])
+  have s22 : f b - f a = (deriv f) c * (b - a) := by have hz1 : b - a ≠ 0 := r146_3; linear_combination (norm := (field)) (a - b) * s19
+  -- 23. mun:in-subset, from 7, 16
+  have s23 : c ∈ (Set.Icc a b : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo a b : Set ℝ)) (Y := (Set.Icc a b : Set ℝ)) (u := c) s7 s16a)
   -- 24. instantiate t := c in H8, from 23
   have s24 : abs ((deriv f) c) ≤ M := by exact (hH8 c s23)
   -- 25. inequalities

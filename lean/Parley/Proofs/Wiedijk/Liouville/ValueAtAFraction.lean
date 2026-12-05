@@ -63,11 +63,11 @@ theorem value_at_a_fraction (F : ℂ → ℂ) (hH2 : F ∈ LeanBridges.Polynomia
     have hI : ∃ m : ℝ, (m : ℂ) = F ((p : ℂ) / (q : ℂ)) := by (have h := ((Parley.Items.Stdlib.Polynomials.mun_integer_polynomial_real (F := F) hH2 (x := (p : ℝ) / (q : ℝ)))); push_cast at h ⊢; exact h)
     exact hI
   -- 4. mun:power-positive a := q, m := N
-  have r197_1 : q > 0 := by linarith only [hH6]
-  have s4 : q ^ N.toNat > 0 := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (q : ℚ)) (m := N) (by exact_mod_cast gt_iff_lt.mp r197_1)); simp only [parley_zpow_toNat (n := N) (h := le_of_lt hH3)] at h ⊢; exact_mod_cast h)
+  have r201_1 : q > 0 := by linarith only [hH6]
+  have s4 : q ^ N.toNat > 0 := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (q : ℚ)) (m := N) (by exact_mod_cast gt_iff_lt.mp r201_1)); simp only [parley_zpow_toNat (n := N) (h := le_of_lt hH3)] at h ⊢; exact_mod_cast h)
   -- 5. mun:product-nonzero x := q^N, y := F(p/q), from H7, 3
-  have r201_1 : q ^ N.toNat ≠ 0 := ne_of_gt (by linarith only [s4])
-  have s5 : (q : ℂ) ^ N.toNat * F ((p : ℂ) / (q : ℂ)) ≠ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_nonzero (x := (q : ℂ) ^ N.toNat) (y := F ((p : ℂ) / (q : ℂ))) (by exact_mod_cast r201_1) hH7)
+  have r205_1 : q ^ N.toNat ≠ 0 := ne_of_gt (by linarith only [s4])
+  have s5 : (q : ℂ) ^ N.toNat * F ((p : ℂ) / (q : ℂ)) ≠ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_nonzero (x := (q : ℂ) ^ N.toNat) (y := F ((p : ℂ) / (q : ℂ))) (by exact_mod_cast r205_1) hH7)
   -- 6. mun:nonzero-integer-abs z := q^N·F(p/q), from 2, 5
   have s6 : ‖(q : ℂ) ^ N.toNat * F ((p : ℂ) / (q : ℂ))‖ ≥ 1 := by rw [← Classical.choose_spec s2]; rw [← Classical.choose_spec s2] at s5; norm_cast at s5; (exact_mod_cast (Parley.Items.Stdlib.Numbers.mun_nonzero_integer_abs (z := (Classical.choose s2)) (by exact_mod_cast s5)))
   -- 7. mun:abs-product x := q^N, y := F(p/q), from 3

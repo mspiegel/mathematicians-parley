@@ -6,8 +6,9 @@ use std::sync::Arc;
 use super::*;
 use crate::checker::record::{MetTrees, StatedAt, SuppliedPart};
 use crate::citing::{Implication, SaidOnceFact};
+use crate::corpus::proof;
 use crate::formula::ByShape;
-use crate::matching::{expand, Meeting, Reading, Unfolds};
+use crate::matching::{expand, Definitions, Meeting, Reading, Unfolds};
 use crate::notations::FUNCTIONS_FROM;
 use crate::{citing, matching};
 
@@ -882,38 +883,63 @@ pub(super) struct MapsAsked {
 
 /// Each `value ∈ domain` the maps `step` applies ask, in its claim and the
 /// lines it cites, a name the step cites a define of read as the map it
-/// names, with the member its claim's "for all" gives (`MapsAsked`).
+/// names, with the member its claim's "for all" gives (`MapsAsked`). In
+/// the claim, a map's define the step does not cite is read too
+/// (`with_maps`); a line it cites was asked that where it was written.
 pub(super) fn maps_asked(step: &Step, known: &Known, library: &Library) -> MapsAsked {
     // A claim said of every member is read at the member, whose letter
     // the step's own: g(x) in "for all x ∈ (a, b), g(x) = f(x)" asks that
     // x be in g's domain, as the step's block would.
     let mut member: Option<Node> = None;
-    let mut written: Vec<Node> = known
-        .whole_as_written(&step.claim)
-        .map(|claim| match claimed_member(&claim, library.env.g) {
+    let claimed: Option<Node> = known.whole_as_written(&step.claim).map(|claim| {
+        match claimed_member(&claim, library.env.g) {
             Some(citing::ReadAtMember { member: at, body }) => {
                 member = Some(standard(&at, &library.ctx));
                 body
             }
             None => claim,
-        })
-        .into_iter()
-        .collect();
+        }
+    });
     let scope = known.scope(step);
-    let defined = known.citing_step(step);
+    let cited = known.citing_step(step);
+    let mut cited_lines: Vec<Node> = Vec::new();
     for r in &step.just.refs {
         if let Some(stated) = scope.get(r) {
-            written.extend(known.says(stated).into_iter().map(|s| s.written));
+            cited_lines.extend(known.says(stated).into_iter().map(|s| s.written));
         }
     }
     // A name the step cites a define of is the map it names, g(x) with
     // g := (t ∈ [a, b] ↦ f(t)) a map read at x.
     let mut asked: Vec<Node> = Vec::new();
-    for node in &written {
-        let node = expand(node, &defined);
+    if let Some(claim) = &claimed {
+        let node = expand(claim, &with_maps(&cited, known));
+        maps_applied(&node, &mut Vec::new(), library, &mut asked);
+    }
+    for node in &cited_lines {
+        let node = expand(node, &cited);
         maps_applied(&node, &mut Vec::new(), library, &mut asked);
     }
     MapsAsked { member, asked }
+}
+
+/// `cited`, the defines a step cites, with every define in scope that names
+/// a map: a map written at a value, p(n) with p := (t ∈ ℕ ↦ t + 1), is read
+/// at n whether or not the step cites p's define, as a function's define
+/// written is (`SYNTAX.md`, a define written).
+fn with_maps(cited: &Definitions, known: &Known) -> Definitions {
+    let labels: Vec<String> = proof::in_scope(known.thm, known.env.scopes)
+        .into_iter()
+        .filter_map(|s| s.label)
+        .collect();
+    let mut out = cited.clone();
+    for (name, defined) in known.citing(&labels).iter() {
+        let is_map =
+            matches!(defined, matching::Defined::Term(node) if node.notation() == MAP);
+        if is_map && !out.contains_key(name) {
+            out.insert(name.clone(), defined.clone());
+        }
+    }
+    out
 }
 
 /// Each `value ∈ domain` a map applied in `node` asks, where the value holds
