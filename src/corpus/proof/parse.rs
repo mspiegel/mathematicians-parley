@@ -332,7 +332,6 @@ pub fn parse_proof(
                 line: line.no,
                 by: cut_reason(&t, path, line.no)
                     .map(|slots| Justification::of(slots, line.no, &names)),
-                requires: Vec::new(),
             };
             if let Some(draft) = thm.as_mut() {
                 for written in draft.thm.defines.iter_mut().filter(|x| x.line == d.line)
@@ -457,6 +456,7 @@ pub fn parse_proof(
                     path: path.to_string(),
                     line: line.no,
                     reason: None,
+                    requires: Vec::new(),
                 };
                 match define_parts(&t) {
                     Declined(d) => {
@@ -751,6 +751,7 @@ pub fn parse_proof(
                 path: path.to_string(),
                 line: line.no,
                 reason: None,
+                requires: Vec::new(),
             };
             draft.thm.defines.push(d.clone());
             if says_kind {
@@ -925,34 +926,25 @@ pub fn parse_proof(
                 .rfind(|d| d.line > since && d.line < line.no)
                 .map(|d| d.label.clone());
             if let Some(label) = between {
-                // Right under a let's reason, or under a requires line there,
-                // it is the let's.
+                // Right under a let, its reason where it has one, or under a
+                // requires line there, it is the let's.
                 let Some(mut under) = previous.filter(|p| p.label == label) else {
                     return Err(Problem::new(
                         path,
                         line.no,
                         format!(
-                            "requires line under let {label}, which carries none here: a let's requires lines stand right under its reason, and only a let saying a kind of number has a reason"
+                            "requires line under let {label}, which carries none here: a let's requires lines stand right under it, or under its reason where it says a kind of number"
                         ),
                     ));
                 };
-                let Some(reason) = under.reason.as_mut() else {
-                    return Err(Problem::new(
-                        path,
-                        line.no,
-                        format!(
-                            "requires line under let {label}, which says no kind of number and so has no reason for it to serve"
-                        ),
-                    ));
-                };
-                reason.requires.push(requires);
+                under.requires.push(requires);
                 for written in draft
                     .thm
                     .defines
                     .iter_mut()
                     .filter(|x| x.line == under.line)
                 {
-                    written.reason = under.reason.clone();
+                    written.requires = under.requires.clone();
                 }
                 just_defined = Some(under);
                 continue;

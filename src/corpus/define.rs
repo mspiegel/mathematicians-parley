@@ -19,6 +19,9 @@ use crate::text::{repr, squash};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Define {
     pub name: String,
+    /// The name with its arguments in brackets, as written: `S(m)`, or the
+    /// name alone where it takes none.
+    pub head: String,
     pub body: RuleText,
     /// The arguments, in the order the name takes them; none for a name
     /// that stands for a term.
@@ -328,6 +331,8 @@ impl DefineParts {
 /// names T, takes k, and says its rule and its domain.
 struct NamingLine<'t> {
     name: &'t str,
+    /// The name with its brackets, as written: `T(k)`.
+    head: &'t str,
     /// What the brackets after the name hold, where it takes arguments.
     params: Option<&'t str>,
     /// The rule, up to the first `, for`.
@@ -345,6 +350,7 @@ fn naming_line(text: &str) -> Option<NamingLine<'_>> {
             .filter(|r| r.starts_with(char::is_whitespace))
     })?;
     let rest = rest.trim_start();
+    let opened = rest;
     let name_end = rest
         .find(|c: char| c.is_whitespace() || c == '(')
         .unwrap_or(rest.len());
@@ -358,6 +364,7 @@ fn naming_line(text: &str) -> Option<NamingLine<'_>> {
         params = Some(&inside[..close]);
         rest = &inside[close + 1..];
     }
+    let head = str::trim(&opened[..opened.len() - rest.len()]);
     let rest = rest.trim_start();
     let gives = if rest.starts_with(":=") { ":=" } else { "=" };
     let rest = rest.strip_prefix(gives)?.trim_start();
@@ -370,6 +377,7 @@ fn naming_line(text: &str) -> Option<NamingLine<'_>> {
     };
     Some(NamingLine {
         name,
+        head,
         params,
         body,
         fors,
@@ -899,6 +907,7 @@ pub fn define_parts(text: &str) -> Route<DefineParts> {
     }
     Built(DefineParts::One(Define {
         name,
+        head: m.head.to_string(),
         body,
         params,
         kind,

@@ -75,7 +75,7 @@ pub fn check_kinds(
         };
         // The let's requires lines are checked as a step's are
         // (`check_let_requires`); here they are what the reason rests on.
-        let under = reason.under(&d.label, after, kinded.shown.fact.clone());
+        let under = reason.under(d, after, kinded.shown.fact.clone());
         let unshown = unconcluded(&under, known, library)
             .into_iter()
             .filter(|found| found.line == reason.line);

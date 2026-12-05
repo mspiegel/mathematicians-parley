@@ -68,8 +68,6 @@ namespace Parley.Proofs.Wiedijk.Leibniz.IntegralOfArctanDerivative
 
 theorem integral_of_arctan_derivative :
     (∫ t in 0..1, (t ^ (2 * 0) / (1 + t ^ 2) : ℝ)) = Real.pi / 4 := by
-  set g : ℝ → ℝ := fun x : ℝ => x ^ (2 * 0) / (1 + x ^ 2) with hD1
-  set F : ℝ → ℝ := fun x : ℝ => Real.arctan x with hD2
   -- 1. mun:interval-real
   have s1 : (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_interval_real (a := (0 : ℝ)) (b := (1 : ℝ)))
   -- 2. proof
@@ -79,8 +77,10 @@ theorem integral_of_arctan_derivative :
     have s2_1 : x ^ 2 ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_square_nonneg (x := x))
     -- 2.2. inequalities, from 2.1
     linarith only [s2_1]
+  set g : ℝ → ℝ := fun x : ℝ => x ^ (2 * 0) / (1 + x ^ 2) with hD1
+  set F : ℝ → ℝ := fun x : ℝ => Real.arctan x with hD2
   -- 3. D1
-  have r336_1 : ∀ x : ℝ, 1 + x ^ 2 > 0 := by exact s2
+  have r338_1 : ∀ x : ℝ, 1 + x ^ 2 > 0 := by exact s2
   have s3 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), g x = x ^ (2 * 0) / (1 + x ^ 2) := by simp (disch := omega) only [hD1, implies_true]
   -- 4. D2
   have s4 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), F x = Real.arctan x := by simp (disch := omega) only [hD2, implies_true]
@@ -94,7 +94,7 @@ theorem integral_of_arctan_derivative :
     -- 7.1. mun:square-nonneg
     have s7_1 : x ^ 2 ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_square_nonneg (x := x))
     -- 7.2. membership, from D1, K1
-    have r357_1 : 1 + x ^ 2 > 0 := by linarith only [s7_1]
+    have r359_1 : 1 + x ^ 2 > 0 := by linarith only [s7_1]
     exact trivial
   -- 8. mun:function-into, from 7
   have s8 : Set.MapsTo g (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := g) (X := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) (Y := (Set.univ : Set ℝ)) (by intro x _; exact Set.mem_univ _))
@@ -103,41 +103,41 @@ theorem integral_of_arctan_derivative :
   -- 10. thm:continuous-arctan D := [0, 1], from 1, 4, 6
   have s10 : ContinuousOn F (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Trigonometry.thm_continuous_arctan (g := F) (D := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) s1 s4)
   -- 11. thm:derivative-arctan D := [0, 1], U := (0, 1), from 1, 4, 6
-  have r371_1 : (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ) ⊆ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_within_closed (a := (0 : ℝ)) (b := (1 : ℝ)))
-  have r371_2 : IsOpen (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_interval_open (a := (0 : ℝ)) (b := (1 : ℝ)))
-  have s11 : ∀ x ∈ (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ), (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) ∈ nhds x ∧ DifferentiableAt ℝ F x := by exact (Parley.Items.Stdlib.Trigonometry.thm_derivative_arctan_1 (g := F) (D := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) (U := (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ)) s1 r371_1 r371_2 s4)
+  have r373_1 : (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ) ⊆ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_within_closed (a := (0 : ℝ)) (b := (1 : ℝ)))
+  have r373_2 : IsOpen (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_interval_open (a := (0 : ℝ)) (b := (1 : ℝ)))
+  have s11 : ∀ x ∈ (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ), (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) ∈ nhds x ∧ DifferentiableAt ℝ F x := by exact (Parley.Items.Stdlib.Trigonometry.thm_derivative_arctan_1 (g := F) (D := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) (U := (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ)) s1 r373_1 r373_2 s4)
   -- 12. thm:derivative-arctan D := [0, 1], U := (0, 1), from 1, 4, 6
-  have r376_1 : (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ) ⊆ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_within_closed (a := (0 : ℝ)) (b := (1 : ℝ)))
-  have r376_2 : IsOpen (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_interval_open (a := (0 : ℝ)) (b := (1 : ℝ)))
-  have r376_3 : ∀ x : ℝ, 1 + x ^ 2 > 0 := by exact s2
-  have s12 : ∀ x ∈ (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ), (deriv F) x = 1 / (1 + x ^ 2) := by exact (Parley.Items.Stdlib.Trigonometry.thm_derivative_arctan_2 (g := F) (D := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) (U := (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ)) s1 r376_1 r376_2 s4)
+  have r378_1 : (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ) ⊆ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_within_closed (a := (0 : ℝ)) (b := (1 : ℝ)))
+  have r378_2 : IsOpen (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_interval_open (a := (0 : ℝ)) (b := (1 : ℝ)))
+  have r378_3 : ∀ x : ℝ, 1 + x ^ 2 > 0 := by exact s2
+  have s12 : ∀ x ∈ (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ), (deriv F) x = 1 / (1 + x ^ 2) := by exact (Parley.Items.Stdlib.Trigonometry.thm_derivative_arctan_2 (g := F) (D := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) (U := (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ)) s1 r378_1 r378_2 s4)
   -- 13. proof
   have s13 : ∀ x ∈ (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ), (deriv F) x = g x := by
     intro x hK2
     -- 13.1. mun:in-subset, from K2
-    have r386_1 : (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ) ⊆ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_within_closed (a := (0 : ℝ)) (b := (1 : ℝ)))
-    have s13_1 : x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ)) (Y := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) (u := x) r386_1 hK2)
+    have r388_1 : (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ) ⊆ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_within_closed (a := (0 : ℝ)) (b := (1 : ℝ)))
+    have s13_1 : x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ)) (Y := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) (u := x) r388_1 hK2)
     -- 13.2. calculation
     have s13_2 : x ^ (2 * 0) = 1 := by
       calc x ^ (2 * 0) = x ^ 0 := by norm_num
         _ = 1 := by ring1
     -- 13.3. D1, from 13.1
-    have r395_1 : 1 + x ^ 2 > 0 := s2 x
+    have r397_1 : 1 + x ^ 2 > 0 := s2 x
     have s13_3 : g x = x ^ (2 * 0) / (1 + x ^ 2) := by simp (disch := omega) only [hD1]
     -- 13.4. calculation
-    have r399_1 : 1 + x ^ 2 > 0 := s2 x
+    have r401_1 : 1 + x ^ 2 > 0 := s2 x
     calc (deriv F) x = 1 / (1 + x ^ 2) := (s12 x hK2)
       _ = x ^ (2 * 0) / (1 + x ^ 2) := congrArg (fun t : ℝ => t / (1 + x ^ 2)) s13_2.symm
       _ = g x := s13_3.symm
   -- 14. arithmetic
   have s14 : (0 : ℤ) < 1 := by norm_num
   -- 15. def:interval a := 0, b := 1, x := 0
-  have r409_1 : (0 : ℤ) ≤ 0 := by norm_num
-  have r409_2 : (0 : ℤ) ≤ 1 := by norm_num
+  have r411_1 : (0 : ℤ) ≤ 0 := by norm_num
+  have r411_2 : (0 : ℤ) ≤ 1 := by norm_num
   have s15 : (0 : ℝ) ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := (0 : ℝ)) (a := (0 : ℝ)) (b := (1 : ℝ)))).mpr ⟨⟨by trivial, by norm_num⟩, by norm_num⟩
   -- 16. def:interval a := 0, b := 1, x := 1
-  have r414_1 : (0 : ℤ) ≤ 1 := by norm_num
-  have r414_2 : (1 : ℤ) ≤ 1 := by norm_num
+  have r416_1 : (0 : ℤ) ≤ 1 := by norm_num
+  have r416_2 : (1 : ℤ) ≤ 1 := by norm_num
   have s16 : (1 : ℝ) ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := (1 : ℝ)) (a := (0 : ℝ)) (b := (1 : ℝ)))).mpr ⟨⟨by trivial, by norm_num⟩, by norm_num⟩
   -- 17. mun:arctan-values
   have s17a : Real.arctan (0 : ℝ) = 0 := by exact Parley.Items.Stdlib.Trigonometry.mun_arctan_values_1

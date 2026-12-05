@@ -244,10 +244,15 @@ pub(super) fn renumbered(
         }
         changed += renumbered_hypothesis(other, lines, map);
     }
-    // A define's reason cites lines as a step's does.
-    for reason in thm.defines.iter().filter_map(|d| d.reason.as_ref()) {
-        let mut cited = vec![reason.line - 1];
-        cited.extend(continued(lines, reason.line - 1, end));
+    // A define's reason, and each of its requires lines, cites lines as a
+    // step's does.
+    let reasons = thm.defines.iter().filter_map(|d| d.reason.as_ref());
+    let under = reasons
+        .map(|r| r.line)
+        .chain(thm.let_requires().map(|r| r.line));
+    for at in under {
+        let mut cited = vec![at - 1];
+        cited.extend(continued(lines, at - 1, end));
         for l in cited {
             let new = renumbered_line(lines, l, map);
             if new != lines[l] {

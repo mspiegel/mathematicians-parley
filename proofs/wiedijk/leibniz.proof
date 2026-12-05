@@ -59,6 +59,7 @@ let p(x) = x^m, for x ∈ [0, 1]                                        (D1)
 let q(x) = x^(m + 1), for x ∈ [0, 1]                                  (D2)
        reads the next power
 let F(x) = (1/(m + 1))·q(x), for x ∈ [0, 1]                           (D3)
+       requires m + 1 ∈ ℕ: mun:nat0-successor k := m
        reads x^(m + 1)/(m + 1), whose derivative is the m-th power
 
 1.  m + 1 ∈ ℕ
@@ -315,11 +316,6 @@ theorem integral-of-arctan-derivative
               π/4.
   then J(0) = π/4
 
-let g(x) = x^(2·0)/(1 + x²), for x ∈ [0, 1]                            (D1)
-       reads the integrand of J(0)
-let F(x) = arctan(x), for x ∈ [0, 1]                                  (D2)
-       reads the arctangent on [0, 1]
-
 1.  [0, 1] ⊆ ℝ
     mun:interval-real
 
@@ -332,6 +328,12 @@ let F(x) = arctan(x), for x ∈ [0, 1]                                  (D2)
 
     2.2.  1 + x² > 0
           inequalities, from 2.1
+
+let g(x) = x^(2·0)/(1 + x²), for x ∈ [0, 1]                            (D1)
+       requires for all x ∈ ℝ, 1 + x² > 0: from 2
+       reads the integrand of J(0)
+let F(x) = arctan(x), for x ∈ [0, 1]                                  (D2)
+       reads the arctangent on [0, 1]
 
 3.  For all x ∈ [0, 1], g(x) = x^(2·0)/(1 + x²).
     D1
@@ -451,123 +453,135 @@ theorem integral-recurrence
   let n ∈ ℕ₀                                                          (H1)
   then J(n + 1) = 1/(2n + 1) − J(n)
 
+1.  For all x ∈ ℝ, 1 + x² > 0.
+    proof
+    let x ∈ ℝ                                                         (K3)
+
+    1.1.  x² ≥ 0
+          mun:square-nonneg
+
+    1.2.  1 + x² > 0
+          inequalities, from 1.1
+
 let f(x) = x^(2n), for x ∈ [0, 1]                                     (D1)
        reads the power t^(2n)
 let g(x) = x^(2n)/(1 + x²), for x ∈ [0, 1]                            (D2)
+       requires for all x ∈ ℝ, 1 + x² > 0: from 1
        reads the integrand of J(n)
 let h(x) = x^(2(n + 1))/(1 + x²), for x ∈ [0, 1]                      (D3)
+       requires for all x ∈ ℝ, 1 + x² > 0: from 1
        reads the integrand of J(n + 1)
 
-1.  For all x ∈ [0, 1], h(x) = f(x) − g(x).
+2.  For all x ∈ [0, 1], h(x) = f(x) − g(x).
     proof
     let x ∈ [0, 1]                                                    (K1)
 
-    1.1.  2(n + 1) = 2n + 2
+    2.1.  2(n + 1) = 2n + 2
           algebra
 
-    1.2.  x^(2(n + 1)) = x^(2n)·x^2
+    2.2.  x^(2(n + 1)) = x^(2n)·x^2
           calculation
-            x^(2(n + 1)) = x^(2n + 2)       substitute line 1.1
+            x^(2(n + 1)) = x^(2n + 2)       substitute line 2.1
                          = x^(2n)·x^2       mun:exponent-sum a := x, m := 2n, n := 2
 
-    1.3.  x² ≥ 0
+    2.3.  x² ≥ 0
           mun:square-nonneg
 
-    1.4.  1 + x² > 0
-          inequalities, from 1.3
+    2.4.  1 + x² > 0
+          inequalities, from 2.3
 
-    1.5.  h(x) = x^(2(n + 1))/(1 + x²)
+    2.5.  h(x) = x^(2(n + 1))/(1 + x²)
           D3, from K1
-          requires 1 + x² > 0: from 1.4
+          requires 1 + x² > 0: from 2.4
 
-    1.6.  h(x) = f(x) − g(x)
+    2.6.  h(x) = f(x) − g(x)
           calculation
-            h(x) = x^(2(n + 1))/(1 + x²)         1.5
-                 = x^(2n) − x^(2n)/(1 + x²)      algebra, from 1.2
+            h(x) = x^(2(n + 1))/(1 + x²)         2.5
+                 = x^(2n) − x^(2n)/(1 + x²)      algebra, from 2.2
                  = f(x) − g(x)                   algebra, from D1, D2, K1
-          requires 1 + x² ≠ 0: weakening, from 1.4
+          requires 1 + x² ≠ 0: weakening, from 2.4
 
-2.  For all x ∈ ℝ, 1 + x² > 0.
+3.  For all x ∈ ℝ, 1 + x² > 0.
     proof
     let x ∈ ℝ                                                         (K2)
 
-    2.1.  x² ≥ 0
+    3.1.  x² ≥ 0
           mun:square-nonneg
 
-    2.2.  1 + x² > 0
-          inequalities, from 2.1
+    3.2.  1 + x² > 0
+          inequalities, from 3.1
 
-3.  For all x ∈ [0, 1], f(x) = x^(2n).
+4.  For all x ∈ [0, 1], f(x) = x^(2n).
     D1
 
-4.  For all x ∈ [0, 1], g(x) = x^(2n)/(1 + x²).
+5.  For all x ∈ [0, 1], g(x) = x^(2n)/(1 + x²).
     D2
-    requires for all x ∈ ℝ, 1 + x² > 0: from 2
+    requires for all x ∈ ℝ, 1 + x² > 0: from 3
 
-5.  [0, 1] ⊆ ℝ
+6.  [0, 1] ⊆ ℝ
     mun:interval-real
 
-6.  For all x ∈ [0, 1], f(x) ∈ ℝ.
+7.  For all x ∈ [0, 1], f(x) ∈ ℝ.
     membership, from D1
 
-7.  For all x ∈ [0, 1], g(x) ∈ ℝ.
+8.  For all x ∈ [0, 1], g(x) ∈ ℝ.
     proof
     let x ∈ [0, 1]                                                    (K7)
 
-    7.1.  g(x) ∈ ℝ
+    8.1.  g(x) ∈ ℝ
           membership, from D2, K7
-          requires 1 + x² > 0: from 2
+          requires 1 + x² > 0: from 3
 
-8.  For all x ∈ [0, 1], h(x) ∈ ℝ.
+9.  For all x ∈ [0, 1], h(x) ∈ ℝ.
     proof
     let x ∈ [0, 1]                                                    (K8)
 
-    8.1.  h(x) ∈ ℝ
+    9.1.  h(x) ∈ ℝ
           membership, from D3, K8
-          requires 1 + x² > 0: from 2
+          requires 1 + x² > 0: from 3
 
-9.  f : [0, 1] → ℝ
-    mun:function-into, from 6
+10. f : [0, 1] → ℝ
+    mun:function-into, from 7
     requires f is a function on [0, 1]: from D1
 
-10. g : [0, 1] → ℝ
-    mun:function-into, from 7
+11. g : [0, 1] → ℝ
+    mun:function-into, from 8
     requires g is a function on [0, 1]: from D2
 
-11. h : [0, 1] → ℝ
-    mun:function-into, from 8
+12. h : [0, 1] → ℝ
+    mun:function-into, from 9
     requires h is a function on [0, 1]: from D3
 
-12. f is continuous on [0, 1]
-    thm:continuous-power D := [0, 1], n := 2n, from 3, 5, 9
+13. f is continuous on [0, 1]
+    thm:continuous-power D := [0, 1], n := 2n, from 4, 6, 10
 
-13. g is continuous on [0, 1]
-    thm:integrand-continuous, from 4, 10
+14. g is continuous on [0, 1]
+    thm:integrand-continuous, from 5, 11
 
-14. 0 < 1
+15. 0 < 1
     arithmetic
 
-15. ∫(0 to 1) f(t) dt = ∫(0 to 1) t^(2n) dt
+16. ∫(0 to 1) f(t) dt = ∫(0 to 1) t^(2n) dt
     D1
 
-16. ∫(0 to 1) f(t) dt = 1/(2n + 1)
+17. ∫(0 to 1) f(t) dt = 1/(2n + 1)
     calculation
-      ∫(0 to 1) f(t) dt = ∫(0 to 1) t^(2n) dt     15
+      ∫(0 to 1) f(t) dt = ∫(0 to 1) t^(2n) dt     16
                         = 1/(2n + 1)              thm:power-integral m := 2n
     requires 2n + 1 ∈ ℕ: mun:nat0-successor k := 2n
 
-17. J(n + 1) = ∫(0 to 1) h(t) dt
+18. J(n + 1) = ∫(0 to 1) h(t) dt
     D0, from D3
 
-18. J(n) = ∫(0 to 1) g(t) dt
+19. J(n) = ∫(0 to 1) g(t) dt
     D0, from D2
 
-19. J(n + 1) = 1/(2n + 1) − J(n)
+20. J(n + 1) = 1/(2n + 1) − J(n)
     calculation
-      J(n + 1) = ∫(0 to 1) h(t) dt                              17
-               = ∫(0 to 1) f(t) dt − ∫(0 to 1) g(t) dt          thm:integral-difference a := 0, b := 1, from 1, 9, 10, 11, 12, 13, 14
-               = 1/(2n + 1) − ∫(0 to 1) g(t) dt                 substitute line 16
-               = 1/(2n + 1) − J(n)                              substitute line 18
+      J(n + 1) = ∫(0 to 1) h(t) dt                              18
+               = ∫(0 to 1) f(t) dt − ∫(0 to 1) g(t) dt          thm:integral-difference a := 0, b := 1, from 2, 10, 11, 12, 13, 14, 15
+               = 1/(2n + 1) − ∫(0 to 1) g(t) dt                 substitute line 17
+               = 1/(2n + 1) − J(n)                              substitute line 19
     requires 2n + 1 ∈ ℕ: mun:nat0-successor k := 2n
 
 theorem integral-bounds
@@ -576,11 +590,6 @@ theorem integral-bounds
               1/(2n + 1).
   let n ∈ ℕ₀                                                          (H1)
   then J(n) ∈ ℝ. J(n) ≥ 0. J(n) ≤ 1/(2n + 1).
-
-let f(x) = x^(2n), for x ∈ [0, 1]                                     (D1)
-       reads the power t^(2n)
-let g(x) = x^(2n)/(1 + x²), for x ∈ [0, 1]                            (D2)
-       reads the integrand of J(n)
 
 1.  [0, 1] ⊆ ℝ
     mun:interval-real
@@ -594,6 +603,12 @@ let g(x) = x^(2n)/(1 + x²), for x ∈ [0, 1]                            (D2)
 
     2.2.  1 + x² > 0
           inequalities, from 2.1
+
+let f(x) = x^(2n), for x ∈ [0, 1]                                     (D1)
+       reads the power t^(2n)
+let g(x) = x^(2n)/(1 + x²), for x ∈ [0, 1]                            (D2)
+       requires for all x ∈ ℝ, 1 + x² > 0: from 2
+       reads the integrand of J(n)
 
 3.  For all x ∈ [0, 1], f(x) = x^(2n).
     D1

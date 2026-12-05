@@ -137,6 +137,7 @@ let t = |M| + 1, a real number                                        (D2)
 
     let m = min(1, ε/(2·t)), a real number                            (D3)
            mun:min-real x := 1, y := ε/(2·t), from 7.7
+           requires 2·t ≠ 0: from 7.5
            reads the smaller of 1 and ε/(2·t)
 
     7.8.  0 < min(1, ε/(2·t))

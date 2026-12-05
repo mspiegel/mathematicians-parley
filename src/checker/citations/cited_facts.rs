@@ -921,7 +921,7 @@ pub(in crate::checker) fn let_reasons(thm: &Theorem, known: &Known) -> Vec<Step>
         else {
             continue;
         };
-        out.push(reason.under(&d.label, after, kinded.shown.fact.clone()));
+        out.push(reason.under(d, after, kinded.shown.fact.clone()));
     }
     out
 }
@@ -1399,7 +1399,7 @@ pub fn restatements(
         else {
             continue;
         };
-        let under = reason.under(&d.label, after, kinded.shown.fact.clone());
+        let under = reason.under(d, after, kinded.shown.fact.clone());
         // The let's own requires lines that name lines alone, each where a
         // line states it, as a step's are.
         let own = under.requires.len().saturating_sub(1);

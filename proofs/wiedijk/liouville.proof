@@ -509,6 +509,7 @@ let K = max(M, 1), a real number                                      (D2)
 
 let c = min(min(1, δ), 1/(2K)), a real number                         (D3)
     mun:min-real x := min(1, δ), y := 1/(2K), from 18, 20
+    requires 2K ≠ 0: weakening, from 19
     reads a constant below 1, below δ and below 1/(2K)
 
 21. 0 < 1/(2K)

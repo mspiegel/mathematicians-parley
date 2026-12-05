@@ -669,6 +669,9 @@ pub(super) fn citations_counted(thm: &Theorem) -> BTreeMap<String, usize> {
     for reason in thm.defines.iter().filter_map(|d| d.reason.as_ref()) {
         reason.lines().iter().for_each(|r| add(r));
     }
+    for r in thm.let_requires() {
+        r.lines().iter().for_each(|r| add(r));
+    }
     out
 }
 

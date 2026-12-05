@@ -991,8 +991,7 @@ impl<'a> Elaborator<'a> {
             .defines
             .iter()
             .find(|d| d.label == kinded.label)
-            .and_then(|d| d.reason.as_ref())
-            .map(|r| r.requires.clone())
+            .map(|d| d.requires.clone())
             .unwrap_or_default();
         let Some(after) = self.thm.step_after(line).map(|s| Step {
             requires,

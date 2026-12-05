@@ -403,10 +403,8 @@ fn naming_parts(thm: &Theorem) -> Vec<FormulaPart> {
         if let Built(DefineParts::One(said)) = define_parts(&d.text) {
             out.push(FormulaPart::new(d.line, what.clone(), &d.rule(&said.body)));
         }
-        if let Some(reason) = &d.reason {
-            for r in &reason.requires {
-                out.push(FormulaPart::new(r.line, what.clone(), &r.fact));
-            }
+        for r in &d.requires {
+            out.push(FormulaPart::new(r.line, what.clone(), &r.fact));
         }
     }
     out

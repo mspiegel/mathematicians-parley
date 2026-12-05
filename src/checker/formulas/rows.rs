@@ -1207,7 +1207,7 @@ pub fn held_by_lines(
         else {
             continue;
         };
-        let under = reason.under(&d.label, after, kinded.shown.fact.clone());
+        let under = reason.under(d, after, kinded.shown.fact.clone());
         let Some(req) = under.requires.last() else {
             continue;
         };

@@ -266,7 +266,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "say what kind of number a function's values are at its define",
             vec![
-                edit("proofs/wiedijk/wilson.proof", Some("let f(a) = (a^(p − 2)) mod p, for a ∈ {2, …, p − 2}                   (D1)\n    reads".to_string()), "let f(a) = (a^(p − 2)) mod p, an integer, for a ∈ {2, …, p − 2}       (D1)\n    membership\n    reads".to_string()),
+                edit("proofs/wiedijk/wilson.proof", Some("    let f(a) = (a^(p − 2)) mod p, for a ∈ {2, …, p − 2}               (D1)\n          requires".to_string()), "    let f(a) = (a^(p − 2)) mod p, an integer, for a ∈ {2, …, p − 2}   (D1)\n          membership\n          requires".to_string()),
             ],
             "let D1 says a kind of number of a function; a function's define says none",
         ),
@@ -373,6 +373,26 @@ pub(super) fn cases() -> Vec<Case> {
                 "theorem let-obtain\n  let N ∈ ℤ                                                           (H1)\n  assume N = 1                                                        (H2)\n  then N/2 ∈ ℤ\n\nlet k = N/2, an integer                                               (D1)\n    obtain c from H2\n    reads half of N\n\n1.  k = N/2\n    D1\n\n2.  k ∈ ℤ\n    join D1\n\n3.  N/2 ∈ ℤ\n    substitute k = N/2 (line 1) into line 2\n".to_string(),
             )],
             "the reason under let D1 names obtain, which introduces letters, and one line introduces none; prove it as a step and cite it",
+        ),
+        // A let's rule shows each condition it asks, as a step's claim does,
+        // over a function's domain.
+        case(
+            "a let's rule divides by what nothing says is not zero",
+            vec![edit(
+                "proofs/zz/let-divides.proof",
+                None,
+                "theorem let-divides\n  let n ∈ ℕ                                                           (H1)\n  then 1 ∈ ℝ\n\nlet g(x) = 1/(x − 1), for x ∈ ℝ                                      (D1)\n       reads the probe\n\n1.  1 ∈ ℝ\n    membership\n".to_string(),
+            )],
+            "let D1 writes 1 / (x − 1), which asks x − 1 ≠ 0, and nothing it cites or requires says so",
+        ),
+        case(
+            "a let's requires line no condition of its rule asks for",
+            vec![edit(
+                "proofs/zz/let-idle.proof",
+                None,
+                "theorem let-idle\n  let n ∈ ℕ                                                           (H1)\n  then 1 ∈ ℝ\n\n1.  n > 0\n    inequalities, from H1\n\nlet c = n + 1                                                         (D1)\n       requires n > 0: from 1\n       reads the probe\n\n2.  1 ∈ ℝ\n    membership\n".to_string(),
+            )],
+            "the requires line of let D1 says n > 0, and the let neither uses nor asks for it",
         ),
         // A define with an argument is a function, and a function is defined
         // somewhere: its rule alone says what it does and not where.

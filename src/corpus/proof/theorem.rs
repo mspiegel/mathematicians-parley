@@ -332,12 +332,9 @@ impl Theorem {
         self.steps.iter().find(|s| s.line > line)
     }
 
-    /// The requires lines written under the lets' reasons (`Reason::requires`).
+    /// The requires lines written under the lets (`DefineLine::requires`).
     pub fn let_requires(&self) -> impl Iterator<Item = &Requires> {
-        self.defines
-            .iter()
-            .filter_map(|d| d.reason.as_ref())
-            .flat_map(|r| &r.requires)
+        self.defines.iter().flat_map(|d| &d.requires)
     }
 }
 

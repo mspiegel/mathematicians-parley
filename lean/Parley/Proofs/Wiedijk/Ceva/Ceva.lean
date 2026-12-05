@@ -48,9 +48,6 @@ namespace Parley.Proofs.Wiedijk.Ceva.Ceva
 
 theorem ceva (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (E : ℂ) (F : ℂ) (O : ℂ) (hH8 : LeanBridges.Geometry.Triangle A B C) (hH9 : Sbtw ℝ B D C) (hH10 : Sbtw ℝ C E A) (hH11 : Sbtw ℝ A F B) (hH12 : Sbtw ℝ A O D) (hH13 : Sbtw ℝ B O E) (hH14 : Sbtw ℝ C O F) :
     dist A F * dist B D * dist C E = dist F B * dist D C * dist E A := by
-  set x : ℝ := dist O C * Real.sin (EuclideanGeometry.angle A O C) / (dist O B * Real.sin (EuclideanGeometry.angle B O A)) with hD1
-  set y : ℝ := dist O A * Real.sin (EuclideanGeometry.angle B O A) / (dist O C * Real.sin (EuclideanGeometry.angle C O B)) with hD2
-  set z : ℝ := dist O B * Real.sin (EuclideanGeometry.angle C O B) / (dist O A * Real.sin (EuclideanGeometry.angle A O C)) with hD3
   -- 1. mun:triangle-on-side P := A, Q := B, R := C, S := D, from H8, H9
   have s1 : LeanBridges.Geometry.Triangle A B D := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := A) (Q := B) (R := C) (S := D) hH8 hH9)
   -- 2. mun:triangle-on-side P := B, Q := A, R := D, S := O, from H12, 1
@@ -75,61 +72,64 @@ theorem ceva (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (E : ℂ) (F : ℂ) (O : �
   have s11 : dist O B > 0 := by exact (Parley.Items.Stdlib.Geometry.axi_distance_positive (P := O) (Q := B) (Ne.symm s2.2.2.1))
   -- 12. axi:distance-positive P := O, Q := C, from 4
   have s12 : dist O C > 0 := by exact (Parley.Items.Stdlib.Geometry.axi_distance_positive (P := O) (Q := C) (Ne.symm s4.2.2.1))
+  set x : ℝ := dist O C * Real.sin (EuclideanGeometry.angle A O C) / (dist O B * Real.sin (EuclideanGeometry.angle B O A)) with hD1
+  set y : ℝ := dist O A * Real.sin (EuclideanGeometry.angle B O A) / (dist O C * Real.sin (EuclideanGeometry.angle C O B)) with hD2
+  set z : ℝ := dist O B * Real.sin (EuclideanGeometry.angle C O B) / (dist O A * Real.sin (EuclideanGeometry.angle A O C)) with hD3
   -- 13. thm:cevian-ratio, from H8, H9, H12
-  have r171_1 : B ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := O) (S := B) (T := E) hH13)
-  have r171_2 : C ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := O) (S := C) (T := F) hH14)
-  have r171_3 : dist O B ≠ 0 := ne_of_gt (by linarith only [s11])
-  have r171_4 : Real.sin (EuclideanGeometry.angle B O A) ≠ 0 := ne_of_gt (by linarith only [s7])
-  have s13 : dist D C = dist B D * dist O C * Real.sin (EuclideanGeometry.angle A O C) / (dist O B * Real.sin (EuclideanGeometry.angle B O A)) := by exact (Parley.Proofs.Wiedijk.Ceva.CevianRatio.cevian_ratio (A := A) (B := B) (C := C) (D := D) (O := O) hH8 hH9 hH12 (Ne.symm r171_1) (Ne.symm r171_2))
+  have r177_1 : B ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := O) (S := B) (T := E) hH13)
+  have r177_2 : C ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := O) (S := C) (T := F) hH14)
+  have r177_3 : dist O B ≠ 0 := ne_of_gt (by linarith only [s11])
+  have r177_4 : Real.sin (EuclideanGeometry.angle B O A) ≠ 0 := ne_of_gt (by linarith only [s7])
+  have s13 : dist D C = dist B D * dist O C * Real.sin (EuclideanGeometry.angle A O C) / (dist O B * Real.sin (EuclideanGeometry.angle B O A)) := by exact (Parley.Proofs.Wiedijk.Ceva.CevianRatio.cevian_ratio (A := A) (B := B) (C := C) (D := D) (O := O) hH8 hH9 hH12 (Ne.symm r177_1) (Ne.symm r177_2))
   -- 14. thm:cevian-ratio A := B, B := C, C := A, D := E, from H8, H10, H13
-  have r178_1 : C ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := O) (S := C) (T := F) hH14)
-  have r178_2 : A ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := O) (S := A) (T := D) hH12)
-  have r178_3 : dist O C ≠ 0 := ne_of_gt (by linarith only [s12])
-  have r178_4 : Real.sin (EuclideanGeometry.angle C O B) ≠ 0 := ne_of_gt (by linarith only [s8])
-  have s14 : dist E A = dist C E * dist O A * Real.sin (EuclideanGeometry.angle B O A) / (dist O C * Real.sin (EuclideanGeometry.angle C O B)) := by exact (Parley.Proofs.Wiedijk.Ceva.CevianRatio.cevian_ratio (A := B) (B := C) (C := A) (D := E) (O := O) (by (have h := hH8; rw [LeanBridges.Geometry.triangle_rot_231 A B C] at h; exact h) : LeanBridges.Geometry.Triangle B C A) hH10 hH13 (Ne.symm r178_1) (Ne.symm r178_2))
+  have r184_1 : C ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := O) (S := C) (T := F) hH14)
+  have r184_2 : A ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := O) (S := A) (T := D) hH12)
+  have r184_3 : dist O C ≠ 0 := ne_of_gt (by linarith only [s12])
+  have r184_4 : Real.sin (EuclideanGeometry.angle C O B) ≠ 0 := ne_of_gt (by linarith only [s8])
+  have s14 : dist E A = dist C E * dist O A * Real.sin (EuclideanGeometry.angle B O A) / (dist O C * Real.sin (EuclideanGeometry.angle C O B)) := by exact (Parley.Proofs.Wiedijk.Ceva.CevianRatio.cevian_ratio (A := B) (B := C) (C := A) (D := E) (O := O) (by (have h := hH8; rw [LeanBridges.Geometry.triangle_rot_231 A B C] at h; exact h) : LeanBridges.Geometry.Triangle B C A) hH10 hH13 (Ne.symm r184_1) (Ne.symm r184_2))
   -- 15. thm:cevian-ratio A := C, B := A, C := B, D := F, from H8, H11, H14
-  have r185_1 : A ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := O) (S := A) (T := D) hH12)
-  have r185_2 : B ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := O) (S := B) (T := E) hH13)
-  have r185_3 : dist O A ≠ 0 := ne_of_gt (by linarith only [s10])
-  have r185_4 : Real.sin (EuclideanGeometry.angle A O C) ≠ 0 := ne_of_gt (by linarith only [s9])
-  have s15 : dist F B = dist A F * dist O B * Real.sin (EuclideanGeometry.angle C O B) / (dist O A * Real.sin (EuclideanGeometry.angle A O C)) := by exact (Parley.Proofs.Wiedijk.Ceva.CevianRatio.cevian_ratio (A := C) (B := A) (C := B) (D := F) (O := O) (by (have h := hH8; rw [LeanBridges.Geometry.triangle_rot_312 A B C] at h; exact h) : LeanBridges.Geometry.Triangle C A B) hH11 hH14 (Ne.symm r185_1) (Ne.symm r185_2))
+  have r191_1 : A ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := O) (S := A) (T := D) hH12)
+  have r191_2 : B ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := O) (S := B) (T := E) hH13)
+  have r191_3 : dist O A ≠ 0 := ne_of_gt (by linarith only [s10])
+  have r191_4 : Real.sin (EuclideanGeometry.angle A O C) ≠ 0 := ne_of_gt (by linarith only [s9])
+  have s15 : dist F B = dist A F * dist O B * Real.sin (EuclideanGeometry.angle C O B) / (dist O A * Real.sin (EuclideanGeometry.angle A O C)) := by exact (Parley.Proofs.Wiedijk.Ceva.CevianRatio.cevian_ratio (A := C) (B := A) (C := B) (D := F) (O := O) (by (have h := hH8; rw [LeanBridges.Geometry.triangle_rot_312 A B C] at h; exact h) : LeanBridges.Geometry.Triangle C A B) hH11 hH14 (Ne.symm r191_1) (Ne.symm r191_2))
   -- 16. membership, from D1
-  have r192_1 : dist O B ≠ 0 := ne_of_gt (by linarith only [s11])
-  have r192_2 : Real.sin (EuclideanGeometry.angle B O A) ≠ 0 := ne_of_gt (by linarith only [s7])
+  have r198_1 : dist O B ≠ 0 := ne_of_gt (by linarith only [s11])
+  have r198_2 : Real.sin (EuclideanGeometry.angle B O A) ≠ 0 := ne_of_gt (by linarith only [s7])
   -- 17. membership, from D2
-  have r197_1 : dist O C ≠ 0 := ne_of_gt (by linarith only [s12])
-  have r197_2 : Real.sin (EuclideanGeometry.angle C O B) ≠ 0 := ne_of_gt (by linarith only [s8])
+  have r203_1 : dist O C ≠ 0 := ne_of_gt (by linarith only [s12])
+  have r203_2 : Real.sin (EuclideanGeometry.angle C O B) ≠ 0 := ne_of_gt (by linarith only [s8])
   -- 18. membership, from D3
-  have r202_1 : dist O A ≠ 0 := ne_of_gt (by linarith only [s10])
-  have r202_2 : Real.sin (EuclideanGeometry.angle A O C) ≠ 0 := ne_of_gt (by linarith only [s9])
+  have r208_1 : dist O A ≠ 0 := ne_of_gt (by linarith only [s10])
+  have r208_2 : Real.sin (EuclideanGeometry.angle A O C) ≠ 0 := ne_of_gt (by linarith only [s9])
   -- 19. algebra, from D1, 13
-  have r207_1 : dist O B ≠ 0 := ne_of_gt (by linarith only [s11])
-  have r207_2 : Real.sin (EuclideanGeometry.angle B O A) ≠ 0 := ne_of_gt (by linarith only [s7])
+  have r213_1 : dist O B ≠ 0 := ne_of_gt (by linarith only [s11])
+  have r213_2 : Real.sin (EuclideanGeometry.angle B O A) ≠ 0 := ne_of_gt (by linarith only [s7])
   have s19 : dist D C = dist B D * x := by
     simp only [hD1] at ⊢
-    have hz1 : dist O B ≠ 0 := r207_1; have hz2 : Real.sin (EuclideanGeometry.angle B O A) ≠ 0 := r207_2; linear_combination (norm := (field)) s13
+    have hz1 : dist O B ≠ 0 := r213_1; have hz2 : Real.sin (EuclideanGeometry.angle B O A) ≠ 0 := r213_2; linear_combination (norm := (field)) s13
   -- 20. algebra, from D2, 14
-  have r212_1 : dist O C ≠ 0 := ne_of_gt (by linarith only [s12])
-  have r212_2 : Real.sin (EuclideanGeometry.angle C O B) ≠ 0 := ne_of_gt (by linarith only [s8])
+  have r218_1 : dist O C ≠ 0 := ne_of_gt (by linarith only [s12])
+  have r218_2 : Real.sin (EuclideanGeometry.angle C O B) ≠ 0 := ne_of_gt (by linarith only [s8])
   have s20 : dist E A = dist C E * y := by
     simp only [hD2] at ⊢
-    have hz1 : dist O C ≠ 0 := r212_1; have hz2 : Real.sin (EuclideanGeometry.angle C O B) ≠ 0 := r212_2; linear_combination (norm := (field)) s14
+    have hz1 : dist O C ≠ 0 := r218_1; have hz2 : Real.sin (EuclideanGeometry.angle C O B) ≠ 0 := r218_2; linear_combination (norm := (field)) s14
   -- 21. algebra, from D3, 15
-  have r217_1 : dist O A ≠ 0 := ne_of_gt (by linarith only [s10])
-  have r217_2 : Real.sin (EuclideanGeometry.angle A O C) ≠ 0 := ne_of_gt (by linarith only [s9])
+  have r223_1 : dist O A ≠ 0 := ne_of_gt (by linarith only [s10])
+  have r223_2 : Real.sin (EuclideanGeometry.angle A O C) ≠ 0 := ne_of_gt (by linarith only [s9])
   have s21 : dist F B = dist A F * z := by
     simp only [hD3] at ⊢
-    have hz1 : dist O A ≠ 0 := r217_1; have hz2 : Real.sin (EuclideanGeometry.angle A O C) ≠ 0 := r217_2; linear_combination (norm := (field)) s15
+    have hz1 : dist O A ≠ 0 := r223_1; have hz2 : Real.sin (EuclideanGeometry.angle A O C) ≠ 0 := r223_2; linear_combination (norm := (field)) s15
   -- 22. algebra, from D1, D2, D3
-  have r222_1 : dist O A ≠ 0 := ne_of_gt (by linarith only [s10])
-  have r222_2 : dist O B ≠ 0 := ne_of_gt (by linarith only [s11])
-  have r222_3 : dist O C ≠ 0 := ne_of_gt (by linarith only [s12])
-  have r222_4 : Real.sin (EuclideanGeometry.angle B O A) ≠ 0 := ne_of_gt (by linarith only [s7])
-  have r222_5 : Real.sin (EuclideanGeometry.angle C O B) ≠ 0 := ne_of_gt (by linarith only [s8])
-  have r222_6 : Real.sin (EuclideanGeometry.angle A O C) ≠ 0 := ne_of_gt (by linarith only [s9])
+  have r228_1 : dist O A ≠ 0 := ne_of_gt (by linarith only [s10])
+  have r228_2 : dist O B ≠ 0 := ne_of_gt (by linarith only [s11])
+  have r228_3 : dist O C ≠ 0 := ne_of_gt (by linarith only [s12])
+  have r228_4 : Real.sin (EuclideanGeometry.angle B O A) ≠ 0 := ne_of_gt (by linarith only [s7])
+  have r228_5 : Real.sin (EuclideanGeometry.angle C O B) ≠ 0 := ne_of_gt (by linarith only [s8])
+  have r228_6 : Real.sin (EuclideanGeometry.angle A O C) ≠ 0 := ne_of_gt (by linarith only [s9])
   have s22 : x * y * z = 1 := by
     simp only [hD1, hD2, hD3] at ⊢
-    have hz1 : dist O B ≠ 0 := r222_2; have hz2 : Real.sin (EuclideanGeometry.angle B O A) ≠ 0 := r222_4; have hz3 : dist O C ≠ 0 := r222_3; have hz4 : Real.sin (EuclideanGeometry.angle C O B) ≠ 0 := r222_5; have hz5 : dist O A ≠ 0 := r222_1; have hz6 : Real.sin (EuclideanGeometry.angle A O C) ≠ 0 := r222_6; field
+    have hz1 : dist O B ≠ 0 := r228_2; have hz2 : Real.sin (EuclideanGeometry.angle B O A) ≠ 0 := r228_4; have hz3 : dist O C ≠ 0 := r228_3; have hz4 : Real.sin (EuclideanGeometry.angle C O B) ≠ 0 := r228_5; have hz5 : dist O A ≠ 0 := r228_1; have hz6 : Real.sin (EuclideanGeometry.angle A O C) ≠ 0 := r228_6; field
   -- 23. calculation
   calc dist A F * dist B D * dist C E = dist A F * z * (dist B D * x) * (dist C E * y) := by linear_combination (-(dist A F * dist B D * dist C E)) * s22
     _ = dist A F * z * (dist B D * x) * dist E A := congrArg (fun t : ℝ => dist A F * z * (dist B D * x) * t) s20.symm

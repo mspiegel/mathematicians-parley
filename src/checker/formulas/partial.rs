@@ -12,13 +12,16 @@ use super::super::record::{
 };
 use super::*;
 use crate::citing::{self, Introduced, NonzeroHow};
+use crate::corpus::DefineLine;
 use crate::formula::page;
+use crate::matching::Defined;
 use crate::methods::membership::{self as members, Facts, Range, Summed};
 use crate::notations::{
     AT_MOST, CONDITIONAL, DERIVATIVE, EQUALITY, FUNCTION_LIMIT, IMPLICATION, INTEGRAL,
     LESS, LOGICAL_NOT, MAP, MINUS, NATURALS0, NTH_DERIVATIVE, REAL_POWER, SERIES,
     SUBSET, SUM_OVER, TENDS_TO, THERE_IS, THERE_IS_SOME, UNARY_MINUS,
 };
+use crate::sorts;
 use std::ptr;
 use std::slice;
 
@@ -212,7 +215,85 @@ fn asked(
     for step in &thm.steps {
         step_asked(step, &thm.path, known, targets, table, &mut out);
     }
+    // A define in the statement is the statement's, which is not asked, as
+    // its hypotheses are not.
+    for d in thm.defines.iter().filter(|d| d.line > thm.conclusion_line) {
+        define_asked(d, thm, known, targets, table, &mut out);
+    }
     out
+}
+
+/// The operations a naming let's rule writes, and its requires lines, read
+/// as the step the let would be (`DefineLine::as_step`): a function's rule
+/// at a member of its domain, shown by the let's requires lines or by
+/// what its reason cites, into `out`. The rule is the tree the let is read
+/// as where a step cites it, its arguments with the sorts their domains
+/// give them, and not the step's text, whose parts read alone do not know
+/// them. A let below every step names nothing a step uses, and a rule that
+/// does not read is `check_formulas`'s to report.
+fn define_asked(
+    d: &DefineLine,
+    thm: &Theorem,
+    known: &Known,
+    targets: &Targets,
+    table: &Conditions,
+    out: &mut Vec<Asked>,
+) {
+    let Some(step) = thm
+        .step_after(d.line)
+        .and_then(|after| d.as_step(after, &thm.names))
+    else {
+        return;
+    };
+    let Some(rule) = rule_read(d, thm, known) else {
+        return;
+    };
+    let whole = format!("let {}", d.label);
+    let at = ClosureClaim::step(&step);
+    let read = at.read_as(rule.clone(), known, targets, true);
+    nodes_asked(
+        &at,
+        &read,
+        &[rule],
+        &whole,
+        None,
+        known,
+        targets,
+        table,
+        out,
+    );
+    let required = format!("a requires line of let {}", d.label);
+    for req in &step.requires {
+        let at = ClosureClaim::requires(&step, req);
+        claim_asked(&at, &required, None, known, targets, table, out);
+    }
+}
+
+/// The let's rule as a step citing it reads it (`sorts::cited_defines`), at
+/// every member of a function's domain, `for all x ∈ D, rule`; None for a
+/// recursion or a phrase, and for a rule that does not read.
+fn rule_read(d: &DefineLine, thm: &Theorem, known: &Known) -> Option<Node> {
+    let Built(DefineParts::One(one)) = define_parts(&d.text) else {
+        return None;
+    };
+    let cited =
+        sorts::cited_defines(thm, known.env, &known.sorts, slice::from_ref(&d.label));
+    let mut rule = match cited.get(&one.name)? {
+        Defined::Term(body) => body.clone(),
+        Defined::Rule(r) => {
+            let mut body = r.body.clone();
+            for p in r.read.iter().rev() {
+                body = page::made_as(
+                    known.env.g,
+                    "for all _ ∈ _, _",
+                    vec![p.name.clone(), p.domain.clone(), body],
+                )?;
+            }
+            body
+        }
+    };
+    rule = standard(&rule, known.ctx);
+    Some(rule)
 }
 
 /// Whether the step's claim says again what lines already written say,
@@ -284,9 +365,28 @@ fn claim_asked(
     let Some(read) = at.read(known, targets, true) else {
         return;
     };
-    let held = MembershipIn::of(at, &read, known);
+    nodes_asked(
+        at, &read, &written, what, within, known, targets, table, out,
+    );
+}
+
+/// The operations `written` writes, the claim `at` read as `read`, each
+/// with what it asks and how that is shown, into `out` (`claim_asked`).
+#[allow(clippy::too_many_arguments)]
+fn nodes_asked(
+    at: &ClosureClaim,
+    read: &ClosureRead,
+    written: &[Node],
+    what: &str,
+    within: Option<&Within>,
+    known: &Known,
+    targets: &Targets,
+    table: &Conditions,
+    out: &mut Vec<Asked>,
+) {
+    let held = MembershipIn::of(at, read, known);
     let mut opened = Vec::new();
-    for w in &written {
+    for w in written {
         for part in known.conjuncts(w) {
             opened.extend(implied_facts(&part, known.env, &known.sorts));
             opened.push(part);
@@ -316,7 +416,7 @@ fn claim_asked(
         what,
         within: within_at.as_ref(),
     };
-    for w in &written {
+    for w in written {
         walk(w, &place, &reading, out);
     }
 }

@@ -163,6 +163,12 @@ pub struct DefineLine {
     /// For a let that says what kind of number its name is, the line under
     /// it giving the reason the term it names is one.
     pub reason: Option<Reason>,
+    /// The requires lines under a naming let: what its reason's item asks
+    /// for, and the conditions its rule needs (`GRAMMAR.md`, a naming let).
+    /// A let with a reason is read as a requires line of the step below it
+    /// with these above it (`Reason::under`); a function's speak of its
+    /// parameter, a member of its domain.
+    pub requires: Vec<Requires>,
 }
 
 /// The reason under a let that says a kind of number: a method or an item,
@@ -175,11 +181,6 @@ pub struct Reason {
     /// The reason as the skeleton reader cut it, as a requires line's is
     /// (`Requires::by`).
     pub by: Checked<Justification>,
-    /// The requires lines under the reason, giving what its item asks for.
-    /// The reason is read as a requires line of the step below the let with
-    /// these above it (`Reason::under`; `GRAMMAR.md`, a naming let with a
-    /// kind).
-    pub requires: Vec<Requires>,
 }
 
 impl Reason {
@@ -222,15 +223,15 @@ impl Reason {
         }
     }
 
-    /// The step the reason of the let `label` is read under: `after`, the
-    /// step below the let, with the let's requires lines and then the
-    /// reason, showing `fact`, as its requires lines.
-    pub fn under(&self, label: &str, after: &Step, fact: Written) -> Step {
-        let mut requires = self.requires.clone();
+    /// The step the reason of the let `d` is read under: `after`, the step
+    /// below the let, with the let's requires lines and then the reason,
+    /// showing `fact`, as its requires lines.
+    pub fn under(&self, d: &DefineLine, after: &Step, fact: Written) -> Step {
+        let mut requires = d.requires.clone();
         requires.push(self.shown(fact));
         Step {
             requires,
-            reason_of: Some(label.to_string()),
+            reason_of: Some(d.label.clone()),
             ..after.clone()
         }
     }
@@ -295,6 +296,64 @@ impl DefineLine {
     /// the set written, or for `X ⊆ A` the parts of A, made from A.
     pub fn domain(&self, p: &Param) -> Written {
         p.domain_written(&self.path, self.line)
+    }
+
+    /// The step the let would be, standing where `after`, the first step
+    /// below it, stands (`GRAMMAR.md`, a naming let): it claims what the let
+    /// says, `name = rule`, of every member of a function's domain, `for
+    /// all x ∈ D, g(x) = rule`, so that its requires lines speak of that
+    /// member; it cites the let's reason where it has one and the let
+    /// otherwise; and the let's requires lines are its requires lines. None
+    /// for a recursion or a phrase, which name no one term, and for a reason
+    /// that does not cut, which `check_citations` reports.
+    pub fn as_step(&self, after: &Step, names: &Arc<Names>) -> Option<Step> {
+        let Built(DefineParts::One(one)) = define_parts(&self.text) else {
+            return None;
+        };
+        let at = |text: &str| Written::new(text, &self.path, self.line);
+        let mut claim = Written::let_says(
+            at(&one.head),
+            self.rule(&one.body),
+            &self.path,
+            self.line,
+        );
+        for p in one.params.iter().rev() {
+            claim = Written::every_member(
+                at(&p.name),
+                self.domain(p),
+                claim,
+                &self.path,
+                self.line,
+            );
+        }
+        let mut just = match &self.reason {
+            Some(reason) => reason.by.clone().ok()?,
+            None => {
+                let labels = skeleton::Labels {
+                    defines: vec![self.label.clone()],
+                    phrases: Vec::new(),
+                };
+                let cut =
+                    skeleton::cut(&self.label, &self.path, self.line, &labels).ok()?;
+                Justification::of(cut, self.line, names)
+            }
+        };
+        just.line = self.line;
+        Some(Step {
+            claim,
+            just,
+            requires: self.requires.clone(),
+            parts: Vec::new(),
+            openers: Vec::new(),
+            line: after.line,
+            note: None,
+            part_notes: IndexMap::new(),
+            by_lines: Vec::new(),
+            impossible: false,
+            under_claim: None,
+            reason_of: Some(self.label.clone()),
+            ..after.clone()
+        })
     }
 
     /// The let read with its kind of number, where it says one; None where

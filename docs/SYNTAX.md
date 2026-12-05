@@ -885,8 +885,9 @@ numbers its rule gives them, and a line below it says any other numbers they
 are among, wider or narrower, as a step with its own reason:
 
 ```proof
-let f(a) = (a^(p − 2)) mod p, for a ∈ {2, …, p − 2}                   (D1)
-    reads the inverse of a modulo p
+    let f(a) = (a^(p − 2)) mod p, for a ∈ {2, …, p − 2}               (D1)
+          requires p − 2 ∈ ℕ: from 5.3
+          reads the inverse of a modulo p
 ```
 
 Wilson's theorem then says `For all a ∈ {2, …, p − 2}, f(a) ∈ ℤ` at line
@@ -991,6 +992,26 @@ cites or requires a line saying m − 1 ∈ ℕ₀, unless what it cites makes t
 membership by `membership`. A
 function only one proof needs is defined there and nowhere else: it takes
 no letter from any other proof.
+
+**A let's rule shows its conditions.** A rule that divides, or takes a
+root or a logarithm, shows the condition each operation asks as a step's
+claim does, a function's at every member of its domain: the page says it
+once, or a requires line under the let says it. The requires lines stand
+right under the let, or under its reason where it says a kind of number,
+and cite nothing below it; a function's speak of its argument, a member of
+its domain. So a let stands below the lines its conditions rest on:
+
+```proof
+1.  For all x ∈ ℝ, 1 + x² > 0.
+    ...
+
+let g(x) = x^(2n)/(1 + x²), for x ∈ [0, 1]                            (D2)
+       requires for all x ∈ ℝ, 1 + x² > 0: from 1
+       reads the integrand of J(n)
+```
+
+A let in the theorem's statement is the statement's, and is not asked, as
+its hypotheses are not.
 
 **A statement speaks only of values its defines give.** Each argument the
 theorem's hypotheses or its conclusion give a function a define gives is in

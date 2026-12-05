@@ -50,6 +50,9 @@ enum Made {
     },
     /// The domain of `for X ⊆ A`, the parts of A: 𝒫A.
     Parts { of: Written },
+    /// What a naming let says, `head = rule`: the name, with its arguments
+    /// where it takes any, and its rule (`let_says`).
+    LetSays { head: Written, rule: Written },
     /// The set a define's argument runs over, A of `for x ∈ A`, read where
     /// a set is wanted, as the right of ∈ is: `(a, b)` is the open interval
     /// there and not the pair of its ends (`wanted_reading`).
@@ -114,6 +117,19 @@ impl Written {
             path: Arc::from(path),
             line,
             made: Some(Box::new(Made::Member { term, set })),
+        }
+    }
+
+    /// `head = rule`, what a naming let says, which no line writes: the
+    /// claim of the step the let would be (`DefineLine::as_step`), the tree
+    /// of the equation over the two parts' trees. Its text is for a message
+    /// and is never read.
+    pub fn let_says(head: Written, rule: Written, path: &str, line: usize) -> Written {
+        Written {
+            text: format!("{head} = {rule}"),
+            path: Arc::from(path),
+            line,
+            made: Some(Box::new(Made::LetSays { head, rule })),
         }
     }
 
@@ -321,6 +337,20 @@ impl Sentence {
         self.line
     }
 
+    /// Whether the sentence is what a naming let says, made by the checker
+    /// as the step the let would be (`Written::let_says`, perhaps said of
+    /// every member of the let's domain): the let's line writes its parts,
+    /// and the build reads those, never this.
+    pub fn stands_for_a_let(&self) -> bool {
+        match self.made.as_deref() {
+            Some(Made::LetSays { .. }) => true,
+            Some(Made::EveryMember { said, .. }) => {
+                said.sentences().iter().all(Sentence::stands_for_a_let)
+            }
+            _ => false,
+        }
+    }
+
     /// The tree the sentence reads as, with the sorts in scope.
     /// A reading that waits on a letter's sort is a defect here, where the
     /// sorts are what the lines say.
@@ -361,6 +391,7 @@ fn parts_of(made: &Made) -> Vec<&Written> {
             .chain([otherwise])
             .collect(),
         Made::Parts { of } | Made::Set { of } => vec![of],
+        Made::LetSays { head, rule } => vec![head, rule],
         Made::Related {
             from, to, modulus, ..
         } => [from, to].into_iter().chain(modulus.as_ref()).collect(),
@@ -500,6 +531,10 @@ fn made_of(
             })
         }
         Made::Parts { .. } => filled("𝒫A", g, sorts, &[("A", &read[0])]),
+        Made::LetSays { .. } => {
+            let [head, rule] = <[Node; 2]>::try_from(read).expect("a head and a rule");
+            filled("a = b", g, sorts, &[("a", &head), ("b", &rule)])
+        }
         Made::Set { .. } => {
             let set = read.pop().expect("the set");
             if fits("set", &set.sort) {

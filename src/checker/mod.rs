@@ -1748,11 +1748,7 @@ fn theorem_record(
 /// naming `let`'s reason, each sentence read as written.
 fn requires_lines(thm: &Theorem, known: &Known) -> Vec<Node> {
     let steps = thm.steps.iter().flat_map(|s| s.requires.iter());
-    let lets = thm
-        .defines
-        .iter()
-        .filter_map(|d| d.reason.as_ref())
-        .flat_map(|r| r.requires.iter());
+    let lets = thm.let_requires();
     steps
         .chain(lets)
         .flat_map(|r| r.fact.sentences())
@@ -2755,29 +2751,36 @@ fn check_let_requires(
     clashes: &[infer::Clash],
 ) {
     for d in &thm.defines {
-        let Some(reason) = d.reason.as_ref().filter(|r| !r.requires.is_empty()) else {
+        let Some(after) = thm.step_after(d.line).filter(|_| !d.requires.is_empty())
+        else {
             continue;
         };
-        let (Ok(Some(kinded)), Some(after), Ok(by)) = (
-            d.kinded(&thm.path, &k.env.g.members),
-            thm.step_after(d.line),
-            &reason.by,
-        ) else {
-            continue;
+        // A let with a kind is its reason read as a step; any other, the
+        // step it would be (`DefineLine::as_step`).
+        let as_step = match (&d.reason, d.kinded(&thm.path, &k.env.g.members)) {
+            (Some(reason), Ok(Some(kinded))) => {
+                let Ok(by) = &reason.by else {
+                    continue;
+                };
+                Step {
+                    requires: d.requires.clone(),
+                    reason_of: Some(d.label.clone()),
+                    ..reason_as_step(after, &kinded.shown, by)
+                }
+            }
+            (None, _) => match d.as_step(after, &thm.names) {
+                Some(step) => step,
+                None => continue,
+            },
+            _ => continue,
         };
-        let mut as_step = reason_as_step(after, &kinded.shown, by);
-        as_step.requires = reason.requires.clone();
-        as_step.reason_of = Some(d.label.clone());
         // The requires lines are the step's here, and no let carries any.
         let defines = thm
             .defines
             .iter()
-            .map(|other| {
-                let mut other = other.clone();
-                if let Some(r) = other.reason.as_mut() {
-                    r.requires.clear();
-                }
-                other
+            .map(|other| DefineLine {
+                requires: Vec::new(),
+                ..other.clone()
             })
             .collect();
         let alone = Theorem {
@@ -2793,7 +2796,7 @@ fn check_let_requires(
         link_passes(&mut seen, c, &alone, k);
         requires_passes(&mut seen, c, &alone, k);
         check_requires_work(&mut seen, c, &alone, k, clashes);
-        let at: BTreeSet<usize> = reason.requires.iter().map(|r| r.line).collect();
+        let at: BTreeSet<usize> = d.requires.iter().map(|r| r.line).collect();
         report.problems.extend(
             seen.problems
                 .into_iter()
@@ -3065,16 +3068,20 @@ fn reasons_as_steps(thm: &Theorem, k: &Known<'_>) -> Vec<ReadAsStep> {
         }
     }
     for d in &thm.defines {
-        let (Some(reason), Some(after)) = (d.reason.as_ref(), thm.step_after(d.line))
-        else {
+        let Some(after) = thm.step_after(d.line) else {
             continue;
         };
-        for req in &reason.requires {
+        // A let's requires line is one of the step the let would be, and a
+        // function's speaks of a member of its domain.
+        let base = d
+            .as_step(after, &thm.names)
+            .unwrap_or_else(|| after.clone());
+        for req in &d.requires {
             let Some(by) = by_method(&req.by) else {
                 continue;
             };
             out.push(ReadAsStep {
-                step: under_let(after, &d.label, req, &by),
+                step: under_let(&base, &d.label, req, &by),
                 said_at: req.line,
                 said_of: format!(
                     "the requires line {} of let {}, read as a step citing what it cites",
@@ -3082,13 +3089,16 @@ fn reasons_as_steps(thm: &Theorem, k: &Known<'_>) -> Vec<ReadAsStep> {
                 ),
             });
         }
+        let Some(reason) = &d.reason else {
+            continue;
+        };
         let (Ok(Some(kinded)), Some(by)) =
             (d.kinded(&thm.path, &k.env.g.members), by_method(&reason.by))
         else {
             continue;
         };
         let mut as_step = under_let(after, &d.label, &kinded.shown, &by);
-        as_step.requires = reason.requires.clone();
+        as_step.requires = d.requires.clone();
         out.push(ReadAsStep {
             step: as_step,
             said_at: d.line,

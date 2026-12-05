@@ -254,12 +254,9 @@ pub(super) fn layout(thm: &Theorem, lines: &[String], end: usize) -> Layout {
             if rest.is_empty() || start <= indent || rest.starts_with("reads ") {
                 break;
             }
-            // A requires line under a let's reason is laid out with every
-            // requires line, below.
-            let under = d
-                .reason
-                .as_ref()
-                .is_some_and(|r| r.requires.iter().any(|q| at(q.line) == next));
+            // A requires line under a let is laid out with every requires
+            // line, below.
+            let under = d.requires.iter().any(|q| at(q.line) == next);
             if under {
                 continue;
             }

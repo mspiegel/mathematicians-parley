@@ -146,6 +146,23 @@ impl<'s> ClosureClaim<'s> {
             .map(|s| known.read_valued(s, &defined))
             .collect::<Option<_>>()?;
         let claimed = conjoined(known.env.g, sentences.clone())?;
+        Some(ClosureRead {
+            sentences,
+            ..self.read_as(claimed, known, targets, differing)
+        })
+    }
+
+    /// `claimed` read with what the claim cites and the requires lines
+    /// above it, as `read` reads them: for a claim made as a tree, which no
+    /// text says.
+    pub(super) fn read_as(
+        &self,
+        claimed: Node,
+        known: &Known,
+        targets: &Targets,
+        differing: bool,
+    ) -> ClosureRead {
+        let defined = self.defined(known);
         let scope = known.scope(self.step);
         let mut lines: Vec<Node> = Vec::new();
         let mut line_of: Vec<usize> = Vec::new();
@@ -172,10 +189,7 @@ impl<'s> ClosureClaim<'s> {
                 }
             }
         }
-        Some(ClosureRead {
-            sentences,
-            ..ClosureRead::new(claimed, lines, line_of)
-        })
+        ClosureRead::new(claimed, lines, line_of)
     }
 
     /// What the claim is read with written out (`read`): the defines it
@@ -338,7 +352,7 @@ pub fn defines_read(thm: &Theorem, known: &Known) -> IndexMap<usize, Vec<String>
         else {
             continue;
         };
-        let under = reason.under(&d.label, after, kinded.shown.fact.clone());
+        let under = reason.under(d, after, kinded.shown.fact.clone());
         let Some(req) = under.requires.last() else {
             continue;
         };

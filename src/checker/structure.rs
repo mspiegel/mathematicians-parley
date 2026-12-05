@@ -157,10 +157,7 @@ pub fn check_one_line_reasons(report: &mut Report, thm: &Theorem) {
         }
     }
     for d in &thm.defines {
-        let Some(reason) = &d.reason else {
-            continue;
-        };
-        for req in &reason.requires {
+        for req in &d.requires {
             lines.push((
                 req,
                 format!(
@@ -1244,9 +1241,13 @@ pub fn check_citations(
         }
     }
     // A let's reason is written as a requires line's is, and is read under
-    // the step below the let (`Theorem::step_after`).
+    // the step below the let (`Theorem::step_after`), as its requires lines
+    // are.
     for d in &thm.defines {
-        let (Some(reason), Some(step)) = (&d.reason, thm.step_after(d.line)) else {
+        if d.reason.is_none() && d.requires.is_empty() {
+            continue;
+        }
+        let Some(step) = thm.step_after(d.line) else {
             continue;
         };
         let scope = labels_in_scope(thm, &shape, step, scopes);
@@ -1259,11 +1260,16 @@ pub fn check_citations(
             shape: &shape,
             step,
         };
-        let req = reason.shown(Written::new("", &thm.path, reason.line));
-        at.check_reason(report, &req, &format!("the reason under let {}", d.label));
+        let reason = d
+            .reason
+            .as_ref()
+            .map(|r| r.shown(Written::new("", &thm.path, r.line)));
+        if let Some(req) = &reason {
+            at.check_reason(report, req, &format!("the reason under let {}", d.label));
+        }
         // So is each requires line under it: its citation resolves as any
         // requires line's does.
-        for q in &reason.requires {
+        for q in &d.requires {
             at.check_reason(
                 report,
                 q,
@@ -1272,12 +1278,10 @@ pub fn check_citations(
         }
         // It is the let's, and rests on nothing written below the let; nor
         // do the requires lines under it, which are read as the step's.
-        let lines = req.lines().iter().map(|r| (r, &req)).chain(
-            reason
-                .requires
-                .iter()
-                .flat_map(|q| q.lines().iter().map(move |r| (r, q))),
-        );
+        let lines = reason
+            .iter()
+            .chain(&d.requires)
+            .flat_map(|q| q.lines().iter().map(move |r| (r, q)));
         for (r, by) in lines {
             let below = thm
                 .steps
@@ -1285,7 +1289,7 @@ pub fn check_citations(
                 .find(|s| s.number.number().is_some_and(|n| fmt(n) == *r))
                 .is_some_and(|s| s.line > d.line);
             if below || *r == d.label {
-                let what = if by.line == reason.line {
+                let what = if reason.as_ref().is_some_and(|x| x.line == by.line) {
                     "the reason"
                 } else {
                     "the requires line"

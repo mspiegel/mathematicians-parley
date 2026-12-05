@@ -311,8 +311,13 @@ impl<'a> Known<'a> {
 
     /// A sentence of the page read, kept for the build: by `parse`, and by
     /// the checks that read a define's rule with its own letters' sorts.
-    /// The first reading of a sentence is the one kept.
+    /// The first reading of a sentence is the one kept. What a naming let
+    /// says, made as the step it would be, is the checker's reading and no
+    /// line's: the build reads the let's own parts at its line.
     fn keep(&self, sentence: &Sentence, node: &Node) {
+        if sentence.stands_for_a_let() {
+            return;
+        }
         let key = PartKey::of(sentence);
         self.page
             .borrow_mut()

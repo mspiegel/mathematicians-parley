@@ -86,8 +86,8 @@ theorem product_of_sequence_limits (a : ℤ → ℝ) (b : ℤ → ℝ) (L : ℝ)
     -- 7.7. mun:quotient-real x := ε, y := 2·t, from 7.5
     set m : ℝ := min 1 (ε / (2 * t)) with hD3
     -- 7.8. mun:lt-min z := 0, x := 1, y := ε/(2·t), from 7.6
-    have r142_1 : t > 0 := by exact s4
-    have r142_2 : (0 : ℤ) < 1 := by norm_num
+    have r143_1 : t > 0 := by exact s4
+    have r143_2 : (0 : ℤ) < 1 := by norm_num
     have s7_8 : 0 < min 1 (ε / (2 * t)) := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := (1 : ℝ)) (y := ε / (2 * t)))).mpr ⟨by norm_num, s7_6⟩
     -- 7.9. inequalities, from D3, 7.8
     have s7_9 : m > 0 := by linarith only [s7_8, hD3]
@@ -98,7 +98,7 @@ theorem product_of_sequence_limits (a : ℤ → ℝ) (b : ℤ → ℝ) (L : ℝ)
     -- 7.12. instantiate ε := m in line 7.10, from 7.9
     have s7_12 : ∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - L) < m) := by exact (s7_10 m s7_9)
     -- 7.13. instantiate ε := ε/(2·s) in line 7.11, from 7.3
-    have r159_1 : s > 0 := by exact s2
+    have r160_1 : s > 0 := by exact s2
     have s7_13 : ∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (b n - M) < ε / (2 * s)) := by exact (s7_11 (ε / (2 * s)) s7_3)
     -- 7.14. obtain P from line 7.12
     obtain ⟨P, s7_14a, s7_14b⟩ := s7_12
@@ -123,10 +123,10 @@ theorem product_of_sequence_limits (a : ℤ → ℝ) (b : ℤ → ℝ) (L : ℝ)
       -- 7.20.3. instantiate n := n in line 7.14, from 7.20.1
       have s7_20_3 : abs (a n - L) < m := by exact (s7_14b n hK2 s7_20_1)
       -- 7.20.4. instantiate n := n in line 7.15, from 7.20.2
-      have r201_1 : s > 0 := by exact s2
+      have r202_1 : s > 0 := by exact s2
       have s7_20_4 : abs (b n - M) < ε / (2 * s) := by exact (s7_15b n hK2 s7_20_2)
       -- 7.20.5. mun:lt-min z := |a(n) − L|, x := 1, y := ε/(2·t), from D3, 7.20.3
-      have r205_1 : t > 0 := by exact s4
+      have r206_1 : t > 0 := by exact s4
       have s7_20_5 : abs (a n - L) < 1 ∧ abs (a n - L) < ε / (2 * t) := ⟨by exact (((Parley.Items.Stdlib.Numbers.mun_lt_min (z := abs (a n - L)) (x := (1 : ℝ)) (y := ε / (2 * t)))).mp s7_20_3).1, by exact (((Parley.Items.Stdlib.Numbers.mun_lt_min (z := abs (a n - L)) (x := (1 : ℝ)) (y := ε / (2 * t)))).mp s7_20_3).2⟩
       -- 7.20.6. algebra
       have s7_20_6 : a n - L + L = a n := by ring1
@@ -141,15 +141,15 @@ theorem product_of_sequence_limits (a : ℤ → ℝ) (b : ℤ → ℝ) (L : ℝ)
       -- 7.20.10. substitute s = |L| + 1 (D1) into line 7.20.9
       have s7_20_10 : abs (a n) < s := Eq.subst (motive := (fun u : ℝ => abs (a n) < u)) hD1.symm s7_20_9
       -- 7.20.11. calculation
-      have r234_3 : 2 * s ≠ 0 := by exact s7_2
+      have r235_3 : 2 * s ≠ 0 := by exact s7_2
       have s7_20_11 : abs (a n * (b n - M)) < ε / 2 := by
         calc abs (a n * (b n - M)) < s * (ε / (2 * s)) := by exact (Parley.Proofs.Hammack.ProductOfSequenceLimits.BoundedTimesSmall.bounded_times_small (C := a n) (u := b n - M) (K := s) (d := ε / (2 * s)) s2 s7_20_10 s7_20_4)
-          _ = ε / 2 := by have hz1 : s ≠ 0 := right_ne_zero_of_mul r234_3; field
+          _ = ε / 2 := by have hz1 : s ≠ 0 := right_ne_zero_of_mul r235_3; field
       -- 7.20.12. calculation
-      have r242_2 : 2 * t ≠ 0 := by exact s7_5
+      have r243_2 : 2 * t ≠ 0 := by exact s7_5
       have s7_20_12 : abs (M * (a n - L)) < ε / 2 := by
         calc abs (M * (a n - L)) < t * (ε / (2 * t)) := by exact (Parley.Proofs.Hammack.ProductOfSequenceLimits.BoundedTimesSmall.bounded_times_small (C := M) (u := a n - L) (K := t) (d := ε / (2 * t)) s4 s6 s7_20_5.2)
-          _ = ε / 2 := by have hz1 : t ≠ 0 := right_ne_zero_of_mul r242_2; field
+          _ = ε / 2 := by have hz1 : t ≠ 0 := right_ne_zero_of_mul r243_2; field
       -- 7.20.13. algebra
       have s7_20_13 : a n * b n - L * M = a n * (b n - M) + M * (a n - L) := by ring1
       -- 7.20.14. inequalities, from 7.20.11, 7.20.12

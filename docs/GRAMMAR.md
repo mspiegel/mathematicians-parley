@@ -731,6 +731,7 @@ substitution in the corpus comes close.
 <article>     ::= `a` | `an`
 <naming>      ::= `let` <name> [ `(` <name> `)` ] `=` <rule>
                   [ `,` `for` <name> ( `∈` | `⊆` ) <term> ] `(` <label> `)`
+                  { <newline> <requires> }
                   `reads` <words>
                 | `let` <name> `=` <term> `,` <kind> `(` <label> `)`
                   <newline> <reason>
@@ -769,13 +770,23 @@ number, and the `<reason>` on the next line shows the term is: it is read as
 a requires line saying `<term> ∈ S` of the first step below the let, and it
 cites nothing below the let. Its requires lines give what the reason's item
 asks for: they are read as requires lines of the same step, above the
-reason's, so the reason rests on them as a requires line rests on those above
-it. They cite nothing below the let either. Citing the let's label then gives
+reason's, so the reason rests on them as a step rests on its requires
+lines. They cite nothing below the let either. Citing the let's label then gives
 the membership beside the equation. A naming `let` in a theorem's statement, before `then`,
 says no kind.
 
 A naming `let` of a function, one with a parameter, says no kind; a line
 below it says which numbers its values are among (`SYNTAX.md`).
+
+A naming `let`'s requires lines also give the conditions its rule needs
+that the page does not say once (`SYNTAX.md`, a quotient's divisor), and a
+naming `let` with no kind carries them for that alone:
+`requires 1 + x² > 0: inequalities` under
+`let g(x) = 1/(1 + x²), for x ∈ [0, 1]`. A function's requires lines speak
+of its parameter as a member of its domain, as the requires lines of a step
+said of every member of a set speak of that member. Any other naming
+`let`'s are read as requires lines of the first step below the let. None
+cites a line below the let.
 
 A define whose first rule is said at 0 defines sequences by recursion. Each
 name it gives has exactly one rule at `0` and one at the index `+ 1`, where

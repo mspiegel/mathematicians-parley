@@ -58,14 +58,14 @@ pub fn rests_on(thm: &Theorem, known: &Known, library: &Library) -> RestsOn {
     // requires line of the step below the let, on its own requires lines
     // (`Reason::under`).
     for d in &thm.defines {
-        let Some(reason) = &d.reason else {
-            continue;
-        };
-        let lines: Vec<usize> = reason.requires.iter().map(|r| r.line).collect();
-        for req in &reason.requires {
+        for req in &d.requires {
             let resting = reason_rests_on(thm, known, library, req.line, &req.by, &[]);
             out.requires.insert(req.line, resting);
         }
+        let Some(reason) = &d.reason else {
+            continue;
+        };
+        let lines: Vec<usize> = d.requires.iter().map(|r| r.line).collect();
         let resting =
             reason_rests_on(thm, known, library, reason.line, &reason.by, &lines);
         out.requires.insert(reason.line, resting);

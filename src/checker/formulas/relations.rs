@@ -443,7 +443,7 @@ pub fn divided_by(
         else {
             continue;
         };
-        let under = reason.under(&d.label, after, kinded.shown.fact.clone());
+        let under = reason.under(d, after, kinded.shown.fact.clone());
         let Some(req) = under.requires.last() else {
             continue;
         };
@@ -1432,6 +1432,14 @@ pub fn order_steps(
     library: &Library,
 ) -> IndexMap<usize, OrderStep> {
     let mut out = IndexMap::new();
+    // A let's requires lines are those of the step it would be
+    // (`DefineLine::as_step`).
+    let lets: Vec<Step> = thm
+        .defines
+        .iter()
+        .filter(|d| !d.requires.is_empty())
+        .filter_map(|d| d.as_step(thm.step_after(d.line)?, &thm.names))
+        .collect();
     for step in &thm.steps {
         if step.just.head.is(Method::Inequalities) {
             let recorded = match step.just.rows.is_empty() {
@@ -1442,22 +1450,34 @@ pub fn order_steps(
                 out.insert(step.just.line, order);
             }
         }
-        for req in &step.requires {
-            let recorded = match req.is(Method::Inequalities) {
-                true => combined_order(
-                    thm,
-                    &ClosureClaim::requires(step, req),
-                    known,
-                    library,
-                ),
-                false => manipulation_order(thm, step, req, known, library),
-            };
-            if let Some(order) = recorded {
-                out.insert(req.line, order);
-            }
-        }
+        requires_orders(thm, step, known, library, &mut out);
+    }
+    for step in &lets {
+        requires_orders(thm, step, known, library, &mut out);
     }
     out
+}
+
+/// The order each requires line of `step` records, a manipulation's or an
+/// `inequalities` line's, by its line, into `out`.
+fn requires_orders(
+    thm: &Theorem,
+    step: &Step,
+    known: &Known,
+    library: &Library,
+    out: &mut IndexMap<usize, OrderStep>,
+) {
+    for req in &step.requires {
+        let recorded = match req.is(Method::Inequalities) {
+            true => {
+                combined_order(thm, &ClosureClaim::requires(step, req), known, library)
+            }
+            false => manipulation_order(thm, step, req, known, library),
+        };
+        if let Some(order) = recorded {
+            out.insert(req.line, order);
+        }
+    }
 }
 
 /// A fact a membership among an order step's facts implies

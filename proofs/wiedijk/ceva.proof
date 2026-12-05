@@ -123,15 +123,6 @@ theorem ceva
   assume O is between C and F                                         (H14)
   then |AF|·|BD|·|CE| = |FB|·|DC|·|EA|
 
-let x = |OC|·sin(∠AOC)/(|OB|·sin(∠BOA))                               (D1)
-       reads the ratio of |DC| to |BD| that the angles at O give
-
-let y = |OA|·sin(∠BOA)/(|OC|·sin(∠COB))                               (D2)
-       reads the ratio of |EA| to |CE| that the angles at O give
-
-let z = |OB|·sin(∠COB)/(|OA|·sin(∠AOC))                               (D3)
-       reads the ratio of |FB| to |AF| that the angles at O give
-
 1.  A, B, D form a triangle
     mun:triangle-on-side P := A, Q := B, R := C, S := D, from H8, H9
 
@@ -167,6 +158,21 @@ let z = |OB|·sin(∠COB)/(|OA|·sin(∠AOC))                               (D3)
 
 12. |OC| > 0
     axi:distance-positive P := O, Q := C, from 4
+
+let x = |OC|·sin(∠AOC)/(|OB|·sin(∠BOA))                               (D1)
+       requires |OB| ≠ 0: weakening, from 11
+       requires sin(∠BOA) ≠ 0: weakening, from 7
+       reads the ratio of |DC| to |BD| that the angles at O give
+
+let y = |OA|·sin(∠BOA)/(|OC|·sin(∠COB))                               (D2)
+       requires |OC| ≠ 0: weakening, from 12
+       requires sin(∠COB) ≠ 0: weakening, from 8
+       reads the ratio of |EA| to |CE| that the angles at O give
+
+let z = |OB|·sin(∠COB)/(|OA|·sin(∠AOC))                               (D3)
+       requires |OA| ≠ 0: weakening, from 10
+       requires sin(∠AOC) ≠ 0: weakening, from 9
+       reads the ratio of |FB| to |AF| that the angles at O give
 
 13. |DC| = |BD|·|OC|·sin(∠AOC)/(|OB|·sin(∠BOA))
     thm:cevian-ratio, from H8, H9, H12
