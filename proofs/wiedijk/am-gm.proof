@@ -23,6 +23,7 @@ import mundane theorem    stdlib/numbers/quotient-nonneg
 import mundane theorem    stdlib/numbers/le-cases
 import mundane theorem    stdlib/numbers/real-power-real
 import mundane theorem    stdlib/numbers/root-power
+import mundane theorem    stdlib/numbers/reciprocal-positive
 
 theorem first-terms
   note        What is said of every a(k) up to n is said of every a(k) up to
@@ -268,6 +269,7 @@ let M = (Σ(k = 1 to n) a(k))/n, a real number                         (D2)
 
 let r = P^(1/n), a real number                                        (D3)
     mun:real-power-real x := P, y := 1/n, from 2
+    requires 1/n > 0: mun:reciprocal-positive x := n, from H1
     reads the n-th root of P
 
 5.  r^n = P

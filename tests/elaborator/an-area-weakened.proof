@@ -27,4 +27,3 @@ theorem an-area-weakened
     mun:square-equal x := the area of △ABC, y := 1, from H7
     requires the area of △ABC ∈ ℝ: from 1
     requires the area of △ABC ≥ 0: from 2
-    requires 1 ≥ 0: arithmetic

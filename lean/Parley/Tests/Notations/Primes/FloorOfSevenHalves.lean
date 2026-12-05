@@ -9,7 +9,6 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Rat.Floor
-public import Mathlib.Data.Rat.Init
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
@@ -18,9 +17,7 @@ public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Tactic.NormNum.Core
 public import Mathlib.Tactic.NormNum.Eq
-public import Mathlib.Tactic.NormNum.Ineq
 public import Mathlib.Tactic.Positivity
-public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Parley.Items.Stdlib.Numbers
@@ -34,8 +31,6 @@ namespace Parley.Tests.Notations.Primes.FloorOfSevenHalves
 theorem floor_of_seven_halves :
     ⌊(7 / 2 : ℝ)⌋ = 3 := by
   -- 1. mun:floor-between x := 7/2, k := 3
-  have r133_1 : (3 : ℚ) ≤ 7 / 2 := by norm_num
-  have r133_2 : (7 / 2 : ℚ) < 3 + 1 := by norm_num
   exact ((Parley.Items.Stdlib.Numbers.mun_floor_between (x := (7 / 2 : ℝ)) (k := (3 : ℤ)))).mpr ⟨by norm_num, by norm_num⟩
 
 end Parley.Tests.Notations.Primes.FloorOfSevenHalves

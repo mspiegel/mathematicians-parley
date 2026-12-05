@@ -16,7 +16,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("                                  = 2/2^A − 2/2^(A + (j + 1))               algebra, from 3.19\n          requires s(n) ∈ ℝ: from 2\n".to_string()),
                 "                                  = 2/2^A − 2/2^(A + (j + 1))               algebra, from 3.19\n".to_string(),
             )],
-            "proofs/wiedijk/liouville-number.proof:202  nothing says s(n) ∈ ℝ or ∈ ℂ, which this step needs",
+            "proofs/wiedijk/liouville-number.proof:199  nothing says s(n) ∈ ℝ or ∈ ℂ, which this step needs",
         ),
         // Where the proof has no letter of the subject's name in scope, the
         // pair is the only thing that says what the definition is about:
@@ -440,8 +440,8 @@ pub(super) fn cases() -> Vec<Case> {
             "drop an identity element from what no line says is a number",
             vec![edit(
                 "tests/elaborator/mod-on-the-reals.proof",
-                Some("    requires 1 > 0: arithmetic\n    requires ⌊A⌋ ∈ ℤ: mun:floor-integer x := A\n".to_string()),
-                "    requires 1 > 0: arithmetic\n".to_string(),
+                Some("    mun:mod-value a := A, b := 1\n    requires ⌊A⌋ ∈ ℤ: mun:floor-integer x := A\n".to_string()),
+                "    mun:mod-value a := A, b := 1\n".to_string(),
             )],
             "step 1 drops an identity element from what mun:mod-value concludes, and nothing says ⌊A⌋ is a number; a requires line says it",
         ),

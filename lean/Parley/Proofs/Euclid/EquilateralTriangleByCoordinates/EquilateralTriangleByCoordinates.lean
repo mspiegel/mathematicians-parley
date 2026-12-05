@@ -55,6 +55,10 @@ theorem equilateral_triangle_by_coordinates (A : ℂ) (B : ℂ) (C : ℂ) (hH4 :
           have hv1 : Real.sqrt (4 : ℝ) = 2 := by rw [congrArg Real.sqrt (show (4 : ℝ) = 2 ^ 2 by ring1), Real.sqrt_sq (show (0 : ℝ) ≤ 2 by norm_num)]
           linear_combination hv1
   -- 2. calculation
+  have r24_1 : (2 - 1) ^ 2 + (0 - Real.sqrt (3 : ℝ)) ^ 2 ≥ 0 := by
+    have hr3 : Real.sqrt (3 : ℝ) ^ 2 = 3 := Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
+    have hf1 : (2 - 1) ^ 2 + (0 - Real.sqrt (3 : ℝ)) ^ 2 - 0 = 4 := by linear_combination hr3
+    linarith only [hf1]
   have s2 : dist B C = 2 := by
     calc dist B C = Real.sqrt ((2 - 1) ^ 2 + (0 - Real.sqrt (3 : ℝ)) ^ 2) := by exact (Parley.Items.Stdlib.Geometry.mun_distance_of_points_by_coordinates (A := B) (B := C) (a := (2 : ℝ)) (b := (0 : ℝ)) (c := (1 : ℝ)) (d := Real.sqrt (3 : ℝ)) hH5 hH6)
       _ = Real.sqrt (4 : ℝ) := by
@@ -66,6 +70,10 @@ theorem equilateral_triangle_by_coordinates (A : ℂ) (B : ℂ) (C : ℂ) (hH4 :
           have hv1 : Real.sqrt (4 : ℝ) = 2 := by rw [congrArg Real.sqrt (show (4 : ℝ) = 2 ^ 2 by ring1), Real.sqrt_sq (show (0 : ℝ) ≤ 2 by norm_num)]
           linear_combination hv1
   -- 3. calculation
+  have r31_1 : (1 - 0) ^ 2 + (Real.sqrt (3 : ℝ) - 0) ^ 2 ≥ 0 := by
+    have hr3 : Real.sqrt (3 : ℝ) ^ 2 = 3 := Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
+    have hf1 : (1 - 0) ^ 2 + (Real.sqrt (3 : ℝ) - 0) ^ 2 - 0 = 4 := by linear_combination hr3
+    linarith only [hf1]
   have s3 : dist C A = 2 := by
     calc dist C A = Real.sqrt ((1 - 0) ^ 2 + (Real.sqrt (3 : ℝ) - 0) ^ 2) := by exact (Parley.Items.Stdlib.Geometry.mun_distance_of_points_by_coordinates (A := C) (B := A) (a := (1 : ℝ)) (b := Real.sqrt (3 : ℝ)) (c := (0 : ℝ)) (d := (0 : ℝ)) hH6 hH4)
       _ = Real.sqrt (4 : ℝ) := by

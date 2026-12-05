@@ -94,8 +94,8 @@ theorem am_gm_power (n : ℤ) (hH1 : 0 < n) (a : ℤ → ℝ) (hH3 : ∀ k : ℤ
       set A : ℝ := (∑ k ∈ Finset.Icc (1 : ℤ) j, (a k : ℝ)) / (j : ℝ) with hD2
       set B : ℝ := (∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (a k : ℝ)) / ((j : ℝ) + 1) with hD3
       -- 1.12. mun:sum-extended a := 1, n := j, from 1.9
-      have r128_1 : j ≥ 1 := by exact lt_of_lt_of_le zero_lt_one hK1
-      have s1_12 : (∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (a k : ℝ)) = (∑ k ∈ Finset.Icc (1 : ℤ) j, (a k : ℝ)) + a (j + 1) := by exact (Parley.Items.Stdlib.Sums.mun_sum_extended (t := a) (a := (1 : ℤ)) (n := j) r128_1)
+      have r129_1 : j ≥ 1 := by exact lt_of_lt_of_le zero_lt_one hK1
+      have s1_12 : (∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (a k : ℝ)) = (∑ k ∈ Finset.Icc (1 : ℤ) j, (a k : ℝ)) + a (j + 1) := by exact (Parley.Items.Stdlib.Sums.mun_sum_extended (t := a) (a := (1 : ℤ)) (n := j) r129_1)
       -- 1.13. algebra, from D1, D2, D3, 1.12
       have s1_13 : B * ((j : ℝ) + 1) = A * (j : ℝ) + x := by
         simp only [hD1, hD2, hD3] at ⊢
@@ -111,11 +111,11 @@ theorem am_gm_power (n : ℤ) (hH1 : 0 < n) (a : ℤ → ℝ) (hH3 : ∀ k : ℤ
       -- 1.16. mun:sum-nonneg a := 1, b := j + 1, from 1.9
       have s1_16 : (∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (a k : ℝ)) ≥ 0 := by exact (Parley.Items.Stdlib.Sums.mun_sum_nonneg (t := a) (a := (1 : ℤ)) (b := j + 1) s1_9)
       -- 1.17. mun:quotient-nonneg, from D3, 1.16
-      have r146_2 : 0 < j + 1 := by linarith only [lt_of_lt_of_le zero_lt_one hK1]
+      have r147_2 : 0 < j + 1 := by linarith only [lt_of_lt_of_le zero_lt_one hK1]
       have s1_17 : B ≥ 0 := by
         simp only [hD3] at ⊢
         push_cast at ⊢
-        (have h := (Parley.Items.Stdlib.Numbers.mun_quotient_nonneg (x := ∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (a k : ℝ)) (y := (j : ℝ) + 1) s1_16 (by exact_mod_cast r146_2)); push_cast at h; exact h)
+        (have h := (Parley.Items.Stdlib.Numbers.mun_quotient_nonneg (x := ∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (a k : ℝ)) (y := (j : ℝ) + 1) s1_16 (by exact_mod_cast r147_2)); push_cast at h; exact h)
       -- 1.18. mun:le-cases, from 1.15
       have s1_18 : 0 < A ∨ 0 = A := by exact ((Parley.Items.Stdlib.Numbers.mun_le_cases (x := (0 : ℝ)) (y := A))).mp s1_15
       -- 1.19. cases, from 1.18
@@ -143,10 +143,10 @@ theorem am_gm_power (n : ℤ) (hH1 : 0 < n) (a : ℤ → ℝ) (hH3 : ∀ k : ℤ
           -- 1.19.6. mun:product-positive, from C3, 1.19.5
           have s1_19_6 : A ^ j.toNat * A > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_positive (x := A ^ j.toNat) (y := A) s1_19_5 hC3)
           -- 1.19.7. algebra, from D4
-          have r185_1 : 0 ≠ A := ne_of_lt (by linarith only [hC3])
+          have r186_1 : 0 ≠ A := ne_of_lt (by linarith only [hC3])
           have s1_19_7 : A * r = B := by
             simp only [hD4] at ⊢
-            have hz1 : A ≠ 0 := r185_1.symm; field
+            have hz1 : A ≠ 0 := r186_1.symm; field
           -- 1.19.8. algebra, from 1.13, 1.19.7
           have s1_19_8 : (A * r - A) * ((j : ℝ) + 1) = x - A := by linear_combination s1_13 + ((j : ℝ) + 1) * s1_19_7
           -- 1.19.9. mun:exponent-step
@@ -171,9 +171,9 @@ theorem am_gm_power (n : ℤ) (hH1 : 0 < n) (a : ℤ → ℝ) (hH3 : ∀ k : ℤ
           -- 1.19.15. transitivity, from 1.19.13, 1.19.14
           exact Eq.trans_le s1_19_13 s1_19_14
       -- 1.20. calculation
-      have r222_1 : j ≥ 1 := by exact lt_of_lt_of_le zero_lt_one hK1
+      have r223_1 : j ≥ 1 := by exact lt_of_lt_of_le zero_lt_one hK1
       have s1_20 : (∏ k ∈ Finset.Icc (1 : ℤ) (j + 1), (a k : ℝ)) ≤ ((∑ k ∈ Finset.Icc (1 : ℤ) (j + 1), (a k : ℝ)) / ((j : ℝ) + 1)) ^ (j + 1).toNat := by
-        calc (∏ k ∈ Finset.Icc (1 : ℤ) (j + 1), (a k : ℝ)) = (∏ k ∈ Finset.Icc (1 : ℤ) j, (a k : ℝ)) * a (j + 1) := by exact (Parley.Items.Stdlib.Sums.mun_product_extended (t := a) (a := (1 : ℤ)) (n := j) r222_1)
+        calc (∏ k ∈ Finset.Icc (1 : ℤ) (j + 1), (a k : ℝ)) = (∏ k ∈ Finset.Icc (1 : ℤ) j, (a k : ℝ)) * a (j + 1) := by exact (Parley.Items.Stdlib.Sums.mun_product_extended (t := a) (a := (1 : ℤ)) (n := j) r223_1)
           _ = (∏ k ∈ Finset.Icc (1 : ℤ) j, (a k : ℝ)) * x := by simp (disch := omega) only [hD1]
           _ ≤ A ^ j.toNat * x := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le_nonneg (x := ∏ k ∈ Finset.Icc (1 : ℤ) j, (a k : ℝ)) (y := A ^ j.toNat) (c := x) s1_7 s1_11)
           _ ≤ B ^ (j + 1).toNat := s1_19

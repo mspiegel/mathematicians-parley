@@ -3,7 +3,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
-public import Mathlib.Data.Int.Notation
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
@@ -29,7 +28,6 @@ theorem a_real_power_under_a_binder :
   -- 1. proof
   intro y
   -- 1.1. mun:real-power-positive x := 2
-  have r67_1 : (2 : ℤ) > 0 := by norm_num
   exact (Parley.Items.Stdlib.Numbers.mun_real_power_positive (x := (2 : ℝ)) (by norm_num) (y := y))
 
 end Parley.Tests.Notations.Powers.ARealPowerUnderABinder

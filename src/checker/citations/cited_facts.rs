@@ -1109,9 +1109,12 @@ fn reading_firsts(suppliers: &Suppliers, firsts: &[FirstFact]) -> Vec<First> {
     let mut out: Vec<First> = Vec::new();
     for first in firsts {
         let Some(fact) = &first.fact else {
+            // No fact states it: numerals may settle it, or one side of an
+            // "or" stand, as for a hypothesis (`Suppliers::unwritten`).
+            let asked = standard(&first.asked, &suppliers.library.ctx);
             out.push(First {
                 asked: first.asked.clone(),
-                by: SuppliedBy::Unstated,
+                by: suppliers.unwritten(&asked).unwrap_or(SuppliedBy::Unstated),
                 meeting: None,
                 met_trees: None,
             });

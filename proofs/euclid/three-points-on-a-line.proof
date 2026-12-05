@@ -16,24 +16,18 @@ theorem three-points-on-a-line
   assume C = (4, 7)                                                   (H6)
   then A, B, C are collinear. B is between A and C.
 
-1.  (1 − 2)·(7 − 3) = (4 − 2)·(1 − 3)
-    arithmetic
+1.  (2, 3) is between (1, 1) and (4, 7)
+    mun:between-by-coordinates
 
-2.  (1 − 2)·(4 − 2) + (1 − 3)·(7 − 3) < 0
-    arithmetic
-
-3.  (2, 3) is between (1, 1) and (4, 7)
-    mun:between-by-coordinates, from 1, 2
-
-4.  B is between A and C
+2.  B is between A and C
     substitute
-      (2, 3) is between (1, 1) and (4, 7)      3
+      (2, 3) is between (1, 1) and (4, 7)      1
       B is between (1, 1) and (4, 7)           substitute H5
       B is between A and (4, 7)                substitute H4
       B is between A and C                     substitute H6
 
-5.  A, B, C are collinear
-    mun:between-collinear, from 4
+3.  A, B, C are collinear
+    mun:between-collinear, from 2
 
-6.  A, B, C are collinear. B is between A and C.
-    join 5, 4
+4.  A, B, C are collinear. B is between A and C.
+    join 3, 2

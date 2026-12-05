@@ -35,7 +35,6 @@ theorem square-limit
 
     1.2.  0 < min(1, ε/7)
           mun:lt-min z := 0, x := 1, y := ε/7
-          requires 0 < 1: arithmetic
           requires 0 < ε/7: from 1.1
 
     1.3.  m > 0

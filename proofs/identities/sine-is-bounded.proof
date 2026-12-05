@@ -39,7 +39,6 @@ theorem sine-is-bounded
 
     6.3.  1² < sin(x)²
           mun:square-less x := 1, y := sin(x), from 6.1
-          requires 1 ≥ 0: arithmetic
           requires sin(x) ≥ 0: weakening, from 6.2
 
     6.4.  not sin(x)² ≤ 1
@@ -62,7 +61,6 @@ theorem sine-is-bounded
 
     7.4.  1² < (−sin(x))²
           mun:square-less x := 1, y := −sin(x), from 7.2
-          requires 1 ≥ 0: arithmetic
           requires −sin(x) ≥ 0: weakening, from 7.3
 
     7.5.  (−sin(x))² = sin(x)²

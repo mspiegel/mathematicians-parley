@@ -12,7 +12,7 @@ use super::super::{doc, tactics as t};
 use super::*;
 use crate::checker::record::{
     AppliedDomain, BodyPart, ChainTerms, DomainSaid, First, Instantiated, ObtainedPart,
-    Restated, SuppliedPart,
+    OrSide, Restated, SuppliedPart,
 };
 use crate::citing::{claimed_member, filled, Implication, ReadAtMember};
 use crate::formula::node::Sort;
@@ -2391,6 +2391,26 @@ impl<'a> Proof<'a> {
                     Some(p) => Route::Built(p),
                     None => Route::no("an \"and\" of fewer parts than its sides"),
                 };
+            }
+            // Numerals alone decide it.
+            SuppliedBy::Numerals => {
+                return Route::Built(super::conversions::norm_num_term())
+            }
+            // An "or" from the side the checker found supplied.
+            SuppliedBy::Either { side, by } => {
+                let TermKind::Infix { op, lhs, rhs } = &bare_term(wanted).kind else {
+                    return Route::no("an \"or\" Lean writes as no infix");
+                };
+                if op.symbol != "∨" {
+                    return Route::no("an \"or\" Lean writes otherwise");
+                }
+                let (part, intro) = match side {
+                    OrSide::Left => (&**lhs, "Or.inl"),
+                    OrSide::Right => (&**rhs, "Or.inr"),
+                };
+                return self
+                    .supplied_proof(by, part, None)
+                    .map(|p| applied_to(t::lemma(intro), p));
             }
             // Lean's types carry a rule's type, and a function's type over a
             // part of its domain, or over a set its values are said on, is a

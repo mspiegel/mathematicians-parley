@@ -13,7 +13,6 @@ theorem a-requires-line-adding-what-the-checker-added
 
 1.  2/p > 0
     mun:quotient-positive x := 2, y := p, from H2
-    requires 2 > 0: arithmetic
 
 2.  m ∈ ℕ. m > 2/p.
     obtain m from H3

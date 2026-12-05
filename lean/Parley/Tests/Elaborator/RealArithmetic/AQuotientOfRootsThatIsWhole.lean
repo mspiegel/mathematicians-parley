@@ -39,6 +39,11 @@ namespace Parley.Tests.Elaborator.RealArithmetic.AQuotientOfRootsThatIsWhole
 theorem a_quotient_of_roots_that_is_whole :
     Real.sqrt (12 : ℝ) / Real.sqrt (3 : ℝ) = 2 := by
   -- 1. real arithmetic
+  have r60_1 : Real.sqrt (3 : ℝ) ≠ 0 := by
+    have hr3 : Real.sqrt (3 : ℝ) ^ 2 = 3 := Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
+    intro h
+    have h0 : (-3 : ℝ) = 0 := (show (-3 : ℝ) = 0 by linear_combination (-Real.sqrt (3 : ℝ)) * h + hr3)
+    norm_num at h0
   have hv1 : Real.sqrt (12 : ℝ) = 2 * Real.sqrt (3 : ℝ) := by rw [congrArg Real.sqrt (show (12 : ℝ) = 2 ^ 2 * 3 by ring1), Real.sqrt_mul (show (0 : ℝ) ≤ 2 ^ 2 by positivity) 3, Real.sqrt_sq (show (0 : ℝ) ≤ 2 by norm_num)]
   have hr3 : Real.sqrt (3 : ℝ) ^ 2 = 3 := Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
   have hy1 : Real.sqrt (3 : ℝ) ≠ 0 := left_ne_zero_of_mul (show Real.sqrt (3 : ℝ) * -Real.sqrt (3 : ℝ) ≠ 0 by rw [(show Real.sqrt (3 : ℝ) * -Real.sqrt (3 : ℝ) = -3 by linear_combination (-1) * hr3)]; norm_num)

@@ -43,7 +43,6 @@ suppose there is L ∈ ℝ with f tends to L at 0                         (S)
 
 6.  2/p > 0
     mun:quotient-positive x := 2, y := p, from 4
-    requires 2 > 0: arithmetic
 
 7.  m ∈ ℕ. m > 2/p.
     obtain m: thm:archimedean-natural x := 2/p, from 5

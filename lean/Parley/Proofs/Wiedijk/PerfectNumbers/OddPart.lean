@@ -83,9 +83,8 @@ theorem odd_part (n : ℤ) (hH1 : 0 < n) :
           -- 1.7.2. substitute j = 2i (line 1.7.1) into line 1.4
           have s1_7_2 : 1 ≤ 2 * i := Eq.subst (motive := (fun t : ℤ => 1 ≤ t)) s1_7_1 s1_4
           -- 1.7.3. mun:factor-positive a := 2, b := i
-          have r197_1 : (2 : ℤ) ≥ 0 := by norm_num
-          have r197_2 : 2 * i > 0 := by linarith only [s1_7_2]
-          have s1_7_3 : 0 < i := by exact (Parley.Items.Stdlib.Numbers.mun_factor_positive (a := (2 : ℤ)) (b := i) (by norm_num) r197_2)
+          have r196_1 : 2 * i > 0 := by linarith only [s1_7_2]
+          have s1_7_3 : 0 < i := by exact (Parley.Items.Stdlib.Numbers.mun_factor_positive (a := (2 : ℤ)) (b := i) (by norm_num) r196_1)
           -- 1.7.4. mun:pos-int-nat m := i, from 1.7.3
           have s1_7_4 : 0 < i := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := i) s1_7_3)
           -- 1.7.5. inequalities
@@ -97,8 +96,8 @@ theorem odd_part (n : ℤ) (hH1 : 0 < n) :
           -- 1.7.8. inequalities
           have s1_7_8 : i ≤ N := by linarith only [s1_7_7]
           -- 1.7.9. def:range-between k := i, a := 1, b := N, from 1.7.8
-          have r222_1 : 1 ≤ i := by linarith only [s1_7_4]
-          have s1_7_9 : i ∈ Finset.Icc (1 : ℤ) N := ((Parley.Items.Stdlib.Sums.def_range_between (k := i) (a := (1 : ℤ)) (b := N))).mpr ⟨r222_1, s1_7_8⟩
+          have r220_1 : 1 ≤ i := by linarith only [s1_7_4]
+          have s1_7_9 : i ∈ Finset.Icc (1 : ℤ) N := ((Parley.Items.Stdlib.Sums.def_range_between (k := i) (a := (1 : ℤ)) (b := N))).mpr ⟨r220_1, s1_7_8⟩
           -- 1.7.10. instantiate j := i in IH, from 1.7.9
           have s1_7_10 : ∃ k : ℤ, 0 ≤ k ∧ (∃ m : ℤ, 0 < m ∧ (Odd m ∧ i = 2 ^ k.toNat * m)) := by exact (hIH i s1_7_9)
           -- 1.7.11. D1, from 1.7.10
@@ -121,9 +120,9 @@ theorem odd_part (n : ℤ) (hH1 : 0 < n) :
   -- 2. instantiate N := n in line 1
   have s2 : ∀ j : ℤ, j ∈ Finset.Icc 1 n → (∃ k : ℤ, 0 ≤ k ∧ (∃ m : ℤ, 0 < m ∧ (Odd m ∧ j = 2 ^ k.toNat * m))) := by intro j h_j; exact (s1 n (le_of_lt hH1) j h_j)
   -- 3. def:range-between k := n, a := 1, b := n
-  have r260_1 : 1 ≤ n := by linarith only [hH1]
-  have r260_2 : n ≤ n := by linarith
-  have s3 : n ∈ Finset.Icc (1 : ℤ) n := ((Parley.Items.Stdlib.Sums.def_range_between (k := n) (a := (1 : ℤ)) (b := n))).mpr ⟨r260_1, r260_2⟩
+  have r258_1 : 1 ≤ n := by linarith only [hH1]
+  have r258_2 : n ≤ n := by linarith
+  have s3 : n ∈ Finset.Icc (1 : ℤ) n := ((Parley.Items.Stdlib.Sums.def_range_between (k := n) (a := (1 : ℤ)) (b := n))).mpr ⟨r258_1, r258_2⟩
   -- 4. instantiate j := n in line 2, from 3
   have s4 : ∃ k : ℤ, 0 ≤ k ∧ (∃ m : ℤ, 0 < m ∧ (Odd m ∧ n = 2 ^ k.toNat * m)) := by exact (s2 n s3)
   -- 5. D1, from 4

@@ -7,10 +7,10 @@ step 1 holds k in cn0 stated
 step 1 holds k in cq stated
 step 1 holds k in cr stated
 step 1 holds k in cz stated
-read 24: k ∈ ℕ and k ≤ n  as  conjunction:and(membership:∈(name:k, number-systems:ℕ), order:≤(name:k, name:n))  a statement
-read 25: n ∈ ℤ  as  membership:∈(name:n, number-systems:ℤ)  a statement
-read 26: k ∈ ℝ  as  membership:∈(name:k, number-systems:ℝ)  a statement
-read 27: k ∈ {1, …, n}  as  membership:∈(name:k, integer-range:{,…,}(numeral:1, name:n))  a statement
-read 28: k ∈ ℕ and k ≤ n  as  conjunction:and(membership:∈(name:k, number-systems:ℕ), order:≤(name:k, name:n))  a statement
-read 30: k ∈ ℕ and k ≤ n  as  conjunction:and(membership:∈(name:k, number-systems:ℕ), order:≤(name:k, name:n))  a statement
+read 23: k ∈ ℕ and k ≤ n  as  conjunction:and(membership:∈(name:k, number-systems:ℕ), order:≤(name:k, name:n))  a statement
+read 24: n ∈ ℤ  as  membership:∈(name:n, number-systems:ℤ)  a statement
+read 25: k ∈ ℝ  as  membership:∈(name:k, number-systems:ℝ)  a statement
+read 26: k ∈ {1, …, n}  as  membership:∈(name:k, integer-range:{,…,}(numeral:1, name:n))  a statement
+read 27: k ∈ ℕ and k ≤ n  as  conjunction:and(membership:∈(name:k, number-systems:ℕ), order:≤(name:k, name:n))  a statement
+read 29: k ∈ ℕ and k ≤ n  as  conjunction:and(membership:∈(name:k, number-systems:ℕ), order:≤(name:k, name:n))  a statement
 step 1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }, Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]

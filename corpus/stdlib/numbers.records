@@ -391,6 +391,7 @@ mundane theorem real-power-real
   let x ∈ ℝ                                                           (H1)
   assume x ≥ 0                                                        (H2)
   let y ∈ ℝ                                                           (H3)
+  assume x > 0 or y > 0                                               (H4)
   then        x^y ∈ ℝ
   metamath-proof recxpcl
   lean-proof  by (simp_all; done)
@@ -399,6 +400,7 @@ mundane theorem real-power-nonneg
   let x ∈ ℝ                                                           (H1)
   assume x ≥ 0                                                        (H2)
   let y ∈ ℝ                                                           (H3)
+  assume x > 0 or y > 0                                               (H4)
   then        x^y ≥ 0
   metamath-proof cxpge0
   lean-proof  by positivity
@@ -440,10 +442,11 @@ mundane theorem root-power
   lean-proof  by lift n to ℕ using h2.le; simp only [Int.toNat_natCast]; push_cast; rw [one_div]; exact Complex.cpow_nat_inv_pow x (by omega)
 
 mundane theorem half-power
-  let x ∈ ℂ                                                           (H1)
+  let x ∈ ℝ                                                           (H1)
+  assume x ≥ 0                                                        (H2)
   then        x^(1/2) = √x
   metamath-proof cxpsqrt
-  lean-proof  by rfl
+  lean-proof  (Real.sqrt_eq_rpow x).symm
 
 mundane theorem cube-root-real
   let x ∈ ℝ                                                           (H1)

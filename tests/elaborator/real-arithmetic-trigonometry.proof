@@ -74,6 +74,7 @@ theorem one-over-a-cosine
 
 1.  cos(π)^(−1) = −1
     real arithmetic
+    requires cos(π) ≠ 0: real arithmetic
 
 theorem a-sine-said-once
   note        sin(π/6) is a real number, said once, so algebra takes it as an

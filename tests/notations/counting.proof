@@ -88,8 +88,6 @@ theorem choose-four-two
 
 3.  2 ∈ {0, …, 4}
     def:range-between k := 2, a := 0, b := 4
-    requires 0 ≤ 2: arithmetic
-    requires 2 ≤ 4: arithmetic
 
 4.  C(4, 2) = 4!/((4 − 2)!·2!)
     def:C n := 4, k := 2

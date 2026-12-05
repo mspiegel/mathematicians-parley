@@ -24,7 +24,7 @@ use super::build::metamath::{
     artifacts, Artifact, Libraries, Maker, DEFINITIONS, PROVED,
 };
 use super::{path_of, verify, FileText};
-use crate::checker::PairsAsked;
+use crate::checker::{ConditionsAsked, PairsAsked};
 use crate::corpus::{
     corpus, link_functions, parse_proof, Corpus, Hypothesis, Intro, ItemKind, Record,
     Theorem,
@@ -664,11 +664,15 @@ fn built_and_verified(
             read.write(path, text.clone().into_bytes());
         }
         // A restatement gives every letter its value on purpose, so no pair
-        // is asked whether it does work (`checker::PairsAsked`).
+        // is asked whether it does work (`checker::PairsAsked`); and its one
+        // step repeats the item's statement, whose partial operations are
+        // not asked their conditions, as a theorem's statement's are not
+        // (`checker::ConditionsAsked`).
         let all = |_: &Theorem| true;
         let ask = crate::checker::Ask {
             wanted: &all,
             pairs: PairsAsked::No,
+            conditions: ConditionsAsked::No,
         };
         let checked = match checker::front(&read, &ask) {
             Ok(front) => front.checked,

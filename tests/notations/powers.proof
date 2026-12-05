@@ -55,6 +55,7 @@ theorem e-to-a-real-power
 
 1.  e^y = exp(y)
     mun:e-power
+    requires e > 0: real arithmetic
 
 theorem a-real-power-under-a-binder
   note        The binder puts y in ℝ, so 2^y is the principal power.
@@ -66,7 +67,6 @@ theorem a-real-power-under-a-binder
 
     1.1.  2^y > 0
           mun:real-power-positive x := 2
-          requires 2 > 0: arithmetic
 
 theorem a-real-power-under-a-binder-cited
   note        Cited, the statement above is read alone, where only its binder

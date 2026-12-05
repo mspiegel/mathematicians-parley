@@ -28,9 +28,7 @@ namespace Parley.Tests.Notations.Numbers.AbsThree
 
 theorem abs_three :
     (abs 3 : ℤ) = 3 := by
-  -- 1. arithmetic
-  have s1 : (3 : ℤ) ≥ 0 := by norm_num
-  -- 2. def:abs x := 3, from 1
+  -- 1. def:abs x := 3
   exact (Parley.Items.Stdlib.Numbers.def_abs_1 (x := (3 : ℤ))) (by norm_num)
 
 end Parley.Tests.Notations.Numbers.AbsThree

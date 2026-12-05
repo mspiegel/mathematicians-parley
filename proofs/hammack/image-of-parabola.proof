@@ -122,7 +122,6 @@ theorem image-of-parabola
     4.6.  √(y − 3) ≤ 5
           mun:square-le x := √(y − 3), y := 5, from 4.3, 4.5
           requires y − 3 ≥ 0: from 4.2
-          requires 0 ≤ 5: arithmetic
 
     4.7.  −3 ≤ √(y − 3)
           inequalities, from 4.3

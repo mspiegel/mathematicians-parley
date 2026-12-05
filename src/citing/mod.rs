@@ -35,8 +35,8 @@ pub use parts::{
     ReadAtMember, SaidOnceFact,
 };
 pub use supply::{
-    largest_search, names_of, search, set_within, supplier, supply, ExistsLetter,
-    Sites, Ways,
+    largest_search, names_of, numerals_hold, plain_arithmetic, search, set_within,
+    supplier, supply, ExistsLetter, Sites, Ways,
 };
 pub use typed::{codomain_reason, CodomainAsk, CodomainReason};
 

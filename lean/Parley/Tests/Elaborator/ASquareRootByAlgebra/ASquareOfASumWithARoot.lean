@@ -5,7 +5,6 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
-public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
@@ -33,7 +32,6 @@ namespace Parley.Tests.Elaborator.ASquareRootByAlgebra.ASquareOfASumWithARoot
 theorem a_square_of_a_sum_with_a_root (a : ℝ) :
     (a + Real.sqrt (2 : ℝ)) ^ 2 = a ^ 2 + 2 * Real.sqrt (2 : ℝ) * a + 2 := by
   -- 1. def:sqrt x := 2
-  have r22_1 : (2 : ℤ) ≥ 0 := by norm_num
   have s1a : Real.sqrt (2 : ℝ) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_2 (x := (2 : ℝ)) (by norm_num))
   have s1b : Real.sqrt (2 : ℝ) ^ 2 = 2 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := (2 : ℝ)) (by norm_num))
   -- 2. algebra, from 1

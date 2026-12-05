@@ -114,7 +114,6 @@ theorem values-of-an-obtained-function
 
 2.  1 ∈ {1, …, n}
     def:range-between k := 1, a := 1, b := n, from H1
-    requires 1 ≤ 1: arithmetic
 
 3.  g(1) ≤ g(1)
     inequalities

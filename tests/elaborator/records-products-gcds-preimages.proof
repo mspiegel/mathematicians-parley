@@ -57,7 +57,6 @@ theorem a-power-of-a-positive-base
 
 1.  2^n > 0
     mun:power-positive a := 2, m := n
-    requires 2 > 0: arithmetic
 
 theorem quotients-compared-at-a-point
   let x ∈ ℝ                                                           (H1)
@@ -67,8 +66,6 @@ theorem quotients-compared-at-a-point
 
 1.  x/4 ≤ 1/2
     mun:quotients-compared y := 4, z := 1, w := 2, from H2, H3
-    requires 0 < 2: arithmetic
-    requires 2 ≤ 4: arithmetic
 
 theorem a-product-that-is-zero
   let x ∈ ℝ                                                           (H1)

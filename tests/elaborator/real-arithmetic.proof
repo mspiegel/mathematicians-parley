@@ -45,18 +45,21 @@ theorem one-over-a-root-less-one
 
 1.  1/(√3 − 1) = (√3 + 1)/2
     real arithmetic
+    requires √3 − 1 ≠ 0: real arithmetic
 
 theorem a-quotient-of-sums-of-roots
   then (√6 + √2)/(√3 + 1) = √2
 
 1.  (√6 + √2)/(√3 + 1) = √2
     real arithmetic
+    requires √3 + 1 ≠ 0: real arithmetic
 
 theorem a-quotient-of-roots-that-is-whole
   then √12/√3 = 2
 
 1.  √12/√3 = 2
     real arithmetic
+    requires √3 ≠ 0: real arithmetic
 
 theorem a-root-less-one-is-not-zero
   then √2 − 1 ≠ 0
@@ -75,6 +78,7 @@ theorem a-negative-power
 
 1.  (1 + √2)^(−2) = 3 − 2·√2
     real arithmetic
+    requires 1 + √2 ≠ 0: real arithmetic
 
 theorem a-root-against-a-negative-power-of-numerals
   note        3^(−1) has no root; real arithmetic takes it apart as it takes
@@ -125,39 +129,46 @@ theorem one-over-a-sum-of-three-roots
 
 1.  1/(1 + √2 + √3 + √5) ≠ 0
     real arithmetic
+    requires 1 + √2 + √3 + √5 ≠ 0: real arithmetic
 
 theorem a-quotient-of-roots-that-is-not-whole
   then not (√2/√8 ∈ ℤ)
 
 1.  not (√2/√8 ∈ ℤ)
     real arithmetic
+    requires √8 ≠ 0: real arithmetic
 
 theorem a-root-of-a-root
   then √(√4) = √2
 
 1.  √(√4) = √2
     real arithmetic
+    requires √4 ≥ 0: real arithmetic
 
 theorem a-root-of-a-root-that-is-whole
   then √(√16) = 2
 
 1.  √(√16) = 2
     real arithmetic
+    requires √16 ≥ 0: real arithmetic
 
 theorem a-root-of-a-root-above-a-numeral
   then √(√16) > 1
 
 1.  √(√16) > 1
     real arithmetic
+    requires √16 ≥ 0: real arithmetic
 
 theorem a-root-of-a-sum-with-a-root
   then √(1 + √9) = 2
 
 1.  √(1 + √9) = 2
     real arithmetic
+    requires 1 + √9 ≥ 0: real arithmetic
 
 theorem a-root-of-a-squared-root
   then √((√2)²) = √2
 
 1.  √((√2)²) = √2
     real arithmetic
+    requires (√2)² ≥ 0: real arithmetic

@@ -7,7 +7,6 @@ public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
-public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Data.Set.Defs
 public import Mathlib.Data.Set.Operations
@@ -55,9 +54,8 @@ theorem quadratic_limit (f : ℝ → ℝ) (hH2 : ∀ x : ℝ, f x = 4 * x ^ 2 + 
     -- 1.1. inequalities
     have s1_1 : 0 < ε / 12 := by linarith only [hA1]
     -- 1.2. mun:lt-min z := 0, x := 1, y := ε/12
-    have r36_1 : (0 : ℤ) < 1 := by norm_num
-    have r36_2 : 0 < ε / 12 := by exact s1_1
-    have s1_2 : 0 < min 1 (ε / 12) := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := (1 : ℝ)) (y := ε / 12))).mpr ⟨by norm_num, r36_2⟩
+    have r36_1 : 0 < ε / 12 := by exact s1_1
+    have s1_2 : 0 < min 1 (ε / 12) := ((Parley.Items.Stdlib.Numbers.mun_lt_min (z := (0 : ℝ)) (x := (1 : ℝ)) (y := ε / 12))).mpr ⟨by norm_num, r36_1⟩
     -- 1.3. inequalities, from D1, 1.2
     have s1_3 : m > 0 := by linarith only [s1_2, hD1]
     -- 1.4. proof
@@ -73,8 +71,8 @@ theorem quadratic_limit (f : ℝ → ℝ) (hH2 : ∀ x : ℝ, f x = 4 * x ^ 2 + 
       -- 1.4.4. inequalities, from 1.4.3
       have s1_4_4 : 4 * x + 4 > 0 := by linarith only [s1_4_3]
       -- 1.4.5. def:abs x := 4·x + 4
-      have r64_1 : 4 * x + 4 ≥ 0 := by linarith only [s1_4_4]
-      have s1_4_5 : abs (4 * x + 4) = 4 * x + 4 := by exact (Parley.Items.Stdlib.Numbers.def_abs_1 (x := 4 * x + 4)) r64_1
+      have r63_1 : 4 * x + 4 ≥ 0 := by linarith only [s1_4_4]
+      have s1_4_5 : abs (4 * x + 4) = 4 * x + 4 := by exact (Parley.Items.Stdlib.Numbers.def_abs_1 (x := 4 * x + 4)) r63_1
       -- 1.4.6. inequalities
       have s1_4_6 : 4 * x + 4 < 12 := by linarith only [s1_4_2.2]
       -- 1.4.7. transitivity, from 1.4.4, 1.4.5
@@ -95,16 +93,16 @@ theorem quadratic_limit (f : ℝ → ℝ) (hH2 : ∀ x : ℝ, f x = 4 * x ^ 2 + 
         have row1 : abs (f x - 5) = abs (4 * x + 4) * abs (x - 1) := Eq.subst (motive := (fun t : ℝ => abs t = abs (4 * x + 4) * abs (x - 1))) c1 s1_4_12
         exact row1
       -- 1.4.14. calculation
-      have r99_1 : ε / 12 > 0 := by exact s1_1
+      have r98_1 : ε / 12 > 0 := by exact s1_1
       calc abs (f x - 5) = abs (4 * x + 4) * abs (x - 1) := s1_4_13
         _ < abs (4 * x + 4) * (ε / 12) := by exact ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := abs (x - 1)) (y := ε / 12) (c := abs (4 * x + 4)) s1_4_9.1)).mp s1_4_1.2
         _ = ε / 12 * abs (4 * x + 4) := by ring1
-        _ ≤ ε / 12 * 12 := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := abs (4 * x + 4)) (y := (12 : ℝ)) (c := ε / 12) s1_4_10 r99_1)
+        _ ≤ ε / 12 * 12 := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := abs (4 * x + 4)) (y := (12 : ℝ)) (c := ε / 12) s1_4_10 r98_1)
         _ = ε := by ring1
     -- 1.5. exhibit, from 1.3, 1.4
     exact ⟨m, ⟨s1_3, s1_4⟩⟩
   -- 2. def:limit-at D := ℝ, c := 1, L := 5, from 1
-  have r111_1 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := (Set.univ : Set ℝ)))
-  exact ((Parley.Items.Stdlib.Calculus.def_limit_at (f := f) (D := (Set.univ : Set ℝ)) r111_1 (c := (1 : ℝ)) (L := (5 : ℝ)))).mpr (by simpa only [gt_iff_lt, Set.mem_univ, forall_const] using s1)
+  have r110_1 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := (Set.univ : Set ℝ)))
+  exact ((Parley.Items.Stdlib.Calculus.def_limit_at (f := f) (D := (Set.univ : Set ℝ)) r110_1 (c := (1 : ℝ)) (L := (5 : ℝ)))).mpr (by simpa only [gt_iff_lt, Set.mem_univ, forall_const] using s1)
 
 end Parley.Proofs.Hammack.QuadraticLimit.QuadraticLimit

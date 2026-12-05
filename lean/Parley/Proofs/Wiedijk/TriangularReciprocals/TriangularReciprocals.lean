@@ -66,20 +66,19 @@ theorem triangular_reciprocals :
     -- 1.2. mun:product-positive x := k, y := k + 1, from P, 1.1
     have s1_2 : k * (k + 1) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_positive (x := k) (y := k + 1) hP s1_1)
     -- 1.3. mun:quotient-positive x := k(k + 1), y := 2, from 1.2
-    have r33_1 : (2 : ℤ) > 0 := by norm_num
     have s1_3 : (k : ℚ) * ((k : ℚ) + 1) / 2 > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := (k : ℚ) * ((k : ℚ) + 1)) (y := (2 : ℚ)) (by exact_mod_cast gt_iff_lt.mp s1_2) (by norm_num))
     -- 1.4. calculation
     calc (k : ℚ) * ((k : ℚ) + 1) / 2 = (k : ℚ) * ((k : ℚ) + 1) / 2 := rfl
       _ > 0 := s1_3
   -- 2. proof
-  have r42_1 : ∀ k : ℤ, 0 < k → (k : ℚ) * ((k : ℚ) + 1) / 2 > 0 := by exact s1
+  have r41_1 : ∀ k : ℤ, 0 < k → (k : ℚ) * ((k : ℚ) + 1) / 2 > 0 := by exact s1
   have s2 : ∀ k : ℤ, 0 < k → 1 / ((k : ℚ) * ((k : ℚ) + 1) / 2) = 2 / (k : ℚ) - 2 / ((k : ℚ) + 1) := by
     intro k hK1
     -- 2.1. calculation
     calc 1 / ((k : ℚ) * ((k : ℚ) + 1) / 2) = 1 / ((k : ℚ) * ((k : ℚ) + 1) / 2) := rfl
       _ = 2 / (k : ℚ) - 2 / ((k : ℚ) + 1) := by have hz1 : (k : ℚ) ≠ 0 := (by positivity); have hz2 : (k : ℚ) + 1 ≠ 0 := (by positivity); field
   -- 3. proof
-  have r52_1 : ∀ k : ℤ, 0 < k → (k : ℚ) * ((k : ℚ) + 1) / 2 > 0 := by exact s1
+  have r51_1 : ∀ k : ℤ, 0 < k → (k : ℚ) * ((k : ℚ) + 1) / 2 > 0 := by exact s1
   -- what this block shows, Lean's types give
   -- 4. proof
   -- what this block shows, Lean's types give
@@ -89,18 +88,18 @@ theorem triangular_reciprocals :
   have s6 : ∀ n : ℤ, 0 < n → (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / ((k : ℚ) * ((k : ℚ) + 1) / 2) : ℚ)) = 2 - 2 / ((n : ℚ) + 1) := by
     intro n hK5
     -- 6.1. calculation
-    have r79_1 : n + 1 ≥ 1 := by linarith only [hK5]
+    have r78_1 : n + 1 ≥ 1 := by linarith only [hK5]
     calc (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / ((k : ℚ) * ((k : ℚ) + 1) / 2) : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) n, (2 / (k : ℚ) - 2 / ((k : ℚ) + 1) : ℚ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun k : ℤ => 1 / ((k : ℚ) * ((k : ℚ) + 1) / 2))) (u := (fun k : ℤ => 2 / (k : ℚ) - 2 / ((k : ℚ) + 1))) (a := (1 : ℤ)) (b := n) (fun k h_k => s2 k (lt_of_lt_of_le (by norm_num) (Finset.mem_Icc.mp h_k).1)))
       _ = 2 - 2 / ((n : ℚ) + 1) := by
-          have hI : (∑ c ∈ Finset.Icc (1 : ℤ) n, (2 / (c : ℚ) - 2 / ((c : ℚ) + 1) : ℚ)) = 2 / 1 - 2 / ((n : ℚ) + 1) := by (have h := ((Parley.Items.Stdlib.Sums.thm_sum_telescopes (t := (fun k : ℤ => 2 / (k : ℚ))) (a := (1 : ℤ)) (b := n) r79_1)); push_cast at h ⊢; exact h)
+          have hI : (∑ c ∈ Finset.Icc (1 : ℤ) n, (2 / (c : ℚ) - 2 / ((c : ℚ) + 1) : ℚ)) = 2 / 1 - 2 / ((n : ℚ) + 1) := by (have h := ((Parley.Items.Stdlib.Sums.thm_sum_telescopes (t := (fun k : ℤ => 2 / (k : ℚ))) (a := (1 : ℤ)) (b := n) r78_1)); push_cast at h ⊢; exact h)
           simpa only [div_one, Int.cast_one] using hI
   -- 7. proof
   have s7 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs ((∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / ((k : ℝ) * ((k : ℝ) + 1) / 2) : ℝ)) - 2) < ε)) := by
     intro ε
     intro hA1
     -- 7.1. obtain N: thm:archimedean x := ε/2
-    have r92_1 : ε / 2 > 0 := by linarith only [hA1]
-    obtain ⟨N, s7_1a, s7_1b⟩ := (Parley.Items.Stdlib.Numbers.thm_archimedean (x := ε / 2) r92_1)
+    have r91_1 : ε / 2 > 0 := by linarith only [hA1]
+    obtain ⟨N, s7_1a, s7_1b⟩ := (Parley.Items.Stdlib.Numbers.thm_archimedean (x := ε / 2) r91_1)
     -- 7.2. proof
     have s7_2 : ∀ n : ℤ, 0 < n → n ≥ N → abs ((∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / ((k : ℝ) * ((k : ℝ) + 1) / 2) : ℝ)) - 2) < ε := by
       intro n hK7
@@ -108,12 +107,12 @@ theorem triangular_reciprocals :
       -- 7.2.1. inequalities, from A2
       have s7_2_1 : N ≤ n + 1 := by linarith only [hA2]
       -- 7.2.2. mun:reciprocal-order x := N, y := n + 1, from 7.2.1
-      have r105_1 : N > 0 := by linarith only [s7_1a]
-      have r105_2 : n + 1 > 0 := by linarith only [hK7]
-      have s7_2_2 : 1 / ((n : ℚ) + 1) ≤ 1 / (N : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (N : ℚ)) (by exact_mod_cast gt_iff_lt.mp r105_1) (y := (n : ℚ) + 1) (by exact_mod_cast gt_iff_lt.mp r105_2))).mp (by exact_mod_cast s7_2_1)
+      have r104_1 : N > 0 := by linarith only [s7_1a]
+      have r104_2 : n + 1 > 0 := by linarith only [hK7]
+      have s7_2_2 : 1 / ((n : ℚ) + 1) ≤ 1 / (N : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (N : ℚ)) (by exact_mod_cast gt_iff_lt.mp r104_1) (y := (n : ℚ) + 1) (by exact_mod_cast gt_iff_lt.mp r104_2))).mp (by exact_mod_cast s7_2_1)
       -- 7.2.3. mun:reciprocal-positive x := n + 1
-      have r110_1 : n + 1 > 0 := by linarith only [hK7]
-      have s7_2_3 : 1 / ((n : ℚ) + 1) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (n : ℚ) + 1) (by exact_mod_cast gt_iff_lt.mp r110_1))
+      have r109_1 : n + 1 > 0 := by linarith only [hK7]
+      have s7_2_3 : 1 / ((n : ℚ) + 1) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (n : ℚ) + 1) (by exact_mod_cast gt_iff_lt.mp r109_1))
       -- 7.2.4. transitivity, from 7.2.2, 7.1
       have s7_2_4 : 1 / ((n : ℝ) + 1) < ε / 2 := by exact lt_of_le_of_lt (show 1 / ((n : ℝ) + 1) ≤ 1 / (N : ℝ) by have h := (Rat.cast_le (K := ℝ)).mpr s7_2_2; simp only [Rat.cast_add, Rat.cast_div, Rat.cast_one, Rat.cast_intCast] at h; exact h) s7_1b
       -- 7.2.5. inequalities

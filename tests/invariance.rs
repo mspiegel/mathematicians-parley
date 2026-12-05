@@ -379,6 +379,7 @@ fn changed_front(
     let ask = checker::Ask {
         wanted,
         pairs: checker::PairsAsked::No,
+        conditions: checker::ConditionsAsked::Yes,
     };
     checker::front(tree, &ask)
 }

@@ -39,6 +39,13 @@ namespace Parley.Tests.Elaborator.RealArithmetic.OneOverASumOfThreeRoots
 theorem one_over_a_sum_of_three_roots :
     1 / (1 + Real.sqrt (2 : ℝ) + Real.sqrt (3 : ℝ) + Real.sqrt (5 : ℝ)) ≠ 0 := by
   -- 1. real arithmetic
+  have r130_1 : 1 + Real.sqrt (2 : ℝ) + Real.sqrt (3 : ℝ) + Real.sqrt (5 : ℝ) ≠ 0 := by
+    have hr2 : Real.sqrt (2 : ℝ) ^ 2 = 2 := Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)
+    have hr3 : Real.sqrt (3 : ℝ) ^ 2 = 3 := Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
+    have hr5 : Real.sqrt (5 : ℝ) ^ 2 = 5 := Real.sq_sqrt (show (0 : ℝ) ≤ 5 by norm_num)
+    intro h
+    have h0 : (-71 : ℝ) = 0 := (show (-71 : ℝ) = 0 by linear_combination (-(14 * Real.sqrt (2 : ℝ) * Real.sqrt (3 : ℝ) * Real.sqrt (5 : ℝ)) - 46 * Real.sqrt (2 : ℝ) * Real.sqrt (3 : ℝ) + 34 * Real.sqrt (2 : ℝ) * Real.sqrt (5 : ℝ) + 26 * Real.sqrt (3 : ℝ) * Real.sqrt (5 : ℝ) + 61 * Real.sqrt (2 : ℝ) + 55 * Real.sqrt (3 : ℝ) - 53 * Real.sqrt (5 : ℝ) - 93) * h + (14 * Real.sqrt (3 : ℝ) * Real.sqrt (5 : ℝ) + 46 * Real.sqrt (3 : ℝ) - 34 * Real.sqrt (5 : ℝ) - 61) * hr2 + (14 * Real.sqrt (2 : ℝ) * Real.sqrt (5 : ℝ) + 46 * Real.sqrt (2 : ℝ) - 26 * Real.sqrt (5 : ℝ) - 55) * hr3 + (14 * Real.sqrt (2 : ℝ) * Real.sqrt (3 : ℝ) - 34 * Real.sqrt (2 : ℝ) - 26 * Real.sqrt (3 : ℝ) + 53) * hr5)
+    norm_num at h0
   have hr2 : Real.sqrt (2 : ℝ) ^ 2 = 2 := Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)
   have hr3 : Real.sqrt (3 : ℝ) ^ 2 = 3 := Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
   have hr5 : Real.sqrt (5 : ℝ) ^ 2 = 5 := Real.sq_sqrt (show (0 : ℝ) ≤ 5 by norm_num)

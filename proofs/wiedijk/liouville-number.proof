@@ -141,7 +141,6 @@ let A = (n + 1)!, a natural number                                    (D1)
 
     3.5.  2^((n + j + 1)!) > 0
           mun:power-positive a := 2, m := (n + j + 1)!
-          requires 2 > 0: arithmetic
 
     3.6.  n + j + 1 = n + (j + 1)
           algebra
@@ -169,11 +168,9 @@ let A = (n + 1)!, a natural number                                    (D1)
 
     3.13. 2^(A + j) ≤ 2^((n + j + 1)!)
           mun:power-exponent-le a := 2, m := A + j, n := (n + j + 1)!, from 3.12
-          requires 1 ≤ 2: arithmetic
 
     3.14. 2^(A + j) > 0
           mun:power-positive a := 2, m := A + j
-          requires 2 > 0: arithmetic
 
     3.15. 1/2^((n + j + 1)!) ≤ 1/2^(A + j)
           mun:reciprocal-order x := 2^(A + j), y := 2^((n + j + 1)!), from 3.5, 3.13, 3.14
@@ -246,7 +243,6 @@ theorem partial-sums-increase
 
     2.3.  2^((n + j + 1)!) > 0
           mun:power-positive a := 2, m := (n + j + 1)!
-          requires 2 > 0: arithmetic
 
     2.4.  1/2^((n + j + 1)!) > 0
           mun:reciprocal-positive x := 2^((n + j + 1)!), from 2.3
@@ -317,7 +313,6 @@ theorem later-at-most
 
     2.3.  2^((n + 1)! + (i − n)) > 0
           mun:power-positive a := 2, m := (n + 1)! + (i − n)
-          requires 2 > 0: arithmetic
 
     let g = 2/2^((n + 1)! + (i − n)), a real number                   (D1)
         membership, from 2.2, 2.3
@@ -335,7 +330,6 @@ theorem later-at-most
 
     2.6.  g > 0
           mun:quotient-positive x := 2, y := 2^((n + 1)! + (i − n)), from D1, 2.3
-          requires 2 > 0: arithmetic
           requires 2^((n + 1)! + (i − n)) ∈ ℝ: from 2.2
 
     2.7.  s(i) ≤ 2/2^((n + 1)!) − g + s(n)
@@ -564,7 +558,6 @@ theorem liouville-number
 
     10.20. 2/e > 0
            mun:quotient-positive x := 2, y := e
-           requires 2 > 0: arithmetic
            requires e > 0: inequalities, from D4
 
     10.21. −2/e ≤ 0
@@ -660,7 +653,6 @@ theorem liouville-number
 
     10.39. 2^(m + 1) ≤ 2^(r!·(m + 1))
            mun:power-exponent-le a := 2, m := m + 1, n := r!·(m + 1), from 10.38
-           requires 1 ≤ 2: arithmetic
 
     10.40. 2^(m + 1) ≤ R
            substitute 2^(r!·(m + 1)) = R (D6) into line 10.39
@@ -674,7 +666,6 @@ theorem liouville-number
                ≤ (1 + 1)^(m + 1)              thm:bernoulli-inequality x := 1, n := m + 1
                = 2^(m + 1)                    arithmetic
                ≤ R                            10.40
-           requires 1 ≥ −1: arithmetic
 
     10.43. 2/c < R
            transitivity, from 10.3, 10.42

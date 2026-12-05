@@ -11,7 +11,6 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
-public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
@@ -44,7 +43,6 @@ theorem an_area_weakened (A : ℂ) (B : ℂ) (C : ℂ) (hH4 : A ≠ C) (hH5 : B 
   have s2 : 1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C)))) ≥ 0 := by linarith only [hH6]
   -- 3. mun:square-equal x := the area of △ABC, y := 1, from H7
   have r26_2 : 1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C)))) ≥ 0 := by exact s2
-  have r26_3 : (1 : ℤ) ≥ 0 := by norm_num
   exact ((Parley.Items.Stdlib.Numbers.mun_square_equal (x := 1 / 2 * (dist B C * dist A C) * abs (Real.sin (Complex.arg ((A - C) / (B - C))))) (y := (1 : ℝ)) r26_2 (by norm_num))).mp hH7
 
 end Parley.Tests.Elaborator.AnAreaWeakened.AnAreaWeakened

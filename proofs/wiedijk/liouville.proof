@@ -521,7 +521,6 @@ let c = min(min(1, δ), 1/(2K)), a real number                         (D3)
 
 22. 0 < min(1, δ)
     mun:lt-min z := 0, x := 1, y := δ, from 7
-    requires 0 < 1: arithmetic
 
 23. 0 < c
     mun:lt-min z := 0, x := min(1, δ), y := 1/(2K), from D3, 18, 20, 21, 22
@@ -644,7 +643,6 @@ let c = min(min(1, δ), 1/(2K)), a real number                         (D3)
                   mun:quotients-compared x := c, y := q^N, z := c, w := 1, from 26.3.6
                   requires 0 ≤ c: weakening, from 23
                   requires c ≤ c: inequalities
-                  requires 0 < 1: arithmetic
 
           26.3.8. c/1 = c
                   algebra

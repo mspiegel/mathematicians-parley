@@ -56,6 +56,7 @@ let ψ = (1 − √5)/2, a real number                                    (D3)
 
 4.  For all j ∈ ℕ₀, F(j) = (φ^j − ψ^j)/√5 and G(j) = (φ^(j + 1) − ψ^(j + 1))/√5.
     induction on j starting at 0
+    requires √5 ≠ 0: from 1
 
     base
     4.1.  F(0) = 0
@@ -75,6 +76,7 @@ let ψ = (1 − √5)/2, a real number                                    (D3)
                  = (((1 + √5)/2)^(0 + 1) − ((1 − √5)/2)^(0 + 1))/√5           real arithmetic
                  = (φ^(0 + 1) − ((1 − √5)/2)^(0 + 1))/√5                      D2
                  = (φ^(0 + 1) − ψ^(0 + 1))/√5                                 D3
+          requires √5 ≠ 0: from 1
 
     4.5.  F(0) = (φ^0 − ψ^0)/√5. G(0) = (φ^(0 + 1) − ψ^(0 + 1))/√5.
           join 4.3, 4.4
@@ -91,6 +93,7 @@ let ψ = (1 − √5)/2, a real number                                    (D3)
 
     4.8.  F(j + 1) = (φ^(j + 1) − ψ^(j + 1))/√5
           substitute G(j) = (φ^(j + 1) − ψ^(j + 1))/√5 (IH) into line 4.6
+          requires √5 ≠ 0: from 1
 
     4.9.  φ^((j + 1) + 1) = φ^(j + 1) + φ^j
           thm:power-recurrence x := φ, k := j, from 2
@@ -111,9 +114,11 @@ let ψ = (1 − √5)/2, a real number                                    (D3)
 
 5.  F(n) = (φ^n − ψ^n)/√5 and G(n) = (φ^(n + 1) − ψ^(n + 1))/√5
     instantiate j := n in line 4
+    requires √5 ≠ 0: from 1
 
 6.  F(n) = (((1 + √5)/2)^n − ((1 − √5)/2)^n)/√5
     calculation
       F(n) = (φ^n − ψ^n)/√5                              5
            = (((1 + √5)/2)^n − ψ^n)/√5                   D2
            = (((1 + √5)/2)^n − ((1 − √5)/2)^n)/√5        D3
+    requires √5 ≠ 0: from 1

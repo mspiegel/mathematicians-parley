@@ -109,8 +109,6 @@ theorem floor-of-minus-half
 
 1.  ⌊−1/2⌋ = −1
     mun:floor-between x := −1/2, k := −1
-    requires −1 ≤ −1/2: arithmetic
-    requires −1/2 < −1 + 1: arithmetic
 
 theorem floor-of-minus-half-not-zero
   then ⌊−1/2⌋ ≠ 0
@@ -132,5 +130,3 @@ theorem floor-of-seven-halves
 
 1.  ⌊7/2⌋ = 3
     mun:floor-between x := 7/2, k := 3
-    requires 3 ≤ 7/2: arithmetic
-    requires 7/2 < 3 + 1: arithmetic

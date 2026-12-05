@@ -135,52 +135,46 @@ theorem power_integral (m : ℤ) (hH1 : 0 ≤ m) :
       _ = 1 / ((m : ℝ) + 1) * (((m : ℝ) + 1) * x ^ m.toNat) := congrArg (fun t : ℝ => 1 / ((m : ℝ) + 1) * t) (s16 x hK1)
       _ = x ^ m.toNat := by have hz1 : (m : ℝ) + 1 ≠ 0 := (by exact_mod_cast r144_1); field
       _ = p x := s19_2.symm
-  -- 20. arithmetic
-  have s20 : (0 : ℤ) < 1 := by norm_num
-  -- 21. def:interval a := 0, b := 1, x := 0
-  have r156_1 : (0 : ℤ) ≤ 0 := by norm_num
-  have r156_2 : (0 : ℤ) ≤ 1 := by norm_num
-  have s21 : (0 : ℝ) ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := (0 : ℝ)) (a := (0 : ℝ)) (b := (1 : ℝ)))).mpr ⟨⟨by trivial, by norm_num⟩, by norm_num⟩
-  -- 22. def:interval a := 0, b := 1, x := 1
-  have r161_1 : (0 : ℤ) ≤ 1 := by norm_num
-  have r161_2 : (1 : ℤ) ≤ 1 := by norm_num
-  have s22 : (1 : ℝ) ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := (1 : ℝ)) (a := (0 : ℝ)) (b := (1 : ℝ)))).mpr ⟨⟨by trivial, by norm_num⟩, by norm_num⟩
-  -- 23. D2, from 22
-  have s23 : q 1 = 1 ^ (m + 1).toNat := by simp (disch := omega) only [hD2]
-  -- 24. mun:one-power m := m + 1
-  have s24 : (1 ^ (m + 1).toNat : ℤ) = 1 := by (have h := (Parley.Items.Stdlib.Numbers.mun_one_power (m := m + 1)); simp only [parley_zpow_toNat (n := m + 1) (h := le_of_lt s1)] at h ⊢; exact_mod_cast h)
-  -- 25. D2, from 21
-  have s25 : q 0 = 0 ^ (m + 1).toNat := by simp (disch := omega) only [hD2]
-  -- 26. mun:zero-power n := m + 1, from 1
-  have s26 : (0 ^ (m + 1).toNat : ℤ) = 0 := by exact (Parley.Items.Stdlib.Numbers.mun_zero_power (n := m + 1) s1)
-  -- 27. D3, from 22
-  have r178_1 : 0 < m + 1 := by exact s1
-  have s27 : F 1 = 1 / ((m : ℝ) + 1) * q 1 := by simp (disch := omega) only [hD3]
-  -- 28. D3, from 21
-  have r182_1 : 0 < m + 1 := by exact s1
-  have s28 : F 0 = 1 / ((m : ℝ) + 1) * q 0 := by simp (disch := omega) only [hD3]
+  -- 20. def:interval a := 0, b := 1, x := 0
+  have s20 : (0 : ℝ) ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := (0 : ℝ)) (a := (0 : ℝ)) (b := (1 : ℝ)))).mpr ⟨⟨by trivial, by norm_num⟩, by norm_num⟩
+  -- 21. def:interval a := 0, b := 1, x := 1
+  have s21 : (1 : ℝ) ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := (1 : ℝ)) (a := (0 : ℝ)) (b := (1 : ℝ)))).mpr ⟨⟨by trivial, by norm_num⟩, by norm_num⟩
+  -- 22. D2, from 21
+  have s22 : q 1 = 1 ^ (m + 1).toNat := by simp (disch := omega) only [hD2]
+  -- 23. mun:one-power m := m + 1
+  have s23 : (1 ^ (m + 1).toNat : ℤ) = 1 := by (have h := (Parley.Items.Stdlib.Numbers.mun_one_power (m := m + 1)); simp only [parley_zpow_toNat (n := m + 1) (h := le_of_lt s1)] at h ⊢; exact_mod_cast h)
+  -- 24. D2, from 20
+  have s24 : q 0 = 0 ^ (m + 1).toNat := by simp (disch := omega) only [hD2]
+  -- 25. mun:zero-power n := m + 1, from 1
+  have s25 : (0 ^ (m + 1).toNat : ℤ) = 0 := by exact (Parley.Items.Stdlib.Numbers.mun_zero_power (n := m + 1) s1)
+  -- 26. D3, from 21
+  have r171_1 : 0 < m + 1 := by exact s1
+  have s26 : F 1 = 1 / ((m : ℝ) + 1) * q 1 := by simp (disch := omega) only [hD3]
+  -- 27. D3, from 20
+  have r175_1 : 0 < m + 1 := by exact s1
+  have s27 : F 0 = 1 / ((m : ℝ) + 1) * q 0 := by simp (disch := omega) only [hD3]
+  -- 28. calculation
+  have r179_1 : 0 < m + 1 := by exact s1
+  have s28 : F 1 = 1 / ((m : ℝ) + 1) * 1 := by
+    calc F 1 = 1 / ((m : ℝ) + 1) * q 1 := s26
+      _ = 1 / ((m : ℝ) + 1) * 1 ^ (m + 1).toNat := congrArg (fun t : ℝ => 1 / ((m : ℝ) + 1) * t) s22
+      _ = 1 / ((m : ℝ) + 1) * 1 := by
+          have e_w : (1 ^ (m + 1).toNat : ℚ) = 1 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s23; push_cast at h ⊢; linear_combination h
+          (have h := congrArg (fun t : ℚ => 1 / ((m : ℚ) + 1) * t) e_w; push_cast at h ⊢; exact_mod_cast h)
   -- 29. calculation
   have r186_1 : 0 < m + 1 := by exact s1
-  have s29 : F 1 = 1 / ((m : ℝ) + 1) * 1 := by
-    calc F 1 = 1 / ((m : ℝ) + 1) * q 1 := s27
-      _ = 1 / ((m : ℝ) + 1) * 1 ^ (m + 1).toNat := congrArg (fun t : ℝ => 1 / ((m : ℝ) + 1) * t) s23
-      _ = 1 / ((m : ℝ) + 1) * 1 := by
-          have e_w : (1 ^ (m + 1).toNat : ℚ) = 1 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s24; push_cast at h ⊢; linear_combination h
+  have s29 : F 0 = 1 / ((m : ℝ) + 1) * 0 := by
+    calc F 0 = 1 / ((m : ℝ) + 1) * q 0 := s27
+      _ = 1 / ((m : ℝ) + 1) * 0 ^ (m + 1).toNat := congrArg (fun t : ℝ => 1 / ((m : ℝ) + 1) * t) s24
+      _ = 1 / ((m : ℝ) + 1) * 0 := by
+          have e_w : (0 ^ (m + 1).toNat : ℚ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s25; push_cast at h ⊢; linear_combination h
           (have h := congrArg (fun t : ℚ => 1 / ((m : ℚ) + 1) * t) e_w; push_cast at h ⊢; exact_mod_cast h)
   -- 30. calculation
-  have r193_1 : 0 < m + 1 := by exact s1
-  have s30 : F 0 = 1 / ((m : ℝ) + 1) * 0 := by
-    calc F 0 = 1 / ((m : ℝ) + 1) * q 0 := s28
-      _ = 1 / ((m : ℝ) + 1) * 0 ^ (m + 1).toNat := congrArg (fun t : ℝ => 1 / ((m : ℝ) + 1) * t) s25
-      _ = 1 / ((m : ℝ) + 1) * 0 := by
-          have e_w : (0 ^ (m + 1).toNat : ℚ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℚ)) s26; push_cast at h ⊢; linear_combination h
-          (have h := congrArg (fun t : ℚ => 1 / ((m : ℚ) + 1) * t) e_w; push_cast at h ⊢; exact_mod_cast h)
-  -- 31. calculation
-  have r200_1 : m + 1 ≠ 0 := s1.ne'
+  have r193_1 : m + 1 ≠ 0 := s1.ne'
   calc (∫ t in 0..1, (t ^ m.toNat : ℝ)) = (∫ t in 0..1, (p t : ℝ)) := by simp (disch := omega) only [hD1]
     _ = F 1 - F 0 := by exact (Parley.Proofs.Wiedijk.FundamentalCalculus.FundamentalCalculus.fundamental_calculus (a := (0 : ℝ)) (b := (1 : ℝ)) (by norm_num) (f := p) (Set.mapsTo_univ _ _) s12 (F := F) (Set.mapsTo_univ _ _) s14 s17 s19)
-    _ = 1 / ((m : ℝ) + 1) * 1 - F 0 := congrArg (fun t : ℝ => t - F 0) s29
-    _ = 1 / ((m : ℝ) + 1) * 1 - 1 / ((m : ℝ) + 1) * 0 := congrArg (fun t : ℝ => 1 / ((m : ℝ) + 1) * 1 - t) s30
-    _ = 1 / ((m : ℝ) + 1) := by have hz1 : (m : ℝ) + 1 ≠ 0 := (by exact_mod_cast r200_1); field
+    _ = 1 / ((m : ℝ) + 1) * 1 - F 0 := congrArg (fun t : ℝ => t - F 0) s28
+    _ = 1 / ((m : ℝ) + 1) * 1 - 1 / ((m : ℝ) + 1) * 0 := congrArg (fun t : ℝ => 1 / ((m : ℝ) + 1) * 1 - t) s29
+    _ = 1 / ((m : ℝ) + 1) := by have hz1 : (m : ℝ) + 1 ≠ 0 := (by exact_mod_cast r193_1); field
 
 end Parley.Proofs.Wiedijk.Leibniz.PowerIntegral

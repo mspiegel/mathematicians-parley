@@ -46,25 +46,23 @@ theorem choose_one (n : ℤ) (hH1 : 0 < n) :
         have c1 : (1 - 1 : ℤ) = 0 := by norm_num
         have row1 : (LeanBridges.Counting.choose (0 : ℤ) (1 : ℤ) : ℤ) + (LeanBridges.Counting.choose (0 : ℤ) (0 : ℤ) : ℤ) = (LeanBridges.Counting.choose (1 : ℤ) (1 : ℤ) : ℤ) := by (have h := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.choose (0 : ℤ) (1 : ℤ) : ℤ) + (LeanBridges.Counting.choose (0 : ℤ) t : ℤ) = (LeanBridges.Counting.choose (1 : ℤ) (1 : ℤ) : ℤ))) c1 s1_1; revert h; norm_num)
         exact row1
-      -- 1.3. arithmetic
-      have s1_3 : (0 : ℤ) < 1 := by norm_num
-      -- 1.4. def:C n := 0, k := 1, from 1.3
-      have s1_4 : (LeanBridges.Counting.choose (0 : ℤ) (1 : ℤ) : ℤ) = 0 := by exact (Parley.Items.Stdlib.Counting.def_C_3 (n := (0 : ℤ)) (by norm_num) (k := (1 : ℤ))) (by norm_num)
-      -- 1.5. mun:binomial-zero-index n := 0
-      have s1_5 : (LeanBridges.Counting.choose (0 : ℤ) (0 : ℤ) : ℤ) = 1 := by exact (Parley.Items.Stdlib.Counting.mun_binomial_zero_index (n := (0 : ℤ)) (by norm_num))
-      -- 1.6. algebra, from 1.2, 1.4, 1.5
-      linear_combination (-1) * s1_2 + s1_4 + s1_5
+      -- 1.3. def:C n := 0, k := 1
+      have s1_3 : (LeanBridges.Counting.choose (0 : ℤ) (1 : ℤ) : ℤ) = 0 := by exact (Parley.Items.Stdlib.Counting.def_C_3 (n := (0 : ℤ)) (by norm_num) (k := (1 : ℤ))) (by norm_num)
+      -- 1.4. mun:binomial-zero-index n := 0
+      have s1_4 : (LeanBridges.Counting.choose (0 : ℤ) (0 : ℤ) : ℤ) = 1 := by exact (Parley.Items.Stdlib.Counting.mun_binomial_zero_index (n := (0 : ℤ)) (by norm_num))
+      -- 1.5. algebra, from 1.2, 1.3, 1.4
+      linear_combination (-1) * s1_2 + s1_3 + s1_4
     | succ k hK hIH =>
-      -- 1.7. thm:pascal n := k, k := 1
-      have s1_7 : (LeanBridges.Counting.choose k (1 : ℤ) : ℤ) + (LeanBridges.Counting.choose k (1 - 1 : ℤ) : ℤ) = (LeanBridges.Counting.choose (k + 1) (1 : ℤ) : ℤ) := by exact (Parley.Items.Stdlib.Counting.thm_pascal (n := k) (le_of_lt (lt_of_lt_of_le zero_lt_one hK)) (k := (1 : ℤ)))
-      -- 1.8. substitute 1 − 1 = 0 (arithmetic) into line 1.7
-      have s1_8 : (LeanBridges.Counting.choose k (1 : ℤ) : ℤ) + (LeanBridges.Counting.choose k (0 : ℤ) : ℤ) = (LeanBridges.Counting.choose (k + 1) (1 : ℤ) : ℤ) := by
+      -- 1.6. thm:pascal n := k, k := 1
+      have s1_6 : (LeanBridges.Counting.choose k (1 : ℤ) : ℤ) + (LeanBridges.Counting.choose k (1 - 1 : ℤ) : ℤ) = (LeanBridges.Counting.choose (k + 1) (1 : ℤ) : ℤ) := by exact (Parley.Items.Stdlib.Counting.thm_pascal (n := k) (le_of_lt (lt_of_lt_of_le zero_lt_one hK)) (k := (1 : ℤ)))
+      -- 1.7. substitute 1 − 1 = 0 (arithmetic) into line 1.6
+      have s1_7 : (LeanBridges.Counting.choose k (1 : ℤ) : ℤ) + (LeanBridges.Counting.choose k (0 : ℤ) : ℤ) = (LeanBridges.Counting.choose (k + 1) (1 : ℤ) : ℤ) := by
         have e_arith : (1 - 1 : ℤ) = 0 := by norm_num
-        (have h := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.choose k (1 : ℤ) : ℤ) + (LeanBridges.Counting.choose k t : ℤ) = (LeanBridges.Counting.choose (k + 1) (1 : ℤ) : ℤ))) e_arith s1_7; push_cast at h ⊢; exact_mod_cast h)
-      -- 1.9. mun:binomial-zero-index n := k
-      have s1_9 : (LeanBridges.Counting.choose k (0 : ℤ) : ℤ) = 1 := by exact (Parley.Items.Stdlib.Counting.mun_binomial_zero_index (n := k) (le_of_lt (lt_of_lt_of_le zero_lt_one hK)))
-      -- 1.10. algebra, from IH, 1.8, 1.9
-      linear_combination hIH + (-1) * s1_8 + s1_9
+        (have h := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.choose k (1 : ℤ) : ℤ) + (LeanBridges.Counting.choose k t : ℤ) = (LeanBridges.Counting.choose (k + 1) (1 : ℤ) : ℤ))) e_arith s1_6; push_cast at h ⊢; exact_mod_cast h)
+      -- 1.8. mun:binomial-zero-index n := k
+      have s1_8 : (LeanBridges.Counting.choose k (0 : ℤ) : ℤ) = 1 := by exact (Parley.Items.Stdlib.Counting.mun_binomial_zero_index (n := k) (le_of_lt (lt_of_lt_of_le zero_lt_one hK)))
+      -- 1.9. algebra, from IH, 1.7, 1.8
+      linear_combination hIH + (-1) * s1_7 + s1_8
   -- 2. instantiate k := n in line 1
   exact (s1 n hH1)
 

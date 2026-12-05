@@ -2320,8 +2320,21 @@ pub enum SuppliedBy {
         /// written as the domain, or is a number system holding it.
         over: Option<Node>,
     },
+    /// No line: a fact numerals alone decide, `0 < 1/3`, as they decide a
+    /// partial operation's condition (`citing::numerals_hold`).
+    Numerals,
+    /// No one line: an "or" one of whose two sides is supplied, `0 < x or
+    /// 0 < 1/3` by its second: which side, and where it stands.
+    Either { side: OrSide, by: Box<SuppliedBy> },
     /// No line: a fact the citation's values make true.
     Unstated,
+}
+
+/// The side of an "or" that supplies it (`SuppliedBy::Either`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OrSide {
+    Left,
+    Right,
 }
 
 /// Why a rule's term lies in the codomain a function's type asks, at every

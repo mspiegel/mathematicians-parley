@@ -5,7 +5,6 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
-public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Data.Set.Defs
 public import Mathlib.Data.Set.Function
@@ -104,22 +103,21 @@ theorem image_of_parabola (f : ℝ → ℝ) (hH2 : ∀ x : ℝ, f x = x ^ 2 + 3)
         _ = 5 ^ 2 := by norm_num
     -- 4.6. mun:square-le x := √(y − 3), y := 5, from 4.3, 4.5
     have r122_1 : y - 3 ≥ 0 := by exact s4_2
-    have r122_2 : (0 : ℤ) ≤ 5 := by norm_num
     have s4_6 : Real.sqrt (y - 3) ≤ 5 := ((Parley.Items.Stdlib.Numbers.mun_square_le (x := Real.sqrt (y - 3)) (y := (5 : ℝ)) s4_3a (by norm_num))).mpr s4_5
     -- 4.7. inequalities, from 4.3
-    have r127_1 : y - 3 ≥ 0 := by exact s4_2
+    have r126_1 : y - 3 ≥ 0 := by exact s4_2
     have s4_7 : -3 ≤ Real.sqrt (y - 3) := by linarith only [s4_3a]
     -- 4.8. def:interval a := −3, b := 5, x := √(y − 3), from 4.3, 4.6, 4.7
-    have r131_1 : y - 3 ≥ 0 := by exact s4_2
+    have r130_1 : y - 3 ≥ 0 := by exact s4_2
     have s4_8 : Real.sqrt (y - 3) ∈ (Set.Icc (-3 : ℝ) (5 : ℝ) : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := Real.sqrt (y - 3)) (a := (-3 : ℝ)) (b := (5 : ℝ)))).mpr ⟨⟨by trivial, s4_7⟩, s4_6⟩
     -- 4.9. instantiate x := √(y − 3) in H2, from 4.3
-    have r135_1 : y - 3 ≥ 0 := by exact s4_2
+    have r134_1 : y - 3 ≥ 0 := by exact s4_2
     have s4_9 : f (Real.sqrt (y - 3)) = Real.sqrt (y - 3) ^ 2 + 3 := by exact (hH2 (Real.sqrt (y - 3)))
     -- 4.10. mun:value-in-image Y := [−3, 5], s := √(y − 3), from 1, 4.8
-    have r139_1 : y - 3 ≥ 0 := by exact s4_2
+    have r138_1 : y - 3 ≥ 0 := by exact s4_2
     have s4_10 : f (Real.sqrt (y - 3)) ∈ f '' ((Set.univ : Set ℝ) ∩ (Set.Icc (-3 : ℝ) (5 : ℝ) : Set ℝ)) := by exact (Parley.Items.Stdlib.Functions.mun_value_in_image (X := (Set.univ : Set ℝ)) (Y := (Set.Icc (-3 : ℝ) (5 : ℝ) : Set ℝ)) (f := f) (s := Real.sqrt (y - 3)) (W := (Set.univ : Set ℝ)) s1 s4_8 (Set.mapsTo_univ _ _))
     -- 4.11. substitute
-    have r143_1 : y - 3 ≥ 0 := by exact s4_2
+    have r142_1 : y - 3 ≥ 0 := by exact s4_2
     have c1 : f (Real.sqrt (y - 3)) = y := by linear_combination s4_3b + s4_9
     have row1 : y ∈ f '' ((Set.univ : Set ℝ) ∩ (Set.Icc (-3 : ℝ) (5 : ℝ) : Set ℝ)) := Eq.subst (motive := (fun t : ℝ => t ∈ f '' ((Set.univ : Set ℝ) ∩ (Set.Icc (-3 : ℝ) (5 : ℝ) : Set ℝ)))) c1 s4_10
     exact row1

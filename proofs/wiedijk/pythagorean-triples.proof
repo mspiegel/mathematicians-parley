@@ -268,7 +268,6 @@ theorem primitive-triple
 
 18. c = s + t
     mun:multiply-cancel a := c, b := s + t, c := 2, from 17
-    requires 2 ≠ 0: arithmetic
 
 19. (s − t)·2 = 2s − 2t
     algebra
@@ -286,7 +285,6 @@ theorem primitive-triple
 
 22. b = s − t
     mun:multiply-cancel a := b, b := s − t, c := 2, from 21
-    requires 2 ≠ 0: arithmetic
 
 23. a² > 0
     mun:square-positive x := a, from H1
@@ -346,7 +344,6 @@ theorem primitive-triple
 
 36. w² = s·t
     mun:multiply-cancel a := w², b := s·t, c := 4, from 35
-    requires 4 ≠ 0: arithmetic
 
 37. gcd(s, t) ∈ ℕ. gcd(s, t) divides s. gcd(s, t) divides t.
     def:gcd a := s, b := t, from 29, 32

@@ -44,27 +44,25 @@ theorem square_from_choose (n : ℤ) (hH1 : 0 < n) :
     replace h_m : 1 ≤ m := by omega
     induction m, h_m using LeanBridges.Functions.le_induction with
     | base =>
-      -- 1.1. arithmetic
-      have s1_1 : (1 : ℤ) < 2 := by norm_num
-      -- 1.2. def:C n := 1, k := 2, from 1.1
-      have s1_2 : (LeanBridges.Counting.choose (1 : ℤ) (2 : ℤ) : ℤ) = 0 := by exact (Parley.Items.Stdlib.Counting.def_C_3 (n := (1 : ℤ)) (by norm_num) (k := (2 : ℤ))) (by norm_num)
-      -- 1.3. thm:choose-one n := 1
-      have s1_3 : (LeanBridges.Counting.choose (1 : ℤ) (1 : ℤ) : ℤ) = 1 := by exact (Parley.Proofs.Hammack.SquareFromChoose.ChooseOne.choose_one (n := (1 : ℤ)) (by norm_num))
-      -- 1.4. algebra, from 1.2, 1.3
-      linear_combination (-2) * s1_2 + (-1) * s1_3
+      -- 1.1. def:C n := 1, k := 2
+      have s1_1 : (LeanBridges.Counting.choose (1 : ℤ) (2 : ℤ) : ℤ) = 0 := by exact (Parley.Items.Stdlib.Counting.def_C_3 (n := (1 : ℤ)) (by norm_num) (k := (2 : ℤ))) (by norm_num)
+      -- 1.2. thm:choose-one n := 1
+      have s1_2 : (LeanBridges.Counting.choose (1 : ℤ) (1 : ℤ) : ℤ) = 1 := by exact (Parley.Proofs.Hammack.SquareFromChoose.ChooseOne.choose_one (n := (1 : ℤ)) (by norm_num))
+      -- 1.3. algebra, from 1.1, 1.2
+      linear_combination (-2) * s1_1 + (-1) * s1_2
     | succ m hK hIH =>
-      -- 1.5. thm:pascal n := m, k := 2
-      have s1_5 : (LeanBridges.Counting.choose m (2 : ℤ) : ℤ) + (LeanBridges.Counting.choose m (2 - 1 : ℤ) : ℤ) = (LeanBridges.Counting.choose (m + 1) (2 : ℤ) : ℤ) := by exact (Parley.Items.Stdlib.Counting.thm_pascal (n := m) (le_of_lt (lt_of_lt_of_le zero_lt_one hK)) (k := (2 : ℤ)))
-      -- 1.6. substitute 2 − 1 = 1 (arithmetic) into line 1.5
-      have s1_6 : (LeanBridges.Counting.choose m (2 : ℤ) : ℤ) + (LeanBridges.Counting.choose m (1 : ℤ) : ℤ) = (LeanBridges.Counting.choose (m + 1) (2 : ℤ) : ℤ) := by
+      -- 1.4. thm:pascal n := m, k := 2
+      have s1_4 : (LeanBridges.Counting.choose m (2 : ℤ) : ℤ) + (LeanBridges.Counting.choose m (2 - 1 : ℤ) : ℤ) = (LeanBridges.Counting.choose (m + 1) (2 : ℤ) : ℤ) := by exact (Parley.Items.Stdlib.Counting.thm_pascal (n := m) (le_of_lt (lt_of_lt_of_le zero_lt_one hK)) (k := (2 : ℤ)))
+      -- 1.5. substitute 2 − 1 = 1 (arithmetic) into line 1.4
+      have s1_5 : (LeanBridges.Counting.choose m (2 : ℤ) : ℤ) + (LeanBridges.Counting.choose m (1 : ℤ) : ℤ) = (LeanBridges.Counting.choose (m + 1) (2 : ℤ) : ℤ) := by
         have e_arith : (2 - 1 : ℤ) = 1 := by norm_num
-        (have h := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.choose m (2 : ℤ) : ℤ) + (LeanBridges.Counting.choose m t : ℤ) = (LeanBridges.Counting.choose (m + 1) (2 : ℤ) : ℤ))) e_arith s1_5; push_cast at h ⊢; exact_mod_cast h)
-      -- 1.7. thm:choose-one n := m
-      have s1_7 : (LeanBridges.Counting.choose m (1 : ℤ) : ℤ) = m := by exact (Parley.Proofs.Hammack.SquareFromChoose.ChooseOne.choose_one (n := m) (lt_of_lt_of_le zero_lt_one hK))
-      -- 1.8. thm:choose-one n := m + 1
-      have s1_8 : (LeanBridges.Counting.choose (m + 1) (1 : ℤ) : ℤ) = m + 1 := by exact (Parley.Proofs.Hammack.SquareFromChoose.ChooseOne.choose_one (n := m + 1) (add_pos (lt_of_lt_of_le zero_lt_one hK) (by norm_num)))
-      -- 1.9. algebra, from IH, 1.6, 1.7, 1.8
-      linear_combination hIH + (2) * s1_6 + (-1) * s1_7 + (-1) * s1_8
+        (have h := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.choose m (2 : ℤ) : ℤ) + (LeanBridges.Counting.choose m t : ℤ) = (LeanBridges.Counting.choose (m + 1) (2 : ℤ) : ℤ))) e_arith s1_4; push_cast at h ⊢; exact_mod_cast h)
+      -- 1.6. thm:choose-one n := m
+      have s1_6 : (LeanBridges.Counting.choose m (1 : ℤ) : ℤ) = m := by exact (Parley.Proofs.Hammack.SquareFromChoose.ChooseOne.choose_one (n := m) (lt_of_lt_of_le zero_lt_one hK))
+      -- 1.7. thm:choose-one n := m + 1
+      have s1_7 : (LeanBridges.Counting.choose (m + 1) (1 : ℤ) : ℤ) = m + 1 := by exact (Parley.Proofs.Hammack.SquareFromChoose.ChooseOne.choose_one (n := m + 1) (add_pos (lt_of_lt_of_le zero_lt_one hK) (by norm_num)))
+      -- 1.8. algebra, from IH, 1.5, 1.6, 1.7
+      linear_combination hIH + (2) * s1_5 + (-1) * s1_6 + (-1) * s1_7
   -- 2. instantiate m := n in line 1
   exact (s1 n hH1)
 

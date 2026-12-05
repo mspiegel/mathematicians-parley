@@ -66,7 +66,7 @@ namespace Parley.Proofs.Wiedijk.Leibniz.SeriesRemainder
 theorem series_remainder :
     (∀ n : ℤ, 0 ≤ n → Real.pi / 4 - (∑ j ∈ Finset.Icc (0 : ℤ) n, ((-1) ^ j.toNat / (2 * (j : ℝ) + 1) : ℝ)) = (-1) ^ (n + 1).toNat * (∫ t in 0..1, (t ^ (2 * (n + 1)).toNat / (1 + t ^ 2) : ℝ))) := by
   -- 1. membership
-  have r758_1 : ∀ j : ℤ, 0 ≤ j → 0 < 2 * j + 1 := by intro j h_j; (exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 2 * j) (mul_nonneg (by norm_num) (h_j))))
+  have r735_1 : ∀ j : ℤ, 0 ≤ j → 0 < 2 * j + 1 := by intro j h_j; (exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 2 * j) (mul_nonneg (by norm_num) (h_j))))
   -- 2. induction on n starting at 0
   intro n h_n
   replace h_n : 0 ≤ n := by omega
@@ -96,24 +96,24 @@ theorem series_remainder :
     simpa only [zero_add, pow_one, Int.reduceAdd, Int.reduceMul, Int.reduceToNat, Nat.reduceAdd, Nat.reduceMul, Int.cast_zero] using s2_4
   | succ n hK hIH =>
     -- 2.5. mun:sum-last, from 1
-    have r790_1 : 0 < 2 * (n + 1) + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 2 * (n + 1)) (mul_nonneg (by norm_num) (add_nonneg (hK) (by norm_num))))
+    have r767_1 : 0 < 2 * (n + 1) + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 2 * (n + 1)) (mul_nonneg (by norm_num) (add_nonneg (hK) (by norm_num))))
     have s2_5 : (∑ j ∈ Finset.Icc (0 : ℤ) (n + 1), ((-1) ^ j.toNat / (2 * (j : ℚ) + 1) : ℚ)) = (∑ j ∈ Finset.Icc (0 : ℤ) n, ((-1) ^ j.toNat / (2 * (j : ℚ) + 1) : ℚ)) + (-1) ^ (n + 1).toNat / (2 * ((n : ℚ) + 1) + 1) := by
       have hI : (∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), ((-1) ^ k.toNat / (2 * (k : ℚ) + 1) : ℚ)) = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((-1) ^ k.toNat / (2 * (k : ℚ) + 1) : ℚ)) + (-1) ^ (n + 1).toNat / (2 * ((n : ℚ) + 1) + 1) := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_last (t := (fun j : ℤ => (-1) ^ j.toNat / (2 * (j : ℚ) + 1))) (n := n) hK)); push_cast at h ⊢; exact h)
       exact hI
     -- 2.6. thm:integral-recurrence n := n + 1
-    have r794_1 : 0 < 2 * (n + 1) + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 2 * (n + 1)) (mul_nonneg (by norm_num) (add_nonneg (hK) (by norm_num))))
+    have r771_1 : 0 < 2 * (n + 1) + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 2 * (n + 1)) (mul_nonneg (by norm_num) (add_nonneg (hK) (by norm_num))))
     have s2_6 : (∫ t in 0..1, (t ^ (2 * (n + 1 + 1)).toNat / (1 + t ^ 2) : ℝ)) = 1 / (2 * ((n : ℝ) + 1) + 1) - (∫ t in 0..1, (t ^ (2 * (n + 1)).toNat / (1 + t ^ 2) : ℝ)) := by
       have hI : (∫ t in 0..1, (t ^ (2 * (n + 1 + 1)).toNat / (1 + t ^ 2) : ℝ)) = 1 / (2 * ((n : ℝ) + 1) + 1) - (∫ t in 0..1, (t ^ (2 * (n + 1)).toNat / (1 + t ^ 2) : ℝ)) := by (have h := ((Parley.Proofs.Wiedijk.Leibniz.IntegralRecurrence.integral_recurrence (n := n + 1) (add_nonneg (hK) (by norm_num)))); push_cast at h ⊢; exact h)
       exact hI
     -- 2.7. mun:exponent-step a := −1, m := n + 1
     have s2_7 : ((-1) ^ (n + 1 + 1).toNat : ℤ) = (-1) ^ (n + 1).toNat * -1 := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (-1 : ℤ)) (m := n + 1) (add_nonneg (hK) (by norm_num)))
     -- 2.8. calculation
-    have r801_2 : 0 < 2 * (n + 1) + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 2 * (n + 1)) (mul_nonneg (by norm_num) (add_nonneg (hK) (by norm_num))))
+    have r778_2 : 0 < 2 * (n + 1) + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 2 * (n + 1)) (mul_nonneg (by norm_num) (add_nonneg (hK) (by norm_num))))
     calc Real.pi / 4 - (∑ j ∈ Finset.Icc (0 : ℤ) (n + 1), ((-1) ^ j.toNat / (2 * (j : ℝ) + 1) : ℝ)) = Real.pi / 4 - ((∑ j ∈ Finset.Icc (0 : ℤ) n, ((-1) ^ j.toNat / (2 * (j : ℝ) + 1) : ℝ)) + (-1) ^ (n + 1).toNat / (2 * ((n : ℝ) + 1) + 1)) := by
           have e_w : (∑ j ∈ Finset.Icc (0 : ℤ) (n + 1), ((-1) ^ j.toNat / (2 * (j : ℝ) + 1) : ℝ)) = (∑ j ∈ Finset.Icc (0 : ℤ) n, ((-1) ^ j.toNat / (2 * (j : ℝ) + 1) : ℝ)) + (-1) ^ (n + 1).toNat / (2 * ((n : ℝ) + 1) + 1) := by have h := congrArg (fun x : ℚ => (x : ℝ)) s2_5; push_cast at h ⊢; linear_combination h
           exact congrArg (fun t : ℝ => Real.pi / 4 - t) e_w
-      _ = (-1) ^ (n + 1).toNat * (∫ t in 0..1, (t ^ (2 * (n + 1)).toNat / (1 + t ^ 2) : ℝ)) - (-1) ^ (n + 1).toNat / (2 * ((n : ℝ) + 1) + 1) := by have hz1 : 2 * ((n : ℝ) + 1) + 1 ≠ 0 := (by exact_mod_cast r801_2.ne'); linear_combination (norm := (field)) ((16) / (((4 : ℝ)) * ((4 : ℝ)))) * hIH
-      _ = (-1) ^ (n + 1).toNat * -1 * (∫ t in 0..1, (t ^ (2 * (n + 1 + 1)).toNat / (1 + t ^ 2) : ℝ)) := by have hz1 : 2 * ((n : ℝ) + 1) + 1 ≠ 0 := (by exact_mod_cast r801_2.ne'); linear_combination (norm := (field)) ((-1) ^ (n + 1).toNat) * s2_6
+      _ = (-1) ^ (n + 1).toNat * (∫ t in 0..1, (t ^ (2 * (n + 1)).toNat / (1 + t ^ 2) : ℝ)) - (-1) ^ (n + 1).toNat / (2 * ((n : ℝ) + 1) + 1) := by have hz1 : 2 * ((n : ℝ) + 1) + 1 ≠ 0 := (by exact_mod_cast r778_2.ne'); linear_combination (norm := (field)) ((16) / (((4 : ℝ)) * ((4 : ℝ)))) * hIH
+      _ = (-1) ^ (n + 1).toNat * -1 * (∫ t in 0..1, (t ^ (2 * (n + 1 + 1)).toNat / (1 + t ^ 2) : ℝ)) := by have hz1 : 2 * ((n : ℝ) + 1) + 1 ≠ 0 := (by exact_mod_cast r778_2.ne'); linear_combination (norm := (field)) ((-1) ^ (n + 1).toNat) * s2_6
       _ = (-1) ^ (n + 1 + 1).toNat * (∫ t in 0..1, (t ^ (2 * (n + 1 + 1)).toNat / (1 + t ^ 2) : ℝ)) := by
           have e_w : ((-1) ^ (n + 1).toNat * -1 : ℝ) = (-1) ^ (n + 1 + 1).toNat := by have h := congrArg (fun x : ℤ => (x : ℝ)) s2_7.symm; push_cast at h ⊢; linear_combination h
           exact congrArg (fun u : ℝ => u * (∫ t in 0..1, (t ^ (2 * (n + 1 + 1)).toNat / (1 + t ^ 2) : ℝ))) e_w

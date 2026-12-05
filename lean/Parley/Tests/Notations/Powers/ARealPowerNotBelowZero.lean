@@ -11,6 +11,7 @@ public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
+public import Mathlib.Tactic.NormNum.Core
 public import Mathlib.Tactic.NormNum.Pow
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
@@ -27,6 +28,6 @@ namespace Parley.Tests.Notations.Powers.ARealPowerNotBelowZero
 theorem a_real_power_not_below_zero (x : ℝ) (hH2 : x ≥ 0) :
     x ^ (1 / 3 : ℝ) ≥ 0 := by
   -- 1. mun:real-power-nonneg y := 1/3, from H2
-  exact (Parley.Items.Stdlib.Numbers.mun_real_power_nonneg (x := x) hH2 (y := (1 / 3 : ℝ)))
+  exact (Parley.Items.Stdlib.Numbers.mun_real_power_nonneg (x := x) hH2 (y := (1 / 3 : ℝ)) (Or.inr (by norm_num)))
 
 end Parley.Tests.Notations.Powers.ARealPowerNotBelowZero

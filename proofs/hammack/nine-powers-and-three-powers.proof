@@ -112,7 +112,6 @@ theorem nine-power-is-three-power
 
 2.  3^(m + m) = 3^m·3^m
     mun:exponent-sum-integer a := 3, n := m
-    requires 3 ≠ 0: arithmetic
 
 3.  3^(2m) = 3^m·3^m
     substitute
@@ -149,26 +148,21 @@ theorem nine-power-is-three-power
 
     4.6.  9^m ∈ ℝ
           thm:positive-power-is-real a := 9
-          requires 9 > 0: arithmetic
 
     4.7.  3^m ∈ ℝ
           thm:positive-power-is-real a := 3
-          requires 3 > 0: arithmetic
 
     4.8.   9^m > 0
            mun:power-positive a := 9
-           requires 0 < 9: arithmetic
 
     4.9.   3^m > 0
            mun:power-positive a := 3
-           requires 0 < 3: arithmetic
 
     4.10.  1/9^m = 3^(−m)·3^(−m)
            substitute
              9^(−m) = 3^(−m)·3^(−m)      4.5
              1/9^m = 3^(−m)·3^(−m)       mun:exponent-negative a := 9
            requires 9^m > 0: from 4.8
-           requires 9 ≠ 0: arithmetic
 
     4.11.  1/9^m = 1/3^m·(1/3^m)
            substitute
@@ -176,7 +170,6 @@ theorem nine-power-is-three-power
              1/9^m = 1/3^m·(1/3^m)      mun:exponent-negative a := 3
            requires 3^m > 0: from 4.9
            requires 9^m > 0: from 4.8
-           requires 3 ≠ 0: arithmetic
 
     4.12.  9^m ≠ 0
            inequalities
@@ -197,7 +190,6 @@ theorem nine-power-is-three-power
 
 5.  3^m ∈ ℝ
     thm:positive-power-is-real a := 3
-    requires 3 > 0: arithmetic
 
 6.  9^m = 3^(2m)
     algebra, from 3, 4, 5
@@ -244,7 +236,6 @@ theorem powers-of-nine-in-powers-of-three
 
     3.3.  1 = 2m
           mun:power-cancel a := 3, m := 1, n := 2m, from 3.2
-          requires 3 > 1: arithmetic
 
     3.4.  m = 1/2
           algebra, from 3.3

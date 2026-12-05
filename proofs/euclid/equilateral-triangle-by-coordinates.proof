@@ -26,12 +26,14 @@ theorem equilateral-triangle-by-coordinates
       |BC| = √((2 − 1)² + (0 − √3)²)    mun:distance-of-points-by-coordinates, from H5, H6
            = √4                         real arithmetic
            = 2                          real arithmetic
+    requires (2 − 1)² + (0 − √3)² ≥ 0: real arithmetic
 
 3.  |CA| = 2
     calculation
       |CA| = √((1 − 0)² + (√3 − 0)²)    mun:distance-of-points-by-coordinates, from H4, H6
            = √4                         real arithmetic
            = 2                          real arithmetic
+    requires (1 − 0)² + (√3 − 0)² ≥ 0: real arithmetic
 
 4.  |BA| = |AC|
     calculation

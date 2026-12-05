@@ -70,6 +70,7 @@ theorem binet_formula (n : ℤ) (hH1 : 0 < n) (F : ℤ → ℤ) (G : ℤ → ℤ
           linear_combination ((1 / 4 : ℝ)) * hr5
       _ = ψ + 1 := by simp (disch := omega) only [hD3]
   -- 4. induction on j starting at 0
+  have r57_1 : Real.sqrt (5 : ℝ) ≠ 0 := by exact s1
   have s4 : ∀ j : ℤ, 0 ≤ j → (F j : ℝ) = (φ ^ j.toNat - ψ ^ j.toNat) / Real.sqrt (5 : ℝ) ∧ (G j : ℝ) = (φ ^ (j + 1).toNat - ψ ^ (j + 1).toNat) / Real.sqrt (5 : ℝ) := by
     intro j h_j
     replace h_j : 0 ≤ j := by omega
@@ -84,6 +85,7 @@ theorem binet_formula (n : ℤ) (hH1 : 0 < n) (F : ℤ → ℤ) (G : ℤ → ℤ
         calc (F 0 : ℝ) = 0 := by exact_mod_cast s4_1
           _ = (φ ^ 0 - ψ ^ 0) / Real.sqrt (5 : ℝ) := by have hz1 : Real.sqrt (5 : ℝ) ≠ 0 := s1; field
       -- 4.4. calculation
+      have r73_1 : Real.sqrt (5 : ℝ) ≠ 0 := by exact s1
       have s4_4 : (G 0 : ℝ) = (φ ^ (0 + 1) - ψ ^ (0 + 1)) / Real.sqrt (5 : ℝ) := by
         calc (G 0 : ℝ) = 1 := by exact_mod_cast s4_2
           _ = (((1 + Real.sqrt (5 : ℝ)) / 2) ^ (0 + 1) - ((1 - Real.sqrt (5 : ℝ)) / 2) ^ (0 + 1)) / Real.sqrt (5 : ℝ) := by
@@ -103,6 +105,7 @@ theorem binet_formula (n : ℤ) (hH1 : 0 < n) (F : ℤ → ℤ) (G : ℤ → ℤ
       -- 4.7. D1
       have s4_7 : G (j + 1) = F j + G j := by have h := (hD1.2.2 j hK).2; ring_nf at h ⊢; linarith
       -- 4.8. substitute G(j) = (φ^(j + 1) − ψ^(j + 1))/√5 (IH) into line 4.6
+      have r94_1 : Real.sqrt (5 : ℝ) ≠ 0 := by exact s1
       have s4_8 : (F (j + 1) : ℝ) = (φ ^ (j + 1).toNat - ψ ^ (j + 1).toNat) / Real.sqrt (5 : ℝ) := by
         have s4_6_w : (F (j + 1) : ℝ) = (G j : ℝ) := by have h := congrArg (fun x : ℤ => (x : ℝ)) s4_6; push_cast at h ⊢; linear_combination h
         exact Eq.subst (motive := (fun t : ℝ => (F (j + 1) : ℝ) = t)) hIH.2 s4_6_w
@@ -111,19 +114,21 @@ theorem binet_formula (n : ℤ) (hH1 : 0 < n) (F : ℤ → ℤ) (G : ℤ → ℤ
       -- 4.10. thm:power-recurrence x := ψ, k := j, from 3
       have s4_10 : ψ ^ (j + 1 + 1).toNat = ψ ^ (j + 1).toNat + ψ ^ j.toNat := by exact (Parley.Proofs.Hammack.BinetFormula.PowerRecurrence.power_recurrence (x := ψ) s3 (k := j) hK)
       -- 4.11. calculation
-      have r101_1 : Real.sqrt (5 : ℝ) ≠ 0 := by exact s1
+      have r104_1 : Real.sqrt (5 : ℝ) ≠ 0 := by exact s1
       have s4_11 : (G (j + 1) : ℝ) = (φ ^ (j + 1 + 1).toNat - ψ ^ (j + 1 + 1).toNat) / Real.sqrt (5 : ℝ) := by
         calc (G (j + 1) : ℝ) = (F j : ℝ) + (G j : ℝ) := by exact_mod_cast s4_7
           _ = (φ ^ j.toNat - ψ ^ j.toNat) / Real.sqrt (5 : ℝ) + (G j : ℝ) := congrArg (fun t : ℝ => t + (G j : ℝ)) hIH.1
           _ = (φ ^ j.toNat - ψ ^ j.toNat) / Real.sqrt (5 : ℝ) + (φ ^ (j + 1).toNat - ψ ^ (j + 1).toNat) / Real.sqrt (5 : ℝ) := congrArg (fun t : ℝ => (φ ^ j.toNat - ψ ^ j.toNat) / Real.sqrt (5 : ℝ) + t) hIH.2
-          _ = (φ ^ (j + 1 + 1).toNat - ψ ^ (j + 1 + 1).toNat) / Real.sqrt (5 : ℝ) := by have hz1 : Real.sqrt (5 : ℝ) ≠ 0 := r101_1; linear_combination (norm := (field)) ((-1) / ((Real.sqrt (5 : ℝ)))) * s4_9 + ((1) / ((Real.sqrt (5 : ℝ)))) * s4_10
+          _ = (φ ^ (j + 1 + 1).toNat - ψ ^ (j + 1 + 1).toNat) / Real.sqrt (5 : ℝ) := by have hz1 : Real.sqrt (5 : ℝ) ≠ 0 := r104_1; linear_combination (norm := (field)) ((-1) / ((Real.sqrt (5 : ℝ)))) * s4_9 + ((1) / ((Real.sqrt (5 : ℝ)))) * s4_10
       -- 4.12. join 4.8, 4.11
       have s4_12a : (F (j + 1) : ℝ) = (φ ^ (j + 1).toNat - ψ ^ (j + 1).toNat) / Real.sqrt (5 : ℝ) := s4_8
       have s4_12b : (G (j + 1) : ℝ) = (φ ^ (j + 1 + 1).toNat - ψ ^ (j + 1 + 1).toNat) / Real.sqrt (5 : ℝ) := s4_11
       exact ⟨s4_12a, s4_12b⟩
   -- 5. instantiate j := n in line 4
+  have r115_1 : Real.sqrt (5 : ℝ) ≠ 0 := by exact s1
   have s5 : (F n : ℝ) = (φ ^ n.toNat - ψ ^ n.toNat) / Real.sqrt (5 : ℝ) ∧ (G n : ℝ) = (φ ^ (n + 1).toNat - ψ ^ (n + 1).toNat) / Real.sqrt (5 : ℝ) := by exact (s4 n (le_of_lt hH1))
   -- 6. calculation
+  have r119_1 : Real.sqrt (5 : ℝ) ≠ 0 := by exact s1
   calc (F n : ℝ) = (φ ^ n.toNat - ψ ^ n.toNat) / Real.sqrt (5 : ℝ) := s5.1
     _ = (((1 + Real.sqrt (5 : ℝ)) / 2) ^ n.toNat - ψ ^ n.toNat) / Real.sqrt (5 : ℝ) := by simp (disch := omega) only [hD2]
     _ = (((1 + Real.sqrt (5 : ℝ)) / 2) ^ n.toNat - ((1 - Real.sqrt (5 : ℝ)) / 2) ^ n.toNat) / Real.sqrt (5 : ℝ) := by simp (disch := omega) only [hD3]

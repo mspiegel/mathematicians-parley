@@ -33,6 +33,10 @@ namespace Parley.Tests.Elaborator.RealArithmetic.ARootOfARootThatIsWhole
 theorem a_root_of_a_root_that_is_whole :
     Real.sqrt (Real.sqrt (16 : ℝ)) = 2 := by
   -- 1. real arithmetic
+  have r151_1 : Real.sqrt (16 : ℝ) ≥ 0 := by
+    have hv1 : Real.sqrt (16 : ℝ) = 4 := by rw [congrArg Real.sqrt (show (16 : ℝ) = 4 ^ 2 by ring1), Real.sqrt_sq (show (0 : ℝ) ≤ 4 by norm_num)]
+    have hf1 : Real.sqrt (16 : ℝ) - 0 = 4 := by linear_combination hv1
+    linarith only [hf1]
   have hv1 : Real.sqrt (16 : ℝ) = 4 := by rw [congrArg Real.sqrt (show (16 : ℝ) = 4 ^ 2 by ring1), Real.sqrt_sq (show (0 : ℝ) ≤ 4 by norm_num)]
   have hv2 : Real.sqrt (Real.sqrt (16 : ℝ)) = 2 := by rw [congrArg Real.sqrt (show (Real.sqrt (16 : ℝ) : ℝ) = 2 ^ 2 by linear_combination hv1), Real.sqrt_sq (show (0 : ℝ) ≤ 2 by norm_num)]
   linear_combination hv2

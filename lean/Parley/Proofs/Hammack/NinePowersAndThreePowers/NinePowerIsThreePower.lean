@@ -40,7 +40,6 @@ theorem nine_power_is_three_power (m : ℤ) :
   -- 1. mun:nonneg-or-neg x := m
   have s1 : m ≥ 0 ∨ m < 0 := by exact (Parley.Items.Stdlib.Numbers.mun_nonneg_or_neg (x := m))
   -- 2. mun:exponent-sum-integer a := 3, n := m
-  have r113_1 : (3 : ℤ) ≠ 0 := by norm_num
   have s2 : (3 ^ (m + m) : ℚ) = 3 ^ m * 3 ^ m := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_sum_integer (a := (3 : ℚ)) (by norm_num) (m := m) (n := m))
   -- 3. substitute
   have s3 : (3 ^ (2 * m) : ℚ) = 3 ^ m * 3 ^ m := by
@@ -52,9 +51,9 @@ theorem nine_power_is_three_power (m : ℤ) :
     rcases s1 with hC1 | hC2
     · skip
       -- 4.1. mun:nat0-as-int
-      have r128_1 : 0 ≤ m := by exact hC1
+      have r127_1 : 0 ≤ m := by exact hC1
       have s4_1 : 0 ≤ m := by
-        have hI : 0 ≤ m := by (have h := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := m))).mpr ⟨⟨_, rfl⟩, r128_1⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
+        have hI : 0 ≤ m := by (have h := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := m))).mpr ⟨⟨_, rfl⟩, r127_1⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
         exact hI
       -- 4.2. thm:nine-power-from-zero n := m, from 4.1
       (have h := (Parley.Proofs.Hammack.NinePowersAndThreePowers.NinePowerFromZero.nine_power_from_zero (n := m) s4_1); simp only [parley_zpow_toNat (n := m) (h := s4_1)] at h ⊢; exact_mod_cast h)
@@ -62,33 +61,27 @@ theorem nine_power_is_three_power (m : ℤ) :
       -- 4.3. inequalities
       have s4_3 : -m > 0 := by linarith only [hC2]
       -- 4.4. mun:nat0-as-int
-      have r143_1 : -m ≥ 0 := by linarith only [s4_3]
+      have r142_1 : -m ≥ 0 := by linarith only [s4_3]
       have s4_4 : 0 ≤ -m := by
-        have hI : 0 ≤ -m := by (have h := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := -m))).mpr ⟨⟨_, rfl⟩, r143_1⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
+        have hI : 0 ≤ -m := by (have h := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := -m))).mpr ⟨⟨_, rfl⟩, r142_1⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
         exact hI
       -- 4.5. thm:nine-power-from-zero n := −m, from 4.4
       have s4_5 : (9 ^ (-m) : ℚ) = 3 ^ (-m) * 3 ^ (-m) := by (have h := (Parley.Proofs.Hammack.NinePowersAndThreePowers.NinePowerFromZero.nine_power_from_zero (n := -m) s4_4); simp only [parley_zpow_toNat (n := -m) (h := s4_4)] at h ⊢; exact_mod_cast h)
       -- 4.6. thm:positive-power-is-real a := 9
-      have r150_1 : (9 : ℤ) > 0 := by norm_num
       -- 4.7. thm:positive-power-is-real a := 3
-      have r154_1 : (3 : ℤ) > 0 := by norm_num
       -- 4.8. mun:power-positive a := 9
-      have r158_1 : (0 : ℤ) < 9 := by norm_num
       have s4_8 : (9 ^ m : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (9 : ℚ)) (m := m) (by norm_num))
       -- 4.9. mun:power-positive a := 3
-      have r162_1 : (0 : ℤ) < 3 := by norm_num
       have s4_9 : (3 ^ m : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (3 : ℚ)) (m := m) (by norm_num))
       -- 4.10. substitute
-      have r166_1 : (9 ^ m : ℚ) > 0 := by exact s4_8
-      have r166_2 : (9 : ℤ) ≠ 0 := by norm_num
+      have r161_1 : (9 ^ m : ℚ) > 0 := by exact s4_8
       have s4_10 : (1 / 9 ^ m : ℚ) = 3 ^ (-m) * 3 ^ (-m) := by
         have c1 : (9 ^ (-m) : ℚ) = 1 / 9 ^ m := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_negative (a := (9 : ℚ)) (by norm_num) (m := m))
         have row1 : (1 / 9 ^ m : ℚ) = 3 ^ (-m) * 3 ^ (-m) := by (have h := Eq.subst (motive := (fun t : ℚ => t = 3 ^ (-m) * 3 ^ (-m))) c1 s4_5; push_cast at h ⊢; exact_mod_cast h)
         exact row1
       -- 4.11. substitute
-      have r173_1 : (3 ^ m : ℚ) > 0 := by exact s4_9
-      have r173_2 : (9 ^ m : ℚ) > 0 := by exact s4_8
-      have r173_3 : (3 : ℤ) ≠ 0 := by norm_num
+      have r167_1 : (3 ^ m : ℚ) > 0 := by exact s4_9
+      have r167_2 : (9 ^ m : ℚ) > 0 := by exact s4_8
       have s4_11 : (1 / 9 ^ m : ℚ) = 1 / 3 ^ m * (1 / 3 ^ m) := by
         have c1 : (3 ^ (-m) : ℚ) = 1 / 3 ^ m := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_negative (a := (3 : ℚ)) (by norm_num) (m := m))
         have row1 : (1 / 9 ^ m : ℚ) = 1 / 3 ^ m * (1 / 3 ^ m) := by (have h := Eq.subst (motive := (fun t : ℚ => 1 / 9 ^ m = t * t)) c1 s4_10; push_cast at h ⊢; exact_mod_cast h)
@@ -98,11 +91,10 @@ theorem nine_power_is_three_power (m : ℤ) :
       -- 4.13. inequalities
       have s4_13 : (3 ^ m : ℚ) ≠ 0 := ne_of_gt (by linarith only [s4_9])
       -- 4.14. algebra, from 4.6, 4.7, 4.11
-      have r193_1 : (9 ^ m : ℚ) ≠ 0 := by exact s4_12
-      have r193_2 : (3 ^ m : ℚ) ≠ 0 := by exact s4_13
-      have hz1 : (9 ^ m : ℚ) ≠ 0 := r193_1; have hz2 : (3 ^ m : ℚ) ≠ 0 := r193_2; linear_combination (norm := (field)) (-((3 ^ m) ^ 2 * 9 ^ m)) * s4_11
+      have r186_1 : (9 ^ m : ℚ) ≠ 0 := by exact s4_12
+      have r186_2 : (3 ^ m : ℚ) ≠ 0 := by exact s4_13
+      have hz1 : (9 ^ m : ℚ) ≠ 0 := r186_1; have hz2 : (3 ^ m : ℚ) ≠ 0 := r186_2; linear_combination (norm := (field)) (-((3 ^ m) ^ 2 * 9 ^ m)) * s4_11
   -- 5. thm:positive-power-is-real a := 3
-  have r198_1 : (3 : ℤ) > 0 := by norm_num
   -- 6. algebra, from 3, 4, 5
   linear_combination (-1) * s3 + s4
 

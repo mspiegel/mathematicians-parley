@@ -5,7 +5,7 @@ use std::slice;
 use super::running::Folded;
 use super::*;
 use crate::checker::record::{
-    First, HeldByLines, InDomain, ObtainedPart, Pointwise, Shown, ShownPart,
+    First, HeldByLines, InDomain, ObtainedPart, OrSide, Pointwise, Shown, ShownPart,
     SubsetLine, Supplied, Unfolded,
 };
 use crate::citing::{HypothesisAt, Implication};
@@ -1712,6 +1712,36 @@ impl<'a> Elaborator<'a> {
             // A type asked on a part of the domain is no function's type in
             // set.mm, whose domain is fixed; an item's is read from the
             // declared type (`recorded_hypotheses`).
+            // An "or" from the side the checker found supplied, widened by
+            // the other.
+            SuppliedBy::Either { side, by } => {
+                let whole = self.to_term(wanted);
+                let (Some("wo"), [left, right]) = (whole.label(), whole.children())
+                else {
+                    return Ok(None);
+                };
+                let (left, right) = (self.rpn(left), self.rpn(right));
+                let part = match side {
+                    OrSide::Left => &left,
+                    OrSide::Right => &right,
+                };
+                let Some(proof) =
+                    self.supplied_proof(step, by, None, part, scope, facts)?
+                else {
+                    return Ok(None);
+                };
+                Ok(Some(match side {
+                    OrSide::Left => pf!(self.b; scope, left, right, proof, "orcd"),
+                    OrSide::Right => pf!(self.b; scope, right, left, proof, "olcd"),
+                }))
+            }
+            // Numerals alone decide it, as they decide a step citing `real
+            // arithmetic`, by the decider the checker asked
+            // (`citing::numerals_hold`).
+            SuppliedBy::Numerals => {
+                let what = format!("step {} asks {}", step.number, step.claim.text());
+                Ok(Some(self.real_fact(wanted, scope, facts, &what)?))
+            }
             SuppliedBy::OnAPart { .. }
             | SuppliedBy::DefinedValues { .. }
             | SuppliedBy::Unstated => Ok(self

@@ -122,7 +122,6 @@ theorem euclid-perfect
                    = 2^p − 1                          algebra
     requires p − 1 ∈ ℕ₀: mun:nat-minus-one n := p
     requires 2 is prime: mun:two-prime
-    requires 2 ≠ 1: arithmetic
 
 8.  (2^p − 1)·2^p = 2·(2^(p − 1)·(2^p − 1))
     algebra, from 3
@@ -196,7 +195,6 @@ theorem odd-part
 
           1.7.3.  0 < i
                   mun:factor-positive a := 2, b := i
-                  requires 2 ≥ 0: arithmetic
                   requires 2·i > 0: inequalities, from 1.7.2
 
           1.7.4.  i ∈ ℕ
@@ -351,7 +349,6 @@ let p = k + 1, a positive integer                                     (D2)
 
 5.  2^1 < 2^p
     mun:power-order a := 2, m := 1, n := p, from 4
-    requires 2 > 1: arithmetic
 
 6.  2^p − 1 > 1
     inequalities, from 5
@@ -410,7 +407,6 @@ let p = k + 1, a positive integer                                     (D2)
              = (1 − 2^(k + 1))/(1 − 2)         thm:geometric-sum a := 2, n := k
              = 2^p − 1                         algebra, from D2
     requires 2 is prime: mun:two-prime
-    requires 2 ≠ 1: arithmetic
 
 15. (2^p − 1)·σ(m) = 2^p·m
     calculation

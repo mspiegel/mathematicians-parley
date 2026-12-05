@@ -35,17 +35,21 @@ namespace Parley.Proofs.Identities.LogBaseClosed.LogTwoOfEight
 theorem log_two_of_eight :
     Real.log (8 : ℝ) / Real.log (2 : ℝ) = 3 := by
   -- 1. substitute ln(8) = 3·ln(2) (real arithmetic)
+  have r8_1 : Real.log (2 : ℝ) ≠ 0 := by
+    have hf1 : Real.log (2 : ℝ) = Real.log (2 : ℝ) := by rw []
+    intro h
+    exact Real.log_ne_zero_of_pos_of_ne_one (show (0 : ℝ) < 2 by norm_num) (show (2 : ℝ) ≠ 1 by norm_num) (by linear_combination h + hf1)
   have s1 : Real.log (8 : ℝ) / Real.log (2 : ℝ) = 3 * Real.log (2 : ℝ) / Real.log (2 : ℝ) := by
     have e_real : Real.log (8 : ℝ) = 3 * Real.log (2 : ℝ) := by
       have hv1 : Real.log (8 : ℝ) = ((3 : ℕ) : ℝ) * Real.log (2 : ℝ) := by rw [congrArg Real.log (show (8 : ℝ) = 2 ^ 3 by ring1), Real.log_pow 2 3]
       linear_combination hv1
     exact congrArg (fun t : ℝ => t / Real.log (2 : ℝ)) e_real
   -- 2. calculation
-  have r11_1 : Real.log (2 : ℝ) ≠ 0 := by
+  have r12_1 : Real.log (2 : ℝ) ≠ 0 := by
     have hf1 : Real.log (2 : ℝ) = Real.log (2 : ℝ) := by rw []
     intro h
     exact Real.log_ne_zero_of_pos_of_ne_one (show (0 : ℝ) < 2 by norm_num) (show (2 : ℝ) ≠ 1 by norm_num) (by linear_combination h + hf1)
   calc Real.log (8 : ℝ) / Real.log (2 : ℝ) = 3 * Real.log (2 : ℝ) / Real.log (2 : ℝ) := s1
-    _ = 3 := by have hz1 : Real.log (2 : ℝ) ≠ 0 := r11_1; field
+    _ = 3 := by have hz1 : Real.log (2 : ℝ) ≠ 0 := r12_1; field
 
 end Parley.Proofs.Identities.LogBaseClosed.LogTwoOfEight

@@ -970,6 +970,10 @@ fn supplier(g: &Grammar, by: &SuppliedBy) -> String {
         }
         SuppliedBy::Bound { letter } => format!("bound {letter}"),
         SuppliedBy::Identity(met) => format!("identity {met:?}"),
+        SuppliedBy::Numerals => "numerals".to_string(),
+        SuppliedBy::Either { side, by } => {
+            format!("either {side:?} by {}", supplier(g, by))
+        }
         // A part's supplier; how it met the line is a backend's to read.
         SuppliedBy::Parts(parts) => format!(
             "parts [{}]",

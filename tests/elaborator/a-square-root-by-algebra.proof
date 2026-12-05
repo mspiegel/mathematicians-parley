@@ -10,7 +10,6 @@ theorem a-square-root-by-algebra
 
 1.  √2 ∈ ℝ. √2 ≥ 0. (√2)² = 2.
     def:sqrt x := 2
-    requires 2 ≥ 0: arithmetic
 
 2.  √2·√2·a = 2·a
     algebra, from 1
@@ -21,7 +20,6 @@ theorem a-square-of-a-sum-with-a-root
 
 1.  √2 ∈ ℝ. √2 ≥ 0. (√2)² = 2.
     def:sqrt x := 2
-    requires 2 ≥ 0: arithmetic
 
 2.  (a + √2)² = a² + 2·√2·a + 2
     algebra, from 1
@@ -33,7 +31,6 @@ theorem a-root-halved-by-inequalities
 
 1.  √2 ∈ ℝ. √2 ≥ 0. (√2)² = 2.
     def:sqrt x := 2
-    requires 2 ≥ 0: arithmetic
 
 2.  0 ≤ √2/2
     inequalities

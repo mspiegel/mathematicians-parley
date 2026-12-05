@@ -6,11 +6,8 @@ theorem two-is-a-cube-root-of-eight
               hyphen and filled by a numeral.
   then 2 is an 3-th root of 8
 
-1.  2^3 = 8
-    arithmetic
-
-2.  2 is an 3-th root of 8
-    D1 z := 2, n := 3, w := 8, from 1
+1.  2 is an 3-th root of 8
+    D1 z := 2, n := 3, w := 8
 
 theorem a-root-has-a-natural-power
   note        An attached slot filled by a letter.

@@ -107,6 +107,7 @@ fn supplied_written(by: &mut super::record::SuppliedBy, out: &impl Fn(&Node) -> 
         // line like any other.
         SuppliedBy::OnAPart { typed, .. } => supplied_written(typed, out),
         SuppliedBy::DefinedValues { by, .. } => supplied_written(by, out),
+        SuppliedBy::Either { by, .. } => supplied_written(by, out),
         // The walk's own fact is as the walk read it; where each part it
         // took from a line stands is a line's like any other.
         SuppliedBy::Walked(walked) => {
@@ -117,6 +118,7 @@ fn supplied_written(by: &mut super::record::SuppliedBy, out: &impl Fn(&Node) -> 
         SuppliedBy::Bound { .. }
         | SuppliedBy::Identity(_)
         | SuppliedBy::Pointwise(_)
+        | SuppliedBy::Numerals
         | SuppliedBy::Unstated => {}
     }
 }

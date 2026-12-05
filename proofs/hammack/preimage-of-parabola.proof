@@ -21,11 +21,9 @@ theorem square-window-in
 
 2.  3² ≤ t²
     mun:square-le x := 3, y := t, from H2, 1
-    requires 3 ≥ 0: arithmetic
 
 3.  t² ≤ 4²
     mun:square-le x := t, y := 4, from H3, 1
-    requires 4 ≥ 0: arithmetic
 
 4.  12 ≤ t² + 3
     inequalities
@@ -65,11 +63,9 @@ theorem square-window-out
 
 3.  3 ≤ t
     mun:square-le x := 3, y := t, from H2, 1
-    requires 3 ≥ 0: arithmetic
 
 4.  t ≤ 4
     mun:square-le x := t, y := 4, from H2, 2
-    requires 4 ≥ 0: arithmetic
 
 5.  3 ≤ t. t ≤ 4.
     join 3, 4

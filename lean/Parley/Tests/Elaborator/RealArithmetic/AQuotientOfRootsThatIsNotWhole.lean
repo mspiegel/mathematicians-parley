@@ -41,6 +41,12 @@ namespace Parley.Tests.Elaborator.RealArithmetic.AQuotientOfRootsThatIsNotWhole
 theorem a_quotient_of_roots_that_is_not_whole :
     ¬ (∃ m : ℤ, (m : ℝ) = Real.sqrt (2 : ℝ) / Real.sqrt (8 : ℝ)) := by
   -- 1. real arithmetic
+  have r137_1 : Real.sqrt (8 : ℝ) ≠ 0 := by
+    have hv1 : Real.sqrt (8 : ℝ) = 2 * Real.sqrt (2 : ℝ) := by rw [congrArg Real.sqrt (show (8 : ℝ) = 2 ^ 2 * 2 by ring1), Real.sqrt_mul (show (0 : ℝ) ≤ 2 ^ 2 by positivity) 2, Real.sqrt_sq (show (0 : ℝ) ≤ 2 by norm_num)]
+    have hr2 : Real.sqrt (2 : ℝ) ^ 2 = 2 := Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)
+    intro h
+    have h0 : (-8 : ℝ) = 0 := (show (-8 : ℝ) = 0 by linear_combination (-(2 * Real.sqrt (2 : ℝ))) * h + (2 * Real.sqrt (2 : ℝ)) * hv1 + (4) * hr2)
+    norm_num at h0
   have hv1 : Real.sqrt (8 : ℝ) = 2 * Real.sqrt (2 : ℝ) := by rw [congrArg Real.sqrt (show (8 : ℝ) = 2 ^ 2 * 2 by ring1), Real.sqrt_mul (show (0 : ℝ) ≤ 2 ^ 2 by positivity) 2, Real.sqrt_sq (show (0 : ℝ) ≤ 2 by norm_num)]
   have hr2 : Real.sqrt (2 : ℝ) ^ 2 = 2 := Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)
   have hy1 : Real.sqrt (8 : ℝ) ≠ 0 := left_ne_zero_of_mul (show Real.sqrt (8 : ℝ) * -(2 * Real.sqrt (2 : ℝ)) ≠ 0 by rw [(show Real.sqrt (8 : ℝ) * -(2 * Real.sqrt (2 : ℝ)) = -8 by linear_combination (-(2 * Real.sqrt (2 : ℝ))) * hv1 + (-4) * hr2)]; norm_num)

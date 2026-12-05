@@ -171,8 +171,6 @@ theorem one-is-in-the-unit-interval
 
 1.  1 ∈ [0, 1]
     def:interval a := 0, b := 1, x := 1
-    requires 0 ≤ 1: arithmetic
-    requires 1 ≤ 1: arithmetic
 
 theorem a-half-does-not-bound-the-unit-interval
   then not (1/2 is an upper bound of [0, 1])
@@ -323,7 +321,6 @@ theorem one-over-n-does-not-tend-to-one
 
     2.8.  1/(N + 1) ≤ 1/2
           mun:reciprocal-order x := 2, y := N + 1, from 2.7
-          requires 2 > 0: arithmetic
           requires N + 1 > 0: from 2.5
 
     2.9.  not (1/(N + 1) ≤ 1/2)

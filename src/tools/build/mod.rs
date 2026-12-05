@@ -11,7 +11,7 @@ use std::fs;
 use std::path::Path;
 
 use crate::checker;
-use crate::checker::{CheckedCorpus, PairsAsked};
+use crate::checker::{CheckedCorpus, ConditionsAsked, PairsAsked};
 use crate::corpus::Theorem;
 use crate::outcome::{Checked, Problem};
 use crate::said::Said;
@@ -34,6 +34,7 @@ pub fn checked_first(source: &dyn Source) -> Result<(Said, CheckedCorpus), Said>
     let ask = crate::checker::Ask {
         wanted: &all,
         pairs: PairsAsked::Yes,
+        conditions: ConditionsAsked::Yes,
     };
     let front = checker::front(source, &ask)?;
     let said = front.said();

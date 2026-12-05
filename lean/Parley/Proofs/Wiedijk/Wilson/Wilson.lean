@@ -227,9 +227,8 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
     -- 5.11. mun:range-from-bounds m := p, x := 1, from 1
     have s5_11 : (1 : ℤ) ∈ Finset.Icc (0 : ℤ) (p - 1) := by exact (Parley.Items.Stdlib.Sums.mun_range_from_bounds (m := p) hH1 (x := (1 : ℤ)) (by norm_num) s1)
     -- 5.12. mun:range-inside
-    have r452_1 : (0 : ℤ) ≤ 2 := by norm_num
-    have r452_2 : p - 2 ≤ p - 1 := by linarith
-    have s5_12 : (Set.Icc (2 : ℤ) (p - 2) : Set ℤ) ⊆ (Set.Icc (0 : ℤ) (p - 1) : Set ℤ) := by exact (Parley.Items.Stdlib.Sums.mun_range_inside (a := (2 : ℤ)) (b := p - 2) (c := (0 : ℤ)) (d := p - 1) (by norm_num) r452_2)
+    have r452_1 : p - 2 ≤ p - 1 := by linarith
+    have s5_12 : (Set.Icc (2 : ℤ) (p - 2) : Set ℤ) ⊆ (Set.Icc (0 : ℤ) (p - 1) : Set ℤ) := by exact (Parley.Items.Stdlib.Sums.mun_range_inside (a := (2 : ℤ)) (b := p - 2) (c := (0 : ℤ)) (d := p - 1) (by norm_num) r452_1)
     -- 5.13. proof
     have s5_13 : ∀ a : ℤ, a ∈ Finset.Icc 2 (p - 2) → f a ∈ Finset.Icc (2 : ℤ) (p - 2) := by
       intro a hK7
@@ -271,8 +270,8 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
         -- 5.13.4.2. def:congruent-mod, from 5.13.4.1
         have s5_13_4_2 : p ∣ a * (p - 1) - 1 := by exact ((Parley.Items.Stdlib.Divisibility.def_congruent_mod (n := p) (a := a * (p - 1)) (b := (1 : ℤ)))).mp s5_13_4_1
         -- 5.13.4.3. mun:divides-multiple e := p, a := p, x := a
-        have r508_1 : p ∣ p := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_self (n := p))
-        have s5_13_4_3 : p ∣ p * a := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_multiple (e := p) (a := p) (x := a) r508_1)
+        have r507_1 : p ∣ p := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_self (n := p))
+        have s5_13_4_3 : p ∣ p * a := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_multiple (e := p) (a := p) (x := a) r507_1)
         -- 5.13.4.4. mun:divides-difference, from 5.13.4.2, 5.13.4.3
         have s5_13_4_4 : p ∣ p * a - (a * (p - 1) - 1) := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_difference (d := p) (a := p * a) (b := a * (p - 1) - 1) s5_13_4_3 s5_13_4_2)
         -- 5.13.4.5. substitute
@@ -331,9 +330,9 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
       -- 5.15.1. instantiate a := f(a) in line 5.5, from 5.13
       have s5_15_1 : f (f a) ∈ Finset.Icc (0 : ℤ) (p - 1) := by exact ((show ∀ a : ℤ, a ∈ Finset.Icc 2 (p - 2) → f a ∈ Finset.Icc (0 : ℤ) (p - 1) by have h := s5_5; simp +contextual only [← s5_6_eq, Int.cast_inj, exists_eq_left] at h; exact_mod_cast h) (f a) (s5_13 a hK9))
       -- 5.15.2. membership, from 5.15.1
-      have r588_1 : f a ∈ Finset.Icc (2 : ℤ) (p - 2) := by exact (s5_13 a hK9)
+      have r587_1 : f a ∈ Finset.Icc (2 : ℤ) (p - 2) := by exact (s5_13 a hK9)
       -- 5.15.3. algebra, from 5.15.2
-      have r592_1 : f a ∈ Finset.Icc (2 : ℤ) (p - 2) := by exact (s5_13 a hK9)
+      have r591_1 : f a ∈ Finset.Icc (2 : ℤ) (p - 2) := by exact (s5_13 a hK9)
       have s5_15_3 : f (f a) * f a = f a * f (f a) := by ring1
       -- 5.15.4. calculation
       have s5_15_4 : f (f a) * f a ≡ a * f a [ZMOD p] := by
@@ -343,14 +342,14 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
       -- 5.15.5. instantiate a := f(a) in line 5.4, from 5.13
       have s5_15_5 : (Int.gcd (f a) p : ℤ) = 1 := by exact (s5_4 (f a) (s5_13 a hK9))
       -- 5.15.6. thm:congruent-cancel c := f(a), from 5.15.2, 5.15.4, 5.15.5
-      have r607_1 : f a ∈ Finset.Icc (2 : ℤ) (p - 2) := by exact (s5_13 a hK9)
+      have r606_1 : f a ∈ Finset.Icc (2 : ℤ) (p - 2) := by exact (s5_13 a hK9)
       have s5_15_6 : f (f a) ≡ a [ZMOD p] := by exact (Parley.Items.Stdlib.Divisibility.thm_congruent_cancel (x := f (f a)) (y := a) (c := f a) (n := p) hH1 s5_15_4 s5_15_5)
       -- 5.15.7. mun:in-subset, from K9, 5.12
       have s5_15_7 : a ∈ Finset.Icc (0 : ℤ) (p - 1) := by
         have hI : a ∈ Finset.Icc (0 : ℤ) (p - 1) := by (have h := ((Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Icc (2 : ℤ) (p - 2) : Set ℤ)) (Y := (Set.Icc (0 : ℤ) (p - 1) : Set ℤ)) (u := a) s5_12 (by simpa only [Finset.mem_Icc, Set.mem_Icc] using hK9))); simp only [Finset.mem_Icc]; exact h)
         exact hI
       -- 5.15.8. mun:congruent-in-range, from 5.15.1, 5.15.6, 5.15.7
-      have r614_1 : f a ∈ Finset.Icc (2 : ℤ) (p - 2) := by exact (s5_13 a hK9)
+      have r613_1 : f a ∈ Finset.Icc (2 : ℤ) (p - 2) := by exact (s5_13 a hK9)
       exact (Parley.Items.Stdlib.Divisibility.mun_congruent_in_range (n := p) hH1 (x := f (f a)) s5_15_1 (y := a) s5_15_7 s5_15_6)
     -- 5.16. mun:function-into, from D1, 5.13
     have s5_16 : Set.MapsTo f (Set.Icc (2 : ℤ) (p - 2) : Set ℤ) (Set.Icc (2 : ℤ) (p - 2) : Set ℤ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := f) (X := (Set.Icc (2 : ℤ) (p - 2) : Set ℤ)) (Y := (Set.Icc (2 : ℤ) (p - 2) : Set ℤ)) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s5_13))
@@ -359,25 +358,25 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
     -- 5.18. mun:range-in-integers
     have s5_18 : (Set.Icc (2 : ℤ) (p - 2) : Set ℤ) ⊆ (Set.univ : Set ℤ) := by exact (Parley.Items.Stdlib.Sums.mun_range_in_integers (a := (2 : ℤ)) (b := p - 2))
     -- 5.19. thm:paired-product, from 5.7, 5.14, 5.15, 5.17, 5.18
-    have r628_1 : Set.MapsTo f (Set.Icc (2 : ℤ) (p - 2) : Set ℤ) (Set.Icc (2 : ℤ) (p - 2) : Set ℤ) := by exact s5_16
+    have r627_1 : Set.MapsTo f (Set.Icc (2 : ℤ) (p - 2) : Set ℤ) (Set.Icc (2 : ℤ) (p - 2) : Set ℤ) := by exact s5_16
     have s5_19 : (∏ a ∈ Finset.Icc (2 : ℤ) (p - 2), (a : ℤ)) ≡ (1 : ℤ) [ZMOD p] := by
-      have hI : (∏ x ∈ Finset.Icc (2 : ℤ) (p - 2), (x : ℤ)) ≡ (1 : ℤ) [ZMOD p] := by (have h := ((Parley.Proofs.Wiedijk.Wilson.PairedProduct.paired_product (X := (Set.Icc (2 : ℤ) (p - 2) : Set ℤ)) s5_18 s5_17 (n := p) hH1 (f := f) r628_1 (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s5_15) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s5_14) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s5_7))); simp only [LeanBridges.Sums.finprod_Icc] at h; exact h)
+      have hI : (∏ x ∈ Finset.Icc (2 : ℤ) (p - 2), (x : ℤ)) ≡ (1 : ℤ) [ZMOD p] := by (have h := ((Parley.Proofs.Wiedijk.Wilson.PairedProduct.paired_product (X := (Set.Icc (2 : ℤ) (p - 2) : Set ℤ)) s5_18 s5_17 (n := p) hH1 (f := f) r627_1 (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s5_15) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s5_14) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s5_7))); simp only [LeanBridges.Sums.finprod_Icc] at h; exact h)
       exact hI
     -- 5.20. mun:nat-minus-one n := p
     have s5_20 : 0 ≤ p - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := p) hH1)
     -- 5.21. mun:factorial-product n := p − 1, from 5.20
     have s5_21 : (LeanBridges.Counting.factorial (p - 1) : ℤ) = (∏ k ∈ Finset.Icc (1 : ℤ) (p - 1), (k : ℤ)) := by exact (Parley.Items.Stdlib.Counting.mun_factorial_product (n := p - 1) s5_20)
     -- 5.22. mun:product-extended a := 1, n := p − 2
-    have r638_1 : p - 2 ≥ 1 := by linarith only [s5_2]
-    have s5_22 : (∏ k ∈ Finset.Icc (1 : ℤ) (p - 2 + 1), (k : ℤ)) = (∏ k ∈ Finset.Icc (1 : ℤ) (p - 2), (k : ℤ)) * (p - 2 + 1) := by exact (Parley.Items.Stdlib.Sums.mun_product_extended (t := (fun k : ℤ => k)) (a := (1 : ℤ)) (n := p - 2) r638_1)
+    have r637_1 : p - 2 ≥ 1 := by linarith only [s5_2]
+    have s5_22 : (∏ k ∈ Finset.Icc (1 : ℤ) (p - 2 + 1), (k : ℤ)) = (∏ k ∈ Finset.Icc (1 : ℤ) (p - 2), (k : ℤ)) * (p - 2 + 1) := by exact (Parley.Items.Stdlib.Sums.mun_product_extended (t := (fun k : ℤ => k)) (a := (1 : ℤ)) (n := p - 2) r637_1)
     -- 5.23. substitute
     have s5_23 : (∏ k ∈ Finset.Icc (1 : ℤ) (p - 1), (k : ℤ)) = (∏ k ∈ Finset.Icc (1 : ℤ) (p - 2), (k : ℤ)) * (p - 1) := by
       have c1 : p - 2 + 1 = p - 1 := by ring1
       have row1 : (∏ k ∈ Finset.Icc (1 : ℤ) (p - 1), (k : ℤ)) = (∏ k ∈ Finset.Icc (1 : ℤ) (p - 2), (k : ℤ)) * (p - 1) := Eq.subst (motive := (fun t : ℤ => (∏ k ∈ Finset.Icc (1 : ℤ) t, (k : ℤ)) = (∏ k ∈ Finset.Icc (1 : ℤ) (p - 2), (k : ℤ)) * t)) c1 s5_22
       exact row1
     -- 5.24. mun:product-first a := 1, b := p − 2
-    have r647_1 : 1 ≤ p - 2 := by linarith only [s5_2]
-    have s5_24 : (∏ k ∈ Finset.Icc (1 : ℤ) (p - 2), (k : ℤ)) = 1 * (∏ k ∈ Finset.Icc (1 + 1 : ℤ) (p - 2), (k : ℤ)) := by exact (Parley.Items.Stdlib.Sums.mun_product_first (t := (fun k : ℤ => k)) (a := (1 : ℤ)) (b := p - 2) r647_1)
+    have r646_1 : 1 ≤ p - 2 := by linarith only [s5_2]
+    have s5_24 : (∏ k ∈ Finset.Icc (1 : ℤ) (p - 2), (k : ℤ)) = 1 * (∏ k ∈ Finset.Icc (1 + 1 : ℤ) (p - 2), (k : ℤ)) := by exact (Parley.Items.Stdlib.Sums.mun_product_first (t := (fun k : ℤ => k)) (a := (1 : ℤ)) (b := p - 2) r646_1)
     -- 5.25. mun:product-integer, from 5.17, 5.18
     -- 5.26. substitute 1 + 1 = 2 (arithmetic) into line 5.24
     have s5_26 : (∏ k ∈ Finset.Icc (1 : ℤ) (p - 2), (k : ℤ)) = (∏ k ∈ Finset.Icc (2 : ℤ) (p - 2), (k : ℤ)) := by
@@ -397,7 +396,7 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
     -- 5.30. arithmetic
     have s5_30 : (LeanBridges.Counting.factorial (2 - 1 : ℤ) : ℤ) ≡ (-1 : ℤ) [ZMOD (2 : ℤ)] := by norm_num [Nat.factorial]
     -- 5.31. substitute 2 = p (C2) into line 5.30
-    have r680_1 : 0 ≤ p - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := p) hH1)
+    have r679_1 : 0 ≤ p - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := p) hH1)
     exact Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.factorial (t - 1) : ℤ) ≡ (-1 : ℤ) [ZMOD t])) hC2 s5_30
 
 end Parley.Proofs.Wiedijk.Wilson.Wilson

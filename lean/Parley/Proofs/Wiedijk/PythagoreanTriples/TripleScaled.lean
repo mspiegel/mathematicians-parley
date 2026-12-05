@@ -66,11 +66,11 @@ theorem triple_scaled (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ) 
   -- 9. mun:divides-quotient n := c, d := k, from 8
   have s9 : ∃ m : ℤ, 0 < m ∧ (m : ℚ) = (c : ℚ) / (k : ℚ) := by exact ((Parley.Items.Stdlib.Divisibility.mun_divides_quotient (n := c) hH3 (d := k) hD1_pos)).mp s8
   -- 10. mun:gcd-quotients-coprime, from D1
-  have r552_1 : b ≠ 0 := hH2.ne'
+  have r549_1 : b ≠ 0 := hH2.ne'
   have s10 : ∃ m : ℤ, (m : ℚ) = (a : ℚ) / (k : ℚ) ∧ (∃ m₀ : ℤ, (m₀ : ℚ) = (b : ℚ) / (k : ℚ) ∧ (Int.gcd m m₀ : ℤ) = 1) := by
     simp only [hD1] at ⊢
     push_cast at ⊢
-    (have h := (Parley.Items.Stdlib.Divisibility.mun_gcd_quotients_coprime (a := a) (b := b) r552_1); push_cast at h ⊢; exact h)
+    (have h := (Parley.Items.Stdlib.Divisibility.mun_gcd_quotients_coprime (a := a) (b := b) r549_1); push_cast at h ⊢; exact h)
   -- 11. algebra
   have s11 : ((a : ℚ) / (k : ℚ)) ^ 2 + ((b : ℚ) / (k : ℚ)) ^ 2 = ((a : ℚ) ^ 2 + (b : ℚ) ^ 2) / (k : ℚ) ^ 2 := by have hz1 : (k : ℚ) ≠ 0 := (by positivity); field
   -- 12. substitute a² + b² = c² (H4) into line 11

@@ -13,7 +13,6 @@ theorem sum-empty-range
 
 1.  Σ(k = 1 to 0) (2k − 1) = 0
     mun:sums-sum-empty-range a := 1, b := 0
-    requires 0 < 1: arithmetic
 
 theorem sum-empty-set
   then Σ(k ∈ ∅) k² = 0

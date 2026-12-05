@@ -68,9 +68,9 @@ theorem integral_recurrence (n : ℤ) (hH1 : 0 ≤ n) :
     -- 1.2. inequalities, from 1.1
     linarith only [s1_1]
   set f : ℝ → ℝ := fun x : ℝ => x ^ (2 * n).toNat with hD1
-  have r470_1 : ∀ x : ℝ, 1 + x ^ 2 > 0 := by exact s1
+  have r456_1 : ∀ x : ℝ, 1 + x ^ 2 > 0 := by exact s1
   set g : ℝ → ℝ := fun x : ℝ => x ^ (2 * n).toNat / (1 + x ^ 2) with hD2
-  have r473_1 : ∀ x : ℝ, 1 + x ^ 2 > 0 := by exact s1
+  have r459_1 : ∀ x : ℝ, 1 + x ^ 2 > 0 := by exact s1
   set h : ℝ → ℝ := fun x : ℝ => x ^ (2 * (n + 1)).toNat / (1 + x ^ 2) with hD3
   -- 2. proof
   have s2 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), h x = f x - g x := by
@@ -86,12 +86,12 @@ theorem integral_recurrence (n : ℤ) (hH1 : 0 ≤ n) :
     -- 2.4. inequalities, from 2.3
     have s2_4 : 1 + x ^ 2 > 0 := by linarith only [s2_3]
     -- 2.5. D3, from K2
-    have r495_1 : 1 + x ^ 2 > 0 := by exact s2_4
+    have r481_1 : 1 + x ^ 2 > 0 := by exact s2_4
     have s2_5 : h x = x ^ (2 * (n + 1)).toNat / (1 + x ^ 2) := by simp (disch := omega) only [hD3]
     -- 2.6. calculation
-    have r499_1 : 1 + x ^ 2 ≠ 0 := ne_of_gt (by linarith only [s2_4])
+    have r485_1 : 1 + x ^ 2 ≠ 0 := ne_of_gt (by linarith only [s2_4])
     calc h x = x ^ (2 * (n + 1)).toNat / (1 + x ^ 2) := s2_5
-      _ = x ^ (2 * n).toNat - x ^ (2 * n).toNat / (1 + x ^ 2) := by have hz1 : 1 + x ^ 2 ≠ 0 := r499_1; linear_combination (norm := (field)) ((1) / ((1 + x ^ 2))) * s2_2
+      _ = x ^ (2 * n).toNat - x ^ (2 * n).toNat / (1 + x ^ 2) := by have hz1 : 1 + x ^ 2 ≠ 0 := r485_1; linear_combination (norm := (field)) ((1) / ((1 + x ^ 2))) * s2_2
       _ = f x - g x := by simp only [hD1, hD2] at ⊢
   -- 3. proof
   have s3 : ∀ x : ℝ, 1 + x ^ 2 > 0 := by
@@ -103,7 +103,7 @@ theorem integral_recurrence (n : ℤ) (hH1 : 0 ≤ n) :
   -- 4. D1
   have s4 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), f x = x ^ (2 * n).toNat := by simp (disch := omega) only [hD1, implies_true]
   -- 5. D2
-  have r519_1 : ∀ x : ℝ, 1 + x ^ 2 > 0 := by exact s3
+  have r505_1 : ∀ x : ℝ, 1 + x ^ 2 > 0 := by exact s3
   have s5 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), g x = x ^ (2 * n).toNat / (1 + x ^ 2) := by simp (disch := omega) only [hD2, implies_true]
   -- 6. mun:interval-real
   have s6 : (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_interval_real (a := (0 : ℝ)) (b := (1 : ℝ)))
@@ -113,13 +113,13 @@ theorem integral_recurrence (n : ℤ) (hH1 : 0 ≤ n) :
   have s8 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), True := by
     intro x hK4
     -- 8.1. membership, from D2, K4
-    have r533_1 : 1 + x ^ 2 > 0 := s3 x
+    have r519_1 : 1 + x ^ 2 > 0 := s3 x
     exact trivial
   -- 9. proof
   have s9 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), True := by
     intro x hK5
     -- 9.1. membership, from D3, K5
-    have r541_1 : 1 + x ^ 2 > 0 := s3 x
+    have r527_1 : 1 + x ^ 2 > 0 := s3 x
     exact trivial
   -- 10. mun:function-into, from 7
   have s10 : Set.MapsTo f (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := f) (X := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) (Y := (Set.univ : Set ℝ)) (by intro x _; exact Set.mem_univ _))
@@ -131,26 +131,24 @@ theorem integral_recurrence (n : ℤ) (hH1 : 0 ≤ n) :
   have s13 : ContinuousOn f (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.thm_continuous_power (g := f) (D := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) s6 (n := 2 * n) (mul_nonneg (by norm_num) (hH1)) s4)
   -- 14. thm:integrand-continuous, from 5, 11
   have s14 : ContinuousOn g (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Proofs.Wiedijk.Leibniz.IntegrandContinuous.integrand_continuous (n := n) hH1 (g := g) (Set.mapsTo_univ _ _) s5)
-  -- 15. arithmetic
-  have s15 : (0 : ℤ) < 1 := by norm_num
-  -- 16. D1
-  have s16 : (∫ t in 0..1, (f t : ℝ)) = (∫ t in 0..1, (t ^ (2 * n).toNat : ℝ)) := by simp (disch := omega) only [hD1]
-  -- 17. calculation
-  have r569_1 : 0 < 2 * n + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 2 * n) (mul_nonneg (by norm_num) (hH1)))
-  have s17 : (∫ t in 0..1, (f t : ℝ)) = 1 / (2 * (n : ℝ) + 1) := by
-    calc (∫ t in 0..1, (f t : ℝ)) = (∫ t in 0..1, (t ^ (2 * n).toNat : ℝ)) := s16
+  -- 15. D1
+  have s15 : (∫ t in 0..1, (f t : ℝ)) = (∫ t in 0..1, (t ^ (2 * n).toNat : ℝ)) := by simp (disch := omega) only [hD1]
+  -- 16. calculation
+  have r552_1 : 0 < 2 * n + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 2 * n) (mul_nonneg (by norm_num) (hH1)))
+  have s16 : (∫ t in 0..1, (f t : ℝ)) = 1 / (2 * (n : ℝ) + 1) := by
+    calc (∫ t in 0..1, (f t : ℝ)) = (∫ t in 0..1, (t ^ (2 * n).toNat : ℝ)) := s15
       _ = 1 / (2 * (n : ℝ) + 1) := by
           have hI : (∫ t in 0..1, (t ^ (2 * n).toNat : ℝ)) = 1 / (2 * (n : ℝ) + 1) := by (have h := ((Parley.Proofs.Wiedijk.Leibniz.PowerIntegral.power_integral (m := 2 * n) (mul_nonneg (by norm_num) (hH1)))); push_cast at h ⊢; exact h)
           exact hI
-  -- 18. D0, from D3
-  have s18 : (∫ t in 0..1, (t ^ (2 * (n + 1)).toNat / (1 + t ^ 2) : ℝ)) = (∫ t in 0..1, (h t : ℝ)) := by simp (disch := omega) only [hD3]
-  -- 19. D0, from D2
-  have s19 : (∫ t in 0..1, (t ^ (2 * n).toNat / (1 + t ^ 2) : ℝ)) = (∫ t in 0..1, (g t : ℝ)) := by simp (disch := omega) only [hD2]
-  -- 20. calculation
-  have r581_1 : 0 < 2 * n + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 2 * n) (mul_nonneg (by norm_num) (hH1)))
-  calc (∫ t in 0..1, (t ^ (2 * (n + 1)).toNat / (1 + t ^ 2) : ℝ)) = (∫ t in 0..1, (h t : ℝ)) := s18
+  -- 17. D0, from D3
+  have s17 : (∫ t in 0..1, (t ^ (2 * (n + 1)).toNat / (1 + t ^ 2) : ℝ)) = (∫ t in 0..1, (h t : ℝ)) := by simp (disch := omega) only [hD3]
+  -- 18. D0, from D2
+  have s18 : (∫ t in 0..1, (t ^ (2 * n).toNat / (1 + t ^ 2) : ℝ)) = (∫ t in 0..1, (g t : ℝ)) := by simp (disch := omega) only [hD2]
+  -- 19. calculation
+  have r564_1 : 0 < 2 * n + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 2 * n) (mul_nonneg (by norm_num) (hH1)))
+  calc (∫ t in 0..1, (t ^ (2 * (n + 1)).toNat / (1 + t ^ 2) : ℝ)) = (∫ t in 0..1, (h t : ℝ)) := s17
     _ = (∫ t in 0..1, (f t : ℝ)) - (∫ t in 0..1, (g t : ℝ)) := by exact (Parley.Items.Stdlib.Calculus.thm_integral_difference (f := f) (g := g) (h := h) (a := (0 : ℝ)) (b := (1 : ℝ)) (by norm_num) s2 s13 s14)
-    _ = 1 / (2 * (n : ℝ) + 1) - (∫ t in 0..1, (g t : ℝ)) := congrArg (fun u : ℝ => u - (∫ t in 0..1, (g t : ℝ))) s17
-    _ = 1 / (2 * (n : ℝ) + 1) - (∫ t in 0..1, (t ^ (2 * n).toNat / (1 + t ^ 2) : ℝ)) := congrArg (fun u : ℝ => 1 / (2 * (n : ℝ) + 1) - u) s19.symm
+    _ = 1 / (2 * (n : ℝ) + 1) - (∫ t in 0..1, (g t : ℝ)) := congrArg (fun u : ℝ => u - (∫ t in 0..1, (g t : ℝ))) s16
+    _ = 1 / (2 * (n : ℝ) + 1) - (∫ t in 0..1, (t ^ (2 * n).toNat / (1 + t ^ 2) : ℝ)) := congrArg (fun u : ℝ => 1 / (2 * (n : ℝ) + 1) - u) s18.symm
 
 end Parley.Proofs.Wiedijk.Leibniz.IntegralRecurrence

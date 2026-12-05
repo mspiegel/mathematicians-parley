@@ -310,11 +310,11 @@ theorem mun_real_power_complex (x : ℂ) (y : ℂ) :
     True :=
   by (simp_all; done)
 
-theorem mun_real_power_real (x : ℝ) (h2 : 0 ≤ x) (y : ℝ) :
+theorem mun_real_power_real (x : ℝ) (h2 : 0 ≤ x) (y : ℝ) (h4 : 0 < x ∨ 0 < y) :
     True :=
   by (simp_all; done)
 
-theorem mun_real_power_nonneg (x : ℝ) (h2 : 0 ≤ x) (y : ℝ) :
+theorem mun_real_power_nonneg (x : ℝ) (h2 : 0 ≤ x) (y : ℝ) (h4 : 0 < x ∨ 0 < y) :
     0 ≤ x ^ y :=
   by positivity
 
@@ -334,9 +334,9 @@ theorem mun_root_power (x : ℂ) (n : ℤ) (h2 : 0 < n) :
     (x ^ (1 / (n : ℂ))) ^ n.toNat = x :=
   by lift n to ℕ using h2.le; simp only [Int.toNat_natCast]; push_cast; rw [one_div]; exact Complex.cpow_nat_inv_pow x (by omega)
 
-theorem mun_half_power (x : ℂ) :
-    x ^ (1 / 2 : ℂ) = x ^ (1 / 2 : ℂ) :=
-  by rfl
+theorem mun_half_power (x : ℝ) (h2 : 0 ≤ x) :
+    x ^ (1 / 2 : ℝ) = Real.sqrt x :=
+  (Real.sqrt_eq_rpow x).symm
 
 theorem mun_cube_root_real (x : ℝ) :
     True :=

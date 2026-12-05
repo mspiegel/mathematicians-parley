@@ -37,6 +37,11 @@ namespace Parley.Tests.Elaborator.RealArithmetic.ANegativePower
 theorem a_negative_power :
     (1 + Real.sqrt (2 : ℝ)) ^ (-2 : ℤ) = 3 - 2 * Real.sqrt (2 : ℝ) := by
   -- 1. real arithmetic
+  have r79_1 : 1 + Real.sqrt (2 : ℝ) ≠ 0 := by
+    have hr2 : Real.sqrt (2 : ℝ) ^ 2 = 2 := Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)
+    intro h
+    have h0 : (-1 : ℝ) = 0 := (show (-1 : ℝ) = 0 by linear_combination (-Real.sqrt (2 : ℝ) + 1) * h + hr2)
+    norm_num at h0
   have hr2 : Real.sqrt (2 : ℝ) ^ 2 = 2 := Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)
   have hv1 : (1 + Real.sqrt (2 : ℝ)) ^ (-2 : ℤ) = -(2 * Real.sqrt (2 : ℝ)) + 3 := by rw [zpow_neg, zpow_ofNat]; exact inv_eq_of_mul_eq_one_left (show (-(2 * Real.sqrt (2 : ℝ)) + 3) * (1 + Real.sqrt (2 : ℝ)) ^ 2 = 1 by linear_combination (-(2 * Real.sqrt (2 : ℝ)) - 1) * hr2)
   linear_combination hv1

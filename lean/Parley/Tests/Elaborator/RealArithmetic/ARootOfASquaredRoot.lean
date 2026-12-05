@@ -32,6 +32,10 @@ namespace Parley.Tests.Elaborator.RealArithmetic.ARootOfASquaredRoot
 theorem a_root_of_a_squared_root :
     Real.sqrt (Real.sqrt (2 : ℝ) ^ 2) = Real.sqrt (2 : ℝ) := by
   -- 1. real arithmetic
+  have r172_1 : Real.sqrt (2 : ℝ) ^ 2 ≥ 0 := by
+    have hr2 : Real.sqrt (2 : ℝ) ^ 2 = 2 := Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)
+    have hf1 : Real.sqrt (2 : ℝ) ^ 2 - 0 = 2 := by linear_combination hr2
+    linarith only [hf1]
   have hr2 : Real.sqrt (2 : ℝ) ^ 2 = 2 := Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)
   have hv1 : Real.sqrt (Real.sqrt (2 : ℝ) ^ 2) = Real.sqrt (2 : ℝ) := by rw [congrArg Real.sqrt (show (Real.sqrt (2 : ℝ) ^ 2 : ℝ) = 2 by linear_combination hr2)]
   linear_combination hv1

@@ -39,6 +39,11 @@ namespace Parley.Tests.Elaborator.RealArithmetic.OneOverARootLessOne
 theorem one_over_a_root_less_one :
     1 / (Real.sqrt (3 : ℝ) - 1) = (Real.sqrt (3 : ℝ) + 1) / 2 := by
   -- 1. real arithmetic
+  have r46_1 : Real.sqrt (3 : ℝ) - 1 ≠ 0 := by
+    have hr3 : Real.sqrt (3 : ℝ) ^ 2 = 3 := Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
+    intro h
+    have h0 : (-2 : ℝ) = 0 := (show (-2 : ℝ) = 0 by linear_combination (-Real.sqrt (3 : ℝ) - 1) * h + hr3)
+    norm_num at h0
   have hr3 : Real.sqrt (3 : ℝ) ^ 2 = 3 := Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
   have hy1 : Real.sqrt (3 : ℝ) - 1 ≠ 0 := left_ne_zero_of_mul (show (Real.sqrt (3 : ℝ) - 1) * (-Real.sqrt (3 : ℝ) - 1) ≠ 0 by rw [(show (Real.sqrt (3 : ℝ) - 1) * (-Real.sqrt (3 : ℝ) - 1) = -2 by linear_combination (-1) * hr3)]; norm_num)
   have hv1 : 1 / (Real.sqrt (3 : ℝ) - 1) = (1 / 2 : ℝ) * Real.sqrt (3 : ℝ) + (1 / 2 : ℝ) := by rw [div_eq_iff hy1]; linear_combination (-(1 / 2 : ℝ)) * hr3

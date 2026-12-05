@@ -82,16 +82,15 @@ theorem sqrt_of_odd_power_of_three (k : ℤ) (hH1 : 0 < k) (hH2 : Odd k) :
       _ = 3 ^ (m + m) * 3 := by (have h := (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (3 : ℚ)) (m := m + m) r50_1); simp only [parley_zpow_toNat (n := m + m + 1) (h := add_nonneg (r50_1) (by norm_num)), parley_zpow_toNat (n := m + m) (h := r50_1)] at h ⊢; exact_mod_cast h)
       _ = 3 ^ m * 3 ^ m * 3 := congrArg (fun t : ℚ => t * 3) s9
   -- 11. def:sqrt x := 3
-  have r57_1 : (3 : ℤ) ≥ 0 := by norm_num
   have s11a : Real.sqrt (3 : ℝ) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_2 (x := (3 : ℝ)) (by norm_num))
   have s11b : Real.sqrt (3 : ℝ) ^ 2 = 3 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := (3 : ℝ)) (by norm_num))
   -- 12. def:sqrt x := 3^k
-  have r61_1 : (0 : ℤ) ≤ 3 ^ k.toNat := by linarith only [s7]
-  have s12a : Real.sqrt (3 ^ k.toNat : ℝ) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_2 (x := (3 ^ k.toNat : ℝ)) (by exact_mod_cast r61_1))
-  have s12b : Real.sqrt (3 ^ k.toNat : ℝ) ^ 2 = 3 ^ k.toNat := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := (3 ^ k.toNat : ℝ)) (by exact_mod_cast r61_1))
+  have r60_1 : (0 : ℤ) ≤ 3 ^ k.toNat := by linarith only [s7]
+  have s12a : Real.sqrt (3 ^ k.toNat : ℝ) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_2 (x := (3 ^ k.toNat : ℝ)) (by exact_mod_cast r60_1))
+  have s12b : Real.sqrt (3 ^ k.toNat : ℝ) ^ 2 = 3 ^ k.toNat := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := (3 ^ k.toNat : ℝ)) (by exact_mod_cast r60_1))
   -- 13. mun:product-nonneg x := √3, y := 3^m, from 6, 11
-  have r65_1 : (0 : ℚ) ≤ 3 ^ m := by linarith only [(show (3 ^ m : ℚ) ≥ 1 by obtain ⟨w, hw, ew⟩ := s6; rw [← ew]; exact_mod_cast hw)]
-  have s13 : Real.sqrt (3 : ℝ) * 3 ^ m ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_nonneg (x := Real.sqrt (3 : ℝ)) (y := (3 ^ m : ℝ)) s11a (show 0 ≤ (3 ^ m : ℝ) by have h := (Rat.cast_le (K := ℝ)).mpr r65_1; simp only [Rat.cast_zpow, Rat.cast_zero, Rat.cast_ofNat] at h; exact h))
+  have r64_1 : (0 : ℚ) ≤ 3 ^ m := by linarith only [(show (3 ^ m : ℚ) ≥ 1 by obtain ⟨w, hw, ew⟩ := s6; rw [← ew]; exact_mod_cast hw)]
+  have s13 : Real.sqrt (3 : ℝ) * 3 ^ m ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_nonneg (x := Real.sqrt (3 : ℝ)) (y := (3 ^ m : ℝ)) s11a (show 0 ≤ (3 ^ m : ℝ) by have h := (Rat.cast_le (K := ℝ)).mpr r64_1; simp only [Rat.cast_zpow, Rat.cast_zero, Rat.cast_ofNat] at h; exact h))
   -- 14. calculation
   have s14 : Real.sqrt (3 ^ k.toNat : ℝ) ^ 2 = (Real.sqrt (3 : ℝ) * 3 ^ m) ^ 2 := by
     calc Real.sqrt (3 ^ k.toNat : ℝ) ^ 2 = 3 ^ k.toNat := s12b

@@ -81,67 +81,65 @@ theorem binomial_diagonal_sum_is_fibonacci (n : ℤ) (hH1 : 0 ≤ n) (F : ℤ �
       have s2_7 : (LeanBridges.Counting.choose (1 : ℤ) (0 : ℤ) : ℤ) = 1 := by exact (Parley.Items.Stdlib.Counting.mun_binomial_zero_index (n := (1 : ℤ)) (by norm_num))
       -- 2.8. arithmetic
       have s2_8 : (1 - 1 : ℤ) = 0 := by norm_num
-      -- 2.9. arithmetic
-      have s2_9 : (0 : ℤ) < 1 := by norm_num
-      -- 2.10. calculation
-      have s2_10 : (LeanBridges.Counting.choose (1 - 1 : ℤ) (1 : ℤ) : ℤ) = 0 := by
+      -- 2.9. calculation
+      have s2_9 : (LeanBridges.Counting.choose (1 - 1 : ℤ) (1 : ℤ) : ℤ) = 0 := by
         calc (LeanBridges.Counting.choose (1 - 1 : ℤ) (1 : ℤ) : ℤ) = (LeanBridges.Counting.choose (0 : ℤ) (1 : ℤ) : ℤ) := by (have h := congrArg (fun t : ℤ => (LeanBridges.Counting.choose t (1 : ℤ) : ℤ)) s2_8; revert h; norm_num)
           _ = 0 := by exact (Parley.Items.Stdlib.Counting.def_C_3 (n := (0 : ℤ)) (by norm_num) (k := (1 : ℤ))) (by norm_num)
-      -- 2.11. calculation
-      have s2_11 : (∑ k ∈ Finset.Icc (0 : ℤ) (1 : ℤ), ((LeanBridges.Counting.choose (1 - k) k : ℤ) : ℤ)) = 1 := by
+      -- 2.10. calculation
+      have s2_10 : (∑ k ∈ Finset.Icc (0 : ℤ) (1 : ℤ), ((LeanBridges.Counting.choose (1 - k) k : ℤ) : ℤ)) = 1 := by
         calc (∑ k ∈ Finset.Icc (0 : ℤ) (1 : ℤ), ((LeanBridges.Counting.choose (1 - k) k : ℤ) : ℤ)) = (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((LeanBridges.Counting.choose (1 - k) k : ℤ) : ℤ)) + (LeanBridges.Counting.choose (1 - 1 : ℤ) (1 : ℤ) : ℤ) := by
               have hI : (∑ a ∈ Finset.Icc (0 : ℤ) (0 + 1 : ℤ), ((LeanBridges.Counting.choose (1 - a) a : ℤ) : ℤ)) = (∑ a ∈ Finset.Icc (0 : ℤ) (0 : ℤ), ((LeanBridges.Counting.choose (1 - a) a : ℤ) : ℤ)) + (LeanBridges.Counting.choose (1 - (0 + 1) : ℤ) (0 + 1 : ℤ) : ℤ) := by exact ((Parley.Items.Stdlib.Sums.mun_sum_last (t := (fun k : ℤ => (LeanBridges.Counting.choose (1 - k) k : ℤ))) (n := (0 : ℤ)) (by norm_num)))
               simpa only [zero_add, Int.cast_zero, Int.cast_one] using hI
           _ = (LeanBridges.Counting.choose (1 : ℤ) (0 : ℤ) : ℤ) + (LeanBridges.Counting.choose (1 - 1 : ℤ) (1 : ℤ) : ℤ) := congrArg (fun t : ℤ => t + (LeanBridges.Counting.choose (1 - 1 : ℤ) (1 : ℤ) : ℤ)) s2_6
           _ = 1 + (LeanBridges.Counting.choose (1 - 1 : ℤ) (1 : ℤ) : ℤ) := congrArg (fun t : ℤ => t + (LeanBridges.Counting.choose (1 - 1 : ℤ) (1 : ℤ) : ℤ)) s2_7
-          _ = 1 := by (have h := congrArg (fun t : ℤ => 1 + t) s2_10; revert h; norm_num)
+          _ = 1 := by (have h := congrArg (fun t : ℤ => 1 + t) s2_9; revert h; norm_num)
+      -- 2.11. D1
+      have s2_11 : G (0 + 1) = F 0 + G 0 := by have h := (hD1.2.2 (0 : ℤ) (by norm_num)).2; ring_nf at h ⊢; linarith
       -- 2.12. D1
-      have s2_12 : G (0 + 1) = F 0 + G 0 := by have h := (hD1.2.2 (0 : ℤ) (by norm_num)).2; ring_nf at h ⊢; linarith
-      -- 2.13. D1
-      have s2_13 : F 0 = 0 := by have h := hD1.1; ring_nf at h ⊢; linarith
-      -- 2.14. calculation
-      have s2_14 : S 1 = G 1 := by
+      have s2_12 : F 0 = 0 := by have h := hD1.1; ring_nf at h ⊢; linarith
+      -- 2.13. calculation
+      have s2_13 : S 1 = G 1 := by
         calc S 1 = (∑ k ∈ Finset.Icc (0 : ℤ) (1 : ℤ), ((LeanBridges.Counting.choose (1 - k) k : ℤ) : ℤ)) := by simp (disch := omega) only [hD2]
-          _ = 1 := s2_11
+          _ = 1 := s2_10
           _ = 0 + 1 := by norm_num
           _ = 0 + G 0 := congrArg (fun t : ℤ => 0 + t) s2_2.symm
-          _ = F 0 + G 0 := congrArg (fun t : ℤ => t + G 0) s2_13.symm
-          _ = G 1 := by simpa only [zero_add] using s2_12.symm
-      -- 2.15. join 2.3, 2.14
-      have s2_15a : S 0 = G 0 := s2_3
-      have s2_15b : S 1 = G 1 := s2_14
-      exact ⟨s2_15a, by simpa only [zero_add] using s2_15b⟩
+          _ = F 0 + G 0 := congrArg (fun t : ℤ => t + G 0) s2_12.symm
+          _ = G 1 := by simpa only [zero_add] using s2_11.symm
+      -- 2.14. join 2.3, 2.13
+      have s2_14a : S 0 = G 0 := s2_3
+      have s2_14b : S 1 = G 1 := s2_13
+      exact ⟨s2_14a, by simpa only [zero_add] using s2_14b⟩
     | succ j hK hIH =>
+      -- 2.15. calculation
+      have s2_15 : S (j + 1) = G (j + 1) := hIH.2
       -- 2.16. calculation
-      have s2_16 : S (j + 1) = G (j + 1) := hIH.2
-      -- 2.17. calculation
-      have s2_17 : S (j + 1 + 1) = S (j + 1) + S j := by
+      have s2_16 : S (j + 1 + 1) = S (j + 1) + S j := by
         calc S (j + 1 + 1) = (∑ k ∈ Finset.Icc (0 : ℤ) (j + 1 + 1), ((LeanBridges.Counting.choose (j + 1 + 1 - k) k : ℤ) : ℤ)) := by simp (disch := omega) only [hD2]
           _ = (∑ k ∈ Finset.Icc (0 : ℤ) (j + 1), ((LeanBridges.Counting.choose (j + 1 - k) k : ℤ) : ℤ)) + (∑ k ∈ Finset.Icc (0 : ℤ) j, ((LeanBridges.Counting.choose (j - k) k : ℤ) : ℤ)) := by exact (Parley.Proofs.Hammack.FibonacciBinomialStep.FibonacciBinomialStep.fibonacci_binomial_step (m := j) hK)
           _ = S (j + 1) + (∑ k ∈ Finset.Icc (0 : ℤ) j, ((LeanBridges.Counting.choose (j - k) k : ℤ) : ℤ)) := by simp (disch := omega) only [hD2]
           _ = S (j + 1) + S j := by simp (disch := omega) only [hD2]
-      -- 2.18. instantiate i := j + 1 in line 1
-      have s2_18 : 0 ≤ F (j + 1) ∧ 0 ≤ G (j + 1) := by exact (s1 (j + 1) (add_nonneg (hK) (by norm_num)))
-      -- 2.19. instantiate i := j in line 1
-      have s2_19 : 0 ≤ F j ∧ 0 ≤ G j := by exact (s1 j hK)
+      -- 2.17. instantiate i := j + 1 in line 1
+      have s2_17 : 0 ≤ F (j + 1) ∧ 0 ≤ G (j + 1) := by exact (s1 (j + 1) (add_nonneg (hK) (by norm_num)))
+      -- 2.18. instantiate i := j in line 1
+      have s2_18 : 0 ≤ F j ∧ 0 ≤ G j := by exact (s1 j hK)
+      -- 2.19. D1
+      have s2_19 : G (j + 1 + 1) = F (j + 1) + G (j + 1) := by have h := (hD1.2.2 (j + 1) (add_nonneg (hK) (by norm_num))).2; ring_nf at h ⊢; linarith
       -- 2.20. D1
-      have s2_20 : G (j + 1 + 1) = F (j + 1) + G (j + 1) := by have h := (hD1.2.2 (j + 1) (add_nonneg (hK) (by norm_num))).2; ring_nf at h ⊢; linarith
-      -- 2.21. D1
-      have s2_21 : F (j + 1) = G j := by have h := (hD1.2.2 j hK).1; ring_nf at h ⊢; linarith
-      -- 2.22. calculation
-      have r151_1 : 0 ≤ G (j + 1) := by exact s2_18.2
-      have r151_2 : 0 ≤ G j := by exact s2_19.2
-      have s2_22 : S (j + 1 + 1) = G (j + 1 + 1) := by
-        calc S (j + 1 + 1) = S (j + 1) + S j := s2_17
+      have s2_20 : F (j + 1) = G j := by have h := (hD1.2.2 j hK).1; ring_nf at h ⊢; linarith
+      -- 2.21. calculation
+      have r148_1 : 0 ≤ G (j + 1) := by exact s2_17.2
+      have r148_2 : 0 ≤ G j := by exact s2_18.2
+      have s2_21 : S (j + 1 + 1) = G (j + 1 + 1) := by
+        calc S (j + 1 + 1) = S (j + 1) + S j := s2_16
           _ = G (j + 1) + S j := congrArg (fun t : ℤ => t + S j) hIH.2
           _ = G (j + 1) + G j := congrArg (fun t : ℤ => G (j + 1) + t) hIH.1
           _ = G j + G (j + 1) := by ring1
-          _ = F (j + 1) + G (j + 1) := congrArg (fun t : ℤ => t + G (j + 1)) s2_21.symm
-          _ = G (j + 1 + 1) := s2_20.symm
-      -- 2.23. join 2.16, 2.22
-      have s2_23a : S (j + 1) = G (j + 1) := s2_16
-      have s2_23b : S (j + 1 + 1) = G (j + 1 + 1) := s2_22
-      exact ⟨s2_23a, s2_23b⟩
+          _ = F (j + 1) + G (j + 1) := congrArg (fun t : ℤ => t + G (j + 1)) s2_20.symm
+          _ = G (j + 1 + 1) := s2_19.symm
+      -- 2.22. join 2.15, 2.21
+      have s2_22a : S (j + 1) = G (j + 1) := s2_15
+      have s2_22b : S (j + 1 + 1) = G (j + 1 + 1) := s2_21
+      exact ⟨s2_22a, s2_22b⟩
   -- 3. instantiate j := n in line 2
   have s3 : S n = G n ∧ S (n + 1) = G (n + 1) := by exact (s2 n hH1)
   -- 4. calculation

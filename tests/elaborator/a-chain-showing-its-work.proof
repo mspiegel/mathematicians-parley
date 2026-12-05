@@ -61,7 +61,6 @@ theorem a-chain-line-citing-a-theorem
     calculation
       a = b         mun:multiply-cancel c := 2, from H3
         = b + 0     algebra
-    requires 2 ≠ 0: arithmetic
 
 
 theorem a-chain-going-down-by-its-reasons

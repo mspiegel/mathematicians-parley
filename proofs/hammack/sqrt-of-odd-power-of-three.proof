@@ -56,7 +56,6 @@ theorem sqrt-of-odd-power-of-three
 
 11. √3 ∈ ℝ. √3 ≥ 0. (√3)² = 3.
     def:sqrt x := 3
-    requires 3 ≥ 0: arithmetic
 
 12. √(3^k) ∈ ℝ. √(3^k) ≥ 0. (√(3^k))² = 3^k.
     def:sqrt x := 3^k

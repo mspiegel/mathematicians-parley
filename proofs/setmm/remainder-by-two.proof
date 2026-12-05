@@ -17,7 +17,6 @@ assume N mod 2 = 1                                                    (D1)
 
 1.  q ∈ ℤ. q·2 + 1 = N.
     obtain q: mun:mod-remainder a := N, m := 2, r := 1, from D1
-    requires 1 < 2: arithmetic
 
 2.  N = 2q + 1
     algebra, from 1
@@ -68,4 +67,3 @@ assume not (2 divides N)                                              (D2)
 
 11. N mod 2 = 1
     mun:mod-remainder a := N, m := 2, r := 1, from 10
-    requires 1 < 2: arithmetic

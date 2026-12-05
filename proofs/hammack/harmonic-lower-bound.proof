@@ -136,7 +136,6 @@ theorem harmonic-lower-bound
                                 = Σ(j = 1 to 1) 1/j + 1/(1 + 1)       mun:sum-extended a := 1, n := 1, from 1
                                 = 1/1 + 1/(1 + 1)                     substitute line 2.1
                                 ≥ 1 + 1/2                             arithmetic
-          requires 1 ≥ 1: arithmetic
 
     step
     let m ∈ ℕ                                                         (K)

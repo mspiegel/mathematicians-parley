@@ -69,12 +69,12 @@ theorem integral_bounds (n : ℤ) (hH1 : 0 ≤ n) :
     -- 2.2. inequalities, from 2.1
     linarith only [s2_1]
   set f : ℝ → ℝ := fun x : ℝ => x ^ (2 * n).toNat with hD1
-  have r611_1 : ∀ x : ℝ, 1 + x ^ 2 > 0 := by exact s2
+  have r594_1 : ∀ x : ℝ, 1 + x ^ 2 > 0 := by exact s2
   set g : ℝ → ℝ := fun x : ℝ => x ^ (2 * n).toNat / (1 + x ^ 2) with hD2
   -- 3. D1
   have s3 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), f x = x ^ (2 * n).toNat := by simp (disch := omega) only [hD1, implies_true]
   -- 4. D2
-  have r618_1 : ∀ x : ℝ, 1 + x ^ 2 > 0 := by exact s2
+  have r601_1 : ∀ x : ℝ, 1 + x ^ 2 > 0 := by exact s2
   have s4 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), g x = x ^ (2 * n).toNat / (1 + x ^ 2) := by simp (disch := omega) only [hD2, implies_true]
   -- 5. membership, from D1
   have s5 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), True := by intro x h_x; exact by trivial
@@ -82,7 +82,7 @@ theorem integral_bounds (n : ℤ) (hH1 : 0 ≤ n) :
   have s6 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), True := by
     intro x hK2
     -- 6.1. membership, from D2, K2
-    have r629_1 : 1 + x ^ 2 > 0 := s2 x
+    have r612_1 : 1 + x ^ 2 > 0 := s2 x
     exact trivial
   -- 7. mun:function-into, from 5
   have s7 : Set.MapsTo f (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := f) (X := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) (Y := (Set.univ : Set ℝ)) (by intro x _; exact Set.mem_univ _))
@@ -106,10 +106,10 @@ theorem integral_bounds (n : ℤ) (hH1 : 0 ≤ n) :
     -- 11.5. mun:quotient-nonneg x := x^(2n), y := 1 + x², from 11.2, 11.4
     have s11_5 : x ^ (2 * n).toNat / (1 + x ^ 2) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_nonneg (x := x ^ (2 * n).toNat) (y := 1 + x ^ 2) s11_2 s11_4)
     -- 11.6. D2, from K3
-    have r666_1 : 1 + x ^ 2 > 0 := by exact s11_4
+    have r649_1 : 1 + x ^ 2 > 0 := by exact s11_4
     have s11_6 : g x = x ^ (2 * n).toNat / (1 + x ^ 2) := by simp (disch := omega) only [hD2]
     -- 11.7. transitivity, from 11.6, 11.5
-    have r670_1 : 1 + x ^ 2 ≠ 0 := ne_of_gt (by linarith only [s11_4])
+    have r653_1 : 1 + x ^ 2 ≠ 0 := ne_of_gt (by linarith only [s11_4])
     exact LE.le.trans_eq s11_5 s11_6.symm
   -- 12. proof
   have s12 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), g x ≤ f x := by
@@ -125,49 +125,44 @@ theorem integral_bounds (n : ℤ) (hH1 : 0 ≤ n) :
     -- 12.5. inequalities, from 12.3
     have s12_5 : 1 + x ^ 2 > 0 := by linarith only [s12_3]
     -- 12.6. mun:quotients-compared x := x^(2n), y := 1 + x², z := x^(2n), w := 1, from 12.2, 12.4
-    have r693_1 : 1 + x ^ 2 > 0 := by exact s12_5
-    have r693_2 : x ^ (2 * n).toNat ≤ x ^ (2 * n).toNat := by linarith
-    have r693_3 : (0 : ℤ) < 1 := by norm_num
-    have s12_6 : x ^ (2 * n).toNat / (1 + x ^ 2) ≤ x ^ (2 * n).toNat / 1 := by exact (Parley.Items.Stdlib.Numbers.mun_quotients_compared (x := x ^ (2 * n).toNat) (y := 1 + x ^ 2) (z := x ^ (2 * n).toNat) (w := (1 : ℝ)) s12_2 r693_2 (by norm_num) s12_4)
+    have r676_1 : 1 + x ^ 2 > 0 := by exact s12_5
+    have r676_2 : x ^ (2 * n).toNat ≤ x ^ (2 * n).toNat := by linarith
+    have s12_6 : x ^ (2 * n).toNat / (1 + x ^ 2) ≤ x ^ (2 * n).toNat / 1 := by exact (Parley.Items.Stdlib.Numbers.mun_quotients_compared (x := x ^ (2 * n).toNat) (y := 1 + x ^ 2) (z := x ^ (2 * n).toNat) (w := (1 : ℝ)) s12_2 r676_2 (by norm_num) s12_4)
     -- 12.7. D2, from K4
-    have r699_1 : 1 + x ^ 2 > 0 := by exact s12_5
+    have r681_1 : 1 + x ^ 2 > 0 := by exact s12_5
     have s12_7 : g x = x ^ (2 * n).toNat / (1 + x ^ 2) := by simp (disch := omega) only [hD2]
     -- 12.8. algebra, from D1, K4
     have s12_8 : x ^ (2 * n).toNat / 1 = f x := by
       simp only [hD1] at ⊢
       ring_nf
     -- 12.9. transitivity, from 12.7, 12.6, 12.8
-    have r706_1 : 1 + x ^ 2 ≠ 0 := ne_of_gt (by linarith only [s12_5])
+    have r688_1 : 1 + x ^ 2 ≠ 0 := ne_of_gt (by linarith only [s12_5])
     exact LE.le.trans_eq (Eq.trans_le s12_7 s12_6) s12_8
-  -- 13. arithmetic
-  have s13 : (0 : ℤ) < 1 := by norm_num
-  -- 14. thm:integral-nonneg a := 0, b := 1, f := g, from 8, 10, 11, 13
-  have s14 : (∫ t in 0..1, (g t : ℝ)) ≥ 0 := by exact (Parley.Items.Stdlib.Calculus.thm_integral_nonneg (f := g) (a := (0 : ℝ)) (b := (1 : ℝ)) (by norm_num) s11 s10)
-  -- 15. thm:integral-order a := 0, b := 1, f := g, g := f, from 7, 8, 9, 10, 12, 13
-  have s15 : (∫ t in 0..1, (g t : ℝ)) ≤ (∫ t in 0..1, (f t : ℝ)) := by exact (Parley.Items.Stdlib.Calculus.thm_integral_order (f := g) (g := f) (a := (0 : ℝ)) (b := (1 : ℝ)) (by norm_num) s12 s10 s9)
-  -- 16. thm:power-integral m := 2n
-  have r719_1 : 0 < 2 * n + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 2 * n) (mul_nonneg (by norm_num) (hH1)))
-  have s16 : (∫ t in 0..1, (t ^ (2 * n).toNat : ℝ)) = 1 / (2 * (n : ℝ) + 1) := by
+  -- 13. thm:integral-nonneg a := 0, b := 1, f := g, from 8, 10, 11
+  have s13 : (∫ t in 0..1, (g t : ℝ)) ≥ 0 := by exact (Parley.Items.Stdlib.Calculus.thm_integral_nonneg (f := g) (a := (0 : ℝ)) (b := (1 : ℝ)) (by norm_num) s11 s10)
+  -- 14. thm:integral-order a := 0, b := 1, f := g, g := f, from 7, 8, 9, 10, 12
+  have s14 : (∫ t in 0..1, (g t : ℝ)) ≤ (∫ t in 0..1, (f t : ℝ)) := by exact (Parley.Items.Stdlib.Calculus.thm_integral_order (f := g) (g := f) (a := (0 : ℝ)) (b := (1 : ℝ)) (by norm_num) s12 s10 s9)
+  -- 15. thm:power-integral m := 2n
+  have r698_1 : 0 < 2 * n + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 2 * n) (mul_nonneg (by norm_num) (hH1)))
+  have s15 : (∫ t in 0..1, (t ^ (2 * n).toNat : ℝ)) = 1 / (2 * (n : ℝ) + 1) := by
     have hI : (∫ t in 0..1, (t ^ (2 * n).toNat : ℝ)) = 1 / (2 * (n : ℝ) + 1) := by (have h := ((Parley.Proofs.Wiedijk.Leibniz.PowerIntegral.power_integral (m := 2 * n) (mul_nonneg (by norm_num) (hH1)))); push_cast at h ⊢; exact h)
     exact hI
-  -- 17. D1
-  have s17 : (∫ t in 0..1, (f t : ℝ)) = (∫ t in 0..1, (t ^ (2 * n).toNat : ℝ)) := by simp (disch := omega) only [hD1]
-  -- 18. D0, from D2
-  have s18 : (∫ t in 0..1, (t ^ (2 * n).toNat / (1 + t ^ 2) : ℝ)) = (∫ t in 0..1, (g t : ℝ)) := by simp (disch := omega) only [hD2]
-  -- 19. def:interval a := 0, b := 1, x := 1
-  have r729_1 : (0 : ℤ) ≤ 1 := by norm_num
-  have r729_2 : (1 : ℤ) ≤ 1 := by norm_num
-  have s19 : (1 : ℝ) ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := (1 : ℝ)) (a := (0 : ℝ)) (b := (1 : ℝ)))).mpr ⟨⟨by trivial, by norm_num⟩, by norm_num⟩
-  -- 20. mun:integral-real a := 0, b := 1, f := g, x := 1, from 8, 10, 13, 19
-  -- 21. substitute J(n) = ∫(0 to 1) g(t) dt (line 18) into line 20
-  -- 22. transitivity, from 18, 14
-  have s22 : (∫ t in 0..1, (t ^ (2 * n).toNat / (1 + t ^ 2) : ℝ)) ≥ 0 := by exact LE.le.trans_eq s14 s18.symm
-  -- 23. transitivity, from 18, 15, 17, 16
-  have r744_2 : 0 < 2 * n + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 2 * n) (mul_nonneg (by norm_num) (hH1)))
-  have s23 : (∫ t in 0..1, (t ^ (2 * n).toNat / (1 + t ^ 2) : ℝ)) ≤ 1 / (2 * (n : ℝ) + 1) := by exact LE.le.trans_eq (LE.le.trans_eq (Eq.trans_le s18 s15) s17) s16
-  -- 24. join 21, 22, 23
-  have s24a : (∫ t in 0..1, (t ^ (2 * n).toNat / (1 + t ^ 2) : ℝ)) ≥ 0 := s22
-  have s24b : (∫ t in 0..1, (t ^ (2 * n).toNat / (1 + t ^ 2) : ℝ)) ≤ 1 / (2 * (n : ℝ) + 1) := s23
-  exact ⟨trivial, s24a, s24b⟩
+  -- 16. D1
+  have s16 : (∫ t in 0..1, (f t : ℝ)) = (∫ t in 0..1, (t ^ (2 * n).toNat : ℝ)) := by simp (disch := omega) only [hD1]
+  -- 17. D0, from D2
+  have s17 : (∫ t in 0..1, (t ^ (2 * n).toNat / (1 + t ^ 2) : ℝ)) = (∫ t in 0..1, (g t : ℝ)) := by simp (disch := omega) only [hD2]
+  -- 18. def:interval a := 0, b := 1, x := 1
+  have s18 : (1 : ℝ) ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := (1 : ℝ)) (a := (0 : ℝ)) (b := (1 : ℝ)))).mpr ⟨⟨by trivial, by norm_num⟩, by norm_num⟩
+  -- 19. mun:integral-real a := 0, b := 1, f := g, x := 1, from 8, 10, 18
+  -- 20. substitute J(n) = ∫(0 to 1) g(t) dt (line 17) into line 19
+  -- 21. transitivity, from 17, 13
+  have s21 : (∫ t in 0..1, (t ^ (2 * n).toNat / (1 + t ^ 2) : ℝ)) ≥ 0 := by exact LE.le.trans_eq s13 s17.symm
+  -- 22. transitivity, from 17, 14, 16, 15
+  have r721_2 : 0 < 2 * n + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 2 * n) (mul_nonneg (by norm_num) (hH1)))
+  have s22 : (∫ t in 0..1, (t ^ (2 * n).toNat / (1 + t ^ 2) : ℝ)) ≤ 1 / (2 * (n : ℝ) + 1) := by exact LE.le.trans_eq (LE.le.trans_eq (Eq.trans_le s17 s14) s16) s15
+  -- 23. join 20, 21, 22
+  have s23a : (∫ t in 0..1, (t ^ (2 * n).toNat / (1 + t ^ 2) : ℝ)) ≥ 0 := s21
+  have s23b : (∫ t in 0..1, (t ^ (2 * n).toNat / (1 + t ^ 2) : ℝ)) ≤ 1 / (2 * (n : ℝ) + 1) := s22
+  exact ⟨trivial, s23a, s23b⟩
 
 end Parley.Proofs.Wiedijk.Leibniz.IntegralBounds

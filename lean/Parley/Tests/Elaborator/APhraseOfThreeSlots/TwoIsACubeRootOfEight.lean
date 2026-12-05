@@ -31,9 +31,7 @@ namespace Parley.Tests.Elaborator.APhraseOfThreeSlots.TwoIsACubeRootOfEight
 
 theorem two_is_a_cube_root_of_eight :
     ((0 : ℤ) < 3 ∧ (2 ^ 3 : ℤ) = 8) := by
-  -- 1. arithmetic
-  have s1 : (2 ^ 3 : ℤ) = 8 := by norm_num
-  -- 2. D1 z := 2, n := 3, w := 8, from 1
+  -- 1. D1 z := 2, n := 3, w := 8
   exact ⟨by norm_num, by norm_num⟩
 
 end Parley.Tests.Elaborator.APhraseOfThreeSlots.TwoIsACubeRootOfEight

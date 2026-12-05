@@ -16,6 +16,48 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "which asks b − a ≠ 0, and nothing it cites or requires says so",
         ),
+        // Numerals settle a condition only in plain arithmetic: one asked
+        // of a square root, √5 ≠ 0, needs a line.
+        case(
+            "a step dividing by √5 with nothing saying √5 ≠ 0",
+            vec![edit(
+                "proofs/hammack/binet-formula.proof",
+                Some("    instantiate j := n in line 4\n    requires √5 ≠ 0: from 1\n".to_string()),
+                "    instantiate j := n in line 4\n".to_string(),
+            )],
+            "step 5 writes (φ^n − ψ^n) / √5, which asks √5 ≠ 0, and nothing it cites or requires says so",
+        ),
+        // What a cited item asks is met as a condition is: numerals in
+        // plain arithmetic settle it, and nothing else does.
+        case(
+            "a cited item asking √2 ≥ 0 with no line saying it",
+            vec![edit(
+                "proofs/euclid/forty-five-forty-five-ninety.proof",
+                Some("    requires √2 ≥ 0: real arithmetic\n".to_string()),
+                String::new(),
+            )],
+            "step 6 cites mun:product-nonneg, which asks for 0 ≤ √2, and what it cites does not supply it",
+        ),
+        case(
+            "a line saying what numerals settle for a cited item",
+            vec![edit(
+                "tests/notations/sums.proof",
+                Some("    mun:sum-constant a := 1, b := 3, c := 5\n".to_string()),
+                "    mun:sum-constant a := 1, b := 3, c := 5\n    requires 1 ≤ 3: arithmetic\n".to_string(),
+            )],
+            "the requires line of step 1 says 1 ≤ 3, and neither mun:sum-constant nor the step's other lines ask for it",
+        ),
+        // An "or" a cited item asks is met by either side, and by neither
+        // when no side is said or settled: 1/n > 0 needs its line.
+        case(
+            "an \"or\" a cited item asks with neither side met",
+            vec![edit(
+                "proofs/wiedijk/am-gm.proof",
+                Some("    requires 1/n > 0: mun:reciprocal-positive x := n, from H1\n".to_string()),
+                String::new(),
+            )],
+            "the reason under let D3 cites mun:real-power-real, which asks for 0 < P or 0 < 1 / n, and what it cites does not supply it",
+        ),
         case(
             "a step writing ln(x) with nothing saying x > 0",
             vec![edit(

@@ -7,6 +7,7 @@ theorem log-two-of-eight
 
 1.  ln(8)/ln(2) = 3·ln(2)/ln(2)
     substitute ln(8) = 3·ln(2) (real arithmetic)
+    requires ln(2) ≠ 0: real arithmetic
 
 2.  ln(8)/ln(2) = 3
     calculation
@@ -21,6 +22,7 @@ theorem log-ten-of-thousand
 
 1.  ln(1000)/ln(10) = 3·ln(10)/ln(10)
     substitute ln(1000) = 3·ln(10) (real arithmetic)
+    requires ln(10) ≠ 0: real arithmetic
 
 2.  ln(1000)/ln(10) = 3
     calculation

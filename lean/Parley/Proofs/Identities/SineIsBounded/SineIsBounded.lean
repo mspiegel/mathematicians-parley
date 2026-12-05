@@ -8,7 +8,6 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Int.ModEq
-public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Order.Basic
 public import Mathlib.Order.Interval.Finset.Defs
@@ -57,9 +56,8 @@ theorem sine_is_bounded (x : ℝ) :
     -- 6.2. inequalities, from 6.1
     have s6_2 : Real.sin x > 0 := by linarith only [s6_1]
     -- 6.3. mun:square-less x := 1, y := sin(x), from 6.1
-    have r40_1 : (1 : ℤ) ≥ 0 := by norm_num
-    have r40_2 : Real.sin x ≥ 0 := by linarith only [s6_2]
-    have s6_3 : 1 ^ 2 < Real.sin x ^ 2 := by exact ((Parley.Items.Stdlib.Numbers.mun_square_less (x := (1 : ℝ)) (y := Real.sin x) (by norm_num) r40_2)).mp s6_1
+    have r40_1 : Real.sin x ≥ 0 := by linarith only [s6_2]
+    have s6_3 : 1 ^ 2 < Real.sin x ^ 2 := by exact ((Parley.Items.Stdlib.Numbers.mun_square_less (x := (1 : ℝ)) (y := Real.sin x) (by norm_num) r40_1)).mp s6_1
     -- 6.4. inequalities, from 6.3
     have s6_4 : ¬ Real.sin x ^ 2 ≤ 1 := by linarith only [s6_3]
     exact s6_4 s5
@@ -73,9 +71,8 @@ theorem sine_is_bounded (x : ℝ) :
     -- 7.3. inequalities, from 7.2
     have s7_3 : -Real.sin x > 0 := by linarith only [s7_2]
     -- 7.4. mun:square-less x := 1, y := −sin(x), from 7.2
-    have r63_1 : (1 : ℤ) ≥ 0 := by norm_num
-    have r63_2 : -Real.sin x ≥ 0 := by linarith only [s7_3]
-    have s7_4 : 1 ^ 2 < (-Real.sin x) ^ 2 := by exact ((Parley.Items.Stdlib.Numbers.mun_square_less (x := (1 : ℝ)) (y := -Real.sin x) (by norm_num) r63_2)).mp s7_2
+    have r62_1 : -Real.sin x ≥ 0 := by linarith only [s7_3]
+    have s7_4 : 1 ^ 2 < (-Real.sin x) ^ 2 := by exact ((Parley.Items.Stdlib.Numbers.mun_square_less (x := (1 : ℝ)) (y := -Real.sin x) (by norm_num) r62_1)).mp s7_2
     -- 7.5. algebra
     have s7_5 : (-Real.sin x) ^ 2 = Real.sin x ^ 2 := by ring1
     -- 7.6. transitivity, from 7.4, 7.5

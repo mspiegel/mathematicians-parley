@@ -62,7 +62,6 @@ theorem one-minus-half-power-limit
 
           2.2.2.  2^n > 0
                   mun:power-positive a := 2, m := n
-                  requires 2 > 0: arithmetic
 
           2.2.3.  1/2^n ≤ 1/n
                   mun:reciprocal-order x := n, y := 2^n, from 1

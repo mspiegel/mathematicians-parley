@@ -1034,12 +1034,16 @@ impl Shower<'_> {
 }
 
 /// Whether numerals alone decide a fact holds, by `arithmetic` or by `real
-/// arithmetic`: a fact with a letter is never so decided.
+/// arithmetic`: a fact of plain arithmetic only (`citing::plain_arithmetic`),
+/// so never one with a letter, a square root or a logarithm.
 pub(in crate::checker) fn numerals_decide(
     fact: &Node,
     known: &Known,
     targets: &Targets,
 ) -> bool {
+    if !citing::plain_arithmetic(fact) {
+        return false;
+    }
     let binders = known.env.g.binders();
     if !free_names(fact, &binders)
         .iter()

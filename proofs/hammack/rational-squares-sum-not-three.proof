@@ -144,7 +144,6 @@ suppose not (3 divides p)                                             (S)
 
     4.4.  not (3 divides 1)
           thm:three-divides-no-small r := 1, contradicting 4.3
-          requires 1 < 3: arithmetic
 
     case
     assume 3 divides q² − 1                                           (C4)
@@ -162,7 +161,6 @@ suppose not (3 divides p)                                             (S)
 
     4.8.  not (3 divides 2)
           thm:three-divides-no-small r := 2, contradicting 4.7
-          requires 2 < 3: arithmetic
 
 
 theorem rational-squares-sum-not-three

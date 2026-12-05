@@ -13,7 +13,6 @@ theorem sqrt6-irrational
 
 1.  (√6)² = 6
     def:sqrt x := 6
-    requires 6 ≥ 0: arithmetic
 
 2.  √6 ∉ ℚ
     contradiction

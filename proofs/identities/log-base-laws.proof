@@ -12,7 +12,6 @@ theorem log-two-of-a-power-of-two
 
 1.  ln(2^n) = n·ln(2)
     mun:ln-power x := 2
-    requires 2 > 0: arithmetic
 
 2.  ln(2^n)/ln(2) = n
     calculation
@@ -64,7 +63,6 @@ theorem log-of-a-reciprocal
 
 1.  ln(1/x) = ln(1) − ln(x)
     mun:ln-quotient x := 1, y := x, from H3
-    requires 1 > 0: arithmetic
 
 2.  ln(1/x) = 0 − ln(x)
     substitute ln(1) = 0 (real arithmetic) into line 1

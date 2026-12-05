@@ -40,12 +40,12 @@ namespace Parley.Tests.Elaborator.RealArithmeticTrigonometry.ASineNotZeroOnARequ
 theorem a_sine_not_zero_on_a_requires_line (a : ℝ) :
     a * Real.sin (Real.pi / 3) / Real.sin (Real.pi / 3) = a := by
   -- 1. algebra
-  have r91_1 : Real.sin (Real.pi / 3) ≠ 0 := by
+  have r92_1 : Real.sin (Real.pi / 3) ≠ 0 := by
     have hv1 : Real.sin (Real.pi / 3) = Real.sqrt (3 : ℝ) / 2 := by rw [congrArg Real.sin (show Real.pi / 3 = Real.pi / 3 by ring1), Real.sin_pi_div_three]
     have hr3 : Real.sqrt (3 : ℝ) ^ 2 = 3 := Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
     intro h
     have h0 : (-(3 / 4 : ℝ) : ℝ) = 0 := (show (-(3 / 4 : ℝ) : ℝ) = 0 by linear_combination (-((1 / 2 : ℝ) * Real.sqrt (3 : ℝ))) * h + ((1 / 2 : ℝ) * Real.sqrt (3 : ℝ)) * hv1 + ((1 / 4 : ℝ)) * hr3)
     norm_num at h0
-  have hz1 : Real.sin (Real.pi / 3) ≠ 0 := r91_1; field
+  have hz1 : Real.sin (Real.pi / 3) ≠ 0 := r92_1; field
 
 end Parley.Tests.Elaborator.RealArithmeticTrigonometry.ASineNotZeroOnARequiresLine

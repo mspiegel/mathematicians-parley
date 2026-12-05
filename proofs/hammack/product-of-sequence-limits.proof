@@ -143,7 +143,6 @@ let t = |M| + 1, a real number                                        (D2)
     7.8.  0 < min(1, ε/(2·t))
           mun:lt-min z := 0, x := 1, y := ε/(2·t), from 7.6
           requires t > 0: from 4
-          requires 0 < 1: arithmetic
 
     7.9.  m > 0
           inequalities, from D3, 7.8

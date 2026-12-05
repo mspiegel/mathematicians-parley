@@ -15,7 +15,6 @@ theorem sqrt-two-plus-sqrt-three
 
 2.  √6·2 is irrational
     thm:irrational-product A := √6, B := 2, from 1
-    requires 2 ≠ 0: arithmetic
 
 3.  √6·2 + 5 is irrational
     thm:irrational-sum A := √6·2, B := 5, from 2

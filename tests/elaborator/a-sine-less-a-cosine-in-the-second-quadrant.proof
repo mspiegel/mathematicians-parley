@@ -103,4 +103,3 @@ theorem a-sine-less-a-cosine-in-the-second-quadrant
 
 26. 1 ≤ sin(x) − cos(x)
     mun:square-le x := 1, y := sin(x) − cos(x), from 20, 25
-    requires 0 ≤ 1: arithmetic

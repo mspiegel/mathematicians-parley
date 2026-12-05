@@ -12,10 +12,15 @@ use crate::formula::{ByShape, Node, NodeId};
 use crate::matching::{
     alike, match_every_way, match_tree, standard, substitute_apart, Binding, Context,
 };
+use crate::methods::reals;
+use crate::methods::surds::Verdict;
+use crate::methods::terms::{term_of_node, Targets};
 use crate::notations::{
-    FOR_ALL, FUNCTIONS_FROM, FUNCTION_TYPE, INTEGER_RANGE, NUMBER_SYSTEMS, NUMERAL,
-    PROPERTY_OF,
+    DEGREES, DISJUNCTION, EULER, FOR_ALL, FUNCTIONS_FROM, FUNCTION_TYPE,
+    IMAGINARY_UNIT, INTEGER_RANGE, NAME, NUMBER_SYSTEMS, NUMERAL, PI, PROPERTY_OF,
+    REAL_POWER, ROOT, SQUARE_ROOT,
 };
+use crate::outcome::Built;
 use crate::rules;
 
 use super::library::{either_way, Cite};
@@ -525,6 +530,40 @@ fn fits(
             });
         }
     }
+    // What a cited item asks is shown as a partial operation's condition is
+    // (`SYNTAX.md`), after every fact, so a line saying it is still the one
+    // that does: where numerals alone decide it, it needs no line, 0 < 1/3
+    // at y := 1/3; and an "or" needs only one of its sides, by numerals or
+    // by a fact, 0 < x or 0 < 1/3.
+    if all_bound(&first, variables, binding) {
+        let terms: Binding = binding
+            .iter()
+            .filter(|(_, t)| t.notation() != PROPERTY_OF)
+            .map(|(v, t)| (*v, t.clone()))
+            .collect();
+        let at = substitute_apart(&first, &terms, &ctx);
+        let none = IndexMap::new();
+        let stated = |side: &Node| {
+            facts
+                .iter()
+                .zip(used)
+                .any(|(f, u)| !*u && alike(side, f, ctx, &none, &none))
+        };
+        let targets = &library.library.targets;
+        let either = match (at.notation(), at.children.as_slice()) {
+            (DISJUNCTION, [left, right]) => [left, right]
+                .iter()
+                .any(|side| numerals_hold(side, targets) || stated(side)),
+            _ => false,
+        };
+        if either || numerals_hold(&at, targets) {
+            out.push(Fit {
+                fact: None,
+                binding: binding.clone(),
+                takes: false,
+            });
+        }
+    }
     out
 }
 
@@ -569,6 +608,29 @@ fn self_evident(
         .collect();
     let spelt = substitute_apart(side, &terms, ctx);
     Some(body.with_children(vec![spelt.clone(), spelt]))
+}
+
+/// Whether numerals alone decide `fact` holds (`plain_arithmetic`), as
+/// `arithmetic` decides a claim with no letter in it: 0 < 1/3, 2 ≠ 0.
+pub fn numerals_hold(fact: &Node, targets: &Targets) -> bool {
+    plain_arithmetic(fact)
+        && matches!(
+            reals::decide_closed(&term_of_node(fact, targets)),
+            Built(Verdict::Holds(true))
+        )
+}
+
+/// Whether `fact` is one numerals alone may settle, with no line saying it,
+/// where a partial operation asks it or a cited item does (`SYNTAX.md`):
+/// a fact of numerals in plain arithmetic, 0 < 1/3, 2 ≠ 0, 3 is odd. One
+/// with a letter in it, or a name, or a square root, a root, a real power,
+/// π, e, i or degrees, needs a line: √5 ≠ 0, ln(2) ≠ 0.
+pub fn plain_arithmetic(fact: &Node) -> bool {
+    let not_plain = matches!(
+        fact.notation(),
+        NAME | SQUARE_ROOT | ROOT | REAL_POWER | PI | EULER | IMAGINARY_UNIT | DEGREES
+    );
+    !not_plain && fact.children.iter().all(plain_arithmetic)
 }
 
 /// Every one of the variables the tree names is bound already.

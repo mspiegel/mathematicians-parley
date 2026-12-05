@@ -38,22 +38,20 @@ theorem choose_two_formula (n : ℤ) (hH1 : 0 ≤ n) :
     replace h_k : 0 ≤ k := by omega
     induction k, h_k using LeanBridges.Functions.le_induction with
     | base =>
-      -- 1.1. arithmetic
-      have s1_1 : (0 : ℤ) < 2 := by norm_num
-      -- 1.2. calculation
-      have s1_2 : (LeanBridges.Counting.choose (0 : ℤ) (2 : ℤ) : ℚ) = 0 * (0 - 1) / 2 := by
+      -- 1.1. calculation
+      have s1_1 : (LeanBridges.Counting.choose (0 : ℤ) (2 : ℤ) : ℚ) = 0 * (0 - 1) / 2 := by
         calc (LeanBridges.Counting.choose (0 : ℤ) (2 : ℤ) : ℚ) = 0 := by exact_mod_cast (Parley.Items.Stdlib.Counting.def_C_3 (n := (0 : ℤ)) (by norm_num) (k := (2 : ℤ))) (by norm_num)
           _ = 0 * (0 - 1) / 2 := by norm_num
-      (have h := s1_2; revert h; norm_num)
+      (have h := s1_1; revert h; norm_num)
     | succ k hK hIH =>
-      -- 1.3. calculation
-      have s1_3 : (LeanBridges.Counting.choose (k + 1) (2 : ℤ) : ℚ) = ((k : ℚ) + 1) * ((k : ℚ) + 1 - 1) / 2 := by
+      -- 1.2. calculation
+      have s1_2 : (LeanBridges.Counting.choose (k + 1) (2 : ℤ) : ℚ) = ((k : ℚ) + 1) * ((k : ℚ) + 1 - 1) / 2 := by
         calc (LeanBridges.Counting.choose (k + 1) (2 : ℤ) : ℚ) = (k : ℚ) + (LeanBridges.Counting.choose k (2 : ℤ) : ℚ) := by
               have hI : (k : ℚ) + (LeanBridges.Counting.choose k (2 : ℤ) : ℚ) = (LeanBridges.Counting.choose (k + 1) (2 : ℤ) : ℚ) := by exact_mod_cast ((Parley.Proofs.Setmm.ChooseTwoPairs.ChooseTwoPairs.choose_two_pairs (n := k) hK))
               exact hI.symm
           _ = (k : ℚ) + (k : ℚ) * ((k : ℚ) - 1) / 2 := congrArg (fun t : ℚ => (k : ℚ) + t) hIH
           _ = ((k : ℚ) + 1) * ((k : ℚ) + 1 - 1) / 2 := by ring1
-      (have h := s1_3; push_cast at h ⊢; exact h)
+      (have h := s1_2; push_cast at h ⊢; exact h)
   -- 2. instantiate k := n in line 1
   exact (s1 n hH1)
 

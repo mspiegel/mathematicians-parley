@@ -61,7 +61,6 @@ theorem twice
 
 1.  1/M > 0
     mun:quotient-positive x := 1, y := M, from H2
-    requires 0 < 1: arithmetic
     requires 0 < M: inequalities, from H2
 ";
 

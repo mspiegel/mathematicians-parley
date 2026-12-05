@@ -29,11 +29,9 @@ theorem a_repeat_counts_once :
     (({(1 : ℤ), (2 : ℤ), (2 : ℤ)} : Set ℤ).ncard : ℤ) = 2 := by
   -- 1. mun:listed-repeat a := 1, b := 2
   have s1 : ({(1 : ℤ), (2 : ℤ), (2 : ℤ)} : Set ℤ) = ({(1 : ℤ), (2 : ℤ)} : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_listed_repeat (a := (1 : ℤ)) (b := (2 : ℤ)))
-  -- 2. arithmetic
-  have s2 : (1 : ℤ) ≠ 2 := by norm_num
-  -- 3. mun:card-pair-distinct u := 1, w := 2, from 2
-  have s3 : (({(1 : ℤ), (2 : ℤ)} : Set ℤ).ncard : ℤ) = 2 := by exact ((Parley.Items.Stdlib.Counting.mun_card_pair_distinct (u := (1 : ℤ)) (w := (2 : ℤ)))).mp s2
-  -- 4. substitute {1, 2} = {1, 2, 2} (line 1) into line 3
-  exact Eq.subst (motive := (fun t : Set ℤ => (t.ncard : ℤ) = 2)) s1.symm s3
+  -- 2. mun:card-pair-distinct u := 1, w := 2
+  have s2 : (({(1 : ℤ), (2 : ℤ)} : Set ℤ).ncard : ℤ) = 2 := by exact ((Parley.Items.Stdlib.Counting.mun_card_pair_distinct (u := (1 : ℤ)) (w := (2 : ℤ)))).mp (by norm_num)
+  -- 3. substitute {1, 2} = {1, 2, 2} (line 1) into line 2
+  exact Eq.subst (motive := (fun t : Set ℤ => (t.ncard : ℤ) = 2)) s1.symm s2
 
 end Parley.Tests.Notations.Sets.ARepeatCountsOnce

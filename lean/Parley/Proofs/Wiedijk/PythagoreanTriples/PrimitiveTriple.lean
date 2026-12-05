@@ -118,7 +118,6 @@ theorem primitive_triple (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : �
   -- 17. algebra, from 13, 16
   have s17 : c * 2 = (s + t) * 2 := by linear_combination s13 + s16
   -- 18. mun:multiply-cancel a := c, b := s + t, c := 2, from 17
-  have r269_1 : (2 : ℤ) ≠ 0 := by norm_num
   have s18 : c = s + t := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_cancel (a := c) (b := s + t) (c := (2 : ℤ)) s17 (by norm_num))
   -- 19. algebra
   have s19 : (s - t) * 2 = 2 * s - 2 * t := by ring1
@@ -134,7 +133,6 @@ theorem primitive_triple (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : �
     calc b * 2 = c + b - (c - b) := by ring1
       _ = (s - t) * 2 := s20.symm
   -- 22. mun:multiply-cancel a := b, b := s − t, c := 2, from 21
-  have r287_1 : (2 : ℤ) ≠ 0 := by norm_num
   have s22 : b = s - t := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_cancel (a := b) (b := s - t) (c := (2 : ℤ)) s21 (by norm_num))
   -- 23. mun:square-positive x := a, from H1
   have s23 : a ^ 2 > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_square_positive (x := a) hH1.ne')
@@ -143,23 +141,23 @@ theorem primitive_triple (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : �
   -- 25. transitivity, from 24, H4
   have s25 : b ^ 2 < c ^ 2 := by exact LT.lt.trans_eq s24 hH4
   -- 26. mun:square-less x := b, y := c, from 25
-  have r303_1 : b ≥ 0 := by linarith only [hH2]
-  have r303_2 : c ≥ 0 := by linarith only [hH3]
-  have s26 : b < c := ((Parley.Items.Stdlib.Numbers.mun_square_less (x := b) (y := c) r303_1 r303_2)).mpr s25
+  have r301_1 : b ≥ 0 := by linarith only [hH2]
+  have r301_2 : c ≥ 0 := by linarith only [hH3]
+  have s26 : b < c := ((Parley.Items.Stdlib.Numbers.mun_square_less (x := b) (y := c) r301_1 r301_2)).mpr s25
   -- 27. inequalities
   have s27 : 0 < c - b := by linarith only [s26]
   -- 28. substitute c − b = 2t (line 16) into line 27
   have s28 : 0 < 2 * t := Eq.subst (motive := (fun u : ℤ => 0 < u)) s16 s27
   -- 29. mun:pos-int-nat m := t
-  have r316_1 : 0 < t := by linarith only [s28]
-  have s29 : 0 < t := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := t) r316_1)
+  have r314_1 : 0 < t := by linarith only [s28]
+  have s29 : 0 < t := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := t) r314_1)
   -- 30. inequalities, from H2, H3
   have s30 : 0 < c + b := by linarith only [hH2, hH3]
   -- 31. substitute c + b = 2s (line 13) into line 30
   have s31 : 0 < 2 * s := Eq.subst (motive := (fun u : ℤ => 0 < u)) s13 s30
   -- 32. mun:pos-int-nat m := s
-  have r326_1 : 0 < s := by linarith only [s31]
-  have s32 : 0 < s := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := s) r326_1)
+  have r324_1 : 0 < s := by linarith only [s31]
+  have s32 : 0 < s := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := s) r324_1)
   -- 33. algebra
   have s33 : (c + b) * (c - b) = c ^ 2 - b ^ 2 := by ring1
   -- 34. substitute
@@ -177,7 +175,6 @@ theorem primitive_triple (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : �
       _ = 2 * s * (2 * t) := s34.symm
       _ = s * t * 4 := by ring1
   -- 36. mun:multiply-cancel a := w², b := s·t, c := 4, from 35
-  have r347_1 : (4 : ℤ) ≠ 0 := by norm_num
   have s36 : w ^ 2 = s * t := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_cancel (a := w ^ 2) (b := s * t) (c := (4 : ℤ)) s35 (by norm_num))
   -- 37. def:gcd a := s, b := t, from 29, 32
   have s37a : 0 < (Int.gcd s t : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.def_gcd_1 (a := s) s32 (b := t) s29)
@@ -229,9 +226,9 @@ theorem primitive_triple (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : �
   -- 50. algebra, from 48
   have s50 : w ^ 2 = (m * n) ^ 2 := by linear_combination s48
   -- 51. mun:square-equal x := w, y := m·n, from 50
-  have r410_1 : w ≥ 0 := by linarith only [s4]
-  have r410_2 : m * n ≥ 0 := by linarith only [s49]
-  have s51 : w = m * n := by exact ((Parley.Items.Stdlib.Numbers.mun_square_equal (x := w) (y := m * n) r410_1 r410_2)).mp s50
+  have r407_1 : w ≥ 0 := by linarith only [s4]
+  have r407_2 : m * n ≥ 0 := by linarith only [s49]
+  have s51 : w = m * n := by exact ((Parley.Items.Stdlib.Numbers.mun_square_equal (x := w) (y := m * n) r407_1 r407_2)).mp s50
   -- 52. substitute w = m·n (line 51) into line 1
   have s52 : a = 2 * (m * n) := Eq.subst (motive := (fun u : ℤ => a = 2 * u)) s51 s1
   -- 53. substitute
@@ -255,9 +252,9 @@ theorem primitive_triple (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : �
   -- 57. inequalities
   have s57 : n ^ 2 < m ^ 2 := by linarith only [s56]
   -- 58. mun:square-less x := n, y := m, from 57
-  have r441_1 : n ≥ 0 := by linarith only [hD2_pos, hD2]
-  have r441_2 : m ≥ 0 := by linarith only [hD1_pos, hD1]
-  have s58 : n < m := ((Parley.Items.Stdlib.Numbers.mun_square_less (x := n) (y := m) r441_1 r441_2)).mpr s57
+  have r438_1 : n ≥ 0 := by linarith only [hD2_pos, hD2]
+  have r438_2 : m ≥ 0 := by linarith only [hD1_pos, hD1]
+  have s58 : n < m := ((Parley.Items.Stdlib.Numbers.mun_square_less (x := n) (y := m) r438_1 r438_2)).mpr s57
   -- 59. def:gcd a := m, b := n
   have s59a : 0 < (Int.gcd m n : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.def_gcd_1 (a := m) hD1_pos (b := n) hD2_pos)
   have s59b : (Int.gcd m n : ℤ) ∣ m := by exact (Parley.Items.Stdlib.Divisibility.def_gcd_2 (a := m) hD1_pos (b := n) hD2_pos)
@@ -306,7 +303,7 @@ theorem primitive_triple (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : �
     have s67_8 : ¬ Odd b := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := b) s67_7)
     exact s67_8 s6
   -- 68. exhibit, from 53, 54, 58, 66, 67
-  have r505_1 : a = 2 * m * n := by linear_combination s52
-  exact ⟨m, hD1_pos, n, hD2_pos, ⟨⟨⟨⟨⟨s58, s66⟩, s67⟩, r505_1⟩, s53⟩, s54⟩⟩
+  have r502_1 : a = 2 * m * n := by linear_combination s52
+  exact ⟨m, hD1_pos, n, hD2_pos, ⟨⟨⟨⟨⟨s58, s66⟩, s67⟩, r502_1⟩, s53⟩, s54⟩⟩
 
 end Parley.Proofs.Wiedijk.PythagoreanTriples.PrimitiveTriple

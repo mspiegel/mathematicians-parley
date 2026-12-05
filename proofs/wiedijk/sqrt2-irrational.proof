@@ -105,7 +105,6 @@ theorem sqrt2-irrational
 
 1.  (√2)² = 2
     def:sqrt x := 2
-    requires 2 ≥ 0: arithmetic
 
 2.  √2 ∉ ℚ
     contradiction

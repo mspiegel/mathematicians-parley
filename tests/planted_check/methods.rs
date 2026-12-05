@@ -467,9 +467,9 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "give a method that combines letters for a fact of numerals alone",
             vec![
-                edit("proofs/wiedijk/pythagorean-triples.proof", Some("    requires 2 ≠ 0: arithmetic\n".to_string()), "    requires 2 ≠ 0: inequalities\n".to_string()),
+                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("          requires 2 > 1: arithmetic\n".to_string()), "          requires 2 > 1: inequalities\n".to_string()),
             ],
-            "gives inequalities for 2 ≠ 0, which arithmetic can work out",
+            "gives inequalities for 2 > 1, which arithmetic can work out",
         ),
         // A closed claim with a square root that real arithmetic decides
         // cites it, as one of numerals alone cites arithmetic.

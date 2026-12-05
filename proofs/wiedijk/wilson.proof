@@ -451,7 +451,6 @@ theorem wilson
 
     5.12. {2, …, p − 2} ⊆ {0, …, p − 1}
           mun:range-inside
-          requires 0 ≤ 2: arithmetic
           requires p − 2 ≤ p − 1: inequalities
 
     5.13. For all a ∈ {2, …, p − 2}, f(a) ∈ {2, …, p − 2}.

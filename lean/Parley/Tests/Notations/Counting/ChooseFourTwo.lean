@@ -18,7 +18,6 @@ public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Tactic.NormNum.Core
 public import Mathlib.Tactic.NormNum.Eq
-public import Mathlib.Tactic.NormNum.Ineq
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Qify
@@ -42,12 +41,10 @@ theorem choose_four_two :
   -- 2. thm:factorial-of-two
   have s2 : (LeanBridges.Counting.factorial (2 : ℤ) : ℤ) = 2 := by exact Parley.Tests.Notations.Counting.FactorialOfTwo.factorial_of_two
   -- 3. def:range-between k := 2, a := 0, b := 4
-  have r89_1 : (0 : ℤ) ≤ 2 := by norm_num
-  have r89_2 : (2 : ℤ) ≤ 4 := by norm_num
   have s3 : (2 : ℤ) ∈ Finset.Icc (0 : ℤ) (4 : ℤ) := ((Parley.Items.Stdlib.Sums.def_range_between (k := (2 : ℤ)) (a := (0 : ℤ)) (b := (4 : ℤ)))).mpr ⟨by norm_num, by norm_num⟩
   -- 4. def:C n := 4, k := 2
-  have r94_1 : (2 : ℤ) ∈ Finset.Icc (0 : ℤ) (4 : ℤ) := by exact s3
-  have s4 : (LeanBridges.Counting.choose (4 : ℤ) (2 : ℤ) : ℚ) = (LeanBridges.Counting.factorial (4 : ℤ) : ℚ) / ((LeanBridges.Counting.factorial (4 - 2 : ℤ) : ℚ) * (LeanBridges.Counting.factorial (2 : ℤ) : ℚ)) := by exact (Parley.Items.Stdlib.Counting.def_C_2 (n := (4 : ℤ)) (by norm_num) (k := (2 : ℤ))) r94_1
+  have r92_1 : (2 : ℤ) ∈ Finset.Icc (0 : ℤ) (4 : ℤ) := by exact s3
+  have s4 : (LeanBridges.Counting.choose (4 : ℤ) (2 : ℤ) : ℚ) = (LeanBridges.Counting.factorial (4 : ℤ) : ℚ) / ((LeanBridges.Counting.factorial (4 - 2 : ℤ) : ℚ) * (LeanBridges.Counting.factorial (2 : ℤ) : ℚ)) := by exact (Parley.Items.Stdlib.Counting.def_C_2 (n := (4 : ℤ)) (by norm_num) (k := (2 : ℤ))) r92_1
   -- 5. arithmetic
   have s5 : (4 - 2 : ℤ) = 2 := by norm_num
   -- 6. substitute 4 − 2 = 2 (line 5) into line 4

@@ -95,8 +95,6 @@ suppose 4 divides n² − 3                                              (S)
 
     3.4.  4(m − k² + 1) ≠ 1
           thm:four-times-between j := m − k² + 1, r := 1, contradicting 3.3
-          requires 1 > 0: arithmetic
-          requires 1 < 4: arithmetic
 
     case
     assume n is odd                                                   (C2)
@@ -112,8 +110,6 @@ suppose 4 divides n² − 3                                              (S)
 
     3.8.  4(k² + k − m) ≠ 2
           thm:four-times-between j := k² + k − m, r := 2, contradicting 3.7
-          requires 2 > 0: arithmetic
-          requires 2 < 4: arithmetic
 
 4.  n² − 3 ≠ 4m
     restate 3, contradicting 1

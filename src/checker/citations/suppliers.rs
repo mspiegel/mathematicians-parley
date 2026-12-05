@@ -4,12 +4,12 @@ use std::cell::RefCell;
 use std::sync::Arc;
 
 use super::*;
-use crate::checker::record::{MetTrees, StatedAt, SuppliedPart};
+use crate::checker::record::{MetTrees, OrSide, StatedAt, SuppliedPart};
 use crate::citing::{Implication, SaidOnceFact};
 use crate::corpus::proof;
 use crate::formula::ByShape;
 use crate::matching::{expand, Definitions, Meeting, Reading, Unfolds};
-use crate::notations::FUNCTIONS_FROM;
+use crate::notations::{DISJUNCTION, FUNCTIONS_FROM};
 use crate::{citing, matching};
 
 /// Where a fact a citation needs stands, searched in one order for an
@@ -255,6 +255,30 @@ impl<'a> Suppliers<'a> {
                 .collect();
             if !placed.iter().any(|p| matches!(p.by, SuppliedBy::Unstated)) {
                 return Some(SuppliedBy::Parts(placed));
+            }
+        }
+        self.unwritten(fact)
+    }
+
+    /// What is asked of a cited item and shown as a partial operation's
+    /// condition is, as the search took it (`citing::supply`): numerals
+    /// alone deciding it (`Numerals`), and an "or" by either of its sides
+    /// (`Either`). None where it is neither.
+    pub(super) fn unwritten(&self, fact: &Node) -> Option<SuppliedBy> {
+        if citing::numerals_hold(fact, self.known.targets) {
+            return Some(SuppliedBy::Numerals);
+        }
+        if let (DISJUNCTION, [left, right]) =
+            (fact.notation(), fact.children.as_slice())
+        {
+            for (side, part) in [(OrSide::Left, left), (OrSide::Right, right)] {
+                let by = self.by(part);
+                if !matches!(by, SuppliedBy::Unstated) {
+                    return Some(SuppliedBy::Either {
+                        side,
+                        by: Box::new(by),
+                    });
+                }
             }
         }
         None

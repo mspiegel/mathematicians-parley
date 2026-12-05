@@ -35,7 +35,6 @@ theorem quadratic-limit
 
     1.2.  0 < min(1, ε/12)
           mun:lt-min z := 0, x := 1, y := ε/12
-          requires 0 < 1: arithmetic
           requires 0 < ε/12: from 1.1
 
     1.3.  m > 0

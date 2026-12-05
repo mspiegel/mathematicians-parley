@@ -81,15 +81,15 @@ theorem triple_parameters (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : �
       exact ⟨k, s1a, m, s3_1a, n, s3_1b, ⟨s3_4, s3_5⟩⟩
     · skip
       -- 3.7. mun:gcd-commutes a := b/k, b := a/k
-      have r657_1 : ∃ m : ℤ, (m : ℚ) = (b : ℚ) / (k : ℚ) := by
+      have r654_1 : ∃ m : ℤ, (m : ℚ) = (b : ℚ) / (k : ℚ) := by
         have whole1 : ∃ m : ℤ, (m : ℚ) = (b : ℚ) / (k : ℚ) := by obtain ⟨m, _, hm⟩ := s1c; exact ⟨m, by exact_mod_cast hm⟩
         exact ⟨(Classical.choose whole1 : ℤ), by (push_cast; simp only [Classical.choose_spec whole1])⟩
-      have r657_2 : ∃ m : ℤ, (m : ℚ) = (a : ℚ) / (k : ℚ) := by
+      have r654_2 : ∃ m : ℤ, (m : ℚ) = (a : ℚ) / (k : ℚ) := by
         have whole1 : ∃ m : ℤ, (m : ℚ) = (a : ℚ) / (k : ℚ) := by obtain ⟨m, _, hm⟩ := s1b; exact ⟨m, by exact_mod_cast hm⟩
         exact ⟨(Classical.choose whole1 : ℤ), by (push_cast; simp only [Classical.choose_spec whole1])⟩
       have s3_7 : ∃ m : ℤ, (m : ℚ) = (b : ℚ) / (k : ℚ) ∧ (∃ m₀ : ℤ, (m₀ : ℚ) = (a : ℚ) / (k : ℚ) ∧ (Int.gcd m m₀ : ℤ) = (Int.gcd m₀ m : ℤ)) := by
-        have whole1 : ∃ m : ℤ, (m : ℚ) = (b : ℚ) / (k : ℚ) := by obtain ⟨m, hm⟩ := r657_1; exact ⟨m, by exact_mod_cast hm⟩
-        have whole2 : ∃ m : ℤ, (m : ℚ) = (a : ℚ) / (k : ℚ) := by obtain ⟨m, hm⟩ := r657_2; exact ⟨m, by exact_mod_cast hm⟩
+        have whole1 : ∃ m : ℤ, (m : ℚ) = (b : ℚ) / (k : ℚ) := by obtain ⟨m, hm⟩ := r654_1; exact ⟨m, by exact_mod_cast hm⟩
+        have whole2 : ∃ m : ℤ, (m : ℚ) = (a : ℚ) / (k : ℚ) := by obtain ⟨m, hm⟩ := r654_2; exact ⟨m, by exact_mod_cast hm⟩
         refine ⟨(Classical.choose whole1 : ℤ), by (push_cast; simp only [Classical.choose_spec whole1, Classical.choose_spec whole2]), (Classical.choose whole2 : ℤ), by (push_cast; simp only [Classical.choose_spec whole1, Classical.choose_spec whole2]), ?_⟩
         (exact (Parley.Items.Stdlib.Divisibility.mun_gcd_commutes (a := (Classical.choose whole1 : ℤ)) (b := (Classical.choose whole2 : ℤ))))
       -- 3.8. calculation

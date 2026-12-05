@@ -122,6 +122,7 @@ pub fn run_slots(source: &dyn Source, slots: usize) -> Outcome {
     let ask = Ask {
         wanted: &|_| true,
         pairs: PairsAsked::Yes,
+        conditions: ConditionsAsked::Yes,
     };
     match front_on(slots, source, &ask) {
         Ok(front) => front.said(),
@@ -143,6 +144,7 @@ pub fn run_named(source: &dyn Source, name: Option<&str>) -> Outcome {
     let ask = Ask {
         wanted: &wanted,
         pairs: PairsAsked::Yes,
+        conditions: ConditionsAsked::Yes,
     };
     let front = match front(source, &ask) {
         Ok(front) => front,
@@ -165,11 +167,23 @@ pub fn run_named(source: &dyn Source, name: Option<&str>) -> Outcome {
     }
 }
 
-/// What `front` is asked for: which theorems, and whether a pair naming a
-/// letter for itself is asked whether it does work.
+/// What `front` is asked for: which theorems, whether a pair naming a
+/// letter for itself is asked whether it does work, and whether a partial
+/// operation a step writes is asked its condition.
 pub struct Ask<'a> {
     pub wanted: &'a (dyn Fn(&Theorem) -> bool + Sync),
     pub pairs: PairsAsked,
+    pub conditions: ConditionsAsked,
+}
+
+/// Whether each partial operation a step writes shows its condition
+/// (`formulas::check_conditions`). A proof is asked. A theorem's statement
+/// is not, and a restatement a tool writes for itself (`tools::restated`)
+/// is one step repeating an item's statement, so it is not either.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ConditionsAsked {
+    Yes,
+    No,
 }
 
 /// Whether each pair naming a letter for itself, in a theorem checked
@@ -299,6 +313,7 @@ fn taken(
     mut next: impl FnMut() -> Option<usize>,
 ) -> Vec<Taken> {
     let theorems = c.theorems;
+    c.conditions = ask.conditions;
     let items = Arc::new(c.library.item_readings());
     let mut out = Vec::new();
     while let Some(at) = next() {
@@ -1375,6 +1390,7 @@ pub fn checked_where(
     let ask = Ask {
         wanted: &wanted,
         pairs: PairsAsked::Yes,
+        conditions: ConditionsAsked::Yes,
     };
     front(source, &ask).map(|f| f.checked)
 }
@@ -1441,6 +1457,7 @@ fn edited_run(read: Read, kept: Option<Kept<'_>>, edited: &[String]) -> Outcome 
     let ask = Ask {
         wanted: &all,
         pairs: PairsAsked::Yes,
+        conditions: ConditionsAsked::Yes,
     };
     let Read { corpus, report, .. } = read;
     let checked = {
@@ -1864,6 +1881,8 @@ pub struct Checking<'a> {
     real_functions: &'a IndexMap<String, bool>,
     /// What each partial operation asks of its inputs (`conditions`).
     partial: &'a conditions::Conditions,
+    /// Whether those conditions are asked (`Ask::conditions`).
+    conditions: ConditionsAsked,
     methods: &'a IndexMap<String, &'a Record>,
     items: &'a IndexMap<String, Item<'a>>,
     statements: &'a IndexMap<String, infer::Reader>,
@@ -2653,6 +2672,7 @@ fn prepared_in<T>(
         real_operations: &real_operations,
         real_functions: &real_functions,
         partial: &partial,
+        conditions: ConditionsAsked::Yes,
         methods: &methods,
         items: &items,
         statements: &statements,
@@ -3307,7 +3327,9 @@ fn check_passes(
     formulas::check_membership_holds(report, thm, k, targets);
     formulas::check_inspection_holds(report, thm, k, targets);
     formulas::check_membership_claims(report, thm, k);
-    formulas::check_conditions(report, thm, k, targets, c.partial);
+    if c.conditions == ConditionsAsked::Yes {
+        formulas::check_conditions(report, thm, k, targets, c.partial);
+    }
     angles::check_angle_points(report, thm, k);
     intervals::check_interval_ends(report, thm, k);
     citations::check_hypotheses(report, thm, library, k);

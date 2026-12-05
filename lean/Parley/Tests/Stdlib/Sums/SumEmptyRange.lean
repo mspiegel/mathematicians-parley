@@ -17,7 +17,6 @@ public import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Tactic.NormNum.BigOperators
 public import Mathlib.Tactic.NormNum.Core
 public import Mathlib.Tactic.NormNum.Eq
-public import Mathlib.Tactic.NormNum.Ineq
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Positivity.Finset
@@ -34,7 +33,6 @@ namespace Parley.Tests.Stdlib.Sums.SumEmptyRange
 theorem sum_empty_range :
     (∑ k ∈ Finset.Icc (1 : ℤ) (0 : ℤ), (2 * k - 1 : ℤ)) = 0 := by
   -- 1. mun:sums-sum-empty-range a := 1, b := 0
-  have r14_1 : (0 : ℤ) < 1 := by norm_num
   exact (Parley.Items.Stdlib.Sums.mun_sum_empty_range (t := (fun k : ℤ => 2 * k - 1)) (a := (1 : ℤ)) (b := (0 : ℤ)) (by norm_num))
 
 end Parley.Tests.Stdlib.Sums.SumEmptyRange
