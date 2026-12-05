@@ -655,9 +655,9 @@ out at that step.
   set, and of its size, which listed members the property keeps, in the
   list's order (`kept`). A size a cited "for all" gives a term, deg(A) of
   "for all x ∈ V, deg(x) = |…|", is read as that size.
-- `divided_by`: for each step or calculation row whose `algebra` divides by
-  a term other than numerals, by the line its reason is on, each term it
-  divides by and why it is not 0: a line the reason rests on says so
+- `cleared`: for each step or calculation row whose `algebra` or
+  `inequalities` clears a denominator other than numerals, by the line its
+  reason is on, each term it divides by and why it is not 0: a line the reason rests on says so
   (`Stated`, with what says it, `d ≠ 0`, `0 < d` or another sign, and the
   sentence it is read from, the line itself or a fact implying it, `d ∈ ℕ`
   of `d > 0`); it is numerals; or it is a positive integer, which the one

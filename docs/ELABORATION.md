@@ -726,6 +726,11 @@ equation and the membership joined by `jca`, held as a fact so that each
 scope opened below carries it, so a step citing the let reads the membership
 as it reads the equation, written out where it writes the name out.
 
+A let that names no kind has its requires lines proved as the requires
+lines of the step it would be (`DefineLine::as_step`). For a function's let
+that step is "for all x ∈ D, g(x) = rule". The lines hold of the let alone,
+and no step below rests on them.
+
 A lemma speaks of the body and a line of the name, and the standard form
 reads the name as the body wherever two things are compared (`named_body`),
 so the matcher meets the two as it meets `k · 2` and `2 · k`: every route
@@ -1086,7 +1091,7 @@ page writes it and not of its canonical form, carried across R = P/Q
 which the page says nothing.
 
 A divisor's `≠ 0` is taken in one order wherever it is asked, the
-checker's (`citing::nonzero_tree`, `divisor_apart`): of R above, of a
+checker's (`citing::nonzero_tree`): of R above, of a
 divisor written as a product, a negation or a power in the claim or a line
 the step cites, of a denominator's atoms, of a quotient a membership is
 built for, and of what `not_zero` is asked. A product, a quotient, a
@@ -1098,19 +1103,15 @@ page's tree says what its parts are, and each part is proved of the
 kernel's term in the same place.
 
 Inside a reason the checker recorded why each part it divides by is not
-zero (`CheckedTheorem::divided_by`), and the build reads that for the part
+zero (`CheckedTheorem::cleared`), and the build reads that for the part
 whole: numerals by their value, a positive integer from the derivation
 recorded (`recorded_positive`), or a stated line from that sentence alone.
 Elsewhere, at a quotient a membership is built for (`divisor_written`) and
 at a term holding a letter the build fixed itself, a sum's index, the
-record names no divisor, and the part whole is:
-
-1. a term of numerals alone whose value is not zero, worked out as
-   `arithmetic` works one out, or a positive integer the membership rule
-   puts in ℕ (`SYNTAX.md`), which rests on no line;
-2. a line the step may rest on saying so: as `≠`, either way round, as the
-   denial of an equation, as the divisor above zero or below it
-   (`gt0ne0d`, `lt0ne0d`), or as a membership that says so (`let k ∈ ℕ`).
+record names no divisor, and the part whole is a term of numerals alone
+whose value is not zero, worked out as `arithmetic` works one out, or a
+positive integer the membership rule puts in ℕ (`SYNTAX.md`), which rests
+on no line. No line is looked for there.
 
 So (a − b)!·b! is (a − b)! and b!, each a positive integer, and a step
 citing 2·t ≠ 0 and 0 < t rests on 2 and 0 < t.
