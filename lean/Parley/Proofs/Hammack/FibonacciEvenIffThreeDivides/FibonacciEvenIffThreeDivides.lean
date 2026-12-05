@@ -200,6 +200,7 @@ theorem fibonacci_even_iff_three_divides (n : ℤ) (hH1 : 0 < n) (F : ℤ → �
       -- 5.13.8. substitute n = 3q + 1 (line 5.13.5) into P1
       have s5_13_8 : Even (F (3 * q + 1)) := Eq.subst (motive := (fun t : ℤ => Even (F t))) s5_13_5 hP1
       -- 5.13.9. mun:not-both n := F(3q + 1), from 5.13.8
+      have r275_2 : 0 ≤ 3 * q + 1 := add_nonneg (mul_nonneg (by norm_num) (le_trans (by norm_num) s5_11)) (by norm_num)
       have s5_13_9 : ¬ Odd (F (3 * q + 1)) := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := F (3 * q + 1)) s5_13_8)
       exact absurd s5_13_6.1.2 s5_13_9
     · skip
@@ -210,10 +211,11 @@ theorem fibonacci_even_iff_three_divides (n : ℤ) (hH1 : 0 < n) (F : ℤ → �
       -- 5.13.12. instantiate k := q in line 4, from 5.12
       have s5_13_12 : (Even (F (3 * q)) ∧ Odd (F (3 * q + 1))) ∧ Odd (F (3 * q + 2)) := by exact (s4 q s5_12)
       -- 5.13.13. instantiate k := 3q + 2 in line 2
-      have r291_1 : 0 ≤ 3 * q + 2 := add_nonneg (mul_nonneg (by norm_num) (le_trans (by norm_num) s5_11)) (by norm_num)
+      have r292_1 : 0 ≤ 3 * q + 2 := add_nonneg (mul_nonneg (by norm_num) (le_trans (by norm_num) s5_11)) (by norm_num)
       -- 5.13.14. substitute n = 3q + 2 (line 5.13.11) into P1
       have s5_13_14 : Even (F (3 * q + 2)) := Eq.subst (motive := (fun t : ℤ => Even (F t))) s5_13_11 hP1
       -- 5.13.15. mun:not-both n := F(3q + 2), from 5.13.14
+      have r300_2 : 0 ≤ 3 * q + 2 := add_nonneg (mul_nonneg (by norm_num) (le_trans (by norm_num) s5_11)) (by norm_num)
       have s5_13_15 : ¬ Odd (F (3 * q + 2)) := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := F (3 * q + 2)) s5_13_14)
       exact absurd s5_13_12.2 s5_13_15
   · skip

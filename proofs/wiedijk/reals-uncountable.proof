@@ -116,6 +116,7 @@ theorem digit-step-twice
 
 4.  s(s(t)) ≠ t
     contradiction
+    requires s(t) ∈ ℤ: from 1
     suppose s(s(t)) = t                                               (S)
 
     4.1.  10 divides (s(t) + 1) − t
@@ -536,6 +537,7 @@ let U(k) = (N(k) + 1)/10^k, for k ∈ ℕ₀                                 (D6
           substitute
             N((n − 1) + 1) = 10·N(n − 1) + d((n − 1) + 1)      16.2
             N(n) = 10·N(n − 1) + d(n)                          algebra
+          requires n − 1 ∈ ℕ₀: from 16.1
 
     16.4. N(n − 1) ∈ ℤ
           instantiate k := n − 1 in line 2, from 16.1
@@ -633,6 +635,7 @@ let U(k) = (N(k) + 1)/10^k, for k ∈ ℕ₀                                 (D6
                     algebra, from 16.3, 16.24.2
                     requires N(n − 1) ∈ ℝ: membership, from 16.4
                     requires d(n) ∈ ℝ: membership, from 16.21
+                    requires n − 1 ∈ ℕ₀: from 16.1
 
            16.24.4. There is q ∈ ℤ with q·10 + d(n) = ⌊10^n·c⌋.
                     exhibit, from 16.4, 16.24.3
@@ -667,6 +670,7 @@ let U(k) = (N(k) + 1)/10^k, for k ∈ ℕ₀                                 (D6
                        D(c, n) = (N(n − 1)·10 + (d(n) + 1)) mod 10      algebra, from 16.3, 16.24.9
                      requires N(n − 1) ∈ ℝ: membership, from 16.4
                      requires d(n) ∈ ℝ: membership, from 16.21
+                     requires n − 1 ∈ ℕ₀: from 16.1
 
            16.24.11. s(d(n)) = (d(n) + 1) mod 10
                      D2
@@ -678,6 +682,7 @@ let U(k) = (N(k) + 1)/10^k, for k ∈ ℕ₀                                 (D6
                                = (d(n) + 1) mod 10                    mun:mod-multiple r := d(n) + 1, m := 10, q := N(n − 1), from 16.4
                                = s(d(n))                              16.24.11
                      requires d(n) + 1 ∈ ℤ: from 16.22
+                     requires n − 1 ∈ ℕ₀: from 16.1
 
            16.24.13. D(c, n) = d(n) or D(c, n) = s(d(n))
                      mun:or-right, from 16.24.12
@@ -741,6 +746,7 @@ let e(n) = s(D(f(n), n)), for n ∈ ℕ                                  (D3)
 
     2.6.  e(n) = s(D(f(n), n))
           D3
+          requires D(f(n), n) ∈ ℤ: instantiate n := n in line 1
 
     2.7.  e(n) ∈ ℤ and 0 ≤ e(n) and e(n) ≤ 9
           and e(n) ≠ D(f(n), n) and s(e(n)) ≠ D(f(n), n)
@@ -776,6 +782,7 @@ let e(n) = s(D(f(n), n)), for n ∈ ℕ                                  (D3)
 
     7.1.  D(x, n) = e(n) or D(x, n) = s(e(n))
           instantiate n := n in line 6
+          requires e(n) ∈ ℤ: instantiate n := n in line 3
 
     7.2.  D(x, n) ≠ D(f(n), n)
           cases, from 7.1

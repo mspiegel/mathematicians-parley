@@ -5,6 +5,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.GroupWithZero.Basic
+public import Mathlib.Algebra.Order.Monoid.Unbundled.Basic
 public import Mathlib.Algebra.Order.ZeroLEOne
 public import Mathlib.Data.Finset.Defs
 public import Mathlib.Data.Int.Cast.Basic
@@ -95,6 +96,7 @@ theorem fibonacci_odd_sum (n : ℤ) (hH1 : 0 < n) (F : ℤ → ℤ) (G : ℤ →
       -- 5.9. proof
       -- what this block shows, Lean's types give
       -- 5.10. D2
+      have r109_1 : 0 < 2 * (m + 1) - 1 := by exact (s3 (m + 1) (add_pos (lt_of_lt_of_le zero_lt_one hK3) (by norm_num)))
       have s5_10 : q (m + 1) = F (2 * (m + 1) - 1) := by simp (disch := omega) only [hD2]
       -- 5.11. substitute
       have s5_11 : q (m + 1) = F (2 * m + 1) := by
@@ -109,8 +111,8 @@ theorem fibonacci_odd_sum (n : ℤ) (hH1 : 0 < n) (F : ℤ → ℤ) (G : ℤ →
         have row1 : F (2 * (m + 1)) = F (2 * m) + F (2 * m + 1) := Eq.subst (motive := (fun t : ℤ => F t = F (2 * m) + F (2 * m + 1))) c1 s5_12
         exact row1
       -- 5.14. calculation
-      have r125_1 : m ≥ 1 := by exact lt_of_lt_of_le zero_lt_one hK3
-      calc (∑ j ∈ Finset.Icc (1 : ℤ) (m + 1), (q j : ℤ)) = (∑ j ∈ Finset.Icc (1 : ℤ) m, (q j : ℤ)) + q (m + 1) := by exact (Parley.Items.Stdlib.Sums.mun_sum_extended (t := q) (a := (1 : ℤ)) (n := m) r125_1)
+      have r126_1 : m ≥ 1 := by exact lt_of_lt_of_le zero_lt_one hK3
+      calc (∑ j ∈ Finset.Icc (1 : ℤ) (m + 1), (q j : ℤ)) = (∑ j ∈ Finset.Icc (1 : ℤ) m, (q j : ℤ)) + q (m + 1) := by exact (Parley.Items.Stdlib.Sums.mun_sum_extended (t := q) (a := (1 : ℤ)) (n := m) r126_1)
         _ = F (2 * m) + q (m + 1) := congrArg (fun t : ℤ => t + q (m + 1)) hIH1
         _ = F (2 * m) + F (2 * m + 1) := congrArg (fun t : ℤ => F (2 * m) + t) s5_11
         _ = F (2 * (m + 1)) := s5_13.symm

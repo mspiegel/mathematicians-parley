@@ -109,6 +109,8 @@ theorem mean_value (a : ℝ) (b : ℝ) (hH3 : a < b) (f : ℝ → ℝ) (hH4 : Se
   have s20 : g b = m * b := by simp (disch := omega) only [hD2]
   -- 21. calculation
   have r121_1 : b - a ≠ 0 := ne_of_gt (by linarith only [s1])
+  have r121_4 : a ∈ (Set.Icc a b : Set ℝ) := by exact s2
+  have r121_5 : b ∈ (Set.Icc a b : Set ℝ) := by exact s3
   have s21 : F a = F b := by
     calc F a = f a + g a := s17
       _ = f a + m * a := congrArg (fun t : ℝ => f a + t) s18
@@ -118,7 +120,7 @@ theorem mean_value (a : ℝ) (b : ℝ) (hH3 : a < b) (f : ℝ → ℝ) (hH4 : Se
       _ = f b + g b := congrArg (fun t : ℝ => f b + t) s20.symm
       _ = F b := s19.symm
   -- 22. obtain c: thm:rolle f := F, from H3, 12, 15, 21
-  have r132_1 : Set.MapsTo F (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact s10
+  have r134_1 : Set.MapsTo F (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact s10
   obtain ⟨c, s22a, s22b⟩ := (Parley.Items.Stdlib.Calculus.thm_rolle (f := F) (a := a) (b := b) hH3 s12 s15 s21)
   -- 23. instantiate x := c in line 14, from 22
   have s23 : (deriv g) c = m := by exact (s14 c s22a)
@@ -128,12 +130,12 @@ theorem mean_value (a : ℝ) (b : ℝ) (hH3 : a < b) (f : ℝ → ℝ) (hH4 : Se
       _ = (deriv F) c := by exact (s16 c s22a).symm
       _ = 0 := s22b
   -- 25. algebra, from D1, 24
-  have r145_1 : b - a ≠ 0 := ne_of_gt (by linarith only [s1])
+  have r147_1 : b - a ≠ 0 := ne_of_gt (by linarith only [s1])
   have s25 : (deriv f) c = (f b - f a) / (b - a) := by
     simp only [hD1] at s24
-    have hz1 : b - a ≠ 0 := r145_1; linear_combination (norm := (field)) s24
+    have hz1 : b - a ≠ 0 := r147_1; linear_combination (norm := (field)) s24
   -- 26. exhibit, from 22, 25
-  have r152_1 : b - a > 0 := by exact s1
+  have r154_1 : b - a > 0 := by exact s1
   exact ⟨c, s22a, s25⟩
 
 end Parley.Proofs.Wiedijk.MeanValue.MeanValue

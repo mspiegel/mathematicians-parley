@@ -60,10 +60,10 @@ pub(super) fn cases() -> Vec<Case> {
             vec![edit(
                 "proofs/wiedijk/mean-value.proof",
                 Some(
-                    "    requires b − a ≠ 0: weakening, from 1\n    requires f(a) ∈ ℝ: from H4, 2\n    requires f(b) ∈ ℝ: from H4, 3\n\n22."
+                    "    requires b − a ≠ 0: weakening, from 1\n    requires f(a) ∈ ℝ: from H4, 2\n    requires f(b) ∈ ℝ: from H4, 3\n    requires a ∈ [a, b]: from 2\n    requires b ∈ [a, b]: from 3\n\n22."
                         .to_string(),
                 ),
-                "    requires b − a ≠ 0: weakening, from 1\n    requires f(a) ∈ ℝ: from H4, H4, 2\n    requires f(b) ∈ ℝ: from H4, 3\n\n22."
+                "    requires b − a ≠ 0: weakening, from 1\n    requires f(a) ∈ ℝ: from H4, H4, 2\n    requires f(b) ∈ ℝ: from H4, 3\n    requires a ∈ [a, b]: from 2\n    requires b ∈ [a, b]: from 3\n\n22."
                     .to_string(),
             )],
             "cites H4 more than once",
@@ -130,8 +130,8 @@ pub(super) fn cases() -> Vec<Case> {
             "a last case with no steps that does not say it is the claim",
             vec![edit(
                 "proofs/euclid/hinge.proof",
-                Some("assume B and C are on opposite sides of line AG, which is the claim (C2)".to_string()),
-                "assume B and C are on opposite sides of line AG (C2)".to_string(),
+                Some("assume B and C are on opposite sides of line AG, which is the claim (C4)".to_string()),
+                "assume B and C are on opposite sides of line AG (C4)".to_string(),
             )],
             "this case of step 23 has no steps, and its assumption does not say it is the claim; write its steps, or end the line `, which is the claim`",
         ),
@@ -338,8 +338,8 @@ pub(super) fn cases() -> Vec<Case> {
             "add a member to a part of a set from outside the rest",
             vec![edit(
                 "tests/elaborator/induction-over-a-set.proof",
-                Some("    let a ∈ X ∖ Y                                                     (K2)\n".to_string()),
-                "    let a ∈ X                                                         (K2)\n".to_string(),
+                Some("    let a ∈ X ∖ Y                                                     (K1)\n".to_string()),
+                "    let a ∈ X                                                         (K1)\n".to_string(),
             )],
             "the step part of step 1 does not open with `let Y ⊆ X`, `assume step 1 is true for Y, the induction hypothesis` and `let a ∈ X ∖ Y`, a the member the step adds, those three lines in that order and no other",
         ),

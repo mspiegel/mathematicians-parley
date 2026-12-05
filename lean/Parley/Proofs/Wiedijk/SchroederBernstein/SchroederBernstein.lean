@@ -49,8 +49,8 @@ theorem schroeder_bernstein {α β : Type*} [Nonempty α] [Nonempty β] (A : Set
     -- 3.3. mun:in-subset, from K1, 3.2
     have s3_3 : t ∈ g '' (B ∩ (B \ R)) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := A \ C) (Y := g '' (B ∩ (B \ R))) (u := t) s3_2 hK1)
     -- 3.4. obtain y: def:image f := g, u := t, Y := B ∖ R, from 3.3
-    have r187_1 : B \ R ⊆ B := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := B) (Y := R))
-    obtain ⟨y, s3_4a, s3_4b⟩ := ((Parley.Items.Stdlib.Functions.def_image (X := B) (Y := B \ R) (f := g) (u := t) (W := A) r187_1 hH4.1)).mp s3_3
+    have r201_1 : B \ R ⊆ B := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := B) (Y := R))
+    obtain ⟨y, s3_4a, s3_4b⟩ := ((Parley.Items.Stdlib.Functions.def_image (X := B) (Y := B \ R) (f := g) (u := t) (W := A) r201_1 hH4.1)).mp s3_3
     -- 3.5. def:difference, from 3.4
     have s3_5 : y ∈ B := by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := B) (Z := R) (u := y))).mp s3_4a).1
     -- 3.6. D2, from 3.1
@@ -76,15 +76,16 @@ theorem schroeder_bernstein {α β : Type*} [Nonempty α] [Nonempty β] (A : Set
     intro v hK3
     intro hS1
     -- 4.1. D2, from K2
-    have r221_1 : u ∈ A := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := C) (Y := A) (u := u) s2a hK2)
+    have r235_1 : u ∈ A := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := C) (Y := A) (u := u) s2a hK2)
     have s4_1 : h u = f u := by simp (disch := omega) only [hD2, ite_eq_left hK2]
     -- 4.2. mun:value-in-image, from D1, K2
-    have r225_1 : C ⊆ A := by exact s2a
+    have r239_1 : C ⊆ A := by exact s2a
     have s4_2 : f u ∈ R := by
       simp only [hD1] at ⊢
       push_cast at ⊢
-      (have h := (Parley.Items.Stdlib.Functions.mun_value_in_image (X := A) (Y := C) (f := f) (s := u) (W := B) r225_1 hK2 hH3.1); push_cast at h; exact h)
+      (have h := (Parley.Items.Stdlib.Functions.mun_value_in_image (X := A) (Y := C) (f := f) (s := u) (W := B) r239_1 hK2 hH3.1); push_cast at h; exact h)
     -- 4.3. calculation
+    have r243_1 : u ∈ A := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := C) (Y := A) (u := u) s2a hK2)
     have s4_3 : h v = f u := by
       calc h v = h u := hS1.symm
         _ = f u := s4_1
@@ -102,7 +103,7 @@ theorem schroeder_bernstein {α β : Type*} [Nonempty α] [Nonempty β] (A : Set
     rcases s5_1 with hC1 | hC2
     · skip
       -- 5.2.1. D2, from C1
-      have r253_1 : s ∈ A := by exact hK4
+      have r268_1 : s ∈ A := by exact hK4
       have s5_2_1 : h s = f s := by simp (disch := omega) only [hD2, ite_eq_left hC1]
       -- 5.2.2. mun:function-value x := s, from K4
       have s5_2_2 : f s ∈ B := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := A) (E := B) (f := f) (x := s) hK4 hH3.1)
@@ -134,10 +135,10 @@ theorem schroeder_bernstein {α β : Type*} [Nonempty α] [Nonempty β] (A : Set
       rcases s7_2 with hC4 | hC5
       · skip
         -- 7.3.1.1. D2, from C3
-        have r303_1 : s ∈ A := by exact hK5
+        have r318_1 : s ∈ A := by exact hK5
         have s7_3_1_1 : h s = f s := by simp (disch := omega) only [hD2, ite_eq_left hC3]
         -- 7.3.1.2. D2, from C4
-        have r307_1 : t ∈ A := by exact hK6
+        have r322_1 : t ∈ A := by exact hK6
         have s7_3_1_2 : h t = f t := by simp (disch := omega) only [hD2, ite_eq_left hC4]
         -- 7.3.1.3. calculation
         have s7_3_1_3 : f s = f t := by
@@ -183,14 +184,15 @@ theorem schroeder_bernstein {α β : Type*} [Nonempty α] [Nonempty β] (A : Set
     rcases s8_1 with hC9 | hC10
     · skip
       -- 8.2.1. obtain x: def:image u := b, Y := C, from C9, D1
-      have r375_1 : C ⊆ A := by exact s2a
-      obtain ⟨x, s8_2_1a, s8_2_1b⟩ := ((Parley.Items.Stdlib.Functions.def_image (X := A) (Y := C) (f := f) (u := b) (W := Set.univ) r375_1 (Set.mapsTo_univ _ _))).mp hC9
+      have r390_1 : C ⊆ A := by exact s2a
+      obtain ⟨x, s8_2_1a, s8_2_1b⟩ := ((Parley.Items.Stdlib.Functions.def_image (X := A) (Y := C) (f := f) (u := b) (W := Set.univ) r390_1 (Set.mapsTo_univ _ _))).mp hC9
       -- 8.2.2. mun:in-subset, from 2, 8.2.1
       have s8_2_2 : x ∈ A := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := C) (Y := A) (u := x) s2a s8_2_1a)
       -- 8.2.3. D2, from 8.2.1
-      have r382_1 : x ∈ A := by exact s8_2_2
+      have r397_1 : x ∈ A := by exact s8_2_2
       have s8_2_3 : h x = f x := by simp (disch := omega) only [hD2, ite_eq_left s8_2_1a]
       -- 8.2.4. calculation
+      have r401_1 : x ∈ A := by exact s8_2_2
       have s8_2_4 : b = h x := by
         calc b = f x := s8_2_1b
           _ = h x := s8_2_3.symm
@@ -200,8 +202,8 @@ theorem schroeder_bernstein {α β : Type*} [Nonempty α] [Nonempty β] (A : Set
       -- 8.2.6. def:difference, from C10, K7
       have s8_2_6 : b ∈ B \ R := ((Parley.Items.Stdlib.Sets.def_difference (Y := B) (Z := R) (u := b))).mpr ⟨hK7, hC10⟩
       -- 8.2.7. mun:value-in-image f := g, from 8.2.6
-      have r400_1 : B \ R ⊆ B := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := B) (Y := R))
-      have s8_2_7 : g b ∈ g '' (B ∩ (B \ R)) := by exact (Parley.Items.Stdlib.Functions.mun_value_in_image (X := B) (Y := B \ R) (f := g) (s := b) (W := A) r400_1 s8_2_6 hH4.1)
+      have r416_1 : B \ R ⊆ B := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := B) (Y := R))
+      have s8_2_7 : g b ∈ g '' (B ∩ (B \ R)) := by exact (Parley.Items.Stdlib.Functions.mun_value_in_image (X := B) (Y := B \ R) (f := g) (s := b) (W := A) r416_1 s8_2_6 hH4.1)
       -- 8.2.8. mun:equal-subset, from D1, 2
       have s8_2_8 : g '' (B ∩ (B \ R)) ⊆ A \ C := by exact (Parley.Items.Stdlib.Sets.mun_equal_subset (X := g '' (B ∩ (B \ R))) (Y := A \ C) s2b)
       -- 8.2.9. mun:in-subset, from 8.2.7, 8.2.8
@@ -222,7 +224,7 @@ theorem schroeder_bernstein {α β : Type*} [Nonempty α] [Nonempty β] (A : Set
   -- 10. def:onto, from 6, 8
   have s10 : Set.MapsTo h A B ∧ Set.SurjOn h A B := ((Parley.Items.Stdlib.Functions.def_onto (X := A) (Y := B) (f := h) s6)).mpr ⟨s6, s8⟩
   -- 11. def:bijection
-  have r430_1 : Set.MapsTo h A B ∧ Set.InjOn h A ∧ Set.SurjOn h A B := ((Parley.Items.Stdlib.Functions.def_one_to_one_onto (X := A) (Y := B) (f := h) s9.1)).mpr ⟨s9, s10⟩
-  exact (Parley.Items.Stdlib.Functions.def_bijection (X := A) (Y := B) (f := h) r430_1)
+  have r446_1 : Set.MapsTo h A B ∧ Set.InjOn h A ∧ Set.SurjOn h A B := ((Parley.Items.Stdlib.Functions.def_one_to_one_onto (X := A) (Y := B) (f := h) s9.1)).mpr ⟨s9, s10⟩
+  exact (Parley.Items.Stdlib.Functions.def_bijection (X := A) (Y := B) (f := h) r446_1)
 
 end Parley.Proofs.Wiedijk.SchroederBernstein.SchroederBernstein

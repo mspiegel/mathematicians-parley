@@ -396,6 +396,7 @@ theorem add-last-place
 
 2.  For all S, T ∈ G(m − 1, n), if S ∪ {m + n} = T ∪ {m + n} then S = T.
     proof
+    requires m − 1 ∈ ℕ₀: mun:nat-minus-one n := m
     note the last place can be taken away again, so nothing is sent twice
     let S ∈ G(m − 1, n)                                               (K1)
     let T ∈ G(m − 1, n)                                               (K2)
@@ -479,6 +480,7 @@ let F = {c ∈ G(m, n) : m + n ∈ c}                                     (D3)
 
 6.  For all c ∈ F, c ∈ {T ∪ {m + n} : T ∈ G(m − 1, n)}.
     proof
+    requires m − 1 ∈ ℕ₀: from 1
     note take the last vote away
     let c ∈ F                                                         (K1)
 
@@ -551,15 +553,19 @@ let F = {c ∈ G(m, n) : m + n ∈ c}                                     (D3)
 
     6.14. (c ∖ {m + n}) ∪ {m + n} ∈ {T ∪ {m + n} : T ∈ G(m − 1, n)}
           mun:added-element-in-image Y := G(m − 1, n), a := m + n, s := c ∖ {m + n}, from 6.13
+          requires m − 1 ∈ ℕ₀: from 1
 
     6.15. c ∈ {T ∪ {m + n} : T ∈ G(m − 1, n)}
           substitute (c ∖ {m + n}) ∪ {m + n} = c (line 6.9) into line 6.14
+          requires m − 1 ∈ ℕ₀: from 1
 
 7.  F ⊆ {T ∪ {m + n} : T ∈ G(m − 1, n)}
     def:subset, from 6
+    requires m − 1 ∈ ℕ₀: from 1
 
 8.  For all T ∈ G(m − 1, n), T ∪ {m + n} ∈ F.
     proof
+    requires m − 1 ∈ ℕ₀: from 1
     note put a vote for A last
     let T ∈ G(m − 1, n)                                               (K3)
 
@@ -647,9 +653,11 @@ let F = {c ∈ G(m, n) : m + n ∈ c}                                     (D3)
 
 9.  {T ∪ {m + n} : T ∈ G(m − 1, n)} ⊆ F
     mun:added-elements-stay-inside Y := G(m − 1, n), a := m + n, Z := F, from 8
+    requires m − 1 ∈ ℕ₀: from 1
 
 10. {c ∈ G(m, n) : m + n ∈ c} = {T ∪ {m + n} : T ∈ G(m − 1, n)}
     mun:subset-antisymmetric, from D3, 7, 9
+    requires m − 1 ∈ ℕ₀: from 1
 
 
 theorem last-vote-for-b
@@ -683,6 +691,7 @@ let F = {c ∈ G(m, n) : m + n ∉ c}                                     (D3)
 
 6.  For all c ∈ F, c ∈ G(m, n − 1).
     proof
+    requires n − 1 ∈ ℕ₀: from 1
     note the last place is not A's, so the counting stops a place sooner
     let c ∈ F                                                         (K1)
 
@@ -725,9 +734,11 @@ let F = {c ∈ G(m, n) : m + n ∉ c}                                     (D3)
 
 7.  F ⊆ G(m, n − 1)
     def:subset, from 6
+    requires n − 1 ∈ ℕ₀: from 1
 
 8.  For all c ∈ G(m, n − 1), c ∈ F.
     proof
+    requires n − 1 ∈ ℕ₀: from 1
     note a counting of one vote fewer for B, with that vote put last
     let c ∈ G(m, n − 1)                                               (K3)
 
@@ -763,9 +774,11 @@ let F = {c ∈ G(m, n) : m + n ∉ c}                                     (D3)
 
 9.  G(m, n − 1) ⊆ F
     def:subset, from 8
+    requires n − 1 ∈ ℕ₀: from 1
 
 10. {c ∈ G(m, n) : m + n ∉ c} = G(m, n − 1)
     mun:subset-antisymmetric, from D3, 7, 9
+    requires n − 1 ∈ ℕ₀: from 1
 
 
 theorem ballot-recurrence
@@ -818,22 +831,30 @@ let V = {c ∈ G(m, n) : m + n ∉ c}                                     (D4)
     calculation
       |U| = |{T ∪ {m + n} : T ∈ G(m − 1, n)}|    substitute line 5
           = |G(m − 1, n)|                        mun:card-equal X := G(m − 1, n), Y := {T ∪ {m + n} : T ∈ G(m − 1, n)}, from 7, 8
+    requires m − 1 ∈ ℕ₀: from 1
 
 11. |V| = |G(m, n − 1)|
     substitute V = G(m, n − 1) (line 6)
+    requires n − 1 ∈ ℕ₀: from 2
 
 12. |G(m − 1, n)| ∈ ℕ₀
     mun:card-nat0 X := G(m − 1, n), from 8
+    requires m − 1 ∈ ℕ₀: from 1
 
 13. |G(m, n − 1)| ∈ ℕ₀
     mun:card-nat0 X := G(m, n − 1), from 9
+    requires n − 1 ∈ ℕ₀: from 2
 
 14. |U ∪ V| = |G(m − 1, n)| + |G(m, n − 1)|
     mun:card-disjoint-union X := U, Y := V, m := |G(m − 1, n)|, n := |G(m, n − 1)|,
       from 4, 10, 11, 12, 13
+    requires m − 1 ∈ ℕ₀: from 1
+    requires n − 1 ∈ ℕ₀: from 2
 
 15. |G(m, n)| = |G(m − 1, n)| + |G(m, n − 1)|
     substitute G(m, n) = U ∪ V (line 3) into line 14
+    requires m − 1 ∈ ℕ₀: from 1
+    requires n − 1 ∈ ℕ₀: from 2
 
 16. G(m, n) is finite
     thm:good-finite

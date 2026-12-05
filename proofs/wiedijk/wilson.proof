@@ -204,6 +204,7 @@ let g(x) = f(x), for x ∈ L                                            (D3)
           calculation
             u = f(f(u))       12.2
               = g(f(u))       12.7
+          requires f(u) ∈ L: from 12.6
 
     12.9. there is x ∈ L with u = g(x)
           exhibit, from 12.6, 12.8
@@ -586,9 +587,11 @@ theorem wilson
 
           5.15.2. f(f(a)) ∈ ℤ
                   membership, from 5.15.1
+                  requires f(a) ∈ {2, …, p − 2}: instantiate a := a in line 5.13, from K9
 
           5.15.3. f(f(a))·f(a) = f(a)·f(f(a))
-                  algebra, from 5.6, 5.15.2
+                  algebra, from 5.15.2
+                  requires f(a) ∈ {2, …, p − 2}: instantiate a := a in line 5.13, from K9
 
           5.15.4. f(f(a))·f(a) ≡ a·f(a) (mod p)
                   calculation
@@ -602,13 +605,15 @@ theorem wilson
                   instantiate a := f(a) in line 5.4, from 5.13
 
           5.15.6. f(f(a)) ≡ a (mod p)
-                  thm:congruent-cancel c := f(a), from 5.6, 5.15.2, 5.15.4, 5.15.5
+                  thm:congruent-cancel c := f(a), from 5.15.2, 5.15.4, 5.15.5
+                  requires f(a) ∈ {2, …, p − 2}: instantiate a := a in line 5.13, from K9
 
           5.15.7. a ∈ {0, …, p − 1}
                   mun:in-subset, from K9, 5.12
 
           5.15.8. f(f(a)) = a
                   mun:congruent-in-range, from 5.15.1, 5.15.6, 5.15.7
+                  requires f(a) ∈ {2, …, p − 2}: instantiate a := a in line 5.13, from K9
 
     5.16. f : {2, …, p − 2} → {2, …, p − 2}
           mun:function-into, from D1, 5.13

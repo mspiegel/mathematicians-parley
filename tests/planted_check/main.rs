@@ -518,7 +518,7 @@ fn a_function_letter_named_alike_is_found_without_a_pair() {
             vec![edit(
                 "proofs/wiedijk/reindex-plain.proof",
                 None,
-                "import mundane theorem stdlib/sums/product-reindex\n\ntheorem reindex-plain\n  let Y be a set                                                      (H1)\n  assume Y is finite                                                  (H2)\n  let Z be a set                                                      (H5)\n  let g : Y → Z be one-to-one and onto                                (H3)\n  let t : Z → ℝ                                                       (H4)\n  then ∏(z ∈ Z) t(z) = ∏(y ∈ Y) t(g(y))\n\n1.  ∏(z ∈ Z) t(z) = ∏(y ∈ Y) t(g(y))\n    mun:product-reindex, from H2, H3\n".to_string(),
+                "import mundane theorem stdlib/sums/product-reindex\n\ntheorem reindex-plain\n  let Y be a set                                                      (H1)\n  assume Y is finite                                                  (H2)\n  let Z be a set                                                      (H3)\n  let g : Y → Z be one-to-one and onto                                (H4)\n  let t : Z → ℝ                                                       (H5)\n  then ∏(z ∈ Z) t(z) = ∏(y ∈ Y) t(g(y))\n\n1.  ∏(z ∈ Z) t(z) = ∏(y ∈ Y) t(g(y))\n    mun:product-reindex, from H2, H4\n".to_string(),
             )],
             "",
         ),

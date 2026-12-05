@@ -63,11 +63,13 @@ theorem fixed_part {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α) (B :
   -- 5. instantiate X := C in line 1, from 4
   have s5 : M C ⊆ A := by exact (s1 C s4)
   -- 6. proof
+  have r76_1 : C ⊆ A := by exact s4
   have s6 : ∀ X ∈ D, M C ∩ X = ∅ := by
     intro X hK3
     -- 6.1. def:part-builder, from D2, K3
     have s6_1 : X ⊆ A := by exact (((Parley.Items.Stdlib.Sets.def_part_builder (P := (fun X : Set α => M X ∩ X = ∅)) (X := A) (u := X))).mp hK3).1
     -- 6.2. def:part-builder, from D2, K3
+    have r84_1 : X ⊆ A := by exact s6_1
     have s6_2 : M X ∩ X = ∅ := by
       have hI : M X ∩ X = ∅ := by exact ((((Parley.Items.Stdlib.Sets.def_part_builder (P := (fun X : Set α => M X ∩ X = ∅)) (X := A) (u := X))).mp hK3).2)
       exact hI
@@ -79,8 +81,10 @@ theorem fixed_part {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α) (B :
     -- 6.4. instantiate X := X, Y := C in line 2, from 4, 6.1, 6.3
     have s6_4 : M C ⊆ M X := by exact (s2 X s6_1 C s4 s6_3)
     -- 6.5. mun:disjoint-within, from 6.2, 6.4
+    have r94_1 : C ⊆ A := by exact s4
     exact (Parley.Items.Stdlib.Sets.mun_disjoint_within (X := M C) (Y := M X) (Z := X) s6_4 s6_2)
   -- 7. proof
+  have r98_1 : C ⊆ A := by exact s4
   have s7 : ∀ a ∈ M C, a ∈ A \ C := by
     intro a hK4
     -- 7.1. mun:in-subset, from K4, 5
@@ -91,6 +95,7 @@ theorem fixed_part {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α) (B :
       -- 7.2.1. obtain X: def:indexed-union u := a, from D3, S1
       obtain ⟨X, s7_2_1a, s7_2_1b⟩ := ((Parley.Items.Stdlib.Sets.def_indexed_union (D := D) (u := a))).mp hS1
       -- 7.2.2. instantiate X := X in line 6, from 7.2.1
+      have r113_1 : C ⊆ A := by exact s4
       have s7_2_2 : M C ∩ X = ∅ := by exact (s6 X s7_2_1a)
       -- 7.2.3. mun:disjoint-member, from K4, 7.2.2
       have s7_2_3 : ¬ a ∈ X := by exact (Parley.Items.Stdlib.Sets.mun_disjoint_member (Y := M C) (Z := X) (u := a) s7_2_2 hK4)
@@ -98,27 +103,36 @@ theorem fixed_part {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α) (B :
     -- 7.3. def:difference, from 7.1, 7.2
     exact ((Parley.Items.Stdlib.Sets.def_difference (Y := A) (Z := C) (u := a))).mpr ⟨s7_1, s7_2⟩
   -- 8. def:subset, from 7
+  have r123_1 : C ⊆ A := by exact s4
   have s8 : M C ⊆ A \ C := ((Parley.Items.Stdlib.Sets.def_subset (X := M C) (Y := A \ C))).mpr s7
   -- 9. mun:complement-swap, from 4, 5, 8
   have s9 : C ⊆ A \ M C := by exact ((Parley.Items.Stdlib.Sets.mun_complement_swap (X := M C) (Y := C) (Z := A) s5 s4)).mp s8
   -- 10. mun:difference-subset
+  have r130_1 : C ⊆ A := by exact s4
   have s10 : A \ M C ⊆ A := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := A) (Y := M C))
   -- 11. instantiate X := C, Y := A ∖ M(C) in line 2, from 4, 9, 10
   have s11 : M (A \ M C) ⊆ M C := by exact (s2 C s4 (A \ M C) s10 s9)
   -- 12. mun:disjoint-difference
+  have r137_1 : C ⊆ A := by exact s4
   have s12 : M C ∩ (A \ M C) = ∅ := by exact (Parley.Items.Stdlib.Sets.mun_disjoint_difference (Y := M C) (Z := A))
   -- 13. mun:disjoint-within, from 11, 12
+  have r141_1 : A \ M C ⊆ A := by exact s10
+  have r141_2 : C ⊆ A := by exact s4
   have s13 : M (A \ M C) ∩ (A \ M C) = ∅ := by exact (Parley.Items.Stdlib.Sets.mun_disjoint_within (X := M (A \ M C)) (Y := M C) (Z := A \ M C) s11 s12)
   -- 14. def:part-builder u := A ∖ M(C), from D2, 10, 13
+  have r146_1 : C ⊆ A := by exact s4
   have s14 : A \ M C ∈ D := ((Parley.Items.Stdlib.Sets.def_part_builder (P := (fun X : Set α => M X ∩ X = ∅)) (X := A) (u := A \ M C))).mpr ⟨s10, s13⟩
   -- 15. mun:union-contains-member Y := A ∖ M(C), from D3, 14
+  have r150_1 : C ⊆ A := by exact s4
   have s15 : A \ M C ⊆ C := by
     simp only [hD3] at ⊢
     push_cast at ⊢
     (have h := (Parley.Items.Stdlib.Sets.mun_union_contains_member (D := D) (Y := A \ M C) s14); push_cast at h; exact h)
   -- 16. mun:complement-swap-outside, from 15
+  have r154_1 : C ⊆ A := by exact s4
   have s16 : A \ C ⊆ M C := by exact ((Parley.Items.Stdlib.Sets.mun_complement_swap_outside (X := C) (Y := M C) (Z := A))).mp s15
   -- 17. mun:subset-antisymmetric, from 8, 16
+  have r158_1 : C ⊆ A := by exact s4
   have s17 : M C = A \ C := by exact (Parley.Items.Stdlib.Sets.mun_subset_antisymmetric (X := M C) (Y := A \ C) s8 s16)
   -- 18. exhibit, from D1, 4, 17
   exact ⟨C, s4, s17⟩

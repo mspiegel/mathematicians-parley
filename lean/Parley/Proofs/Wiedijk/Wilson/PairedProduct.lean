@@ -142,6 +142,7 @@ theorem paired_product (X : Set ℤ) (hH1 : X ⊆ (Set.univ : Set ℤ)) (hH2 : X
     -- 12.7. D3, from 12.6
     have s12_7 : g (f u) = f (f u) := by simp (disch := omega) only [hD3]
     -- 12.8. calculation
+    have r203_1 : f u ∈ L := by exact s12_6
     have s12_8 : u = g (f u) := by
       calc u = f (f u) := s12_2.symm
         _ = g (f u) := s12_7.symm

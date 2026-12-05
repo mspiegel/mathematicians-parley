@@ -17,9 +17,10 @@ use crate::formula::page;
 use crate::matching::Defined;
 use crate::methods::membership::{self as members, Facts, Range, Summed};
 use crate::notations::{
-    AT_MOST, CONDITIONAL, DERIVATIVE, EQUALITY, FUNCTION_LIMIT, IMPLICATION, INTEGRAL,
-    LESS, LOGICAL_NOT, MAP, MINUS, NATURALS0, NTH_DERIVATIVE, REAL_POWER, SERIES,
-    SUBSET, SUM_OVER, TENDS_TO, THERE_IS, THERE_IS_SOME, UNARY_MINUS,
+    AT_MOST, CLOSED_INTERVAL, CONDITIONAL, DERIVATIVE, EQUALITY, FUNCTION_LIMIT,
+    IMPLICATION, INTEGERS, INTEGER_RANGE, INTEGRAL, LESS, LOGICAL_NOT, MAP, MEMBERSHIP,
+    MINUS, NATURALS0, NTH_DERIVATIVE, OPEN_INTERVAL, REAL_POWER, SERIES, SUBSET,
+    SUM_OVER, TENDS_TO, THERE_IS, THERE_IS_SOME, UNARY_MINUS,
 };
 use crate::sorts;
 use std::ptr;
@@ -872,25 +873,7 @@ impl Shower<'_> {
     /// Whether numerals alone decide a fact holds, by `arithmetic` or by
     /// `real arithmetic`.
     fn closed_holds(&self, fact: &Node) -> bool {
-        let (known, targets) = (self.reading.known, self.reading.targets);
-        let binders = known.env.g.binders();
-        if !free_names(fact, &binders)
-            .iter()
-            .all(|name| library_named(name, known))
-        {
-            return false;
-        }
-        let worked = written_out(fact, known);
-        if matches!(
-            decide_closed(&term_of_node(&worked, targets)),
-            Built(Verdict::Holds(true))
-        ) {
-            return true;
-        }
-        matches!(
-            real_worked_of(slice::from_ref(fact), known, targets),
-            RealWorked::Holds | RealWorked::NumeralsAlone
-        )
+        numerals_decide(fact, self.reading.known, self.reading.targets)
     }
 
     /// A term's `≠ 0`, part by part (`methods::membership::nonzero_how`).
@@ -1048,4 +1031,63 @@ impl Shower<'_> {
             .any(|o| known.alike(o, line))
             .then(|| ConditionBy::Opened { line: line.clone() })
     }
+}
+
+/// Whether numerals alone decide a fact holds, by `arithmetic` or by `real
+/// arithmetic`: a fact with a letter is never so decided.
+pub(in crate::checker) fn numerals_decide(
+    fact: &Node,
+    known: &Known,
+    targets: &Targets,
+) -> bool {
+    let binders = known.env.g.binders();
+    if !free_names(fact, &binders)
+        .iter()
+        .all(|name| library_named(name, known))
+    {
+        return false;
+    }
+    let worked = written_out(fact, known);
+    if matches!(
+        decide_closed(&term_of_node(&worked, targets)),
+        Built(Verdict::Holds(true))
+    ) {
+        return true;
+    }
+    matches!(
+        real_worked_of(slice::from_ref(fact), known, targets),
+        RealWorked::Holds | RealWorked::NumeralsAlone
+    )
+}
+
+/// Whether numerals alone decide a membership in an interval or a range,
+/// `1/2 ∈ [0, 1]` or `1 ∈ {1, …, 1}`, by the orders it is: a ≤ c and c ≤ b
+/// for c ∈ [a, b], with < for an open end, and c ∈ ℤ besides for a range.
+pub(in crate::checker) fn numerals_place(
+    fact: &Node,
+    known: &Known,
+    targets: &Targets,
+) -> bool {
+    let (MEMBERSHIP, [member, set]) = (fact.notation(), fact.children.as_slice())
+    else {
+        return false;
+    };
+    let [low, high] = set.children.as_slice() else {
+        return false;
+    };
+    let g = known.env.g;
+    let order =
+        |rel, a: &Node, b: &Node| page::made(g, rel, vec![a.clone(), b.clone()]);
+    let mut facts = match set.notation() {
+        CLOSED_INTERVAL | INTEGER_RANGE => {
+            vec![order(AT_MOST, low, member), order(AT_MOST, member, high)]
+        }
+        OPEN_INTERVAL => vec![order(LESS, low, member), order(LESS, member, high)],
+        _ => return false,
+    };
+    if set.notation() == INTEGER_RANGE {
+        let integers = page::made(g, INTEGERS, Vec::new());
+        facts.extend(page::made_as(g, "_ ∈ _", vec![member.clone(), integers]));
+    }
+    facts.iter().all(|f| numerals_decide(f, known, targets))
 }

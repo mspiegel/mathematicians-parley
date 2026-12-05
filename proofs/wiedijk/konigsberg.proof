@@ -136,6 +136,7 @@ let g(i) = e(i), for i ∈ S                                            (D3)
           calculation
             a = e(i)             6.3
               = g(i)             6.6
+          requires i ∈ S: from 6.5
 
     6.8.  There is i ∈ S with a = g(i).
           exhibit, from 6.5, 6.7

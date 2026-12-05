@@ -77,7 +77,7 @@ namespace Parley.Proofs.Wiedijk.Leibniz.Leibniz
 theorem leibniz :
     Filter.limUnder Filter.atTop (fun n : ℤ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((-1) ^ k.toNat / (2 * (k : ℝ) + 1) : ℝ)) = Real.pi / 4 := by
   -- 1. membership
-  have r816_1 : ∀ k : ℤ, 0 ≤ k → 0 < 2 * k + 1 := by intro k h_k; (exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 2 * k) (mul_nonneg (by norm_num) (h_k))))
+  have r818_1 : ∀ k : ℤ, 0 ≤ k → 0 < 2 * k + 1 := by intro k h_k; (exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 2 * k) (mul_nonneg (by norm_num) (h_k))))
   -- 2. thm:series-remainder
   have s2 : ∀ n : ℤ, 0 ≤ n → Real.pi / 4 - (∑ k ∈ Finset.Icc (0 : ℤ) n, ((-1) ^ k.toNat / (2 * (k : ℝ) + 1) : ℝ)) = (-1) ^ (n + 1).toNat * (∫ t in 0..1, (t ^ (2 * (n + 1)).toNat / (1 + t ^ 2) : ℝ)) := by exact Parley.Proofs.Wiedijk.Leibniz.SeriesRemainder.series_remainder
   -- 3. proof
@@ -125,9 +125,9 @@ theorem leibniz :
       -- 3.2.9. inequalities, from A2, K2
       have s3_2_9 : N ≤ 2 * (n + 1) + 1 := by linarith only [hA2, hK2]
       -- 3.2.10. mun:reciprocal-order x := N, y := 2(n + 1) + 1, from 3.2.9
-      have r883_1 : N > 0 := by linarith only [s3_1a]
-      have r883_2 : 2 * (n + 1) + 1 > 0 := by linarith only [hK2, hK2]
-      have s3_2_10 : 1 / (2 * ((n : ℚ) + 1) + 1) ≤ 1 / (N : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (N : ℚ)) (by exact_mod_cast gt_iff_lt.mp r883_1) (y := 2 * ((n : ℚ) + 1) + 1) (by exact_mod_cast gt_iff_lt.mp r883_2))).mp (by exact_mod_cast s3_2_9)
+      have r885_1 : N > 0 := by linarith only [s3_1a]
+      have r885_2 : 2 * (n + 1) + 1 > 0 := by linarith only [hK2, hK2]
+      have s3_2_10 : 1 / (2 * ((n : ℚ) + 1) + 1) ≤ 1 / (N : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (N : ℚ)) (by exact_mod_cast gt_iff_lt.mp r885_1) (y := 2 * ((n : ℚ) + 1) + 1) (by exact_mod_cast gt_iff_lt.mp r885_2))).mp (by exact_mod_cast s3_2_9)
       -- 3.2.11. transitivity, from 3.2.8, 3.2.5, 3.2.10, 3.1
       exact lt_of_le_of_lt (le_trans (Eq.trans_le s3_2_8 s3_2_5b) (show 1 / (2 * ((n : ℝ) + 1) + 1) ≤ 1 / (N : ℝ) by have h := (Rat.cast_le (K := ℝ)).mpr s3_2_10; simp only [Rat.cast_add, Rat.cast_mul, Rat.cast_div, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h)) s3_1b
     -- 3.3. exhibit, from 3.2

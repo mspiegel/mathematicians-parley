@@ -171,10 +171,13 @@ theorem cauchy_mean_value (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (a : 
   -- 50. D3, from 6
   have s50 : p b = f b := by simp (disch := omega) only [hD3]
   -- 51. substitute q(a) = g(a) (line 44) into line 42
+  have r246_1 : a ∈ (Set.Icc a b : Set ℝ) := by exact s5
   have s51 : u a = (f b - f a) * g a := Eq.subst (motive := (fun t : ℝ => u a = (f b - f a) * t)) s44 s42
   -- 52. substitute p(a) = f(a) (line 45) into line 43
+  have r250_1 : a ∈ (Set.Icc a b : Set ℝ) := by exact s5
   have s52 : v a = (g b - g a) * f a := Eq.subst (motive := (fun t : ℝ => v a = (g b - g a) * t)) s45 s43
   -- 53. substitute
+  have r254_1 : a ∈ (Set.Icc a b : Set ℝ) := by exact s5
   have s53 : h a = (f b - f a) * g a - (g b - g a) * f a := by
     have c1 : u a = (f b - f a) * g a := congrArg (fun t : ℝ => t) s51
     have row1 : h a = (f b - f a) * g a - v a := Eq.subst (motive := (fun t : ℝ => h a = t - v a)) c1 s41
@@ -182,10 +185,13 @@ theorem cauchy_mean_value (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (a : 
     have row2 : h a = (f b - f a) * g a - (g b - g a) * f a := Eq.subst (motive := (fun t : ℝ => h a = (f b - f a) * g a - t)) c2 row1
     exact row2
   -- 54. substitute q(b) = g(b) (line 49) into line 47
+  have r261_1 : b ∈ (Set.Icc a b : Set ℝ) := by exact s6
   have s54 : u b = (f b - f a) * g b := Eq.subst (motive := (fun t : ℝ => u b = (f b - f a) * t)) s49 s47
   -- 55. substitute p(b) = f(b) (line 50) into line 48
+  have r265_1 : b ∈ (Set.Icc a b : Set ℝ) := by exact s6
   have s55 : v b = (g b - g a) * f b := Eq.subst (motive := (fun t : ℝ => v b = (g b - g a) * t)) s50 s48
   -- 56. substitute
+  have r269_1 : b ∈ (Set.Icc a b : Set ℝ) := by exact s6
   have s56 : h b = (f b - f a) * g b - (g b - g a) * f b := by
     have c1 : u b = (f b - f a) * g b := congrArg (fun t : ℝ => t) s54
     have row1 : h b = (f b - f a) * g b - v b := Eq.subst (motive := (fun t : ℝ => h b = t - v b)) c1 s46
@@ -193,6 +199,8 @@ theorem cauchy_mean_value (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (a : 
     have row2 : h b = (f b - f a) * g b - (g b - g a) * f b := Eq.subst (motive := (fun t : ℝ => h b = (f b - f a) * g b - t)) c2 row1
     exact row2
   -- 57. calculation
+  have r276_5 : a ∈ (Set.Icc a b : Set ℝ) := by exact s5
+  have r276_6 : b ∈ (Set.Icc a b : Set ℝ) := by exact s6
   have s57 : h a = h b := by
     calc h a = (f b - f a) * g a - (g b - g a) * f a := s53
       _ = (f b - f a) * g b - (g b - g a) * f b := by ring1

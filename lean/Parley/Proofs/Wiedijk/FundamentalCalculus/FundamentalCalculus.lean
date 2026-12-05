@@ -125,17 +125,22 @@ theorem fundamental_calculus (a : ℝ) (b : ℝ) (hH3 : a < b) (f : ℝ → ℝ)
   have s21 : G b = (∫ t in a..b, (f t : ℝ)) := by simp (disch := omega) only [hD1]
   -- 22. calculation
   have r180_1 : Set.MapsTo H (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact s10
+  have r180_2 : b ∈ (Set.Icc a b : Set ℝ) := by exact s2
+  have r180_3 : a ∈ (Set.Icc a b : Set ℝ) := by exact s1
   have s22 : G b - F b = G a - F a := by
     calc G b - F b = H b := s19.symm
       _ = H a := by exact (Parley.Proofs.Wiedijk.FundamentalCalculus.ZeroDerivativeEnds.zero_derivative_ends (a := a) (b := b) hH3 (H := H) (Set.mapsTo_univ _ _) s14 s15 s17)
       _ = G a - F a := s18
   -- 23. calculation
+  have r189_1 : a ∈ (Set.Icc a b : Set ℝ) := by exact s1
   have s23 : G a = 0 := by
     calc G a = (∫ t in a..a, (f t : ℝ)) := s20
       _ = 0 := by exact (Parley.Items.Stdlib.Calculus.mun_integral_point (f := f) (X := (Set.Icc a b : Set ℝ)) (a := a))
   -- 24. substitute G(a) = 0 (line 23) into line 22
+  have r195_1 : b ∈ (Set.Icc a b : Set ℝ) := by exact s2
   have s24 : G b - F b = 0 - F a := Eq.subst (motive := (fun t : ℝ => G b - F b = t - F a)) s23 s22
   -- 25. calculation
+  have r199_4 : b ∈ (Set.Icc a b : Set ℝ) := by exact s2
   calc (∫ t in a..b, (f t : ℝ)) = G b := s21.symm
     _ = F b - F a := by linear_combination s24
 

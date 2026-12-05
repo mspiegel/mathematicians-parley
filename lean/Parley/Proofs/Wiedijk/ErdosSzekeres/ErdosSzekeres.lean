@@ -88,6 +88,8 @@ theorem erdos_szekeres (r : ℤ) (hH1 : 0 < r) (s : ℤ) (hH2 : 0 < s) (N : ℤ)
       -- 1.4.3.4. D3, from 1.4.3.2
       have s1_4_3_4 : b j = -a j := by simp (disch := omega) only [hD3]
       -- 1.4.3.5. calculation
+      have r553_1 : i ∈ Finset.Icc (1 : ℤ) N := by exact s1_4_3_1
+      have r553_2 : j ∈ Finset.Icc (1 : ℤ) N := by exact s1_4_3_2
       have s1_4_3_5 : -a i < -a j := by
         calc -a i = b i := s1_4_3_3.symm
           _ < b j := by exact (s1_4_2.2 i hK1 j hK2 hK3)
@@ -225,11 +227,11 @@ theorem erdos_szekeres (r : ℤ) (hH1 : 0 < r) (s : ℤ) (hH2 : 0 < s) (N : ℤ)
   -- 1.14. mun:range-finite a := 1, b := s − 1
   have s1_14 : (Set.Icc (1 : ℤ) (s - 1) : Set ℤ).Finite := by exact (Parley.Items.Stdlib.Sums.mun_range_finite (a := (1 : ℤ)) (b := s - 1))
   -- 1.15. mun:range-size n := r − 1
-  have r750_1 : 0 ≤ r - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := r) hH1)
-  have s1_15 : ((Set.Icc (1 : ℤ) (r - 1) : Set ℤ).ncard : ℤ) = r - 1 := by exact (Parley.Items.Stdlib.Counting.mun_range_size (n := r - 1) r750_1)
+  have r752_1 : 0 ≤ r - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := r) hH1)
+  have s1_15 : ((Set.Icc (1 : ℤ) (r - 1) : Set ℤ).ncard : ℤ) = r - 1 := by exact (Parley.Items.Stdlib.Counting.mun_range_size (n := r - 1) r752_1)
   -- 1.16. mun:range-size n := s − 1
-  have r754_1 : 0 ≤ s - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := s) hH2)
-  have s1_16 : ((Set.Icc (1 : ℤ) (s - 1) : Set ℤ).ncard : ℤ) = s - 1 := by exact (Parley.Items.Stdlib.Counting.mun_range_size (n := s - 1) r754_1)
+  have r756_1 : 0 ≤ s - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := s) hH2)
+  have s1_16 : ((Set.Icc (1 : ℤ) (s - 1) : Set ℤ).ncard : ℤ) = s - 1 := by exact (Parley.Items.Stdlib.Counting.mun_range_size (n := s - 1) r756_1)
   -- 1.17. calculation
   have s1_17 : N ≤ (r - 1) * (s - 1) := by
     calc N = ((Set.Icc (1 : ℤ) N : Set ℤ).ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_range_size (n := N) (le_of_lt hH3)).symm

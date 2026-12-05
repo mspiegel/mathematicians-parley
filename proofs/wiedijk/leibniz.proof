@@ -148,6 +148,7 @@ let F(x) = (1/(m + 1))·q(x), for x ∈ [0, 1]                           (D3)
                    = x^m                            algebra
                    = p(x)                           19.2
            requires m + 1 ≠ 0: inequalities, from 1
+           requires x ∈ [0, 1]: from 19.1
 
 20. 0 < 1
     arithmetic
@@ -404,6 +405,7 @@ let F(x) = arctan(x), for x ∈ [0, 1]                                  (D2)
                    = x^(2·0)/(1 + x²)        substitute line 13.2
                    = g(x)                    13.3
            requires 1 + x² > 0: from 2
+           requires x ∈ [0, 1]: from 13.1
 
 14. 0 < 1
     arithmetic

@@ -108,6 +108,7 @@ let q(k) = F(2k − 1), for k ∈ ℕ                                       (D2)
 
     5.10. q(m + 1) = F(2(m + 1) − 1)
           D2
+          requires 2(m + 1) − 1 ∈ ℕ: instantiate k := m + 1 in line 3
 
     5.11. q(m + 1) = F(2m + 1)
           substitute

@@ -1683,6 +1683,16 @@ pub struct SetPart {
     pub big: Node,
 }
 
+/// Every sentence the introducing lines in scope at `step` say: `let k ∈
+/// ℕ₀` says k ∈ ℕ₀, and `obtain` its claim's sentences.
+pub fn said_in_scope(known: &Known, step: &Step) -> Vec<Node> {
+    let here = known.in_scope(step);
+    here.introducing
+        .iter()
+        .flat_map(|line| known.said_parts(&line.stated).into_iter().flatten())
+        .collect()
+}
+
 /// The sets the introducing lines in scope at `step` put inside others:
 /// `let X ⊆ ℤ` says X ∈ 𝒫ℤ, kept as X inside ℤ.
 pub fn parts_in_scope(known: &Known, step: &Step) -> Vec<SetPart> {

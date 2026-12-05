@@ -245,27 +245,33 @@ let h(x) = u(x) − v(x), for x ∈ [a, b]                                (D7)
 
 51. u(a) = (f(b) − f(a))·g(a)
     substitute q(a) = g(a) (line 44) into line 42
+    requires a ∈ [a, b]: from 5
 
 52. v(a) = (g(b) − g(a))·f(a)
     substitute p(a) = f(a) (line 45) into line 43
+    requires a ∈ [a, b]: from 5
 
 53. h(a) = (f(b) − f(a))·g(a) − (g(b) − g(a))·f(a)
     substitute
       h(a) = u(a) − v(a)                                  41
       h(a) = (f(b) − f(a))·g(a) − v(a)                    substitute line 51
       h(a) = (f(b) − f(a))·g(a) − (g(b) − g(a))·f(a)      substitute line 52
+    requires a ∈ [a, b]: from 5
 
 54. u(b) = (f(b) − f(a))·g(b)
     substitute q(b) = g(b) (line 49) into line 47
+    requires b ∈ [a, b]: from 6
 
 55. v(b) = (g(b) − g(a))·f(b)
     substitute p(b) = f(b) (line 50) into line 48
+    requires b ∈ [a, b]: from 6
 
 56. h(b) = (f(b) − f(a))·g(b) − (g(b) − g(a))·f(b)
     substitute
       h(b) = u(b) − v(b)                                  46
       h(b) = (f(b) − f(a))·g(b) − v(b)                    substitute line 54
       h(b) = (f(b) − f(a))·g(b) − (g(b) − g(a))·f(b)      substitute line 55
+    requires b ∈ [a, b]: from 6
 
 57. h(a) = h(b)
     calculation
@@ -276,6 +282,8 @@ let h(x) = u(x) − v(x), for x ∈ [a, b]                                (D7)
     requires f(b) ∈ ℝ: from H6, 8
     requires g(a) ∈ ℝ: from H7, 7
     requires g(b) ∈ ℝ: from H7, 8
+    requires a ∈ [a, b]: from 5
+    requires b ∈ [a, b]: from 6
 
 58. c ∈ (a, b). h′(c) = 0.
     obtain c: thm:rolle f := h, from H4, 31, 34, 39, 57

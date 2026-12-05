@@ -3,12 +3,14 @@
 use std::{iter, slice};
 
 use super::*;
-use crate::checker::library::Said;
+use crate::checker::formulas::{numerals_decide, numerals_place};
+use crate::checker::library::{said_in_scope, Said};
 use crate::checker::record::{
     AppliedDomain, Applies, BinderLetter, Cited, ConclusionDomains, DomainSaid,
     MetTrees, RecursionStep, StatedSupply,
 };
 use crate::corpus::{proof, DefineLine, Hypothesis};
+use crate::matching::free_names;
 use crate::methods::membership::{self, Shown};
 use crate::notations::{
     INTEGRAL, NATURALS, NATURALS0, PRODUCT_OVER, SERIES, SUM, SUM_OVER, TENDS_TO,
@@ -2569,12 +2571,117 @@ pub fn check_define_domains(
             );
         }
         requires_domains(report, thm, step, &functions, known, library);
+        for asked in written_unsaid(thm, step, &functions, known, library) {
+            report.say(
+                &thm.path,
+                step.just.line,
+                format!(
+                    "step {} writes {} at {}, so it needs {}, and nothing it cites or requires says it",
+                    step.number,
+                    asked.label,
+                    known.print(&asked.arg),
+                    needs(&asked)
+                ),
+            );
+        }
     }
     // A let's reason is read as a requires line of the step below it
     // (`let_reasons`), and cites a define as one does.
     for under in let_reasons(thm, known) {
         requires_domains(report, thm, &under, &functions, known, library);
     }
+}
+
+/// The applications `step` writes, in its claim and its calculation's terms,
+/// of a define it does not cite, whose argument nothing it cites or requires
+/// puts in the define's domain. A define's value is said only of its domain
+/// (`SYNTAX.md`), so a line writing it elsewhere speaks of nothing. An
+/// argument holding a letter the line binds is said of every value the
+/// binder gives, and asks nothing here.
+fn written_unsaid(
+    thm: &Theorem,
+    step: &Step,
+    functions: &[Defined],
+    known: &Known,
+    library: &Library,
+) -> Vec<Applied> {
+    // A join's claim is the lines it puts together, each of which asked
+    // its own domains where it was written.
+    if step.just.head.is(Method::Join) {
+        return Vec::new();
+    }
+    let mut cited: BTreeSet<String> = step.just.refs.iter().cloned().collect();
+    cited.extend(
+        chain_links(&step.just, &thm.path)
+            .iter()
+            .filter_map(|l| l.line.cited())
+            .map(String::from),
+    );
+    let uncited: Vec<Defined> = functions
+        .iter()
+        .filter(|f| !f.label.as_ref().is_some_and(|l| cited.contains(l)))
+        .map(written_not_unfolded)
+        .collect();
+    if uncited.is_empty() {
+        return Vec::new();
+    }
+    let claim: Vec<Node> = step
+        .claim
+        .sentences()
+        .iter()
+        .filter_map(|s| known.read_as_written(s))
+        .collect();
+    let mut asked = Vec::new();
+    for part in &claim {
+        asked.extend(applied_at_free(&uncited, part, known));
+    }
+    if let Some(Ok(chain)) = proof::chain(&step.just, &thm.path) {
+        let terms = iter::once(&chain.start).chain(chain.lines.iter().map(|l| &l.term));
+        for term in terms.filter_map(|t| known.whole_as_written(t)) {
+            asked.extend(applied_at_free(&uncited, &term, known));
+        }
+    }
+    // A letter's line in scope says where it lies, once, and so does the
+    // step's own claim, as `x ∈ ℝ. −1 = f(x).` does; numerals alone say where
+    // a closed argument lies.
+    let mut said = said_in_scope(known, step);
+    said.extend(claim);
+    let placed = |a: &Applied| {
+        a.says.iter().any(|s| {
+            numerals_decide(s, known, known.targets)
+                || numerals_place(s, known, known.targets)
+        })
+    };
+    unsaid_with(step, asked, said, known, library)
+        .into_iter()
+        .filter(|a| !placed(a))
+        .collect()
+}
+
+/// A define as a line reads it where it writes the define without citing
+/// it: a recursion written, and not unfolded, is a function like any other,
+/// so F(3q + 1) asks 3q + 1 of F's domain, where unfolding it at m + 1 asks
+/// m.
+pub(in crate::checker) fn written_not_unfolded(f: &Defined) -> Defined {
+    Defined {
+        recursive: false,
+        ..f.clone()
+    }
+}
+
+/// The applications of `functions` in `formula` whose argument holds no
+/// letter a binder in the formula holds: `e(i)` in `∏(i ∈ {1, …, 1}) e(i)`
+/// is said of every i the product runs over, and is left out.
+fn applied_at_free(
+    functions: &[Defined],
+    formula: &Node,
+    known: &Known,
+) -> Vec<Applied> {
+    let free = free_names(formula, &known.env.g.binders());
+    applied(functions, formula, false, known)
+        .into_iter()
+        .filter(|a| a.arg.names().is_subset(&free))
+        .collect()
 }
 
 /// What a message calls `req`, a requires line of `step`: a let's reason,
@@ -3415,9 +3522,22 @@ pub(super) fn unsaid_by(
     known: &Known,
     library: &Library,
 ) -> Vec<Applied> {
+    unsaid_with(step, asked, Vec::new(), known, library)
+}
+
+/// `unsaid_by`, with `said` taken as said beside what `step` cites and
+/// requires.
+fn unsaid_with(
+    step: &Step,
+    asked: Vec<Applied>,
+    said: Vec<Node>,
+    known: &Known,
+    library: &Library,
+) -> Vec<Applied> {
     let links = chain_links(&step.just, &known.thm.path);
     let parts = known.parts(step, library);
     let mut facts = parts.facts.clone();
+    facts.extend(said);
     let from_links: Vec<String> = links
         .iter()
         .filter_map(|l| l.line.cited())

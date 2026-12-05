@@ -134,8 +134,8 @@ pub(super) fn cases() -> Vec<Case> {
             "a membership of a typed value citing nothing",
             vec![edit(
                 "proofs/wiedijk/reals-uncountable.proof",
-                Some("                    requires d(n) ∈ ℝ: membership, from 16.21\n\n           16.24.4.".to_string()),
-                "                    requires d(n) ∈ ℝ: membership\n\n           16.24.4.".to_string(),
+                Some("                    requires d(n) ∈ ℝ: membership, from 16.21\n                    requires n − 1 ∈ ℕ₀: from 16.1\n\n           16.24.4.".to_string()),
+                "                    requires d(n) ∈ ℝ: membership\n                    requires n − 1 ∈ ℕ₀: from 16.1\n\n           16.24.4.".to_string(),
             )],
             "d(n) ∈ ℝ is not built from what step 16.24.3 cites: nothing says d(n) ∈ ℝ, which it needs",
         ),
@@ -240,7 +240,7 @@ pub(super) fn cases() -> Vec<Case> {
             "cite a function's type for a value without the point's domain",
             vec![edit(
                 "proofs/wiedijk/cauchy-schwarz.proof",
-                Some("mun:square-zero x := a(k), from H2, K4, 5.2".to_string()),
+                Some("mun:square-zero x := a(k), from H2, K2, 5.2".to_string()),
                 "mun:square-zero x := a(k), from H2, 5.2".to_string(),
             )],
             "asks for a(k) ∈ ℝ",
@@ -681,7 +681,7 @@ pub(super) fn cases() -> Vec<Case> {
             "a requires line citing a function's type for a value without the point's domain",
             vec![edit(
                 "proofs/wiedijk/cauchy-schwarz.proof",
-                Some("requires b(k) ∈ ℝ: from H3, K4".to_string()),
+                Some("requires b(k) ∈ ℝ: from H3, K2".to_string()),
                 "requires b(k) ∈ ℝ: from H3".to_string(),
             )],
             "from H3 does not reach b(k) ∈ ℝ",

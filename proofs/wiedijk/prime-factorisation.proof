@@ -142,6 +142,7 @@ let h(i) = g(i)    if i ≤ j
 
 11. (∏(i ∈ {1, …, j}) g(i))·h(j + 1) = r·h(j + 1)
     substitute r = ∏(i ∈ {1, …, j}) g(i) (line 2)
+    requires j + 1 ∈ {1, …, j + 1}: from 9
 
 12. p·r = ∏(i ∈ {1, …, j + 1}) h(i)
     calculation
@@ -152,6 +153,7 @@ let h(i) = g(i)    if i ≤ j
           = ∏(i ∈ {1, …, j + 1}) h(i)                         mun:product-extended a := 1, n := j, t := h
     requires j ≥ 1: from 2
     requires h : {1, …, j + 1} → ℝ: from 6
+    requires j + 1 ∈ {1, …, j + 1}: from 9
 
 13. There is k ∈ ℕ with there is f : {1, …, k} → ℕ with p·r = ∏(i ∈ {1, …, k}) f(i) and for all i ∈ {1, …, k}, f(i) is prime.
     exhibit, from 4, 6, 12

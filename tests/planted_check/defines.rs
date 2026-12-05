@@ -386,6 +386,15 @@ pub(super) fn cases() -> Vec<Case> {
             "let D1 writes 1 / (x − 1), which asks x − 1 ≠ 0, and nothing it cites or requires says so",
         ),
         case(
+            "a step writing a define outside its domain, without citing it",
+            vec![edit(
+                "proofs/zz/writes-outside.proof",
+                None,
+                "theorem writes-outside\n  let n ∈ ℤ                                                           (H1)\n  then n = n\n\nlet g(k) = k + 1, for k ∈ ℕ                                          (D1)\n       reads one more than k\n\n1.  g(n) = g(n)\n    algebra\n\n2.  n = n\n    algebra\n".to_string(),
+            )],
+            "step 1 writes D1 at n, so it needs n ∈ ℕ, and nothing it cites or requires says it",
+        ),
+        case(
             "a let's requires line no condition of its rule asks for",
             vec![edit(
                 "proofs/zz/let-idle.proof",

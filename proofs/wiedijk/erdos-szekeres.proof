@@ -555,6 +555,8 @@ theorem erdos-szekeres
                               −a(i) = b(i)      1.4.3.3
                                     < b(j)      instantiate i := i, j := j in line 1.4.2, from K1, K2, K3
                                     = −a(j)     1.4.3.4
+                            requires i ∈ {1, …, N}: from 1.4.3.1
+                            requires j ∈ {1, …, N}: from 1.4.3.2
 
                   1.4.3.6.  a(i) > a(j)
                             inequalities

@@ -275,6 +275,7 @@ theorem fibonacci-even-iff-three-divides
           5.13.9. F(3q + 1) is not odd
                   mun:not-both n := F(3q + 1), from 5.13.8, contradicting 5.13.6
                   requires F(3q + 1) ∈ ℤ: from 5.13.7
+                  requires 3q + 1 ∈ ℕ₀: membership, from 5.12
 
           case
           assume n mod 3 = 2                                          (C3)
@@ -299,6 +300,7 @@ theorem fibonacci-even-iff-three-divides
           5.13.15. F(3q + 2) is not odd
                    mun:not-both n := F(3q + 2), from 5.13.14, contradicting 5.13.12
                    requires F(3q + 2) ∈ ℤ: from 5.13.13
+                   requires 3q + 2 ∈ ℕ₀: membership, from 5.12
 
     direction
     assume 3 divides n                                                (P2)

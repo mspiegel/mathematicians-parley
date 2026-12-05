@@ -75,6 +75,7 @@ let C = ⋃(X ∈ D) X                                                   (D3)
 
 6.  For all X ∈ D, M(C) ∩ X = ∅.
     proof
+    requires C ⊆ A: from 4
     let X ∈ D                                                         (K3)
 
     6.1.  X ⊆ A
@@ -82,6 +83,7 @@ let C = ⋃(X ∈ D) X                                                   (D3)
 
     6.2.  M(X) ∩ X = ∅
           def:part-builder, from D2, K3
+          requires X ⊆ A: from 6.1
 
     6.3.  X ⊆ C
           mun:union-contains-member Y := X, from D3, K3
@@ -91,9 +93,11 @@ let C = ⋃(X ∈ D) X                                                   (D3)
 
     6.5.  M(C) ∩ X = ∅
           mun:disjoint-within, from 6.2, 6.4
+          requires C ⊆ A: from 4
 
 7.  For all a ∈ M(C), a ∈ A ∖ C.
     proof
+    requires C ⊆ A: from 4
     let a ∈ M(C)                                                      (K4)
 
     7.1.  a ∈ A
@@ -108,6 +112,7 @@ let C = ⋃(X ∈ D) X                                                   (D3)
 
           7.2.2.  M(C) ∩ X = ∅
                   instantiate X := X in line 6, from 7.2.1
+                  requires C ⊆ A: from 4
 
           7.2.3.  a ∉ X
                   mun:disjoint-member, from K4, 7.2.2, contradicting 7.2.1
@@ -117,33 +122,42 @@ let C = ⋃(X ∈ D) X                                                   (D3)
 
 8.  M(C) ⊆ A ∖ C
     def:subset, from 7
+    requires C ⊆ A: from 4
 
 9.  C ⊆ A ∖ M(C)
     mun:complement-swap, from 4, 5, 8
 
 10. A ∖ M(C) ⊆ A
     mun:difference-subset
+    requires C ⊆ A: from 4
 
 11. M(A ∖ M(C)) ⊆ M(C)
     instantiate X := C, Y := A ∖ M(C) in line 2, from 4, 9, 10
 
 12. M(C) ∩ (A ∖ M(C)) = ∅
     mun:disjoint-difference
+    requires C ⊆ A: from 4
 
 13. M(A ∖ M(C)) ∩ (A ∖ M(C)) = ∅
     mun:disjoint-within, from 11, 12
+    requires A ∖ M(C) ⊆ A: from 10
+    requires C ⊆ A: from 4
 
 14. A ∖ M(C) ∈ D
     def:part-builder u := A ∖ M(C), from D2, 10, 13
+    requires C ⊆ A: from 4
 
 15. A ∖ M(C) ⊆ C
     mun:union-contains-member Y := A ∖ M(C), from D3, 14
+    requires C ⊆ A: from 4
 
 16. A ∖ C ⊆ M(C)
     mun:complement-swap-outside, from 15
+    requires C ⊆ A: from 4
 
 17. M(C) = A ∖ C
     mun:subset-antisymmetric, from 8, 16
+    requires C ⊆ A: from 4
 
 18. There exists C ⊆ A such that g[B ∖ f[C]] = A ∖ C.
     exhibit, from D1, 4, 17
@@ -230,6 +244,7 @@ theorem schroeder-bernstein
           calculation
             h(v) = h(u)      S1
                  = f(u)      4.1
+          requires u ∈ A: mun:in-subset, from K2, 2
 
     4.4.  h(v) ∈ R
           substitute h(v) = f(u) (line 4.3) into line 4.2
@@ -387,6 +402,7 @@ theorem schroeder-bernstein
                   calculation
                     b = f(x)         8.2.1
                       = h(x)         8.2.3
+                  requires x ∈ A: from 8.2.2
 
           8.2.5.  There is s ∈ A with b = h(s).
                   exhibit, from 8.2.2, 8.2.4

@@ -653,12 +653,21 @@ pub(in crate::checker) fn domains_asked(
     let Some(claim) = known.whole_as_written(&step.claim) else {
         return FxIndexSet::default(); // `check_formulas` says it does not read
     };
-    let cited: Vec<Defined> = functions
+    let is_cited =
+        |d: &Defined| d.label.as_ref().is_some_and(|l| step.just.refs.contains(l));
+    let cited: Vec<Defined> =
+        functions.iter().filter(|d| is_cited(d)).cloned().collect();
+    let written: Vec<Defined> = functions
         .iter()
-        .filter(|d| d.label.as_ref().is_some_and(|l| step.just.refs.contains(l)))
-        .cloned()
+        .map(|d| {
+            if is_cited(d) {
+                d.clone()
+            } else {
+                written_not_unfolded(d)
+            }
+        })
         .collect();
-    applied(&functions, &claim, false, known)
+    applied(&written, &claim, false, known)
         .into_iter()
         .chain(applied_in_cited(step, &cited, known, known.ctx))
         .chain(read_over_cited_theorem(thm, step, scopes, known))

@@ -935,7 +935,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "keep a point out of a disjoint set without saying it is in the other",
             vec![
-                edit("proofs/wiedijk/schroeder-bernstein.proof", Some("                  mun:disjoint-member, from K7, 7.2.2, contradicting 7.2.1\n".to_string()), "                  mun:disjoint-member, from 7.2.2, contradicting 7.2.1\n".to_string()),
+                edit("proofs/wiedijk/schroeder-bernstein.proof", Some("                  mun:disjoint-member, from K4, 7.2.2, contradicting 7.2.1\n".to_string()), "                  mun:disjoint-member, from 7.2.2, contradicting 7.2.1\n".to_string()),
             ],
             "step 7.2.3 cites mun:disjoint-member, which asks for",
         ),
@@ -1356,7 +1356,7 @@ pub(super) fn cases() -> Vec<Case> {
             "a requires line for a part naming a line that does not say it",
             vec![edit(
                 "proofs/wiedijk/schroeder-bernstein.proof",
-                Some("          requires Y ⊆ A: from K4\n".to_string()),
+                Some("          requires Y ⊆ A: from K2\n".to_string()),
                 "          requires Y ⊆ A: from A1\n".to_string(),
             )],
             "from A1 does not reach Y ⊆ A",

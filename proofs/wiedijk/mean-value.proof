@@ -128,6 +128,8 @@ let F(x) = f(x) + g(x), for x ∈ [a, b]                                (D3)
     requires b − a ≠ 0: weakening, from 1
     requires f(a) ∈ ℝ: from H4, 2
     requires f(b) ∈ ℝ: from H4, 3
+    requires a ∈ [a, b]: from 2
+    requires b ∈ [a, b]: from 3
 
 22. c ∈ (a, b). F′(c) = 0.
     obtain c: thm:rolle f := F, from H3, 12, 15, 21

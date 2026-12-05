@@ -183,14 +183,18 @@ let H(x) = G(x) − F(x), for x ∈ [a, b]                                (D2)
                   = H(a)                                       thm:zero-derivative-ends, from H3, 14, 15, 17
                   = G(a) − F(a)                                18
     requires H : [a, b] → ℝ: from 10
+    requires b ∈ [a, b]: from 2
+    requires a ∈ [a, b]: from 1
 
 23. G(a) = 0
     calculation
       G(a) = ∫(a to a) f(t) dt                                 20
            = 0                                                 mun:integral-point
+    requires a ∈ [a, b]: from 1
 
 24. G(b) − F(b) = 0 − F(a)
     substitute G(a) = 0 (line 23) into line 22
+    requires b ∈ [a, b]: from 2
 
 25. ∫(a to b) f(t) dt = F(b) − F(a)
     calculation
@@ -199,3 +203,4 @@ let H(x) = G(x) − F(x), for x ∈ [a, b]                                (D2)
     requires G(b) ∈ ℝ: from 2, 8
     requires F(b) ∈ ℝ: from H6, 2
     requires F(a) ∈ ℝ: from H6, 1
+    requires b ∈ [a, b]: from 2
