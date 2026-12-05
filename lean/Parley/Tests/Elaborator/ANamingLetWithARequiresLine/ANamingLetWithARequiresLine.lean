@@ -43,6 +43,8 @@ theorem a_naming_let_with_a_requires_line (A : ℂ) (B : ℂ) (C : ℂ) (hH4 : A
     (Real.sqrt (Real.sqrt (dist A B)) ^ 2 ≥ 0 ∧ Real.cos (EuclideanGeometry.angle A B C) ^ 2 ≥ 0) := by
   -- 1. mun:distance-nonneg P := A, Q := B
   have s1 : dist A B ≥ 0 := by exact (Parley.Items.Stdlib.Geometry.mun_distance_nonneg (P := A) (Q := B))
+  have r21_1 : dist A B ≥ 0 := by exact s1
+  have r21_2 : True ∧ Real.sqrt (dist A B) ≥ 0 := ⟨by trivial, by exact (Parley.Items.Stdlib.Numbers.def_sqrt_2 (x := dist A B) s1)⟩
   set r : ℝ := Real.sqrt (Real.sqrt (dist A B)) with hD1
   -- 2. mun:square-nonneg
   have s2 : r ^ 2 ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_square_nonneg (x := r))

@@ -495,14 +495,14 @@ impl<'a> Proof<'a> {
         Route::Built(narrows)
     }
 
-    /// The requires lines of define `d`, a let with no reason, each a
-    /// `have` above the let: read as the step the let would be, standing
-    /// where the step below it stands, as the checker reads them
-    /// (`let_reasons`). They show the conditions its rule asks, `|OB| ≠ 0`
-    /// of a quotient over |OB|.
+    /// The requires lines of define `d`, each a `have` above the let: read
+    /// as the step the let would be, standing where the step below it
+    /// stands, as the checker reads them (`let_reasons`). They show the
+    /// conditions its rule asks, `|OB| ≠ 0` of a quotient over |OB|, and
+    /// what a kind's reason rests on.
     pub(super) fn let_requires(&mut self, d: usize, depth: usize) -> Route<()> {
         let line = &self.thm.defines[d];
-        if line.reason.is_some() || line.requires.is_empty() {
+        if line.requires.is_empty() {
             return Route::Built(());
         }
         let Some(after) = self.thm.step_after(line.line) else {

@@ -84,6 +84,7 @@ theorem product_of_sequence_limits (a : ℤ → ℝ) (b : ℤ → ℝ) (L : ℝ)
     -- 7.6. mun:quotient-positive x := ε, y := 2·t, from A1, 7.4
     have s7_6 : ε / (2 * t) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := ε) (y := 2 * t) hA1 s7_4)
     -- 7.7. mun:quotient-real x := ε, y := 2·t, from 7.5
+    have r138_1 : 2 * t ≠ 0 := by exact s7_5
     set m : ℝ := min 1 (ε / (2 * t)) with hD3
     -- 7.8. mun:lt-min z := 0, x := 1, y := ε/(2·t), from 7.6
     have r143_1 : t > 0 := by exact s4

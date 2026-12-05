@@ -138,6 +138,7 @@ theorem liouville (F : ℂ → ℂ) (hH2 : F ∈ LeanBridges.Polynomials.integer
   have s19 : 2 * K > 0 := by linarith only [s16]
   -- 20. membership
   have r506_1 : 2 * K ≠ 0 := ne_of_gt (by linarith only [s19])
+  have r510_1 : 2 * K ≠ 0 := ne_of_gt (by linarith only [s19])
   set c : ℝ := min (min 1 δ) (1 / (2 * K)) with hD3
   -- 21. mun:reciprocal-positive x := 2K, from 19
   have s21 : 0 < 1 / (2 * K) := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := 2 * K) s19)
