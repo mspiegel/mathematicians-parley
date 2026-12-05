@@ -55,14 +55,14 @@ theorem convergent_abs_bounded (x : ℤ → ℝ) (L : ℝ) (hH3 : Filter.Tendsto
   have s5 : ∃ C : ℝ, ∀ i : ℤ, i ∈ Finset.Icc 1 N → abs (x i) ≤ C := by exact (s4 N s3a)
   -- 6. obtain C from line 5
   obtain ⟨C, s6⟩ := s5
-  set B : ℝ := max C (abs L + 1) with hD1
-  -- 7. mun:le-max x := C, y := |L| + 1, from D1
+  set B : ℝ := max C (abs L + 1) with hD3
+  -- 7. mun:le-max x := C, y := |L| + 1, from D3
   have s7 : C ≤ B := by
-    simp only [hD1] at ⊢
+    simp only [hD3] at ⊢
     exact (Parley.Items.Stdlib.Numbers.mun_le_max_1 (x := C) (y := abs L + 1))
-  -- 8. mun:le-max x := C, y := |L| + 1, from D1
+  -- 8. mun:le-max x := C, y := |L| + 1, from D3
   have s8 : abs L + 1 ≤ B := by
-    simp only [hD1] at ⊢
+    simp only [hD3] at ⊢
     exact (Parley.Items.Stdlib.Numbers.mun_le_max_2 (x := C) (y := abs L + 1))
   -- 9. proof
   have s9 : ∀ m : ℤ, 0 < m → abs (x m) ≤ B := by

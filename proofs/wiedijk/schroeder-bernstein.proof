@@ -49,8 +49,8 @@ let C = ⋃(X ∈ D) X                                                   (D3)
 
 2.  For all X, Y ⊆ A, if X ⊆ Y then M(Y) ⊆ M(X).
     proof
-    let X ⊆ A                                                         (K3)
-    let Y ⊆ A                                                         (K4)
+    let X ⊆ A                                                         (K1)
+    let Y ⊆ A                                                         (K2)
     assume X ⊆ Y                                                      (A1)
 
     2.1.  f[X] ⊆ f[Y]
@@ -61,8 +61,8 @@ let C = ⋃(X ∈ D) X                                                   (D3)
 
     2.3.  M(Y) ⊆ M(X)
           mun:image-monotone f := g, from D1, 2.2
-          requires X ⊆ A: from K3
-          requires Y ⊆ A: from K4
+          requires X ⊆ A: from K1
+          requires Y ⊆ A: from K2
 
 3.  For all X ∈ D, X ⊆ A.
     def:part-builder, from D2
@@ -75,16 +75,16 @@ let C = ⋃(X ∈ D) X                                                   (D3)
 
 6.  For all X ∈ D, M(C) ∩ X = ∅.
     proof
-    let X ∈ D                                                         (K6)
+    let X ∈ D                                                         (K3)
 
     6.1.  X ⊆ A
-          def:part-builder, from D2, K6
+          def:part-builder, from D2, K3
 
     6.2.  M(X) ∩ X = ∅
-          def:part-builder, from D2, K6
+          def:part-builder, from D2, K3
 
     6.3.  X ⊆ C
-          mun:union-contains-member Y := X, from D3, K6
+          mun:union-contains-member Y := X, from D3, K3
 
     6.4.  M(C) ⊆ M(X)
           instantiate X := X, Y := C in line 2, from 4, 6.1, 6.3
@@ -94,10 +94,10 @@ let C = ⋃(X ∈ D) X                                                   (D3)
 
 7.  For all a ∈ M(C), a ∈ A ∖ C.
     proof
-    let a ∈ M(C)                                                      (K7)
+    let a ∈ M(C)                                                      (K4)
 
     7.1.  a ∈ A
-          mun:in-subset, from K7, 5
+          mun:in-subset, from K4, 5
 
     7.2.  a ∉ C
           contradiction
@@ -110,7 +110,7 @@ let C = ⋃(X ∈ D) X                                                   (D3)
                   instantiate X := X in line 6, from 7.2.1
 
           7.2.3.  a ∉ X
-                  mun:disjoint-member, from K7, 7.2.2, contradicting 7.2.1
+                  mun:disjoint-member, from K4, 7.2.2, contradicting 7.2.1
 
     7.3.  a ∈ A ∖ C
           def:difference, from 7.1, 7.2

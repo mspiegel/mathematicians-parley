@@ -107,10 +107,10 @@ theorem nothing-to-show
 
     1.1.  If 0 ≤ n and x = v(0) and x ≠ v(0) then x = v(n).
           proof
-          assume 0 ≤ n and x = v(0) and x ≠ v(0)                      (C2)
+          assume 0 ≤ n and x = v(0) and x ≠ v(0)                      (C1)
 
           1.1.1.  x = v(0)
-                  restate C2
+                  restate C1
 
           1.1.2.  x ≠ v(0)
-                  restate C2, contradicting 1.1.1
+                  restate C1, contradicting 1.1.1

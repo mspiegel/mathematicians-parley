@@ -111,8 +111,8 @@ theorem fibonacci-even-iff-three-divides
           join 4.7, 4.9, 4.11
 
     step
-    let k ∈ ℕ₀                                                        (K3)
-    assume step 4 is true for k, the induction hypothesis             (IH2)
+    let k ∈ ℕ₀                                                        (K2)
+    assume step 4 is true for k, the induction hypothesis             (IH1)
 
     4.13. F(3k + 1) ∈ ℤ
           instantiate k := 3k + 1 in line 2
@@ -134,7 +134,7 @@ theorem fibonacci-even-iff-three-divides
             F(3(k + 1)) = F(3k + 1) + F(3k + 2)            algebra
 
     4.18. F(3k + 1) + F(3k + 2) is even
-          thm:odd-plus-odd A := F(3k + 1), B := F(3k + 2), from IH2
+          thm:odd-plus-odd A := F(3k + 1), B := F(3k + 2), from IH1
           requires F(3k + 1) ∈ ℤ: from 4.13
           requires F(3k + 2) ∈ ℤ: from 4.14
 
@@ -159,7 +159,7 @@ theorem fibonacci-even-iff-three-divides
           instantiate k := 3(k + 1) in line 2
 
     4.24. F(3k + 2) + F(3(k + 1)) is odd
-          thm:odd-plus-even A := F(3k + 2), B := F(3(k + 1)), from IH2, 4.19
+          thm:odd-plus-even A := F(3k + 2), B := F(3(k + 1)), from IH1, 4.19
           requires F(3k + 2) ∈ ℤ: from 4.14
           requires F(3(k + 1)) ∈ ℤ: from 4.23
 

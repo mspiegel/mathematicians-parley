@@ -326,12 +326,12 @@ let U(k) = (N(k) + 1)/10^k, for k ∈ ℕ₀                                 (D6
 
     step
     let g ∈ ℕ₀                                                        (G)
-    assume step 5 is true for g, the induction hypothesis             (IH2)
+    assume step 5 is true for g, the induction hypothesis             (IH1)
     by          proof
     let p ∈ ℕ₀                                                        (P2)
 
     5.2.  L(p) ≤ L(p + g) and U(p + g) ≤ U(p)
-          instantiate p := p in IH2
+          instantiate p := p in IH1
 
     5.3.  L(p + g) ≤ L((p + g) + 1) and U((p + g) + 1) ≤ U(p + g)
           instantiate k := p + g in line 3
@@ -398,11 +398,11 @@ let U(k) = (N(k) + 1)/10^k, for k ∈ ℕ₀                                 (D6
           cases, from 6.3
 
           case
-          assume j ≤ k                                                (C5)
+          assume j ≤ k                                                (C1)
 
           6.4.1.  k − j ∈ ℕ₀
                   mun:nat0-as-int
-                  requires 0 ≤ k − j: adding −j, from C5
+                  requires 0 ≤ k − j: adding −j, from C1
 
           6.4.2.  L(j) ≤ L(j + (k − j)) and U(j + (k − j)) ≤ U(j)
                   instantiate g := k − j, p := j in line 5, from 6.4.1
@@ -420,10 +420,10 @@ let U(k) = (N(k) + 1)/10^k, for k ∈ ℕ₀                                 (D6
                   requires L(j) ∈ ℝ: from 6.1
 
           case
-          assume not (j ≤ k)                                          (C6)
+          assume not (j ≤ k)                                          (C2)
 
           6.4.6.  k < j
-                  inequalities, from C6
+                  inequalities, from C2
 
           6.4.7.  0 ≤ j − k
                   inequalities
@@ -455,7 +455,7 @@ let U(k) = (N(k) + 1)/10^k, for k ∈ ℕ₀                                 (D6
 
 8.  For all k ∈ ℕ₀, L(k) ∈ S.
     proof
-    let k ∈ ℕ₀                                                        (K8)
+    let k ∈ ℕ₀                                                        (K4)
 
     8.1.  L(k) = N(k)/10^k
           D5
@@ -469,7 +469,7 @@ let U(k) = (N(k) + 1)/10^k, for k ∈ ℕ₀                                 (D6
 
 10. For all k ∈ ℕ₀, U(k) is an upper bound of S.
     proof
-    let k ∈ ℕ₀                                                        (K4)
+    let k ∈ ℕ₀                                                        (K5)
 
     10.1. For all y ∈ S, y ≤ U(k).
           proof
@@ -509,7 +509,7 @@ let U(k) = (N(k) + 1)/10^k, for k ∈ ℕ₀                                 (D6
 15. For all k ∈ ℕ₀, L(k) ≤ c and c ≤ U(k).
     proof
     note c lies between the two ends after any number of digits
-    let k ∈ ℕ₀                                                        (K5)
+    let k ∈ ℕ₀                                                        (K6)
 
     15.1. L(k) ≤ c
           instantiate y := L(k) in line 14, from 8
@@ -523,7 +523,7 @@ let U(k) = (N(k) + 1)/10^k, for k ∈ ℕ₀                                 (D6
 
 16. For all n ∈ ℕ, D(c, n) = d(n) or D(c, n) = s(d(n)).
     proof
-    let n ∈ ℕ                                                         (K6)
+    let n ∈ ℕ                                                         (K7)
 
     16.1. n − 1 ∈ ℕ₀
           mun:nat-minus-one
@@ -617,7 +617,7 @@ let U(k) = (N(k) + 1)/10^k, for k ∈ ℕ₀                                 (D6
            cases, from 16.23
 
            case
-           assume ⌊10^n·c⌋ ≤ N(n)                                     (C7)
+           assume ⌊10^n·c⌋ ≤ N(n)                                     (C3)
 
            16.24.1. N(n) ≤ ⌊10^n·c⌋
                     inequalities, from 16.19
@@ -625,7 +625,7 @@ let U(k) = (N(k) + 1)/10^k, for k ∈ ℕ₀                                 (D6
                     requires ⌊10^n·c⌋ ∈ ℝ: membership, from 16.14
 
            16.24.2. ⌊10^n·c⌋ = N(n)
-                    antisymmetry, from C7, 16.24.1
+                    antisymmetry, from C3, 16.24.1
                     requires ⌊10^n·c⌋ ∈ ℝ: membership, from 16.14
                     requires N(n) ∈ ℝ: membership, from 16.5
 
@@ -648,10 +648,10 @@ let U(k) = (N(k) + 1)/10^k, for k ∈ ℕ₀                                 (D6
                     mun:or-left, from 16.24.5
 
            case
-           assume not (⌊10^n·c⌋ ≤ N(n))                               (C8)
+           assume not (⌊10^n·c⌋ ≤ N(n))                               (C4)
 
            16.24.7. N(n) < ⌊10^n·c⌋
-                    inequalities, from C8, 16.5, 16.14
+                    inequalities, from C4, 16.5, 16.14
 
            16.24.8. N(n) + 1 ≤ ⌊10^n·c⌋
                     mun:integer-step m := N(n), n := ⌊10^n·c⌋, from 16.5, 16.14, 16.24.7
@@ -694,7 +694,7 @@ theorem sequence-misses-real
   let f : ℕ → ℝ                                                      (H1)
   then there is x ∈ ℝ with for all n ∈ ℕ, f(n) ≠ x
 
-let e(n) = s(D(f(n), n)), for n ∈ ℕ                                  (D7)
+let e(n) = s(D(f(n), n)), for n ∈ ℕ                                  (D3)
        reads the diagonal changed: the n-th digit of f(n), plus one, with 9 becoming 0
 
 1.  For all n ∈ ℕ, D(f(n), n) ∈ ℤ.
@@ -740,7 +740,7 @@ let e(n) = s(D(f(n), n)), for n ∈ ℕ                                  (D7)
           join 2.1, 2.2, 2.3, 2.4
 
     2.6.  e(n) = s(D(f(n), n))
-          D7
+          D3
 
     2.7.  e(n) ∈ ℤ and 0 ≤ e(n) and e(n) ≤ 9
           and e(n) ≠ D(f(n), n) and s(e(n)) ≠ D(f(n), n)
@@ -755,7 +755,7 @@ let e(n) = s(D(f(n), n)), for n ∈ ℕ                                  (D7)
 
 4.  e : ℕ → ℤ
     mun:function-into, from 3
-    requires e is a function on ℕ: from D7
+    requires e is a function on ℕ: from D3
 
 5.  For all n ∈ ℕ, 0 ≤ e(n) and e(n) ≤ 9.
     proof

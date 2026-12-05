@@ -90,13 +90,13 @@ theorem fibonacci_even_sum (n : ℤ) (hH1 : 0 < n) (F : ℤ → ℤ) (G : ℤ �
         _ = 1 := s4_7
         _ = 2 - 1 := by norm_num
         _ = F (2 * 1 + 1) - 1 := congrArg (fun t : ℤ => t - 1) s4_9.symm
-    | succ m hK3 hIH2 =>
+    | succ m hK2 hIH1 =>
       -- 4.11. proof
       -- what this block shows, Lean's types give
       -- 4.12. D2
       have s4_12 : q (m + 1) = F (2 * (m + 1)) := by simp (disch := omega) only [hD2]
       -- 4.13. instantiate k := 2m + 1 in line 3
-      have s4_13 : F (2 * m + 1 + 2) = F (2 * m + 1) + F (2 * m + 1 + 1) := by exact (s3 (2 * m + 1) (add_nonneg (mul_nonneg (by norm_num) (le_of_lt (lt_of_lt_of_le zero_lt_one hK3))) (by norm_num)))
+      have s4_13 : F (2 * m + 1 + 2) = F (2 * m + 1) + F (2 * m + 1 + 1) := by exact (s3 (2 * m + 1) (add_nonneg (mul_nonneg (by norm_num) (le_of_lt (lt_of_lt_of_le zero_lt_one hK2))) (by norm_num)))
       -- 4.14. substitute
       have s4_14 : F (2 * (m + 1) + 1) = F (2 * m + 1) + F (2 * m + 1 + 1) := by
         have c1 : 2 * m + 1 + 2 = 2 * (m + 1) + 1 := by ring1
@@ -110,9 +110,9 @@ theorem fibonacci_even_sum (n : ℤ) (hH1 : 0 < n) (F : ℤ → ℤ) (G : ℤ �
       -- 4.16. instantiate k := 2m + 1 in line 2
       -- 4.17. instantiate k := 2(m + 1) in line 2
       -- 4.18. calculation
-      have r122_1 : m ≥ 1 := by exact lt_of_lt_of_le zero_lt_one hK3
+      have r122_1 : m ≥ 1 := by exact lt_of_lt_of_le zero_lt_one hK2
       calc (∑ j ∈ Finset.Icc (1 : ℤ) (m + 1), (q j : ℤ)) = (∑ j ∈ Finset.Icc (1 : ℤ) m, (q j : ℤ)) + q (m + 1) := by exact (Parley.Items.Stdlib.Sums.mun_sum_extended (t := q) (a := (1 : ℤ)) (n := m) r122_1)
-        _ = F (2 * m + 1) - 1 + q (m + 1) := congrArg (fun t : ℤ => t + q (m + 1)) hIH2
+        _ = F (2 * m + 1) - 1 + q (m + 1) := congrArg (fun t : ℤ => t + q (m + 1)) hIH1
         _ = F (2 * m + 1) - 1 + F (2 * (m + 1)) := congrArg (fun t : ℤ => F (2 * m + 1) - 1 + t) s4_12
         _ = F (2 * (m + 1) + 1) - 1 := by linear_combination (-1) * s4_15
   -- 5. instantiate m := n in line 4, from D2

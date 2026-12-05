@@ -98,11 +98,11 @@ theorem fibonacci_even_iff_three_divides (n : ℤ) (hH1 : 0 < n) (F : ℤ → �
       have s4_11 : Odd (F (3 * 0 + 2)) := ((Parley.Items.Stdlib.Divisibility.def_odd (n := F (3 * 0 + 2)))).mpr ⟨(0 : ℤ), s4_10⟩
       -- 4.12. join 4.7, 4.9, 4.11
       exact ⟨⟨s4_7, s4_9⟩, s4_11⟩
-    | succ k hK3 hIH2 =>
+    | succ k hK2 hIH1 =>
       -- 4.13. instantiate k := 3k + 1 in line 2
       -- 4.14. instantiate k := 3k + 2 in line 2
       -- 4.15. instantiate k := 3k + 1 in line 3
-      have s4_15 : F (3 * k + 1 + 2) = F (3 * k + 1) + F (3 * k + 1 + 1) := by exact (s3 (3 * k + 1) (add_nonneg (mul_nonneg (by norm_num) (hK3)) (by norm_num)))
+      have s4_15 : F (3 * k + 1 + 2) = F (3 * k + 1) + F (3 * k + 1 + 1) := by exact (s3 (3 * k + 1) (add_nonneg (mul_nonneg (by norm_num) (hK2)) (by norm_num)))
       -- 4.16. substitute
       have s4_16 : F (3 * (k + 1)) = F (3 * k + 1) + F (3 * k + 1 + 1) := by
         have c1 : 3 * k + 1 + 2 = 3 * (k + 1) := by ring1
@@ -113,12 +113,12 @@ theorem fibonacci_even_iff_three_divides (n : ℤ) (hH1 : 0 < n) (F : ℤ → �
         have c1 : 3 * k + 1 + 1 = 3 * k + 2 := by ring1
         have row1 : F (3 * (k + 1)) = F (3 * k + 1) + F (3 * k + 2) := Eq.subst (motive := (fun t : ℤ => F (3 * (k + 1)) = F (3 * k + 1) + F t)) c1 s4_16
         exact row1
-      -- 4.18. thm:odd-plus-odd A := F(3k + 1), B := F(3k + 2), from IH2
-      have s4_18 : Even (F (3 * k + 1) + F (3 * k + 2)) := by exact (Parley.Proofs.Setmm.Parity.OddPlusOdd.odd_plus_odd (A := F (3 * k + 1)) (B := F (3 * k + 2)) hIH2.1.2 hIH2.2)
+      -- 4.18. thm:odd-plus-odd A := F(3k + 1), B := F(3k + 2), from IH1
+      have s4_18 : Even (F (3 * k + 1) + F (3 * k + 2)) := by exact (Parley.Proofs.Setmm.Parity.OddPlusOdd.odd_plus_odd (A := F (3 * k + 1)) (B := F (3 * k + 2)) hIH1.1.2 hIH1.2)
       -- 4.19. substitute F(3(k + 1)) = F(3k + 1) + F(3k + 2) (line 4.17) into line 4.18
       have s4_19 : Even (F (3 * (k + 1))) := Eq.subst (motive := (fun t : ℤ => Even t)) s4_17.symm s4_18
       -- 4.20. instantiate k := 3k + 2 in line 3
-      have s4_20 : F (3 * k + 2 + 2) = F (3 * k + 2) + F (3 * k + 2 + 1) := by exact (s3 (3 * k + 2) (add_nonneg (mul_nonneg (by norm_num) (hK3)) (by norm_num)))
+      have s4_20 : F (3 * k + 2 + 2) = F (3 * k + 2) + F (3 * k + 2 + 1) := by exact (s3 (3 * k + 2) (add_nonneg (mul_nonneg (by norm_num) (hK2)) (by norm_num)))
       -- 4.21. substitute
       have s4_21 : F (3 * (k + 1) + 1) = F (3 * k + 2) + F (3 * k + 2 + 1) := by
         have c1 : 3 * k + 2 + 2 = 3 * (k + 1) + 1 := by ring1
@@ -130,8 +130,8 @@ theorem fibonacci_even_iff_three_divides (n : ℤ) (hH1 : 0 < n) (F : ℤ → �
         have row1 : F (3 * (k + 1) + 1) = F (3 * k + 2) + F (3 * (k + 1)) := Eq.subst (motive := (fun t : ℤ => F (3 * (k + 1) + 1) = F (3 * k + 2) + F t)) c1 s4_21
         exact row1
       -- 4.23. instantiate k := 3(k + 1) in line 2
-      -- 4.24. thm:odd-plus-even A := F(3k + 2), B := F(3(k + 1)), from IH2, 4.19
-      have s4_24 : Odd (F (3 * k + 2) + F (3 * (k + 1))) := by exact (Parley.Proofs.Hammack.FibonacciEvenIffThreeDivides.OddPlusEven.odd_plus_even (A := F (3 * k + 2)) (B := F (3 * (k + 1))) hIH2.2 s4_19)
+      -- 4.24. thm:odd-plus-even A := F(3k + 2), B := F(3(k + 1)), from IH1, 4.19
+      have s4_24 : Odd (F (3 * k + 2) + F (3 * (k + 1))) := by exact (Parley.Proofs.Hammack.FibonacciEvenIffThreeDivides.OddPlusEven.odd_plus_even (A := F (3 * k + 2)) (B := F (3 * (k + 1))) hIH1.2 s4_19)
       -- 4.25. substitute F(3(k + 1) + 1) = F(3k + 2) + F(3(k + 1)) (line 4.22) into line 4.24
       have s4_25 : Odd (F (3 * (k + 1) + 1)) := Eq.subst (motive := (fun t : ℤ => Odd t)) s4_22.symm s4_24
       -- 4.26. instantiate k := 3(k + 1) + 1 in line 2
@@ -139,7 +139,7 @@ theorem fibonacci_even_iff_three_divides (n : ℤ) (hH1 : 0 < n) (F : ℤ → �
       have s4_27 : Odd (F (3 * (k + 1)) + F (3 * (k + 1) + 1)) := by exact (Parley.Proofs.Setmm.Parity.EvenPlusOdd.even_plus_odd (A := F (3 * (k + 1))) (B := F (3 * (k + 1) + 1)) s4_19 s4_25)
       -- 4.28. substitute
       have s4_28 : Odd (F (3 * (k + 1) + 2)) := by
-        have c1 : F (3 * (k + 1)) + F (3 * (k + 1) + 1) = F (3 * (k + 1) + 2) := by exact (s3 (3 * (k + 1)) (mul_nonneg (by norm_num) (add_nonneg (hK3) (by norm_num)))).symm
+        have c1 : F (3 * (k + 1)) + F (3 * (k + 1) + 1) = F (3 * (k + 1) + 2) := by exact (s3 (3 * (k + 1)) (mul_nonneg (by norm_num) (add_nonneg (hK2) (by norm_num)))).symm
         have row1 : Odd (F (3 * (k + 1) + 2)) := Eq.subst (motive := (fun t : ℤ => Odd t)) c1 s4_27
         exact row1
       -- 4.29. join 4.19, 4.25, 4.28

@@ -146,7 +146,7 @@ theorem hinge (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (E : ℂ) (F : ℂ) (hH7 :
   have s22 : 0 < Complex.im ((B - A) / (G - A)) * Complex.im ((C - A) / (G - A)) ∨ Complex.im ((B - A) / (G - A)) * Complex.im ((C - A) / (G - A)) < 0 := by exact (Parley.Items.Stdlib.Geometry.axi_plane_separation (A := A) (B := G) (P := B) (Q := C) (Ne.symm s9.1) s21 s20)
   -- 23. cases, from 22
   have s23 : Complex.im ((B - A) / (G - A)) * Complex.im ((C - A) / (G - A)) < 0 := by
-    rcases s22 with hC1 | hC2
+    rcases s22 with hC3 | hC4
     · skip
       -- 23.1. axi:distance-positive P := A, Q := B, from H7
       have s23_1 : dist A B > 0 := by exact (Parley.Items.Stdlib.Geometry.axi_distance_positive (P := A) (Q := B) hH7.1)
@@ -156,8 +156,8 @@ theorem hinge (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (E : ℂ) (F : ℂ) (hH7 :
       have s23_3 : A ∈ LeanBridges.Geometry.line A G := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_ends_1 (A := A) (B := G) (Ne.symm s9.1))
       -- 23.4. mun:segment-across-line B := G, P := B, Q := B′, M := A, from 9, 21, 23.2, 23.3
       have s23_4 : Complex.im ((B - A) / (G - A)) * Complex.im ((B' - A) / (G - A)) < 0 := by exact (Parley.Items.Stdlib.Geometry.mun_segment_across_line (A := A) (B := G) (M := A) (P := B) (Q := B') (Ne.symm s9.1) s23_3 s21 s23_2b)
-      -- 23.5. mun:same-opposite-opposite B := G, P := C, Q := B, R := B′, from C1, 23.4
-      have s23_5 : Complex.im ((C - A) / (G - A)) * Complex.im ((B' - A) / (G - A)) < 0 := by exact (Parley.Items.Stdlib.Geometry.mun_same_opposite_opposite (A := A) (B := G) (P := C) (Q := B) (R := B') (by (have h := hC1; rw [mul_comm (Complex.im ((B - A) / (G - A))) (Complex.im ((C - A) / (G - A)))] at h; exact h) : 0 < Complex.im ((C - A) / (G - A)) * Complex.im ((B - A) / (G - A))) s23_4)
+      -- 23.5. mun:same-opposite-opposite B := G, P := C, Q := B, R := B′, from C3, 23.4
+      have s23_5 : Complex.im ((C - A) / (G - A)) * Complex.im ((B' - A) / (G - A)) < 0 := by exact (Parley.Items.Stdlib.Geometry.mun_same_opposite_opposite (A := A) (B := G) (P := C) (Q := B) (R := B') (by (have h := hC3; rw [mul_comm (Complex.im ((B - A) / (G - A))) (Complex.im ((C - A) / (G - A)))] at h; exact h) : 0 < Complex.im ((C - A) / (G - A)) * Complex.im ((B - A) / (G - A))) s23_4)
       -- 23.6. obtain Y: axi:plane-separation-crossing B := G, P := C, Q := B′, from 9, 23.5
       obtain ⟨Y, s23_6a, ⟨s23_6b, s23_6c⟩⟩ := (Parley.Items.Stdlib.Geometry.axi_plane_separation_crossing (A := A) (B := G) (P := C) (Q := B') (Ne.symm s9.1) s23_5)
       -- 23.7. mun:between-collinear R := A, S := B, T := B′, from 23.2
@@ -194,7 +194,7 @@ theorem hinge (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (E : ℂ) (F : ℂ) (hH7 :
       have s23_22 : ¬ Complex.im ((G - A) / (B - A)) * Complex.im ((Y - A) / (B - A)) < 0 := by exact (Parley.Items.Stdlib.Geometry.mun_same_not_opposite (A := A) (B := B) (P := G) (Q := Y) (by (have h := s23_11; rw [mul_comm (Complex.im ((Y - A) / (B - A))) (Complex.im ((G - A) / (B - A)))] at h; exact h) : 0 < Complex.im ((G - A) / (B - A)) * Complex.im ((Y - A) / (B - A))))
       exact absurd s23_21 s23_22
     · skip
-      exact hC2
+      exact hC4
   -- 24. obtain X: axi:plane-separation-crossing B := G, P := B, Q := C, from 9, 23
   obtain ⟨X, s24a, ⟨s24b, s24c⟩⟩ := (Parley.Items.Stdlib.Geometry.axi_plane_separation_crossing (A := A) (B := G) (P := B) (Q := C) (Ne.symm s9.1) s23)
   -- 25. mun:triangle-not-on-line P := C, Q := A, R := B, from H7

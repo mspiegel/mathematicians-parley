@@ -42,13 +42,13 @@ theorem prime-two-or-odd
           cases, from 2.5
 
           case
-          assume 2 = 1                                                (C3)
+          assume 2 = 1                                                (C2)
 
           2.6.1.  2 ≠ 1
-                  arithmetic, contradicting C3
+                  arithmetic, contradicting C2
 
           case
-          assume 2 = P, which is the claim                            (C4)
+          assume 2 = P, which is the claim                            (C3)
 
     2.7.  P = 2
           restate 2.6
@@ -57,7 +57,7 @@ theorem prime-two-or-odd
           mun:or-left P := P = 2, Q := P is odd, from 2.7
 
     case
-    assume P is odd                                                   (C2)
+    assume P is odd                                                   (C4)
 
     2.9.  P = 2 or P is odd
-          mun:or-right P := P = 2, Q := P is odd, from C2
+          mun:or-right P := P = 2, Q := P is odd, from C4

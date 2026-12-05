@@ -483,10 +483,10 @@ let K = max(M, 1), a real number                                      (D2)
 
 17. For all t ∈ [α − 1, α + 1], |f′(t)| ≤ K.
     proof
-    let t ∈ [α − 1, α + 1]                                            (K2)
+    let t ∈ [α − 1, α + 1]                                            (K1)
 
     17.1. |f′(t)| ≤ M
-          instantiate x := t in line 14, from K2
+          instantiate x := t in line 14, from K1
 
     17.2. M ≤ K
           mun:le-max x := M, y := 1, from D2
@@ -531,15 +531,15 @@ let c = min(min(1, δ), 1/(2K)), a real number                         (D3)
 
 26. For all p ∈ ℤ, for all q ∈ ℕ, α = p/q or c/q^N < |α − p/q|.
     proof
-    let p ∈ ℤ                                                         (K3)
-    let q ∈ ℕ                                                         (K4)
+    let p ∈ ℤ                                                         (K2)
+    let q ∈ ℕ                                                         (K3)
 
     26.1. |α − p/q| ≤ min(1, δ) or not |α − p/q| ≤ min(1, δ)
           axi:excluded-middle
 
     26.2. q^N > 0
           mun:power-positive a := q, m := N
-          requires q > 0: inequalities, from K4
+          requires q > 0: inequalities, from K3
 
     26.3. α = p/q or c/q^N < |α − p/q|
           cases, from 26.1
@@ -634,7 +634,7 @@ let c = min(min(1, δ), 1/(2K)), a real number                         (D3)
 
           26.3.6. 1 ≤ q^N
                   mun:power-at-least-one a := q, n := N
-                  requires 1 ≤ q: inequalities, from K4
+                  requires 1 ≤ q: inequalities, from K3
 
           26.3.7. c/q^N ≤ c/1
                   mun:quotients-compared x := c, y := q^N, z := c, w := 1, from 26.3.6

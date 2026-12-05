@@ -84,10 +84,10 @@ theorem monotone_limit (x : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n → x n ≤ x
       -- 10.2.1. proof
       have s10_2_1 : ∀ s ∈ x '' ({n : ℤ | 0 < n} ∩ {n : ℤ | 0 < n}), s ≤ c - ε := by
         intro s hK2
-        by_contra hS2
+        by_contra hS1
         -- 10.2.1.1. mun:in-subset, from K2, 2
-        -- 10.2.1.2. inequalities, from S2, 10.2.1.1
-        have s10_2_1_2 : c - ε < s := by linarith only [hS2]
+        -- 10.2.1.2. inequalities, from S1, 10.2.1.1
+        have s10_2_1_2 : c - ε < s := by linarith only [hS1]
         -- 10.2.1.3. exhibit, from K2, 10.2.1.2
         have s10_2_1_3 : ∃ s ∈ x '' ({n : ℤ | 0 < n} ∩ {n : ℤ | 0 < n}), c - ε < s := ⟨s, hK2, s10_2_1_2⟩
         exact hS s10_2_1_3

@@ -58,8 +58,8 @@ theorem rationals_countable :
   -- 1. mun:function-into
   -- 2. proof
   have s2 : ∀ m : ℤ, 0 < m → (∀ n : ℤ, 0 < n → f m = f n → m = n) := by
-    intro m hK2
-    intro n hK3
+    intro m hK1
+    intro n hK2
     intro hA1
     -- 2.1. calculation
     qify

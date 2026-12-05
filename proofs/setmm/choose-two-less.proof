@@ -35,10 +35,10 @@ theorem choose-two-less
           cases, from 2.2
 
           case
-          assume N − 1 ∈ ℕ                                            (C3)
+          assume N − 1 ∈ ℕ                                            (C2)
 
           2.3.1.  (N − 1)! ∈ ℕ
-                  mun:factorial-nat n := N − 1, from C3
+                  mun:factorial-nat n := N − 1, from C2
 
           2.3.2.  0 ≤ N − 1. N − 1 ≤ N + 1.
                   inequalities, from C1
@@ -84,26 +84,26 @@ theorem choose-two-less
                   requires (N + 1) − (N − 1) ∈ ℕ₀: mun:range-difference a := 0, n := N + 1, k := N − 1, from 2.3.3
 
           case
-          assume N − 1 = 0                                            (C4)
+          assume N − 1 = 0                                            (C3)
 
           2.3.12. C(N + 1, N − 1) = (N + 1)·N/2
                   calculation
-                    C(N + 1, N − 1) = C(N + 1, 0)    substitute C4
+                    C(N + 1, N − 1) = C(N + 1, 0)    substitute C3
                                     = 1              mun:binomial-zero-index n := N + 1
-                                    = (N + 1)·N/2    algebra, from C4
+                                    = (N + 1)·N/2    algebra, from C3
 
     case
-    assume N = 0                                                      (C2)
+    assume N = 0                                                      (C4)
 
     2.4.  N + 1 = 1
-          algebra, from C2
+          algebra, from C4
 
     2.5.  N − 1 = −1
-          algebra, from C2
+          algebra, from C4
 
     2.6.  C(N + 1, N − 1) = (N + 1)·N/2
           calculation
             C(N + 1, N − 1) = C(1, N − 1)    substitute line 2.4
                             = C(1, −1)       substitute line 2.5
                             = 0              def:C n := 1
-                            = (N + 1)·N/2    algebra, from C2
+                            = (N + 1)·N/2    algebra, from C4

@@ -712,10 +712,10 @@ theorem product-congruent-termwise
     step
     let Y ⊆ X                                                         (K)
     assume step 3 is true for Y, the induction hypothesis             (IH)
-    let a ∈ X ∖ Y                                                     (K2)
+    let a ∈ X ∖ Y                                                     (K1)
 
     3.6.  a ∈ X and a ∉ Y
-          def:difference u := a, Y := X, Z := Y, from K2
+          def:difference u := a, Y := X, Z := Y, from K1
 
     3.7.  Y is finite
           mun:finite-part, from H2, K

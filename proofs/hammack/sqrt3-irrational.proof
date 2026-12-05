@@ -57,10 +57,10 @@ theorem three-prime
                   cases, from 2.4.3
 
                   case
-                  assume 2 < d                                        (C3)
+                  assume 2 < d                                        (C2)
 
                   2.4.4.1.  2 + 1 ≤ d
-                            mun:integer-step m := 2, n := d, from C3
+                            mun:integer-step m := 2, n := d, from C2
 
                   2.4.4.2.  3 ≤ d
                             inequalities, from 2.4.4.1
@@ -72,10 +72,10 @@ theorem three-prime
                             mun:or-right, from 2.4.4.3
 
                   case
-                  assume 2 = d                                        (C4)
+                  assume 2 = d                                        (C3)
 
                   2.4.4.5.  2 divides 3
-                            substitute d = 2 (C4) into H
+                            substitute d = 2 (C3) into H
 
                   2.4.4.6.  k ∈ ℤ. 3 = 2k.
                             obtain k: def:divides d := 2, n := 3, from 2.4.4.5
@@ -93,10 +93,10 @@ theorem three-prime
                             mun:not-both n := 3, from 2.4.4.7, contradicting 2.4.4.9
 
           case
-          assume 1 = d                                                (C2)
+          assume 1 = d                                                (C4)
 
           2.4.5.  d = 1 or d = 3
-                  mun:or-left, from C2
+                  mun:or-left, from C4
 
 3.  3 is prime
     def:prime p := 3, from 1, 2

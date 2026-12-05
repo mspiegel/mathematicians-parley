@@ -256,6 +256,196 @@ pub fn check_requires_forms(report: &mut Report, path: &str, step: &Step) {
     }
 }
 
+/// What declares a label, which says where it holds.
+enum Declaring<'t> {
+    /// A hypothesis, or a define of the file or one it imports: it holds
+    /// throughout the theorem.
+    Throughout,
+    /// A define in the proof, by its place among the theorem's.
+    Define(usize),
+    /// A block's opening line, with the step whose block it opens.
+    Opener { owner: &'t Step, opener: &'t Opener },
+}
+
+/// A label, where it is declared and what declares it; `own` where the
+/// theorem declares it, and not its file or an import.
+struct LabelAt<'t> {
+    label: &'t str,
+    line: usize,
+    declaring: Declaring<'t>,
+    own: bool,
+}
+
+/// A label's letters and its number, `K` and 12 of `K12`; None for a label
+/// with no number, `S` or `IH`.
+fn label_number(label: &str) -> Option<(&str, u32)> {
+    let at = label.find(|c: char| c.is_ascii_digit())?;
+    let n = label[at..].parse().ok()?;
+    Some((&label[..at], n))
+}
+
+/// The labels a theorem sees declared, in the order written: its file's
+/// defines above it and its imports' labels, its hypotheses, its defines
+/// and its blocks' opening lines.
+fn labels_declared<'t>(thm: &'t Theorem, scopes: &'t [FileScope]) -> Vec<LabelAt<'t>> {
+    let mut out = Vec::new();
+    for v in visible(scopes, thm.scope, thm.line) {
+        if v.scope == thm.scope {
+            out.push(LabelAt {
+                label: &v.define.label,
+                line: v.define.line,
+                declaring: Declaring::Throughout,
+                own: false,
+            });
+        }
+    }
+    for p in scopes[thm.scope]
+        .phrases
+        .iter()
+        .filter(|p| p.line < thm.line)
+    {
+        out.push(LabelAt {
+            label: &p.label,
+            line: p.line,
+            declaring: Declaring::Throughout,
+            own: false,
+        });
+    }
+    for i in &scopes[thm.scope].imports {
+        if let Some(label) = &i.label {
+            out.push(LabelAt {
+                label,
+                line: i.line,
+                declaring: Declaring::Throughout,
+                own: false,
+            });
+        }
+    }
+    for h in &thm.hypotheses {
+        if let Some(label) = &h.label {
+            out.push(LabelAt {
+                label,
+                line: h.line,
+                declaring: Declaring::Throughout,
+                own: true,
+            });
+        }
+    }
+    for (i, d) in thm.defines.iter().enumerate() {
+        out.push(LabelAt {
+            label: &d.label,
+            line: d.line,
+            declaring: Declaring::Define(i),
+            own: true,
+        });
+    }
+    for owner in &thm.steps {
+        for opener in &owner.openers {
+            out.push(LabelAt {
+                label: &opener.label,
+                line: opener.line,
+                declaring: Declaring::Opener { owner, opener },
+                own: true,
+            });
+        }
+    }
+    out.sort_by_key(|l| l.line);
+    out
+}
+
+/// The first step a label's declaration stands over: the step below a
+/// define, or the first of the block or part an opening line opens; None
+/// for one declared throughout, and for a part that has no steps.
+fn first_under<'t>(thm: &'t Theorem, at: &LabelAt) -> Option<&'t Step> {
+    match &at.declaring {
+        Declaring::Throughout => None,
+        Declaring::Define(_) => thm.step_after(at.line),
+        Declaring::Opener { owner, opener } => {
+            let k = owner.number.depth();
+            thm.steps.iter().find(|s| {
+                s.line > opener.line
+                    && s.number.depth() == k + 1
+                    && s.number.prefix(k) == owner.number
+                    && (opener.part.is_none() || s.part == opener.part)
+            })
+        }
+    }
+}
+
+/// Whether the label `earlier` declares holds at `step`, as `labels_in_scope`
+/// reads it; where there is no step to ask at, it is taken to hold.
+fn holds_at(
+    thm: &Theorem,
+    shape: &CheckedTheorem,
+    earlier: &LabelAt,
+    step: Option<&Step>,
+) -> bool {
+    let Some(step) = step else {
+        return true;
+    };
+    match &earlier.declaring {
+        Declaring::Throughout => true,
+        Declaring::Define(i) => shape.define_in_scope(thm, *i, step),
+        Declaring::Opener { owner, opener } => {
+            let k = owner.number.depth();
+            step.number.depth() > k
+                && step.number.prefix(k) == owner.number
+                && (opener.part.is_none()
+                    || on_the_way(thm, step, &step.number.prefix(k + 1))
+                        .is_some_and(|c| c.part == opener.part))
+        }
+    }
+}
+
+/// The labels of one letter count 1, 2, 3 in the order the text writes
+/// them, as step numbers do: a reader meeting K3 after K1 looks for the K2
+/// that is not there. A label is written again only where the one before
+/// it has closed, as two sibling blocks may each fix their letter as K1.
+pub fn check_label_order(
+    report: &mut Report,
+    thm: &Theorem,
+    shape: &CheckedTheorem,
+    scopes: &[FileScope],
+) {
+    let declared = labels_declared(thm, scopes);
+    for (i, x) in declared.iter().enumerate() {
+        let Some((letters, n)) = label_number(x.label).filter(|_| x.own) else {
+            continue;
+        };
+        let earlier: Vec<(&LabelAt, u32)> = declared[..i]
+            .iter()
+            .filter_map(|e| {
+                let (l, m) = label_number(e.label)?;
+                (l == letters).then_some((e, m))
+            })
+            .collect();
+        let highest = earlier.iter().map(|(_, m)| *m).max().unwrap_or(0);
+        if n == highest + 1 {
+            continue;
+        }
+        let at = first_under(thm, x);
+        let same: Vec<&LabelAt> = earlier
+            .iter()
+            .filter(|(_, m)| *m == n)
+            .map(|(e, _)| *e)
+            .collect();
+        let holding = same.iter().find(|e| holds_at(thm, shape, e, at));
+        let said = match holding {
+            Some(e) => format!(
+                "label {} is declared again where the {} of line {} holds",
+                x.label, x.label, e.line
+            ),
+            None if !same.is_empty() => continue,
+            None => format!(
+                "label {} is not the next of its letter, which is {letters}{}: the labels of one letter are numbered 1, 2, 3, … in the order written",
+                x.label,
+                highest + 1
+            ),
+        };
+        report.say(&thm.path, x.line, said);
+    }
+}
+
 /// Every number once, under a step that exists, and each run of siblings
 /// counting 1, 2, 3 in the order the text writes them: a gap is a defect,
 /// since a reader meeting 3 after 1 looks for the 2 that is not there.

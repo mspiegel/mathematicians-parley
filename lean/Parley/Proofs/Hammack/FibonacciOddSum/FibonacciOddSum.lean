@@ -91,7 +91,7 @@ theorem fibonacci_odd_sum (n : ℤ) (hH1 : 0 < n) (F : ℤ → ℤ) (G : ℤ →
         _ = 1 := s5_5
         _ = F (1 + 1) := s5_7.symm
         _ = F (2 * 1) := by norm_num
-    | succ m hK4 hIH2 =>
+    | succ m hK3 hIH1 =>
       -- 5.9. proof
       -- what this block shows, Lean's types give
       -- 5.10. D2
@@ -102,16 +102,16 @@ theorem fibonacci_odd_sum (n : ℤ) (hH1 : 0 < n) (F : ℤ → ℤ) (G : ℤ →
         have row1 : q (m + 1) = F (2 * m + 1) := Eq.subst (motive := (fun t : ℤ => q (m + 1) = F t)) c1 s5_10
         exact row1
       -- 5.12. instantiate k := 2m in line 4
-      have s5_12 : F (2 * m + 2) = F (2 * m) + F (2 * m + 1) := by exact (s4 (2 * m) (mul_nonneg (by norm_num) (le_of_lt (lt_of_lt_of_le zero_lt_one hK4))))
+      have s5_12 : F (2 * m + 2) = F (2 * m) + F (2 * m + 1) := by exact (s4 (2 * m) (mul_nonneg (by norm_num) (le_of_lt (lt_of_lt_of_le zero_lt_one hK3))))
       -- 5.13. substitute
       have s5_13 : F (2 * (m + 1)) = F (2 * m) + F (2 * m + 1) := by
         have c1 : 2 * m + 2 = 2 * (m + 1) := by ring1
         have row1 : F (2 * (m + 1)) = F (2 * m) + F (2 * m + 1) := Eq.subst (motive := (fun t : ℤ => F t = F (2 * m) + F (2 * m + 1))) c1 s5_12
         exact row1
       -- 5.14. calculation
-      have r125_1 : m ≥ 1 := by exact lt_of_lt_of_le zero_lt_one hK4
+      have r125_1 : m ≥ 1 := by exact lt_of_lt_of_le zero_lt_one hK3
       calc (∑ j ∈ Finset.Icc (1 : ℤ) (m + 1), (q j : ℤ)) = (∑ j ∈ Finset.Icc (1 : ℤ) m, (q j : ℤ)) + q (m + 1) := by exact (Parley.Items.Stdlib.Sums.mun_sum_extended (t := q) (a := (1 : ℤ)) (n := m) r125_1)
-        _ = F (2 * m) + q (m + 1) := congrArg (fun t : ℤ => t + q (m + 1)) hIH2
+        _ = F (2 * m) + q (m + 1) := congrArg (fun t : ℤ => t + q (m + 1)) hIH1
         _ = F (2 * m) + F (2 * m + 1) := congrArg (fun t : ℤ => F (2 * m) + t) s5_11
         _ = F (2 * (m + 1)) := s5_13.symm
   -- 6. instantiate m := n in line 5, from D2

@@ -265,7 +265,7 @@ Y`, and ends on P(Y ∪ {a}):
     step
     let Y ⊆ X                                                         (K)
     assume step 1 is true for Y, the induction hypothesis             (IH)
-    let a ∈ X ∖ Y                                                     (K2)
+    let a ∈ X ∖ Y                                                     (K1)
     ...
     1.5.  ∏(y ∈ Y ∪ {a}) 1 = 1
           transitivity, from 1.4, IH
@@ -320,13 +320,13 @@ if 0 ≤ n and x = v(0) and x ≠ v(0), then …" says nothing of any x, and a
 textbook says so without supposing the opposite of what it claims:
 
 ```proof
-          assume 0 ≤ n and x = v(0) and x ≠ v(0)                      (C2)
+          assume 0 ≤ n and x = v(0) and x ≠ v(0)                      (C1)
 
           1.1.1.  x = v(0)
-                  restate C2
+                  restate C1
 
           1.1.2.  x ≠ v(0)
-                  restate C2, contradicting 1.1.1
+                  restate C1, contradicting 1.1.1
 ```
 
 The block's last step reaches the opposite of an earlier line and names it,

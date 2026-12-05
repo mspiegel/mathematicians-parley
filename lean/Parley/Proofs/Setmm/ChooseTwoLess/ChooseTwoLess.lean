@@ -46,7 +46,7 @@ theorem choose_two_less (N : ℤ) (hH1 : 0 ≤ N) :
     have hI : 0 < N ∨ N = 0 := by (have h := (((Parley.Items.Stdlib.Numbers.def_nat0 (n := N))).mp ⟨N, hH1, rfl⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
     exact hI
   -- 2. cases, from 1
-  rcases s1 with hC1 | hC2
+  rcases s1 with hC1 | hC4
   · skip
     -- 2.1. mun:nat-minus-one n := N, from C1
     have s2_1 : 0 ≤ N - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := N) hC1)
@@ -55,10 +55,10 @@ theorem choose_two_less (N : ℤ) (hH1 : 0 ≤ N) :
       have hI : 0 < N - 1 ∨ N - 1 = 0 := by (have h := (((Parley.Items.Stdlib.Numbers.def_nat0 (n := N - 1))).mp ⟨N - 1, s2_1, rfl⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
       exact hI
     -- 2.3. cases, from 2.2
-    rcases s2_2 with hC3 | hC4
+    rcases s2_2 with hC2 | hC3
     · skip
-      -- 2.3.1. mun:factorial-nat n := N − 1, from C3
-      have s2_3_1 : 0 < (LeanBridges.Counting.factorial (N - 1) : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_factorial_nat (n := N - 1) (le_of_lt hC3))
+      -- 2.3.1. mun:factorial-nat n := N − 1, from C2
+      have s2_3_1 : 0 < (LeanBridges.Counting.factorial (N - 1) : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_factorial_nat (n := N - 1) (le_of_lt hC2))
       -- 2.3.2. inequalities, from C1
       have s2_3_2a : 0 ≤ N - 1 := by linarith only [hC1]
       have s2_3_2b : N - 1 ≤ N + 1 := by linarith
@@ -101,24 +101,24 @@ theorem choose_two_less (N : ℤ) (hH1 : 0 ≤ N) :
         _ = ((N : ℚ) + 1) * (N : ℚ) / 2 := by have hz1 : (LeanBridges.Counting.factorial (N - 1) : ℚ) ≠ 0 := (by exact_mod_cast r77_1.ne'); field
     · skip
       -- 2.3.12. calculation
-      calc (LeanBridges.Counting.choose (N + 1) (N - 1) : ℚ) = (LeanBridges.Counting.choose (N + 1) (0 : ℤ) : ℚ) := by (have h := congrArg (fun t : ℤ => (LeanBridges.Counting.choose (N + 1) t : ℤ)) hC4; push_cast at h ⊢; exact_mod_cast h)
+      calc (LeanBridges.Counting.choose (N + 1) (N - 1) : ℚ) = (LeanBridges.Counting.choose (N + 1) (0 : ℤ) : ℚ) := by (have h := congrArg (fun t : ℤ => (LeanBridges.Counting.choose (N + 1) t : ℤ)) hC3; push_cast at h ⊢; exact_mod_cast h)
         _ = 1 := by
             have hI : (LeanBridges.Counting.choose (N + 1) (0 : ℤ) : ℚ) = 1 := by exact_mod_cast ((Parley.Items.Stdlib.Counting.mun_binomial_zero_index (n := N + 1) (add_nonneg (hH1) (by norm_num))))
             exact hI
         _ = ((N : ℚ) + 1) * (N : ℚ) / 2 := by
-            have hC4_w : (N : ℚ) - 1 = 0 := by have h := congrArg (fun x : ℤ => (x : ℚ)) hC4; push_cast at h; linear_combination h
-            linear_combination ((-(N : ℚ) - 2) / (((2 : ℚ)))) * hC4_w
+            have hC3_w : (N : ℚ) - 1 = 0 := by have h := congrArg (fun x : ℤ => (x : ℚ)) hC3; push_cast at h; linear_combination h
+            linear_combination ((-(N : ℚ) - 2) / (((2 : ℚ)))) * hC3_w
   · skip
-    -- 2.4. algebra, from C2
-    have s2_4 : N + 1 = 1 := by linear_combination hC2
-    -- 2.5. algebra, from C2
-    have s2_5 : N - 1 = -1 := by linear_combination hC2
+    -- 2.4. algebra, from C4
+    have s2_4 : N + 1 = 1 := by linear_combination hC4
+    -- 2.5. algebra, from C4
+    have s2_5 : N - 1 = -1 := by linear_combination hC4
     -- 2.6. calculation
     calc (LeanBridges.Counting.choose (N + 1) (N - 1) : ℚ) = (LeanBridges.Counting.choose (1 : ℤ) (N - 1) : ℚ) := by (have h := congrArg (fun t : ℤ => (LeanBridges.Counting.choose t (N - 1) : ℤ)) s2_4; push_cast at h ⊢; exact_mod_cast h)
       _ = (LeanBridges.Counting.choose (1 : ℤ) (-1 : ℤ) : ℚ) := by (have h := congrArg (fun t : ℤ => (LeanBridges.Counting.choose (1 : ℤ) t : ℤ)) s2_5; push_cast at h ⊢; exact_mod_cast h)
       _ = 0 := by exact_mod_cast (Parley.Items.Stdlib.Counting.def_C_1 (n := (1 : ℤ)) (by norm_num))
       _ = ((N : ℚ) + 1) * (N : ℚ) / 2 := by
-          have hC2_w : (N : ℚ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℚ)) hC2; push_cast at h; linear_combination h
-          linear_combination ((-(N : ℚ) - 1) / (((2 : ℚ)))) * hC2_w
+          have hC4_w : (N : ℚ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℚ)) hC4; push_cast at h; linear_combination h
+          linear_combination ((-(N : ℚ) - 1) / (((2 : ℚ)))) * hC4_w
 
 end Parley.Proofs.Setmm.ChooseTwoLess.ChooseTwoLess

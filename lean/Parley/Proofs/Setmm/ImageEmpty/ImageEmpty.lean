@@ -25,7 +25,7 @@ public section
 
 namespace Parley.Proofs.Setmm.ImageEmpty.ImageEmpty
 
-theorem image_empty {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α) (Y : Set β) (F : α → β) (hH2 : Set.MapsTo F A Y) (B : Set α) (hH3 : B ⊆ A) :
+theorem image_empty {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α) (Y : Set β) (F : α → β) (hH3 : Set.MapsTo F A Y) (B : Set α) (hH4 : B ⊆ A) :
     (F '' (A ∩ B) = ∅ ↔ B = ∅) := by
   -- the theorem. both directions
   constructor
@@ -34,8 +34,8 @@ theorem image_empty {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α) (Y 
     -- 1. proof
     have s1 : ∀ t ∈ B, t ∈ (∅ : Set α) := by
       intro t hK1
-      -- 1.1. mun:value-in-image, from H3, K1
-      have s1_1 : F t ∈ F '' (A ∩ B) := by exact (Parley.Items.Stdlib.Functions.mun_value_in_image (X := A) (Y := B) (f := F) (s := t) (W := Y) hH3 hK1 hH2)
+      -- 1.1. mun:value-in-image, from H4, K1
+      have s1_1 : F t ∈ F '' (A ∩ B) := by exact (Parley.Items.Stdlib.Functions.mun_value_in_image (X := A) (Y := B) (f := F) (s := t) (W := Y) hH4 hK1 hH3)
       -- 1.2. substitute F[B] = ∅ (D1) into line 1.1
       have s1_2 : F t ∈ (∅ : Set β) := Eq.subst (motive := (fun u : Set β => F t ∈ u)) hD1 s1_1
       -- 1.3. inspection
@@ -50,8 +50,8 @@ theorem image_empty {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α) (Y 
     -- 4. proof
     have s4 : ∀ u ∈ F '' (A ∩ B), u ∈ (∅ : Set β) := by
       intro u hK2
-      -- 4.1. def:image, from H3, K2
-      have s4_1 : ∃ s ∈ B, u = F s := by exact ((Parley.Items.Stdlib.Functions.def_image (X := A) (Y := B) (f := F) (u := u) (W := Y) hH3 hH2)).mp hK2
+      -- 4.1. def:image, from H4, K2
+      have s4_1 : ∃ s ∈ B, u = F s := by exact ((Parley.Items.Stdlib.Functions.def_image (X := A) (Y := B) (f := F) (u := u) (W := Y) hH4 hH3)).mp hK2
       -- 4.2. obtain s from line 4.1
       obtain ⟨s, s4_2a, s4_2b⟩ := s4_1
       -- 4.3. substitute B = ∅ (D2) into line 4.2

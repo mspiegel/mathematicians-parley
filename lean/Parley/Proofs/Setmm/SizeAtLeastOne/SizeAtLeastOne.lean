@@ -39,8 +39,8 @@ theorem size_at_least_one {α : Type*} [Nonempty α] (A : Set α) (hH2 : ¬ A = 
     -- 1.1. proof
     have s1_1 : ∀ s ∈ A, ¬ s ∈ A := by
       intro s hK
-      intro hS2
-      -- 1.1.1. exhibit, from S2
+      intro hS1
+      -- 1.1.1. exhibit, from S1
       have s1_1_1 : ∃ a ∈ A, True := ⟨s, hK, trivial⟩
       -- 1.1.2. restate S
       have s1_1_2 : ¬ (∃ a ∈ A, True) := by exact hS

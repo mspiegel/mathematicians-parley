@@ -3366,6 +3366,7 @@ fn check_passes(
     structure::check_capture(report, thm, k);
     structure::check_run_together(report, thm, c.words, c.env.g);
     structure::check_numbering(report, thm);
+    structure::check_label_order(report, thm, k.shape(), c.env.scopes);
     structure::check_blocks(report, thm, c.methods, k);
     structure::check_one_line_reasons(report, thm);
     for step in &thm.steps {

@@ -124,9 +124,9 @@ theorem liouville (F : ℂ → ℂ) (hH2 : F ∈ LeanBridges.Polynomials.integer
   have s16 : K > 0 := by linarith only [s15]
   -- 17. proof
   have s17 : ∀ t ∈ (Set.Icc (α - 1) (α + 1) : Set ℝ), abs ((deriv f) t) ≤ K := by
-    intro t hK2
-    -- 17.1. instantiate x := t in line 14, from K2
-    have s17_1 : abs ((deriv f) t) ≤ M := by exact (s14 t hK2)
+    intro t hK1
+    -- 17.1. instantiate x := t in line 14, from K1
+    have s17_1 : abs ((deriv f) t) ≤ M := by exact (s14 t hK1)
     -- 17.2. mun:le-max x := M, y := 1, from D2
     have s17_2 : M ≤ K := by
       simp only [hD2] at ⊢
@@ -160,11 +160,11 @@ theorem liouville (F : ℂ → ℂ) (hH2 : F ∈ LeanBridges.Polynomials.integer
   -- 26. proof
   have s26 : ∀ p : ℤ, ∀ q : ℤ, 0 < q → α = (p : ℝ) / (q : ℝ) ∨ c / (q : ℝ) ^ N.toNat < abs (α - (p : ℝ) / (q : ℝ)) := by
     intro p
-    intro q hK4
+    intro q hK3
     -- 26.1. axi:excluded-middle
     have s26_1 : abs (α - (p : ℝ) / (q : ℝ)) ≤ min 1 δ ∨ ¬ abs (α - (p : ℝ) / (q : ℝ)) ≤ min 1 δ := by exact (Parley.Items.Stdlib.Reasoning.axi_excluded_middle (P := abs (α - (p : ℝ) / (q : ℝ)) ≤ min 1 δ))
     -- 26.2. mun:power-positive a := q, m := N
-    have r540_1 : q > 0 := by linarith only [hK4]
+    have r540_1 : q > 0 := by linarith only [hK3]
     have s26_2 : q ^ N.toNat > 0 := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (q : ℚ)) (m := N) (by exact_mod_cast gt_iff_lt.mp r540_1)); simp only [parley_zpow_toNat (n := N) (h := le_of_lt hH3)] at h ⊢; exact_mod_cast h)
     -- 26.3. cases, from 26.1
     rcases s26_1 with hC1 | hC4
@@ -184,7 +184,7 @@ theorem liouville (F : ℂ → ℂ) (hH2 : F ∈ LeanBridges.Polynomials.integer
         exact (Parley.Items.Stdlib.Reasoning.mun_or_left (P := α = (p : ℝ) / (q : ℝ)) (Q := c / (q : ℝ) ^ N.toNat < abs (α - (p : ℝ) / (q : ℝ))) s26_3_4_1.symm)
       · skip
         -- 26.3.4.3. thm:value-at-a-fraction, from C3, H2, H4
-        have s26_3_4_3 : ‖F ((p : ℂ) / (q : ℂ))‖ ≥ 1 / (q : ℝ) ^ N.toNat := by exact (Parley.Proofs.Wiedijk.Liouville.ValueAtAFraction.value_at_a_fraction (F := F) hH2 (N := N) hH3 hH4 (p := p) (q := q) hK4 hC3)
+        have s26_3_4_3 : ‖F ((p : ℂ) / (q : ℂ))‖ ≥ 1 / (q : ℝ) ^ N.toNat := by exact (Parley.Proofs.Wiedijk.Liouville.ValueAtAFraction.value_at_a_fraction (F := F) hH2 (N := N) hH3 hH4 (p := p) (q := q) hK3 hC3)
         -- 26.3.4.4. D1
         have s26_3_4_4 : (f ((p : ℝ) / (q : ℝ)) : ℂ) = F ((p : ℂ) / (q : ℂ)) := by simp (disch := omega) only [hD1_f]; push_cast; norm_num
         -- 26.3.4.5. thm:near-a-root x := p/q, from 3, 4, 6, 16, 17, 26.3.1
@@ -225,7 +225,7 @@ theorem liouville (F : ℂ → ℂ) (hH2 : F ∈ LeanBridges.Polynomials.integer
       -- 26.3.5. inequalities, from C4
       have s26_3_5 : min 1 δ < abs (α - (p : ℝ) / (q : ℝ)) := by linarith only [hC4]
       -- 26.3.6. mun:power-at-least-one a := q, n := N
-      have r635_1 : 1 ≤ q := by linarith only [hK4]
+      have r635_1 : 1 ≤ q := by linarith only [hK3]
       have s26_3_6 : 1 ≤ q ^ N.toNat := by exact (Parley.Items.Stdlib.Numbers.mun_power_at_least_one (a := q) (n := N) (le_of_lt hH3) r635_1)
       -- 26.3.7. mun:quotients-compared x := c, y := q^N, z := c, w := 1, from 26.3.6
       have r639_1 : 0 ≤ c := by linarith only [s23]

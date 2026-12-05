@@ -48,7 +48,7 @@ theorem three_prime :
     -- 2.3. mun:le-cases x := 1, y := d, from 2.2
     have s2_3 : 1 < d ∨ 1 = d := by exact ((Parley.Items.Stdlib.Numbers.mun_le_cases (x := (1 : ℤ)) (y := d))).mp s2_2
     -- 2.4. cases, from 2.3
-    rcases s2_3 with hC1 | hC2
+    rcases s2_3 with hC1 | hC4
     · skip
       -- 2.4.1. mun:integer-step m := 1, n := d, from C1
       have s2_4_1 : 1 + 1 ≤ d := by exact (Parley.Items.Stdlib.Numbers.mun_integer_step (m := (1 : ℤ)) (n := d) hC1)
@@ -57,10 +57,10 @@ theorem three_prime :
       -- 2.4.3. mun:le-cases x := 2, y := d, from 2.4.2
       have s2_4_3 : 2 < d ∨ 2 = d := by exact ((Parley.Items.Stdlib.Numbers.mun_le_cases (x := (2 : ℤ)) (y := d))).mp s2_4_2
       -- 2.4.4. cases, from 2.4.3
-      rcases s2_4_3 with hC3 | hC4
+      rcases s2_4_3 with hC2 | hC3
       · skip
-        -- 2.4.4.1. mun:integer-step m := 2, n := d, from C3
-        have s2_4_4_1 : 2 + 1 ≤ d := by exact (Parley.Items.Stdlib.Numbers.mun_integer_step (m := (2 : ℤ)) (n := d) hC3)
+        -- 2.4.4.1. mun:integer-step m := 2, n := d, from C2
+        have s2_4_4_1 : 2 + 1 ≤ d := by exact (Parley.Items.Stdlib.Numbers.mun_integer_step (m := (2 : ℤ)) (n := d) hC2)
         -- 2.4.4.2. inequalities, from 2.4.4.1
         have s2_4_4_2 : 3 ≤ d := by linarith only [s2_4_4_1]
         -- 2.4.4.3. antisymmetry, from 2.1, 2.4.4.2
@@ -68,8 +68,8 @@ theorem three_prime :
         -- 2.4.4.4. mun:or-right, from 2.4.4.3
         exact (Parley.Items.Stdlib.Reasoning.mun_or_right (P := d = 1) (Q := d = 3) s2_4_4_3)
       · skip
-        -- 2.4.4.5. substitute d = 2 (C4) into H
-        have s2_4_4_5 : (2 : ℤ) ∣ (3 : ℤ) := by (have h := Eq.subst (motive := (fun t : ℤ => t ∣ (3 : ℤ))) hC4.symm hH; revert h; norm_num)
+        -- 2.4.4.5. substitute d = 2 (C3) into H
+        have s2_4_4_5 : (2 : ℤ) ∣ (3 : ℤ) := by (have h := Eq.subst (motive := (fun t : ℤ => t ∣ (3 : ℤ))) hC3.symm hH; revert h; norm_num)
         -- 2.4.4.6. obtain k: def:divides d := 2, n := 3, from 2.4.4.5
         obtain ⟨k, s2_4_4_6⟩ := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (2 : ℤ)) (n := (3 : ℤ)))).mp s2_4_4_5
         -- 2.4.4.7. def:even n := 3, from 2.4.4.6
@@ -82,8 +82,8 @@ theorem three_prime :
         have s2_4_4_10 : ¬ Odd (3 : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := (3 : ℤ)) s2_4_4_7)
         exact absurd s2_4_4_9 s2_4_4_10
     · skip
-      -- 2.4.5. mun:or-left, from C2
-      exact (Parley.Items.Stdlib.Reasoning.mun_or_left (P := d = 1) (Q := d = 3) hC2.symm)
+      -- 2.4.5. mun:or-left, from C4
+      exact (Parley.Items.Stdlib.Reasoning.mun_or_left (P := d = 1) (Q := d = 3) hC4.symm)
   -- 3. def:prime p := 3, from 1, 2
   exact ((Parley.Items.Stdlib.Divisibility.def_prime (p := (3 : ℤ)) (by norm_num))).mpr ⟨by norm_num, s2⟩
 

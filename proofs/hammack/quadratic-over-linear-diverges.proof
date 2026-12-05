@@ -21,7 +21,7 @@ theorem quadratic-over-linear-diverges
     1.2.  For all n > N, a(n) > M.
           proof
           let n ∈ ℕ                                                   (K2)
-          assume n > N                                                (A2)
+          assume n > N                                                (A1)
 
           1.2.1.  n ≥ 1
                   inequalities, from K2
@@ -74,7 +74,7 @@ theorem quadratic-over-linear-diverges
                   requires a(n) ∈ ℝ: from H1
 
           1.2.12. 3M < n
-                  transitivity, from 1.1, A2
+                  transitivity, from 1.1, A1
 
           1.2.13. M < n/3
                   inequalities

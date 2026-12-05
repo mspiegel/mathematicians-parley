@@ -72,10 +72,16 @@ spelled rather than notation, so they have no record of their own and are
 listed in the checker instead.
 
 - `<label>` is `[A-Z]+[0-9]*`, written in parentheses at the end of the
-  declaration and cited bare. Observed: H1, S, K2, IH, C1, D1. When the
+  declaration and cited bare. Observed: H1, S, K1, IH, C1, D1. When the
   declaration is continued over several lines the label sits at the end of the
   last of them, as the eleventh hypothesis of the Bezout lemma does, so labels
-  cannot be collected without applying the continuation rule first.
+  cannot be collected without applying the continuation rule first. The
+  labels of one letter count 1, 2, 3 in the order written, as step numbers
+  do, starting after the highest of that letter the theorem already sees: the
+  defines and `means` lines its file writes above it, the labels its imports
+  give, and its hypotheses. A number is written again only where the label it
+  repeats no longer holds, as two sibling blocks may each fix their letter as
+  K1. A label with no number, S or IH, is outside the count.
 - `<number>` is a step number: one or more integers joined by dots, `1`,
   `1.1`, `17.25.5.10`.
 - `<ref>` is a `<number>` or a `<label>`.

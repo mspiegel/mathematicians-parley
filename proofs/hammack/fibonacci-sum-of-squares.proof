@@ -74,8 +74,8 @@ let q(j) = F(j)², for j ∈ ℕ₀                                          (D2
           algebra, from D2, 4.2, 4.6, 4.8
 
     step
-    let m ∈ ℕ                                                         (K3)
-    assume step 4 is true for m, the induction hypothesis             (IH2)
+    let m ∈ ℕ                                                         (K2)
+    assume step 4 is true for m, the induction hypothesis             (IH1)
 
     4.10. For all i ∈ {1, …, m + 1}, q(i) ∈ ℝ.
           proof
@@ -89,7 +89,7 @@ let q(j) = F(j)², for j ∈ ℕ₀                                          (D2
 
     4.11. Σ(j = 1 to m + 1) q(j) = Σ(j = 1 to m) q(j) + q(m + 1)
           mun:sum-extended a := 1, n := m
-          requires m ≥ 1: from K3
+          requires m ≥ 1: from K2
           requires for all i ∈ {1, …, m + 1}, q(i) ∈ ℝ: from 4.10
 
     4.12. F(m + 2) = F(m) + F(m + 1)
@@ -102,7 +102,7 @@ let q(j) = F(j)², for j ∈ ℕ₀                                          (D2
           instantiate k := m + 1 in line 2
 
     4.15. Σ(j = 1 to m + 1) q(j) = F(m + 1)·F(m + 2)
-          algebra, from D2, IH2, 4.11, 4.12
+          algebra, from D2, IH1, 4.11, 4.12
           requires F(m) ∈ ℝ: from 4.13
           requires F(m + 1) ∈ ℝ: from 4.14
 

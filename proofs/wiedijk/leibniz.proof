@@ -321,7 +321,7 @@ theorem integral-of-arctan-derivative
 
 2.  For all x ∈ ℝ, 1 + x² > 0.
     proof
-    let x ∈ ℝ                                                         (K3)
+    let x ∈ ℝ                                                         (K1)
 
     2.1.  x² ≥ 0
           mun:square-nonneg
@@ -351,13 +351,13 @@ let F(x) = arctan(x), for x ∈ [0, 1]                                  (D2)
 
 7.  For all x ∈ [0, 1], g(x) ∈ ℝ.
     proof
-    let x ∈ [0, 1]                                                    (K1)
+    let x ∈ [0, 1]                                                    (K2)
 
     7.1.  x² ≥ 0
           mun:square-nonneg
 
     7.2.  g(x) ∈ ℝ
-          membership, from D1, K1
+          membership, from D1, K2
           requires 1 + x² > 0: inequalities, from 7.1
 
 8.  g : [0, 1] → ℝ
@@ -383,10 +383,10 @@ let F(x) = arctan(x), for x ∈ [0, 1]                                  (D2)
 
 13. For all x ∈ (0, 1), F′(x) = g(x).
     proof
-    let x ∈ (0, 1)                                                    (K2)
+    let x ∈ (0, 1)                                                    (K3)
 
     13.1.  x ∈ [0, 1]
-           mun:in-subset, from K2
+           mun:in-subset, from K3
            requires (0, 1) ⊆ [0, 1]: mun:open-within-closed
 
     13.2.  x^(2·0) = 1
@@ -455,7 +455,7 @@ theorem integral-recurrence
 
 1.  For all x ∈ ℝ, 1 + x² > 0.
     proof
-    let x ∈ ℝ                                                         (K3)
+    let x ∈ ℝ                                                         (K1)
 
     1.1.  x² ≥ 0
           mun:square-nonneg
@@ -474,7 +474,7 @@ let h(x) = x^(2(n + 1))/(1 + x²), for x ∈ [0, 1]                      (D3)
 
 2.  For all x ∈ [0, 1], h(x) = f(x) − g(x).
     proof
-    let x ∈ [0, 1]                                                    (K1)
+    let x ∈ [0, 1]                                                    (K2)
 
     2.1.  2(n + 1) = 2n + 2
           algebra
@@ -491,19 +491,19 @@ let h(x) = x^(2(n + 1))/(1 + x²), for x ∈ [0, 1]                      (D3)
           inequalities, from 2.3
 
     2.5.  h(x) = x^(2(n + 1))/(1 + x²)
-          D3, from K1
+          D3, from K2
           requires 1 + x² > 0: from 2.4
 
     2.6.  h(x) = f(x) − g(x)
           calculation
             h(x) = x^(2(n + 1))/(1 + x²)         2.5
                  = x^(2n) − x^(2n)/(1 + x²)      algebra, from 2.2
-                 = f(x) − g(x)                   algebra, from D1, D2, K1
+                 = f(x) − g(x)                   algebra, from D1, D2, K2
           requires 1 + x² ≠ 0: weakening, from 2.4
 
 3.  For all x ∈ ℝ, 1 + x² > 0.
     proof
-    let x ∈ ℝ                                                         (K2)
+    let x ∈ ℝ                                                         (K3)
 
     3.1.  x² ≥ 0
           mun:square-nonneg
@@ -526,18 +526,18 @@ let h(x) = x^(2(n + 1))/(1 + x²), for x ∈ [0, 1]                      (D3)
 
 8.  For all x ∈ [0, 1], g(x) ∈ ℝ.
     proof
-    let x ∈ [0, 1]                                                    (K7)
+    let x ∈ [0, 1]                                                    (K4)
 
     8.1.  g(x) ∈ ℝ
-          membership, from D2, K7
+          membership, from D2, K4
           requires 1 + x² > 0: from 3
 
 9.  For all x ∈ [0, 1], h(x) ∈ ℝ.
     proof
-    let x ∈ [0, 1]                                                    (K8)
+    let x ∈ [0, 1]                                                    (K5)
 
     9.1.  h(x) ∈ ℝ
-          membership, from D3, K8
+          membership, from D3, K5
           requires 1 + x² > 0: from 3
 
 10. f : [0, 1] → ℝ
@@ -596,7 +596,7 @@ theorem integral-bounds
 
 2.  For all x ∈ ℝ, 1 + x² > 0.
     proof
-    let x ∈ ℝ                                                         (K3)
+    let x ∈ ℝ                                                         (K1)
 
     2.1.  x² ≥ 0
           mun:square-nonneg
@@ -622,10 +622,10 @@ let g(x) = x^(2n)/(1 + x²), for x ∈ [0, 1]                            (D2)
 
 6.  For all x ∈ [0, 1], g(x) ∈ ℝ.
     proof
-    let x ∈ [0, 1]                                                    (K6)
+    let x ∈ [0, 1]                                                    (K2)
 
     6.1.  g(x) ∈ ℝ
-          membership, from D2, K6
+          membership, from D2, K2
           requires 1 + x² > 0: from 2
 
 7.  f : [0, 1] → ℝ
@@ -644,10 +644,10 @@ let g(x) = x^(2n)/(1 + x²), for x ∈ [0, 1]                            (D2)
 
 11. For all x ∈ [0, 1], g(x) ≥ 0.
     proof
-    let x ∈ [0, 1]                                                    (K1)
+    let x ∈ [0, 1]                                                    (K3)
 
     11.1.  x ≥ 0
-           def:interval a := 0, b := 1, from K1
+           def:interval a := 0, b := 1, from K3
 
     11.2.  x^(2n) ≥ 0
            mun:power-nonneg a := x, m := 2n, from 11.1
@@ -662,7 +662,7 @@ let g(x) = x^(2n)/(1 + x²), for x ∈ [0, 1]                            (D2)
            mun:quotient-nonneg x := x^(2n), y := 1 + x², from 11.2, 11.4
 
     11.6.  g(x) = x^(2n)/(1 + x²)
-           D2, from K1
+           D2, from K3
            requires 1 + x² > 0: from 11.4
 
     11.7.  g(x) ≥ 0
@@ -671,10 +671,10 @@ let g(x) = x^(2n)/(1 + x²), for x ∈ [0, 1]                            (D2)
 
 12. For all x ∈ [0, 1], g(x) ≤ f(x).
     proof
-    let x ∈ [0, 1]                                                    (K2)
+    let x ∈ [0, 1]                                                    (K4)
 
     12.1.  x ≥ 0
-           def:interval a := 0, b := 1, from K2
+           def:interval a := 0, b := 1, from K4
 
     12.2.  x^(2n) ≥ 0
            mun:power-nonneg a := x, m := 2n, from 12.1
@@ -695,11 +695,11 @@ let g(x) = x^(2n)/(1 + x²), for x ∈ [0, 1]                            (D2)
            requires 0 < 1: arithmetic
 
     12.7.  g(x) = x^(2n)/(1 + x²)
-           D2, from K2
+           D2, from K4
            requires 1 + x² > 0: from 12.5
 
     12.8.  x^(2n)/1 = f(x)
-           algebra, from D1, K2
+           algebra, from D1, K4
 
     12.9.  g(x) ≤ f(x)
            transitivity, from 12.7, 12.6, 12.8

@@ -33,8 +33,8 @@ let g(x) = 2^|numer(x)|·3^denom(x)·5^s(x), for x ∈ ℚ                  (D3)
 
 2.  For all m, n ∈ ℕ, if f(m) = f(n) then m = n.
     proof
-    let m ∈ ℕ                                                         (K2)
-    let n ∈ ℕ                                                         (K3)
+    let m ∈ ℕ                                                         (K1)
+    let n ∈ ℕ                                                         (K2)
     assume f(m) = f(n)                                                (A1)
 
     2.1.  m = n
@@ -49,7 +49,7 @@ let g(x) = 2^|numer(x)|·3^denom(x)·5^s(x), for x ∈ ℚ                  (D3)
 4.  For all x ∈ ℚ, s(x) ∈ ℕ₀ and numer(x) = (1 − 2·s(x))·|numer(x)|.
     proof
     note 1 − 2·s(x) is 1 or −1, the sign, so size and sign give the numerator back
-    let x ∈ ℚ                                                         (K4)
+    let x ∈ ℚ                                                         (K3)
 
     4.1.  s(x) ∈ ℕ₀
           membership, from D2
@@ -113,8 +113,8 @@ let g(x) = 2^|numer(x)|·3^denom(x)·5^s(x), for x ∈ ℚ                  (D3)
 
 7.  For all x, y ∈ ℚ, if g(x) = g(y) then x = y.
     proof
-    let x ∈ ℚ                                                         (K6)
-    let y ∈ ℚ                                                         (K7)
+    let x ∈ ℚ                                                         (K4)
+    let y ∈ ℚ                                                         (K5)
     assume g(x) = g(y)                                                (A2)
 
     7.1.  numer(x) ∈ ℤ. denom(x) ∈ ℕ.

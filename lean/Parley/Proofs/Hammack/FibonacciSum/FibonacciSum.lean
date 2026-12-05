@@ -82,14 +82,14 @@ theorem fibonacci_sum (n : ℤ) (hH1 : 0 < n) (F : ℤ → ℤ) (G : ℤ → ℤ
       have s4_10 : F (1 + 2) = 2 := by linear_combination (norm := ring_nf) s4_6 + s4_8 + s4_9
       -- 4.11. algebra, from 4.2, 4.6, 4.10
       linear_combination (norm := ring_nf) s4_2 + s4_6 + (-1) * s4_10
-    | succ m hK3 hIH2 =>
+    | succ m hK2 hIH1 =>
       -- 4.12. proof
       -- what this block shows, Lean's types give
       -- 4.13. mun:sum-extended a := 1, n := m
-      have r87_1 : m ≥ 1 := by exact lt_of_lt_of_le zero_lt_one hK3
+      have r87_1 : m ≥ 1 := by exact lt_of_lt_of_le zero_lt_one hK2
       have s4_13 : (∑ j ∈ Finset.Icc (1 : ℤ) (m + 1), (F j : ℤ)) = (∑ j ∈ Finset.Icc (1 : ℤ) m, (F j : ℤ)) + F (m + 1) := by exact (Parley.Items.Stdlib.Sums.mun_sum_extended (t := F) (a := (1 : ℤ)) (n := m) r87_1)
       -- 4.14. instantiate k := m + 1 in line 3
-      have s4_14 : F (m + 1 + 2) = F (m + 1) + F (m + 1 + 1) := by exact (s3 (m + 1) (add_nonneg (le_of_lt (lt_of_lt_of_le zero_lt_one hK3)) (by norm_num)))
+      have s4_14 : F (m + 1 + 2) = F (m + 1) + F (m + 1 + 1) := by exact (s3 (m + 1) (add_nonneg (le_of_lt (lt_of_lt_of_le zero_lt_one hK2)) (by norm_num)))
       -- 4.15. substitute
       have s4_15 : F (m + 1 + 2) = F (m + 1) + F (m + 2) := by
         have c1 : m + 1 + 1 = m + 2 := by ring1
@@ -97,8 +97,8 @@ theorem fibonacci_sum (n : ℤ) (hH1 : 0 < n) (F : ℤ → ℤ) (G : ℤ → ℤ
         exact row1
       -- 4.16. instantiate k := m + 2 in line 2
       -- 4.17. instantiate k := m + 1 in line 2
-      -- 4.18. algebra, from IH2, 4.13, 4.15
-      linear_combination hIH2 + s4_13 + (-1) * s4_15
+      -- 4.18. algebra, from IH1, 4.13, 4.15
+      linear_combination hIH1 + s4_13 + (-1) * s4_15
   -- 5. instantiate m := n in line 4
   exact (s4 n hH1)
 

@@ -45,19 +45,19 @@ theorem cauchy-mean-value
   assume g is differentiable on (a, b)                                (H11)
   then there is c ∈ (a, b) with (f(b) − f(a))·g′(c) = (g(b) − g(a))·f′(c)
 
-let p = (t ∈ [a, b] ↦ f(t))                                           (D1)
+let p = (t ∈ [a, b] ↦ f(t))                                           (D3)
        reads f on [a, b]
 
-let q = (t ∈ [a, b] ↦ g(t))                                           (D2)
+let q = (t ∈ [a, b] ↦ g(t))                                           (D4)
        reads g on [a, b]
 
-let u(x) = (f(b) − f(a))·q(x), for x ∈ [a, b]                         (D3)
+let u(x) = (f(b) − f(a))·q(x), for x ∈ [a, b]                         (D5)
        reads g on [a, b] scaled by the rise of f
 
-let v(x) = (g(b) − g(a))·p(x), for x ∈ [a, b]                         (D4)
+let v(x) = (g(b) − g(a))·p(x), for x ∈ [a, b]                         (D6)
        reads f on [a, b] scaled by the rise of g
 
-let h(x) = u(x) − v(x), for x ∈ [a, b]                                (D5)
+let h(x) = u(x) − v(x), for x ∈ [a, b]                                (D7)
        reads the difference, which takes one value at a and at b
 
 1.  [a, b] ⊆ ℝ
@@ -89,10 +89,10 @@ let h(x) = u(x) − v(x), for x ∈ [a, b]                                (D5)
     mun:in-subset, from H5, 6
 
 9.  p is continuous on [a, b]
-    mun:map-continuous-on-part S := [a, b], from D1, H1, H5, H6, H8
+    mun:map-continuous-on-part S := [a, b], from D3, H1, H5, H6, H8
 
 10. q is continuous on [a, b]
-    mun:map-continuous-on-part S := [a, b], f := g, from D2, H1, H5, H7, H9
+    mun:map-continuous-on-part S := [a, b], f := g, from D4, H1, H5, H7, H9
 
 11. For all t ∈ [a, b], p(t) ∈ ℝ.
     proof
@@ -102,7 +102,7 @@ let h(x) = u(x) − v(x), for x ∈ [a, b]                                (D5)
           mun:in-subset, from H5, K1
 
     11.2. p(t) ∈ ℝ
-          membership, from D1, H6, 11.1
+          membership, from D3, H6, 11.1
           requires t ∈ [a, b]: from K1
 
 12. For all t ∈ [a, b], q(t) ∈ ℝ.
@@ -113,21 +113,21 @@ let h(x) = u(x) − v(x), for x ∈ [a, b]                                (D5)
           mun:in-subset, from H5, K1
 
     12.2. q(t) ∈ ℝ
-          membership, from D2, H7, 12.1
+          membership, from D4, H7, 12.1
           requires t ∈ [a, b]: from K1
 
 13. p : [a, b] → ℝ
-    mun:function-into, from D1, 11
+    mun:function-into, from D3, 11
 
 14. q : [a, b] → ℝ
-    mun:function-into, from D2, 12
+    mun:function-into, from D4, 12
 
 15. For all x ∈ (a, b), p(x) = f(x).
-    D1
+    D3
     requires x ∈ [a, b]: mun:in-subset, from 2
 
 16. For all x ∈ (a, b), q(x) = g(x).
-    D2
+    D4
     requires x ∈ [a, b]: mun:in-subset, from 2
 
 17. p is differentiable on (a, b)
@@ -143,13 +143,13 @@ let h(x) = u(x) − v(x), for x ∈ [a, b]                                (D5)
     mun:derivative-local E := [a, b], U := (a, b), f := g, F := q, from H1, H11, 1, 2, 3, 4, 14, 16
 
 21. For all x ∈ [a, b], u(x) = (f(b) − f(a))·q(x).
-    D3
+    D5
 
 22. For all x ∈ [a, b], v(x) = (g(b) − g(a))·p(x).
-    D4
+    D6
 
 23. For all x ∈ [a, b], h(x) = u(x) − v(x).
-    D5
+    D7
 
 24. f(b) − f(a) ∈ ℝ
     membership, from H6, 7, 8
@@ -158,33 +158,33 @@ let h(x) = u(x) − v(x), for x ∈ [a, b]                                (D5)
     membership, from H7, 7, 8
 
 26. For all x ∈ [a, b], u(x) ∈ ℝ.
-    membership, from D3
+    membership, from D5
     requires q(x) ∈ ℝ: from 14
     requires f(a) ∈ ℝ: from H6, 7
     requires f(b) ∈ ℝ: from H6, 8
 
 27. For all x ∈ [a, b], v(x) ∈ ℝ.
-    membership, from D4
+    membership, from D6
     requires p(x) ∈ ℝ: from 13
     requires g(a) ∈ ℝ: from H7, 7
     requires g(b) ∈ ℝ: from H7, 8
 
 28. u : [a, b] → ℝ
     mun:function-into, from 26
-    requires u is a function on [a, b]: from D3
+    requires u is a function on [a, b]: from D5
 
 29. v : [a, b] → ℝ
     mun:function-into, from 27
-    requires v is a function on [a, b]: from D4
+    requires v is a function on [a, b]: from D6
 
 30. For all x ∈ [a, b], h(x) ∈ ℝ.
-    membership, from D5
+    membership, from D7
     requires u(x) ∈ ℝ: from 28
     requires v(x) ∈ ℝ: from 29
 
 31. h : [a, b] → ℝ
     mun:function-into, from 30
-    requires h is a function on [a, b]: from D5
+    requires h is a function on [a, b]: from D7
 
 32. u is continuous on [a, b]
     thm:continuous-scaled D := [a, b], c := f(b) − f(a), F := u, f := q, from 1, 10, 14, 21, 24, 28
@@ -214,34 +214,34 @@ let h(x) = u(x) − v(x), for x ∈ [a, b]                                (D5)
     thm:derivative-difference D := [a, b], U := (a, b), F := h, f := u, g := v, from 1, 2, 23, 28, 29, 31, 35, 37
 
 41. h(a) = u(a) − v(a)
-    D5, from 5
+    D7, from 5
 
 42. u(a) = (f(b) − f(a))·q(a)
-    D3, from 5
+    D5, from 5
 
 43. v(a) = (g(b) − g(a))·p(a)
-    D4, from 5
+    D6, from 5
 
 44. q(a) = g(a)
-    D2, from 5
+    D4, from 5
 
 45. p(a) = f(a)
-    D1, from 5
+    D3, from 5
 
 46. h(b) = u(b) − v(b)
-    D5, from 6
+    D7, from 6
 
 47. u(b) = (f(b) − f(a))·q(b)
-    D3, from 6
+    D5, from 6
 
 48. v(b) = (g(b) − g(a))·p(b)
-    D4, from 6
+    D6, from 6
 
 49. q(b) = g(b)
-    D2, from 6
+    D4, from 6
 
 50. p(b) = f(b)
-    D1, from 6
+    D3, from 6
 
 51. u(a) = (f(b) − f(a))·g(a)
     substitute q(a) = g(a) (line 44) into line 42
@@ -596,15 +596,15 @@ theorem convergent-abs-bounded
 6.  C ∈ ℝ. For all i ∈ {1, …, N}, |x(i)| ≤ C.
     obtain C from line 5
 
-let B = max(C, |L| + 1), a real number                                (D1)
+let B = max(C, |L| + 1), a real number                                (D3)
     mun:max-real x := C, y := |L| + 1
     reads a bound for the first N terms and for the rest
 
 7.  C ≤ B
-    mun:le-max x := C, y := |L| + 1, from D1
+    mun:le-max x := C, y := |L| + 1, from D3
 
 8.  |L| + 1 ≤ B
-    mun:le-max x := C, y := |L| + 1, from D1
+    mun:le-max x := C, y := |L| + 1, from D3
 
 9.  For all m ∈ ℕ, |x(m)| ≤ B.
     proof
@@ -862,13 +862,13 @@ theorem monotone-limit
                   proof
                   let s ∈ x[ℕ]                                        (K2)
                   by          contradiction
-                  suppose not s ≤ c − ε                               (S2)
+                  suppose not s ≤ c − ε                               (S1)
 
                   10.2.1.1. s ∈ ℝ
                             mun:in-subset, from K2, 2
 
                   10.2.1.2. c − ε < s
-                            inequalities, from S2, 10.2.1.1
+                            inequalities, from S1, 10.2.1.1
 
                   10.2.1.3. There is s ∈ x[ℕ] with c − ε < s.
                             exhibit, from K2, 10.2.1.2, contradicting S

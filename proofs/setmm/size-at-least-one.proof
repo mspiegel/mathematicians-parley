@@ -19,10 +19,10 @@ theorem size-at-least-one
           proof
           let s ∈ A                                                   (K)
           by          contradiction
-          suppose s ∈ A                                               (S2)
+          suppose s ∈ A                                               (S1)
 
           1.1.1.  there is a ∈ A
-                  exhibit, from S2
+                  exhibit, from S1
 
           1.1.2.  there is no a ∈ A
                   restate S, contradicting 1.1.1

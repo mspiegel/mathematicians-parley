@@ -79,8 +79,8 @@ theorem integral_bounds (n : ℤ) (hH1 : 0 ≤ n) :
   have s5 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), True := by intro x h_x; exact by trivial
   -- 6. proof
   have s6 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), True := by
-    intro x hK6
-    -- 6.1. membership, from D2, K6
+    intro x hK2
+    -- 6.1. membership, from D2, K2
     have r627_1 : 1 + x ^ 2 > 0 := s2 x
     exact trivial
   -- 7. mun:function-into, from 5
@@ -93,9 +93,9 @@ theorem integral_bounds (n : ℤ) (hH1 : 0 ≤ n) :
   have s10 : ContinuousOn g (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Proofs.Wiedijk.Leibniz.IntegrandContinuous.integrand_continuous (n := n) hH1 (g := g) (Set.mapsTo_univ _ _) s4)
   -- 11. proof
   have s11 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), g x ≥ 0 := by
-    intro x hK1
-    -- 11.1. def:interval a := 0, b := 1, from K1
-    have s11_1 : x ≥ 0 := by exact (((Parley.Items.Stdlib.Calculus.def_interval (x := x) (a := (0 : ℝ)) (b := (1 : ℝ)))).mp hK1).1.2
+    intro x hK3
+    -- 11.1. def:interval a := 0, b := 1, from K3
+    have s11_1 : x ≥ 0 := by exact (((Parley.Items.Stdlib.Calculus.def_interval (x := x) (a := (0 : ℝ)) (b := (1 : ℝ)))).mp hK3).1.2
     -- 11.2. mun:power-nonneg a := x, m := 2n, from 11.1
     have s11_2 : x ^ (2 * n).toNat ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_power_nonneg (a := x) (m := 2 * n) (mul_nonneg (by norm_num) (hH1)) s11_1)
     -- 11.3. mun:square-nonneg
@@ -104,7 +104,7 @@ theorem integral_bounds (n : ℤ) (hH1 : 0 ≤ n) :
     have s11_4 : 1 + x ^ 2 > 0 := by linarith only [s11_3]
     -- 11.5. mun:quotient-nonneg x := x^(2n), y := 1 + x², from 11.2, 11.4
     have s11_5 : x ^ (2 * n).toNat / (1 + x ^ 2) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_nonneg (x := x ^ (2 * n).toNat) (y := 1 + x ^ 2) s11_2 s11_4)
-    -- 11.6. D2, from K1
+    -- 11.6. D2, from K3
     have r664_1 : 1 + x ^ 2 > 0 := by exact s11_4
     have s11_6 : g x = x ^ (2 * n).toNat / (1 + x ^ 2) := by simp (disch := omega) only [hD2]
     -- 11.7. transitivity, from 11.6, 11.5
@@ -112,9 +112,9 @@ theorem integral_bounds (n : ℤ) (hH1 : 0 ≤ n) :
     exact LE.le.trans_eq s11_5 s11_6.symm
   -- 12. proof
   have s12 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), g x ≤ f x := by
-    intro x hK2
-    -- 12.1. def:interval a := 0, b := 1, from K2
-    have s12_1 : x ≥ 0 := by exact (((Parley.Items.Stdlib.Calculus.def_interval (x := x) (a := (0 : ℝ)) (b := (1 : ℝ)))).mp hK2).1.2
+    intro x hK4
+    -- 12.1. def:interval a := 0, b := 1, from K4
+    have s12_1 : x ≥ 0 := by exact (((Parley.Items.Stdlib.Calculus.def_interval (x := x) (a := (0 : ℝ)) (b := (1 : ℝ)))).mp hK4).1.2
     -- 12.2. mun:power-nonneg a := x, m := 2n, from 12.1
     have s12_2 : x ^ (2 * n).toNat ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_power_nonneg (a := x) (m := 2 * n) (mul_nonneg (by norm_num) (hH1)) s12_1)
     -- 12.3. mun:square-nonneg
@@ -128,10 +128,10 @@ theorem integral_bounds (n : ℤ) (hH1 : 0 ≤ n) :
     have r691_2 : x ^ (2 * n).toNat ≤ x ^ (2 * n).toNat := by linarith
     have r691_3 : (0 : ℤ) < 1 := by norm_num
     have s12_6 : x ^ (2 * n).toNat / (1 + x ^ 2) ≤ x ^ (2 * n).toNat / 1 := by exact (Parley.Items.Stdlib.Numbers.mun_quotients_compared (x := x ^ (2 * n).toNat) (y := 1 + x ^ 2) (z := x ^ (2 * n).toNat) (w := (1 : ℝ)) s12_2 r691_2 (by norm_num) s12_4)
-    -- 12.7. D2, from K2
+    -- 12.7. D2, from K4
     have r697_1 : 1 + x ^ 2 > 0 := by exact s12_5
     have s12_7 : g x = x ^ (2 * n).toNat / (1 + x ^ 2) := by simp (disch := omega) only [hD2]
-    -- 12.8. algebra, from D1, K2
+    -- 12.8. algebra, from D1, K4
     have s12_8 : x ^ (2 * n).toNat / 1 = f x := by
       simp only [hD1] at ⊢
       ring_nf

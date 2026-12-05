@@ -35,7 +35,7 @@ theorem prime_two_or_odd (P : ℤ) (hH1 : 0 < P) (hH2 : Nat.Prime P.toNat) :
   -- 1. mun:even-or-odd n := P
   have s1 : Even P ∨ Odd P := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := P))
   -- 2. cases, from 1
-  rcases s1 with hC1 | hC2
+  rcases s1 with hC1 | hC4
   · skip
     -- 2.1. obtain k: def:even n := P, from C1
     obtain ⟨k, s2_1⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := P))).mp hC1
@@ -49,19 +49,19 @@ theorem prime_two_or_odd (P : ℤ) (hH1 : 0 < P) (hH2 : Nat.Prime P.toNat) :
     have s2_5 : (2 : ℤ) = 1 ∨ 2 = P := by exact (Parley.Items.Stdlib.Reasoning.mun_modus_ponens (P := (2 : ℤ) ∣ P) (Q := (2 : ℤ) = 1 ∨ 2 = P) s2_4 s2_2)
     -- 2.6. cases, from 2.5
     have s2_6 : 2 = P := by
-      rcases s2_5 with hC3 | hC4
+      rcases s2_5 with hC2 | hC3
       · skip
         -- 2.6.1. arithmetic
         have s2_6_1 : (2 : ℤ) ≠ 1 := by norm_num
-        exact absurd hC3 s2_6_1
+        exact absurd hC2 s2_6_1
       · skip
-        exact hC4
+        exact hC3
     -- 2.7. restate 2.6
     have s2_7 : P = 2 := by exact s2_6.symm
     -- 2.8. mun:or-left P := P = 2, Q := P is odd, from 2.7
     exact (Parley.Items.Stdlib.Reasoning.mun_or_left (P := P = 2) (Q := Odd P) s2_7)
   · skip
-    -- 2.9. mun:or-right P := P = 2, Q := P is odd, from C2
-    exact (Parley.Items.Stdlib.Reasoning.mun_or_right (P := P = 2) (Q := Odd P) hC2)
+    -- 2.9. mun:or-right P := P = 2, Q := P is odd, from C4
+    exact (Parley.Items.Stdlib.Reasoning.mun_or_right (P := P = 2) (Q := Odd P) hC4)
 
 end Parley.Proofs.Setmm.PrimeTwoOrOdd.PrimeTwoOrOdd

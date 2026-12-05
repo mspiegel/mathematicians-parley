@@ -54,18 +54,18 @@ theorem alternating_bijection (f : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → (f
     -- 1.2. mun:even-or-odd n := t
     have s1_2 : Even t ∨ Odd t := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := t))
     -- 1.3. cases, from 1.1
-    rcases s1_1 with hC1 | hC2
+    rcases s1_1 with hC1 | hC4
     · skip
       -- 1.3.1. thm:alternating-value-even m := s, from C1, H2
       have s1_3_1 : (f s : ℚ) = (s : ℚ) / 2 := by exact (Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueEven.alternating_value_even (f := f) hH2 (m := s) hK1 hC1)
       -- 1.3.2. cases, from 1.2
-      rcases s1_2 with hC3 | hC4
+      rcases s1_2 with hC2 | hC3
       · skip
         -- 1.3.2.1. calculation
         have s1_3_2_1 : (s : ℚ) / 2 = (t : ℚ) / 2 := by
           calc (s : ℚ) / 2 = (f s : ℚ) := s1_3_1.symm
             _ = (f t : ℚ) := by exact_mod_cast hA1
-            _ = (t : ℚ) / 2 := by exact (Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueEven.alternating_value_even (f := f) hH2 (m := t) hK2 hC3)
+            _ = (t : ℚ) / 2 := by exact (Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueEven.alternating_value_even (f := f) hH2 (m := t) hK2 hC2)
         -- 1.3.2.2. algebra, from 1.3.2.1
         qify at *; linear_combination ((8) / ((4))) * s1_3_2_1
       · skip
@@ -73,7 +73,7 @@ theorem alternating_bijection (f : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → (f
         have s1_3_2_3 : (s : ℚ) / 2 = (1 - (t : ℚ)) / 2 := by
           calc (s : ℚ) / 2 = (f s : ℚ) := s1_3_1.symm
             _ = (f t : ℚ) := by exact_mod_cast hA1
-            _ = (1 - (t : ℚ)) / 2 := by exact (Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueOdd.alternating_value_odd (f := f) hH2 (m := t) hK2 hC4)
+            _ = (1 - (t : ℚ)) / 2 := by exact (Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueOdd.alternating_value_odd (f := f) hH2 (m := t) hK2 hC3)
         -- 1.3.2.4. algebra, from 1.3.2.3
         have s1_3_2_4 : s + t = 1 := by qify at *; linear_combination ((8) / ((4))) * s1_3_2_3
         -- 1.3.2.5. inequalities, from K1, K2
@@ -82,8 +82,8 @@ theorem alternating_bijection (f : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → (f
         have s1_3_2_6 : s + t ≠ 1 := ne_of_gt (by linarith only [s1_3_2_5])
         exact absurd s1_3_2_4 s1_3_2_6
     · skip
-      -- 1.3.3. thm:alternating-value-odd m := s, from C2, H2
-      have s1_3_3 : (f s : ℚ) = (1 - (s : ℚ)) / 2 := by exact (Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueOdd.alternating_value_odd (f := f) hH2 (m := s) hK1 hC2)
+      -- 1.3.3. thm:alternating-value-odd m := s, from C4, H2
+      have s1_3_3 : (f s : ℚ) = (1 - (s : ℚ)) / 2 := by exact (Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueOdd.alternating_value_odd (f := f) hH2 (m := s) hK1 hC4)
       -- 1.3.4. cases, from 1.2
       rcases s1_2 with hC5 | hC6
       · skip

@@ -50,7 +50,7 @@ theorem quadratic_over_linear_diverges (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 <
   -- 1.2. proof
   have s1_2 : ∀ n : ℤ, 0 < n → n > N → a n > M := by
     intro n hK2
-    intro hA2
+    intro hA1
     -- 1.2.1. inequalities, from K2
     have s1_2_1 : n ≥ 1 := by linarith only [hK2]
     -- 1.2.2. inequalities, from K2
@@ -78,8 +78,8 @@ theorem quadratic_over_linear_diverges (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 <
         _ = (3 * (n : ℝ) - 1) * a n := by have hz1 : (n : ℝ) * 3 - 1 ≠ 0 := (by rw [show (n : ℝ) * 3 - 1 = 3 * (n : ℝ) - 1 by ring]; exact (by exact_mod_cast r64_1)); linear_combination (norm := (field)) (-(3 * (n : ℝ)) + 1) * (hH2 n hK2)
     -- 1.2.11. mun:less-scaled x := n/3, y := a(n), c := 3n − 1, from 1.2.4, 1.2.10
     have s1_2_11 : (n : ℝ) / 3 < a n := ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := (n : ℝ) / 3) (y := a n) (c := 3 * (n : ℝ) - 1) (by exact_mod_cast gt_iff_lt.mp s1_2_4))).mpr s1_2_10
-    -- 1.2.12. transitivity, from 1.1, A2
-    have s1_2_12 : 3 * M < (n : ℝ) := by exact lt_trans s1_1b (show (n : ℝ) > (N : ℝ) by exact_mod_cast hA2)
+    -- 1.2.12. transitivity, from 1.1, A1
+    have s1_2_12 : 3 * M < (n : ℝ) := by exact lt_trans s1_1b (show (n : ℝ) > (N : ℝ) by exact_mod_cast hA1)
     -- 1.2.13. inequalities
     have s1_2_13 : M < (n : ℝ) / 3 := by linarith only [s1_2_12]
     -- 1.2.14. transitivity, from 1.2.13, 1.2.11

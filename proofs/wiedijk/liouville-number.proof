@@ -454,11 +454,11 @@ theorem liouville-number
 
 8.  For all n ∈ ℕ, s(n) ≤ 1.
     proof
-    let n ∈ ℕ                                                         (K4)
+    let n ∈ ℕ                                                         (K3)
 
     8.1.  s(n) ≤ 1
           calculation
-            s(n) ≤ s(1) + 2/2^((1 + 1)!)     instantiate i := n in line 7, from K4
+            s(n) ≤ s(1) + 2/2^((1 + 1)!)     instantiate i := n in line 7, from K3
                  = 1                         6
 
 9.  L ∈ ℝ. s(n) → L as n → ∞.

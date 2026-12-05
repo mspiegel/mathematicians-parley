@@ -84,8 +84,8 @@ let q(k) = F(2k), for k ∈ ℕ                                           (D2)
           requires for all i ∈ {1, …, 1}, q(i) ∈ ℝ: from 4.1
 
     step
-    let m ∈ ℕ                                                         (K3)
-    assume step 4 is true for m, the induction hypothesis             (IH2)
+    let m ∈ ℕ                                                         (K2)
+    assume step 4 is true for m, the induction hypothesis             (IH1)
 
     4.11. For all i ∈ {1, …, m + 1}, q(i) ∈ ℝ.
           proof
@@ -122,10 +122,10 @@ let q(k) = F(2k), for k ∈ ℕ                                           (D2)
     4.18. Σ(j = 1 to m + 1) q(j) = F(2(m + 1) + 1) − 1
           calculation
             Σ(j = 1 to m + 1) q(j) = Σ(j = 1 to m) q(j) + q(m + 1)       mun:sum-extended a := 1, n := m
-                                   = F(2m + 1) − 1 + q(m + 1)            substitute IH2
+                                   = F(2m + 1) − 1 + q(m + 1)            substitute IH1
                                    = F(2m + 1) − 1 + F(2(m + 1))         substitute line 4.12
                                    = F(2(m + 1) + 1) − 1                 algebra, from 4.15
-          requires m ≥ 1: from K3
+          requires m ≥ 1: from K2
           requires for all i ∈ {1, …, m + 1}, q(i) ∈ ℝ: from 4.11
           requires F(2m + 1) ∈ ℝ: from 4.16
           requires F(2(m + 1)) ∈ ℝ: from 4.17

@@ -60,14 +60,14 @@ theorem cauchy-schwarz
 
     5.3.  For all k ∈ {1, …, n}, a(k)·b(k) = 0.
           proof
-          let k ∈ {1, …, n}                                           (K4)
+          let k ∈ {1, …, n}                                           (K2)
 
           5.3.1.  a(k) = 0
-                  mun:square-zero x := a(k), from H2, K4, 5.2
+                  mun:square-zero x := a(k), from H2, K2, 5.2
 
           5.3.2.  a(k)·b(k) = 0
                   algebra, from 5.3.1
-                  requires b(k) ∈ ℝ: from H3, K4
+                  requires b(k) ∈ ℝ: from H3, K2
 
     5.4.  Σ(k = 1 to n) a(k)·b(k) = 0
           calculation

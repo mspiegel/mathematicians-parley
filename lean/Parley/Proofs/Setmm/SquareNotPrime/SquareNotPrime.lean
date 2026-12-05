@@ -49,9 +49,9 @@ theorem square_not_prime (A : ℤ) :
   have s3 : abs A ^ 2 = A ^ 2 := by exact (Parley.Items.Stdlib.Numbers.mun_abs_square (x := A))
   -- 4. contradiction
   have s4 : abs A ≠ 0 := by
-    intro hS2
-    -- 4.1. substitute |A| = 0 (S2) into line 3
-    have s4_1 : 0 ^ 2 = A ^ 2 := Eq.subst (motive := (fun t : ℤ => t ^ 2 = A ^ 2)) hS2 s3
+    intro hS1
+    -- 4.1. substitute |A| = 0 (S1) into line 3
+    have s4_1 : 0 ^ 2 = A ^ 2 := Eq.subst (motive := (fun t : ℤ => t ^ 2 = A ^ 2)) hS1 s3
     -- 4.2. inequalities
     have s4_2 : 0 ^ 2 ≥ A ^ 2 := by linarith only [s4_1]
     -- 4.3. inequalities, from 4.2

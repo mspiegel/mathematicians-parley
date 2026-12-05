@@ -160,10 +160,10 @@ theorem decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n
       -- 5.1. inequalities, from 4
       have s5_1 : L p ≤ L p ∧ U p ≤ U p := ⟨by linarith, by linarith⟩
       exact ⟨by simpa only [add_zero] using (s5_1).1, by simpa only [add_zero] using (s5_1).2⟩
-    | succ g hG hIH2 =>
+    | succ g hG hIH1 =>
       intro p hP2
-      -- 5.2. instantiate p := p in IH2
-      have s5_2 : L p ≤ L (p + g) ∧ U (p + g) ≤ U p := by exact (hIH2 p hP2)
+      -- 5.2. instantiate p := p in IH1
+      have s5_2 : L p ≤ L (p + g) ∧ U (p + g) ≤ U p := by exact (hIH1 p hP2)
       -- 5.3. instantiate k := p + g in line 3
       have s5_3 : L (p + g) ≤ L (p + g + 1) ∧ U (p + g + 1) ≤ U (p + g) := by exact (s3 (p + g) (add_nonneg (hP2) (hG)))
       -- 5.4. instantiate k := p in line 4
@@ -201,10 +201,10 @@ theorem decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n
     -- 6.3. axi:excluded-middle P := j ≤ k
     have s6_3 : j ≤ k ∨ ¬ j ≤ k := by exact (Parley.Items.Stdlib.Reasoning.axi_excluded_middle (P := j ≤ k))
     -- 6.4. cases, from 6.3
-    rcases s6_3 with hC5 | hC6
+    rcases s6_3 with hC1 | hC2
     · skip
       -- 6.4.1. mun:nat0-as-int
-      have r403_1 : 0 ≤ k - j := by linarith only [hC5]
+      have r403_1 : 0 ≤ k - j := by linarith only [hC1]
       have s6_4_1 : 0 ≤ k - j := by
         have hI : 0 ≤ k - j := by (have h := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := k - j))).mpr ⟨⟨_, rfl⟩, r403_1⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
         exact hI
@@ -220,8 +220,8 @@ theorem decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n
       -- 6.4.5. transitivity, from 6.4.4, 6.2
       exact le_trans s6_4_4 s6_2
     · skip
-      -- 6.4.6. inequalities, from C6
-      have s6_4_6 : k < j := by linarith only [hC6]
+      -- 6.4.6. inequalities, from C2
+      have s6_4_6 : k < j := by linarith only [hC2]
       -- 6.4.7. inequalities
       have s6_4_7 : 0 ≤ j - k := by linarith only [s6_4_6]
       -- 6.4.8. mun:nat0-as-int
@@ -248,24 +248,24 @@ theorem decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n
     exact hI
   -- 8. proof
   have s8 : ∀ k : ℤ, 0 ≤ k → (L k : ℝ) ∈ S := by
-    intro k hK8
+    intro k hK4
     -- 8.1. D5
     have s8_1 : L k = (N k : ℚ) / 10 ^ k.toNat := by simp (disch := omega) only [hD5]
     -- 8.2. def:set-builder u := L(k), from D4, 8.1
-    have hI : (L k : ℝ) ∈ {t : ℝ | ∃ k : ℤ, 0 ≤ k ∧ t = (N k : ℝ) / 10 ^ k.toNat} := by (have h := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun y : ℝ => ∃ k : ℤ, 0 ≤ k ∧ y = (N k : ℝ) / 10 ^ k.toNat)) (X := (Set.univ : Set ℝ)) (u := (L k : ℝ)))).mpr ⟨Set.mem_univ _, k, hK8, (show (L k : ℝ) = (N k : ℝ) / 10 ^ k.toNat by have h := (Rat.cast_inj (α := ℝ)).mpr s8_1; simp only [Rat.cast_div, Rat.cast_pow, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h)⟩); simp only [Set.mem_univ, true_and] at h; exact h)
+    have hI : (L k : ℝ) ∈ {t : ℝ | ∃ k : ℤ, 0 ≤ k ∧ t = (N k : ℝ) / 10 ^ k.toNat} := by (have h := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun y : ℝ => ∃ k : ℤ, 0 ≤ k ∧ y = (N k : ℝ) / 10 ^ k.toNat)) (X := (Set.univ : Set ℝ)) (u := (L k : ℝ)))).mpr ⟨Set.mem_univ _, k, hK4, (show (L k : ℝ) = (N k : ℝ) / 10 ^ k.toNat by have h := (Rat.cast_inj (α := ℝ)).mpr s8_1; simp only [Rat.cast_div, Rat.cast_pow, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h)⟩); simp only [Set.mem_univ, true_and] at h; exact h)
     exact hI
   -- 9. instantiate k := 0 in line 8
   have s9 : (L 0 : ℝ) ∈ S := by exact (s8 (0 : ℤ) (by norm_num))
   -- 10. proof
   have s10 : ∀ k : ℤ, 0 ≤ k → (∀ s ∈ S, s ≤ (U k : ℝ)) := by
-    intro k hK4
+    intro k hK5
     -- 10.1. proof
     have s10_1 : ∀ y ∈ S, y ≤ (U k : ℝ) := by
       intro y hY
       -- 10.1.1. obtain j: def:set-builder u := y, from D4, Y
       obtain ⟨_, j, s10_1_1a, s10_1_1b⟩ := ((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun y : ℝ => ∃ k : ℤ, 0 ≤ k ∧ y = (N k : ℝ) / 10 ^ k.toNat)) (X := (Set.univ : Set ℝ)) (u := y))).mp (by simpa only [hD4, Set.mem_ofPred_eq, Set.sep_univ] using hY)
       -- 10.1.2. instantiate j := j, k := k in line 6
-      have s10_1_2 : L j ≤ U k := by exact (s6 j s10_1_1a k hK4)
+      have s10_1_2 : L j ≤ U k := by exact (s6 j s10_1_1a k hK5)
       -- 10.1.3. calculation
       have s10_1_3 : y = (L j : ℝ) := by
         calc y = (N j : ℝ) / 10 ^ j.toNat := s10_1_1b
@@ -286,18 +286,18 @@ theorem decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n
   have s14 : ∀ y ∈ S, y ≤ c := s13a
   -- 15. proof
   have s15 : ∀ k : ℤ, 0 ≤ k → (L k : ℝ) ≤ c ∧ c ≤ (U k : ℝ) := by
-    intro k hK5
+    intro k hK6
     -- 15.1. instantiate y := L(k) in line 14, from 8
-    have s15_1 : (L k : ℝ) ≤ c := by exact (s14 (L k : ℝ) (s8 k hK5))
+    have s15_1 : (L k : ℝ) ≤ c := by exact (s14 (L k : ℝ) (s8 k hK6))
     -- 15.2. instantiate u := U(k) in line 13, from 10
-    have s15_2 : c ≤ (U k : ℝ) := by exact (s13b (U k : ℝ) (s10 k hK5))
+    have s15_2 : c ≤ (U k : ℝ) := by exact (s13b (U k : ℝ) (s10 k hK6))
     -- 15.3. join 15.1, 15.2
     exact ⟨s15_1, s15_2⟩
   -- 16. proof
   have s16 : ∀ n : ℤ, 0 < n → ⌊10 ^ n.toNat * c⌋ % (10 : ℤ) = d n ∨ ⌊10 ^ n.toNat * c⌋ % (10 : ℤ) = (d n + 1) % (10 : ℤ) := by
-    intro n hK6
+    intro n hK7
     -- 16.1. mun:nat-minus-one
-    have s16_1 : 0 ≤ n - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := n) hK6)
+    have s16_1 : 0 ≤ n - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := n) hK7)
     -- 16.2. D3
     have r531_1 : 0 ≤ n - 1 := by exact s16_1
     have s16_2 : N (n - 1 + 1) = 10 * N (n - 1) + d (n - 1 + 1) := by have h := (hD3.2 (n - 1) r531_1); ring_nf at h ⊢; linarith
@@ -309,9 +309,9 @@ theorem decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n
     -- 16.4. instantiate k := n − 1 in line 2, from 16.1
     -- 16.5. membership, from 16.3, 16.4
     -- 16.6. mun:power-nat a := 10, m := n
-    have s16_6 : (0 : ℤ) < 10 ^ n.toNat := by exact (Parley.Items.Stdlib.Numbers.mun_power_nat (a := (10 : ℤ)) (by norm_num) (m := n) (le_of_lt hK6))
+    have s16_6 : (0 : ℤ) < 10 ^ n.toNat := by exact (Parley.Items.Stdlib.Numbers.mun_power_nat (a := (10 : ℤ)) (by norm_num) (m := n) (le_of_lt hK7))
     -- 16.7. instantiate k := n in line 15
-    have s16_7 : (L n : ℝ) ≤ c ∧ c ≤ (U n : ℝ) := by exact (s15 n (le_of_lt hK6))
+    have s16_7 : (L n : ℝ) ≤ c ∧ c ≤ (U n : ℝ) := by exact (s15 n (le_of_lt hK7))
     -- 16.8. mun:multiply-le x := N(n)/10^n, y := c, c := 10^n, from D5, 16.7
     have r553_2 : (10 ^ n.toNat : ℤ) > 0 := by linarith only [s16_6]
     have s16_8 : 10 ^ n.toNat * ((N n : ℝ) / 10 ^ n.toNat) ≤ 10 ^ n.toNat * c := by exact (Parley.Items.Stdlib.Numbers.mun_multiply_le (x := (N n : ℝ) / 10 ^ n.toNat) (y := c) (c := (10 ^ n.toNat : ℝ)) (by (have h := s16_7.1; rw [hD5] at h; push_cast at h ⊢; exact h)) (by exact_mod_cast gt_iff_lt.mp r553_2))
@@ -340,7 +340,7 @@ theorem decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n
     -- 16.20. D1
     have s16_20 : ⌊10 ^ n.toNat * c⌋ % (10 : ℤ) = ⌊10 ^ n.toNat * c⌋ % (10 : ℤ) := rfl
     -- 16.21. mun:nat0-as-int
-    have r605_2 : 0 ≤ d n := by exact (hH2 n hK6).1
+    have r605_2 : 0 ≤ d n := by exact (hH2 n hK7).1
     have s16_21 : 0 ≤ d n := by
       have hI : 0 ≤ d n := by (have h := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := d n))).mpr ⟨⟨_, rfl⟩, r605_2⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
       exact hI
@@ -348,27 +348,27 @@ theorem decimal_number (d : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → 0 ≤ d n
     -- 16.23. axi:excluded-middle P := ⌊10^n·c⌋ ≤ N(n)
     have s16_23 : ⌊10 ^ n.toNat * c⌋ ≤ N n ∨ ¬ ⌊10 ^ n.toNat * c⌋ ≤ N n := by exact (Parley.Items.Stdlib.Reasoning.axi_excluded_middle (P := ⌊10 ^ n.toNat * c⌋ ≤ N n))
     -- 16.24. cases, from 16.23
-    rcases s16_23 with hC7 | hC8
+    rcases s16_23 with hC3 | hC4
     · skip
       -- 16.24.1. inequalities, from 16.19
       have s16_24_1 : N n ≤ ⌊10 ^ n.toNat * c⌋ := by linarith only [s16_19]
-      -- 16.24.2. antisymmetry, from C7, 16.24.1
-      have s16_24_2 : ⌊10 ^ n.toNat * c⌋ = N n := le_antisymm hC7 s16_24_1
+      -- 16.24.2. antisymmetry, from C3, 16.24.1
+      have s16_24_2 : ⌊10 ^ n.toNat * c⌋ = N n := le_antisymm hC3 s16_24_1
       -- 16.24.3. algebra, from 16.3, 16.24.2
       have s16_24_3 : N (n - 1) * 10 + d n = ⌊10 ^ n.toNat * c⌋ := by linear_combination (-1) * s16_3 + (-1) * s16_24_2
       -- 16.24.4. exhibit, from 16.4, 16.24.3
       have s16_24_4 : ∃ q : ℤ, q * 10 + d n = ⌊10 ^ n.toNat * c⌋ := ⟨N (n - 1), s16_24_3⟩
       -- 16.24.5. calculation
       have r640_1 : 0 ≤ d n := by exact s16_21
-      have r640_2 : d n < 10 := by linarith only [(hH2 n hK6).2]
+      have r640_2 : d n < 10 := by linarith only [(hH2 n hK7).2]
       have s16_24_5 : ⌊10 ^ n.toNat * c⌋ % (10 : ℤ) = d n := by
         calc ⌊10 ^ n.toNat * c⌋ % (10 : ℤ) = ⌊10 ^ n.toNat * c⌋ % (10 : ℤ) := rfl
           _ = d n := ((Parley.Items.Stdlib.Divisibility.mun_mod_remainder (a := ⌊10 ^ n.toNat * c⌋) (m := (10 : ℤ)) (by norm_num) (r := d n) r640_1 r640_2)).mpr s16_24_4
       -- 16.24.6. mun:or-left, from 16.24.5
       exact (Parley.Items.Stdlib.Reasoning.mun_or_left (P := ⌊10 ^ n.toNat * c⌋ % (10 : ℤ) = d n) (Q := ⌊10 ^ n.toNat * c⌋ % (10 : ℤ) = (d n + 1) % (10 : ℤ)) s16_24_5)
     · skip
-      -- 16.24.7. inequalities, from C8, 16.5, 16.14
-      have s16_24_7 : N n < ⌊10 ^ n.toNat * c⌋ := by linarith only [hC8]
+      -- 16.24.7. inequalities, from C4, 16.5, 16.14
+      have s16_24_7 : N n < ⌊10 ^ n.toNat * c⌋ := by linarith only [hC4]
       -- 16.24.8. mun:integer-step m := N(n), n := ⌊10^n·c⌋, from 16.5, 16.14, 16.24.7
       have s16_24_8 : N n + 1 ≤ ⌊10 ^ n.toNat * c⌋ := by exact (Parley.Items.Stdlib.Numbers.mun_integer_step (m := N n) (n := ⌊10 ^ n.toNat * c⌋) s16_24_7)
       -- 16.24.9. antisymmetry, from 16.18, 16.24.8

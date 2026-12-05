@@ -27,10 +27,10 @@ suppose A² is prime                                                   (S)
 
 4.  |A| ≠ 0
     contradiction
-    suppose |A| = 0                                                   (S2)
+    suppose |A| = 0                                                   (S1)
 
     4.1.  0² = A²
-          substitute |A| = 0 (S2) into line 3
+          substitute |A| = 0 (S1) into line 3
 
     4.2.  0² ≥ A²
           inequalities

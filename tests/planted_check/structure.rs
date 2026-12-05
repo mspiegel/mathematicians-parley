@@ -523,6 +523,24 @@ pub(super) fn cases() -> Vec<Case> {
             "label D1 is already used at line 5",
         ),
         case(
+            "a label skipping a number of its letter",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "theorem planted\n  let x ∈ ℝ    (H1)\n  assume x > 0    (H3)\n  then x > 0\n\n1.  x > 0\n    restate H3\n".to_string(),
+            )],
+            "label H3 is not the next of its letter, which is H2: the labels of one letter are numbered 1, 2, 3, … in the order written",
+        ),
+        case(
+            "a label declared again where it still holds",
+            vec![edit(
+                "proofs/wiedijk/planted.proof",
+                None,
+                "theorem planted\n  let x ∈ ℝ    (H1)\n  assume x > 0    (H2)\n  then if x > 1 then x > 0\n\n1.  If x > 1 then x > 0\n    proof\n    assume x > 1    (H1)\n\n    1.1.  x > 0\n          restate H2\n".to_string(),
+            )],
+            "label H1 is declared again where the H1 of line 2 holds",
+        ),
+        case(
             "a requires line under a join",
             vec![edit(
                 "proofs/wiedijk/planted.proof",

@@ -70,9 +70,9 @@ theorem product_constant {α : Type*} [Nonempty α] (X : Set α) (hH2 : X.Finite
       have r101_1 : ((∅ : Set α).ncard : ℤ) = 0 := by exact (Parley.Items.Stdlib.Counting.mun_card_empty (α := α))
       exact Eq.trans s2_1 s2_3.symm
     · intro Y hK hIH
-      intro a hK2
-      -- 2.5. def:difference u := a, Y := X, Z := Y, from K2
-      have s2_5 : a ∈ X ∧ ¬ a ∈ Y := ⟨by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := X) (Z := Y) (u := a))).mp hK2).1, by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := X) (Z := Y) (u := a))).mp hK2).2⟩
+      intro a hK1
+      -- 2.5. def:difference u := a, Y := X, Z := Y, from K1
+      have s2_5 : a ∈ X ∧ ¬ a ∈ Y := ⟨by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := X) (Z := Y) (u := a))).mp hK1).1, by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := X) (Z := Y) (u := a))).mp hK1).2⟩
       -- 2.6. mun:finite-part, from H2, K
       have s2_6 : Y.Finite := by exact (Parley.Items.Stdlib.Counting.mun_finite_part (X := X) (Y := Y) hH2 hK)
       -- 2.7. mun:product-add-one, from K, 2.5, 2.6

@@ -7,9 +7,9 @@ theorem image-empty
   note        F[B] has an element exactly when B has one, since each element
               of B goes to an element of F[B].
   let A be a set                                                      (H1)
-  let Y be a set                                                      (H4)
-  let F : A → Y                                                       (H2)
-  let B ⊆ A                                                           (H3)
+  let Y be a set                                                      (H2)
+  let F : A → Y                                                       (H3)
+  let B ⊆ A                                                           (H4)
   then F[B] = ∅ ↔ B = ∅
   by          both directions
 
@@ -21,7 +21,7 @@ assume F[B] = ∅                                                       (D1)
     let t ∈ B                                                         (K1)
 
     1.1.  F(t) ∈ F[B]
-          mun:value-in-image, from H3, K1
+          mun:value-in-image, from H4, K1
 
     1.2.  F(t) ∈ ∅
           substitute F[B] = ∅ (D1) into line 1.1
@@ -43,7 +43,7 @@ assume B = ∅                                                          (D2)
     let u ∈ F[B]                                                      (K2)
 
     4.1.  there is s ∈ B with u = F(s)
-          def:image, from H3, K2
+          def:image, from H4, K2
 
     4.2.  s ∈ B. u = F(s).
           obtain s from line 4.1

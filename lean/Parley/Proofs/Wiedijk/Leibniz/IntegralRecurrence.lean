@@ -72,7 +72,7 @@ theorem integral_recurrence (n : ℤ) (hH1 : 0 ≤ n) :
   set h : ℝ → ℝ := fun x : ℝ => x ^ (2 * (n + 1)).toNat / (1 + x ^ 2) with hD3
   -- 2. proof
   have s2 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), h x = f x - g x := by
-    intro x hK1
+    intro x hK2
     -- 2.1. algebra
     have s2_1 : 2 * (n + 1) = 2 * n + 2 := by ring1
     -- 2.2. calculation
@@ -83,7 +83,7 @@ theorem integral_recurrence (n : ℤ) (hH1 : 0 ≤ n) :
     have s2_3 : x ^ 2 ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_square_nonneg (x := x))
     -- 2.4. inequalities, from 2.3
     have s2_4 : 1 + x ^ 2 > 0 := by linarith only [s2_3]
-    -- 2.5. D3, from K1
+    -- 2.5. D3, from K2
     have r493_1 : 1 + x ^ 2 > 0 := by exact s2_4
     have s2_5 : h x = x ^ (2 * (n + 1)).toNat / (1 + x ^ 2) := by simp (disch := omega) only [hD3]
     -- 2.6. calculation
@@ -109,14 +109,14 @@ theorem integral_recurrence (n : ℤ) (hH1 : 0 ≤ n) :
   have s7 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), True := by intro x h_x; exact by trivial
   -- 8. proof
   have s8 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), True := by
-    intro x hK7
-    -- 8.1. membership, from D2, K7
+    intro x hK4
+    -- 8.1. membership, from D2, K4
     have r531_1 : 1 + x ^ 2 > 0 := s3 x
     exact trivial
   -- 9. proof
   have s9 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), True := by
-    intro x hK8
-    -- 9.1. membership, from D3, K8
+    intro x hK5
+    -- 9.1. membership, from D3, K5
     have r539_1 : 1 + x ^ 2 > 0 := s3 x
     exact trivial
   -- 10. mun:function-into, from 7

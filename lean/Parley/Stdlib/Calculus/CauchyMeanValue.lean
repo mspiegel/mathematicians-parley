@@ -43,11 +43,11 @@ namespace Parley.Stdlib.Calculus.CauchyMeanValue
 
 theorem cauchy_mean_value (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (a : ℝ) (b : ℝ) (hH4 : a < b) (hH5 : (Set.Icc a b : Set ℝ) ⊆ D) (f : ℝ → ℝ) (hH6 : Set.MapsTo f D (Set.univ : Set ℝ)) (g : ℝ → ℝ) (hH7 : Set.MapsTo g D (Set.univ : Set ℝ)) (hH8 : ContinuousOn f (Set.Icc a b : Set ℝ)) (hH9 : ContinuousOn g (Set.Icc a b : Set ℝ)) (hH10 : ∀ x ∈ (Set.Ioo a b : Set ℝ), D ∈ nhds x ∧ DifferentiableAt ℝ f x) (hH11 : ∀ x ∈ (Set.Ioo a b : Set ℝ), D ∈ nhds x ∧ DifferentiableAt ℝ g x) :
     (∃ c ∈ (Set.Ioo a b : Set ℝ), (f b - f a) * (deriv g) c = (g b - g a) * (deriv f) c) := by
-  set p : ℝ → ℝ := (fun t : ℝ => f t) with hD1
-  set q : ℝ → ℝ := (fun t : ℝ => g t) with hD2
-  set u : ℝ → ℝ := fun x : ℝ => (f b - f a) * q x with hD3
-  set v : ℝ → ℝ := fun x : ℝ => (g b - g a) * p x with hD4
-  set h : ℝ → ℝ := fun x : ℝ => u x - v x with hD5
+  set p : ℝ → ℝ := (fun t : ℝ => f t) with hD3
+  set q : ℝ → ℝ := (fun t : ℝ => g t) with hD4
+  set u : ℝ → ℝ := fun x : ℝ => (f b - f a) * q x with hD5
+  set v : ℝ → ℝ := fun x : ℝ => (g b - g a) * p x with hD6
+  set h : ℝ → ℝ := fun x : ℝ => u x - v x with hD7
   -- 1. mun:interval-real
   have s1 : (Set.Icc a b : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_interval_real (a := a) (b := b))
   -- 2. mun:open-within-closed
@@ -68,14 +68,14 @@ theorem cauchy_mean_value (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (a : 
   have s7 : a ∈ D := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Icc a b : Set ℝ)) (Y := D) (u := a) hH5 s5)
   -- 8. mun:in-subset, from H5, 6
   have s8 : b ∈ D := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Icc a b : Set ℝ)) (Y := D) (u := b) hH5 s6)
-  -- 9. mun:map-continuous-on-part S := [a, b], from D1, H1, H5, H6, H8
+  -- 9. mun:map-continuous-on-part S := [a, b], from D3, H1, H5, H6, H8
   have s9 : ContinuousOn p (Set.Icc a b : Set ℝ) := by
-    simp only [hD1] at ⊢
+    simp only [hD3] at ⊢
     push_cast at ⊢
     (have h := (Parley.Items.Stdlib.Calculus.mun_map_continuous_on_part (f := f) (D := D) (S := (Set.Icc a b : Set ℝ)) hH1 hH5 hH8); push_cast at h; exact h)
-  -- 10. mun:map-continuous-on-part S := [a, b], f := g, from D2, H1, H5, H7, H9
+  -- 10. mun:map-continuous-on-part S := [a, b], f := g, from D4, H1, H5, H7, H9
   have s10 : ContinuousOn q (Set.Icc a b : Set ℝ) := by
-    simp only [hD2] at ⊢
+    simp only [hD4] at ⊢
     push_cast at ⊢
     (have h := (Parley.Items.Stdlib.Calculus.mun_map_continuous_on_part (f := g) (D := D) (S := (Set.Icc a b : Set ℝ)) hH1 hH5 hH9); push_cast at h; exact h)
   -- 11. proof
@@ -83,7 +83,7 @@ theorem cauchy_mean_value (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (a : 
     intro t hK1
     -- 11.1. mun:in-subset, from H5, K1
     have s11_1 : t ∈ D := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Icc a b : Set ℝ)) (Y := D) (u := t) hH5 hK1)
-    -- 11.2. membership, from D1, H6, 11.1
+    -- 11.2. membership, from D3, H6, 11.1
     have r104_1 : t ∈ (Set.Icc a b : Set ℝ) := by exact hK1
     exact trivial
   -- 12. proof
@@ -91,19 +91,19 @@ theorem cauchy_mean_value (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (a : 
     intro t hK1
     -- 12.1. mun:in-subset, from H5, K1
     have s12_1 : t ∈ D := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Icc a b : Set ℝ)) (Y := D) (u := t) hH5 hK1)
-    -- 12.2. membership, from D2, H7, 12.1
+    -- 12.2. membership, from D4, H7, 12.1
     have r115_1 : t ∈ (Set.Icc a b : Set ℝ) := by exact hK1
     exact trivial
-  -- 13. mun:function-into, from D1, 11
+  -- 13. mun:function-into, from D3, 11
   have s13 : Set.MapsTo p (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := p) (X := (Set.Icc a b : Set ℝ)) (Y := (Set.univ : Set ℝ)) (by intro x _; exact Set.mem_univ _))
-  -- 14. mun:function-into, from D2, 12
+  -- 14. mun:function-into, from D4, 12
   have s14 : Set.MapsTo q (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := q) (X := (Set.Icc a b : Set ℝ)) (Y := (Set.univ : Set ℝ)) (by intro x _; exact Set.mem_univ _))
-  -- 15. D1
+  -- 15. D3
   have r125_1 : ∀ x ∈ (Set.Ioo a b : Set ℝ), x ∈ (Set.Icc a b : Set ℝ) := by intro x h_x; (exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo a b : Set ℝ)) (Y := (Set.Icc a b : Set ℝ)) (u := x) s2 h_x))
-  have s15 : ∀ x ∈ (Set.Ioo a b : Set ℝ), p x = f x := by simp (disch := omega) only [hD1, implies_true]
-  -- 16. D2
+  have s15 : ∀ x ∈ (Set.Ioo a b : Set ℝ), p x = f x := by simp (disch := omega) only [hD3, implies_true]
+  -- 16. D4
   have r129_1 : ∀ x ∈ (Set.Ioo a b : Set ℝ), x ∈ (Set.Icc a b : Set ℝ) := by intro x h_x; (exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo a b : Set ℝ)) (Y := (Set.Icc a b : Set ℝ)) (u := x) s2 h_x))
-  have s16 : ∀ x ∈ (Set.Ioo a b : Set ℝ), q x = g x := by simp (disch := omega) only [hD2, implies_true]
+  have s16 : ∀ x ∈ (Set.Ioo a b : Set ℝ), q x = g x := by simp (disch := omega) only [hD4, implies_true]
   -- 17. mun:derivative-local E := [a, b], U := (a, b), F := p, from H1, H10, 1, 2, 3, 4, 13, 15
   have s17 : ∀ x ∈ (Set.Ioo a b : Set ℝ), (Set.Icc a b : Set ℝ) ∈ nhds x ∧ DifferentiableAt ℝ p x := by exact (Parley.Items.Stdlib.Calculus.mun_derivative_local_1 (f := f) (F := p) (D := D) (E := (Set.Icc a b : Set ℝ)) (U := (Set.Ioo a b : Set ℝ)) hH1 s1 s3 s2 s4 s15 hH10)
   -- 18. mun:derivative-local E := [a, b], U := (a, b), F := p, from H1, H10, 1, 2, 3, 4, 13, 15
@@ -112,23 +112,23 @@ theorem cauchy_mean_value (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (a : 
   have s19 : ∀ x ∈ (Set.Ioo a b : Set ℝ), (Set.Icc a b : Set ℝ) ∈ nhds x ∧ DifferentiableAt ℝ q x := by exact (Parley.Items.Stdlib.Calculus.mun_derivative_local_1 (f := g) (F := q) (D := D) (E := (Set.Icc a b : Set ℝ)) (U := (Set.Ioo a b : Set ℝ)) hH1 s1 s3 s2 s4 s16 hH11)
   -- 20. mun:derivative-local E := [a, b], U := (a, b), f := g, F := q, from H1, H11, 1, 2, 3, 4, 14, 16
   have s20 : ∀ x ∈ (Set.Ioo a b : Set ℝ), (deriv q) x = (deriv g) x := by exact (Parley.Items.Stdlib.Calculus.mun_derivative_local_2 (f := g) (F := q) (D := D) (E := (Set.Icc a b : Set ℝ)) (U := (Set.Ioo a b : Set ℝ)) hH1 s1 s3 s2 s4 s16 hH11)
-  -- 21. D3
-  have s21 : ∀ x ∈ (Set.Icc a b : Set ℝ), u x = (f b - f a) * q x := by simp (disch := omega) only [hD3, implies_true]
-  -- 22. D4
-  have s22 : ∀ x ∈ (Set.Icc a b : Set ℝ), v x = (g b - g a) * p x := by simp (disch := omega) only [hD4, implies_true]
-  -- 23. D5
-  have s23 : ∀ x ∈ (Set.Icc a b : Set ℝ), h x = u x - v x := by simp (disch := omega) only [hD5, implies_true]
+  -- 21. D5
+  have s21 : ∀ x ∈ (Set.Icc a b : Set ℝ), u x = (f b - f a) * q x := by simp (disch := omega) only [hD5, implies_true]
+  -- 22. D6
+  have s22 : ∀ x ∈ (Set.Icc a b : Set ℝ), v x = (g b - g a) * p x := by simp (disch := omega) only [hD6, implies_true]
+  -- 23. D7
+  have s23 : ∀ x ∈ (Set.Icc a b : Set ℝ), h x = u x - v x := by simp (disch := omega) only [hD7, implies_true]
   -- 24. membership, from H6, 7, 8
   -- 25. membership, from H7, 7, 8
-  -- 26. membership, from D3
+  -- 26. membership, from D5
   have s26 : ∀ x ∈ (Set.Icc a b : Set ℝ), True := by intro x h_x; exact by trivial
-  -- 27. membership, from D4
+  -- 27. membership, from D6
   have s27 : ∀ x ∈ (Set.Icc a b : Set ℝ), True := by intro x h_x; exact by trivial
   -- 28. mun:function-into, from 26
   have s28 : Set.MapsTo u (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := u) (X := (Set.Icc a b : Set ℝ)) (Y := (Set.univ : Set ℝ)) (by intro x _; exact Set.mem_univ _))
   -- 29. mun:function-into, from 27
   have s29 : Set.MapsTo v (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := v) (X := (Set.Icc a b : Set ℝ)) (Y := (Set.univ : Set ℝ)) (by intro x _; exact Set.mem_univ _))
-  -- 30. membership, from D5
+  -- 30. membership, from D7
   have s30 : ∀ x ∈ (Set.Icc a b : Set ℝ), True := by intro x h_x; exact by trivial
   -- 31. mun:function-into, from 30
   have s31 : Set.MapsTo h (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := h) (X := (Set.Icc a b : Set ℝ)) (Y := (Set.univ : Set ℝ)) (by intro x _; exact Set.mem_univ _))
@@ -150,26 +150,26 @@ theorem cauchy_mean_value (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (a : 
   have s39 : ∀ x ∈ (Set.Ioo a b : Set ℝ), (Set.Icc a b : Set ℝ) ∈ nhds x ∧ DifferentiableAt ℝ h x := by exact (Parley.Items.Stdlib.Calculus.thm_derivative_difference_1 (F := h) (f := u) (g := v) (D := (Set.Icc a b : Set ℝ)) (U := (Set.Ioo a b : Set ℝ)) s1 s2 s23 s35 s37)
   -- 40. thm:derivative-difference D := [a, b], U := (a, b), F := h, f := u, g := v, from 1, 2, 23, 28, 29, 31, 35, 37
   have s40 : ∀ x ∈ (Set.Ioo a b : Set ℝ), (deriv h) x = (deriv u) x - (deriv v) x := by exact (Parley.Items.Stdlib.Calculus.thm_derivative_difference_2 (F := h) (f := u) (g := v) (D := (Set.Icc a b : Set ℝ)) (U := (Set.Ioo a b : Set ℝ)) s1 s2 s23 s35 s37)
-  -- 41. D5, from 5
-  have s41 : h a = u a - v a := by simp (disch := omega) only [hD5]
-  -- 42. D3, from 5
-  have s42 : u a = (f b - f a) * q a := by simp (disch := omega) only [hD3]
-  -- 43. D4, from 5
-  have s43 : v a = (g b - g a) * p a := by simp (disch := omega) only [hD4]
-  -- 44. D2, from 5
-  have s44 : q a = g a := by simp (disch := omega) only [hD2]
-  -- 45. D1, from 5
-  have s45 : p a = f a := by simp (disch := omega) only [hD1]
-  -- 46. D5, from 6
-  have s46 : h b = u b - v b := by simp (disch := omega) only [hD5]
-  -- 47. D3, from 6
-  have s47 : u b = (f b - f a) * q b := by simp (disch := omega) only [hD3]
-  -- 48. D4, from 6
-  have s48 : v b = (g b - g a) * p b := by simp (disch := omega) only [hD4]
-  -- 49. D2, from 6
-  have s49 : q b = g b := by simp (disch := omega) only [hD2]
-  -- 50. D1, from 6
-  have s50 : p b = f b := by simp (disch := omega) only [hD1]
+  -- 41. D7, from 5
+  have s41 : h a = u a - v a := by simp (disch := omega) only [hD7]
+  -- 42. D5, from 5
+  have s42 : u a = (f b - f a) * q a := by simp (disch := omega) only [hD5]
+  -- 43. D6, from 5
+  have s43 : v a = (g b - g a) * p a := by simp (disch := omega) only [hD6]
+  -- 44. D4, from 5
+  have s44 : q a = g a := by simp (disch := omega) only [hD4]
+  -- 45. D3, from 5
+  have s45 : p a = f a := by simp (disch := omega) only [hD3]
+  -- 46. D7, from 6
+  have s46 : h b = u b - v b := by simp (disch := omega) only [hD7]
+  -- 47. D5, from 6
+  have s47 : u b = (f b - f a) * q b := by simp (disch := omega) only [hD5]
+  -- 48. D6, from 6
+  have s48 : v b = (g b - g a) * p b := by simp (disch := omega) only [hD6]
+  -- 49. D4, from 6
+  have s49 : q b = g b := by simp (disch := omega) only [hD4]
+  -- 50. D3, from 6
+  have s50 : p b = f b := by simp (disch := omega) only [hD3]
   -- 51. substitute q(a) = g(a) (line 44) into line 42
   have s51 : u a = (f b - f a) * g a := Eq.subst (motive := (fun t : ℝ => u a = (f b - f a) * t)) s44 s42
   -- 52. substitute p(a) = f(a) (line 45) into line 43

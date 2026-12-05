@@ -140,13 +140,13 @@ theorem a-define-joined-under-a-limit
   note        The statement's define is read into H3, and the join rests on it there.
   let t : ℕ → ℝ                                                       (H1)
   let K ∈ ℝ                                                           (H2)
-  let S(n) = Σ(k = 1 to n) t(k), for n ∈ ℕ                            (D2)
+  let S(n) = Σ(k = 1 to n) t(k), for n ∈ ℕ                            (D1)
          reads the n-th partial sum
   assume S(n) → K as n → ∞                                            (H3)
   then Σ(k = 1 to n) t(k) → K as n → ∞
 
 1.  Σ(k = 1 to n) t(k) → K as n → ∞
-    restate D2, H3
+    restate D1, H3
 
 theorem a-defined-function-under-a-sum
   note        t(k) under the sum is read as its rule, k + 1.

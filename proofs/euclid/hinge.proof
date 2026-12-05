@@ -203,7 +203,7 @@ theorem hinge
     cases, from 22
 
     case
-    assume B and C are on the same side of line AG                    (C1)
+    assume B and C are on the same side of line AG                    (C3)
 
     23.1.  |AB| > 0
            axi:distance-positive P := A, Q := B, from H7
@@ -221,7 +221,7 @@ theorem hinge
 
     23.5.  C and B′ are on opposite sides of line AG
            mun:same-opposite-opposite B := G, P := C, Q := B, R := B′,
-             from C1, 23.4
+             from C3, 23.4
 
     23.6.  Y ∈ 𝔼². Y is on line AG. Y is between C and B′.
            obtain Y: axi:plane-separation-crossing B := G, P := C, Q := B′,
@@ -283,7 +283,7 @@ theorem hinge
            mun:same-not-opposite P := G, Q := Y, from 23.11, contradicting 23.21
 
     case
-    assume B and C are on opposite sides of line AG, which is the claim (C2)
+    assume B and C are on opposite sides of line AG, which is the claim (C4)
 
 24. X ∈ 𝔼². X is on line AG. X is between B and C.
     obtain X: axi:plane-separation-crossing B := G, P := B, Q := C, from 9, 23

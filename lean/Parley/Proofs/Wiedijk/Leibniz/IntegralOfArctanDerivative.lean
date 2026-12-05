@@ -90,10 +90,10 @@ theorem integral_of_arctan_derivative :
   have s6 : Set.MapsTo F (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := F) (X := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) (Y := (Set.univ : Set ℝ)) (by intro x _; exact Set.mem_univ _))
   -- 7. proof
   have s7 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), True := by
-    intro x hK1
+    intro x hK2
     -- 7.1. mun:square-nonneg
     have s7_1 : x ^ 2 ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_square_nonneg (x := x))
-    -- 7.2. membership, from D1, K1
+    -- 7.2. membership, from D1, K2
     have r359_1 : 1 + x ^ 2 > 0 := by linarith only [s7_1]
     exact trivial
   -- 8. mun:function-into, from 7
@@ -113,10 +113,10 @@ theorem integral_of_arctan_derivative :
   have s12 : ∀ x ∈ (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ), (deriv F) x = 1 / (1 + x ^ 2) := by exact (Parley.Items.Stdlib.Trigonometry.thm_derivative_arctan_2 (g := F) (D := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) (U := (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ)) s1 r378_1 r378_2 s4)
   -- 13. proof
   have s13 : ∀ x ∈ (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ), (deriv F) x = g x := by
-    intro x hK2
-    -- 13.1. mun:in-subset, from K2
+    intro x hK3
+    -- 13.1. mun:in-subset, from K3
     have r388_1 : (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ) ⊆ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_open_within_closed (a := (0 : ℝ)) (b := (1 : ℝ)))
-    have s13_1 : x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ)) (Y := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) (u := x) r388_1 hK2)
+    have s13_1 : x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (Set.Ioo (0 : ℝ) (1 : ℝ) : Set ℝ)) (Y := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) (u := x) r388_1 hK3)
     -- 13.2. calculation
     have s13_2 : x ^ (2 * 0) = 1 := by
       calc x ^ (2 * 0) = x ^ 0 := by norm_num
@@ -126,7 +126,7 @@ theorem integral_of_arctan_derivative :
     have s13_3 : g x = x ^ (2 * 0) / (1 + x ^ 2) := by simp (disch := omega) only [hD1]
     -- 13.4. calculation
     have r401_1 : 1 + x ^ 2 > 0 := s2 x
-    calc (deriv F) x = 1 / (1 + x ^ 2) := (s12 x hK2)
+    calc (deriv F) x = 1 / (1 + x ^ 2) := (s12 x hK3)
       _ = x ^ (2 * 0) / (1 + x ^ 2) := congrArg (fun t : ℝ => t / (1 + x ^ 2)) s13_2.symm
       _ = g x := s13_3.symm
   -- 14. arithmetic

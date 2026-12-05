@@ -88,10 +88,10 @@ theorem prime-by-trial-division
 
     1.6.  not (e = 1)
           contradiction
-          suppose e = 1                                               (S2)
+          suppose e = 1                                               (S1)
 
           1.6.1.  p = d
-                  substitute e = 1 (S2) into line 1.1, contradicting 1.2
+                  substitute e = 1 (S1) into line 1.1, contradicting 1.2
 
     1.7.  1 < e
           inequalities, from D1, 1.6

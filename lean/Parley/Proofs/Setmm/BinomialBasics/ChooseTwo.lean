@@ -43,7 +43,7 @@ theorem choose_two (N : ℤ) (hH1 : 0 ≤ N) :
     have hI : 0 < N ∨ N = 0 := by (have h := (((Parley.Items.Stdlib.Numbers.def_nat0 (n := N))).mp ⟨N, hH1, rfl⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
     exact hI
   -- 2. cases, from 1
-  rcases s1 with hC1 | hC2
+  rcases s1 with hC1 | hC4
   · skip
     -- 2.1. mun:nat-minus-one n := N, from C1
     have s2_1 : 0 ≤ N - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := N) hC1)
@@ -52,13 +52,13 @@ theorem choose_two (N : ℤ) (hH1 : 0 ≤ N) :
       have hI : 0 < N - 1 ∨ N - 1 = 0 := by (have h := (((Parley.Items.Stdlib.Numbers.def_nat0 (n := N - 1))).mp ⟨N - 1, s2_1, rfl⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
       exact hI
     -- 2.3. cases, from 2.2
-    rcases s2_2 with hC3 | hC4
+    rcases s2_2 with hC2 | hC3
     · skip
-      -- 2.3.1. mun:nat-minus-one n := N − 1, from C3
-      have s2_3_1 : 0 ≤ N - 1 - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := N - 1) hC3)
-      -- 2.3.2. inequalities, from C3
+      -- 2.3.1. mun:nat-minus-one n := N − 1, from C2
+      have s2_3_1 : 0 ≤ N - 1 - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := N - 1) hC2)
+      -- 2.3.2. inequalities, from C2
       have s2_3_2a : (0 : ℤ) ≤ 2 := by linarith
-      have s2_3_2b : 2 ≤ N := by linarith only [hC3]
+      have s2_3_2b : 2 ≤ N := by linarith only [hC2]
       -- 2.3.3. def:range-between k := 2, a := 0, b := N, from 2.3.2
       have s2_3_3 : (2 : ℤ) ∈ Finset.Icc (0 : ℤ) N := ((Parley.Items.Stdlib.Sums.def_range_between (k := (2 : ℤ)) (a := (0 : ℤ)) (b := N))).mpr ⟨by norm_num, s2_3_2b⟩
       -- 2.3.4. algebra
@@ -84,7 +84,7 @@ theorem choose_two (N : ℤ) (hH1 : 0 ≤ N) :
       have s2_3_10 : (LeanBridges.Counting.factorial N : ℤ) = (LeanBridges.Counting.factorial (N - 1) : ℤ) * N := by exact (Parley.Proofs.Setmm.FactorialByPredecessor.FactorialByPredecessor.factorial_by_predecessor (N := N) hC1)
       -- 2.3.11. substitute
       have s2_3_11 : (LeanBridges.Counting.factorial N : ℤ) = (LeanBridges.Counting.factorial (N - 1 - 1) : ℤ) * (N - 1) * N := by
-        have c1 : (LeanBridges.Counting.factorial (N - 1) : ℤ) = (LeanBridges.Counting.factorial (N - 1 - 1) : ℤ) * (N - 1) := by exact (Parley.Proofs.Setmm.FactorialByPredecessor.FactorialByPredecessor.factorial_by_predecessor (N := N - 1) hC3)
+        have c1 : (LeanBridges.Counting.factorial (N - 1) : ℤ) = (LeanBridges.Counting.factorial (N - 1 - 1) : ℤ) * (N - 1) := by exact (Parley.Proofs.Setmm.FactorialByPredecessor.FactorialByPredecessor.factorial_by_predecessor (N := N - 1) hC2)
         have row1 : (LeanBridges.Counting.factorial N : ℤ) = (LeanBridges.Counting.factorial (N - 1 - 1) : ℤ) * (N - 1) * N := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.factorial N : ℤ) = t * N)) c1 s2_3_10
         exact row1
       -- 2.3.12. mun:factorial-nat n := (N − 1) − 1, from 2.3.1
@@ -108,7 +108,7 @@ theorem choose_two (N : ℤ) (hH1 : 0 ≤ N) :
       have s2_3_14 : (1 : ℤ) < 2 := by norm_num
       -- 2.3.15. substitute
       have s2_3_15 : N < 2 := by
-        have c1 : 1 = N := by linear_combination (-1) * hC4
+        have c1 : 1 = N := by linear_combination (-1) * hC3
         have row1 : N < 2 := Eq.subst (motive := (fun t : ℤ => t < 2)) c1 s2_3_14
         exact row1
       -- 2.3.16. calculation
@@ -116,19 +116,19 @@ theorem choose_two (N : ℤ) (hH1 : 0 ≤ N) :
             have hI : (LeanBridges.Counting.choose N (2 : ℤ) : ℚ) = 0 := by exact_mod_cast ((Parley.Items.Stdlib.Counting.def_C_3 (n := N) hH1 (k := (2 : ℤ))) s2_3_15)
             exact hI
         _ = (N : ℚ) * ((N : ℚ) - 1) / 2 := by
-            have hC4_w : (N : ℚ) - 1 = 0 := by have h := congrArg (fun x : ℤ => (x : ℚ)) hC4; push_cast at h; linear_combination h
-            linear_combination ((-(N : ℚ)) / (((2 : ℚ)))) * hC4_w
+            have hC3_w : (N : ℚ) - 1 = 0 := by have h := congrArg (fun x : ℤ => (x : ℚ)) hC3; push_cast at h; linear_combination h
+            linear_combination ((-(N : ℚ)) / (((2 : ℚ)))) * hC3_w
   · skip
     -- 2.4. arithmetic
     have s2_4 : (0 : ℤ) < 2 := by norm_num
-    -- 2.5. substitute N = 0 (C2) into line 2.4
-    have s2_5 : N < 2 := Eq.subst (motive := (fun t : ℤ => t < 2)) hC2.symm s2_4
+    -- 2.5. substitute N = 0 (C4) into line 2.4
+    have s2_5 : N < 2 := Eq.subst (motive := (fun t : ℤ => t < 2)) hC4.symm s2_4
     -- 2.6. calculation
     calc (LeanBridges.Counting.choose N (2 : ℤ) : ℚ) = 0 := by
           have hI : (LeanBridges.Counting.choose N (2 : ℤ) : ℚ) = 0 := by exact_mod_cast ((Parley.Items.Stdlib.Counting.def_C_3 (n := N) hH1 (k := (2 : ℤ))) s2_5)
           exact hI
       _ = (N : ℚ) * ((N : ℚ) - 1) / 2 := by
-          have hC2_w : (N : ℚ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℚ)) hC2; push_cast at h; linear_combination h
-          linear_combination ((-(N : ℚ) + 1) / (((2 : ℚ)))) * hC2_w
+          have hC4_w : (N : ℚ) = 0 := by have h := congrArg (fun x : ℤ => (x : ℚ)) hC4; push_cast at h; linear_combination h
+          linear_combination ((-(N : ℚ) + 1) / (((2 : ℚ)))) * hC4_w
 
 end Parley.Proofs.Setmm.BinomialBasics.ChooseTwo

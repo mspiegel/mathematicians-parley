@@ -35,9 +35,9 @@ public section
 
 namespace Parley.Tests.Elaborator.TextbookExerciseShapes.ADefineJoinedUnderALimit
 
-theorem a_define_joined_under_a_limit (t : ℤ → ℝ) (K : ℝ) (S : ℤ → ℝ) (hD2 : ∀ n : ℤ, 0 < n → S n = (∑ k ∈ Finset.Icc (1 : ℤ) n, (t k : ℝ))) (hH3 : Filter.Tendsto (fun n : ℤ => (S n : ℝ)) Filter.atTop (nhds K)) :
+theorem a_define_joined_under_a_limit (t : ℤ → ℝ) (K : ℝ) (S : ℤ → ℝ) (hD1 : ∀ n : ℤ, 0 < n → S n = (∑ k ∈ Finset.Icc (1 : ℤ) n, (t k : ℝ))) (hH3 : Filter.Tendsto (fun n : ℤ => (S n : ℝ)) Filter.atTop (nhds K)) :
     Filter.Tendsto (fun n : ℤ => (∑ k ∈ Finset.Icc (1 : ℤ) n, (t k : ℝ) : ℝ)) Filter.atTop (nhds K) := by
-  -- 1. restate D2, H3
-  exact (hH3).congr' (Filter.eventually_atTop.mpr ⟨1, by intro n hn; rw [hD2 n (by omega)]⟩)
+  -- 1. restate D1, H3
+  exact (hH3).congr' (Filter.eventually_atTop.mpr ⟨1, by intro n hn; rw [hD1 n (by omega)]⟩)
 
 end Parley.Tests.Elaborator.TextbookExerciseShapes.ADefineJoinedUnderALimit

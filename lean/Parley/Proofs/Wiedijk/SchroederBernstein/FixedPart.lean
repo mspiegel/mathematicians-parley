@@ -40,16 +40,16 @@ theorem fixed_part {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α) (B :
     (have h := (Parley.Items.Stdlib.Functions.mun_image_within (X := B) (W := A) (Y := B \ f '' (A ∩ X)) (f := g) hH4); push_cast at h; exact h)
   -- 2. proof
   have s2 : ∀ X ∈ 𝒫 A, ∀ Y ∈ 𝒫 A, X ⊆ Y → M Y ⊆ M X := by
-    intro X hK3
-    intro Y hK4
+    intro X hK1
+    intro Y hK2
     intro hA1
     -- 2.1. mun:image-monotone, from A1
     have s2_1 : f '' (A ∩ X) ⊆ f '' (A ∩ Y) := by exact (Parley.Items.Stdlib.Functions.mun_image_monotone (X := A) (Y := X) (Z := Y) (f := f) (W := B) hA1 hH3)
     -- 2.2. mun:difference-reverses, from 2.1
     have s2_2 : B \ f '' (A ∩ Y) ⊆ B \ f '' (A ∩ X) := by exact (Parley.Items.Stdlib.Sets.mun_difference_reverses (X := f '' (A ∩ X)) (Y := f '' (A ∩ Y)) (Z := B) s2_1)
     -- 2.3. mun:image-monotone f := g, from D1, 2.2
-    have r62_1 : X ⊆ A := by exact hK3
-    have r62_2 : Y ⊆ A := by exact hK4
+    have r62_1 : X ⊆ A := by exact hK1
+    have r62_2 : Y ⊆ A := by exact hK2
     simp only [hD1] at ⊢
     push_cast at ⊢
     (have h := (Parley.Items.Stdlib.Functions.mun_image_monotone (X := B) (Y := B \ f '' (A ∩ Y)) (Z := B \ f '' (A ∩ X)) (f := g) (W := A) s2_2 hH4); push_cast at h; exact h)
@@ -64,27 +64,27 @@ theorem fixed_part {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α) (B :
   have s5 : M C ⊆ A := by exact (s1 C s4)
   -- 6. proof
   have s6 : ∀ X ∈ D, M C ∩ X = ∅ := by
-    intro X hK6
-    -- 6.1. def:part-builder, from D2, K6
-    have s6_1 : X ⊆ A := by exact (((Parley.Items.Stdlib.Sets.def_part_builder (P := (fun X : Set α => M X ∩ X = ∅)) (X := A) (u := X))).mp hK6).1
-    -- 6.2. def:part-builder, from D2, K6
+    intro X hK3
+    -- 6.1. def:part-builder, from D2, K3
+    have s6_1 : X ⊆ A := by exact (((Parley.Items.Stdlib.Sets.def_part_builder (P := (fun X : Set α => M X ∩ X = ∅)) (X := A) (u := X))).mp hK3).1
+    -- 6.2. def:part-builder, from D2, K3
     have s6_2 : M X ∩ X = ∅ := by
-      have hI : M X ∩ X = ∅ := by exact ((((Parley.Items.Stdlib.Sets.def_part_builder (P := (fun X : Set α => M X ∩ X = ∅)) (X := A) (u := X))).mp hK6).2)
+      have hI : M X ∩ X = ∅ := by exact ((((Parley.Items.Stdlib.Sets.def_part_builder (P := (fun X : Set α => M X ∩ X = ∅)) (X := A) (u := X))).mp hK3).2)
       exact hI
-    -- 6.3. mun:union-contains-member Y := X, from D3, K6
+    -- 6.3. mun:union-contains-member Y := X, from D3, K3
     have s6_3 : X ⊆ C := by
       simp only [hD3] at ⊢
       push_cast at ⊢
-      (have h := (Parley.Items.Stdlib.Sets.mun_union_contains_member (D := D) (Y := X) hK6); push_cast at h; exact h)
+      (have h := (Parley.Items.Stdlib.Sets.mun_union_contains_member (D := D) (Y := X) hK3); push_cast at h; exact h)
     -- 6.4. instantiate X := X, Y := C in line 2, from 4, 6.1, 6.3
     have s6_4 : M C ⊆ M X := by exact (s2 X s6_1 C s4 s6_3)
     -- 6.5. mun:disjoint-within, from 6.2, 6.4
     exact (Parley.Items.Stdlib.Sets.mun_disjoint_within (X := M C) (Y := M X) (Z := X) s6_4 s6_2)
   -- 7. proof
   have s7 : ∀ a ∈ M C, a ∈ A \ C := by
-    intro a hK7
-    -- 7.1. mun:in-subset, from K7, 5
-    have s7_1 : a ∈ A := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := M C) (Y := A) (u := a) s5 hK7)
+    intro a hK4
+    -- 7.1. mun:in-subset, from K4, 5
+    have s7_1 : a ∈ A := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := M C) (Y := A) (u := a) s5 hK4)
     -- 7.2. contradiction
     have s7_2 : ¬ a ∈ C := by
       intro hS1
@@ -92,8 +92,8 @@ theorem fixed_part {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α) (B :
       obtain ⟨X, s7_2_1a, s7_2_1b⟩ := ((Parley.Items.Stdlib.Sets.def_indexed_union (D := D) (u := a))).mp hS1
       -- 7.2.2. instantiate X := X in line 6, from 7.2.1
       have s7_2_2 : M C ∩ X = ∅ := by exact (s6 X s7_2_1a)
-      -- 7.2.3. mun:disjoint-member, from K7, 7.2.2
-      have s7_2_3 : ¬ a ∈ X := by exact (Parley.Items.Stdlib.Sets.mun_disjoint_member (Y := M C) (Z := X) (u := a) s7_2_2 hK7)
+      -- 7.2.3. mun:disjoint-member, from K4, 7.2.2
+      have s7_2_3 : ¬ a ∈ X := by exact (Parley.Items.Stdlib.Sets.mun_disjoint_member (Y := M C) (Z := X) (u := a) s7_2_2 hK4)
       exact s7_2_3 s7_2_1b
     -- 7.3. def:difference, from 7.1, 7.2
     exact ((Parley.Items.Stdlib.Sets.def_difference (Y := A) (Z := C) (u := a))).mpr ⟨s7_1, s7_2⟩
