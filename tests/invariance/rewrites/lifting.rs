@@ -4,8 +4,12 @@ use super::*;
 use std::cmp::Reverse;
 use std::iter;
 
+use indexmap::IndexMap;
+use parley::citing::numerals_hold;
 use parley::corpus::proof::{DefineLine, Step};
 use parley::corpus::{define, Hypothesis};
+use parley::matching;
+use parley::methods::terms::Targets;
 use parley::notations::{
     FUNCTION_TYPE, IS_A_POLYNOMIAL, MEMBERSHIP, NUMBER_SYSTEMS, PLANE, POLYNOMIALS,
 };
@@ -224,7 +228,7 @@ pub(super) fn renumbered(
         }
         let mut cited: Vec<usize> = vec![other.just.line - 1];
         cited.extend(continued(lines, other.just.line - 1, end));
-        for r in &other.requires {
+        for r in other.requires.iter().chain(&other.requires_within) {
             cited.push(r.line - 1);
             cited.extend(continued(lines, r.line - 1, end));
         }
@@ -424,7 +428,10 @@ pub(super) fn dull_step_moved(
             || re(r"\S:").is_match(claim)
             || !lines[step.line - 1].contains(claim.as_str())
             || !single(step.just.line)
-            || step.requires.iter().any(|r| !single(r.line))
+            // Its own requires lines would stand beside the line it becomes,
+            // which could not rest on them.
+            || !step.requires.is_empty()
+            || !step.requires_within.is_empty()
         {
             continue;
         }
@@ -435,8 +442,15 @@ pub(super) fn dull_step_moved(
             if s == n {
                 continue;
             }
+            // A requires line reading the step at its block's `let` cites a
+            // line of the block, which a requires line of its own would not
+            // be.
             otherwise |= other.just.refs.contains(&no)
-                || other.just.contradicting.as_deref() == Some(no.as_str());
+                || other.just.contradicting.as_deref() == Some(no.as_str())
+                || other
+                    .requires_within
+                    .iter()
+                    .any(|r| r.lines().contains(&no));
             for (k, r) in other.requires.iter().enumerate() {
                 // A manipulation, `weakening, from 5`, names the one line
                 // it manipulates, and with it gone names none.
@@ -464,42 +478,21 @@ pub(super) fn dull_step_moved(
             .map(|r| r.fact.text())
             .chain(iter::once(claim.as_str()))
             .collect();
-        // Each citing line said again, or taken out where it only restated
-        // the step.
-        let mut said: Vec<(usize, Option<String>)> = Vec::new();
-        let mut fits = true;
-        for &(s, k) in &citers {
+        // Each citing line goes with the move: one saying what the step says,
+        // or that its term is in a number system holding the step's, |A| ∈ ℝ
+        // from |A| ∈ ℕ₀, says nothing the moved line does not. A requires
+        // line rests only on its own reason, never on the requires lines
+        // beside it (`SYNTAX.md`), so one saying more than the step keeps
+        // the step it cites.
+        let mut fits = citers.iter().all(|&(s, k)| {
             let r = &thm.steps[s].requires[k];
-            let line = &lines[r.line - 1];
-            let Some(at) = line.rfind(r.how.trim()) else {
-                fits = false;
-                break;
-            };
-            if !single(r.line) {
-                fits = false;
-                break;
-            }
-            // A line saying what the step says, or that its term is in a
-            // number system holding the step's, |A| ∈ ℝ from |A| ∈ ℕ₀, says
-            // nothing the moved line does not, and goes with the move.
-            if r.fact.text().trim() == claim.trim() || widened(r.fact.text(), claim) {
-                said.push((r.line - 1, None));
-                continue;
-            }
-            match without_ref(&r.how, &no) {
-                Some(how) => {
-                    said.push((r.line - 1, Some(format!("{}{how}", &line[..at]))))
-                }
-                None => {
-                    fits = false;
-                    break;
-                }
-            }
-        }
-        let gone: BTreeSet<usize> = said
+            single(r.line)
+                && (r.fact.text().trim() == claim.trim()
+                    || widened(r.fact.text(), claim))
+        });
+        let gone: BTreeSet<usize> = citers
             .iter()
-            .filter(|(_, new)| new.is_none())
-            .map(|(l, _)| *l)
+            .map(|&(s, k)| thm.steps[s].requires[k].line - 1)
             .collect();
         // A line that goes may be the only one citing its item, whose import
         // would then cite nothing; such a step is left where it is.
@@ -531,12 +524,7 @@ pub(super) fn dull_step_moved(
         };
         let last = number.last();
         let map = run_shifted(thm, number, |m| m > last, -1);
-        for (l, new) in &said {
-            if let Some(new) = new {
-                lines[*l] = new.clone();
-            }
-        }
-        let mut changed = said.len();
+        let mut changed = gone.len();
         for (s, other) in thm.steps.iter().enumerate() {
             if s == n {
                 continue;
@@ -552,7 +540,7 @@ pub(super) fn dull_step_moved(
             }
             let mut cited: Vec<usize> = vec![other.just.line - 1];
             cited.extend(continued(lines, other.just.line - 1, end));
-            for r in &other.requires {
+            for r in other.requires.iter().chain(&other.requires_within) {
                 cited.push(r.line - 1);
                 cited.extend(continued(lines, r.line - 1, end));
             }
@@ -728,13 +716,23 @@ pub(super) fn lifted(
     if lemmas.is_empty() {
         return Err(why.join("; "));
     }
+    // A lemma owns every label it declares, and keeps only some of the
+    // theorem's; the theorem loses those of each block lifted out.
+    let bases = label_bases(thm);
     let mut region = Vec::new();
     let mut changed = 0;
     for lemma in &lemmas {
         changed += lemma.lines.len() + lemma.citing.len();
-        region.extend(lemma.lines.iter().cloned());
+        let mut lines = lemma.lines.clone();
+        let owned: BTreeSet<String> = lines
+            .iter()
+            .filter_map(|l| label_at_end(l).map(str::to_string))
+            .collect();
+        labels_counted(&mut lines, &owned, &bases);
+        region.extend(lines);
         region.push(String::new());
     }
+    let theorem_from = region.len();
     let mut i = thm.line - 1;
     while i < end {
         match lemmas.iter().find(|l| l.from == i) {
@@ -748,7 +746,19 @@ pub(super) fn lifted(
             }
         }
     }
+    labels_counted(&mut region[theorem_from..], &labels_owned(thm), &bases);
     Ok(Some(Lifted { region, changed }))
+}
+
+/// Whether two lines say one thing, sentence by sentence, but for the
+/// letters they bind (`matching::alike`): a requires line's
+/// `for all y ∈ ℝ, y² + 1 ≠ 0` says what `for all x ∈ ℝ, x² + 1 ≠ 0` does.
+fn says_alike(reading: &matching::Context, a: &[Node], b: &[Node]) -> bool {
+    let none = IndexMap::new();
+    a.len() == b.len()
+        && a.iter()
+            .zip(b)
+            .all(|(x, y)| matching::alike(x, y, reading, &none, &none))
 }
 
 /// The names a theorem's defines give, as the define reader reads them:
@@ -793,7 +803,7 @@ pub(super) fn formulas_written(
 ) -> Result<Vec<Written>, String> {
     let path = &thm.path;
     let mut written: Vec<Written> = vec![step.claim.clone()];
-    for r in &step.requires {
+    for r in step.requires.iter().chain(&step.requires_within) {
         written.push(r.fact.clone());
     }
     written.extend(step.just.equation.clone());
@@ -910,6 +920,11 @@ pub(super) fn lemma_of(
     if step.just.contradicting.is_some() {
         return Err("it ends the theorem's contradiction".into());
     }
+    // A condition its claim asks, shown by a line of its block, which the
+    // step citing the lemma in its place cannot name.
+    if !step.requires_within.is_empty() {
+        return Err("a requires line of the step cites a line of its block".into());
+    }
     let start = step.line - 1;
     // The block ends at the next top step, or before at the next part of a
     // theorem proved `by` a method, whose marker and openers stay.
@@ -946,8 +961,12 @@ pub(super) fn lemma_of(
         block_trees.extend(read_all(ctx, sorts, w)?);
     }
     for s in &inner {
-        let values =
-            iter::once(&s.just.values).chain(s.requires.iter().map(|r| r.values()));
+        let values = iter::once(&s.just.values).chain(
+            s.requires
+                .iter()
+                .chain(&s.requires_within)
+                .map(|r| r.values()),
+        );
         for v in values {
             let read = v.read(&ctx.g, sorts).map_err(|p| {
                 format!("step {}'s values do not read: {}", s.number, p.message)
@@ -971,7 +990,7 @@ pub(super) fn lemma_of(
     for s in &inner {
         let mut refs = s.just.refs.clone();
         refs.extend(s.just.contradicting.clone());
-        for r in &s.requires {
+        for r in s.requires.iter().chain(&s.requires_within) {
             refs.extend(r.lines().iter().cloned());
         }
         for r in refs {
@@ -1010,6 +1029,10 @@ pub(super) fn lemma_of(
             used.extend(said.names());
         }
     }
+    let targets = Targets::of(&ctx.g, &ctx.corpus.records);
+    // What each line the lemma's citation may name says, sentence by
+    // sentence, to know a requires line saying the same.
+    let mut stated: BTreeMap<String, Vec<Node>> = BTreeMap::new();
     let mut map: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut above: Vec<Assumed> = Vec::new();
     let mut cite: Vec<String> = Vec::new();
@@ -1087,7 +1110,15 @@ pub(super) fn lemma_of(
                 "it cites {number}, which says only that a term is a number, as the lemma's citation may build it"
             ));
         }
+        // A hypothesis numerals settle is met with no line (`SYNTAX.md`),
+        // so the lemma's citation would name the step for nothing.
+        if is_cited && said_all.iter().all(|s| numerals_hold(s, &targets)) {
+            return Err(format!(
+                "it cites {number}, which numerals settle, so the lemma's citation names no line for it"
+            ));
+        }
         if is_cited {
+            stated.insert(number.clone(), said_all.clone());
             let label = fresh.next().expect("labels without end");
             labels.push(label.clone());
             let names = names_in(&said_all);
@@ -1234,6 +1265,7 @@ pub(super) fn lemma_of(
                 };
                 if asked {
                     cite.insert(0, l.clone());
+                    stated.insert(l.clone(), read_all(ctx, sorts, &body)?);
                 }
             }
             None => out.push(format!("  {text}")),
@@ -1256,7 +1288,7 @@ pub(super) fn lemma_of(
         headings.insert(s.line - 1);
         reasons.insert(s.just.line - 1);
         reasons.extend(continued(lines, s.just.line - 1, end));
-        for r in &s.requires {
+        for r in s.requires.iter().chain(&s.requires_within) {
             reasons.insert(r.line - 1);
             reasons.extend(continued(lines, r.line - 1, end));
         }
@@ -1289,11 +1321,35 @@ pub(super) fn lemma_of(
     let mut citing: Vec<String> = lines[start..step.just.line - 1].to_vec();
     let mut seen = BTreeSet::new();
     cite.retain(|c| seen.insert(c.clone()));
+    // A requires line the step keeps meets the lemma's hypothesis that says
+    // what it says, so the citation does not name that line as well.
+    let reading = matching::Context::new(&ctx.g.notations, &ctx.corpus.records);
+    let mut kept_says: Vec<Vec<Node>> = Vec::new();
+    for r in &step.requires {
+        kept_says.push(read_all(ctx, sorts, &r.fact)?);
+    }
+    cite.retain(|c| {
+        !stated.get(c).is_some_and(|said| {
+            kept_says
+                .iter()
+                .any(|kept| says_alike(&reading, kept, said))
+        })
+    });
     citing.push(if cite.is_empty() {
         format!("{indent}thm:{name}")
     } else {
         format!("{indent}thm:{name}, from {}", cite.join(", "))
     });
+    // The step's requires lines show the conditions its claim asks, which
+    // it still writes.
+    for r in &step.requires {
+        citing.push(lines[r.line - 1].clone());
+        citing.extend(
+            continued(lines, r.line - 1, end)
+                .into_iter()
+                .map(|l| lines[l].clone()),
+        );
+    }
     citing.extend(lines[stop..next].iter().cloned());
     Ok(Lemma {
         lines: out,

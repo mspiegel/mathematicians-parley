@@ -2485,6 +2485,129 @@ impl<'a> Proof<'a> {
         })
     }
 
+    /// That `set` is finite by `said`, a line counting it
+    /// (`FiniteBy::Counted`), the line a step cites or the one the record
+    /// places the count in.
+    pub(super) fn counted_finite(
+        &self,
+        said: &LineSentence,
+        at_least_one: bool,
+        set: &Node,
+    ) -> Option<Printed> {
+        // A count Lean states in ℕ∞, `V.encard = ↑2`, an assumption a
+        // direction takes from the claim: finite by that line, whatever the
+        // number.
+        if said
+            .says
+            .as_ref()
+            .is_some_and(|s| self.counts_extended_of(s, set))
+        {
+            return Some(Printed::applied(
+                "Set.finite_of_encard_eq_coe",
+                super::super::doc::Source::Mathlib,
+                vec![count_first(said)],
+                super::super::doc::LeanType::Prop,
+            ));
+        }
+        // A count that may be 0, written in ℕ∞, `X.encard = ↑m`. One written
+        // in ℕ, `(X.ncard : ℤ) = 0`, was written so because the set was
+        // finite before the line: why it was then.
+        if !at_least_one {
+            let in_naturals = said
+                .says
+                .as_ref()
+                .is_some_and(|s| s.has_count(super::super::doc::CountForm::Natural));
+            if in_naturals {
+                let mut before = self.writer.finite.clone();
+                before.shift_remove(&finite::key(set));
+                let why = finite::finite_by(&before, set)?;
+                return self.proof_of_finite(&why, set);
+            }
+            return Some(Printed::applied(
+                "Set.finite_of_encard_eq_coe",
+                super::super::doc::Source::Mathlib,
+                vec![count_first(said)],
+                super::super::doc::LeanType::Prop,
+            ));
+        }
+        // A count given as a number at least 1, written in ℕ, `(X.ncard :
+        // ℤ) = 2`: its count is not 0, by the line and the bounds in scope.
+        // Were it 0, the line would say 0 is its number, which is above 0 as
+        // the said-once walk puts it in ℕ (`positive_proof`).
+        let [left, right] = said.node.children.as_slice() else {
+            return None;
+        };
+        // The line may write the count on its right, 2 = |Y|.
+        let on_right = left.notation() != CARDINALITY
+            || (right.notation() == CARDINALITY
+                && !left.children.first().is_some_and(|s| s.spelt_alike(set)));
+        let value = match on_right {
+            true => left,
+            false => right,
+        };
+        // The number as the line states it, and the statement that it is
+        // above 0, which a numeral's `norm_num` is told.
+        let says = said.says.as_ref()?;
+        let super::orders::EquationSides { lhs, rhs } =
+            super::orders::equation_sides(says)?;
+        let number = match on_right {
+            true => lhs,
+            false => rhs,
+        };
+        let line = match on_right {
+            true => t::symm(said.proof.clone()),
+            false => said.proof.clone(),
+        };
+        let ty = number
+            .ty
+            .clone()
+            .unwrap_or(super::super::doc::LeanType::Num(
+                super::super::templates::Num::Int,
+            ));
+        let above = Printed::of(
+            super::super::doc::TermKind::Ascribed {
+                says: Box::new(
+                    super::super::expr::relation_of(
+                        "<",
+                        Printed::numeral("0", ty),
+                        number.clone(),
+                    )
+                    .built()?,
+                ),
+                proof: Box::new(self.positive_proof(value)?),
+            },
+            super::super::doc::LeanType::Prop,
+        );
+        let ne = Printed::applied(
+            "ne_of_lt",
+            super::super::doc::Source::Mathlib,
+            vec![t::bracket(above)],
+            super::super::doc::LeanType::Prop,
+        );
+        let at = TacticArg::At(vec![super::super::doc::Location::Hypothesis(
+            "h".to_string(),
+        )]);
+        let not_zero = untyped_lambda(
+            &["h0"],
+            t::by_term(super::super::doc::Proof::By(Tactic::Seq(vec![
+                t::name_h(&line),
+                t::call("rw", vec![t::rules(vec![t::hyp("h0")]), at]),
+                Tactic::Exact(applied_to(
+                    ne,
+                    t::bracket(t::by_term(super::super::doc::Proof::By(
+                        t::exact_mod_cast(t::hyp("h")),
+                    ))),
+                )),
+            ]))),
+        );
+        Some(Printed::applied(
+            "Set.finite_of_ncard_ne_zero",
+            super::super::doc::Source::Mathlib,
+            vec![t::bracket(not_zero)],
+            super::super::doc::LeanType::Prop,
+        ))
+    }
+
     /// `finite_proof` of `set` for the reason `why`.
     pub(super) fn proof_of_finite(
         &self,
@@ -2525,130 +2648,8 @@ impl<'a> Proof<'a> {
         };
         match why {
             FiniteBy::Said(line) => self.line_saying(line),
-            // A count given as a number at least 1, written in ℕ,
-            // `(X.ncard : ℤ) = 2`: its count is not 0, by the line and the
-            // bounds in scope.
-            // A count Lean states in ℕ∞, `V.encard = ↑2`, an assumption a
-            // direction takes from the claim: finite by that line, whatever
-            // the number.
-            FiniteBy::Counted { line, .. }
-                if self.line_sentence(line).is_some_and(|said| {
-                    said.says
-                        .as_ref()
-                        .is_some_and(|s| self.counts_extended_of(s, set))
-                }) =>
-            {
-                Some(Printed::applied(
-                    "Set.finite_of_encard_eq_coe",
-                    super::super::doc::Source::Mathlib,
-                    vec![count_first(self.line_sentence(line)?)],
-                    super::super::doc::LeanType::Prop,
-                ))
-            }
-            // The count is not 0: were it, the line would say 0 is its
-            // number, which is above 0 as the said-once walk puts it in ℕ
-            // (`positive_proof`).
-            FiniteBy::Counted {
-                line,
-                at_least_one: true,
-            } => {
-                let said = self.line_sentence(line)?;
-                let [left, right] = said.node.children.as_slice() else {
-                    return None;
-                };
-                // The line may write the count on its right, 2 = |Y|.
-                let on_right = left.notation() != CARDINALITY
-                    || (right.notation() == CARDINALITY
-                        && !left.children.first().is_some_and(|s| s.spelt_alike(set)));
-                let value = match on_right {
-                    true => left,
-                    false => right,
-                };
-                // The number as the line states it, and the statement that
-                // it is above 0, which a numeral's `norm_num` is told.
-                let says = said.says.as_ref()?;
-                let super::orders::EquationSides { lhs, rhs } =
-                    super::orders::equation_sides(says)?;
-                let number = match on_right {
-                    true => lhs,
-                    false => rhs,
-                };
-                let line = match on_right {
-                    true => t::symm(said.proof.clone()),
-                    false => said.proof.clone(),
-                };
-                let ty = number
-                    .ty
-                    .clone()
-                    .unwrap_or(super::super::doc::LeanType::Num(
-                        super::super::templates::Num::Int,
-                    ));
-                let above = Printed::of(
-                    super::super::doc::TermKind::Ascribed {
-                        says: Box::new(
-                            super::super::expr::relation_of(
-                                "<",
-                                Printed::numeral("0", ty),
-                                number.clone(),
-                            )
-                            .built()?,
-                        ),
-                        proof: Box::new(self.positive_proof(value)?),
-                    },
-                    super::super::doc::LeanType::Prop,
-                );
-                let ne = Printed::applied(
-                    "ne_of_lt",
-                    super::super::doc::Source::Mathlib,
-                    vec![t::bracket(above)],
-                    super::super::doc::LeanType::Prop,
-                );
-                let at = TacticArg::At(vec![super::super::doc::Location::Hypothesis(
-                    "h".to_string(),
-                )]);
-                let not_zero = untyped_lambda(
-                    &["h0"],
-                    t::by_term(super::super::doc::Proof::By(Tactic::Seq(vec![
-                        t::name_h(&line),
-                        t::call("rw", vec![t::rules(vec![t::hyp("h0")]), at]),
-                        Tactic::Exact(applied_to(
-                            ne,
-                            t::bracket(t::by_term(super::super::doc::Proof::By(
-                                t::exact_mod_cast(t::hyp("h")),
-                            ))),
-                        )),
-                    ]))),
-                );
-                Some(Printed::applied(
-                    "Set.finite_of_ncard_ne_zero",
-                    super::super::doc::Source::Mathlib,
-                    vec![t::bracket(not_zero)],
-                    super::super::doc::LeanType::Prop,
-                ))
-            }
-            // A count that may be 0, written in ℕ∞, `X.encard = ↑m`. One
-            // written in ℕ, `(X.ncard : ℤ) = 0`, was written so because the
-            // set was finite before the line: why it was then.
-            FiniteBy::Counted {
-                line,
-                at_least_one: false,
-            } => {
-                let said = self.line_sentence(line)?;
-                let in_naturals = said.says.as_ref().is_some_and(|s| {
-                    s.has_count(super::super::doc::CountForm::Natural)
-                });
-                if in_naturals {
-                    let mut before = self.writer.finite.clone();
-                    before.shift_remove(&finite::key(set));
-                    let why = finite::finite_by(&before, set)?;
-                    return self.proof_of_finite(&why, set);
-                }
-                Some(Printed::applied(
-                    "Set.finite_of_encard_eq_coe",
-                    super::super::doc::Source::Mathlib,
-                    vec![count_first(said)],
-                    super::super::doc::LeanType::Prop,
-                ))
+            FiniteBy::Counted { line, at_least_one } => {
+                self.counted_finite(self.line_sentence(line)?, *at_least_one, set)
             }
             // Each member some e(i) of a range of integers: the range's
             // image covers it (`LeanBridges.Sets.finite_of_covered_by_range`).

@@ -3,7 +3,7 @@
 use std::{iter, slice};
 
 use super::*;
-use crate::checker::formulas::{numerals_decide, numerals_place};
+use crate::checker::formulas::{numerals_decide, numerals_place, says_again};
 use crate::checker::library::{said_in_scope, Said};
 use crate::checker::record::{
     AppliedDomain, Applies, BinderLetter, Cited, ConclusionDomains, DomainSaid,
@@ -2605,9 +2605,10 @@ fn written_unsaid(
     known: &Known,
     library: &Library,
 ) -> Vec<Applied> {
-    // A join's claim is the lines it puts together, each of which asked
-    // its own domains where it was written.
-    if step.just.head.is(Method::Join) {
+    // A claim saying again what lines already say, a restate's or a
+    // join's, asked its domains where those lines were written, as it asked
+    // its partial operations' conditions there.
+    if says_again(step) {
         return Vec::new();
     }
     let mut cited: BTreeSet<String> = step.just.refs.iter().cloned().collect();

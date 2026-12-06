@@ -6,8 +6,8 @@ $( tests/elaborator/a-define-at-every-member-of-a-range/a-define-at-every-member
 $[ stdlib/definitions.mm $]
 
 ${
-  $d i j k $.
-  $d A i j k $.
+  $d j k p $.
+  $d A j k p $.
   tests.elaborator.a-define-at-every-member-of-a-range.a-define-at-every-member-of-a-range $p |- ( A e. NN -> A. j e. ( 1 ... A ) ( j + 1 ) = ( j + 1 ) ) $=
-    ( cn wcel vi cv vk c1 caddc co cmpt wceq wex cfz wral cvv nnex a1i mptexg syl elisset wa cfv simpl simpr fveq1d eqid id oveq1d elfznn ovex fvmptd3 eqtrd ralrimiva eqeq1d ralbidva bitrd mpbid ex exlimdv mpd ) ACDZEFZGCGFZHIJZKZLZEMZBFZHIJZVJLZBHANJZOZVBVFPDZVHVBCPDZVNVOVBQRGCVEPSTEVFPUATVBVGVMEVBVGVMVBVGUBZVIVCUCZVJLZBVLOZVMVPVRBVLVPVIVLDZUBZVQVIVFUCZVJWAVIVCVFWAVPVGVPVTUDZVBVGUEZTZUFZWAGVIVEVJCVFPVFUGZVDVILZVDVIHIWHUHZUIZWAVTVICDZVPVTUEZVIAUJZTZVJPDZWAVIHIUKZRZULZUMUNVPVSWBVJLZBVLOVMVPVRWSBVLWAVQWBVJWFUOUPVPWSVKBVLWAWBVJVJWRUOUPUQURUSUTVA $.
+    ( cn wcel vp cv vk c1 caddc co cmpt wceq wex cfz wral cvv nnex a1i mptexg syl elisset wa cfv simpl simpr fveq1d eqid id oveq1d elfznn ovex fvmptd3 eqtrd ralrimiva eqeq1d ralbidva bitrd mpbid ex exlimdv mpd ) ACDZEFZGCGFZHIJZKZLZEMZBFZHIJZVJLZBHANJZOZVBVFPDZVHVBCPDZVNVOVBQRGCVEPSTEVFPUATVBVGVMEVBVGVMVBVGUBZVIVCUCZVJLZBVLOZVMVPVRBVLVPVIVLDZUBZVQVIVFUCZVJWAVIVCVFWAVPVGVPVTUDZVBVGUEZTZUFZWAGVIVEVJCVFPVFUGZVDVILZVDVIHIWHUHZUIZWAVTVICDZVPVTUEZVIAUJZTZVJPDZWAVIHIUKZRZULZUMUNVPVSWBVJLZBVLOVMVPVRWSBVLWAVQWBVJWFUOUPVPWSVKBVLWAWBVJVJWRUOUPUQURUSUTVA $.
 $}

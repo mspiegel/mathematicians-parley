@@ -6,10 +6,10 @@ $( tests/elaborator/a-function-on-a-longer-range/a-function-on-a-longer-range, e
 $[ stdlib/definitions.mm $]
 
 ${
-  $d i j k $.
-  $d A i j k $.
-  $d B i j k $.
-  $d C i j k $.
+  $d j k p $.
+  $d A j k p $.
+  $d B j k p $.
+  $d C j k p $.
   tests.elaborator.a-function-on-a-longer-range.a-function-on-a-longer-range $p |- ( ( ( ( A e. NN /\ B : ( 1 ... A ) --> RR ) /\ C e. NN ) /\ A. k e. ( 1 ... C ) ( B ` k ) e. RR ) -> prod_ k e. ( 1 ... C ) ( B ` k ) e. RR ) $=
-    ( cn wcel c1 cfz co cr wf wa cv cfv wral vj cprod cfn fzfi a1i simpr wb wceq id fveq2d eleq1d cbvralvw mpbid r19.21bi fprodrecl vi cbvprodv eleq1i bitri ) AEFZGAHIZJBKZLZCEFZLZDMZBNZJFZDGCHIZOZLZVDPMZBNZPQZJFZVDVBDQZJFZVFVDVHPVDRFVFGCSTVFVHJFZPVDVFVEVMPVDOZUTVEUAVEVNUBVFVCVMDPVDVAVGUCZVBVHJVOVAVGBVOUDUEUFUGTUHUIUJVJVLUBVFVJVDUKMZBNZUKQZJFVLVIVRJVDVHVQPUKVGVPUCZVGVPBVSUDUEULUMVRVKJVDVQVBUKDVPVAUCZVPVABVTUDUEULUMUNTUH $.
+    ( cn wcel c1 cfz co cr wf wa cv cfv wral vj cprod cfn fzfi a1i simpr wb wceq id fveq2d eleq1d cbvralvw mpbid r19.21bi fprodrecl vp cbvprodv eleq1i bitri ) AEFZGAHIZJBKZLZCEFZLZDMZBNZJFZDGCHIZOZLZVDPMZBNZPQZJFZVDVBDQZJFZVFVDVHPVDRFVFGCSTVFVHJFZPVDVFVEVMPVDOZUTVEUAVEVNUBVFVCVMDPVDVAVGUCZVBVHJVOVAVGBVOUDUEUFUGTUHUIUJVJVLUBVFVJVDUKMZBNZUKQZJFVLVIVRJVDVHVQPUKVGVPUCZVGVPBVSUDUEULUMVRVKJVDVQVBUKDVPVAUCZVPVABVTUDUEULUMUNTUH $.
 $}

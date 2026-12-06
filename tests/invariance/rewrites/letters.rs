@@ -87,7 +87,12 @@ pub(super) fn makes_pairs_for_themselves(
     map: &BTreeMap<String, String>,
 ) -> bool {
     let reasons = thm.steps.iter().flat_map(|s| {
-        iter::once(&s.just).chain(s.requires.iter().filter_map(|r| r.by.as_ref().ok()))
+        iter::once(&s.just).chain(
+            s.requires
+                .iter()
+                .chain(&s.requires_within)
+                .filter_map(|r| r.by.as_ref().ok()),
+        )
     });
     reasons.flat_map(|j| j.values.pairs()).any(|(name, value)| {
         map.get(value.text().trim())
@@ -121,6 +126,7 @@ pub(super) fn subjects_named(
         cited.extend(
             step.requires
                 .iter()
+                .chain(&step.requires_within)
                 .map(|r| (r.line, r.fact.text().to_string(), None)),
         );
     }
@@ -289,7 +295,7 @@ pub(super) fn bound(ctx: &Context, thm: &Theorem) -> Vec<String> {
     }
     for step in &thm.steps {
         trees.extend(said(Intro::Assume, step.claim.clone()));
-        for r in &step.requires {
+        for r in step.requires.iter().chain(&step.requires_within) {
             trees.extend(said(Intro::Assume, r.fact.clone()));
         }
         for o in step.openers.iter().filter(|o| !o.is_hypothesis) {
@@ -756,7 +762,7 @@ pub(super) fn written_out_by_rows(thm: &Theorem) -> BTreeSet<String> {
     let manipulated = thm
         .steps
         .iter()
-        .flat_map(|s| &s.requires)
+        .flat_map(|s| s.requires.iter().chain(&s.requires_within))
         .filter(|r| matches!(&r.by, Ok(by) if matches!(by.head, Head::Manipulation(_))))
         .flat_map(|r| r.lines().to_vec());
     first_rows.chain(manipulated).collect()

@@ -6,7 +6,7 @@ $( tests/docs/grammar/a-gcd-divides, elaborated from tests/docs/grammar.proof by
 $[ stdlib/definitions.mm $]
 
 ${
-  $d i j m $.
+  $d j m p $.
   tests.docs.grammar.a-gcd-divides $p |- ( 4 gcd 6 ) || 4 $=
-    ( c4 c6 cgcd co cdvds wbr wtru vj cv vm cn c1 caddc cmul c2 cdiv cmpt wceq wex cvv wcel nnex a1i mptexg syl elisset wa vi cpr prex cz 4nn nnz 6nn jca gcddvds simpld ex exlimdv mpd mptru ) ABCDZAEFZGHIZJKJIZVELMDZNDZOPDZQZRZHSZVCGVITUAZVKGKTUAZVLVMGUBUCJKVHTUDUEHVITUFUEGVJVCHGVJVCGVJUGZUHIZLOUIZRZUHSZVCVNVPTUAZVRVSVNLOUJUCUHVPTUFUEVNVQVCUHVNVQVCVNVQUGZVCVBBEFZVTAUKUAZBUKUAZUGVCWAUGVTWBWCVTAKUAZWBWDVTULUCAUMUEVTBKUAZWCWEVTUNUCBUMUEUOABUPUEUQURUSUTURUSUTVA $.
+    ( c4 c6 cgcd co cdvds wbr wtru vj cv vm cn c1 caddc cmul c2 cdiv cmpt wceq wex cvv wcel nnex a1i mptexg syl elisset wa vp cpr prex cz 4nn nnz 6nn jca gcddvds simpld ex exlimdv mpd mptru ) ABCDZAEFZGHIZJKJIZVELMDZNDZOPDZQZRZHSZVCGVITUAZVKGKTUAZVLVMGUBUCJKVHTUDUEHVITUFUEGVJVCHGVJVCGVJUGZUHIZLOUIZRZUHSZVCVNVPTUAZVRVSVNLOUJUCUHVPTUFUEVNVQVCUHVNVQVCVNVQUGZVCVBBEFZVTAUKUAZBUKUAZUGVCWAUGVTWBWCVTAKUAZWBWDVTULUCAUMUEVTBKUAZWCWEVTUNUCBUMUEUOABUPUEUQURUSUTURUSUTVA $.
 $}

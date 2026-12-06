@@ -1434,9 +1434,14 @@ impl<'a> Proof<'a> {
                 };
             }
             // An item worked in a wider field than the claim's, ℂ for a claim
-            // in ℝ, taken down to it by the writer's own conversion, as an
-            // instance is (`instance_closed`).
-            if let Some(down) = read_down(&term, says, claim) {
+            // in ℝ, turned round where the checker turned it and taken down
+            // to it by the writer's own conversion, as an instance is
+            // (`instance_closed`).
+            let as_met = super::terms::faced(
+                term.clone(),
+                super::terms::facing_of_turned(meeting.is_some_and(|m| m.turned)),
+            );
+            if let Some(down) = read_down(&as_met, says, claim) {
                 return Route::Built(super::super::doc::Proof::By(down));
             }
             // The checker met the item's conclusion at its values with the
@@ -1692,6 +1697,19 @@ impl<'a> Proof<'a> {
             self.supplied_proof(&f.by, wanted, f.meeting.as_ref())
                 .built()
         })
+    }
+
+    /// The part of the "there is" `step` obtains from at `owed`, its place
+    /// in the body, as the checker read it, with each letter obtained put in
+    /// (`ObtainedPart::owed_written`). None where no sentence of the step
+    /// is that part.
+    pub(super) fn recorded_part(&self, step: &Step, owed: usize) -> Option<Node> {
+        self.rec
+            .obtained_parts
+            .get(&step.just.line)?
+            .iter()
+            .find(|p| p.owed == owed)
+            .map(|p| p.owed_written.clone())
     }
 
     /// The part of a "there is"'s body as Lean states it, `stated` taken
@@ -2614,10 +2632,19 @@ impl<'a> Proof<'a> {
         {
             // Turned and nothing else, and asked of a number a line names, or
             // of two pairs in another type: the line turned, and then read at
-            // that number, or taken apart, as any line is.
+            // that number, or taken apart, as any line is. A respelling, `n²`
+            // for `n^2`, and a define read out, `f(j)` for the pair its rule
+            // gives, are the page's alone, which a line met as written is
+            // read through as well (`maps_opened`).
             let pairs = pair_equation(wanted)
                 && forms::relation_types_apart(&forms::turned_statement(&says), wanted);
-            if met.turned_only() && (pairs || !chosen_witnesses(wanted).is_empty()) {
+            let turned_alone = Meeting {
+                respelled: false,
+                unfolded: Vec::new(),
+                ..met.clone()
+            }
+            .turned_only();
+            if turned_alone && (pairs || !chosen_witnesses(wanted).is_empty()) {
                 return match super::terms::turned_at(proof, &says, &met.turns) {
                     Some(turned) => {
                         let says = forms::turned_statement_at(&says, &met.turns);

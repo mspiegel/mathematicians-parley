@@ -934,6 +934,20 @@ impl<'a> Elaborator<'a> {
         if let Some(proof) = self.read_domain(at, domain, &applies, scope, held)? {
             return Ok(Built(proof));
         }
+        // An argument holding a letter a "for all" around the read binds
+        // asks nothing of the page, which says the line of every member, so
+        // the checker records nothing for it. The scope the read is made
+        // under holds the binder's own membership, k ∈ ℕ under "for all
+        // k ∈ ℕ", and a term built from it is in a number system by its
+        // parts, n + 1 ∈ ℕ₀ under "for all n ∈ ℕ₀".
+        if let Some(proof) = self.held(held, &wanted, scope)? {
+            return Ok(Built(proof));
+        }
+        if domain.alone().and_then(System::of_label).is_some() {
+            if let Built(proof) = self.part(at, domain, scope, held)? {
+                return Ok(Built(proof));
+            }
+        }
         // No entry here: a hypothesis whose argument only a step's line puts
         // in the domain is read with the name at that step, not before.
         Ok(self.no("the record places no {} here", &[&wanted]))

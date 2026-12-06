@@ -6,7 +6,7 @@ $( tests/elaborator/a-recursion-header-and-an-assumption/a-recursion-header-and-
 $[ stdlib/definitions.mm $]
 
 ${
-  $d i j m $.
+  $d j m p $.
   tests.elaborator.a-recursion-header-and-an-assumption.a-recursion-header-and-an-assumption $p |- ( ( ( j e. NN0 |-> ( seq 0 ( ( ( m e. _V |-> ( m + 1 ) ) o. 1st ) , ( NN0 X. { 0 } ) ) ` j ) ) ` 1 ) = 2 -> ( ( ( j e. NN0 |-> ( seq 0 ( ( ( m e. _V |-> ( m + 1 ) ) o. 1st ) , ( NN0 X. { 0 } ) ) ` j ) ) ` 1 ) + 1 ) = 3 ) $=
-    ( c1 cn0 cv cvv caddc co cmpt c1st ccom cc0 csn cxp cseq cfv c2 wceq vi wex c3 wcel nn0ex a1i mptexg syl elisset wa simpl id simpr fveq1d eqeq1d bicomd mpbid oveq1d eqid oveq12i 2p1e3 eqtri eqtr4i eqtrd ex exlimdv mpd ) CADAEZBFBEZCGHZIZJKZDLMZNZLOZPZIZPZQRZSEZVORZSTZVPCGHZUARZVQVOFUBZVTVQDFUBZWCWDVQUCUDADVNFUEUFSVOFUGUFVQVSWBSVQVSWBVQVSUHZCVRPZCGHZUARWBWEWGQCGHZUAWEWFQCGWEVQWFQRZWEVQVQVQVSUIVQUJUFWEWIVQWEWFVPQWECVRVOVQVSUKZULZUMUNUOUPWHUARWEWHUAUAWHWHUAQQCCGQUQCUQURUSUTUAUQVAUDVBWEWGWAUAWEWFVPCGWKUPUMUOVCVDVE $.
+    ( c1 cn0 cv cvv caddc co cmpt c1st ccom cc0 csn cxp cseq cfv c2 wceq vp wex c3 wcel nn0ex a1i mptexg syl elisset wa simpl id simpr fveq1d eqeq1d bicomd mpbid oveq1d eqid oveq12i 2p1e3 eqtri eqtr4i eqtrd ex exlimdv mpd ) CADAEZBFBEZCGHZIZJKZDLMZNZLOZPZIZPZQRZSEZVORZSTZVPCGHZUARZVQVOFUBZVTVQDFUBZWCWDVQUCUDADVNFUEUFSVOFUGUFVQVSWBSVQVSWBVQVSUHZCVRPZCGHZUARWBWEWGQCGHZUAWEWFQCGWEVQWFQRZWEVQVQVQVSUIVQUJUFWEWIVQWEWFVPQWECVRVOVQVSUKZULZUMUNUOUPWHUARWEWHUAUAWHWHUAQQCCGQUQCUQURUSUTUAUQVAUDVBWEWGWAUAWEWFVPCGWKUPUMUOVCVDVE $.
 $}

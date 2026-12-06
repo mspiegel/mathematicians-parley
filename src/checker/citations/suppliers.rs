@@ -4,6 +4,7 @@ use std::cell::RefCell;
 use std::sync::Arc;
 
 use super::*;
+use crate::checker::formulas::says_again;
 use crate::checker::record::{MetTrees, OrSide, StatedAt, SuppliedPart};
 use crate::citing::{Implication, SaidOnceFact};
 use crate::corpus::proof;
@@ -935,7 +936,9 @@ pub(super) fn maps_asked(step: &Step, known: &Known, library: &Library) -> MapsA
     // A name the step cites a define of is the map it names, g(x) with
     // g := (t ∈ [a, b] ↦ f(t)) a map read at x.
     let mut asked: Vec<Node> = Vec::new();
-    if let Some(claim) = &claimed {
+    // A claim saying again what lines already say asked its maps' domains
+    // where those lines were written (`says_again`).
+    if let Some(claim) = claimed.as_ref().filter(|_| !says_again(step)) {
         let node = expand(claim, &with_maps(&cited, known));
         maps_applied(&node, &mut Vec::new(), library, &mut asked);
     }

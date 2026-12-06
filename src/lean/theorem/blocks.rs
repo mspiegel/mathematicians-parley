@@ -223,7 +223,6 @@ impl<'a> Proof<'a> {
                 &renamed,
                 &self.sources.checked.grammar.binders(),
             );
-            let parts = shaped_parts(&said, body.len(), &self.writer);
             // The parts as Lean states them, from the item's statement of
             // the "there is" (`Obtained::lean`), where it takes apart into
             // as many parts as the page's.
@@ -235,7 +234,7 @@ impl<'a> Proof<'a> {
                 .unwrap_or_default();
             let values = self.set_values();
             let mut lean_names = Vec::new();
-            for (name, part) in body.iter().zip(&parts) {
+            for (index, name) in body.iter().enumerate() {
                 let at = claimed.iter().zip(&names).find(|(_, n)| *n == name);
                 let page = at.map(|((_, _, p), _)| p.clone());
                 // The part of the "there is" the checker found the sentence
@@ -285,9 +284,15 @@ impl<'a> Proof<'a> {
                         _ => None,
                     }
                 });
+                // Otherwise the part as the checker read it, the letters
+                // obtained put in (`ObtainedPart::owed_written`), in the
+                // step's sorts: the item's own tree has its letters' sorts,
+                // and the y of set-builder's "there is" is no number there.
                 let lean = match &owed {
                     Some(stated) => Some(stated.clone()),
-                    None => self.writer.formula(part).built(),
+                    None => self
+                        .recorded_part(step, index)
+                        .and_then(|read| self.writer.formula(&read).built()),
                 };
                 let differs = match (&page, &lean, met) {
                     (Some(says), Some(lean), Some(met)) => {
@@ -334,6 +339,26 @@ impl<'a> Proof<'a> {
         );
         for r in restated {
             let from = super::super::tactics::hyp(&r.from);
+            // A part the record met turned and nothing else is held as Lean
+            // states it, turned, as a part met as written is held as Lean
+            // states it (`as_stated`): a step citing it reads it as it reads
+            // any line Lean states, its casts included, `2 ^ (d * e).toNat`
+            // in ℤ for the page's 2^(d·e) read in ℚ.
+            let turned_lean = forms::turned_statement_at(&r.lean, &r.turns);
+            if r.turned_alone {
+                if let Some(term) =
+                    super::terms::turned_at(from.clone(), &r.lean, &r.turns)
+                {
+                    let named = Tactic::Have {
+                        name: r.name.clone(),
+                        says: turned_lean.clone(),
+                        proof: Box::new(super::super::doc::Proof::Term(term)),
+                    };
+                    self.push_at(depth, named, step.line, Self::step_spot(step));
+                    as_stated.push((r.name, turned_lean));
+                    continue;
+                }
+            }
             // As the record met the two where it met them otherwise than as
             // written, and as Lean reads them otherwise.
             let recorded = r
@@ -345,24 +370,13 @@ impl<'a> Proof<'a> {
                 None => self.proof_meeting(from.clone(), &r.lean, &r.says),
             };
             // A part turned that the two as they stand do not meet by: turned
-            // first, and met as one facing the page's; or, turned and nothing
-            // else, taken in the forms Lean has it in.
-            let turned_lean = forms::turned_statement_at(&r.lean, &r.turns);
+            // first, and met as one facing the page's.
             let turned = match (direct.is_none(), r.turns.is_empty()) {
                 (true, false) => super::terms::turned_at(from, &r.lean, &r.turns),
                 _ => None,
             };
-            let proved = direct
-                .or_else(|| self.proof_meeting(turned.clone()?, &turned_lean, &r.says));
-            if let (None, Some(term), true) = (&proved, &turned, r.turned_alone) {
-                let named = Tactic::Name {
-                    name: r.name.clone(),
-                    term: term.clone(),
-                };
-                self.push_at(depth, named, step.line, Self::step_spot(step));
-                as_stated.push((r.name, turned_lean));
-                continue;
-            }
+            let proved =
+                direct.or_else(|| self.proof_meeting(turned?, &turned_lean, &r.says));
             let Some(proved) = proved else {
                 return Route::no(format!(
                     "an obtain whose part Lean states as {}, and the page as {}",

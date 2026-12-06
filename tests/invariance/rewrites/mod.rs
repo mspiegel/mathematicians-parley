@@ -21,7 +21,7 @@ use parley::corpus::proof::{
     chain, chain_cited, parse_proof, rows, substitute_rows, Head, Intro, Method,
     Requires, RowReason, StepNo, Theorem,
 };
-use parley::corpus::skeleton::{chain_reason, is_ref};
+use parley::corpus::skeleton::{chain_reason, is_ref, label_at_end};
 use parley::corpus::{define_parts, naming_pieces, Corpus, DefineParts, Values};
 use parley::formula::grammar::{Grammar, Sorts};
 use parley::formula::node::Node;
@@ -184,7 +184,12 @@ fn reasons(thm: &Theorem) -> Vec<Reasoned> {
             text: step.just.text.clone(),
             values: step.just.values.clone(),
         });
-        out.extend(step.requires.iter().map(Reasoned::of));
+        out.extend(
+            step.requires
+                .iter()
+                .chain(&step.requires_within)
+                .map(Reasoned::of),
+        );
         if let Some(Ok(c)) = chain(&step.just, &thm.path) {
             out.extend(
                 c.lines

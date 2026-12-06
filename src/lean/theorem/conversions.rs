@@ -141,26 +141,6 @@ fn names_taken(left: &Nest, right: &Nest, count: usize) -> usize {
     take.max(count.saturating_sub(right.count())).min(count)
 }
 
-/// The parts of `said` an obtain pattern of `count` names takes, in order,
-/// split as `shaped_pattern` splits it.
-pub(super) fn shaped_parts(said: &Node, count: usize, w: &Writer) -> Vec<Node> {
-    parts_of(&Nest::of(said, w), count)
-}
-
-/// `shaped_parts` of the parts `nest` groups.
-fn parts_of(nest: &Nest, count: usize) -> Vec<Node> {
-    match (count, nest) {
-        (0, _) => Vec::new(),
-        (_, Nest::And { left, right, .. }) if count > 1 => {
-            let take = names_taken(left, right, count);
-            let mut out = parts_of(left, take);
-            out.extend(parts_of(right, count - take));
-            out
-        }
-        _ => vec![nest.whole().clone()],
-    }
-}
-
 /// A sentence an obtain takes under a name of its own, `from`, where Lean
 /// states it as `lean` and the page as `says`, stated after as the page
 /// says it under its own name.

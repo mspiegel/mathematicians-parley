@@ -302,7 +302,7 @@ fn rule_read(d: &DefineLine, thm: &Theorem, known: &Known) -> Option<Node> {
 /// or a join, of the lines it names; `cases`, of what each case ends on;
 /// and `obtain ξ from line N`, of line N's body at ξ. An obtain from an
 /// item claims the item's conclusion, which no line of the proof wrote.
-fn says_again(step: &Step) -> bool {
+pub(in crate::checker) fn says_again(step: &Step) -> bool {
     let head = &step.just.head;
     head.is(Method::Restate)
         || head.is(Method::Join)

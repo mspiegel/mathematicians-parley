@@ -406,7 +406,7 @@ pub(super) fn layout(thm: &Theorem, lines: &[String], end: usize) -> Layout {
     for r in thm
         .steps
         .iter()
-        .flat_map(|s| &s.requires)
+        .flat_map(|s| s.requires.iter().chain(&s.requires_within))
         .chain(thm.let_requires())
     {
         let l = at(r.line);
@@ -734,6 +734,84 @@ pub(super) fn theorems_of<'c>(
     }
     out.reverse();
     out
+}
+
+/// The labels a theorem declares: its hypotheses', its defines' and its
+/// blocks' opening lines'.
+pub(super) fn labels_owned(thm: &Theorem) -> BTreeSet<String> {
+    let hypotheses = thm.hypotheses.iter().filter_map(|h| h.label.clone());
+    let defines = thm.defines.iter().map(|d| d.label.clone());
+    let openers = thm
+        .steps
+        .iter()
+        .flat_map(|s| s.openers.iter().map(|o| o.label.clone()));
+    hypotheses.chain(defines).chain(openers).collect()
+}
+
+/// A label's letters and its number, `H` and 2 of `H2`; None for a label
+/// with no number, `IH`, which is outside the count.
+fn label_parts(label: &str) -> Option<(&str, u32)> {
+    let at = label.find(|c: char| c.is_ascii_digit())?;
+    Some((&label[..at], label[at..].parse().ok()?))
+}
+
+/// Where each letter's count starts in a theorem: one below the lowest
+/// number the theorem declares of it, which the file's lines above the
+/// theorem fixed.
+pub(super) fn label_bases(thm: &Theorem) -> BTreeMap<String, u32> {
+    let mut bases: BTreeMap<String, u32> = BTreeMap::new();
+    for label in labels_owned(thm) {
+        if let Some((letters, n)) = label_parts(&label) {
+            let base = bases.entry(letters.to_string()).or_insert(n - 1);
+            *base = (*base).min(n - 1);
+        }
+    }
+    bases
+}
+
+/// A theorem's lines with the labels it owns counted 1, 2, 3 for each
+/// letter in the order the lines declare them, after `bases`, and each
+/// citation of one said by its new name. A rewrite that drops a block or
+/// adds a define leaves a gap or a label out of order, which the checker
+/// refuses (`SYNTAX.md`, labels). A label declared twice, as sibling blocks
+/// may each fix K1, stays one label. A label the theorem does not own, a
+/// file's define between two theorems, keeps its name.
+pub(super) fn labels_counted(
+    lines: &mut [String],
+    owned: &BTreeSet<String>,
+    bases: &BTreeMap<String, u32>,
+) {
+    let mut next: BTreeMap<String, u32> = bases.clone();
+    let mut renamed: BTreeMap<String, String> = BTreeMap::new();
+    for line in lines.iter() {
+        let Some(label) = label_at_end(line).filter(|l| owned.contains(*l)) else {
+            continue;
+        };
+        let Some((letters, _)) = label_parts(label) else {
+            continue;
+        };
+        if renamed.contains_key(label) {
+            continue;
+        }
+        let n = next.entry(letters.to_string()).or_insert(0);
+        *n += 1;
+        renamed.insert(label.to_string(), format!("{letters}{n}"));
+    }
+    renamed.retain(|old, new| old != new);
+    if renamed.is_empty() {
+        return;
+    }
+    let word = re(r"\b[A-Z]+[0-9]+\b");
+    for line in lines.iter_mut() {
+        *line = word
+            .replace_all(line, |c: &regex::Captures| {
+                renamed
+                    .get(&c[0])
+                    .cloned()
+                    .unwrap_or_else(|| c[0].to_string())
+            })
+            .into_owned();
+    }
 }
 
 pub(super) fn joined(lines: Vec<String>, text: &str) -> String {

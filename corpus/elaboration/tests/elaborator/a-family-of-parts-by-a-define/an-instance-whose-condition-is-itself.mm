@@ -6,9 +6,9 @@ $( tests/elaborator/a-family-of-parts-by-a-define/an-instance-whose-condition-is
 $[ stdlib/definitions.mm $]
 
 ${
-  $d i j k p q r $.
-  $d A i j k p q r $.
-  $d B i j k p q r $.
+  $d j k p q r s $.
+  $d A j k p q r s $.
+  $d B j k p q r s $.
   tests.elaborator.a-family-of-parts-by-a-define.an-instance-whose-condition-is-itself $p |- ( ( ( A e. ZZ /\ B e. ZZ ) /\ A. k e. ZZ ( k = ( A + B ) -> A <_ k ) ) -> A <_ ( A + B ) ) $=
-    ( cz wcel wa cv caddc co wceq cle wbr wi wral vr vp vq cn0 c1 vj vi chash cfv cfz cpw crab cmpo wex cvv nn0ex a1i jca mpoexga syl elisset eqidd simpl simpr id zaddcld eqeq1d breq2d imbi12d rspcv mpd ex exlimdv ) ADEZBDEZFZCGZABHIZJZAVKKLZMZCDNZFZOGZPQRRSTGZEZTUAGZUBUCZPGZJZUASWCQGZHIZUDIZUEZUFZUFZUGZJZOUHZAVLKLZVQWKUIEZWMVQRUIEZWPFWOVQWPWPWPVQUJUKZWQULPQRRWJUIUIUMUNOWKUIUOUNVQWLWNOVQWLWNVQWLFZVLVLJZWNWRVLUPWRVPWSWNMZWRVQVPVQWLUQZVJVPURUNWRVLDEVPWTMWRABWRVQVHXAVQVJVHVJVPUQZVJVHVHVHVIUQVHUSUNUNUNWRVQVIXAVQVJVIXBVHVIURUNUNUTVOWTCVLDVMVMWSVNWNVMVKVLVLVMUSZVAVMVKVLAKXCVBVCVDUNVEVEVFVGVE $.
+    ( cz wcel wa cv caddc co wceq cle wbr wi wral vs vq vr cn0 c1 vj vp chash cfv cfz cpw crab cmpo wex cvv nn0ex a1i jca mpoexga syl elisset eqidd simpl simpr id zaddcld eqeq1d breq2d imbi12d rspcv mpd ex exlimdv ) ADEZBDEZFZCGZABHIZJZAVKKLZMZCDNZFZOGZPQRRSTGZEZTUAGZUBUCZPGZJZUASWCQGZHIZUDIZUEZUFZUFZUGZJZOUHZAVLKLZVQWKUIEZWMVQRUIEZWPFWOVQWPWPWPVQUJUKZWQULPQRRWJUIUIUMUNOWKUIUOUNVQWLWNOVQWLWNVQWLFZVLVLJZWNWRVLUPWRVPWSWNMZWRVQVPVQWLUQZVJVPURUNWRVLDEVPWTMWRABWRVQVHXAVQVJVHVJVPUQZVJVHVHVHVIUQVHUSUNUNUNWRVQVIXAVQVJVIXBVHVIURUNUNUTVOWTCVLDVMVMWSVNWNVMVKVLVLVMUSZVAVMVKVLAKXCVBVCVDUNVEVEVFVGVE $.
 $}

@@ -6,7 +6,7 @@ $( tests/elaborator/an-obtain-from-a-second-sentence/an-obtain-from-a-second-sen
 $[ tests/elaborator/an-obtain-from-a-second-sentence/four-positive-and-even.mm $]
 
 ${
-  $d i j k m $.
+  $d j k m p $.
   tests.elaborator.an-obtain-from-a-second-sentence.an-obtain-from-a-second-sentence $p |- E. j e. ZZ 4 = ( 2 x. j ) $=
-    ( c4 c2 cv cmul co wceq cz wrex wtru vm vk cc0 clt wbr wa tests.elaborator.an-obtain-from-a-second-sentence.four-positive-and-even a1i simprd wb vi id oveq2d eqeq2d cbvrexvw bitri mpbid wcel simpl simpr syl jca rspcev ex rexlimdva mpd mptru ) BCADZEFZGZAHIZJBCKDZEFZGZKHIZVAJBCLDZEFZGZLHIZVEJMBNOZVIVJVIPJLQRSVIVETJVIBCUADZEFZGZUAHIVEVHVMLUAHVFVKGZVGVLBVNVFVKCEVNUBUCUDUEVMVDUAKHVKVBGZVLVCBVOVKVBCEVOUBUCUDUEUFRUGJVDVAKHJVBHUHZPZVDVAVQVDPZVPVDPVAVRVPVDVRVQVPVQVDUIJVPUJUKVQVDUJULUTVDAVBHURVBGZUSVCBVSURVBCEVSUBUCUDUMUKUNUOUPUQ $.
+    ( c4 c2 cv cmul co wceq cz wrex wtru vm vk cc0 clt wbr wa tests.elaborator.an-obtain-from-a-second-sentence.four-positive-and-even a1i simprd wb vp id oveq2d eqeq2d cbvrexvw bitri mpbid wcel simpl simpr syl jca rspcev ex rexlimdva mpd mptru ) BCADZEFZGZAHIZJBCKDZEFZGZKHIZVAJBCLDZEFZGZLHIZVEJMBNOZVIVJVIPJLQRSVIVETJVIBCUADZEFZGZUAHIVEVHVMLUAHVFVKGZVGVLBVNVFVKCEVNUBUCUDUEVMVDUAKHVKVBGZVLVCBVOVKVBCEVOUBUCUDUEUFRUGJVDVAKHJVBHUHZPZVDVAVQVDPZVPVDPVAVRVPVDVRVQVPVQVDUIJVPUJUKVQVDUJULUTVDAVBHURVBGZUSVCBVSURVBCEVSUBUCUDUMUKUNUOUPUQ $.
 $}

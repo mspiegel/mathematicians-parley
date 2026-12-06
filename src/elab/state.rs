@@ -67,6 +67,25 @@ fn lone_letters(text: &str) -> Vec<String> {
         .collect()
 }
 
+/// The hypotheses and statements of every item `thm` cites, as written.
+fn cited_text(thm: &Theorem, items: &IndexMap<String, Item>) -> String {
+    let mut parts: Vec<&str> = Vec::new();
+    for (name, _) in proof::cited_items(thm) {
+        match items.get(&name) {
+            Some(Item::Record(r)) => {
+                parts.extend(r.hypotheses.iter().map(|h| h.text.as_str()));
+                parts.extend(r.conclusions.iter().map(|(text, _)| text.as_str()));
+            }
+            Some(Item::Theorem(t)) => {
+                parts.extend(t.hypotheses.iter().map(|h| h.text.as_str()));
+                parts.push(&t.conclusion);
+            }
+            None => {}
+        }
+    }
+    parts.join(" ")
+}
+
 /// Whether the character at `i` is a Latin letter.
 fn letter_at(chars: &[char], i: usize) -> bool {
     chars.get(i).is_some_and(char::is_ascii_alphabetic)
@@ -596,10 +615,25 @@ impl<'a> Elaborator<'a> {
         // a letter on the page. This reads no formula; it is wider than the
         // names the formulas write (`sorts::names_written`), and narrowing it
         // to those would rename the spare variables of elaborated proofs.
-        let text = written_text(thm);
+        // A sentence of an item the theorem cites is read in the item's own
+        // letters and said at the step, so its letters are the page's too:
+        // `for all s ∈ S` of well-ordering, with S held as a spare s, would
+        // have its s bind the S put in it.
+        let text = written_text(thm) + " " + &cited_text(thm, items);
         for letter in lone_letters(&text) {
             if let Some(label) = b.flabel.get(&letter) {
                 taken.insert(label.to_string());
+            }
+        }
+        // A letter a notation writes alone, i and e, is that notation on the
+        // page, so a spare variable spelt so reads back as the constant: a
+        // sum moved to the index i has the term 1/i², which no page tree
+        // writes over a letter.
+        for n in &g.notations {
+            if n.pattern.chars().count() == 1 {
+                if let Some(label) = b.flabel.get(&n.pattern) {
+                    taken.insert(label.to_string());
+                }
             }
         }
         let spare = SPARE_VARS

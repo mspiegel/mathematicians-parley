@@ -93,7 +93,9 @@ pub use self::letters::{
 };
 pub(super) use self::partial::step_shown;
 pub use self::partial::{check_conditions, conditions};
-pub(in crate::checker) use self::partial::{numerals_decide, numerals_place};
+pub(in crate::checker) use self::partial::{
+    numerals_decide, numerals_place, says_again,
+};
 pub(super) use self::relations::define_equation;
 use self::relations::*;
 pub use self::relations::{

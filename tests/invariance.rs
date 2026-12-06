@@ -550,7 +550,12 @@ fn rewritten_requires(before: &CheckedCorpus, after: &Theorem) -> BTreeSet<Strin
         return out;
     };
     for (old, new) in was.steps.iter().zip(&after.steps) {
-        for (a, b) in old.requires.iter().zip(&new.requires) {
+        let pairs = old
+            .requires
+            .iter()
+            .zip(&new.requires)
+            .chain(old.requires_within.iter().zip(&new.requires_within));
+        for (a, b) in pairs {
             if a.fact.text() != b.fact.text() {
                 out.insert(record::requires_at(after, b.line));
             }

@@ -657,7 +657,7 @@ pub(super) fn citations_counted(thm: &Theorem) -> BTreeMap<String, usize> {
     let mut add = |r: &str| *out.entry(r.to_string()).or_default() += 1;
     for step in &thm.steps {
         step.just.refs.iter().for_each(|r| add(r));
-        for r in &step.requires {
+        for r in step.requires.iter().chain(&step.requires_within) {
             r.lines().iter().for_each(|r| add(r));
         }
         for (text, _) in &step.just.chain {

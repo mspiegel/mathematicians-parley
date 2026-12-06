@@ -10,7 +10,7 @@ use super::*;
 use crate::checker::record::{
     AlgebraMade, Inspection, OrderFact, Restated, SuppliedBy, TakenCase,
 };
-use crate::citing::finite::{FiniteBy, FiniteSets};
+use crate::citing::finite::FiniteSets;
 use crate::citing::{claimed_member, finite, Implication, ReadAtMember};
 use crate::corpus::{skeleton, DefineParts, Recursion};
 use crate::formula::Sort;
@@ -1497,13 +1497,21 @@ impl<'a> Proof<'a> {
             ) else {
                 continue;
             };
-            let by_line = FiniteBy::Counted {
-                line: finite::key(&c.node),
-                at_least_one: true,
+            // Finite by the cited line itself, which another line in scope
+            // may say again: a restate of it.
+            let counted = LineSentence {
+                at: 0,
+                node: c.node.clone(),
+                name: None,
+                proof: c.proof.clone(),
+                says: c
+                    .says
+                    .clone()
+                    .or_else(|| self.writer.formula(&c.node).built()),
             };
             let shown = ShownFinite {
                 set: self.writer.set_term(set).built()?,
-                proof: self.proof_of_finite(&by_line, set)?,
+                proof: self.counted_finite(&counted, true, set)?,
             };
             // `((2 : ℕ) : ℕ∞)`, a natural number cast up, as a count Lean
             // states in ℕ∞ writes its number (`Writer::count_term`), which

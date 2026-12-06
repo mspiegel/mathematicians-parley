@@ -6,7 +6,7 @@ $( tests/elaborator/recursion-shapes-cited/two-sequences-again, elaborated from 
 $[ tests/elaborator/recursion-shapes-cited/two-sequences.mm $]
 
 ${
-  $d i j k m $.
+  $d j k m p $.
   tests.elaborator.recursion-shapes-cited.two-sequences-again $p |- ( ( k e. NN0 |-> ( 1st ` ( seq 0 ( ( ( m e. _V |-> <. ( 2nd ` m ) , ( ( 1st ` m ) + ( 2nd ` m ) ) >. ) o. 1st ) , ( NN0 X. { <. 0 , 1 >. } ) ) ` k ) ) ) ` 1 ) = 1 $=
-    ( c1 cn0 cv cvv c2nd cfv c1st caddc co cop cmpt ccom cc0 csn cxp cseq wceq wtru vj wex wcel nn0ex a1i mptexg syl elisset wa vi tests.elaborator.recursion-shapes-cited.two-sequences simpl simpr fveq1d eqeq1d bicomd mpbid ex exlimdv mpd mptru ) CADAEZBFBEZGHZVCIHZVDJKZLZMZINZDOCLZPZQZORZHZIHZMZHZCSZTUAEZVPSZUAUBZVRTVPFUCZWATDFUCZWBWCTUDUEADVOFUFUGUAVPFUHUGTVTVRUATVTVRTVTUIZUJEZADVNGHZMZSZUJUBZVRWDWGFUCZWIWDWCWJWCWDUDUEADWFFUFUGUJWGFUHUGWDWHVRUJWDWHVRWDWHUIZCVSHZCSZVRWKVRWMVRWKABUKUEWKWMVRWKWLVQCWKCVSVPWKWDVTWDWHULZTVTUMZUGZUNZUOZUPUQWRUQURUSUTURUSUTVA $.
+    ( c1 cn0 cv cvv c2nd cfv c1st caddc co cop cmpt ccom cc0 csn cxp cseq wceq wtru vj wex wcel nn0ex a1i mptexg syl elisset wa vp tests.elaborator.recursion-shapes-cited.two-sequences simpl simpr fveq1d eqeq1d bicomd mpbid ex exlimdv mpd mptru ) CADAEZBFBEZGHZVCIHZVDJKZLZMZINZDOCLZPZQZORZHZIHZMZHZCSZTUAEZVPSZUAUBZVRTVPFUCZWATDFUCZWBWCTUDUEADVOFUFUGUAVPFUHUGTVTVRUATVTVRTVTUIZUJEZADVNGHZMZSZUJUBZVRWDWGFUCZWIWDWCWJWCWDUDUEADWFFUFUGUJWGFUHUGWDWHVRUJWDWHVRWDWHUIZCVSHZCSZVRWKVRWMVRWKABUKUEWKWMVRWKWLVQCWKCVSVPWKWDVTWDWHULZTVTUMZUGZUNZUOZUPUQWRUQURUSUTURUSUTVA $.
 $}

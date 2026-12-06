@@ -56,7 +56,7 @@ pub(super) fn citations_of(
     for r in thm
         .steps
         .iter()
-        .flat_map(|s| &s.requires)
+        .flat_map(|s| s.requires.iter().chain(&s.requires_within))
         .chain(thm.let_requires())
         .chain(&reasons)
     {
@@ -379,6 +379,9 @@ pub fn parts_named(ctx: &Context, path: &str, text: &str) -> Rewritten {
             .filter_map(|d| d.label.strip_prefix('D')?.parse::<usize>().ok())
             .max()
             .unwrap_or(0);
+        let mut bases = label_bases(thm);
+        let below = u32::try_from(number - 1).expect("a define's number fits");
+        bases.entry("D".to_string()).or_insert(below);
         for d in &scope.defines {
             if let Some(name) = d.text.split_whitespace().next() {
                 taken.insert(name.to_string());
@@ -457,6 +460,12 @@ pub fn parts_named(ctx: &Context, path: &str, text: &str) -> Rewritten {
             let reads = format!("       reads the part step {} writes out", c.step);
             lines.splice(c.at..c.at, [define, reads, String::new()]);
         }
+        // A define goes in above the step that first writes its part, which
+        // may stand above the theorem's own defines.
+        let mut owned = labels_owned(thm);
+        owned.extend(chosen.iter().map(|c| c.label.clone()));
+        let stop = end + 3 * chosen.len();
+        labels_counted(&mut lines[thm.line - 1..stop], &owned, &bases);
         count += changed.len() + 2 * chosen.len();
         theorems.push(thm.qualified());
     }
@@ -591,7 +600,7 @@ pub(super) fn naming_follows(
         }
     }
     for step in &thm.steps {
-        for r in &step.requires {
+        for r in step.requires.iter().chain(&step.requires_within) {
             barred.insert(r.line - 1);
             barred.extend(continued(lines, r.line - 1, end));
         }

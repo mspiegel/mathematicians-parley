@@ -6,8 +6,8 @@ $( tests/docs/grammar/bounded-by-its-size, elaborated from tests/docs/grammar.pr
 $[ proofs/wiedijk/triangle-inequality/abs-bounds.mm $]
 
 ${
-  $d i j m $.
-  $d A i j m $.
+  $d j m p $.
+  $d A j m p $.
   tests.docs.grammar.bounded-by-its-size $p |- ( A e. RR -> ( A <_ ( abs ` A ) /\ -u A <_ ( abs ` A ) ) ) $=
-    ( cr wcel vj cv vm cn c1 caddc co cmul c2 cdiv cmpt wceq wex cabs cfv cle wbr cneg wa cvv nnex a1i mptexg syl elisset vi cpr prex simpl id proofs.wiedijk.triangle-inequality.abs-bounds ex exlimdv mpd ) ABCZDEZFGFEZUTHIJZKJZLMJZNZOZDPZAAQRZSTZAUAZVGSTZUBZURVDUCCZVFURGUCCZVLVMURUDUEFGVCUCUFUGDVDUCUHUGURVEVKDURVEVKURVEUBZUIEZHLUJZOZUIPZVKVNVPUCCZVRVSVNHLUKUEUIVPUCUHUGVNVQVKUIVNVQVKVNVQUBZURVKVTVNURVNVQULVNURURURVEULURUMUGUGAUNUGUOUPUQUOUPUQ $.
+    ( cr wcel vj cv vm cn c1 caddc co cmul c2 cdiv cmpt wceq wex cabs cfv cle wbr cneg wa cvv nnex a1i mptexg syl elisset vp cpr prex simpl id proofs.wiedijk.triangle-inequality.abs-bounds ex exlimdv mpd ) ABCZDEZFGFEZUTHIJZKJZLMJZNZOZDPZAAQRZSTZAUAZVGSTZUBZURVDUCCZVFURGUCCZVLVMURUDUEFGVCUCUFUGDVDUCUHUGURVEVKDURVEVKURVEUBZUIEZHLUJZOZUIPZVKVNVPUCCZVRVSVNHLUKUEUIVPUCUHUGVNVQVKUIVNVQVKVNVQUBZURVKVTVNURVNVQULVNURURURVEULURUMUGUGAUNUGUOUPUQUOUPUQ $.
 $}
