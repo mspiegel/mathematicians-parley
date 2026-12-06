@@ -188,7 +188,7 @@ impl<'a> Suppliers<'a> {
                     "_ : _ → _",
                     vec![f.clone(), from.clone(), to.clone()],
                 );
-                if let Some(by) = typed.and_then(|t| self.said(&standard(&t, ctx))) {
+                if let Some(by) = typed.and_then(|t| self.said(&t)) {
                     return Some(by);
                 }
             }
@@ -208,7 +208,7 @@ impl<'a> Suppliers<'a> {
                 let pair = [carrier.clone(), member.clone()];
                 let carried = function_values(&pair, known.env, &known.sorts)
                     .iter()
-                    .any(|v| alike_fact(&standard(v, ctx)))
+                    .any(&alike_fact)
                     || subset_carries(carrier, member, fact, self.reading())
                     || for_all_carries(carrier, member, fact, self.reading());
                 if !carried {
@@ -290,13 +290,11 @@ impl<'a> Suppliers<'a> {
     /// (`Known::step_member`), or a requires line's said of every member;
     /// None otherwise.
     pub(super) fn claimed(&self, fact: &Node) -> Option<SuppliedBy> {
-        let ctx = &self.library.ctx;
         let member = self.member.as_ref()?;
         let letter = member.children.first().filter(|l| l.is_name())?;
-        self.alike(&standard(member, ctx), fact)
-            .then(|| SuppliedBy::Bound {
-                letter: letter.text.to_string(),
-            })
+        self.alike(member, fact).then(|| SuppliedBy::Bound {
+            letter: letter.text.to_string(),
+        })
     }
 
     /// Where `fact`, in its standard form, stands on a line: one the step
@@ -306,8 +304,7 @@ impl<'a> Suppliers<'a> {
     /// line the step cites is (`requires_at`): a sentence of it, a part, or
     /// what it implies, `[0, 1] ⊆ ℝ` of `[0, 1] ∈ 𝒫ℝ`. None where none does.
     pub(super) fn in_requires(&self, fact: &Node) -> Option<SuppliedBy> {
-        let ctx = &self.library.ctx;
-        let states = |s: &Node, _: &Unfolds| self.alike(&standard(s, ctx), fact);
+        let states = |s: &Node, _: &Unfolds| self.alike(s, fact);
         requires_at(
             self.step,
             self.below,
@@ -436,7 +433,7 @@ pub(super) fn for_all_carries(
     }
     let mut at = Binding::new();
     at.insert(Symbol::of(&x.text), t.clone());
-    same(&standard(&substitute_apart(body, &at, ctx), ctx), fact)
+    same(&substitute_apart(body, &at, ctx), fact)
 }
 
 /// Whether `subset`, `A ⊆ B` or `A ∈ 𝒫B` (`library::part_pair`), and
@@ -892,7 +889,6 @@ pub(super) fn map_domains_unsaid(
     let mut seen: FxIndexSet<ByShape> = FxIndexSet::default();
     asked
         .into_iter()
-        .map(|a| standard(&a, &library.ctx))
         .filter(|a| !parts.facts.iter().chain(&member).any(|f| known.alike(f, a)))
         .filter(|a| seen.insert(a.by_shape()))
         .collect()
@@ -919,7 +915,7 @@ pub(super) fn maps_asked(step: &Step, known: &Known, library: &Library) -> MapsA
     let claimed: Option<Node> = known.whole_as_written(&step.claim).map(|claim| {
         match claimed_member(&claim, library.env.g) {
             Some(citing::ReadAtMember { member: at, body }) => {
-                member = Some(standard(&at, &library.ctx));
+                member = Some(at.clone());
                 body
             }
             None => claim,
@@ -1040,7 +1036,7 @@ pub(super) fn map_types_unsaid(
     typed
         .iter()
         .filter(|t| given_a_map(t))
-        .map(|t| standard(&substitute_apart(t, &stands, &library.ctx), &library.ctx))
+        .map(|t| substitute_apart(t, &stands, &library.ctx))
         .filter(|asked| !parts.facts.iter().any(|f| known.alike(f, asked)))
         .collect()
 }

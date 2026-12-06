@@ -313,7 +313,7 @@ pub fn join_places(
                             step,
                             &step.just.refs,
                             None,
-                            &standard(part, &library.ctx),
+                            part,
                             Some(&unfolds),
                             known,
                             library,
@@ -408,7 +408,7 @@ fn whole_groups(
         whole_groups(step, &node.children[1], first + left, library, known, out);
     }
     if count > 1 {
-        let whole = standard(node, &library.ctx);
+        let whole = node.clone();
         if let Some(at) = fact_at(step, &step.just.refs, None, &whole, known, library) {
             let suppliers =
                 Suppliers::new(step, &step.just.refs, None, None, known, library);

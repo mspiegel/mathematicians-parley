@@ -478,7 +478,7 @@ pub fn ends_asking(
         said, owed, called, ..
     } in endings(thm, step, known)
     {
-        let (said, owed) = (standard(&said, known.ctx), standard(&owed, known.ctx));
+        let (said, owed) = (said.clone(), owed.clone());
         if !known.alike(&said, &owed) {
             continue;
         }

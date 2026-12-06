@@ -1164,7 +1164,7 @@ pub(super) fn link_reading(
     let stated = scope.get(&link.line.cite)?;
     let claim = link.claim(known)?;
     let unfolds = known.unfolds_step(step);
-    let said = standard(&claim, &library.ctx);
+    let said = claim.clone();
     let says = known.says(stated);
     let reading = Reading::with(&library.ctx, &unfolds);
     let at = says

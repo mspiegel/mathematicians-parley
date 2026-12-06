@@ -279,8 +279,8 @@ fn rule_read(d: &DefineLine, thm: &Theorem, known: &Known) -> Option<Node> {
     };
     let cited =
         sorts::cited_defines(thm, known.env, &known.sorts, slice::from_ref(&d.label));
-    let mut rule = match cited.get(&one.name)? {
-        Defined::Term(body) => body.clone(),
+    match cited.get(&one.name)? {
+        Defined::Term(body) => Some(body.clone()),
         Defined::Rule(r) => {
             let mut body = r.body.clone();
             for p in r.read.iter().rev() {
@@ -290,11 +290,9 @@ fn rule_read(d: &DefineLine, thm: &Theorem, known: &Known) -> Option<Node> {
                     vec![p.name.clone(), p.domain.clone(), body],
                 )?;
             }
-            body
+            Some(body)
         }
-    };
-    rule = standard(&rule, known.ctx);
-    Some(rule)
+    }
 }
 
 /// Whether the step's claim says again what lines already written say,

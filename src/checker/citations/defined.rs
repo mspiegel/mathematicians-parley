@@ -892,7 +892,7 @@ impl<'a> DomainPlacing<'a> {
         let member = known
             .whole_as_written(&step.claim)
             .and_then(|c| citing::claimed_member(&c, known.env.g))
-            .map(|at| standard(&at.member, &library.ctx));
+            .map(|at| at.member.clone());
         Some(DomainPlacing {
             thm,
             reason,
@@ -952,13 +952,11 @@ impl<'a> DomainPlacing<'a> {
         .or_else(|| supplied_in_domain(self.reason, asked, known, library))
         .or_else(|| {
             let member = self.member.as_ref()?;
-            known
-                .alike(member, &standard(asked.fact, &library.ctx))
-                .then(|| {
-                    DomainSaid::Supplied(SuppliedBy::Bound {
-                        letter: asked.arg.text.to_string(),
-                    })
+            known.alike(member, asked.fact).then(|| {
+                DomainSaid::Supplied(SuppliedBy::Bound {
+                    letter: asked.arg.text.to_string(),
                 })
+            })
         })
     }
 }
@@ -1018,7 +1016,7 @@ fn shown_read_out(
     let stated = lines
         .into_iter()
         .map(|fact| StatedSupply {
-            by: suppliers.by(&standard(&fact, &library.ctx)),
+            by: suppliers.by(&fact),
             fact,
         })
         .collect();
@@ -1772,7 +1770,7 @@ fn supplied_in_domain(
     known: &Known,
     library: &Library,
 ) -> Option<DomainSaid> {
-    let fact = standard(asked.fact, &library.ctx);
+    let fact = asked.fact.clone();
     let suppliers = Suppliers::new(step, &step.just.refs, None, None, known, library);
     match suppliers.by(&fact) {
         SuppliedBy::Unstated => None,

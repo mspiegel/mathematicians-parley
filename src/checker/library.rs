@@ -526,8 +526,7 @@ impl<'a> Known<'a> {
         left: &Node,
         right: &Node,
     ) -> bool {
-        let s = |n: &Node| standard(n, self.ctx);
-        substituted_in(&s(start), &s(aim), &s(left), &s(right), self.ctx)
+        substituted_in(start, aim, left, right, self.ctx)
     }
 
     /// What a defined name stands for in a citation naming `refs`: each
@@ -633,7 +632,7 @@ impl<'a> Known<'a> {
             }
         }
         read.into_iter()
-            .map(|v| (Symbol::of(&v.name), standard(&v.value, self.ctx)))
+            .map(|v| (Symbol::of(&v.name), v.value.clone()))
             .collect()
     }
 

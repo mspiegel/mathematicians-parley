@@ -473,7 +473,7 @@ pub(super) fn unfolded_parts(
     let defined = known.citing_item(sought.refs, Some(item));
     let fact = |fact: Node, at: &Binding| {
         let fact = substitute_apart(&fact, at, &library.ctx);
-        let read = standard(&expand(&fact, &defined), &library.ctx);
+        let read = expand(&fact, &defined);
         let supplied = supplied_at(
             step,
             sought.refs,
@@ -1061,7 +1061,7 @@ pub(super) fn narrowed_of(
     let none = IndexMap::new();
     let apart = asked.notation() == FOR_ALL
         && fact.notation() == FOR_ALL
-        && !alike(&standard(to, ctx), &standard(from, ctx), ctx, &none, &none);
+        && !alike(to, from, ctx, &none, &none);
     (apart && citing::set_within(to, from)).then(|| Narrowed {
         from: from.clone(),
         to: to.clone(),
@@ -1111,7 +1111,7 @@ fn reading_firsts(suppliers: &Suppliers, firsts: &[FirstFact]) -> Vec<First> {
         let Some(fact) = &first.fact else {
             // No fact states it: numerals may settle it, or one side of an
             // "or" stand, as for a hypothesis (`Suppliers::unwritten`).
-            let asked = standard(&first.asked, &suppliers.library.ctx);
+            let asked = first.asked.clone();
             out.push(First {
                 asked: first.asked.clone(),
                 by: suppliers.unwritten(&asked).unwrap_or(SuppliedBy::Unstated),
@@ -1372,8 +1372,7 @@ pub fn restatements(
                 citing::speaks_of_claim_letter(claim, &fact, &library.ctx.binders)
             });
             if let Some(claim) = under_claim {
-                let under =
-                    standard(&citing::under_claim_binders(claim, &fact), &library.ctx);
+                let under = citing::under_claim_binders(claim, &fact);
                 if let Some(at) =
                     fact_at(step, req.lines(), None, &under, known, library)
                 {
@@ -1495,7 +1494,7 @@ fn narrowed_at(
     library: &Library,
 ) -> Option<Restated> {
     let ctx = &library.ctx;
-    let asked = standard(fact, ctx);
+    let asked = fact.clone();
     let scope = known.scope(step);
     let unfolds = known.unfolds_citing(req.lines());
     req.lines().iter().find_map(|r| {
@@ -1535,10 +1534,9 @@ fn lines_give(
 ) -> Option<SuppliedBy> {
     let suppliers =
         Suppliers::new(step, req.lines(), None, Some(req.line), known, library);
-    let standard_fact = standard(fact, &library.ctx);
     let by = suppliers
-        .derived(&standard_fact)
-        .unwrap_or_else(|| suppliers.by(&standard_fact));
+        .derived(fact)
+        .unwrap_or_else(|| suppliers.by(fact));
     (!matches!(by, SuppliedBy::Unstated)).then_some(by)
 }
 
@@ -1571,21 +1569,15 @@ fn part_under_claim(
                 else {
                     return None;
                 };
-                if !states_through(
-                    over,
-                    &standard(set, &library.ctx),
-                    Some(&unfolds),
-                    library,
-                ) {
+                if !states_through(over, set, Some(&unfolds), library) {
                     return None;
                 }
                 let put = Binding::from([(bound.text, letter.clone())]);
                 let body = substitute_apart(body, &put, &library.ctx);
                 let parts = citing::conjuncts(&body, library);
-                let fact = standard(fact, &library.ctx);
                 let part = parts
                     .iter()
-                    .position(|p| states_through(p, &fact, Some(&unfolds), library))?;
+                    .position(|p| states_through(p, fact, Some(&unfolds), library))?;
                 let at = placed(r, s, &says, own)?;
                 Some((
                     at,
@@ -1621,7 +1613,7 @@ fn restated_node_at(
     known: &Known,
     library: &Library,
 ) -> Option<(FirstAt, Option<Meeting>)> {
-    let fact = standard(written, &library.ctx);
+    let fact = written.clone();
     let at = fact_at(step, refs, None, &fact, known, library)?;
     // The fact as the requires line writes it met with the line's part as
     // the page writes it, a define the line cites read out where the two
@@ -1685,7 +1677,7 @@ pub(super) fn states_through(
         Some(u) => matching::Reading::with(ctx, u),
         None => matching::Reading::plain(ctx),
     };
-    alike(&standard(said, ctx), fact, reading, &none, &none)
+    alike(said, fact, reading, &none, &none)
 }
 
 /// Where `s`, one of the things the line `line` says (`says`, of a line
@@ -1893,7 +1885,7 @@ pub(super) fn supplied_at(
             // search took is alike it: the search takes `1·(m + 1) ∈ ℕ₀` for
             // `m + 1 ∈ ℕ₀`, which `alike` reads the same, and what supplies
             // it is looked for as the citation writes it.
-            let at_values = standard(&substitute_apart(&want, binding, ctx), ctx);
+            let at_values = substitute_apart(&want, binding, ctx);
             let none = IndexMap::new();
             let fact = match fact {
                 Some(f) if !alike(&f, &at_values, ctx, &none, &none) => f,

@@ -31,11 +31,7 @@ impl BoundsAsk for ScopeAsk<'_> {
     }
 
     fn same(&self, a: &Node, b: &Node) -> bool {
-        matching::alike_top(
-            &matching::standard(a, self.ctx),
-            &matching::standard(b, self.ctx),
-            self.ctx,
-        )
+        matching::alike_top(a, b, self.ctx)
     }
 
     fn natural_letter(&self, letter: &str) -> bool {

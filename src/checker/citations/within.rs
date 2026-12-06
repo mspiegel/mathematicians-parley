@@ -21,12 +21,7 @@ use crate::corpus::StepPlace;
 /// alone, each line it names of the block is one of the block's own steps,
 /// not a line inside a block within it, and one of the lines it names says
 /// the fact.
-pub fn check_requires_within(
-    report: &mut Report,
-    thm: &Theorem,
-    library: &Library,
-    known: &Known,
-) {
+pub fn check_requires_within(report: &mut Report, thm: &Theorem, known: &Known) {
     for step in &thm.steps {
         if step.requires_within.is_empty() {
             continue;
@@ -69,7 +64,6 @@ pub fn check_requires_within(
             let Some(fact) = known.whole_as_written(&req.fact) else {
                 continue;
             };
-            let fact = standard(&fact, &library.ctx);
             let said = req
                 .lines()
                 .iter()

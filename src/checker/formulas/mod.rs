@@ -33,7 +33,7 @@ use crate::formula::page::{
 use crate::formula::symbol::Symbol;
 use crate::formula::{walk, Node, Sort, Sorts};
 use crate::matching::{
-    alike_top, free_names, identities_dropped, standard, substitute_apart_by, Binding,
+    alike_top, free_names, identities_dropped, substitute_apart_by, Binding,
     FxIndexSet, Meeting,
 };
 use crate::methods::field::{decide_closed, Verdict};

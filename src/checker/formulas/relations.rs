@@ -1787,15 +1787,12 @@ pub(super) fn order_line(
     if thm.defines.iter().any(|d| d.label == r) {
         return Some(OrderFact::Define(r.to_string()));
     }
-    // A line's facts are found as the checker reads them, in the standard
-    // order.
     let r = r.to_string();
-    let said = standard(said, &library.ctx);
     super::super::citations::fact_at(
         step,
         slice::from_ref(&r),
         None,
-        &said,
+        said,
         known,
         library,
     )
@@ -1849,7 +1846,7 @@ pub fn antisymmetries(
                     step,
                     slice::from_ref(r),
                     None,
-                    &standard(&link.said, &library.ctx),
+                    &link.said,
                     known,
                     library,
                 )

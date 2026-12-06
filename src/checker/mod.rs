@@ -791,17 +791,16 @@ pub fn counted_as_of(
             .iter()
             .flatten()
             .chain(&asked)
-            .flat_map(|g| counted_sets(&matching::standard(g, ctx)));
+            .flat_map(counted_sets);
         for item in given {
             if claimed.iter().any(|c| c.spelt_alike(&item))
                 || each.iter().any(|e| e.item.spelt_alike(&item))
             {
                 continue;
             }
-            let read = matching::standard(&item, ctx);
-            let page = claimed.iter().find(|c| {
-                matching::alike(&matching::standard(c, ctx), &read, ctx, &none, &none)
-            });
+            let page = claimed
+                .iter()
+                .find(|c| matching::alike(c, &item, ctx, &none, &none));
             if let Some(page) = page {
                 each.push(record::CountedAs {
                     item,
@@ -886,15 +885,8 @@ pub fn part_bounds_of(
             let supplied = cited.supplied.iter().filter_map(|s| s.met_trees.as_ref());
             lines.extend(met.chain(supplied).map(|t| t.item.clone()));
             // What each concluded sentence gives at the values, whole
-            // (`Cited::given`), in the standard spelling a backend writes
-            // it in.
-            lines.extend(
-                cited
-                    .given
-                    .iter()
-                    .flatten()
-                    .map(|g| matching::standard(g, ctx)),
-            );
+            // (`Cited::given`).
+            lines.extend(cited.given.iter().flatten().cloned());
             // A definition's right side read at the citation's values, part
             // by part (`Cited::unfolded`).
             for parts in cited.unfolded.iter().flatten() {
@@ -3342,7 +3334,7 @@ fn check_passes(
     citations::check_obtained(report, thm, library, k);
     citations::check_obtained_claims(report, thm, library, k);
     citations::check_requires(report, thm, library, k);
-    citations::check_requires_within(report, thm, library, k);
+    citations::check_requires_within(report, thm, k);
     citations::check_kinds(report, thm, library, k);
     citations::check_surplus(report, thm, library, k, scopes, c.partial);
     citations::check_defined_types(report, thm, library, k, scopes);
