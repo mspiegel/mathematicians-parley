@@ -354,7 +354,7 @@ fn claim_asked(
         .claim
         .sentences()
         .iter()
-        .filter_map(|s| known.read_written(s))
+        .filter_map(|s| known.read_as_written(s))
         .collect();
     let writes_one = written
         .iter()

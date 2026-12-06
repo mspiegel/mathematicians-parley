@@ -78,7 +78,7 @@ pub(super) fn requires_member(
         .fact
         .sentences()
         .iter()
-        .filter_map(|s| known.read_written(s))
+        .filter_map(|s| known.read_as_written(s))
         .collect();
     let [claim] = claims.as_slice() else {
         return None;
@@ -346,7 +346,7 @@ fn at_member_of(
         .claim
         .sentences()
         .iter()
-        .map(|s| known.read_written(s))
+        .map(|s| known.read_as_written(s))
         .collect();
     let Some(claims) = claims else {
         return; // `check_formulas` says it does not read

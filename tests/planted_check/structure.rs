@@ -575,7 +575,7 @@ pub(super) fn cases() -> Vec<Case> {
                 None,
                 "theorem planted\n  let x ∈ ℝ    (H1)\n  then if x > 1 then x ≥ 1\n\n1.  If x > 1 then x ≥ 1.\n    proof\n    assume x ≥ 2    (A)\n\n    1.1.  x ≥ 1\n          inequalities, from A\n".to_string(),
             )],
-            "step 1 opens a proof block assuming x ≥ 2, and its claim supposes 1 < x",
+            "step 1 opens a proof block assuming x ≥ 2, and its claim supposes x > 1",
         ),
         // A step nothing cites, and that ends no part, says something the
         // proof never uses: 0 < 1 is true, and no line goes on from it.

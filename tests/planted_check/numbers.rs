@@ -76,7 +76,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("    requires x² + 1 > 0: from 1.3\n    requires (3x + 2)² + 1 > 0: from 1.9\n".to_string()),
                 String::new(),
             )],
-            "step 1 writes 3 / (x^2 + 1), which asks x^2 + 1 ≠ 0, and nothing it cites or requires says so",
+            "step 1 writes 3 / (x² + 1), which asks x² + 1 ≠ 0, and nothing it cites or requires says so",
         ),
         case(
             "a proof step naming a line of its block that does not say the fact",

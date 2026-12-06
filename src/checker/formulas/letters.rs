@@ -308,9 +308,6 @@ pub(super) struct SupposedReading {
     pub(super) line: usize,
     pub(super) supposed: Option<Node>,
     pub(super) claimed: Option<Node>,
-    /// The claim as the page writes it (`Reading::Written`), where it is
-    /// read so.
-    pub(super) written: Option<Node>,
 }
 
 impl SupposedReading {
@@ -345,29 +342,26 @@ pub(super) fn own_supposition(
     let opener = own.iter().find(|o| o.kind == Intro::Suppose)?;
     Some(SupposedReading {
         line: opener.line,
-        supposed: known.whole_written(&opener.body(&thm.path)),
-        claimed: known.whole_written(&step.claim),
-        written: known.whole_as_written(&step.claim),
+        supposed: known.whole_as_written(&opener.body(&thm.path)),
+        claimed: known.whole_as_written(&step.claim),
     })
 }
 
 /// The supposition part `part` of `owner`'s block opens with, and what the
-/// part owes, one sentence each (`block_owes`), and as written where
-/// `written` gives what the parts owe so read; None where the part
+/// part owes, one sentence each (`block_owes`); None where the part
 /// supposes nothing.
 pub(super) fn part_supposition(
     thm: &Theorem,
     owner: &Step,
     part: Option<usize>,
     owed: &[Owed],
-    written: &[Owed],
     known: &Known,
 ) -> Option<SupposedReading> {
     let opening = owner.opening(part);
     let opener = opening.inner.first().filter(|o| o.kind == Intro::Suppose)?;
     let body = opener.body(&thm.path);
     let supposed = match body.sentences().as_slice() {
-        [one] => known.read_written(one),
+        [one] => known.read_as_written(one),
         _ => None,
     };
     let one_owed = |owed: &[Owed]| {
@@ -382,7 +376,6 @@ pub(super) fn part_supposition(
         line: opener.line,
         supposed,
         claimed: one_owed(owed),
-        written: one_owed(written),
     })
 }
 
@@ -411,18 +404,15 @@ pub fn suppositions(
         let Ok(owed) = block_owes(step, known) else {
             continue;
         };
-        let written =
-            block_owes_read(step, known, Reading::Written).unwrap_or_default();
         for by in by_parts {
-            readings
-                .extend(part_supposition(thm, step, by.part, &owed, &written, known));
+            readings.extend(part_supposition(thm, step, by.part, &owed, known));
         }
     }
     readings
         .iter()
         .filter_map(|r| {
             let (shape, meeting) = r.kind(&wrappers, known)?;
-            let against = r.written.clone()?;
+            let against = r.claimed.clone()?;
             Some((
                 r.line,
                 Supposition {
@@ -588,8 +578,7 @@ pub(super) fn check_part_contradictions(
     {
         let called = owner.part_called(by.part);
         // A part with no supposition is `check_part_by`'s to report.
-        let Some(reading) = part_supposition(thm, owner, by.part, &owed, &[], known)
-        else {
+        let Some(reading) = part_supposition(thm, owner, by.part, &owed, known) else {
             continue;
         };
         if reading.reads() && reading.kind(wrappers, known).is_none() {
@@ -667,7 +656,7 @@ pub fn check_impossible(
                 ),
             );
         }
-        if let Some(node) = known.whole_written(&step.claim) {
+        if let Some(node) = known.whole_as_written(&step.claim) {
             // A library function's name, ln in ln(2), is no letter.
             let named: Vec<String> = node
                 .walk()
@@ -808,7 +797,7 @@ pub fn check_contradicting(
         // The claim is the opposite of the line, or of one sentence of it:
         // a line may say several things and be contradicted in one, or in
         // all of them at once, since "A. B" is "A and B".
-        let claimed = known.whole_written(&step.claim);
+        let claimed = known.whole_as_written(&step.claim);
         let opposed = opposes(step, said, &wrappers, known);
         if claimed.is_some() && known.reads(said) && !opposed {
             report.say(
@@ -848,8 +837,8 @@ fn claimed_sides(
     known: &Known,
 ) -> Option<ClaimedSides> {
     Some(ClaimedSides {
-        assumed: known.whole_written(&case.body(&thm.path))?,
-        claim: known.whole_written(&owner.claim)?,
+        assumed: known.whole_as_written(&case.body(&thm.path))?,
+        claim: known.whole_as_written(&owner.claim)?,
     })
 }
 
@@ -954,7 +943,7 @@ fn directions_of(
     if !owner.just.head.is(Method::BothDirections) {
         return Err(None);
     }
-    let claim = known.whole_written(&owner.claim).ok_or(None)?;
+    let claim = known.whole_as_written(&owner.claim).ok_or(None)?;
     if claim.notation() != BICONDITIONAL || claim.children.len() != 2 {
         return Err(Some("its claim is not \"A ↔ B\"".into()));
     }
@@ -973,7 +962,7 @@ fn directions_of(
         .iter()
         .zip(&claim.children)
         .map(|(opener, side)| Direction {
-            assumed: known.whole_written(&opener.body(&thm.path)),
+            assumed: known.whole_as_written(&opener.body(&thm.path)),
             side: side.clone(),
         })
         .collect())

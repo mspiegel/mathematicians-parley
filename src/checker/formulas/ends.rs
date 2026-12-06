@@ -82,34 +82,11 @@ pub(in crate::checker) fn block_owes(
     owner: &Step,
     known: &Known,
 ) -> Checked<Vec<Owed>> {
-    block_owes_read(owner, known, Reading::Compared)
-}
-
-/// How `block_owes_read` reads a block's claim.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(in crate::checker) enum Reading {
-    /// As the checks compare it: as written, in the standard order
-    /// (`Known::read_written`).
-    Compared,
-    /// As the page writes it (`Known::read_as_written`): what a backend's
-    /// goal is, the claim it states with the block's lines taken off.
-    Written,
-}
-
-/// `block_owes`, the claim read as `reading` says.
-pub(in crate::checker) fn block_owes_read(
-    owner: &Step,
-    known: &Known,
-    reading: Reading,
-) -> Checked<Vec<Owed>> {
     let Some(claim) = owner
         .claim
         .sentences()
         .iter()
-        .map(|s| match reading {
-            Reading::Compared => known.read_written(s),
-            Reading::Written => known.read_as_written(s),
-        })
+        .map(|s| known.read_as_written(s))
         .collect::<Option<Vec<Node>>>()
     else {
         return Ok(Vec::new());
@@ -188,7 +165,7 @@ pub fn check_block_ends(report: &mut Report, thm: &Theorem, known: &Known) {
         written
             .sentences()
             .iter()
-            .map(|s| known.read_written(s))
+            .map(|s| known.read_as_written(s))
             .collect()
     };
     for owner in &thm.steps {
@@ -294,7 +271,7 @@ pub(super) fn endings(thm: &Theorem, step: &Step, known: &Known) -> Vec<Ending> 
             if last.is_none_or(|l| l.line != step.line) {
                 continue;
             }
-            let said = conjuncts_read(&step.claim, known, |s| known.read_written(s));
+            let said = conjuncts_read(&step.claim, known, |s| known.read_as_written(s));
             if let Some(said) = said {
                 let owed = claim.iter().flat_map(|n| known.conjuncts(n)).collect();
                 paired(said, owed, &called, &mut out);

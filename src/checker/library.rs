@@ -342,28 +342,15 @@ impl<'a> Known<'a> {
         self.shape.get_or_init(|| CheckedTheorem::of(self.thm))
     }
 
-    /// Each sentence of a written part as written, in the standard order two
-    /// trees are compared in (`read_written`), in the order written; one that
-    /// does not read is left out, as `check_formulas` reports it.
+    /// Each sentence of a written part as written (`read_as_written`), in
+    /// the order written; one that does not read is left out, as
+    /// `check_formulas` reports it.
     pub fn said_written(&self, written: &Written) -> Vec<Node> {
         written
             .sentences()
             .iter()
-            .filter_map(|s| self.read_written(s))
+            .filter_map(|s| self.read_as_written(s))
             .collect()
-    }
-
-    /// A written part as one formula, as written, in the standard order
-    /// (`read_written`): its sentence, or the conjunction of its sentences,
-    /// as a claim of several is one claim (`SYNTAX.md`); None where a
-    /// sentence does not read, which `check_formulas` reports.
-    pub fn whole_written(&self, written: &Written) -> Option<Node> {
-        let said: Option<Vec<Node>> = written
-            .sentences()
-            .iter()
-            .map(|s| self.read_written(s))
-            .collect();
-        conjoined(self.env.g, said?)
     }
 
     /// A written part as one formula as a calculating method at `step` reads
@@ -381,8 +368,10 @@ impl<'a> Known<'a> {
         conjoined(self.env.g, said?)
     }
 
-    /// A written part as one formula with its defined names kept (`whole`,
-    /// `read_as_written`).
+    /// A written part as one formula, as written with its defined names
+    /// kept (`read_as_written`): its sentence, or the conjunction of its
+    /// sentences, as a claim of several is one claim (`SYNTAX.md`); None
+    /// where a sentence does not read, which `check_formulas` reports.
     pub fn whole_as_written(&self, written: &Written) -> Option<Node> {
         let read: Option<Vec<Node>> = written
             .sentences()
@@ -596,13 +585,6 @@ impl<'a> Known<'a> {
         }
     }
 
-    /// A sentence read as written, in the standard order two trees are
-    /// compared in (`matching::standard`); None where it does not read.
-    pub fn read_written(&self, sentence: &Sentence) -> Option<Node> {
-        self.read_as_written(sentence)
-            .map(|n| standard(&n, self.ctx))
-    }
-
     /// A sentence as a calculating method reads it: each define of
     /// `defined` (`citing`) written out at every application, for its
     /// value, in the standard order (`matching::standard`); None where it
@@ -625,7 +607,7 @@ impl<'a> Known<'a> {
     /// than one sentence.
     pub fn step_member(&self, step: &Step) -> Option<Node> {
         let [sentence] = step.member_claim().sentences().try_into().ok()?;
-        let whole = self.read_written(&sentence)?;
+        let whole = self.read_as_written(&sentence)?;
         citing::claimed_member(&whole, self.env.g).map(|at| at.member)
     }
 
@@ -1310,7 +1292,7 @@ pub fn listed_seed(
         let Ok(sentence) = said.formula() else {
             continue;
         };
-        if let Some(got) = known.read_written(&sentence) {
+        if let Some(got) = known.read_as_written(&sentence) {
             seed.insert(Symbol::of(&name), got);
         }
     }
@@ -1322,7 +1304,7 @@ pub fn listed_seed(
 fn citation_parts(step: &Step, library: &Library, known: &Known) -> Parts {
     let scope = known.scope(step);
     let cited = known.citing_step(step);
-    let read = |s: &Sentence| known.read_written(s);
+    let read = |s: &Sentence| known.read_as_written(s);
     let mut facts: Vec<Node> = Vec::new();
     for r in &step.just.refs {
         if let Some(written) = scope.get(r) {

@@ -1674,9 +1674,7 @@ fn theorem_record(
     for block in &mut record.blocks {
         let owner = &thm.steps[block.owner];
         let owed = formulas::block_owes(owner, &c.known[i]);
-        let written =
-            formulas::block_owes_read(owner, &c.known[i], formulas::Reading::Written)
-                .unwrap_or_default();
+        let written = formulas::block_owes(owner, &c.known[i]).unwrap_or_default();
         let ends = |ends: formulas::Ends| match ends {
             formulas::Ends::Claim(ends) => ends,
             formulas::Ends::Contradiction => Vec::new(),
@@ -2108,7 +2106,7 @@ pub fn said_once_there(source: &dyn Source) -> Result<Vec<SaidOnceThere>, Outcom
                     if !citer.just.refs.contains(&cited.number.to_string()) {
                         continue;
                     }
-                    let Some(claim) = k.whole_written(&cited.claim) else {
+                    let Some(claim) = k.whole_as_written(&cited.claim) else {
                         continue;
                     };
                     if citations::membership_said_once(&claim, citer, k).is_some() {

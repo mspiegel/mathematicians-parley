@@ -670,7 +670,7 @@ pub fn check_requires_combined(
         };
         let mut combined: Vec<Node> = vec![read.claimed];
         combined.extend(read.lines);
-        combined.extend(known.whole_written(&step.claim));
+        combined.extend(known.whole_as_written(&step.claim));
         let scope = known.scope(step);
         combined.extend(
             step.just
@@ -682,7 +682,7 @@ pub fn check_requires_combined(
         let said: Vec<Option<Node>> = step
             .requires
             .iter()
-            .map(|r| known.whole_written(&r.fact))
+            .map(|r| known.whole_as_written(&r.fact))
             .collect();
         for (i, req) in step.requires.iter().enumerate() {
             let Some(fact) = &said[i] else {
@@ -842,7 +842,7 @@ pub fn check_method_cites_used(
         // (`SYNTAX.md`), so each is asked.
         for (i, req) in step.requires.iter().enumerate() {
             let membership = known
-                .whole_written(&req.fact)
+                .whole_as_written(&req.fact)
                 .is_some_and(|n| n.notation() == MEMBERSHIP);
             if membership {
                 continue;
@@ -934,7 +934,7 @@ pub fn check_inspection_holds(
             continue;
         }
         // A claim that does not read is `check_formulas`'s to report.
-        if known.whole_written(&step.claim).is_none() {
+        if known.whole_as_written(&step.claim).is_none() {
             continue;
         }
         if !inspection_holds(report, thm, &ClosureClaim::step(step), known, targets) {

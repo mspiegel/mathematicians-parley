@@ -407,7 +407,7 @@ pub(super) fn read_at_member(step: &Step, known: &Known, library: &Library) -> b
         .claim
         .sentences()
         .iter()
-        .map(|s| known.read_written(s))
+        .map(|s| known.read_as_written(s))
         .collect();
     claims.is_some_and(|claims| citing::at_a_member(step, &claims, library).is_some())
 }

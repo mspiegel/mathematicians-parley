@@ -74,9 +74,7 @@ pub use self::closures::{
     row_reasons, value_meetings,
 };
 use self::ends::*;
-pub(super) use self::ends::{
-    block_owes, block_owes_read, last_of_part, Ends, Owed, Reading,
-};
+pub(super) use self::ends::{block_owes, last_of_part, Ends, Owed};
 pub use self::ends::{
     cases_splits, chain_links, check_algebra_holds, check_arithmetic_holds,
     check_block_ends, check_cases_cited, check_chain_congruences, check_chain_joins,
