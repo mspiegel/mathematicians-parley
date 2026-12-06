@@ -6,8 +6,9 @@ use std::vec;
 use super::unfolds::{PutFor, RecordedSupply};
 use super::*;
 use crate::checker::record::{
-    Exhibit, Facing, Instantiated, SubstitutedInto, Supplied, SuppliedBy,
+    Condition, Exhibit, Facing, Instantiated, SubstitutedInto, Supplied, SuppliedBy,
 };
+use crate::citing::Implication;
 use crate::corpus::Source;
 use crate::elab::matcher::reorders;
 use crate::elab::tables::{Leaf, Row};
@@ -756,7 +757,7 @@ impl<'a> Elaborator<'a> {
             );
             let supplied = self.condition_supplied(
                 step,
-                &condition.by,
+                condition,
                 &asks,
                 scope,
                 &from_lines,
@@ -789,28 +790,27 @@ impl<'a> Elaborator<'a> {
         }
     }
 
-    /// Whether the record reads either tree in its other form at the top,
-    /// as written (`written_in_noted_form`), so that `other_forms_crossed`
-    /// carries the two.
-    pub(in crate::elab) fn other_form_at_top(&self, carry: &Carry<'_>) -> bool {
-        self.written_in_noted_form(carry.met, carry.said_in, carry.said)
-            || self.written_in_noted_form(
-                carry.met,
-                carry.said_in.other(),
-                carry.wanted,
-            )
+    /// The form the record reads either tree in at its top (`noted_form`),
+    /// the said one's first, so that `other_forms_crossed` carries the two.
+    pub(in crate::elab) fn noted_at_top(
+        &self,
+        carry: &Carry<'_>,
+    ) -> Option<&'static rules::SaidOtherwise> {
+        self.noted_form(carry.met, carry.said_in, carry.said)
+            .or_else(|| self.noted_form(carry.met, carry.said_in.other(), carry.wanted))
     }
 
-    /// ( scope -> wanted ) where the record reads a tree in its other form
-    /// (`other_form_at_top`): whichever of the two is written in the form
-    /// that is not standard (`written_otherwise`) is put in the standard one,
-    /// the said one carried there by the form's lemma, `B ⊆ A` to `B ∈ 𝒫A`,
-    /// the wanted one reached from it by the reverse lemma
-    /// (`rules::OTHER_FORMS`), and the rest of the meeting carried by
-    /// `then`. Two written in one form meet as written, whichever tree the
-    /// record read in which form.
+    /// ( scope -> wanted ) where the record reads a tree in its other form,
+    /// `form` (`noted_at_top`): whichever of the two is written in the form
+    /// that is not standard is put in the standard one by the row of the
+    /// form's family that carries it (`crossing`), the said one carried
+    /// there, `B ⊆ A` to `B ∈ 𝒫A`, the wanted one reached from it by the row
+    /// back, and the rest of the meeting carried by `then`. Two written in
+    /// one form meet as written, whichever tree the record read in which
+    /// form.
     pub(in crate::elab) fn other_forms_crossed(
         &mut self,
+        form: &'static rules::SaidOtherwise,
         carry: &Carry<'_>,
         proof: Proof,
         scope: &Rpn,
@@ -823,30 +823,38 @@ impl<'a> Elaborator<'a> {
             met,
             said_in,
         } = *carry;
-        let said_crosses = self.written_otherwise(said);
-        let wanted_crosses = self.written_otherwise(wanted);
+        let to_standard = |this: &Self, term: &Rpn| {
+            this.crossing(form, term).filter(|c| c.to_standard)
+        };
         let rest = met.clone().without_other_forms();
-        if said_crosses == wanted_crosses {
-            return then(self, said, proof, wanted, &rest, said_in, scope, facts);
+        match (to_standard(self, said), to_standard(self, wanted)) {
+            (Some(_), Some(_)) | (None, None) => {
+                then(self, said, proof, wanted, &rest, said_in, scope, facts)
+            }
+            (Some(crossing), None) => {
+                let Some((from, p)) =
+                    self.crossed(&crossing, said, &proof, scope, facts)?
+                else {
+                    return Ok(None);
+                };
+                then(self, &from, p, wanted, &rest, said_in, scope, facts)
+            }
+            (None, Some(crossing)) => {
+                let to = self.rpn(&crossing.link.reached);
+                let Some(p) =
+                    then(self, said, proof, &to, &rest, said_in, scope, facts)?
+                else {
+                    return Ok(None);
+                };
+                let Some(back) = self.crossing(form, &to) else {
+                    return Ok(None);
+                };
+                Ok(self
+                    .crossed(&back, &to, &p, scope, facts)?
+                    .filter(|(reached, _)| reached == wanted)
+                    .map(|(_, p)| p))
+            }
         }
-        if said_crosses {
-            let Some((from, p)) = self.in_other_form(said, &proof, scope, facts)?
-            else {
-                return Ok(None);
-            };
-            return then(self, &from, p, wanted, &rest, said_in, scope, facts);
-        }
-        let Some(link) = self.other_form(wanted) else {
-            return Ok(None);
-        };
-        let to = self.rpn(&link.reached);
-        let Some(p) = then(self, said, proof, &to, &rest, said_in, scope, facts)?
-        else {
-            return Ok(None);
-        };
-        Ok(self
-            .in_other_form(&to, &p, scope, facts)?
-            .map(|(_, back)| back))
     }
 
     /// ( scope -> wanted ) from a proof of `said`, carried as the checker
@@ -881,8 +889,15 @@ impl<'a> Elaborator<'a> {
             met,
             said_in,
         };
-        if self.other_form_at_top(&carry) {
-            return self.other_forms_crossed(&carry, proof, scope, facts, Self::met_as);
+        if let Some(form) = self.noted_at_top(&carry) {
+            return self.other_forms_crossed(
+                form,
+                &carry,
+                proof,
+                scope,
+                facts,
+                Self::met_as,
+            );
         }
         // Three points named in another order, "B, C, A are collinear" for
         // "A, B, C are collinear", are turned by the notation's own swap and
@@ -964,9 +979,14 @@ impl<'a> Elaborator<'a> {
         lines: &Lines,
     ) -> Checked<Proof> {
         if let Some(guard) = inst.guards.iter().find(|g| g.letter == letter) {
-            if let Some(proof) =
-                self.recorded_as(&guard.by, member, scope, facts, lines)?
-            {
+            if let Some(proof) = self.recorded_as(
+                &guard.by,
+                guard.meeting.as_ref(),
+                member,
+                scope,
+                facts,
+                lines,
+            )? {
                 return Ok(proof);
             }
         }
@@ -974,19 +994,22 @@ impl<'a> Elaborator<'a> {
     }
 
     /// What supplies a condition an instantiation takes off, `asks`: the
-    /// line the checker recorded (`Condition::by`), carried to `asks` by
-    /// `same`; otherwise what the step writes (a requires line, as `0 <
+    /// line the checker recorded (`Condition::by`), carried to `asks` as
+    /// the record met the two (`Condition::meeting`) or by `same`; otherwise what the step writes (a requires line, as `0 <
     /// 1/2` for "for all ε > 0" at 1/2) or the lines it cites say.
     fn condition_supplied(
         &mut self,
         step: &Step,
-        by: &SuppliedBy,
+        condition: &Condition,
         asks: &Rpn,
         scope: &Rpn,
         from_lines: &Facts,
         lines: &Lines,
     ) -> Checked<Proof> {
-        if let Some(proof) = self.recorded_as(by, asks, scope, from_lines, lines)? {
+        let (by, meeting) = (&condition.by, condition.meeting.as_ref());
+        if let Some(proof) =
+            self.recorded_as(by, meeting, asks, scope, from_lines, lines)?
+        {
             return Ok(proof);
         }
         let written = self
@@ -1015,11 +1038,14 @@ impl<'a> Elaborator<'a> {
     }
 
     /// The proof of `wanted` from the fact the checker recorded as supplying
-    /// it (`recorded_fact`), carried by `same` where the line spells it
-    /// otherwise; None where the record names no line for it.
+    /// it (`recorded_fact`): crossed to its other form where the record met
+    /// the two so (`other_forms_crossed`), and carried by `same` where the
+    /// line spells it otherwise; None where the record names no line for it.
+    #[allow(clippy::too_many_arguments)]
     pub(in crate::elab) fn recorded_as(
         &mut self,
         by: &SuppliedBy,
+        meeting: Option<&Meeting>,
         wanted: &Rpn,
         scope: &Rpn,
         facts: &Facts,
@@ -1030,6 +1056,24 @@ impl<'a> Elaborator<'a> {
         };
         if said == *wanted {
             return Ok(Some(proof));
+        }
+        if let Some(met) = meeting {
+            let carry = Carry {
+                said: &said,
+                wanted,
+                met,
+                said_in: Tree::Second,
+            };
+            if let Some(form) = self.noted_at_top(&carry) {
+                return self.other_forms_crossed(
+                    form,
+                    &carry,
+                    proof,
+                    scope,
+                    facts,
+                    Self::met_as,
+                );
+            }
         }
         match self.written_out_alike(
             &self.to_term(&said),
@@ -1158,9 +1202,11 @@ impl<'a> Elaborator<'a> {
         // Each row's reason rests on the step's requires lines, as a step
         // giving that reason would (`supplied`).
         let supplied = self.supplied(Some(step), scope, facts)?;
-        let Some(mut proof) =
-            self.said_by(&first.cite, &reached, scope, facts, lines)?
-        else {
+        let said = match self.said_by(&first.cite, &reached, scope, facts, lines)? {
+            Some(proof) => Some(proof),
+            None => self.first_row_crossed(step, &reached, scope, facts, lines)?,
+        };
+        let Some(mut proof) = said else {
             return Err(self.defect(
                 first.line,
                 format!("{} does not say {}", first.cite, first.formula),
@@ -1227,11 +1273,16 @@ impl<'a> Elaborator<'a> {
                 "the checker recorded no ends for the rows of the step",
             ));
         };
-        if self.crosses_other_form(&ends.last, term) {
-            let carried = self.implied(&reached, &proof, scope, facts)?;
-            return match self.held(&carried, term, scope)? {
-                Some(p) => Ok(Built(p)),
-                None => Err(self.defect(
+        if let Some(form) = self.noted_form_of_either(&ends.last, term) {
+            let back = match self.crossing(form, &reached) {
+                Some(crossing) => {
+                    self.crossed(&crossing, &reached, &proof, scope, facts)?
+                }
+                None => None,
+            };
+            return match back {
+                Some((said, p)) if said == *term => Ok(Built(p)),
+                _ => Err(self.defect(
                     step.line,
                     "the last row's other form does not carry back to the claim",
                 )),
@@ -1259,6 +1310,41 @@ impl<'a> Elaborator<'a> {
     /// What the line `cite` says that is `wanted`, as a cited line gives it:
     /// the line's claim, or one of the things it says (`line_says`). None
     /// where it says no such thing.
+    /// The first row of a `substitute` step's rows, `first_row`, from the
+    /// fact of the line it cites where the record met the two in each
+    /// other's form (`RowEnds::first_met`): "Z is on line AB" written as
+    /// the row Z ∈ line AB. None where the record notes no other form.
+    fn first_row_crossed(
+        &mut self,
+        step: &Step,
+        first_row: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+        lines: &Lines,
+    ) -> Checked<Option<Proof>> {
+        let Some(ends) = self.checked.substitute_ends.get(&step.just.line).cloned()
+        else {
+            return Ok(None);
+        };
+        let (Some(at), Some(met)) = (ends.first.as_ref(), ends.first_met.as_ref())
+        else {
+            return Ok(None);
+        };
+        let Some((fact, proof)) = self.line_fact(at, scope, facts, lines)? else {
+            return Ok(None);
+        };
+        let carry = Carry {
+            said: &fact,
+            wanted: first_row,
+            met,
+            said_in: Tree::First,
+        };
+        let Some(form) = self.noted_at_top(&carry) else {
+            return Ok(None);
+        };
+        self.other_forms_crossed(form, &carry, proof, scope, facts, Self::met_as)
+    }
+
     pub(super) fn said_by(
         &mut self,
         cite: &str,
@@ -1461,10 +1547,10 @@ impl<'a> Elaborator<'a> {
         };
         let known = self.line_says(&where_, scope, facts, lines)?;
         let mut start = self.term(&recorded.start)?;
-        let other_form = self.crosses_other_form(&recorded.meeting, term);
+        let other_form = self.noted_form_of_either(&recorded.meeting, term);
         let (aim, toward) = match (other_form, recorded.meeting.turned) {
-            (true, _) => match self.other_form(term) {
-                Some(other) => (self.rpn(&other.reached), Toward::OtherForm),
+            (Some(form), _) => match self.crossing(form, term) {
+                Some(other) => (self.rpn(&other.link.reached), Toward::OtherForm(form)),
                 None => {
                     return Err(self.unreached(
                         step.line,
@@ -1472,7 +1558,7 @@ impl<'a> Elaborator<'a> {
                     ));
                 }
             },
-            (false, true) => match self.turned_claim(term) {
+            (None, true) => match self.turned_claim(term) {
                 Some((turned, _)) => (turned, Toward::Turned),
                 // A congruence claimed the other way round from the line is
                 // put into the line's own turned form, which the line says
@@ -1484,11 +1570,26 @@ impl<'a> Elaborator<'a> {
                     (term.clone(), Toward::Claim)
                 }
             },
-            (false, false) => (term.clone(), Toward::Claim),
+            (None, false) => (term.clone(), Toward::Claim),
         };
         if !self.holds(&known, &start) {
             if let Some(p) = self.held(facts, &start, scope)? {
                 self.know(&known, start.clone(), p);
+            }
+        }
+        // Put into the line's fact in its standard form, the form the record
+        // names crossed from the fact as the line writes it.
+        if let SubstitutedInto::Line(FirstAt {
+            implied: Some(Implication::OtherForm { form }),
+            ..
+        }) = &recorded.into
+        {
+            if !self.holds(&known, &start) {
+                if let Some(p) =
+                    self.held_crossed(form, &start, &known, scope, facts)?
+                {
+                    self.know(&known, start.clone(), p);
+                }
             }
         }
         let Some(given) = self.held(&known, &start, scope)? else {
@@ -1543,11 +1644,16 @@ impl<'a> Elaborator<'a> {
                     Err(self.unreached(step.line, "a turned claim that is no equation"))
                 }
             },
-            Toward::OtherForm => {
-                let carried = self.implied(&aim, &made, scope, facts)?;
-                match self.held(&carried, term, scope)? {
-                    Some(p) => Ok(Built(p)),
-                    None => {
+            Toward::OtherForm(form) => {
+                let back = match self.crossing(form, &aim) {
+                    Some(crossing) => {
+                        self.crossed(&crossing, &aim, &made, scope, facts)?
+                    }
+                    None => None,
+                };
+                match back {
+                    Some((said, p)) if said == *term => Ok(Built(p)),
+                    _ => {
                         Err(self.defect(step.line, "the substitution misses the claim"))
                     }
                 }

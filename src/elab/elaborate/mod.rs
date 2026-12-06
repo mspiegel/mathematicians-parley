@@ -591,8 +591,9 @@ enum Toward {
     /// An equation claimed the other way round, turned back
     /// (`turned_proof`).
     Turned,
-    /// The claim in its other form (`rules::OTHER_FORMS`), carried back.
-    OtherForm,
+    /// The claim in the other form the record notes (`rules::OTHER_FORMS`),
+    /// carried back by the row of its family.
+    OtherForm(&'static rules::SaidOtherwise),
 }
 
 /// Where what a substitution rewrites and what it makes differ: by the

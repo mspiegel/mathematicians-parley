@@ -1970,6 +1970,10 @@ pub struct Guard {
     /// The membership as the page writes it, at the value as written.
     pub written: Node,
     pub by: SuppliedBy,
+    /// How the fact the line writes met the membership
+    /// (`Supplied::meeting`): `X ⊆ X` read as X ∈ 𝒫X for "for all Y ⊆ X"
+    /// at Y := X. None where no line writes it.
+    pub meeting: Option<Meeting>,
 }
 
 /// Where a substitution puts its equation, and what at (`Substituted`).

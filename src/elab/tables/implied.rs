@@ -6,6 +6,16 @@ use crate::matching::{Meeting, Rewrite, Tree};
 use crate::mm::spell::Binds;
 use crate::notations;
 
+/// How a fact crosses to its other form by the row of `rules::OTHER_FORMS`
+/// whose lemma carries it (`Elaborator::crossing`).
+pub struct Crossing {
+    /// The lemma's step, and the fact it reaches.
+    pub link: Link,
+    /// Whether the fact crossed is in the form that is not standard, and is
+    /// carried to the standard one: `X ⊆ A` to `X ∈ 𝒫A`.
+    pub to_standard: bool,
+}
+
 impl<'a> Elaborator<'a> {
     /// The innermost part of `whole` whose membership of `system` nothing
     /// offered settles, through +, −, · and /, which make a number of
@@ -122,107 +132,70 @@ impl<'a> Elaborator<'a> {
         }
     }
 
-    /// Whether a claim has the shape of a form `rules::OTHER_FORMS` names,
-    /// as the notations' targets build them: a part of a set (`wss`), a
-    /// member of a power set (a `wcel` whose set is a `cpw`), a member of a
-    /// set built by a rule (a `crab`, as line AB is), and collinearity (a
-    /// `wo` of an equation and a membership of ℝ, as "is on line" is), each
-    /// also denied. No other term is read back to the page to ask whether it
-    /// says one.
-    pub(super) fn other_form_shaped(node: &Term) -> bool {
-        match (node.label(), node.children()) {
-            (Some("wn"), [inner]) => Self::other_form_shaped(inner),
-            (Some("wss"), [_, _]) => true,
-            (Some("wcel"), [_, set]) => matches!(set.label(), Some("cpw" | "crab")),
-            (Some("wo"), [equal, real]) => {
-                equal.label() == Some("wceq")
-                    && real.label() == Some("wcel")
-                    && real.children().get(1).and_then(Term::label) == Some("cr")
-            }
-            _ => false,
-        }
-    }
-
-    /// The other form of a fact the page writes in one of two forms
-    /// (`rules::OTHER_FORMS`), with the lemma that carries it there: the
-    /// checker's question, asked of the page's readings, so that "g is
-    /// differentiable on (a, b)", whose term is a part of a set, says only
-    /// itself in both tools. None for any other fact.
-    pub fn other_form(&self, said: &Rpn) -> Option<Link> {
-        let node = self.to_term(said);
-        if !Self::other_form_shaped(&node) {
-            return None;
-        }
-        let env = crate::sorts::Env {
-            g: self.g,
-            scopes: self.scopes,
-        };
-        // The kernel keeps no record of which notation wrote a term, and a
-        // point on line AB is A, B and the point collinear in it, so the
-        // fact is in one of the two forms where any of its readings is.
-        let in_a_form = self
-            .page_readings(&node)
-            .iter()
-            .any(|page| said_otherwise(page, env, &self.sorts_now).is_some());
-        if !in_a_form {
-            return None;
-        }
-        rules::OTHER_FORMS
-            .iter()
-            .flat_map(|family| family.forms)
-            .find_map(|form| self.lemma_step(form.lemma, &node))
-    }
-
-    /// Whether `met` reads a fact `term` meets in its other form as a whole
-    /// (`Meeting::other_forms`): at the top, or, where `term` is denied,
-    /// under its negation, as `P ∉ line AB` is read `P is not on line AB`.
-    pub fn crosses_other_form(&self, met: &Meeting, term: &Rpn) -> bool {
-        [Tree::First, Tree::Second]
-            .into_iter()
-            .any(|which| self.crosses_other_form_in(met, which, term))
-    }
-
-    /// Whether `met` reads `term`, the tree `which` names, in its other
-    /// form at the top, or under its negation, and `term` is still written
-    /// in the form the record read it from: `B ⊆ A` where the record read
-    /// `B ∈ 𝒫A`, and not `B ∈ 𝒫A` itself, which a caller has carried there
-    /// already (`written_otherwise`).
-    pub fn written_in_noted_form(
+    /// The form `met` notes the tree `which` names was read in, at its top
+    /// or, where `term` is denied, under its negation, as `P ∉ line AB` is
+    /// read `P is not on line AB`: the record's row of `rules::OTHER_FORMS`.
+    /// None where it notes none there.
+    pub fn noted_form(
         &self,
         met: &Meeting,
         which: Tree,
         term: &Rpn,
-    ) -> bool {
+    ) -> Option<&'static rules::SaidOtherwise> {
         let denied = self.to_term(term).label() == Some("wn");
-        let noted = met.changes(which).iter().any(|c| {
-            matches!(c.rewrite, Rewrite::OtherForm(_))
-                && (c.at.is_empty() || (denied && c.at == [0]))
-        });
-        noted && self.written_otherwise(term)
-    }
-
-    /// Whether `term` is a fact written in the form that is not standard,
-    /// `B ⊆ A` and not `B ∈ 𝒫A`: its own lemma leads to the standard form
-    /// (`SaidOtherwise::to_standard`).
-    pub fn written_otherwise(&self, term: &Rpn) -> bool {
-        self.other_form(term).is_some_and(|link| {
-            rules::OTHER_FORMS
-                .iter()
-                .flat_map(|family| family.forms)
-                .any(|form| form.lemma == link.lemma && form.to_standard)
+        met.changes(which).iter().find_map(|c| match c.rewrite {
+            Rewrite::OtherForm(form) if c.at.is_empty() || (denied && c.at == [0]) => {
+                Some(form)
+            }
+            _ => None,
         })
     }
 
-    /// `crosses_other_form`, of the tree `which` names alone.
-    pub fn crosses_other_form_in(
+    /// `noted_form` of the first tree, else of the second.
+    pub fn noted_form_of_either(
         &self,
         met: &Meeting,
-        which: Tree,
         term: &Rpn,
-    ) -> bool {
-        let denied = self.to_term(term).label() == Some("wn");
-        met.other_forms(which)
-            .any(|at| at.is_empty() || (denied && at == [0]))
+    ) -> Option<&'static rules::SaidOtherwise> {
+        self.noted_form(met, Tree::First, term)
+            .or_else(|| self.noted_form(met, Tree::Second, term))
+    }
+
+    /// How `term` crosses to its other form by the family of the record's
+    /// `form` (`rules::OTHER_FORMS`): the row whose lemma carries `term` as
+    /// it is written, toward the standard form or back, said or denied.
+    /// None where no row of the family carries `term`.
+    pub fn crossing(
+        &self,
+        form: &rules::SaidOtherwise,
+        term: &Rpn,
+    ) -> Option<Crossing> {
+        let node = self.to_term(term);
+        let family = rules::OTHER_FORMS
+            .iter()
+            .find(|family| family.forms.iter().any(|row| row.lemma == form.lemma))?;
+        family.forms.iter().find_map(|row| {
+            Some(Crossing {
+                link: self.lemma_step(row.lemma, &node)?,
+                to_standard: row.to_standard,
+            })
+        })
+    }
+
+    /// `said` carried across `crossing` to its other form, with its proof
+    /// from `proof`; None where what the lemma asks is not settled.
+    pub fn crossed(
+        &mut self,
+        crossing: &Crossing,
+        said: &Rpn,
+        proof: &Proof,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<(Rpn, Proof)>> {
+        let reached = self.rpn(&crossing.link.reached);
+        let carried =
+            self.carried_by(&crossing.link, said, proof.clone(), scope, facts)?;
+        Ok(carried.map(|p| (reached, p)))
     }
 
     /// What a membership says of its term besides itself, each with the
@@ -230,9 +203,6 @@ impl<'a> Elaborator<'a> {
     /// lemma's binding and what it reaches.
     pub(super) fn implied_chains(&self, said: &Rpn) -> Vec<(Rpn, Vec<Link>)> {
         let node = self.to_term(said);
-        if let Some(made) = self.other_form(said) {
-            return vec![(self.rpn(&made.reached), vec![made])];
-        }
         if node.variable().is_some()
             || node.label() != Some("wcel")
             || node.children().len() != 2
@@ -383,36 +353,12 @@ impl<'a> Elaborator<'a> {
             let mut held = proof.clone();
             let mut at = said.clone();
             for link in chain {
-                let after = self.rpn(&link.reached);
-                // ( scope -> ( X e. _V /\ at ) ), for a lemma asking a set.
-                for set in &link.sets {
-                    let Built(made) = self.settle(set, scope, facts, 3)? else {
-                        continue 'claims;
-                    };
-                    let both = t!(self.rpn(set), at, "wa");
-                    held = self.b.ap(
-                        "jca",
-                        &binds! {"ph" => scope, "ps" => self.rpn(set), "ch" => &at},
-                        &[&made, &held],
-                    );
-                    at = both;
-                }
-                if link.lemma == "neneqd" {
-                    let node = self.to_term(&at);
-                    let (a, b) =
-                        (self.rpn(&node.children()[0]), self.rpn(&node.children()[1]));
-                    held = self.b.ap(
-                        "neneqd",
-                        &binds! {"ph" => scope, "A" => &a, "B" => &b},
-                        &[&held],
-                    );
-                } else {
-                    let binding = link.binding.as_ref().expect("a lemma's binding");
-                    let binds = self.spelt(binding);
-                    let law = self.b.ap(&link.lemma, &binds, &[]);
-                    held = pf!(self.b; scope, at, after, held, law, "syl");
-                }
-                at = after;
+                let Some(carried) = self.carried_by(&link, &at, held, scope, facts)?
+                else {
+                    continue 'claims;
+                };
+                held = carried;
+                at = self.rpn(&link.reached);
             }
             // A fact two chains reach is kept as the first reaches it: a
             // range's bound by its own lemma, 1 ≤ k of k ∈ {1, …, n} by
@@ -420,6 +366,47 @@ impl<'a> Elaborator<'a> {
             self.know_default(&out, claim, held);
         }
         Ok(out)
+    }
+
+    /// ( scope -> reached ) from `held`, ( scope -> at ), by `link`'s lemma,
+    /// with what it asks besides, that a class is a set or a point a
+    /// complex number, settled from the facts. None where that is not.
+    fn carried_by(
+        &mut self,
+        link: &Link,
+        at: &Rpn,
+        held: Proof,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let after = self.rpn(&link.reached);
+        let (mut held, mut at) = (held, at.clone());
+        // ( scope -> ( X e. _V /\ at ) ), for a lemma asking a set.
+        for set in &link.sets {
+            let Built(made) = self.settle(set, scope, facts, 3)? else {
+                return Ok(None);
+            };
+            let both = t!(self.rpn(set), at, "wa");
+            held = self.b.ap(
+                "jca",
+                &binds! {"ph" => scope, "ps" => self.rpn(set), "ch" => &at},
+                &[&made, &held],
+            );
+            at = both;
+        }
+        if link.lemma == "neneqd" {
+            let node = self.to_term(&at);
+            let (a, b) = (self.rpn(&node.children()[0]), self.rpn(&node.children()[1]));
+            return Ok(Some(self.b.ap(
+                "neneqd",
+                &binds! {"ph" => scope, "A" => &a, "B" => &b},
+                &[&held],
+            )));
+        }
+        let binding = link.binding.as_ref().expect("a lemma's binding");
+        let binds = self.spelt(binding);
+        let law = self.b.ap(&link.lemma, &binds, &[]);
+        Ok(Some(pf!(self.b; scope, at, after, held, law, "syl")))
     }
 
     /// What the lines a step names, and its requires lines, say by what a

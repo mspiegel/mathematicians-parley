@@ -1152,8 +1152,9 @@ impl<'a> Elaborator<'a> {
             met,
             said_in,
         };
-        if self.other_form_at_top(&carry) {
+        if let Some(form) = self.noted_at_top(&carry) {
             return self.other_forms_crossed(
+                form,
                 &carry,
                 proof,
                 scope,

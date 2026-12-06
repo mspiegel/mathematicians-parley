@@ -729,9 +729,10 @@ impl<'a> Elaborator<'a> {
         let met = meeting.as_ref();
         // A line the record met in its other form, `A ⊆ A` with the side
         // `A ∈ 𝒫A`, is carried there by the form's lemma first.
-        let (said, shown) = match met {
-            Some(m) if self.crosses_other_form_in(m, Tree::Second, &said) => {
-                match self.in_other_form(&said, &shown, scope, facts)? {
+        let noted = met.and_then(|m| self.noted_form(m, Tree::Second, &said));
+        let (said, shown) = match noted.and_then(|form| self.crossing(form, &said)) {
+            Some(crossing) => {
+                match self.crossed(&crossing, &said, &shown, scope, facts)? {
                     Some(crossed) => crossed,
                     None => {
                         return Ok(Route::no(format!(
@@ -1606,10 +1607,28 @@ impl<'a> Elaborator<'a> {
                     }
                 }
                 // A fact the record met in its other form at the top, X ⊆ A
-                // for X ∈ 𝒫A, is the line's carried there by the form's lemma.
-                if meeting.is_some_and(|m| self.crosses_other_form(m, wanted)) {
-                    if let Some(p) = self.held_implied(wanted, &held, scope, facts)? {
-                        return Ok(Some(p));
+                // for X ∈ 𝒫A, is the line's carried there by the row of the
+                // form's family the record notes (`other_forms_crossed`).
+                if let Some(met) = meeting {
+                    if let Some((said, proof)) =
+                        self.line_fact(at, scope, facts, &lines)?
+                    {
+                        let carry = Carry {
+                            said: &said,
+                            wanted,
+                            met,
+                            said_in: Tree::Second,
+                        };
+                        if let Some(form) = self.noted_at_top(&carry) {
+                            return self.other_forms_crossed(
+                                form,
+                                &carry,
+                                proof,
+                                scope,
+                                facts,
+                                Self::met_as,
+                            );
+                        }
                     }
                 }
                 if let Some(p) =
@@ -2046,21 +2065,29 @@ impl<'a> Elaborator<'a> {
         // A tree the record reads in its other form is carried there by the
         // form's lemma, c ⊆ {1, …, m} to c ∈ 𝒫{1, …, m}, and the other is
         // carried back from it by the reverse one.
-        let (said_tree, p) =
-            match self.crosses_other_form_in(met, trees.said_in, &said_tree) {
-                true => match self.in_other_form(&said_tree, &p, scope, facts)? {
+        let said_noted = self.noted_form(met, trees.said_in, &said_tree);
+        let (said_tree, p) = match said_noted {
+            Some(form) => {
+                let crossed = match self.crossing(form, &said_tree) {
+                    Some(crossing) => {
+                        self.crossed(&crossing, &said_tree, &p, scope, facts)?
+                    }
+                    None => None,
+                };
+                match crossed {
                     Some(crossed) => crossed,
                     None => return Ok(None),
-                },
-                false => (said_tree, p),
-            };
-        let crossed_back = self.crosses_other_form_in(met, wanted_in, &wanted_tree);
+                }
+            }
+            None => (said_tree, p),
+        };
+        let crossed_back = self.noted_form(met, wanted_in, &wanted_tree);
         let wanted_other = match crossed_back {
-            true => match self.other_form(&wanted_tree) {
-                Some(link) => self.rpn(&link.reached),
+            Some(form) => match self.crossing(form, &wanted_tree) {
+                Some(crossing) => self.rpn(&crossing.link.reached),
                 None => return Ok(None),
             },
-            false => wanted_tree.clone(),
+            None => wanted_tree.clone(),
         };
         let Some(p) = self.tidied(&p, &said_tree, &said_bare, scope, facts)? else {
             return Ok(None);
@@ -2083,11 +2110,19 @@ impl<'a> Elaborator<'a> {
             return Ok(None);
         };
         let p = match crossed_back {
-            true => match self.in_other_form(&wanted_other, &p, scope, facts)? {
-                Some((_, back)) => back,
-                None => return Ok(None),
-            },
-            false => p,
+            Some(form) => {
+                let back = match self.crossing(form, &wanted_other) {
+                    Some(crossing) => {
+                        self.crossed(&crossing, &wanted_other, &p, scope, facts)?
+                    }
+                    None => None,
+                };
+                match back {
+                    Some((_, back)) => back,
+                    None => return Ok(None),
+                }
+            }
+            None => p,
         };
         // `wanted` names what its tree reads out, so the record's read-outs
         // in that tree are read in it, the second term here.
@@ -2567,8 +2602,10 @@ impl<'a> Elaborator<'a> {
                 let known = facts.with(held);
                 Ok(self.settle(&self.to_term(term), scope, &known, 3)?.built())
             }
-            Implication::OtherForm { .. }
-            | Implication::RangeBound { .. }
+            Implication::OtherForm { form } => {
+                self.held_crossed(form, term, held, scope, facts)
+            }
+            Implication::RangeBound { .. }
             | Implication::RangeSystem { .. }
             | Implication::WiderSystem
             | Implication::SystemFact { .. } => {
@@ -2577,21 +2614,31 @@ impl<'a> Elaborator<'a> {
         }
     }
 
-    /// `said` in its other form (`rules::OTHER_FORMS`), with its proof from
-    /// `proof` by the form's lemma; None where it has none.
-    pub(in crate::elab) fn in_other_form(
+    /// ( scope -> term ) where `term` is a fact `held` holds in the other
+    /// form the record names, `form`, carried by the row of its family
+    /// (`crossing`). None where no fact held crosses to it.
+    pub(in crate::elab) fn held_crossed(
         &mut self,
-        said: &Rpn,
-        proof: &Proof,
+        form: &'static rules::SaidOtherwise,
+        term: &Rpn,
+        held: &Facts,
         scope: &Rpn,
         facts: &Facts,
-    ) -> Checked<Option<(Rpn, Proof)>> {
-        let Some(link) = self.other_form(said) else {
-            return Ok(None);
-        };
-        let other = self.rpn(&link.reached);
-        let implied = self.implied(said, proof, scope, facts)?;
-        Ok(self.held(&implied, &other, scope)?.map(|p| (other, p)))
+    ) -> Checked<Option<Proof>> {
+        for (said, proof) in held.entries() {
+            let Some(crossing) = self.crossing(form, &said) else {
+                continue;
+            };
+            if self.rpn(&crossing.link.reached) != *term {
+                continue;
+            }
+            if let Some((_, p)) =
+                self.crossed(&crossing, &said, &proof, scope, facts)?
+            {
+                return Ok(Some(p));
+            }
+        }
+        Ok(None)
     }
 
     /// ( scope -> term ) where `term` is what one of the facts `held` says

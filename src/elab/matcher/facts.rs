@@ -478,6 +478,13 @@ impl<'a> Elaborator<'a> {
             return None;
         }
         let at = self.fits_as(&shape, term, &names_of(&shape), None)?;
+        // The claim at its points is what `moved_to` proves, so `term` must
+        // be that claim as it stands, not one that only reads as it: `T ∈
+        // line RT` is R, T, T collinear by `glinel`, a fact in its other
+        // form, which this reordering does not carry.
+        if self.rpn(&shape.substitute(&at)) != self.rpn(term) {
+            return None;
+        }
         let points = letters
             .iter()
             .map(|l| at.get(l.as_str()).cloned())

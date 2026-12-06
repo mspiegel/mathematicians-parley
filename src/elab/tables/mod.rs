@@ -19,9 +19,7 @@ use super::matcher::ChainLink;
 use super::provenance::{from_requires, rests_on_only, MEMBERSHIP};
 use super::state::{fit, names_of, Binding, Elaborator};
 use super::{linear, Facts, Lines, Written};
-use crate::citing::{
-    said_otherwise, CodomainAsk, CodomainReason, OnceAsk, OnceReason, Shape,
-};
+use crate::citing::{CodomainAsk, CodomainReason, OnceAsk, OnceReason, Shape};
 use crate::corpus::Step;
 use crate::formula::symbol::Symbol;
 use crate::formula::Node;

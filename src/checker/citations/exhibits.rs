@@ -747,7 +747,7 @@ pub(super) fn value_guards(
     value_memberships(&said.written, &seed, &written, library)
         .into_iter()
         .map(|m| {
-            let by = supplied_at(
+            let supplied = supplied_at(
                 step,
                 &step.just.refs,
                 None,
@@ -760,12 +760,16 @@ pub(super) fn value_guards(
                 known,
                 library,
             )
-            .pop()
-            .map_or(SuppliedBy::Unstated, |s| s.by);
+            .pop();
+            let (by, meeting) = match supplied {
+                Some(s) => (s.by, s.meeting),
+                None => (SuppliedBy::Unstated, None),
+            };
             Guard {
                 letter: m.letter,
                 written: m.written,
                 by,
+                meeting,
             }
         })
         .collect()
