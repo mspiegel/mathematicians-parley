@@ -16,7 +16,7 @@ use crate::elab::matcher::{Held, ItemFact, Reads, RecordedHypotheses};
 use crate::elab::provenance::MEMBERSHIP as SAID_ONCE;
 use crate::elab::tables::Row;
 use crate::formula::{page, Sort};
-use crate::matching::{standard, substitute_apart_by, Meeting, Tree};
+use crate::matching::{substitute_apart_by, Meeting, Tree};
 use crate::notations::{FOR_ALL, PROPERTY_OF};
 use crate::rules::System;
 
@@ -738,10 +738,7 @@ impl<'a> Elaborator<'a> {
             (SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at), Some(met))
                 if met.reads_out_define() =>
             {
-                let ctx = &self.item_library().ctx;
-                let Some(node) =
-                    met.with_unfolded(&standard(&at.written, ctx), Tree::Second)
-                else {
+                let Some(node) = met.with_unfolded(&at.written, Tree::Second) else {
                     return Err(self.unreached(
                         step.line,
                         "the checker placed a define read out where the line has none",
@@ -1986,8 +1983,8 @@ impl<'a> Elaborator<'a> {
         // Each define the record reads out is put as what it reads as, at
         // its place (`Meeting::with_unfolded`), before the identities go.
         let (Some(said_tree), Some(wanted_tree)) = (
-            met.with_unfolded(&standard(&trees.said, ctx), trees.said_in),
-            met.with_unfolded(&standard(&trees.wanted, ctx), wanted_in),
+            met.with_unfolded(&trees.said, trees.said_in),
+            met.with_unfolded(&trees.wanted, wanted_in),
         ) else {
             return Err(self.unreached(
                 step.line,
@@ -1998,8 +1995,8 @@ impl<'a> Elaborator<'a> {
         // read-outs and dropped identity elements in the order made
         // (`Meeting::with_changes`): the two the comparison met.
         let (Some(said_bare), Some(wanted_bare)) = (
-            met.with_changes(&standard(&trees.said, ctx), trees.said_in, ctx),
-            met.with_changes(&standard(&trees.wanted, ctx), wanted_in, ctx),
+            met.with_changes(&trees.said, trees.said_in, ctx),
+            met.with_changes(&trees.wanted, wanted_in, ctx),
         ) else {
             return Err(self.unreached(
                 step.line,

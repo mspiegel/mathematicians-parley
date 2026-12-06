@@ -26,8 +26,8 @@ use crate::formula::page::{
 use crate::formula::symbol::Symbol;
 use crate::formula::{Node, Sorts};
 use crate::matching::{
-    alike_how, expand, standard, standard_how, substitute_apart, substituted_in,
-    Binding, Context, Definitions, FxIndexMap, Meeting, Reading, Unfolds,
+    alike_how, expand, standard, substitute_apart, substituted_in, Binding, Context,
+    Definitions, FxIndexMap, Meeting, Reading, Unfolds,
 };
 use crate::notations::{FOR_ALL, MEMBERSHIP, PLANE, POWERSET, SUBSET, SUM};
 use crate::outcome::Route;
@@ -526,12 +526,7 @@ impl<'a> Known<'a> {
             Some(u) => Reading::with(self.ctx, u),
             None => Reading::plain(self.ctx),
         };
-        let (sa, ra) = standard_how(a, self.ctx);
-        let (sb, rb) = standard_how(b, self.ctx);
-        let met = alike_how(&sa, &sb, reading, &none, &none)?;
-        let respelt =
-            (ra || rb) && alike_how(a, b, reading.as_spelt(), &none, &none).is_none();
-        Some(met.respelt(respelt))
+        alike_how(a, b, reading, &none, &none)
     }
 
     /// Whether `aim` is `start` with one side of `left = right` put for the

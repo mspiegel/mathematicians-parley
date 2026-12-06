@@ -1137,7 +1137,7 @@ pub(super) fn obtained_reading(
         let respelt = owes_written
             .get(owed)
             .and_then(|w| meets(c, w))
-            .is_some_and(|m| m.respelled);
+            .is_some_and(|m| m.spelt_otherwise());
         let meeting = meeting.respelt(respelt);
         let ands = &library.ctx.conjunctions;
         let sides = |node: &Node, i: usize| {

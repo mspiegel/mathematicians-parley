@@ -1528,7 +1528,7 @@ impl<'a> Elaborator<'a> {
                         false => out.want.extend(maps),
                     }
                 }
-                if met.respelled {
+                if met.spelt_otherwise() {
                     out.given.extend(written.iter().cloned());
                     out.want.extend(written);
                 }

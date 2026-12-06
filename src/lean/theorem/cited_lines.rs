@@ -1382,8 +1382,9 @@ impl<'a> Proof<'a> {
             // `Real.exp` as `Complex.exp` of the cast, which `norm_cast` does
             // not take either: no function is widened here.
             let widen = |_: &str, _| None;
-            let met_as_written =
-                meeting.is_some_and(|m| !m.drops_identity() && !m.respelled);
+            let met_as_written = meeting.is_some_and(|m| {
+                !m.drops_identity() && !m.respelled && !m.applies_map()
+            });
             let lifted = met_as_written
                 && super::super::doc::forms::differences(says, claim, &widen)
                     .is_empty()

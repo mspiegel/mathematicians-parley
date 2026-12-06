@@ -1156,6 +1156,18 @@ pub enum Rewrite {
     ReadOut(Unfold),
 }
 
+impl Rewrite {
+    /// Whether the rewrite spells one term otherwise and changes nothing
+    /// a reader reads: a spelling turned or filled, or a fact read in its
+    /// other form. A map applied is read as its rule, a different term.
+    pub fn spelling_only(&self) -> bool {
+        matches!(
+            self,
+            Rewrite::Turned { .. } | Rewrite::Filled { .. } | Rewrite::OtherForm(_)
+        )
+    }
+}
+
 impl Rewritten {
     /// `tree` with this rewrite made at its place; None where what stands
     /// there is not what the rewrite was made of, so `tree` is not the one
@@ -2606,6 +2618,21 @@ impl Meeting {
         })
     }
 
+    /// Whether either tree was changed as a term to meet the other: an
+    /// identity element dropped, a define read out or a map applied read
+    /// as its rule. A spelling read otherwise is the same term
+    /// (`Rewrite::spelling_only`), which a backend whose target spells the
+    /// two apart replays from the notes.
+    pub fn changes_term(&self) -> bool {
+        self.every_change().any(|c| !c.rewrite.spelling_only())
+    }
+
+    /// Whether the two met with one side read in another spelling:
+    /// `respelled`, or a spelling noted as read otherwise.
+    pub fn spelt_otherwise(&self) -> bool {
+        self.respelled || self.respells()
+    }
+
     /// Each define read out in either tree, the first's first, with the
     /// tree and its place there.
     pub fn read_outs(&self) -> impl Iterator<Item = ReadOutAt<'_>> {
@@ -2667,20 +2694,23 @@ impl Meeting {
         self
     }
 
-    /// Whether the two are written alike: nothing was taken to pair them.
+    /// Whether the two are one term as written: nothing was taken to pair
+    /// them but a spelling read otherwise (`changes_term`).
     pub fn as_written(&self) -> bool {
-        *self == Meeting::default()
+        !self.turned
+            && !self.permuted
+            && !self.renamed
+            && !self.respelled
+            && self.flips.is_empty()
+            && self.turns.is_empty()
+            && !self.changes_term()
     }
 
     /// Whether the two are one term up to the letters they bind: nothing
     /// was taken to pair them but a bound letter renamed. A flip comes with
     /// `turned` or `permuted`, so none is left.
     pub fn renamed_only(&self) -> bool {
-        !self.turned
-            && !self.permuted
-            && !self.respelled
-            && self.first.is_empty()
-            && self.second.is_empty()
+        !self.turned && !self.permuted && !self.respelled && !self.changes_term()
     }
 
     /// Whether nothing was taken to pair the two but a define read out
@@ -2694,11 +2724,7 @@ impl Meeting {
     /// out of their places, and nothing else was taken but a bound letter
     /// renamed: no side turned, respelled or without an identity.
     pub fn permuted_only(&self) -> bool {
-        self.permuted
-            && !self.turned
-            && !self.respelled
-            && self.first.is_empty()
-            && self.second.is_empty()
+        self.permuted && !self.turned && !self.respelled && !self.changes_term()
     }
 
     /// Whether equations were turned round (`turns`), and nothing else was
@@ -2709,8 +2735,7 @@ impl Meeting {
             && !self.permuted
             && !self.respelled
             && self.flips.is_empty()
-            && self.first.is_empty()
-            && self.second.is_empty()
+            && !self.changes_term()
     }
 
     /// Both meetings at once: what either took, this one's changes to each
@@ -2767,7 +2792,13 @@ impl Meeting {
     /// read out (`read_outs`), or a map applied read as its rule, which is
     /// one of the spellings `respelled` covers.
     pub fn reads_out(&self) -> bool {
-        self.reads_out_define() || self.respelled
+        self.reads_out_define() || self.respelled || self.applies_map()
+    }
+
+    /// Whether a map applied was read as its rule in either tree.
+    pub fn applies_map(&self) -> bool {
+        self.every_change()
+            .any(|c| matches!(c.rewrite, Rewrite::MapApplied))
     }
 
     /// The same meeting, with a side read in another spelling where
@@ -2841,6 +2872,21 @@ pub fn alike_how<'c>(
         return alike_as_written(a, b, ctx, ours, theirs)
             .or_else(|| alike_unfolded(a, b, ctx, ours, theirs));
     }
+    // Where each head is only spelt otherwise, each is put in its standard
+    // spelling at the head alone and the two compared again, so that their
+    // parts meet part by part: an element both write, x − 0 in each, is
+    // dropped from neither.
+    let respelt = (
+        respelt_head(a, first.as_deref(), ctx.ctx),
+        respelt_head(b, second.as_deref(), ctx.ctx),
+    );
+    if let (Some(ra), Some(rb)) = respelt {
+        let met = alike_how(&ra.node, &rb.node, ctx, ours, theirs)?;
+        let made = Meeting::default()
+            .changed(Tree::First, ra.notes)
+            .changed(Tree::Second, rb.notes);
+        return Some(made.with(met));
+    }
     let sa = first.as_ref().map_or(a, |s| &s.node);
     let sb = second.as_ref().map_or(b, |s| &s.node);
     let met = alike_as_written(sa, sb, ctx, ours, theirs)
@@ -2877,6 +2923,37 @@ fn heads_rewritten_alike(
     let first = head_rewrites(first);
     first == head_rewrites(second)
         && !first.iter().any(|r| matches!(r, Rewrite::MapApplied))
+}
+
+/// `node` with each rewrite its standard form makes at its head made there
+/// and none inside it, where each only spells the head otherwise
+/// (`Rewrite::spelling_only`), with those rewrites. None where one changes
+/// the term, an element dropped or a map applied, which the head's parts
+/// in their standard forms decide; and where one reads a part as its
+/// standard form spells it, a filled set or a line, which the part as
+/// written is not.
+fn respelt_head(
+    node: &Node,
+    made: Option<&Standardized>,
+    ctx: &Context,
+) -> Option<Standardized> {
+    let notes: Vec<Rewritten> = made
+        .map(|m| {
+            m.notes
+                .iter()
+                .filter(|n| n.at.is_empty())
+                .cloned()
+                .collect()
+        })
+        .unwrap_or_default();
+    if !notes.iter().all(|n| n.rewrite.spelling_only()) {
+        return None;
+    }
+    let mut out = node.clone();
+    for note in &notes {
+        out = note.made_in(&out, ctx)?;
+    }
+    Some(Standardized { node: out, notes })
 }
 
 /// The rewrites putting a tree in its standard form makes at its head.

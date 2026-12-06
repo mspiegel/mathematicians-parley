@@ -113,9 +113,11 @@ fn a_meeting_records_each_tree_s_rewrites_and_they_replay_to_the_tree_met() {
     let none = IndexMap::new();
     let (first, second) = (read("x + 0 > 0", &g), read("0 < x", &g));
     let met = alike_how(&first, &second, &ctx, &none, &none).expect("the two meet");
+    // The head is only spelt otherwise, so it is turned first and the two
+    // then meet part by part: the 0 is dropped where the turn put it.
     assert_eq!(
         kinds(&met.first),
-        vec![("dropped", vec![0]), ("turned", vec![])]
+        vec![("turned", vec![]), ("dropped", vec![1])]
     );
     assert!(met.second.is_empty());
     let replayed = met

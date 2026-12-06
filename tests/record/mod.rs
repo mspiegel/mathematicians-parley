@@ -18,7 +18,7 @@ use parley::checker::CheckedCorpus;
 use parley::citing::finite::{FiniteBy, Making};
 use parley::corpus::Theorem;
 use parley::formula::{page, Grammar, Node};
-use parley::matching::Meeting;
+use parley::matching::{Meeting, Tree};
 use parley::notations::UNARY_MINUS;
 
 /// What a rewrite of requires lines changes in the record, by the place of
@@ -255,7 +255,7 @@ pub fn printed_but(
             let at: Vec<String> = parts
                 .iter()
                 .map(|p| match &p.meeting {
-                    Some(m) if !m.as_written() => {
+                    Some(m) if took_anything(m) => {
                         format!("{} met {}", place(&p.at), meeting_words(m))
                     }
                     _ => place(&p.at),
@@ -429,7 +429,7 @@ pub fn printed_but(
     }
     for (line, split) in &record.cases_from {
         let mut said = format!("{} splits {}", reason_at(*line), place(&split.at));
-        if !split.meeting.as_written() {
+        if took_anything(&split.meeting) {
             write!(said, " met {}", meeting_words(&split.meeting)).unwrap();
         }
         writeln!(out, "{said}").unwrap();
@@ -555,7 +555,7 @@ fn citation(cited: &Cited, g: &Grammar, rewritten: &dyn Fn(&str) -> bool) -> Str
     // where the line supplies a hypothesis.
     let first_words = |f: &First| match &f.meeting {
         Some(m)
-            if !m.as_written()
+            if took_anything(m)
                 && !matches!(&f.by, SuppliedBy::Line(at) if rewritten(&at.line)) =>
         {
             format!("{} met {}", supplier(g, &f.by), meeting_words(m))
@@ -597,7 +597,7 @@ fn citation(cited: &Cited, g: &Grammar, rewritten: &dyn Fn(&str) -> bool) -> Str
             // How a requires line the rewrite changed meets is left out, as
             // that line's own citation is (`RequiresRewrite::omitted`).
             let changed = matches!(&s.by, SuppliedBy::Line(at) if rewritten(&at.line));
-            if let Some(m) = s.meeting.as_ref().filter(|m| !m.as_written() && !changed)
+            if let Some(m) = s.meeting.as_ref().filter(|m| took_anything(m) && !changed)
             {
                 write!(said, " met {}", meeting_words(m)).unwrap();
             }
@@ -695,6 +695,20 @@ fn citation(cited: &Cited, g: &Grammar, rewritten: &dyn Fn(&str) -> bool) -> Str
     )
 }
 
+/// Whether a meeting took anything to meet two trees, a spelling read
+/// otherwise included, which a backend writing the two alike passes over
+/// (`Meeting::as_written`).
+fn took_anything(m: &Meeting) -> bool {
+    !m.as_written() || m.spelt_otherwise() || in_other_form(m)
+}
+
+/// Whether either tree was read in its other form, `X ⊆ A` as `X ∈ 𝒫A`.
+fn in_other_form(m: &Meeting) -> bool {
+    [Tree::First, Tree::Second]
+        .into_iter()
+        .any(|t| m.other_forms(t).next().is_some())
+}
+
 /// What a meeting took to meet two trees, in words; "as written" where it
 /// took nothing.
 fn meeting_words(m: &Meeting) -> String {
@@ -703,7 +717,8 @@ fn meeting_words(m: &Meeting) -> String {
         (m.turned, "turned"),
         (m.permuted, "permuted"),
         (m.renamed, "renamed"),
-        (m.respelled, "respelled"),
+        (m.spelt_otherwise(), "respelled"),
+        (in_other_form(m), "in its other form"),
         (m.reads_out_define(), "defines read out"),
         (m.drops_identity(), "identities dropped"),
         (!m.flips.is_empty(), "flipped"),
@@ -735,7 +750,7 @@ fn unfolded_parts(
                 // out, as it is of a supplier (`citation`).
                 let changed = matches!(by, SuppliedBy::Line(at) if rewritten(&at.line));
                 if let Some(m) =
-                    meeting.as_ref().filter(|m| !m.as_written() && !changed)
+                    meeting.as_ref().filter(|m| took_anything(m) && !changed)
                 {
                     write!(said, " met {}", meeting_words(m)).unwrap();
                 }

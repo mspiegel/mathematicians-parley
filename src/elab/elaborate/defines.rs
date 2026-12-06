@@ -259,7 +259,7 @@ impl<'a> Elaborator<'a> {
         // part in another order: the sides are the same once each spelling
         // is read, which `tidied` carries.
         let spelt_only = met.as_ref().is_some_and(|m| {
-            (m.respelled || m.drops_identity())
+            (m.spelt_otherwise() || m.drops_identity())
                 && !m.permuted
                 && !m.renamed
                 && m.flips.is_empty()
