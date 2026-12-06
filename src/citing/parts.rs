@@ -506,12 +506,13 @@ pub fn said_otherwise(fact: &Node, env: Env, sorts: &Sorts) -> Option<Node> {
     said_otherwise_by(fact, env, sorts).map(|(other, _)| other)
 }
 
-/// `said_otherwise`, with the lemma from the one form to the other.
+/// `said_otherwise`, with the form's row, which names the lemma from the
+/// one form to the other.
 fn said_otherwise_by(
     fact: &Node,
     env: Env,
     sorts: &Sorts,
-) -> Option<(Node, &'static str)> {
+) -> Option<(Node, &'static rules::SaidOtherwise)> {
     for family in rules::OTHER_FORMS {
         let mut letters = sorts.clone();
         for rules::FormLetter { name, sort } in family.letters {
@@ -526,7 +527,7 @@ fn said_otherwise_by(
                     &put,
                     &env.g.binders(),
                 );
-                return Some((other, form.lemma));
+                return Some((other, form));
             }
         }
     }
@@ -601,8 +602,8 @@ fn range_bounds(fact: &Node, env: Env, sorts: &Sorts) -> Vec<(Node, &'static str
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Implication {
     /// The fact written in its other form, `C ⊆ A` as `C ∈ 𝒫A`, by the
-    /// lemma (`rules::OTHER_FORMS`).
-    OtherForm { lemma: &'static str },
+    /// form's row of `rules::OTHER_FORMS`, which names each build's lemma.
+    OtherForm { form: &'static rules::SaidOtherwise },
     /// Two vertices of a triangle apart, `P ≠ Q`: the places, counted from
     /// 0 among the triangle's three as the line writes them, of the vertex
     /// on the left and the one on the right.
@@ -668,8 +669,8 @@ pub fn implied_by(fact: &Node, env: Env, sorts: &Sorts) -> Vec<(Node, Implicatio
     if let Some((typed, lemma)) = function_type_of(fact, env.g) {
         return vec![(typed, Implication::FunctionType { lemma })];
     }
-    if let Some((other, lemma)) = said_otherwise_by(fact, env, sorts) {
-        return vec![(other, Implication::OtherForm { lemma })];
+    if let Some((other, form)) = said_otherwise_by(fact, env, sorts) {
+        return vec![(other, Implication::OtherForm { form })];
     }
     if let Some(apart) = triangle_apart(fact, env, sorts) {
         // In the order `triangle_apart` gives them: P ≠ Q, Q ≠ R, P ≠ R.

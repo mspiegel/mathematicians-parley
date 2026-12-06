@@ -497,19 +497,10 @@ pub(super) fn facing_of_turned(turned: bool) -> Facing {
 }
 
 /// Mathlib's rewrite that drops an identity element the checker dropped
-/// (`matching::Dropped`): `add_zero` of x + 0, `zero_add` of 0 + x, and so
-/// for the other operations; None for one it has no rewrite of.
+/// (`matching::Dropped`), by its law's row of `rules::IDENTITY`: `add_zero`
+/// of x + 0, `zero_add` of 0 + x; None for a law with no row.
 pub(super) fn identity_lemma(d: &Dropped) -> Option<&'static str> {
-    Some(match (d.literal.as_str(), d.hole) {
-        ("+", 0) => "zero_add",
-        ("+", 1) => "add_zero",
-        ("−", 1) => "sub_zero",
-        ("·", 0) => "one_mul",
-        ("·", 1) => "mul_one",
-        ("/", 1) => "div_one",
-        (_, 1) if d.operation == "power" => "pow_one",
-        _ => return None,
-    })
+    rules::identity_law(&d.operation, d.pattern, d.hole).map(|law| law.lean)
 }
 
 /// Whether the writer turns the parts of this notation, one that stands in

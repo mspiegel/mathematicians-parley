@@ -162,7 +162,8 @@ impl<'a> Elaborator<'a> {
         let offered = held.with(&written);
         let goal_rpn = t!(self.rpn(term), self.rpn(kept), "wceq");
         let goal = self.to_term(&goal_rpn);
-        for label in rules::IDENTITY {
+        for law in rules::IDENTITY {
+            let label = law.metamath;
             if let Built(p) =
                 self.apply_lemma(label, &goal, where_, &offered, None, false, None)?
             {

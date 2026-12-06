@@ -778,17 +778,16 @@ impl<'a> Proof<'a> {
                     "what {lemma} gives of a membership, which Lean's bound does not"
                 )),
             },
-            // `X ∈ 𝒫S` is `X ∈ Set.powerset S`, which is `X ⊆ S` by
-            // definition: the line's proof is a proof of either.
-            Implication::OtherForm {
-                lemma: "gsspw" | "elpwi",
-            } => Route::Built(found.proof.clone()),
-            // `P is on line AB` is `P ∈ line AB` as Lean writes the notation,
-            // and `∉` is `¬ ∈`: either form's proof is the other's
-            // (`rules::ON_LINE`).
-            Implication::OtherForm {
-                lemma: "glineel" | "glineon" | "glinenel" | "glinenon",
-            } => Route::Built(found.proof.clone()),
+            // A form Lean writes as the other, `X ∈ Set.powerset S` as
+            // `X ⊆ S` by definition, has the line's proof as its own
+            // (`rules::OTHER_FORMS`).
+            Implication::OtherForm { form } => match form.lean {
+                None => Route::Built(found.proof.clone()),
+                Some(lemma) => Route::no(format!(
+                    "{} as {}, which Lean crosses by {lemma}",
+                    form.written, form.also
+                )),
+            },
             // A sentence about a function, which Lean writes with the
             // function's type first, `Set.MapsTo f A B ∧ Set.InjOn f A`
             // (`sets::map_claim_parts`): that first part.

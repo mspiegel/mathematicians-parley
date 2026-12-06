@@ -20,6 +20,8 @@
 //! the order is part of what a proof comes out as, so an entry is not moved
 //! without a reason.
 
+use std::fmt::{self, Debug, Formatter};
+
 use num_rational::BigRational;
 /// The digits and the constant set.mm names each by.
 use num_traits::Signed;
@@ -963,6 +965,7 @@ pub const RANGE_BOUNDS: &[(&str, &str)] = &[("a ≤ x", "elfzle1"), ("x ≤ b", 
 
 /// One fact the page may write in two forms: a line of the first form also
 /// says the second, and the lemma says it.
+#[derive(PartialEq, Eq)]
 pub struct SaidOtherwise {
     /// The form a line writes, in the page's notation.
     pub written: &'static str,
@@ -973,6 +976,18 @@ pub struct SaidOtherwise {
     /// set and `glineon`'s point is a complex number, the build settles that
     /// part from the facts (`implied`).
     pub lemma: &'static str,
+    /// Mathlib's lemma from the first to the second; None where Lean writes
+    /// the two alike, as `X ⊆ S` is `X ∈ Set.powerset S` by definition, so
+    /// a proof of either is a proof of the other.
+    pub lean: Option<&'static str>,
+}
+
+/// The two forms, `x ⊆ S as x ∈ 𝒫S`: what a checker's record says of a
+/// fact carried to its other form.
+impl Debug for SaidOtherwise {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        write!(f, "{} as {}", self.written, self.also)
+    }
 }
 
 /// A family of facts written in two forms, with the sorts of the letters
@@ -1006,11 +1021,13 @@ pub const PARTS: OtherForms = OtherForms {
             written: "x ⊆ S",
             also: "x ∈ 𝒫S",
             lemma: "gsspw",
+            lean: None,
         },
         SaidOtherwise {
             written: "x ∈ 𝒫S",
             also: "x ⊆ S",
             lemma: "elpwi",
+            lean: None,
         },
     ],
 };
@@ -1037,21 +1054,25 @@ pub const ON_LINE: OtherForms = OtherForms {
             written: "P is on line AB",
             also: "P ∈ line AB",
             lemma: "glineel",
+            lean: None,
         },
         SaidOtherwise {
             written: "P ∈ line AB",
             also: "P is on line AB",
             lemma: "glineon",
+            lean: None,
         },
         SaidOtherwise {
             written: "P is not on line AB",
             also: "P ∉ line AB",
             lemma: "glinenel",
+            lean: None,
         },
         SaidOtherwise {
             written: "P ∉ line AB",
             also: "P is not on line AB",
             lemma: "glinenon",
+            lean: None,
         },
     ],
 };
@@ -1629,9 +1650,58 @@ pub const CLASS_PARTS: &[(&str, &str, &str)] = &[("cprime", "cn", "prmssnn")];
 // field declares. They are the proof of `Row::Identity`. They are not a rule
 // of the standard form `same` compares by, since each asks that the operand
 // be a number and `same` is often asked with no facts to say so.
-pub const IDENTITY: [&str; 7] = [
-    "addrid", "addlid", "subid1", "mulrid", "mullid", "div1", "exp1",
+pub const IDENTITY: &[IdentityLemma] = &[
+    identity_lemma("additive", 0, 1, "addrid", "add_zero"),
+    identity_lemma("additive", 0, 0, "addlid", "zero_add"),
+    identity_lemma("additive", 1, 1, "subid1", "sub_zero"),
+    identity_lemma("multiplicative", 0, 1, "mulrid", "mul_one"),
+    identity_lemma("multiplicative", 0, 0, "mullid", "one_mul"),
+    identity_lemma("multiplicative", 1, 1, "div1", "div_one"),
+    identity_lemma("power", 0, 1, "exp1", "pow_one"),
 ];
+
+/// The law that drops an identity element from one hole of an operation,
+/// with the lemma each build drops it by: `addrid` and `add_zero` for
+/// x + 0. The operation is named by its notation record and the pattern's
+/// place among the record's, as the record's `identity` field counts them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct IdentityLemma {
+    pub notation: &'static str,
+    pub pattern: usize,
+    /// The hole the element stands in, 0 for the first.
+    pub hole: usize,
+    pub metamath: &'static str,
+    pub lean: &'static str,
+}
+
+const fn identity_lemma(
+    notation: &'static str,
+    pattern: usize,
+    hole: usize,
+    metamath: &'static str,
+    lean: &'static str,
+) -> IdentityLemma {
+    IdentityLemma {
+        notation,
+        pattern,
+        hole,
+        metamath,
+        lean,
+    }
+}
+
+/// The law that drops an identity element from the hole `hole` of the
+/// operation `notation`'s pattern `pattern` (`IDENTITY`); None where no row
+/// says, which the test of the table reports.
+pub fn identity_law(
+    notation: &str,
+    pattern: usize,
+    hole: usize,
+) -> Option<&'static IdentityLemma> {
+    IDENTITY
+        .iter()
+        .find(|l| l.notation == notation && l.pattern == pattern && l.hole == hole)
+}
 
 // The rules whose two sides are the same shape the other way round, which no
 // direction can orient: the two sides are put in a fixed order instead, the
@@ -1796,6 +1866,9 @@ pub fn every_label() -> Vec<TableEntry> {
     for (k, _) in HELD_IN {
         put("HELD_IN", &[k]);
     }
+    for law in IDENTITY {
+        put("IDENTITY", &[law.metamath]);
+    }
     for (k, said) in IMPLIED {
         put("IMPLIED", &[k]);
         for ImpliedFact { lemma, .. } in *said {
@@ -1897,7 +1970,12 @@ pub fn every_label() -> Vec<TableEntry> {
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+    use std::path::Path;
+
     use super::*;
+    use crate::corpus::{parse_database, Record};
+    use crate::targets::identity_laws;
 
     const ALL: [System; 6] = [
         System::N,
@@ -1926,5 +2004,67 @@ mod tests {
         for (sign, label) in SYSTEM_OF {
             assert_eq!(System::of_sign(sign).map(System::label), Some(*label));
         }
+    }
+
+    /// Every record of the corpus's databases.
+    fn records() -> Vec<Record> {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut out = Vec::new();
+        for dir in ["corpus/db", "corpus/stdlib"] {
+            let mut files: Vec<_> = fs::read_dir(root.join(dir))
+                .expect("the database directory reads")
+                .map(|e| e.expect("the entry reads").path())
+                .filter(|p| p.extension().is_some_and(|x| x == "records"))
+                .collect();
+            files.sort();
+            for path in files {
+                let text = fs::read_to_string(&path).expect("the records read");
+                let name = path.to_string_lossy().to_string();
+                out.extend(parse_database(&name, &text).expect("the records parse"));
+            }
+        }
+        out
+    }
+
+    // A record that gains an `identity` entry fails here, not where a build
+    // first meets the element.
+    #[test]
+    fn every_declared_identity_has_a_lemma_for_each_build() {
+        let laws = identity_laws(&records());
+        assert!(!laws.is_empty(), "the records declare identity elements");
+        let missing: Vec<String> = laws
+            .iter()
+            .flat_map(|law| law.holes.iter().map(move |hole| (law, *hole)))
+            .filter(|(law, hole)| {
+                identity_law(&law.notation, law.pattern, *hole).is_none()
+            })
+            .map(|(law, hole)| {
+                format!("{} pattern {} hole {hole}", law.notation, law.pattern)
+            })
+            .collect();
+        assert!(
+            missing.is_empty(),
+            "identity laws with no row in IDENTITY: {missing:?}"
+        );
+    }
+
+    #[test]
+    fn every_identity_row_is_a_law_a_record_declares() {
+        let laws = identity_laws(&records());
+        let stray: Vec<String> = IDENTITY
+            .iter()
+            .filter(|row| {
+                !laws.iter().any(|law| {
+                    law.notation == row.notation
+                        && law.pattern == row.pattern
+                        && law.holes.contains(&row.hole)
+                })
+            })
+            .map(|row| format!("{} ({})", row.metamath, row.lean))
+            .collect();
+        assert!(
+            stray.is_empty(),
+            "rows of IDENTITY no record declares: {stray:?}"
+        );
     }
 }
