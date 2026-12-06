@@ -17,7 +17,7 @@ use super::terms::Targets;
 use crate::citing::{index_system, range_system, Introduced, NonzeroHow, OnceReason};
 use crate::formula::symbol::Symbol;
 use crate::formula::Node;
-use crate::matching::{alike_how, standard, substitute_apart, Binding, Context};
+use crate::matching::{alike_how, substitute_apart, Binding, Context};
 use crate::notations::{
     ADDITIVE, APPLICATION, BY_CASES, DIVIDED, EQUALITY, FOR_ALL, INTEGER_RANGE,
     JUXTAPOSITION, MEMBERSHIP, MULTIPLICATIVE, NUMBER_SYSTEMS, NUMERAL, POWER, SUM,
@@ -629,19 +629,13 @@ fn member(term: &Node, system: System, facts: &Facts, depth: usize) -> bool {
     shown_at(term, system, facts, &Carry::from(depth)).is_some()
 }
 
-/// Whether two terms are one, each read in its standard spelling as
-/// `Known::alike` reads them: x² is x^2, whichever way a line was read. No
+/// Whether two terms are one, as `Known::alike` reads them: x² is x^2,
+/// whichever way a line was read. No
 /// identity element is dropped: a + 0 is a only where a is a number, which
 /// is what a line about a + 0 would be read to show of a.
 fn same(a: &Node, b: &Node, ctx: &Context) -> bool {
-    alike_how(
-        &standard(a, ctx),
-        &standard(b, ctx),
-        ctx,
-        &IndexMap::new(),
-        &IndexMap::new(),
-    )
-    .is_some_and(|met| !met.drops_identity())
+    alike_how(a, b, ctx, &IndexMap::new(), &IndexMap::new())
+        .is_some_and(|met| !met.drops_identity())
 }
 
 /// Whether a divisor is not zero: numerals alone whose value is not zero,
@@ -1051,16 +1045,9 @@ pub fn said_pointwise(
     covers && lands && same(&substitute_apart(term, &at, ctx), value, ctx)
 }
 
-/// Whether two terms are one, each read in its standard spelling, an
-/// identity element dropped where it stands (`Known::alike`, which reads
+/// Whether two terms are one, an identity element dropped where it
+/// stands (`Known::alike`, which reads
 /// as this does with no define written out).
 fn read_alike(a: &Node, b: &Node, ctx: &Context) -> bool {
-    alike_how(
-        &standard(a, ctx),
-        &standard(b, ctx),
-        ctx,
-        &IndexMap::new(),
-        &IndexMap::new(),
-    )
-    .is_some()
+    alike_how(a, b, ctx, &IndexMap::new(), &IndexMap::new()).is_some()
 }
