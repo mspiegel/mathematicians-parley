@@ -1677,7 +1677,7 @@ impl<'a> Proof<'a> {
                 let lean_alike = (forms::written_alike(&lean_says, &wanted)
                     && !two_types)
                     || forms::casts_differ(&lean_says, &wanted, &values).is_some();
-                match lean_alike || !met.identities.is_empty() {
+                match lean_alike || met.drops_identity() {
                     true => self.met_proof(proof.clone(), &says, &wanted, met),
                     false => None,
                 }

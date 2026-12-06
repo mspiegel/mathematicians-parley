@@ -1192,8 +1192,7 @@ impl<'a> Proof<'a> {
         // An item the record met turned, or with identities dropped or a
         // listed set's members in another order, is met so; any other as
         // it stands.
-        let recorded =
-            meeting.filter(|m| m.permuted || m.turned || !m.identities.is_empty());
+        let recorded = meeting.filter(|m| m.permuted || m.turned || m.drops_identity());
         let met = match recorded {
             Some(m) => self.met_proof(read, written, claim, m),
             None => self.proof_meeting(read, written, claim),
@@ -1305,7 +1304,7 @@ impl<'a> Proof<'a> {
             // `Meeting::flips`): turned by the notation's lemmas.
             if let Some(met) = meeting.filter(|m| {
                 !m.flips.is_empty()
-                    && m.identities.is_empty()
+                    && !m.drops_identity()
                     && super::terms::flips_turned(m)
             }) {
                 if let Some(Proved::Term(t)) =
@@ -1319,7 +1318,7 @@ impl<'a> Proof<'a> {
             // dropped (`Cited::meetings`): met as the record met them, where
             // the two state their relation in one type.
             if let Some(met) = meeting
-                .filter(|m| m.turned || !m.identities.is_empty())
+                .filter(|m| m.turned || m.drops_identity())
                 .filter(|_| agree)
             {
                 return match self.met_proof(term.clone(), says, claim, met) {
@@ -1384,7 +1383,7 @@ impl<'a> Proof<'a> {
             // not take either: no function is widened here.
             let widen = |_: &str, _| None;
             let met_as_written =
-                meeting.is_some_and(|m| m.identities.is_empty() && !m.respelled);
+                meeting.is_some_and(|m| !m.drops_identity() && !m.respelled);
             let lifted = met_as_written
                 && super::super::doc::forms::differences(says, claim, &widen)
                     .is_empty()
@@ -2267,21 +2266,21 @@ impl<'a> Proof<'a> {
             SuppliedBy::Bound { letter } => return Route::Built(bound_proof(letter)),
             // An equation the same on both sides once the identity elements
             // the checker dropped are dropped (`identity_lemma`).
-            SuppliedBy::Identity(met) if !met.unfolded.is_empty() => {
+            SuppliedBy::Identity(met) if met.reads_out_define() => {
                 // Its two sides one once the defines the checker read out
-                // are (`Meeting::unfolded`), `s = (a + b)/2` of s := (a +
+                // are (`Meeting::read_outs`), `s = (a + b)/2` of s := (a +
                 // b)/2: each rewritten by the equation its `set` gives, then
                 // each flip as below, after which the two are one.
-                if !met.identities.is_empty() {
+                if met.drops_identity() {
                     return Route::no(
                         "an equation met through a define with an identity element dropped",
                     );
                 }
                 let values = self.set_values();
                 let mut names: Vec<String> = Vec::new();
-                for u in &met.unfolded {
-                    let Some(v) = values.get(&super::super::names::letter(&u.name))
-                    else {
+                for read_out in met.read_outs() {
+                    let name = &read_out.unfold.name;
+                    let Some(v) = values.get(&super::super::names::letter(name)) else {
                         return Route::no(
                             "an equation met through a define the proof does not set",
                         );
@@ -2318,7 +2317,7 @@ impl<'a> Proof<'a> {
                     .flips
                     .iter()
                     .any(|f| super::terms::turns_notation(&f.notation));
-                if met.identities.is_empty() && turned {
+                if !met.drops_identity() && turned {
                     if let super::super::doc::TermKind::Infix { op, .. } =
                         &unparenthesized(wanted).kind
                     {
@@ -2343,7 +2342,7 @@ impl<'a> Proof<'a> {
                         }
                     }
                 }
-                if met.identities.is_empty() {
+                if !met.drops_identity() {
                     return Route::Built(Printed::constant(
                         "rfl",
                         super::super::doc::Source::Core,
@@ -2351,7 +2350,7 @@ impl<'a> Proof<'a> {
                     ));
                 }
                 let mut rules: Vec<&'static str> = Vec::new();
-                for d in &met.identities {
+                for d in met.identities() {
                     let Some(rule) = identity_lemma(d) else {
                         return Route::no(
                             "an identity element dropped that no lemma names",
@@ -2456,7 +2455,7 @@ impl<'a> Proof<'a> {
         let whole = at.sentence.is_none() && at.implied.is_none() && at.pair.is_none();
         let apart = |m: &Meeting| {
             let turned = m.turned && !m.turned_only();
-            turned || m.permuted || !m.identities.is_empty() || !m.unfolded.is_empty()
+            turned || m.permuted || m.drops_identity() || m.reads_out_define()
         };
         if !whole || meeting.is_some_and(apart) {
             return None;
@@ -2627,7 +2626,7 @@ impl<'a> Proof<'a> {
         // members in another order (`reordered`); the sides turned, the
         // identity elements dropped (`met_proof`).
         if let Some(met) =
-            meeting.filter(|m| m.permuted || m.turned || !m.identities.is_empty())
+            meeting.filter(|m| m.permuted || m.turned || m.drops_identity())
         {
             // Turned and nothing else, and asked of a number a line names, or
             // of two pairs in another type: the line turned, and then read at
@@ -2639,9 +2638,9 @@ impl<'a> Proof<'a> {
                 && forms::relation_types_apart(&forms::turned_statement(&says), wanted);
             let turned_alone = Meeting {
                 respelled: false,
-                unfolded: Vec::new(),
                 ..met.clone()
             }
+            .without_read_outs()
             .turned_only();
             if turned_alone && (pairs || !chosen_witnesses(wanted).is_empty()) {
                 return match super::terms::turned_at(proof, &says, &met.turns) {

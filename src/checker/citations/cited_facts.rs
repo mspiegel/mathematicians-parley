@@ -2050,7 +2050,7 @@ fn dropped_to_domain(line: &Node, domain: &Node, ctx: &Context) -> Option<Node> 
     }
     let none = IndexMap::new();
     let met = matching::alike_how(set, domain, ctx, &none, &none)?;
-    (!met.identities.is_empty()).then(|| domain.clone())
+    met.drops_identity().then(|| domain.clone())
 }
 
 /// The facts `check_defined_types` reads a citation's define types against,

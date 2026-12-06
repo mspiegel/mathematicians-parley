@@ -704,8 +704,8 @@ fn meeting_words(m: &Meeting) -> String {
         (m.permuted, "permuted"),
         (m.renamed, "renamed"),
         (m.respelled, "respelled"),
-        (!m.unfolded.is_empty(), "defines read out"),
-        (!m.identities.is_empty(), "identities dropped"),
+        (m.reads_out_define(), "defines read out"),
+        (m.drops_identity(), "identities dropped"),
         (!m.flips.is_empty(), "flipped"),
     ] {
         if flag {

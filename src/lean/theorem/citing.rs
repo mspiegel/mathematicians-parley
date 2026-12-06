@@ -31,13 +31,12 @@ fn page_sentence_path(k: usize, n: usize) -> Vec<&'static str> {
 }
 
 /// Whether the record read the define of `name` out in the claim, to meet
-/// the item's conclusion `k` with it (`Meeting::unfolded`).
+/// the item's conclusion `k` with it (`Meeting::read_outs`).
 fn read_out_in_claim(cited: &Cited, k: usize, name: &str) -> bool {
     let met = cited.meetings.get(k).and_then(Option::as_ref);
     met.is_some_and(|m| {
-        m.unfolded
-            .iter()
-            .any(|u| u.tree == matching::Tree::Second && u.name == name)
+        m.read_outs()
+            .any(|r| r.tree == matching::Tree::Second && r.unfold.name == name)
     })
 }
 
@@ -372,7 +371,7 @@ impl<'a> Proof<'a> {
                 last.clone(),
                 super::super::doc::LeanType::Prop,
             );
-            if !met.identities.is_empty() {
+            if met.drops_identity() {
                 return Route::no(
                     "a calculation's ends met in another order, an identity dropped",
                 );
@@ -2464,7 +2463,7 @@ impl<'a> Proof<'a> {
                     .get(k)
                     .cloned()
                     .flatten()
-                    .map(|m| m.identities.iter().filter_map(identity_lemma).collect())
+                    .map(|m| m.identities().filter_map(identity_lemma).collect())
                     .unwrap_or_default();
                 identities.sort_unstable();
                 identities.dedup();

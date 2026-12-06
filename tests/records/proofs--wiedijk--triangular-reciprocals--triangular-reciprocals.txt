@@ -444,12 +444,12 @@ read 149: n  as  name:n  a number
 read 151: Σ(k = 1 to ∞) 1/T(k) = 2  as  equality:=(series:Σ(=to∞)(name:k, numeral:1, multiplicative:/(numeral:1, application:()(name:T, name:k))), numeral:2)  a statement
 read 152: 2  as  numeral:2  a number
 read 153: for all k ∈ ℕ, 1/T(k) ∈ ℝ  as  for-all:forall∈,(name:k, number-systems:ℕ, membership:∈(multiplicative:/(numeral:1, application:()(name:T, name:k)), number-systems:ℝ))  a statement
-step 1.4 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
-step 2.1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
-step 3.1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
-step 4.1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
-step 5.1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
-step 6.1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
-step 7.2.10 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
-step 7.3 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
-step 9 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, identities: [], flips: [], unfolded: [], turns: [] }]
+step 1.4 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, first: [], second: [], flips: [], turns: [] }]
+step 2.1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, first: [], second: [], flips: [], turns: [] }]
+step 3.1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, first: [], second: [], flips: [], turns: [] }]
+step 4.1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, first: [], second: [], flips: [], turns: [] }]
+step 5.1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, first: [], second: [], flips: [], turns: [] }]
+step 6.1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, first: [], second: [], flips: [], turns: [] }]
+step 7.2.10 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, first: [], second: [], flips: [], turns: [] }]
+step 7.3 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, first: [], second: [], flips: [], turns: [] }]
+step 9 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, first: [], second: [], flips: [], turns: [] }]

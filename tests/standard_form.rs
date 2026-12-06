@@ -33,6 +33,8 @@ fn kinds(notes: &[Rewritten]) -> Vec<(&'static str, Vec<usize>)> {
                 Rewrite::Turned { .. } => "turned",
                 Rewrite::Filled { .. } => "filled",
                 Rewrite::MapApplied => "map applied",
+                Rewrite::Dropped(_) => "dropped",
+                Rewrite::ReadOut(_) => "read out",
             };
             (kind, n.at.clone())
         })

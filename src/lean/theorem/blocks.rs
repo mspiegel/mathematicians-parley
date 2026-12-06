@@ -267,7 +267,7 @@ impl<'a> Proof<'a> {
                         .any(|p| {
                             p.meeting.turned
                                 || p.meeting.permuted
-                                || !p.meeting.identities.is_empty()
+                                || p.meeting.drops_identity()
                         })
                 });
                 // That meeting, of a sentence that is one part.
@@ -364,7 +364,7 @@ impl<'a> Proof<'a> {
             let recorded = r
                 .met
                 .as_ref()
-                .filter(|m| m.turned || m.permuted || !m.identities.is_empty());
+                .filter(|m| m.turned || m.permuted || m.drops_identity());
             let direct = match recorded {
                 Some(m) => self.met_proof(from.clone(), &r.lean, &r.says, m),
                 None => self.proof_meeting(from.clone(), &r.lean, &r.says),
@@ -1782,7 +1782,7 @@ impl<'a> Proof<'a> {
         // (`Supposition::meeting`); Lean's own writing of the two decides
         // only whether the hypothesis is ascribed the page's words.
         let met = &supposition.meeting;
-        if met.permuted || !met.identities.is_empty() {
+        if met.permuted || met.drops_identity() {
             return Route::no(format!(
                 "the supposition {}, met with what `{open}` gives, {}, as {met:?}",
                 says.text(),

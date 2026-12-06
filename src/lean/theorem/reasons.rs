@@ -2265,7 +2265,7 @@ impl<'a> Proof<'a> {
         if met.permuted && turned_notations.is_empty() {
             return None;
         }
-        if met.identities.is_empty() && !turned_notations.is_empty() {
+        if !met.drops_identity() && !turned_notations.is_empty() {
             // A flip at the root is the claim's own notation read in another
             // order, which is the whole turn; any other turn is an equation
             // with its sides exchanged, which the lemmas do not do.
@@ -2304,7 +2304,7 @@ impl<'a> Proof<'a> {
         // A numeral's `toNat` is worked out by its simprocs (`to_nat_rules`),
         // and the cast of a numeral it leaves, ↑0 beside 0, from ℕ or from
         // ℤ, is that numeral (`casts::NUMERAL_CASTS`).
-        if met.identities.is_empty() && !to_nat.is_empty() {
+        if !met.drops_identity() && !to_nat.is_empty() {
             let mut rules = to_nat;
             rules.extend(
                 super::super::casts::NUMERAL_CASTS
@@ -2314,7 +2314,7 @@ impl<'a> Proof<'a> {
             );
             return Some(Proved::Simplified { rules, line: proof });
         }
-        if !met.identities.is_empty() {
+        if met.drops_identity() {
             // The whole of a type Lean writes where the page names a number
             // system, `∀ x ∈ Set.univ`, is read away first, as Lean's
             // writing alone puts it there (`forms::universe_read`).
@@ -2323,7 +2323,7 @@ impl<'a> Proof<'a> {
                     Some(forms::Meets::Universe { rules, through }) => (rules, through),
                     _ => (Vec::new(), Vec::new()),
                 };
-            for d in &met.identities {
+            for d in met.identities() {
                 let rule = identity_lemma(d)?;
                 if !rules.contains(&rule) {
                     rules.push(rule);

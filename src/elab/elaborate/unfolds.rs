@@ -349,7 +349,7 @@ impl<'a> Elaborator<'a> {
         }
         let identities = firsts
             .iter()
-            .any(|f| f.meeting.as_ref().is_some_and(|m| !m.identities.is_empty()));
+            .any(|f| f.meeting.as_ref().is_some_and(Meeting::drops_identity));
         let hint = said.map(|facts| Folded { facts, identities });
         // The right side is what the step supplies, and not whatever the
         // scope would give; and what the lemma asks is asked of the same,
@@ -581,10 +581,10 @@ impl<'a> Elaborator<'a> {
                     let supplied = match keeps {
                         true => record.clone(),
                         false => Supplied {
-                            meeting: record.meeting.as_ref().map(|m| Meeting {
-                                identities: Vec::new(),
-                                ..m.clone()
-                            }),
+                            meeting: record
+                                .meeting
+                                .as_ref()
+                                .map(|m| m.clone().without_drops()),
                             ..record.clone()
                         },
                     };
@@ -736,7 +736,7 @@ impl<'a> Elaborator<'a> {
                 self.read_out(&written)
             }
             (SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at), Some(met))
-                if !met.unfolded.is_empty() =>
+                if met.reads_out_define() =>
             {
                 let ctx = &self.item_library().ctx;
                 let Some(node) =
@@ -1571,11 +1571,11 @@ impl<'a> Elaborator<'a> {
                 // swaps, the ends of a segment between, are turned by the
                 // notation's own swap (`met_as`).
                 if let (Some(r), Some(met)) = (recorded, meeting) {
-                    if !met.flips.is_empty() || !met.identities.is_empty() {
+                    if !met.flips.is_empty() || met.drops_identity() {
                         if let Some((said, proof)) =
                             self.line_fact(at, scope, facts, &lines)?
                         {
-                            if met.identities.is_empty() {
+                            if !met.drops_identity() {
                                 return self.met_as(
                                     &said,
                                     proof,
@@ -2028,10 +2028,7 @@ impl<'a> Elaborator<'a> {
         let Some(p) = self.tidied(&p, &said_tree, &said_bare, scope, facts)? else {
             return Ok(None);
         };
-        let rest = Meeting {
-            identities: Vec::new(),
-            ..met.clone()
-        };
+        let rest = met.clone().without_drops();
         let Some(p) = self.met_as(
             &said_bare,
             p,
@@ -2465,7 +2462,7 @@ impl<'a> Elaborator<'a> {
         if said == *term {
             return Ok(Some(proof));
         }
-        if meeting.is_some_and(|m| !m.identities.is_empty()) {
+        if meeting.is_some_and(Meeting::drops_identity) {
             return self.tidied(&proof, &said, term, scope, facts);
         }
         self.line_met(&said, proof, term, meeting, scope, facts)
@@ -2847,9 +2844,13 @@ impl<'a> Elaborator<'a> {
             turned: parts.iter().any(|p| p.meeting.turned),
             turns: parts.iter().flat_map(turns_in_existence).collect(),
             respelled: parts.iter().any(|p| p.meeting.respelled),
-            unfolded: parts
+            first: parts
                 .iter()
-                .flat_map(|p| p.meeting.unfolded.clone())
+                .flat_map(|p| p.meeting.read_out_changes(Tree::First))
+                .collect(),
+            second: parts
+                .iter()
+                .flat_map(|p| p.meeting.read_out_changes(Tree::Second))
                 .collect(),
             ..Meeting::default()
         }

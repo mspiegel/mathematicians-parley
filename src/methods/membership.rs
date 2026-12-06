@@ -641,7 +641,7 @@ fn same(a: &Node, b: &Node, ctx: &Context) -> bool {
         &IndexMap::new(),
         &IndexMap::new(),
     )
-    .is_some_and(|met| met.identities.is_empty())
+    .is_some_and(|met| !met.drops_identity())
 }
 
 /// Whether a divisor is not zero: numerals alone whose value is not zero,

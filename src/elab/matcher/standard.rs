@@ -1521,9 +1521,9 @@ impl<'a> Elaborator<'a> {
                     out.given.extend(maps.iter().cloned());
                     out.want.extend(maps);
                 }
-                for unfold in &met.unfolded {
-                    let maps = self.maps_of_name(&unfold.name);
-                    match unfold.tree == said_in {
+                for read_out in met.read_outs() {
+                    let maps = self.maps_of_name(&read_out.unfold.name);
+                    match read_out.tree == said_in {
                         true => out.given.extend(maps),
                         false => out.want.extend(maps),
                     }
@@ -1662,7 +1662,7 @@ impl<'a> Elaborator<'a> {
         } = *ends;
         let mut middle = vec![Row::Renamed, Row::InNoOrder, Row::Plainly];
         if let Reads::Met { met, .. } = reads {
-            if !met.identities.is_empty() {
+            if met.drops_identity() {
                 middle.push(Row::Identity);
             }
         }

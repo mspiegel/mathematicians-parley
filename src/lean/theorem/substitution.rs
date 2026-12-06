@@ -135,7 +135,7 @@ impl<'a> Proof<'a> {
         // The identity elements the putting leaves and the claim drops, as
         // the record names them, `1·x` as `x` by `one_mul`.
         let dropped: Option<Vec<&'static str>> =
-            m.identities.iter().map(identity_lemma).collect();
+            m.identities().map(identity_lemma).collect();
         let Some(mut dropped) = dropped else {
             return Route::no("an identity element dropped that no lemma names");
         };
@@ -1349,7 +1349,7 @@ impl<'a> Proof<'a> {
     ) -> Route<super::super::doc::Proof> {
         let PutTerms { was, now } = put;
         let m = &rec.meeting;
-        if m.renamed || !m.identities.is_empty() {
+        if m.renamed || m.drops_identity() {
             return Route::no("a putting that meets the claim other than as written");
         }
         let Some(letter) = self.motive_letter(&rec.start) else {

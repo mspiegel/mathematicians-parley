@@ -10,7 +10,7 @@ use crate::checker::record::{
     MetTrees, RecursionStep, StatedSupply,
 };
 use crate::corpus::{proof, DefineLine, Hypothesis};
-use crate::matching::free_names;
+use crate::matching::{free_names, ReadOutAt};
 use crate::methods::membership::{self, Shown};
 use crate::notations::{
     INTEGRAL, NATURALS, NATURALS0, PRODUCT_OVER, SERIES, SUM, SUM_OVER, TENDS_TO,
@@ -1343,12 +1343,17 @@ fn cited_readings(cited: &Cited, functions: &[Defined], known: &Known) -> Vec<Ap
     let mut out = Vec::new();
     for (meeting, trees) in cited_meetings(cited) {
         let (mut item, mut claim) = (trees.item.clone(), trees.claim.clone());
-        for unfold in &meeting.unfolded {
-            let tree = match unfold.tree {
+        for ReadOutAt {
+            tree: which,
+            at,
+            unfold,
+        } in meeting.read_outs()
+        {
+            let tree = match which {
                 matching::Tree::First => &mut item,
                 matching::Tree::Second => &mut claim,
             };
-            if let Some(node) = matching::node_at(tree, &unfold.at) {
+            if let Some(node) = matching::node_at(tree, at) {
                 let named: Vec<Defined> = functions
                     .iter()
                     .filter(|f| f.name == unfold.name)
@@ -1362,11 +1367,7 @@ fn cited_readings(cited: &Cited, functions: &[Defined], known: &Known) -> Vec<Ap
                         .filter(|asked| asked.arg.names().is_disjoint(&bound)),
                 );
             }
-            *tree = matching::put_at_places(
-                tree,
-                slice::from_ref(&unfold.at),
-                &unfold.read,
-            );
+            *tree = matching::put_at_places(tree, &[at.to_vec()], &unfold.read);
         }
     }
     out
@@ -1612,9 +1613,14 @@ fn unfolded_applications(
     // value at.
     let mut read_at: Vec<&[usize]> = Vec::new();
     let mut out = Vec::new();
-    for unfold in &meeting.unfolded {
-        let own = unfold.tree != page;
-        let tree = match unfold.tree {
+    for ReadOutAt {
+        tree: which,
+        at,
+        unfold,
+    } in meeting.read_outs()
+    {
+        let own = which != page;
+        let tree = match which {
             matching::Tree::First => &mut item,
             matching::Tree::Second => &mut claim,
         };
@@ -1622,17 +1628,16 @@ fn unfolded_applications(
         // ∏(y ∈ L) g(y), is said of every value the binder gives it, and
         // asks nothing of one, as in a cited line (`applied_in_cited`).
         let mut bound = BTreeSet::new();
-        if own && !read_at.iter().any(|p| unfold.at.starts_with(p)) {
-            if let Some(node) = matching::node_at(tree, &unfold.at) {
+        if own && !read_at.iter().any(|p| at.starts_with(p)) {
+            if let Some(node) = matching::node_at(tree, at) {
                 letters_bound(tree, known.ctx, &mut bound);
                 out.extend(read_in(functions, node, tree, &bound, known));
             }
         }
         if own {
-            read_at.push(&unfold.at);
+            read_at.push(at);
         }
-        *tree =
-            matching::put_at_places(tree, slice::from_ref(&unfold.at), &unfold.read);
+        *tree = matching::put_at_places(tree, &[at.to_vec()], &unfold.read);
         bound.clear();
         letters_bound(tree, known.ctx, &mut bound);
         for added in &unfold.added {

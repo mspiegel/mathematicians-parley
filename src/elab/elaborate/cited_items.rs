@@ -794,7 +794,7 @@ impl<'a> Elaborator<'a> {
         // rotation, which `same` does not make, from the order the record
         // gives (`Flip::order`, `reordered_from`); each is an implication
         // once the points are numbers, which the facts say.
-        if let ([flip], true) = (met.flips.as_slice(), met.identities.is_empty()) {
+        if let ([flip], false) = (met.flips.as_slice(), met.drops_identity()) {
             if flip.at.is_empty() && reorders(&flip.notation) {
                 let start = match said_in {
                     Tree::Second => flip.order.clone(),
@@ -811,12 +811,12 @@ impl<'a> Elaborator<'a> {
                 );
             }
         }
-        if !met.flips.is_empty() && met.identities.is_empty() {
+        if !met.flips.is_empty() && !met.drops_identity() {
             let with = facts.copy();
             self.know(&with, said.clone(), proof);
             return self.held(&with, wanted, scope);
         }
-        if met.identities.is_empty() {
+        if !met.drops_identity() {
             if said == wanted {
                 return Ok(Some(proof));
             }
@@ -1003,7 +1003,7 @@ impl<'a> Elaborator<'a> {
         };
         let (left, right) =
             (self.term(&node.children[0])?, self.term(&node.children[1])?);
-        if recorded.meeting.identities.is_empty() {
+        if !recorded.meeting.drops_identity() {
             // The equation alone makes the claim as it stands; the sides are
             // one term put either way round, so the congruence runs from the
             // claim's left side.
@@ -1401,7 +1401,7 @@ impl<'a> Elaborator<'a> {
                 format!("{where_} does not say what the checker put the equation into"),
             ));
         };
-        let made = if recorded.meeting.identities.is_empty() {
+        let made = if !recorded.meeting.drops_identity() {
             let walked = self.congruence(
                 &self.to_term(&start),
                 &self.to_term(&aim),

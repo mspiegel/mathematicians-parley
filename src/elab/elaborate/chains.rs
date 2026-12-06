@@ -417,7 +417,7 @@ impl<'a> Elaborator<'a> {
         // (`SYNTAX.md`), carried by `tidied`; otherwise the two in other
         // words, by `same`.
         let ends = &recorded.ends;
-        if !ends.first.identities.is_empty() || !ends.last.identities.is_empty() {
+        if ends.first.drops_identity() || ends.last.drops_identity() {
             return match self.tidied(&proof, &reached, term, scope, facts)? {
                 Some(tidy) => Ok(tidy),
                 None => Err(self.defect(

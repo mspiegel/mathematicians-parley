@@ -894,7 +894,7 @@ impl<'a> Elaborator<'a> {
             // are dropped and read out where it places them, in the two
             // trees it met (`Cited::met_trees`), as the item writes its
             // sentence (`carried_at_places`).
-            if !met.identities.is_empty() || !met.unfolded.is_empty() {
+            if !met.first.is_empty() || !met.second.is_empty() {
                 let Some(trees) = cited.met_trees.get(k).cloned().flatten() else {
                     return Err(self.unreached(
                         step.line,

@@ -861,7 +861,7 @@ impl<'a> Elaborator<'a> {
                 &[&proof, &same],
             )))
         };
-        if meetings.iter().any(|m| !m.identities.is_empty()) {
+        if meetings.iter().any(|m| m.drops_identity()) {
             let said_bare = self.rpn(&self.without_identities(&self.to_term(said)));
             let want_bare = self.rpn(&self.without_identities(&self.to_term(want)));
             let Some(bare) = self.tidied(&proof, said, &said_bare, scope, facts)?
@@ -1092,14 +1092,21 @@ impl<'a> Elaborator<'a> {
             many if many.iter().any(|m| m.turned) => {
                 self.carried_by_sentences(said, proof, want, many, scope, facts)
             }
-            many if many.iter().any(|m| !m.identities.is_empty()) => {
+            many if many.iter().any(|m| m.drops_identity()) => {
                 self.tidied(&proof, said, want, scope, facts)
             }
             // Parts met with defines read out are carried whole, each define
             // read where the two still differ.
             many if many.iter().any(Meeting::reads_out) => {
                 let read = Meeting {
-                    unfolded: many.iter().flat_map(|m| m.unfolded.clone()).collect(),
+                    first: many
+                        .iter()
+                        .flat_map(|m| m.read_out_changes(Tree::First))
+                        .collect(),
+                    second: many
+                        .iter()
+                        .flat_map(|m| m.read_out_changes(Tree::Second))
+                        .collect(),
                     respelled: many.iter().any(|m| m.respelled),
                     ..Meeting::default()
                 };
@@ -1141,7 +1148,7 @@ impl<'a> Elaborator<'a> {
         }
         // Identities dropped and defines read out, both where the record
         // places them, are carried in one walk.
-        if !met.identities.is_empty() && met.reads_out() {
+        if met.drops_identity() && met.reads_out() {
             // Turned first where the record met it turned, `d(1) = d(0) +
             // 2` for `2·0 + 2 = 2·1`.
             if met.turned {
@@ -1172,7 +1179,7 @@ impl<'a> Elaborator<'a> {
         // whole claim, `2^1 − 1 = S(0)` for `S(0) = 2^(0 + 1) − 1`, tidied to
         // the wanted turned round and turned back by its relation's own
         // lemma; an equation inside it where it stands (`met_as`).
-        if !met.identities.is_empty() {
+        if met.drops_identity() {
             if !met.turned {
                 return self.tidied(&proof, said, want, scope, facts);
             }

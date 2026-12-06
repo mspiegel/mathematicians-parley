@@ -322,13 +322,9 @@ pub fn head_read_out(node: &Node, ctx: Reading<'_>) -> Option<Node> {
 /// (`Reading::spelt_standard`), where reading a part out changes how the node
 /// itself is spelt: `∏(k ∈ R) k` with R := {1, …, n} is the product from 1
 /// to n, and `x + Z` with Z := 0 holds its identity. With each part read
-/// out, by its place in `tree`. None where no part's head is a define this
+/// out, by its place in the node. None where no part's head is a define this
 /// reading may read out.
-fn parts_unfolded(
-    node: &Node,
-    tree: Tree,
-    ctx: Reading<'_>,
-) -> Option<(Node, Vec<Unfold>)> {
+fn parts_unfolded(node: &Node, ctx: Reading<'_>) -> Option<(Node, Vec<Rewritten>)> {
     let mut read = Vec::new();
     let mut kids = Vec::with_capacity(node.children.len());
     for (i, child) in node.children.iter().enumerate() {
@@ -338,12 +334,13 @@ fn parts_unfolded(
                 name,
                 added,
             }) => {
-                read.push(Unfold {
-                    name,
-                    tree,
+                read.push(Rewritten {
+                    rewrite: Rewrite::ReadOut(Unfold {
+                        name,
+                        read: part.clone(),
+                        added,
+                    }),
                     at: vec![i],
-                    read: part.clone(),
-                    added,
                 });
                 kids.push(part);
             }
@@ -1031,8 +1028,9 @@ pub struct Rewritten {
     pub at: Vec<usize>,
 }
 
-/// What a rewrite to the standard spelling did.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// What a rewrite did to a tree: one to the standard spelling, or one a
+/// comparison made to meet the other tree (`Meeting::first`).
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Rewrite {
     /// A spelling put in its notation's standard order, `x > 0` as `0 < x`
     /// (`Context::turned`).
@@ -1043,6 +1041,10 @@ pub enum Rewrite {
     /// A map applied to a value read as its rule at the value
     /// (`map_applied`).
     MapApplied,
+    /// An identity element dropped, x + 0 read as x.
+    Dropped(Dropped),
+    /// A define read out where the other tree asked for what it names.
+    ReadOut(Unfold),
 }
 
 /// The tree in its standard spelling, with the rewrites that put it there;
@@ -1128,7 +1130,7 @@ fn standardized_here(node: &Node, ctx: &Context) -> Option<Arc<Standardized>> {
             let mut at = vec![place];
             at.extend(&note.at);
             notes.push(Rewritten {
-                rewrite: note.rewrite,
+                rewrite: note.rewrite.clone(),
                 at,
             });
         }
@@ -1507,8 +1509,8 @@ fn fit_each(
             // does not have. Any other value is kept as it was first met.
             let named = seen.notation() == PROPERTY_OF
                 && ground.is_name()
-                && !met.unfolded.is_empty()
-                && met.unfolded.iter().all(|u| u.tree == Tree::Second);
+                && met.reads_out_define()
+                && met.read_outs().all(|r| r.tree == Tree::Second);
             if !named {
                 return then(binding);
             }
@@ -1782,7 +1784,7 @@ fn fit_structure(
     if let Some((read, _)) = unfold_head(ground, ctx) {
         return fit_each(pattern, &read, binding, variables, sites, deeper, then);
     }
-    match parts_unfolded(ground, Tree::Second, ctx) {
+    match parts_unfolded(ground, ctx) {
         Some((read, _)) => {
             fit_each(pattern, &read, binding, variables, sites, deeper, then)
         }
@@ -2159,14 +2161,17 @@ pub struct Meeting {
     /// `0 < x` or x² as x^2, or a map applied read as its rule
     /// (`standard`).
     pub respelled: bool,
-    /// Each identity element dropped, x + 0 read as x.
-    pub identities: Vec<Dropped>,
+    /// What was done to the first tree to meet the second, in the order it
+    /// was done: each identity element dropped, x + 0 read as x, and each
+    /// define read out where the two differed and the other asked for what
+    /// it names (`Reading`). Each stands at its place in the tree as the
+    /// ones before it left it, so a backend makes them in turn.
+    pub first: Vec<Rewritten>,
+    /// The same of the second tree.
+    pub second: Vec<Rewritten>,
     /// Each notation whose parts stand in no order that met with its parts
     /// paired other than in their places, where it stands.
     pub flips: Vec<Flip>,
-    /// Each define read out where the two differed and the other asked for
-    /// what it names (`Reading`), the outermost first.
-    pub unfolded: Vec<Unfold>,
     /// Where each equation taken the other way round stands in the first
     /// tree (`turned`): the place of each child to go down by from its
     /// root, `[0]` of the `k = 1` in "k = 1 or k = n! + k" met with "1 = k
@@ -2177,16 +2182,13 @@ pub struct Meeting {
 }
 
 /// A define read out where a comparison needed what it names: `S` of `i ∈
-/// S` read as `{i ∈ … : …}` where the other tree writes that. The name, the
-/// tree it stood in, its place there, counted in that tree with the
-/// unfoldings before it made, and what it was read as there, which a
-/// backend reaches from the name by the define's equation. A meeting's
-/// identities and flips are placed in the trees with every unfolding made.
+/// S` read as `{i ∈ … : …}` where the other tree writes that. The name, and
+/// what it was read as, which a backend reaches from the name by the
+/// define's equation. A meeting's flips and turns are placed in the first
+/// tree with every change to it made (`Meeting::first`).
 #[derive(Clone, Debug)]
 pub struct Unfold {
     pub name: String,
-    pub tree: Tree,
-    pub at: Vec<usize>,
     pub read: Node,
     /// The applications reading it out puts in the tree: each application
     /// the define's own tree makes, at the values, as the define writes it
@@ -2198,10 +2200,7 @@ pub struct Unfold {
 
 impl PartialEq for Unfold {
     fn eq(&self, other: &Unfold) -> bool {
-        self.name == other.name
-            && self.tree == other.tree
-            && self.at == other.at
-            && self.read.shape() == other.read.shape()
+        self.name == other.name && self.read.shape() == other.read.shape()
     }
 }
 
@@ -2272,11 +2271,100 @@ impl Meeting {
                 turn.insert(0, index);
             }
         }
-        for dropped in self.identities.iter_mut().filter(|d| d.tree == tree) {
-            dropped.at.insert(0, index);
+        let changes = match tree {
+            Tree::First => &mut self.first,
+            Tree::Second => &mut self.second,
+        };
+        for change in changes {
+            change.at.insert(0, index);
         }
-        for unfold in self.unfolded.iter_mut().filter(|u| u.tree == tree) {
-            unfold.at.insert(0, index);
+        self
+    }
+
+    /// What was done to the tree `which` names to meet the other, in order
+    /// (`first`, `second`).
+    pub fn changes(&self, which: Tree) -> &[Rewritten] {
+        match which {
+            Tree::First => &self.first,
+            Tree::Second => &self.second,
+        }
+    }
+
+    /// Each change to either tree, the first's first.
+    fn every_change(&self) -> impl Iterator<Item = &Rewritten> {
+        self.first.iter().chain(&self.second)
+    }
+
+    /// Each identity element dropped from either tree, the first's first.
+    pub fn identities(&self) -> impl Iterator<Item = &Dropped> {
+        self.every_change().filter_map(|c| match &c.rewrite {
+            Rewrite::Dropped(d) => Some(d),
+            _ => None,
+        })
+    }
+
+    /// Whether an identity element was dropped from either tree.
+    pub fn drops_identity(&self) -> bool {
+        self.identities().next().is_some()
+    }
+
+    /// Each define read out in either tree, the first's first, with the
+    /// tree and its place there.
+    pub fn read_outs(&self) -> impl Iterator<Item = ReadOutAt<'_>> {
+        let first = self.first.iter().map(|c| (Tree::First, c));
+        let second = self.second.iter().map(|c| (Tree::Second, c));
+        first
+            .chain(second)
+            .filter_map(|(tree, c)| match &c.rewrite {
+                Rewrite::ReadOut(unfold) => Some(ReadOutAt {
+                    tree,
+                    at: &c.at,
+                    unfold,
+                }),
+                _ => None,
+            })
+    }
+
+    /// Whether a define was read out in either tree.
+    pub fn reads_out_define(&self) -> bool {
+        self.read_outs().next().is_some()
+    }
+
+    /// The defines read out in the tree `which` names, each where it was
+    /// read out, in order.
+    pub fn read_out_changes(
+        &self,
+        which: Tree,
+    ) -> impl Iterator<Item = Rewritten> + '_ {
+        self.changes(which)
+            .iter()
+            .filter(|c| matches!(c.rewrite, Rewrite::ReadOut(_)))
+            .cloned()
+    }
+
+    /// The same meeting with no identity element dropped from either tree:
+    /// what is left to carry once a backend has dropped them itself.
+    pub fn without_drops(mut self) -> Meeting {
+        for changes in [&mut self.first, &mut self.second] {
+            changes.retain(|c| !matches!(c.rewrite, Rewrite::Dropped(_)));
+        }
+        self
+    }
+
+    /// The same meeting, with `changes` made to the tree `which` names
+    /// after its own.
+    fn changed(mut self, which: Tree, changes: Vec<Rewritten>) -> Meeting {
+        match which {
+            Tree::First => self.first.extend(changes),
+            Tree::Second => self.second.extend(changes),
+        }
+        self
+    }
+
+    /// The same meeting with no define read out in either tree.
+    pub fn without_read_outs(mut self) -> Meeting {
+        for changes in [&mut self.first, &mut self.second] {
+            changes.retain(|c| !matches!(c.rewrite, Rewrite::ReadOut(_)));
         }
         self
     }
@@ -2293,15 +2381,15 @@ impl Meeting {
         !self.turned
             && !self.permuted
             && !self.respelled
-            && self.identities.is_empty()
-            && self.unfolded.is_empty()
+            && self.first.is_empty()
+            && self.second.is_empty()
     }
 
     /// Whether nothing was taken to pair the two but a define read out
-    /// (`unfolded`) and a bound letter renamed: what a backend's rewrite by
+    /// (`read_outs`) and a bound letter renamed: what a backend's rewrite by
     /// the define's equation leaves closed.
     pub fn renamed_or_read_out(&self) -> bool {
-        !self.turned && !self.permuted && !self.respelled && self.identities.is_empty()
+        !self.turned && !self.permuted && !self.respelled && !self.drops_identity()
     }
 
     /// Whether the parts of a notation that stand in any order were paired
@@ -2311,8 +2399,8 @@ impl Meeting {
         self.permuted
             && !self.turned
             && !self.respelled
-            && self.identities.is_empty()
-            && self.unfolded.is_empty()
+            && self.first.is_empty()
+            && self.second.is_empty()
     }
 
     /// Whether equations were turned round (`turns`), and nothing else was
@@ -2323,19 +2411,20 @@ impl Meeting {
             && !self.permuted
             && !self.respelled
             && self.flips.is_empty()
-            && self.identities.is_empty()
-            && self.unfolded.is_empty()
+            && self.first.is_empty()
+            && self.second.is_empty()
     }
 
-    /// Both meetings at once: what either took.
+    /// Both meetings at once: what either took, this one's changes to each
+    /// tree before the other's.
     fn with(mut self, other: Meeting) -> Meeting {
         self.turned |= other.turned;
         self.permuted |= other.permuted;
         self.renamed |= other.renamed;
         self.respelled |= other.respelled;
-        self.identities.extend(other.identities);
+        self.first.extend(other.first);
+        self.second.extend(other.second);
         self.flips.extend(other.flips);
-        self.unfolded.extend(other.unfolded);
         self.turns.extend(other.turns);
         self
     }
@@ -2367,10 +2456,13 @@ impl Meeting {
     /// is no operation of the tree, so `tree` is not the one met.
     pub fn with_identities_dropped(&self, tree: &Node, which: Tree) -> Option<Node> {
         let mut out = tree.clone();
-        for dropped in self.identities.iter().filter(|d| d.tree == which) {
-            let operation = node_at(&out, &dropped.at)?;
+        for change in self.changes(which) {
+            let Rewrite::Dropped(dropped) = &change.rewrite else {
+                continue;
+            };
+            let operation = node_at(&out, &change.at)?;
             let kept = operation.children.get(1 - dropped.hole)?.clone();
-            out = put_at_places(&out, slice::from_ref(&dropped.at), &kept);
+            out = put_at_places(&out, slice::from_ref(&change.at), &kept);
         }
         Some(out)
     }
@@ -2382,18 +2474,21 @@ impl Meeting {
     /// meeting's identities are dropped from (`with_identities_dropped`).
     pub fn with_unfolded(&self, tree: &Node, which: Tree) -> Option<Node> {
         let mut out = tree.clone();
-        for unfold in self.unfolded.iter().filter(|u| u.tree == which) {
-            node_at(&out, &unfold.at)?;
-            out = put_at_places(&out, slice::from_ref(&unfold.at), &unfold.read);
+        for change in self.changes(which) {
+            let Rewrite::ReadOut(unfold) = &change.rewrite else {
+                continue;
+            };
+            node_at(&out, &change.at)?;
+            out = put_at_places(&out, slice::from_ref(&change.at), &unfold.read);
         }
         Some(out)
     }
 
     /// Whether the two met with something read at its argument: a define
-    /// read out (`unfolded`), or a map applied read as its rule, which is
+    /// read out (`read_outs`), or a map applied read as its rule, which is
     /// one of the spellings `respelled` covers.
     pub fn reads_out(&self) -> bool {
-        !self.unfolded.is_empty() || self.respelled
+        self.reads_out_define() || self.respelled
     }
 
     /// The same meeting, with a side read in another spelling where
@@ -2416,13 +2511,16 @@ pub struct Dropped {
     /// The law, by its pattern among the operation's
     /// (`targets::IdentityLaw`).
     pub pattern: usize,
-    /// The tree the element stands in, of the two `alike_how` compared.
+}
+
+/// A define a meeting read out (`Meeting::read_outs`): the tree it was read
+/// out in, its place there as the changes before it left it, and the
+/// define.
+#[derive(Clone, Copy, Debug)]
+pub struct ReadOutAt<'m> {
     pub tree: Tree,
-    /// Where the operation stands in that tree: the place of each child to
-    /// go down by from its root, counted from 0, as `Flip::at`. The
-    /// elements are listed deepest first, so each place is one in the tree
-    /// with the elements before it dropped.
-    pub at: Vec<usize>,
+    pub at: &'m [usize],
+    pub unfold: &'m Unfold,
 }
 
 /// Which of the two trees `alike_how` compared a place is in.
@@ -2487,22 +2585,17 @@ fn alike_unfolded(
             Tree::Second => alike_how(a, &read, deeper, ours, theirs),
         };
         if let Some(met) = met {
-            let here = Meeting {
-                unfolded: vec![Unfold {
-                    name,
-                    tree,
-                    at: Vec::new(),
-                    read,
-                    added,
-                }],
-                ..Meeting::default()
+            let read_out = Rewritten {
+                rewrite: Rewrite::ReadOut(Unfold { name, read, added }),
+                at: Vec::new(),
             };
+            let here = Meeting::default().changed(tree, vec![read_out]);
             return Some(here.with(met));
         }
     }
     for tree in [Tree::First, Tree::Second] {
         let node = if tree == Tree::First { a } else { b };
-        let Some((read, parts)) = parts_unfolded(node, tree, ctx) else {
+        let Some((read, parts)) = parts_unfolded(node, ctx) else {
             continue;
         };
         let met = match tree {
@@ -2511,11 +2604,10 @@ fn alike_unfolded(
         };
         if let Some(met) = met {
             let here = Meeting {
-                unfolded: parts,
                 respelled: true,
                 ..Meeting::default()
             };
-            return Some(here.with(met));
+            return Some(here.changed(tree, parts).with(met));
         }
     }
     None
@@ -2553,15 +2645,17 @@ fn identity_kept_how(node: &Node, tree: Tree, ctx: Reading<'_>) -> Option<Kept> 
             }
             met = inner.met.within(tree, hole);
         }
-        met.identities.push(Dropped {
-            operation: node.notation_name().to_string(),
-            literal: node.spelling().text().to_string(),
-            hole,
-            element: law.element.clone(),
-            pattern: law.pattern,
-            tree,
+        let dropped = Rewritten {
+            rewrite: Rewrite::Dropped(Dropped {
+                operation: node.notation_name().to_string(),
+                literal: node.spelling().text().to_string(),
+                hole,
+                element: law.element.clone(),
+                pattern: law.pattern,
+            }),
             at: Vec::new(),
-        });
+        };
+        met = met.changed(tree, vec![dropped]);
         Some(Kept {
             node: node.children[1 - hole].clone(),
             place: 1 - hole,
@@ -3510,10 +3604,18 @@ mod tests {
             &none,
         )
         .expect("x + Z, Z := 0, meets x");
-        assert_eq!(met.unfolded.len(), 1);
-        assert_eq!(met.unfolded[0].name, "Z");
-        assert_eq!(met.unfolded[0].at, vec![1]);
-        assert_eq!(met.identities.len(), 1);
+        // Z is read out where it stands, then x + 0 is x.
+        let made: Vec<(&str, &[usize])> = met
+            .first
+            .iter()
+            .map(|c| match &c.rewrite {
+                Rewrite::ReadOut(u) => (u.name.as_str(), c.at.as_slice()),
+                Rewrite::Dropped(_) => ("dropped", c.at.as_slice()),
+                _ => ("other", c.at.as_slice()),
+            })
+            .collect();
+        assert_eq!(made, vec![("Z", &[1][..]), ("dropped", &[][..])]);
+        assert!(met.second.is_empty());
     }
 
     #[test]
@@ -3545,13 +3647,14 @@ mod tests {
         )
         .expect("i ∈ S meets i ∈ A ∖ B");
         assert_eq!(
-            met.unfolded,
-            vec![Unfold {
-                name: "S".to_string(),
-                tree: Tree::First,
+            met.first,
+            vec![Rewritten {
+                rewrite: Rewrite::ReadOut(Unfold {
+                    name: "S".to_string(),
+                    read: read_out.clone(),
+                    added: Vec::new(),
+                }),
                 at: vec![1],
-                read: read_out.clone(),
-                added: Vec::new(),
             }]
         );
         // The first tree with the read-out made is the second.
@@ -3599,13 +3702,14 @@ mod tests {
         .expect("over(R, t), R := range(1, n), meets from-to(1, n, t)");
         assert!(met.respelled);
         assert_eq!(
-            met.unfolded,
-            vec![Unfold {
-                name: "R".to_string(),
-                tree: Tree::First,
+            met.first,
+            vec![Rewritten {
+                rewrite: Rewrite::ReadOut(Unfold {
+                    name: "R".to_string(),
+                    read: set,
+                    added: Vec::new(),
+                }),
                 at: vec![0],
-                read: set,
-                added: Vec::new(),
             }]
         );
         assert!(alike_how(&written, &standard, &ctx, &none, &none).is_none());

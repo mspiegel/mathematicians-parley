@@ -1175,7 +1175,7 @@ pub(super) fn define_applied(
     for one in &before {
         for other in &after {
             let met = known.alike_through(one, other, Some(&unfolds));
-            if met.is_some_and(|m| !m.unfolded.is_empty()) {
+            if met.is_some_and(|m| m.reads_out_define()) {
                 let said = made(known.env.g, EQUALS, vec![one.clone(), other.clone()]);
                 out.extend(Related::of(&said));
             }
