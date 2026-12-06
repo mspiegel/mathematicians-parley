@@ -383,7 +383,7 @@ pub struct NodeData {
     /// (`matching::standardized`), worked out the first time a context asks.
     standard: OnceLock<CachedStandard>,
     /// The node in its standard spelling alone, identity elements kept
-    /// (`matching::spelt_standard`).
+    /// (`matching::spelt_standardized`).
     spelt: OnceLock<CachedStandard>,
     /// The characters of the sentence the parser read this node from, for
     /// a tool that restates a part of what was written; none for a node

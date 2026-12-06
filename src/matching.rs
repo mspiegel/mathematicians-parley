@@ -218,10 +218,6 @@ pub struct Reading<'a> {
     pub ctx: &'a Context,
     pub unfolds: Option<&'a Unfolds>,
     pub budget: u8,
-    /// Whether the trees and a define read out are put in the standard
-    /// spelling (`standard`) to be compared; false where they are compared
-    /// as the page spells them, identity elements still dropped.
-    pub spelt_standard: bool,
 }
 
 impl<'a> Reading<'a> {
@@ -231,7 +227,6 @@ impl<'a> Reading<'a> {
             ctx,
             unfolds: None,
             budget: 0,
-            spelt_standard: true,
         }
     }
 
@@ -242,16 +237,6 @@ impl<'a> Reading<'a> {
             ctx,
             unfolds: Some(unfolds),
             budget: 8,
-            spelt_standard: true,
-        }
-    }
-
-    /// The same reading, a define read out kept as its rule spells it, for
-    /// trees compared as the page spells them.
-    pub fn as_spelt(self) -> Reading<'a> {
-        Reading {
-            spelt_standard: false,
-            ..self
         }
     }
 
@@ -289,9 +274,8 @@ impl<'a> Reading<'a> {
     }
 }
 
-/// The define at the head of `node` read out one step, in standard form
-/// where the reading spells it so (`Reading::spelt_standard`), with the
-/// name it defines: a term for its name; a function of one
+/// The define at the head of `node` read out one step, in standard form,
+/// with the name it defines: a term for its name; a function of one
 /// argument standing alone as its rule, a property with the argument as
 /// its hole; a defined function applied, its rule at the values; a defined
 /// map applied, the map's rule at the values. None where the head is no
@@ -299,11 +283,7 @@ impl<'a> Reading<'a> {
 /// stands alone, or a name that is no map is applied.
 fn unfold_head(node: &Node, ctx: Reading<'_>) -> Option<(Node, String)> {
     let put = head_put(node, ctx)?;
-    let read = match ctx.spelt_standard {
-        true => standard(&put.read, ctx.ctx),
-        false => put.read,
-    };
-    Some((read, put.name.to_string()))
+    Some((standard(&put.read, ctx.ctx), put.name.to_string()))
 }
 
 /// `unfold_head` as a meeting records it (`Unfold`): with what reading the
@@ -311,10 +291,7 @@ fn unfold_head(node: &Node, ctx: Reading<'_>) -> Option<(Node, String)> {
 fn unfold_head_recorded(node: &Node, ctx: Reading<'_>) -> Option<HeadRead> {
     let put = head_put(node, ctx)?;
     let added = applications_placed(&put.written, &put.read);
-    let read = match ctx.spelt_standard {
-        true => standard(&put.read, ctx.ctx),
-        false => put.read,
-    };
+    let read = standard(&put.read, ctx.ctx);
     Some(HeadRead {
         read,
         name: put.name.to_string(),
@@ -1199,9 +1176,6 @@ enum Form {
     /// Each spelling put in its standard one and each identity element
     /// dropped, x + 0 read as x: what two trees are compared in.
     Full,
-    /// Each identity element dropped, spellings kept: what two trees are
-    /// compared in as the page spells them (`Reading::as_spelt`).
-    Dropped,
 }
 
 /// The tree in its standard form, every identity element dropped, with the
@@ -1219,20 +1193,17 @@ pub fn spelt_standardized(node: &Node, ctx: &Context) -> Option<Arc<Standardized
     put_standard(node, ctx, Form::Spelling)
 }
 
-/// The cache of `node` that holds its `form`; None of a form no node keeps.
-fn cache_of(node: &Node, form: Form) -> Option<&OnceLock<CachedStandard>> {
+/// The cache of `node` that holds its `form`.
+fn cache_of(node: &Node, form: Form) -> &OnceLock<CachedStandard> {
     match form {
-        Form::Spelling => Some(node.spelt_cache()),
-        Form::Full => Some(node.standard_cache()),
-        Form::Dropped => None,
+        Form::Spelling => node.spelt_cache(),
+        Form::Full => node.standard_cache(),
     }
 }
 
 /// `node` in the standard form `form` names.
 fn put_standard(node: &Node, ctx: &Context, form: Form) -> Option<Arc<Standardized>> {
-    let Some(cache) = cache_of(node, form) else {
-        return standardized_here(node, ctx, form);
-    };
+    let cache = cache_of(node, form);
     if let Some(kept) = cache.get() {
         if kept.context == ctx.id {
             return kept.made.clone();
@@ -1240,7 +1211,7 @@ fn put_standard(node: &Node, ctx: &Context, form: Form) -> Option<Arc<Standardiz
         return standardized_here(node, ctx, form);
     }
     let made = standardized_here(node, ctx, form);
-    if let Some(kept) = made.as_ref().and_then(|m| cache_of(&m.node, form)) {
+    if let Some(kept) = made.as_ref().map(|m| cache_of(&m.node, form)) {
         // The tree it is put in is standard in itself.
         let _ = kept.set(CachedStandard {
             context: ctx.id,
@@ -1363,15 +1334,14 @@ fn standardized_here(
     form: Form,
 ) -> Option<Arc<Standardized>> {
     let drops = form != Form::Spelling && !ctx.identities.is_empty();
-    let respells = form != Form::Dropped;
-    let forms = respells && !ctx.other_forms().is_empty();
+    let forms = !ctx.other_forms().is_empty();
     if ctx.turned.is_empty() && ctx.filled.is_empty() && !drops && !forms {
         return None;
     }
     // A map applied to a value is its rule at the value, as the build reads
     // it (`applied_body`): the map sending y ∈ D to u(y), applied to x, is
     // u(x). That x is in D is the step's to say (`SYNTAX.md`, a map).
-    if let Some(read) = map_applied(node, ctx).filter(|_| respells) {
+    if let Some(read) = map_applied(node, ctx) {
         let mut notes = vec![Rewritten {
             rewrite: Rewrite::MapApplied,
             at: Vec::new(),
@@ -1414,7 +1384,7 @@ fn standardized_here(
             node.with_children(children)
         }
     };
-    if let Some(here) = spelling_at_head(&made, ctx).filter(|_| respells) {
+    if let Some(here) = spelling_at_head(&made, ctx) {
         let (respelt, rewrite) = respelt_at_head(&made, here);
         notes.push(Rewritten {
             rewrite,
@@ -2892,12 +2862,8 @@ pub fn alike_how<'c>(
     // (∏(y ∈ Y) 1)·1 meet with x renamed and nothing dropped. Otherwise the
     // whole of each is, and the meeting records the rewrites that put each
     // there, before what the comparison of the two forms takes.
-    let form = match ctx.spelt_standard {
-        true => Form::Full,
-        false => Form::Dropped,
-    };
-    let first = put_standard(a, ctx.ctx, form);
-    let second = put_standard(b, ctx.ctx, form);
+    let first = put_standard(a, ctx.ctx, Form::Full);
+    let second = put_standard(b, ctx.ctx, Form::Full);
     if heads_rewritten_alike(first.as_deref(), second.as_deref()) {
         return alike_as_written(a, b, ctx, ours, theirs)
             .or_else(|| alike_unfolded(a, b, ctx, ours, theirs));
