@@ -440,24 +440,6 @@ impl<'a> Elaborator<'a> {
         }
     }
 
-    /// A sentence as the page writes it: a membership of a power set is the
-    /// part `let X ⊆ A` writes, and every other sentence is written as it is
-    /// read.
-    fn as_written(&self, said: &Rpn) -> Rpn {
-        let node = self.to_term(said);
-        if node.label() == Some("wcel") && node.children().len() == 2 {
-            let power = &node.children()[1];
-            if power.label() == Some("cpw") && power.children().len() == 1 {
-                return t!(
-                    self.rpn(&node.children()[0]),
-                    self.rpn(&power.children()[0]),
-                    "wss"
-                );
-            }
-        }
-        said.clone()
-    }
-
     /// What a line said of every member of a set says at a member the facts
     /// place in that set, taken apart as the line itself is: `requires s(x) ∈
     /// ℕ₀: from 5`, where line 5 says for all x ∈ ℚ, s(x) ∈ ℕ₀ and more, at x
@@ -1159,20 +1141,6 @@ impl<'a> Elaborator<'a> {
                         ),
                     )),
                 };
-            }
-        }
-        // A part written where a member of the power set is asked, or the
-        // other way round, is the same requires line in the other spelling
-        // (`rules::OTHER_FORMS`): proved as written, and carried across.
-        for r in &step.requires {
-            let line = self.term(&self.read_one(&r.fact)?)?;
-            if line == *goal || self.as_written(&line) != self.as_written(goal) {
-                continue;
-            }
-            let held = self.required(step, &line, scope, facts)?;
-            let carried = self.implied(&line, &held, scope, facts)?;
-            if let Some(p) = self.held(&carried, goal, scope)? {
-                return Ok(p);
             }
         }
         // A `requires` line that is not there is the text's to fix, so this
