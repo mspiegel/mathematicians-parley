@@ -10,6 +10,7 @@ use rustc_hash::FxHasher;
 
 use super::notation_id::{LiteralId, NotationId, Spelling, NO_LITERAL};
 use super::symbol::Symbol;
+use crate::matching::Standardized;
 use crate::mm::Rpn;
 use crate::notations::{LITERAL, NAME, NUMERAL, PROPERTY_OF};
 
@@ -378,6 +379,9 @@ pub struct NodeData {
     /// A hash of the shape, worked out from the parts and not the text
     /// (`spelt_alike`).
     shape_hash: OnceLock<u64>,
+    /// The node in its standard spelling (`matching::standardized`), worked
+    /// out the first time a context asks.
+    standard: OnceLock<CachedStandard>,
     /// The characters of the sentence the parser read this node from, for
     /// a tool that restates a part of what was written; none for a node
     /// built any other way.
@@ -385,6 +389,15 @@ pub struct NodeData {
     /// Whether the text wrote this node inside brackets, which closes it:
     /// what follows extends the group whatever its level.
     grouped: bool,
+}
+
+/// A node's standard spelling as one context works it out
+/// (`matching::standardized`), the context named by its `Context::id`; None
+/// where the node is its own. A node standard in itself holds None rather
+/// than itself, which would keep it alive forever.
+pub struct CachedStandard {
+    pub context: u64,
+    pub made: Option<Arc<Standardized>>,
 }
 
 /// A parsed formula: a notation, the sort of what it builds, its children,
@@ -443,6 +456,7 @@ impl Node {
             rpn: None,
             shape: OnceLock::new(),
             shape_hash: OnceLock::new(),
+            standard: OnceLock::new(),
             span: None,
             grouped: false,
         }))
@@ -496,6 +510,7 @@ impl Node {
             rpn: None,
             shape: OnceLock::new(),
             shape_hash: OnceLock::new(),
+            standard: OnceLock::new(),
             span: None,
             grouped: false,
         }))
@@ -558,6 +573,7 @@ impl Node {
             rpn: self.rpn.clone(),
             shape: OnceLock::new(),
             shape_hash: OnceLock::new(),
+            standard: OnceLock::new(),
             span,
             grouped,
         }))
@@ -583,6 +599,7 @@ impl Node {
             rpn: self.rpn.clone(),
             shape: OnceLock::new(),
             shape_hash: OnceLock::new(),
+            standard: OnceLock::new(),
             span: None,
             grouped: self.grouped,
         }))
@@ -600,6 +617,7 @@ impl Node {
             rpn: Some(rpn.clone()),
             shape: OnceLock::new(),
             shape_hash: OnceLock::new(),
+            standard: OnceLock::new(),
             span: None,
             grouped: false,
         }))
@@ -625,6 +643,11 @@ impl Node {
             node = first;
         }
         node
+    }
+
+    /// Where the node's standard spelling is kept (`CachedStandard`).
+    pub fn standard_cache(&self) -> &OnceLock<CachedStandard> {
+        &self.standard
     }
 
     /// A parenthesis-free rendering, which is what two instances are

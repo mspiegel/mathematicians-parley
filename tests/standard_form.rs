@@ -1,0 +1,126 @@
+//! A tree's standard spelling is worked out once and kept on it, with each
+//! rewrite that put it there in the order it was made (`matching::
+//! standardized`).
+
+use std::fs;
+use std::path::Path;
+use std::sync::Arc;
+
+use parley::corpus::{parse_database, Record};
+use parley::formula::{page, Grammar, Node, Sort, Sorts};
+use parley::matching::{standardized, Context, Rewrite, Rewritten};
+
+fn records() -> Vec<Record> {
+    let file = "corpus/db/notation.records";
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let text = fs::read_to_string(root.join(file)).expect("the records read");
+    parse_database(file, &text).expect("the records parse")
+}
+
+/// The formula, with x a number.
+fn read(text: &'static str, g: &Grammar) -> Node {
+    let mut sorts = Sorts::new();
+    sorts.insert("x".into(), Sort::of("number"));
+    page::template(text, g, &sorts).expect("the formula reads")
+}
+
+/// Each note's kind and place.
+fn kinds(notes: &[Rewritten]) -> Vec<(&'static str, Vec<usize>)> {
+    notes
+        .iter()
+        .map(|n| {
+            let kind = match n.rewrite {
+                Rewrite::Turned { .. } => "turned",
+                Rewrite::Filled { .. } => "filled",
+                Rewrite::MapApplied => "map applied",
+            };
+            (kind, n.at.clone())
+        })
+        .collect()
+}
+
+#[test]
+fn a_turned_spelling_is_noted_at_the_top() {
+    let records = records();
+    let g = Grammar::load(&records).expect("the grammar loads");
+    let ctx = Context::new(&g.notations, &records);
+    let made = standardized(&read("x > 0", &g), &ctx).expect("x > 0 is turned");
+    assert!(made.node.spelt_alike(&read("0 < x", &g)));
+    assert_eq!(kinds(&made.notes), vec![("turned", vec![])]);
+}
+
+#[test]
+fn rewrites_inside_are_noted_first_at_their_place_then() {
+    let records = records();
+    let g = Grammar::load(&records).expect("the grammar loads");
+    let ctx = Context::new(&g.notations, &records);
+    let made = standardized(&read("x² > 0", &g), &ctx).expect("x² > 0 is respelt");
+    assert!(made.node.spelt_alike(&read("0 < x^2", &g)));
+    // x² is the left part of x² > 0 when it is respelt, before > is turned.
+    assert_eq!(
+        kinds(&made.notes),
+        vec![("turned", vec![0]), ("turned", vec![])]
+    );
+}
+
+#[test]
+fn a_standard_tree_has_nothing_to_note() {
+    let records = records();
+    let g = Grammar::load(&records).expect("the grammar loads");
+    let ctx = Context::new(&g.notations, &records);
+    assert!(standardized(&read("0 < x", &g), &ctx).is_none());
+}
+
+#[test]
+fn the_standard_spelling_is_kept_on_the_node_and_on_what_it_made() {
+    let records = records();
+    let g = Grammar::load(&records).expect("the grammar loads");
+    let ctx = Context::new(&g.notations, &records);
+    let node = read("x > 0", &g);
+    let first = standardized(&node, &ctx).expect("x > 0 is turned");
+    let again = standardized(&node, &ctx).expect("x > 0 is turned");
+    assert!(Arc::ptr_eq(&first, &again), "worked out once");
+    assert!(
+        standardized(&first.node, &ctx).is_none(),
+        "the tree it is put in is its own standard"
+    );
+}
+
+#[test]
+fn a_tree_a_tool_builds_is_put_in_its_standard_spelling_as_a_read_one_is() {
+    let records = records();
+    let g = Grammar::load(&records).expect("the grammar loads");
+    let ctx = Context::new(&g.notations, &records);
+    let read_one = read("x > 0", &g);
+    let built = Node::of(
+        read_one.spelling(),
+        read_one.sort.clone(),
+        read_one.children.clone(),
+    );
+    let made = standardized(&built, &ctx).expect("the built x > 0 is turned");
+    assert!(made.node.spelt_alike(&read("0 < x", &g)));
+}
+
+#[test]
+fn a_context_read_from_other_records_does_not_take_the_kept_spelling() {
+    let records = records();
+    let g = Grammar::load(&records).expect("the grammar loads");
+    let ctx = Context::new(&g.notations, &records);
+    // The same records less one that nothing here reads: another context.
+    let fewer: Vec<Record> = records
+        .iter()
+        .filter(|r| r.name != "imaginary-unit")
+        .cloned()
+        .collect();
+    let other = Context::new(&g.notations, &fewer);
+    assert_ne!(ctx.id, other.id);
+    let node = read("x > 0", &g);
+    let first = standardized(&node, &ctx).expect("x > 0 is turned");
+    let theirs = standardized(&node, &other).expect("x > 0 is turned there too");
+    assert!(
+        !Arc::ptr_eq(&first, &theirs),
+        "worked out for its own records"
+    );
+    let kept = node.standard_cache().get().expect("kept for the first");
+    assert_eq!(kept.context, ctx.id, "the first context's is the one kept");
+}

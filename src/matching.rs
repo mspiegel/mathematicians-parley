@@ -20,8 +20,10 @@ use std::sync::Arc;
 
 use indexmap::{IndexMap, IndexSet};
 use rustc_hash::FxBuildHasher;
+use sha2::{Digest, Sha256};
 
 use crate::corpus::{Param, Record, RecordKind};
+use crate::formula::node::CachedStandard;
 use crate::formula::notation_id::{NotationId, Spelling};
 use crate::formula::symbol::Symbol;
 use crate::formula::{Binds, ByShape, Node, NodeId, Notation};
@@ -100,6 +102,11 @@ pub struct Context {
     /// records' `identity` field. It goes without saying wherever it
     /// stands, so every match and comparison reads x + 0 as x (`SYNTAX.md`).
     pub identities: FxIndexMap<Spelling, IdentityElement>,
+    /// A digest of the records the context was read from, which a node's
+    /// cached standard spelling is kept for (`standardized`): two contexts
+    /// read from the same records spell every tree alike and share it, and
+    /// a context read from others, as a planted defect's, works its own out.
+    pub id: u64,
 }
 
 /// The defines a comparison may read out where two trees differ, by the
@@ -517,6 +524,7 @@ impl Context {
             unordered: ids_of(unordered(records)),
             unordered_pairs: unordered_pairs(records),
             identities: identities(notations, records),
+            id: records_digest(records),
         }
     }
 
@@ -534,6 +542,15 @@ impl Context {
             },
         }
     }
+}
+
+/// The records whole, where they are and what they say, as a number
+/// (`Context::id`), as the grammar keys its own on them.
+fn records_digest(records: &[Record]) -> u64 {
+    let digest = Sha256::digest(format!("{records:?}").as_bytes());
+    let mut first = [0u8; 8];
+    first.copy_from_slice(&digest[..8]);
+    u64::from_le_bytes(first)
 }
 
 /// Which notations bind a variable, and which apply a property or a
@@ -991,13 +1008,68 @@ pub fn standard(node: &Node, ctx: &Context) -> Node {
 /// `standard`, with whether it respelt anything: true where the tree had a
 /// spelling to turn, a hole to fill or a map applied to read as its rule.
 pub fn standard_how(node: &Node, ctx: &Context) -> (Node, bool) {
-    if ctx.turned.is_empty() && ctx.filled.is_empty() {
-        return (node.clone(), false);
-    }
-    match turned_to_standard(node, ctx) {
-        Some(respelt) => (respelt, true),
+    match standardized(node, ctx) {
+        Some(made) => (made.node.clone(), true),
         None => (node.clone(), false),
     }
+}
+
+/// A tree in its standard spelling, and each rewrite that put it there.
+#[derive(Clone, Debug)]
+pub struct Standardized {
+    pub node: Node,
+    /// In the order they were made, from the inside out.
+    pub notes: Vec<Rewritten>,
+}
+
+/// One rewrite made in putting a tree in its standard spelling, and where:
+/// the place of each child to go down by from the root, counted from 0, in
+/// the tree as the rewrites before it left it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Rewritten {
+    pub rewrite: Rewrite,
+    pub at: Vec<usize>,
+}
+
+/// What a rewrite to the standard spelling did.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Rewrite {
+    /// A spelling put in its notation's standard order, `x > 0` as `0 < x`
+    /// (`Context::turned`).
+    Turned { from: Spelling },
+    /// A spelling holding another in one hole read as a third, a product
+    /// over {a, …, b} as the product from a to b (`Context::filled`).
+    Filled { from: Spelling },
+    /// A map applied to a value read as its rule at the value
+    /// (`map_applied`).
+    MapApplied,
+}
+
+/// The tree in its standard spelling, with the rewrites that put it there;
+/// None where it is in its standard spelling already. Worked out once for
+/// each node and kept on it (`Node::standard_cache`) for the context that
+/// asked; a context read from other records works its own out each time.
+pub fn standardized(node: &Node, ctx: &Context) -> Option<Arc<Standardized>> {
+    let cache = node.standard_cache();
+    if let Some(kept) = cache.get() {
+        if kept.context == ctx.id {
+            return kept.made.clone();
+        }
+        return standardized_here(node, ctx);
+    }
+    let made = standardized_here(node, ctx);
+    if let Some(m) = &made {
+        // The tree it is put in is standard in itself.
+        let _ = m.node.standard_cache().set(CachedStandard {
+            context: ctx.id,
+            made: None,
+        });
+    }
+    let _ = cache.set(CachedStandard {
+        context: ctx.id,
+        made: made.clone(),
+    });
+    made
 }
 
 /// What a node is in its standard spelling, where it is another's.
@@ -1006,20 +1078,30 @@ enum Standard<'c> {
     Filled(&'c Filled),
 }
 
-/// `standard` of a tree that has a spelling to turn somewhere in it; None
-/// for one that has none, which is kept as it is, with what it was read from.
-fn turned_to_standard(node: &Node, ctx: &Context) -> Option<Node> {
+/// `standardized`, worked out from the node's children's.
+fn standardized_here(node: &Node, ctx: &Context) -> Option<Arc<Standardized>> {
+    if ctx.turned.is_empty() && ctx.filled.is_empty() {
+        return None;
+    }
     // A map applied to a value is its rule at the value, as the build reads
     // it (`applied_body`): the map sending y ∈ D to u(y), applied to x, is
     // u(x). That x is in D is the step's to say (`SYNTAX.md`, a map).
     if let Some(read) = map_applied(node, ctx) {
-        return Some(turned_to_standard(&read, ctx).unwrap_or(read));
+        let mut notes = vec![Rewritten {
+            rewrite: Rewrite::MapApplied,
+            at: Vec::new(),
+        }];
+        let made = match standardized(&read, ctx) {
+            Some(further) => {
+                notes.extend(further.notes.iter().cloned());
+                further.node.clone()
+            }
+            None => read,
+        };
+        return Some(Arc::new(Standardized { node: made, notes }));
     }
-    let turned: Vec<Option<Node>> = node
-        .children
-        .iter()
-        .map(|c| turned_to_standard(c, ctx))
-        .collect();
+    let kids: Vec<Option<Arc<Standardized>>> =
+        node.children.iter().map(|c| standardized(c, ctx)).collect();
     let filled = ctx.filled.get(&node.spelling()).and_then(|all| {
         all.iter().find(|f| {
             node.children
@@ -1035,20 +1117,42 @@ fn turned_to_standard(node: &Node, ctx: &Context) -> Option<Node> {
             .filter(|t| t.places.len() == node.children.len())
             .map(Standard::Turned),
     };
-    if here.is_none() && turned.iter().all(Option::is_none) {
+    if here.is_none() && kids.iter().all(Option::is_none) {
         return None;
     }
-    let children: Vec<Node> = turned
+    // Each child's rewrites, at its place under this node, the first
+    // child's first: a child's are made before the next child's.
+    let mut notes = Vec::new();
+    for (place, kid) in kids.iter().enumerate() {
+        for note in kid.iter().flat_map(|k| &k.notes) {
+            let mut at = vec![place];
+            at.extend(&note.at);
+            notes.push(Rewritten {
+                rewrite: note.rewrite,
+                at,
+            });
+        }
+    }
+    let children: Vec<Node> = kids
         .into_iter()
         .zip(&node.children)
-        .map(|(t, c)| t.unwrap_or_else(|| c.clone()))
+        .map(|(k, c)| k.map_or_else(|| c.clone(), |k| k.node.clone()))
         .collect();
-    Some(match here {
+    let from = node.spelling();
+    let made = match here {
         Some(Standard::Turned(t)) => {
+            notes.push(Rewritten {
+                rewrite: Rewrite::Turned { from },
+                at: Vec::new(),
+            });
             let placed = t.places.iter().map(|&p| children[p - 1].clone()).collect();
             Node::of(t.spelling, node.sort.clone(), placed)
         }
         Some(Standard::Filled(f)) => {
+            notes.push(Rewritten {
+                rewrite: Rewrite::Filled { from },
+                at: Vec::new(),
+            });
             let inner = &children[f.hole - 1];
             let placed = f
                 .places
@@ -1061,7 +1165,8 @@ fn turned_to_standard(node: &Node, ctx: &Context) -> Option<Node> {
             Node::of(f.standard, node.sort.clone(), placed)
         }
         None => node.with_children(children),
-    })
+    };
+    Some(Arc::new(Standardized { node: made, notes }))
 }
 
 /// A map applied to a value, read as the map's rule with the value for the
