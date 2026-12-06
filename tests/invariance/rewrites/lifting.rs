@@ -1323,7 +1323,7 @@ pub(super) fn lemma_of(
     cite.retain(|c| seen.insert(c.clone()));
     // A requires line the step keeps meets the lemma's hypothesis that says
     // what it says, so the citation does not name that line as well.
-    let reading = matching::Context::new(&ctx.g.notations, &ctx.corpus.records);
+    let reading = matching::Context::new(&ctx.g, &ctx.corpus.records);
     let mut kept_says: Vec<Vec<Node>> = Vec::new();
     for r in &step.requires {
         kept_says.push(read_all(ctx, sorts, &r.fact)?);

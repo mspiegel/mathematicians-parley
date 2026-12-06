@@ -5,6 +5,13 @@ use std::mem;
 use super::*;
 use crate::targets;
 
+/// The operand an identity element leaves (`Matcher::identity_dropped_by`),
+/// and the label of the lemma of its law that drops it.
+pub(super) struct DroppedBy {
+    pub(super) kept: Term,
+    pub(super) lemma: &'static str,
+}
+
 impl<'a> Elaborator<'a> {
     /// Two terms that are one but for the order of a pair in no order, |AB|
     /// and |BA|, carried by the lemma exchanging it (`same`). None where they
@@ -127,8 +134,8 @@ impl<'a> Elaborator<'a> {
                 proof: made,
             });
         }
-        while let Some(kept) = self.identity_dropped(&cur) {
-            let made = take!(self.identity_law(&cur, &kept, where_, held)?);
+        while let Some(DroppedBy { kept, lemma }) = self.identity_dropped_by(&cur) {
+            let made = take!(self.identity_law(&cur, &kept, lemma, where_, held)?);
             links.push(ChainLink {
                 from: cur.clone(),
                 to: kept.clone(),
@@ -140,12 +147,13 @@ impl<'a> Elaborator<'a> {
     }
 
     /// ( where_ -> term = kept ), where `kept` is `term` with the identity
-    /// element at its head dropped, by the law of `rules::IDENTITY` that
-    /// drops it.
+    /// element at its head dropped, by `lemma`, the law's own
+    /// (`identity_dropped_by`).
     pub(super) fn identity_law(
         &mut self,
         term: &Term,
         kept: &Term,
+        lemma: &'static str,
         where_: &Rpn,
         held: &Facts,
     ) -> Checked<Route<Proof>> {
@@ -162,30 +170,21 @@ impl<'a> Elaborator<'a> {
         let offered = held.with(&written);
         let goal_rpn = t!(self.rpn(term), self.rpn(kept), "wceq");
         let goal = self.to_term(&goal_rpn);
-        for law in rules::IDENTITY {
-            let label = law.metamath;
-            if let Built(p) =
-                self.apply_lemma(label, &goal, where_, &offered, None, false, None)?
-            {
-                // A lemma is proved in a frame and carried to the innermost
-                // one (`allowed`, `carry`); a scope inside a binder, as a
-                // sum's term under its index, is that frame with more
-                // added, and the proof is lifted the rest of the way.
-                let innermost = self.frames.last().map(|f| f.scope.clone());
-                if let Some(at) = innermost.filter(|at| at != where_) {
-                    if let Some(lifted) = self.lifted_to(&goal_rpn, &p, &at, where_) {
-                        return Ok(Built(lifted));
-                    }
-                }
-                return Ok(Built(p));
+        let p =
+            take!(self.apply_lemma(lemma, &goal, where_, &offered, None, false, None)?);
+        // A lemma is proved in a frame and carried to the innermost one
+        // (`allowed`, `carry`); a scope inside a binder, as a sum's term
+        // under its index, is that frame with more added, and the proof is
+        // lifted the rest of the way.
+        let innermost = self.frames.last().map(|f| f.scope.clone());
+        if let Some(at) = innermost.filter(|at| at != where_) {
+            if let Some(lifted) = self.lifted_to(&goal_rpn, &p, &at, where_) {
+                return Ok(Built(lifted));
             }
         }
-        Ok(self.no("no identity law drops it from {}", &[&self.rpn(term)]))
+        Ok(Built(p))
     }
 
-    /// The operand an identity element leaves, where `term` is an operation
-    /// with its identity in a hole the notation record allows it: x for
-    /// x + 0, 0 + x, x − 0, x·1, 1·x, x/1 and x^1. None otherwise.
     /// Whether a term is the identity element of some operation's identity
     /// law: 0 or 1 as the notation records have them.
     pub(super) fn is_identity_element(&self, term: &Term) -> bool {
@@ -210,7 +209,16 @@ impl<'a> Elaborator<'a> {
         self.without_identities(&pattern.substitute(&at_identity))
     }
 
+    /// The operand an identity element leaves, where `term` is an operation
+    /// with its identity in a hole the notation record allows it: x for
+    /// x + 0, 0 + x, x − 0, x·1, 1·x, x/1 and x^1. None otherwise.
     pub(super) fn identity_dropped(&self, term: &Term) -> Option<Term> {
+        self.identity_dropped_by(term).map(|d| d.kept)
+    }
+
+    /// `identity_dropped`, with the law's row of `rules::IDENTITY`, whose
+    /// lemma drops it.
+    pub(super) fn identity_dropped_by(&self, term: &Term) -> Option<DroppedBy> {
         if term.variable().is_some() {
             return None;
         }
@@ -231,7 +239,12 @@ impl<'a> Elaborator<'a> {
                     (law.places.right, law.places.left)
                 };
                 if self.rpn(&term.children()[at]) == element {
-                    return Some(term.children()[other].clone());
+                    let row =
+                        rules::identity_law(&law.law.notation, law.law.pattern, hole)?;
+                    return Some(DroppedBy {
+                        kept: term.children()[other].clone(),
+                        lemma: row.metamath,
+                    });
                 }
             }
         }

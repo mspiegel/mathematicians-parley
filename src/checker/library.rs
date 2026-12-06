@@ -725,10 +725,18 @@ impl<'a> Known<'a> {
                 written.push(Saying::of(whole, SaidFrom::Whole));
             }
         }
+        // A saying another stands for already is left out. The two forms of
+        // one fact (`rules::OTHER_FORMS`) both stay, each compared as
+        // spelt: a substitution puts line KQ = line QR into K ∈ line KQ,
+        // which K is on line KQ holds no line in.
+        let none = IndexMap::new();
+        let as_spelt = Reading::plain(self.ctx).as_spelt();
         let mut out: Vec<Said> = Vec::new();
         for saying in written {
             let standard = standard(&saying.node, self.ctx);
-            if out.iter().any(|s| self.alike(&s.standard, &standard)) {
+            if out.iter().any(|s| {
+                alike_how(&s.standard, &standard, as_spelt, &none, &none).is_some()
+            }) {
                 continue;
             }
             out.push(Said {

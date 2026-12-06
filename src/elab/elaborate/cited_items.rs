@@ -1132,7 +1132,7 @@ impl<'a> Elaborator<'a> {
                 "the checker recorded no ends for the rows of the step",
             ));
         };
-        if ends.last_other_form {
+        if ends.last_other_form || self.crosses_other_form(&ends.last, term) {
             let carried = self.implied(&reached, &proof, scope, facts)?;
             return match self.held(&carried, term, scope)? {
                 Some(p) => Ok(Built(p)),
@@ -1366,7 +1366,9 @@ impl<'a> Elaborator<'a> {
         };
         let known = self.line_says(&where_, scope, facts, lines)?;
         let mut start = self.term(&recorded.start)?;
-        let (aim, toward) = match (recorded.made_other_form, recorded.meeting.turned) {
+        let other_form = recorded.made_other_form
+            || self.crosses_other_form(&recorded.meeting, term);
+        let (aim, toward) = match (other_form, recorded.meeting.turned) {
             (true, _) => match self.other_form(term) {
                 Some(other) => (self.rpn(&other.reached), Toward::OtherForm),
                 None => {

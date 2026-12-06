@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.elaborator.a-part-substituted-into.a-part-substituted-into $p |- ( ( ( A e. _V /\ B e. ~P A ) /\ A = (/) ) -> B C_ (/) ) $=
-    ( cvv wcel cpw wa c0 wceq wss simpl simpr syl elpwi sseq2d mpbid ) ACDZBAEZDZFZAGHZFZBAIZBGIUARUBUASRSTJPRKLBAMLUAAGBSTKNO $.
+    ( cvv wcel cpw wa c0 wceq wss simpl simpr syl pweqd eleq2d mpbid elpwi ) ACDZBAEZDZFZAGHZFZBGEZDZBGIUBSUDUBTSTUAJQSKLUBRUCBUBAGTUAKMNOBGPL $.
 $}

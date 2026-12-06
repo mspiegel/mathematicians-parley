@@ -23,15 +23,16 @@ use rustc_hash::FxBuildHasher;
 use sha2::{Digest, Sha256};
 
 use crate::corpus::{Param, Record, RecordKind};
+use crate::formula::grammar::Grammar;
 use crate::formula::node::CachedStandard;
 use crate::formula::notation_id::{NotationId, Spelling};
 use crate::formula::symbol::Symbol;
-use crate::formula::{Binds, ByShape, Node, NodeId, Notation};
+use crate::formula::{page, Binds, ByShape, Node, NodeId, Notation, Sort, Sorts};
 use crate::notations::{
     APPLICATION, APPLICATION_TO_TWO, MAP, MAP_OF_TWO, NAME, NUMERAL, PROPERTY_OF,
 };
 use crate::targets::Commutes;
-use crate::{regex, targets};
+use crate::{regex, rules, targets};
 
 /// Split on the commas outside brackets.
 pub fn split_commas(text: &str) -> Vec<&str> {
@@ -102,11 +103,101 @@ pub struct Context {
     /// records' `identity` field. It goes without saying wherever it
     /// stands, so every match and comparison reads x + 0 as x (`SYNTAX.md`).
     pub identities: FxIndexMap<Spelling, IdentityElement>,
+    /// Each fact the page may write in two forms, by the form that is not
+    /// standard, with the standard one (`rules::OTHER_FORMS`): `x ⊆ S` read
+    /// as `x ∈ 𝒫S`.
+    other_forms: OtherForms,
     /// A digest of the records the context was read from, which a node's
     /// cached standard spelling is kept for (`standardized`): two contexts
     /// read from the same records spell every tree alike and share it, and
     /// a context read from others, as a planted defect's, works its own out.
     pub id: u64,
+}
+
+/// A fact's form that is not standard, as the grammar reads it, with its
+/// standard one and the letters both are written in (`rules::OTHER_FORMS`).
+#[derive(Clone, Debug)]
+pub struct OtherForm {
+    pub written: Node,
+    pub standard: Node,
+    pub letters: &'static [rules::FormLetter],
+    pub form: &'static rules::SaidOtherwise,
+}
+
+/// The forms of `rules::OTHER_FORMS` as a context's grammar reads them, or
+/// why it reads one not at all. A database with a defect in it, its
+/// notations marked mundane, may read none, and the checker reports that
+/// defect before any comparison asks for a form (`Context::other_forms`).
+#[derive(Clone, Debug, Default)]
+struct OtherForms {
+    read: Vec<OtherForm>,
+    unread: Option<String>,
+}
+
+/// Each form of `rules::OTHER_FORMS` whose other form is its standard one,
+/// read by the grammar.
+fn other_forms(g: &Grammar) -> OtherForms {
+    let mut read = Vec::new();
+    for family in rules::OTHER_FORMS {
+        let mut sorts = Sorts::new();
+        for rules::FormLetter { name, sort } in family.letters {
+            sorts.insert((*name).into(), Sort::of(sort));
+        }
+        for form in family.forms.iter().filter(|f| f.to_standard) {
+            let both = form_read(form.written, g, &sorts)
+                .and_then(|written| Ok((written, form_read(form.also, g, &sorts)?)));
+            match both {
+                Ok((written, standard)) => read.push(OtherForm {
+                    written,
+                    standard,
+                    letters: family.letters,
+                    form,
+                }),
+                Err(unread) => {
+                    return OtherForms {
+                        read: Vec::new(),
+                        unread: Some(unread),
+                    };
+                }
+            }
+        }
+    }
+    OtherForms { read, unread: None }
+}
+
+/// A form of `rules::OTHER_FORMS` as the grammar reads it, or why it does
+/// not.
+fn form_read(said: &'static str, g: &Grammar, sorts: &Sorts) -> Result<Node, String> {
+    page::template(said, g, sorts).map_err(|p| {
+        format!("the notation database no longer reads {said:?}, a form in rules::OTHER_FORMS: {p}")
+    })
+}
+
+/// Whether `fact` has the form `form` writes, with its `letters` standing
+/// for whatever is in their places, and what they stand for put in `put`.
+pub fn fits_form(
+    form: &Node,
+    fact: &Node,
+    letters: &[rules::FormLetter],
+    put: &mut Binding,
+) -> bool {
+    if form.is_name() && letters.iter().any(|letter| form.text == letter.name) {
+        return match put.get(&form.text) {
+            Some(held) => held.spelt_alike(fact),
+            None => {
+                put.insert(form.text, fact.clone());
+                true
+            }
+        };
+    }
+    form.notation() == fact.notation()
+        && form.text == fact.text
+        && form.children.len() == fact.children.len()
+        && form
+            .children
+            .iter()
+            .zip(&fact.children)
+            .all(|(f, g)| fits_form(f, g, letters, put))
 }
 
 /// The defines a comparison may read out where two trees differ, by the
@@ -502,7 +593,8 @@ pub struct Turned {
 }
 
 impl Context {
-    pub fn new(notations: &[Notation], records: &[Record]) -> Context {
+    pub fn new(g: &Grammar, records: &[Record]) -> Context {
+        let notations = &g.notations;
         let (binders, props) = binding_context(notations);
         let filled = filled(notations, records, &binders);
         Context {
@@ -521,8 +613,22 @@ impl Context {
             unordered: ids_of(unordered(records)),
             unordered_pairs: unordered_pairs(records),
             identities: identities(notations, records),
+            other_forms: other_forms(g),
             id: records_digest(records),
         }
+    }
+
+    /// Each fact the page may write in two forms, by the form that is not
+    /// standard (`OtherForms`).
+    ///
+    /// # Panics
+    /// Where the context's grammar does not read a form: the notation
+    /// database no longer writes what `rules::OTHER_FORMS` says.
+    pub fn other_forms(&self) -> &[OtherForm] {
+        if let Some(unread) = &self.other_forms.unread {
+            panic!("{unread}");
+        }
+        &self.other_forms.read
     }
 
     /// The places of a binder that hold the letters it binds, and those of
@@ -1043,6 +1149,9 @@ pub enum Rewrite {
     MapApplied,
     /// An identity element dropped, x + 0 read as x.
     Dropped(Dropped),
+    /// A fact read in its standard form, `x ⊆ S` as `x ∈ 𝒫S`, by the form's
+    /// row of `rules::OTHER_FORMS`, whose lemmas cross between the two.
+    OtherForm(&'static rules::SaidOtherwise),
     /// A define read out where the other tree asked for what it names.
     ReadOut(Unfold),
 }
@@ -1062,6 +1171,13 @@ impl Rewritten {
             }
             Rewrite::MapApplied => map_applied(here, ctx)?,
             Rewrite::Dropped(dropped) => here.children.get(1 - dropped.hole)?.clone(),
+            Rewrite::OtherForm(form) => {
+                let (made, rewrite) = other_form_at_head(here, ctx)?;
+                if rewrite != Rewrite::OtherForm(form) {
+                    return None;
+                }
+                made
+            }
             Rewrite::ReadOut(unfold) => unfold.read.clone(),
         };
         Some(put_at_places(tree, slice::from_ref(&self.at), &made))
@@ -1201,9 +1317,25 @@ fn identity_at_head(node: &Node, ctx: &Context) -> Option<(Node, Rewrite)> {
     Some((node.children[1 - hole].clone(), Rewrite::Dropped(dropped)))
 }
 
+/// The fact `node` states at its head in its standard form, where it
+/// writes another (`Context::other_forms`), and the rewrite that reads it
+/// so; None where it writes none.
+fn other_form_at_head(node: &Node, ctx: &Context) -> Option<(Node, Rewrite)> {
+    ctx.other_forms()
+        .iter()
+        .filter(|f| f.written.spelling() == node.spelling())
+        .find_map(|f| {
+            let mut put = Binding::new();
+            fits_form(&f.written, node, f.letters, &mut put).then(|| {
+                let made = substitute_apart(&f.standard, &put, ctx);
+                (made, Rewrite::OtherForm(f.form))
+            })
+        })
+}
+
 /// `standardized`, worked out from the node's children's: each child put
-/// in its form, then the node's head respelt, then its identity element
-/// dropped.
+/// in its form, then the node's head respelt and read in its standard form,
+/// then its identity element dropped.
 fn standardized_here(
     node: &Node,
     ctx: &Context,
@@ -1211,7 +1343,8 @@ fn standardized_here(
 ) -> Option<Arc<Standardized>> {
     let drops = form != Form::Spelling && !ctx.identities.is_empty();
     let respells = form != Form::Dropped;
-    if ctx.turned.is_empty() && ctx.filled.is_empty() && !drops {
+    let forms = form == Form::Full && !ctx.other_forms().is_empty();
+    if ctx.turned.is_empty() && ctx.filled.is_empty() && !drops && !forms {
         return None;
     }
     // A map applied to a value is its rule at the value, as the build reads
@@ -1267,6 +1400,15 @@ fn standardized_here(
             at: Vec::new(),
         });
         made = respelt;
+    }
+    if form == Form::Full {
+        if let Some((standard, rewrite)) = other_form_at_head(&made, ctx) {
+            notes.push(Rewritten {
+                rewrite,
+                at: Vec::new(),
+            });
+            made = standard;
+        }
     }
     if drops {
         if let Some((kept, rewrite)) = identity_at_head(&made, ctx) {
@@ -2400,6 +2542,17 @@ impl Meeting {
 
     /// What was done to the tree `which` names to meet the other, in order
     /// (`first`, `second`).
+    /// Each place the tree `which` names is read in its other form at
+    /// (`Rewrite::OtherForm`): `K ∈ line QR` meets `K is on line QR` at the
+    /// top, and `K ∉ line QR`, spelt ¬(K ∈ line QR), meets `K is not on
+    /// line QR` under its negation.
+    pub fn other_forms(&self, which: Tree) -> impl Iterator<Item = &[usize]> {
+        self.changes(which)
+            .iter()
+            .filter(|c| matches!(c.rewrite, Rewrite::OtherForm(_)))
+            .map(|c| c.at.as_slice())
+    }
+
     pub fn changes(&self, which: Tree) -> &[Rewritten] {
         match which {
             Tree::First => &self.first,

@@ -10,7 +10,7 @@ use crate::formula::symbol::Symbol;
 use crate::formula::{page, Binds, Node, Sort, Sorts, Whole};
 use std::rc::Rc;
 
-use crate::matching::{standard, substitute_apart_by, Binding, Unfolds};
+use crate::matching::{fits_form, standard, substitute_apart_by, Binding, Unfolds};
 use crate::methods::membership::Shown;
 use crate::notations::{
     FOR_ALL, FOR_ALL_PART, FUNCTION_TYPE, IN, INTEGER_RANGE, MEMBERSHIP,
@@ -321,33 +321,6 @@ pub fn bound_in(how: Bound, letter: &Node, domain: &Node, g: &Grammar) -> Node {
 pub enum Bound {
     Member,
     Part,
-}
-
-/// Whether `fact` has the form `form` writes, with its `letters` standing
-/// for whatever is in their places, and what they stand for put in `put`.
-fn fits_form(
-    form: &Node,
-    fact: &Node,
-    letters: &[rules::FormLetter],
-    put: &mut Binding,
-) -> bool {
-    if form.is_name() && letters.iter().any(|letter| form.text == letter.name) {
-        return match put.get(&form.text) {
-            Some(held) => held.spelt_alike(fact),
-            None => {
-                put.insert(form.text, fact.clone());
-                true
-            }
-        };
-    }
-    form.notation() == fact.notation()
-        && form.text == fact.text
-        && form.children.len() == fact.children.len()
-        && form
-            .children
-            .iter()
-            .zip(&fact.children)
-            .all(|(f, g)| fits_form(f, g, letters, put))
 }
 
 fn template(said: &'static str, env: Env, sorts: &Sorts) -> Node {

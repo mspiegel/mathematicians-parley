@@ -1592,6 +1592,13 @@ impl<'a> Elaborator<'a> {
                         }
                     }
                 }
+                // A fact the record met in its other form at the top, X ⊆ A
+                // for X ∈ 𝒫A, is the line's carried there by the form's lemma.
+                if meeting.is_some_and(|m| self.crosses_other_form(m, wanted)) {
+                    if let Some(p) = self.held_implied(wanted, &held, scope, facts)? {
+                        return Ok(Some(p));
+                    }
+                }
                 if let Some(p) =
                     self.placed_proof(at, meeting, wanted, &held, scope, facts)?
                 {
@@ -2028,6 +2035,25 @@ impl<'a> Elaborator<'a> {
         else {
             return Ok(None);
         };
+        // A tree the record reads in its other form is carried there by the
+        // form's lemma, c ⊆ {1, …, m} to c ∈ 𝒫{1, …, m}, and the other is
+        // carried back from it by the reverse one.
+        let (said_tree, p) =
+            match self.crosses_other_form_in(met, trees.said_in, &said_tree) {
+                true => match self.in_other_form(&said_tree, &p, scope, facts)? {
+                    Some(crossed) => crossed,
+                    None => return Ok(None),
+                },
+                false => (said_tree, p),
+            };
+        let crossed_back = self.crosses_other_form_in(met, wanted_in, &wanted_tree);
+        let wanted_other = match crossed_back {
+            true => match self.other_form(&wanted_tree) {
+                Some(link) => self.rpn(&link.reached),
+                None => return Ok(None),
+            },
+            false => wanted_tree.clone(),
+        };
         let Some(p) = self.tidied(&p, &said_tree, &said_bare, scope, facts)? else {
             return Ok(None);
         };
@@ -2044,8 +2070,16 @@ impl<'a> Elaborator<'a> {
         else {
             return Ok(None);
         };
-        let Some(p) = self.tidied(&p, &wanted_bare, &wanted_tree, scope, facts)? else {
+        let Some(p) = self.tidied(&p, &wanted_bare, &wanted_other, scope, facts)?
+        else {
             return Ok(None);
+        };
+        let p = match crossed_back {
+            true => match self.in_other_form(&wanted_other, &p, scope, facts)? {
+                Some((_, back)) => back,
+                None => return Ok(None),
+            },
+            false => p,
         };
         // `wanted` names what its tree reads out, so the record's read-outs
         // in that tree are read in it, the second term here.
@@ -2538,16 +2572,46 @@ impl<'a> Elaborator<'a> {
             | Implication::RangeSystem { .. }
             | Implication::WiderSystem
             | Implication::SystemFact { .. } => {
-                let more = Facts::new();
-                for (said, proof) in held.entries() {
-                    let implied = self.implied(&said, &proof, scope, facts)?;
-                    for (fact, p) in implied.entries() {
-                        self.know_default(&more, fact, p);
-                    }
-                }
-                self.held(&more, term, scope)
+                self.held_implied(term, held, scope, facts)
             }
         }
+    }
+
+    /// `said` in its other form (`rules::OTHER_FORMS`), with its proof from
+    /// `proof` by the form's lemma; None where it has none.
+    fn in_other_form(
+        &mut self,
+        said: &Rpn,
+        proof: &Proof,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<(Rpn, Proof)>> {
+        let Some(link) = self.other_form(said) else {
+            return Ok(None);
+        };
+        let other = self.rpn(&link.reached);
+        let implied = self.implied(said, proof, scope, facts)?;
+        Ok(self.held(&implied, &other, scope)?.map(|p| (other, p)))
+    }
+
+    /// ( scope -> term ) where `term` is what one of the facts `held` says
+    /// besides itself, by the lemmas `implied` follows: its other form
+    /// (`rules::OTHER_FORMS`), a wider number system, a range's bound.
+    fn held_implied(
+        &mut self,
+        term: &Rpn,
+        held: &Facts,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let more = Facts::new();
+        for (said, proof) in held.entries() {
+            let implied = self.implied(&said, &proof, scope, facts)?;
+            for (fact, p) in implied.entries() {
+                self.know_default(&more, fact, p);
+            }
+        }
+        self.held(&more, term, scope)
     }
 
     /// ( scope -> F : A --> C ) from a type `held` gives F on the same

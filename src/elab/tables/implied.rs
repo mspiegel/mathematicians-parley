@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::corpus::Intro;
+use crate::matching::{Meeting, Tree};
 use crate::mm::spell::Binds;
 use crate::notations;
 
@@ -170,6 +171,27 @@ impl<'a> Elaborator<'a> {
             .iter()
             .flat_map(|family| family.forms)
             .find_map(|form| self.lemma_step(form.lemma, &node))
+    }
+
+    /// Whether `met` reads a fact `term` meets in its other form as a whole
+    /// (`Meeting::other_forms`): at the top, or, where `term` is denied,
+    /// under its negation, as `P ∉ line AB` is read `P is not on line AB`.
+    pub fn crosses_other_form(&self, met: &Meeting, term: &Rpn) -> bool {
+        [Tree::First, Tree::Second]
+            .into_iter()
+            .any(|which| self.crosses_other_form_in(met, which, term))
+    }
+
+    /// `crosses_other_form`, of the tree `which` names alone.
+    pub fn crosses_other_form_in(
+        &self,
+        met: &Meeting,
+        which: Tree,
+        term: &Rpn,
+    ) -> bool {
+        let denied = self.to_term(term).label() == Some("wn");
+        met.other_forms(which)
+            .any(|at| at.is_empty() || (denied && at == [0]))
     }
 
     /// What a membership says of its term besides itself, each with the

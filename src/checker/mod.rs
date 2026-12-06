@@ -423,7 +423,7 @@ fn finished(
         theorems,
         library,
     };
-    let ctx = Context::new(&checked.grammar.notations, &checked.corpus.records);
+    let ctx = Context::new(&checked.grammar, &checked.corpus.records);
     let written: Vec<(String, Box<CheckedTheorem>)> = checked
         .corpus
         .theorems
@@ -2614,7 +2614,7 @@ fn prepared_in<T>(
         };
         statements.insert(thm.qualified(), reader);
     }
-    let ctx = Context::new(&env.g.notations, records);
+    let ctx = Context::new(env.g, records);
     let targets = Targets::of(env.g, records);
     angles::check_record_angles(&mut report, records, env, &record_sorts, &ctx);
     let mut known: Vec<Known> = Vec::new();

@@ -980,6 +980,10 @@ pub struct SaidOtherwise {
     /// the two alike, as `X ⊆ S` is `X ∈ Set.powerset S` by definition, so
     /// a proof of either is a proof of the other.
     pub lean: Option<&'static str>,
+    /// Whether the second form is the standard spelling of the first, as two
+    /// trees are compared in (`matching::standardized`): `x ∈ 𝒫S` of `x ⊆
+    /// S`, and "P is on line AB" of "P ∈ line AB".
+    pub to_standard: bool,
 }
 
 /// The two forms, `x ⊆ S as x ∈ 𝒫S`: what a checker's record says of a
@@ -998,6 +1002,7 @@ pub struct OtherForms {
 }
 
 /// A letter a family of other forms is written in, and its sort.
+#[derive(Debug)]
 pub struct FormLetter {
     pub name: &'static str,
     /// The sort's name, as `Sort::of` reads it.
@@ -1022,12 +1027,14 @@ pub const PARTS: OtherForms = OtherForms {
             also: "x ∈ 𝒫S",
             lemma: "gsspw",
             lean: None,
+            to_standard: true,
         },
         SaidOtherwise {
             written: "x ∈ 𝒫S",
             also: "x ⊆ S",
             lemma: "elpwi",
             lean: None,
+            to_standard: false,
         },
     ],
 };
@@ -1055,24 +1062,28 @@ pub const ON_LINE: OtherForms = OtherForms {
             also: "P ∈ line AB",
             lemma: "glineel",
             lean: None,
+            to_standard: false,
         },
         SaidOtherwise {
             written: "P ∈ line AB",
             also: "P is on line AB",
             lemma: "glineon",
             lean: None,
+            to_standard: true,
         },
         SaidOtherwise {
             written: "P is not on line AB",
             also: "P ∉ line AB",
             lemma: "glinenel",
             lean: None,
+            to_standard: false,
         },
         SaidOtherwise {
             written: "P ∉ line AB",
             also: "P is not on line AB",
             lemma: "glinenon",
             lean: None,
+            to_standard: true,
         },
     ],
 };

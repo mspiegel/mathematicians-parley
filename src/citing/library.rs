@@ -346,7 +346,7 @@ impl<'a> Library<'a> {
                 items.insert(r.qualified(), i);
             }
         }
-        let ctx = Context::new(&env.g.notations, records);
+        let ctx = Context::new(env.g, records);
         let targets = Targets::of(env.g, records);
         let mut lib = Library {
             env,

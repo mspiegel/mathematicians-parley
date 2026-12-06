@@ -325,7 +325,7 @@ fn header(imports: &[String], from: &str) -> String {
 pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Problem> {
     let templates = Templates::read(&checked.corpus.records)?;
     let targets = Targets::of(&checked.grammar, &checked.corpus.records);
-    let ctx = Context::new(&checked.grammar.notations, &checked.corpus.records);
+    let ctx = Context::new(&checked.grammar, &checked.corpus.records);
     let mut made = Made::default();
     let writer = Writer::new(&checked.grammar, &templates, &ctx, &targets);
 

@@ -86,7 +86,7 @@ theorem choose_from_none {α : Type*} [Nonempty α] (X : Set α) (j : ℤ) (hH3 
         intro R hK2
         intro hS1
         -- 3.9.1. substitute X = ∅ (line 1) into K2
-        have s3_9_1 : R ⊆ ∅ := Eq.subst (motive := (fun t : Set α => R ⊆ t)) s1 hK2
+        have s3_9_1 : R ⊆ ∅ := Eq.subst (motive := (fun t : Set α => R ∈ 𝒫 t)) s1 hK2
         -- 3.9.2. mun:subset-empty, from 3.9.1
         have s3_9_2 : R = ∅ := by exact ((Parley.Items.Stdlib.Sets.mun_subset_empty (Y := R))).mp s3_9_1
         -- 3.9.3. calculation

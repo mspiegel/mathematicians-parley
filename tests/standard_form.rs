@@ -37,6 +37,7 @@ fn kinds(notes: &[Rewritten]) -> Vec<(&'static str, Vec<usize>)> {
                 Rewrite::Filled { .. } => "filled",
                 Rewrite::MapApplied => "map applied",
                 Rewrite::Dropped(_) => "dropped",
+                Rewrite::OtherForm(_) => "other form",
                 Rewrite::ReadOut(_) => "read out",
             };
             (kind, n.at.clone())
@@ -48,7 +49,7 @@ fn kinds(notes: &[Rewritten]) -> Vec<(&'static str, Vec<usize>)> {
 fn a_turned_spelling_is_noted_at_the_top() {
     let records = records();
     let g = Grammar::load(&records).expect("the grammar loads");
-    let ctx = Context::new(&g.notations, &records);
+    let ctx = Context::new(&g, &records);
     let made = standardized(&read("x > 0", &g), &ctx).expect("x > 0 is turned");
     assert!(made.node.spelt_alike(&read("0 < x", &g)));
     assert_eq!(kinds(&made.notes), vec![("turned", vec![])]);
@@ -58,7 +59,7 @@ fn a_turned_spelling_is_noted_at_the_top() {
 fn rewrites_inside_are_noted_first_at_their_place_then() {
     let records = records();
     let g = Grammar::load(&records).expect("the grammar loads");
-    let ctx = Context::new(&g.notations, &records);
+    let ctx = Context::new(&g, &records);
     let made = standardized(&read("x² > 0", &g), &ctx).expect("x² > 0 is respelt");
     assert!(made.node.spelt_alike(&read("0 < x^2", &g)));
     // x² is the left part of x² > 0 when it is respelt, before > is turned.
@@ -72,7 +73,7 @@ fn rewrites_inside_are_noted_first_at_their_place_then() {
 fn each_identity_element_is_dropped_from_the_inside_out() {
     let records = records();
     let g = Grammar::load(&records).expect("the grammar loads");
-    let ctx = Context::new(&g.notations, &records);
+    let ctx = Context::new(&g, &records);
     let made = standardized(&read("x + 0 + 0", &g), &ctx).expect("x + 0 + 0 is x");
     assert!(made.node.spelt_alike(&read("x", &g)));
     assert_eq!(
@@ -92,7 +93,7 @@ fn each_identity_element_is_dropped_from_the_inside_out() {
 fn an_element_is_dropped_before_the_relation_holding_it_is_turned() {
     let records = records();
     let g = Grammar::load(&records).expect("the grammar loads");
-    let ctx = Context::new(&g.notations, &records);
+    let ctx = Context::new(&g, &records);
     let written = read("x + 0 > 0", &g);
     let made = standardized(&written, &ctx).expect("x + 0 > 0 is 0 < x");
     assert!(made.node.spelt_alike(&read("0 < x", &g)));
@@ -108,7 +109,7 @@ fn an_element_is_dropped_before_the_relation_holding_it_is_turned() {
 fn a_meeting_records_each_tree_s_rewrites_and_they_replay_to_the_tree_met() {
     let records = records();
     let g = Grammar::load(&records).expect("the grammar loads");
-    let ctx = Context::new(&g.notations, &records);
+    let ctx = Context::new(&g, &records);
     let none = IndexMap::new();
     let (first, second) = (read("x + 0 > 0", &g), read("0 < x", &g));
     let met = alike_how(&first, &second, &ctx, &none, &none).expect("the two meet");
@@ -127,7 +128,7 @@ fn a_meeting_records_each_tree_s_rewrites_and_they_replay_to_the_tree_met() {
 fn two_trees_holding_one_element_alike_meet_part_by_part() {
     let records = records();
     let g = Grammar::load(&records).expect("the grammar loads");
-    let ctx = Context::new(&g.notations, &records);
+    let ctx = Context::new(&g, &records);
     let none = IndexMap::new();
     // Both drop the 0 of x + 0: nothing is recorded of it, and the sides
     // that differ meet as they would alone.
@@ -144,11 +145,75 @@ fn two_trees_holding_one_element_alike_meet_part_by_part() {
     assert!(met.second.is_empty());
 }
 
+/// The formula, with X and A sets and P, Q and R points.
+fn read_sets_and_points(text: &'static str, g: &Grammar) -> Node {
+    let mut sorts = Sorts::new();
+    for set in ["X", "A"] {
+        sorts.insert(set.into(), Sort::of("set"));
+    }
+    for point in ["P", "Q", "R"] {
+        sorts.insert(point.into(), Sort::of("point"));
+    }
+    page::template(text, g, &sorts).expect("the formula reads")
+}
+
+#[test]
+fn a_part_of_a_set_is_read_as_a_member_of_its_power_set() {
+    let records = records();
+    let g = Grammar::load(&records).expect("the grammar loads");
+    let ctx = Context::new(&g, &records);
+    let part = read_sets_and_points("X ⊆ A", &g);
+    let member = read_sets_and_points("X ∈ 𝒫A", &g);
+    let made = standardized(&part, &ctx).expect("X ⊆ A is read in its other form");
+    assert!(made.node.spelt_alike(&member));
+    assert_eq!(kinds(&made.notes), vec![("other form", vec![])]);
+    // The standard spelling alone keeps the form written.
+    assert!(standard(&part, &ctx).spelt_alike(&part));
+    let none = IndexMap::new();
+    let met = alike_how(&part, &member, &ctx, &none, &none).expect("the two meet");
+    assert_eq!(kinds(&met.first), vec![("other form", vec![])]);
+    assert!(met.second.is_empty());
+    let replayed = met
+        .with_changes(&part, Tree::First, &ctx)
+        .expect("the form's change applies at the top");
+    assert!(replayed.spelt_alike(&member));
+}
+
+#[test]
+fn a_member_of_a_line_is_read_as_a_point_on_it() {
+    let records = records();
+    let g = Grammar::load(&records).expect("the grammar loads");
+    let ctx = Context::new(&g, &records);
+    let none = IndexMap::new();
+    let member = read_sets_and_points("P ∈ line QR", &g);
+    let on = read_sets_and_points("P is on line QR", &g);
+    let met = alike_how(&member, &on, &ctx, &none, &none).expect("the two meet");
+    assert_eq!(kinds(&met.first), vec![("other form", vec![])]);
+    assert!(
+        standardized(&on, &ctx).is_none(),
+        "on line is the standard form"
+    );
+    // Denied, the membership is spelt ¬(P ∈ line QR), and read so under
+    // the negation.
+    let off = alike_how(
+        &read_sets_and_points("P ∉ line QR", &g),
+        &read_sets_and_points("P is not on line QR", &g),
+        &ctx,
+        &none,
+        &none,
+    )
+    .expect("the two meet");
+    assert!(off
+        .first
+        .iter()
+        .any(|c| c.at == vec![0] && matches!(c.rewrite, Rewrite::OtherForm(_))));
+}
+
 #[test]
 fn a_standard_tree_has_nothing_to_note() {
     let records = records();
     let g = Grammar::load(&records).expect("the grammar loads");
-    let ctx = Context::new(&g.notations, &records);
+    let ctx = Context::new(&g, &records);
     assert!(standardized(&read("0 < x", &g), &ctx).is_none());
 }
 
@@ -156,7 +221,7 @@ fn a_standard_tree_has_nothing_to_note() {
 fn the_standard_spelling_is_kept_on_the_node_and_on_what_it_made() {
     let records = records();
     let g = Grammar::load(&records).expect("the grammar loads");
-    let ctx = Context::new(&g.notations, &records);
+    let ctx = Context::new(&g, &records);
     let node = read("x > 0", &g);
     let first = standardized(&node, &ctx).expect("x > 0 is turned");
     let again = standardized(&node, &ctx).expect("x > 0 is turned");
@@ -171,7 +236,7 @@ fn the_standard_spelling_is_kept_on_the_node_and_on_what_it_made() {
 fn a_tree_a_tool_builds_is_put_in_its_standard_spelling_as_a_read_one_is() {
     let records = records();
     let g = Grammar::load(&records).expect("the grammar loads");
-    let ctx = Context::new(&g.notations, &records);
+    let ctx = Context::new(&g, &records);
     let read_one = read("x > 0", &g);
     let built = Node::of(
         read_one.spelling(),
@@ -186,14 +251,14 @@ fn a_tree_a_tool_builds_is_put_in_its_standard_spelling_as_a_read_one_is() {
 fn a_context_read_from_other_records_does_not_take_the_kept_spelling() {
     let records = records();
     let g = Grammar::load(&records).expect("the grammar loads");
-    let ctx = Context::new(&g.notations, &records);
+    let ctx = Context::new(&g, &records);
     // The same records less one that nothing here reads: another context.
     let fewer: Vec<Record> = records
         .iter()
         .filter(|r| r.name != "imaginary-unit")
         .cloned()
         .collect();
-    let other = Context::new(&g.notations, &fewer);
+    let other = Context::new(&g, &fewer);
     assert_ne!(ctx.id, other.id);
     let node = read("x > 0", &g);
     let first = standardized(&node, &ctx).expect("x > 0 is turned");
