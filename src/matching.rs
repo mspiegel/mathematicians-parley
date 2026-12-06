@@ -1806,7 +1806,7 @@ fn fit_structure(
         return fit_structure(pattern, &open, binding, variables, sites, ctx, then);
     }
     // Whether the pattern fitted as written, its parts against the ground's,
-    // in some way. An identity element is read away only where it did not.
+    // in some way.
     let mut written = false;
     if !differs(pattern, ground) {
         let pattern = bound_as(pattern, ground, binding, variables, &ctx);
@@ -1876,14 +1876,19 @@ fn fit_structure(
         }
         return false;
     }
-    // x + 0 is x wherever it stands (`Context::identities`): in the pattern,
-    // or in the ground.
-    if without_identity(pattern, ground, binding, variables, sites, ctx, then) {
-        return true;
-    }
-    if let Some(kept) = identity_kept(ground, ctx) {
-        if fit_each(pattern, &kept, binding, variables, sites, ctx, then) {
+    // x + 0 is x wherever it stands (`Context::identities`), and is read so
+    // where the pattern's head and the ground's differ: the pattern's
+    // element, else the ground's. Where they are one, they are fitted part
+    // by part, as written, and a variable binds an element where it stands:
+    // b of a + b is 0 against x + 0.
+    if differs(pattern, ground) {
+        if without_identity(pattern, ground, binding, variables, sites, ctx, then) {
             return true;
+        }
+        if let Some(kept) = identity_kept(ground, ctx) {
+            if fit_each(pattern, &kept, binding, variables, sites, ctx, then) {
+                return true;
+            }
         }
     }
     // A define the pattern asks for what it names is read out there, and
@@ -2806,51 +2811,30 @@ fn identity_kept<'c>(node: &Node, ctx: impl Into<Reading<'c>>) -> Option<Node> {
 /// with its own elements dropped first: comparing A − 1·⌊A/1⌋ with A − ⌊A⌋
 /// drops 1· from ⌊A/1⌋ and /1 from A, and gives ⌊A⌋ and A. An identity law
 /// holds of a number, so each is one a citation must say is a number
-/// (`SYNTAX.md`, "An identity element goes without saying").
+/// (`SYNTAX.md`, "An identity element goes without saying"). Read off the
+/// meeting of the two (`alike_how`): each drop it records, in the tree as
+/// the changes before it left it. Empty where the two do not meet.
 pub fn identities_dropped(instance: &Node, ground: &Node, ctx: &Context) -> Vec<Node> {
+    let none = IndexMap::new();
+    let Some(met) = alike_how(instance, ground, ctx, &none, &none) else {
+        return Vec::new();
+    };
     let mut out = Vec::new();
-    dropped_into(instance, ground, ctx, &mut out);
+    for (tree, which) in [(instance, Tree::First), (ground, Tree::Second)] {
+        let mut now = tree.clone();
+        for change in met.changes(which) {
+            if let Rewrite::Dropped(dropped) = &change.rewrite {
+                let kept = node_at(&now, &change.at)
+                    .and_then(|operation| operation.children.get(1 - dropped.hole));
+                out.extend(kept.map(|k| bare(k, ctx)));
+            }
+            let Some(made) = change.made_in(&now, ctx) else {
+                break;
+            };
+            now = made;
+        }
+    }
     out
-}
-
-fn dropped_into(instance: &Node, ground: &Node, ctx: &Context, out: &mut Vec<Node>) {
-    if instance.spelt_alike(ground) {
-        return;
-    }
-    if !differs(instance, ground) {
-        // The parts are paired as the match paired them: an equation's
-        // sides either way round, whichever way they are one once their
-        // identity elements are dropped.
-        let none = IndexMap::new();
-        let one =
-            |a: &Node, b: &Node| alike(&bare(a, ctx), &bare(b, ctx), ctx, &none, &none);
-        let kids = &instance.children;
-        let swapped = ctx.equations.contains(&instance.notation())
-            && kids.len() == 2
-            && !(one(&kids[0], &ground.children[0])
-                && one(&kids[1], &ground.children[1]))
-            && one(&kids[1], &ground.children[0])
-            && one(&kids[0], &ground.children[1]);
-        let mut pairs: Vec<(&Node, &Node)> =
-            kids.iter().zip(&ground.children).collect();
-        if swapped {
-            pairs = vec![
-                (&kids[1], &ground.children[0]),
-                (&kids[0], &ground.children[1]),
-            ];
-        }
-        for (a, b) in pairs {
-            dropped_into(a, b, ctx, out);
-        }
-        return;
-    }
-    if let Some(kept) = identity_kept(instance, ctx) {
-        out.push(bare(&kept, ctx));
-        dropped_into(&kept, ground, ctx, out);
-    } else if let Some(kept) = identity_kept(ground, ctx) {
-        out.push(bare(&kept, ctx));
-        dropped_into(instance, &kept, ctx, out);
-    }
 }
 
 /// A term with every identity element dropped, its parts first.
