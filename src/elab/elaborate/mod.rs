@@ -1,6 +1,6 @@
 //! Turn a readable proof into a Metamath proof.
 //!
-//! `ELABORATION.md` lists what the expansion language has to have. `obtain`,
+//! `METAMATH.md` lists what the expansion language has to have. `obtain`,
 //! `contradiction`, `proof` and `induction` open scopes; `substitute`,
 //! `calculation`, `join` and `exhibit` are steps; a definition may be
 //! unfolded, read the other way, or used to conclude an existence claim; a

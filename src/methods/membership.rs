@@ -648,7 +648,7 @@ fn same(a: &Node, b: &Node, ctx: &Context) -> bool {
 /// a positive integer, a term the one rule puts in ℕ (`shown`), a fact
 /// saying it, as `d ≠ 0` either way round or as a sign, `0 < d` or `d < 0`,
 /// or its parts: a product, a quotient, a negation or a power to a numeral
-/// is not zero when its parts are (`ELABORATION.md`, the divisor's order).
+/// is not zero when its parts are (`METAMATH.md`, the divisor's order).
 pub fn nonzero(divisor: &Node, facts: &Facts) -> bool {
     nonzero_at(divisor, facts, &Carry::from(CARRIED))
 }

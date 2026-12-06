@@ -297,7 +297,7 @@ H2, none`. A record naming one lemma writes its list alone.
   lemma's own letter, as `fsump1` asks t(k) ∈ ℂ for each k in the range
   where H4 says t : {a, …, n + 1} → ℝ, or in a wider number system, ℂ where
   the item says ℝ. The build carries the item's to set.mm's wording by one
-  fixed lemma for each change (`ELABORATION.md`).
+  fixed lemma for each change (`METAMATH.md`).
 - `none` is a hypothesis set.mm asks of its own that no item hypothesis
   stands for: `fsump1`'s substitution `k = N + 1 → A = B`, a class being a
   set, a point being in ℂ. The build supplies it.
@@ -520,7 +520,7 @@ repaired.
   compared with the file in the tree, so that a broken elaborator with its old
   files left in place fails here; every set.mm label the database names; that
   every library item is cited by a proof or has a test; that no elaborated
-  proof takes a step as stated that `ELABORATION.md` does not record; a
+  proof takes a step as stated that `METAMATH.md` does not record; a
   verifier not written for this project, `metamath-rs`, over every proof the
   elaborator has written; and every library item with a metamath-proof restated by a
   theorem citing it, built and verified; every Lean file built afresh and
@@ -585,7 +585,7 @@ inequalities and the collinearity denied, and its `metamath-builds` denies only 
 quotient being real, since the points are already distinct; `gtridef`
 carries one to the other. A step takes a
 conjunct of one from a line that says it, as it does of a definition with
-no metamath-proof (`ELABORATION.md`). The counting lemmas the subsets pilot
+no metamath-proof (`METAMATH.md`). The counting lemmas the subsets pilot
 leaned on are theorems of its proof file, and
 `mun:stdlib/functions/function`, which no proof cited, is not an item. Six
 more were open and are not. `thm:proofs/wiedijk/intermediate-value/point-right`

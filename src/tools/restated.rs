@@ -710,7 +710,7 @@ fn built_and_verified(
 }
 
 /// Build every restatement and verify what was built, where `build` asks
-/// for it, and compare what no proof restates with what ELABORATION.md
+/// for it, and compare what no proof restates with what METAMATH.md
 /// lists.
 fn restated(source: &dyn Source, libraries: Option<&Libraries>, build: bool) -> Said {
     let fail = |message: String| Said {
@@ -777,21 +777,21 @@ fn restated(source: &dyn Source, libraries: Option<&Libraries>, build: bool) -> 
         }
     }
     // What is skipped is written up, and only that (GOALS.md, decision 17).
-    let text = source.read_text("docs/ELABORATION.md").unwrap_or_default();
+    let text = source.read_text("docs/METAMATH.md").unwrap_or_default();
     let Some(listed) = unrestated(&text) else {
         return fail(format!(
-            "docs/ELABORATION.md has no paragraph \"{UNRESTATED}\""
+            "docs/METAMATH.md has no paragraph \"{UNRESTATED}\""
         ));
     };
     let skipped: BTreeSet<String> = schemas.into_iter().collect();
     let mut problems: Vec<String> = skipped
         .difference(&listed)
         .map(|name| {
-            format!("{name} states a schema no proof restates, and ELABORATION.md does not list it")
+            format!("{name} states a schema no proof restates, and METAMATH.md does not list it")
         })
         .collect();
     problems.extend(listed.difference(&skipped).map(|name| {
-        format!("ELABORATION.md lists {name} as not restated, and it is restated")
+        format!("METAMATH.md lists {name} as not restated, and it is restated")
     }));
     if !problems.is_empty() {
         return fail(problems.join("\n"));
@@ -803,7 +803,7 @@ fn restated(source: &dyn Source, libraries: Option<&Libraries>, build: bool) -> 
     said
 }
 
-/// The paragraph of `ELABORATION.md` naming the items no proof restates.
+/// The paragraph of `METAMATH.md` naming the items no proof restates.
 const UNRESTATED: &str = "Library items no proof restates.";
 
 regex!(NAMED_ITEM, r"`(stdlib/[^`\s]+)`");

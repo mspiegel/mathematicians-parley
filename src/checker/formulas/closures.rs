@@ -1753,7 +1753,7 @@ pub fn check_define_citation(
             continue;
         };
         // A define with a parameter says what its function is on, as well as
-        // what its name is equal to (`ELABORATION.md`).
+        // what its name is equal to (`METAMATH.md`).
         if parts.claims.len() == 1
             && written.len() == 1
             && library

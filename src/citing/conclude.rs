@@ -137,7 +137,7 @@ fn take(
             }
             // A letter the item binds, the k of Σ(k = a to b), is matched
             // afresh in each hypothesis, which may say the same over another
-            // letter (`ELABORATION.md`), as `Taken::of` keeps only the free.
+            // letter (`METAMATH.md`), as `Taken::of` keeps only the free.
             let mut found = found;
             found.retain(|name, _| free.contains(name.as_str()));
             let seen: FxIndexSet<ByShape> = used.iter().map(Node::by_shape).collect();

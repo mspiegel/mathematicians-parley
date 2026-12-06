@@ -95,7 +95,7 @@ impl Artifact {
 ///
 /// In the order they are reported: the library's files, the theorems in the
 /// order their proof files are read, and the hand-written proofs that
-/// `ELABORATION.md` compares with the elaborated ones.
+/// `METAMATH.md` compares with the elaborated ones.
 pub fn artifacts(found: &Corpus) -> Vec<Artifact> {
     let mut out = vec![
         Artifact {

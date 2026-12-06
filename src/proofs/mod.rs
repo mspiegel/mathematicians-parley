@@ -4,7 +4,7 @@
 //! file in the readable layer, or a Metamath proof here, for what set.mm does
 //! not state and the readable layer cannot. `stdlib` holds those, each group
 //! written in a block of its own. `comparison` holds the hand-written proofs
-//! `ELABORATION.md` compares the elaborated ones with.
+//! `METAMATH.md` compares the elaborated ones with.
 //!
 //! Proofs are built rather than written. A Metamath proof is a flat sequence
 //! of labels in reverse Polish, and `Builder::ap` assembles one from a label

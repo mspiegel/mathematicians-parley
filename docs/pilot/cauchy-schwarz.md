@@ -57,7 +57,7 @@ B² ≤ AC. ∎
    the lines written inside the case are not. The lemma is now first proved
    in the innermost frame over a letter nothing holds and renamed back, and
    an antecedent the outer frame cannot settle is discharged once what is
-   built is carried in (`ELABORATION.md`, Scopes). A planted case had held
+   built is carried in (`METAMATH.md`, Scopes). A planted case had held
    this up as a defect the elaborator reports: the step it planted is
    sound, and a test proof (`tests/elaborator/sum-letter-in-scope.proof`)
    now has it as its conclusion, so the gate verifies the renamed proof.

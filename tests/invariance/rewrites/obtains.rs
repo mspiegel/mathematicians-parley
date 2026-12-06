@@ -128,7 +128,7 @@ pub(super) fn relabelled_link(
 /// line (`SYNTAX.md`, `obtain`). The "there is" is what the item says, each
 /// letter as the checker reads it at the step (`checker::obtained_there`).
 /// From a definition that unfolds it is the one the obtain's claim states
-/// (`ELABORATION.md`): each name runs over the set its membership sentence
+/// (`METAMATH.md`): each name runs over the set its membership sentence
 /// gives, in the order the obtain names them, and the other sentences are
 /// what is said of them, in the order written. The
 /// corpus obtains from items far more often than it claims their "there

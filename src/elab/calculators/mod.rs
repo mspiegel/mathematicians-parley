@@ -1,6 +1,6 @@
 //! The calculators: `algebra`, `inequalities` and `arithmetic`.
 //!
-//! This is the fifth of the elaborator's six parts (`ELABORATION.md`, "How
+//! This is the fifth of the elaborator's six parts (`METAMATH.md`, "How
 //! the elaborator is built"). Given a claim and the lines a step cites, each
 //! method decides whether the claim follows and produces its proof;
 //! `METHODS.md` specifies each. The deciding is done by `field` (identities

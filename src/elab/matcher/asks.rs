@@ -1,5 +1,5 @@
 //! A cited item's hypotheses carried to the wording its set.mm lemma asks
-//! them in (`ELABORATION.md`, a cited item's hypotheses, as its lemma asks
+//! them in (`METAMATH.md`, a cited item's hypotheses, as its lemma asks
 //! them), by the build's own tables and nothing looked for.
 
 use super::*;
@@ -305,7 +305,7 @@ impl Elaborator<'_> {
                 // there (`antecedent_by_entries`).
                 (true, _) => Route::no(UNSUPPLIED),
                 // A thing in the class its `let` line names, as the step
-                // holds it (`ELABORATION.md`, the sort rule): i ∈ A of a
+                // holds it (`METAMATH.md`, the sort rule): i ∈ A of a
                 // letter let in A ∖ j.
                 (false, Ask::None) => match self.held(held, &self.rpn(ask), scope)? {
                     Some(p) => Built(p),
@@ -439,7 +439,7 @@ impl Elaborator<'_> {
     }
 
     /// ( scope -> wanted ) by a rule of set.mm's own, for a `none` entry
-    /// (`ELABORATION.md`): a membership the page says once or a class's
+    /// (`METAMATH.md`): a membership the page says once or a class's
     /// sethood (`said_once_part`); a thing in the class its sort names, as
     /// its `let` line seals it at the citation; a lemma `rules::PHRASINGS`
     /// names that asks nothing, ({a, …, b}) ∈ Fin by `fzfi`; a sethood under

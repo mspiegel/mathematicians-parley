@@ -371,7 +371,7 @@ impl<'a> Elaborator<'a> {
 
     /// What the lines a step names, and its requires lines, say by what a
     /// membership among them implies (`rules::IMPLIED`), each proved from
-    /// its line: a cited `let k ∈ ℕ` says k ≥ 1 and k ≠ 0 (`ELABORATION.md`,
+    /// its line: a cited `let k ∈ ℕ` says k ≥ 1 and k ≠ 0 (`METAMATH.md`,
     /// "A line the page cites says what it states and what a membership
     /// among its sentences implies"), which a lemma's antecedent asks as
     /// surely as what the line states.

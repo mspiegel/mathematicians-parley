@@ -1083,7 +1083,7 @@ impl<'a> Elaborator<'a> {
     /// function on its domain where each value its rule gives is a set
     /// (`mptfng`), and the define's equation carries that to its name
     /// (`fneq1d`), for a step citing the define and for a `requires` line
-    /// resting on it. `ELABORATION.md`, "A defined function is a map".
+    /// resting on it. `METAMATH.md`, "A defined function is a map".
     pub fn define_on(
         &mut self,
         whole: &Term,

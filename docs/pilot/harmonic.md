@@ -73,7 +73,7 @@ is at least every partial sum; but some partial sum exceeds B. ∎
    nothing. It now reads it in the item's names and fills in what the step's
    lines fix: `item_binding` matches the item's hypotheses against the cited
    lines, now with the places a binder applies a function letter marked, so
-   `x(n) → L` cited at the partial sums makes x their rule (`ELABORATION.md`).
+   `x(n) → L` cited at the partial sums makes x their rule (`METAMATH.md`).
    An item taken as stated (`assume_item`) reads its letters the same way.
 2. **The checker asked a function letter's values only of what a step
    claims.** An `obtain` claims the witness, so `requires for all n ∈ ℕ,

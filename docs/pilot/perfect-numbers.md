@@ -96,7 +96,7 @@ and 2^(p − 1)·q is perfect, by definition. ∎
 4. **One letter where set.mm's lemma has two.** `sgmval2`, and so
    `g1sgmval`, keeps its two bound letters distinct, k in the sum and p in
    the set, where σ's definition binds d in both. No lemma is changed for
-   it: the elaborator's renaming of bound letters (`ELABORATION.md`, the
+   it: the elaborator's renaming of bound letters (`METAMATH.md`, the
    renaming apart) applies `g1sgmval` with a fresh letter for the sum and
    renames it to d with `cbvsumv`.
 5. **`membership` does not give n − 1 ∈ ℕ₀ from n ∈ ℕ,** so the library has

@@ -29,7 +29,7 @@ are not yet: the citation form, the block methods `proof`, `cases`,
 and `exhibit`. None is
 a decision procedure, so each should be shorter than the closure methods
 were. What each does is in `SYNTAX.md`, and what the elaborator builds for it
-in `ELABORATION.md`.
+in `METAMATH.md`.
 
 Each method's procedure is in `src/methods`, and the checker runs it on
 every step that names the method, without set.mm: a step the procedure
@@ -636,7 +636,7 @@ what the page says of the divisors as written. Each cited equation is
 written into the proof once, times its whole multiplier, in the order the
 step cites them.
 
-Six steps are written out in `corpus/elaboration/`, and `ELABORATION.md` measures
+Six steps are written out in `corpus/elaboration/`, and `METAMATH.md` measures
 them. Five come from the three elaborated proofs; the sixth is step 2 of
 `thm:proofs/wiedijk/bezout/least-combination-divides`, the only step in the corpus whose
 coefficients are not constants, and it is in `corpus/elaboration/algebra.mm`.
@@ -1815,7 +1815,7 @@ of its own would be:
 
 **Expansion.** Each reason is built as its step would be. Each row is
 reached from the row above by putting in its "was = now" (`congruence`,
-then `mpbid`). `ELABORATION.md` has the detail.
+then `mpbid`). `METAMATH.md` has the detail.
 
 ## What specifying both larger methods cost the corpus
 

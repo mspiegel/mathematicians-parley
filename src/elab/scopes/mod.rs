@@ -1,6 +1,6 @@
 //! Scopes: the context each line of a proof is proved under.
 //!
-//! This is the second of the elaborator's six parts (`ELABORATION.md`, "How
+//! This is the second of the elaborator's six parts (`METAMATH.md`, "How
 //! the elaborator is built"). Given the blocks, hypotheses, cases and
 //! `define` lines, it produces the context each line is proved under,
 //! carries a fact into an inner scope, and closes a block into the claim it

@@ -57,7 +57,7 @@ theorem even-square
   operation · and identity e` for a group. A library item may also write `let P be a
   property of the elements of X`, for a property a statement can be
   written about; a theorem in a proof may not, because the elaborator
-  cannot state a theorem over a property (`ELABORATION.md`, "Library items
+  cannot state a theorem over a property (`METAMATH.md`, "Library items
   no proof restates").
   Neither `∉` nor `be an element` claims the thing is a set, which `be a
   set` does (`READERS.md`, on sorts); the kernel still has it be one, and

@@ -1,7 +1,7 @@
 //! Reading the rule tables: a fact the page leaves out, built by table.
 //!
 //! The rule tables are the fourth of the elaborator's six parts
-//! (`ELABORATION.md`, "How the elaborator is built"), and `rules` holds them
+//! (`METAMATH.md`, "How the elaborator is built"), and `rules` holds them
 //! as data. This is the code that reads them. Given what is wanted — an
 //! equation lifted through a term, a term's membership of a number system, a
 //! numeral's, a term's sethood — it looks up the lemma the table names for

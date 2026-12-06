@@ -1,6 +1,6 @@
 //! The elaborator: from a readable proof to a Metamath file.
 //!
-//! `ELABORATION.md` describes the six parts it is built from, and each has a
+//! `METAMATH.md` describes the six parts it is built from, and each has a
 //! module here: reading a line as kernel terms (`reading`), the scope each
 //! line is proved under (`scopes`), fitting a lemma to a claim (`matcher`),
 //! the rule tables (`tables`), the calculators (`calculators`, over `field`,

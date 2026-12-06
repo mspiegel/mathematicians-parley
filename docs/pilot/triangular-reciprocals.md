@@ -111,7 +111,7 @@ In `corpus/elaboration/stdlib/proved.mm`, proved below the readable layer by
 6. **The inequality method wrote only the shapes the corpus had met.**
    The ε–N step combines three facts, two of them scaled by 2, and small
    steps like "k ≥ 1, so k ≠ 0" leave a number over. Both were decided and
-   not written, and were taken as stated. `ELABORATION.md` now describes the
+   not written, and were taken as stated. `METAMATH.md` now describes the
    general combination, which runs where the shapes before it decline, so
    no existing proof changed.
 
@@ -149,7 +149,7 @@ In `corpus/elaboration/stdlib/proved.mm`, proved below the readable layer by
 
 11. **Rules the elaborator follows are written down first.** Growing the
    elaborator for this proof is what `GOALS.md` decisions 15 to 17 were
-   written for: each rule is stated in `ELABORATION.md` or `METHODS.md` as
+   written for: each rule is stated in `METAMATH.md` or `METHODS.md` as
    mathematics, each has this proof as its test, and no step is taken as
    stated.
 

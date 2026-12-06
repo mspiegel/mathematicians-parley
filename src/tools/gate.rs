@@ -9,12 +9,12 @@
 //!    fails here rather than passing every stage after;
 //! 3. every set.mm label the database names;
 //! 4. every library item cited by a proof or tested in `tests/stdlib/`;
-//! 5. no step taken as stated that `ELABORATION.md` does not record;
+//! 5. no step taken as stated that `METAMATH.md` does not record;
 //! 6. a verifier not written for this project (`metamath-rs`, the verifier
 //!    of metamath-knife) over every proof the elaborator has written;
 //! 7. every library item with a target restated as a theorem citing it,
 //!    built and verified the same way (`restated`), and each item it cannot
-//!    restate listed in `ELABORATION.md`;
+//!    restate listed in `METAMATH.md`;
 //! 8. every Lean file built afresh in memory and compared with the file in
 //!    the tree, as the second stage does for the Metamath files;
 //! 9. Lean over every Lean file, and each statement it proved read back

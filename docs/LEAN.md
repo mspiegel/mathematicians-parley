@@ -1,5 +1,23 @@
 # The Lean backend
 
+Lean is a programming language and interactive theorem prover built on
+dependent type theory. A proof is a term whose type is the statement it
+proves, and a small kernel checks it. Most proofs are written with tactics,
+programs that build the term step by step (`linarith`, `simp`, `ring`).
+Unlike Metamath, Lean's kernel knows types, so ℕ, ℤ, ℚ and ℝ are different
+types, joined by casts.
+
+Mathlib is the community's library of mathematics for Lean, and the
+largest in it, from algebra and number theory to analysis, measure theory
+and geometry. The Lean backend states the corpus's theorems over Mathlib's
+definitions and cites its lemmas.
+
+More: the Lean home page, https://lean-lang.org/; *Theorem Proving in Lean
+4*, https://lean-lang.org/theorem_proving_in_lean4/; the Mathlib community,
+https://leanprover-community.github.io/; Mathlib's documentation,
+https://leanprover-community.github.io/mathlib4_docs/, and its source,
+https://github.com/leanprover-community/mathlib4.
+
 `parley build lean` writes the corpus as Lean files over Mathlib, beside the
 Metamath files `parley build metamath` writes. Both start from the checker's
 record of the page (`GOALS.md` decision 19), and neither reads what the other

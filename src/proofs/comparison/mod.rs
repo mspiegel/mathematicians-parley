@@ -1,4 +1,4 @@
-//! The hand-written proofs `ELABORATION.md` compares the elaborated ones
+//! The hand-written proofs `METAMATH.md` compares the elaborated ones
 //! with.
 //!
 //! Each is one theorem of the corpus, or a step of one, written out as

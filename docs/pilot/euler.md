@@ -76,7 +76,7 @@ a^φ(n) − 1. ∎
 4. **A define's domain named by another define was refused.** `define f(r)
    := …, for r ∈ S` gives f on S written out, and the claim says S. The
    elaborator now carries one to the other in standard form, through
-   `fneq2d`, a congruence row it lacked (`ELABORATION.md`).
+   `fneq2d`, a congruence row it lacked (`METAMATH.md`).
 5. **Distinct-variable conditions among classes sent a lemma to the wrong
    scope.** The new `proved.mm` group first held every class variable apart
    from every other. The elaborator picks the scope where a lemma's

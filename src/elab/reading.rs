@@ -1,6 +1,6 @@
 //! Reading: a line of the page, as kernel terms.
 //!
-//! This is the first of the elaborator's six parts (`ELABORATION.md`, "How
+//! This is the first of the elaborator's six parts (`METAMATH.md`, "How
 //! the elaborator is built"). Given a line of the page and the notation
 //! records, it produces kernel terms, with each name the page uses standing
 //! for a kernel variable.

@@ -2818,7 +2818,7 @@ pub(super) fn read_over_cited_theorem(
 }
 
 /// Where a theorem's statement applies a define it is written out
-/// (`ELABORATION.md`, a definition from outside the theorem), and the steps
+/// (`METAMATH.md`, a definition from outside the theorem), and the steps
 /// speak of the name. A step naming a hypothesis, in its `from` or as the
 /// line a substitute is put into, reads it with the name, as its rule at the
 /// arguments the hypothesis applies it to, and that holds only where each is

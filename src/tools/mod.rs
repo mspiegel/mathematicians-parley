@@ -1,6 +1,6 @@
 //! The stages of the gate that read the corpus against a list of names:
 //! the labels set.mm must have, the items something must cite, and the steps
-//! `ELABORATION.md` must record.
+//! `METAMATH.md` must record.
 
 /// Where the generated files go, under the working tree.
 use crate::text;

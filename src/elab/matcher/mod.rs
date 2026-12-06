@@ -1,6 +1,6 @@
 //! The matcher: a lemma fitted to a claim.
 //!
-//! This is the third of the elaborator's six parts (`ELABORATION.md`, "How
+//! This is the third of the elaborator's six parts (`METAMATH.md`, "How
 //! the elaborator is built"). Given a lemma's statement, a claim, and the
 //! facts a step names, it produces what the lemma's variables stand for and
 //! the antecedents left to discharge, and discharges them. `settle` proves a

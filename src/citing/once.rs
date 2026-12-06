@@ -984,7 +984,7 @@ pub fn nonzero_by_parts(divisor: &Node, said: &dyn Fn(&Node) -> bool) -> bool {
 /// quotient, a negation or a power to a numeral being not zero when its
 /// parts are, each part by this same order; and the divisor whole where
 /// its parts are not each shown so and `said` finds a reason for it. The
-/// checker's one order and list of parts for a divisor (`ELABORATION.md`,
+/// checker's one order and list of parts for a divisor (`METAMATH.md`,
 /// a divisor's ≠ 0), `said` being what a check takes as a line or the page
 /// saying it. Parts come first because a backend clearing the division
 /// meets the divisor part by part: (a − b)!·b! as (a − b)! and b!, each a

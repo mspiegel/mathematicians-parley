@@ -106,7 +106,7 @@ impl<'a> Elaborator<'a> {
     /// A hypothesis of the theorem as its one sentence reads in the proof,
     /// carried from the hypothesis as it is held. Where the theorem is
     /// stated over a define, the hypothesis is held written out, as the
-    /// statement says it, while the steps speak of the name (`ELABORATION.md`,
+    /// statement says it, while the steps speak of the name (`METAMATH.md`,
     /// a definition from outside the theorem); `written_out_alike` carries
     /// one to the other, reading the name as its rule where the facts put
     /// each argument in the define's domain. The step reads the defines the hypothesis

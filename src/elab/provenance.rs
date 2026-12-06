@@ -1,6 +1,6 @@
 //! The proof rules: what a step's proof may rest on.
 //!
-//! This is the sixth of the elaborator's six parts (`ELABORATION.md`, "How
+//! This is the sixth of the elaborator's six parts (`METAMATH.md`, "How
 //! the elaborator is built"). Given a finished step's proof and what the step
 //! names, it refuses a proof the build made that rests on anything the step
 //! does not name (R1), and a `requires` line whose proof does not come from

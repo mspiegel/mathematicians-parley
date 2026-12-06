@@ -95,7 +95,10 @@ Read the one that governs a change before making it.
   Before writing or changing a proof, a notation, or an import.
 - `docs/DATABASE.md`: records, kinds and the mundane mark.
   Before adding or changing a library record.
-- `docs/ELABORATION.md`: what the elaborator does, renaming of bound
+- `docs/ELABORATION.md`: what every backend takes from the checker, and
+  the rules every proof it writes is held to (side conditions, facts left
+  unwritten, R1–R3). Before changing what a backend reads from the record.
+- `docs/METAMATH.md`: what the Metamath elaborator does, renaming of bound
   letters included. Before changing the elaborator, or proposing a lemma
   or rule to close a gap it may already close.
 - `docs/LEAN.md`: what the Lean writer does. Before changing the writer, a

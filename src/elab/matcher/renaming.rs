@@ -531,7 +531,7 @@ impl<'a> Elaborator<'a> {
     /// variable the lemma keeps apart from its scope and the claim did not
     /// fix: always, and not only where the frames spell the lemma's own, so
     /// that which letter a line happened to bind decides nothing
-    /// (`ELABORATION.md`, "Where a step is proved").
+    /// (`METAMATH.md`, "Where a step is proved").
     pub(super) fn letters_unheld(&self, sig: &Signature, binding: Binding) -> Binding {
         let kinds: IndexMap<&str, &str> = sig
             .floats

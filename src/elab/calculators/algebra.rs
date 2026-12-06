@@ -536,7 +536,7 @@ impl<'a> Elaborator<'a> {
     }
 
     /// ( scope -> divisor =/= 0 ) in the checker's one order
-    /// (`citing::nonzero_tree`, `ELABORATION.md`, a divisor's ≠ 0): each
+    /// (`citing::nonzero_tree`, `METAMATH.md`, a divisor's ≠ 0): each
     /// part of a product, a quotient, a negation or a power to a numeral
     /// where each is shown so, and otherwise the divisor whole. The divisor
     /// is read back as the page writes it (`page_node`), the page's tree

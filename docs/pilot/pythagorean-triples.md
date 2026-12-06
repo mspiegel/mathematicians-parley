@@ -103,7 +103,7 @@ up. Backward: (k(m² − n²))² + (2kmn)² = (k(m² + n²))². ∎
 ## What the pilot reveals
 
 1. **`both directions`** is a `cases` of two parts closed by `impbida`
-   (`ELABORATION.md`), with its record in `methods.records` and its check
+   (`METAMATH.md`), with its record in `methods.records` and its check
    that each direction assumes one side and ends on the other.
 2. **`obtain` takes any number of names.** set.mm discharges one or two with
    one lemma; three or more are discharged a name at a time (`anassrs`,

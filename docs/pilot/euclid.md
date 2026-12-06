@@ -56,7 +56,7 @@ b(N)) = gcd(M, N) by the second. ∎
 1. **Two sequences side by side, as the textbook writes them.** set.mm
    steps through pairs and reads them with `1st` and `2nd`; the page does
    not. One define gives both names, each with a value at 0 and a rule at
-   k + 1, and the pairs are the elaborator's (`ELABORATION.md`, sequences
+   k + 1, and the pairs are the elaborator's (`METAMATH.md`, sequences
    defined by recursion).
 2. **The define is in the statement,** between the `let` lines and `then`,
    as a textbook says "let M, N ∈ ℕ₀ and define …; then …". The theorem is

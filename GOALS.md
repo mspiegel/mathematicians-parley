@@ -191,14 +191,14 @@ The mathematical content lives in the long tail. That is what a reader should se
     The cost is that a thing known to be wrong and not yet fixable cannot be
     half-reported. It is a defect and the gate is red, or it is written up and
     the tools are silent about it. The second is usually the honest answer
-    while the fix is out of reach, and `ELABORATION.md` is where those live.
+    while the fix is out of reach, and `METAMATH.md` is where those live.
 
 Decision 1 puts all growth above the kernel, so the elaborator is where the
 system grows. The decisions above say what the elaborator must produce. The
 three below say how it may grow.
 
 15. **A rule is stated as mathematics before it is code.** Every rule the
-    elaborator follows is written in `ELABORATION.md` or `METHODS.md` in terms
+    elaborator follows is written in `METAMATH.md` or `METHODS.md` in terms
     of the shape of the claim, the lines and the lemmas, and never in terms of
     a particular proof or a particular label. "A lemma's term that only its
     hypotheses name is worked out backwards from the claim" is a rule; "for
@@ -216,7 +216,7 @@ three below say how it may grow.
     assumed quietly.** A step taken as stated, rather than built, enters the
     archive as an axiom and weakens what the archive proves. Under decision
     14 it is one of two things. Either it is a defect and the gate is red, or
-    `ELABORATION.md` records it, with the step, the reason it is not built,
+    `METAMATH.md` records it, with the step, the reason it is not built,
     and what would build it. A list in an elaborated file's header does not
     count as recording it.
 
@@ -248,7 +248,7 @@ The last two decisions are about how the tools read the page.
     which the checker accepts") and the build's to close; the page is not
     changed to suit it. Decision 6 depends on this as it does on decision
     18: the checker and the build read one page one way. Decision 17 still
-    holds of a gap: the gate is red, or `ELABORATION.md` records it.
+    holds of a gap: the gate is red, or `METAMATH.md` records it.
 
 20. **One strategy for both backends, from everything the pipeline knows.**
     The Metamath and Lean backends read the page the same way and build
@@ -463,7 +463,7 @@ answer later would invalidate work already done.
    which facts it keeps rather than only in length. So two elaborators
    following these requirements agree on what verifies and not on what they
    write, and byte-identity would have to be bought by specifying far more
-   than the requirements in `ELABORATION.md` specify. Verifiability is what
+   than the requirements in `METAMATH.md` specify. Verifiability is what
    the language should require.
 
    The first half is still open. Writing the program found what the databases
@@ -490,7 +490,7 @@ answer later would invalidate work already done.
    in `corpus/elaboration/` and verify, including step 3 of
    `thm:proofs/wiedijk/bezout/least-combination-divides`, which is the only step in the corpus whose
    coefficients are not constants and so the one that would have forced a
-   search. It did not: all six follow one order, and `ELABORATION.md` measures
+   search. It did not: all six follow one order, and `METAMATH.md` measures
    them at 229 to 1,564 bytes of compressed proof. Verification time is not the
    constraint at that size; set.mm's own 47,829 proofs verify in under eight
    seconds. What an expansion costs is set by how many atoms it must place in
