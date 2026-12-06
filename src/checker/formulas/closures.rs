@@ -2206,7 +2206,7 @@ fn fact_met(step: &Step, fact: &Node, known: &Known) -> Option<FactMet> {
         let says = known.says(stated);
         let s = says.iter().find(|s| {
             known
-                .alike_through(&s.standard, fact, Some(&unfolds))
+                .alike_through(&s.written, fact, Some(&unfolds))
                 .is_some()
         })?;
         let at =

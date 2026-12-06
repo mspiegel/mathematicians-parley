@@ -1513,7 +1513,7 @@ fn narrowed_at(
                 narrowed.from.clone(),
                 body.clone(),
             ]);
-            known.alike_through(&widened, &s.standard, Some(&unfolds))?;
+            known.alike_through(&widened, &s.written, Some(&unfolds))?;
             let at = placed(r, s, &says, own)?;
             Some(Restated::Narrowed { at, narrowed })
         })

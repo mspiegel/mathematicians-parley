@@ -1123,7 +1123,7 @@ pub(super) fn inspection_case(
                 let says = known.says(stated);
                 let s = says.iter().find(|s| {
                     known
-                        .alike_through(&s.standard, said, Some(&unfolds))
+                        .alike_through(&s.written, said, Some(&unfolds))
                         .is_some()
                 })?;
                 Inspection::OneOf {

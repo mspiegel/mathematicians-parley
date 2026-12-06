@@ -1927,7 +1927,7 @@ pub(super) fn introduced_placed(
         let says = known.says(stated);
         let s = says.iter().filter(|s| !range_system_implied(s)).find(|s| {
             known
-                .alike_through(&s.standard, fact, Some(&unfolds))
+                .alike_through(&s.written, fact, Some(&unfolds))
                 .is_some()
         })?;
         placed(&r, s, &says, known.sentence_count(stated))

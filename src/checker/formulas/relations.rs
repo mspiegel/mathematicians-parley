@@ -2117,7 +2117,7 @@ pub fn substitute_row_ends(
             let says = known.says(stated);
             if let Some(s) = says.iter().find(|s| {
                 known
-                    .alike_through(&s.standard, &start, Some(&unfolds))
+                    .alike_through(&s.written, &start, Some(&unfolds))
                     .is_some()
             }) {
                 first_at = super::super::citations::placed(
@@ -2126,7 +2126,7 @@ pub fn substitute_row_ends(
                     &says,
                     known.sentence_count(stated),
                 );
-                first_met = known.alike_through(&s.standard, &start, Some(&unfolds));
+                first_met = known.alike_through(&s.written, &start, Some(&unfolds));
             }
         }
         let other = said_otherwise(&ends, known.env, &known.sorts);
