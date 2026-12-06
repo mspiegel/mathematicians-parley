@@ -1952,8 +1952,8 @@ impl<'a> Elaborator<'a> {
 
     /// ( scope -> wanted ) from `proof` of `said`, through the two trees
     /// `met` is a meeting of (`PlacedTrees`), each in its standard form and
-    /// with the identity elements the record drops from it taken out where
-    /// it places them (`Meeting::with_identities_dropped`). `said` is
+    /// with the changes the record makes to it made where it places them
+    /// (`Meeting::with_changes`). `said` is
     /// carried to its tree, its elements are dropped (`tidied`), what is
     /// left meets the other tree's as the rest of the meeting says
     /// (`met_as`), that tree's elements are put back (`tidied`), and that
@@ -1987,13 +1987,16 @@ impl<'a> Elaborator<'a> {
                 "the checker placed a define read out where one of the two it met has none",
             ));
         };
+        // Each tree with every change the record makes to it made in turn,
+        // read-outs and dropped identity elements in the order made
+        // (`Meeting::with_changes`): the two the comparison met.
         let (Some(said_bare), Some(wanted_bare)) = (
-            met.with_identities_dropped(&said_tree, trees.said_in),
-            met.with_identities_dropped(&wanted_tree, wanted_in),
+            met.with_changes(&standard(&trees.said, ctx), trees.said_in, ctx),
+            met.with_changes(&standard(&trees.wanted, ctx), wanted_in, ctx),
         ) else {
             return Err(self.unreached(
                 step.line,
-                "the checker placed an identity element where one of the two it met has none",
+                "the checker placed a change where one of the two it met has nothing it applies to",
             ));
         };
         // A letter a define read out binds that a name of the proof holds

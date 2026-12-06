@@ -6,9 +6,12 @@ use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 
+use indexmap::IndexMap;
 use parley::corpus::{parse_database, Record};
 use parley::formula::{page, Grammar, Node, Sort, Sorts};
-use parley::matching::{standardized, Context, Rewrite, Rewritten};
+use parley::matching::{
+    alike_how, standard, standardized, Context, Rewrite, Rewritten, Tree,
+};
 
 fn records() -> Vec<Record> {
     let file = "corpus/db/notation.records";
@@ -63,6 +66,82 @@ fn rewrites_inside_are_noted_first_at_their_place_then() {
         kinds(&made.notes),
         vec![("turned", vec![0]), ("turned", vec![])]
     );
+}
+
+#[test]
+fn each_identity_element_is_dropped_from_the_inside_out() {
+    let records = records();
+    let g = Grammar::load(&records).expect("the grammar loads");
+    let ctx = Context::new(&g.notations, &records);
+    let made = standardized(&read("x + 0 + 0", &g), &ctx).expect("x + 0 + 0 is x");
+    assert!(made.node.spelt_alike(&read("x", &g)));
+    assert_eq!(
+        kinds(&made.notes),
+        vec![("dropped", vec![0]), ("dropped", vec![])]
+    );
+    // The element itself written with one: 0 + 1 is 1, then x^1 is x.
+    let made = standardized(&read("x^(0 + 1)", &g), &ctx).expect("x^(0 + 1) is x");
+    assert!(made.node.spelt_alike(&read("x", &g)));
+    assert_eq!(
+        kinds(&made.notes),
+        vec![("dropped", vec![1]), ("dropped", vec![])]
+    );
+}
+
+#[test]
+fn an_element_is_dropped_before_the_relation_holding_it_is_turned() {
+    let records = records();
+    let g = Grammar::load(&records).expect("the grammar loads");
+    let ctx = Context::new(&g.notations, &records);
+    let written = read("x + 0 > 0", &g);
+    let made = standardized(&written, &ctx).expect("x + 0 > 0 is 0 < x");
+    assert!(made.node.spelt_alike(&read("0 < x", &g)));
+    assert_eq!(
+        kinds(&made.notes),
+        vec![("dropped", vec![0]), ("turned", vec![])]
+    );
+    // The standard spelling alone keeps the element.
+    assert!(standard(&written, &ctx).spelt_alike(&read("0 < x + 0", &g)));
+}
+
+#[test]
+fn a_meeting_records_each_tree_s_rewrites_and_they_replay_to_the_tree_met() {
+    let records = records();
+    let g = Grammar::load(&records).expect("the grammar loads");
+    let ctx = Context::new(&g.notations, &records);
+    let none = IndexMap::new();
+    let (first, second) = (read("x + 0 > 0", &g), read("0 < x", &g));
+    let met = alike_how(&first, &second, &ctx, &none, &none).expect("the two meet");
+    assert_eq!(
+        kinds(&met.first),
+        vec![("dropped", vec![0]), ("turned", vec![])]
+    );
+    assert!(met.second.is_empty());
+    let replayed = met
+        .with_changes(&first, Tree::First, &ctx)
+        .expect("each change applies where it stands");
+    assert!(replayed.spelt_alike(&second));
+}
+
+#[test]
+fn two_trees_holding_one_element_alike_meet_part_by_part() {
+    let records = records();
+    let g = Grammar::load(&records).expect("the grammar loads");
+    let ctx = Context::new(&g.notations, &records);
+    let none = IndexMap::new();
+    // Both drop the 0 of x + 0: nothing is recorded of it, and the sides
+    // that differ meet as they would alone.
+    let met = alike_how(
+        &read("x + 0 = 0 + 1", &g),
+        &read("x + 0 = 1", &g),
+        &ctx,
+        &none,
+        &none,
+    )
+    .expect("the two meet");
+    assert!(met.first.iter().all(|c| c.at != vec![0]));
+    assert_eq!(kinds(&met.first), vec![("dropped", vec![1])]);
+    assert!(met.second.is_empty());
 }
 
 #[test]

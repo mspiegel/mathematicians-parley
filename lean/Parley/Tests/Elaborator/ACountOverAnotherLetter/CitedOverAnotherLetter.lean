@@ -29,6 +29,6 @@ namespace Parley.Tests.Elaborator.ACountOverAnotherLetter.CitedOverAnotherLetter
 theorem cited_over_another_letter (X : Set ℤ) (hH1 : X ⊆ (Set.univ : Set ℤ)) (hH2 : {b ∈ X | b > 0}.Finite) (hH3 : ({b ∈ X | b > 0}.ncard : ℤ) ≤ 2) :
     ({b ∈ X | b > 0}.ncard : ℤ) ≤ 2 := by
   -- 1. thm:at-most-two-positive, from H1, H3
-  (have h := (Parley.Tests.Elaborator.ACountOverAnotherLetter.AtMostTwoPositive.at_most_two_positive (X := X) hH1 (by (have h := hH3; rw [← Set.Finite.cast_ncard_eq ((hH2 : ({x ∈ X | 0 < x} : Set ℤ).Finite))]; exact_mod_cast h))); simp only [← Set.Finite.cast_ncard_eq ((hH2 : ({b ∈ X | b > 0} : Set ℤ).Finite)), ← Set.Finite.cast_ncard_eq ((hH2 : ({x ∈ X | 0 < x} : Set ℤ).Finite))] at h ⊢; exact_mod_cast h)
+  (have h := (Parley.Tests.Elaborator.ACountOverAnotherLetter.AtMostTwoPositive.at_most_two_positive (X := X) hH1 (by (have h := hH3; rw [← Set.Finite.cast_ncard_eq ((hH2 : ({x ∈ X | 0 < x} : Set ℤ).Finite))]; exact_mod_cast h))); simp only [← Set.Finite.cast_ncard_eq ((hH2 : ({b ∈ X | b > 0} : Set ℤ).Finite))] at h ⊢; exact_mod_cast h)
 
 end Parley.Tests.Elaborator.ACountOverAnotherLetter.CitedOverAnotherLetter

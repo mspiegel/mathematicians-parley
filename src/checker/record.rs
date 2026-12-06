@@ -1277,7 +1277,7 @@ pub struct CountedAs {
 
 /// The two trees a concluded sentence's meeting is of (`Cited::meetings`),
 /// each before its standard form, in which the meeting's places are
-/// counted (`matching::standard`, `Meeting::with_identities_dropped`).
+/// counted (`matching::standard`, `Meeting::with_changes`).
 #[derive(Clone, Debug)]
 pub struct MetTrees {
     /// What the item gives at the citation's values, as the checker

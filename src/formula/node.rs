@@ -379,9 +379,12 @@ pub struct NodeData {
     /// A hash of the shape, worked out from the parts and not the text
     /// (`spelt_alike`).
     shape_hash: OnceLock<u64>,
-    /// The node in its standard spelling (`matching::standardized`), worked
-    /// out the first time a context asks.
+    /// The node in its standard form, every identity element dropped
+    /// (`matching::standardized`), worked out the first time a context asks.
     standard: OnceLock<CachedStandard>,
+    /// The node in its standard spelling alone, identity elements kept
+    /// (`matching::spelt_standard`).
+    spelt: OnceLock<CachedStandard>,
     /// The characters of the sentence the parser read this node from, for
     /// a tool that restates a part of what was written; none for a node
     /// built any other way.
@@ -391,7 +394,7 @@ pub struct NodeData {
     grouped: bool,
 }
 
-/// A node's standard spelling as one context works it out
+/// A node's standard form or spelling as one context works it out
 /// (`matching::standardized`), the context named by its `Context::id`; None
 /// where the node is its own. A node standard in itself holds None rather
 /// than itself, which would keep it alive forever.
@@ -457,6 +460,7 @@ impl Node {
             shape: OnceLock::new(),
             shape_hash: OnceLock::new(),
             standard: OnceLock::new(),
+            spelt: OnceLock::new(),
             span: None,
             grouped: false,
         }))
@@ -511,6 +515,7 @@ impl Node {
             shape: OnceLock::new(),
             shape_hash: OnceLock::new(),
             standard: OnceLock::new(),
+            spelt: OnceLock::new(),
             span: None,
             grouped: false,
         }))
@@ -574,6 +579,7 @@ impl Node {
             shape: OnceLock::new(),
             shape_hash: OnceLock::new(),
             standard: OnceLock::new(),
+            spelt: OnceLock::new(),
             span,
             grouped,
         }))
@@ -600,6 +606,7 @@ impl Node {
             shape: OnceLock::new(),
             shape_hash: OnceLock::new(),
             standard: OnceLock::new(),
+            spelt: OnceLock::new(),
             span: None,
             grouped: self.grouped,
         }))
@@ -618,6 +625,7 @@ impl Node {
             shape: OnceLock::new(),
             shape_hash: OnceLock::new(),
             standard: OnceLock::new(),
+            spelt: OnceLock::new(),
             span: None,
             grouped: false,
         }))
@@ -645,9 +653,14 @@ impl Node {
         node
     }
 
-    /// Where the node's standard spelling is kept (`CachedStandard`).
+    /// Where the node's standard form is kept (`CachedStandard`).
     pub fn standard_cache(&self) -> &OnceLock<CachedStandard> {
         &self.standard
+    }
+
+    /// Where the node's standard spelling alone is kept (`CachedStandard`).
+    pub fn spelt_cache(&self) -> &OnceLock<CachedStandard> {
+        &self.spelt
     }
 
     /// A parenthesis-free rendering, which is what two instances are

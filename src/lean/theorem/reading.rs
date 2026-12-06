@@ -1904,7 +1904,8 @@ impl<'a> Proof<'a> {
     /// other side named whole from `facts` (`whole_witness`), and the
     /// equation, among them, turning the goal's t into it, `have other :
     /// ∃ m : ℤ, ↑m = a ^ (p − 2) * a := …; rw [s5_7_4]; exact other`. None
-    /// where the check found t otherwise, or the lines do not give it so.
+    /// where the check found t otherwise, a line states the other side's
+    /// membership, or the lines do not give it so.
     pub(super) fn member_beside(
         &self,
         line: usize,
@@ -1918,6 +1919,11 @@ impl<'a> Proof<'a> {
         let ShownBy::Beside(beside) = &shown.by else {
             return None;
         };
+        // Where a line states the other side's membership, the step is that
+        // line carried along the equation (`member_from_record`).
+        if beside.other_stated.is_some() {
+            return None;
+        }
         let other = &beside.other;
         if !matching::alike_top(&shown.term, term, ctx) {
             return None;

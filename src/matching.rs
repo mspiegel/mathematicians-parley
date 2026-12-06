@@ -16,7 +16,7 @@ use std::cmp::Reverse;
 use std::collections::BTreeSet;
 use std::ops::Deref;
 use std::slice;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use indexmap::{IndexMap, IndexSet};
 use rustc_hash::FxBuildHasher;
@@ -127,9 +127,9 @@ pub struct Reading<'a> {
     pub ctx: &'a Context,
     pub unfolds: Option<&'a Unfolds>,
     pub budget: u8,
-    /// Whether a define read out is put in the standard spelling
-    /// (`standard`), as the trees it is compared with are; false where the
-    /// trees are compared as the page spells them.
+    /// Whether the trees and a define read out are put in the standard
+    /// spelling (`standard`) to be compared; false where they are compared
+    /// as the page spells them, identity elements still dropped.
     pub spelt_standard: bool,
 }
 
@@ -1005,7 +1005,7 @@ pub fn standard(node: &Node, ctx: &Context) -> Node {
 /// `standard`, with whether it respelt anything: true where the tree had a
 /// spelling to turn, a hole to fill or a map applied to read as its rule.
 pub fn standard_how(node: &Node, ctx: &Context) -> (Node, bool) {
-    match standardized(node, ctx) {
+    match spelt_standardized(node, ctx) {
         Some(made) => (made.node.clone(), true),
         None => (node.clone(), false),
     }
@@ -1047,22 +1047,80 @@ pub enum Rewrite {
     ReadOut(Unfold),
 }
 
-/// The tree in its standard spelling, with the rewrites that put it there;
-/// None where it is in its standard spelling already. Worked out once for
-/// each node and kept on it (`Node::standard_cache`) for the context that
-/// asked; a context read from other records works its own out each time.
+impl Rewritten {
+    /// `tree` with this rewrite made at its place; None where what stands
+    /// there is not what the rewrite was made of, so `tree` is not the one
+    /// it was made in.
+    pub fn made_in(&self, tree: &Node, ctx: &Context) -> Option<Node> {
+        let here = node_at(tree, &self.at)?;
+        let made = match &self.rewrite {
+            Rewrite::Turned { from } | Rewrite::Filled { from } => {
+                if here.spelling() != *from {
+                    return None;
+                }
+                respelt_at_head(here, spelling_at_head(here, ctx)?).0
+            }
+            Rewrite::MapApplied => map_applied(here, ctx)?,
+            Rewrite::Dropped(dropped) => here.children.get(1 - dropped.hole)?.clone(),
+            Rewrite::ReadOut(unfold) => unfold.read.clone(),
+        };
+        Some(put_at_places(tree, slice::from_ref(&self.at), &made))
+    }
+}
+
+/// How far a tree is put in standard form.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Form {
+    /// Each spelling put in its standard one, identity elements kept: what
+    /// `standard` gives.
+    Spelling,
+    /// Each spelling put in its standard one and each identity element
+    /// dropped, x + 0 read as x: what two trees are compared in.
+    Full,
+    /// Each identity element dropped, spellings kept: what two trees are
+    /// compared in as the page spells them (`Reading::as_spelt`).
+    Dropped,
+}
+
+/// The tree in its standard form, every identity element dropped, with the
+/// rewrites that put it there; None where it is in its standard form
+/// already. Worked out once for each node and kept on it
+/// (`Node::standard_cache`) for the context that asked; a context read from
+/// other records works its own out each time.
 pub fn standardized(node: &Node, ctx: &Context) -> Option<Arc<Standardized>> {
-    let cache = node.standard_cache();
+    put_standard(node, ctx, Form::Full)
+}
+
+/// `standardized`, each identity element kept: the tree in its standard
+/// spelling alone (`Node::spelt_cache`).
+pub fn spelt_standardized(node: &Node, ctx: &Context) -> Option<Arc<Standardized>> {
+    put_standard(node, ctx, Form::Spelling)
+}
+
+/// The cache of `node` that holds its `form`; None of a form no node keeps.
+fn cache_of(node: &Node, form: Form) -> Option<&OnceLock<CachedStandard>> {
+    match form {
+        Form::Spelling => Some(node.spelt_cache()),
+        Form::Full => Some(node.standard_cache()),
+        Form::Dropped => None,
+    }
+}
+
+/// `node` in the standard form `form` names.
+fn put_standard(node: &Node, ctx: &Context, form: Form) -> Option<Arc<Standardized>> {
+    let Some(cache) = cache_of(node, form) else {
+        return standardized_here(node, ctx, form);
+    };
     if let Some(kept) = cache.get() {
         if kept.context == ctx.id {
             return kept.made.clone();
         }
-        return standardized_here(node, ctx);
+        return standardized_here(node, ctx, form);
     }
-    let made = standardized_here(node, ctx);
-    if let Some(m) = &made {
+    let made = standardized_here(node, ctx, form);
+    if let Some(kept) = made.as_ref().and_then(|m| cache_of(&m.node, form)) {
         // The tree it is put in is standard in itself.
-        let _ = m.node.standard_cache().set(CachedStandard {
+        let _ = kept.set(CachedStandard {
             context: ctx.id,
             made: None,
         });
@@ -1080,20 +1138,91 @@ enum Standard<'c> {
     Filled(&'c Filled),
 }
 
-/// `standardized`, worked out from the node's children's.
-fn standardized_here(node: &Node, ctx: &Context) -> Option<Arc<Standardized>> {
-    if ctx.turned.is_empty() && ctx.filled.is_empty() {
+/// The spelling `node` is put in at its head, its parts as they stand;
+/// None where its head is spelt the standard way.
+fn spelling_at_head<'c>(node: &Node, ctx: &'c Context) -> Option<Standard<'c>> {
+    let filled = ctx.filled.get(&node.spelling()).and_then(|all| {
+        all.iter().find(|f| {
+            node.children
+                .get(f.hole - 1)
+                .is_some_and(|c| c.spelling() == f.inner)
+        })
+    });
+    match filled {
+        Some(f) => Some(Standard::Filled(f)),
+        None => ctx
+            .turned
+            .get(&node.spelling())
+            .filter(|t| t.places.len() == node.children.len())
+            .map(Standard::Turned),
+    }
+}
+
+/// `node` put in the spelling `here`, its parts as they stand, and the
+/// rewrite that does it.
+fn respelt_at_head(node: &Node, here: Standard<'_>) -> (Node, Rewrite) {
+    let from = node.spelling();
+    let children = &node.children;
+    match here {
+        Standard::Turned(t) => {
+            let placed = t.places.iter().map(|&p| children[p - 1].clone()).collect();
+            let made = Node::of(t.spelling, node.sort.clone(), placed);
+            (made, Rewrite::Turned { from })
+        }
+        Standard::Filled(f) => {
+            let inner = &children[f.hole - 1];
+            let placed = f
+                .places
+                .iter()
+                .map(|p| match *p {
+                    Source::Outer(n) => children[n - 1].clone(),
+                    Source::Inner(n) => inner.children[n - 1].clone(),
+                })
+                .collect();
+            let made = Node::of(f.standard, node.sort.clone(), placed);
+            (made, Rewrite::Filled { from })
+        }
+    }
+}
+
+/// The identity element `node` holds at its head, x + 0 of an operation
+/// whose identity is 0: what dropping it leaves, the operand, and the
+/// rewrite that drops it. None where its head holds none.
+fn identity_at_head(node: &Node, ctx: &Context) -> Option<(Node, Rewrite)> {
+    let law = identity_of(node, ctx)?;
+    let hole = *law.holes.iter().find(|&&h| law.is(&node.children[h]))?;
+    let dropped = Dropped {
+        operation: node.notation_name().to_string(),
+        literal: node.spelling().text().to_string(),
+        hole,
+        element: law.element.clone(),
+        pattern: law.pattern,
+    };
+    Some((node.children[1 - hole].clone(), Rewrite::Dropped(dropped)))
+}
+
+/// `standardized`, worked out from the node's children's: each child put
+/// in its form, then the node's head respelt, then its identity element
+/// dropped.
+fn standardized_here(
+    node: &Node,
+    ctx: &Context,
+    form: Form,
+) -> Option<Arc<Standardized>> {
+    let drops = form != Form::Spelling && !ctx.identities.is_empty();
+    let respells = form != Form::Dropped;
+    if ctx.turned.is_empty() && ctx.filled.is_empty() && !drops {
         return None;
     }
     // A map applied to a value is its rule at the value, as the build reads
     // it (`applied_body`): the map sending y ∈ D to u(y), applied to x, is
     // u(x). That x is in D is the step's to say (`SYNTAX.md`, a map).
-    if let Some(read) = map_applied(node, ctx) {
+    if let Some(read) = map_applied(node, ctx).filter(|_| respells) {
         let mut notes = vec![Rewritten {
             rewrite: Rewrite::MapApplied,
             at: Vec::new(),
         }];
-        let made = match standardized(&read, ctx) {
+        let made = match put_standard(&read, ctx, form) {
             Some(further) => {
                 notes.extend(further.notes.iter().cloned());
                 further.node.clone()
@@ -1102,26 +1231,11 @@ fn standardized_here(node: &Node, ctx: &Context) -> Option<Arc<Standardized>> {
         };
         return Some(Arc::new(Standardized { node: made, notes }));
     }
-    let kids: Vec<Option<Arc<Standardized>>> =
-        node.children.iter().map(|c| standardized(c, ctx)).collect();
-    let filled = ctx.filled.get(&node.spelling()).and_then(|all| {
-        all.iter().find(|f| {
-            node.children
-                .get(f.hole - 1)
-                .is_some_and(|c| c.spelling() == f.inner)
-        })
-    });
-    let here = match filled {
-        Some(f) => Some(Standard::Filled(f)),
-        None => ctx
-            .turned
-            .get(&node.spelling())
-            .filter(|t| t.places.len() == node.children.len())
-            .map(Standard::Turned),
-    };
-    if here.is_none() && kids.iter().all(Option::is_none) {
-        return None;
-    }
+    let kids: Vec<Option<Arc<Standardized>>> = node
+        .children
+        .iter()
+        .map(|c| put_standard(c, ctx, form))
+        .collect();
     // Each child's rewrites, at its place under this node, the first
     // child's first: a child's are made before the next child's.
     let mut notes = Vec::new();
@@ -1135,39 +1249,37 @@ fn standardized_here(node: &Node, ctx: &Context) -> Option<Arc<Standardized>> {
             });
         }
     }
-    let children: Vec<Node> = kids
-        .into_iter()
-        .zip(&node.children)
-        .map(|(k, c)| k.map_or_else(|| c.clone(), |k| k.node.clone()))
-        .collect();
-    let from = node.spelling();
-    let made = match here {
-        Some(Standard::Turned(t)) => {
-            notes.push(Rewritten {
-                rewrite: Rewrite::Turned { from },
-                at: Vec::new(),
-            });
-            let placed = t.places.iter().map(|&p| children[p - 1].clone()).collect();
-            Node::of(t.spelling, node.sort.clone(), placed)
-        }
-        Some(Standard::Filled(f)) => {
-            notes.push(Rewritten {
-                rewrite: Rewrite::Filled { from },
-                at: Vec::new(),
-            });
-            let inner = &children[f.hole - 1];
-            let placed = f
-                .places
+    let mut made = match kids.iter().all(Option::is_none) {
+        true => node.clone(),
+        false => {
+            let children = kids
                 .iter()
-                .map(|p| match *p {
-                    Source::Outer(n) => children[n - 1].clone(),
-                    Source::Inner(n) => inner.children[n - 1].clone(),
-                })
+                .zip(&node.children)
+                .map(|(k, c)| k.as_ref().map_or_else(|| c.clone(), |k| k.node.clone()))
                 .collect();
-            Node::of(f.standard, node.sort.clone(), placed)
+            node.with_children(children)
         }
-        None => node.with_children(children),
     };
+    if let Some(here) = spelling_at_head(&made, ctx).filter(|_| respells) {
+        let (respelt, rewrite) = respelt_at_head(&made, here);
+        notes.push(Rewritten {
+            rewrite,
+            at: Vec::new(),
+        });
+        made = respelt;
+    }
+    if drops {
+        if let Some((kept, rewrite)) = identity_at_head(&made, ctx) {
+            notes.push(Rewritten {
+                rewrite,
+                at: Vec::new(),
+            });
+            made = kept;
+        }
+    }
+    if notes.is_empty() {
+        return None;
+    }
     Some(Arc::new(Standardized { node: made, notes }))
 }
 
@@ -2290,6 +2402,23 @@ impl Meeting {
         }
     }
 
+    /// `tree`, the one of the two trees the meeting is of that `which`
+    /// names, with each change the meeting made to it made in turn: the tree
+    /// the comparison met. None where a change does not apply where it
+    /// stands, so `tree` is not the one met.
+    pub fn with_changes(
+        &self,
+        tree: &Node,
+        which: Tree,
+        ctx: &Context,
+    ) -> Option<Node> {
+        let mut out = tree.clone();
+        for change in self.changes(which) {
+            out = change.made_in(&out, ctx)?;
+        }
+        Some(out)
+    }
+
     /// Each change to either tree, the first's first.
     fn every_change(&self) -> impl Iterator<Item = &Rewritten> {
         self.first.iter().chain(&self.second)
@@ -2306,6 +2435,17 @@ impl Meeting {
     /// Whether an identity element was dropped from either tree.
     pub fn drops_identity(&self) -> bool {
         self.identities().next().is_some()
+    }
+
+    /// Whether either tree was put in another spelling to meet the other:
+    /// `x > 0` read as `0 < x`, x² as x^2, or a map applied as its rule.
+    pub fn respells(&self) -> bool {
+        self.every_change().any(|c| {
+            matches!(
+                c.rewrite,
+                Rewrite::Turned { .. } | Rewrite::Filled { .. } | Rewrite::MapApplied
+            )
+        })
     }
 
     /// Each define read out in either tree, the first's first, with the
@@ -2450,28 +2590,9 @@ impl Meeting {
     }
 
     /// `tree`, the one of the two trees the meeting is of that `which`
-    /// names, with each identity element dropped from it taken out at its
-    /// place, deepest first: what the elements leave, which a backend
-    /// reaches from the tree by its own identity laws. None where a place
-    /// is no operation of the tree, so `tree` is not the one met.
-    pub fn with_identities_dropped(&self, tree: &Node, which: Tree) -> Option<Node> {
-        let mut out = tree.clone();
-        for change in self.changes(which) {
-            let Rewrite::Dropped(dropped) = &change.rewrite else {
-                continue;
-            };
-            let operation = node_at(&out, &change.at)?;
-            let kept = operation.children.get(1 - dropped.hole)?.clone();
-            out = put_at_places(&out, slice::from_ref(&change.at), &kept);
-        }
-        Some(out)
-    }
-
-    /// `tree`, the one of the two trees the meeting is of that `which`
     /// names, with each define the meeting read out in it put as what it
     /// was read as, at its place, the outermost first. None where a place
-    /// is no part of the tree, so `tree` is not the one met. What a
-    /// meeting's identities are dropped from (`with_identities_dropped`).
+    /// is no part of the tree, so `tree` is not the one met.
     pub fn with_unfolded(&self, tree: &Node, which: Tree) -> Option<Node> {
         let mut out = tree.clone();
         for change in self.changes(which) {
@@ -2541,23 +2662,75 @@ pub fn alike_how<'c>(
     theirs: &IndexMap<Symbol, Symbol>,
 ) -> Option<Meeting> {
     let ctx = ctx.into();
-    if let Some(met) = alike_as_written(a, b, ctx, ours, theirs) {
-        return Some(met);
+    // Two trees written alike meet as they stand, with nothing to record.
+    if written_alike(a, b, ours, theirs) {
+        return Some(Meeting::default());
     }
-    // x + 0 is x wherever it stands (`Context::identities`). What the kept
-    // operand meets is at its place under the operation, and the element is
-    // dropped after it, deepest first.
-    if let Some(kept) = identity_kept_how(a, Tree::First, ctx) {
-        if let Some(met) = alike_how(&kept.node, b, ctx, ours, theirs) {
-            return Some(met.within(Tree::First, kept.place).with(kept.met));
-        }
+    // Each is compared in its standard form (`standardized`), x + 0 as x and
+    // `x > 0` as `0 < x`. Where the two rewrite their heads alike, by none
+    // or by the same, their parts are compared in turn, each in its own
+    // standard form, which is comparing the two forms: (∏(x ∈ Y) 1)·1 and
+    // (∏(y ∈ Y) 1)·1 meet with x renamed and nothing dropped. Otherwise the
+    // whole of each is, and the meeting records the rewrites that put each
+    // there, before what the comparison of the two forms takes.
+    let form = match ctx.spelt_standard {
+        true => Form::Full,
+        false => Form::Dropped,
+    };
+    let first = put_standard(a, ctx.ctx, form);
+    let second = put_standard(b, ctx.ctx, form);
+    if heads_rewritten_alike(first.as_deref(), second.as_deref()) {
+        return alike_as_written(a, b, ctx, ours, theirs)
+            .or_else(|| alike_unfolded(a, b, ctx, ours, theirs));
     }
-    if let Some(kept) = identity_kept_how(b, Tree::Second, ctx) {
-        if let Some(met) = alike_how(a, &kept.node, ctx, ours, theirs) {
-            return Some(met.within(Tree::Second, kept.place).with(kept.met));
-        }
-    }
-    alike_unfolded(a, b, ctx, ours, theirs)
+    let sa = first.as_ref().map_or(a, |s| &s.node);
+    let sb = second.as_ref().map_or(b, |s| &s.node);
+    let met = alike_as_written(sa, sb, ctx, ours, theirs)
+        .or_else(|| alike_unfolded(sa, sb, ctx, ours, theirs))?;
+    let notes =
+        |s: Option<Arc<Standardized>>| s.map(|s| s.notes.clone()).unwrap_or_default();
+    let made = Meeting::default()
+        .changed(Tree::First, notes(first))
+        .changed(Tree::Second, notes(second));
+    Some(made.with(met))
+}
+
+/// Whether two trees are written alike, letter for letter, with no letter
+/// bound in one paired with another letter in the other.
+fn written_alike(
+    a: &Node,
+    b: &Node,
+    ours: &IndexMap<Symbol, Symbol>,
+    theirs: &IndexMap<Symbol, Symbol>,
+) -> bool {
+    ours.iter().all(|(k, v)| k == v)
+        && theirs.iter().all(|(k, v)| k == v)
+        && a.spelt_alike(b)
+}
+
+/// Whether putting two trees in their standard forms rewrites their heads
+/// alike: neither, or each by the same rewrites, so that the two forms are
+/// their parts' forms under one head. A map applied is read as its rule,
+/// which its parts are not, so two maps applied are not.
+fn heads_rewritten_alike(
+    first: Option<&Standardized>,
+    second: Option<&Standardized>,
+) -> bool {
+    let first = head_rewrites(first);
+    first == head_rewrites(second)
+        && !first.iter().any(|r| matches!(r, Rewrite::MapApplied))
+}
+
+/// The rewrites putting a tree in its standard form makes at its head.
+fn head_rewrites(made: Option<&Standardized>) -> Vec<&Rewrite> {
+    made.map(|m| {
+        m.notes
+            .iter()
+            .filter(|n| n.at.is_empty())
+            .map(|n| &n.rewrite)
+            .collect()
+    })
+    .unwrap_or_default()
 }
 
 /// `alike_how` of two trees that meet neither as written nor with an
@@ -2613,54 +2786,18 @@ fn alike_unfolded(
     None
 }
 
-/// The operand an identity element leaves (`identity_kept_how`): the
-/// operand, its place among the operation's parts, and the elements
-/// dropped to leave it.
-struct Kept {
-    node: Node,
-    place: usize,
-    met: Meeting,
-}
-
 /// The operand an identity element leaves, where `node` is an operation
 /// with its identity in a hole the record allows it: x for x + 0. None
 /// otherwise. The identity may itself be written with one left out, so
 /// a^(0 + 1) leaves a.
 fn identity_kept<'c>(node: &Node, ctx: impl Into<Reading<'c>>) -> Option<Node> {
-    identity_kept_how(node, Tree::First, ctx.into()).map(|kept| kept.node)
-}
-
-/// `identity_kept`, with the elements dropped, `node` standing at the root
-/// of `tree`: one its identity was itself written with, then the
-/// operation's.
-fn identity_kept_how(node: &Node, tree: Tree, ctx: Reading<'_>) -> Option<Kept> {
-    let law = identity_of(node, ctx.ctx)?;
+    let ctx = ctx.into().ctx;
+    let law = identity_of(node, ctx)?;
     law.holes.iter().find_map(|&hole| {
         let at = &node.children[hole];
-        let mut met = Meeting::default();
-        if !law.is(at) {
-            let inner = identity_kept_how(at, tree, ctx)?;
-            if !law.is(&inner.node) {
-                return None;
-            }
-            met = inner.met.within(tree, hole);
-        }
-        let dropped = Rewritten {
-            rewrite: Rewrite::Dropped(Dropped {
-                operation: node.notation_name().to_string(),
-                literal: node.spelling().text().to_string(),
-                hole,
-                element: law.element.clone(),
-                pattern: law.pattern,
-            }),
-            at: Vec::new(),
-        };
-        met = met.changed(tree, vec![dropped]);
-        Some(Kept {
-            node: node.children[1 - hole].clone(),
-            place: 1 - hole,
-            met,
-        })
+        let is_element =
+            law.is(at) || identity_kept(at, ctx).is_some_and(|i| law.is(&i));
+        is_element.then(|| node.children[1 - hole].clone())
     })
 }
 
