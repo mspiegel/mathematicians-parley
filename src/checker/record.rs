@@ -1422,11 +1422,9 @@ pub struct RowEnds {
     /// (`Known::alike_how`); None where the two meet only as `Known::alike`
     /// reads them, or no line's fact is found.
     pub first_met: Option<Meeting>,
-    /// How the last row meets the claim (`Known::alike_how`).
+    /// How the last row meets the claim (`Known::alike_how`), the claim's
+    /// other form read where the last row writes it (`Meeting::other_forms`).
     pub last: Meeting,
-    /// Whether the last row writes the claim in its other form
-    /// (`rules::OTHER_FORMS`) and meets the claim only so.
-    pub last_other_form: bool,
 }
 
 /// A part of an "and" no one line says (`SuppliedBy::Parts`).
@@ -2016,10 +2014,6 @@ pub struct Substituted {
     /// leaves out, `1·x` written `x`; or turned round, `b ≡ c` of the claim
     /// `c ≡ b`, or a listed set's members in another order.
     pub meeting: Meeting,
-    /// Whether what the putting makes is the claim's other form
-    /// (`rules::OTHER_FORMS`), `Q is not on line HK` for `Q ∉ line HK`,
-    /// which a backend carries back to the claim, and not the claim itself.
-    pub made_other_form: bool,
     /// Where a place writes the side put for with the parts of a notation
     /// that stands in no order in another order, |BA| for the side |AB|
     /// (`matching::places_alike`): each such flip, the side's term first

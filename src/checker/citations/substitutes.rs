@@ -51,12 +51,10 @@ pub(super) struct PutInto {
 }
 
 /// The facts one put may start from, and what it must make: the claim, or
-/// its other form (`rules::OTHER_FORMS`).
+/// one side of it.
 pub(super) struct PutWay {
     pub(super) starts: Vec<PutInto>,
     pub(super) aim: Node,
-    /// Whether `aim` is the claim as the page writes it.
-    pub(super) claimed: bool,
 }
 
 /// `check_substitutes` of one step; None for a step that is no
@@ -206,18 +204,14 @@ pub(super) fn substitution_reading(
                     })
                     .collect()
             };
-            // A claim in one of two forms is made by making the other
-            // (`rules::OTHER_FORMS`), as a reader puts line HK = line XY into
-            // Q ∉ line XY to make Q is not on line HK.
-            let other = said_otherwise(&claim, known.env, &known.sorts);
-            iter::once((claim.clone(), true))
-                .chain(other.map(|o| (o, false)))
-                .map(|(aim, claimed)| PutWay {
-                    starts: starts(),
-                    aim,
-                    claimed,
-                })
-                .collect()
+            // A claim in one of two forms is made by making either: the
+            // putting is compared to it in its standard form, as a reader
+            // puts line HK = line XY into Q ∉ line XY to make Q is not on
+            // line HK (`rules::OTHER_FORMS`).
+            vec![PutWay {
+                starts: starts(),
+                aim: claim.clone(),
+            }]
         }
         // With no line to put it into, the claim `t = t′`, where t′ is t
         // rewritten: it starts from either side and makes the other.
@@ -231,7 +225,6 @@ pub(super) fn substitution_reading(
                             into: Some(SubstitutedInto::ClaimSide(side)),
                         }],
                         aim: aim.clone(),
-                        claimed: true,
                     })
                     .collect()
             }
@@ -302,10 +295,6 @@ pub(super) fn substitution_reading(
     let line_facing = from
         .as_ref()
         .and_then(|at| facing_of(&at.written, equation, None, known));
-    // A claim made by making its other form (`rules::OTHER_FORMS`), `Q ∉
-    // line HK` for `Q is not on line HK`, is recorded with that form as what
-    // the putting makes, which a backend that writes the two alike closes
-    // the claim by (`Substituted::made_other_form`).
     let found = {
         let into = start.into.clone().unwrap_or(SubstitutedInto::Unplaced);
         put_found(&start.start, &way.aim, equation, library, known)
@@ -323,7 +312,6 @@ pub(super) fn substitution_reading(
                 start,
                 put,
                 meeting,
-                made_other_form: !way.claimed,
                 define_facing,
                 line_facing,
             })
@@ -542,7 +530,6 @@ pub fn sentence_substitutions(
                     start,
                     put,
                     meeting: Meeting::default(),
-                    made_other_form: false,
                     place_flips: Vec::new(),
                     equation_flips: s.equation_flips.clone(),
                     define_facing: s.define_facing,
@@ -668,7 +655,6 @@ pub(super) fn step_row_substitutions(
                     start,
                     put,
                     meeting,
-                    made_other_form: false,
                     equation_flips: Vec::new(),
                     define_facing: None,
                     line_facing: None,

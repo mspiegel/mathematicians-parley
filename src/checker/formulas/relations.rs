@@ -2126,22 +2126,13 @@ pub fn substitute_row_ends(
                 first_met = known.alike_through(&s.written, &start, Some(&unfolds));
             }
         }
-        let other = said_otherwise(&ends, known.env, &known.sorts);
-        let met = known
-            .alike_how(&ends, &claim)
-            .map(|m| (m, false))
-            .or_else(|| {
-                let other = other.as_ref()?;
-                Some((known.alike_how(other, &claim)?, true))
-            });
-        if let Some((last, last_other_form)) = met {
+        if let Some(last) = known.alike_how(&ends, &claim) {
             out.insert(
                 just.line,
                 super::super::record::RowEnds {
                     first: first_at,
                     first_met,
                     last,
-                    last_other_form,
                 },
             );
         }
@@ -2206,13 +2197,9 @@ pub fn check_substitute_rows(report: &mut Report, thm: &Theorem, known: &Known) 
         else {
             continue; // `check_formulas` says it does not read
         };
-        // The last row may write the claim in its other form, which says
-        // the claim (`rules::OTHER_FORMS`).
-        let other = said_otherwise(&ends, known.env, &known.sorts);
-        let ends_on_claim = iter::once(&ends)
-            .chain(other.as_ref())
-            .any(|e| known.alike(e, &claim));
-        if !ends_on_claim {
+        // The last row may write the claim in its other form, which is
+        // the claim in its standard form (`rules::OTHER_FORMS`).
+        if !known.alike(&ends, &claim) {
             report.say(
                 &thm.path,
                 last.line,

@@ -21,10 +21,10 @@ use super::Report;
 use crate::citing::{
     asked, bound_in, claimed_member, codomain_reason, concludes, conjuncts, filled,
     finished, function_values, identities_unsaid, index_system, obtained, obtains,
-    range_system, readings, said_once, said_otherwise, search, stood_for,
-    substitution_unsaid, supply, taken, taken_ways, type_said_otherwise, with_parts,
-    witnesses_unsaid, Bound, Cite, CodomainAsk, Concluded, FirstFact, Group,
-    Introduced, Library, Parts, Sites, Supplying, Taken, Way, Ways,
+    range_system, readings, said_once, search, stood_for, substitution_unsaid, supply,
+    taken, taken_ways, type_said_otherwise, with_parts, witnesses_unsaid, Bound, Cite,
+    CodomainAsk, Concluded, FirstFact, Group, Introduced, Library, Parts, Sites,
+    Supplying, Taken, Way, Ways,
 };
 use crate::corpus::proof::{chain_reasons, reason_as_step, Requires};
 use crate::corpus::skeleton::Source;

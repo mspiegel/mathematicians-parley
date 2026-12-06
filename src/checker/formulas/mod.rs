@@ -15,8 +15,7 @@ use super::record::{
 use super::structure::{defined_below, introduced, letters_in_scope};
 use super::Report;
 use crate::citing::{
-    claimed_member, implied_facts, link_unsaid, not_numbers, said_once, said_otherwise,
-    Library, Parts,
+    claimed_member, implied_facts, link_unsaid, not_numbers, said_once, Library, Parts,
 };
 use crate::corpus::proof::{
     chain, requires_as_step, rows, substitute_rows, visible, ChainLine, RowReason,
