@@ -19,7 +19,7 @@ use crate::formula::{page, Sort};
 use crate::methods::membership;
 use crate::notations::{
     CARDINALITY, DISJUNCTION, FUNCTION_TYPE, LOGICAL_NOT, MEMBERSHIP, PI, POWER,
-    SQUARE_ROOT, SUBSET,
+    SQUARE_ROOT, SUBSET, SUPERSCRIPT,
 };
 use crate::rules::WHOLE;
 use crate::{corpus, matching, rules};
@@ -2198,8 +2198,9 @@ impl<'a> Proof<'a> {
             }
             // A power to an exponent a line the step names puts in ℕ₀: the
             // base to that exponent's `toNat`, written out, and its equation
-            // with the power, from that line.
-            (OnceReason::Built(parts), POWER, [base, exponent]) => {
+            // with the power, from that line. A square written m² is the
+            // power m^2, as the walk reads it (`citing::once`).
+            (OnceReason::Built(parts), POWER | SUPERSCRIPT, [base, exponent]) => {
                 let [base_reason] = parts.as_slice() else {
                     return false;
                 };

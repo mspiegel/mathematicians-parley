@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Data.Int.ModEq
+public import Mathlib.Data.Set.Basic
 public import Mathlib.Data.Set.Defs
 public import Mathlib.Data.Set.Insert
 public import Mathlib.Order.Interval.Finset.Defs
@@ -26,6 +27,6 @@ namespace Parley.Tests.Elaborator.ListedSetsInAnyOrder.APairInsideASubset
 theorem a_pair_inside_a_subset {α : Type*} [Nonempty α] (X : Set α) (u : α) (hH2 : u ∈ X) (w : α) (hH3 : w ∈ X) :
     ({w, u} : Set α) ⊆ X := by
   -- 1. mun:pair-subset a := u, b := w, from H2, H3
-  (have h := (Parley.Items.Stdlib.Sets.mun_pair_subset (X := X) (a := u) (b := w) hH2 hH3); simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Set.insert_subset_iff, Set.singleton_subset_iff] at h ⊢; tauto)
+  (have h := (Parley.Items.Stdlib.Sets.mun_pair_subset (X := X) (a := u) (b := w) hH2 hH3); simp only [Set.mem_powerset_iff, Set.mem_insert_iff, Set.mem_singleton_iff, Set.insert_subset_iff, Set.singleton_subset_iff] at h ⊢; tauto)
 
 end Parley.Tests.Elaborator.ListedSetsInAnyOrder.APairInsideASubset

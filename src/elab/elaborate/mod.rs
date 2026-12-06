@@ -65,6 +65,7 @@ use crate::sorts::introduction::{Form, Introduction};
 use crate::text::repr;
 use crate::{binds, pf, t, take, targets};
 
+pub(in crate::elab) use self::cited_items::Carry;
 use self::library::*;
 pub use self::library::{Elaborated, Library, Options, ReadLibrary};
 use crate::corpus::proof;

@@ -83,7 +83,7 @@ theorem log_three_over_two_irrational :
       have hf1 : Real.log (2 : ℝ) = Real.log (2 : ℝ) := by rw []
       intro h
       exact Real.log_ne_zero_of_pos_of_ne_one (show (0 : ℝ) < 2 by norm_num) (show (2 : ℝ) ≠ 1 by norm_num) (by linear_combination h + hf1)
-    have s2_2 : Real.log (3 : ℝ) / Real.log (2 : ℝ) * (q : ℝ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_positive (x := Real.log (3 : ℝ) / Real.log (2 : ℝ)) (y := (q : ℝ)) s1 (by exact_mod_cast gt_iff_lt.mp s2_1a))
+    have s2_2 : Real.log (3 : ℝ) / Real.log (2 : ℝ) * (q : ℝ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_positive (x := Real.log (3 : ℝ) / Real.log (2 : ℝ)) (y := (q : ℝ)) s1 (by exact_mod_cast s2_1a))
     -- 2.3. substitute
     have r107_1 : Real.log (2 : ℝ) ≠ 0 := by
       have hf1 : Real.log (2 : ℝ) = Real.log (2 : ℝ) := by rw []
@@ -113,9 +113,9 @@ theorem log_three_over_two_irrational :
     have r130_1 : 0 < p := by exact s2_4
     have s2_8 : (3 ^ q.toNat : ℚ) = 2 ^ p := by
       rify
-      calc (3 ^ q.toNat : ℝ) = Real.exp (Real.log (3 ^ q.toNat : ℝ)) := by exact (Parley.Items.Stdlib.Logarithms.mun_exp_ln (x := (3 ^ q.toNat : ℝ)) (by exact_mod_cast gt_iff_lt.mp s2_6)).symm
+      calc (3 ^ q.toNat : ℝ) = Real.exp (Real.log (3 ^ q.toNat : ℝ)) := by exact (Parley.Items.Stdlib.Logarithms.mun_exp_ln (x := (3 ^ q.toNat : ℝ)) (by exact_mod_cast s2_6)).symm
         _ = Real.exp (Real.log (2 ^ p : ℝ)) := congrArg (fun t : ℝ => Real.exp t) s2_5
-        _ = 2 ^ p := by exact (Parley.Items.Stdlib.Logarithms.mun_exp_ln (x := (2 ^ p : ℝ)) (show 0 < (2 ^ p : ℝ) by have h := (Rat.cast_lt (K := ℝ)).mpr (gt_iff_lt.mp s2_7); simp only [Rat.cast_zpow, Rat.cast_zero, Rat.cast_ofNat] at h; exact h))
+        _ = 2 ^ p := by exact (Parley.Items.Stdlib.Logarithms.mun_exp_ln (x := (2 ^ p : ℝ)) (show (2 ^ p : ℝ) > 0 by have h := (Rat.cast_lt (K := ℝ)).mpr s2_7; simp only [Rat.cast_zpow, Rat.cast_zero, Rat.cast_ofNat] at h; exact h))
     -- 2.9. thm:power-of-three-odd n := q
     have s2_9 : Odd (3 ^ q.toNat : ℤ) := by exact (Parley.Proofs.Hammack.LogThreeOverTwoIrrational.PowerOfThreeOdd.power_of_three_odd (n := q) (le_of_lt s2_1a))
     -- 2.10. thm:power-of-two-even n := p, from 2.4

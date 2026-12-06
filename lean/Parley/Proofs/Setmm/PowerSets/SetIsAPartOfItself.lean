@@ -26,6 +26,6 @@ theorem set_is_a_part_of_itself {α : Type*} [Nonempty α] (A : Set α) :
   -- 1. mun:subset-self
   have s1 : A ⊆ A := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := A))
   -- 2. def:powerset S := A, from 1
-  exact ((Parley.Items.Stdlib.Sets.def_powerset (A := A) (S := A))).mpr s1
+  exact ((Parley.Items.Stdlib.Sets.def_powerset (A := A) (S := A))).mp s1
 
 end Parley.Proofs.Setmm.PowerSets.SetIsAPartOfItself

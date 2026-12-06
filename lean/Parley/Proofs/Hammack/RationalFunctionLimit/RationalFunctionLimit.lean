@@ -89,7 +89,7 @@ theorem rational_function_limit (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n → 
       -- 1.2.12. inequalities, from 1.2.10, 1.2.11
       have s1_2_12 : 6 * n ^ 2 + 3 * n + 4 > 0 := by linarith only [s1_2_10, s1_2_11]
       -- 1.2.13. mun:quotient-positive x := 6n² + 3n + 4, y := n·(8n² + 4), from 1.2.7, 1.2.12
-      have s1_2_13 : (6 * (n : ℚ) ^ 2 + 3 * (n : ℚ) + 4) / ((n : ℚ) * (8 * (n : ℚ) ^ 2 + 4)) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := 6 * (n : ℚ) ^ 2 + 3 * (n : ℚ) + 4) (y := (n : ℚ) * (8 * (n : ℚ) ^ 2 + 4)) (by exact_mod_cast gt_iff_lt.mp s1_2_12) (by exact_mod_cast gt_iff_lt.mp s1_2_7))
+      have s1_2_13 : (6 * (n : ℚ) ^ 2 + 3 * (n : ℚ) + 4) / ((n : ℚ) * (8 * (n : ℚ) ^ 2 + 4)) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := 6 * (n : ℚ) ^ 2 + 3 * (n : ℚ) + 4) (y := (n : ℚ) * (8 * (n : ℚ) ^ 2 + 4)) (by exact_mod_cast s1_2_12) (by exact_mod_cast s1_2_7))
       -- 1.2.14. transitivity, from 1.2.13, 1.2.9
       have s1_2_14 : 0 < 1 / (n : ℚ) - (2 * (n : ℚ) - 3) / (8 * (n : ℚ) ^ 2 + 4) := by exact LT.lt.trans_eq s1_2_13 s1_2_9.symm
       -- 1.2.15. inequalities
@@ -111,7 +111,7 @@ theorem rational_function_limit (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n → 
       have s1_2_22 : 0 < 10 * n ^ 2 - 3 * n := by exact lt_of_lt_of_le s1_2_21 s1_2_20
       -- 1.2.23. mun:quotient-positive x := 10n² − 3n + 4, y := n·(8n² + 4), from 1.2.7
       have r122_1 : 10 * n ^ 2 - 3 * n + 4 > 0 := by linarith only [s1_2_22]
-      have s1_2_23 : (10 * (n : ℚ) ^ 2 - 3 * (n : ℚ) + 4) / ((n : ℚ) * (8 * (n : ℚ) ^ 2 + 4)) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := 10 * (n : ℚ) ^ 2 - 3 * (n : ℚ) + 4) (y := (n : ℚ) * (8 * (n : ℚ) ^ 2 + 4)) (by exact_mod_cast gt_iff_lt.mp r122_1) (by exact_mod_cast gt_iff_lt.mp s1_2_7))
+      have s1_2_23 : (10 * (n : ℚ) ^ 2 - 3 * (n : ℚ) + 4) / ((n : ℚ) * (8 * (n : ℚ) ^ 2 + 4)) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := 10 * (n : ℚ) ^ 2 - 3 * (n : ℚ) + 4) (y := (n : ℚ) * (8 * (n : ℚ) ^ 2 + 4)) (by exact_mod_cast r122_1) (by exact_mod_cast s1_2_7))
       -- 1.2.24. transitivity, from 1.2.23, 1.2.16
       have s1_2_24 : 0 < 1 / (n : ℚ) + (2 * (n : ℚ) - 3) / (8 * (n : ℚ) ^ 2 + 4) := by exact LT.lt.trans_eq s1_2_23 s1_2_16.symm
       -- 1.2.25. inequalities
@@ -119,7 +119,7 @@ theorem rational_function_limit (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n → 
       -- 1.2.26. mun:reciprocal-order x := N, y := n, from A2
       have r135_1 : N > 0 := by linarith only [s1_1a]
       have r135_2 : n > 0 := by exact s1_2_1
-      have s1_2_26 : 1 / (n : ℚ) ≤ 1 / (N : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (N : ℚ)) (by exact_mod_cast gt_iff_lt.mp r135_1) (y := (n : ℚ)) (by exact_mod_cast gt_iff_lt.mp r135_2))).mp (by exact_mod_cast ge_iff_le.mp hA2)
+      have s1_2_26 : 1 / (n : ℚ) ≤ 1 / (N : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (N : ℚ)) (by exact_mod_cast r135_1) (y := (n : ℚ)) (by exact_mod_cast r135_2))).mp (by exact_mod_cast ge_iff_le.mp hA2)
       -- 1.2.27. transitivity, from 1.2.26, 1.1
       have s1_2_27 : 1 / (n : ℝ) < ε := by exact lt_of_le_of_lt (show 1 / (n : ℝ) ≤ 1 / (N : ℝ) by have h := (Rat.cast_le (K := ℝ)).mpr s1_2_26; simp only [Rat.cast_div, Rat.cast_one, Rat.cast_intCast] at h; exact h) s1_1b
       -- 1.2.28. transitivity, from 1.2.8, 1.2.15, 1.2.27

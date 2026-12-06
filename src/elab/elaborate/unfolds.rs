@@ -726,10 +726,26 @@ impl<'a> Elaborator<'a> {
                 "the fact the checker recorded the definition as unfolded from is not in hand",
             ));
         };
+        let met = meeting.as_ref();
+        // A line the record met in its other form, `A ⊆ A` with the side
+        // `A ∈ 𝒫A`, is carried there by the form's lemma first.
+        let (said, shown) = match met {
+            Some(m) if self.crosses_other_form_in(m, Tree::Second, &said) => {
+                match self.in_other_form(&said, &shown, scope, facts)? {
+                    Some(crossed) => crossed,
+                    None => {
+                        return Ok(Route::no(format!(
+                            "{} does not carry to its other form",
+                            self.render(&said)
+                        )))
+                    }
+                }
+            }
+            _ => (said, shown),
+        };
         // The line met the definition's side with each define the record
         // places read out there (`Meeting::unfolded`); the member a claim's
         // "for all" gives is read as the claim is, through them.
-        let met = meeting.as_ref();
         let read = match (first, met) {
             (SuppliedBy::Bound { .. }, _) => {
                 let written = self.to_term(&said);
@@ -1976,10 +1992,7 @@ impl<'a> Elaborator<'a> {
     ) -> Checked<Option<Proof>> {
         let library = self.item_library();
         let ctx = &library.ctx;
-        let wanted_in = match trees.said_in {
-            Tree::First => Tree::Second,
-            Tree::Second => Tree::First,
-        };
+        let wanted_in = trees.said_in.other();
         // Each define the record reads out is put as what it reads as, at
         // its place (`Meeting::with_unfolded`), before the identities go.
         let (Some(said_tree), Some(wanted_tree)) = (
@@ -2471,7 +2484,7 @@ impl<'a> Elaborator<'a> {
                 }
                 // Met otherwise, as the record says: respelled, `H is on
                 // line CB` for `C, B, H are collinear`.
-                if meeting.is_some_and(|m| !m.as_written()) {
+                if meeting.is_some_and(|m| !m.carries_nothing()) {
                     return self.line_met(&said, proof, term, meeting, scope, facts);
                 }
             }
@@ -2566,7 +2579,7 @@ impl<'a> Elaborator<'a> {
 
     /// `said` in its other form (`rules::OTHER_FORMS`), with its proof from
     /// `proof` by the form's lemma; None where it has none.
-    fn in_other_form(
+    pub(in crate::elab) fn in_other_form(
         &mut self,
         said: &Rpn,
         proof: &Proof,

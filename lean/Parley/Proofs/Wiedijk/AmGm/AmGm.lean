@@ -65,8 +65,8 @@ theorem am_gm (n : ℤ) (hH1 : 0 < n) (a : ℤ → ℝ) (hH3 : ∀ k : ℤ, k �
   have s4 : M ≥ 0 := by
     simp only [hD2] at ⊢
     push_cast at ⊢
-    (have h := (Parley.Items.Stdlib.Numbers.mun_quotient_nonneg (x := ∑ k ∈ Finset.Icc (1 : ℤ) n, (a k : ℝ)) (y := (n : ℝ)) s3 (by exact_mod_cast gt_iff_lt.mp hH1)); push_cast at h; exact h)
-  have r270_1 : 1 / (n : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (n : ℚ)) (by exact_mod_cast gt_iff_lt.mp hH1))
+    (have h := (Parley.Items.Stdlib.Numbers.mun_quotient_nonneg (x := ∑ k ∈ Finset.Icc (1 : ℤ) n, (a k : ℝ)) (y := (n : ℝ)) s3 (by exact_mod_cast hH1)); push_cast at h; exact h)
+  have r270_1 : 1 / (n : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (n : ℚ)) (by exact_mod_cast hH1))
   set r : ℝ := P ^ (1 / (n : ℝ)) with hD3
   -- 5. mun:root-power x := P, from D3
   have s5 : r ^ n.toNat = P := by

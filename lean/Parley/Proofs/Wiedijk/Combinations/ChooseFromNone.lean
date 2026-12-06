@@ -64,7 +64,7 @@ theorem choose_from_none {α : Type*} [Nonempty α] (X : Set α) (j : ℤ) (hH3 
         -- 3.4.1. def:part-builder u := R, from D1, K1
         have s3_4_1 : R ⊆ X := by exact (((Parley.Items.Stdlib.Sets.def_part_builder (P := (fun S : Set α => (S.ncard : ℤ) = j)) (X := X) (u := R))).mp hK1).1
         -- 3.4.2. substitute X = ∅ (line 1) into line 3.4.1
-        have s3_4_2 : R ⊆ ∅ := Eq.subst (motive := (fun t : Set α => R ⊆ t)) s1 s3_4_1
+        have s3_4_2 : R ⊆ ∅ := Eq.subst (motive := (fun t : Set α => R ∈ 𝒫 t)) s1 s3_4_1
         -- 3.4.3. mun:subset-empty, from 3.4.2
         have s3_4_3 : R = ∅ := by exact ((Parley.Items.Stdlib.Sets.mun_subset_empty (Y := R))).mp s3_4_2
         -- 3.4.4. def:singleton x := R, a := ∅, from 3.4.3

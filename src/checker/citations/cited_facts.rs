@@ -1378,7 +1378,7 @@ pub fn restatements(
                 {
                     let meeting = known
                         .alike_how(&under, &at.written)
-                        .filter(|m| !m.as_written());
+                        .filter(|m| !m.carries_nothing());
                     out.insert(
                         req.line,
                         Restated::UnderClaim {
@@ -1478,7 +1478,7 @@ pub fn restated_sentences(
 fn stated((at, meeting): (FirstAt, Option<Meeting>)) -> Restated {
     Restated::Stated {
         at,
-        meeting: meeting.filter(|m| !m.as_written()),
+        meeting: meeting.filter(|m| !m.carries_nothing()),
     }
 }
 

@@ -169,7 +169,7 @@ theorem mun_sin_supplement (x : ℝ) :
   by rw [show (180 : ℝ) * Real.pi / 180 = Real.pi by ring]; exact Real.sin_pi_sub x
 
 theorem mun_pi_positive :
-    0 < Real.pi :=
+    Real.pi > 0 :=
   by positivity
 
 theorem mun_arctan_values_1 :

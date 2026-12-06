@@ -5,6 +5,7 @@ use std::mem;
 use super::obtaining::sentence_place;
 use super::*;
 use crate::elab;
+use crate::elab::elaborate::Carry;
 use crate::elab::matcher::Reads;
 use crate::elab::tables::{Leaf, Row};
 use crate::formula::page;
@@ -1144,6 +1145,21 @@ impl<'a> Elaborator<'a> {
     ) -> Checked<Option<Proof>> {
         if said == want {
             return Ok(Some(proof));
+        }
+        let carry = Carry {
+            said,
+            wanted: want,
+            met,
+            said_in,
+        };
+        if self.other_form_at_top(&carry) {
+            return self.other_forms_crossed(
+                &carry,
+                proof,
+                scope,
+                facts,
+                Self::met_carried,
+            );
         }
         // Identities dropped and defines read out, both where the record
         // places them, are carried in one walk.

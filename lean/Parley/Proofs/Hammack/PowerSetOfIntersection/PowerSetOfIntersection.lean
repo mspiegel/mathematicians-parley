@@ -46,7 +46,7 @@ theorem power_set_of_intersection {α : Type*} [Nonempty α] (A : Set α) (B : S
     -- 1.5. def:subset, from 1.4
     have s1_5 : t ⊆ A ∩ B := ((Parley.Items.Stdlib.Sets.def_subset (X := t) (Y := A ∩ B))).mpr s1_4
     -- 1.6. def:powerset S := t, A := A ∩ B, from 1.5
-    exact ((Parley.Items.Stdlib.Sets.def_powerset (A := A ∩ B) (S := t))).mpr s1_5
+    exact ((Parley.Items.Stdlib.Sets.def_powerset (A := A ∩ B) (S := t))).mp s1_5
   -- 2. def:subset, from 1
   have s2 : 𝒫 A ∩ 𝒫 B ⊆ 𝒫 (A ∩ B) := ((Parley.Items.Stdlib.Sets.def_subset (X := 𝒫 A ∩ 𝒫 B) (Y := 𝒫 (A ∩ B)))).mpr s1
   -- 3. proof
@@ -73,9 +73,9 @@ theorem power_set_of_intersection {α : Type*} [Nonempty α] (A : Set α) (B : S
     -- 3.5. def:subset, from 3.3
     have s3_5 : t ⊆ B := ((Parley.Items.Stdlib.Sets.def_subset (X := t) (Y := B))).mpr s3_3
     -- 3.6. def:powerset S := t, from 3.4
-    have s3_6 : t ∈ 𝒫 A := ((Parley.Items.Stdlib.Sets.def_powerset (A := A) (S := t))).mpr s3_4
+    have s3_6 : t ∈ 𝒫 A := by exact ((Parley.Items.Stdlib.Sets.def_powerset (A := A) (S := t))).mp s3_4
     -- 3.7. def:powerset S := t, A := B, from 3.5
-    have s3_7 : t ∈ 𝒫 B := ((Parley.Items.Stdlib.Sets.def_powerset (A := B) (S := t))).mpr s3_5
+    have s3_7 : t ∈ 𝒫 B := by exact ((Parley.Items.Stdlib.Sets.def_powerset (A := B) (S := t))).mp s3_5
     -- 3.8. def:intersection u := t, Y := 𝒫A, Z := 𝒫B, from 3.6, 3.7
     exact ((Parley.Items.Stdlib.Sets.def_intersection (Y := 𝒫 A) (Z := 𝒫 B) (u := t))).mpr ⟨s3_6, s3_7⟩
   -- 4. def:subset, from 3

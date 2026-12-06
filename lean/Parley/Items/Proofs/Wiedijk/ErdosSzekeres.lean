@@ -20,7 +20,7 @@ theorem def_rising_run (S : Set ℝ) (a : ℝ → ℝ) (n : ℕ) :
   Iff.rfl
 
 theorem def_falling_run (S : Set ℝ) (a : ℝ → ℝ) (n : ℕ) :
-    ((n : ℕ) : ℕ∞) ≤ S.encard ∧ (∀ i ∈ S, ∀ j ∈ S, i < j → a j < a i) ↔ ((n : ℕ) : ℕ∞) ≤ S.encard ∧ (∀ i ∈ S, ∀ j ∈ S, i < j → a j < a i) :=
+    ((n : ℕ) : ℕ∞) ≤ S.encard ∧ (∀ i ∈ S, ∀ j ∈ S, i < j → a i > a j) ↔ ((n : ℕ) : ℕ∞) ≤ S.encard ∧ (∀ i ∈ S, ∀ j ∈ S, i < j → a i > a j) :=
   Iff.rfl
 
 end Parley.Items.Proofs.Wiedijk.ErdosSzekeres

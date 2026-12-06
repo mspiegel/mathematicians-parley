@@ -122,15 +122,15 @@ theorem def_irrational (x : ℝ) :
     Irrational x ↔ True ∧ ¬ (∃ m : ℚ, (m : ℝ) = x) :=
   LeanBridges.Numbers.irrational x
 
-theorem def_sqrt_1 (x : ℝ) (h2 : 0 ≤ x) :
+theorem def_sqrt_1 (x : ℝ) (h2 : x ≥ 0) :
     True :=
   trivial
 
-theorem def_sqrt_2 (x : ℝ) (h2 : 0 ≤ x) :
-    0 ≤ Real.sqrt x :=
+theorem def_sqrt_2 (x : ℝ) (h2 : x ≥ 0) :
+    Real.sqrt x ≥ 0 :=
   Real.sqrt_nonneg x
 
-theorem def_sqrt_3 (x : ℝ) (h2 : 0 ≤ x) :
+theorem def_sqrt_3 (x : ℝ) (h2 : x ≥ 0) :
     Real.sqrt x ^ 2 = x :=
   Real.sq_sqrt h2
 
@@ -254,11 +254,11 @@ theorem mun_power_of_product_integer {K : Type*} [Field K] [CharZero K] (a : K) 
     (a * b) ^ n = a ^ n * b ^ n :=
   mul_zpow a b n
 
-theorem mun_power_cancel {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (a : K) (m : ℤ) (n : ℤ) (h4 : 1 < a) :
+theorem mun_power_cancel {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (a : K) (m : ℤ) (n : ℤ) (h4 : a > 1) :
     a ^ m = a ^ n ↔ m = n :=
   zpow_right_inj₀ (by linarith) h4.ne'
 
-theorem mun_power_order {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (a : K) (m : ℤ) (n : ℤ) (h4 : 1 < a) :
+theorem mun_power_order {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (a : K) (m : ℤ) (n : ℤ) (h4 : a > 1) :
     m < n ↔ a ^ m < a ^ n :=
   by simp_all
 
@@ -310,23 +310,23 @@ theorem mun_real_power_complex (x : ℂ) (y : ℂ) :
     True :=
   by (simp_all; done)
 
-theorem mun_real_power_real (x : ℝ) (h2 : 0 ≤ x) (y : ℝ) (h4 : 0 < x ∨ 0 < y) :
+theorem mun_real_power_real (x : ℝ) (h2 : x ≥ 0) (y : ℝ) (h4 : x > 0 ∨ y > 0) :
     True :=
   by (simp_all; done)
 
-theorem mun_real_power_nonneg (x : ℝ) (h2 : 0 ≤ x) (y : ℝ) (h4 : 0 < x ∨ 0 < y) :
-    0 ≤ x ^ y :=
+theorem mun_real_power_nonneg (x : ℝ) (h2 : x ≥ 0) (y : ℝ) (h4 : x > 0 ∨ y > 0) :
+    x ^ y ≥ 0 :=
   by positivity
 
-theorem mun_real_power_positive (x : ℝ) (h2 : 0 < x) (y : ℝ) :
-    0 < x ^ y :=
+theorem mun_real_power_positive (x : ℝ) (h2 : x > 0) (y : ℝ) :
+    x ^ y > 0 :=
   by positivity
 
 theorem mun_real_power_sum (x : ℂ) (h2 : x ≠ 0) (a : ℂ) (b : ℂ) :
     x ^ (a + b) = x ^ a * x ^ b :=
   by exact Complex.cpow_add a b h2
 
-theorem mun_real_power_of_power (x : ℝ) (h2 : 0 < x) (a : ℝ) (b : ℂ) :
+theorem mun_real_power_of_power (x : ℝ) (h2 : x > 0) (a : ℝ) (b : ℂ) :
     (x : ℂ) ^ ((a : ℂ) * b) = ((x ^ a : ℝ) : ℂ) ^ b :=
   by rw [Complex.ofReal_cpow h2.le, ← Complex.cpow_mul] <;> rw [← Complex.ofReal_log h2.le, ← Complex.ofReal_mul, Complex.ofReal_im] <;> linarith [Real.pi_pos]
 
@@ -334,7 +334,7 @@ theorem mun_root_power (x : ℂ) (n : ℤ) (h2 : 0 < n) :
     (x ^ (1 / (n : ℂ))) ^ n.toNat = x :=
   by lift n to ℕ using h2.le; simp only [Int.toNat_natCast]; push_cast; rw [one_div]; exact Complex.cpow_nat_inv_pow x (by omega)
 
-theorem mun_half_power (x : ℝ) (h2 : 0 ≤ x) :
+theorem mun_half_power (x : ℝ) (h2 : x ≥ 0) :
     x ^ (1 / 2 : ℝ) = Real.sqrt x :=
   (Real.sqrt_eq_rpow x).symm
 
@@ -350,7 +350,7 @@ theorem mun_cube_root_of_cube (x : ℝ) :
     LeanBridges.Numbers.root 3 (x ^ 3) = x :=
   LeanBridges.Numbers.cube_root_of_cube x
 
-theorem mun_cube_root_as_power (x : ℝ) (h2 : 0 ≤ x) :
+theorem mun_cube_root_as_power (x : ℝ) (h2 : x ≥ 0) :
     LeanBridges.Numbers.root 3 x = x ^ (1 / 3 : ℝ) :=
   LeanBridges.Numbers.cube_root_as_power x h2
 
@@ -359,7 +359,7 @@ theorem axi_trichotomy {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [Is
   or_assoc.mpr (lt_trichotomy x 0)
 
 theorem mun_nonneg_or_neg {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) :
-    0 ≤ x ∨ x < 0 :=
+    x ≥ 0 ∨ x < 0 :=
   le_or_gt 0 x
 
 theorem mun_rational_coprime (x : ℚ) :
@@ -371,7 +371,7 @@ theorem axi_well_ordering (S : Set ℤ) (h1 : S ⊆ {n : ℤ | 0 < n}) (h2 : ∃
   by obtain ⟨s, hs, -⟩ := h2; classical exact (fun hex : ∃ n : ℕ, (n : ℤ) ∈ S => ⟨Nat.find hex, Nat.find_spec hex, fun t ht => by have h0 : 0 < t := h1 ht; have := Nat.find_min' hex (m := t.toNat) (by rwa [Int.toNat_of_nonneg h0.le]); omega⟩) ⟨s.toNat, by rwa [Int.toNat_of_nonneg (h1 hs).le]⟩
 
 theorem def_abs_1 {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) :
-    0 ≤ x → abs x = x :=
+    x ≥ 0 → abs x = x :=
   LeanBridges.Numbers.abs_1 x
 
 theorem def_abs_2 {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) :
@@ -427,51 +427,51 @@ theorem mun_quotient_real {K : Type*} [Field K] [CharZero K] (x : K) (y : K) (h3
   trivial
 
 theorem mun_square_nonneg {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) :
-    0 ≤ x ^ 2 :=
+    x ^ 2 ≥ 0 :=
   sq_nonneg x
 
 theorem mun_square_zero {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (x : K) (h2 : x ^ 2 = 0) :
     x = 0 :=
   LeanBridges.Numbers.square_zero x h2
 
-theorem mun_multiply_le {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (y : K) (c : K) (h4 : x ≤ y) (h5 : 0 < c) :
+theorem mun_multiply_le {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (y : K) (c : K) (h4 : x ≤ y) (h5 : c > 0) :
     c * x ≤ c * y :=
   mul_le_mul_of_nonneg_left h4 h5.le
 
-theorem mun_multiply_le_nonneg {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (y : K) (c : K) (h4 : x ≤ y) (h5 : 0 ≤ c) :
+theorem mun_multiply_le_nonneg {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (y : K) (c : K) (h4 : x ≤ y) (h5 : c ≥ 0) :
     x * c ≤ y * c :=
   MulPosMono.mul_le_mul_of_nonneg_right h5 h4
 
 theorem mun_square_positive {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (h2 : x ≠ 0) :
-    0 < x ^ 2 :=
+    x ^ 2 > 0 :=
   lt_of_le_of_ne (sq_nonneg x) (Ne.symm (pow_ne_zero 2 h2))
 
-theorem mun_square_equal {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (y : K) (h3 : 0 ≤ x) (h4 : 0 ≤ y) :
+theorem mun_square_equal {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (y : K) (h3 : x ≥ 0) (h4 : y ≥ 0) :
     x ^ 2 = y ^ 2 ↔ x = y :=
   sq_eq_sq₀ h3 h4
 
-theorem mun_square_less {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (y : K) (h3 : 0 ≤ x) (h4 : 0 ≤ y) :
+theorem mun_square_less {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (y : K) (h3 : x ≥ 0) (h4 : y ≥ 0) :
     x < y ↔ x ^ 2 < y ^ 2 :=
   LeanBridges.Numbers.square_less x y h3 h4
 
-theorem mun_square_le {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (y : K) (h3 : 0 ≤ x) (h4 : 0 ≤ y) :
+theorem mun_square_le {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (y : K) (h3 : x ≥ 0) (h4 : y ≥ 0) :
     x ≤ y ↔ x ^ 2 ≤ y ^ 2 :=
   LeanBridges.Numbers.square_le x y h3 h4
 
-theorem mun_product_nonneg {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (y : K) (h3 : 0 ≤ x) (h4 : 0 ≤ y) :
-    0 ≤ x * y :=
+theorem mun_product_nonneg {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (y : K) (h3 : x ≥ 0) (h4 : y ≥ 0) :
+    x * y ≥ 0 :=
   mul_nonneg h3 h4
 
-theorem mun_product_positive {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (y : K) (h3 : 0 < x) (h4 : 0 < y) :
-    0 < x * y :=
+theorem mun_product_positive {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (y : K) (h3 : x > 0) (h4 : y > 0) :
+    x * y > 0 :=
   mul_pos h3 h4
 
-theorem mun_factor_positive {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (a : K) (b : K) (h3 : 0 ≤ a) (h4 : 0 < a * b) :
-    0 < b :=
+theorem mun_factor_positive {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (a : K) (b : K) (h3 : a ≥ 0) (h4 : a * b > 0) :
+    b > 0 :=
   pos_of_mul_pos_right h4 h3
 
-theorem mun_power_positive {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (a : K) (m : ℤ) (h3 : 0 < a) :
-    0 < a ^ m :=
+theorem mun_power_positive {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (a : K) (m : ℤ) (h3 : a > 0) :
+    a ^ m > 0 :=
   zpow_pos h3 m
 
 theorem mun_power_nonzero {K : Type*} [Field K] [CharZero K] (a : K) (h2 : a ≠ 0) (m : ℤ) :
@@ -486,8 +486,8 @@ theorem mun_power_at_least_one {K : Type*} [CommRing K] [IsDomain K] [LinearOrde
     1 ≤ a ^ n.toNat :=
   one_le_pow₀ h3
 
-theorem mun_power_nonneg {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (a : K) (m : ℤ) (h2 : 0 ≤ m) (h3 : 0 ≤ a) :
-    0 ≤ a ^ m.toNat :=
+theorem mun_power_nonneg {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (a : K) (m : ℤ) (h2 : 0 ≤ m) (h3 : a ≥ 0) :
+    a ^ m.toNat ≥ 0 :=
   by simp_all
 
 theorem mun_zero_power (n : ℤ) (h1 : 0 < n) :
@@ -506,28 +506,28 @@ theorem mun_zero_product {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (x :
     x * y = 0 ↔ x = 0 ∨ y = 0 :=
   mul_eq_zero
 
-theorem mun_quotient_nonneg {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (y : K) (h3 : 0 ≤ x) (h4 : 0 < y) :
-    0 ≤ x / y :=
+theorem mun_quotient_nonneg {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (y : K) (h3 : x ≥ 0) (h4 : y > 0) :
+    x / y ≥ 0 :=
   div_nonneg h3 h4.le
 
-theorem mun_quotient_positive {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (y : K) (h3 : 0 < x) (h4 : 0 < y) :
-    0 < x / y :=
+theorem mun_quotient_positive {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (y : K) (h3 : x > 0) (h4 : y > 0) :
+    x / y > 0 :=
   div_pos h3 h4
 
-theorem mun_less_scaled {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (y : K) (c : K) (h4 : 0 < c) :
+theorem mun_less_scaled {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (y : K) (c : K) (h4 : c > 0) :
     x < y ↔ c * x < c * y :=
   LeanBridges.Numbers.less_scaled x y c h4
 
 theorem mun_abs_positive (x : ℂ) :
-    x ≠ 0 ↔ 0 < ‖x‖ :=
+    x ≠ 0 ↔ ‖x‖ > 0 :=
   by (simp_all; done)
 
 theorem mun_nonzero_integer_abs (z : ℤ) (h2 : z ≠ 0) :
-    1 ≤ abs z :=
+    abs z ≥ 1 :=
   Int.one_le_abs h2
 
 theorem mun_abs_nonneg (x : ℂ) :
-    0 ≤ ‖x‖ :=
+    ‖x‖ ≥ 0 :=
   norm_nonneg x
 
 theorem mun_one_power (m : ℤ) :
@@ -542,7 +542,7 @@ theorem mun_unequal_cases {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] 
     x ≠ y ↔ x < y ∨ y < x :=
   by simp_all
 
-theorem mun_divide_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (y : K) (c : K) (h4 : x ≤ y) (h5 : 0 < c) :
+theorem mun_divide_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (y : K) (c : K) (h4 : x ≤ y) (h5 : c > 0) :
     x / c ≤ y / c :=
   LeanBridges.Numbers.divide_le x y c h4 h5
 
@@ -550,32 +550,32 @@ theorem mun_multiply_cancel {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (
     a = b :=
   mul_right_cancel₀ h5 h4
 
-theorem mun_reciprocal_positive {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (h2 : 0 < x) :
-    0 < 1 / x :=
+theorem mun_reciprocal_positive {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (h2 : x > 0) :
+    1 / x > 0 :=
   one_div_pos.mpr h2
 
-theorem mun_reciprocal_order {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (h2 : 0 < x) (y : K) (h4 : 0 < y) :
+theorem mun_reciprocal_order {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (h2 : x > 0) (y : K) (h4 : y > 0) :
     x ≤ y ↔ 1 / y ≤ 1 / x :=
   (one_div_le_one_div h4 h2).symm
 
-theorem mun_reciprocal_order_strict {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (h2 : 0 < x) (y : K) (h4 : 0 < y) :
+theorem mun_reciprocal_order_strict {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (h2 : x > 0) (y : K) (h4 : y > 0) :
     x < y ↔ 1 / y < 1 / x :=
   (one_div_lt_one_div h4 h2).symm
 
-theorem mun_cross_multiplied_order {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (a : K) (b : K) (h3 : 0 < b) (c : K) (d : K) (h6 : 0 < d) :
+theorem mun_cross_multiplied_order {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (a : K) (b : K) (h3 : b > 0) (c : K) (d : K) (h6 : d > 0) :
     a * b < c * d ↔ a / d < c / b :=
   Iff.symm (div_lt_div_iff₀ h6 h3)
 
-theorem thm_bernoulli_inequality {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (n : ℤ) (h2 : 0 ≤ n) (h3 : -1 ≤ x) :
+theorem thm_bernoulli_inequality {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (n : ℤ) (h2 : 0 ≤ n) (h3 : x ≥ -1) :
     1 + x * (n : K) ≤ (1 + x) ^ n.toNat :=
   by lift n to ℕ using h2; simp only [Int.toNat_natCast]; have h := one_add_mul_le_pow (by linarith : (-2 : K) ≤ x) n; push_cast; linarith
 
-theorem thm_archimedean (x : ℝ) (h2 : 0 < x) :
+theorem thm_archimedean (x : ℝ) (h2 : x > 0) :
     ∃ N : ℤ, 0 < N ∧ 1 / (N : ℝ) < x :=
   LeanBridges.Numbers.archimedean x h2
 
 theorem thm_archimedean_natural (x : ℝ) :
-    ∃ m : ℤ, 0 < m ∧ x < (m : ℝ) :=
+    ∃ m : ℤ, 0 < m ∧ (m : ℝ) > x :=
   LeanBridges.Numbers.archimedean_natural x
 
 theorem mun_abs_product {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (x : K) (y : K) :

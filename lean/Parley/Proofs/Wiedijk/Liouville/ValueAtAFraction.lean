@@ -64,7 +64,7 @@ theorem value_at_a_fraction (F : ℂ → ℂ) (hH2 : F ∈ LeanBridges.Polynomia
     exact hI
   -- 4. mun:power-positive a := q, m := N
   have r201_1 : q > 0 := by linarith only [hH6]
-  have s4 : q ^ N.toNat > 0 := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (q : ℚ)) (m := N) (by exact_mod_cast gt_iff_lt.mp r201_1)); simp only [parley_zpow_toNat (n := N) (h := le_of_lt hH3)] at h ⊢; exact_mod_cast h)
+  have s4 : q ^ N.toNat > 0 := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (q : ℚ)) (m := N) (by exact_mod_cast r201_1)); simp only [parley_zpow_toNat (n := N) (h := le_of_lt hH3)] at h ⊢; exact_mod_cast h)
   -- 5. mun:product-nonzero x := q^N, y := F(p/q), from H7, 3
   have r205_1 : q ^ N.toNat ≠ 0 := ne_of_gt (by linarith only [s4])
   have s5 : (q : ℂ) ^ N.toNat * F ((p : ℂ) / (q : ℂ)) ≠ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_nonzero (x := (q : ℂ) ^ N.toNat) (y := F ((p : ℂ) / (q : ℂ))) (by exact_mod_cast r205_1) hH7)
@@ -83,7 +83,7 @@ theorem value_at_a_fraction (F : ℂ → ℂ) (hH2 : F ∈ LeanBridges.Polynomia
   -- 11. transitivity, from 10, 7, 6
   have s11 : (q : ℝ) ^ N.toNat * ‖F ((p : ℂ) / (q : ℂ))‖ ≥ 1 := by exact LE.le.trans_eq (LE.le.trans_eq s6 s7.symm.symm) s10.symm.symm
   -- 12. mun:divide-le x := 1, y := q^N·|F(p/q)|, c := q^N, from 4, 11
-  have s12 : 1 / (q : ℝ) ^ N.toNat ≤ (q : ℝ) ^ N.toNat * ‖F ((p : ℂ) / (q : ℂ))‖ / (q : ℝ) ^ N.toNat := by exact (Parley.Items.Stdlib.Numbers.mun_divide_le (x := (1 : ℝ)) (y := (q : ℝ) ^ N.toNat * ‖F ((p : ℂ) / (q : ℂ))‖) (c := (q : ℝ) ^ N.toNat) s11 (by exact_mod_cast gt_iff_lt.mp s4))
+  have s12 : 1 / (q : ℝ) ^ N.toNat ≤ (q : ℝ) ^ N.toNat * ‖F ((p : ℂ) / (q : ℂ))‖ / (q : ℝ) ^ N.toNat := by exact (Parley.Items.Stdlib.Numbers.mun_divide_le (x := (1 : ℝ)) (y := (q : ℝ) ^ N.toNat * ‖F ((p : ℂ) / (q : ℂ))‖) (c := (q : ℝ) ^ N.toNat) s11 (by exact_mod_cast s4))
   -- 13. algebra
   have s13 : (q : ℝ) ^ N.toNat * ‖F ((p : ℂ) / (q : ℂ))‖ / (q : ℝ) ^ N.toNat = ‖F ((p : ℂ) / (q : ℂ))‖ := by have hz1 : (q : ℝ) ^ N.toNat ≠ 0 := (by positivity); have hz2 : (q : ℝ) ≠ 0 := (by positivity); field
   -- 14. transitivity, from 12, 13

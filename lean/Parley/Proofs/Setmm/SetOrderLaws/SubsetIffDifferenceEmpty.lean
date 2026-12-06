@@ -51,6 +51,6 @@ theorem subset_iff_difference_empty {α : Type*} [Nonempty α] (A : Set α) (B :
     -- 7. thm:subset-of-union-right
     have s7 : A ⊆ B ∪ A := by exact (Parley.Proofs.Setmm.SubsetOfUnionRight.SubsetOfUnionRight.subset_of_union_right (A := A) (B := B))
     -- 8. substitute B = B ∪ A (line 6) into line 7
-    exact Eq.subst (motive := (fun t : Set α => A ⊆ t)) s6.symm s7
+    exact Eq.subst (motive := (fun t : Set α => A ∈ 𝒫 t)) s6.symm s7
 
 end Parley.Proofs.Setmm.SetOrderLaws.SubsetIffDifferenceEmpty

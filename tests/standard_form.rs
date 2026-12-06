@@ -169,8 +169,8 @@ fn a_part_of_a_set_is_read_as_a_member_of_its_power_set() {
     let made = standardized(&part, &ctx).expect("X ⊆ A is read in its other form");
     assert!(made.node.spelt_alike(&member));
     assert_eq!(kinds(&made.notes), vec![("other form", vec![])]);
-    // The standard spelling alone keeps the form written.
-    assert!(standard(&part, &ctx).spelt_alike(&part));
+    // The standard spelling is the membership.
+    assert!(standard(&part, &ctx).spelt_alike(&member));
     let none = IndexMap::new();
     let met = alike_how(&part, &member, &ctx, &none, &none).expect("the two meet");
     assert_eq!(kinds(&met.first), vec![("other form", vec![])]);
@@ -182,7 +182,7 @@ fn a_part_of_a_set_is_read_as_a_member_of_its_power_set() {
 }
 
 #[test]
-fn a_member_of_a_line_is_read_as_a_point_on_it() {
+fn a_point_on_a_line_is_read_as_a_member_of_it() {
     let records = records();
     let g = Grammar::load(&records).expect("the grammar loads");
     let ctx = Context::new(&g, &records);
@@ -190,13 +190,14 @@ fn a_member_of_a_line_is_read_as_a_point_on_it() {
     let member = read_sets_and_points("P ∈ line QR", &g);
     let on = read_sets_and_points("P is on line QR", &g);
     let met = alike_how(&member, &on, &ctx, &none, &none).expect("the two meet");
-    assert_eq!(kinds(&met.first), vec![("other form", vec![])]);
+    assert!(met.first.is_empty());
+    assert_eq!(kinds(&met.second), vec![("other form", vec![])]);
     assert!(
-        standardized(&on, &ctx).is_none(),
-        "on line is the standard form"
+        standardized(&member, &ctx).is_none(),
+        "the membership is the standard form"
     );
-    // Denied, the membership is spelt ¬(P ∈ line QR), and read so under
-    // the negation.
+    // Denied, "is not on line" is spelt ¬(P is on line QR), and read so
+    // under the negation.
     let off = alike_how(
         &read_sets_and_points("P ∉ line QR", &g),
         &read_sets_and_points("P is not on line QR", &g),
@@ -206,7 +207,7 @@ fn a_member_of_a_line_is_read_as_a_point_on_it() {
     )
     .expect("the two meet");
     assert!(off
-        .first
+        .second
         .iter()
         .any(|c| c.at == vec![0] && matches!(c.rewrite, Rewrite::OtherForm(_))));
 }

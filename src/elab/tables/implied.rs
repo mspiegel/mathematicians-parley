@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::corpus::Intro;
-use crate::matching::{Meeting, Tree};
+use crate::matching::{Meeting, Rewrite, Tree};
 use crate::mm::spell::Binds;
 use crate::notations;
 
@@ -180,6 +180,37 @@ impl<'a> Elaborator<'a> {
         [Tree::First, Tree::Second]
             .into_iter()
             .any(|which| self.crosses_other_form_in(met, which, term))
+    }
+
+    /// Whether `met` reads `term`, the tree `which` names, in its other
+    /// form at the top, or under its negation, and `term` is still written
+    /// in the form the record read it from: `B ⊆ A` where the record read
+    /// `B ∈ 𝒫A`, and not `B ∈ 𝒫A` itself, which a caller has carried there
+    /// already (`written_otherwise`).
+    pub fn written_in_noted_form(
+        &self,
+        met: &Meeting,
+        which: Tree,
+        term: &Rpn,
+    ) -> bool {
+        let denied = self.to_term(term).label() == Some("wn");
+        let noted = met.changes(which).iter().any(|c| {
+            matches!(c.rewrite, Rewrite::OtherForm(_))
+                && (c.at.is_empty() || (denied && c.at == [0]))
+        });
+        noted && self.written_otherwise(term)
+    }
+
+    /// Whether `term` is a fact written in the form that is not standard,
+    /// `B ⊆ A` and not `B ∈ 𝒫A`: its own lemma leads to the standard form
+    /// (`SaidOtherwise::to_standard`).
+    pub fn written_otherwise(&self, term: &Rpn) -> bool {
+        self.other_form(term).is_some_and(|link| {
+            rules::OTHER_FORMS
+                .iter()
+                .flat_map(|family| family.forms)
+                .any(|form| form.lemma == link.lemma && form.to_standard)
+        })
     }
 
     /// `crosses_other_form`, of the tree `which` names alone.

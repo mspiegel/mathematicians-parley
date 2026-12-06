@@ -1193,8 +1193,8 @@ impl Rewritten {
 /// How far a tree is put in standard form.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Form {
-    /// Each spelling put in its standard one, identity elements kept: what
-    /// `standard` gives.
+    /// Each spelling put in its standard one, a fact in its other form
+    /// included, identity elements kept: what `standard` gives.
     Spelling,
     /// Each spelling put in its standard one and each identity element
     /// dropped, x + 0 read as x: what two trees are compared in.
@@ -1323,6 +1323,21 @@ fn identity_at_head(node: &Node, ctx: &Context) -> Option<(Node, Rewrite)> {
     Some((node.children[1 - hole].clone(), Rewrite::Dropped(dropped)))
 }
 
+/// The fact `node` states in its standard form, where it writes the other
+/// one (`rules::OTHER_FORMS`), with the form's row: `Z ∈ line HK` of "Z is
+/// on line HK". The standard form holds every part the other does and the
+/// set besides, `line HK`, which a substitution puts for. None where it
+/// writes no other form.
+pub fn in_standard_form(
+    node: &Node,
+    ctx: &Context,
+) -> Option<(Node, &'static rules::SaidOtherwise)> {
+    match other_form_at_head(node, ctx)? {
+        (made, Rewrite::OtherForm(form)) => Some((made, form)),
+        _ => None,
+    }
+}
+
 /// The fact `node` states at its head in its standard form, where it
 /// writes another (`Context::other_forms`), and the rewrite that reads it
 /// so; None where it writes none.
@@ -1349,7 +1364,7 @@ fn standardized_here(
 ) -> Option<Arc<Standardized>> {
     let drops = form != Form::Spelling && !ctx.identities.is_empty();
     let respells = form != Form::Dropped;
-    let forms = form == Form::Full && !ctx.other_forms().is_empty();
+    let forms = respells && !ctx.other_forms().is_empty();
     if ctx.turned.is_empty() && ctx.filled.is_empty() && !drops && !forms {
         return None;
     }
@@ -1407,7 +1422,7 @@ fn standardized_here(
         });
         made = respelt;
     }
-    if form == Form::Full {
+    if forms {
         if let Some((standard, rewrite)) = other_form_at_head(&made, ctx) {
             notes.push(Rewritten {
                 rewrite,
@@ -1594,7 +1609,11 @@ fn order_places(a: &Node, b: &Node, ctx: &Context) -> Vec<Vec<usize>> {
 
 /// Bind the pattern's variables so that it becomes the ground tree.
 ///
-/// Returns the binding, or None where the pattern does not fit. Two trees
+/// Returns the binding, or None where the pattern does not fit. The
+/// pattern is fitted in its standard spelling (`standard`), and the ground
+/// is read in its standard spelling at each node it is fitted at
+/// (`spelt_head`), so an item's `X ∈ 𝒫A` fits a line's `X ⊆ A`, and what a
+/// variable is bound to is the ground's part as written. Two trees
 /// are compared up to the letters they bind and the order of an equation's
 /// sides (`alike`), and a binder of the pattern's may take the ground's
 /// letter (`bound_as`). Where `ctx` is a `Reading` with defines, a define
@@ -1608,6 +1627,7 @@ pub fn match_tree<'c>(
     ctx: impl Into<Reading<'c>>,
 ) -> Option<Binding> {
     let ctx = ctx.into();
+    let (pattern, ground) = (&standard(pattern, &ctx), &spelt_head(ground, &ctx));
     // Most matches are refused at the root, by a notation that differs, and
     // the binding is copied only for one that is not.
     if refused_at_root(pattern, ground, binding, variables, ctx) {
@@ -1699,6 +1719,7 @@ pub fn match_every_way<'c>(
     ctx: impl Into<Reading<'c>>,
 ) -> Vec<Binding> {
     let ctx = ctx.into();
+    let (pattern, ground) = (&standard(pattern, &ctx), &spelt_head(ground, &ctx));
     let mut found: Vec<Binding> = Vec::new();
     if refused_at_root(pattern, ground, binding, variables, ctx) {
         return found;
@@ -1816,6 +1837,7 @@ fn fit_each(
             return then_kept(true, before, binding, then);
         }
     }
+    let ground = &spelt_head(ground, &ctx);
     fit_structure(pattern, ground, binding, variables, sites, ctx, then)
 }
 
@@ -2652,6 +2674,15 @@ impl Meeting {
             .cloned()
     }
 
+    /// The same meeting with no fact read in its other form in either
+    /// tree: what is left to carry once a backend has crossed them itself.
+    pub fn without_other_forms(mut self) -> Meeting {
+        for changes in [&mut self.first, &mut self.second] {
+            changes.retain(|c| !matches!(c.rewrite, Rewrite::OtherForm(_)));
+        }
+        self
+    }
+
     /// The same meeting with no identity element dropped from either tree:
     /// what is left to carry once a backend has dropped them itself.
     pub fn without_drops(mut self) -> Meeting {
@@ -2681,6 +2712,17 @@ impl Meeting {
             });
         }
         self
+    }
+
+    /// Whether a backend has nothing to carry from the one tree to the
+    /// other: they are one term as written (`as_written`), and neither is
+    /// read in its other form, which Metamath builds as another term,
+    /// `wss` for `wcel cpw`. A record keeps any meeting but these.
+    pub fn carries_nothing(&self) -> bool {
+        self.as_written()
+            && self
+                .every_change()
+                .all(|c| !matches!(c.rewrite, Rewrite::OtherForm(_)))
     }
 
     /// Whether the two are one term as written: nothing was taken to pair
@@ -2818,6 +2860,16 @@ pub enum Tree {
     Second,
 }
 
+impl Tree {
+    /// The tree compared with this one.
+    pub fn other(self) -> Tree {
+        match self {
+            Tree::First => Tree::Second,
+            Tree::Second => Tree::First,
+        }
+    }
+}
+
 /// `alike`, with how the two met; None where they are not alike. Where
 /// `ctx` is a `Reading` with defines, a define is read out where the two
 /// trees differ, and the meeting records where.
@@ -2932,6 +2984,24 @@ fn respelt_head(
         out = note.made_in(&out, ctx)?;
     }
     Some(Standardized { node: out, notes })
+}
+
+/// `node` with each rewrite its standard spelling makes at its head made
+/// there and none inside it: `x > 0` as `0 < x` and `X ⊆ A` as `X ∈ 𝒫A`,
+/// each part as written. A fit reads the ground so, node by node, so that
+/// what it binds is the ground's part as the page writes it.
+fn spelt_head(node: &Node, ctx: &Context) -> Node {
+    let Some(made) = spelt_standardized(node, ctx) else {
+        return node.clone();
+    };
+    let mut out = node.clone();
+    for note in made.notes.iter().filter(|n| n.at.is_empty()) {
+        match note.made_in(&out, ctx) {
+            Some(next) => out = next,
+            None => return node.clone(),
+        }
+    }
+    out
 }
 
 /// The rewrites putting a tree in its standard form makes at its head.

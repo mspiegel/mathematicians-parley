@@ -26,7 +26,7 @@ namespace Parley.Tests.Elaborator.ProductsOfTwoTypes.APairOfAMemberAndAPart
 theorem a_pair_of_a_member_and_a_part {α : Type*} [Nonempty α] (X : Set α) (a : α) (B : Set α) (hH4 : a ∈ X) (hH5 : B ⊆ X) :
     (a, B) ∈ X ×ˢ 𝒫 X := by
   -- 1. def:powerset S := B, A := X, from H5
-  have s1 : B ∈ 𝒫 X := ((Parley.Items.Stdlib.Sets.def_powerset (A := X) (S := B))).mpr hH5
+  have s1 : B ∈ 𝒫 X := by exact ((Parley.Items.Stdlib.Sets.def_powerset (A := X) (S := B))).mp hH5
   -- 2. mun:pair-in-product, from H4, 1
   exact ((Parley.Items.Stdlib.Sets.mun_pair_in_product (X := X) (Y := 𝒫 X) (a := a) (b := B))).mpr ⟨hH4, s1⟩
 

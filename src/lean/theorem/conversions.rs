@@ -310,7 +310,8 @@ pub(super) fn apart(
 /// equation of sets member by member, which takes a listed set in any order
 /// and of any size; another relation, a membership or subset of a listed
 /// set, read in both as the members' equations it says, which `tauto` takes
-/// in any order.
+/// in any order. A membership of a power set is the subset it is by
+/// definition (`rules::OTHER_FORMS`), taken apart the same way.
 pub(super) fn reordered(cited: &Printed, equation: bool) -> Tactic {
     let h = || t::hyp("h");
     if !equation {
@@ -321,6 +322,7 @@ pub(super) fn reordered(cited: &Printed, equation: bool) -> Tactic {
                     false,
                     None,
                     vec![
+                        t::forwards(t::lemma("Set.mem_powerset_iff")),
                         t::forwards(t::lemma("Set.mem_insert_iff")),
                         t::forwards(t::lemma("Set.mem_singleton_iff")),
                         t::forwards(t::lemma("Set.insert_subset_iff")),

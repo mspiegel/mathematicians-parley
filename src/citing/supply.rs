@@ -811,10 +811,13 @@ pub(super) fn unwitnessed<'n>(
             let Some(value) = binding.get(&name.text) else {
                 return true;
             };
+            // The value as written and a fact's term are compared in
+            // their standard spelling, k² as k^2.
+            let value = standard(value, &library.ctx);
             !facts.iter().any(|f| {
                 let member = library.members.contains(&f.notation())
                     && f.children.len() == 2
-                    && f.children[0].spelt_alike(value)
+                    && standard(&f.children[0], &library.ctx).spelt_alike(&value)
                     && match_tree(
                         domain,
                         &f.children[1],
@@ -825,7 +828,7 @@ pub(super) fn unwitnessed<'n>(
                     )
                     .is_some();
                 member
-                    || typed_into(f, value, domain, binding, variables, library, sites)
+                    || typed_into(f, &value, domain, binding, variables, library, sites)
             })
         })
         .collect()

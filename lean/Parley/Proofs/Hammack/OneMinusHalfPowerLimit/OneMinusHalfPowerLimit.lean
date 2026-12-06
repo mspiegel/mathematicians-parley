@@ -93,11 +93,11 @@ theorem one_minus_half_power_limit (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n �
       -- 2.2.3. mun:reciprocal-order x := n, y := 2^n, from 1
       have r66_1 : n > 0 := by exact s2_2_1
       have r66_2 : (2 ^ n.toNat : ℤ) > 0 := by exact s2_2_2
-      have s2_2_3 : 1 / 2 ^ n.toNat ≤ 1 / (n : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (n : ℚ)) (by exact_mod_cast gt_iff_lt.mp r66_1) (y := (2 ^ n.toNat : ℚ)) (by exact_mod_cast gt_iff_lt.mp r66_2))).mp (by exact_mod_cast (s1 n hK2))
+      have s2_2_3 : 1 / 2 ^ n.toNat ≤ 1 / (n : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (n : ℚ)) (by exact_mod_cast r66_1) (y := (2 ^ n.toNat : ℚ)) (by exact_mod_cast r66_2))).mp (by exact_mod_cast (s1 n hK2))
       -- 2.2.4. mun:reciprocal-order x := N, y := n, from A2
       have r71_1 : N > 0 := by linarith only [s2_1a]
       have r71_2 : n > 0 := by exact s2_2_1
-      have s2_2_4 : 1 / (n : ℚ) ≤ 1 / (N : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (N : ℚ)) (by exact_mod_cast gt_iff_lt.mp r71_1) (y := (n : ℚ)) (by exact_mod_cast gt_iff_lt.mp r71_2))).mp (by exact_mod_cast ge_iff_le.mp hA2)
+      have s2_2_4 : 1 / (n : ℚ) ≤ 1 / (N : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (N : ℚ)) (by exact_mod_cast r71_1) (y := (n : ℚ)) (by exact_mod_cast r71_2))).mp (by exact_mod_cast ge_iff_le.mp hA2)
       -- 2.2.5. transitivity, from 2.2.3, 2.2.4, 2.1
       have s2_2_5 : 1 / 2 ^ n.toNat < ε := by exact lt_of_le_of_lt (le_trans (show 1 / 2 ^ n.toNat ≤ 1 / (n : ℝ) by have h := (Rat.cast_le (K := ℝ)).mpr s2_2_3; simp only [Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h) (show 1 / (n : ℝ) ≤ 1 / (N : ℝ) by have h := (Rat.cast_le (K := ℝ)).mpr s2_2_4; simp only [Rat.cast_div, Rat.cast_one, Rat.cast_intCast] at h; exact h)) s2_1b
       -- 2.2.6. inequalities
@@ -105,7 +105,7 @@ theorem one_minus_half_power_limit (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n �
       -- 2.2.7. transitivity, from 2.2.6, H2
       have s2_2_7 : 1 - ε < a n := by exact LT.lt.trans_eq s2_2_6 (hH2 n hK2).symm
       -- 2.2.8. mun:reciprocal-positive x := 2^n, from 2.2.2
-      have s2_2_8 : (1 / 2 ^ n.toNat : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (2 ^ n.toNat : ℚ)) (by exact_mod_cast gt_iff_lt.mp s2_2_2))
+      have s2_2_8 : (1 / 2 ^ n.toNat : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (2 ^ n.toNat : ℚ)) (by exact_mod_cast s2_2_2))
       -- 2.2.9. inequalities
       have s2_2_9 : (1 - 1 / 2 ^ n.toNat : ℚ) < 1 := by linarith only [s2_2_8]
       -- 2.2.10. inequalities

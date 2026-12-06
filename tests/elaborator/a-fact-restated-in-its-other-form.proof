@@ -1,0 +1,43 @@
+theorem a-part-restated
+  note        X ⊆ A and X ∈ 𝒫A are one fact spelt two ways, so a restate
+              reads either as the other.
+  let A be a set                                                      (H1)
+  let X be a set                                                      (H2)
+  assume X ∈ 𝒫A                                                       (H3)
+  then X ⊆ A
+
+1.  X ⊆ A
+    restate H3
+
+theorem a-member-of-a-power-set-restated
+  let A be a set                                                      (H1)
+  let X be a set                                                      (H2)
+  assume X ⊆ A                                                        (H3)
+  then X ∈ 𝒫A
+
+1.  X ∈ 𝒫A
+    restate H3
+
+theorem a-point-restated-on-its-line
+  note        P ∈ line AB and "P is on line AB" are one fact spelt two
+              ways, so a restate reads either as the other.
+  let A be a point                                                    (H1)
+  let B be a point                                                    (H2)
+  let P be a point                                                    (H3)
+  assume A ≠ B                                                        (H4)
+  assume P ∈ line AB                                                  (H5)
+  then P is on line AB
+
+1.  P is on line AB
+    restate H5
+
+theorem a-point-restated-off-its-line
+  let A be a point                                                    (H1)
+  let B be a point                                                    (H2)
+  let P be a point                                                    (H3)
+  assume A ≠ B                                                        (H4)
+  assume P is not on line AB                                          (H5)
+  then P ∉ line AB
+
+1.  P ∉ line AB
+    restate H5

@@ -74,7 +74,7 @@ theorem rationals_countable :
     -- 4.1. membership, from D2
     have s4_1 : 0 ≤ s x := by simp only [hD2]; split; norm_num; norm_num
     -- 4.2. axi:excluded-middle P := numer(x) ≥ 0
-    have s4_2 : Rat.num x ≥ 0 ∨ ¬ Rat.num x ≥ 0 := by exact (Parley.Items.Stdlib.Reasoning.axi_excluded_middle (P := 0 ≤ Rat.num x))
+    have s4_2 : Rat.num x ≥ 0 ∨ ¬ Rat.num x ≥ 0 := by exact (Parley.Items.Stdlib.Reasoning.axi_excluded_middle (P := Rat.num x ≥ 0))
     -- 4.3. cases, from 4.2
     have s4_3 : Rat.num x = (1 - 2 * s x) * abs (Rat.num x) := by
       rcases s4_2 with hC1 | hC2

@@ -91,14 +91,14 @@ theorem reciprocal_square_no_limit (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.u
   -- 13. inequalities, from 8
   have s13 : N > 0 := by linarith only [s8a]
   -- 14. mun:reciprocal-positive x := N, from 13
-  have s14 : 1 / (N : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (N : ℚ)) (by exact_mod_cast gt_iff_lt.mp s13))
+  have s14 : 1 / (N : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (N : ℚ)) (by exact_mod_cast s13))
   -- 15. inequalities
   have s15 : 1 + 1 / (N : ℚ) ≠ 1 := ne_of_gt (by linarith only [s14])
   -- 16. mun:remove-member u := 1 + 1/N, from 15
   have s16 : 1 + 1 / (N : ℝ) ∈ (Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ) := ((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.univ : Set ℝ)) (a := (1 : ℝ)) (u := 1 + 1 / (N : ℝ)))).mpr ⟨Set.mem_univ _, (show ¬ 1 + 1 / (N : ℝ) = (1 : ℝ) by have h := (Rat.cast_inj (α := ℝ)).not.mpr s15; simp only [Rat.cast_add, Rat.cast_div, Rat.cast_one, Rat.cast_intCast] at h; exact h)⟩
   -- 17. mun:reciprocal-order-strict x := 1/p, y := N, from 6, 11, 13
   have r91_1 : p > 0 := by exact s4a
-  have s17 : 1 / (N : ℝ) < 1 / (1 / p) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order_strict (x := 1 / p) s6 (y := (N : ℝ)) (by exact_mod_cast gt_iff_lt.mp s13))).mp s11
+  have s17 : 1 / (N : ℝ) < 1 / (1 / p) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order_strict (x := 1 / p) s6 (y := (N : ℝ)) (by exact_mod_cast s13))).mp s11
   -- 18. substitute
   have r95_1 : p ≠ 0 := by exact s5
   have s18 : 1 / (N : ℝ) < p := by
@@ -111,7 +111,7 @@ theorem reciprocal_square_no_limit (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.u
   have r104_1 : 1 / (N : ℚ) ≥ 0 := by linarith only [s14]
   have s20 : abs (1 + 1 / (N : ℝ) - 1) < p := by
     calc abs (1 + 1 / (N : ℝ) - 1) = abs (1 / (N : ℝ)) := by (have h := congrArg (fun t : ℚ => abs t) s19; push_cast at h ⊢; exact_mod_cast h)
-      _ = 1 / (N : ℝ) := by exact (Parley.Items.Stdlib.Numbers.def_abs_1 (x := 1 / (N : ℝ))) (show 0 ≤ 1 / (N : ℝ) by have h := (Rat.cast_le (K := ℝ)).mpr (ge_iff_le.mp r104_1); simp only [Rat.cast_div, Rat.cast_zero, Rat.cast_one, Rat.cast_intCast] at h; exact h)
+      _ = 1 / (N : ℝ) := by exact (Parley.Items.Stdlib.Numbers.def_abs_1 (x := 1 / (N : ℝ))) (show 1 / (N : ℝ) ≥ 0 by have h := (Rat.cast_le (K := ℝ)).mpr r104_1; simp only [Rat.cast_div, Rat.cast_zero, Rat.cast_one, Rat.cast_intCast] at h; exact h)
       _ < p := s18
   -- 21. join 15, 20
   have s21 : 1 + 1 / (N : ℚ) ≠ 1 ∧ abs (1 + 1 / (N : ℝ) - 1) < p := ⟨s15, s20⟩

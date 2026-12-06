@@ -201,15 +201,15 @@ theorem mun_reals_open :
   by (simp_all; done)
 
 theorem def_continuous_on (f : ℝ → ℝ) (D : Set ℝ) (h1 : D ⊆ (Set.univ : Set ℝ)) :
-    ContinuousOn f D ↔ (∀ c ∈ D, ∀ ε : ℝ, 0 < ε → (∃ δ : ℝ, 0 < δ ∧ (∀ x ∈ D, abs (x - c) < δ → abs (f x - f c) < ε))) :=
+    ContinuousOn f D ↔ (∀ c ∈ D, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ D, abs (x - c) < δ → abs (f x - f c) < ε))) :=
   LeanBridges.Calculus.continuous_on f D h1
 
 theorem def_limit_at (f : ℝ → ℝ) (D : Set ℝ) (h1 : D ⊆ (Set.univ : Set ℝ)) (c : ℝ) (L : ℝ) :
-    Filter.Tendsto f (nhdsWithin c (D \ {c})) (nhds L) ↔ (∀ ε : ℝ, 0 < ε → (∃ δ : ℝ, 0 < δ ∧ (∀ x ∈ D, x ≠ c ∧ abs (x - c) < δ → abs (f x - L) < ε))) :=
+    Filter.Tendsto f (nhdsWithin c (D \ {c})) (nhds L) ↔ (∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ D, x ≠ c ∧ abs (x - c) < δ → abs (f x - L) < ε))) :=
   LeanBridges.Calculus.limit_at f D h1 c L
 
 theorem def_tends_to (x : ℤ → ℝ) (L : ℝ) :
-    Filter.Tendsto (fun n : ℤ => (x n : ℝ)) Filter.atTop (nhds L) ↔ (∀ ε : ℝ, 0 < ε → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → N ≤ n → abs (x n - L) < ε))) :=
+    Filter.Tendsto (fun n : ℤ => (x n : ℝ)) Filter.atTop (nhds L) ↔ (∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (x n - L) < ε))) :=
   LeanBridges.Calculus.tends_to x L
 
 theorem def_series_sum (t : ℤ → ℝ) (L : ℝ) (h2 : Filter.Tendsto (fun n : ℤ => (∑ k ∈ Finset.Icc (1 : ℤ) n, (t k : ℝ) : ℝ)) Filter.atTop (nhds L)) :
@@ -384,19 +384,19 @@ theorem thm_integral_order (f : ℝ → ℝ) (g : ℝ → ℝ) (a : ℝ) (b : �
     (∫ t in a..b, (f t : ℝ)) ≤ (∫ t in a..b, (g t : ℝ)) :=
   intervalIntegral.integral_mono_on h3.le (h5.intervalIntegrable_of_Icc h3.le) (h6.intervalIntegrable_of_Icc h3.le) h4
 
-theorem thm_integral_nonneg (f : ℝ → ℝ) (a : ℝ) (b : ℝ) (h3 : a < b) (h4 : ∀ x ∈ (Set.Icc a b : Set ℝ), 0 ≤ f x) (h5 : ContinuousOn f (Set.Icc a b : Set ℝ)) :
-    0 ≤ (∫ t in a..b, (f t : ℝ)) :=
+theorem thm_integral_nonneg (f : ℝ → ℝ) (a : ℝ) (b : ℝ) (h3 : a < b) (h4 : ∀ x ∈ (Set.Icc a b : Set ℝ), f x ≥ 0) (h5 : ContinuousOn f (Set.Icc a b : Set ℝ)) :
+    (∫ t in a..b, (f t : ℝ)) ≥ 0 :=
   intervalIntegral.integral_nonneg h3.le h4
 
 theorem thm_cauchy_mean_value (f : ℝ → ℝ) (g : ℝ → ℝ) (D : Set ℝ) (h1 : D ⊆ (Set.univ : Set ℝ)) (a : ℝ) (b : ℝ) (h4 : a < b) (h5 : (Set.Icc a b : Set ℝ) ⊆ D) (h6 : ContinuousOn f (Set.Icc a b : Set ℝ)) (h7 : ContinuousOn g (Set.Icc a b : Set ℝ)) (h8 : ∀ x ∈ (Set.Ioo a b : Set ℝ), D ∈ nhds x ∧ DifferentiableAt ℝ f x) (h9 : ∀ x ∈ (Set.Ioo a b : Set ℝ), D ∈ nhds x ∧ DifferentiableAt ℝ g x) :
     ∃ c ∈ (Set.Ioo a b : Set ℝ), (f b - f a) * (deriv g) c = (g b - g a) * (deriv f) c :=
   exists_ratio_deriv_eq_ratio_slope g h4 h7 (fun x hx => (h9 x hx).2.differentiableWithinAt) f h6 (fun x hx => (h8 x hx).2.differentiableWithinAt)
 
-theorem thm_limit_at_most (x : ℤ → ℝ) (L : ℝ) (h2 : Filter.Tendsto (fun n : ℤ => (x n : ℝ)) Filter.atTop (nhds L)) (B : ℝ) (N : ℤ) (h4 : 0 < N) (h5 : ∀ n : ℤ, 0 < n → N ≤ n → x n ≤ B) :
+theorem thm_limit_at_most (x : ℤ → ℝ) (L : ℝ) (h2 : Filter.Tendsto (fun n : ℤ => (x n : ℝ)) Filter.atTop (nhds L)) (B : ℝ) (N : ℤ) (h4 : 0 < N) (h5 : ∀ n : ℤ, 0 < n → n ≥ N → x n ≤ B) :
     L ≤ B :=
   le_of_tendsto h2 (Filter.eventually_atTop.2 ⟨N, fun n hn => h5 n (by omega) hn⟩)
 
-theorem thm_limit_at_least (x : ℤ → ℝ) (L : ℝ) (h2 : Filter.Tendsto (fun n : ℤ => (x n : ℝ)) Filter.atTop (nhds L)) (B : ℝ) (N : ℤ) (h4 : 0 < N) (h5 : ∀ n : ℤ, 0 < n → N ≤ n → B ≤ x n) :
+theorem thm_limit_at_least (x : ℤ → ℝ) (L : ℝ) (h2 : Filter.Tendsto (fun n : ℤ => (x n : ℝ)) Filter.atTop (nhds L)) (B : ℝ) (N : ℤ) (h4 : 0 < N) (h5 : ∀ n : ℤ, 0 < n → n ≥ N → B ≤ x n) :
     B ≤ L :=
   ge_of_tendsto h2 (Filter.eventually_atTop.2 ⟨N, fun n hn => h5 n (by omega) hn⟩)
 

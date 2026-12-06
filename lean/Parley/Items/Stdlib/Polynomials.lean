@@ -128,7 +128,7 @@ theorem mun_integer_polynomial_real (F : ℂ → ℂ) (h1 : F ∈ LeanBridges.Po
   LeanBridges.Polynomials.integer_polynomial_real F h1 x
 
 theorem thm_roots_isolated (F : ℂ → ℂ) (h1 : F ∈ LeanBridges.Polynomials.integerPolynomials) (N : ℤ) (h2 : 0 < N) (h3 : (LeanBridges.Polynomials.degree F : ℤ) = N) (α : ℝ) (h5 : F (α : ℂ) = 0) :
-    ∃ δ : ℝ, 0 < δ ∧ (∀ r : ℝ, abs (α - r) ≤ δ ∧ F (r : ℂ) = 0 → r = α) :=
+    ∃ δ : ℝ, δ > 0 ∧ (∀ r : ℝ, abs (α - r) ≤ δ ∧ F (r : ℂ) = 0 → r = α) :=
   LeanBridges.Polynomials.roots_isolated F h1 (by rw [← h3] at h2; exact_mod_cast h2) α
 
 theorem thm_polynomial_on_the_reals_1 (F : ℂ → ℂ) (f : ℝ → ℝ) (h1 : F ∈ LeanBridges.Polynomials.integerPolynomials) (h2 : ∀ x : ℝ, (f x : ℂ) = F (x : ℂ)) :

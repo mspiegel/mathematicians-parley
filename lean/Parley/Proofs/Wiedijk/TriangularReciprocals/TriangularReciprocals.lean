@@ -66,7 +66,7 @@ theorem triangular_reciprocals :
     -- 1.2. mun:product-positive x := k, y := k + 1, from P, 1.1
     have s1_2 : k * (k + 1) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_positive (x := k) (y := k + 1) hP s1_1)
     -- 1.3. mun:quotient-positive x := k(k + 1), y := 2, from 1.2
-    have s1_3 : (k : ℚ) * ((k : ℚ) + 1) / 2 > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := (k : ℚ) * ((k : ℚ) + 1)) (y := (2 : ℚ)) (by exact_mod_cast gt_iff_lt.mp s1_2) (by norm_num))
+    have s1_3 : (k : ℚ) * ((k : ℚ) + 1) / 2 > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := (k : ℚ) * ((k : ℚ) + 1)) (y := (2 : ℚ)) (by exact_mod_cast s1_2) (by norm_num))
     -- 1.4. calculation
     calc (k : ℚ) * ((k : ℚ) + 1) / 2 = (k : ℚ) * ((k : ℚ) + 1) / 2 := rfl
       _ > 0 := s1_3
@@ -109,10 +109,10 @@ theorem triangular_reciprocals :
       -- 7.2.2. mun:reciprocal-order x := N, y := n + 1, from 7.2.1
       have r104_1 : N > 0 := by linarith only [s7_1a]
       have r104_2 : n + 1 > 0 := by linarith only [hK7]
-      have s7_2_2 : 1 / ((n : ℚ) + 1) ≤ 1 / (N : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (N : ℚ)) (by exact_mod_cast gt_iff_lt.mp r104_1) (y := (n : ℚ) + 1) (by exact_mod_cast gt_iff_lt.mp r104_2))).mp (by exact_mod_cast s7_2_1)
+      have s7_2_2 : 1 / ((n : ℚ) + 1) ≤ 1 / (N : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (N : ℚ)) (by exact_mod_cast r104_1) (y := (n : ℚ) + 1) (by exact_mod_cast r104_2))).mp (by exact_mod_cast s7_2_1)
       -- 7.2.3. mun:reciprocal-positive x := n + 1
       have r109_1 : n + 1 > 0 := by linarith only [hK7]
-      have s7_2_3 : 1 / ((n : ℚ) + 1) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (n : ℚ) + 1) (by exact_mod_cast gt_iff_lt.mp r109_1))
+      have s7_2_3 : 1 / ((n : ℚ) + 1) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (n : ℚ) + 1) (by exact_mod_cast r109_1))
       -- 7.2.4. transitivity, from 7.2.2, 7.1
       have s7_2_4 : 1 / ((n : ℝ) + 1) < ε / 2 := by exact lt_of_le_of_lt (show 1 / ((n : ℝ) + 1) ≤ 1 / (N : ℝ) by have h := (Rat.cast_le (K := ℝ)).mpr s7_2_2; simp only [Rat.cast_add, Rat.cast_div, Rat.cast_one, Rat.cast_intCast] at h; exact h) s7_1b
       -- 7.2.5. inequalities

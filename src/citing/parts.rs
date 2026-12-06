@@ -10,7 +10,7 @@ use crate::formula::symbol::Symbol;
 use crate::formula::{page, Binds, Node, Sort, Sorts, Whole};
 use std::rc::Rc;
 
-use crate::matching::{fits_form, standard, substitute_apart_by, Binding, Unfolds};
+use crate::matching::{fits_form, substitute_apart_by, Binding, Unfolds};
 use crate::methods::membership::Shown;
 use crate::notations::{
     FOR_ALL, FOR_ALL_PART, FUNCTION_TYPE, IN, INTEGER_RANGE, MEMBERSHIP,
@@ -141,7 +141,7 @@ pub fn typed_seed(parts: &mut Parts, name: &str, ours: &[Node], library: &Librar
                 });
             if letter.is_name() && !parts.seed.contains_key(&letter.text) && !elsewhere
             {
-                parts.seed.insert(letter.text, standard(set, &library.ctx));
+                parts.seed.insert(letter.text, set.clone());
             }
         }
     }
@@ -208,8 +208,8 @@ pub struct SaidOnceFact {
 
 /// The parts of a citation from the facts as read: each with its parts, what
 /// a membership implies, and what a function's type says at a point, each
-/// read with the citing theorem's `sorts`, and all in the standard order
-/// the item's patterns are in (`matching::standard`).
+/// read with the citing theorem's `sorts`, each as written: a fit reads it
+/// in the standard spelling (`matching::match_tree`).
 pub fn finished(
     facts: Vec<Node>,
     claims: Vec<Node>,
@@ -217,13 +217,6 @@ pub fn finished(
     library: &Library,
     sorts: &Sorts,
 ) -> Parts {
-    let ctx = &library.ctx;
-    let facts: Vec<Node> = facts.iter().map(|f| standard(f, ctx)).collect();
-    let claims = claims.iter().map(|c| standard(c, ctx)).collect();
-    let seed = seed
-        .into_iter()
-        .map(|(name, value)| (name, standard(&value, ctx)))
-        .collect();
     let mut facts = with_parts(&facts, library);
     let implied: Vec<Node> = facts
         .iter()
@@ -237,9 +230,6 @@ pub fn finished(
         .collect();
     facts.extend(valued);
     facts.extend(implied);
-    // What a membership implies is read from the rules' own spelling,
-    // `x ≥ 1`, and is put in the same order.
-    let facts = facts.iter().map(|f| standard(f, ctx)).collect();
     Parts {
         facts,
         claims,
@@ -476,16 +466,6 @@ pub fn type_said_otherwise(fact: &Node, library: &Library) -> Option<Node> {
 /// (a, b) ⊆ dom g′ in the kernel. The elaborator asks this of its page
 /// reading of a fact, so both tools apply the rule to the same lines.
 pub fn said_otherwise(fact: &Node, env: Env, sorts: &Sorts) -> Option<Node> {
-    said_otherwise_by(fact, env, sorts).map(|(other, _)| other)
-}
-
-/// `said_otherwise`, with the form's row, which names the lemma from the
-/// one form to the other.
-fn said_otherwise_by(
-    fact: &Node,
-    env: Env,
-    sorts: &Sorts,
-) -> Option<(Node, &'static rules::SaidOtherwise)> {
     for family in rules::OTHER_FORMS {
         let mut letters = sorts.clone();
         for rules::FormLetter { name, sort } in family.letters {
@@ -495,12 +475,11 @@ fn said_otherwise_by(
             let mut put = Binding::new();
             let written = template(form.written, env, &letters);
             if fits_form(&written, fact, family.letters, &mut put) {
-                let other = substitute_apart_by(
+                return Some(substitute_apart_by(
                     &template(form.also, env, &letters),
                     &put,
                     &env.g.binders(),
-                );
-                return Some((other, form));
+                ));
             }
         }
     }
@@ -511,11 +490,9 @@ fn said_otherwise_by(
 /// elaborator reads as well.
 ///
 /// `k ∈ ℕ` also says k ∈ ℤ, k ∈ ℝ and the rest, and k ≥ 1 and k ≠ 0
-/// (`SYNTAX.md`, what a membership line says). A part of a set is a member
-/// of its power set and the other way round, so `C ⊆ A` also says C ∈ 𝒫A,
-/// which is what `for all X ⊆ A` ranges over, and a point on line AB is a
-/// member of line AB, the set (`rules::OTHER_FORMS`). Anything
-/// else says only itself: a range is no number system, and the letter a
+/// (`SYNTAX.md`, what a membership line says). A fact in one of two forms
+/// says nothing more: a comparison reads `C ⊆ A` as `C ∈ 𝒫A`, its standard
+/// spelling (`rules::OTHER_FORMS`). Anything else says only itself: a range is no number system, and the letter a
 /// range let introduces is whole as a membership said once (`once`).
 /// What a function's type into a number system says of every wider one:
 /// `h : X → ℕ` says `h : X → ℤ` and `h : X → ℝ`, as `rules::INSIDE` puts
@@ -641,9 +618,6 @@ fn membership_in(term: &Node, sign: &'static str, env: Env, sorts: &Sorts) -> No
 pub fn implied_by(fact: &Node, env: Env, sorts: &Sorts) -> Vec<(Node, Implication)> {
     if let Some((typed, lemma)) = function_type_of(fact, env.g) {
         return vec![(typed, Implication::FunctionType { lemma })];
-    }
-    if let Some((other, form)) = said_otherwise_by(fact, env, sorts) {
-        return vec![(other, Implication::OtherForm { form })];
     }
     if let Some(apart) = triangle_apart(fact, env, sorts) {
         // In the order `triangle_apart` gives them: P ≠ Q, Q ≠ R, P ≠ R.

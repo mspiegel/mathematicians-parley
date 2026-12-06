@@ -982,7 +982,7 @@ pub struct SaidOtherwise {
     pub lean: Option<&'static str>,
     /// Whether the second form is the standard spelling of the first, as two
     /// trees are compared in (`matching::standardized`): `x ∈ 𝒫S` of `x ⊆
-    /// S`, and "P is on line AB" of "P ∈ line AB".
+    /// S`, and "P ∈ line AB" of "P is on line AB".
     pub to_standard: bool,
 }
 
@@ -1062,28 +1062,28 @@ pub const ON_LINE: OtherForms = OtherForms {
             also: "P ∈ line AB",
             lemma: "glineel",
             lean: None,
-            to_standard: false,
+            to_standard: true,
         },
         SaidOtherwise {
             written: "P ∈ line AB",
             also: "P is on line AB",
             lemma: "glineon",
             lean: None,
-            to_standard: true,
+            to_standard: false,
         },
         SaidOtherwise {
             written: "P is not on line AB",
             also: "P ∉ line AB",
             lemma: "glinenel",
             lean: None,
-            to_standard: false,
+            to_standard: true,
         },
         SaidOtherwise {
             written: "P ∉ line AB",
             also: "P is not on line AB",
             lemma: "glinenon",
             lean: None,
-            to_standard: true,
+            to_standard: false,
         },
     ],
 };

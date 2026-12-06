@@ -74,7 +74,7 @@ theorem harmonic_block (j : ℤ) (hH1 : 0 ≤ j) :
     -- 8.3. mun:reciprocal-order x := k, y := 2^(j + 1), from 8.1
     have r55_1 : k > 0 := by exact s8_2
     have r55_2 : (2 ^ (j + 1).toNat : ℤ) > 0 := by linarith only [s3]
-    exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (k : ℚ)) (by exact_mod_cast gt_iff_lt.mp r55_1) (y := (2 ^ (j + 1).toNat : ℚ)) (by exact_mod_cast gt_iff_lt.mp r55_2))).mp (by exact_mod_cast s8_1b)
+    exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (k : ℚ)) (by exact_mod_cast r55_1) (y := (2 ^ (j + 1).toNat : ℚ)) (by exact_mod_cast r55_2))).mp (by exact_mod_cast s8_1b)
   -- 9. proof
   -- what this block shows, Lean's types give
   -- 10. mun:sum-split a := 1, b := 2^j, c := 2^(j + 1), from 5, 6, 9

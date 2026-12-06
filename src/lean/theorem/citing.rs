@@ -3085,7 +3085,7 @@ impl<'a> Proof<'a> {
             (given, None) => given.clone(),
             (None, Some(_)) => None,
         }
-        .and_then(|part| self.written_standard(&part));
+        .and_then(|part| self.written_tree(&part));
         // Where the two are one statement (`one_statement`), the writer's
         // copy, whose terms carry the types Lean's statement of an item over
         // any ring leaves to Lean, is what the closer compares with the
@@ -3249,7 +3249,7 @@ impl<'a> Proof<'a> {
             .get(k)
             .cloned()
             .flatten()
-            .and_then(|left| self.written_standard(&left));
+            .and_then(|left| self.written_tree(&left));
         let read = match (&written, &left, claim_lean) {
             (Some(written), Some(left), Some(claim)) if !by_to_nat => {
                 let said = match one_statement(written, left) {

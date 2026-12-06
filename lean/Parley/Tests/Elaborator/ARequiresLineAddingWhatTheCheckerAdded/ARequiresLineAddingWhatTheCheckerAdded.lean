@@ -38,7 +38,7 @@ theorem a_requires_line_adding_what_the_checker_added (p : ℝ) (hH2 : p > 0) (h
   have r26_1 : p ≠ 0 := ne_of_gt (by linarith only [hH2])
   have r26_2 : 2 / p > 0 := by exact s1
   have r26_3 : m > 0 := by linarith only [s2a]
-  have s4 : 1 / (m : ℝ) ≤ 1 / (2 / p) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := 2 / p) r26_2 (y := (m : ℝ)) (by exact_mod_cast gt_iff_lt.mp r26_3))).mp s3
+  have s4 : 1 / (m : ℝ) ≤ 1 / (2 / p) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := 2 / p) r26_2 (y := (m : ℝ)) (by exact_mod_cast r26_3))).mp s3
   -- 5. exhibit, from 4
   have r32_1 : p > 0 := by exact hH2
   exact ⟨m, s2a, s4⟩

@@ -1109,7 +1109,7 @@ pub fn link_places(thm: &Theorem, library: &Library, known: &Known) -> LinkPlace
                     .and_then(|claim| {
                         known.alike_through(&claim, &at.written, Some(&unfolds))
                     })
-                    .filter(|m| !m.as_written())
+                    .filter(|m| !m.carries_nothing())
                 {
                     out.meetings.insert(link.line.line, met);
                 }

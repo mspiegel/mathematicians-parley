@@ -109,15 +109,15 @@ theorem mun_sum_last {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ
     (∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), (t k : K)) = (∑ k ∈ Finset.Icc (0 : ℤ) n, (t k : K)) + t (n + 1) :=
   LeanBridges.Sums.sum_last t n h1
 
-theorem mun_sum_extended {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (a : ℤ) (n : ℤ) (h3 : a ≤ n) :
+theorem mun_sum_extended {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (a : ℤ) (n : ℤ) (h3 : n ≥ a) :
     (∑ k ∈ Finset.Icc a (n + 1), (t k : K)) = (∑ k ∈ Finset.Icc a n, (t k : K)) + t (n + 1) :=
   LeanBridges.Sums.sum_extended t a n h3
 
-theorem thm_sum_telescopes {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (a : ℤ) (b : ℤ) (h3 : a ≤ b + 1) :
+theorem thm_sum_telescopes {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (a : ℤ) (b : ℤ) (h3 : b + 1 ≥ a) :
     (∑ k ∈ Finset.Icc a b, (t k - t (k + 1) : K)) = t a - t (b + 1) :=
   by obtain ⟨n, hn⟩ : ∃ n : ℕ, b = a - 1 + n := ⟨(b - (a - 1)).toNat, by omega⟩; subst hn; clear h3; induction n with | zero => (simp only [Nat.cast_zero, add_zero]; rw [Finset.Icc_eq_empty_of_lt (by omega)]; simp) | succ k ih => (rw [(show a - 1 + ((k + 1 : ℕ) : ℤ) = (a - 1 + k) + 1 by push_cast; ring), (show Finset.Icc a (a - 1 + k + 1) = insert (a - 1 + k + 1) (Finset.Icc a (a - 1 + k)) by ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega), Finset.sum_insert (by simp), ih]; ring)
 
-theorem thm_sum_telescopes_up {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (a : ℤ) (b : ℤ) (h3 : a ≤ b + 1) :
+theorem thm_sum_telescopes_up {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (a : ℤ) (b : ℤ) (h3 : b + 1 ≥ a) :
     (∑ k ∈ Finset.Icc a b, (t (k + 1) - t k : K)) = t (b + 1) - t a :=
   by have key : ∀ n : ℕ, ∑ k ∈ Finset.Icc a (a - 1 + n), (t (k + 1) - t k) = t (a - 1 + n + 1) - t a := (by intro n; induction n with | zero => (rw [Nat.cast_zero, add_zero, Finset.Icc_eq_empty_of_lt (by omega)]; simp) | succ n ih => (rw [(show a - 1 + ((n + 1 : ℕ) : ℤ) = (a - 1 + n) + 1 by push_cast; ring), ← Finset.insert_Icc_right_eq_Icc_add_one (by omega), Finset.sum_insert (by simp), ih]; ring)); have := key (b + 1 - a).toNat; rwa [(show a - 1 + ((b + 1 - a).toNat : ℤ) = b by omega)] at this
 
@@ -153,15 +153,15 @@ theorem mun_product_real {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t :
     True :=
   trivial
 
-theorem mun_product_range_nonneg {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (t : ℤ → K) (a : ℤ) (b : ℤ) (h3 : ∀ k : ℤ, k ∈ Finset.Icc a b → 0 ≤ t k) :
-    0 ≤ (∏ k ∈ Finset.Icc a b, (t k : K)) :=
+theorem mun_product_range_nonneg {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (t : ℤ → K) (a : ℤ) (b : ℤ) (h3 : ∀ k : ℤ, k ∈ Finset.Icc a b → t k ≥ 0) :
+    (∏ k ∈ Finset.Icc a b, (t k : K)) ≥ 0 :=
   Finset.prod_nonneg h3
 
 theorem mun_product_single {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (a : ℤ) :
     (∏ k ∈ Finset.Icc a a, (t k : K)) = t a :=
   LeanBridges.Sums.product_single t a
 
-theorem mun_product_extended {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (a : ℤ) (n : ℤ) (h3 : a ≤ n) :
+theorem mun_product_extended {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (a : ℤ) (n : ℤ) (h3 : n ≥ a) :
     (∏ k ∈ Finset.Icc a (n + 1), (t k : K)) = (∏ k ∈ Finset.Icc a n, (t k : K)) * t (n + 1) :=
   LeanBridges.Sums.product_extended t a n h3
 
@@ -257,11 +257,11 @@ theorem mun_sum_of_three {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (a :
     (∑ᶠ d ∈ ({a, b, c} : Set K), (d : K)) = a + b + c :=
   by rw [finsum_mem_insert _ (by simp [h4, h5]) (Set.toFinite _), finsum_mem_pair h6]; ring
 
-theorem mun_sum_nonneg {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (t : ℤ → K) (a : ℤ) (b : ℤ) (h3 : ∀ k : ℤ, k ∈ Finset.Icc a b → 0 ≤ t k) :
-    0 ≤ (∑ k ∈ Finset.Icc a b, (t k : K)) :=
+theorem mun_sum_nonneg {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (t : ℤ → K) (a : ℤ) (b : ℤ) (h3 : ∀ k : ℤ, k ∈ Finset.Icc a b → t k ≥ 0) :
+    (∑ k ∈ Finset.Icc a b, (t k : K)) ≥ 0 :=
   Finset.sum_nonneg h3
 
-theorem mun_sum_zero_terms {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (t : ℤ → K) (a : ℤ) (b : ℤ) (h3 : ∀ k : ℤ, k ∈ Finset.Icc a b → 0 ≤ t k) (h4 : (∑ k ∈ Finset.Icc a b, (t k : K)) = 0) :
+theorem mun_sum_zero_terms {K : Type*} [CommRing K] [IsDomain K] [LinearOrder K] [IsStrictOrderedRing K] [CharZero K] (t : ℤ → K) (a : ℤ) (b : ℤ) (h3 : ∀ k : ℤ, k ∈ Finset.Icc a b → t k ≥ 0) (h4 : (∑ k ∈ Finset.Icc a b, (t k : K)) = 0) :
     ∀ k : ℤ, k ∈ Finset.Icc a b → t k = 0 :=
   by exact (Finset.sum_eq_zero_iff_of_nonneg h3).mp h4
 

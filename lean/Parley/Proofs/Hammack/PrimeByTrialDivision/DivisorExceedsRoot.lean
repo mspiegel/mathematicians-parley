@@ -37,8 +37,8 @@ theorem divisor_exceeds_root (p : ℤ) (hH1 : 0 < p) (d : ℤ) (hH2 : 0 < d) (hH
     p < d * d := by
   -- 1. def:sqrt x := p
   have r22_1 : p ≥ 0 := by linarith only [hH1]
-  have s1a : Real.sqrt (p : ℝ) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_2 (x := (p : ℝ)) (by exact_mod_cast ge_iff_le.mp r22_1))
-  have s1b : Real.sqrt (p : ℝ) ^ 2 = (p : ℝ) := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := (p : ℝ)) (by exact_mod_cast ge_iff_le.mp r22_1))
+  have s1a : Real.sqrt (p : ℝ) ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_2 (x := (p : ℝ)) (by exact_mod_cast r22_1))
+  have s1b : Real.sqrt (p : ℝ) ^ 2 = (p : ℝ) := by exact (Parley.Items.Stdlib.Numbers.def_sqrt_3 (x := (p : ℝ)) (by exact_mod_cast r22_1))
   -- 2. contradiction
   by_contra hS
   -- 2.1. inequalities, from S
@@ -50,7 +50,7 @@ theorem divisor_exceeds_root (p : ℤ) (hH1 : 0 < p) (d : ℤ) (hH2 : 0 < d) (hH
       _ = Real.sqrt (p : ℝ) ^ 2 := s1b.symm
   -- 2.3. mun:square-le x := d, y := √p, from 1, 2.2
   have r39_1 : d ≥ 0 := by linarith only [hH2]
-  have s2_3 : (d : ℝ) ≤ Real.sqrt (p : ℝ) := ((Parley.Items.Stdlib.Numbers.mun_square_le (x := (d : ℝ)) (y := Real.sqrt (p : ℝ)) (by exact_mod_cast ge_iff_le.mp r39_1) s1a)).mpr s2_2
+  have s2_3 : (d : ℝ) ≤ Real.sqrt (p : ℝ) := ((Parley.Items.Stdlib.Numbers.mun_square_le (x := (d : ℝ)) (y := Real.sqrt (p : ℝ)) (by exact_mod_cast r39_1) s1a)).mpr s2_2
   -- 2.4. join H3, 2.3
   have s2_4a : 2 ≤ d := hH3
   have s2_4b : (d : ℝ) ≤ Real.sqrt (p : ℝ) := s2_3

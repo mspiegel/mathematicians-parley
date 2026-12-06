@@ -3,7 +3,9 @@
 use std::iter;
 
 use super::*;
+use crate::checker::library::Said;
 use crate::checker::record::{FirstAt, Substituted, SubstitutedInto, TakenCase};
+use crate::citing::Implication;
 use crate::citing::{part_at, ExistsLetter};
 use crate::corpus::proof;
 use crate::matching;
@@ -48,6 +50,32 @@ pub(super) struct PutInto {
     /// Where it stands; None for a fact of the line a backend is not told
     /// where to find.
     pub(super) into: Option<SubstitutedInto>,
+}
+
+/// What a substitution puts its equation into from `s`, a fact the line
+/// `into` says: the fact in its standard form, where it writes the other
+/// (`matching::in_standard_form`), so that "Z is on line HK" is put into as
+/// `Z ∈ line HK`, whose part `line HK` a reader puts line XY for. The place
+/// records the form crossed, which a backend proves the start by.
+fn put_into(into: &str, s: &Said, says: &[Said], own: usize, known: &Known) -> PutInto {
+    let place = placed(into, s, says, own);
+    match matching::in_standard_form(&s.written, known.ctx) {
+        Some((standard, form)) if s.implied.is_none() => PutInto {
+            into: place.map(|p| {
+                SubstitutedInto::Line(FirstAt {
+                    written: standard.clone(),
+                    implied: Some(Implication::OtherForm { form }),
+                    implying: Some(Box::new(s.written.clone())),
+                    ..p
+                })
+            }),
+            start: standard,
+        },
+        _ => PutInto {
+            start: s.written.clone(),
+            into: place.map(SubstitutedInto::Line),
+        },
+    }
 }
 
 /// The facts one put may start from, and what it must make: the claim, or
@@ -191,25 +219,15 @@ pub(super) fn substitution_reading(
             let stated = scope.get(into).filter(|s| known.reads(s))?;
             // Whatever the line says is what the equation may be put into
             // (`Known::says`): a part of it, an equation of a chain, a bound
-            // of a range, and a part of a set said as `X ⊆ A` or as `X ∈ 𝒫A`
-            // either way, as a reader puts X = ∅ into `let X ⊆ A` to make
-            // X ⊆ ∅.
+            // of a range, each in its standard form.
             let says = known.says(stated);
             let own = known.sentence_count(stated);
-            let starts = || -> Vec<PutInto> {
-                says.iter()
-                    .map(|s| PutInto {
-                        start: s.written.clone(),
-                        into: placed(into, s, &says, own).map(SubstitutedInto::Line),
-                    })
-                    .collect()
-            };
-            // A claim in one of two forms is made by making either: the
-            // putting is compared to it in its standard form, as a reader
-            // puts line HK = line XY into Q ∉ line XY to make Q is not on
-            // line HK (`rules::OTHER_FORMS`).
+            let starts = says
+                .iter()
+                .map(|s| put_into(into, s, &says, own, known))
+                .collect();
             vec![PutWay {
-                starts: starts(),
+                starts,
                 aim: claim.clone(),
             }]
         }

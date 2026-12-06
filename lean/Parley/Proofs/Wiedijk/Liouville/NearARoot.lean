@@ -98,7 +98,7 @@ theorem near_a_root (f : ℝ → ℝ) (hH2 : ContinuousOn f (Set.univ : Set ℝ)
     have s7_3 : (abs 0 : ℤ) = 0 := by exact Parley.Items.Stdlib.Numbers.mun_abs_zero
     -- 7.4. mun:abs-nonneg x := α − x
     have s7_4 : abs (α - x) ≥ 0 := by
-      have hI : 0 ≤ abs (α - x) := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (α : ℂ) - (x : ℂ))))
+      have hI : abs (α - x) ≥ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (α : ℂ) - (x : ℂ))))
       exact hI
     -- 7.5. mun:product-nonneg x := K, y := |α − x|, from 7.4
     have r330_1 : K ≥ 0 := by linarith only [hH7]

@@ -22,8 +22,8 @@ use crate::methods::membership::Shown;
 use crate::notations::{
     EQUALS, FOR_ALL, INTEGER_RANGE, MEMBERSHIP, THERE_IS, THERE_IS_SOME,
 };
+use crate::rules;
 use crate::rules::RANGE_BOUNDS;
-use crate::{matching, rules};
 
 /// The proof of `∃ m : ℤ, 0 < m ∧ (m : ℝ) = ↑(Classical.choose h)` from
 /// `term`, which says `0 < Classical.choose h`: the number, what is said of
@@ -988,17 +988,7 @@ impl<'a> Proof<'a> {
     /// tree: the values put into it, a function or property given as a value
     /// applied where the sentence applies it.
     pub(super) fn at_values(&self, part: &Node, binding: &Binding) -> Node {
-        let ctx = self.sources.ctx;
-        matching::standard(&filled(part, binding, ctx), ctx)
-    }
-
-    /// A part of a cited item's sentence at the citation's values, as the
-    /// checker read it there (`Cited::given`), written as the step's lines
-    /// are (`written_tree`) with each notation in its standard spelling
-    /// (`matching::standard`), as Lean's statement of the item is. None
-    /// where the writer cannot write it.
-    pub(super) fn written_standard(&self, tree: &Node) -> Option<Printed> {
-        self.written_tree(&matching::standard(tree, self.sources.ctx))
+        filled(part, binding, self.sources.ctx)
     }
 
     /// A tree written as the step's lines are, in the calculation's type

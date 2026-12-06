@@ -172,7 +172,7 @@ theorem a_map_over_a_set_binding_its_letter (g : ℝ → ℝ) (hD2 : ∀ x : ℝ
       have r176_1 : c > 0 := by exact s4_1
       have r176_2 : x > 0 := by exact s4_8_1
       have s4_8_12 : abs (Real.sqrt x - Real.sqrt c) ≥ 0 := by
-        have hI : 0 ≤ abs (Real.sqrt x - Real.sqrt c) := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (Real.sqrt x : ℂ) - (Real.sqrt c : ℂ))))
+        have hI : abs (Real.sqrt x - Real.sqrt c) ≥ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (Real.sqrt x : ℂ) - (Real.sqrt c : ℂ))))
         exact hI
       -- 4.8.13. def:abs x := √x + √c, from 4.8.11
       have r181_1 : c > 0 := by exact s4_1

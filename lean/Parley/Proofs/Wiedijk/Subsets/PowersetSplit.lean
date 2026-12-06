@@ -40,7 +40,7 @@ theorem powerset_split {α : Type*} [Nonempty α] (X : Set α) (a : α) (hH2 : a
       -- 1.3.1. mun:difference-shrinks, from 1.1
       have s1_3_1 : V \ ({a} : Set α) ⊆ X \ ({a} : Set α) := by exact (Parley.Items.Stdlib.Sets.mun_difference_shrinks (X := X) (Y := V) (Z := ({a} : Set α)) s1_1)
       -- 1.3.2. def:powerset S := V ∖ {a}, from 1.3.1
-      have s1_3_2 : V \ ({a} : Set α) ∈ 𝒫 (X \ ({a} : Set α)) := ((Parley.Items.Stdlib.Sets.def_powerset (A := X \ ({a} : Set α)) (S := V \ ({a} : Set α)))).mpr s1_3_1
+      have s1_3_2 : V \ ({a} : Set α) ∈ 𝒫 (X \ ({a} : Set α)) := by exact ((Parley.Items.Stdlib.Sets.def_powerset (A := X \ ({a} : Set α)) (S := V \ ({a} : Set α)))).mp s1_3_1
       -- 1.3.3. mun:added-element-in-image Y := 𝒫(X ∖ {a}), s := V ∖ {a}, from 1.3.2
       have s1_3_3 : V \ ({a} : Set α) ∪ ({a} : Set α) ∈ (fun S : Set α => S ∪ ({a} : Set α)) '' (𝒫 (X \ ({a} : Set α))) := by exact (Parley.Items.Stdlib.Functions.mun_added_element_in_image (Y := 𝒫 (X \ ({a} : Set α))) (s := V \ ({a} : Set α)) (a := a) s1_3_2)
       -- 1.3.4. substitute
@@ -54,7 +54,7 @@ theorem powerset_split {α : Type*} [Nonempty α] (X : Set α) (a : α) (hH2 : a
       -- 1.3.6. mun:subset-into-difference, from C2, 1.1
       have s1_3_6 : V ⊆ X \ ({a} : Set α) := by exact (Parley.Items.Stdlib.Sets.mun_subset_into_difference (X := X) (Y := V) (a := a) s1_1 hC2)
       -- 1.3.7. def:powerset S := V, from 1.3.6
-      have s1_3_7 : V ∈ 𝒫 (X \ ({a} : Set α)) := ((Parley.Items.Stdlib.Sets.def_powerset (A := X \ ({a} : Set α)) (S := V))).mpr s1_3_6
+      have s1_3_7 : V ∈ 𝒫 (X \ ({a} : Set α)) := by exact ((Parley.Items.Stdlib.Sets.def_powerset (A := X \ ({a} : Set α)) (S := V))).mp s1_3_6
       -- 1.3.8. mun:in-union-left, from 1.3.7
       exact (Parley.Items.Stdlib.Sets.mun_in_union_left (Y := 𝒫 (X \ ({a} : Set α))) (Z := (fun S : Set α => S ∪ ({a} : Set α)) '' (𝒫 (X \ ({a} : Set α)))) (u := V) s1_3_7)
   -- 2. def:subset, from 1
@@ -75,7 +75,7 @@ theorem powerset_split {α : Type*} [Nonempty α] (X : Set α) (a : α) (hH2 : a
     -- 5.4. mun:union-subset, from 5.2, 5.3
     have s5_4 : S ∪ ({a} : Set α) ⊆ X := by exact (Parley.Items.Stdlib.Sets.mun_union_subset (X := S) (Y := ({a} : Set α)) (Z := X) s5_2 s5_3)
     -- 5.5. def:powerset S := S ∪ {a}, from 5.4
-    exact ((Parley.Items.Stdlib.Sets.def_powerset (A := X) (S := S ∪ ({a} : Set α)))).mpr s5_4
+    exact ((Parley.Items.Stdlib.Sets.def_powerset (A := X) (S := S ∪ ({a} : Set α)))).mp s5_4
   -- 6. mun:added-elements-stay-inside Y := 𝒫(X ∖ {a}), Z := 𝒫X, from 5
   have s6 : (fun S : Set α => S ∪ ({a} : Set α)) '' (𝒫 (X \ ({a} : Set α))) ⊆ 𝒫 X := by exact (Parley.Items.Stdlib.Functions.mun_added_elements_stay_inside (Y := 𝒫 (X \ ({a} : Set α))) (Z := 𝒫 X) (a := a) s5)
   -- 7. mun:union-subset, from 4, 6

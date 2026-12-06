@@ -68,6 +68,6 @@ theorem subset_by_double_difference {α : Type*} [Nonempty α] (A : Set α) (B :
     -- 6. mun:difference-subset X := B, Y := B ∖ A
     have s6 : B \ (B \ A) ⊆ B := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := B) (Y := B \ A))
     -- 7. substitute B ∖ (B ∖ A) = A (D2) into line 6
-    exact Eq.subst (motive := (fun t : Set α => t ⊆ B)) hD2 s6
+    exact Eq.subst (motive := (fun t : Set α => t ∈ 𝒫 B)) hD2 s6
 
 end Parley.Proofs.Setmm.SubsetByDoubleDifference.SubsetByDoubleDifference

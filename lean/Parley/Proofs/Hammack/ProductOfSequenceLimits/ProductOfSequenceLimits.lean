@@ -51,14 +51,14 @@ theorem product_of_sequence_limits (a : ℤ → ℝ) (b : ℤ → ℝ) (L : ℝ)
     Filter.Tendsto (fun n : ℤ => (a n * b n : ℝ)) Filter.atTop (nhds (L * M)) := by
   -- 1. mun:abs-nonneg x := L
   have s1 : abs L ≥ 0 := by
-    have hI : 0 ≤ abs L := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (L : ℂ))))
+    have hI : abs L ≥ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (L : ℂ))))
     exact hI
   set s : ℝ := abs L + 1 with hD1
   -- 2. inequalities, from D1, 1
   have s2 : s > 0 := by linarith only [s1, hD1]
   -- 3. mun:abs-nonneg x := M
   have s3 : abs M ≥ 0 := by
-    have hI : 0 ≤ abs M := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (M : ℂ))))
+    have hI : abs M ≥ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (M : ℂ))))
     exact hI
   set t : ℝ := abs M + 1 with hD2
   -- 4. inequalities, from D2, 3

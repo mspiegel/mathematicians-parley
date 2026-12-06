@@ -15,8 +15,7 @@ use crate::formula::notation_id::NotationId;
 use crate::formula::page::{chain_links, chain_pairs, Written};
 use crate::formula::{Binds, Grammar, Node, Sorts};
 use crate::matching::{
-    expand, free_names, standard, Context, Defined, Definitions, FxIndexMap,
-    FxIndexSet, Unfolds,
+    expand, free_names, Context, Defined, Definitions, FxIndexMap, FxIndexSet, Unfolds,
 };
 use crate::methods::terms::Targets;
 use crate::notations::{
@@ -595,7 +594,7 @@ impl<'a> Library<'a> {
             for tree in asserted {
                 out.push(Want {
                     text: body.text().to_string(),
-                    tree: standard(&tree, &self.ctx),
+                    tree,
                     at: HypothesisAt { line, sentence: 0 },
                 });
             }
@@ -618,7 +617,7 @@ impl<'a> Library<'a> {
                 if let Ok(tree) = s.read(self.env.g, sorts) {
                     out.push(Want {
                         text: s.text().to_string(),
-                        tree: standard(&tree, &self.ctx),
+                        tree,
                         at: HypothesisAt { line, sentence },
                     });
                 }
@@ -806,10 +805,9 @@ impl<'a> Library<'a> {
             .collect();
         // A theorem's statement means what it meant in its own file: a
         // definition it names is written out there, so what cites it is
-        // compared with the rule and never with a name of its own. The
-        // rule written out is put in the standard spelling as the rest
-        // is, as a citing step reads it (`Known::read_valued`): the x² of
-        // a define's rule is x^2.
+        // compared with the rule and never with a name of its own. Each
+        // sentence is kept as written, and a comparison or fit reads it in
+        // the standard spelling (`matching::standard`).
         let own =
             statement_definitions(thm, self.env, &sorts_of_statement(thm, self.env));
         let read_facts = self.facts(&lines, &k.sorts);
@@ -829,14 +827,11 @@ impl<'a> Library<'a> {
         let facts: Vec<Want> = read_facts
             .into_iter()
             .map(|w| Want {
-                tree: standard(&expand(&w.tree, &own), &self.ctx),
+                tree: expand(&w.tree, &own),
                 ..w
             })
             .collect();
-        let gives: Vec<Node> = read_gives
-            .iter()
-            .map(|t| standard(&expand(t, &own), &self.ctx))
-            .collect();
+        let gives: Vec<Node> = read_gives.iter().map(|t| expand(t, &own)).collect();
         let functions = applied_functions(
             gives.iter().chain(facts.iter().map(|w| &w.tree)),
             &lines,
@@ -892,15 +887,13 @@ impl<'a> Library<'a> {
         out
     }
 
-    /// Each sentence of what is written, read, in the standard order a
-    /// citation is compared in (`matching::standard`). A sentence that does
-    /// not read is `check_statements`'s to report.
+    /// Each sentence of what is written, read, as written. A sentence that
+    /// does not read is `check_statements`'s to report.
     fn trees(&self, written: &[Written], sorts: &Sorts) -> Vec<Node> {
         written
             .iter()
             .flat_map(Written::sentences)
             .filter_map(|s| s.read(self.env.g, sorts).ok())
-            .map(|t| standard(&t, &self.ctx))
             .collect()
     }
 
@@ -913,7 +906,7 @@ impl<'a> Library<'a> {
             let mut keep = |sentence: usize, text: String, tree: &Node| {
                 out.push(Want {
                     text,
-                    tree: standard(tree, &self.ctx),
+                    tree: tree.clone(),
                     at: HypothesisAt { line, sentence },
                 })
             };

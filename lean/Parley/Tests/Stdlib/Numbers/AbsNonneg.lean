@@ -12,7 +12,6 @@ public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Abs
 public import Mathlib.Tactic.NormNum.Basic
-public import Mathlib.Tactic.NormNum.Ineq
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
@@ -28,7 +27,7 @@ namespace Parley.Tests.Stdlib.Numbers.AbsNonneg
 theorem abs_nonneg (x : ℝ) :
     abs x ≥ 0 := by
   -- 1. mun:numbers-abs-nonneg
-  have hI : 0 ≤ abs x := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (x : ℂ))))
+  have hI : abs x ≥ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (x : ℂ))))
   exact hI
 
 end Parley.Tests.Stdlib.Numbers.AbsNonneg

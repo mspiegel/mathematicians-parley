@@ -52,7 +52,7 @@ theorem a_over_n_tends_to_zero (A : ℝ) :
     Filter.Tendsto (fun n : ℤ => (A / (n : ℝ) : ℝ)) Filter.atTop (nhds 0) := by
   -- 1. mun:abs-nonneg x := A
   have s1 : abs A ≥ 0 := by
-    have hI : 0 ≤ abs A := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (A : ℂ))))
+    have hI : abs A ≥ 0 := by exact_mod_cast ((Parley.Items.Stdlib.Numbers.mun_abs_nonneg (x := (A : ℂ))))
     exact hI
   -- 2. inequalities, from 1
   have s2 : abs A + 1 > 0 := by linarith only [s1]
@@ -76,13 +76,13 @@ theorem a_over_n_tends_to_zero (A : ℝ) :
       -- 5.3.1. mun:reciprocal-order x := N, y := n, from A2
       have r54_1 : N > 0 := by linarith only [s5_2a]
       have r54_2 : n > 0 := by linarith only [hK3]
-      have s5_3_1 : 1 / (n : ℚ) ≤ 1 / (N : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (N : ℚ)) (by exact_mod_cast gt_iff_lt.mp r54_1) (y := (n : ℚ)) (by exact_mod_cast gt_iff_lt.mp r54_2))).mp (by exact_mod_cast ge_iff_le.mp hA2)
+      have s5_3_1 : 1 / (n : ℚ) ≤ 1 / (N : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (N : ℚ)) (by exact_mod_cast r54_1) (y := (n : ℚ)) (by exact_mod_cast r54_2))).mp (by exact_mod_cast ge_iff_le.mp hA2)
       -- 5.3.2. transitivity, from 5.3.1, 5.2
       have r59_1 : 2 * (abs A + 1) ≠ 0 := ne_of_gt (by linarith only [s3])
       have s5_3_2 : 1 / (n : ℝ) < ε / (2 * (abs A + 1)) := by exact lt_of_le_of_lt (show 1 / (n : ℝ) ≤ 1 / (N : ℝ) by have h := (Rat.cast_le (K := ℝ)).mpr s5_3_1; simp only [Rat.cast_div, Rat.cast_one, Rat.cast_intCast] at h; exact h) s5_2b
       -- 5.3.3. mun:reciprocal-positive x := n
       have r63_1 : n > 0 := by linarith only [hK3]
-      have s5_3_3 : 1 / (n : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (n : ℚ)) (by exact_mod_cast gt_iff_lt.mp r63_1))
+      have s5_3_3 : 1 / (n : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (n : ℚ)) (by exact_mod_cast r63_1))
       -- 5.3.4. inequalities
       have s5_3_4 : 1 / (n : ℚ) ≥ 0 := by linarith only [s5_3_3]
       -- 5.3.5. substitute

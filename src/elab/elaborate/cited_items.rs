@@ -14,6 +14,32 @@ use crate::elab::tables::{Leaf, Row};
 use crate::matching::Meeting;
 use crate::matching::Tree;
 
+/// A proof of one tree to be carried to another as the checker met them.
+#[derive(Clone, Copy)]
+pub(in crate::elab) struct Carry<'c> {
+    /// What the proof in hand proves.
+    pub(in crate::elab) said: &'c Rpn,
+    /// What is wanted of it.
+    pub(in crate::elab) wanted: &'c Rpn,
+    /// How the checker met the two.
+    pub(in crate::elab) met: &'c Meeting,
+    /// Which of the meeting's trees `said` is.
+    pub(in crate::elab) said_in: Tree,
+}
+
+/// A way of carrying a proof across the rest of a meeting, `met_as` or
+/// `met_carried`, with `met_as`'s arguments.
+pub(in crate::elab) type CarryBy<'a> = fn(
+    &mut Elaborator<'a>,
+    &Rpn,
+    Proof,
+    &Rpn,
+    &Meeting,
+    Tree,
+    &Rpn,
+    &Facts,
+) -> Checked<Option<Proof>>;
+
 /// One fact an exhibit asks of its values, at those values, with its proof
 /// (`shown_body`).
 pub(in crate::elab) struct ShownPart {
@@ -763,6 +789,66 @@ impl<'a> Elaborator<'a> {
         }
     }
 
+    /// Whether the record reads either tree in its other form at the top,
+    /// as written (`written_in_noted_form`), so that `other_forms_crossed`
+    /// carries the two.
+    pub(in crate::elab) fn other_form_at_top(&self, carry: &Carry<'_>) -> bool {
+        self.written_in_noted_form(carry.met, carry.said_in, carry.said)
+            || self.written_in_noted_form(
+                carry.met,
+                carry.said_in.other(),
+                carry.wanted,
+            )
+    }
+
+    /// ( scope -> wanted ) where the record reads a tree in its other form
+    /// (`other_form_at_top`): whichever of the two is written in the form
+    /// that is not standard (`written_otherwise`) is put in the standard one,
+    /// the said one carried there by the form's lemma, `B ⊆ A` to `B ∈ 𝒫A`,
+    /// the wanted one reached from it by the reverse lemma
+    /// (`rules::OTHER_FORMS`), and the rest of the meeting carried by
+    /// `then`. Two written in one form meet as written, whichever tree the
+    /// record read in which form.
+    pub(in crate::elab) fn other_forms_crossed(
+        &mut self,
+        carry: &Carry<'_>,
+        proof: Proof,
+        scope: &Rpn,
+        facts: &Facts,
+        then: CarryBy<'a>,
+    ) -> Checked<Option<Proof>> {
+        let Carry {
+            said,
+            wanted,
+            met,
+            said_in,
+        } = *carry;
+        let said_crosses = self.written_otherwise(said);
+        let wanted_crosses = self.written_otherwise(wanted);
+        let rest = met.clone().without_other_forms();
+        if said_crosses == wanted_crosses {
+            return then(self, said, proof, wanted, &rest, said_in, scope, facts);
+        }
+        if said_crosses {
+            let Some((from, p)) = self.in_other_form(said, &proof, scope, facts)?
+            else {
+                return Ok(None);
+            };
+            return then(self, &from, p, wanted, &rest, said_in, scope, facts);
+        }
+        let Some(link) = self.other_form(wanted) else {
+            return Ok(None);
+        };
+        let to = self.rpn(&link.reached);
+        let Some(p) = then(self, said, proof, &to, &rest, said_in, scope, facts)?
+        else {
+            return Ok(None);
+        };
+        Ok(self
+            .in_other_form(&to, &p, scope, facts)?
+            .map(|(_, back)| back))
+    }
+
     /// ( scope -> wanted ) from a proof of `said`, carried as the checker
     /// recorded the two meet (`Meeting`). Where no identity element was
     /// dropped, `wanted` is `said` in other words: turned, renamed,
@@ -789,6 +875,15 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Option<Proof>> {
+        let carry = Carry {
+            said,
+            wanted,
+            met,
+            said_in,
+        };
+        if self.other_form_at_top(&carry) {
+            return self.other_forms_crossed(&carry, proof, scope, facts, Self::met_as);
+        }
         // Three points named in another order, "B, C, A are collinear" for
         // "A, B, C are collinear", are turned by the notation's own swap and
         // rotation, which `same` does not make, from the order the record

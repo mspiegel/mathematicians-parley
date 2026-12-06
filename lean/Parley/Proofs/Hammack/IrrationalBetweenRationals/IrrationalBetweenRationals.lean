@@ -78,13 +78,13 @@ theorem irrational_between_rationals (r : ℚ) (s : ℚ) (hH3 : r < s) :
   have s9 : 0 < s - r := by linarith only [hH3]
   set u : ℝ := (r : ℝ) + ((s : ℝ) - (r : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)) with hD1
   -- 10. mun:product-positive x := s − r, y := (1/2)·√2, from 7, 9
-  have s10 : ((s : ℝ) - (r : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_positive (x := (s : ℝ) - (r : ℝ)) (y := 1 / 2 * Real.sqrt (2 : ℝ)) (show 0 < (s : ℝ) - (r : ℝ) by have h := (Rat.cast_lt (K := ℝ)).mpr s9; simp only [Rat.cast_sub, Rat.cast_zero] at h; exact h) s7)
+  have s10 : ((s : ℝ) - (r : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_positive (x := (s : ℝ) - (r : ℝ)) (y := 1 / 2 * Real.sqrt (2 : ℝ)) (show (s : ℝ) - (r : ℝ) > 0 by have h := (Rat.cast_lt (K := ℝ)).mpr (gt_iff_lt.mpr s9); simp only [Rat.cast_sub, Rat.cast_zero] at h; exact h) s7)
   -- 11. inequalities
   have s11 : (r : ℝ) + ((s : ℝ) - (r : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)) > (r : ℝ) := by linarith only [s10]
   -- 12. transitivity, from 11, D1
   have s12 : (r : ℝ) < u := by exact LT.lt.trans_eq s11 hD1.symm
   -- 13. mun:less-scaled x := (1/2)·√2, y := 1, c := s − r, from 8, 9
-  have s13 : ((s : ℝ) - (r : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)) < ((s : ℝ) - (r : ℝ)) * 1 := by exact ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := 1 / 2 * Real.sqrt (2 : ℝ)) (y := (1 : ℝ)) (c := (s : ℝ) - (r : ℝ)) (show 0 < (s : ℝ) - (r : ℝ) by have h := (Rat.cast_lt (K := ℝ)).mpr s9; simp only [Rat.cast_sub, Rat.cast_zero] at h; exact h))).mp s8
+  have s13 : ((s : ℝ) - (r : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)) < ((s : ℝ) - (r : ℝ)) * 1 := by exact ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := 1 / 2 * Real.sqrt (2 : ℝ)) (y := (1 : ℝ)) (c := (s : ℝ) - (r : ℝ)) (show (s : ℝ) - (r : ℝ) > 0 by have h := (Rat.cast_lt (K := ℝ)).mpr (gt_iff_lt.mpr s9); simp only [Rat.cast_sub, Rat.cast_zero] at h; exact h))).mp s8
   -- 14. inequalities
   have s14 : (r : ℝ) + ((s : ℝ) - (r : ℝ)) * (1 / 2 * Real.sqrt (2 : ℝ)) < (r : ℝ) + ((s : ℝ) - (r : ℝ)) := by linarith only [s13]
   -- 15. algebra
@@ -109,7 +109,7 @@ theorem irrational_between_rationals (r : ℚ) (s : ℚ) (hH3 : r < s) :
     -- 17.7. mun:product-positive x := q, y := d, from 17.2, 17.3
     have s17_7 : q * d > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_positive (x := q) (y := d) s17_2a s17_3a)
     -- 17.8. mun:product-positive x := s − r, y := q·d, from 9, 17.7
-    have s17_8 : (s - r) * ((q : ℚ) * (d : ℚ)) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_positive (x := s - r) (y := (q : ℚ) * (d : ℚ)) s9 (by exact_mod_cast gt_iff_lt.mp s17_7))
+    have s17_8 : (s - r) * ((q : ℚ) * (d : ℚ)) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_product_positive (x := s - r) (y := (q : ℚ) * (d : ℚ)) s9 (by exact_mod_cast s17_7))
     -- 17.9. substitute s − r = c/d − p/q (line 17.6) into line 17.8
     have s17_9 : ((c : ℚ) / (d : ℚ) - (p : ℚ) / (q : ℚ)) * ((q : ℚ) * (d : ℚ)) > 0 := Eq.subst (motive := (fun t : ℚ => t * ((q : ℚ) * (d : ℚ)) > 0)) s17_6 s17_8
     -- 17.10. algebra

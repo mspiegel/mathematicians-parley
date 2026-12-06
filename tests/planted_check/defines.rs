@@ -847,7 +847,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("    mun:sum-single a := 1, from H1\n".to_string()),
                 "    mun:sum-single a := 1\n".to_string(),
             )],
-            "step 1 cites mun:sum-single, which asks that every term F(j)^2 is in ℝ, and it is no number by what the page says once",
+            "step 1 cites mun:sum-single, which asks that every term F(j)² is in ℝ, and it is no number by what the page says once",
         ),
         // The sequence itself, untyped, is told where its values are said.
         case(
@@ -910,7 +910,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("    requires √|AB| ∈ ℝ and √|AB| ≥ 0: def:sqrt x := |AB|, from 1\n".to_string()),
                 String::new(),
             )],
-            "the reason under let D1 cites def:sqrt, which asks for √|AB| ∈ ℝ; 0 ≤ √|AB|, and what it cites does not supply them",
+            "the reason under let D1 cites def:sqrt, which asks for √|AB| ∈ ℝ; √|AB| ≥ 0, and what it cites does not supply them",
         ),
         // A let's requires line answers to the item it cites as a step's
         // does: the root of |AB| asks that |AB| is at least 0, which line 1
@@ -922,7 +922,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("def:sqrt x := |AB|, from 1\n".to_string()),
                 "def:sqrt x := |AB|\n".to_string(),
             )],
-            "the requires line of let D1 cites def:sqrt, which asks for 0 ≤ |AB|, and what it cites does not supply it",
+            "the requires line of let D1 cites def:sqrt, which asks for |AB| ≥ 0, and what it cites does not supply it",
         ),
         // The let's requires lines are its own, and rest on nothing below
         // it, the let included.

@@ -104,7 +104,7 @@ theorem mun_angle_real_1 (P : ℂ) (Q : ℂ) (R : ℂ) (h1 : P ≠ Q) (h2 : R �
   trivial
 
 theorem mun_angle_real_2 (P : ℂ) (Q : ℂ) (R : ℂ) (h1 : P ≠ Q) (h2 : R ≠ Q) (h3 : P ≠ R) :
-    0 ≤ EuclideanGeometry.angle P Q R :=
+    EuclideanGeometry.angle P Q R ≥ 0 :=
   EuclideanGeometry.angle_nonneg P Q R
 
 theorem mun_signed_angle_size (P : ℂ) (Q : ℂ) (R : ℂ) (h1 : P ≠ Q) (h2 : R ≠ Q) (h3 : P ≠ R) :
@@ -144,7 +144,7 @@ theorem mun_isosceles_signed_angles (A : ℂ) (B : ℂ) (Q : ℂ) (h1 : A ≠ Q)
   LeanBridges.Geometry.isosceles_signed_angles A B Q h1 h2 h3 h4
 
 theorem mun_same_side_turns_alike (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (h1 : 0 < Complex.im ((C - A) / (B - A)) * Complex.im ((D - A) / (B - A))) :
-    0 < Complex.arg ((B - C) / (A - C)) * Complex.arg ((B - D) / (A - D)) :=
+    Complex.arg ((B - C) / (A - C)) * Complex.arg ((B - D) / (A - D)) > 0 :=
   LeanBridges.Geometry.same_side_turns_alike A B C D h1
 
 theorem def_triangle (P : ℂ) (Q : ℂ) (R : ℂ) :
@@ -236,11 +236,11 @@ theorem mun_angle_addition (A : ℂ) (B : ℂ) (C : ℂ) (M : ℂ) (h1 : LeanBri
   LeanBridges.Geometry.angle_addition A B C M h1 h2 h3
 
 theorem mun_distance_nonneg (P : ℂ) (Q : ℂ) :
-    0 ≤ dist P Q :=
+    dist P Q ≥ 0 :=
   dist_nonneg
 
 theorem axi_distance_positive (P : ℂ) (Q : ℂ) (h1 : P ≠ Q) :
-    0 < dist P Q :=
+    dist P Q > 0 :=
   dist_pos.mpr h1
 
 theorem mun_distance_zero (P : ℂ) (Q : ℂ) :
@@ -300,7 +300,7 @@ theorem mun_segment_addition (P : ℂ) (Q : ℂ) (S : ℂ) (h1 : Sbtw ℝ P S Q)
   LeanBridges.Geometry.segment_addition P Q S h1
 
 theorem mun_sine_positive (P : ℂ) (Q : ℂ) (R : ℂ) (h1 : LeanBridges.Geometry.Triangle P Q R) :
-    0 < Real.sin (EuclideanGeometry.angle P Q R) :=
+    Real.sin (EuclideanGeometry.angle P Q R) > 0 :=
   EuclideanGeometry.sin_pos_of_not_collinear h1.2.2.2
 
 theorem thm_law_of_sines (P : ℂ) (Q : ℂ) (R : ℂ) (h1 : LeanBridges.Geometry.Triangle P Q R) :
@@ -320,7 +320,7 @@ theorem mun_area_real (P : ℂ) (Q : ℂ) (R : ℂ) (h1 : P ≠ R) (h2 : Q ≠ R
   trivial
 
 theorem axi_area_positive (P : ℂ) (Q : ℂ) (R : ℂ) (h1 : LeanBridges.Geometry.Triangle P Q R) :
-    0 < 1 / 2 * (dist Q R * dist P R) * abs (Real.sin (Complex.arg ((P - R) / (Q - R)))) :=
+    1 / 2 * (dist Q R * dist P R) * abs (Real.sin (Complex.arg ((P - R) / (Q - R)))) > 0 :=
   LeanBridges.Geometry.area_positive P Q R h1
 
 theorem thm_heron (P : ℂ) (Q : ℂ) (R : ℂ) (s : ℝ) (h2 : P ≠ R) (h3 : Q ≠ R) (h4 : s = (dist Q R + dist P R + dist P Q) / 2) :
@@ -372,7 +372,7 @@ theorem axi_three_points :
   LeanBridges.Geometry.three_points
 
 theorem axi_angle_measure_1 (P : ℂ) (Q : ℂ) (R : ℂ) (h1 : LeanBridges.Geometry.Triangle P Q R) :
-    (0 : ℝ) * Real.pi / 180 < EuclideanGeometry.angle P Q R :=
+    EuclideanGeometry.angle P Q R > (0 : ℝ) * Real.pi / 180 :=
   by linarith [EuclideanGeometry.angle_pos_of_not_collinear h1.2.2.2]
 
 theorem axi_angle_measure_2 (P : ℂ) (Q : ℂ) (R : ℂ) (h1 : LeanBridges.Geometry.Triangle P Q R) :
@@ -384,7 +384,7 @@ theorem axi_ruler (A : ℂ) (B : ℂ) (h1 : A ≠ B) :
   LeanBridges.Geometry.ruler A B h1
 
 theorem axi_ruler_placement (A : ℂ) (B : ℂ) (h1 : A ≠ B) :
-    ∃ f : ℂ → ℝ, Set.MapsTo f (LeanBridges.Geometry.line A B) (Set.univ : Set ℝ) ∧ ((((Set.MapsTo f (LeanBridges.Geometry.line A B) (Set.univ : Set ℝ) ∧ Set.InjOn f (LeanBridges.Geometry.line A B) ∧ Set.SurjOn f (LeanBridges.Geometry.line A B) (Set.univ : Set ℝ)) ∧ f A = 0) ∧ 0 < f B) ∧ (∀ P ∈ LeanBridges.Geometry.line A B, ∀ Q ∈ LeanBridges.Geometry.line A B, dist P Q = abs (f P - f Q))) :=
+    ∃ f : ℂ → ℝ, Set.MapsTo f (LeanBridges.Geometry.line A B) (Set.univ : Set ℝ) ∧ ((((Set.MapsTo f (LeanBridges.Geometry.line A B) (Set.univ : Set ℝ) ∧ Set.InjOn f (LeanBridges.Geometry.line A B) ∧ Set.SurjOn f (LeanBridges.Geometry.line A B) (Set.univ : Set ℝ)) ∧ f A = 0) ∧ f B > 0) ∧ (∀ P ∈ LeanBridges.Geometry.line A B, ∀ Q ∈ LeanBridges.Geometry.line A B, dist P Q = abs (f P - f Q))) :=
   LeanBridges.Geometry.ruler_placement A B h1
 
 theorem axi_parallel_uniqueness (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (P : ℂ) (h1 : A ≠ B) (h2 : ¬ P ∈ LeanBridges.Geometry.line A B) (h3 : P ≠ C) (h4 : P ≠ D) (h5 : Complex.im ((C - P) / (B - A)) = 0) (h6 : Complex.im ((D - P) / (B - A)) = 0) :
@@ -403,7 +403,7 @@ theorem axi_plane_separation_crossing (A : ℂ) (B : ℂ) (P : ℂ) (Q : ℂ) (h
     ∃ X ∈ (Set.univ : Set ℂ), X ∈ LeanBridges.Geometry.line A B ∧ Sbtw ℝ P X Q :=
   LeanBridges.Geometry.plane_separation_crossing A B P Q h1 h2
 
-theorem axi_angle_construction (A : ℂ) (B : ℂ) (C : ℂ) (x : ℝ) (h2 : LeanBridges.Geometry.Triangle A B C) (h3 : (0 : ℝ) * Real.pi / 180 < x) (h4 : x < (180 : ℝ) * Real.pi / 180) :
+theorem axi_angle_construction (A : ℂ) (B : ℂ) (C : ℂ) (x : ℝ) (h2 : LeanBridges.Geometry.Triangle A B C) (h3 : x > (0 : ℝ) * Real.pi / 180) (h4 : x < (180 : ℝ) * Real.pi / 180) :
     ∃ D ∈ (Set.univ : Set ℂ), 0 < Complex.im ((D - A) / (B - A)) * Complex.im ((C - A) / (B - A)) ∧ EuclideanGeometry.angle B A D = x :=
   LeanBridges.Geometry.angle_construction A B C x h2 h3 h4
 
@@ -431,11 +431,11 @@ theorem mun_midpoint_exists (A : ℂ) (B : ℂ) (h1 : A ≠ B) :
     ∃ M ∈ (Set.univ : Set ℂ), Sbtw ℝ A M B ∧ dist A M = dist M B :=
   ⟨midpoint ℝ A B, Set.mem_univ _, sbtw_midpoint_of_ne ℝ h1, by rw [dist_left_midpoint_eq_dist_right_midpoint, dist_comm]⟩
 
-theorem mun_segment_extension (A : ℂ) (B : ℂ) (r : ℝ) (h2 : A ≠ B) (h3 : 0 < r) :
+theorem mun_segment_extension (A : ℂ) (B : ℂ) (r : ℝ) (h2 : A ≠ B) (h3 : r > 0) :
     ∃ X ∈ (Set.univ : Set ℂ), Sbtw ℝ A B X ∧ dist B X = r :=
   LeanBridges.Geometry.segment_extension A B r h2 h3
 
-theorem mun_segment_point (A : ℂ) (B : ℂ) (r : ℝ) (h2 : 0 < r) (h3 : r < dist A B) :
+theorem mun_segment_point (A : ℂ) (B : ℂ) (r : ℝ) (h2 : r > 0) (h3 : r < dist A B) :
     ∃ X ∈ (Set.univ : Set ℂ), Sbtw ℝ A X B ∧ dist A X = r :=
   LeanBridges.Geometry.segment_point A B r h2 h3
 

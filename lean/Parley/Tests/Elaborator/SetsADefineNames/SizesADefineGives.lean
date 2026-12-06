@@ -38,7 +38,7 @@ theorem sizes_a_define_gives (N : ℤ) (hH1 : 0 < N) (hH2 : N ∈ Finset.Icc (1 
   -- 1. mun:singleton-subset, from H2
   have s1 : ({N} : Set ℤ) ⊆ (Set.Icc (1 : ℤ) N : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_singleton_subset (X := (Set.Icc (1 : ℤ) N : Set ℤ)) (a := N) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using hH2))
   -- 2. def:powerset S := {N}, from 1
-  have s2 : ({N} : Set ℤ) ⊆ (Set.Icc (1 : ℤ) N : Set ℤ) := ((Parley.Items.Stdlib.Sets.def_powerset (A := (Set.Icc (1 : ℤ) N : Set ℤ)) (S := ({N} : Set ℤ)))).mpr s1
+  have s2 : ({N} : Set ℤ) ⊆ (Set.Icc (1 : ℤ) N : Set ℤ) := by exact ((Parley.Items.Stdlib.Sets.def_powerset (A := (Set.Icc (1 : ℤ) N : Set ℤ)) (S := ({N} : Set ℤ)))).mp s1
   -- 3. exhibit, from 2
   have s3 : ∃ x ∈ 𝒫 (Set.Icc (1 : ℤ) N : Set ℤ), (({N} : Set ℤ).ncard : ℤ) = (x.ncard : ℤ) := ⟨({N} : Set ℤ), s2, rfl⟩
   -- 4. def:set-image u := |{N}|, from D1, H2, 3

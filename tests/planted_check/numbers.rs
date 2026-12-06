@@ -36,7 +36,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("    requires √2 ≥ 0: real arithmetic\n".to_string()),
                 String::new(),
             )],
-            "step 6 cites mun:product-nonneg, which asks for 0 ≤ √2, and what it cites does not supply it",
+            "step 6 cites mun:product-nonneg, which asks for √2 ≥ 0, and what it cites does not supply it",
         ),
         case(
             "a line saying what numerals settle for a cited item",
@@ -56,7 +56,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("    requires 1/n > 0: mun:reciprocal-positive x := n, from H1\n".to_string()),
                 String::new(),
             )],
-            "the reason under let D3 cites mun:real-power-real, which asks for 0 < P or 0 < 1 / n, and what it cites does not supply it",
+            "the reason under let D3 cites mun:real-power-real, which asks for P > 0 or 1 / n > 0, and what it cites does not supply it",
         ),
         case(
             "a step writing ln(x) with nothing saying x > 0",
@@ -759,7 +759,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("    def:divides d := 3, n := p² + q², from H2, 1\n".to_string()),
                 "    def:divides d := 3, n := p² + q², from 1\n".to_string(),
             )],
-            "step 2 reads what def:divides concludes from a \"there is\", and nothing it names says m^2 ∈ ℤ",
+            "step 2 reads what def:divides concludes from a \"there is\", and nothing it names says m² ∈ ℤ",
         ),
         // Antisymmetry's cited lines are its two orders, so the membership
         // it owes is taken by a requires line, which the message says.

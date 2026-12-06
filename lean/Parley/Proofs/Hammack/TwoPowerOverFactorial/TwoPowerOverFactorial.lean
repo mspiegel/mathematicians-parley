@@ -80,12 +80,12 @@ theorem two_power_over_factorial (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n →
       -- 1.3.4. calculation
       have s1_3_4 : 2 ^ n.toNat / (LeanBridges.Counting.factorial n : ℚ) ≤ 4 / (n : ℚ) := by
         calc 2 ^ n.toNat / (LeanBridges.Counting.factorial n : ℚ) = (n : ℚ) * 2 ^ n.toNat / ((n : ℚ) * (LeanBridges.Counting.factorial n : ℚ)) := by have hz1 : (LeanBridges.Counting.factorial n : ℚ) ≠ 0 := (by positivity); have hz2 : (n : ℚ) ≠ 0 := (by positivity); field
-          _ ≤ 4 * (LeanBridges.Counting.factorial n : ℚ) / ((n : ℚ) * (LeanBridges.Counting.factorial n : ℚ)) := by exact (Parley.Items.Stdlib.Numbers.mun_divide_le (x := (n : ℚ) * 2 ^ n.toNat) (y := 4 * (LeanBridges.Counting.factorial n : ℚ)) (c := (n : ℚ) * (LeanBridges.Counting.factorial n : ℚ)) (by exact_mod_cast s1_3_2) (by exact_mod_cast gt_iff_lt.mp s1_3_3))
+          _ ≤ 4 * (LeanBridges.Counting.factorial n : ℚ) / ((n : ℚ) * (LeanBridges.Counting.factorial n : ℚ)) := by exact (Parley.Items.Stdlib.Numbers.mun_divide_le (x := (n : ℚ) * 2 ^ n.toNat) (y := 4 * (LeanBridges.Counting.factorial n : ℚ)) (c := (n : ℚ) * (LeanBridges.Counting.factorial n : ℚ)) (by exact_mod_cast s1_3_2) (by exact_mod_cast s1_3_3))
           _ = 4 / (n : ℚ) := by have hz1 : (n : ℚ) ≠ 0 := (by positivity); have hz2 : (LeanBridges.Counting.factorial n : ℚ) ≠ 0 := (by positivity); field
       -- 1.3.5. mun:reciprocal-order x := N, y := n, from A2
       have r138_1 : N > 0 := by linarith only [s1_2a]
       have r138_2 : n > 0 := by linarith only [hK2]
-      have s1_3_5 : 1 / (n : ℚ) ≤ 1 / (N : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (N : ℚ)) (by exact_mod_cast gt_iff_lt.mp r138_1) (y := (n : ℚ)) (by exact_mod_cast gt_iff_lt.mp r138_2))).mp (by exact_mod_cast ge_iff_le.mp hA2)
+      have s1_3_5 : 1 / (n : ℚ) ≤ 1 / (N : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (N : ℚ)) (by exact_mod_cast r138_1) (y := (n : ℚ)) (by exact_mod_cast r138_2))).mp (by exact_mod_cast ge_iff_le.mp hA2)
       -- 1.3.6. inequalities
       have s1_3_6 : 4 / (n : ℚ) ≤ 4 / (N : ℚ) := by linarith only [s1_3_5, div_eq_mul_one_div (4 : ℚ) ((n : ℚ)), div_eq_mul_one_div (4 : ℚ) ((N : ℚ))]
       -- 1.3.7. inequalities
@@ -94,7 +94,7 @@ theorem two_power_over_factorial (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n →
       have s1_3_8 : (0 : ℤ) < 2 ^ n.toNat := by exact (Parley.Items.Stdlib.Numbers.mun_power_nat (a := (2 : ℤ)) (by norm_num) (m := n) (le_of_lt hK2))
       -- 1.3.9. mun:quotient-positive x := 2^n, y := n!, from 1.3.1
       have r156_1 : (2 ^ n.toNat : ℤ) > 0 := by linarith only [s1_3_8]
-      have s1_3_9 : 2 ^ n.toNat / (LeanBridges.Counting.factorial n : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := (2 ^ n.toNat : ℚ)) (y := (LeanBridges.Counting.factorial n : ℚ)) (by exact_mod_cast gt_iff_lt.mp r156_1) (by exact_mod_cast gt_iff_lt.mp s1_3_1))
+      have s1_3_9 : 2 ^ n.toNat / (LeanBridges.Counting.factorial n : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_quotient_positive (x := (2 ^ n.toNat : ℚ)) (y := (LeanBridges.Counting.factorial n : ℚ)) (by exact_mod_cast r156_1) (by exact_mod_cast s1_3_1))
       -- 1.3.10. transitivity, from 1.3.9, H2
       have s1_3_10 : 0 < a n := by exact LT.lt.trans_eq (show 2 ^ n.toNat / (LeanBridges.Counting.factorial n : ℝ) > 0 by have h := (Rat.cast_lt (K := ℝ)).mpr s1_3_9; simp only [Rat.cast_div, Rat.cast_pow, Rat.cast_zero, Rat.cast_ofNat, Rat.cast_natCast] at h; exact h) (hH2 n hK2).symm
       -- 1.3.11. inequalities

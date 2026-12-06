@@ -74,7 +74,7 @@ theorem union_and_difference_equal {α : Type*} [Nonempty α] (A : Set α) (B : 
     -- 6. mun:difference-subset X := C, Y := A
     have s6 : C \ A ⊆ C := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := C) (Y := A))
     -- 7. substitute C ∖ A = B (D2) into line 6
-    have s7 : B ⊆ C := Eq.subst (motive := (fun t : Set α => t ⊆ C)) hD2 s6
+    have s7 : B ⊆ C := Eq.subst (motive := (fun t : Set α => t ∈ 𝒫 C)) hD2 s6
     -- 8. mun:union-subset X := A, Y := B, Z := C, from H4, 7
     have s8 : A ∪ B ⊆ C := by exact (Parley.Items.Stdlib.Sets.mun_union_subset (X := A) (Y := B) (Z := C) hH4 s7)
     -- 9. proof

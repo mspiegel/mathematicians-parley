@@ -208,7 +208,7 @@ theorem mun_card_difference {α : Type*} [Nonempty α] (X : Set α) (Y : Set α)
   Set.cast_ncard_sdiff h2 h1
 
 theorem mun_card_at_least_one {α : Type*} [Nonempty α] (X : Set α) (h1 : ¬ X = ∅) :
-    ((1 : ℕ) : ℕ∞) ≤ X.encard :=
+    X.encard ≥ ((1 : ℕ) : ℕ∞) :=
   LeanBridges.Counting.card_at_least_one X h1
 
 theorem mun_parts_finite {α : Type*} [Nonempty α] (A : Set α) (K : Set (Set α)) (h1 : A.Finite) (h2 : ∀ Y ∈ K, Y ⊆ A) :

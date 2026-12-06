@@ -152,10 +152,12 @@ pub fn said_once(
     library: &Library,
     sorts: &Sorts,
 ) {
-    let Some(unfolds) = parts.unfolds.clone() else {
-        return said_once_read(parts, introduced, in_plane, typed, library, sorts);
+    // The walk reads each term in its standard spelling, k² as k^2.
+    let unfolds = parts.unfolds.clone();
+    let read = |n: &Node| match &unfolds {
+        Some(u) => standard(&expand(n, &u.defines), &library.ctx),
+        None => standard(n, &library.ctx),
     };
-    let read = |n: &Node| standard(&expand(n, &unfolds.defines), &library.ctx);
     let mut view = Parts {
         facts: parts.facts.iter().map(read).collect(),
         claims: parts.claims.iter().map(read).collect(),

@@ -24,6 +24,6 @@ namespace Parley.Tests.Stdlib.Geometry.Line
 theorem line (P : ℂ) (A : ℂ) (B : ℂ) (hH4 : P ∈ LeanBridges.Geometry.line A B) (hH5 : A ≠ B) :
     P ∈ LeanBridges.Geometry.line A B := by
   -- 1. def:geometry-line, from H4, H5
-  exact ((Parley.Items.Stdlib.Geometry.def_line (P := P) (A := A) (B := B) hH5)).mpr hH4
+  exact ((Parley.Items.Stdlib.Geometry.def_line (P := P) (A := A) (B := B) hH5)).mp hH4
 
 end Parley.Tests.Stdlib.Geometry.Line

@@ -79,7 +79,7 @@ theorem rational_sequence_limit (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n → 
       have r68_2 : 9 * n - 3 ≠ 0 := by exact s1_2_9
       have s1_2_10 : a n - 2 / 3 = 5 * (1 / (9 * (n : ℝ) - 3)) := by have hz1 : (n : ℝ) * 9 - 3 ≠ 0 := (by rw [show (n : ℝ) * 9 - 3 = 9 * (n : ℝ) - 3 by ring]; exact (by exact_mod_cast r68_2)); have hz2 : 3 * (n : ℝ) - 1 ≠ 0 := (by exact_mod_cast r68_1); linear_combination (norm := (field)) ((3) / (((3 : ℝ)))) * (hH2 n hK2)
       -- 1.2.11. mun:reciprocal-positive x := 9n − 3, from 1.2.8
-      have s1_2_11 : 1 / (9 * (n : ℚ) - 3) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := 9 * (n : ℚ) - 3) (by exact_mod_cast gt_iff_lt.mp s1_2_8))
+      have s1_2_11 : 1 / (9 * (n : ℚ) - 3) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := 9 * (n : ℚ) - 3) (by exact_mod_cast s1_2_8))
       -- 1.2.12. inequalities
       have r76_1 : 9 * n - 3 ≠ 0 := by exact s1_2_9
       have s1_2_12 : 5 * (1 / (9 * (n : ℚ) - 3)) > 0 := by linarith only [s1_2_11]
@@ -95,7 +95,7 @@ theorem rational_sequence_limit (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n → 
       -- 1.2.17. mun:reciprocal-order x := 5n, y := 9n − 3, from 1.2.6
       have r103_1 : 5 * n > 0 := by exact s1_2_7
       have r103_2 : 9 * n - 3 > 0 := by exact s1_2_8
-      have s1_2_17 : 1 / (9 * (n : ℚ) - 3) ≤ 1 / (5 * (n : ℚ)) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := 5 * (n : ℚ)) (by exact_mod_cast gt_iff_lt.mp r103_1) (y := 9 * (n : ℚ) - 3) (by exact_mod_cast gt_iff_lt.mp r103_2))).mp (by exact_mod_cast s1_2_6)
+      have s1_2_17 : 1 / (9 * (n : ℚ) - 3) ≤ 1 / (5 * (n : ℚ)) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := 5 * (n : ℚ)) (by exact_mod_cast r103_1) (y := 9 * (n : ℚ) - 3) (by exact_mod_cast r103_2))).mp (by exact_mod_cast s1_2_6)
       -- 1.2.18. inequalities
       have r108_1 : 9 * n - 3 ≠ 0 := by exact s1_2_9
       have s1_2_18 : 5 * (1 / (9 * (n : ℚ) - 3)) ≤ 5 * (1 / (5 * (n : ℚ))) := by linarith only [s1_2_17]
@@ -104,7 +104,7 @@ theorem rational_sequence_limit (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n → 
       -- 1.2.20. mun:reciprocal-order x := N, y := n, from A2
       have r117_1 : N > 0 := by linarith only [s1_1a]
       have r117_2 : n > 0 := by exact s1_2_2
-      have s1_2_20 : 1 / (n : ℚ) ≤ 1 / (N : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (N : ℚ)) (by exact_mod_cast gt_iff_lt.mp r117_1) (y := (n : ℚ)) (by exact_mod_cast gt_iff_lt.mp r117_2))).mp (by exact_mod_cast ge_iff_le.mp hA2)
+      have s1_2_20 : 1 / (n : ℚ) ≤ 1 / (N : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (N : ℚ)) (by exact_mod_cast r117_1) (y := (n : ℚ)) (by exact_mod_cast r117_2))).mp (by exact_mod_cast ge_iff_le.mp hA2)
       -- 1.2.21. transitivity, from 1.2.10, 1.2.18, 1.2.19, 1.2.20, 1.1
       have r122_1 : 9 * n - 3 ≠ 0 := by exact s1_2_9
       have s1_2_21 : a n - 2 / 3 < ε := by exact lt_of_le_of_lt (le_trans (LE.le.trans_eq (Eq.trans_le s1_2_10 (show 5 * (1 / (9 * (n : ℝ) - 3)) ≤ 5 * (1 / (5 * (n : ℝ))) by have h := (Rat.cast_le (K := ℝ)).mpr s1_2_18; simp only [Rat.cast_sub, Rat.cast_mul, Rat.cast_div, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h)) (show 5 * (1 / (5 * (n : ℝ))) = 1 / (n : ℝ) by have h := (Rat.cast_inj (α := ℝ)).mpr s1_2_19; simp only [Rat.cast_mul, Rat.cast_div, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h)) (show 1 / (n : ℝ) ≤ 1 / (N : ℝ) by have h := (Rat.cast_le (K := ℝ)).mpr s1_2_20; simp only [Rat.cast_div, Rat.cast_one, Rat.cast_intCast] at h; exact h)) s1_1b

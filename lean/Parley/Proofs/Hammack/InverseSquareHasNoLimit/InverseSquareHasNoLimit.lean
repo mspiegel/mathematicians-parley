@@ -91,7 +91,7 @@ theorem inverse_square_has_no_limit (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.
     -- 10.3. mun:reciprocal-order x := m, y := j, from A1
     have r71_1 : m > 0 := by exact s10_2
     have r71_2 : j > 0 := by exact s10_1
-    have s10_3 : 1 / (j : ℚ) ≤ 1 / (m : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (m : ℚ)) (by exact_mod_cast gt_iff_lt.mp r71_1) (y := (j : ℚ)) (by exact_mod_cast gt_iff_lt.mp r71_2))).mp (by exact_mod_cast ge_iff_le.mp hA1)
+    have s10_3 : 1 / (j : ℚ) ≤ 1 / (m : ℚ) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := (m : ℚ)) (by exact_mod_cast r71_1) (y := (j : ℚ)) (by exact_mod_cast r71_2))).mp (by exact_mod_cast ge_iff_le.mp hA1)
     -- 10.4. inequalities
     have r76_1 : p ≠ 0 := by exact s5
     have s10_4 : (m : ℝ) ≥ 2 / p := by linarith only [s7b]
@@ -99,7 +99,7 @@ theorem inverse_square_has_no_limit (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.
     have r82_1 : p ≠ 0 := by exact s5
     have r82_2 : 2 / p > 0 := by exact s6
     have r82_3 : m > 0 := by exact s10_2
-    have s10_5 : 1 / (m : ℝ) ≤ 1 / (2 / p) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := 2 / p) r82_2 (y := (m : ℝ)) (by exact_mod_cast gt_iff_lt.mp r82_3))).mp s10_4
+    have s10_5 : 1 / (m : ℝ) ≤ 1 / (2 / p) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order (x := 2 / p) r82_2 (y := (m : ℝ)) (by exact_mod_cast r82_3))).mp s10_4
     -- 10.6. algebra
     have r88_1 : p ≠ 0 := by exact s5
     have s10_6 : 1 / (2 / p) = p / 2 := by have hz1 : p ≠ 0 := r88_1; field
@@ -111,7 +111,7 @@ theorem inverse_square_has_no_limit (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.
     have s10_8 : t > 0 := by
       simp only [hD1] at ⊢
       push_cast at ⊢
-      (have h := (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (j : ℝ)) (by exact_mod_cast gt_iff_lt.mp s10_1)); push_cast at h; exact h)
+      (have h := (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (j : ℝ)) (by exact_mod_cast s10_1)); push_cast at h; exact h)
     -- 10.9. inequalities
     have s10_9 : t ≠ 0 := ne_of_gt (by linarith only [s10_8])
     -- 10.10. mun:remove-member u := t, from 10.9

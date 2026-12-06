@@ -15,7 +15,6 @@ public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Abs
 public import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Tactic.NormNum.Eq
-public import Mathlib.Tactic.NormNum.Ineq
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
@@ -32,7 +31,7 @@ theorem abs_quotient (x : ℝ) (y : ℝ) (hH3 : y ≠ 0) :
     abs (x / y) = abs x / abs y := by
   -- 1. mun:numbers-abs-quotient, from H3
   have r242_1 : abs y > 0 := by
-    have hI : 0 < abs y := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_abs_positive (x := (y : ℂ)))).mp (by exact_mod_cast hH3))
+    have hI : abs y > 0 := by exact_mod_cast (((Parley.Items.Stdlib.Numbers.mun_abs_positive (x := (y : ℂ)))).mp (by exact_mod_cast hH3))
     exact hI
   exact (Parley.Items.Stdlib.Numbers.mun_abs_quotient (x := x) (y := y) hH3)
 

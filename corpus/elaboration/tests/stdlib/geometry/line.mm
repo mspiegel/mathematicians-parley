@@ -10,5 +10,5 @@ ${
   $d B u $.
   $d C u $.
   tests.stdlib.geometry.line $p |- ( ( ( ( ( A e. CC /\ B e. CC ) /\ C e. CC ) /\ ( B = C \/ ( ( A - B ) / ( C - B ) ) e. RR ) ) /\ -. B = C ) -> A e. { u e. CC | ( B = C \/ ( ( u - B ) / ( C - B ) ) e. RR ) } ) $=
-    ( cc wcel wa wceq cmin co cdiv cr wo wn cv crab simpl simpr syl wb id glinel mpbird ) BEFZCEFZGZDEFZGZCDHZBCIJZDCIJZKJZLFZMZGZUINZGZBUIAOZCIJZUKKJZLFZMZAEPZFZUNUQUOUNUOUPQZUHUNRSUQUDVDUNTUQUOUDVEUOUHUDUHUNQUHUFUDUFUGQUFUDUDUDUEQUDUASSSSACDBUBSUC $.
+    ( cc wcel wa wceq cmin co cdiv cr wo wn cv crab simpl id syl simpr jca glineel wb glinel mpbid ) BEFZCEFZGZDEFZGZCDHZBCIJZDCIJZKJZLFZMZGZUKNZGZUFUPGZBUKAOZCIJZUMKJZLFZMZAEPZFZUSUFUPUSUQUFUQURQZUQUJUFUJUPQZUJUHUFUHUIQZUHUFUFUFUGQZUFRZSZSZSZSZUSVGUPUSUTVGUSUFUPVPUSUQUPVHUJUPTSUAACDBUBZSUSUFVGUPUCVPACDBUDSUEUAVQS $.
 $}

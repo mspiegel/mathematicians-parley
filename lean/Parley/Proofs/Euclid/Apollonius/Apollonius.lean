@@ -71,11 +71,11 @@ theorem apollonius (A : ℂ) (B : ℂ) (C : ℂ) (M : ℂ) (hH5 : Sbtw ℝ B M C
   -- 4. def:on-line P := M, A := B, B := C, from 1, 3
   have s4 : M ∈ LeanBridges.Geometry.line B C := ((Parley.Items.Stdlib.Geometry.def_on_line (A := B) (B := C) (P := M) s1)).mpr (by (have h := s3; rw [LeanBridges.Geometry.collinear_rot_312 C M B] at h; exact h) : Collinear ℝ {B, C, M})
   -- 5. def:line P := B, A := B, B := C, from 1, 2
-  have s5 : B ∈ LeanBridges.Geometry.line B C := ((Parley.Items.Stdlib.Geometry.def_line (P := B) (A := B) (B := C) s1)).mpr s2a
+  have s5 : B ∈ LeanBridges.Geometry.line B C := by exact ((Parley.Items.Stdlib.Geometry.def_line (P := B) (A := B) (B := C) s1)).mp s2a
   -- 6. def:line P := C, A := B, B := C, from 1, 2
-  have s6 : C ∈ LeanBridges.Geometry.line B C := ((Parley.Items.Stdlib.Geometry.def_line (P := C) (A := B) (B := C) s1)).mpr s2b
+  have s6 : C ∈ LeanBridges.Geometry.line B C := by exact ((Parley.Items.Stdlib.Geometry.def_line (P := C) (A := B) (B := C) s1)).mp s2b
   -- 7. def:line P := M, A := B, B := C, from 1, 4
-  have s7 : M ∈ LeanBridges.Geometry.line B C := ((Parley.Items.Stdlib.Geometry.def_line (P := M) (A := B) (B := C) s1)).mpr s4
+  have s7 : M ∈ LeanBridges.Geometry.line B C := by exact ((Parley.Items.Stdlib.Geometry.def_line (P := M) (A := B) (B := C) s1)).mp s4
   -- 8. obtain f: axi:ruler A := B, B := C, from 1
   obtain ⟨f, s8a, ⟨s8b, s8c⟩⟩ := (Parley.Items.Stdlib.Geometry.axi_ruler (A := B) (B := C) s1)
   -- 9. instantiate P := B, Q := M in line 8, from 5, 7
@@ -117,7 +117,7 @@ theorem apollonius (A : ℂ) (B : ℂ) (C : ℂ) (M : ℂ) (hH5 : Sbtw ℝ B M C
     intro X hK1
     intro hA1
     -- 18.1. def:line P := X, A := B, B := C, from A1, 1
-    have s18_1 : X ∈ LeanBridges.Geometry.line B C := ((Parley.Items.Stdlib.Geometry.def_line (P := X) (A := B) (B := C) s1)).mpr hA1
+    have s18_1 : X ∈ LeanBridges.Geometry.line B C := by exact ((Parley.Items.Stdlib.Geometry.def_line (P := X) (A := B) (B := C) s1)).mp hA1
     -- 18.2. instantiate P := X, Q := B in line 8, from 5, 18.1
     have s18_2 : dist X B = abs (f X - f B) := by exact (s8c X s18_1 B s5)
     -- 18.3. instantiate P := X, Q := C in line 8, from 6, 18.1

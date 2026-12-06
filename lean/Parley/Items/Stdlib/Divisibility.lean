@@ -221,7 +221,7 @@ theorem thm_division_algorithm (n : ℤ) (h1 : 0 < n) (d : ℤ) (h2 : 0 < d) :
   ⟨(n : ℤ) / d, (n : ℤ) % d, ⟨by rw [mul_comm]; exact (Int.mul_ediv_add_emod _ _).symm, Int.emod_nonneg _ (by omega)⟩, Int.emod_lt_of_pos _ (by omega)⟩
 
 theorem def_prime (p : ℤ) (h1 : 0 < p) :
-    Nat.Prime p.toNat ↔ 1 < p ∧ (∀ d : ℤ, 0 < d → d ∣ p → d = 1 ∨ d = p) :=
+    Nat.Prime p.toNat ↔ p > 1 ∧ (∀ d : ℤ, 0 < d → d ∣ p → d = 1 ∨ d = p) :=
   LeanBridges.Divisibility.prime p h1
 
 theorem def_gcd_1 (a : ℤ) (h1 : 0 < a) (b : ℤ) (h2 : 0 < b) :
@@ -260,7 +260,7 @@ theorem mun_lcm_times_gcd (a : ℤ) (b : ℤ) :
     (Int.lcm a b : ℤ) * (Int.gcd a b : ℤ) = abs (a * b) :=
   by rw [abs_mul, Int.abs_eq_natAbs, Int.abs_eq_natAbs, mul_comm]; exact_mod_cast Int.gcd_mul_lcm a b
 
-theorem thm_prime_factor (m : ℤ) (h1 : 0 < m) (h2 : 1 < m) :
+theorem thm_prime_factor (m : ℤ) (h1 : 0 < m) (h2 : m > 1) :
     ∃ p : ℤ, 0 < p ∧ (Nat.Prime p.toNat ∧ p ∣ m) :=
   LeanBridges.Divisibility.prime_factor m h1 h2
 
@@ -360,11 +360,11 @@ theorem mun_mod_multiple (r : ℤ) (m : ℤ) (h2 : 0 < m) (q : ℤ) :
     (q * m + r) % m = r % m :=
   LeanBridges.Divisibility.mod_multiple r m h2 q
 
-theorem mun_mod_real (a : ℝ) (b : ℝ) (h3 : 0 < b) :
+theorem mun_mod_real (a : ℝ) (b : ℝ) (h3 : b > 0) :
     True :=
   by (simp_all; done)
 
-theorem mun_mod_value (a : ℝ) (b : ℝ) (h3 : 0 < b) :
+theorem mun_mod_value (a : ℝ) (b : ℝ) (h3 : b > 0) :
     LeanBridges.Divisibility.mod a b = a - b * (⌊a / b⌋ : ℝ) :=
   rfl
 

@@ -732,7 +732,7 @@ pub(super) fn cases() -> Vec<Case> {
             vec![
                 edit("tests/elaborator/a-root-said-real.proof", Some("    requires √A ∈ ℝ: def:sqrt x := A, from H2".to_string()), "    requires √A ∈ ℝ: def:sqrt x := A".to_string()),
             ],
-            "the requires line of step 3 cites def:sqrt, which asks for 0 ≤ A, and what it cites does not supply it",
+            "the requires line of step 3 cites def:sqrt, which asks for A ≥ 0, and what it cites does not supply it",
         ),
         case(
             "claim something the cited item does not conclude",

@@ -23,6 +23,6 @@ namespace Parley.Tests.Elaborator.ATheoremCitedAtARaisedPower.AnImplicationUsedA
 theorem an_implication_used_as_a_conditional (x : ℝ) (hH2 : x > 1 → x > 0) (hH3 : x > 1) :
     x > 0 := by
   -- 1. mun:modus-ponens, from H2, H3
-  exact (Parley.Items.Stdlib.Reasoning.mun_modus_ponens (P := 1 < x) (Q := 0 < x) hH2 hH3)
+  exact (Parley.Items.Stdlib.Reasoning.mun_modus_ponens (P := x > 1) (Q := 0 < x) hH2 hH3)
 
 end Parley.Tests.Elaborator.ATheoremCitedAtARaisedPower.AnImplicationUsedAsAConditional
