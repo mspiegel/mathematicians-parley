@@ -326,7 +326,7 @@ fn cases() -> Vec<Case> {
             "corpus/stdlib/counting.records",
             "  metamath-proof hashdifsnp1 with V := X, N := a, Y := k",
             "  metamath-proof hashdifsnp1 with V := X, N := a, Y := X",
-            "hashdifsnp1 (hashdifsnp1) asks ( r e. _V /\\ s e. r /\\ r e. NN0 ), which",
+            "hashdifsnp1 (hashdifsnp1) asks ( s e. _V /\\ t e. s /\\ s e. NN0 ), which",
         ),
         // A definition read with no pair for its subject is about the proof's
         // letter of the same name (`SYNTAX.md`). odd-square has an n, so
