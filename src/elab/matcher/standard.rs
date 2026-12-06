@@ -1256,9 +1256,11 @@ impl<'a> Elaborator<'a> {
 
     /// ( where -> fact ) for what a rule of `rules::STANDARD` asks, from the
     /// record: a term's membership of a number system by the one membership
-    /// rule over the record's letters (`member_by_rule`), a set variable's
-    /// being a set by `vex`; or a part of one of set.mm's classes, by the
-    /// theorem `rules::CLASS_PARTS` names. None for anything else.
+    /// rule over the record's letters (`member_by_rule`), or of the set a
+    /// class a held fact puts it in is built from (`member_by_class_built`),
+    /// a set variable's being a set by `vex`; or a part of one of set.mm's
+    /// classes, by the theorem `rules::CLASS_PARTS` names. None for anything
+    /// else.
     fn asked_from_record(
         &mut self,
         fact: &Term,
@@ -1280,7 +1282,12 @@ impl<'a> Elaborator<'a> {
         };
         let (member, set) = (self.rpn(member), self.rpn(set));
         if let Some(system) = set.alone().and_then(System::of_label) {
-            return self.member_by_rule(&member, system, where_, held);
+            if let Some(p) = self.member_by_rule(&member, system, where_, held)? {
+                return Ok(Some(p));
+            }
+        }
+        if let Some(p) = self.member_by_class_built(&member, &set, where_, held)? {
+            return Ok(Some(p));
         }
         let setvar = member
             .tokens()
@@ -1297,6 +1304,45 @@ impl<'a> Elaborator<'a> {
             }
             _ => Ok(None),
         }
+    }
+
+    /// ( where -> member ∈ set ) where a fact `held` puts `member` in a
+    /// class built from `set`, `{u ∈ set | φ}`, by `elrabi`: a point a
+    /// "for all P ∈ line CD" binds is in ℂ, as line CD is the points of ℂ
+    /// collinear with C and D. None where nothing held does.
+    fn member_by_class_built(
+        &mut self,
+        member: &Rpn,
+        set: &Rpn,
+        where_: &Rpn,
+        held: &Facts,
+    ) -> Checked<Option<Proof>> {
+        for said in held.keys() {
+            let node = self.to_term(&said);
+            let (Some("wcel"), [m, class]) = (node.label(), node.children()) else {
+                continue;
+            };
+            let (Some("crab"), [ph, x, over]) = (class.label(), class.children())
+            else {
+                continue;
+            };
+            if self.rpn(m) != *member || self.rpn(over) != *set {
+                continue;
+            }
+            let Some(shown) = self.held(held, &said, where_)? else {
+                continue;
+            };
+            let binds = binds! {
+                "A" => member,
+                "x" => &self.rpn(x),
+                "V" => set,
+                "ph" => &self.rpn(ph),
+            };
+            let law = self.b.ap("elrabi", &binds, &[]);
+            let fact = t!(member, set, "wcel");
+            return Ok(Some(pf!(self.b; where_, said, fact, shown, law, "syl")));
+        }
+        Ok(None)
     }
 
     /// ( where -> at ∈ ℂ ) for a part a product's factors are swapped over:

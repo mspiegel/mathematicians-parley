@@ -1648,6 +1648,11 @@ pub const STANDARD: &[(&str, Side)] = &[
     // A member of a power set is a part of the set, as the page writes it:
     // `let X ⊆ A` holds X ∈ 𝒫A, and a lemma asks X ⊆ A.
     ("elpwg", Side::Right),
+    // A member of line AB is a point on it, A, B and the point collinear:
+    // the two forms of `rules::ON_LINE`, read as one wherever they stand,
+    // under a "for all" too, as a part of a set and a member of its power
+    // set are.
+    ("glinel", Side::Right),
 ];
 
 // The parts of set.mm's classes a rule of `STANDARD` may ask, `rexss` a

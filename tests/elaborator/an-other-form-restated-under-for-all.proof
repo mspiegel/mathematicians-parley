@@ -1,0 +1,38 @@
+theorem a-part-restated-under-for-all
+  note        X ⊆ B and X ∈ 𝒫B are one fact spelt two ways, here under
+              "for all".
+  let A be a set                                                      (H1)
+  let B be a set                                                      (H2)
+  assume for all X ∈ 𝒫A, X ⊆ B                                        (H3)
+  then for all X ∈ 𝒫A, X ∈ 𝒫B
+
+1.  for all X ∈ 𝒫A, X ∈ 𝒫B
+    restate H3
+
+theorem a-point-restated-under-for-all
+  note        P is on line AB and P ∈ line AB are one fact spelt two
+              ways, here under "for all".
+  let A be a point                                                    (H1)
+  let B be a point                                                    (H2)
+  let C be a point                                                    (H3)
+  let D be a point                                                    (H4)
+  assume A ≠ B                                                        (H5)
+  assume C ≠ D                                                        (H6)
+  assume for all P ∈ line CD, P is on line AB                         (H7)
+  then for all P ∈ line CD, P ∈ line AB
+
+1.  for all P ∈ line CD, P ∈ line AB
+    restate H7
+
+theorem a-point-off-a-line-restated-under-for-all
+  let A be a point                                                    (H1)
+  let B be a point                                                    (H2)
+  let C be a point                                                    (H3)
+  let D be a point                                                    (H4)
+  assume A ≠ B                                                        (H5)
+  assume C ≠ D                                                        (H6)
+  assume for all P ∈ line CD, P ∉ line AB                             (H7)
+  then for all P ∈ line CD, P is not on line AB
+
+1.  for all P ∈ line CD, P is not on line AB
+    restate H7

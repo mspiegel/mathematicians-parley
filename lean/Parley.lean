@@ -1080,6 +1080,9 @@ public import Parley.Tests.Elaborator.AnObtainFromASecondSentence.AnObtainFromAS
 public import Parley.Tests.Elaborator.AnObtainFromTwoSentences.AnObtainFromTwoSentences
 public import Parley.Tests.Elaborator.AnOddFactorOfAnEvenProduct.AnOddFactorOfAnEvenProduct
 public import Parley.Tests.Elaborator.AnOrderClaimedWithAnIdentity.AnOrderClaimedWithAnIdentity
+public import Parley.Tests.Elaborator.AnOtherFormRestatedUnderForAll.APartRestatedUnderForAll
+public import Parley.Tests.Elaborator.AnOtherFormRestatedUnderForAll.APointRestatedUnderForAll
+public import Parley.Tests.Elaborator.AnOtherFormRestatedUnderForAll.APointOffALineRestatedUnderForAll
 public import Parley.Tests.Elaborator.BothDirections.OneMore
 public import Parley.Tests.Elaborator.BoundNames.SeriesUnderItsOwnLetters
 public import Parley.Tests.Elaborator.BoundNames.CitationUnderABoundName
