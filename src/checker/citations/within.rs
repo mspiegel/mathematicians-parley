@@ -131,6 +131,6 @@ fn line_says(thm: &Theorem, step: &Step, r: &str, known: &Known) -> Vec<Node> {
         .flat_map(|s| {
             known.says(&super::super::library::Stated::Written(s.claim.clone()))
         })
-        .map(|s| s.standard)
+        .map(|s| s.written)
         .collect()
 }

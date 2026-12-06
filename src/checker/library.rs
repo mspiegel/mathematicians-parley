@@ -73,12 +73,10 @@ pub struct ScopeSentence {
 /// One thing a cited line says (`Known::says`).
 #[derive(Clone, Debug)]
 pub struct Said {
-    /// As the page writes it, in the standard order the checks compare in;
-    /// a comparison reads a define the citation names out where the two
-    /// trees differ (`Known::alike_through`).
-    pub standard: Node,
     /// As the page writes it; a fact the line says without writing it is
-    /// spelt as its rule spells it.
+    /// spelt as its rule spells it. A comparison puts it in its standard
+    /// form and reads a define the citation names out where the two trees
+    /// differ (`Known::alike_through`).
     pub written: Node,
     pub from: SaidFrom,
     /// Of a fact the line implies (`SaidFrom::Implied`), what implies it.
@@ -710,14 +708,14 @@ impl<'a> Known<'a> {
         let as_spelt = Reading::plain(self.ctx).as_spelt();
         let mut out: Vec<Said> = Vec::new();
         for saying in written {
-            let standard = standard(&saying.node, self.ctx);
+            let spelt = standard(&saying.node, self.ctx);
             if out.iter().any(|s| {
-                alike_how(&s.standard, &standard, as_spelt, &none, &none).is_some()
+                let kept = standard(&s.written, self.ctx);
+                alike_how(&kept, &spelt, as_spelt, &none, &none).is_some()
             }) {
                 continue;
             }
             out.push(Said {
-                standard,
                 written: saying.node,
                 from: saying.from,
                 implied: saying.implied,
@@ -847,7 +845,7 @@ impl<'a> Known<'a> {
         self.says(stated)
             .into_iter()
             .filter(|s| !matches!(s.from, SaidFrom::Implied(_)))
-            .map(|s| s.standard)
+            .map(|s| s.written)
             .collect()
     }
 
@@ -1061,7 +1059,7 @@ impl<'a> Known<'a> {
         refs.iter()
             .filter_map(|r| scope.get(*r))
             .flat_map(|written| self.says(written))
-            .map(|s| s.standard)
+            .map(|s| s.written)
             .collect()
     }
 
@@ -1432,7 +1430,7 @@ fn said_place(
     let label = line.label.as_deref()?;
     says.iter()
         .filter(|s| s.implied.is_none())
-        .find(|s| known.alike(&s.standard, node))
+        .find(|s| known.alike(&s.written, node))
         .and_then(|s| citations::placed(label, s, says, own))
 }
 

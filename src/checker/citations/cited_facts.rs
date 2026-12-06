@@ -1310,7 +1310,7 @@ fn place_on(
             // x² = 0 of x² = y = 0 (`FirstAt::pair`).
             says.iter()
                 .filter(|s| matches!(s.from, SaidFrom::Pair { .. }))
-                .find(|s| states(&s.standard, &unfolds))
+                .find(|s| states(&s.written, &unfolds))
                 .and_then(|s| placed(line, s, &says, own))
         })
         .or_else(|| {
@@ -1318,7 +1318,7 @@ fn place_on(
             // the fact.
             says.iter()
                 .filter(|s| s.implied.is_some())
-                .find(|s| states(&s.standard, &unfolds))
+                .find(|s| states(&s.written, &unfolds))
                 .and_then(|s| placed(line, s, &says, own))
         })
 }
@@ -1503,7 +1503,7 @@ fn narrowed_at(
         let says = known.says(stated);
         let own = known.sentence_count(stated);
         says.iter().find_map(|s| {
-            let narrowed = narrowed_of(&asked, &s.standard, ctx)?;
+            let narrowed = narrowed_of(&asked, &s.written, ctx)?;
             // The asked "for all" over the line's set is the line's.
             let [letter, _, body] = asked.children.as_slice() else {
                 return None;
@@ -1567,7 +1567,7 @@ fn part_under_claim(
             .filter(|s| matches!(s.from, SaidFrom::Sentence(_)))
             .find_map(|s| {
                 let (FOR_ALL, [bound, over, body]) =
-                    (s.standard.notation(), s.standard.children.as_slice())
+                    (s.written.notation(), s.written.children.as_slice())
                 else {
                     return None;
                 };
@@ -1767,11 +1767,11 @@ pub(super) fn line_states(
         pair: None,
     };
     for &(i, s) in said {
-        if states(&s.standard, unfolds) {
+        if states(&s.written, unfolds) {
             return Some(at(Some(i), None, s.written.clone()));
         }
         // Counted as written.
-        if let Some(j) = conjuncts(&s.standard, library)
+        if let Some(j) = conjuncts(&s.written, library)
             .iter()
             .position(|c| states(c, unfolds))
         {
@@ -1784,7 +1784,7 @@ pub(super) fn line_states(
     }
     let whole = conjoined(
         library.env.g,
-        said.iter().map(|(_, s)| s.standard.clone()).collect(),
+        said.iter().map(|(_, s)| s.written.clone()).collect(),
     )?;
     let written = conjoined(
         library.env.g,

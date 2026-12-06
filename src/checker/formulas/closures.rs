@@ -1119,7 +1119,7 @@ pub fn link_places(thm: &Theorem, library: &Library, known: &Known) -> LinkPlace
                 out.facings.insert(
                     link.line.line,
                     super::super::citations::facing_of(
-                        &reading.says[k].standard,
+                        &reading.says[k].written,
                         &reading.said,
                         Some(&known.unfolds_step(step)),
                         known,
@@ -1169,7 +1169,7 @@ pub(super) fn link_reading(
     let reading = Reading::with(&library.ctx, &unfolds);
     let at = says
         .iter()
-        .position(|s| alike_top(&said, &s.standard, reading));
+        .position(|s| alike_top(&said, &s.written, reading));
     Some(LinkReading { says, said, at })
 }
 
@@ -1217,7 +1217,7 @@ pub fn check_chain_links(
             };
             let said = reading.said;
             let lines: Vec<Node> =
-                reading.says.into_iter().map(|s| s.standard).collect();
+                reading.says.into_iter().map(|s| s.written).collect();
             if reading.at.is_none() {
                 report.say(
                     &thm.path,

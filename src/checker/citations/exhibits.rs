@@ -458,15 +458,6 @@ pub(super) fn exhibited(claim: &Node, library: &Library) -> Option<Exhibited> {
     Some(Exhibited { wants, letters })
 }
 
-/// One thing the line an instantiation targets says; both None where the
-/// line does not read.
-struct InstancedSays {
-    /// As the checks compare it (`Said::cited`).
-    read: Option<Node>,
-    /// As the page writes it (`Said::written`).
-    as_written: Option<Node>,
-}
-
 /// An instantiation's values are in the domains they are put in.
 ///
 /// `instantiate v := t in line L, from L2`: line L says "for all v ∈ X, B",
@@ -493,27 +484,23 @@ pub fn check_instantiated(
         let unfolds = parts.unfolds.as_deref();
         let alike = |a: &Node, b: &Node| known.alike_through(a, b, unfolds).is_some();
         let written = values_written(step, known);
-        let mut said: Vec<InstancedSays> = known
+        // Each thing the line says, as the page writes it; None where the
+        // line does not read.
+        let mut said: Vec<Option<Node>> = known
             .says(&line)
             .into_iter()
-            .map(|s| InstancedSays {
-                read: Some(s.standard),
-                as_written: Some(s.written),
-            })
+            .map(|s| Some(s.written))
             .collect();
         if !known.reads(&line) {
-            said.push(InstancedSays {
-                read: None,
-                as_written: None,
-            });
+            said.push(None);
         }
         // What the values put in the domains need, each found among the
         // step's facts; unjudged where a domain is one `bound_in` does not
         // read, or a membership is missing and reported.
         let mut wants: Vec<Node> = Vec::new();
         let mut judged = true;
-        for InstancedSays { read, as_written } in said {
-            let (Some(read), Some(as_written)) = (read, as_written) else {
+        for read in said {
+            let Some(read) = read else {
                 judged = false;
                 continue;
             };
@@ -540,9 +527,7 @@ pub fn check_instantiated(
             {
                 continue;
             }
-            for m in
-                value_memberships(&read, &as_written, &parts.seed, &written, library)
-            {
+            for m in value_memberships(&read, &parts.seed, &written, library) {
                 // A function's type is its membership of the functions
                 // between its sets (`type_said_otherwise`), so `g : X → Y`
                 // supplies g for "for all f : X → Y" (`SYNTAX.md`).
@@ -632,13 +617,11 @@ pub(super) struct ValueMembership {
 }
 
 /// The membership each value of `seed` asks of its domain in `read`, a
-/// sentence of the line an instantiation names, outermost letter first.
-/// `as_written` is the same sentence as the page writes it, and `written`
-/// the values as the step writes them. A domain may name the letters bound
-/// before it, and only those.
+/// sentence of the line an instantiation names as the page writes it,
+/// outermost letter first; `written` is the values as the step writes them.
+/// A domain may name the letters bound before it, and only those.
 pub(super) fn value_memberships(
     read: &Node,
-    as_written: &Node,
     seed: &Binding,
     written: &IndexMap<String, Node>,
     library: &Library,
@@ -646,7 +629,7 @@ pub(super) fn value_memberships(
     let mut outer = Binding::new();
     let mut outer_written = Binding::new();
     let mut out = Vec::new();
-    for (b, w) in binders_of(read).iter().zip(binders_of(as_written)) {
+    for b in binders_of(read) {
         let Some(value) = seed.get(&b.letter.text) else {
             continue;
         };
@@ -656,11 +639,10 @@ pub(super) fn value_memberships(
             .get(b.letter.text.as_str())
             .cloned()
             .unwrap_or_else(|| value.clone());
-        let domain_written = substitute_apart(&w.domain, &outer_written, &library.ctx);
-        outer_written.insert(w.letter.text, value_written.clone());
+        let domain_written = substitute_apart(&b.domain, &outer_written, &library.ctx);
+        outer_written.insert(b.letter.text, value_written.clone());
         out.push(ValueMembership {
-            // As the page writes it, which a reading may rename apart.
-            letter: w.letter.text.to_string(),
+            letter: b.letter.text.to_string(),
             read: bound_in(b.how, value, &domain, library.env.g),
             written: bound_in(b.how, &value_written, &domain_written, library.env.g),
             value: value_written,
@@ -739,7 +721,7 @@ pub(super) fn at_claim_written(
     known: &Known,
     library: &Library,
 ) -> Option<AtClaim> {
-    let open = open_at_claim(&said.standard, seed, step, known, library)?;
+    let open = open_at_claim(&said.written, seed, step, known, library)?;
     let written = binders_of(&said.written).into_iter().nth(open.place)?;
     Some(AtClaim {
         letter: written.letter.text.to_string(),
@@ -761,8 +743,8 @@ pub(super) fn value_guards(
     library: &Library,
 ) -> Vec<Guard> {
     let written = values_written(step, known);
-    let seed = at_claim_letter(&said.standard, seed, step, known, library);
-    value_memberships(&said.standard, &said.written, &seed, &written, library)
+    let seed = at_claim_letter(&said.written, seed, step, known, library);
+    value_memberships(&said.written, &seed, &written, library)
         .into_iter()
         .map(|m| {
             let by = supplied_at(
@@ -928,7 +910,7 @@ pub(super) fn instance_reading(
         let own = known.sentence_count(&line);
         let fits: Vec<Fit> = says
             .iter()
-            .map(|said| fit_of(&said.standard, seed))
+            .map(|said| fit_of(&said.written, seed))
             .collect();
         // The part instantiated is one the values fit: a part they leave
         // values over gives no instance, however its own letters fall.
@@ -937,7 +919,7 @@ pub(super) fn instance_reading(
             .zip(&fits)
             .filter(|(_, fit)| **fit == Fit::Fits)
             .filter_map(|(said, _)| {
-                Some((said, instance_at(&said.standard, seed, library)?))
+                Some((said, instance_at(&said.written, seed, library)?))
             })
             .collect();
         if !fits.contains(&Fit::Fits) {

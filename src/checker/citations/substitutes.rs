@@ -849,8 +849,8 @@ fn line_existence(
     let existences: Vec<&Node> = said
         .iter()
         .filter(|s| {
-            is_existence(&s.standard)
-                || matching::head_read_out(&s.standard, reading)
+            is_existence(&s.written)
+                || matching::head_read_out(&s.written, reading)
                     .is_some_and(|r| is_existence(&r))
         })
         .map(|s| &s.written)

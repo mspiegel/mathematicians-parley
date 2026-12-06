@@ -452,7 +452,7 @@ pub fn contradictions(
         let says = known.says(said);
         let own = known.sentence_count(said);
         let found = says.iter().find_map(|s| {
-            let there = Some(s.standard.clone());
+            let there = Some(s.written.clone());
             let (negated, meeting) = match negates_how(
                 claimed.as_ref(),
                 there.as_ref(),
@@ -730,7 +730,7 @@ pub(super) fn opposes(
     let claimed = known.whole_as_written(&step.claim);
     let unfolds = known.unfolds_step(step);
     known.says(said).iter().any(|s| {
-        let there = Some(s.standard.clone());
+        let there = Some(s.written.clone());
         negates(
             claimed.as_ref(),
             there.as_ref(),
