@@ -2016,15 +2016,13 @@ impl<'a> Elaborator<'a> {
                     self.defect(step.line, "four trees read as other than four")
                 })?
                 .map(|t| self.rpn(&t));
-        // The trees have the record's read-outs made and are in their
-        // standard form, so each is reached by reading those defines out,
-        // and each map applied as its rule (`met_written_out`).
-        let met_standard = met.clone().respelt(true);
+        // The trees have the record's read-outs made, so each is reached by
+        // reading those defines out (`met_written_out`).
         let Some(p) = self.met_written_out(
             said,
             proof,
             &said_tree,
-            &met_standard,
+            met,
             trees.said_in,
             scope,
             facts,
@@ -2080,15 +2078,7 @@ impl<'a> Elaborator<'a> {
         };
         // `wanted` names what its tree reads out, so the record's read-outs
         // in that tree are read in it, the second term here.
-        self.met_written_out(
-            &wanted_tree,
-            p,
-            wanted,
-            &met_standard,
-            trees.said_in,
-            scope,
-            facts,
-        )
+        self.met_written_out(&wanted_tree, p, wanted, met, trees.said_in, scope, facts)
     }
 
     /// ( scope -> wanted ) from `proof` of `said`, the fact a line writes,
@@ -2907,7 +2897,6 @@ impl<'a> Elaborator<'a> {
             renamed: true,
             turned: parts.iter().any(|p| p.meeting.turned),
             turns: parts.iter().flat_map(turns_in_existence).collect(),
-            respelled: parts.iter().any(|p| p.meeting.respelled),
             first: parts
                 .iter()
                 .flat_map(|p| p.meeting.read_out_changes(Tree::First))

@@ -63,7 +63,7 @@ pub(in crate::elab) enum Reads<'r> {
     /// As the checker met the two (`met`, the first term in the tree
     /// `said_in`): each define it read out, in the tree it read it in
     /// (`Meeting::unfolded`); a map the two write where it read one as its
-    /// rule (`Meeting::respelled`); identity elements dropped where it
+    /// rule (`Meeting::respells`); identity elements dropped where it
     /// dropped them (`Meeting::identities`). And each name of `spelt`, in
     /// both terms wherever it stands: the names of a define by recursion
     /// whose value the build writes as set.mm's sequence term
@@ -1528,7 +1528,7 @@ impl<'a> Elaborator<'a> {
                         false => out.want.extend(maps),
                     }
                 }
-                if met.spelt_otherwise() {
+                if met.respells() {
                     out.given.extend(written.iter().cloned());
                     out.want.extend(written);
                 }

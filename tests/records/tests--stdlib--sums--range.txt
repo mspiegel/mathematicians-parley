@@ -13,4 +13,4 @@ read 25: k ∈ ℝ  as  membership:∈(name:k, number-systems:ℝ)  a statement
 read 26: k ∈ {1, …, n}  as  membership:∈(name:k, integer-range:{,…,}(numeral:1, name:n))  a statement
 read 27: k ∈ ℕ and k ≤ n  as  conjunction:and(membership:∈(name:k, number-systems:ℕ), order:≤(name:k, name:n))  a statement
 read 29: k ∈ ℕ and k ≤ n  as  conjunction:and(membership:∈(name:k, number-systems:ℕ), order:≤(name:k, name:n))  a statement
-step 1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, respelled: false, first: [], second: [], flips: [], turns: [] }, Meeting { turned: false, permuted: false, renamed: false, respelled: false, first: [], second: [], flips: [], turns: [] }]
+step 1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }, Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]

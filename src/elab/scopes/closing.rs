@@ -1107,7 +1107,6 @@ impl<'a> Elaborator<'a> {
                         .iter()
                         .flat_map(|m| m.read_out_changes(Tree::Second))
                         .collect(),
-                    respelled: many.iter().any(|m| m.respelled),
                     ..Meeting::default()
                 };
                 self.met_written_out(

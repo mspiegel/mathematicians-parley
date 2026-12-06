@@ -87,7 +87,7 @@ impl<'a> Proof<'a> {
     /// another order (`Substituted::meeting`), is no motive's: the claim is
     /// not the line with the equation put in. Another spelling of the same
     /// notation, `0 < x` of `x > 0`, is one Lean writes alike or unfolds
-    /// (`Meeting::respelled`). `natural_put_whole` is whether a natural
+    /// (`Meeting::respells`). `natural_put_whole` is whether a natural
     /// number is put for a letter written by its `toNat`.
     pub(super) fn put_closing(
         &self,

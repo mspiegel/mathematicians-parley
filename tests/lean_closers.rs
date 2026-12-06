@@ -757,7 +757,7 @@ const SITES: &[Site] = &[
         step: "4",
         holds: "Eq.subst (motive := (fun t : ℝ => t < Real.log x)) s3 s2",
         list: false,
-        why: "a putting that meets the claim respelled, 0 < ln x of ln x > 0 (`Meeting::respelled`)",
+        why: "a putting that meets the claim respelled, 0 < ln x of ln x > 0 (`Meeting::respells`)",
     },
     Site {
         file: "lean/Parley/Tests/Elaborator/ListedSetsInAnyOrder/FiveSubstituted.lean",

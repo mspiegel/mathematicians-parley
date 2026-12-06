@@ -408,11 +408,10 @@ pub fn head_read_out(node: &Node, ctx: Reading<'_>) -> Option<Node> {
     unfold_head(node, ctx).map(|(read, _)| read)
 }
 
-/// `node` with each of its parts whose head is a define read out, put in
-/// standard form again where the reading spells it so
-/// (`Reading::spelt_standard`), where reading a part out changes how the node
-/// itself is spelt: `∏(k ∈ R) k` with R := {1, …, n} is the product from 1
-/// to n, and `x + Z` with Z := 0 holds its identity. With each part read
+/// `node` with each of its parts whose head is a define read out, where
+/// reading a part out changes how the node itself is spelt: `∏(k ∈ R) k`
+/// with R := {1, …, n} is the product from 1 to n, and `x + Z` with Z := 0
+/// holds its identity, which comparing the node notes. With each part read
 /// out, by its place in the node. None where no part's head is a define this
 /// reading may read out.
 fn parts_unfolded(node: &Node, ctx: Reading<'_>) -> Option<(Node, Vec<Rewritten>)> {
@@ -441,12 +440,7 @@ fn parts_unfolded(node: &Node, ctx: Reading<'_>) -> Option<(Node, Vec<Rewritten>
     if read.is_empty() {
         return None;
     }
-    let node = node.with_children(kids);
-    let node = match ctx.spelt_standard {
-        true => standard(&node, ctx.ctx),
-        false => node,
-    };
-    Some((node, read))
+    Some((node.with_children(kids), read))
 }
 
 /// Whether `node` or one of its parts has a define at its head that this
@@ -2428,10 +2422,6 @@ pub struct Meeting {
     pub permuted: bool,
     /// A letter one binds paired with a different letter the other binds.
     pub renamed: bool,
-    /// One side read in another spelling of the same notation, `x > 0` as
-    /// `0 < x` or x² as x^2, or a map applied read as its rule
-    /// (`standard`).
-    pub respelled: bool,
     /// What was done to the first tree to meet the second, in the order it
     /// was done: each identity element dropped, x + 0 read as x, and each
     /// define read out where the two differed and the other asked for what
@@ -2627,12 +2617,6 @@ impl Meeting {
         self.every_change().any(|c| !c.rewrite.spelling_only())
     }
 
-    /// Whether the two met with one side read in another spelling:
-    /// `respelled`, or a spelling noted as read otherwise.
-    pub fn spelt_otherwise(&self) -> bool {
-        self.respelled || self.respells()
-    }
-
     /// Each define read out in either tree, the first's first, with the
     /// tree and its place there.
     pub fn read_outs(&self) -> impl Iterator<Item = ReadOutAt<'_>> {
@@ -2655,15 +2639,16 @@ impl Meeting {
         self.read_outs().next().is_some()
     }
 
-    /// The defines read out in the tree `which` names, each where it was
-    /// read out, in order.
+    /// What was read at its argument in the tree `which` names, each where
+    /// it was read, in order: each define read out and each map applied
+    /// read as its rule (`reads_out`).
     pub fn read_out_changes(
         &self,
         which: Tree,
     ) -> impl Iterator<Item = Rewritten> + '_ {
         self.changes(which)
             .iter()
-            .filter(|c| matches!(c.rewrite, Rewrite::ReadOut(_)))
+            .filter(|c| matches!(c.rewrite, Rewrite::ReadOut(_) | Rewrite::MapApplied))
             .cloned()
     }
 
@@ -2686,10 +2671,14 @@ impl Meeting {
         self
     }
 
-    /// The same meeting with no define read out in either tree.
+    /// The same meeting with nothing read at its argument in either tree:
+    /// no define read out and no map applied read as its rule
+    /// (`read_out_changes`).
     pub fn without_read_outs(mut self) -> Meeting {
         for changes in [&mut self.first, &mut self.second] {
-            changes.retain(|c| !matches!(c.rewrite, Rewrite::ReadOut(_)));
+            changes.retain(|c| {
+                !matches!(c.rewrite, Rewrite::ReadOut(_) | Rewrite::MapApplied)
+            });
         }
         self
     }
@@ -2700,7 +2689,6 @@ impl Meeting {
         !self.turned
             && !self.permuted
             && !self.renamed
-            && !self.respelled
             && self.flips.is_empty()
             && self.turns.is_empty()
             && !self.changes_term()
@@ -2710,30 +2698,29 @@ impl Meeting {
     /// was taken to pair them but a bound letter renamed. A flip comes with
     /// `turned` or `permuted`, so none is left.
     pub fn renamed_only(&self) -> bool {
-        !self.turned && !self.permuted && !self.respelled && !self.changes_term()
+        !self.turned && !self.permuted && !self.changes_term()
     }
 
     /// Whether nothing was taken to pair the two but a define read out
     /// (`read_outs`) and a bound letter renamed: what a backend's rewrite by
     /// the define's equation leaves closed.
     pub fn renamed_or_read_out(&self) -> bool {
-        !self.turned && !self.permuted && !self.respelled && !self.drops_identity()
+        !self.turned && !self.permuted && !self.applies_map() && !self.drops_identity()
     }
 
     /// Whether the parts of a notation that stand in any order were paired
     /// out of their places, and nothing else was taken but a bound letter
-    /// renamed: no side turned, respelled or without an identity.
+    /// renamed: no side turned, read otherwise or without an identity.
     pub fn permuted_only(&self) -> bool {
-        self.permuted && !self.turned && !self.respelled && !self.changes_term()
+        self.permuted && !self.turned && !self.changes_term()
     }
 
     /// Whether equations were turned round (`turns`), and nothing else was
     /// taken but a bound letter renamed: nothing permuted, flipped,
-    /// respelled, read out or without an identity.
+    /// a map read as its rule, read out or without an identity.
     pub fn turned_only(&self) -> bool {
         !self.turns.is_empty()
             && !self.permuted
-            && !self.respelled
             && self.flips.is_empty()
             && !self.changes_term()
     }
@@ -2744,7 +2731,6 @@ impl Meeting {
         self.turned |= other.turned;
         self.permuted |= other.permuted;
         self.renamed |= other.renamed;
-        self.respelled |= other.respelled;
         self.first.extend(other.first);
         self.second.extend(other.second);
         self.flips.extend(other.flips);
@@ -2789,23 +2775,15 @@ impl Meeting {
     }
 
     /// Whether the two met with something read at its argument: a define
-    /// read out (`read_outs`), or a map applied read as its rule, which is
-    /// one of the spellings `respelled` covers.
+    /// read out (`read_outs`), or a map applied read as its rule.
     pub fn reads_out(&self) -> bool {
-        self.reads_out_define() || self.respelled || self.applies_map()
+        self.reads_out_define() || self.applies_map()
     }
 
     /// Whether a map applied was read as its rule in either tree.
     pub fn applies_map(&self) -> bool {
         self.every_change()
             .any(|c| matches!(c.rewrite, Rewrite::MapApplied))
-    }
-
-    /// The same meeting, with a side read in another spelling where
-    /// `respelled`.
-    pub fn respelt(mut self, respelled: bool) -> Meeting {
-        self.respelled |= respelled;
-        self
     }
 }
 
@@ -3011,11 +2989,7 @@ fn alike_unfolded(
             Tree::Second => alike_how(a, &read, deeper, ours, theirs),
         };
         if let Some(met) = met {
-            let here = Meeting {
-                respelled: true,
-                ..Meeting::default()
-            };
-            return Some(here.changed(tree, parts).with(met));
+            return Some(Meeting::default().changed(tree, parts).with(met));
         }
     }
     None
@@ -4051,17 +4025,23 @@ mod tests {
             &none,
         )
         .expect("over(R, t), R := range(1, n), meets from-to(1, n, t)");
-        assert!(met.respelled);
+        // R read out at its place, then the product filled at the head.
         assert_eq!(
             met.first,
-            vec![Rewritten {
-                rewrite: Rewrite::ReadOut(Unfold {
-                    name: "R".to_string(),
-                    read: set,
-                    added: Vec::new(),
-                }),
-                at: vec![0],
-            }]
+            vec![
+                Rewritten {
+                    rewrite: Rewrite::ReadOut(Unfold {
+                        name: "R".to_string(),
+                        read: set,
+                        added: Vec::new(),
+                    }),
+                    at: vec![0],
+                },
+                Rewritten {
+                    rewrite: Rewrite::Filled { from: over },
+                    at: vec![],
+                },
+            ]
         );
         assert!(alike_how(&written, &standard, &ctx, &none, &none).is_none());
     }

@@ -699,7 +699,7 @@ fn citation(cited: &Cited, g: &Grammar, rewritten: &dyn Fn(&str) -> bool) -> Str
 /// otherwise included, which a backend writing the two alike passes over
 /// (`Meeting::as_written`).
 fn took_anything(m: &Meeting) -> bool {
-    !m.as_written() || m.spelt_otherwise() || in_other_form(m)
+    !m.as_written() || m.respells() || in_other_form(m)
 }
 
 /// Whether either tree was read in its other form, `X ⊆ A` as `X ∈ 𝒫A`.
@@ -717,7 +717,7 @@ fn meeting_words(m: &Meeting) -> String {
         (m.turned, "turned"),
         (m.permuted, "permuted"),
         (m.renamed, "renamed"),
-        (m.spelt_otherwise(), "respelled"),
+        (m.respells(), "respelled"),
         (in_other_form(m), "in its other form"),
         (m.reads_out_define(), "defines read out"),
         (m.drops_identity(), "identities dropped"),

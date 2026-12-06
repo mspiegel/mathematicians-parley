@@ -1382,9 +1382,8 @@ impl<'a> Proof<'a> {
             // `Real.exp` as `Complex.exp` of the cast, which `norm_cast` does
             // not take either: no function is widened here.
             let widen = |_: &str, _| None;
-            let met_as_written = meeting.is_some_and(|m| {
-                !m.drops_identity() && !m.respelled && !m.applies_map()
-            });
+            let met_as_written =
+                meeting.is_some_and(|m| !m.drops_identity() && !m.applies_map());
             let lifted = met_as_written
                 && super::super::doc::forms::differences(says, claim, &widen)
                     .is_empty()
@@ -2637,12 +2636,7 @@ impl<'a> Proof<'a> {
             // read through as well (`maps_opened`).
             let pairs = pair_equation(wanted)
                 && forms::relation_types_apart(&forms::turned_statement(&says), wanted);
-            let turned_alone = Meeting {
-                respelled: false,
-                ..met.clone()
-            }
-            .without_read_outs()
-            .turned_only();
+            let turned_alone = met.clone().without_read_outs().turned_only();
             if turned_alone && (pairs || !chosen_witnesses(wanted).is_empty()) {
                 return match super::terms::turned_at(proof, &says, &met.turns) {
                     Some(turned) => {

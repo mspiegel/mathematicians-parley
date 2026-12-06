@@ -472,17 +472,8 @@ pub fn domains_read(
         // the one membership rule with the binders' memberships.
         if reason.just.line == step.just.line && reason.reason_of.is_none() {
             let read = super::substitutes::obtained_reading(step, thm, library, known);
-            let (existence, line_writes) = match read {
-                Some(read) => (read.existence, read.line_writes),
-                None => (None, None),
-            };
-            if let Some(tree) = existence {
-                // A map is read as the line applies it, which the standard
-                // spelling reads as its rule.
-                let maps_in = line_writes.as_ref().unwrap_or(&tree);
-                found.extend(existence_domains(
-                    &tree, maps_in, &used, &placing, known, library,
-                ));
+            if let Some(tree) = read.and_then(|r| r.existence) {
+                found.extend(existence_domains(&tree, &used, &placing, known, library));
                 found.extend(obtained_domains(step, &tree, &used, &placing, known));
             }
         }
@@ -559,11 +550,10 @@ pub fn domains_read(
 /// obtains from: each define or map applied at a value holding a letter
 /// the tree binds, placed by the binder that gives it (`binder_placed`), or
 /// by the one membership rule with the tree's binders' memberships
-/// (`DomainPlacing::shown_in_tree`). The maps are those of `maps_in`, the
-/// same "there is" as the line it is taken from writes it.
+/// (`DomainPlacing::shown_in_tree`), a map applied read as the tree
+/// applies it.
 fn existence_domains(
     tree: &Node,
-    maps_in: &Node,
     functions: &[Defined],
     placing: &DomainPlacing<'_>,
     known: &Known,
@@ -593,12 +583,12 @@ fn existence_domains(
             place(tree, Applies::Define(asked.label.clone()), &asked.arg, fact);
         }
     }
-    for node in maps_in.walk() {
+    for node in tree.walk() {
         for matching::MapArgument { value: arg, domain } in
             matching::map_arguments(&node)
         {
             let fact = page::made(known.env.g, IN, vec![arg.clone(), domain]);
-            place(maps_in, Applies::Map, &arg, &fact);
+            place(tree, Applies::Map, &arg, &fact);
         }
     }
     out
