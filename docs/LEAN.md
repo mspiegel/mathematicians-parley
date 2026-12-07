@@ -138,6 +138,10 @@ range's bound is
 `(Finset.mem_Icc.mp h).1` or `.2`. `0 < n` of `n ∈ ℕ` is the hypothesis
 itself, and `n ≠ 0` is its `.ne'`. `X ⊆ A` of `X ∈ 𝒫A` is the hypothesis as it
 stands.
+The writer puts no tree in a standard form and compares none. It asks
+the record of a term by the tree it writes, and the record keeps the
+page's spellings of each part beside the one the check reads it in
+(`HeldByLines::spelt`), so `3 · m²` finds the entry for `3 · m^2`.
 
 A line in a narrower number type than the statement it supplies,
 `10·N(k) ≤ N(k + 1)` in ℤ for a hypothesis in ℚ, is taken across by
@@ -382,9 +386,13 @@ Lean's ℕ starts at 0 where the page's starts at 1.
   The proof of `0 ≤ e` is written from why the said-once walk puts e in ℕ₀
   (`citing::reason_within`), the reasons the Metamath build proves
   memberships from:
-  - a part the walk does not take apart: from a line the step names, or from
-    the line the checker found the item's `m ∈ ℕ₀` supplied by, with
-    `le_of_lt` for a line of ℕ;
+  - a part the walk does not take apart: from the line the checker found
+    states it (`CheckedTheorem::held_by_lines`), taken at the place the
+    record gives (`HeldByLines::stated_at`) and read at the claim's
+    letters where Lean states the line under them, `r104_1 x`; or, where
+    the check holds the part beside an equation, from the line that
+    equation makes (`shown_beside`); or from the line the checker found
+    the item's `m ∈ ℕ₀` supplied by, with `le_of_lt` for a line of ℕ;
   - a term a line in scope bounds below at 0 or above
     (`CheckedTheorem::bounds`): from that line, `0 < e` by `le_of_lt`;
   - a letter: from the line that introduces it, which is its `let`, an
