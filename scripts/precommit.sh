@@ -14,8 +14,11 @@
 #
 #   debug:    cargo clippy                           (target/debug)
 #   release:  cargo build --release, then parley build metamath and
-#             parley build lean, then parley gate
-#             (parley check in its place with --branch)
+#             parley build lean, then parley gate, whose last stage runs
+#             Lean over every Lean file, as `parley evaluate lean` does,
+#             and reads each statement back (src/tools/gate.rs lists its
+#             nine stages); with --branch, parley check in its place, and
+#             no Lean is run
 #   test:     cargo nextest run --release            (target/release)
 #
 # Every step is held to the budget: cargo compiles with that many jobs, and
