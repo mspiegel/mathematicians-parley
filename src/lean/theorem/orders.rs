@@ -1457,7 +1457,7 @@ impl<'a> Proof<'a> {
                     }
                 }
             };
-            let guarded = super::super::expr::binder_guarded(set);
+            let guarded = !super::super::expr::whole_type(set);
             // A value of a wider type that a line says is in the letter's,
             // d·s(r) ∈ ℤ of rationals: the number that line gives, as a
             // citation's value is (`letter_given`).

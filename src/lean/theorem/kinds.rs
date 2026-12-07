@@ -128,7 +128,7 @@ impl<'a> Proof<'a> {
             ) => s,
             _ => return Route::no("a define of a kind other than ℕ, ℕ₀ or ℤ"),
         };
-        let ordered = !matches!(system, super::super::expr::System::Type(_));
+        let ordered = system.order().is_some();
         let ty = super::super::templates::Num::Int;
         let label = line_name(&line.label);
         let (at, page_label) = (line.line, line.label.clone());
@@ -828,10 +828,7 @@ impl<'a> Proof<'a> {
         // Of real or complex numbers on a set, [0, 1]: its domain, within
         // which its limits and derivatives are taken (`domain_of`), as a
         // header function's is.
-        let whole = matches!(
-            super::super::expr::system_of(domain),
-            Some(super::super::expr::System::Type(_))
-        );
+        let whole = super::super::expr::whole_type(domain);
         if !whole && from >= super::super::templates::Num::Real {
             match self.writer.numbers_at(domain, from) {
                 Route::Built(p) => {
@@ -1121,7 +1118,7 @@ impl<'a> Proof<'a> {
                     }
                 }
             };
-            let guarded = super::super::expr::binder_guarded(set);
+            let guarded = !super::super::expr::whole_type(set);
             let ExistsAt { guard, body: next } = match self.witness(value, ty) {
                 Route::Built(w) => {
                     let at = exists_at(lean_body.as_ref(), &w.term);

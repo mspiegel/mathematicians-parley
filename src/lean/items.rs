@@ -486,14 +486,7 @@ fn free_letters(
         .iter()
         .flat_map(|n| n.walk())
         .filter_map(|n| super::statement::introduces(&n))
-        .filter(|(_, s)| {
-            matches!(
-                s,
-                super::expr::System::Positive
-                    | super::expr::System::NonNegative
-                    | super::expr::System::Type(Num::Int)
-            )
-        })
+        .filter(|(_, s)| super::expr::letter_type(*s) == Num::Int)
         .map(|(letter, _)| letter)
         .collect();
     let exponents: BTreeSet<String> = stated
@@ -1192,10 +1185,7 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                 let name = super::names::letter(&f.text);
                 // Into all of a number type, t : X → ℝ, its Lean type says
                 // where it maps, and K's where the item is general.
-                if matches!(
-                    super::expr::system_of(to),
-                    Some(super::expr::System::Type(_))
-                ) {
+                if super::expr::whole_type(to) {
                     let Route::Built(a) = w.set_term(from) else {
                         return Route::no(format!(
                             "{} maps from a set with no Lean form",

@@ -3790,9 +3790,9 @@ impl<'a> Proof<'a> {
         // A range of a wider term, k ∈ {1, …, n} of a real k, is its integer
         // with the range, `∃ m : ℤ, ↑m = k ∧ m ∈ …` (`wide_range_member`).
         let beside = match super::super::expr::system_of(set) {
-            Some(s) if systems.contains(&s) => match s {
-                super::super::expr::System::Type(_) => Beside::Nothing,
-                _ => Beside::Order,
+            Some(s) if systems.contains(&s) => match s.order() {
+                Some(_) => Beside::Order,
+                None => Beside::Nothing,
             },
             None if ty == super::super::templates::Num::Int
                 && wide_range_member(&self.writer, &at.written) =>

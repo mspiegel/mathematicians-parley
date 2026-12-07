@@ -694,7 +694,7 @@ impl<'a> Proof<'a> {
                     (None, None) => return (intros, body, writer),
                 }
             };
-            let guarded = super::super::expr::binder_guarded(set);
+            let guarded = !super::super::expr::whole_type(set);
             if let Some(ty) = ty {
                 writer.letters.insert(letter.text.to_string(), ty);
                 writer.wholes.shift_remove(&*letter.text);

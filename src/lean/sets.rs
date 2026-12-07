@@ -581,17 +581,12 @@ impl Writer<'_> {
             .flatten()
         {
             let int = LeanType::Num(Num::Int);
-            let order = match system {
-                super::expr::System::Positive => "<",
-                super::expr::System::NonNegative => "≤",
-                super::expr::System::Type(_) => {
-                    let of =
-                        LeanType::Set(Box::new(LeanType::Num(letter_type(system))));
-                    return Route::Built(Printed::cast(
-                        Printed::head("Set.univ", Source::Mathlib),
-                        of,
-                    ));
-                }
+            let Some(order) = system.order() else {
+                let of = LeanType::Set(Box::new(LeanType::Num(letter_type(system))));
+                return Route::Built(Printed::cast(
+                    Printed::head("Set.univ", Source::Mathlib),
+                    of,
+                ));
             };
             let n = Printed::letter("n", int.clone());
             return relation_of(order, Printed::numeral("0", int.clone()), n)
@@ -1050,12 +1045,7 @@ impl Writer<'_> {
             .flatten()
         {
             let ty = LeanType::Num(set_type(system));
-            let order = match system {
-                super::expr::System::Positive => Some("<"),
-                super::expr::System::NonNegative => Some("≤"),
-                super::expr::System::Type(_) => None,
-            };
-            let body = match order {
+            let body = match system.order() {
                 Some(order) => {
                     let bound = match relation_of(
                         order,

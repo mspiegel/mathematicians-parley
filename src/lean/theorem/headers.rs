@@ -439,10 +439,7 @@ pub(super) fn type_membership(part: &Unfolded) -> bool {
         return false;
     };
     match (fact.notation(), fact.children.as_slice()) {
-        (MEMBERSHIP, [_, set]) => matches!(
-            super::super::expr::system_of(set),
-            Some(super::super::expr::System::Type(_))
-        ),
+        (MEMBERSHIP, [_, set]) => super::super::expr::whole_type(set),
         _ => false,
     }
 }
@@ -827,10 +824,7 @@ pub(super) fn header_function(
     let before = writer.letters.insert(param.name.clone(), takes.letter());
     // Said for every x of the domain: all of a type, or each member of a
     // set, x ∈ D, as the writer writes that membership.
-    let whole_type = matches!(
-        super::super::expr::system_of(&domain),
-        Some(super::super::expr::System::Type(_))
-    );
+    let whole_type = super::super::expr::whole_type(&domain);
     let guard = match whole_type {
         true => Route::Built(None),
         false => writer.formula(&member).map(Some),

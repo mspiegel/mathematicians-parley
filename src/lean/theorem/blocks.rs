@@ -148,10 +148,10 @@ impl<'a> Proof<'a> {
                 Node::name(bound.sort.clone(), obtained),
             );
             // Whether Lean states a guard beside s, as its printer does
-            // (`binder_guarded`), and whether that guard is the fact that
+            // (`whole_type`), and whether that guard is the fact that
             // the integer s is above 0 or at least 0, of the page's ℕ or ℕ₀.
             // The set as the citation gives it, Y := ℕ.
-            let guarded = super::super::expr::binder_guarded(set);
+            let guarded = !super::super::expr::whole_type(set);
             let given = match set.is_name() {
                 true => source.binding.get(&set.text).unwrap_or(set),
                 false => set,
@@ -1590,7 +1590,7 @@ impl<'a> Proof<'a> {
                         };
                         self.writer.introduce(&letter, system);
                         let letter = super::super::names::letter(&letter);
-                        if !matches!(system, super::super::expr::System::Type(_)) {
+                        if system.order().is_some() {
                             self.store(
                                 o.label.clone(),
                                 vec![LineSentence::only(node.clone(), label.clone())],

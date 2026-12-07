@@ -1740,7 +1740,7 @@ impl<'a> Proof<'a> {
             Some(system) => LetterType::Number(super::super::expr::letter_type(system)),
             None => self.writer.set_members(set)?.letter(),
         };
-        let guarded = super::super::expr::binder_guarded(set);
+        let guarded = !super::super::expr::whole_type(set);
         // The block's letter the check read the line at (`read_at`), where
         // the claim names it.
         let i = self.step_now.get()?;

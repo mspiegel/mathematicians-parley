@@ -707,11 +707,11 @@ impl<'a> Writer<'a> {
         }
         self.letters
             .insert(letter.to_string(), LetterType::Number(letter_type(system)));
-        match system {
-            System::Positive | System::NonNegative => {
+        match system.order() {
+            Some(_) => {
                 self.wholes.insert(letter.to_string(), system);
             }
-            System::Type(_) => {
+            None => {
                 self.wholes.shift_remove(letter);
             }
         }
@@ -1183,15 +1183,27 @@ pub fn system_of(set: &Node) -> Option<System> {
     S::of_sign(&set.text).map(System::recorded)
 }
 
-/// Whether Lean states a guard beside a letter bound over `set`, `∃ s ∈ S,
-/// …` or `∃ n : ℤ, 0 < n ∧ …`: over every set but a number system Lean's
-/// type holds whole, ℤ, ℚ, ℝ or ℂ. The quantifiers Lean prints and the
-/// `obtain` that takes one apart both ask it.
-pub fn binder_guarded(set: &Node) -> bool {
-    !matches!(system_of(set), Some(System::Type(_)))
+/// Whether `set` is a number system Lean's type holds whole, ℤ, ℚ, ℝ or ℂ,
+/// so that being in it is the type of what is in it and no fact: a letter
+/// bound over it has no guard beside it, `∃ n : ℤ, …` where `∃ s ∈ S, …`
+/// has one, a membership in it is no hypothesis, and a map into it needs no
+/// `Set.MapsTo`.
+pub fn whole_type(set: &Node) -> bool {
+    matches!(system_of(set), Some(System::Type(_)))
 }
 
 impl System {
+    /// The order the page's ℕ and ℕ₀ say of an integer beside its type, as
+    /// Lean's relation of 0 to it, `0 < n` or `0 ≤ n`; None of a system
+    /// Lean's type holds whole.
+    pub fn order(self) -> Option<&'static str> {
+        match self {
+            System::Positive => Some("<"),
+            System::NonNegative => Some("≤"),
+            System::Type(_) => None,
+        }
+    }
+
     /// What a number system the checker names (`rules::System`) is to a
     /// letter in Lean: ℕ and ℕ₀ are integers with a fact, and the others
     /// their own types (`recorded_set_type`).

@@ -696,12 +696,7 @@ pub fn binders(
             // n ∈ ℕ and n ∈ ℕ₀ are facts of the integer n, as set.mm's are
             // of a number.
             let int = super::doc::LeanType::Num(super::templates::Num::Int);
-            let order = match system {
-                System::Positive => Some("<"),
-                System::NonNegative => Some("≤"),
-                System::Type(_) => None,
-            };
-            let fact = order.map(|o| {
+            let fact = system.order().map(|o| {
                 super::expr::relation_of(
                     o,
                     Printed::numeral("0", int.clone()),
