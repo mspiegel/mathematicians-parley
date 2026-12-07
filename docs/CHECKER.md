@@ -758,6 +758,12 @@ out at that step.
   its earlier parts and its binders' sets bound is recorded too
   (`part_bounds`). A sum's term Lean reads under its range by the shared
   rule as it writes it (`citing::bounds::inside_sum`).
+  Each bound a line in scope states carries where it stands
+  (`Bound::said_at`, a `FirstAt`), placed as a citation of the line is:
+  the line, and the sentence or part of an "and" that says it, a requires
+  line by its label. A bound no line states, one read from a part of a
+  formula before the part it bounds or a fact the checker derives, has
+  none. Lean takes the line it proves a bound from at that place.
 - `statement_roots`: what the hypotheses say without writing it, `A ≥ 0`
   of a real letter A where one asserts an order √A is a side of, since only
   a real number is ordered and √A is real only of an A at least 0
