@@ -1736,13 +1736,11 @@ impl<'a> Proof<'a> {
         // A guarded "for all", over ℕ or ℕ₀, asks a proof besides the
         // letter, that it is above 0 or at least 0; one over any other set,
         // ℝ ∖ {5} or B, that the letter is in it.
-        let (ty, guarded) = match super::super::expr::system_of(set) {
-            Some(system) => (
-                LetterType::Number(super::super::expr::letter_type(system)),
-                !matches!(system, super::super::expr::System::Type(_)),
-            ),
-            None => (self.writer.set_members(set)?.letter(), true),
+        let ty = match super::super::expr::system_of(set) {
+            Some(system) => LetterType::Number(super::super::expr::letter_type(system)),
+            None => self.writer.set_members(set)?.letter(),
         };
+        let guarded = super::super::expr::binder_guarded(set);
         // The block's letter the check read the line at (`read_at`), where
         // the claim names it.
         let i = self.step_now.get()?;

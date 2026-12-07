@@ -14,8 +14,7 @@ use crate::formula::symbol::Symbol;
 use crate::matching;
 use crate::matching::{Binding, Meeting};
 use crate::notations::{
-    FOR_ALL, FUNCTION_TYPE, INTEGER_RANGE, LOGICAL_NOT, MEMBERSHIP, POWERSET, SUBSET,
-    THERE_IS, THERE_IS_SOME,
+    FOR_ALL, FUNCTION_TYPE, LOGICAL_NOT, MEMBERSHIP, POWERSET, THERE_IS, THERE_IS_SOME,
 };
 use crate::sorts::introduction::{Form, Introduction};
 
@@ -80,43 +79,16 @@ impl<'a> Proof<'a> {
         }
         // Lean nests a "there is" as the page does: each letter, then the
         // fact its range gives where Lean's type does not, then what is said
-        // of them all. The claim's sentence about each letter's range is
-        // that fact; its other sentences are what is said.
+        // of them all. The claim's first sentences, one for each letter
+        // obtained and in their order, are those facts, as the checker reads
+        // them (`CheckedTheorem::obtained_memberships`); its other sentences
+        // are what is said.
         let mut guards: IndexMap<String, String> = IndexMap::new();
         let mut body: Vec<String> = Vec::new();
-        for ((node, _), name) in claim.iter().zip(&names) {
-            // A letter's fact of being in a set, x ∈ A, as of a range, or
-            // of being a part of one, W ⊆ X, of things or of numbers, T ⊆
-            // {1, …, N}. Read as the page spells it, as the statement's "there
-            // is" is printed: which sentence is the guard is a fact of the
-            // printed shape, and "H is on line QR" is no guard there.
-            let in_set = match node.children.as_slice() {
-                [x, set]
-                    if (node.notation() == MEMBERSHIP || node.notation() == SUBSET)
-                        && x.is_name()
-                        && self.writer.set_members(set).is_some() =>
-                {
-                    Some(x.text.to_string())
-                }
-                _ => None,
-            };
-            // A function's fact of mapping one set into another, g : A → B,
-            // the `Set.MapsTo` a "there is g : A → B" gives beside g.
-            let maps = match node.children.as_slice() {
-                [g, _, _] if node.notation() == FUNCTION_TYPE && g.is_name() => {
-                    Some(g.text.to_string())
-                }
-                _ => None,
-            };
-            let letter = introduces(node)
-                .map(|(l, _)| l)
-                .or_else(|| super::super::statement::range_letter(node))
-                .or(in_set)
-                .or(maps)
-                .or_else(|| super::super::statement::introduces_polynomial(node));
-            match letter.filter(|l| step.just.obtained.contains(l)) {
-                Some(l) => {
-                    guards.insert(l, name.clone());
+        for ((place, _, _), name) in claimed.iter().zip(&names) {
+            match step.just.obtained.get(*place) {
+                Some(letter) => {
+                    guards.insert(letter.clone(), name.clone());
                 }
                 None => body.push(name.clone()),
             }
@@ -175,10 +147,11 @@ impl<'a> Proof<'a> {
                 Symbol::of(&bound.text),
                 Node::name(bound.sort.clone(), obtained),
             );
-            // Lean writes "there is s ∈ S" with the membership beside s
-            // for every S but a number system its type gives, ℤ, ℚ, ℝ or
-            // ℂ; the page's ℕ and ℕ₀ add that the integer s is above 0 or
-            // at least 0. The set as the citation gives it, Y := ℕ.
+            // Whether Lean states a guard beside s, as its printer does
+            // (`binder_guarded`), and whether that guard is the fact that
+            // the integer s is above 0 or at least 0, of the page's ℕ or ℕ₀.
+            // The set as the citation gives it, Y := ℕ.
+            let guarded = super::super::expr::binder_guarded(set);
             let given = match set.is_name() {
                 true => source.binding.get(&set.text).unwrap_or(set),
                 false => set,
@@ -190,9 +163,6 @@ impl<'a> Proof<'a> {
                         | super::super::expr::System::NonNegative
                 )
             );
-            let guarded = set.notation() == INTEGER_RANGE
-                || whole
-                || super::super::expr::system_of(set).is_none();
             if guarded {
                 // A member of the page's ℕ or ℕ₀ keeps its fact named.
                 let unnamed = match whole {

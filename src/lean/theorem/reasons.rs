@@ -672,12 +672,12 @@ impl<'a> Proof<'a> {
             // not say it, the fact that it is in the set. Over a set of
             // things, sets or a group's elements, a member of their type,
             // and the fact.
-            let (ty, guarded) = if set.notation() == INTEGER_RANGE {
+            let ty = if set.notation() == INTEGER_RANGE {
                 writer.introduce(
                     &letter.text,
                     super::super::expr::range_letter_system(set),
                 );
-                (None, true)
+                None
             } else {
                 match (
                     super::super::expr::system_of(set),
@@ -685,15 +685,16 @@ impl<'a> Proof<'a> {
                 ) {
                     (Some(s), _) => {
                         writer.introduce(&letter.text, s);
-                        (None, !matches!(s, super::super::expr::System::Type(_)))
+                        None
                     }
                     (None, Some(super::super::expr::Members::Numbers(n))) => {
-                        (Some(LetterType::Number(n)), true)
+                        Some(LetterType::Number(n))
                     }
-                    (None, Some(m)) => (Some(LetterType::Member(m)), true),
+                    (None, Some(m)) => Some(LetterType::Member(m)),
                     (None, None) => return (intros, body, writer),
                 }
             };
+            let guarded = super::super::expr::binder_guarded(set);
             if let Some(ty) = ty {
                 writer.letters.insert(letter.text.to_string(), ty);
                 writer.wholes.shift_remove(&*letter.text);

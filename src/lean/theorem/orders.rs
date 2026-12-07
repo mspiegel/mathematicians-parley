@@ -1447,19 +1447,17 @@ impl<'a> Proof<'a> {
                 body = inner;
                 continue;
             }
-            let (ty, guarded) = if set.notation() == INTEGER_RANGE {
-                (super::super::templates::Num::Int, true)
+            let ty = if set.notation() == INTEGER_RANGE {
+                super::super::templates::Num::Int
             } else {
                 match super::super::expr::system_of(set) {
-                    Some(s) => (
-                        super::super::expr::letter_type(s),
-                        !matches!(s, super::super::expr::System::Type(_)),
-                    ),
+                    Some(s) => super::super::expr::letter_type(s),
                     None => {
                         return Route::no("a value of a letter of no number system")
                     }
                 }
             };
+            let guarded = super::super::expr::binder_guarded(set);
             // A value of a wider type that a line says is in the letter's,
             // d·s(r) ∈ ℤ of rationals: the number that line gives, as a
             // citation's value is (`letter_given`).

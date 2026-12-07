@@ -1111,19 +1111,17 @@ impl<'a> Proof<'a> {
                 body = inner;
                 continue;
             }
-            let (ty, guarded) = if set.notation() == INTEGER_RANGE {
-                (super::super::templates::Num::Int, true)
+            let ty = if set.notation() == INTEGER_RANGE {
+                super::super::templates::Num::Int
             } else {
                 match super::super::expr::system_of(set) {
-                    Some(s) => (
-                        super::super::expr::letter_type(s),
-                        !matches!(s, super::super::expr::System::Type(_)),
-                    ),
+                    Some(s) => super::super::expr::letter_type(s),
                     None => {
                         return Route::no("a value of a letter of no number system")
                     }
                 }
             };
+            let guarded = super::super::expr::binder_guarded(set);
             let ExistsAt { guard, body: next } = match self.witness(value, ty) {
                 Route::Built(w) => {
                     let at = exists_at(lean_body.as_ref(), &w.term);

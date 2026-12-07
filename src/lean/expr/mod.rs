@@ -1183,6 +1183,14 @@ pub fn system_of(set: &Node) -> Option<System> {
     S::of_sign(&set.text).map(System::recorded)
 }
 
+/// Whether Lean states a guard beside a letter bound over `set`, `∃ s ∈ S,
+/// …` or `∃ n : ℤ, 0 < n ∧ …`: over every set but a number system Lean's
+/// type holds whole, ℤ, ℚ, ℝ or ℂ. The quantifiers Lean prints and the
+/// `obtain` that takes one apart both ask it.
+pub fn binder_guarded(set: &Node) -> bool {
+    !matches!(system_of(set), Some(System::Type(_)))
+}
+
 impl System {
     /// What a number system the checker names (`rules::System`) is to a
     /// letter in Lean: ℕ and ℕ₀ are integers with a fact, and the others

@@ -1000,16 +1000,16 @@ impl Writer<'_> {
         let named = Printed::letter(name.clone(), int.clone());
         let zero = Printed::numeral("0", int.clone());
         let (system, guard) = if set.notation() == NUMBER_SYSTEMS {
-            match system_of(set) {
-                Some(System::Type(n)) => (System::Type(n), None),
-                Some(System::Positive) => {
-                    (System::Positive, Some(relation_of("<", zero, named)))
-                }
-                Some(System::NonNegative) => {
-                    (System::NonNegative, Some(relation_of("≤", zero, named)))
-                }
-                None => return Route::no(format!("the number system {}", set.text)),
-            }
+            let Some(system) = system_of(set) else {
+                return Route::no(format!("the number system {}", set.text));
+            };
+            // ℕ's letter is above 0 and ℕ₀'s at least 0; a type Lean holds
+            // whole has no guard.
+            let guard = binder_guarded(set).then(|| match system {
+                System::Positive => relation_of("<", zero, named),
+                _ => relation_of("≤", zero, named),
+            });
+            (system, guard)
         } else if set.notation() == INTEGER_RANGE {
             let [from, to] = set.children.as_slice() else {
                 return Route::no("a range of other than two ends");
