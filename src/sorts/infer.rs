@@ -36,7 +36,7 @@ use crate::formula::notation_id::NotationId;
 use crate::formula::page::Written;
 use crate::formula::{Grammar, Node, Sort, Sorts, Whole};
 use crate::matching::{Defined, FxIndexMap, FxIndexSet};
-use crate::notations::{FOR_ALL, FOR_ALL_PART, NUMERAL};
+use crate::notations::{FOR_ALL, NUMERAL};
 use crate::outcome::{At, Built, Decline, Declined, Route};
 use crate::sorts::introduction::{Form, Introduction};
 use crate::sorts::{define_sorts, file_definitions, unlabel, Env};
@@ -942,20 +942,14 @@ impl Reader {
             return out;
         }
         let over = self.sort_of(domain, line.into(), &IndexMap::new(), store);
-        match tree.notation() {
-            FOR_ALL => {
-                let one = store.var();
-                if !store
-                    .unify(&over, &SortTerm::set(one.clone()))
-                    .is_declined()
-                {
-                    out.insert(letter.text.to_string(), one);
-                }
+        if tree.notation() == FOR_ALL {
+            let one = store.var();
+            if !store
+                .unify(&over, &SortTerm::set(one.clone()))
+                .is_declined()
+            {
+                out.insert(letter.text.to_string(), one);
             }
-            FOR_ALL_PART => {
-                out.insert(letter.text.to_string(), over);
-            }
-            _ => {}
         }
         out
     }

@@ -512,8 +512,7 @@ pub fn domains_read(
         for (asked, part) in
             applied_at_bound_in_cited(reason, &used, known, &library.ctx)
         {
-            let Some(domain) = asked.says.first().and_then(|f| f.children.get(1))
-            else {
+            let Some(domain) = asked.says.children.get(1) else {
                 continue;
             };
             if let Some(said) = index_said(&part, &asked.arg, domain, known, library) {
@@ -529,9 +528,7 @@ pub fn domains_read(
         // tree binds (`bound_read_outs`): by the binder there, or by the
         // one membership rule with the tree's binders' memberships.
         for read in bound.defines.get(&reason.just.line).into_iter().flatten() {
-            let Some(asked) = read.asked.asked() else {
-                continue;
-            };
+            let asked = read.asked.asked();
             let said = binder_placed(asked, &read.tree, known, library)
                 .or_else(|| placing.shown_in_tree(asked, &read.tree));
             let Some(said) = said else {
@@ -589,9 +586,12 @@ fn existence_domains(
         }
     };
     for asked in applied(functions, tree, false, known) {
-        if let Some(fact) = asked.says.first() {
-            place(tree, Applies::Define(asked.label.clone()), &asked.arg, fact);
-        }
+        place(
+            tree,
+            Applies::Define(asked.label.clone()),
+            &asked.arg,
+            &asked.says,
+        );
     }
     for node in tree.walk() {
         for matching::MapArgument { value: arg, domain } in
@@ -678,9 +678,7 @@ fn hypothesis_domains(
             .filter_map(|s| known.read_as_written(s))
         {
             for asked in applied(&functions, &stated, false, known) {
-                let Some(ask) = asked.asked() else {
-                    continue;
-                };
+                let ask = asked.asked();
                 let said = binder_placed(ask, &stated, known, library)
                     .or_else(|| {
                         introduced_placed(thm, first, ask.fact, known)
@@ -921,7 +919,7 @@ impl<'a> DomainPlacing<'a> {
     /// define written out (`shown_read_out`). None where none of these says
     /// it.
     fn place(&self, asked: &Applied) -> Option<DomainSaid> {
-        self.place_argument(asked.asked()?)
+        self.place_argument(asked.asked())
             .or_else(|| shown_read_out(self.reason, asked, self.known, self.library))
     }
 
@@ -993,7 +991,7 @@ fn shown_read_out(
     library: &Library,
 ) -> Option<DomainSaid> {
     let defined = known.citing_item(slice::from_ref(&asked.label), None);
-    let written = known.valued(asked.says.first()?, &defined);
+    let written = known.valued(&asked.says, &defined);
     let (MEMBERSHIP, [read, set]) = (written.notation(), written.children.as_slice())
     else {
         return None;
@@ -1234,7 +1232,7 @@ fn say_read_out(
             "{called} reads {} out at {} to meet what it cites, so it needs {}, and nothing it cites, a let or a membership said once says it",
             asked.label,
             known.print(&asked.arg),
-            known.print(&asked.says[0])
+            known.print(&asked.says)
         ),
     );
 }
@@ -1694,7 +1692,7 @@ pub fn recursion_steps(
                 let asked = Applied {
                     label: label.clone(),
                     arg: at.index.clone(),
-                    says: vec![at.fact.clone()],
+                    says: at.fact.clone(),
                 };
                 let given = DomainGiven {
                     letters: super::super::library::introduced(known, step),
@@ -1703,9 +1701,7 @@ pub fn recursion_steps(
                 let refs: Vec<&str> =
                     step.just.refs.iter().map(String::as_str).collect();
                 let cited = known.lines_say(step, &refs);
-                let Some(ask) = asked.asked() else {
-                    continue;
-                };
+                let ask = asked.asked();
                 let said =
                     domain_said(thm, step, &claim, &parts.facts, ask, known, library)
                         .or_else(|| shown_in_domain(ask, &cited, &given, known));
@@ -1798,9 +1794,7 @@ fn binder_placements(
     known: &Known,
     library: &Library,
 ) -> Vec<DomainSaid> {
-    let Some(ask) = asked.asked() else {
-        return Vec::new();
-    };
+    let ask = asked.asked();
     let mut by_set: IndexMap<ByShape, DomainSaid> = IndexMap::new();
     for node in claim.walk() {
         if binder_set(&node, ask.arg, known).is_none() && !is_sum_over(&node, ask.arg) {
@@ -2067,7 +2061,7 @@ fn values_every(
     let g = library.env.g;
     let k = Node::name(domain.sort.held().unwrap_or_else(Sort::none), "k");
     let value = page::made_as(g, "_(_)", vec![f.clone(), k.clone()])?;
-    let member = bound_in(Bound::Member, &value, into, g);
+    let member = bound_in(&value, into, g);
     page::made_as(g, "for all _ ∈ _, _", vec![k, domain.clone(), member])
 }
 
@@ -2161,23 +2155,23 @@ pub(super) fn function_on_unshown(
     })
 }
 
-/// One argument a defined function is applied to in a claim, and the
-/// facts any one of which says it is in the function's domain, as written.
+/// One argument a defined function is applied to in a claim, and the fact
+/// that says it is in the function's domain, as written: `C ∈ 𝒫A` of M(C)
+/// on the parts of A, which a line writing `C ⊆ A` says in its other form.
 #[derive(Clone)]
 pub(in crate::checker) struct Applied {
     pub(super) label: String,
     pub(super) arg: Node,
-    pub(super) says: Vec<Node>,
+    pub(super) says: Node,
 }
 
 impl Applied {
-    /// The argument with the first membership it asks; None where it asks
-    /// none.
-    fn asked(&self) -> Option<ArgAsked<'_>> {
-        Some(ArgAsked {
+    /// The argument with the membership it asks.
+    fn asked(&self) -> ArgAsked<'_> {
+        ArgAsked {
             arg: &self.arg,
-            fact: self.says.first()?,
-        })
+            fact: &self.says,
+        }
     }
 }
 
@@ -2352,18 +2346,11 @@ pub(super) fn applied(
                 let Some(set) = read(domain) else {
                     continue;
                 };
-                let within = |form: &'static str, set: &Node| {
-                    page::filled(form, g, sorts, &[("x", &member), ("S", set)]).ok()
-                };
-                let mut says: Vec<Node> = within("x ∈ S", &set).into_iter().collect();
-                // A power set's member is a part, which the page may say with
-                // ⊆: `for X ⊆ A` asks C ⊆ A of M(C).
-                if let (POWERSET, [inner]) = (set.notation(), set.children.as_slice()) {
-                    says.extend(within("x ⊆ S", inner));
-                }
-                if says.is_empty() {
+                let Ok(says) =
+                    page::filled("x ∈ S", g, sorts, &[("x", &member), ("S", &set)])
+                else {
                     continue;
-                }
+                };
                 out.push(Applied {
                     label: label.clone(),
                     arg: arg.clone(),
@@ -2444,7 +2431,7 @@ fn indices_outside(
     in_claim
         .chain(applied_at_bound_in_cited(step, &used, known, &library.ctx))
         .filter_map(|(asked, formula)| {
-            let domain = asked.says.first()?.children.get(1)?.clone();
+            let domain = asked.says.children.get(1)?.clone();
             let within = index_range_within(
                 slice::from_ref(&formula),
                 &asked.arg,
@@ -2544,7 +2531,7 @@ pub fn check_define_domains(
     if functions.is_empty() {
         return;
     }
-    let needs = |asked: &Applied| known.print(&asked.says[0]);
+    let needs = |asked: &Applied| known.print(&asked.says);
     for step in &thm.steps {
         for (asked, domain) in indices_outside(step, &functions, known, library) {
             report.say(
@@ -2651,10 +2638,8 @@ fn written_unsaid(
     let mut said = said_in_scope(known, step);
     said.extend(claim);
     let placed = |a: &Applied| {
-        a.says.iter().any(|s| {
-            numerals_decide(s, known, known.targets)
-                || numerals_place(s, known, known.targets)
-        })
+        numerals_decide(&a.says, known, known.targets)
+            || numerals_place(&a.says, known, known.targets)
     };
     unsaid_with(step, asked, said, known, library)
         .into_iter()
@@ -2729,7 +2714,7 @@ fn requires_domains(
                     requires_called(step, req),
                     asked.label,
                     known.print(&asked.arg),
-                    known.print(&asked.says[0])
+                    known.print(&asked.says)
                 ),
             );
         }
@@ -2865,7 +2850,7 @@ pub fn check_stated_domains(
                     step.number,
                     asked.label,
                     known.print(&asked.arg),
-                    known.print(&asked.says[0])
+                    known.print(&asked.says)
                 ),
             );
         }
@@ -2958,7 +2943,7 @@ fn stated_domains(
     let asked: Vec<Applied> = asked
         .into_iter()
         .filter(|a| {
-            let written = known.valued(&a.says[0], &defined);
+            let written = known.valued(&a.says, &defined);
             !built_from(&written, &facts, step, known, library)
         })
         .collect();
@@ -2970,7 +2955,7 @@ fn stated_domains(
                 "{called} cites {item}, whose statement applies the define {} at {} and is written out, so it needs {}, and nothing it cites or requires says it",
                 asked.label,
                 known.print(&asked.arg),
-                known.print(&asked.says[0])
+                known.print(&asked.says)
             ),
         );
     }
@@ -3143,7 +3128,7 @@ pub fn check_statement_domains(
                     "{label} applies the define {} at {}, so it needs {}, and neither its binders nor a line above it, nor a line of the proof resting only on those, says it",
                     asked.label,
                     known.print(&asked.arg),
-                    known.print(&asked.says[0])
+                    known.print(&asked.says)
                 ),
             );
         }
@@ -3182,7 +3167,7 @@ pub fn check_statement_domains(
                 thm.name,
                 asked.label,
                 known.print(&asked.arg),
-                known.print(&asked.says[0])
+                known.print(&asked.says)
             ),
         );
     }
@@ -3242,9 +3227,7 @@ fn statement_placed(
     known: &Known,
     library: &Library,
 ) -> bool {
-    let Some(ask) = asked.asked() else {
-        return true;
-    };
+    let ask = asked.asked();
     if binder_placed(ask, stated, known, library).is_some() {
         return true;
     }
@@ -3578,11 +3561,8 @@ fn unsaid_with(
         }
         // Compared with the facts as written, the step's defines read out
         // where the two differ.
-        let said = asked
-            .says
-            .iter()
-            .any(|s| facts.iter().any(|f| known.alike_in(f, s, &parts)));
-        if said || !seen.insert(asked.says[0].by_shape()) {
+        let said = facts.iter().any(|f| known.alike_in(f, &asked.says, &parts));
+        if said || !seen.insert(asked.says.by_shape()) {
             continue;
         }
         out.push(asked);

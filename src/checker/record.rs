@@ -892,8 +892,6 @@ pub struct NotZero {
 pub struct AtMember {
     pub letter: String,
     pub set: Node,
-    /// The letter runs over the parts of `set`, `X ⊆ A`, not its members.
-    pub part: bool,
 }
 
 /// Why a part a reason divides by is not zero.

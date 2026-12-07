@@ -29,7 +29,7 @@ use crate::matching::{
     alike_how, expand, standard, substitute_apart, substituted_in, Binding, Context,
     Definitions, FxIndexMap, Meeting, Reading, Unfolds,
 };
-use crate::notations::{FOR_ALL, MEMBERSHIP, PLANE, POWERSET, SUBSET, SUM};
+use crate::notations::{FOR_ALL, MEMBERSHIP, PLANE, POWERSET, SUM};
 use crate::outcome::Route;
 use crate::rules::System;
 use crate::sorts::introduction::{Form, Introduction};
@@ -760,7 +760,7 @@ impl<'a> Known<'a> {
         }));
         let members: Vec<Node> = here
             .iter()
-            .filter_map(|s| subset_members(&s.node, self.env, &self.sorts))
+            .filter_map(|s| subset_members(&s.node, self.env, &self.sorts, self.ctx))
             .collect();
         here.extend(
             members
@@ -1024,7 +1024,7 @@ impl<'a> Known<'a> {
             // which a block letting a member of X reads (`subset_members`).
             let members: Vec<Node> = sentences
                 .iter()
-                .filter_map(|s| subset_members(s, self.env, &self.sorts))
+                .filter_map(|s| subset_members(s, self.env, &self.sorts, self.ctx))
                 .collect();
             sentences.extend(members);
             for said in sentences {
@@ -1679,26 +1679,26 @@ pub fn parts_in_scope(known: &Known, step: &Step) -> Vec<SetPart> {
     here.introducing
         .iter()
         .flat_map(|line| known.said_parts(&line.stated).into_iter().flatten())
-        .filter_map(|n| part_pair(&n))
+        .filter_map(|n| part_pair(&n, known.ctx))
         .collect()
 }
 
-/// The two sets a sentence `X ⊆ Y` or `X ∈ 𝒫Y` says the first is inside
-/// the second of; None for any other sentence.
-pub(super) fn part_pair(said: &Node) -> Option<SetPart> {
-    match (said.notation(), said.children.as_slice()) {
-        (SUBSET, [small, big]) => Some(SetPart {
-            small: small.clone(),
-            big: big.clone(),
-        }),
-        (MEMBERSHIP, [small, power]) if power.notation() == POWERSET => {
-            power.children.first().map(|big| SetPart {
-                small: small.clone(),
-                big: big.clone(),
-            })
-        }
-        _ => None,
-    }
+/// The two sets a sentence says the first is inside the second of, read in
+/// its standard form `X ∈ 𝒫Y`, which `X ⊆ Y` is too; None for any other
+/// sentence.
+pub(super) fn part_pair(said: &Node, ctx: &Context) -> Option<SetPart> {
+    let said = standard(said, ctx);
+    let (MEMBERSHIP, [small, power]) = (said.notation(), said.children.as_slice())
+    else {
+        return None;
+    };
+    let (POWERSET, [big]) = (power.notation(), power.children.as_slice()) else {
+        return None;
+    };
+    Some(SetPart {
+        small: small.clone(),
+        big: big.clone(),
+    })
 }
 
 /// `typed_in_scope`, from the introducing lines in scope.

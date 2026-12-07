@@ -447,9 +447,7 @@ pub(super) fn exhibited(claim: &Node, library: &Library) -> Option<Exhibited> {
     }
     let mut wants: Vec<Node> = bound
         .iter()
-        .map(|ExistsLetter { name, domain }| {
-            bound_in(Bound::Member, name, domain, library.env.g)
-        })
+        .map(|ExistsLetter { name, domain }| bound_in(name, domain, library.env.g))
         .collect();
     if let Some(body) = body {
         wants.extend(conjuncts(body, library));
@@ -643,8 +641,8 @@ pub(super) fn value_memberships(
         outer_written.insert(b.letter.text, value_written.clone());
         out.push(ValueMembership {
             letter: b.letter.text.to_string(),
-            read: bound_in(b.how, value, &domain, library.env.g),
-            written: bound_in(b.how, &value_written, &domain_written, library.env.g),
+            read: bound_in(value, &domain, library.env.g),
+            written: bound_in(&value_written, &domain_written, library.env.g),
             value: value_written,
         });
     }
@@ -827,7 +825,6 @@ pub(super) fn sides_alike(
 pub(super) struct Binder {
     pub(super) letter: Node,
     pub(super) domain: Node,
-    pub(super) how: Bound,
 }
 
 /// An instantiation claims what its line says at the values it writes
@@ -1025,7 +1022,7 @@ pub(super) fn fit_of(said: &Node, seed: &Binding) -> Fit {
     let mut skipped = false;
     loop {
         let (letter, inner) = match (body.notation(), body.children.as_slice()) {
-            (FOR_ALL | FOR_ALL_PART, [letter, _, inner]) => (letter, inner),
+            (FOR_ALL, [letter, _, inner]) => (letter, inner),
             (FOR_ALL_SETS, [letter, inner]) => (letter, inner),
             _ => break,
         };
@@ -1059,7 +1056,7 @@ pub(super) fn instance_at(
         // "for all x ∈ S, B" and "for all X ⊆ A, B" bind x over a set;
         // "for all sets X, B" binds X over every set.
         let (letter, inner) = match (body.notation(), body.children.as_slice()) {
-            (FOR_ALL | FOR_ALL_PART, [letter, _, inner]) => (letter, inner),
+            (FOR_ALL, [letter, _, inner]) => (letter, inner),
             (FOR_ALL_SETS, [letter, inner]) => (letter, inner),
             _ => break,
         };
@@ -1116,19 +1113,10 @@ pub(super) fn concludes_claim(
 pub(super) fn binders_of(node: &Node) -> Vec<Binder> {
     let mut out = Vec::new();
     let mut node = node.clone();
-    loop {
-        let how = match node.notation() {
-            FOR_ALL => Bound::Member,
-            FOR_ALL_PART => Bound::Part,
-            _ => break,
-        };
-        if node.children.len() != 3 {
-            break;
-        }
+    while node.notation() == FOR_ALL && node.children.len() == 3 {
         out.push(Binder {
             letter: node.children[0].clone(),
             domain: node.children[1].clone(),
-            how,
         });
         node = node.children[2].clone();
     }

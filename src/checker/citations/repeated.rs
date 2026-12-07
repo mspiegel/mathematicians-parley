@@ -439,13 +439,13 @@ pub(super) fn member_in(
 pub(super) fn does_other_work(
     stated: &[Node],
     asks: &FamilyAsks,
-    in_domain: &FxIndexSet<ByShape>,
+    in_domain: &DomainsAsked,
     known: &Known,
     library: &Library,
 ) -> bool {
     stated.iter().any(|part| {
         asks.states(part, known)
-            || in_domain.contains(&part.by_shape())
+            || in_domain.holds(part, known)
             || asks.states_values(part, library)
     })
 }
@@ -736,7 +736,7 @@ pub fn check_surplus(
             lighter.requires.remove(i);
             let domain = known
                 .whole_as_written(&req.fact)
-                .is_some_and(|n| in_domain.contains(&n.by_shape()));
+                .is_some_and(|n| in_domain.holds(&n, known));
             let ended = known.whole_as_written(&req.fact).is_some_and(|n| {
                 n.notation() == MEMBERSHIP
                     && ends.iter().any(|u| known.alike(&n.children[0], &u.left))

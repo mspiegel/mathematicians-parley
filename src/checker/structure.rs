@@ -23,7 +23,7 @@ use crate::formula::{holds, notation, Grammar, Node, Sort, Sorts, Whole};
 use crate::matching::Defined;
 use crate::notations::{
     EMPTY_SET, EXISTS, FINITE, FOR_ALL, FUNCTION_TYPE, IS_A_POINT, IS_A_POLYNOMIAL,
-    MEMBERSHIP, NUMBER_SYSTEMS, POWERSET, SUBGROUP, SUBSET, WITHOUT,
+    MEMBERSHIP, NUMBER_SYSTEMS, POWERSET, SUBGROUP, WITHOUT,
 };
 use crate::outcome::{Built, Declined};
 use crate::sorts::introduction::{Form, Introduction};
@@ -1855,12 +1855,11 @@ pub fn check_ranges(
 /// a notation, so two implementations chasing differently would parse the
 /// same formula differently.
 pub fn check_sorts(report: &mut Report, thm: &Theorem, known: &Known) {
-    // What says a name's sort: its membership, a part of a set by ⊆ as
-    // surely as by ∈ 𝒫, its being a set, a point or a polynomial, or a
-    // function's type.
-    const SAYING: [NotationId; 6] = [
+    // What says a name's sort, in the claim's standard form: its
+    // membership, `X ⊆ A` among them as X ∈ 𝒫A, its being a set, a point or
+    // a polynomial, or a function's type.
+    const SAYING: [NotationId; 5] = [
         MEMBERSHIP,
-        SUBSET,
         EXISTS,
         IS_A_POINT,
         IS_A_POLYNOMIAL,
@@ -1873,7 +1872,7 @@ pub fn check_sorts(report: &mut Report, thm: &Theorem, known: &Known) {
         let Some(claim) = known.whole_as_written(&s.claim) else {
             continue; // `check_formulas` says it does not read
         };
-        let said = claim.walk();
+        let said = matching::standard(&claim, known.ctx).walk();
         for v in &s.just.obtained {
             let stated = said.iter().any(|n| {
                 SAYING.contains(&n.notation())

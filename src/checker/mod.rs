@@ -2892,7 +2892,7 @@ fn check_requires_work(
         for req in &step.requires {
             let says_domain = k
                 .whole_as_written(&req.fact)
-                .is_some_and(|n| in_domain.contains(&n.by_shape()));
+                .is_some_and(|n| in_domain.holds(&n, k));
             if says_domain {
                 continue;
             }

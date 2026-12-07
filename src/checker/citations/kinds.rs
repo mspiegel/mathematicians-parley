@@ -648,10 +648,10 @@ pub(in crate::checker) fn domains_asked(
     step: &Step,
     scopes: &[FileScope],
     known: &Known,
-) -> FxIndexSet<ByShape> {
+) -> DomainsAsked {
     let functions = defined_functions(&proof::in_scope(thm, scopes));
     let Some(claim) = known.whole_as_written(&step.claim) else {
-        return FxIndexSet::default(); // `check_formulas` says it does not read
+        return DomainsAsked::default(); // `check_formulas` says it does not read
     };
     let is_cited =
         |d: &Defined| d.label.as_ref().is_some_and(|l| step.just.refs.contains(l));
@@ -667,11 +667,24 @@ pub(in crate::checker) fn domains_asked(
             }
         })
         .collect();
-    applied(&written, &claim, false, known)
+    let asked = applied(&written, &claim, false, known)
         .into_iter()
         .chain(applied_in_cited(step, &cited, known, known.ctx))
         .chain(read_over_cited_theorem(thm, step, scopes, known))
-        .flat_map(|a| a.says)
-        .map(ByShape)
-        .collect()
+        .map(|a| standard(&a.says, known.ctx).by_shape())
+        .collect();
+    DomainsAsked(asked)
+}
+
+/// The memberships a step asks of the arguments of the defined functions
+/// it applies (`domains_asked`), each in its standard form, so that a line
+/// writing `C ⊆ A` says the C ∈ 𝒫A that M(C) asks.
+#[derive(Default)]
+pub(in crate::checker) struct DomainsAsked(FxIndexSet<ByShape>);
+
+impl DomainsAsked {
+    /// Whether `fact` is one of the memberships asked, in either form.
+    pub(in crate::checker) fn holds(&self, fact: &Node, known: &Known) -> bool {
+        self.0.contains(&standard(fact, known.ctx).by_shape())
+    }
 }

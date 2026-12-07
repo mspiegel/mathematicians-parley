@@ -10,11 +10,11 @@ use crate::formula::symbol::Symbol;
 use crate::formula::{page, Binds, Node, Sort, Sorts, Whole};
 use std::rc::Rc;
 
-use crate::matching::{fits_form, substitute_apart_by, Binding, Unfolds};
+use crate::matching::{substitute_apart_by, Binding, Unfolds};
 use crate::methods::membership::Shown;
 use crate::notations::{
-    FOR_ALL, FOR_ALL_PART, FUNCTION_TYPE, IN, INTEGER_RANGE, MEMBERSHIP,
-    NUMBER_SYSTEMS, PROPERTY_OF, SUBSET_OF,
+    FOR_ALL, FUNCTION_TYPE, IN, INTEGER_RANGE, MEMBERSHIP, NUMBER_SYSTEMS, POWERSET,
+    PROPERTY_OF,
 };
 use crate::outcome::Built;
 use crate::rules;
@@ -26,8 +26,8 @@ use crate::matching;
 
 /// A claim "for all k ∈ X, P" read at a member k.
 pub struct ReadAtMember {
-    /// The membership k ∈ X, or X ⊆ A of "for all X ⊆ A", which the step
-    /// has as a fact.
+    /// The membership k ∈ X, X ∈ 𝒫A of "for all X ⊆ A", which the step has
+    /// as a fact.
     pub member: Node,
     /// P, which the step claims of the member.
     pub body: Node,
@@ -240,20 +240,16 @@ pub fn finished(
 }
 
 /// What a claim "for all k ∈ X, P" gives a step that proves it in one line:
-/// the membership k ∈ X, and P. "for all X ⊆ A" gives X ⊆ A. None for any
-/// other claim.
+/// the membership k ∈ X, and P. "for all X ⊆ A" is built as "for all X ∈
+/// 𝒫A" and gives X ∈ 𝒫A. None for any other claim.
 pub fn claimed_member(claim: &Node, g: &Grammar) -> Option<ReadAtMember> {
-    // "for all X ⊆ A" ranges over the parts of A, and a member is one.
-    let how = match claim.notation() {
-        FOR_ALL => Bound::Member,
-        FOR_ALL_PART => Bound::Part,
-        _ => return None,
-    };
-    let [letter, domain, body] = claim.children.as_slice() else {
+    let (FOR_ALL, [letter, domain, body]) =
+        (claim.notation(), claim.children.as_slice())
+    else {
         return None;
     };
     Some(ReadAtMember {
-        member: bound_in(how, letter, domain, g),
+        member: bound_in(letter, domain, g),
         body: body.clone(),
     })
 }
@@ -292,25 +288,14 @@ pub fn under_claim_binders(claim: &Node, fact: &Node) -> Node {
     }
 }
 
-/// What a binder says of the letter it binds, `x ∈ S` or `x ⊆ S` as `how`
-/// has it, at the letter and the domain.
-pub fn bound_in(how: Bound, letter: &Node, domain: &Node, g: &Grammar) -> Node {
-    let spelling = match how {
-        Bound::Member => IN,
-        Bound::Part => SUBSET_OF,
-    };
-    page::made(g, spelling, vec![letter.clone(), domain.clone()])
-}
-
-/// How a binder says a value is in its domain: as a member, `x ∈ S`, or
-/// for "for all X ⊆ A" as a part, `X ⊆ A`. The tree is built, not read
-/// from text, so a letter of any sort is put in it: "there is a polynomial
-/// q with …" asks `q ∈ (the polynomials)`, which no reading of `x ∈ S` with
-/// x a function gives, since `_ ∈ _` reads a term on its left.
-#[derive(Clone, Copy, Debug)]
-pub enum Bound {
-    Member,
-    Part,
+/// What a binder says of the letter it binds, `x ∈ S`, at the letter and
+/// the domain: "for all X ⊆ A" is built as "for all X ∈ 𝒫A", and says X ∈
+/// 𝒫A. The tree is built, not read from text, so a letter of any sort is
+/// put in it: "there is a polynomial q with …" asks `q ∈ (the
+/// polynomials)`, which no reading of `x ∈ S` with x a function gives,
+/// since `_ ∈ _` reads a term on its left.
+pub fn bound_in(letter: &Node, domain: &Node, g: &Grammar) -> Node {
+    page::made(g, IN, vec![letter.clone(), domain.clone()])
 }
 
 fn template(said: &'static str, env: Env, sorts: &Sorts) -> Node {
@@ -349,16 +334,21 @@ fn triangle_apart(fact: &Node, env: Env, sorts: &Sorts) -> Option<Vec<Node>> {
 }
 
 /// What a subset says of its members (`SYNTAX.md`, What a cited line says):
-/// `A ⊆ B`, or `A ∈ 𝒫B` as a `let A ⊆ B` is read (`rules::PARTS`), says
+/// `A ⊆ B`, read in its standard form `A ∈ 𝒫B` (`rules::PARTS`), says
 /// "for all x ∈ A, x ∈ B", its letter kept apart from the names A and B
 /// hold. None for any other fact.
-pub fn subset_members(fact: &Node, env: Env, sorts: &Sorts) -> Option<Node> {
-    let subset = if fact.spelling() == SUBSET_OF {
-        fact.clone()
-    } else {
-        said_otherwise(fact, env, sorts).filter(|s| s.spelling() == SUBSET_OF)?
+pub fn subset_members(
+    fact: &Node,
+    env: Env,
+    sorts: &Sorts,
+    ctx: &matching::Context,
+) -> Option<Node> {
+    let fact = matching::standard(fact, ctx);
+    let (MEMBERSHIP, [part, power]) = (fact.notation(), fact.children.as_slice())
+    else {
+        return None;
     };
-    let [part, whole] = subset.children.as_slice() else {
+    let (POWERSET, [whole]) = (power.notation(), power.children.as_slice()) else {
         return None;
     };
     let mut local = sorts.clone();
@@ -455,35 +445,7 @@ pub fn type_said_otherwise(fact: &Node, library: &Library) -> Option<Node> {
         vec![from.clone(), to.clone()],
     )
     .expect("the database declares the functions from _ to _");
-    Some(bound_in(Bound::Member, f, &set, library.env.g))
-}
-
-/// What a fact the page writes in one of two forms says in the other
-/// (`rules::OTHER_FORMS`): a part of a set, `C ⊆ A`, as a member of its
-/// power set, `C ∈ 𝒫A`, and a point on line AB as a member of line AB, the
-/// set, and each the other way round. None for a fact written otherwise,
-/// though its term be the same, as "g is differentiable on (a, b)" is
-/// (a, b) ⊆ dom g′ in the kernel. The elaborator asks this of its page
-/// reading of a fact, so both tools apply the rule to the same lines.
-pub fn said_otherwise(fact: &Node, env: Env, sorts: &Sorts) -> Option<Node> {
-    for family in rules::OTHER_FORMS {
-        let mut letters = sorts.clone();
-        for rules::FormLetter { name, sort } in family.letters {
-            letters.insert((*name).into(), Sort::of(sort));
-        }
-        for form in family.forms {
-            let mut put = Binding::new();
-            let written = template(form.written, env, &letters);
-            if fits_form(&written, fact, family.letters, &mut put) {
-                return Some(substitute_apart_by(
-                    &template(form.also, env, &letters),
-                    &put,
-                    &env.g.binders(),
-                ));
-            }
-        }
-    }
-    None
+    Some(bound_in(f, &set, library.env.g))
 }
 
 /// What a membership fact also says, by the tables in `rules`, which the

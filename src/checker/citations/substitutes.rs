@@ -10,6 +10,7 @@ use crate::citing::{part_at, ExistsLetter};
 use crate::corpus::proof;
 use crate::matching;
 use crate::matching::{Flip, Meeting, SubstitutionPlaces};
+use crate::notations::SUBSET_OF;
 
 /// A `substitute` claims the line it puts its equation into with one side
 /// put for the other at some of the places it stands, or with no line to
@@ -1062,7 +1063,7 @@ pub(super) fn obtained_reading(
         claimed,
     ) in order.iter().zip(&said)
     {
-        let member = bound_in(Bound::Member, letter, domain, library.env.g);
+        let member = bound_in(letter, domain, library.env.g);
         let member = substitute_apart(&member, &put, &library.ctx);
         let meeting = meets(claimed, &member);
         let compared = match claimed.notation() {
@@ -1076,11 +1077,11 @@ pub(super) fn obtained_reading(
             // Said as the claim's sentence spells a membership, as `there is
             // X ⊆ A` writes its binder: X ⊆ A, not X ∈ 𝒫A.
             let shown = match (claimed.notation(), domain.children.as_slice()) {
-                (SUBSET, [whole]) => substitute_apart(
-                    &bound_in(Bound::Part, letter, whole, library.env.g),
-                    &put,
-                    &library.ctx,
-                ),
+                (SUBSET, [whole]) => {
+                    let part = vec![(*letter).clone(), whole.clone()];
+                    let part = page::made(library.env.g, SUBSET_OF, part);
+                    substitute_apart(&part, &put, &library.ctx)
+                }
                 _ => member,
             };
             reading.faults.push((

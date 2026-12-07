@@ -361,18 +361,15 @@ fn at_member_of(
     let Some(citing::ReadAtMember { member, .. }) = read else {
         return;
     };
-    let part = match member.notation() {
-        MEMBERSHIP => false,
-        SUBSET => true,
-        _ => return,
-    };
+    if member.notation() != MEMBERSHIP {
+        return;
+    }
     if let [letter, set] = member.children.as_slice() {
         out.insert(
             step.just.line,
             AtMember {
                 letter: letter.text.to_string(),
                 set: set.clone(),
-                part,
             },
         );
     }
@@ -539,7 +536,7 @@ pub(super) fn unfolded_parts(
             let mut inner = outer.clone();
             inner.insert(letter.text, value.clone());
             // The domain may name the witnesses before this one.
-            let member = bound_in(Bound::Member, letter, domain, library.env.g);
+            let member = bound_in(letter, domain, library.env.g);
             let member = fact(member, &inner);
             let body = body.map_or_else(Vec::new, |b| {
                 unfolded_parts(step, sought, b, bound, &inner, item, known, library)
@@ -2297,10 +2294,7 @@ fn witnesses_in(
             return Vec::new();
         };
         let domain = substitute_apart(domain, &at, ctx);
-        let member = standard(
-            &bound_in(Bound::Member, &value, &domain, library.env.g),
-            ctx,
-        );
+        let member = standard(&bound_in(&value, &domain, library.env.g), ctx);
         out.push(WitnessIn {
             letter: letter.text.to_string(),
             member: suppliers.by(&member),

@@ -214,14 +214,9 @@ pub fn printed_but(
         .unwrap();
     }
     for (line, member) in &record.at_member {
-        let over = if member.part {
-            "parts of"
-        } else {
-            "members of"
-        };
         writeln!(
             out,
-            "{} is read at {}, over the {over} {}",
+            "{} is read at {}, over the members of {}",
             reason_at(*line),
             member.letter,
             g.print(&member.set)

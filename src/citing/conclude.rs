@@ -17,7 +17,7 @@ use crate::outcome::{Built, Route};
 use super::asked::filled;
 use super::library::{conjuncts, either_way, readings, Cite, Group, Library, Way};
 use super::once::{a_number, Introduced};
-use super::parts::{bound_in, Bound};
+use super::parts::bound_in;
 use super::supply::{
     body_reading, search, supplier, supply, unwitnessed, written_alike, ExistsLetter,
     Sites, Ways,
@@ -510,7 +510,7 @@ pub fn witnesses_unsaid(
                         .filter_map(|ExistsLetter { name, domain }| {
                             let value = got.get(&name.text)?;
                             let set = substitute_apart(domain, &got, &library.ctx);
-                            Some(bound_in(Bound::Member, value, &set, library.env.g))
+                            Some(bound_in(value, &set, library.env.g))
                         })
                         .collect();
                 if !unsaid.is_empty() {

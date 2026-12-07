@@ -22,7 +22,7 @@ use crate::citing::{
     asked, bound_in, claimed_member, codomain_reason, concludes, conjuncts, filled,
     finished, function_values, identities_unsaid, index_system, obtained, obtains,
     range_system, readings, said_once, search, stood_for, substitution_unsaid, supply,
-    taken, taken_ways, type_said_otherwise, with_parts, witnesses_unsaid, Bound, Cite,
+    taken, taken_ways, type_said_otherwise, with_parts, witnesses_unsaid, Cite,
     CodomainAsk, Concluded, FirstFact, Group, Introduced, Library, Parts, Sites,
     Supplying, Taken, Way, Ways,
 };
@@ -40,10 +40,9 @@ use crate::matching::{
 };
 use crate::notations::{
     APPLICATION, APPLICATION_TO_TWO, BICONDITIONAL, CONDITIONAL, CONGRUENT_MOD,
-    EQUALITY, FOR_ALL, FOR_ALL_PART, FOR_ALL_SETS, FUNCTION_ON, FUNCTION_TYPE,
-    IMPLICATION, IN, INTEGER_RANGE, LOGICAL_NOT, MAP, MEMBERSHIP, NUMBER_SYSTEMS,
-    NUMERAL, ORDER, PLUS, POWERSET, PROPERTY_OF, SUBSET, THERE_IS, THERE_IS_SOME,
-    WITHOUT,
+    EQUALITY, FOR_ALL, FOR_ALL_SETS, FUNCTION_ON, FUNCTION_TYPE, IMPLICATION, IN,
+    INTEGER_RANGE, LOGICAL_NOT, MAP, MEMBERSHIP, NUMBER_SYSTEMS, NUMERAL, ORDER, PLUS,
+    POWERSET, PROPERTY_OF, SUBSET, THERE_IS, THERE_IS_SOME, WITHOUT,
 };
 use crate::outcome::{Built, Declined, Route};
 use crate::rules::{self, System};
@@ -77,9 +76,9 @@ pub use self::joins::{
     check_function_types, check_joins, check_recursions_cited, check_subjects,
     join_claim_parts, join_places, join_wholes,
 };
-pub(super) use self::kinds::domains_asked;
 use self::kinds::*;
 pub use self::kinds::{check_kinds, check_requires};
+pub(super) use self::kinds::{domains_asked, DomainsAsked};
 pub(super) use self::repeated::membership_said_once;
 pub use self::repeated::{check_from_lines, check_repeated, check_surplus};
 pub use self::substitutes::{

@@ -11,6 +11,7 @@ use super::super::record::{
     ConditionBy, ConditionPart, PartialCondition, Sign, StatedIn,
 };
 use super::*;
+use crate::checker::library::part_pair;
 use crate::citing::{self, Introduced, NonzeroHow};
 use crate::corpus::DefineLine;
 use crate::formula::page;
@@ -19,8 +20,8 @@ use crate::methods::membership::{self as members, Facts, Range, Summed};
 use crate::notations::{
     AT_MOST, CLOSED_INTERVAL, CONDITIONAL, DERIVATIVE, EQUALITY, FUNCTION_LIMIT,
     IMPLICATION, INTEGERS, INTEGER_RANGE, INTEGRAL, LESS, LOGICAL_NOT, MAP, MEMBERSHIP,
-    MINUS, NATURALS0, NTH_DERIVATIVE, OPEN_INTERVAL, REAL_POWER, SERIES, SUBSET,
-    SUM_OVER, TENDS_TO, THERE_IS, THERE_IS_SOME, UNARY_MINUS,
+    MINUS, NATURALS0, NTH_DERIVATIVE, OPEN_INTERVAL, REAL_POWER, SERIES, SUM_OVER,
+    TENDS_TO, THERE_IS, THERE_IS_SOME, UNARY_MINUS,
 };
 use crate::sorts;
 use std::ptr;
@@ -725,18 +726,16 @@ fn said_at_members(facts: &[Node], reading: &Reading) -> Vec<Node> {
 }
 
 /// Whether a "for all" line over `over` speaks of every member of `set`:
-/// the two are one set, or one of `facts` says `set ⊆ over`, as
-/// `(v, u) ⊆ (a, b) ∖ {u}` does for a line over `(a, b) ∖ {u}`.
+/// the two are one set, or one of `facts` says `set ⊆ over` in either form
+/// (`library::part_pair`), as `(v, u) ⊆ (a, b) ∖ {u}` does for a line over
+/// `(a, b) ∖ {u}`.
 fn covers(over: &Node, set: &Node, facts: &[Node], known: &Known) -> bool {
     known.alike(over, set)
-        || facts
-            .iter()
-            .any(|f| match (f.notation(), f.children.as_slice()) {
-                (SUBSET, [inner, outer]) => {
-                    known.alike(inner, set) && known.alike(outer, over)
-                }
-                _ => false,
+        || facts.iter().any(|f| {
+            part_pair(f, known.ctx).is_some_and(|p| {
+                known.alike(&p.small, set) && known.alike(&p.big, over)
             })
+        })
 }
 
 /// The term a fact says is in ℝ or ℂ, where it says that.

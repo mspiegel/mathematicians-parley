@@ -203,7 +203,7 @@ impl<'a> Suppliers<'a> {
         // `{1, …, m} ⊆ {1, …, n}`.
         let facts = &self.parts.facts;
         for carrier in facts {
-            let sought = subset_member(carrier, fact);
+            let sought = subset_member(carrier, fact, known.ctx);
             for member in facts.iter().chain(sought.as_ref()) {
                 let pair = [carrier.clone(), member.clone()];
                 let carried = function_values(&pair, known.env, &known.sorts)
@@ -436,12 +436,11 @@ pub(super) fn for_all_carries(
     same(&substitute_apart(body, &at, ctx), fact)
 }
 
-/// Whether `subset`, `A ⊆ B` or `A ∈ 𝒫B` (`library::part_pair`), and
-/// `member`, `k ∈ A`, give `fact`, `k ∈ B`.
-/// The membership `subset`, `A ⊆ B`, carries to `fact`, `t ∈ B`: `t ∈ A`.
-/// None where `subset` is no subset or `fact` no membership.
-pub(super) fn subset_member(subset: &Node, fact: &Node) -> Option<Node> {
-    let SetPart { small, .. } = super::super::library::part_pair(subset)?;
+/// The membership `subset`, `A ⊆ B` in either form (`library::part_pair`),
+/// carries to `fact`, `t ∈ B`: `t ∈ A`. None where `subset` is no subset or
+/// `fact` no membership.
+pub(super) fn subset_member(subset: &Node, fact: &Node, ctx: &Context) -> Option<Node> {
+    let SetPart { small, .. } = super::super::library::part_pair(subset, ctx)?;
     match (fact.notation(), fact.children.as_slice()) {
         (MEMBERSHIP, [point, _]) => {
             Some(fact.with_children(vec![point.clone(), small]))
@@ -450,6 +449,8 @@ pub(super) fn subset_member(subset: &Node, fact: &Node) -> Option<Node> {
     }
 }
 
+/// Whether `subset`, `A ⊆ B` in either form (`library::part_pair`), and
+/// `member`, `k ∈ A`, give `fact`, `k ∈ B`.
 pub(super) fn subset_carries(
     subset: &Node,
     member: &Node,
@@ -458,7 +459,9 @@ pub(super) fn subset_carries(
 ) -> bool {
     let none = IndexMap::new();
     let same = |a: &Node, b: &Node| alike(a, b, reading, &none, &none);
-    let Some(SetPart { small, big }) = super::super::library::part_pair(subset) else {
+    let Some(SetPart { small, big }) =
+        super::super::library::part_pair(subset, reading.ctx)
+    else {
         return false;
     };
     match (member.children.as_slice(), fact.children.as_slice()) {
