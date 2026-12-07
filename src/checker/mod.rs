@@ -1645,6 +1645,14 @@ fn theorem_record(
         .zip(&record.introduced)
         .map(|(lines, letters)| bounds::said_by(lines, letters, ctx))
         .collect();
+    let above: Vec<Vec<(String, library::Stated)>> = thm
+        .steps
+        .iter()
+        .map(|step| c.known[i].scope_above(step))
+        .collect();
+    for (said, lines) in record.bounds.iter_mut().zip(&above) {
+        bounds::place(said, lines, &c.known[i]);
+    }
     record.finite_at = finite_at_lines(&in_scope, &record, ctx);
     record.read_at = thm
         .steps
@@ -1690,6 +1698,10 @@ fn theorem_record(
     let header = record.introduced.first().cloned().unwrap_or_default();
     record.statement_bounds =
         bounds::said_by(&hypothesis_lines(thm, &record), &header, &c.library.ctx);
+    // The hypotheses are in scope at the first step, by their labels.
+    if let Some(lines) = above.first() {
+        bounds::place(&mut record.statement_bounds, lines, &c.known[i]);
+    }
     record.unstated_defines =
         unstated_defines(thm, &record, &c.known[i].env.g.binders());
     // What a root said to be real says of the number under it, which no
@@ -1743,6 +1755,20 @@ fn theorem_record(
     record.joined_finite = joined_finite_of(thm, &record, &c.library.ctx);
     record.part_bounds = part_bounds_of(thm, &record, &c.library.ctx, c.library.env.g);
     record.step_bounds = step_bounds_of(thm, &record, &c.library.ctx);
+    // A step's own bounds besides the scope's: its requires lines, each by
+    // the record's name for it, and the lines it cites, which are in scope.
+    for ((said, lines), step) in
+        record.step_bounds.iter_mut().zip(&above).zip(&thm.steps)
+    {
+        let mut lines = lines.clone();
+        lines.extend(step.requires.iter().map(|r| {
+            (
+                record::requires_label(r.line),
+                library::Stated::Written(r.fact.clone()),
+            )
+        }));
+        bounds::place(said, &lines, &c.known[i]);
+    }
     record.set_systems = set_systems_of(&record);
     record.thing_types = thing_types_of(thm, &record, &c.known[i]);
     record.element_systems = element_systems_of(&record);

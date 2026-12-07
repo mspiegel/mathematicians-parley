@@ -10,6 +10,7 @@
 
 use indexmap::IndexMap;
 
+use crate::checker::record::FirstAt;
 use crate::formula::node::ByShape;
 use crate::formula::Node;
 use crate::notations::{
@@ -40,6 +41,12 @@ pub struct Bound {
     /// ℕ`, from which a backend proves the bound; None of a bound the rule
     /// reads from the set a quantifier runs over, which no line says.
     pub said_by: Option<Node>,
+    /// Where the page states `said_by`: the line in scope, and the
+    /// sentence or part of an "and" that states it, a requires line by its
+    /// label (`FirstAt`), which a backend takes the line from. None where
+    /// `said_by` is None, or what says it is no line's sentence: a part of
+    /// a formula before the part bounded, or a fact the checker derives.
+    pub said_at: Option<FirstAt>,
 }
 
 /// What is bound below inside a formula, beside the lines in scope: what a
@@ -155,6 +162,7 @@ pub fn said_bounds<A: BoundsAsk>(
                     term: t.clone(),
                     least,
                     said_by: Some(line.clone()),
+                    said_at: None,
                 });
             }
         }
@@ -164,6 +172,7 @@ pub fn said_bounds<A: BoundsAsk>(
                     term: t.clone(),
                     least,
                     said_by: Some(line.clone()),
+                    said_at: None,
                 });
             }
         }
@@ -338,6 +347,7 @@ pub fn inside_binder(
             term: letter.clone(),
             least,
             said_by: None,
+            said_at: None,
         });
     }
     said

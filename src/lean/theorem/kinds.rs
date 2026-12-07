@@ -2236,17 +2236,12 @@ impl<'a> Proof<'a> {
     /// (`Bound`), from that line as Lean states it: `t ∈ ℕ₀` itself, `t ∈ ℕ`
     /// by `le_of_lt`, `a ≤ t` by `le_trans` of `0 ≤ a`, `a < t` by `le_of_lt`
     /// of `lt_of_le_of_lt` of `0 ≤ a`, the numeral's fact by `norm_num`.
-    /// None where no line in scope says it, or says it of a bound that is no
-    /// numeral.
+    /// The line is taken at the place the checker recorded
+    /// (`Bound::said_at`). None where no line in scope says it, or says it
+    /// of a bound that is no numeral.
     pub(super) fn bound_nonneg(&self, b: &Bound) -> Option<Printed> {
-        let ctx = self.sources.ctx;
         let said = b.said_by.as_ref()?;
-        let line = self
-            .trees
-            .values()
-            .flatten()
-            .find(|s| matching::alike_top(&s.node, said, ctx))?;
-        let proof = line.proof.clone();
+        let proof = self.said_here(b.said_at.as_ref()?).built()?.proof;
         if said.notation() == MEMBERSHIP {
             let (_, system) = membership_of_whole(said)?;
             return Some(nonneg_of(system, proof));

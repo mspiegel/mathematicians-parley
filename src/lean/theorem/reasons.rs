@@ -11,7 +11,7 @@ use crate::checker::record::{
     AlgebraMade, Inspection, OrderFact, Restated, SuppliedBy, TakenCase,
 };
 use crate::citing::finite::FiniteSets;
-use crate::citing::{claimed_member, finite, Implication, ReadAtMember};
+use crate::citing::{claimed_member, finite, ReadAtMember};
 use crate::corpus::{skeleton, DefineParts, Recursion};
 use crate::formula::Sort;
 use crate::matching::{Binding, Meeting};
@@ -2600,15 +2600,13 @@ impl<'a> Proof<'a> {
     pub(super) fn line_says(&self, at: &FirstAt) -> Route<ProofSays> {
         // A membership a define says of the name it gives, `let r = m/p, a
         // natural number`, is the define's kind, kept apart from its
-        // equation (`define`).
+        // equation (`define`). A line citing such a define is given its kind
+        // in place of its equation (`Stated::Kind`), so every place the
+        // checker records in it is in the kind.
         let kind = self
             .trees
             .get(&super::kinds::kind_key(&at.line))
-            .and_then(|said| said.first())
-            .filter(|said| {
-                matches!(at.implied, Some(Implication::SystemFact { .. }))
-                    || matching::alike_top(&said.node, &at.written, self.sources.ctx)
-            });
+            .and_then(|said| said.first());
         let found = match kind {
             Some(said) => said.cited(),
             None => match self.line_part(at) {

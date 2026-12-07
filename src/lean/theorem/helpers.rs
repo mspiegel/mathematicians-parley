@@ -9,8 +9,7 @@ use super::*;
 use crate::checker::record::Substituted;
 use crate::corpus::proof::ChainLine;
 use crate::formula::Grammar;
-use crate::matching;
-use crate::matching::{Binding, Context};
+use crate::matching::{Binding, SubstitutionPlaces};
 use crate::notations::{
     APPLICATION, DISJUNCTION, INTEGER_RANGE, MEMBERSHIP, NUMBER_SYSTEMS, POWER,
 };
@@ -708,14 +707,17 @@ pub(super) fn haves_then(
 
 /// A claim `s ∈ S`, S ℤ, ℚ or ℝ and s of a wider type, shown by an
 /// equation, `name`, one side of which is in S already: that side is the
-/// witness, and the equation, with the casts pushed in, its proof. None
-/// where the claim or the equation is not so.
+/// witness, and the equation, with the casts pushed in, its proof. `put`
+/// is where the checker found the equation put (`Substituted::put`): the
+/// claim's term is a side only where it was put for the whole term, a = 1
+/// showing nothing of √b + 1. None where the claim or the equation is not
+/// so.
 pub(super) fn member_by_equation(
     writer: &Writer,
     equation: &Node,
     name: &Printed,
     claim: &Node,
-    ctx: &Context,
+    put: &SubstitutionPlaces,
 ) -> Option<super::super::doc::Proof> {
     let [term, set] = claim.children.as_slice() else {
         return None;
@@ -733,12 +735,7 @@ pub(super) fn member_by_equation(
     if writer.carrier(term).built()? <= n {
         return None;
     }
-    // The equation is of the claim's term: a = 1 shows nothing of √b + 1.
-    if !equation
-        .children
-        .iter()
-        .any(|side| matching::alike_top(side, term, ctx))
-    {
+    if put.places != [vec![0]] {
         return None;
     }
     equation.children.iter().enumerate().find_map(|(at, side)| {

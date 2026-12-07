@@ -22,7 +22,7 @@ use crate::notations::{
     SQUARE_ROOT, SUBSET, SUPERSCRIPT,
 };
 use crate::rules::WHOLE;
-use crate::{corpus, matching, rules};
+use crate::{corpus, rules};
 
 impl<'a> Proof<'a> {
     /// `intro a b` as a line of the proof at a depth of its blocks.
@@ -964,9 +964,7 @@ impl<'a> Proof<'a> {
                 // Beside an equation, as the check found it.
                 if !ordered {
                     let line = reason.just.line;
-                    if let Some(p) =
-                        self.member_beside(line, &term, node, &letters, facts)
-                    {
+                    if let Some(p) = self.member_beside(line, node, &letters, facts) {
                         return Route::Built(p);
                     }
                 }
@@ -1362,7 +1360,7 @@ impl<'a> Proof<'a> {
             }
         }
         facts.extend(cited);
-        let beside = self.shown_beside(i, &facts);
+        let beside = self.shown_beside(i);
         facts.extend(beside);
         facts
     }
@@ -1373,42 +1371,44 @@ impl<'a> Proof<'a> {
     /// `(by simpa only [← e] using h : ∃ m : ℤ, ↑m = a * f a)`; or, where
     /// the other side is said once and Lean computes it as an integer, that
     /// integer with the equation, `⟨p ^ 2 + q ^ 2, by exact_mod_cast e⟩`.
-    /// The facts are the step's, which hold both lines; a membership whose
-    /// lines Lean does not hold as the checker read them is left out.
-    pub(super) fn shown_beside(
-        &self,
-        i: usize,
-        facts: &[super::super::algebra::Cited],
-    ) -> Vec<super::super::algebra::Cited> {
-        let ctx = self.sources.ctx;
+    /// Each line is taken at the place the checker recorded
+    /// (`Besides::equation_at`, `other_at`); a membership whose lines Lean
+    /// does not hold there is left out.
+    pub(super) fn shown_beside(&self, i: usize) -> Vec<super::super::algebra::Cited> {
         let mut out = Vec::new();
         for shown in self.rec.places_shown.get(i).into_iter().flatten() {
             let ShownBy::Beside(beside) = &shown.by else {
                 continue;
             };
             let other = &beside.other;
-            let Some(e) = facts
-                .iter()
-                .find(|f| matching::alike_top(&f.node, &beside.equation, ctx))
+            let Some(e) = beside
+                .equation_at
+                .as_ref()
+                .and_then(|at| self.said_here(at).built())
             else {
                 continue;
             };
             // e is term = other, or other = term where it faces turned.
             let term_first = beside.facing == Facing::Straight;
-            // The line the checker found states the other side's membership.
-            let held = beside.other_stated.as_ref().and_then(|stated| {
-                facts
-                    .iter()
-                    .find(|f| matching::alike_top(&f.node, stated, ctx))
-            });
+            // The line the checker found states the other side's membership,
+            // at the place it recorded.
+            let held = match (&beside.other_stated, &beside.other_at) {
+                (Some(stated), Some(at)) => match self.said_here(at) {
+                    Route::Built(h) => Some((stated, h)),
+                    Route::Declined(_) => continue,
+                },
+                (Some(_), None) => continue,
+                (None, _) => None,
+            };
             let (node, proved) = match held {
                 // A line puts the other side in the system: it, rewritten by
                 // the equation, which turns the other side into the term.
-                Some(h) => {
-                    let node = h.node.with_children(vec![
-                        shown.term.clone(),
-                        h.node.children[1].clone(),
-                    ]);
+                Some((stated, h)) => {
+                    let [_, set] = stated.children.as_slice() else {
+                        continue;
+                    };
+                    let node =
+                        stated.with_children(vec![shown.term.clone(), set.clone()]);
                     let rule = match term_first {
                         true => t::backwards(e.proof.clone()),
                         false => t::forwards(e.proof.clone()),
@@ -1947,12 +1947,10 @@ impl<'a> Proof<'a> {
     pub(super) fn member_beside(
         &self,
         line: usize,
-        term: &Node,
         node: &Node,
         letters: &Introduced,
         facts: &[super::super::algebra::Cited],
     ) -> Option<super::super::doc::Proof> {
-        let ctx = self.sources.ctx;
         let shown = self.rec.members_shown.get(&line)?;
         let ShownBy::Beside(beside) = &shown.by else {
             return None;
@@ -1963,12 +1961,7 @@ impl<'a> Proof<'a> {
             return None;
         }
         let other = &beside.other;
-        if !matching::alike_top(&shown.term, term, ctx) {
-            return None;
-        }
-        let e = facts
-            .iter()
-            .find(|f| matching::alike_top(&f.node, &beside.equation, ctx))?;
+        let e = self.said_here(beside.equation_at.as_ref()?).built()?;
         let set = node.children.get(1)?.clone();
         let says = self
             .writer

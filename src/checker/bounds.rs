@@ -4,6 +4,8 @@
 //! or a real power as a real one where its base is at least 0 takes that
 //! from here.
 
+use super::citations;
+use super::library::{Known, Said, Stated};
 use crate::citing::bounds::{
     self, Bound, BoundsAsk, PartBounds, RangeEnds, SaidBounds,
 };
@@ -174,6 +176,7 @@ pub fn root_bound(at_least: &Node) -> Bound {
         term: at_least.children[0].clone(),
         least: 0,
         said_by: Some(at_least.clone()),
+        said_at: None,
     }
 }
 
@@ -195,6 +198,44 @@ pub fn said_beside(
     let mut out = said.clone();
     bounds::from_lines(&ask, &lines, &mut out);
     out
+}
+
+/// Each bound of `said` that one of `lines` states, placed where the line
+/// states it (`Bound::said_at`), as a citation of the line is placed
+/// (`citations::placed`): at the line's saying written as `said_by` is. A
+/// bound already placed keeps its place; one no line states, a fact the
+/// checker derives, has none.
+pub fn place(said: &mut SaidBounds, lines: &[(String, Stated)], known: &Known) {
+    if said
+        .terms
+        .iter()
+        .all(|b| b.said_at.is_some() || b.said_by.is_none())
+    {
+        return;
+    }
+    let read: Vec<(&str, Vec<Said>, usize)> = lines
+        .iter()
+        .map(|(label, stated)| {
+            (
+                label.as_str(),
+                known.says(stated),
+                known.sentence_count(stated),
+            )
+        })
+        .collect();
+    for bound in &mut said.terms {
+        let Some(by) = bound.said_by.as_ref().filter(|_| bound.said_at.is_none())
+        else {
+            continue;
+        };
+        bound.said_at = read.iter().find_map(|(label, says, own)| {
+            let s = says
+                .iter()
+                .filter(|s| s.implied.is_none())
+                .find(|s| s.written.spelt_alike(by))?;
+            citations::placed(label, s, says, *own)
+        });
+    }
 }
 
 /// What the parts before each part of `lines` bound below, read with

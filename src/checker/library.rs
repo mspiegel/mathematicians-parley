@@ -975,13 +975,20 @@ impl<'a> Known<'a> {
     /// where it is in reach (`in_reach`), and not the lines of the blocks
     /// the step owns, which it cites as their ends.
     pub fn scope_lines(&self, step: &Step) -> Vec<Node> {
+        self.scope_above(step)
+            .iter()
+            .flat_map(|(_, stated)| self.said_parts(stated))
+            .flatten()
+            .collect()
+    }
+
+    /// The lines `scope_lines` reads, each by the reference that names it.
+    pub fn scope_above(&self, step: &Step) -> Vec<(String, Stated)> {
         self.scope(step)
             .iter()
             .filter(|(key, _)| self.in_reach(key, step))
-            .map(|(_, stated)| stated)
-            .filter(|stated| stated.line().is_none_or(|l| l < step.line))
-            .flat_map(|stated| self.said_parts(stated))
-            .flatten()
+            .filter(|(_, stated)| stated.line().is_none_or(|l| l < step.line))
+            .map(|(key, stated)| (key.clone(), stated.clone()))
             .collect()
     }
 

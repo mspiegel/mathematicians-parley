@@ -1291,6 +1291,7 @@ impl<'a> Proof<'a> {
                 term: Node::name(was.sort.clone(), letter),
                 least: a.min(b),
                 said_by: None,
+                said_at: None,
             });
         }
         w.motive = Some(Rc::new(super::super::expr::Motive {
@@ -1585,14 +1586,11 @@ impl<'a> Proof<'a> {
                     .map(|c| (c.node.clone(), c.proof.clone()));
                 // Put into a line Lean's types give, `⌊A⌋ ∈ ℤ`, the claim is
                 // a membership the equation shows.
-                if let Some((line, name)) = &chosen {
-                    if let Some(proof) = member_by_equation(
-                        &self.writer,
-                        line,
-                        name,
-                        claim,
-                        self.sources.ctx,
-                    ) {
+                let places = self.rec.substituted.get(&just.line).map(|r| &r.put);
+                if let (Some((line, name)), Some(places)) = (&chosen, places) {
+                    if let Some(proof) =
+                        member_by_equation(&self.writer, line, name, claim, places)
+                    {
                         return Route::Built(proof);
                     }
                 }
