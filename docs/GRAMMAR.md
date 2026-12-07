@@ -704,8 +704,12 @@ substitution in the corpus comes close.
                   { <theorem field> }
                   { <hypothesis> | <naming> }
                   <conclusion>
+                  [ <suffices> ]
                   [ `by` <justification> ]
                   { <naming> | <step> }
+<suffices>    ::= `suffices` <formula> `(` <label> `)`
+                  <justification> { <requires> }
+                  (only where a `by` line follows)
 <theorem field> ::= `note` <words>
 <hypothesis>  ::= ( `let` <introduction> | `assume` <formula> ) `(` <label> `)`
 <introduction>::= <name> `∈` <term>
@@ -1084,6 +1088,9 @@ with a capital, as `C ⊆ A` does.
 A step numbered `p.n` belongs to the block of the step numbered `p`.
 Under a theorem's `by` line, a step numbered `n` belongs to the theorem's
 block: the theorem is the step its method proves, and has no number.
+Under a `suffices` line the theorem's step claims the goal the line names,
+and the line's justification is a step claiming the `then` line, standing
+after the theorem's block and outside it.
 
 ```grammar
 <requires> ::= `requires` <formula> `:` <justification>
@@ -1192,7 +1199,8 @@ step`, and cases declares a repeating `case` whose parts open with `assume`.
 An induction's `step` part opens with `let k ∈ X` and `assume step N is true
 for k, the induction hypothesis (IH)`, or, where the theorem is proved `by`
 the induction, `assume the theorem is true for k, the induction hypothesis
-(IH)`. The second writes no formula of its
+(IH)`, or, under a `suffices` line labelled G, `assume G is true for k, the
+induction hypothesis (IH)`. The second writes no formula of its
 own: what it assumes is step N's statement after "for all k ∈ X,", taken
 from the tree of N's claim (`Opener::is_hypothesis`), and the k it names is
 the letter that claim binds. Over the parts of a set, a claim "for all Y ⊆

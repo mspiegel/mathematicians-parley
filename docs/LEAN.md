@@ -844,7 +844,10 @@ nor are a block's closing lines.
 
 ## How a block ends
 
-A block, a part of one, or the theorem ends on its last step. Where that step
+A block, a part of one, or the theorem ends on its last step. Under a
+`suffices` line that step is the line's justification, written as a step is
+after the block that proves the goal. Lean's `suffices` tactic is not used.
+Where that step
 says what is owed as Lean writes both, its proof is the goal's: its `have`
 goes, a term proves the goal by `exact`, and a block's tactics stand in its
 place. Where the checker met them otherwise than as written (`ends_met`),

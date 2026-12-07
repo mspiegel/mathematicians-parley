@@ -114,6 +114,9 @@ theorem even-square
   everything, was rejected: it attaches a type to the thing, and names
   collections a school reader has never met.
 - The `then` line is the conclusion.
+- A `suffices` line after `then` names what the proof proves in the
+  conclusion's place, and the citation that gives the conclusion from it
+  (Blocks).
 - Each hypothesis carries a label in parentheses. The proof cites it by
   label wherever it would cite a line number.
 - The one-sentence form "for all integers n, if n² is even then n is even"
@@ -166,7 +169,8 @@ the 2 that is not there, and the checker reports it. A step is:
 
 The last step of a proof is the theorem's conclusion, unless the theorem is
 proved `by` a method (Blocks), whose block ends the proof as a step's block
-ends the step. Every other step is there to be used: a later step, a requires line, a row or a let's reason
+ends the step; under a `suffices` line that block ends on the goal the line
+names, and the line's own justification gives the conclusion. Every other step is there to be used: a later step, a requires line, a row or a let's reason
 cites it, or it is the last step of its part of a block, which claims what
 the part owes. A step nothing cites says something the proof never goes on
 to use, and the checker reports it.
@@ -418,9 +422,43 @@ block holds every step of the proof, and each part owes what the method
 says, as under a numbered step. A step outside the block, or under a method
 with parts outside every part, is a defect. An induction's hypothesis names
 the theorem, `assume the theorem is true for k, the induction hypothesis
-(IH)`, and a message names it "the theorem". `by` takes the methods that
-open a block: `both directions`, `contradiction`, `proof`, `induction` and
-`cases`.
+(IH)`, or, under a `suffices` line, its label, and a message names it "the
+theorem". `by` takes the methods that open a block: `both directions`,
+`contradiction`, `proof`, `induction` and `cases`.
+
+**A theorem that follows from its proof's goal by one citation says so
+under `then`.** A proof that unfolds "irrational" once at the end, or puts n
+for k in what an induction proved of every k, would otherwise prove that
+goal as a step 1 holding every other step, and close with a step 2 giving
+the `then` line from it. The goal is written once instead, on a `suffices`
+line between `then` and `by`, with a label, and the citation that gives the
+`then` line from it is written under it, as a step's is:
+
+```proof
+theorem cubic-root-is-irrational
+  let x ∈ ℝ                                                           (H1)
+  assume x³ + x + 3 = 0                                               (H2)
+  then        x is irrational
+  suffices    x ∉ ℚ                                                   (G)
+              def:irrational, from G
+  by          contradiction
+
+suppose x ∈ ℚ                                                         (S)
+
+1.  p ∈ ℤ. q ∈ ℤ. q > 0. x = p/q. …
+```
+
+It reads "it suffices to show x ∉ ℚ, by the definition of irrational". The
+line under the goal is a step's justification, with the step's requires
+lines under it, and its claim is the `then` line: the reader checks it as
+they would a step claiming that x is irrational. The block under `by` owes
+the goal in place of the `then` line. Only that justification cites the
+goal's label, since nothing in the block may rest on what the block proves.
+An induction's hypothesis names it, `assume G is true for k, the induction
+hypothesis (IH)`. A `suffices` line comes once and needs the `by` line after
+it. Without one, the steps would end on the goal and gain nothing over a
+last step citing them. The form is Lamport's SUFFICES, and a textbook's "it
+suffices to show".
 
 **A part of a block names the method of its own block the same way.** An
 induction's part, a case, a direction or a `proof` block whose argument is a
@@ -634,7 +672,7 @@ step of its own.
 | `restate L` | as `join`, for one cited line: the claim is that line, or what `join` would take from it, such as one of its parts. A define the step cites to read a name is not a line: `restate D1, 1`. A `join` of one line, or a `restate` of several, is refused, and told the word to use |
 | `contradiction`, then `suppose B (S)` | C is the step's claim; the block supposes B, labelled S, and its last step reaches the opposite of an earlier line and names it after its reasons, `inequalities, from 3.1, contradicting 3.4`, or reaches a closed fact that `arithmetic`, or `real arithmetic` where it holds a square root, π, e or a logarithm, finds false and says so after its claim, `2 ≤ 1, which is impossible`. Some step of the block cites S. B is either "not C", which is reductio, or the thing C negates, which is how a negation is proved directly; no formula is its own double negation, so which one it is never has to be guessed. Any rewriting of B, such as p ≤ n for "not p > n", is a step inside the block. `METHODS.md` says what each shape expands to and which of them needs the classical step |
 | `proof`, then `let x ∈ S (K)` and `assume A (H)` | the claim is "for all x ∈ S, if A then B", or "if A then B" where the block opens with `assume` alone; the block opens with the claim's `let` and `assume` lines, each labelled, and its last step is B, or, where A cannot hold, a step reaching the opposite of an earlier line that names it after its reasons, as a case that cannot occur does. The claim is one sentence: the block proves one statement, and each other sentence is a step of its own |
-| `induction on k starting at m`, with parts `base` and `step` | the claim is "for all k ∈ X, P(k)", X being ℕ or ℕ₀ and m its first element; the `base` part's last step claims P(m); the `step` part opens with `let k ∈ X (K)` and `assume step N is true for k, the induction hypothesis (IH)` (or, where the theorem is proved `by` the induction, `assume the theorem is true for k, the induction hypothesis (IH)`), those two lines in that order and no other before any `by` line (Blocks), N being the induction's number, and its last step claims P(k + 1), with P read off the claim. A claim about only some k, "for all k ∈ ℕ₀ with k ≤ n, S", is the formula "for all k ∈ ℕ₀, if k ≤ n then S", so P(k) is "if k ≤ n then S": the base claims "if 0 ≤ n then …", and each part proves its "if" by a `proof` block opening `assume`. The starting point is written even when the set fixes it, so that every induction reads the same way and inductions from 2 or 4 need no new form. k is a letter of the induction's own: one the theorem or a block around the induction has already introduced would be two things at once, and a reader could not tell which a line means. P(k) mentions k: a statement that does not is no induction, and is a step of its own. The claim is one sentence. Over the parts of a finite set, the claim is "for all Y ⊆ X, P(Y)" and the start ∅, and a requires line says X is finite. The `step` part opens with `let Y ⊆ X (K)`, the induction hypothesis and `let a ∈ X ∖ Y`, those three lines in that order, and its last step claims P(Y ∪ {a}) |
+| `induction on k starting at m`, with parts `base` and `step` | the claim is "for all k ∈ X, P(k)", X being ℕ or ℕ₀ and m its first element; the `base` part's last step claims P(m); the `step` part opens with `let k ∈ X (K)` and `assume step N is true for k, the induction hypothesis (IH)` (or, where the theorem is proved `by` the induction, `assume the theorem is true for k, the induction hypothesis (IH)`, or `assume G is true for k, …` where a `suffices` line labelled G names what the induction proves), those two lines in that order and no other before any `by` line (Blocks), N being the induction's number, and its last step claims P(k + 1), with P read off the claim. A claim about only some k, "for all k ∈ ℕ₀ with k ≤ n, S", is the formula "for all k ∈ ℕ₀, if k ≤ n then S", so P(k) is "if k ≤ n then S": the base claims "if 0 ≤ n then …", and each part proves its "if" by a `proof` block opening `assume`. The starting point is written even when the set fixes it, so that every induction reads the same way and inductions from 2 or 4 need no new form. k is a letter of the induction's own: one the theorem or a block around the induction has already introduced would be two things at once, and a reader could not tell which a line means. P(k) mentions k: a statement that does not is no induction, and is a step of its own. The claim is one sentence. Over the parts of a finite set, the claim is "for all Y ⊆ X, P(Y)" and the start ∅, and a requires line says X is finite. The `step` part opens with `let Y ⊆ X (K)`, the induction hypothesis and `let a ∈ X ∖ Y`, those three lines in that order, and its last step claims P(Y ∪ {a}) |
 | `cases, from L`, with one `case` part per disjunct, two or more: one case is no case split, and is a plain step | L claims "P or Q": the line as a whole is the "or", as written or, for a "for all" line cited inside a block, read at the block's letter (What a cited line says); a line saying the "or" and something besides is not it; each part opens with `assume` of its disjunct, labelled, in the order of L, and its last step claims the same formula as the step above the block |
 | `both directions`, with two `direction` parts | the claim is "A ↔ B"; the first part opens with `assume A`, labelled, and its last step claims B; the second opens with `assume B` and its last step claims A. It is how a textbook proves "if and only if", a direction at a time |
 | `calculation`, then a chain | each line of the chain is `rel t  reason`, where rel is =, ≤, <, ≥ or >, or `≡ t (mod n)`, and the reason is one of these: a line number or label whose claim is exactly the previous term rel t; `arithmetic` or `real arithmetic`, where the previous term and t differ only in pieces with no letter in them, each piece worked out, or where the line is a congruence of numerals alone; or any other reason a step claiming "previous term rel t" could give: `algebra` or `algebra, from L`, `substitute line L`, `instantiate v := t in line L`, or a theorem or definition cited as a step cites it. Their requires lines go under the calculation step. The chain goes one way, its orders all ≤ and < or all ≥ and >; the claim is first term rel last term, with rel being = if every line is =, ≤ if every line is = or ≤, < if any line is <, ≥ and > the same way going down, and ≡ (mod n) if any line is ≡, every ≡ line saying the same n, none mixed with an order, and every line after the first ≡ a ≡ too (`GRAMMAR.md`). A calculation opens no block: its chain is all of it. A chain that says ≡ relates integers: each term is one, said once, by a line a link cites, or beside one in an equation such a line says |

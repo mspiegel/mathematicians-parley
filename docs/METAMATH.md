@@ -859,7 +859,10 @@ The statement is read with those written out (`from_outside`), so its set.mm
 form never names them and a theorem citing it needs none of them. The proof
 introduces them at its first step, as any define above the first step is,
 and its steps are about the names; the last step's claim is carried to the
-written-out statement by `same`. A cited theorem's own lines are read in its
+written-out statement by `same`. Under a `suffices` line the last step is
+the line's justification, elaborated as any step is, after the block that
+proves the goal. The kernel proof is the one a step 1 proving the goal and
+a step 2 citing it would give. A cited theorem's own lines are read in its
 own file's definitions (`in_its_names`), so its T is its file's T whatever
 the citing proof calls T; an `obtain` from one parses its conclusion the same
 way, with the theorem's sorts, so a letter its `let` lines give, such as a

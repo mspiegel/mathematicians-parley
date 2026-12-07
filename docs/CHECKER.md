@@ -563,6 +563,9 @@ out at that step.
   in what is owed (`Meeting::turns`), `[0]` of the `k = 1` in "k = 1 or
   k = n! + k" met with "1 = k or k = n! + k", and a backend turns it
   there. Lean closes the block by the one tactic that meeting gives.
+  Under a `suffices` line the theorem's block ends on the goal, and the
+  step ending the proof is the line's justification, claiming the
+  conclusion.
 - `opener_met`: how each opener that stands for part of its block's claim
   meets that part, by the opener's line (`formulas::opener_meetings`): a
   `proof` block's `assume` line, as the page writes it, with what the claim
