@@ -650,8 +650,9 @@ waits for the first proof that needs one.
 and record grammar that go with this section.
 
 **A record answers two questions, and its header says both.** What the item
-is: an `axiom`, given and not proved; a `theorem`, proved; or a `definition`,
-where a word or a symbol gets its meaning. And, for a theorem, whether it is
+is: an `axiom`, given and not proved; a `theorem` or a `lemma`, proved; or a
+`definition`, where a word or a symbol gets its meaning. And, for a theorem
+or a lemma, whether it is
 there for the theorem prover, one no textbook would cite: if it is, the header
 opens with `mundane`.
 
@@ -667,12 +668,14 @@ definition C
 | `axiom` | 38 |
 | `theorem` | 111 |
 | `mundane theorem` | 519 |
+| `lemma` | 0 |
+| `mundane lemma` | 0 |
 | `definition` | 81 |
 
 The definitions count the two defines of a phrase in
 `corpus/stdlib/calculus.proof`.
 
-**Only a theorem is mundane.** An axiom or a definition gives something its
+**Only a theorem or a lemma is mundane.** An axiom or a definition gives something its
 meaning, and a pedantic textbook cites it: "by trichotomy", "by the definition
 of an even number". A method is named on the line that uses it. `mundane` is
 not a kind. A bare `mundane int-closure` is a defect, and so is `mundane`
@@ -750,6 +753,8 @@ item.**
   chosen: excluded middle is the axiom, as textbooks present it, and the laws
   proved from it are theorems.
 - A **theorem** is a result proved from the axioms and definitions.
+- A **lemma** is a theorem the author labels as a step toward another
+  result. It is everything a theorem is, and only its label differs.
 - A **definition** is where a word or a symbol gets its meaning, as above.
 - **Mundane** marks a theorem that is there for the theorem prover, one a
   textbook would not cite. That covers membership and closure, symmetry, the
@@ -758,6 +763,9 @@ item.**
   is applied to, the bijection or the disjointness, and not the theorem. An
   axiom or a definition is never mundane: a pedantic textbook cites it, "since
   p is prime, p > 1, by the definition of a prime".
+
+A record proved by a Parley proof and that proof's header say the same
+words, `mundane` included.
 
 **Mundane is the dull-fact idea of `READERS.md` applied to a theorem.** Both
 pick out what a human proof leaves unsaid. The dull-fact test does it by a

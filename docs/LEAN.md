@@ -65,6 +65,8 @@ installed; the gate does.
   `theorem def_divides (d n : ℤ) : d ∣ n ↔ ∃ k : ℤ, n = d * k := Iff.rfl`.
 - `lean/Parley/<path>.lean`: each theorem the build covers, one file each,
   importing the items and theorems it cites.
+- A lemma is declared with Mathlib's `lemma`, and its file imports
+  `Mathlib.Tactic.Lemma`.
 - `lean/Parley.lean`, which imports them all.
 
 The Lean bridges are written by hand in `corpus/lean-bridges/`, a Lake
