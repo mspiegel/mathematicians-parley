@@ -156,28 +156,68 @@ impl<'a> Elaborator<'a> {
         let mut plain = Vec::new();
         let mut asking = Vec::new();
         for (label, side) in rules::STANDARD {
-            if !self.b.sigs.contains_key(label) {
+            let Some(rule) = self.rule_of(label, *side) else {
                 continue;
-            }
-            let says = self.statement(label);
-            let mut body = says.clone();
-            while body.label() == Some("wi") {
-                body = body.children()[1].clone();
-            }
-            let s = *side as usize;
-            let rule = Rewrite {
-                label: label.to_string(),
-                given: body.children()[1 - s].clone(),
-                gives: body.children()[s].clone(),
-                names: names_of(&says),
             };
-            if says.label() == Some("wi") {
-                asking.push(rule);
-            } else {
-                plain.push(rule);
+            match self.statement(label).label() == Some("wi") {
+                true => asking.push(rule),
+                false => plain.push(rule),
             }
         }
         [plain, asking]
+    }
+
+    /// The lemma `label` read as a rule from the side that is not `side`
+    /// to `side`, below what it asks first; None where set.mm lacks it.
+    fn rule_of(&self, label: &str, side: Side) -> Option<Rewrite> {
+        if !self.b.sigs.contains_key(label) {
+            return None;
+        }
+        let says = self.statement(label);
+        let mut body = says.clone();
+        while body.label() == Some("wi") {
+            body = body.children()[1].clone();
+        }
+        let s = side as usize;
+        Some(Rewrite {
+            label: label.to_string(),
+            given: body.children()[1 - s].clone(),
+            gives: body.children()[s].clone(),
+            names: names_of(&says),
+        })
+    }
+
+    /// ( where -> one <-> other ) where one of the two is the other in its
+    /// other form by a family's lemma saying the two are one
+    /// (`rules::OtherForms::both_ways`, `Row::OtherForm`), what the lemma
+    /// asks proved from the record (`asked_from_record`). None where
+    /// neither is, so the walk goes a level in.
+    pub(super) fn closed_other_form(
+        &mut self,
+        one: &Term,
+        other: &Term,
+        where_: &Rpn,
+        held: &Facts,
+    ) -> Checked<Option<Route<Proof>>> {
+        if self.rpn(one) == self.rpn(other) {
+            return Ok(None);
+        }
+        let rules: Vec<Rewrite> = rules::OTHER_FORMS
+            .iter()
+            .filter_map(|f| self.rule_of(f.both_ways, Side::Right))
+            .collect();
+        let (a, b) = (self.rpn(one), self.rpn(other));
+        if let Some((body, proof)) = self.asking_rule_of(&rules, one, where_, held)? {
+            if self.rpn(&body) == b {
+                return Ok(Some(Built(proof)));
+            }
+        }
+        if let Some((body, proof)) = self.asking_rule_of(&rules, other, where_, held)? {
+            if self.rpn(&body) == a {
+                return Ok(Some(Built(pf!(self.b; where_, b, a, proof, "bicomd"))));
+            }
+        }
+        Ok(None)
     }
 
     /// ( where -> cur <-> nxt ), or `=`, for one rewrite at the head.
@@ -1038,8 +1078,9 @@ impl<'a> Elaborator<'a> {
             said_in,
             spelt: &[],
         };
+        let by_met = met.reads_out() || met.crosses_other_form();
         if !met.turned {
-            return match met.reads_out() {
+            return match by_met {
                 false => self.written_out_alike(given, want, scope, facts),
                 true => self.written_out_read(given, want, reads, scope, facts),
             };
@@ -1061,7 +1102,7 @@ impl<'a> Elaborator<'a> {
         if self.rpn(&turned) == self.rpn(want) {
             return Ok(Built(first));
         }
-        let rest = take!(match met.reads_out() {
+        let rest = take!(match by_met {
             false => self.written_out_alike(&turned, want, scope, facts)?,
             true => self.written_out_read(&turned, want, reads, scope, facts)?,
         });
@@ -1189,6 +1230,17 @@ impl<'a> Elaborator<'a> {
         held: &Facts,
     ) -> Checked<Option<(Term, Proof)>> {
         let rules: Vec<Rewrite> = self.rewrites(true).iter().cloned().collect();
+        self.asking_rule_of(&rules, term, where_, held)
+    }
+
+    /// `asking_rule` among `rules`.
+    fn asking_rule_of(
+        &mut self,
+        rules: &[Rewrite],
+        term: &Term,
+        where_: &Rpn,
+        held: &Facts,
+    ) -> Checked<Option<(Term, Proof)>> {
         for rule in rules {
             let Some(mut bound) = fit(&rule.given, term, &Binding::new(), &rule.names)
             else {
@@ -1710,6 +1762,9 @@ impl<'a> Elaborator<'a> {
         if let Reads::Met { met, .. } = reads {
             if met.drops_identity() {
                 middle.push(Row::Identity);
+            }
+            if met.crosses_other_form() {
+                middle.push(Row::OtherForm);
             }
         }
         let maps = self.maps_readable(reads, given, want);

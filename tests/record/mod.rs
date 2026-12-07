@@ -304,7 +304,7 @@ pub fn printed_but(
     for (line, applied) in &record.domains_read {
         for one in applied {
             let by = match &one.said {
-                DomainSaid::Line(at) => place(at),
+                DomainSaid::Line { at, .. } => place(at),
                 DomainSaid::Introduced(at) => {
                     format!("its introduction, {}", place(at))
                 }

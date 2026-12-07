@@ -1267,7 +1267,9 @@ impl<'a> Elaborator<'a> {
     /// ( scope -> want ) from `proof` of `said`, the two met as `met` says
     /// but for how the build spells them: with each define or map the
     /// checker read out read at its argument where `met` records one
-    /// (`Meeting::reads_out`, `written_out_read`), `said` in the tree
+    /// (`Meeting::reads_out`, `written_out_read`), and each fact in its
+    /// other form crossed where `met` reads one so
+    /// (`Meeting::crosses_other_form`), `said` in the tree
     /// `said_in`, and otherwise by the build's spelling alone
     /// (`written_out_carried`). None where they differ otherwise.
     #[allow(clippy::too_many_arguments)]
@@ -1281,7 +1283,7 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Option<Proof>> {
-        if said == want || !met.reads_out() {
+        if said == want || !(met.reads_out() || met.crosses_other_form()) {
             return self.written_out_carried(said, proof, want, scope, facts);
         }
         let (given, wanted) = (self.to_term(said), self.to_term(want));

@@ -768,6 +768,9 @@ pub struct Obtains {
     /// The "there is" each obtain step obtains from, at the step's values
     /// (`CheckedTheorem::obtained_existence`).
     pub existence: IndexMap<usize, Node>,
+    /// How each step's memberships meet the "there is"'s
+    /// (`CheckedTheorem::obtained_memberships`).
+    pub memberships: IndexMap<usize, Vec<Option<Meeting>>>,
 }
 
 /// `Obtains` of each obtain step; no parts for a step whose sentences do
@@ -777,6 +780,7 @@ pub fn obtained_parts(thm: &Theorem, library: &Library, known: &Known) -> Obtain
         parts: IndexMap::new(),
         from: IndexMap::new(),
         existence: IndexMap::new(),
+        memberships: IndexMap::new(),
     };
     for step in &thm.steps {
         let just = &step.just;
@@ -795,6 +799,7 @@ pub fn obtained_parts(thm: &Theorem, library: &Library, known: &Known) -> Obtain
         };
         if read.faults.is_empty() {
             out.parts.insert(just.line, read.parts);
+            out.memberships.insert(just.line, read.memberships);
             if let Some(existence) = read.existence {
                 out.existence.insert(just.line, existence);
             }
@@ -808,6 +813,9 @@ pub fn obtained_parts(thm: &Theorem, library: &Library, known: &Known) -> Obtain
 pub(super) struct ObtainedReading {
     pub(super) faults: Vec<(usize, String)>,
     pub(super) parts: Vec<ObtainedPart>,
+    /// How each membership claimed meets the one the "there is" gives
+    /// (`Obtains::memberships`).
+    pub(super) memberships: Vec<Option<Meeting>>,
     /// The "there is" read at the step's values, which the build reads
     /// the obtained letters out of; None where none is found.
     pub(super) existence: Option<Node>,
@@ -899,6 +907,7 @@ pub(super) fn obtained_reading(
     let mut reading = ObtainedReading {
         faults: Vec::new(),
         parts: Vec::new(),
+        memberships: Vec::new(),
         existence: None,
     };
     let just = &step.just;
@@ -1042,9 +1051,9 @@ pub(super) fn obtained_reading(
     else {
         return None; // `check_formulas` says it does not read
     };
-    // A membership written `x ∈ S` is the one the "there is" gives, and
-    // `X ⊆ A` is `X ∈ 𝒫A` written the other way; one its notation spells
-    // otherwise, `f : X → Y`, is the elaborator's to read.
+    // Each membership claimed meets the one the "there is" gives, `X ⊆ A`
+    // the other form of `X ∈ 𝒫A`; one its notation spells otherwise, `f :
+    // X → Y`, is the elaborator's to read.
     for (
         ExistsLetter {
             name: letter,
@@ -1053,22 +1062,34 @@ pub(super) fn obtained_reading(
         claimed,
     ) in order.iter().zip(&said)
     {
-        let member = match (claimed.notation(), domain.notation()) {
-            (SUBSET, POWERSET) if domain.children.len() == 1 => {
-                bound_in(Bound::Part, letter, &domain.children[0], library.env.g)
-            }
-            _ => bound_in(Bound::Member, letter, domain, library.env.g),
-        };
+        let member = bound_in(Bound::Member, letter, domain, library.env.g);
         let member = substitute_apart(&member, &put, &library.ctx);
-        if claimed.notation() == member.notation() && meets(claimed, &member).is_none()
-        {
+        let meeting = meets(claimed, &member);
+        let compared = match claimed.notation() {
+            MEMBERSHIP => true,
+            SUBSET => domain.notation() == POWERSET,
+            _ => false,
+        };
+        let missed = compared && meeting.is_none();
+        reading.memberships.push(meeting);
+        if missed {
+            // Said as the claim's sentence spells a membership, as `there is
+            // X ⊆ A` writes its binder: X ⊆ A, not X ∈ 𝒫A.
+            let shown = match (claimed.notation(), domain.children.as_slice()) {
+                (SUBSET, [whole]) => substitute_apart(
+                    &bound_in(Bound::Part, letter, whole, library.env.g),
+                    &put,
+                    &library.ctx,
+                ),
+                _ => member,
+            };
             reading.faults.push((
                 step.line,
                 format!(
                     "step {} claims {}, and what it obtains says {}",
                     step.number,
                     known.print(claimed),
-                    known.print(&member)
+                    known.print(&shown)
                 ),
             ));
         }

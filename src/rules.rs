@@ -999,6 +999,11 @@ impl Debug for SaidOtherwise {
 pub struct OtherForms {
     pub letters: &'static [FormLetter],
     pub forms: &'static [SaidOtherwise],
+    /// The set.mm lemma saying the two forms are one, `↔`, for a letter
+    /// bound where they stand: the build crosses by it under a "for all"
+    /// where the record notes the other form there (`Row::OtherForm`), and
+    /// by the forms' own lemmas at the top of a fact.
+    pub both_ways: &'static str,
 }
 
 /// A letter a family of other forms is written in, and its sort.
@@ -1011,6 +1016,7 @@ pub struct FormLetter {
 
 /// A part of a set is a member of its power set, and the other way round.
 pub const PARTS: OtherForms = OtherForms {
+    both_ways: "elpwg",
     letters: &[
         FormLetter {
             name: "x",
@@ -1042,6 +1048,7 @@ pub const PARTS: OtherForms = OtherForms {
 /// A point on line AB is a member of line AB, the set, and the other way
 /// round, and so is a point not on it (`def:stdlib/geometry/line`).
 pub const ON_LINE: OtherForms = OtherForms {
+    both_ways: "glinel",
     letters: &[
         FormLetter {
             name: "P",
@@ -1640,14 +1647,6 @@ pub const STANDARD: &[(&str, Side)] = &[
     ("rexrp", Side::Right),
     ("rexss", Side::Left),
     ("rextru", Side::Right),
-    // A member of a power set is a part of the set, as the page writes it:
-    // `let X ⊆ A` holds X ∈ 𝒫A, and a lemma asks X ⊆ A.
-    ("elpwg", Side::Right),
-    // A member of line AB is a point on it, A, B and the point collinear:
-    // the two forms of `rules::ON_LINE`, read as one wherever they stand,
-    // under a "for all" too, as a part of a set and a member of its power
-    // set are.
-    ("glinel", Side::Right),
 ];
 
 // The parts of set.mm's classes a rule of `STANDARD` may ask, `rexss` a
@@ -1931,6 +1930,7 @@ pub fn every_label() -> Vec<TableEntry> {
     put("NUMERIC", &numeric);
     put("ONE_WAY", &[ONE_WAY.0, ONE_WAY.1]);
     for family in OTHER_FORMS {
+        put("OTHER_FORMS", &[family.both_ways]);
         for form in family.forms {
             put("OTHER_FORMS", &[form.lemma]);
         }

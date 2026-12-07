@@ -553,10 +553,19 @@ impl<'a> Elaborator<'a> {
             self.know(&lifted, typed, sealed);
         }
         // The claim's first sentences are the memberships of the names, each
-        // the one the existence lays down by one standard form: `C ⊆ A` is
-        // `C ∈ 𝒫A`. A function among the functions from X to Y is said by
-        // its type, `f : X → Y`, as above.
-        for (sentence, (variable, over)) in sentences.iter().zip(&layers) {
+        // met with the one the existence lays down as the record says
+        // (`CheckedTheorem::obtained_memberships`): `C ⊆ A` is `C ∈ 𝒫A` in
+        // its other form. A function among the functions from X to Y is said
+        // by its type, `f : X → Y`, as above.
+        let met_memberships = self
+            .checked
+            .obtained_memberships
+            .get(&step.just.line)
+            .cloned()
+            .unwrap_or_default();
+        for (k, (sentence, (variable, over))) in
+            sentences.iter().zip(&layers).enumerate()
+        {
             let said = self.term(sentence)?;
             let named = t!(variable, "cv");
             let member = match self.function_set(over) {
@@ -580,6 +589,32 @@ impl<'a> Elaborator<'a> {
                         continue;
                     }
                 }
+            }
+            if let Some(Some(met)) = met_memberships.get(k) {
+                let Some(held) = self.held(&lifted, &member, &inner)? else {
+                    continue;
+                };
+                let Some(proof) = self.met_carried(
+                    &member,
+                    held,
+                    &said,
+                    met,
+                    Tree::Second,
+                    &inner,
+                    &lifted,
+                )?
+                else {
+                    return Err(self.defect(
+                        step.line,
+                        format!(
+                            "step {number} claims {}, which is not carried from what it obtains, {}, as the record met them",
+                            self.render(&said),
+                            self.render(&member)
+                        ),
+                    ));
+                };
+                self.know(&lifted, said, proof);
+                continue;
             }
             let alike = self.written_out_alike(
                 &self.to_term(&member),

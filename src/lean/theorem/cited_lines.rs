@@ -346,12 +346,12 @@ impl<'a> Proof<'a> {
         member: Option<Printed>,
     ) -> Route<Printed> {
         match (&applied.said, member) {
-            (DomainSaid::Line(at) | DomainSaid::Introduced(at), _)
+            (DomainSaid::Line { at, .. } | DomainSaid::Introduced(at), _)
                 if at.implied.is_none() =>
             {
                 self.line_part(at).map(|found| found.proof)
             }
-            (DomainSaid::Line(at) | DomainSaid::Introduced(at), _) => {
+            (DomainSaid::Line { at, .. } | DomainSaid::Introduced(at), _) => {
                 self.line_says(at).map(|found| found.proof)
             }
             (DomainSaid::TakenFrom(_), _) => {

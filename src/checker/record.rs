@@ -406,6 +406,13 @@ pub struct CheckedTheorem {
     /// values, by the line of its justification: "there is n ∈ ℤ with n·2 =
     /// a". Its parts' places are `ObtainedPart::owed_at`.
     pub obtained_existence: IndexMap<usize, Node>,
+    /// How each membership an obtain step claims meets the one the "there
+    /// is" gives its name, in the order the names are obtained, by the line
+    /// of its justification (`Known::alike_how`), the claim's sentence the
+    /// first tree: `T ⊆ X` for T ∈ 𝒫X. None for a membership the page
+    /// writes in a notation of its own, `f : X → Y`, which the backend
+    /// reads.
+    pub obtained_memberships: IndexMap<usize, Vec<Option<Meeting>>>,
     /// How each instantiation's instance reaches its claim, a step's, a
     /// calculation row's or a requires line's, by the line of its
     /// justification
@@ -1575,8 +1582,14 @@ pub struct RecursionStep {
 /// (`CheckedTheorem::domains_read`).
 #[derive(Clone, Debug)]
 pub enum DomainSaid {
-    /// A line the step cites says it.
-    Line(FirstAt),
+    /// A line the step cites says it, at `at`, meeting the membership asked
+    /// as `meeting` says (`Known::alike_how`), the membership the first
+    /// tree and the line's fact the second: `C ⊆ A` for C ∈ 𝒫A. None where
+    /// the two were not compared, a requires line's.
+    Line {
+        at: FirstAt,
+        meeting: Option<Meeting>,
+    },
     /// The `let` line introducing the argument, a letter, says it: said
     /// once, which a step rests on without citing the line.
     Introduced(FirstAt),

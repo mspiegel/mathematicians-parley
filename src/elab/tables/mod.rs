@@ -91,6 +91,11 @@ pub enum Row {
     /// (`Elaborator::closed_read_out`): only the maps `MapsRead` lets each
     /// side read. Nothing else is rewritten.
     ReadOut(MapsRead),
+    /// A fact and the same fact in its other form, by its family's lemma
+    /// saying the two are one (`rules::OtherForms::both_ways`), where the
+    /// checker recorded the two met so (`Rewrite::OtherForm`): X ⊆ B and
+    /// X ∈ 𝒫B under "for all X ∈ 𝒫A". Nothing else is rewritten.
+    OtherForm,
     /// An equation and the same equation turned round, by `eqcom`, where
     /// the checker recorded the two met turned (`Meeting::turned`).
     Turned,

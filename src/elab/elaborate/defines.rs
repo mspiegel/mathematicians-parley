@@ -773,8 +773,8 @@ impl<'a> Elaborator<'a> {
                     .carried_within(at, system.label(), &t!(label), member, scope)?
                     .built())
             }
-            DomainSaid::Line(place) => {
-                self.placed_proof(place, None, &wanted, held, scope, held)
+            DomainSaid::Line { at, meeting } => {
+                self.placed_proof(at, meeting.as_ref(), &wanted, held, scope, held)
             }
             // The line says the argument is in the domain with points taken
             // out, x ∈ V ∖ {v(0)}, and a member of B ∖ C is one of B

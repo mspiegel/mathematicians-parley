@@ -2589,6 +2589,13 @@ impl Meeting {
         self.identities().next().is_some()
     }
 
+    /// Whether either tree was read in its other form somewhere
+    /// (`Rewrite::OtherForm`).
+    pub fn crosses_other_form(&self) -> bool {
+        self.every_change()
+            .any(|c| matches!(c.rewrite, Rewrite::OtherForm(_)))
+    }
+
     /// Whether either tree was put in another spelling to meet the other:
     /// `x > 0` read as `0 < x`, x² as x^2, or a map applied as its rule.
     pub fn respells(&self) -> bool {

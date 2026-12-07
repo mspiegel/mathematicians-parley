@@ -216,15 +216,25 @@ fn domain_said(
         return None;
     };
     let unfolds = known.unfolds_step(step);
-    let cited = facts
-        .iter()
-        .find(|f| known.alike_through(f, fact, Some(&unfolds)).is_some());
+    let cited = facts.iter().find_map(|f| {
+        let meeting = known.alike_through(fact, f, Some(&unfolds))?;
+        Some((f, meeting))
+    });
     cited
-        .and_then(|f| super::super::formulas::fact_placed(step, f, known))
-        .map(|line| {
-            introduced_placed(thm, step, fact, known)
+        .and_then(|(f, meeting)| {
+            let line = super::super::formulas::fact_placed(step, f, known)?;
+            Some((line, meeting))
+        })
+        .map(|(line, meeting)| {
+            match introduced_placed(thm, step, fact, known)
                 .filter(|i| stands_first(fact, i, &line, step, known))
-                .map_or_else(|| DomainSaid::Line(line), DomainSaid::Introduced)
+            {
+                Some(introduced) => DomainSaid::Introduced(introduced),
+                None => DomainSaid::Line {
+                    at: line,
+                    meeting: Some(meeting),
+                },
+            }
         })
         .or_else(|| {
             // The binder that gives the argument, the claim's own or one
@@ -305,7 +315,7 @@ fn requires_placed(
 ) -> Option<DomainSaid> {
     let suppliers = Suppliers::new(step, &step.just.refs, None, None, known, library);
     match suppliers.in_requires(fact)? {
-        SuppliedBy::Line(at) => Some(DomainSaid::Line(at)),
+        SuppliedBy::Line(at) => Some(DomainSaid::Line { at, meeting: None }),
         _ => None,
     }
 }

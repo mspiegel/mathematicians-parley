@@ -1535,6 +1535,7 @@ fn theorem_record(
     record.obtained_parts = obtains.parts;
     record.obtained_from = obtains.from;
     record.obtained_existence = obtains.existence;
+    record.obtained_memberships = obtains.memberships;
     record.instantiated = citations::instantiations(thm, c.library, &c.known[i]);
     record.restated = citations::restatements(thm, c.library, &c.known[i]);
     record.restated_sentences =

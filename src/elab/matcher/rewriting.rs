@@ -985,6 +985,9 @@ impl<'a> Elaborator<'a> {
                         Row::ReadOut(maps) => {
                             self.closed_read_out(one, other, maps, where_, held)?
                         }
+                        Row::OtherForm => {
+                            self.closed_other_form(one, other, where_, held)?
+                        }
                         Row::Turned => self.closed_turned(one, other, where_),
                         Row::Swapped => {
                             self.closed_commuted(one, other, where_, held)?
