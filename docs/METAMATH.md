@@ -1363,6 +1363,25 @@ be use the row:
 - **A calculation's link** citing a line that says it with an element the
   link leaves out, or the other way about (`link_held`).
 
+#### A fact in its other form
+
+`X ⊆ A` and `X ∈ 𝒫A`, and `P is on line AB` and `P ∈ line AB` with
+their denials, are one formula (`SYNTAX.md`). The checker reads each in
+its standard form and notes where it read one so
+(`Rewrite::OtherForm`). set.mm writes the two as different terms, so the
+build crosses between them, and only where the record's meeting notes a
+crossing (`noted_form`), never where two terms merely differ. At the top
+of a fact, or under its negation, it crosses by the row's lemma toward
+the form wanted: `gsspw` and `elpwi`, `glineel` and `glineon`,
+`glinenel` and `glinenon` (`crossing`, `crossed`). Under a "for all",
+where the form speaks of a bound letter, it crosses by the family's
+lemma saying the two forms are one, `elpwg` or `glinel`
+(`OtherForms::both_ways`), as a row of the congruence walk of its own
+(`Row::OtherForm`). What a lemma asks, that A is a set or P a complex
+number, is settled as any side condition is. Neither is a rule of the
+standard form `same` compares by, which would cross wherever two terms
+differ.
+
 #### A membership said once
 
 `READERS.md` has a membership in a number system said once, where a letter is
