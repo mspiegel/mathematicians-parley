@@ -292,10 +292,10 @@ pub(super) fn cases() -> Vec<Case> {
             "settle a side condition from a line the step does not cite",
             vec![edit(
                 "proofs/wiedijk/subsets.proof",
-                Some("n := 2^k, from 1.8, 1.10, 1.11".to_string()),
-                "n := 2^k, from 1.8, 1.11".to_string(),
+                Some("n := 2^k, from 8, 10, 11".to_string()),
+                "n := 2^k, from 8, 11".to_string(),
             )],
-            "step 1.13 cites mun:card-disjoint-union, which asks for |T| = 2^k, and what it cites does not supply it",
+            "step 13 cites mun:card-disjoint-union, which asks for |T| = 2^k, and what it cites does not supply it",
         ),
         // The least upper bound is the supremum, which is a number only of a
         // set bounded above, and line 7 is what says S is. Without it cited
@@ -333,7 +333,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("obtain a: mun:card-nonempty, from C2\n".to_string()),
                 "obtain a: mun:card-nonempty\n".to_string(),
             )],
-            "step 1.6 cites mun:card-nonempty, which asks for k ∈ ℕ₀; |X| = k + 1, and what it cites does not supply them",
+            "step 6 cites mun:card-nonempty, which asks for k ∈ ℕ₀; |X| = k + 1, and what it cites does not supply them",
         ),
         // A claim of u = a where the item says u ≠ a is not what it says.
         case(
@@ -569,9 +569,9 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "an obtain whose membership is not the one its there is gives",
             vec![
-                edit("proofs/wiedijk/harmonic.proof", Some("    1.2.  B ∈ ℝ. For all m ∈ ℕ, Σ(k = 1 to m) 1/k ≤ B.".to_string()), "    1.2.  B ∈ ℚ. For all m ∈ ℕ, Σ(k = 1 to m) 1/k ≤ B.".to_string()),
+                edit("proofs/wiedijk/harmonic.proof", Some("2.  B ∈ ℝ. For all m ∈ ℕ, Σ(k = 1 to m) 1/k ≤ B.".to_string()), "2.  B ∈ ℚ. For all m ∈ ℕ, Σ(k = 1 to m) 1/k ≤ B.".to_string()),
             ],
-            "step 1.2 claims B ∈ ℚ, and what it obtains says B ∈ ℝ",
+            "step 2 claims B ∈ ℚ, and what it obtains says B ∈ ℝ",
         ),
         case(
             "an obtain from a line that says no there is",
@@ -1306,19 +1306,19 @@ pub(super) fn cases() -> Vec<Case> {
             vec![
                 edit(
                     "proofs/hammack/abs-limit-zero.proof",
-                    Some("          1.4.1.  ||a(n)|| < ε\n".to_string()),
-                    "          1.4.1.  ||a(n)| − 0| < ε\n".to_string(),
+                    Some("    4.1.  ||a(n)|| < ε\n".to_string()),
+                    "    4.1.  ||a(n)| − 0| < ε\n".to_string(),
                 ),
                 edit(
                     "proofs/hammack/abs-limit-zero.proof",
-                    Some("          1.4.6.  |a(n)| < ε\n".to_string()),
-                    "          1.4.6.  ε > |a(n) − 0|\n".to_string(),
+                    Some("    4.6.  |a(n)| < ε\n".to_string()),
+                    "    4.6.  ε > |a(n) − 0|\n".to_string(),
                 ),
             ],
             "drops an identity element from what the substitution makes",
         ),
         // An identity element inside the place a substitution matches is
-        // dropped there: 1.4.1 says ||a(n)| − 0| < ε, the equation's left
+        // dropped there: 4.1 says ||a(n)| − 0| < ε, the equation's left
         // side ||a(n)|| stands at |a(n)| − 0 only once the − 0 goes, and
         // what is left, |a(n)|, is to be said a number, which it is once a
         // line says a(n) is.
@@ -1327,16 +1327,16 @@ pub(super) fn cases() -> Vec<Case> {
             vec![
                 edit(
                     "proofs/hammack/abs-limit-zero.proof",
-                    Some("          1.4.1.  ||a(n)|| < ε\n".to_string()),
-                    "          1.4.1.  ||a(n)| − 0| < ε\n".to_string(),
+                    Some("    4.1.  ||a(n)|| < ε\n".to_string()),
+                    "    4.1.  ||a(n)| − 0| < ε\n".to_string(),
                 ),
                 edit(
                     "proofs/hammack/abs-limit-zero.proof",
-                    Some("          1.4.6.  |a(n)| < ε\n".to_string()),
-                    "          1.4.6.  |a(n) − 0| < ε\n".to_string(),
+                    Some("    4.6.  |a(n)| < ε\n".to_string()),
+                    "    4.6.  |a(n) − 0| < ε\n".to_string(),
                 ),
             ],
-            "step 1.4.6 drops an identity element from what the substitution makes, and nothing says a(n) is a number",
+            "step 4.6 drops an identity element from what the substitution makes, and nothing says a(n) is a number",
         ),
         // A base that ends on its instance with an identity element dropped,
         // b(0) ≤ N for b(0) + 0 ≤ N, asks that b(0) be a number, which

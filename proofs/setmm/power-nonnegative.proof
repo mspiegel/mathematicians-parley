@@ -8,67 +8,64 @@ theorem power-nonnegative
   let a ∈ ℝ                                                           (H1)
   let n ∈ ℕ₀                                                          (H2)
   assume 0 ≤ a                                                        (H3)
-  then 0 ≤ a^n
+  then        0 ≤ a^n
+  suffices    for all m ∈ ℕ₀, 0 ≤ a^m                                 (G)
+              instantiate m := n in G
+  by          induction on m starting at 0
 
-1.  For all m ∈ ℕ₀, 0 ≤ a^m.
-    induction on m starting at 0
+base
+1.  a^0 = 1
+    algebra
 
-    base
-    1.1.  a^0 = 1
-          algebra
+2.  0 ≤ 1
+    arithmetic
 
-    1.2.  0 ≤ 1
-          arithmetic
+3.  0 ≤ a^0
+    transitivity, from 2, 1
 
-    1.3.  0 ≤ a^0
-          transitivity, from 1.2, 1.1
+step
+let m ∈ ℕ₀                                                            (K)
+assume G is true for m, the induction hypothesis                      (IH)
 
-    step
-    let m ∈ ℕ₀                                                        (K)
-    assume step 1 is true for m, the induction hypothesis             (IH)
+4.  a^(m + 1) = a^m·a
+    mun:exponent-step
 
-    1.4.  a^(m + 1) = a^m·a
-          mun:exponent-step
+5.  a < 0 or a = 0 or 0 < a
+    axi:trichotomy x := a
 
-    1.5.  a < 0 or a = 0 or 0 < a
-          axi:trichotomy x := a
+6.  0 ≤ a^(m + 1)
+    cases, from 5
 
-    1.6.  0 ≤ a^(m + 1)
-          cases, from 1.5
+    case
+    assume a < 0                                                      (C1)
 
-          case
-          assume a < 0                                                (C1)
+    6.1.  not 0 ≤ a
+          inequalities, from C1, contradicting H3
 
-          1.6.1.  not 0 ≤ a
-                  inequalities, from C1, contradicting H3
+    case
+    assume a = 0                                                      (C2)
 
-          case
-          assume a = 0                                                (C2)
+    6.2.  a^m·a = 0
+          algebra, from C2
 
-          1.6.2.  a^m·a = 0
-                  algebra, from C2
+    6.3.  0 = a^(m + 1)
+          transitivity, from 6.2, 4
 
-          1.6.3.  0 = a^(m + 1)
-                  transitivity, from 1.6.2, 1.4
+    6.4.  0 ≤ a^(m + 1)
+          inequalities
+            0 = a^(m + 1)        6.3
+            0 ≤ a^(m + 1)        weakening
 
-          1.6.4.  0 ≤ a^(m + 1)
-                  inequalities
-                    0 = a^(m + 1)        1.6.3
-                    0 ≤ a^(m + 1)        weakening
+    case
+    assume 0 < a                                                      (C3)
 
-          case
-          assume 0 < a                                                (C3)
+    6.5.  a·0 ≤ a·a^m
+          mun:multiply-le x := 0, y := a^m, c := a, from C3, IH
 
-          1.6.5.  a·0 ≤ a·a^m
-                  mun:multiply-le x := 0, y := a^m, c := a, from C3, IH
+    6.6.  0 ≤ a^m·a
+          inequalities
+            a·0 ≤ a·a^m          6.5
+            0 ≤ a^m·a            algebra
 
-          1.6.6.  0 ≤ a^m·a
-                  inequalities
-                    a·0 ≤ a·a^m          1.6.5
-                    0 ≤ a^m·a            algebra
-
-          1.6.7.  0 ≤ a^(m + 1)
-                  transitivity, from 1.6.6, 1.4
-
-2.  0 ≤ a^n
-    instantiate m := n in line 1
+    6.7.  0 ≤ a^(m + 1)
+          transitivity, from 6.6, 4

@@ -27,7 +27,7 @@ pub fn check_letters_introduced(
             .flat_map(|c| known.bound(&c))
             .collect();
         let mut texts: Vec<(usize, String, &Written, bool)> =
-            vec![(s.line, format!("step {}", s.number), &s.claim, false)];
+            vec![(s.line, s.called(), &s.claim, false)];
         for r in &s.requires {
             texts.push((
                 r.line,

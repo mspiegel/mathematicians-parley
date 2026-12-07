@@ -214,6 +214,17 @@ pub(super) fn layout(thm: &Theorem, lines: &[String], end: usize) -> Layout {
             push(&mut regions, i, Some((start + 5, trimmed_end(&c))));
             checked.insert(i);
         }
+        // `suffices G (L)`: the goal, which the theorem's block proves, up
+        // to its label.
+        if rest.starts_with("suffices ") {
+            let from = start + "suffices ".len();
+            let mut to = char_rfind(&c, " (").unwrap_or(trimmed_end(&c));
+            while to > from && c[to - 1].is_whitespace() {
+                to -= 1;
+            }
+            push(&mut regions, i, Some((from, to)));
+            checked.insert(i);
+        }
         // `ε, δ range over ℝ`: the letters it names are the theorem's.
         if Range::read(rest.trim(), 0).is_some() {
             let to = char_find(&c, start, " range").unwrap_or(start);

@@ -1,79 +1,78 @@
 theorem proofs/hammack/abs-limit-zero/abs-limit-zero
-block of 1: 1.1, 1.2, 1.3, 1.4, 1.5
+block of the theorem: 1, 2, 3, 4, 5
   the block owes there is N ∈ ℕ with (for all n ∈ ℕ, if n ≥ N then |a(n)| < ε)
-block of 1.4: 1.4.1, 1.4.2, 1.4.3, 1.4.4, 1.4.5, 1.4.6
+block of 4: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6
   the block owes |a(n)| < ε
-step 1.1 cites stdlib/calculus/tends-to group 0; L := 0, x := property-of(|a(n)|), bound n := n; concludes 0 Forward; from [H2 sentence 0 met renamed]; supplied by 2.1 walked Numeral, 1.1 pointwise |a(n)| at n in ℕ in R; letters L cr from cn0, x none from none; facing none; met renamed
-step 1.4.3 cites stdlib/numbers/abs-nonneg group 0; x := a(n); concludes 0 AsWritten; from no line; supplied by 1.1 1.4.2 sentence 0 implied by WiderSystem; letters x cc from cr; facing none; met as written
-step 1.4.4 cites stdlib/numbers/abs-real group 0; x := a(n); concludes 0 AsWritten; from no line; supplied by 1.1 1.4.2 sentence 0; letters x cr from cr; facing none; met as written
-step 1.4.5 cites stdlib/numbers/abs group 0; x := |a(n)|; concludes 0 Forward; from [1.4.3 sentence 0]; supplied by 1.1 1.4.4 sentence 0; letters x cr from cr; facing straight; met as written
-step 2 cites stdlib/calculus/tends-to group 0; L := 0, x := a, bound N := N, n := n, ε := ε; concludes 0 Backward; from [1 sentence 0 met identities dropped]; supplied by 2.1 walked Numeral, 1.1 once H1 sentence 0; letters L cr from cn0, x none from none; facing none; met as written; unfolded [for all ε ∈ ℝ, if ε > 0 then (there is N ∈ ℕ with (for all n ∈ ℕ, if n ≥ N then |a(n) − 0| < ε)) by 1 sentence 0 met identities dropped]
-step 1.5 exhibits in sentence 0 N := N; facts by once 1.3 sentence 0, 1.4 sentence 0
-step 1.2 instantiates 1.1 sentence 0, conditions taken off [A1 sentence 0], guards [ε by once K1 sentence 0]
-step 1.4.1 instantiates 1.3 sentence 1, conditions taken off [A2 sentence 0], guards [n by once K2 sentence 0]
-step 1.1 has its map's argument in the domain by the claim's member, of ℕ
-step 1.3 obtains sentence 1 part 0 is part 0
-step 1.3 obtains from 1.2 sentence 0
-step 1 has letters 
-step 1.1 has letters ε at K1 sentence 0
-step 1.4 has letters ε at K1 sentence 0, N at 1.3 sentence 0
-step 1.4.1 has letters ε at K1 sentence 0, N at 1.3 sentence 0, n at K2 sentence 0
-step 1.5 has letters ε at K1 sentence 0, N at 1.3 sentence 0
-step 2 has letters 
+step 1 cites stdlib/calculus/tends-to group 0; L := 0, x := property-of(|a(n)|), bound n := n; concludes 0 Forward; from [H2 sentence 0 met renamed]; supplied by 2.1 walked Numeral, 1.1 pointwise |a(n)| at n in ℕ in R; letters L cr from cn0, x none from none; facing none; met renamed
+step 4.3 cites stdlib/numbers/abs-nonneg group 0; x := a(n); concludes 0 AsWritten; from no line; supplied by 1.1 4.2 sentence 0 implied by WiderSystem; letters x cc from cr; facing none; met as written
+step 4.4 cites stdlib/numbers/abs-real group 0; x := a(n); concludes 0 AsWritten; from no line; supplied by 1.1 4.2 sentence 0; letters x cr from cr; facing none; met as written
+step 4.5 cites stdlib/numbers/abs group 0; x := |a(n)|; concludes 0 Forward; from [4.3 sentence 0]; supplied by 1.1 4.4 sentence 0; letters x cr from cr; facing straight; met as written
+step the suffices line cites stdlib/calculus/tends-to group 0; L := 0, x := a, bound N := N, n := n, ε := ε; concludes 0 Backward; from [G sentence 0 met identities dropped]; supplied by 2.1 walked Numeral, 1.1 once H1 sentence 0; letters L cr from cn0, x none from none; facing none; met as written; unfolded [for all ε ∈ ℝ, if ε > 0 then (there is N ∈ ℕ with (for all n ∈ ℕ, if n ≥ N then |a(n) − 0| < ε)) by G sentence 0 met identities dropped]
+step 5 exhibits in sentence 0 N := N; facts by once 3 sentence 0, 4 sentence 0
+step 2 instantiates 1 sentence 0, conditions taken off [A1 sentence 0], guards [ε by once K1 sentence 0]
+step 4.1 instantiates 3 sentence 1, conditions taken off [A2 sentence 0], guards [n by once K2 sentence 0]
+step 1 has its map's argument in the domain by the claim's member, of ℕ
+step 3 obtains sentence 1 part 0 is part 0
+step 3 obtains from 2 sentence 0
+step the theorem has letters 
+step 1 has letters ε at K1 sentence 0
+step 4 has letters ε at K1 sentence 0, N at 3 sentence 0
+step 4.1 has letters ε at K1 sentence 0, N at 3 sentence 0, n at K2 sentence 0
+step 5 has letters ε at K1 sentence 0, N at 3 sentence 0
+step the suffices line has letters 
+step the theorem holds ε in cc stated
+step the theorem holds ε in cr stated
 step 1 holds ε in cc stated
 step 1 holds ε in cr stated
-step 1.1 holds ε in cc stated
-step 1.1 holds ε in cr stated
-step 1.4 holds n in cc stated
-step 1.4 holds n in cn stated
-step 1.4 holds n in cn0 stated
-step 1.4 holds n in cq stated
-step 1.4 holds n in cr stated
-step 1.4 holds n in cz stated
-step 1.4.1 holds N in cc stated
-step 1.4.1 holds N in cn stated
-step 1.4.1 holds N in cn0 stated
-step 1.4.1 holds N in cq stated
-step 1.4.1 holds N in cr stated
-step 1.4.1 holds N in cz stated
-step 1.4.2 holds a(n) in cc valued [n in cn walked Letter]
-step 1.4.2 holds a(n) in cr valued [n in cn walked Letter]
-step 1.4.3 holds a(n) in cc stated
-step 1.4.3 holds a(n) in cr stated
-step 1.4.4 holds a(n) in cc stated
-step 1.4.4 holds a(n) in cr stated
-step 1.4.5 holds |a(n)| in cc stated
-step 1.4.5 holds |a(n)| in cr stated
+step 4 holds n in cc stated
+step 4 holds n in cn stated
+step 4 holds n in cn0 stated
+step 4 holds n in cq stated
+step 4 holds n in cr stated
+step 4 holds n in cz stated
+step 4.1 holds N in cc stated
+step 4.1 holds N in cn stated
+step 4.1 holds N in cn0 stated
+step 4.1 holds N in cq stated
+step 4.1 holds N in cr stated
+step 4.1 holds N in cz stated
+step 4.2 holds a(n) in cc valued [n in cn walked Letter]
+step 4.2 holds a(n) in cr valued [n in cn walked Letter]
+step 4.3 holds a(n) in cc stated
+step 4.3 holds a(n) in cr stated
+step 4.4 holds a(n) in cc stated
+step 4.4 holds a(n) in cr stated
+step 4.5 holds |a(n)| in cc stated
+step 4.5 holds |a(n)| in cr stated
 read 6: a(n) → 0 as n → ∞  as  tends-to:→as→∞(application:()(name:a, name:n), numeral:0, name:n)  a statement
 read 11: a : ℕ → ℝ  as  function-type::→(name:a, number-systems:ℕ, number-systems:ℝ)  a statement
 read 12: |a(n)| → 0 as n → ∞  as  tends-to:→as→∞(absolute-value:||(application:()(name:a, name:n)), numeral:0, name:n)  a statement
 read 13: a(n) → 0 as n → ∞  as  tends-to:→as→∞(application:()(name:a, name:n), numeral:0, name:n)  a statement
-read 15: For all ε > 0, there exists N ∈ ℕ such that |a(n)| < ε for all n ≥ N  as  for-all:forall∈,(name:ε, number-systems:ℝ, conditional:ifthen(order:>(name:ε, numeral:0), there-is:thereis∈with(name:N, number-systems:ℕ, for-all:forall∈,(name:n, number-systems:ℕ, conditional:ifthen(order:≥(name:n, name:N), order:<(absolute-value:||(application:()(name:a, name:n)), name:ε))))))  a statement
-read 17: ε ∈ ℝ  as  membership:∈(name:ε, number-systems:ℝ)  a statement
-read 18: ε > 0  as  order:>(name:ε, numeral:0)  a statement
-read 20: For all ε > 0, there exists N ∈ ℕ such that ||a(n)| − 0| < ε for all n ≥ N  as  for-all:forall∈,(name:ε, number-systems:ℝ, conditional:ifthen(order:>(name:ε, numeral:0), there-is:thereis∈with(name:N, number-systems:ℕ, for-all:forall∈,(name:n, number-systems:ℕ, conditional:ifthen(order:≥(name:n, name:N), order:<(absolute-value:||(additive:−(absolute-value:||(application:()(name:a, name:n)), numeral:0)), name:ε))))))  a statement
-read 21: 0  as  numeral:0  a number
-read 23: There exists N ∈ ℕ such that ||a(n)|| < ε for all n ≥ N  as  there-is:thereis∈with(name:N, number-systems:ℕ, for-all:forall∈,(name:n, number-systems:ℕ, conditional:ifthen(order:≥(name:n, name:N), order:<(absolute-value:||(absolute-value:||(application:()(name:a, name:n))), name:ε))))  a statement
-read 24: ε  as  name:ε  a number
-read 26: N ∈ ℕ  as  membership:∈(name:N, number-systems:ℕ)  a statement
-read 26: ||a(n)|| < ε for all n ≥ N  as  for-all:forall∈,(name:n, number-systems:ℕ, conditional:ifthen(order:≥(name:n, name:N), order:<(absolute-value:||(absolute-value:||(application:()(name:a, name:n))), name:ε)))  a statement
-read 29: For all n ≥ N, |a(n)| < ε  as  for-all:forall∈,(name:n, number-systems:ℕ, conditional:ifthen(order:≥(name:n, name:N), order:<(absolute-value:||(application:()(name:a, name:n)), name:ε)))  a statement
-read 31: n ∈ ℕ  as  membership:∈(name:n, number-systems:ℕ)  a statement
-read 32: n ≥ N  as  order:≥(name:n, name:N)  a statement
-read 34: ||a(n)|| < ε  as  order:<(absolute-value:||(absolute-value:||(application:()(name:a, name:n))), name:ε)  a statement
-read 35: n  as  name:n  a number
-read 37: a(n) ∈ ℝ  as  membership:∈(application:()(name:a, name:n), number-systems:ℝ)  a statement
-read 40: |a(n)| ≥ 0  as  order:≥(absolute-value:||(application:()(name:a, name:n)), numeral:0)  a statement
-read 41: a(n)  as  application:()(name:a, name:n)  a number
-read 43: |a(n)| ∈ ℝ  as  membership:∈(absolute-value:||(application:()(name:a, name:n)), number-systems:ℝ)  a statement
-read 44: a(n)  as  application:()(name:a, name:n)  a number
-read 46: ||a(n)|| = |a(n)|  as  equality:=(absolute-value:||(absolute-value:||(application:()(name:a, name:n))), absolute-value:||(application:()(name:a, name:n)))  a statement
-read 47: |a(n)|  as  absolute-value:||(application:()(name:a, name:n))  a number
-read 49: |a(n)| < ε  as  order:<(absolute-value:||(application:()(name:a, name:n)), name:ε)  a statement
-read 50: ||a(n)|| = |a(n)|  as  equality:=(absolute-value:||(absolute-value:||(application:()(name:a, name:n))), absolute-value:||(application:()(name:a, name:n)))  a statement
-read 52: There exists N ∈ ℕ such that |a(n)| < ε for all n ≥ N  as  there-is:thereis∈with(name:N, number-systems:ℕ, for-all:forall∈,(name:n, number-systems:ℕ, conditional:ifthen(order:≥(name:n, name:N), order:<(absolute-value:||(application:()(name:a, name:n)), name:ε))))  a statement
-read 55: a(n) → 0 as n → ∞  as  tends-to:→as→∞(application:()(name:a, name:n), numeral:0, name:n)  a statement
-read 56: 0  as  numeral:0  a number
-step 1.4.6 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]
-step 1.5 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]
-step 2 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]
+read 14: for all ε > 0, there exists N ∈ ℕ such that |a(n)| < ε for all n ≥ N  as  for-all:forall∈,(name:ε, number-systems:ℝ, conditional:ifthen(order:>(name:ε, numeral:0), there-is:thereis∈with(name:N, number-systems:ℕ, for-all:forall∈,(name:n, number-systems:ℕ, conditional:ifthen(order:≥(name:n, name:N), order:<(absolute-value:||(application:()(name:a, name:n)), name:ε))))))  a statement
+read 15: 0  as  numeral:0  a number
+read 18: ε ∈ ℝ  as  membership:∈(name:ε, number-systems:ℝ)  a statement
+read 19: ε > 0  as  order:>(name:ε, numeral:0)  a statement
+read 21: For all ε > 0, there exists N ∈ ℕ such that ||a(n)| − 0| < ε for all n ≥ N  as  for-all:forall∈,(name:ε, number-systems:ℝ, conditional:ifthen(order:>(name:ε, numeral:0), there-is:thereis∈with(name:N, number-systems:ℕ, for-all:forall∈,(name:n, number-systems:ℕ, conditional:ifthen(order:≥(name:n, name:N), order:<(absolute-value:||(additive:−(absolute-value:||(application:()(name:a, name:n)), numeral:0)), name:ε))))))  a statement
+read 22: 0  as  numeral:0  a number
+read 24: There exists N ∈ ℕ such that ||a(n)|| < ε for all n ≥ N  as  there-is:thereis∈with(name:N, number-systems:ℕ, for-all:forall∈,(name:n, number-systems:ℕ, conditional:ifthen(order:≥(name:n, name:N), order:<(absolute-value:||(absolute-value:||(application:()(name:a, name:n))), name:ε))))  a statement
+read 25: ε  as  name:ε  a number
+read 27: N ∈ ℕ  as  membership:∈(name:N, number-systems:ℕ)  a statement
+read 27: ||a(n)|| < ε for all n ≥ N  as  for-all:forall∈,(name:n, number-systems:ℕ, conditional:ifthen(order:≥(name:n, name:N), order:<(absolute-value:||(absolute-value:||(application:()(name:a, name:n))), name:ε)))  a statement
+read 30: For all n ≥ N, |a(n)| < ε  as  for-all:forall∈,(name:n, number-systems:ℕ, conditional:ifthen(order:≥(name:n, name:N), order:<(absolute-value:||(application:()(name:a, name:n)), name:ε)))  a statement
+read 32: n ∈ ℕ  as  membership:∈(name:n, number-systems:ℕ)  a statement
+read 33: n ≥ N  as  order:≥(name:n, name:N)  a statement
+read 35: ||a(n)|| < ε  as  order:<(absolute-value:||(absolute-value:||(application:()(name:a, name:n))), name:ε)  a statement
+read 36: n  as  name:n  a number
+read 38: a(n) ∈ ℝ  as  membership:∈(application:()(name:a, name:n), number-systems:ℝ)  a statement
+read 41: |a(n)| ≥ 0  as  order:≥(absolute-value:||(application:()(name:a, name:n)), numeral:0)  a statement
+read 42: a(n)  as  application:()(name:a, name:n)  a number
+read 44: |a(n)| ∈ ℝ  as  membership:∈(absolute-value:||(application:()(name:a, name:n)), number-systems:ℝ)  a statement
+read 45: a(n)  as  application:()(name:a, name:n)  a number
+read 47: ||a(n)|| = |a(n)|  as  equality:=(absolute-value:||(absolute-value:||(application:()(name:a, name:n))), absolute-value:||(application:()(name:a, name:n)))  a statement
+read 48: |a(n)|  as  absolute-value:||(application:()(name:a, name:n))  a number
+read 50: |a(n)| < ε  as  order:<(absolute-value:||(application:()(name:a, name:n)), name:ε)  a statement
+read 51: ||a(n)|| = |a(n)|  as  equality:=(absolute-value:||(absolute-value:||(application:()(name:a, name:n))), absolute-value:||(application:()(name:a, name:n)))  a statement
+read 53: There exists N ∈ ℕ such that |a(n)| < ε for all n ≥ N  as  there-is:thereis∈with(name:N, number-systems:ℕ, for-all:forall∈,(name:n, number-systems:ℕ, conditional:ifthen(order:≥(name:n, name:N), order:<(absolute-value:||(application:()(name:a, name:n)), name:ε))))  a statement
+step 4.6 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]
+step 5 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]
+step the suffices line ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]

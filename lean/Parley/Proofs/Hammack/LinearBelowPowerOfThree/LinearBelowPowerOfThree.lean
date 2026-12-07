@@ -37,27 +37,27 @@ namespace Parley.Proofs.Hammack.LinearBelowPowerOfThree.LinearBelowPowerOfThree
 
 theorem linear_below_power_of_three (n : ℤ) (hH1 : 0 < n) :
     2 * n + 1 ≤ 3 ^ n.toNat := by
-  -- 1. induction on k starting at 1
-  have s1 : ∀ k : ℤ, 0 < k → 2 * k + 1 ≤ 3 ^ k.toNat := by
+  -- the theorem. induction on k starting at 1
+  have hG : ∀ k : ℤ, 0 < k → 2 * k + 1 ≤ 3 ^ k.toNat := by
     intro k h_k
     replace h_k : 1 ≤ k := by omega
     induction k, h_k using LeanBridges.Functions.le_induction with
     | base =>
-      -- 1.1. arithmetic
-      have s1_1 : (2 * 1 + 1 : ℤ) ≤ 3 ^ 1 := by norm_num
-      simpa only [Int.reduceToNat, Nat.cast_ofNat, Nat.cast_zero, Nat.cast_one, Int.cast_ofNat, Int.cast_zero, Int.cast_one] using s1_1
+      -- 1. arithmetic
+      have s1 : (2 * 1 + 1 : ℤ) ≤ 3 ^ 1 := by norm_num
+      simpa only [Int.reduceToNat, Nat.cast_ofNat, Nat.cast_zero, Nat.cast_one, Int.cast_ofNat, Int.cast_zero, Int.cast_one] using s1
     | succ k hK hIH =>
-      -- 1.2. mun:exponent-step a := 3
-      have s1_2 : (3 ^ (k + 1).toNat : ℤ) = 3 ^ k.toNat * 3 := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (3 : ℤ)) (m := k) (le_of_lt (lt_of_lt_of_le zero_lt_one hK)))
-      -- 1.3. inequalities
-      have s1_3 : 6 * k + 3 ≤ 3 ^ k.toNat * 3 := by linarith only [hIH]
-      -- 1.4. inequalities, from K
-      have s1_4 : 0 < k := by linarith only [lt_of_lt_of_le zero_lt_one hK]
-      -- 1.5. inequalities
-      have s1_5 : 2 * (k + 1) + 1 ≤ 6 * k + 3 := by linarith only [s1_4]
-      -- 1.6. transitivity, from 1.5, 1.3, 1.2
-      exact LE.le.trans_eq (le_trans s1_5 s1_3) s1_2.symm
-  -- 2. instantiate k := n in line 1
-  exact (s1 n hH1)
+      -- 2. mun:exponent-step a := 3
+      have s2 : (3 ^ (k + 1).toNat : ℤ) = 3 ^ k.toNat * 3 := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (3 : ℤ)) (m := k) (le_of_lt (lt_of_lt_of_le zero_lt_one hK)))
+      -- 3. inequalities
+      have s3 : 6 * k + 3 ≤ 3 ^ k.toNat * 3 := by linarith only [hIH]
+      -- 4. inequalities, from K
+      have s4 : 0 < k := by linarith only [lt_of_lt_of_le zero_lt_one hK]
+      -- 5. inequalities
+      have s5 : 2 * (k + 1) + 1 ≤ 6 * k + 3 := by linarith only [s4]
+      -- 6. transitivity, from 5, 3, 2
+      exact LE.le.trans_eq (le_trans s5 s3) s2.symm
+  -- the suffices line. instantiate k := n in G
+  exact (hG n hH1)
 
 end Parley.Proofs.Hammack.LinearBelowPowerOfThree.LinearBelowPowerOfThree

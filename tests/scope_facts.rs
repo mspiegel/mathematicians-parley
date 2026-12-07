@@ -145,7 +145,7 @@ fn a_later_part_of_an_and_knows_what_the_earlier_bounds() {
 #[test]
 fn a_citation_records_what_the_item_gives_at_its_values_whole() {
     let read = read(&[IDENTITY_PLUS_TWO]);
-    let i = step_index(&read, IDENTITY_PLUS_TWO, "1.1.2");
+    let i = step_index(&read, IDENTITY_PLUS_TWO, "1.2");
     let cited = read.theorems[IDENTITY_PLUS_TWO].cited[i]
         .as_ref()
         .expect("the step cites abs-difference-lt");

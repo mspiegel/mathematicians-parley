@@ -34,26 +34,26 @@ namespace Parley.Proofs.Hammack.CubicPlusMultipleOfThree.CubicPlusMultipleOfThre
 
 theorem cubic_plus_multiple_of_three (n : ℤ) (hH1 : 0 ≤ n) :
     (3 : ℤ) ∣ n ^ 3 + 5 * n + 6 := by
-  -- 1. induction on k starting at 0
-  have s1 : ∀ k : ℤ, 0 ≤ k → (3 : ℤ) ∣ k ^ 3 + 5 * k + 6 := by
+  -- the theorem. induction on k starting at 0
+  have hG : ∀ k : ℤ, 0 ≤ k → (3 : ℤ) ∣ k ^ 3 + 5 * k + 6 := by
     intro k h_k
     replace h_k : 0 ≤ k := by omega
     induction k, h_k using LeanBridges.Functions.le_induction with
     | base =>
-      -- 1.1. arithmetic
+      -- 1. arithmetic
       norm_num
     | succ k hK hIH =>
-      -- 1.2. mun:divides-self n := 3
-      have s1_2 : (3 : ℤ) ∣ (3 : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_self (n := (3 : ℤ)))
-      -- 1.3. mun:divides-multiple e := 3, a := 3, x := k² + k + 2, from 1.2
-      have s1_3 : (3 : ℤ) ∣ 3 * (k ^ 2 + k + 2) := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_multiple (e := (3 : ℤ)) (a := (3 : ℤ)) (x := k ^ 2 + k + 2) s1_2)
-      -- 1.4. mun:divides-sum d := 3, a := k³ + 5k + 6, b := 3·(k² + k + 2), from IH, 1.3
-      have s1_4 : (3 : ℤ) ∣ k ^ 3 + 5 * k + 6 + 3 * (k ^ 2 + k + 2) := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_sum (d := (3 : ℤ)) (a := k ^ 3 + 5 * k + 6) (b := 3 * (k ^ 2 + k + 2)) hIH s1_3)
-      -- 1.5. substitute
+      -- 2. mun:divides-self n := 3
+      have s2 : (3 : ℤ) ∣ (3 : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_self (n := (3 : ℤ)))
+      -- 3. mun:divides-multiple e := 3, a := 3, x := k² + k + 2, from 2
+      have s3 : (3 : ℤ) ∣ 3 * (k ^ 2 + k + 2) := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_multiple (e := (3 : ℤ)) (a := (3 : ℤ)) (x := k ^ 2 + k + 2) s2)
+      -- 4. mun:divides-sum d := 3, a := k³ + 5k + 6, b := 3·(k² + k + 2), from IH, 3
+      have s4 : (3 : ℤ) ∣ k ^ 3 + 5 * k + 6 + 3 * (k ^ 2 + k + 2) := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_sum (d := (3 : ℤ)) (a := k ^ 3 + 5 * k + 6) (b := 3 * (k ^ 2 + k + 2)) hIH s3)
+      -- 5. substitute
       have c1 : k ^ 3 + 5 * k + 6 + 3 * (k ^ 2 + k + 2) = (k + 1) ^ 3 + 5 * (k + 1) + 6 := by ring1
-      have row1 : (3 : ℤ) ∣ (k + 1) ^ 3 + 5 * (k + 1) + 6 := Eq.subst (motive := (fun t : ℤ => (3 : ℤ) ∣ t)) c1 s1_4
+      have row1 : (3 : ℤ) ∣ (k + 1) ^ 3 + 5 * (k + 1) + 6 := Eq.subst (motive := (fun t : ℤ => (3 : ℤ) ∣ t)) c1 s4
       exact row1
-  -- 2. instantiate k := n in line 1
-  exact (s1 n hH1)
+  -- the suffices line. instantiate k := n in G
+  exact (hG n hH1)
 
 end Parley.Proofs.Hammack.CubicPlusMultipleOfThree.CubicPlusMultipleOfThree

@@ -31,19 +31,19 @@ namespace Parley.Proofs.Hammack.OddLineOneToOne.OddLineOneToOne
 
 theorem odd_line_one_to_one (f : ℤ → ℤ) (hH2 : ∀ n : ℤ, f n = 2 * n + 1) :
     (Set.MapsTo f (Set.univ : Set ℤ) (Set.univ : Set ℤ) ∧ Set.InjOn f (Set.univ : Set ℤ)) := by
-  -- 1. proof
-  have s1 : ∀ s : ℤ, ∀ t : ℤ, f s = f t → s = t := by
+  -- the theorem. proof
+  have hG : ∀ s : ℤ, ∀ t : ℤ, f s = f t → s = t := by
     intro s
     intro t
     intro hA1
-    -- 1.1. calculation
-    have s1_1 : 2 * s + 1 = 2 * t + 1 := by
+    -- 1. calculation
+    have s1 : 2 * s + 1 = 2 * t + 1 := by
       calc 2 * s + 1 = f s := by exact (hH2 s).symm
         _ = f t := hA1
         _ = 2 * t + 1 := by exact (hH2 t)
-    -- 1.2. algebra, from 1.1
-    qify at *; linear_combination ((1 / 2 : ℚ)) * s1_1
-  -- 2. def:one-to-one, from H1, 1
-  exact ((Parley.Items.Stdlib.Functions.def_one_to_one (X := (Set.univ : Set ℤ)) (Y := (Set.univ : Set ℤ)) (f := f) (Set.mapsTo_univ _ _))).mpr ⟨Set.mapsTo_univ _ _, by simpa only [Set.mem_univ, forall_const] using s1⟩
+    -- 2. algebra, from 1
+    qify at *; linear_combination ((1 / 2 : ℚ)) * s1
+  -- the suffices line. def:one-to-one, from G, H1
+  exact ((Parley.Items.Stdlib.Functions.def_one_to_one (X := (Set.univ : Set ℤ)) (Y := (Set.univ : Set ℤ)) (f := f) (Set.mapsTo_univ _ _))).mpr ⟨Set.mapsTo_univ _ _, by simpa only [Set.mem_univ, forall_const] using hG⟩
 
 end Parley.Proofs.Hammack.OddLineOneToOne.OddLineOneToOne

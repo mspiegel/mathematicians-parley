@@ -1,6 +1,7 @@
 //! Parsing a proof.
 
 use super::*;
+use crate::corpus::skeleton::Induced;
 use crate::outcome::Declined;
 
 /// The theorems of a proof file, and what the file holds outside them.
@@ -47,9 +48,17 @@ pub fn parse_proof(
         method: Method,
         line: usize,
     }
+    /// The goal a `suffices` line names, held until the `by` line under it
+    /// makes the theorem's own step, which claims it.
+    struct HeldGoal {
+        formula: String,
+        label: String,
+        line: usize,
+    }
     let mut pending_markers: Vec<(String, usize, Option<Said>)> = Vec::new();
     let mut pending_openers: Vec<HeldOpener> = Vec::new();
     let mut pending_by: Option<HeldBy> = None;
+    let mut goal: Option<HeldGoal> = None;
     let mut part_no: IndexMap<StepPlace, usize> = IndexMap::new();
     let mut by_number: IndexMap<StepPlace, usize> = IndexMap::new();
 
@@ -74,7 +83,7 @@ pub fn parse_proof(
                 return Err(Problem::new(
                     path,
                     draft.step.line,
-                    format!("step {} has no justification", draft.step.number),
+                    format!("{} has no justification", draft.step.called()),
                 ));
             }
         }
@@ -199,28 +208,50 @@ pub fn parse_proof(
             ));
         }
         // The theorem proved `by` the induction is its own step, and its
-        // hypothesis says the theorem is true for k.
-        match (said.step, owner.number.number()) {
-            (Some(step), Some(number)) if step == fmt(number) => {}
-            (None, None) => {}
-            (Some(_), None) => {
+        // hypothesis says the theorem is true for k; under a `suffices`
+        // line the step claims the line's goal, and the hypothesis names
+        // the goal's label.
+        /// What a hypothesis says is true for k, as a message names it.
+        fn named(names: Induced) -> String {
+            match names {
+                Induced::Step(step) => format!("step {step}"),
+                Induced::Theorem => "the theorem".to_string(),
+                Induced::Goal(goal) => goal.to_string(),
+            }
+        }
+        match (said.names, owner.number.number(), owner.label.as_deref()) {
+            (Induced::Step(step), Some(number), _) if step == fmt(number) => {}
+            (Induced::Theorem, None, None) => {}
+            (Induced::Goal(goal), None, Some(label)) if goal == label => {}
+            (names, None, None) => {
                 return Err(Problem::new(
                     path,
                     no,
                     format!(
-                        "the theorem has no step {}; its induction hypothesis says `assume the theorem is true for {}, the induction hypothesis`",
-                        said.step.unwrap_or_default(),
+                        "the theorem has no {}; its induction hypothesis says `assume the theorem is true for {}, the induction hypothesis`",
+                        named(names),
                         said.letter
                     ),
                 ));
             }
-            (named, Some(number)) => {
+            (names, None, Some(label)) => {
+                return Err(Problem::new(
+                    path,
+                    no,
+                    format!(
+                        "the induction hypothesis names {}, and the induction proves the goal {label} of the suffices line; it says `assume {label} is true for {}, the induction hypothesis`",
+                        named(names),
+                        said.letter
+                    ),
+                ));
+            }
+            (names, Some(number), _) => {
                 return Err(Problem::new(
                     path,
                     no,
                     format!(
                         "the induction hypothesis names {}, and the induction is step {}",
-                        named.map_or("the theorem".to_string(), |s| format!("step {s}")),
+                        named(names),
                         fmt(number)
                     ),
                 ));
@@ -290,9 +321,15 @@ pub fn parse_proof(
                 _ => scope.defines.push(d),
             }
         }
-        draft.thm.steps = draft
+        // A `suffices` line's step is written above the proof and stands
+        // after it, as a last step citing the block that proves its goal.
+        let (closing, proof): (Vec<DraftStep>, Vec<DraftStep>) = draft
             .steps
             .into_iter()
+            .partition(|s| s.step.number.is_closing());
+        draft.thm.steps = proof
+            .into_iter()
+            .chain(closing)
             .map(|s| impossible(s.step))
             .collect();
         scope
@@ -358,6 +395,7 @@ pub fn parse_proof(
                 first_marker(&pending_markers),
                 first_opener(&pending_openers),
                 pending_by.as_ref().map(|b| b.line),
+                goal.as_ref().map(|g| g.line),
             )?;
             settle(path, thm.take(), &mut scope, &mut theorems)?;
             let name = str::trim(name).to_string();
@@ -521,6 +559,11 @@ pub fn parse_proof(
             }
         }
         header = false;
+        // The proof starts at the left margin; a goal still held there had
+        // no `by` line under its `suffices` line.
+        if let Some(g) = goal.as_ref().filter(|_| line.indent == 0) {
+            return Err(Problem::new(path, g.line, SUFFICES_WITHOUT_BY));
+        }
 
         if let Some(said) = skeleton::step_line(&t) {
             close_step(path, &thm, &mut step)?;
@@ -594,6 +637,7 @@ pub fn parse_proof(
                     impossible: false,
                     reason_of: None,
                     under_claim: None,
+                    label: None,
                 },
                 has_just: false,
             });
@@ -608,7 +652,11 @@ pub fn parse_proof(
         // the top level, its steps numbered 1, 2, … (`SYNTAX.md`, a theorem
         // proved by a method). A line opening with `by` that continues a
         // step's claim is the claim's.
-        let continues_claim = step.is_some_and(|at| !draft.steps[at].has_just);
+        // A `suffices` line's goal is on its own line, and its step's claim
+        // is the `then` line, which nothing continues.
+        let continues_claim = step.is_some_and(|at| {
+            !draft.steps[at].has_just && !draft.steps[at].step.number.is_closing()
+        });
         if head == "by" && !continues_claim {
             let said = str::trim(&t["by".len()..]);
             let labels = justification_labels(&scope, &draft.thm);
@@ -670,14 +718,24 @@ pub fn parse_proof(
                 });
                 continue;
             }
-            if draft.steps.last().is_some_and(|s| !s.step.proves_theorem()) {
+            // The step of a `suffices` line above is written there and stands
+            // after the proof, so it is no step the `by` comes after.
+            let written_above: Vec<&DraftStep> = draft
+                .steps
+                .iter()
+                .filter(|s| !s.step.number.is_closing())
+                .collect();
+            if written_above
+                .last()
+                .is_some_and(|s| !s.step.proves_theorem())
+            {
                 return Err(Problem::new(
                     path,
                     line.no,
                     "`by` in a block comes after its part's openers, before its first step",
                 ));
             }
-            if !draft.steps.is_empty() || draft.thm.conclusion.is_empty() {
+            if !written_above.is_empty() || draft.thm.conclusion.is_empty() {
                 return Err(Problem::new(
                     path,
                     line.no,
@@ -702,11 +760,30 @@ pub fn parse_proof(
                     ),
                 ));
             }
-            let conclusion = draft.thm.conclusion.clone();
+            if let Some(at) = step.filter(|&at| !draft.steps[at].has_just) {
+                return Err(Problem::new(
+                    path,
+                    draft.steps[at].step.line,
+                    "the suffices line gives no justification under its goal: the citation that gives the `then` line from it",
+                ));
+            }
+            // Under a `suffices` line the theorem's step claims the goal the
+            // line names, and is cited by its label.
+            let (claim, label) = match goal.take() {
+                Some(g) => (Written::new(&g.formula, path, g.line), Some(g.label)),
+                None => (
+                    Written::new(
+                        &draft.thm.conclusion,
+                        path,
+                        draft.thm.conclusion_line,
+                    ),
+                    None,
+                ),
+            };
             draft.steps.push(DraftStep {
                 step: Step {
                     number: StepPlace::Theorem,
-                    claim: Written::new(&conclusion, path, draft.thm.conclusion_line),
+                    claim,
                     just,
                     requires: Vec::new(),
                     requires_within: Vec::new(),
@@ -720,6 +797,7 @@ pub fn parse_proof(
                     impossible: false,
                     reason_of: None,
                     under_claim: None,
+                    label,
                 },
                 has_just: true,
             });
@@ -780,6 +858,67 @@ pub fn parse_proof(
         if head == "then" && step.is_none() {
             draft.thm.conclusion = str::trim(&t["then".len()..]).to_string();
             draft.thm.conclusion_line = line.no;
+            continue;
+        }
+        // `suffices G (L)` under `then`: the proof proves G, and the line's
+        // justification, read next as a step's is, gives the `then` line
+        // from it (`SYNTAX.md`, Blocks).
+        if head == "suffices" {
+            if goal.is_some() || draft.steps.iter().any(|s| s.step.number.is_closing())
+            {
+                return Err(Problem::new(path, line.no, "`suffices` comes once"));
+            }
+            if draft.thm.conclusion.is_empty() || !draft.steps.is_empty() {
+                return Err(Problem::new(
+                    path,
+                    line.no,
+                    "`suffices` comes under `then`, before `by` and the proof",
+                ));
+            }
+            let body = str::trim(&t["suffices".len()..]);
+            let Some(label) = label_at_end(body) else {
+                return Err(Problem::new(
+                    path,
+                    line.no,
+                    "the goal of a `suffices` line carries a label, which the line's justification cites",
+                ));
+            };
+            let formula = skeleton::without_label(body).to_string();
+            if formula.is_empty() {
+                return Err(Problem::new(
+                    path,
+                    line.no,
+                    "a `suffices` line names a goal before its label",
+                ));
+            }
+            let conclusion = draft.thm.conclusion.clone();
+            draft.steps.push(DraftStep {
+                step: Step {
+                    number: StepPlace::Closing,
+                    claim: Written::new(&conclusion, path, draft.thm.conclusion_line),
+                    just: placeholder_justification(),
+                    requires: Vec::new(),
+                    requires_within: Vec::new(),
+                    parts: Vec::new(),
+                    openers: Vec::new(),
+                    line: line.no,
+                    part: None,
+                    note: None,
+                    part_notes: IndexMap::new(),
+                    by_lines: Vec::new(),
+                    impossible: false,
+                    reason_of: None,
+                    under_claim: None,
+                    label: None,
+                },
+                has_just: false,
+            });
+            goal = Some(HeldGoal {
+                formula,
+                label: label.to_string(),
+                line: line.no,
+            });
+            step = Some(draft.steps.len() - 1);
             continue;
         }
         if head == "reads" {
@@ -1055,21 +1194,32 @@ pub fn parse_proof(
         first_marker(&pending_markers),
         first_opener(&pending_openers),
         pending_by.as_ref().map(|b| b.line),
+        goal.as_ref().map(|g| g.line),
     )?;
     settle(path, thm.take(), &mut scope, &mut theorems)?;
     Ok((scope, theorems))
 }
 
+/// What a `suffices` line with no `by` line under it is told, where the
+/// proof begins or the theorem ends with its goal still held.
+const SUFFICES_WITHOUT_BY: &str = "a `suffices` line needs a `by` line under it, which proves its goal; without one the steps would end on the goal and gain nothing over a last step citing them";
+
 /// A part marker or an opener is held for the step after it, so one the
 /// theorem ends under has nothing in it: the last case of a `cases` block
 /// with no steps, which only a case saying it is the claim may be. Each is
-/// given by the first of its kind still held, with its line.
+/// given by the first of its kind still held, with its line. A `suffices`
+/// line's goal is held for the `by` line under it, so one still held when
+/// the theorem ends has none.
 pub(super) fn held_at_end(
     path: &str,
     marker: Option<(&str, usize)>,
     opener: Option<(&str, usize)>,
     by: Option<usize>,
+    goal: Option<usize>,
 ) -> Checked<()> {
+    if let Some(at) = goal {
+        return Err(Problem::new(path, at, SUFFICES_WITHOUT_BY));
+    }
     if let Some(at) = by {
         return Err(Problem::new(
             path,

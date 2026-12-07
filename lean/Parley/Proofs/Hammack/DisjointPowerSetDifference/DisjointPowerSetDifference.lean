@@ -24,28 +24,28 @@ namespace Parley.Proofs.Hammack.DisjointPowerSetDifference.DisjointPowerSetDiffe
 
 theorem disjoint_power_set_difference {α : Type*} [Nonempty α] (A : Set α) (B : Set α) (hH3 : A ∩ B = ∅) :
     𝒫 A \ 𝒫 B ⊆ 𝒫 (A \ B) := by
-  -- 1. proof
-  have s1 : ∀ t ∈ 𝒫 A \ 𝒫 B, t ∈ 𝒫 (A \ B) := by
+  -- the theorem. proof
+  have hG : ∀ t ∈ 𝒫 A \ 𝒫 B, t ∈ 𝒫 (A \ B) := by
     intro t hK1
-    -- 1.1. def:difference u := t, Y := 𝒫A, Z := 𝒫B, from K1
-    have s1_1a : t ∈ 𝒫 A := by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := 𝒫 A) (Z := 𝒫 B) (u := t))).mp hK1).1
-    have s1_1b : ¬ t ∈ 𝒫 B := by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := 𝒫 A) (Z := 𝒫 B) (u := t))).mp hK1).2
-    -- 1.2. def:powerset S := t, from 1.1
-    have s1_2 : t ⊆ A := by exact ((Parley.Items.Stdlib.Sets.def_powerset (A := A) (S := t))).mp s1_1a
-    -- 1.3. proof
-    have s1_3 : ∀ x ∈ t, x ∈ A \ B := by
+    -- 1. def:difference u := t, Y := 𝒫A, Z := 𝒫B, from K1
+    have s1a : t ∈ 𝒫 A := by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := 𝒫 A) (Z := 𝒫 B) (u := t))).mp hK1).1
+    have s1b : ¬ t ∈ 𝒫 B := by exact (((Parley.Items.Stdlib.Sets.def_difference (Y := 𝒫 A) (Z := 𝒫 B) (u := t))).mp hK1).2
+    -- 2. def:powerset S := t, from 1
+    have s2 : t ⊆ A := by exact ((Parley.Items.Stdlib.Sets.def_powerset (A := A) (S := t))).mp s1a
+    -- 3. proof
+    have s3 : ∀ x ∈ t, x ∈ A \ B := by
       intro x hK2
-      -- 1.3.1. mun:in-subset X := t, Y := A, u := x, from K2, 1.2
-      have s1_3_1 : x ∈ A := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := t) (Y := A) (u := x) s1_2 hK2)
-      -- 1.3.2. mun:disjoint-member Y := A, Z := B, u := x, from H3, 1.3.1
-      have s1_3_2 : ¬ x ∈ B := by exact (Parley.Items.Stdlib.Sets.mun_disjoint_member (Y := A) (Z := B) (u := x) hH3 s1_3_1)
-      -- 1.3.3. def:difference u := x, Y := A, Z := B, from 1.3.1, 1.3.2
-      exact ((Parley.Items.Stdlib.Sets.def_difference (Y := A) (Z := B) (u := x))).mpr ⟨s1_3_1, s1_3_2⟩
-    -- 1.4. def:subset, from 1.3
-    have s1_4 : t ⊆ A \ B := ((Parley.Items.Stdlib.Sets.def_subset (X := t) (Y := A \ B))).mpr s1_3
-    -- 1.5. def:powerset S := t, A := A ∖ B, from 1.4
-    exact ((Parley.Items.Stdlib.Sets.def_powerset (A := A \ B) (S := t))).mp s1_4
-  -- 2. def:subset, from 1
-  exact ((Parley.Items.Stdlib.Sets.def_subset (X := 𝒫 A \ 𝒫 B) (Y := 𝒫 (A \ B)))).mpr s1
+      -- 3.1. mun:in-subset X := t, Y := A, u := x, from K2, 2
+      have s3_1 : x ∈ A := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := t) (Y := A) (u := x) s2 hK2)
+      -- 3.2. mun:disjoint-member Y := A, Z := B, u := x, from H3, 3.1
+      have s3_2 : ¬ x ∈ B := by exact (Parley.Items.Stdlib.Sets.mun_disjoint_member (Y := A) (Z := B) (u := x) hH3 s3_1)
+      -- 3.3. def:difference u := x, Y := A, Z := B, from 3.1, 3.2
+      exact ((Parley.Items.Stdlib.Sets.def_difference (Y := A) (Z := B) (u := x))).mpr ⟨s3_1, s3_2⟩
+    -- 4. def:subset, from 3
+    have s4 : t ⊆ A \ B := ((Parley.Items.Stdlib.Sets.def_subset (X := t) (Y := A \ B))).mpr s3
+    -- 5. def:powerset S := t, A := A ∖ B, from 4
+    exact ((Parley.Items.Stdlib.Sets.def_powerset (A := A \ B) (S := t))).mp s4
+  -- the suffices line. def:subset, from G
+  exact ((Parley.Items.Stdlib.Sets.def_subset (X := 𝒫 A \ 𝒫 B) (Y := 𝒫 (A \ B)))).mpr hG
 
 end Parley.Proofs.Hammack.DisjointPowerSetDifference.DisjointPowerSetDifference

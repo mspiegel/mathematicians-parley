@@ -1159,8 +1159,10 @@ pub fn statements_in_scope(
     let lets = block_lets(thm, &visible);
     let header = header_lets(thm);
     let mut out: Statements = Statements::new();
+    // A step is cited by its number, or the theorem's own step by the label
+    // of the goal a `suffices` line names (`Step::reference`).
     for s in &thm.steps {
-        let key = s.number.to_string();
+        let key = s.reference();
         if s.line <= step.line || !out.contains_key(&key) {
             out.insert(key, in_blocks(s.claim.clone(), s.line, &lets, &header));
         }

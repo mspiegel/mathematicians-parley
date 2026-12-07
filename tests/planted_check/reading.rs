@@ -243,7 +243,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "write a formula that reads two ways because nothing says what a name is",
             vec![
-                edit("proofs/wiedijk/subsets.proof", Some("1.10. |T| = 2^k".to_string()), "1.10. |W| = 2^k".to_string()),
+                edit("proofs/wiedijk/subsets.proof", Some("10. |T| = 2^k".to_string()), "10. |W| = 2^k".to_string()),
             ],
             "'|W| = 2^k' reads as absolute-value or as cardinality, and nothing says what W is",
         ),

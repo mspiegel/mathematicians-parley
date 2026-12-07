@@ -206,83 +206,80 @@ theorem subsets-count
   let n ∈ ℕ₀                                                         (H1)
   let A be a set                                                      (H2)
   assume |A| = n                                                      (H3)
-  then |𝒫A| = 2^n
+  then        |𝒫A| = 2^n
+  suffices    for all k ∈ ℕ₀, for all sets X, if |X| = k then |𝒫X| = 2^k   (G)
+              instantiate k := n, X := A in G, from H2, H3
+  by          induction on k starting at 0
 
-1.  For all k ∈ ℕ₀, for all sets X, if |X| = k then |𝒫X| = 2^k.
-    induction on k starting at 0
+base
+by          proof
+let X be a set                                                        (K1)
+assume |X| = 0                                                        (C1)
 
-    base
-    by          proof
-    let X be a set                                                    (K1)
-    assume |X| = 0                                                    (C1)
+1.  X = ∅
+    mun:card-zero, from C1
 
-    1.1.  X = ∅
-          mun:card-zero, from C1
+2.  |{∅}| = 1
+    mun:card-singleton x := ∅
 
-    1.2.  |{∅}| = 1
-          mun:card-singleton x := ∅
+3.  𝒫X = {∅}
+    calculation
+      𝒫X = 𝒫∅        substitute line 1
+         = {∅}       mun:powerset-empty
 
-    1.3.  𝒫X = {∅}
-          calculation
-            𝒫X = 𝒫∅        substitute line 1.1
-               = {∅}       mun:powerset-empty
+4.  |𝒫X| = 1
+    substitute 𝒫X = {∅} (line 3) into line 2
 
-    1.4.  |𝒫X| = 1
-          substitute 𝒫X = {∅} (line 1.3) into line 1.2
+5.  |𝒫X| = 2^0
+    calculation
+      |𝒫X| = 1        4
+           = 2^0      arithmetic
 
-    1.5.  |𝒫X| = 2^0
-          calculation
-            |𝒫X| = 1        1.4
-                 = 2^0      arithmetic
+step
+note remove an element a and split the subsets of X by whether they contain it
+let k ∈ ℕ₀                                                            (K2)
+assume G is true for k, the induction hypothesis                      (IH)
+by          proof
+let X be a set                                                        (K3)
+assume |X| = k + 1                                                    (C2)
 
-    step
-    note remove an element a and split the subsets of X by whether they contain it
-    let k ∈ ℕ₀                                                        (K2)
-    assume step 1 is true for k, the induction hypothesis             (IH)
-    by          proof
-    let X be a set                                                    (K3)
-    assume |X| = k + 1                                                (C2)
+6.  a ∈ X
+    obtain a: mun:card-nonempty, from C2
 
-    1.6.  a ∈ X
-          obtain a: mun:card-nonempty, from C2
+7.  |X ∖ {a}| = k
+    mun:card-remove, from C2, 6
 
-    1.7.  |X ∖ {a}| = k
-          mun:card-remove, from C2, 1.6
+let U = 𝒫(X ∖ {a})                                                    (D1)
+     reads the subsets of X that do not contain a
+let T = {S ∪ {a} : S ∈ U}                                             (D2)
+     reads the subsets of X that do contain a
 
-    let U = 𝒫(X ∖ {a})                                                (D1)
-           reads the subsets of X that do not contain a
-    let T = {S ∪ {a} : S ∈ U}                                         (D2)
-           reads the subsets of X that do contain a
+8.  |U| = 2^k
+    instantiate X := X ∖ {a} in IH, from D1, 7
 
-    1.8.  |U| = 2^k
-          instantiate X := X ∖ {a} in IH, from D1, 1.7
+9.  There is a bijection from U to T.
+    lem:add-element-bijection X := X ∖ {a}, from D1, D2
+    requires a ∉ X ∖ {a}: mun:not-in-difference
 
-    1.9.  There is a bijection from U to T.
-          lem:add-element-bijection X := X ∖ {a}, from D1, D2
-          requires a ∉ X ∖ {a}: mun:not-in-difference
+10. |T| = 2^k
+    mun:card-bijection X := U, Y := T, m := 2^k,
+      from 8, 9
 
-    1.10. |T| = 2^k
-          mun:card-bijection X := U, Y := T, m := 2^k,
-            from 1.8, 1.9
+11. U ∩ T = ∅
+    lem:powerset-split-disjoint, from D1, D2, 6
 
-    1.11. U ∩ T = ∅
-          lem:powerset-split-disjoint, from D1, D2, 1.6
+12. 𝒫X = U ∪ T
+    thm:powerset-split, from D1, D2, 6
 
-    1.12. 𝒫X = U ∪ T
-          thm:powerset-split, from D1, D2, 1.6
+13. |U ∪ T| = 2^k + 2^k
+    mun:card-disjoint-union X := U, Y := T, m := 2^k,
+      n := 2^k, from 8, 10, 11
 
-    1.13. |U ∪ T| = 2^k + 2^k
-          mun:card-disjoint-union X := U, Y := T, m := 2^k,
-            n := 2^k, from 1.8, 1.10, 1.11
+14. |𝒫X| = 2^k + 2^k
+    substitute 𝒫X = U ∪ T (line 12) into line 13
 
-    1.14. |𝒫X| = 2^k + 2^k
-          substitute 𝒫X = U ∪ T (line 1.12) into line 1.13
-
-    1.15. |𝒫X| = 2^(k + 1)
-          calculation
-            |𝒫X| = 2^k + 2^k      1.14
-                 = 2^k·2          algebra
-                 = 2^(k + 1)      mun:exponent-step a := 2, m := k
-
-2.  |𝒫A| = 2^n
-    instantiate k := n, X := A in line 1, from H2, H3
+15. |𝒫X| = 2^(k + 1)
+    calculation
+      |𝒫X| = 2^k + 2^k      14
+           = 2^k·2          algebra
+           = 2^(k + 1)      mun:exponent-step a := 2, m := k

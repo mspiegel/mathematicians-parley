@@ -30,18 +30,18 @@ namespace Parley.Proofs.Hammack.PowersOfTwoOnto.PowersOfTwoOnto
 
 theorem powers_of_two_onto (f : ℤ → ℚ) (hH1 : Set.MapsTo f (Set.univ : Set ℤ) ((fun n : ℤ => (2 ^ n : ℚ)) '' (Set.univ : Set ℤ))) (hH2 : ∀ n : ℤ, f n = 2 ^ n) :
     (Set.MapsTo f (Set.univ : Set ℤ) ((fun n : ℤ => (2 ^ n : ℚ)) '' (Set.univ : Set ℤ)) ∧ Set.SurjOn f (Set.univ : Set ℤ) ((fun n : ℤ => (2 ^ n : ℚ)) '' (Set.univ : Set ℤ))) := by
-  -- 1. proof
-  have s1 : ∀ y ∈ (fun n : ℤ => (2 ^ n : ℚ)) '' (Set.univ : Set ℤ), ∃ x : ℤ, y = f x := by
+  -- the theorem. proof
+  have hG : ∀ y ∈ (fun n : ℤ => (2 ^ n : ℚ)) '' (Set.univ : Set ℤ), ∃ x : ℤ, y = f x := by
     intro y hK1
-    -- 1.1. obtain m: def:set-image u := y, from K1
-    obtain ⟨m, _, s1_1⟩ := ((Parley.Items.Stdlib.Functions.def_set_image (E := (fun n : ℤ => (2 ^ n : ℚ))) (Y := (Set.univ : Set ℤ)) (u := y) (Z := Set.univ) (Set.mapsTo_univ _ _))).mp hK1
-    -- 1.2. calculation
-    have s1_2 : y = f m := by
-      calc y = 2 ^ m := s1_1
+    -- 1. obtain m: def:set-image u := y, from K1
+    obtain ⟨m, _, s1⟩ := ((Parley.Items.Stdlib.Functions.def_set_image (E := (fun n : ℤ => (2 ^ n : ℚ))) (Y := (Set.univ : Set ℤ)) (u := y) (Z := Set.univ) (Set.mapsTo_univ _ _))).mp hK1
+    -- 2. calculation
+    have s2 : y = f m := by
+      calc y = 2 ^ m := s1
         _ = f m := by exact (hH2 m).symm
-    -- 1.3. exhibit, from 1.2
-    exact ⟨m, s1_2⟩
-  -- 2. def:onto, from H1, 1
-  exact ((Parley.Items.Stdlib.Functions.def_onto (X := (Set.univ : Set ℤ)) (Y := (fun n : ℤ => (2 ^ n : ℚ)) '' (Set.univ : Set ℤ)) (f := f) hH1)).mpr ⟨hH1, by simpa only [Set.mem_univ, true_and] using s1⟩
+    -- 3. exhibit, from 2
+    exact ⟨m, s2⟩
+  -- the suffices line. def:onto, from G, H1
+  exact ((Parley.Items.Stdlib.Functions.def_onto (X := (Set.univ : Set ℤ)) (Y := (fun n : ℤ => (2 ^ n : ℚ)) '' (Set.univ : Set ℤ)) (f := f) hH1)).mpr ⟨hH1, by simpa only [Set.mem_univ, true_and] using hG⟩
 
 end Parley.Proofs.Hammack.PowersOfTwoOnto.PowersOfTwoOnto

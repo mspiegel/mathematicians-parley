@@ -271,10 +271,10 @@ pub(super) fn cases() -> Vec<Case> {
             "a closed exponent that is not a whole number",
             vec![edit(
                 "proofs/wiedijk/binomial.proof",
-                Some("                      = C(0, 0)·x^0·y^0                          substitute line 1.1\n                      = Σ(k = 0 to 0) C(0, k)·x^(0 − k)·y^k      mun:sum-single a := 0\n".to_string()),
-                "                      = C(0, 0)·x^((0 − 1) − 0)·y^0              substitute line 1.1\n                      = Σ(k = 0 to 0) C(0, k)·x^((0 − 1) − k)·y^k      mun:sum-single a := 0\n".to_string(),
+                Some("                = C(0, 0)·x^0·y^0                          substitute line 1\n                = Σ(k = 0 to 0) C(0, k)·x^(0 − k)·y^k      mun:sum-single a := 0\n".to_string()),
+                "                = C(0, 0)·x^((0 − 1) − 0)·y^0              substitute line 1\n                = Σ(k = 0 to 0) C(0, k)·x^((0 − 1) − k)·y^k      mun:sum-single a := 0\n".to_string(),
             )],
-            "x^0 · y^0 = C(0, 0) · x^(0 − 1 − 0) · y^0 is not one side of an equation 1.1 says put for the other",
+            "x^0 · y^0 = C(0, 0) · x^(0 − 1 − 0) · y^0 is not one side of an equation 1 says put for the other",
         ),
         // A function's type says its value is in the codomain only at a point
         // of its domain, so the line putting k in {1, …, n} is cited with it.

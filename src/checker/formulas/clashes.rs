@@ -309,9 +309,15 @@ pub(super) fn say_unread(
 pub(in crate::checker) fn claim_parts(thm: &Theorem) -> Vec<FormulaPart> {
     let mut out = Vec::new();
     // The theorem proved `by` a method claims the statement, which is read
-    // once, below.
-    for s in thm.steps.iter().filter(|s| !s.proves_theorem()) {
-        let what = format!("step {}", s.number);
+    // once, below, and so does a `suffices` line's step; under that line
+    // the theorem's step claims the line's goal.
+    for s in &thm.steps {
+        let what = match (s.proves_theorem(), &s.label) {
+            _ if s.number.is_closing() => continue,
+            (true, None) => continue,
+            (true, Some(label)) => format!("the goal {label}"),
+            (false, _) => format!("step {}", s.number),
+        };
         out.push(FormulaPart::new(s.line, what, &s.claim));
     }
     let assumed = |kind| matches!(kind, Intro::Assume | Intro::Suppose);

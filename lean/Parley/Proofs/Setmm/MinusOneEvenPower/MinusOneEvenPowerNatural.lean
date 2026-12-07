@@ -37,28 +37,28 @@ namespace Parley.Proofs.Setmm.MinusOneEvenPower.MinusOneEvenPowerNatural
 
 theorem minus_one_even_power_natural (n : ℤ) (hH1 : 0 ≤ n) :
     ((-1) ^ (2 * n).toNat : ℤ) = 1 := by
-  -- 1. induction on k starting at 0
-  have s1 : ∀ k : ℤ, 0 ≤ k → ((-1) ^ (2 * k).toNat : ℤ) = 1 := by
+  -- the theorem. induction on k starting at 0
+  have hG : ∀ k : ℤ, 0 ≤ k → ((-1) ^ (2 * k).toNat : ℤ) = 1 := by
     intro k h_k
     replace h_k : 0 ≤ k := by omega
     induction k, h_k using LeanBridges.Functions.le_induction with
     | base =>
-      -- 1.1. arithmetic
+      -- 1. arithmetic
       norm_num
     | succ k hK hIH =>
-      -- 1.2. algebra
-      have s1_2 : 2 * (k + 1) = 2 * k + 1 + 1 := by ring1
-      -- 1.3. calculation
-      have s1_3 : ((-1) ^ (2 * k + 1).toNat : ℤ) = -1 := by
+      -- 2. algebra
+      have s2 : 2 * (k + 1) = 2 * k + 1 + 1 := by ring1
+      -- 3. calculation
+      have s3 : ((-1) ^ (2 * k + 1).toNat : ℤ) = -1 := by
         calc ((-1) ^ (2 * k + 1).toNat : ℤ) = (-1) ^ (2 * k).toNat * -1 := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (-1 : ℤ)) (m := 2 * k) (mul_nonneg (by norm_num) (hK)))
           _ = 1 * -1 := congrArg (fun t : ℤ => t * -1) hIH
           _ = -1 := by norm_num
-      -- 1.4. calculation
-      calc ((-1) ^ (2 * (k + 1)).toNat : ℤ) = (-1) ^ (2 * k + 1 + 1).toNat := by (have h := congrArg (fun t : ℤ => (-1) ^ t.toNat) s1_2; push_cast at h ⊢; exact_mod_cast h)
+      -- 4. calculation
+      calc ((-1) ^ (2 * (k + 1)).toNat : ℤ) = (-1) ^ (2 * k + 1 + 1).toNat := by (have h := congrArg (fun t : ℤ => (-1) ^ t.toNat) s2; push_cast at h ⊢; exact_mod_cast h)
         _ = (-1) ^ (2 * k + 1).toNat * -1 := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (-1 : ℤ)) (m := 2 * k + 1) (add_nonneg (mul_nonneg (by norm_num) (hK)) (by norm_num)))
-        _ = -1 * -1 := congrArg (fun t : ℤ => t * -1) s1_3
+        _ = -1 * -1 := congrArg (fun t : ℤ => t * -1) s3
         _ = 1 := by norm_num
-  -- 2. instantiate k := n in line 1
-  exact (s1 n hH1)
+  -- the suffices line. instantiate k := n in G
+  exact (hG n hH1)
 
 end Parley.Proofs.Setmm.MinusOneEvenPower.MinusOneEvenPowerNatural

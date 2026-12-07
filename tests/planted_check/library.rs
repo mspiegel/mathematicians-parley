@@ -27,7 +27,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("  then        |X ∖ {a}| = k\n  metamath-proof hashdifsnp1 with V := X, N := a, Y := k\n".to_string()),
                 "  then        |X ∖ {a}| ≤ k\n  metamath-proof not yet implemented\n".to_string(),
             )],
-            "step 1.7 claims something that mun:card-remove does not conclude",
+            "step 7 claims something that mun:card-remove does not conclude",
         )
         .seen_in("proofs/wiedijk/subsets.proof"),
         // A method decides a word only where the word's record names it

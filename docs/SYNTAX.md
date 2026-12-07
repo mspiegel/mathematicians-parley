@@ -436,6 +436,7 @@ line between `then` and `by`, with a label, and the citation that gives the
 
 ```proof
 theorem cubic-root-is-irrational
+  …
   let x ∈ ℝ                                                           (H1)
   assume x³ + x + 3 = 0                                               (H2)
   then        x is irrational
@@ -445,7 +446,7 @@ theorem cubic-root-is-irrational
 
 suppose x ∈ ℚ                                                         (S)
 
-1.  p ∈ ℤ. q ∈ ℤ. q > 0. x = p/q. …
+1.  p ∈ ℤ. q ∈ ℤ. q > 0. x = p/q.
 ```
 
 It reads "it suffices to show x ∉ ℚ, by the definition of irrational". The

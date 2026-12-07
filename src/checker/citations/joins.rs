@@ -585,7 +585,7 @@ pub fn check_function_types(
         let asks = family_asks(step, known, library);
         let cited = known.parts(step, library).facts.clone();
         codomains_unmet(report, thm, step, &item, &asks, &cited, known);
-        let what = format!("step {}", step.number);
+        let what = step.called();
         let at = AskedAt {
             step,
             line: step.just.line,

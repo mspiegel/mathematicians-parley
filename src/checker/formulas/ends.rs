@@ -280,13 +280,16 @@ pub(super) fn endings(thm: &Theorem, step: &Step, known: &Known) -> Vec<Ending> 
     }
     // A theorem proved `by` a method ends with its block, which owes the
     // statement part by part, above; its own step, whose claim is the
-    // statement, ends the proof, and owes it as written. Otherwise the last
-    // top-level step owes it.
+    // statement, ends the proof, and owes it as written. Under a `suffices`
+    // line the block owes the goal, and the line's step owes the statement,
+    // as the last top-level step otherwise does.
     let by_method = thm.steps.first().is_some_and(Step::proves_theorem);
+    let closing = thm.steps.iter().find(|s| s.number.is_closing());
     let last = thm.steps.iter().rev().find(|s| s.number.depth() == 1);
-    let ends_proof = match by_method {
-        true => step.proves_theorem(),
-        false => last.is_some_and(|l| l.line == step.line),
+    let ends_proof = match (closing, by_method) {
+        (Some(c), _) => c.line == step.line,
+        (None, true) => step.proves_theorem(),
+        (None, false) => last.is_some_and(|l| l.line == step.line),
     };
     if ends_proof {
         let stated = Written::new(&thm.conclusion, &thm.path, thm.line);

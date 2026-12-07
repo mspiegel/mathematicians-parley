@@ -971,7 +971,9 @@ pub fn names_of(term: &Term) -> Vars {
 
 /// The steps of a block, as their numbers are written; `the theorem` for
 /// the step a theorem proved `by` a method is, which has no number, and
-/// whose line is kept apart from an unlabelled hypothesis's, kept under "".
+/// whose line is kept apart from an unlabelled hypothesis's, kept under "";
+/// the goal's label where a `suffices` line names one, by which the line's
+/// step cites it (`Step::reference`).
 pub fn number_of(step: &Step) -> String {
-    step.number.to_string()
+    step.reference()
 }

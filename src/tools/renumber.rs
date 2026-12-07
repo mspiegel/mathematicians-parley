@@ -310,8 +310,28 @@ fn lifted_lines(
     let Some(step) = thm.steps.iter().find(|s| s.number == *target) else {
         return Err(format!("{} has no step {target}", thm.name));
     };
+    // A top-level step lifted into the block of the theorem's own step
+    // gives that step its induction: its hypothesis names what the theorem's
+    // step claims, the goal of a `suffices` line by its label, or else the
+    // theorem.
+    let into_theorem = thm.steps.iter().find(|s| s.number == StepPlace::Theorem);
+    let renamed = match into_theorem {
+        Some(owner) if target.depth() == 1 => Some(match &owner.label {
+            Some(label) => label.clone(),
+            None => "the theorem".to_string(),
+        }),
+        _ => None,
+    };
+    let hypotheses: Vec<usize> = step
+        .openers
+        .iter()
+        .filter(|o| o.is_hypothesis && renamed.is_some())
+        .map(|o| o.line)
+        .collect();
     let cited = references(thm).into_iter().find(|r| {
-        r.line != step.line && matches!(&r.cite.cited, Cited::Line(n) if n == target)
+        r.line != step.line
+            && !hypotheses.contains(&r.line)
+            && matches!(&r.cite.cited, Cited::Line(n) if n == target)
     });
     if let Some(r) = cited {
         return Err(format!(
@@ -333,6 +353,20 @@ fn lifted_lines(
         .unwrap_or(region);
     let mut lines = old.to_vec();
     renumber(thm, &mut lines, &map)?;
+    if let Some(name) = &renamed {
+        let said = format!("assume step {target} is true for ");
+        for at in &hypotheses {
+            let line = &mut lines[at - 1];
+            let Some(from) = line.find(&said) else {
+                return Err(format!(
+                    "{}:{at} is an induction hypothesis that does not say `{said}…`",
+                    thm.path
+                ));
+            };
+            let to = format!("assume {name} is true for ");
+            line.replace_range(from..from + said.len(), &to);
+        }
+    }
     relaid(thm, step, old, &mut lines, end, &map);
     // The step's claim and method lines go. Where it opens the block it
     // stands in and has openers of its own, the blank line above it goes

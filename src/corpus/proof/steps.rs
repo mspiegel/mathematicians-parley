@@ -352,6 +352,7 @@ impl DefineLine {
             impossible: false,
             under_claim: None,
             reason_of: Some(self.label.clone()),
+            label: None,
             ..after.clone()
         })
     }
@@ -695,20 +696,26 @@ pub fn fmt(number: &StepNo) -> String {
 }
 
 /// Where a step stands: the step a theorem proved `by` a method is, which
-/// the page gives no number, or a numbered step. The theorem's step comes
-/// before every numbered one, and every top-level step is in its block.
+/// the page gives no number, a numbered step, or the justification of a
+/// `suffices` line, read as a step claiming the `then` line. The theorem's
+/// step comes before every numbered one, and every top-level step is in its
+/// block. The `suffices` line's step comes after them all, beside the
+/// theorem's step and in no block, as a step 2 citing a step 1 holding the
+/// proof would.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum StepPlace {
     Theorem,
     Step(StepNo),
+    Closing,
 }
 
 impl StepPlace {
-    /// The step's number; None for the theorem's own step.
+    /// The step's number; None for the theorem's own step and the
+    /// `suffices` line's.
     pub fn number(&self) -> Option<&StepNo> {
         match self {
-            StepPlace::Theorem => None,
             StepPlace::Step(number) => Some(number),
+            StepPlace::Theorem | StepPlace::Closing => None,
         }
     }
 
@@ -716,45 +723,58 @@ impl StepPlace {
         matches!(self, StepPlace::Theorem)
     }
 
-    /// How deep the step stands: 0 for the theorem's own step, 1 for a
-    /// top-level step.
+    /// Whether this is the step a `suffices` line's justification is.
+    pub fn is_closing(&self) -> bool {
+        matches!(self, StepPlace::Closing)
+    }
+
+    /// How deep the step stands: 0 for the theorem's own step and for the
+    /// `suffices` line's, which stands beside it outside its block, and 1
+    /// for a top-level step.
     pub fn depth(&self) -> usize {
         self.number().map_or(0, StepNo::depth)
     }
 
     /// The place `k` levels down the way to this step: the theorem's own
-    /// step for k = 0, the top-level step for k = 1.
+    /// step for k = 0, the top-level step for k = 1. The `suffices` line's
+    /// step is in no block, and is its own place at every level.
     pub fn prefix(&self, k: usize) -> StepPlace {
         match self {
             StepPlace::Step(number) if k > 0 => StepPlace::Step(number.prefix(k)),
+            StepPlace::Closing => StepPlace::Closing,
             _ => StepPlace::Theorem,
         }
     }
 
     /// The place of the step whose block this one is in; the theorem's own
-    /// step is in no block, and is given its own place again.
+    /// step and the `suffices` line's are in no block, and are given their
+    /// own place again.
     pub fn parent(&self) -> StepPlace {
         match self {
             StepPlace::Theorem => StepPlace::Theorem,
             StepPlace::Step(number) => number.parent(),
+            StepPlace::Closing => StepPlace::Closing,
         }
     }
 
     /// Step `n` in this step's block: step `n` at the top level for the
-    /// theorem's own step.
+    /// theorem's own step, and for the `suffices` line's, which opens none.
     pub fn child(&self, n: u32) -> StepNo {
         match self {
-            StepPlace::Theorem => StepNo::top(n),
             StepPlace::Step(number) => number.child(n),
+            StepPlace::Theorem | StepPlace::Closing => StepNo::top(n),
         }
     }
 
     /// Whether the step at `other` is this one or in its block, at any depth:
-    /// every step is in the theorem's.
+    /// every numbered step is in the theorem's, and the `suffices` line's
+    /// is in none.
     pub fn contains(&self, other: &StepPlace) -> bool {
         match (self, other) {
+            (StepPlace::Closing, StepPlace::Closing) => true,
+            (StepPlace::Theorem, StepPlace::Closing) | (StepPlace::Closing, _) => false,
             (StepPlace::Theorem, _) => true,
-            (StepPlace::Step(_), StepPlace::Theorem) => false,
+            (StepPlace::Step(_), StepPlace::Theorem | StepPlace::Closing) => false,
             (StepPlace::Step(mine), StepPlace::Step(theirs)) => {
                 theirs.starts_with(mine)
             }
@@ -775,12 +795,14 @@ impl From<StepNo> for StepPlace {
 }
 
 /// A numbered step as its number; the theorem's own step, which the page
-/// gives none, as `the theorem`.
+/// gives none, as `the theorem`, and a `suffices` line's as `the suffices
+/// line`.
 impl fmt::Display for StepPlace {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             StepPlace::Theorem => f.write_str("the theorem"),
             StepPlace::Step(number) => number.fmt(f),
+            StepPlace::Closing => f.write_str("the suffices line"),
         }
     }
 }
@@ -1230,6 +1252,10 @@ pub struct Step {
     /// (`SYNTAX.md`), and so does the reason read as a step. None for a step
     /// the proof writes, which speaks of its own claim's.
     pub under_claim: Option<Written>,
+    /// The label of the goal a `suffices` line names, on the theorem's own
+    /// step, which claims that goal: the line's justification cites the
+    /// step by it. None for every other step, which is cited by its number.
+    pub label: Option<String>,
 }
 
 impl Step {
@@ -1250,8 +1276,31 @@ impl Step {
     pub fn called(&self) -> String {
         match &self.reason_of {
             Some(label) => format!("let {label}"),
-            None if self.proves_theorem() => "the theorem".to_string(),
+            None if self.proves_theorem() || self.number.is_closing() => {
+                self.number.to_string()
+            }
             None => format!("step {}", self.number),
+        }
+    }
+
+    /// What a citation of the step writes: its number, or the label of the
+    /// goal it claims where a `suffices` line names one (`label`).
+    pub fn reference(&self) -> String {
+        match &self.label {
+            Some(label) => label.clone(),
+            None => self.number.to_string(),
+        }
+    }
+
+    /// What a citation of the step writes, where one may cite it: a
+    /// numbered step's number, or the label of a `suffices` line's goal.
+    /// None for the theorem's step with no such goal, and for the line's
+    /// own step, which nothing cites.
+    pub fn cited_as(&self) -> Option<String> {
+        match (self.number.number(), &self.label) {
+            (Some(n), _) => Some(n.to_string()),
+            (None, Some(label)) => Some(label.clone()),
+            (None, None) => None,
         }
     }
 

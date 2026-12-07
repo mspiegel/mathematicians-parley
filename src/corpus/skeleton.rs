@@ -341,20 +341,47 @@ pub fn starts_with_head(text: &str) -> bool {
 }
 
 /// An induction's hypothesis as its line writes it, `assume step N is true
-/// for k, the induction hypothesis (IH)`, or `assume the theorem is true
-/// for k, …` where the theorem is proved `by` the induction: the step it
-/// names, None for the theorem, and the letter it is for.
+/// for k, the induction hypothesis (IH)`, `assume the theorem is true for
+/// k, …` where the theorem is proved `by` the induction, or `assume G is
+/// true for k, …` where the induction proves the goal G of a `suffices`
+/// line: what it names, and the letter it is for.
 pub struct InductionHypothesis<'t> {
-    pub step: Option<&'t str>,
+    pub names: Induced<'t>,
     pub letter: &'t str,
+}
+
+/// What an induction hypothesis says is true for k: a numbered step's
+/// statement, the theorem's, or the goal a `suffices` line labels.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Induced<'t> {
+    Step(&'t str),
+    Theorem,
+    Goal(&'t str),
+}
+
+impl<'t> Induced<'t> {
+    /// The step number it names, where it names one.
+    pub fn step(self) -> Option<&'t str> {
+        match self {
+            Induced::Step(step) => Some(step),
+            Induced::Theorem | Induced::Goal(_) => None,
+        }
+    }
 }
 
 /// The line read as an induction's hypothesis; None for any other line.
 pub fn induction_hypothesis(text: &str) -> Option<InductionHypothesis<'_>> {
     let (said, rest) = text.split_once(',')?;
-    let (step, letter) = match said.split_whitespace().collect::<Vec<_>>()[..] {
-        ["assume", "step", step, "is", "true", "for", letter] => (Some(step), letter),
-        ["assume", "the", "theorem", "is", "true", "for", letter] => (None, letter),
+    let (names, letter) = match said.split_whitespace().collect::<Vec<_>>()[..] {
+        ["assume", "step", step, "is", "true", "for", letter] => {
+            (Induced::Step(step), letter)
+        }
+        ["assume", "the", "theorem", "is", "true", "for", letter] => {
+            (Induced::Theorem, letter)
+        }
+        ["assume", goal, "is", "true", "for", letter] if is_label(goal) => {
+            (Induced::Goal(goal), letter)
+        }
         _ => return None,
     };
     let ["the", "induction", "hypothesis", label] =
@@ -363,7 +390,7 @@ pub fn induction_hypothesis(text: &str) -> Option<InductionHypothesis<'_>> {
         return None;
     };
     label_at_end(label)?;
-    Some(InductionHypothesis { step, letter })
+    Some(InductionHypothesis { names, letter })
 }
 
 /// What a case's line says before `, which is the claim (C1)`: a case that

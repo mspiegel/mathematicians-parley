@@ -697,6 +697,7 @@ pub fn reason_as_step(step: &Step, req: &Requires, by: &Justification) -> Step {
         by_lines: Vec::new(),
         impossible: false,
         under_claim: Some(step.member_claim().clone()),
+        label: None,
         ..step.clone()
     }
 }

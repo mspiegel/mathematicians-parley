@@ -384,9 +384,9 @@ pub fn references(thm: &Theorem) -> Vec<Reference> {
             cited_by(&mut out, &r.by, r.line);
         }
         for opener in step.openers.iter().filter(|o| o.is_hypothesis) {
-            // `the theorem is true for k` names no step.
-            if let Some(step) =
-                skeleton::induction_hypothesis(&opener.text).and_then(|s| s.step)
+            // `the theorem is true for k` and `G is true for k` name no step.
+            if let Some(step) = skeleton::induction_hypothesis(&opener.text)
+                .and_then(|s| s.names.step())
             {
                 let at = skeleton::offset(&opener.text, step);
                 out.push(Reference {

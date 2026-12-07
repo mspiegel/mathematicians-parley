@@ -23,7 +23,9 @@
 //! conditions met by the lines it names, and a definition read backwards,
 //! where each part of its right side stands; and what each order step
 //! adds: a disequality taken both ways, an antisymmetry's two lines, a
-//! requires line weakened to a disequality, and rows from a line.
+//! requires line weakened to a disequality, and rows from a line; and a
+//! `suffices` line, its goal proved by a block and its own step carrying a
+//! requires line.
 
 use std::path::{Path, PathBuf};
 use std::{env, fs};
@@ -34,7 +36,7 @@ use parley::source::Disk;
 mod record;
 
 /// The theorems whose records are kept, by full name.
-const KEPT: [&str; 23] = [
+const KEPT: [&str; 24] = [
     "proofs/setmm/floor-below-non-integer/floor-below-non-integer",
     "proofs/setmm/limit-unique/limit-unique",
     "proofs/setmm/remainder-bounds/remainder-nonnegative",
@@ -58,6 +60,7 @@ const KEPT: [&str; 23] = [
     "tests/elaborator/a-for-all-line-read-in-a-block/a-for-all-line-joined-in-a-block",
     "tests/elaborator/a-value-put-in-its-domain-by-a-line-read-in-a-block/a-value-put-in-its-domain-by-a-line-read-in-a-block",
     "proofs/wiedijk/intermediate-value/intermediate-value",
+    "proofs/setmm/function-into-empty/function-into-empty",
 ];
 
 /// Every sentence of the theorem's page as the checker read it and the build

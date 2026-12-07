@@ -5,14 +5,12 @@ theorem subset-of-union-right
   note        Whatever is in A is in B or in A.
   let A be a set                                                      (H1)
   let B be a set                                                      (H2)
-  then A ⊆ B ∪ A
+  then        A ⊆ B ∪ A
+  suffices    for all u ∈ A, u ∈ B ∪ A                                (G)
+              def:subset, from G
+  by          proof
 
-1.  For all u ∈ A, u ∈ B ∪ A.
-    proof
-    let u ∈ A                                                         (K1)
+let u ∈ A                                                             (K1)
 
-    1.1.  u ∈ B ∪ A
-          mun:in-union-right, from K1
-
-2.  A ⊆ B ∪ A
-    def:subset, from 1
+1.  u ∈ B ∪ A
+    mun:in-union-right, from K1

@@ -66,8 +66,8 @@ impl<'a> Proof<'a> {
         };
         let claim = Self::without_places(&claimed);
         let names = Self::names_of(step, claim.len());
-        if let Some(n) = step.number.number() {
-            self.named.insert(n.to_string(), names.clone());
+        if let Some(n) = step.cited_as() {
+            self.named.insert(n.clone(), names.clone());
             // Lean states each part as it takes it from the item, not as the
             // writer writes the page's claim: a part's statement is kept
             // below, where it is the item's (`lean_body_parts`).
@@ -75,7 +75,7 @@ impl<'a> Proof<'a> {
                 .into_iter()
                 .map(|s| LineSentence { says: None, ..s })
                 .collect();
-            self.store(n.to_string(), said);
+            self.store(n, said);
         }
         // Lean nests a "there is" as the page does: each letter, then the
         // fact its range gives where Lean's type does not, then what is said

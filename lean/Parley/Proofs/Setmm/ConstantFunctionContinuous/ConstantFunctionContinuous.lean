@@ -36,30 +36,29 @@ namespace Parley.Proofs.Setmm.ConstantFunctionContinuous.ConstantFunctionContinu
 
 theorem constant_function_continuous (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (k : ℝ) (f : ℝ → ℝ) (hH3 : Set.MapsTo f D (Set.univ : Set ℝ)) (hH4 : ∀ x ∈ D, f x = k) :
     ContinuousOn f D := by
-  -- 1. proof
-  have s1 : ∀ a ∈ D, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ D, abs (x - a) < δ → abs (f x - f a) < ε)) := by
+  -- the theorem. proof
+  have hG : ∀ a ∈ D, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ D, abs (x - a) < δ → abs (f x - f a) < ε)) := by
     intro a hK1
-    -- 1.1. proof
     intro ε
     intro hA1
-    -- 1.1.1. proof
-    have s1_1_1 : ∀ x ∈ D, abs (x - a) < 1 → abs (f x - f a) < ε := by
+    -- 1. proof
+    have s1 : ∀ x ∈ D, abs (x - a) < 1 → abs (f x - f a) < ε := by
       intro x hK3
       intro hA2
-      -- 1.1.1.1. instantiate x := x in H4, from K3
-      have s1_1_1_1 : f x = k := by exact (hH4 x hK3)
-      -- 1.1.1.2. instantiate x := a in H4, from K1
-      have s1_1_1_2 : f a = k := by exact (hH4 a hK1)
-      -- 1.1.1.3. algebra, from 1.1.1.1, 1.1.1.2
-      have s1_1_1_3 : f x - f a = 0 := by linear_combination s1_1_1_1 + (-1) * s1_1_1_2
-      -- 1.1.1.4. calculation
-      calc abs (f x - f a) = abs 0 := congrArg (fun t : ℝ => abs t) s1_1_1_3
+      -- 1.1. instantiate x := x in H4, from K3
+      have s1_1 : f x = k := by exact (hH4 x hK3)
+      -- 1.2. instantiate x := a in H4, from K1
+      have s1_2 : f a = k := by exact (hH4 a hK1)
+      -- 1.3. algebra, from 1.1, 1.2
+      have s1_3 : f x - f a = 0 := by linear_combination s1_1 + (-1) * s1_2
+      -- 1.4. calculation
+      calc abs (f x - f a) = abs 0 := congrArg (fun t : ℝ => abs t) s1_3
         _ = 0 := by exact_mod_cast Parley.Items.Stdlib.Numbers.mun_abs_zero
         _ < ε := hA1
-    -- 1.1.2. exhibit, from 1.1.1
-    have r45_1 : (1 : ℤ) > 0 := by norm_num
-    exact ⟨(1 : ℝ), ⟨by norm_num, s1_1_1⟩⟩
-  -- 2. def:continuous-on, from H1, 1
-  exact ((Parley.Items.Stdlib.Calculus.def_continuous_on (f := f) (D := D) hH1)).mpr s1
+    -- 2. exhibit, from 1
+    have r41_1 : (1 : ℤ) > 0 := by norm_num
+    exact ⟨(1 : ℝ), ⟨by norm_num, s1⟩⟩
+  -- the suffices line. def:continuous-on, from G, H1
+  exact ((Parley.Items.Stdlib.Calculus.def_continuous_on (f := f) (D := D) hH1)).mpr hG
 
 end Parley.Proofs.Setmm.ConstantFunctionContinuous.ConstantFunctionContinuous

@@ -618,7 +618,7 @@ const READ_REASONS: &[(&str, &str, &str)] = &[
     (
         "restate",
         "proofs/setmm/divisor-of-power.proof",
-        "          restate H4",
+        "    restate H4",
     ),
     (
         "contradiction",
@@ -634,7 +634,7 @@ const READ_REASONS: &[(&str, &str, &str)] = &[
     (
         "cases",
         "proofs/setmm/joined-functions.proof",
-        "          cases, from 1.1",
+        "    cases, from 1",
     ),
     (
         "both directions",

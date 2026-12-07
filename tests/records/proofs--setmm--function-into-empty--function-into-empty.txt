@@ -1,0 +1,20 @@
+theorem proofs/setmm/function-into-empty/function-into-empty
+block of the theorem: 1, 2
+  the block owes F(x) ∈ ∅
+step the suffices line cites stdlib/functions/function-into group 0; E := F, X := A, Y := ∅, bound x := x; concludes 0 AsWritten; from no line; supplied by 1.1 requires line 1 of step the suffices line sentence 0, 2.1 G sentence 0; letters E none from none, X none from none, Y none from none; facing none; met as written
+requires line 1 of step the suffices line restates H2 sentence 0
+step the theorem has letters 
+read 30: F : A → ∅  as  function-type::→(name:F, name:A, empty-set:∅)  a statement
+read 33: A  as  name:A  a set of things of a sort not yet settled
+read 34: A  as  name:A  a set of things of a sort not yet settled
+read 34: F  as  name:F  a function from things of a sort not yet settled to things of a sort not yet settled
+read 35: A = ∅  as  equality:=(name:A, empty-set:∅)  a statement
+read 36: F : A → ∅  as  function-type::→(name:F, name:A, empty-set:∅)  a statement
+read 37: for all x ∈ A, F(x) ∈ ∅  as  for-all:forall∈,(name:x, name:A, membership:∈(application:()(name:F, name:x), empty-set:∅))  a statement
+read 39: F is a function on A  as  function-on:isafunctionon(name:F, name:A)  a statement
+read 42: x ∈ A  as  membership:∈(name:x, name:A)  a statement
+read 44: x ∈ ∅  as  membership:∈(name:x, empty-set:∅)  a statement
+read 45: A = ∅  as  equality:=(name:A, empty-set:∅)  a statement
+read 47: x ∉ ∅  as  logical-not:not(membership:∈(name:x, empty-set:∅))  a statement
+step the suffices line ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]
+step 2 contradicts 1: Step, meeting Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }

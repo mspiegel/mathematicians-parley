@@ -2878,7 +2878,7 @@ pub fn check_cited_domains(
         return;
     }
     for step in &thm.steps {
-        let called = format!("step {}", step.number);
+        let called = step.called();
         stated_domains(report, thm, step, &called, &functions, known, library);
         requires_stated_domains(report, thm, step, &functions, known, library);
     }
@@ -3398,25 +3398,27 @@ fn rests_above(
 /// and every unnumbered-depth step, with no requires lines, since a requires
 /// line holds for its own step only. A theorem proved `by` a method holds
 /// every step in that method's block, so what it holds there is its
-/// hypotheses. None where the proof has no last step.
+/// hypotheses; under a `suffices` line, its hypotheses and the goal, which
+/// the line's step, the last, cites. None where the proof has no last step.
 pub(super) fn outermost(thm: &Theorem) -> Option<Step> {
     let by_method = thm.steps.first().filter(|s| s.proves_theorem());
-    let last = match by_method {
-        Some(theorem) => Some(theorem),
-        None => thm.steps.iter().rev().find(|s| s.number.depth() == 1),
+    let closing = thm.steps.iter().find(|s| s.number.is_closing());
+    let last = match (by_method, closing) {
+        (_, Some(closing)) => Some(closing),
+        (Some(theorem), None) => Some(theorem),
+        (None, None) => thm.steps.iter().rev().find(|s| s.number.depth() == 1),
     }?;
+    let held = thm.steps.iter().filter(|s| match by_method {
+        None => s.number.depth() == 1,
+        Some(_) => s.label.is_some(),
+    });
     let mut outermost = last.clone();
     outermost.requires = Vec::new();
     outermost.just.refs = thm
         .hypotheses
         .iter()
         .filter_map(|h| h.label.clone().filter(|l| !l.is_empty()))
-        .chain(
-            thm.steps
-                .iter()
-                .filter(|s| by_method.is_none() && s.number.depth() == 1)
-                .map(|s| s.number.to_string()),
-        )
+        .chain(held.map(Step::reference))
         .collect();
     Some(outermost)
 }

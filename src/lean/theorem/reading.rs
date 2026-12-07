@@ -55,11 +55,10 @@ impl<'a> Proof<'a> {
         });
     }
 
+    /// A step's number, `the theorem` for the theorem's own step and `the
+    /// suffices line` for that line's.
     pub(super) fn step_spot(step: &Step) -> Spot {
-        Spot::Step(match step.number.number() {
-            Some(n) => n.to_string(),
-            None => "the theorem".to_string(),
-        })
+        Spot::Step(step.number.to_string())
     }
 
     /// The steps, in order, each at the depth given.
@@ -202,11 +201,15 @@ impl<'a> Proof<'a> {
     }
 
     /// The Lean names of a step's sentences: `s2` for one, `s2a`, `s2b` for
-    /// several.
+    /// several. The theorem's own step is `sThm`, or named by the label of
+    /// the goal a `suffices` line gives it, as a citation of the label is;
+    /// the line's own step is `sThen`.
     pub(super) fn names_of(step: &Step, count: usize) -> Vec<String> {
-        let base = match step.number.number() {
-            Some(n) => line_name(&n.to_string()),
-            None => "sThm".to_string(),
+        let base = match (step.number.number(), &step.label) {
+            (Some(n), _) => line_name(&n.to_string()),
+            (None, Some(label)) => line_name(label),
+            (None, None) if step.number.is_closing() => "sThen".to_string(),
+            (None, None) => "sThm".to_string(),
         };
         if count == 1 {
             return vec![base];
@@ -612,10 +615,12 @@ impl<'a> Proof<'a> {
         };
         let claim = Self::without_places(&claimed);
         let names = Self::names_of(step, claim.len());
-        if let Some(n) = step.number.number() {
-            self.named.insert(n.to_string(), names.clone());
+        // A step is kept under what a citation of it writes: its number, or
+        // the label of the goal a `suffices` line gives the theorem's step.
+        if let Some(n) = step.cited_as() {
+            self.named.insert(n.clone(), names.clone());
             let said = Self::claim_sentences(&claimed, &names);
-            self.store(n.to_string(), said);
+            self.store(n, said);
         }
         if let Head::Method(m) = step.just.head {
             // A calculation's lines are its proof, written as Lean's calc;
@@ -623,7 +628,7 @@ impl<'a> Proof<'a> {
             if m.takes_block() && m != Method::Calculation {
                 // The lines inside a block are out of scope after it, and
                 // the claim the block proves is no line in scope inside it.
-                let own = step.number.number().map(|n| n.to_string());
+                let own = step.cited_as();
                 let claimed = own.as_ref().and_then(|n| self.trees.shift_remove(n));
                 let visible: BTreeSet<String> = self.trees.keys().cloned().collect();
                 let written = self.block(i, m, &claim, &names, depth);

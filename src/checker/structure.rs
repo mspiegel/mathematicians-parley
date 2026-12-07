@@ -80,12 +80,14 @@ pub fn out_of_reach(
         .then_some("which is in another part of the block")
 }
 
-/// Where a label is declared: a hypothesis, a define, or a block's opener.
+/// Where a label is declared: a hypothesis, a define, a block's opener, or
+/// a `suffices` line, whose label names its goal.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Declared {
     Hypothesis(usize),
     Define(usize),
     Block(usize),
+    Goal(usize),
 }
 
 /// Hypothesis labels hold throughout a proof. A label declared by a block
@@ -133,6 +135,15 @@ pub fn labels_in_scope(
         for o in &other.openers {
             if o.part.is_none() || child.is_some_and(|c| c.part == o.part) {
                 out.insert(o.label.clone(), Declared::Block(o.line));
+            }
+        }
+    }
+    // The goal of a `suffices` line is what the proof proves, so only the
+    // line's own justification, after the proof, may cite it.
+    if step.number.is_closing() {
+        for other in &thm.steps {
+            if let Some(label) = &other.label {
+                out.insert(label.clone(), Declared::Goal(other.line));
             }
         }
     }
@@ -1320,7 +1331,7 @@ pub fn check_citations(
         // The step's own `from` list: a calculation gathers its links'
         // citations, and two links may cite one line.
         let own = &just.from;
-        let what = format!("step {}", step.number);
+        let what = step.called();
         for r in named_twice(own) {
             report.say(&thm.path, just.line, cited_twice(&what, r));
         }
@@ -1958,8 +1969,10 @@ pub fn check_steps_used(report: &mut Report, thm: &Theorem, relied: &BTreeSet<St
     }
     for (i, step) in thm.steps.iter().enumerate() {
         let number = step.number.to_string();
-        // The theorem proved `by` a method is what the proof ends with.
-        if cited.contains(&number) || step.proves_theorem() {
+        // The theorem proved `by` a method is what the proof ends with, and
+        // a `suffices` line's step gives the statement after it.
+        if cited.contains(&number) || step.proves_theorem() || step.number.is_closing()
+        {
             continue;
         }
         let depth = step.number.depth();

@@ -33,18 +33,16 @@ theorem function-into-empty
   let A be a set                                                      (H1)
   let F be a function on A                                            (H2)
   assume A = ∅                                                        (H3)
-  then F : A → ∅
+  then        F : A → ∅
+  suffices    for all x ∈ A, F(x) ∈ ∅                                 (G)
+              mun:function-into, from G
+              requires F is a function on A: from H2
+  by          proof
 
-1.  For all x ∈ A, F(x) ∈ ∅.
-    proof
-    let x ∈ A                                                         (K1)
+let x ∈ A                                                             (K1)
 
-    1.1.  x ∈ ∅
-          substitute A = ∅ (H3) into K1
+1.  x ∈ ∅
+    substitute A = ∅ (H3) into K1
 
-    1.2.  x ∉ ∅
-          inspection, contradicting 1.1
-
-2.  F : A → ∅
-    mun:function-into, from 1
-    requires F is a function on A: from H2
+2.  x ∉ ∅
+    inspection, contradicting 1

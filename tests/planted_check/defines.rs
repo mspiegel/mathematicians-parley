@@ -980,10 +980,10 @@ pub(super) fn cases() -> Vec<Case> {
             "cite a theorem stated over a define at a term the step does not put in its domain",
             vec![edit(
                 "proofs/wiedijk/ballot.proof",
-                Some("from C3, 1.16.2, 1.16.4.5, 1.16.4.6, 1.16.4.7,\n                               1.16.4.11, 1.16.4.16".to_string()),
-                "from C3, 1.16.2, 1.16.4.5, 1.16.4.11, 1.16.4.16".to_string(),
+                Some("from C3, 16.2, 16.4.5, 16.4.6, 16.4.7,\n                     16.4.11, 16.4.16".to_string()),
+                "from C3, 16.2, 16.4.5, 16.4.11, 16.4.16".to_string(),
             )],
-            "step 1.16.4.17 cites lem:ballot-recurrence, whose statement applies the define D2 at m − 1 and is written out, so it needs m − 1 ∈ ℕ₀, and nothing it cites or requires says it",
+            "step 16.4.17 cites lem:ballot-recurrence, whose statement applies the define D2 at m − 1 and is written out, so it needs m − 1 ∈ ℕ₀, and nothing it cites or requires says it",
         ),
         // A define's values are among the numbers a line below it says,
         // where a step cites that line: wilson's f(a) is an integer by line

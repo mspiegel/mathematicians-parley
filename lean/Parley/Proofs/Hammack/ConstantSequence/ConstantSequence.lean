@@ -37,25 +37,25 @@ namespace Parley.Proofs.Hammack.ConstantSequence.ConstantSequence
 
 theorem constant_sequence (c : ℝ) (a : ℤ → ℝ) (hH3 : ∀ n : ℤ, 0 < n → a n = c) :
     Filter.Tendsto (fun n : ℤ => (a n : ℝ)) Filter.atTop (nhds c) := by
-  -- 1. proof
-  have s1 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - c) < ε)) := by
+  -- the theorem. proof
+  have hG : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs (a n - c) < ε)) := by
     intro ε
     intro hA1
-    -- 1.1. proof
-    have s1_1 : ∀ n : ℤ, 0 < n → n ≥ 1 → abs (a n - c) < ε := by
+    -- 1. proof
+    have s1 : ∀ n : ℤ, 0 < n → n ≥ 1 → abs (a n - c) < ε := by
       intro n hK2
       intro hA2
-      -- 1.1.1. algebra, from H3
-      have s1_1_1 : a n - c = 0 := by linear_combination (hH3 n hK2)
-      -- 1.1.2. calculation
-      have s1_1_2 : abs (a n - c) = 0 := by
-        calc abs (a n - c) = abs 0 := congrArg (fun t : ℝ => abs t) s1_1_1
+      -- 1.1. algebra, from H3
+      have s1_1 : a n - c = 0 := by linear_combination (hH3 n hK2)
+      -- 1.2. calculation
+      have s1_2 : abs (a n - c) = 0 := by
+        calc abs (a n - c) = abs 0 := congrArg (fun t : ℝ => abs t) s1_1
           _ = 0 := by exact_mod_cast Parley.Items.Stdlib.Numbers.mun_abs_zero
-      -- 1.1.3. transitivity, from 1.1.2, A1
-      exact Eq.trans_lt s1_1_2 hA1
-    -- 1.2. exhibit, from 1.1
-    exact ⟨(1 : ℤ), by norm_num, s1_1⟩
-  -- 2. def:tends-to L := c, from 1
-  exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := a) (L := c))).mpr s1
+      -- 1.3. transitivity, from 1.2, A1
+      exact Eq.trans_lt s1_2 hA1
+    -- 2. exhibit, from 1
+    exact ⟨(1 : ℤ), by norm_num, s1⟩
+  -- the suffices line. def:tends-to L := c, from G
+  exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := a) (L := c))).mpr hG
 
 end Parley.Proofs.Hammack.ConstantSequence.ConstantSequence

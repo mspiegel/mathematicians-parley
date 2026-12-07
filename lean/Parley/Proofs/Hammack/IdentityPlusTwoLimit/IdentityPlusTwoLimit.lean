@@ -39,34 +39,34 @@ namespace Parley.Proofs.Hammack.IdentityPlusTwoLimit.IdentityPlusTwoLimit
 
 theorem identity_plus_two_limit (f : ℝ → ℝ) (hH2 : ∀ x : ℝ, f x = x + 2) :
     Filter.Tendsto f (nhdsWithin 0 ((Set.univ : Set ℝ) \ {0})) (nhds 2) := by
-  -- 1. proof
-  have s1 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, x ≠ 0 ∧ abs x < δ → abs (f x - 2) < ε)) := by
+  -- the theorem. proof
+  have hG : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x : ℝ, x ≠ 0 ∧ abs x < δ → abs (f x - 2) < ε)) := by
     intro ε
     intro hA1
-    -- 1.1. proof
-    have s1_1 : ∀ x : ℝ, x ≠ 0 ∧ abs x < ε → abs (f x - 2) < ε := by
+    -- 1. proof
+    have s1 : ∀ x : ℝ, x ≠ 0 ∧ abs x < ε → abs (f x - 2) < ε := by
       intro x
       intro hA2
-      -- 1.1.1. instantiate x := x in H2
-      have s1_1_1 : f x = x + 2 := by exact (hH2 x)
-      -- 1.1.2. mun:abs-difference-lt c := 0, δ := ε, from A2
-      have s1_1_2 : 0 - ε < x ∧ x < ε := ⟨by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := x) (c := (0 : ℝ)) (δ := ε))).mp (by simpa only [sub_zero] using hA2.2)).1, by simpa only [zero_add] using (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := x) (c := (0 : ℝ)) (δ := ε))).mp (by simpa only [sub_zero] using hA2.2)).2⟩
-      -- 1.1.3. inequalities
-      have s1_1_3 : 2 - ε < x + 2 := by linarith only [s1_1_2.1]
-      -- 1.1.4. transitivity, from 1.1.3, 1.1.1
-      have s1_1_4 : 2 - ε < f x := by exact LT.lt.trans_eq s1_1_3 s1_1_1.symm
-      -- 1.1.5. inequalities
-      have s1_1_5 : x + 2 < 2 + ε := by linarith only [s1_1_2.2]
-      -- 1.1.6. transitivity, from 1.1.1, 1.1.5
-      have s1_1_6 : f x < 2 + ε := by exact Eq.trans_lt s1_1_1 s1_1_5
-      -- 1.1.7. join 1.1.4, 1.1.6
-      have s1_1_7 : 2 - ε < f x ∧ f x < 2 + ε := ⟨s1_1_4, s1_1_6⟩
-      -- 1.1.8. mun:abs-difference-lt x := f(x), c := 2, δ := ε, from 1.1.7
-      exact ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := f x) (c := (2 : ℝ)) (δ := ε))).mpr ⟨s1_1_7.1, s1_1_7.2⟩
-    -- 1.2. exhibit, from A1, 1.1
-    exact ⟨ε, ⟨hA1, s1_1⟩⟩
-  -- 2. def:limit-at D := ℝ, c := 0, L := 2, from 1
-  have r55_1 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := (Set.univ : Set ℝ)))
-  exact ((Parley.Items.Stdlib.Calculus.def_limit_at (f := f) (D := (Set.univ : Set ℝ)) r55_1 (c := (0 : ℝ)) (L := (2 : ℝ)))).mpr (by simpa only [gt_iff_lt, Set.mem_univ, forall_const, sub_zero] using s1)
+      -- 1.1. instantiate x := x in H2
+      have s1_1 : f x = x + 2 := by exact (hH2 x)
+      -- 1.2. mun:abs-difference-lt c := 0, δ := ε, from A2
+      have s1_2 : 0 - ε < x ∧ x < ε := ⟨by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := x) (c := (0 : ℝ)) (δ := ε))).mp (by simpa only [sub_zero] using hA2.2)).1, by simpa only [zero_add] using (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := x) (c := (0 : ℝ)) (δ := ε))).mp (by simpa only [sub_zero] using hA2.2)).2⟩
+      -- 1.3. inequalities
+      have s1_3 : 2 - ε < x + 2 := by linarith only [s1_2.1]
+      -- 1.4. transitivity, from 1.3, 1.1
+      have s1_4 : 2 - ε < f x := by exact LT.lt.trans_eq s1_3 s1_1.symm
+      -- 1.5. inequalities
+      have s1_5 : x + 2 < 2 + ε := by linarith only [s1_2.2]
+      -- 1.6. transitivity, from 1.1, 1.5
+      have s1_6 : f x < 2 + ε := by exact Eq.trans_lt s1_1 s1_5
+      -- 1.7. join 1.4, 1.6
+      have s1_7 : 2 - ε < f x ∧ f x < 2 + ε := ⟨s1_4, s1_6⟩
+      -- 1.8. mun:abs-difference-lt x := f(x), c := 2, δ := ε, from 1.7
+      exact ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := f x) (c := (2 : ℝ)) (δ := ε))).mpr ⟨s1_7.1, s1_7.2⟩
+    -- 2. exhibit, from A1, 1
+    exact ⟨ε, ⟨hA1, s1⟩⟩
+  -- the suffices line. def:limit-at D := ℝ, c := 0, L := 2, from G
+  have r12_1 : (Set.univ : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := (Set.univ : Set ℝ)))
+  exact ((Parley.Items.Stdlib.Calculus.def_limit_at (f := f) (D := (Set.univ : Set ℝ)) r12_1 (c := (0 : ℝ)) (L := (2 : ℝ)))).mpr (by simpa only [gt_iff_lt, Set.mem_univ, forall_const, sub_zero] using hG)
 
 end Parley.Proofs.Hammack.IdentityPlusTwoLimit.IdentityPlusTwoLimit
