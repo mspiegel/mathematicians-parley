@@ -2137,22 +2137,17 @@ the elaborator must report
 (`tests/planted_elaborate.rs`), the planted defects each of the gate's other
 stages must catch (`tests/planted_gate.rs`), that a compressed proof is the
 proof it was made from (`tests/compress.rs`), and that the hand elaborations
-write their files (`tests/comparison.rs`). `parley gate` is whether the corpus is right, in eight
-stages: the checker over the whole corpus; every artifact built afresh and
-compared with the file in the tree; every set.mm label the database names;
-that every library item is cited by a proof or tested in `tests/stdlib/`
-(`DATABASE.md`); that no elaborated proof or test takes a step as stated
-unless "Steps taken as stated" above records it; a verifier over every
-proof the elaborator has written, all of them joined, after asking that
-each file reach every label it uses through its own inclusions, since
-joined each sees the others' (`intermediate-value` used `proved.mm`'s
-`gdivcanx` and included only `abs-bounds`); and that every library item with a metamath-proof
-gives its metamath-proof what it asks, by a theorem restating the item and citing
-it from its own lines, built and verified (`src/tools/restated.rs`); and
-that every requires line is needed, and every pair naming a variable for
-itself (`SYNTAX.md`, no pair says what goes without saying), each taken away
-in turn and its theorem checked and elaborated without it
-(`src/tools/needed.rs`, `ELABORATION.md`, "Lines taken away"). `scripts/precommit.sh` runs both.
+write their files (`tests/comparison.rs`). `parley gate` is whether the corpus is right, in
+the nine stages `DATABASE.md` lists beside what `scripts/precommit.sh` runs.
+Three are this document's. One asks that no elaborated proof or test take a
+step as stated unless "Steps taken as stated" above records it. The verifier
+runs over every proof the elaborator has written, all of them joined, after
+asking that each file reach every label it uses through its own inclusions,
+since joined each sees the others' (`intermediate-value` used `proved.mm`'s
+`gdivcanx` and included only `abs-bounds`). And every library item with a
+metamath-proof gives its metamath-proof what it asks, by a theorem restating
+the item and citing it from its own lines, built and verified
+(`src/tools/restated.rs`). `scripts/precommit.sh` runs both.
 
 `tests/mutation.rs` asks the tools of pages made wrong on purpose, and is
 run on its own, not before every commit: about 8,600 mutants, each one
