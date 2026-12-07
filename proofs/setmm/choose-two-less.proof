@@ -3,8 +3,9 @@ import definition         stdlib/counting/C
 import definition         stdlib/counting/factorial
 import mundane theorem    stdlib/counting/factorial-nat
 import mundane theorem    stdlib/counting/binomial-zero-index
-import definition         stdlib/numbers/nat0
-import mundane theorem    stdlib/numbers/nat-minus-one
+import axiom              stdlib/numbers/trichotomy
+import mundane theorem    stdlib/numbers/integer-step
+import mundane theorem    stdlib/numbers/pos-int-nat
 import definition         stdlib/sums/range-between
 import mundane theorem    stdlib/sums/range-difference
 
@@ -16,94 +17,103 @@ theorem choose-two-less
   let N ∈ ℕ₀                                                          (H1)
   then C(N + 1, N − 1) = (N + 1)·N/2
 
-1.  N ∈ ℕ or N = 0
-    def:nat0 n := N
+1.  N − 1 < 0 or N − 1 = 0 or 0 < N − 1
+    axi:trichotomy x := N − 1
 
 2.  C(N + 1, N − 1) = (N + 1)·N/2
     cases, from 1
 
     case
-    assume N ∈ ℕ                                                      (C1)
+    assume N − 1 < 0                                                  (C1)
 
-    2.1.  N − 1 ∈ ℕ₀
-          mun:nat-minus-one n := N, from C1
+    2.1.  (N − 1) + 1 ≤ 0
+          mun:integer-step m := N − 1, n := 0, from C1
 
-    2.2.  N − 1 ∈ ℕ or N − 1 = 0
-          def:nat0 n := N − 1, from 2.1
+    2.2.  0 ≤ N. N ≤ 0.
+          inequalities, from H1, 2.1
 
-    2.3.  C(N + 1, N − 1) = (N + 1)·N/2
-          cases, from 2.2
+    2.3.  N ∈ {0, …, 0}
+          def:range-between k := N, a := 0, b := 0, from 2.2
 
-          case
-          assume N − 1 ∈ ℕ                                            (C2)
+    2.4.  N = 0
+          inspection, from 2.3
 
-          2.3.1.  (N − 1)! ∈ ℕ
-                  mun:factorial-nat n := N − 1, from C2
+    2.5.  N + 1 = 1
+          algebra, from 2.4
 
-          2.3.2.  0 ≤ N − 1. N − 1 ≤ N + 1.
-                  inequalities, from C1
+    2.6.  N − 1 = −1
+          algebra, from 2.4
 
-          2.3.3.  N − 1 ∈ {0, …, N + 1}
-                  def:range-between k := N − 1, a := 0, b := N + 1, from 2.3.2
-
-          2.3.4.  (N + 1) − (N − 1) = 2
-                  algebra
-
-          2.3.5.  (1 + 1)! = 1!·(1 + 1)
-                  def:factorial n := 1
-
-          2.3.6.  2! = 1!·2
-                  substitute 1 + 1 = 2 (arithmetic) into line 2.3.5
-
-          2.3.7.  2! = 1·2
-                  substitute
-                    2! = 1!·2      2.3.6
-                    2! = 1·2       def:factorial
-
-          2.3.8.  ((N + 1) − (N − 1))! = 2
-                  calculation
-                    ((N + 1) − (N − 1))! = 2!      substitute line 2.3.4
-                                         = 1·2     2.3.7
-                                         = 2       arithmetic
-
-          2.3.9.  N! = (N − 1)!·N
-                  thm:factorial-by-predecessor, from C1
-
-          2.3.10. (N + 1)! = (N − 1)!·N·(N + 1)
-                  calculation
-                    (N + 1)! = N!·(N + 1)                def:factorial n := N
-                             = (N − 1)!·N·(N + 1)        substitute line 2.3.9
-
-          2.3.11. C(N + 1, N − 1) = (N + 1)·N/2
-                  calculation
-                    C(N + 1, N − 1) = (N + 1)!/(((N + 1) − (N − 1))!·(N − 1)!)   def:C n := N + 1, k := N − 1, from 2.3.3
-                                    = (N + 1)!/(2·(N − 1)!)                      substitute line 2.3.8
-                                    = (N − 1)!·N·(N + 1)/(2·(N − 1)!)            substitute line 2.3.10
-                                    = (N + 1)·N/2                                algebra
-                  requires (N − 1)! ∈ ℕ: from 2.3.1
-                  requires (N + 1) − (N − 1) ∈ ℕ₀: mun:range-difference a := 0, n := N + 1, k := N − 1, from 2.3.3
-
-          case
-          assume N − 1 = 0                                            (C3)
-
-          2.3.12. C(N + 1, N − 1) = (N + 1)·N/2
-                  calculation
-                    C(N + 1, N − 1) = C(N + 1, 0)    substitute C3
-                                    = 1              mun:binomial-zero-index n := N + 1
-                                    = (N + 1)·N/2    algebra, from C3
+    2.7.  C(N + 1, N − 1) = (N + 1)·N/2
+          calculation
+            C(N + 1, N − 1) = C(1, N − 1)    substitute line 2.5
+                            = C(1, −1)       substitute line 2.6
+                            = 0              def:C n := 1
+                            = (N + 1)·N/2    algebra, from 2.4
 
     case
-    assume N = 0                                                      (C4)
+    assume N − 1 = 0                                                  (C2)
 
-    2.4.  N + 1 = 1
-          algebra, from C4
-
-    2.5.  N − 1 = −1
-          algebra, from C4
-
-    2.6.  C(N + 1, N − 1) = (N + 1)·N/2
+    2.8.  C(N + 1, N − 1) = (N + 1)·N/2
           calculation
-            C(N + 1, N − 1) = C(1, N − 1)    substitute line 2.4
-                            = C(1, −1)       substitute line 2.5
-                            = 0              def:C n := 1
-                            = (N + 1)·N/2    algebra, from C4
+            C(N + 1, N − 1) = C(N + 1, 0)    substitute C2
+                            = 1              mun:binomial-zero-index n := N + 1
+                            = (N + 1)·N/2    algebra, from C2
+
+    case
+    assume 0 < N − 1                                                  (C3)
+
+    2.9.  N − 1 ∈ ℕ
+          mun:pos-int-nat m := N − 1, from C3
+
+    2.10. 0 < N
+          inequalities, from C3
+
+    2.11. N ∈ ℕ
+          mun:pos-int-nat m := N, from 2.10
+
+    2.12. (N − 1)! ∈ ℕ
+          mun:factorial-nat n := N − 1, from 2.9
+
+    2.13. 0 ≤ N − 1. N − 1 ≤ N + 1.
+          inequalities, from 2.9
+
+    2.14. N − 1 ∈ {0, …, N + 1}
+          def:range-between k := N − 1, a := 0, b := N + 1, from 2.13
+
+    2.15. (N + 1) − (N − 1) = 2
+          algebra
+
+    2.16. (1 + 1)! = 1!·(1 + 1)
+          def:factorial n := 1
+
+    2.17. 2! = 1!·2
+          substitute 1 + 1 = 2 (arithmetic) into line 2.16
+
+    2.18. 2! = 1·2
+          substitute
+            2! = 1!·2      2.17
+            2! = 1·2       def:factorial
+
+    2.19. ((N + 1) − (N − 1))! = 2
+          calculation
+            ((N + 1) − (N − 1))! = 2!      substitute line 2.15
+                                 = 1·2     2.18
+                                 = 2       arithmetic
+
+    2.20. N! = (N − 1)!·N
+          thm:factorial-by-predecessor, from 2.11
+
+    2.21. (N + 1)! = (N − 1)!·N·(N + 1)
+          calculation
+            (N + 1)! = N!·(N + 1)                def:factorial n := N
+                     = (N − 1)!·N·(N + 1)        substitute line 2.20
+
+    2.22. C(N + 1, N − 1) = (N + 1)·N/2
+          calculation
+            C(N + 1, N − 1) = (N + 1)!/(((N + 1) − (N − 1))!·(N − 1)!)   def:C n := N + 1, k := N − 1, from 2.14
+                            = (N + 1)!/(2·(N − 1)!)                      substitute line 2.19
+                            = (N − 1)!·N·(N + 1)/(2·(N − 1)!)            substitute line 2.21
+                            = (N + 1)·N/2                                algebra
+          requires (N − 1)! ∈ ℕ: from 2.12
+          requires (N + 1) − (N − 1) ∈ ℕ₀: mun:range-difference a := 0, n := N + 1, k := N − 1, from 2.14
