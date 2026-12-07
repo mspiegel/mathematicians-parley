@@ -35,7 +35,7 @@ namespace Parley.Stdlib.Sums.ProductIntegerTerms
 theorem product_integer_terms {α : Type*} [Nonempty α] (X : Set α) (hH2 : X.Finite) (t : α → ℤ) (hH3 : Set.MapsTo t X (Set.univ : Set ℤ)) :
     (∀ Y ∈ 𝒫 X, True) := by
   -- 1. induction on Y starting at ∅
-  have r33_1 : X.Finite := by exact hH2
+  have r36_1 : X.Finite := by exact hH2
   refine LeanBridges.Sets.subset_induction hH2 ?_ ?_
   · skip
     -- 1.1. mun:product-empty

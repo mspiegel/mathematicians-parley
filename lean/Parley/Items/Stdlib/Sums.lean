@@ -229,6 +229,10 @@ theorem mun_range_bounds_2 (a : ℤ) (b : ℤ) (k : ℤ) (h3 : k ∈ Finset.Icc 
     k ≤ b :=
   (Finset.mem_Icc.mp h3).2
 
+theorem mun_range_or_outside (n : ℤ) (a : ℤ) (b : ℤ) :
+    (n < a ∨ n ∈ Finset.Icc a b) ∨ b < n :=
+  by simp only [Finset.mem_Icc]; omega
+
 theorem mun_sum_split {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (a : ℤ) (b : ℤ) (c : ℤ) (h4 : a ≤ b + 1) (h5 : b ≤ c) :
     (∑ k ∈ Finset.Icc a c, (t k : K)) = (∑ k ∈ Finset.Icc a b, (t k : K)) + (∑ k ∈ Finset.Icc (b + 1) c, (t k : K)) :=
   LeanBridges.Sums.sum_split t a b c h4 h5

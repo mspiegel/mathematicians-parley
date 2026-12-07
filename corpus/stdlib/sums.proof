@@ -9,6 +9,9 @@ import mundane theorem    stdlib/counting/card-equal
 import mundane theorem    stdlib/counting/card-difference
 import mundane theorem    stdlib/counting/card-zero
 import mundane theorem    stdlib/numbers/exponent-step
+import mundane theorem    stdlib/numbers/nonneg-or-neg
+import mundane theorem    stdlib/reasoning/or-left
+import mundane theorem    stdlib/reasoning/or-right
 import mundane theorem    stdlib/sets/nothing-left-outside
 import mundane theorem    stdlib/sets/in-subset
 import definition         stdlib/functions/image
@@ -278,3 +281,76 @@ theorem product-reorder
 
 21. ∏(x ∈ X) f(x) = ∏(x ∈ X) x
     restate 20
+
+
+mundane theorem range-or-outside
+  note        n is below a or not; if not, it is above b or not, and if
+              neither it lies between a and b.
+  let n ∈ ℤ                                                           (H1)
+  let a ∈ ℤ                                                           (H2)
+  let b ∈ ℤ                                                           (H3)
+  then n < a or n ∈ {a, …, b} or b < n
+
+1.  n − a ≥ 0 or n − a < 0
+    mun:nonneg-or-neg x := n − a
+
+2.  b − n ≥ 0 or b − n < 0
+    mun:nonneg-or-neg x := b − n
+
+3.  n < a or n ∈ {a, …, b} or b < n
+    cases, from 1
+
+    case
+    assume n − a ≥ 0                                                  (C1)
+
+    3.1.  n < a or n ∈ {a, …, b} or b < n
+          cases, from 2
+
+          case
+          assume b − n ≥ 0                                            (C2)
+
+          3.1.1.  a ≤ n
+                  inequalities
+                    n − a ≥ 0      C1
+                    n ≥ a          adding a
+                    a ≤ n          restate
+
+          3.1.2.  n ≤ b
+                  inequalities
+                    b − n ≥ 0      C2
+                    b ≥ n          adding n
+                    n ≤ b          restate
+
+          3.1.3.  n ∈ {a, …, b}
+                  def:range-between k := n, from 3.1.1, 3.1.2
+
+          3.1.4.  n < a or n ∈ {a, …, b}
+                  mun:or-right P := n < a, Q := n ∈ {a, …, b}, from 3.1.3
+
+          3.1.5.  n < a or n ∈ {a, …, b} or b < n
+                  mun:or-left P := n < a or n ∈ {a, …, b}, Q := b < n, from 3.1.4
+
+          case
+          assume b − n < 0                                            (C3)
+
+          3.1.6.  b < n
+                  inequalities
+                    b − n < 0      C3
+                    b < n          adding n
+
+          3.1.7.  n < a or n ∈ {a, …, b} or b < n
+                  mun:or-right P := n < a or n ∈ {a, …, b}, Q := b < n, from 3.1.6
+
+    case
+    assume n − a < 0                                                  (C4)
+
+    3.2.  n < a
+          inequalities
+            n − a < 0      C4
+            n < a          adding a
+
+    3.3.  n < a or n ∈ {a, …, b}
+          mun:or-left P := n < a, Q := n ∈ {a, …, b}, from 3.2
+
+    3.4.  n < a or n ∈ {a, …, b} or b < n
+          mun:or-left P := n < a or n ∈ {a, …, b}, Q := b < n, from 3.3

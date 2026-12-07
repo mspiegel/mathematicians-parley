@@ -102,6 +102,7 @@ public import Parley.Stdlib.Sums.ProductIntegerTerms
 public import Parley.Stdlib.Sums.ProductConstant
 public import Parley.Stdlib.Sums.ProductFactor
 public import Parley.Stdlib.Sums.ProductReorder
+public import Parley.Stdlib.Sums.RangeOrOutside
 public import Parley.Proofs.Euclid.AMidpointByCoordinates.AMidpointByCoordinates
 public import Parley.Proofs.Euclid.AcuteAngleBySquares.AcuteAngleBySquares
 public import Parley.Proofs.Euclid.AltitudeMeanProportional.AltitudeMeanProportional

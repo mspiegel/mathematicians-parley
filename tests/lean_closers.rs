@@ -159,7 +159,7 @@ const SITES: &[Site] = &[
     },
     Site {
         file: "lean/Parley/Proofs/Setmm/BinomialBasics/ChooseTwo.lean",
-        step: "2.3.16",
+        step: "2.9",
         holds: "exact_mod_cast",
         list: false,
         why: "a citation the route leaves to the closer, alike but for casts, every cast one norm_cast moves: exact_mod_cast",
@@ -782,8 +782,8 @@ const SITES: &[Site] = &[
     },
     Site {
         file: "lean/Parley/Proofs/Setmm/BinomialBasics/ChooseTwo.lean",
-        step: "2.3.7",
-        holds: "e_arith s2_3_6; revert h; norm_num",
+        step: "2.19",
+        holds: "e_arith s2_18; revert h; norm_num",
         list: false,
         why: "a putting into a claim of numerals alone, worked out (`no_letter`)",
     },
