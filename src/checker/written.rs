@@ -466,6 +466,9 @@ pub fn written_out(
     }
     for held in written.held_by_lines.values_mut().flatten() {
         held.term = out(&held.term);
+        for s in &mut held.spelt {
+            *s = out(s);
+        }
         held.shown.nodes_mut(&mut |n| *n = out(n));
     }
     // The sets the page makes finite, read of the page as written here: a

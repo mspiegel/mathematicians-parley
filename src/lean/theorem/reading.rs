@@ -1830,19 +1830,57 @@ impl<'a> Proof<'a> {
         self.held_entry(term, system)?.stated_at
     }
 
-    /// The check's entry for `term` in `system` (`held_now`).
+    /// The Lean name of the line that puts `term` in `within` or a system
+    /// inside it, `p − 1 ∈ ℕ₀` asked of ℕ₀, as the check found the line held
+    /// it (`held_entry`): the line the reason names at the place the check
+    /// recorded, or the line among `facts` the equation it stands beside
+    /// makes (`shown_beside`). None where the check found no line.
+    pub(super) fn named_line(
+        &self,
+        facts: &[super::super::algebra::Cited],
+        term: &Node,
+        within: rules::System,
+    ) -> Option<NamedLine> {
+        let held = self.held_entry(term, within)?;
+        match &held.shown {
+            Shown::Stated { line } => {
+                let system = system_said(line)?;
+                let name = self.said_here(held.stated_at.as_ref()?).built()?.proof;
+                Some(NamedLine { name, system })
+            }
+            // The line `shown_beside` makes is of the term as the check
+            // reads it.
+            Shown::Beside { .. } => facts.iter().find_map(|f| {
+                let system = system_said(&f.node)?;
+                (f.node.children[0].spelt_alike(&held.term) && system.within(within))
+                    .then(|| NamedLine {
+                        name: f.proof.clone(),
+                        system,
+                    })
+            }),
+            _ => None,
+        }
+    }
+
+    /// The check's entry for `term` in `system` (`held_now`), which holds
+    /// each part as the check reads it and as the page spells it.
     fn held_entry(&self, term: &Node, system: rules::System) -> Option<HeldByLines> {
-        let ctx = self.sources.ctx;
-        let standard = |n: &Node| matching::standard(n, ctx);
-        let term = standard(term);
         self.held_now
             .borrow()
             .iter()
-            .find(|h| {
-                h.system == system
-                    && matching::alike_top(&standard(&h.term), &term, ctx)
-            })
+            .find(|h| h.system == system && h.is_of(term))
             .cloned()
+    }
+
+    /// The fact at a place the check recorded (`line_says`), as it stands
+    /// where the reason is written: a line Lean states under the binders
+    /// the claim is opened under is read at them (`read_at_intros`), the
+    /// requires line `∀ x : ℚ, Rat.num x ∈ ℤ` as `r104_1 x`.
+    pub(super) fn said_here(&self, at: &FirstAt) -> Route<ProofSays> {
+        self.line_says(at).map(|found| {
+            read_at_intros(&found.proof, &found.says, &self.intros_now.borrow())
+                .unwrap_or(found)
+        })
     }
 
     /// Why a part the said-once walk does not take apart is in `system`, as
@@ -1858,14 +1896,19 @@ impl<'a> Proof<'a> {
         letters: &Introduced,
         facts: &[super::super::algebra::Cited],
     ) -> Option<OnceReason> {
-        // How the check found the part held, of the lines the reason names;
-        // a line stating it, or one the equation it stands beside makes
-        // (`shown_beside`), is among `facts` under its Lean name.
+        // How the check found the part held, of the lines the reason names:
+        // a line stating it; or the equation it stands beside, where Lean
+        // holds the line the equation makes (`shown_beside`).
         // A row of the closure is built from its parts below; of the rows,
         // only a whole number's is a Lean term the parts build.
-        if let Shown::Stated { .. } | Shown::Beside { .. } = self.held(term, system)? {
-            return named_line(facts, term, system, self.sources.ctx)
-                .map(|_| OnceReason::Stated);
+        match self.held(term, system)? {
+            Shown::Stated { .. } => return Some(OnceReason::Stated),
+            Shown::Beside { .. } => {
+                return self
+                    .named_line(facts, term, system)
+                    .map(|_| OnceReason::Stated)
+            }
+            _ => {}
         }
         let op = self.sources.targets.operation(term)?;
         let w = WHOLE.iter().find(|w| w.op == op.label)?;
@@ -2048,7 +2091,7 @@ impl<'a> Proof<'a> {
                     _ => rules::System::Z,
                 };
                 let Some(NamedLine { name: line, system }) =
-                    named_line(facts, term, asked, self.sources.ctx)
+                    self.named_line(facts, term, asked)
                 else {
                     return false;
                 };
@@ -2205,7 +2248,7 @@ impl<'a> Proof<'a> {
                     return self.atoms_of(base, base_reason, whole, top, facts, out);
                 }
                 let Some(NamedLine { name: line, system }) =
-                    named_line(facts, exponent, rules::System::N0, self.sources.ctx)
+                    self.named_line(facts, exponent, rules::System::N0)
                 else {
                     return false;
                 };
@@ -2308,8 +2351,7 @@ impl<'a> Proof<'a> {
         let said = |t: &Node, s: rules::System| self.held_reason(t, s, letters, &facts);
         let given = self.writer.said_once_given();
         let nonzero = |d: &Node| membership::nonzero(d, &given);
-        let reason = reason_within(term, system, letters, &nonzero, &said);
-        let reason = reason?;
+        let reason = reason_within(term, system, letters, &nonzero, &said)?;
         match system {
             rules::System::N0 => {
                 self.nonneg_by(term, &reason, &self.wholes_among_in(&facts, writer))

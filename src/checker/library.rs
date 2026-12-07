@@ -443,7 +443,14 @@ impl<'a> Known<'a> {
     /// order (`read_valued`). A check comparing two trees reads them as
     /// written and meets them through `alike_through`.
     pub fn valued(&self, node: &Node, defined: &Definitions) -> Node {
-        standard(&expand(node, defined), self.ctx)
+        standard(&self.written_out(node, defined), self.ctx)
+    }
+
+    /// A tree with each define of `defined` written out at every
+    /// application, for its value, and otherwise as the page spells it:
+    /// `valued` before the standard spelling.
+    pub fn written_out(&self, node: &Node, defined: &Definitions) -> Node {
+        expand(node, defined)
     }
 
     /// The sentence read with its defined names kept, as a message prints
@@ -593,7 +600,7 @@ impl<'a> Known<'a> {
         defined: &Definitions,
     ) -> Option<Node> {
         self.read_as_written(sentence)
-            .map(|n| standard(&expand(&n, defined), self.ctx))
+            .map(|n| self.valued(&n, defined))
     }
 
     /// The membership a step said of every member in one line gives its

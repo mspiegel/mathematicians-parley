@@ -7,6 +7,7 @@
 //! the proof, so the two cannot read one proof two ways.
 
 use std::collections::BTreeSet;
+use std::iter;
 use std::sync::Arc;
 
 use indexmap::IndexMap;
@@ -773,6 +774,20 @@ pub struct HeldByLines {
     /// None of any other derivation, and of a membership a backend proves
     /// for itself and holds as stated.
     pub stated_at: Option<FirstAt>,
+    /// Each other spelling the page writes `term` in, which the check reads
+    /// as `term`: `3 · m²` of `3 · m^2`. A backend asks the record of a part
+    /// by the tree it writes, `term` or one of these.
+    pub spelt: Vec<Node>,
+}
+
+impl HeldByLines {
+    /// Whether the entry is of `part`, as the check reads it or as the page
+    /// spells it (`spelt`).
+    pub fn is_of(&self, part: &Node) -> bool {
+        iter::once(&self.term)
+            .chain(&self.spelt)
+            .any(|t| t.spelt_alike(part))
+    }
 }
 
 /// The sets one sentence of a step's claim is written with as finite

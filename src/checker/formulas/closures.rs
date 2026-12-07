@@ -193,6 +193,35 @@ impl<'s> ClosureClaim<'s> {
         ClosureRead::new(claimed, lines, line_of)
     }
 
+    /// The claim's sentences and the lines `read` reads with it, the
+    /// step's own requires lines among them where the claim is the step's
+    /// (`MembershipIn::of`), as the page spells them: the defines `read`
+    /// writes out written out, and nothing put in the standard spelling.
+    pub(super) fn spelt(&self, known: &Known) -> Vec<Node> {
+        let defined = self.defined(known);
+        let scope = known.scope(self.step);
+        let own: &[Requires] = match self.requires {
+            Some(_) => &[],
+            None => &self.step.requires,
+        };
+        let sentences = self
+            .claim
+            .sentences()
+            .into_iter()
+            .chain(self.above.iter().flat_map(|r| r.fact.sentences()))
+            .chain(own.iter().flat_map(|r| r.fact.sentences()));
+        let mut out: Vec<Node> = sentences
+            .filter_map(|s| known.read_as_written(&s))
+            .collect();
+        for r in self.refs {
+            let Some(written) = scope.get(r) else {
+                continue;
+            };
+            out.extend(known.supplied(written));
+        }
+        out.iter().map(|n| known.written_out(n, &defined)).collect()
+    }
+
     /// What the claim is read with written out (`read`): the defines it
     /// cites, `refs`, the step's own or fewer where a check asks what a
     /// line does, and those a theorem of this file it cites is stated over.

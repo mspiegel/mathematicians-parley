@@ -1212,6 +1212,7 @@ impl<'a> Elaborator<'a> {
                         system: part.system,
                         shown: Shown::Stated { line: member_node },
                         stated_at: None,
+                        spelt: Vec::new(),
                     });
                 }
                 let kept = self.reason_held.replace(held);
@@ -1702,6 +1703,7 @@ impl<'a> Elaborator<'a> {
                         system: part.system,
                         shown: Shown::Stated { line: member_node },
                         stated_at: None,
+                        spelt: Vec::new(),
                     });
                 }
                 // The walk's own fact, a define the step cites written out

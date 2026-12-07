@@ -13,6 +13,7 @@ use crate::citing;
 use crate::citing::Introduced;
 use crate::corpus::proof;
 use crate::formula::{page, ByShape};
+use crate::matching;
 use num_traits::{Signed, Zero};
 
 /// What a calculation's chain gives of its ends.
@@ -1333,7 +1334,24 @@ fn held_at_with(
                 system,
                 shown,
                 stated_at,
+                spelt: Vec::new(),
             });
+        }
+    }
+    // Each part as the page spells it, `3 · m²` where the check reads
+    // `3 · m^2`, is noted on the entries of its standard spelling, for a
+    // backend asking of the term it writes.
+    let mut spellings: FxIndexSet<ByShape> = FxIndexSet::default();
+    for part in at.spelt(known).iter().flat_map(|n| n.walk()) {
+        if part.notation() == NUMERAL || !spellings.insert(part.by_shape()) {
+            continue;
+        }
+        let standard = matching::standard(&part, known.ctx);
+        if standard.spelt_alike(&part) {
+            continue;
+        }
+        for held in out.iter_mut().filter(|h| h.term.spelt_alike(&standard)) {
+            held.spelt.push(part.clone());
         }
     }
     out

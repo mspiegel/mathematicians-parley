@@ -2145,7 +2145,7 @@ impl<'a> Proof<'a> {
             // A term a line the step names puts in ℕ, `0 < 2^p − 1`: that
             // line.
             (OnceReason::Stated, _) => {
-                let line = named_line(facts, e, rules::System::N, self.sources.ctx)?;
+                let line = self.named_line(facts, e, rules::System::N)?;
                 Some(line.name)
             }
             (OnceReason::Built(reasons), ADDITIVE) if e.spelling() == PLUS => {

@@ -1158,13 +1158,10 @@ impl<'a> Proof<'a> {
                 super::super::doc::LeanType::Prop,
             ));
         }
-        let found = match self.line_says(at) {
+        let ProofSays { proof, says } = match self.said_here(at) {
             Route::Built(found) => found,
             Route::Declined(d) => return Route::Declined(d),
         };
-        let ProofSays { proof, says } =
-            read_at_intros(&found.proof, &found.says, &self.intros_now.borrow())
-                .unwrap_or(found);
         let proof = match met.filter(|m| !m.turns.is_empty()) {
             Some(met) => {
                 match super::reasons::turned_as_met(proof, &says, node, &met.turns) {

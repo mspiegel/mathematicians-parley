@@ -48,10 +48,9 @@ use super::templates::Num;
 use crate::checker::record::HeldByLines;
 use crate::citing::HypothesisAt;
 use crate::corpus::{DefineParts, Recursion};
-use crate::matching::Context;
 use crate::notations::{MEMBERSHIP, NUMBER_SYSTEMS};
 use crate::sorts::introduction::{Form, Introduction};
-use crate::{corpus, matching, rules};
+use crate::{corpus, rules};
 
 mod blocks;
 mod cited_lines;
@@ -595,32 +594,16 @@ struct NamedLine {
     system: rules::System,
 }
 
-/// The Lean name of the line among `facts` that puts the term `t` in
-/// `within` or a system inside it, `p − 1 ∈ ℕ₀` asked of ℕ₀, as the check
-/// found the line held it (`Proof::held`); None where none does.
-fn named_line(
-    facts: &[super::algebra::Cited],
-    t: &Node,
-    within: rules::System,
-    ctx: &Context,
-) -> Option<NamedLine> {
-    facts.iter().find_map(|f| {
-        let [x, set] = f.node.children.as_slice() else {
-            return None;
-        };
-        let system = rules::System::of_sign(&set.text)?;
-        // Each in its standard spelling, x² as x^2, as the membership method
-        // reads them (`methods::membership`).
-        let standard = |n: &Node| matching::standard(n, ctx);
-        (f.node.notation() == MEMBERSHIP
-            && set.notation() == NUMBER_SYSTEMS
-            && matching::alike_top(&standard(x), &standard(t), ctx)
-            && system.within(within))
-        .then(|| NamedLine {
-            name: f.proof.clone(),
-            system,
-        })
-    })
+/// The system a membership `x ∈ S` puts its term in; None of another
+/// fact.
+fn system_said(fact: &Node) -> Option<rules::System> {
+    let [_, set] = fact.children.as_slice() else {
+        return None;
+    };
+    if fact.notation() != MEMBERSHIP || set.notation() != NUMBER_SYSTEMS {
+        return None;
+    }
+    rules::System::of_sign(&set.text)
 }
 
 /// A term a formula puts in a whole-number slot that Lean does not compute
