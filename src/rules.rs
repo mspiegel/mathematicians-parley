@@ -1638,13 +1638,8 @@ pub const STANDARD: &[(&str, Side)] = &[
     ("df-ne", Side::Right),
     ("ralrp", Side::Right),
     ("rexrp", Side::Right),
-    ("exp0", Side::Right),
-    ("nn0absid", Side::Right),
     ("rexss", Side::Left),
     ("rextru", Side::Right),
-    // A sum with 0 added is the number, where it is one: G(m, 0) read as its
-    // rule writes {1, …, m + 0}, which a line about {1, …, m} says.
-    ("addrid", Side::Right),
     // A member of a power set is a part of the set, as the page writes it:
     // `let X ⊆ A` holds X ∈ 𝒫A, and a lemma asks X ⊆ A.
     ("elpwg", Side::Right),
