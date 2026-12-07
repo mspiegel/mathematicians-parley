@@ -4,7 +4,7 @@ import definition         stdlib/divisibility/even
 import mundane theorem    stdlib/divisibility/even-or-odd
 import definition         stdlib/divisibility/odd
 
-theorem six-divides-three-consecutive
+lemma six-divides-three-consecutive
   note        One of k and k + 1 is even, so 3k(k + 1) is 3 times 2 times
               an integer.
   let k ∈ ℕ₀                                                          (H1)
@@ -62,7 +62,7 @@ theorem cube-minus-self-divisible-by-six
     assume step 1 is true for k, the induction hypothesis             (IH)
 
     1.2.  6 divides 3·k·(k + 1)
-          thm:six-divides-three-consecutive
+          lem:six-divides-three-consecutive
 
     1.3.  6 divides (k³ − k) + 3·k·(k + 1)
           mun:divides-sum d := 6, a := k³ − k, b := 3·k·(k + 1), from IH, 1.2

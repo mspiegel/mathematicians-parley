@@ -45,7 +45,7 @@ import mundane theorem    stdlib/sets/union-subset
 import mundane theorem    stdlib/sums/range-bounds
 import definition         stdlib/counting/C
 
-theorem choose-from-none
+lemma choose-from-none
   note        A set with no elements has one part, the empty set, which has
               0 elements. So there is one way to choose 0 elements from it
               and none to choose any other number.
@@ -167,7 +167,7 @@ let F = {S ⊆ X : |S| = j}                                             (D1)
     substitute F = {S ⊆ X : |S| = j} (D1) into line 3
 
 
-theorem add-element-bijection
+lemma add-element-bijection
   note        Adding a to each part of Y with j elements matches them one to
               one with the sets made so: since a is not in Y, taking a away
               again gives back the part it was added to.
@@ -215,7 +215,7 @@ let F = {S ⊆ Y : |S| = j}                                             (D1)
     mun:image-of-injection, from D1, 1
 
 
-theorem add-element-disjoint
+lemma add-element-disjoint
   note        A part of Y never holds a, and every set made by adding a to a
               part of Y does, so the two families share nothing.
   let Y be a set                                                      (H1)
@@ -427,7 +427,7 @@ theorem combinations
     assume |X| = 0                                                    (C1)
 
     1.1.  |{S ⊆ X : |S| = j}| = C(0, j)
-          thm:choose-from-none, from C1
+          lem:choose-from-none, from C1
 
     step
     note take an element a out of X, and split the parts with j elements by whether they hold it
@@ -461,7 +461,7 @@ theorem combinations
           instantiate X := X ∖ {a}, j := j − 1 in IH, from D2, 1.3
 
     1.7.  There is a bijection from V to W.
-          thm:add-element-bijection Y := X ∖ {a}, j := j − 1, from D2, D3
+          lem:add-element-bijection Y := X ∖ {a}, j := j − 1, from D2, D3
           requires a ∉ X ∖ {a}: mun:not-in-difference
 
     1.8.  |W| = C(m, j − 1)
@@ -469,7 +469,7 @@ theorem combinations
             from 1.6, 1.7
 
     1.9.  U ∩ W = ∅
-          thm:add-element-disjoint Y := X ∖ {a}, from D1, D2, D3
+          lem:add-element-disjoint Y := X ∖ {a}, from D1, D2, D3
           requires a ∉ X ∖ {a}: mun:not-in-difference
 
     1.10. {S ⊆ X : |S| = j} = U ∪ W

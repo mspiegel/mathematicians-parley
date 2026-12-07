@@ -8,6 +8,7 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.Data.Set.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -32,7 +33,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.Ramsey.GrowByOne
 
-theorem grow_by_one {α : Type*} [Nonempty α] (X : Set α) (E : Set (Set α)) (F : Set (Set α)) (hH2 : X.Finite) (k : ℤ) (hH5 : 0 < k) (j : ℤ) (hH6 : 0 < j) (v : α) (hH7 : v ∈ X) (N : Set α) (hH8 : N ⊆ X \ ({v} : Set α)) (hH9 : ∀ w ∈ N, ({v, w} : Set α) ∈ E) (W : Set α) (hH10 : W ⊆ N) (hH11 : k ≤ (W.ncard : ℤ) ∧ (∀ Y ∈ 𝒫 W, (Y.ncard : ℤ) = 2 → Y ∈ E) ∨ j ≤ (W.ncard : ℤ) ∧ (∀ Y ∈ 𝒫 W, (Y.ncard : ℤ) = 2 → Y ∈ F)) :
+lemma grow_by_one {α : Type*} [Nonempty α] (X : Set α) (E : Set (Set α)) (F : Set (Set α)) (hH2 : X.Finite) (k : ℤ) (hH5 : 0 < k) (j : ℤ) (hH6 : 0 < j) (v : α) (hH7 : v ∈ X) (N : Set α) (hH8 : N ⊆ X \ ({v} : Set α)) (hH9 : ∀ w ∈ N, ({v, w} : Set α) ∈ E) (W : Set α) (hH10 : W ⊆ N) (hH11 : k ≤ (W.ncard : ℤ) ∧ (∀ Y ∈ 𝒫 W, (Y.ncard : ℤ) = 2 → Y ∈ E) ∨ j ≤ (W.ncard : ℤ) ∧ (∀ Y ∈ 𝒫 W, (Y.ncard : ℤ) = 2 → Y ∈ F)) :
     (∃ U ∈ 𝒫 X, k + 1 ≤ (U.ncard : ℤ) ∧ (∀ Y ∈ 𝒫 U, (Y.ncard : ℤ) = 2 → Y ∈ E) ∨ j ≤ (U.ncard : ℤ) ∧ (∀ Y ∈ 𝒫 U, (Y.ncard : ℤ) = 2 → Y ∈ F)) := by
   -- 1. mun:difference-subset
   have s1 : X \ ({v} : Set α) ⊆ X := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := X) (Y := ({v} : Set α)))
@@ -60,7 +61,7 @@ theorem grow_by_one {α : Type*} [Nonempty α] (X : Set α) (E : Set (Set α)) (
     have s4_6 : ∀ Y ∈ 𝒫 (W ∪ ({v} : Set α)), (Y.ncard : ℤ) = 2 → Y ∈ E := by
       intro Y hK1
       intro hK2
-      -- 4.6.1. thm:two-point-parts, from K1, K2, 4.2
+      -- 4.6.1. lem:two-point-parts, from K1, K2, 4.2
       have s4_6_1 : Y ⊆ W ∨ (∃ w ∈ W, Y = ({v, w} : Set α)) := by exact (Parley.Proofs.Wiedijk.Ramsey.TwoPointParts.two_point_parts (W := W) (v := v) s4_2 (Y := Y) hK1 hK2)
       -- 4.6.2. cases, from 4.6.1
       rcases s4_6_1 with hC2 | hC3

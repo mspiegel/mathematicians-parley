@@ -3,7 +3,7 @@ import definition         stdlib/numbers/abs
 import mundane theorem    stdlib/numbers/abs-negative
 import mundane theorem    stdlib/numbers/nonneg-or-neg
 
-theorem abs-difference-below
+lemma abs-difference-below
   note        A is (A − B) + B, so |A| is at most |A − B| + |B| by the
               triangle inequality, and |A| − |B| is at most |A − B|.
   let A ∈ ℝ                                                           (H1)
@@ -33,10 +33,10 @@ theorem abs-difference-of-abs
   then ||A| − |B|| ≤ |A − B|
 
 1.  |A| − |B| ≤ |A − B|
-    thm:abs-difference-below
+    lem:abs-difference-below
 
 2.  |B| − |A| ≤ |B − A|
-    thm:abs-difference-below A := B, B := A
+    lem:abs-difference-below A := B, B := A
 
 3.  |−(A − B)| = |A − B|
     mun:abs-negative x := A − B

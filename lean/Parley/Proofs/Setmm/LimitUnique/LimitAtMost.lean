@@ -15,6 +15,7 @@ public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.Order.Filter.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -37,7 +38,7 @@ public section
 
 namespace Parley.Proofs.Setmm.LimitUnique.LimitAtMost
 
-theorem limit_at_most (x : ℤ → ℝ) (A : ℝ) (B : ℝ) (hH4 : Filter.Tendsto (fun n : ℤ => (x n : ℝ)) Filter.atTop (nhds A)) (hH5 : Filter.Tendsto (fun n : ℤ => (x n : ℝ)) Filter.atTop (nhds B)) :
+lemma limit_at_most (x : ℤ → ℝ) (A : ℝ) (B : ℝ) (hH4 : Filter.Tendsto (fun n : ℤ => (x n : ℝ)) Filter.atTop (nhds A)) (hH5 : Filter.Tendsto (fun n : ℤ => (x n : ℝ)) Filter.atTop (nhds B)) :
     A ≤ B := by
   -- 1. proof
   have s1 : ∀ r : ℝ, r > 0 → A < B + r := by

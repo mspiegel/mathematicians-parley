@@ -5,6 +5,7 @@ public import Mathlib.Data.Int.Notation
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -26,7 +27,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.RealsUncountable.DigitRange
 
-theorem digit_range (t : ℤ) :
+lemma digit_range (t : ℤ) :
     (0 ≤ (t + 1) % (10 : ℤ) ∧ (t + 1) % (10 : ℤ) ≤ 9) := by
   -- 1. D2
   have s1 : (t + 1) % (10 : ℤ) = (t + 1) % (10 : ℤ) := rfl

@@ -26,7 +26,7 @@ namespace Parley.Proofs.Setmm.DifferenceNotZero.DifferenceNotZero
 
 theorem difference_not_zero (A : ℝ) (B : ℝ) (hH3 : abs A < B) :
     B - A ≠ 0 := by
-  -- 1. thm:abs-bounds x := A
+  -- 1. lem:abs-bounds x := A
   have s1a : A ≤ abs A := by exact (Parley.Proofs.Wiedijk.TriangleInequality.AbsBounds.abs_bounds (x := A)).1
   have s1b : -A ≤ abs A := by exact (Parley.Proofs.Wiedijk.TriangleInequality.AbsBounds.abs_bounds (x := A)).2
   -- 2. inequalities, from 1

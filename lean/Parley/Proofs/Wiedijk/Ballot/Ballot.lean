@@ -56,7 +56,7 @@ theorem ballot (m : ℤ) (hH1 : 0 < m) (n : ℤ) (hH2 : 0 < n) (hH3 : n < m) :
     simp only [hD3, hD4] at ⊢
     push_cast at ⊢
     (have h := (Parley.Proofs.Wiedijk.Ballot.BallotCount.ballot_count (a := m) (le_of_lt hH1) (b := n) (le_of_lt hH2) r1176_1); push_cast at h; exact h)
-  -- 2. thm:good-finite, from D3, D4
+  -- 2. lem:good-finite, from D3, D4
   have s2 : E.Finite := by
     simp only [hD3, hD4] at ⊢
     push_cast at ⊢

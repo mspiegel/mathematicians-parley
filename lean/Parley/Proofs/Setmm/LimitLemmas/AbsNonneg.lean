@@ -25,7 +25,7 @@ namespace Parley.Proofs.Setmm.LimitLemmas.AbsNonneg
 
 theorem abs_nonneg (x : ℝ) :
     abs x ≥ 0 := by
-  -- 1. thm:abs-bounds
+  -- 1. lem:abs-bounds
   have s1a : x ≤ abs x := by exact (Parley.Proofs.Wiedijk.TriangleInequality.AbsBounds.abs_bounds (x := x)).1
   have s1b : -x ≤ abs x := by exact (Parley.Proofs.Wiedijk.TriangleInequality.AbsBounds.abs_bounds (x := x)).2
   -- 2. inequalities, from 1

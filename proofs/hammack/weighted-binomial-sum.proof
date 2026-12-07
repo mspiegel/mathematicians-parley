@@ -11,7 +11,7 @@ import mundane theorem    stdlib/sums/sum-scaled
 import mundane theorem    stdlib/sums/sum-shift
 import mundane theorem    stdlib/sums/sum-termwise
 
-theorem weighted-term
+lemma weighted-term
   note        k·C(m + 1, k) is (m + 1)·C(m, k − 1): in the factorial formulas,
               (m + 1)! is m!·(m + 1) and k! is (k − 1)!·k, and the factors
               k and m + 1 move across.
@@ -84,7 +84,7 @@ theorem weighted-term
     requires ((m + 1) − k)! ∈ ℕ: from 13
     requires (k − 1)! ∈ ℕ: from 14
 
-theorem binomial-row-sum
+lemma binomial-row-sum
   note        The binomial theorem at x = y = 1: every power of 1 is 1, so the
               terms are the coefficients, and (1 + 1)^m is 2^m.
   let m ∈ ℕ₀                                                          (H1)
@@ -121,14 +121,14 @@ theorem binomial-row-sum
                             = (1 + 1)^m                               thm:binomial x := 1, y := 1, n := m
                             = 2^m                                     substitute line 3
 
-theorem weighted-row-sum
+lemma weighted-row-sum
   note        Each term k·C(m + 1, k) is (m + 1)·C(m, k − 1), so the sum is
               m + 1 times the sum of the row m, shifted by one, which is 2^m.
   let m ∈ ℕ₀                                                          (H1)
   then Σ(k = 1 to m + 1) k·C(m + 1, k) = (m + 1)·2^m
 
 1.  For all k ∈ {1, …, m + 1}, k·C(m + 1, k) = (m + 1)·C(m, k − 1).
-    thm:weighted-term
+    lem:weighted-term
 
 2.  For all k ∈ {1, …, m + 1}, k·C(m + 1, k) ∈ ℝ.
     proof
@@ -161,7 +161,7 @@ theorem weighted-row-sum
 6.  Σ(k = 1 to m + 1) C(m, k − 1) = 2^m
     calculation
       Σ(k = 1 to m + 1) C(m, k − 1) = Σ(k = 0 to m) C(m, k)                 mun:sum-shift a := 0, b := m, c := 1, from 5
-                                    = 2^m                                   thm:binomial-row-sum
+                                    = 2^m                                   lem:binomial-row-sum
 
 7.  Σ(k = 1 to m + 1) k·C(m + 1, k) = (m + 1)·2^m
     calculation
@@ -176,7 +176,7 @@ theorem weighted-binomial-sum
   then Σ(k = 1 to n) k·C(n, k) = n·2^(n − 1)
 
 1.  Σ(k = 1 to (n − 1) + 1) k·C((n − 1) + 1, k) = ((n − 1) + 1)·2^(n − 1)
-    thm:weighted-row-sum m := n − 1
+    lem:weighted-row-sum m := n − 1
     requires n − 1 ∈ ℕ₀: mun:nat-minus-one
 
 2.  Σ(k = 1 to n) k·C(n, k) = n·2^(n − 1)

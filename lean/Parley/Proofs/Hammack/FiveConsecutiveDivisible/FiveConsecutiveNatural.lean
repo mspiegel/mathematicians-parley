@@ -8,6 +8,7 @@ public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -32,19 +33,19 @@ public section
 
 namespace Parley.Proofs.Hammack.FiveConsecutiveDivisible.FiveConsecutiveNatural
 
-theorem five_consecutive_natural (m : ℤ) (hH1 : 0 ≤ m) :
+lemma five_consecutive_natural (m : ℤ) (hH1 : 0 ≤ m) :
     (120 : ℤ) ∣ (m + 1) * (m + 2) * (m + 3) * (m + 4) * (m + 5) := by
   -- 1. mun:binomial-zero-index n := m
   have s1 : (LeanBridges.Counting.choose m (0 : ℤ) : ℤ) = 1 := by exact (Parley.Items.Stdlib.Counting.mun_binomial_zero_index (n := m) hH1)
-  -- 2. thm:scaled-binomial-step i := 0, j := 1
+  -- 2. lem:scaled-binomial-step i := 0, j := 1
   have s2 : 1 * (LeanBridges.Counting.choose (m + 1) (1 : ℤ) : ℤ) = (m + 1) * (LeanBridges.Counting.choose m (0 : ℤ) : ℤ) := by simpa only [add_zero, Int.cast_one, Int.cast_zero] using (Parley.Proofs.Hammack.FiveConsecutiveDivisible.ScaledBinomialStep.scaled_binomial_step (m := m) hH1 (i := (0 : ℤ)) (by norm_num) (j := (1 : ℤ)) (by norm_num) (by norm_num))
-  -- 3. thm:scaled-binomial-step i := 1, j := 2
+  -- 3. lem:scaled-binomial-step i := 1, j := 2
   have s3 : 2 * (LeanBridges.Counting.choose (m + 2) (2 : ℤ) : ℤ) = (m + 2) * (LeanBridges.Counting.choose (m + 1) (1 : ℤ) : ℤ) := by exact (Parley.Proofs.Hammack.FiveConsecutiveDivisible.ScaledBinomialStep.scaled_binomial_step (m := m) hH1 (i := (1 : ℤ)) (by norm_num) (j := (2 : ℤ)) (by norm_num) (by norm_num))
-  -- 4. thm:scaled-binomial-step i := 2, j := 3
+  -- 4. lem:scaled-binomial-step i := 2, j := 3
   have s4 : 3 * (LeanBridges.Counting.choose (m + 3) (3 : ℤ) : ℤ) = (m + 3) * (LeanBridges.Counting.choose (m + 2) (2 : ℤ) : ℤ) := by exact (Parley.Proofs.Hammack.FiveConsecutiveDivisible.ScaledBinomialStep.scaled_binomial_step (m := m) hH1 (i := (2 : ℤ)) (by norm_num) (j := (3 : ℤ)) (by norm_num) (by norm_num))
-  -- 5. thm:scaled-binomial-step i := 3, j := 4
+  -- 5. lem:scaled-binomial-step i := 3, j := 4
   have s5 : 4 * (LeanBridges.Counting.choose (m + 4) (4 : ℤ) : ℤ) = (m + 4) * (LeanBridges.Counting.choose (m + 3) (3 : ℤ) : ℤ) := by exact (Parley.Proofs.Hammack.FiveConsecutiveDivisible.ScaledBinomialStep.scaled_binomial_step (m := m) hH1 (i := (3 : ℤ)) (by norm_num) (j := (4 : ℤ)) (by norm_num) (by norm_num))
-  -- 6. thm:scaled-binomial-step i := 4, j := 5
+  -- 6. lem:scaled-binomial-step i := 4, j := 5
   have s6 : 5 * (LeanBridges.Counting.choose (m + 5) (5 : ℤ) : ℤ) = (m + 5) * (LeanBridges.Counting.choose (m + 4) (4 : ℤ) : ℤ) := by exact (Parley.Proofs.Hammack.FiveConsecutiveDivisible.ScaledBinomialStep.scaled_binomial_step (m := m) hH1 (i := (4 : ℤ)) (by norm_num) (j := (5 : ℤ)) (by norm_num) (by norm_num))
   -- 7. algebra, from 1, 2
   have s7 : (LeanBridges.Counting.choose (m + 1) (1 : ℤ) : ℤ) = m + 1 := by linear_combination (norm := ring_nf) (m + 1) * s1 + s2

@@ -12,7 +12,7 @@ import mundane theorem    stdlib/numbers/rational-coprime
 import definition         stdlib/numbers/sqrt
 import mundane theorem    stdlib/reasoning/disjunctive-syllogism
 
-theorem odd-square
+lemma odd-square
   note        An odd number is 2k + 1, and its square 4k² + 4k + 1 is twice
               2k² + 2k, plus 1.
   let n ∈ ℤ                                                           (H1)
@@ -32,7 +32,7 @@ theorem odd-square
     def:odd n := n², from 2
 
 
-theorem even-square
+lemma even-square
   note        If n were odd, its square would be odd by odd-square, and n² is
               even. Every integer is even or odd, so n is even.
   let n ∈ ℤ                                                           (H1)
@@ -44,7 +44,7 @@ theorem even-square
     suppose n is odd                                                  (S)
 
     1.1.  n² is odd
-          thm:odd-square, from S
+          lem:odd-square, from S
 
     1.2.  n² is not odd
           mun:not-both n := n², from H2, contradicting 1.1
@@ -56,7 +56,7 @@ theorem even-square
     mun:disjunctive-syllogism P := n is even, Q := n is odd, from 1, 2
 
 
-theorem lowest-terms
+lemma lowest-terms
   note        Every rational is p/q with q > 0 and gcd(p, q) = 1. Lowest
               terms says that with divisors instead: a common divisor of p
               and q divides their gcd, which is 1, so none is above 1.
@@ -112,7 +112,7 @@ theorem sqrt2-irrational
 
     2.1.  p ∈ ℤ. q ∈ ℤ. q > 0. √2 = p/q.
           There is no d ∈ ℤ with d > 1, d divides p, and d divides q.
-          obtain p, q: thm:lowest-terms x := √2, from S
+          obtain p, q: lem:lowest-terms x := √2, from S
 
     2.2.  (p/q)² = 2
           substitute √2 = p/q (line 2.1) into line 1
@@ -125,7 +125,7 @@ theorem sqrt2-irrational
           def:even n := p², from 2.3
 
     2.5.  p is even
-          thm:even-square n := p, from 2.4
+          lem:even-square n := p, from 2.4
 
     2.6.  r ∈ ℤ. p = 2r.
           obtain r: def:even n := p, from 2.5
@@ -143,7 +143,7 @@ theorem sqrt2-irrational
           def:even n := q², from 2.8
 
     2.10. q is even
-          thm:even-square n := q, from 2.9
+          lem:even-square n := q, from 2.9
 
     2.11. s ∈ ℤ. q = 2s.
           obtain s: def:even n := q, from 2.10

@@ -93,11 +93,11 @@ theorem liouville_number :
   -- 2. proof
   have s2 : ∀ n : ℤ, 0 < n → (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) ≤ (∑ k ∈ Finset.Icc (1 : ℤ) (n + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) := by
     intro n hK2
-    -- 2.1. thm:partial-sums-increase
+    -- 2.1. lem:partial-sums-increase
     have s2_1 : ∀ j : ℤ, 0 ≤ j → (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) ≤ (∑ k ∈ Finset.Icc (1 : ℤ) (n + j), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) := by exact (Parley.Proofs.Wiedijk.LiouvilleNumber.PartialSumsIncrease.partial_sums_increase (n := n) hK2)
     -- 2.2. instantiate j := 1 in line 2.1
     exact (s2_1 (1 : ℤ) (by norm_num))
-  -- 3. thm:terms-real m := 1
+  -- 3. lem:terms-real m := 1
   -- 4. calculation
   have s4 : (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = 1 / 2 := by
     calc (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) := rfl
@@ -107,7 +107,7 @@ theorem liouville_number :
   have s5 : (2 / 2 ^ LeanBridges.Counting.factorial (1 + 1 : ℤ) : ℚ) = 1 / 2 := by norm_num [Nat.factorial]
   -- 6. inequalities, from 4, 5
   have s6 : (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 2 / 2 ^ LeanBridges.Counting.factorial (1 + 1 : ℤ) = 1 := by linarith only [s4, s5]
-  -- 7. thm:later-at-most n := 1
+  -- 7. lem:later-at-most n := 1
   have s7 : ∀ i : ℤ, 0 < i → i ≥ 1 → (∑ k ∈ Finset.Icc (1 : ℤ) i, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) ≤ (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 2 / 2 ^ LeanBridges.Counting.factorial (1 + 1 : ℤ) := by exact (Parley.Proofs.Wiedijk.LiouvilleNumber.LaterAtMost.later_at_most (n := (1 : ℤ)) (by norm_num))
   -- 8. proof
   have s8 : ∀ n : ℤ, 0 < n → (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) ≤ 1 := by
@@ -139,7 +139,7 @@ theorem liouville_number :
     have hD3_kind : (0 : ℤ) < 2 ^ LeanBridges.Counting.factorial r := by exact (Parley.Items.Stdlib.Numbers.mun_power_nat (a := (2 : ℤ)) (by norm_num) (m := (LeanBridges.Counting.factorial r : ℤ)) (Nat.cast_nonneg _))
     set d : ℤ := (2 ^ LeanBridges.Counting.factorial r : ℤ) with hD3
     have hD3_pos := hD3_kind
-    -- 10.5. thm:scaled-sum-integer
+    -- 10.5. lem:scaled-sum-integer
     have s10_5 : ∀ n : ℤ, 0 < n → (∃ m : ℤ, (m : ℚ) = 2 ^ LeanBridges.Counting.factorial n * (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ))) := by exact Parley.Proofs.Wiedijk.LiouvilleNumber.ScaledSumInteger.scaled_sum_integer
     -- 10.6. instantiate n := r in line 10.5, from D2
     have s10_6 : ∃ m : ℤ, (m : ℚ) = 2 ^ LeanBridges.Counting.factorial r * (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) := by exact (s10_5 r hD2_pos)
@@ -156,9 +156,9 @@ theorem liouville_number :
         have e_w : (d : ℝ) * (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) / (d : ℝ) = (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) := by have h := congrArg (fun x : ℚ => (x : ℝ)) c1; push_cast at h ⊢; linear_combination h
         exact Eq.subst (motive := (fun t : ℝ => L = t ∨ c / (d : ℝ) ^ N.toNat < abs (L - t))) e_w s10_8
       exact row1
-    -- 10.10. thm:later-at-least n := r, from D2
+    -- 10.10. lem:later-at-least n := r, from D2
     have s10_10 : ∀ i : ℤ, 0 < i → i ≥ r + 1 → (∑ k ∈ Finset.Icc (1 : ℤ) (r + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) ≤ (∑ k ∈ Finset.Icc (1 : ℤ) i, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) := by exact (Parley.Proofs.Wiedijk.LiouvilleNumber.LaterAtLeast.later_at_least (n := r) hD2_pos)
-    -- 10.11. thm:partial-sum-step n := r, from D2
+    -- 10.11. lem:partial-sum-step n := r, from D2
     have s10_11 : (∑ k ∈ Finset.Icc (1 : ℤ) (r + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 1 / 2 ^ LeanBridges.Counting.factorial (r + 1) := by exact (Parley.Proofs.Wiedijk.LiouvilleNumber.PartialSumStep.partial_sum_step (n := r) hD2_pos)
     have hD4_kind : (0 : ℤ) < 2 ^ LeanBridges.Counting.factorial (r + 1) := by exact (Parley.Items.Stdlib.Numbers.mun_power_nat (a := (2 : ℤ)) (by norm_num) (m := (LeanBridges.Counting.factorial (r + 1) : ℤ)) (Nat.cast_nonneg _))
     set e : ℤ := (2 ^ LeanBridges.Counting.factorial (r + 1) : ℤ) with hD4
@@ -179,7 +179,7 @@ theorem liouville_number :
         _ ≤ L := by exact (Parley.Items.Stdlib.Calculus.thm_limit_at_least (x := (fun x : ℤ => (((fun n : ℤ => ∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) (x : ℤ) : ℚ) : ℝ))) (L := L) (by push_cast at s9 ⊢; exact s9) (B := ∑ k ∈ Finset.Icc (1 : ℤ) (r + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) (N := r + 1) (add_pos (hD2_pos) (by norm_num)) (by intro n h_n h_3; exact by have h := (Rat.cast_le (K := ℝ)).mpr (s10_10 n h_n h_3); simp only [Rat.cast_sum, Rat.cast_add, Rat.cast_div, Rat.cast_pow, Rat.cast_one, Rat.cast_ofNat, Rat.cast_intCast] at h; push_cast at h ⊢; exact h))
     -- 10.16. inequalities
     have s10_16 : L ≠ (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℝ)) := by linarith only [s10_15]
-    -- 10.17. thm:later-at-most n := r, from D2
+    -- 10.17. lem:later-at-most n := r, from D2
     have s10_17 : ∀ i : ℤ, 0 < i → i ≥ r → (∑ k ∈ Finset.Icc (1 : ℤ) i, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) ≤ (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 2 / 2 ^ LeanBridges.Counting.factorial (r + 1) := by exact (Parley.Proofs.Wiedijk.LiouvilleNumber.LaterAtMost.later_at_most (n := r) hD2_pos)
     -- 10.18. substitute 2^((r + 1)!) = e (D4) into line 10.17
     have s10_18 : ∀ i : ℤ, 0 < i → i ≥ r → (∑ k ∈ Finset.Icc (1 : ℤ) i, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) ≤ (∑ k ∈ Finset.Icc (1 : ℤ) r, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 2 / (e : ℚ) := by

@@ -11,7 +11,7 @@ import definition         stdlib/sets/subset
 import mundane theorem    stdlib/sets/subset-antisymmetric
 import mundane theorem    stdlib/sets/union-subset
 
-theorem part-and-rest
+lemma part-and-rest
   note        A set is a part of it together with the rest: what is in the
               part, and what is in the set but not in the part.
   let A be a set                                                      (H1)
@@ -99,7 +99,7 @@ theorem size-of-difference
 9.  |A| = |B| + |A ∖ B|
     substitute
       |B ∪ (A ∖ B)| = |B| + |A ∖ B|      8
-      |A| = |B| + |A ∖ B|                thm:part-and-rest, from H4
+      |A| = |B| + |A ∖ B|                lem:part-and-rest, from H4
 
 10. |A ∖ B| = |A| − |B|
     algebra, from 4, 5, 9

@@ -70,7 +70,7 @@ namespace Parley.Proofs.Wiedijk.PerfectNumbers.EulerPerfect
 
 theorem euler_perfect (n : ℤ) (hH1 : 0 < n) (hH2 : Even n) (hH3 : ArithmeticFunction.sigma 1 n.toNat = 2 * n.toNat) :
     (∃ p : ℤ, 0 < p ∧ (Nat.Prime (2 ^ p.toNat - 1 : ℤ).toNat ∧ (n : ℚ) = 2 ^ (p - 1) * (2 ^ p.toNat - 1))) := by
-  -- 1. obtain k, m: thm:odd-part
+  -- 1. obtain k, m: lem:odd-part
   obtain ⟨k, s1a, m, s1b, ⟨s1c, s1d⟩⟩ := (Parley.Proofs.Wiedijk.PerfectNumbers.OddPart.odd_part (n := n) hH1)
   -- 2. contradiction
   have s2 : k ≠ 0 := by
@@ -208,7 +208,7 @@ theorem euler_perfect (n : ℤ) (hH1 : 0 < n) (hH2 : Even n) (hH3 : ArithmeticFu
     have s23_6 : m = c * (2 ^ p.toNat - 1) := by linear_combination s20
     -- 23.7. def:divides d := c, n := m, from 23.6
     have s23_7 : c ∣ m := ((Parley.Items.Stdlib.Divisibility.def_divides (d := c) (n := m))).mpr ⟨(2 ^ p.toNat - 1 : ℤ), s23_6⟩
-    -- 23.8. thm:three-divisors e := c, from 23.4, 23.5, 23.7
+    -- 23.8. lem:three-divisors e := c, from 23.4, 23.5, 23.7
     have s23_8 : (ArithmeticFunction.sigma 1 m.toNat : ℤ) ≥ 1 + c + m := by exact (Parley.Proofs.Wiedijk.PerfectNumbers.ThreeDivisors.three_divisors (m := m) s1b (e := c) hD3_pos s23_7 s23_5 s23_4)
     -- 23.9. transitivity, from 23.8, 22
     have s23_9 : 1 + c + m ≤ m + c := by exact LE.le.trans_eq s23_8 s22
@@ -237,7 +237,7 @@ theorem euler_perfect (n : ℤ) (hH1 : 0 < n) (hH2 : Even n) (hH3 : ArithmeticFu
     have s26_3 : 1 < d := Or.elim (Ne.lt_or_gt s26_1a) (fun h1 => by linarith only [hK1, h1]) (fun h1 => by linarith only [hK1, h1])
     -- 26.4. inequalities, from 26.1, 26.2
     have s26_4 : d < m := Or.elim (Ne.lt_or_gt s26_1b) (fun h1 => by linarith only [s26_2, h1]) (fun h1 => by linarith only [s26_2, h1])
-    -- 26.5. thm:three-divisors e := d, from A1, 26.3, 26.4
+    -- 26.5. lem:three-divisors e := d, from A1, 26.3, 26.4
     have s26_5 : (ArithmeticFunction.sigma 1 m.toNat : ℤ) ≥ 1 + d + m := by exact (Parley.Proofs.Wiedijk.PerfectNumbers.ThreeDivisors.three_divisors (m := m) s1b (e := d) hK1 hA1 s26_3 s26_4)
     -- 26.6. transitivity, from 26.5, 25
     have s26_6 : 1 + d + m ≤ m + 1 := by exact LE.le.trans_eq s26_5 s25

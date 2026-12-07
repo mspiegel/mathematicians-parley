@@ -59,9 +59,9 @@ theorem lagrange {G : Type*} [Group G] (hH1 : (Set.univ : Set G).Finite) (H : Su
   -- 5. proof
   have s5 : ∀ g ∈ (Set.univ : Set G), g ∈ (⋃ Y ∈ K, Y) := by
     intro g hK1
-    -- 5.1. thm:coset-within, from H2, K1
+    -- 5.1. lem:coset-within, from H2, K1
     have s5_1 : (g * ·) '' (H : Set G) ⊆ (Set.univ : Set G) := by exact (Parley.Proofs.Wiedijk.Lagrange.CosetWithin.coset_within (G := G) (H := H) (g := g) (Set.mem_univ _))
-    -- 5.2. thm:coset-member, from H2, K1
+    -- 5.2. lem:coset-member, from H2, K1
     have s5_2 : g ∈ (g * ·) '' (H : Set G) := by exact (Parley.Proofs.Wiedijk.Lagrange.CosetMember.coset_member (G := G) (H := H) (g := g) (Set.mem_univ _))
     -- 5.3. exhibit, from K1
     have s5_3 : ∃ a ∈ (Set.univ : Set G), (g * ·) '' (H : Set G) = (a * ·) '' (H : Set G) := ⟨g, Set.mem_univ _, rfl⟩

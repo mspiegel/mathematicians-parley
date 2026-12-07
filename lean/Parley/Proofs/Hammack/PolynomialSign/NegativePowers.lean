@@ -8,6 +8,7 @@ public import Mathlib.Data.Nat.Notation
 public import Mathlib.Order.Basic
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -28,7 +29,7 @@ public section
 
 namespace Parley.Proofs.Hammack.PolynomialSign.NegativePowers
 
-theorem negative_powers (x : ℝ) (hH2 : x < 0) :
+lemma negative_powers (x : ℝ) (hH2 : x < 0) :
     x ^ 2 ≥ 0 ∧ x ^ 3 ≤ 0 ∧ x ^ 4 ≥ 0 ∧ x ^ 5 ≤ 0 := by
   -- 1. inequalities
   have s1 : -x ≥ 0 := by linarith only [hH2]

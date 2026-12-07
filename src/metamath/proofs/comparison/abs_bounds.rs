@@ -1,4 +1,4 @@
-//! thm:proofs/wiedijk/triangle-inequality/abs-bounds as a Metamath proof.
+//! lem:proofs/wiedijk/triangle-inequality/abs-bounds as a Metamath proof.
 //!
 //! It is the first proof here with a `cases` block, which completes the four
 //! block forms, and the first with any `inequalities` step expanded.
@@ -231,7 +231,7 @@ pub fn text() -> String {
     );
 
     format!(
-        r#"$( thm:proofs/wiedijk/triangle-inequality/abs-bounds, from
+        r#"$( lem:proofs/wiedijk/triangle-inequality/abs-bounds, from
    proofs/wiedijk/triangle-inequality.proof, as a Metamath proof.
 
    Verify with any Metamath verifier, with set.mm in the same directory:

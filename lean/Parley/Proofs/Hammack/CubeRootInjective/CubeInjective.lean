@@ -8,6 +8,7 @@ public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -28,7 +29,7 @@ public section
 
 namespace Parley.Proofs.Hammack.CubeRootInjective.CubeInjective
 
-theorem cube_injective (a : ℝ) (b : ℝ) (hH3 : a ^ 3 = b ^ 3) :
+lemma cube_injective (a : ℝ) (b : ℝ) (hH3 : a ^ 3 = b ^ 3) :
     a = b := by
   -- the theorem. contradiction
   by_contra (hS : a ≠ b)

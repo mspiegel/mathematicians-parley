@@ -32,7 +32,7 @@ theorem quintic_five (x : ℝ) (hH2 : x ^ 5 - 4 * x ^ 4 + 3 * x ^ 3 - x ^ 2 + 3 
   by_contra hS
   -- 1. inequalities, from S
   have s1 : x < 0 := by linarith only [hS]
-  -- 2. thm:negative-powers, from 1
+  -- 2. lem:negative-powers, from 1
   have s2a : x ^ 2 ≥ 0 := by exact (Parley.Proofs.Hammack.PolynomialSign.NegativePowers.negative_powers (x := x) s1).1
   have s2b : x ^ 3 ≤ 0 := by exact (Parley.Proofs.Hammack.PolynomialSign.NegativePowers.negative_powers (x := x) s1).2.1
   have s2c : x ^ 4 ≥ 0 := by exact (Parley.Proofs.Hammack.PolynomialSign.NegativePowers.negative_powers (x := x) s1).2.2.1

@@ -1,4 +1,4 @@
-import theorem            proofs/wiedijk/triangle-inequality/abs-bounds
+import lemma              proofs/wiedijk/triangle-inequality/abs-bounds
 import mundane theorem    stdlib/numbers/abs-product
 import mundane theorem    stdlib/numbers/multiply-le
 import mundane theorem    stdlib/numbers/quotient-nonneg
@@ -11,7 +11,7 @@ theorem abs-nonneg
   then |x| ≥ 0
 
 1.  x ≤ |x|. −x ≤ |x|.
-    thm:abs-bounds
+    lem:abs-bounds
 
 2.  0 ≤ 2·|x|
     inequalities, from 1
@@ -53,7 +53,7 @@ theorem quotient-positive
     inequalities, from 1, 2
     requires y ≠ 0: weakening, from H4
 
-theorem scaled-small
+lemma scaled-small
   note        If |u| is under ε/(2d), where d = |C| + 1, then |C·u| =
               |C|·|u| is at most d·|u|, which is at most d·(ε/(2d)) = ε/2,
               and that is under ε.

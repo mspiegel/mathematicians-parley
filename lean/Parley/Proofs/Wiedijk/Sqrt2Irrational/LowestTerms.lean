@@ -8,6 +8,7 @@ public import Mathlib.Data.Rat.Init
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -29,7 +30,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.Sqrt2Irrational.LowestTerms
 
-theorem lowest_terms (x : ℚ) :
+lemma lowest_terms (x : ℚ) :
     (∃ p : ℤ, ∃ q : ℤ, (q > 0 ∧ x = (p : ℚ) / (q : ℚ)) ∧ ¬ (∃ d : ℤ, (d > 1 ∧ d ∣ p) ∧ d ∣ q)) := by
   -- 1. obtain p, q: mun:rational-coprime
   obtain ⟨p, q, s1a, ⟨s1b, s1c⟩⟩ := (Parley.Items.Stdlib.Numbers.mun_rational_coprime (x := x))

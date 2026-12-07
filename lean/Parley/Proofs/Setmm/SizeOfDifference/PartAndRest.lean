@@ -4,6 +4,7 @@ public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Set.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -23,7 +24,7 @@ public section
 
 namespace Parley.Proofs.Setmm.SizeOfDifference.PartAndRest
 
-theorem part_and_rest {α : Type*} [Nonempty α] (A : Set α) (B : Set α) (hH3 : B ⊆ A) :
+lemma part_and_rest {α : Type*} [Nonempty α] (A : Set α) (B : Set α) (hH3 : B ⊆ A) :
     B ∪ A \ B = A := by
   -- 1. mun:difference-subset X := A, Y := B
   have s1 : A \ B ⊆ A := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := A) (Y := B))

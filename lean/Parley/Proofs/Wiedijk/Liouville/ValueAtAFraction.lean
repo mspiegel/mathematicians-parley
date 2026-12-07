@@ -27,6 +27,7 @@ public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Lattice
 public import Mathlib.Tactic.Field
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -50,7 +51,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.Liouville.ValueAtAFraction
 
-theorem value_at_a_fraction (F : ℂ → ℂ) (hH2 : F ∈ LeanBridges.Polynomials.integerPolynomials) (N : ℤ) (hH3 : 0 < N) (hH4 : (LeanBridges.Polynomials.degree F : ℤ) = N) (p : ℤ) (q : ℤ) (hH6 : 0 < q) (hH7 : F ((p : ℂ) / (q : ℂ)) ≠ 0) :
+lemma value_at_a_fraction (F : ℂ → ℂ) (hH2 : F ∈ LeanBridges.Polynomials.integerPolynomials) (N : ℤ) (hH3 : 0 < N) (hH4 : (LeanBridges.Polynomials.degree F : ℤ) = N) (p : ℤ) (q : ℤ) (hH6 : 0 < q) (hH7 : F ((p : ℂ) / (q : ℂ)) ≠ 0) :
     ‖F ((p : ℂ) / (q : ℂ))‖ ≥ 1 / (q : ℝ) ^ N.toNat := by
   -- 1. thm:integer-polynomial-at-a-fraction, from H2
   have s1 : ∃ m : ℤ, (m : ℂ) = (q : ℂ) ^ LeanBridges.Polynomials.degree F * F ((p : ℂ) / (q : ℂ)) := by exact (Parley.Items.Stdlib.Polynomials.thm_integer_polynomial_at_a_fraction (F := F) hH2 (p := p) (q := q) hH6)

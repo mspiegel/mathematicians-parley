@@ -7,6 +7,7 @@ public import Mathlib.Order.Basic
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -26,7 +27,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.TriangleInequality.AbsBounds
 
-theorem abs_bounds (x : ℝ) :
+lemma abs_bounds (x : ℝ) :
     x ≤ abs x ∧ -x ≤ abs x := by
   -- 1. mun:nonneg-or-neg
   have s1 : x ≥ 0 ∨ x < 0 := by exact (Parley.Items.Stdlib.Numbers.mun_nonneg_or_neg (x := x))

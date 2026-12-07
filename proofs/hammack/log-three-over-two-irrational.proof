@@ -16,7 +16,7 @@ import mundane theorem    stdlib/numbers/pos-int-nat
 import mundane theorem    stdlib/numbers/product-positive
 import mundane theorem    stdlib/numbers/quotient-positive
 
-theorem power-of-three-odd
+lemma power-of-three-odd
   note        3^0 is 1, and 3^(j + 1) is 3·3^j, which is 2(3k + 1) + 1 when
               3^j is 2k + 1.
   let n ∈ ℕ₀                                                          (H1)
@@ -52,7 +52,7 @@ theorem power-of-three-odd
     instantiate j := n in line 1
 
 
-theorem power-of-two-even
+lemma power-of-two-even
   note        2^n is 2^(n − 1)·2, since n − 1 is a whole number and
               (n − 1) + 1 is n.
   let n ∈ ℕ                                                           (H1)
@@ -135,10 +135,10 @@ theorem log-three-over-two-irrational
           requires p ∈ ℕ: from 2.4
 
     2.9.  3^q is odd
-          thm:power-of-three-odd n := q
+          lem:power-of-three-odd n := q
 
     2.10. 2^p is even
-          thm:power-of-two-even n := p, from 2.4
+          lem:power-of-two-even n := p, from 2.4
 
     2.11. 3^q is even
           substitute 2^p = 3^q (line 2.8) into line 2.10

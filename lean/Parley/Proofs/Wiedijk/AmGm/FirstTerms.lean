@@ -12,6 +12,7 @@ public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -29,7 +30,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.AmGm.FirstTerms
 
-theorem first_terms (n : ℤ) (hH1 : 0 < n) (a : ℤ → ℝ) (hH3 : ∀ k : ℤ, k ∈ Finset.Icc 1 n → a k ≥ 0) (m : ℤ) (hH5 : m ≤ n) :
+lemma first_terms (n : ℤ) (hH1 : 0 < n) (a : ℤ → ℝ) (hH3 : ∀ k : ℤ, k ∈ Finset.Icc 1 n → a k ≥ 0) (m : ℤ) (hH5 : m ≤ n) :
     True ∧ (∀ k : ℤ, k ∈ Finset.Icc 1 m → a k ≥ 0) := by
   -- 1. mun:range-within a := 1, from H5
   have s1 : (Set.Icc (1 : ℤ) m : Set ℤ) ⊆ (Set.Icc (1 : ℤ) n : Set ℤ) := by exact (Parley.Items.Stdlib.Sums.mun_range_within (a := (1 : ℤ)) (k := m) (n := n) hH5)

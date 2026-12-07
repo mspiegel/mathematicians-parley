@@ -45,7 +45,7 @@ theorem divisibility_by_three (n : ℤ) (hH1 : 0 ≤ n) (d : ℤ → ℤ) :
   -- 1. proof
   have s1 : ∀ k : ℤ, 0 ≤ k → (3 : ℤ) ∣ d k * 10 ^ k.toNat - d k := by
     intro k hK
-    -- 1.1. thm:ten-power-congruent
+    -- 1.1. lem:ten-power-congruent
     have s1_1 : (10 ^ k.toNat : ℤ) ≡ (1 : ℤ) [ZMOD (3 : ℤ)] := by exact (Parley.Proofs.Wiedijk.DivisibilityByThree.TenPowerCongruent.ten_power_congruent (k := k) hK)
     -- 1.2. def:congruent-mod, from 1.1
     have s1_2 : (3 : ℤ) ∣ (10 ^ k.toNat - 1 : ℤ) := by exact ((Parley.Items.Stdlib.Divisibility.def_congruent_mod (n := (3 : ℤ)) (a := (10 ^ k.toNat : ℤ)) (b := (1 : ℤ)))).mp s1_1

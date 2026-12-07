@@ -46,7 +46,7 @@ import mundane theorem    stdlib/numbers/quotients-compared
 import mundane theorem    stdlib/numbers/reciprocal-positive
 import mundane theorem    stdlib/numbers/quotient-positive
 
-theorem mean-value-bound
+lemma mean-value-bound
   note        By the mean value theorem f(b) − f(a) is f′(c)·(b − a) at some c
               between a and b, and |f′(c)| is at most M.
   let f : ℝ → ℝ                                                       (H1)
@@ -177,7 +177,7 @@ let g = (t ∈ [a, b] ↦ f(t))                                           (D1)
     transitivity, from 27, 28
     requires |f′(c)| ∈ ℝ: mun:abs-real x := f′(c), from 21
 
-theorem value-at-a-fraction
+lemma value-at-a-fraction
   note        q^N·F(p/q) is an integer, and not 0 where F(p/q) is not, so it
               is at least 1 in size, and |F(p/q)| is at least 1/q^N.
   let F : ℂ → ℂ                                                       (H1)
@@ -239,7 +239,7 @@ theorem value-at-a-fraction
     transitivity, from 12, 13
     requires |F(p/q)| ∈ ℝ: mun:abs-real x := F(p/q), from 3
 
-theorem near-a-root
+lemma near-a-root
   note        Within 1 of the root α, the mean value theorem between x and α,
               on whichever side x lies, bounds f(x) = f(x) − f(α) by K times
               the distance.
@@ -347,7 +347,7 @@ theorem near-a-root
           assume x < α                                                (C3)
 
           7.8.1.  |f(α) − f(x)| ≤ K·(α − x)
-                  thm:mean-value-bound a := x, b := α, M := K, from C3, H2, H3, 4
+                  lem:mean-value-bound a := x, b := α, M := K, from C3, H2, H3, 4
 
           7.8.2.  f(α) − f(x) = −f(x)
                   algebra, from H5
@@ -381,7 +381,7 @@ theorem near-a-root
           assume α < x                                                (C4)
 
           7.8.9.  |f(x) − f(α)| ≤ K·(x − α)
-                  thm:mean-value-bound a := α, b := x, M := K, from C4, H2, H3, 5
+                  lem:mean-value-bound a := α, b := x, M := K, from C4, H2, H3, 5
 
           7.8.10. f(x) − f(α) = f(x)
                   algebra, from H5
@@ -577,13 +577,13 @@ let c = min(min(1, δ), 1/(2K)), a real number                         (D3)
                   assume not F(p/q) = 0                               (C3)
 
                   26.3.4.3. |F(p/q)| ≥ 1/q^N
-                            thm:value-at-a-fraction, from C3, H2, H4
+                            lem:value-at-a-fraction, from C3, H2, H4
 
                   26.3.4.4. f(p/q) = F(p/q)
                             D1
 
                   26.3.4.5. |f(p/q)| ≤ K·|α − p/q|
-                            thm:near-a-root x := p/q, from 3, 4, 6, 16, 17, 26.3.1
+                            lem:near-a-root x := p/q, from 3, 4, 6, 16, 17, 26.3.1
 
                   26.3.4.6. |F(p/q)| ≤ K·|α − p/q|
                             substitute f(p/q) = F(p/q) (line 26.3.4.4) into line 26.3.4.5

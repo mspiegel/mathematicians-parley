@@ -7,6 +7,7 @@ public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -28,7 +29,7 @@ public section
 
 namespace Parley.Proofs.Hammack.CubeMinusSelfDivisibleBySix.SixDividesThreeConsecutive
 
-theorem six_divides_three_consecutive (k : ℤ) (hH1 : 0 ≤ k) :
+lemma six_divides_three_consecutive (k : ℤ) (hH1 : 0 ≤ k) :
     (6 : ℤ) ∣ 3 * k * (k + 1) := by
   -- 1. mun:even-or-odd n := k
   have s1 : Even k ∨ Odd k := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := k))

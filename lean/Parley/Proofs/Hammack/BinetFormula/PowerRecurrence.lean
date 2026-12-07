@@ -10,6 +10,7 @@ public import Mathlib.Data.Nat.Notation
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -31,7 +32,7 @@ public section
 
 namespace Parley.Proofs.Hammack.BinetFormula.PowerRecurrence
 
-theorem power_recurrence (x : ℝ) (hH2 : x ^ 2 = x + 1) (k : ℤ) (hH3 : 0 ≤ k) :
+lemma power_recurrence (x : ℝ) (hH2 : x ^ 2 = x + 1) (k : ℤ) (hH3 : 0 ≤ k) :
     x ^ (k + 1 + 1).toNat = x ^ (k + 1).toNat + x ^ k.toNat := by
   -- 1. mun:exponent-step a := x, m := k
   have s1 : x ^ (k + 1).toNat = x ^ k.toNat * x := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := x) (m := k) hH3)

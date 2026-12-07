@@ -70,7 +70,7 @@ define G(m, n) := {c ∈ {d ⊆ {1, …, m + n} : |d| = m} : c is a counting ahe
        reads the countings of m votes for A and n for B, each given by the places of A's votes, in which A is ahead after every vote
 
 
-theorem good-finite
+lemma good-finite
   note        The good countings are among the parts of the places, of
               which there are finitely many.
   let m ∈ ℕ₀                                                          (H1)
@@ -94,7 +94,7 @@ theorem good-finite
     mun:parts-finite A := {1, …, m + n}, K := G(m, n), from 1, 2
 
 
-theorem last-place
+lemma last-place
   note        Once every vote is counted, A has its m and B the rest, n.
   let m ∈ ℕ₀                                                          (H1)
   let n ∈ ℕ₀                                                          (H2)
@@ -126,7 +126,7 @@ theorem last-place
     join 4, 6
 
 
-theorem lead-to-the-end
+lemma lead-to-the-end
   note        A counting that keeps A ahead before the last place keeps A
               ahead at it too, where A has m votes and B has n < m.
   let m ∈ ℕ₀                                                          (H1)
@@ -155,7 +155,7 @@ theorem lead-to-the-end
           assume i = m + n                                            (C1)
 
           2.2.1.  |{1, …, m + n} ∖ c| = n. |{1, …, m + n} ∩ c| = m.
-                  thm:last-place, from H3, H5
+                  lem:last-place, from H3, H5
 
           2.2.2.  |{1, …, m + n} ∖ c| < |{1, …, m + n} ∩ c|
                   calculation
@@ -192,7 +192,7 @@ theorem lead-to-the-end
     D1, from 2
 
 
-theorem prefix-unchanged
+lemma prefix-unchanged
   note        A vote at a place after the first i changes nothing among the
               first i places.
   let T be a set                                                      (H1)
@@ -235,7 +235,7 @@ theorem prefix-unchanged
     join 3, 6
 
 
-theorem places-before-last
+lemma places-before-last
   note        The places before the last are all the places but the last.
   let p ∈ ℤ                                                           (H1)
   let N ∈ ℤ                                                           (H2)
@@ -256,7 +256,7 @@ theorem places-before-last
     substitute p + 1 = N (H4) into line 3
 
 
-theorem tie-at-the-end
+lemma tie-at-the-end
   note        With as many votes for B as for A, the two are level once
               every vote is counted, so A is not ahead after every vote.
   let m ∈ ℕ                                                           (H1)
@@ -278,7 +278,7 @@ let O = {d ⊆ {1, …, m + m} : |d| = m}                                 (D3)
           def:part-builder u := c, from D3, K1
 
     2.2.  |{1, …, m + m} ∖ c| = m. |{1, …, m + m} ∩ c| = m.
-          thm:last-place n := m, from 2.1
+          lem:last-place n := m, from 2.1
 
     2.3.  For all i ∈ {1, …, m + m}, |{1, …, i} ∖ c| < |{1, …, i} ∩ c|.
           D1, from S1
@@ -296,7 +296,7 @@ let O = {d ⊆ {1, …, m + m} : |d| = m}                                 (D3)
     mun:set-builder-empty X := O, from D2, D3, 2
 
 
-theorem no-votes-for-b
+lemma no-votes-for-b
   note        With no votes for B, A has every place, and is ahead after
               every vote: the one counting there is is a good one.
   let m ∈ ℕ                                                           (H1)
@@ -313,7 +313,7 @@ let O = {d ⊆ {1, …, m} : |d| = m}                                     (D3)
           def:part-builder u := c, from D3, K1
 
     1.2.  |{1, …, m} ∖ c| = 0
-          thm:last-place n := 0, from 1.1
+          lem:last-place n := 0, from 1.1
 
     1.3.  {1, …, m} ∖ c = ∅
           mun:card-zero X := {1, …, m} ∖ c, from 1.2
@@ -380,7 +380,7 @@ let O = {d ⊆ {1, …, m} : |d| = m}                                     (D3)
                 = 1            mun:binomial-all n := m
 
 
-theorem add-last-place
+lemma add-last-place
   note        Putting a vote for A at the last place matches the good
               countings of one vote fewer for A one to one with the sets
               made so: the last place is in none of them, so taking it
@@ -390,7 +390,7 @@ theorem add-last-place
   then there is a bijection from G(m − 1, n) to {T ∪ {m + n} : T ∈ G(m − 1, n)}
 
 1.  {1, …, (m − 1) + n} = {1, …, m + n} ∖ {m + n}
-    thm:places-before-last p := (m − 1) + n, N := m + n
+    lem:places-before-last p := (m − 1) + n, N := m + n
     requires 1 ≤ (m − 1) + n: inequalities, from H1, H2
     requires ((m − 1) + n) + 1 = m + n: algebra
 
@@ -448,7 +448,7 @@ theorem add-last-place
     mun:image-of-injection, from 2, 3
 
 
-theorem last-vote-for-a
+lemma last-vote-for-a
   note        The good countings whose last vote is for A are the good
               countings with one vote fewer for A and that vote put last:
               the last vote changes no count before the last place, and at
@@ -465,7 +465,7 @@ let F = {c ∈ G(m, n) : m + n ∈ c}                                     (D3)
     mun:nat-minus-one n := m
 
 2.  {1, …, (m − 1) + n} = {1, …, m + n} ∖ {m + n}
-    thm:places-before-last p := (m − 1) + n, N := m + n
+    lem:places-before-last p := (m − 1) + n, N := m + n
     requires 1 ≤ (m − 1) + n: inequalities, from H1, H2
     requires ((m − 1) + n) + 1 = m + n: algebra
 
@@ -528,7 +528,7 @@ let F = {c ∈ G(m, n) : m + n ∈ c}                                     (D3)
                   instantiate i := i in line 6.3, from 6.10.3
 
           6.10.5. {1, …, i} ∩ ((c ∖ {m + n}) ∪ {m + n}) = {1, …, i} ∩ (c ∖ {m + n}). {1, …, i} ∖ ((c ∖ {m + n}) ∪ {m + n}) = {1, …, i} ∖ (c ∖ {m + n}).
-                  thm:prefix-unchanged T := c ∖ {m + n}, p := m + n, from 6.10.2
+                  lem:prefix-unchanged T := c ∖ {m + n}, p := m + n, from 6.10.2
 
           6.10.6. {1, …, i} ∩ c = {1, …, i} ∩ (c ∖ {m + n})
                   substitute (c ∖ {m + n}) ∪ {m + n} = c (line 6.9) into line 6.10.5
@@ -625,7 +625,7 @@ let F = {c ∈ G(m, n) : m + n ∈ c}                                     (D3)
                   instantiate j := i in line 8.13.1, from 8.13.4
 
           8.13.6. {1, …, i} ∩ (T ∪ {m + n}) = {1, …, i} ∩ T. {1, …, i} ∖ (T ∪ {m + n}) = {1, …, i} ∖ T.
-                  thm:prefix-unchanged p := m + n, from 8.13.3
+                  lem:prefix-unchanged p := m + n, from 8.13.3
 
           8.13.7. |{1, …, i} ∖ T| < |{1, …, i} ∩ (T ∪ {m + n})|
                   substitute {1, …, i} ∩ (T ∪ {m + n}) = {1, …, i} ∩ T (line 8.13.6) into line 8.13.5
@@ -637,7 +637,7 @@ let F = {c ∈ G(m, n) : m + n ∈ c}                                     (D3)
           D1, from 8.13
 
     8.15. T ∪ {m + n} is a counting ahead through m + n
-          thm:lead-to-the-end c := T ∪ {m + n}, from H3, 8.8, 8.12, 8.14
+          lem:lead-to-the-end c := T ∪ {m + n}, from H3, 8.8, 8.12, 8.14
 
     8.16. T ∪ {m + n} ∈ {d ⊆ {1, …, m + n} : |d| = m}
           def:part-builder u := T ∪ {m + n}, X := {1, …, m + n}, from 8.8, 8.12
@@ -660,7 +660,7 @@ let F = {c ∈ G(m, n) : m + n ∈ c}                                     (D3)
     requires m − 1 ∈ ℕ₀: from 1
 
 
-theorem last-vote-for-b
+lemma last-vote-for-b
   note        The good countings whose last vote is for B are the good
               countings with one vote fewer for B: they never use the last
               place, and at the last place A is ahead since n < m.
@@ -676,7 +676,7 @@ let F = {c ∈ G(m, n) : m + n ∉ c}                                     (D3)
     mun:nat-minus-one
 
 2.  {1, …, m + (n − 1)} = {1, …, m + n} ∖ {m + n}
-    thm:places-before-last p := m + (n − 1), N := m + n
+    lem:places-before-last p := m + (n − 1), N := m + n
     requires 1 ≤ m + (n − 1): inequalities, from H1, H2
     requires (m + (n − 1)) + 1 = m + n: algebra
 
@@ -761,7 +761,7 @@ let F = {c ∈ G(m, n) : m + n ∉ c}                                     (D3)
           substitute (m + n) − 1 = m + (n − 1) (line 5) into line 8.1
 
     8.7.  c is a counting ahead through m + n
-          thm:lead-to-the-end, from H3, 8.2, 8.3, 8.6
+          lem:lead-to-the-end, from H3, 8.2, 8.3, 8.6
 
     8.8.  c ∈ {d ⊆ {1, …, m + n} : |d| = m}
           def:part-builder u := c, X := {1, …, m + n}, from 8.2, 8.3
@@ -781,7 +781,7 @@ let F = {c ∈ G(m, n) : m + n ∉ c}                                     (D3)
     requires n − 1 ∈ ℕ₀: from 1
 
 
-theorem ballot-recurrence
+lemma ballot-recurrence
   note        A good counting's last vote is for A or for B. Taken away, it
               leaves a good counting with one vote fewer for A, or one with
               one vote fewer for B, and each of those comes from one good
@@ -813,19 +813,19 @@ let V = {c ∈ G(m, n) : m + n ∉ c}                                     (D4)
     mun:set-builder-split-disjoint X := G(m, n), from D3, D4
 
 5.  U = {T ∪ {m + n} : T ∈ G(m − 1, n)}
-    thm:last-vote-for-a, from D3, H3, 1
+    lem:last-vote-for-a, from D3, H3, 1
 
 6.  V = G(m, n − 1)
-    thm:last-vote-for-b, from D4, H3, 2
+    lem:last-vote-for-b, from D4, H3, 2
 
 7.  There is a bijection from G(m − 1, n) to {T ∪ {m + n} : T ∈ G(m − 1, n)}.
-    thm:add-last-place, from 1
+    lem:add-last-place, from 1
 
 8.  G(m − 1, n) is finite
-    thm:good-finite m := m − 1, from 1
+    lem:good-finite m := m − 1, from 1
 
 9.  G(m, n − 1) is finite
-    thm:good-finite n := n − 1, from 2
+    lem:good-finite n := n − 1, from 2
 
 10. |U| = |G(m − 1, n)|
     calculation
@@ -857,7 +857,7 @@ let V = {c ∈ G(m, n) : m + n ∉ c}                                     (D4)
     requires n − 1 ∈ ℕ₀: from 2
 
 16. G(m, n) is finite
-    thm:good-finite
+    lem:good-finite
 
 17. |G(m, n)| ∈ ℕ₀
     mun:card-nat0 X := G(m, n), from 16
@@ -950,7 +950,7 @@ theorem tie-count
     assume m = 0                                                      (C1)
 
     2.1.  G(m, m) is finite
-          thm:good-finite n := m
+          lem:good-finite n := m
 
     2.2.  |G(m, m)| ∈ ℕ₀
           mun:card-nat0 X := G(m, m), from 2.1
@@ -968,7 +968,7 @@ theorem tie-count
           mun:nat0-nonzero, from C2
 
     2.5.  G(m, m) = ∅
-          thm:tie-at-the-end, from 2.4
+          lem:tie-at-the-end, from 2.4
 
     2.6.  |G(m, m)| = 0
           calculation
@@ -1032,7 +1032,7 @@ theorem ballot-count
           algebra, from 1.8, 1.9
 
     1.11. G(m, n) is finite
-          thm:good-finite
+          lem:good-finite
 
     1.12. |G(m, n)| ∈ ℕ₀
           mun:card-nat0 X := G(m, n), from 1.11
@@ -1081,7 +1081,7 @@ theorem ballot-count
                   assume n = 0                                        (C4)
 
                   1.16.4.1.  |G(m, 0)| = 1
-                             thm:no-votes-for-b, from 1.16.2
+                             lem:no-votes-for-b, from 1.16.2
 
                   1.16.4.2.  |G(m, n)| = 1
                              substitute n = 0 (C4) into line 1.16.4.1
@@ -1142,7 +1142,7 @@ theorem ballot-count
                              instantiate m := m, n := n − 1 in IH, from 1.16.4.7, 1.16.4.12, 1.16.4.15
 
                   1.16.4.17. |G(m, n)|·(m + n) = (m − n)·C(m + n, m)
-                             thm:ballot-recurrence, from C3, 1.16.2, 1.16.4.5, 1.16.4.6, 1.16.4.7,
+                             lem:ballot-recurrence, from C3, 1.16.2, 1.16.4.5, 1.16.4.6, 1.16.4.7,
                                1.16.4.11, 1.16.4.16
 
           case
@@ -1178,7 +1178,7 @@ theorem ballot
     requires n ≤ m: weakening, from H3
 
 2.  E is finite
-    thm:good-finite, from D3, D4
+    lem:good-finite, from D3, D4
 
 3.  |E| ∈ ℕ₀
     mun:card-nat0 X := E, from 2

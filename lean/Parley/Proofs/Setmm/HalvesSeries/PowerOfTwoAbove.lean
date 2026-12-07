@@ -14,6 +14,7 @@ public import Mathlib.Data.Nat.Notation
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -34,7 +35,7 @@ public section
 
 namespace Parley.Proofs.Setmm.HalvesSeries.PowerOfTwoAbove
 
-theorem power_of_two_above (n : ℤ) (hH1 : 0 < n) :
+lemma power_of_two_above (n : ℤ) (hH1 : 0 < n) :
     n ≤ 2 ^ n.toNat := by
   -- 1. induction on k starting at 1
   have s1 : ∀ k : ℤ, 0 < k → k ≤ 2 ^ k.toNat := by

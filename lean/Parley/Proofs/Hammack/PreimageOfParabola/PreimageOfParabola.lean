@@ -62,7 +62,7 @@ theorem preimage_of_parabola (f : ℝ → ℝ) (hH2 : ∀ x : ℝ, f x = x ^ 2 +
     -- 1.7. cases, from 1.6
     rcases s1_6 with hC1 | hC2
     · skip
-      -- 1.7.1. thm:square-window-out t := u, from C1, 1.1, 1.4, 1.5
+      -- 1.7.1. lem:square-window-out t := u, from C1, 1.1, 1.4, 1.5
       have s1_7_1a : 3 ≤ u := by exact (Parley.Proofs.Hammack.PreimageOfParabola.SquareWindowOut.square_window_out (t := u) hC1 s1_4 s1_5).1
       have s1_7_1b : u ≤ 4 := by exact (Parley.Proofs.Hammack.PreimageOfParabola.SquareWindowOut.square_window_out (t := u) hC1 s1_4 s1_5).2
       -- 1.7.2. def:interval a := 3, b := 4, x := u, from 1.1, 1.7.1
@@ -82,7 +82,7 @@ theorem preimage_of_parabola (f : ℝ → ℝ) (hH2 : ∀ x : ℝ, f x = x ^ 2 +
       have s1_7_7 : (-u) ^ 2 + 3 ≤ 19 := by
         calc (-u) ^ 2 + 3 = u ^ 2 + 3 := s1_7_5
           _ ≤ 19 := s1_5
-      -- 1.7.8. thm:square-window-out t := −u, from 1.1, 1.7.4, 1.7.6, 1.7.7
+      -- 1.7.8. lem:square-window-out t := −u, from 1.1, 1.7.4, 1.7.6, 1.7.7
       have s1_7_8a : 3 ≤ -u := by exact (Parley.Proofs.Hammack.PreimageOfParabola.SquareWindowOut.square_window_out (t := -u) s1_7_4 s1_7_6 s1_7_7).1
       have s1_7_8b : -u ≤ 4 := by exact (Parley.Proofs.Hammack.PreimageOfParabola.SquareWindowOut.square_window_out (t := -u) s1_7_4 s1_7_6 s1_7_7).2
       -- 1.7.9. inequalities
@@ -110,7 +110,7 @@ theorem preimage_of_parabola (f : ℝ → ℝ) (hH2 : ∀ x : ℝ, f x = x ^ 2 +
       have s3_2_2 : 3 ≤ -u := by linarith only [s3_2_1b]
       -- 3.2.3. inequalities
       have s3_2_3 : -u ≤ 4 := by linarith only [s3_2_1a]
-      -- 3.2.4. thm:square-window-in t := −u, from 3.2.1, 3.2.2, 3.2.3
+      -- 3.2.4. lem:square-window-in t := −u, from 3.2.1, 3.2.2, 3.2.3
       have s3_2_4a : 12 ≤ (-u) ^ 2 + 3 := by exact (Parley.Proofs.Hammack.PreimageOfParabola.SquareWindowIn.square_window_in (t := -u) s3_2_2 s3_2_3).1
       have s3_2_4b : (-u) ^ 2 + 3 ≤ 19 := by exact (Parley.Proofs.Hammack.PreimageOfParabola.SquareWindowIn.square_window_in (t := -u) s3_2_2 s3_2_3).2
       -- 3.2.5. algebra, from 3.2.1
@@ -136,7 +136,7 @@ theorem preimage_of_parabola (f : ℝ → ℝ) (hH2 : ∀ x : ℝ, f x = x ^ 2 +
       -- 3.2.12. def:interval a := 3, b := 4, x := u, from C4
       have s3_2_12a : 3 ≤ u := by exact (((Parley.Items.Stdlib.Calculus.def_interval (x := u) (a := (3 : ℝ)) (b := (4 : ℝ)))).mp hC4).1.2
       have s3_2_12b : u ≤ 4 := by exact (((Parley.Items.Stdlib.Calculus.def_interval (x := u) (a := (3 : ℝ)) (b := (4 : ℝ)))).mp hC4).2
-      -- 3.2.13. thm:square-window-in t := u, from 3.2.12
+      -- 3.2.13. lem:square-window-in t := u, from 3.2.12
       have s3_2_13a : 12 ≤ u ^ 2 + 3 := by exact (Parley.Proofs.Hammack.PreimageOfParabola.SquareWindowIn.square_window_in (t := u) s3_2_12a s3_2_12b).1
       have s3_2_13b : u ^ 2 + 3 ≤ 19 := by exact (Parley.Proofs.Hammack.PreimageOfParabola.SquareWindowIn.square_window_in (t := u) s3_2_12a s3_2_12b).2
       -- 3.2.14. instantiate x := u in H2, from 3.2.12

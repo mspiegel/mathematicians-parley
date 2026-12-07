@@ -261,10 +261,10 @@ rather than searching the declared equivalences for it. The largest grew by
 
 ## The statement a theorem becomes
 
-Hypotheses are conjoined into an antecedent. `thm:proofs/wiedijk/sqrt2-irrational/odd-square` —
+Hypotheses are conjoined into an antecedent. `lem:proofs/wiedijk/sqrt2-irrational/odd-square` —
 
 ```
-theorem odd-square
+lemma odd-square
   let n ∈ ℤ                                                           (H1)
   assume n is odd                                                     (H2)
   then n² is odd

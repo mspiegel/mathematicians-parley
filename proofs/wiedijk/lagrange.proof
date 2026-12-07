@@ -28,7 +28,7 @@ import definition         stdlib/sets/subset
 import mundane theorem    stdlib/sets/subset-antisymmetric
 import mundane theorem    stdlib/sets/union-within
 
-theorem coset-within
+lemma coset-within
   note        Each member of gH is g times a member of H, and both are in G.
   let G be a group with operation · and identity e                    (H1)
   assume H is a subgroup of G                                         (H2)
@@ -57,7 +57,7 @@ theorem coset-within
 3.  gH ⊆ G
     def:subset, from 2
 
-theorem coset-member
+lemma coset-member
   note        g is g times the identity, which is in H.
   let G be a group with operation · and identity e                    (H1)
   assume H is a subgroup of G                                         (H2)
@@ -73,7 +73,7 @@ theorem coset-member
 3.  g ∈ gH
     def:coset u := g, from H2, H3, 1, 2
 
-theorem coset-inclusion
+lemma coset-inclusion
   note        x is a·h for some h in H, so x times a member c of H is
               a·(h·c), and h·c is in H.
   let G be a group with operation · and identity e                    (H1)
@@ -89,7 +89,7 @@ theorem coset-inclusion
     obtain h: def:coset u := x, g := a, from H2, H3, H4
 
 3.  aH ⊆ G
-    thm:coset-within g := a, from H2, H3
+    lem:coset-within g := a, from H2, H3
 
 4.  x ∈ G
     mun:in-subset, from H4, 3
@@ -122,7 +122,7 @@ theorem coset-inclusion
 7.  xH ⊆ aH
     def:subset, from 6
 
-theorem coset-of-member
+lemma coset-of-member
   note        A coset is the coset of any of its members: x is in aH, and a
               is in xH, so each coset holds the other.
   let G be a group with operation · and identity e                    (H1)
@@ -157,7 +157,7 @@ theorem coset-of-member
         = x·h⁻¹                substitute line 2
 
 8.  aH ⊆ G
-    thm:coset-within g := a, from H2, H3
+    lem:coset-within g := a, from H2, H3
 
 9.  x ∈ G
     mun:in-subset, from H4, 8
@@ -166,10 +166,10 @@ theorem coset-of-member
     def:coset u := a, g := x, from H2, 4, 7, 9
 
 11. xH ⊆ aH
-    thm:coset-inclusion, from H2, H3, H4
+    lem:coset-inclusion, from H2, H3, H4
 
 12. aH ⊆ xH
-    thm:coset-inclusion a := x, x := a, from H2, 9, 10
+    lem:coset-inclusion a := x, x := a, from H2, 9, 10
 
 13. xH = aH
     mun:subset-antisymmetric, from 11, 12
@@ -290,10 +290,10 @@ let K = {X ⊆ G : there is g ∈ G with X = gH}                        (D1)
     let g ∈ G                                                         (K1)
 
     5.1.  gH ⊆ G
-          thm:coset-within, from H2, K1
+          lem:coset-within, from H2, K1
 
     5.2.  g ∈ gH
-          thm:coset-member, from H2, K1
+          lem:coset-member, from H2, K1
 
     5.3.  There is a ∈ G with gH = aH.
           exhibit, from K1
@@ -338,8 +338,8 @@ let K = {X ⊆ G : there is g ∈ G with X = gH}                        (D1)
     8.6.  Y = Z
           calculation
             Y = aH                  8.1
-              = xH                  thm:coset-of-member a := a, from H2, 8.1, 8.4
-              = bH                  thm:coset-of-member a := b, from H2, 8.2, 8.5
+              = xH                  lem:coset-of-member a := a, from H2, 8.1, 8.4
+              = bH                  lem:coset-of-member a := b, from H2, 8.2, 8.5
               = Z                   8.2
 
 9.  For all Y ∈ K, |Y| = |H|.

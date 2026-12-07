@@ -113,7 +113,7 @@ theorem prime_exponent (n : ℤ) (hH1 : 0 < n) (hH2 : Nat.Prime (2 ^ n.toNat - 1
     -- 4.7. mun:integer-step m := 1, n := d
     have r251_1 : 1 < d := Or.elim (Ne.lt_or_gt s4_1a) (fun h1 => by linarith only [hK1, h1]) (fun h1 => by linarith only [hK1, h1])
     have s4_7 : 1 + 1 ≤ d := by exact (Parley.Items.Stdlib.Numbers.mun_integer_step (m := (1 : ℤ)) (n := d) r251_1)
-    -- 4.8. obtain q: thm:power-multiple-quotient m := e, from 4.4
+    -- 4.8. obtain q: lem:power-multiple-quotient m := e, from 4.4
     obtain ⟨q, s4_8a, ⟨s4_8b, s4_8c⟩⟩ := (Parley.Proofs.Hammack.MersennePrimeExponent.PowerMultipleQuotient.power_multiple_quotient (d := d) hK1 (m := e) s4_4)
     -- 4.9. calculation
     have s4_9 : 2 ^ n.toNat - 1 = (2 ^ d.toNat - 1) * q := by
@@ -122,7 +122,7 @@ theorem prime_exponent (n : ℤ) (hH1 : 0 < n) (hH2 : Nat.Prime (2 ^ n.toNat - 1
         _ = (2 ^ d.toNat - 1) * (q : ℚ) := by (have h := s4_8b; simp only [parley_zpow_toNat (n := d * e) (h := mul_nonneg (le_of_lt hK1) (le_of_lt (lt_of_le_of_lt (by norm_num) s4_3)))] at h ⊢; exact_mod_cast h)
     -- 4.10. def:divides d := 2^d − 1, n := 2^n − 1, from 4.9
     have s4_10 : (2 ^ d.toNat - 1 : ℤ) ∣ (2 ^ n.toNat - 1 : ℤ) := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (2 ^ d.toNat - 1 : ℤ)) (n := (2 ^ n.toNat - 1 : ℤ)))).mpr ⟨q, s4_9⟩
-    -- 4.11. thm:two-power-bound
+    -- 4.11. lem:two-power-bound
     have s4_11 : 2 ^ d.toNat ≥ d + 1 := by exact (Parley.Proofs.Hammack.MersennePrimeExponent.TwoPowerBound.two_power_bound (d := d) hK1)
     -- 4.12. inequalities
     have s4_12 : 2 ^ d.toNat - 1 ≥ d := by linarith only [s4_11]

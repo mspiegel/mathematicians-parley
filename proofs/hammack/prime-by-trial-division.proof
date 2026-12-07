@@ -9,7 +9,7 @@ import mundane theorem    stdlib/numbers/nonneg-or-neg
 import definition         stdlib/numbers/sqrt
 import mundane theorem    stdlib/numbers/square-le
 
-theorem divisor-exceeds-root
+lemma divisor-exceeds-root
   note        If d·d ≤ p then d ≤ √p, by squaring, and then d, being at
               least 2 and at most √p, does not divide p.
   let p ∈ ℕ                                                           (H1)
@@ -120,7 +120,7 @@ theorem prime-by-trial-division
                   mun:multiply-le x := d, y := e, c := d, from K, 1.11.1
 
           1.11.3. p < d·d
-                  thm:divisor-exceeds-root, from C, H3, 1.5
+                  lem:divisor-exceeds-root, from C, H3, 1.5
 
           1.11.4. d·d ≤ p
                   transitivity, from 1.11.2, 1.1
@@ -147,7 +147,7 @@ theorem prime-by-trial-division
                   def:divides d := e, n := p, from 1.11.8
 
           1.11.10. p < e·e
-                   thm:divisor-exceeds-root d := e, from H3, 1.9, 1.11.9
+                   lem:divisor-exceeds-root d := e, from H3, 1.9, 1.11.9
 
           1.11.11. e·e ≤ p
                    transitivity, from 1.11.7, 1.11.8

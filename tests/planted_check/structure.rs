@@ -145,7 +145,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "cite a line that does not exist",
             vec![
-                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("    2.5.  p is even\n          thm:even-square n := p, from 2.4".to_string()), "    2.5.  p is even\n          thm:even-square n := p, from 2.99".to_string()),
+                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("    2.5.  p is even\n          lem:even-square n := p, from 2.4".to_string()), "    2.5.  p is even\n          lem:even-square n := p, from 2.99".to_string()),
             ],
             "does not exist",
         ),
@@ -279,23 +279,23 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "a theorem that cites itself",
             vec![
-                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("          thm:odd-square, from S".to_string()), "          thm:even-square, from S".to_string()),
+                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("          lem:odd-square, from S".to_string()), "          lem:even-square, from S".to_string()),
             ],
-            "theorem even-square cites itself",
+            "lemma even-square cites itself",
         ),
         case(
             "two theorems of one file that cite each other",
             vec![
-                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("    def:odd n := n², from 2".to_string()), "    thm:even-square n := n², from 2".to_string()),
+                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("    def:odd n := n², from 2".to_string()), "    lem:even-square n := n², from 2".to_string()),
             ],
             "closes a cycle of citations: even-square → odd-square → even-square",
         ),
         case(
             "two theorems of one name in one file",
             vec![
-                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("theorem even-square\n".to_string()), "theorem odd-square\n".to_string()),
+                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("lemma even-square\n".to_string()), "lemma odd-square\n".to_string()),
             ],
-            "theorem odd-square is already proved",
+            "lemma odd-square is already proved",
         ),
         case(
             "a theorem field said twice",

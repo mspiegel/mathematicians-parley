@@ -53,7 +53,7 @@ theorem square_plus_two_not_divisible_by_four (n : ℤ) :
       have s3_2 : (2 * k) ^ 2 + 2 = 4 * m := Eq.subst (motive := (fun t : ℤ => t ^ 2 + 2 = 4 * m)) s3_1 s1
       -- 3.3. algebra, from 3.2
       have s3_3 : 4 * (m - k ^ 2) = 2 := by linear_combination (-1) * s3_2
-      -- 3.4. thm:four-times-between j := m − k², r := 2
+      -- 3.4. lem:four-times-between j := m − k², r := 2
       have s3_4 : 4 * (m - k ^ 2) ≠ 2 := by exact (Parley.Proofs.Hammack.SquareMinusThree.FourTimesBetween.four_times_between (j := m - k ^ 2) (r := (2 : ℤ)) (by norm_num) (by norm_num))
       exact absurd s3_3 s3_4
     · skip
@@ -63,7 +63,7 @@ theorem square_plus_two_not_divisible_by_four (n : ℤ) :
       have s3_6 : (2 * k + 1) ^ 2 + 2 = 4 * m := Eq.subst (motive := (fun t : ℤ => t ^ 2 + 2 = 4 * m)) s3_5 s1
       -- 3.7. algebra, from 3.6
       have s3_7 : 4 * (m - k ^ 2 - k) = 3 := by linear_combination (-1) * s3_6
-      -- 3.8. thm:four-times-between j := m − k² − k, r := 3
+      -- 3.8. lem:four-times-between j := m − k² − k, r := 3
       have s3_8 : 4 * (m - k ^ 2 - k) ≠ 3 := by exact (Parley.Proofs.Hammack.SquareMinusThree.FourTimesBetween.four_times_between (j := m - k ^ 2 - k) (r := (3 : ℤ)) (by norm_num) (by norm_num))
       exact absurd s3_7 s3_8
   -- 4. restate 3

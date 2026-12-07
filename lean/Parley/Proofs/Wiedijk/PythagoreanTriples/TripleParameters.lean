@@ -17,6 +17,7 @@ public import Mathlib.Data.Set.Insert
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.Field
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -46,11 +47,11 @@ public section
 
 namespace Parley.Proofs.Wiedijk.PythagoreanTriples.TripleParameters
 
-theorem triple_parameters (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ) (hH3 : 0 < c) (hH4 : a ^ 2 + b ^ 2 = c ^ 2) :
+lemma triple_parameters (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ) (hH3 : 0 < c) (hH4 : a ^ 2 + b ^ 2 = c ^ 2) :
     (∃ k : ℤ, 0 < k ∧ (∃ m : ℤ, 0 < m ∧ (∃ n : ℤ, 0 < n ∧ (c = k * (m ^ 2 + n ^ 2) ∧ ({a, b} : Set ℤ) = ({k * (m ^ 2 - n ^ 2), 2 * k * m * n} : Set ℤ))))) := by
-  -- 1. obtain k: thm:triple-scaled, from H4
+  -- 1. obtain k: lem:triple-scaled, from H4
   obtain ⟨k, s1a, ⟨⟨⟨⟨s1b, s1c⟩, s1d⟩, s1e⟩, s1f⟩⟩ := (Parley.Proofs.Wiedijk.PythagoreanTriples.TripleScaled.triple_scaled (a := a) hH1 (b := b) hH2 (c := c) hH3 hH4)
-  -- 2. thm:even-leg a := a/k, b := b/k, c := c/k, from 1
+  -- 2. lem:even-leg a := a/k, b := b/k, c := c/k, from 1
   have s2 : (∃ m : ℤ, (m : ℚ) = (a : ℚ) / (k : ℚ) ∧ Even m) ∨ (∃ m : ℤ, (m : ℚ) = (b : ℚ) / (k : ℚ) ∧ Even m) := by
     have whole1 : ∃ m : ℤ, (m : ℚ) = (a : ℚ) / (k : ℚ) := by obtain ⟨m, _, hm⟩ := s1b; exact ⟨m, by exact_mod_cast hm⟩
     have whole2 : ∃ m : ℤ, (m : ℚ) = (b : ℚ) / (k : ℚ) := by obtain ⟨m, _, hm⟩ := s1c; exact ⟨m, by exact_mod_cast hm⟩
@@ -61,7 +62,7 @@ theorem triple_parameters (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : �
   have s3 : ∃ k : ℤ, 0 < k ∧ (∃ m : ℤ, 0 < m ∧ (∃ n : ℤ, 0 < n ∧ (c = k * (m ^ 2 + n ^ 2) ∧ ({a, b} : Set ℤ) = ({k * (m ^ 2 - n ^ 2), 2 * k * m * n} : Set ℤ)))) := by
     rcases s2 with hC1 | hC2
     · skip
-      -- 3.1. obtain m, n: thm:primitive-triple a := a/k, b := b/k, c := c/k, from C1, 1
+      -- 3.1. obtain m, n: lem:primitive-triple a := a/k, b := b/k, c := c/k, from C1, 1
       obtain ⟨m, s3_1a, n, s3_1b, ⟨⟨⟨⟨⟨s3_1c, s3_1d⟩, s3_1e⟩, s3_1f⟩, s3_1g⟩, s3_1h⟩⟩ := (Parley.Proofs.Wiedijk.PythagoreanTriples.PrimitiveTriple.primitive_triple (a := (Classical.choose s1b)) (by linarith only [(Classical.choose_spec s1b).1]) (b := (Classical.choose s1c)) (by linarith only [(Classical.choose_spec s1c).1]) (c := (Classical.choose s1d)) (by linarith only [(Classical.choose_spec s1d).1]) (by (have h := s1f; rw [← (Classical.choose_spec s1d).2, ← (Classical.choose_spec s1b).2, ← (Classical.choose_spec s1c).2] at h; exact_mod_cast h)) (parley_witness_at (parley_witness_at s1e (Classical.choose s1b) (Classical.choose_spec s1b).2) (Classical.choose s1c) (Classical.choose_spec s1c).2) (parley_witness_at hC1 (Classical.choose s1b) (Classical.choose_spec s1b).2))
       replace s3_1f : (a : ℚ) / (k : ℚ) = 2 * (m : ℚ) * (n : ℚ) := by rw [← (Classical.choose_spec s1b).2]; exact_mod_cast s3_1f
       replace s3_1g : (b : ℚ) / (k : ℚ) = (m : ℚ) ^ 2 - (n : ℚ) ^ 2 := by rw [← (Classical.choose_spec s1c).2]; exact_mod_cast s3_1g
@@ -108,7 +109,7 @@ theorem triple_parameters (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : �
         have whole2 : ∃ m : ℤ, (m : ℚ) = (b : ℚ) / (k : ℚ) := by obtain ⟨m, _, hm⟩ := s1c; exact ⟨m, by exact_mod_cast hm⟩
         have s1e := parley_witness_at (parley_witness_at s1e (Classical.choose whole1 : ℤ) (by (push_cast; simp only [Classical.choose_spec whole1, Classical.choose_spec whole2]))) (Classical.choose whole2 : ℤ) (by (push_cast; simp only [Classical.choose_spec whole1, Classical.choose_spec whole2]))
         have hz1 : (k : ℚ) ≠ 0 := (by positivity); linear_combination (norm := (field)) s1f
-      -- 3.10. obtain m, n: thm:primitive-triple a := b/k, b := a/k, c := c/k, from C2, 1, 3.8, 3.9
+      -- 3.10. obtain m, n: lem:primitive-triple a := b/k, b := a/k, c := c/k, from C2, 1, 3.8, 3.9
       obtain ⟨m, s3_10a, n, s3_10b, ⟨⟨⟨⟨⟨s3_10c, s3_10d⟩, s3_10e⟩, s3_10f⟩, s3_10g⟩, s3_10h⟩⟩ := (Parley.Proofs.Wiedijk.PythagoreanTriples.PrimitiveTriple.primitive_triple (a := (Classical.choose s1c)) (by linarith only [(Classical.choose_spec s1c).1]) (b := (Classical.choose s1b)) (by linarith only [(Classical.choose_spec s1b).1]) (c := (Classical.choose s1d)) (by linarith only [(Classical.choose_spec s1d).1]) (by (have h := s3_9; rw [← (Classical.choose_spec s1d).2, ← (Classical.choose_spec s1c).2, ← (Classical.choose_spec s1b).2] at h; exact_mod_cast h)) (parley_witness_at (parley_witness_at s3_8 (Classical.choose s1c) (Classical.choose_spec s1c).2) (Classical.choose s1b) (Classical.choose_spec s1b).2) (parley_witness_at hC2 (Classical.choose s1c) (Classical.choose_spec s1c).2))
       replace s3_10f : (b : ℚ) / (k : ℚ) = 2 * (m : ℚ) * (n : ℚ) := by rw [← (Classical.choose_spec s1c).2]; exact_mod_cast s3_10f
       replace s3_10g : (a : ℚ) / (k : ℚ) = (m : ℚ) ^ 2 - (n : ℚ) ^ 2 := by rw [← (Classical.choose_spec s1b).2]; exact_mod_cast s3_10g

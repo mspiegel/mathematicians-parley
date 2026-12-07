@@ -1,4 +1,4 @@
-import theorem            proofs/hammack/cube-congruent-mod-three/residue-mod-three
+import lemma              proofs/hammack/cube-congruent-mod-three/residue-mod-three
 import theorem            proofs/setmm/parity/odd-plus-odd
 import theorem            proofs/setmm/parity/even-plus-odd
 import definition         stdlib/divisibility/divides
@@ -13,7 +13,7 @@ import mundane theorem    stdlib/numbers/pos-int-nat
 import theorem            proofs/hammack/fibonacci-numbers/fibonacci-natural
 import theorem            proofs/hammack/fibonacci-numbers/fibonacci-recurrence
 
-theorem odd-plus-even
+lemma odd-plus-even
   note        An odd number 2k + 1 and an even 2l add to 2k + 2l + 1, which
               is twice k + l, plus 1.
   let A ∈ ℤ                                                           (H1)
@@ -159,7 +159,7 @@ theorem fibonacci-even-iff-three-divides
           instantiate k := 3(k + 1) in line 2
 
     4.24. F(3k + 2) + F(3(k + 1)) is odd
-          thm:odd-plus-even A := F(3k + 2), B := F(3(k + 1)), from IH1, 4.19
+          lem:odd-plus-even A := F(3k + 2), B := F(3(k + 1)), from IH1, 4.19
           requires F(3k + 2) ∈ ℤ: from 4.14
           requires F(3(k + 1)) ∈ ℤ: from 4.23
 
@@ -194,7 +194,7 @@ theorem fibonacci-even-iff-three-divides
           mun:mod-less a := n, b := 3
 
     5.2.  n mod 3 = 0 or n mod 3 = 1 or n mod 3 = 2
-          thm:residue-mod-three r := n mod 3, from 5.1
+          lem:residue-mod-three r := n mod 3, from 5.1
 
     5.3.  q ∈ ℤ. q·3 + n mod 3 = n.
           obtain q: mun:mod-remainder a := n, m := 3, r := n mod 3, from 5.1

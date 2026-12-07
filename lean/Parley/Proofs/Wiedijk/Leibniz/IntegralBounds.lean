@@ -27,6 +27,7 @@ public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -57,7 +58,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.Leibniz.IntegralBounds
 
-theorem integral_bounds (n : ℤ) (hH1 : 0 ≤ n) :
+lemma integral_bounds (n : ℤ) (hH1 : 0 ≤ n) :
     True ∧ (∫ t in 0..1, (t ^ (2 * n).toNat / (1 + t ^ 2) : ℝ)) ≥ 0 ∧ (∫ t in 0..1, (t ^ (2 * n).toNat / (1 + t ^ 2) : ℝ)) ≤ 1 / (2 * (n : ℝ) + 1) := by
   -- 1. mun:interval-real
   have s1 : (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_interval_real (a := (0 : ℝ)) (b := (1 : ℝ)))
@@ -90,7 +91,7 @@ theorem integral_bounds (n : ℤ) (hH1 : 0 ≤ n) :
   have s8 : Set.MapsTo g (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := g) (X := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) (Y := (Set.univ : Set ℝ)) (by intro x _; exact Set.mem_univ _))
   -- 9. thm:continuous-power D := [0, 1], n := 2n, from 1, 3, 7
   have s9 : ContinuousOn f (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.thm_continuous_power (g := f) (D := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) s1 (n := 2 * n) (mul_nonneg (by norm_num) (hH1)) s3)
-  -- 10. thm:integrand-continuous, from 4, 8
+  -- 10. lem:integrand-continuous, from 4, 8
   have s10 : ContinuousOn g (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Proofs.Wiedijk.Leibniz.IntegrandContinuous.integrand_continuous (n := n) hH1 (g := g) (Set.mapsTo_univ _ _) s4)
   -- 11. proof
   have s11 : ∀ x ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ), g x ≥ 0 := by
@@ -142,7 +143,7 @@ theorem integral_bounds (n : ℤ) (hH1 : 0 ≤ n) :
   have s13 : (∫ t in 0..1, (g t : ℝ)) ≥ 0 := by exact (Parley.Items.Stdlib.Calculus.thm_integral_nonneg (f := g) (a := (0 : ℝ)) (b := (1 : ℝ)) (by norm_num) s11 s10)
   -- 14. thm:integral-order a := 0, b := 1, f := g, g := f, from 7, 8, 9, 10, 12
   have s14 : (∫ t in 0..1, (g t : ℝ)) ≤ (∫ t in 0..1, (f t : ℝ)) := by exact (Parley.Items.Stdlib.Calculus.thm_integral_order (f := g) (g := f) (a := (0 : ℝ)) (b := (1 : ℝ)) (by norm_num) s12 s10 s9)
-  -- 15. thm:power-integral m := 2n
+  -- 15. lem:power-integral m := 2n
   have r698_1 : 0 < 2 * n + 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 2 * n) (mul_nonneg (by norm_num) (hH1)))
   have s15 : (∫ t in 0..1, (t ^ (2 * n).toNat : ℝ)) = 1 / (2 * (n : ℝ) + 1) := by
     have hI : (∫ t in 0..1, (t ^ (2 * n).toNat : ℝ)) = 1 / (2 * (n : ℝ) + 1) := by (have h := ((Parley.Proofs.Wiedijk.Leibniz.PowerIntegral.power_integral (m := 2 * n) (mul_nonneg (by norm_num) (hH1)))); push_cast at h ⊢; exact h)

@@ -1,6 +1,6 @@
 //! Two theorems of proofs/wiedijk/sqrt2-irrational as Metamath proofs:
-//! thm:proofs/wiedijk/sqrt2-irrational/odd-square and
-//! thm:proofs/wiedijk/sqrt2-irrational/even-square.
+//! lem:proofs/wiedijk/sqrt2-irrational/odd-square and
+//! lem:proofs/wiedijk/sqrt2-irrational/even-square.
 //!
 //! A readable theorem's hypotheses become the antecedent of an implication
 //! rather than Metamath essential hypotheses. Even-square cites odd-square
@@ -449,8 +449,8 @@ pub fn text() -> String {
     );
 
     format!(
-        r#"$( thm:proofs/wiedijk/sqrt2-irrational/odd-square and
-   thm:proofs/wiedijk/sqrt2-irrational/even-square, from proofs/wiedijk/sqrt2-irrational.proof,
+        r#"$( lem:proofs/wiedijk/sqrt2-irrational/odd-square and
+   lem:proofs/wiedijk/sqrt2-irrational/even-square, from proofs/wiedijk/sqrt2-irrational.proof,
    as Metamath proofs.
 
    Verify with any Metamath verifier, with set.mm in the same directory:

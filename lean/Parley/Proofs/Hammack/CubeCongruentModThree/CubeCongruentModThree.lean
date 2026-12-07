@@ -38,7 +38,7 @@ theorem cube_congruent_mod_three (a : ℤ) :
     a ^ 3 ≡ a [ZMOD (3 : ℤ)] := by
   -- 1. mun:mod-less b := 3
   have s1 : a % (3 : ℤ) < 3 := by exact (Parley.Items.Stdlib.Divisibility.mun_mod_less (a := a) (b := (3 : ℤ)) (by norm_num))
-  -- 2. thm:residue-mod-three r := a mod 3, from 1
+  -- 2. lem:residue-mod-three r := a mod 3, from 1
   have s2 : (a % (3 : ℤ) = 0 ∨ a % (3 : ℤ) = 1) ∨ a % (3 : ℤ) = 2 := by exact (Parley.Proofs.Hammack.CubeCongruentModThree.ResidueModThree.residue_mod_three (r := a % (3 : ℤ)) (Int.emod_nonneg _ (ne_of_gt (by norm_num))) s1)
   -- 3. obtain q: mun:mod-remainder m := 3, r := a mod 3, from 1
   obtain ⟨q, s3⟩ := ((Parley.Items.Stdlib.Divisibility.mun_mod_remainder (a := a) (m := (3 : ℤ)) (by norm_num) (r := a % (3 : ℤ)) (Int.emod_nonneg _ (ne_of_gt (by norm_num))) s1)).mp rfl

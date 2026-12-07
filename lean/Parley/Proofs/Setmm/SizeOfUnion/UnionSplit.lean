@@ -4,6 +4,7 @@ public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Set.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -23,7 +24,7 @@ public section
 
 namespace Parley.Proofs.Setmm.SizeOfUnion.UnionSplit
 
-theorem union_split {α : Type*} [Nonempty α] (A : Set α) (B : Set α) :
+lemma union_split {α : Type*} [Nonempty α] (A : Set α) (B : Set α) :
     A ∪ B \ A = A ∪ B := by
   -- 1. proof
   have s1 : ∀ u ∈ A ∪ B \ A, u ∈ A ∪ B := by

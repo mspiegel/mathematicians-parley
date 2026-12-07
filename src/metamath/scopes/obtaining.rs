@@ -354,7 +354,7 @@ impl<'a> Elaborator<'a> {
                         .filter(|c| !held.contains(**c));
                     // The item's letters are what the citation gives them,
                     // even where an obtained name is spelt as one of them:
-                    // `obtain x, n: thm:lowest-terms x := √2` gives the
+                    // `obtain x, n: lem:lowest-terms x := √2` gives the
                     // item's x the value √2, and obtains another x.
                     let mut given: Vec<Given> = Vec::new();
                     for (name, term) in values {

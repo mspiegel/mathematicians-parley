@@ -48,7 +48,7 @@ define clique: W is a clique in E of size at least n means
        n ≤ |W| and for all Y ⊆ W, if |Y| = 2 then Y ∈ E, where W is a set   (D1)
        reads W has at least n points, and every pair of them is in E
 
-theorem one-point-part
+lemma one-point-part
   note        One point of X is a part of one element, and a part of one
               element has no part of two, so whatever is said of every part
               of two holds of it.
@@ -100,7 +100,7 @@ theorem one-point-part
 9.  There is W ⊆ X with W is a clique in G of size at least 1.
     exhibit, from 4, 8
 
-theorem two-point-parts
+lemma two-point-parts
   note        A part of two points of W ∪ {v}, where v is not in W, either
               leaves v out and lies in W, or holds v and one point of W.
   let W be a set                                                      (H1)
@@ -169,7 +169,7 @@ theorem two-point-parts
     5.11. Y ⊆ W or there is w ∈ W with Y = {v, w}
           mun:or-left, from 5.10
 
-theorem grow-by-one
+lemma grow-by-one
   note        If every point of N is joined to v by a pair in E, a part of N
               whose pairs are all in E keeps them all in E when v is added,
               and is one larger. A part whose pairs are all in F is already
@@ -229,7 +229,7 @@ theorem grow-by-one
           assume |Y| = 2                                              (K2)
 
           4.6.1.  Y ⊆ W or there is w ∈ W with Y = {v, w}
-                  thm:two-point-parts, from K1, K2, 4.2
+                  lem:two-point-parts, from K1, K2, 4.2
 
           4.6.2.  Y ∈ E
                   cases, from 4.6.1
@@ -472,7 +472,7 @@ let B = {w ∈ X ∖ {v} : {v, w} ∉ E}                                    (D3)
           def:set-builder, from D2
 
     32.5. There is W ⊆ X with W is a clique in E of size at least k + 1 or W is a clique in F of size at least j + 1.
-          thm:grow-by-one N := R, j := j + 1, from 1, 9, 14, 32.3, 32.4
+          lem:grow-by-one N := R, j := j + 1, from 1, 9, 14, 32.3, 32.4
 
     case
     note B is large enough: a part of B found for k + 1 and j grows by v
@@ -516,7 +516,7 @@ let B = {w ∈ X ∖ {v} : {v, w} ∉ E}                                    (D3)
                     mun:disjunctive-syllogism-left, from 32.10.1, 32.10.6
 
     32.11. U ⊆ X. U is a clique in F of size at least j + 1 or U is a clique in E of size at least k + 1.
-           obtain U: thm:grow-by-one N := B, E := F, F := E, k := j, j := k + 1, from 1, 9, 15, 32.8, 32.9, 32.10
+           obtain U: lem:grow-by-one N := B, E := F, F := E, k := j, j := k + 1, from 1, 9, 15, 32.8, 32.9, 32.10
 
     32.12. U is a clique in E of size at least k + 1 or U is a clique in F of size at least j + 1
            mun:or-swap, from 32.11
@@ -565,7 +565,7 @@ theorem ramsey
           requires j − 1 ∈ ℕ₀: mun:nat-minus-one n := j
 
     1.4.  W ⊆ X. W is a clique in E of size at least 1.
-          obtain W: thm:one-point-part G := E, from 1.2, 1.3
+          obtain W: lem:one-point-part G := E, from 1.2, 1.3
 
     1.5.  W is a clique in E of size at least 1 or W is a clique in F of size at least j
           mun:or-left, from 1.4
@@ -603,7 +603,7 @@ theorem ramsey
                       ≤ |X|                                C2
 
           1.8.4.  W ⊆ X. W is a clique in F of size at least 1.
-                  obtain W: thm:one-point-part G := F, from 1.8.2, 1.8.3
+                  obtain W: lem:one-point-part G := F, from 1.8.2, 1.8.3
 
           1.8.5.  W is a clique in E of size at least k + 1 or W is a clique in F of size at least 1
                   mun:or-right, from 1.8.4

@@ -8,7 +8,7 @@ import mundane theorem    stdlib/numbers/exponent-step
 import mundane theorem    stdlib/numbers/power-nat
 import mundane theorem    stdlib/numbers/reciprocal-order
 
-theorem harmonic-doubling
+lemma harmonic-doubling
   note        Doubling the number of terms from 2^j to 2^(j + 1) adds 2^j
               terms, each at least 1/2^(j + 1), so the sum grows by at
               least 1/2.
@@ -142,7 +142,7 @@ theorem harmonic-lower-bound
     assume step 2 is true for m, the induction hypothesis             (IH)
 
     2.3.  Σ(j = 1 to 2^(m + 1)) 1/j ≥ Σ(j = 1 to 2^m) 1/j + 1/2
-          thm:harmonic-doubling j := m
+          lem:harmonic-doubling j := m
 
     2.4.  Σ(j = 1 to 2^m) 1/j + 1/2 ≥ 1 + (m + 1)/2
           inequalities

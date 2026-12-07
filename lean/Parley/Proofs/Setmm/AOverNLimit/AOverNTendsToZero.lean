@@ -93,7 +93,7 @@ theorem a_over_n_tends_to_zero (A : ℝ) :
           have e_w : 1 / (n : ℝ) = abs (1 / (n : ℝ)) := by have h := congrArg (fun x : ℚ => (x : ℝ)) c1; push_cast at h; linear_combination h
           exact Eq.subst (motive := (fun t : ℝ => t < ε / (2 * (abs A + 1)))) e_w s5_3_2
         exact row1
-      -- 5.3.6. thm:scaled-small C := A, u := 1/n, from A1, 5.3.5
+      -- 5.3.6. lem:scaled-small C := A, u := 1/n, from A1, 5.3.5
       have s5_3_6 : abs (A * (1 / (n : ℝ))) < ε := by exact (Parley.Proofs.Setmm.LimitLemmas.ScaledSmall.scaled_small (C := A) (u := 1 / (n : ℝ)) (ε := ε) hA1 s5_3_5)
       -- 5.3.7. substitute
       have c1 : A * (1 / (n : ℝ)) = A / (n : ℝ) := by have hz1 : (n : ℝ) ≠ 0 := (by positivity); field

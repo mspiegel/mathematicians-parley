@@ -61,7 +61,7 @@ theorem five_divides_power_of_two_multiple (a : ℤ) (n : ℤ) (hH2 : 0 < n) (hH
       have s1_6 : (5 : ℤ) ∣ 2 ^ k.toNat * (2 * c) := Eq.subst (motive := (fun t : ℤ => (5 : ℤ) ∣ t)) s1_5 hA
       -- 1.7. instantiate c := 2·c in IH, from 1.6
       have s1_7 : (5 : ℤ) ∣ 2 * c := by exact (hIH (2 * c) s1_6)
-      -- 1.8. thm:five-divides-half b := c, from 1.7
+      -- 1.8. lem:five-divides-half b := c, from 1.7
       exact (Parley.Proofs.Hammack.FiveDividesPowerOfTwoMultiple.FiveDividesHalf.five_divides_half (b := c) s1_7)
   -- 2. instantiate k := n, c := a in line 1, from H3
   exact (s1 n (le_of_lt hH2) a hH3)

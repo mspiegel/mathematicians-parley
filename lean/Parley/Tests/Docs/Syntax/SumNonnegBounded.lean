@@ -27,10 +27,10 @@ namespace Parley.Tests.Docs.Syntax.SumNonnegBounded
 
 theorem sum_nonneg_bounded (a : ℝ) (b : ℝ) (hH3 : a + b ≥ 0) :
     abs (a + b) ≤ abs a + abs b := by
-  -- 1. thm:abs-bounds x := a
+  -- 1. lem:abs-bounds x := a
   have s1a : a ≤ abs a := by exact (Parley.Proofs.Wiedijk.TriangleInequality.AbsBounds.abs_bounds (x := a)).1
   have s1b : -a ≤ abs a := by exact (Parley.Proofs.Wiedijk.TriangleInequality.AbsBounds.abs_bounds (x := a)).2
-  -- 2. thm:abs-bounds x := b
+  -- 2. lem:abs-bounds x := b
   have s2a : b ≤ abs b := by exact (Parley.Proofs.Wiedijk.TriangleInequality.AbsBounds.abs_bounds (x := b)).1
   have s2b : -b ≤ abs b := by exact (Parley.Proofs.Wiedijk.TriangleInequality.AbsBounds.abs_bounds (x := b)).2
   -- 3. def:abs x := a + b, from H3

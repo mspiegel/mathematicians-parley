@@ -4,6 +4,7 @@ public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -23,7 +24,7 @@ public section
 
 namespace Parley.Proofs.Hammack.FiveDividesPowerOfTwoMultiple.FiveDividesHalf
 
-theorem five_divides_half (b : ℤ) (hH2 : (5 : ℤ) ∣ 2 * b) :
+lemma five_divides_half (b : ℤ) (hH2 : (5 : ℤ) ∣ 2 * b) :
     (5 : ℤ) ∣ b := by
   -- 1. mun:divides-self n := 5
   have s1 : (5 : ℤ) ∣ (5 : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_self (n := (5 : ℤ)))

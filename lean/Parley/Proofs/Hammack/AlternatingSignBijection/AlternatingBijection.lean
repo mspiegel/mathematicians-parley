@@ -56,7 +56,7 @@ theorem alternating_bijection (f : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → (f
     -- 1.3. cases, from 1.1
     rcases s1_1 with hC1 | hC4
     · skip
-      -- 1.3.1. thm:alternating-value-even m := s, from C1, H2
+      -- 1.3.1. lem:alternating-value-even m := s, from C1, H2
       have s1_3_1 : (f s : ℚ) = (s : ℚ) / 2 := by exact (Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueEven.alternating_value_even (f := f) hH2 (m := s) hK1 hC1)
       -- 1.3.2. cases, from 1.2
       rcases s1_2 with hC2 | hC3
@@ -82,7 +82,7 @@ theorem alternating_bijection (f : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → (f
         have s1_3_2_6 : s + t ≠ 1 := ne_of_gt (by linarith only [s1_3_2_5])
         exact absurd s1_3_2_4 s1_3_2_6
     · skip
-      -- 1.3.3. thm:alternating-value-odd m := s, from C4, H2
+      -- 1.3.3. lem:alternating-value-odd m := s, from C4, H2
       have s1_3_3 : (f s : ℚ) = (1 - (s : ℚ)) / 2 := by exact (Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueOdd.alternating_value_odd (f := f) hH2 (m := s) hK1 hC4)
       -- 1.3.4. cases, from 1.2
       rcases s1_2 with hC5 | hC6
@@ -127,7 +127,7 @@ theorem alternating_bijection (f : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → (f
       have s3_2_4 : 1 - 2 * y = 2 * -y + 1 := by ring1
       -- 3.2.5. def:odd n := 1 − 2·y, from 3.2.4
       have s3_2_5 : Odd (1 - 2 * y) := ((Parley.Items.Stdlib.Divisibility.def_odd (n := 1 - 2 * y))).mpr ⟨-y, s3_2_4⟩
-      -- 3.2.6. thm:alternating-value-odd m := 1 − 2·y, from H2, 3.2.3, 3.2.5
+      -- 3.2.6. lem:alternating-value-odd m := 1 − 2·y, from H2, 3.2.3, 3.2.5
       have s3_2_6 : (f (1 - 2 * y) : ℚ) = (1 - (1 - 2 * (y : ℚ))) / 2 := by
         have hI : (f (1 - 2 * y) : ℚ) = (1 - (1 - 2 * (y : ℚ))) / 2 := by (have h := ((Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueOdd.alternating_value_odd (f := f) hH2 (m := 1 - 2 * y) s3_2_3 s3_2_5)); push_cast at h ⊢; exact h)
         exact hI
@@ -142,7 +142,7 @@ theorem alternating_bijection (f : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → (f
       have s3_2_10 : 0 < 2 * y := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := 2 * y) s3_2_9)
       -- 3.2.11. def:even n := 2·y
       have s3_2_11 : Even (2 * y) := ((Parley.Items.Stdlib.Divisibility.def_even (n := 2 * y))).mpr ⟨y, rfl⟩
-      -- 3.2.12. thm:alternating-value-even m := 2·y, from H2, 3.2.10, 3.2.11
+      -- 3.2.12. lem:alternating-value-even m := 2·y, from H2, 3.2.10, 3.2.11
       have s3_2_12 : (f (2 * y) : ℚ) = 2 * (y : ℚ) / 2 := by
         have hI : (f (2 * y) : ℚ) = 2 * (y : ℚ) / 2 := by (have h := ((Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueEven.alternating_value_even (f := f) hH2 (m := 2 * y) s3_2_10 s3_2_11)); push_cast at h ⊢; exact h)
         exact hI

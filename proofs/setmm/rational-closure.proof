@@ -3,7 +3,7 @@ import definition         stdlib/numbers/irrational
 import definition         stdlib/numbers/rational
 import axiom              stdlib/numbers/trichotomy
 
-theorem rational-sum
+lemma rational-sum
   note        Write A as p/q and B as r/s. Their sum is (p·s + r·q)/(q·s),
               with a whole numerator and a positive denominator.
   let A ∈ ℚ                                                           (H1)
@@ -44,14 +44,14 @@ theorem rational-negative
     def:rational x := −A, from 3
 
 
-theorem rational-difference
+lemma rational-difference
   note        A − B is A + (−B), a sum of two rationals.
   let A ∈ ℚ                                                           (H1)
   let B ∈ ℚ                                                           (H2)
   then A − B ∈ ℚ
 
 1.  A + −B ∈ ℚ
-    thm:rational-sum B := −B
+    lem:rational-sum B := −B
 
 2.  A − B ∈ ℚ
     substitute
@@ -191,7 +191,7 @@ theorem irrational-sum
     suppose A + B ∈ ℚ                                                 (S)
 
     2.1.  (A + B) − B ∈ ℚ
-          thm:rational-difference A := A + B, from S
+          lem:rational-difference A := A + B, from S
 
     2.2.  A ∈ ℚ
           substitute

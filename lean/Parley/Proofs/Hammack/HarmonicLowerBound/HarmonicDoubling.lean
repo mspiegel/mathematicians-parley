@@ -21,6 +21,7 @@ public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.Field
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -46,7 +47,7 @@ public section
 
 namespace Parley.Proofs.Hammack.HarmonicLowerBound.HarmonicDoubling
 
-theorem harmonic_doubling (j : ℤ) (hH1 : 0 ≤ j) :
+lemma harmonic_doubling (j : ℤ) (hH1 : 0 ≤ j) :
     (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ (j + 1).toNat : ℤ), (1 / (k : ℚ) : ℚ)) ≥ (∑ k ∈ Finset.Icc (1 : ℤ) (2 ^ j.toNat : ℤ), (1 / (k : ℚ) : ℚ)) + 1 / 2 := by
   -- 1. mun:exponent-step a := 2, m := j
   have s1 : (2 ^ (j + 1).toNat : ℤ) = 2 ^ j.toNat * 2 := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (2 : ℤ)) (m := j) hH1)

@@ -14,7 +14,7 @@ import mundane theorem    stdlib/sums/sum-termwise
 import mundane theorem    stdlib/functions/function-into
 import definition         stdlib/counting/C
 
-theorem binomial-step
+lemma binomial-step
   note        Multiplying row m by x + y gives row m + 1. Times x, each term
               keeps its k and gains a power of x; times y, each term moves to
               k + 1. Each sum gains a zero term so that both run from 0 to
@@ -350,7 +350,7 @@ theorem binomial
           calculation
             (x + y)^(m + 1) = (x + y)^m·(x + y)                                          mun:exponent-step a := x + y
                             = (Σ(k = 0 to m) C(m, k)·x^(m − k)·y^k)·(x + y)              substitute IH
-                            = Σ(k = 0 to m + 1) C(m + 1, k)·x^((m + 1) − k)·y^k          thm:binomial-step
+                            = Σ(k = 0 to m + 1) C(m + 1, k)·x^((m + 1) − k)·y^k          lem:binomial-step
 
 2.  (x + y)^n = Σ(k = 0 to n) C(n, k)·x^(n − k)·y^k
     instantiate m := n in line 1

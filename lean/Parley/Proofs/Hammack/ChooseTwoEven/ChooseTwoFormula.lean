@@ -9,6 +9,7 @@ public import Mathlib.Data.Nat.Notation
 public import Mathlib.Data.Rat.Init
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -30,7 +31,7 @@ public section
 
 namespace Parley.Proofs.Hammack.ChooseTwoEven.ChooseTwoFormula
 
-theorem choose_two_formula (n : ℤ) (hH1 : 0 ≤ n) :
+lemma choose_two_formula (n : ℤ) (hH1 : 0 ≤ n) :
     (LeanBridges.Counting.choose n (2 : ℤ) : ℚ) = (n : ℚ) * ((n : ℚ) - 1) / 2 := by
   -- 1. induction on k starting at 0
   have s1 : ∀ k : ℤ, 0 ≤ k → (LeanBridges.Counting.choose k (2 : ℤ) : ℚ) = (k : ℚ) * ((k : ℚ) - 1) / 2 := by

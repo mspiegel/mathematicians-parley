@@ -762,9 +762,9 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "claim a congruence modulo another number",
             vec![
-                edit("proofs/wiedijk/divisibility-by-three.proof", Some("    1.1.  10^k ≡ 1 (mod 3)\n          thm:ten-power-congruent".to_string()), "    1.1.  10^k ≡ 1 (mod 9)\n          thm:ten-power-congruent".to_string()),
+                edit("proofs/wiedijk/divisibility-by-three.proof", Some("    1.1.  10^k ≡ 1 (mod 3)\n          lem:ten-power-congruent".to_string()), "    1.1.  10^k ≡ 1 (mod 9)\n          lem:ten-power-congruent".to_string()),
             ],
-            "step 1.1 claims something that thm:ten-power-congruent does not conclude",
+            "step 1.1 claims something that lem:ten-power-congruent does not conclude",
         ),
         // A "for all" line cited inside a block is read at the block's
         // letter only where the sets are written the same, and only where
@@ -1074,9 +1074,9 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "cite an obtain only for the membership it states",
             vec![
-                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("          thm:even-square n := p, from 2.4\n".to_string()), "          thm:even-square n := p, from 2.1, 2.4\n".to_string()),
+                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("          lem:even-square n := p, from 2.4\n".to_string()), "          lem:even-square n := p, from 2.1, 2.4\n".to_string()),
             ],
-            "step 2.5 cites 2.1, and thm:even-square asks for nothing it says",
+            "step 2.5 cites 2.1, and lem:even-square asks for nothing it says",
         ),
         case(
             "an exhibit citing nothing that says the claim of a value",

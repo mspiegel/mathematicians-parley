@@ -8,7 +8,7 @@ import mundane theorem    stdlib/numbers/pos-int-nat
 import mundane theorem    stdlib/reasoning/modus-ponens
 import mundane theorem    stdlib/reasoning/not-either
 
-theorem two-power-add
+lemma two-power-add
   note        2^(a + k) = 2^a·2^k for every k, by induction on k: raising the
               exponent by 1 doubles both sides.
   let a ∈ ℕ₀                                                          (H1)
@@ -47,7 +47,7 @@ theorem two-power-add
     instantiate k := b in line 1
 
 
-theorem two-power-bound
+lemma two-power-bound
   note        2^d is at least d + 1: true for d = 1, and doubling 2^m ≥ m + 1
               gives 2^(m + 1) ≥ 2m + 2 ≥ m + 2.
   let d ∈ ℕ                                                           (H1)
@@ -82,7 +82,7 @@ theorem two-power-bound
     instantiate m := d in line 1
 
 
-theorem power-multiple-quotient
+lemma power-multiple-quotient
   note        2^(d·m) − 1 is (2^d − 1)·q with q at least m: for m = 1 take
               q = 1, and 2^(d·(m + 1)) − 1 = 2^d·(2^(d·m) − 1) + (2^d − 1)
               is (2^d − 1)·(2^d·q + 1).
@@ -113,7 +113,7 @@ theorem power-multiple-quotient
     1.5.  2^(d·(j + 1)) = 2^(d·j)·2^d
           calculation
             2^(d·(j + 1)) = 2^(d·j + d)       substitute line 1.4
-                          = 2^(d·j)·2^d       thm:two-power-add a := d·j, b := d
+                          = 2^(d·j)·2^d       lem:two-power-add a := d·j, b := d
 
     1.6.  2^(d·(j + 1)) − 1 = (2^d − 1)·(2^d·q + 1)
           calculation
@@ -123,7 +123,7 @@ theorem power-multiple-quotient
                               = (2^d − 1)·(2^d·q + 1)                  algebra
 
     1.7.  2^d ≥ d + 1
-          thm:two-power-bound
+          lem:two-power-bound
 
     1.8.  d + 1 ≥ 1
           inequalities, from H1
@@ -253,7 +253,7 @@ theorem prime-exponent
           requires 1 < d: inequalities, from K1, 4.1
 
     4.8.  q ∈ ℕ. 2^(d·e) − 1 = (2^d − 1)·q. q ≥ e.
-          obtain q: thm:power-multiple-quotient m := e, from 4.4
+          obtain q: lem:power-multiple-quotient m := e, from 4.4
 
     4.9.  2^n − 1 = (2^d − 1)·q
           calculation
@@ -264,7 +264,7 @@ theorem prime-exponent
           def:divides d := 2^d − 1, n := 2^n − 1, from 4.9
 
     4.11. 2^d ≥ d + 1
-          thm:two-power-bound
+          lem:two-power-bound
 
     4.12. 2^d − 1 ≥ d
           inequalities

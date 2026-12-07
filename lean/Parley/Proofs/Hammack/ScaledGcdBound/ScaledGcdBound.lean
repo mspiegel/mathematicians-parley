@@ -33,15 +33,15 @@ namespace Parley.Proofs.Hammack.ScaledGcdBound.ScaledGcdBound
 
 theorem scaled_gcd_bound (a : ℤ) (b : ℤ) (c : ℤ) (hH4 : ¬ (a = 0 ∧ b = 0)) (hH5 : c ≠ 0) :
     c * (Int.gcd a b : ℤ) ≤ (Int.gcd (c * a) (c * b) : ℤ) := by
-  -- 1. thm:gcd-positive x := a, y := b, from H4
+  -- 1. lem:gcd-positive x := a, y := b, from H4
   have s1 : 0 < (Int.gcd a b : ℤ) := by exact (Parley.Proofs.Hammack.ScaledGcdBound.GcdPositive.gcd_positive (x := a) (y := b) hH4)
   -- 2. mun:gcd-integer
   have s2 : (Int.gcd a b : ℤ) ∣ a := by exact (Parley.Items.Stdlib.Divisibility.mun_gcd_integer_2 (a := a) (b := b))
   -- 3. mun:gcd-integer
   have s3 : (Int.gcd a b : ℤ) ∣ b := by exact (Parley.Items.Stdlib.Divisibility.mun_gcd_integer_3 (a := a) (b := b))
-  -- 4. thm:scaled-pair-not-both-zero x := a, y := b, from H4, H5
+  -- 4. lem:scaled-pair-not-both-zero x := a, y := b, from H4, H5
   have s4 : ¬ (c * a = 0 ∧ c * b = 0) := by exact (Parley.Proofs.Hammack.ScaledGcdBound.ScaledPairNotBothZero.scaled_pair_not_both_zero (x := a) (y := b) (c := c) hH4 hH5)
-  -- 5. thm:gcd-positive x := c·a, y := c·b, from 4
+  -- 5. lem:gcd-positive x := c·a, y := c·b, from 4
   have s5 : 0 < (Int.gcd (c * a) (c * b) : ℤ) := by exact (Parley.Proofs.Hammack.ScaledGcdBound.GcdPositive.gcd_positive (x := c * a) (y := c * b) s4)
   -- 6. mun:divides-self n := c
   have s6 : c ∣ c := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_self (n := c))

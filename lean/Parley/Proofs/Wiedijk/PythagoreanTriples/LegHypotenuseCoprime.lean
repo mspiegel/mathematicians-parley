@@ -9,6 +9,7 @@ public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -31,7 +32,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.PythagoreanTriples.LegHypotenuseCoprime
 
-theorem leg_hypotenuse_coprime (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ) (hH3 : 0 < c) (hH4 : a ^ 2 + b ^ 2 = c ^ 2) (hH5 : (Int.gcd a b : ℤ) = 1) :
+lemma leg_hypotenuse_coprime (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ) (hH3 : 0 < c) (hH4 : a ^ 2 + b ^ 2 = c ^ 2) (hH5 : (Int.gcd a b : ℤ) = 1) :
     (Int.gcd b c : ℤ) = 1 := by
   -- 1. def:gcd a := b, b := c
   have s1a : 0 < (Int.gcd b c : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.def_gcd_1 (a := b) hH2 (b := c) hH3)

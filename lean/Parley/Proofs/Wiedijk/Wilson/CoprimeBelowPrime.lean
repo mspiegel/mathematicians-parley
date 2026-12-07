@@ -6,6 +6,7 @@ public import Mathlib.Data.Nat.Notation
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -27,7 +28,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.Wilson.CoprimeBelowPrime
 
-theorem coprime_below_prime (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) (a : ℤ) (hH3 : 0 < a) (hH4 : a < p) :
+lemma coprime_below_prime (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) (a : ℤ) (hH3 : 0 < a) (hH4 : a < p) :
     (Int.gcd a p : ℤ) = 1 := by
   -- 1. mun:below-not-divisible n := p, x := a, from H4
   have s1 : ¬ p ∣ a := by exact (Parley.Items.Stdlib.Divisibility.mun_below_not_divisible (n := p) hH1 (x := a) hH3 hH4)

@@ -49,7 +49,7 @@ theorem walk_parity {α β : Type*} [Nonempty α] [Nonempty β] (V : Set α) (E 
   have s1a : ∀ i : ℤ, i ∈ Finset.Icc 1 n → G (e i) = Sym2.mk (v (i - 1)) (v i) := (((Parley.Items.Stdlib.Graphs.def_euler_path (E := E) (V := V) (G := G) (e := e) (v := v) (n := n) hH2 hH3 hH4)).mp hH5).1.1
   have s1b : Set.MapsTo e (Set.Icc (1 : ℤ) n : Set ℤ) E ∧ Set.InjOn e (Set.Icc (1 : ℤ) n : Set ℤ) := by exact (((Parley.Items.Stdlib.Graphs.def_euler_path (E := E) (V := V) (G := G) (e := e) (v := v) (n := n) hH2 hH3 hH4)).mp hH5).1.2
   have s1c : ∀ a ∈ E, ∃ i : ℤ, i ∈ Finset.Icc 1 n ∧ a = e i := by exact (((Parley.Items.Stdlib.Graphs.def_euler_path (E := E) (V := V) (G := G) (e := e) (v := v) (n := n) hH2 hH3 hH4)).mp hH5).2
-  -- 2. thm:degree-by-walk, from H6, 1
+  -- 2. lem:degree-by-walk, from H6, 1
   have s2 : ({a ∈ E | x ∈ G a}.ncard : ℤ) = ({i ∈ (Set.Icc (1 : ℤ) n : Set ℤ) | x ∈ G (e i)}.ncard : ℤ) := by exact (Parley.Proofs.Wiedijk.Konigsberg.DegreeByWalk.degree_by_walk (V := V) (E := E) (G := G) (n := n) hH2 (e := e) s1b.1 s1b s1c (x := x) hH6)
   -- 3. proof
   have s3 : ∀ i : ℤ, i ∈ Finset.Icc 1 n → (x ∈ G (e i) ↔ x = v (i - 1) ∨ x = v i) := by

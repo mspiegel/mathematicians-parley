@@ -21,6 +21,7 @@ public import Mathlib.Data.Set.Defs
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -46,7 +47,7 @@ public section
 
 namespace Parley.Proofs.Hammack.WeightedBinomialSum.BinomialRowSum
 
-theorem binomial_row_sum (m : ℤ) (hH1 : 0 ≤ m) :
+lemma binomial_row_sum (m : ℤ) (hH1 : 0 ≤ m) :
     (∑ k ∈ Finset.Icc (0 : ℤ) m, ((LeanBridges.Counting.choose m k : ℤ) : ℤ)) = 2 ^ m.toNat := by
   -- 1. proof
   -- what this block shows, Lean's types give

@@ -46,7 +46,7 @@ theorem cube_minus_self_divisible_by_six (n : ℤ) (hH1 : 0 ≤ n) :
       have s1_1 : (6 : ℤ) ∣ (0 ^ 3 : ℤ) := by norm_num
       simpa only [sub_zero] using s1_1
     | succ k hK hIH =>
-      -- 1.2. thm:six-divides-three-consecutive
+      -- 1.2. lem:six-divides-three-consecutive
       have s1_2 : (6 : ℤ) ∣ 3 * k * (k + 1) := by exact (Parley.Proofs.Hammack.CubeMinusSelfDivisibleBySix.SixDividesThreeConsecutive.six_divides_three_consecutive (k := k) hK)
       -- 1.3. mun:divides-sum d := 6, a := k³ − k, b := 3·k·(k + 1), from IH, 1.2
       have s1_3 : (6 : ℤ) ∣ k ^ 3 - k + 3 * k * (k + 1) := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_sum (d := (6 : ℤ)) (a := k ^ 3 - k) (b := 3 * k * (k + 1)) hIH s1_2)

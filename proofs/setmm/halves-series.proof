@@ -10,7 +10,7 @@ import mundane theorem    stdlib/sums/sum-extended
 import mundane theorem    stdlib/sums/sum-real
 import mundane theorem    stdlib/sums/sum-single
 
-theorem power-of-two-above
+lemma power-of-two-above
   note        Going from k to k + 1 doubles 2^k, and doubling adds at least
               1 to an exponent that is at most 2^k.
   let n ∈ ℕ                                                           (H1)
@@ -107,7 +107,7 @@ theorem halves-series
                   mun:power-nat a := 2, m := n
 
           3.2.2.  n ≤ 2^n
-                  thm:power-of-two-above
+                  lem:power-of-two-above
 
           3.2.3.  N ≤ 2^n
                   transitivity, from A2, 3.2.2

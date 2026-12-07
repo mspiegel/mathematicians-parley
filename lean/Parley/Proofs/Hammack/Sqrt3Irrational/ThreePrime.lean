@@ -9,6 +9,7 @@ public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -33,7 +34,7 @@ public section
 
 namespace Parley.Proofs.Hammack.Sqrt3Irrational.ThreePrime
 
-theorem three_prime :
+lemma three_prime :
     Nat.Prime (3 : ℤ).toNat := by
   -- 1. proof
   have s1 : ∀ d : ℤ, 0 < d → d ∣ (3 : ℤ) → d = 1 ∨ d = 3 := by

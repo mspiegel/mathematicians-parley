@@ -39,7 +39,7 @@ its record's header says before its name, `import mundane theorem
 stdlib/numbers/int-real`; a step then cites it by its name and the prefix
 those words give, `mun:` for a theorem taken for granted and the kind's
 otherwise, `mun:int-real`. A theorem of the citing file is
-cited the same way, `thm:odd-square`, and has no import. `GRAMMAR.md` gives
+cited the same way, `thm:sqrt2-irrational`, and has no import. `GRAMMAR.md` gives
 the rules under "Names". Prose outside a proof, as in this document and the
 records' notes, names an item by its prefix and full name,
 `def:stdlib/divisibility/odd`, since it has no imports to say where to look.

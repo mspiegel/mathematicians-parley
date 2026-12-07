@@ -5,6 +5,7 @@ public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -22,7 +23,7 @@ public section
 
 namespace Parley.Proofs.Hammack.ScaledGcdBound.ScaledPairNotBothZero
 
-theorem scaled_pair_not_both_zero (x : ℤ) (y : ℤ) (c : ℤ) (hH4 : ¬ (x = 0 ∧ y = 0)) (hH5 : c ≠ 0) :
+lemma scaled_pair_not_both_zero (x : ℤ) (y : ℤ) (c : ℤ) (hH4 : ¬ (x = 0 ∧ y = 0)) (hH5 : c ≠ 0) :
     ¬ (c * x = 0 ∧ c * y = 0) := by
   -- the theorem. contradiction
   intro hS

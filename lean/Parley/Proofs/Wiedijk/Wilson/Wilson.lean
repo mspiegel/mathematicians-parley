@@ -107,7 +107,7 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
       -- 5.4.1. mun:pos-int-nat m := a
       have r331_1 : 0 < a := by linarith only [(Finset.mem_Icc.mp hK1).1]
       have s5_4_1 : 0 < a := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := a) r331_1)
-      -- 5.4.2. thm:coprime-below-prime, from H2, 5.4.1
+      -- 5.4.2. lem:coprime-below-prime, from H2, 5.4.1
       have r335_1 : a < p := by linarith only [(Finset.mem_Icc.mp hK1).2]
       exact (Parley.Proofs.Wiedijk.Wilson.CoprimeBelowPrime.coprime_below_prime (p := p) hH1 hH2 (a := a) s5_4_1 r335_1)
     -- 5.5. proof
@@ -357,7 +357,7 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
     have s5_17 : (Set.Icc (2 : ℤ) (p - 2) : Set ℤ).Finite := by exact (Parley.Items.Stdlib.Sums.mun_range_finite (a := (2 : ℤ)) (b := p - 2))
     -- 5.18. mun:range-in-integers
     have s5_18 : (Set.Icc (2 : ℤ) (p - 2) : Set ℤ) ⊆ (Set.univ : Set ℤ) := by exact (Parley.Items.Stdlib.Sums.mun_range_in_integers (a := (2 : ℤ)) (b := p - 2))
-    -- 5.19. thm:paired-product, from 5.7, 5.14, 5.15, 5.17, 5.18
+    -- 5.19. lem:paired-product, from 5.7, 5.14, 5.15, 5.17, 5.18
     have r627_1 : Set.MapsTo f (Set.Icc (2 : ℤ) (p - 2) : Set ℤ) (Set.Icc (2 : ℤ) (p - 2) : Set ℤ) := by exact s5_16
     have s5_19 : (∏ a ∈ Finset.Icc (2 : ℤ) (p - 2), (a : ℤ)) ≡ (1 : ℤ) [ZMOD p] := by
       have hI : (∏ x ∈ Finset.Icc (2 : ℤ) (p - 2), (x : ℤ)) ≡ (1 : ℤ) [ZMOD p] := by (have h := ((Parley.Proofs.Wiedijk.Wilson.PairedProduct.paired_product (X := (Set.Icc (2 : ℤ) (p - 2) : Set ℤ)) s5_18 s5_17 (n := p) hH1 (f := f) r627_1 (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s5_15) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s5_14) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s5_7))); simp only [LeanBridges.Sums.finprod_Icc] at h; exact h)

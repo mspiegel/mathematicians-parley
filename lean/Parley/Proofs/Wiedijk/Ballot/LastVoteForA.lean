@@ -18,6 +18,7 @@ public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -48,13 +49,13 @@ public section
 
 namespace Parley.Proofs.Wiedijk.Ballot.LastVoteForA
 
-theorem last_vote_for_a (m : ℤ) (hH1 : 0 < m) (n : ℤ) (hH2 : 0 < n) (hH3 : n < m) :
+lemma last_vote_for_a (m : ℤ) (hH1 : 0 < m) (n : ℤ) (hH2 : 0 < n) (hH3 : n < m) :
     {c ∈ {c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + n) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + n) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)} | m + n ∈ c} = (fun T : Set ℤ => T ∪ ({m + n} : Set ℤ)) '' {c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m - 1 + n) : Set ℤ) | (d.ncard : ℤ) = m - 1} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m - 1 + n) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)} := by
   set F : Set (Set ℤ) := {c ∈ {c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + n) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + n) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)} | m + n ∈ c} with hD3
   have hD3_finite : F.Finite := by rw [hD3]; exact ((((Set.finite_Icc _ _).powerset).subset (fun _ h => h.1)).subset (fun _ h => h.1)).subset (fun _ h => h.1)
   -- 1. mun:nat-minus-one n := m
   have s1 : 0 ≤ m - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := m) hH1)
-  -- 2. thm:places-before-last p := (m − 1) + n, N := m + n
+  -- 2. lem:places-before-last p := (m − 1) + n, N := m + n
   have r467_1 : 1 ≤ m - 1 + n := by linarith only [hH1, hH2]
   have r467_2 : m - 1 + n + 1 = m + n := by ring1
   have s2 : (Set.Icc (1 : ℤ) (m - 1 + n) : Set ℤ) = (Set.Icc (1 : ℤ) (m + n) : Set ℤ) \ ({m + n} : Set ℤ) := by exact (Parley.Proofs.Wiedijk.Ballot.PlacesBeforeLast.places_before_last (p := m - 1 + n) (N := m + n) r467_1 r467_2)
@@ -107,7 +108,7 @@ theorem last_vote_for_a (m : ℤ) (hH1 : 0 < m) (n : ℤ) (hH2 : 0 < n) (hH3 : n
         exact hI
       -- 6.10.4. instantiate i := i in line 6.3, from 6.10.3
       have s6_10_4 : (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ) := by exact (s6_3 i s6_10_3)
-      -- 6.10.5. thm:prefix-unchanged T := c ∖ {m + n}, p := m + n, from 6.10.2
+      -- 6.10.5. lem:prefix-unchanged T := c ∖ {m + n}, p := m + n, from 6.10.2
       have s6_10_5a : (Set.Icc (1 : ℤ) i : Set ℤ) ∩ (c \ ({m + n} : Set ℤ) ∪ ({m + n} : Set ℤ)) = (Set.Icc (1 : ℤ) i : Set ℤ) ∩ (c \ ({m + n} : Set ℤ)) := by exact (Parley.Proofs.Wiedijk.Ballot.PrefixUnchanged.prefix_unchanged (T := c \ ({m + n} : Set ℤ)) (i := i) (p := m + n) s6_10_2).1
       have s6_10_5b : (Set.Icc (1 : ℤ) i : Set ℤ) \ (c \ ({m + n} : Set ℤ) ∪ ({m + n} : Set ℤ)) = (Set.Icc (1 : ℤ) i : Set ℤ) \ (c \ ({m + n} : Set ℤ)) := by exact (Parley.Proofs.Wiedijk.Ballot.PrefixUnchanged.prefix_unchanged (T := c \ ({m + n} : Set ℤ)) (i := i) (p := m + n) s6_10_2).2
       -- 6.10.6. substitute (c ∖ {m + n}) ∪ {m + n} = c (line 6.9) into line 6.10.5
@@ -179,7 +180,7 @@ theorem last_vote_for_a (m : ℤ) (hH1 : 0 < m) (n : ℤ) (hH2 : 0 < n) (hH3 : n
       have s8_13_4 : i ∈ Finset.Icc (1 : ℤ) (m - 1 + n) := Eq.subst (motive := (fun t : ℤ => i ∈ Finset.Icc (1 : ℤ) t)) s5 hK4
       -- 8.13.5. instantiate j := i in line 8.13.1, from 8.13.4
       have s8_13_5 : (((Set.Icc (1 : ℤ) i : Set ℤ) \ T).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ T).ncard : ℤ) := by exact (s8_13_1 i s8_13_4)
-      -- 8.13.6. thm:prefix-unchanged p := m + n, from 8.13.3
+      -- 8.13.6. lem:prefix-unchanged p := m + n, from 8.13.3
       have s8_13_6a : (Set.Icc (1 : ℤ) i : Set ℤ) ∩ (T ∪ ({m + n} : Set ℤ)) = (Set.Icc (1 : ℤ) i : Set ℤ) ∩ T := by exact (Parley.Proofs.Wiedijk.Ballot.PrefixUnchanged.prefix_unchanged (T := T) (i := i) (p := m + n) s8_13_3).1
       have s8_13_6b : (Set.Icc (1 : ℤ) i : Set ℤ) \ (T ∪ ({m + n} : Set ℤ)) = (Set.Icc (1 : ℤ) i : Set ℤ) \ T := by exact (Parley.Proofs.Wiedijk.Ballot.PrefixUnchanged.prefix_unchanged (T := T) (i := i) (p := m + n) s8_13_3).2
       -- 8.13.7. substitute {1, …, i} ∩ (T ∪ {m + n}) = {1, …, i} ∩ T (line 8.13.6) into line 8.13.5
@@ -188,7 +189,7 @@ theorem last_vote_for_a (m : ℤ) (hH1 : 0 < m) (n : ℤ) (hH2 : 0 < n) (hH3 : n
       exact Eq.subst (motive := (fun t : Set ℤ => (t.ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ (T ∪ ({m + n} : Set ℤ))).ncard : ℤ))) s8_13_6b.symm s8_13_7
     -- 8.14. D1, from 8.13
     have s8_14 : ∀ i : ℤ, i ∈ Finset.Icc 1 (m + n - 1) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ (T ∪ ({m + n} : Set ℤ))).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ (T ∪ ({m + n} : Set ℤ))).ncard : ℤ) := s8_13
-    -- 8.15. thm:lead-to-the-end c := T ∪ {m + n}, from H3, 8.8, 8.12, 8.14
+    -- 8.15. lem:lead-to-the-end c := T ∪ {m + n}, from H3, 8.8, 8.12, 8.14
     have s8_15 : ∀ i : ℤ, i ∈ Finset.Icc 1 (m + n) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ (T ∪ ({m + n} : Set ℤ))).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ (T ∪ ({m + n} : Set ℤ))).ncard : ℤ) := by exact (Parley.Proofs.Wiedijk.Ballot.LeadToTheEnd.lead_to_the_end (m := m) (le_of_lt hH1) (n := n) (le_of_lt hH2) (c := T ∪ ({m + n} : Set ℤ)) s8_8 hH3 s8_12 s8_14)
     -- 8.16. def:part-builder u := T ∪ {m + n}, X := {1, …, m + n}, from 8.8, 8.12
     have s8_16 : T ∪ ({m + n} : Set ℤ) ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + n) : Set ℤ) | (d.ncard : ℤ) = m} := ((Parley.Items.Stdlib.Sets.def_part_builder (P := (fun d : Set ℤ => (d.ncard : ℤ) = m)) (X := (Set.Icc (1 : ℤ) (m + n) : Set ℤ)) (u := T ∪ ({m + n} : Set ℤ)))).mpr ⟨s8_8, s8_12⟩

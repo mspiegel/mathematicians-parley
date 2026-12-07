@@ -46,7 +46,7 @@ theorem square_from_choose (n : ℤ) (hH1 : 0 < n) :
     | base =>
       -- 1.1. def:C n := 1, k := 2
       have s1_1 : (LeanBridges.Counting.choose (1 : ℤ) (2 : ℤ) : ℤ) = 0 := by exact (Parley.Items.Stdlib.Counting.def_C_3 (n := (1 : ℤ)) (by norm_num) (k := (2 : ℤ))) (by norm_num)
-      -- 1.2. thm:choose-one n := 1
+      -- 1.2. lem:choose-one n := 1
       have s1_2 : (LeanBridges.Counting.choose (1 : ℤ) (1 : ℤ) : ℤ) = 1 := by exact (Parley.Proofs.Hammack.SquareFromChoose.ChooseOne.choose_one (n := (1 : ℤ)) (by norm_num))
       -- 1.3. algebra, from 1.1, 1.2
       linear_combination (-2) * s1_1 + (-1) * s1_2
@@ -57,9 +57,9 @@ theorem square_from_choose (n : ℤ) (hH1 : 0 < n) :
       have s1_5 : (LeanBridges.Counting.choose m (2 : ℤ) : ℤ) + (LeanBridges.Counting.choose m (1 : ℤ) : ℤ) = (LeanBridges.Counting.choose (m + 1) (2 : ℤ) : ℤ) := by
         have e_arith : (2 - 1 : ℤ) = 1 := by norm_num
         (have h := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.choose m (2 : ℤ) : ℤ) + (LeanBridges.Counting.choose m t : ℤ) = (LeanBridges.Counting.choose (m + 1) (2 : ℤ) : ℤ))) e_arith s1_4; push_cast at h ⊢; exact_mod_cast h)
-      -- 1.6. thm:choose-one n := m
+      -- 1.6. lem:choose-one n := m
       have s1_6 : (LeanBridges.Counting.choose m (1 : ℤ) : ℤ) = m := by exact (Parley.Proofs.Hammack.SquareFromChoose.ChooseOne.choose_one (n := m) (lt_of_lt_of_le zero_lt_one hK))
-      -- 1.7. thm:choose-one n := m + 1
+      -- 1.7. lem:choose-one n := m + 1
       have s1_7 : (LeanBridges.Counting.choose (m + 1) (1 : ℤ) : ℤ) = m + 1 := by exact (Parley.Proofs.Hammack.SquareFromChoose.ChooseOne.choose_one (n := m + 1) (add_pos (lt_of_lt_of_le zero_lt_one hK) (by norm_num)))
       -- 1.8. algebra, from IH, 1.5, 1.6, 1.7
       linear_combination hIH + (2) * s1_5 + (-1) * s1_6 + (-1) * s1_7

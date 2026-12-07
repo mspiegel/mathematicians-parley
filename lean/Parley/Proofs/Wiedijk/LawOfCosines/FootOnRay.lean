@@ -20,6 +20,7 @@ public import Mathlib.Data.Nat.Notation
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Affine
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -40,7 +41,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.LawOfCosines.FootOnRay
 
-theorem foot_on_ray (P : ℂ) (Q : ℂ) (R : ℂ) (H : ℂ) (hH5 : LeanBridges.Geometry.Triangle P Q R) (hH6 : P ≠ H) (hH7 : Q ≠ H) (hH8 : EuclideanGeometry.angle P H Q = (90 : ℝ) * Real.pi / 180) (hH9 : EuclideanGeometry.angle H Q P = EuclideanGeometry.angle R Q P) (hH10 : dist H R ^ 2 = (dist Q R - dist Q H) ^ 2) :
+lemma foot_on_ray (P : ℂ) (Q : ℂ) (R : ℂ) (H : ℂ) (hH5 : LeanBridges.Geometry.Triangle P Q R) (hH6 : P ≠ H) (hH7 : Q ≠ H) (hH8 : EuclideanGeometry.angle P H Q = (90 : ℝ) * Real.pi / 180) (hH9 : EuclideanGeometry.angle H Q P = EuclideanGeometry.angle R Q P) (hH10 : dist H R ^ 2 = (dist Q R - dist Q H) ^ 2) :
     dist H R ^ 2 = dist H Q ^ 2 + dist Q R ^ 2 - 2 * (dist P Q * dist Q R * Real.cos (EuclideanGeometry.angle P Q R)) := by
   -- 1. mun:cosine-right-triangle R := H, from H5, H6, H7, H8
   have s1 : dist Q H = dist Q P * Real.cos (EuclideanGeometry.angle H Q P) := by exact (Parley.Items.Stdlib.Geometry.mun_cosine_right_triangle (P := P) (Q := Q) (R := H) hH6 hH7 hH8 hH5.1)

@@ -51,7 +51,7 @@ theorem cubic_root_is_irrational (x : ℝ) (hH2 : x ^ 3 + x + 3 = 0) :
   -- 1. contradiction
   have s1 : ¬ (∃ m : ℚ, (m : ℝ) = x) := by
     intro hS
-    -- 1.1. obtain p, q: thm:lowest-terms, from S
+    -- 1.1. obtain p, q: lem:lowest-terms, from S
     obtain ⟨p, q, ⟨⟨s1_1a, s1_1b⟩, s1_1c⟩⟩ := (Parley.Proofs.Wiedijk.Sqrt2Irrational.LowestTerms.lowest_terms (x := (Classical.choose hS)))
     replace s1_1b : x = (p : ℝ) / (q : ℝ) := by rw [← Classical.choose_spec hS]; exact_mod_cast s1_1b
     -- 1.2. substitute x = p/q (line 1.1) into H2

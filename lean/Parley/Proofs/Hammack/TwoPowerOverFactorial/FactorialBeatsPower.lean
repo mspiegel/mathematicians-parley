@@ -17,6 +17,7 @@ public import Mathlib.Order.Basic
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -40,7 +41,7 @@ public section
 
 namespace Parley.Proofs.Hammack.TwoPowerOverFactorial.FactorialBeatsPower
 
-theorem factorial_beats_power (n : ℤ) (hH1 : 0 < n) :
+lemma factorial_beats_power (n : ℤ) (hH1 : 0 < n) :
     n * 2 ^ n.toNat ≤ 4 * (LeanBridges.Counting.factorial n : ℤ) := by
   -- 1. induction on k starting at 1
   have s1 : ∀ k : ℤ, 0 < k → 2 ^ k.toNat ≤ 2 * (LeanBridges.Counting.factorial k : ℤ) ∧ k * 2 ^ k.toNat ≤ 4 * (LeanBridges.Counting.factorial k : ℤ) := by

@@ -918,7 +918,7 @@ import axiom              stdlib/numbers/trichotomy
 import mundane theorem    stdlib/numbers/int-closure
 import definition         stdlib/divisibility/gcd
 import definition         stdlib/counting/C
-import theorem            proofs/wiedijk/triangle-inequality/abs-bounds as abs-sum
+import lemma              proofs/wiedijk/triangle-inequality/abs-bounds as abs-sum
 import definition         tests/docs/tri/T as U (D1)
 import definition         tests/docs/tri/B
 ```
@@ -979,7 +979,7 @@ the step, which is what a viewer collapses by, and because it keeps an item's
 name apart from a method's: `thm:induction` is a theorem and `induction` is
 the method. The record says what the item is, which is what the elaborator
 reads to decide whether to unfold it or cite it. A theorem of the citing file is cited
-the same way, `thm:even-square`, and has no import. A notation, a method and
+the same way, `thm:sqrt2-irrational`, and has no import. A notation, a method and
 the defines of a cited theorem are imported by nothing.
 
 **A lemma is a theorem labelled apart.** It is read, checked, applied and

@@ -14,6 +14,7 @@ public import Mathlib.Data.Nat.Cast.Defs
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -37,7 +38,7 @@ public section
 
 namespace Parley.Proofs.Hammack.LogThreeOverTwoIrrational.PowerOfThreeOdd
 
-theorem power_of_three_odd (n : ℤ) (hH1 : 0 ≤ n) :
+lemma power_of_three_odd (n : ℤ) (hH1 : 0 ≤ n) :
     Odd (3 ^ n.toNat : ℤ) := by
   -- 1. induction on j starting at 0
   have s1 : ∀ j : ℤ, 0 ≤ j → Odd (3 ^ j.toNat : ℤ) := by

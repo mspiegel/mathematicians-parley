@@ -7,7 +7,7 @@ import mundane theorem    stdlib/sums/product-real
 import mundane theorem    stdlib/sums/product-single
 import theorem            proofs/hammack/product-step-bound/product-step-bound
 
-theorem power-of-two-at-least-four
+lemma power-of-two-at-least-four
   note        2^2 is 4, and each step up doubles the power.
   let m ∈ ℕ                                                           (H1)
   then 2^(m + 1) ≥ 4
@@ -70,7 +70,7 @@ theorem product-of-one-minus-halves
     assume step 2 is true for m, the induction hypothesis             (IH)
 
     2.2.  2^(m + 1) ≥ 4
-          thm:power-of-two-at-least-four
+          lem:power-of-two-at-least-four
 
     2.3.  2^(m + 1) ∈ ℕ
           mun:power-nat a := 2, m := m + 1

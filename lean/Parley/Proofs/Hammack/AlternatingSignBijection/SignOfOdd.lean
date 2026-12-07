@@ -14,6 +14,7 @@ public import Mathlib.Data.Rat.Init
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -37,7 +38,7 @@ public section
 
 namespace Parley.Proofs.Hammack.AlternatingSignBijection.SignOfOdd
 
-theorem sign_of_odd (n : ℤ) (hH1 : 0 < n) (hH2 : Odd n) :
+lemma sign_of_odd (n : ℤ) (hH1 : 0 < n) (hH2 : Odd n) :
     ((-1) ^ n.toNat : ℤ) = -1 := by
   -- 1. obtain k: def:odd, from H2
   obtain ⟨k, s1⟩ := ((Parley.Items.Stdlib.Divisibility.def_odd (n := n))).mp hH2
@@ -51,7 +52,7 @@ theorem sign_of_odd (n : ℤ) (hH1 : 0 < n) (hH2 : Odd n) :
   have s5 : 0 ≤ k := by
     have hI : 0 ≤ k := by (have h := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := k))).mpr ⟨⟨_, rfl⟩, s4⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
     exact hI
-  -- 6. thm:odd-power-of-minus-one, from 5
+  -- 6. lem:odd-power-of-minus-one, from 5
   have s6 : ((-1) ^ (2 * k + 1) : ℚ) = -1 := by (have h := (Parley.Proofs.Hammack.AlternatingSignBijection.OddPowerOfMinusOne.odd_power_of_minus_one (k := k) s5); simp only [parley_zpow_toNat (n := 2 * k + 1) (h := le_trans (by norm_num) s3)] at h ⊢; exact_mod_cast h)
   -- 7. substitute 2·k + 1 = n (line 1) into line 6
   (have h := Eq.subst (motive := (fun t : ℤ => ((-1) ^ t : ℚ) = -1)) s1.symm s6; simp only [parley_zpow_toNat (n := n) (h := le_trans (by norm_num) s2)] at h ⊢; exact_mod_cast h)

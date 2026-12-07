@@ -13,7 +13,7 @@ import mundane theorem    stdlib/numbers/pos-int-nat
 import mundane theorem    stdlib/numbers/product-nonzero
 import mundane theorem    stdlib/numbers/product-positive
 
-theorem gcd-positive
+lemma gcd-positive
   note        The gcd of two integers is at least 0, and is 0 only when it is
               a divisor of 0 alone: 0 divides x only for x = 0.
   let x ∈ ℤ                                                           (H1)
@@ -55,7 +55,7 @@ theorem gcd-positive
 4.  gcd(x, y) ∈ ℕ
     mun:nat0-nonzero m := gcd(x, y), from 3
 
-theorem scaled-pair-not-both-zero
+lemma scaled-pair-not-both-zero
   note        If c is not 0 and x is not 0 then c·x is not 0, and likewise
               for y.
   let x ∈ ℤ                                                           (H1)
@@ -98,7 +98,7 @@ theorem scaled-gcd-bound
   then c·gcd(a, b) ≤ gcd(c·a, c·b)
 
 1.  gcd(a, b) ∈ ℕ
-    thm:gcd-positive x := a, y := b, from H4
+    lem:gcd-positive x := a, y := b, from H4
 
 2.  gcd(a, b) divides a
     mun:gcd-integer
@@ -107,10 +107,10 @@ theorem scaled-gcd-bound
     mun:gcd-integer
 
 4.  not (c·a = 0 and c·b = 0)
-    thm:scaled-pair-not-both-zero x := a, y := b, from H4, H5
+    lem:scaled-pair-not-both-zero x := a, y := b, from H4, H5
 
 5.  gcd(c·a, c·b) ∈ ℕ
-    thm:gcd-positive x := c·a, y := c·b, from 4
+    lem:gcd-positive x := c·a, y := c·b, from 4
 
 6.  c divides c
     mun:divides-self n := c

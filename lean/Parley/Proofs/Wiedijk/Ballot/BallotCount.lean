@@ -74,7 +74,7 @@ theorem ballot_count (a : ℤ) (hH1 : 0 ≤ a) (b : ℤ) (hH2 : 0 ≤ b) (hH3 : 
       have s1_9 : n = 0 := le_antisymm s1_5 s1_7
       -- 1.10. algebra, from 1.8, 1.9
       have s1_10 : m - n = 0 := by linear_combination s1_8 + (-1) * s1_9
-      -- 1.11. thm:good-finite
+      -- 1.11. lem:good-finite
       have s1_11 : {c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + n) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + n) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)}.Finite := by exact (Parley.Proofs.Wiedijk.Ballot.GoodFinite.good_finite (m := m) hK1 (n := n) hK2)
       -- 1.12. mun:card-nat0 X := G(m, n), from 1.11
       have s1_12 : 0 ≤ ({c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + n) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + n) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)}.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := {c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + n) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + n) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)}) s1_11)
@@ -101,7 +101,7 @@ theorem ballot_count (a : ℤ) (hH1 : 0 ≤ a) (b : ℤ) (hH2 : 0 ≤ b) (hH3 : 
         -- 1.16.4. cases, from 1.16.3
         rcases s1_16_3 with hC4 | hC5
         · skip
-          -- 1.16.4.1. thm:no-votes-for-b, from 1.16.2
+          -- 1.16.4.1. lem:no-votes-for-b, from 1.16.2
           have s1_16_4_1 : ({c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + 0) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + 0) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)}.ncard : ℤ) = 1 := by exact (Parley.Proofs.Wiedijk.Ballot.NoVotesForB.no_votes_for_b (m := m) s1_16_2)
           -- 1.16.4.2. substitute n = 0 (C4) into line 1.16.4.1
           have s1_16_4_2 : ({c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + n) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + n) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)}.ncard : ℤ) = 1 := Eq.subst (motive := (fun t : ℤ => ({c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + t) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + t) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)}.ncard : ℤ) = 1)) hC4.symm s1_16_4_1
@@ -141,7 +141,7 @@ theorem ballot_count (a : ℤ) (hH1 : 0 ≤ a) (b : ℤ) (hH2 : 0 ≤ b) (hH3 : 
           have s1_16_4_15 : n - 1 ≤ m := by exact le_trans s1_16_4_13 s1_16_4_14
           -- 1.16.4.16. instantiate m := m, n := n − 1 in IH, from 1.16.4.7, 1.16.4.12, 1.16.4.15
           have s1_16_4_16 : ({c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + (n - 1)) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + (n - 1)) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)}.ncard : ℤ) * (m + (n - 1)) = (m - (n - 1)) * (LeanBridges.Counting.choose (m + (n - 1)) m : ℤ) := by exact (hIH m hK4 (n - 1) s1_16_4_7 ⟨s1_16_4_12, s1_16_4_15⟩)
-          -- 1.16.4.17. thm:ballot-recurrence, from C3, 1.16.2, 1.16.4.5, 1.16.4.6, 1.16.4.7, 1.16.4.11, 1.16.4.16
+          -- 1.16.4.17. lem:ballot-recurrence, from C3, 1.16.2, 1.16.4.5, 1.16.4.6, 1.16.4.7, 1.16.4.11, 1.16.4.16
           exact (Parley.Proofs.Wiedijk.Ballot.BallotRecurrence.ballot_recurrence (m := m) s1_16_2 (n := n) s1_16_4_5 hC3 s1_16_4_11 s1_16_4_16)
       · skip
         -- 1.16.5. thm:tie-count, from K4

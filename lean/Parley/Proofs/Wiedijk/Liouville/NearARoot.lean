@@ -20,6 +20,7 @@ public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Order.Lattice
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -47,7 +48,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.Liouville.NearARoot
 
-theorem near_a_root (f : ℝ → ℝ) (hH2 : ContinuousOn f (Set.univ : Set ℝ)) (hH3 : ∀ x ∈ (Set.univ : Set ℝ), (Set.univ : Set ℝ) ∈ nhds x ∧ DifferentiableAt ℝ f x) (α : ℝ) (hH5 : f α = 0) (K : ℝ) (hH7 : K > 0) (hH8 : ∀ t ∈ (Set.Icc (α - 1) (α + 1) : Set ℝ), abs ((deriv f) t) ≤ K) (x : ℝ) (hH10 : abs (α - x) ≤ 1) :
+lemma near_a_root (f : ℝ → ℝ) (hH2 : ContinuousOn f (Set.univ : Set ℝ)) (hH3 : ∀ x ∈ (Set.univ : Set ℝ), (Set.univ : Set ℝ) ∈ nhds x ∧ DifferentiableAt ℝ f x) (α : ℝ) (hH5 : f α = 0) (K : ℝ) (hH7 : K > 0) (hH8 : ∀ t ∈ (Set.Icc (α - 1) (α + 1) : Set ℝ), abs ((deriv f) t) ≤ K) (x : ℝ) (hH10 : abs (α - x) ≤ 1) :
     abs (f x) ≤ K * abs (α - x) := by
   -- 1. mun:abs-difference-le x := α, c := x, δ := 1, from H10
   have s1 : x - 1 ≤ α ∧ α ≤ x + 1 := ⟨by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_le (x := α) (c := x) (δ := (1 : ℝ)))).mp hH10).1, by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_le (x := α) (c := x) (δ := (1 : ℝ)))).mp hH10).2⟩
@@ -111,7 +112,7 @@ theorem near_a_root (f : ℝ → ℝ) (hH2 : ContinuousOn f (Set.univ : Set ℝ)
     -- 7.8. cases, from 7.7
     rcases s7_7 with hC3 | hC4
     · skip
-      -- 7.8.1. thm:mean-value-bound a := x, b := α, M := K, from C3, H2, H3, 4
+      -- 7.8.1. lem:mean-value-bound a := x, b := α, M := K, from C3, H2, H3, 4
       have s7_8_1 : abs (f α - f x) ≤ K * (α - x) := by exact (Parley.Proofs.Wiedijk.Liouville.MeanValueBound.mean_value_bound (f := f) hH2 hH3 (a := x) (b := α) hC3 (M := K) s4)
       -- 7.8.2. algebra, from H5
       have s7_8_2 : f α - f x = -f x := by linear_combination hH5
@@ -128,7 +129,7 @@ theorem near_a_root (f : ℝ → ℝ) (hH2 : ContinuousOn f (Set.univ : Set ℝ)
       -- 7.8.8. transitivity, from 7.8.4, 7.8.3, 7.8.1, 7.8.7
       exact LE.le.trans_eq (Eq.trans_le (Eq.trans s7_8_4.symm s7_8_3.symm) s7_8_1) s7_8_7
     · skip
-      -- 7.8.9. thm:mean-value-bound a := α, b := x, M := K, from C4, H2, H3, 5
+      -- 7.8.9. lem:mean-value-bound a := α, b := x, M := K, from C4, H2, H3, 5
       have s7_8_9 : abs (f x - f α) ≤ K * (x - α) := by exact (Parley.Proofs.Wiedijk.Liouville.MeanValueBound.mean_value_bound (f := f) hH2 hH3 (a := α) (b := x) hC4 (M := K) s5)
       -- 7.8.10. algebra, from H5
       have s7_8_10 : f x - f α = f x := by linear_combination (-1) * hH5

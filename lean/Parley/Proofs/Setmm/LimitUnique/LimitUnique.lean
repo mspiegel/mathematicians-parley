@@ -31,9 +31,9 @@ namespace Parley.Proofs.Setmm.LimitUnique.LimitUnique
 
 theorem limit_unique (x : ℤ → ℝ) (A : ℝ) (B : ℝ) (hH4 : Filter.Tendsto (fun n : ℤ => (x n : ℝ)) Filter.atTop (nhds A)) (hH5 : Filter.Tendsto (fun n : ℤ => (x n : ℝ)) Filter.atTop (nhds B)) :
     A = B := by
-  -- 1. thm:limit-at-most, from H4, H5
+  -- 1. lem:limit-at-most, from H4, H5
   have s1 : A ≤ B := by exact (Parley.Proofs.Setmm.LimitUnique.LimitAtMost.limit_at_most (x := x) (A := A) (B := B) hH4 hH5)
-  -- 2. thm:limit-at-most A := B, B := A, from H4, H5
+  -- 2. lem:limit-at-most A := B, B := A, from H4, H5
   have s2 : B ≤ A := by exact (Parley.Proofs.Setmm.LimitUnique.LimitAtMost.limit_at_most (x := x) (A := B) (B := A) hH5 hH4)
   -- 3. antisymmetry, from 1, 2
   exact le_antisymm s1 s2

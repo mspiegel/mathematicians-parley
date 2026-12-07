@@ -9,7 +9,7 @@ import mundane theorem    stdlib/numbers/exponent-step
 import mundane theorem    stdlib/numbers/power-nat
 import mundane theorem    stdlib/numbers/reciprocal-order
 
-theorem harmonic-block
+lemma harmonic-block
   note        Doubling the number of terms from 2^j to 2^(j + 1) adds 2^j
               terms, each at least 1/2^(j + 1), so the sum grows by at
               least 1/2.
@@ -147,7 +147,7 @@ theorem harmonic-unbounded
     assume step 2 is true for m, the induction hypothesis             (IH)
 
     2.5.  Σ(k = 1 to 2^(m + 1)) 1/k ≥ Σ(k = 1 to 2^m) 1/k + 1/2
-          thm:harmonic-block j := m
+          lem:harmonic-block j := m
 
     2.6.  Σ(k = 1 to 2^m) 1/k + 1/2 ≥ (m + 1)/2
           inequalities

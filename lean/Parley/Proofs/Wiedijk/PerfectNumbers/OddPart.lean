@@ -22,6 +22,7 @@ public import Mathlib.Order.Basic
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -48,7 +49,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.PerfectNumbers.OddPart
 
-theorem odd_part (n : ℤ) (hH1 : 0 < n) :
+lemma odd_part (n : ℤ) (hH1 : 0 < n) :
     (∃ k : ℤ, 0 ≤ k ∧ (∃ m : ℤ, 0 < m ∧ (Odd m ∧ n = 2 ^ k.toNat * m))) := by
   -- 1. induction on N starting at 0
   have s1 : ∀ N : ℤ, 0 ≤ N → (∀ j : ℤ, j ∈ Finset.Icc 1 N → (∃ k : ℤ, 0 ≤ k ∧ (∃ m : ℤ, 0 < m ∧ (Odd m ∧ j = 2 ^ k.toNat * m)))) := by

@@ -37,7 +37,7 @@ theorem pythagorean_triples (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c :
   constructor
   · skip
     intro hD1
-    -- 1. thm:triple-parameters, from D1
+    -- 1. lem:triple-parameters, from D1
     exact (Parley.Proofs.Wiedijk.PythagoreanTriples.TripleParameters.triple_parameters (a := a) hH1 (b := b) hH2 (c := c) hH3 hD1)
   · skip
     intro hD2
@@ -45,7 +45,7 @@ theorem pythagorean_triples (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c :
     have s2 : ∃ k : ℤ, 0 < k ∧ (∃ m : ℤ, 0 < m ∧ (∃ n : ℤ, 0 < n ∧ (c = k * (m ^ 2 + n ^ 2) ∧ ({a, b} : Set ℤ) = ({k * (m ^ 2 - n ^ 2), 2 * k * m * n} : Set ℤ)))) := hD2
     -- 3. obtain k, m, n from line 2
     obtain ⟨k, s3a, m, s3b, n, s3c, ⟨s3d, s3e⟩⟩ := s2
-    -- 4. thm:triple-from-parameters, from 3
+    -- 4. lem:triple-from-parameters, from 3
     exact (Parley.Proofs.Wiedijk.PythagoreanTriples.TripleFromParameters.triple_from_parameters (a := a) hH1 (b := b) hH2 (c := c) hH3 (k := k) s3a (m := m) s3b (n := n) s3c s3d s3e)
 
 end Parley.Proofs.Wiedijk.PythagoreanTriples.PythagoreanTriples

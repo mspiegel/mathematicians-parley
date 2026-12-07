@@ -36,6 +36,7 @@ public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Tactic.Field
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -67,7 +68,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.Leibniz.PowerIntegral
 
-theorem power_integral (m : ℤ) (hH1 : 0 ≤ m) :
+lemma power_integral (m : ℤ) (hH1 : 0 ≤ m) :
     (∫ t in 0..1, (t ^ m.toNat : ℝ)) = 1 / ((m : ℝ) + 1) := by
   set p : ℝ → ℝ := fun x : ℝ => x ^ m.toNat with hD1
   set q : ℝ → ℝ := fun x : ℝ => x ^ (m + 1).toNat with hD2

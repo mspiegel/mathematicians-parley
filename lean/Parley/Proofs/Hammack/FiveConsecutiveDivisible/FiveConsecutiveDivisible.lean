@@ -53,7 +53,7 @@ theorem five_consecutive_divisible (n : ℤ) :
     have s2_2 : 0 < n := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := n) s2_1)
     -- 2.3. mun:nat-minus-one, from 2.2
     have s2_3 : 0 ≤ n - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := n) s2_2)
-    -- 2.4. thm:five-consecutive-natural m := n − 1, from 2.3
+    -- 2.4. lem:five-consecutive-natural m := n − 1, from 2.3
     have s2_4 : (120 : ℤ) ∣ (n - 1 + 1) * (n - 1 + 2) * (n - 1 + 3) * (n - 1 + 4) * (n - 1 + 5) := by exact (Parley.Proofs.Hammack.FiveConsecutiveDivisible.FiveConsecutiveNatural.five_consecutive_natural (m := n - 1) s2_3)
     -- 2.5. substitute
     have c1 : (n - 1 + 1) * (n - 1 + 2) * (n - 1 + 3) * (n - 1 + 4) * (n - 1 + 5) = n * (n + 1) * (n + 2) * (n + 3) * (n + 4) := by ring1
@@ -115,7 +115,7 @@ theorem five_consecutive_divisible (n : ℤ) :
       -- 2.7.10. mun:nat-minus-one n := k
       have s2_7_10 : 0 ≤ k - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := k) hD1_pos)
       set P : ℤ := (k - 1 + 1) * (k - 1 + 2) * (k - 1 + 3) * (k - 1 + 4) * (k - 1 + 5) with hD2
-      -- 2.7.11. thm:five-consecutive-natural m := k − 1, from D2, 2.7.10
+      -- 2.7.11. lem:five-consecutive-natural m := k − 1, from D2, 2.7.10
       have s2_7_11 : (120 : ℤ) ∣ P := by
         simp only [hD2] at ⊢
         push_cast at ⊢

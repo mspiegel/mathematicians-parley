@@ -59,7 +59,7 @@ theorem lhopital (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a b : Set �
   have s4 : ∀ x ∈ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ), True := by intro x h_x; exact by trivial
   -- 5. mun:function-into, from 4
   have s5 : Set.MapsTo q ((Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := q) (X := (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) (Y := (Set.univ : Set ℝ)) (by intro x _; exact Set.mem_univ _))
-  -- 6. thm:quotient-between f := f, from H3, H7, H8, H9, H10, H11
+  -- 6. lem:quotient-between f := f, from H3, H7, H8, H9, H10, H11
   have s6 : ∀ x ∈ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ), g x ≠ 0 := by intro x h_x; (exact (Parley.Proofs.Wiedijk.Lhopital.QuotientBetween.quotient_between (a := a) (b := b) (c := c) hH3 (f := f) (Set.mapsTo_univ _ _) (g := g) (Set.mapsTo_univ _ _) hH7 hH8 hH9 hH10 hH11 (x := x) h_x).1)
   -- 7. membership, from D2
   have r596_3 : ∀ x ∈ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ), g x ≠ 0 := by exact s6
@@ -80,7 +80,7 @@ theorem lhopital (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a b : Set �
     have s10_3 : ∀ x ∈ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ), x ≠ c ∧ abs (x - c) < δ → abs (r x - L) < ε := by
       intro x hK2
       intro hA2
-      -- 10.3.1. obtain ξ: thm:quotient-between, from H3, H7, H8, H9, H10, H11, K2
+      -- 10.3.1. obtain ξ: lem:quotient-between, from H3, H7, H8, H9, H10, H11, K2
       have r629_1 : g x ≠ 0 := by exact (s6 x hK2)
       obtain ⟨ξ, s10_3_1a, s10_3_1b⟩ := (Parley.Proofs.Wiedijk.Lhopital.QuotientBetween.quotient_between (a := a) (b := b) (c := c) hH3 (f := f) (Set.mapsTo_univ _ _) (g := g) (Set.mapsTo_univ _ _) hH7 hH8 hH9 hH10 hH11 (x := x) hK2).2
       -- 10.3.2. transitivity, from 10.3.1, A2

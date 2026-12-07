@@ -13,6 +13,7 @@ public import Mathlib.Order.Basic
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -33,7 +34,7 @@ public section
 
 namespace Parley.Proofs.Hammack.FiveConsecutiveDivisible.ScaledBinomialStep
 
-theorem scaled_binomial_step (m : ℤ) (hH1 : 0 ≤ m) (i : ℤ) (hH2 : 0 ≤ i) (j : ℤ) (hH3 : 0 < j) (hH4 : j - 1 = i) :
+lemma scaled_binomial_step (m : ℤ) (hH1 : 0 ≤ m) (i : ℤ) (hH2 : 0 ≤ i) (j : ℤ) (hH3 : 0 < j) (hH4 : j - 1 = i) :
     j * (LeanBridges.Counting.choose (m + j) j : ℤ) = (m + j) * (LeanBridges.Counting.choose (m + i) i : ℤ) := by
   -- 1. inequalities
   have s1 : j = i + 1 := by linarith only [hH4]
@@ -44,7 +45,7 @@ theorem scaled_binomial_step (m : ℤ) (hH1 : 0 ≤ m) (i : ℤ) (hH2 : 0 ≤ i)
   -- 4. def:range-between k := j, a := 1, b := (m + i) + 1, from 3
   have r33_1 : 1 ≤ j := by linarith only [hH3]
   have s4 : j ∈ Finset.Icc (1 : ℤ) (m + i + 1) := ((Parley.Items.Stdlib.Sums.def_range_between (k := j) (a := (1 : ℤ)) (b := m + i + 1))).mpr ⟨r33_1, s3⟩
-  -- 5. thm:weighted-term m := m + i, k := j, from 4
+  -- 5. lem:weighted-term m := m + i, k := j, from 4
   have s5 : j * (LeanBridges.Counting.choose (m + i + 1) j : ℤ) = (m + i + 1) * (LeanBridges.Counting.choose (m + i) (j - 1) : ℤ) := by exact (Parley.Proofs.Hammack.WeightedBinomialSum.WeightedTerm.weighted_term (m := m + i) (add_nonneg (hH1) (hH2)) (k := j) s4)
   -- 6. substitute j − 1 = i (H4) into line 5
   have s6 : j * (LeanBridges.Counting.choose (m + i + 1) j : ℤ) = (m + i + 1) * (LeanBridges.Counting.choose (m + i) i : ℤ) := Eq.subst (motive := (fun t : ℤ => j * (LeanBridges.Counting.choose (m + i + 1) j : ℤ) = (m + i + 1) * (LeanBridges.Counting.choose (m + i) t : ℤ))) hH4 s5

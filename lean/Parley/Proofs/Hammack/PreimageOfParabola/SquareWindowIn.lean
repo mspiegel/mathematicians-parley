@@ -7,6 +7,7 @@ public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -26,7 +27,7 @@ public section
 
 namespace Parley.Proofs.Hammack.PreimageOfParabola.SquareWindowIn
 
-theorem square_window_in (t : ℝ) (hH2 : 3 ≤ t) (hH3 : t ≤ 4) :
+lemma square_window_in (t : ℝ) (hH2 : 3 ≤ t) (hH3 : t ≤ 4) :
     12 ≤ t ^ 2 + 3 ∧ t ^ 2 + 3 ≤ 19 := by
   -- 1. inequalities, from H2
   have s1 : t ≥ 0 := by linarith only [hH2]

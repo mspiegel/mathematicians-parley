@@ -10,7 +10,7 @@ import mundane theorem    stdlib/calculus/open-within-closed
 import mundane theorem    stdlib/functions/function-into
 import mundane theorem    stdlib/sets/in-subset
 
-theorem zero-derivative-ends
+lemma zero-derivative-ends
   note        A function whose derivative is 0 inside [a, b] takes the same
               value at both ends: by the mean value theorem, its chord's
               slope is a derivative, which is 0.
@@ -180,7 +180,7 @@ let H(x) = G(x) − F(x), for x ∈ [a, b]                                (D2)
 22. G(b) − F(b) = G(a) − F(a)
     calculation
       G(b) − F(b) = H(b)                                       19
-                  = H(a)                                       thm:zero-derivative-ends, from H3, 14, 15, 17
+                  = H(a)                                       lem:zero-derivative-ends, from H3, 14, 15, 17
                   = G(a) − F(a)                                18
     requires H : [a, b] → ℝ: from 10
     requires b ∈ [a, b]: from 2

@@ -11,7 +11,7 @@ import mundane theorem    stdlib/numbers/nat0-as-int
 import mundane theorem    stdlib/numbers/nonneg-or-neg
 import mundane theorem    stdlib/numbers/pos-int-nat
 
-theorem even-power-of-minus-one
+lemma even-power-of-minus-one
   note        Each step of 2 in the exponent multiplies by (−1)² = 1.
   let k ∈ ℕ₀                                                          (H1)
   then (−1)^(2·k) = 1
@@ -40,13 +40,13 @@ theorem even-power-of-minus-one
 2.  (−1)^(2·k) = 1
     instantiate j := k in line 1
 
-theorem odd-power-of-minus-one
+lemma odd-power-of-minus-one
   note        (−1)^(2k + 1) is (−1)^(2k) times −1, which is −1.
   let k ∈ ℕ₀                                                          (H1)
   then (−1)^(2·k + 1) = −1
 
 1.  (−1)^(2·k) = 1
-    thm:even-power-of-minus-one
+    lem:even-power-of-minus-one
 
 2.  (−1)^(2·k + 1) = −1
     calculation
@@ -54,7 +54,7 @@ theorem odd-power-of-minus-one
                      = 1·(−1)             substitute line 1
                      = −1                 arithmetic
 
-theorem sign-of-even
+lemma sign-of-even
   note        An even natural number is 2k with k a natural number.
   let n ∈ ℕ                                                           (H1)
   assume n is even                                                    (H2)
@@ -81,12 +81,12 @@ theorem sign-of-even
     mun:pos-int-nat m := k, from 5
 
 7.  (−1)^(2·k) = 1
-    thm:even-power-of-minus-one, from 6
+    lem:even-power-of-minus-one, from 6
 
 8.  (−1)^n = 1
     substitute 2·k = n (line 1) into line 7
 
-theorem sign-of-odd
+lemma sign-of-odd
   note        An odd natural number is 2k + 1 with k a natural number or 0.
   let n ∈ ℕ                                                           (H1)
   assume n is odd                                                     (H2)
@@ -111,12 +111,12 @@ theorem sign-of-odd
     mun:nat0-as-int n := k, from 4
 
 6.  (−1)^(2·k + 1) = −1
-    thm:odd-power-of-minus-one, from 5
+    lem:odd-power-of-minus-one, from 5
 
 7.  (−1)^n = −1
     substitute 2·k + 1 = n (line 1) into line 6
 
-theorem alternating-value-even
+lemma alternating-value-even
   note        When m is even, (−1)^m = 1 and (2m − 1 + 1)/4 = m/2.
   let f : ℕ → ℤ                                                       (H1)
   assume for all n ∈ ℕ, f(n) = ((−1)^n·(2n − 1) + 1)/4               (H2)
@@ -125,7 +125,7 @@ theorem alternating-value-even
   then f(m) = m/2
 
 1.  (−1)^m = 1
-    thm:sign-of-even n := m, from H4
+    lem:sign-of-even n := m, from H4
 
 2.  f(m) = m/2
     calculation
@@ -133,7 +133,7 @@ theorem alternating-value-even
            = (1·(2·m − 1) + 1)/4         substitute line 1
            = m/2                         algebra
 
-theorem alternating-value-odd
+lemma alternating-value-odd
   note        When m is odd, (−1)^m = −1 and (−(2m − 1) + 1)/4 = (1 − m)/2.
   let f : ℕ → ℤ                                                       (H1)
   assume for all n ∈ ℕ, f(n) = ((−1)^n·(2n − 1) + 1)/4               (H2)
@@ -142,7 +142,7 @@ theorem alternating-value-odd
   then f(m) = (1 − m)/2
 
 1.  (−1)^m = −1
-    thm:sign-of-odd n := m, from H4
+    lem:sign-of-odd n := m, from H4
 
 2.  f(m) = (1 − m)/2
     calculation
@@ -178,7 +178,7 @@ theorem alternating-bijection
           assume s is even                                            (C1)
 
           1.3.1.  f(s) = s/2
-                  thm:alternating-value-even m := s, from C1, H2
+                  lem:alternating-value-even m := s, from C1, H2
 
           1.3.2.  s = t
                   cases, from 1.2
@@ -190,7 +190,7 @@ theorem alternating-bijection
                             calculation
                               s/2 = f(s)    1.3.1
                                   = f(t)    A1
-                                  = t/2     thm:alternating-value-even m := t, from C2, H2
+                                  = t/2     lem:alternating-value-even m := t, from C2, H2
 
                   1.3.2.2.  s = t
                             algebra, from 1.3.2.1
@@ -202,7 +202,7 @@ theorem alternating-bijection
                             calculation
                               s/2 = f(s)          1.3.1
                                   = f(t)          A1
-                                  = (1 − t)/2     thm:alternating-value-odd m := t, from C3, H2
+                                  = (1 − t)/2     lem:alternating-value-odd m := t, from C3, H2
 
                   1.3.2.4.  s + t = 1
                             algebra, from 1.3.2.3
@@ -219,7 +219,7 @@ theorem alternating-bijection
           assume s is odd                                             (C4)
 
           1.3.3.  f(s) = (1 − s)/2
-                  thm:alternating-value-odd m := s, from C4, H2
+                  lem:alternating-value-odd m := s, from C4, H2
 
           1.3.4.  s = t
                   cases, from 1.2
@@ -231,7 +231,7 @@ theorem alternating-bijection
                             calculation
                               (1 − s)/2 = f(s)    1.3.3
                                         = f(t)    A1
-                                        = t/2     thm:alternating-value-even m := t, from C5, H2
+                                        = t/2     lem:alternating-value-even m := t, from C5, H2
 
                   1.3.4.2.  s + t = 1
                             algebra, from 1.3.4.1
@@ -251,7 +251,7 @@ theorem alternating-bijection
                             calculation
                               (1 − s)/2 = f(s)          1.3.3
                                         = f(t)          A1
-                                        = (1 − t)/2     thm:alternating-value-odd m := t, from C6, H2
+                                        = (1 − t)/2     lem:alternating-value-odd m := t, from C6, H2
 
                   1.3.4.6.  s = t
                             algebra, from 1.3.4.5
@@ -291,7 +291,7 @@ theorem alternating-bijection
                   def:odd n := 1 − 2·y, from 3.2.4
 
           3.2.6.  f(1 − 2·y) = (1 − (1 − 2·y))/2
-                  thm:alternating-value-odd m := 1 − 2·y, from H2, 3.2.3, 3.2.5
+                  lem:alternating-value-odd m := 1 − 2·y, from H2, 3.2.3, 3.2.5
 
           3.2.7.  y = f(1 − 2·y)
                   algebra, from 3.2.6
@@ -314,7 +314,7 @@ theorem alternating-bijection
                   def:even n := 2·y
 
           3.2.12. f(2·y) = (2·y)/2
-                  thm:alternating-value-even m := 2·y, from H2, 3.2.10, 3.2.11
+                  lem:alternating-value-even m := 2·y, from H2, 3.2.10, 3.2.11
 
           3.2.13. y = f(2·y)
                   algebra, from 3.2.12
@@ -355,7 +355,7 @@ theorem alternating-inverse
           def:even n := 2·m
 
     2.4.  f(2·m) = (2·m)/2
-          thm:alternating-value-even m := 2·m, from H2, 2.2, 2.3
+          lem:alternating-value-even m := 2·m, from H2, 2.2, 2.3
 
     2.5.  f⁻¹(f(2·m)) = 2·m
           mun:inverse-value g := f, y := 2·m, from 1, 2.2
@@ -389,7 +389,7 @@ theorem alternating-inverse
           def:odd n := 1 − 2·m, from 3.4
 
     3.6.  f(1 − 2·m) = (1 − (1 − 2·m))/2
-          thm:alternating-value-odd m := 1 − 2·m, from H2, 3.3, 3.5
+          lem:alternating-value-odd m := 1 − 2·m, from H2, 3.3, 3.5
 
     3.7.  f⁻¹(f(1 − 2·m)) = 1 − 2·m
           mun:inverse-value g := f, y := 1 − 2·m, from 1, 3.3

@@ -1,8 +1,8 @@
 //! thm:proofs/wiedijk/sqrt2-irrational/sqrt2-irrational as a Metamath proof.
 //!
-//! The proof cites thm:proofs/wiedijk/sqrt2-irrational/even-square, which
+//! The proof cites lem:proofs/wiedijk/sqrt2-irrational/even-square, which
 //! `parity.mm` proves, so this file builds on that one rather than on set.mm
-//! directly. thm:proofs/wiedijk/sqrt2-irrational/lowest-terms and the three `algebra`
+//! directly. lem:proofs/wiedijk/sqrt2-irrational/lowest-terms and the three `algebra`
 //! steps are axioms here; everything else is the real thing.
 
 use super::Part;
@@ -836,14 +836,14 @@ pub fn text() -> String {
    copy of that file truncated after oddm1even, which is the last statement it
    uses.
 
-   thm:proofs/wiedijk/sqrt2-irrational/lowest-terms and the proof's three `algebra`
+   lem:proofs/wiedijk/sqrt2-irrational/lowest-terms and the proof's three `algebra`
    steps are axioms here. Everything else uses set.mm's own theorems, or
-   thm:proofs/wiedijk/sqrt2-irrational/even-square, which parity.mm proves.
+   lem:proofs/wiedijk/sqrt2-irrational/even-square, which parity.mm proves.
 $)
 
 $[ parity.mm $]
 
-$( thm:proofs/wiedijk/sqrt2-irrational/lowest-terms, stated as its readable form
+$( lem:proofs/wiedijk/sqrt2-irrational/lowest-terms, stated as its readable form
    states it. set.mm's nearest statement is qredeu, which gives a unique
    pair in ( ZZ X. NN ) whose gcd is 1; the shapes do not match, and closing
    the gap is a proof of its own. $)

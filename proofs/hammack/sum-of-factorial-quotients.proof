@@ -59,7 +59,7 @@ theorem quotient-terms-sum
 2.  Σ(k = 1 to n) t(k) = Σ(k = 1 to n) k/(k + 1)!
     mun:sum-termwise a := 1, b := n, from H3, 1
 
-theorem factorial-quotient-step
+lemma factorial-quotient-step
   note        With F the factorial (k + 1)! and c = k + 1, adding c/(F·(c + 1))
               to 1 − 1/F gives 1 − 1/(F·(c + 1)): the term is (1/F)·(c/(c + 1)),
               and c/(c + 1) is 1 − 1/(c + 1).
@@ -135,7 +135,7 @@ theorem sum-of-factorial-quotients
             Σ(j = 1 to k + 1) j/(j + 1)! = Σ(j = 1 to k) j/(j + 1)! + (k + 1)/((k + 1) + 1)!      mun:sum-extended a := 1, n := k, from 1
                                          = 1 − 1/(k + 1)! + (k + 1)/((k + 1) + 1)!                substitute IH
                                          = 1 − 1/(k + 1)! + (k + 1)/((k + 1)!·((k + 1) + 1))      substitute line 2.4
-                                         = 1 − 1/((k + 1)!·((k + 1) + 1))                         thm:factorial-quotient-step c := k + 1, F := (k + 1)!, from 2.5
+                                         = 1 − 1/((k + 1)!·((k + 1) + 1))                         lem:factorial-quotient-step c := k + 1, F := (k + 1)!, from 2.5
                                          = 1 − 1/((k + 1) + 1)!                                   substitute line 2.4
           requires k ≥ 1: from K
 

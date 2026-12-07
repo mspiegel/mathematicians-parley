@@ -1,4 +1,4 @@
-import theorem            proofs/wiedijk/sqrt2-irrational/even-square
+import lemma              proofs/wiedijk/sqrt2-irrational/even-square
 import definition         stdlib/divisibility/even
 import mundane theorem    stdlib/divisibility/not-both
 
@@ -22,7 +22,7 @@ suppose a² − 4b − 2 = 0                                               (S)
     def:even n := a², from 2
 
 4.  a is even
-    thm:even-square n := a, from 3
+    lem:even-square n := a, from 3
 
 5.  k ∈ ℤ. a = 2k.
     obtain k: def:even n := a, from 4

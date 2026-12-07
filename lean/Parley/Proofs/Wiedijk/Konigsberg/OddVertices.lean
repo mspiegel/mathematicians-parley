@@ -26,6 +26,7 @@ public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.Linter.Style
@@ -54,7 +55,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.Konigsberg.OddVertices
 
-theorem odd_vertices {α β : Type*} [Nonempty α] [Nonempty β] (V : Set α) (E : Set β) (G : β → Sym2 α) [LeanBridges.Graphs.Multigraph V E G] (hH2 : ∃ n : ℤ, 0 ≤ n ∧ (∃ e : ℤ → β, Set.MapsTo e (Set.Icc (1 : ℤ) n : Set ℤ) E ∧ (∃ v : ℤ → α, Set.MapsTo v (Set.Icc (0 : ℤ) n : Set ℤ) V ∧ (((∀ i : ℤ, i ∈ Finset.Icc 1 n → G (e i) = Sym2.mk (v (i - 1)) (v i)) ∧ Set.MapsTo e (Set.Icc (1 : ℤ) n : Set ℤ) E ∧ Set.InjOn e (Set.Icc (1 : ℤ) n : Set ℤ)) ∧ (∀ a ∈ E, ∃ i : ℤ, i ∈ Finset.Icc 1 n ∧ a = e i))))) :
+lemma odd_vertices {α β : Type*} [Nonempty α] [Nonempty β] (V : Set α) (E : Set β) (G : β → Sym2 α) [LeanBridges.Graphs.Multigraph V E G] (hH2 : ∃ n : ℤ, 0 ≤ n ∧ (∃ e : ℤ → β, Set.MapsTo e (Set.Icc (1 : ℤ) n : Set ℤ) E ∧ (∃ v : ℤ → α, Set.MapsTo v (Set.Icc (0 : ℤ) n : Set ℤ) V ∧ (((∀ i : ℤ, i ∈ Finset.Icc 1 n → G (e i) = Sym2.mk (v (i - 1)) (v i)) ∧ Set.MapsTo e (Set.Icc (1 : ℤ) n : Set ℤ) E ∧ Set.InjOn e (Set.Icc (1 : ℤ) n : Set ℤ)) ∧ (∀ a ∈ E, ∃ i : ℤ, i ∈ Finset.Icc 1 n ∧ a = e i))))) :
     {x ∈ V | ∃ m : ℕ, {a ∈ E | x ∈ G a}.encard = (m : ℕ∞) ∧ Odd (m : ℤ)}.encard ≤ ((2 : ℕ) : ℕ∞) := by
   -- 1. obtain n, e, v: def:traversable, from H2
   obtain ⟨n, s1a, e, s1b, v, s1c, s1d⟩ := ((Parley.Items.Stdlib.Graphs.def_traversable (E := E) (V := V) (G := G))).mp hH2

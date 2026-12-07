@@ -61,7 +61,7 @@ theorem cubed_mobius_one_to_one (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.univ
       calc ((s + 1) / (s - 1)) ^ 3 = f s := by exact (hH2 s hK1).symm
         _ = f t := hA1
         _ = ((t + 1) / (t - 1)) ^ 3 := by exact (hH2 t hK2)
-    -- 1.6. thm:cube-injective a := (s + 1)/(s − 1), b := (t + 1)/(t − 1), from 1.5
+    -- 1.6. lem:cube-injective a := (s + 1)/(s − 1), b := (t + 1)/(t − 1), from 1.5
     have r96_1 : s - 1 ≠ 0 := by exact s1_3
     have r96_2 : t - 1 ≠ 0 := by exact s1_4
     have s1_6 : (s + 1) / (s - 1) = (t + 1) / (t - 1) := by exact (Parley.Proofs.Hammack.CubeRootInjective.CubeInjective.cube_injective (a := (s + 1) / (s - 1)) (b := (t + 1) / (t - 1)) s1_5)

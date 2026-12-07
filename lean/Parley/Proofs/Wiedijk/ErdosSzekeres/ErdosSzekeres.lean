@@ -103,9 +103,9 @@ theorem erdos_szekeres (r : ℤ) (hH1 : 0 < r) (s : ℤ) (hH2 : 0 < s) (N : ℤ)
     -- 1.4.6. exhibit, from 1.4.1, 1.4.5
     have s1_4_6 : ∃ S ∈ 𝒫 (Set.Icc (1 : ℤ) N : Set ℤ), r ≤ (S.ncard : ℤ) ∧ (∀ i ∈ S, ∀ j ∈ S, i < j → a i < a j) ∨ s ≤ (S.ncard : ℤ) ∧ (∀ i ∈ S, ∀ j ∈ S, i < j → a i > a j) := ⟨T, s1_4_1a, s1_4_5⟩
     exact hS1 s1_4_6
-  -- 1.5. obtain L: thm:longest-runs c := a, from 1.1
+  -- 1.5. obtain L: lem:longest-runs c := a, from 1.1
   obtain ⟨L, s1_5a, s1_5b⟩ := (Parley.Proofs.Wiedijk.ErdosSzekeres.LongestRuns.longest_runs (N := N) hH3 (r := r) hH1 (c := a) s1_1)
-  -- 1.6. obtain M: thm:longest-runs c := b, r := s, from 1.3, 1.4
+  -- 1.6. obtain M: lem:longest-runs c := b, r := s, from 1.3, 1.4
   obtain ⟨M, s1_6a, s1_6b⟩ := (Parley.Proofs.Wiedijk.ErdosSzekeres.LongestRuns.longest_runs (N := N) hH3 (r := s) hH2 (c := b) s1_4)
   set f : ℤ → ℤ × ℤ := fun i : ℤ => (L i, M i) with hD4
   -- 1.7. proof

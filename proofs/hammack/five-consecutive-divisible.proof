@@ -1,4 +1,4 @@
-import theorem            proofs/hammack/weighted-binomial-sum/weighted-term
+import lemma              proofs/hammack/weighted-binomial-sum/weighted-term
 import definition         stdlib/counting/C
 import mundane theorem    stdlib/counting/binomial-zero-index
 import definition         stdlib/divisibility/divides
@@ -9,7 +9,7 @@ import mundane theorem    stdlib/numbers/nonneg-or-neg
 import mundane theorem    stdlib/numbers/pos-int-nat
 import definition         stdlib/sums/range-between
 
-theorem scaled-binomial-step
+lemma scaled-binomial-step
   note        j·C(m + j, j) = (m + j)·C(m + i, i) when j − 1 = i: this is
               k·C(M + 1, k) = (M + 1)·C(M, k − 1) at M = m + i and k = j.
   let m ∈ ℕ₀                                                          (H1)
@@ -35,7 +35,7 @@ theorem scaled-binomial-step
     requires 1 ≤ j: inequalities, from H3
 
 5.  j·C((m + i) + 1, j) = ((m + i) + 1)·C(m + i, j − 1)
-    thm:weighted-term m := m + i, k := j, from 4
+    lem:weighted-term m := m + i, k := j, from 4
 
 6.  j·C((m + i) + 1, j) = ((m + i) + 1)·C(m + i, i)
     substitute j − 1 = i (H4) into line 5
@@ -47,7 +47,7 @@ theorem scaled-binomial-step
     substitute (m + i) + 1 = m + j (line 7) into line 6
 
 
-theorem five-consecutive-natural
+lemma five-consecutive-natural
   note        With c(j) = C(m + j, j), j·c(j) = (m + j)·c(j − 1). So
               c(1) = m + 1, 2·c(2) = (m + 2)(m + 1), and so on up to
               120·c(5) = (m + 1)(m + 2)(m + 3)(m + 4)(m + 5).
@@ -58,19 +58,19 @@ theorem five-consecutive-natural
     mun:binomial-zero-index n := m
 
 2.  1·C(m + 1, 1) = (m + 1)·C(m, 0)
-    thm:scaled-binomial-step i := 0, j := 1
+    lem:scaled-binomial-step i := 0, j := 1
 
 3.  2·C(m + 2, 2) = (m + 2)·C(m + 1, 1)
-    thm:scaled-binomial-step i := 1, j := 2
+    lem:scaled-binomial-step i := 1, j := 2
 
 4.  3·C(m + 3, 3) = (m + 3)·C(m + 2, 2)
-    thm:scaled-binomial-step i := 2, j := 3
+    lem:scaled-binomial-step i := 2, j := 3
 
 5.  4·C(m + 4, 4) = (m + 4)·C(m + 3, 3)
-    thm:scaled-binomial-step i := 3, j := 4
+    lem:scaled-binomial-step i := 3, j := 4
 
 6.  5·C(m + 5, 5) = (m + 5)·C(m + 4, 4)
-    thm:scaled-binomial-step i := 4, j := 5
+    lem:scaled-binomial-step i := 4, j := 5
 
 7.  C(m + 1, 1) = m + 1
     algebra, from 1, 2
@@ -117,7 +117,7 @@ theorem five-consecutive-divisible
           mun:nat-minus-one, from 2.2
 
     2.4.  120 divides ((n − 1) + 1)·((n − 1) + 2)·((n − 1) + 3)·((n − 1) + 4)·((n − 1) + 5)
-          thm:five-consecutive-natural m := n − 1, from 2.3
+          lem:five-consecutive-natural m := n − 1, from 2.3
 
     2.5.  120 divides n·(n + 1)·(n + 2)·(n + 3)·(n + 4)
           substitute
@@ -225,7 +225,7 @@ theorem five-consecutive-divisible
               reads the lemma's product at m = k − 1
 
           2.7.11. 120 divides P
-                  thm:five-consecutive-natural m := k − 1, from D2, 2.7.10
+                  lem:five-consecutive-natural m := k − 1, from D2, 2.7.10
 
           2.7.12. 120 divides P·(−1)
                   mun:divides-multiple e := 120, a := P, x := −1, from 2.7.11

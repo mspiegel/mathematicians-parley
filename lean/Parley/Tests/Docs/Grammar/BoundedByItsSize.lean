@@ -25,7 +25,7 @@ namespace Parley.Tests.Docs.Grammar.BoundedByItsSize
 
 theorem bounded_by_its_size (x : ℝ) :
     x ≤ abs x ∧ -x ≤ abs x := by
-  -- 1. thm:abs-sum
+  -- 1. lem:abs-sum
   have s1a : x ≤ abs x := by exact (Parley.Proofs.Wiedijk.TriangleInequality.AbsBounds.abs_bounds (x := x)).1
   have s1b : -x ≤ abs x := by exact (Parley.Proofs.Wiedijk.TriangleInequality.AbsBounds.abs_bounds (x := x)).2
   exact ⟨s1a, s1b⟩

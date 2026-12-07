@@ -11,6 +11,7 @@ public import Mathlib.Data.Nat.Notation
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -35,11 +36,11 @@ public section
 
 namespace Parley.Proofs.Hammack.Sqrt3Irrational.ThreeDividesSquare
 
-theorem three_divides_square (n : ℤ) (hH2 : (3 : ℤ) ∣ n ^ 2) :
+lemma three_divides_square (n : ℤ) (hH2 : (3 : ℤ) ∣ n ^ 2) :
     (3 : ℤ) ∣ n := by
   -- the theorem. contradiction
   by_contra hS
-  -- 1. thm:three-prime
+  -- 1. lem:three-prime
   have s1 : Nat.Prime (3 : ℤ).toNat := by exact Parley.Proofs.Hammack.Sqrt3Irrational.ThreePrime.three_prime
   -- 2. calculation
   have s2 : (Int.gcd n (3 : ℤ) : ℤ) = 1 := by

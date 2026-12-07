@@ -62,7 +62,7 @@ theorem ramsey {α : Type*} [Nonempty α] (V : Set α) (E : Set (Set α)) (F : S
           _ = (LeanBridges.Counting.choose (j - 1) (1 - 1 : ℤ) : ℤ) := by norm_num
           _ = (LeanBridges.Counting.choose (1 + j - 2) (1 - 1 : ℤ) : ℤ) := congrArg (fun t : ℤ => (LeanBridges.Counting.choose t (1 - 1 : ℤ) : ℤ)) s1_1.symm
           _ ≤ (X.ncard : ℤ) := hC1
-      -- 1.4. obtain W: thm:one-point-part G := E, from 1.2, 1.3
+      -- 1.4. obtain W: lem:one-point-part G := E, from 1.2, 1.3
       obtain ⟨W, s1_4a, s1_4b⟩ := (Parley.Proofs.Wiedijk.Ramsey.OnePointPart.one_point_part (X := X) (G := E) s1_2 s1_3)
       -- 1.5. mun:or-left, from 1.4
       have s1_5 : 1 ≤ (W.ncard : ℤ) ∧ (∀ Y ∈ 𝒫 W, (Y.ncard : ℤ) = 2 → Y ∈ E) ∨ j ≤ (W.ncard : ℤ) ∧ (∀ Y ∈ 𝒫 W, (Y.ncard : ℤ) = 2 → Y ∈ F) := by exact (Parley.Items.Stdlib.Reasoning.mun_or_left (P := 1 ≤ (W.ncard : ℤ) ∧ (∀ Y ∈ 𝒫 W, (Y.ncard : ℤ) = 2 → Y ∈ E)) (Q := j ≤ (W.ncard : ℤ) ∧ (∀ Y ∈ 𝒫 W, (Y.ncard : ℤ) = 2 → Y ∈ F)) s1_4b)
@@ -88,7 +88,7 @@ theorem ramsey {α : Type*} [Nonempty α] (V : Set α) (E : Set (Set α)) (F : S
             _ = (LeanBridges.Counting.choose k (k + 1 - 1) : ℤ) := congrArg (fun t : ℤ => (LeanBridges.Counting.choose k t : ℤ)) s1_7.symm
             _ = (LeanBridges.Counting.choose (k + 1 + 1 - 2) (k + 1 - 1) : ℤ) := congrArg (fun t : ℤ => (LeanBridges.Counting.choose t (k + 1 - 1) : ℤ)) s1_8_1.symm
             _ ≤ (X.ncard : ℤ) := hC2
-        -- 1.8.4. obtain W: thm:one-point-part G := F, from 1.8.2, 1.8.3
+        -- 1.8.4. obtain W: lem:one-point-part G := F, from 1.8.2, 1.8.3
         obtain ⟨W, s1_8_4a, s1_8_4b⟩ := (Parley.Proofs.Wiedijk.Ramsey.OnePointPart.one_point_part (X := X) (G := F) s1_8_2 s1_8_3)
         -- 1.8.5. mun:or-right, from 1.8.4
         have s1_8_5 : k + 1 ≤ (W.ncard : ℤ) ∧ (∀ Y ∈ 𝒫 W, (Y.ncard : ℤ) = 2 → Y ∈ E) ∨ 1 ≤ (W.ncard : ℤ) ∧ (∀ Y ∈ 𝒫 W, (Y.ncard : ℤ) = 2 → Y ∈ F) := by exact (Parley.Items.Stdlib.Reasoning.mun_or_right (P := k + 1 ≤ (W.ncard : ℤ) ∧ (∀ Y ∈ 𝒫 W, (Y.ncard : ℤ) = 2 → Y ∈ E)) (Q := 1 ≤ (W.ncard : ℤ) ∧ (∀ Y ∈ 𝒫 W, (Y.ncard : ℤ) = 2 → Y ∈ F)) s1_8_4b)

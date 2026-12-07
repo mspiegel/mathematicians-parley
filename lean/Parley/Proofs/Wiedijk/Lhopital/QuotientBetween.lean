@@ -19,6 +19,7 @@ public import Mathlib.Order.Filter.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -49,7 +50,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.Lhopital.QuotientBetween
 
-theorem quotient_between (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a b : Set ℝ)) (f : ℝ → ℝ) (hH4 : Set.MapsTo f ((Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) (Set.univ : Set ℝ)) (g : ℝ → ℝ) (hH5 : Set.MapsTo g ((Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) (Set.univ : Set ℝ)) (hH6 : ∀ x ∈ ((Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)), ((Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) ∈ nhds x ∧ DifferentiableAt ℝ f x) (hH7 : ∀ x ∈ ((Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)), ((Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) ∈ nhds x ∧ DifferentiableAt ℝ g x) (hH8 : Filter.Tendsto f (nhdsWithin c (((Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) \ {c})) (nhds 0)) (hH9 : Filter.Tendsto g (nhdsWithin c (((Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) \ {c})) (nhds 0)) (hH10 : ∀ t ∈ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ), (deriv g) t ≠ 0) (x : ℝ) (hH11 : x ∈ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) :
+lemma quotient_between (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a b : Set ℝ)) (f : ℝ → ℝ) (hH4 : Set.MapsTo f ((Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) (Set.univ : Set ℝ)) (g : ℝ → ℝ) (hH5 : Set.MapsTo g ((Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) (Set.univ : Set ℝ)) (hH6 : ∀ x ∈ ((Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)), ((Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) ∈ nhds x ∧ DifferentiableAt ℝ f x) (hH7 : ∀ x ∈ ((Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)), ((Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) ∈ nhds x ∧ DifferentiableAt ℝ g x) (hH8 : Filter.Tendsto f (nhdsWithin c (((Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) \ {c})) (nhds 0)) (hH9 : Filter.Tendsto g (nhdsWithin c (((Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) \ {c})) (nhds 0)) (hH10 : ∀ t ∈ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ), (deriv g) t ≠ 0) (x : ℝ) (hH11 : x ∈ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ)) :
     g x ≠ 0 ∧ (∃ ξ ∈ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ), abs (ξ - c) < abs (x - c) ∧ f x / g x = (deriv f) ξ / (deriv g) ξ) := by
   set F : ℝ → ℝ := fun t : ℝ => @ite _ (t = c) (Classical.propDecidable (t = c)) 0 (f t) with hD1
   set G : ℝ → ℝ := fun t : ℝ => @ite _ (t = c) (Classical.propDecidable (t = c)) 0 (g t) with hD2
@@ -133,7 +134,7 @@ theorem quotient_between (a : ℝ) (b : ℝ) (c : ℝ) (hH3 : c ∈ (Set.Ioo a b
   have s22 : x ∈ (Set.Ioo a b : Set ℝ) ∧ x ≠ c := ⟨by exact (((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.Ioo a b : Set ℝ)) (a := c) (u := x))).mp hH11).1, by
     have hI : x ≠ c := by exact ((((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.Ioo a b : Set ℝ)) (a := c) (u := x))).mp hH11).2)
     exact hI⟩
-  -- 23. thm:quotient-two-points u := c, v := x, from H3, 11, 13, 14, 15, 17, 19, 21, 22
+  -- 23. lem:quotient-two-points u := c, v := x, from H3, 11, 13, 14, 15, 17, 19, 21, 22
   have s23a : G c ≠ G x := by exact (Parley.Proofs.Wiedijk.Lhopital.QuotientTwoPoints.quotient_two_points (a := a) (b := b) (u := c) hH3 (v := x) s22.1 s22.2 (F := F) (Set.mapsTo_univ _ _) (G := G) (Set.mapsTo_univ _ _) s14 s15 s17 s19 s21).1
   have s23b : ∃ ξ ∈ (Set.Ioo a b : Set ℝ) \ ({c} : Set ℝ), abs (ξ - c) < abs (x - c) ∧ (F x - F c) / (G x - G c) = (deriv F) ξ / (deriv G) ξ := by exact (Parley.Proofs.Wiedijk.Lhopital.QuotientTwoPoints.quotient_two_points (a := a) (b := b) (u := c) hH3 (v := x) s22.1 s22.2 (F := F) (Set.mapsTo_univ _ _) (G := G) (Set.mapsTo_univ _ _) s14 s15 s17 s19 s21).2
   -- 24. restate 23

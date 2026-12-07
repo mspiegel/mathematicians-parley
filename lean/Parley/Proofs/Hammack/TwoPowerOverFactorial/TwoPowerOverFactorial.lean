@@ -72,7 +72,7 @@ theorem two_power_over_factorial (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n →
       intro hA2
       -- 1.3.1. mun:factorial-nat
       have s1_3_1 : 0 < (LeanBridges.Counting.factorial n : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_factorial_nat (n := n) (le_of_lt hK2))
-      -- 1.3.2. thm:factorial-beats-power
+      -- 1.3.2. lem:factorial-beats-power
       have s1_3_2 : n * 2 ^ n.toNat ≤ 4 * (LeanBridges.Counting.factorial n : ℤ) := by exact (Parley.Proofs.Hammack.TwoPowerOverFactorial.FactorialBeatsPower.factorial_beats_power (n := n) hK2)
       -- 1.3.3. mun:product-positive x := n, y := n!, from 1.3.1
       have r128_1 : n > 0 := by linarith only [hK2]

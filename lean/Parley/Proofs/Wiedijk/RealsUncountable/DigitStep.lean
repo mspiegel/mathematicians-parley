@@ -4,6 +4,7 @@ public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -24,9 +25,9 @@ public section
 
 namespace Parley.Proofs.Wiedijk.RealsUncountable.DigitStep
 
-theorem digit_step (t : ℤ) :
+lemma digit_step (t : ℤ) :
     (t + 1) % (10 : ℤ) ≠ t := by
-  -- 1. thm:digit-step-divides
+  -- 1. lem:digit-step-divides
   have s1 : (10 : ℤ) ∣ t + 1 - (t + 1) % (10 : ℤ) := by exact (Parley.Proofs.Wiedijk.RealsUncountable.DigitStepDivides.digit_step_divides (t := t))
   -- 2. contradiction
   intro hS1

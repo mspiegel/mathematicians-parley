@@ -7,6 +7,7 @@ public import Mathlib.Data.Set.Operations
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.SetNotation
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -27,7 +28,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.SchroederBernstein.FixedPart
 
-theorem fixed_part {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α) (B : Set β) (f : α → β) (hH3 : Set.MapsTo f A B) (g : β → α) (hH4 : Set.MapsTo g B A) :
+lemma fixed_part {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α) (B : Set β) (f : α → β) (hH3 : Set.MapsTo f A B) (g : β → α) (hH4 : Set.MapsTo g B A) :
     (∃ C ∈ 𝒫 A, g '' (B ∩ (B \ f '' (A ∩ C))) = A \ C) := by
   set M : Set α → Set α := fun X : Set α => g '' (B ∩ (B \ f '' (A ∩ X))) with hD1
   set D : Set (Set α) := {X ∈ 𝒫 A | M X ∩ X = ∅} with hD2

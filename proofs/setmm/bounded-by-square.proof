@@ -1,4 +1,4 @@
-import theorem            proofs/wiedijk/triangle-inequality/abs-bounds
+import lemma              proofs/wiedijk/triangle-inequality/abs-bounds
 import definition         stdlib/numbers/abs
 import mundane theorem    stdlib/numbers/abs-square
 import mundane theorem    stdlib/numbers/nonneg-or-neg
@@ -14,7 +14,7 @@ theorem bounded-by-square
   then (A ≤ B and −A ≤ B) ↔ A² ≤ B²
 
 1.  A ≤ |A|. −A ≤ |A|.
-    thm:abs-bounds x := A
+    lem:abs-bounds x := A
 
 2.  |A|² = A²
     mun:abs-square x := A

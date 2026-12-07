@@ -45,7 +45,7 @@ theorem rational_cube_root_of_two :
   intro hS
   -- 1. obtain x from S
   obtain ⟨x, s1⟩ := hS
-  -- 2. obtain p, q: thm:lowest-terms
+  -- 2. obtain p, q: lem:lowest-terms
   obtain ⟨p, q, ⟨⟨s2a, s2b⟩, s2c⟩⟩ := (Parley.Proofs.Wiedijk.Sqrt2Irrational.LowestTerms.lowest_terms (x := x))
   -- 3. substitute x = p/q (line 2) into line 1
   have s3 : ((p : ℚ) / (q : ℚ)) ^ 3 = 2 := Eq.subst (motive := (fun t : ℚ => t ^ 3 = 2)) s2b s1
@@ -54,7 +54,7 @@ theorem rational_cube_root_of_two :
   have s4 : p ^ 3 = 2 * q ^ 3 := by qify at *; have hz1 : (q : ℚ) ≠ 0 := (by exact_mod_cast r75_1); linear_combination (norm := (field)) ((q : ℚ) ^ 3) * s3
   -- 5. def:even n := p³, from 4
   have s5 : Even (p ^ 3) := ((Parley.Items.Stdlib.Divisibility.def_even (n := p ^ 3))).mpr ⟨q ^ 3, s4⟩
-  -- 6. thm:even-cube n := p, from 5
+  -- 6. lem:even-cube n := p, from 5
   have s6 : Even p := by exact (Parley.Proofs.Hammack.RationalCubeRootOfTwo.EvenCube.even_cube (n := p) s5)
   -- 7. obtain r: def:even n := p, from 6
   obtain ⟨r, s7⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := p))).mp s6
@@ -64,7 +64,7 @@ theorem rational_cube_root_of_two :
   have s9 : q ^ 3 = 2 * (2 * r ^ 3) := by qify at *; linear_combination (-(1 / 2 : ℚ)) * s8
   -- 10. def:even n := q³, from 9
   have s10 : Even (q ^ 3) := ((Parley.Items.Stdlib.Divisibility.def_even (n := q ^ 3))).mpr ⟨2 * r ^ 3, s9⟩
-  -- 11. thm:even-cube n := q, from 10
+  -- 11. lem:even-cube n := q, from 10
   have s11 : Even q := by exact (Parley.Proofs.Hammack.RationalCubeRootOfTwo.EvenCube.even_cube (n := q) s10)
   -- 12. obtain s: def:even n := q, from 11
   obtain ⟨s, s12⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := q))).mp s11

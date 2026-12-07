@@ -56,7 +56,7 @@ theorem size_of_union {α : Type*} [Nonempty α] (A : Set α) (B : Set α) (hH3 
   have s8 : A ∩ (B \ A) = ∅ := by exact (Parley.Items.Stdlib.Sets.mun_disjoint_empty (Y := A) (Z := B \ A) s7)
   -- 9. mun:card-disjoint-union X := A, Y := B ∖ A, m := |A|, n := |B ∖ A|, from 3, 5, 8
   have s9 : ((A ∪ B \ A).ncard : ℤ) = (A.ncard : ℤ) + ((B \ A).ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_disjoint_union (X := A) (Y := B \ A) (m := (A.ncard : ℤ)) s3 (n := ((B \ A).ncard : ℤ)) s5 (by rw [Int.toNat_natCast, Set.Finite.cast_ncard_eq ((hH3 : (A : Set α).Finite))]) (by rw [Int.toNat_natCast, Set.Finite.cast_ncard_eq ((s2 : (B \ A : Set α).Finite))]) s8)
-  -- 10. thm:union-split
+  -- 10. lem:union-split
   have s10 : A ∪ B \ A = A ∪ B := by exact (Parley.Proofs.Setmm.SizeOfUnion.UnionSplit.union_split (A := A) (B := B))
   -- 11. substitute A ∪ (B ∖ A) = A ∪ B (line 10) into line 9
   have s11 : ((A ∪ B).ncard : ℤ) = (A.ncard : ℤ) + ((B \ A).ncard : ℤ) := Eq.subst (motive := (fun t : Set α => (t.ncard : ℤ) = (A.ncard : ℤ) + ((B \ A).ncard : ℤ))) s10 s9

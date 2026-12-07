@@ -15,6 +15,7 @@ public import Mathlib.Order.Basic
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -35,7 +36,7 @@ public section
 
 namespace Parley.Proofs.Hammack.MersennePrimeExponent.TwoPowerBound
 
-theorem two_power_bound (d : ℤ) (hH1 : 0 < d) :
+lemma two_power_bound (d : ℤ) (hH1 : 0 < d) :
     2 ^ d.toNat ≥ d + 1 := by
   -- 1. induction on m starting at 1
   have s1 : ∀ m : ℤ, 0 < m → 2 ^ m.toNat ≥ m + 1 := by

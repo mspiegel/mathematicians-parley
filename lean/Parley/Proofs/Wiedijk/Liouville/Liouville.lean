@@ -183,11 +183,11 @@ theorem liouville (F : ℂ → ℂ) (hH2 : F ∈ LeanBridges.Polynomials.integer
         -- 26.3.4.2. mun:or-left, from 26.3.4.1
         exact (Parley.Items.Stdlib.Reasoning.mun_or_left (P := α = (p : ℝ) / (q : ℝ)) (Q := c / (q : ℝ) ^ N.toNat < abs (α - (p : ℝ) / (q : ℝ))) s26_3_4_1.symm)
       · skip
-        -- 26.3.4.3. thm:value-at-a-fraction, from C3, H2, H4
+        -- 26.3.4.3. lem:value-at-a-fraction, from C3, H2, H4
         have s26_3_4_3 : ‖F ((p : ℂ) / (q : ℂ))‖ ≥ 1 / (q : ℝ) ^ N.toNat := by exact (Parley.Proofs.Wiedijk.Liouville.ValueAtAFraction.value_at_a_fraction (F := F) hH2 (N := N) hH3 hH4 (p := p) (q := q) hK3 hC3)
         -- 26.3.4.4. D1
         have s26_3_4_4 : (f ((p : ℝ) / (q : ℝ)) : ℂ) = F ((p : ℂ) / (q : ℂ)) := by simp (disch := omega) only [hD1_f]; push_cast; norm_num
-        -- 26.3.4.5. thm:near-a-root x := p/q, from 3, 4, 6, 16, 17, 26.3.1
+        -- 26.3.4.5. lem:near-a-root x := p/q, from 3, 4, 6, 16, 17, 26.3.1
         have s26_3_4_5 : abs (f ((p : ℝ) / (q : ℝ))) ≤ K * abs (α - (p : ℝ) / (q : ℝ)) := by exact (Parley.Proofs.Wiedijk.Liouville.NearARoot.near_a_root (f := f) s4a (by simp only [Filter.univ_mem, true_and]; exact s4b) (α := α) s6 (K := K) s16 s17 (x := (p : ℝ) / (q : ℝ)) s26_3_1)
         -- 26.3.4.6. substitute f(p/q) = F(p/q) (line 26.3.4.4) into line 26.3.4.5
         have s26_3_4_6 : ‖F ((p : ℂ) / (q : ℂ))‖ ≤ K * abs (α - (p : ℝ) / (q : ℝ)) := by

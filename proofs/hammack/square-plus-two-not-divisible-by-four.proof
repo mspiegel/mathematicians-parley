@@ -1,4 +1,4 @@
-import theorem            proofs/hammack/square-minus-three/four-times-between
+import lemma              proofs/hammack/square-minus-three/four-times-between
 import definition         stdlib/divisibility/divides
 import definition         stdlib/divisibility/even
 import mundane theorem    stdlib/divisibility/even-or-odd
@@ -36,7 +36,7 @@ suppose 4 divides n² + 2                                              (S)
           algebra, from 3.2
 
     3.4.  4(m − k²) ≠ 2
-          thm:four-times-between j := m − k², r := 2, contradicting 3.3
+          lem:four-times-between j := m − k², r := 2, contradicting 3.3
 
     case
     assume n is odd                                                   (C2)
@@ -51,7 +51,7 @@ suppose 4 divides n² + 2                                              (S)
           algebra, from 3.6
 
     3.8.  4(m − k² − k) ≠ 3
-          thm:four-times-between j := m − k² − k, r := 3, contradicting 3.7
+          lem:four-times-between j := m − k² − k, r := 3, contradicting 3.7
 
 4.  n² + 2 ≠ 4m
     restate 3, contradicting 1

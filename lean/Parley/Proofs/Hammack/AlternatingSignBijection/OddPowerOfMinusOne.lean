@@ -12,6 +12,7 @@ public import Mathlib.Data.Nat.Notation
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -33,9 +34,9 @@ public section
 
 namespace Parley.Proofs.Hammack.AlternatingSignBijection.OddPowerOfMinusOne
 
-theorem odd_power_of_minus_one (k : ℤ) (hH1 : 0 ≤ k) :
+lemma odd_power_of_minus_one (k : ℤ) (hH1 : 0 ≤ k) :
     ((-1) ^ (2 * k + 1).toNat : ℤ) = -1 := by
-  -- 1. thm:even-power-of-minus-one
+  -- 1. lem:even-power-of-minus-one
   have s1 : ((-1) ^ (2 * k).toNat : ℤ) = 1 := by exact (Parley.Proofs.Hammack.AlternatingSignBijection.EvenPowerOfMinusOne.even_power_of_minus_one (k := k) hH1)
   -- 2. calculation
   calc ((-1) ^ (2 * k + 1).toNat : ℤ) = (-1) ^ (2 * k).toNat * -1 := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (-1 : ℤ)) (m := 2 * k) (mul_nonneg (by norm_num) (hH1)))

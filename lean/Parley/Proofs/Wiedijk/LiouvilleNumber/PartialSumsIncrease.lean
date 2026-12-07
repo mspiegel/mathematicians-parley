@@ -22,6 +22,7 @@ public import Mathlib.Data.Rat.Init
 public import Mathlib.Data.Set.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -47,9 +48,9 @@ public section
 
 namespace Parley.Proofs.Wiedijk.LiouvilleNumber.PartialSumsIncrease
 
-theorem partial_sums_increase (n : ℤ) (hH1 : 0 < n) :
+lemma partial_sums_increase (n : ℤ) (hH1 : 0 < n) :
     (∀ j : ℤ, 0 ≤ j → (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) ≤ (∑ k ∈ Finset.Icc (1 : ℤ) (n + j), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ))) := by
-  -- 1. thm:partial-sum-real m := n
+  -- 1. lem:partial-sum-real m := n
   -- 2. induction on j starting at 0
   intro j h_j
   replace h_j : 0 ≤ j := by omega
@@ -65,7 +66,7 @@ theorem partial_sums_increase (n : ℤ) (hH1 : 0 < n) :
     have s2_3 : (2 ^ LeanBridges.Counting.factorial (n + j + 1) : ℤ) > 0 := by (have h := (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (2 : ℚ)) (m := (LeanBridges.Counting.factorial (n + j + 1) : ℤ)) (by norm_num)); simp only [parley_zpow_toNat (n := (LeanBridges.Counting.factorial (n + j + 1) : ℤ)) (h := Nat.cast_nonneg _), zpow_natCast] at h ⊢; exact_mod_cast h)
     -- 2.4. mun:reciprocal-positive x := 2^((n + j + 1)!), from 2.3
     have s2_4 : (1 / 2 ^ LeanBridges.Counting.factorial (n + j + 1) : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := (2 ^ LeanBridges.Counting.factorial (n + j + 1) : ℚ)) (by exact_mod_cast s2_3))
-    -- 2.5. thm:partial-sum-real m := n + j, from 2.2
+    -- 2.5. lem:partial-sum-real m := n + j, from 2.2
     -- 2.6. inequalities
     have s2_6 : (∑ k ∈ Finset.Icc (1 : ℤ) (n + j), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) ≤ (∑ k ∈ Finset.Icc (1 : ℤ) (n + j), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 1 / 2 ^ LeanBridges.Counting.factorial (n + j + 1) := by linarith only [s2_4]
     -- 2.7. algebra

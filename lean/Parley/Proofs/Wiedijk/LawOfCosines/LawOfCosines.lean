@@ -44,9 +44,9 @@ theorem law_of_cosines (P : ℂ) (Q : ℂ) (R : ℂ) (hH4 : LeanBridges.Geometry
     dist R P ^ 2 = dist P Q ^ 2 + dist Q R ^ 2 - 2 * (dist P Q * dist Q R * Real.cos (EuclideanGeometry.angle P Q R)) := by
   -- 1. obtain H: thm:perpendicular-foot, from H4
   obtain ⟨H, s1a, ⟨⟨⟨s1b, s1c⟩, s1d⟩, s1e⟩⟩ := (Parley.Stdlib.Geometry.PerpendicularFoot.perpendicular_foot (P := P) (Q := Q) (R := R) hH4)
-  -- 2. thm:pythagoras-at-foot, from H4, 1
+  -- 2. lem:pythagoras-at-foot, from H4, 1
   have s2 : dist P Q ^ 2 = dist P H ^ 2 + dist H Q ^ 2 := by exact (Parley.Proofs.Wiedijk.LawOfCosines.PythagorasAtFoot.pythagoras_at_foot (P := P) (Q := Q) (H := H) s1c hH4.1 s1d)
-  -- 3. thm:distance-from-foot, from H4, 1
+  -- 3. lem:distance-from-foot, from H4, 1
   have s3 : dist H R ^ 2 = dist H Q ^ 2 + dist Q R ^ 2 - 2 * (dist P Q * dist Q R * Real.cos (EuclideanGeometry.angle P Q R)) := by exact (Parley.Proofs.Wiedijk.LawOfCosines.DistanceFromFoot.distance_from_foot (P := P) (Q := Q) (R := R) (H := H) hH4 s1b s1c s1d s1e)
   -- 4. calculation
   calc dist R P ^ 2 = dist P H ^ 2 + dist H R ^ 2 := by exact (by (have h := (Parley.Proofs.Wiedijk.LawOfCosines.PythagorasAtFoot.pythagoras_at_foot (P := P) (Q := R) (H := H) s1c hH4.2.2.1 s1e); rw [dist_comm P R] at h; exact h) : dist R P ^ 2 = dist P H ^ 2 + dist H R ^ 2)

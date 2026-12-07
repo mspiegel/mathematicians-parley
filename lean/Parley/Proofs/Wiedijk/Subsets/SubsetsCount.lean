@@ -90,7 +90,7 @@ theorem subsets_count {α : Type*} [Nonempty α] (A : Set α) (n : ℤ) (hH1 : 0
       have hD2_finite : T.Finite := by rw [hD2]; exact (hD1_finite).image _
       -- 1.8. instantiate X := X ∖ {a} in IH, from D1, 1.7
       have s1_8 : (U.ncard : ℤ) = 2 ^ k.toNat := by exact (hIH (X \ ({a} : Set α)) (by (have h := congrArg Int.toNat (s1_7); rw [Int.toNat_natCast] at h; rw [← Set.Finite.cast_ncard_eq (((Set.finite_of_encard_eq_coe hC2).subset (fun _ h => h.1) : (X \ ({a} : Set α) : Set α).Finite)), h])))
-      -- 1.9. thm:add-element-bijection X := X ∖ {a}, from D1, D2
+      -- 1.9. lem:add-element-bijection X := X ∖ {a}, from D1, D2
       have r260_1 : ¬ a ∈ X \ ({a} : Set α) := by exact (Parley.Items.Stdlib.Sets.mun_not_in_difference (X := X) (a := a))
       have s1_9 : ∃ g : Set α → Set α, Set.BijOn g U T := by
         simp only [hD1, hD2] at ⊢
@@ -98,7 +98,7 @@ theorem subsets_count {α : Type*} [Nonempty α] (A : Set α) (n : ℤ) (hH1 : 0
         (have h := (Parley.Proofs.Wiedijk.Subsets.AddElementBijection.add_element_bijection (X := X \ ({a} : Set α)) (a := a) r260_1); push_cast at h; exact h)
       -- 1.10. mun:card-bijection X := U, Y := T, m := 2^k, from 1.8, 1.9
       have s1_10 : (T.ncard : ℤ) = 2 ^ k.toNat := by rw [Set.ncard_def, (Parley.Stdlib.Counting.CardBijection.card_bijection (X := U) (Y := T) (m := (2 ^ k.toNat : ℤ)) (pow_nonneg (by norm_num) _) (by (have h := congrArg Int.toNat (s1_8); rw [Int.toNat_natCast] at h; rw [← Set.Finite.cast_ncard_eq ((hD1_finite : (U : Set (Set α)).Finite)), h])) s1_9), ENat.toNat_coe, Int.toNat_of_nonneg (pow_nonneg (by norm_num) _)]
-      -- 1.11. thm:powerset-split-disjoint, from D1, D2, 1.6
+      -- 1.11. lem:powerset-split-disjoint, from D1, D2, 1.6
       have s1_11 : U ∩ T = ∅ := by
         simp only [hD1, hD2] at ⊢
         push_cast at ⊢

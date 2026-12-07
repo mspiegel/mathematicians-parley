@@ -183,7 +183,7 @@ theorem ramsey_step {α : Type*} [Nonempty α] (V : Set α) (E : Set (Set α)) (
       intro w h_w
       have hI : ({v, w} : Set α) ∈ E := by exact ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun w : α => ({v, w} : Set α) ∈ E)) (X := X \ ({v} : Set α)) (u := w))).mp h_w).2)
       exact hI
-    -- 32.5. thm:grow-by-one N := R, j := j + 1, from 1, 9, 14, 32.3, 32.4
+    -- 32.5. lem:grow-by-one N := R, j := j + 1, from 1, 9, 14, 32.3, 32.4
     exact (Parley.Proofs.Wiedijk.Ramsey.GrowByOne.grow_by_one (X := X) (E := E) (F := F) s1 (k := k) hH1 (j := j + 1) (add_pos (hH2) (by norm_num)) (v := v) s9 (N := R) s14 s32_4 (W := W) s32_3a s32_3b)
   · skip
     -- 32.6. mun:subset-transitive, from 15, 31
@@ -215,7 +215,7 @@ theorem ramsey_step {α : Type*} [Nonempty α] (V : Set α) (E : Set (Set α)) (
       have s32_10_6 : ({v, w} : Set α) ∈ E ∨ ({v, w} : Set α) ∈ F := by exact (hH7 ({v, w} : Set α) s32_10_4 s32_10_5)
       -- 32.10.7. mun:disjunctive-syllogism-left, from 32.10.1, 32.10.6
       exact (Parley.Items.Stdlib.Reasoning.mun_disjunctive_syllogism_left (P := ({v, w} : Set α) ∈ E) (Q := ({v, w} : Set α) ∈ F) s32_10_6 s32_10_1b)
-    -- 32.11. obtain U: thm:grow-by-one N := B, E := F, F := E, k := j, j := k + 1, from 1, 9, 15, 32.8, 32.9, 32.10
+    -- 32.11. obtain U: lem:grow-by-one N := B, E := F, F := E, k := j, j := k + 1, from 1, 9, 15, 32.8, 32.9, 32.10
     obtain ⟨U, s32_11a, s32_11b⟩ := (Parley.Proofs.Wiedijk.Ramsey.GrowByOne.grow_by_one (X := X) (E := F) (F := E) s1 (k := j) hH2 (j := k + 1) (add_pos (hH1) (by norm_num)) (v := v) s9 (N := B) s15 s32_10 (W := W) s32_8a s32_9)
     -- 32.12. mun:or-swap, from 32.11
     have s32_12 : k + 1 ≤ (U.ncard : ℤ) ∧ (∀ Y ∈ 𝒫 U, (Y.ncard : ℤ) = 2 → Y ∈ E) ∨ j + 1 ≤ (U.ncard : ℤ) ∧ (∀ Y ∈ 𝒫 U, (Y.ncard : ℤ) = 2 → Y ∈ F) := by exact (Parley.Items.Stdlib.Reasoning.mun_or_swap (P := j + 1 ≤ (U.ncard : ℤ) ∧ (∀ Y ∈ 𝒫 U, (Y.ncard : ℤ) = 2 → Y ∈ F)) (Q := k + 1 ≤ (U.ncard : ℤ) ∧ (∀ Y ∈ 𝒫 U, (Y.ncard : ℤ) = 2 → Y ∈ E)) s32_11b)

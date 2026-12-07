@@ -68,7 +68,7 @@ theorem harmonic_lower_bound (n : ℤ) (hH1 : 0 < n) :
           _ ≥ 1 + 1 / 2 := by norm_num
       simpa only [Int.reduceToNat, Nat.cast_ofNat, Nat.cast_zero, Nat.cast_one, Int.cast_ofNat, Int.cast_zero, Int.cast_one] using s2_2
     | succ m hK hIH =>
-      -- 2.3. thm:harmonic-doubling j := m
+      -- 2.3. lem:harmonic-doubling j := m
       have s2_3 : (∑ j ∈ Finset.Icc (1 : ℤ) (2 ^ (m + 1).toNat : ℤ), (1 / (j : ℚ) : ℚ)) ≥ (∑ j ∈ Finset.Icc (1 : ℤ) (2 ^ m.toNat : ℤ), (1 / (j : ℚ) : ℚ)) + 1 / 2 := by exact (Parley.Proofs.Hammack.HarmonicLowerBound.HarmonicDoubling.harmonic_doubling (j := m) (le_of_lt (lt_of_lt_of_le zero_lt_one hK)))
       -- 2.4. inequalities
       have s2_4 : (∑ j ∈ Finset.Icc (1 : ℤ) (2 ^ m.toNat : ℤ), (1 / (j : ℚ) : ℚ)) + 1 / 2 ≥ 1 + ((m : ℚ) + 1) / 2 := by linarith only [hIH]

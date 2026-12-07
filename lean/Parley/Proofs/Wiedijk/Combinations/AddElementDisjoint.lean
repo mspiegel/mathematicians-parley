@@ -10,6 +10,7 @@ public import Mathlib.Data.Set.Defs
 public import Mathlib.Data.Set.Operations
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -31,7 +32,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.Combinations.AddElementDisjoint
 
-theorem add_element_disjoint {α : Type*} [Nonempty α] (Y : Set α) (a : α) (hH2 : ¬ a ∈ Y) (j : ℤ) :
+lemma add_element_disjoint {α : Type*} [Nonempty α] (Y : Set α) (a : α) (hH2 : ¬ a ∈ Y) (j : ℤ) :
     {S ∈ 𝒫 Y | ∃ m : ℕ, S.encard = (m : ℕ∞) ∧ (m : ℤ) = j} ∩ (fun T : Set α => T ∪ ({a} : Set α)) '' {S ∈ 𝒫 Y | ∃ m : ℕ, S.encard = (m : ℕ∞) ∧ (m : ℤ) = j - 1} = ∅ := by
   set U : Set (Set α) := {S ∈ 𝒫 Y | ∃ m : ℕ, S.encard = (m : ℕ∞) ∧ (m : ℤ) = j} with hD1
   set V : Set (Set α) := {S ∈ 𝒫 Y | ∃ m : ℕ, S.encard = (m : ℕ∞) ∧ (m : ℤ) = j - 1} with hD2

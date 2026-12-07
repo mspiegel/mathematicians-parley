@@ -2,7 +2,7 @@ import mundane theorem    stdlib/divisibility/divides-combination
 import mundane theorem    stdlib/divisibility/divides-self
 import mundane theorem    stdlib/numbers/exponent-step
 
-theorem five-divides-half
+lemma five-divides-half
   note        5 divides 2b, and 5 divides 5, so it divides
               (2b)·(−2) + 5·b, which is b.
   let b ∈ ℤ                                                           (H1)
@@ -64,7 +64,7 @@ theorem five-divides-power-of-two-multiple
           instantiate c := 2·c in IH, from 1.6
 
     1.8.  5 divides c
-          thm:five-divides-half b := c, from 1.7
+          lem:five-divides-half b := c, from 1.7
 
 2.  5 divides a
     instantiate k := n, c := a in line 1, from H3

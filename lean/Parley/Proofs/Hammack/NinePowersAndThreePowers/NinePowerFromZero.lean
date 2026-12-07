@@ -12,6 +12,7 @@ public import Mathlib.Data.Nat.Cast.Defs
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -33,7 +34,7 @@ public section
 
 namespace Parley.Proofs.Hammack.NinePowersAndThreePowers.NinePowerFromZero
 
-theorem nine_power_from_zero (n : ℤ) (hH1 : 0 ≤ n) :
+lemma nine_power_from_zero (n : ℤ) (hH1 : 0 ≤ n) :
     (9 ^ n.toNat : ℤ) = 3 ^ n.toNat * 3 ^ n.toNat := by
   -- 1. induction on k starting at 0
   have s1 : ∀ k : ℤ, 0 ≤ k → (9 ^ k.toNat : ℤ) = 3 ^ k.toNat * 3 ^ k.toNat := by

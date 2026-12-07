@@ -13,6 +13,7 @@ public import Mathlib.Data.Nat.Notation
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -34,7 +35,7 @@ public section
 
 namespace Parley.Proofs.Hammack.AlternatingSignBijection.EvenPowerOfMinusOne
 
-theorem even_power_of_minus_one (k : ℤ) (hH1 : 0 ≤ k) :
+lemma even_power_of_minus_one (k : ℤ) (hH1 : 0 ≤ k) :
     ((-1) ^ (2 * k).toNat : ℤ) = 1 := by
   -- 1. induction on j starting at 0
   have s1 : ∀ j : ℤ, 0 ≤ j → ((-1) ^ (2 * j).toNat : ℤ) = 1 := by

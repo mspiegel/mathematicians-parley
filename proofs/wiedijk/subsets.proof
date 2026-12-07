@@ -32,7 +32,7 @@ import mundane theorem    stdlib/sets/subset-of-difference
 import mundane theorem    stdlib/sets/subset-transitive
 import mundane theorem    stdlib/sets/union-subset
 
-theorem add-element-bijection
+lemma add-element-bijection
   note        Adding a to each part of X matches the parts of X one to one
               with the sets that add a to one: since a is not in X, taking a
               away again gives back the part it was added to.
@@ -76,7 +76,7 @@ theorem add-element-bijection
     mun:image-of-injection Y := 𝒫X, from 1
 
 
-theorem powerset-split-disjoint
+lemma powerset-split-disjoint
   note        The parts of X without a, and those with a added, share no set:
               every set in the second family holds a, and no set in the first
               does.
@@ -258,7 +258,7 @@ theorem subsets-count
           instantiate X := X ∖ {a} in IH, from D1, 1.7
 
     1.9.  There is a bijection from U to T.
-          thm:add-element-bijection X := X ∖ {a}, from D1, D2
+          lem:add-element-bijection X := X ∖ {a}, from D1, D2
           requires a ∉ X ∖ {a}: mun:not-in-difference
 
     1.10. |T| = 2^k
@@ -266,7 +266,7 @@ theorem subsets-count
             from 1.8, 1.9
 
     1.11. U ∩ T = ∅
-          thm:powerset-split-disjoint, from D1, D2, 1.6
+          lem:powerset-split-disjoint, from D1, D2, 1.6
 
     1.12. 𝒫X = U ∪ T
           thm:powerset-split, from D1, D2, 1.6

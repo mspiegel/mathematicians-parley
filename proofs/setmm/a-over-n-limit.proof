@@ -1,6 +1,6 @@
 import definition         stdlib/calculus/tends-to
 import theorem            stdlib/numbers/archimedean
-import theorem            proofs/setmm/limit-lemmas/scaled-small
+import lemma              proofs/setmm/limit-lemmas/scaled-small
 import definition         stdlib/numbers/abs
 import mundane theorem    stdlib/numbers/abs-nonneg
 import mundane theorem    stdlib/numbers/quotient-positive
@@ -76,7 +76,7 @@ theorem a-over-n-tends-to-zero
                   requires |A| + 1 > 0: from 2
 
           5.3.6.  |A·(1/n)| < ε
-                  thm:scaled-small C := A, u := 1/n, from A1, 5.3.5
+                  lem:scaled-small C := A, u := 1/n, from A1, 5.3.5
 
           5.3.7.  |A/n| < ε
                   substitute
