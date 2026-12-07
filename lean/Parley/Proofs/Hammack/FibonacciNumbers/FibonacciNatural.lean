@@ -29,31 +29,31 @@ namespace Parley.Proofs.Hammack.FibonacciNumbers.FibonacciNatural
 
 theorem fibonacci_natural (F : ℤ → ℤ) (G : ℤ → ℤ) (hD1 : F 0 = (0 : ℤ) ∧ G 0 = (1 : ℤ) ∧ (∀ k : ℤ, 0 ≤ k → F (k + 1) = G k ∧ G (k + 1) = F k + G k)) :
     (∀ k : ℤ, 0 ≤ k → 0 ≤ F k ∧ 0 ≤ G k) := by
-  -- 1. induction on k starting at 0
+  -- the theorem. induction on k starting at 0
   intro k h_k
   replace h_k : 0 ≤ k := by omega
   induction k, h_k using LeanBridges.Functions.le_induction with
   | base =>
-    -- 1.1. D1
-    have s1_1 : F 0 = 0 := by have h := hD1.1; ring_nf at h ⊢; linarith
-    -- 1.2. D1
-    have s1_2 : G 0 = 1 := by have h := hD1.2.1; ring_nf at h ⊢; linarith
-    -- 1.3. membership, from 1.1
-    have s1_3 : 0 ≤ F 0 := le_of_le_of_eq (by norm_num) (s1_1).symm
-    -- 1.4. membership, from 1.2
-    have s1_4 : 0 ≤ G 0 := le_of_le_of_eq (by norm_num) (s1_2).symm
-    -- 1.5. join 1.3, 1.4
-    exact ⟨s1_3, s1_4⟩
+    -- 1. D1
+    have s1 : F 0 = 0 := by have h := hD1.1; ring_nf at h ⊢; linarith
+    -- 2. D1
+    have s2 : G 0 = 1 := by have h := hD1.2.1; ring_nf at h ⊢; linarith
+    -- 3. membership, from 1
+    have s3 : 0 ≤ F 0 := le_of_le_of_eq (by norm_num) (s1).symm
+    -- 4. membership, from 2
+    have s4 : 0 ≤ G 0 := le_of_le_of_eq (by norm_num) (s2).symm
+    -- 5. join 3, 4
+    exact ⟨s3, s4⟩
   | succ k hK hIH =>
-    -- 1.6. D1
-    have s1_6 : F (k + 1) = G k := by have h := (hD1.2.2 k hK).1; ring_nf at h ⊢; linarith
-    -- 1.7. D1
-    have s1_7 : G (k + 1) = F k + G k := by have h := (hD1.2.2 k hK).2; ring_nf at h ⊢; linarith
-    -- 1.8. membership, from IH, 1.6
-    have s1_8 : 0 ≤ F (k + 1) := le_of_le_of_eq (hIH.2) (s1_6).symm
-    -- 1.9. membership, from IH, 1.7
-    have s1_9 : 0 ≤ G (k + 1) := le_of_le_of_eq (add_nonneg (hIH.1) (hIH.2)) (s1_7).symm
-    -- 1.10. join 1.8, 1.9
-    exact ⟨s1_8, s1_9⟩
+    -- 6. D1
+    have s6 : F (k + 1) = G k := by have h := (hD1.2.2 k hK).1; ring_nf at h ⊢; linarith
+    -- 7. D1
+    have s7 : G (k + 1) = F k + G k := by have h := (hD1.2.2 k hK).2; ring_nf at h ⊢; linarith
+    -- 8. membership, from IH, 6
+    have s8 : 0 ≤ F (k + 1) := le_of_le_of_eq (hIH.2) (s6).symm
+    -- 9. membership, from IH, 7
+    have s9 : 0 ≤ G (k + 1) := le_of_le_of_eq (add_nonneg (hIH.1) (hIH.2)) (s7).symm
+    -- 10. join 8, 9
+    exact ⟨s8, s9⟩
 
 end Parley.Proofs.Hammack.FibonacciNumbers.FibonacciNatural

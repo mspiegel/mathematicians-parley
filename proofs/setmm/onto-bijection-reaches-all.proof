@@ -7,10 +7,9 @@ theorem onto-bijection-reaches-all
   let F : A → B be one-to-one                                         (H3)
   assume F[A] = B                                                     (H4)
   then for all y ∈ B, there is x ∈ A with y = F(x)
+  by          proof
 
-1.  For all y ∈ B, there is x ∈ A with y = F(x).
-    proof
-    let y ∈ B                                                         (K1)
+let y ∈ B                                                             (K1)
 
-    1.1.  there is x ∈ A with y = F(x)
-          thm:value-of-onto, from H4, K1
+1.  there is x ∈ A with y = F(x)
+    thm:value-of-onto, from H4, K1

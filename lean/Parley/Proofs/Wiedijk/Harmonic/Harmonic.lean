@@ -38,18 +38,18 @@ namespace Parley.Proofs.Wiedijk.Harmonic.Harmonic
 
 theorem harmonic :
     ¬ (∃ L : ℝ, Filter.Tendsto (fun n : ℤ => (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / (k : ℝ) : ℝ) : ℝ)) Filter.atTop (nhds L)) := by
-  -- 1. contradiction
+  -- the theorem. contradiction
   intro hS
-  -- 1.1. obtain L from S
-  obtain ⟨L, s1_1⟩ := hS
-  -- 1.2. obtain B: thm:convergent-bounded, from 1.1
-  obtain ⟨B, s1_2⟩ := (Parley.Items.Stdlib.Calculus.thm_convergent_bounded (x := (fun n : ℤ => ∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / (k : ℝ) : ℝ))) (L := L) s1_1)
-  -- 1.3. obtain N: thm:harmonic-unbounded M := B
-  obtain ⟨N, s1_3a, s1_3b⟩ := (Parley.Proofs.Wiedijk.Harmonic.HarmonicUnbounded.harmonic_unbounded (M := B))
-  -- 1.4. instantiate m := N in line 1.2
-  have s1_4 : (∑ k ∈ Finset.Icc (1 : ℤ) N, (1 / (k : ℝ) : ℝ)) ≤ B := by exact (s1_2 N s1_3a)
-  -- 1.5. inequalities, from 1.4
-  have s1_5 : ¬ (∑ k ∈ Finset.Icc (1 : ℤ) N, (1 / (k : ℝ) : ℝ)) > B := by linarith only [s1_4]
-  exact s1_5 s1_3b
+  -- 1. obtain L from S
+  obtain ⟨L, s1⟩ := hS
+  -- 2. obtain B: thm:convergent-bounded, from 1
+  obtain ⟨B, s2⟩ := (Parley.Items.Stdlib.Calculus.thm_convergent_bounded (x := (fun n : ℤ => ∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / (k : ℝ) : ℝ))) (L := L) s1)
+  -- 3. obtain N: thm:harmonic-unbounded M := B
+  obtain ⟨N, s3a, s3b⟩ := (Parley.Proofs.Wiedijk.Harmonic.HarmonicUnbounded.harmonic_unbounded (M := B))
+  -- 4. instantiate m := N in line 2
+  have s4 : (∑ k ∈ Finset.Icc (1 : ℤ) N, (1 / (k : ℝ) : ℝ)) ≤ B := by exact (s2 N s3a)
+  -- 5. inequalities, from 4
+  have s5 : ¬ (∑ k ∈ Finset.Icc (1 : ℤ) N, (1 / (k : ℝ) : ℝ)) > B := by linarith only [s4]
+  exact s5 s3b
 
 end Parley.Proofs.Wiedijk.Harmonic.Harmonic

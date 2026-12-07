@@ -24,9 +24,9 @@ namespace Parley.Proofs.Setmm.OntoBijectionReachesAll.OntoBijectionReachesAll
 
 theorem onto_bijection_reaches_all {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α) (B : Set β) (F : α → β) (hH3 : Set.MapsTo F A B ∧ Set.InjOn F A) (hH4 : F '' (A ∩ A) = B) :
     (∀ y ∈ B, ∃ x ∈ A, y = F x) := by
-  -- 1. proof
+  -- the theorem. proof
   intro y hK1
-  -- 1.1. thm:value-of-onto, from H4, K1
+  -- 1. thm:value-of-onto, from H4, K1
   exact (Parley.Proofs.Setmm.ValueOfOnto.ValueOfOnto.value_of_onto (A := A) (B := B) (F := F) hH3.1 hH4 (y := y) hK1)
 
 end Parley.Proofs.Setmm.OntoBijectionReachesAll.OntoBijectionReachesAll
