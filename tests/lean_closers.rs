@@ -969,6 +969,23 @@ const SITES: &[Site] = &[
         list: false,
         why: "a function on pairs applied to a pair: the pair at the types f's domain gives",
     },
+    Site {
+        file: "lean/Parley/Proofs/Wiedijk/LiouvilleNumber/LiouvilleNumber.lean",
+        step: "10.7",
+        holds: "have s10_7 : ∃ m : ℤ, (m : ℚ) = (d : ℚ) * (∑",
+        list: false,
+        why: "a membership in ℤ of a term in ℚ, d·s(r) ∈ ℤ, printed as the integer the term is (`member_form`, Witness): \
+              the writer learns that d·s(r) is an integer only from this line, so before it the term is wider than ℤ",
+    },
+    Site {
+        file: "lean/Parley/Proofs/Wiedijk/LiouvilleNumber/LiouvilleNumber.lean",
+        step: "10.8",
+        holds: "(Classical.choose s10_7 : ℤ)",
+        list: false,
+        why: "a value said an integer by an earlier line, p := d·s(r) of 10.7, is that line's witness, as the line was printed \
+              (`integer_line` reads the printed line): `member_form` asked here would say the term is in ℤ by its type, \
+              as the writer has learnt from 10.7, and so not the shape Lean stated 10.7 in",
+    },
 ];
 
 /// The lines of the step `step` in `text`: from its comment to the next

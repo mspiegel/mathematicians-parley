@@ -1303,13 +1303,12 @@ impl<'a> Proof<'a> {
         if node.notation() != MEMBERSHIP || term.is_name() {
             return None;
         }
-        let (whole, ordered) = match super::super::expr::system_of(set)? {
-            expr::System::Positive | expr::System::NonNegative => (Num::Int, true),
-            expr::System::Type(Num::Int) => (Num::Int, false),
-            _ => return None,
+        let MemberForm::Witness(system) = self.writer.member_form(term, set).built()?
+        else {
+            return None;
         };
-        let wide = self.writer.carrier(term).built()? > Num::Int;
-        wide.then(|| (term.clone(), whole, ordered))
+        let whole = expr::letter_type(system);
+        (whole == Num::Int).then(|| (term.clone(), whole, system.order().is_some()))
     }
 
     /// The lines step `i` names, by which it names whole numbers: its

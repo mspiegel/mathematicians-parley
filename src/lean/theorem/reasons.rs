@@ -175,19 +175,20 @@ impl<'a> Proof<'a> {
         let [term, set] = node.children.as_slice() else {
             return None;
         };
-        // The type the term is said to be in, and the type its parts are
-        // said to be in: ℕ₀ is said of an integer, its parts integers.
-        let (claimed, ty) = match super::super::expr::system_of(set)? {
-            super::super::expr::System::Type(t @ (Num::Int | Num::Rat | Num::Real)) => {
-                (t, t)
-            }
-            super::super::expr::System::NonNegative => (Num::Nat, Num::Int),
-            _ => return None,
-        };
-        let wide = self.writer.carrier(term).built()?;
-        if node.notation() != MEMBERSHIP || wide <= ty {
+        if node.notation() != MEMBERSHIP {
             return None;
         }
+        // The type the term is said to be in, and the type its parts are
+        // said to be in, where Lean states the claim as the number of that
+        // type the wider term is: ℕ₀ is said of an integer, its parts
+        // integers.
+        let (claimed, ty) = match self.writer.member_form(term, set).built()? {
+            MemberForm::Witness(System::Type(
+                t @ (Num::Int | Num::Rat | Num::Real),
+            )) => (t, t),
+            MemberForm::Witness(System::NonNegative) => (Num::Nat, Num::Int),
+            _ => return None,
+        };
         // The whole term put in a range by a line the step names, f(a) ∈
         // {0, …, p − 1}: the range's integer is the claim's witness, with its
         // equation, `⟨Classical.choose h, (Classical.choose_spec h).1⟩`. A

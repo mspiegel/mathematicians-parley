@@ -3760,24 +3760,11 @@ impl<'a> Proof<'a> {
         value: &Node,
         ty: super::super::templates::Num,
     ) -> Option<SaidLine> {
-        // Lean states each as `∃ m : T, ↑m = x` of a term wider than T, of ℤ,
-        // ℚ and ℝ, and of ℕ and ℕ₀ as `∃ m : ℤ, 0 ≤ m ∧ ↑m = x`, whose
-        // witness is an integer too.
-        let systems: Vec<super::super::expr::System> = match ty {
-            super::super::templates::Num::Int => vec![
-                super::super::expr::System::Type(ty),
-                super::super::expr::System::NonNegative,
-                super::super::expr::System::Positive,
-            ],
-            super::super::templates::Num::Rat | super::super::templates::Num::Real => {
-                vec![super::super::expr::System::Type(ty)]
-            }
-            _ => return None,
-        };
         let asked = match ty {
             super::super::templates::Num::Int => rules::System::Z,
             super::super::templates::Num::Rat => rules::System::Q,
-            _ => rules::System::R,
+            super::super::templates::Num::Real => rules::System::R,
+            _ => return None,
         };
         // The check reads a step with the defines it names written out, d of
         // `from D3` as its value 2^(r!), and records what it found so.
@@ -3787,21 +3774,29 @@ impl<'a> Proof<'a> {
         else {
             return None;
         };
-        // A range of a wider term, k ∈ {1, …, n} of a real k, is its integer
-        // with the range, `∃ m : ℤ, ↑m = k ∧ m ∈ …` (`wide_range_member`).
-        let beside = match super::super::expr::system_of(set) {
-            Some(s) if systems.contains(&s) => match s.order() {
-                Some(_) => Beside::Order,
-                None => Beside::Nothing,
-            },
-            None if ty == super::super::templates::Num::Int
-                && wide_range_member(&self.writer, &at.written) =>
+        let found = self.line_says(&at).built()?;
+        // The line as Lean stated it where it was written: the number of T
+        // the wider term is, `∃ m : T, ↑m = x`, and of ℕ and ℕ₀ with the
+        // order beside m, whose witness is an integer too (`member_form`);
+        // the guard is read off that statement. A range of a wider term, k ∈
+        // {1, …, n} of a real k, is its integer with the range, `∃ m : ℤ, ↑m
+        // = k ∧ m ∈ …` (`wide_range_member`).
+        let system = super::super::expr::system_of(set);
+        let beside = match (system, exists_guarded(&found.says)) {
+            (Some(s), Some(guarded)) if super::super::expr::letter_type(s) == ty => {
+                match guarded {
+                    true => Beside::Order,
+                    false => Beside::Nothing,
+                }
+            }
+            (None, _)
+                if ty == super::super::templates::Num::Int
+                    && wide_range_member(&self.writer, &at.written) =>
             {
                 Beside::Range
             }
             _ => return None,
         };
-        let found = self.line_says(&at).built()?;
         Some(SaidLine {
             proof: found.proof,
             beside,
@@ -3914,6 +3909,21 @@ impl<'a> Proof<'a> {
             binding,
             lean,
         })
+    }
+}
+
+/// Of a "there is" as Lean states it, `∃ m : ℤ, 0 ≤ m ∧ …` or `∃ m : ℤ, …`,
+/// whether it states a guard beside its letter; None of any other
+/// statement.
+fn exists_guarded(says: &Printed) -> Option<bool> {
+    match &says.kind {
+        TermKind::Paren(inner) => exists_guarded(inner),
+        TermKind::Quantified {
+            quant: super::super::doc::Quant::Exists,
+            guard,
+            ..
+        } => Some(guard.is_some()),
+        _ => None,
     }
 }
 

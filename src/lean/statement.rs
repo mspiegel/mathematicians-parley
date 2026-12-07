@@ -747,11 +747,10 @@ pub fn binders(
         if let [term, set] = a.node.children.as_slice() {
             let integer = a.node.notation() == MEMBERSHIP
                 && !term.is_name()
-                && system_of(set) == Some(System::Type(super::templates::Num::Int))
-                && writer
-                    .carrier(term)
-                    .built()
-                    .is_some_and(|c| c > super::templates::Num::Int);
+                && writer.member_form(term, set).built()
+                    == Some(super::expr::MemberForm::Witness(System::Type(
+                        super::templates::Num::Int,
+                    )));
             if integer {
                 writer.integers.push(super::expr::SaidInteger {
                     term: writer.grammar.print(term),

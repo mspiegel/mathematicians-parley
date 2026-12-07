@@ -727,13 +727,10 @@ pub(super) fn member_by_equation(
     {
         return None;
     }
-    let super::super::expr::System::Type(n) = super::super::expr::system_of(set)?
+    let MemberForm::Witness(System::Type(n)) = writer.member_form(term, set).built()?
     else {
         return None;
     };
-    if writer.carrier(term).built()? <= n {
-        return None;
-    }
     if put.places != [vec![0]] {
         return None;
     }

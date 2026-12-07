@@ -1177,6 +1177,23 @@ pub enum System {
     Type(Num),
 }
 
+/// How Lean states that a number is in a number system, t ∈ S
+/// (`Writer::member_form`): what the printer writes, and what a proof of
+/// the membership proves.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MemberForm {
+    /// By t's type alone, `True`: t of S's type or a narrower one, or a
+    /// letter Lean holds in ℕ said to be in ℕ₀.
+    Typed,
+    /// The order the page's ℕ or ℕ₀ says of an integer t, `0 < t` or `0 ≤
+    /// t`, with t at `at`: ℕ for a letter Lean holds in ℕ, ℤ otherwise.
+    Ordered { order: &'static str, at: Num },
+    /// The number of S's type that t, of a wider type, is: `∃ m : ℤ, ↑m =
+    /// t`, and of ℕ and ℕ₀ with the order beside it, `∃ m : ℤ, 0 < m ∧ ↑m =
+    /// t`.
+    Witness(System),
+}
+
 /// The number system a `number-systems` node names, read by the one table
 /// of signs (`rules::System::of_sign`), as Lean holds it.
 pub fn system_of(set: &Node) -> Option<System> {

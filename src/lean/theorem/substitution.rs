@@ -1795,13 +1795,11 @@ impl<'a> Proof<'a> {
         let [term, set] = node.children.as_slice() else {
             return None;
         };
-        let super::super::expr::System::Type(n) = super::super::expr::system_of(set)?
+        let MemberForm::Witness(super::super::expr::System::Type(n)) =
+            writer.member_form(term, set).built()?
         else {
             return None;
         };
-        if writer.carrier(term).built()? <= n {
-            return None;
-        }
         self.witness_beside(beside, n, node, writer)
             .map(super::super::doc::Proof::Term)
     }

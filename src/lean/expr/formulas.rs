@@ -887,11 +887,21 @@ impl Writer<'_> {
         Route::no(format!("a membership of {}", set.notation_name()))
     }
 
-    /// `x ∈ ℤ` and the like.
-    pub(super) fn in_system(&self, x: &Node, set: &Node) -> Route<Printed> {
-        let system = match system_of(set) {
-            Some(s) => s,
-            None => return Route::no(format!("the number system {}", set.text)),
+    /// How Lean states x ∈ S, S a number system: by x's type, by the order
+    /// ℕ or ℕ₀ says of an integer, or by the number of S's type that x, of a
+    /// wider type, is. A letter Lean holds in ℕ is held there, not in the
+    /// integers its carrier is. The printer writes the membership by it
+    /// (`in_system`), and a proof of one proves what it says.
+    ///
+    /// The answer is the writer's as it stands: a term an earlier line says
+    /// is an integer is one from that line on, so d·s(r) ∈ ℤ is a Witness
+    /// where that line is printed and Typed after it. A proof of a
+    /// membership printed earlier reads the shape off the line as printed
+    /// (`integer_line`), and only one of the claim being written asks here;
+    /// `tests/lean_closers.rs` holds Liouville's 10.7 and 10.8 to it.
+    pub fn member_form(&self, x: &Node, set: &Node) -> Route<MemberForm> {
+        let Some(system) = system_of(set) else {
+            return Route::no(format!("the number system {}", set.text));
         };
         let own = match self.carrier(x) {
             Route::Built(n) => n,
@@ -903,29 +913,36 @@ impl Writer<'_> {
                 Some(LetterType::Number(Num::Nat))
             );
         let held = if natural_letter { Num::Nat } else { own };
-        match system {
-            System::Positive if held <= Num::Int => {
-                let at = if natural_letter { Num::Nat } else { Num::Int };
+        let at = if natural_letter { Num::Nat } else { Num::Int };
+        Route::Built(match (system, system.order()) {
+            (System::NonNegative, _) if natural_letter => MemberForm::Typed,
+            (_, Some(order)) if held <= Num::Int => MemberForm::Ordered { order, at },
+            (System::Type(n), None) if held <= n => MemberForm::Typed,
+            _ => MemberForm::Witness(system),
+        })
+    }
+
+    /// `x ∈ ℤ` and the like, in the form `member_form` gives.
+    pub(super) fn in_system(&self, x: &Node, set: &Node) -> Route<Printed> {
+        let form = match self.member_form(x, set) {
+            Route::Built(f) => f,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        let own = match self.carrier(x) {
+            Route::Built(n) => n,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        match form {
+            MemberForm::Typed => Route::Built(Printed::truth()),
+            MemberForm::Ordered { order, at } => {
                 let zero = self.zero_at(x, at);
                 let x = match self.number(x, at) {
                     Route::Built(p) => p,
                     Route::Declined(d) => return Route::Declined(d),
                 };
-                relation_of("<", zero, x)
+                relation_of(order, zero, x)
             }
-            System::NonNegative if held <= Num::Int => {
-                if natural_letter {
-                    return Route::Built(Printed::truth());
-                }
-                let zero = self.zero_at(x, Num::Int);
-                let x = match self.number(x, Num::Int) {
-                    Route::Built(p) => p,
-                    Route::Declined(d) => return Route::Declined(d),
-                };
-                relation_of("≤", zero, x)
-            }
-            System::Type(n) if held <= n => Route::Built(Printed::truth()),
-            System::Type(n) => {
+            MemberForm::Witness(System::Type(n)) => {
                 let m = witness_letter(x);
                 let x = match self.number(x, own) {
                     Route::Built(p) => p,
@@ -941,33 +958,25 @@ impl Writer<'_> {
                 };
                 Route::Built(witnessed(m, self.num_type(n), None, said))
             }
-            System::Positive | System::NonNegative => {
+            MemberForm::Witness(system) => {
                 let m = witness_letter(x);
                 let x = match self.number(x, own) {
                     Route::Built(p) => p,
                     Route::Declined(d) => return Route::Declined(d),
                 };
-                let order = if system == System::Positive {
-                    "<"
-                } else {
-                    "≤"
-                };
                 let int = LeanType::Num(Num::Int);
                 let letter = Printed::letter(m.clone(), int.clone());
-                let bound = relation_of(
-                    order,
-                    Printed::numeral("0", int.clone()),
-                    letter.clone(),
-                );
-                let said =
-                    relation_of("=", Printed::cast(letter, self.num_type(own)), x);
-                match (bound, said) {
-                    (Route::Built(b), Route::Built(s)) => {
-                        Route::Built(witnessed(m, int, Some(b), s))
-                    }
-                    (Route::Declined(d), _) | (_, Route::Declined(d)) => {
-                        Route::Declined(d)
-                    }
+                let bound = system.order().map(|o| {
+                    relation_of(o, Printed::numeral("0", int.clone()), letter.clone())
+                });
+                let bound = match bound {
+                    Some(Route::Built(b)) => Some(b),
+                    Some(Route::Declined(d)) => return Route::Declined(d),
+                    None => None,
+                };
+                match relation_of("=", Printed::cast(letter, self.num_type(own)), x) {
+                    Route::Built(s) => Route::Built(witnessed(m, int, bound, s)),
+                    Route::Declined(d) => Route::Declined(d),
                 }
             }
         }
