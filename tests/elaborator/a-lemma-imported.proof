@@ -1,0 +1,9 @@
+import lemma              tests/elaborator/a-lemma-cited-by-a-theorem/double-sum
+
+theorem double-sum-of-twos
+  note        A lemma of another file is imported as a lemma and cited
+              lem:.
+  then 2·(2 + 2) = 2·2 + 2·2
+
+1.  2·(2 + 2) = 2·2 + 2·2
+    lem:double-sum a := 2, b := 2

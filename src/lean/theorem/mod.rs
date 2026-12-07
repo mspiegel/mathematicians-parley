@@ -1021,6 +1021,7 @@ fn written(
         ));
     }
     let decl = super::doc::file::Declaration {
+        called: thm.called,
         name: snake(&thm.name),
         binders: decl_binders,
         says,

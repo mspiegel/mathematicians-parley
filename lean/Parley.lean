@@ -901,6 +901,9 @@ public import Parley.Tests.Elaborator.AHypothesisOverADefineRestated.AHypothesis
 public import Parley.Tests.Elaborator.AJoinOfALineWhole.AJoinOfALineWhole
 public import Parley.Tests.Elaborator.ALabelGivenAgainInsideABlock.ALabelGivenAgainInsideABlock
 public import Parley.Tests.Elaborator.ALastTermWithoutItsZero.ALastTermWithoutItsZero
+public import Parley.Tests.Elaborator.ALemmaCitedByATheorem.DoubleSum
+public import Parley.Tests.Elaborator.ALemmaCitedByATheorem.DoubleSumOfOnes
+public import Parley.Tests.Elaborator.ALemmaImported.DoubleSumOfTwos
 public import Parley.Tests.Elaborator.ALetterForAConjunction.AConjunctionConcludedAsALetter
 public import Parley.Tests.Elaborator.ALetterForAConjunction.AConjunctionConcludedAsTheOtherLetter
 public import Parley.Tests.Elaborator.ALimitAtZeroWithoutItsZero.ALimitAtZeroWithoutItsZero

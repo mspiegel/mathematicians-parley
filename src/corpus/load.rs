@@ -7,7 +7,7 @@ use indexmap::IndexMap;
 use super::proof::{
     parse_proof, FileScope, FunctionImport, ItemKind, ScopeId, Theorem,
 };
-use super::records::{parse_database, Record, RecordKind};
+use super::records::{parse_database, Record};
 use crate::outcome::{Checked, Problem};
 use crate::sorts;
 use crate::source::Source;
@@ -188,23 +188,22 @@ pub enum Item<'a> {
 
 impl<'a> Item<'a> {
     /// What a citation of it writes, as its prefix is checked against: `mun:`
-    /// for a record or a library theorem marked mundane, and its kind's
-    /// prefix otherwise. A proved theorem is a theorem.
+    /// for a record or a library theorem or lemma marked mundane, and its
+    /// kind's prefix otherwise: `thm:` for a theorem and `lem:` for a lemma.
     pub fn cited_as(&self) -> ItemKind {
         match self {
             Item::Record(r) => ItemKind::of_record(r),
-            Item::Theorem(t) if t.mundane => ItemKind::Mundane,
-            Item::Theorem(_) => ItemKind::Theorem,
+            Item::Theorem(t) => ItemKind::of(t.called.kind(), t.mundane),
         }
     }
 
     /// Its header's words before its name, as a message names what it is:
-    /// `mundane theorem`, `axiom`.
+    /// `mundane theorem`, `lemma`, `axiom`.
     pub fn header(&self) -> String {
         match self {
             Item::Record(r) => r.header(),
-            Item::Theorem(t) if t.mundane => format!("mundane {}", RecordKind::Theorem),
-            Item::Theorem(_) => RecordKind::Theorem.to_string(),
+            Item::Theorem(t) if t.mundane => format!("mundane {}", t.called),
+            Item::Theorem(t) => t.called.to_string(),
         }
     }
 

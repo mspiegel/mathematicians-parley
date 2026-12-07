@@ -7,7 +7,7 @@ use indexmap::{IndexMap, IndexSet};
 
 use super::define::{define_parts, naming, DefineParts, Naming, Param, RuleText};
 use super::lines::{read_lines, Line};
-use super::records::{Record, RecordKind};
+use super::records::{Called, Record, RecordKind, CALLED};
 use super::skeleton::{
     self, cut_reason, is_justification, item_kind, Cite, Cited, Place, Slots, Source,
 };

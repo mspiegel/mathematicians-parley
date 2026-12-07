@@ -23,7 +23,7 @@ use crate::citing::{Introduced, Library, Proved};
 use crate::corpus::proof::{chain_reasons, reason_as_step};
 use crate::corpus::{
     index, link_definitions, link_functions, module_of, parse_database, parse_proof,
-    proof_files, record_files, Corpus, FileScope, Intro, Item, Method, Record,
+    proof_files, record_files, Called, Corpus, FileScope, Intro, Item, Method, Record,
     RecordKind, ScopeId, Step, Theorem,
 };
 use crate::formula::notation_id::Spelling;
@@ -2509,7 +2509,7 @@ fn prepared_in<T>(
             report.say(
                 &thm.path,
                 thm.line,
-                format!("theorem {} is already proved at line {at}", thm.name),
+                format!("{} {} is already proved at line {at}", thm.called, thm.name),
             );
         }
         seen.entry(name).or_insert(thm.line);
@@ -2703,19 +2703,35 @@ fn prepared_in<T>(
 /// A theorem of the standard library proved in Parley is stated by its
 /// record, the library's statement of it, which names the proof in a proof
 /// field (`Provided::Proof`). So each such theorem is named by a record,
-/// and each proof a record names is one the corpus proves.
+/// and each proof a record names is one the corpus proves. A theorem or a
+/// lemma and its proof are headed alike, `mundane` included, so neither
+/// says the item is what the other says it is not.
 fn check_proofs_named(report: &mut Report, records: &[Record], theorems: &[Theorem]) {
-    let proved: IndexSet<String> = theorems.iter().map(Theorem::qualified).collect();
+    let proved: IndexMap<String, &Theorem> =
+        theorems.iter().map(|t| (t.qualified(), t)).collect();
     let mut named: IndexSet<&str> = IndexSet::new();
     for r in records.iter().filter(|r| r.kind.is_item()) {
         for proof in r.parley_proofs() {
             named.insert(proof);
-            if !proved.contains(proof) {
+            let Some(thm) = proved.get(proof) else {
                 report.say(
                     &r.path,
                     r.line,
                     format!(
                         "{} {} is proved by {proof}, which no proof of the standard library proves",
+                        r.header(),
+                        r.name
+                    ),
+                );
+                continue;
+            };
+            let headed = Item::Theorem(thm).header();
+            if Called::of(r.kind).is_some() && headed != r.header() {
+                report.say(
+                    &r.path,
+                    r.line,
+                    format!(
+                        "{} {} is proved by {proof}, which is headed `{headed}`: a record and its proof say the same words before the name",
                         r.header(),
                         r.name
                     ),
@@ -2730,8 +2746,8 @@ fn check_proofs_named(report: &mut Report, records: &[Record], theorems: &[Theor
                 &thm.path,
                 thm.line,
                 format!(
-                    "theorem {} proves a library item, and no record names it: its record says `metamath-proof {name}` or `lean-proof {name}`",
-                    thm.name
+                    "{} {} proves a library item, and no record names it: its record says `metamath-proof {name}` or `lean-proof {name}`",
+                    thm.called, thm.name
                 ),
             );
         }

@@ -22,7 +22,7 @@ use super::templates::Num;
 use crate::checker::{written, CheckedCorpus};
 use crate::citing::things::ThingTypes;
 use crate::citing::{finite, number_sets, Group, Want};
-use crate::corpus::{Record, RecordKind};
+use crate::corpus::{Called, ItemKind, Record};
 use crate::formula::notation_id::NotationId;
 use crate::formula::{Binds, Node, Sort, Sorts, Whole};
 use crate::notations::{
@@ -647,12 +647,7 @@ fn statement_letters(sentences: &[Node], w: &Writer) -> BTreeSet<String> {
 
 /// The prefix a citation writes before an item of this kind.
 pub fn prefix(record: &Record) -> &'static str {
-    match record.kind {
-        RecordKind::Definition => "def",
-        RecordKind::Axiom => "axi",
-        _ if record.mundane => "mun",
-        _ => "thm",
-    }
+    ItemKind::of_record(record).prefix()
 }
 
 /// The module that holds a record's items: `Parley.Items.Stdlib.Divisibility`
@@ -1310,8 +1305,12 @@ fn proof_of(entry: &str, sentence: &Sentence) -> Route<String> {
     Route::Built(applied.join(" "))
 }
 
-/// A Lean theorem's declaration, its name taken from its full name.
+/// A Lean theorem's declaration for one sentence of `record`, its name
+/// taken from its full name. A lemma is declared `lemma`, and every other
+/// item, an axiom or a definition the library proves in Lean included,
+/// `theorem`.
 pub fn declaration(
+    record: &Record,
     sentence: &Sentence,
     proof: &str,
     modules: BTreeSet<String>,
@@ -1332,6 +1331,7 @@ pub fn declaration(
     ));
     binders.extend(sentence.binders.iter().map(Binder::doc));
     Declaration {
+        called: Called::of(record.kind).unwrap_or(Called::Theorem),
         name: short.to_string(),
         binders,
         says: sentence.prop.clone(),

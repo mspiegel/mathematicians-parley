@@ -487,5 +487,58 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "mun:no-such-record is neither imported nor a theorem of this file",
         ),
+        // A lemma is a theorem labelled apart: its header, its imports, its
+        // forbids and its citations say `lemma`, and a theorem's never do.
+        case(
+            "import a theorem as a lemma",
+            vec![
+                edit("proofs/wiedijk/intermediate-value.proof", Some("import theorem            proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()), "import lemma              proofs/wiedijk/triangle-inequality/abs-bounds\n".to_string()),
+            ],
+            "import lemma proofs/wiedijk/triangle-inequality/abs-bounds: proofs/wiedijk/triangle-inequality/abs-bounds is a theorem; import it as `import theorem proofs/wiedijk/triangle-inequality/abs-bounds`",
+        ),
+        case(
+            "cite a theorem as a lemma",
+            vec![
+                edit("proofs/wiedijk/intermediate-value.proof", Some("thm:abs-bounds x := f(x₁) − f(c)".to_string()), "lem:abs-bounds x := f(x₁) − f(c)".to_string()),
+            ],
+            "lem:abs-bounds names a theorem",
+        ),
+        case(
+            "cite a lemma of the file as a theorem",
+            vec![
+                edit("proofs/wiedijk/triangle-inequality.proof", Some("theorem abs-bounds\n".to_string()), "lemma abs-bounds\n".to_string()),
+            ],
+            "thm:abs-bounds names a lemma",
+        ),
+        case(
+            "import a lemma as a theorem",
+            vec![
+                edit("proofs/wiedijk/triangle-inequality.proof", Some("theorem abs-bounds\n".to_string()), "lemma abs-bounds\n".to_string()),
+                edit("proofs/wiedijk/triangle-inequality.proof", Some("thm:abs-bounds x := a".to_string()), "lem:abs-bounds x := a".to_string()),
+                edit("proofs/wiedijk/triangle-inequality.proof", Some("thm:abs-bounds x := b".to_string()), "lem:abs-bounds x := b".to_string()),
+            ],
+            "import theorem proofs/wiedijk/triangle-inequality/abs-bounds: proofs/wiedijk/triangle-inequality/abs-bounds is a lemma; import it as `import lemma proofs/wiedijk/triangle-inequality/abs-bounds`",
+        ),
+        case(
+            "forbid a theorem as a lemma",
+            vec![
+                edit("proofs/wiedijk/cantor.proof", Some("theorem cantor\n".to_string()), "forbid lemma stdlib/geometry/law-of-cosines\n\ntheorem cantor\n".to_string()),
+            ],
+            "forbid lemma stdlib/geometry/law-of-cosines: stdlib/geometry/law-of-cosines is a theorem; forbid it as `forbid theorem stdlib/geometry/law-of-cosines`",
+        ),
+        case(
+            "mark a lemma mundane outside the standard library",
+            vec![
+                edit("proofs/wiedijk/cantor.proof", Some("theorem cantor\n".to_string()), "mundane lemma cantor\n".to_string()),
+            ],
+            "mundane lemma cantor: only a theorem or a lemma of the standard library is taken for granted; a proof elsewhere states `lemma cantor`",
+        ),
+        case(
+            "call a library theorem a lemma in its record and not in its proof",
+            vec![
+                edit("corpus/stdlib/numbers.records", Some("\nmundane theorem abs-bounds\n".to_string()), "\nmundane lemma abs-bounds\n".to_string()),
+            ],
+            "mundane lemma abs-bounds is proved by stdlib/numbers/abs-bounds, which is headed `mundane theorem`: a record and its proof say the same words before the name",
+        ),
     ]
 }

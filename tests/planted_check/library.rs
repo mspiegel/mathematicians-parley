@@ -114,7 +114,7 @@ pub(super) fn cases() -> Vec<Case> {
             vec![
                 edit("proofs/wiedijk/sqrt2-irrational.proof", Some("theorem even-square\n".to_string()), "mundane theorem even-square\n".to_string()),
             ],
-            "mundane theorem even-square: only a theorem of the standard library is taken for granted",
+            "mundane theorem even-square: only a theorem or a lemma of the standard library is taken for granted",
         ),
         case(
             "a library proof of an item a record proves otherwise",

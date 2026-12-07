@@ -787,7 +787,9 @@ impl fmt::Display for StepPlace {
 
 /// What a citation's prefix or an import's keyword says of the item it names:
 /// that a proof takes it for granted, `mun:`, or otherwise its kind. Only a
-/// theorem is ever taken for granted, so `mun:` names a theorem.
+/// theorem or a lemma is ever taken for granted, so `mun:` names one of
+/// those. A lemma is cited `lem:` and a theorem `thm:`, and neither prefix
+/// names the other.
 ///
 /// The elaborator reads whether a step unfolds what it cites from the
 /// record, not from this (`DATABASE.md`, "Record kinds").
@@ -795,13 +797,15 @@ impl fmt::Display for StepPlace {
 pub enum ItemKind {
     Axiom,
     Theorem,
+    Lemma,
     Mundane,
     Definition,
 }
 
-pub const ITEM_KINDS: [ItemKind; 4] = [
+pub const ITEM_KINDS: [ItemKind; 5] = [
     ItemKind::Axiom,
     ItemKind::Theorem,
+    ItemKind::Lemma,
     ItemKind::Mundane,
     ItemKind::Definition,
 ];
@@ -812,6 +816,7 @@ impl ItemKind {
         match self {
             ItemKind::Axiom => "axi",
             ItemKind::Theorem => "thm",
+            ItemKind::Lemma => "lem",
             ItemKind::Mundane => "mun",
             ItemKind::Definition => "def",
         }
@@ -821,17 +826,23 @@ impl ItemKind {
         ITEM_KINDS.into_iter().find(|k| k.prefix() == prefix)
     }
 
-    /// What a citation of a library record writes: `mun:` where its header
+    /// What a citation of an item of `kind` writes: `mun:` where its header
     /// is marked mundane, and its kind's prefix otherwise.
-    pub fn of_record(r: &Record) -> ItemKind {
-        if r.mundane {
+    pub fn of(kind: RecordKind, mundane: bool) -> ItemKind {
+        if mundane {
             return ItemKind::Mundane;
         }
-        match r.kind {
+        match kind {
             RecordKind::Axiom => ItemKind::Axiom,
             RecordKind::Definition => ItemKind::Definition,
+            RecordKind::Lemma => ItemKind::Lemma,
             _ => ItemKind::Theorem,
         }
+    }
+
+    /// What a citation of a library record writes.
+    pub fn of_record(r: &Record) -> ItemKind {
+        ItemKind::of(r.kind, r.mundane)
     }
 }
 

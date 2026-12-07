@@ -2018,7 +2018,7 @@ pub fn check_last_step(report: &mut Report, thm: &Theorem, known: &Known) {
         report.say(
             &thm.path,
             thm.line,
-            format!("theorem {} has no steps", thm.name),
+            format!("{} {} has no steps", thm.called, thm.name),
         );
         return;
     };
@@ -2658,7 +2658,7 @@ pub fn check_imports(
         for thm in thms {
             given
                 .entry(thm.name.as_str())
-                .or_insert_with(|| format!("theorem {} of this file", thm.name));
+                .or_insert_with(|| format!("{} {} of this file", thm.called, thm.name));
         }
         for i in &scope.imports {
             given
@@ -2963,7 +2963,7 @@ fn cycles_from<'g>(
             report.say(
                 &thm.path,
                 *line,
-                format!("theorem {} cites itself", thm.name),
+                format!("{} {} cites itself", thm.called, thm.name),
             );
         } else if let Some(at) = trail.iter().position(|t| t == cited) {
             let mut cycle: Vec<&str> =
@@ -2973,7 +2973,8 @@ fn cycles_from<'g>(
                 &thm.path,
                 *line,
                 format!(
-                    "theorem {} cites {}, which closes a cycle of citations: {}",
+                    "{} {} cites {}, which closes a cycle of citations: {}",
+                    thm.called,
                     thm.name,
                     ours[cited.as_str()].name,
                     cycle.join(" → ")

@@ -19,7 +19,7 @@ pub use proof::{
     Method, Names, Opener, Range, Reason, Requires, ScopeId, Step, StepNo, StepPlace,
     Theorem,
 };
-pub use records::{parse_database, Ask, Record, RecordKind, FIELDS};
+pub use records::{parse_database, Ask, Called, Record, RecordKind, FIELDS};
 pub use skeleton::{
     is_label, is_number, is_ref, item_kind, naming_pieces, starts_with_head, Place,
     Source,

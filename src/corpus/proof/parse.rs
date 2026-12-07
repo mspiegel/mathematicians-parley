@@ -346,7 +346,12 @@ pub fn parse_proof(
             continue;
         }
         let opened = theorem_header(&t).filter(|_| line.indent == 0);
-        if let Some(TheoremHeader { mundane, name }) = opened {
+        if let Some(TheoremHeader {
+            mundane,
+            called,
+            name,
+        }) = opened
+        {
             close_step(path, &thm, &mut step)?;
             held_at_end(
                 path,
@@ -360,7 +365,7 @@ pub fn parse_proof(
                 return Err(Problem::new(
                     path,
                     line.no,
-                    format!("theorem name {} is malformed", repr(&name)),
+                    format!("{called} name {} is malformed", repr(&name)),
                 ));
             }
             if mundane && !in_stdlib(module_of(path)) {
@@ -368,7 +373,7 @@ pub fn parse_proof(
                     path,
                     line.no,
                     format!(
-                        "mundane theorem {name}: only a theorem of the standard library is taken for granted; a proof elsewhere states `theorem {name}`"
+                        "mundane {called} {name}: only a theorem or a lemma of the standard library is taken for granted; a proof elsewhere states `{called} {name}`"
                     ),
                 ));
             }
@@ -376,6 +381,7 @@ pub fn parse_proof(
                 thm: Theorem {
                     name,
                     mundane,
+                    called,
                     hypotheses: Vec::new(),
                     ranges: Vec::new(),
                     conclusion: String::new(),

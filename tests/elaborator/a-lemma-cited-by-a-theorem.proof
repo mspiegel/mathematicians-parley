@@ -1,0 +1,15 @@
+lemma double-sum
+  note        A lemma is proved and cited as a theorem is, and labelled
+              apart: its header says lemma and its citations lem:.
+  let a ∈ ℤ    (H1)
+  let b ∈ ℤ    (H2)
+  then 2·(a + b) = 2·a + 2·b
+
+1.  2·(a + b) = 2·a + 2·b
+    algebra
+
+theorem double-sum-of-ones
+  then 2·(1 + 1) = 2·1 + 2·1
+
+1.  2·(1 + 1) = 2·1 + 2·1
+    lem:double-sum a := 1, b := 1

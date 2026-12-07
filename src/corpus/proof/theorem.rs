@@ -230,11 +230,14 @@ pub fn read_visible(scopes: &mut [FileScope]) {
 #[derive(Clone, Debug)]
 pub struct Theorem {
     pub name: String,
-    /// Whether its header says `mundane theorem`: a fact a proof takes for
-    /// granted and cites `mun:`, as a mundane record is. Only a theorem of
-    /// the standard library is marked so, since only the library holds
+    /// Whether its header says `mundane`: a fact a proof takes for granted
+    /// and cites `mun:`, as a mundane record is. Only a theorem or a lemma
+    /// of the standard library is marked so, since only the library holds
     /// what proofs reach for as known.
     pub mundane: bool,
+    /// Whether its header calls it a theorem or a lemma, which its imports
+    /// and citations say again.
+    pub called: Called,
     pub hypotheses: Vec<Hypothesis>,
     pub ranges: Vec<Range>,
     pub conclusion: String,

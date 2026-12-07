@@ -344,7 +344,7 @@ pub fn make(checked: &CheckedCorpus, table: &ModuleTable) -> Result<Made, Proble
                     .entry(items_module(record))
                     .or_insert_with(|| (record.path.clone(), Vec::new()));
                 for (s, proof) in it.sentences.iter().zip(&it.proofs) {
-                    entry.1.push(declaration(s, proof, named_in(proof)));
+                    entry.1.push(declaration(record, s, proof, named_in(proof)));
                     made.statements.insert(s.decl.clone(), s.arithmetic.clone());
                 }
                 items.insert(full, it);

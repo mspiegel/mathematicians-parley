@@ -15,19 +15,60 @@ use crate::text::repr;
 
 /// What a record is.
 ///
-/// An item of the library is one of three kinds, and the kind says what a
+/// An item of the library is one of four kinds, and the kind says what a
 /// reader is to take it to be (`DATABASE.md`, "Record kinds"): an axiom is
-/// given, a theorem is proved, and a definition is where a word or a symbol
-/// gets its meaning. Whether a proof takes the item for granted is a mark
-/// beside the kind, `Record::mundane`, and not a kind.
+/// given, a theorem or a lemma is proved, and a definition is where a word
+/// or a symbol gets its meaning. A lemma is everything a theorem is, and
+/// labelled apart (`Called`). Whether a proof takes the item for granted is
+/// a mark beside the kind, `Record::mundane`, and not a kind.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum RecordKind {
     Notation,
     Method,
     Axiom,
     Theorem,
+    Lemma,
     Definition,
     Precedence,
+}
+
+/// What a header calls a statement that is proved: a theorem or a lemma.
+/// The two are read, checked, applied and built alike, and the label is
+/// the author's: the header, every import, every forbid and every citation
+/// say the item's own word, and a lemma written where its theorem's word
+/// belongs, or a theorem where a lemma's does, is a defect.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Called {
+    Theorem,
+    Lemma,
+}
+
+pub const CALLED: [Called; 2] = [Called::Theorem, Called::Lemma];
+
+impl Called {
+    /// The record kind it is.
+    pub fn kind(self) -> RecordKind {
+        match self {
+            Called::Theorem => RecordKind::Theorem,
+            Called::Lemma => RecordKind::Lemma,
+        }
+    }
+
+    /// What `kind` is called where it is proved; None for a kind that is
+    /// not.
+    pub fn of(kind: RecordKind) -> Option<Called> {
+        CALLED.into_iter().find(|p| p.kind() == kind)
+    }
+
+    pub fn as_str(self) -> &'static str {
+        self.kind().as_str()
+    }
+}
+
+impl Display for Called {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
 }
 
 impl RecordKind {
@@ -37,6 +78,7 @@ impl RecordKind {
             "method" => RecordKind::Method,
             "axiom" => RecordKind::Axiom,
             "theorem" => RecordKind::Theorem,
+            "lemma" => RecordKind::Lemma,
             "definition" => RecordKind::Definition,
             "precedence" => RecordKind::Precedence,
             _ => return None,
@@ -49,6 +91,7 @@ impl RecordKind {
             RecordKind::Method => "method",
             RecordKind::Axiom => "axiom",
             RecordKind::Theorem => "theorem",
+            RecordKind::Lemma => "lemma",
             RecordKind::Definition => "definition",
             RecordKind::Precedence => "precedence",
         }
@@ -59,9 +102,9 @@ impl RecordKind {
         self.is_fact() || self.unfolds()
     }
 
-    /// An axiom or a theorem: a statement a step applies.
+    /// An axiom, a theorem or a lemma: a statement a step applies.
     pub fn is_fact(self) -> bool {
-        matches!(self, RecordKind::Axiom | RecordKind::Theorem)
+        self == RecordKind::Axiom || Called::of(self).is_some()
     }
 
     /// A definition: what a step citing it unfolds.
@@ -69,13 +112,13 @@ impl RecordKind {
         self == RecordKind::Definition
     }
 
-    /// Whether a record of this kind may be marked `mundane`: only a theorem,
-    /// one that is there for the prover and that no textbook would cite. An
-    /// axiom and a definition give meaning, and a pedantic textbook cites
-    /// them; a method is named on the line that uses it; a notation and the
-    /// precedence table are never cited at all.
+    /// Whether a record of this kind may be marked `mundane`: only a theorem
+    /// or a lemma, one that is there for the prover and that no textbook
+    /// would cite. An axiom and a definition give meaning, and a pedantic
+    /// textbook cites them; a method is named on the line that uses it; a
+    /// notation and the precedence table are never cited at all.
     pub fn may_be_mundane(self) -> bool {
-        self == RecordKind::Theorem
+        Called::of(self).is_some()
     }
 }
 
@@ -280,7 +323,7 @@ pub const LEAN_BUILDS: &str = "lean-builds";
 /// (`DATABASE.md`).
 pub const CONDITION: &str = "condition";
 
-pub const FIELDS: [(RecordKind, &[&str]); 5] = [
+pub const FIELDS: [(RecordKind, &[&str]); 6] = [
     (
         RecordKind::Notation,
         &[
@@ -367,14 +410,24 @@ pub const FIELDS: [(RecordKind, &[&str]); 5] = [
             "note",
         ],
     ),
+    (
+        RecordKind::Lemma,
+        &[
+            METAMATH_PROOF,
+            METAMATH_READS,
+            METAMATH_HYPOTHESES,
+            LEAN_PROOF,
+            "note",
+        ],
+    ),
 ];
 
 /// One record of a database file.
 #[derive(Clone, Debug)]
 pub struct Record {
     pub kind: RecordKind,
-    /// Whether its header opens with `mundane`: a theorem a human proof takes
-    /// for granted, using it without naming it.
+    /// Whether its header opens with `mundane`: a theorem or a lemma a human
+    /// proof takes for granted, using it without naming it.
     pub mundane: bool,
     pub name: String,
     pub fields: IndexMap<String, String>,
@@ -683,7 +736,7 @@ pub fn parse_database(path: &str, text: &str) -> Checked<Vec<Record>> {
                     if mundane && name.is_empty() {
                         format!(
                             "mundane {word} has no kind: a record's header says \
-                             `mundane theorem` before its name"
+                             `mundane theorem` or `mundane lemma` before its name"
                         )
                     } else {
                         format!("unknown record kind {}", repr(word))
@@ -698,11 +751,11 @@ pub fn parse_database(path: &str, text: &str) -> Checked<Vec<Record>> {
                         RecordKind::Axiom | RecordKind::Definition => format!(
                             "mundane {kind}: an axiom or a definition gives meaning, and a \
                              pedantic textbook cites it, so it is never mundane; only a \
-                             theorem is"
+                             theorem or a lemma is"
                         ),
                         RecordKind::Method => format!(
                             "mundane {kind}: a method is named on the line that uses it, \
-                             so it is never mundane; only a theorem is"
+                             so it is never mundane; only a theorem or a lemma is"
                         ),
                         _ => format!(
                             "mundane {kind}: a {kind} is never cited, so nothing takes it \

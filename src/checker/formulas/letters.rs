@@ -249,8 +249,8 @@ pub fn check_statement_names(
                         &thm.path,
                         line,
                         format!(
-                            "theorem {} states {name}, which only its proof defines; a define the statement uses is written in its header",
-                            thm.name
+                            "{} {} states {name}, which only its proof defines; a define the statement uses is written in its header",
+                            thm.called, thm.name
                         ),
                     );
                 }
