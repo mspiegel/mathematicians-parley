@@ -87,7 +87,9 @@ impl<'a> Proof<'a> {
         for ((node, _), name) in claim.iter().zip(&names) {
             // A letter's fact of being in a set, x ∈ A, as of a range, or
             // of being a part of one, W ⊆ X, of things or of numbers, T ⊆
-            // {1, …, N}.
+            // {1, …, N}. Read as the page spells it, as the statement's "there
+            // is" is printed: which sentence is the guard is a fact of the
+            // printed shape, and "H is on line QR" is no guard there.
             let in_set = match node.children.as_slice() {
                 [x, set]
                     if (node.notation() == MEMBERSHIP || node.notation() == SUBSET)
@@ -1321,12 +1323,17 @@ impl<'a> Proof<'a> {
     }
 
     /// Whether an opening line lets the letter of an induction on parts,
-    /// `Y ⊆ X`.
+    /// `Y ⊆ X`, read as Y ∈ 𝒫X.
     pub(super) fn lets_part_letter(&self, o: &Opener, letter: &str) -> bool {
         !o.is_hypothesis
             && self.opener_node(o).is_some_and(|n| {
-                n.notation() == SUBSET
-                    && n.children.first().is_some_and(|y| &*y.text == letter)
+                let n = matching::head_standard(&n, self.sources.ctx);
+                match (n.notation(), n.children.as_slice()) {
+                    (MEMBERSHIP, [y, power]) => {
+                        power.notation() == POWERSET && &*y.text == letter
+                    }
+                    _ => false,
+                }
             })
     }
 
@@ -1566,18 +1573,24 @@ impl<'a> Proof<'a> {
                         }
                         // `let t ∈ S` of a set S: the member and the fact
                         // that it is one, as "for all t ∈ S" gives them.
-                        // `let X ⊆ A` likewise gives a set and the fact.
-                        if let [t, set] = node.children.as_slice() {
-                            let member = node.notation() == MEMBERSHIP && t.is_name();
-                            let part = node.notation() == SUBSET && t.is_name();
-                            let ty = match (member, part) {
-                                (true, _) => {
+                        // `let X ⊆ A`, read as X ∈ 𝒫A, likewise gives a set
+                        // and the fact, typed as the statement types it.
+                        let standard = matching::head_standard(node, self.sources.ctx);
+                        if let ([t, set], MEMBERSHIP) =
+                            (standard.children.as_slice(), standard.notation())
+                        {
+                            let ty = match (
+                                t.is_name(),
+                                set.notation(),
+                                set.children.as_slice(),
+                            ) {
+                                (false, _, _) => None,
+                                (true, POWERSET, [whole]) => {
+                                    self.writer.set_members(whole).map(LetterType::Set)
+                                }
+                                (true, _, _) => {
                                     self.writer.members_of(set).map(|m| m.letter())
                                 }
-                                (_, true) => {
-                                    self.writer.set_members(set).map(LetterType::Set)
-                                }
-                                _ => None,
                             };
                             if let Some(ty) = ty {
                                 self.writer.letters.insert(t.text.to_string(), ty);

@@ -20,14 +20,14 @@
 use indexmap::IndexSet;
 
 use crate::formula::notation::real_arithmetic_only;
-use crate::formula::notation_id::Spelling;
+use crate::formula::notation_id::{NotationId, Spelling};
 use crate::formula::symbol::Symbol;
 use crate::formula::{Grammar, Node, Sorts, Span};
 use crate::notations::{
     ABSOLUTE_VALUE, ADDITIVE, APPLICATION, APPLICATION_TO_TWO, CLOSED_INTERVAL,
     COMMA_CONJUNCTION, COMPLEXES, CONJUNCTION, DIVIDED, IMAGINARY_UNIT, IN,
-    JUXTAPOSITION, MULTIPLICATIVE, OPEN_INTERVAL, POWER, RATIONALS, REALS, REAL_POWER,
-    ROOT, SET_BUILDER, SUBSET, SUPERSCRIPT, UNARY_MINUS, WITHOUT,
+    JUXTAPOSITION, MULTIPLICATIVE, OPEN_INTERVAL, POWER, POWERSET, RATIONALS, REALS,
+    REAL_POWER, ROOT, SET_BUILDER, SUBSET, SUPERSCRIPT, UNARY_MINUS, WITHOUT,
 };
 use crate::outcome::{Checked, Problem};
 
@@ -78,8 +78,14 @@ pub fn said_of(claim: &Node, reals: &mut IndexSet<String>) {
         }
         return;
     }
+    // Sorts are read before a context gives a standard form, so both
+    // spellings of a part arrive: `D ⊆ ℝ`, and `D ∈ 𝒫ℝ`, which is how a
+    // `let D ⊆ ℝ` reads. Either puts D among what ℝ holds.
     let said = if claim.spelling() == IN || id == SUBSET {
-        claim.children.first().zip(claim.children.get(1))
+        claim
+            .children
+            .first()
+            .zip(claim.children.get(1).map(|set| power_of(set, id)))
     } else if super::types_a_function(claim) {
         claim.children.first().zip(claim.children.get(2))
     } else {
@@ -92,6 +98,16 @@ pub fn said_of(claim: &Node, reals: &mut IndexSet<String>) {
         reals.insert(name.text.to_string());
     } else {
         reals.shift_remove(name.text.as_str());
+    }
+}
+
+/// The set whose members a membership or a part, `id`, says its first side
+/// is among: Y of `X ∈ 𝒫Y` and of `X ⊆ Y`, S of `x ∈ S`.
+fn power_of(set: &Node, id: NotationId) -> &Node {
+    match (id, set.notation(), set.children.as_slice()) {
+        (SUBSET, _, _) => set,
+        (_, POWERSET, [whole]) => whole,
+        _ => set,
     }
 }
 
@@ -274,5 +290,41 @@ impl Settling<'_> {
                 "a root's index is {LEAST_INDEX} or more, and this one is {written}: the square root is √x, and x itself needs no root"
             ),
         ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::formula::notation_id::NO_LITERAL;
+    use crate::formula::Sort;
+    use crate::notations::SUBSET_OF;
+
+    fn set(letter: &str) -> Node {
+        Node::name(Sort::of("set"), letter)
+    }
+
+    fn made(spelling: Spelling, children: Vec<Node>) -> Node {
+        Node::of(spelling, Sort::of("set"), children)
+    }
+
+    fn reals() -> Node {
+        made(REALS, Vec::new())
+    }
+
+    /// `D ⊆ ℝ` and `D ∈ 𝒫ℝ`, the form `let D ⊆ ℝ` reads as, each put D
+    /// among the sets of numbers that need not be whole.
+    #[test]
+    fn both_spellings_of_a_part_say_it_is_real() {
+        let power = made(Spelling::new(POWERSET, NO_LITERAL), vec![reals()]);
+        let claims = [
+            made(SUBSET_OF, vec![set("D"), reals()]),
+            made(IN, vec![set("D"), power]),
+        ];
+        for claim in claims {
+            let mut said = IndexSet::new();
+            said_of(&claim, &mut said);
+            assert!(said.contains("D"));
+        }
     }
 }

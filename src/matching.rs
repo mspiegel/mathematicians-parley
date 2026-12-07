@@ -1165,6 +1165,54 @@ impl Rewritten {
         };
         Some(put_at_places(tree, slice::from_ref(&self.at), &made))
     }
+
+    /// Where `place`, a place in the tree this rewrite made of `before`,
+    /// stood in `before`. A place outside the rewrite's, or the rewrite's
+    /// own, is where it was. Under a turned spelling a part moves to the
+    /// hole it was written in, `x` of `0 < x` to the second hole of `x >
+    /// 0`; under a filled one, to the outer or inner hole it came from;
+    /// under a dropped identity element, into the operand's hole. A read-out
+    /// leaves places as they are, as the tree a place is carried back to
+    /// has that read-out made too (`Meeting::with_unfolded`). None under a
+    /// map read as its rule or a fact in its other form, which put no part
+    /// where a part was.
+    pub fn place_before(
+        &self,
+        before: &Node,
+        place: &[usize],
+        ctx: &Context,
+    ) -> Option<Vec<usize>> {
+        let Some(rest) = place.strip_prefix(self.at.as_slice()) else {
+            return Some(place.to_vec());
+        };
+        let Some((&k, tail)) = rest.split_first() else {
+            return Some(place.to_vec());
+        };
+        let moved: Vec<usize> = match &self.rewrite {
+            Rewrite::Turned { from } => {
+                let turned = ctx.turned.get(from)?;
+                vec![turned.places.get(k)? - 1]
+            }
+            Rewrite::Filled { .. } => {
+                let Standard::Filled(filled) =
+                    spelling_at_head(node_at(before, &self.at)?, ctx)?
+                else {
+                    return None;
+                };
+                match filled.places.get(k)? {
+                    Source::Outer(n) => vec![n - 1],
+                    Source::Inner(n) => vec![filled.hole - 1, n - 1],
+                }
+            }
+            Rewrite::Dropped(dropped) => {
+                let operand = 1 - dropped.hole;
+                return Some([self.at.as_slice(), &[operand], rest].concat());
+            }
+            Rewrite::ReadOut(_) => return Some(place.to_vec()),
+            Rewrite::MapApplied | Rewrite::OtherForm(_) => return None,
+        };
+        Some([self.at.as_slice(), &moved, tail].concat())
+    }
 }
 
 /// How far a tree is put in standard form.
@@ -1307,6 +1355,14 @@ pub fn in_standard_form(
         (made, Rewrite::OtherForm(form)) => Some((made, form)),
         _ => None,
     }
+}
+
+/// `node` with its head in its standard form (`in_standard_form`): `X ∈
+/// 𝒫A` of `X ⊆ A`, `P ∈ line AB` of "P is on line AB", `node` itself where
+/// it writes no other form. A reader that asks what a sentence says of its
+/// letter reads this, and so meets one spelling.
+pub fn head_standard(node: &Node, ctx: &Context) -> Node {
+    in_standard_form(node, ctx).map_or_else(|| node.clone(), |(standard, _)| standard)
 }
 
 /// The fact `node` states at its head in its standard form, where it
@@ -2779,16 +2835,33 @@ impl Meeting {
 
     /// `tree`, the one of the two trees the meeting is of that `which`
     /// names, with each define the meeting read out in it put as what it
-    /// was read as, at its place, the outermost first. None where a place
-    /// is no part of the tree, so `tree` is not the one met.
-    pub fn with_unfolded(&self, tree: &Node, which: Tree) -> Option<Node> {
+    /// was read as, the outermost first, and nothing else changed. A
+    /// read-out's place is in the tree the changes before it left, `q` at
+    /// the left of `q ≤ A/B` turned from `A/B ≥ q`, so it is carried back
+    /// through each of them (`Rewritten::place_before`) to where it stands
+    /// in `tree`. None where a place is no part of the tree, so `tree` is
+    /// not the one met.
+    pub fn with_unfolded(
+        &self,
+        tree: &Node,
+        which: Tree,
+        ctx: &Context,
+    ) -> Option<Node> {
+        let changes = self.changes(which);
+        // The tree before each change, as `with_changes` makes them.
+        let mut before: Vec<Node> = vec![tree.clone()];
         let mut out = tree.clone();
-        for change in self.changes(which) {
-            let Rewrite::ReadOut(unfold) = &change.rewrite else {
-                continue;
-            };
-            node_at(&out, &change.at)?;
-            out = put_at_places(&out, slice::from_ref(&change.at), &unfold.read);
+        for (k, change) in changes.iter().enumerate() {
+            if let Rewrite::ReadOut(unfold) = &change.rewrite {
+                let mut place = change.at.clone();
+                for (earlier, was) in changes[..k].iter().zip(&before).rev() {
+                    place = earlier.place_before(was, &place, ctx)?;
+                }
+                node_at(&out, &place)?;
+                out = put_at_places(&out, slice::from_ref(&place), &unfold.read);
+            }
+            let made = change.made_in(before.last()?, ctx)?;
+            before.push(made);
         }
         Some(out)
     }
@@ -4027,7 +4100,7 @@ mod tests {
         );
         // The first tree with the read-out made is the second.
         let made = met
-            .with_unfolded(&member(name("i"), name("S")), Tree::First)
+            .with_unfolded(&member(name("i"), name("S")), Tree::First, &ctx)
             .expect("the place is in the tree");
         assert_eq!(made.shape(), member(name("i"), read_out).shape());
     }

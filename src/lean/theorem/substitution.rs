@@ -1530,86 +1530,38 @@ impl<'a> Proof<'a> {
             }
         }
         let mut haves = Vec::new();
-        // The equation put in, as a tree.
-        let mut put: Option<Node> = None;
         let equation = match (&just.source, &just.equation) {
-            (Some(Source::At(place)), written) => {
-                // Of a line saying several things, the equation the step
-                // writes, as Lean writes both; else the one that turns the
-                // claim's left side into its right, as a calculation's row
-                // "= 0² + 0²  substitute D1" puts B = 0 of "A = 0 and B = 0";
-                // else its first equation.
-                let wanted = written
-                    .as_ref()
-                    .and_then(|w| self.tree(w).built())
-                    .and_then(|n| self.writer.formula(&n).built())
-                    .map(|p| p.untyped());
-                let parts = self.cited_parts(&[place.named().to_string()]);
-                let grammar = &self.sources.checked.grammar;
-                // Where the checker recorded the substitution, the
-                // equation is the part of the line it found
-                // (`Substituted::from`).
-                let recorded = self
-                    .rec
-                    .substituted
-                    .get(&just.line)
-                    .and_then(|r| r.from.as_ref())
-                    .and_then(|at| self.line_part(at).built());
-                let chosen = recorded
-                    .as_ref()
-                    .or_else(|| {
-                        parts
-                            .iter()
-                            .find(|c| {
-                                wanted.is_some()
-                                    && self
-                                        .line_statement(c)
-                                        .built()
-                                        .map(|p| p.untyped())
-                                        == wanted
-                            })
-                            .or_else(|| {
-                                (claim.notation() == EQUALITY)
-                                    .then(|| {
-                                        parts.iter().find(|c| {
-                                            c.node.notation() == EQUALITY
-                                                && makes_claim(&c.node, claim, grammar)
-                                        })
-                                    })
-                                    .flatten()
-                            })
-                            .or_else(|| {
-                                parts.iter().find(|c| c.node.notation() == EQUALITY)
-                            })
-                            .or(parts.first())
-                    })
-                    .map(|c| (c.node.clone(), c.proof.clone()));
+            (Some(Source::At(place)), _) => {
+                // The equation is the part of the line the checker found
+                // (`Substituted::from`), "B = 0" of "A = 0 and B = 0" where
+                // a calculation's row puts B = 0.
+                let Some(recorded) = self.rec.substituted.get(&just.line) else {
+                    return Route::no("a substitution the checker recorded nothing of");
+                };
+                let Some(from) = recorded.from.as_ref() else {
+                    return Route::no(format!(
+                        "a substitution from {} whose equation the checker did not place",
+                        place.named()
+                    ));
+                };
+                let chosen = match self.line_part(from) {
+                    Route::Built(c) => c,
+                    Route::Declined(d) => return Route::Declined(d),
+                };
+                let (line, name) = (&chosen.node, &chosen.proof);
                 // Put into a line Lean's types give, `⌊A⌋ ∈ ℤ`, the claim is
                 // a membership the equation shows.
-                let places = self.rec.substituted.get(&just.line).map(|r| &r.put);
-                if let (Some((line, name)), Some(places)) = (&chosen, places) {
-                    if let Some(proof) =
-                        member_by_equation(&self.writer, line, name, claim, places)
-                    {
-                        return Route::Built(proof);
-                    }
+                if let Some(proof) =
+                    member_by_equation(&self.writer, line, name, claim, &recorded.put)
+                {
+                    return Route::Built(proof);
                 }
-                match chosen.as_ref().map(|(n, p)| (n, p)) {
-                    Some((line, name)) => match self.widened(line, name, claim, writer)
-                    {
-                        Route::Built(w) => {
-                            haves.extend(w.have);
-                            put = Some(line.clone());
-                            w.name
-                        }
-                        Route::Declined(d) => return Route::Declined(d),
-                    },
-                    None => {
-                        return Route::no(format!(
-                            "substitute from {}, which has no Lean name",
-                            place.named()
-                        ))
+                match self.widened(line, name, claim, writer) {
+                    Route::Built(w) => {
+                        haves.extend(w.have);
+                        w.name
                     }
+                    Route::Declined(d) => return Route::Declined(d),
                 }
             }
             (_, Some(written)) => {
@@ -1661,81 +1613,22 @@ impl<'a> Proof<'a> {
             _ => return Route::no("a substitution with no equation to put in"),
         };
         // The line put into, cast up to the claim's type where it is
-        // narrower. Of a line saying several things, the one the equation
-        // turns into the claim; else the one that says what the claim does,
-        // divides where the claim divides; else the first.
-        let grammar = &self.sources.checked.grammar;
-        let turns = |part: &Node| -> bool {
-            let Some([left, right]) = put.as_ref().map(|e| e.children.as_slice())
-            else {
-                return false;
-            };
-            let want = grammar.print(claim);
-            [(left, right), (right, left)].iter().any(|(from, to)| {
-                grammar.print(&put_term(part, from, to, grammar)) == want
-            })
-        };
-        // Where no part turns into the claim with the equation put for every
-        // place, the equation is put for some places only, gcd(a, b) ∣ b
-        // from b ∣ b, and each part that says what the claim does is offered.
-        // A "for all" of the line is judged by what it says at the block's
-        // letter, p(x) = (x − a)·q(x) + p(a) of "… for all x ∈ ℂ" at x, and
-        // put into by its own name, which the tactic rewrites under the
-        // quantifier.
-        let at_claim = |node: &Node| -> Node {
-            // Only what the line says at the claim's letter is wanted, so
-            // its proof is left out.
-            let cited = super::super::algebra::Cited {
-                node: node.clone(),
-                proof: Printed::of(
-                    super::super::doc::TermKind::Elided,
-                    super::super::doc::LeanType::Prop,
-                ),
-                says: None,
-            };
-            self.at_recorded_letter(&cited, &claim.names())
-                .map_or_else(|| node.clone(), |at| at.node)
-        };
-        // Where the checker recorded the substitution into a line, the part
-        // of the line it found (`Substituted::into`).
-        let recorded_into = self.rec.substituted.get(&just.line).and_then(|r| match &r
-            .into
+        // narrower: the part of the line the checker found
+        // (`Substituted::into`).
+        let recorded_into = match self.rec.substituted.get(&just.line).map(|r| &r.into)
         {
-            SubstitutedInto::Line(at) => self.line_part(at).built(),
-            _ => None,
-        });
-        let unrecorded = || {
-            just.into
-                .as_ref()
-                .and_then(|place| self.trees.get(place.named()))
-                .map(|t| {
-                    let t: Vec<(&Node, &Printed)> =
-                        t.iter().map(|s| (&s.node, &s.proof)).collect();
-                    let turned: Vec<_> = t
-                        .iter()
-                        .copied()
-                        .filter(|(n, _)| turns(&at_claim(n)))
-                        .take(1)
-                        .collect();
-                    if !turned.is_empty() {
-                        return turned;
-                    }
-                    let alike: Vec<_> = t
-                        .iter()
-                        .copied()
-                        .filter(|(n, _)| at_claim(n).notation() == claim.notation())
-                        .collect();
-                    if !alike.is_empty() {
-                        return alike;
-                    }
-                    t.into_iter().take(1).collect()
-                })
-                .unwrap_or_default()
+            Some(SubstitutedInto::Line(at)) => match self.line_part(at) {
+                Route::Built(part) => part,
+                Route::Declined(d) => return Route::Declined(d),
+            },
+            _ => {
+                return Route::no(
+                    "a substitution into a line the checker did not place",
+                )
+            }
         };
-        let candidates: Vec<(&Node, &Printed)> = match &recorded_into {
-            Some(part) => vec![(&part.node, &part.proof)],
-            None => unrecorded(),
-        };
+        let candidates: Vec<(&Node, &Printed)> =
+            vec![(&recorded_into.node, &recorded_into.proof)];
         let mut into = Vec::new();
         // A line put into that says something of the whole number a term
         // is, `∃ m : ℤ, (m : ℚ) = 2 ^ (p − 1) * 2 ∧ 2 ^ p − 1 ∣ m`, whose
@@ -1793,51 +1686,10 @@ impl<'a> Proof<'a> {
                 witnessed.push(Tactic::Exact(applied));
             }
         }
-        for (i, (line, name)) in candidates.into_iter().enumerate() {
-            // A "for all" line read at the block's letter, the part of it
-            // the equation turns into the claim: line 2's "e(n) ≠ D(f(n),
-            // n)" at the block's n, the equation being of that n, which no
-            // rewriting under the line's own binder reaches.
-            let read = self.at_recorded_letter(
-                &super::super::algebra::Cited {
-                    node: line.clone(),
-                    proof: name.clone(),
-                    says: None,
-                },
-                &claim.names(),
-            );
-            let mut parts = Vec::new();
-            let read = read.filter(|_| line.notation() == FOR_ALL);
-            if let Some(at) = &read {
-                conjuncts(
-                    &at.node,
-                    at.proof.clone(),
-                    at.says.clone(),
-                    &mut parts,
-                    &self.writer,
-                );
-            }
-            // Of no part the equation turns into the claim, the whole line at
-            // the letter, as a "for all" line cited inside a block is read:
-            // 5.7's a·f(a) ≡ 1 at the block's a, which f(a) = 1 then turns
-            // into a·1 ≡ 1, the claim a ≡ 1 with its 1 written.
-            let whole = read.filter(|_| !parts.iter().any(|p| turns(&p.node)));
-            if let Some(part) = parts.iter().find(|p| turns(&p.node)).or(whole.as_ref())
-            {
-                let at_name = format!("at{i}");
-                haves.push(Tactic::Name {
-                    name: at_name.clone(),
-                    term: part.proof.clone(),
-                });
-                match self.widened(&part.node, &t::hyp(&at_name), claim, writer) {
-                    Route::Built(w) => {
-                        haves.extend(w.have);
-                        into.push(w.name);
-                    }
-                    Route::Declined(d) => return Route::Declined(d),
-                }
-                continue;
-            }
+        // A "for all" read at the block's letter is placed there by the
+        // record (`FirstAt`), so the part is already what the line says at
+        // the letter.
+        for (line, name) in candidates {
             match self.widened(line, name, claim, writer) {
                 Route::Built(w) => {
                     haves.extend(w.have);

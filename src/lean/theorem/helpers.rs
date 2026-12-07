@@ -8,7 +8,6 @@ use super::super::{doc, tactics as t};
 use super::*;
 use crate::checker::record::Substituted;
 use crate::corpus::proof::ChainLine;
-use crate::formula::Grammar;
 use crate::matching::{Binding, SubstitutionPlaces};
 use crate::notations::{
     APPLICATION, DISJUNCTION, INTEGER_RANGE, MEMBERSHIP, NUMBER_SYSTEMS, POWER,
@@ -1284,38 +1283,6 @@ fn value_wider(d: &CitedDefine, writer: &Writer) -> Option<Num> {
         (Route::Built(name), Route::Built(value)) if value > name => Some(value),
         _ => None,
     }
-}
-
-/// `node` with `to` put for each part that is `from`, the two compared as
-/// the grammar prints them.
-/// Whether putting one side of `equation` for the other in the left side of
-/// `claim`, an equation, gives its right side.
-pub(super) fn makes_claim(equation: &Node, claim: &Node, grammar: &Grammar) -> bool {
-    let (Some([from, to]), Some([left, right])) = (
-        equation.children.as_slice().first_chunk::<2>(),
-        claim.children.as_slice().first_chunk::<2>(),
-    ) else {
-        return false;
-    };
-    let want = grammar.print(right);
-    [(from, to), (to, from)]
-        .iter()
-        .any(|(a, b)| grammar.print(&put_term(left, a, b, grammar)) == want)
-}
-
-pub(super) fn put_term(node: &Node, from: &Node, to: &Node, grammar: &Grammar) -> Node {
-    if grammar.print(node) == grammar.print(from) {
-        return to.clone();
-    }
-    if node.children.is_empty() {
-        return node.clone();
-    }
-    node.with_children(
-        node.children
-            .iter()
-            .map(|c| put_term(c, from, to, grammar))
-            .collect(),
-    )
 }
 
 /// `node` with `value` put for each place the letter `name` stands.

@@ -1955,7 +1955,6 @@ impl<'a> Proof<'a> {
         e: &Node,
         known: &[ShownWhole],
     ) -> Option<Printed> {
-        let ctx = self.sources.ctx;
         let mut known = known.to_vec();
         known.extend(self.wholes_in_scope());
         let known = known.as_slice();
@@ -1964,7 +1963,7 @@ impl<'a> Proof<'a> {
         let nonzero = |d: &Node| membership::nonzero(d, &given);
         let said = |t: &Node, s: rules::System| {
             if rules::System::N0.within(s)
-                && known.iter().any(|k| matching::alike_top(&k.term, t, ctx))
+                && known.iter().any(|k| k.term.spelt_alike(t))
             {
                 return Some(OnceReason::Stated);
             }
@@ -2293,7 +2292,6 @@ impl<'a> Proof<'a> {
         reason: &OnceReason,
         known: &[ShownWhole],
     ) -> Option<Printed> {
-        let ctx = self.sources.ctx;
         let both = |lemma: &str, parts: &[Node], reasons: &[OnceReason]| {
             let ([a, b], [ra, rb]) = (parts, reasons) else {
                 return None;
@@ -2311,7 +2309,7 @@ impl<'a> Proof<'a> {
         match (reason, e.notation()) {
             (OnceReason::Stated, _) => known
                 .iter()
-                .find(|k| matching::alike_top(&k.term, e, ctx))
+                .find(|k| k.term.spelt_alike(e))
                 .map(|k| k.proof.clone()),
             (OnceReason::Numeral, _) => Some(norm_num_term()),
             (OnceReason::Letter, _) => self.letter_nonneg(e),

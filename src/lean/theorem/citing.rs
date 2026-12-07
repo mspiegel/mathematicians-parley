@@ -1339,7 +1339,7 @@ impl<'a> Proof<'a> {
         let value = self
             .witness_letters
             .iter()
-            .find(|w| matching::alike_top(&w.value, value, self.sources.ctx))
+            .find(|w| w.value.spelt_alike(value))
             .map_or(value, |w| &w.letter);
         match (ty, general.filter(|_| in_general)) {
             // A value of a wider type that a line says is in the letter's

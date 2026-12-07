@@ -18,11 +18,11 @@ use crate::citing::{self, HypothesisAt};
 use crate::corpus::proof::Hypothesis;
 use crate::corpus::Intro;
 use crate::formula::Node;
+use crate::matching;
 use crate::notations::{
     EMPTY_SET, FUNCTION_TYPE, INTEGER_RANGE, IS_AN_INTEGER_POLYNOMIAL, IS_A_POLYNOMIAL,
     LISTED_FOUR, LISTED_THREE, LISTED_TWO, LOGICAL_NOT, MEMBERSHIP, NUMBER_SYSTEMS,
     ONE_TO_ONE, ONE_TO_ONE_ONTO, ONTO, POLYNOMIALS, POWERSET, SINGLETON, SUBGROUP,
-    SUBSET,
 };
 use crate::outcome::Route;
 use crate::rules;
@@ -275,6 +275,8 @@ enum Fact {
 /// for, or as a map between such sets. None for any other line, and for a
 /// letter already typed.
 fn introduces_in_set(writer: &Writer, node: &Node) -> Option<InSet> {
+    // `D ⊆ ℝ` is read as its standard form, D ∈ 𝒫ℝ, which `let D ⊆ ℝ` is.
+    let node = &matching::head_standard(node, writer.ctx);
     // v ∉ W, read as not (v ∈ W): v is a member of what W holds, and the
     // line, `¬ v ∈ W`, a fact about it.
     if let ([inner], LOGICAL_NOT) = (node.children.as_slice(), node.notation()) {
@@ -328,7 +330,7 @@ fn introduces_in_set(writer: &Writer, node: &Node) -> Option<InSet> {
                 domain: None,
             })
         }
-        // D ∈ 𝒫ℝ, the page's `let D ⊆ ℝ`, is a set as of `D ⊆ ℝ`.
+        // D ∈ 𝒫ℝ, which `D ⊆ ℝ` is too: a set of what ℝ holds.
         (MEMBERSHIP, [set]) if set.notation() == POWERSET => Some(InSet {
             letter: letter.text.to_string(),
             ty: LetterType::Set(writer.set_members(set.children.first()?)?),
@@ -338,12 +340,6 @@ fn introduces_in_set(writer: &Writer, node: &Node) -> Option<InSet> {
         (MEMBERSHIP, [set]) => Some(InSet {
             letter: letter.text.to_string(),
             ty: writer.members_of(set)?.letter(),
-            fact: Fact::Line,
-            domain: None,
-        }),
-        (SUBSET, [set]) => Some(InSet {
-            letter: letter.text.to_string(),
-            ty: LetterType::Set(writer.set_members(set)?),
             fact: Fact::Line,
             domain: None,
         }),

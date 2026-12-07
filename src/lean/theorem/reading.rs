@@ -19,10 +19,10 @@ use crate::formula::{page, Sort};
 use crate::methods::membership;
 use crate::notations::{
     CARDINALITY, DISJUNCTION, FUNCTION_TYPE, LOGICAL_NOT, MEMBERSHIP, PI, POWER,
-    SQUARE_ROOT, SUBSET, SUPERSCRIPT,
+    POWERSET, SQUARE_ROOT, SUPERSCRIPT,
 };
 use crate::rules::WHOLE;
-use crate::{corpus, rules};
+use crate::{corpus, matching, rules};
 
 impl<'a> Proof<'a> {
     /// `intro a b` as a line of the proof at a depth of its blocks.
@@ -279,19 +279,23 @@ impl<'a> Proof<'a> {
             .map(|ty| (g.text.to_string(), ty))
     }
 
-    /// The letter a line says is a part of a set, `W ⊆ X`, where the letter
-    /// is new and the writer has a type for X's members: a set of those,
-    /// numbers among them, T ⊆ {1, …, N} a set of integers.
+    /// The letter a line says is a part of a set, `W ⊆ X`, read in its
+    /// standard form W ∈ 𝒫X, where the letter is new and the writer has a
+    /// type for X's members: a set of those, numbers among them, T ⊆ {1, …,
+    /// N} a set of integers.
     pub(super) fn part_said(
         &self,
         node: &Node,
     ) -> Option<(String, super::super::expr::Members)> {
-        let [w, set] = node.children.as_slice() else {
+        let node = matching::head_standard(node, self.sources.ctx);
+        let (MEMBERSHIP, [w, power]) = (node.notation(), node.children.as_slice())
+        else {
             return None;
         };
-        let new = node.notation() == SUBSET
-            && w.is_name()
-            && !self.writer.letters.contains_key(w.text.as_str());
+        let (POWERSET, [set]) = (power.notation(), power.children.as_slice()) else {
+            return None;
+        };
+        let new = w.is_name() && !self.writer.letters.contains_key(w.text.as_str());
         new.then(|| self.writer.set_members(set))
             .flatten()
             .map(|m| (w.text.to_string(), m))

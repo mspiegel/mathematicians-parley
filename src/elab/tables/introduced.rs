@@ -328,15 +328,19 @@ impl<'a> Elaborator<'a> {
                 {
                     declared.push(self.rpn(b));
                 }
+                // A line states a part as it is written: `assume X ⊆ Y` as
+                // wss, `let X ⊆ Y` as X ∈ 𝒫Y.
                 (Some("wss"), [small, big]) => parts.push(PartStated {
                     small: self.rpn(small),
                     big: self.rpn(big),
+                    said: claim.clone(),
                 }),
                 (Some("wcel"), [small, power]) if power.label() == Some("cpw") => {
                     if let [big] = power.children() {
                         parts.push(PartStated {
                             small: self.rpn(small),
                             big: self.rpn(big),
+                            said: claim.clone(),
                         });
                     }
                 }
@@ -369,22 +373,22 @@ impl<'a> Elaborator<'a> {
                     let closed = self.b.ap(inside.lemma, &binds! {}, &[]);
                     pf!(self.b; t!(&given, &codomain, "wss"), scope, closed, "a1i")
                 }
+                // The line that states the part, in its own spelling, read
+                // as the subset Metamath widens by (`subset_said`).
                 CodomainReason::Part => {
-                    let subset = t!(&given, &codomain, "wss");
-                    match self.held(facts, &subset, scope)? {
-                        Some(p) => p,
-                        None => {
-                            let member = t!(&given, t!(&codomain, "cpw"), "wcel");
-                            let Some(p) = self.held(facts, &member, scope)? else {
-                                continue;
-                            };
-                            self.b.ap(
-                                "elpwid",
-                                &binds! {"ph" => scope, "A" => &given, "B" => &codomain},
-                                &[&p],
-                            )
-                        }
-                    }
+                    let Some(part) =
+                        parts.iter().find(|p| p.small == given && p.big == codomain)
+                    else {
+                        continue;
+                    };
+                    let said = part.said.clone();
+                    let Some(p) = self.held(facts, &said, scope)? else {
+                        continue;
+                    };
+                    let Some(subset) = self.subset_said(&said, &p, scope) else {
+                        continue;
+                    };
+                    subset.inside
                 }
             };
             let wider = self.b.ap(

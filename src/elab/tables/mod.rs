@@ -156,6 +156,8 @@ struct PartStated {
     small: Rpn,
     /// Y, the set it is a part of.
     big: Rpn,
+    /// The fact as the line states it, in whichever of the two spellings.
+    said: Rpn,
 }
 
 impl CodomainAsk for KernelCodomains<'_> {

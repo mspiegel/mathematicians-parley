@@ -82,6 +82,15 @@ pub(in crate::elab) struct PlacedTrees {
     pub(in crate::elab) said_in: Tree,
 }
 
+/// One carry between a term the build writes and a tree of a meeting
+/// (`carried_in_tree`): the fact in hand, the one wanted, and the tree of
+/// the meeting whose read-outs one of them has made.
+struct CarriedIn<'t> {
+    said: &'t Rpn,
+    want: &'t Rpn,
+    tree: Tree,
+}
+
 /// The side of a substitution's equation put for the other, the term that
 /// stands in the line and the term put in its place
 /// (`SubstitutionPlaces::turned`).
@@ -755,7 +764,9 @@ impl<'a> Elaborator<'a> {
             (SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at), Some(met))
                 if met.reads_out_define() =>
             {
-                let Some(node) = met.with_unfolded(&at.written, Tree::Second) else {
+                let ctx = &self.item_library().ctx;
+                let Some(node) = met.with_unfolded(&at.written, Tree::Second, ctx)
+                else {
                     return Err(self.unreached(
                         step.line,
                         "the checker placed a define read out where the line has none",
@@ -2017,8 +2028,8 @@ impl<'a> Elaborator<'a> {
         // Each define the record reads out is put as what it reads as, at
         // its place (`Meeting::with_unfolded`), before the identities go.
         let (Some(said_tree), Some(wanted_tree)) = (
-            met.with_unfolded(&trees.said, trees.said_in),
-            met.with_unfolded(&trees.wanted, wanted_in),
+            met.with_unfolded(&trees.said, trees.said_in, ctx),
+            met.with_unfolded(&trees.wanted, wanted_in, ctx),
         ) else {
             return Err(self.unreached(
                 step.line,
@@ -2052,10 +2063,13 @@ impl<'a> Elaborator<'a> {
                 .map(|t| self.rpn(&t));
         // The trees have the record's read-outs made, so each is reached by
         // reading those defines out (`met_written_out`).
-        let Some(p) = self.met_written_out(
-            said,
+        let Some(p) = self.carried_in_tree(
+            CarriedIn {
+                said,
+                want: &said_tree,
+                tree: trees.said_in,
+            },
             proof,
-            &said_tree,
             met,
             trees.said_in,
             scope,
@@ -2128,7 +2142,47 @@ impl<'a> Elaborator<'a> {
         };
         // `wanted` names what its tree reads out, so the record's read-outs
         // in that tree are read in it, the second term here.
-        self.met_written_out(&wanted_tree, p, wanted, met, trees.said_in, scope, facts)
+        self.carried_in_tree(
+            CarriedIn {
+                said: &wanted_tree,
+                want: wanted,
+                tree: wanted_in,
+            },
+            p,
+            met,
+            trees.said_in,
+            scope,
+            facts,
+        )
+    }
+
+    /// ( scope -> want ) from `proof` of `said`, one of them a term the
+    /// build writes and the other the tree `tree` of the meeting with its
+    /// read-outs made. Where the record reads something out in that tree,
+    /// or reads it in its other form, the two are met by reading those
+    /// (`met_written_out`); where it reads nothing there, by the build's
+    /// spelling alone (`written_out_carried`), which reads a map applied
+    /// as the checker's tree writes its rule. Which tree is read is
+    /// decided by that tree's own changes: a read-out in the other tree,
+    /// `b` of `b ≡ ∏(x ∈ L) 1` met by a cited item, asks nothing of this
+    /// one.
+    #[allow(clippy::too_many_arguments)]
+    fn carried_in_tree(
+        &mut self,
+        carried: CarriedIn<'_>,
+        proof: Proof,
+        met: &Meeting,
+        said_in: Tree,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let CarriedIn { said, want, tree } = carried;
+        let read_here = met.read_out_changes(tree).next().is_some()
+            || met.other_forms(tree).next().is_some();
+        match read_here {
+            true => self.met_written_out(said, proof, want, met, said_in, scope, facts),
+            false => self.written_out_carried(said, proof, want, scope, facts),
+        }
     }
 
     /// ( scope -> wanted ) from `proof` of `said`, the fact a line writes,
