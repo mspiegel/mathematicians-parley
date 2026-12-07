@@ -78,22 +78,35 @@ A fact the record and the rules do not give is a gap in the backend, never
 a search. How each backend words such a fact for its library is its own
 (`METAMATH.md`, `LEAN.md`).
 
-#### An identity element left out
+#### One formula in several spellings
 
-An identity element goes without saying wherever it stands (`SYNTAX.md`):
-L(p) ≤ L(p) for L(p) ≤ L(p + 0). Which element is an identity, and in which
-hole, is each operation's notation record's (`identity`), and a backend
-drops one where the record's meeting says one was dropped
-(`Meeting::identities`).
+Two trees that differ by a spelling (`SYNTAX.md`, Spellings of one
+formula) or by an identity element (`SYNTAX.md`) are one formula. The
+checker puts each tree in one standard form, worked out once and kept on
+the node (`matching::standardized`), and compares two trees once, by
+their standard forms, with no second try. The standard form is made by
+declared rewrites, each noted with its place in the tree (`Rewritten`):
 
-The checker reads them all the same way, in every match and comparison it
-makes (`Context::identities`): a pattern's operation may stand with its
-identity in a hole the binding already fixes as it, a ground's operation
-with its identity written in a hole stands for its other hole, and two
-terms are alike once an element is dropped from either; and a "there is"
-whose body is such an equation supplies itself (`self_evident`). Reading every
-comparison this way costs the checker about a third more time, most of it
-in Bezout, whose a·1 is now a wherever a line is compared.
+- a spelling put in its notation's standard order, `x > 0` as `0 < x`,
+  and one holding another in a hole read as a third, a product over
+  {a, …, b} as the product from a to b, both taken from the notations'
+  `metamath-builds` lines;
+- a fact in its standard form, `X ⊆ A` as `X ∈ 𝒫A` and `P is on line AB`
+  as `P ∈ line AB`, by the rows of `rules::OTHER_FORMS`, each with the
+  lemma that crosses between the two;
+- an identity element dropped, L(p + 0) as L(p), where each operation's
+  notation record says which element is an identity, and in which hole
+  (`identity`).
+
+A meeting records, for each tree, the rewrites that take it to the
+standard form (`Meeting::first`, `second`), beside the turns, flips and
+defines read out that the comparison makes. A backend crosses from one
+tree to the other by them. It replays the first tree's rewrites in turn,
+then makes the meeting's turns and flips, then replays the second tree's
+rewrites back. A spelling that builds one term in the backend needs
+nothing. An identity element dropped, or a fact crossed to its other
+form, takes the rewrite's lemma, and what the lemma asks of its terms is
+settled as a membership is.
 
 #### A membership said once
 
@@ -144,9 +157,10 @@ which) and does not find them again:
   `substitute` step takes its equation from a define by cases as well;
 - of a `substitute` step, which way the equation faces the line it is taken
   from (`line_facing`) or the define (`define_facing`), what it is put into
-  (`start`, `into`), which way round it is put (`put.turned`), whether an
-  identity element is dropped (`meeting`), and whether it makes the claim's
-  other form (`made_other_form`); of one with rows, where the first row
+  (`start`, `into`), which way round it is put (`put.turned`), how
+  what it makes meets the claim, with each tree's rewrites, an identity
+  element dropped or a fact in its other form among them (`meeting`); of
+  one with rows, where the first row
   stands and how the last meets the claim (`substitute_ends`);
 - of an `instantiate` step, each condition taken off and each value's
   domain membership, by the line that supplies it
@@ -285,14 +299,13 @@ Lean after each theorem is written (`src/lean/theorem/rests.rs`).
   - both, where both answer one question: what a line implies besides
     itself. Both read one set of tables
     in `rules`: what a membership in a number system says (`WITHIN`,
-    `IMPLIED`), and that a part of a set and a member of its power set say
-    each other, as a point on a line and a member of the line do
-    (`OTHER_FORMS`), the checker reading each row's two forms and the
-    elaborator its lemma: `gsspw` with the set proved a set (`made_a_set`),
-    `glineon` and the others with the point proved a complex number. The
-    kernel keeps no record of which notation wrote a term, and "P is on line
-    AB" is "A, B, P are collinear" there, so the elaborator asks of every
-    reading of the term.
+    `IMPLIED`). A part of a set and a member of its power set, and a point
+    on a line and a member of the line, are not implied: each pair is one
+    formula, read in its standard form (One formula in several spellings).
+    Metamath crosses between the two where a meeting notes the rewrite, by
+    the row's lemma: `gsspw` with the set proved a set, `glineel` and the
+    others with the point proved a complex number. Lean writes the two
+    alike.
     A line saying a letter is in a range says it is in the range's system
     as well (`SYNTAX.md`): ℤ, and ℕ for a range from 1 and ℕ₀ for one
     from 0, as a letter introduced in a range is an integer said once
