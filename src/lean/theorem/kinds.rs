@@ -8,7 +8,6 @@ use super::super::doc::{forms, CountForm, LeanType, Quant, TermKind};
 use super::super::templates::Num;
 use super::super::{expr, tactics as t};
 use super::*;
-use crate::checker::record::Besides;
 use crate::citing::bounds::Bound;
 use crate::citing::finite::{FiniteBy, Making};
 use crate::citing::{claimed_member, finite, reason_within, OnceReason, SaidOnceFact};
@@ -2075,11 +2074,10 @@ impl<'a> Proof<'a> {
         // bound carried along the equation from the other side's, as a
         // `membership` claim shown so is (`bound_beside`).
         if let (Some(beside), Some(system), Some(i)) =
-            (Besides::of(&walked.shown), system, self.step_now.get())
+            (walked.beside.as_ref(), system, self.step_now.get())
         {
             let just = &self.thm.steps[i].just;
-            let cited = self.cited_equations(&just.refs);
-            return match self.bound_beside(&beside, system, just, &cited) {
+            return match self.bound_beside(beside, system, just) {
                 Some(p) => Route::Built(match back {
                     Some(b) => b.then(p),
                     None => p,

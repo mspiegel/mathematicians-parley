@@ -1587,14 +1587,13 @@ fn theorem_record(
         .iter()
         .map(|step| formulas::places_at(step, &c.known[i], c.library).shown)
         .collect();
-    record.members_shown =
-        formulas::members_shown(thm, &c.known[i], &c.library.targets);
+    record.members_shown = formulas::members_shown(thm, &c.known[i], c.library);
     record.inspected = formulas::inspected(thm, &c.known[i], &c.library.targets);
     record.pairs_apart = formulas::pairs_apart(thm, &c.known[i], &c.library.targets);
     record.held_by_lines = formulas::held_by_lines(thm, &c.known[i], c.library);
     record.commuted_by_lines =
         formulas::commuted_by_lines(thm, &c.known[i], &c.library.targets);
-    record.cleared = formulas::cleared(thm, &c.known[i], &c.library.targets);
+    record.cleared = formulas::cleared(thm, &c.known[i], c.library);
     record.conditions =
         formulas::conditions(thm, &c.known[i], &c.library.targets, c.partial);
     record.combinations = formulas::combinations(thm, &c.known[i], c.library);

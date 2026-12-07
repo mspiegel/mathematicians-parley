@@ -9,7 +9,7 @@ use super::super::expr::{FunctionTypes, Members};
 use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
-use crate::checker::record::{ChainTerms, SuppliedBy, Unfolded, Unfolding};
+use crate::checker::record::{SuppliedBy, Unfolded, Unfolding};
 use crate::citing::filled;
 use crate::corpus::proof::ChainLine;
 use crate::corpus::{proof, RecordKind};
@@ -878,33 +878,6 @@ impl<'a> Proof<'a> {
                     &mut out,
                     &self.writer,
                 );
-            }
-        }
-        out
-    }
-
-    /// `cited_parts`, and the equation between each two terms of a chain a
-    /// cited line writes, x = r of x = y = r, by the links between them
-    /// (`chain_pair`): every equation the checker reads the lines as giving.
-    pub(super) fn cited_equations(
-        &self,
-        refs: &[String],
-    ) -> Vec<super::super::algebra::Cited> {
-        let mut out = self.cited_parts(refs);
-        for r in refs {
-            for s in self.trees.get(r).into_iter().flatten() {
-                let pairs = page::chain_pairs_placed(self.writer.grammar, &s.node);
-                for p in pairs.into_iter().flatten() {
-                    let terms = ChainTerms {
-                        from: p.from,
-                        to: p.to,
-                    };
-                    if let Route::Built(c) =
-                        self.chain_pair(&s.cited(), terms, &p.equation)
-                    {
-                        out.push(c);
-                    }
-                }
             }
         }
         out

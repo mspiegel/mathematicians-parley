@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use super::*;
 use crate::checker::formulas::says_again;
-use crate::checker::record::{MetTrees, OrSide, StatedAt, SuppliedPart};
+use crate::checker::record::{Besides, MetTrees, OrSide, StatedAt, SuppliedPart};
 use crate::citing::{Implication, SaidOnceFact};
 use crate::corpus::proof;
 use crate::formula::ByShape;
@@ -384,9 +384,15 @@ impl<'a> Suppliers<'a> {
                 ..part.clone()
             })
             .collect();
+        let place = |fact: &Node| match self.said(fact) {
+            Some(SuppliedBy::Line(at)) => Some(at),
+            _ => None,
+        };
+        let beside = Besides::of(&walked.shown, &place).map(Box::new);
         self.placing.borrow_mut().pop();
         Some(SaidOnceFact {
             stated,
+            beside,
             ..walked.clone()
         })
     }

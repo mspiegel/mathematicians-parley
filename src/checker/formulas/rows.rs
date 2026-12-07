@@ -1015,13 +1015,13 @@ pub fn check_membership_holds(
 pub fn members_shown(
     thm: &Theorem,
     known: &Known,
-    targets: &Targets,
+    library: &Library,
 ) -> IndexMap<usize, super::super::record::PlaceShown> {
     let mut out = IndexMap::new();
     for step in &thm.steps {
         if step.just.head.is(Method::Membership) {
             let at = ClosureClaim::step(step);
-            if let Some(shown) = member_beside(&at, known, targets) {
+            if let Some(shown) = member_beside(&at, known, library) {
                 out.insert(step.just.line, shown);
             }
         }
@@ -1029,7 +1029,7 @@ pub fn members_shown(
             let (at, Ok(by)) = (ClosureClaim::requires(step, req), &req.by) else {
                 continue;
             };
-            if let Some(shown) = member_beside(&at, known, targets) {
+            if let Some(shown) = member_beside(&at, known, library) {
                 out.insert(by.line, shown);
             }
         }
@@ -1343,7 +1343,7 @@ fn held_at_with(
 /// lines a reason rests on (`MembershipIn::stated`): its line, sentence and
 /// part. None where `held` holds it as no line's, a member a claim said of
 /// every member gives, or what a fact implies.
-fn stated_place(
+pub(super) fn stated_place(
     at: &ClosureClaim,
     held: &MembershipIn,
     fact: &Node,
@@ -1373,8 +1373,9 @@ fn stated_place(
 pub(super) fn member_beside(
     at: &ClosureClaim,
     known: &Known,
-    targets: &Targets,
+    library: &Library,
 ) -> Option<super::super::record::PlaceShown> {
+    let targets = &library.targets;
     let read = at.read(known, targets, true)?;
     let mut held = MembershipIn::of(at, &read, known);
     // A claim said of every member is read at a member, as
@@ -1417,10 +1418,11 @@ pub(super) fn member_beside(
             by,
         })
     };
+    let place = |fact: &Node| stated_place(at, &held, fact, known, library);
     if let Some(b) = methods_membership::shown(term, system, &given)
-        .and_then(|s| super::super::record::Besides::of(&s))
+        .and_then(|s| super::super::record::Besides::of(&s, &place))
     {
-        return shown(ShownBy::Beside(b));
+        return shown(ShownBy::Beside(Box::new(b)));
     }
     // A term a cited define writes out, read as its value.
     let as_written =

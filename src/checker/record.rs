@@ -901,18 +901,27 @@ pub enum NonzeroBy {
     /// check read it, `d ≠ 0` either way round or a sign, `0 < d`, `d > 0`,
     /// `d < 0` or `0 > d`; `from` is the sentence it is read from, `line`
     /// itself or a fact implying it, `d ∈ ℕ` of `d > 0`; `at` is where the
-    /// page writes `from`.
+    /// page writes `from`, and `place` the sentence and part there, with
+    /// `from` as the page writes it, which a backend finds the line by.
+    /// None of a member a claim said of every member gives.
     Stated {
         line: Node,
         from: Node,
         at: StatedIn,
+        place: Option<FirstAt>,
     },
     /// Numerals alone, whose value is not zero.
     Numerals,
     /// A positive integer: the one membership rule puts it in ℕ, as it
     /// does k, j·(j + 1), 2^n and (k + 1)! where k, j and n are letters in
     /// ℕ, and f(k) where f : ℕ → ℕ; `shown` is how.
-    Positive { shown: Shown },
+    /// `stated_at` is where the page states the membership `shown` takes
+    /// as it stands, d ∈ ℕ, which a backend finds the line by; None where
+    /// `shown` is no stated line.
+    Positive {
+        shown: Shown,
+        stated_at: Option<FirstAt>,
+    },
 }
 
 /// A partial operation the page writes, what its record's condition asks
@@ -1054,7 +1063,7 @@ pub enum ShownBy {
     /// By an equation a line the step names says, which puts the term
     /// beside `other`, a term in the system: a·f(a) of a·f(a) = f(a)·a
     /// where a requires line says f(a)·a ∈ ℤ (`Besides`).
-    Beside(Besides),
+    Beside(Box<Besides>),
     /// A function's value at a point of its domain, by its type `map`,
     /// `f : ℕ → ℕ` of f(a) with a ∈ ℕ, the function applied at `at`.
     Typed { map: Node, at: Node },
@@ -1080,6 +1089,9 @@ pub struct WholeRow {
 pub struct Besides {
     /// The equation, as the lines hold it.
     pub equation: Node,
+    /// Where the page states the equation, which a backend finds it by;
+    /// None where no line the reason names does.
+    pub equation_at: Option<FirstAt>,
     /// Its side that is not the term.
     pub other: Node,
     /// Which side the term is: straight where it is the left side, a·f(a)
@@ -1088,6 +1100,8 @@ pub struct Besides {
     /// The line stating `other` is in the system, as the lines hold it;
     /// None where the page says it once or the closure table puts it there.
     pub other_stated: Option<Node>,
+    /// Where the page states `other_stated`, which a backend finds it by.
+    pub other_at: Option<FirstAt>,
     /// The closure table's row that puts `other` in the system, where no
     /// line states it: (t + 1) mod 10 beside s(t).
     pub other_row: Option<WholeRow>,
@@ -1102,8 +1116,12 @@ impl Besides {
     /// The equation a derivation holds a term by, where it holds the term
     /// itself so (`Shown::as_held`), with how the other side is held: a
     /// stated line, a whole number's row, another equation, or else as the
-    /// page says it once. None where the term is held otherwise.
-    pub fn of(shown: &Shown) -> Option<Besides> {
+    /// page says it once. None where the term is held otherwise. `place`
+    /// gives where the page states a fact the reason rests on.
+    pub fn of(
+        shown: &Shown,
+        place: &dyn Fn(&Node) -> Option<FirstAt>,
+    ) -> Option<Besides> {
         let Shown::Beside {
             equation,
             other,
@@ -1114,17 +1132,20 @@ impl Besides {
             return None;
         };
         let held = other_shown.as_held();
+        let other_stated = match held {
+            Shown::Stated { line } => Some(line.clone()),
+            _ => None,
+        };
         Some(Besides {
             equation: equation.clone(),
+            equation_at: place(equation),
             other: other.clone(),
             facing: match term_left {
                 true => Facing::Straight,
                 false => Facing::Turned,
             },
-            other_stated: match held {
-                Shown::Stated { line } => Some(line.clone()),
-                _ => None,
-            },
+            other_at: other_stated.as_ref().and_then(place),
+            other_stated,
             other_row: match held {
                 Shown::Whole { op, parts } => match parts.as_slice() {
                     [left, right] => Some(WholeRow {
@@ -1136,7 +1157,7 @@ impl Besides {
                 },
                 _ => None,
             },
-            other_beside: Besides::of(held).map(Box::new),
+            other_beside: Besides::of(held, place).map(Box::new),
         })
     }
 }

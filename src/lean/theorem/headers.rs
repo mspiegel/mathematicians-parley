@@ -9,12 +9,12 @@ use super::super::tactics as t;
 use super::super::templates::Num;
 use super::*;
 use crate::citing::HypothesisAt;
+use crate::corpus;
 use crate::corpus::{Define, DefineLine, DefineParts, Recursion, RuleText};
 use crate::formula::ByShape;
 use crate::formula::Sort;
-use crate::matching::{Context, Defined};
+use crate::matching::Defined;
 use crate::notations::{IN, INTEGER_RANGE, MEMBERSHIP, NUMBER_SYSTEMS};
-use crate::{corpus, matching};
 
 /// A statement with the numbers a step names as an integer's `toNat` put
 /// back as the integers (`put_back`).
@@ -107,9 +107,8 @@ pub(super) fn part_written(
     says: Option<Printed>,
     written: &Node,
     w: &Writer,
-    ctx: &Context,
 ) -> Option<super::super::algebra::Cited> {
-    if read_alike(node, written, ctx) {
+    if node.spelt_alike(written) {
         return Some(super::super::algebra::Cited {
             node: node.clone(),
             proof,
@@ -121,25 +120,8 @@ pub(super) fn part_written(
         Some(AndSides { left: l, right: r }) => (Some(l), Some(r)),
         None => (None, None),
     };
-    part_written(
-        left,
-        fields(proof.clone(), &["1"]),
-        said_left,
-        written,
-        w,
-        ctx,
-    )
-    .or_else(|| part_written(right, fields(proof, &["2"]), said_right, written, w, ctx))
-}
-
-/// Whether a line's tree and a node the record holds are one, each read in
-/// the standard spelling as the checker reads them: `n²` is `n^2`.
-pub(super) fn read_alike(line: &Node, recorded: &Node, ctx: &Context) -> bool {
-    matching::alike_top(
-        &matching::standard(line, ctx),
-        &matching::standard(recorded, ctx),
-        ctx,
-    )
+    part_written(left, fields(proof.clone(), &["1"]), said_left, written, w)
+        .or_else(|| part_written(right, fields(proof, &["2"]), said_right, written, w))
 }
 
 /// A calculation's row as Lean states it: `a ≡ b [ZMOD n]` of a congruence

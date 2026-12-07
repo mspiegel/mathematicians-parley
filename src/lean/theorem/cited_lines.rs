@@ -516,7 +516,6 @@ impl<'a> Proof<'a> {
                 found.says,
                 at.line_writes(),
                 &self.writer,
-                self.sources.ctx,
             ) {
                 Some(part) => Route::Built(part),
                 None => Route::no(format!(

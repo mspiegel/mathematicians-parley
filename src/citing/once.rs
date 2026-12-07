@@ -282,6 +282,7 @@ fn said_once_read(
                 reason: reason.clone(),
                 stated,
                 shown: shown.clone(),
+                beside: None,
             });
         }
     }

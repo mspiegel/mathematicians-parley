@@ -2,7 +2,7 @@
 
 use indexmap::IndexMap;
 
-use crate::checker::record::StatedAt;
+use crate::checker::record::{Besides, StatedAt};
 use crate::corpus::{Head, Method, Step};
 use crate::formula::grammar::Grammar;
 use crate::formula::notation_id::NotationId;
@@ -204,6 +204,10 @@ pub struct SaidOnceFact {
     /// (`methods::membership::shown`), each of `stated` a part it took as
     /// it stands, with how that part is shown.
     pub shown: Shown,
+    /// Where `shown` holds the fact beside an equation, that equation and
+    /// where the page states it and the other side, as the checker places
+    /// them (`Suppliers::with_places`); None as the walk makes it.
+    pub beside: Option<Box<Besides>>,
 }
 
 /// The parts of a citation from the facts as read: each with its parts, what

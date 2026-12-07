@@ -1895,16 +1895,13 @@ impl<'a> Proof<'a> {
         };
         // The block's letter the check read the line at (`read_at`), where
         // the claim names it.
-        let ctx = self.sources.ctx;
-        let standard = |n: &Node| matching::standard(n, ctx);
-        let said = standard(&cited.node);
         let i = self.step_now.get()?;
         let read_at = self
             .rec
             .read_at
             .get(i)?
             .iter()
-            .find(|r| matching::alike_top(&standard(&r.said), &said, ctx))?;
+            .find(|r| r.said.spelt_alike(&cited.node))?;
         let at = read_at.letter.text.to_string();
         if !names.contains(&at) || self.writer.letters.get(at.as_str()) != Some(&ty) {
             return None;
@@ -1957,8 +1954,7 @@ impl<'a> Proof<'a> {
         if writer.carrier(term).built()? <= n {
             return None;
         }
-        let cited = self.cited_equations(&just.refs);
-        self.witness_beside(beside, n, node, writer, &cited)
+        self.witness_beside(beside, n, node, writer)
             .map(super::super::doc::Proof::Term)
     }
 
@@ -1978,12 +1974,8 @@ impl<'a> Proof<'a> {
         n: super::super::templates::Num,
         node: &Node,
         writer: &Writer,
-        cited: &[super::super::algebra::Cited],
     ) -> Option<Printed> {
-        let ctx = self.sources.ctx;
-        let equation = cited
-            .iter()
-            .find(|c| read_alike(&c.node, &beside.equation, ctx))?;
+        let equation = self.put_into_line(beside.equation_at.as_ref()?).built()?;
         // The equation faced so the other side is its left: as it stands
         // where the term is its right side, turned where its left.
         let to_term = match beside.facing {
@@ -1992,16 +1984,12 @@ impl<'a> Proof<'a> {
                 super::super::tactics::bracket(equation.proof.clone()),
             ),
         };
-        let held = match (&beside.other_stated, &beside.other_beside) {
-            (Some(stated), _) => cited
-                .iter()
-                .find(|c| read_alike(&c.node, stated, ctx))?
-                .proof
-                .clone(),
+        let held = match (&beside.other_at, &beside.other_beside) {
+            (Some(at), _) => self.put_into_line(at).built()?.proof,
             // Its type given, `(⟨r, _⟩ : ∃ m : ℝ, ↑m = y)`, which Lean cannot
             // take from a constructor `.imp` is read off.
             (None, Some(on)) => super::conversions::ascribed(
-                self.witness_beside(on, n, node, writer, cited)?,
+                self.witness_beside(on, n, node, writer)?,
                 writer
                     .formula(&node.with_children(vec![
                         beside.other.clone(),
@@ -2048,29 +2036,15 @@ impl<'a> Proof<'a> {
         beside: &Besides,
         system: System,
         just: &Justification,
-        cited: &[super::super::algebra::Cited],
     ) -> Option<Printed> {
-        let ctx = self.sources.ctx;
-        let equation = cited
-            .iter()
-            .find(|c| read_alike(&c.node, &beside.equation, ctx))?;
-        let other = match (
-            &beside.other_stated,
-            &beside.other_row,
-            &beside.other_beside,
-        ) {
-            // The line that states it, among those the step names or, a
-            // requires line of the step's above, by its tree.
-            (Some(stated), _, _) => {
-                match cited.iter().find(|c| read_alike(&c.node, stated, ctx)) {
-                    Some(c) => c.proof.clone(),
-                    None => self.line_saying(&finite::key(stated))?,
-                }
-            }
+        let equation = self.put_into_line(beside.equation_at.as_ref()?).built()?;
+        let other = match (&beside.other_at, &beside.other_row, &beside.other_beside) {
+            // The line that states it, where the record places it.
+            (Some(at), _, _) => self.put_into_line(at).built()?.proof,
             (None, Some(row), _) => whole_nonneg(&row.op, || {
                 self.said_bound(&row.right, System::N, &just.refs)
             })?,
-            (None, None, Some(on)) => self.bound_beside(on, system, just, cited)?,
+            (None, None, Some(on)) => self.bound_beside(on, system, just)?,
             (None, None, None) => self.said_bound(&beside.other, system, &just.refs)?,
         };
         let to_term = match beside.facing {
@@ -2100,11 +2074,10 @@ impl<'a> Proof<'a> {
         at: &Node,
         refs: &[String],
     ) -> Option<Printed> {
-        let ctx = self.sources.ctx;
         let typed = self
             .cited_parts(refs)
             .into_iter()
-            .find(|c| read_alike(&c.node, map, ctx))?;
+            .find(|c| c.node.spelt_alike(map))?;
         let [_, domain, _] = map.children.as_slice() else {
             return None;
         };
@@ -2159,7 +2132,6 @@ impl<'a> Proof<'a> {
         match by.unwrap_or(&ShownBy::Said) {
             ShownBy::Said => self.said_bound(term, system, &just.refs),
             ShownBy::Beside(beside) => {
-                let cited = self.cited_parts(&just.refs);
                 // A count Lean holds in ℕ∞, of a set not known finite, beside
                 // an equation with the count of one that is: that count is the
                 // whole number it is, `⟨B.ncard, h.symm⟩` of `A.encard =
@@ -2168,10 +2140,11 @@ impl<'a> Proof<'a> {
                     if let (System::N0, Some(Route::Built(whole))) =
                         (system, self.writer.finite_count(&beside.other))
                     {
-                        // The equation by its tree among the lines in scope,
-                        // a requires line of the step's among them.
-                        let equation =
-                            self.line_saying(&finite::key(&beside.equation))?;
+                        // The equation where the record places it.
+                        let equation = self
+                            .put_into_line(beside.equation_at.as_ref()?)
+                            .built()?
+                            .proof;
                         let to_term = match beside.facing {
                             Facing::Straight => t::symm(t::bracket(equation)),
                             Facing::Turned => equation,
@@ -2181,7 +2154,7 @@ impl<'a> Proof<'a> {
                         ]));
                     }
                 }
-                self.bound_beside(beside, system, just, &cited)
+                self.bound_beside(beside, system, just)
             }
             ShownBy::Typed { map, at } => self.typed_bound(map, at, &just.refs),
             // The define put in, `rw [hD1]`, and the value's own bound.

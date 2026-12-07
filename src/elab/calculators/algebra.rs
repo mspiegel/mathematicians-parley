@@ -668,7 +668,7 @@ impl<'a> Elaborator<'a> {
             let given = match &entry.by {
                 // Proved above, where its value is not zero.
                 NonzeroBy::Numerals => None,
-                NonzeroBy::Positive { shown: derived } => {
+                NonzeroBy::Positive { shown: derived, .. } => {
                     self.recorded_positive(&shown, derived, scope, facts)?
                 }
                 // The line the record names, held among the facts a membership

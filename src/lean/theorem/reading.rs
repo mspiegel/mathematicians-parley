@@ -1701,9 +1701,9 @@ impl<'a> Proof<'a> {
         for part in self.rec.cleared.get(&line).into_iter().flatten() {
             let by = match &part.by {
                 NonzeroBy::Numerals => continue,
-                NonzeroBy::Positive { shown } => match shown.as_held() {
+                NonzeroBy::Positive { shown, stated_at } => match shown.as_held() {
                     // A line says it is in ℕ, which Lean states as 0 < d.
-                    Shown::Stated { line } => match self.line_nonzero(line, &facts) {
+                    Shown::Stated { line } => match self.line_nonzero(line, stated_at.as_ref()) {
                         Route::Built(by) => by,
                         Route::Declined(d) => return Route::Declined(d),
                     },
@@ -1749,8 +1749,10 @@ impl<'a> Proof<'a> {
                         }
                     },
                 },
-                NonzeroBy::Stated { from, .. } => match self.line_nonzero(from, &facts)
-                {
+                NonzeroBy::Stated { from, place, .. } => match self.line_nonzero(
+                    from,
+                    place.as_ref(),
+                ) {
                     Route::Built(by) => by,
                     Route::Declined(d) => return Route::Declined(d),
                 },
@@ -1766,18 +1768,11 @@ impl<'a> Proof<'a> {
     /// How Lean is shown a divisor is not zero by the line `from` the
     /// checker read it from, among `facts`, those the step names, turned to
     /// say `d ≠ 0` by what its Lean statement says (`nonzero_turned`):
-    /// `d ∈ ℕ` is `0 < d` in Lean, so `h.ne'`.
-    fn line_nonzero(
-        &self,
-        from: &Node,
-        facts: &[super::super::algebra::Cited],
-    ) -> Route<NotZeroBy> {
-        let ctx = self.sources.ctx;
-        let standard = |n: &Node| matching::standard(n, ctx);
-        let from = standard(from);
-        let said = facts
-            .iter()
-            .find(|f| matching::alike_top(&standard(&f.node), &from, ctx))
+    /// `d ∈ ℕ` is `0 < d` in Lean, so `h.ne'`. The line is the one the
+    /// record places `from` at (`put_into_line`).
+    fn line_nonzero(&self, from: &Node, place: Option<&FirstAt>) -> Route<NotZeroBy> {
+        let said = place
+            .and_then(|p| self.put_into_line(p).built())
             .and_then(|f| {
                 let says = f
                     .says
@@ -1788,7 +1783,7 @@ impl<'a> Proof<'a> {
         let Some((fact, says)) = said else {
             return Route::no(format!(
                 "a divisor's ≠ 0 the checker read from {}, which no line the step names says in Lean",
-                self.writer.grammar.print(&from)
+                self.writer.grammar.print(from)
             ));
         };
         let witnessed = || {
@@ -1798,7 +1793,7 @@ impl<'a> Proof<'a> {
         let Some(proof) = nonzero_turned(&fact.proof, &says).or_else(witnessed) else {
             return Route::no(format!(
                 "a divisor's ≠ 0 read from {}, which Lean states as {}, no sign or ≠ 0",
-                self.writer.grammar.print(&from),
+                self.writer.grammar.print(from),
                 says.text()
             ));
         };

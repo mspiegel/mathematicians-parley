@@ -987,7 +987,11 @@ pub fn places_at(step: &Step, known: &Known, library: &Library) -> PlacesAt {
             return out;
         }
         let read = ClosureRead::new(claimed, lines, line_of);
-        let held = MembershipIn::of(&ClosureClaim::step(step), &read, known);
+        let whole = ClosureClaim::step(step);
+        let held = MembershipIn::of(&whole, &read, known);
+        let place = |fact: &Node| {
+            super::rows::stated_place(&whole, &held, fact, known, library)
+        };
         let given = held.given(&library.targets, known);
         for a in asked {
             let once =
@@ -1003,8 +1007,8 @@ pub fn places_at(step: &Step, known: &Known, library: &Library) -> PlacesAt {
                 out.unshown.push(a);
                 continue;
             };
-            let by = match super::super::record::Besides::of(&shown) {
-                Some(b) => ShownBy::Beside(b),
+            let by = match super::super::record::Besides::of(&shown, &place) {
+                Some(b) => ShownBy::Beside(Box::new(b)),
                 None => ShownBy::Said,
             };
             out.shown.push(PlaceShown {

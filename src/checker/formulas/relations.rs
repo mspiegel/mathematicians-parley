@@ -388,23 +388,23 @@ fn rational_node(value: &Q, grammar: &Grammar) -> Node {
 pub fn cleared(
     thm: &Theorem,
     known: &Known,
-    targets: &Targets,
+    library: &Library,
 ) -> IndexMap<usize, Vec<super::super::record::NotZero>> {
     let mut out = IndexMap::new();
     for step in &thm.steps {
         let whole = ClosureClaim::step(step);
         let mut parts = match &step.just.head {
             h if h.is(Method::Algebra) => {
-                divided_at(Method::Algebra, &whole, known, targets)
+                divided_at(Method::Algebra, &whole, known, library)
             }
             // A step with rows is its rows'.
             h if h.is(Method::Inequalities) && step.just.rows.is_empty() => {
-                divided_at(Method::Inequalities, &whole, known, targets)
+                divided_at(Method::Inequalities, &whole, known, library)
             }
-            h if h.is(Method::Inequalities) => rows_divided(thm, step, known, targets),
+            h if h.is(Method::Inequalities) => rows_divided(thm, step, known, library),
             _ => Vec::new(),
         };
-        merge_divisors(&mut parts, walked_divisors(&whole, known, targets), known);
+        merge_divisors(&mut parts, walked_divisors(&whole, known, library), known);
         if !parts.is_empty() {
             out.insert(step.just.line, parts);
         }
@@ -424,10 +424,10 @@ pub fn cleared(
                 .into_iter()
                 .find(|&m| req.is(m));
             let mut parts = match method {
-                Some(method) => divided_at(method, &at, known, targets),
+                Some(method) => divided_at(method, &at, known, library),
                 None => Vec::new(),
             };
-            merge_divisors(&mut parts, walked_divisors(&at, known, targets), known);
+            merge_divisors(&mut parts, walked_divisors(&at, known, library), known);
             if !parts.is_empty() {
                 out.insert(by.line, parts);
             }
@@ -449,7 +449,7 @@ pub fn cleared(
         };
         if let Ok(by) = &req.by {
             let at = ClosureClaim::requires(&under, req);
-            let parts = walked_divisors(&at, known, targets);
+            let parts = walked_divisors(&at, known, library);
             if !parts.is_empty() {
                 out.insert(by.line, parts);
             }
@@ -466,8 +466,9 @@ pub fn cleared(
 fn walked_divisors(
     at: &ClosureClaim,
     known: &Known,
-    targets: &Targets,
+    library: &Library,
 ) -> Vec<NotZero> {
+    let targets = &library.targets;
     let Some(read) = at.read(known, targets, true) else {
         return Vec::new();
     };
@@ -478,7 +479,7 @@ fn walked_divisors(
         .flat_map(|n| n.walk())
         .filter(|n| n.spelling() == DIVIDED && n.children.len() == 2)
         .collect();
-    nonzero_in(at, &quotients, known, targets)
+    nonzero_in(at, &quotients, known, library)
 }
 
 /// `parts` with each of `more` not already among them, by its term.
@@ -497,8 +498,9 @@ pub(super) fn divided_at(
     method: Method,
     at: &ClosureClaim,
     known: &Known,
-    targets: &Targets,
+    library: &Library,
 ) -> Vec<super::super::record::NotZero> {
+    let targets = &library.targets;
     let relations = match method {
         Method::Algebra => {
             let Some(AlgebraDecided {
@@ -531,7 +533,7 @@ pub(super) fn divided_at(
             relations
         }
     };
-    nonzero_parts(at, &relations, known, targets)
+    nonzero_parts(at, &relations, known, library)
 }
 
 /// `cleared` of an `inequalities` step with rows: the relation each row
@@ -540,7 +542,7 @@ fn rows_divided(
     thm: &Theorem,
     step: &Step,
     known: &Known,
-    targets: &Targets,
+    library: &Library,
 ) -> Vec<NotZero> {
     let Some(Ok(written)) = rows(&step.just, &thm.path) else {
         return Vec::new();
@@ -552,7 +554,7 @@ fn rows_divided(
         };
         relations.push(node);
     }
-    nonzero_parts(&ClosureClaim::step(step), &relations, known, targets)
+    nonzero_parts(&ClosureClaim::step(step), &relations, known, library)
 }
 
 /// Each divisor of the sides of `relations`, taken apart as `nonzero`
@@ -563,15 +565,16 @@ fn nonzero_parts(
     at: &ClosureClaim,
     relations: &[Node],
     known: &Known,
-    targets: &Targets,
+    library: &Library,
 ) -> Vec<NotZero> {
+    let targets = &library.targets;
     let sides: Vec<Node> = relations
         .iter()
         .flat_map(relation_sides)
         .flat_map(|side| coordinates_of(side, targets))
         .cloned()
         .collect();
-    nonzero_in(at, &sides, known, targets)
+    nonzero_in(at, &sides, known, library)
 }
 
 /// Each divisor of the terms `sides`, taken apart as `nonzero` finds it not
@@ -580,8 +583,9 @@ fn nonzero_in(
     at: &ClosureClaim,
     sides: &[Node],
     known: &Known,
-    targets: &Targets,
+    library: &Library,
 ) -> Vec<NotZero> {
+    let targets = &library.targets;
     let Some(mut with_unequal) = at.read(known, targets, true) else {
         return Vec::new();
     };
@@ -625,11 +629,28 @@ fn nonzero_in(
                             NonzeroBy::Stated {
                                 line: line.clone(),
                                 from: held.stated[k].clone(),
+                                place: super::rows::stated_place(
+                                    at,
+                                    &held,
+                                    &held.stated[k],
+                                    known,
+                                    library,
+                                ),
                                 at: place,
                             }
                         }
                         NonzeroHow::Numerals => NonzeroBy::Numerals,
-                        NonzeroHow::Positive(shown) => NonzeroBy::Positive { shown },
+                        NonzeroHow::Positive(shown) => {
+                            let stated_at = match shown.as_held() {
+                                methods_membership::Shown::Stated { line } => {
+                                    super::rows::stated_place(
+                                        at, &held, line, known, library,
+                                    )
+                                }
+                                _ => None,
+                            };
+                            NonzeroBy::Positive { shown, stated_at }
+                        }
                     };
                     out.push(NotZero { term, by });
                 }
