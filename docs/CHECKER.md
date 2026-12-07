@@ -89,7 +89,10 @@ out at that step.
   reason the said-once walk gives, and each part the walk takes from a
   line with where that part's membership stands, `a(n) ∈ ℝ` of
   `a(n) + 1 ∈ ℝ` through the type line `a : ℕ → ℝ` and n's `let`
-  (`Walked`, `SaidOnceFact::stated`); a membership a function's
+  (`Walked`, `SaidOnceFact::stated`), and where the walk holds the term
+  beside a cited equation, that equation and the other side's line,
+  placed as `places_shown` places them (`SaidOnceFact::beside`); a
+  membership a function's
   type, a subset or a "for all" line carries, each of the two on its line,
   `k ∈ {1, …, n}` from `{1, …, m} ⊆ {1, …, n}` and the `let` line saying
   `k ∈ {1, …, m}` (`Through`); the membership the claim's own "for all"
@@ -639,9 +642,12 @@ out at that step.
   with how the step shows it is in that system: said once, or beside an
   equation a line the step names says, with which side of the equation the
   term is and the line stating the other side's membership, or the
-  closure table's row that puts it there (`Besides`, `WholeRow`).
-  Lean proves the second from the
-  equation and the other side's line, as the check found it.
+  closure table's row that puts it there (`Besides`, `WholeRow`). The
+  entry places the equation and the other side's line, each by its line
+  and the sentence or part that states it (`Besides::equation_at`,
+  `other_at`, each a `FirstAt`). Lean proves the second from the two
+  lines at those places, and does not look through the lines the step
+  names.
 - `members_shown`: the same of each claim the `membership` method proves
   whose term is in its system beside an equation, as the value of a define
   the claim cites (`ShownBy::Define`), or as a function's value by the type
@@ -665,8 +671,10 @@ out at that step.
   reason is on, each term it divides by and why it is not 0: a line the reason rests on says so
   (`Stated`, with what says it, `d ≠ 0`, `0 < d` or another sign, and the
   sentence it is read from, the line itself or a fact implying it, `d ∈ ℕ`
-  of `d > 0`); it is numerals; or it is a positive integer, which the one
-  membership rule puts in ℕ (`Positive`, with the derivation, `shown`).
+  of `d > 0`, placed as a `FirstAt`, `place`); it is numerals; or it is a
+  positive integer, which the one membership rule puts in ℕ (`Positive`,
+  with the derivation, `shown`, and where the derivation takes a stated
+  line as it stands, that line's place, `stated_at`).
   A product, a quotient, a negation or a power to a numeral is taken by its
   parts where each part is shown not 0, and whole otherwise
   (`citing::nonzero_parts`).
@@ -705,6 +713,11 @@ out at that step.
   writes a term of a wider type that a line the step names puts in ℤ,
   `a/k` of `a/k ∈ ℤ`, as the integer that line gives, and takes the line
   from here, not by looking through the lines the step names.
+  Each entry also keeps the other spellings the page writes its part in,
+  which the check reads as the one part (`HeldByLines::spelt`): `3 · m²`
+  on the entry for `3 · m^2`. Lean asks the record of a part by the tree
+  it writes, and finds the entry by an exact match on its term or one of
+  these, with no standard form of its own.
 - `commuted_by_lines`: for each step, requires line, calculation row and
   substitute row, by the line its reason is on, the notations its claim and
   its lines write in more than one order of their parts, |AB| in one and
