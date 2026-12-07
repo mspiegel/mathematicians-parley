@@ -60,7 +60,7 @@ shorter, and the proof as it stands cites neither.
 In `corpus/db/methods.records`: the method `membership`.
 
 In `corpus/elaboration/stdlib/proved.mm`, proved below the readable layer by
-`src/proofs/stdlib/series.rs`: `climnnre`, the target of
+`src/metamath/proofs/stdlib/series.rs`: `climnnre`, the target of
 `tends-to`, and `sersumlim`, the target of `series-value`.
 
 ---

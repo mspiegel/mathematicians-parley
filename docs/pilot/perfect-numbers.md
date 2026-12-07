@@ -91,7 +91,7 @@ and 2^(p − 1)·q is perfect, by definition. ∎
 3. **set.mm's σ takes a power first.** σ(n) is `1 sigma n`, and set.mm
    states its value and its value at a prime's power with the power left
    in, k^1 and P^c 1. Two lemmas in `proved.mm` write the power away,
-   `g1sgmval` and `g1sgmppw` (`src/proofs/stdlib/divisors.rs`).
+   `g1sgmval` and `g1sgmppw` (`src/metamath/proofs/stdlib/divisors.rs`).
    Multiplicativity needs none: `sgmmul with A := 1`.
 4. **One letter where set.mm's lemma has two.** `sgmval2`, and so
    `g1sgmval`, keeps its two bound letters distinct, k in the sum and p in

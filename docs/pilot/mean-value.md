@@ -108,7 +108,7 @@ f′(c) = (f(b) − f(a))/(b − a). ∎
    in D, so its rule asks U be open, a notation of its own. The mean value
    theorem cites them with D := [a, b] and U := (a, b), and says (a, b) is
    open and inside [a, b] by two mundane items. `addcncf`, `mulcncf`,
-   `dvmptcmul` and `dvres` do the rest, in `src/proofs/stdlib/calculus.rs`.
+   `dvmptcmul` and `dvres` do the rest, in `src/metamath/proofs/stdlib/calculus.rs`.
 
 ---
 
