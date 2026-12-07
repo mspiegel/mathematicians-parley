@@ -28,7 +28,7 @@ module-item-order-groupings = [
 # The ways text becomes a tree, and the readings of items and definitions
 # made from it. The checker reads the page and what it cites once, and the
 # build takes those trees, sorts and definitions from its record and parses
-# nothing (`ELABORATION.md`, "The checker reads the page"), so `src/elab`
+# nothing (`ELABORATION.md`, "The checker reads the page"), so `src/metamath`
 # denies these and the rest of the crate allows them (`Cargo.toml`).
 disallowed-methods = [
     { path = "parley::formula::page::Sentence::read", reason = "the build takes a tree from the checker's record (`Elaborator::read`)" },

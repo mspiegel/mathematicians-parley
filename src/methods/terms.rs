@@ -15,8 +15,8 @@ use num_bigint::BigUint;
 use crate::formula::notation_id::{NotationId, Spelling};
 use crate::formula::{Grammar, Node};
 use crate::matching::{FxIndexMap, FxIndexSet};
-use crate::mm::kernel::Term;
 use crate::targets;
+use crate::term::Term;
 
 use super::numerals::numeral_term;
 use crate::corpus::Record;
@@ -289,7 +289,7 @@ fn letters_blind(
 
 /// `term_of_node`, with an application of a library function built out of
 /// what the function's record `builds`, as the build reads it
-/// (`elab::reading`), where `library` says the name is the library's in the
+/// (`metamath::reading`), where `library` says the name is the library's in the
 /// theorem: imported, and not a name the theorem gives a meaning of its own.
 /// ln(8) is then `( 8 clog cfv )`, which `real arithmetic` works out.
 pub fn term_of_node_reading(

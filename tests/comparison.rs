@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use parley::proofs::comparison::COMPARISONS;
+use parley::metamath::proofs::comparison::COMPARISONS;
 
 #[test]
 fn every_comparison_writes_its_committed_file() {

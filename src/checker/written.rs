@@ -1,7 +1,7 @@
 //! Each theorem's record as the page reads with what the theorem's file
 //! defines outside it written out, and each phrase written as its meaning
 //! (`CheckedTheorem::written`): T(k + 1) of `define T(k) := k(k + 1)/2` as
-//! (k + 1)(k + 2)/2, as the Metamath build reads it (`elab::reading`). A
+//! (k + 1)(k + 2)/2, as the Metamath build reads it (`metamath::reading`). A
 //! backend with no name for such a function, as Lean has none, reads this
 //! record; the facts read from the page are read again of the page as
 //! written, a letter a define written out binds being one the page as read

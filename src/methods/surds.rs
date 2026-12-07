@@ -20,9 +20,9 @@ use num_traits::{One, Signed, ToPrimitive, Zero};
 
 use super::field::{self, q, ADD, DIV, EXP, MUL, NEG, Q, SUB};
 use crate::corpus::Record;
-use crate::mm::kernel::Term;
 use crate::outcome::{Built, Declined, Route};
 use crate::rules::System;
+use crate::term::Term;
 pub use field::TOO_LARGE;
 
 /// A radicand whose numerator times denominator is longer than this many
@@ -566,7 +566,7 @@ fn proof_cost(claim: &Term, negated: bool) -> Result<(), &'static str> {
 }
 
 /// A term's value and what proving it equal to its canon costs, the sum of
-/// the identities its proof writes, as `crate::elab::real` writes them.
+/// the identities its proof writes, as `crate::metamath::real` writes them.
 struct Estimate {
     value: Surd,
     cost: u64,
@@ -639,7 +639,7 @@ pub(crate) fn weights_bits<'q>(weights: impl Iterator<Item = &'q Q> + Clone) -> 
 
 /// The longest numeral a value's canon writes, in bits: a rational's
 /// numerator and denominator, and for any other value the common
-/// denominator and each coefficient times it (`crate::elab::real`).
+/// denominator and each coefficient times it (`crate::metamath::real`).
 fn bits(value: &Surd) -> u64 {
     if value.as_rational().is_some() {
         return value.size();

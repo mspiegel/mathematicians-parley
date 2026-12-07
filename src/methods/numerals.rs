@@ -4,7 +4,7 @@
 //! decimal `; A B`: A the number its digits before the last make, B the last
 //! digit, so 123 is `; ; 1 2 3`. The numbers are held as big integers, so a
 //! product of sixty digits is spelt as exactly as a digit is. The closed
-//! facts about them, proved, are the build's (`crate::elab::numerals`).
+//! facts about them, proved, are the build's (`crate::metamath::numerals`).
 
 use std::cell::RefCell;
 
@@ -12,10 +12,10 @@ use num_bigint::{BigInt, BigUint, Sign};
 use num_traits::{ToPrimitive, Zero};
 use rustc_hash::FxHashMap;
 
-use crate::mm::kernel::Term;
-use crate::mm::Rpn;
 use crate::rules::{digit_of, numeral_label};
 use crate::t;
+use crate::term::Rpn;
+use crate::term::Term;
 
 /// The digits before the last, and the last.
 pub(crate) fn last_off(n: &BigUint) -> (BigUint, u32) {

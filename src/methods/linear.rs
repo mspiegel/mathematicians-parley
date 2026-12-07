@@ -2,7 +2,7 @@
 //!
 //! `inequalities` is the one closure method that needs a decision procedure
 //! rather than a table of named laws. Deciding it is done here; emitting the
-//! Metamath proof of what was decided is done in `crate::elab::normal`, because
+//! Metamath proof of what was decided is done in `crate::metamath::normal`, because
 //! the two are different jobs and only the second needs the kernel.
 //!
 //! Everything rests on reading a term as a linear combination of **atoms**.
@@ -26,11 +26,11 @@ use indexmap::{IndexMap, IndexSet};
 use num_traits::{Signed, Zero};
 
 use super::field::{q, ADD, DIV, EXP, MUL, NEG, Q, SUB};
-use crate::mm::kernel::{FloatLabels, Term};
-use crate::mm::Rpn;
 use crate::outcome::Built;
 use crate::rules::numeral_label;
 use crate::t;
+use crate::term::Rpn;
+use crate::term::{FloatLabels, Term};
 
 /// A rational combination of atoms, plus a constant.
 #[derive(Clone, Debug, Default)]

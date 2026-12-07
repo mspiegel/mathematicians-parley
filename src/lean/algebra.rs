@@ -30,13 +30,13 @@ use crate::methods::algebra;
 use crate::methods::algebra::{denominators, readings};
 use crate::methods::field::{self, Poly, Q};
 use crate::methods::terms::{term_of_node, Targets};
-use crate::mm::kernel::FloatLabels;
-use crate::mm::Rpn;
 use crate::notations::{
     DIVIDED, EQUALITY, JUXTAPOSITION, LOGICAL_NOT, MINUS, MULTIPLICATIVE, NUMERAL,
     PLUS, POWER, SUM, SUPERSCRIPT, UNARY_MINUS,
 };
 use crate::outcome::Route;
+use crate::term::FloatLabels;
+use crate::term::Rpn;
 
 /// A cited line's equation: its tree, and the Lean term that proves it,
 /// `s3` or a part of a line, `H2.1`.

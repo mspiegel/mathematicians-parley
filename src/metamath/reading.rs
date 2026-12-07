@@ -1,0 +1,1354 @@
+//! Reading: a line of the page, as kernel terms.
+//!
+//! This is the first of the elaborator's six parts (`METAMATH.md`, "How
+//! the elaborator is built"). Given a line of the page and the notation
+//! records, it produces kernel terms, with each name the page uses standing
+//! for a kernel variable.
+//!
+//! What a name stands for is `names`, which the scopes change as blocks open
+//! and close; which kernel variable a binder or a fixed name takes is decided
+//! here, once, and kept in `bound_as`.
+
+use fancy_regex::{NoExpand, Regex};
+use indexmap::IndexMap;
+use regex::escape;
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::ptr;
+use std::rc::Rc;
+
+use super::state::{Elaborator, PhraseMeaning, SPARE_VARS};
+use crate::checker::record::Cited;
+use crate::corpus::proof::{visible, Visible};
+use crate::corpus::{
+    DefineLine, Intro, Item, RecordKind, Recursion, ScopeId, Step, Theorem,
+};
+use crate::formula::notation_id::NotationId;
+use crate::formula::page::{
+    conjoined, filled, made, made_as, template, Sentence, Written,
+};
+use crate::formula::symbol::Symbol;
+use crate::formula::{fits, Node};
+use crate::matching::{substitute_apart_by, Binding, Defined, Definitions, FxIndexMap};
+use crate::metamath::state;
+use crate::metamath::Kind;
+use crate::notations::{
+    AND, APPLICATION, APPLICATION_TO_TWO, BICONDITIONAL, MEMBERSHIP, NUMERAL, SUBGROUP,
+};
+use crate::outcome::Checked;
+use crate::rules::NUMERALS;
+use crate::sorts::introduction::{Form, Introduction};
+use crate::sorts::GraphLine;
+use crate::term::Rpn;
+use crate::text::repr;
+use crate::{checker, t, targets};
+
+/// The class variables a theorem's `let` lines are given, in order.
+pub const CLASS_NAMES: [&str; 26] = [
+    "cA", "cB", "cC", "cD", "cE", "cF", "cG", "cH", "cI", "cJ", "cK", "cL", "cM", "cN",
+    "cO", "cP", "cQ", "cR", "cS", "cT", "cU", "cV", "cW", "cX", "cY", "cZ",
+];
+
+/// Whether a hypothesis says a group has a subgroup: `H is a subgroup of G`.
+pub fn is_subgroup(said: &Node) -> bool {
+    said.notation() == SUBGROUP
+}
+
+/// A term already in kernel form, standing in a tree.
+pub fn literal(rpn: &Rpn) -> Node {
+    Node::literal(rpn)
+}
+
+/// `node` with each letter of `own` the kernel variable it gives it: at a
+/// binder's hole the setvar itself, elsewhere the set it stands for.
+fn with_own_letters(
+    node: &Node,
+    own: &BTreeMap<Symbol, String>,
+    binders: &FxIndexMap<NotationId, Vec<usize>>,
+) -> Node {
+    let mine = |c: &Node| c.is_name().then(|| own.get(&c.text)).flatten();
+    if let Some(label) = mine(node) {
+        return literal(&t!(label.as_str(), "cv"));
+    }
+    if node.children.is_empty() {
+        return node.clone();
+    }
+    let holes = binders.get(&node.notation());
+    let kids = node
+        .children
+        .iter()
+        .enumerate()
+        .map(|(i, c)| match mine(c) {
+            Some(label) if holes.is_some_and(|h| h.contains(&i)) => {
+                literal(&t!(label.as_str()))
+            }
+            _ => with_own_letters(c, own, binders),
+        })
+        .collect();
+    node.with_children(kids)
+}
+
+impl<'a> Elaborator<'a> {
+    /// Formula text of one or more sentences, read as their conjunction
+    /// joined from the left: "A. B" and "A and B" are one claim (`SYNTAX.md`).
+    fn conjunction_of(&self, written: &Written) -> Checked<Node> {
+        let mut said = Vec::new();
+        for s in written.sentences() {
+            said.push(self.read(&s)?);
+        }
+        match conjoined(self.g, said) {
+            Some(whole) => Ok(whole),
+            // No sentence at all: `read_one` says so.
+            None => self.read_one(written),
+        }
+    }
+
+    /// What a hypothesis line claims, its introduction read as one, as a
+    /// tree read where the elaborator has got to.
+    ///
+    /// `let A be a set` and `let P be a point` introduce a name and state what
+    /// the sort means, and the notation that states it is what the database
+    /// declares. `let a ∉ X` and `let x be an element` claim no sort on the
+    /// page, and the kernel still wants the thing to be a set, not a proper
+    /// class; that sethood is apparatus (`READERS.md`, hidden entirely), so it
+    /// is added here and never written. A name the text uses as a number, a
+    /// point or a group element is not something `_ exists` takes, and
+    /// `let x be an element` then says nothing of it: `x = x`, which
+    /// introduces x as a hypothesis line does and claims nothing. A function
+    /// with a property has both its type and the property: an image under f
+    /// asks the type (`fex`), a one-to-one lemma the property. A part, a
+    /// function on a set and a polynomial say what they assert
+    /// (`Introduction::asserted`).
+    pub fn hypothesis_node(&self, kind: Intro, body: &Written) -> Checked<Node> {
+        if kind != Intro::Let {
+            return self.conjunction_of(body);
+        }
+        let (g, sorts) = (self.g, &self.sorts_now);
+        let introduced = Introduction::read(body.clone());
+        let named = |name: &str| self.read_one(&introduced.part(name));
+        let is_a = |form: &'static str, x: &Node| filled(form, g, sorts, &[("x", x)]);
+        let both = |a: Node, b: Node| made(g, AND, vec![a, b]);
+        let asserted = || introduced.asserted_by(&|part| self.read_one(part), g, sorts);
+        match &introduced.form {
+            Form::Element(name) => {
+                let x = named(name)?;
+                if sorts.get(name).is_some_and(|s| !fits("set", s)) {
+                    is_a("x = x", &x)
+                } else {
+                    is_a("x exists", &x)
+                }
+            }
+            Form::NotIn(name) => {
+                let x = named(name)?;
+                Ok(both(is_a("x exists", &x)?, self.read_one(body)?))
+            }
+            Form::FunctionBeing { typed, .. } => {
+                let typed = named(typed)?;
+                let mut being = asserted()?;
+                Ok(both(typed, being.remove(0)))
+            }
+            Form::Part { .. } | Form::FunctionOn { .. } | Form::Polynomial(_) => {
+                Ok(asserted()?.remove(0))
+            }
+            Form::Set(name) => is_a("x exists", &named(name)?),
+            Form::Point(name) => is_a("x is a point", &named(name)?),
+            _ => self.read_one(body),
+        }
+    }
+
+    /// Run `f` with what each name stands for given back afterwards.
+    ///
+    /// Reading a binder's body, a definition's right side, or an item cited
+    /// at its instantiation binds names for as long as that reading lasts,
+    /// and the proof's own meaning of each word comes back when it ends.
+    pub fn names_kept<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
+        let saved = self.names.clone();
+        let out = f(self);
+        self.names = saved;
+        out
+    }
+
+    /// `names_kept`, giving back what each name was let into, and the sorts
+    /// of the names, as well.
+    pub fn names_and_sets_kept<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
+        let saved = self.names.clone();
+        let kept = self.sets.clone();
+        let introduced = self.introduced.clone();
+        let sorts = self.sorts_now.clone();
+        let out = f(self);
+        self.names = saved;
+        self.sets = kept;
+        self.introduced = introduced;
+        self.sorts_now = sorts;
+        out
+    }
+
+    /// Run `f` with the sorts an item's own lines state, and a theorem of the
+    /// corpus read in its own file's definitions, written out.
+    ///
+    /// A name is what says which of two notations sharing a pattern is meant,
+    /// and `|_|` is cardinality or absolute value according to what stands
+    /// inside it. An item's hypotheses are written in its own names.
+    pub fn in_its_names<T>(
+        &mut self,
+        item: Item<'a>,
+        f: impl FnOnce(&mut Self) -> T,
+    ) -> T {
+        let kept = self.sorts_now.clone();
+        let kept_written = self.from_outside.clone();
+        let (written, sorts) = match item {
+            Item::Theorem(t) => {
+                let Some(cited) = self.library_read.cited.get(&t.qualified()) else {
+                    unreachable!("the checker reads every theorem's statement");
+                };
+                let mut written = cited.definitions.clone();
+                // A sequence the statement defines by recursion is the
+                // proof's sequence of that name, as the proof writes it out.
+                // That the two are one recursion is the checker's to say, and
+                // the kernel holds it: the cited statement, which writes out
+                // its own recursion, is fitted to what this reads
+                // (`cited_pushes`).
+                for (_, r) in t.stated_recursions() {
+                    for name in &r.names {
+                        if let Some((_, made)) = self.recursion_named(name) {
+                            written.insert(
+                                name.clone(),
+                                Defined::Term(Node::literal(&made)),
+                            );
+                        }
+                    }
+                }
+                (written, cited.sorts.clone())
+            }
+            Item::Record(r) => {
+                let at = self.records.iter().position(|x| ptr::eq(x, r));
+                let Some(sorts) =
+                    at.and_then(|i| self.library_read.record_sorts.get(&i))
+                else {
+                    unreachable!("the checker reads every item record's sorts");
+                };
+                (Definitions::new(), sorts.clone())
+            }
+        };
+        // Only what the item says: a letter it leaves open is not the proof's
+        // letter of that name, as the k a definition binds is not the
+        // proof's k.
+        self.sorts_now = sorts;
+        self.from_outside = written;
+        let out = f(self);
+        self.sorts_now = kept;
+        self.from_outside = kept_written;
+        out
+    }
+
+    /// One sentence as a tree, as the checker read it, never read again, so
+    /// the two read one proof one way: a sentence of this theorem's own page
+    /// (`CheckedTheorem::page`), or of an item it cites
+    /// (`CheckedTheorem::items`). One the checker did not read is a fault of
+    /// the build, which parses nothing.
+    pub fn read(&self, sentence: &Sentence) -> Checked<Node> {
+        if sentence.path() == self.thm.path && self.thm.owns_line(sentence.line()) {
+            return match self.checked.page.get(sentence) {
+                Some(node) => Ok(node.clone()),
+                None => Err(self.unreached(
+                    sentence.line(),
+                    format!(
+                        "{}, which the checker did not read",
+                        repr(sentence.text())
+                    ),
+                )),
+            };
+        }
+        match self.checked.items.get(sentence) {
+            Some(read) => read.clone(),
+            None => Err(self.unreached(
+                sentence.line(),
+                format!(
+                    "{} of {}, which the checker did not read",
+                    repr(sentence.text()),
+                    sentence.path()
+                ),
+            )),
+        }
+    }
+
+    /// The set of the functions from one set to another, as the page writes
+    /// it, `the functions from X to Y`, at the two sets.
+    pub fn functions_from(&self, from: &Node, to: &Node) -> Checked<Node> {
+        let mut sorts = self.sorts_now.clone();
+        sorts.insert("X".into(), from.sort.clone());
+        sorts.insert("Y".into(), to.sort.clone());
+        let made = template("the functions from X to Y", self.g, &sorts)?;
+        let put = Binding::from([
+            (Symbol::of("X"), from.clone()),
+            (Symbol::of("Y"), to.clone()),
+        ]);
+        Ok(substitute_apart_by(&made, &put, &self.g.binders()))
+    }
+
+    /// A phrase a define gives, written out as its meaning at what fills its
+    /// slots. set.mm has no word for the phrase, so what it says there is
+    /// its meaning, as a notation record's `target` is the formula its
+    /// phrase stands for. The letters the meaning binds are kernel variables
+    /// already, the same in every theorem (`phrase_meanings`), so the phrase
+    /// is one formula wherever it is written or cited; no page letter takes
+    /// one of them (`phrase_bound`), so nothing put in is caught. None for
+    /// any other node.
+    pub fn phrase_written_out(&self, node: &Node) -> Option<Node> {
+        let table = self.phrases.get_or_init(|| Rc::new(self.phrase_meanings()));
+        let said = table.get(&node.notation())?;
+        if said.slots.len() != node.children.len() {
+            return None;
+        }
+        let put: Binding = said
+            .slots
+            .iter()
+            .copied()
+            .zip(node.children.iter().cloned())
+            .collect();
+        Some(substitute_apart_by(&said.meaning, &put, &self.g.binders()))
+    }
+
+    /// The kernel variables the meanings of the phrases the theorem meets
+    /// bind: those its page writes, and those the definitions it reads from
+    /// outside write, as "c is a counting ahead through n" in the set G(m,
+    /// n) a define of its file names. A page letter whose own variable is
+    /// one of them takes a spare instead (`binder_var`, `fixed_var`,
+    /// `spare_var`): in the kernel the two would be one variable, and a
+    /// lemma that keeps the meaning's letter apart from another refuses
+    /// both being it.
+    pub(super) fn phrase_bound(&self) -> &BTreeSet<String> {
+        self.phrase_bound.get_or_init(|| {
+            let table = self.phrases.get_or_init(|| Rc::new(self.phrase_meanings()));
+            let defined = self
+                .checked
+                .outside
+                .values()
+                .chain(self.checked.statement_definitions.values())
+                .map(|d| match d {
+                    Defined::Term(node) => node,
+                    Defined::Rule(rule) => &rule.body,
+                });
+            let written: BTreeSet<NotationId> = self
+                .checked
+                .page
+                .entries()
+                .map(|(_, node)| node)
+                .chain(defined)
+                .flat_map(|node| node.walk())
+                .map(|n| n.notation())
+                .collect();
+            table
+                .iter()
+                .filter(|(id, _)| written.contains(id))
+                .flat_map(|(_, p)| p.own.iter().cloned())
+                .collect()
+        })
+    }
+
+    /// Each phrase's meaning as a notation record's `target` writes it, in
+    /// set.mm's words with each slot the hole `_1`, `_2`, … in the order the
+    /// phrase writes them, and its negation folded: so a term the meaning
+    /// makes is said back as the phrase (`reading_table`), as a database
+    /// notation's is. The build itself writes a phrase out where it stands
+    /// (`phrase_written_out`), with the same bound letters.
+    pub fn phrase_targets(&mut self) -> Checked<()> {
+        let table =
+            Rc::clone(self.phrases.get_or_init(|| Rc::new(self.phrase_meanings())));
+        for (id, said) in table.iter() {
+            let made = self.aside(|me| {
+                for (at, slot) in said.slots.iter().enumerate() {
+                    me.names
+                        .insert(slot.to_string(), Rpn::read(&format!("_{}", at + 1)));
+                }
+                me.term(&said.meaning)
+            })?;
+            self.terms.insert(*id, vec![Some(made.to_string()), None]);
+        }
+        Ok(())
+    }
+
+    /// What each phrase a define gives means, read off the definition record
+    /// the define stands for, whose statement is the phrase, `↔` and the
+    /// meaning: the phrase's notation, the letters in its slots, and the
+    /// meaning (`corpus::phrases`).
+    fn phrase_meanings(&self) -> FxIndexMap<NotationId, PhraseMeaning> {
+        let mut out = FxIndexMap::default();
+        let made = self
+            .records
+            .iter()
+            .filter(|r| r.phrase.is_some() && r.kind == RecordKind::Definition);
+        for r in made {
+            for written in r.stated() {
+                let Ok(sentence) = written.formula() else {
+                    continue;
+                };
+                let Some(Ok(read)) = self.checked.items.get(&sentence) else {
+                    continue;
+                };
+                let [phrase, meaning] = read.children.as_slice() else {
+                    continue;
+                };
+                if read.notation() != BICONDITIONAL
+                    || !phrase.children.iter().all(Node::is_name)
+                {
+                    continue;
+                }
+                let slots: Vec<Symbol> =
+                    phrase.children.iter().map(|c| c.text).collect();
+                let own = self.phrase_own_letters(meaning, &slots);
+                out.insert(
+                    phrase.notation(),
+                    PhraseMeaning {
+                        meaning: with_own_letters(meaning, &own, &self.binders),
+                        own: own.into_values().collect(),
+                        slots,
+                    },
+                );
+            }
+        }
+        out
+    }
+
+    /// The kernel variable each letter a phrase's meaning binds is, by the
+    /// letter: its own setvar, as `vi` for i, and for a letter with none, or
+    /// whose own another letter of the meaning has, the first spare the
+    /// meaning has not given. It depends on the meaning alone, so a phrase
+    /// is one formula in every theorem.
+    fn phrase_own_letters(
+        &self,
+        meaning: &Node,
+        slots: &[Symbol],
+    ) -> BTreeMap<Symbol, String> {
+        let mut own = BTreeMap::new();
+        let mut given: BTreeSet<String> = BTreeSet::new();
+        let bound: BTreeSet<String> = meaning
+            .walk()
+            .iter()
+            .flat_map(|n| {
+                let holes =
+                    self.binders.get(&n.notation()).cloned().unwrap_or_default();
+                holes
+                    .into_iter()
+                    .filter_map(|i| n.children.get(i))
+                    .filter(|c| c.is_name() && !slots.contains(&c.text))
+                    .map(|c| c.text.to_string())
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        for letter in bound {
+            let label = match self.b.flabel.get(&letter) {
+                Some(l) if self.is_setvar(&l) && !given.contains(l.as_str()) => {
+                    l.to_string()
+                }
+                _ => SPARE_VARS
+                    .iter()
+                    .find(|v| !given.contains(**v))
+                    .map(|v| v.to_string())
+                    .expect("a phrase binds fewer letters than there are spares"),
+            };
+            given.insert(label.clone());
+            own.insert(Symbol::of(&letter), label);
+        }
+        own
+    }
+
+    /// A part of a line that is one formula, a requires line's fact or a
+    /// value, read (`read`); a defect where it is several sentences.
+    pub fn read_one(&self, written: &Written) -> Checked<Node> {
+        self.read(&written.formula()?)
+    }
+
+    /// A library function applied to its arguments, where the proof gives the
+    /// name no meaning of its own: what its definition builds, `_1` for the
+    /// first argument, and the arguments (`formula::library`). The name itself
+    /// stands for no term; only the application does.
+    pub fn library_application<'n>(
+        &self,
+        node: &'n Node,
+    ) -> Option<(String, &'n [Node])> {
+        let applied = matches!(node.notation(), APPLICATION | APPLICATION_TO_TWO)
+            && node.children.first().is_some_and(Node::is_name);
+        if !applied {
+            return None;
+        }
+        let head = node.children[0].text.as_str();
+        let f = self.g.functions.get(head)?;
+        let own = self.names.contains_key(head) || self.from_outside.contains_key(head);
+        let in_scope = self.sorts_now.imported.contains(head);
+        if own || !in_scope || f.arity + 1 != node.children.len() {
+            return None;
+        }
+        Some((f.builds.clone(), &node.children[1..]))
+    }
+
+    /// A tree as the kernel term it stands for.
+    pub fn term(&mut self, node: &Node) -> Checked<Rpn> {
+        if let Some(rpn) = &node.rpn {
+            return Ok(rpn.clone());
+        }
+        if let Some(meaning) = self.phrase_written_out(node) {
+            return self.term(&meaning);
+        }
+        let applies_name = matches!(node.notation(), APPLICATION | APPLICATION_TO_TWO)
+            && node.children.len() >= 2
+            && node.children[0].is_name();
+        // A step rule of a define by recursion speaks of the values at k,
+        // which in set.mm are the parts of the state the step is applied to
+        // (`recursion_terms`).
+        if !self.recurring.is_empty() && applies_name {
+            if let Some(part) = self.recurring.get(node.children[0].text.as_str()) {
+                return Ok(part.clone());
+            }
+        }
+        // A statement is read with the definitions from outside its theorem
+        // written out, so what it says in set.mm never names them.
+        if !self.from_outside.is_empty() && applies_name {
+            if let Some(Defined::Rule(rule)) =
+                self.from_outside.get(node.children[0].text.as_str())
+            {
+                if let Some(body) = rule.at(&node.children[1..]) {
+                    return self.term(&body);
+                }
+            }
+        }
+        if let Some((builds, arguments)) = self.library_application(node) {
+            let mut terms = Vec::new();
+            for a in arguments {
+                terms.push(self.term(a)?);
+            }
+            return Ok(targets::fill(&builds, &terms));
+        }
+        if node.is_name() {
+            if let Some(Defined::Term(t)) = self.from_outside.get(node.text.as_str()) {
+                let t = t.clone();
+                return self.term(&t);
+            }
+            // A function written alone, "f is continuous on [0, 1]", is the
+            // map its define says, each argument over its domain.
+            if let Some(Defined::Rule(rule)) = self.from_outside.get(node.text.as_str())
+            {
+                let rule = rule.clone();
+                let pattern = match rule.params.len() {
+                    1 => "the map sending _ ∈ _ to _",
+                    2 => "the map sending _ ∈ _, _ ∈ _ to _",
+                    _ => {
+                        return Err(self.unreached(
+                            self.at,
+                            format!(
+                                "{} takes more arguments than two",
+                                repr(&node.text)
+                            ),
+                        ))
+                    }
+                };
+                let mut held = Vec::new();
+                for p in &rule.read {
+                    held.push(p.name.clone());
+                    held.push(p.domain.clone());
+                }
+                held.push(rule.body.clone());
+                let map = made_as(self.g, pattern, held).expect("the map notations");
+                return self.term(&map);
+            }
+            return match self.names.get(node.text.as_str()) {
+                Some(t) => Ok(t.clone()),
+                // A name the proof never introduced, which is the text's to
+                // fix wherever the reading of it came from.
+                None => Err(self.defect(
+                    self.at,
+                    format!("no kernel name for {}", repr(&node.text)),
+                )),
+            };
+        }
+        if node.notation() == NUMERAL {
+            // set.mm writes a numeral of several digits as decimals,
+            // `; A B` with A the digits before the last: 10 is `; 1 0`.
+            let mut digits: Vec<&'static str> = Vec::new();
+            for c in node.text.chars() {
+                let Some((_, label)) = NUMERALS.iter().find(|(d, _)| d.starts_with(c))
+                else {
+                    return Err(self.defect(
+                        self.at,
+                        format!("{} is no numeral set.mm spells", repr(&node.text)),
+                    ));
+                };
+                digits.push(label);
+            }
+            let Some((first, rest)) = digits.split_first() else {
+                return Err(self.defect(self.at, "a numeral with no digits"));
+            };
+            let mut said = t!(*first);
+            for label in rest {
+                said = t!(said, *label, "cdc");
+            }
+            return Ok(said);
+        }
+        // A binder's first hole is the variable it introduces, which stands
+        // for itself rather than for whatever a name is bound to. A hole
+        // that holds its variable already, as a phrase's meaning's does
+        // (`with_own_letters`), is that variable.
+        let bound = self
+            .binders
+            .get(&node.notation())
+            .cloned()
+            .unwrap_or_default();
+        let holes = self.names_kept(|me| -> Checked<Vec<Rpn>> {
+            for &i in &bound {
+                let c = &node.children[i];
+                if c.rpn.is_none() {
+                    let var = me.binder_var(&c.text)?;
+                    me.names.insert(c.text.to_string(), t!(var, "cv"));
+                }
+            }
+            let mut holes = Vec::new();
+            for (i, c) in node.children.iter().enumerate() {
+                holes.push(if bound.contains(&i) && c.rpn.is_none() {
+                    t!(me.binder_var(&c.text)?)
+                } else {
+                    me.term(c)?
+                });
+            }
+            Ok(holes)
+        })?;
+        let mut pattern = self.pattern(node)?;
+        // A list longer than the pattern writes builds each further element
+        // on what the ones before it built (`repeats`).
+        let repeat = self
+            .g
+            .notations
+            .iter()
+            .find(|n| n.writes(node))
+            .and_then(|n| n.repeat.as_ref().map(|r| (r, n.holes.len())));
+        if let Some((r, written)) = repeat {
+            pattern = targets::repeated(&pattern, &r.building, written, holes.len());
+        }
+        Ok(targets::fill(&pattern, &holes))
+    }
+
+    /// The `target` entry of the pattern this node was built from.
+    ///
+    /// A notation with no target is a gap in `corpus/db/notation.records` and so a
+    /// person's to fix, at the line that wrote the notation.
+    pub fn pattern(&self, node: &Node) -> Checked<String> {
+        let Some(entries) = self.terms.get(&node.notation()) else {
+            return Err(self.defect(
+                self.at,
+                format!(
+                    "notation {} has no metamath-builds field",
+                    repr(&node.notation_name())
+                ),
+            ));
+        };
+        let order = self.literals.get(&node.notation());
+        let at = order
+            .and_then(|o| o.iter().position(|s| *s == node.spelling()))
+            .unwrap_or(0);
+        let Some(found) = entries.get(at).cloned().flatten() else {
+            return Err(self.defect(
+                self.at,
+                format!(
+                    "notation {} builds no term here",
+                    repr(&node.notation_name())
+                ),
+            ));
+        };
+        // A part of the group the theorem lets, which nothing on the page
+        // names (`targets::contexts`).
+        let mut found = found;
+        let mut tokens: Vec<String> = Vec::new();
+        for token in targets::contexts(&found) {
+            if !tokens.iter().any(|t| t == token) {
+                tokens.push(token.to_string());
+            }
+        }
+        for token in tokens {
+            let Some(stands) = self.names.get(&token) else {
+                return Err(self.unreached(
+                    self.at,
+                    format!(
+                        "{} needs a group, and no `let` line gives one",
+                        node.notation_name()
+                    ),
+                ));
+            };
+            let alone = Regex::new(&format!(r"(?<!\S){}(?!\S)", escape(&token)))
+                .expect("a token as a pattern");
+            found = alone
+                .replace_all(&found, NoExpand(&stands.to_string()))
+                .into_owned();
+        }
+        Ok(found)
+    }
+
+    /// The item a citation in this theorem's file names, `thm:x`: one the
+    /// file imports under that name, or a theorem of this file. A citation
+    /// naming neither is a defect of the page, reported at the step being
+    /// built, since the build reads a file the checker may have refused.
+    pub fn item_cited(&self, cited: &str) -> Checked<Item<'a>> {
+        let name = self.thm.names.full(cited);
+        match self.items.get(&name) {
+            Some(item) => Ok(*item),
+            None => Err(self.unreached(self.at, checker::unresolved(cited))),
+        }
+    }
+
+    /// What the step gives the letter a definition is about, found by that
+    /// letter's name among its values as `instantiated` reads them
+    /// (`SYNTAX.md`: a substitution names its variable). With no pair for
+    /// it, the subject is the proof's letter of the same name, which the
+    /// checker has found in scope at the step (`check_subjects`).
+    pub fn subject_given(
+        &mut self,
+        name: &str,
+        values: &[(String, Rpn)],
+        line: usize,
+    ) -> Checked<Rpn> {
+        let Item::Record(item) = self.item_cited(name)? else {
+            panic!("{name} is a definition of the database");
+        };
+        let left = self
+            .in_its_names(Item::Record(item), |me| me.read_one(&item.stated()[0]))?
+            .children[0]
+            .clone();
+        let letter = left.leftmost().text;
+        let given: IndexMap<&str, &Rpn> =
+            values.iter().map(|(a, b)| (a.as_str(), b)).collect();
+        if let Some(v) = given.get(letter.as_str()) {
+            return Ok((*v).clone());
+        }
+        match self.names.get(letter.as_str()) {
+            Some(own) => Ok(own.clone()),
+            None => Err(self.defect(
+                line,
+                format!(
+                    "{name} is about {letter}, which the checker finds in scope here, and the build has no name for {letter}"
+                ),
+            )),
+        }
+    }
+
+    /// A claim of several sentences is their conjunction, in the order the
+    /// text writes them: the kernel has one conclusion.
+    pub fn claim_of(&mut self, written: &Written) -> Checked<Rpn> {
+        let mut said = Vec::new();
+        for s in written.sentences() {
+            let node = self.read(&s)?;
+            said.push(self.term(&node)?);
+        }
+        let mut whole = said[0].clone();
+        for extra in &said[1..] {
+            whole = t!(whole, extra, "wa");
+        }
+        Ok(whole)
+    }
+
+    /// Name every `let` variable, and read the hypotheses.
+    ///
+    /// A `let` introduces a name and says what it ranges over, and all three
+    /// forms name the thing they introduce first, so all three are read the
+    /// same way: name the leftmost leaf, then read the line as a claim about
+    /// it.
+    pub fn hypotheses(&mut self) -> Checked<Vec<Node>> {
+        let mut nodes = Vec::new();
+        let mut spare: Vec<&str> = CLASS_NAMES.to_vec();
+        for h in &self.thm.hypotheses {
+            let body = h.body(&self.thm.path);
+            if h.kind == Intro::Let {
+                let introduced = Introduction::read(body.clone());
+                match &introduced.form {
+                    Form::Group {
+                        group,
+                        finite,
+                        identity,
+                    } => {
+                        let structure = spare.remove(0);
+                        nodes.push(self.group(group, *finite, identity, structure));
+                        continue;
+                    }
+                    Form::Graph(line) | Form::GraphListed(line) => {
+                        let structure = spare.remove(0);
+                        let node =
+                            self.graph(line, structure, &introduced, &mut spare)?;
+                        nodes.push(node);
+                        continue;
+                    }
+                    _ => {}
+                }
+            }
+            let node = self.hypothesis_node(h.kind, &body)?;
+            // `assume H is a subgroup of G` introduces H as a `let` would.
+            let subgroup = h.kind == Intro::Assume && is_subgroup(&node);
+            if h.kind == Intro::Let || subgroup {
+                let introduced = node.leftmost().clone();
+                if !introduced.text.is_empty()
+                    && !self.names.contains_key(introduced.text.as_str())
+                {
+                    self.names
+                        .insert(introduced.text.to_string(), t!(spare.remove(0)));
+                }
+                if node.notation() == MEMBERSHIP {
+                    let set = self.term(&node.children[1])?;
+                    self.let_into(introduced.text.to_string(), set);
+                }
+            }
+            nodes.push(node);
+        }
+        Ok(nodes)
+    }
+
+    /// The hypothesis a group's `let` line states, with its names given.
+    ///
+    /// set.mm's group is a structure: a class W whose `Base` is the set,
+    /// whose `+g` is the operation and whose `0g` is the identity, and the
+    /// hypothesis is that W is a group. The page never writes W.
+    pub fn group(
+        &mut self,
+        group: &str,
+        finite: bool,
+        identity: &str,
+        structure: &str,
+    ) -> Node {
+        let part = |label: &str| t!(structure, label, "cfv");
+        self.names.insert(group.to_string(), part("cbs"));
+        self.names.insert(identity.to_string(), part("c0g"));
+        for (name, label) in targets::GROUP_PARTS {
+            self.names.insert(name.to_string(), part(label));
+        }
+        let mut claim = t!(structure, "cgrp", "wcel");
+        if finite {
+            let base = self.names[group].clone();
+            claim = t!(claim, t!(base, "cfn", "wcel"), "wa");
+        }
+        literal(&claim)
+    }
+
+    /// A graph's `let` line: the graph is the structure, its vertices are
+    /// set.mm's `Vtx`, its edges the names `iEdg` sends to their ends, and
+    /// `@ends` and `@deg` are the parts the notations reach (`joins`,
+    /// `incident`, `degree`). The line says the structure is an undirected
+    /// multigraph.
+    ///
+    /// A graph given in full says more: each listed vertex and edge is a
+    /// class of its own, and what the line says of them
+    /// (`Introduction::asserted`) is joined to the graph's being a
+    /// multigraph, as one hypothesis.
+    fn graph(
+        &mut self,
+        said: &GraphLine,
+        structure: &str,
+        introduced: &Introduction,
+        spare: &mut Vec<&str>,
+    ) -> Checked<Node> {
+        let part = |label: &str| t!(structure, label, "cfv");
+        self.names.insert(said.graph.clone(), t!(structure));
+        self.names.insert(said.vertices.clone(), part("cvtx"));
+        self.names
+            .insert(said.edges.clone(), t!(part("ciedg"), "cdm"));
+        for (name, label) in targets::GRAPH_PARTS {
+            self.names.insert(name.to_string(), part(label));
+        }
+        if let Some(listing) = &said.listed {
+            for name in listing.vertices.iter().chain(&listing.edges) {
+                if spare.is_empty() {
+                    return Err(self.defect(
+                        self.at,
+                        "a graph given in full names more things than there are classes to name them",
+                    ));
+                }
+                self.names.insert(name.clone(), t!(spare.remove(0)));
+            }
+        }
+        Ok(literal(&self.graph_said(
+            said,
+            &t!(structure),
+            introduced,
+        )?))
+    }
+
+    /// What a graph's `let` line says, in the names it is read in now: the
+    /// structure is an undirected multigraph, and where the graph is given
+    /// in full, what the line says of its vertices and edges as well. A
+    /// theorem's own line says it of its own names (`graph`); a citation
+    /// of a theorem asks it of the citing proof's.
+    pub fn graph_said(
+        &mut self,
+        said: &GraphLine,
+        structure: &Rpn,
+        introduced: &Introduction,
+    ) -> Checked<Rpn> {
+        let graph = t!(structure, "cumgr", "wcel");
+        let mut hypothesis = graph.clone();
+        if let Some(listing) = &said.listed {
+            let mut listed: Option<Rpn> = None;
+            let mut join = |part: Rpn| {
+                listed = Some(match listed.take() {
+                    Some(so_far) => t!(so_far, part, "wa"),
+                    None => part,
+                });
+            };
+            let mut parts = Vec::new();
+            let reader = |part: &Written| self.read_one(part);
+            for node in introduced.asserted_by(&reader, self.g, &self.sorts_now)? {
+                parts.push(self.term(&node)?);
+            }
+            // Each listed thing is a set, in the kernel's sense, which the
+            // page never says: set.mm's {A, B} holds A only where A is one.
+            for name in listing.vertices.iter().chain(&listing.edges) {
+                parts.push(t!(self.names[name], "cvv", "wcel"));
+            }
+            for part in parts {
+                join(part);
+            }
+            // The graph's being a multigraph is joined last, at the top of
+            // the conjunction, where a step taking the line apart reaches
+            // it first; the listing below it is what `inspection` reads.
+            if let Some(listed) = listed {
+                hypothesis = t!(listed, graph, "wa");
+            }
+        }
+        Ok(hypothesis)
+    }
+
+    /// Each definition the theorem sees from outside it: those its file
+    /// writes above it and those it imports.
+    pub fn visible_outside(&self) -> Vec<&'a Visible> {
+        visible(self.scopes, self.thm.scope, self.thm.line)
+    }
+
+    /// The label a definition from outside the theorem is held under: its own
+    /// where its file is this theorem's, and the label on the import where it
+    /// is imported, so a step cites it as the page does. An import that gives
+    /// no label is one no line writes out (`check_definitions`), and the
+    /// define is held under a key no line can cite, so a step resting on it
+    /// names something it does not cite and is refused as any such step is.
+    pub fn outside_label(&self, name: &str, d: &DefineLine, src: ScopeId) -> String {
+        if src == self.thm.scope {
+            return d.label.clone();
+        }
+        match self.scopes[self.thm.scope].import_label(name) {
+            Some(label) => label.to_string(),
+            None => format!("the define of {name}"),
+        }
+    }
+
+    /// The labels of the defines whose names a hypothesis of the theorem
+    /// writes, which the statement writes out by their rules
+    /// (`sorts::statement_definitions`): each such name its sentence holds,
+    /// by its define's label. A sequence by recursion is written out another
+    /// way (`recursion_terms`), and is not among them.
+    pub fn hypothesis_defines(&self, label: &str) -> Vec<String> {
+        let sentences = self.line_sentences(label, &self.lines);
+        let stated = &self.checked.statement_definitions;
+        sentences
+            .iter()
+            .flat_map(Node::names)
+            .filter(|name| stated.contains_key(name))
+            .filter_map(|name| {
+                let term = self.names.get(&name)?;
+                let [var, cv] = term.tokens() else {
+                    return None;
+                };
+                if *cv != "cv" {
+                    return None;
+                }
+                self.defined_by.get(var.as_str()).cloned()
+            })
+            .collect()
+    }
+
+    /// Whether `label` is one of the theorem's own hypotheses, which the
+    /// statement says, and the kernel holds, with its defines written out.
+    pub fn is_hypothesis(&self, label: &str) -> bool {
+        self.thm
+            .hypotheses
+            .iter()
+            .any(|h| h.label.as_deref() == Some(label))
+    }
+
+    /// A definition from outside the theorem, written out, as a term: its
+    /// rule, or for a function the map from its domain to its rule.
+    pub fn outside_term(&mut self, made: &Defined) -> Checked<Rpn> {
+        let rule = match made {
+            Defined::Term(t) => {
+                let said = self.term(t)?;
+                return self.apart(&said);
+            }
+            Defined::Rule(rule) => rule.clone(),
+        };
+        let mut vars = Vec::new();
+        for p in &rule.params {
+            vars.push(self.binder_var(&p.name)?);
+        }
+        let (body, overs) = self.names_kept(|me| -> Checked<(Rpn, Vec<Rpn>)> {
+            for (p, var) in rule.params.iter().zip(&vars) {
+                me.names.insert(p.name.clone(), t!(var, "cv"));
+            }
+            let body = me.term(&rule.body)?;
+            let mut overs = Vec::new();
+            for p in &rule.read {
+                overs.push(me.term(&p.domain)?);
+            }
+            Ok((body, overs))
+        })?;
+        // One argument is a map, `cmpt`; two are a map of two, `cmpo`.
+        let made = match (vars.as_slice(), overs.as_slice()) {
+            ([x], [a]) => t!(x, a, body, "cmpt"),
+            ([x, y], [a, b]) => t!(x, y, a, b, body, "cmpo"),
+            _ => {
+                return Err(self.unreached(
+                    self.thm.line,
+                    "a define from outside takes more arguments than two",
+                ))
+            }
+        };
+        self.apart(&made)
+    }
+
+    /// The labels of this proof's defines by recursion that a citation of
+    /// `other` reads, one for each sequence its statement defines so
+    /// (`in_its_names`).
+    pub fn recursions_read(&self, other: &Theorem) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        for (_, r) in other.stated_recursions() {
+            for name in &r.names {
+                if let Some((label, _)) = self.recursion_named(name) {
+                    if !out.contains(&label) {
+                        out.push(label);
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    /// The label of the define by recursion of this proof that names `name`,
+    /// and the set.mm term of that sequence (`recursion_terms`), where one
+    /// does.
+    pub fn recursion_named(&self, name: &str) -> Option<(String, Rpn)> {
+        self.recursion_maps
+            .iter()
+            .find_map(|(label, maps)| Some((label.clone(), maps.get(name)?.clone())))
+    }
+
+    /// Each name a define by recursion gives, as its set.mm term: the map
+    /// from ℕ₀ sending k to that name's part of the recursion's value at k.
+    /// Written once per define and kept, so the statement and the proof
+    /// speak of one recursion.
+    ///
+    /// The n values are one state: the value itself for one sequence, a pair
+    /// for two, and for more a pair whose second is the rest. The recursion
+    /// is set.mm's `seq 0 ((E ∘ 1st), (ℕ₀ × {start}))`.
+    ///
+    /// Where a rule names the index, the step is also handed the index, so
+    /// that nothing about it need be proved: the recursion is `seq 0 (F,
+    /// G)` with G(i) = ⟨i, start⟩, and F(z, w) = ⟨1st(w), the rules⟩ with
+    /// the values at k read out of 2nd(z) and k itself as 1st(w) − 1. Then
+    /// R(J + 1) is F(R(J), G(J + 1)), whose index is J + 1 by G alone, and
+    /// each R(n) is ⟨n, the values at n⟩.
+    pub fn recursion_terms(
+        &mut self,
+        label: &str,
+        line: usize,
+        said: &Recursion,
+    ) -> Checked<IndexMap<String, Rpn>> {
+        if let Some(maps) = self.recursion_maps.get(label) {
+            return Ok(maps.clone());
+        }
+        let state = self.spare_var()?;
+        let index = self.spare_var()?;
+        let count = said.names.len();
+        let parts = |of: Rpn| -> Vec<Rpn> {
+            let mut out = Vec::new();
+            let mut of = of;
+            for _ in 1..count {
+                out.push(t!(of, "c1st", "cfv"));
+                of = t!(of, "c2nd", "cfv");
+            }
+            out.push(of);
+            out
+        };
+        fn tuple_of(values: &[Rpn]) -> Rpn {
+            if values.len() == 1 {
+                return values[0].clone();
+            }
+            t!(values[0], tuple_of(&values[1..]), "cop")
+        }
+        let mut starts = Vec::new();
+        for name in &said.names {
+            let rule = said.start[name].written(&self.thm.path, line);
+            let node = self.read_one(&rule)?;
+            starts.push(self.term(&node)?);
+        }
+        // Read once with k standing for a mark no term holds: where the mark
+        // comes back, a rule names k, and the rules are read again over the
+        // indexed state.
+        const MARK: &str = "§k";
+        let whole = t!(state, "cv");
+        let steps = self.rules_read(said, line, parts(whole.clone()), &t!(MARK))?;
+        let names_k = steps.iter().any(|s| s.has(MARK));
+        let start = tuple_of(&starts);
+        let (recursion, at_k, made) = if names_k {
+            // The state is ⟨index, values⟩, and k is the next index less one.
+            let input = self.spare_var()?;
+            let counter = self.spare_var()?;
+            let given = t!(input, "cv");
+            let index_less_one = t!(t!(given, "c1st", "cfv"), "c1", "cmin", "co");
+            let values = parts(t!(whole, "c2nd", "cfv"));
+            let steps = self.rules_read(said, line, values, &index_less_one)?;
+            let step = t!(
+                state,
+                input,
+                "cvv",
+                "cvv",
+                t!(t!(given, "c1st", "cfv"), tuple_of(&steps), "cop"),
+                "cmpo"
+            );
+            let g = t!(counter, "cn0", t!(counter, "cv", start, "cop"), "cmpt");
+            let recursion = t!(step, g, "cc0", "cseq");
+            let at_k = t!(t!(index, "cv", recursion, "cfv"), "c2nd", "cfv");
+            let made = super::state::Recurrence {
+                step,
+                start,
+                count,
+                input: Some(g),
+            };
+            (recursion, at_k, made)
+        } else {
+            let step = t!(state, "cvv", tuple_of(&steps), "cmpt");
+            let recursion = t!(
+                t!(step, "c1st", "ccom"),
+                t!("cn0", t!(start, "csn"), "cxp"),
+                "cc0",
+                "cseq"
+            );
+            let at_k = t!(index, "cv", recursion, "cfv");
+            let made = super::state::Recurrence {
+                step,
+                start,
+                count,
+                input: None,
+            };
+            (recursion, at_k, made)
+        };
+        self.recursions.insert(recursion.clone(), made);
+        let maps: IndexMap<String, Rpn> = said
+            .names
+            .iter()
+            .cloned()
+            .zip(parts(at_k))
+            .map(|(name, part)| (name, t!(index, "cn0", part, "cmpt")))
+            .collect();
+        self.recursion_maps.insert(label.to_string(), maps.clone());
+        Ok(maps)
+    }
+
+    /// Each name's rule at k + 1 as a term, with each name at k read as its
+    /// part of the state, `parts` in the names' order, and k itself as `k`.
+    /// The rules are written on the define's `line`.
+    fn rules_read(
+        &mut self,
+        said: &Recursion,
+        line: usize,
+        parts: Vec<Rpn>,
+        k: &Rpn,
+    ) -> Checked<Vec<Rpn>> {
+        let kept = self.recurring.clone();
+        let kept_k = self.names.get(&said.index).cloned();
+        self.recurring = said.names.iter().cloned().zip(parts).collect();
+        self.names.insert(said.index.clone(), k.clone());
+        let steps = (|| -> Checked<Vec<Rpn>> {
+            let mut steps = Vec::new();
+            for name in &said.names {
+                let rule = said.step[name].written(&self.thm.path, line);
+                let node = self.read_one(&rule)?;
+                steps.push(self.term(&node)?);
+            }
+            Ok(steps)
+        })();
+        self.recurring = kept;
+        match kept_k {
+            Some(t) => self.names.insert(said.index.clone(), t),
+            None => self.names.shift_remove(&said.index),
+        };
+        steps
+    }
+
+    /// A term whose bound names are ones nothing else is using.
+    ///
+    /// A `define` names a thing by a body that binds a name of its own, and
+    /// the proof may go on to fix a name spelt the same way. Only the names
+    /// the body binds are moved: a name the proof already holds keeps its
+    /// meaning.
+    pub fn apart(&mut self, rpn: &Rpn) -> Checked<Rpn> {
+        let whole = self.to_term(rpn);
+        let mut binding = state::Binding::new();
+        let holds = self.names_held();
+        for said in whole.names().iter() {
+            let Some(label) = self.b.flabel.get(said) else {
+                continue;
+            };
+            if !holds.contains(label.as_str()) && self.is_setvar(&label) {
+                let fresh = self.spare_var()?;
+                binding.insert(*said, self.var_of(&fresh));
+            }
+        }
+        Ok(self.rpn(&whole.substitute(&binding)))
+    }
+
+    /// Every sentence of a step's claim, as trees.
+    pub fn said(&self, step: &Step) -> Checked<Vec<Node>> {
+        step.claim
+            .sentences()
+            .iter()
+            .map(|s| self.read(s))
+            .collect()
+    }
+
+    /// The sentence of an item an obtain at `line` takes its "there is"
+    /// from: the one the checker found it in (`Cited::obtained`), of the
+    /// group its citation takes, from wherever the item's statement lives.
+    pub fn obtained_from(
+        &self,
+        item: Item,
+        cited: &Cited,
+        line: usize,
+    ) -> Checked<Written> {
+        // The record counts the sentence across all the item's groups.
+        let sentences = match item {
+            Item::Theorem(t) => t.stated().sentences(),
+            Item::Record(r) => r.stated().iter().flat_map(|s| s.sentences()).collect(),
+        };
+        match cited.obtained.and_then(|i| sentences.get(i)) {
+            Some(s) => Ok(Written::new(s.text(), s.path(), s.line())),
+            None => Err(self.unreached(
+                line,
+                format!(
+                    "the checker found no \"there is\" in {} to obtain from",
+                    cited.item
+                ),
+            )),
+        }
+    }
+
+    /// The setvar a binder's name stands for: the letter's own label where
+    /// it names a setvar no phrase the theorem meets binds (`phrase_bound`)
+    /// and no other name stands for (`written_as`), and a spare otherwise —
+    /// the same one every time, since the name is one name wherever the
+    /// proof writes it.
+    pub fn binder_var(&mut self, name: &str) -> Checked<String> {
+        if let Some(v) = self.bound_as.get(name) {
+            return Ok(v.clone());
+        }
+        // A letter's own variable, unless another name already stands for
+        // it: a block's `let X` may have been given `t`'s variable.
+        let label = match self.b.flabel.get(name) {
+            Some(l)
+                if self.is_setvar(&l)
+                    && !self.phrase_bound().contains(l.as_str())
+                    && self
+                        .written_as
+                        .get(l.as_str())
+                        .is_none_or(|other| other == name) =>
+            {
+                l.to_string()
+            }
+            _ => self.spare_var()?,
+        };
+        self.bound_as.insert(name.to_string(), label.clone());
+        self.written_as.insert(label.clone(), name.to_string());
+        Ok(label)
+    }
+
+    /// The variable a fixed name takes: its own letter where nothing else is
+    /// holding it, because the claim the block states binds that letter and
+    /// the two have to agree, and where no phrase the theorem meets binds
+    /// it (`phrase_bound`); a spare otherwise.
+    pub fn fixed_var(&mut self, name: &str, scope: &Rpn) -> Checked<String> {
+        let mut held = self.names_held();
+        held.extend(self.phrase_bound().iter().cloned());
+        for t in scope.tokens() {
+            if self
+                .b
+                .sigs
+                .get(t.as_str())
+                .is_some_and(|s| s.kind == Kind::Float)
+            {
+                held.insert(t.to_string());
+            }
+        }
+        let own = self.b.flabel.get(name);
+        let own = match own {
+            Some(o)
+                if self.is_setvar(&o)
+                    && !held.contains(o.as_str())
+                    && !self.taken.contains(o.as_str()) =>
+            {
+                o.to_string()
+            }
+            _ => self.spare_var()?,
+        };
+        self.bound_as.insert(name.to_string(), own.clone());
+        self.written_as.insert(own.clone(), name.to_string());
+        Ok(own)
+    }
+
+    /// A kernel variable no name in this proof is already standing for.
+    ///
+    /// Running out is raised, not declined: it is the tool at its limit, a
+    /// proof introducing more names than the kernel has letters.
+    pub fn spare_var(&mut self) -> Checked<String> {
+        let mut held = self.names_held();
+        held.extend(self.reserved.iter().cloned());
+        held.extend(self.bound_as.values().cloned());
+        held.extend(self.phrase_bound().iter().cloned());
+        while !self.spare.is_empty() && held.contains(&self.spare[0]) {
+            self.spare.remove(0);
+        }
+        if self.spare.is_empty() {
+            return Err(
+                self.defect(self.at, "no variable left to introduce a name with")
+            );
+        }
+        Ok(self.spare.remove(0))
+    }
+
+    /// The tree with its leaves turned into the terms they stand for, so a
+    /// definition's body means what it meant before the names change back.
+    /// A binder's own variable is left alone: it stands for itself.
+    pub fn freeze(&mut self, node: &Node) -> Checked<Node> {
+        if node.children.is_empty() {
+            let said = self.term(node)?;
+            return Ok(literal(&said));
+        }
+        // A library function's name stands for no term, and stays as written.
+        if self.library_application(node).is_some() {
+            let mut kids = vec![node.children[0].clone()];
+            for c in &node.children[1..] {
+                kids.push(self.freeze(c)?);
+            }
+            return Ok(node.with_children(kids));
+        }
+        let bound = self
+            .binders
+            .get(&node.notation())
+            .cloned()
+            .unwrap_or_default();
+        self.names_kept(|me| -> Checked<Node> {
+            for &i in &bound {
+                let said = node.children[i].text.to_string();
+                let var = me.binder_var(&said)?;
+                me.names.insert(said, t!(var, "cv"));
+            }
+            let mut kids = Vec::new();
+            for (i, c) in node.children.iter().enumerate() {
+                kids.push(if bound.contains(&i) {
+                    c.clone()
+                } else {
+                    me.freeze(c)?
+                });
+            }
+            Ok(node.with_children(kids))
+        })
+    }
+}

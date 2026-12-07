@@ -17,8 +17,8 @@ use crate::matching::Defined;
 use crate::methods::field::{Poly, Q};
 use crate::methods::pairs::Coordinate;
 use crate::methods::{field, pairs};
-use crate::mm::Rpn;
 use crate::notations::{DIVIDED, MINUS, PLUS, POWER, TIMES, UNARY_MINUS};
+use crate::term::Rpn;
 use crate::{citing, matching, rules};
 use num_traits::{One, Signed};
 

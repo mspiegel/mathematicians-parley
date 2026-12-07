@@ -488,7 +488,7 @@ pub fn let_letters(hypotheses: &[Hypothesis], path: &str) -> Vec<String> {
 /// The binders with, after each letter of `lets` a statement that says some
 /// collection exists introduces, the fact that the letter is one of ZF's
 /// sets: set.mm reads `let X be a set`, `let x be an element` and `let a ∉
-/// X` so (`elab::reading::hypothesis_node`), and the page never writes it.
+/// X` so (`metamath::reading::hypothesis_node`), and the page never writes it.
 /// A letter of numbers is none of ZF's things, and a letter a hypothesis
 /// says exists has its fact already. `statement` is what it concludes.
 pub fn with_sethoods(

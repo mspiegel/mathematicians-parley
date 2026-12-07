@@ -19,12 +19,13 @@ use crate::corpus::records::{
     Provided, METAMATH_BUILDS, METAMATH_PROOF, METAMATH_SYNTAX,
 };
 use crate::corpus::{corpus, Record, RecordKind};
+use crate::metamath::proofs::stdlib::{NAMES, WORKSHEETS};
+use crate::metamath::proofs::worksheet;
+use crate::metamath::read;
 use crate::outcome::{Checked, Problem};
-use crate::proofs::stdlib::{NAMES, WORKSHEETS};
-use crate::proofs::worksheet;
 use crate::said::Said;
 use crate::source::Source;
-use crate::{mm, regex, rules, targets};
+use crate::{regex, rules, targets};
 
 // What a set.mm label looks like, strictly enough that no word of a
 // sentence is mistaken for one: lower case, and hyphenated only as `df-`
@@ -248,7 +249,7 @@ pub fn run(source: &dyn Source, library: Option<&Path>, tables_at: &str) -> Said
         })
         .collect();
     let wanted = named(&namings, tables_at);
-    let mut have: BTreeSet<String> = match mm::read(&[library]) {
+    let mut have: BTreeSet<String> = match read(&[library]) {
         Ok(sigs) => sigs.into_keys().map(String::from).collect(),
         Err(e) => {
             return Said {

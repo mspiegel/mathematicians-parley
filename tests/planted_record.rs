@@ -11,7 +11,7 @@
 use std::path::Path;
 
 use parley::corpus::Method;
-use parley::elab::elaborate::Options;
+use parley::metamath::elaborate::Options;
 use parley::notations::EQUALITY;
 use parley::source::{Disk, Memory};
 use parley::tools::build::{checked_in, library, Loaded};

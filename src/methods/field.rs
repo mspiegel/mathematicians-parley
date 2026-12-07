@@ -3,7 +3,7 @@
 //! `algebra` is the second method that decides rather than looks up, and it
 //! differs from `inequalities` in two ways: it is not restricted to linear
 //! expressions, and it knows nothing about order. Deciding it is done here;
-//! emitting the Metamath proof of what was decided is `crate::elab::normal`.
+//! emitting the Metamath proof of what was decided is `crate::metamath::normal`.
 //!
 //! An atom is a maximal subterm not built from numerals by `+`, `−`, unary
 //! minus, `·`, `/`, and powers **with a numeral exponent**. The exponent rule
@@ -29,10 +29,10 @@ use num_traits::{pow, One, Signed, ToPrimitive, Zero};
 
 use crate::corpus::Record;
 use crate::formula::symbol::Symbol;
-use crate::mm::kernel::{FloatLabels, Term};
-use crate::mm::Rpn;
 use crate::outcome::{Built, Declined, Route};
 use crate::rules::{digit_of, System};
+use crate::term::Rpn;
+use crate::term::{FloatLabels, Term};
 use crate::{t, targets};
 
 pub const ADD: &str = "caddc";

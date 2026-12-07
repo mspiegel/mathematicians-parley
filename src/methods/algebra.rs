@@ -2,14 +2,14 @@
 //! identity of the field, or follows from the equations it cites added and
 //! subtracted with at most one multiplied by a term; a disequality is one it
 //! cites rescaled. The polynomials are `field`'s; the proof the build writes
-//! of what is decided here is `crate::elab::calculators`.
+//! of what is decided here is `crate::metamath::calculators`.
 
 use std::cmp::Reverse;
 
 use num_traits::Zero;
 
-use crate::mm::kernel::{FloatLabels, Term};
 use crate::rules::{self, lookup};
+use crate::term::{FloatLabels, Term};
 
 use super::field::{self, Op, Poly, DIV, Q};
 use super::pairs::{self, Coordinate, PairRelation};

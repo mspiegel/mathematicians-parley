@@ -13,9 +13,9 @@ use indexmap::IndexMap;
 use crate::corpus::records::LemmaReading;
 use crate::corpus::{Record, RecordKind};
 use crate::formula::symbol::Symbol;
-use crate::mm::{Rpn, Spell};
 use crate::regex;
 use crate::rules::PAIRS_EXCHANGED;
+use crate::term::{Rpn, Spell};
 
 regex!(HOLE, r"_(\d+)");
 regex!(HOLE_WHOLE, r"^_(\d+)$");

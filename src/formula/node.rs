@@ -11,8 +11,8 @@ use rustc_hash::FxHasher;
 use super::notation_id::{LiteralId, NotationId, Spelling, NO_LITERAL};
 use super::symbol::Symbol;
 use crate::matching::Standardized;
-use crate::mm::Rpn;
 use crate::notations::{LITERAL, NAME, NUMERAL, PROPERTY_OF};
+use crate::term::Rpn;
 
 /// The sort of a node: what kind of thing its term is, or none at all.
 ///

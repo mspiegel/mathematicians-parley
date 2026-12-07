@@ -23,9 +23,9 @@ use std::sync::Arc;
 
 use parley::corpus::proof::cited_items;
 use parley::corpus::{corpus, module_of};
-use parley::elab::elaborate::Options;
-use parley::elab::Library;
-use parley::mm::where_set_mm;
+use parley::metamath::elaborate::Options;
+use parley::metamath::where_set_mm;
+use parley::metamath::Library;
 use parley::source::{Disk, Memory, Overlay, Source};
 use parley::threads::in_order_slots;
 

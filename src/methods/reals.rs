@@ -22,8 +22,8 @@ use num_traits::{One, Signed, ToPrimitive, Zero};
 
 use super::field::{self, q, ADD, DIV, EXP, MUL, NEG, Q, SUB};
 use super::surds::{self, Bracket, Piece, Surd, Verdict};
-use crate::mm::kernel::Term;
 use crate::outcome::{Built, Declined, Route};
+use crate::term::Term;
 use num_traits::pow;
 pub use surds::applies;
 

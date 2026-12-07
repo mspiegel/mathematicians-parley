@@ -1,5 +1,5 @@
 //! `real arithmetic` in Lean, as the Metamath elaborator proves it
-//! (`elab::real`): each special value the claim holds is put as its value,
+//! (`metamath::real`): each special value the claim holds is put as its value,
 //! which the checker's own decider works out (`methods::reals`,
 //! `methods::surds`), each by the law that gives it, and the two sides are
 //! then compared.
@@ -23,7 +23,7 @@
 //!
 //! The two sides then differ by the pieces less their values, each times
 //! what it is multiplied by, and by multiples of (√p)² − p, which
-//! `linear_combination` is given (`Real.sq_sqrt`), as `elab::real`'s
+//! `linear_combination` is given (`Real.sq_sqrt`), as `metamath::real`'s
 //! `identity` finds them.
 
 use std::collections::BTreeSet;
@@ -43,9 +43,9 @@ use crate::methods::field::{self, Monomial, Poly, Quotient, Q};
 use crate::methods::reals::{self, Atom, Real, Trig};
 use crate::methods::terms::{term_of_node_reading, Targets};
 use crate::methods::{numerals, surds};
-use crate::mm::kernel::{FloatLabels, Term};
-use crate::mm::Rpn;
 use crate::outcome::Route;
+use crate::term::Rpn;
+use crate::term::{FloatLabels, Term};
 
 /// The proof of a `real arithmetic` claim of closed terms built from
 /// numerals, roots, π, e, logarithms, exponentials, sines and cosines: an
@@ -985,7 +985,7 @@ impl<'a> Work<'a> {
         )
     }
 
-    /// The proof of `x ≠ y`, as `elab::real`'s `real_apart` shows it: the
+    /// The proof of `x ≠ y`, as `metamath::real`'s `real_apart` shows it: the
     /// difference times its cofactor is a rational not 0
     /// (`surds::cofactor`), or, for rational multiples of logarithms of
     /// primes, n times the difference is ln r for r not 1
@@ -1627,7 +1627,7 @@ impl<'a> Work<'a> {
     }
 
     /// `have hyK : y ≠ 0`, y a value holding a root: y times its cofactor
-    /// is a rational not 0 (`surds::cofactor`, as `elab::real`'s
+    /// is a rational not 0 (`surds::cofactor`, as `metamath::real`'s
     /// `surd_apart` shows it), so y is not 0 (`left_ne_zero_of_mul`).
     fn nonzero(&mut self, y: &Node) -> Route<String> {
         let Route::Built(surds::Value::Exact(v)) = surds::closed_value(&self.term(y))
@@ -2216,7 +2216,7 @@ fn substituted_atom(p: &Poly, atom: &Rpn, value: &Poly) -> Poly {
 }
 
 /// The multiple of (√p)² − p for each prime p that the difference is the
-/// sum of, as `elab::real`'s `identity` finds them: a part holding √p to
+/// sum of, as `metamath::real`'s `identity` finds them: a part holding √p to
 /// the power 2 or more is that power less 2 times (√p)² − p, plus p times
 /// it. None where what is left is not 0.
 fn root_multiples(
