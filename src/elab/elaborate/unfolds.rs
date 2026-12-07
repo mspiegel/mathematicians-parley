@@ -2526,7 +2526,7 @@ impl<'a> Elaborator<'a> {
         }
         let lines = self.lines.clone();
         if let Some(rule) = at.implied {
-            return self.implied_proof(rule, term, held, scope, facts);
+            return self.implied_proof(rule, at, term, held, scope, facts);
         }
         let Some((said, proof)) = self.line_fact(at, scope, facts, &lines)? else {
             return Ok(None);
@@ -2591,6 +2591,7 @@ impl<'a> Elaborator<'a> {
     fn implied_proof(
         &mut self,
         rule: Implication,
+        at: &FirstAt,
         term: &Rpn,
         held: &Facts,
         scope: &Rpn,
@@ -2603,7 +2604,7 @@ impl<'a> Elaborator<'a> {
                 Ok(self.settle(&self.to_term(term), scope, &known, 3)?.built())
             }
             Implication::OtherForm { form } => {
-                self.held_crossed(form, term, held, scope, facts)
+                self.implying_crossed(form, at, term, held, scope, facts)
             }
             Implication::RangeBound { .. }
             | Implication::RangeSystem { .. }
@@ -2614,31 +2615,34 @@ impl<'a> Elaborator<'a> {
         }
     }
 
-    /// ( scope -> term ) where `term` is a fact `held` holds in the other
-    /// form the record names, `form`, carried by the row of its family
-    /// (`crossing`). None where no fact held crosses to it.
-    pub(in crate::elab) fn held_crossed(
+    /// ( scope -> term ) where `term` is in the other form the record
+    /// names, `form`, of the fact it records the line writes for it
+    /// (`FirstAt::implying`): that fact, held among `held`, carried by the
+    /// row of the form's family (`crossing`). None where the record names
+    /// no such fact, `held` lacks it, or its crossing reaches another term.
+    pub(in crate::elab) fn implying_crossed(
         &mut self,
         form: &'static rules::SaidOtherwise,
+        at: &FirstAt,
         term: &Rpn,
         held: &Facts,
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Option<Proof>> {
-        for (said, proof) in held.entries() {
-            let Some(crossing) = self.crossing(form, &said) else {
-                continue;
-            };
-            if self.rpn(&crossing.link.reached) != *term {
-                continue;
-            }
-            if let Some((_, p)) =
-                self.crossed(&crossing, &said, &proof, scope, facts)?
-            {
-                return Ok(Some(p));
-            }
-        }
-        Ok(None)
+        let Some(implying) = at.implying.as_deref() else {
+            return Ok(None);
+        };
+        let said = self.term(implying)?;
+        let Some(proof) = self.held(held, &said, scope)? else {
+            return Ok(None);
+        };
+        let Some(crossing) = self.crossing(form, &said) else {
+            return Ok(None);
+        };
+        Ok(self
+            .crossed(&crossing, &said, &proof, scope, facts)?
+            .filter(|(reached, _)| reached == term)
+            .map(|(_, p)| p))
     }
 
     /// ( scope -> term ) where `term` is what one of the facts `held` says

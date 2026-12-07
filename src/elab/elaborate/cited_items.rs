@@ -1579,14 +1579,16 @@ impl<'a> Elaborator<'a> {
         }
         // Put into the line's fact in its standard form, the form the record
         // names crossed from the fact as the line writes it.
-        if let SubstitutedInto::Line(FirstAt {
-            implied: Some(Implication::OtherForm { form }),
-            ..
-        }) = &recorded.into
+        if let SubstitutedInto::Line(
+            at @ FirstAt {
+                implied: Some(Implication::OtherForm { form }),
+                ..
+            },
+        ) = &recorded.into
         {
             if !self.holds(&known, &start) {
                 if let Some(p) =
-                    self.held_crossed(form, &start, &known, scope, facts)?
+                    self.implying_crossed(form, at, &start, &known, scope, facts)?
                 {
                     self.know(&known, start.clone(), p);
                 }
