@@ -725,9 +725,9 @@ out at that step.
   says so: at a block's opening, those of the first step below its `let`.
 - `at_member`: each step and requires line the checker reads at a member
   of its claim's "for all" (`SYNTAX.md`, a step said of every member), by
-  the line of its justification, with the binder taken off: the letter, its
-  set, and whether it ranges over the parts of the set, "for all X ⊆ A"
-  (`AtMember`). It holds what `citing::at_a_member` decides of a define, an
+  the line of its justification, with the binder taken off: the letter and
+  its set (`AtMember`). "for all X ⊆ A" is read as "for all X ∈ 𝒫A", so its
+  set is 𝒫A. It holds what `citing::at_a_member` decides of a define, an
   item and the three methods that prove one fact, and an instantiation that
   reads a letter at the claim's own (`Instantiated::at_claim`). A step not
   here is proved whole. Metamath proves the body at the member and
