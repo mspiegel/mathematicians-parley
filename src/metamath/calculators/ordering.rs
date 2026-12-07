@@ -652,8 +652,8 @@ impl<'a> Elaborator<'a> {
         Err(self.defect(
             step.line,
             format!(
-                "step {} follows from what it cites, and inequalities cannot write its proof: {}",
-                step.number,
+                "{} follows from what it cites, and inequalities cannot write its proof: {}",
+                step.called(),
                 self.say(d)
             ),
         ))

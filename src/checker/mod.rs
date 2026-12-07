@@ -7,7 +7,7 @@
 //! build the kernel proof; that needs the elaborator.
 
 use std::borrow::Cow;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::iter;
 use std::rc::Rc;
 use std::slice;
@@ -103,8 +103,8 @@ impl Report {
             path,
             step.just.line,
             format!(
-                "step {} names {}, which does not decide what it claims",
-                step.number,
+                "{} names {}, which does not decide what it claims",
+                step.called(),
                 method.as_str()
             ),
         );
@@ -2171,7 +2171,7 @@ pub fn needed_there(source: &dyn Source) -> Result<Vec<NeededThere>, Outcome> {
                     let mut lighter = citer.clone();
                     lighter.just.refs.retain(|r| *r != number);
                     lighter.just.from.retain(|r| *r != number);
-                    if !found_alone(c, thm, &lighter, k, clashes).is_subset(found) {
+                    if !found_alone(c, thm, &lighter, k, clashes).within(found) {
                         out.push(NeededThere {
                             path: thm.path.clone(),
                             line: cited.line,
@@ -2940,7 +2940,7 @@ fn check_requires_work(
             let mut lighter = kept.clone();
             lighter.requires.retain(|r| r.line != req.line);
             let without = found_alone(c, thm, &lighter, k, clashes);
-            if without.is_subset(&found) {
+            if without.within(&found) {
                 kept = lighter;
                 report.say(
                     &thm.path,
@@ -2984,8 +2984,8 @@ fn check_pairs_needed(
                     &thm.path,
                     step.just.line,
                     format!(
-                        "step {} cites with the pair {name} := {name}, and the theorem is checked without it",
-                        step.number
+                        "{} cites with the pair {name} := {name}, and the theorem is checked without it",
+                        step.called()
                     ),
                 );
                 kept = lighter;
@@ -3036,6 +3036,23 @@ fn pairs_for_themselves(just: &Justification, k: &Known<'_>) -> Vec<String> {
         .collect()
 }
 
+/// The problems the checks find of a step checked alone, each with how
+/// many times it is said. Two checks may say one problem in the same words
+/// at the same line, a define's and its let's reason's, so a problem said
+/// once more is something new and is counted.
+struct Found {
+    said: BTreeMap<String, usize>,
+}
+
+impl Found {
+    /// Whether every problem of `self` is in `other`, as often.
+    fn within(&self, other: &Found) -> bool {
+        self.said
+            .iter()
+            .all(|(p, n)| other.said.get(p).is_some_and(|m| m >= n))
+    }
+}
+
 /// What the checks find of `step` checked as a theorem of that one step.
 fn found_alone(
     c: &Checking<'_>,
@@ -3043,7 +3060,7 @@ fn found_alone(
     step: &Step,
     k: &Known<'_>,
     clashes: &[infer::Clash],
-) -> BTreeSet<String> {
+) -> Found {
     let alone = Theorem {
         steps: vec![step.clone()],
         ..thm.clone()
@@ -3053,7 +3070,11 @@ fn found_alone(
     // What the step owes where it ends a part of a block or the proof is
     // read in the whole theorem, which the one step's theorem has not.
     formulas::ends_unnumbered(&mut seen, thm, step, k, c.library);
-    seen.problems.iter().map(|p| p.to_string()).collect()
+    let mut said = BTreeMap::new();
+    for p in &seen.problems {
+        *said.entry(p.to_string()).or_insert(0) += 1;
+    }
+    Found { said }
 }
 
 /// A chain line or a row giving a reason of its own is checked as the step

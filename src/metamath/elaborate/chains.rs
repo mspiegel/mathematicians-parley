@@ -149,10 +149,10 @@ impl<'a> Elaborator<'a> {
         Err(self.defect(
             step.line,
             format!(
-                "{}:{} has no metamath-proof, and nothing step {} cites says {}",
+                "{}:{} has no metamath-proof, and nothing {} cites says {}",
                 item_kind(Item::Record(item)),
                 item.qualified(),
-                step.number,
+                step.called(),
                 self.render(term)
             ),
         ))
@@ -545,8 +545,8 @@ impl<'a> Elaborator<'a> {
                                 return Err(self.defect(
                                     step.line,
                                     format!(
-                                        "step {} chains {}, and nothing it writes or cites says it is a number: {}",
-                                        step.number,
+                                        "{} chains {}, and nothing it writes or cites says it is a number: {}",
+                                        step.called(),
                                         self.render(t),
                                         self.say(&d)
                                     ),

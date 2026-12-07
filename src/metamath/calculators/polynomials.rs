@@ -611,7 +611,7 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Route<Proof>> {
-        let what = format!("step {} claims {}", step.number, step.claim.text());
+        let what = format!("{} claims {}", step.called(), step.claim.text());
         self.closed_fact(term, scope, facts, &what, Some(step))
             .map(Built)
     }

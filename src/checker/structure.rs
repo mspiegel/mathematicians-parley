@@ -546,8 +546,8 @@ pub fn check_blocks(
                     &thm.path,
                     s.line,
                     format!(
-                        "step {} stands outside the theorem's block; under `by` every step is in one of its parts",
-                        s.number
+                        "{} stands outside the theorem's block; under `by` every step is in one of its parts",
+                        s.called()
                     ),
                 );
             }
@@ -575,8 +575,8 @@ pub fn check_blocks(
                     )
                 }
                 None => format!(
-                    "step {} is justified by {head}, which needs a block, and has no sub-steps",
-                    step.number
+                    "{} is justified by {head}, which needs a block, and has no sub-steps",
+                    step.called()
                 ),
             };
             report.say(&thm.path, step.line, said);
@@ -586,8 +586,8 @@ pub fn check_blocks(
                 &thm.path,
                 step.line,
                 format!(
-                    "step {} has sub-steps but its justification {head} takes no block",
-                    step.number
+                    "{} has sub-steps but its justification {head} takes no block",
+                    step.called()
                 ),
             );
         }
@@ -608,8 +608,8 @@ pub fn check_blocks(
                 &thm.path,
                 step.line,
                 format!(
-                    "step {} is a calculation, which writes its chain and opens no block of steps",
-                    step.number
+                    "{} is a calculation, which writes its chain and opens no block of steps",
+                    step.called()
                 ),
             );
         }
@@ -1213,7 +1213,7 @@ pub fn check_chain(report: &mut Report, thm: &Theorem, step: &Step) {
         report.say(
             &thm.path,
             step.line,
-            format!("step {} is a calculation with no chain", step.number),
+            format!("{} is a calculation with no chain", step.called()),
         );
     }
     // A chain the skeleton cannot cut is refused as the build refuses it.
@@ -1351,8 +1351,8 @@ pub fn check_citations(
                             &scopes[thm.scope],
                             r,
                             format!(
-                                "step {} cites {r}, which is not in scope here",
-                                step.number
+                                "{} cites {r}, which is not in scope here",
+                                step.called()
                             ),
                         ),
                     );
@@ -1363,10 +1363,7 @@ pub fn check_citations(
                 None => report.say(
                     &thm.path,
                     just.line,
-                    format!(
-                        "step {} cites line {r}, which does not exist",
-                        step.number
-                    ),
+                    format!("{} cites line {r}, which does not exist", step.called()),
                 ),
                 Some(cited) => {
                     let cited = StepPlace::Step(cited);
@@ -1374,7 +1371,7 @@ pub fn check_citations(
                         report.say(
                             &thm.path,
                             just.line,
-                            format!("step {} cites line {r}, {why}", step.number),
+                            format!("{} cites line {r}, {why}", step.called()),
                         );
                     }
                 }
@@ -1386,8 +1383,8 @@ pub fn check_citations(
                     &thm.path,
                     just.line,
                     format!(
-                        "step {} instantiates {target}; the target of instantiate is a line or a label, never an item",
-                        step.number
+                        "{} instantiates {target}; the target of instantiate is a line or a label, never an item",
+                        step.called()
                     ),
                 );
             }
@@ -1677,8 +1674,8 @@ pub fn check_run_together(
                     &thm.path,
                     s.line,
                     format!(
-                        "step {} writes {} in a notation whose holes are adjacent, and {} is a declared word; rename one of the names so the two do not run together",
-                        s.number,
+                        "{} writes {} in a notation whose holes are adjacent, and {} is a declared word; rename one of the names so the two do not run together",
+                        s.called(),
                         repr(&t.text),
                         repr(&t.text)
                     ),
@@ -1747,8 +1744,8 @@ pub fn check_capture(report: &mut Report, thm: &Theorem, known: &Known) {
                     &thm.path,
                     s.just.line,
                     format!(
-                        "step {} substitutes a term naming {}, which is bound where it lands; a substitution may not capture",
-                        s.number,
+                        "{} substitutes a term naming {}, which is bound where it lands; a substitution may not capture",
+                        s.called(),
                         shown.join(", ")
                     ),
                 );
@@ -1896,8 +1893,8 @@ pub fn check_sorts(report: &mut Report, thm: &Theorem, known: &Known) {
                     &thm.path,
                     s.line,
                     format!(
-                        "step {} obtains {v} without stating its sort; the claim of an obtain states the membership of each name it introduces, so no sort is inferred",
-                        s.number
+                        "{} obtains {v} without stating its sort; the claim of an obtain states the membership of each name it introduces, so no sort is inferred",
+                        s.called()
                     ),
                 );
             }
@@ -1932,8 +1929,8 @@ pub fn check_readings(report: &mut Report, thm: &Theorem) {
                     &thm.path,
                     *line,
                     format!(
-                        "step {} carries a note and opens no block; a note says what a block is doing",
-                        step.number
+                        "{} carries a note and opens no block; a note says what a block is doing",
+                        step.called()
                     ),
                 );
             }
@@ -2056,8 +2053,9 @@ pub fn check_last_step(report: &mut Report, thm: &Theorem, known: &Known) {
             &thm.path,
             last.line,
             format!(
-                "step {} is the last, and does not claim what {} states",
-                last.number, thm.name
+                "{} is the last, and does not claim what {} states",
+                last.called(),
+                thm.name
             ),
         );
     }

@@ -103,7 +103,7 @@ impl<'a> Elaborator<'a> {
             // The item names itself, and what its labels did not reach is
             // said as it stands.
             let wanted = if step.just.head.to_string() == "obtain" {
-                format!("what step {} obtains", step.number)
+                format!("what {} obtains", step.called())
             } else {
                 self.render(&self.rpn(&self.to_term(goal)))
             };
@@ -198,8 +198,8 @@ impl<'a> Elaborator<'a> {
         self.defect(
             step.line,
             format!(
-                "step {} cites {}:{}, which the database gives no metamath-proof for, and nothing is taken as stated",
-                step.number,
+                "{} cites {}:{}, which the database gives no metamath-proof for, and nothing is taken as stated",
+                step.called(),
                 item_kind(Item::Record(item)),
                 item.qualified()
             ),
@@ -1029,9 +1029,9 @@ impl<'a> Elaborator<'a> {
             Declined(d) => Err(self.defect(
                 step.line,
                 format!(
-                    "instantiating at that term wants {}, which step {} does not supply: {}",
+                    "instantiating at that term wants {}, which {} does not supply: {}",
                     self.render(asks),
-                    step.number,
+                    step.called(),
                     self.say(&d)
                 ),
             )),
@@ -1219,7 +1219,7 @@ impl<'a> Elaborator<'a> {
                     self.unreached(row.line, "a row after the first with no reason")
                 );
             };
-            let what = format!("a row of step {} writes {}", step.number, row.formula);
+            let what = format!("a row of {} writes {}", step.called(), row.formula);
             let change = match self.as_a_step(step, req, &what, scope, &supplied)? {
                 Built(p) => p,
                 Declined(d) => {
@@ -1450,7 +1450,7 @@ impl<'a> Elaborator<'a> {
         let (old, new) = (self.term(&left)?, self.term(&right)?);
         // Which way the equation faces in the kernel is the lemma's choice,
         // not the text's, so either is accepted and turned if it has to be.
-        let what = format!("step {} substitutes {written}", step.number);
+        let what = format!("{} substitutes {written}", step.called());
         let by_define = source.named().to_string();
         let facing = match source {
             Source::Arithmetic => self.closed_fact(

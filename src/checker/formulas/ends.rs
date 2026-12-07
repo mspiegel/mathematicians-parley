@@ -229,8 +229,8 @@ pub fn check_block_ends(report: &mut Report, thm: &Theorem, known: &Known) {
                     &thm.path,
                     last.line,
                     format!(
-                        "step {} ends {called}, which owes {}",
-                        last.number,
+                        "{} ends {called}, which owes {}",
+                        last.called(),
                         owes.join(". ")
                     ),
                 );
@@ -451,8 +451,8 @@ pub fn ends_unnumbered(
             &thm.path,
             step.line,
             format!(
-                "step {} ends {called} by dropping an identity element, and nothing says {} is a number; a requires line says it",
-                step.number,
+                "{} ends {called} by dropping an identity element, and nothing says {} is a number; a requires line says it",
+                step.called(),
                 known.print(&left)
             ),
         );
@@ -906,10 +906,10 @@ pub fn check_place_systems(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "nothing says {} ∈ {}, which step {} puts where its notation asks one",
+                    "nothing says {} ∈ {}, which {} puts where its notation asks one",
                     known.print(&a.term),
                     a.system.sign(),
-                    step.number
+                    step.called()
                 ),
             );
         }
@@ -1129,12 +1129,11 @@ pub fn check_chain_joins(report: &mut Report, thm: &Theorem, known: &Known) {
                     &thm.path,
                     link.line.line,
                     format!(
-                        "a link of step {} joins {from} to {to} by {}, which does not join {} and {}",
-                        step.number,
+                        "a link of {} joins {from} to {to} by {}, which does not join {} and {}",
+                        step.called(),
                         link.line.relation,
                         parts.from.sort.describe(),
-                        parts.to.sort.describe(),
-                    ),
+                        parts.to.sort.describe()),
                 );
             }
         }
@@ -1151,8 +1150,8 @@ pub fn check_chain_congruences(report: &mut Report, thm: &Theorem) {
                     &thm.path,
                     link.line,
                     format!(
-                        "a link of step {} says = after a congruence; once a chain says ≡ every line after says ≡",
-                        step.number
+                        "a link of {} says = after a congruence; once a chain says ≡ every line after says ≡",
+                        step.called()
                     ),
                 );
             }
@@ -1162,8 +1161,8 @@ pub fn check_chain_congruences(report: &mut Report, thm: &Theorem) {
                     &thm.path,
                     link.line,
                     format!(
-                        "a link of step {} says ≡ and not what modulo; write it after the term, as (mod n)",
-                        step.number
+                        "a link of {} says ≡ and not what modulo; write it after the term, as (mod n)",
+                        step.called()
                     ),
                 ),
                 ("≡", Some(n)) => match said {
@@ -1171,8 +1170,8 @@ pub fn check_chain_congruences(report: &mut Report, thm: &Theorem) {
                         &thm.path,
                         link.line,
                         format!(
-                            "a link of step {} is a congruence modulo {n}, and an earlier one modulo {first}; a chain's congruences are modulo one number",
-                            step.number
+                            "a link of {} is a congruence modulo {n}, and an earlier one modulo {first}; a chain's congruences are modulo one number",
+                            step.called()
                         ),
                     ),
                     _ => said = Some(n),
@@ -1181,8 +1180,8 @@ pub fn check_chain_congruences(report: &mut Report, thm: &Theorem) {
                     &thm.path,
                     link.line,
                     format!(
-                        "a link of step {} says (mod {n}) after a relation that is not ≡",
-                        step.number
+                        "a link of {} says (mod {n}) after a relation that is not ≡",
+                        step.called()
                     ),
                 ),
                 _ => {}
@@ -1196,8 +1195,8 @@ pub fn check_chain_congruences(report: &mut Report, thm: &Theorem) {
                 &thm.path,
                 step.line,
                 format!(
-                    "step {} joins a congruence with an order, and the two join into nothing",
-                    step.number
+                    "{} joins a congruence with an order, and the two join into nothing",
+                    step.called()
                 ),
             );
         }
@@ -1283,8 +1282,8 @@ pub fn check_arithmetic_holds(
                     &thm.path,
                     link.line.line,
                     format!(
-                        "a link of step {} names arithmetic for {}, which {why}",
-                        step.number,
+                        "a link of {} names arithmetic for {}, which {why}",
+                        step.called(),
                         link.line.quoted(&link.from)
                     ),
                 );
@@ -1326,8 +1325,8 @@ pub(super) fn check_shown_by(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {} is marked impossible and gives {} as its reason, which proves only what is true; a line marked impossible is reached by its reasons from the lines they cite",
-                    step.number,
+                    "{} is marked impossible and gives {} as its reason, which proves only what is true; a line marked impossible is reached by its reasons from the lines they cite",
+                    step.called(),
                     method.as_str()
                 ),
             ),
@@ -1335,8 +1334,8 @@ pub(super) fn check_shown_by(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {} claims {}, which {why}",
-                    step.number,
+                    "{} claims {}, which {why}",
+                    step.called(),
                     step.claim_text()
                 ),
             ),
@@ -1379,8 +1378,8 @@ pub(super) fn check_closed_by(
                     &thm.path,
                     just.line,
                     format!(
-                        "step {} gives {} for {}, {}",
-                        step.number,
+                        "{} gives {} for {}, {}",
+                        step.called(),
                         just.head,
                         step.claim_text(),
                         why(holds, "claim")
@@ -1513,12 +1512,12 @@ pub fn check_algebra_holds(
             if let Some(order) = cited_chain(thm, step, known) {
                 let said = match order.as_slice() {
                     [one] => format!(
-                        "step {} says an equation {one} says, which is `restate {one}`, not algebra",
-                        step.number
+                        "{} says an equation {one} says, which is `restate {one}`, not algebra",
+                        step.called()
                     ),
                     _ => format!(
-                        "step {} chains the equations it cites, which is `transitivity, from {}`, not algebra",
-                        step.number,
+                        "{} chains the equations it cites, which is `transitivity, from {}`, not algebra",
+                        step.called(),
                         order.join(", ")
                     ),
                 };

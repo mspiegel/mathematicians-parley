@@ -316,7 +316,7 @@ pub(in crate::checker) fn claim_parts(thm: &Theorem) -> Vec<FormulaPart> {
             _ if s.number.is_closing() => continue,
             (true, None) => continue,
             (true, Some(label)) => format!("the goal {label}"),
-            (false, _) => format!("step {}", s.number),
+            (false, _) => s.called(),
         };
         out.push(FormulaPart::new(s.line, what, &s.claim));
     }
@@ -377,7 +377,7 @@ pub(in crate::checker) fn one_formula_parts(
     }
     for s in &thm.steps {
         for v in s.just.values.written() {
-            add(s.just.line, format!("a value step {} gives", s.number), v);
+            add(s.just.line, format!("a value {} gives", s.called()), v);
         }
         for r in &s.requires {
             let what = format!("the requires line of {}", s.called());
@@ -393,15 +393,15 @@ pub(in crate::checker) fn one_formula_parts(
             }
         }
         if let Some(e) = &s.just.equation {
-            add(s.just.line, format!("the equation of step {}", s.number), e);
+            add(s.just.line, format!("the equation of {}", s.called()), e);
         }
         if let Some(start) = &s.just.start {
             let start = Written::new(start.trim(), &thm.path, s.just.line);
-            let what = format!("the start of step {}", s.number);
+            let what = format!("the start of {}", s.called());
             add(s.just.line, what, &start);
         }
         if let Some(Ok(chain)) = chain(&s.just, &thm.path) {
-            let what = || format!("the calculation of step {}", s.number);
+            let what = || format!("the calculation of {}", s.called());
             add(chain.start.line(), what(), &chain.start);
             for l in &chain.lines {
                 add(l.line, what(), &l.term);
@@ -415,16 +415,12 @@ pub(in crate::checker) fn one_formula_parts(
                 };
                 add(l.line, what(), &req.fact);
                 for v in req.values().written() {
-                    add(
-                        l.line,
-                        format!("a value a line of step {} gives", s.number),
-                        v,
-                    );
+                    add(l.line, format!("a value a line of {} gives", s.called()), v);
                 }
                 if let Ok(Some(e)) = req.by().map(|by| by.equation.as_ref()) {
                     add(
                         l.line,
-                        format!("the equation a line of step {} gives", s.number),
+                        format!("the equation a line of {} gives", s.called()),
                         e,
                     );
                 }
@@ -432,7 +428,7 @@ pub(in crate::checker) fn one_formula_parts(
         }
         if let Some(Ok(rows)) = rows(&s.just, &thm.path) {
             for row in &rows {
-                let what = format!("a row of step {}", s.number);
+                let what = format!("a row of {}", s.called());
                 add(row.line, what.clone(), &row.formula);
                 if let RowReason::Adding(t) | RowReason::Multiplying(t) = &row.reason {
                     add(row.line, what, t);
@@ -443,7 +439,7 @@ pub(in crate::checker) fn one_formula_parts(
         // is read: the change it makes, and each value and equation it gives.
         if let Some(Ok(rows)) = substitute_rows(&s.just, &thm.path) {
             for row in &rows {
-                let what = || format!("a row of step {}", s.number);
+                let what = || format!("a row of {}", s.called());
                 add(row.line, what(), &row.formula);
                 let Some(req) = &row.reason else {
                     continue;
@@ -452,14 +448,14 @@ pub(in crate::checker) fn one_formula_parts(
                 for v in req.values().written() {
                     add(
                         row.line,
-                        format!("a value a row of step {} gives", s.number),
+                        format!("a value a row of {} gives", s.called()),
                         v,
                     );
                 }
                 if let Ok(Some(e)) = req.by().map(|by| by.equation.as_ref()) {
                     add(
                         row.line,
-                        format!("the equation a row of step {} gives", s.number),
+                        format!("the equation a row of {} gives", s.called()),
                         e,
                     );
                 }
@@ -659,8 +655,8 @@ pub fn check_decided_words(
                         &thm.path,
                         step.line,
                         format!(
-                            "step {} asks inspection to decide a word {} defines, which no line it cites says, and inspection decides a word only where its record says so in a `decided` field",
-                            step.number, word.record
+                            "{} asks inspection to decide a word {} defines, which no line it cites says, and inspection decides a word only where its record says so in a `decided` field",
+                            step.called(), word.record
                         ),
                     );
                 }
@@ -693,10 +689,9 @@ pub fn check_decided_words(
                     &thm.path,
                     link.line.line,
                     format!(
-                        "a link of step {} names arithmetic for {}, which works out {operation}, and arithmetic works out an operation beyond its own only where the notation's record says so in a `decided` field",
-                        step.number,
-                        link.line.quoted(&link.from),
-                    ),
+                        "a link of {} names arithmetic for {}, which works out {operation}, and arithmetic works out an operation beyond its own only where the notation's record says so in a `decided` field",
+                        step.called(),
+                        link.line.quoted(&link.from)),
                 );
             }
         }

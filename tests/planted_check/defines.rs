@@ -351,7 +351,7 @@ pub(super) fn cases() -> Vec<Case> {
                 None,
                 "theorem let-arithmetic\n  then 3/2 ∈ ℤ\n\nlet k = 3/2, an integer                                               (D1)\n    arithmetic\n    reads three halves\n\n1.  k = 3/2\n    D1\n\n2.  k ∈ ℤ\n    join D1\n\n3.  3/2 ∈ ℤ\n    substitute k = 3/2 (line 1) into line 2\n".to_string(),
             )],
-            "the reason under let D1 does not show 3/2 ∈ ℤ: step 1 claims 3/2 ∈ ℤ, which is false",
+            "the reason under let D1 does not show 3/2 ∈ ℤ: let D1 claims 3/2 ∈ ℤ, which is false",
         ),
         // A let's reason naming any method is checked as the step it would
         // be, transitivity among them: N = 1 alone gives N = 1.
@@ -362,7 +362,7 @@ pub(super) fn cases() -> Vec<Case> {
                 None,
                 "theorem let-transitivity\n  let N ∈ ℤ                                                           (H1)\n  assume N = 1                                                        (H2)\n  then N/2 ∈ ℤ\n\nlet k = N/2, an integer                                               (D1)\n    transitivity, from H2\n    reads half of N\n\n1.  k = N/2\n    D1\n\n2.  k ∈ ℤ\n    join D1\n\n3.  N/2 ∈ ℤ\n    substitute k = N/2 (line 1) into line 2\n".to_string(),
             )],
-            "the reason under let D1 does not show N/2 ∈ ℤ: step 1 claims N/2 ∈ ℤ, and the chain it cites gives N = 1",
+            "the reason under let D1 does not show N/2 ∈ ℤ: let D1 claims N/2 ∈ ℤ, and the chain it cites gives N = 1",
         ),
         // A let's reason is one line, which introduces no letter.
         case(

@@ -7,21 +7,21 @@ step 1 cites stdlib/calculus/tends-to group 0; L := 0, x := property-of(|a(n)|),
 step 4.3 cites stdlib/numbers/abs-nonneg group 0; x := a(n); concludes 0 AsWritten; from no line; supplied by 1.1 4.2 sentence 0 implied by WiderSystem; letters x cc from cr; facing none; met as written
 step 4.4 cites stdlib/numbers/abs-real group 0; x := a(n); concludes 0 AsWritten; from no line; supplied by 1.1 4.2 sentence 0; letters x cr from cr; facing none; met as written
 step 4.5 cites stdlib/numbers/abs group 0; x := |a(n)|; concludes 0 Forward; from [4.3 sentence 0]; supplied by 1.1 4.4 sentence 0; letters x cr from cr; facing straight; met as written
-step the suffices line cites stdlib/calculus/tends-to group 0; L := 0, x := a, bound N := N, n := n, ε := ε; concludes 0 Backward; from [G sentence 0 met identities dropped]; supplied by 2.1 walked Numeral, 1.1 once H1 sentence 0; letters L cr from cn0, x none from none; facing none; met as written; unfolded [for all ε ∈ ℝ, if ε > 0 then (there is N ∈ ℕ with (for all n ∈ ℕ, if n ≥ N then |a(n) − 0| < ε)) by G sentence 0 met identities dropped]
+the suffices line cites stdlib/calculus/tends-to group 0; L := 0, x := a, bound N := N, n := n, ε := ε; concludes 0 Backward; from [G sentence 0 met identities dropped]; supplied by 2.1 walked Numeral, 1.1 once H1 sentence 0; letters L cr from cn0, x none from none; facing none; met as written; unfolded [for all ε ∈ ℝ, if ε > 0 then (there is N ∈ ℕ with (for all n ∈ ℕ, if n ≥ N then |a(n) − 0| < ε)) by G sentence 0 met identities dropped]
 step 5 exhibits in sentence 0 N := N; facts by once 3 sentence 0, 4 sentence 0
 step 2 instantiates 1 sentence 0, conditions taken off [A1 sentence 0], guards [ε by once K1 sentence 0]
 step 4.1 instantiates 3 sentence 1, conditions taken off [A2 sentence 0], guards [n by once K2 sentence 0]
 step 1 has its map's argument in the domain by the claim's member, of ℕ
 step 3 obtains sentence 1 part 0 is part 0
 step 3 obtains from 2 sentence 0
-step the theorem has letters 
+the theorem has letters 
 step 1 has letters ε at K1 sentence 0
 step 4 has letters ε at K1 sentence 0, N at 3 sentence 0
 step 4.1 has letters ε at K1 sentence 0, N at 3 sentence 0, n at K2 sentence 0
 step 5 has letters ε at K1 sentence 0, N at 3 sentence 0
-step the suffices line has letters 
-step the theorem holds ε in cc stated
-step the theorem holds ε in cr stated
+the suffices line has letters 
+the theorem holds ε in cc stated
+the theorem holds ε in cr stated
 step 1 holds ε in cc stated
 step 1 holds ε in cr stated
 step 4 holds n in cc stated

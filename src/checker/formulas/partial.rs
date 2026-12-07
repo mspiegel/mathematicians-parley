@@ -320,17 +320,17 @@ fn step_asked(
     out: &mut Vec<Asked>,
 ) {
     if !says_again(step) {
-        let whole = format!("step {}", step.number);
+        let whole = step.called();
         let within = Within::of(step, known);
         let at = ClosureClaim::step(step);
         claim_asked(&at, &whole, within.as_ref(), known, targets, table, out);
     }
-    let required = format!("a requires line of step {}", step.number);
+    let required = format!("a requires line of {}", step.called());
     for req in &step.requires {
         let at = ClosureClaim::requires(step, req);
         claim_asked(&at, &required, None, known, targets, table, out);
     }
-    let row = format!("a row of step {}", step.number);
+    let row = format!("a row of {}", step.called());
     for req in &row_reasons(step, path) {
         let at = ClosureClaim::row(step, req);
         claim_asked(&at, &row, None, known, targets, table, out);

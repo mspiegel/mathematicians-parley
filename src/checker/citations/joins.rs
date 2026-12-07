@@ -59,8 +59,8 @@ pub fn check_recursions_cited(
                         &thm.path,
                         line,
                         format!(
-                            "step {} cites {named}, which is stated over {}, defined by recursion there; {why}",
-                            step.number,
+                            "{} cites {named}, which is stated over {}, defined by recursion there; {why}",
+                            step.called(),
                             theirs.names.join(", ")
                         ),
                     );
@@ -461,8 +461,8 @@ pub fn check_joins(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {} joins one line; a step citing one line is written `restate {}`",
-                    step.number,
+                    "{} joins one line; a step citing one line is written `restate {}`",
+                    step.called(),
                     step.just.refs.join(", ")
                 ),
             );
@@ -472,8 +472,8 @@ pub fn check_joins(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {} restates {listed}; a step putting several lines together is written `join {}`",
-                    step.number,
+                    "{} restates {listed}; a step putting several lines together is written `join {}`",
+                    step.called(),
                     step.just.refs.join(", ")
                 ),
             );
@@ -485,8 +485,8 @@ pub fn check_joins(
                 &thm.path,
                 first.line,
                 format!(
-                    "step {} is a {}, which asks nothing of the lines it puts together, and carries a requires line",
-                    step.number,
+                    "{} is a {}, which asks nothing of the lines it puts together, and carries a requires line",
+                    step.called(),
                     step.just.head
                 ),
             );
@@ -524,8 +524,8 @@ pub fn check_joins(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {} {verb} {} and claims {}, which no line it {verb} says",
-                    step.number,
+                    "{} {verb} {} and claims {}, which no line it {verb} says",
+                    step.called(),
                     step.just.refs.join(", "),
                     known.print(extra)
                 ),
@@ -548,10 +548,7 @@ pub fn check_joins(
                 report.say(
                     &thm.path,
                     step.just.line,
-                    format!(
-                        "step {} {verb} {r}, and claims nothing it says",
-                        step.number
-                    ),
+                    format!("{} {verb} {r}, and claims nothing it says", step.called()),
                 );
             }
         }
@@ -713,8 +710,8 @@ pub(super) fn codomains_unmet(
             &thm.path,
             step.just.line,
             format!(
-                "step {} cites {item}, which asks {}, and {} is declared {}, whose values need not be in {}",
-                step.number,
+                "{} cites {item}, which asks {}, and {} is declared {}, whose values need not be in {}",
+                step.called(),
                 known.print(&unmet.asked),
                 known.print(&unmet.function),
                 known.print(&unmet.declared),

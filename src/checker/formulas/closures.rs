@@ -707,8 +707,8 @@ pub fn check_real_arithmetic_holds(
                     &thm.path,
                     just.line,
                     format!(
-                        "step {} takes {equation} from real arithmetic, which {why}",
-                        step.number
+                        "{} takes {equation} from real arithmetic, which {why}",
+                        step.called()
                     ),
                 );
             }
@@ -753,8 +753,8 @@ pub fn check_real_arithmetic_holds(
                     &thm.path,
                     link.line.line,
                     format!(
-                        "a link of step {} names real arithmetic for {}, which {why}",
-                        step.number,
+                        "a link of {} names real arithmetic for {}, which {why}",
+                        step.called(),
                         link.line.quoted(&link.from)
                     ),
                 );
@@ -868,8 +868,8 @@ pub fn check_closed_arithmetic(report: &mut Report, thm: &Theorem, known: &Known
                     &thm.path,
                     just.line,
                     format!(
-                        "step {} takes {equation} from arithmetic, and it has a letter in it; a fact with a letter is a numbered step of its own",
-                        step.number
+                        "{} takes {equation} from arithmetic, and it has a letter in it; a fact with a letter is a numbered step of its own",
+                        step.called()
                     ),
                 );
             }
@@ -890,8 +890,8 @@ pub fn check_closed_arithmetic(report: &mut Report, thm: &Theorem, known: &Known
                     &thm.path,
                     link.line.line,
                     format!(
-                        "a link of step {} names arithmetic for {}, an order of terms with letters in them, which arithmetic does not work out; a step showing it by inequalities is cited instead",
-                        step.number,
+                        "a link of {} names arithmetic for {}, an order of terms with letters in them, which arithmetic does not work out; a step showing it by inequalities is cited instead",
+                        step.called(),
                         link.line.quoted(&link.from)
                     ),
                 );
@@ -902,8 +902,8 @@ pub fn check_closed_arithmetic(report: &mut Report, thm: &Theorem, known: &Known
                     &thm.path,
                     link.line.line,
                     format!(
-                        "a link of step {} names arithmetic for {}, which changes something with a letter in it; a link may name arithmetic where only pieces of numerals alone change, and any other cites the numbered step that states it",
-                        step.number,
+                        "a link of {} names arithmetic for {}, which changes something with a letter in it; a link may name arithmetic where only pieces of numerals alone change, and any other cites the numbered step that states it",
+                        step.called(),
                         link.line.quoted(&link.from)
                     ),
                 );
@@ -978,8 +978,8 @@ pub(super) fn membership_claim_refused(step: &Step, known: &Known) -> Option<Str
     }
     let many = |count: usize| {
         format!(
-            "step {} claims {count} sentences by membership, which says one term is in a number system; each is a step of its own",
-            step.number
+            "{} claims {count} sentences by membership, which says one term is in a number system; each is a step of its own",
+            step.called()
         )
     };
     let sentences = step.claim.sentences();
@@ -996,8 +996,8 @@ pub(super) fn membership_claim_refused(step: &Step, known: &Known) -> Option<Str
         }
         if !says_membership(&node) {
             return Some(format!(
-                "step {} names membership for {sentence}, which says no term is in a number system",
-                step.number
+                "{} names membership for {sentence}, which says no term is in a number system",
+                step.called()
             ));
         }
     }
@@ -1252,8 +1252,8 @@ pub fn check_chain_links(
                     &thm.path,
                     link.line.line,
                     format!(
-                        "a link of step {} cites {cite}, which does not say {}; a link cites the line that states it, and a substitution is a step of its own",
-                        step.number,
+                        "a link of {} cites {cite}, which does not say {}; a link cites the line that states it, and a substitution is a step of its own",
+                        step.called(),
                         link.line.quoted(&link.from)
                     ),
                 );
@@ -1288,8 +1288,8 @@ pub fn check_chain_links(
                     &thm.path,
                     link.line.line,
                     format!(
-                        "a link of step {} drops an identity element from {}, which nothing the step names says is a number; a requires line of the step says it",
-                        step.number,
+                        "a link of {} drops an identity element from {}, which nothing the step names says is a number; a requires line of the step says it",
+                        step.called(),
                         known.print(left)
                     ),
                 );
@@ -1747,7 +1747,7 @@ pub fn check_define_citation(
             continue;
         }
         let label = just.defined.clone().unwrap_or_default();
-        let say = format!("step {} cites {label}", step.number);
+        let say = format!("{} cites {label}", step.called());
         if let Some((recursion, line)) = recursion_cited(thm, &label) {
             let parts = known.parts(step, library);
             if let Some(why) = recursion_equation(

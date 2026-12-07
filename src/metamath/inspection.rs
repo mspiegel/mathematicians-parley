@@ -129,8 +129,8 @@ impl Elaborator<'_> {
             Declined(d) => Err(self.defect(
                 step.line,
                 format!(
-                    "step {} is not seen by inspection of what it cites: {}",
-                    step.number,
+                    "{} is not seen by inspection of what it cites: {}",
+                    step.called(),
                     self.say(&d)
                 ),
             )),

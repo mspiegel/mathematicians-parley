@@ -16,7 +16,7 @@ use parley::checker::record::{
 };
 use parley::checker::CheckedCorpus;
 use parley::citing::finite::{FiniteBy, Making};
-use parley::corpus::Theorem;
+use parley::corpus::{Step, Theorem};
 use parley::formula::{page, Grammar, Node};
 use parley::matching::{Meeting, Tree};
 use parley::notations::UNARY_MINUS;
@@ -55,6 +55,7 @@ pub fn printed_but(
         .unwrap_or_else(|| panic!("the checker has no record of {name}"));
     let g: &Grammar = &read.grammar;
     let number = |i: usize| thm.steps[i].number.to_string();
+    let called = |i: usize| thm.steps[i].called();
     let mut out = format!("theorem {name}\n");
     for p in &record.problems {
         writeln!(out, "problem {}", p.message).unwrap();
@@ -86,7 +87,7 @@ pub fn printed_but(
     };
     for (i, cited) in record.cited.iter().enumerate() {
         let Some(cited) = cited else { continue };
-        writeln!(out, "step {} {}", number(i), citation(cited, g, &rewritten)).unwrap();
+        writeln!(out, "{} {}", called(i), citation(cited, g, &rewritten)).unwrap();
     }
     for (line, cited) in &record.cited_requires {
         let at = requires_at(thm, *line);
@@ -96,13 +97,8 @@ pub fn printed_but(
     }
     for (i, sums) in record.said_sums.iter().enumerate() {
         for sum in sums {
-            writeln!(
-                out,
-                "step {} says once {} is a number",
-                number(i),
-                g.print(sum)
-            )
-            .unwrap();
+            writeln!(out, "{} says once {} is a number", called(i), g.print(sum))
+                .unwrap();
         }
     }
     for (set, why) in &record.said_finite.sets {
@@ -126,7 +122,7 @@ pub fn printed_but(
             .steps
             .iter()
             .find(|s| s.just.line == *line)
-            .map_or_else(|| format!("line {line}"), |s| format!("step {}", s.number));
+            .map_or_else(|| format!("line {line}"), Step::called);
         // Each link, where it stands, and whether the chain reads it turned.
         let links: Vec<String> = chain
             .links
@@ -151,7 +147,7 @@ pub fn printed_but(
             .steps
             .iter()
             .find(|s| s.just.line == *line)
-            .map_or_else(|| format!("line {line}"), |s| format!("step {}", s.number));
+            .map_or_else(|| format!("line {line}"), Step::called);
         for (i, value) in values.iter().enumerate() {
             let shown = match value {
                 Some(at) => {
@@ -176,7 +172,7 @@ pub fn printed_but(
         thm.steps
             .iter()
             .find(|s| s.just.line == line)
-            .map(|s| format!("step {}", s.number))
+            .map(Step::called)
             .or_else(|| {
                 thm.steps
                     .iter()
@@ -189,9 +185,7 @@ pub fn printed_but(
                     .iter()
                     .rev()
                     .find(|s| s.just.line < line)
-                    .map_or("the theorem".to_string(), |s| {
-                        format!("step {}", s.number)
-                    });
+                    .map_or("the theorem".to_string(), Step::called);
                 format!("a row of {owner}")
             })
     };
@@ -360,7 +354,7 @@ pub fn printed_but(
         if before.as_ref() == Some(&each) {
             continue;
         }
-        writeln!(out, "step {} has letters {}", number(i), each.join(", ")).unwrap();
+        writeln!(out, "{} has letters {}", called(i), each.join(", ")).unwrap();
         before = Some(each);
     }
     for (line, parts) in &record.cleared {
@@ -458,7 +452,7 @@ fn requires_named(printed: &str, thm: &Theorem) -> String {
 pub fn requires_at(thm: &Theorem, line: usize) -> String {
     for step in &thm.steps {
         if let Some(k) = step.requires.iter().position(|r| r.line == line) {
-            return format!("requires line {} of step {}", k + 1, step.number);
+            return format!("requires line {} of {}", k + 1, step.called());
         }
     }
     format!("requires line on line {line}")

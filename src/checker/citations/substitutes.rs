@@ -148,8 +148,8 @@ pub(super) fn substitution_reading(
                 );
                 if let super::super::formulas::Worked::Fails(why) = worked {
                     return fault(format!(
-                        "step {} takes {} from arithmetic, which {why}",
-                        step.number,
+                        "{} takes {} from arithmetic, which {why}",
+                        step.called(),
                         known.print(&equation)
                     ));
                 }
@@ -165,8 +165,8 @@ pub(super) fn substitution_reading(
             let there = at.is_some() || source_define.as_ref().is_some_and(says_it);
             if let (true, false, Some(source)) = (said, there, &source) {
                 return fault(format!(
-                    "step {} takes {} from {source}, which does not say it",
-                    step.number,
+                    "{} takes {} from {source}, which does not say it",
+                    step.called(),
                     known.print(&equation)
                 ));
             }
@@ -195,8 +195,8 @@ pub(super) fn substitution_reading(
                 .collect();
             if equations.is_empty() {
                 return fault(format!(
-                    "step {} substitutes {source}, which says no equation to put",
-                    step.number
+                    "{} substitutes {source}, which says no equation to put",
+                    step.called()
                 ));
             }
             equations
@@ -212,8 +212,8 @@ pub(super) fn substitution_reading(
             // define.
             if is_define(into) {
                 return fault(format!(
-                    "step {} puts its equation into {into}, which is a define and no line; a step citing {into} writes the line it gives",
-                    step.number
+                    "{} puts its equation into {into}, which is a define and no line; a step citing {into} writes the line it gives",
+                    step.called()
                 ));
             }
             // A reference to nothing is `check_references`'s to report.
@@ -266,8 +266,8 @@ pub(super) fn substitution_reading(
     let Some((equation, from, way, start)) = made else {
         return fault(match &just.equation {
             Some(_) => format!(
-                "step {} claims {}, which putting one side of {} for the other does not make",
-                step.number,
+                "{} claims {}, which putting one side of {} for the other does not make",
+                step.called(),
                 known.print(&claim),
                 known.print(&equations[0].0)
             ),
@@ -293,8 +293,8 @@ pub(super) fn substitution_reading(
         .first()
         .map(|left| {
             format!(
-                "step {} drops an identity element from what the substitution makes, and nothing says {} is a number; a requires line says it",
-                step.number,
+                "{} drops an identity element from what the substitution makes, and nothing says {} is a number; a requires line says it",
+                step.called(),
                 known.print(left)
             )
         })
@@ -723,8 +723,8 @@ pub fn check_obtained(
                 &thm.path,
                 just.line,
                 format!(
-                    "step {} obtains from {item}, which says there is one only from something the step does not cite",
-                    step.number
+                    "{} obtains from {item}, which says there is one only from something the step does not cite",
+                    step.called()
                 ),
             );
         }
@@ -926,8 +926,8 @@ pub(super) fn obtained_reading(
                 reading.faults.push((
                     just.line,
                     format!(
-                        "step {} obtains {} from a line, which {says}",
-                        step.number,
+                        "{} obtains {} from a line, which {says}",
+                        step.called(),
                         names.join(", ")
                     ),
                 ));
@@ -1018,13 +1018,13 @@ pub(super) fn obtained_reading(
         if !library.ctx.existences.contains(&body.notation()) {
             let from = just.cited_item().unwrap_or_else(|| "a line".to_string());
             reading.faults.push((
-                    just.line,
-                    format!(
-                        "step {} obtains {} from {from}, which says no \"there is\" of as many",
-                        step.number,
-                        names.join(", ")
-                    ),
-                ));
+                just.line,
+                format!(
+                    "{} obtains {} from {from}, which says no \"there is\" of as many",
+                    step.called(),
+                    names.join(", ")
+                ),
+            ));
             return Some(reading);
         }
         return None;
@@ -1087,8 +1087,8 @@ pub(super) fn obtained_reading(
             reading.faults.push((
                 step.line,
                 format!(
-                    "step {} claims {}, and what it obtains says {}",
-                    step.number,
+                    "{} claims {}, and what it obtains says {}",
+                    step.called(),
                     known.print(claimed),
                     known.print(&shown)
                 ),
@@ -1151,8 +1151,8 @@ pub(super) fn obtained_reading(
         reading.faults.push((
             step.line,
             format!(
-                "step {} claims other than what it obtains, which says {}",
-                step.number,
+                "{} claims other than what it obtains, which says {}",
+                step.called(),
                 says.join(". ")
             ),
         ));

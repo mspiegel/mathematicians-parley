@@ -1920,16 +1920,16 @@ impl<'a> Proof<'a> {
         }
         if owes.is_empty() {
             return Route::no(format!(
-                "step {} ends a block that owes nothing it says, and contradicts no line",
-                step.number
+                "{} ends a block that owes nothing it says, and contradicts no line",
+                step.called()
             ));
         }
         // How the step meets what it owes, one meeting to each part of its
         // "and", as the checker paired them.
         let Some(meetings) = self.rec.ends_met.get(&step.just.line) else {
             return Route::no(format!(
-                "step {} ends its block, and the checker recorded no meeting of it with what it owes",
-                step.number
+                "{} ends its block, and the checker recorded no meeting of it with what it owes",
+                step.called()
             ));
         };
         let all = match self.claimed_all(step) {
@@ -1951,8 +1951,8 @@ impl<'a> Proof<'a> {
         }
         if owed_nodes.len() != owes.len() {
             return Route::no(format!(
-                "step {} ends a block whose goal the record says in {} sentences and Lean in {}",
-                step.number,
+                "{} ends a block whose goal the record says in {} sentences and Lean in {}",
+                step.called(),
                 owed_nodes.len(),
                 owes.len()
             ));
@@ -1978,8 +1978,8 @@ impl<'a> Proof<'a> {
         }
         if parts.len() != owed_parts.len() || parts.len() != meetings.len() {
             return Route::no(format!(
-                "step {} ends its block in {} parts, and it owes {}, of which the checker met {}",
-                step.number,
+                "{} ends its block in {} parts, and it owes {}, of which the checker met {}",
+                step.called(),
                 parts.len(),
                 owed_parts.len(),
                 meetings.len()
@@ -2135,8 +2135,8 @@ impl<'a> Proof<'a> {
                 Some(p) => proofs.push(p),
                 None => {
                     return Route::no(format!(
-                        "step {} ends its block on {}, met with {} as {met:?}, which no one tactic takes to the other",
-                        step.number,
+                        "{} ends its block on {}, met with {} as {met:?}, which no one tactic takes to the other",
+                        step.called(),
                         says.text(),
                         owe.text()
                     ))
@@ -2516,9 +2516,9 @@ impl<'a> Proof<'a> {
                         Some((proof, says)) => ProofSays { proof, says },
                         None => {
                             return Route::no(format!(
-                            "step {} contradicts a line and claims nothing Lean states",
-                            step.number
-                        ))
+                                "{} contradicts a line and claims nothing Lean states",
+                                step.called()
+                            ))
                         }
                     }
                 }
@@ -2544,8 +2544,9 @@ impl<'a> Proof<'a> {
         };
         let Some(denied) = forms::denied(&says_not) else {
             return Route::no(format!(
-                "step {} contradicts {}, and Lean writes neither as a negation",
-                step.number, c.at.line
+                "{} contradicts {}, and Lean writes neither as a negation",
+                step.called(),
+                c.at.line
             ));
         };
         // The one met with what the other denies as the checker met them
@@ -2555,8 +2556,8 @@ impl<'a> Proof<'a> {
             Some(other) => other.term(),
             None => {
                 return Route::no(format!(
-                    "step {} contradicts {}: Lean writes the one as {} and the other denies {}, met as {:?}",
-                    step.number,
+                    "{} contradicts {}: Lean writes the one as {} and the other denies {}, met as {:?}",
+                    step.called(),
                     c.at.line,
                     says.text(),
                     denied.text(),

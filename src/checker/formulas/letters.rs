@@ -80,8 +80,10 @@ pub fn check_letters_introduced(
                         &thm.path,
                         s.just.line,
                         format!(
-                            "step {}: {name} in {} := {} is not introduced here",
-                            s.number, v.name, v.shown
+                            "{}: {name} in {} := {} is not introduced here",
+                            s.called(),
+                            v.name,
+                            v.shown
                         ),
                     );
                 }
@@ -540,8 +542,8 @@ pub fn check_contradiction(
                 &thm.path,
                 last_step.line,
                 format!(
-                    "step {} ends a contradiction block and does not say which line it contradicts: write `contradicting` and the line after its reasons, or `, which is impossible` after a claim of numerals alone",
-                    last_step.number
+                    "{} ends a contradiction block and does not say which line it contradicts: write `contradicting` and the line after its reasons, or `, which is impossible` after a claim of numerals alone",
+                    last_step.called()
                 ),
             );
         }
@@ -598,8 +600,8 @@ pub(super) fn check_part_contradictions(
                 &thm.path,
                 last.line,
                 format!(
-                    "step {} ends {called}, proved by contradiction, and does not say which line it contradicts: write `contradicting` and the line after its reasons, or `, which is impossible` after a claim of numerals alone",
-                    last.number
+                    "{} ends {called}, proved by contradiction, and does not say which line it contradicts: write `contradicting` and the line after its reasons, or `, which is impossible` after a claim of numerals alone",
+                    last.called()
                 ),
             );
         }
@@ -651,8 +653,8 @@ pub fn check_impossible(
                 &thm.path,
                 step.line,
                 format!(
-                    "step {} says it is impossible and contradicts a line: one of the two says the block is closed",
-                    step.number
+                    "{} says it is impossible and contradicts a line: one of the two says the block is closed",
+                    step.called()
                 ),
             );
         }
@@ -669,8 +671,8 @@ pub fn check_impossible(
                     &thm.path,
                     step.line,
                     format!(
-                        "step {} says it is impossible and names {}: only a closed claim is shown false by working it out, and one naming anything contradicts a line",
-                        step.number,
+                        "{} says it is impossible and names {}: only a closed claim is shown false by working it out, and one naming anything contradicts a line",
+                        step.called(),
                         named.join(", ")
                     ),
                 );
@@ -697,8 +699,8 @@ pub fn check_impossible(
                         &thm.path,
                         step.line,
                         format!(
-                            "step {} says {} is impossible, and {why}",
-                            step.number,
+                            "{} says {} is impossible, and {why}",
+                            step.called(),
                             step.claim_text()
                         ),
                     );
@@ -710,8 +712,8 @@ pub fn check_impossible(
                 &thm.path,
                 step.line,
                 format!(
-                    "step {} says it is impossible, which only the last step of a contradiction block, a case or a proof block may do",
-                    step.number
+                    "{} says it is impossible, which only the last step of a contradiction block, a case or a proof block may do",
+                    step.called()
                 ),
             );
         }
@@ -788,8 +790,8 @@ pub fn check_contradicting(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {} contradicts {other}, which is no line in scope",
-                    step.number
+                    "{} contradicts {other}, which is no line in scope",
+                    step.called()
                 ),
             );
             continue;
@@ -804,8 +806,8 @@ pub fn check_contradicting(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {} says it contradicts {other}, and neither is the other negated",
-                    step.number
+                    "{} says it contradicts {other}, and neither is the other negated",
+                    step.called()
                 ),
             );
         }
@@ -814,8 +816,8 @@ pub fn check_contradicting(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {} contradicts a line, which only the last step of a contradiction block, a case or a proof block may do",
-                    step.number
+                    "{} contradicts a line, which only the last step of a contradiction block, a case or a proof block may do",
+                    step.called()
                 ),
             );
         }

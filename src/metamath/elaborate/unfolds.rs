@@ -1791,7 +1791,7 @@ impl<'a> Elaborator<'a> {
             // arithmetic`, by the decider the checker asked
             // (`citing::numerals_hold`).
             SuppliedBy::Numerals => {
-                let what = format!("step {} asks {}", step.number, step.claim.text());
+                let what = format!("{} asks {}", step.called(), step.claim.text());
                 Ok(Some(self.real_fact(wanted, scope, facts, &what)?))
             }
             SuppliedBy::OnAPart { .. }

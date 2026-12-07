@@ -62,7 +62,7 @@ impl<'a> Elaborator<'a> {
         allowed: &BTreeSet<String>,
     ) -> Checked<(Rpn, Proof)> {
         let unpaired = |me: &Self, what: &str| {
-            me.defect(step.line, format!("step {}: {what}", step.number))
+            me.defect(step.line, format!("{}: {what}", step.called()))
         };
         let held = Facts::new();
         self.know(&held, body.clone(), proof.clone());
@@ -123,8 +123,8 @@ impl<'a> Elaborator<'a> {
                     return Err(self.unreached(
                         step.line,
                         format!(
-                            "step {} claims {}, and what it obtains, {}, does not meet it as the checker recorded",
-                            step.number,
+                            "{} claims {}, and what it obtains, {}, does not meet it as the checker recorded",
+                            step.called(),
                             self.render(&want),
                             self.render(&owed)
                         ),
@@ -1342,8 +1342,8 @@ impl<'a> Elaborator<'a> {
             return Err(self.unreached(
                 step.line,
                 format!(
-                    "step {} states no membership of {}",
-                    step.number,
+                    "{} states no membership of {}",
+                    step.called(),
                     missing.join(", ")
                 ),
             ));
@@ -1351,7 +1351,7 @@ impl<'a> Elaborator<'a> {
         if rest.is_empty() {
             return Err(self.unreached(
                 step.line,
-                format!("step {} states nothing of what it obtains", step.number),
+                format!("{} states nothing of what it obtains", step.called()),
             ));
         }
         self.names_kept(|me| -> Checked<Rpn> {

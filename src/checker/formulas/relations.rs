@@ -2012,8 +2012,8 @@ pub fn check_transitivity(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {} claims {}, and the chain it cites gives {} {} {}",
-                    step.number,
+                    "{} claims {}, and the chain it cites gives {} {} {}",
+                    step.called(),
                     step.claim_text(),
                     known.print(&chained.left),
                     sign(chained.rel),
@@ -2046,8 +2046,8 @@ pub fn check_calculation_claims(report: &mut Report, thm: &Theorem, known: &Know
                     &thm.path,
                     step.just.line,
                     format!(
-                        "step {} chains orders going up and going down, which say nothing of its ends",
-                        step.number
+                        "{} chains orders going up and going down, which say nothing of its ends",
+                        step.called()
                     ),
                 );
                 continue;
@@ -2061,8 +2061,8 @@ pub fn check_calculation_claims(report: &mut Report, thm: &Theorem, known: &Know
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {} claims {}, and its chain gives {}",
-                    step.number,
+                    "{} claims {}, and its chain gives {}",
+                    step.called(),
                     step.claim_text(),
                     known.print(&chained)
                 ),
@@ -2178,8 +2178,8 @@ pub fn check_substitute_rows(report: &mut Report, thm: &Theorem, known: &Known) 
                 &thm.path,
                 just.line,
                 format!(
-                    "step {} substitutes nothing: it writes its equation, `substitute e (line L)`, or its rows below it",
-                    step.number
+                    "{} substitutes nothing: it writes its equation, `substitute e (line L)`, or its rows below it",
+                    step.called()
                 ),
             );
             continue;
@@ -2207,8 +2207,10 @@ pub fn check_substitute_rows(report: &mut Report, thm: &Theorem, known: &Known) 
                     &thm.path,
                     first.line,
                     format!(
-                        "the first row of step {} writes {}, which {} does not say",
-                        step.number, first.formula, first.cite
+                        "the first row of {} writes {}, which {} does not say",
+                        step.called(),
+                        first.formula,
+                        first.cite
                     ),
                 );
             }
@@ -2225,8 +2227,8 @@ pub fn check_substitute_rows(report: &mut Report, thm: &Theorem, known: &Known) 
                 &thm.path,
                 last.line,
                 format!(
-                    "the last row of step {} writes {}, and the step claims {}",
-                    step.number,
+                    "the last row of {} writes {}, and the step claims {}",
+                    step.called(),
                     last.formula,
                     step.claim_text()
                 ),

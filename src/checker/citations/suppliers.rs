@@ -846,8 +846,8 @@ pub fn check_hypotheses(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {} cites {}, which asks for {}, and what it cites does not supply {them}",
-                    step.number,
+                    "{} cites {}, which asks for {}, and what it cites does not supply {them}",
+                    step.called(),
                     step.just.cited_item().unwrap_or_default(),
                     missing.join("; ")
                 ),
@@ -858,8 +858,8 @@ pub fn check_hypotheses(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {} reads a map at a value, which asks for {}, and nothing the step names says it; a requires line says it",
-                    step.number,
+                    "{} reads a map at a value, which asks for {}, and nothing the step names says it; a requires line says it",
+                    step.called(),
                     known.print(&asked)
                 ),
             );
@@ -869,8 +869,8 @@ pub fn check_hypotheses(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {} cites {}, which asks for {}, and nothing the step names says it; a requires line says it",
-                    step.number,
+                    "{} cites {}, which asks for {}, and nothing the step names says it; a requires line says it",
+                    step.called(),
                     step.just.cited_item().unwrap_or_default(),
                     known.print(&asked)
                 ),
@@ -1102,19 +1102,19 @@ pub fn check_conclusion(
             };
             let said = match unsaid.first() {
                 Some(left) => format!(
-                    "step {} drops an identity element from what {head} concludes, and nothing says {} is a number; a requires line says it",
-                    step.number,
+                    "{} drops an identity element from what {head} concludes, and nothing says {} is a number; a requires line says it",
+                    step.called(),
                     known.print(left)
                 ),
                 None => match witnesses().first() {
                     Some(member) => format!(
-                        "step {} reads what {head} concludes from a \"there is\", and nothing it names says {}",
-                        step.number,
+                        "{} reads what {head} concludes from a \"there is\", and nothing it names says {}",
+                        step.called(),
                         known.print(member)
                     ),
                     None => format!(
-                        "step {} claims something that {head} does not conclude",
-                        step.number
+                        "{} claims something that {head} does not conclude",
+                        step.called()
                     ),
                 },
             };

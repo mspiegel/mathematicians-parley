@@ -201,7 +201,7 @@ fn moved(
                 Ok(v)
             }
         }) else {
-            return Err(format!("step {} would be numbered below 1", s.number));
+            return Err(format!("{} would be numbered below 1", s.called()));
         };
         let to = n.with(at, new);
         if to.depth() == at + 1 {

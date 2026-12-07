@@ -67,7 +67,7 @@ pub(super) fn check_exhibit_cites_used(
             report.say(
                 &thm.path,
                 step.just.line,
-                format!("step {} cites {r} and uses nothing it says", step.number),
+                format!("{} cites {r} and uses nothing it says", step.called()),
             );
         }
     }
@@ -157,8 +157,8 @@ pub(super) fn check_exhibit(
                     &thm.path,
                     step.just.line,
                     format!(
-                        "step {} is an exhibit, and {} is no \"there is\" for it to give a value of",
-                        step.number,
+                        "{} is an exhibit, and {} is no \"there is\" for it to give a value of",
+                        step.called(),
                         known.print(as_written)
                     ),
                 );
@@ -172,8 +172,8 @@ pub(super) fn check_exhibit(
                     &thm.path,
                     step.just.line,
                     format!(
-                        "step {} exhibits a value, and nothing it cites or requires says the claim's body of any one value",
-                        step.number
+                        "{} exhibits a value, and nothing it cites or requires says the claim's body of any one value",
+                        step.called()
                     ),
                 );
             continue;
@@ -198,8 +198,8 @@ pub(super) fn check_exhibit(
                     &thm.path,
                     step.just.line,
                     format!(
-                        "step {} exhibits {}, so it needs {}, and nothing it cites or requires says it",
-                        step.number,
+                        "{} exhibits {}, so it needs {}, and nothing it cites or requires says it",
+                        step.called(),
                         values.join(", "),
                         known.print(&substitute_apart(show, &at, &library.ctx))
                     ),
@@ -543,8 +543,8 @@ pub fn check_instantiated(
                     &thm.path,
                     step.just.line,
                     format!(
-                        "step {} puts {} for {} in line {target}, so it needs {}, and nothing it cites or requires says it",
-                        step.number,
+                        "{} puts {} for {} in line {target}, so it needs {}, and nothing it cites or requires says it",
+                        step.called(),
                         known.print(&m.value),
                         m.letter,
                         known.print(&m.written)
@@ -579,8 +579,8 @@ pub fn check_instantiated(
                     &thm.path,
                     step.just.line,
                     format!(
-                        "step {} cites {r}, and no value it puts in line {target} needs what it says",
-                        step.number
+                        "{} cites {r}, and no value it puts in line {target} needs what it says",
+                        step.called()
                     ),
                 );
             }
@@ -932,8 +932,8 @@ pub(super) fn instance_reading(
                 "claims nothing of every such name"
             };
             reading.faults.push(format!(
-                "step {} instantiates {target}, which {why}",
-                step.number
+                "{} instantiates {target}, which {why}",
+                step.called()
             ));
             return Some(reading);
         }
@@ -979,9 +979,9 @@ pub(super) fn instance_reading(
             });
             if let Some(unmet) = unmet {
                 reading.faults.push(format!(
-                    "instantiating at that term wants {}, which step {} does not supply",
+                    "instantiating at that term wants {}, which {} does not supply",
                     known.print(unmet),
-                    step.number
+                    step.called()
                 ));
             }
             return Some(reading);

@@ -75,8 +75,8 @@ pub fn check_defined_types(
                     &thm.path,
                     step.just.line,
                     format!(
-                        "step {} cites {item}, which asks for {}, and nothing it cites or requires says it; a requires line says it, as {}, from a line saying the values on a set holding {}",
-                        step.number,
+                        "{} cites {item}, which asks for {}, and nothing it cites or requires says it; a requires line says it, as {}, from a line saying the values on a set holding {}",
+                        step.called(),
                         known.print(&said),
                         values_everywhere(&said, known),
                         said.children.get(1).map(|d| known.print(d)).unwrap_or_default()
@@ -2538,13 +2538,12 @@ pub fn check_define_domains(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {} applies {} at {}, the index of a sum or a sequence whose range is not inside {}, the domain {} gives it on",
-                    step.number,
+                    "{} applies {} at {}, the index of a sum or a sequence whose range is not inside {}, the domain {} gives it on",
+                    step.called(),
                     asked.label,
                     known.print(&asked.arg),
                     known.print(&domain),
-                    asked.label,
-                ),
+                    asked.label),
             );
         }
         for asked in domains_unsaid(step, &functions, known, library) {
@@ -2552,8 +2551,8 @@ pub fn check_define_domains(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {} cites {} at {}, so it needs {}, and nothing it cites or requires says it",
-                    step.number,
+                    "{} cites {} at {}, so it needs {}, and nothing it cites or requires says it",
+                    step.called(),
                     asked.label,
                     known.print(&asked.arg),
                     needs(&asked)
@@ -2566,8 +2565,8 @@ pub fn check_define_domains(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {} writes {} at {}, so it needs {}, and nothing it cites or requires says it",
-                    step.number,
+                    "{} writes {} at {}, so it needs {}, and nothing it cites or requires says it",
+                    step.called(),
                     asked.label,
                     known.print(&asked.arg),
                     needs(&asked)
@@ -2846,8 +2845,8 @@ pub fn check_stated_domains(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {} reads a hypothesis applying the define {} at {}, which the statement writes out, so it needs {}, and nothing it cites or requires says it",
-                    step.number,
+                    "{} reads a hypothesis applying the define {} at {}, which the statement writes out, so it needs {}, and nothing it cites or requires says it",
+                    step.called(),
                     asked.label,
                     known.print(&asked.arg),
                     known.print(&asked.says)

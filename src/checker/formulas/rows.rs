@@ -833,7 +833,7 @@ pub fn check_method_cites_used(
                 report.say(
                     &thm.path,
                     step.just.line,
-                    format!("step {} cites {r} and uses nothing it says", step.number),
+                    format!("{} cites {r} and uses nothing it says", step.called()),
                 );
             }
         }
@@ -964,7 +964,7 @@ pub(super) fn inspection_holds(
         .flat_map(|stated| known.supplied_valued(stated, &known.citing_step(at.step)))
         .map(|n| term_of_node(&n, targets))
         .collect();
-    let what = format!("step {} claims {}", at.step.number, known.print(&claim));
+    let what = format!("{} claims {}", at.step.called(), known.print(&claim));
     match Facts::of(&cited).decide(&term_of_node(&claim, targets)) {
         Inspected::Holds => true,
         Inspected::Fails => {

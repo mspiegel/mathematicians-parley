@@ -816,11 +816,8 @@ impl<'a> Elaborator<'a> {
             .line_written(&last, &self.lines)
             .expect("the step's line");
         let negated = t!(held.claim, "wn");
-        let what = format!(
-            "step {} says {} is impossible",
-            step.number,
-            step.claim_text()
-        );
+        let what =
+            format!("{} says {} is impossible", step.called(), step.claim_text());
         let goal = self.to_term(&negated);
         let real = reals::beyond_arithmetic(&goal);
         let why = if real {

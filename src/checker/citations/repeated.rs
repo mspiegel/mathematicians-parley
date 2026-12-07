@@ -779,8 +779,8 @@ pub fn check_surplus(
                 &thm.path,
                 just.line,
                 format!(
-                    "step {} supplies one hypothesis of {item} twice, by {}; one of them is enough",
-                    step.number,
+                    "{} supplies one hypothesis of {item} twice, by {}; one of them is enough",
+                    step.called(),
                     named.join(" and ")
                 ),
             );
@@ -791,8 +791,8 @@ pub fn check_surplus(
                 &thm.path,
                 just.line,
                 format!(
-                    "step {} cites {r}, and {item} asks for nothing it says",
-                    step.number
+                    "{} cites {r}, and {item} asks for nothing it says",
+                    step.called()
                 ),
             );
         }
