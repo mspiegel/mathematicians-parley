@@ -290,10 +290,16 @@ impl Sort {
 
     /// A sort in full, or None where it has no category.
     pub fn whole(whole: Whole) -> Option<Sort> {
+        Sort::of_whole(Arc::new(whole))
+    }
+
+    /// `whole`, for a sort in full already shared, as sort inference shares
+    /// the ones it settles again and again.
+    pub fn of_whole(whole: Arc<Whole>) -> Option<Sort> {
         let category = whole.category()?;
         Some(Sort {
             category: Some(Category::of(category)),
-            whole: Some(Arc::new(whole)),
+            whole: Some(whole),
         })
     }
 

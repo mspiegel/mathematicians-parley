@@ -21,11 +21,13 @@
 //! is a value: the checker reports it, and nothing tries another reading
 //! after it.
 
+use std::cell::RefCell;
 use std::mem;
 use std::rc::Rc;
 use std::sync::Arc;
 
 use indexmap::{IndexMap, IndexSet};
+use rustc_hash::FxHashMap;
 
 use crate::corpus::define::{KindSaid, SlotKind, Thing};
 use crate::corpus::{
@@ -69,19 +71,35 @@ pub type VarId = usize;
 
 /// A sort as the reading holds it: an atom, a set, property or function of
 /// sorts, or a variable the text may still settle.
+///
+/// Its parts are shared rather than owned: a sort is copied every time the
+/// store follows a variable to it (`Store::find`), many times for each
+/// name a line reads, and a copy of a shared part is a count.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SortTerm {
     Atom(Atom),
-    Set(Box<SortTerm>),
-    Property(Box<SortTerm>),
-    Function(Box<SortTerm>, Box<SortTerm>),
-    Pair(Box<SortTerm>, Box<SortTerm>),
+    Set(Rc<SortTerm>),
+    Property(Rc<SortTerm>),
+    Function(Rc<SortTerm>, Rc<SortTerm>),
+    Pair(Rc<SortTerm>, Rc<SortTerm>),
     Var(VarId),
 }
 
 impl SortTerm {
     fn set(k: SortTerm) -> SortTerm {
-        SortTerm::Set(Box::new(k))
+        SortTerm::Set(Rc::new(k))
+    }
+
+    fn property(k: SortTerm) -> SortTerm {
+        SortTerm::Property(Rc::new(k))
+    }
+
+    fn function(from: SortTerm, to: SortTerm) -> SortTerm {
+        SortTerm::Function(Rc::new(from), Rc::new(to))
+    }
+
+    fn pair(first: SortTerm, second: SortTerm) -> SortTerm {
+        SortTerm::Pair(Rc::new(first), Rc::new(second))
     }
 }
 
@@ -281,16 +299,16 @@ impl Store {
             }
             SortTerm::Atom(a) => SortTerm::Atom(a),
             SortTerm::Set(c) => SortTerm::set(self.copy(&c, seen)),
-            SortTerm::Property(c) => SortTerm::Property(Box::new(self.copy(&c, seen))),
+            SortTerm::Property(c) => SortTerm::property(self.copy(&c, seen)),
             SortTerm::Function(a, b) => {
                 let a = self.copy(&a, seen);
                 let b = self.copy(&b, seen);
-                SortTerm::Function(Box::new(a), Box::new(b))
+                SortTerm::function(a, b)
             }
             SortTerm::Pair(a, b) => {
                 let a = self.copy(&a, seen);
                 let b = self.copy(&b, seen);
-                SortTerm::Pair(Box::new(a), Box::new(b))
+                SortTerm::pair(a, b)
             }
         }
     }
@@ -316,30 +334,47 @@ impl Store {
 /// A sort term as the sort it settles, in full, or None where it settles
 /// none: a statement, or a sort left open.
 pub fn sort(store: &Store, k: &SortTerm) -> Option<Sort> {
-    fn whole(store: &Store, k: &SortTerm) -> Whole {
-        match store.find(k) {
-            SortTerm::Var(_) => Whole::Open,
-            SortTerm::Atom(Atom::Number) => Whole::Number,
-            SortTerm::Atom(Atom::Point) => Whole::Point,
-            SortTerm::Atom(Atom::Formula) => Whole::Formula,
-            SortTerm::Atom(Atom::GroupElement) => Whole::GroupElement,
-            SortTerm::Set(c) => Whole::Set(Arc::new(whole(store, &c))),
-            SortTerm::Property(c) => Whole::Property(Arc::new(whole(store, &c))),
-            SortTerm::Function(a, b) => {
-                Whole::Function(Arc::new(whole(store, &a)), Arc::new(whole(store, &b)))
-            }
-            SortTerm::Pair(a, b) => {
-                Whole::Pair(Arc::new(whole(store, &a)), Arc::new(whole(store, &b)))
-            }
-        }
+    Sort::of_whole(whole(store, k))
+}
+
+/// A sort term in full, each part of it shared (`shared`).
+fn whole(store: &Store, k: &SortTerm) -> Arc<Whole> {
+    let made = match store.find(k) {
+        SortTerm::Var(_) => Whole::Open,
+        SortTerm::Atom(Atom::Number) => Whole::Number,
+        SortTerm::Atom(Atom::Point) => Whole::Point,
+        SortTerm::Atom(Atom::Formula) => Whole::Formula,
+        SortTerm::Atom(Atom::GroupElement) => Whole::GroupElement,
+        SortTerm::Set(c) => Whole::Set(whole(store, &c)),
+        SortTerm::Property(c) => Whole::Property(whole(store, &c)),
+        SortTerm::Function(a, b) => Whole::Function(whole(store, &a), whole(store, &b)),
+        SortTerm::Pair(a, b) => Whole::Pair(whole(store, &a), whole(store, &b)),
+    };
+    shared(made)
+}
+
+/// The one copy this thread holds of a sort in full. A reading settles the
+/// sort of every name again at every line it reads (`Reader::sorts`), and
+/// the sorts a corpus writes are few, so each is made once.
+fn shared(whole: Whole) -> Arc<Whole> {
+    thread_local! {
+        static SHARED: RefCell<FxHashMap<Whole, Arc<Whole>>> =
+            RefCell::new(FxHashMap::default());
     }
-    Sort::whole(whole(store, k))
+    SHARED.with(|held| {
+        if let Some(found) = held.borrow().get(&whole) {
+            return Arc::clone(found);
+        }
+        let made = Arc::new(whole.clone());
+        held.borrow_mut().insert(whole, Arc::clone(&made));
+        made
+    })
 }
 
 // ------------------------------------------------------------ the field
 
-/// A sort as a notation's `sort` field writes it, with its variables still
-/// named.
+/// A sort as a notation's `sort` field writes it, with its variables not
+/// yet made.
 #[derive(Clone, Debug, PartialEq)]
 enum Template {
     Atom(Atom),
@@ -347,8 +382,14 @@ enum Template {
     Property(Box<Template>),
     Function(Box<Template>, Box<Template>),
     Pair(Box<Template>, Box<Template>),
-    Var(String),
+    /// A variable, by its letter's place in the Greek alphabet from α: a
+    /// signature is made fresh at every node read with it (`instance`),
+    /// and its variables are then looked up by place, not by name.
+    Var(usize),
 }
+
+/// How many letters a variable of a `sort` field may be: α to ω.
+const VARIABLES: usize = 'ω' as usize - 'α' as usize + 1;
 
 impl Template {
     /// The coarse class of a sort, as `Whole::category` gives it for a sort
@@ -457,7 +498,7 @@ impl Signature {
     /// The holes and the result instantiated together, with `extra` more of
     /// the last hole after the signature's own.
     fn instances(&self, store: &mut Store, extra: usize) -> (Vec<SortTerm>, SortTerm) {
-        let mut names: IndexMap<String, SortTerm> = IndexMap::new();
+        let mut names: [Option<SortTerm>; VARIABLES] = [const { None }; VARIABLES];
         let holes = self
             .parts
             .iter()
@@ -517,8 +558,8 @@ fn term_of_sort(sort: &Sort, store: &mut Store) -> Option<SortTerm> {
         "point" => POINT,
         "group-element" => GROUP_ELEMENT,
         "set" => SortTerm::set(store.var()),
-        "pair" => SortTerm::Pair(Box::new(store.var()), Box::new(store.var())),
-        "function" => SortTerm::Function(Box::new(store.var()), Box::new(store.var())),
+        "pair" => SortTerm::pair(store.var(), store.var()),
+        "function" => SortTerm::function(store.var(), store.var()),
         _ => return None,
     })
 }
@@ -531,49 +572,44 @@ fn term_of(whole: &Whole, store: &mut Store) -> SortTerm {
         Whole::Formula => FORMULA,
         Whole::GroupElement => GROUP_ELEMENT,
         Whole::Set(c) => SortTerm::set(term_of(c, store)),
-        Whole::Property(c) => SortTerm::Property(Box::new(term_of(c, store))),
+        Whole::Property(c) => SortTerm::property(term_of(c, store)),
         Whole::Function(a, b) => {
             let a = term_of(a, store);
             let b = term_of(b, store);
-            SortTerm::Function(Box::new(a), Box::new(b))
+            SortTerm::function(a, b)
         }
         Whole::Pair(a, b) => {
             let a = term_of(a, store);
             let b = term_of(b, store);
-            SortTerm::Pair(Box::new(a), Box::new(b))
+            SortTerm::pair(a, b)
         }
         Whole::Open => store.var(),
     }
 }
 
+/// `t` with each variable made: a fresh one the first time its place is
+/// met, and the same one after, which `names` holds by place.
 fn instance(
     t: &Template,
-    names: &mut IndexMap<String, SortTerm>,
+    names: &mut [Option<SortTerm>; VARIABLES],
     store: &mut Store,
 ) -> SortTerm {
     match t {
         Template::Atom(a) => SortTerm::Atom(*a),
-        Template::Var(name) => {
-            if let Some(k) = names.get(name) {
-                return k.clone();
-            }
-            let k = store.var();
-            names.insert(name.clone(), k.clone());
-            k
+        Template::Var(place) => {
+            names[*place].get_or_insert_with(|| store.var()).clone()
         }
         Template::Set(c) => SortTerm::set(instance(c, names, store)),
-        Template::Property(c) => {
-            SortTerm::Property(Box::new(instance(c, names, store)))
-        }
+        Template::Property(c) => SortTerm::property(instance(c, names, store)),
         Template::Function(a, b) => {
             let a = instance(a, names, store);
             let b = instance(b, names, store);
-            SortTerm::Function(Box::new(a), Box::new(b))
+            SortTerm::function(a, b)
         }
         Template::Pair(a, b) => {
             let a = instance(a, names, store);
             let b = instance(b, names, store);
-            SortTerm::Pair(Box::new(a), Box::new(b))
+            SortTerm::pair(a, b)
         }
     }
 }
@@ -714,7 +750,12 @@ fn term<'t>(tokens: &'t [&'t str]) -> Route<(Template, &'t [&'t str])> {
     if head == "and" {
         return Route::no("`and` stands without `pair of`");
     }
-    Built((Template::Var(head.to_string()), rest))
+    match head.chars().next() {
+        Some(letter @ 'α'..='ω') => {
+            Built((Template::Var(letter as usize - 'α' as usize), rest))
+        }
+        _ => Route::no(format!("{} is not a sort", repr(head))),
+    }
 }
 
 // ------------------------------------------------------------ reading
@@ -1118,7 +1159,7 @@ pub fn introduce(
             let of = store.var();
             reader
                 .env
-                .insert(Symbol::of(name), SortTerm::Property(Box::new(of.clone())));
+                .insert(Symbol::of(name), SortTerm::property(of.clone()));
             let domain_sort = reader.of_name(domain, store);
             if let Declined(said) = store.unify(&domain_sort, &SortTerm::set(of)) {
                 reader.clash(line, domain, &said);
@@ -1287,7 +1328,7 @@ fn slot_kind(reader: &mut Reader, said: &SlotKind, store: &mut Store) {
     let sort = match &said.kind {
         KindSaid::Set => SortTerm::set(store.var_said(false, &said.slot)),
         KindSaid::Function { from, to } => {
-            SortTerm::Function(Box::new(thing_sort(*from)), Box::new(thing_sort(*to)))
+            SortTerm::function(thing_sort(*from), thing_sort(*to))
         }
     };
     reader.env.insert(Symbol::of(&said.slot), sort);
@@ -1351,9 +1392,10 @@ pub fn read_lets(record: &Record, env: Env, store: &mut Store) -> Reader {
 /// a function of two is a function from the first to a function from the
 /// second, as `application-to-two` reads one.
 fn curried(taken: Vec<SortTerm>, gives: SortTerm) -> SortTerm {
-    taken.into_iter().rev().fold(gives, |inner, one| {
-        SortTerm::Function(Box::new(one), Box::new(inner))
-    })
+    taken
+        .into_iter()
+        .rev()
+        .fold(gives, |inner, one| SortTerm::function(one, inner))
 }
 
 /// The sorts of the sequences a define by recursion gives: each takes a
@@ -1374,7 +1416,7 @@ fn recursion_sorts(
     for name in &said.names {
         reader.env.insert(
             Symbol::of(name),
-            SortTerm::Function(Box::new(NUMBER), Box::new(gives[name].clone())),
+            SortTerm::function(NUMBER, gives[name].clone()),
         );
     }
     let mut local_sorts = reader.sorts(store);
