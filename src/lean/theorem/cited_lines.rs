@@ -257,7 +257,7 @@ impl<'a> Proof<'a> {
             self.header_equations.get(&hyp).map(|s| &bare_term(s).kind),
             Some(TermKind::Quantified { guard: Some(_), .. })
         );
-        let n = super::super::names::letter(&applied.arg.text);
+        let n = super::super::names::letter(&applied.arg.text());
         let mut args = vec![t::hyp(&n)];
         if guarded {
             args.push(t::by_term(doc::Proof::By(t::call("omega", vec![]))));
@@ -581,7 +581,7 @@ impl<'a> Proof<'a> {
 /// range's lower bound where S is a range inside it, `1 ≤ j` being `0 < j`
 /// in ℤ.
 pub(super) fn member_fact(member: &Node, h: &str, writer: &Writer) -> Route<Printed> {
-    if member.children.get(1).map(Node::notation) != Some(INTEGER_RANGE) {
+    if member.children().get(1).map(Node::notation) != Some(INTEGER_RANGE) {
         return Route::Built(t::hyp(h));
     }
     let says = match writer.formula(member) {
@@ -1260,7 +1260,7 @@ impl<'a> Proof<'a> {
         // counts it finite and is written the other way round: the claim
         // turned is met as one facing it is (`count_value_met`).
         if let (Some(Facing::Turned), Some(claim), Some(says), [value, _]) =
-            (facing, claim, says, node.children.as_slice())
+            (facing, claim, says, node.children())
         {
             let facing_it = forms::turned_statement(claim);
             let reduced = forms::beta_reduced(says);
@@ -1447,17 +1447,16 @@ impl<'a> Proof<'a> {
             // as rules applied, `(fun k => 1 / k) 1` as `1 / 1`
             // (`forms::beta_reduced`): `push_cast` reads it so.
             let reduced = super::super::doc::forms::beta_reduced(says);
-            let of_numbers = node.children.iter().all(|c| c.sort.is("number"));
+            let of_numbers = node.children().iter().all(|c| c.sort().is("number"));
             let pushed = super::super::casts::push_cast_moves_all_in_sides(&reduced)
                 && super::super::casts::push_cast_moves_all_in_sides(claim);
             let same_to_nat = to_nat_texts(&reduced) == to_nat_texts(claim);
             let atoms = same_ring_atoms(&reduced, claim, &values);
             // An item that counts a set in ℕ∞ at a value in ℕ₀, for a claim
             // that counts it finite (`count_value_met`).
-            if let (false, [_, value]) = (
-                matches!(facing, Some(Facing::Turned)),
-                node.children.as_slice(),
-            ) {
+            if let (false, [_, value]) =
+                (matches!(facing, Some(Facing::Turned)), node.children())
+            {
                 if let Some(met) = self.count_value_met(value, &term, &reduced, claim) {
                     return Route::Built(met);
                 }
@@ -2135,7 +2134,7 @@ impl<'a> Proof<'a> {
             SuppliedBy::Walked(walked) => &walked.fact,
             _ => return Route::no("a member no one membership places"),
         };
-        match fact.children.as_slice() {
+        match fact.children() {
             [term, _] if fact.notation() == MEMBERSHIP => {
                 self.writer.number_fixed(term, n)
             }
@@ -3114,7 +3113,7 @@ impl<'a> Proof<'a> {
             );
         }
         self.writer.letters.insert(name.to_string(), ty);
-        let letter = Node::name(body.sort.clone(), name);
+        let letter = Node::name(body.sort().clone(), name);
         let equation = Node::of(EQUALS, Sort::of("formula"), vec![letter, body]);
         self.named.insert(page_label.clone(), vec![label.clone()]);
         self.trees

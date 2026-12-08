@@ -80,7 +80,7 @@ pub fn steps_relied_on(thm: &Theorem, known: &Known) -> BTreeSet<String> {
     let same = |a: &Node, b: &Node| known.alike(a, b);
     each_angle(thm, known, &mut |_, angle, said| {
         for (a, b) in [(0, 1), (1, 2), (0, 2)] {
-            let (p, q) = (&angle.children[a], &angle.children[b]);
+            let (p, q) = (&angle.children()[a], &angle.children()[b]);
             let saying: Vec<&Apart> =
                 said.iter().filter(|x| x.says(p, q, &same)).collect();
             if saying.iter().all(|x| x.step.is_some()) {
@@ -141,8 +141,8 @@ fn unsaid<'a>(
     [(0, 1), (1, 2), (0, 2)]
         .iter()
         .map(|&(a, b)| NotApart {
-            one: &angle.children[a],
-            other: &angle.children[b],
+            one: &angle.children()[a],
+            other: &angle.children()[b],
         })
         .filter(|pair| !said.iter().any(|x| x.says(pair.one, pair.other, same)))
         .collect()
@@ -270,25 +270,25 @@ fn apart(node: &Node, ids: &Ids) -> Vec<Apart> {
         step: None,
     };
     let n = node.notation();
-    if (n == CONJUNCTION || n == COMMA_CONJUNCTION) && !node.children.is_empty() {
-        return node.children.iter().flat_map(|c| apart(c, ids)).collect();
+    if (n == CONJUNCTION || n == COMMA_CONJUNCTION) && !node.children().is_empty() {
+        return node.children().iter().flat_map(|c| apart(c, ids)).collect();
     }
     if n == LOGICAL_NOT
-        && node.children.len() == 1
-        && node.children[0].notation() == EQUALITY
-        && node.children[0].children.len() == 2
+        && node.children().len() == 1
+        && node.children()[0].notation() == EQUALITY
+        && node.children()[0].children().len() == 2
     {
-        let eq = &node.children[0].children;
+        let eq = &node.children()[0].children();
         return vec![pair(&eq[0], &eq[1])];
     }
-    if (n == ids.triangle || n == ids.between) && node.children.len() == 3 {
-        let c = &node.children;
+    if (n == ids.triangle || n == ids.between) && node.children().len() == 3 {
+        let c = &node.children();
         return vec![pair(&c[0], &c[1]), pair(&c[1], &c[2]), pair(&c[0], &c[2])];
     }
     // X and Y on a side of line AB are off the line, so neither is A or B,
     // and a line through two points has them apart.
-    if (n == ids.same_side || n == ids.opposite_sides) && node.children.len() == 4 {
-        let c = &node.children;
+    if (n == ids.same_side || n == ids.opposite_sides) && node.children().len() == 4 {
+        let c = &node.children();
         return vec![
             pair(&c[2], &c[3]),
             pair(&c[0], &c[2]),
@@ -312,7 +312,7 @@ fn walk(
     found: &mut impl FnMut(&Node, &[Apart]),
 ) {
     let n = node.notation();
-    if n == ids.angle && node.children.len() == 3 {
+    if n == ids.angle && node.children().len() == 3 {
         let mut here: Vec<Apart> = said.iter().map(Apart::copy).collect();
         here.extend(earlier.iter().map(Apart::copy));
         found(node, &here);
@@ -323,14 +323,14 @@ fn walk(
         || n == CONDITIONAL;
     if in_order {
         let kept = earlier.len();
-        for child in &node.children {
+        for child in node.children() {
             walk(child, said, earlier, ids, found);
             earlier.extend(apart(child, ids));
         }
         earlier.truncate(kept);
         return;
     }
-    for child in &node.children {
+    for child in node.children() {
         walk(child, said, earlier, ids, found);
     }
 }

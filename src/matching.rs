@@ -181,22 +181,22 @@ pub fn fits_form(
     letters: &[rules::FormLetter],
     put: &mut Binding,
 ) -> bool {
-    if form.is_name() && letters.iter().any(|letter| form.text == letter.name) {
-        return match put.get(&form.text) {
+    if form.is_name() && letters.iter().any(|letter| form.text() == letter.name) {
+        return match put.get(&form.text()) {
             Some(held) => held.spelt_alike(fact),
             None => {
-                put.insert(form.text, fact.clone());
+                put.insert(form.text(), fact.clone());
                 true
             }
         };
     }
     form.notation() == fact.notation()
-        && form.text == fact.text
-        && form.children.len() == fact.children.len()
+        && form.text() == fact.text()
+        && form.children().len() == fact.children().len()
         && form
-            .children
+            .children()
             .iter()
-            .zip(&fact.children)
+            .zip(fact.children())
             .all(|(f, g)| fits_form(f, g, letters, put))
 }
 
@@ -262,14 +262,14 @@ impl<'a> Reading<'a> {
             true => node,
             false
                 if matches!(node.notation(), APPLICATION | APPLICATION_TO_TWO)
-                    && node.children.len() >= 2
-                    && node.children[0].is_name() =>
+                    && node.children().len() >= 2
+                    && node.children()[0].is_name() =>
             {
-                &node.children[0]
+                &node.children()[0]
             }
             false => return None,
         };
-        let (name, defined) = unfolds.defines.get_key_value(head.text.as_str())?;
+        let (name, defined) = unfolds.defines.get_key_value(head.text().as_str())?;
         Some((name.as_str(), defined))
     }
 }
@@ -324,16 +324,16 @@ fn head_put<'a>(node: &Node, ctx: Reading<'a>) -> Option<HeadPut<'a>> {
             (Cow::Owned(property.clone()), property)
         }
         (Defined::Rule(rule), false) => {
-            (Cow::Borrowed(&rule.body), rule.at(&node.children[1..])?)
+            (Cow::Borrowed(&rule.body), rule.at(&node.children()[1..])?)
         }
         // A name a map defines, applied, is the map applied, which reads as
         // its rule at the values (`map_applied`): p(t) with p := (s ∈ A ↦
         // f(s)) is f(t).
         (Defined::Term(term), false) => {
             let mut applied = vec![term.clone()];
-            applied.extend(node.children[1..].iter().cloned());
+            applied.extend(node.children()[1..].iter().cloned());
             let read = map_applied(&node.with_children(applied), ctx.ctx)?;
-            (Cow::Borrowed(term.children.last()?), read)
+            (Cow::Borrowed(term.children().last()?), read)
         }
     };
     Some(HeadPut {
@@ -372,7 +372,7 @@ fn application_places(node: &Node, at: &mut Vec<usize>, out: &mut Vec<Vec<usize>
     if matches!(node.notation(), APPLICATION | APPLICATION_TO_TWO) {
         out.push(at.clone());
     }
-    for (k, child) in node.children.iter().enumerate() {
+    for (k, child) in node.children().iter().enumerate() {
         at.push(k);
         application_places(child, at, out);
         at.pop();
@@ -393,8 +393,8 @@ pub fn head_read_out(node: &Node, ctx: Reading<'_>) -> Option<Node> {
 /// reading may read out.
 fn parts_unfolded(node: &Node, ctx: Reading<'_>) -> Option<(Node, Vec<Rewritten>)> {
     let mut read = Vec::new();
-    let mut kids = Vec::with_capacity(node.children.len());
-    for (i, child) in node.children.iter().enumerate() {
+    let mut kids = Vec::with_capacity(node.children().len());
+    for (i, child) in node.children().iter().enumerate() {
         match unfold_head_recorded(child, ctx) {
             Some(HeadRead {
                 read: part,
@@ -425,7 +425,7 @@ fn parts_unfolded(node: &Node, ctx: Reading<'_>) -> Option<(Node, Vec<Rewritten>
 /// reading it out may make the ground what the pattern asks.
 fn unfoldable(node: &Node, ctx: Reading<'_>) -> bool {
     ctx.define_at(node).is_some()
-        || node.children.iter().any(|c| ctx.define_at(c).is_some())
+        || node.children().iter().any(|c| ctx.define_at(c).is_some())
 }
 
 /// `node`, a value the match bound a pattern's function letter to, read as
@@ -483,9 +483,9 @@ pub struct IdentityElement {
 impl IdentityElement {
     /// Whether the node is this element, a numeral written as it.
     fn is(&self, node: &Node) -> bool {
-        node.children.is_empty()
+        node.children().is_empty()
             && node.notation() == NUMERAL
-            && node.text == self.element
+            && node.text() == self.element
     }
 }
 
@@ -677,13 +677,13 @@ fn free_names_under(
     out: &mut BTreeSet<String>,
 ) {
     if node.is_name() {
-        if !bound.contains(&node.text) {
-            out.insert(node.text.to_string());
+        if !bound.contains(&node.text()) {
+            out.insert(node.text().to_string());
         }
         return;
     }
     let binds = binders.get(&node.notation());
-    for (at, child) in node.children.iter().enumerate() {
+    for (at, child) in node.children().iter().enumerate() {
         let Some(binds) = binds else {
             free_names_under(child, binders, bound, out);
             continue;
@@ -695,9 +695,9 @@ fn free_names_under(
             let held: Vec<Symbol> = binds
                 .held
                 .iter()
-                .filter_map(|&h| node.children.get(h))
+                .filter_map(|&h| node.children().get(h))
                 .filter(|h| h.is_name())
-                .map(|h| h.text)
+                .map(|h| h.text())
                 .collect();
             let depth = bound.len();
             bound.extend(held);
@@ -746,19 +746,19 @@ pub fn binding_sites(
     out: &mut IndexSet<NodeId>,
 ) {
     if ctx.props.contains_key(&pattern.notation())
-        && pattern.children.len() == 2
-        && pattern.children[1].is_name()
-        && bound.contains(&pattern.children[1].text)
+        && pattern.children().len() == 2
+        && pattern.children()[1].is_name()
+        && bound.contains(&pattern.children()[1].text())
     {
         out.insert(pattern.id());
     }
     let Binds { held, body } = ctx.held_body(pattern.notation());
     let own: Vec<Symbol> = held
         .iter()
-        .filter(|&&at| pattern.children[at].is_name())
-        .map(|&at| pattern.children[at].text)
+        .filter(|&&at| pattern.children()[at].is_name())
+        .map(|&at| pattern.children()[at].text())
         .collect();
-    for (i, child) in pattern.children.iter().enumerate() {
+    for (i, child) in pattern.children().iter().enumerate() {
         if body.contains(&i) {
             let mut inner = bound.to_vec();
             inner.extend(own.iter().cloned());
@@ -1153,7 +1153,7 @@ impl Rewritten {
                 respelt_at_head(here, spelling_at_head(here, ctx)?).0
             }
             Rewrite::MapApplied => map_applied(here, ctx)?,
-            Rewrite::Dropped(dropped) => here.children.get(1 - dropped.hole)?.clone(),
+            Rewrite::Dropped(dropped) => here.children().get(1 - dropped.hole)?.clone(),
             Rewrite::OtherForm(form) => {
                 let (made, rewrite) = other_form_at_head(here, ctx)?;
                 if rewrite != Rewrite::OtherForm(form) {
@@ -1284,7 +1284,7 @@ enum Standard<'c> {
 fn spelling_at_head<'c>(node: &Node, ctx: &'c Context) -> Option<Standard<'c>> {
     let filled = ctx.filled.get(&node.spelling()).and_then(|all| {
         all.iter().find(|f| {
-            node.children
+            node.children()
                 .get(f.hole - 1)
                 .is_some_and(|c| c.spelling() == f.inner)
         })
@@ -1294,7 +1294,7 @@ fn spelling_at_head<'c>(node: &Node, ctx: &'c Context) -> Option<Standard<'c>> {
         None => ctx
             .turned
             .get(&node.spelling())
-            .filter(|t| t.places.len() == node.children.len())
+            .filter(|t| t.places.len() == node.children().len())
             .map(Standard::Turned),
     }
 }
@@ -1303,11 +1303,11 @@ fn spelling_at_head<'c>(node: &Node, ctx: &'c Context) -> Option<Standard<'c>> {
 /// rewrite that does it.
 fn respelt_at_head(node: &Node, here: Standard<'_>) -> (Node, Rewrite) {
     let from = node.spelling();
-    let children = &node.children;
+    let children = &node.children();
     match here {
         Standard::Turned(t) => {
             let placed = t.places.iter().map(|&p| children[p - 1].clone()).collect();
-            let made = Node::of(t.spelling, node.sort.clone(), placed);
+            let made = Node::of(t.spelling, node.sort().clone(), placed);
             (made, Rewrite::Turned { from })
         }
         Standard::Filled(f) => {
@@ -1317,10 +1317,10 @@ fn respelt_at_head(node: &Node, here: Standard<'_>) -> (Node, Rewrite) {
                 .iter()
                 .map(|p| match *p {
                     Source::Outer(n) => children[n - 1].clone(),
-                    Source::Inner(n) => inner.children[n - 1].clone(),
+                    Source::Inner(n) => inner.children()[n - 1].clone(),
                 })
                 .collect();
-            let made = Node::of(f.standard, node.sort.clone(), placed);
+            let made = Node::of(f.standard, node.sort().clone(), placed);
             (made, Rewrite::Filled { from })
         }
     }
@@ -1331,7 +1331,7 @@ fn respelt_at_head(node: &Node, here: Standard<'_>) -> (Node, Rewrite) {
 /// rewrite that drops it. None where its head holds none.
 fn identity_at_head(node: &Node, ctx: &Context) -> Option<(Node, Rewrite)> {
     let law = identity_of(node, ctx)?;
-    let hole = *law.holes.iter().find(|&&h| law.is(&node.children[h]))?;
+    let hole = *law.holes.iter().find(|&&h| law.is(&node.children()[h]))?;
     let dropped = Dropped {
         operation: node.notation_name().to_string(),
         literal: node.spelling().text().to_string(),
@@ -1339,7 +1339,7 @@ fn identity_at_head(node: &Node, ctx: &Context) -> Option<(Node, Rewrite)> {
         element: law.element.clone(),
         pattern: law.pattern,
     };
-    Some((node.children[1 - hole].clone(), Rewrite::Dropped(dropped)))
+    Some((node.children()[1 - hole].clone(), Rewrite::Dropped(dropped)))
 }
 
 /// The fact `node` states in its standard form, where it writes the other
@@ -1412,7 +1412,7 @@ fn standardized_here(
         return Some(Arc::new(Standardized { node: made, notes }));
     }
     let kids: Vec<Option<Arc<Standardized>>> = node
-        .children
+        .children()
         .iter()
         .map(|c| put_standard(c, ctx, form))
         .collect();
@@ -1434,7 +1434,7 @@ fn standardized_here(
         false => {
             let children = kids
                 .iter()
-                .zip(&node.children)
+                .zip(node.children())
                 .map(|(k, c)| k.as_ref().map_or_else(|| c.clone(), |k| k.node.clone()))
                 .collect();
             node.with_children(children)
@@ -1476,17 +1476,15 @@ fn standardized_here(
 /// letter it binds, and a map of two applied to two values the same way with
 /// each for its letter; None for anything else.
 pub fn map_applied(node: &Node, ctx: &Context) -> Option<Node> {
-    let (letters, rule, values) = match (node.notation(), node.children.as_slice()) {
-        (APPLICATION, [map, at]) => match (map.notation(), map.children.as_slice()) {
+    let (letters, rule, values) = match (node.notation(), node.children()) {
+        (APPLICATION, [map, at]) => match (map.notation(), map.children()) {
             (MAP, [letter, _, rule]) => (vec![letter], rule, vec![at]),
             _ => return None,
         },
-        (APPLICATION_TO_TWO, [map, a, b]) => {
-            match (map.notation(), map.children.as_slice()) {
-                (MAP_OF_TWO, [x, _, y, _, rule]) => (vec![x, y], rule, vec![a, b]),
-                _ => return None,
-            }
-        }
+        (APPLICATION_TO_TWO, [map, a, b]) => match (map.notation(), map.children()) {
+            (MAP_OF_TWO, [x, _, y, _, rule]) => (vec![x, y], rule, vec![a, b]),
+            _ => return None,
+        },
         _ => return None,
     };
     if !letters.iter().all(|l| l.is_name()) {
@@ -1495,7 +1493,7 @@ pub fn map_applied(node: &Node, ctx: &Context) -> Option<Node> {
     let binding: Binding = letters
         .iter()
         .zip(values)
-        .map(|(l, v)| (l.text, v.clone()))
+        .map(|(l, v)| (l.text(), v.clone()))
         .collect();
     Some(substitute_apart(rule, &binding, ctx))
 }
@@ -1510,31 +1508,29 @@ pub struct MapArgument {
 /// gives that value: one for a map, two for a map of two. Empty for
 /// anything else.
 pub fn map_arguments(node: &Node) -> Vec<MapArgument> {
-    match (node.notation(), node.children.as_slice()) {
-        (APPLICATION, [map, at]) => match (map.notation(), map.children.as_slice()) {
+    match (node.notation(), node.children()) {
+        (APPLICATION, [map, at]) => match (map.notation(), map.children()) {
             (MAP, [_, domain, _]) => vec![MapArgument {
                 value: at.clone(),
                 domain: domain.clone(),
             }],
             _ => Vec::new(),
         },
-        (APPLICATION_TO_TWO, [map, a, b]) => {
-            match (map.notation(), map.children.as_slice()) {
-                (MAP_OF_TWO, [_, first, _, second, _]) => {
-                    vec![
-                        MapArgument {
-                            value: a.clone(),
-                            domain: first.clone(),
-                        },
-                        MapArgument {
-                            value: b.clone(),
-                            domain: second.clone(),
-                        },
-                    ]
-                }
-                _ => Vec::new(),
+        (APPLICATION_TO_TWO, [map, a, b]) => match (map.notation(), map.children()) {
+            (MAP_OF_TWO, [_, first, _, second, _]) => {
+                vec![
+                    MapArgument {
+                        value: a.clone(),
+                        domain: first.clone(),
+                    },
+                    MapArgument {
+                        value: b.clone(),
+                        domain: second.clone(),
+                    },
+                ]
             }
-        }
+            _ => Vec::new(),
+        },
         _ => Vec::new(),
     }
 }
@@ -1610,21 +1606,21 @@ pub fn universals(records: &[Record]) -> IndexSet<String> {
 fn orders(a: &Node, b: &Node, ctx: &Context) -> Vec<Vec<Node>> {
     order_places(a, b, ctx)
         .iter()
-        .map(|places| places.iter().map(|&k| b.children[k].clone()).collect())
+        .map(|places| places.iter().map(|&k| b.children()[k].clone()).collect())
         .collect()
 }
 
 /// `orders` as places: for each way, the place in b of the part against
 /// each of a's, in a's order.
 fn order_places(a: &Node, b: &Node, ctx: &Context) -> Vec<Vec<usize>> {
-    let written: Vec<usize> = (0..b.children.len()).collect();
-    if ctx.equations.contains(&a.notation()) && b.children.len() == 2 {
+    let written: Vec<usize> = (0..b.children().len()).collect();
+    if ctx.equations.contains(&a.notation()) && b.children().len() == 2 {
         return vec![written, vec![1, 0]];
     }
     if let Some(&UnorderedHoles { one: i, other: j }) =
         ctx.unordered_pairs.get(&a.notation())
     {
-        if i.max(j) < b.children.len() {
+        if i.max(j) < b.children().len() {
             let mut turned = written.clone();
             turned.swap(i, j);
             return vec![written, turned];
@@ -1665,7 +1661,7 @@ pub fn match_tree<'c>(
 
 /// The pattern is one of the variables being bound.
 fn is_variable(pattern: &Node, variables: &BTreeSet<String>) -> bool {
-    pattern.is_name() && variables.contains(pattern.text.as_str())
+    pattern.is_name() && variables.contains(pattern.text().as_str())
 }
 
 /// The pattern applies a property or function that is one of the variables.
@@ -1675,16 +1671,16 @@ fn applies_variable(
     ctx: &Context,
 ) -> bool {
     ctx.props.contains_key(&pattern.notation())
-        && pattern.children.len() == 2
-        && pattern.children[0].is_name()
-        && variables.contains(pattern.children[0].text.as_str())
+        && pattern.children().len() == 2
+        && pattern.children()[0].is_name()
+        && variables.contains(pattern.children()[0].text().as_str())
 }
 
 /// The two nodes differ in what they are, so no binding makes one the other.
 fn differs(pattern: &Node, ground: &Node) -> bool {
     pattern.notation() != ground.notation()
-        || pattern.text != ground.text
-        || pattern.children.len() != ground.children.len()
+        || pattern.text() != ground.text()
+        || pattern.children().len() != ground.children().len()
 }
 
 /// `fit` would give back false at the root without copying the binding.
@@ -1713,10 +1709,10 @@ fn holds_identity(
 ) -> bool {
     identity_of(pattern, ctx).is_some_and(|law| {
         law.holes.iter().any(|&hole| {
-            let unit = &pattern.children[hole];
+            let unit = &pattern.children()[hole];
             law.is(unit)
                 || (is_variable(unit, variables)
-                    && binding.get(&unit.text).is_some_and(|b| law.is(b)))
+                    && binding.get(&unit.text()).is_some_and(|b| law.is(b)))
         })
     })
 }
@@ -1724,7 +1720,7 @@ fn holds_identity(
 /// The identity element of the operation a node applies, where it has one
 /// and two holes.
 fn identity_of<'c>(node: &Node, ctx: &'c Context) -> Option<&'c IdentityElement> {
-    if node.children.len() != 2 {
+    if node.children().len() != 2 {
         return None;
     }
     ctx.identities.get(&node.spelling())
@@ -1805,7 +1801,7 @@ fn fit_each(
 ) -> bool {
     let before = binding.len();
     if is_variable(pattern, variables) {
-        if let Some(seen) = binding.get(&pattern.text).cloned() {
+        if let Some(seen) = binding.get(&pattern.text()).cloned() {
             let none = IndexMap::new();
             let Some(met) = alike_how(&seen, ground, ctx, &none, &none) else {
                 return false;
@@ -1821,14 +1817,14 @@ fn fit_each(
             if !named {
                 return then(binding);
             }
-            binding.insert(pattern.text, ground.clone());
+            binding.insert(pattern.text(), ground.clone());
             if then(binding) {
                 return true;
             }
-            binding.insert(pattern.text, seen);
+            binding.insert(pattern.text(), seen);
             return false;
         }
-        binding.insert(pattern.text, ground.clone());
+        binding.insert(pattern.text(), ground.clone());
         return then_kept(true, before, binding, then);
     }
     if applies_variable(pattern, variables, &ctx) {
@@ -1859,7 +1855,7 @@ fn fit_each(
             if fit_structure(pattern, ground, binding, variables, sites, ctx, then) {
                 return true;
             }
-            binding.insert(pattern.children[0].text, rule);
+            binding.insert(pattern.children()[0].text(), rule);
             return then_kept(true, before, binding, then);
         }
     }
@@ -1881,8 +1877,8 @@ fn rule_at_open_argument(
     variables: &BTreeSet<String>,
     ctx: Reading<'_>,
 ) -> Option<Node> {
-    let stands = &value_read(binding.get(&pattern.children[0].text)?, ctx);
-    let [arg] = &pattern.children[1..] else {
+    let stands = &value_read(binding.get(&pattern.children()[0].text())?, ctx);
+    let [arg] = &pattern.children()[1..] else {
         return None;
     };
     let open = free_names(arg, &ctx.binders)
@@ -1892,8 +1888,8 @@ fn rule_at_open_argument(
         return None;
     }
     let mut put = Binding::new();
-    put.insert(stands.text, arg.clone());
-    Some(substitute_apart(&stands.children[0], &put, &ctx))
+    put.insert(stands.text(), arg.clone());
+    Some(substitute_apart(&stands.children()[0], &put, &ctx))
 }
 
 /// t(u) where t is bound already to a map: the map's rule with u, as the
@@ -1905,11 +1901,11 @@ fn map_at_argument(
     binding: &Binding,
     ctx: Reading<'_>,
 ) -> Option<Node> {
-    let stands = value_read(binding.get(&pattern.children[0].text)?, ctx);
+    let stands = value_read(binding.get(&pattern.children()[0].text())?, ctx);
     let mut children = vec![stands];
-    children.extend(pattern.children[1..].iter().cloned());
+    children.extend(pattern.children()[1..].iter().cloned());
     map_applied(
-        &Node::of(pattern.spelling(), pattern.sort.clone(), children),
+        &Node::of(pattern.spelling(), pattern.sort().clone(), children),
         &ctx,
     )
 }
@@ -1926,16 +1922,16 @@ fn applied_as_rule(
     sites: &IndexSet<NodeId>,
     ctx: &Context,
 ) -> Option<Node> {
-    let name = &pattern.children[0].text;
-    let arg = read_at(&pattern.children[1], binding, ctx);
+    let name = &pattern.children()[0].text();
+    let arg = read_at(&pattern.children()[1], binding, ctx);
     let plain = ground.notation() == pattern.notation()
-        && ground.children.len() == 2
-        && ground.children[1].spelt_alike(&arg);
+        && ground.children().len() == 2
+        && ground.children()[1].spelt_alike(&arg);
     (plain
         && !binding.contains_key(name)
         && sites.contains(&pattern.id())
         && arg.is_name())
-    .then(|| Node::property(&arg.text, ground.clone()))
+    .then(|| Node::property(&arg.text(), ground.clone()))
 }
 
 /// The ground written in the pattern's spelling, where the ground is the
@@ -1949,9 +1945,9 @@ fn unfilled(pattern: &Node, ground: &Node, ctx: &Context) -> Option<Node> {
         return None;
     }
     let f = ctx.filled.get(&pattern.spelling())?.iter().find(|f| {
-        f.standard == ground.spelling() && f.places.len() == ground.children.len()
+        f.standard == ground.spelling() && f.places.len() == ground.children().len()
     })?;
-    let held = pattern.children.get(f.hole - 1)?;
+    let held = pattern.children().get(f.hole - 1)?;
     if held.spelling() == f.inner {
         return None;
     }
@@ -1959,7 +1955,7 @@ fn unfilled(pattern: &Node, ground: &Node, ctx: &Context) -> Option<Node> {
         f.places
             .iter()
             .position(|&p| p == wanted)
-            .map(|at| ground.children[at].clone())
+            .map(|at| ground.children()[at].clone())
     };
     let inner_holes = f
         .places
@@ -1972,16 +1968,20 @@ fn unfilled(pattern: &Node, ground: &Node, ctx: &Context) -> Option<Node> {
     let inner_children: Vec<Node> = (1..=inner_holes)
         .map(|n| from(Source::Inner(n)))
         .collect::<Option<Vec<Node>>>()?;
-    let inner = Node::of(f.inner, held.sort.clone(), inner_children);
+    let inner = Node::of(f.inner, held.sort().clone(), inner_children);
     let mut children = Vec::new();
-    for n in 1..=pattern.children.len() {
+    for n in 1..=pattern.children().len() {
         if n == f.hole {
             children.push(inner.clone());
         } else {
             children.push(from(Source::Outer(n))?);
         }
     }
-    Some(Node::of(pattern.spelling(), ground.sort.clone(), children))
+    Some(Node::of(
+        pattern.spelling(),
+        ground.sort().clone(),
+        children,
+    ))
 }
 
 /// Each way the pattern fits the ground part by part, as `fit_each` does
@@ -2015,12 +2015,12 @@ fn fit_structure(
         // A part holding an occurrence that decides what a function letter
         // stands for is paired before the parts that only check it:
         // t(k + 1) − t(k) reads t off t(k), wherever t(k) is written.
-        let rest: Vec<usize> = (0..pattern.children.len())
+        let rest: Vec<usize> = (0..pattern.children().len())
             .filter(|i| !held.contains(i))
             .collect();
         let (deciding, checking): (Vec<usize>, Vec<usize>) = rest
             .into_iter()
-            .partition(|&i| holds_site(&pattern.children[i], sites));
+            .partition(|&i| holds_site(&pattern.children()[i], sites));
         first.extend(deciding);
         first.extend(checking);
         let mut marked = |b: &mut Binding| {
@@ -2029,10 +2029,10 @@ fn fit_structure(
         };
         if ctx.unordered.contains(&pattern.notation()) {
             let mut pairing = Pairing {
-                pattern: &pattern.children,
-                ground: &ground.children,
+                pattern: pattern.children(),
+                ground: ground.children(),
                 order: &first,
-                taken: vec![false; ground.children.len()],
+                taken: vec![false; ground.children().len()],
             };
             if fit_in_any_order(
                 &mut pairing,
@@ -2048,7 +2048,7 @@ fn fit_structure(
         } else {
             for children in orders(&pattern, ground, &ctx) {
                 let parts = Parts {
-                    pattern: &pattern.children,
+                    pattern: pattern.children(),
                     ground: &children,
                     order: &first,
                 };
@@ -2311,7 +2311,7 @@ fn parts_related_how(
     related: &dyn Fn(&Node, &Node) -> Option<Meeting>,
 ) -> Option<Meeting> {
     if ctx.unordered.contains(&a.notation()) {
-        return paired_in_some_order(a, &a.children, &b.children, related);
+        return paired_in_some_order(a, a.children(), b.children(), related);
     }
     order_places(a, b, ctx)
         .iter()
@@ -2325,15 +2325,15 @@ fn parts_related_how(
                 },
                 ..Meeting::default()
             };
-            for (k, (x, &at)) in a.children.iter().zip(places.iter()).enumerate() {
-                out = out.with(related(x, &b.children[at])?.under(k, at));
+            for (k, (x, &at)) in a.children().iter().zip(places.iter()).enumerate() {
+                out = out.with(related(x, &b.children()[at])?.under(k, at));
             }
             // Two holes of a notation that stands in no order in those two
             // only, taken the other way round.
             if let (true, Some(&UnorderedHoles { one: i, other: j })) =
                 (way > 0, ctx.unordered_pairs.get(&a.notation()))
             {
-                let mut order: Vec<usize> = (0..a.children.len()).collect();
+                let mut order: Vec<usize> = (0..a.children().len()).collect();
                 order.swap(i, j);
                 out.flips.push(Flip {
                     notation: a.notation_name().to_string(),
@@ -2351,7 +2351,7 @@ fn parts_related_how(
 fn holds_site(node: &Node, sites: &IndexSet<NodeId>) -> bool {
     !sites.is_empty()
         && (sites.contains(&node.id())
-            || node.children.iter().any(|c| holds_site(c, sites)))
+            || node.children().iter().any(|c| holds_site(c, sites)))
 }
 
 /// A pattern's operation read with its identity element in one hole, the
@@ -2369,12 +2369,12 @@ fn without_identity(
         return false;
     };
     for &hole in &law.holes {
-        let (unit, kept) = (&pattern.children[hole], &pattern.children[1 - hole]);
+        let (unit, kept) = (&pattern.children()[hole], &pattern.children()[1 - hole]);
         // The element is one the instance has, written or a variable already
         // fixed as it: none is made up to read x as 0 + x.
         let written = law.is(unit)
             || (is_variable(unit, variables)
-                && binding.get(&unit.text).is_some_and(|b| law.is(b)));
+                && binding.get(&unit.text()).is_some_and(|b| law.is(b)));
         if written && fit_each(kept, ground, binding, variables, sites, ctx, then) {
             return true;
         }
@@ -2403,24 +2403,24 @@ fn bound_as(
     let Binds { held, body } = ctx.held_body(pattern.notation());
     let mut pattern = pattern.clone();
     for at in held {
-        let ours = pattern.children[at].clone();
-        let theirs = ground.children[at].clone();
+        let ours = pattern.children()[at].clone();
+        let theirs = ground.children()[at].clone();
         let paired_elsewhere = binding
-            .get(&ours.text)
-            .is_some_and(|stood| stood.is_name() && stood.text != theirs.text);
+            .get(&ours.text())
+            .is_some_and(|stood| stood.is_name() && stood.text() != theirs.text());
         if !ours.is_name()
             || !theirs.is_name()
-            || ours.text == theirs.text
-            || (variables.contains(ours.text.as_str()) && !paired_elsewhere)
-            || variables.contains(theirs.text.as_str())
-            || pattern.names().contains(theirs.text.as_str())
+            || ours.text() == theirs.text()
+            || (variables.contains(ours.text().as_str()) && !paired_elsewhere)
+            || variables.contains(theirs.text().as_str())
+            || pattern.names().contains(theirs.text().as_str())
         {
             continue;
         }
         let mut swap = Binding::new();
-        swap.insert(ours.text, theirs.clone());
+        swap.insert(ours.text(), theirs.clone());
         let children = pattern
-            .children
+            .children()
             .iter()
             .enumerate()
             .map(|(i, c)| {
@@ -2554,7 +2554,7 @@ impl Flip {
         let parts: Vec<Node> = self
             .order
             .iter()
-            .filter_map(|&k| self.term.children.get(k).cloned())
+            .filter_map(|&k| self.term.children().get(k).cloned())
             .collect();
         self.term.with_children(parts)
     }
@@ -2824,7 +2824,7 @@ impl Meeting {
         let mut out = tree.clone();
         for at in &turns {
             let equation = node_at(&out, at)?;
-            let [left, right] = equation.children.as_slice() else {
+            let [left, right] = equation.children() else {
                 return None;
             };
             let turned = equation.with_children(vec![right.clone(), left.clone()]);
@@ -3119,10 +3119,10 @@ fn identity_kept<'c>(node: &Node, ctx: impl Into<Reading<'c>>) -> Option<Node> {
     let ctx = ctx.into().ctx;
     let law = identity_of(node, ctx)?;
     law.holes.iter().find_map(|&hole| {
-        let at = &node.children[hole];
+        let at = &node.children()[hole];
         let is_element =
             law.is(at) || identity_kept(at, ctx).is_some_and(|i| law.is(&i));
-        is_element.then(|| node.children[1 - hole].clone())
+        is_element.then(|| node.children()[1 - hole].clone())
     })
 }
 
@@ -3145,7 +3145,7 @@ pub fn identities_dropped(instance: &Node, ground: &Node, ctx: &Context) -> Vec<
         for change in met.changes(which) {
             if let Rewrite::Dropped(dropped) = &change.rewrite {
                 let kept = node_at(&now, &change.at)
-                    .and_then(|operation| operation.children.get(1 - dropped.hole));
+                    .and_then(|operation| operation.children().get(1 - dropped.hole));
                 out.extend(kept.map(|k| bare(k, ctx)));
             }
             let Some(made) = change.made_in(&now, ctx) else {
@@ -3159,10 +3159,10 @@ pub fn identities_dropped(instance: &Node, ground: &Node, ctx: &Context) -> Vec<
 
 /// A term with every identity element dropped, its parts first.
 pub fn bare(node: &Node, ctx: &Context) -> Node {
-    if node.children.is_empty() {
+    if node.children().is_empty() {
         return node.clone();
     }
-    let kids: Vec<Node> = node.children.iter().map(|c| bare(c, ctx)).collect();
+    let kids: Vec<Node> = node.children().iter().map(|c| bare(c, ctx)).collect();
     let mut out = node.with_children(kids);
     while let Some(kept) = identity_kept(&out, ctx) {
         out = kept;
@@ -3186,19 +3186,19 @@ fn alike_as_written(
     theirs: &IndexMap<Symbol, Symbol>,
 ) -> Option<Meeting> {
     if a.is_name() && b.is_name() {
-        if ours.contains_key(&a.text) || theirs.contains_key(&b.text) {
-            let paired = ours.get(&a.text) == Some(&b.text)
-                && theirs.get(&b.text) == Some(&a.text);
+        if ours.contains_key(&a.text()) || theirs.contains_key(&b.text()) {
+            let paired = ours.get(&a.text()) == Some(&b.text())
+                && theirs.get(&b.text()) == Some(&a.text());
             return paired.then(|| Meeting {
-                renamed: a.text != b.text,
+                renamed: a.text() != b.text(),
                 ..Meeting::default()
             });
         }
-        return (a.text == b.text).then(Meeting::default);
+        return (a.text() == b.text()).then(Meeting::default);
     }
     if a.notation() != b.notation()
-        || a.text != b.text
-        || a.children.len() != b.children.len()
+        || a.text() != b.text()
+        || a.children().len() != b.children().len()
     {
         return None;
     }
@@ -3211,8 +3211,8 @@ fn alike_as_written(
         .held
         .iter()
         .map(|&at| HeldLetters {
-            ours: &a.children[at],
-            theirs: &b.children[at],
+            ours: &a.children()[at],
+            theirs: &b.children()[at],
         })
         .collect();
     if pairs
@@ -3224,16 +3224,16 @@ fn alike_as_written(
     let mut inner_ours = ours.clone();
     let mut inner_theirs = theirs.clone();
     for p in &pairs {
-        inner_ours.insert(p.ours.text, p.theirs.text);
+        inner_ours.insert(p.ours.text(), p.theirs.text());
     }
     for p in &pairs {
-        inner_theirs.insert(p.theirs.text, p.ours.text);
+        inner_theirs.insert(p.theirs.text(), p.ours.text());
     }
     let mut out = Meeting {
-        renamed: pairs.iter().any(|p| p.ours.text != p.theirs.text),
+        renamed: pairs.iter().any(|p| p.ours.text() != p.theirs.text()),
         ..Meeting::default()
     };
-    for (i, (p, q)) in a.children.iter().zip(b.children.iter()).enumerate() {
+    for (i, (p, q)) in a.children().iter().zip(b.children().iter()).enumerate() {
         if shape.held.contains(&i) {
             continue;
         }
@@ -3292,7 +3292,7 @@ pub(crate) fn put_places(
     }
     let mut any = false;
     let kids: Vec<Node> = start
-        .children
+        .children()
         .iter()
         .map(|c| match put_places(c, was, now, ctx) {
             Some(put) => {
@@ -3324,9 +3324,9 @@ pub fn put_at_some(
         return true;
     }
     if start.notation() == aim.notation()
-        && start.text == aim.text
-        && !start.children.is_empty()
-        && start.children.len() == aim.children.len()
+        && start.text() == aim.text()
+        && !start.children().is_empty()
+        && start.children().len() == aim.children().len()
         && parts_related(start, aim, ctx, &|a, b| {
             substituted_in(a, b, left, right, ctx)
         })
@@ -3372,7 +3372,7 @@ pub fn places_of(term: &Node, was: &Node) -> Vec<Vec<usize>> {
             out.push(at.clone());
             return;
         }
-        for (k, child) in term.children.iter().enumerate() {
+        for (k, child) in term.children().iter().enumerate() {
             at.push(k);
             walk(child, was, at, out);
             at.pop();
@@ -3398,7 +3398,7 @@ pub fn places_alike(term: &Node, was: &Node, ctx: &Context) -> Vec<Vec<usize>> {
             out.push(at.clone());
             return;
         }
-        for (k, child) in term.children.iter().enumerate() {
+        for (k, child) in term.children().iter().enumerate() {
             at.push(k);
             walk(child, was, ctx, at, out);
             at.pop();
@@ -3412,7 +3412,8 @@ pub fn places_alike(term: &Node, was: &Node, ctx: &Context) -> Vec<Vec<usize>> {
 /// The node at `path`, a path of children from the top of `tree`; None
 /// where the tree has no such place.
 pub fn node_at<'n>(tree: &'n Node, path: &[usize]) -> Option<&'n Node> {
-    path.iter().try_fold(tree, |node, &k| node.children.get(k))
+    path.iter()
+        .try_fold(tree, |node, &k| node.children().get(k))
 }
 
 /// The term with `now` put at each of `places`, paths of children from the
@@ -3422,7 +3423,7 @@ pub fn put_at_places(term: &Node, places: &[Vec<usize>], now: &Node) -> Node {
         return now.clone();
     }
     let children = term
-        .children
+        .children()
         .iter()
         .enumerate()
         .map(|(k, child)| {
@@ -3470,14 +3471,14 @@ fn places_put(
         return true;
     }
     let shaped = start.notation() == aim.notation()
-        && start.text == aim.text
-        && !start.children.is_empty()
-        && start.children.len() == aim.children.len();
+        && start.text() == aim.text()
+        && !start.children().is_empty()
+        && start.children().len() == aim.children().len();
     shaped
         && start
-            .children
+            .children()
             .iter()
-            .zip(&aim.children)
+            .zip(aim.children())
             .enumerate()
             .all(|(k, (s, a))| {
                 at.push(k);
@@ -3495,21 +3496,21 @@ fn property(
     sites: &IndexSet<NodeId>,
     ctx: Reading<'_>,
 ) -> bool {
-    let name = &pattern.children[0].text;
-    let arg = read_at(&pattern.children[1], binding, &ctx);
+    let name = &pattern.children()[0].text();
+    let arg = read_at(&pattern.children()[1], binding, &ctx);
     let Some(stands) = binding.get(name).map(|s| value_read(s, ctx)) else {
         if !sites.contains(&pattern.id()) || !arg.is_name() {
             return false; // only the inside occurrence decides
         }
-        binding.insert(*name, Node::property(&arg.text, ground.clone()));
+        binding.insert(*name, Node::property(&arg.text(), ground.clone()));
         return true;
     };
     if stands.notation() != PROPERTY_OF {
         return false;
     }
     let mut at = Binding::new();
-    at.insert(stands.text, arg);
-    let filled = substitute_apart(&stands.children[0], &at, &ctx);
+    at.insert(stands.text(), arg);
+    let filled = substitute_apart(&stands.children()[0], &at, &ctx);
     alike_top(&filled, ground, ctx)
 }
 
@@ -3533,13 +3534,13 @@ pub fn property_said(
     {
         return None;
     }
-    let stands = binding.get(&pattern.children[0].text)?;
+    let stands = binding.get(&pattern.children()[0].text())?;
     if stands.notation() != PROPERTY_OF {
         return None;
     }
     let mut at = Binding::new();
-    at.insert(stands.text, pattern.children[1].clone());
-    Some(substitute_apart(&stands.children[0], &at, ctx))
+    at.insert(stands.text(), pattern.children()[1].clone());
+    Some(substitute_apart(&stands.children()[0], &at, ctx))
 }
 
 /// What a property or a function is applied to, in the ground's terms.
@@ -3565,7 +3566,7 @@ fn read_at(arg: &Node, binding: &Binding, ctx: &Context) -> Node {
 /// bound to s ↦ E(s) gives back E(s) itself each time. What such a rule
 /// gives is the page's own term, which is compared as written.
 fn names_its_letter(pattern: &Node, binding: &Binding, ctx: &Context) -> bool {
-    let letter = &pattern.children[0].text;
+    let letter = &pattern.children()[0].text();
     binding
         .get(letter)
         .is_some_and(|rule| free_names(rule, &ctx.binders).contains(letter.as_str()))
@@ -3591,14 +3592,14 @@ fn family(
     sites: &IndexSet<NodeId>,
     ctx: Reading<'_>,
 ) -> Option<bool> {
-    let name = &pattern.children[0].text;
-    let arg = read_at(&pattern.children[1], binding, &ctx);
+    let name = &pattern.children()[0].text();
+    let arg = read_at(&pattern.children()[1], binding, &ctx);
     let stands = binding.get(name).map(|s| value_read(s, ctx));
     if let Some(stands) = &stands {
         if stands.notation() == PROPERTY_OF {
             let mut at = Binding::new();
-            at.insert(stands.text, arg.clone());
-            let filled = substitute_apart(&stands.children[0], &at, &ctx);
+            at.insert(stands.text(), arg.clone());
+            let filled = substitute_apart(&stands.children()[0], &at, &ctx);
             // At a letter still to be bound, a "there is"'s own in u =
             // E(s), the rule there is matched, which binds it: E(s) with E
             // the map n ↦ 2n meets 2m at s := m. A rule naming the page's
@@ -3606,7 +3607,7 @@ fn family(
             // (`names_its_letter`).
             if !names_its_letter(pattern, binding, &ctx)
                 && is_variable(&arg, variables)
-                && !binding.contains_key(&arg.text)
+                && !binding.contains_key(&arg.text())
             {
                 return Some(fit(&filled, ground, binding, variables, sites, ctx));
             }
@@ -3614,10 +3615,10 @@ fn family(
         }
     }
     let plain = ground.notation() == pattern.notation()
-        && ground.children.len() == 2
-        && ground.children[1].spelt_alike(&arg);
+        && ground.children().len() == 2
+        && ground.children()[1].spelt_alike(&arg);
     if stands.is_none() && sites.contains(&pattern.id()) && arg.is_name() && !plain {
-        binding.insert(*name, Node::property(&arg.text, ground.clone()));
+        binding.insert(*name, Node::property(&arg.text(), ground.clone()));
         return Some(true);
     }
     None
@@ -3702,7 +3703,7 @@ fn expand_to(node: &Node, definitions: &Definitions, depth: i32) -> Node {
         return node.clone();
     }
     if node.is_name() {
-        match definitions.get(node.text.as_str()) {
+        match definitions.get(node.text().as_str()) {
             // A function of one argument standing alone is its rule, a
             // property with the argument as its hole. One of two has no such
             // reading, and its name stands as written.
@@ -3717,13 +3718,13 @@ fn expand_to(node: &Node, definitions: &Definitions, depth: i32) -> Node {
         }
     }
     if matches!(node.notation(), APPLICATION | APPLICATION_TO_TWO)
-        && node.children.len() >= 2
-        && node.children[0].is_name()
+        && node.children().len() >= 2
+        && node.children()[0].is_name()
     {
         if let Some(Defined::Rule(rule)) =
-            definitions.get(node.children[0].text.as_str())
+            definitions.get(node.children()[0].text().as_str())
         {
-            let values: Vec<Node> = node.children[1..]
+            let values: Vec<Node> = node.children()[1..]
                 .iter()
                 .map(|c| expand_to(c, definitions, depth))
                 .collect();
@@ -3732,11 +3733,11 @@ fn expand_to(node: &Node, definitions: &Definitions, depth: i32) -> Node {
             }
         }
     }
-    if node.children.is_empty() {
+    if node.children().is_empty() {
         return node.clone();
     }
     node.with_children(
-        node.children
+        node.children()
             .iter()
             .map(|c| expand_to(c, definitions, depth))
             .collect(),
@@ -3783,8 +3784,8 @@ pub fn bound_apart(
         let mut taken: BTreeSet<String> = used.union(clash).cloned().collect();
         taken.extend(node.names().iter().map(|n| n.to_string()));
         for &at in held {
-            let var = &node.children[at];
-            if !var.is_name() || !clash.contains(var.text.as_str()) {
+            let var = &node.children()[at];
+            if !var.is_name() || !clash.contains(var.text().as_str()) {
                 continue;
             }
             let letter = fresh_letters()
@@ -3792,14 +3793,14 @@ pub fn bound_apart(
                 .find(|c| !taken.contains(c))
                 .unwrap_or_default();
             taken.insert(letter.clone());
-            let fresh = Node::name(var.sort.clone(), &letter);
+            let fresh = Node::name(var.sort().clone(), &letter);
             spelt.insert(at, fresh.clone());
-            renamed.insert(var.text, fresh);
+            renamed.insert(var.text(), fresh);
         }
     }
     let body = held.map(|(_, body)| body).unwrap_or_default();
     let children: Vec<Node> = node
-        .children
+        .children()
         .iter()
         .enumerate()
         .map(|(i, c)| {
@@ -3816,7 +3817,7 @@ pub fn bound_apart(
         .collect();
     // A tree no binder in it renames is the tree itself, whose nodes keep
     // their identity (`Node::same`).
-    if children.iter().zip(&node.children).all(|(a, b)| a.same(b)) {
+    if children.iter().zip(node.children()).all(|(a, b)| a.same(b)) {
         return node.clone();
     }
     node.with_children(children)
@@ -3831,28 +3832,29 @@ pub fn substitute_apart_by(
 ) -> Node {
     if node.notation() == NAME || node.notation() == NUMERAL {
         return binding
-            .get(&node.text)
+            .get(&node.text())
             .cloned()
             .unwrap_or_else(|| node.clone());
     }
     // A leaf that is no name holds nothing to put in, and a literal keeps the
     // term it stands for, which a rebuilt node would not.
-    if node.children.is_empty() {
+    if node.children().is_empty() {
         return node.clone();
     }
     let (held, body) = match binders.get(&node.notation()) {
         Some(b) => (b.held.clone(), b.body.clone()),
         None => (Vec::new(), Vec::new()),
     };
-    if held.is_empty() || held.iter().any(|&at| !node.children[at].is_name()) {
+    if held.is_empty() || held.iter().any(|&at| !node.children()[at].is_name()) {
         return node.with_children(
-            node.children
+            node.children()
                 .iter()
                 .map(|c| substitute_apart_by(c, binding, binders))
                 .collect(),
         );
     }
-    let own: BTreeSet<Symbol> = held.iter().map(|&at| node.children[at].text).collect();
+    let own: BTreeSet<Symbol> =
+        held.iter().map(|&at| node.children()[at].text()).collect();
     let inner: Binding = binding
         .iter()
         .filter(|(k, _)| !own.contains(*k))
@@ -3865,23 +3867,23 @@ pub fn substitute_apart_by(
     let mut spelt: IndexMap<usize, Node> = IndexMap::new();
     let mut renamed = inner.clone();
     for &at in &held {
-        let var = &node.children[at];
+        let var = &node.children()[at];
         if inner
             .values()
-            .any(|v| v.names().contains(var.text.as_str()))
+            .any(|v| v.names().contains(var.text().as_str()))
         {
             let letter = fresh_letters()
                 .into_iter()
                 .find(|c| !used.contains(c))
                 .unwrap_or_default();
-            let fresh = Node::name(var.sort.clone(), &letter);
+            let fresh = Node::name(var.sort().clone(), &letter);
             used.insert(letter);
             spelt.insert(at, fresh.clone());
-            renamed.insert(var.text, fresh);
+            renamed.insert(var.text(), fresh);
         }
     }
     let children = node
-        .children
+        .children()
         .iter()
         .enumerate()
         .map(|(i, c)| {

@@ -65,8 +65,8 @@ pub enum Ask {
 impl Ask {
     /// The condition's shape, read off its tree.
     pub fn of(formula: &Node) -> Ask {
-        let kids = formula.children.as_slice();
-        let zero = |n: &Node| n.notation() == NUMERAL && n.text == "0";
+        let kids = formula.children();
+        let zero = |n: &Node| n.notation() == NUMERAL && n.text() == "0";
         let shaped = match (formula.notation(), formula.spelling(), kids) {
             (_, OR, [a, b]) => {
                 return Ask::Either(Box::new(Ask::of(a)), Box::new(Ask::of(b)))
@@ -74,12 +74,10 @@ impl Ask {
             (_, AND, [a, b]) => {
                 return Ask::Both(Box::new(Ask::of(a)), Box::new(Ask::of(b)))
             }
-            (LOGICAL_NOT, _, [inner]) => {
-                match (inner.notation(), inner.children.as_slice()) {
-                    (EQUALITY, [h, z]) if zero(z) => hole(h).map(Ask::NotZero),
-                    _ => None,
-                }
-            }
+            (LOGICAL_NOT, _, [inner]) => match (inner.notation(), inner.children()) {
+                (EQUALITY, [h, z]) if zero(z) => hole(h).map(Ask::NotZero),
+                _ => None,
+            },
             (_, GREATER, [h, z]) if zero(z) => hole(h).map(Ask::Positive),
             (_, AT_LEAST, [h, z]) if zero(z) => hole(h).map(Ask::AtLeastZero),
             (MEMBERSHIP, _, [h, set]) if set.spelling() == NATURALS0 => {
@@ -96,7 +94,7 @@ fn hole(name: &Node) -> Option<usize> {
     if !name.is_name() {
         return None;
     }
-    let digits = name.text.strip_prefix('_')?;
+    let digits = name.text().as_str().strip_prefix('_')?;
     digits.parse::<usize>().ok()?.checked_sub(1)
 }
 

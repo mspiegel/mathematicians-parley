@@ -675,15 +675,15 @@ pub fn step_bounds_of(
         // membership the step shows beside an equation (`places_shown`),
         // as the step's lines hold them.
         for read in record.read_at.get(i).into_iter().flatten() {
-            if let [letter, _, body] = read.said.children.as_slice() {
-                let put = Binding::from([(letter.text, read.letter.clone())]);
+            if let [letter, _, body] = read.said.children() {
+                let put = Binding::from([(letter.text(), read.letter.clone())]);
                 lines.push(matching::substitute_apart(body, &put, ctx));
             }
         }
         for shown in record.places_shown.get(i).into_iter().flatten() {
             if let record::ShownBy::Beside(beside) = &shown.by {
                 if let Some(stated) = &beside.other_stated {
-                    if let [_, set] = stated.children.as_slice() {
+                    if let [_, set] = stated.children() {
                         lines.push(
                             stated.with_children(vec![shown.term.clone(), set.clone()]),
                         );
@@ -831,7 +831,7 @@ fn counted_sets(formula: &Node) -> Vec<Node> {
         .walk()
         .into_iter()
         .filter(|c| c.notation() == CARDINALITY)
-        .filter_map(|c| c.children.first().cloned())
+        .filter_map(|c| c.children().first().cloned())
         .collect()
 }
 
@@ -1136,7 +1136,7 @@ fn defines_written_at(thm: &Theorem, record: &CheckedTheorem, i: usize) -> Vec<u
 fn substitution_trees(sub: &record::Substituted, out: &mut Vec<Node>) {
     out.push(sub.start.clone());
     out.push(sub.equation.clone());
-    for side in &sub.equation.children {
+    for side in sub.equation.children() {
         out.push(matching::put_at_places(&sub.start, &sub.put.places, side));
     }
 }
@@ -1297,7 +1297,7 @@ pub fn define_values_of(
             .collect();
         let system_of = |set: &Node| match citing::set_system(set) {
             Some(s) => Some(s),
-            None if set.is_name() => record.set_systems.get(&*set.text).copied(),
+            None if set.is_name() => record.set_systems.get(&*set.text()).copied(),
             None => None,
         };
         let mut said: Vec<(String, System, bool)> = Vec::new();
@@ -1333,24 +1333,21 @@ fn values_said(
     node: &Node,
     system_of: &dyn Fn(&Node) -> Option<System>,
 ) -> Option<(String, System)> {
-    match (node.notation(), node.children.as_slice()) {
+    match (node.notation(), node.children()) {
         (FUNCTION_TYPE, [f, _, to]) if f.is_name() => {
-            Some((f.text.to_string(), system_of(to)?))
+            Some((f.text().to_string(), system_of(to)?))
         }
         (FOR_ALL, [letter, _, body]) => {
-            let (MEMBERSHIP, [value, set]) =
-                (body.notation(), body.children.as_slice())
-            else {
+            let (MEMBERSHIP, [value, set]) = (body.notation(), body.children()) else {
                 return None;
             };
-            let (APPLICATION, [f, at]) = (value.notation(), value.children.as_slice())
-            else {
+            let (APPLICATION, [f, at]) = (value.notation(), value.children()) else {
                 return None;
             };
-            if !f.is_name() || !at.is_name() || at.text != letter.text {
+            if !f.is_name() || !at.is_name() || at.text() != letter.text() {
                 return None;
             }
-            Some((f.text.to_string(), system_of(set)?))
+            Some((f.text().to_string(), system_of(set)?))
         }
         _ => None,
     }
@@ -3108,7 +3105,7 @@ fn pairs_for_themselves(just: &Justification, k: &Known<'_>) -> Vec<String> {
         .pairs()
         .filter(|(name, value)| {
             k.whole_as_written(value)
-                .is_some_and(|n| n.is_name() && n.text.as_str() == *name)
+                .is_some_and(|n| n.is_name() && n.text().as_str() == *name)
         })
         .map(|(name, _)| name.to_string())
         .collect()

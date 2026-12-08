@@ -173,8 +173,11 @@ impl<'a> Proof<'a> {
             let printed = if node.names().is_empty() {
                 let mut floor = super::super::templates::Num::Int;
                 for c in self.cited_parts(&step.just.refs) {
-                    for side in
-                        c.node.children.iter().filter(|s| self.writer.is_number(s))
+                    for side in c
+                        .node
+                        .children()
+                        .iter()
+                        .filter(|s| self.writer.is_number(s))
                     {
                         if let Route::Built(n) = self.writer.carrier(side) {
                             floor = floor.max(n);
@@ -239,7 +242,7 @@ impl<'a> Proof<'a> {
                 {
                     // In ℕ or ℕ₀ where the range starts at 1 or 0, as the
                     // page says once (`citing::range_system`).
-                    let system = match node.children.get(1) {
+                    let system = match node.children().get(1) {
                         Some(range) => super::super::expr::range_letter_system(range),
                         None => super::super::expr::System::Type(
                             super::super::templates::Num::Int,
@@ -271,15 +274,15 @@ impl<'a> Proof<'a> {
     /// ℕ`, where the letter is new, with the type `Writer::function_between`
     /// gives it.
     pub(super) fn function_said(&self, node: &Node) -> Option<(String, LetterType)> {
-        let [g, from, to] = node.children.as_slice() else {
+        let [g, from, to] = node.children() else {
             return None;
         };
         let new = node.notation() == FUNCTION_TYPE
             && g.is_name()
-            && !self.writer.letters.contains_key(g.text.as_str());
+            && !self.writer.letters.contains_key(g.text().as_str());
         new.then(|| self.writer.function_between(from, to))
             .flatten()
-            .map(|ty| (g.text.to_string(), ty))
+            .map(|ty| (g.text().to_string(), ty))
     }
 
     /// The letter a line says is a part of a set, `W ⊆ X`, read in its
@@ -291,17 +294,16 @@ impl<'a> Proof<'a> {
         node: &Node,
     ) -> Option<(String, super::super::expr::Members)> {
         let node = matching::head_standard(node, self.sources.ctx);
-        let (MEMBERSHIP, [w, power]) = (node.notation(), node.children.as_slice())
-        else {
+        let (MEMBERSHIP, [w, power]) = (node.notation(), node.children()) else {
             return None;
         };
-        let (POWERSET, [set]) = (power.notation(), power.children.as_slice()) else {
+        let (POWERSET, [set]) = (power.notation(), power.children()) else {
             return None;
         };
-        let new = w.is_name() && !self.writer.letters.contains_key(w.text.as_str());
+        let new = w.is_name() && !self.writer.letters.contains_key(w.text().as_str());
         new.then(|| self.writer.set_members(set))
             .flatten()
-            .map(|m| (w.text.to_string(), m))
+            .map(|m| (w.text().to_string(), m))
     }
 
     /// The letter a line says is a member of a set, `x ∈ A`, where the
@@ -310,15 +312,15 @@ impl<'a> Proof<'a> {
         &self,
         node: &Node,
     ) -> Option<(String, super::super::expr::Members)> {
-        let [x, set] = node.children.as_slice() else {
+        let [x, set] = node.children() else {
             return None;
         };
         let new = node.notation() == MEMBERSHIP
             && x.is_name()
-            && !self.writer.letters.contains_key(x.text.as_str());
+            && !self.writer.letters.contains_key(x.text().as_str());
         new.then(|| self.writer.members_of(set))
             .flatten()
-            .map(|m| (x.text.to_string(), m))
+            .map(|m| (x.text().to_string(), m))
     }
 
     /// The writer as it stands in step `i`'s scope, as the checker recorded
@@ -701,8 +703,8 @@ impl<'a> Proof<'a> {
             let real = claim.iter().any(|(node, _)| {
                 node.walk().iter().any(|n| {
                     matches!(n.notation(), SQUARE_ROOT | PI)
-                        || n.children.first().is_some_and(|f| {
-                            matches!(&*f.text, "cos" | "sin" | "exp" | "ln" | "tan")
+                        || n.children().first().is_some_and(|f| {
+                            matches!(&*f.text(), "cos" | "sin" | "exp" | "ln" | "tan")
                         })
                 })
             });
@@ -789,7 +791,7 @@ impl<'a> Proof<'a> {
             .iter()
             .filter_map(|n| {
                 let t = self.writer.template(n).built()?;
-                Some(t.holes.clone().into_iter().zip(n.children.clone()))
+                Some(t.holes.clone().into_iter().zip(n.children().to_vec()))
             })
             .flatten()
             .filter_map(|(slot, filled)| match slot {
@@ -1044,11 +1046,10 @@ impl<'a> Proof<'a> {
             .into_iter()
             .filter(|c| matches!(c.proof.kind, super::super::doc::TermKind::Letter(_)))
             .filter_map(|c| {
-                let (said, negated) =
-                    match (c.node.notation(), c.node.children.as_slice()) {
-                        (LOGICAL_NOT, [inner]) => (inner, true),
-                        _ => (&c.node, false),
-                    };
+                let (said, negated) = match (c.node.notation(), c.node.children()) {
+                    (LOGICAL_NOT, [inner]) => (inner, true),
+                    _ => (&c.node, false),
+                };
                 let terms = self.leaf_wides(said);
                 (!terms.is_empty()).then(|| CitedWitness {
                     name: c.proof.text(),
@@ -1302,7 +1303,7 @@ impl<'a> Proof<'a> {
         &self,
         node: &Node,
     ) -> Option<(Node, super::super::templates::Num, bool)> {
-        let [term, set] = node.children.as_slice() else {
+        let [term, set] = node.children() else {
             return None;
         };
         if node.notation() != MEMBERSHIP || term.is_name() {
@@ -1412,7 +1413,7 @@ impl<'a> Proof<'a> {
                 // A line puts the other side in the system: it, rewritten by
                 // the equation, which turns the other side into the term.
                 Some((stated, h)) => {
-                    let [_, set] = stated.children.as_slice() else {
+                    let [_, set] = stated.children() else {
                         continue;
                     };
                     let node =
@@ -1521,7 +1522,7 @@ impl<'a> Proof<'a> {
         if let Some(AndSides { left: l, right: r }) = w.and_sides(node) {
             return [l, r].iter().flat_map(|p| self.part_wides(p)).collect();
         }
-        match (node.notation(), node.children.as_slice()) {
+        match (node.notation(), node.children()) {
             (DISJUNCTION, [l, r]) => {
                 [l, r].iter().flat_map(|p| self.part_wides(p)).collect()
             }
@@ -1589,7 +1590,7 @@ impl<'a> Proof<'a> {
                 };
             return Route::Built(super::super::expr::anonymous(vec![left, right]));
         }
-        if let (DISJUNCTION, [l, r]) = (node.notation(), node.children.as_slice()) {
+        if let (DISJUNCTION, [l, r]) = (node.notation(), node.children()) {
             let mut sides = Vec::new();
             for side in [l, r] {
                 let body = match self.witnessed_parts(
@@ -1724,7 +1725,7 @@ impl<'a> Proof<'a> {
                     // proves it (`typed_bound`), 0 < f(x) in ℤ, turned to
                     // f(x) ≠ 0.
                     Shown::Valued { typed, .. } => {
-                        let bound = match part.term.children.as_slice() {
+                        let bound = match part.term.children() {
                             [_, at] => self.typed_bound(typed, at, &named),
                             _ => None,
                         };
@@ -1860,7 +1861,7 @@ impl<'a> Proof<'a> {
             // reads it.
             Shown::Beside { .. } => facts.iter().find_map(|f| {
                 let system = system_said(&f.node)?;
-                (f.node.children[0].spelt_alike(&held.term) && system.within(within))
+                (f.node.children()[0].spelt_alike(&held.term) && system.within(within))
                     .then(|| NamedLine {
                         name: f.proof.clone(),
                         system,
@@ -1926,11 +1927,11 @@ impl<'a> Proof<'a> {
         ) else {
             return None;
         };
-        let own = op.parts.len() == term.children.len()
+        let own = op.parts.len() == term.children().len()
             && op
                 .parts
                 .iter()
-                .zip(&term.children)
+                .zip(term.children())
                 .all(|(p, c)| ptr::eq(*p, c));
         if !own || !rules::System::N0.within(system) {
             return None;
@@ -1970,7 +1971,7 @@ impl<'a> Proof<'a> {
         }
         let other = &beside.other;
         let e = self.said_here(beside.equation_at.as_ref()?).built()?;
-        let set = node.children.get(1)?.clone();
+        let set = node.children().get(1)?.clone();
         let says = self
             .writer
             .formula(&node.with_children(vec![other.clone(), set]))
@@ -2082,8 +2083,7 @@ impl<'a> Proof<'a> {
         };
         let name = format!("whole{}", out.len() + 1);
         let ty = self.writer.num_type(at);
-        let (have, written) = match (reason, term.notation(), term.children.as_slice())
-        {
+        let (have, written) = match (reason, term.notation(), term.children()) {
             // A term a line the step names puts in ℕ, ℕ₀ or ℤ: that line's
             // witness, of ℕ where a natural number is asked.
             (OnceReason::Stated, _, _) => {

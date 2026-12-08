@@ -408,7 +408,7 @@ impl<'a> Elaborator<'a> {
                                 | FUNCTION_TYPE
                         )
                     {
-                        let name = node.leftmost().text.to_string();
+                        let name = node.leftmost().text().to_string();
                         let theirs = spare
                             .pop_front()
                             .expect("a class for each let")
@@ -1002,7 +1002,7 @@ impl<'a> Elaborator<'a> {
         for sentence in step.claim.sentences() {
             let mut node = self.read(&sentence)?;
             if self.member.is_some() && node.notation() == FOR_ALL {
-                if let Some(body) = node.children.last() {
+                if let Some(body) = node.children().last() {
                     node = body.clone();
                 }
             }
@@ -1168,16 +1168,16 @@ impl<'a> Elaborator<'a> {
         while let Some(node) = rest.pop() {
             if let Some(at) = self.binders.get(&node.notation()).cloned() {
                 for at in at {
-                    let letter = &node.children[at];
+                    let letter = &node.children()[at];
                     if letter.is_name()
-                        && !bound.contains(&letter.text)
-                        && held.contains(&self.binder_var(&letter.text)?)
+                        && !bound.contains(&letter.text())
+                        && held.contains(&self.binder_var(&letter.text())?)
                     {
-                        bound.push(letter.text);
+                        bound.push(letter.text());
                     }
                 }
             }
-            rest.extend(node.children.iter().cloned());
+            rest.extend(node.children().iter().cloned());
         }
         let Some(letters) = self.unheld_for(bound, &[]) else {
             return Err(self.defect(step.line, "no letter left to read the item by"));
@@ -1360,7 +1360,7 @@ impl<'a> Elaborator<'a> {
 /// `node` with the equation under its "there is" turned round, as a lemma
 /// may write it (`metamath-reads turned`).
 fn equation_turned(node: &Node) -> Node {
-    match (node.notation(), node.children.as_slice()) {
+    match (node.notation(), node.children()) {
         (THERE_IS, [letter, domain, body]) => node.with_children(vec![
             letter.clone(),
             domain.clone(),
@@ -1376,10 +1376,10 @@ fn equation_turned(node: &Node) -> Node {
 /// `node` with the two factors of each product the other way round, as a
 /// lemma may write them (`metamath-reads factors swapped`).
 fn factors_swapped(node: &Node) -> Node {
-    if node.children.is_empty() {
+    if node.children().is_empty() {
         return node.clone();
     }
-    let mut kids: Vec<Node> = node.children.iter().map(factors_swapped).collect();
+    let mut kids: Vec<Node> = node.children().iter().map(factors_swapped).collect();
     if node.spelling() == TIMES && kids.len() == 2 {
         kids.swap(0, 1);
     }

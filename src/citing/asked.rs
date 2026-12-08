@@ -77,24 +77,24 @@ pub fn asks_of(
 /// letter bound to a rule applied where the node applies it.
 pub fn filled(node: &Node, bound: &Binding, ctx: &Context) -> Node {
     if node.is_name() {
-        return match bound.get(&node.text) {
+        return match bound.get(&node.text()) {
             Some(stands) if stands.notation() != PROPERTY_OF => stands.clone(),
             _ => node.clone(),
         };
     }
     if ctx.props.contains_key(&node.notation())
-        && node.children.len() == 2
-        && node.children[0].is_name()
+        && node.children().len() == 2
+        && node.children()[0].is_name()
     {
-        if let Some(rule) = bound.get(&node.children[0].text) {
+        if let Some(rule) = bound.get(&node.children()[0].text()) {
             if rule.notation() == PROPERTY_OF {
                 let mut at = Binding::new();
-                at.insert(rule.text, filled(&node.children[1], bound, ctx));
-                return substitute_apart(&rule.children[0], &at, ctx);
+                at.insert(rule.text(), filled(&node.children()[1], bound, ctx));
+                return substitute_apart(&rule.children()[0], &at, ctx);
             }
         }
     }
-    if node.children.is_empty() {
+    if node.children().is_empty() {
         return node.clone();
     }
     // Under a binder its own letters are its own, and a value that mentions
@@ -102,9 +102,9 @@ pub fn filled(node: &Node, bound: &Binding, ctx: &Context) -> Node {
     // `there is p ∈ ℕ with … p divides m` at m := p! + 1 binds another letter,
     // and never the p of p!.
     let Binds { held, body } = ctx.held_body(node.notation());
-    if !held.is_empty() && held.iter().all(|&at| node.children[at].is_name()) {
+    if !held.is_empty() && held.iter().all(|&at| node.children()[at].is_name()) {
         let own: BTreeSet<Symbol> =
-            held.iter().map(|&at| node.children[at].text).collect();
+            held.iter().map(|&at| node.children()[at].text()).collect();
         let mut inner: Binding = bound
             .iter()
             .filter(|(k, _)| !own.contains(*k))
@@ -116,23 +116,22 @@ pub fn filled(node: &Node, bound: &Binding, ctx: &Context) -> Node {
         }
         let mut spelt: IndexMap<usize, Node> = IndexMap::new();
         for &at in &held {
-            let var = &node.children[at];
-            if bound
-                .iter()
-                .any(|(k, v)| !own.contains(k) && v.names().contains(var.text.as_str()))
-            {
+            let var = &node.children()[at];
+            if bound.iter().any(|(k, v)| {
+                !own.contains(k) && v.names().contains(var.text().as_str())
+            }) {
                 let letter = fresh_letters()
                     .into_iter()
                     .find(|c| !used.contains(c))
                     .unwrap_or_default();
-                let fresh = Node::name(var.sort.clone(), &letter);
+                let fresh = Node::name(var.sort().clone(), &letter);
                 used.insert(letter);
                 spelt.insert(at, fresh.clone());
-                inner.insert(var.text, fresh);
+                inner.insert(var.text(), fresh);
             }
         }
         let children = node
-            .children
+            .children()
             .iter()
             .enumerate()
             .map(|(i, c)| {
@@ -148,7 +147,7 @@ pub fn filled(node: &Node, bound: &Binding, ctx: &Context) -> Node {
         return node.with_children(children);
     }
     node.with_children(
-        node.children
+        node.children()
             .iter()
             .map(|c| filled(c, bound, ctx))
             .collect(),

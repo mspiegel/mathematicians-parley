@@ -184,7 +184,7 @@ pub struct Asked<'n> {
 /// for any other fact. A letter in a range or an interval is Lean's to type
 /// otherwise (`range_letter`, `introduces_in_set`).
 pub fn introduces(node: &Node) -> Option<(String, System)> {
-    let [_, set] = node.children.as_slice() else {
+    let [_, set] = node.children() else {
         return None;
     };
     if set.notation() != NUMBER_SYSTEMS {
@@ -205,7 +205,7 @@ pub fn introduces_function(
     writer: &Writer,
     node: &Node,
 ) -> Option<(String, LetterType)> {
-    let [f, from, to] = node.children.as_slice() else {
+    let [f, from, to] = node.children() else {
         return None;
     };
     if node.notation() != FUNCTION_TYPE || !f.is_name() {
@@ -216,7 +216,7 @@ pub fn introduces_function(
     if !whole(from) || !whole(to) || to.notation() == INTEGER_RANGE {
         return None;
     }
-    let between = writer.function_systems.get(f.text.as_str())?;
+    let between = writer.function_systems.get(f.text().as_str())?;
     if between.to == rules::System::N {
         return None;
     }
@@ -224,19 +224,19 @@ pub fn introduces_function(
         from: super::expr::recorded_set_type(between.from),
         to: super::expr::recorded_set_type(between.to),
     };
-    Some((f.text.to_string(), ty))
+    Some((f.text().to_string(), ty))
 }
 
 /// The letter a fact `p is a polynomial` introduces, a function from ℂ to
 /// ℂ; None for any other fact. The page's words are read as the membership
 /// p ∈ (the polynomials), or as the notation itself.
 pub fn introduces_polynomial(node: &Node) -> Option<String> {
-    match (node.notation(), node.children.as_slice()) {
+    match (node.notation(), node.children()) {
         (IS_A_POLYNOMIAL | IS_AN_INTEGER_POLYNOMIAL, [p]) if p.is_name() => {
-            Some(p.text.to_string())
+            Some(p.text().to_string())
         }
         (MEMBERSHIP, [p, set]) if p.is_name() && set.notation() == POLYNOMIALS => {
-            Some(p.text.to_string())
+            Some(p.text().to_string())
         }
         _ => None,
     }
@@ -245,7 +245,7 @@ pub fn introduces_polynomial(node: &Node) -> Option<String> {
 /// The letter a fact `k ∈ {a, …, b}` introduces, an integer between the
 /// range's ends (`citing::introduction`); None for any other fact.
 pub fn range_letter(node: &Node) -> Option<String> {
-    let [_, set] = node.children.as_slice() else {
+    let [_, set] = node.children() else {
         return None;
     };
     if set.notation() != INTEGER_RANGE {
@@ -279,11 +279,11 @@ fn introduces_in_set(writer: &Writer, node: &Node) -> Option<InSet> {
     let node = &matching::head_standard(node, writer.ctx);
     // v ∉ W, read as not (v ∈ W): v is a member of what W holds, and the
     // line, `¬ v ∈ W`, a fact about it.
-    if let ([inner], LOGICAL_NOT) = (node.children.as_slice(), node.notation()) {
-        if let ([v, set], MEMBERSHIP) = (inner.children.as_slice(), inner.notation()) {
-            if v.is_name() && !writer.letters.contains_key(v.text.as_str()) {
+    if let ([inner], LOGICAL_NOT) = (node.children(), node.notation()) {
+        if let ([v, set], MEMBERSHIP) = (inner.children(), inner.notation()) {
+            if v.is_name() && !writer.letters.contains_key(v.text().as_str()) {
                 return Some(InSet {
-                    letter: v.text.to_string(),
+                    letter: v.text().to_string(),
                     ty: writer.members_of(set)?.letter(),
                     fact: Fact::Line,
                     domain: None,
@@ -291,10 +291,10 @@ fn introduces_in_set(writer: &Writer, node: &Node) -> Option<InSet> {
             }
         }
     }
-    let [letter, rest @ ..] = node.children.as_slice() else {
+    let [letter, rest @ ..] = node.children() else {
         return None;
     };
-    if !letter.is_name() || writer.letters.contains_key(letter.text.as_str()) {
+    if !letter.is_name() || writer.letters.contains_key(letter.text().as_str()) {
         return None;
     }
     // p is a polynomial: a function from ℂ to ℂ, and the line that it is
@@ -302,7 +302,7 @@ fn introduces_in_set(writer: &Writer, node: &Node) -> Option<InSet> {
     // memberships below, as the page's words read as p ∈ (the polynomials).
     if introduces_polynomial(node).is_some() {
         return Some(InSet {
-            letter: letter.text.to_string(),
+            letter: letter.text().to_string(),
             ty: LetterType::Function {
                 from: super::templates::Num::Complex,
                 to: super::templates::Num::Complex,
@@ -317,14 +317,14 @@ fn introduces_in_set(writer: &Writer, node: &Node) -> Option<InSet> {
             if matches!(
                 set.notation(),
                 SINGLETON | LISTED_TWO | LISTED_THREE | LISTED_FOUR
-            ) && set.children.iter().all(|c| writer.is_number(c)) =>
+            ) && set.children().iter().all(|c| writer.is_number(c)) =>
         {
             let mut at = super::templates::Num::Int;
-            for c in &set.children {
+            for c in set.children() {
                 at = at.max(writer.carrier(c).built()?);
             }
             Some(InSet {
-                letter: letter.text.to_string(),
+                letter: letter.text().to_string(),
                 ty: LetterType::Number(at),
                 fact: Fact::Line,
                 domain: None,
@@ -332,13 +332,13 @@ fn introduces_in_set(writer: &Writer, node: &Node) -> Option<InSet> {
         }
         // D ∈ 𝒫ℝ, which `D ⊆ ℝ` is too: a set of what ℝ holds.
         (MEMBERSHIP, [set]) if set.notation() == POWERSET => Some(InSet {
-            letter: letter.text.to_string(),
-            ty: LetterType::Set(writer.set_members(set.children.first()?)?),
+            letter: letter.text().to_string(),
+            ty: LetterType::Set(writer.set_members(set.children().first()?)?),
             fact: Fact::Line,
             domain: None,
         }),
         (MEMBERSHIP, [set]) => Some(InSet {
-            letter: letter.text.to_string(),
+            letter: letter.text().to_string(),
             ty: writer.members_of(set)?.letter(),
             fact: Fact::Line,
             domain: None,
@@ -347,13 +347,13 @@ fn introduces_in_set(writer: &Writer, node: &Node) -> Option<InSet> {
         // that the line's own hypothesis is `True` (`sets::subgroup_claim`).
         (SUBGROUP, [group])
             if matches!(
-                writer.letters.get(group.text.as_str()),
+                writer.letters.get(group.text().as_str()),
                 Some(LetterType::Group)
             ) =>
         {
             Some(InSet {
-                letter: letter.text.to_string(),
-                ty: LetterType::Subgroup(group.text.to_string()),
+                letter: letter.text().to_string(),
+                ty: LetterType::Subgroup(group.text().to_string()),
                 fact: Fact::Line,
                 domain: None,
             })
@@ -368,13 +368,13 @@ fn introduces_in_set(writer: &Writer, node: &Node) -> Option<InSet> {
             let a = writer.set_members(from)?;
             let b = match to.notation() {
                 EMPTY_SET => a.with_things(
-                    writer.things.var(&ThingsOf::To(letter.text.to_string())),
+                    writer.things.var(&ThingsOf::To(letter.text().to_string())),
                 ),
                 _ => writer.set_members(to)?,
             };
             let (from_text, to_text) =
                 (writer.set_term(from).built()?, writer.set_term(to).built()?);
-            let lean = super::names::letter(&letter.text);
+            let lean = super::names::letter(&letter.text());
             // Between sets of numbers, f : ℝ ∖ {2} → ℝ, a function of the
             // numbers' types, so that f(x) is a number; between sets of
             // things, a map α → α.
@@ -390,7 +390,7 @@ fn introduces_in_set(writer: &Writer, node: &Node) -> Option<InSet> {
             };
             let map_type = ty.lean_type();
             Some(InSet {
-                letter: letter.text.to_string(),
+                letter: letter.text().to_string(),
                 ty,
                 fact: match kind == FUNCTION_TYPE {
                     true => Fact::Said(Printed::applied(
@@ -561,18 +561,18 @@ pub fn says_exists(binders: &[Binder], statement: &[&Printed]) -> bool {
 /// is from ℤ, has ℕ for its domain, not all of ℤ.
 pub(super) fn record_domain(writer: &mut Writer, node: &Node) {
     let kinds = [FUNCTION_TYPE, ONE_TO_ONE, ONTO, ONE_TO_ONE_ONTO];
-    let [f, from, _] = node.children.as_slice() else {
+    let [f, from, _] = node.children() else {
         return;
     };
     let map = matches!(
-        writer.letters.get(f.text.as_str()),
+        writer.letters.get(f.text().as_str()),
         Some(LetterType::Map { .. } | LetterType::Function { .. })
     );
     if !map || !kinds.contains(&node.notation()) {
         return;
     }
     if let Route::Built(d) = writer.set_term(from) {
-        writer.domains.insert(f.text.to_string(), d);
+        writer.domains.insert(f.text().to_string(), d);
     }
 }
 
@@ -598,11 +598,11 @@ pub fn binders(
     let mut out = Vec::new();
     for a in asked {
         for MapDomain { map: f, from } in maps {
-            if writer.domains.contains_key(f.text.as_str()) {
+            if writer.domains.contains_key(f.text().as_str()) {
                 continue;
             }
             if let Route::Built(d) = writer.set_term(from) {
-                writer.domains.insert(f.text.to_string(), d);
+                writer.domains.insert(f.text().to_string(), d);
             }
         }
         record_domain(writer, a.node);
@@ -614,7 +614,7 @@ pub fn binders(
             .filter(|letter| !writer.letters.contains_key(letter.as_str()));
         if let Some(letter) = ranged {
             let ty = LetterType::Number(super::templates::Num::Int);
-            let system = match a.node.children.get(1) {
+            let system = match a.node.children().get(1) {
                 Some(range) => super::expr::range_letter_system(range),
                 None => System::Type(super::templates::Num::Int),
             };
@@ -744,7 +744,7 @@ pub fn binders(
         // only of an integer, f(a)·a ≡ b (mod n), is stated of this one,
         // and a term has one Lean form in a theorem (`GOALS.md` decision
         // 20).
-        if let [term, set] = a.node.children.as_slice() {
+        if let [term, set] = a.node.children() {
             let integer = a.node.notation() == MEMBERSHIP
                 && !term.is_name()
                 && writer.member_form(term, set).built()

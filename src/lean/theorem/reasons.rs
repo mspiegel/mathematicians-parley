@@ -172,7 +172,7 @@ impl<'a> Proof<'a> {
         &self,
         node: &Node,
     ) -> Option<super::super::doc::Proof> {
-        let [term, set] = node.children.as_slice() else {
+        let [term, set] = node.children() else {
             return None;
         };
         if node.notation() != MEMBERSHIP {
@@ -664,10 +664,10 @@ impl<'a> Proof<'a> {
         // The claim's outer binder, as the checker takes it off
         // (`CheckedTheorem::at_member`), and no other.
         if body.notation() == FOR_ALL {
-            let [letter, set, inner] = body.children.as_slice() else {
+            let [letter, set, inner] = body.children() else {
                 return (intros, body, writer);
             };
-            let name = super::super::names::letter(&letter.text);
+            let name = super::super::names::letter(&letter.text());
             // Over a range, a number system or another set of numbers, [0,
             // 1]: the letter of the numbers' type, and where the type does
             // not say it, the fact that it is in the set. Over a set of
@@ -675,7 +675,7 @@ impl<'a> Proof<'a> {
             // and the fact.
             let ty = if set.notation() == INTEGER_RANGE {
                 writer.introduce(
-                    &letter.text,
+                    &letter.text(),
                     super::super::expr::range_letter_system(set),
                 );
                 None
@@ -685,7 +685,7 @@ impl<'a> Proof<'a> {
                     self.writer.set_members(set),
                 ) {
                     (Some(s), _) => {
-                        writer.introduce(&letter.text, s);
+                        writer.introduce(&letter.text(), s);
                         None
                     }
                     (None, Some(super::super::expr::Members::Numbers(n))) => {
@@ -697,8 +697,8 @@ impl<'a> Proof<'a> {
             };
             let guarded = !super::super::expr::whole_type(set);
             if let Some(ty) = ty {
-                writer.letters.insert(letter.text.to_string(), ty);
-                writer.wholes.shift_remove(&*letter.text);
+                writer.letters.insert(letter.text().to_string(), ty);
+                writer.wholes.shift_remove(&*letter.text());
             }
             intros.push(name.clone());
             if guarded {
@@ -770,12 +770,12 @@ impl<'a> Proof<'a> {
         node: &Node,
         writer: &Writer,
     ) -> Option<Route<super::super::doc::Proof>> {
-        let (equation, negated) = match (node.notation(), node.children.as_slice()) {
+        let (equation, negated) = match (node.notation(), node.children()) {
             (LOGICAL_NOT, [inner]) if inner.notation() == EQUALITY => (inner, true),
             (EQUALITY, _) => (node, false),
             _ => return None,
         };
-        let [left, right] = equation.children.as_slice() else {
+        let [left, right] = equation.children() else {
             return None;
         };
         let l = super::super::expr::pair_coordinates(left)?;
@@ -966,7 +966,7 @@ impl<'a> Proof<'a> {
                 // put in is closed by writing them out in it, which leaves
                 // `a = a`.
                 let same_sides = claim.notation() == EQUALITY
-                    && matches!(claim.children.as_slice(),
+                    && matches!(claim.children(),
                         [l, r] if grammar.print(l) == grammar.print(r));
                 if same_sides && grammar.print(&claim) != grammar.print(node) {
                     let goal = [RewriteAt {
@@ -1138,7 +1138,7 @@ impl<'a> Proof<'a> {
     fn numeral_first_in_scope(&self) -> bool {
         self.trees.values().flatten().any(|s| {
             matches!(
-                (s.node.notation(), s.node.children.as_slice()),
+                (s.node.notation(), s.node.children()),
                 (EQUALITY, [left, right])
                     if left.names().is_empty() && !right.names().is_empty()
             )
@@ -1170,7 +1170,7 @@ impl<'a> Proof<'a> {
         let cited = self.cited_parts(&just.refs);
         let mut equations: Vec<super::super::doc::Rule> = Vec::new();
         for c in &cited {
-            match (c.node.notation(), c.node.children.as_slice()) {
+            match (c.node.notation(), c.node.children()) {
                 // A value written first, 97 = m, gives it to the name after.
                 (EQUALITY, [value, name])
                     if value.names().is_empty() && !name.names().is_empty() =>
@@ -1307,7 +1307,7 @@ impl<'a> Proof<'a> {
     ) -> Option<ThingsListed> {
         let (letter, over, property, members) =
             node.walk().into_iter().find_map(|n| {
-                match (n.notation(), n.children.as_slice()) {
+                match (n.notation(), n.children()) {
                     (SET_BUILDER, [letter, over, property]) => {
                         match self.writer.set_members(over) {
                             Some(m @ super::super::expr::Members::Things(_)) => Some((
@@ -1322,14 +1322,14 @@ impl<'a> Proof<'a> {
                     _ => None,
                 }
             })?;
-        cited.iter().find_map(|c| match c.node.children.as_slice() {
+        cited.iter().find_map(|c| match c.node.children() {
             [set, list] if c.node.notation() == EQUALITY && set.spelt_alike(&over) => {
                 Some(ThingsListed {
                     letter: letter.clone(),
                     property: property.clone(),
                     members: members.clone(),
                     listing: c.proof.clone(),
-                    listed: list.children.clone(),
+                    listed: list.children().to_vec(),
                 })
             }
             _ => None,
@@ -1394,10 +1394,10 @@ impl<'a> Proof<'a> {
         let mut inner = self.writer.with_letters(self.writer.letters.clone());
         inner
             .letters
-            .insert(listed.letter.text.to_string(), listed.members.letter());
+            .insert(listed.letter.text().to_string(), listed.members.letter());
         let body = inner.formula(&listed.property).built()?;
         let p = lambda(
-            &super::super::names::letter(&listed.letter.text),
+            &super::super::names::letter(&listed.letter.text()),
             listed.members.member_type(),
             body,
         );
@@ -1405,7 +1405,7 @@ impl<'a> Proof<'a> {
         let mut rules = Vec::new();
         for (i, (member, holds)) in listed.listed.iter().zip(kept).enumerate() {
             let put: Binding =
-                iter::once((listed.letter.text, member.clone())).collect();
+                iter::once((listed.letter.text(), member.clone())).collect();
             let at = matching::substitute_apart_by(&listed.property, &put, &binders);
             let says = self.writer.formula(&at).built()?;
             let says = match holds {
@@ -1487,16 +1487,13 @@ impl<'a> Proof<'a> {
     ) -> Option<Vec<super::super::doc::Rule>> {
         let mut out = Vec::new();
         for c in cited {
-            let (EQUALITY, [count, value]) =
-                (c.node.notation(), c.node.children.as_slice())
+            let (EQUALITY, [count, value]) = (c.node.notation(), c.node.children())
             else {
                 continue;
             };
-            let (CARDINALITY, [set], NUMERAL) = (
-                count.notation(),
-                count.children.as_slice(),
-                value.notation(),
-            ) else {
+            let (CARDINALITY, [set], NUMERAL) =
+                (count.notation(), count.children(), value.notation())
+            else {
                 continue;
             };
             // Finite by the cited line itself, which another line in scope
@@ -1520,7 +1517,7 @@ impl<'a> Proof<'a> {
             // `ENat.natCast_inj` takes back to ℕ.
             let nat = LeanType::Num(super::super::templates::Num::Nat);
             let number = Printed::cast(
-                Printed::cast(Printed::numeral(&*value.text, nat.clone()), nat),
+                Printed::cast(Printed::numeral(&*value.text(), nat.clone()), nat),
                 LeanType::ENat,
             );
             let says = super::super::expr::relation_of(
@@ -1610,7 +1607,7 @@ impl<'a> Proof<'a> {
         let still_applied = stepped
             .walk()
             .iter()
-            .any(|n| n.is_name() && &*n.text == rule.name.as_str());
+            .any(|n| n.is_name() && &*n.text() == rule.name.as_str());
         self.writer
             .letters
             .insert(previous.clone(), LetterType::Number(to));
@@ -1789,7 +1786,7 @@ impl<'a> Proof<'a> {
         // types it takes and gives, as a define of a function on its set is
         // (`define_function`), with that set its domain where it is no
         // whole type of reals or wider.
-        if let (MAP, [_, set, _]) = (body.notation(), body.children.as_slice()) {
+        if let (MAP, [_, set, _]) = (body.notation(), body.children()) {
             if def.kind.is_some() {
                 return Route::no("a define of a map said of a kind");
             }
@@ -2090,9 +2087,9 @@ impl<'a> Proof<'a> {
             // its count as some natural number (`count_witness_made`).
             let counted_set = page_parts
                 .get(i)
-                .and_then(|n| n.children.first())
+                .and_then(|n| n.children().first())
                 .filter(|c| c.notation() == CARDINALITY)
-                .and_then(|c| c.children.first());
+                .and_then(|c| c.children().first());
             let witness = match (proof, counted_set) {
                 (Some(proof), Some(set)) if met.as_written() => {
                     self.count_witness_made(set, proof, says, owe)
@@ -3021,7 +3018,7 @@ pub(super) fn turned_as_met(
     node: &Node,
     turns: &[Vec<usize>],
 ) -> Option<Printed> {
-    let whole = match (node.notation(), node.children.as_slice()) {
+    let whole = match (node.notation(), node.children()) {
         (LOGICAL_NOT, [inner]) if inner.notation() == EQUALITY => vec![vec![0]],
         _ => vec![Vec::new()],
     };
@@ -3058,7 +3055,7 @@ fn turning_iff(node: &Node, places: &[Vec<usize>]) -> Option<Printed> {
         _ => return None,
     };
     let mut parts = Vec::new();
-    for (k, child) in node.children.iter().enumerate() {
+    for (k, child) in node.children().iter().enumerate() {
         let inside: Vec<Vec<usize>> = places
             .iter()
             .filter(|p| p.first() == Some(&k))
@@ -3068,7 +3065,7 @@ fn turning_iff(node: &Node, places: &[Vec<usize>]) -> Option<Printed> {
     }
     let reached = places
         .iter()
-        .all(|p| p.first().is_some_and(|k| *k < node.children.len()));
+        .all(|p| p.first().is_some_and(|k| *k < node.children().len()));
     reached
         .then(|| Printed::applied(congruence, doc::Source::Core, parts, LeanType::Prop))
 }

@@ -103,7 +103,7 @@ impl SaidBounds {
 fn mentions(term: &Node, letter: &str) -> bool {
     term.walk()
         .iter()
-        .any(|m| m.is_name() && &*m.text == letter)
+        .any(|m| m.is_name() && &*m.text() == letter)
 }
 
 /// What the bounds rule asks of the tool whose terms it reads.
@@ -142,7 +142,7 @@ pub fn said_bounds<A: BoundsAsk>(
     lines: &[&Node],
     out: &mut SaidBounds,
 ) {
-    match (line.notation(), line.children.as_slice()) {
+    match (line.notation(), line.children()) {
         (CONJUNCTION | COMMA_CONJUNCTION, parts) => {
             for part in parts {
                 said_bounds(ask, part, lines, out);
@@ -188,7 +188,7 @@ pub fn said_bounds<A: BoundsAsk>(
 /// a letter a line beside it says is such a set, D of D = {y ∈ ℝ : y >
 /// 0}. None where nothing bounds them.
 pub fn set_least<A: BoundsAsk>(ask: &A, set: &Node, lines: &[&Node]) -> Option<i64> {
-    match (set.notation(), set.children.as_slice()) {
+    match (set.notation(), set.children()) {
         (NUMBER_SYSTEMS, _) if set.spelling() == NATURALS => Some(1),
         (NUMBER_SYSTEMS, _) if set.spelling() == NATURALS0 => Some(0),
         (INTEGER_RANGE | CLOSED_INTERVAL | OPEN_INTERVAL, [from, _]) => {
@@ -200,7 +200,7 @@ pub fn set_least<A: BoundsAsk>(ask: &A, set: &Node, lines: &[&Node]) -> Option<i
             let by_condition = said
                 .terms
                 .iter()
-                .filter(|b| b.term.is_name() && b.term.text == y.text)
+                .filter(|b| b.term.is_name() && b.term.text() == y.text())
                 .map(|b| b.least);
             set_least(ask, within, &[])
                 .into_iter()
@@ -218,8 +218,10 @@ pub fn set_least<A: BoundsAsk>(ask: &A, set: &Node, lines: &[&Node]) -> Option<i
 
 /// The value a line `S = value` gives the letter, where it is that line.
 fn defined_as<'n>(line: &'n Node, letter: &Node) -> Option<&'n Node> {
-    match (line.notation(), line.children.as_slice()) {
-        (EQUALITY, [s, value]) if s.is_name() && s.text == letter.text => Some(value),
+    match (line.notation(), line.children()) {
+        (EQUALITY, [s, value]) if s.is_name() && s.text() == letter.text() => {
+            Some(value)
+        }
         _ => None,
     }
 }
@@ -249,16 +251,16 @@ pub fn least<A: BoundsAsk>(ask: &A, node: &Node) -> Option<i64> {
 
 /// `least`, by the term's form alone.
 fn least_by_form<A: BoundsAsk>(ask: &A, node: &Node) -> Option<i64> {
-    match (node.notation(), node.children.as_slice()) {
-        (NUMERAL, _) => node.text.parse::<i64>().ok(),
-        (NAME, _) => ask.natural_letter(&node.text).then_some(0),
+    match (node.notation(), node.children()) {
+        (NUMERAL, _) => node.text().parse::<i64>().ok(),
+        (NAME, _) => ask.natural_letter(&node.text()).then_some(0),
         (FACTORIAL, _) => Some(1),
         (ABSOLUTE_VALUE, _) => Some(0),
         (ADDITIVE, [a, b]) if node.spelling() == PLUS => {
             least(ask, a)?.checked_add(least(ask, b)?)
         }
         (ADDITIVE, [a, c]) if node.spelling() == MINUS && c.notation() == NUMERAL => {
-            least(ask, a)?.checked_sub(c.text.parse::<i64>().ok()?)
+            least(ask, a)?.checked_sub(c.text().parse::<i64>().ok()?)
         }
         (MULTIPLICATIVE, [a, b]) if node.spelling() == TIMES => {
             let (a, b) = (least(ask, a)?, least(ask, b)?);
@@ -282,7 +284,7 @@ fn least_by_form<A: BoundsAsk>(ask: &A, node: &Node) -> Option<i64> {
 
 /// Whether a term is an even whole numeral, the 2 of x².
 fn is_even_numeral(node: &Node) -> bool {
-    node.notation() == NUMERAL && node.text.parse::<u64>().is_ok_and(|n| n % 2 == 0)
+    node.notation() == NUMERAL && node.text().parse::<u64>().is_ok_and(|n| n % 2 == 0)
 }
 
 /// Whether a term is a sum or a product, over a range or a set.
@@ -309,18 +311,18 @@ pub fn inside_sum<A: BoundsAsk>(
     index: &Node,
     range: Option<RangeEnds<'_>>,
 ) -> SaidBounds {
-    let mut said = ask.bounds().without_letter(&index.text);
+    let mut said = ask.bounds().without_letter(&index.text());
     let Some(RangeEnds { from, to }) = range else {
         return said;
     };
     for line in &ask.bounds().over_ranges {
-        let [k, set, body] = line.children.as_slice() else {
+        let [k, set, body] = line.children() else {
             continue;
         };
-        let [a, b] = set.children.as_slice() else {
+        let [a, b] = set.children() else {
             continue;
         };
-        if k.text == index.text && ask.same(a, from) && ask.same(b, to) {
+        if k.text() == index.text() && ask.same(a, from) && ask.same(b, to) {
             said_bounds(ask, body, &[], &mut said);
         }
     }
@@ -341,7 +343,7 @@ pub fn inside_binder(
     letter: &Node,
     least: Option<i64>,
 ) -> SaidBounds {
-    let mut said = said.without_letter(&letter.text);
+    let mut said = said.without_letter(&letter.text());
     if let Some(least) = least {
         said.terms.push(Bound {
             term: letter.clone(),
@@ -369,13 +371,13 @@ pub fn nonnegative<A: BoundsAsk>(ask: &A, node: &Node) -> bool {
     match node.notation() {
         NUMERAL | PI | EULER => true,
         ABSOLUTE_VALUE | FACTORIAL => true,
-        ADDITIVE => node.spelling() == PLUS && all(&node.children),
-        MULTIPLICATIVE | JUXTAPOSITION => all(&node.children),
-        POWER | SUPERSCRIPT if node.children.get(1).is_some_and(is_even_numeral) => {
+        ADDITIVE => node.spelling() == PLUS && all(node.children()),
+        MULTIPLICATIVE | JUXTAPOSITION => all(node.children()),
+        POWER | SUPERSCRIPT if node.children().get(1).is_some_and(is_even_numeral) => {
             true
         }
         POWER | SUPERSCRIPT | REAL_POWER | SQUARE_ROOT => {
-            node.children.first().is_some_and(|b| nonnegative(ask, b))
+            node.children().first().is_some_and(|b| nonnegative(ask, b))
         }
         APPLICATION => ask.exponential(node),
         _ => &*node.notation_name() == "cardinality",
@@ -389,5 +391,5 @@ pub fn principal_is_real<A: BoundsAsk>(ask: &A, node: &Node) -> bool {
     if !matches!(node.notation(), REAL_POWER | SQUARE_ROOT) {
         return true;
     }
-    node.children.first().is_some_and(|b| nonnegative(ask, b))
+    node.children().first().is_some_and(|b| nonnegative(ask, b))
 }

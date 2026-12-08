@@ -1049,7 +1049,7 @@ impl Reader {
         let Ok(tree) = written.formula().and_then(|s| s.read(env.g, &sorts)) else {
             return out;
         };
-        let [letter, domain, _] = tree.children.as_slice() else {
+        let [letter, domain, _] = tree.children() else {
             return out;
         };
         if !letter.is_name() {
@@ -1062,7 +1062,7 @@ impl Reader {
                 .unify(&over, &SortTerm::set(one.clone()))
                 .is_declined()
             {
-                out.insert(letter.text.to_string(), one);
+                out.insert(letter.text().to_string(), one);
             }
         }
         out
@@ -1077,10 +1077,10 @@ impl Reader {
         store: &mut Store,
     ) -> SortTerm {
         if node.is_name() {
-            if let Some(k) = local.get(node.text.as_str()) {
+            if let Some(k) = local.get(node.text().as_str()) {
                 return k.clone();
             }
-            return self.of_name(&node.text, store);
+            return self.of_name(&node.text(), store);
         }
         if node.notation() == NUMERAL {
             return NUMBER;
@@ -1090,32 +1090,32 @@ impl Reader {
         let made = notations
             .signatures
             .get(&node.notation())
-            .and_then(|make| make.fresh_for(store, node.children.len(), repeats));
+            .and_then(|make| make.fresh_for(store, node.children().len(), repeats));
         let (holes, out) = match made {
             Some(made) => made,
             // A notation whose `sort` is missing or does not read, which
             // `check_notation` reports: nothing is known of its holes.
             None => {
-                let holes = node.children.iter().map(|_| store.var()).collect();
+                let holes = node.children().iter().map(|_| store.var()).collect();
                 (holes, store.var())
             }
         };
         let mut inner = local.clone();
         if let Some(indices) = notations.bound.get(&node.notation()) {
             for &i in indices {
-                if i < node.children.len() && node.children[i].is_name() {
+                if i < node.children().len() && node.children()[i].is_name() {
                     let v = store.var();
-                    inner.insert(node.children[i].text.to_string(), v);
+                    inner.insert(node.children()[i].text().to_string(), v);
                 }
             }
         }
-        for (child, want) in node.children.iter().zip(holes.iter()) {
+        for (child, want) in node.children().iter().zip(holes.iter()) {
             let got = self.sort_of(child, line, &inner, store);
             if store.unify(&got, want).is_declined() {
-                let what = if child.text.is_empty() {
+                let what = if child.text().is_empty() {
                     child.notation_name().to_string()
                 } else {
-                    child.text.to_string()
+                    child.text().to_string()
                 };
                 self.clash(line, what, store.apart(&got, want));
             }

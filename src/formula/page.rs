@@ -462,9 +462,9 @@ fn parted(above: &Node, below: &Node, path: &mut Vec<usize>, out: &mut Vec<Parti
         return;
     }
     let alike = above.spelling() == below.spelling()
-        && above.text == below.text
-        && !above.children.is_empty()
-        && above.children.len() == below.children.len();
+        && above.text() == below.text()
+        && !above.children().is_empty()
+        && above.children().len() == below.children().len();
     if !alike {
         out.push(Parting {
             was: above.clone(),
@@ -473,7 +473,7 @@ fn parted(above: &Node, below: &Node, path: &mut Vec<usize>, out: &mut Vec<Parti
         });
         return;
     }
-    for (i, (a, b)) in above.children.iter().zip(&below.children).enumerate() {
+    for (i, (a, b)) in above.children().iter().zip(below.children()).enumerate() {
         path.push(i);
         parted(a, b, path, out);
         path.pop();
@@ -490,7 +490,7 @@ struct Parting {
 
 /// The term at `path` in `node`.
 fn at_path<'n>(node: &'n Node, path: &[usize]) -> &'n Node {
-    path.iter().fold(node, |n, &i| &n.children[i])
+    path.iter().fold(node, |n, &i| &n.children()[i])
 }
 
 /// `was = now`, the one change between the trees of two rows. Where every
@@ -531,7 +531,7 @@ fn changed(
             common
         });
         let was = at_path(above, &shared).clone();
-        if was.sort.name() == Some("formula") {
+        if was.sort().name() == Some("formula") {
             return Err(Problem::new(
                 at.0,
                 at.1,
@@ -540,7 +540,7 @@ fn changed(
         }
         (was, at_path(below, &shared).clone())
     };
-    if was.sort.name() == Some("formula") {
+    if was.sort().name() == Some("formula") {
         return Err(Problem::new(
             at.0,
             at.1,
@@ -587,7 +587,7 @@ fn made_of(
         }
         Made::Set { .. } => {
             let set = read.pop().expect("the set");
-            if fits("set", &set.sort) {
+            if fits("set", set.sort()) {
                 return Ok(set);
             }
             Ok(wanted_reading(g, &set, "set").unwrap_or(set))
@@ -733,7 +733,7 @@ pub fn filled(
     let mut local = sorts.clone();
     let mut put = Binding::new();
     for (letter, node) in fills {
-        local.insert(Symbol::of(letter), node.sort.clone());
+        local.insert(Symbol::of(letter), node.sort().clone());
         put.insert(Symbol::of(letter), (*node).clone());
     }
     let made = template(text, g, &local)?;
@@ -816,7 +816,7 @@ pub fn conjoined(g: &Grammar, said: Vec<Node>) -> Option<Node> {
 /// other node.
 pub fn chain_links(g: &Grammar, node: &Node) -> Option<Vec<Node>> {
     (node.notation() == EQUAL_CHAIN).then(|| {
-        node.children
+        node.children()
             .windows(2)
             .map(|two| made(g, EQUALS, two.to_vec()))
             .collect()
@@ -848,7 +848,7 @@ pub fn chain_pairs_placed(g: &Grammar, node: &Node) -> Option<Vec<ChainPair>> {
     if node.notation() != EQUAL_CHAIN {
         return None;
     }
-    let terms = &node.children;
+    let terms = &node.children();
     let mut pairs = Vec::new();
     for (from, first) in terms.iter().enumerate() {
         for (to, second) in terms.iter().enumerate().skip(from + 1) {

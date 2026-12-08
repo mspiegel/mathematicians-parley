@@ -137,7 +137,7 @@ impl Values {
             let Some(want) = letters.get(v.name.as_str()).and_then(|s| s.name()) else {
                 continue;
             };
-            if !fits(want, &v.value.sort) {
+            if !fits(want, v.value.sort()) {
                 if let Some(wanted) = wanted_reading(g, &v.value, want) {
                     v.value = wanted;
                 }

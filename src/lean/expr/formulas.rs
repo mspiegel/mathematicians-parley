@@ -19,17 +19,17 @@ impl Writer<'_> {
     pub fn formula(&self, node: &Node) -> Route<Printed> {
         // A letter that stands for a statement.
         if node.is_name()
-            && self.letters.get(node.text.as_str()) == Some(&LetterType::Statement)
+            && self.letters.get(node.text().as_str()) == Some(&LetterType::Statement)
         {
             return Route::Built(Printed::letter(
-                super::super::names::letter(&node.text),
+                super::super::names::letter(&node.text()),
                 super::super::doc::LeanType::Prop,
             ));
         }
         // not (a = b) between numbers is written a ≠ b, as Mathlib writes it.
-        if let ([inner], LOGICAL_NOT) = (node.children.as_slice(), node.notation()) {
+        if let ([inner], LOGICAL_NOT) = (node.children(), node.notation()) {
             if inner.notation() == EQUALITY
-                && inner.children.iter().all(|c| self.is_number(c))
+                && inner.children().iter().all(|c| self.is_number(c))
                 && self.wide_in_slot(inner).is_none()
             {
                 return self.relation(inner, true);
@@ -38,8 +38,7 @@ impl Writer<'_> {
         // "If P then Q": Q written with the sets P makes finite, as the
         // checker records them (`finite_under`), and P as it stands, a
         // count in it not vouching for itself.
-        if let ([p, q], CONDITIONAL | IMPLICATION) =
-            (node.children.as_slice(), node.notation())
+        if let ([p, q], CONDITIONAL | IMPLICATION) = (node.children(), node.notation())
         {
             if let Some(sets) = self.finite_under.get(&ByShape(node.clone())) {
                 let mut inner = self.with_letters(self.letters.clone());
@@ -63,7 +62,7 @@ impl Writer<'_> {
         if node.notation() == TENDS_TO {
             return self.tends_to(node);
         }
-        match (node.notation(), node.children.as_slice()) {
+        match (node.notation(), node.children()) {
             (JOINS, [a, u, w]) => return self.joins(a, u, w),
             (INCIDENT, [x, a]) => return self.incident(x, a),
             _ => {}
@@ -78,7 +77,7 @@ impl Writer<'_> {
             return self.differentiable(node);
         }
         // D is open: `IsOpen D`, of a set of reals.
-        if let (OPEN, [set]) = (node.notation(), node.children.as_slice()) {
+        if let (OPEN, [set]) = (node.notation(), node.children()) {
             return self.numbers_at(set, Num::Real).map(|s| {
                 Printed::applied(
                     "IsOpen",
@@ -92,8 +91,8 @@ impl Writer<'_> {
         // c in where set.mm takes that derivative to be defined,
         // `c ∈ LeanBridges.Calculus.derivDomain k f`, k of f^(k), 1 of f′,
         // 0 of f itself.
-        if let (DEFINED_AT, [g, c]) = (node.notation(), node.children.as_slice()) {
-            let (base, order) = match (g.notation(), g.children.as_slice()) {
+        if let (DEFINED_AT, [g, c]) = (node.notation(), node.children()) {
+            let (base, order) = match (g.notation(), g.children()) {
                 (NTH_DERIVATIVE, [f, n]) => (f, self.number(n, Num::Nat)),
                 (DERIVATIVE, [f]) => (
                     f,
@@ -143,7 +142,7 @@ impl Writer<'_> {
         // set of things or of integers, each of which the bridge makes a
         // set, ℕ of the axiom of infinity among them. Of other numbers,
         // which the bridge does not make sets yet, the writer declines.
-        if let (EXISTS, [set]) = (node.notation(), node.children.as_slice()) {
+        if let (EXISTS, [set]) = (node.notation(), node.children()) {
             if let Some(Members::Numbers(n)) = self.set_members(set) {
                 if n != Num::Int {
                     return Route::no(format!(
@@ -175,44 +174,45 @@ impl Writer<'_> {
         }
         // There is a bijection from A to B: some map of the one's members to
         // the other's that is one-to-one from A onto B, `Set.BijOn g A B`.
-        if let (BIJECTION, [a, b]) = (node.notation(), node.children.as_slice()) {
+        if let (BIJECTION, [a, b]) = (node.notation(), node.children()) {
             return self.bijection(a, b);
         }
         // f is a function on a set: a Lean function is one on every set of
         // the type it takes, its values off the set none of the page's. Of
         // numbers, a set of numbers it takes; of things, a set of things.
-        if let (FUNCTION_ON, [f, set]) = (node.notation(), node.children.as_slice()) {
-            let takes = match (self.letters.get(f.text.as_str()), self.set_members(set))
-            {
-                (
-                    Some(LetterType::Function { from, .. }),
-                    Some(Members::Numbers(n)),
-                ) => n <= *from,
-                (Some(LetterType::Map { from, .. }), Some(m)) => *from == m,
-                _ => false,
-            };
+        if let (FUNCTION_ON, [f, set]) = (node.notation(), node.children()) {
+            let takes =
+                match (self.letters.get(f.text().as_str()), self.set_members(set)) {
+                    (
+                        Some(LetterType::Function { from, .. }),
+                        Some(Members::Numbers(n)),
+                    ) => n <= *from,
+                    (Some(LetterType::Map { from, .. }), Some(m)) => *from == m,
+                    _ => false,
+                };
             return match takes {
                 true => Route::Built(Printed::truth()),
                 false => Route::no(format!(
                     "{} is a function on a set of no type it takes",
-                    f.text
+                    f.text()
                 )),
             };
         }
         // P(t), the property P of t: `P t`.
-        if let (HOLDS_OF, [p, t]) = (node.notation(), node.children.as_slice()) {
-            let Some(LetterType::Property(members)) = self.letters.get(p.text.as_str())
+        if let (HOLDS_OF, [p, t]) = (node.notation(), node.children()) {
+            let Some(LetterType::Property(members)) =
+                self.letters.get(p.text().as_str())
             else {
                 return Route::no(format!(
                     "{} holds of a term, and is no property",
-                    p.text
+                    p.text()
                 ));
             };
             let property = LetterType::Property(members.clone()).lean_type();
             return self.element_term(t, members).map(|t| Printed {
                 kind: super::super::doc::TermKind::App {
                     head: Box::new(Printed::letter(
-                        super::super::names::letter(&p.text),
+                        super::super::names::letter(&p.text()),
                         property,
                     )),
                     args: vec![super::super::doc::Arg::Explicit(t)],
@@ -223,9 +223,7 @@ impl Writer<'_> {
         }
         // there is a ∈ X, with nothing said of a: set.mm's "there is" over a
         // true body, `∃ a ∈ X, True`.
-        if let (THERE_IS_SOME, [letter, set]) =
-            (node.notation(), node.children.as_slice())
-        {
+        if let (THERE_IS_SOME, [letter, set]) = (node.notation(), node.children()) {
             let Some(members) = self.set_members(set) else {
                 return Route::no("there is some member of a set with no Lean type");
             };
@@ -233,7 +231,7 @@ impl Writer<'_> {
                 Route::Built(s) => s,
                 Route::Declined(d) => return Route::Declined(d),
             };
-            let name = super::super::names::letter(&letter.text);
+            let name = super::super::names::letter(&letter.text());
             let ty = members.letter().lean_type();
             let guard =
                 match relation_of("∈", Printed::letter(name.clone(), ty.clone()), s) {
@@ -283,12 +281,14 @@ impl Writer<'_> {
             return r;
         }
         match node.notation() {
-            EQUALITY | ORDER if node.children.len() == 2 => self.relation(node, false),
+            EQUALITY | ORDER if node.children().len() == 2 => {
+                self.relation(node, false)
+            }
             MEMBERSHIP => self.membership(node),
             // f : A → B, which Lean's types give where f takes and gives
             // those.
             FUNCTION_TYPE => {
-                let [f, from, to] = node.children.as_slice() else {
+                let [f, from, to] = node.children() else {
                     return Route::no("a function type of other than three parts");
                 };
                 // Between sets of numbers, g : D → ℝ: that g maps the one
@@ -342,7 +342,7 @@ impl Writer<'_> {
                 }
             }
             THERE_IS | FOR_ALL => self.quantified(node),
-            FOR_ALL_SETS => match node.children.as_slice() {
+            FOR_ALL_SETS => match node.children() {
                 [letter, body] => self.quantified_over_sets(letter, body),
                 _ => Route::no("for all sets of other than a letter and a body"),
             },
@@ -367,8 +367,8 @@ impl Writer<'_> {
             }
             COMMA_CONJUNCTION => {
                 let mut parts = Vec::new();
-                for (i, c) in node.children.iter().enumerate() {
-                    match self.knowing(&node.children[..i]).formula(c) {
+                for (i, c) in node.children().iter().enumerate() {
+                    match self.knowing(&node.children()[..i]).formula(c) {
                         Route::Built(p) => parts.push(p),
                         Route::Declined(d) => return Route::Declined(d),
                     }
@@ -561,7 +561,7 @@ impl Writer<'_> {
         {
             return self.formula(node);
         }
-        if let [left, right] = node.children.as_slice() {
+        if let [left, right] = node.children() {
             let of_sets = matches!(node.notation(), EQUALITY | ORDER)
                 && (self.set_members(left).is_some()
                     || self.set_members(right).is_some());
@@ -569,7 +569,7 @@ impl Writer<'_> {
                 return self.formula(node);
             }
         }
-        if let ([inner], LOGICAL_NOT) = (node.children.as_slice(), node.notation()) {
+        if let ([inner], LOGICAL_NOT) = (node.children(), node.notation()) {
             if inner.notation() == EQUALITY {
                 return self.relation_from(inner, true, floor);
             }
@@ -594,7 +594,7 @@ impl Writer<'_> {
         negated: bool,
         floor: Num,
     ) -> Route<Printed> {
-        let [left, right] = node.children.as_slice() else {
+        let [left, right] = node.children() else {
             return Route::no("a relation of other than two sides");
         };
         // |S| = |∅|: ∅ is a set of what S holds.
@@ -734,11 +734,11 @@ impl Writer<'_> {
     /// `0 < n` for the page's ℕ, which starts at 1, and otherwise that some
     /// member of the system is x. In a range, x lies between its ends.
     pub(super) fn membership(&self, node: &Node) -> Route<Printed> {
-        let [x, set] = node.children.as_slice() else {
+        let [x, set] = node.children() else {
             return Route::no("a membership of other than two sides");
         };
         // D ∈ 𝒫ℝ of a set of numbers is D ⊆ ℝ.
-        if let (POWERSET, [whole]) = (set.notation(), set.children.as_slice()) {
+        if let (POWERSET, [whole]) = (set.notation(), set.children()) {
             if let Some(Members::Numbers(_)) = self.set_members(whole) {
                 let subset = node.with_children(vec![x.clone(), whole.clone()]);
                 if let Some(r) = self.set_relation(&subset, "⊆") {
@@ -765,14 +765,14 @@ impl Writer<'_> {
         ) && self.is_number(x)
         {
             let mut at = Num::Int;
-            for n in iter::once(x).chain(&set.children) {
+            for n in iter::once(x).chain(set.children()) {
                 match self.carrier(n) {
                     Route::Built(c) => at = at.max(c),
                     Route::Declined(d) => return Route::Declined(d),
                 }
             }
             let mut members = Vec::new();
-            for member in &set.children {
+            for member in set.children() {
                 match self.number_fixed(member, at) {
                     Route::Built(p) => members.push(p),
                     Route::Declined(d) => return Route::Declined(d),
@@ -793,7 +793,7 @@ impl Writer<'_> {
             return m;
         }
         if set.notation() == INTEGER_RANGE {
-            let [from, to] = set.children.as_slice() else {
+            let [from, to] = set.children() else {
                 return Route::no("a range of other than two ends");
             };
             // A member of a wider type, f(a) of a real f: an integer that is
@@ -901,7 +901,7 @@ impl Writer<'_> {
     /// `tests/lean_closers.rs` holds Liouville's 10.7 and 10.8 to it.
     pub fn member_form(&self, x: &Node, set: &Node) -> Route<MemberForm> {
         let Some(system) = system_of(set) else {
-            return Route::no(format!("the number system {}", set.text));
+            return Route::no(format!("the number system {}", set.text()));
         };
         let own = match self.carrier(x) {
             Route::Built(n) => n,
@@ -909,7 +909,7 @@ impl Writer<'_> {
         };
         let natural_letter = x.is_name()
             && matches!(
-                self.letters.get(x.text.as_str()),
+                self.letters.get(x.text().as_str()),
                 Some(LetterType::Number(Num::Nat))
             );
         let held = if natural_letter { Num::Nat } else { own };
@@ -985,7 +985,7 @@ impl Writer<'_> {
     /// `there is k ∈ S with P` and `for all k ∈ S, P`, the letter typed by
     /// the set it ranges over.
     pub(super) fn quantified(&self, node: &Node) -> Route<Printed> {
-        let [letter, set, body] = node.children.as_slice() else {
+        let [letter, set, body] = node.children() else {
             return Route::no("a quantifier of other than three parts");
         };
         if !letter.is_name() {
@@ -1004,20 +1004,20 @@ impl Writer<'_> {
         if let Some(q) = self.quantified_over_polynomials(letter, set, body, exists) {
             return q;
         }
-        let name = super::super::names::letter(&letter.text);
+        let name = super::super::names::letter(&letter.text());
         let int = super::super::doc::LeanType::Num(Num::Int);
         let named = Printed::letter(name.clone(), int.clone());
         let zero = Printed::numeral("0", int.clone());
         let (system, guard) = if set.notation() == NUMBER_SYSTEMS {
             let Some(system) = system_of(set) else {
-                return Route::no(format!("the number system {}", set.text));
+                return Route::no(format!("the number system {}", set.text()));
             };
             // ℕ's letter is above 0 and ℕ₀'s at least 0; a type Lean holds
             // whole has no guard.
             let guard = system.order().map(|o| relation_of(o, zero, named));
             (system, guard)
         } else if set.notation() == INTEGER_RANGE {
-            let [from, to] = set.children.as_slice() else {
+            let [from, to] = set.children() else {
                 return Route::no("a range of other than two ends");
             };
             let ends = (self.number(from, Num::Int), self.number(to, Num::Int));
@@ -1038,7 +1038,7 @@ impl Writer<'_> {
         };
         let ty = letter_type(system);
         let mut inner = self.with_letters(self.letters.clone());
-        inner.introduce(&letter.text, system);
+        inner.introduce(&letter.text(), system);
         // The letter is bounded by the set it runs over, x ≥ 0 of "for all
         // x ∈ ℕ₀", as a letter the header lets is, for a square root of it.
         inner.bounds = self.inside_binder(letter, set);
@@ -1085,7 +1085,7 @@ impl Writer<'_> {
     /// The functions from X to Y, `set`, as Lean takes them: the type of
     /// such a function and its two sets as Lean writes them.
     pub(super) fn functions_from(&self, set: &Node) -> Route<FunctionsFrom> {
-        let [from, to] = set.children.as_slice() else {
+        let [from, to] = set.children() else {
             return Route::no("the functions between other than two sets");
         };
         let Some(ty) = self.function_between(from, to) else {
@@ -1117,10 +1117,10 @@ impl Writer<'_> {
         }
         let ty = self
             .letters
-            .get(f.text.as_str())
+            .get(f.text().as_str())
             .unwrap_or(&sets.ty)
             .lean_type();
-        let letter = Printed::letter(super::super::names::letter(&f.text), ty);
+        let letter = Printed::letter(super::super::names::letter(&f.text()), ty);
         Route::Built(maps_to(letter, sets.from, sets.to))
     }
 
@@ -1135,10 +1135,10 @@ impl Writer<'_> {
             Route::Built(f) => f,
             Route::Declined(d) => return Route::Declined(d),
         };
-        let name = super::super::names::letter(&letter.text);
+        let name = super::super::names::letter(&letter.text());
         let lean_type = ty.lean_type();
         let mut inner = self.with_letters(self.letters.clone());
-        inner.letters.insert(letter.text.to_string(), ty);
+        inner.letters.insert(letter.text().to_string(), ty);
         let body = match inner.formula(body) {
             Route::Built(b) => b,
             Route::Declined(d) => return Route::Declined(d),
@@ -1163,7 +1163,7 @@ impl Writer<'_> {
 
 /// The two coordinates of a pair, (a, b); None for any other term.
 pub fn pair_coordinates(node: &Node) -> Option<[&Node; 2]> {
-    match (node.notation(), node.children.as_slice()) {
+    match (node.notation(), node.children()) {
         (PAIR, [a, b]) => Some([a, b]),
         _ => None,
     }

@@ -223,8 +223,8 @@ fn general_kind(
                 n.notation(),
                 FUNCTION_TYPE | ONE_TO_ONE | ONTO | ONE_TO_ONE_ONTO
             );
-            match n.children.first() {
-                Some(f) if mapping && f.is_name() => Some(f.text.to_string()),
+            match n.children().first() {
+                Some(f) if mapping && f.is_name() => Some(f.text().to_string()),
                 _ => None,
             }
         });
@@ -236,9 +236,9 @@ fn general_kind(
         .collect();
     let applies_own = |p: &Node| {
         p.notation() == APPLICATION
-            && p.children
+            && p.children()
                 .first()
-                .is_some_and(|f| own.iter().any(|o| *o == *f.text))
+                .is_some_and(|f| own.iter().any(|o| *o == *f.text()))
     };
     let parts: Vec<Node> = nodes.iter().flat_map(|n| n.walk()).collect();
     if !parts
@@ -262,9 +262,9 @@ fn general_kind(
         .collect();
     let integer_power = |p: &Node| {
         p.notation() == POWER
-            && p.children.get(1).is_some_and(|e| {
+            && p.children().get(1).is_some_and(|e| {
                 e.walk().iter().any(|n| {
-                    integers.iter().any(|i| n.is_name() && *i == *n.text)
+                    integers.iter().any(|i| n.is_name() && *i == *n.text())
                         || n.notation() == UNARY_MINUS
                 })
             })
@@ -279,7 +279,7 @@ fn general_kind(
     let field = parts
         .iter()
         .any(|p| p.spelling() == DIVIDED || integer_power(p))
-        || systems_named.iter().any(|s| &*s.text == "ℚ");
+        || systems_named.iter().any(|s| &*s.text() == "ℚ");
     let floor = parts.iter().any(|p| p.notation() == FLOOR);
     // An order between integers, b + 1 ≥ a of a range's ends, is an order
     // of ℤ and asks nothing of the ring.
@@ -313,12 +313,12 @@ fn general_kind(
 /// things, and its map type; None for any other line, or a letter already
 /// typed.
 fn map_into_things(w: &Writer, node: &Node) -> Option<(String, LetterType)> {
-    let [f, from, to] = node.children.as_slice() else {
+    let [f, from, to] = node.children() else {
         return None;
     };
     if node.notation() != FUNCTION_TYPE
         || !f.is_name()
-        || w.letters.contains_key(f.text.as_str())
+        || w.letters.contains_key(f.text().as_str())
     {
         return None;
     }
@@ -326,7 +326,7 @@ fn map_into_things(w: &Writer, node: &Node) -> Option<(String, LetterType)> {
         (
             from @ super::expr::Members::Numbers(_),
             to @ super::expr::Members::Things(_),
-        ) => Some((f.text.to_string(), LetterType::Map { from, to })),
+        ) => Some((f.text().to_string(), LetterType::Map { from, to })),
         _ => None,
     }
 }
@@ -342,7 +342,7 @@ fn graph_word_letters(
     let mut out: Vec<(String, super::expr::Members)> = Vec::new();
     for n in said.iter().flat_map(|n| n.walk()) {
         let places: Vec<(&Node, &super::expr::Members)> =
-            match (n.notation(), n.children.as_slice()) {
+            match (n.notation(), n.children()) {
                 (JOINS, [a, u, w]) => {
                     vec![(a, edge), (u, vertex), (w, vertex)]
                 }
@@ -350,8 +350,8 @@ fn graph_word_letters(
                 _ => Vec::new(),
             };
         for (letter, members) in places {
-            if letter.is_name() && !out.iter().any(|(l, _)| *l == *letter.text) {
-                out.push((letter.text.to_string(), members.clone()));
+            if letter.is_name() && !out.iter().any(|(l, _)| *l == *letter.text()) {
+                out.push((letter.text().to_string(), members.clone()));
             }
         }
     }
@@ -391,14 +391,14 @@ fn function_gives(w: &Writer, node: &Node) -> Option<(String, Num)> {
     {
         return Some((f, to));
     }
-    let [f, _, to] = node.children.as_slice() else {
+    let [f, _, to] = node.children() else {
         return None;
     };
     match super::expr::system_of(to) {
         Some(super::expr::System::Type(n))
             if node.notation() == FUNCTION_TYPE && f.is_name() =>
         {
-            Some((f.text.to_string(), n))
+            Some((f.text().to_string(), n))
         }
         _ => None,
     }
@@ -411,7 +411,7 @@ fn order_of_integers(order: &Node, integers: &[String]) -> bool {
     walked.iter().any(|n| n.is_name())
         && walked
             .iter()
-            .all(|n| !n.is_name() || integers.iter().any(|i| *i == *n.text))
+            .all(|n| !n.is_name() || integers.iter().any(|i| *i == *n.text()))
 }
 
 /// A letter of an item no line introduces, the x of "x ∈ ℚ ↔ …".
@@ -456,9 +456,9 @@ fn free_letters(
         .iter()
         .flat_map(|n| n.walk())
         .filter(|n| matches!(n.notation(), EQUALITY | ORDER))
-        .flat_map(|n| match n.children.as_slice() {
-            [a, b] if w.counts(b) && a.is_name() => vec![a.text.to_string()],
-            [a, b] if w.counts(a) && b.is_name() => vec![b.text.to_string()],
+        .flat_map(|n| match n.children() {
+            [a, b] if w.counts(b) && a.is_name() => vec![a.text().to_string()],
+            [a, b] if w.counts(a) && b.is_name() => vec![b.text().to_string()],
             _ => Vec::new(),
         })
         .collect();
@@ -468,10 +468,10 @@ fn free_letters(
         .flat_map(|n| {
             let ends: Vec<String> = match n.notation() {
                 INTEGER_RANGE => n
-                    .children
+                    .children()
                     .iter()
                     .filter(|c| c.is_name())
-                    .map(|c| c.text.to_string())
+                    .map(|c| c.text().to_string())
                     .collect(),
                 _ => Vec::new(),
             };
@@ -494,10 +494,10 @@ fn free_letters(
         .flat_map(|n| n.walk())
         .filter(|n| n.notation() == POWER)
         .filter_map(|n| {
-            n.children
+            n.children()
                 .get(1)
                 .filter(|e| e.is_name())
-                .map(|e| e.text.to_string())
+                .map(|e| e.text().to_string())
         })
         .collect();
     let mut fixed = BTreeSet::new();
@@ -505,11 +505,11 @@ fn free_letters(
         let Route::Built(t) = w.template(&n) else {
             continue;
         };
-        for (slot, child) in t.holes.iter().zip(&n.children) {
+        for (slot, child) in t.holes.iter().zip(n.children()) {
             if matches!(slot, super::templates::Slot::Fixed(Num::Real))
                 && child.is_name()
             {
-                fixed.insert(child.text.to_string());
+                fixed.insert(child.text().to_string());
             }
         }
     }
@@ -568,7 +568,7 @@ fn function_into_numbers(
     w: &super::expr::Writer,
     node: &Node,
 ) -> Option<(String, LetterType)> {
-    let [f, from, to] = node.children.as_slice() else {
+    let [f, from, to] = node.children() else {
         return None;
     };
     let typed = matches!(
@@ -579,11 +579,12 @@ fn function_into_numbers(
         return None;
     }
     match (w.set_members(from)?, w.set_members(to)?) {
-        (super::expr::Members::Numbers(a), super::expr::Members::Numbers(b)) => {
-            Some((f.text.to_string(), LetterType::Function { from: a, to: b }))
-        }
+        (super::expr::Members::Numbers(a), super::expr::Members::Numbers(b)) => Some((
+            f.text().to_string(),
+            LetterType::Function { from: a, to: b },
+        )),
         (from, to @ super::expr::Members::Numbers(_)) => {
-            Some((f.text.to_string(), LetterType::Map { from, to }))
+            Some((f.text().to_string(), LetterType::Map { from, to }))
         }
         _ => None,
     }
@@ -598,15 +599,15 @@ fn type_named_set(
     things: &ThingTypes,
     set: &Node,
 ) {
-    let unbound = set.is_name() && !w.letters.contains_key(set.text.as_str());
+    let unbound = set.is_name() && !w.letters.contains_key(set.text().as_str());
     if let Some(ty) = unbound
-        .then(|| set_type_in(sorts, things, &set.text))
+        .then(|| set_type_in(sorts, things, &set.text()))
         .flatten()
     {
-        w.letters.insert(set.text.to_string(), ty.clone());
+        w.letters.insert(set.text().to_string(), ty.clone());
         statements.push(Binder::Letter {
-            name: super::names::letter(&set.text),
-            page: set.text.to_string(),
+            name: super::names::letter(&set.text()),
+            page: set.text().to_string(),
             ty,
             general: false,
         });
@@ -620,7 +621,7 @@ fn statement_letters(sentences: &[Node], w: &Writer) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     for s in sentences {
         if s.is_name() {
-            out.insert(s.text.to_string());
+            out.insert(s.text().to_string());
         }
         for n in s.walk() {
             let joins = w.is_and(&n)
@@ -634,10 +635,10 @@ fn statement_letters(sentences: &[Node], w: &Writer) -> BTreeSet<String> {
                 );
             if joins {
                 out.extend(
-                    n.children
+                    n.children()
                         .iter()
                         .filter(|c| c.is_name())
-                        .map(|c| c.text.to_string()),
+                        .map(|c| c.text().to_string()),
                 );
             }
         }
@@ -868,9 +869,9 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
             // is one of them too.
             let in_types = functions
                 .iter()
-                .flat_map(|n| n.children.iter().skip(1))
+                .flat_map(|n| n.children().iter().skip(1))
                 .filter(|s| s.is_name())
-                .map(|s| s.text.to_string());
+                .map(|s| s.text().to_string());
             let names: Vec<String> = free
                 .iter()
                 .map(|f| f.name.clone())
@@ -907,7 +908,7 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
             let typed_by_line = |name: &str| {
                 functions.iter().chain(said.iter().copied()).any(|n| {
                     n.notation() == FUNCTION_TYPE
-                        && n.children.first().is_some_and(|f| *f.text == *name)
+                        && n.children().first().is_some_and(|f| *f.text() == *name)
                 })
             };
             for f in free.iter().filter(|_| record.phrase.is_some()) {
@@ -934,39 +935,39 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
             };
             let of_no_number = |n: &Node| {
                 n.is_name()
-                    && free.iter().any(|f| *f.name == *n.text)
-                    && !n.sort.is("number")
+                    && free.iter().any(|f| *f.name == *n.text())
+                    && !n.sort().is("number")
             };
             // {u, w} where no letter of it has a number's sort, a pair of
             // elements of any sort, wherever it stands: each is a thing, and
             // the statement holds of numbers as of any other type. Ahead of
             // the memberships below, so that x of x ∈ {u, w} is one too.
             for n in said.iter().flat_map(|n| n.walk()) {
-                if listed(&n) && n.children.iter().all(of_no_number) {
-                    for t in &n.children {
-                        if !sets.iter().any(|(s, _)| *s == *t.text) {
+                if listed(&n) && n.children().iter().all(of_no_number) {
+                    for t in n.children() {
+                        if !sets.iter().any(|(s, _)| *s == *t.text()) {
                             let ty = LetterType::Member(super::expr::Members::Things(
-                                things.of_letter(&t.text),
+                                things.of_letter(&t.text()),
                             ));
-                            w.letters.insert(t.text.to_string(), ty.clone());
-                            sets.push((t.text.to_string(), ty));
+                            w.letters.insert(t.text().to_string(), ty.clone());
+                            sets.push((t.text().to_string(), ty));
                         }
                     }
                 }
             }
             for n in said.iter().flat_map(|n| n.walk()) {
-                let [x, set] = n.children.as_slice() else {
+                let [x, set] = n.children() else {
                     continue;
                 };
                 let member = n.notation() == MEMBERSHIP
                     && x.is_name()
-                    && free.iter().any(|f| *f.name == *x.text)
-                    && !sets.iter().any(|(s, _)| *s == *x.text);
+                    && free.iter().any(|f| *f.name == *x.text())
+                    && !sets.iter().any(|(s, _)| *s == *x.text());
                 // Typed as it is met, so that a later set made of it, the gH
                 // of u ∈ gH after g ∈ G, has a type too.
                 if let Some(m) = member.then(|| w.members_of(set)).flatten() {
-                    w.letters.insert(x.text.to_string(), m.letter());
-                    sets.push((x.text.to_string(), m.letter()));
+                    w.letters.insert(x.text().to_string(), m.letter());
+                    sets.push((x.text().to_string(), m.letter()));
                 }
             }
             // The letters left are numbers. A group's own, its name and its
@@ -1031,7 +1032,7 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
             for node in functions {
                 // The X of `t : X → ℝ`, named only in the type, has its
                 // own first, so that t takes its members.
-                if let [_, from, _] = node.children.as_slice() {
+                if let [_, from, _] = node.children() {
                     type_named_set(&mut w, &mut statements, sorts, &things, from);
                 }
                 if let Some((letter, ty)) =
@@ -1127,7 +1128,7 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
             let mut maps: Vec<&Want> = Vec::new();
             for typed in typed {
                 let node = &typed.tree;
-                let [f, from, to] = node.children.as_slice() else {
+                let [f, from, to] = node.children() else {
                     continue;
                 };
                 // A map of things, or a function of numbers whose domain is
@@ -1136,7 +1137,7 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                     && super::expr::function_systems(from, to).is_none();
                 if !of_numbers
                     && !matches!(
-                        w.letters.get(f.text.as_str()),
+                        w.letters.get(f.text().as_str()),
                         Some(LetterType::Map { .. })
                     )
                 {
@@ -1164,7 +1165,7 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
             }
             let domains: Vec<MapDomain> = maps
                 .iter()
-                .filter_map(|m| match m.tree.children.as_slice() {
+                .filter_map(|m| match m.tree.children() {
                     [f, from, _] => Some(MapDomain { map: f, from }),
                     _ => None,
                 })
@@ -1174,20 +1175,20 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                 Route::Declined(d) => return Route::Declined(d),
             };
             for typed in maps {
-                let [f, from, to] = typed.tree.children.as_slice() else {
+                let [f, from, to] = typed.tree.children() else {
                     continue;
                 };
-                let name = super::names::letter(&f.text);
+                let name = super::names::letter(&f.text());
                 // Into all of a number type, t : X → ℝ, its Lean type says
                 // where it maps, and K's where the item is general.
                 if super::expr::whole_type(to) {
                     let Route::Built(a) = w.set_term(from) else {
                         return Route::no(format!(
                             "{} maps from a set with no Lean form",
-                            f.text
+                            f.text()
                         ));
                     };
-                    w.domains.insert(f.text.to_string(), a);
+                    w.domains.insert(f.text().to_string(), a);
                     continue;
                 }
                 let (Route::Built(a), Route::Built(b)) =
@@ -1195,12 +1196,12 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                 else {
                     return Route::no(format!(
                         "{} maps between sets with no Lean form",
-                        f.text
+                        f.text()
                     ));
                 };
                 let map = super::expr::Printed {
                     kind: super::doc::TermKind::Letter(name.clone()),
-                    ty: w.letters.get(f.text.as_str()).map(LetterType::lean_type),
+                    ty: w.letters.get(f.text().as_str()).map(LetterType::lean_type),
                 };
                 binders.push(Binder::Fact {
                     name: format!("h{name}"),
@@ -1212,7 +1213,7 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                     ),
                     at: Some(StatedAt::Hypothesis(typed.at)),
                 });
-                w.domains.insert(f.text.to_string(), a);
+                w.domains.insert(f.text().to_string(), a);
             }
             let prop = match w.formula(says) {
                 Route::Built(p) => p,

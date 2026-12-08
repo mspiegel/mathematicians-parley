@@ -364,11 +364,11 @@ fn at_member_of(
     if member.notation() != MEMBERSHIP {
         return;
     }
-    if let [letter, set] = member.children.as_slice() {
+    if let [letter, set] = member.children() {
         out.insert(
             step.just.line,
             AtMember {
-                letter: letter.text.to_string(),
+                letter: letter.text().to_string(),
                 set: set.clone(),
             },
         );
@@ -396,7 +396,7 @@ pub(super) fn unfolded(
                 return None;
             }
             let said = group.gives.get(c.sentence)?;
-            let [_, right] = said.children.as_slice() else {
+            let [_, right] = said.children() else {
                 return None;
             };
             if said.notation() != BICONDITIONAL {
@@ -431,7 +431,7 @@ fn bound_renamed(right: &Node, at: &Node, bound: &Binding) -> Binding {
         n.walk()
             .iter()
             .filter(|m| matches!(m.notation(), THERE_IS | THERE_IS_SOME))
-            .filter_map(|m| m.children.first().map(|l| l.text))
+            .filter_map(|m| m.children().first().map(|l| l.text()))
             .collect()
     };
     let mut out = bound.clone();
@@ -498,13 +498,12 @@ pub(super) fn unfolded_parts(
     conjuncts(node, library)
         .into_iter()
         .map(|part| {
-            let (letter, domain, body) =
-                match (part.notation(), part.children.as_slice()) {
-                    (THERE_IS, [letter, domain, body]) => (letter, domain, Some(body)),
-                    (THERE_IS_SOME, [letter, domain]) => (letter, domain, None),
-                    _ => return fact(part.clone(), outer),
-                };
-            let Some(value) = bound.get(&letter.text) else {
+            let (letter, domain, body) = match (part.notation(), part.children()) {
+                (THERE_IS, [letter, domain, body]) => (letter, domain, Some(body)),
+                (THERE_IS_SOME, [letter, domain]) => (letter, domain, None),
+                _ => return fact(part.clone(), outer),
+            };
+            let Some(value) = bound.get(&letter.text()) else {
                 return fact(part.clone(), outer);
             };
             // A "there is" a cited line states whole, where the reading
@@ -521,9 +520,9 @@ pub(super) fn unfolded_parts(
                     let bound_there = at.written.notation() == THERE_IS
                         && at
                             .written
-                            .children
+                            .children()
                             .first()
-                            .is_some_and(|l| l.text == value.text);
+                            .is_some_and(|l| l.text() == value.text());
                     if bound_there {
                         return whole;
                     }
@@ -534,7 +533,7 @@ pub(super) fn unfolded_parts(
             // in the item's terms only, its domain and body.
             let value = value.clone();
             let mut inner = outer.clone();
-            inner.insert(letter.text, value.clone());
+            inner.insert(letter.text(), value.clone());
             // The domain may name the witnesses before this one.
             let member = bound_in(letter, domain, library.env.g);
             let member = fact(member, &inner);
@@ -599,11 +598,11 @@ pub(in crate::checker) fn define_facing(
     let applies = |side: &Node| {
         side.notation() == APPLICATION
             && side
-                .children
+                .children()
                 .first()
-                .is_some_and(|f| f.is_name() && f.text == rule.name)
+                .is_some_and(|f| f.is_name() && f.text() == rule.name)
     };
-    match equation.children.as_slice() {
+    match equation.children() {
         [left, _] if applies(left) => Some(Facing::Straight),
         [_, right] if applies(right) => Some(Facing::Turned),
         _ => None,
@@ -624,14 +623,16 @@ pub(in crate::checker) fn facing_of(
     let meets = |a: &Node, b: &Node| known.alike_through(a, b, unfolds).is_some();
     let sided = match (item.notation(), claim.notation()) {
         (EQUALITY, EQUALITY) => true,
-        (CONGRUENT_MOD, CONGRUENT_MOD) => meets(&item.children[2], &claim.children[2]),
+        (CONGRUENT_MOD, CONGRUENT_MOD) => {
+            meets(&item.children()[2], &claim.children()[2])
+        }
         _ => false,
     };
     if !sided {
         return None;
     }
-    let (il, ir) = (&item.children[0], &item.children[1]);
-    let (cl, cr) = (&claim.children[0], &claim.children[1]);
+    let (il, ir) = (&item.children()[0], &item.children()[1]);
+    let (cl, cr) = (&claim.children()[0], &claim.children()[1]);
     if meets(il, cl) || meets(ir, cr) {
         Some(Facing::Straight)
     } else if meets(il, cr) || meets(ir, cl) {
@@ -819,18 +820,18 @@ pub(super) fn item_letters(
 ) -> Vec<ItemLetter> {
     let letters = super::super::library::introduced(known, step);
     let item_system = |letter: Symbol| {
-        group.asked().find_map(|want| {
-            match (want.notation(), want.children.as_slice()) {
+        group
+            .asked()
+            .find_map(|want| match (want.notation(), want.children()) {
                 (MEMBERSHIP, [x, set])
                     if x.is_name()
-                        && x.text == letter
+                        && x.text() == letter
                         && set.notation() == NUMBER_SYSTEMS =>
                 {
-                    System::of_sign(&set.text)
+                    System::of_sign(&set.text())
                 }
                 _ => None,
-            }
-        })
+            })
     };
     let typed: Vec<Node> = parts
         .facts
@@ -867,7 +868,7 @@ pub(super) fn item_letters(
             item_system: item_system(*letter),
             value_system: narrowest(value),
             value_set: (value.notation() == NUMBER_SYSTEMS)
-                .then(|| System::of_sign(&value.text))
+                .then(|| System::of_sign(&value.text()))
                 .flatten(),
         })
         .collect()
@@ -1050,9 +1051,7 @@ pub(super) fn narrowed_of(
     fact: &Node,
     ctx: &Context,
 ) -> Option<Narrowed> {
-    let ([_, to, _], [_, from, _]) =
-        (asked.children.as_slice(), fact.children.as_slice())
-    else {
+    let ([_, to, _], [_, from, _]) = (asked.children(), fact.children()) else {
         return None;
     };
     let none = IndexMap::new();
@@ -1501,7 +1500,7 @@ fn narrowed_at(
         says.iter().find_map(|s| {
             let narrowed = narrowed_of(&asked, &s.written, ctx)?;
             // The asked "for all" over the line's set is the line's.
-            let [letter, _, body] = asked.children.as_slice() else {
+            let [letter, _, body] = asked.children() else {
                 return None;
             };
             let widened = asked.with_children(vec![
@@ -1548,8 +1547,7 @@ fn part_under_claim(
     known: &Known,
     library: &Library,
 ) -> Option<(FirstAt, BodyPart)> {
-    let (FOR_ALL, [letter, set, fact]) = (under.notation(), under.children.as_slice())
-    else {
+    let (FOR_ALL, [letter, set, fact]) = (under.notation(), under.children()) else {
         return None;
     };
     let scope = known.scope(step);
@@ -1562,14 +1560,14 @@ fn part_under_claim(
             .filter(|s| matches!(s.from, SaidFrom::Sentence(_)))
             .find_map(|s| {
                 let (FOR_ALL, [bound, over, body]) =
-                    (s.written.notation(), s.written.children.as_slice())
+                    (s.written.notation(), s.written.children())
                 else {
                     return None;
                 };
                 if !states_through(over, set, Some(&unfolds), library) {
                     return None;
                 }
-                let put = Binding::from([(bound.text, letter.clone())]);
+                let put = Binding::from([(bound.text(), letter.clone())]);
                 let body = substitute_apart(body, &put, &library.ctx);
                 let parts = citing::conjuncts(&body, library);
                 let part = parts
@@ -1821,7 +1819,7 @@ pub(super) fn kinds_said(
             let value = binding
                 .get(kind.letter.as_str())
                 .filter(|v| v.is_name())
-                .map(|v| v.text.to_string());
+                .map(|v| v.text().to_string());
             let line = value.and_then(|v| {
                 let lets = scope.iter().filter_map(|(label, stated)| match stated {
                     super::super::library::Stated::Introduced(i)
@@ -1955,20 +1953,19 @@ fn rule_typed(
     library: &Library,
     suppliers: &Suppliers,
 ) -> Option<Pointwise> {
-    let (FUNCTION_TYPE, [rule, domain, codomain]) =
-        (fact.notation(), fact.children.as_slice())
+    let (FUNCTION_TYPE, [rule, domain, codomain]) = (fact.notation(), fact.children())
     else {
         return None;
     };
     if rule.notation() != PROPERTY_OF {
         return None;
     }
-    let [term] = rule.children.as_slice() else {
+    let [term] = rule.children() else {
         return None;
     };
     let at = PointOfASet {
         term,
-        letter: &rule.text,
+        letter: &rule.text(),
         domain,
         codomain,
     };
@@ -1984,7 +1981,7 @@ fn rule_typed(
         line: inside.line,
     });
     Some(Pointwise {
-        letter: rule.text.to_string(),
+        letter: rule.text().to_string(),
         term: term.clone(),
         domain: domain.clone(),
         system: made.system,
@@ -2004,7 +2001,7 @@ fn rule_said_pointwise(
     known: &Known,
     suppliers: &Suppliers,
 ) -> Option<SuppliedBy> {
-    let (FUNCTION_TYPE, Some(rule)) = (fact.notation(), fact.children.first()) else {
+    let (FUNCTION_TYPE, Some(rule)) = (fact.notation(), fact.children().first()) else {
         return None;
     };
     if rule.notation() != PROPERTY_OF {
@@ -2020,7 +2017,7 @@ fn rule_said_pointwise(
     let line = cited_line_facts(step, known)
         .into_iter()
         .find(|f| asked.said_pointwise(f, ctx))?;
-    let domain = fact.children.get(1)?;
+    let domain = fact.children().get(1)?;
     Some(SuppliedBy::DefinedValues {
         by: Box::new(suppliers.by(&line)),
         over: dropped_to_domain(&line, domain, ctx),
@@ -2033,7 +2030,7 @@ fn rule_said_pointwise(
 /// {0, …, 1} (`SuppliedBy::DefinedValues::over`). None where the set is
 /// written as the domain, or is a number system holding it.
 fn dropped_to_domain(line: &Node, domain: &Node, ctx: &Context) -> Option<Node> {
-    let set = line.children.get(1)?;
+    let set = line.children().get(1)?;
     if set.notation() == NUMBER_SYSTEMS {
         return None;
     }
@@ -2090,18 +2087,21 @@ fn typed_on_a_set(
     library: &Library,
     suppliers: &Suppliers,
 ) -> Option<SuppliedBy> {
-    let (FUNCTION_TYPE, [function, ..]) = (fact.notation(), fact.children.as_slice())
-    else {
+    let (FUNCTION_TYPE, [function, ..]) = (fact.notation(), fact.children()) else {
         return None;
     };
     let defined = defined_functions(&proof::in_scope(known.thm, known.env.scopes))
         .iter()
-        .any(|d| d.name == function.text.as_str());
+        .any(|d| d.name == function.text().as_str());
     let facts = defines_checked_facts(step, below, known, library);
     if !defined {
         let declared: Vec<Node> = super::super::library::typed_in_scope(known, step)
             .into_iter()
-            .filter(|d| d.children.first().is_some_and(|g| g.text == function.text))
+            .filter(|d| {
+                d.children()
+                    .first()
+                    .is_some_and(|g| g.text() == function.text())
+            })
             .collect();
         if declared_holds(fact, &declared, known) {
             return declared_on_a_part(fact, declared, known, suppliers);
@@ -2111,7 +2111,9 @@ fn typed_on_a_set(
             .iter()
             .filter(|f| {
                 TYPING.contains(&f.notation())
-                    && f.children.first().is_some_and(|g| g.text == function.text)
+                    && f.children()
+                        .first()
+                        .is_some_and(|g| g.text() == function.text())
             })
             .cloned()
             .collect();
@@ -2124,7 +2126,7 @@ fn typed_on_a_set(
         SuppliedBy::Unstated => None,
         by => Some(SuppliedBy::DefinedValues {
             over: fact
-                .children
+                .children()
                 .get(1)
                 .and_then(|domain| dropped_to_domain(values, domain, &library.ctx)),
             values: values.clone(),
@@ -2138,17 +2140,17 @@ fn typed_on_a_set(
 /// one, and each is on the same set or on a number system the asked range or
 /// system lies inside.
 fn declared_holds(fact: &Node, declared: &[Node], known: &Known) -> bool {
-    let [_, domain, _] = fact.children.as_slice() else {
+    let [_, domain, _] = fact.children() else {
         return false;
     };
     let inside = match domain.notation() {
         INTEGER_RANGE => citing::range_system(domain),
-        NUMBER_SYSTEMS => System::of_sign(&domain.text),
+        NUMBER_SYSTEMS => System::of_sign(&domain.text()),
         _ => None,
     };
     !declared.is_empty()
         && declared.iter().all(|d| {
-            let own = &d.children[1];
+            let own = &d.children()[1];
             known.alike(own, domain)
                 || system_named(own)
                     .zip(inside)
@@ -2170,7 +2172,7 @@ fn declared_on_a_part(
     suppliers: &Suppliers,
 ) -> Option<SuppliedBy> {
     let (FUNCTION_TYPE, [function, domain, codomain]) =
-        (fact.notation(), fact.children.as_slice())
+        (fact.notation(), fact.children())
     else {
         return None;
     };
@@ -2179,7 +2181,7 @@ fn declared_on_a_part(
     }
     let inside = match domain.notation() {
         INTEGER_RANGE => citing::range_system(domain),
-        NUMBER_SYSTEMS => System::of_sign(&domain.text),
+        NUMBER_SYSTEMS => System::of_sign(&domain.text()),
         _ => None,
     }?;
     let holds = |own: &Node, asked: &Node| {
@@ -2190,9 +2192,13 @@ fn declared_on_a_part(
     };
     types
         .into_iter()
-        .filter(|d| d.children.first().is_some_and(|f| f.text == function.text))
+        .filter(|d| {
+            d.children()
+                .first()
+                .is_some_and(|f| f.text() == function.text())
+        })
         .find_map(|declared| {
-            let [_, own_domain, own_codomain] = declared.children.as_slice() else {
+            let [_, own_domain, own_codomain] = declared.children() else {
                 return None;
             };
             let part = system_named(own_domain).is_some_and(|own| inside.within(own))
@@ -2272,14 +2278,14 @@ fn witnesses_in(
     while let Some(node) =
         body.filter(|n| library.ctx.existences.contains(&n.notation()))
     {
-        let (letter, domain, inner) = match node.children.as_slice() {
+        let (letter, domain, inner) = match node.children() {
             [letter, domain, inner] => (letter, domain, Some(inner)),
             [letter, domain] => (letter, domain, None),
             _ => break,
         };
         let stated_member = || match by {
             SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at) if inner.is_none() => {
-                match (at.written.notation(), at.written.children.as_slice()) {
+                match (at.written.notation(), at.written.children()) {
                     (MEMBERSHIP, [member, _]) => Some(member.clone()),
                     _ => None,
                 }
@@ -2289,19 +2295,20 @@ fn witnesses_in(
         // A bodiless "there is" takes the member its line states: the
         // search's `bound` also holds what a conclusion's own binder of the
         // same letter met, the s of "for all s ∈ S".
-        let Some(value) = stated_member().or_else(|| bound.get(&letter.text).cloned())
+        let Some(value) =
+            stated_member().or_else(|| bound.get(&letter.text()).cloned())
         else {
             return Vec::new();
         };
         let domain = substitute_apart(domain, &at, ctx);
         let member = standard(&bound_in(&value, &domain, library.env.g), ctx);
         out.push(WitnessIn {
-            letter: letter.text.to_string(),
+            letter: letter.text().to_string(),
             member: suppliers.by(&member),
             said: member,
             value: value.clone(),
         });
-        at.insert(letter.text, value);
+        at.insert(letter.text(), value);
         body = inner;
     }
     out

@@ -903,7 +903,7 @@ impl<'a> Elaborator<'a> {
         let mut found = None;
         for label in lets {
             for node in self.line_sentences(&label, &self.lines.clone()) {
-                if node.leftmost().text == *name
+                if node.leftmost().text() == *name
                     && node.notation() == notations::MEMBERSHIP
                 {
                     found = Some(self.term(&node)?);

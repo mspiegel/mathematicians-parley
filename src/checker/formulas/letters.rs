@@ -288,10 +288,10 @@ pub(super) fn negates_how(
     known: &Known,
 ) -> Option<Meeting> {
     let (a, b) = (a?, b?);
-    if a.children.is_empty() || !wrappers.contains(&a.notation()) {
+    if a.children().is_empty() || !wrappers.contains(&a.notation()) {
         return None;
     }
-    known.alike_through(&a.children[0], b, unfolds)
+    known.alike_through(&a.children()[0], b, unfolds)
 }
 
 pub(in crate::checker) fn wrappers(env: Env) -> FxIndexSet<NotationId> {
@@ -663,8 +663,8 @@ pub fn check_impossible(
             let named: Vec<String> = node
                 .walk()
                 .iter()
-                .filter(|n| n.is_name() && !library_named(&n.text, known))
-                .map(|n| n.text.to_string())
+                .filter(|n| n.is_name() && !library_named(&n.text(), known))
+                .map(|n| n.text().to_string())
                 .collect();
             if !named.is_empty() {
                 report.say(
@@ -946,7 +946,7 @@ fn directions_of(
         return Err(None);
     }
     let claim = known.whole_as_written(&owner.claim).ok_or(None)?;
-    if claim.notation() != BICONDITIONAL || claim.children.len() != 2 {
+    if claim.notation() != BICONDITIONAL || claim.children().len() != 2 {
         return Err(Some("its claim is not \"A ↔ B\"".into()));
     }
     let mut assumed: Vec<_> = owner
@@ -962,7 +962,7 @@ fn directions_of(
     }
     Ok(assumed
         .iter()
-        .zip(&claim.children)
+        .zip(claim.children())
         .map(|(opener, side)| Direction {
             assumed: known.whole_as_written(&opener.body(&thm.path)),
             side: side.clone(),

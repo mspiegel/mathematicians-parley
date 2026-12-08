@@ -53,7 +53,7 @@ pub const TYPING: [NotationId; 4] = [FUNCTION_TYPE, ONE_TO_ONE, ONTO, ONE_TO_ONE
 /// `let a : {1, …, n} → ℝ be one-to-one` types a as `let a : {1, …, n} → ℝ`
 /// does, and is cited for a's values the same way (`READERS.md`).
 pub fn types_a_function(node: &Node) -> bool {
-    TYPING.contains(&node.notation()) && node.children.len() == 3
+    TYPING.contains(&node.notation()) && node.children().len() == 3
 }
 
 /// What the tools read a text against: the grammar, and every proof file's
@@ -530,7 +530,7 @@ pub fn definition_sorts(definitions: &Definitions) -> Sorts {
     for (name, made) in definitions {
         let sort = match made {
             Defined::Rule(rule) => rule_sort(rule),
-            Defined::Term(t) => t.sort.clone(),
+            Defined::Term(t) => t.sort().clone(),
         };
         if !sort.is_unsorted() {
             out.insert(Symbol::of(name), sort);
@@ -548,7 +548,7 @@ pub fn definition_sorts(definitions: &Definitions) -> Sorts {
 /// pair, and H(m) := {1, …, m} is a set, which `|H(m)|` asks of it to read
 /// as a size and not as an absolute value.
 fn rule_sort(rule: &Rule) -> Sort {
-    let read = &rule.body.sort;
+    let read = &rule.body.sort();
     let value = read
         .full()
         .cloned()

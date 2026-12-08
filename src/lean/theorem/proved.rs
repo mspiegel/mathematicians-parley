@@ -543,8 +543,8 @@ pub(super) fn read_as_members(says: &Node, set: Symbol) -> bool {
         says.notation(),
         MEMBERSHIP | FOR_ALL | THERE_IS | SET_BUILDER
     );
-    says.children.iter().enumerate().all(|(i, c)| {
-        if c.is_name() && c.text == set {
+    says.children().iter().enumerate().all(|(i, c)| {
+        if c.is_name() && c.text() == set {
             holds && i == 1
         } else {
             read_as_members(c, set)
@@ -585,10 +585,10 @@ impl Cites {
         let names_set_letter =
             node.names().iter().any(|n| values.contains_key(n.as_str()));
         let claims_natural = node.notation() == MEMBERSHIP
-            && node.children.get(1).is_some_and(|set| {
+            && node.children().get(1).is_some_and(|set| {
                 set.notation() == NUMBER_SYSTEMS
                     && matches!(
-                        System::of_sign(&set.text),
+                        System::of_sign(&set.text()),
                         Some(System::N | System::N0)
                     )
             });

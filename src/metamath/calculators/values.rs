@@ -616,7 +616,7 @@ impl<'a> Elaborator<'a> {
                     self.in_its_names(Item::Record(r), |me| -> Checked<Rpn> {
                         me.names_kept(|me| {
                             let node = me.read_one(&r.stated()[0])?;
-                            let left = node.children[0].clone();
+                            let left = node.children()[0].clone();
                             for name in left.names() {
                                 me.names.insert(name, hole.clone());
                             }

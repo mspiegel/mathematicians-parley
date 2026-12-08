@@ -19,16 +19,18 @@ use crate::notations::LOGICAL_NOT;
 impl Grammar {
     /// The node as page text.
     pub fn print(&self, node: &Node) -> String {
-        if node.children.is_empty() {
-            return node.text.to_string();
+        if node.children().is_empty() {
+            return node.text().to_string();
         }
         // A negation its record spells as one pattern: `a ≠ b`.
-        if node.notation() == LOGICAL_NOT && node.children.len() == 1 {
-            let inner = &node.children[0];
+        if node.notation() == LOGICAL_NOT && node.children().len() == 1 {
+            let inner = &node.children()[0];
             if let Some(n) = self.notations.iter().find(|n| {
-                n.folds.is_some() && n.writes(inner) && holes(n) == inner.children.len()
+                n.folds.is_some()
+                    && n.writes(inner)
+                    && holes(n) == inner.children().len()
             }) {
-                return self.fill(n, &inner.children);
+                return self.fill(n, inner.children());
             }
         }
         // A set the page names in words and never writes, filled by the
@@ -36,15 +38,15 @@ impl Grammar {
         for n in &self.notations {
             let Some(f) = &n.fill else { continue };
             let at = f.hole.saturating_sub(1);
-            let named = node.children.get(at).is_some_and(|c| {
-                c.notation() == f.spelling.notation && c.children.is_empty()
+            let named = node.children().get(at).is_some_and(|c| {
+                c.notation() == f.spelling.notation && c.children().is_empty()
             });
             if n.spelling() == node.spelling()
                 && named
-                && holes(n) + 1 == node.children.len()
+                && holes(n) + 1 == node.children().len()
             {
                 let rest: Vec<Node> = node
-                    .children
+                    .children()
                     .iter()
                     .enumerate()
                     .filter(|(i, _)| *i != at)
@@ -60,10 +62,10 @@ impl Grammar {
             return self.fill(n, &parts);
         }
         match self.plain(node) {
-            Some(n) => self.fill(n, &node.children),
+            Some(n) => self.fill(n, node.children()),
             None => {
                 let inner: Vec<String> =
-                    node.children.iter().map(|c| self.print(c)).collect();
+                    node.children().iter().map(|c| self.print(c)).collect();
                 format!("{}({})", node.notation_name(), inner.join(", "))
             }
         }
@@ -77,17 +79,17 @@ impl Grammar {
         self.notations.iter().find_map(|n| {
             let j = n.joins.as_ref()?;
             let at = j.first - 1;
-            let set = node.children.get(at)?;
+            let set = node.children().get(at)?;
             let fits = n.spelling() == node.spelling()
                 && joins_a_set(n)
-                && holes(n) == node.children.len() + 1
+                && holes(n) == node.children().len() + 1
                 && set.spelling() == j.by.spelling
-                && set.children.len() == 2;
+                && set.children().len() == 2;
             if !fits {
                 return None;
             }
-            let mut parts = node.children.clone();
-            parts.splice(at..=at, set.children.iter().cloned());
+            let mut parts = node.children().to_vec();
+            parts.splice(at..=at, set.children().iter().cloned());
             Some((n, parts))
         })
     }
@@ -131,8 +133,8 @@ impl Grammar {
                 && n.joins.is_none()
                 && n.wrap.is_none()
                 && n.fill.is_none()
-                && (holes(n) == node.children.len()
-                    || (n.repeat.is_some() && holes(n) < node.children.len()))
+                && (holes(n) == node.children().len()
+                    || (n.repeat.is_some() && holes(n) < node.children().len()))
         })
     }
 
@@ -146,7 +148,7 @@ impl Grammar {
             match part {
                 Part::Lit(_) => {}
                 Part::Raised => {
-                    written.push(raised(&children[at].text));
+                    written.push(raised(&children[at].text()));
                     at += 1;
                 }
                 // The hole that repeats takes every child from here on, each
@@ -196,7 +198,7 @@ impl Grammar {
     /// one, ending in a hole or declaring a level, unless that pattern binds
     /// tighter or is the same level nesting to the right.
     fn brackets(&self, outer: &Notation, child: &Node, edge: Edge) -> bool {
-        if child.children.is_empty() {
+        if child.children().is_empty() {
             return false;
         }
         // A pattern of no level that a term opens, as f(x) is, reads its

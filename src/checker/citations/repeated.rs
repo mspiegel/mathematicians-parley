@@ -308,9 +308,9 @@ pub(super) fn from_lines_give(
 ) -> bool {
     let facts = &parts.facts;
     let letters = super::super::library::introduced(known, step);
-    if let (MEMBERSHIP, [term, set]) = (claim.notation(), claim.children.as_slice()) {
+    if let (MEMBERSHIP, [term, set]) = (claim.notation(), claim.children()) {
         if let Some(system) = (set.notation() == NUMBER_SYSTEMS)
-            .then(|| System::of_sign(&set.text))
+            .then(|| System::of_sign(&set.text()))
             .flatten()
         {
             let typed: Vec<Node> = facts
@@ -333,14 +333,11 @@ pub(super) fn from_lines_give(
         }
     }
     facts.iter().any(|f| {
-        let (FOR_ALL, [bound, over, body]) = (f.notation(), f.children.as_slice())
-        else {
+        let (FOR_ALL, [bound, over, body]) = (f.notation(), f.children()) else {
             return false;
         };
-        if let (FOR_ALL, [letter, inner, said]) =
-            (claim.notation(), claim.children.as_slice())
-        {
-            let put = Binding::from([(bound.text, letter.clone())]);
+        if let (FOR_ALL, [letter, inner, said]) = (claim.notation(), claim.children()) {
+            let put = Binding::from([(bound.text(), letter.clone())]);
             return (known.alike_in(inner, over, parts)
                 || citing::set_within(inner, over))
                 && known.alike_in(
@@ -350,7 +347,7 @@ pub(super) fn from_lines_give(
                 );
         }
         // At a member: the claim is the body, or one part of it, there.
-        let variables = BTreeSet::from([bound.text.to_string()]);
+        let variables = BTreeSet::from([bound.text().to_string()]);
         conjuncts(body, library).iter().any(|part| {
             let Some(fit) = match_tree(
                 part,
@@ -362,7 +359,7 @@ pub(super) fn from_lines_give(
             ) else {
                 return false;
             };
-            fit.get(&bound.text)
+            fit.get(&bound.text())
                 .is_some_and(|member| member_in(member, over, &letters, step, known))
         })
     })
@@ -376,7 +373,7 @@ pub(in crate::checker) fn membership_said_once(
     step: &Step,
     known: &Known,
 ) -> Option<Vec<String>> {
-    let (MEMBERSHIP, [term, set]) = (fact.notation(), fact.children.as_slice()) else {
+    let (MEMBERSHIP, [term, set]) = (fact.notation(), fact.children()) else {
         return None;
     };
     let letters = super::super::library::introduced(known, step);
@@ -411,7 +408,7 @@ pub(super) fn member_in(
         ctx: known.ctx,
     };
     let said_once = set.notation() == NUMBER_SYSTEMS
-        && System::of_sign(&set.text)
+        && System::of_sign(&set.text())
             .is_some_and(|system| membership::holds(member, system, &given));
     if said_once {
         return true;
@@ -420,11 +417,11 @@ pub(super) fn member_in(
         return false;
     };
     matches!(
-        (claimed.notation(), claimed.children.as_slice()),
+        (claimed.notation(), claimed.children()),
         (MEMBERSHIP, [bound, over])
             if bound.is_name()
                 && member.is_name()
-                && bound.text == member.text
+                && bound.text() == member.text()
                 && (known.alike_through(over, set, Some(&known.unfolds_step(step))).is_some()
                     || citing::set_within(over, set))
     )
@@ -501,10 +498,10 @@ pub(super) fn fails_without(
 /// membership line says) and the same membership said once does not
 /// (`READERS.md`): `requires m·n ≥ 0` below `requires m·n ∈ ℕ`.
 pub(super) fn bound_below(step: &Step, i: usize, said: &Node, known: &Known) -> bool {
-    let [term, set] = said.children.as_slice() else {
+    let [term, set] = said.children() else {
         return false;
     };
-    let system = rules::system_of(&set.text);
+    let system = rules::system_of(&set.text());
     if said.notation() != MEMBERSHIP || rules::implied(system).is_empty() {
         return false;
     }
@@ -739,7 +736,7 @@ pub fn check_surplus(
                 .is_some_and(|n| in_domain.holds(&n, known));
             let ended = known.whole_as_written(&req.fact).is_some_and(|n| {
                 n.notation() == MEMBERSHIP
-                    && ends.iter().any(|u| known.alike(&n.children[0], &u.left))
+                    && ends.iter().any(|u| known.alike(&n.children()[0], &u.left))
             });
             // What keeps a line without a search is asked before the search.
             if !asks.asks(&req.fact, known)

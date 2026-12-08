@@ -426,7 +426,7 @@ impl<'a> Elaborator<'a> {
         // the citation's values, split as `citing::conjuncts` splits it.
         let sentence = cited.concluded[k].sentence;
         let read = self.reading_node(step, &cited, sentence, citing::Way::AsWritten)?;
-        let [_, right] = read.children.as_slice() else {
+        let [_, right] = read.children() else {
             return Err(self.unreached(
                 step.line,
                 "the checker read backwards a sentence that is no ↔",
@@ -887,9 +887,9 @@ impl<'a> Elaborator<'a> {
             .term
             .walk()
             .into_iter()
-            .find(|n| n.is_name() && n.text == rule.letter)
-            .map(|n| n.sort.clone())
-            .or_else(|| rule.domain.sort.held())
+            .find(|n| n.is_name() && n.text() == rule.letter)
+            .map(|n| n.sort().clone())
+            .or_else(|| rule.domain.sort().held())
             .unwrap_or_else(Sort::unknown);
         // The map binds a letter of its own, apart from every letter the
         // step holds, the domain and the term write, as `rule_as_map`'s does.
@@ -1346,7 +1346,7 @@ impl<'a> Elaborator<'a> {
         };
         let derived = self.names_kept(|me| {
             me.names
-                .insert(recorded.index.text.to_string(), letter.clone());
+                .insert(recorded.index.text().to_string(), letter.clone());
             let term = me.term(&part.term)?;
             let proof = me.derived_membership(
                 step,
@@ -1987,13 +1987,12 @@ impl<'a> Elaborator<'a> {
         let asked = filled(&recorded.supplied.want, recorded.values, ctx);
         // A line narrowed to the set asked is met over that set, as the
         // checker met it (`Supplied::narrowed`).
-        let written =
-            match (&recorded.supplied.narrowed, at.written.children.as_slice()) {
-                (Some(n), [letter, _, body]) if at.written.notation() == FOR_ALL => at
-                    .written
-                    .with_children(vec![letter.clone(), n.to.clone(), body.clone()]),
-                _ => at.written.clone(),
-            };
+        let written = match (&recorded.supplied.narrowed, at.written.children()) {
+            (Some(n), [letter, _, body]) if at.written.notation() == FOR_ALL => at
+                .written
+                .with_children(vec![letter.clone(), n.to.clone(), body.clone()]),
+            _ => at.written.clone(),
+        };
         let trees = PlacedTrees {
             said: written,
             wanted: asked,
@@ -2448,7 +2447,7 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Option<(Rpn, Proof)>> {
-        let [bound, _, body] = said.children.as_slice() else {
+        let [bound, _, body] = said.children() else {
             return Ok(None);
         };
         let over =

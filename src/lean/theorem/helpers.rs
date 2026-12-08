@@ -110,8 +110,8 @@ pub(super) fn place_is_exponent(start: &Node, path: &[usize]) -> bool {
 pub(super) fn numerals_in_an_argument(node: &Node) -> bool {
     node.walk().iter().any(|n| {
         n.notation() == APPLICATION
-            && n.children.iter().skip(1).any(|a| {
-                !a.children.is_empty() && !a.walk().iter().any(|p| p.is_name())
+            && n.children().iter().skip(1).any(|a| {
+                !a.children().is_empty() && !a.walk().iter().any(|p| p.is_name())
             })
     })
 }
@@ -718,7 +718,7 @@ pub(super) fn member_by_equation(
     claim: &Node,
     put: &SubstitutionPlaces,
 ) -> Option<super::super::doc::Proof> {
-    let [term, set] = claim.children.as_slice() else {
+    let [term, set] = claim.children() else {
         return None;
     };
     if claim.notation() != MEMBERSHIP
@@ -734,28 +734,32 @@ pub(super) fn member_by_equation(
     if put.places != [vec![0]] {
         return None;
     }
-    equation.children.iter().enumerate().find_map(|(at, side)| {
-        let fits = writer.carrier(side).built().is_some_and(|c| c <= n);
-        if !fits || side.names().is_empty() && !writer.is_number(side) {
-            return None;
-        }
-        let w = writer.number_fixed(side, n).built()?;
-        // The witness `w` is the equation's side at `at`: the equation is
-        // `↑w = s` as it stands where it is the left, turned where the
-        // right; `exact_mod_cast` reads both with their casts moved alike.
-        let faced = match at {
-            0 => name.clone(),
-            _ => super::super::tactics::symm(super::super::tactics::bracket(
-                name.clone(),
-            )),
-        };
-        let proof = super::super::tactics::by_term(super::super::doc::Proof::By(
-            super::super::tactics::exact_mod_cast(faced),
-        ));
-        Some(super::super::doc::Proof::Term(
-            super::super::expr::anonymous(vec![w, proof]),
-        ))
-    })
+    equation
+        .children()
+        .iter()
+        .enumerate()
+        .find_map(|(at, side)| {
+            let fits = writer.carrier(side).built().is_some_and(|c| c <= n);
+            if !fits || side.names().is_empty() && !writer.is_number(side) {
+                return None;
+            }
+            let w = writer.number_fixed(side, n).built()?;
+            // The witness `w` is the equation's side at `at`: the equation is
+            // `↑w = s` as it stands where it is the left, turned where the
+            // right; `exact_mod_cast` reads both with their casts moved alike.
+            let faced = match at {
+                0 => name.clone(),
+                _ => super::super::tactics::symm(super::super::tactics::bracket(
+                    name.clone(),
+                )),
+            };
+            let proof = super::super::tactics::by_term(super::super::doc::Proof::By(
+                super::super::tactics::exact_mod_cast(faced),
+            ));
+            Some(super::super::doc::Proof::Term(
+                super::super::expr::anonymous(vec![w, proof]),
+            ))
+        })
 }
 
 /// Why an exhibit declines where a fact it says of its values has no line
@@ -850,7 +854,7 @@ pub(super) fn header_rules(
 impl HeaderApplied {
     /// Whether the two apply one function to one argument, or over one range.
     fn same_place(&self, other: &HeaderApplied) -> bool {
-        self.define.name.text == other.define.name.text
+        self.define.name.text() == other.define.name.text()
             && match (&self.place, &other.place) {
                 (HeaderPlace::Argument(a), HeaderPlace::Argument(b))
                 | (HeaderPlace::Summed(a), HeaderPlace::Summed(b)) => a.spelt_alike(b),
@@ -862,24 +866,24 @@ impl HeaderApplied {
     /// the sum's, rewrites it.
     pub(super) fn stands_in(&self, node: &Node) -> bool {
         let applies = |n: &Node, arg: &Node| {
-            matches!((n.notation(), n.children.as_slice()), (APPLICATION, [f, a])
-                if f.text == self.define.name.text && a.spelt_alike(arg))
+            matches!((n.notation(), n.children()), (APPLICATION, [f, a])
+                if f.text() == self.define.name.text() && a.spelt_alike(arg))
         };
         let over = |n: &Node, range: &Node| {
             let names = n.names();
-            let runs = match n.children.as_slice() {
+            let runs = match n.children() {
                 [_, from, to, _] => {
                     let ends = [from, to];
-                    range.children.len() == 2
+                    range.children().len() == 2
                         && ends
                             .iter()
-                            .zip(&range.children)
+                            .zip(range.children())
                             .all(|(a, b)| a.spelt_alike(b))
                 }
                 [_, set, _] => set.spelt_alike(range),
                 _ => false,
             };
-            runs && names.contains(&self.define.name.text.to_string())
+            runs && names.contains(&self.define.name.text().to_string())
         };
         node.walk().iter().any(|n| match &self.place {
             HeaderPlace::Argument(arg) => applies(n, arg),
@@ -1055,7 +1059,7 @@ pub(super) fn nonzero_turned(proof: &Printed, says: &Printed) -> Option<Printed>
 /// Whether a line puts a term of a type wider than ℤ in ℕ, x ∈ ℕ of a real
 /// x, which Lean states by its witness, `∃ m : ℤ, 0 < m ∧ (m : ℝ) = x`.
 pub(super) fn natural_witnessed(line: &Node, writer: &Writer) -> bool {
-    let (MEMBERSHIP, [x, set]) = (line.notation(), line.children.as_slice()) else {
+    let (MEMBERSHIP, [x, set]) = (line.notation(), line.children()) else {
         return false;
     };
     matches!(
@@ -1097,9 +1101,9 @@ pub(super) fn applied_names(node: &Node) -> Vec<String> {
     node.walk()
         .iter()
         .filter(|n| n.notation() == APPLICATION)
-        .filter_map(|n| n.children.first())
+        .filter_map(|n| n.children().first())
         .filter(|f| f.is_name())
-        .map(|f| f.text.to_string())
+        .map(|f| f.text().to_string())
         .collect()
 }
 
@@ -1215,7 +1219,7 @@ pub(super) fn written_out_as(
                         None => &names,
                     };
                     !named.contains(i)
-                        && written.iter().any(|x| x.as_str() == &*d.name.text)
+                        && written.iter().any(|x| x.as_str() == &*d.name.text())
                 })
                 .map(|(i, _)| i)
                 .collect();
@@ -1284,14 +1288,14 @@ fn value_wider(d: &CitedDefine, writer: &Writer) -> Option<Num> {
 
 /// `node` with `value` put for each place the letter `name` stands.
 pub(super) fn put_for(node: &Node, name: &Node, value: &Node) -> Node {
-    if node.is_name() && node.text == name.text {
+    if node.is_name() && node.text() == name.text() {
         return value.clone();
     }
-    if node.children.is_empty() {
+    if node.children().is_empty() {
         return node.clone();
     }
     node.with_children(
-        node.children
+        node.children()
             .iter()
             .map(|c| put_for(c, name, value))
             .collect(),
@@ -1301,7 +1305,7 @@ pub(super) fn put_for(node: &Node, name: &Node, value: &Node) -> Node {
 /// How many statements an "or" joins, however it groups them.
 pub(super) fn disjuncts(node: &Node) -> usize {
     if node.notation() == DISJUNCTION {
-        node.children.iter().map(disjuncts).sum()
+        node.children().iter().map(disjuncts).sum()
     } else {
         1
     }
@@ -1313,7 +1317,7 @@ pub(super) fn or_pattern(
     node: &Node,
     names: &mut Iter<'_, String>,
 ) -> super::super::doc::Pattern {
-    if let ([left, right], DISJUNCTION) = (node.children.as_slice(), node.notation()) {
+    if let ([left, right], DISJUNCTION) = (node.children(), node.notation()) {
         let l = or_pattern(left, names);
         let r = or_pattern(right, names);
         return Pattern::Or(Box::new(l), Box::new(r));

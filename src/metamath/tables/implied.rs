@@ -573,7 +573,7 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Option<String>> {
-        let subject = node.leftmost().text.to_string();
+        let subject = node.leftmost().text().to_string();
         let Some(kernel) = self.names.get(&subject).cloned() else {
             return Ok(None);
         };
@@ -699,9 +699,9 @@ impl<'a> Elaborator<'a> {
             .cloned()
             .unwrap_or_default();
         let Some(line) = typed.iter().find(|t| {
-            t.children
+            t.children()
                 .first()
-                .is_some_and(|f| f.is_name() && f.text == name)
+                .is_some_and(|f| f.is_name() && f.text() == name)
         }) else {
             return Ok(Route::no(format!("the record types no function {name}")));
         };
@@ -747,7 +747,7 @@ impl<'a> Elaborator<'a> {
         let claim = self.to_term(t);
         // A line saying two things of F, its type first: each part in turn.
         if let (Some("wa"), [left, right], [l, r]) =
-            (claim.label(), claim.children(), node.children.as_slice())
+            (claim.label(), claim.children(), node.children())
         {
             let (left, right) = (self.rpn(left), self.rpn(right));
             let first = pf!(self.b; scope, left, right, line.clone(), "simpld");

@@ -178,7 +178,7 @@ pub fn finite_under<'n>(
     for sentence in sentences {
         for node in sentence.walk() {
             let ([condition, _], CONDITIONAL | IMPLICATION) =
-                (node.children.as_slice(), node.notation())
+                (node.children(), node.notation())
             else {
                 continue;
             };
@@ -323,11 +323,7 @@ struct Subset<'n> {
 impl<'n> SaidOfSets<'n, '_> {
     /// What `node`, a part of `line`, says.
     fn read(&mut self, line: &'n Node, node: &'n Node) {
-        match (
-            &*node.notation_name(),
-            node.notation(),
-            node.children.as_slice(),
-        ) {
+        match (&*node.notation_name(), node.notation(), node.children()) {
             ("finite", _, [set]) => self.finite.push(SaidSet {
                 set,
                 line,
@@ -338,7 +334,7 @@ impl<'n> SaidOfSets<'n, '_> {
             }
             // A member of 𝒫A is a part of A: `let Y ⊆ X` read as Y ∈ 𝒫X.
             (_, MEMBERSHIP, [part, set]) if &*set.notation_name() == "powerset" => {
-                if let [whole] = set.children.as_slice() {
+                if let [whole] = set.children() {
                     self.subsets.push(Subset { part, whole, line });
                 }
             }
@@ -350,9 +346,7 @@ impl<'n> SaidOfSets<'n, '_> {
                         .walk()
                         .iter()
                         .any(|n| &*n.notation_name() == "cardinality");
-                    if let ([set], true, true) =
-                        (count.children.as_slice(), counted, a_number)
-                    {
+                    if let ([set], true, true) = (count.children(), counted, a_number) {
                         self.finite.push(SaidSet {
                             set,
                             line,
@@ -367,15 +361,15 @@ impl<'n> SaidOfSets<'n, '_> {
             // image of a finite set read so would hold every "onto" line.
             (_, FOR_ALL, [a, set, body]) => {
                 if let (THERE_IS, [i, over, equation]) =
-                    (body.notation(), body.children.as_slice())
+                    (body.notation(), body.children())
                 {
                     if over.notation() != INTEGER_RANGE {
                         return;
                     }
                     let covered = equation.notation() == EQUALITY
-                        && matches!(equation.children.as_slice(),
-                            [l, r] if l.is_name() && *l.text == *a.text
-                                && r.children.iter().any(|c| c.is_name() && *c.text == *i.text));
+                        && matches!(equation.children(),
+                            [l, r] if l.is_name() && *l.text() == *a.text()
+                                && r.children().iter().any(|c| c.is_name() && *c.text() == *i.text()));
                     if covered {
                         self.covers.push(Subset {
                             part: set,
@@ -399,7 +393,7 @@ impl<'n> SaidOfSets<'n, '_> {
 /// of its name outside is: where `set` is 𝒫A of a finite A, a part of A.
 /// None for any other binder.
 pub fn bound_over(finite: &FiniteSets, set: &Node) -> Option<FiniteBy> {
-    match (&*set.notation_name(), set.children.as_slice()) {
+    match (&*set.notation_name(), set.children()) {
         ("powerset", [whole]) => {
             finite_by(finite, whole).map(|w| FiniteBy::MemberOf(Box::new(w)))
         }
@@ -417,7 +411,7 @@ pub fn bound_letter(
     letter: &Node,
     set: &Node,
 ) -> Option<FiniteBy> {
-    bound_over(finite, set).or_else(|| match finite.get(&name_key(&letter.text)) {
+    bound_over(finite, set).or_else(|| match finite.get(&name_key(&letter.text())) {
         Some(why @ FiniteBy::Bound(_)) => Some(why.clone()),
         _ => None,
     })
@@ -437,7 +431,7 @@ pub fn said_in_extended(relation: &Node, natural: &dyn Fn(&str) -> bool) -> bool
         .any(|m| &*m.notation_name() == "cardinality");
     counted
         && relation
-            .children
+            .children()
             .iter()
             .all(|c| natural_beside_count(c, natural))
 }
@@ -450,13 +444,13 @@ pub fn natural_beside_count(node: &Node, natural: &dyn Fn(&str) -> bool) -> bool
         return true;
     }
     match node.notation() {
-        NUMERAL => !node.text.contains('.'),
-        NAME => natural(&node.text),
+        NUMERAL => !node.text().contains('.'),
+        NAME => natural(&node.text()),
         _ => {
             matches!(&*node.notation_name(), "additive" | "multiplicative")
                 && matches!(&*node.spelling().text(), "+" | "·")
                 && node
-                    .children
+                    .children()
                     .iter()
                     .all(|c| natural_beside_count(c, natural))
         }
@@ -481,7 +475,7 @@ pub fn finite_by(finite: &FiniteSets, set: &Node) -> Option<FiniteBy> {
     let made = match (
         &*set.notation_name(),
         &*set.spelling().text(),
-        set.children.as_slice(),
+        set.children(),
     ) {
         ("empty-set", _, _) => Making::Empty,
         ("singleton" | "listed-two" | "listed-three" | "listed-four", _, _) => {
@@ -504,7 +498,7 @@ pub fn finite_by(finite: &FiniteSets, set: &Node) -> Option<FiniteBy> {
                 && f.is_name()
                 && finite.contains_key(&key(f)) =>
         {
-            Making::Applied(f.text.to_string())
+            Making::Applied(f.text().to_string())
         }
         _ => return None,
     };
@@ -516,11 +510,11 @@ pub fn finite_by(finite: &FiniteSets, set: &Node) -> Option<FiniteBy> {
 /// for one (`members`), a function's define among them applied, U(k) of
 /// U(k) = {S ⊆ {1, …, k} : …}, whose body holds finite sets whatever k is.
 fn holds_finite(finite: &FiniteSets, members: &BTreeSet<String>, set: &Node) -> bool {
-    if set.is_name() && members.contains(&*set.text) {
+    if set.is_name() && members.contains(&*set.text()) {
         return true;
     }
-    if let (APPLICATION, [f, ..]) = (set.notation(), set.children.as_slice()) {
-        if f.is_name() && members.contains(&*f.text) {
+    if let (APPLICATION, [f, ..]) = (set.notation(), set.children()) {
+        if f.is_name() && members.contains(&*f.text()) {
             return true;
         }
     }
@@ -528,7 +522,7 @@ fn holds_finite(finite: &FiniteSets, members: &BTreeSet<String>, set: &Node) -> 
     match (
         &*set.notation_name(),
         &*set.spelling().text(),
-        set.children.as_slice(),
+        set.children(),
     ) {
         ("powerset", _, [a]) => is_finite(finite, a),
         ("set-builder", _, [_, a, _]) => of(a),
@@ -574,7 +568,7 @@ pub fn finite_names(finite: &mut FiniteSets, defines: &[Named], lines: &[&Node])
     }
     let mut bound: BTreeMap<String, bool> = BTreeMap::new();
     for n in lines.iter().flat_map(|l| l.walk()) {
-        let over = match (n.notation(), &*n.notation_name(), n.children.as_slice()) {
+        let over = match (n.notation(), &*n.notation_name(), n.children()) {
             (_, "set-builder", [x, set, _]) => Some((x, set)),
             (_, "set-image", [_, x, set]) => Some((x, set)),
             (FOR_ALL | THERE_IS, _, [x, set, _]) => Some((x, set)),
@@ -582,7 +576,7 @@ pub fn finite_names(finite: &mut FiniteSets, defines: &[Named], lines: &[&Node])
         };
         if let Some((x, set)) = over.filter(|(x, _)| x.is_name()) {
             let holds = holds_finite(finite, &members, set);
-            let all = bound.entry(x.text.to_string()).or_insert(true);
+            let all = bound.entry(x.text().to_string()).or_insert(true);
             *all = *all && holds;
         }
     }

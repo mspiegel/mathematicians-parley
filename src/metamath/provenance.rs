@@ -258,7 +258,7 @@ impl<'a> Elaborator<'a> {
         };
         let node = self.read(sentence)?;
         let universals = &self.item_library().ctx.universals;
-        if !universals.contains(&node.notation()) || !node.children[0].is_name() {
+        if !universals.contains(&node.notation()) || !node.children()[0].is_name() {
             return Ok(None);
         }
         let said = self.term(&node)?;
@@ -267,7 +267,7 @@ impl<'a> Elaborator<'a> {
             return Ok(None);
         }
         let kernel = t!(self.rpn(&term.children()[1]), "cv");
-        Ok(Some((node.children[0].text.to_string(), kernel)))
+        Ok(Some((node.children()[0].text().to_string(), kernel)))
     }
 
     /// A step's finished proof, sealed: it rests on nothing the step does

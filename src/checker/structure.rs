@@ -881,11 +881,11 @@ fn letters_bound(claim: &Node, known: &Known) -> Vec<String> {
             return out;
         };
         for &h in &binds.held {
-            if let Some(name) = node.children.get(h).filter(|c| c.is_name()) {
-                out.push(name.text.to_string());
+            if let Some(name) = node.children().get(h).filter(|c| c.is_name()) {
+                out.push(name.text().to_string());
             }
         }
-        let Some(body) = binds.body.last().and_then(|&b| node.children.get(b)) else {
+        let Some(body) = binds.body.last().and_then(|&b| node.children().get(b)) else {
             return out;
         };
         node = body;
@@ -903,16 +903,16 @@ fn check_step_part(report: &mut Report, thm: &Theorem, step: &Step, known: &Know
     let Some(claim) = known.whole_as_written(&step.claim) else {
         return; // `check_formulas` says it does not read
     };
-    let (letter, set) = match (claim.notation(), claim.children.as_slice()) {
+    let (letter, set) = match (claim.notation(), claim.children()) {
         (FOR_ALL, [letter, set, body])
-            if letter.is_name() && !body.names().contains(letter.text.as_str()) =>
+            if letter.is_name() && !body.names().contains(letter.text().as_str()) =>
         {
             report.say(
                 &thm.path,
                 step.line,
                 format!(
                     "{called} inducts on {k}, and what it says of every {k} does not mention {k}; the induction does no work, and the statement is a step of its own",
-                    k = letter.text
+                    k = letter.text()
                 ),
             );
             return;
@@ -929,7 +929,7 @@ fn check_step_part(report: &mut Report, thm: &Theorem, step: &Step, known: &Know
             return;
         }
     };
-    if let Some(over) = step.just.on.as_ref().filter(|on| **on != letter.text) {
+    if let Some(over) = step.just.on.as_ref().filter(|on| **on != letter.text()) {
         report.say(
             &thm.path,
             step.line,
@@ -943,14 +943,14 @@ fn check_step_part(report: &mut Report, thm: &Theorem, step: &Step, known: &Know
     // The letter an induction runs over is its own: one the page has
     // introduced where the induction stands would be two things at once.
     if letters_introduced(thm, &CheckedTheorem::of(thm), step, known)
-        .contains(letter.text.as_str())
+        .contains(letter.text().as_str())
     {
         report.say(
             &thm.path,
             step.line,
             format!(
                 "{called} is an induction on {k}, and {k} is a letter already introduced here; an induction runs over a letter of its own",
-                k = letter.text
+                k = letter.text()
             ),
         );
     }
@@ -982,8 +982,8 @@ fn check_step_part(report: &mut Report, thm: &Theorem, step: &Step, known: &Know
         let fixed = head
             .filter(|(first, second)| first.kind == Intro::Let && second.is_hypothesis)
             .and_then(|(first, _)| let_said(first, thm, known));
-        let opened = fixed.as_ref().is_some_and(|f| match f.children.as_slice() {
-            [k, x] => k.text == letter.text && known.alike(x, set),
+        let opened = fixed.as_ref().is_some_and(|f| match f.children() {
+            [k, x] => k.text() == letter.text() && known.alike(x, set),
             _ => false,
         });
         let adds = match whole {
@@ -1007,7 +1007,7 @@ fn check_step_part(report: &mut Report, thm: &Theorem, step: &Step, known: &Know
             report.say(&thm.path, *no, said);
         }
         for o in opens.iter().filter(|o| o.is_hypothesis) {
-            let Some(said) = o.hypothesis_for.as_ref().filter(|k| **k != letter.text)
+            let Some(said) = o.hypothesis_for.as_ref().filter(|k| **k != letter.text())
             else {
                 continue;
             };
@@ -1016,7 +1016,7 @@ fn check_step_part(report: &mut Report, thm: &Theorem, step: &Step, known: &Know
                 o.line,
                 format!(
                     "the induction hypothesis is for {said}, and {called} is said for all {}",
-                    letter.text
+                    letter.text()
                 ),
             );
         }
@@ -1026,7 +1026,7 @@ fn check_step_part(report: &mut Report, thm: &Theorem, step: &Step, known: &Know
 /// The set whose parts an induction runs over: X of a claim "for all Y ⊆ X,
 /// …", which reads as "for all Y ∈ 𝒫X"; None for an induction over numbers.
 pub(super) fn parts_of(set: &Node) -> Option<&Node> {
-    match (set.notation(), set.children.as_slice()) {
+    match (set.notation(), set.children()) {
         (POWERSET, [whole]) => Some(whole),
         _ => None,
     }
@@ -1059,8 +1059,10 @@ fn adds_a_member(
         return false;
     };
     let rest = made(known.env.g, WITHOUT, vec![whole.clone(), letter.clone()]);
-    match said.children.as_slice() {
-        [a, from] => a.is_name() && a.text != letter.text && known.alike(from, &rest),
+    match said.children() {
+        [a, from] => {
+            a.is_name() && a.text() != letter.text() && known.alike(from, &rest)
+        }
         _ => false,
     }
 }
@@ -1146,7 +1148,7 @@ fn check_induction_runs(
     }
     let first_of = |label: &str| rules::digit_of(label).map(|d| d.to_string());
     let begins = (set.notation() == NUMBER_SYSTEMS)
-        .then(|| rules::System::of_sign(&set.text))
+        .then(|| rules::System::of_sign(&set.text()))
         .flatten()
         .and_then(|s| rules::lookup(rules::INDUCTION, s.label()))
         .and_then(|(_, start)| first_of(start));
@@ -1712,9 +1714,10 @@ pub fn check_capture(report: &mut Report, thm: &Theorem, known: &Known) {
                     continue;
                 };
                 for &at in &binds.held {
-                    if let Some(letter) = node.children.get(at).filter(|l| l.is_name())
+                    if let Some(letter) =
+                        node.children().get(at).filter(|l| l.is_name())
                     {
-                        bound.insert(letter.text.to_string());
+                        bound.insert(letter.text().to_string());
                     }
                 }
             }
@@ -1736,7 +1739,7 @@ pub fn check_capture(report: &mut Report, thm: &Theorem, known: &Known) {
             // Substituting a variable for itself changes nothing and cannot
             // capture. A term that merely mentions the bound name does: that
             // mention refers to an outer binding and would be swallowed.
-            if value.is_name() && value.text == n.name {
+            if value.is_name() && value.text() == n.name {
                 continue;
             }
             let named = value.names();
@@ -1777,14 +1780,15 @@ pub fn check_ranges(
         let set = Written::new(&range.set, path, range.line);
         match set.formula().and_then(|s| s.read(env.g, sorts)) {
             Err(p) => report.say(path, range.line, p.message),
-            Ok(set) if holds(&set.sort).is_none() && !set.sort.is("set") => report.say(
-                path,
-                range.line,
-                format!(
-                    "{} is not a set, so nothing can range over it",
-                    repr(&range.set)
+            Ok(set) if holds(set.sort()).is_none() && !set.sort().is("set") => report
+                .say(
+                    path,
+                    range.line,
+                    format!(
+                        "{} is not a set, so nothing can range over it",
+                        repr(&range.set)
+                    ),
                 ),
-            ),
             Ok(_) => {}
         }
         for name in &range.names {
@@ -1843,7 +1847,7 @@ pub fn check_ranges(
         let [membership] = put.as_slice() else {
             continue;
         };
-        let set = &membership.children[1];
+        let set = &membership.children()[1];
         if !set.spelt_alike(&over) {
             report.say(
                 path,
@@ -1887,9 +1891,9 @@ pub fn check_sorts(report: &mut Report, thm: &Theorem, known: &Known) {
         for v in &s.just.obtained {
             let stated = said.iter().any(|n| {
                 SAYING.contains(&n.notation())
-                    && n.children
+                    && n.children()
                         .first()
-                        .is_some_and(|x| x.is_name() && x.text == *v)
+                        .is_some_and(|x| x.is_name() && x.text() == *v)
             });
             if !stated {
                 report.say(
@@ -2434,8 +2438,7 @@ pub fn check_phrases(report: &mut Report, records: &[Record], env: crate::sorts:
                     Err(problem) => say(report, problem.message),
                 }
             }
-            let Some([_, meaning]) = read.as_ref().map(|r| r.children.as_slice())
-            else {
+            let Some([_, meaning]) = read.as_ref().map(|r| r.children()) else {
                 continue;
             };
             let free = matching::free_names(meaning, &binders);
@@ -3081,11 +3084,11 @@ pub fn hypotheses_introduce(thm: &Theorem, known: &Known) -> BTreeSet<String> {
 /// a number system or a group's set, or is a subgroup; None for any other
 /// assumption.
 fn assumed_name(said: &Node, sorts: &Sorts) -> Option<String> {
-    let [name, of] = said.children.as_slice() else {
+    let [name, of] = said.children() else {
         return None;
     };
     let group_set = sorts
-        .get(of.text.as_str())
+        .get(of.text().as_str())
         .is_some_and(|s| s.is("group-set"));
     let in_a_group = of.is_name() && group_set;
     let introduces = match said.notation() {
@@ -3093,7 +3096,7 @@ fn assumed_name(said: &Node, sorts: &Sorts) -> Option<String> {
         MEMBERSHIP => of.notation() == NUMBER_SYSTEMS || in_a_group,
         _ => false,
     };
-    (introduces && name.is_name()).then(|| name.text.to_string())
+    (introduces && name.is_name()).then(|| name.text().to_string())
 }
 
 /// The letters the page introduces that are in scope at `step`: the

@@ -1141,8 +1141,10 @@ impl<'a> Elaborator<'a> {
                 "the checker recorded a substitution into a line for a step with none",
             ));
         };
-        let (left, right) =
-            (self.term(&node.children[0])?, self.term(&node.children[1])?);
+        let (left, right) = (
+            self.term(&node.children()[0])?,
+            self.term(&node.children()[1])?,
+        );
         if !recorded.meeting.drops_identity() {
             // The equation alone makes the claim as it stands; the sides are
             // one term put either way round, so the congruence runs from the
@@ -1445,8 +1447,10 @@ impl<'a> Elaborator<'a> {
             return self.substitute_line(step, node, scope, facts, lines);
         };
         let equation = self.read_one(written)?;
-        let (left, right) =
-            (equation.children[0].clone(), equation.children[1].clone());
+        let (left, right) = (
+            equation.children()[0].clone(),
+            equation.children()[1].clone(),
+        );
         let (old, new) = (self.term(&left)?, self.term(&right)?);
         // Which way the equation faces in the kernel is the lemma's choice,
         // not the text's, so either is accepted and turned if it has to be.

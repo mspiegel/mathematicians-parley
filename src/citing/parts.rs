@@ -91,18 +91,18 @@ pub fn typed_seed(parts: &mut Parts, name: &str, ours: &[Node], library: &Librar
         groups.iter().flat_map(|g| g.iter()).any(|g| {
             g.gives
                 .iter()
-                .any(|n| n.walk().iter().any(|m| m.is_name() && m.text == letter))
+                .any(|n| n.walk().iter().any(|m| m.is_name() && m.text() == letter))
         })
     };
     let typing = |node: &Node, f: &str| {
         TYPING.contains(&node.notation())
-            && node.children.first().is_some_and(|g| g.text == f)
+            && node.children().first().is_some_and(|g| g.text() == f)
     };
     for t in &typed {
-        let [f, d, e] = t.children.as_slice() else {
+        let [f, d, e] = t.children() else {
             continue;
         };
-        let Some(v) = stands.get(&f.text).filter(|v| v.is_name()) else {
+        let Some(v) = stands.get(&f.text()).filter(|v| v.is_name()) else {
             continue;
         };
         // A line the step cites that types the function says its sets where
@@ -115,22 +115,23 @@ pub fn typed_seed(parts: &mut Parts, name: &str, ours: &[Node], library: &Librar
         let named = groups.iter().flat_map(|g| g.iter()).any(|g| {
             g.asked()
                 .chain(&g.gives)
-                .any(|n| n.walk().iter().any(|m| typing(m, &f.text)))
+                .any(|n| n.walk().iter().any(|m| typing(m, &f.text())))
         });
-        let cited = parts.facts.iter().any(|fact| typing(fact, &v.text));
+        let cited = parts.facts.iter().any(|fact| typing(fact, &v.text()));
         if named && cited {
             continue;
         }
-        let Some(said) = ours.iter().find(|s| s.children[0].text == v.text) else {
+        let Some(said) = ours.iter().find(|s| s.children()[0].text() == v.text())
+        else {
             continue;
         };
-        for (letter, set) in [(d, &said.children[1]), (e, &said.children[2])] {
+        for (letter, set) in [(d, &said.children()[1]), (e, &said.children()[2])] {
             // Where the citation already makes the item's set another, the
             // function is not v over v's own domain but its rule over that
             // set, a product over a part of the domain, and the let says
             // nothing of the set.
-            let elsewhere = concluded(&letter.text)
-                && stands.get(&letter.text).is_some_and(|s| {
+            let elsewhere = concluded(&letter.text())
+                && stands.get(&letter.text()).is_some_and(|s| {
                     !matching::alike(
                         s,
                         set,
@@ -139,9 +140,11 @@ pub fn typed_seed(parts: &mut Parts, name: &str, ours: &[Node], library: &Librar
                         &IndexMap::new(),
                     )
                 });
-            if letter.is_name() && !parts.seed.contains_key(&letter.text) && !elsewhere
+            if letter.is_name()
+                && !parts.seed.contains_key(&letter.text())
+                && !elsewhere
             {
-                parts.seed.insert(letter.text, set.clone());
+                parts.seed.insert(letter.text(), set.clone());
             }
         }
     }
@@ -247,9 +250,7 @@ pub fn finished(
 /// the membership k ∈ X, and P. "for all X ⊆ A" is built as "for all X ∈
 /// 𝒫A" and gives X ∈ 𝒫A. None for any other claim.
 pub fn claimed_member(claim: &Node, g: &Grammar) -> Option<ReadAtMember> {
-    let (FOR_ALL, [letter, domain, body]) =
-        (claim.notation(), claim.children.as_slice())
-    else {
+    let (FOR_ALL, [letter, domain, body]) = (claim.notation(), claim.children()) else {
         return None;
     };
     Some(ReadAtMember {
@@ -269,10 +270,8 @@ pub fn speaks_of_claim_letter(
 ) -> bool {
     let mut body = claim;
     let mut bound = Vec::new();
-    while let (FOR_ALL, [letter, _, inner]) =
-        (body.notation(), body.children.as_slice())
-    {
-        bound.push(letter.text.to_string());
+    while let (FOR_ALL, [letter, _, inner]) = (body.notation(), body.children()) {
+        bound.push(letter.text().to_string());
         body = inner;
     }
     let free = matching::free_names(fact, binders);
@@ -282,7 +281,7 @@ pub fn speaks_of_claim_letter(
 /// The fact under the claim's leading "for all" binders, x² ≥ 0 as "for
 /// all x ∈ [0, 1], x² ≥ 0".
 pub fn under_claim_binders(claim: &Node, fact: &Node) -> Node {
-    match (claim.notation(), claim.children.as_slice()) {
+    match (claim.notation(), claim.children()) {
         (FOR_ALL, [letter, set, inner]) => claim.with_children(vec![
             letter.clone(),
             set.clone(),
@@ -313,7 +312,8 @@ fn template(said: &'static str, env: Env, sorts: &Sorts) -> Node {
 /// a triangle has them as it has a membership's wider sets. None for any
 /// other fact.
 fn triangle_apart(fact: &Node, env: Env, sorts: &Sorts) -> Option<Vec<Node>> {
-    if fact.notation() != NotationId::of("forms-a-triangle") || fact.children.len() != 3
+    if fact.notation() != NotationId::of("forms-a-triangle")
+        || fact.children().len() != 3
     {
         return None;
     }
@@ -322,7 +322,7 @@ fn triangle_apart(fact: &Node, env: Env, sorts: &Sorts) -> Option<Vec<Node>> {
         local.insert(letter.into(), Sort::of("point"));
     }
     let binders = env.g.binders();
-    let c = &fact.children;
+    let c = &fact.children();
     let apart = |one: &Node, other: &Node| {
         let put = Binding::from([
             (Symbol::of("P"), one.clone()),
@@ -348,17 +348,16 @@ pub fn subset_members(
     ctx: &matching::Context,
 ) -> Option<Node> {
     let fact = matching::standard(fact, ctx);
-    let (MEMBERSHIP, [part, power]) = (fact.notation(), fact.children.as_slice())
-    else {
+    let (MEMBERSHIP, [part, power]) = (fact.notation(), fact.children()) else {
         return None;
     };
-    let (POWERSET, [whole]) = (power.notation(), power.children.as_slice()) else {
+    let (POWERSET, [whole]) = (power.notation(), power.children()) else {
         return None;
     };
     let mut local = sorts.clone();
     local.insert("x".into(), Sort::of("number"));
-    local.insert("A".into(), part.sort.clone());
-    local.insert("B".into(), whole.sort.clone());
+    local.insert("A".into(), part.sort().clone());
+    local.insert("B".into(), whole.sort().clone());
     let put = Binding::from([
         (Symbol::of("A"), part.clone()),
         (Symbol::of("B"), whole.clone()),
@@ -380,24 +379,30 @@ pub fn function_values(facts: &[Node], env: Env, sorts: &Sorts) -> Vec<Node> {
         if !types_a_function(typed) {
             continue;
         }
-        let (function, domain, codomain) =
-            (&typed.children[0], &typed.children[1], &typed.children[2]);
+        let (function, domain, codomain) = (
+            &typed.children()[0],
+            &typed.children()[1],
+            &typed.children()[2],
+        );
         for member in facts {
             if member.notation() != MEMBERSHIP
-                || member.children.len() != 2
-                || !member.children[1].spelt_alike(domain)
+                || member.children().len() != 2
+                || !member.children()[1].spelt_alike(domain)
             {
                 continue;
             }
-            let point = &member.children[0];
+            let point = &member.children()[0];
             // A rule, as a defined function standing alone is read, takes
             // the point into its hole: g = (x ↦ f(x)) on L gives f(k) ∈ U
             // where g(k) ∈ U would be written.
             if function.notation() == PROPERTY_OF {
                 let mut put = Binding::new();
-                put.insert(function.text, point.clone());
-                let value =
-                    substitute_apart_by(&function.children[0], &put, &env.g.binders());
+                put.insert(function.text(), point.clone());
+                let value = substitute_apart_by(
+                    &function.children()[0],
+                    &put,
+                    &env.g.binders(),
+                );
                 if let Some(said) =
                     page::made_as(env.g, "_ ∈ _", vec![value, codomain.clone()])
                 {
@@ -407,18 +412,18 @@ pub fn function_values(facts: &[Node], env: Env, sorts: &Sorts) -> Vec<Node> {
             }
             // A letter a binder introduces has no sort of its own yet, and
             // takes what the function's domain holds.
-            let from_type = match function.sort.full() {
+            let from_type = match function.sort().full() {
                 Some(Whole::Function(domain, _)) => Sort::whole((**domain).clone()),
                 _ => None,
             };
-            let at = match (point.sort.full(), from_type) {
+            let at = match (point.sort().full(), from_type) {
                 (None, Some(domain)) => domain,
-                _ => point.sort.clone(),
+                _ => point.sort().clone(),
             };
             let mut local = sorts.clone();
-            local.insert("f".into(), function.sort.clone());
+            local.insert("f".into(), function.sort().clone());
             local.insert("x".into(), at);
-            local.insert("S".into(), codomain.sort.clone());
+            local.insert("S".into(), codomain.sort().clone());
             let Ok(said) = page::template("f(x) ∈ S", env.g, &local) else {
                 continue;
             };
@@ -440,7 +445,7 @@ pub fn type_said_otherwise(fact: &Node, library: &Library) -> Option<Node> {
     if fact.notation() != FUNCTION_TYPE {
         return None;
     }
-    let [f, from, to] = fact.children.as_slice() else {
+    let [f, from, to] = fact.children() else {
         return None;
     };
     let set = page::made_as(
@@ -464,14 +469,13 @@ pub fn type_said_otherwise(fact: &Node, library: &Library) -> Option<Node> {
 /// `h : X → ℕ` says `h : X → ℤ` and `h : X → ℝ`, as `rules::INSIDE` puts
 /// ℕ inside each (`SYNTAX.md`). None for any other fact.
 fn wider_types(fact: &Node, env: Env) -> Option<Vec<Node>> {
-    let (FUNCTION_TYPE, [f, from, to]) = (fact.notation(), fact.children.as_slice())
-    else {
+    let (FUNCTION_TYPE, [f, from, to]) = (fact.notation(), fact.children()) else {
         return None;
     };
     if to.notation() != NUMBER_SYSTEMS {
         return None;
     }
-    let small = rules::system_of(&to.text)?;
+    let small = rules::system_of(&to.text())?;
     let wider = rules::INSIDE
         .iter()
         .filter(|i| i.small == small)
@@ -487,10 +491,10 @@ fn wider_types(fact: &Node, env: Env) -> Option<Vec<Node>> {
 /// What `x ∈ {a, …, b}` says of x besides itself: a ≤ x and x ≤ b
 /// (`rules::RANGE_BOUNDS`).
 fn range_bounds(fact: &Node, env: Env, sorts: &Sorts) -> Vec<(Node, &'static str)> {
-    let [term, range] = fact.children.as_slice() else {
+    let [term, range] = fact.children() else {
         return Vec::new();
     };
-    let [from, to] = range.children.as_slice() else {
+    let [from, to] = range.children() else {
         return Vec::new();
     };
     let mut local = sorts.clone();
@@ -557,12 +561,12 @@ fn function_type_of(fact: &Node, g: &Grammar) -> Option<(Node, &'static str)> {
     let name = fact.notation_name();
     let &(_, lemma) = rules::TYPED_BY.iter().find(|(n, _)| **n == *name)?;
     let typed = g.notations.iter().find(|n| {
-        n.name == rules::FUNCTION_TYPE && n.holes.len() == fact.children.len()
+        n.name == rules::FUNCTION_TYPE && n.holes.len() == fact.children().len()
     })?;
     let node = Node::of(
         typed.spelling(),
         Sort::of(&typed.yields),
-        fact.children.clone(),
+        fact.children().to_vec(),
     );
     Some((node, lemma))
 }
@@ -575,7 +579,7 @@ fn membership_in(term: &Node, sign: &'static str, env: Env, sorts: &Sorts) -> No
     local.insert("x".into(), Sort::of("number"));
     let set = template(sign, env, &local);
     let mut systems = local.clone();
-    systems.insert("S".into(), set.sort.clone());
+    systems.insert("S".into(), set.sort().clone());
     let put = Binding::from([(Symbol::of("x"), term.clone()), (Symbol::of("S"), set)]);
     substitute_apart_by(&template("x ∈ S", env, &systems), &put, &env.g.binders())
 }
@@ -602,10 +606,10 @@ pub fn implied_by(fact: &Node, env: Env, sorts: &Sorts) -> Vec<(Node, Implicatio
             .map(|w| (w, Implication::WiderCodomain))
             .collect();
     }
-    let both = fact.children.len() == 2;
+    let both = fact.children().len() == 2;
     if fact.notation() == MEMBERSHIP
         && both
-        && fact.children[1].notation() == INTEGER_RANGE
+        && fact.children()[1].notation() == INTEGER_RANGE
     {
         let mut said: Vec<(Node, Implication)> = range_bounds(fact, env, sorts)
             .into_iter()
@@ -613,12 +617,12 @@ pub fn implied_by(fact: &Node, env: Env, sorts: &Sorts) -> Vec<(Node, Implicatio
             .collect();
         // The least system the range lies in, and every one holding it, as
         // a line saying that system says them (`WiderSystem`).
-        if let Some(row) = super::once::range_row(&fact.children[1]) {
+        if let Some(row) = super::once::range_row(&fact.children()[1]) {
             let least = rules::System::of_label(row.system);
             for (sign, label) in rules::SYSTEM_OF {
                 let wider = rules::System::of_label(label);
                 if wider.is_some() && rules::System::maybe_within(least, wider) {
-                    let member = membership_in(&fact.children[0], sign, env, sorts);
+                    let member = membership_in(&fact.children()[0], sign, env, sorts);
                     said.push((member, Implication::RangeSystem { lemma: row.lemma }));
                 }
             }
@@ -627,12 +631,12 @@ pub fn implied_by(fact: &Node, env: Env, sorts: &Sorts) -> Vec<(Node, Implicatio
     }
     if fact.notation() != MEMBERSHIP
         || !both
-        || fact.children[1].notation() != NUMBER_SYSTEMS
+        || fact.children()[1].notation() != NUMBER_SYSTEMS
     {
         return Vec::new();
     }
-    let term = fact.children[0].clone();
-    let system = rules::System::of_sign(&fact.children[1].text);
+    let term = fact.children()[0].clone();
+    let system = rules::System::of_sign(&fact.children()[1].text());
     let mut local = sorts.clone();
     local.insert("x".into(), Sort::of("number"));
     let binders = env.g.binders();

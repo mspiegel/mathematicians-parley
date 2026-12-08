@@ -3,7 +3,6 @@
 use std::collections::BTreeSet;
 use std::fmt;
 use std::hash::{Hash, Hasher};
-use std::ops::Deref;
 use std::sync::{Arc, OnceLock};
 
 use rustc_hash::FxHasher;
@@ -456,13 +455,6 @@ struct Standards {
 #[derive(Clone)]
 pub struct Node(Arc<NodeData>);
 
-impl Deref for Node {
-    type Target = NodeData;
-    fn deref(&self) -> &NodeData {
-        &self.0
-    }
-}
-
 impl fmt::Debug for Node {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.shape())
@@ -549,11 +541,11 @@ impl Node {
     /// kept, and nothing of where it was read or what term it stood for.
     pub fn with_children(&self, children: Vec<Node>) -> Node {
         Node(Arc::new(NodeData {
-            sort: self.sort.clone(),
+            sort: self.sort().clone(),
             children,
-            text: self.text,
-            notation_id: self.notation_id,
-            literal_id: self.literal_id,
+            text: self.text(),
+            notation_id: self.0.notation_id,
+            literal_id: self.0.literal_id,
             rpn: None,
             shape: OnceLock::new(),
             shape_hash: OnceLock::new(),
@@ -565,35 +557,35 @@ impl Node {
 
     /// The node's notation.
     pub fn notation(&self) -> NotationId {
-        self.notation_id
+        self.0.notation_id
     }
 
     /// The name of the node's notation, as its record declares it: for a
     /// message, and for the node's shape.
     pub fn notation_name(&self) -> Arc<str> {
-        self.notation_id.name()
+        self.0.notation_id.name()
     }
 
     /// The node's notation and the literal it is written with.
     pub fn spelling(&self) -> Spelling {
-        Spelling::new(self.notation_id, self.literal_id)
+        Spelling::new(self.0.notation_id, self.0.literal_id)
     }
 
     /// Whether the text wrote this node inside brackets.
     pub fn grouped(&self) -> bool {
-        self.grouped
+        self.0.grouped
     }
 
     /// This node, said to be written inside brackets (`remade`).
     pub fn in_brackets(self) -> Node {
-        let span = self.span;
+        let span = self.0.span;
         self.remade(span, true)
     }
 
     /// Where in the sentence the parser read this node from, as character
     /// offsets, end exclusive.
     pub fn span(&self) -> Option<Span> {
-        self.span.map(Place::span)
+        self.0.span.map(Place::span)
     }
 
     /// This node, said to be read from `from..to` (`remade`). A span runs
@@ -605,7 +597,7 @@ impl Node {
             "a span runs forwards, and {} was given {from}..{to}",
             self.notation_name()
         );
-        let grouped = self.grouped;
+        let grouped = self.0.grouped;
         self.remade(Some(Place::of(from, to)), grouped)
     }
 
@@ -626,12 +618,12 @@ impl Node {
             return self;
         }
         Node(Arc::new(NodeData {
-            sort: self.sort.clone(),
-            children: self.children.clone(),
-            text: self.text,
-            notation_id: self.notation_id,
-            literal_id: self.literal_id,
-            rpn: self.rpn.clone(),
+            sort: self.0.sort.clone(),
+            children: self.0.children.clone(),
+            text: self.0.text,
+            notation_id: self.0.notation_id,
+            literal_id: self.0.literal_id,
+            rpn: self.0.rpn.clone(),
             shape: OnceLock::new(),
             shape_hash: OnceLock::new(),
             standards: OnceLock::new(),
@@ -652,17 +644,17 @@ impl Node {
     /// that nothing cuts text for it from a sentence it was not read from.
     pub fn unwritten(&self) -> Node {
         Node(Arc::new(NodeData {
-            sort: self.sort.clone(),
-            children: self.children.iter().map(Node::unwritten).collect(),
-            text: self.text,
-            notation_id: self.notation_id,
-            literal_id: self.literal_id,
-            rpn: self.rpn.clone(),
+            sort: self.0.sort.clone(),
+            children: self.0.children.iter().map(Node::unwritten).collect(),
+            text: self.0.text,
+            notation_id: self.0.notation_id,
+            literal_id: self.0.literal_id,
+            rpn: self.0.rpn.clone(),
             shape: OnceLock::new(),
             shape_hash: OnceLock::new(),
             standards: OnceLock::new(),
             span: None,
-            grouped: self.grouped,
+            grouped: self.0.grouped,
         }))
     }
 
@@ -684,6 +676,28 @@ impl Node {
         }))
     }
 
+    /// What the node's notation joins, in the order its pattern writes
+    /// them; none for a letter or a numeral.
+    pub fn children(&self) -> &[Node] {
+        &self.0.children
+    }
+
+    /// A letter's name, a numeral's digits, or a notation node's literal.
+    pub fn text(&self) -> Symbol {
+        self.0.text
+    }
+
+    /// The sort of what the node stands for.
+    pub fn sort(&self) -> &Sort {
+        &self.0.sort
+    }
+
+    /// For a node standing in for a term the elaborator already holds, the
+    /// term in reverse Polish.
+    pub fn rpn(&self) -> Option<&Rpn> {
+        self.0.rpn.as_ref()
+    }
+
     pub fn id(&self) -> NodeId {
         Arc::as_ptr(&self.0) as usize
     }
@@ -693,14 +707,14 @@ impl Node {
     }
 
     pub fn is_name(&self) -> bool {
-        self.notation_id == NAME
+        self.0.notation_id == NAME
     }
 
     /// The leftmost leaf of the tree: the name a `let` line introduces, and
     /// the letter a definition is about.
     pub fn leftmost(&self) -> &Node {
         let mut node = self;
-        while let Some(first) = node.children.first() {
+        while let Some(first) = node.children().first() {
             node = first;
         }
         node
@@ -719,7 +733,7 @@ impl Node {
     /// The node's standard forms, made empty the first time one is asked
     /// for: whoever asks fills it.
     fn standards(&self) -> &Standards {
-        self.standards.get_or_init(Box::default)
+        self.0.standards.get_or_init(Box::default)
     }
 
     /// A parenthesis-free rendering, which is what two instances are
@@ -729,17 +743,17 @@ impl Node {
     /// declare several patterns and they are different formulas: `a < b` and
     /// `a ≥ b` are both `order`, and only the sign tells them apart.
     pub fn shape(&self) -> &str {
-        self.shape.get_or_init(|| {
+        self.0.shape.get_or_init(|| {
             let notation = self.notation_name();
-            let head = if self.text.is_empty() {
+            let head = if self.text().is_empty() {
                 notation.to_string()
             } else {
-                format!("{notation}:{}", self.text)
+                format!("{notation}:{}", self.text())
             };
-            if self.children.is_empty() {
+            if self.children().is_empty() {
                 return head.into_boxed_str();
             }
-            let inner: Vec<&str> = self.children.iter().map(|c| c.shape()).collect();
+            let inner: Vec<&str> = self.children().iter().map(|c| c.shape()).collect();
             format!("{head}({})", inner.join(", ")).into_boxed_str()
         })
     }
@@ -756,25 +770,25 @@ impl Node {
     pub fn spelt_alike(&self, other: &Node) -> bool {
         self.same(other)
             || (self.shape_hash() == other.shape_hash()
-                && self.notation_id == other.notation_id
-                && self.text == other.text
-                && self.children.len() == other.children.len()
+                && self.0.notation_id == other.0.notation_id
+                && self.text() == other.text()
+                && self.children().len() == other.children().len()
                 && self
-                    .children
+                    .children()
                     .iter()
-                    .zip(&other.children)
+                    .zip(other.children())
                     .all(|(a, b)| a.spelt_alike(b)))
     }
 
     /// A hash of the shape, the same for two nodes `spelt_alike` holds of,
     /// worked out once.
     pub fn shape_hash(&self) -> u64 {
-        *self.shape_hash.get_or_init(|| {
+        *self.0.shape_hash.get_or_init(|| {
             let mut state = FxHasher::default();
-            self.notation_id.hash(&mut state);
-            self.text.hash(&mut state);
-            self.children.len().hash(&mut state);
-            for c in &self.children {
+            self.0.notation_id.hash(&mut state);
+            self.text().hash(&mut state);
+            self.children().len().hash(&mut state);
+            for c in self.children() {
                 c.shape_hash().hash(&mut state);
             }
             state.finish()
@@ -794,13 +808,13 @@ impl Node {
     }
 
     fn gather_names(&self, out: &mut BTreeSet<String>) {
-        if self.children.is_empty() {
+        if self.children().is_empty() {
             if self.is_name() {
-                out.insert(self.text.to_string());
+                out.insert(self.text().to_string());
             }
             return;
         }
-        for c in &self.children {
+        for c in self.children() {
             c.gather_names(out);
         }
     }
@@ -810,7 +824,7 @@ impl Node {
         let mut out = Vec::new();
         let mut stack = vec![self.clone()];
         while let Some(n) = stack.pop() {
-            for c in n.children.iter().rev() {
+            for c in n.children().iter().rev() {
                 stack.push(c.clone());
             }
             out.push(n);

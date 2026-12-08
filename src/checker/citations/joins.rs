@@ -234,7 +234,7 @@ pub fn check_subjects(
         else {
             continue;
         };
-        let [left, right] = whole.children.as_slice() else {
+        let [left, right] = whole.children() else {
             continue;
         };
         if !library.ctx.biconditionals.contains(&whole.notation())
@@ -256,7 +256,7 @@ pub fn check_subjects(
             continue;
         }
         let subject = left.leftmost();
-        let letter = subject.text;
+        let letter = subject.text();
         if !subject.is_name() || just.values.names().any(|n| n == letter) {
             continue;
         }
@@ -402,10 +402,10 @@ fn whole_groups(
     let count = citing::conjuncts(node, library).len();
     let joined_by_and = chain_links(library.env.g, node).is_none()
         && library.ctx.conjunctions.contains(&node.notation())
-        && node.children.len() == 2;
+        && node.children().len() == 2;
     if joined_by_and {
-        let left = whole_groups(step, &node.children[0], first, library, known, out);
-        whole_groups(step, &node.children[1], first + left, library, known, out);
+        let left = whole_groups(step, &node.children()[0], first, library, known, out);
+        whole_groups(step, &node.children()[1], first + left, library, known, out);
     }
     if count > 1 {
         let whole = node.clone();
@@ -642,8 +642,8 @@ pub(super) fn types_unstated(
     let parts = known.parts(at.step, library);
     let declared = typed_in_scope(known, at.step);
     for t in &asks.types {
-        let function = &t.asked.children[0];
-        if !function.is_name() || defines.contains(function.text.as_str()) {
+        let function = &t.asked.children()[0];
+        if !function.is_name() || defines.contains(function.text().as_str()) {
             continue;
         }
         // A function the citation leaves the item's own letter is not one
@@ -660,7 +660,7 @@ pub(super) fn types_unstated(
         let what = at.what;
         if let Some(line) = declared
             .iter()
-            .find(|d| d.children[0].text == function.text)
+            .find(|d| d.children()[0].text() == function.text())
         {
             report.say(
                 &thm.path,
@@ -670,7 +670,7 @@ pub(super) fn types_unstated(
                     known.print(&t.asked),
                     known.print(function),
                     known.print(line),
-                    known.print(&t.asked.children[1]),
+                    known.print(&t.asked.children()[1]),
                     values_everywhere(&t.asked, known)
                 ),
             );
@@ -748,16 +748,16 @@ pub(super) fn unmet_codomains(
         parts: parts_in_scope(known, step),
     };
     for t in &asks.declared_types {
-        let [function, _, asked] = t.asked.children.as_slice() else {
+        let [function, _, asked] = t.asked.children() else {
             continue;
         };
-        let open = asked.is_name() && t.open.contains(asked.text.as_str());
+        let open = asked.is_name() && t.open.contains(asked.text().as_str());
         // "F : A → C is one-to-one" states the type F : A → C as well.
         let stated = cited.iter().any(|f| {
             types_a_function(f)
-                && f.children
+                && f.children()
                     .iter()
-                    .zip(&t.asked.children)
+                    .zip(t.asked.children())
                     .all(|(a, b)| known.alike_through(a, b, Some(&unfolds)).is_some())
         });
         if open || stated {
@@ -765,8 +765,8 @@ pub(super) fn unmet_codomains(
         }
         let typed = declared
             .iter()
-            .filter(|d| d.children[0].text == function.text)
-            .filter_map(|d| d.children.get(2).map(|given| (d, given)));
+            .filter(|d| d.children()[0].text() == function.text())
+            .filter_map(|d| d.children().get(2).map(|given| (d, given)));
         for (line, given) in typed {
             if codomain_reason(&ask, given, asked).is_some() {
                 continue;
@@ -818,22 +818,22 @@ pub(super) fn declared_domain_holds(
     declared: &[Node],
     known: &Known,
 ) -> bool {
-    let [function, domain, _] = asked.asked.children.as_slice() else {
+    let [function, domain, _] = asked.asked.children() else {
         return true;
     };
-    if domain.is_name() && asked.open.contains(domain.text.as_str()) {
+    if domain.is_name() && asked.open.contains(domain.text().as_str()) {
         return true;
     }
     let inside = match domain.notation() {
         INTEGER_RANGE => range_system(domain),
-        NUMBER_SYSTEMS => System::of_sign(&domain.text),
+        NUMBER_SYSTEMS => System::of_sign(&domain.text()),
         _ => None,
     };
     declared
         .iter()
-        .filter(|d| d.children[0].text == function.text)
+        .filter(|d| d.children()[0].text() == function.text())
         .all(|d| {
-            let own = &d.children[1];
+            let own = &d.children()[1];
             known.alike(own, domain)
                 || system_named(own)
                     .zip(inside)
@@ -844,7 +844,7 @@ pub(super) fn declared_domain_holds(
 /// The number system a set node is, where it is one.
 pub(super) fn system_named(set: &Node) -> Option<System> {
     (set.notation() == NUMBER_SYSTEMS)
-        .then(|| System::of_sign(&set.text))
+        .then(|| System::of_sign(&set.text()))
         .flatten()
 }
 
@@ -871,7 +871,7 @@ pub(super) fn terms_unsaid(
         let Some((letter, term)) = t.pointwise() else {
             continue;
         };
-        let [_, domain, codomain] = t.asked.children.as_slice() else {
+        let [_, domain, codomain] = t.asked.children() else {
             continue;
         };
         // A term dividing by the type's letter is said at every point by a
@@ -946,7 +946,7 @@ pub(super) fn terms_unsaid(
 /// citation leaves `open` and so stands for any set: the Z of
 /// `def:set-image` where the citation writes no Z := ….
 fn open_codomain(codomain: &Node, open: &BTreeSet<String>) -> bool {
-    codomain.is_name() && open.contains(codomain.text.as_str())
+    codomain.is_name() && open.contains(codomain.text().as_str())
 }
 
 /// Whether `term` applies a sequence a define by recursion of the proof
@@ -968,13 +968,16 @@ pub(super) fn applies_untyped(
         .map(|d| d.name)
         .collect();
     term.walk().iter().any(|node| {
-        let (APPLICATION, [f, _]) = (node.notation(), node.children.as_slice()) else {
+        let (APPLICATION, [f, _]) = (node.notation(), node.children()) else {
             return false;
         };
-        sequences.contains(&f.text.to_string())
+        sequences.contains(&f.text().to_string())
             && !facts.iter().any(|fact| {
                 TYPING.contains(&fact.notation())
-                    && fact.children.first().is_some_and(|g| g.text == f.text)
+                    && fact
+                        .children()
+                        .first()
+                        .is_some_and(|g| g.text() == f.text())
             })
     })
 }
@@ -986,17 +989,17 @@ pub(super) fn applies_untyped(
 /// is asked at every point of D as a summand's is. None where f is no
 /// declared function, or D is its declared domain.
 pub(super) fn on_a_part(asked: &Node, typed: &[Node], known: &Known) -> Option<Node> {
-    let [f, domain, _] = asked.children.as_slice() else {
+    let [f, domain, _] = asked.children() else {
         return None;
     };
     if !f.is_name() || matches!(domain.notation(), INTEGER_RANGE | NUMBER_SYSTEMS) {
         return None;
     }
-    let declared = typed.iter().find(|t| t.children[0].text == f.text)?;
-    if known.alike(&declared.children[1], domain) {
+    let declared = typed.iter().find(|t| t.children()[0].text() == f.text())?;
+    if known.alike(&declared.children()[1], domain) {
         return None;
     }
-    let letter = Node::name(domain.sort.held().unwrap_or_else(Sort::none), "k");
+    let letter = Node::name(domain.sort().held().unwrap_or_else(Sort::none), "k");
     let value = page::made_as(known.env.g, "_(_)", vec![f.clone(), letter])?;
     Some(Node::property("k", value))
 }
@@ -1045,7 +1048,7 @@ pub(super) fn said_over_any_set(
         .term
         .walk()
         .into_iter()
-        .find(|n| n.is_name() && n.text == at.letter)
+        .find(|n| n.is_name() && n.text() == at.letter)
         .and_then(|x| page::made_as(known.env.g, "_ ∈ _", vec![x, at.domain.clone()]));
     let member: Vec<Node> = point.into_iter().collect();
     let given = membership::Facts {
@@ -1071,7 +1074,7 @@ pub(super) fn term_built(
     library: &Library,
 ) -> bool {
     let (Some((letter, term)), [_, domain, codomain]) =
-        (asked.pointwise(), asked.asked.children.as_slice())
+        (asked.pointwise(), asked.asked.children())
     else {
         return false;
     };
@@ -1127,7 +1130,7 @@ pub(super) fn rule_term_shown(
         codomain,
     } = *at;
     let system = (codomain.notation() == NUMBER_SYSTEMS)
-        .then(|| System::of_sign(&codomain.text))
+        .then(|| System::of_sign(&codomain.text()))
         .flatten()?;
     // A fact with the rule's letter free speaks of the page's letter of
     // that name, one point, and not of every point the rule is asked at:
@@ -1143,9 +1146,9 @@ pub(super) fn rule_term_shown(
     let mut letters = super::super::library::introduced(known, step);
     let mut ranged = IndexMap::new();
     let mut within = None;
-    match (domain.notation(), domain.children.as_slice()) {
+    match (domain.notation(), domain.children()) {
         (NUMBER_SYSTEMS, _) => {
-            if let Some(s) = System::of_sign(&domain.text) {
+            if let Some(s) = System::of_sign(&domain.text()) {
                 letters.insert(letter.to_string(), s);
             }
         }
@@ -1203,13 +1206,10 @@ fn domain_within(domain: &Node, facts: &[Node], known: &Known) -> Option<DomainW
         .filter_map(|fact| {
             let every =
                 citing::subset_members(fact, known.env, &known.sorts, known.ctx)?;
-            let (FOR_ALL, [_, set, body]) =
-                (every.notation(), every.children.as_slice())
-            else {
+            let (FOR_ALL, [_, set, body]) = (every.notation(), every.children()) else {
                 return None;
             };
-            let (MEMBERSHIP, [_, whole]) = (body.notation(), body.children.as_slice())
-            else {
+            let (MEMBERSHIP, [_, whole]) = (body.notation(), body.children()) else {
                 return None;
             };
             let system = system_named(whole)?;

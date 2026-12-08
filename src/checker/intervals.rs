@@ -28,7 +28,7 @@ use crate::rules::System;
 /// membership rule says are in the system the interval asks.
 pub fn check_interval_ends(report: &mut Report, thm: &Theorem, known: &Known) {
     each_interval(thm, known, &mut |part, interval, ends, shown| {
-        for (end, shown) in interval.children.iter().zip(shown) {
+        for (end, shown) in interval.children().iter().zip(shown) {
             if shown.is_none() {
                 report.say(
                     &thm.path,
@@ -96,7 +96,7 @@ fn each_interval(
                 let Some((interval, ends)) = ranged_over(&ranging, known) else {
                     continue;
                 };
-                let [low, high] = interval.children.as_slice() else {
+                let [low, high] = interval.children() else {
                     continue;
                 };
                 let shown = [
@@ -113,7 +113,7 @@ fn each_interval(
 /// ends are asked in: `x ∈ [a, b]`, or a binder over [a, b], "for all
 /// x ∈ [a, b], …", with points taken out or not. None for any other node.
 fn ranged_over<'n>(node: &'n Node, known: &Known) -> Option<(&'n Node, System)> {
-    let (letter, set) = match node.children.as_slice() {
+    let (letter, set) = match node.children() {
         [letter, set] if node.notation() == MEMBERSHIP => (letter, set),
         [letter, set, _] if known.ctx.binders.contains_key(&node.notation()) => {
             (letter, set)

@@ -53,7 +53,7 @@ struct LineFaced {
 /// The proof of a line that gives a set's count, the count on its left:
 /// `h.symm` of 2 = |Y|.
 fn count_first(said: &LineSentence) -> Printed {
-    match said.node.children.as_slice() {
+    match said.node.children() {
         [left, right]
             if left.notation() != CARDINALITY && right.notation() == CARDINALITY =>
         {
@@ -113,7 +113,7 @@ impl<'a> Proof<'a> {
             says,
             proof: Box::new(proof),
         };
-        let [_, set] = fact.children.as_slice() else {
+        let [_, set] = fact.children() else {
             return Route::no("a kind's fact that is no membership");
         };
         // The letter is an integer whatever its kind; ℕ and ℕ₀ say its order
@@ -136,8 +136,10 @@ impl<'a> Proof<'a> {
         // Its kind as a line of the letter, `A ∈ ℕ`, proved by the order
         // named beside it, `0 < A`: a step finds the letter's fact there.
         if ordered {
-            let member = fact
-                .with_children(vec![Node::name(body.sort.clone(), name), set.clone()]);
+            let member = fact.with_children(vec![
+                Node::name(body.sort().clone(), name),
+                set.clone(),
+            ]);
             self.store(
                 kind_key(&page_label),
                 vec![LineSentence {
@@ -199,12 +201,12 @@ impl<'a> Proof<'a> {
         self.writer.introduce(name, system);
         self.witness_letters.push(WitnessLetter {
             value: body.clone(),
-            letter: Node::name(body.sort.clone(), name),
+            letter: Node::name(body.sort().clone(), name),
         });
         let equation = Node::of(
             EQUALS,
             Sort::of("formula"),
-            vec![Node::name(body.sort.clone(), name), body],
+            vec![Node::name(body.sort().clone(), name), body],
         );
         self.named.insert(page_label.clone(), vec![label.clone()]);
         self.witnessed.insert(page_label.clone());
@@ -461,10 +463,10 @@ impl<'a> Proof<'a> {
         };
         let in_a_set = |node: &Node| {
             node.walk().iter().any(|n| {
-                matches!((n.notation(), n.children.as_slice()),
+                matches!((n.notation(), n.children()),
                     (MEMBERSHIP, [value, _])
                         if value.notation() == APPLICATION
-                            && value.children.first().is_some_and(|g| *g.text == *function))
+                            && value.children().first().is_some_and(|g| *g.text() == *function))
             })
         };
         for said in self.trees.values_mut() {
@@ -479,7 +481,7 @@ impl<'a> Proof<'a> {
                     .node
                     .walk()
                     .iter()
-                    .any(|n| n.is_name() && *n.text == *function);
+                    .any(|n| n.is_name() && *n.text() == *function);
                 if !names_it {
                     continue;
                 }
@@ -550,7 +552,7 @@ impl<'a> Proof<'a> {
             self.function_read(line.line, &param.name).built()?;
         let g = &self.sources.checked.grammar;
         let a_node =
-            Node::name(domain.sort.held().unwrap_or_else(Sort::none), &param.name);
+            Node::name(domain.sort().held().unwrap_or_else(Sort::none), &param.name);
         let f_node = Node::name(Sort::of("function"), function);
         let f_a = page::made_as(g, "_(_)", vec![f_node, a_node.clone()])?;
         let equation = Node::of(EQUALS, Sort::of("formula"), vec![f_a, body]);
@@ -996,11 +998,9 @@ impl<'a> Proof<'a> {
         let mut shown = exhibit.shown.iter().peekable();
         // there is a ∈ X with nothing said of a, `∃ a ∈ X, True`: the
         // member, that it is in X, and nothing.
-        if let (THERE_IS_SOME, [letter, set]) =
-            (node.notation(), node.children.as_slice())
-        {
-            let Some(value) = binding.get(&letter.text) else {
-                return Route::no(format!("no value for {}", letter.text));
+        if let (THERE_IS_SOME, [letter, set]) = (node.notation(), node.children()) {
+            let Some(value) = binding.get(&letter.text()) else {
+                return Route::no(format!("no value for {}", letter.text()));
             };
             let Some(members) = self.writer.set_members(set) else {
                 return Route::no("there is some member of a set with no Lean type");
@@ -1034,11 +1034,11 @@ impl<'a> Proof<'a> {
         // what each fact about the values says there.
         let mut lean_body = self.writer.formula(node).built();
         while body.notation() == THERE_IS {
-            let [letter, set, inner] = body.children.as_slice() else {
+            let [letter, set, inner] = body.children() else {
                 break;
             };
-            let Some(value) = binding.get(&letter.text) else {
-                return Route::no(format!("no value for {}", letter.text));
+            let Some(value) = binding.get(&letter.text()) else {
+                return Route::no(format!("no value for {}", letter.text()));
             };
             let membership = shown.next();
             // A member of a set: the value as the writer writes a member,
@@ -1066,7 +1066,7 @@ impl<'a> Proof<'a> {
             // other. Lean states the one or the other first in what the
             // "there is" says, `∃ q, q ∈ polynomials ∧ …`, `∃ f, Set.MapsTo
             // f A B ∧ …`, proved where the checker found it stated.
-            let function = match (set.notation(), set.children.as_slice()) {
+            let function = match (set.notation(), set.children()) {
                 (POLYNOMIALS, _) => Some(self.writer.set_term(value)),
                 (FUNCTIONS_FROM, [from, to]) => {
                     Some(self.function_given(&self.writer, value, from, to))
@@ -1235,7 +1235,7 @@ impl<'a> Proof<'a> {
             return Some(stated);
         }
         let relation = node.notation() == EQUALITY || node.notation() == ORDER;
-        let of_numbers = node.children.iter().all(|c| self.writer.is_number(c));
+        let of_numbers = node.children().iter().all(|c| self.writer.is_number(c));
         match self.worked_in.get() {
             Some(at) if relation && of_numbers => {
                 self.writer.closed_formula(node, at).built()
@@ -1277,7 +1277,7 @@ impl<'a> Proof<'a> {
             .iter()
             .flat_map(|n| n.walk())
             .filter(|c| c.notation() == CARDINALITY)
-            .filter_map(|c| c.children.first().cloned())
+            .filter_map(|c| c.children().first().cloned())
         {
             if !seen
                 .iter()
@@ -1480,8 +1480,7 @@ impl<'a> Proof<'a> {
         says: &Printed,
         wanted: &Printed,
     ) -> Option<Route<Printed>> {
-        let (EQUALITY, [count, value]) =
-            (written.notation(), written.children.as_slice())
+        let (EQUALITY, [count, value]) = (written.notation(), written.children())
         else {
             return None;
         };
@@ -1497,7 +1496,7 @@ impl<'a> Proof<'a> {
         }
         let (Some(()), [set]) = (
             super::orders::count_value_shape(wanted, says),
-            count.children.as_slice(),
+            count.children(),
         ) else {
             return None;
         };
@@ -1574,7 +1573,7 @@ impl<'a> Proof<'a> {
             return None;
         };
         let (FOR_ALL, [bound, set, inner]) =
-            (at_values.notation(), at_values.children.as_slice())
+            (at_values.notation(), at_values.children())
         else {
             return None;
         };
@@ -1590,7 +1589,7 @@ impl<'a> Proof<'a> {
         };
         let mut rules = Vec::new();
         for counted in self.counted_sets(&[inner]) {
-            if counted.is_name() && counted.text == bound.text {
+            if counted.is_name() && counted.text() == bound.text() {
                 let shown = ShownFinite {
                     set: Printed::letter(letter, member_ty.clone()),
                     proof: self.member_finite(set, t::hyp(member))?,
@@ -1637,13 +1636,13 @@ impl<'a> Proof<'a> {
     /// as of its value. None for any other set, or an A not shown finite.
     pub(super) fn member_finite(&self, set: &Node, member: Printed) -> Option<Printed> {
         let value = match set.is_name() {
-            true => self.define_value_tree(&set.text)?,
+            true => self.define_value_tree(&set.text())?,
             false => set.clone(),
         };
-        let (whole, member) = match (value.notation(), value.children.as_slice()) {
+        let (whole, member) = match (value.notation(), value.children()) {
             (POWERSET, [a]) => (a.clone(), member),
             (SET_BUILDER, [_, of, _]) if of.notation() == POWERSET => {
-                (of.children.first()?.clone(), projected(member, &["1"]))
+                (of.children().first()?.clone(), projected(member, &["1"]))
             }
             _ => return None,
         };
@@ -1725,11 +1724,11 @@ impl<'a> Proof<'a> {
     /// finite A, by why the record says it is (`finite_proof`). None where
     /// `at_values` is no such equation or A is not shown finite.
     pub(super) fn count_itself(&self, at_values: &Node) -> Option<Printed> {
-        let counted = |n: &Node| match (n.notation(), n.children.as_slice()) {
+        let counted = |n: &Node| match (n.notation(), n.children()) {
             (CARDINALITY, [set]) => Some(set.clone()),
             _ => None,
         };
-        let [lhs, rhs] = at_values.children.as_slice() else {
+        let [lhs, rhs] = at_values.children() else {
             return None;
         };
         let (set, other) = (counted(lhs)?, counted(rhs)?);
@@ -1855,7 +1854,7 @@ impl<'a> Proof<'a> {
             .iter()
             .flat_map(|n| n.walk())
             .filter(|n| n.notation() == POWER)
-            .filter_map(|n| n.children.get(1).cloned())
+            .filter_map(|n| n.children().get(1).cloned())
         {
             if seen.iter().any(|s| matching::alike_top(s, &e, ctx)) {
                 continue;
@@ -1924,10 +1923,10 @@ impl<'a> Proof<'a> {
         let mut facts = Vec::new();
         let mut seen: Vec<String> = Vec::new();
         for part in e.walk() {
-            if !part.is_name() || seen.iter().any(|s| *s == *part.text) {
+            if !part.is_name() || seen.iter().any(|s| *s == *part.text()) {
                 continue;
             }
-            seen.push(part.text.to_string());
+            seen.push(part.text().to_string());
             facts.push(self.nonneg_proof(&part, &[])?);
         }
         Some(t::by_term(super::super::doc::Proof::By(t::call(
@@ -2026,10 +2025,10 @@ impl<'a> Proof<'a> {
         walked: &SaidOnceFact,
         wanted: &Printed,
     ) -> Route<Printed> {
-        let [term, set] = walked.fact.children.as_slice() else {
+        let [term, set] = walked.fact.children() else {
             return Route::no("a said-once fact that is no membership");
         };
-        let system = rules::System::of_sign(&set.text);
+        let system = rules::System::of_sign(&set.text());
         // A bound Lean writes as a membership it defines by it, `b * d ∈
         // {n : ℤ | 0 < n}`, read as that bound.
         let wanted = &super::super::doc::forms::unfolded(wanted);
@@ -2120,7 +2119,7 @@ impl<'a> Proof<'a> {
         facts: &[super::super::algebra::Cited],
     ) -> Option<Printed> {
         let both = |lemma: &str, reasons: &[OnceReason]| {
-            let ([a, b], [ra, rb]) = (e.children.as_slice(), reasons) else {
+            let ([a, b], [ra, rb]) = (e.children(), reasons) else {
                 return None;
             };
             Some(Printed::applied(
@@ -2150,8 +2149,7 @@ impl<'a> Proof<'a> {
             }
             // A power of a base in ℕ, `pow_pos` of the base's.
             (OnceReason::Built(reasons), POWER | SUPERSCRIPT) => {
-                let ([base, _], [rb]) = (e.children.as_slice(), reasons.as_slice())
-                else {
+                let ([base, _], [rb]) = (e.children(), reasons.as_slice()) else {
                     return None;
                 };
                 Some(Printed::applied(
@@ -2171,7 +2169,7 @@ impl<'a> Proof<'a> {
             }
             // n! of an n in ℕ₀, by the factorial bridge's `factorial_nat`.
             (OnceReason::Factorial(inner), _) => {
-                let [n] = e.children.as_slice() else {
+                let [n] = e.children() else {
                     return None;
                 };
                 let at = self
@@ -2205,14 +2203,14 @@ impl<'a> Proof<'a> {
         self.trees.values().flatten().find_map(|s| {
             if let Some((letter, system)) = super::super::statement::introduces(&s.node)
             {
-                return (letter.as_str() == &*e.text
+                return (letter.as_str() == &*e.text()
                     && system == super::super::expr::System::Positive)
                     .then(|| s.proof.clone());
             }
-            if super::super::statement::range_letter(&s.node)?.as_str() != &*e.text {
+            if super::super::statement::range_letter(&s.node)?.as_str() != &*e.text() {
                 return None;
             }
-            let from = s.node.children.get(1)?.children.first()?;
+            let from = s.node.children().get(1)?.children().first()?;
             // As Lean states the range: a finite set, or a set.
             let set_lemma = match s.says.as_ref().is_some_and(|t| t.names("Set.Icc")) {
                 true => "Set.mem_Icc",
@@ -2240,7 +2238,7 @@ impl<'a> Proof<'a> {
             let (_, system) = membership_of_whole(said)?;
             return Some(nonneg_of(system, proof));
         }
-        let [l, r] = said.children.as_slice() else {
+        let [l, r] = said.children() else {
             return None;
         };
         let s = said.spelling();
@@ -2330,8 +2328,7 @@ impl<'a> Proof<'a> {
             )),
             // A power of a base in ℕ₀, `pow_nonneg` of the base's.
             (OnceReason::Built(reasons), POWER | SUPERSCRIPT) => {
-                let ([base, _], [rb]) = (e.children.as_slice(), reasons.as_slice())
-                else {
+                let ([base, _], [rb]) = (e.children(), reasons.as_slice()) else {
                     return None;
                 };
                 Some(Printed::applied(
@@ -2350,7 +2347,7 @@ impl<'a> Proof<'a> {
                 ))
             }
             (OnceReason::Built(reasons), ADDITIVE) if e.spelling() == PLUS => {
-                both("add_nonneg", &e.children, reasons)
+                both("add_nonneg", e.children(), reasons)
             }
             // A row of the closure table (`rules::WHOLE`), (t + 1) mod 10,
             // the divisor's bound by its own reason.
@@ -2369,7 +2366,7 @@ impl<'a> Proof<'a> {
                 whole_nonneg(&op.label, divisor)
             }
             (OnceReason::Built(reasons), MULTIPLICATIVE) if e.spelling() == TIMES => {
-                both("mul_nonneg", &e.children, reasons)
+                both("mul_nonneg", e.children(), reasons)
             }
             _ => None,
         }
@@ -2391,7 +2388,7 @@ impl<'a> Proof<'a> {
             .map(|s| (s.node.clone(), s.proof.clone()));
         lines.chain(self.claim_member()).find_map(|(node, proof)| {
             if let Some((letter, system)) = super::super::statement::introduces(&node) {
-                if letter.as_str() != &*e.text {
+                if letter.as_str() != &*e.text() {
                     return None;
                 }
                 return match system {
@@ -2401,8 +2398,8 @@ impl<'a> Proof<'a> {
                 };
             }
             let letter = super::super::statement::range_letter(&node)?;
-            let from = node.children.get(1)?.children.first()?;
-            if letter.as_str() != &*e.text || from.notation() != NUMERAL {
+            let from = node.children().get(1)?.children().first()?;
+            if letter.as_str() != &*e.text() || from.notation() != NUMERAL {
                 return None;
             }
             // 0 ≤ a of any numeral start, and a ≤ k.
@@ -2419,8 +2416,8 @@ impl<'a> Proof<'a> {
         let sentence = step.claim.sentences().into_iter().next()?;
         let claim = self.rec.page.get(&sentence)?;
         let member = claimed_member(claim, self.writer.grammar)?.member;
-        let letter = member.children.first().filter(|l| l.is_name())?;
-        let h = format!("h_{}", super::super::names::letter(&letter.text));
+        let letter = member.children().first().filter(|l| l.is_name())?;
+        let h = format!("h_{}", super::super::names::letter(&letter.text()));
         self.intros_now
             .borrow()
             .contains(&h)
@@ -2440,7 +2437,7 @@ impl<'a> Proof<'a> {
         // which proves it of the value Lean writes for the letter.
         if let Some(have) = set
             .is_name()
-            .then(|| self.finite_defined.get(&*set.text))
+            .then(|| self.finite_defined.get(&*set.text()))
             .flatten()
         {
             return Some(super::super::tactics::hyp(have));
@@ -2520,13 +2517,13 @@ impl<'a> Proof<'a> {
         // ℤ) = 2`: its count is not 0, by the line and the bounds in scope.
         // Were it 0, the line would say 0 is its number, which is above 0 as
         // the said-once walk puts it in ℕ (`positive_proof`).
-        let [left, right] = said.node.children.as_slice() else {
+        let [left, right] = said.node.children() else {
             return None;
         };
         // The line may write the count on its right, 2 = |Y|.
         let on_right = left.notation() != CARDINALITY
             || (right.notation() == CARDINALITY
-                && !left.children.first().is_some_and(|s| s.spelt_alike(set)));
+                && !left.children().first().is_some_and(|s| s.spelt_alike(set)));
         let value = match on_right {
             true => left,
             false => right,
@@ -2627,7 +2624,7 @@ impl<'a> Proof<'a> {
                 super::super::tactics::bracket(member),
             )
         };
-        let child = |k: usize| set.children.get(k);
+        let child = |k: usize| set.children().get(k);
         let of = |k: usize| {
             let part = child(k)?;
             self.finite_proof(part)
@@ -2641,10 +2638,10 @@ impl<'a> Proof<'a> {
             // image covers it (`LeanBridges.Sets.finite_of_covered_by_range`).
             FiniteBy::Covered { line, .. } => {
                 let said = self.line_node(line)?;
-                let [_, _, body] = said.children.as_slice() else {
+                let [_, _, body] = said.children() else {
                     return None;
                 };
-                let over = body.children.get(1)?;
+                let over = body.children().get(1)?;
                 if over.notation() != INTEGER_RANGE {
                     return None;
                 }
@@ -2659,8 +2656,8 @@ impl<'a> Proof<'a> {
             }
             FiniteBy::Part { line, whole } => {
                 let said = self.line_node(line)?;
-                let whole_set = match (said.notation(), said.children.as_slice()) {
-                    (MEMBERSHIP, [_, powerset]) => powerset.children.first()?,
+                let whole_set = match (said.notation(), said.children()) {
+                    (MEMBERSHIP, [_, powerset]) => powerset.children().first()?,
                     (_, [_, whole]) => whole,
                     _ => return None,
                 };

@@ -134,7 +134,7 @@ pub(super) fn substitution_reading(
     let equations: Vec<(Node, Option<FirstAt>)> = match &just.equation {
         Some(written) => {
             let equation = known.whole_as_written(written)?;
-            let [left, right] = equation.children.as_slice() else {
+            let [left, right] = equation.children() else {
                 return None;
             };
             // An equation worked out where it stands, `(arithmetic)`, is a
@@ -190,7 +190,8 @@ pub(super) fn substitution_reading(
             let equations: Vec<(Node, Option<FirstAt>)> = equations
                 .into_iter()
                 .filter(|(e, _)| {
-                    known.ctx.equations.contains(&e.notation()) && e.children.len() == 2
+                    known.ctx.equations.contains(&e.notation())
+                        && e.children().len() == 2
                 })
                 .collect();
             if equations.is_empty() {
@@ -234,7 +235,7 @@ pub(super) fn substitution_reading(
         }
         // With no line to put it into, the claim `t = t′`, where t′ is t
         // rewritten: it starts from either side and makes the other.
-        None => match claim.children.as_slice() {
+        None => match claim.children() {
             [t, rewritten] if known.ctx.equations.contains(&claim.notation()) => {
                 [(t, rewritten, 0), (rewritten, t, 1)]
                     .into_iter()
@@ -253,7 +254,7 @@ pub(super) fn substitution_reading(
     // The first equation, way and start whose putting makes the aim, each
     // read in the standard order (`Known::substituted`).
     let made = equations.iter().find_map(|(equation, from)| {
-        let [left, right] = equation.children.as_slice() else {
+        let [left, right] = equation.children() else {
             return None;
         };
         ways.iter().find_map(|way| {
@@ -278,7 +279,7 @@ pub(super) fn substitution_reading(
             ),
         });
     };
-    let [left, right] = equation.children.as_slice() else {
+    let [left, right] = equation.children() else {
         return None;
     };
     // An identity element the putting makes and the claim leaves out is
@@ -515,7 +516,7 @@ pub fn sentence_substitutions(
         if claims.len() < 2 || sentences.len() != claims.len() {
             continue;
         }
-        let [left, right] = s.equation.children.as_slice() else {
+        let [left, right] = s.equation.children() else {
             continue;
         };
         let mut each = Vec::new();
@@ -592,7 +593,7 @@ pub(super) fn put_found(
     library: &Library,
     known: &Known,
 ) -> Option<(SubstitutionPlaces, Meeting)> {
-    let [left, right] = equation.children.as_slice() else {
+    let [left, right] = equation.children() else {
         return None;
     };
     matching::substitution_places(start, aim, left, right)
@@ -623,7 +624,7 @@ pub(super) fn place_flips(
     equation: &Node,
     known: &Known,
 ) -> Vec<Flip> {
-    let [left, right] = equation.children.as_slice() else {
+    let [left, right] = equation.children() else {
         return Vec::new();
     };
     let was = match put.turned {
@@ -635,7 +636,7 @@ pub(super) fn place_flips(
         .filter_map(|path| {
             let mut at = start;
             for &k in path {
-                at = at.children.get(k)?;
+                at = at.children().get(k)?;
             }
             known.alike_how(was, at)
         })
@@ -952,8 +953,10 @@ pub(super) fn obtained_reading(
                 groups
                     .iter()
                     .flat_map(|g| &g.gives)
-                    .filter(|g| g.notation() == BICONDITIONAL && g.children.len() == 2)
-                    .map(|g| filled(&g.children[1], seed, &library.ctx))
+                    .filter(|g| {
+                        g.notation() == BICONDITIONAL && g.children().len() == 2
+                    })
+                    .map(|g| filled(&g.children()[1], seed, &library.ctx))
                     .find_map(|right| match exhibited(&right, library) {
                         Some(_) => Some(right),
                         None => conjuncts(&right, library)
@@ -972,7 +975,7 @@ pub(super) fn obtained_reading(
                     .gives
                     .iter()
                     .map(|g| filled(g, &taken.binding, &library.ctx))
-                    .find_map(|g| match (g.notation(), g.children.as_slice()) {
+                    .find_map(|g| match (g.notation(), g.children()) {
                         _ if exhibited(&g, library).is_some() => Some(g),
                         (BICONDITIONAL, [_, right])
                             if exhibited(right, library).is_some() =>
@@ -997,10 +1000,10 @@ pub(super) fn obtained_reading(
     // Where the body stands in the "there is", down each one it is under.
     let mut body_at: Vec<usize> = Vec::new();
     while order.len() < names.len() {
-        let Some(last) = body.children.last() else {
+        let Some(last) = body.children().last() else {
             break;
         };
-        let kids = &body.children;
+        let kids = &body.children();
         match body.notation() {
             THERE_IS if kids.len() == 3 => order.push(ExistsLetter {
                 name: &kids[0],
@@ -1031,7 +1034,7 @@ pub(super) fn obtained_reading(
     }
     let mut put = Binding::new();
     for (ExistsLetter { name: letter, .. }, name) in order.iter().zip(&names) {
-        if letter.text != *name {
+        if letter.text() != *name {
             let written = Written::new(*name, &thm.path, just.line);
             let Some(named) = written
                 .formula()
@@ -1040,7 +1043,7 @@ pub(super) fn obtained_reading(
             else {
                 continue;
             };
-            put.insert(letter.text, named);
+            put.insert(letter.text(), named);
         }
     }
     let Some(said) = step
@@ -1076,7 +1079,7 @@ pub(super) fn obtained_reading(
         if missed {
             // Said as the claim's sentence spells a membership, as `there is
             // X ⊆ A` writes its binder: X ⊆ A, not X ∈ 𝒫A.
-            let shown = match (claimed.notation(), domain.children.as_slice()) {
+            let shown = match (claimed.notation(), domain.children()) {
                 (SUBSET, [whole]) => {
                     let part = vec![(*letter).clone(), whole.clone()];
                     let part = page::made(library.env.g, SUBSET_OF, part);

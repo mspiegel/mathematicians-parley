@@ -410,7 +410,7 @@ impl<'a> Known<'a> {
                     .formula()
                     .ok()
                     .and_then(|s| self.read_as_written(&s))
-                    .and_then(|c| match (c.notation(), c.children.as_slice()) {
+                    .and_then(|c| match (c.notation(), c.children()) {
                         (FOR_ALL, [_, _, body]) => Some(body.clone()),
                         _ => None,
                     });
@@ -430,8 +430,8 @@ impl<'a> Known<'a> {
                 continue;
             };
             for &at in &binds.held {
-                if let Some(letter) = n.children.get(at).filter(|l| l.is_name()) {
-                    out.insert(letter.text.to_string());
+                if let Some(letter) = n.children().get(at).filter(|l| l.is_name()) {
+                    out.insert(letter.text().to_string());
                 }
             }
         }
@@ -874,12 +874,12 @@ impl<'a> Known<'a> {
             let Some(k) = self.block_letter(&members, sentence) else {
                 continue;
             };
-            let letter = members[k].member.children[0].clone();
-            let [bound, _, body] = sentence.children.as_slice() else {
+            let letter = members[k].member.children()[0].clone();
+            let [bound, _, body] = sentence.children() else {
                 continue;
             };
             let mut put = Binding::new();
-            put.insert(bound.text, letter);
+            put.insert(bound.text(), letter);
             out.push(substitute_apart(body, &put, self.ctx));
         }
         out
@@ -916,7 +916,7 @@ impl<'a> Known<'a> {
                     .collect::<Vec<_>>()
             })
             .filter(|m| {
-                m.member.notation() == MEMBERSHIP && m.member.children.len() == 2
+                m.member.notation() == MEMBERSHIP && m.member.children().len() == 2
             })
             .collect()
     }
@@ -927,7 +927,7 @@ impl<'a> Known<'a> {
     /// letter hides an outer. None for any other sentence, or where none or
     /// several of the nearest do.
     fn block_letter(&self, members: &[LetMember], sentence: &Node) -> Option<usize> {
-        let [_, domain, _] = sentence.children.as_slice() else {
+        let [_, domain, _] = sentence.children() else {
             return None;
         };
         if sentence.notation() != FOR_ALL {
@@ -936,7 +936,7 @@ impl<'a> Known<'a> {
         let found: Vec<(usize, bool)> = members
             .iter()
             .enumerate()
-            .filter(|(_, m)| self.alike(&m.member.children[1], domain))
+            .filter(|(_, m)| self.alike(&m.member.children()[1], domain))
             .map(|(k, m)| (k, m.header))
             .collect();
         let in_block = found.iter().any(|(_, header)| !header);
@@ -1048,7 +1048,7 @@ impl<'a> Known<'a> {
                 out.push(super::record::ReadAt {
                     line: line.to_string(),
                     said,
-                    letter: placed[k].member.children[0].clone(),
+                    letter: placed[k].member.children()[0].clone(),
                     opened_by: placed[k].at.clone(),
                 });
             }
@@ -1453,8 +1453,8 @@ fn said_place(
 pub fn typed_places(known: &Known, step: &Step) -> Vec<FirstAt> {
     introducing_places(known, step, |node| {
         let typed = TYPING.contains(&node.notation())
-            && node.children.len() == 3
-            && node.children[0].is_name();
+            && node.children().len() == 3
+            && node.children()[0].is_name();
         typed || point_said(node).is_some()
     })
 }
@@ -1466,7 +1466,10 @@ pub fn typed_places(known: &Known, step: &Step) -> Vec<FirstAt> {
 pub fn membership_places(known: &Known, step: &Step) -> Vec<FirstAt> {
     introducing_places(known, step, |node| {
         node.notation() == MEMBERSHIP
-            && node.children.first().is_some_and(|letter| letter.is_name())
+            && node
+                .children()
+                .first()
+                .is_some_and(|letter| letter.is_name())
     })
 }
 
@@ -1494,7 +1497,7 @@ fn introducing_places(
 /// The letter a sentence says is a point, A of `A ∈ 𝔼²`; None for any other
 /// sentence.
 fn point_said(node: &Node) -> Option<&Node> {
-    match node.children.as_slice() {
+    match node.children() {
         [letter, set]
             if node.notation() == MEMBERSHIP
                 && set.notation() == PLANE
@@ -1529,7 +1532,7 @@ fn points_by(known: &Known, introducing: &[IntroducingLine]) -> BTreeSet<String>
         }
         for node in known.said_parts(stated).into_iter().flatten() {
             if let Some(letter) = point_said(&node) {
-                out.insert(letter.text.to_string());
+                out.insert(letter.text().to_string());
             }
         }
     }
@@ -1581,12 +1584,12 @@ pub fn sums_said_once(known: &Known, step: &Step) -> Vec<Node> {
             .walk()
             .iter()
             .filter(|n| n.notation() == SUM)
-            .filter_map(|n| n.children.first().map(|i| i.text.to_string()))
+            .filter_map(|n| n.children().first().map(|i| i.text().to_string()))
             .collect();
         sum.names().iter().all(|n| {
             bound.contains(n)
                 || letters.contains_key(n)
-                || typed.iter().any(|t| t.children[0].text == *n)
+                || typed.iter().any(|t| t.children()[0].text() == *n)
         })
     };
     let mut out: Vec<Node> = Vec::new();
@@ -1704,11 +1707,10 @@ pub fn parts_in_scope(known: &Known, step: &Step) -> Vec<SetPart> {
 /// sentence.
 pub(super) fn part_pair(said: &Node, ctx: &Context) -> Option<SetPart> {
     let said = standard(said, ctx);
-    let (MEMBERSHIP, [small, power]) = (said.notation(), said.children.as_slice())
-    else {
+    let (MEMBERSHIP, [small, power]) = (said.notation(), said.children()) else {
         return None;
     };
-    let (POWERSET, [big]) = (power.notation(), power.children.as_slice()) else {
+    let (POWERSET, [big]) = (power.notation(), power.children()) else {
         return None;
     };
     Some(SetPart {
@@ -1723,7 +1725,7 @@ fn typed_by(known: &Known, introducing: &[IntroducingLine]) -> Vec<Node> {
         .iter()
         .flat_map(|line| known.said_parts(&line.stated).into_iter().flatten())
         .filter(|n| TYPING.contains(&n.notation()))
-        .filter(|n| n.children.len() == 3 && n.children[0].is_name())
+        .filter(|n| n.children().len() == 3 && n.children()[0].is_name())
         .collect()
 }
 

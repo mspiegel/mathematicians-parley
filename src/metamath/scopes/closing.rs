@@ -1596,7 +1596,7 @@ impl<'a> Elaborator<'a> {
         let pattern = self.names_kept(|me| -> Checked<Node> {
             me.names.insert(name.clone(), general.clone());
             let node = me.claim_node(&written)?;
-            me.freeze(&node.children[2])
+            me.freeze(&node.children()[2])
         })?;
         // The lemma is applied at the claim's own letter, which `nn0indd`
         // keeps apart only from its x, and `ralrimiva` then gives the claim as

@@ -78,11 +78,13 @@ pub(crate) fn count_of(set: Printed, form: CountForm) -> Printed {
 pub fn counts_in_extended(finite: &FiniteSets, node: &Node) -> bool {
     if node.notation() == CARDINALITY {
         return node
-            .children
+            .children()
             .first()
             .is_none_or(|set| !is_finite(finite, set));
     }
-    node.children.iter().any(|c| counts_in_extended(finite, c))
+    node.children()
+        .iter()
+        .any(|c| counts_in_extended(finite, c))
 }
 
 /// The parts `Writer::map_claim` writes for a line of this notation about
@@ -150,13 +152,13 @@ impl Writer<'_> {
     /// this writer has a type for.
     pub fn members_of(&self, node: &Node) -> Option<Members> {
         if node.is_name() {
-            return match self.letters.get(node.text.as_str()) {
+            return match self.letters.get(node.text().as_str()) {
                 Some(LetterType::Set(m)) => Some(m.clone()),
                 // A member of a set of sets, the t of t ∈ 𝒫A, is a set.
                 Some(LetterType::Member(Members::Sets(m))) => Some((**m).clone()),
                 // A group, or a subgroup of it, holds the group's elements.
                 Some(LetterType::Group) => {
-                    Some(Members::Elements(node.text.to_string()))
+                    Some(Members::Elements(node.text().to_string()))
                 }
                 Some(LetterType::Subgroup(g)) => Some(Members::Elements(g.clone())),
                 _ => None,
@@ -168,21 +170,22 @@ impl Writer<'_> {
         }
         match node.notation() {
             // gH holds elements of g's group.
-            COSET => self.member_kind(node.children.first()?),
+            COSET => self.member_kind(node.children().first()?),
             SET_OPERATIONS | SET_BUILDER => {
                 let first = match node.notation() {
-                    SET_BUILDER => node.children.get(1)?,
-                    _ => node.children.first()?,
+                    SET_BUILDER => node.children().get(1)?,
+                    _ => node.children().first()?,
                 };
-                self.set_members(first)
-                    .or_else(|| node.children.get(1).and_then(|c| self.set_members(c)))
+                self.set_members(first).or_else(|| {
+                    node.children().get(1).and_then(|c| self.set_members(c))
+                })
             }
             POWERSET => self
-                .set_members(node.children.first()?)
+                .set_members(node.children().first()?)
                 .map(|m| Members::Sets(Box::new(m))),
             // X × Y holds pairs of what X and Y hold.
             PRODUCT_SET => {
-                let [x, y] = node.children.as_slice() else {
+                let [x, y] = node.children() else {
                     return None;
                 };
                 Some(Members::Pairs {
@@ -192,7 +195,7 @@ impl Writer<'_> {
             }
             // The functions from X to Y hold functions on X itself.
             notations::FUNCTIONS_FROM => {
-                let [from, to] = node.children.as_slice() else {
+                let [from, to] = node.children() else {
                     return None;
                 };
                 Some(Members::Maps {
@@ -202,15 +205,15 @@ impl Writer<'_> {
                 })
             }
             SINGLETON | LISTED_TWO | LISTED_THREE | LISTED_FOUR => node
-                .children
+                .children()
                 .iter()
                 .find_map(|c| self.member_kind(c))
-                .or_else(|| self.numbers_held(&node.children))
-                .or_else(|| self.sets_of_nothing(&node.children)),
+                .or_else(|| self.numbers_held(node.children()))
+                .or_else(|| self.sets_of_nothing(node.children())),
             // {E(s) : s ∈ Y} holds what E(s) is.
             SET_IMAGE => {
                 let inner = self.set_image_inner(node)?;
-                let term = node.children.first()?;
+                let term = node.children().first()?;
                 inner
                     .member_kind(term)
                     .or_else(|| inner.numbers_held(slice::from_ref(term)))
@@ -220,36 +223,38 @@ impl Writer<'_> {
             // ⋃(x ∈ S) T and ⋂(x ∈ S) T hold what each T does, x a member
             // of S.
             INDEXED_UNION | INDEXED_INTERSECTION => {
-                let [x, s, t] = node.children.as_slice() else {
+                let [x, s, t] = node.children() else {
                     return None;
                 };
                 let mut inner = self.with_letters(self.letters.clone());
                 inner
                     .letters
-                    .insert(x.text.to_string(), self.set_members(s)?.letter());
+                    .insert(x.text().to_string(), self.set_members(s)?.letter());
                 inner.set_members(t)
             }
             // A preimage holds what the map takes, an image what it gives.
             IMAGE => match self.preimage_of(node) {
-                Some(f) => match self.letters.get(f.text.as_str()) {
+                Some(f) => match self.letters.get(f.text().as_str()) {
                     Some(LetterType::Map { from, .. }) => Some(from.clone()),
                     Some(LetterType::Function { from, .. }) => {
                         Some(Members::Numbers(*from))
                     }
                     _ => None,
                 },
-                None => match self.letters.get(node.children.first()?.text.as_str()) {
-                    Some(LetterType::Map { to, .. }) => Some(to.clone()),
-                    Some(LetterType::Function { to, .. }) => {
-                        Some(Members::Numbers(*to))
+                None => {
+                    match self.letters.get(node.children().first()?.text().as_str()) {
+                        Some(LetterType::Map { to, .. }) => Some(to.clone()),
+                        Some(LetterType::Function { to, .. }) => {
+                            Some(Members::Numbers(*to))
+                        }
+                        _ => None,
                     }
-                    _ => None,
-                },
+                }
             },
             // A map into sets applied, f(x) of f : A → 𝒫A, holds what each
             // of the sets it gives does.
             APPLICATION => {
-                match self.letters.get(node.children.first()?.text.as_str()) {
+                match self.letters.get(node.children().first()?.text().as_str()) {
                     Some(LetterType::Map {
                         to: Members::Sets(m),
                         ..
@@ -335,7 +340,7 @@ impl Writer<'_> {
             };
         }
         let mut members = Vec::new();
-        for c in &set.children {
+        for c in set.children() {
             match self.number_fixed(c, at) {
                 Route::Built(p) => members.push(p),
                 Route::Declined(d) => return Route::Declined(d),
@@ -362,7 +367,7 @@ impl Writer<'_> {
     /// itself, a member of a set of sets.
     pub fn member_kind(&self, node: &Node) -> Option<Members> {
         if node.is_name() {
-            match self.letters.get(node.text.as_str()) {
+            match self.letters.get(node.text().as_str()) {
                 Some(LetterType::Member(m)) => return Some(m.clone()),
                 Some(LetterType::Identity(g)) => {
                     return Some(Members::Elements(g.clone()))
@@ -380,25 +385,25 @@ impl Writer<'_> {
         }
         // A value by cases is a member of what its first value is.
         if node.notation() == BY_CASES {
-            return self.member_kind(node.children.first()?);
+            return self.member_kind(node.children().first()?);
         }
         // a·b and a⁻¹ in a group are elements of it.
         if matches!(node.notation(), GROUP_OPERATION | GROUP_INVERSE) {
-            return node.children.iter().find_map(|c| self.member_kind(c));
+            return node.children().iter().find_map(|c| self.member_kind(c));
         }
         if let Some(LetterType::Map { to, .. }) = node
-            .children
+            .children()
             .first()
-            .and_then(|f| self.letters.get(f.text.as_str()))
+            .and_then(|f| self.letters.get(f.text().as_str()))
         {
             if node.notation() == APPLICATION {
                 return Some(to.clone());
             }
         }
         // g⁻¹(y) is a member of the set g maps from.
-        let inverse = node.children.first().and_then(|f| self.inverted(f));
+        let inverse = node.children().first().and_then(|f| self.inverted(f));
         if let Some(LetterType::Map { from, .. }) =
-            inverse.and_then(|g| self.letters.get(g.text.as_str()))
+            inverse.and_then(|g| self.letters.get(g.text().as_str()))
         {
             if node.notation() == APPLICATION {
                 return Some(from.clone());
@@ -410,8 +415,8 @@ impl Writer<'_> {
     /// A set, a member of one, or a map, as Lean writes it.
     pub fn set_term(&self, node: &Node) -> Route<Printed> {
         if node.is_name() {
-            let name = super::names::letter(&node.text);
-            return match self.letters.get(node.text.as_str()) {
+            let name = super::names::letter(&node.text());
+            return match self.letters.get(node.text().as_str()) {
                 Some(
                     ty @ (LetterType::Set(_)
                     | LetterType::Member(_)
@@ -423,7 +428,7 @@ impl Writer<'_> {
                 // elements.
                 Some(LetterType::Group) => {
                     let of = LeanType::Set(Box::new(LeanType::Elements(
-                        node.text.to_string(),
+                        node.text().to_string(),
                     )));
                     Route::Built(Printed::cast(
                         Printed::head("Set.univ", Source::Mathlib),
@@ -438,7 +443,7 @@ impl Writer<'_> {
                     Printed::letter(name, LeanType::Subgroup(g.clone())),
                     LeanType::Set(Box::new(LeanType::Elements(g.clone()))),
                 )),
-                _ => Route::no(format!("{} is no set, member or map", node.text)),
+                _ => Route::no(format!("{} is no set, member or map", node.text())),
             };
         }
         // The plane is every point, and the line through two points and the
@@ -453,11 +458,11 @@ impl Writer<'_> {
                 ))
             }
             which @ ("line" | "ray") => {
-                if node.children.len() != 2 {
+                if node.children().len() != 2 {
                     return Route::no(format!("{which} of other than two points"));
                 }
                 let mut p = Vec::new();
-                for point in &node.children {
+                for point in node.children() {
                     match self.number_fixed(point, Num::Complex) {
                         Route::Built(x) => p.push(x),
                         Route::Declined(d) => return Route::Declined(d),
@@ -534,7 +539,7 @@ impl Writer<'_> {
             // template writes it of numbers, the condition decided
             // classically.
             BY_CASES => {
-                let [first, condition, otherwise] = node.children.as_slice() else {
+                let [first, condition, otherwise] = node.children() else {
                     return Route::no("a define by cases of other than three parts");
                 };
                 let (a, b) = match (self.set_term(first), self.set_term(otherwise)) {
@@ -598,7 +603,7 @@ impl Writer<'_> {
                 // Of sets of numbers, both at the wider of their types: ℝ ∖
                 // {2} is `Set.univ \ ({2} : Set ℝ)`.
                 let numbers: Option<Num> = node
-                    .children
+                    .children()
                     .iter()
                     .map(|c| match self.set_members(c) {
                         Some(Members::Numbers(n)) => Some(n),
@@ -609,7 +614,7 @@ impl Writer<'_> {
                 let p = match numbers {
                     Some(at) => {
                         let mut out = Vec::new();
-                        for c in &node.children {
+                        for c in node.children() {
                             match self.numbers_at(c, at) {
                                 Route::Built(x) => out.push(x),
                                 Route::Declined(d) => return Route::Declined(d),
@@ -686,7 +691,7 @@ impl Writer<'_> {
             }
             // [a, b] and (a, b), the reals from a to b, ends in or out.
             interval @ (CLOSED_INTERVAL | OPEN_INTERVAL) => {
-                let [from, to] = node.children.as_slice() else {
+                let [from, to] = node.children() else {
                     return Route::no("an interval of other than two ends");
                 };
                 let lean = match interval {
@@ -716,7 +721,7 @@ impl Writer<'_> {
             }
             // {a, …, b}, the integers from a to b.
             INTEGER_RANGE => {
-                let [from, to] = node.children.as_slice() else {
+                let [from, to] = node.children() else {
                     return Route::no("a range of other than two ends");
                 };
                 match (
@@ -744,7 +749,7 @@ impl Writer<'_> {
                 Route::Built(p) => {
                     // 𝒫∅ says nothing of what ∅ holds, which Lean must be
                     // told: `𝒫 (∅ : Set α)` (`empty_told`).
-                    let inner = match node.children.first() {
+                    let inner = match node.children().first() {
                         Some(c) if c.notation() == EMPTY_SET => self.empty_told(),
                         _ => p[0].clone(),
                     };
@@ -773,17 +778,17 @@ impl Writer<'_> {
             // function takes, which may be wider than its own members'.
             IMAGE
                 if matches!(
-                    node.children
+                    node.children()
                         .first()
-                        .and_then(|f| self.letters.get(f.text.as_str())),
+                        .and_then(|f| self.letters.get(f.text().as_str())),
                     Some(LetterType::Function { .. })
                 ) =>
             {
-                let [f, set] = node.children.as_slice() else {
+                let [f, set] = node.children() else {
                     return Route::no("an image of other than a map and a set");
                 };
                 let Some(LetterType::Function { from, .. }) =
-                    self.letters.get(f.text.as_str())
+                    self.letters.get(f.text().as_str())
                 else {
                     return Route::no("an image under no function");
                 };
@@ -792,7 +797,7 @@ impl Writer<'_> {
                     Route::Declined(d) => Route::Declined(d),
                 }
             }
-            IMAGE => match (node.children.as_slice(), parts(2)) {
+            IMAGE => match (node.children(), parts(2)) {
                 ([f, _], Route::Built(p)) => self.image_within(f, &p[1]),
                 (_, Route::Built(_)) => {
                     Route::no("an image of other than a map and a set")
@@ -804,14 +809,14 @@ impl Writer<'_> {
             // ⋂(x ∈ S) T, the intersection, `⋂ x ∈ S, T`, which over an
             // empty S is everything of T's type, as the notation reads it.
             name @ (INDEXED_UNION | INDEXED_INTERSECTION) => {
-                let [x, s, t] = node.children.as_slice() else {
+                let [x, s, t] = node.children() else {
                     return Route::no("a union of other than three parts");
                 };
                 let Some(over) = self.set_members(s) else {
                     return Route::no("a union over a set with no Lean type");
                 };
                 let mut inner = self.with_letters(self.letters.clone());
-                inner.letters.insert(x.text.to_string(), over.letter());
+                inner.letters.insert(x.text().to_string(), over.letter());
                 match (self.set_term(s), inner.set_term(t)) {
                     (Route::Built(a), Route::Built(b)) => {
                         let ty = b.ty.clone();
@@ -823,7 +828,7 @@ impl Writer<'_> {
                         Route::Built(Printed {
                             kind: TermKind::Bound {
                                 form,
-                                letter: super::names::letter(&x.text),
+                                letter: super::names::letter(&x.text()),
                                 letter_ty: over.letter().lean_type(),
                                 body: Box::new(b),
                             },
@@ -848,7 +853,7 @@ impl Writer<'_> {
     /// one function of the page's, and the set has as many members as the
     /// page's, X empty among them.
     fn functions_set(&self, node: &Node) -> Route<Printed> {
-        let [from, to] = node.children.as_slice() else {
+        let [from, to] = node.children() else {
             return Route::no("the functions from other than two sets");
         };
         let Some(members) = self.members_of(node) else {
@@ -868,18 +873,18 @@ impl Writer<'_> {
     /// The map letter whose inverse an image is taken under, the f of
     /// f⁻¹[Z]; None for any other image.
     fn preimage_of<'n>(&self, node: &'n Node) -> Option<&'n Node> {
-        self.inverted(node.children.first()?)
+        self.inverted(node.children().first()?)
     }
 
     /// The map letter a term is the inverse of, the g of g⁻¹; None for any
     /// other term.
     fn inverted<'n>(&self, node: &'n Node) -> Option<&'n Node> {
-        let [g] = node.children.as_slice() else {
+        let [g] = node.children() else {
             return None;
         };
         let inverse = node.notation() == notations::INVERSE
             && matches!(
-                self.letters.get(g.text.as_str()),
+                self.letters.get(g.text().as_str()),
                 Some(LetterType::Map { .. } | LetterType::Function { .. })
             );
         inverse.then_some(g)
@@ -889,17 +894,17 @@ impl Writer<'_> {
     /// takes it: `f '' (D ∩ Y)`. Lean's f is total, and its image of all of
     /// Y would hold values the page's f does not have.
     fn image_within(&self, f: &Node, set: &Printed) -> Route<Printed> {
-        let Some(domain) = self.domain_of(&f.text) else {
+        let Some(domain) = self.domain_of(&f.text()) else {
             return Route::no(format!(
                 "an image under {}, whose domain no line gives",
-                f.text
+                f.text()
             ));
         };
         // The function is a term of the notation, not text, so that a
         // value put for its letter, the citing page's F for an item's f,
         // stands in its place.
         let function = Printed {
-            kind: TermKind::Letter(super::names::letter(&f.text)),
+            kind: TermKind::Letter(super::names::letter(&f.text())),
             ty: None,
         };
         let within =
@@ -937,20 +942,21 @@ impl Writer<'_> {
     /// f⁻¹[Z], what f sends into Z, taken within f's domain A as set.mm
     /// takes it: `A ∩ f ⁻¹' Z`.
     fn preimage(&self, node: &Node) -> Route<Printed> {
-        let (Some(f), Some(z)) = (self.preimage_of(node), node.children.get(1)) else {
+        let (Some(f), Some(z)) = (self.preimage_of(node), node.children().get(1))
+        else {
             return Route::no("a preimage of other than a map and a set");
         };
-        let Some(domain) = self.domain_of(&f.text) else {
+        let Some(domain) = self.domain_of(&f.text()) else {
             return Route::no(format!(
                 "a preimage under {}, whose domain no line gives",
-                f.text
+                f.text()
             ));
         };
         match self.set_term(z) {
             Route::Built(z) => {
                 let ty = domain.ty.clone();
                 let function = Printed {
-                    kind: TermKind::Letter(super::names::letter(&f.text)),
+                    kind: TermKind::Letter(super::names::letter(&f.text())),
                     ty: None,
                 };
                 let sent =
@@ -967,15 +973,15 @@ impl Writer<'_> {
 
     /// Each part of a set term, written as a set's, where it has `want`.
     fn set_parts(&self, node: &Node, want: usize) -> Route<Vec<Printed>> {
-        if node.children.len() != want {
+        if node.children().len() != want {
             return Route::no(format!(
                 "{} of {} parts",
                 node.notation_name(),
-                node.children.len()
+                node.children().len()
             ));
         }
         let mut out = Vec::new();
-        for c in &node.children {
+        for c in node.children() {
             match self.set_term(c) {
                 Route::Built(p) => out.push(p),
                 Route::Declined(d) => return Route::Declined(d),
@@ -987,7 +993,7 @@ impl Writer<'_> {
     /// {t ∈ X : P(t)}, `{t ∈ X | P t}`: the letter a member of X's, and
     /// the condition read with it.
     fn set_builder(&self, node: &Node) -> Route<Printed> {
-        let [letter, set, body] = node.children.as_slice() else {
+        let [letter, set, body] = node.children() else {
             return Route::no("a set-builder of other than three parts");
         };
         self.set_built(letter, set, body)
@@ -1007,8 +1013,8 @@ impl Writer<'_> {
         let mut inner = self.with_letters(self.letters.clone());
         inner
             .letters
-            .insert(letter.text.to_string(), members.letter());
-        inner.wholes.shift_remove(&*letter.text);
+            .insert(letter.text().to_string(), members.letter());
+        inner.wholes.shift_remove(&*letter.text());
         // The letter bound here is a set of its own, finite where its
         // binder makes it so, S of {S ∈ 𝒫X : …} of a finite X, as a "for
         // all" over the set binds it (`citing::finite::bound_letter`).
@@ -1030,13 +1036,13 @@ impl Writer<'_> {
             s @ (super::expr::System::Positive | super::expr::System::NonNegative),
         ) = system
         {
-            inner.introduce(&letter.text, s);
+            inner.introduce(&letter.text(), s);
         }
         let condition = match inner.formula(body) {
             Route::Built(p) => p,
             Route::Declined(d) => return Route::Declined(d),
         };
-        let name = super::names::letter(&letter.text);
+        let name = super::names::letter(&letter.text());
         // Over a number system, the numbers of its type: {n ∈ ℤ : P(n)} is
         // `{n : ℤ | P n}`, and the page's ℕ and ℕ₀, integers here as
         // `set_term` writes them, add that n is above or from 0.
@@ -1089,21 +1095,21 @@ impl Writer<'_> {
     /// letter a member of Y's kind. None where Y is no set this writer has
     /// a type for.
     fn set_image_inner(&self, node: &Node) -> Option<Writer<'_>> {
-        let [_, letter, set] = node.children.as_slice() else {
+        let [_, letter, set] = node.children() else {
             return None;
         };
         let members = self.set_members(set)?;
         let mut inner = self.with_letters(self.letters.clone());
         inner
             .letters
-            .insert(letter.text.to_string(), members.letter());
+            .insert(letter.text().to_string(), members.letter());
         Some(inner)
     }
 
     /// {E(s) : s ∈ Y}, what E(s) is as s runs over Y: Mathlib's image of the
     /// function s ↦ E(s), `(fun s => E s) '' Y`.
     fn set_image(&self, node: &Node) -> Route<Printed> {
-        let [term, letter, set] = node.children.as_slice() else {
+        let [term, letter, set] = node.children() else {
             return Route::no("a set-image of other than three parts");
         };
         let (Some(inner), Some(members)) =
@@ -1121,7 +1127,7 @@ impl Writer<'_> {
                 let rule = Printed::of(
                     TermKind::Quantified {
                         quant: super::doc::Quant::Fun,
-                        letter: super::names::letter(&letter.text),
+                        letter: super::names::letter(&letter.text()),
                         letter_ty: over.letter().lean_type(),
                         guard: None,
                         body: Box::new(t),
@@ -1145,17 +1151,23 @@ impl Writer<'_> {
 
     /// f(x) of a map: its value, a member of the set it maps into.
     fn map_applied(&self, node: &Node) -> Route<Printed> {
-        let [f, x] = node.children.as_slice() else {
+        let [f, x] = node.children() else {
             return Route::no("a map applied to other than one argument");
         };
         // g⁻¹(y): the thing in g's domain that g sends to y.
         if let Some(g) = self.inverted(f) {
-            let Some(domain) = self.domains.get(g.text.as_str()) else {
-                return Route::no(format!("{}⁻¹, whose domain no line gives", g.text));
+            let Some(domain) = self.domains.get(g.text().as_str()) else {
+                return Route::no(format!(
+                    "{}⁻¹, whose domain no line gives",
+                    g.text()
+                ));
             };
-            let from = self.letters.get(g.text.as_str()).map(LetterType::lean_type);
+            let from = self
+                .letters
+                .get(g.text().as_str())
+                .map(LetterType::lean_type);
             let letter = Printed {
-                kind: TermKind::Letter(super::names::letter(&g.text)),
+                kind: TermKind::Letter(super::names::letter(&g.text())),
                 ty: from,
             };
             let domain = domain.clone();
@@ -1178,9 +1190,9 @@ impl Writer<'_> {
             });
         }
         let Some(map) = self.map_term(f) else {
-            return Route::no(format!("{} applied, which is no map", f.text));
+            return Route::no(format!("{} applied, which is no map", f.text()));
         };
-        let (from, to) = match self.letters.get(f.text.as_str()) {
+        let (from, to) = match self.letters.get(f.text().as_str()) {
             Some(LetterType::Map { from, to }) => (Some(from), Some(to.member_type())),
             _ => (None, None),
         };
@@ -1204,10 +1216,10 @@ impl Writer<'_> {
     /// bridges' `inverse g D`; None for anything else.
     fn map_term(&self, f: &Node) -> Option<Printed> {
         if let Some(g) = self.inverted(f) {
-            let domain = self.domains.get(g.text.as_str())?.clone();
-            let g_ty = self.letters.get(g.text.as_str());
+            let domain = self.domains.get(g.text().as_str())?.clone();
+            let g_ty = self.letters.get(g.text().as_str());
             let letter = Printed {
-                kind: TermKind::Letter(super::names::letter(&g.text)),
+                kind: TermKind::Letter(super::names::letter(&g.text())),
                 ty: g_ty.map(LetterType::lean_type),
             };
             // g⁻¹ takes what g gives back to what g takes.
@@ -1237,15 +1249,15 @@ impl Writer<'_> {
             });
         }
         if f.is_name() {
-            return match self.letters.get(f.text.as_str()) {
+            return match self.letters.get(f.text().as_str()) {
                 Some(ty @ LetterType::Map { .. }) => Some(Printed::letter(
-                    super::names::letter(&f.text),
+                    super::names::letter(&f.text()),
                     ty.lean_type(),
                 )),
                 _ => None,
             };
         }
-        match (f.notation(), f.children.as_slice()) {
+        match (f.notation(), f.children()) {
             (COMPOSITION, [g, inner]) => {
                 let (outer, inner) = (self.map_term(g)?, self.map_term(inner)?);
                 let ty = outer.ty.clone();
@@ -1272,7 +1284,7 @@ impl Writer<'_> {
     /// the node says none of these of a map letter.
     pub fn map_claim(&self, node: &Node) -> Option<Route<Printed>> {
         let parts = map_claim_parts(&node.notation_name())?;
-        let [f, from, to] = node.children.as_slice() else {
+        let [f, from, to] = node.children() else {
             return None;
         };
         // A map between sets, or a function between number systems, whose
@@ -1284,7 +1296,7 @@ impl Writer<'_> {
         };
         // A member of the functions from X to Y is a function on X itself
         // (`Members::Maps`), whose domain is all it takes.
-        let on = match self.letters.get(f.text.as_str()) {
+        let on = match self.letters.get(f.text().as_str()) {
             Some(LetterType::Member(Members::Maps { on, .. })) if f.is_name() => {
                 Some(on.clone())
             }
@@ -1293,7 +1305,7 @@ impl Writer<'_> {
         if composed.is_none()
             && on.is_none()
             && !matches!(
-                self.letters.get(f.text.as_str()),
+                self.letters.get(f.text().as_str()),
                 Some(LetterType::Map { .. } | LetterType::Function { .. })
             )
         {
@@ -1301,7 +1313,7 @@ impl Writer<'_> {
         }
         // f : ℤ → ℤ alone is said by f's Lean type, as `formula` writes it.
         let function = matches!(
-            self.letters.get(f.text.as_str()),
+            self.letters.get(f.text().as_str()),
             Some(LetterType::Function { .. })
         );
         if function && parts.len() == 1 {
@@ -1331,8 +1343,11 @@ impl Writer<'_> {
             None => a,
         };
         let map = composed.unwrap_or_else(|| Printed {
-            kind: TermKind::Letter(super::names::letter(&f.text)),
-            ty: self.letters.get(f.text.as_str()).map(LetterType::lean_type),
+            kind: TermKind::Letter(super::names::letter(&f.text())),
+            ty: self
+                .letters
+                .get(f.text().as_str())
+                .map(LetterType::lean_type),
         });
         let mut claims: Vec<Printed> = Vec::new();
         for part in parts {
@@ -1395,7 +1410,7 @@ impl Writer<'_> {
     /// |A| of a set a line says is finite: the natural number `A.ncard`.
     /// None for any other term.
     pub fn finite_count(&self, node: &Node) -> Option<Route<Printed>> {
-        let [set] = node.children.as_slice() else {
+        let [set] = node.children() else {
             return None;
         };
         let finite = node.notation() == CARDINALITY && is_finite(&self.finite, set);
@@ -1437,7 +1452,7 @@ impl Writer<'_> {
             };
         }
         if node.notation() == CARDINALITY {
-            let [set] = node.children.as_slice() else {
+            let [set] = node.children() else {
                 return Route::no("a count of other than one set");
             };
             // ∅ counted is told it is a set of things, which nothing else
@@ -1456,7 +1471,7 @@ impl Writer<'_> {
                 ))
             }
         };
-        let [a, b] = node.children.as_slice() else {
+        let [a, b] = node.children() else {
             return Route::no("an operation on a count of other than two parts");
         };
         let Some(op) = super::doc::Op::of(op) else {
@@ -1473,7 +1488,7 @@ impl Writer<'_> {
     /// An equation or order between counts, |A| = 2 or 1 ≤ |A|, both sides
     /// in ℕ∞; None where neither side counts a set.
     pub fn count_relation(&self, node: &Node) -> Option<Route<Printed>> {
-        let [a, b] = node.children.as_slice() else {
+        let [a, b] = node.children() else {
             return None;
         };
         if !self.counts(a) && !self.counts(b) {
@@ -1495,7 +1510,7 @@ impl Writer<'_> {
     /// and of a j no count is. None for any other relation; an order is not
     /// said so, since j ≤ |S| holds of an infinite S, ♯ being +∞ there.
     fn count_equals_number(&self, node: &Node) -> Option<Route<Printed>> {
-        let [a, b] = node.children.as_slice() else {
+        let [a, b] = node.children() else {
             return None;
         };
         let bare = |n: &Node| n.notation() == CARDINALITY && self.counts(n);
@@ -1587,15 +1602,15 @@ impl Writer<'_> {
         if node.notation() != SUBGROUP {
             return None;
         }
-        let [h, g] = node.children.as_slice() else {
+        let [h, g] = node.children() else {
             return None;
         };
-        let typed = matches!(self.letters.get(h.text.as_str()),
-            Some(LetterType::Subgroup(of)) if *of == *g.text);
+        let typed = matches!(self.letters.get(h.text().as_str()),
+            Some(LetterType::Subgroup(of)) if *of == *g.text());
         Some(match typed {
             true => Route::Built(Printed::truth()),
             false => {
-                Route::no(format!("{} as a subgroup, which no line types", h.text))
+                Route::no(format!("{} as a subgroup, which no line types", h.text()))
             }
         })
     }
@@ -1605,7 +1620,7 @@ impl Writer<'_> {
     /// is a polynomial with integer coefficients, one of set.mm's Poly ℤ
     /// (`INTEGER_POLYNOMIALS`). None for any other claim.
     pub fn polynomial_claim(&self, node: &Node) -> Option<Route<Printed>> {
-        let (p, set) = match (node.notation(), node.children.as_slice()) {
+        let (p, set) = match (node.notation(), node.children()) {
             (IS_A_POLYNOMIAL, [p]) => (p, POLYNOMIALS),
             (MEMBERSHIP, [p, set]) if set.notation() == notations::POLYNOMIALS => {
                 (p, POLYNOMIALS)
@@ -1637,7 +1652,7 @@ impl Writer<'_> {
         }
         let mut inner = self.with_letters(self.letters.clone());
         inner.letters.insert(
-            letter.text.to_string(),
+            letter.text().to_string(),
             LetterType::Function {
                 from: Num::Complex,
                 to: Num::Complex,
@@ -1647,7 +1662,7 @@ impl Writer<'_> {
             Route::Built(p) => p,
             Route::Declined(d) => return Some(Route::Declined(d)),
         };
-        let q = super::names::letter(&letter.text);
+        let q = super::names::letter(&letter.text());
         let complex = LeanType::Num(Num::Complex);
         let ty = LeanType::Fun {
             from: Box::new(complex.clone()),
@@ -1682,7 +1697,7 @@ impl Writer<'_> {
         if node.notation() != FINITE {
             return None;
         }
-        let [set] = node.children.as_slice() else {
+        let [set] = node.children() else {
             return None;
         };
         Some(match self.set_term(set) {
@@ -1701,7 +1716,7 @@ impl Writer<'_> {
     /// Lean cannot take from a member alone: `({u, w} : Set α)`.
     fn listed(&self, node: &Node, members: &Members) -> Route<Printed> {
         let mut listed = Vec::new();
-        for c in &node.children {
+        for c in node.children() {
             match self.element_term(c, members) {
                 Route::Built(p) => listed.push(p),
                 Route::Declined(d) => return Route::Declined(d),
@@ -1787,7 +1802,7 @@ impl Writer<'_> {
     /// (1, 5)} : Set (ℤ × ℤ))`.
     fn pair_in_listed(&self, pair: [&Node; 2], set: &Node) -> Route<Printed> {
         let mut members = Vec::new();
-        for m in &set.children {
+        for m in set.children() {
             match super::expr::pair_coordinates(m) {
                 Some(c) => members.push(c),
                 None => return Route::no("a pair in a set listed by other than pairs"),
@@ -1831,7 +1846,7 @@ impl Writer<'_> {
     /// x = u; None where neither side is a set or a member this writer has a
     /// type for.
     pub fn set_relation(&self, node: &Node, op: &str) -> Option<Route<Printed>> {
-        let [a, b] = node.children.as_slice() else {
+        let [a, b] = node.children() else {
             return None;
         };
         // A number system compared as a set, ℤ ⊆ ℤ, is one here. Members
@@ -1893,9 +1908,10 @@ impl Writer<'_> {
         if !letter.is_name() {
             return Route::no("for all sets of a term that is no letter");
         }
-        let ty = LetterType::Set(Members::Things(self.things.of_letter(&letter.text)));
+        let ty =
+            LetterType::Set(Members::Things(self.things.of_letter(&letter.text())));
         let mut inner = self.with_letters(self.letters.clone());
-        inner.letters.insert(letter.text.to_string(), ty.clone());
+        inner.letters.insert(letter.text().to_string(), ty.clone());
         inner.finite.shift_remove(&finite::key(letter));
         let body = match inner.formula(body) {
             Route::Built(p) => p,
@@ -1904,7 +1920,7 @@ impl Writer<'_> {
         Route::Built(Printed::of(
             super::doc::TermKind::Quantified {
                 quant: super::doc::Quant::ForAll,
-                letter: super::names::letter(&letter.text),
+                letter: super::names::letter(&letter.text()),
                 letter_ty: ty.lean_type(),
                 guard: None,
                 body: Box::new(body),
@@ -1926,8 +1942,10 @@ impl Writer<'_> {
         let empty = set.notation() == EMPTY_SET;
         if empty && self.empty_of.is_none() {
             let held = body.walk().into_iter().find_map(|n| {
-                match (n.notation(), n.children.as_slice()) {
-                    (MEMBERSHIP, [x, s]) if x.is_name() && x.text == letter.text => {
+                match (n.notation(), n.children()) {
+                    (MEMBERSHIP, [x, s])
+                        if x.is_name() && x.text() == letter.text() =>
+                    {
                         self.members_of(s)
                     }
                     _ => None,
@@ -1954,7 +1972,7 @@ impl Writer<'_> {
         let mut inner = self.with_letters(self.letters.clone());
         inner
             .letters
-            .insert(letter.text.to_string(), members.letter());
+            .insert(letter.text().to_string(), members.letter());
         // The letter bound here is a set of its own, whatever a set of its
         // name outside is: finite where its binder makes it so
         // (`citing::finite::bound_letter`), and not otherwise.
@@ -1969,7 +1987,7 @@ impl Writer<'_> {
         };
         // A quantifier whose guard is the membership, written `∀ t ∈ S, …`:
         // a binder the writer's comparisons and instances read as one.
-        let name = super::names::letter(&letter.text);
+        let name = super::names::letter(&letter.text());
         let letter_ty = members.letter().lean_type();
         let member = Printed::letter(name.clone(), letter_ty.clone());
         let guard = match super::expr::relation_of("∈", member, domain) {

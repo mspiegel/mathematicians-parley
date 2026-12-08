@@ -202,7 +202,7 @@ impl<'a> Proof<'a> {
             .terms
             .iter()
             .filter(|b| b.least >= 0 && b.term.is_name())
-            .find(|b| super::super::names::letter(&b.term.text) == name)
+            .find(|b| super::super::names::letter(&b.term.text()) == name)
             .and_then(|b| self.bound_nonneg(b))
     }
 

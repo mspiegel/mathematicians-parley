@@ -1316,19 +1316,19 @@ impl<'a> Elaborator<'a> {
             let said = self.read(&sentence)?;
             let named = |n: &Node| {
                 n.is_name()
-                    && got.iter().any(|g| *g == n.text)
-                    && !domains.contains_key(n.text.as_str())
+                    && got.iter().any(|g| *g == n.text())
+                    && !domains.contains_key(n.text().as_str())
             };
-            match (said.notation(), said.spelling(), said.children.as_slice()) {
+            match (said.notation(), said.spelling(), said.children()) {
                 // A function's membership is its type, `f : X → Y`, which
                 // says it is among the functions from X to Y, where "there
                 // is f : X → Y" runs.
                 (FUNCTION_TYPE, _, [f, from, to]) if named(f) => {
                     let functions = self.functions_from(from, to)?;
-                    domains.insert(f.text.to_string(), functions);
+                    domains.insert(f.text().to_string(), functions);
                 }
                 (_, IN, [x, set]) if named(x) => {
-                    domains.insert(x.text.to_string(), set.clone());
+                    domains.insert(x.text().to_string(), set.clone());
                 }
                 _ => rest.push(said),
             }

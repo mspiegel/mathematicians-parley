@@ -255,12 +255,12 @@ pub(super) fn parts_along(node: &Node, term: &Term) -> Vec<Term> {
     }
     let joins = node.notation() == CONJUNCTION || node.notation() == COMMA_CONJUNCTION;
     if joins
-        && node.children.len() == 2
+        && node.children().len() == 2
         && term.label() == Some("wa")
         && term.children().len() == 2
     {
-        let mut out = parts_along(&node.children[0], &term.children()[0]);
-        out.extend(parts_along(&node.children[1], &term.children()[1]));
+        let mut out = parts_along(&node.children()[0], &term.children()[0]);
+        out.extend(parts_along(&node.children()[1], &term.children()[1]));
         return out;
     }
     vec![term.clone()]

@@ -63,7 +63,7 @@ impl Writer<'_> {
         // A real power or square root of a base not shown at least 0 is the
         // principal value, which is complex: its form in ℂ.
         if !self.principal_is_real(node) {
-            let args = vec![Num::Complex; node.children.len()];
+            let args = vec![Num::Complex; node.children().len()];
             return match self.templates.get(&name, &pattern.pattern, &args) {
                 Some(t) if t.yields == Slot::Fixed(Num::Complex) => Route::Built(t),
                 _ => Route::no(format!("notation {name} has no lean-builds form in ℂ")),
@@ -72,10 +72,10 @@ impl Writer<'_> {
         // Of forms by type, the one for its terms' own types: a letter of
         // ℕ is a natural number, though it is computed in ℤ at least.
         let args: Vec<Num> = node
-            .children
+            .children()
             .iter()
             .filter(|c| self.is_number(c))
-            .filter_map(|c| match self.letters.get(c.text.as_str()) {
+            .filter_map(|c| match self.letters.get(c.text().as_str()) {
                 Some(LetterType::Number(Num::Nat)) if c.is_name() => Some(Num::Nat),
                 _ => self.carrier(c).built(),
             })
@@ -104,19 +104,19 @@ impl Writer<'_> {
         if !matches!(node.notation(), APPLICATION | APPLICATION_TO_TWO) {
             return None;
         }
-        let f = node.children.first()?;
-        if !f.is_name() || self.letters.contains_key(f.text.as_str()) {
+        let f = node.children().first()?;
+        if !f.is_name() || self.letters.contains_key(f.text().as_str()) {
             return None;
         }
         // Of a function Lean has at several types, the form its arguments'
         // types take: cos of a complex number is Complex.cos, and σ of a
         // natural number `ArithmeticFunction.sigma 1 n`, of an integer its
         // `toNat`'s.
-        let args: Vec<Num> = node.children[1..]
+        let args: Vec<Num> = node.children()[1..]
             .iter()
             .filter_map(|a| self.argument_type(a))
             .collect();
-        self.templates.function_at(&f.text, &args)
+        self.templates.function_at(&f.text(), &args)
     }
 
     /// The type a library function reads an argument at: ℕ for a natural
@@ -133,9 +133,9 @@ impl Writer<'_> {
     /// library function applied, what it is applied to.
     pub fn args<'n>(&self, node: &'n Node) -> &'n [Node] {
         if self.library_function(node).is_some() {
-            &node.children[1..]
+            &node.children()[1..]
         } else {
-            &node.children
+            node.children()
         }
     }
 
@@ -149,18 +149,18 @@ impl Writer<'_> {
             return false;
         }
         // A point is a complex number.
-        node.sort.is("number")
-            || node.sort.is("point")
+        node.sort().is("number")
+            || node.sort().is("point")
             || (node.is_name()
                 && matches!(
-                    self.letters.get(node.text.as_str()),
+                    self.letters.get(node.text().as_str()),
                     Some(LetterType::Number(_))
                 ))
             // g⁻¹(y), (g ∘ f)(x) and a map applied, of functions of numbers,
             // whose sort the checker leaves open, and f(i) of a function
             // letter into numbers a quantifier binds.
             || (node.notation() == APPLICATION
-                && node.children.first().is_some_and(|f| {
+                && node.children().first().is_some_and(|f| {
                     self.inverse_of_function(f).is_some()
                         || ((matches!(f.notation(), COMPOSITION | DERIVATIVE | NTH_DERIVATIVE)
                             || MapRule::of(f).is_some())
@@ -234,13 +234,13 @@ impl Writer<'_> {
             };
         }
         match node.notation() {
-            NAME => match self.letters.get(node.text.as_str()) {
+            NAME => match self.letters.get(node.text().as_str()) {
                 Some(LetterType::Number(n)) => Route::Built((*n).max(Num::Int)),
                 Some(LetterType::Function { .. }) => {
-                    Route::no(format!("{} is a function, not a number", node.text))
+                    Route::no(format!("{} is a function, not a number", node.text()))
                 }
                 Some(LetterType::Statement) => {
-                    Route::no(format!("{} is a statement, not a number", node.text))
+                    Route::no(format!("{} is a statement, not a number", node.text()))
                 }
                 Some(
                     LetterType::Set(_)
@@ -251,10 +251,10 @@ impl Writer<'_> {
                     | LetterType::Subgroup(_)
                     | LetterType::Property(_)
                     | LetterType::Graph { .. },
-                ) => Route::no(format!("{} is no number", node.text)),
-                None => Route::no(format!("{} has no Lean type", node.text)),
+                ) => Route::no(format!("{} is no number", node.text())),
+                None => Route::no(format!("{} has no Lean type", node.text())),
             },
-            NUMERAL => Route::Built(if node.text.contains('.') {
+            NUMERAL => Route::Built(if node.text().contains('.') {
                 Num::Rat
             } else {
                 Num::Int
@@ -315,7 +315,7 @@ impl Writer<'_> {
         if node.notation() != POWER {
             return None;
         }
-        let parts: &[Node; 2] = node.children.as_slice().try_into().ok()?;
+        let parts: &[Node; 2] = node.children().try_into().ok()?;
         (self.natural_form(&parts[1]) == NaturalForm::Integer).then_some(parts)
     }
 
@@ -323,13 +323,13 @@ impl Writer<'_> {
     /// function of numbers, or a map from a set of things into numbers,
     /// t : X → ℝ, whose value is a number.
     pub(super) fn applied(&self, node: &Node) -> Route<Applied> {
-        let Some(f) = node.children.first() else {
+        let Some(f) = node.children().first() else {
             return Route::no("an application of nothing");
         };
         if let Some(LetterType::Map {
             from,
             to: Members::Numbers(gives),
-        }) = self.letters.get(f.text.as_str())
+        }) = self.letters.get(f.text().as_str())
         {
             return Route::Built(Applied {
                 takes: from.clone(),
@@ -363,33 +363,35 @@ impl Writer<'_> {
                 });
         }
         if f.is_name() {
-            return match self.letters.get(f.text.as_str()) {
+            return match self.letters.get(f.text().as_str()) {
                 Some(LetterType::Function { from, to }) => {
                     Route::Built(FunctionTypes {
                         from: *from,
                         to: *to,
                     })
                 }
-                _ => Route::no(format!("{} has no Lean function type", f.text)),
+                _ => Route::no(format!("{} has no Lean function type", f.text())),
             };
         }
         // g⁻¹ takes what g gives and gives what g takes; the bridge's
         // inverse is of a function of one type.
         if let Some((g, _)) = self.inverse_of_function(f) {
-            return match self.letters.get(g.text.as_str()) {
+            return match self.letters.get(g.text().as_str()) {
                 Some(LetterType::Function { from, to }) if from == to => {
                     Route::Built(FunctionTypes {
                         from: *to,
                         to: *from,
                     })
                 }
-                _ => Route::no(format!("{}⁻¹ of a function between two types", g.text)),
+                _ => {
+                    Route::no(format!("{}⁻¹ of a function between two types", g.text()))
+                }
             };
         }
         // f′ of a function of reals into ℝ, Mathlib's `deriv f`, is one too,
         // and so is f^(n), `iteratedDeriv`.
         if let (DERIVATIVE, [g]) | (NTH_DERIVATIVE, [g, _]) =
-            (f.notation(), f.children.as_slice())
+            (f.notation(), f.children())
         {
             return match self.function_type(g) {
                 Route::Built(FunctionTypes {
@@ -405,7 +407,7 @@ impl Writer<'_> {
                 Route::Declined(d) => Route::Declined(d),
             };
         }
-        let [g, inner] = f.children.as_slice() else {
+        let [g, inner] = f.children() else {
             return Route::no("a function that is no letter or composite");
         };
         if f.notation() != COMPOSITION {
@@ -431,18 +433,18 @@ impl Writer<'_> {
         &self,
         f: &'n Node,
     ) -> Option<(&'n Node, Printed)> {
-        let [g] = f.children.as_slice() else {
+        let [g] = f.children() else {
             return None;
         };
         if f.notation() != INVERSE
             || !matches!(
-                self.letters.get(g.text.as_str()),
+                self.letters.get(g.text().as_str()),
                 Some(LetterType::Function { .. })
             )
         {
             return None;
         }
-        Some((g, self.domains.get(g.text.as_str())?.clone()))
+        Some((g, self.domains.get(g.text().as_str())?.clone()))
     }
 
     /// A function as Lean writes it, a citation's value as well: a letter,
@@ -466,7 +468,7 @@ impl Writer<'_> {
                 paren(Printed::of(
                     super::super::doc::TermKind::Quantified {
                         quant: super::super::doc::Quant::Fun,
-                        letter: super::super::names::letter(&map.letter.text),
+                        letter: super::super::names::letter(&map.letter.text()),
                         letter_ty: from.clone(),
                         guard: None,
                         body: Box::new(body),
@@ -480,7 +482,7 @@ impl Writer<'_> {
             });
         }
         if let Some((g, domain)) = self.inverse_of_function(f) {
-            let letter = self.function_letter(&g.text);
+            let letter = self.function_letter(&g.text());
             let ty = letter.ty.clone();
             let inverse = Printed {
                 kind: super::super::doc::TermKind::App {
@@ -502,7 +504,7 @@ impl Writer<'_> {
         }
         // f^(n), the n-th derivative: Mathlib's `iteratedDeriv` at the
         // order as a natural number, n.toNat of an integer letter of ℕ₀.
-        if let (NTH_DERIVATIVE, [g, n]) = (f.notation(), f.children.as_slice()) {
+        if let (NTH_DERIVATIVE, [g, n]) = (f.notation(), f.children()) {
             let (inner, order) =
                 match (self.function_printed(g), self.number(n, Num::Nat)) {
                     (Route::Built(p), Route::Built(k)) => (p, k),
@@ -526,7 +528,7 @@ impl Writer<'_> {
                 ty,
             }));
         }
-        if let (DERIVATIVE, [g]) = (f.notation(), f.children.as_slice()) {
+        if let (DERIVATIVE, [g]) = (f.notation(), f.children()) {
             let inner = match self.function_printed(g) {
                 Route::Built(p) => p,
                 declined => return declined,
@@ -544,7 +546,7 @@ impl Writer<'_> {
                 ty,
             }));
         }
-        match f.children.as_slice() {
+        match f.children() {
             [g, inner] => {
                 let outer = match self.function_printed(g) {
                     Route::Built(p) => p,
@@ -564,7 +566,7 @@ impl Writer<'_> {
                     ty,
                 }))
             }
-            _ => Route::Built(self.function_letter(&f.text)),
+            _ => Route::Built(self.function_letter(&f.text())),
         }
     }
 
@@ -583,7 +585,7 @@ impl Writer<'_> {
     /// letter of the same name outside.
     fn map_rule_writer(&self, map: &MapRule, over: System) -> Writer<'_> {
         let mut inner = self.with_letters(self.letters.clone());
-        inner.introduce(&map.letter.text, over);
+        inner.introduce(&map.letter.text(), over);
         inner
     }
 
@@ -647,10 +649,10 @@ impl Writer<'_> {
         }
         match node.notation() {
             NAME => matches!(
-                self.letters.get(node.text.as_str()),
+                self.letters.get(node.text().as_str()),
                 Some(LetterType::Number(Num::Nat))
             ),
-            NUMERAL => !node.text.contains('.'),
+            NUMERAL => !node.text().contains('.'),
             APPLICATION | APPLICATION_TO_PAIR
                 if self.library_function(node).is_none() =>
             {
@@ -685,7 +687,7 @@ impl Writer<'_> {
     /// A sum's parts: the writer its term is read with, its index letter an
     /// integer there, and its index, ends and term.
     pub(super) fn summed<'n>(&self, node: &'n Node) -> Route<Summed<'_, 'n>> {
-        let (index, over, term) = match (over_range(node), node.children.as_slice()) {
+        let (index, over, term) = match (over_range(node), node.children()) {
             (Some([index, from, to, term]), _) => {
                 (index, Over::Range { from, to }, term)
             }
@@ -725,13 +727,13 @@ impl Writer<'_> {
             },
         };
         let mut inner = self.with_letters(self.letters.clone());
-        inner.letters.insert(index.text.to_string(), ty);
-        inner.wholes.shift_remove(&*index.text);
+        inner.letters.insert(index.text().to_string(), ty);
+        inner.wholes.shift_remove(&*index.text());
         // An index running over ℕ or ℕ₀ with a condition is in that
         // system, as the set-builder's letter is.
         if let Over::Where { set, .. } = &over {
             if let Some(s @ (System::Positive | System::NonNegative)) = system_of(set) {
-                inner.introduce(&index.text, s)
+                inner.introduce(&index.text(), s)
             }
         }
         // An index from 0 or 1 is said once in ℕ₀ or ℕ by where it starts
@@ -740,10 +742,10 @@ impl Writer<'_> {
         if let Over::Range { from, .. } = &over {
             match citing::index_system(from) {
                 Some(rules::System::N) => {
-                    inner.introduce(&index.text, System::Positive)
+                    inner.introduce(&index.text(), System::Positive)
                 }
                 Some(rules::System::N0) => {
-                    inner.introduce(&index.text, System::NonNegative)
+                    inner.introduce(&index.text(), System::NonNegative)
                 }
                 _ => {}
             }
@@ -785,7 +787,7 @@ impl Writer<'_> {
         term.walk().iter().find_map(|n| {
             let applies = n.notation() == APPLICATION
                 && self.library_function(n).is_none()
-                && matches!(n.children.as_slice(), [_, x] if x.is_name() && x.text == index.text);
+                && matches!(n.children(), [_, x] if x.is_name() && x.text() == index.text());
             match applies.then(|| self.applied(n)) {
                 Some(Route::Built(a)) => Some(a.takes),
                 _ => None,
@@ -796,7 +798,7 @@ impl Writer<'_> {
 
 /// The function a degree is of, F of deg(F); None for any other term.
 pub(super) fn degree_of(node: &Node) -> Option<&Node> {
-    match (node.notation(), node.children.as_slice()) {
+    match (node.notation(), node.children()) {
         (POLYNOMIAL_DEGREE, [f]) => Some(f),
         _ => None,
     }
@@ -804,7 +806,7 @@ pub(super) fn degree_of(node: &Node) -> Option<&Node> {
 
 /// The set a least upper bound is of, S of sup S; None for any other term.
 pub(super) fn supremum_of(node: &Node) -> Option<&Node> {
-    match (node.notation(), node.children.as_slice()) {
+    match (node.notation(), node.children()) {
         (SUPREMUM, [set]) => Some(set),
         _ => None,
     }
@@ -824,7 +826,7 @@ pub(super) struct MapRule<'n> {
 impl<'n> MapRule<'n> {
     /// The map `f` is; None where it is no map.
     pub fn of(f: &'n Node) -> Option<MapRule<'n>> {
-        let (MAP, [letter, set, rule]) = (f.notation(), f.children.as_slice()) else {
+        let (MAP, [letter, set, rule]) = (f.notation(), f.children()) else {
             return None;
         };
         Some(MapRule { letter, set, rule })

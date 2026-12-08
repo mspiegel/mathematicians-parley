@@ -66,16 +66,16 @@ fn with_own_letters(
     own: &BTreeMap<Symbol, String>,
     binders: &FxIndexMap<NotationId, Vec<usize>>,
 ) -> Node {
-    let mine = |c: &Node| c.is_name().then(|| own.get(&c.text)).flatten();
+    let mine = |c: &Node| c.is_name().then(|| own.get(&c.text())).flatten();
     if let Some(label) = mine(node) {
         return literal(&t!(label.as_str(), "cv"));
     }
-    if node.children.is_empty() {
+    if node.children().is_empty() {
         return node.clone();
     }
     let holes = binders.get(&node.notation());
     let kids = node
-        .children
+        .children()
         .iter()
         .enumerate()
         .map(|(i, c)| match mine(c) {
@@ -276,8 +276,8 @@ impl<'a> Elaborator<'a> {
     /// it, `the functions from X to Y`, at the two sets.
     pub fn functions_from(&self, from: &Node, to: &Node) -> Checked<Node> {
         let mut sorts = self.sorts_now.clone();
-        sorts.insert("X".into(), from.sort.clone());
-        sorts.insert("Y".into(), to.sort.clone());
+        sorts.insert("X".into(), from.sort().clone());
+        sorts.insert("Y".into(), to.sort().clone());
         let made = template("the functions from X to Y", self.g, &sorts)?;
         let put = Binding::from([
             (Symbol::of("X"), from.clone()),
@@ -297,14 +297,14 @@ impl<'a> Elaborator<'a> {
     pub fn phrase_written_out(&self, node: &Node) -> Option<Node> {
         let table = self.phrases.get_or_init(|| Rc::new(self.phrase_meanings()));
         let said = table.get(&node.notation())?;
-        if said.slots.len() != node.children.len() {
+        if said.slots.len() != node.children().len() {
             return None;
         }
         let put: Binding = said
             .slots
             .iter()
             .copied()
-            .zip(node.children.iter().cloned())
+            .zip(node.children().iter().cloned())
             .collect();
         Some(substitute_apart_by(&said.meaning, &put, &self.g.binders()))
     }
@@ -386,16 +386,16 @@ impl<'a> Elaborator<'a> {
                 let Some(Ok(read)) = self.checked.items.get(&sentence) else {
                     continue;
                 };
-                let [phrase, meaning] = read.children.as_slice() else {
+                let [phrase, meaning] = read.children() else {
                     continue;
                 };
                 if read.notation() != BICONDITIONAL
-                    || !phrase.children.iter().all(Node::is_name)
+                    || !phrase.children().iter().all(Node::is_name)
                 {
                     continue;
                 }
                 let slots: Vec<Symbol> =
-                    phrase.children.iter().map(|c| c.text).collect();
+                    phrase.children().iter().map(|c| c.text()).collect();
                 let own = self.phrase_own_letters(meaning, &slots);
                 out.insert(
                     phrase.notation(),
@@ -430,9 +430,9 @@ impl<'a> Elaborator<'a> {
                     self.binders.get(&n.notation()).cloned().unwrap_or_default();
                 holes
                     .into_iter()
-                    .filter_map(|i| n.children.get(i))
-                    .filter(|c| c.is_name() && !slots.contains(&c.text))
-                    .map(|c| c.text.to_string())
+                    .filter_map(|i| n.children().get(i))
+                    .filter(|c| c.is_name() && !slots.contains(&c.text()))
+                    .map(|c| c.text().to_string())
                     .collect::<Vec<_>>()
             })
             .collect();
@@ -468,36 +468,36 @@ impl<'a> Elaborator<'a> {
         node: &'n Node,
     ) -> Option<(String, &'n [Node])> {
         let applied = matches!(node.notation(), APPLICATION | APPLICATION_TO_TWO)
-            && node.children.first().is_some_and(Node::is_name);
+            && node.children().first().is_some_and(Node::is_name);
         if !applied {
             return None;
         }
-        let head = node.children[0].text.as_str();
+        let head = node.children()[0].text().as_str();
         let f = self.g.functions.get(head)?;
         let own = self.names.contains_key(head) || self.from_outside.contains_key(head);
         let in_scope = self.sorts_now.imported.contains(head);
-        if own || !in_scope || f.arity + 1 != node.children.len() {
+        if own || !in_scope || f.arity + 1 != node.children().len() {
             return None;
         }
-        Some((f.builds.clone(), &node.children[1..]))
+        Some((f.builds.clone(), &node.children()[1..]))
     }
 
     /// A tree as the kernel term it stands for.
     pub fn term(&mut self, node: &Node) -> Checked<Rpn> {
-        if let Some(rpn) = &node.rpn {
+        if let Some(rpn) = node.rpn() {
             return Ok(rpn.clone());
         }
         if let Some(meaning) = self.phrase_written_out(node) {
             return self.term(&meaning);
         }
         let applies_name = matches!(node.notation(), APPLICATION | APPLICATION_TO_TWO)
-            && node.children.len() >= 2
-            && node.children[0].is_name();
+            && node.children().len() >= 2
+            && node.children()[0].is_name();
         // A step rule of a define by recursion speaks of the values at k,
         // which in set.mm are the parts of the state the step is applied to
         // (`recursion_terms`).
         if !self.recurring.is_empty() && applies_name {
-            if let Some(part) = self.recurring.get(node.children[0].text.as_str()) {
+            if let Some(part) = self.recurring.get(node.children()[0].text().as_str()) {
                 return Ok(part.clone());
             }
         }
@@ -505,9 +505,9 @@ impl<'a> Elaborator<'a> {
         // written out, so what it says in set.mm never names them.
         if !self.from_outside.is_empty() && applies_name {
             if let Some(Defined::Rule(rule)) =
-                self.from_outside.get(node.children[0].text.as_str())
+                self.from_outside.get(node.children()[0].text().as_str())
             {
-                if let Some(body) = rule.at(&node.children[1..]) {
+                if let Some(body) = rule.at(&node.children()[1..]) {
                     return self.term(&body);
                 }
             }
@@ -520,13 +520,15 @@ impl<'a> Elaborator<'a> {
             return Ok(targets::fill(&builds, &terms));
         }
         if node.is_name() {
-            if let Some(Defined::Term(t)) = self.from_outside.get(node.text.as_str()) {
+            if let Some(Defined::Term(t)) = self.from_outside.get(node.text().as_str())
+            {
                 let t = t.clone();
                 return self.term(&t);
             }
             // A function written alone, "f is continuous on [0, 1]", is the
             // map its define says, each argument over its domain.
-            if let Some(Defined::Rule(rule)) = self.from_outside.get(node.text.as_str())
+            if let Some(Defined::Rule(rule)) =
+                self.from_outside.get(node.text().as_str())
             {
                 let rule = rule.clone();
                 let pattern = match rule.params.len() {
@@ -537,7 +539,7 @@ impl<'a> Elaborator<'a> {
                             self.at,
                             format!(
                                 "{} takes more arguments than two",
-                                repr(&node.text)
+                                repr(&node.text())
                             ),
                         ))
                     }
@@ -551,13 +553,13 @@ impl<'a> Elaborator<'a> {
                 let map = made_as(self.g, pattern, held).expect("the map notations");
                 return self.term(&map);
             }
-            return match self.names.get(node.text.as_str()) {
+            return match self.names.get(node.text().as_str()) {
                 Some(t) => Ok(t.clone()),
                 // A name the proof never introduced, which is the text's to
                 // fix wherever the reading of it came from.
                 None => Err(self.defect(
                     self.at,
-                    format!("no kernel name for {}", repr(&node.text)),
+                    format!("no kernel name for {}", repr(&node.text())),
                 )),
             };
         }
@@ -565,12 +567,12 @@ impl<'a> Elaborator<'a> {
             // set.mm writes a numeral of several digits as decimals,
             // `; A B` with A the digits before the last: 10 is `; 1 0`.
             let mut digits: Vec<&'static str> = Vec::new();
-            for c in node.text.chars() {
+            for c in node.text().chars() {
                 let Some((_, label)) = NUMERALS.iter().find(|(d, _)| d.starts_with(c))
                 else {
                     return Err(self.defect(
                         self.at,
-                        format!("{} is no numeral set.mm spells", repr(&node.text)),
+                        format!("{} is no numeral set.mm spells", repr(&node.text())),
                     ));
                 };
                 digits.push(label);
@@ -595,16 +597,16 @@ impl<'a> Elaborator<'a> {
             .unwrap_or_default();
         let holes = self.names_kept(|me| -> Checked<Vec<Rpn>> {
             for &i in &bound {
-                let c = &node.children[i];
-                if c.rpn.is_none() {
-                    let var = me.binder_var(&c.text)?;
-                    me.names.insert(c.text.to_string(), t!(var, "cv"));
+                let c = &node.children()[i];
+                if c.rpn().is_none() {
+                    let var = me.binder_var(&c.text())?;
+                    me.names.insert(c.text().to_string(), t!(var, "cv"));
                 }
             }
             let mut holes = Vec::new();
-            for (i, c) in node.children.iter().enumerate() {
-                holes.push(if bound.contains(&i) && c.rpn.is_none() {
-                    t!(me.binder_var(&c.text)?)
+            for (i, c) in node.children().iter().enumerate() {
+                holes.push(if bound.contains(&i) && c.rpn().is_none() {
+                    t!(me.binder_var(&c.text())?)
                 } else {
                     me.term(c)?
                 });
@@ -709,9 +711,9 @@ impl<'a> Elaborator<'a> {
         };
         let left = self
             .in_its_names(Item::Record(item), |me| me.read_one(&item.stated()[0]))?
-            .children[0]
+            .children()[0]
             .clone();
-        let letter = left.leftmost().text;
+        let letter = left.leftmost().text();
         let given: IndexMap<&str, &Rpn> =
             values.iter().map(|(a, b)| (a.as_str(), b)).collect();
         if let Some(v) = given.get(letter.as_str()) {
@@ -781,15 +783,15 @@ impl<'a> Elaborator<'a> {
             let subgroup = h.kind == Intro::Assume && is_subgroup(&node);
             if h.kind == Intro::Let || subgroup {
                 let introduced = node.leftmost().clone();
-                if !introduced.text.is_empty()
-                    && !self.names.contains_key(introduced.text.as_str())
+                if !introduced.text().is_empty()
+                    && !self.names.contains_key(introduced.text().as_str())
                 {
                     self.names
-                        .insert(introduced.text.to_string(), t!(spare.remove(0)));
+                        .insert(introduced.text().to_string(), t!(spare.remove(0)));
                 }
                 if node.notation() == MEMBERSHIP {
-                    let set = self.term(&node.children[1])?;
-                    self.let_into(introduced.text.to_string(), set);
+                    let set = self.term(&node.children()[1])?;
+                    self.let_into(introduced.text().to_string(), set);
                 }
             }
             nodes.push(node);
@@ -1317,14 +1319,14 @@ impl<'a> Elaborator<'a> {
     /// definition's body means what it meant before the names change back.
     /// A binder's own variable is left alone: it stands for itself.
     pub fn freeze(&mut self, node: &Node) -> Checked<Node> {
-        if node.children.is_empty() {
+        if node.children().is_empty() {
             let said = self.term(node)?;
             return Ok(literal(&said));
         }
         // A library function's name stands for no term, and stays as written.
         if self.library_application(node).is_some() {
-            let mut kids = vec![node.children[0].clone()];
-            for c in &node.children[1..] {
+            let mut kids = vec![node.children()[0].clone()];
+            for c in &node.children()[1..] {
                 kids.push(self.freeze(c)?);
             }
             return Ok(node.with_children(kids));
@@ -1336,12 +1338,12 @@ impl<'a> Elaborator<'a> {
             .unwrap_or_default();
         self.names_kept(|me| -> Checked<Node> {
             for &i in &bound {
-                let said = node.children[i].text.to_string();
+                let said = node.children()[i].text().to_string();
                 let var = me.binder_var(&said)?;
                 me.names.insert(said, t!(var, "cv"));
             }
             let mut kids = Vec::new();
-            for (i, c) in node.children.iter().enumerate() {
+            for (i, c) in node.children().iter().enumerate() {
                 kids.push(if bound.contains(&i) {
                     c.clone()
                 } else {

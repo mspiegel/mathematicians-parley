@@ -127,17 +127,17 @@ pub(super) fn built_on(req: &Requires, step: &Step, known: &Known) -> bool {
     // what it says of the other, so there a term the line below holds whole
     // is one it rests on.
     let (held, asking, whole): (Vec<&Node>, &[Method], bool) = match said.notation() {
-        MEMBERSHIP if said.children.len() == 2 => {
-            (vec![&said.children[0]], &ASKING, false)
+        MEMBERSHIP if said.children().len() == 2 => {
+            (vec![&said.children()[0]], &ASKING, false)
         }
         LOGICAL_NOT
-            if said.children.len() == 1
-                && said.children[0].notation() == EQUALITY
-                && said.children[0].children.len() == 2 =>
+            if said.children().len() == 1
+                && said.children()[0].notation() == EQUALITY
+                && said.children()[0].children().len() == 2 =>
         {
             (
-                said.children[0]
-                    .children
+                said.children()[0]
+                    .children()
                     .iter()
                     .filter(|c| c.notation() != NUMERAL)
                     .collect(),
@@ -145,16 +145,16 @@ pub(super) fn built_on(req: &Requires, step: &Step, known: &Known) -> bool {
                 false,
             )
         }
-        ORDER if said.children.len() == 2 => (
-            said.children
+        ORDER if said.children().len() == 2 => (
+            said.children()
                 .iter()
                 .filter(|c| c.notation() != NUMERAL)
                 .collect(),
             &[Method::Inequalities],
             false,
         ),
-        EQUALITY if said.children.len() == 2 => (
-            said.children
+        EQUALITY if said.children().len() == 2 => (
+            said.children()
                 .iter()
                 .filter(|c| c.notation() != NUMERAL)
                 .collect(),
@@ -188,8 +188,8 @@ pub(super) fn built_on(req: &Requires, step: &Step, known: &Known) -> bool {
         })
         .filter_map(|r| known.whole_as_written(&r.fact).map(|n| (r, n)))
         .any(|(r, n)| {
-            let held = if n.notation() == MEMBERSHIP && n.children.len() == 2 {
-                &n.children[0]
+            let held = if n.notation() == MEMBERSHIP && n.children().len() == 2 {
+                &n.children()[0]
             } else {
                 &n
             };
@@ -284,13 +284,13 @@ impl AskedType {
     /// the citation makes t the summand. None for a type the citation
     /// fills with a named function.
     pub(super) fn pointwise(&self) -> Option<(&str, &Node)> {
-        let f = self.asked.children.first()?;
+        let f = self.asked.children().first()?;
         let f = if f.notation() == PROPERTY_OF {
             f
         } else {
             self.rule.as_ref()?
         };
-        Some((f.text.as_str(), f.children.first()?))
+        Some((f.text().as_str(), f.children().first()?))
     }
 
     /// Whether the term the type asks at every point must be said there: it
@@ -301,13 +301,13 @@ impl AskedType {
     /// so the term is said at every point by a line the citation names.
     pub(super) fn needs_saying(&self, given: &membership::Facts) -> bool {
         let (Some((letter, term)), Some(domain)) =
-            (self.pointwise(), self.asked.children.get(1))
+            (self.pointwise(), self.asked.children().get(1))
         else {
             return false;
         };
         let inside = match domain.notation() {
             INTEGER_RANGE => range_system(domain),
-            NUMBER_SYSTEMS => System::of_sign(&domain.text),
+            NUMBER_SYSTEMS => System::of_sign(&domain.text()),
             _ => None,
         };
         membership::divides_by(term, letter, inside, given)
@@ -344,10 +344,10 @@ impl AskedType {
         given: &membership::Facts,
         ctx: &Context,
     ) -> bool {
-        let Some(codomain) = self.asked.children.get(2) else {
+        let Some(codomain) = self.asked.children().get(2) else {
             return false;
         };
-        let Some(system) = System::of_sign(&codomain.text) else {
+        let Some(system) = System::of_sign(&codomain.text()) else {
             return false;
         };
         self.inner_sums(given).iter().any(|sum| {
@@ -362,7 +362,7 @@ impl AskedType {
     /// range from 1.
     pub(super) fn said_pointwise(&self, node: &Node, ctx: &Context) -> bool {
         let (Some((letter, term)), [_, domain, codomain]) =
-            (self.pointwise(), self.asked.children.as_slice())
+            (self.pointwise(), self.asked.children())
         else {
             return false;
         };
@@ -380,9 +380,9 @@ impl AskedType {
     pub(super) fn stated_by(&self, node: &Node, known: &Known) -> bool {
         let (asked, said) = (&self.asked, node);
         asked.notation() == said.notation()
-            && asked.children.len() == said.children.len()
-            && asked.children.iter().zip(&said.children).all(|(a, s)| {
-                (a.is_name() && self.open.contains(a.text.as_str()))
+            && asked.children().len() == said.children().len()
+            && asked.children().iter().zip(said.children()).all(|(a, s)| {
+                (a.is_name() && self.open.contains(a.text().as_str()))
                     || known.alike(a, s)
             })
     }
@@ -407,7 +407,7 @@ pub(super) fn family_asks(step: &Step, known: &Known, library: &Library) -> Fami
     // witness, not the item's conclusion.
     let in_scope = typed_in_scope(known, step);
     let declared: BTreeSet<Symbol> =
-        in_scope.iter().map(|t| t.children[0].text).collect();
+        in_scope.iter().map(|t| t.children()[0].text()).collect();
     // What the citation writes, and what the match of the item against the
     // claim and the cited lines fixes beside it: `g is continuous on D`
     // claimed by `def:continuous-on` makes the item's f the page's g
@@ -434,17 +434,17 @@ pub(super) fn family_asks(step: &Step, known: &Known, library: &Library) -> Fami
         .map(|t| {
             let asked = substitute_apart(t, &fixed, &library.ctx);
             let rule = rules
-                .get(t.children[0].text.as_str())
+                .get(t.children()[0].text().as_str())
                 .cloned()
                 .or_else(|| on_a_part(&asked, &in_scope, known));
             AskedType {
                 asked,
-                open: t.children[1..]
+                open: t.children()[1..]
                     .iter()
-                    .filter(|s| s.is_name() && !fixed.contains_key(&s.text))
-                    .map(|s| s.text.to_string())
+                    .filter(|s| s.is_name() && !fixed.contains_key(&s.text()))
+                    .map(|s| s.text().to_string())
                     .collect(),
-                filled: fixed.contains_key(&t.children[0].text),
+                filled: fixed.contains_key(&t.children()[0].text()),
                 rule,
             }
         })
@@ -460,17 +460,17 @@ pub(super) fn family_asks(step: &Step, known: &Known, library: &Library) -> Fami
     // in a's domain.
     let (types, declared_types): (Vec<AskedType>, Vec<AskedType>) =
         types.into_iter().partition(|t| {
-            let function = &t.asked.children[0];
+            let function = &t.asked.children()[0];
             t.rule.is_some()
                 || function.notation() == PROPERTY_OF
                 || (function.is_name()
                     && (!t.filled
-                        || !declared.contains(&function.text)
+                        || !declared.contains(&function.text())
                         || !declared_domain_holds(t, &in_scope, known)))
         });
     let declared_types = declared_types
         .into_iter()
-        .filter(|t| t.asked.children[0].is_name())
+        .filter(|t| t.asked.children()[0].is_name())
         .collect();
     for group in groups.iter() {
         let gives = &group.gives;
@@ -511,8 +511,8 @@ pub(super) fn family_asks(step: &Step, known: &Known, library: &Library) -> Fami
             );
             for value in found.iter().flat_map(|b| b.values()) {
                 if value.notation() == PROPERTY_OF {
-                    for n in value.children[0].names() {
-                        if n != value.text {
+                    for n in value.children()[0].names() {
+                        if n != value.text() {
                             held.insert(n);
                         }
                     }
@@ -588,10 +588,10 @@ impl FamilyAsks {
         // asks that every partial sum be real. T is a defined function and
         // no name a membership could be asked of, so what is compared is the
         // value itself, read at the name the line binds.
-        if node.notation() == FOR_ALL && node.children.len() == 3 {
-            let (bound, body) = (&node.children[0], &node.children[2]);
+        if node.notation() == FOR_ALL && node.children().len() == 3 {
+            let (bound, body) = (&node.children()[0], &node.children()[2]);
             if body.notation() != MEMBERSHIP
-                || body.children[1].notation() != NUMBER_SYSTEMS
+                || body.children()[1].notation() != NUMBER_SYSTEMS
             {
                 return false;
             }
@@ -600,19 +600,19 @@ impl FamilyAsks {
             // `for all i ∈ {1, …, k + 1}, t(i) ∈ ℝ`, which holds where
             // `t : {1, …, k + 1} → ℝ` does not, t's domain being the
             // define's.
-            let (set, value) = (&node.children[1], &body.children[0]);
+            let (set, value) = (&node.children()[1], &body.children()[0]);
             let pointwise = value.notation() == APPLICATION
-                && value.children.len() == 2
-                && known.alike(&value.children[1], bound)
+                && value.children().len() == 2
+                && known.alike(&value.children()[1], bound)
                 && self.types.iter().any(|t| {
-                    let [f, d, e] = t.asked.children.as_slice() else {
+                    let [f, d, e] = t.asked.children() else {
                         return false;
                     };
                     f.is_name()
-                        && known.alike(f, &value.children[0])
-                        && ((d.is_name() && t.open.contains(d.text.as_str()))
+                        && known.alike(f, &value.children()[0])
+                        && ((d.is_name() && t.open.contains(d.text().as_str()))
                             || known.alike(d, set))
-                        && known.alike(e, &body.children[1])
+                        && known.alike(e, &body.children()[1])
                 });
             if pointwise {
                 return true;
@@ -623,15 +623,15 @@ impl FamilyAsks {
             let none = IndexMap::new();
             return self.values.iter().any(|v| {
                 let mut at = Binding::new();
-                at.insert(v.text, bound.clone());
-                let value = substitute_apart(&v.children[0], &at, &self.ctx);
-                alike(&value, &body.children[0], &self.ctx, &none, &none)
+                at.insert(v.text(), bound.clone());
+                let value = substitute_apart(&v.children()[0], &at, &self.ctx);
+                alike(&value, &body.children()[0], &self.ctx, &none, &none)
             });
         }
         node.notation() == MEMBERSHIP
-            && node.children[1].notation() == NUMBER_SYSTEMS
-            && !node.children[0].names().is_empty()
-            && node.children[0].names().is_subset(&self.held)
+            && node.children()[1].notation() == NUMBER_SYSTEMS
+            && !node.children()[0].names().is_empty()
+            && node.children()[0].names().is_subset(&self.held)
     }
 }
 

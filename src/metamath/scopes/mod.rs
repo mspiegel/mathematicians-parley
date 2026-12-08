@@ -158,7 +158,7 @@ struct Halves {
 pub fn written_parts(said: &[Node]) -> usize {
     said.iter()
         .map(|s| match s.notation() {
-            EQUAL_CHAIN => s.children.len().saturating_sub(1),
+            EQUAL_CHAIN => s.children().len().saturating_sub(1),
             _ => 1,
         })
         .sum()

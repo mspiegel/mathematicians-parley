@@ -78,7 +78,7 @@ fn page_printed(read: &CheckedCorpus, name: &str) -> String {
             at.line,
             at.text,
             node.shape(),
-            node.sort.describe()
+            node.sort().describe()
         );
         out.push_str(&line);
     }

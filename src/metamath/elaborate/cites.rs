@@ -163,11 +163,11 @@ impl<'a> Elaborator<'a> {
                 let node = me.in_its_names(Item::Record(item), |me| {
                     me.read_one(&item.stated()[0])
                 })?;
-                let left = node.children[0].clone();
+                let left = node.children()[0].clone();
                 let right =
-                    citing::filled(&node.children[1], &rules, &me.item_library().ctx);
+                    citing::filled(&node.children()[1], &rules, &me.item_library().ctx);
                 me.names
-                    .insert(left.leftmost().text.to_string(), subject.clone());
+                    .insert(left.leftmost().text().to_string(), subject.clone());
                 // Each name the right side binds is a letter nothing in the
                 // proof holds and the subject does not spell (`unheld_for`, as
                 // the renaming rule gives one), given for this reading only.
@@ -176,12 +176,12 @@ impl<'a> Elaborator<'a> {
                 while let Some(node) = rest.pop() {
                     if let Some(held) = me.binders.get(&node.notation()) {
                         for &at in held {
-                            if node.children[at].is_name() {
-                                bound.push(node.children[at].text);
+                            if node.children()[at].is_name() {
+                                bound.push(node.children()[at].text());
                             }
                         }
                     }
-                    rest.extend(node.children.iter().cloned());
+                    rest.extend(node.children().iter().cloned());
                 }
                 let Some(letters) = me.unheld_for(bound, &[&me.to_term(&subject)])
                 else {
@@ -197,7 +197,7 @@ impl<'a> Elaborator<'a> {
                 }
                 let read = me.term(&right);
                 me.bound_as = kept;
-                Ok((lemma, flipped, read?, left.leftmost().text.to_string()))
+                Ok((lemma, flipped, read?, left.leftmost().text().to_string()))
             })?;
         // Its equation faces the way the lemma writes it.
         let mut whole = self.to_term(&right);
@@ -387,7 +387,7 @@ impl<'a> Elaborator<'a> {
         for group in groups.iter() {
             for tree in group.asked() {
                 let said = filled(tree, &written, &library.ctx);
-                let [left, right] = said.children.as_slice() else {
+                let [left, right] = said.children() else {
                     continue;
                 };
                 if !library.ctx.equations.contains(&said.notation())
@@ -438,7 +438,7 @@ impl<'a> Elaborator<'a> {
             let unfilled = tree
                 .walk()
                 .iter()
-                .any(|n| n.is_name() && !written.contains_key(&n.text));
+                .any(|n| n.is_name() && !written.contains_key(&n.text()));
             if unfilled {
                 continue;
             }
@@ -1054,7 +1054,8 @@ impl<'a> Elaborator<'a> {
         // A name the match gives itself, as a library function's C in
         // C(m, k) is, stands as it already does.
         for (name, node) in &taken.binding {
-            if out.contains_key(name.as_str()) || (node.is_name() && node.text == *name)
+            if out.contains_key(name.as_str())
+                || (node.is_name() && node.text() == *name)
             {
                 continue;
             }
@@ -1107,19 +1108,18 @@ impl<'a> Elaborator<'a> {
         binding: &NodeBinding,
     ) -> Checked<Option<Node>> {
         // A rule holds its letter as its text and its body as its one part.
-        let [body] = rule.children.as_slice() else {
+        let [body] = rule.children() else {
             return Ok(None);
         };
         for h in other.hypotheses.iter().filter(|h| h.kind == Intro::Let) {
             let typed = self.in_its_names(Item::Theorem(other), |me| {
                 me.hypothesis_node(Intro::Let, &h.body(&other.path))
             })?;
-            let (FUNCTION_TYPE, [f, domain, _]) =
-                (typed.notation(), typed.children.as_slice())
+            let (FUNCTION_TYPE, [f, domain, _]) = (typed.notation(), typed.children())
             else {
                 continue;
             };
-            if !(f.is_name() && f.text == name) {
+            if !(f.is_name() && f.text() == name) {
                 continue;
             }
             let domain =
@@ -1140,13 +1140,13 @@ impl<'a> Elaborator<'a> {
             let sort = body
                 .walk()
                 .into_iter()
-                .find(|n| n.is_name() && n.text == rule.text)
-                .map(|n| n.sort.clone())
-                .or_else(|| domain.sort.held())
+                .find(|n| n.is_name() && n.text() == rule.text())
+                .map(|n| n.sort().clone())
+                .or_else(|| domain.sort().held())
                 .unwrap_or_else(Sort::unknown);
             let letter = Node::name(sort, fresh);
             let mut put = NodeBinding::new();
-            put.insert(rule.text, letter.clone());
+            put.insert(rule.text(), letter.clone());
             let body = matching::substitute_apart_by(body, &put, &self.g.binders());
             return Ok(page::made_as(
                 self.g,

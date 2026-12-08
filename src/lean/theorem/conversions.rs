@@ -19,7 +19,7 @@ pub(super) fn path_to(node: &Node, part: &Node) -> Option<Vec<usize>> {
     if node.spelt_alike(part) {
         return Some(Vec::new());
     }
-    node.children.iter().enumerate().find_map(|(i, c)| {
+    node.children().iter().enumerate().find_map(|(i, c)| {
         let mut rest = path_to(c, part)?;
         rest.insert(0, i);
         Some(rest)
@@ -31,19 +31,19 @@ pub(super) fn path_to(node: &Node, part: &Node) -> Option<Vec<usize>> {
 pub(super) fn at_path<'n>(node: &'n Node, path: &[usize]) -> Option<&'n Node> {
     match path.split_first() {
         None => Some(node),
-        Some((i, rest)) => at_path(node.children.get(*i)?, rest),
+        Some((i, rest)) => at_path(node.children().get(*i)?, rest),
     }
 }
 
 /// Whether the node is the function `f` applied at the letter `k`, N(k).
 pub(super) fn applied_at(node: &Node, f: &str, k: &str) -> bool {
-    match node.children.as_slice() {
+    match node.children() {
         [head, arg] => {
             node.notation() == APPLICATION
                 && head.is_name()
-                && &*head.text == f
+                && &*head.text() == f
                 && arg.is_name()
-                && &*arg.text == k
+                && &*arg.text() == k
         }
         _ => false,
     }
@@ -479,13 +479,13 @@ pub(super) struct ShownWhole {
 /// The term and the system of a membership of ℕ or ℕ₀, `t ∈ ℕ₀`; None of
 /// any other sentence.
 pub(super) fn membership_of_whole(sentence: &Node) -> Option<(&Node, System)> {
-    let [term, set] = sentence.children.as_slice() else {
+    let [term, set] = sentence.children() else {
         return None;
     };
     if sentence.notation() != MEMBERSHIP || set.notation() != NUMBER_SYSTEMS {
         return None;
     }
-    let system = System::of_sign(&set.text)?;
+    let system = System::of_sign(&set.text())?;
     matches!(system, System::N | System::N0).then_some((term, system))
 }
 
@@ -1043,8 +1043,7 @@ pub(super) fn range_member_made(equation: Printed, member: Printed) -> Printed {
 /// `f(a) ∈ {0, …, p − 1}` of a real f, which Lean says of the integer that
 /// is the term (`Writer::formula`).
 pub(super) fn wide_range_member(writer: &Writer, claim: &Node) -> bool {
-    let (MEMBERSHIP, [term, set]) = (claim.notation(), claim.children.as_slice())
-    else {
+    let (MEMBERSHIP, [term, set]) = (claim.notation(), claim.children()) else {
         return false;
     };
     set.notation() == INTEGER_RANGE

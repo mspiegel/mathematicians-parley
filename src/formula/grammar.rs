@@ -540,16 +540,16 @@ pub fn wanted_reading(g: &Grammar, node: &Node, want: &str) -> Option<Node> {
     let other = g.notations.iter().find(|m| {
         m.wanted.as_deref() == Some(want)
             && m.pattern == *pattern
-            && m.holes.len() == node.children.len()
+            && m.holes.len() == node.children().len()
             && m.holes
                 .iter()
-                .zip(&node.children)
-                .all(|(h, c)| fits(h, &c.sort))
+                .zip(node.children())
+                .all(|(h, c)| fits(h, c.sort()))
     })?;
     let read = Node::of(
         other.spelling(),
         Sort::of(&other.yields),
-        node.children.clone(),
+        node.children().to_vec(),
     );
     Some(match node.span() {
         Some(Span { from, to }) => read.spanned(from, to),
@@ -816,9 +816,9 @@ fn degree_read(winners: Winners<'_>) -> Winners<'_> {
     };
     let said_function = polynomial
         .0
-        .children
+        .children()
         .first()
-        .is_some_and(|arg| arg.sort.is("function"));
+        .is_some_and(|arg| arg.sort().is("function"));
     let dropped = if said_function {
         "degree"
     } else {
@@ -1143,7 +1143,7 @@ fn set_read(
         Err(Stop::Waits(_)) => return Ok(None),
         Err(defect) => return Err(defect),
     };
-    Ok(read.map(|node| node.sort.clone()).filter(is_set))
+    Ok(read.map(|node| node.sort().clone()).filter(is_set))
 }
 
 /// The sort of each letter the tokens put in a set that says what it holds,
@@ -1761,7 +1761,7 @@ impl<'a> Parser<'a> {
                 None => return Ok(None),
             },
         };
-        if inner.sort.is_unknown() || !fits(&n.holes[0], &inner.sort) {
+        if inner.sort().is_unknown() || !fits(&n.holes[0], inner.sort()) {
             return Ok(None);
         }
         if self.said_sort(text).is_some() {
@@ -1775,8 +1775,8 @@ impl<'a> Parser<'a> {
         }
         // f′ is a function of the kind f is, so f′(x) is a number where f(x)
         // is one, as |f′(x)| asks to be read.
-        let sort = if inner.sort.is("function") && !inner.sort.is_unknown() {
-            inner.sort.clone()
+        let sort = if inner.sort().is("function") && !inner.sort().is_unknown() {
+            inner.sort().clone()
         } else {
             Sort::of(&n.yields)
         };
@@ -1846,7 +1846,7 @@ impl<'a> Parser<'a> {
                     // and "and" has none.
                     if tok.kind == TokenKind::Name
                         && left.is_name()
-                        && !(left.sort.is("group-element")
+                        && !(left.sort().is("group-element")
                             && self
                                 .sorts
                                 .get(tok.text.as_str())
@@ -1875,7 +1875,7 @@ impl<'a> Parser<'a> {
             // function, as f′ is (`derivative`): a stem nothing sorts is a
             // power's base, as (a^(p − 2)) is where a is not yet said.
             if n.name == "nth-derivative"
-                && (left.sort.is_unknown() || left.sort.is_unsorted())
+                && (left.sort().is_unknown() || left.sort().is_unsorted())
             {
                 continue;
             }
@@ -1888,7 +1888,7 @@ impl<'a> Parser<'a> {
             // pattern has such a reading (`wanted_reading`), as `(0, 1) ⊆ ℝ`
             // reads the interval.
             if !binds_first
-                && !fits(want, &left.sort)
+                && !fits(want, left.sort())
                 && self.wanted_reading(left, want).is_none()
             {
                 // The tokens after it are the pattern's own, so the text
@@ -1896,8 +1896,8 @@ impl<'a> Parser<'a> {
                 // before it turns it away: say so, in case nothing reads.
                 if self.writes_run(n.following()) {
                     let why = Refusal::Sort {
-                        letter: left.is_name().then_some(left.text),
-                        sort: left.sort.clone(),
+                        letter: left.is_name().then_some(left.text()),
+                        sort: left.sort().clone(),
                         pattern: &n.pattern,
                         wants: want,
                     };
@@ -2029,7 +2029,7 @@ impl<'a> Parser<'a> {
                 .copied()
                 .filter(|(node, _)| {
                     let filled: Filled<'_> =
-                        node.children.iter().map(|c| &c.sort).collect();
+                        node.children().iter().map(|c| c.sort()).collect();
                     sorts
                         .signature(node.notation())
                         .is_none_or(|s| s.admits(&filled))
@@ -2054,10 +2054,10 @@ impl<'a> Parser<'a> {
             for (w, _) in &winners {
                 for node in w.walk() {
                     if node.is_name()
-                        && node.sort.is_unknown()
-                        && !open.iter().any(|o| *o == node.text)
+                        && node.sort().is_unknown()
+                        && !open.iter().any(|o| *o == node.text())
                     {
-                        open.push(node.text.to_string());
+                        open.push(node.text().to_string());
                     }
                 }
             }
@@ -2111,7 +2111,7 @@ impl<'a> Parser<'a> {
                         let bound = left.is_name()
                             && n.binds.as_ref().is_some_and(|b| b.held.contains(&0));
                         if bound {
-                            let name = Node::name(Sort::unknown(), &left.text);
+                            let name = Node::name(Sort::unknown(), &left.text());
                             kids.push(match left.span() {
                                 Some(Span { from, to }) => name.spanned(from, to),
                                 None => name,
@@ -2226,22 +2226,22 @@ impl<'a> Parser<'a> {
             let Some(want) = n.holes.get(i).or(repeated) else {
                 continue;
             };
-            if !fits(want, &kids[i].sort) {
+            if !fits(want, kids[i].sort()) {
                 if let Some(read) = self.wanted_reading(&kids[i], want) {
                     kids[i] = read;
                     continue;
                 }
             }
             let kid = &kids[i];
-            if !fits(want, &kid.sort) {
+            if !fits(want, kid.sort()) {
                 let what = match span {
-                    _ if kid.is_name() => kid.text.to_string(),
+                    _ if kid.is_name() => kid.text().to_string(),
                     Some(TokensTaken { from, to }) => repr(&self.written(*from, *to)),
                     None => format!("what stands before `{}`", n.pattern),
                 };
                 let why = format!(
                     "{what} is {}, and `{}` wants {}",
-                    kid.sort.describe(),
+                    kid.sort().describe(),
                     n.pattern,
                     describe_category(want)
                 );
@@ -2257,7 +2257,7 @@ impl<'a> Parser<'a> {
         // f(x) is of the sort f maps to.
         let mut yields = Sort::of(&n.yields);
         if n.yields == "any" {
-            let filled: Filled<'_> = kids.iter().map(|k| &k.sort).collect();
+            let filled: Filled<'_> = kids.iter().map(|k| k.sort()).collect();
             let sorts = self.g.notation_sorts();
             if let Some(found) =
                 sorts.signature(n.key_id).and_then(|s| s.settled(&filled))
@@ -2280,7 +2280,7 @@ impl<'a> Parser<'a> {
         // as it would be read anywhere else.
         if let Some(b) = &n.bounds {
             let held = kids[b.name - 1].clone();
-            let name = held.text.to_string();
+            let name = held.text().to_string();
             let Some(set) = self.sorts.ranges.get(&name).cloned() else {
                 let why = format!(
                     "nothing says what set {name} belongs to: write `{name} ∈` a set before the bound, or say what {name} ranges over in the theorem's statement"
@@ -2418,7 +2418,7 @@ impl<'a> Parser<'a> {
         // A wrapped part takes the span of what it wraps, set on it before
         // the node holding it is made.
         if let (Some(_), Some(_), Some(at)) = (begin, end, wrapped_at) {
-            if let Some(span) = kids[at].children[0].span() {
+            if let Some(span) = kids[at].children()[0].span() {
                 kids[at] = kids[at].clone().spanned(span.from, span.to);
             }
         }
@@ -2447,7 +2447,9 @@ impl<'a> Parser<'a> {
             .filter(|m| m.assoc.as_deref() == Some("left"))
             .map(|m| m.level.as_str());
         let in_run = |node: &Node| {
-            !node.grouped() && node.children.len() == 2 && self.level_of(node) == level
+            !node.grouped()
+                && node.children().len() == 2
+                && self.level_of(node) == level
         };
         // The joined node was read from the sentence where the condition is
         // written before what it joins, "for all ε > 0, A". Written after
@@ -2468,7 +2470,7 @@ impl<'a> Parser<'a> {
             );
             return spanned(node, body);
         }
-        let first = &body.children[0];
+        let first = &body.children()[0];
         let first = if in_run(first) {
             self.joined(condition, first, join)
         } else {
@@ -2481,12 +2483,15 @@ impl<'a> Parser<'a> {
                 .iter()
                 .find(|m| m.record_id == body.notation())
                 .map_or(body.spelling(), Notation::spelling);
-            let node =
-                Node::of(spelling, body.sort.clone(), vec![condition, first.clone()]);
+            let node = Node::of(
+                spelling,
+                body.sort().clone(),
+                vec![condition, first.clone()],
+            );
             spanned(node, first)
         };
         spanned(
-            body.with_children(vec![first, body.children[1].clone()]),
+            body.with_children(vec![first, body.children()[1].clone()]),
             body,
         )
     }
@@ -2506,7 +2511,7 @@ impl<'a> Parser<'a> {
             return;
         };
         let admits = |kids: &[Node]| {
-            let filled: Filled<'_> = kids.iter().map(|k| &k.sort).collect();
+            let filled: Filled<'_> = kids.iter().map(|k| k.sort()).collect();
             signature.admits(&filled)
         };
         if admits(kids) {

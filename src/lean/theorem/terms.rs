@@ -252,7 +252,7 @@ impl Nest {
                 whole: node.clone(),
                 left: Box::new(Nest::Part(first.clone())),
                 right: Box::new(Nest::links(
-                    &node.with_children(node.children[1..].to_vec()),
+                    &node.with_children(node.children()[1..].to_vec()),
                     rest,
                 )),
             },
@@ -713,7 +713,7 @@ pub(super) fn flip_rewrites(
     };
     let print = |node: &Node| flipped_term(writer, node);
     let points = |node: &Node| -> Option<Vec<Printed>> {
-        node.children
+        node.children()
             .iter()
             .map(|c| writer.number_fixed(c, Num::Complex).built())
             .collect()
@@ -1292,7 +1292,7 @@ pub(super) fn mark_places(start: &Node, places: &[Vec<usize>], letter: &Node) ->
         return letter.clone();
     }
     let kids: Vec<Node> = start
-        .children
+        .children()
         .iter()
         .enumerate()
         .map(|(k, child)| {
@@ -1983,7 +1983,7 @@ pub(super) fn range_row(
     start: &Node,
 ) -> Option<&'static RangeWithin> {
     let first = (start.notation() == NUMERAL)
-        .then(|| start.text.parse::<u32>().ok())
+        .then(|| start.text().parse::<u32>().ok())
         .flatten()
         .and_then(rules::numeral_label);
     RANGE_WITHIN.iter().find(|row| {
@@ -2040,13 +2040,13 @@ pub(super) fn narrowed_proof(
         return None;
     };
     let ([start, _], true, true) = (
-        n.to.children.as_slice(),
+        n.to.children(),
         n.to.notation() == INTEGER_RANGE,
         n.from.notation() == NUMBER_SYSTEMS,
     ) else {
         return None;
     };
-    let row = range_row(rules::System::of_sign(&n.from.text), start)?;
+    let row = range_row(rules::System::of_sign(&n.from.text()), start)?;
     let h = format!("h_{letter}");
     let at = applied_to(proof, Printed::letter(letter, letter_ty.clone()));
     let (letters, body) = match row.lean {

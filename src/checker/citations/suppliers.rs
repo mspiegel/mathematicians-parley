@@ -133,7 +133,7 @@ impl<'a> Suppliers<'a> {
             _ => return None,
         };
         // A line narrowed to the set asked is met over that set.
-        let written = match (narrowed, written.children.as_slice()) {
+        let written = match (narrowed, written.children()) {
             (Some(n), [letter, _, body]) if written.notation() == FOR_ALL => {
                 written.with_children(vec![letter.clone(), n.to.clone(), body.clone()])
             }
@@ -179,10 +179,8 @@ impl<'a> Suppliers<'a> {
         let alike_fact = |n: &Node| self.alike(n, fact);
         // A function's membership of the functions from X to Y, which a line
         // says as its type, `g : X → Y` (`supply::typed_into`).
-        if let (MEMBERSHIP, [f, set]) = (fact.notation(), fact.children.as_slice()) {
-            if let (FUNCTIONS_FROM, [from, to]) =
-                (set.notation(), set.children.as_slice())
-            {
+        if let (MEMBERSHIP, [f, set]) = (fact.notation(), fact.children()) {
+            if let (FUNCTIONS_FROM, [from, to]) = (set.notation(), set.children()) {
                 let typed = page::made_as(
                     library.env.g,
                     "_ : _ → _",
@@ -228,7 +226,7 @@ impl<'a> Suppliers<'a> {
         // read out where they differ (`Meeting::unfolded`): s = (a + b)/2
         // with s := (a + b)/2.
         if ctx.equations.contains(&fact.notation()) {
-            if let [lhs, rhs] = fact.children.as_slice() {
+            if let [lhs, rhs] = fact.children() {
                 if let Some(met) = known.alike_through(lhs, rhs, Some(&self.unfolds)) {
                     return Some(SuppliedBy::Identity(met));
                 }
@@ -269,9 +267,7 @@ impl<'a> Suppliers<'a> {
         if citing::numerals_hold(fact, self.known.targets) {
             return Some(SuppliedBy::Numerals);
         }
-        if let (DISJUNCTION, [left, right]) =
-            (fact.notation(), fact.children.as_slice())
-        {
+        if let (DISJUNCTION, [left, right]) = (fact.notation(), fact.children()) {
             for (side, part) in [(OrSide::Left, left), (OrSide::Right, right)] {
                 let by = self.by(part);
                 if !matches!(by, SuppliedBy::Unstated) {
@@ -291,9 +287,9 @@ impl<'a> Suppliers<'a> {
     /// None otherwise.
     pub(super) fn claimed(&self, fact: &Node) -> Option<SuppliedBy> {
         let member = self.member.as_ref()?;
-        let letter = member.children.first().filter(|l| l.is_name())?;
+        let letter = member.children().first().filter(|l| l.is_name())?;
         self.alike(member, fact).then(|| SuppliedBy::Bound {
-            letter: letter.text.to_string(),
+            letter: letter.text().to_string(),
         })
     }
 
@@ -426,8 +422,7 @@ pub(super) fn for_all_carries(
     let none = IndexMap::new();
     let ctx = reading.ctx;
     let same = |a: &Node, b: &Node| alike(a, b, reading, &none, &none);
-    let ([x, domain, body], [t, within]) =
-        (carrier.children.as_slice(), member.children.as_slice())
+    let ([x, domain, body], [t, within]) = (carrier.children(), member.children())
     else {
         return false;
     };
@@ -438,7 +433,7 @@ pub(super) fn for_all_carries(
         return false;
     }
     let mut at = Binding::new();
-    at.insert(Symbol::of(&x.text), t.clone());
+    at.insert(Symbol::of(&x.text()), t.clone());
     same(&substitute_apart(body, &at, ctx), fact)
 }
 
@@ -447,7 +442,7 @@ pub(super) fn for_all_carries(
 /// `fact` no membership.
 pub(super) fn subset_member(subset: &Node, fact: &Node, ctx: &Context) -> Option<Node> {
     let SetPart { small, .. } = super::super::library::part_pair(subset, ctx)?;
-    match (fact.notation(), fact.children.as_slice()) {
+    match (fact.notation(), fact.children()) {
         (MEMBERSHIP, [point, _]) => {
             Some(fact.with_children(vec![point.clone(), small]))
         }
@@ -470,7 +465,7 @@ pub(super) fn subset_carries(
     else {
         return false;
     };
-    match (member.children.as_slice(), fact.children.as_slice()) {
+    match (member.children(), fact.children()) {
         ([point, within], [value, wider]) => {
             member.notation() == MEMBERSHIP
                 && fact.notation() == MEMBERSHIP
@@ -994,15 +989,15 @@ pub(super) fn maps_applied(
         .map(|b| {
             b.held
                 .iter()
-                .filter_map(|&at| node.children.get(at))
+                .filter_map(|&at| node.children().get(at))
                 .filter(|v| v.is_name())
-                .map(|v| v.text.to_string())
+                .map(|v| v.text().to_string())
                 .collect()
         })
         .unwrap_or_default();
     let depth = bound.len();
     bound.extend(held);
-    for child in &node.children {
+    for child in node.children() {
         maps_applied(child, bound, library, out);
     }
     bound.truncate(depth);
@@ -1037,9 +1032,9 @@ pub(super) fn map_types_unsaid(
             || matches!(&*v.notation_name(), "derivative" | "nth-derivative")
     };
     let given_a_map = |t: &Node| {
-        t.children
+        t.children()
             .first()
-            .and_then(|f| stands.get(&f.text))
+            .and_then(|f| stands.get(&f.text()))
             .is_some_and(typeless)
     };
     typed

@@ -520,14 +520,14 @@ pub(super) fn parts_of(ctx: &Context, thm: &Theorem) -> Result<Vec<Part>, String
                 .flat_map(|(n, b)| {
                     b.held
                         .iter()
-                        .filter_map(|&h| n.children.get(h))
+                        .filter_map(|&h| n.children().get(h))
                         .filter(|h| h.is_name())
-                        .map(|h| h.text.to_string())
+                        .map(|h| h.text().to_string())
                         .collect::<Vec<_>>()
                 })
                 .collect();
             for node in nodes.iter().skip(1) {
-                let term = node.sort.is("number") || node.sort.is("set");
+                let term = node.sort().is("number") || node.sort().is("set");
                 // Only a part the parser read from the sentence is cut from
                 // it: a node it built without reading has no text of its own
                 // to name.
@@ -551,7 +551,7 @@ pub(super) fn parts_of(ctx: &Context, thm: &Theorem) -> Result<Vec<Part>, String
                     out.push(Part {
                         text,
                         step: index,
-                        set: node.sort.is("set"),
+                        set: node.sort().is("set"),
                     });
                 }
             }
@@ -780,9 +780,9 @@ fn puts_identity_beside(
         .and_then(|sentence| sentence.read(&ctx.g, &sorts));
     let tree = read.unwrap_or_else(|p| panic!("step {}: {p}", step.number));
     let identity = |side: &Node| {
-        side.notation() == NUMERAL && matches!(side.text.as_str(), "0" | "1")
+        side.notation() == NUMERAL && matches!(side.text().as_str(), "0" | "1")
     };
-    let put: Vec<String> = match tree.children.as_slice() {
+    let put: Vec<String> = match tree.children() {
         [left, right] if identity(right) => vec![ctx.g.print(left)],
         [left, right] if identity(left) => vec![ctx.g.print(right)],
         _ => return false,
@@ -796,7 +796,7 @@ fn puts_identity_beside(
                     .written(sentence)
                     .is_some_and(|w| w.trim() == part.text)
         };
-        tree.walk().iter().any(|n| match n.children.as_slice() {
+        tree.walk().iter().any(|n| match n.children() {
             [a, b] => beside(a, b) || beside(b, a),
             _ => false,
         })

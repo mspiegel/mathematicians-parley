@@ -891,7 +891,7 @@ pub(super) fn let_asked(
         // A membership is said once where its set is a number system.
         Form::Member => !read_all(ctx, sorts, &written)?.iter().all(|m| {
             m.notation() == MEMBERSHIP
-                && m.children
+                && m.children()
                     .get(1)
                     .is_some_and(|set| set.notation() == NUMBER_SYSTEMS)
         }),
@@ -1064,25 +1064,25 @@ pub(super) fn lemma_of(
             // its function's type, which a `let` writes as the step does,
             // or its sort, which a `let` writes with `be`.
             let Some(name) = said
-                .children
+                .children()
                 .first()
-                .filter(|c| c.is_name() && names.iter().any(|n| *n == c.text))
+                .filter(|c| c.is_name() && names.iter().any(|n| *n == c.text()))
             else {
                 continue;
             };
             let polynomial = said.notation() == IS_A_POLYNOMIAL
                 || said
-                    .children
+                    .children()
                     .get(1)
                     .is_some_and(|set| set.notation() == POLYNOMIALS);
             let point = said.notation() == MEMBERSHIP
                 && said
-                    .children
+                    .children()
                     .get(1)
                     .is_some_and(|set| set.notation() == PLANE);
             let introduced = match said.notation() {
-                _ if polynomial => format!("{} be a polynomial", name.text),
-                _ if point => format!("{} be a point", name.text),
+                _ if polynomial => format!("{} be a polynomial", name.text()),
+                _ if point => format!("{} be a point", name.text()),
                 MEMBERSHIP | FUNCTION_TYPE => ctx.g.print(&said),
                 _ => continue,
             };
@@ -1100,8 +1100,8 @@ pub(super) fn lemma_of(
         let only_memberships = !said_all.is_empty()
             && said_all.iter().all(|s| {
                 s.notation() == MEMBERSHIP
-                    && s.children.first().is_some_and(|t| !t.is_name())
-                    && s.children
+                    && s.children().first().is_some_and(|t| !t.is_name())
+                    && s.children()
                         .get(1)
                         .is_some_and(|set| set.notation() == NUMBER_SYSTEMS)
             });

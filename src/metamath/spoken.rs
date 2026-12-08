@@ -380,9 +380,7 @@ impl Elaborator<'_> {
     ) -> Option<Sort> {
         // A set with points taken out holds what the set holds: the x of
         // "for all x ∈ ℝ ∖ {0}" is a number, as the page reads it.
-        if let ([from, _], true) =
-            (node.children.as_slice(), node.spelling() == WITHOUT)
-        {
+        if let ([from, _], true) = (node.children(), node.spelling() == WITHOUT) {
             return self.read_set_holds(from, bound);
         }
         // A number system holds numbers, as the page reader gives a letter
@@ -398,7 +396,7 @@ impl Elaborator<'_> {
             }
             said_real(&mut sorts, letter, said);
         }
-        read_back(self.g, node, &sorts).ok()?.sort.held()
+        read_back(self.g, node, &sorts).ok()?.sort().held()
     }
 
     /// `page_node` of a part of a term, inside binders that introduce the
@@ -618,7 +616,9 @@ impl Elaborator<'_> {
             None => domains
                 .iter()
                 .filter(|n| n.is_name())
-                .find_map(|n| self.sorts_now.get(n.text.as_str()).and_then(Sort::held))
+                .find_map(|n| {
+                    self.sorts_now.get(n.text().as_str()).and_then(Sort::held)
+                })
                 .or_else(|| {
                     domains
                         .iter()
@@ -641,7 +641,7 @@ impl Elaborator<'_> {
             {
                 if letter.is_name() {
                     inner.insert(
-                        letter.text.to_string(),
+                        letter.text().to_string(),
                         BoundAs {
                             sort: domain_holds.clone(),
                             real,

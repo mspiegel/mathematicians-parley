@@ -73,7 +73,7 @@ pub fn settled(
 pub fn said_of(claim: &Node, reals: &mut IndexSet<Symbol>) {
     let id = claim.notation();
     if id == CONJUNCTION || id == COMMA_CONJUNCTION {
-        for part in &claim.children {
+        for part in claim.children() {
             said_of(part, reals);
         }
         return;
@@ -83,11 +83,11 @@ pub fn said_of(claim: &Node, reals: &mut IndexSet<Symbol>) {
     // `let D ⊆ ℝ` reads. Either puts D among what ℝ holds.
     let said = if claim.spelling() == IN || id == SUBSET {
         claim
-            .children
+            .children()
             .first()
-            .zip(claim.children.get(1).map(|set| power_of(set, id)))
+            .zip(claim.children().get(1).map(|set| power_of(set, id)))
     } else if super::types_a_function(claim) {
-        claim.children.first().zip(claim.children.get(2))
+        claim.children().first().zip(claim.children().get(2))
     } else {
         None
     };
@@ -95,16 +95,16 @@ pub fn said_of(claim: &Node, reals: &mut IndexSet<Symbol>) {
         return;
     };
     if needs_not_be_whole(set, &|letter| reals.contains(letter)) {
-        reals.insert(name.text);
+        reals.insert(name.text());
     } else {
-        reals.shift_remove(name.text.as_str());
+        reals.shift_remove(name.text().as_str());
     }
 }
 
 /// The set whose members a membership or a part, `id`, says its first side
 /// is among: Y of `X ∈ 𝒫Y` and of `X ⊆ Y`, S of `x ∈ S`.
 fn power_of(set: &Node, id: NotationId) -> &Node {
-    match (id, set.notation(), set.children.as_slice()) {
+    match (id, set.notation(), set.children()) {
         (SUBSET, _, _) => set,
         (_, POWERSET, [whole]) => whole,
         _ => set,
@@ -124,15 +124,15 @@ pub fn needs_not_be_whole(set: &Node, real: &dyn Fn(&str) -> bool) -> bool {
         return true;
     }
     if set.is_name() {
-        return real(&set.text);
+        return real(&set.text());
     }
     // A set with points taken out holds what the set holds: ℝ ∖ {0}.
-    if let ([from, _], true) = (set.children.as_slice(), spelling == WITHOUT) {
+    if let ([from, _], true) = (set.children(), spelling == WITHOUT) {
         return needs_not_be_whole(from, real);
     }
     if id == SET_BUILDER {
         return set
-            .children
+            .children()
             .get(1)
             .is_some_and(|within| needs_not_be_whole(within, real));
     }
@@ -168,26 +168,26 @@ impl Settling<'_> {
         let pushed = self.bound.len();
         if let Some(binds) = &binds {
             for &held in &binds.held {
-                let Some(letter) = node.children.get(held).filter(|c| c.is_name())
+                let Some(letter) = node.children().get(held).filter(|c| c.is_name())
                 else {
                     continue;
                 };
                 let over = node
-                    .children
+                    .children()
                     .get(held + 1)
                     .filter(|_| !binds.body.contains(&(held + 1)));
                 let real = over.is_some_and(|set| {
                     needs_not_be_whole(set, &|name| self.letter_real(name))
                 });
                 self.bound.push(BoundLetter {
-                    letter: letter.text,
+                    letter: letter.text(),
                     real,
                 });
             }
         }
-        let mut children = Vec::with_capacity(node.children.len());
+        let mut children = Vec::with_capacity(node.children().len());
         let mut changed = false;
-        for child in &node.children {
+        for child in node.children() {
             let made = self.node(child)?;
             changed |= !made.same(child);
             children.push(made);
@@ -199,7 +199,7 @@ impl Settling<'_> {
             return Ok(node.clone());
         }
         let made = if real {
-            Node::of(self.real_power, node.sort.clone(), children)
+            Node::of(self.real_power, node.sort().clone(), children)
         } else {
             node.with_children(children)
         };
@@ -230,7 +230,7 @@ impl Settling<'_> {
     /// Whether an exponent shows it is not whole (the module's comment).
     fn shows_not_whole(&self, e: &Node) -> bool {
         if e.is_name() {
-            return self.letter_real(&e.text);
+            return self.letter_real(&e.text());
         }
         let id = e.notation();
         if e.spelling() == DIVIDED || [IMAGINARY_UNIT, ROOT, REAL_POWER].contains(&id) {
@@ -245,7 +245,7 @@ impl Settling<'_> {
             return true;
         }
         if id == APPLICATION || id == APPLICATION_TO_TWO {
-            return e.children.first().is_some_and(|f| self.real_valued(f));
+            return e.children().first().is_some_and(|f| self.real_valued(f));
         }
         let arithmetic = [
             ADDITIVE,
@@ -256,7 +256,7 @@ impl Settling<'_> {
             SUPERSCRIPT,
             ABSOLUTE_VALUE,
         ];
-        arithmetic.contains(&id) && e.children.iter().any(|c| self.shows_not_whole(c))
+        arithmetic.contains(&id) && e.children().iter().any(|c| self.shows_not_whole(c))
     }
 
     /// Whether a function applied takes values that need not be whole: one
@@ -266,23 +266,23 @@ impl Settling<'_> {
         if !f.is_name() {
             return false;
         }
-        if self.sorts.introduces(&f.text) {
-            return self.letter_real(&f.text);
+        if self.sorts.introduces(&f.text()) {
+            return self.letter_real(&f.text());
         }
         self.g
             .functions
-            .get(f.text.as_str())
+            .get(f.text().as_str())
             .is_some_and(|said| real_arithmetic_only(&said.decided))
     }
 
     /// A root's index is 3 or more.
     fn check_index(&self, root: &Node) -> Checked<()> {
-        let index = root.children.first();
-        let value = index.and_then(|i| i.text.parse::<u32>().ok());
+        let index = root.children().first();
+        let value = index.and_then(|i| i.text().parse::<u32>().ok());
         if value.is_some_and(|v| v >= LEAST_INDEX) {
             return Ok(());
         }
-        let written = index.map_or(String::new(), |i| i.text.to_string());
+        let written = index.map_or(String::new(), |i| i.text().to_string());
         Err(Problem::new(
             self.path,
             self.line,

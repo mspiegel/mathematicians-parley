@@ -132,7 +132,7 @@ impl<'a> Proof<'a> {
         // Each letter the item's "there is" binds, as the step names it.
         let mut renamed = Binding::new();
         for obtained in &step.just.obtained {
-            let [bound, set, inner] = said.children.as_slice() else {
+            let [bound, set, inner] = said.children() else {
                 return Route::no(
                     "an obtain of more letters than its \"there is\" binds",
                 );
@@ -144,8 +144,8 @@ impl<'a> Proof<'a> {
             }
             pattern.push(super::super::names::letter(obtained));
             renamed.insert(
-                Symbol::of(&bound.text),
-                Node::name(bound.sort.clone(), obtained),
+                Symbol::of(&bound.text()),
+                Node::name(bound.sort().clone(), obtained),
             );
             // Whether Lean states a guard beside s, as its printer does
             // (`whole_type`), and whether that guard is the fact that
@@ -153,7 +153,7 @@ impl<'a> Proof<'a> {
             // The set as the citation gives it, Y := ℕ.
             let guarded = !super::super::expr::whole_type(set);
             let given = match set.is_name() {
-                true => source.binding.get(&set.text).unwrap_or(set),
+                true => source.binding.get(&set.text()).unwrap_or(set),
                 false => set,
             };
             let whole = matches!(
@@ -470,7 +470,7 @@ impl<'a> Proof<'a> {
                     super::super::templates::Num::Real,
                 );
                 at_real.extend(
-                    n.children
+                    n.children()
                         .iter()
                         .zip(&t.holes)
                         .filter(|(_, hole)| **hole == fixed)
@@ -991,13 +991,13 @@ impl<'a> Proof<'a> {
         depth: usize,
     ) -> Route<()> {
         let spot = Self::step_spot(step);
-        let [letter, set, body] = claimed.children.as_slice() else {
+        let [letter, set, body] = claimed.children() else {
             return Route::no("an induction whose claim says no \"for all\"");
         };
         if claimed.notation() != FOR_ALL || !letter.is_name() {
             return Route::no("an induction whose claim says no \"for all\"");
         }
-        let name = super::super::names::letter(&letter.text);
+        let name = super::super::names::letter(&letter.text());
         let start = step.just.start.as_deref().unwrap_or("");
         if start == "∅" {
             return self.subset_induction(step, block, claimed, parts, depth);
@@ -1011,7 +1011,7 @@ impl<'a> Proof<'a> {
             true => super::super::expr::System::Positive,
             false => super::super::expr::System::NonNegative,
         };
-        self.writer.introduce(&letter.text, system);
+        self.writer.introduce(&letter.text(), system);
         // The letter is an integer and its guard 0 < k or 0 ≤ k; the guard
         // put as `le_induction` reads it, 1 ≤ k or 0 ≤ k, in its place, so
         // that the induction hypothesis does not ask it again.
@@ -1144,7 +1144,7 @@ impl<'a> Proof<'a> {
             let own: Vec<Opener> = openers
                 .iter()
                 .filter(|o| !o.is_hypothesis)
-                .filter(|o| !self.introduces_letter(o, &letter.text))
+                .filter(|o| !self.introduces_letter(o, &letter.text()))
                 .map(|o| (*o).clone())
                 .collect();
             // The part's goal is the motive Lean makes at the start or at
@@ -1225,21 +1225,20 @@ impl<'a> Proof<'a> {
         depth: usize,
     ) -> Route<()> {
         let spot = Self::step_spot(step);
-        let ([letter, set, body], FOR_ALL) =
-            (claimed.children.as_slice(), claimed.notation())
+        let ([letter, set, body], FOR_ALL) = (claimed.children(), claimed.notation())
         else {
             return Route::no("an induction on a set whose claim says no \"for all\"");
         };
-        let (POWERSET, [whole]) = (set.notation(), set.children.as_slice()) else {
+        let (POWERSET, [whole]) = (set.notation(), set.children()) else {
             return Route::no("an induction on a set of other than the parts of a set");
         };
         let Some(members) = self.writer.members_of(whole) else {
             return Route::no("an induction on the parts of a set of no Lean type");
         };
-        let name = super::super::names::letter(&letter.text);
+        let name = super::super::names::letter(&letter.text());
         self.writer
             .letters
-            .insert(letter.text.to_string(), LetterType::Set(members));
+            .insert(letter.text().to_string(), LetterType::Set(members));
         let open = || {
             Printed::of(
                 super::super::doc::TermKind::Open,
@@ -1282,7 +1281,7 @@ impl<'a> Proof<'a> {
                 "step" => {
                     let guard = openers
                         .iter()
-                        .find(|o| self.lets_part_letter(o, &letter.text))
+                        .find(|o| self.lets_part_letter(o, &letter.text()))
                         .cloned();
                     let hypothesis = openers.iter().find(|o| o.is_hypothesis).cloned();
                     let (Some(guard), Some(hypothesis)) = (guard, hypothesis) else {
@@ -1318,7 +1317,9 @@ impl<'a> Proof<'a> {
             );
             let own: Vec<Opener> = openers
                 .into_iter()
-                .filter(|o| !o.is_hypothesis && !self.lets_part_letter(o, &letter.text))
+                .filter(|o| {
+                    !o.is_hypothesis && !self.lets_part_letter(o, &letter.text())
+                })
                 .collect();
             if let Route::Declined(d) = self.open_lines(step, &own, depth + 1) {
                 return Route::Declined(d);
@@ -1358,9 +1359,9 @@ impl<'a> Proof<'a> {
         !o.is_hypothesis
             && self.opener_node(o).is_some_and(|n| {
                 let n = matching::head_standard(&n, self.sources.ctx);
-                match (n.notation(), n.children.as_slice()) {
+                match (n.notation(), n.children()) {
                     (MEMBERSHIP, [y, power]) => {
-                        power.notation() == POWERSET && &*y.text == letter
+                        power.notation() == POWERSET && &*y.text() == letter
                     }
                     _ => false,
                 }
@@ -1391,10 +1392,10 @@ impl<'a> Proof<'a> {
                 }
             }
             Some(wanted @ LetterType::Map { .. }) => {
-                match writer.letters.get(&*value.text) {
+                match writer.letters.get(&*value.text()) {
                     Some(ty) if value.is_name() && *ty == wanted => {
                         Route::Built(Printed::letter(
-                            super::super::names::letter(&value.text),
+                            super::super::names::letter(&value.text()),
                             ty.lean_type(),
                         ))
                     }
@@ -1502,7 +1503,7 @@ impl<'a> Proof<'a> {
                             super::super::statement::range_letter(node)
                         {
                             // In ℕ or ℕ₀ where the range starts at 1 or 0.
-                            let system = match node.children.get(1) {
+                            let system = match node.children().get(1) {
                                 Some(range) => {
                                     super::super::expr::range_letter_system(range)
                                 }
@@ -1576,12 +1577,12 @@ impl<'a> Proof<'a> {
                         // that it maps X into Y, as "for all f : X → Y" gives
                         // them (`quantified_over_functions`).
                         if let (FUNCTION_TYPE, [f, from, to]) =
-                            (node.notation(), node.children.as_slice())
+                            (node.notation(), node.children())
                         {
                             if let (true, Some(ty)) =
                                 (f.is_name(), self.writer.function_between(from, to))
                             {
-                                self.writer.letters.insert(f.text.to_string(), ty);
+                                self.writer.letters.insert(f.text().to_string(), ty);
                                 self.store(
                                     o.label.clone(),
                                     vec![LineSentence::only(
@@ -1592,7 +1593,7 @@ impl<'a> Proof<'a> {
                                 self.intro(
                                     depth,
                                     vec![
-                                        super::super::names::letter(&f.text),
+                                        super::super::names::letter(&f.text()),
                                         label.clone(),
                                     ],
                                     o.line,
@@ -1607,13 +1608,10 @@ impl<'a> Proof<'a> {
                         // and the fact, typed as the statement types it.
                         let standard = matching::head_standard(node, self.sources.ctx);
                         if let ([t, set], MEMBERSHIP) =
-                            (standard.children.as_slice(), standard.notation())
+                            (standard.children(), standard.notation())
                         {
-                            let ty = match (
-                                t.is_name(),
-                                set.notation(),
-                                set.children.as_slice(),
-                            ) {
+                            let ty = match (t.is_name(), set.notation(), set.children())
+                            {
                                 (false, _, _) => None,
                                 (true, POWERSET, [whole]) => {
                                     self.writer.set_members(whole).map(LetterType::Set)
@@ -1623,7 +1621,7 @@ impl<'a> Proof<'a> {
                                 }
                             };
                             if let Some(ty) = ty {
-                                self.writer.letters.insert(t.text.to_string(), ty);
+                                self.writer.letters.insert(t.text().to_string(), ty);
                                 self.store(
                                     o.label.clone(),
                                     vec![LineSentence::only(
@@ -1634,7 +1632,7 @@ impl<'a> Proof<'a> {
                                 self.intro(
                                     depth,
                                     vec![
-                                        super::super::names::letter(&t.text),
+                                        super::super::names::letter(&t.text()),
                                         label.clone(),
                                     ],
                                     o.line,

@@ -489,8 +489,8 @@ impl<'a> Elaborator<'a> {
         if !matches!(term.notation(), APPLICATION | APPLICATION_TO_TWO) {
             return None;
         }
-        let function = term.children.first().filter(|f| f.is_name())?;
-        let named = self.names.get(function.text.as_str())?;
+        let function = term.children().first().filter(|f| f.is_name())?;
+        let named = self.names.get(function.text().as_str())?;
         let var = self.setvar_named(&self.to_term(named))?;
         self.defined_by.get(&var).cloned()
     }
@@ -817,7 +817,7 @@ impl<'a> Elaborator<'a> {
                 if !entry.arg.is_name() {
                     return Ok(None);
                 }
-                let letter = entry.arg.text.to_string();
+                let letter = entry.arg.text().to_string();
                 match place.implied {
                     None => {
                         return self.introduced_held(at, &letter, domain, scope, held)

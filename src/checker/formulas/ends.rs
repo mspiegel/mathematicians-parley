@@ -132,13 +132,13 @@ pub(in crate::checker) fn block_owes(
         // claim of another shape is `check_both_directions`'s to report.
         (Some(Method::BothDirections), [one])
             if one.notation() == BICONDITIONAL
-                && one.children.len() == 2
+                && one.children().len() == 2
                 && owner.parts.len() == 2 =>
         {
             (0..2)
                 .map(|n| {
                     let called = format!("direction {} of {}", n + 1, owner.called());
-                    Owed::new(Some(n), vec![one.children[1 - n].clone()], called)
+                    Owed::new(Some(n), vec![one.children()[1 - n].clone()], called)
                 })
                 .collect()
         }
@@ -516,14 +516,14 @@ pub fn check_ends_numbered(
 /// start the justification writes; the step, the statement at k + 1. A
 /// claim not "for all k ∈ X, …" is `check_step_part`'s to report.
 pub(super) fn induction_owes(owner: &Step, claim: &Node, known: &Known) -> Vec<Owed> {
-    if claim.notation() != FOR_ALL || claim.children.len() != 3 {
+    if claim.notation() != FOR_ALL || claim.children().len() != 3 {
         return Vec::new();
     }
-    let letter = &claim.children[0];
+    let letter = &claim.children()[0];
     let at = |value: Node| -> Node {
         let mut put = Binding::new();
-        put.insert(letter.text, value);
-        substitute_apart_by(&claim.children[2], &put, &known.env.g.binders())
+        put.insert(letter.text(), value);
+        substitute_apart_by(&claim.children()[2], &put, &known.env.g.binders())
     };
     // The start as the justification writes it, `starting at 0`; one that
     // does not read is the elaborator's to report.
@@ -533,7 +533,7 @@ pub(super) fn induction_owes(owner: &Step, claim: &Node, known: &Known) -> Vec<O
     });
     // Over the parts of a set the step owes the statement at Y ∪ {a}, a the
     // member its third line adds; over numbers, at k + 1.
-    let next = match super::super::structure::parts_of(&claim.children[1]) {
+    let next = match super::super::structure::parts_of(&claim.children()[1]) {
         None => Some(made(known.env.g, PLUS, vec![letter.clone(), numeral("1")])),
         Some(_) => member_added(owner, known).map(|a| {
             let one = made_by_name(known.env.g, SINGLETON, vec![a]);
@@ -576,7 +576,7 @@ pub(super) fn member_added(owner: &Step, known: &Known) -> Option<Node> {
         return None;
     };
     let said = super::super::structure::let_said(third, known.thm, known)?;
-    said.children.first().cloned()
+    said.children().first().cloned()
 }
 
 /// What a `proof` block owes: `claim` with a "for all" taken off for each
@@ -596,30 +596,30 @@ pub(super) fn peel(
     let mut assumed_met = IndexMap::new();
     for o in opens {
         rest = match (o.kind, rest.notation()) {
-            (Intro::Let, FOR_ALL) if rest.children.len() == 3 => {
+            (Intro::Let, FOR_ALL) if rest.children().len() == 3 => {
                 let mut put = Binding::new();
                 let opened = Introduction::read(o.body(path));
                 let fixed = match opened.form {
                     Form::Member => opened.name().map(String::from),
                     _ => None,
                 };
-                let body = rest.children[2].clone();
+                let body = rest.children()[2].clone();
                 match fixed {
-                    Some(name) if name != rest.children[0].text => {
+                    Some(name) if name != rest.children()[0].text() => {
                         let named = Written::new(name, path, o.line)
                             .formula()
                             .and_then(|s| known.parse(&s))?;
-                        put.insert(rest.children[0].text, named);
+                        put.insert(rest.children()[0].text(), named);
                         substitute_apart_by(&body, &put, &known.env.g.binders())
                     }
                     _ => body,
                 }
             }
-            (Intro::Let, FOR_ALL_SETS) if rest.children.len() == 2 => {
-                rest.children[1].clone()
+            (Intro::Let, FOR_ALL_SETS) if rest.children().len() == 2 => {
+                rest.children()[1].clone()
             }
             (Intro::Assume, CONDITIONAL | IMPLICATION)
-                if rest.children.len() == 2 =>
+                if rest.children().len() == 2 =>
             {
                 // What the block assumes is what the claim supposes, its
                 // letters the block's (`SYNTAX.md`, `proof`).
@@ -633,19 +633,19 @@ pub(super) fn peel(
                     Some(whole) => whole,
                     None => known.parse(&body.formula()?)?,
                 };
-                let Some(meeting) = known.alike_how(&assumed, &rest.children[0]) else {
+                let Some(meeting) = known.alike_how(&assumed, &rest.children()[0]) else {
                     return Err(Problem::new(
                         path,
                         o.line,
                         format!(
                             "{called} opens a proof block assuming {}, and its claim supposes {}",
                             known.print(&assumed),
-                            known.print(&rest.children[0])
+                            known.print(&rest.children()[0])
                         ),
                     ));
                 };
                 assumed_met.insert(o.line, meeting);
-                rest.children[1].clone()
+                rest.children()[1].clone()
             }
             (Intro::Let, _) => {
                 return Err(Problem::new(
@@ -1168,7 +1168,7 @@ pub(super) fn places_asked(
     ctx: &Context,
     out: &mut Vec<PlaceAsked>,
 ) {
-    let body = match (at_member, claim.notation(), claim.children.as_slice()) {
+    let body = match (at_member, claim.notation(), claim.children()) {
         (true, FOR_ALL, [_, _, body]) => body,
         _ => claim,
     };
@@ -1178,7 +1178,7 @@ pub(super) fn places_asked(
         let Some(systems) = places.get(&node.notation()) else {
             continue;
         };
-        for (term, system) in node.children.iter().zip(systems.iter()) {
+        for (term, system) in node.children().iter().zip(systems.iter()) {
             if let (Some(system), true) = (system, term.names().is_disjoint(&bound)) {
                 out.push(PlaceAsked {
                     term: term.clone(),
@@ -1238,8 +1238,8 @@ pub fn check_chain_joins(report: &mut Report, thm: &Theorem, known: &Known) {
                         "a link of {} joins {from} to {to} by {}, which does not join {} and {}",
                         step.called(),
                         link.line.relation,
-                        parts.from.sort.describe(),
-                        parts.to.sort.describe()),
+                        parts.from.sort().describe(),
+                        parts.to.sort().describe()),
                 );
             }
         }
@@ -1345,14 +1345,14 @@ pub(super) fn changed_closed(link: &Link, known: &Known) -> bool {
             return true;
         }
         if a.notation() != b.notation()
-            || a.text != b.text
-            || a.children.len() != b.children.len()
+            || a.text() != b.text()
+            || a.children().len() != b.children().len()
         {
             return false;
         }
-        a.children
+        a.children()
             .iter()
-            .zip(b.children.iter())
+            .zip(b.children().iter())
             .all(|(x, y)| alike(x, y))
     }
     alike(&one, &other)
@@ -1520,7 +1520,7 @@ pub(super) fn link_pieces_unworked(
     if claim.names().is_empty() {
         return unworked(&claim);
     }
-    let (EQUALITY, [one, other]) = (claim.notation(), claim.children.as_slice()) else {
+    let (EQUALITY, [one, other]) = (claim.notation(), claim.children()) else {
         return None;
     };
     let mut pieces = Vec::new();
@@ -1547,10 +1547,10 @@ pub(super) fn link_undecided(
     }
     let undecided = |n: &Node| operations.get(&n.notation()) == Some(&false);
     if one.notation() == other.notation()
-        && one.text == other.text
-        && one.children.len() == other.children.len()
+        && one.text() == other.text()
+        && one.children().len() == other.children().len()
     {
-        for (a, b) in one.children.iter().zip(&other.children) {
+        for (a, b) in one.children().iter().zip(other.children()) {
             link_undecided(a, b, known, operations, out);
         }
         return;
@@ -1590,10 +1590,10 @@ pub(super) fn closed_pieces(
         return;
     }
     if one.notation() == other.notation()
-        && one.text == other.text
-        && one.children.len() == other.children.len()
+        && one.text() == other.text()
+        && one.children().len() == other.children().len()
     {
-        for (a, b) in one.children.iter().zip(&other.children) {
+        for (a, b) in one.children().iter().zip(other.children()) {
             closed_pieces(a, b, known, out);
         }
     }

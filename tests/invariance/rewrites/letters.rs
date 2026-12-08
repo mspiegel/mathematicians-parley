@@ -311,14 +311,14 @@ pub(super) fn bound(ctx: &Context, thm: &Theorem) -> Vec<String> {
                     continue;
                 };
                 for &at in &binds.held {
-                    let Some(letter) = node.children.get(at) else {
+                    let Some(letter) = node.children().get(at) else {
                         continue;
                     };
                     if letter.is_name()
-                        && is_one_letter(&letter.text)
-                        && !out.iter().any(|o| *o == letter.text)
+                        && is_one_letter(&letter.text())
+                        && !out.iter().any(|o| *o == letter.text())
                     {
-                        out.push(letter.text.to_string());
+                        out.push(letter.text().to_string());
                     }
                 }
             }
@@ -575,7 +575,7 @@ pub(super) fn claims(
 /// order, however it is grouped.
 pub(super) fn flatten(node: &Node, out: &mut Vec<String>, g: &Grammar) {
     if is_conjunction(node) {
-        for child in &node.children {
+        for child in node.children() {
             flatten(child, out, g);
         }
     } else {
@@ -585,7 +585,7 @@ pub(super) fn flatten(node: &Node, out: &mut Vec<String>, g: &Grammar) {
 
 pub(super) fn is_conjunction(node: &Node) -> bool {
     matches!(node.notation(), CONJUNCTION | COMMA_CONJUNCTION)
-        && node.children.len() == 2
+        && node.children().len() == 2
 }
 
 /// `A and B` as `A. B`: `SYNTAX.md` writes a conjunction as sentences, and
@@ -598,8 +598,8 @@ pub(super) fn conjunction_split(ctx: &Context, read: &[Node]) -> Option<String> 
     }
     Some(format!(
         "{}. {}",
-        ctx.g.print(&only.children[0]),
-        ctx.g.print(&only.children[1])
+        ctx.g.print(&only.children()[0]),
+        ctx.g.print(&only.children()[1])
     ))
 }
 

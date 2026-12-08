@@ -932,7 +932,7 @@ fn algebra_made(made: &AlgebraMade, flipped: bool, g: &Grammar) -> String {
 fn signed(multiplier: &Node, flipped: bool, g: &Grammar) -> Node {
     match (flipped, multiplier.notation() == UNARY_MINUS) {
         (false, _) => multiplier.clone(),
-        (true, true) => multiplier.children[0].clone(),
+        (true, true) => multiplier.children()[0].clone(),
         (true, false) => page::made_by_name(g, UNARY_MINUS, vec![multiplier.clone()]),
     }
 }

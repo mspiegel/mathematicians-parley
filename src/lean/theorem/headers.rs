@@ -438,7 +438,7 @@ pub(super) fn type_membership(part: &Unfolded) -> bool {
     let Unfolded::Fact { fact, .. } = part else {
         return false;
     };
-    match (fact.notation(), fact.children.as_slice()) {
+    match (fact.notation(), fact.children()) {
         (MEMBERSHIP, [_, set]) => super::super::expr::whole_type(set),
         _ => false,
     }
@@ -720,7 +720,7 @@ pub(super) fn header_reading(
             let sets: Vec<&Node> = read
                 .iter()
                 .copied()
-                .filter(|n| !(n.is_name() && *n.text == *param.name))
+                .filter(|n| !(n.is_name() && *n.text() == *param.name))
                 .filter(|n| {
                     let out = defined_out(n, rec);
                     writer.set_members(&out).is_some()
@@ -740,7 +740,7 @@ pub(super) fn header_reading(
         .iter()
         .copied()
         .filter(|n| !system_or_range(n))
-        .filter(|n| !(n.is_name() && *n.text == *param.name))
+        .filter(|n| !(n.is_name() && *n.text() == *param.name))
         // A value that is a set, V(k) = {S ⊆ {1, …, k} : k ∈ S}, is the set
         // that names the argument; any other value is no set.
         .filter(|n| match sets {
@@ -752,7 +752,7 @@ pub(super) fn header_reading(
     let identity = read
         .iter()
         .copied()
-        .find(|n| n.is_name() && *n.text == *param.name);
+        .find(|n| n.is_name() && *n.text() == *param.name);
     let body = match (bodies.as_slice(), identity) {
         ([body], _) => *body,
         ([], Some(arg)) => arg,

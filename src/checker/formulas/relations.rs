@@ -477,7 +477,7 @@ fn walked_divisors(
         .chain(&read.lines)
         .chain(&held.stated)
         .flat_map(|n| n.walk())
-        .filter(|n| n.spelling() == DIVIDED && n.children.len() == 2)
+        .filter(|n| n.spelling() == DIVIDED && n.children().len() == 2)
         .collect();
     nonzero_in(at, &quotients, known, library)
 }
@@ -802,7 +802,7 @@ pub(super) fn unsaid_number(
 ) -> String {
     let point = atom.is_name()
         && super::super::library::points_introduced(known, at.step)
-            .contains(atom.text.as_str());
+            .contains(atom.text().as_str());
     if point {
         format!(
             "this step treats {} as a number, and it is a point",
@@ -955,7 +955,7 @@ impl Related {
     /// A formula that is one relation; None for any other, a conjunction of
     /// two among them. `a ≠ b` is read as the negation of `a = b`.
     pub(super) fn of(node: &Node) -> Option<Related> {
-        if let (LOGICAL_NOT, [inner]) = (node.notation(), node.children.as_slice()) {
+        if let (LOGICAL_NOT, [inner]) = (node.notation(), node.children()) {
             let equation = Related::of(inner).filter(|e| e.rel == Rel::Eq)?;
             return Some(Related {
                 rel: Rel::Ne,
@@ -964,7 +964,7 @@ impl Related {
             });
         }
         let rel = Rel::of(node)?;
-        let [left, right] = node.children.as_slice() else {
+        let [left, right] = node.children() else {
             return None;
         };
         Some(Related {
@@ -1107,7 +1107,7 @@ pub fn check_define_names(
         // A function's value is a thing as the name is: Q(x) = x < 1 is a
         // statement of x, and no function.
         if let Some(Defined::Rule(rule)) = defined.get(&name) {
-            if rule.body.sort.is("formula") {
+            if rule.body.sort().is("formula") {
                 report.say(
                     &thm.path,
                     d.line,
@@ -1120,7 +1120,7 @@ pub fn check_define_names(
             }
         }
         if let Some(Defined::Term(term)) = defined.get(&name) {
-            if term.sort.is("formula") {
+            if term.sort().is("formula") {
                 report.say(
                     &thm.path,
                     d.line,

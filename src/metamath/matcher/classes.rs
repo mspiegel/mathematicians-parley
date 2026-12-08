@@ -581,9 +581,9 @@ impl<'a> Elaborator<'a> {
         }
         let mut body = &supplied.want;
         while library.ctx.existences.contains(&body.notation())
-            && body.children.len() == 3
+            && body.children().len() == 3
         {
-            body = &body.children[2];
+            body = &body.children()[2];
         }
         if !library.ctx.existences.contains(&body.notation()) {
             shown.push(unfolded_supplied(body, &supplied.by, None));

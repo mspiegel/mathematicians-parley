@@ -677,7 +677,7 @@ impl<'a> Elaborator<'a> {
         let library = self.library_application(node);
         let children: &[Node] = match &library {
             Some((_, arguments)) => arguments,
-            None => &node.children,
+            None => node.children(),
         };
         // A binder's variable fills its slot as itself, and nothing rewrites
         // it; the body speaks of what the binder introduces. A hole that
@@ -689,16 +689,16 @@ impl<'a> Elaborator<'a> {
             .unwrap_or_default();
         let walked = self.names_kept(|me| -> Checked<Route<Walked>> {
             for &i in &bound {
-                let c = &node.children[i];
-                if c.rpn.is_none() {
-                    let var = me.binder_var(&c.text)?;
-                    me.names.insert(c.text.to_string(), t!(var, "cv"));
+                let c = &node.children()[i];
+                if c.rpn().is_none() {
+                    let var = me.binder_var(&c.text())?;
+                    me.names.insert(c.text().to_string(), t!(var, "cv"));
                 }
             }
             let mut holes = Vec::new();
             for (i, c) in children.iter().enumerate() {
-                holes.push(if bound.contains(&i) && c.rpn.is_none() {
-                    t!(me.binder_var(&c.text)?)
+                holes.push(if bound.contains(&i) && c.rpn().is_none() {
+                    t!(me.binder_var(&c.text())?)
                 } else {
                     me.term(c)?
                 });

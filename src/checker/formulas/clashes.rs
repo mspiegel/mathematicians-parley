@@ -122,11 +122,11 @@ pub(super) fn cited_sorts(
             let mut names: Vec<Symbol> = Vec::new();
             for n in tree.walk() {
                 if n.is_name()
-                    && reader.env.contains_key(n.text.as_str())
-                    && !member.contains_key(n.text.as_str())
-                    && !names.contains(&n.text)
+                    && reader.env.contains_key(n.text().as_str())
+                    && !member.contains_key(n.text().as_str())
+                    && !names.contains(&n.text())
                 {
-                    names.push(n.text);
+                    names.push(n.text());
                 }
             }
             let before: Vec<Option<Sort>> = names
@@ -271,7 +271,7 @@ pub(super) fn say_chain_inside(
     // A chain of equations is a whole sentence (`SYNTAX.md`): one standing
     // inside another formula is said once, at the outermost.
     let inside = node
-        .children
+        .children()
         .iter()
         .flat_map(|c| c.walk())
         .find(|n| n.notation() == EQUAL_CHAIN);
@@ -541,10 +541,10 @@ pub fn defined_words(
         let Ok(node) = stated.and_then(|s| s.read(env.g, record_sorts)) else {
             continue;
         };
-        if node.notation() != BICONDITIONAL || node.children.len() != 2 {
+        if node.notation() != BICONDITIONAL || node.children().len() != 2 {
             continue;
         }
-        let left = &node.children[0];
+        let left = &node.children()[0];
         if NATIVE.contains(&left.notation()) {
             continue;
         }
@@ -679,7 +679,7 @@ pub fn check_decided_words(
             let Some(claim) = link.claim(known) else {
                 continue;
             };
-            let [one, other] = claim.children.as_slice() else {
+            let [one, other] = claim.children() else {
                 continue;
             };
             let mut worked: BTreeSet<String> = BTreeSet::new();
@@ -727,8 +727,8 @@ pub fn check_decided_words(
                     report.say(&thm.path, line, why);
                 }
             }
-            while node.notation() == LOGICAL_NOT && node.children.len() == 1 {
-                node = node.children[0].clone();
+            while node.notation() == LOGICAL_NOT && node.children().len() == 1 {
+                node = node.children()[0].clone();
             }
             let Some(word) = words.get(&node.spelling()) else {
                 continue;
@@ -795,7 +795,7 @@ pub fn check_real_decided_words(
             let closed = claim.names().iter().all(|name| library_named(name, known));
             let mut pieces = Vec::new();
             let split = !closed
-                && match (claim.notation(), claim.children.as_slice()) {
+                && match (claim.notation(), claim.children()) {
                     (EQUALITY, [one, other]) => {
                         real_pieces(one, other, known, &mut pieces)
                     }
@@ -828,11 +828,11 @@ pub fn check_real_decided_words(
                 let applied =
                     matches!(part.notation(), APPLICATION | APPLICATION_TO_TWO);
                 let Some(head) =
-                    part.children.first().filter(|h| applied && h.is_name())
+                    part.children().first().filter(|h| applied && h.is_name())
                 else {
                     continue;
                 };
-                let name = head.text.to_string();
+                let name = head.text().to_string();
                 if library_named(&name, known)
                     && functions.get(&name) == Some(&false)
                     && named.insert(name.clone())
@@ -846,8 +846,8 @@ pub fn check_real_decided_words(
                     );
                 }
             }
-            while node.notation() == LOGICAL_NOT && node.children.len() == 1 {
-                node = node.children[0].clone();
+            while node.notation() == LOGICAL_NOT && node.children().len() == 1 {
+                node = node.children()[0].clone();
             }
             if let Some(word) = words.get(&node.spelling()) {
                 report.say(

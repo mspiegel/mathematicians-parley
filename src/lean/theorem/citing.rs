@@ -898,7 +898,7 @@ impl<'a> Proof<'a> {
         let given = binding.get(&Symbol::of(map));
         Some(match given {
             // The domain stands bracketed as an argument does.
-            Some(g) if g.is_name() => match self.writer.domain_of(&g.text) {
+            Some(g) if g.is_name() => match self.writer.domain_of(&g.text()) {
                 Some(d) if d.prec() < super::super::expr::MAX => {
                     let ty = d.ty.clone();
                     Route::Built(super::super::expr::Printed {
@@ -907,7 +907,7 @@ impl<'a> Proof<'a> {
                     })
                 }
                 Some(d) => Route::Built(d),
-                None => Route::no(format!("{}, whose domain no line gives", g.text)),
+                None => Route::no(format!("{}, whose domain no line gives", g.text())),
             },
             // A map given by its values, x ↦ c, is given on all its type.
             Some(g) if g.notation() == PROPERTY_OF => {
@@ -1001,7 +1001,7 @@ impl<'a> Proof<'a> {
             let Some(value) = value.filter(|v| v.notation() == PROPERTY_OF) else {
                 continue;
             };
-            let [body] = value.children.as_slice() else {
+            let [body] = value.children() else {
                 continue;
             };
             let takes = given
@@ -1016,7 +1016,7 @@ impl<'a> Proof<'a> {
                 None => LetterType::Number(takes),
             };
             let mut letters = self.writer.letters.clone();
-            letters.insert(value.text.to_string(), letter);
+            letters.insert(value.text().to_string(), letter);
             if let Route::Built(c) = self.writer.with_letters(letters).carrier(body) {
                 given.raise(*to, c);
             }
@@ -1299,7 +1299,7 @@ impl<'a> Proof<'a> {
             .filter(|(_, ty)| **ty == LetterType::Group)
             .map(|(name, _)| name.clone());
         let ours = match (value, groups.next(), groups.next()) {
-            (Some(v), _, _) => v.text.to_string(),
+            (Some(v), _, _) => v.text().to_string(),
             (None, Some(only), None) => only,
             _ => return None,
         };
@@ -1373,21 +1373,21 @@ impl<'a> Proof<'a> {
                 // things, sets of what is given for those.
                 let put = things.put(members, &things_at);
                 let (of, of_type) = (put.letter(), put.member_type());
-                match (value.notation(), value.children.as_slice()) {
+                match (value.notation(), value.children()) {
                     (PROPERTY_OF, [body]) => {
                         let mut letters = self.writer.letters.clone();
-                        letters.insert(value.text.to_string(), of);
+                        letters.insert(value.text().to_string(), of);
                         let inner = self.writer.with_letters(letters);
                         inner.formula(body).map(|b| {
                             lambda(
-                                &super::super::names::letter(&value.text),
+                                &super::super::names::letter(&value.text()),
                                 of_type,
                                 b,
                             )
                         })
                     }
                     _ if value.is_name() => Route::Built(super::super::tactics::hyp(
-                        &super::super::names::letter(&value.text),
+                        &super::super::names::letter(&value.text()),
                     )),
                     _ => Route::no("a property given by other than what it says"),
                 }
@@ -1402,28 +1402,30 @@ impl<'a> Proof<'a> {
                 // A function into the general type gives the
                 // type chosen for it.
                 let gives = given.unwrap_or(*to);
-                match value.children.as_slice() {
+                match value.children() {
                     [body] => {
                         let mut letters = self.writer.letters.clone();
-                        letters
-                            .insert(value.text.to_string(), LetterType::Number(*from));
+                        letters.insert(
+                            value.text().to_string(),
+                            LetterType::Number(*from),
+                        );
                         let mut inner = self.writer.with_letters(letters);
-                        inner.wholes.shift_remove(&*value.text);
+                        inner.wholes.shift_remove(&*value.text());
                         // k ↦ 2^k given for a sum's term stands for
                         // the sum's index the claim runs it over,
                         // in ℕ₀ from 0, so 2^k is written as the
                         // claim's sum writes it.
                         let index = claim.and_then(|c| {
-                            super::super::expr::index_letter_system(c, &value.text)
+                            super::super::expr::index_letter_system(c, &value.text())
                         });
                         if let (super::super::templates::Num::Int, Some(system)) =
                             (*from, index)
                         {
-                            inner.introduce(&value.text, system);
+                            inner.introduce(&value.text(), system);
                         }
                         inner.number_fixed(body, gives).map(|b| {
                             lambda(
-                                &super::super::names::letter(&value.text),
+                                &super::super::names::letter(&value.text()),
                                 super::super::doc::LeanType::Num(*from),
                                 b,
                             )
@@ -1511,7 +1513,7 @@ impl<'a> Proof<'a> {
         let mut at = self.worked_in.get().map_or(least, |w| w.max(least));
         let numbers: Vec<&Node> = claim
             .into_iter()
-            .flat_map(|c| c.children.iter())
+            .flat_map(|c| c.children().iter())
             .filter(|c| self.writer.is_number(c))
             .collect();
         for n in numbers {
@@ -1849,14 +1851,14 @@ impl<'a> Proof<'a> {
                     to: super::super::expr::Members::Things(to),
                 },
                 _,
-            ) if value.notation() == PROPERTY_OF => match value.children.as_slice() {
+            ) if value.notation() == PROPERTY_OF => match value.children() {
                 // Its letter a member of what the things are taken at here:
                 // numbers, or sets, x of x ↦ |x| over 𝒫{1, …, k}.
                 [body] => {
                     let put = things
                         .put(&super::super::expr::Members::Things(*from), &things_at);
                     let mut letters = self.writer.letters.clone();
-                    letters.insert(value.text.to_string(), put.letter());
+                    letters.insert(value.text().to_string(), put.letter());
                     let inner = self.writer.with_letters(letters);
                     // At its own type where that is wider, a count computed
                     // in ℤ as the step's lines compute it.
@@ -1866,7 +1868,7 @@ impl<'a> Proof<'a> {
                     };
                     inner.number_fixed(body, at).map(|b| {
                         lambda(
-                            &super::super::names::letter(&value.text),
+                            &super::super::names::letter(&value.text()),
                             put.member_type(),
                             b,
                         )
@@ -1887,14 +1889,14 @@ impl<'a> Proof<'a> {
             ) if value.notation() == PROPERTY_OF => {
                 let put = things.put(from, &things_at);
                 let gives = given.unwrap_or(*to);
-                match value.children.as_slice() {
+                match value.children() {
                     [body] => {
                         let mut letters = self.writer.letters.clone();
-                        letters.insert(value.text.to_string(), put.letter());
+                        letters.insert(value.text().to_string(), put.letter());
                         let inner = self.writer.with_letters(letters);
                         inner.number_fixed(body, gives).map(|b| {
                             lambda(
-                                &super::super::names::letter(&value.text),
+                                &super::super::names::letter(&value.text()),
                                 put.member_type(),
                                 b,
                             )
@@ -1990,7 +1992,7 @@ impl<'a> Proof<'a> {
                 LetterType::Group | LetterType::Subgroup(_) | LetterType::Graph { .. },
                 _,
             ) => Route::Built(super::super::tactics::hyp(
-                &super::super::names::letter(&value.text),
+                &super::super::names::letter(&value.text()),
             )),
             // The identity is no binder: `1` of the group.
             (LetterType::Identity(_), _) => {
@@ -2009,12 +2011,12 @@ impl<'a> Proof<'a> {
         ty: &LetterType,
         things: &ThingsGiven,
     ) -> Route<super::super::templates::Num> {
-        match (ty, value.children.as_slice()) {
+        match (ty, value.children()) {
             (LetterType::Function { from, .. }, [body])
                 if value.notation() == PROPERTY_OF =>
             {
                 let mut letters = self.writer.letters.clone();
-                letters.insert(value.text.to_string(), LetterType::Number(*from));
+                letters.insert(value.text().to_string(), LetterType::Number(*from));
                 self.writer.with_letters(letters).carrier(body)
             }
             (LetterType::Function { .. }, _) => {
@@ -2039,12 +2041,12 @@ impl<'a> Proof<'a> {
                     }
                 };
                 let mut letters = self.writer.letters.clone();
-                letters.insert(value.text.to_string(), x);
+                letters.insert(value.text().to_string(), x);
                 self.writer.with_letters(letters).carrier(body)
             }
             // Given a map letter into numbers, t : X → ℤ, what it gives.
             (LetterType::Map { .. }, _) => {
-                match self.writer.letters.get(&*value.text) {
+                match self.writer.letters.get(&*value.text()) {
                     Some(LetterType::Map {
                         to: super::super::expr::Members::Numbers(n),
                         ..
@@ -2214,7 +2216,7 @@ impl<'a> Proof<'a> {
         let whole = self.writer.is_and(node);
         // What the reading gives: a definition's right side, a theorem's
         // sentence; its "and" is taken apart as its tree nests it.
-        let read = match (iff, sentence.says.children.as_slice()) {
+        let read = match (iff, sentence.says.children()) {
             (true, [_, right]) => right,
             _ => &sentence.says,
         };
@@ -2407,7 +2409,7 @@ impl<'a> Proof<'a> {
             .iter()
             .filter(|d| {
                 (d.param.is_some() || sum_of_powers(&d.value, &self.writer))
-                    && !narrowed.contains(&d.name.text.to_string())
+                    && !narrowed.contains(&d.name.text().to_string())
             })
             .fold(node.clone(), |n, d| self.put_define(&n, d));
         let stated = match written.spelt_alike(node) {
@@ -2461,7 +2463,7 @@ impl<'a> Proof<'a> {
                 // An item that counts the set in ℕ∞ at a value in ℕ₀, for a
                 // claim that counts it in ℤ: its count and the value's
                 // `toNat` are what `count_value_met` converts, of any set.
-                if let [first, second] = node.children.as_slice() {
+                if let [first, second] = node.children() {
                     let value = match turned {
                         true => first,
                         false => second,
@@ -2753,7 +2755,7 @@ impl<'a> Proof<'a> {
             .cited_defines(&reason.just.refs)
             .iter()
             .filter(|d| d.param.is_none() && sum_of_powers(&d.value, &self.writer))
-            .filter(|d| read_out_in_claim(cited, k, &d.name.text))
+            .filter(|d| read_out_in_claim(cited, k, &d.name.text()))
             .fold(node.clone(), |n, d| self.put_define(&n, d));
         let instance = match self.instance_of(sentence, &binding, Some(&asked), cited) {
             Route::Built(i) => i,
@@ -2862,7 +2864,7 @@ impl<'a> Proof<'a> {
         // where the record read it out in the claim to meet the item
         // (`Meeting::unfolded`); one the item's values name is met by name.
         let mut defines = self.cited_defines(&reason.just.refs);
-        defines.retain(|d| read_out_in_claim(cited, k, &d.name.text));
+        defines.retain(|d| read_out_in_claim(cited, k, &d.name.text()));
         // A function a step has narrowed has its define's equation in the
         // wider type, `↑(f x) = F ↑x` (`narrowed_function`), which meets the
         // goal only where Lean writes f applied and cast up: in a goal of
@@ -2885,8 +2887,8 @@ impl<'a> Proof<'a> {
             })
         };
         defines.retain(|d| {
-            !narrowed.iter().any(|k| *k == *d.name.text)
-                || cast_up_in_goal(&d.name.text)
+            !narrowed.iter().any(|k| *k == *d.name.text())
+                || cast_up_in_goal(&d.name.text())
         });
         let in_goal: Vec<String> = defines
             .iter()
@@ -2922,7 +2924,7 @@ impl<'a> Proof<'a> {
             .iter()
             .fold(node.clone(), |n, d| self.put_define(&n, d));
         let same_sides = all_put.notation() == EQUALITY
-            && matches!(all_put.children.as_slice(), [l, r] if l.spelt_alike(r));
+            && matches!(all_put.children(), [l, r] if l.spelt_alike(r));
         if same_sides && headers.is_empty() && !all_put.spelt_alike(node) {
             let goal = RewriteAt {
                 at: super::super::doc::Location::Goal,
@@ -3412,7 +3414,7 @@ impl<'a> Proof<'a> {
         member: &Node,
         known: &mut Vec<Tactic>,
     ) -> Option<Printed> {
-        let [_, set] = member.children.as_slice() else {
+        let [_, set] = member.children() else {
             return None;
         };
         match super::super::expr::system_of(set) {
@@ -3769,8 +3771,7 @@ impl<'a> Proof<'a> {
         // The check reads a step with the defines it names written out, d of
         // `from D3` as its value 2^(r!), and records what it found so.
         let at = self.held_place(&self.with_named_defines(value), asked)?;
-        let (MEMBERSHIP, [_, set]) =
-            (at.written.notation(), at.written.children.as_slice())
+        let (MEMBERSHIP, [_, set]) = (at.written.notation(), at.written.children())
         else {
             return None;
         };
@@ -3816,7 +3817,7 @@ impl<'a> Proof<'a> {
             }
             for line in self.trees.get(&d.label).into_iter().flatten() {
                 if let ([name, value], EQUALITY) =
-                    (line.node.children.as_slice(), line.node.notation())
+                    (line.node.children(), line.node.notation())
                 {
                     if name.is_name() {
                         out = super::super::expr::put_for(&out, name, value);
@@ -3872,7 +3873,7 @@ impl<'a> Proof<'a> {
         // A definition's right side is the "there is"; a theorem's sentence
         // is one.
         let iff = sentence.says.notation() == BICONDITIONAL;
-        let says = match (iff, sentence.says.children.as_slice()) {
+        let says = match (iff, sentence.says.children()) {
             (true, [_, right]) => right.clone(),
             _ => sentence.says.clone(),
         };

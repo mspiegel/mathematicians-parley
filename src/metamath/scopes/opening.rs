@@ -366,8 +366,8 @@ impl<'a> Elaborator<'a> {
             else {
                 return;
             };
-            self.know_chain(&said.children[0], &left, &first, scope, facts);
-            return self.know_chain(&said.children[1], &right, &second, scope, facts);
+            self.know_chain(&said.children()[0], &left, &first, scope, facts);
+            return self.know_chain(&said.children()[1], &right, &second, scope, facts);
         }
         if said.notation() != EQUAL_CHAIN {
             return;
@@ -377,7 +377,7 @@ impl<'a> Elaborator<'a> {
         // read off the links, the kernel's own.
         let mut links: Vec<(Rpn, Proof)> = Vec::new();
         let (mut held, mut whole) = (term.clone(), proof.clone());
-        for _ in 2..said.children.len() {
+        for _ in 2..said.children().len() {
             let Some(Halves {
                 left,
                 right,
@@ -780,14 +780,14 @@ impl<'a> Elaborator<'a> {
                         // class, and it must avoid whatever the notations
                         // bind.
                         let node = said.clone();
-                        let name = node.leftmost().text.to_string();
+                        let name = node.leftmost().text().to_string();
                         let var = self.fixed_var(&name, &block.scope.clone())?;
                         self.names.insert(name.clone(), t!(var, "cv"));
                         block.variable = Some(var);
                         // `let X be a set` fixes a name over nothing, so
                         // there is no set to record.
                         if node.notation() == MEMBERSHIP {
-                            let set = self.term(&node.children[1])?;
+                            let set = self.term(&node.children()[1])?;
                             self.let_into(name, set);
                         }
                     }
@@ -797,22 +797,21 @@ impl<'a> Elaborator<'a> {
                     // functions from X to Y, which "for all f : X → Y" runs
                     // over and closing gives back; its type is read off the
                     // membership, as an obtained function's is (`elmapi`).
-                    let function =
-                        match (o.kind, node.notation(), node.children.as_slice()) {
-                            (Intro::Let, FUNCTION_TYPE, [f, from, to]) => {
-                                let set = FunctionSet {
-                                    domain: self.term(from)?,
-                                    codomain: self.term(to)?,
-                                };
-                                Some((self.term(f)?, set))
-                            }
-                            _ => None,
-                        };
+                    let function = match (o.kind, node.notation(), node.children()) {
+                        (Intro::Let, FUNCTION_TYPE, [f, from, to]) => {
+                            let set = FunctionSet {
+                                domain: self.term(from)?,
+                                codomain: self.term(to)?,
+                            };
+                            Some((self.term(f)?, set))
+                        }
+                        _ => None,
+                    };
                     let added = match &function {
                         Some((named, set)) => {
                             let over = t!(&set.codomain, &set.domain, "cmap", "co");
                             self.let_into(
-                                node.leftmost().text.to_string(),
+                                node.leftmost().text().to_string(),
                                 over.clone(),
                             );
                             t!(named, over, "wcel")
@@ -915,7 +914,7 @@ impl<'a> Elaborator<'a> {
                 self.names_kept(|me| -> Checked<()> {
                     me.names.insert(over.clone(), general);
                     let node = me.claim_node(&claim)?;
-                    me.freeze(&node.children[2])?;
+                    me.freeze(&node.children()[2])?;
                     Ok(())
                 })?;
                 block.bound = self.bound_as.clone();
@@ -1013,7 +1012,7 @@ impl<'a> Elaborator<'a> {
                 false => Some(self.hypothesis_node(o.kind, &o.body(&self.thm.path))?),
             };
             if let (Intro::Let, Some(node)) = (o.kind, &said) {
-                let name = node.leftmost().text.to_string();
+                let name = node.leftmost().text().to_string();
                 let var = self.fixed_var(&name, &block.scope.clone())?;
                 self.names.insert(name.clone(), t!(var, "cv"));
                 if lets == 0 {
@@ -1022,7 +1021,7 @@ impl<'a> Elaborator<'a> {
                     block.added = Some(var);
                 }
                 lets += 1;
-                let set = self.term(&node.children[1])?;
+                let set = self.term(&node.children()[1])?;
                 self.let_into(name, set);
             }
             // The induction hypothesis is the claim's statement at the letter
@@ -1033,9 +1032,9 @@ impl<'a> Elaborator<'a> {
             let (node, added) = match said {
                 None => {
                     let claim = self.claim_node(&block.owner.claim)?;
-                    let frozen = self.freeze(&claim.children[2])?;
+                    let frozen = self.freeze(&claim.children()[2])?;
                     let added = self.term(&frozen)?;
-                    (claim.children[2].clone(), added)
+                    (claim.children()[2].clone(), added)
                 }
                 Some(said) => {
                     let added = self.term(&said)?;

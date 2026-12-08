@@ -502,7 +502,7 @@ impl<'a> Elaborator<'a> {
     /// binders around the part being read hold.
     fn in_scope_here(&self, node: &Node, bound: &mut Vec<String>) -> bool {
         if node.is_name() {
-            let name = node.text.to_string();
+            let name = node.text().to_string();
             return bound.contains(&name)
                 || self.names.contains_key(&name)
                 || self.from_outside.contains_key(name.as_str());
@@ -517,12 +517,12 @@ impl<'a> Elaborator<'a> {
             .unwrap_or_default();
         let depth = bound.len();
         for &at in &held {
-            if let Some(h) = node.children.get(at).filter(|h| h.is_name()) {
-                bound.push(h.text.to_string());
+            if let Some(h) = node.children().get(at).filter(|h| h.is_name()) {
+                bound.push(h.text().to_string());
             }
         }
         let all = node
-            .children
+            .children()
             .iter()
             .enumerate()
             .filter(|(at, _)| !held.contains(at))
@@ -1023,7 +1023,7 @@ impl<'a> Elaborator<'a> {
         let Some(system) = System::of_label(ends) else {
             return Ok(Route::no(format!("{ends} is no number system")));
         };
-        let [low_term, high_term] = recorded.interval.children.as_slice() else {
+        let [low_term, high_term] = recorded.interval.children() else {
             return Ok(Route::no(format!("{set} has no two ends")));
         };
         let mut proved = Vec::new();
