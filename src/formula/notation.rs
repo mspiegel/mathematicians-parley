@@ -5,6 +5,7 @@ use rustc_hash::FxBuildHasher;
 
 use super::node::Node;
 use super::notation_id::{LiteralId, NotationId, Spelling, NO_LITERAL};
+use super::symbol::Symbol;
 use super::token::is_letter;
 use crate::corpus::{Record, RecordKind};
 use crate::notations::LOGICAL_NOT;
@@ -147,10 +148,12 @@ pub struct Notation {
     /// quote.
     pub pattern: String,
     pub parts: Vec<Part>,
-    /// The literals that follow the first part, up to the next hole:
-    /// `is between` of `_ is between _ and _` (`following_of`). Made with
-    /// `parts`, as the parser asks for it at every notation it turns away.
-    pub following: Vec<String>,
+    /// The literals that follow each part, up to the next hole, by the
+    /// part's place: `is between` after the first part of `_ is between _
+    /// and _`, `and` after the second (`literals_after`). Made with `parts`,
+    /// as the parser asks for them at every notation it tries, and
+    /// interned, as the tokens they are compared with are.
+    literals_after: Vec<Vec<Symbol>>,
     /// The category each hole takes (`categories`).
     pub holes: Vec<String>,
     pub yields: String,
@@ -251,6 +254,19 @@ fn instead_of(r: &Record) -> Checked<bool> {
 }
 
 impl Notation {
+    /// The literals that follow the part at `place`, up to the next hole:
+    /// what closes a hole there, or nothing where a hole follows or the
+    /// pattern ends.
+    pub fn literals_after(&self, place: usize) -> &[Symbol] {
+        self.literals_after.get(place).map_or(&[], Vec::as_slice)
+    }
+
+    /// The literals that follow the first part (`literals_after`): the
+    /// words that show the text writes this notation.
+    pub fn following(&self) -> &[Symbol] {
+        self.literals_after(0)
+    }
+
     /// What the node it builds binds, counted in that node's holes: a
     /// spelling that puts its holes in another notation's order (`places`)
     /// binds the same holes where they end up, so "x" in "f(x) ≠ B for all
@@ -376,7 +392,7 @@ pub struct Repeat {
     /// category.
     pub hole: usize,
     /// The token written before each further one.
-    pub after: String,
+    pub after: Symbol,
     /// What each further one adds to the term the node stands for, `_` being
     /// that one's term and `_′` the term of the one before it, applied to
     /// what the holes before it built.
@@ -401,7 +417,7 @@ pub fn repeat_of(r: &Record) -> Checked<Option<Repeat>> {
     };
     Ok(Some(Repeat {
         hole: m[1].parse().unwrap(),
-        after: m[2].to_string(),
+        after: Symbol::of(&m[2]),
         building: m[3].to_string(),
     }))
 }
@@ -541,14 +557,17 @@ struct Opening {
     denied: &'static [&'static str],
 }
 
-/// The literals that follow a pattern's first part, up to the next hole
-/// (`Notation::following`).
-fn following_of(parts: &[Part]) -> Vec<String> {
-    parts
-        .iter()
-        .skip(1)
-        .map_while(Part::literal)
-        .map(String::from)
+/// The literals that follow each of a pattern's parts, up to the next hole
+/// (`Notation::literals_after`).
+fn literals_after(parts: &[Part]) -> Vec<Vec<Symbol>> {
+    (0..parts.len())
+        .map(|k| {
+            parts[k + 1..]
+                .iter()
+                .map_while(Part::literal)
+                .map(Symbol::of)
+                .collect()
+        })
         .collect()
 }
 
@@ -573,7 +592,7 @@ fn there_is_none(n: &Notation) -> Option<Notation> {
     parts.extend(n.parts[o.says.len()..].iter().cloned());
     Some(Notation {
         pattern: format!("{}{rest}", o.denied.join(" ")),
-        following: following_of(&parts),
+        literals_after: literals_after(&parts),
         parts,
         folds: Some(LOGICAL_NOT.name().to_string()),
         ..n.clone()
@@ -780,7 +799,7 @@ pub fn compile_notations(
                 name: r.name.clone(),
                 pattern: patterns_of(raw)[n].to_string(),
                 parts: parts.clone(),
-                following: following_of(parts),
+                literals_after: literals_after(parts),
                 holes: holes.clone(),
                 yields: yields.clone(),
                 level: str::trim(level).to_string(),

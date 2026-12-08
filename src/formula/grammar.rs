@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::mem;
 use std::ops::{Deref, DerefMut};
 use std::rc::Rc;
+use std::slice;
 use std::sync::Arc;
 
 use indexmap::{IndexMap, IndexSet};
@@ -1359,7 +1360,7 @@ impl<'a> Parser<'a> {
     }
 
     /// Whether the tokens from here on are `run`, a pattern's literals.
-    fn writes_run(&self, run: &[String]) -> bool {
+    fn writes_run(&self, run: &[Symbol]) -> bool {
         !run.is_empty()
             && run
                 .iter()
@@ -1458,7 +1459,7 @@ impl<'a> Parser<'a> {
     /// It is the whole run and not its first literal, since the first may
     /// stand inside the hole as well: the bracket of `(mod n)` is also the
     /// bracket of f(x) in `a ≡ f(x) (mod n)`.
-    fn expression(&mut self, outer: Option<&Notation>, stop: &[&str]) -> Reading {
+    fn expression(&mut self, outer: Option<&Notation>, stop: &[Symbol]) -> Reading {
         let Some(mut left) = self.primary()? else {
             return Ok(None);
         };
@@ -1697,7 +1698,7 @@ impl<'a> Parser<'a> {
             // A phrase a define gives is written only where its file defines
             // it or imports it; where the text writes it anyway, say which.
             if g.phrases.contains(&n.name) && !self.sorts.phrase_in_scope(&n.name) {
-                let run = &n.following;
+                let run = n.following();
                 if self.unimported.is_none() && self.writes_run(run) {
                     self.unimported = Some(format!(
                         "`{}` is the phrase {} defines, which this file does not import",
@@ -1776,14 +1777,14 @@ impl<'a> Parser<'a> {
                 // The tokens after it are the pattern's own, so the text
                 // writes this notation and only the sort of what stands
                 // before it turns it away: say so, in case nothing reads.
-                if self.writes_run(&n.following) {
+                if self.writes_run(n.following()) {
                     let why = Refusal::Sort {
                         letter: left.is_name().then_some(left.text),
                         sort: left.sort.clone(),
                         pattern: &n.pattern,
                         wants: want,
                     };
-                    self.refuse(self.i + n.following.len(), why);
+                    self.refuse(self.i + n.following().len(), why);
                 }
                 continue;
             }
@@ -1806,7 +1807,7 @@ impl<'a> Parser<'a> {
                     // turns it away, as `P = M or P is between A and M`.
                     // Each is named by the words the text wrote for it, as
                     // where the looser notation stands to the left.
-                    let run = &n.following;
+                    let run = n.following();
                     if order == Tighter::Incomparable
                         && n.level != outer.level
                         && !n.level.is_empty()
@@ -1836,7 +1837,7 @@ impl<'a> Parser<'a> {
                     {
                         // The pattern's own tokens follow, so the text writes
                         // it and only the order turns it away: say so.
-                        let run = &n.following;
+                        let run = n.following();
                         if self.writes_run(run) {
                             // Each is named by the words the text wrote for
                             // it, which a pattern shares with its variants.
@@ -2035,8 +2036,6 @@ impl<'a> Parser<'a> {
                         took.push(Some(TokensTaken { from, to: self.i }));
                     } else {
                         let at_edge = k == n.parts.len() - 1;
-                        let mut after: Vec<&str> =
-                            n.parts[k + 1..].iter().map_while(Part::literal).collect();
                         let barrier = if at_edge { Some(n) } else { None };
                         // A hole that repeats ends at its separator, and is
                         // read again after each one: {a, b, c, d, e}. What
@@ -2044,12 +2043,13 @@ impl<'a> Parser<'a> {
                         // one, as a bracket ends any expression.
                         let repeat =
                             n.repeat.as_ref().filter(|r| r.hole == kids.len() + 1);
-                        if let Some(r) = repeat {
-                            after = vec![r.after.as_str()];
-                        }
+                        let after = match repeat {
+                            Some(r) => slice::from_ref(&r.after),
+                            None => n.literals_after(k),
+                        };
                         loop {
                             let from = self.i;
-                            let Some(kid) = self.hole(want, barrier, &after)? else {
+                            let Some(kid) = self.hole(want, barrier, after)? else {
                                 return Ok(None);
                             };
                             kids.push(kid);
@@ -2429,7 +2429,7 @@ impl<'a> Parser<'a> {
         &mut self,
         want: &str,
         barrier: Option<&Notation>,
-        stop: &[&str],
+        stop: &[Symbol],
     ) -> Reading {
         if want == "variable" {
             let Some(tok) = self.peek().cloned() else {
