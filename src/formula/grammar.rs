@@ -21,7 +21,7 @@ use super::notation_id::NotationId;
 use super::symbol::Symbol;
 use super::token::{lowered, tokenise, Lexing, Token, TokenKind};
 use crate::corpus::{Record, RecordKind};
-use crate::memo::Memo;
+use crate::memo::{Frozen, Memo, Seeded};
 use crate::outcome::{Built, Checked, Decline, Declined, Problem, Route};
 use crate::sorts::infer::{function_sort, signature, NotationSorts};
 use crate::sorts::powers::ROOT_SIGN;
@@ -152,6 +152,11 @@ impl<'a> IntoIterator for &'a Sorts {
         self.names.iter()
     }
 }
+
+/// Every sentence one grammar has read, frozen to seed the grammars of
+/// other threads (`Grammar::freeze`, `Grammar::seed`).
+#[derive(Clone, Default)]
+pub struct Parsed(Frozen<String, SentenceReadings, FxBuildHasher>);
 
 /// The readings kept of one sentence (`Grammar::readings`), each with what
 /// the sorts said when it was read.
@@ -286,7 +291,9 @@ pub struct Grammar {
     /// is looked up in the caches and every node in the tables, and with
     /// SipHash the looking up took about half the time reading did.
     tokens: Memo<String, Arc<Vec<Token>>>,
-    readings: RefCell<IndexMap<String, SentenceReadings, FxBuildHasher>>,
+    /// Each sentence read, by its text: those the corpus's reading parsed,
+    /// shared, then those this thread parsed besides (`Grammar::seed`).
+    readings: Seeded<String, SentenceReadings>,
     notation_sorts: OnceCell<Arc<NotationSorts>>,
     binders: OnceCell<Arc<IndexMap<NotationId, Binds, FxBuildHasher>>>,
     binder_sides: OnceCell<Arc<BinderSides>>,
@@ -322,6 +329,18 @@ impl Grammar {
         Ok(made)
     }
 
+    /// Every sentence this grammar has read itself, frozen, leaving it none
+    /// of its own: the corpus's reading hands them to every worker.
+    pub fn freeze(&self) -> Parsed {
+        Parsed(self.readings.freeze())
+    }
+
+    /// Read from now on with the sentences `parsed` holds, looked for there
+    /// first, in place of any seed held before.
+    pub fn seed(&self, parsed: &Parsed) {
+        self.readings.seed_with(parsed.0.clone());
+    }
+
     fn build(records: &[Record]) -> Checked<Grammar> {
         let (notations, words, symbols) = compile_notations(records)?;
         let functions = library_functions(records)?;
@@ -351,7 +370,7 @@ impl Grammar {
             phrases,
             tighter: compile_precedence(records).into_iter().collect(),
             tokens: Memo::default(),
-            readings: RefCell::new(IndexMap::default()),
+            readings: Seeded::default(),
             notation_sorts: OnceCell::new(),
             binders: OnceCell::new(),
             binder_sides: OnceCell::new(),
@@ -584,9 +603,7 @@ pub(super) fn parse(
     let tokens = g.tokens(text, lexing, path, line)?;
     let found = g
         .readings
-        .borrow()
-        .get(text)
-        .and_then(|kept| kept.found(sorts, &g.phrases).cloned());
+        .find(text, |kept| kept.found(sorts, &g.phrases).cloned());
     if let Some(found) = found {
         return Ok(Built(found));
     }
@@ -595,11 +612,11 @@ pub(super) fn parse(
         Err(Stop::Waits(why)) => return Ok(Declined(why)),
         Err(Stop::Defect(problem)) => return Err(problem),
     };
-    g.readings
-        .borrow_mut()
-        .entry(text.to_string())
-        .or_insert_with(|| SentenceReadings::of(&tokens))
-        .keep(node.clone(), sorts, &g.phrases);
+    g.readings.change(
+        text,
+        || SentenceReadings::of(&tokens),
+        |kept| kept.keep(node.clone(), sorts, &g.phrases),
+    );
     Ok(Built(node))
 }
 

@@ -13,15 +13,16 @@
 //! are of two kinds.
 //!
 //! - **Shared by every thread**, read and never changed: the `Corpus`, the
-//!   `Readings` of its sorts, the `ItemReading` of every item, each
+//!   `Readings` of its sorts, whose tables are `Frozen`, the sentences
+//!   parsed to read them (`Sorted`), the `ItemReading` of every item, each
 //!   `CheckedTheorem`, and the trees (`Node`) and sorts (`Sort`) in them.
 //!   Equal leaves and sorts are one object whichever thread made them
 //!   (`formula::interner`). The test `shareable` holds each of these to
 //!   `Send + Sync`, so a field that stops one crossing threads fails there.
 //! - **Owned by one worker**, which fills them as it asks: its `Grammar`,
-//!   with the sentences it has parsed, and its `Checking`, `Known` and
-//!   `Library`. Their caches are `Memo`s and cells, which take no lock, and
-//!   are never handed to another thread.
+//!   whose parsed sentences are `Seeded` with those the reading parsed, and
+//!   its `Checking`, `Known` and `Library`. Their caches are `Memo`s and
+//!   cells, which take no lock, and are never handed to another thread.
 //!
 //! Both kinds hold their parts by `Arc`, so which kind a value is shows in
 //! the list above and in its caches, not in its handles.
@@ -46,6 +47,7 @@ use crate::corpus::{
     proof_files, record_files, Called, Corpus, FileScope, Intro, Item, Method, Record,
     RecordKind, ScopeId, Step, Theorem,
 };
+use crate::formula::grammar::Parsed;
 use crate::formula::notation_id::Spelling;
 use crate::formula::page::{self, Sentence, Sentences, Written};
 use crate::formula::{Grammar, Node, Sort, Sorts};
@@ -73,6 +75,7 @@ use crate::formula::token::RAISED;
 use crate::formula::Binds;
 use crate::formula::{Whole, RAISED_HOLE};
 use crate::matching::{Binding, Defined, FxIndexMap};
+use crate::memo::Frozen;
 use crate::notations::{APPLICATION, CARDINALITY, FOR_ALL, FUNCTION_TYPE, MEMBERSHIP};
 use crate::rules::System;
 /// What the check printed, and the status it exits with.
@@ -285,8 +288,8 @@ fn front_on(
             .join()
             .expect("the thread reading the sorts did not panic")
     });
-    let readings = match sorted {
-        Ok(readings) => readings,
+    let sorted = match sorted {
+        Ok(sorted) => sorted,
         // A notation no grammar can be built from ends the run, with what
         // the corpus as read was found to say, as `prepared_in` ends it.
         Err(p) => {
@@ -300,7 +303,7 @@ fn front_on(
             return Err(summary(report, counts_of(corpus)));
         }
     };
-    let readings = &readings;
+    let sorted = &sorted;
     let next = AtomicUsize::new(0);
     let mut found = Some(mem::take(&mut read.report));
     let done = thread::scope(|scope| {
@@ -309,7 +312,7 @@ fn front_on(
                 let next = &next;
                 let report = found.take().unwrap_or_default();
                 scope.spawn(move || {
-                    front_worker(corpus, readings, report, ask, next, w == 0)
+                    front_worker(corpus, sorted, report, ask, next, w == 0)
                 })
             })
             .collect();
@@ -340,14 +343,19 @@ struct Taken {
 }
 
 /// The sorts of every record and theorem of `corpus` (`read_sorts`), read
-/// with a grammar of this thread's.
-fn sorts_of(corpus: &Corpus) -> Checked<Readings> {
+/// with a grammar of this thread's, and the sentences that grammar parsed,
+/// frozen for the workers' grammars to start from.
+fn sorts_of(corpus: &Corpus) -> Checked<Sorted> {
     let grammar = Grammar::load(&corpus.records)?;
     let env = Env {
         g: &grammar,
         scopes: &corpus.scopes,
     };
-    Ok(read_sorts(corpus, env, None))
+    let readings = read_sorts(corpus, env, None);
+    Ok(Sorted {
+        readings,
+        parsed: grammar.freeze(),
+    })
 }
 
 /// One worker of `front`: each theorem it takes of `corpus` checked and
@@ -357,7 +365,7 @@ fn sorts_of(corpus: &Corpus) -> Checked<Readings> {
 #[allow(clippy::type_complexity)]
 fn front_worker(
     corpus: &Corpus,
-    readings: &Readings,
+    sorted: &Sorted,
     report: Report,
     ask: &Ask<'_>,
     next: &AtomicUsize,
@@ -368,7 +376,7 @@ fn front_worker(
     } else {
         CorpusChecks::Skipped
     };
-    prepared_in(corpus, report, checks, Sorting::Shared(readings), |_, c| {
+    prepared_in(corpus, report, checks, Sorting::Shared(sorted), |_, c| {
         let taken = taken(c, ask, || Some(next.fetch_add(1, Ordering::Relaxed)));
         let library = first.then(|| library_reading(c, &corpus.records));
         (taken, library)
@@ -2360,15 +2368,15 @@ struct Readings {
     store: infer::Store,
     /// The reader of each item record and each theorem's statement, by its
     /// qualified name.
-    statements: IndexMap<String, infer::Reader>,
+    statements: Frozen<String, infer::Reader>,
     /// Each item record's sorts, by its place among the records.
-    record_sorts: IndexMap<usize, Sorts>,
+    record_sorts: Frozen<usize, Sorts>,
     /// Each proof file's theorems as read with their citations, in the
     /// order the file writes them.
-    theorems: IndexMap<String, Vec<TheoremReading>>,
+    theorems: Frozen<String, Vec<TheoremReading>>,
     /// How a citation reads each theorem's statement, by its qualified
     /// name (`cited_statement`).
-    cited: IndexMap<String, CitedStatement>,
+    cited: Frozen<String, CitedStatement>,
     /// Every sentence of every item a citation may name, read with the
     /// item's sorts (`Library::item_readings`), which every theorem's
     /// record holds.
@@ -2484,7 +2492,7 @@ fn read_sorts(corpus: &Corpus, env: Env<'_>, reuse: Option<&Reuse>) -> Readings 
     }
     // A theorem is cited by its statement, which is all a proof citing it
     // sees, read once for the checker and the build (`cited_statement`).
-    let cited = theorems
+    let cited: IndexMap<String, CitedStatement> = theorems
         .iter()
         .map(|thm| {
             let statement = match reuse.and_then(|k| k.cited(thm)) {
@@ -2499,10 +2507,10 @@ fn read_sorts(corpus: &Corpus, env: Env<'_>, reuse: Option<&Reuse>) -> Readings 
     let items = Arc::new(library.item_readings());
     Readings {
         store,
-        statements,
-        record_sorts,
-        theorems: read,
-        cited,
+        statements: statements.into(),
+        record_sorts: record_sorts.into(),
+        theorems: read.into(),
+        cited: cited.into(),
         items,
     }
 }
@@ -2696,8 +2704,15 @@ enum Sorting<'k> {
     /// files not edited taken as it is.
     Read(Option<&'k Reuse<'k>>),
     /// Read once already (`front`), and shared by every preparation given
-    /// it.
-    Shared(&'k Readings),
+    /// it, whose grammar starts from the sentences the reading parsed.
+    Shared(&'k Sorted),
+}
+
+/// The corpus's sorts as one thread read them (`sorts_of`), and every
+/// sentence it parsed to read them.
+struct Sorted {
+    readings: Readings,
+    parsed: Parsed,
 }
 
 /// `prepared` of a corpus already read, with what reading it found.
@@ -2740,6 +2755,9 @@ fn prepared_in<T>(
             return Err(summary(report, counts));
         }
     };
+    if let Sorting::Shared(sorted) = sorting {
+        grammar.seed(&sorted.parsed);
+    }
     let env = Env {
         g: &grammar,
         scopes,
@@ -2763,7 +2781,7 @@ fn prepared_in<T>(
             read_here = read_sorts(corpus, env, reuse);
             &read_here
         }
-        Sorting::Shared(readings) => readings,
+        Sorting::Shared(sorted) => &sorted.readings,
     };
     let record_sorts = &readings.record_sorts;
     if run {
@@ -3720,6 +3738,7 @@ mod tests {
     #[test]
     fn a_reading_of_the_corpus_can_be_shared_by_threads() {
         shareable::<Readings>();
+        shareable::<Sorted>();
         shareable::<Corpus>();
         shareable::<Node>();
         shareable::<Sort>();
