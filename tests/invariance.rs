@@ -37,7 +37,7 @@ use parley::metamath::elaborate::Options;
 use parley::metamath::where_set_mm;
 use parley::metamath::Library;
 use parley::source::{Disk, Memory, Overlay, Source};
-use parley::threads::in_order_slots;
+use parley::threads::{in_order_slots, threads};
 use parley::tools::build::lean::{self, Failure, Made};
 use parley::tools::build::{library, verified, Libraries, Loaded};
 use parley::tools::{lean_gate, path_of, verify};
@@ -484,7 +484,7 @@ fn a_line_spelt_otherwise_leaves_the_record_as_it_was() {
         checker::obtained_there(&clean).expect("the corpus reads"),
         checker::bound_there(&clean).expect("the corpus reads"),
         checker::said_once_there(&clean).expect("the corpus reads"),
-        checker::needed_there(&clean).expect("the corpus reads"),
+        checker::needed_there(&clean, threads()).expect("the corpus reads"),
     );
     let mut compared = 0;
     let mut differ = Vec::new();
@@ -662,7 +662,7 @@ fn a_rewritten_proof_is_one_lean_accepts() {
         checker::obtained_there(&clean).expect("the corpus reads"),
         checker::bound_there(&clean).expect("the corpus reads"),
         checker::said_once_there(&clean).expect("the corpus reads"),
-        checker::needed_there(&clean).expect("the corpus reads"),
+        checker::needed_there(&clean, SLOTS).expect("the corpus reads"),
     );
     let trees: Vec<Memory> = changes
         .iter()
@@ -745,7 +745,7 @@ fn a_proof_means_what_it_says_however_it_spells_it() {
         checker::obtained_there(&clean).expect("the corpus reads"),
         checker::bound_there(&clean).expect("the corpus reads"),
         checker::said_once_there(&clean).expect("the corpus reads"),
-        checker::needed_there(&clean).expect("the corpus reads"),
+        checker::needed_there(&clean, SLOTS).expect("the corpus reads"),
     );
     let trees: Vec<Changed> = changes
         .iter()

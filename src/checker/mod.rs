@@ -271,12 +271,10 @@ pub fn front(source: &dyn Source, ask: &Ask<'_>) -> Result<Front, Outcome> {
     front_on(threads::threads(), source, ask)
 }
 
-/// `front` on `workers` workers, whatever `PARLEY_THREADS` says.
-fn front_on(
-    workers: usize,
-    source: &dyn Source,
-    ask: &Ask<'_>,
-) -> Result<Front, Outcome> {
+/// The corpus under `source` read, and the sorts of its records and
+/// theorems read once from it on a thread of their own (`sorts_of`), for
+/// workers to share (`Sorting::Shared`).
+fn read_and_sorted(source: &dyn Source) -> Result<(Read, Sorted), Outcome> {
     let mut read = read_corpus(source, &FileReads::new())?;
     if !read.whole {
         let counts = counts_of(&read.corpus);
@@ -289,8 +287,8 @@ fn front_on(
             .join()
             .expect("the thread reading the sorts did not panic")
     });
-    let sorted = match sorted {
-        Ok(sorted) => sorted,
+    match sorted {
+        Ok(sorted) => Ok((read, sorted)),
         // A notation no grammar can be built from ends the run, with what
         // the corpus as read was found to say, as `prepared_in` ends it.
         Err(p) => {
@@ -301,9 +299,19 @@ fn front_on(
                 &index(&corpus.records, &corpus.theorems),
             );
             report.problems.push(p);
-            return Err(summary(report, counts_of(corpus)));
+            Err(summary(report, counts_of(corpus)))
         }
-    };
+    }
+}
+
+/// `front` on `workers` workers, whatever `PARLEY_THREADS` says.
+fn front_on(
+    workers: usize,
+    source: &dyn Source,
+    ask: &Ask<'_>,
+) -> Result<Front, Outcome> {
+    let (mut read, sorted) = read_and_sorted(source)?;
+    let corpus = &read.corpus;
     let sorted = &sorted;
     let next = AtomicUsize::new(0);
     let mut found = Some(mem::take(&mut read.report));
@@ -2252,37 +2260,104 @@ pub struct NeededThere {
     pub at: usize,
 }
 
-/// Each step, in every theorem, that a step citing it needs.
-pub fn needed_there(source: &dyn Source) -> Result<Vec<NeededThere>, Outcome> {
-    prepared(source, |_, c| {
-        let mut out = Vec::new();
-        for (i, thm) in c.theorems.iter().enumerate() {
-            let (k, clashes) = (&c.known[i], &c.clashes[i]);
-            for citer in &thm.steps {
-                let mut found = None;
-                for cited in &thm.steps {
-                    let number = cited.number.to_string();
-                    if !citer.just.refs.contains(&number) {
-                        continue;
-                    }
-                    let found = found
-                        .get_or_insert_with(|| found_alone(c, thm, citer, k, clashes));
-                    let mut lighter = citer.clone();
-                    lighter.just.refs.retain(|r| *r != number);
-                    lighter.just.from.retain(|r| *r != number);
-                    if !found_alone(c, thm, &lighter, k, clashes).within(found) {
-                        out.push(NeededThere {
-                            path: thm.path.clone(),
-                            line: cited.line,
-                            at: citer.line,
-                        });
-                    }
-                }
+/// Each step, in every theorem, that a step citing it needs, worked out on
+/// `workers` workers that share the theorems out (`each_theorem_on`): each
+/// step is checked again once for every citation it makes, which is many
+/// checks of the corpus over.
+pub fn needed_there(
+    source: &dyn Source,
+    workers: usize,
+) -> Result<Vec<NeededThere>, Outcome> {
+    let each = each_theorem_on(workers, source, needed_in)?;
+    Ok(each.into_iter().flatten().collect())
+}
+
+/// Each step of theorem `i` that a step citing it needs (`needed_there`).
+fn needed_in(c: &Checking<'_>, i: usize) -> Vec<NeededThere> {
+    let thm = &c.theorems[i];
+    let (k, clashes) = (&c.known[i], &c.clashes[i]);
+    let mut out = Vec::new();
+    for citer in &thm.steps {
+        let mut found = None;
+        for cited in &thm.steps {
+            let number = cited.number.to_string();
+            if !citer.just.refs.contains(&number) {
+                continue;
+            }
+            let found =
+                found.get_or_insert_with(|| found_alone(c, thm, citer, k, clashes));
+            let mut lighter = citer.clone();
+            lighter.just.refs.retain(|r| *r != number);
+            lighter.just.from.retain(|r| *r != number);
+            if !found_alone(c, thm, &lighter, k, clashes).within(found) {
+                out.push(NeededThere {
+                    path: thm.path.clone(),
+                    line: cited.line,
+                    at: citer.line,
+                });
             }
         }
-        out
-    })
-    .map(|(_, _, needed)| needed)
+    }
+    out
+}
+
+/// What `of` gives for each theorem of the corpus under `source`, in the
+/// theorems' order, worked out on `workers` workers that share the
+/// theorems out as `front`'s do: the sorts read once, and each worker
+/// taking the next theorem not yet taken.
+fn each_theorem_on<T: Send>(
+    workers: usize,
+    source: &dyn Source,
+    of: impl Fn(&Checking<'_>, usize) -> T + Sync,
+) -> Result<Vec<T>, Outcome> {
+    let (read, sorted) = read_and_sorted(source)?;
+    let corpus = &read.corpus;
+    let next = AtomicUsize::new(0);
+    let of = &of;
+    let sorted = &sorted;
+    let next = &next;
+    let done = thread::scope(|scope| {
+        let running: Vec<_> = (0..workers.max(1))
+            .map(|_| {
+                scope.spawn(move || {
+                    let checks = CorpusChecks::Skipped;
+                    let sorting = Sorting::Shared(sorted);
+                    prepared_in(corpus, Report::default(), checks, sorting, |_, c| {
+                        let mut out = Vec::new();
+                        loop {
+                            let i = next.fetch_add(1, Ordering::Relaxed);
+                            if i >= c.theorems.len() {
+                                return out;
+                            }
+                            out.push(Numbered {
+                                at: i,
+                                value: of(c, i),
+                            });
+                            c.known[i].forget();
+                        }
+                    })
+                })
+            })
+            .collect();
+        running
+            .into_iter()
+            .map(|h| h.join().expect("no worker thread panicked"))
+            .collect::<Vec<_>>()
+    });
+    let mut all = Vec::new();
+    for worker in done {
+        let (_, _, numbered) = worker?;
+        all.extend(numbered);
+    }
+    all.sort_by_key(|n| n.at);
+    Ok(all.into_iter().map(|n| n.value).collect())
+}
+
+/// What a worker gave for a theorem, with the theorem's place, so that
+/// what every worker gave is put back in the theorems' order.
+struct Numbered<T> {
+    at: usize,
+    value: T,
 }
 
 /// Every sentence a step claims or requires, printed from its tree and read
