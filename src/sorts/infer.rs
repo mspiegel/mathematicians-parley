@@ -28,6 +28,7 @@ use std::sync::Arc;
 
 use indexmap::{IndexMap, IndexSet};
 use rustc_hash::FxHashMap;
+use smallvec::SmallVec;
 
 use crate::corpus::define::{KindSaid, SlotKind, Thing};
 use crate::corpus::{
@@ -427,6 +428,27 @@ impl Template {
 pub struct Signature {
     parts: Vec<Template>,
     result: Template,
+    /// The sort each part and then the result always is, where it has no
+    /// variable: made once and shared by every instance, which would
+    /// otherwise build it again node by node.
+    fixed: Vec<Option<SortTerm>>,
+}
+
+/// Fresh sorts for a node's holes (`Signature::instances`), kept inline
+/// where they fit: every node read and every signature tried against what
+/// fills its holes makes them, and most notations have four holes or fewer.
+pub type HoleSorts = SmallVec<[SortTerm; 4]>;
+
+/// The sort a template always is, where it has no variable.
+fn fixed(t: &Template) -> Option<SortTerm> {
+    Some(match t {
+        Template::Atom(a) => SortTerm::Atom(*a),
+        Template::Var(_) => return None,
+        Template::Set(c) => SortTerm::set(fixed(c)?),
+        Template::Property(c) => SortTerm::property(fixed(c)?),
+        Template::Function(a, b) => SortTerm::function(fixed(a)?, fixed(b)?),
+        Template::Pair(a, b) => SortTerm::pair(fixed(a)?, fixed(b)?),
+    })
 }
 
 /// Two holes of a signature, one a thing and the other a set holding
@@ -490,7 +512,7 @@ impl Signature {
         store: &mut Store,
         count: usize,
         repeats: bool,
-    ) -> Option<(Vec<SortTerm>, SortTerm)> {
+    ) -> Option<(HoleSorts, SortTerm)> {
         let extra = count.checked_sub(self.parts.len())?;
         if extra > 0 && (!repeats || self.parts.is_empty()) {
             return None;
@@ -499,22 +521,44 @@ impl Signature {
     }
 
     /// Fresh hole sorts and result sort, with fresh variables.
-    pub fn fresh(&self, store: &mut Store) -> (Vec<SortTerm>, SortTerm) {
+    pub fn fresh(&self, store: &mut Store) -> (HoleSorts, SortTerm) {
         self.instances(store, 0)
+    }
+
+    fn new(parts: Vec<Template>, result: Template) -> Signature {
+        let fixed = parts.iter().chain([&result]).map(fixed).collect();
+        Signature {
+            parts,
+            result,
+            fixed,
+        }
     }
 
     /// The holes and the result instantiated together, with `extra` more of
     /// the last hole after the signature's own.
-    fn instances(&self, store: &mut Store, extra: usize) -> (Vec<SortTerm>, SortTerm) {
+    fn instances(&self, store: &mut Store, extra: usize) -> (HoleSorts, SortTerm) {
         let mut names: [Option<SortTerm>; VARIABLES] = [const { None }; VARIABLES];
-        let holes = self
-            .parts
-            .iter()
-            .chain(self.parts.last().into_iter().cycle().take(extra))
-            .map(|t| instance(t, &mut names, store))
-            .collect();
-        let result = instance(&self.result, &mut names, store);
+        let mut holes = HoleSorts::new();
+        let last = self.parts.len().checked_sub(1);
+        for k in (0..self.parts.len()).chain(last.into_iter().cycle().take(extra)) {
+            holes.push(self.instance_of(k, &mut names, store));
+        }
+        let result = self.instance_of(self.parts.len(), &mut names, store);
         (holes, result)
+    }
+
+    /// Part `k` instantiated, the result where `k` is past the parts: the
+    /// shared sort where it has no variable.
+    fn instance_of(
+        &self,
+        k: usize,
+        names: &mut [Option<SortTerm>; VARIABLES],
+        store: &mut Store,
+    ) -> SortTerm {
+        if let Some(sort) = &self.fixed[k] {
+            return sort.clone();
+        }
+        instance(self.parts.get(k).unwrap_or(&self.result), names, store)
     }
 
     /// Whether what fills the holes, in the sorts the reading settled, fits
@@ -647,10 +691,7 @@ pub fn signature(text: &str) -> Route<Signature> {
         }
     }
     let result = templates.pop().unwrap();
-    Built(Signature {
-        parts: templates,
-        result,
-    })
+    Built(Signature::new(templates, result))
 }
 
 /// A library function's `sort` line, `number, number → number`, as the one
@@ -669,10 +710,7 @@ pub fn function_signature(text: &str) -> Route<Signature> {
         .fold(said.result, |value, argument| {
             Template::Function(Box::new(argument), Box::new(value))
         });
-    Built(Signature {
-        parts: Vec::new(),
-        result,
-    })
+    Built(Signature::new(Vec::new(), result))
 }
 
 /// The sort a library function's name has in a formula, read off its `sort`
