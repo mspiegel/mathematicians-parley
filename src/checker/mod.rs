@@ -304,7 +304,12 @@ fn front_worker(
     next: &AtomicUsize,
     first: bool,
 ) -> Result<(Report, Counts, (Vec<Taken>, Option<LibraryReading>)), Outcome> {
-    prepared_in(corpus, report, None, |_, c| {
+    let checks = if first {
+        CorpusChecks::Run
+    } else {
+        CorpusChecks::Skipped
+    };
+    prepared_in(corpus, report, checks, None, |_, c| {
         let taken = taken(c, ask, || Some(next.fetch_add(1, Ordering::Relaxed)));
         let library = first.then(|| library_reading(c, &corpus.records));
         (taken, library)
@@ -1464,14 +1469,20 @@ fn edited_run(read: Read, kept: Option<Kept<'_>>, edited: &[String]) -> Outcome 
             readings: k.readings,
             moved: reached_from(&corpus.scopes, k.changed),
         });
-        prepared_in(&corpus, report, reuse.as_ref(), |_, c| {
-            let reached = reached_from(c.scopes, edited);
-            let theorems = c.theorems;
-            let mut at = (0..theorems.len())
-                .filter(|&i| reached.contains(theorems[i].path.as_str()));
-            let taken = taken(c, &ask, || at.next());
-            (taken, library_reading(c, &corpus.records))
-        })
+        prepared_in(
+            &corpus,
+            report,
+            CorpusChecks::Run,
+            reuse.as_ref(),
+            |_, c| {
+                let reached = reached_from(c.scopes, edited);
+                let theorems = c.theorems;
+                let mut at = (0..theorems.len())
+                    .filter(|&i| reached.contains(theorems[i].path.as_str()));
+                let taken = taken(c, &ask, || at.next());
+                (taken, library_reading(c, &corpus.records))
+            },
+        )
     };
     let (report, counts, (taken, library)) = match checked {
         Ok(checked) => checked,
@@ -1841,8 +1852,13 @@ impl Clean {
     pub fn read(source: &dyn Source) -> Result<Clean, Outcome> {
         let read = read_corpus(source, &FileReads::new())?;
         let phrases = phrase_records_said(&read.corpus.records);
-        let (_, _, readings) =
-            prepared_in(&read.corpus, read.report, None, |_, c| Readings::of(c))?;
+        let (_, _, readings) = prepared_in(
+            &read.corpus,
+            read.report,
+            CorpusChecks::Run,
+            None,
+            |_, c| Readings::of(c),
+        )?;
         Ok(Clean {
             files: read.files,
             readings,
@@ -2483,7 +2499,17 @@ fn prepared<T>(
     then: impl FnOnce(&mut Report, &mut Checking<'_>) -> T,
 ) -> Result<(Report, Counts, T), Outcome> {
     let read = read_corpus(source, &FileReads::new())?;
-    prepared_in(&read.corpus, read.report, None, then)
+    prepared_in(&read.corpus, read.report, CorpusChecks::Run, None, then)
+}
+
+/// Whether a preparation of the corpus (`prepared_in`) also checks it as a
+/// whole: its records, imports, citation cycles, names and defines. What
+/// those checks find goes only to the report, so a preparation whose report
+/// is not said, as every worker of `front` but the first, leaves them out.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum CorpusChecks {
+    Run,
+    Skipped,
 }
 
 /// `prepared` of a corpus already read, with what reading it found.
@@ -2491,9 +2517,11 @@ fn prepared<T>(
 fn prepared_in<T>(
     corpus: &Corpus,
     mut report: Report,
+    checks: CorpusChecks,
     reuse: Option<&Reuse>,
     then: impl FnOnce(&mut Report, &mut Checking<'_>) -> T,
 ) -> Result<(Report, Counts, T), Outcome> {
+    let run = checks == CorpusChecks::Run;
     let Corpus {
         records,
         theorems,
@@ -2507,33 +2535,11 @@ fn prepared_in<T>(
             methods.insert(r.name.replace('-', " "), i);
         }
     }
-    database::check_database(&mut report, records);
-    database::check_notation(&mut report, records);
     let words = structure::declared_words(records);
-
     let items = index(records, theorems);
-    let mut seen: IndexMap<String, usize> = IndexMap::new();
-    for thm in theorems {
-        let name = thm.qualified();
-        if let Some(at) = seen.get(&name) {
-            report.say(
-                &thm.path,
-                thm.line,
-                format!("{} {} is already proved at line {at}", thm.called, thm.name),
-            );
-        }
-        seen.entry(name).or_insert(thm.line);
+    if run {
+        check_read(&mut report, corpus, &items);
     }
-    check_proofs_named(&mut report, records, theorems);
-    // The library files a proof may import: those whose items it may cite.
-    let library: IndexSet<String> = records
-        .iter()
-        .filter(|r| r.kind.is_item())
-        .map(|r| r.module().to_string())
-        .collect();
-    structure::check_imports(&mut report, theorems, scopes, &items, &library);
-    structure::check_forbids(&mut report, theorems, scopes, &items);
-    structure::check_citation_cycles(&mut report, theorems, records);
 
     let counts = counts_of(corpus);
 
@@ -2550,22 +2556,9 @@ fn prepared_in<T>(
         g: &grammar,
         scopes,
     };
-    structure::check_function_names(&mut report, theorems, scopes, &grammar.functions);
-    // Which names a file writes is read off its formulas' tokens, which the
-    // grammar lexes.
-    let files_tokens = structure::files_tokens(theorems, scopes, &grammar);
-    structure::check_definitions(&mut report, theorems, scopes, &files_tokens);
-    structure::check_phrase_imports(
-        &mut report,
-        theorems,
-        scopes,
-        records,
-        &files_tokens,
-    );
-    structure::check_file_defines(&mut report, env);
-    structure::check_phrases(&mut report, records, env);
-    structure::check_function_imports(&mut report, scopes, &files_tokens);
-    database::check_functions(&mut report, &grammar);
+    if run {
+        check_written(&mut report, corpus, env);
+    }
     // A library function's name of several letters reads as one, as a word
     // does, so two names run together into it are caught as into a word.
     let mut words = words;
@@ -2600,31 +2593,9 @@ fn prepared_in<T>(
         record_sorts.insert(i, sorts);
         statements.insert(r.qualified(), reader);
     }
-    for (i, r) in records
-        .iter()
-        .enumerate()
-        .filter(|(_, r)| !r.ranges.is_empty())
-    {
-        let lets: Vec<Written> = r
-            .hypotheses
-            .iter()
-            .filter(|h| h.kind == Intro::Let)
-            .map(|h| h.body(&r.path))
-            .collect();
-        let parts = sorts::record_formulas(r);
-        structure::check_ranges(
-            &mut report,
-            &r.path,
-            &r.ranges,
-            &lets,
-            &sorts::written_tokens(&parts, &grammar),
-            env,
-            &record_sorts[&i],
-        );
+    if run {
+        check_records(&mut report, records, env, &record_sorts);
     }
-    database::check_statements(&mut report, records, env, &record_sorts);
-    database::check_unsorted(&mut report, records, env, &record_sorts);
-    database::check_symbols(&mut report, records);
     let defined = formulas::defined_words(&mut report, records, env, &record_sorts);
     let operations = formulas::operations(records);
     let real_operations = formulas::real_operations(records);
@@ -2642,7 +2613,9 @@ fn prepared_in<T>(
     }
     let ctx = Context::new(env.g, records);
     let targets = Targets::of(env.g, records);
-    angles::check_record_angles(&mut report, records, env, &record_sorts, &ctx);
+    if run {
+        angles::check_record_angles(&mut report, records, env, &record_sorts, &ctx);
+    }
     let mut known: Vec<Known> = Vec::new();
     let mut clashes: Vec<Vec<infer::Clash>> = Vec::new();
     let mut nth_in_file: IndexMap<&str, usize> = IndexMap::new();
@@ -2678,9 +2651,10 @@ fn prepared_in<T>(
         })
         .collect();
     let library = Library::new(records, Cow::Borrowed(&record_sorts), proved, env);
-    check_proofs_state_records(&mut report, records, &library);
-
-    formulas::check_item_clashes(&mut report, &statements, &items);
+    if run {
+        check_proofs_state_records(&mut report, records, &library);
+        formulas::check_item_clashes(&mut report, &statements, &items);
+    }
     let methods: IndexMap<String, &Record> = methods
         .iter()
         .map(|(name, &i)| (name.clone(), &records[i]))
@@ -2708,6 +2682,96 @@ fn prepared_in<T>(
     };
     let out = then(&mut report, &mut checking);
     Ok((report, counts, out))
+}
+
+/// The corpus as read checked as a whole, before any formula is: its
+/// records, every theorem named once and every proof a record names, and
+/// each file's imports, forbids and citations.
+fn check_read(report: &mut Report, corpus: &Corpus, items: &IndexMap<String, Item>) {
+    let Corpus {
+        records,
+        theorems,
+        scopes,
+    } = corpus;
+    database::check_database(report, records);
+    database::check_notation(report, records);
+    let mut seen: IndexMap<String, usize> = IndexMap::new();
+    for thm in theorems {
+        let name = thm.qualified();
+        if let Some(at) = seen.get(&name) {
+            report.say(
+                &thm.path,
+                thm.line,
+                format!("{} {} is already proved at line {at}", thm.called, thm.name),
+            );
+        }
+        seen.entry(name).or_insert(thm.line);
+    }
+    check_proofs_named(report, records, theorems);
+    // The library files a proof may import: those whose items it may cite.
+    let library: IndexSet<String> = records
+        .iter()
+        .filter(|r| r.kind.is_item())
+        .map(|r| r.module().to_string())
+        .collect();
+    structure::check_imports(report, theorems, scopes, items, &library);
+    structure::check_forbids(report, theorems, scopes, items);
+    structure::check_citation_cycles(report, theorems, records);
+}
+
+/// What each file writes checked against what it may write, once the
+/// grammar is built: the functions, phrases and defines it names.
+fn check_written(report: &mut Report, corpus: &Corpus, env: Env<'_>) {
+    let Corpus {
+        records,
+        theorems,
+        scopes,
+    } = corpus;
+    structure::check_function_names(report, theorems, scopes, &env.g.functions);
+    // Which names a file writes is read off its formulas' tokens, which the
+    // grammar lexes.
+    let files_tokens = structure::files_tokens(theorems, scopes, env.g);
+    structure::check_definitions(report, theorems, scopes, &files_tokens);
+    structure::check_phrase_imports(report, theorems, scopes, records, &files_tokens);
+    structure::check_file_defines(report, env);
+    structure::check_phrases(report, records, env);
+    structure::check_function_imports(report, scopes, &files_tokens);
+    database::check_functions(report, env.g);
+}
+
+/// The records checked once each item's statement is read: their ranges,
+/// statements, sorts and symbols.
+fn check_records(
+    report: &mut Report,
+    records: &[Record],
+    env: Env<'_>,
+    record_sorts: &IndexMap<usize, Sorts>,
+) {
+    for (i, r) in records
+        .iter()
+        .enumerate()
+        .filter(|(_, r)| !r.ranges.is_empty())
+    {
+        let lets: Vec<Written> = r
+            .hypotheses
+            .iter()
+            .filter(|h| h.kind == Intro::Let)
+            .map(|h| h.body(&r.path))
+            .collect();
+        let parts = sorts::record_formulas(r);
+        structure::check_ranges(
+            report,
+            &r.path,
+            &r.ranges,
+            &lets,
+            &sorts::written_tokens(&parts, env.g),
+            env,
+            &record_sorts[&i],
+        );
+    }
+    database::check_statements(report, records, env, record_sorts);
+    database::check_unsorted(report, records, env, record_sorts);
+    database::check_symbols(report, records);
 }
 
 /// A theorem of the standard library proved in Parley is stated by its
