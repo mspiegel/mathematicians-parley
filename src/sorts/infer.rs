@@ -122,7 +122,10 @@ struct VarData {
 /// statement's sorts are copied into the reader of the proof citing it.
 #[derive(Clone, Default)]
 pub struct Store {
-    vars: Vec<VarData>,
+    /// Kept inline up to eight: a store is made for every signature tried
+    /// against what fills its holes (`Signature::admits`), and holds the
+    /// few variables of that signature.
+    vars: SmallVec<[VarData; 8]>,
 }
 
 impl Store {
