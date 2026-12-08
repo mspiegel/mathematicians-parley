@@ -1841,7 +1841,7 @@ impl<'a> Parser<'a> {
             }
             // A phrase a define gives is written only where its file defines
             // it or imports it; where the text writes it anyway, say which.
-            if g.phrases.contains(&n.name) && !self.sorts.phrase_in_scope(&n.name) {
+            if n.phrase && !self.sorts.phrase_in_scope(&n.name) {
                 let run = n.following();
                 if self.unimported.is_none() && self.writes_run(run) {
                     self.unimported = Some(format!(

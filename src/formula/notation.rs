@@ -193,6 +193,10 @@ pub struct Notation {
     /// that name instead (`shadowed`): i is the imaginary unit until a line
     /// introduces an i of its own.
     pub shadowed: bool,
+    /// Whether its record is a phrase a define gives, written only where
+    /// that define is in scope (`Grammar::phrases`). Read from the record
+    /// once, as the parser asks it of every notation after every term.
+    pub phrase: bool,
     /// The category a hole must want for this pattern to be read there
     /// (`wanted`): the open interval is a reading of `(a, b)` only where a
     /// set is wanted, and the pair everywhere else.
@@ -828,6 +832,7 @@ pub fn compile_notations(
                     .map(|f| Wrap::new(f[1].parse().unwrap(), &f[2])),
                 repeat: repeat.clone(),
                 shadowed: r.field("shadowed").is_some(),
+                phrase: r.phrase.is_some(),
                 wanted: r.field("wanted").map(|w| str::trim(w).to_string()),
                 instead,
                 decided: decided_of(r),
