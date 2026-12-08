@@ -1670,23 +1670,8 @@ pub fn check_recursions(report: &mut Report, thm: &Theorem, known: &Known) {
                         continue;
                     }
                 };
-                let applied = |node: &Node| {
-                    node.notation() == APPLICATION
-                        && node.children.len() == 2
-                        && node.children[0].is_name()
-                        && said.names.iter().any(|n| *n == node.children[0].text)
-                };
                 let nodes = walk(slice::from_ref(&tree));
-                let at_k: BTreeSet<usize> = nodes
-                    .iter()
-                    .filter(|n| applied(n))
-                    .map(|n| n.children[1].id())
-                    .collect();
-                if at.is_none()
-                    && nodes.iter().any(|n| {
-                        n.is_name() && n.text == said.index && !at_k.contains(&n.id())
-                    })
-                {
+                if at.is_none() && names_index_bare(&tree, &said.index, &said.names) {
                     report.say(
                         &thm.path,
                         d.line,
@@ -1697,7 +1682,7 @@ pub fn check_recursions(report: &mut Report, thm: &Theorem, known: &Known) {
                     );
                 }
                 for node in &nodes {
-                    if !applied(node) {
+                    if !applied_sequence(node, &said.names) {
                         continue;
                     }
                     let arg = &node.children[1];
@@ -1722,6 +1707,31 @@ pub fn check_recursions(report: &mut Report, thm: &Theorem, known: &Known) {
             }
         }
     }
+}
+
+/// Whether `node` applies one of the sequences a recursion defines,
+/// `names`, to one argument: `a(k)` where the define names a.
+fn applied_sequence(node: &Node, names: &[String]) -> bool {
+    node.notation() == APPLICATION
+        && node.children.len() == 2
+        && node.children[0].is_name()
+        && names.iter().any(|n| *n == node.children[0].text)
+}
+
+/// Whether `node` writes the letter `index` anywhere but as the very
+/// argument of one of the sequences `names`: in `a(k) + k` the second k
+/// stands bare, and in `a(k)` none does. Asked by where each letter stands,
+/// since two occurrences of one letter are one leaf.
+fn names_index_bare(node: &Node, index: &str, names: &[String]) -> bool {
+    if node.is_name() && node.text == index {
+        return true;
+    }
+    let applied = applied_sequence(node, names);
+    node.children
+        .iter()
+        .enumerate()
+        .filter(|(at, child)| !(applied && *at == 1 && child.is_name()))
+        .any(|(_, child)| names_index_bare(child, index, names))
 }
 
 /// A step citing a define claims what the define says the name is.
