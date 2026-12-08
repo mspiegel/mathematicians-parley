@@ -1,11 +1,10 @@
 //! A parsed formula.
 
 use std::borrow::Borrow;
-use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::fmt;
 use std::hash::{Hash, Hasher};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, LazyLock, OnceLock, PoisonError, RwLock};
 
 use rustc_hash::{FxHashSet, FxHasher};
 
@@ -479,8 +478,7 @@ enum Body {
     Inner(Arc<NodeData>),
 }
 
-/// A letter or a numeral, shared by every occurrence of it on a thread
-/// (`Node::leaf`). Everything it holds besides `key` is worked out from the
+/// A letter or a numeral, shared by every occurrence of it (`Node::leaf`). Everything it holds besides `key` is worked out from the
 /// key, and nothing holds it mutably, so the occurrences sharing it cannot
 /// see one another.
 struct Leaf {
@@ -542,10 +540,10 @@ impl Borrow<LeafKey> for Kept {
     }
 }
 
-thread_local! {
-    /// Every leaf made on this thread.
-    static LEAVES: RefCell<FxHashSet<Kept>> = RefCell::default();
-}
+/// Every leaf made, on any thread, so that one letter is one leaf
+/// everywhere. Nearly every lookup finds its leaf, so it takes only the
+/// read lock (`Node::leaf`).
+static LEAVES: LazyLock<RwLock<FxHashSet<Kept>>> = LazyLock::new(RwLock::default);
 
 impl fmt::Debug for Node {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -585,27 +583,41 @@ impl Node {
         }
     }
 
-    /// The leaf `key` names, from this thread's table, made the first time
+    /// The leaf `key` names, from the table of leaves, made the first time
     /// it is asked for; read from nowhere.
+    ///
+    /// A lock poisoned by a thread that panicked holding it still guards a
+    /// whole table, since an insert is the only change made under it, so
+    /// the table is read on.
     fn leaf(key: LeafKey) -> Node {
-        let leaf = LEAVES.with_borrow_mut(|leaves| {
-            if let Some(kept) = leaves.get(&key) {
-                return Arc::clone(&kept.0);
-            }
-            let notation = key.kind.notation();
-            let leaf = Arc::new(Leaf {
-                shape: shape_of(notation, key.text, &[]),
-                shape_hash: shape_hash_of(notation, key.text, &[]),
-                key,
-                standards: OnceLock::new(),
-            });
-            leaves.insert(Kept(Arc::clone(&leaf)));
-            leaf
-        });
+        let found = LEAVES
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&key)
+            .map(|kept| Arc::clone(&kept.0));
+        let leaf = found.unwrap_or_else(|| Node::new_leaf(key));
         Node {
             body: Body::Leaf(leaf),
             at: Place::NOWHERE,
         }
+    }
+
+    /// The leaf `key` names, made and put in the table of leaves; the one
+    /// there already where another thread made it since this one looked.
+    fn new_leaf(key: LeafKey) -> Arc<Leaf> {
+        let mut leaves = LEAVES.write().unwrap_or_else(PoisonError::into_inner);
+        if let Some(kept) = leaves.get(&key) {
+            return Arc::clone(&kept.0);
+        }
+        let notation = key.kind.notation();
+        let leaf = Arc::new(Leaf {
+            shape: shape_of(notation, key.text, &[]),
+            shape_hash: shape_hash_of(notation, key.text, &[]),
+            key,
+            standards: OnceLock::new(),
+        });
+        leaves.insert(Kept(Arc::clone(&leaf)));
+        leaf
     }
 
     /// A node of `spelling` over `children`, holding `text`: a leaf where
@@ -867,8 +879,8 @@ impl Node {
     }
 
     /// Which node this is, apart from where it was read from: two handles
-    /// to one node have one id. Every occurrence of one leaf on a thread
-    /// has its id; an interior node's is its occurrence's.
+    /// to one node have one id. Every occurrence of one leaf has its id;
+    /// an interior node's is its occurrence's.
     pub fn id(&self) -> NodeId {
         match &self.body {
             Body::Leaf(leaf) => Arc::as_ptr(leaf) as usize,
@@ -1036,6 +1048,8 @@ fn shape_hash_of(notation: NotationId, text: Symbol, children: &[Node]) -> u64 {
 
 #[cfg(test)]
 mod tests {
+    use std::thread;
+
     use super::*;
 
     #[test]
@@ -1045,6 +1059,15 @@ mod tests {
         assert!(first.same(&second));
         assert_eq!(first.span(), Some(Span { from: 0, to: 1 }));
         assert_eq!(second.span(), Some(Span { from: 4, to: 5 }));
+    }
+
+    #[test]
+    fn one_letter_made_on_two_threads_is_one_leaf() {
+        let here = Node::name(Sort::of("number"), "m");
+        let there = thread::spawn(|| Node::name(Sort::of("number"), "m"))
+            .join()
+            .expect("the other thread made its leaf");
+        assert!(here.same(&there));
     }
 
     #[test]
