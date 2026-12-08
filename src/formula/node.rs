@@ -369,14 +369,21 @@ pub struct Span {
 }
 
 /// A `Span` as a node keeps it: offsets within one sentence, which fit in
-/// 32 bits, so that every node is 16 bytes smaller.
-#[derive(Clone, Copy)]
+/// 32 bits, or `NOWHERE` for a node not read from a sentence, so that a
+/// node is 8 bytes larger than the pointer it holds.
+#[derive(Clone, Copy, PartialEq, Eq)]
 struct Place {
     from: u32,
     to: u32,
 }
 
 impl Place {
+    /// Where a node built other than by reading stands.
+    const NOWHERE: Place = Place {
+        from: u32::MAX,
+        to: u32::MAX,
+    };
+
     fn of(from: usize, to: usize) -> Place {
         Place {
             from: Place::offset(from),
@@ -384,15 +391,19 @@ impl Place {
         }
     }
 
+    /// An offset as a place keeps it; `u32::MAX` is kept for `NOWHERE`.
     fn offset(at: usize) -> u32 {
-        u32::try_from(at).expect("a sentence is shorter than 2³² characters")
+        u32::try_from(at)
+            .ok()
+            .filter(|&at| at != u32::MAX)
+            .expect("a sentence is shorter than 2³² - 1 characters")
     }
 
-    fn span(self) -> Span {
-        Span {
+    fn span(self) -> Option<Span> {
+        (self != Place::NOWHERE).then_some(Span {
             from: self.from as usize,
             to: self.to as usize,
-        }
+        })
     }
 }
 
@@ -415,10 +426,6 @@ pub struct NodeData {
     /// The node's standard form and spelling, made the first time either
     /// is asked for (`Standards`).
     standards: OnceLock<Box<Standards>>,
-    /// The characters of the sentence the parser read this node from, for
-    /// a tool that restates a part of what was written; none for a node
-    /// built any other way.
-    span: Option<Place>,
     /// Whether the text wrote this node inside brackets, which closes it:
     /// what follows extends the group whatever its level.
     grouped: bool,
@@ -453,7 +460,19 @@ struct Standards {
 /// of a property may decide what it stands for is a set of occurrences, not
 /// of shapes (`matching::binding_sites`).
 #[derive(Clone)]
-pub struct Node(Arc<NodeData>);
+pub struct Node {
+    body: Body,
+    /// The characters of the sentence the parser read this occurrence
+    /// from, for a tool that restates a part of what was written;
+    /// `Place::NOWHERE` for a node built any other way.
+    at: Place,
+}
+
+/// What a node is, apart from where it was read from.
+#[derive(Clone)]
+enum Body {
+    Inner(Arc<NodeData>),
+}
 
 impl fmt::Debug for Node {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -485,8 +504,23 @@ impl Hash for ByShape {
 }
 
 impl Node {
+    /// A node of `data`, read from nowhere.
+    fn inner(data: NodeData) -> Node {
+        Node {
+            body: Body::Inner(Arc::new(data)),
+            at: Place::NOWHERE,
+        }
+    }
+
+    /// What the node holds.
+    fn data(&self) -> &NodeData {
+        match &self.body {
+            Body::Inner(data) => data,
+        }
+    }
+
     fn made(spelling: Spelling, sort: Sort, children: Vec<Node>, text: Symbol) -> Node {
-        Node(Arc::new(NodeData {
+        Node::inner(NodeData {
             sort,
             children,
             text,
@@ -496,9 +530,8 @@ impl Node {
             shape: OnceLock::new(),
             shape_hash: OnceLock::new(),
             standards: OnceLock::new(),
-            span: None,
             grouped: false,
-        }))
+        })
     }
 
     /// A node of a notation, written with one of its literals.
@@ -540,96 +573,103 @@ impl Node {
     /// This node with other children: its notation, literal, text and sort
     /// kept, and nothing of where it was read or what term it stood for.
     pub fn with_children(&self, children: Vec<Node>) -> Node {
-        Node(Arc::new(NodeData {
+        Node::inner(NodeData {
             sort: self.sort().clone(),
             children,
             text: self.text(),
-            notation_id: self.0.notation_id,
-            literal_id: self.0.literal_id,
+            notation_id: self.data().notation_id,
+            literal_id: self.data().literal_id,
             rpn: None,
             shape: OnceLock::new(),
             shape_hash: OnceLock::new(),
             standards: OnceLock::new(),
-            span: None,
             grouped: false,
-        }))
+        })
     }
 
     /// The node's notation.
     pub fn notation(&self) -> NotationId {
-        self.0.notation_id
+        self.data().notation_id
     }
 
     /// The name of the node's notation, as its record declares it: for a
     /// message, and for the node's shape.
     pub fn notation_name(&self) -> Arc<str> {
-        self.0.notation_id.name()
+        self.data().notation_id.name()
     }
 
     /// The node's notation and the literal it is written with.
     pub fn spelling(&self) -> Spelling {
-        Spelling::new(self.0.notation_id, self.0.literal_id)
+        Spelling::new(self.data().notation_id, self.data().literal_id)
     }
 
     /// Whether the text wrote this node inside brackets.
     pub fn grouped(&self) -> bool {
-        self.0.grouped
+        self.data().grouped
     }
 
     /// This node, said to be written inside brackets (`remade`).
     pub fn in_brackets(self) -> Node {
-        let span = self.0.span;
-        self.remade(span, true)
+        self.remade(true)
     }
 
     /// Where in the sentence the parser read this node from, as character
     /// offsets, end exclusive.
     pub fn span(&self) -> Option<Span> {
-        self.0.span.map(Place::span)
+        self.at.span()
     }
 
-    /// This node, said to be read from `from..to` (`remade`). A span runs
-    /// forwards, which `written` relies on, so one that does not is the
-    /// parser's fault and stops it where it is made.
+    /// This node, said to be read from `from..to`. A span runs forwards,
+    /// which `written` relies on, so one that does not is the parser's
+    /// fault and stops it where it is made.
+    ///
+    /// The node is made its own occurrence first (`remade`): one held
+    /// elsewhere too is copied, so that the two places it stands are two
+    /// nodes, as `matching::binding_sites` counts them.
     pub fn spanned(self, from: usize, to: usize) -> Node {
         assert!(
             from <= to,
             "a span runs forwards, and {} was given {from}..{to}",
             self.notation_name()
         );
-        let grouped = self.0.grouped;
-        self.remade(Some(Place::of(from, to)), grouped)
+        let grouped = self.grouped();
+        let mut node = self.remade(grouped);
+        node.at = Place::of(from, to);
+        node
     }
 
-    /// This node with another span and bracketing, everything else kept,
-    /// and what it has worked out about itself forgotten.
+    /// This node with another bracketing, everything else kept, and what
+    /// it has worked out about itself forgotten.
     ///
     /// A node held anywhere else does not change: this is a new node. One
     /// held nowhere else, as the parser's are when it gives each the place
     /// it read it from, is changed where it is, since nothing can see the
     /// difference, and the parser does this for every node it reads.
-    fn remade(mut self, span: Option<Place>, grouped: bool) -> Node {
-        if let Some(data) = Arc::get_mut(&mut self.0) {
-            data.span = span;
+    fn remade(mut self, grouped: bool) -> Node {
+        let Body::Inner(arc) = &mut self.body;
+        if let Some(data) = Arc::get_mut(arc) {
             data.grouped = grouped;
             data.shape = OnceLock::new();
             data.shape_hash = OnceLock::new();
             data.standards = OnceLock::new();
             return self;
         }
-        Node(Arc::new(NodeData {
-            sort: self.0.sort.clone(),
-            children: self.0.children.clone(),
-            text: self.0.text,
-            notation_id: self.0.notation_id,
-            literal_id: self.0.literal_id,
-            rpn: self.0.rpn.clone(),
-            shape: OnceLock::new(),
-            shape_hash: OnceLock::new(),
-            standards: OnceLock::new(),
-            span,
-            grouped,
-        }))
+        let data = self.data();
+        Node {
+            body: Body::Inner(Arc::new(NodeData {
+                sort: data.sort.clone(),
+                children: data.children.clone(),
+                text: data.text,
+                notation_id: data.notation_id,
+                literal_id: data.literal_id,
+                rpn: data.rpn.clone(),
+                shape: OnceLock::new(),
+                shape_hash: OnceLock::new(),
+                standards: OnceLock::new(),
+                grouped,
+            })),
+            at: self.at,
+        }
     }
 
     /// The text the parser read this node from, cut from the sentence it
@@ -643,25 +683,25 @@ impl Node {
     /// text wrote nothing, as the declared set does in "for all ε > 0", so
     /// that nothing cuts text for it from a sentence it was not read from.
     pub fn unwritten(&self) -> Node {
-        Node(Arc::new(NodeData {
-            sort: self.0.sort.clone(),
-            children: self.0.children.iter().map(Node::unwritten).collect(),
-            text: self.0.text,
-            notation_id: self.0.notation_id,
-            literal_id: self.0.literal_id,
-            rpn: self.0.rpn.clone(),
+        let data = self.data();
+        Node::inner(NodeData {
+            sort: data.sort.clone(),
+            children: data.children.iter().map(Node::unwritten).collect(),
+            text: data.text,
+            notation_id: data.notation_id,
+            literal_id: data.literal_id,
+            rpn: data.rpn.clone(),
             shape: OnceLock::new(),
             shape_hash: OnceLock::new(),
             standards: OnceLock::new(),
-            span: None,
-            grouped: self.0.grouped,
-        }))
+            grouped: data.grouped,
+        })
     }
 
     /// A term already in kernel form, standing in a tree: notation
     /// `literal`, no sort, no children and no text.
     pub fn literal(rpn: &Rpn) -> Node {
-        Node(Arc::new(NodeData {
+        Node::inner(NodeData {
             sort: Sort::none(),
             children: Vec::new(),
             text: Symbol::default(),
@@ -671,43 +711,46 @@ impl Node {
             shape: OnceLock::new(),
             shape_hash: OnceLock::new(),
             standards: OnceLock::new(),
-            span: None,
             grouped: false,
-        }))
+        })
     }
 
     /// What the node's notation joins, in the order its pattern writes
     /// them; none for a letter or a numeral.
     pub fn children(&self) -> &[Node] {
-        &self.0.children
+        &self.data().children
     }
 
     /// A letter's name, a numeral's digits, or a notation node's literal.
     pub fn text(&self) -> Symbol {
-        self.0.text
+        self.data().text
     }
 
     /// The sort of what the node stands for.
     pub fn sort(&self) -> &Sort {
-        &self.0.sort
+        &self.data().sort
     }
 
     /// For a node standing in for a term the elaborator already holds, the
     /// term in reverse Polish.
     pub fn rpn(&self) -> Option<&Rpn> {
-        self.0.rpn.as_ref()
+        self.data().rpn.as_ref()
     }
 
+    /// Which node this is, apart from where it was read from: two handles
+    /// to one node have one id.
     pub fn id(&self) -> NodeId {
-        Arc::as_ptr(&self.0) as usize
+        let Body::Inner(data) = &self.body;
+        Arc::as_ptr(data) as usize
     }
 
+    /// Whether the two are one node (`id`).
     pub fn same(&self, other: &Node) -> bool {
-        Arc::ptr_eq(&self.0, &other.0)
+        self.id() == other.id()
     }
 
     pub fn is_name(&self) -> bool {
-        self.0.notation_id == NAME
+        self.data().notation_id == NAME
     }
 
     /// The leftmost leaf of the tree: the name a `let` line introduces, and
@@ -733,7 +776,7 @@ impl Node {
     /// The node's standard forms, made empty the first time one is asked
     /// for: whoever asks fills it.
     fn standards(&self) -> &Standards {
-        self.0.standards.get_or_init(Box::default)
+        self.data().standards.get_or_init(Box::default)
     }
 
     /// A parenthesis-free rendering, which is what two instances are
@@ -743,7 +786,7 @@ impl Node {
     /// declare several patterns and they are different formulas: `a < b` and
     /// `a ≥ b` are both `order`, and only the sign tells them apart.
     pub fn shape(&self) -> &str {
-        self.0.shape.get_or_init(|| {
+        self.data().shape.get_or_init(|| {
             let notation = self.notation_name();
             let head = if self.text().is_empty() {
                 notation.to_string()
@@ -770,7 +813,7 @@ impl Node {
     pub fn spelt_alike(&self, other: &Node) -> bool {
         self.same(other)
             || (self.shape_hash() == other.shape_hash()
-                && self.0.notation_id == other.0.notation_id
+                && self.data().notation_id == other.data().notation_id
                 && self.text() == other.text()
                 && self.children().len() == other.children().len()
                 && self
@@ -783,9 +826,9 @@ impl Node {
     /// A hash of the shape, the same for two nodes `spelt_alike` holds of,
     /// worked out once.
     pub fn shape_hash(&self) -> u64 {
-        *self.0.shape_hash.get_or_init(|| {
+        *self.data().shape_hash.get_or_init(|| {
             let mut state = FxHasher::default();
-            self.0.notation_id.hash(&mut state);
+            self.data().notation_id.hash(&mut state);
             self.text().hash(&mut state);
             self.children().len().hash(&mut state);
             for c in self.children() {
