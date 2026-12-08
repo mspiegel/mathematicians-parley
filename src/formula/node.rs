@@ -369,6 +369,34 @@ pub struct Span {
     pub to: usize,
 }
 
+/// A `Span` as a node keeps it: offsets within one sentence, which fit in
+/// 32 bits, so that every node is 16 bytes smaller.
+#[derive(Clone, Copy)]
+struct Place {
+    from: u32,
+    to: u32,
+}
+
+impl Place {
+    fn of(from: usize, to: usize) -> Place {
+        Place {
+            from: Place::offset(from),
+            to: Place::offset(to),
+        }
+    }
+
+    fn offset(at: usize) -> u32 {
+        u32::try_from(at).expect("a sentence is shorter than 2³² characters")
+    }
+
+    fn span(self) -> Span {
+        Span {
+            from: self.from as usize,
+            to: self.to as usize,
+        }
+    }
+}
+
 pub struct NodeData {
     pub sort: Sort,
     pub children: Vec<Node>,
@@ -381,7 +409,7 @@ pub struct NodeData {
     /// For a node standing in for a term the elaborator already holds, the
     /// term in reverse Polish.
     pub rpn: Option<Rpn>,
-    shape: OnceLock<String>,
+    shape: OnceLock<Box<str>>,
     /// A hash of the shape, worked out from the parts and not the text
     /// (`spelt_alike`).
     shape_hash: OnceLock<u64>,
@@ -394,7 +422,7 @@ pub struct NodeData {
     /// The characters of the sentence the parser read this node from, for
     /// a tool that restates a part of what was written; none for a node
     /// built any other way.
-    span: Option<Span>,
+    span: Option<Place>,
     /// Whether the text wrote this node inside brackets, which closes it:
     /// what follows extends the group whatever its level.
     grouped: bool,
@@ -557,7 +585,7 @@ impl Node {
     /// Where in the sentence the parser read this node from, as character
     /// offsets, end exclusive.
     pub fn span(&self) -> Option<Span> {
-        self.span
+        self.span.map(Place::span)
     }
 
     /// This node, said to be read from `from..to` (`remade`). A span runs
@@ -570,7 +598,7 @@ impl Node {
             self.notation_name()
         );
         let grouped = self.grouped;
-        self.remade(Some(Span { from, to }), grouped)
+        self.remade(Some(Place::of(from, to)), grouped)
     }
 
     /// This node with another span and bracketing, everything else kept,
@@ -580,7 +608,7 @@ impl Node {
     /// held nowhere else, as the parser's are when it gives each the place
     /// it read it from, is changed where it is, since nothing can see the
     /// difference, and the parser does this for every node it reads.
-    fn remade(mut self, span: Option<Span>, grouped: bool) -> Node {
+    fn remade(mut self, span: Option<Place>, grouped: bool) -> Node {
         if let Some(data) = Arc::get_mut(&mut self.0) {
             data.span = span;
             data.grouped = grouped;
@@ -699,10 +727,10 @@ impl Node {
                 format!("{notation}:{}", self.text)
             };
             if self.children.is_empty() {
-                return head;
+                return head.into_boxed_str();
             }
             let inner: Vec<&str> = self.children.iter().map(|c| c.shape()).collect();
-            format!("{head}({})", inner.join(", "))
+            format!("{head}({})", inner.join(", ")).into_boxed_str()
         })
     }
 
