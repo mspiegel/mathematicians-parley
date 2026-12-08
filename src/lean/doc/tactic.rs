@@ -148,8 +148,10 @@ pub enum Tactic {
     },
     /// `intro a b`.
     Intro(Vec<String>),
-    /// `rcases t with p`: a statement taken apart by a pattern.
-    Rcases { from: Term, pattern: Pattern },
+    /// `rcases t with p`: a statement taken apart by a pattern; or
+    /// `rcases t1, t2 with ⟨p1, p2⟩`, several each by its own pattern, the
+    /// goals the first makes split by the second.
+    Rcases { from: Vec<Term>, pattern: Pattern },
     /// `replace name : says := proof`.
     Replace {
         name: String,
@@ -175,11 +177,13 @@ pub struct CalcLink {
     pub proof: Proof,
 }
 
-/// An `rcases` pattern: a name, or the cases of an "or", `a | b`.
+/// An `rcases` pattern: a name, the cases of an "or", `a | b`, or one
+/// pattern for each statement `rcases` takes apart, `⟨a | b, c | d⟩`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Pattern {
     Name(String),
     Or(Box<Pattern>, Box<Pattern>),
+    Each(Vec<Pattern>),
 }
 
 /// What follows a tactic's name.
@@ -293,9 +297,8 @@ impl<'a> Refers<'a> {
             Tactic::Have { proof, .. } | Tactic::Replace { proof, .. } => {
                 self.proof(proof)
             }
-            Tactic::Obtain { from, .. } | Tactic::Rcases { from, .. } => {
-                self.term(from)
-            }
+            Tactic::Obtain { from, .. } => self.term(from),
+            Tactic::Rcases { from, .. } => from.iter().for_each(|t| self.term(t)),
             Tactic::Set { value, .. } => self.term(value),
             Tactic::Induction { using, .. } => self.term(using),
             Tactic::Calc { links, .. } => {

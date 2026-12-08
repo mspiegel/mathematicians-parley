@@ -537,6 +537,30 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "step 3.5 takes its cases from 3.4, which does not claim their assumptions joined by \"or\", in the order the cases take them",
         ),
+        // Cases on two lines are every combination of a side of each, the
+        // first line's sides varying slowest, and each line claims its own
+        // sides joined by "or" in that order.
+        case(
+            "split on two lines with one combination twice",
+            vec![
+                edit("proofs/hammack/sum-even-same-parity.proof", Some("    assume y is odd                                                   (C4)".to_string()), "    assume y is even                                                  (C4)".to_string()),
+            ],
+            "step 3 splits on 1, 2, and its cases do not each assume a side of each line in that order, every combination once, 1's sides varying slowest",
+        ),
+        case(
+            "split on two lines with a case assuming one side",
+            vec![
+                edit("proofs/hammack/sum-even-same-parity.proof", Some("    assume y is even                                                  (C6)\n".to_string()), String::new()),
+            ],
+            "step 3 splits on 1, 2, and its cases do not each assume a side of each line in that order, every combination once, 1's sides varying slowest",
+        ),
+        case(
+            "split on two lines, the second's sides in the other order",
+            vec![
+                edit("proofs/hammack/sum-even-same-parity.proof", Some("2.  y is even or y is odd".to_string()), "2.  y is odd or y is even".to_string()),
+            ],
+            "step 3 takes its cases from 2, which does not claim their assumptions joined by \"or\", in the order the cases take them",
+        ),
         case(
             "give a first value in terms of the index",
             vec![

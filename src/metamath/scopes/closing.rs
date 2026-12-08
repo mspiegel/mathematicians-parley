@@ -722,10 +722,13 @@ impl<'a> Elaborator<'a> {
         // Each direction holds under its assumption as written; it is put
         // under the claim's side by the meeting the checker recorded, `3 = n
         // + 1` assumed for `n + 1 = 3`.
-        let assumed = [
-            self.term(&block.assumed[&0].0)?,
-            self.term(&block.assumed[&1].0)?,
-        ];
+        let (Some(forth), Some(back)) = (
+            block.assumed[&0].first().map(|a| a.node.clone()),
+            block.assumed[&1].first().map(|a| a.node.clone()),
+        ) else {
+            return Err(self.unreached(step.line, "a direction that assumes nothing"));
+        };
+        let assumed = [self.term(&forth)?, self.term(&back)?];
         let ends = [(&left, &right, forward), (&right, &left, backward)];
         let mut under_sides = Vec::new();
         for ((side, other, proof), (assumed, met)) in
@@ -1319,6 +1322,8 @@ impl<'a> Elaborator<'a> {
             .map(|alike| pf!(self.b; scope, said, want, proof, alike, "mpbid")))
     }
 
+    /// The cases of a `cases` block joined into its claim over the "or" of
+    /// each line it splits (`nested`).
     pub(super) fn close_cases(&mut self, block: &Block) -> Checked<(Rpn, Proof)> {
         let step = &block.owner;
         let scope = &block.outer;
@@ -1329,11 +1334,11 @@ impl<'a> Elaborator<'a> {
         }
         let claim = self.claim_of(&step.claim)?;
         let order: Vec<usize> = assumed_parts.into_iter().collect();
-        let mut assumed = Vec::new();
-        for p in &order {
-            let node = block.assumed[p].0.clone();
-            assumed.push(self.term(&node)?);
-        }
+        // Each case's assumptions, one for each line split.
+        let assumed: Vec<Vec<Node>> = order
+            .iter()
+            .map(|p| block.assumed[p].iter().map(|a| a.node.clone()).collect())
+            .collect();
         // A case may end on the claim written another way, `x ≠ y` for
         // `y ≠ x`, as the checker reads it; it is carried to the claim.
         let mut said: Vec<Proof> = Vec::new();
@@ -1344,25 +1349,141 @@ impl<'a> Elaborator<'a> {
             };
             said.push(shown);
         }
-        let mut which = assumed[0].clone();
-        let mut proof = said[0].clone();
-        let last = assumed.len() - 1;
-        for (one, shown) in assumed[1..last].iter().zip(said[1..last].iter()) {
-            proof = self.b.ap(
-                "jaodan",
-                &binds! {"ph" => scope, "ps" => &which, "ch" => &claim, "th" => one},
-                &[&proof, shown],
-            );
-            which = t!(which, one, "wo");
-        }
-        // The disjunction where the checker recorded it in the line the
-        // cases split (`CheckedTheorem::cases_from`): its sentence, or that
-        // sentence read at a block's letter.
-        let Some(split) = self.checked.cases_from.get(&step.just.line).cloned() else {
+        // The lines the cases split, where the checker recorded the "or" in
+        // each (`CheckedTheorem::cases_from`).
+        let Some(splits) = self.checked.cases_from.get(&step.just.line).cloned() else {
             return Err(self
                 .unreached(step.line, "the checker recorded no line the cases split"));
         };
-        let wanted = t!(which, assumed[last], "wo");
+        // Each case assumes one side of each line, and the cases run
+        // through every combination, the first line's sides varying
+        // slowest (`CasesSplit::sides`): side i of line j is what case
+        // i × (the combinations of the lines after j) assumes of it.
+        let counts: Vec<usize> = splits.iter().map(|s| s.sides).collect();
+        let total: usize = counts.iter().product();
+        if splits.is_empty()
+            || total != assumed.len()
+            || assumed.iter().any(|a| a.len() != splits.len())
+        {
+            return Err(self.unreached(
+                step.line,
+                "the cases are not every combination of the sides the checker recorded",
+            ));
+        }
+        let mut ors = Vec::new();
+        for (j, split) in splits.iter().enumerate() {
+            let stride: usize = counts[j + 1..].iter().product();
+            let sides: Vec<Node> = (0..counts[j])
+                .map(|i| assumed[i * stride][j].clone())
+                .collect();
+            let proof = self.split_carried(block, split, &sides)?;
+            let sides = self.terms(&sides)?;
+            ors.push(SplitOr {
+                said: joined_or(&sides),
+                sides,
+                proof,
+            });
+        }
+        let proof = self.nested(step, scope, &ors, &said, &claim)?;
+        Ok((claim, proof))
+    }
+
+    /// ( scope -> claim ) from a proof of it under each combination of a
+    /// side of each line, in order, the first line's sides varying slowest,
+    /// and the lines' "or"s under `scope`. The cases sharing a side A of
+    /// the first line are joined under ( scope ∧ A ), the later lines'
+    /// "or"s weakened there by `adantr`, and those are joined over the
+    /// first line's "or" (`joined`).
+    fn nested(
+        &mut self,
+        step: &Step,
+        scope: &Rpn,
+        ors: &[SplitOr],
+        shown: &[Proof],
+        claim: &Rpn,
+    ) -> Checked<Proof> {
+        let Some((head, rest)) = ors.split_first() else {
+            return Err(self.unreached(step.line, "a split on no line"));
+        };
+        if rest.is_empty() {
+            return self.joined(step, scope, &head.sides, shown, claim, &head.proof);
+        }
+        let m = shown.len() / head.sides.len();
+        let mut each = Vec::new();
+        for (i, side) in head.sides.iter().enumerate() {
+            let under = t!(scope, side, "wa");
+            let mut weakened = Vec::new();
+            for line in rest {
+                let proof = self.b.ap(
+                    "adantr",
+                    &binds! {"ph" => scope, "ps" => &line.said, "ch" => side},
+                    &[&line.proof],
+                );
+                weakened.push(SplitOr {
+                    proof,
+                    ..line.clone()
+                });
+            }
+            let cases = &shown[i * m..(i + 1) * m];
+            each.push(self.nested(step, &under, &weakened, cases, claim)?);
+        }
+        self.joined(step, scope, &head.sides, &each, claim, &head.proof)
+    }
+
+    /// Each node read as a term.
+    fn terms(&mut self, nodes: &[Node]) -> Checked<Vec<Rpn>> {
+        nodes.iter().map(|n| self.term(n)).collect()
+    }
+
+    /// ( scope -> claim ) from one proof ( ( scope ∧ side ) -> claim ) for
+    /// each side, in order, and `disjunction`, ( scope -> the sides joined
+    /// by "or" from the left ): `jaodan` makes one case of the first two
+    /// over their disjunction, and so on down, and `mpjaodan` closes on the
+    /// last.
+    fn joined(
+        &mut self,
+        step: &Step,
+        scope: &Rpn,
+        sides: &[Rpn],
+        shown: &[Proof],
+        claim: &Rpn,
+        disjunction: &Proof,
+    ) -> Checked<Proof> {
+        if sides.len() < 2 || sides.len() != shown.len() {
+            return Err(self.unreached(step.line, "a split into fewer than two cases"));
+        }
+        let mut which = sides[0].clone();
+        let mut proof = shown[0].clone();
+        let last = sides.len() - 1;
+        for (one, case) in sides[1..last].iter().zip(&shown[1..last]) {
+            proof = self.b.ap(
+                "jaodan",
+                &binds! {"ph" => scope, "ps" => &which, "ch" => claim, "th" => one},
+                &[&proof, case],
+            );
+            which = t!(which, one, "wo");
+        }
+        Ok(self.b.ap(
+            "mpjaodan",
+            &binds! {"ph" => scope, "ps" => &which, "ch" => claim, "th" => &sides[last]},
+            &[&proof, &shown[last], disjunction],
+        ))
+    }
+
+    /// ( scope -> the cases' sides of one line joined by "or" from the
+    /// left ), from the line where the checker recorded the "or"
+    /// (`CasesSplit::at`): its sentence, or that sentence read at a
+    /// block's letter.
+    fn split_carried(
+        &mut self,
+        block: &Block,
+        split: &record::CasesSplit,
+        sides: &[Node],
+    ) -> Checked<Proof> {
+        let step = &block.owner;
+        let scope = &block.outer;
+        let terms = self.terms(sides)?;
+        let wanted = joined_or(&terms);
         let lines = self.lines.clone();
         let Some((split_said, held)) =
             self.line_fact(&split.at, scope, &block.outside, &lines)?
@@ -1387,19 +1508,15 @@ impl<'a> Elaborator<'a> {
                 scope,
                 &outside,
             )?,
-            false => {
-                let assumed_nodes: Vec<Node> =
-                    order.iter().map(|p| block.assumed[p].0.clone()).collect();
-                self.turned_cases_carried(
-                    &split_said,
-                    held,
-                    &wanted,
-                    &assumed_nodes,
-                    &split.meeting,
-                    scope,
-                    &outside,
-                )?
-            }
+            false => self.turned_cases_carried(
+                &split_said,
+                held,
+                &wanted,
+                sides,
+                &split.meeting,
+                scope,
+                &outside,
+            )?,
         };
         let Some(disjunction) = carried else {
             return Err(self.unreached(
@@ -1407,12 +1524,7 @@ impl<'a> Elaborator<'a> {
                 "the line the cases split does not meet the cases as the checker recorded",
             ));
         };
-        let proof = self.b.ap(
-            "mpjaodan",
-            &binds! {"ph" => scope, "ps" => &which, "ch" => &claim, "th" => &assumed[last]},
-            &[&proof, &said[last], &disjunction],
-        );
-        Ok((claim, proof))
+        Ok(disjunction)
     }
 
     /// Induction closes with the lemma for the set it runs over. It wants the
@@ -1657,4 +1769,26 @@ impl<'a> Elaborator<'a> {
         );
         Ok((claim, carried))
     }
+}
+
+/// One line a `cases` block splits, as `Elaborator::nested` joins its cases
+/// over it.
+#[derive(Clone)]
+struct SplitOr {
+    /// The sides the cases take, in order.
+    sides: Vec<Rpn>,
+    /// The sides joined by "or" from the left (`joined_or`).
+    said: Rpn,
+    /// ( scope -> said ), under the scope it is joined at.
+    proof: Proof,
+}
+
+/// The sides joined by "or" from the left, ( ( A ∨ B ) ∨ C ), as `jaodan`
+/// and `mpjaodan` join cases.
+fn joined_or(sides: &[Rpn]) -> Rpn {
+    let mut which = sides[0].clone();
+    for one in &sides[1..] {
+        which = t!(which, one, "wo");
+    }
+    which
 }

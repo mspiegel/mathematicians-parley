@@ -787,7 +787,7 @@ No proof is left to a general search tactic.
 | calculation | `calc`, each link by its reason; a link citing a line met as a cited hypothesis is (`said_proof`): turned, across casts, a congruence with its modulus; sides Lean writes alike, `rfl`; numerals alone, the line put in the goal and worked out; a chain worked in a wider type than its claim moves the goal there first, `qify` or `rify`, unless the claim is stated there already or the chain's counts are taken to integers after it |
 | proof | `intro` |
 | contradiction | `by_contra hS` where the supposition is the claim negated, `intro hS` where the claim is the supposition negated, the supposition ascribed or turned where Lean writes it otherwise |
-| cases | `rcases` on the line that says "or" |
+| cases | `rcases` on the line that says "or"; on several lines, `rcases h1, h2 with ⟨_ \| _, _ \| _⟩`, whose goals come in the page's order, each case naming its assumptions by its own labels with `rename_i` |
 | both directions | `constructor` |
 | induction | from 0 over ℕ₀, Lean's induction; from 1 over ℕ, `Nat.le_induction`; on the parts of a finite set from ∅, `LeanBridges.Sets.subset_induction` |
 

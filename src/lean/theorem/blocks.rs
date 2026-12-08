@@ -3,7 +3,7 @@
 use std::mem;
 
 use super::super::doc::forms::Meets;
-use super::super::doc::{forms, LeanType};
+use super::super::doc::{forms, LeanType, Pattern};
 use super::super::tactics as t;
 use super::super::templates::Num;
 use super::*;
@@ -645,96 +645,144 @@ impl<'a> Proof<'a> {
                 self.close(depth + 1, closing, step.line, spot.clone());
             }
             Method::Cases => {
-                // The "or" where the checker recorded it in the line the
-                // cases split (`CheckedTheorem::cases_from`): its sentence,
+                // The "or" of each line the cases split, where the checker
+                // recorded it (`CheckedTheorem::cases_from`): its sentence,
                 // or that sentence read at a block's letter.
-                let Some(split) = self.rec.cases_from.get(&step.just.line) else {
+                let Some(splits) = self.rec.cases_from.get(&step.just.line).cloned()
+                else {
                     return Route::no("the checker recorded no line the cases split");
                 };
-                let said = match self.line_part(&split.at) {
-                    Route::Built(s) => s,
-                    Route::Declined(d) => return Route::Declined(d),
-                };
-                let source = said.proof.clone();
-                let labels: Vec<String> = parts
+                // Each case's `assume` lines, one for each line split, in
+                // the order the step cites the lines.
+                let opens: Vec<Vec<Opener>> = parts
                     .iter()
                     .map(|part| {
                         step.openers
                             .iter()
-                            .find(|o| o.part == *part)
-                            .map(|o| line_name(&o.label))
-                            .unwrap_or_else(|| "_".to_string())
+                            .filter(|o| {
+                                o.part == *part
+                                    && o.kind == Intro::Assume
+                                    && !o.after_by
+                            })
+                            .cloned()
+                            .collect()
                     })
                     .collect();
+                // Each case assumes one side of each line, and the cases run
+                // through every combination, the first line's sides varying
+                // slowest (`CasesSplit::sides`).
+                let counts: Vec<usize> = splits.iter().map(|s| s.sides).collect();
+                if opens.len() != counts.iter().product::<usize>()
+                    || opens.iter().any(|o| o.len() != splits.len())
+                {
+                    return Route::no(
+                        "the cases are not every combination of the sides the checker recorded",
+                    );
+                }
+                let strides: Vec<usize> = (0..counts.len())
+                    .map(|j| counts[j + 1..].iter().product())
+                    .collect();
+                // The name `rcases` gives each side of each line. Under one
+                // line each side is one case's, named by its label. Under
+                // several a side is assumed by several cases under labels of
+                // their own, so `rcases` leaves it unnamed and each case
+                // names its sides (`rename_i`).
+                let several = counts.len() > 1;
+                let names: Vec<Vec<String>> = (0..counts.len())
+                    .map(|j| {
+                        (0..counts[j])
+                            .map(|i| match several {
+                                true => "_".to_string(),
+                                false => line_name(&opens[i * strides[j]][j].label),
+                            })
+                            .collect()
+                    })
+                    .collect();
+                let mut said_lines = Vec::new();
+                for split in &splits {
+                    match self.line_part(&split.at) {
+                        Route::Built(s) => said_lines.push(s),
+                        Route::Declined(d) => return Route::Declined(d),
+                    }
+                }
                 // The pattern follows the "or" as the page groups it: a ∨ b
                 // ∨ c read from the left is (a ∨ b) ∨ c.
-                // Cases that group the "or" otherwise, a ∨ b as one case of
-                // a ∨ b ∨ c ∨ d, take it restated as the cases say it, each
-                // case a part of an "or" read from the right.
-                let mut names = labels.iter();
-                let pattern = or_pattern(&said.node, &mut names);
-                let as_grouped = disjuncts(&said.node) == labels.len();
-                let turns = split.meeting.turns.clone();
-                let line = if as_grouped {
-                    Tactic::Rcases {
-                        from: source.clone(),
-                        pattern,
-                    }
-                } else {
-                    let mut says = Vec::new();
-                    for part in &parts {
-                        let node =
-                            step.openers.iter().find(|o| o.part == *part).and_then(
-                                |o| {
-                                    o.body(&self.thm.path)
-                                        .sentences()
-                                        .first()
-                                        .and_then(|s| self.rec.page.get(s))
-                                        .cloned()
-                                },
-                            );
-                        let Some(node) = node else {
-                            return Route::no("a case that assumes nothing");
+                let as_grouped = said_lines
+                    .iter()
+                    .zip(&counts)
+                    .all(|(said, n)| disjuncts(&said.node) == *n);
+                let line = match (said_lines.as_slice(), as_grouped) {
+                    (_, true) => {
+                        let mut patterns: Vec<Pattern> = said_lines
+                            .iter()
+                            .zip(&names)
+                            .map(|(said, names)| or_pattern(&said.node, &mut names.iter()))
+                            .collect();
+                        let pattern = match patterns.len() {
+                            1 => patterns.remove(0),
+                            _ => Pattern::Each(patterns),
                         };
-                        match self.writer.formula(&node) {
-                            Route::Built(p) => says.push(p),
-                            Route::Declined(d) => return Route::Declined(d),
+                        Tactic::Rcases {
+                            from: said_lines.iter().map(|s| s.proof.clone()).collect(),
+                            pattern,
                         }
                     }
-                    let restated = Tactic::Seq(vec![
-                        Tactic::Fact(source.clone()),
-                        super::super::tactics::call("tauto", vec![]),
-                    ]);
-                    Tactic::Rcases {
-                        from: super::super::tactics::bracket(shown(
-                            cases_said(says),
-                            super::super::doc::Proof::By(restated),
-                        )),
-                        pattern: cases_pattern(&labels),
+                    // Cases that group the "or" otherwise, a ∨ b as one case
+                    // of a ∨ b ∨ c ∨ d, take it restated as the cases say
+                    // it, each case a part of an "or" read from the right.
+                    ([said], false) => {
+                        let mut says = Vec::new();
+                        for own in &opens {
+                            let node = self.opener_nodes(&own[0]).into_iter().next();
+                            let Some(node) = node else {
+                                return Route::no("a case that assumes nothing");
+                            };
+                            match self.writer.formula(&node) {
+                                Route::Built(p) => says.push(p),
+                                Route::Declined(d) => return Route::Declined(d),
+                            }
+                        }
+                        let restated = Tactic::Seq(vec![
+                            Tactic::Fact(said.proof.clone()),
+                            super::super::tactics::call("tauto", vec![]),
+                        ]);
+                        Tactic::Rcases {
+                            from: vec![super::super::tactics::bracket(shown(
+                                cases_said(says),
+                                super::super::doc::Proof::By(restated),
+                            ))],
+                            pattern: cases_pattern(&names[0]),
+                        }
+                    }
+                    _ => {
+                        return Route::no(
+                            "a split on several lines, one of whose \"or\" groups otherwise than its cases",
+                        )
                     }
                 };
                 self.push_at(depth + 1, line, step.line, spot.clone());
-                for (k, (part, label)) in parts.iter().zip(&labels).enumerate() {
+                for (k, part) in parts.iter().enumerate() {
                     // Each case starts from the letters as the block found
                     // them: a letter one case lets is none of the next's.
                     self.writer.letters = kept.clone();
                     self.writer.wholes = kept_wholes.clone();
                     self.trees = kept_lines.clone();
+                    // Which side of each line the case assumes, and the
+                    // name of each, its label's.
+                    let sides: Vec<usize> = (0..counts.len())
+                        .map(|j| (k / strides[j]) % counts[j])
+                        .collect();
+                    let case_names: Vec<String> =
+                        opens[k].iter().map(|o| line_name(&o.label)).collect();
                     // What the case assumes, for a step that cites it.
-                    if let Some(o) = step.openers.iter().find(|o| o.part == *part) {
-                        self.named.insert(o.label.clone(), vec![label.clone()]);
-                        let nodes: Vec<Node> = o
-                            .body(&self.thm.path)
-                            .sentences()
-                            .iter()
-                            .filter_map(|s| self.rec.page.get(s).cloned())
-                            .collect();
-                        if let [node] = nodes.as_slice() {
+                    for (o, name) in opens[k].iter().zip(&case_names) {
+                        self.named.insert(o.label.clone(), vec![name.clone()]);
+                        if let [node] = self.opener_nodes(o).as_slice() {
                             // In the owner's scope, not the earlier case's.
                             let said = Self::stated_with(
                                 &self.writer_of(step),
                                 node.clone(),
-                                label.clone(),
+                                name.clone(),
                             );
                             self.store(o.label.clone(), vec![said]);
                         }
@@ -754,22 +802,34 @@ impl<'a> Proof<'a> {
                         step.line,
                         spot.clone(),
                     );
+                    if several {
+                        let named = case_names
+                            .iter()
+                            .map(|n| TacticArg::Term(super::super::tactics::hyp(n)))
+                            .collect();
+                        self.push_at(
+                            depth + 2,
+                            super::super::tactics::call("rename_i", named),
+                            step.line,
+                            spot.clone(),
+                        );
+                    }
                     // What `rcases` gives is the "or"'s part, and the case's
                     // own where the "or" was first restated as the cases
                     // say it.
-                    let opener = step.openers.iter().find(|o| o.part == *part);
-                    if let (Some(o), true) = (opener, as_grouped) {
-                        let nodes: Vec<Node> = o
-                            .body(&self.thm.path)
-                            .sentences()
-                            .iter()
-                            .filter_map(|s| self.rec.page.get(s).cloned())
-                            .collect();
-                        let turns = turned_in_case(&turns, k, labels.len());
-                        if let Route::Declined(d) =
-                            self.as_the_page_assumes(o, &nodes, &turns, depth + 2)
-                        {
-                            return Route::Declined(d);
+                    if as_grouped {
+                        for (j, o) in opens[k].iter().enumerate() {
+                            let nodes = self.opener_nodes(o);
+                            let turns = turned_in_case(
+                                &splits[j].meeting.turns,
+                                sides[j],
+                                counts[j],
+                            );
+                            if let Route::Declined(d) =
+                                self.as_the_page_assumes(o, &nodes, &turns, depth + 2)
+                            {
+                                return Route::Declined(d);
+                            }
                         }
                     }
                     // The lines after the case's `by` line open its method's
@@ -787,10 +847,10 @@ impl<'a> Proof<'a> {
                     // and has no steps; turned where the record met it with
                     // the claim turned, `2 = P` for `P = 2` (`opener_met`).
                     let claimed =
-                        step.openers.iter().find(|o| o.part == *part && o.is_claim);
+                        opens[k].iter().zip(&case_names).find(|(o, _)| o.is_claim);
                     let closing = match (children.is_empty(), claimed) {
-                        (true, Some(o)) => {
-                            let held = super::super::tactics::hyp(label);
+                        (true, Some((o, name))) => {
+                            let held = super::super::tactics::hyp(name);
                             let turned = self
                                 .rec
                                 .opener_met
@@ -1683,6 +1743,15 @@ impl<'a> Proof<'a> {
             _ => self.rec.opener_met.get(&o.line),
         };
         direction.map_or_else(Vec::new, |met| met.turns.clone())
+    }
+
+    /// The sentences an opener says, as the checker read them.
+    fn opener_nodes(&self, o: &Opener) -> Vec<Node> {
+        o.body(&self.thm.path)
+            .sentences()
+            .iter()
+            .filter_map(|s| self.rec.page.get(s).cloned())
+            .collect()
     }
 
     /// The hypothesis an `assume` line or a case names, restated as the page

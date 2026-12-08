@@ -121,76 +121,73 @@ lemma extend-run
           def:union, from K2
 
     5.3.  c(p) < c(q)
-          cases, from 5.1
+          cases, from 5.1, 5.2
 
           case
-          note q is in T, so it is at most i, and p, below it, is in T too
+          note both are in T, where c rises
           assume q ∈ T                                                (C3)
+          assume p ∈ T                                                (C4)
 
-          5.3.1.  q ∈ {1, …, i}
-                  mun:in-subset, from C3, H5
+          5.3.1.  c(p) < c(q)
+                  instantiate p := p, q := q in H7, from C3, C4, K4
 
-          5.3.2.  q ≤ i
-                  mun:range-bounds a := 1, b := i, k := q, from 5.3.1
+          case
+          note q is in T, so it is at most i, and p, below it, cannot be j
+          assume q ∈ T                                                (C5)
+          assume p ∈ {j}                                              (C6)
 
-          5.3.3.  c(p) < c(q)
-                  cases, from 5.2
+          5.3.2.  q ∈ {1, …, i}
+                  mun:in-subset, from C5, H5
 
-                  case
-                  assume p ∈ T                                        (C4)
+          5.3.3.  q ≤ i
+                  mun:range-bounds a := 1, b := i, k := q, from 5.3.2
 
-                  5.3.3.1.  c(p) < c(q)
-                            instantiate p := p, q := q in H7, from C3, C4, K4
+          5.3.4.  p = j
+                  def:singleton x := p, a := j, from C6
 
-                  case
-                  assume p ∈ {j}                                      (C5)
+          5.3.5.  j < q
+                  substitute p = j (line 5.3.4) into K4
 
-                  5.3.3.2.  p = j
-                            def:singleton x := p, a := j, from C5
+          5.3.6.  j < j
+                  transitivity, from 5.3.5, 5.3.3, H8
+                  requires q ∈ ℤ: from 5.3.2
 
-                  5.3.3.3.  j < q
-                            substitute p = j (line 5.3.3.2) into K4
-
-                  5.3.3.4.  j < j
-                            transitivity, from 5.3.3.3, 5.3.2, H8
-                            requires q ∈ ℤ: from 5.3.1
-
-                  5.3.3.5.  not j < j
-                            inequalities, contradicting 5.3.3.4
+          5.3.7.  not j < j
+                  inequalities, contradicting 5.3.6
 
           case
           note q is j, and c is below c(j) at every place of T
-          assume q ∈ {j}                                              (C6)
+          assume q ∈ {j}                                              (C7)
+          assume p ∈ T                                                (C8)
 
-          5.3.4.  q = j
-                  def:singleton x := q, a := j, from C6
+          5.3.8.  q = j
+                  def:singleton x := q, a := j, from C7
 
-          5.3.5.  c(p) < c(j)
-                  cases, from 5.2
+          5.3.9.  c(p) < c(j)
+                  instantiate t := p in line 4, from C8
 
-                  case
-                  assume p ∈ T                                        (C7)
+          5.3.10. c(p) < c(q)
+                  substitute q = j (line 5.3.8) into line 5.3.9
 
-                  5.3.5.1.  c(p) < c(j)
-                            instantiate t := p in line 4, from C7
+          case
+          note p and q are both j, and p < q
+          assume q ∈ {j}                                              (C9)
+          assume p ∈ {j}                                              (C10)
 
-                  case
-                  assume p ∈ {j}                                      (C8)
+          5.3.11. q = j
+                  def:singleton x := q, a := j, from C9
 
-                  5.3.5.2.  p = j
-                            def:singleton x := p, a := j, from C8
+          5.3.12. p = j
+                  def:singleton x := p, a := j, from C10
 
-                  5.3.5.3.  j < q
-                            substitute p = j (line 5.3.5.2) into K4
+          5.3.13. j < q
+                  substitute p = j (line 5.3.12) into K4
 
-                  5.3.5.4.  j < j
-                            substitute q = j (line 5.3.4) into line 5.3.5.3
+          5.3.14. j < j
+                  substitute q = j (line 5.3.11) into line 5.3.13
 
-                  5.3.5.5.  not j < j
-                            inequalities, contradicting 5.3.5.4
-
-          5.3.6.  c(p) < c(q)
-                  substitute q = j (line 5.3.4) into line 5.3.5
+          5.3.15. not j < j
+                  inequalities, contradicting 5.3.14
 
 
 lemma longest-runs

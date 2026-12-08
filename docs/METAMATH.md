@@ -339,7 +339,14 @@ first case of `intermediate-value` obtains δ and then x₁. More than two cases
 follow the disjunction the block cites, which is built from the left:
 `jaodan` makes one case of the first two, over their disjunction, and
 `mpjaodan` closes on the last. The cases must be that disjunction's, in its
-order.
+order. A `cases` citing several lines opens each case over all its
+assumptions, the first line's side first: ( ( scope ∧ A ) ∧ B ). The cases
+sharing a side A of the first line are joined as above over the later
+lines' disjunctions, each weakened to ( scope ∧ A ) by `adantr`, and what
+that gives for each side of the first line is joined over the first line's
+disjunction. The checker records how many sides each line has
+(`CasesSplit::sides`), so the elaborator reads which case is which
+combination from the record.
 
 An `obtain` of two names at once is `rexlimdvva` — one lemma, not two nested
 discharges. set.mm has no such lemma for three, so an `obtain` of three names

@@ -290,7 +290,7 @@ impl<'a> Parts<'a> {
                 self.term(from);
             }
             Tactic::Set { value, .. } => self.term(value),
-            Tactic::Rcases { from, .. } => self.term(from),
+            Tactic::Rcases { from, .. } => from.iter().for_each(|t| self.term(t)),
             Tactic::Induction { using, .. } => self.term(using),
             Tactic::Calc { first, links } => {
                 self.term(first);

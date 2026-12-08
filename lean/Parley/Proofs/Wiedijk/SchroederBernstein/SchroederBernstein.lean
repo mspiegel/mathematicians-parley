@@ -128,82 +128,82 @@ theorem schroeder_bernstein {α β : Type*} [Nonempty α] [Nonempty β] (A : Set
     have s7_1 : s ∈ C ∨ ¬ s ∈ C := by exact (Parley.Items.Stdlib.Reasoning.axi_excluded_middle (P := s ∈ C))
     -- 7.2. axi:excluded-middle P := t ∈ C
     have s7_2 : t ∈ C ∨ ¬ t ∈ C := by exact (Parley.Items.Stdlib.Reasoning.axi_excluded_middle (P := t ∈ C))
-    -- 7.3. cases, from 7.1
-    rcases s7_1 with hC3 | hC6
+    -- 7.3. cases, from 7.1, 7.2
+    rcases s7_1, s7_2 with ⟨_ | _, _ | _⟩
     · skip
-      -- 7.3.1. cases, from 7.2
-      rcases s7_2 with hC4 | hC5
-      · skip
-        -- 7.3.1.1. D2, from C3
-        have r318_1 : s ∈ A := by exact hK5
-        have s7_3_1_1 : h s = f s := by simp (disch := omega) only [hD2, ite_eq_left hC3]
-        -- 7.3.1.2. D2, from C4
-        have r322_1 : t ∈ A := by exact hK6
-        have s7_3_1_2 : h t = f t := by simp (disch := omega) only [hD2, ite_eq_left hC4]
-        -- 7.3.1.3. calculation
-        have s7_3_1_3 : f s = f t := by
-          calc f s = h s := s7_3_1_1.symm
-            _ = h t := hA1
-            _ = f t := s7_3_1_2
-        -- 7.3.1.4. instantiate s := s, t := t in line 1, from K5, K6, 7.3.1.3
-        exact (s1 s hK5 t hK6 s7_3_1_3)
-      · skip
-        -- 7.3.1.5. def:difference, from C5, K6
-        have s7_3_1_5 : t ∈ A \ C := ((Parley.Items.Stdlib.Sets.def_difference (Y := A) (Z := C) (u := t))).mpr ⟨hK6, hC5⟩
-        -- 7.3.1.6. instantiate u := s, v := t in line 4, from C3, 7.3.1.5
-        have s7_3_1_6 : ¬ h s = h t := by exact (s4 s hC3 t s7_3_1_5)
-        exact absurd hA1 s7_3_1_6
+      rename_i hC3 hC4
+      -- 7.3.1. D2, from C3
+      have r313_1 : s ∈ A := by exact hK5
+      have s7_3_1 : h s = f s := by simp (disch := omega) only [hD2, ite_eq_left hC3]
+      -- 7.3.2. D2, from C4
+      have r317_1 : t ∈ A := by exact hK6
+      have s7_3_2 : h t = f t := by simp (disch := omega) only [hD2, ite_eq_left hC4]
+      -- 7.3.3. calculation
+      have s7_3_3 : f s = f t := by
+        calc f s = h s := s7_3_1.symm
+          _ = h t := hA1
+          _ = f t := s7_3_2
+      -- 7.3.4. instantiate s := s, t := t in line 1, from K5, K6, 7.3.3
+      exact (s1 s hK5 t hK6 s7_3_3)
     · skip
-      -- 7.3.2. def:difference, from C6, K5
-      have s7_3_2 : s ∈ A \ C := ((Parley.Items.Stdlib.Sets.def_difference (Y := A) (Z := C) (u := s))).mpr ⟨hK5, hC6⟩
-      -- 7.3.3. instantiate t := s in line 3, from 7.3.2
-      have s7_3_3a : h s ∈ B \ R := by exact (s3 s s7_3_2).1
-      have s7_3_3b : g (h s) = s := by exact (s3 s s7_3_2).2
-      -- 7.3.4. cases, from 7.2
-      rcases s7_2 with hC7 | hC8
-      · skip
-        -- 7.3.4.1. instantiate u := t, v := s in line 4, from C7, 7.3.2
-        have s7_3_4_1 : ¬ h s = h t := by exact Ne.symm (s4 t hC7 s s7_3_2)
-        exact absurd hA1 s7_3_4_1
-      · skip
-        -- 7.3.4.2. def:difference, from C8, K6
-        have s7_3_4_2 : t ∈ A \ C := ((Parley.Items.Stdlib.Sets.def_difference (Y := A) (Z := C) (u := t))).mpr ⟨hK6, hC8⟩
-        -- 7.3.4.3. instantiate t := t in line 3, from 7.3.4.2
-        have s7_3_4_3a : h t ∈ B \ R := by exact (s3 t s7_3_4_2).1
-        have s7_3_4_3b : g (h t) = t := by exact (s3 t s7_3_4_2).2
-        -- 7.3.4.4. calculation
-        calc s = g (h s) := s7_3_3b.symm
-          _ = g (h t) := congrArg (fun u : β => g u) hA1
-          _ = t := s7_3_4_3b
+      rename_i hC5 hC6
+      -- 7.3.5. def:difference, from C6, K6
+      have s7_3_5 : t ∈ A \ C := ((Parley.Items.Stdlib.Sets.def_difference (Y := A) (Z := C) (u := t))).mpr ⟨hK6, hC6⟩
+      -- 7.3.6. instantiate u := s, v := t in line 4, from C5, 7.3.5
+      have s7_3_6 : ¬ h s = h t := by exact (s4 s hC5 t s7_3_5)
+      exact absurd hA1 s7_3_6
+    · skip
+      rename_i hC7 hC8
+      -- 7.3.7. def:difference, from C7, K5
+      have s7_3_7 : s ∈ A \ C := ((Parley.Items.Stdlib.Sets.def_difference (Y := A) (Z := C) (u := s))).mpr ⟨hK5, hC7⟩
+      -- 7.3.8. instantiate u := t, v := s in line 4, from C8, 7.3.7
+      have s7_3_8 : ¬ h s = h t := by exact Ne.symm (s4 t hC8 s s7_3_7)
+      exact absurd hA1 s7_3_8
+    · skip
+      rename_i hC9 hC10
+      -- 7.3.9. def:difference, from C9, K5
+      have s7_3_9 : s ∈ A \ C := ((Parley.Items.Stdlib.Sets.def_difference (Y := A) (Z := C) (u := s))).mpr ⟨hK5, hC9⟩
+      -- 7.3.10. instantiate t := s in line 3, from 7.3.9
+      have s7_3_10a : h s ∈ B \ R := by exact (s3 s s7_3_9).1
+      have s7_3_10b : g (h s) = s := by exact (s3 s s7_3_9).2
+      -- 7.3.11. def:difference, from C10, K6
+      have s7_3_11 : t ∈ A \ C := ((Parley.Items.Stdlib.Sets.def_difference (Y := A) (Z := C) (u := t))).mpr ⟨hK6, hC10⟩
+      -- 7.3.12. instantiate t := t in line 3, from 7.3.11
+      have s7_3_12a : h t ∈ B \ R := by exact (s3 t s7_3_11).1
+      have s7_3_12b : g (h t) = t := by exact (s3 t s7_3_11).2
+      -- 7.3.13. calculation
+      calc s = g (h s) := s7_3_10b.symm
+        _ = g (h t) := congrArg (fun u : β => g u) hA1
+        _ = t := s7_3_12b
   -- 8. proof
   have s8 : ∀ b ∈ B, ∃ s ∈ A, b = h s := by
     intro b hK7
     -- 8.1. axi:excluded-middle P := b ∈ R
     have s8_1 : b ∈ R ∨ ¬ b ∈ R := by exact (Parley.Items.Stdlib.Reasoning.axi_excluded_middle (P := b ∈ R))
     -- 8.2. cases, from 8.1
-    rcases s8_1 with hC9 | hC10
+    rcases s8_1 with hC11 | hC12
     · skip
-      -- 8.2.1. obtain x: def:image u := b, Y := C, from C9, D1
-      have r390_1 : C ⊆ A := by exact s2a
-      obtain ⟨x, s8_2_1a, s8_2_1b⟩ := ((Parley.Items.Stdlib.Functions.def_image (X := A) (Y := C) (f := f) (u := b) (W := Set.univ) r390_1 (Set.mapsTo_univ _ _))).mp hC9
+      -- 8.2.1. obtain x: def:image u := b, Y := C, from C11, D1
+      have r385_1 : C ⊆ A := by exact s2a
+      obtain ⟨x, s8_2_1a, s8_2_1b⟩ := ((Parley.Items.Stdlib.Functions.def_image (X := A) (Y := C) (f := f) (u := b) (W := Set.univ) r385_1 (Set.mapsTo_univ _ _))).mp hC11
       -- 8.2.2. mun:in-subset, from 2, 8.2.1
       have s8_2_2 : x ∈ A := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := C) (Y := A) (u := x) s2a s8_2_1a)
       -- 8.2.3. D2, from 8.2.1
-      have r397_1 : x ∈ A := by exact s8_2_2
+      have r392_1 : x ∈ A := by exact s8_2_2
       have s8_2_3 : h x = f x := by simp (disch := omega) only [hD2, ite_eq_left s8_2_1a]
       -- 8.2.4. calculation
-      have r401_1 : x ∈ A := by exact s8_2_2
+      have r396_1 : x ∈ A := by exact s8_2_2
       have s8_2_4 : b = h x := by
         calc b = f x := s8_2_1b
           _ = h x := s8_2_3.symm
       -- 8.2.5. exhibit, from 8.2.2, 8.2.4
       exact ⟨x, s8_2_2, s8_2_4⟩
     · skip
-      -- 8.2.6. def:difference, from C10, K7
-      have s8_2_6 : b ∈ B \ R := ((Parley.Items.Stdlib.Sets.def_difference (Y := B) (Z := R) (u := b))).mpr ⟨hK7, hC10⟩
+      -- 8.2.6. def:difference, from C12, K7
+      have s8_2_6 : b ∈ B \ R := ((Parley.Items.Stdlib.Sets.def_difference (Y := B) (Z := R) (u := b))).mpr ⟨hK7, hC12⟩
       -- 8.2.7. mun:value-in-image f := g, from 8.2.6
-      have r416_1 : B \ R ⊆ B := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := B) (Y := R))
-      have s8_2_7 : g b ∈ g '' (B ∩ (B \ R)) := by exact (Parley.Items.Stdlib.Functions.mun_value_in_image (X := B) (Y := B \ R) (f := g) (s := b) (W := A) r416_1 s8_2_6 hH4.1)
+      have r411_1 : B \ R ⊆ B := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := B) (Y := R))
+      have s8_2_7 : g b ∈ g '' (B ∩ (B \ R)) := by exact (Parley.Items.Stdlib.Functions.mun_value_in_image (X := B) (Y := B \ R) (f := g) (s := b) (W := A) r411_1 s8_2_6 hH4.1)
       -- 8.2.8. mun:equal-subset, from D1, 2
       have s8_2_8 : g '' (B ∩ (B \ R)) ⊆ A \ C := by exact (Parley.Items.Stdlib.Sets.mun_equal_subset (X := g '' (B ∩ (B \ R))) (Y := A \ C) s2b)
       -- 8.2.9. mun:in-subset, from 8.2.7, 8.2.8
@@ -224,7 +224,7 @@ theorem schroeder_bernstein {α β : Type*} [Nonempty α] [Nonempty β] (A : Set
   -- 10. def:onto, from 6, 8
   have s10 : Set.MapsTo h A B ∧ Set.SurjOn h A B := ((Parley.Items.Stdlib.Functions.def_onto (X := A) (Y := B) (f := h) s6)).mpr ⟨s6, s8⟩
   -- 11. def:bijection
-  have r446_1 : Set.MapsTo h A B ∧ Set.InjOn h A ∧ Set.SurjOn h A B := ((Parley.Items.Stdlib.Functions.def_one_to_one_onto (X := A) (Y := B) (f := h) s9.1)).mpr ⟨s9, s10⟩
-  exact (Parley.Items.Stdlib.Functions.def_bijection (X := A) (Y := B) (f := h) r446_1)
+  have r441_1 : Set.MapsTo h A B ∧ Set.InjOn h A ∧ Set.SurjOn h A B := ((Parley.Items.Stdlib.Functions.def_one_to_one_onto (X := A) (Y := B) (f := h) s9.1)).mpr ⟨s9, s10⟩
+  exact (Parley.Items.Stdlib.Functions.def_bijection (X := A) (Y := B) (f := h) r441_1)
 
 end Parley.Proofs.Wiedijk.SchroederBernstein.SchroederBernstein

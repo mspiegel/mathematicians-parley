@@ -304,75 +304,70 @@ theorem schroeder-bernstein
           axi:excluded-middle P := t ∈ C
 
     7.3.  s = t
-          cases, from 7.1
+          cases, from 7.1, 7.2
 
           case
           assume s ∈ C                                                (C3)
+          assume t ∈ C                                                (C4)
 
-          7.3.1.  s = t
-                  cases, from 7.2
+          7.3.1.  h(s) = f(s)
+                  D2, from C3
+                  requires s ∈ A: from K5
 
-                  case
-                  assume t ∈ C                                        (C4)
+          7.3.2.  h(t) = f(t)
+                  D2, from C4
+                  requires t ∈ A: from K6
 
-                  7.3.1.1.  h(s) = f(s)
-                            D2, from C3
-                            requires s ∈ A: from K5
-
-                  7.3.1.2.  h(t) = f(t)
-                            D2, from C4
-                            requires t ∈ A: from K6
-
-                  7.3.1.3.  f(s) = f(t)
-                            calculation
-                              f(s) = h(s)      7.3.1.1
-                                   = h(t)      A1
-                                   = f(t)      7.3.1.2
-
-                  7.3.1.4.  s = t
-                            instantiate s := s, t := t in line 1, from K5, K6, 7.3.1.3
-
-                  case
-                  assume t ∉ C                                        (C5)
-
-                  7.3.1.5.  t ∈ A ∖ C
-                            def:difference, from C5, K6
-
-                  7.3.1.6.  h(s) ≠ h(t)
-                            instantiate u := s, v := t in line 4, from C3, 7.3.1.5, contradicting A1
-
-          case
-          assume s ∉ C                                                (C6)
-
-          7.3.2.  s ∈ A ∖ C
-                  def:difference, from C6, K5
-
-          7.3.3.  h(s) ∈ B ∖ R. g(h(s)) = s.
-                  instantiate t := s in line 3, from 7.3.2
+          7.3.3.  f(s) = f(t)
+                  calculation
+                    f(s) = h(s)      7.3.1
+                         = h(t)      A1
+                         = f(t)      7.3.2
 
           7.3.4.  s = t
-                  cases, from 7.2
+                  instantiate s := s, t := t in line 1, from K5, K6, 7.3.3
 
-                  case
-                  assume t ∈ C                                        (C7)
+          case
+          assume s ∈ C                                                (C5)
+          assume t ∉ C                                                (C6)
 
-                  7.3.4.1.  h(s) ≠ h(t)
-                            instantiate u := t, v := s in line 4, from C7, 7.3.2, contradicting A1
+          7.3.5.  t ∈ A ∖ C
+                  def:difference, from C6, K6
 
-                  case
-                  assume t ∉ C                                        (C8)
+          7.3.6.  h(s) ≠ h(t)
+                  instantiate u := s, v := t in line 4, from C5, 7.3.5, contradicting A1
 
-                  7.3.4.2.  t ∈ A ∖ C
-                            def:difference, from C8, K6
+          case
+          assume s ∉ C                                                (C7)
+          assume t ∈ C                                                (C8)
 
-                  7.3.4.3.  h(t) ∈ B ∖ R. g(h(t)) = t.
-                            instantiate t := t in line 3, from 7.3.4.2
+          7.3.7.  s ∈ A ∖ C
+                  def:difference, from C7, K5
 
-                  7.3.4.4.  s = t
-                            calculation
-                              s = g(h(s))      7.3.3
-                                = g(h(t))      substitute A1
-                                = t            7.3.4.3
+          7.3.8.  h(s) ≠ h(t)
+                  instantiate u := t, v := s in line 4, from C8, 7.3.7, contradicting A1
+
+          case
+          assume s ∉ C                                                (C9)
+          assume t ∉ C                                                (C10)
+
+          7.3.9.  s ∈ A ∖ C
+                  def:difference, from C9, K5
+
+          7.3.10. h(s) ∈ B ∖ R. g(h(s)) = s.
+                  instantiate t := s in line 3, from 7.3.9
+
+          7.3.11. t ∈ A ∖ C
+                  def:difference, from C10, K6
+
+          7.3.12. h(t) ∈ B ∖ R. g(h(t)) = t.
+                  instantiate t := t in line 3, from 7.3.11
+
+          7.3.13. s = t
+                  calculation
+                    s = g(h(s))      7.3.10
+                      = g(h(t))      substitute A1
+                      = t            7.3.12
 
 8.  For all b ∈ B, there is s ∈ A with b = h(s).
     proof
@@ -385,10 +380,10 @@ theorem schroeder-bernstein
           cases, from 8.1
 
           case
-          assume b ∈ R                                                (C9)
+          assume b ∈ R                                                (C11)
 
           8.2.1.  x ∈ C. b = f(x).
-                  obtain x: def:image u := b, Y := C, from C9, D1
+                  obtain x: def:image u := b, Y := C, from C11, D1
                   requires C ⊆ A: from 2
 
           8.2.2.  x ∈ A
@@ -408,10 +403,10 @@ theorem schroeder-bernstein
                   exhibit, from 8.2.2, 8.2.4
 
           case
-          assume b ∉ R                                                (C10)
+          assume b ∉ R                                                (C12)
 
           8.2.6.  b ∈ B ∖ R
-                  def:difference, from C10, K7
+                  def:difference, from C12, K7
 
           8.2.7.  g(b) ∈ g[B ∖ R]
                   mun:value-in-image f := g, from 8.2.6

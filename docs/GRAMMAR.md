@@ -1195,7 +1195,8 @@ opening line or part markers as the method requires.
 A part marker is a bare word on its own line. Which markers a block may carry,
 in which order, and whether a part opens with an assumption, are read from that
 method's record in `corpus/db/methods.records`, not hard-coded: induction declares `base,
-step`, and cases declares a repeating `case` whose parts open with `assume`.
+step`, and cases declares a repeating `case` whose parts open with `assume`,
+one for each line the step cites.
 An induction's `step` part opens with `let k ∈ X` and `assume step N is true
 for k, the induction hypothesis (IH)`, or, where the theorem is proved `by`
 the induction, `assume the theorem is true for k, the induction hypothesis

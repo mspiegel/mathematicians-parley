@@ -33,47 +33,45 @@ theorem sum_even_same_parity (x : ℤ) (y : ℤ) (hH3 : Even (x + y)) :
   have s1 : Even x ∨ Odd x := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := x))
   -- 2. mun:even-or-odd n := y
   have s2 : Even y ∨ Odd y := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := y))
-  -- 3. cases, from 1
-  rcases s1 with hC1 | hC4
+  -- 3. cases, from 1, 2
+  rcases s1, s2 with ⟨_ | _, _ | _⟩
   · skip
-    -- 3.1. obtain a: def:even n := x, from C1
-    obtain ⟨a, s3_1⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := x))).mp hC1
-    -- 3.2. cases, from 2
-    rcases s2 with hC2 | hC3
-    · skip
-      -- 3.2.1. join C1, C2
-      have s3_2_1 : Even x ∧ Even y := ⟨hC1, hC2⟩
-      -- 3.2.2. mun:or-left P := x is even and y is even, Q := x is odd and y is odd, from 3.2.1
-      exact (Parley.Items.Stdlib.Reasoning.mun_or_left (P := Even x ∧ Even y) (Q := Odd x ∧ Odd y) s3_2_1)
-    · skip
-      -- 3.2.3. obtain b: def:odd n := y, from C3
-      obtain ⟨b, s3_2_3⟩ := ((Parley.Items.Stdlib.Divisibility.def_odd (n := y))).mp hC3
-      -- 3.2.4. algebra, from 3.1, 3.2.3
-      have s3_2_4 : x + y = 2 * (a + b) + 1 := by linear_combination s3_1 + s3_2_3
-      -- 3.2.5. def:odd n := x + y, from 3.2.4
-      have s3_2_5 : Odd (x + y) := ((Parley.Items.Stdlib.Divisibility.def_odd (n := x + y))).mpr ⟨a + b, s3_2_4⟩
-      -- 3.2.6. mun:not-both n := x + y, from H3
-      have s3_2_6 : ¬ Odd (x + y) := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := x + y) hH3)
-      exact absurd s3_2_5 s3_2_6
+    rename_i hC1 hC2
+    -- 3.1. join C1, C2
+    have s3_1 : Even x ∧ Even y := ⟨hC1, hC2⟩
+    -- 3.2. mun:or-left P := x is even and y is even, Q := x is odd and y is odd, from 3.1
+    exact (Parley.Items.Stdlib.Reasoning.mun_or_left (P := Even x ∧ Even y) (Q := Odd x ∧ Odd y) s3_1)
   · skip
-    -- 3.3. obtain a: def:odd n := x, from C4
-    obtain ⟨a, s3_3⟩ := ((Parley.Items.Stdlib.Divisibility.def_odd (n := x))).mp hC4
-    -- 3.4. cases, from 2
-    rcases s2 with hC5 | hC6
-    · skip
-      -- 3.4.1. obtain b: def:even n := y, from C5
-      obtain ⟨b, s3_4_1⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := y))).mp hC5
-      -- 3.4.2. algebra, from 3.3, 3.4.1
-      have s3_4_2 : x + y = 2 * (a + b) + 1 := by linear_combination s3_3 + s3_4_1
-      -- 3.4.3. def:odd n := x + y, from 3.4.2
-      have s3_4_3 : Odd (x + y) := ((Parley.Items.Stdlib.Divisibility.def_odd (n := x + y))).mpr ⟨a + b, s3_4_2⟩
-      -- 3.4.4. mun:not-both n := x + y, from H3
-      have s3_4_4 : ¬ Odd (x + y) := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := x + y) hH3)
-      exact absurd s3_4_3 s3_4_4
-    · skip
-      -- 3.4.5. join C4, C6
-      have s3_4_5 : Odd x ∧ Odd y := ⟨hC4, hC6⟩
-      -- 3.4.6. mun:or-right P := x is even and y is even, Q := x is odd and y is odd, from 3.4.5
-      exact (Parley.Items.Stdlib.Reasoning.mun_or_right (P := Even x ∧ Even y) (Q := Odd x ∧ Odd y) s3_4_5)
+    rename_i hC3 hC4
+    -- 3.3. obtain a: def:even n := x, from C3
+    obtain ⟨a, s3_3⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := x))).mp hC3
+    -- 3.4. obtain b: def:odd n := y, from C4
+    obtain ⟨b, s3_4⟩ := ((Parley.Items.Stdlib.Divisibility.def_odd (n := y))).mp hC4
+    -- 3.5. algebra, from 3.3, 3.4
+    have s3_5 : x + y = 2 * (a + b) + 1 := by linear_combination s3_3 + s3_4
+    -- 3.6. def:odd n := x + y, from 3.5
+    have s3_6 : Odd (x + y) := ((Parley.Items.Stdlib.Divisibility.def_odd (n := x + y))).mpr ⟨a + b, s3_5⟩
+    -- 3.7. mun:not-both n := x + y, from H3
+    have s3_7 : ¬ Odd (x + y) := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := x + y) hH3)
+    exact absurd s3_6 s3_7
+  · skip
+    rename_i hC5 hC6
+    -- 3.8. obtain a: def:odd n := x, from C5
+    obtain ⟨a, s3_8⟩ := ((Parley.Items.Stdlib.Divisibility.def_odd (n := x))).mp hC5
+    -- 3.9. obtain b: def:even n := y, from C6
+    obtain ⟨b, s3_9⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := y))).mp hC6
+    -- 3.10. algebra, from 3.8, 3.9
+    have s3_10 : x + y = 2 * (a + b) + 1 := by linear_combination s3_8 + s3_9
+    -- 3.11. def:odd n := x + y, from 3.10
+    have s3_11 : Odd (x + y) := ((Parley.Items.Stdlib.Divisibility.def_odd (n := x + y))).mpr ⟨a + b, s3_10⟩
+    -- 3.12. mun:not-both n := x + y, from H3
+    have s3_12 : ¬ Odd (x + y) := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := x + y) hH3)
+    exact absurd s3_11 s3_12
+  · skip
+    rename_i hC7 hC8
+    -- 3.13. join C7, C8
+    have s3_13 : Odd x ∧ Odd y := ⟨hC7, hC8⟩
+    -- 3.14. mun:or-right P := x is even and y is even, Q := x is odd and y is odd, from 3.13
+    exact (Parley.Items.Stdlib.Reasoning.mun_or_right (P := Even x ∧ Even y) (Q := Odd x ∧ Odd y) s3_13)
 
 end Parley.Proofs.Hammack.SumEvenSameParity.SumEvenSameParity

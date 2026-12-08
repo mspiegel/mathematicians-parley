@@ -367,6 +367,45 @@ and label, as `case a + b ≥ 0 (C1)`; and a `cases` step with no claim of
 its own. Each case ends by claiming the formula of the step above the
 block, as each part of an induction ends in a stated instance.
 
+**A case split may cite several disjunctions.** `cases, from 4, 5` splits
+on both lines at once: one case for each combination of a side of each
+line, line 4's sides varying slowest. Each case opens with one `assume`
+line per line cited, in the order the step cites them:
+
+```proof
+6.  1 is even
+    cases, from 4, 5
+
+    case
+    assume p is even                                                  (C1)
+    assume q is even                                                  (C2)
+    …
+
+    case
+    assume p is even                                                  (C3)
+    assume q is odd                                                   (C4)
+    …
+
+    case
+    assume p is odd                                                   (C5)
+    assume q is even                                                  (C6)
+    …
+
+    case
+    assume p is odd                                                   (C7)
+    assume q is odd                                                   (C8)
+    …
+```
+
+It is how a textbook writes "Case 1: p and q are both even. Case 2: p is
+even and q is odd." Each case's whole situation is at its head. A split
+inside a case is kept for a question that depends on that case, or that
+some case does not ask. A combination that cannot occur is written as a
+case like any other and ends on a step that contradicts a line, as a case
+that cannot occur does above. Any one of a case's `assume` lines may say
+`, which is the claim`; the case then has no steps, and its other
+assumptions go unused. A step two cases need is written in each.
+
 There is no "similarly". An argument that a textbook makes once and
 repeats by analogy is a theorem, stated with every hypothesis the argument
 uses, and applied once for each case. The statement is often long, as in
@@ -436,6 +475,7 @@ theorem geometric-sum
   then G(a, n) = (1 − a^(n + 1))/(1 − a)
   suffices    for all k ∈ ℕ₀, G(a, k) = (1 − a^(k + 1))/(1 − a)    (G)
               instantiate k := n in G
+              requires 1 − a ≠ 0: algebra, from H2
   by          induction on k starting at 0
               requires 1 − a ≠ 0: algebra, from H2
 ```
@@ -688,7 +728,7 @@ step of its own.
 | `contradiction`, then `suppose B (S)` | C is the step's claim; the block supposes B, labelled S, and its last step reaches the opposite of an earlier line and names it after its reasons, `inequalities, from 3.1, contradicting 3.4`, or reaches a closed fact that `arithmetic`, or `real arithmetic` where it holds a square root, π, e or a logarithm, finds false and says so after its claim, `2 ≤ 1, which is impossible`. Some step of the block cites S. B is either "not C", which is reductio, or the thing C negates, which is how a negation is proved directly; no formula is its own double negation, so which one it is never has to be guessed. Any rewriting of B, such as p ≤ n for "not p > n", is a step inside the block. `METHODS.md` says what each shape expands to and which of them needs the classical step |
 | `proof`, then `let x ∈ S (K)` and `assume A (H)` | the claim is "for all x ∈ S, if A then B", or "if A then B" where the block opens with `assume` alone; the block opens with the claim's `let` and `assume` lines, each labelled, and its last step is B, or, where A cannot hold, a step reaching the opposite of an earlier line that names it after its reasons, as a case that cannot occur does. The claim is one sentence: the block proves one statement, and each other sentence is a step of its own |
 | `induction on k starting at m`, with parts `base` and `step` | the claim is "for all k ∈ X, P(k)", X being ℕ or ℕ₀ and m its first element; the `base` part's last step claims P(m); the `step` part opens with `let k ∈ X (K)` and `assume step N is true for k, the induction hypothesis (IH)` (or, where the theorem is proved `by` the induction, `assume the theorem is true for k, the induction hypothesis (IH)`, or `assume G is true for k, …` where a `suffices` line labelled G names what the induction proves), those two lines in that order and no other before any `by` line (Blocks), N being the induction's number, and its last step claims P(k + 1), with P read off the claim. A claim about only some k, "for all k ∈ ℕ₀ with k ≤ n, S", is the formula "for all k ∈ ℕ₀, if k ≤ n then S", so P(k) is "if k ≤ n then S": the base claims "if 0 ≤ n then …", and each part proves its "if" by a `proof` block opening `assume`. The starting point is written even when the set fixes it, so that every induction reads the same way and inductions from 2 or 4 need no new form. k is a letter of the induction's own: one the theorem or a block around the induction has already introduced would be two things at once, and a reader could not tell which a line means. P(k) mentions k: a statement that does not is no induction, and is a step of its own. The claim is one sentence. Over the parts of a finite set, the claim is "for all Y ⊆ X, P(Y)" and the start ∅, and a requires line says X is finite. The `step` part opens with `let Y ⊆ X (K)`, the induction hypothesis and `let a ∈ X ∖ Y`, those three lines in that order, and its last step claims P(Y ∪ {a}) |
-| `cases, from L`, with one `case` part per disjunct, two or more: one case is no case split, and is a plain step | L claims "P or Q": the line as a whole is the "or", as written or, for a "for all" line cited inside a block, read at the block's letter (What a cited line says); a line saying the "or" and something besides is not it; each part opens with `assume` of its disjunct, labelled, in the order of L, and its last step claims the same formula as the step above the block |
+| `cases, from L`, with one `case` part per disjunct, two or more: one case is no case split, and is a plain step; or `cases, from L1, …, Lk`, with one `case` part per combination of a disjunct of each line | L claims "P or Q": the line as a whole is the "or", as written or, for a "for all" line cited inside a block, read at the block's letter (What a cited line says); a line saying the "or" and something besides is not it; each part opens with `assume` of its disjunct, labelled, in the order of L (under several lines, one `assume` per line, of that line's disjunct, in the order the step cites the lines, the combinations in order with the first line's disjuncts varying slowest; each line claims its own disjuncts joined by "or"), and its last step claims the same formula as the step above the block |
 | `both directions`, with two `direction` parts | the claim is "A ↔ B"; the first part opens with `assume A`, labelled, and its last step claims B; the second opens with `assume B` and its last step claims A. It is how a textbook proves "if and only if", a direction at a time |
 | `calculation`, then a chain | each line of the chain is `rel t  reason`, where rel is =, ≤, <, ≥ or >, or `≡ t (mod n)`, and the reason is one of these: a line number or label whose claim is exactly the previous term rel t; `arithmetic` or `real arithmetic`, where the previous term and t differ only in pieces with no letter in them, each piece worked out, or where the line is a congruence of numerals alone; or any other reason a step claiming "previous term rel t" could give: `algebra` or `algebra, from L`, `substitute line L`, `instantiate v := t in line L`, or a theorem or definition cited as a step cites it. Their requires lines go under the calculation step. The chain goes one way, its orders all ≤ and < or all ≥ and >; the claim is first term rel last term, with rel being = if every line is =, ≤ if every line is = or ≤, < if any line is <, ≥ and > the same way going down, and ≡ (mod n) if any line is ≡, every ≡ line saying the same n, none mixed with an order, and every line after the first ≡ a ≡ too (`GRAMMAR.md`). A calculation opens no block: its chain is all of it. A chain that says ≡ relates integers: each term is one, said once, by a line a link cites, or beside one in an equation such a line says |
 

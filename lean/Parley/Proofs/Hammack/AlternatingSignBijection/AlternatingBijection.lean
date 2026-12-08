@@ -53,60 +53,62 @@ theorem alternating_bijection (f : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → (f
     have s1_1 : Even s ∨ Odd s := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := s))
     -- 1.2. mun:even-or-odd n := t
     have s1_2 : Even t ∨ Odd t := by exact (Parley.Items.Stdlib.Divisibility.mun_even_or_odd (n := t))
-    -- 1.3. cases, from 1.1
-    rcases s1_1 with hC1 | hC4
+    -- 1.3. cases, from 1.1, 1.2
+    rcases s1_1, s1_2 with ⟨_ | _, _ | _⟩
     · skip
+      rename_i hC1 hC2
       -- 1.3.1. lem:alternating-value-even m := s, from C1, H2
       have s1_3_1 : (f s : ℚ) = (s : ℚ) / 2 := by exact (Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueEven.alternating_value_even (f := f) hH2 (m := s) hK1 hC1)
-      -- 1.3.2. cases, from 1.2
-      rcases s1_2 with hC2 | hC3
-      · skip
-        -- 1.3.2.1. calculation
-        have s1_3_2_1 : (s : ℚ) / 2 = (t : ℚ) / 2 := by
-          calc (s : ℚ) / 2 = (f s : ℚ) := s1_3_1.symm
-            _ = (f t : ℚ) := by exact_mod_cast hA1
-            _ = (t : ℚ) / 2 := by exact (Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueEven.alternating_value_even (f := f) hH2 (m := t) hK2 hC2)
-        -- 1.3.2.2. algebra, from 1.3.2.1
-        qify at *; linear_combination ((8) / ((4))) * s1_3_2_1
-      · skip
-        -- 1.3.2.3. calculation
-        have s1_3_2_3 : (s : ℚ) / 2 = (1 - (t : ℚ)) / 2 := by
-          calc (s : ℚ) / 2 = (f s : ℚ) := s1_3_1.symm
-            _ = (f t : ℚ) := by exact_mod_cast hA1
-            _ = (1 - (t : ℚ)) / 2 := by exact (Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueOdd.alternating_value_odd (f := f) hH2 (m := t) hK2 hC3)
-        -- 1.3.2.4. algebra, from 1.3.2.3
-        have s1_3_2_4 : s + t = 1 := by qify at *; linear_combination ((8) / ((4))) * s1_3_2_3
-        -- 1.3.2.5. inequalities, from K1, K2
-        have s1_3_2_5 : s + t > 1 := by linarith only [hK1, hK2]
-        -- 1.3.2.6. inequalities
-        have s1_3_2_6 : s + t ≠ 1 := ne_of_gt (by linarith only [s1_3_2_5])
-        exact absurd s1_3_2_4 s1_3_2_6
+      -- 1.3.2. calculation
+      have s1_3_2 : (s : ℚ) / 2 = (t : ℚ) / 2 := by
+        calc (s : ℚ) / 2 = (f s : ℚ) := s1_3_1.symm
+          _ = (f t : ℚ) := by exact_mod_cast hA1
+          _ = (t : ℚ) / 2 := by exact (Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueEven.alternating_value_even (f := f) hH2 (m := t) hK2 hC2)
+      -- 1.3.3. algebra, from 1.3.2
+      qify at *; linear_combination ((8) / ((4))) * s1_3_2
     · skip
-      -- 1.3.3. lem:alternating-value-odd m := s, from C4, H2
-      have s1_3_3 : (f s : ℚ) = (1 - (s : ℚ)) / 2 := by exact (Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueOdd.alternating_value_odd (f := f) hH2 (m := s) hK1 hC4)
-      -- 1.3.4. cases, from 1.2
-      rcases s1_2 with hC5 | hC6
-      · skip
-        -- 1.3.4.1. calculation
-        have s1_3_4_1 : (1 - (s : ℚ)) / 2 = (t : ℚ) / 2 := by
-          calc (1 - (s : ℚ)) / 2 = (f s : ℚ) := s1_3_3.symm
-            _ = (f t : ℚ) := by exact_mod_cast hA1
-            _ = (t : ℚ) / 2 := by exact (Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueEven.alternating_value_even (f := f) hH2 (m := t) hK2 hC5)
-        -- 1.3.4.2. algebra, from 1.3.4.1
-        have s1_3_4_2 : s + t = 1 := by qify at *; linear_combination ((-8) / ((4))) * s1_3_4_1
-        -- 1.3.4.3. inequalities, from K1, K2
-        have s1_3_4_3 : s + t > 1 := by linarith only [hK1, hK2]
-        -- 1.3.4.4. inequalities
-        have s1_3_4_4 : s + t ≠ 1 := ne_of_gt (by linarith only [s1_3_4_3])
-        exact absurd s1_3_4_2 s1_3_4_4
-      · skip
-        -- 1.3.4.5. calculation
-        have s1_3_4_5 : (1 - (s : ℚ)) / 2 = (1 - (t : ℚ)) / 2 := by
-          calc (1 - (s : ℚ)) / 2 = (f s : ℚ) := s1_3_3.symm
-            _ = (f t : ℚ) := by exact_mod_cast hA1
-            _ = (1 - (t : ℚ)) / 2 := by exact (Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueOdd.alternating_value_odd (f := f) hH2 (m := t) hK2 hC6)
-        -- 1.3.4.6. algebra, from 1.3.4.5
-        qify at *; linear_combination ((-8) / ((4))) * s1_3_4_5
+      rename_i hC3 hC4
+      -- 1.3.4. lem:alternating-value-even m := s, from C3, H2
+      have s1_3_4 : (f s : ℚ) = (s : ℚ) / 2 := by exact (Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueEven.alternating_value_even (f := f) hH2 (m := s) hK1 hC3)
+      -- 1.3.5. calculation
+      have s1_3_5 : (s : ℚ) / 2 = (1 - (t : ℚ)) / 2 := by
+        calc (s : ℚ) / 2 = (f s : ℚ) := s1_3_4.symm
+          _ = (f t : ℚ) := by exact_mod_cast hA1
+          _ = (1 - (t : ℚ)) / 2 := by exact (Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueOdd.alternating_value_odd (f := f) hH2 (m := t) hK2 hC4)
+      -- 1.3.6. algebra, from 1.3.5
+      have s1_3_6 : s + t = 1 := by qify at *; linear_combination ((8) / ((4))) * s1_3_5
+      -- 1.3.7. inequalities, from K1, K2
+      have s1_3_7 : s + t > 1 := by linarith only [hK1, hK2]
+      -- 1.3.8. inequalities
+      have s1_3_8 : s + t ≠ 1 := ne_of_gt (by linarith only [s1_3_7])
+      exact absurd s1_3_6 s1_3_8
+    · skip
+      rename_i hC5 hC6
+      -- 1.3.9. lem:alternating-value-odd m := s, from C5, H2
+      have s1_3_9 : (f s : ℚ) = (1 - (s : ℚ)) / 2 := by exact (Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueOdd.alternating_value_odd (f := f) hH2 (m := s) hK1 hC5)
+      -- 1.3.10. calculation
+      have s1_3_10 : (1 - (s : ℚ)) / 2 = (t : ℚ) / 2 := by
+        calc (1 - (s : ℚ)) / 2 = (f s : ℚ) := s1_3_9.symm
+          _ = (f t : ℚ) := by exact_mod_cast hA1
+          _ = (t : ℚ) / 2 := by exact (Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueEven.alternating_value_even (f := f) hH2 (m := t) hK2 hC6)
+      -- 1.3.11. algebra, from 1.3.10
+      have s1_3_11 : s + t = 1 := by qify at *; linear_combination ((-8) / ((4))) * s1_3_10
+      -- 1.3.12. inequalities, from K1, K2
+      have s1_3_12 : s + t > 1 := by linarith only [hK1, hK2]
+      -- 1.3.13. inequalities
+      have s1_3_13 : s + t ≠ 1 := ne_of_gt (by linarith only [s1_3_12])
+      exact absurd s1_3_11 s1_3_13
+    · skip
+      rename_i hC7 hC8
+      -- 1.3.14. lem:alternating-value-odd m := s, from C7, H2
+      have s1_3_14 : (f s : ℚ) = (1 - (s : ℚ)) / 2 := by exact (Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueOdd.alternating_value_odd (f := f) hH2 (m := s) hK1 hC7)
+      -- 1.3.15. calculation
+      have s1_3_15 : (1 - (s : ℚ)) / 2 = (1 - (t : ℚ)) / 2 := by
+        calc (1 - (s : ℚ)) / 2 = (f s : ℚ) := s1_3_14.symm
+          _ = (f t : ℚ) := by exact_mod_cast hA1
+          _ = (1 - (t : ℚ)) / 2 := by exact (Parley.Proofs.Hammack.AlternatingSignBijection.AlternatingValueOdd.alternating_value_odd (f := f) hH2 (m := t) hK2 hC8)
+      -- 1.3.16. algebra, from 1.3.15
+      qify at *; linear_combination ((-8) / ((4))) * s1_3_15
   -- 2. def:one-to-one, from H1, 1
   have s2 : Set.MapsTo f {n : ℤ | 0 < n} (Set.univ : Set ℤ) ∧ Set.InjOn f {n : ℤ | 0 < n} := ((Parley.Items.Stdlib.Functions.def_one_to_one (X := {n : ℤ | 0 < n}) (Y := (Set.univ : Set ℤ)) (f := f) (Set.mapsTo_univ _ _))).mpr ⟨Set.mapsTo_univ _ _, s1⟩
   -- 3. proof
@@ -115,10 +117,10 @@ theorem alternating_bijection (f : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → (f
     -- 3.1. mun:nonneg-or-neg x := −y
     have s3_1 : -y ≥ 0 ∨ -y < 0 := by exact (Parley.Items.Stdlib.Numbers.mun_nonneg_or_neg (x := -y))
     -- 3.2. cases, from 3.1
-    rcases s3_1 with hC7 | hC8
+    rcases s3_1 with hC9 | hC10
     · skip
       -- 3.2.1. inequalities
-      have s3_2_1 : 1 - 2 * y ≥ 1 := by linarith only [hC7]
+      have s3_2_1 : 1 - 2 * y ≥ 1 := by linarith only [hC9]
       -- 3.2.2. inequalities, from 3.2.1
       have s3_2_2 : 1 - 2 * y > 0 := by linarith only [s3_2_1]
       -- 3.2.3. mun:pos-int-nat m := 1 − 2·y, from 3.2.2
@@ -137,7 +139,7 @@ theorem alternating_bijection (f : ℤ → ℤ) (hH2 : ∀ n : ℤ, 0 < n → (f
       exact ⟨1 - 2 * y, s3_2_3, s3_2_7⟩
     · skip
       -- 3.2.9. inequalities
-      have s3_2_9 : 2 * y > 0 := by linarith only [hC8]
+      have s3_2_9 : 2 * y > 0 := by linarith only [hC10]
       -- 3.2.10. mun:pos-int-nat m := 2·y, from 3.2.9
       have s3_2_10 : 0 < 2 * y := by exact (Parley.Items.Stdlib.Numbers.mun_pos_int_nat (m := 2 * y) s3_2_9)
       -- 3.2.11. def:even n := 2·y

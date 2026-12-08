@@ -363,7 +363,7 @@ pub fn written_out(
     for c in written.contradicted.values_mut() {
         c.at.write_out(&out);
     }
-    for c in written.cases_from.values_mut() {
+    for c in written.cases_from.values_mut().flatten() {
         c.at.write_out(&out);
     }
     for at in written

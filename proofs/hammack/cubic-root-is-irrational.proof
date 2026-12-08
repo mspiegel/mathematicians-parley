@@ -34,102 +34,100 @@ suppose x ∈ ℚ                                                         (S)
 4.  p is even or p is odd
     mun:even-or-odd n := p
 
-5.  1 is even
-    cases, from 4
+5.  q is even or q is odd
+    mun:even-or-odd n := q
+
+6.  1 is even
+    cases, from 4, 5
 
     case
     assume p is even                                                  (C1)
+    assume q is even                                                  (C2)
 
-    5.1.  r ∈ ℤ. p = 2r.
+    6.1.  r ∈ ℤ. p = 2r.
           obtain r: def:even n := p, from C1
 
-    5.2.  q is even or q is odd
-          mun:even-or-odd n := q
+    6.2.  s ∈ ℤ. q = 2s.
+          obtain s: def:even n := q, from C2
 
-    5.3.  1 is even
-          cases, from 5.2
+    6.3.  2 divides p
+          def:divides d := 2, n := p, from 6.1
 
-          case
-          assume q is even                                            (C2)
+    6.4.  2 divides q
+          def:divides d := 2, n := q, from 6.2
 
-          5.3.1.  s ∈ ℤ. q = 2s.
-                  obtain s: def:even n := q, from C2
-
-          5.3.2.  2 divides p
-                  def:divides d := 2, n := p, from 5.1
-
-          5.3.3.  2 divides q
-                  def:divides d := 2, n := q, from 5.3.1
-
-          5.3.4.  There is d ∈ ℤ with d > 1, d divides p, and d divides q.
-                  exhibit, from 5.3.2, 5.3.3, contradicting 1
-                  requires 2 > 1: arithmetic
-
-          case
-          assume q is odd                                             (C3)
-
-          5.3.5.  s ∈ ℤ. q = 2s + 1.
-                  obtain s: def:odd n := q, from C3
-
-          5.3.6.  (2r)³ + 2r·(2s + 1)² + 3(2s + 1)³ = 0
-                  substitute
-                    p³ + p·q² + 3q³ = 0                        3
-                    (2r)³ + 2r·q² + 3q³ = 0                    substitute line 5.1
-                    (2r)³ + 2r·(2s + 1)² + 3(2s + 1)³ = 0      substitute line 5.3.5
-
-          5.3.7.  1 = 2(−(4r³ + 4r·s² + 4r·s + r + 12s³ + 18s² + 9s + 1))
-                  algebra, from 5.3.6
-
-          5.3.8.  1 is even
-                  def:even n := 1, from 5.3.7
+    6.5.  There is d ∈ ℤ with d > 1, d divides p, and d divides q.
+          exhibit, from 6.3, 6.4, contradicting 1
+          requires 2 > 1: arithmetic
 
     case
-    assume p is odd                                                   (C4)
+    assume p is even                                                  (C3)
+    assume q is odd                                                   (C4)
 
-    5.4.  r ∈ ℤ. p = 2r + 1.
-          obtain r: def:odd n := p, from C4
+    6.6.  r ∈ ℤ. p = 2r.
+          obtain r: def:even n := p, from C3
 
-    5.5.  (2r + 1)³ + (2r + 1)·q² + 3q³ = 0
-          substitute p = 2r + 1 (line 5.4) into line 3
+    6.7.  s ∈ ℤ. q = 2s + 1.
+          obtain s: def:odd n := q, from C4
 
-    5.6.  q is even or q is odd
-          mun:even-or-odd n := q
+    6.8.  (2r)³ + 2r·(2s + 1)² + 3(2s + 1)³ = 0
+          substitute
+            p³ + p·q² + 3q³ = 0                        3
+            (2r)³ + 2r·q² + 3q³ = 0                    substitute line 6.6
+            (2r)³ + 2r·(2s + 1)² + 3(2s + 1)³ = 0      substitute line 6.7
 
-    5.7.  1 is even
-          cases, from 5.6
+    6.9.  1 = 2(−(4r³ + 4r·s² + 4r·s + r + 12s³ + 18s² + 9s + 1))
+          algebra, from 6.8
 
-          case
-          assume q is even                                            (C5)
+    6.10. 1 is even
+          def:even n := 1, from 6.9
 
-          5.7.1.  s ∈ ℤ. q = 2s.
-                  obtain s: def:even n := q, from C5
+    case
+    assume p is odd                                                   (C5)
+    assume q is even                                                  (C6)
 
-          5.7.2.  (2r + 1)³ + (2r + 1)·(2s)² + 3(2s)³ = 0
-                  substitute q = 2s (line 5.7.1) into line 5.5
+    6.11. r ∈ ℤ. p = 2r + 1.
+          obtain r: def:odd n := p, from C5
 
-          5.7.3.  1 = 2(−(4r³ + 6r² + 3r + 4r·s² + 2s² + 12s³))
-                  algebra, from 5.7.2
+    6.12. s ∈ ℤ. q = 2s.
+          obtain s: def:even n := q, from C6
 
-          5.7.4.  1 is even
-                  def:even n := 1, from 5.7.3
+    6.13. (2r + 1)³ + (2r + 1)·(2s)² + 3(2s)³ = 0
+          substitute
+            p³ + p·q² + 3q³ = 0                            3
+            (2r + 1)³ + (2r + 1)·q² + 3q³ = 0              substitute line 6.11
+            (2r + 1)³ + (2r + 1)·(2s)² + 3(2s)³ = 0        substitute line 6.12
 
-          case
-          assume q is odd                                             (C6)
+    6.14. 1 = 2(−(4r³ + 6r² + 3r + 4r·s² + 2s² + 12s³))
+          algebra, from 6.13
 
-          5.7.5.  s ∈ ℤ. q = 2s + 1.
-                  obtain s: def:odd n := q, from C6
+    6.15. 1 is even
+          def:even n := 1, from 6.14
 
-          5.7.6.  (2r + 1)³ + (2r + 1)·(2s + 1)² + 3(2s + 1)³ = 0
-                  substitute q = 2s + 1 (line 5.7.5) into line 5.5
+    case
+    assume p is odd                                                   (C7)
+    assume q is odd                                                   (C8)
 
-          5.7.7.  1 = 2(−(4r³ + 6r² + 4r + 4r·s² + 4r·s + 12s³ + 20s² + 11s + 2))
-                  algebra, from 5.7.6
+    6.16. r ∈ ℤ. p = 2r + 1.
+          obtain r: def:odd n := p, from C7
 
-          5.7.8.  1 is even
-                  def:even n := 1, from 5.7.7
+    6.17. s ∈ ℤ. q = 2s + 1.
+          obtain s: def:odd n := q, from C8
 
-6.  1 is not odd
-    mun:not-both n := 1, from 5
+    6.18. (2r + 1)³ + (2r + 1)·(2s + 1)² + 3(2s + 1)³ = 0
+          substitute
+            p³ + p·q² + 3q³ = 0                                3
+            (2r + 1)³ + (2r + 1)·q² + 3q³ = 0                  substitute line 6.16
+            (2r + 1)³ + (2r + 1)·(2s + 1)² + 3(2s + 1)³ = 0    substitute line 6.17
 
-7.  1 is odd
-    arithmetic, contradicting 6
+    6.19. 1 = 2(−(4r³ + 6r² + 4r + 4r·s² + 4r·s + 12s³ + 20s² + 11s + 2))
+          algebra, from 6.18
+
+    6.20. 1 is even
+          def:even n := 1, from 6.19
+
+7.  1 is not odd
+    mun:not-both n := 1, from 6
+
+8.  1 is odd
+    arithmetic, contradicting 7

@@ -505,8 +505,9 @@ pub struct CheckedTheorem {
     /// (`formulas::contradictions`).
     pub contradicted: IndexMap<usize, Contradicted>,
     /// What each `cases` step splits, by the line of its justification
-    /// (`formulas::cases_splits`).
-    pub cases_from: IndexMap<usize, CasesSplit>,
+    /// (`formulas::cases_splits`): one split for each line it cites, in
+    /// the order it cites them.
+    pub cases_from: IndexMap<usize, Vec<CasesSplit>>,
     /// How each step that ends a block, a part of one or the proof meets
     /// what it owes, by the line of its justification: one meeting for each
     /// part of its "and" in order (`formulas::ended_meetings`).
@@ -1426,6 +1427,11 @@ pub struct CasesSplit {
     /// (`Known::alike_through`): an equation or an order either way round,
     /// a define the step cites read out where the two differ.
     pub meeting: Meeting,
+    /// How many sides of the line the cases take. Under several lines each
+    /// case assumes one side of each, in the order the lines are cited,
+    /// and the cases run through every combination with the first line's
+    /// sides varying slowest.
+    pub sides: usize,
 }
 
 /// Of a step and the line it contradicts, the one that says the other

@@ -4,6 +4,7 @@ use super::*;
 use crate::checker::record::{Negating, ReadAt, SuppliedBy};
 use crate::matching::Tree;
 use crate::metamath;
+use crate::metamath::state::Assumed;
 use crate::notations::MEMBERSHIP;
 
 impl<'a> Elaborator<'a> {
@@ -885,9 +886,12 @@ impl<'a> Elaborator<'a> {
                 // direction of a `both directions` is such a part.
                 for o in step.openers.iter().filter(|o| !o.after_by) {
                     let node = self.hypothesis_node(o.kind, &o.body(&self.thm.path))?;
-                    block
-                        .assumed
-                        .insert(o.part.unwrap_or(0), (node, o.label.clone()));
+                    block.assumed.entry(o.part.unwrap_or(0)).or_default().push(
+                        Assumed {
+                            node,
+                            label: o.label.clone(),
+                        },
+                    );
                 }
             }
             Some(Method::Induction) => {
@@ -940,19 +944,24 @@ impl<'a> Elaborator<'a> {
         // A case gives back what it named, the way the block does when it
         // closes: the next one starts from where the block started.
         self.names = block.named.clone();
-        let (node, label) = block.assumed[&part].clone();
-        let assumed = self.term(&node)?;
-        let origin = assumption(block, &label);
-        let (inner, lifted) = self.widen(
-            &block.outer.clone(),
-            &block.outside.clone(),
-            &assumed,
-            Some(&origin),
-        );
-        block.scope = inner;
-        block.facts = lifted;
+        // A case of a split on two lines runs under both its assumptions,
+        // the first line's side first: ( ( scope ∧ A ) ∧ B ).
+        let mut scope = block.outer.clone();
+        let mut facts = block.outside.clone();
+        let mut laid = Vec::new();
+        for Assumed { node, label } in block.assumed[&part].clone() {
+            let assumed = self.term(&node)?;
+            let origin = assumption(block, &label);
+            (scope, facts) = self.widen(&scope, &facts, &assumed, Some(&origin));
+            laid.push((assumed, node, label));
+        }
+        block.scope = scope;
+        block.facts = facts;
         block.entered = Some(part);
-        if !label.is_empty() {
+        for (assumed, node, label) in laid {
+            if label.is_empty() {
+                continue;
+            }
             let proof = self
                 .held(&block.facts.clone(), &assumed, &block.scope.clone())?
                 .expect("the case just laid down");
@@ -1088,7 +1097,16 @@ impl<'a> Elaborator<'a> {
             let (scope, facts) = self.enter_case(block, part)?;
             block.case_opened_at = Some(closers.len());
             let claim = self.claim_of(&block.owner.claim)?;
-            let assumed = self.term(&block.assumed[&part].0)?;
+            // The `assume` line that is the claim, of the one or two the
+            // case opens with.
+            let Some(claimed) =
+                block.assumed[&part].iter().find(|a| a.label == o.label)
+            else {
+                return Err(
+                    self.unreached(o.line, "a claimed case that assumes nothing")
+                );
+            };
+            let assumed = self.term(&claimed.node.clone())?;
             let mut proof = self
                 .held(&facts, &assumed, &scope)?
                 .expect("the case just laid down");

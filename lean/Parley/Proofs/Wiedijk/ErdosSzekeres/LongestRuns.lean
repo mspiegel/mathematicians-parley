@@ -65,8 +65,8 @@ lemma longest_runs (N : ℤ) (hH1 : 0 < N) (r : ℤ) (hH2 : 0 < r) (c : ℤ → 
     have s1_1a : 1 ≤ k := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_1 (a := (1 : ℤ)) (b := N) (k := k) hK1)
     have s1_1b : k ≤ N := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_2 (a := (1 : ℤ)) (b := N) (k := k) hK1)
     -- 1.2. def:range-between a := 1, b := k, from 1.1
-    have r222_1 : k ≤ k := by linarith
-    have s1_2 : k ∈ Finset.Icc (1 : ℤ) k := ((Parley.Items.Stdlib.Sums.def_range_between (k := k) (a := (1 : ℤ)) (b := k))).mpr ⟨s1_1a, r222_1⟩
+    have r219_1 : k ≤ k := by linarith
+    have s1_2 : k ∈ Finset.Icc (1 : ℤ) k := ((Parley.Items.Stdlib.Sums.def_range_between (k := k) (a := (1 : ℤ)) (b := k))).mpr ⟨s1_1a, r219_1⟩
     -- 1.3. mun:singleton-subset, from 1.2
     have s1_3 : ({k} : Set ℤ) ⊆ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_singleton_subset (X := (Set.Icc (1 : ℤ) k : Set ℤ)) (a := k) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2))
     -- 1.4. def:singleton x := k, a := k
@@ -227,8 +227,8 @@ lemma longest_runs (N : ℤ) (hH1 : 0 < N) (r : ℤ) (hH2 : 0 < r) (c : ℤ → 
     have s2_11a : 1 ≤ j := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_1 (a := (1 : ℤ)) (b := N) (k := j) hK9)
     have s2_11b : j ≤ N := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_2 (a := (1 : ℤ)) (b := N) (k := j) hK9)
     -- 2.12. def:range-between k := j, a := 1, b := j, from 2.11
-    have r425_1 : j ≤ j := by linarith
-    have s2_12 : j ∈ Finset.Icc (1 : ℤ) j := ((Parley.Items.Stdlib.Sums.def_range_between (k := j) (a := (1 : ℤ)) (b := j))).mpr ⟨s2_11a, r425_1⟩
+    have r422_1 : j ≤ j := by linarith
+    have s2_12 : j ∈ Finset.Icc (1 : ℤ) j := ((Parley.Items.Stdlib.Sums.def_range_between (k := j) (a := (1 : ℤ)) (b := j))).mpr ⟨s2_11a, r422_1⟩
     -- 2.13. mun:singleton-subset, from 2.12
     have s2_13 : ({j} : Set ℤ) ⊆ (Set.Icc (1 : ℤ) j : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_singleton_subset (X := (Set.Icc (1 : ℤ) j : Set ℤ)) (a := j) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s2_12))
     -- 2.14. mun:union-subset, from 2.10, 2.13

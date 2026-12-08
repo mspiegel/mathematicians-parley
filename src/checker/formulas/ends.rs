@@ -9,6 +9,7 @@ use crate::citing::{Cite, PlaceSystems};
 use crate::corpus;
 use crate::matching::{Context, Unfolds};
 use crate::sorts::statement_definitions;
+use crate::Route;
 
 /// What one part of a block owes: the part, as its steps are numbered, the
 /// sentences its last step claims, and how a message names the part.
@@ -705,88 +706,191 @@ pub(super) fn after_by(owner: &Step, owed: Owed, known: &Known) -> Checked<Owed>
 /// (`SYNTAX.md`). A line with that disjunction as one part of what it says
 /// is not it. The two are compared as one formula (`Known::alike`): an
 /// equation or an order may be written either way round, and the cases keep
-/// the order of the "or".
+/// the order of the "or". A block citing several lines has one case for
+/// each combination of a side of each, the first line's sides varying
+/// slowest and the last's fastest, and each case assumes its sides in the
+/// order the lines are cited; each line then claims its own sides joined
+/// by "or".
 pub fn check_cases_cited(report: &mut Report, thm: &Theorem, known: &Known) {
     for owner in &thm.steps {
-        if let CasesRead::Refused { cited } = cases_read(owner, thm, known) {
-            report.say(
-                &thm.path,
-                owner.just.line,
-                format!(
-                    "{} takes its cases from {cited}, which does not claim their assumptions joined by \"or\", in the order the cases take them",
-                    owner.called()
-                ),
-            );
-        }
+        let said = match cases_read(owner, thm, known) {
+            CasesRead::Refused { cited } => format!(
+                "{} takes its cases from {cited}, which does not claim their assumptions joined by \"or\", in the order the cases take them",
+                owner.called()
+            ),
+            CasesRead::Uncombined { lines } => format!(
+                "{} splits on {}, and its cases do not each assume a side of each line in that order, every combination once, {}'s sides varying slowest",
+                owner.called(),
+                lines.join(", "),
+                lines[0]
+            ),
+            CasesRead::Unread | CasesRead::Found(_) => continue,
+        };
+        report.say(&thm.path, owner.just.line, said);
     }
 }
 
 /// What a `cases` step splits, by the line of its justification
-/// (`record::CasesSplit`), as `check_cases_cited` finds it.
-pub fn cases_splits(thm: &Theorem, known: &Known) -> IndexMap<usize, CasesSplit> {
+/// (`record::CasesSplit`, one for each line it cites), as
+/// `check_cases_cited` finds it.
+pub fn cases_splits(thm: &Theorem, known: &Known) -> IndexMap<usize, Vec<CasesSplit>> {
     let mut out = IndexMap::new();
     for owner in &thm.steps {
-        if let CasesRead::Found(split) = cases_read(owner, thm, known) {
-            out.insert(owner.just.line, *split);
+        if let CasesRead::Found(splits) = cases_read(owner, thm, known) {
+            out.insert(owner.just.line, splits);
         }
     }
     out
 }
 
-/// How a step reads the line its cases split (`cases_read`).
+/// How a step reads the lines its cases split (`cases_read`).
 enum CasesRead {
     /// No `cases` step, or one whose line or assumptions another check
     /// reports.
     Unread,
-    /// The line and how the cases' assumptions joined by "or" meet it.
-    Found(Box<CasesSplit>),
+    /// Each line and how the cases' assumptions of it joined by "or" meet
+    /// it.
+    Found(Vec<CasesSplit>),
     /// The line, `cited`, does not claim the cases' assumptions joined.
     Refused { cited: String },
+    /// Of several lines, the cases are not every combination of a side of
+    /// each, in order.
+    Uncombined { lines: Vec<String> },
 }
 
-/// The line a `cases` step splits and where in it the cases' assumptions
-/// joined by "or" stand, met as the page writes the line, or with the
-/// defines it cites written out.
+/// The lines a `cases` step splits and where in each the cases'
+/// assumptions joined by "or" stand, met as the page writes the line, or
+/// with the defines it cites written out.
 fn cases_read(owner: &Step, thm: &Theorem, known: &Known) -> CasesRead {
     if !owner.just.head.is(Method::Cases) {
         return CasesRead::Unread;
     }
-    // The line split is the first the step cites that is not a define;
-    // a define cited beside it reads its name (What a cited line says).
-    let cited = owner
+    // The lines split are those the step cites that are not defines; a
+    // define cited beside them reads its name (What a cited line says).
+    let mut lines: Vec<&String> = owner
         .just
         .refs
         .iter()
-        .find(|r| !names_define(thm, r))
-        .or(owner.just.refs.first());
-    let Some(cited) = cited else {
+        .filter(|r| !names_define(thm, r))
+        .collect();
+    if lines.is_empty() {
+        lines.extend(owner.just.refs.first());
+    }
+    // Each case's assumptions as formulas, in the order the page writes
+    // them.
+    let mut parts: Vec<Vec<&Opener>> = Vec::new();
+    for o in owner
+        .openers
+        .iter()
+        .filter(|o| o.kind == Intro::Assume && !o.after_by)
+    {
+        let Some(part) = o.part else { continue };
+        if parts.len() <= part {
+            parts.resize(part + 1, Vec::new());
+        }
+        parts[part].push(o);
+    }
+    if parts.is_empty() || parts.iter().any(Vec::is_empty) {
+        return CasesRead::Unread;
+    }
+    let assumed: Option<Vec<Vec<Node>>> = parts
+        .iter()
+        .map(|own| {
+            own.iter()
+                .map(|o| known.whole_as_written(&o.body(&thm.path)))
+                .collect()
+        })
+        .collect();
+    let Some(assumed) = assumed else {
         return CasesRead::Unread;
     };
+    let fits = assumed.iter().all(|a| a.len() == lines.len());
+    let sides = match (lines.as_slice(), fits) {
+        ([], _) => return CasesRead::Unread,
+        ([only], false) => {
+            return CasesRead::Refused {
+                cited: (*only).clone(),
+            }
+        }
+        (_, true) => combined(&assumed),
+        (_, false) => None,
+    };
+    let Some(sides) = sides else {
+        return CasesRead::Uncombined {
+            lines: lines.iter().map(|l| (*l).clone()).collect(),
+        };
+    };
+    let mut splits = Vec::new();
+    for (cited, sides) in lines.into_iter().zip(sides) {
+        match line_split(owner, cited, sides, known) {
+            Route::Built(Some(split)) => splits.push(split),
+            Route::Built(None) => {
+                return CasesRead::Refused {
+                    cited: cited.clone(),
+                }
+            }
+            Route::Declined(_) => return CasesRead::Unread,
+        }
+    }
+    CasesRead::Found(splits)
+}
+
+/// The sides of each line a `cases` step splits, in the order it cites
+/// them, read off its cases' assumptions, one assumption per line in each
+/// case: every combination of a side of each line, the first line's sides
+/// varying slowest. None where the cases are not that. Under one line
+/// every case is a side.
+fn combined(assumed: &[Vec<Node>]) -> Option<Vec<Vec<Node>>> {
+    let first = assumed.first()?;
+    if first.len() == 1 {
+        return Some(vec![assumed.iter().map(|a| a[0].clone()).collect()]);
+    }
+    // Each side of the first line heads a run of as many cases as the
+    // later lines have combinations, the first run being those sharing
+    // the first case's side.
+    let m = assumed
+        .iter()
+        .take_while(|a| a[0].spelt_alike(&first[0]))
+        .count();
+    if m < 2 || !assumed.len().is_multiple_of(m) || assumed.len() / m < 2 {
+        return None;
+    }
+    let runs: Vec<&[Vec<Node>]> = assumed.chunks(m).collect();
+    let rest: Vec<Vec<Node>> = runs[0].iter().map(|a| a[1..].to_vec()).collect();
+    let alike = |a: &[Node], b: &[Node]| a.iter().zip(b).all(|(x, y)| x.spelt_alike(y));
+    let all = runs.iter().all(|run| {
+        run.iter().all(|a| a[0].spelt_alike(&run[0][0]))
+            && run.iter().zip(&rest).all(|(a, r)| alike(&a[1..], r))
+    });
+    if !all {
+        return None;
+    }
+    let mut sides = vec![runs.iter().map(|run| run[0][0].clone()).collect()];
+    sides.extend(combined(&rest)?);
+    Some(sides)
+}
+
+/// How the cases' assumptions of one line, `sides`, joined by "or", meet
+/// the line `cited`: Built(None) where the line does not claim them, and
+/// Declined where the line or the sides do not read, which another check
+/// reports.
+fn line_split(
+    owner: &Step,
+    cited: &str,
+    sides: Vec<Node>,
+    known: &Known,
+) -> Route<Option<CasesSplit>> {
     // A reference to nothing is `check_references`'s to report.
     let scope = known.scope(owner);
     let Some(said) = scope.get(cited) else {
-        return CasesRead::Unread;
+        return Route::no("the step cites no such line");
     };
-    let mut parts: Vec<_> = owner
-        .openers
-        .iter()
-        .filter(|o| o.kind == Intro::Assume && o.part.is_some() && !o.after_by)
-        .collect();
-    if parts.is_empty() {
-        return CasesRead::Unread;
-    }
-    parts.sort_by_key(|o| o.part);
-    // Each assumption as one formula, and those joined by "or".
-    let assumed: Option<Vec<Node>> = parts
-        .iter()
-        .map(|o| known.whole_as_written(&o.body(&thm.path)))
-        .collect();
-    let want = assumed.and_then(|a| disjoined(known.env.g, a));
-    let Some(want) = want else {
-        return CasesRead::Unread;
+    let count = sides.len();
+    let Some(want) = disjoined(known.env.g, sides) else {
+        return Route::no("the cases assume nothing to join");
     };
     if !known.reads(said) {
-        return CasesRead::Unread;
+        return Route::no("the line does not read");
     }
     // The line as a whole (`SYNTAX.md`, `cases`): its one sentence, or
     // that sentence read at a block's letter, or its sentences joined.
@@ -808,12 +912,14 @@ fn cases_read(owner: &Step, thm: &Theorem, known: &Known) -> CasesRead {
             continue;
         };
         if let Some(at) = super::super::citations::placed(cited, s, &says, own) {
-            return CasesRead::Found(Box::new(CasesSplit { at, meeting }));
+            return Route::Built(Some(CasesSplit {
+                at,
+                meeting,
+                sides: count,
+            }));
         }
     }
-    CasesRead::Refused {
-        cited: cited.clone(),
-    }
+    Route::Built(None)
 }
 
 /// Whether `label` names a define of `thm`.

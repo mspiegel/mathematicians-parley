@@ -1095,6 +1095,8 @@
 {"key":"qify","kind":"tactic","modules":["Mathlib.Tactic.Qify"]}
 {"key":"qify at h","kind":"tactic","modules":["Mathlib.Tactic.Qify"]}
 {"key":"refine a","kind":"tactic","modules":[]}
+{"key":"rename_i a a","kind":"tactic","modules":[]}
+{"key":"rename_i a a a","kind":"tactic","modules":[]}
 {"key":"revert a","kind":"tactic","modules":[]}
 {"key":"rify","kind":"tactic","modules":["Mathlib.Tactic.Rify"]}
 {"key":"ring","kind":"tactic","modules":["Mathlib.Tactic.Ring.RingNF"]}

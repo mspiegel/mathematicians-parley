@@ -175,6 +175,14 @@ pub struct DefineCloser {
     pub label: String,
 }
 
+/// One `assume` line of a case or a direction.
+#[derive(Clone)]
+pub struct Assumed {
+    /// What it assumes, read.
+    pub node: Node,
+    pub label: String,
+}
+
 /// A block being elaborated: what it opened over and what it opened.
 pub struct Block {
     pub owner: Step,
@@ -210,8 +218,9 @@ pub struct Block {
     /// labelling a line `J`, is the outer line again once it closes, as the
     /// checker reads a label in scope.
     pub lines: Lines,
-    /// Cases: part number -> what it assumes, and its label.
-    pub assumed: IndexMap<usize, (Node, String)>,
+    /// Cases: part number -> what it assumes, one for each line its cases
+    /// split, in the order the page writes them.
+    pub assumed: IndexMap<usize, Vec<Assumed>>,
     pub entered: Option<usize>,
     pub case_opened_at: Option<usize>,
     pub opened_at: usize,

@@ -364,7 +364,7 @@ pub(super) fn cases() -> Vec<Case> {
             "obtain from a definition citing no line that says its left side",
             vec![edit(
                 "proofs/wiedijk/schroeder-bernstein.proof",
-                Some("obtain x: def:image u := b, Y := C, from C9, D1".to_string()),
+                Some("obtain x: def:image u := b, Y := C, from C11, D1".to_string()),
                 "obtain x: def:image u := b, Y := C, from D1, K7".to_string(),
             )],
             "step 8.2.1 obtains from def:image, which says there is one only from something the step does not cite",
