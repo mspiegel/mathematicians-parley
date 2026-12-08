@@ -553,7 +553,7 @@ pub(super) fn letters_used(
             tokens
                 .into_iter()
                 .filter(|t| t.kind == TokenKind::Name && is_one_letter(&t.text))
-                .map(|t| t.text),
+                .map(|t| t.text.to_string()),
         );
     }
     for (_, text) in &lay.outside {
@@ -630,7 +630,8 @@ pub(super) fn rename(
                 && again.iter().zip(&tokens).all(|(a, t)| {
                     a.kind == t.kind
                         && (a.text == t.text
-                            || renamed_name(map, &t.text).as_ref() == Some(&a.text))
+                            || renamed_name(map, &t.text)
+                                .is_some_and(|name| name == a.text))
                 });
             if !same {
                 return Err(format!("line {} reads otherwise renamed: {new}", l + 1));

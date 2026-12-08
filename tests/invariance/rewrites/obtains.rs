@@ -1026,7 +1026,7 @@ pub(super) fn applies_a_define(ctx: &Context, thm: &Theorem) -> bool {
     let tokens = ctx.tokens(thm.stated().text()).unwrap_or_default();
     tokens
         .windows(2)
-        .any(|w| names.contains(&w[0].text) && w[1].text == "(")
+        .any(|w| names.contains(w[0].text.as_str()) && w[1].text == "(")
 }
 
 /// Each define in a proof over nothing but what the theorem's header gives

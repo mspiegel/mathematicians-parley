@@ -215,7 +215,7 @@ pub fn names_written(tokens: &[Vec<Token>]) -> BTreeSet<String> {
         .iter()
         .flatten()
         .filter(|t| t.kind == TokenKind::Name)
-        .map(|t| t.text.clone())
+        .map(|t| t.text.to_string())
         .collect()
 }
 
@@ -241,7 +241,7 @@ pub fn bound_written(tokens: &[Vec<Token>]) -> BTreeSet<String> {
             }
             let mut names = Vec::new();
             while let Some(n) = line.get(at).filter(|n| n.kind == TokenKind::Name) {
-                names.push(n.text.clone());
+                names.push(n.text.to_string());
                 at += 1;
                 if line.get(at).is_some_and(|c| c.text == ",") {
                     at += 1;

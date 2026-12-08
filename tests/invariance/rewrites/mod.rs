@@ -355,7 +355,7 @@ impl Context {
             .unwrap_or_default()
             .into_iter()
             .filter(|t| t.kind == TokenKind::Name && is_one_letter(&t.text))
-            .map(|t| t.text)
+            .map(|t| t.text.to_string())
             .collect()
     }
 }

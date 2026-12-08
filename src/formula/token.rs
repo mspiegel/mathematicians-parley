@@ -3,6 +3,7 @@
 use indexmap::IndexSet;
 use unicode_properties::{GeneralCategory, UnicodeGeneralCategory};
 
+use super::symbol::Symbol;
 use crate::outcome::{Checked, Problem};
 use crate::text::repr;
 
@@ -31,7 +32,10 @@ pub enum Lexing {
 #[derive(Clone, Debug)]
 pub struct Token {
     pub kind: TokenKind,
-    pub text: String,
+    /// Interned: a text writes few distinct tokens, and the tokens of every
+    /// formula of the corpus are held at once, millions of them, each of a
+    /// character or a few.
+    pub text: Symbol,
     /// Where it starts, counted in characters.
     pub at: usize,
 }
@@ -110,7 +114,7 @@ pub fn tokenise(
         let len = spelling.chars().count();
         out.push(Token {
             kind,
-            text: spelling,
+            text: Symbol::of(&spelling),
             at,
         });
         at + len
@@ -163,12 +167,12 @@ pub fn tokenise(
         {
             out.push(Token {
                 kind: TokenKind::Raised,
-                text: index.to_string(),
+                text: Symbol::of(&index.to_string()),
                 at: i,
             });
             out.push(Token {
                 kind: TokenKind::Symbol,
-                text: "√".to_string(),
+                text: Symbol::of("√"),
                 at: i,
             });
             i += 1;

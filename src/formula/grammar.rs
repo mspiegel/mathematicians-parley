@@ -785,7 +785,7 @@ fn bound_here(tokens: &[Token], g: &Grammar) -> Vec<String> {
             continue;
         }
         bound[i] = true;
-        if is_shadowed(&name.text, g) && !out.contains(&name.text) {
+        if is_shadowed(&name.text, g) && !out.iter().any(|was| *was == name.text) {
             out.push(name.text.to_string());
         }
     }
@@ -1115,7 +1115,8 @@ fn bound_sorts(
                 && sort_of(&tokens[j - 2].text).is_unknown()
             {
                 j -= 2;
-                out.entry(tokens[j].text.clone()).or_insert(held.clone());
+                out.entry(tokens[j].text.to_string())
+                    .or_insert(held.clone());
             }
             out.entry(x.text.to_string()).or_insert(held);
         }
@@ -1458,8 +1459,8 @@ impl<'a> Parser<'a> {
                 // whether its sort is settled or not.
                 let own = self.sorts.introduces(&tok.text);
                 let library = || {
-                    (!own && self.sorts.imported.contains(&tok.text))
-                        .then(|| self.g.function_sorts.get(&tok.text))
+                    (!own && self.sorts.imported.contains(tok.text.as_str()))
+                        .then(|| self.g.function_sorts.get(tok.text.as_str()))
                         .flatten()
                 };
                 // Applied without the import, it is a defect of the file's,
@@ -1468,8 +1469,11 @@ impl<'a> Parser<'a> {
                     .t
                     .get(self.i + 1)
                     .is_some_and(|t| t.kind == TokenKind::Open);
-                if let Some(f) = self.g.functions.get(&tok.text) {
-                    if applied && !own && !self.sorts.imported.contains(&tok.text) {
+                if let Some(f) = self.g.functions.get(tok.text.as_str()) {
+                    if applied
+                        && !own
+                        && !self.sorts.imported.contains(tok.text.as_str())
+                    {
                         return Err(Stop::Defect(Problem::new(
                             self.path,
                             self.line,
@@ -1484,7 +1488,7 @@ impl<'a> Parser<'a> {
                 }
                 let sort = self
                     .sorts
-                    .get(&tok.text)
+                    .get(tok.text.as_str())
                     .or_else(library)
                     .cloned()
                     .unwrap_or_else(Sort::unknown);
@@ -1627,7 +1631,7 @@ impl<'a> Parser<'a> {
                         && !(left.sort.is("group-element")
                             && self
                                 .sorts
-                                .get(&tok.text)
+                                .get(tok.text.as_str())
                                 .is_some_and(|s| s.is("group-set"))
                             && n.holes.len() >= 2
                             && n.holes[0] == "group-element"

@@ -1648,7 +1648,7 @@ pub fn check_run_together(
     // A run of letters the lexer read whole as a word, between the bars of
     // |xy| or straight after ∠, where two names were meant.
     let whole = |t: &Token, next: Option<&Token>| {
-        words.contains(&t.text)
+        words.contains(t.text.as_str())
             && t.text.chars().count() > 1
             && !next.is_some_and(|n| {
                 n.kind == TokenKind::Name && n.at == t.at + t.text.chars().count()

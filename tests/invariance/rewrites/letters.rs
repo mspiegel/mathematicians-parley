@@ -153,7 +153,7 @@ pub(super) fn subjects_named(
         let Some(subject) = ctx.tokens(left).and_then(|t| {
             t.into_iter()
                 .find(|t| t.kind == TokenKind::Name)
-                .map(|t| t.text)
+                .map(|t| t.text.to_string())
         }) else {
             continue;
         };
