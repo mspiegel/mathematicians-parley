@@ -1273,6 +1273,12 @@ fn bound_sorts(
     Ok(out.into_iter().collect())
 }
 
+/// Whether a notation is tried where the text may write it (`apply`),
+/// rather than only where a hole wants it or a power stands for it.
+fn tried_alone(n: &Notation) -> bool {
+    n.wanted.is_none() && !n.instead
+}
+
 /// The tokens a pattern's hole took: from the token at `from` up to, not
 /// including, the one at `to`.
 #[derive(Clone, Copy)]
@@ -1911,13 +1917,7 @@ impl<'a> Parser<'a> {
         // A notation read only where a hole wants it is reached from the
         // hole (`wanted_reading`), never on its own, and one standing in for
         // a power is made from the power read (`real_powers`).
-        let cands: Vec<&Notation> = cands
-            .iter()
-            .filter(|n| n.wanted.is_none() && !n.instead)
-            .copied()
-            .collect();
-        let cands = cands.as_slice();
-        if cands.is_empty() {
+        if !cands.iter().any(|n| tried_alone(n)) {
             let (tok, src) = (self.here(), self.src);
             return self.no(|| {
                 let tok = tok.map(|t| t.text.as_str()).unwrap_or_default();
@@ -1925,8 +1925,9 @@ impl<'a> Parser<'a> {
             });
         }
         let start = self.i;
-        let mut results: Vec<(Node, usize)> = Vec::new();
-        for n in cands {
+        // Nearly always one fits, or two where the text is ambiguous.
+        let mut results: SmallVec<[(Node, usize); 2]> = SmallVec::new();
+        for n in cands.iter().filter(|n| tried_alone(n)) {
             self.i = start;
             if let Some(found) = self.match_pattern(n, left)? {
                 results.push((found, self.i));
@@ -2017,7 +2018,9 @@ impl<'a> Parser<'a> {
             Some(l) => l.span().map(|s| s.from),
             None => self.t.get(self.i).map(|t| t.at),
         };
-        let mut kids: Vec<Node> = Vec::new();
+        // Kept inline as `took` is: most tries are turned away, and one that
+        // fits gives the node its children in a list of their own.
+        let mut kids: SmallVec<[Node; 4]> = SmallVec::new();
         // The tokens each hole took, for a message to quote; the value to
         // the left of an extension was read before it, and took none here.
         // Kept inline: a pattern is tried at every place its notation may
@@ -2267,10 +2270,10 @@ impl<'a> Parser<'a> {
                 .map(|(_, k)| k.clone())
                 .collect();
             kids = match &b.join {
-                None => [vec![held, set, condition], rest].concat(),
+                None => [held, set, condition].into_iter().chain(rest).collect(),
                 Some(w) => {
                     let body = self.joined(condition, &kids[w.hole - 1], w);
-                    vec![held, set, body]
+                    [held, set, body].into_iter().collect()
                 }
             };
         }
@@ -2349,7 +2352,7 @@ impl<'a> Parser<'a> {
                 kids[at] = kids[at].clone().spanned(span.from, span.to);
             }
         }
-        let node = Node::of(n.spelling(), yields, kids);
+        let node = Node::of(n.spelling(), yields, kids.into_vec());
         let node = match (begin, end) {
             (Some(from), Some(to)) => node.spanned(from, to),
             _ => node,
