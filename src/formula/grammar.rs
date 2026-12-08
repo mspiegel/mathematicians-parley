@@ -10,6 +10,7 @@ use std::sync::Arc;
 
 use indexmap::{IndexMap, IndexSet};
 use rustc_hash::FxBuildHasher;
+use smallvec::SmallVec;
 
 use super::library::{library_functions, Function};
 use super::node::{describe_category, Node, Sort, Span, Whole};
@@ -2019,7 +2020,9 @@ impl<'a> Parser<'a> {
         let mut kids: Vec<Node> = Vec::new();
         // The tokens each hole took, for a message to quote; the value to
         // the left of an extension was read before it, and took none here.
-        let mut took: Vec<Option<TokensTaken>> = Vec::new();
+        // Kept inline: a pattern is tried at every place its notation may
+        // start, and most tries are turned away after a hole or two.
+        let mut took: SmallVec<[Option<TokensTaken>; 4]> = SmallVec::new();
         for (k, part) in n.parts.iter().enumerate() {
             match part {
                 Part::Hole => {

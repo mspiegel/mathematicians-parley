@@ -343,6 +343,7 @@ dependencies = [
  "rustc-hash",
  "serde_json",
  "sha2",
+ "smallvec",
  "tracking-allocator",
  "unicode-normalization",
  "unicode-properties",
@@ -544,6 +545,12 @@ name = "siphasher"
 version = "1.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "33f4fe9184a62d842c9ef383018f3306d8ba224fd9d836f56d7288308847c256"
+
+[[package]]
+name = "smallvec"
+version = "1.16.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
 
 [[package]]
 name = "syn"
