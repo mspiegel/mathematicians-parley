@@ -29,11 +29,12 @@ use indexmap::{IndexMap, IndexSet};
 
 use crate::corpus::define::{KindSaid, SlotKind, Thing};
 use crate::corpus::{
-    define_parts, phrases, DefineParts, Intro, Method, Range, Record, Recursion,
-    Requires, Step, Theorem,
+    define_parts, phrases, DefineParts, Intro, ItemImport, Method, Range, Record,
+    Recursion, Requires, Step, Theorem,
 };
 use crate::formula::notation_id::NotationId;
 use crate::formula::page::Written;
+use crate::formula::symbol::Symbol;
 use crate::formula::{Grammar, Node, Sort, Sorts, Whole};
 use crate::matching::{Defined, FxIndexMap, FxIndexSet};
 use crate::notations::{FOR_ALL, NUMERAL};
@@ -735,7 +736,9 @@ pub struct Clash {
 pub struct Reader {
     /// The file whose lines are read.
     path: String,
-    pub env: IndexMap<String, SortTerm>,
+    /// Names here and in the sets below are interned, as `Sorts`' are,
+    /// which are settled from them at every line.
+    pub env: IndexMap<Symbol, SortTerm>,
     pub clashes: Vec<Clash>,
     /// Names declared of any sort, not yet fixed.
     declared: Vec<String>,
@@ -745,17 +748,17 @@ pub struct Reader {
     pub ranges: IndexMap<String, String>,
     /// The library functions in scope: those the file imports, or every one
     /// in a library record.
-    pub imported: IndexSet<String>,
+    pub imported: IndexSet<Symbol>,
     /// The phrases in scope (`Sorts::phrases`): None in a library record,
     /// which sees every one.
-    pub phrases: Option<IndexSet<String>>,
+    pub phrases: Option<IndexSet<Symbol>>,
     /// What the `let` and `assume` lines put among numbers that need not
     /// be whole (`Sorts::reals`).
-    pub reals: IndexSet<String>,
+    pub reals: IndexSet<Symbol>,
 }
 
 /// The library functions in scope in a theorem: those its file imports.
-fn imported_in(thm: &Theorem, env: Env) -> IndexSet<String> {
+fn imported_in(thm: &Theorem, env: Env) -> IndexSet<Symbol> {
     env.scopes
         .get(thm.scope)
         .map(|s| s.function_names())
@@ -764,7 +767,7 @@ fn imported_in(thm: &Theorem, env: Env) -> IndexSet<String> {
 
 /// The phrases in scope in a theorem, by their notations' names: those its
 /// file defines above it, and those whose defines its file imports.
-fn phrases_in(thm: &Theorem, env: Env) -> IndexSet<String> {
+fn phrases_in(thm: &Theorem, env: Env) -> IndexSet<Symbol> {
     let Some(scope) = env.scopes.get(thm.scope) else {
         return IndexSet::new();
     };
@@ -773,21 +776,27 @@ fn phrases_in(thm: &Theorem, env: Env) -> IndexSet<String> {
         .iter()
         .filter(|d| d.line < thm.line)
         .filter_map(|d| match corpus::define_parts(&d.text) {
-            Built(DefineParts::Phrase(p)) => Some(phrases::notation_name(d, &p)),
+            Built(DefineParts::Phrase(p)) => {
+                Some(Symbol::of(&phrases::notation_name(d, &p)))
+            }
             _ => None,
         });
     let imported = scope
         .items
         .iter()
-        .map(|i| i.full())
-        .filter(|full| env.g.phrases.contains(full));
+        .map(ItemImport::full)
+        .filter(|full| env.g.phrases.contains(full.as_str()));
     own.chain(imported).collect()
 }
 
 /// The library functions in scope in a library record: every one, since the
 /// library sees itself.
-fn every_function(env: Env) -> IndexSet<String> {
-    env.g.functions.keys().cloned().collect()
+fn every_function(env: Env) -> IndexSet<Symbol> {
+    env.g
+        .functions
+        .keys()
+        .map(|name| Symbol::of(name))
+        .collect()
 }
 
 /// Each letter a statement's range lines name, with the set it belongs to.
@@ -906,7 +915,7 @@ impl Reader {
             Some(said) => said.fresh(store).1,
             None => store.var(),
         };
-        self.env.insert(name.to_string(), k.clone());
+        self.env.insert(Symbol::of(name), k.clone());
         k
     }
 
@@ -1024,7 +1033,7 @@ impl Reader {
     /// and a proof that narrows it is proving less than it claims.
     pub fn fix_declared(&mut self, store: &mut Store) {
         for name in mem::take(&mut self.declared) {
-            if let Some(k) = self.env.get(&name).cloned() {
+            if let Some(k) = self.env.get(name.as_str()).cloned() {
                 store.make_rigid(&k, &name);
             }
         }
@@ -1057,17 +1066,21 @@ pub fn introduce(
     // holds.
     if let Form::Graph(line) | Form::GraphListed(line) = &introduced.form {
         let graph = store.var_said(false, &line.graph);
-        reader.env.insert(line.graph.clone(), SortTerm::set(graph));
+        reader
+            .env
+            .insert(Symbol::of(&line.graph), SortTerm::set(graph));
         reader.declared.push(line.graph.clone());
         for (set, listed) in [
             (&line.vertices, line.listed.as_ref().map(|l| &l.vertices)),
             (&line.edges, line.listed.as_ref().map(|l| &l.edges)),
         ] {
             let held = store.var_said(false, set);
-            reader.env.insert(set.clone(), SortTerm::set(held.clone()));
+            reader
+                .env
+                .insert(Symbol::of(set), SortTerm::set(held.clone()));
             reader.declared.push(set.clone());
             for name in listed.into_iter().flatten() {
-                reader.env.insert(name.clone(), held.clone());
+                reader.env.insert(Symbol::of(name), held.clone());
                 reader.declared.push(name.clone());
             }
         }
@@ -1081,23 +1094,23 @@ pub fn introduce(
         } => {
             reader
                 .env
-                .insert(group.clone(), SortTerm::set(GROUP_ELEMENT));
-            reader.env.insert(identity.clone(), GROUP_ELEMENT);
+                .insert(Symbol::of(group), SortTerm::set(GROUP_ELEMENT));
+            reader.env.insert(Symbol::of(identity), GROUP_ELEMENT);
             return;
         }
         Form::Set(name) => {
             let v = store.var_said(false, name);
-            reader.env.insert(name.clone(), SortTerm::set(v));
+            reader.env.insert(Symbol::of(name), SortTerm::set(v));
             reader.declared.push(name.clone());
             return;
         }
         Form::Point(name) => {
-            reader.env.insert(name.clone(), POINT);
+            reader.env.insert(Symbol::of(name), POINT);
             return;
         }
         Form::Element(name) => {
             let v = store.var_said(false, name);
-            reader.env.insert(name.clone(), v);
+            reader.env.insert(Symbol::of(name), v);
             reader.declared.push(name.clone());
             return;
         }
@@ -1105,7 +1118,7 @@ pub fn introduce(
             let of = store.var();
             reader
                 .env
-                .insert(name.clone(), SortTerm::Property(Box::new(of.clone())));
+                .insert(Symbol::of(name), SortTerm::Property(Box::new(of.clone())));
             let domain_sort = reader.of_name(domain, store);
             if let Declined(said) = store.unify(&domain_sort, &SortTerm::set(of)) {
                 reader.clash(line, domain, &said);
@@ -1116,7 +1129,7 @@ pub fn introduce(
     }
     if let Some(name) = introduced.name() {
         let v = store.var();
-        reader.env.insert(name.to_string(), v);
+        reader.env.insert(Symbol::of(name), v);
     }
     // What the line asserts is read as a claim; a part that does not read
     // is the elaborator's to report.
@@ -1277,7 +1290,7 @@ fn slot_kind(reader: &mut Reader, said: &SlotKind, store: &mut Store) {
             SortTerm::Function(Box::new(thing_sort(*from)), Box::new(thing_sort(*to)))
         }
     };
-    reader.env.insert(said.slot.clone(), sort);
+    reader.env.insert(Symbol::of(&said.slot), sort);
 }
 
 /// The sort of the things a `where` part names.
@@ -1360,12 +1373,12 @@ fn recursion_sorts(
     }
     for name in &said.names {
         reader.env.insert(
-            name.clone(),
+            Symbol::of(name),
             SortTerm::Function(Box::new(NUMBER), Box::new(gives[name].clone())),
         );
     }
     let mut local_sorts = reader.sorts(store);
-    local_sorts.insert(said.index.clone(), Sort::of("number"));
+    local_sorts.insert(Symbol::of(&said.index), Sort::of("number"));
     let mut at_step = IndexMap::new();
     at_step.insert(said.index.clone(), NUMBER);
     for (rules, local) in [(&said.start, IndexMap::new()), (&said.step, at_step)] {
@@ -1425,7 +1438,7 @@ pub fn read_theorem(
                 reader.sort_of(&t, thm.line.into(), &IndexMap::new(), store)
             }
         };
-        reader.env.insert(name, term);
+        reader.env.insert(Symbol::of(&name), term);
     }
     enum Event<'t> {
         Let(&'t str),
@@ -1515,7 +1528,7 @@ pub fn read_theorem(
                         continue;
                     };
                     let k = reader.sort_of(&tree, no, &IndexMap::new(), store);
-                    reader.env.insert(said.name.clone(), k);
+                    reader.env.insert(Symbol::of(&said.name), k);
                     continue;
                 }
                 // A function: what each domain holds goes in, one argument
@@ -1553,13 +1566,15 @@ pub fn read_theorem(
                     continue;
                 };
                 let gives = reader.sort_of(&body_tree, no, &local, store);
-                reader.env.insert(said.name.clone(), curried(taken, gives));
+                reader
+                    .env
+                    .insert(Symbol::of(&said.name), curried(taken, gives));
             }
             Event::Claim(step) => {
                 if step.just.head.is(Method::Obtain) {
                     for name in &step.just.obtained {
                         let v = store.var();
-                        reader.env.insert(name.clone(), v);
+                        reader.env.insert(Symbol::of(name), v);
                     }
                 }
                 claim_text(&mut reader, &step.claim_text(), no, env, store);

@@ -510,7 +510,7 @@ impl<'a> Elaborator<'a> {
         // polynomial` asserts one. A number obtained is cited for its
         // membership, as a requires line from the obtain.
         let points = got.iter().zip(layers.iter()).all(|(name, (_, over))| {
-            let sort = self.sorts_now.get(name).and_then(|s| s.name());
+            let sort = self.sorts_now.get(name.as_str()).and_then(|s| s.name());
             sort == Some("point")
                 || (sort == Some("function")
                     && over.len() > 2

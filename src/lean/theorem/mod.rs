@@ -235,7 +235,7 @@ fn statement(
         // B only listed, {B}, is a thing.
         let unsorted_element =
             matches!(Introduction::read(body.clone()).form, Form::Element(_))
-                && rec.sorts.get(&name).is_none();
+                && rec.sorts.get(name.as_str()).is_none();
         let Some(ty) =
             super::sets::set_type_in(Some(&rec.sorts), &rec.thing_types, &name)
                 .or_else(|| element_number_type(&name, rec))

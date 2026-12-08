@@ -19,6 +19,7 @@ use indexmap::IndexMap;
 
 use crate::formula::notation_id::Spelling;
 use crate::formula::page::{read_back, Sentence};
+use crate::formula::symbol::Symbol;
 use crate::formula::{wanted_reading, Grammar, Node, Notation, Sort, Whole};
 use crate::notations::{APPLICATION, APPLICATION_TO_TWO, SUPERSCRIPT};
 use crate::outcome::Checked;
@@ -57,7 +58,7 @@ struct BoundAs {
 /// binder says, over what the lines say of a letter of that name.
 fn said_real(sorts: &mut Sorts, letter: &str, said: &BoundAs) {
     if said.real {
-        sorts.reals.insert(letter.to_string());
+        sorts.reals.insert(Symbol::of(letter));
     } else {
         sorts.reals.shift_remove(letter);
     }
@@ -397,7 +398,7 @@ impl Elaborator<'_> {
         let mut sorts = self.sorts_now.clone();
         for (letter, said) in bound {
             if said.sort.name().is_some() {
-                sorts.insert(letter.clone(), said.sort.clone());
+                sorts.insert(Symbol::of(letter), said.sort.clone());
             }
             said_real(&mut sorts, letter, said);
         }
@@ -676,9 +677,9 @@ impl Elaborator<'_> {
         let mut sorts = self.sorts_now.clone();
         for (letter, said) in bound {
             if said.sort.name().is_some() {
-                sorts.insert(letter.clone(), said.sort.clone());
+                sorts.insert(Symbol::of(letter), said.sort.clone());
             } else if !sorts.introduces(letter) {
-                sorts.unsettled.insert(letter.clone());
+                sorts.unsettled.insert(Symbol::of(letter));
             }
             said_real(&mut sorts, letter, said);
         }

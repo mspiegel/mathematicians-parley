@@ -8,6 +8,7 @@ use crate::corpus::records::CONDITION;
 use crate::corpus::{Record, RecordKind};
 use crate::formula::notation_id::Spelling;
 use crate::formula::page::{self, Written};
+use crate::formula::symbol::Symbol;
 use crate::formula::{Grammar, Node, Sort, Sorts};
 use crate::matching::free_names;
 use crate::notations::{
@@ -179,7 +180,7 @@ fn hole_sorts(r: &Record) -> Sorts {
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .enumerate()
-        .map(|(i, s)| (format!("_{}", i + 1), Sort::of(s)))
+        .map(|(i, s)| (Symbol::of(&format!("_{}", i + 1)), Sort::of(s)))
         .collect()
 }
 
@@ -195,7 +196,7 @@ fn one(
     let node = page::condition(&written, g, holes)?;
     let strays: Vec<String> = free_names(&node, &g.binders())
         .into_iter()
-        .filter(|name| !holes.contains_key(name))
+        .filter(|name| !holes.contains_key(name.as_str()))
         .collect();
     if !strays.is_empty() {
         return Err(Problem::new(

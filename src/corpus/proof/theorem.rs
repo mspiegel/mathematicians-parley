@@ -79,8 +79,8 @@ impl FileScope {
     }
 
     /// The names of the library functions it imports.
-    pub fn function_names(&self) -> IndexSet<String> {
-        self.functions.iter().map(|f| f.name.clone()).collect()
+    pub fn function_names(&self) -> IndexSet<Symbol> {
+        self.functions.iter().map(|f| Symbol::of(&f.name)).collect()
     }
 
     pub fn module(&self) -> &str {
@@ -92,7 +92,9 @@ impl FileScope {
     pub fn names(&self) -> Names {
         let mut imported: IndexMap<String, String> = IndexMap::new();
         for i in &self.items {
-            imported.entry(i.alias.clone()).or_insert_with(|| i.full());
+            imported
+                .entry(i.alias.clone())
+                .or_insert_with(|| i.full().to_string());
         }
         for f in &self.functions {
             imported

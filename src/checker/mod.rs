@@ -1203,7 +1203,7 @@ pub fn set_systems_of(record: &CheckedTheorem) -> IndexMap<String, System> {
         let of_numbers = matches!(sort.full(), Some(Whole::Set(m))
             if matches!(**m, Whole::Number));
         if of_numbers {
-            out.entry(name.clone()).or_insert(System::C);
+            out.entry(name.to_string()).or_insert(System::C);
         }
     }
     out

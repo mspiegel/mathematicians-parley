@@ -26,6 +26,7 @@ use crate::corpus::{
 use crate::corpus::{phrases, skeleton};
 use crate::formula::notation_id::NotationId;
 use crate::formula::page::{tokens, Written};
+use crate::formula::symbol::Symbol;
 use crate::formula::token::{Token, TokenKind};
 use crate::formula::{holds, Grammar, Node, Sort, Sorts, Whole};
 use crate::matching::{expand, Defined, Definitions, ParamRead, Rule};
@@ -531,7 +532,7 @@ pub fn definition_sorts(definitions: &Definitions) -> Sorts {
             Defined::Term(t) => t.sort.clone(),
         };
         if !sort.is_unsorted() {
-            out.insert(name.clone(), sort);
+            out.insert(Symbol::of(name), sort);
         }
     }
     out
@@ -591,12 +592,12 @@ pub fn define_sorts(
             .member_of()
             .map(|d| element_sort(d, sorts))
             .unwrap_or_default();
-        out.insert(p.name.clone(), held);
-        out.reals.shift_remove(&p.name);
+        out.insert(Symbol::of(&p.name), held);
+        out.reals.shift_remove(p.name.as_str());
         if p.member_of().is_some() {
             let domain = p.domain_written(path, line).formula()?.read(g, sorts)?;
             if powers::needs_not_be_whole(&domain, &|name| sorts.reals.contains(name)) {
-                out.reals.insert(p.name.clone());
+                out.reals.insert(Symbol::of(&p.name));
             }
         }
     }
@@ -725,10 +726,10 @@ pub fn cited_statement(thm: &Theorem, env: Env) -> CitedStatement {
     let definitions = statement_definitions(thm, env, &own);
     let mut sorts = Sorts::new();
     for (k, v) in &definition_sorts(&definitions) {
-        sorts.insert(k.clone(), v.clone());
+        sorts.insert(*k, v.clone());
     }
     for (k, v) in &own {
-        sorts.insert(k.clone(), v.clone());
+        sorts.insert(*k, v.clone());
     }
     sorts.ranges = own.ranges;
     sorts.imported = own.imported;
@@ -766,10 +767,10 @@ pub fn settled(reader: &infer::Reader, store: &infer::Store) -> Sorts {
     for (name, term) in &reader.env {
         match infer::sort(store, term) {
             Some(sort) => {
-                out.insert(name.clone(), sort);
+                out.insert(*name, sort);
             }
             None => {
-                out.unsettled.insert(name.clone());
+                out.unsettled.insert(*name);
             }
         }
     }

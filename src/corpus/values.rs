@@ -132,7 +132,7 @@ impl Values {
             return Ok(read);
         };
         for v in &mut read {
-            let Some(want) = letters.get(&v.name).and_then(|s| s.name()) else {
+            let Some(want) = letters.get(v.name.as_str()).and_then(|s| s.name()) else {
                 continue;
             };
             if !fits(want, &v.value.sort) {

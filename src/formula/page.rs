@@ -674,7 +674,7 @@ pub fn filled(
     let mut local = sorts.clone();
     let mut put = Binding::new();
     for (letter, node) in fills {
-        local.insert(letter.to_string(), node.sort.clone());
+        local.insert(Symbol::of(letter), node.sort.clone());
         put.insert(Symbol::of(letter), (*node).clone());
     }
     let made = template(text, g, &local)?;

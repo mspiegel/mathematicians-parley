@@ -223,7 +223,7 @@ impl BuildOnce<'_, '_> {
                 && self
                     .me
                     .sorts_now
-                    .get(name)
+                    .get(name.as_str())
                     .is_some_and(|sort| sort.is("point"))
         })
     }

@@ -152,9 +152,9 @@ pub(super) fn recursion_differs(
     }
     let g = known.env.g;
     let mut theirs_local = sorts.clone();
-    theirs_local.insert(theirs.index.clone(), Sort::of("number"));
+    theirs_local.insert(Symbol::of(&theirs.index), Sort::of("number"));
     let mut ours_local = known.sorts.clone();
-    ours_local.insert(ours.index.clone(), Sort::of("number"));
+    ours_local.insert(Symbol::of(&ours.index), Sort::of("number"));
     let mut put = binding.clone();
     put.insert(
         Symbol::of(&theirs.index),

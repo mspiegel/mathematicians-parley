@@ -17,6 +17,7 @@ use super::notation::{
     Tighter, Wrap,
 };
 use super::notation_id::NotationId;
+use super::symbol::Symbol;
 use super::token::{lowered, tokenise, Lexing, Token, TokenKind};
 use crate::corpus::{Record, RecordKind};
 use crate::outcome::{Built, Checked, Decline, Declined, Problem, Route};
@@ -39,25 +40,29 @@ use sha2::{Digest, Sha256};
 pub struct Sorts {
     /// Hashed with Fx, as the grammar's caches are: every token of every
     /// sentence read looks its name up here.
-    names: IndexMap<String, Sort, FxBuildHasher>,
+    ///
+    /// Names here and in the sets below are interned: the sorts are settled
+    /// again at every line a theorem reads, and each time every name is
+    /// copied.
+    names: IndexMap<Symbol, Sort, FxBuildHasher>,
     pub ranges: IndexMap<String, String>,
     /// Names the lines introduce whose sort the reading has not settled, as
     /// a set defined from what it has not read yet. They are the theorem's
     /// all the same, so a library function of the same name is not meant.
-    pub unsettled: IndexSet<String>,
+    pub unsettled: IndexSet<Symbol>,
     /// The library functions in scope: those the file imports, or every one
     /// in the library's own records.
-    pub imported: IndexSet<String>,
+    pub imported: IndexSet<Symbol>,
     /// The phrases defines give that are in scope, by their notations' names:
     /// those the file defines above the theorem and those it imports. None
     /// where every one is, as in the library's records, which see the
     /// library whole.
-    pub phrases: Option<IndexSet<String>>,
+    pub phrases: Option<IndexSet<Symbol>>,
     /// Names the lines put among numbers that need not be whole: a number
     /// in ℚ, ℝ or ℂ, or in a set within one of them; such a set; and a
     /// function whose values are such numbers. A power whose exponent holds
     /// one is a real power (`real_powers`).
-    pub reals: IndexSet<String>,
+    pub reals: IndexSet<Symbol>,
 }
 
 impl Sorts {
@@ -79,20 +84,20 @@ impl Sorts {
 }
 
 impl Deref for Sorts {
-    type Target = IndexMap<String, Sort, FxBuildHasher>;
-    fn deref(&self) -> &IndexMap<String, Sort, FxBuildHasher> {
+    type Target = IndexMap<Symbol, Sort, FxBuildHasher>;
+    fn deref(&self) -> &IndexMap<Symbol, Sort, FxBuildHasher> {
         &self.names
     }
 }
 
 impl DerefMut for Sorts {
-    fn deref_mut(&mut self) -> &mut IndexMap<String, Sort, FxBuildHasher> {
+    fn deref_mut(&mut self) -> &mut IndexMap<Symbol, Sort, FxBuildHasher> {
         &mut self.names
     }
 }
 
-impl FromIterator<(String, Sort)> for Sorts {
-    fn from_iter<I: IntoIterator<Item = (String, Sort)>>(iter: I) -> Sorts {
+impl FromIterator<(Symbol, Sort)> for Sorts {
+    fn from_iter<I: IntoIterator<Item = (Symbol, Sort)>>(iter: I) -> Sorts {
         Sorts {
             names: iter.into_iter().collect(),
             ranges: IndexMap::new(),
@@ -105,8 +110,8 @@ impl FromIterator<(String, Sort)> for Sorts {
 }
 
 impl<'a> IntoIterator for &'a Sorts {
-    type Item = (&'a String, &'a Sort);
-    type IntoIter = Iter<'a, String, Sort>;
+    type Item = (&'a Symbol, &'a Sort);
+    type IntoIter = Iter<'a, Symbol, Sort>;
     fn into_iter(self) -> Self::IntoIter {
         self.names.iter()
     }
@@ -750,7 +755,7 @@ fn is_shadowed(letter: &str, g: &Grammar) -> bool {
 /// one is a comma, the name before the comma stands in one too: so `{i}` and
 /// `x, i ∈ S` bind nothing, and `for all s, i ∈ A` binds s and i. Only a
 /// shadowed letter is wanted, since any other letter is a name already.
-fn bound_here(tokens: &[Token], g: &Grammar) -> Vec<String> {
+fn bound_here(tokens: &[Token], g: &Grammar) -> Vec<Symbol> {
     if !tokens.iter().any(|t| is_shadowed(&t.text, g)) {
         return Vec::new();
     }
@@ -785,8 +790,8 @@ fn bound_here(tokens: &[Token], g: &Grammar) -> Vec<String> {
             continue;
         }
         bound[i] = true;
-        if is_shadowed(&name.text, g) && !out.iter().any(|was| *was == name.text) {
-            out.push(name.text.to_string());
+        if is_shadowed(&name.text, g) && !out.contains(&name.text) {
+            out.push(name.text);
         }
     }
     out
@@ -1001,7 +1006,7 @@ fn set_written(
 /// far for the letters the sentence binds.
 struct Found<'a> {
     sorts: &'a Sorts,
-    bound: &'a IndexMap<String, Sort>,
+    bound: &'a IndexMap<Symbol, Sort>,
 }
 
 /// The sort of the term written from `at`, read on its own as far as it
@@ -1018,7 +1023,7 @@ fn set_read(
     }
     let mut known = found.sorts.clone();
     for (name, sort) in found.bound {
-        known.insert(name.clone(), sort.clone());
+        known.insert(*name, sort.clone());
     }
     let mut p = Parser {
         t: &sentence.tokens[..end],
@@ -1049,9 +1054,9 @@ fn set_read(
 fn bound_sorts(
     sentence: &Sentence,
     sorts: &Sorts,
-) -> Result<Vec<(String, Sort)>, Stop> {
+) -> Result<Vec<(Symbol, Sort)>, Stop> {
     let (tokens, g) = (sentence.tokens, sentence.g);
-    let mut out: IndexMap<String, Sort> = IndexMap::new();
+    let mut out: IndexMap<Symbol, Sort> = IndexMap::new();
     let sort_of = |name: &str| sorts.get(name).cloned().unwrap_or_default();
     let sides = g.binder_sides();
     for pair in tokens.windows(2) {
@@ -1060,9 +1065,9 @@ fn bound_sorts(
             continue;
         }
         if let Some(held) = sides.named_after.get(word.text.as_str()) {
-            out.entry(x.text.to_string()).or_insert(held.clone());
+            out.entry(x.text).or_insert(held.clone());
         } else if let Some(Some(category)) = sides.named_set.get(word.text.as_str()) {
-            out.entry(x.text.to_string()).or_insert(Sort::of(category));
+            out.entry(x.text).or_insert(Sort::of(category));
         }
     }
     for i in 0..tokens.len().saturating_sub(2) {
@@ -1077,7 +1082,7 @@ fn bound_sorts(
         let found = Found { sorts, bound: &out };
         if sides.part_of.get(sign.text.as_str()) == Some(&true) {
             if let Some(set) = set_written(sentence, i + 2, &of_set, &found)? {
-                out.entry(x.text.to_string()).or_insert(set);
+                out.entry(x.text).or_insert(set);
             }
             continue;
         }
@@ -1115,10 +1120,9 @@ fn bound_sorts(
                 && sort_of(&tokens[j - 2].text).is_unknown()
             {
                 j -= 2;
-                out.entry(tokens[j].text.to_string())
-                    .or_insert(held.clone());
+                out.entry(tokens[j].text).or_insert(held.clone());
             }
-            out.entry(x.text.to_string()).or_insert(held);
+            out.entry(x.text).or_insert(held);
         }
     }
     // `f : X → Y`, as "there is f : X → Y with …" binds it: f is a function
@@ -1175,7 +1179,7 @@ fn bound_sorts(
             }
             _ => Sort::of("function"),
         };
-        out.entry(f.text.to_string()).or_insert(sort);
+        out.entry(f.text).or_insert(sort);
     }
     Ok(out.into_iter().collect())
 }

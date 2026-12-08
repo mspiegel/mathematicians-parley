@@ -1354,7 +1354,7 @@ pub(super) fn recursion_value(
         return Ok(None);
     };
     let mut local = sorts.clone();
-    local.insert(said.index.clone(), Sort::of("number"));
+    local.insert(Symbol::of(&said.index), Sort::of("number"));
     let mut term = written(rule).formula()?.read(env.g, &local)?;
     if let Some(index) = &index {
         let mut put = Binding::new();
@@ -1644,7 +1644,7 @@ pub fn check_recursions(report: &mut Report, thm: &Theorem, known: &Known) {
             continue;
         };
         let mut local = known.sorts.clone();
-        local.insert(said.index.clone(), Sort::of("number"));
+        local.insert(Symbol::of(&said.index), Sort::of("number"));
         let label = &d.label;
         for (given, at) in [(&said.start, None), (&said.step, Some(&said.index))] {
             for (name, rule) in given {

@@ -115,18 +115,18 @@ pub(super) fn cited_sorts(
             shown: value,
         } in values
         {
-            let Some(wanted) = stated.env.get(&v) else {
+            let Some(wanted) = stated.env.get(v.as_str()) else {
                 continue;
             };
             let got = reader.sort_of(&tree, step.line.into(), &member, store);
-            let mut names: Vec<String> = Vec::new();
+            let mut names: Vec<Symbol> = Vec::new();
             for n in tree.walk() {
                 if n.is_name()
                     && reader.env.contains_key(n.text.as_str())
                     && !member.contains_key(n.text.as_str())
-                    && !names.iter().any(|m| *m == n.text)
+                    && !names.contains(&n.text)
                 {
-                    names.push(n.text.to_string());
+                    names.push(n.text);
                 }
             }
             let before: Vec<Option<Sort>> = names

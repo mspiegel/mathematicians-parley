@@ -180,14 +180,9 @@ pub(super) fn importing(path: &str, no: usize, text: &str) -> Checked<Imported> 
             ));
         }
     }
-    Ok(Imported::Item(ItemImport {
-        kind,
-        said: keyword,
-        module: module.to_string(),
-        name: name.to_string(),
-        alias: alias.to_string(),
-        line: no,
-    }))
+    Ok(Imported::Item(ItemImport::new(
+        kind, keyword, module, name, alias, no,
+    )))
 }
 
 /// What a chain line cites, read from its reason (`skeleton::chain_reason`)

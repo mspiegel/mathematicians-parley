@@ -110,7 +110,7 @@ pub(super) fn header_letters_introduced(
             .into_iter()
             .map(|v| v.name.clone()),
     );
-    scope.extend(known.sorts.imported.iter().cloned());
+    scope.extend(known.sorts.imported.iter().map(Symbol::to_string));
     for d in thm.defines.iter().filter(|d| d.line < thm.conclusion_line) {
         if let Built(said) = define_parts(&d.text) {
             scope.extend(said.names());

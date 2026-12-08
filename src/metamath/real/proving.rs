@@ -577,7 +577,11 @@ impl<'a> Elaborator<'a> {
             .names
             .iter()
             .find(|(name, kernel)| {
-                *kernel == p && self.sorts_now.get(*name).is_some_and(|s| s.is("point"))
+                *kernel == p
+                    && self
+                        .sorts_now
+                        .get(name.as_str())
+                        .is_some_and(|s| s.is("point"))
             })
             .map(|(name, _)| name.clone());
         if let Some(letter) = letter {

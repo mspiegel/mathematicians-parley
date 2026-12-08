@@ -19,6 +19,7 @@ use crate::corpus::{
 use crate::formula::library::Function;
 use crate::formula::notation_id::NotationId;
 use crate::formula::page::{made, made_by_name, numeral, Written};
+use crate::formula::symbol::Symbol;
 use crate::formula::token::{Token, TokenKind};
 use crate::formula::{holds, notation, Grammar, Node, Sort, Sorts, Whole};
 use crate::matching::Defined;
@@ -2173,7 +2174,7 @@ pub fn check_function_names(
     scopes: &[FileScope],
     functions: &IndexMap<String, Function>,
 ) {
-    let mut say = |path: &str, no: usize, name: &str, imported: &IndexSet<String>| {
+    let mut say = |path: &str, no: usize, name: &str, imported: &IndexSet<Symbol>| {
         if let Some(f) = functions.get(name).filter(|_| imported.contains(name)) {
             report.say(
                 path,
@@ -2260,8 +2261,11 @@ pub fn check_file_defines(report: &mut Report, env: crate::sorts::Env) {
             // the define writes is one of its arguments, or a name an import
             // or a define above it gives: `for k ∈ {1, …, N}` written there
             // names an N nothing gives.
-            let mut given: BTreeSet<String> =
-                scope.function_names().into_iter().collect();
+            let mut given: BTreeSet<String> = scope
+                .function_names()
+                .into_iter()
+                .map(|name| name.to_string())
+                .collect();
             given.extend(
                 visible(env.scopes, src, d.line)
                     .into_iter()
@@ -2318,10 +2322,10 @@ pub fn check_phrase_imports(
             .collect();
         for i in &scope.items {
             let full = i.full();
-            let Some(notation) = phrases.get(&full) else {
+            let Some(notation) = phrases.get(full.as_str()) else {
                 continue;
             };
-            if cited.contains(&full) {
+            if cited.contains(full.as_str()) {
                 continue;
             }
             let pattern = notation.field("pattern").unwrap_or_default();
@@ -2688,7 +2692,7 @@ pub fn check_imports(
         for i in &scope.items {
             let (no, full_name) = (i.line, i.full());
             let keyword = &i.said;
-            if !imported.insert(full_name.clone()) {
+            if !imported.insert(full_name.to_string()) {
                 report.say(path, no, format!("{full_name} is imported twice"));
                 continue;
             }
@@ -2708,7 +2712,7 @@ pub fn check_imports(
             // library proof cites its subject's records as it cites its own
             // theorems.
             if i.module == *module {
-                let what = match items.get(&full_name) {
+                let what = match items.get(full_name.as_str()) {
                     Some(Item::Record(_)) => {
                         format!("an item of {module}, this file's subject")
                     }
@@ -2729,7 +2733,7 @@ pub fn check_imports(
                 );
                 continue;
             }
-            match items.get(&full_name) {
+            match items.get(full_name.as_str()) {
                 None => report.say(
                     path,
                     no,
@@ -2761,8 +2765,8 @@ pub fn check_imports(
             // A phrase's define is imported to write the phrase as much as to
             // cite it, which `check_phrase_imports` asks once the file is
             // lexed.
-            let phrase = matches!(items.get(&i.full()), Some(Item::Record(r)) if r.phrase.is_some());
-            if !cited.contains(&i.full()) && !phrase {
+            let phrase = matches!(items.get(i.full().as_str()), Some(Item::Record(r)) if r.phrase.is_some());
+            if !cited.contains(i.full().as_str()) && !phrase {
                 report.say(
                     path,
                     i.line,
@@ -2875,7 +2879,7 @@ pub fn check_forbids(
         let imported = scope
             .items
             .iter()
-            .map(|i| (i.full(), i.line))
+            .map(|i| (i.full().to_string(), i.line))
             .chain(
                 scope
                     .imports
@@ -3035,7 +3039,7 @@ pub fn letters_in_scope(
             .into_iter()
             .map(|v| v.name.clone()),
     );
-    out.extend(known.sorts.imported.iter().cloned());
+    out.extend(known.sorts.imported.iter().map(Symbol::to_string));
     for (i, d) in thm.defines.iter().enumerate() {
         if shape.define_in_scope(thm, i, step) {
             if let Built(said) = define_parts(&d.text) {

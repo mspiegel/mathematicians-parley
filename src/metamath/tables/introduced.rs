@@ -238,7 +238,7 @@ impl<'a> Elaborator<'a> {
             .sorts_now
             .iter()
             .filter(|(_, sort)| sort.is("point"))
-            .map(|(letter, _)| (letter.clone(), t!("cc")));
+            .map(|(letter, _)| (letter.to_string(), t!("cc")));
         let letters: Vec<(String, Rpn)> = self
             .sets
             .iter()
@@ -728,7 +728,11 @@ impl<'a> Elaborator<'a> {
         said: &Rpn,
     ) -> Option<(String, LetSet)> {
         let point = self.names.iter().find(|(name, kernel)| {
-            *kernel == said && self.sorts_now.get(*name).is_some_and(|s| s.is("point"))
+            *kernel == said
+                && self
+                    .sorts_now
+                    .get(name.as_str())
+                    .is_some_and(|s| s.is("point"))
         });
         if let Some((letter, _)) = point {
             let set = LetSet {

@@ -15,6 +15,7 @@ use crate::corpus::records::{
 use crate::corpus::{in_stdlib, Intro, Record, RecordKind, Theorem, PART_MARKERS};
 use crate::formula::notation_id::NotationId;
 use crate::formula::page::{made_as, Written};
+use crate::formula::symbol::Symbol;
 use crate::formula::{
     categories_of, holes_in, patterns_of, Grammar, Node, Sorts, TERM_SORTS,
 };
@@ -718,7 +719,8 @@ pub fn check_unsorted(
         }
         let declared = settled(&lets, &store);
         for (no, tree) in &trees {
-            let mut spoken: BTreeSet<String> = declared.keys().cloned().collect();
+            let mut spoken: BTreeSet<String> =
+                declared.keys().map(Symbol::to_string).collect();
             spoken.extend(members.iter().cloned());
             bound(tree, &wanted, &mut spoken);
             let mut found = Vec::new();

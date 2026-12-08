@@ -70,7 +70,7 @@ pub fn settled(
 /// numbers that need not be whole, or a function said to take such values,
 /// is added to `reals`, and one put in a set of whole numbers taken out of
 /// it, since a `let` says again what a letter is.
-pub fn said_of(claim: &Node, reals: &mut IndexSet<String>) {
+pub fn said_of(claim: &Node, reals: &mut IndexSet<Symbol>) {
     let id = claim.notation();
     if id == CONJUNCTION || id == COMMA_CONJUNCTION {
         for part in &claim.children {
@@ -95,7 +95,7 @@ pub fn said_of(claim: &Node, reals: &mut IndexSet<String>) {
         return;
     };
     if needs_not_be_whole(set, &|letter| reals.contains(letter)) {
-        reals.insert(name.text.to_string());
+        reals.insert(name.text);
     } else {
         reals.shift_remove(name.text.as_str());
     }

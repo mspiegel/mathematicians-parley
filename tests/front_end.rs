@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use parley::corpus::parse_database;
 use parley::formula::page::{conjoined, Written};
+use parley::formula::symbol::Symbol;
 use parley::formula::{Grammar, Node, Sort, Sorts, Whole};
 use parley::outcome::Declined;
 
@@ -116,8 +117,8 @@ fn a_set_reads_with_the_sort_of_a_letter_bound_before_it() {
         .and_then(Sort::whole)
         .unwrap();
     let sorts: Sorts = [
-        ("G".to_string(), group_set.clone()),
-        ("H".to_string(), group_set),
+        (Symbol::of("G"), group_set.clone()),
+        (Symbol::of("H"), group_set),
     ]
     .into_iter()
     .collect();
@@ -138,8 +139,8 @@ fn a_bound_letter_takes_its_sort_from_its_binder() {
     let g = grammar();
     let numbers = Whole::read("set of number").and_then(Sort::whole).unwrap();
     let sorts: Sorts = [
-        ("A".to_string(), Sort::of("set")),
-        ("R".to_string(), numbers),
+        (Symbol::of("A"), Sort::of("set")),
+        (Symbol::of("R"), numbers),
     ]
     .into_iter()
     .collect();
@@ -189,10 +190,10 @@ fn a_bound_letter_takes_its_sort_from_a_set_written_out() {
         Arc::new(Whole::read("set of set of number").unwrap()),
     );
     let sorts: Sorts = [
-        ("n".to_string(), Sort::of("number")),
-        ("k".to_string(), Sort::of("number")),
-        ("P".to_string(), parts),
-        ("U".to_string(), Sort::whole(runs).unwrap()),
+        (Symbol::of("n"), Sort::of("number")),
+        (Symbol::of("k"), Sort::of("number")),
+        (Symbol::of("P"), parts),
+        (Symbol::of("U"), Sort::whole(runs).unwrap()),
     ]
     .into_iter()
     .collect();
@@ -225,9 +226,9 @@ fn a_bound_letter_takes_its_sort_from_a_set_written_out() {
 fn a_part_of_a_range_is_a_set() {
     let g = grammar();
     let sorts: Sorts = [
-        ("n".to_string(), Sort::of("number")),
-        ("X".to_string(), Sort::of("set")),
-        ("a".to_string(), Sort::of("number")),
+        (Symbol::of("n"), Sort::of("number")),
+        (Symbol::of("X"), Sort::of("set")),
+        (Symbol::of("a"), Sort::of("number")),
     ]
     .into_iter()
     .collect();

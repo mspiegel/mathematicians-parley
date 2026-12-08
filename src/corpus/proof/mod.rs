@@ -14,6 +14,7 @@ use super::skeleton::{
 use super::values::Values;
 use super::{cited_name, in_stdlib, module_of};
 use crate::formula::page::Written;
+use crate::formula::symbol::Symbol;
 use crate::outcome::{Built, Checked, Problem, Route};
 use crate::text::{prefix, repr};
 

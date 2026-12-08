@@ -132,7 +132,7 @@ impl<'a> Elaborator<'a> {
         match &introduced.form {
             Form::Element(name) => {
                 let x = named(name)?;
-                if sorts.get(name).is_some_and(|s| !fits("set", s)) {
+                if sorts.get(name.as_str()).is_some_and(|s| !fits("set", s)) {
                     is_a("x = x", &x)
                 } else {
                     is_a("x exists", &x)

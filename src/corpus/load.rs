@@ -91,10 +91,10 @@ pub fn link_functions(
     for scope in scopes.iter_mut() {
         let (named, items): (Vec<_>, Vec<_>) = mem::take(&mut scope.items)
             .into_iter()
-            .partition(|i| functions.contains_key(&i.full()));
+            .partition(|i| functions.contains_key(i.full().as_str()));
         scope.items = items;
         for i in named {
-            let r = functions[&i.full()];
+            let r = functions[i.full().as_str()];
             let (keyword, whole) = (i.said.as_str(), i.full());
             if i.alias != i.name {
                 problems.push((

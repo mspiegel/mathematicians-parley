@@ -457,11 +457,34 @@ pub struct ItemImport {
     /// The name the file cites it by: its own, or the one after `as`.
     pub alias: String,
     pub line: usize,
+    /// `module/name`, interned once where the import is read: what the
+    /// item is known by everywhere, asked for at every theorem the file
+    /// reads.
+    full: Symbol,
 }
 
 impl ItemImport {
-    pub fn full(&self) -> String {
-        format!("{}/{}", self.module, self.name)
+    pub fn new(
+        kind: ItemKind,
+        said: String,
+        module: &str,
+        name: &str,
+        alias: &str,
+        line: usize,
+    ) -> ItemImport {
+        ItemImport {
+            kind,
+            said,
+            module: module.to_string(),
+            name: name.to_string(),
+            alias: alias.to_string(),
+            line,
+            full: Symbol::of(&format!("{module}/{name}")),
+        }
+    }
+
+    pub fn full(&self) -> Symbol {
+        self.full
     }
 }
 
