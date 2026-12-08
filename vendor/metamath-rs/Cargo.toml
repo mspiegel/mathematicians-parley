@@ -1,0 +1,37 @@
+[package]
+name = "metamath-rs"
+readme = "README.md"
+description = "A library manipulating Metamath databases, including a parallel and incremental verifier for Metamath databases"
+version = "0.3.9"
+authors = ["David A. Wheeler <dwheeler@dwheeler.com>", "Stefan O'Rear <sorear2@gmail.com>"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/metamath/metamath-knife"
+keywords = ["theorem", "proving", "verifier", "proof", "assistant"]
+categories = ["command-line-utilities", "development-tools", "mathematics"]
+edition = "2021"
+publish = false
+
+[dependencies]
+itertools = "0.13"
+filetime = "0.2"
+fnv = "1.0"
+regex = { version = "1.5", default-features = false, features = ["std", "perf"] }
+tinyvec = "1.5"
+log = "0.4"
+annotate-snippets = "0.11"
+typed-arena = "2.0"
+
+# Optional dependencies
+dot-writer = { version = "0.1.2", optional = true }
+xml-rs = { version = "0.8.14", optional = true }
+html5ever = { version = "0.27.0", optional = true }
+scraper = { version = "0.19.0", optional = true }
+
+[dev-dependencies]
+assert_matches = "1.5"
+
+[features]
+default = ["verify_markup"]
+dot = ["dot-writer"]
+xml = ["xml-rs"]
+verify_markup = ["scraper", "html5ever"]
