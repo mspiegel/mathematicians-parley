@@ -234,12 +234,16 @@ impl Front {
 /// prints what it reports and a build builds from it, so the build is the
 /// check with a backend after it.
 ///
-/// The corpus is read once, and its theorems shared among `threads()`
-/// workers. Each prepares its own grammar, sorts and library from the one
-/// reading, since those are not shared between threads, and takes the next
-/// theorem not yet taken, so that a theorem with many lines to ask does
-/// not hold the others back. What reading the corpus finds is said once,
-/// by the first, which also reads the library.
+/// The corpus is read once, and the sorts of its records and theorems are
+/// read once from it, on a thread of their own (`read_sorts`), whose
+/// grammar and the sentences it parsed go when it ends. Its theorems are
+/// then shared among `threads()` workers. Each prepares its own grammar
+/// and library from the one reading and the one set of sorts, since a
+/// grammar is not shared between threads, and takes the next theorem not
+/// yet taken, so that a theorem with many lines to ask does not hold the
+/// others back. A worker parses only what checking its theorems asks.
+/// What reading the corpus finds is said once, by the first, which also
+/// reads the library.
 pub fn front(source: &dyn Source, ask: &Ask<'_>) -> Result<Front, Outcome> {
     front_on(threads::threads(), source, ask)
 }
@@ -255,15 +259,39 @@ fn front_on(
         let counts = counts_of(&read.corpus);
         return Err(summary(read.report, counts));
     }
-    let next = AtomicUsize::new(0);
     let corpus = &read.corpus;
+    let sorted = thread::scope(|scope| {
+        scope
+            .spawn(|| sorts_of(corpus))
+            .join()
+            .expect("the thread reading the sorts did not panic")
+    });
+    let readings = match sorted {
+        Ok(readings) => readings,
+        // A notation no grammar can be built from ends the run, with what
+        // the corpus as read was found to say, as `prepared_in` ends it.
+        Err(p) => {
+            let mut report = mem::take(&mut read.report);
+            check_read(
+                &mut report,
+                corpus,
+                &index(&corpus.records, &corpus.theorems),
+            );
+            report.problems.push(p);
+            return Err(summary(report, counts_of(corpus)));
+        }
+    };
+    let readings = &readings;
+    let next = AtomicUsize::new(0);
     let mut found = Some(mem::take(&mut read.report));
     let done = thread::scope(|scope| {
         let running: Vec<_> = (0..workers)
             .map(|w| {
                 let next = &next;
                 let report = found.take().unwrap_or_default();
-                scope.spawn(move || front_worker(corpus, report, ask, next, w == 0))
+                scope.spawn(move || {
+                    front_worker(corpus, readings, report, ask, next, w == 0)
+                })
             })
             .collect();
         running
@@ -292,13 +320,25 @@ struct Taken {
     record: CheckedTheorem,
 }
 
+/// The sorts of every record and theorem of `corpus` (`read_sorts`), read
+/// with a grammar of this thread's.
+fn sorts_of(corpus: &Corpus) -> Checked<Readings> {
+    let grammar = Grammar::load(&corpus.records)?;
+    let env = Env {
+        g: &grammar,
+        scopes: &corpus.scopes,
+    };
+    Ok(read_sorts(corpus, env, None))
+}
+
 /// One worker of `front`: each theorem it takes of `corpus` checked and
-/// recorded, and, where it is `first`, the library read. `report` holds
-/// what reading the corpus found for the first worker and is empty for
-/// the others, so that it is said once.
+/// recorded with the sorts `readings` holds, and, where it is `first`, the
+/// library read. `report` holds what reading the corpus found for the
+/// first worker and is empty for the others, so that it is said once.
 #[allow(clippy::type_complexity)]
 fn front_worker(
     corpus: &Corpus,
+    readings: &Readings,
     report: Report,
     ask: &Ask<'_>,
     next: &AtomicUsize,
@@ -309,7 +349,7 @@ fn front_worker(
     } else {
         CorpusChecks::Skipped
     };
-    prepared_in(corpus, report, checks, Sorting::Read(None), |_, c| {
+    prepared_in(corpus, report, checks, Sorting::Shared(readings), |_, c| {
         let taken = taken(c, ask, || Some(next.fetch_add(1, Ordering::Relaxed)));
         let library = first.then(|| library_reading(c, &corpus.records));
         (taken, library)
@@ -326,7 +366,7 @@ fn taken(
 ) -> Vec<Taken> {
     let theorems = c.theorems;
     c.conditions = ask.conditions;
-    let items = Arc::new(c.library.item_readings());
+    let items = Arc::clone(&c.item_readings);
     let mut out = Vec::new();
     while let Some(at) = next() {
         let Some(thm) = theorems.get(at) else {
@@ -1932,6 +1972,9 @@ pub struct Checking<'a> {
     record_sorts: &'a IndexMap<usize, Sorts>,
     /// How a citation reads each proved theorem's statement.
     cited: &'a IndexMap<String, CitedStatement>,
+    /// Every sentence of every item a citation may name, as read
+    /// (`Readings::items`).
+    item_readings: Arc<record::ItemReading>,
     store: infer::Store,
 }
 
@@ -2307,6 +2350,10 @@ struct Readings {
     /// How a citation reads each theorem's statement, by its qualified
     /// name (`cited_statement`).
     cited: IndexMap<String, CitedStatement>,
+    /// Every sentence of every item a citation may name, read with the
+    /// item's sorts (`Library::item_readings`), which every theorem's
+    /// record holds.
+    items: Arc<record::ItemReading>,
 }
 
 /// One theorem as read with its citations: the sorts it settled, and what
@@ -2428,13 +2475,35 @@ fn read_sorts(corpus: &Corpus, env: Env<'_>, reuse: Option<&Reuse>) -> Readings 
             (thm.qualified(), statement)
         })
         .collect();
+    let proved = proved_with(theorems, &cited);
+    let library = Library::new(records, Cow::Borrowed(&record_sorts), proved, env);
+    let items = Arc::new(library.item_readings());
     Readings {
         store,
         statements,
         record_sorts,
         theorems: read,
         cited,
+        items,
     }
+}
+
+/// Each theorem of `theorems` as the library holds it, by its qualified
+/// name: read as a citation reads it, with the sorts `cited` holds.
+fn proved_with<'a>(
+    theorems: &'a [Arc<Theorem>],
+    cited: &'a IndexMap<String, CitedStatement>,
+) -> IndexMap<String, Proved<'a>> {
+    theorems
+        .iter()
+        .map(|thm| {
+            let at = Proved {
+                thm,
+                sorts: Cow::Borrowed(&cited[&thm.qualified()].sorts),
+            };
+            (thm.qualified(), at)
+        })
+        .collect()
 }
 
 /// Read every record file and proof file under the source's root, and link
@@ -2607,6 +2676,9 @@ enum Sorting<'k> {
     /// Read in the preparation (`read_sorts`), what `Reuse` kept for the
     /// files not edited taken as it is.
     Read(Option<&'k Reuse<'k>>),
+    /// Read once already (`front`), and shared by every preparation given
+    /// it.
+    Shared(&'k Readings),
 }
 
 /// `prepared` of a corpus already read, with what reading it found.
@@ -2672,6 +2744,7 @@ fn prepared_in<T>(
             read_here = read_sorts(corpus, env, reuse);
             &read_here
         }
+        Sorting::Shared(readings) => readings,
     };
     let record_sorts = &readings.record_sorts;
     if run {
@@ -2700,16 +2773,7 @@ fn prepared_in<T>(
         clashes.push(reading.clashes.clone());
     }
     let cited = &readings.cited;
-    let proved = theorems
-        .iter()
-        .map(|thm| {
-            let at = Proved {
-                thm,
-                sorts: Cow::Borrowed(&cited[&thm.qualified()].sorts),
-            };
-            (thm.qualified(), at)
-        })
-        .collect();
+    let proved = proved_with(theorems, cited);
     let library = Library::new(records, Cow::Borrowed(record_sorts), proved, env);
     if run {
         check_proofs_state_records(&mut report, records, &library);
@@ -2738,6 +2802,7 @@ fn prepared_in<T>(
         statements: &readings.statements,
         record_sorts,
         cited,
+        item_readings: Arc::clone(&readings.items),
         store: readings.store.clone(),
     };
     let out = then(&mut report, &mut checking);
