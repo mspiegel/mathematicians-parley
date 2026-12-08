@@ -1,6 +1,7 @@
 //! The whole corpus, read from the working tree.
 
 use std::mem;
+use std::sync::Arc;
 
 use indexmap::IndexMap;
 
@@ -31,7 +32,11 @@ pub fn proof_files(source: &dyn Source) -> Vec<String> {
 #[derive(Clone, Debug, Default)]
 pub struct Corpus {
     pub records: Vec<Record>,
-    pub theorems: Vec<Theorem>,
+    /// Shared with the parse of the file each is read from, which the
+    /// checker keeps to reuse (`checker::read_corpus`): a theorem is not
+    /// changed once its file is parsed, and two copies of every theorem held
+    /// about half of what a check holds at its peak.
+    pub theorems: Vec<Arc<Theorem>>,
     pub scopes: Vec<FileScope>,
 }
 
@@ -53,7 +58,7 @@ pub fn corpus(source: &dyn Source) -> Checked<Corpus> {
         let text = read(source, &rel)?;
         let (scope, theorems) = parse_proof(&rel, &text, out.scopes.len())?;
         out.scopes.push(scope);
-        out.theorems.extend(theorems);
+        out.theorems.extend(theorems.into_iter().map(Arc::new));
     }
     // What does not resolve is the checker's to report; here a definition
     // import that names nothing is simply one that brings nothing in. A
@@ -125,7 +130,7 @@ pub fn link_functions(
 /// Point every definition import at the define it names, and say what does
 /// not resolve: (path, line, message) for each.
 pub fn link_definitions(
-    theorems: &[Theorem],
+    theorems: &[Arc<Theorem>],
     scopes: &mut [FileScope],
 ) -> Vec<(String, usize, String)> {
     let mut by_module: IndexMap<String, ScopeId> = IndexMap::new();
@@ -259,7 +264,7 @@ impl<'a> Item<'a> {
 /// what says there are two.
 pub fn index<'a>(
     records: &'a [Record],
-    theorems: &'a [Theorem],
+    theorems: &'a [Arc<Theorem>],
 ) -> IndexMap<String, Item<'a>> {
     let mut out = IndexMap::new();
     for r in records {
@@ -279,12 +284,12 @@ pub fn index<'a>(
 /// (`Record::metamath_provided`, `Record::lean_provided`).
 pub fn index_built<'a>(
     records: &'a [Record],
-    theorems: &'a [Theorem],
+    theorems: &'a [Arc<Theorem>],
     proof_of: fn(&Record) -> Option<super::records::Provided<'_>>,
 ) -> IndexMap<String, Item<'a>> {
     let mut out = index(records, theorems);
     let proved: IndexMap<String, &'a Theorem> =
-        theorems.iter().map(|t| (t.qualified(), t)).collect();
+        theorems.iter().map(|t| (t.qualified(), &**t)).collect();
     for r in records.iter().filter(|r| r.kind.is_item()) {
         let named = proof_of(r).and_then(super::records::Provided::proof);
         if let Some(thm) = named.and_then(|name| proved.get(name)) {

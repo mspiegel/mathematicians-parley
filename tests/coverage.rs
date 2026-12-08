@@ -95,6 +95,7 @@ fn every_method_and_notation_is_written_by_a_proof() {
     let read: Vec<&Theorem> = found
         .theorems
         .iter()
+        .map(|t| &**t)
         .filter(|t| {
             [
                 "proofs/",

@@ -447,6 +447,7 @@ fn mutants(tree: &dyn Source) -> Vec<Mutant> {
     let theorems: Vec<&Theorem> = found
         .theorems
         .iter()
+        .map(|t| &**t)
         .filter(|t| t.path.starts_with("proofs/"))
         .collect();
     let mut out = Vec::new();

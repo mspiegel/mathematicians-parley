@@ -17,6 +17,7 @@
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+use std::sync::Arc;
 use std::{fs, iter};
 
 use crate::corpus::lines::{physical, PhysicalPlace};
@@ -595,7 +596,11 @@ fn kept_label(text: &str, was: &str) -> String {
 
 /// The line after the theorem's last: where the next theorem of its file
 /// opens, or the file's end.
-pub(crate) fn region_end(theorems: &[Theorem], thm: &Theorem, lines: usize) -> usize {
+pub(crate) fn region_end(
+    theorems: &[Arc<Theorem>],
+    thm: &Theorem,
+    lines: usize,
+) -> usize {
     theorems
         .iter()
         .filter(|t| t.path == thm.path && t.line > thm.line)

@@ -735,6 +735,7 @@ pub(super) fn theorems_of<'c>(
         .corpus
         .theorems
         .iter()
+        .map(|t| &**t)
         .filter(|t| t.path == path)
         .collect();
     thms.sort_by_key(|t| t.line);

@@ -2,6 +2,7 @@
 //! reach, imports, definitions, and the forms justifications take.
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 use std::{iter, slice};
 
 use indexmap::{IndexMap, IndexSet};
@@ -2064,7 +2065,7 @@ pub fn check_last_step(report: &mut Report, thm: &Theorem, known: &Known) {
 
 /// The files of the corpus, each with its theorems, in the order the
 /// theorems were read.
-fn by_file(theorems: &[Theorem]) -> IndexMap<&str, Vec<&Theorem>> {
+fn by_file(theorems: &[Arc<Theorem>]) -> IndexMap<&str, Vec<&Theorem>> {
     let mut files: IndexMap<&str, Vec<&Theorem>> = IndexMap::new();
     for thm in theorems {
         files.entry(thm.module()).or_default().push(thm);
@@ -2126,7 +2127,7 @@ pub fn check_function_imports(
 /// The tokens of every formula each file of `scopes` writes, by the file's
 /// place (`file_tokens`).
 pub fn files_tokens(
-    theorems: &[Theorem],
+    theorems: &[Arc<Theorem>],
     scopes: &[FileScope],
     g: &Grammar,
 ) -> Vec<Vec<Vec<Token>>> {
@@ -2168,7 +2169,7 @@ fn file_tokens(
 /// of its own.
 pub fn check_function_names(
     report: &mut Report,
-    theorems: &[Theorem],
+    theorems: &[Arc<Theorem>],
     scopes: &[FileScope],
     functions: &IndexMap<String, Function>,
 ) {
@@ -2299,7 +2300,7 @@ pub fn check_file_defines(report: &mut Report, env: crate::sorts::Env) {
 /// (`files_tokens`, by scope).
 pub fn check_phrase_imports(
     report: &mut Report,
-    theorems: &[Theorem],
+    theorems: &[Arc<Theorem>],
     scopes: &[FileScope],
     records: &[Record],
     files_tokens: &[Vec<Vec<Token>>],
@@ -2480,7 +2481,7 @@ pub fn check_phrases(report: &mut Report, records: &[Record], env: crate::sorts:
 
 pub fn check_definitions(
     report: &mut Report,
-    theorems: &[Theorem],
+    theorems: &[Arc<Theorem>],
     scopes: &[FileScope],
     files_tokens: &[Vec<Vec<Token>>],
 ) {
@@ -2655,7 +2656,7 @@ pub fn check_definitions(
 /// imports as any proof file does and is part of it.
 pub fn check_imports(
     report: &mut Report,
-    theorems: &[Theorem],
+    theorems: &[Arc<Theorem>],
     scopes: &[FileScope],
     items: &IndexMap<String, Item>,
     library: &IndexSet<String>,
@@ -2826,7 +2827,7 @@ pub fn check_imports(
 /// on one it forbids.
 pub fn check_forbids(
     report: &mut Report,
-    theorems: &[Theorem],
+    theorems: &[Arc<Theorem>],
     scopes: &[FileScope],
     items: &IndexMap<String, Item>,
 ) {
@@ -2915,11 +2916,11 @@ fn defined_in(scopes: &[FileScope], module: &str, name: &str) -> bool {
 /// cycle of those imports.
 pub fn check_citation_cycles(
     report: &mut Report,
-    theorems: &[Theorem],
+    theorems: &[Arc<Theorem>],
     records: &[Record],
 ) {
     let ours: IndexMap<String, &Theorem> =
-        theorems.iter().map(|t| (t.qualified(), t)).collect();
+        theorems.iter().map(|t| (t.qualified(), &**t)).collect();
     // A record proved by a Parley proof is reached through that proof, in
     // whichever build proves it so: a proof that cites the record rests on
     // the proof the record names.

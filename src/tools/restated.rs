@@ -17,6 +17,7 @@
 //! an item added to the library is restated the day it is written.
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use indexmap::{IndexMap, IndexSet};
 
@@ -751,7 +752,7 @@ fn restated(source: &dyn Source, libraries: Option<&Libraries>, build: bool) -> 
         match parse_proof(path, text, all.scopes.len()) {
             Ok((scope, theorems)) => {
                 all.scopes.push(scope);
-                all.theorems.extend(theorems);
+                all.theorems.extend(theorems.into_iter().map(Arc::new));
             }
             Err(problem) => return fail(problem.to_string()),
         }

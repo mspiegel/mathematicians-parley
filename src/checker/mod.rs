@@ -1879,7 +1879,7 @@ impl Clean {
 
 /// The corpus read once, which every theorem's checks are given.
 pub struct Checking<'a> {
-    theorems: &'a [Theorem],
+    theorems: &'a [Arc<Theorem>],
     known: &'a [Known<'a>],
     clashes: &'a [Vec<infer::Clash>],
     env: Env<'a>,
@@ -2261,7 +2261,8 @@ struct FileRead {
 #[derive(Clone)]
 struct ProofRead {
     at: ScopeId,
-    parsed: Checked<(FileScope, Vec<Theorem>)>,
+    /// The theorems are those of the corpus read with it (`Corpus::theorems`).
+    parsed: Checked<(FileScope, Vec<Arc<Theorem>>)>,
 }
 
 /// What the records and theorems of a corpus read as (`prepared_in`).
@@ -2407,7 +2408,7 @@ fn read_corpus(source: &dyn Source, kept: &FileReads) -> Result<Read, Outcome> {
     }
     allowed.extend(IDENTIFIER_CHARACTERS.chars());
 
-    let mut theorems: Vec<Theorem> = Vec::new();
+    let mut theorems: Vec<Arc<Theorem>> = Vec::new();
     let mut scopes: Vec<FileScope> = Vec::new();
     for rel in &proofs {
         let Some(read) = files.get_mut(rel) else {
@@ -2419,7 +2420,9 @@ fn read_corpus(source: &dyn Source, kept: &FileReads) -> Result<Read, Outcome> {
         let parsed =
             match kept_alike(kept, rel, &read.raw).and_then(|f| f.proof.as_ref()) {
                 Some(was) if was.at == at => was.parsed.clone(),
-                _ => parse_proof(rel, text, at),
+                _ => parse_proof(rel, text, at).map(|(scope, found)| {
+                    (scope, found.into_iter().map(Arc::new).collect())
+                }),
             };
         match &parsed {
             Ok((scope, found)) => {
@@ -2706,9 +2709,13 @@ fn prepared_in<T>(
 /// and each proof a record names is one the corpus proves. A theorem or a
 /// lemma and its proof are headed alike, `mundane` included, so neither
 /// says the item is what the other says it is not.
-fn check_proofs_named(report: &mut Report, records: &[Record], theorems: &[Theorem]) {
+fn check_proofs_named(
+    report: &mut Report,
+    records: &[Record],
+    theorems: &[Arc<Theorem>],
+) {
     let proved: IndexMap<String, &Theorem> =
-        theorems.iter().map(|t| (t.qualified(), t)).collect();
+        theorems.iter().map(|t| (t.qualified(), &**t)).collect();
     let mut named: IndexSet<&str> = IndexSet::new();
     for r in records.iter().filter(|r| r.kind.is_item()) {
         for proof in r.parley_proofs() {
