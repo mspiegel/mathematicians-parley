@@ -212,12 +212,12 @@ pub fn written_tokens(parts: &[Written], g: &Grammar) -> Vec<Rc<Vec<Token>>> {
 }
 
 /// The names the tokens write.
-pub fn names_written(tokens: &[Rc<Vec<Token>>]) -> BTreeSet<String> {
+pub fn names_written(tokens: &[Rc<Vec<Token>>]) -> BTreeSet<Symbol> {
     tokens
         .iter()
         .flat_map(|line| line.iter())
         .filter(|t| t.kind == TokenKind::Name)
-        .map(|t| t.text.to_string())
+        .map(|t| t.text)
         .collect()
 }
 

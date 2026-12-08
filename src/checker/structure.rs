@@ -2548,7 +2548,9 @@ pub fn check_definitions(
         }
         let written = names_written(&files_tokens[scope_id]);
         for i in &scope.imports {
-            if scope.linked.contains_key(&i.alias) && !written.contains(&i.alias) {
+            if scope.linked.contains_key(&i.alias)
+                && !written.contains(i.alias.as_str())
+            {
                 let message = if i.alias != i.name {
                     format!(
                         "imports definition {} as {} and never uses it",
