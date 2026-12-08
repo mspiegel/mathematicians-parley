@@ -791,12 +791,22 @@ fn near_token(text: &str, token: &Token) -> String {
     chars[start..end].iter().collect()
 }
 
+/// The readings that went furthest (`Parser::apply`), each with where it
+/// ended: nearly always one, or two where the text is ambiguous, so kept
+/// inline.
+type Winners<'r> = SmallVec<[&'r (Node, usize); 2]>;
+
+/// The sorts of what fills a pattern's holes, to ask its signature about
+/// (`Signature::admits`): asked on every try, of a few holes, so kept
+/// inline.
+type Filled<'s> = SmallVec<[&'s Sort; 4]>;
+
 /// `deg(_)` read by its argument's sort (`GRAMMAR.md`): a polynomial's
 /// degree where the argument is said to be a function, as f′ is read off a
 /// stem said to be one (`derivative`), and a vertex's degree in its graph
 /// otherwise, a vertex being given no sort of its own. Other readings are
 /// kept as they are.
-fn degree_read(winners: Vec<&(Node, usize)>) -> Vec<&(Node, usize)> {
+fn degree_read(winners: Winners<'_>) -> Winners<'_> {
     let named = |w: &&(Node, usize), name: &str| &*w.0.notation_name() == name;
     let (Some(polynomial), Some(_)) = (
         winners.iter().find(|w| named(w, "polynomial-degree")),
@@ -2008,18 +2018,17 @@ impl<'a> Parser<'a> {
             });
         }
         let best = results.iter().map(|r| r.1).max().unwrap();
-        let mut winners: Vec<&(Node, usize)> =
-            results.iter().filter(|r| r.1 == best).collect();
+        let mut winners: Winners<'_> = results.iter().filter(|r| r.1 == best).collect();
         // Readings the categories leave open are told apart by the full
         // sorts of what fills them, where those are settled: f(x, y) applies
         // a function on pairs or one taking two arguments by what f is.
         if winners.len() > 1 {
             let sorts = self.g.notation_sorts();
-            let admitted: Vec<&(Node, usize)> = winners
+            let admitted: Winners<'_> = winners
                 .iter()
                 .copied()
                 .filter(|(node, _)| {
-                    let filled: Vec<&Sort> =
+                    let filled: Filled<'_> =
                         node.children.iter().map(|c| &c.sort).collect();
                     sorts
                         .signature(node.notation())
@@ -2248,7 +2257,7 @@ impl<'a> Parser<'a> {
         // f(x) is of the sort f maps to.
         let mut yields = Sort::of(&n.yields);
         if n.yields == "any" {
-            let filled: Vec<&Sort> = kids.iter().map(|k| &k.sort).collect();
+            let filled: Filled<'_> = kids.iter().map(|k| &k.sort).collect();
             let sorts = self.g.notation_sorts();
             if let Some(found) =
                 sorts.signature(n.key_id).and_then(|s| s.settled(&filled))
@@ -2497,7 +2506,7 @@ impl<'a> Parser<'a> {
             return;
         };
         let admits = |kids: &[Node]| {
-            let filled: Vec<&Sort> = kids.iter().map(|k| &k.sort).collect();
+            let filled: Filled<'_> = kids.iter().map(|k| &k.sort).collect();
             signature.admits(&filled)
         };
         if admits(kids) {
