@@ -9,6 +9,7 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::iter;
+use std::mem;
 use std::rc::Rc;
 use std::slice;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -233,11 +234,12 @@ impl Front {
 /// prints what it reports and a build builds from it, so the build is the
 /// check with a backend after it.
 ///
-/// The theorems are shared among `threads()` workers. Each reads the corpus
-/// for itself, since what it reads is not shared between threads, and takes
-/// the next theorem not yet taken, so that a theorem with many lines to ask
-/// does not hold the others back. What reading the corpus finds is said
-/// once, by the first, which also reads the library.
+/// The corpus is read once, and its theorems shared among `threads()`
+/// workers. Each prepares its own grammar, sorts and library from the one
+/// reading, since those are not shared between threads, and takes the next
+/// theorem not yet taken, so that a theorem with many lines to ask does
+/// not hold the others back. What reading the corpus finds is said once,
+/// by the first, which also reads the library.
 pub fn front(source: &dyn Source, ask: &Ask<'_>) -> Result<Front, Outcome> {
     front_on(threads::threads(), source, ask)
 }
@@ -248,17 +250,20 @@ fn front_on(
     source: &dyn Source,
     ask: &Ask<'_>,
 ) -> Result<Front, Outcome> {
-    let read = read_corpus(source, &FileReads::new())?;
+    let mut read = read_corpus(source, &FileReads::new())?;
     if !read.whole {
         let counts = counts_of(&read.corpus);
         return Err(summary(read.report, counts));
     }
     let next = AtomicUsize::new(0);
+    let corpus = &read.corpus;
+    let mut found = Some(mem::take(&mut read.report));
     let done = thread::scope(|scope| {
         let running: Vec<_> = (0..workers)
             .map(|w| {
                 let next = &next;
-                scope.spawn(move || front_worker(source, ask, next, w == 0))
+                let report = found.take().unwrap_or_default();
+                scope.spawn(move || front_worker(corpus, report, ask, next, w == 0))
             })
             .collect();
         running
@@ -287,19 +292,21 @@ struct Taken {
     record: CheckedTheorem,
 }
 
-/// One worker of `front`: the corpus read, each theorem it takes checked
-/// and recorded, and, where it is `first`, the library read.
+/// One worker of `front`: each theorem it takes of `corpus` checked and
+/// recorded, and, where it is `first`, the library read. `report` holds
+/// what reading the corpus found for the first worker and is empty for
+/// the others, so that it is said once.
 #[allow(clippy::type_complexity)]
 fn front_worker(
-    source: &dyn Source,
+    corpus: &Corpus,
+    report: Report,
     ask: &Ask<'_>,
     next: &AtomicUsize,
     first: bool,
 ) -> Result<(Report, Counts, (Vec<Taken>, Option<LibraryReading>)), Outcome> {
-    let read = read_corpus(source, &FileReads::new())?;
-    prepared_in(&read.corpus, read.report, None, |_, c| {
+    prepared_in(corpus, report, None, |_, c| {
         let taken = taken(c, ask, || Some(next.fetch_add(1, Ordering::Relaxed)));
-        let library = first.then(|| library_reading(c, &read.corpus.records));
+        let library = first.then(|| library_reading(c, &corpus.records));
         (taken, library)
     })
 }
