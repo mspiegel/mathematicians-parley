@@ -15,6 +15,8 @@ use std::ops::Range;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use smallvec::SmallVec;
+
 use super::grammar::{fits, parse, wanted_reading, Grammar, Sorts};
 use super::node::{Node, Sort};
 use super::notation_id::{NotationId, Spelling};
@@ -875,9 +877,10 @@ fn joined(g: &Grammar, by: Spelling, mut said: Vec<Node>) -> Option<Node> {
 /// The sentences of a text, each without its full stop.
 ///
 /// Each is where it stands in `text`, in bytes, so that a sentence shares
-/// the text it was cut from.
-fn split(text: &str) -> Vec<Range<usize>> {
-    let mut out = Vec::new();
+/// the text it was cut from. Kept inline: nearly every formula is one
+/// sentence, and a formula is cut every time it is read.
+fn split(text: &str) -> SmallVec<[Range<usize>; 2]> {
+    let mut out = SmallVec::new();
     let mut start = 0;
     let mut chars = text.char_indices().peekable();
     let mut before = None;
