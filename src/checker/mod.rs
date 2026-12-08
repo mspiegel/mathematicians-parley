@@ -309,7 +309,7 @@ fn front_worker(
     } else {
         CorpusChecks::Skipped
     };
-    prepared_in(corpus, report, checks, None, |_, c| {
+    prepared_in(corpus, report, checks, Sorting::Read(None), |_, c| {
         let taken = taken(c, ask, || Some(next.fetch_add(1, Ordering::Relaxed)));
         let library = first.then(|| library_reading(c, &corpus.records));
         (taken, library)
@@ -1470,7 +1470,7 @@ fn edited_run(read: Read, kept: Option<Kept<'_>>, edited: &[String]) -> Outcome 
             &corpus,
             report,
             CorpusChecks::Run,
-            reuse.as_ref(),
+            Sorting::Read(reuse.as_ref()),
             |_, c| {
                 let reached = reached_from(c.scopes, edited);
                 let theorems = c.theorems;
@@ -1849,13 +1849,19 @@ impl Clean {
     pub fn read(source: &dyn Source) -> Result<Clean, Outcome> {
         let read = read_corpus(source, &FileReads::new())?;
         let phrases = phrase_records_said(&read.corpus.records);
-        let (_, _, readings) = prepared_in(
-            &read.corpus,
-            read.report,
-            CorpusChecks::Run,
-            None,
-            |_, c| Readings::of(c),
-        )?;
+        let grammar = match Grammar::load(&read.corpus.records) {
+            Ok(g) => g,
+            Err(p) => {
+                let mut report = read.report;
+                report.problems.push(p);
+                return Err(summary(report, counts_of(&read.corpus)));
+            }
+        };
+        let env = Env {
+            g: &grammar,
+            scopes: &read.corpus.scopes,
+        };
+        let readings = read_sorts(&read.corpus, env, None);
         Ok(Clean {
             files: read.files,
             readings,
@@ -2285,7 +2291,8 @@ struct ProofRead {
     parsed: Checked<(FileScope, Vec<Arc<Theorem>>)>,
 }
 
-/// What the records and theorems of a corpus read as (`prepared_in`).
+/// What the records and theorems of a corpus read as (`read_sorts`): read
+/// once, and shared by every worker of `front`.
 struct Readings {
     /// The store every reading below holds its sort variables in.
     store: infer::Store,
@@ -2297,6 +2304,9 @@ struct Readings {
     /// Each proof file's theorems as read with their citations, in the
     /// order the file writes them.
     theorems: IndexMap<String, Vec<TheoremReading>>,
+    /// How a citation reads each theorem's statement, by its qualified
+    /// name (`cited_statement`).
+    cited: IndexMap<String, CitedStatement>,
 }
 
 /// One theorem as read with its citations: the sorts it settled, and what
@@ -2307,23 +2317,10 @@ struct TheoremReading {
 }
 
 impl Readings {
-    fn of(c: &Checking<'_>) -> Readings {
-        let mut theorems: IndexMap<String, Vec<TheoremReading>> = IndexMap::new();
-        for (i, thm) in c.theorems.iter().enumerate() {
-            theorems
-                .entry(thm.path.clone())
-                .or_default()
-                .push(TheoremReading {
-                    sorts: c.known[i].sorts.clone(),
-                    clashes: c.clashes[i].clone(),
-                });
-        }
-        Readings {
-            store: c.store.clone(),
-            statements: c.statements.clone(),
-            record_sorts: c.record_sorts.clone(),
-            theorems,
-        }
+    /// The reading of `thm`, the `nth` its file writes, which `read_sorts`
+    /// makes of every theorem of the corpus it reads.
+    fn theorem(&self, thm: &Theorem, nth: usize) -> &TheoremReading {
+        &self.theorems[&thm.path][nth]
     }
 }
 
@@ -2349,6 +2346,94 @@ impl Reuse<'_> {
             return None;
         }
         self.readings.statements.get(&thm.qualified())
+    }
+
+    /// How a citation read the statement of `thm`, as kept.
+    fn cited(&self, thm: &Theorem) -> Option<&CitedStatement> {
+        if self.moved.contains(thm.path.as_str()) {
+            return None;
+        }
+        self.readings.cited.get(&thm.qualified())
+    }
+}
+
+/// The sorts of every record and theorem of `corpus`, each read in the
+/// order that lets it be read, and what `reuse` kept taken as it is.
+///
+/// Each item's own lines are read first: what they say its names are, and
+/// what its statement says to a step citing it. Records are told apart by
+/// where they stand, as two may share a name (`check_database` reports
+/// that). One store holds every kind, since a citation copies the kinds of
+/// what it cites into the reading of the proof citing it. Then each
+/// theorem's statement, then each theorem's lines, after every statement
+/// they may cite.
+fn read_sorts(corpus: &Corpus, env: Env<'_>, reuse: Option<&Reuse>) -> Readings {
+    let Corpus {
+        records, theorems, ..
+    } = corpus;
+    let mut store =
+        reuse.map_or_else(infer::Store::default, |k| k.readings.store.clone());
+    let mut statements: IndexMap<String, infer::Reader> = IndexMap::new();
+    let mut record_sorts: IndexMap<usize, Sorts> = IndexMap::new();
+    for (i, r) in records.iter().enumerate().filter(|(_, r)| r.kind.is_item()) {
+        let (reader, sorts) = match reuse {
+            Some(k) => (
+                k.readings.statements[&r.qualified()].clone(),
+                k.readings.record_sorts[&i].clone(),
+            ),
+            None => {
+                let reader = infer::read_record(r, env, &mut store);
+                let sorts = settled(&reader, &store);
+                (reader, sorts)
+            }
+        };
+        record_sorts.insert(i, sorts);
+        statements.insert(r.qualified(), reader);
+    }
+    for thm in theorems {
+        let reader = match reuse.and_then(|k| k.statement(thm)) {
+            Some(kept) => kept.clone(),
+            None => infer::read_statement(thm, env, &mut store),
+        };
+        statements.insert(thm.qualified(), reader);
+    }
+    let mut read: IndexMap<String, Vec<TheoremReading>> = IndexMap::new();
+    for thm in theorems {
+        let in_file = read.entry(thm.path.clone()).or_default();
+        let reading = match reuse.and_then(|k| k.theorem(thm, in_file.len())) {
+            Some(kept) => TheoremReading {
+                sorts: kept.sorts.clone(),
+                clashes: kept.clashes.clone(),
+            },
+            None => {
+                let reader =
+                    formulas::read_with_citations(thm, env, &statements, &mut store);
+                TheoremReading {
+                    sorts: settled(&reader, &store),
+                    clashes: reader.clashes,
+                }
+            }
+        };
+        in_file.push(reading);
+    }
+    // A theorem is cited by its statement, which is all a proof citing it
+    // sees, read once for the checker and the build (`cited_statement`).
+    let cited = theorems
+        .iter()
+        .map(|thm| {
+            let statement = match reuse.and_then(|k| k.cited(thm)) {
+                Some(kept) => kept.clone(),
+                None => cited_statement(thm, env),
+            };
+            (thm.qualified(), statement)
+        })
+        .collect();
+    Readings {
+        store,
+        statements,
+        record_sorts,
+        theorems: read,
+        cited,
     }
 }
 
@@ -2496,7 +2581,13 @@ fn prepared<T>(
     then: impl FnOnce(&mut Report, &mut Checking<'_>) -> T,
 ) -> Result<(Report, Counts, T), Outcome> {
     let read = read_corpus(source, &FileReads::new())?;
-    prepared_in(&read.corpus, read.report, CorpusChecks::Run, None, then)
+    prepared_in(
+        &read.corpus,
+        read.report,
+        CorpusChecks::Run,
+        Sorting::Read(None),
+        then,
+    )
 }
 
 /// Whether a preparation of the corpus (`prepared_in`) also checks it as a
@@ -2509,13 +2600,22 @@ enum CorpusChecks {
     Skipped,
 }
 
+/// Where a preparation of the corpus (`prepared_in`) takes the sorts of its
+/// records and theorems from.
+#[derive(Clone, Copy)]
+enum Sorting<'k> {
+    /// Read in the preparation (`read_sorts`), what `Reuse` kept for the
+    /// files not edited taken as it is.
+    Read(Option<&'k Reuse<'k>>),
+}
+
 /// `prepared` of a corpus already read, with what reading it found.
 #[allow(clippy::type_complexity)]
 fn prepared_in<T>(
     corpus: &Corpus,
     mut report: Report,
     checks: CorpusChecks,
-    reuse: Option<&Reuse>,
+    sorting: Sorting<'_>,
     then: impl FnOnce(&mut Report, &mut Checking<'_>) -> T,
 ) -> Result<(Report, Counts, T), Outcome> {
     let run = checks == CorpusChecks::Run;
@@ -2566,77 +2666,40 @@ fn prepared_in<T>(
             .filter(|n| n.chars().count() > 1)
             .cloned(),
     );
-    // Each item's own lines, read once: what they say its names are, and
-    // what its statement says to a step citing it. Records are told apart by
-    // where they stand, as two may share a name (`check_database` reports
-    // that). One store holds every kind, since a citation copies the kinds
-    // of what it cites into the reading of the proof citing it.
-    let mut store =
-        reuse.map_or_else(infer::Store::default, |k| k.readings.store.clone());
-    let mut statements: IndexMap<String, infer::Reader> = IndexMap::new();
-    let mut record_sorts: IndexMap<usize, Sorts> = IndexMap::new();
-    for (i, r) in records.iter().enumerate().filter(|(_, r)| r.kind.is_item()) {
-        let (reader, sorts) = match reuse {
-            Some(k) => (
-                k.readings.statements[&r.qualified()].clone(),
-                k.readings.record_sorts[&i].clone(),
-            ),
-            None => {
-                let reader = infer::read_record(r, env, &mut store);
-                let sorts = settled(&reader, &store);
-                (reader, sorts)
-            }
-        };
-        record_sorts.insert(i, sorts);
-        statements.insert(r.qualified(), reader);
-    }
+    let read_here;
+    let readings = match sorting {
+        Sorting::Read(reuse) => {
+            read_here = read_sorts(corpus, env, reuse);
+            &read_here
+        }
+    };
+    let record_sorts = &readings.record_sorts;
     if run {
-        check_records(&mut report, records, env, &record_sorts);
+        check_records(&mut report, records, env, record_sorts);
     }
-    let defined = formulas::defined_words(&mut report, records, env, &record_sorts);
+    let defined = formulas::defined_words(&mut report, records, env, record_sorts);
     let operations = formulas::operations(records);
     let real_operations = formulas::real_operations(records);
     let real_functions = formulas::real_functions(records);
     let (partial, unread) = conditions::read(records, env.g);
     report.problems.extend(unread);
 
-    // Each theorem's lines, read once, after every statement it may cite.
-    for thm in theorems {
-        let reader = match reuse.and_then(|k| k.statement(thm)) {
-            Some(kept) => kept.clone(),
-            None => infer::read_statement(thm, env, &mut store),
-        };
-        statements.insert(thm.qualified(), reader);
-    }
     let ctx = Context::new(env.g, records);
     let targets = Targets::of(env.g, records);
     if run {
-        angles::check_record_angles(&mut report, records, env, &record_sorts, &ctx);
+        angles::check_record_angles(&mut report, records, env, record_sorts, &ctx);
     }
     let mut known: Vec<Known> = Vec::new();
     let mut clashes: Vec<Vec<infer::Clash>> = Vec::new();
     let mut nth_in_file: IndexMap<&str, usize> = IndexMap::new();
     for thm in theorems {
         let nth = nth_in_file.entry(thm.path.as_str()).or_default();
-        let kept = reuse.and_then(|k| k.theorem(thm, *nth));
+        let reading = readings.theorem(thm, *nth);
         *nth += 1;
-        let (sorts, clashed) = match kept {
-            Some(kept) => (kept.sorts.clone(), kept.clashes.clone()),
-            None => {
-                let reader =
-                    formulas::read_with_citations(thm, env, &statements, &mut store);
-                (settled(&reader, &store), reader.clashes)
-            }
-        };
-        known.push(Known::new(thm, env, sorts, &ctx, &targets));
-        clashes.push(clashed);
+        known.push(Known::new(thm, env, reading.sorts.clone(), &ctx, &targets));
+        clashes.push(reading.clashes.clone());
     }
-    // A theorem is cited by its statement, which is all a proof citing it
-    // sees, read once for the checker and the build (`cited_statement`).
-    let cited: IndexMap<String, CitedStatement> = theorems
-        .iter()
-        .map(|thm| (thm.qualified(), cited_statement(thm, env)))
-        .collect();
+    let cited = &readings.cited;
     let proved = theorems
         .iter()
         .map(|thm| {
@@ -2647,10 +2710,10 @@ fn prepared_in<T>(
             (thm.qualified(), at)
         })
         .collect();
-    let library = Library::new(records, Cow::Borrowed(&record_sorts), proved, env);
+    let library = Library::new(records, Cow::Borrowed(record_sorts), proved, env);
     if run {
         check_proofs_state_records(&mut report, records, &library);
-        formulas::check_item_clashes(&mut report, &statements, &items);
+        formulas::check_item_clashes(&mut report, &readings.statements, &items);
     }
     let methods: IndexMap<String, &Record> = methods
         .iter()
@@ -2672,10 +2735,10 @@ fn prepared_in<T>(
         conditions: ConditionsAsked::Yes,
         methods: &methods,
         items: &items,
-        statements: &statements,
-        record_sorts: &record_sorts,
-        cited: &cited,
-        store,
+        statements: &readings.statements,
+        record_sorts,
+        cited,
+        store: readings.store.clone(),
     };
     let out = then(&mut report, &mut checking);
     Ok((report, counts, out))
