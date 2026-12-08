@@ -599,6 +599,7 @@ fn read(
         // with s a number, `s` reads and `_ is a set` does not take it.
         if let Some((at, why)) = &p.refused {
             if *at > p.i {
+                let why = why.said();
                 return Err(
                     Problem::new(path, line, format!("{}: {why}", repr(text))).into()
                 );
@@ -1220,13 +1221,56 @@ struct Parser<'a> {
     /// over it, as `_ = _ = _` runs out where `for all η > 0, η = η` has a
     /// reason of its own to give.
     stopped_ran_out: bool,
-    refused: Option<(usize, String)>,
+    refused: Option<(usize, Refusal<'a>)>,
     /// Whether what `refused` says is about the precedence order.
     refused_order: bool,
     /// Why a phrase the text writes was turned away: its file does not
     /// import it. Said over every other reason where the sentence does not
     /// read, since it is a defect of the text whatever else was tried.
     unimported: Option<String>,
+}
+
+/// Why a notation the text writes was turned away (`Parser::refused`).
+///
+/// A parse turns notations away by the thousand on its way to the reading
+/// it takes, and a reason is written out only where a sentence does not
+/// read, so the common one is kept as its parts.
+enum Refusal<'a> {
+    /// What stood before a pattern is not of the sort its first hole takes.
+    Sort {
+        /// The letter that stood there, or None for anything longer.
+        letter: Option<Symbol>,
+        sort: Sort,
+        pattern: &'a str,
+        /// The category the hole takes.
+        wants: &'a str,
+    },
+    /// A reason already written out.
+    Said(String),
+}
+
+impl Refusal<'_> {
+    fn said(&self) -> String {
+        match self {
+            Refusal::Sort {
+                letter,
+                sort,
+                pattern,
+                wants,
+            } => {
+                let what = match letter {
+                    Some(letter) => letter.to_string(),
+                    None => format!("what stands before `{pattern}`"),
+                };
+                format!(
+                    "{what} is {}, and `{pattern}` wants {}",
+                    sort.describe(),
+                    describe_category(wants)
+                )
+            }
+            Refusal::Said(why) => why.clone(),
+        }
+    }
 }
 
 /// A reading, no reading, or why there is none to give.
@@ -1293,7 +1337,7 @@ impl<'a> Parser<'a> {
 
     /// Keep the furthest place a notation the text writes was turned away by
     /// the sort of what stood in a hole, and why.
-    fn refuse(&mut self, at: usize, why: String) {
+    fn refuse(&mut self, at: usize, why: Refusal<'a>) {
         if self.refused.as_ref().is_none_or(|(was, _)| at > *was) {
             self.refused = Some((at, why));
             self.refused_order = false;
@@ -1304,7 +1348,7 @@ impl<'a> Parser<'a> {
     /// at the same point it is said over a sort refused inside one of the
     /// readings tried, since it is about the text as written, and not over
     /// another such, since the first found is the innermost pair.
-    fn refuse_order(&mut self, at: usize, why: String) {
+    fn refuse_order(&mut self, at: usize, why: Refusal<'a>) {
         let over = match &self.refused {
             None => true,
             Some((was, _)) => at > *was || (at == *was && !self.refused_order),
@@ -1681,17 +1725,12 @@ impl<'a> Parser<'a> {
                 // writes this notation and only the sort of what stands
                 // before it turns it away: say so, in case nothing reads.
                 if self.writes_run(&n.following) {
-                    let what = if left.is_name() {
-                        left.text.to_string()
-                    } else {
-                        format!("what stands before `{}`", n.pattern)
+                    let why = Refusal::Sort {
+                        letter: left.is_name().then_some(left.text),
+                        sort: left.sort.clone(),
+                        pattern: &n.pattern,
+                        wants: want,
                     };
-                    let why = format!(
-                        "{what} is {}, and `{}` wants {}",
-                        left.sort.describe(),
-                        n.pattern,
-                        describe_category(want)
-                    );
                     self.refuse(self.i + n.following.len(), why);
                 }
                 continue;
@@ -1727,7 +1766,7 @@ impl<'a> Parser<'a> {
                             first_words(outer),
                             run.join(" ")
                         );
-                        self.refuse_order(self.i + run.len(), why);
+                        self.refuse_order(self.i + run.len(), Refusal::Said(why));
                     }
                     continue;
                 }
@@ -1760,7 +1799,7 @@ impl<'a> Parser<'a> {
                                 "`{before}` and `{}` are not ordered against each other, so which is inside the other is written with brackets",
                                 run.join(" ")
                             );
-                            self.refuse_order(self.i + run.len(), why);
+                            self.refuse_order(self.i + run.len(), Refusal::Said(why));
                         }
                         continue;
                     }
@@ -1929,7 +1968,7 @@ impl<'a> Parser<'a> {
                             n.pattern
                         );
                         if !one {
-                            self.refuse(from + 1, why);
+                            self.refuse(from + 1, Refusal::Said(why));
                             return Ok(None);
                         }
                         let Some(kid) = self.primary()? else {
@@ -1937,7 +1976,7 @@ impl<'a> Parser<'a> {
                         };
                         if self.i != from + 1 {
                             self.i = from;
-                            self.refuse(from + 1, why);
+                            self.refuse(from + 1, Refusal::Said(why));
                             return Ok(None);
                         }
                         kids.push(kid);
@@ -2044,7 +2083,7 @@ impl<'a> Parser<'a> {
                     n.pattern,
                     describe_category(want)
                 );
-                self.refuse(self.i, why.clone());
+                self.refuse(self.i, Refusal::Said(why.clone()));
                 return self.no(|| why);
             }
         }
@@ -2084,7 +2123,7 @@ impl<'a> Parser<'a> {
                 let why = format!(
                     "nothing says what set {name} belongs to: write `{name} ∈` a set before the bound, or say what {name} ranges over in the theorem's statement"
                 );
-                self.refuse(self.i, why.clone());
+                self.refuse(self.i, Refusal::Said(why.clone()));
                 return self.no(|| why);
             };
             let set = match parse(
