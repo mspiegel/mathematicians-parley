@@ -95,6 +95,10 @@ pub struct Case {
     pub condition: Written,
 }
 
+/// The sentences of a `Written` (`Written::sentences`), the one of nearly
+/// every formula kept inline: a formula is cut every time it is read.
+pub type Sentences = SmallVec<[Sentence; 1]>;
+
 /// One sentence of a `Written`, without its full stop, and where it was
 /// written. It is compared and hashed by what it says, its text, and not
 /// by the text it was cut from.
@@ -312,16 +316,16 @@ impl Written {
     /// A sentence ends at a full stop followed by any space, a line break
     /// included, so a claim written across two lines splits where it would
     /// written on one. The full stop is dropped, the last one included.
-    pub fn sentences(&self) -> Vec<Sentence> {
+    pub fn sentences(&self) -> Sentences {
         if self.made.is_some() {
-            return vec![Sentence {
+            return SmallVec::from_buf([Sentence {
                 source: Arc::clone(&self.text),
                 from: 0,
                 to: self.text.len(),
                 path: self.path,
                 line: self.line,
                 made: self.made.clone(),
-            }];
+            }]);
         }
         split(&self.text)
             .into_iter()

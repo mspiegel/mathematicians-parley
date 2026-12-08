@@ -610,7 +610,7 @@ impl<'a> Known<'a> {
     /// (`Step::member_claim`). None for a claim of another form or of more
     /// than one sentence.
     pub fn step_member(&self, step: &Step) -> Option<Node> {
-        let [sentence] = step.member_claim().sentences().try_into().ok()?;
+        let [sentence] = step.member_claim().sentences().into_inner().ok()?;
         let whole = self.read_as_written(&sentence)?;
         citing::claimed_member(&whole, self.env.g).map(|at| at.member)
     }

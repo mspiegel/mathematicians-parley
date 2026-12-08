@@ -27,7 +27,7 @@ use crate::corpus::{
     RecordKind, ScopeId, Step, Theorem,
 };
 use crate::formula::notation_id::Spelling;
-use crate::formula::page::{self, Sentence, Written};
+use crate::formula::page::{self, Sentence, Sentences, Written};
 use crate::formula::{Grammar, Node, Sort, Sorts};
 use crate::matching::Context;
 use crate::outcome::{At, Checked, Problem, Route};
@@ -686,7 +686,7 @@ pub fn step_bounds_of(
 
 /// The sentences of the line the page cites as `cited`: a step's claim,
 /// a hypothesis, or a block's opener; none for any other.
-fn line_sentences(thm: &Theorem, cited: &str) -> Vec<Sentence> {
+fn line_sentences(thm: &Theorem, cited: &str) -> Sentences {
     if let Some(step) = thm
         .steps
         .iter()
