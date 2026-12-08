@@ -329,6 +329,21 @@ impl<'a> Known<'a> {
         }
     }
 
+    /// Drop what has been worked out for the theorem: once its record is
+    /// made, nothing reads it again, and the theorems checked after it would
+    /// otherwise hold every one's until the run ends. A later question is
+    /// worked out again.
+    pub fn forget(&self) {
+        self.cited.clear();
+        self.scopes.clear();
+        self.in_scope.clear();
+        self.parts.clear();
+        self.searches.clear();
+        self.said.clear();
+        self.parsed.borrow_mut().clear();
+        self.page.borrow_mut().clear();
+    }
+
     /// Every sentence of the page read so far, for the record the build is
     /// handed (`CheckedTheorem::page`).
     pub fn page_reading(&self) -> PageReading {

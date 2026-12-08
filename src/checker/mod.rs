@@ -413,6 +413,7 @@ fn taken(
             at,
             record: theorem_record(c, at, &items, own),
         });
+        c.known[at].forget();
     }
     out
 }

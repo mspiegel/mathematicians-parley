@@ -140,6 +140,11 @@ impl<K: Hash + Eq, V> Memo<K, V> {
     pub fn take(&self) -> FxIndexMap<K, V> {
         mem::take(&mut *self.0.borrow_mut())
     }
+
+    /// Everything kept, dropped.
+    pub fn clear(&self) {
+        self.0.borrow_mut().clear();
+    }
 }
 
 /// A worker's `Memo` over a `Frozen` seed that every worker shares (the
