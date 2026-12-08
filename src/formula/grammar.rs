@@ -37,7 +37,7 @@ use sha2::{Digest, Sha256};
 /// ranges ride along with it because a theorem's sorts go everywhere its
 /// text is read, and a short form, "for all ε > 0", reads only where its
 /// range is known.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct Sorts {
     /// Hashed with Fx, as the grammar's caches are: every token of every
     /// sentence read looks its name up here.
@@ -46,30 +46,53 @@ pub struct Sorts {
     /// again at every line a theorem reads, and each time every name is
     /// copied.
     names: IndexMap<Symbol, Sort, FxBuildHasher>,
-    pub ranges: IndexMap<String, String>,
+    /// This and the sets below but `unsettled` are shared with the reading
+    /// that settled them, which keeps them for the whole theorem.
+    pub ranges: Arc<IndexMap<String, String>>,
     /// Names the lines introduce whose sort the reading has not settled, as
     /// a set defined from what it has not read yet. They are the theorem's
     /// all the same, so a library function of the same name is not meant.
     pub unsettled: IndexSet<Symbol>,
     /// The library functions in scope: those the file imports, or every one
     /// in the library's own records.
-    pub imported: IndexSet<Symbol>,
+    pub imported: Arc<IndexSet<Symbol>>,
     /// The phrases defines give that are in scope, by their notations' names:
     /// those the file defines above the theorem and those it imports. None
     /// where every one is, as in the library's records, which see the
     /// library whole.
-    pub phrases: Option<IndexSet<Symbol>>,
+    pub phrases: Option<Arc<IndexSet<Symbol>>>,
     /// Names the lines put among numbers that need not be whole: a number
     /// in ℚ, ℝ or ℂ, or in a set within one of them; such a set; and a
     /// function whose values are such numbers. A power whose exponent holds
     /// one is a real power (`real_powers`).
-    pub reals: IndexSet<Symbol>,
+    pub reals: Arc<IndexSet<Symbol>>,
 }
 
 impl Sorts {
     /// Whether the name is one the lines introduce, with a sort or without.
     pub fn introduces(&self, name: &str) -> bool {
         self.names.contains_key(name) || self.unsettled.contains(name)
+    }
+}
+
+thread_local! {
+    /// The empty ranges and sets every new `Sorts` starts with, shared, as
+    /// sorts are made at every line a theorem reads and most never fill
+    /// them; one that changes is copied first.
+    static NO_RANGES: Arc<IndexMap<String, String>> = Arc::default();
+    static NO_NAMES: Arc<IndexSet<Symbol>> = Arc::default();
+}
+
+impl Default for Sorts {
+    fn default() -> Sorts {
+        Sorts {
+            names: IndexMap::default(),
+            ranges: NO_RANGES.with(Arc::clone),
+            unsettled: IndexSet::new(),
+            imported: NO_NAMES.with(Arc::clone),
+            phrases: None,
+            reals: NO_NAMES.with(Arc::clone),
+        }
     }
 }
 
@@ -81,6 +104,21 @@ impl Sorts {
     /// Whether the phrase whose notation is `name` may be written here.
     pub fn phrase_in_scope(&self, name: &str) -> bool {
         self.phrases.as_ref().is_none_or(|p| p.contains(name))
+    }
+
+    /// Put `name` among the reals, or take it out. The set is shared with
+    /// the reading the sorts came from, so it is copied only when this
+    /// changes it.
+    pub fn set_real(&mut self, name: &str, real: bool) {
+        if self.reals.contains(name) == real {
+            return;
+        }
+        let reals = Arc::make_mut(&mut self.reals);
+        if real {
+            reals.insert(Symbol::of(name));
+        } else {
+            reals.shift_remove(name);
+        }
     }
 }
 
@@ -101,11 +139,7 @@ impl FromIterator<(Symbol, Sort)> for Sorts {
     fn from_iter<I: IntoIterator<Item = (Symbol, Sort)>>(iter: I) -> Sorts {
         Sorts {
             names: iter.into_iter().collect(),
-            ranges: IndexMap::new(),
-            unsettled: IndexSet::new(),
-            imported: IndexSet::new(),
-            phrases: None,
-            reals: IndexSet::new(),
+            ..Sorts::default()
         }
     }
 }

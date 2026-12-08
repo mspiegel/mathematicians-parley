@@ -57,11 +57,7 @@ struct BoundAs {
 /// `sorts` with a bound letter among numbers that need not be whole as its
 /// binder says, over what the lines say of a letter of that name.
 fn said_real(sorts: &mut Sorts, letter: &str, said: &BoundAs) {
-    if said.real {
-        sorts.reals.insert(Symbol::of(letter));
-    } else {
-        sorts.reals.shift_remove(letter);
-    }
+    sorts.set_real(letter, said.real);
 }
 
 /// The sort the pattern's `sort` line gives the letter it binds: in full

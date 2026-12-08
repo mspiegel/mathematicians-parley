@@ -794,16 +794,20 @@ pub struct Reader {
     notations: Rc<NotationSorts>,
     /// What the statement's `ε, δ range over ℝ` lines say, which a line is
     /// parsed with as it is with the sorts.
-    pub ranges: IndexMap<String, String>,
+    ///
+    /// This and the sets below are shared with the sorts each line is
+    /// parsed with (`sorts::settled`); one that changes after that is
+    /// copied first.
+    pub ranges: Arc<IndexMap<String, String>>,
     /// The library functions in scope: those the file imports, or every one
     /// in a library record.
-    pub imported: IndexSet<Symbol>,
+    pub imported: Arc<IndexSet<Symbol>>,
     /// The phrases in scope (`Sorts::phrases`): None in a library record,
     /// which sees every one.
-    pub phrases: Option<IndexSet<Symbol>>,
+    pub phrases: Option<Arc<IndexSet<Symbol>>>,
     /// What the `let` and `assume` lines put among numbers that need not
     /// be whole (`Sorts::reals`).
-    pub reals: IndexSet<Symbol>,
+    pub reals: Arc<IndexSet<Symbol>>,
 }
 
 /// The library functions in scope in a theorem: those its file imports.
@@ -935,10 +939,21 @@ impl Reader {
             clashes: Vec::new(),
             declared: Vec::new(),
             notations: env.g.notation_sorts(),
-            ranges: IndexMap::new(),
-            imported: IndexSet::new(),
+            ranges: Arc::default(),
+            imported: Arc::default(),
             phrases: None,
-            reals: IndexSet::new(),
+            reals: Arc::default(),
+        }
+    }
+
+    /// Put among the reals the names `node` says are numbers that need
+    /// not be whole (`powers::said_of`). The set is shared with sorts
+    /// already settled, so it is copied only when a name is new to it.
+    fn put_among_reals(&mut self, node: &Node) {
+        let mut said = IndexSet::new();
+        super::powers::said_of(node, &mut said);
+        if said.iter().any(|name| !self.reals.contains(name)) {
+            Arc::make_mut(&mut self.reals).extend(said);
         }
     }
 
@@ -1183,13 +1198,13 @@ pub fn introduce(
     }
     // What the line asserts is read as a claim; a part that does not read
     // is the elaborator's to report.
-    if let Some(name) = introduced.name() {
-        reader.reals.shift_remove(name);
+    if let Some(name) = introduced.name().filter(|n| reader.reals.contains(*n)) {
+        Arc::make_mut(&mut reader.reals).shift_remove(name);
     }
     if let Ok(said) = introduced.asserted(env.g, &reader.sorts(store)) {
         for node in said {
             reader.claim(&node, line, store);
-            super::powers::said_of(&node, &mut reader.reals);
+            reader.put_among_reals(&node);
         }
     }
 }
@@ -1212,7 +1227,7 @@ pub fn assumed_text(
             Err(_) => continue,
         };
         reader.claim(&node, line, store);
-        super::powers::said_of(&node, &mut reader.reals);
+        reader.put_among_reals(&node);
     }
 }
 
@@ -1244,8 +1259,8 @@ pub fn claim_text(
 /// proof line keeps it in the text, and has no steps.
 pub fn read_record(record: &Record, env: Env, store: &mut Store) -> Reader {
     let mut reader = Reader::new(env, &record.path);
-    reader.ranges = ranges_of(&record.ranges);
-    reader.imported = every_function(env);
+    reader.ranges = Arc::new(ranges_of(&record.ranges));
+    reader.imported = Arc::new(every_function(env));
     for said in &record.slot_kinds {
         slot_kind(&mut reader, said, store);
     }
@@ -1360,9 +1375,9 @@ fn thing_sort(thing: Thing) -> SortTerm {
 /// stay related and nothing one citation fixes reaches another.
 pub fn read_statement(thm: &Theorem, env: Env, store: &mut Store) -> Reader {
     let mut reader = Reader::new(env, &thm.path);
-    reader.ranges = ranges_of(&thm.ranges);
-    reader.imported = imported_in(thm, env);
-    reader.phrases = Some(phrases_in(thm, env));
+    reader.ranges = Arc::new(ranges_of(&thm.ranges));
+    reader.imported = Arc::new(imported_in(thm, env));
+    reader.phrases = Some(Arc::new(phrases_in(thm, env)));
     // A define by recursion among the hypotheses names sequences the
     // statement speaks of, read where it stands: its rules may name a
     // letter a `let` above it gives.
@@ -1389,8 +1404,8 @@ pub fn read_statement(thm: &Theorem, env: Env, store: &mut Store) -> Reader {
 /// declares, before its assumptions and conclusions use anything.
 pub fn read_lets(record: &Record, env: Env, store: &mut Store) -> Reader {
     let mut reader = Reader::new(env, &record.path);
-    reader.ranges = ranges_of(&record.ranges);
-    reader.imported = every_function(env);
+    reader.ranges = Arc::new(ranges_of(&record.ranges));
+    reader.imported = Arc::new(every_function(env));
     for h in record.hypotheses.iter().filter(|h| h.kind == Intro::Let) {
         introduce(&mut reader, &h.text, h.line.into(), env, store);
     }
@@ -1467,9 +1482,9 @@ pub fn read_theorem(
     mut cite: Option<Cite>,
 ) -> Reader {
     let mut reader = Reader::new(env, &thm.path);
-    reader.ranges = ranges_of(&thm.ranges);
-    reader.imported = imported_in(thm, env);
-    reader.phrases = Some(phrases_in(thm, env));
+    reader.ranges = Arc::new(ranges_of(&thm.ranges));
+    reader.imported = Arc::new(imported_in(thm, env));
+    reader.phrases = Some(Arc::new(phrases_in(thm, env)));
     // What the theorem sees from outside it has its sort before its first
     // line, read from the rule written out where it was defined.
     for (name, made) in file_definitions(thm, env) {

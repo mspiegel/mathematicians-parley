@@ -5,6 +5,7 @@
 use std::fs;
 use std::path::Path;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use parley::corpus::parse_database;
 use parley::formula::page::Written;
@@ -27,7 +28,7 @@ fn grammar() -> Rc<Grammar> {
 fn declared() -> Sorts {
     let mut sorts = Sorts::new();
     for (name, set) in [("ε", "ℝ"), ("δ", "ℝ"), ("d", "ℤ")] {
-        sorts.ranges.insert(name.to_string(), set.to_string());
+        Arc::make_mut(&mut sorts.ranges).insert(name.to_string(), set.to_string());
     }
     sorts
 }
@@ -111,7 +112,7 @@ fn a_member_is_no_bound() {
     // "for all x ∈ S, …" has its one reading, whatever the ranges say.
     let g = grammar();
     let mut sorts = declared();
-    sorts.ranges.insert("x".into(), "ℝ".into());
+    Arc::make_mut(&mut sorts.ranges).insert("x".into(), "ℝ".into());
     let tree = read("there is x ∈ ℤ with x = x", &g, &sorts).unwrap();
     assert!(tree.shape().starts_with("there-is:"), "{}", tree.shape());
 }

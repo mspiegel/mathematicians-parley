@@ -594,13 +594,14 @@ pub fn define_sorts(
             .map(|d| element_sort(d, sorts))
             .unwrap_or_default();
         out.insert(Symbol::of(&p.name), held);
-        out.reals.shift_remove(p.name.as_str());
-        if p.member_of().is_some() {
-            let domain = p.domain_written(path, line).formula()?.read(g, sorts)?;
-            if powers::needs_not_be_whole(&domain, &|name| sorts.reals.contains(name)) {
-                out.reals.insert(Symbol::of(&p.name));
+        let real = match p.member_of() {
+            Some(_) => {
+                let domain = p.domain_written(path, line).formula()?.read(g, sorts)?;
+                powers::needs_not_be_whole(&domain, &|name| sorts.reals.contains(name))
             }
-        }
+            None => false,
+        };
+        out.set_real(&p.name, real);
     }
     Ok(out)
 }
@@ -761,10 +762,11 @@ pub fn sorts_in_scope(thm: &Theorem, env: Env) -> Sorts {
 /// settles a name's sort is a defect the checker reports (`cited_sorts`).
 pub fn settled(reader: &infer::Reader, store: &infer::Store) -> Sorts {
     let mut out = Sorts::new();
-    out.ranges = reader.ranges.clone();
-    out.imported = reader.imported.clone();
+    out.ranges = Arc::clone(&reader.ranges);
+    out.imported = Arc::clone(&reader.imported);
     out.phrases = reader.phrases.clone();
-    out.reals = reader.reals.clone();
+    out.reals = Arc::clone(&reader.reals);
+    out.reserve(reader.env.len());
     for (name, term) in &reader.env {
         match infer::sort(store, term) {
             Some(sort) => {
