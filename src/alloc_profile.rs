@@ -28,10 +28,11 @@ use std::ffi::c_void;
 use std::fmt::Write;
 use std::path::Path;
 use std::sync::atomic::{AtomicI64, AtomicU16, AtomicU64, Ordering};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 use std::{env, ptr};
 
 use backtrace::{resolve, trace};
+use regex::Regex;
 use tracking_allocator::{
     AllocationGroupId, AllocationRegistry, AllocationTracker, Allocator,
 };
@@ -69,6 +70,31 @@ const FILTER_BITS: u32 = 20;
 
 /// How many call sites each table of the report lists.
 const LISTED: usize = 30;
+
+/// The heading of the names in a table by call site.
+const SITE_HEADING: &str = "type  at  site  <-  caller";
+
+/// The generic types of the standard library and of `indexmap` whose
+/// functions allocate, so that the type they are made for is the type
+/// allocated (`type_named`).
+const ALLOCATING: [&str; 10] = [
+    "alloc::boxed::Box<",
+    "alloc::sync::Arc<",
+    "alloc::rc::Rc<",
+    "alloc::vec::Vec<",
+    "alloc::raw_vec::RawVec<",
+    "alloc::collections::",
+    "hashbrown::raw::RawTable<",
+    "indexmap::inner::Core<",
+    "indexmap::map::IndexMap<",
+    "indexmap::set::IndexSet<",
+];
+
+/// A module path before a name, `parley::formula::node::` of
+/// `parley::formula::node::NodeData`.
+static MODULE_PATH: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\b[a-z_][a-z0-9_]*::").expect("the pattern is fixed")
+});
 
 static INTERVAL: AtomicU64 = AtomicU64::new(DEFAULT_INTERVAL);
 /// Live bytes past which what each site has live is copied again
@@ -158,8 +184,9 @@ struct Summed {
     bytes: u64,
 }
 
-/// A function of parley on a sampled stack.
-struct OurFrame {
+/// A function on a sampled stack, inlined or not.
+struct Resolved {
+    /// Demangled, without the hash.
     name: String,
     /// The file and line, where the debug information gives them.
     place: Option<String>,
@@ -431,10 +458,16 @@ pub fn report() {
     AllocationRegistry::disable_tracking();
     let sites = locked(&SITES);
     let interval = INTERVAL.load(Ordering::Relaxed);
-    let names: Vec<String> = sites
+    let stacks: Vec<Vec<Resolved>> = sites
         .sites
         .iter()
-        .map(|site| site_name(&site.frames))
+        .map(|site| resolved(&site.frames))
+        .collect();
+    let types: Vec<String> = stacks.iter().map(|stack| type_label(stack)).collect();
+    let names: Vec<String> = stacks
+        .iter()
+        .zip(&types)
+        .map(|(stack, allocated)| format!("{allocated}  at  {}", site_name(stack)))
         .collect();
     let mut out = String::new();
     let _ = writeln!(
@@ -486,9 +519,14 @@ pub fn report() {
         .collect();
     let _ = writeln!(
         out,
+        "\nallocated over the run, by type (estimated from samples)"
+    );
+    table(&mut out, "type", &types, &churn, interval);
+    let _ = writeln!(
+        out,
         "\nallocated over the run, by call site (estimated from samples)"
     );
-    table(&mut out, &names, &churn, interval);
+    table(&mut out, SITE_HEADING, &names, &churn, interval);
     let peak: Vec<Summed> = sites
         .at_peak
         .iter()
@@ -497,18 +535,29 @@ pub fn report() {
             bytes: live.bytes,
         })
         .collect();
+    let largest = grouped(sites.peak_taken.unsigned_abs());
     let _ = writeln!(
         out,
-        "\nlive when the heap was largest ({} bytes), by call site (estimated from samples)",
-        grouped(sites.peak_taken.unsigned_abs())
+        "\nlive when the heap was largest ({largest} bytes), by type (estimated from samples)"
     );
-    table(&mut out, &names, &peak, interval);
+    table(&mut out, "type", &types, &peak, interval);
+    let _ = writeln!(
+        out,
+        "\nlive when the heap was largest ({largest} bytes), by call site (estimated from samples)"
+    );
+    table(&mut out, SITE_HEADING, &names, &peak, interval);
     eprint!("{out}");
 }
 
 /// The rows of `summed`, added up by name, largest by bytes first, each
-/// sampled count scaled by `interval`.
-fn table(out: &mut String, names: &[String], summed: &[Summed], interval: u64) {
+/// sampled count scaled by `interval`, under `heading` for the names.
+fn table(
+    out: &mut String,
+    heading: &str,
+    names: &[String],
+    summed: &[Summed],
+    interval: u64,
+) {
     let mut by_name: BTreeMap<&str, Summed> = BTreeMap::new();
     for (name, row) in names.iter().zip(summed) {
         let entry = by_name.entry(name).or_default();
@@ -522,7 +571,7 @@ fn table(out: &mut String, names: &[String], summed: &[Summed], interval: u64) {
     rows.sort_by(|a, b| b.1.bytes.cmp(&a.1.bytes).then(a.0.cmp(b.0)));
     let _ = writeln!(
         out,
-        "  {:>14} {:>16} {:>8}  site  <-  caller",
+        "  {:>14} {:>16} {:>8}  {heading}",
         "blocks", "bytes", "average"
     );
     for (name, row) in rows.iter().take(LISTED) {
@@ -536,10 +585,12 @@ fn table(out: &mut String, names: &[String], summed: &[Summed], interval: u64) {
     }
 }
 
-/// The innermost function of parley on a stack, with its file and line, and
-/// the parley function that called it.
-fn site_name(frames: &[usize]) -> String {
-    let mut ours: Vec<OurFrame> = Vec::new();
+/// The functions of a sampled stack from the innermost out, inlined ones
+/// included, as far as the second function of parley: all that the site's
+/// name and the type it allocates are read from.
+fn resolved(frames: &[usize]) -> Vec<Resolved> {
+    let mut out: Vec<Resolved> = Vec::new();
+    let mut ours = 0;
     for &frame in frames {
         resolve(ptr::without_provenance_mut::<c_void>(frame), |symbol| {
             let Some(name) = symbol.name() else {
@@ -547,28 +598,145 @@ fn site_name(frames: &[usize]) -> String {
             };
             let name = format!("{name:#}");
             if is_ours(&name) {
-                let file = symbol.filename().and_then(Path::file_name);
-                let place = match (file, symbol.lineno()) {
-                    (Some(file), Some(line)) => {
-                        Some(format!("{}:{line}", file.display()))
-                    }
-                    _ => None,
-                };
-                ours.push(OurFrame { name, place });
+                ours += 1;
             }
+            let file = symbol.filename().and_then(Path::file_name);
+            let place = match (file, symbol.lineno()) {
+                (Some(file), Some(line)) => Some(format!("{}:{line}", file.display())),
+                _ => None,
+            };
+            out.push(Resolved { name, place });
         });
-        if ours.len() >= 2 {
+        if ours >= 2 {
             break;
         }
     }
-    let Some(inner) = ours.first() else {
+    out
+}
+
+/// The type a stack allocates, as the generic function of the standard
+/// library that allocates it names it: `Arc<NodeData>` from
+/// `Arc<parley::formula::node::NodeData>::new`. The innermost such function
+/// below the first of parley; None where there is none, as for a hash
+/// table, whose storage is allocated by code that does not know its type.
+fn allocated_type(stack: &[Resolved]) -> Option<String> {
+    stack
+        .iter()
+        .take_while(|frame| !is_ours(&frame.name))
+        .find_map(|frame| type_named(&frame.name))
+}
+
+/// What a stack allocates, for the tables: its type where a function on it
+/// names one (`allocated_type`), and otherwise the function of parley that
+/// asked, since a block allocated where nothing generic was inlined with a
+/// record of it says nothing more.
+fn type_label(stack: &[Resolved]) -> String {
+    if let Some(allocated) = allocated_type(stack) {
+        return allocated;
+    }
+    match stack.iter().find(|frame| is_ours(&frame.name)) {
+        Some(frame) => format!("(type unknown) in {}", frame.name),
+        None => "(type unknown)".to_string(),
+    }
+}
+
+/// The type a function of the standard library or of `indexmap` allocates,
+/// where its name says: the element of a copied slice, `<Step as <[_]>::
+/// to_vec_in::ConvertVec>::to_vec`, or the type of an allocating generic,
+/// `<alloc::sync::Arc<NodeData>>::new`, named as a reader knows it
+/// (`familiar`).
+fn type_named(name: &str) -> Option<String> {
+    let path = name.strip_prefix('<').unwrap_or(name);
+    if let Some((element, _)) = path.split_once(" as <[_]>::to_vec_in::ConvertVec>") {
+        return Some(familiar(&format!("Vec<{}>", short_type(element))));
+    }
+    if path.starts_with("alloc::string::String") {
+        return Some("String".to_string());
+    }
+    if !ALLOCATING.iter().any(|generic| path.starts_with(generic)) {
+        return None;
+    }
+    let open = path.find('<')?;
+    let close = generic_end(path, open)?;
+    Some(familiar(&short_type(&path[..=close])))
+}
+
+/// A type the allocator sees as one of the standard library's or
+/// `indexmap`'s insides, named as the type a program writes: the block
+/// `Arc::new` allocates is a `Box<ArcInner<T>>`, a `Vec`'s buffer is a
+/// `RawVec`, an `IndexMap`'s entries are a `Vec<Bucket<K, V>>` and its index a
+/// `RawTable<usize>`. A `RawVec` may be the buffer of another collection
+/// built on one, as a `String`'s is a `RawVec<u8>`.
+fn familiar(named: &str) -> String {
+    let named = match inside(named, "RawVec<", ">") {
+        Some(element) => format!("Vec<{element}>"),
+        None => named.to_string(),
+    };
+    let named = named.as_str();
+    if named == "RawTable<usize>" {
+        return "IndexMap or IndexSet index".to_string();
+    }
+    if let Some(held) = inside(named, "Box<ArcInner<", ">>") {
+        return format!("Arc<{held}>");
+    }
+    if let Some(held) = inside(named, "Box<RcInner<", ">>") {
+        return format!("Rc<{held}>");
+    }
+    if let Some(entry) = inside(named, "Vec<Bucket<", ">>") {
+        return match entry.strip_suffix(", ()") {
+            Some(key) => format!("IndexSet<{key}> entries"),
+            None => format!("IndexMap<{entry}> entries"),
+        };
+    }
+    if let Some(entry) = inside(named, "Core<", ">") {
+        return format!("IndexMap<{entry}> storage");
+    }
+    named.to_string()
+}
+
+/// What `named` holds between `outer` and `suffix`: `NodeData` of
+/// `Box<ArcInner<NodeData>>`.
+fn inside<'a>(named: &'a str, outer: &str, suffix: &str) -> Option<&'a str> {
+    named.strip_prefix(outer)?.strip_suffix(suffix)
+}
+
+/// The index of the `>` that closes the `<` at `open`.
+fn generic_end(path: &str, open: usize) -> Option<usize> {
+    let mut depth = 0usize;
+    for (i, c) in path.char_indices().skip_while(|&(i, _)| i < open) {
+        match c {
+            '<' => depth += 1,
+            '>' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(i);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// A type with its paths cut to their last part and the default allocator
+/// left out: `Arc<NodeData>` for `alloc::sync::Arc<parley::formula::node::
+/// NodeData, alloc::alloc::Global>`.
+fn short_type(full: &str) -> String {
+    MODULE_PATH.replace_all(full, "").replace(", Global>", ">")
+}
+
+/// The innermost function of parley on a stack, with its file and line, and
+/// the parley function that called it.
+fn site_name(stack: &[Resolved]) -> String {
+    let mut ours = stack.iter().filter(|frame| is_ours(&frame.name));
+    let Some(inner) = ours.next() else {
         return "(no frame of parley)".to_string();
     };
     let mut named = inner.name.clone();
     if let Some(place) = &inner.place {
         let _ = write!(named, " {place}");
     }
-    match ours.get(1) {
+    match ours.next() {
         Some(caller) => format!("{named}  <-  {}", caller.name),
         None => named,
     }
