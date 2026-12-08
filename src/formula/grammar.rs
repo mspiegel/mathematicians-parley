@@ -650,7 +650,6 @@ fn read(
         src: text,
         i: 0,
         stopped: None,
-        stopped_ran_out: false,
         refused: None,
         refused_order: false,
         unimported: None,
@@ -1124,7 +1123,6 @@ fn set_read(
         src: sentence.text,
         i: at,
         stopped: None,
-        stopped_ran_out: false,
         refused: None,
         refused_order: false,
         unimported: None,
@@ -1311,12 +1309,7 @@ struct Parser<'a> {
     line: usize,
     src: &'a str,
     i: usize,
-    stopped: Option<(usize, String)>,
-    /// Whether what `stopped` says is that the text ended where a pattern
-    /// wanted its next token: any other reason at the same place is said
-    /// over it, as `_ = _ = _` runs out where `for all η > 0, η = η` has a
-    /// reason of its own to give.
-    stopped_ran_out: bool,
+    stopped: Option<(usize, Stuck<'a>)>,
     refused: Option<(usize, Refusal<'a>)>,
     /// Whether what `refused` says is about the precedence order.
     refused_order: bool,
@@ -1370,6 +1363,45 @@ impl Refusal<'_> {
                 )
             }
             Refusal::Said(why) => why.clone(),
+        }
+    }
+}
+
+/// Why the reading that got furthest stopped where it did
+/// (`Parser::stopped`).
+///
+/// Readings stop by the thousand on the way to the one a parse takes, and
+/// a reason is written out only where a sentence does not read, so the
+/// common ones are kept as their parts.
+enum Stuck<'a> {
+    /// The text ended where a pattern wanted its next token. Any other
+    /// reason at the same place is said over it, as `_ = _ = _` runs out
+    /// where `for all η > 0, η = η` has a reason of its own to give.
+    RanOut,
+    /// The token at a pattern's literal is another.
+    Unmatched {
+        /// The name of the notation whose literal it is.
+        notation: &'a str,
+        /// The token the text writes there.
+        token: &'a str,
+    },
+    /// A reason already written out.
+    Said(String),
+}
+
+impl Stuck<'_> {
+    /// The reason in words, of a reading of `src`; None where there is none
+    /// to give.
+    fn said(&self, src: &str) -> Option<String> {
+        match self {
+            Stuck::RanOut => Some(format!("{} ends early", repr(src))),
+            Stuck::Unmatched { notation, token } => Some(format!(
+                "{notation} does not fit at {} in {}",
+                repr(token),
+                repr(src)
+            )),
+            Stuck::Said(message) if message.is_empty() => None,
+            Stuck::Said(message) => Some(message.clone()),
         }
     }
 }
@@ -1464,13 +1496,19 @@ impl<'a> Parser<'a> {
     /// reading got further than any before it, the one `why` would say, and
     /// a parse tries and drops many readings on its way to the one it takes.
     fn no(&mut self, message: impl FnOnce() -> String) -> Reading {
+        self.stuck(|| Stuck::Said(message()))
+    }
+
+    /// `no`, for a reason kept as its parts (`Stuck`).
+    fn stuck(&mut self, why: impl FnOnce() -> Stuck<'a>) -> Reading {
         let over = match &self.stopped {
             None => true,
-            Some((at, _)) => self.i > *at || (self.i == *at && self.stopped_ran_out),
+            Some((at, was)) => {
+                self.i > *at || (self.i == *at && matches!(was, Stuck::RanOut))
+            }
         };
         if over {
-            self.stopped = Some((self.i, message()));
-            self.stopped_ran_out = false;
+            self.stopped = Some((self.i, why()));
         }
         Ok(None)
     }
@@ -1483,18 +1521,17 @@ impl<'a> Parser<'a> {
             Some((at, _)) => self.i > *at,
         };
         if further {
-            self.stopped = Some((self.i, format!("{} ends early", repr(self.src))));
-            self.stopped_ran_out = true;
+            self.stopped = Some((self.i, Stuck::RanOut));
         }
         Ok(None)
     }
 
     /// What to say about a sentence no reading fitted.
     fn why(&self) -> String {
-        match &self.stopped {
-            Some((_, message)) if !message.is_empty() => message.clone(),
-            _ => format!("nothing reads {}", repr(self.src)),
-        }
+        self.stopped
+            .as_ref()
+            .and_then(|(_, why)| why.said(self.src))
+            .unwrap_or_else(|| format!("nothing reads {}", repr(self.src)))
     }
 
     /// Parse a primary, then extend it with any notation whose first hole it
@@ -1740,12 +1777,12 @@ impl<'a> Parser<'a> {
 
     /// The precedence level of the notation a node was built by, where it
     /// declares one; a name, a numeral and a closed pattern have none.
-    fn level_of(&self, node: &Node) -> Option<String> {
+    fn level_of(&self, node: &Node) -> Option<&'a str> {
         self.g
             .notations
             .iter()
             .find(|n| n.record_id == node.notation())
-            .map(|n| n.level.clone())
+            .map(|n| n.level.as_str())
             .filter(|level| !level.is_empty())
     }
 
@@ -1903,7 +1940,7 @@ impl<'a> Parser<'a> {
                 if let Some(level) = self.level_of(left) {
                     let chains = level == n.level && n.assoc.as_deref() == Some("left");
                     if !chains
-                        && binds_tighter(&g.tighter, &level, &n.level) != Tighter::Yes
+                        && binds_tighter(&g.tighter, level, &n.level) != Tighter::Yes
                     {
                         // The pattern's own tokens follow, so the text writes
                         // it and only the order turns it away: say so.
@@ -1942,7 +1979,7 @@ impl<'a> Parser<'a> {
 
     /// Try each candidate. Exactly one must fit, or none does and this is no
     /// reading; two do and the text is ambiguous, which is a defect.
-    fn apply(&mut self, cands: &[&Notation], left: Option<&Node>) -> Reading {
+    fn apply(&mut self, cands: &[&'a Notation], left: Option<&Node>) -> Reading {
         // A notation read only where a hole wants it is reached from the
         // hole (`wanted_reading`), never on its own, and one standing in for
         // a power is made from the power read (`real_powers`).
@@ -2042,7 +2079,7 @@ impl<'a> Parser<'a> {
     /// A hole with a token after it is delimited by that token and takes any
     /// expression. Only a hole at the right edge needs the pattern's level as
     /// a barrier, since only there can a looser notation swallow the rest.
-    fn match_pattern(&mut self, n: &Notation, left: Option<&Node>) -> Reading {
+    fn match_pattern(&mut self, n: &'a Notation, left: Option<&Node>) -> Reading {
         let begin = match left {
             Some(l) => l.span().map(|s| s.from),
             None => self.t.get(self.i).map(|t| t.at),
@@ -2159,18 +2196,13 @@ impl<'a> Parser<'a> {
                     self.i += 1;
                 }
                 Part::Lit(lit) => {
-                    let (tok, src) = (self.here(), self.src);
-                    let Some(tok) = tok else {
+                    let Some(tok) = self.here() else {
                         return self.ran_out();
                     };
                     if tok.text != *lit {
-                        return self.no(|| {
-                            format!(
-                                "{} does not fit at {} in {}",
-                                n.name,
-                                repr(&tok.text),
-                                repr(src)
-                            )
+                        return self.stuck(|| Stuck::Unmatched {
+                            notation: &n.name,
+                            token: &tok.text,
                         });
                     }
                     self.i += 1;
@@ -2274,7 +2306,6 @@ impl<'a> Parser<'a> {
                 src: self.src,
                 i: from,
                 stopped: None,
-                stopped_ran_out: false,
                 refused: None,
                 refused_order: false,
                 unimported: None,
@@ -2405,7 +2436,7 @@ impl<'a> Parser<'a> {
             .iter()
             .find(|m| m.record_id == join.spelling.notation)
             .filter(|m| m.assoc.as_deref() == Some("left"))
-            .map(|m| m.level.clone());
+            .map(|m| m.level.as_str());
         let in_run = |node: &Node| {
             !node.grouped() && node.children.len() == 2 && self.level_of(node) == level
         };
