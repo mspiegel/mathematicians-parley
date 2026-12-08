@@ -117,18 +117,106 @@ impl<'a> IntoIterator for &'a Sorts {
     }
 }
 
-/// A sentence, the sort of each name it holds in the order the names first
-/// appear, and the range declared for each: everything a reading of it
-/// depends on besides the grammar.
-type ReadingKey = (
-    String,
-    Vec<Option<Sort>>,
-    Vec<Option<String>>,
-    Vec<bool>,
-    Vec<bool>,
-    Vec<bool>,
-    Vec<bool>,
-);
+/// The readings kept of one sentence (`Grammar::readings`), each with what
+/// the sorts said when it was read.
+///
+/// A sentence is asked for far more often than it is read, so what it is
+/// looked up by is compared where it stands, with nothing built to look it
+/// up: the names it writes are found once, and each lookup asks the sorts
+/// about those names.
+struct SentenceReadings {
+    /// The names the sentence writes, each once, in the order they first
+    /// appear.
+    names: Vec<Symbol>,
+    read: Vec<KeptReading>,
+}
+
+/// A reading of a sentence, and everything it depends on besides the
+/// sentence and the grammar.
+struct KeptReading {
+    /// What the sorts said of each of the sentence's names, in its order.
+    names: Vec<NameFacts>,
+    /// Whether each of the grammar's phrases was in scope, in its order.
+    in_scope: Vec<bool>,
+    node: Node,
+}
+
+/// What the sorts say of one name, as far as a reading depends on it.
+#[derive(PartialEq)]
+struct NameFacts {
+    sort: Option<Sort>,
+    range: Option<String>,
+    unsettled: bool,
+    imported: bool,
+    real: bool,
+}
+
+impl NameFacts {
+    fn of(name: &str, sorts: &Sorts) -> NameFacts {
+        NameFacts {
+            sort: sorts.get(name).cloned(),
+            range: sorts.ranges.get(name).cloned(),
+            unsettled: sorts.unsettled.contains(name),
+            imported: sorts.imported.contains(name),
+            real: sorts.reals.contains(name),
+        }
+    }
+
+    /// Whether the sorts say of `name` what they said when this was kept.
+    fn hold(&self, name: &str, sorts: &Sorts) -> bool {
+        self.sort.as_ref() == sorts.get(name)
+            && self.range.as_ref() == sorts.ranges.get(name)
+            && self.unsettled == sorts.unsettled.contains(name)
+            && self.imported == sorts.imported.contains(name)
+            && self.real == sorts.reals.contains(name)
+    }
+}
+
+impl SentenceReadings {
+    /// The names `tokens` write, each once, in the order they first appear.
+    fn of(tokens: &[Token]) -> SentenceReadings {
+        let mut names: Vec<Symbol> = Vec::new();
+        for t in tokens {
+            if t.kind == TokenKind::Name && !names.contains(&t.text) {
+                names.push(t.text);
+            }
+        }
+        SentenceReadings {
+            names,
+            read: Vec::new(),
+        }
+    }
+
+    /// The reading kept for these sorts, where one is.
+    fn found(&self, sorts: &Sorts, phrases: &IndexSet<String>) -> Option<&Node> {
+        self.read
+            .iter()
+            .find(|kept| {
+                self.names
+                    .iter()
+                    .zip(&kept.names)
+                    .all(|(name, facts)| facts.hold(name, sorts))
+                    && phrases
+                        .iter()
+                        .zip(&kept.in_scope)
+                        .all(|(p, was)| sorts.phrase_in_scope(p) == *was)
+            })
+            .map(|kept| &kept.node)
+    }
+
+    /// Keep `node` as the reading for these sorts.
+    fn keep(&mut self, node: Node, sorts: &Sorts, phrases: &IndexSet<String>) {
+        self.read.push(KeptReading {
+            names: self
+                .names
+                .iter()
+                .map(|name| NameFacts::of(name, sorts))
+                .collect(),
+            in_scope: phrases.iter().map(|p| sorts.phrase_in_scope(p)).collect(),
+            node,
+        });
+    }
+}
 
 /// The declared notations, the words and symbols they are written with, and
 /// the precedence order between their levels.
@@ -162,7 +250,7 @@ pub struct Grammar {
     /// is looked up in the caches and every node in the tables, and with
     /// SipHash the looking up took about half the time reading did.
     tokens: RefCell<IndexMap<String, Rc<Vec<Token>>, FxBuildHasher>>,
-    readings: RefCell<IndexMap<ReadingKey, Node, FxBuildHasher>>,
+    readings: RefCell<IndexMap<String, SentenceReadings, FxBuildHasher>>,
     notation_sorts: OnceCell<Rc<NotationSorts>>,
     binders: OnceCell<Arc<IndexMap<NotationId, Binds, FxBuildHasher>>>,
     binder_sides: OnceCell<Rc<BinderSides>>,
@@ -349,50 +437,6 @@ fn members(
     Ok(out)
 }
 
-/// What a reading of these tokens depends on besides the grammar: the text,
-/// the sort each name in it has, or that it has none, and which of the
-/// grammar's `phrases` are in scope.
-fn reading(
-    text: &str,
-    tokens: &[Token],
-    sorts: &Sorts,
-    phrases: &IndexSet<String>,
-) -> ReadingKey {
-    let mut seen: IndexSet<&str> = IndexSet::new();
-    for t in tokens {
-        if t.kind == TokenKind::Name {
-            seen.insert(&t.text);
-        }
-    }
-    let said = seen.iter().map(|name| sorts.get(*name).cloned()).collect();
-    let ranges = seen
-        .iter()
-        .map(|name| sorts.ranges.get(*name).cloned())
-        .collect();
-    let unsettled = seen
-        .iter()
-        .map(|name| sorts.unsettled.contains(*name))
-        .collect();
-    let imported = seen
-        .iter()
-        .map(|name| sorts.imported.contains(*name))
-        .collect();
-    let reals = seen
-        .iter()
-        .map(|name| sorts.reals.contains(*name))
-        .collect();
-    let in_scope = phrases.iter().map(|p| sorts.phrase_in_scope(p)).collect();
-    (
-        text.to_string(),
-        said,
-        ranges,
-        unsettled,
-        imported,
-        reals,
-        in_scope,
-    )
-}
-
 /// The sorts a term may have to fill any hole: every sort of a term.
 pub const TERM_SORTS: [&str; 8] = [
     "number",
@@ -506,16 +550,24 @@ pub(super) fn parse(
     line: usize,
 ) -> Checked<Route<Node>> {
     let tokens = g.tokens(text, lexing, path, line)?;
-    let key = reading(text, &tokens, sorts, &g.phrases);
-    if let Some(found) = g.readings.borrow().get(&key) {
-        return Ok(Built(found.clone()));
+    let found = g
+        .readings
+        .borrow()
+        .get(text)
+        .and_then(|kept| kept.found(sorts, &g.phrases).cloned());
+    if let Some(found) = found {
+        return Ok(Built(found));
     }
     let node = match read(text, &tokens, g, sorts, path, line) {
         Ok(node) => node,
         Err(Stop::Waits(why)) => return Ok(Declined(why)),
         Err(Stop::Defect(problem)) => return Err(problem),
     };
-    g.readings.borrow_mut().insert(key, node.clone());
+    g.readings
+        .borrow_mut()
+        .entry(text.to_string())
+        .or_insert_with(|| SentenceReadings::of(&tokens))
+        .keep(node.clone(), sorts, &g.phrases);
     Ok(Built(node))
 }
 
