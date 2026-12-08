@@ -547,19 +547,19 @@ impl Requires {
         }
     }
 
-    /// Whether the reason names a line inside the block of the numbered
-    /// step `step`, as a `proof` step's condition shown at its block's
-    /// `let` does (`Step::requires_within`).
+    /// Whether the reason names a line inside the block of `step`, as a
+    /// `proof` step's condition shown at its block's `let` does
+    /// (`Step::requires_within`). The theorem's step, proved `by` a method
+    /// in the header, holds every numbered step; the suffices line's holds
+    /// none.
     pub fn cites_within(&self, step: &StepPlace) -> bool {
-        step.number().is_some()
-            && self
-                .lines()
-                .iter()
-                .filter_map(|r| StepNo::parse(r))
-                .any(|r| {
-                    let r = StepPlace::Step(r);
-                    r != *step && step.contains(&r)
-                })
+        self.lines()
+            .iter()
+            .filter_map(|r| StepNo::parse(r))
+            .any(|r| {
+                let r = StepPlace::Step(r);
+                r != *step && step.contains(&r)
+            })
     }
 
     /// Everything the reason cites (`Justification::refs`); none for a

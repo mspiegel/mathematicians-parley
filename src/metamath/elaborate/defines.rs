@@ -50,7 +50,7 @@ impl<'a> Elaborator<'a> {
     ) -> Checked<Proof> {
         let cite = line.cite.as_str();
         let link_line = line.line;
-        let what = format!("a link of step {} claims {written}", step.number);
+        let what = format!("a link of {} claims {written}", step.called());
         // A line giving a reason of its own proves its link as the step it
         // would be, resting on the calculation's requires lines, as a
         // requires line is proved (`as_a_step`).

@@ -1998,7 +1998,8 @@ pub fn check_steps_used(report: &mut Report, thm: &Theorem, relied: &BTreeSet<St
             &thm.path,
             step.line,
             format!(
-                "step {number} is cited by nothing, and is not the last step of its part"
+                "{} is cited by nothing, and is not the last step of its part",
+                step.called()
             ),
         );
     }

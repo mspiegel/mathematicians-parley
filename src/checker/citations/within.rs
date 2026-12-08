@@ -26,7 +26,7 @@ pub fn check_requires_within(report: &mut Report, thm: &Theorem, known: &Known) 
         if step.requires_within.is_empty() {
             continue;
         }
-        let what = format!("a requires line of step {}", step.number);
+        let what = format!("a requires line of {}", step.called());
         if !generalises(step, known) {
             for req in &step.requires_within {
                 report.say(

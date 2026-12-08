@@ -139,8 +139,8 @@ impl<'a> Elaborator<'a> {
             return Err(self.defect(
                 step.line,
                 format!(
-                    "algebra cannot write the proof the checker found of step {}: {}",
-                    step.number,
+                    "algebra cannot write the proof the checker found of {}: {}",
+                    step.called(),
                     self.say(d)
                 ),
             ));
@@ -443,7 +443,7 @@ impl<'a> Elaborator<'a> {
             // k(k + 1) ≠ 0 at 1/2.
             let times = field::spell_rational(&scale);
             let what =
-                format!("the scale {} of step {}", self.render(&times), step.number);
+                format!("the scale {} of {}", self.render(&times), step.called());
             let apart_from_zero = t!(times, "cc0", "wne");
             let nonzero =
                 self.closed_fact(&apart_from_zero, scope, facts, &what, Some(step))?;

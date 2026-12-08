@@ -22,6 +22,7 @@ public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
+public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Tactic.NormNum.Eq
@@ -201,25 +202,25 @@ theorem erdos_szekeres (r : ℤ) (hH1 : 0 < r) (s : ℤ) (hH2 : 0 < s) (N : ℤ)
     intro j hK9
     have hK9_bounds := Finset.mem_Icc.mp hK9
     intro hK10
-    -- 11.1. axi:excluded-middle P := i = j
-    have s11_1 : i = j ∨ i ≠ j := by exact (Parley.Items.Stdlib.Reasoning.axi_excluded_middle (P := i = j))
+    -- 11.1. axi:trichotomy x := i − j
+    have s11_1 : (i - j < 0 ∨ i - j = 0) ∨ 0 < i - j := by exact (Parley.Items.Stdlib.Numbers.axi_trichotomy (x := i - j))
     -- 11.2. cases, from 11.1
-    rcases s11_1 with hC3 | hC4
+    rcases s11_1 with (hC3 | hC4) | hC5
     · skip
-      exact hC3
+      -- 11.2.1. inequalities
+      have s11_2_1 : i < j := by linarith only [hC3]
+      -- 11.2.2. instantiate i := i, j := j in line 10, from K8, K9, 11.2.1
+      have s11_2_2 : ¬ f i = f j := by exact (s10 i hK8 j hK9 s11_2_1)
+      exact absurd hK10 s11_2_2
     · skip
-      -- 11.2.1. mun:unequal-cases x := i, y := j, from C4
-      have s11_2_1 : i < j ∨ j < i := by exact ((Parley.Items.Stdlib.Numbers.mun_unequal_cases (x := i) (y := j))).mp hC4
-      -- 11.2.2. cases, from 11.2.1
-      rcases s11_2_1 with hC5 | hC6
-      · skip
-        -- 11.2.2.1. instantiate i := i, j := j in line 10, from C5, K8, K9
-        have s11_2_2_1 : ¬ f i = f j := by exact (s10 i hK8 j hK9 hC5)
-        exact absurd hK10 s11_2_2_1
-      · skip
-        -- 11.2.2.2. instantiate i := j, j := i in line 10, from C6, K8, K9
-        have s11_2_2_2 : ¬ f j = f i := by exact (s10 j hK9 i hK8 hC6)
-        exact absurd hK10.symm s11_2_2_2
+      -- 11.2.3. algebra, from C4
+      linear_combination hC4
+    · skip
+      -- 11.2.4. inequalities
+      have s11_2_4 : j < i := by linarith only [hC5]
+      -- 11.2.5. instantiate i := j, j := i in line 10, from K8, K9, 11.2.4
+      have s11_2_5 : ¬ f j = f i := by exact (s10 j hK9 i hK8 s11_2_4)
+      exact absurd hK10.symm s11_2_5
   -- 12. def:one-to-one, from 8, 11
   have s12 : Set.MapsTo f (Set.Icc (1 : ℤ) N : Set ℤ) ((Set.Icc (1 : ℤ) (r - 1) : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) (s - 1) : Set ℤ)) ∧ Set.InjOn f (Set.Icc (1 : ℤ) N : Set ℤ) := ((Parley.Items.Stdlib.Functions.def_one_to_one (X := (Set.Icc (1 : ℤ) N : Set ℤ)) (Y := (Set.Icc (1 : ℤ) (r - 1) : Set ℤ) ×ˢ (Set.Icc (1 : ℤ) (s - 1) : Set ℤ)) (f := f) s8)).mpr ⟨s8, by simpa only [Finset.mem_Icc, Set.mem_Icc] using s11⟩
   -- 13. mun:range-finite a := 1, b := r − 1
@@ -227,11 +228,11 @@ theorem erdos_szekeres (r : ℤ) (hH1 : 0 < r) (s : ℤ) (hH2 : 0 < s) (N : ℤ)
   -- 14. mun:range-finite a := 1, b := s − 1
   have s14 : (Set.Icc (1 : ℤ) (s - 1) : Set ℤ).Finite := by exact (Parley.Items.Stdlib.Sums.mun_range_finite (a := (1 : ℤ)) (b := s - 1))
   -- 15. mun:range-size n := r − 1
-  have r751_1 : 0 ≤ r - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := r) hH1)
-  have s15 : ((Set.Icc (1 : ℤ) (r - 1) : Set ℤ).ncard : ℤ) = r - 1 := by exact (Parley.Items.Stdlib.Counting.mun_range_size (n := r - 1) r751_1)
+  have r755_1 : 0 ≤ r - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := r) hH1)
+  have s15 : ((Set.Icc (1 : ℤ) (r - 1) : Set ℤ).ncard : ℤ) = r - 1 := by exact (Parley.Items.Stdlib.Counting.mun_range_size (n := r - 1) r755_1)
   -- 16. mun:range-size n := s − 1
-  have r755_1 : 0 ≤ s - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := s) hH2)
-  have s16 : ((Set.Icc (1 : ℤ) (s - 1) : Set ℤ).ncard : ℤ) = s - 1 := by exact (Parley.Items.Stdlib.Counting.mun_range_size (n := s - 1) r755_1)
+  have r759_1 : 0 ≤ s - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := s) hH2)
+  have s16 : ((Set.Icc (1 : ℤ) (s - 1) : Set ℤ).ncard : ℤ) = s - 1 := by exact (Parley.Items.Stdlib.Counting.mun_range_size (n := s - 1) r759_1)
   -- 17. calculation
   have s17 : N ≤ (r - 1) * (s - 1) := by
     calc N = ((Set.Icc (1 : ℤ) N : Set ℤ).ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_range_size (n := N) (le_of_lt hH3)).symm

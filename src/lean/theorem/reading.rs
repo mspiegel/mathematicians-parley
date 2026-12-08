@@ -68,11 +68,11 @@ impl<'a> Proof<'a> {
                 // Named by the innermost step it comes from: a block's
                 // decline already names the step inside it.
                 let reason = d.reason();
-                if reason.starts_with("step ") {
+                if names_a_step(&self.thm.steps, &reason) {
                     return Route::Declined(d);
                 }
-                let number = &self.thm.steps[i].number;
-                return Route::Declined(d.reworded(format!("step {number}: {reason}")));
+                let called = self.thm.steps[i].called();
+                return Route::Declined(d.reworded(format!("{called}: {reason}")));
             }
         }
         Route::Built(())
@@ -2454,4 +2454,12 @@ impl<'a> Proof<'a> {
             _ => None,
         }
     }
+}
+
+/// Whether a decline's reason already opens by naming one of `steps`, as a
+/// decline from a step inside a block does once that step has named it.
+fn names_a_step(steps: &[Step], reason: &str) -> bool {
+    steps
+        .iter()
+        .any(|s| reason.starts_with(&format!("{}: ", s.called())))
 }

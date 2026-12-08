@@ -47,42 +47,42 @@ namespace Parley.Proofs.Wiedijk.GeometricSeries.GeometricSum
 
 theorem geometric_sum (a : ℝ) (hH2 : a ≠ 1) (n : ℤ) (hH3 : 0 ≤ n) :
     (∑ j ∈ Finset.Icc (0 : ℤ) n, (a ^ j.toNat : ℝ)) = (1 - a ^ (n + 1).toNat) / (1 - a) := by
-  -- 1. induction on k starting at 0
-  have r16_1 : 1 - a ≠ 0 := by intro h; exact hH2 (by linear_combination (-1) * h)
-  have s1 : ∀ k : ℤ, 0 ≤ k → (∑ j ∈ Finset.Icc (0 : ℤ) k, (a ^ j.toNat : ℝ)) = (1 - a ^ (k + 1).toNat) / (1 - a) := by
+  -- the theorem. induction on k starting at 0
+  have r18_1 : 1 - a ≠ 0 := by intro h; exact hH2 (by linear_combination (-1) * h)
+  have hG : ∀ k : ℤ, 0 ≤ k → (∑ j ∈ Finset.Icc (0 : ℤ) k, (a ^ j.toNat : ℝ)) = (1 - a ^ (k + 1).toNat) / (1 - a) := by
     intro k h_k
     replace h_k : 0 ≤ k := by omega
     induction k, h_k using LeanBridges.Functions.le_induction with
     | base =>
-      -- 1.1. calculation
-      have s1_1 : (∑ j ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (a ^ j.toNat : ℝ)) = 1 := by
+      -- 1. calculation
+      have s1 : (∑ j ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (a ^ j.toNat : ℝ)) = 1 := by
         calc (∑ j ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (a ^ j.toNat : ℝ)) = (∑ j ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (a ^ j.toNat : ℝ)) := rfl
           _ = a ^ 0 := by
               have hI : (∑ k ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (a ^ k.toNat : ℝ)) = a ^ 0 := by exact ((Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun j : ℤ => a ^ j.toNat)) (a := (0 : ℤ))))
               exact hI
           _ = 1 := by ring1
-      -- 1.2. calculation
-      have r27_1 : 1 - a ≠ 0 := by intro h; exact hH2 (by linear_combination (-1) * h)
-      have s1_2 : (∑ j ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (a ^ j.toNat : ℝ)) = (1 - a) / (1 - a) := by
-        calc (∑ j ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (a ^ j.toNat : ℝ)) = 1 := s1_1
-          _ = (1 - a) / (1 - a) := by have hz1 : 1 - a ≠ 0 := r27_1; field
-      simpa only [zero_add, pow_one, Int.reduceAdd, Int.reduceToNat, Nat.reduceAdd, Int.cast_zero] using s1_2
+      -- 2. calculation
+      have r28_1 : 1 - a ≠ 0 := by intro h; exact hH2 (by linear_combination (-1) * h)
+      have s2 : (∑ j ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (a ^ j.toNat : ℝ)) = (1 - a) / (1 - a) := by
+        calc (∑ j ∈ Finset.Icc (0 : ℤ) (0 : ℤ), (a ^ j.toNat : ℝ)) = 1 := s1
+          _ = (1 - a) / (1 - a) := by have hz1 : 1 - a ≠ 0 := r28_1; field
+      simpa only [zero_add, pow_one, Int.reduceAdd, Int.reduceToNat, Nat.reduceAdd, Int.cast_zero] using s2
     | succ k hK hIH =>
-      -- 1.3. calculation
-      have s1_3 : (∑ j ∈ Finset.Icc (0 : ℤ) (k + 1), (a ^ j.toNat : ℝ)) = (∑ j ∈ Finset.Icc (0 : ℤ) k, (a ^ j.toNat : ℝ)) + a ^ (k + 1).toNat := by
+      -- 3. calculation
+      have s3 : (∑ j ∈ Finset.Icc (0 : ℤ) (k + 1), (a ^ j.toNat : ℝ)) = (∑ j ∈ Finset.Icc (0 : ℤ) k, (a ^ j.toNat : ℝ)) + a ^ (k + 1).toNat := by
         calc (∑ j ∈ Finset.Icc (0 : ℤ) (k + 1), (a ^ j.toNat : ℝ)) = (∑ j ∈ Finset.Icc (0 : ℤ) (k + 1), (a ^ j.toNat : ℝ)) := rfl
           _ = (∑ j ∈ Finset.Icc (0 : ℤ) k, (a ^ j.toNat : ℝ)) + a ^ (k + 1).toNat := by exact (Parley.Items.Stdlib.Sums.mun_sum_last (t := (fun j : ℤ => a ^ j.toNat)) (n := k) hK)
           _ = (∑ j ∈ Finset.Icc (0 : ℤ) k, (a ^ j.toNat : ℝ)) + a ^ (k + 1).toNat := rfl
-      -- 1.4. mun:exponent-step m := k + 1
-      have s1_4 : a ^ (k + 1 + 1).toNat = a ^ (k + 1).toNat * a := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := a) (m := k + 1) (add_nonneg (hK) (by norm_num)))
-      -- 1.5. calculation
-      have r46_1 : 1 - a ≠ 0 := by intro h; exact hH2 (by linear_combination (-1) * h)
-      calc (∑ j ∈ Finset.Icc (0 : ℤ) (k + 1), (a ^ j.toNat : ℝ)) = (∑ j ∈ Finset.Icc (0 : ℤ) k, (a ^ j.toNat : ℝ)) + a ^ (k + 1).toNat := s1_3
+      -- 4. mun:exponent-step m := k + 1
+      have s4 : a ^ (k + 1 + 1).toNat = a ^ (k + 1).toNat * a := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := a) (m := k + 1) (add_nonneg (hK) (by norm_num)))
+      -- 5. calculation
+      have r47_1 : 1 - a ≠ 0 := by intro h; exact hH2 (by linear_combination (-1) * h)
+      calc (∑ j ∈ Finset.Icc (0 : ℤ) (k + 1), (a ^ j.toNat : ℝ)) = (∑ j ∈ Finset.Icc (0 : ℤ) k, (a ^ j.toNat : ℝ)) + a ^ (k + 1).toNat := s3
         _ = (1 - a ^ (k + 1).toNat) / (1 - a) + a ^ (k + 1).toNat := congrArg (fun t : ℝ => t + a ^ (k + 1).toNat) hIH
-        _ = (1 - a ^ (k + 1).toNat * a) / (1 - a) := by have hz1 : 1 - a ≠ 0 := r46_1; field
-        _ = (1 - a ^ (k + 1 + 1).toNat) / (1 - a) := congrArg (fun t : ℝ => (1 - t) / (1 - a)) s1_4.symm
-  -- 2. instantiate k := n in line 1
-  have r54_1 : 1 - a ≠ 0 := by intro h; exact hH2 (by linear_combination (-1) * h)
-  exact (s1 n hH3)
+        _ = (1 - a ^ (k + 1).toNat * a) / (1 - a) := by have hz1 : 1 - a ≠ 0 := r47_1; field
+        _ = (1 - a ^ (k + 1 + 1).toNat) / (1 - a) := congrArg (fun t : ℝ => (1 - t) / (1 - a)) s4.symm
+  -- the suffices line. instantiate k := n in G
+  have r15_1 : 1 - a ≠ 0 := by intro h; exact hH2 (by linear_combination (-1) * h)
+  exact (hG n hH3)
 
 end Parley.Proofs.Wiedijk.GeometricSeries.GeometricSum

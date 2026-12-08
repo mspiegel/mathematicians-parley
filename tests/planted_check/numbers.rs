@@ -73,19 +73,19 @@ pub(super) fn cases() -> Vec<Case> {
             "a proof step's quotient with no line of its block named",
             vec![edit(
                 "proofs/hammack/compose-rational-and-line.proof",
-                Some("    requires x² + 1 > 0: from 1.3\n    requires (3x + 2)² + 1 > 0: from 1.9\n".to_string()),
+                Some("              requires x² + 1 > 0: from 3\n              requires (3x + 2)² + 1 > 0: from 9\n".to_string()),
                 String::new(),
             )],
-            "step 1 writes 3 / (x² + 1), which asks x² + 1 ≠ 0, and nothing it cites or requires says so",
+            "the theorem writes 3 / (x² + 1), which asks x² + 1 ≠ 0, and nothing it cites or requires says so",
         ),
         case(
             "a proof step naming a line of its block that does not say the fact",
             vec![edit(
                 "proofs/hammack/compose-rational-and-line.proof",
-                Some("    requires x² + 1 > 0: from 1.3\n    requires (3x + 2)² + 1 > 0: from 1.9\n".to_string()),
-                "    requires x² + 1 > 0: from 1.2\n    requires (3x + 2)² + 1 > 0: from 1.9\n".to_string(),
+                Some("              requires x² + 1 > 0: from 3\n".to_string()),
+                "              requires x² + 1 > 0: from 2\n".to_string(),
             )],
-            "a requires line of step 1 says x² + 1 > 0, which none of the lines it names says",
+            "a requires line of the theorem says x² + 1 > 0, which none of the lines it names says",
         ),
         // Read at the block's `let`, a line of the block is named only as
         // what it says: a method working from it is a step the block would
@@ -94,10 +94,10 @@ pub(super) fn cases() -> Vec<Case> {
             "a proof step's requires line working from a line of its block",
             vec![edit(
                 "proofs/hammack/compose-rational-and-line.proof",
-                Some("    requires x² + 1 > 0: from 1.3\n".to_string()),
-                "    requires x² + 1 > 0: inequalities, from 1.3\n".to_string(),
+                Some("              requires x² + 1 > 0: from 3\n".to_string()),
+                "              requires x² + 1 > 0: inequalities, from 3\n".to_string(),
             )],
-            "a requires line of step 1 names a line inside the step's own block, and so says only `from` the lines that say it",
+            "a requires line of the theorem names a line inside the step's own block, and so says only `from` the lines that say it",
         ),
         // Only a `proof` step proving a "for all" by its `let` generalises
         // what its block proves: a contradiction's block rests on its

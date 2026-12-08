@@ -705,7 +705,7 @@ substitution in the corpus comes close.
                   { <hypothesis> | <naming> }
                   <conclusion>
                   [ <suffices> ]
-                  [ `by` <justification> ]
+                  [ `by` <justification> { <requires> } ]
                   { <naming> | <step> }
 <suffices>    ::= `suffices` <formula> `(` <label> `)`
                   <justification> { <requires> }

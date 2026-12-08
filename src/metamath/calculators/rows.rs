@@ -331,9 +331,9 @@ impl<'a> Elaborator<'a> {
             Declined(d) => Err(self.defect(
                 step.line,
                 format!(
-                    "{} is not built from what step {} cites: {}",
+                    "{} is not built from what {} cites: {}",
                     self.render(term),
-                    step.number,
+                    step.called(),
                     self.say(&d)
                 ),
             )),

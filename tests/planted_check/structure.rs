@@ -40,10 +40,10 @@ pub(super) fn cases() -> Vec<Case> {
             "end an induction's base on what is not its instance",
             vec![edit(
                 "proofs/wiedijk/geometric-series.proof",
-                Some("    1.2.  G(a, 0) = (1 − a)/(1 − a)\n          calculation\n            G(a, 0) = 1                    1.1\n                    = (1 − a)/(1 − a)      algebra\n          requires 1 − a ≠ 0: algebra, from H2\n\n".to_string()),
+                Some("2.  G(a, 0) = (1 − a)/(1 − a)\n    calculation\n      G(a, 0) = 1                    1\n              = (1 − a)/(1 − a)      algebra\n    requires 1 − a ≠ 0: algebra, from H2\n\n".to_string()),
                 "".to_string(),
             )],
-            "step 1.1 ends the base part of step 1, which owes G(a, 0) = (1 − a^(0 + 1)) / (1 − a)",
+            "step 1 ends the base part of the theorem, which owes G(a, 0) = (1 − a^(0 + 1)) / (1 − a)",
         ),
         // A line fills every hypothesis it says, so it is cited once.
         case(

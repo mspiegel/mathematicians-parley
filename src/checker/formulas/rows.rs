@@ -77,7 +77,7 @@ pub fn check_antisymmetry(
         .iter()
         .filter(|s| s.just.head.is(Method::Antisymmetry))
     {
-        let number = &step.number;
+        let called = step.called();
         let links = match cited_links(thm, step, known, "antisymmetry") {
             Ok(links) => links,
             Err(defect) => {
@@ -110,7 +110,7 @@ pub fn check_antisymmetry(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {number} cites by antisymmetry what is not two lines a ≤ b and b ≤ a, an order and its converse"
+                    "{called} cites by antisymmetry what is not two lines a ≤ b and b ≤ a, an order and its converse"
                 ),
             );
             continue;
@@ -131,7 +131,7 @@ pub fn check_antisymmetry(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {number} claims {}, and its lines give {} = {}",
+                    "{called} claims {}, and its lines give {} = {}",
                     step.claim_text(),
                     known.print(&equation.left),
                     known.print(&equation.right)
@@ -269,7 +269,7 @@ pub fn check_inequality_rows(
         let Some(cut) = rows(&step.just, &thm.path) else {
             continue;
         };
-        let number = &step.number;
+        let called = step.called();
         let written = match cut {
             Ok(written) => written,
             Err(defect) => {
@@ -290,7 +290,9 @@ pub fn check_inequality_rows(
                 report.say(
                     &thm.path,
                     row.line,
-                    format!("a row of step {number} is no single relation of =, ≠, <, ≤, > or ≥"),
+                    format!(
+                        "a row of {called} is no single relation of =, ≠, <, ≤, > or ≥"
+                    ),
                 );
                 break;
             };
@@ -317,11 +319,11 @@ pub fn check_inequality_rows(
             let turned = cited_lines.iter().any(|line| line.says(&read[0], known));
             let said = if turned {
                 format!(
-                    "the first row of step {number} is the line it cites turned round; write the line as it is written, and turn it with a restate row"
+                    "the first row of {called} is the line it cites turned round; write the line as it is written, and turn it with a restate row"
                 )
             } else {
                 format!(
-                    "the first row of step {number} is not a line the step cites, written out with its label as its reason"
+                    "the first row of {called} is not a line the step cites, written out with its label as its reason"
                 )
             };
             report.say(&thm.path, written[0].line, said);
@@ -367,12 +369,12 @@ pub fn check_inequality_rows(
                     );
                 let said = if turned {
                     format!(
-                        "a row of step {number} is the row above {}, turned round; turning it round is a restate row of its own",
+                        "a row of {called} is the row above {}, turned round; turning it round is a restate row of its own",
                         row_said(&row.reason)
                     )
                 } else {
                     format!(
-                        "a row of step {number} is not the row above {}",
+                        "a row of {called} is not the row above {}",
                         row_said(&row.reason)
                     )
                 };
@@ -411,10 +413,10 @@ pub fn check_inequality_rows(
         {
             let said = if claimed.is_some_and(|c| c.says(last, known)) {
                 format!(
-                    "the last row of step {number} is its claim turned round; end with a restate row that writes the claim as it is written"
+                    "the last row of {called} is its claim turned round; end with a restate row that writes the claim as it is written"
                 )
             } else {
-                format!("the last row of step {number} is not its claim")
+                format!("the last row of {called} is not its claim")
             };
             report.say(&thm.path, written[written.len() - 1].line, said);
         }

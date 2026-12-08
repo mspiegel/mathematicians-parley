@@ -352,9 +352,9 @@ impl<'a> Elaborator<'a> {
             Declined(d) => Err(self.defect(
                 step.line,
                 format!(
-                    "no clause of {} reaches what step {} claims: {}",
+                    "no clause of {} reaches what {} claims: {}",
                     step.just.head,
-                    step.number,
+                    step.called(),
                     self.say(&d)
                 ),
             )),
@@ -606,9 +606,9 @@ impl<'a> Elaborator<'a> {
             return Err(self.defect(
                 step.line,
                 format!(
-                    "{} gives what step {} claims where {} holds, and the line the checker read that from does not give it",
+                    "{} gives what {} claims where {} holds, and the line the checker read that from does not give it",
                     step.just.head,
-                    step.number,
+                    step.called(),
                     self.render(&premise)
                 ),
             ));
@@ -670,9 +670,9 @@ impl<'a> Elaborator<'a> {
             Declined(d) => Err(self.defect(
                 step.line,
                 format!(
-                    "{label}, which {} names, does not give what step {} obtains from: {}",
+                    "{label}, which {} names, does not give what {} obtains from: {}",
                     cited.item,
-                    step.number,
+                    step.called(),
                     self.say(&d)
                 ),
             )),

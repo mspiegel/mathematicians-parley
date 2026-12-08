@@ -426,6 +426,20 @@ the theorem, `assume the theorem is true for k, the induction hypothesis
 theorem". `by` takes the methods that open a block: `both directions`,
 `contradiction`, `proof`, `induction` and `cases`.
 
+A requires line under the `by` line belongs to the theorem's step, as one
+under a numbered step's method belongs to that step, and may cite the
+block's steps as that one may:
+
+```proof
+theorem geometric-sum
+  …
+  then G(a, n) = (1 − a^(n + 1))/(1 − a)
+  suffices    for all k ∈ ℕ₀, G(a, k) = (1 − a^(k + 1))/(1 − a)    (G)
+              instantiate k := n in G
+  by          induction on k starting at 0
+              requires 1 − a ≠ 0: algebra, from H2
+```
+
 **A theorem that follows from its proof's goal by one citation says so
 under `then`.** A proof that unfolds "irrational" once at the end, or puts n
 for k in what an induction proved of every k, would otherwise prove that

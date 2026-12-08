@@ -339,6 +339,14 @@ fn lifted_lines(
             thm.path, r.line
         ));
     }
+    // Only the step's claim and method lines go; a requires line under them
+    // would be left standing where no step is, so it is moved first.
+    if let Some(r) = step.requires.iter().chain(&step.requires_within).next() {
+        return Err(format!(
+            "{}:{} is a requires line of step {target}, which lifting leaves with no step; move it first",
+            thm.path, r.line
+        ));
+    }
     let map = lifted(thm, target);
     if map.is_empty() {
         return Err(format!("step {target} has no steps under it to lift"));
@@ -986,6 +994,35 @@ mod tests {
         // A step something cites is not lifted away.
         let refused = lifted_lines(&theorems[0], &StepNo::top(1), &old, old.len());
         assert!(refused.is_err_and(|why| why.contains("cites step 1")));
+    }
+
+    #[test]
+    fn a_step_with_a_requires_line_is_not_lifted() {
+        let text = concat!(
+            "theorem t\n",
+            "  let x ∈ ℝ                                                           (H1)\n",
+            "  then for all a ∈ ℝ, a/(x² + 1) = a/(x² + 1)\n",
+            "\n",
+            "1.  For all a ∈ ℝ, a/(x² + 1) = a/(x² + 1).\n",
+            "    proof\n",
+            "    requires x² + 1 > 0: from 1.2\n",
+            "    let a ∈ ℝ                                                         (K1)\n",
+            "\n",
+            "    1.1.  x² ≥ 0\n",
+            "          mun:square-nonneg\n",
+            "\n",
+            "    1.2.  x² + 1 > 0\n",
+            "          inequalities, from 1.1\n",
+            "\n",
+            "    1.3.  a/(x² + 1) = a/(x² + 1)\n",
+            "          algebra\n",
+            "          requires x² + 1 > 0: from 1.2\n",
+        );
+        let (_, theorems) = parse_proof("t.proof", text, 0).unwrap();
+        let old: Vec<String> = text.lines().map(str::to_string).collect();
+        let refused = lifted_lines(&theorems[0], &StepNo::top(1), &old, old.len());
+        assert!(refused
+            .is_err_and(|why| why.contains("t.proof:7 is a requires line of step 1")));
     }
 
     #[test]

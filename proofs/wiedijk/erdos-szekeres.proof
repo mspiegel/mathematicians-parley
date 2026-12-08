@@ -16,7 +16,7 @@ import mundane theorem    stdlib/numbers/integer-step
 import mundane theorem    stdlib/numbers/le-cases
 import mundane theorem    stdlib/numbers/nat-minus-one
 import mundane theorem    stdlib/numbers/unequal-cases
-import axiom              stdlib/reasoning/excluded-middle
+import axiom              stdlib/numbers/trichotomy
 import mundane theorem    stdlib/reasoning/or-left
 import mundane theorem    stdlib/reasoning/or-right
 import mundane theorem    stdlib/sets/in-subset
@@ -709,35 +709,39 @@ let f(i) = (L(i), M(i)), for i ∈ {1, …, N}                           (D4)
     let j ∈ {1, …, N}                                                 (K9)
     assume f(i) = f(j)                                                (K10)
 
-    11.1. i = j or not i = j
-          axi:excluded-middle P := i = j
+    11.1. i − j < 0 or i − j = 0 or 0 < i − j
+          axi:trichotomy x := i − j
 
     11.2. i = j
           cases, from 11.1
 
           case
-          assume i = j, which is the claim                            (C3)
+          assume i − j < 0                                            (C3)
+
+          11.2.1. i < j
+                  inequalities
+                    i − j < 0      C3
+                    i < j          adding j
+
+          11.2.2. f(i) ≠ f(j)
+                  instantiate i := i, j := j in line 10, from K8, K9, 11.2.1, contradicting K10
 
           case
-          assume not i = j                                            (C4)
+          assume i − j = 0                                            (C4)
 
-          11.2.1. i < j or j < i
-                  mun:unequal-cases x := i, y := j, from C4
+          11.2.3. i = j
+                  algebra, from C4
 
-          11.2.2. i = j
-                  cases, from 11.2.1
+          case
+          assume 0 < i − j                                            (C5)
 
-                  case
-                  assume i < j                                        (C5)
+          11.2.4. j < i
+                  inequalities
+                    0 < i − j      C5
+                    j < i          adding j
 
-                  11.2.2.1. f(i) ≠ f(j)
-                            instantiate i := i, j := j in line 10, from C5, K8, K9, contradicting K10
-
-                  case
-                  assume j < i                                        (C6)
-
-                  11.2.2.2. f(j) ≠ f(i)
-                            instantiate i := j, j := i in line 10, from C6, K8, K9, contradicting K10
+          11.2.5. f(j) ≠ f(i)
+                  instantiate i := j, j := i in line 10, from K8, K9, 11.2.4, contradicting K10
 
 12. f : {1, …, N} → {1, …, r − 1} × {1, …, s − 1} is one-to-one
     def:one-to-one, from 8, 11

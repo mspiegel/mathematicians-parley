@@ -898,8 +898,8 @@ impl<'a> Elaborator<'a> {
                         return Err(self.defect(
                             line,
                             format!(
-                                "the algebra row of step {} rewrites {} as {}, which algebra does not prove: {}",
-                                step.number,
+                                "the algebra row of {} rewrites {} as {}, which algebra does not prove: {}",
+                                step.called(),
                                 self.render(&was_side),
                                 self.render(&now_side),
                                 self.say(&d)
