@@ -3562,3 +3562,16 @@ fn summary(report: Report, counts: Counts) -> Outcome {
         status: if problems.is_empty() { 0 } else { 1 },
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Compiles only for a type every thread may hold and read.
+    fn shareable<T: Send + Sync>() {}
+
+    #[test]
+    fn a_reading_of_the_corpus_can_be_shared_by_threads() {
+        shareable::<Readings>();
+    }
+}

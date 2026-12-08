@@ -23,7 +23,6 @@
 
 use std::cell::RefCell;
 use std::mem;
-use std::rc::Rc;
 use std::sync::Arc;
 
 use indexmap::{IndexMap, IndexSet};
@@ -79,28 +78,28 @@ pub type VarId = usize;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SortTerm {
     Atom(Atom),
-    Set(Rc<SortTerm>),
-    Property(Rc<SortTerm>),
-    Function(Rc<SortTerm>, Rc<SortTerm>),
-    Pair(Rc<SortTerm>, Rc<SortTerm>),
+    Set(Arc<SortTerm>),
+    Property(Arc<SortTerm>),
+    Function(Arc<SortTerm>, Arc<SortTerm>),
+    Pair(Arc<SortTerm>, Arc<SortTerm>),
     Var(VarId),
 }
 
 impl SortTerm {
     fn set(k: SortTerm) -> SortTerm {
-        SortTerm::Set(Rc::new(k))
+        SortTerm::Set(Arc::new(k))
     }
 
     fn property(k: SortTerm) -> SortTerm {
-        SortTerm::Property(Rc::new(k))
+        SortTerm::Property(Arc::new(k))
     }
 
     fn function(from: SortTerm, to: SortTerm) -> SortTerm {
-        SortTerm::Function(Rc::new(from), Rc::new(to))
+        SortTerm::Function(Arc::new(from), Arc::new(to))
     }
 
     fn pair(first: SortTerm, second: SortTerm) -> SortTerm {
-        SortTerm::Pair(Rc::new(first), Rc::new(second))
+        SortTerm::Pair(Arc::new(first), Arc::new(second))
     }
 }
 
@@ -832,7 +831,7 @@ pub struct Reader {
     pub clashes: Vec<Clash>,
     /// Names declared of any sort, not yet fixed.
     declared: Vec<String>,
-    notations: Rc<NotationSorts>,
+    notations: Arc<NotationSorts>,
     /// What the statement's `ε, δ range over ℝ` lines say, which a line is
     /// parsed with as it is with the sorts.
     ///
@@ -911,17 +910,17 @@ pub fn ranges_of(ranges: &[Range]) -> IndexMap<String, String> {
 /// (`Grammar::notation_sorts`) and every reader shares it; each use of a
 /// signature takes fresh variables of its own (`Signature::fresh`).
 pub struct NotationSorts {
-    signatures: FxIndexMap<NotationId, Rc<Signature>>,
+    signatures: FxIndexMap<NotationId, Arc<Signature>>,
     bound: FxIndexMap<NotationId, IndexSet<usize>>,
     /// The notations whose last hole repeats (`repeats`).
     repeats: FxIndexSet<NotationId>,
     /// The sort of each function the library declares, by its name.
-    functions: IndexMap<String, Rc<Signature>>,
+    functions: IndexMap<String, Arc<Signature>>,
 }
 
 impl NotationSorts {
     pub fn read(g: &Grammar) -> NotationSorts {
-        let mut signatures: FxIndexMap<NotationId, Rc<Signature>> =
+        let mut signatures: FxIndexMap<NotationId, Arc<Signature>> =
             FxIndexMap::default();
         let mut bound: FxIndexMap<NotationId, IndexSet<usize>> = FxIndexMap::default();
         let mut repeats: FxIndexSet<NotationId> = FxIndexSet::default();
@@ -937,7 +936,7 @@ impl NotationSorts {
             let Built(made) = signature(said) else {
                 continue;
             };
-            let made = Rc::new(made);
+            let made = Arc::new(made);
             signatures.entry(key).or_insert_with(|| made.clone());
             signatures.entry(n.record_id).or_insert(made);
             // Counted in the holes of the node the pattern builds, which a
@@ -951,10 +950,10 @@ impl NotationSorts {
                 }
             }
         }
-        let mut functions: IndexMap<String, Rc<Signature>> = IndexMap::new();
+        let mut functions: IndexMap<String, Arc<Signature>> = IndexMap::new();
         for (name, f) in &g.functions {
             if let Built(said) = function_signature(&f.sort) {
-                functions.insert(name.clone(), Rc::new(said));
+                functions.insert(name.clone(), Arc::new(said));
             }
         }
         NotationSorts {
@@ -1085,7 +1084,7 @@ impl Reader {
         if node.notation() == NUMERAL {
             return NUMBER;
         }
-        let notations = Rc::clone(&self.notations);
+        let notations = Arc::clone(&self.notations);
         let repeats = notations.repeats.contains(&node.notation());
         let made = notations
             .signatures

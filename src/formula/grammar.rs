@@ -287,7 +287,7 @@ pub struct Grammar {
     /// SipHash the looking up took about half the time reading did.
     tokens: RefCell<IndexMap<String, Rc<Vec<Token>>, FxBuildHasher>>,
     readings: RefCell<IndexMap<String, SentenceReadings, FxBuildHasher>>,
-    notation_sorts: OnceCell<Rc<NotationSorts>>,
+    notation_sorts: OnceCell<Arc<NotationSorts>>,
     binders: OnceCell<Arc<IndexMap<NotationId, Binds, FxBuildHasher>>>,
     binder_sides: OnceCell<Rc<BinderSides>>,
 }
@@ -381,10 +381,10 @@ impl Grammar {
 
     /// What the notations say about sorts, read the first time a reading
     /// asks and shared by every one after.
-    pub fn notation_sorts(&self) -> Rc<NotationSorts> {
-        Rc::clone(
+    pub fn notation_sorts(&self) -> Arc<NotationSorts> {
+        Arc::clone(
             self.notation_sorts
-                .get_or_init(|| Rc::new(NotationSorts::read(self))),
+                .get_or_init(|| Arc::new(NotationSorts::read(self))),
         )
     }
 
