@@ -40,7 +40,7 @@ use crate::formula::symbol::Symbol;
 use crate::formula::{Grammar, Node, Sort, Sorts, Whole};
 use crate::matching::{Defined, FxIndexMap, FxIndexSet};
 use crate::notations::{FOR_ALL, NUMERAL};
-use crate::outcome::{At, Built, Decline, Declined, Route};
+use crate::outcome::{At, Built, Declined, Route};
 use crate::sorts::introduction::{Form, Introduction};
 use crate::sorts::{define_sorts, file_definitions, unlabel, Env};
 use crate::text::repr;
@@ -211,7 +211,11 @@ impl Store {
         }
     }
 
-    /// Make the two sorts one, or decline saying why they cannot be.
+    /// Make the two sorts one, or decline where they cannot be.
+    ///
+    /// The decline does not say the sorts: most are asked only whether two
+    /// sorts fit, and a caller that reports a clash says why with `apart`,
+    /// called after the decline.
     pub fn unify(&mut self, a: &SortTerm, b: &SortTerm) -> Route<()> {
         let (a, b) = (self.find(a), self.find(b));
         if let (SortTerm::Var(x), SortTerm::Var(y)) = (&a, &b) {
@@ -222,10 +226,7 @@ impl Store {
         if let SortTerm::Var(v) = a {
             if !self.vars[v].rigid {
                 if self.occurs(v, &b) {
-                    return Route::no(format!(
-                        "{} would have to hold itself",
-                        self.show(&b)
-                    ));
+                    return Route::no("a sort would have to hold itself");
                 }
                 self.vars[v].bound = Some(b);
                 return Built(());
@@ -237,46 +238,53 @@ impl Store {
             }
         }
         if matches!(a, SortTerm::Var(_)) || matches!(b, SortTerm::Var(_)) {
+            return Route::no("a sort declared of any sort would have to be another");
+        }
+        let joined = match (&a, &b) {
+            (SortTerm::Atom(x), SortTerm::Atom(y)) => x == y,
+            (SortTerm::Set(x), SortTerm::Set(y))
+            | (SortTerm::Property(x), SortTerm::Property(y)) => {
+                !self.unify(x, y).is_declined()
+            }
+            (SortTerm::Function(x1, x2), SortTerm::Function(y1, y2))
+            | (SortTerm::Pair(x1, x2), SortTerm::Pair(y1, y2)) => {
+                !self.unify(x1, y1).is_declined() && !self.unify(x2, y2).is_declined()
+            }
+            _ => false,
+        };
+        if !joined {
+            return Route::no("a sort where another is wanted");
+        }
+        Built(())
+    }
+
+    /// Why `unify` declined to make `a` one with `b`, as a reader would say
+    /// it, asked after the decline: the sorts as the decline left them.
+    pub fn apart(&self, a: &SortTerm, b: &SortTerm) -> String {
+        let (a, b) = (self.find(a), self.find(b));
+        if let SortTerm::Var(v) = a {
+            if !self.vars[v].rigid {
+                return format!("{} would have to hold itself", self.show(&b));
+            }
+        }
+        if let SortTerm::Var(v) = b {
+            if !self.vars[v].rigid {
+                return self.apart(&b, &a);
+            }
+        }
+        if matches!(a, SortTerm::Var(_)) || matches!(b, SortTerm::Var(_)) {
             let (rigid, other) = if matches!(a, SortTerm::Var(_)) {
                 (&a, &b)
             } else {
                 (&b, &a)
             };
-            return Route::no(format!(
+            return format!(
                 "{} is declared of any sort, and here it would have to be {}",
                 self.show(rigid),
                 self.show(other)
-            ));
+            );
         }
-        let pairs: Vec<(SortTerm, SortTerm)> = match (&a, &b) {
-            (SortTerm::Atom(x), SortTerm::Atom(y)) if x == y => Vec::new(),
-            (SortTerm::Set(x), SortTerm::Set(y))
-            | (SortTerm::Property(x), SortTerm::Property(y)) => {
-                vec![((**x).clone(), (**y).clone())]
-            }
-            (SortTerm::Function(x1, x2), SortTerm::Function(y1, y2))
-            | (SortTerm::Pair(x1, x2), SortTerm::Pair(y1, y2)) => vec![
-                ((**x1).clone(), (**y1).clone()),
-                ((**x2).clone(), (**y2).clone()),
-            ],
-            _ => {
-                return Route::no(format!(
-                    "{} where {} is wanted",
-                    self.show(&a),
-                    self.show(&b)
-                ))
-            }
-        };
-        for (x, y) in pairs {
-            if self.unify(&x, &y).is_declined() {
-                return Route::no(format!(
-                    "{} where {} is wanted",
-                    self.show(&a),
-                    self.show(&b)
-                ));
-            }
-        }
-        Built(())
+        format!("{} where {} is wanted", self.show(&a), self.show(&b))
     }
 
     /// A sort with its variables replaced by fresh flexible ones.
@@ -960,11 +968,11 @@ impl Reader {
         k
     }
 
-    fn clash(&mut self, line: At, what: impl Into<String>, why: &Decline) {
+    fn clash(&mut self, line: At, what: impl Into<String>, why: String) {
         self.clashes.push(Clash {
             line,
             what: what.into(),
-            why: why.reason(),
+            why,
         });
     }
 
@@ -1047,13 +1055,13 @@ impl Reader {
         }
         for (child, want) in node.children.iter().zip(holes.iter()) {
             let got = self.sort_of(child, line, &inner, store);
-            if let Declined(said) = store.unify(&got, want) {
+            if store.unify(&got, want).is_declined() {
                 let what = if child.text.is_empty() {
                     child.notation_name().to_string()
                 } else {
                     child.text.to_string()
                 };
-                self.clash(line, what, &said);
+                self.clash(line, what, store.apart(&got, want));
             }
         }
         out
@@ -1061,8 +1069,8 @@ impl Reader {
 
     pub fn claim(&mut self, node: &Node, line: At, store: &mut Store) {
         let k = self.sort_of(node, line, &IndexMap::new(), store);
-        if let Declined(said) = store.unify(&k, &FORMULA) {
-            self.clash(line, "the line", &said);
+        if store.unify(&k, &FORMULA).is_declined() {
+            self.clash(line, "the line", store.apart(&k, &FORMULA));
         }
     }
 
@@ -1161,8 +1169,9 @@ pub fn introduce(
                 .env
                 .insert(Symbol::of(name), SortTerm::property(of.clone()));
             let domain_sort = reader.of_name(domain, store);
-            if let Declined(said) = store.unify(&domain_sort, &SortTerm::set(of)) {
-                reader.clash(line, domain, &said);
+            let wanted = SortTerm::set(of);
+            if store.unify(&domain_sort, &wanted).is_declined() {
+                reader.clash(line, domain, store.apart(&domain_sort, &wanted));
             }
             return;
         }
@@ -1431,8 +1440,8 @@ fn recursion_sorts(
                 continue; // `check_recursions` says it does not read
             };
             let got = reader.sort_of(&tree, line, &local, store);
-            if let Declined(fits) = store.unify(&got, &gives[name]) {
-                reader.clash(line, name, &fits);
+            if store.unify(&got, &gives[name]).is_declined() {
+                reader.clash(line, name, store.apart(&got, &gives[name]));
             }
         }
     }
@@ -1593,10 +1602,9 @@ pub fn read_theorem(
                     };
                     let over = reader.sort_of(&over_tree, no, &IndexMap::new(), store);
                     let one = store.var();
-                    if let Declined(said_of) =
-                        store.unify(&over, &SortTerm::set(one.clone()))
-                    {
-                        reader.clash(no, p.domain.clone(), &said_of);
+                    let wanted = SortTerm::set(one.clone());
+                    if store.unify(&over, &wanted).is_declined() {
+                        reader.clash(no, p.domain.clone(), store.apart(&over, &wanted));
                     }
                     local.insert(p.name.clone(), one.clone());
                     taken.push(one);

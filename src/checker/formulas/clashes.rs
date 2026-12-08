@@ -134,11 +134,11 @@ pub(super) fn cited_sorts(
                 .map(|n| infer::sort(store, &reader.env[n]))
                 .collect();
             let copied = store.copy(wanted, &mut seen);
-            if let Declined(said) = store.unify(&got, &copied) {
+            if store.unify(&got, &copied).is_declined() {
                 reader.clashes.push(infer::Clash {
                     line: step.line.into(),
                     what: format!("citing {name} with {v} := {value}"),
-                    why: said.reason(),
+                    why: store.apart(&got, &copied),
                 });
                 continue;
             }
