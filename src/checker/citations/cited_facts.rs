@@ -46,7 +46,7 @@ pub(super) fn unconcluded(
         if concludes(&groups, &parts.claims, &parts.facts, &parts.seed, &cite) {
             continue;
         }
-        let alone = || Some(Rc::new(concluded_alone(&groups, &parts, library)));
+        let alone = || Some(Arc::new(concluded_alone(&groups, &parts, library)));
         out.push(Unconcluded {
             line: req.line,
             item: named,
@@ -167,7 +167,7 @@ pub(super) fn requires_parts(
     // on a requires line reaches what it reaches cited by a step, the
     // memberships the page says once among them.
     let mut parts = finished(read, claims, seed, library, &known.sorts);
-    parts.unfolds = Some(Rc::new(matching::Unfolds {
+    parts.unfolds = Some(Arc::new(matching::Unfolds {
         defines: (*cited).clone(),
     }));
     let typed = super::super::library::typed_in_scope(known, step);

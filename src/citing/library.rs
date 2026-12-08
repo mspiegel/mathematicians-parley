@@ -4,7 +4,6 @@ use std::borrow::Cow;
 use std::cell::{OnceCell, RefCell};
 use std::collections::BTreeSet;
 use std::ops::Deref;
-use std::rc::Rc;
 use std::slice;
 use std::sync::Arc;
 
@@ -284,7 +283,7 @@ pub struct Library<'a> {
     /// read a term by (`methods::terms`).
     pub targets: Targets,
     /// `place_systems`, read once.
-    places: OnceCell<Rc<PlaceSystems>>,
+    places: OnceCell<Arc<PlaceSystems>>,
 }
 
 /// The library as one citation reads it: with the defines the citing step
@@ -628,9 +627,9 @@ impl<'a> Library<'a> {
 
     /// The number system each place of each notation a definition defines
     /// is in (`PlaceSystems`), read once.
-    pub fn place_systems(&self) -> Rc<PlaceSystems> {
+    pub fn place_systems(&self) -> Arc<PlaceSystems> {
         self.places
-            .get_or_init(|| Rc::new(self.read_place_systems()))
+            .get_or_init(|| Arc::new(self.read_place_systems()))
             .clone()
     }
 

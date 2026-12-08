@@ -10,7 +10,6 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::iter;
 use std::mem;
-use std::rc::Rc;
 use std::slice;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
@@ -512,7 +511,7 @@ pub fn checked(source: &dyn Source) -> Result<CheckedCorpus, Outcome> {
 pub struct CheckedCorpus {
     pub corpus: Corpus,
     /// The grammar the corpus's records declare, which the checker read with.
-    pub grammar: Rc<Grammar>,
+    pub grammar: Arc<Grammar>,
     pub theorems: IndexMap<String, CheckedTheorem>,
     /// Every item a citation may name, as the checker read it.
     pub library: LibraryReading,

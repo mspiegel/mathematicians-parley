@@ -77,6 +77,11 @@ all = { level = "warn", priority = -1 }
 # Only `src/metamath` denies the methods `clippy.toml` lists: everything else may
 # read text into trees.
 disallowed_methods = "allow"
+# A shared handle is an `Arc` wherever the checker, the formulas and the sorts
+# hold one, a worker's own caches included, so the kind of handle never says
+# whether a value crosses threads. What crosses is listed in
+# `src/checker/mod.rs`, and the compiler holds the list.
+arc_with_non_send_sync = "allow"
 # A type, function or module from another module is named through a `use` at
 # the top of the file, not by a path from a crate root (`clippy.toml` sets the
 # longest path allowed).

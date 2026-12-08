@@ -10,7 +10,7 @@
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
-use std::rc::Rc;
+use std::sync::Arc;
 
 use indexmap::IndexSet;
 use parley::checker::{
@@ -61,7 +61,7 @@ mod statements;
 /// says about letters.
 pub struct Context {
     pub corpus: Corpus,
-    pub g: Rc<Grammar>,
+    pub g: Arc<Grammar>,
     /// The library's function names of more than one letter, which the
     /// tokeniser reads whole.
     long_names: IndexSet<String>,

@@ -24,7 +24,6 @@
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
-use std::rc::Rc;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use indexmap::IndexMap;
@@ -258,7 +257,7 @@ impl Libraries {
 pub struct Maker<'a> {
     source: &'a dyn Source,
     found: &'a Corpus,
-    g: Rc<Grammar>,
+    g: Arc<Grammar>,
     items: IndexMap<String, Item<'a>>,
     libraries: &'a Libraries,
     library: Option<Library>,
@@ -304,7 +303,7 @@ impl<'a> Maker<'a> {
         libraries: &'a Libraries,
     ) -> Maker<'a> {
         let shared = Shared::of(source, checked, libraries);
-        Maker::of(&shared, Rc::clone(&checked.grammar), IndexMap::new())
+        Maker::of(&shared, Arc::clone(&checked.grammar), IndexMap::new())
     }
 
     /// A maker for a thread of its own, the grammar loaded for it, which
@@ -319,7 +318,7 @@ impl<'a> Maker<'a> {
 
     fn of(
         shared: &Shared<'a>,
-        g: Rc<Grammar>,
+        g: Arc<Grammar>,
         made: IndexMap<String, String>,
     ) -> Maker<'a> {
         let found = shared.found;

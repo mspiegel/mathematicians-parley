@@ -8,7 +8,7 @@ use crate::formula::grammar::Grammar;
 use crate::formula::notation_id::NotationId;
 use crate::formula::symbol::Symbol;
 use crate::formula::{page, Binds, Node, Sort, Sorts, Whole};
-use std::rc::Rc;
+use std::sync::Arc;
 
 use crate::matching::{substitute_apart_by, Binding, Unfolds};
 use crate::methods::membership::Shown;
@@ -178,7 +178,7 @@ pub struct Parts {
     /// The defines the citation cites, where its parts keep them by name
     /// and a match reads one out where the item asks for what it names
     /// (`matching::Reading`).
-    pub unfolds: Option<Rc<Unfolds>>,
+    pub unfolds: Option<Arc<Unfolds>>,
 }
 
 impl Parts {

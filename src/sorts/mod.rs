@@ -15,7 +15,6 @@
 
 use std::collections::BTreeSet;
 use std::iter;
-use std::rc::Rc;
 use std::sync::Arc;
 
 use crate::corpus::proof::{chain, visible};
@@ -110,7 +109,7 @@ pub fn unlabel(text: &str) -> String {
 /// `written_formulas`, and of the values its citations name, which are read
 /// only together (`Values`). A question about how the theorem is written,
 /// which names it writes, asks these, and never its words.
-pub fn theorem_tokens(thm: &Theorem, g: &Grammar) -> Vec<Rc<Vec<Token>>> {
+pub fn theorem_tokens(thm: &Theorem, g: &Grammar) -> Vec<Arc<Vec<Token>>> {
     let mut out = written_tokens(&written_formulas(thm), g);
     // A reason the skeleton reader could not cut gives no values; the
     // checker reports it (`check_reason`).
@@ -207,12 +206,12 @@ pub fn define_formulas(d: &DefineLine) -> Vec<Written> {
 
 /// The tokens of each part, as the front end lexes it; a part that does not
 /// lex is left out, as `check_formulas` reports it.
-pub fn written_tokens(parts: &[Written], g: &Grammar) -> Vec<Rc<Vec<Token>>> {
+pub fn written_tokens(parts: &[Written], g: &Grammar) -> Vec<Arc<Vec<Token>>> {
     parts.iter().filter_map(|p| tokens(p, g).ok()).collect()
 }
 
 /// The names the tokens write.
-pub fn names_written(tokens: &[Rc<Vec<Token>>]) -> BTreeSet<Symbol> {
+pub fn names_written(tokens: &[Arc<Vec<Token>>]) -> BTreeSet<Symbol> {
     tokens
         .iter()
         .flat_map(|line| line.iter())
@@ -225,7 +224,7 @@ pub fn names_written(tokens: &[Rc<Vec<Token>>]) -> BTreeSet<Symbol> {
 /// written where the text may not read: the names after `for all`, `there
 /// is`, `there are`, `there exists`, `sending`, `{` or `Σ(`, up to the `∈`,
 /// `=` or order that follows them, `for all c, d ∈ ℕ` and `{c ∈ A : …}`.
-pub fn bound_written(tokens: &[Rc<Vec<Token>>]) -> BTreeSet<String> {
+pub fn bound_written(tokens: &[Arc<Vec<Token>>]) -> BTreeSet<String> {
     const OPENS: [&str; 6] = ["all", "is", "are", "exists", "exist", "sending"];
     const AFTER: [&str; 7] = ["∈", "=", ">", "≥", "<", "≤", "≠"];
     let mut out = BTreeSet::new();

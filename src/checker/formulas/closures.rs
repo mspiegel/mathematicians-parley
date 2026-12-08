@@ -1,7 +1,7 @@
 //! Closure claims, real arithmetic, links and recursions.
 
-use std::rc::Rc;
 use std::slice;
+use std::sync::Arc;
 
 use super::*;
 use crate::checker::citations::let_reasons;
@@ -225,7 +225,7 @@ impl<'s> ClosureClaim<'s> {
     /// What the claim is read with written out (`read`): the defines it
     /// cites, `refs`, the step's own or fewer where a check asks what a
     /// line does, and those a theorem of this file it cites is stated over.
-    pub(super) fn defined(&self, known: &Known) -> Rc<Definitions> {
+    pub(super) fn defined(&self, known: &Known) -> Arc<Definitions> {
         let item = match self.requires {
             Some(_) => None,
             None => self.step.just.cited_item().map(|c| self.step.just.item(&c)),

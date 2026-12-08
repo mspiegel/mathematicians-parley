@@ -2,7 +2,7 @@
 
 use std::cell::{OnceCell, RefCell};
 use std::collections::BTreeSet;
-use std::rc::Rc;
+use std::sync::Arc;
 use std::{iter, slice};
 
 use indexmap::IndexMap;
@@ -175,7 +175,7 @@ pub enum Stated {
     /// of it supplies P(x) as well (`SYNTAX.md`).
     InBlocks {
         line: Written,
-        lets: Rc<Vec<BlockLet>>,
+        lets: Arc<Vec<BlockLet>>,
     },
 }
 
@@ -247,17 +247,17 @@ pub struct Known<'a> {
     pub targets: &'a Targets,
     /// The definitions from outside the theorem a citation may write out.
     outside: OutsideDefines,
-    cited: RefCell<FxIndexMap<Vec<String>, Rc<Definitions>>>,
-    scopes: RefCell<FxIndexMap<(StepPlace, usize), Rc<Statements>>>,
+    cited: RefCell<FxIndexMap<Vec<String>, Arc<Definitions>>>,
+    scopes: RefCell<FxIndexMap<(StepPlace, usize), Arc<Statements>>>,
     /// What is in scope at each place a step stands, read once for the
     /// place: a step's copies with a line taken away stand there too
     /// (`Known::in_scope`).
-    in_scope: RefCell<FxIndexMap<(StepPlace, usize), Rc<InScope>>>,
-    parts: RefCell<FxIndexMap<PartsKey, Rc<Parts>>>,
+    in_scope: RefCell<FxIndexMap<(StepPlace, usize), Arc<InScope>>>,
+    parts: RefCell<FxIndexMap<PartsKey, Arc<Parts>>>,
     /// Each search a check has asked of a step's citation, which several
     /// checks ask alike: the parts and the groups are kept for the run
     /// (`parts`, `Library::groups`), so their addresses name them.
-    pub(super) searches: RefCell<FxIndexMap<SearchKey, Rc<Route<Taken>>>>,
+    pub(super) searches: RefCell<FxIndexMap<SearchKey, Arc<Route<Taken>>>>,
     /// The theorem's blocks and where each step stands, made once
     /// (`CheckedTheorem::of`, `Known::shape`).
     shape: OnceCell<CheckedTheorem>,
@@ -542,11 +542,11 @@ impl<'a> Known<'a> {
     /// gives. A defined name and the term it names are one formula in a step
     /// that cites the define (`SYNTAX.md`), and the elaborator reads a
     /// citation the same way.
-    pub fn citing(&self, refs: &[String]) -> Rc<Definitions> {
+    pub fn citing(&self, refs: &[String]) -> Arc<Definitions> {
         if let Some(found) = self.cited.borrow().get(refs) {
             return found.clone();
         }
-        let made = Rc::new(self.outside.citing(self.thm, self.env, &self.sorts, refs));
+        let made = Arc::new(self.outside.citing(self.thm, self.env, &self.sorts, refs));
         self.cited.borrow_mut().insert(refs.to_vec(), made.clone());
         made
     }
@@ -555,7 +555,7 @@ impl<'a> Known<'a> {
     /// step citing a theorem of its own file speaks of the defines above it
     /// by name as that theorem's statement does, and reads them without
     /// citing them (`sorts::stated_over`).
-    pub fn citing_step(&self, step: &Step) -> Rc<Definitions> {
+    pub fn citing_step(&self, step: &Step) -> Arc<Definitions> {
         let item = step.just.cited_item().map(|c| step.just.item(&c));
         self.citing_item(&step.just.refs, item.as_deref())
     }
@@ -563,7 +563,7 @@ impl<'a> Known<'a> {
     /// `citing` for a citation naming `refs` and citing `item`, by its full
     /// name, where it cites one: a theorem of this file brings the defines
     /// it is stated over with it (`citing_step`).
-    pub fn citing_item(&self, refs: &[String], item: Option<&str>) -> Rc<Definitions> {
+    pub fn citing_item(&self, refs: &[String], item: Option<&str>) -> Arc<Definitions> {
         self.citing(&citing_labels(self.thm, self.env.scopes, refs, item))
     }
 
@@ -1075,12 +1075,13 @@ impl<'a> Known<'a> {
 
     /// Every line a step's citation may name, by the reference that names
     /// it.
-    pub fn scope(&self, step: &Step) -> Rc<Statements> {
+    pub fn scope(&self, step: &Step) -> Arc<Statements> {
         let key = (step.number.clone(), step.line);
         if let Some(found) = self.scopes.borrow().get(&key) {
             return found.clone();
         }
-        let made = Rc::new(statements_in_scope(self.thm, self.shape(), step, self.env));
+        let made =
+            Arc::new(statements_in_scope(self.thm, self.shape(), step, self.env));
         self.scopes.borrow_mut().insert(key, made.clone());
         made
     }
@@ -1088,12 +1089,12 @@ impl<'a> Known<'a> {
     /// What is in scope where `step` stands: the lines introducing it, and
     /// what is read off them as it is first asked for. Which lines a step
     /// names does not change what is in scope at its place.
-    pub fn in_scope(&self, step: &Step) -> Rc<InScope> {
+    pub fn in_scope(&self, step: &Step) -> Arc<InScope> {
         let key = (step.number.clone(), step.line);
         if let Some(found) = self.in_scope.borrow().get(&key) {
             return found.clone();
         }
-        let made = Rc::new(InScope {
+        let made = Arc::new(InScope {
             introducing: introducing(self, step),
             introduced: OnceCell::new(),
             places: OnceCell::new(),
@@ -1108,7 +1109,7 @@ impl<'a> Known<'a> {
     /// it, with the defines it cites carried to the matcher
     /// (`Parts::unfolds`): a match reads one out where the item asks for
     /// what it names.
-    pub fn parts(&self, step: &Step, library: &Library) -> Rc<Parts> {
+    pub fn parts(&self, step: &Step, library: &Library) -> Arc<Parts> {
         // A requires line read as a step has its step's number and its own
         // claim and reason, so those are part of what the parts depend on.
         let key = (
@@ -1124,7 +1125,7 @@ impl<'a> Known<'a> {
         if let Some(found) = self.parts.borrow().get(&key) {
             return found.clone();
         }
-        let made = Rc::new(citation_parts(step, library, self));
+        let made = Arc::new(citation_parts(step, library, self));
         self.parts.borrow_mut().insert(key, made.clone());
         made
     }
@@ -1245,7 +1246,7 @@ fn in_blocks(
     }
     Stated::InBlocks {
         line: written,
-        lets: Rc::new(at),
+        lets: Arc::new(at),
     }
 }
 
@@ -1354,7 +1355,7 @@ fn citation_parts(step: &Step, library: &Library, known: &Known) -> Parts {
         }
         None => finished(facts, claims, seed, library, &known.sorts),
     };
-    parts.unfolds = Some(Rc::new(Unfolds {
+    parts.unfolds = Some(Arc::new(Unfolds {
         defines: (*cited).clone(),
     }));
     let typed = typed_in_scope(known, step);

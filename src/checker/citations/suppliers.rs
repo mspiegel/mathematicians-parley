@@ -30,7 +30,7 @@ pub(super) struct Suppliers<'a> {
     pub(super) below: Option<usize>,
     /// The citation's parts as written, its defines read out where a fact
     /// and a line differ (`unfolds`).
-    pub(super) parts: Rc<Parts>,
+    pub(super) parts: Arc<Parts>,
     /// The defines the citation cites: a fact is sought as it is written,
     /// and one of these is read out where it and a line differ
     /// (`matching::Reading`).
@@ -71,7 +71,7 @@ impl<'a> Suppliers<'a> {
         let parts = below
             .and_then(|line| step.requires.iter().find(|r| r.line == line))
             .and_then(|req| requires_parts(step, req, &[], known, library))
-            .map(Rc::new)
+            .map(Arc::new)
             .unwrap_or_else(|| known.parts(step, library));
         // A requires line said of every member is read at its own member;
         // any other is read where its step is.
@@ -532,7 +532,7 @@ pub(super) fn missing_hypotheses(
     groups: &[Group],
     parts: &Parts,
     takes: bool,
-    alone: &dyn Fn() -> Option<Rc<Route<Taken>>>,
+    alone: &dyn Fn() -> Option<Arc<Route<Taken>>>,
     library: &Library,
 ) -> Option<Vec<String>> {
     // The hypotheses are supplied under the binding the claim fixes as well,
@@ -626,19 +626,19 @@ pub fn searched(
     how: Search,
     known: &Known,
     library: &Library,
-) -> Option<Rc<Route<Taken>>> {
+) -> Option<Arc<Route<Taken>>> {
     let item = step.just.item(&step.just.cited_item()?);
     let groups = library.groups(&item)?;
     let parts = known.parts(step, library);
     let key = (
-        Rc::as_ptr(&parts) as usize,
+        Arc::as_ptr(&parts) as usize,
         Arc::as_ptr(&groups) as usize,
         how,
     );
     if let Some(found) = known.searches.borrow().get(&key) {
         return Some(found.clone());
     }
-    let made = Rc::new(match how {
+    let made = Arc::new(match how {
         Search::Takes => taken(
             &groups,
             &parts.claims,

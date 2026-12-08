@@ -853,7 +853,7 @@ struct DomainPlacing<'a> {
     thm: &'a Theorem,
     reason: &'a Step,
     claim: Node,
-    parts: Rc<Parts>,
+    parts: Arc<Parts>,
     given: DomainGiven,
     cited: Vec<Node>,
     /// The membership of the member the step's claim gives, where it is

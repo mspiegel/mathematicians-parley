@@ -12,7 +12,6 @@ use std::fmt;
 use std::fmt::Display;
 use std::hash::{Hash, Hasher};
 use std::ops::Range;
-use std::rc::Rc;
 use std::sync::Arc;
 
 use smallvec::SmallVec;
@@ -663,13 +662,13 @@ pub fn made_by_name(g: &Grammar, notation: NotationId, children: Vec<Node>) -> N
 /// A formula of one sentence gives the tokens the grammar keeps for it,
 /// shared: the checker holds the tokens of every formula of the corpus at
 /// once.
-pub fn tokens(written: &Written, g: &Grammar) -> Checked<Rc<Vec<Token>>> {
+pub fn tokens(written: &Written, g: &Grammar) -> Checked<Arc<Vec<Token>>> {
     if let Some(made) = written.made.as_deref() {
         return parts_of(made)
             .into_iter()
             .map(|part| tokens(part, g))
             .collect::<Checked<Vec<_>>>()
-            .map(|all| Rc::new(all.iter().flat_map(|t| t.iter().cloned()).collect()));
+            .map(|all| Arc::new(all.iter().flat_map(|t| t.iter().cloned()).collect()));
     }
     let mut all = written
         .sentences()
@@ -679,7 +678,7 @@ pub fn tokens(written: &Written, g: &Grammar) -> Checked<Rc<Vec<Token>>> {
     if all.len() == 1 {
         return Ok(all.remove(0));
     }
-    Ok(Rc::new(
+    Ok(Arc::new(
         all.iter().flat_map(|t| t.iter().cloned()).collect(),
     ))
 }

@@ -4,7 +4,6 @@ use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::mem;
 use std::ops::{Deref, DerefMut};
-use std::rc::Rc;
 use std::slice;
 use std::sync::Arc;
 
@@ -285,17 +284,17 @@ pub struct Grammar {
     /// hashed with Fx rather than the default SipHash: every sentence read
     /// is looked up in the caches and every node in the tables, and with
     /// SipHash the looking up took about half the time reading did.
-    tokens: RefCell<IndexMap<String, Rc<Vec<Token>>, FxBuildHasher>>,
+    tokens: RefCell<IndexMap<String, Arc<Vec<Token>>, FxBuildHasher>>,
     readings: RefCell<IndexMap<String, SentenceReadings, FxBuildHasher>>,
     notation_sorts: OnceCell<Arc<NotationSorts>>,
     binders: OnceCell<Arc<IndexMap<NotationId, Binds, FxBuildHasher>>>,
-    binder_sides: OnceCell<Rc<BinderSides>>,
+    binder_sides: OnceCell<Arc<BinderSides>>,
 }
 
 thread_local! {
     /// Every grammar this thread has loaded, by a digest of the records it
     /// was loaded from.
-    static LOADED: RefCell<BTreeMap<String, Rc<Grammar>>> =
+    static LOADED: RefCell<BTreeMap<String, Arc<Grammar>>> =
         const { RefCell::new(BTreeMap::new()) };
 }
 
@@ -307,7 +306,7 @@ impl Grammar {
     /// thread, and a later run over the same records reads with it. The
     /// records are compared whole, where they are and what they say, so a
     /// grammar is shared only where nothing it was built from differs.
-    pub fn load(records: &[Record]) -> Checked<Rc<Grammar>> {
+    pub fn load(records: &[Record]) -> Checked<Arc<Grammar>> {
         let key = {
             Sha256::digest(format!("{records:?}").as_bytes())
                 .iter()
@@ -317,8 +316,8 @@ impl Grammar {
         if let Some(found) = LOADED.with_borrow(|loaded| loaded.get(&key).cloned()) {
             return Ok(found);
         }
-        let made = Rc::new(Grammar::build(records)?);
-        LOADED.with_borrow_mut(|loaded| loaded.insert(key, Rc::clone(&made)));
+        let made = Arc::new(Grammar::build(records)?);
+        LOADED.with_borrow_mut(|loaded| loaded.insert(key, Arc::clone(&made)));
         Ok(made)
     }
 
@@ -372,10 +371,10 @@ impl Grammar {
     /// What the binders say of the names they bind, read the first time a
     /// sentence asks and shared by every one after: it depends on the
     /// notations alone, and reading it reads every binder's `sort` field.
-    fn binder_sides(&self) -> Rc<BinderSides> {
-        Rc::clone(
+    fn binder_sides(&self) -> Arc<BinderSides> {
+        Arc::clone(
             self.binder_sides
-                .get_or_init(|| Rc::new(BinderSides::read(self))),
+                .get_or_init(|| Arc::new(BinderSides::read(self))),
         )
     }
 
@@ -397,7 +396,7 @@ impl Grammar {
         lexing: Lexing,
         path: &str,
         line: usize,
-    ) -> Checked<Rc<Vec<Token>>> {
+    ) -> Checked<Arc<Vec<Token>>> {
         if lexing == Lexing::Holes {
             return tokenise(
                 text,
@@ -408,12 +407,12 @@ impl Grammar {
                 path,
                 line,
             )
-            .map(Rc::new);
+            .map(Arc::new);
         }
         if let Some(found) = self.tokens.borrow().get(text) {
-            return Ok(Rc::clone(found));
+            return Ok(Arc::clone(found));
         }
-        let read = Rc::new(tokenise(
+        let read = Arc::new(tokenise(
             text,
             &self.words,
             &self.long_names,
@@ -424,7 +423,7 @@ impl Grammar {
         )?);
         self.tokens
             .borrow_mut()
-            .insert(text.to_string(), Rc::clone(&read));
+            .insert(text.to_string(), Arc::clone(&read));
         Ok(read)
     }
 }

@@ -4,7 +4,6 @@
 
 use std::fs;
 use std::path::Path;
-use std::rc::Rc;
 use std::sync::Arc;
 
 use parley::corpus::parse_database;
@@ -13,7 +12,7 @@ use parley::formula::symbol::Symbol;
 use parley::formula::{Grammar, Node, Sort, Sorts, Whole};
 use parley::outcome::Declined;
 
-fn grammar() -> Rc<Grammar> {
+fn grammar() -> Arc<Grammar> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("corpus/db/notation.records");
     let text = fs::read_to_string(&path).unwrap();
     let records = parse_database("corpus/db/notation.records", &text).unwrap();
