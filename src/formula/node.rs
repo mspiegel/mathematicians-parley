@@ -1,13 +1,13 @@
 //! A parsed formula.
 
-use std::borrow::Borrow;
 use std::collections::BTreeSet;
 use std::fmt;
 use std::hash::{Hash, Hasher};
-use std::sync::{Arc, LazyLock, OnceLock, PoisonError, RwLock};
+use std::sync::{Arc, OnceLock};
 
-use rustc_hash::{FxHashSet, FxHasher};
+use rustc_hash::FxHasher;
 
+use super::interner::{Interner, Near};
 use super::notation_id::{LiteralId, NotationId, Spelling, NO_LITERAL};
 use super::symbol::Symbol;
 use crate::matching::Standardized;
@@ -517,33 +517,13 @@ impl LeafKind {
     }
 }
 
-/// A leaf in the table of leaves, found there by its key.
-struct Kept(Arc<Leaf>);
-
-impl PartialEq for Kept {
-    fn eq(&self, other: &Kept) -> bool {
-        self.0.key == other.0.key
-    }
-}
-
-impl Eq for Kept {}
-
-impl Hash for Kept {
-    fn hash<H: Hasher>(&self, state: &mut H) {
-        self.0.key.hash(state);
-    }
-}
-
-impl Borrow<LeafKey> for Kept {
-    fn borrow(&self) -> &LeafKey {
-        &self.0.key
-    }
+thread_local! {
+    static NEAR_LEAVES: Near<LeafKey, Arc<Leaf>> = Near::default();
 }
 
 /// Every leaf made, on any thread, so that one letter is one leaf
-/// everywhere. Nearly every lookup finds its leaf, so it takes only the
-/// read lock (`Node::leaf`).
-static LEAVES: LazyLock<RwLock<FxHashSet<Kept>>> = LazyLock::new(RwLock::default);
+/// everywhere (`Node::leaf`).
+static LEAVES: Interner<LeafKey, Arc<Leaf>> = Interner::new(&NEAR_LEAVES);
 
 impl fmt::Debug for Node {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -585,39 +565,11 @@ impl Node {
 
     /// The leaf `key` names, from the table of leaves, made the first time
     /// it is asked for; read from nowhere.
-    ///
-    /// A lock poisoned by a thread that panicked holding it still guards a
-    /// whole table, since an insert is the only change made under it, so
-    /// the table is read on.
     fn leaf(key: LeafKey) -> Node {
-        let found = LEAVES
-            .read()
-            .unwrap_or_else(PoisonError::into_inner)
-            .get(&key)
-            .map(|kept| Arc::clone(&kept.0));
-        let leaf = found.unwrap_or_else(|| Node::new_leaf(key));
         Node {
-            body: Body::Leaf(leaf),
+            body: Body::Leaf(LEAVES.get(&key, new_leaf)),
             at: Place::NOWHERE,
         }
-    }
-
-    /// The leaf `key` names, made and put in the table of leaves; the one
-    /// there already where another thread made it since this one looked.
-    fn new_leaf(key: LeafKey) -> Arc<Leaf> {
-        let mut leaves = LEAVES.write().unwrap_or_else(PoisonError::into_inner);
-        if let Some(kept) = leaves.get(&key) {
-            return Arc::clone(&kept.0);
-        }
-        let notation = key.kind.notation();
-        let leaf = Arc::new(Leaf {
-            shape: shape_of(notation, key.text, &[]),
-            shape_hash: shape_hash_of(notation, key.text, &[]),
-            key,
-            standards: OnceLock::new(),
-        });
-        leaves.insert(Kept(Arc::clone(&leaf)));
-        leaf
     }
 
     /// A node of `spelling` over `children`, holding `text`: a leaf where
@@ -1016,6 +968,18 @@ impl Node {
 /// Every node of every tree, in order.
 pub fn walk(nodes: &[Node]) -> Vec<Node> {
     nodes.iter().flat_map(|n| n.walk()).collect()
+}
+
+/// The leaf `key` names, made for the table of leaves, and its key.
+fn new_leaf(key: &LeafKey) -> (LeafKey, Arc<Leaf>) {
+    let notation = key.kind.notation();
+    let leaf = Arc::new(Leaf {
+        shape: shape_of(notation, key.text, &[]),
+        shape_hash: shape_hash_of(notation, key.text, &[]),
+        key: key.clone(),
+        standards: OnceLock::new(),
+    });
+    (key.clone(), leaf)
 }
 
 /// `Node::shape` of a node of `notation` holding `text` over `children`.

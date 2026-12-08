@@ -13,6 +13,7 @@ pub use notation::{
 };
 
 pub mod grammar;
+pub(crate) mod interner;
 pub(crate) mod library;
 pub mod node;
 pub(crate) mod notation;

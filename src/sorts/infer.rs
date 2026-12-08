@@ -21,12 +21,10 @@
 //! is a value: the checker reports it, and nothing tries another reading
 //! after it.
 
-use std::cell::RefCell;
 use std::mem;
 use std::sync::Arc;
 
 use indexmap::{IndexMap, IndexSet};
-use rustc_hash::FxHashMap;
 use smallvec::SmallVec;
 
 use crate::corpus::define::{KindSaid, SlotKind, Thing};
@@ -34,6 +32,7 @@ use crate::corpus::{
     define_parts, phrases, DefineParts, Intro, ItemImport, Method, Range, Record,
     Recursion, Requires, Step, Theorem,
 };
+use crate::formula::interner::{Interner, Near};
 use crate::formula::notation_id::NotationId;
 use crate::formula::page::Written;
 use crate::formula::symbol::Symbol;
@@ -364,22 +363,23 @@ fn whole(store: &Store, k: &SortTerm) -> Arc<Whole> {
     shared(made)
 }
 
-/// The one copy this thread holds of a sort in full. A reading settles the
-/// sort of every name again at every line it reads (`Reader::sorts`), and
-/// the sorts a corpus writes are few, so each is made once.
+thread_local! {
+    static NEAR_WHOLES: Near<Whole, Arc<Whole>> = Near::default();
+}
+
+/// Every sort in full made so far. A reading settles the sort of every
+/// name again at every line it reads (`Reader::sorts`), and the sorts a
+/// corpus writes are few, so each is made once.
+static WHOLES: Interner<Whole, Arc<Whole>> = Interner::new(&NEAR_WHOLES);
+
+/// The one copy of a sort in full (`WHOLES`).
 fn shared(whole: Whole) -> Arc<Whole> {
-    thread_local! {
-        static SHARED: RefCell<FxHashMap<Whole, Arc<Whole>>> =
-            RefCell::new(FxHashMap::default());
-    }
-    SHARED.with(|held| {
-        if let Some(found) = held.borrow().get(&whole) {
-            return Arc::clone(found);
-        }
-        let made = Arc::new(whole.clone());
-        held.borrow_mut().insert(whole, Arc::clone(&made));
-        made
-    })
+    WHOLES.get(&whole, new_whole)
+}
+
+/// `whole`, made for the table of sorts in full, and its key.
+fn new_whole(whole: &Whole) -> (Whole, Arc<Whole>) {
+    (whole.clone(), Arc::new(whole.clone()))
 }
 
 // ------------------------------------------------------------ the field
