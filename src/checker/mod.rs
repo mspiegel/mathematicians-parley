@@ -258,7 +258,8 @@ impl Front {
 ///
 /// The corpus is read once, and the sorts of its records and theorems are
 /// read once from it, on a thread of their own (`read_sorts`), whose
-/// grammar and the sentences it parsed go when it ends. Its theorems are
+/// grammar goes when it ends; the sentences it parsed are kept for the
+/// next reading of the same records (`Grammar::freeze`). Its theorems are
 /// then shared among `threads()` workers. Each prepares its own grammar
 /// and library from the one reading and the one set of sorts, since a
 /// grammar is not shared between threads, and takes the next theorem not
