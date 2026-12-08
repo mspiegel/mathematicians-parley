@@ -317,7 +317,7 @@ fn triangle_apart(fact: &Node, env: Env, sorts: &Sorts) -> Option<Vec<Node>> {
     {
         return None;
     }
-    let mut local = sorts.clone();
+    let mut local = sorts.without_names();
     for letter in ["P", "Q"] {
         local.insert(letter.into(), Sort::of("point"));
     }
@@ -354,7 +354,7 @@ pub fn subset_members(
     let (POWERSET, [whole]) = (power.notation(), power.children()) else {
         return None;
     };
-    let mut local = sorts.clone();
+    let mut local = sorts.without_names();
     local.insert("x".into(), Sort::of("number"));
     local.insert("A".into(), part.sort().clone());
     local.insert("B".into(), whole.sort().clone());
@@ -420,7 +420,7 @@ pub fn function_values(facts: &[Node], env: Env, sorts: &Sorts) -> Vec<Node> {
                 (None, Some(domain)) => domain,
                 _ => point.sort().clone(),
             };
-            let mut local = sorts.clone();
+            let mut local = sorts.without_names();
             local.insert("f".into(), function.sort().clone());
             local.insert("x".into(), at);
             local.insert("S".into(), codomain.sort().clone());
@@ -497,7 +497,7 @@ fn range_bounds(fact: &Node, env: Env, sorts: &Sorts) -> Vec<(Node, &'static str
     let [from, to] = range.children() else {
         return Vec::new();
     };
-    let mut local = sorts.clone();
+    let mut local = sorts.without_names();
     for letter in ["x", "a", "b"] {
         local.insert(letter.into(), Sort::of("number"));
     }
@@ -575,7 +575,7 @@ fn function_type_of(fact: &Node, g: &Grammar) -> Option<(Node, &'static str)> {
 /// `x ∈ S` with the number system at S, read as the system that fills it
 /// whatever the page's S is.
 fn membership_in(term: &Node, sign: &'static str, env: Env, sorts: &Sorts) -> Node {
-    let mut local = sorts.clone();
+    let mut local = sorts.without_names();
     local.insert("x".into(), Sort::of("number"));
     let set = template(sign, env, &local);
     let mut systems = local.clone();
@@ -637,7 +637,7 @@ pub fn implied_by(fact: &Node, env: Env, sorts: &Sorts) -> Vec<(Node, Implicatio
     }
     let term = fact.children()[0].clone();
     let system = rules::System::of_sign(&fact.children()[1].text());
-    let mut local = sorts.clone();
+    let mut local = sorts.without_names();
     local.insert("x".into(), Sort::of("number"));
     let binders = env.g.binders();
     // Each says one thing of x, `x ∈ ℝ` or `x ≥ 0`.

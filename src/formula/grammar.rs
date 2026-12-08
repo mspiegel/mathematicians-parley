@@ -102,6 +102,20 @@ impl Sorts {
         Sorts::default()
     }
 
+    /// These sorts with none of the theorem's names, for reading a pattern
+    /// the code writes, whose letters its caller gives. What is in scope
+    /// (functions, phrases, ranges, reals) is kept, shared.
+    pub fn without_names(&self) -> Sorts {
+        Sorts {
+            names: IndexMap::default(),
+            unsettled: IndexSet::new(),
+            ranges: Arc::clone(&self.ranges),
+            imported: Arc::clone(&self.imported),
+            phrases: self.phrases.clone(),
+            reals: Arc::clone(&self.reals),
+        }
+    }
+
     /// Whether the phrase whose notation is `name` may be written here.
     pub fn phrase_in_scope(&self, name: &str) -> bool {
         self.phrases.as_ref().is_none_or(|p| p.contains(name))

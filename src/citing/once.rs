@@ -215,7 +215,7 @@ fn said_once_read(
         targets: &library.targets,
         ctx,
     };
-    let mut local = sorts.clone();
+    let mut local = sorts.without_names();
     local.insert("x".into(), Sort::of("number"));
     // The code's own forms, read once here and filled with each term at x
     // and the set at S. A notation database that does not declare what one
