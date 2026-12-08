@@ -5,6 +5,26 @@
 //! the page parses one way, that a citation supplies the hypotheses of what
 //! it cites, and that its claim is what that item concludes. It does not
 //! build the kernel proof; that needs the elaborator.
+//!
+//! # Threads
+//!
+//! A run reads the corpus's sorts once and hands the reading to every
+//! worker, which then checks the theorems it takes (`front`). So values
+//! are of two kinds.
+//!
+//! - **Shared by every thread**, read and never changed: the `Corpus`, the
+//!   `Readings` of its sorts, the `ItemReading` of every item, each
+//!   `CheckedTheorem`, and the trees (`Node`) and sorts (`Sort`) in them.
+//!   Equal leaves and sorts are one object whichever thread made them
+//!   (`formula::interner`). The test `shareable` holds each of these to
+//!   `Send + Sync`, so a field that stops one crossing threads fails there.
+//! - **Owned by one worker**, which fills them as it asks: its `Grammar`,
+//!   with the sentences it has parsed, and its `Checking`, `Known` and
+//!   `Library`. Their caches are `Memo`s and cells, which take no lock, and
+//!   are never handed to another thread.
+//!
+//! Both kinds hold their parts by `Arc`, so which kind a value is shows in
+//! the list above and in its caches, not in its handles.
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -3700,5 +3720,10 @@ mod tests {
     #[test]
     fn a_reading_of_the_corpus_can_be_shared_by_threads() {
         shareable::<Readings>();
+        shareable::<Corpus>();
+        shareable::<Node>();
+        shareable::<Sort>();
+        shareable::<record::ItemReading>();
+        shareable::<CheckedTheorem>();
     }
 }
