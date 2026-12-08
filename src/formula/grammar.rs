@@ -1540,7 +1540,7 @@ impl<'a> Parser<'a> {
             // comma are what tell it from a group, so `(P, Q, R are
             // collinear)` is still the group it always was.
             let g = self.g;
-            let opening: Vec<&Notation> = g
+            let opening: SmallVec<[&Notation; 8]> = g
                 .notations
                 .iter()
                 .filter(|n| {
@@ -1582,7 +1582,8 @@ impl<'a> Parser<'a> {
         // A raised numeral opens a pattern that starts with one: a root's
         // index, the 5 of ⁵√x.
         let raised = tok.kind == TokenKind::Raised;
-        let cands: Vec<&Notation> = g
+        // Kept inline, as `extend`'s are: few notations open with one token.
+        let cands: SmallVec<[&Notation; 8]> = g
             .notations
             .iter()
             .filter(|n| {
@@ -1757,7 +1758,9 @@ impl<'a> Parser<'a> {
             return Ok(None);
         }
         let g = self.g;
-        let mut cands: Vec<&Notation> = Vec::new();
+        // Kept inline: this is asked after every term read, and a few
+        // notations at most continue one with the token that follows.
+        let mut cands: SmallVec<[&Notation; 8]> = SmallVec::new();
         for n in &g.notations {
             if n.parts.len() < 2 || !n.parts[0].is_hole() {
                 continue;
