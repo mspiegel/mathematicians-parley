@@ -1,5 +1,7 @@
 //! Splitting a sentence into tokens.
 
+use std::iter;
+
 use indexmap::IndexSet;
 use unicode_properties::{GeneralCategory, UnicodeGeneralCategory};
 
@@ -108,13 +110,21 @@ pub fn tokenise(
     line: usize,
 ) -> Checked<Vec<Token>> {
     let chars: Vec<char> = text.chars().collect();
+    // Where each character starts in `text`, and its end: a token's text is
+    // the slice between two of them, interned without a copy.
+    let starts: Vec<usize> = text
+        .char_indices()
+        .map(|(at, _)| at)
+        .chain(iter::once(text.len()))
+        .collect();
+    let piece = |from: usize, to: usize| &text[starts[from]..starts[to]];
     let mut out: Vec<Token> = Vec::new();
     let mut i = 0;
-    let take = |out: &mut Vec<Token>, kind, spelling: String, at: usize| -> usize {
+    let take = |out: &mut Vec<Token>, kind, spelling: &str, at: usize| -> usize {
         let len = spelling.chars().count();
         out.push(Token {
             kind,
-            text: Symbol::of(&spelling),
+            text: Symbol::of(spelling),
             at,
         });
         at + len
@@ -134,7 +144,7 @@ pub fn tokenise(
             let end = (i + 1..chars.len())
                 .find(|&j| !chars[j].is_ascii_digit())
                 .unwrap_or(chars.len());
-            i = take(&mut out, TokenKind::Name, chars[i..end].iter().collect(), i);
+            i = take(&mut out, TokenKind::Name, piece(i, end), i);
             continue;
         }
         if c == '(' || c == ')' {
@@ -143,19 +153,14 @@ pub fn tokenise(
             } else {
                 TokenKind::Close
             };
-            i = take(&mut out, kind, c.to_string(), i);
+            i = take(&mut out, kind, piece(i, i + 1), i);
             continue;
         }
         if is_digit(c) {
             let end = (i..chars.len())
                 .find(|&j| !is_digit(chars[j]))
                 .unwrap_or(chars.len());
-            i = take(
-                &mut out,
-                TokenKind::Numeral,
-                chars[i..end].iter().collect(),
-                i,
-            );
+            i = take(&mut out, TokenKind::Numeral, piece(i, end), i);
             continue;
         }
         // ∛ and ∜ are ³√ and ⁴√ written as one character, as Unicode
@@ -184,47 +189,36 @@ pub fn tokenise(
             let end = (i..chars.len())
                 .find(|&j| raised_digit(chars[j]).is_none())
                 .unwrap_or(chars.len());
-            i = take(
-                &mut out,
-                TokenKind::Raised,
-                chars[i..end].iter().collect(),
-                i,
-            );
+            i = take(&mut out, TokenKind::Raised, piece(i, end), i);
             continue;
         }
         if is_letter(c) {
             let end = (i..chars.len())
                 .find(|&j| !is_letter(chars[j]))
                 .unwrap_or(chars.len());
-            let run: Vec<char> = chars[i..end].to_vec();
-            let mut candidates = vec![run.clone()];
-            if out.is_empty() && run[0].is_uppercase() {
-                let mut lowered: Vec<char> = run[0].to_lowercase().collect();
-                lowered.extend_from_slice(&run[1..]);
-                candidates.push(lowered);
-            }
+            let run = piece(i, end);
+            let lowered: Option<String> =
+                (out.is_empty() && c.is_uppercase()).then(|| {
+                    c.to_lowercase()
+                        .chain(chars[i + 1..end].iter().copied())
+                        .collect()
+                });
+            let candidates = iter::once(run).chain(lowered.as_deref());
             // Only a word of two letters or more is lexed as a word. One
             // declared literal is a single letter, `a` in "form a triangle"
             // and in "there is a bijection", and it is also one of the
             // commonest variable names. A single letter is therefore always a
             // name, and a pattern's single-letter literal still matches it,
             // because a pattern matches a token by its text.
-            let hit = candidates.iter().find_map(|cand| {
-                (2..=cand.len())
-                    .rev()
-                    .map(|n| cand[..n].iter().collect::<String>())
-                    .find(|w| words.contains(w))
-            });
+            let hit = candidates
+                .into_iter()
+                .find_map(|cand| longest_prefix_in(cand, words));
             // A library function's name is read as written, never lowered at
             // the start of a sentence, since a name keeps its case everywhere.
-            let name = (2..=run.len())
-                .rev()
-                .map(|n| run[..n].iter().collect::<String>())
-                .find(|w| long_names.contains(w));
-            let letters =
-                |s: &Option<String>| s.as_ref().map_or(0, |s| s.chars().count());
-            if letters(&name) > letters(&hit) {
-                i = take(&mut out, TokenKind::Name, name.unwrap(), i);
+            let name = longest_prefix_in(run, long_names);
+            let letters = |s: Option<&str>| s.map_or(0, |s| s.chars().count());
+            if let Some(name) = name.filter(|_| letters(name) > letters(hit)) {
+                i = take(&mut out, TokenKind::Name, name, i);
                 continue;
             }
             if let Some(word) = hit {
@@ -235,12 +229,12 @@ pub fn tokenise(
             while end < chars.len() && is_mark(chars[end]) {
                 end += 1;
             }
-            i = take(&mut out, TokenKind::Name, chars[i..end].iter().collect(), i);
+            i = take(&mut out, TokenKind::Name, piece(i, end), i);
             continue;
         }
-        let rest: String = chars[i..].iter().collect();
+        let rest = &text[starts[i]..];
         if let Some(sym) = symbols.iter().find(|s| rest.starts_with(s.as_str())) {
-            i = take(&mut out, TokenKind::Symbol, sym.clone(), i);
+            i = take(&mut out, TokenKind::Symbol, sym, i);
             continue;
         }
         let near: String = chars[i..(i + 12).min(chars.len())].iter().collect();
@@ -251,4 +245,13 @@ pub fn tokenise(
         ));
     }
     Ok(out)
+}
+
+/// The longest start of `run`, two letters or more, that `set` holds.
+fn longest_prefix_in<'r>(run: &'r str, set: &IndexSet<String>) -> Option<&'r str> {
+    run.char_indices()
+        .rev()
+        .take_while(|&(at, _)| at > 0)
+        .map(|(at, c)| &run[..at + c.len_utf8()])
+        .find(|prefix| set.contains(*prefix))
 }
