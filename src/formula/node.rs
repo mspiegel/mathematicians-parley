@@ -542,11 +542,10 @@ impl Node {
         self.grouped
     }
 
-    /// This node, said to be written inside brackets. A node does not change
-    /// once made, so this is a new node; the parser makes it before anything
-    /// holds the old one, whose identity therefore nothing has taken.
+    /// This node, said to be written inside brackets (`remade`).
     pub fn in_brackets(self) -> Node {
-        self.remade(self.span, true)
+        let span = self.span;
+        self.remade(span, true)
     }
 
     /// Where in the sentence the parser read this node from, as character
@@ -555,20 +554,36 @@ impl Node {
         self.span
     }
 
-    /// This node, said to be read from `from..to`: a new node, as
-    /// `in_brackets` is. A span runs forwards, which `written` relies on, so
-    /// one that does not is the parser's fault and stops it where it is made.
+    /// This node, said to be read from `from..to` (`remade`). A span runs
+    /// forwards, which `written` relies on, so one that does not is the
+    /// parser's fault and stops it where it is made.
     pub fn spanned(self, from: usize, to: usize) -> Node {
         assert!(
             from <= to,
             "a span runs forwards, and {} was given {from}..{to}",
             self.notation_name()
         );
-        self.remade(Some(Span { from, to }), self.grouped)
+        let grouped = self.grouped;
+        self.remade(Some(Span { from, to }), grouped)
     }
 
-    /// This node with another span and bracketing, everything else kept.
-    fn remade(&self, span: Option<Span>, grouped: bool) -> Node {
+    /// This node with another span and bracketing, everything else kept,
+    /// and what it has worked out about itself forgotten.
+    ///
+    /// A node held anywhere else does not change: this is a new node. One
+    /// held nowhere else, as the parser's are when it gives each the place
+    /// it read it from, is changed where it is, since nothing can see the
+    /// difference, and the parser does this for every node it reads.
+    fn remade(mut self, span: Option<Span>, grouped: bool) -> Node {
+        if let Some(data) = Arc::get_mut(&mut self.0) {
+            data.span = span;
+            data.grouped = grouped;
+            data.shape = OnceLock::new();
+            data.shape_hash = OnceLock::new();
+            data.standard = OnceLock::new();
+            data.spelt = OnceLock::new();
+            return self;
+        }
         Node(Arc::new(NodeData {
             sort: self.sort.clone(),
             children: self.children.clone(),
