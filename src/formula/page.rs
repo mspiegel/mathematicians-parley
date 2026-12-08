@@ -12,6 +12,7 @@ use std::fmt;
 use std::fmt::Display;
 use std::hash::{Hash, Hasher};
 use std::ops::Range;
+use std::rc::Rc;
 use std::sync::Arc;
 
 use super::grammar::{fits, parse, wanted_reading, Grammar, Sorts};
@@ -652,20 +653,29 @@ pub fn made_by_name(g: &Grammar, notation: NotationId, children: Vec<Node>) -> N
 /// whether a quantifier writes a bound in place of its set, which reads as
 /// the same tree as the long form. Lexing is the parser's first stage, so
 /// this is the same reading, stopped before the tree.
-pub fn tokens(written: &Written, g: &Grammar) -> Checked<Vec<Token>> {
+///
+/// A formula of one sentence gives the tokens the grammar keeps for it,
+/// shared: the checker holds the tokens of every formula of the corpus at
+/// once.
+pub fn tokens(written: &Written, g: &Grammar) -> Checked<Rc<Vec<Token>>> {
     if let Some(made) = written.made.as_deref() {
         return parts_of(made)
             .into_iter()
             .map(|part| tokens(part, g))
             .collect::<Checked<Vec<_>>>()
-            .map(|all| all.into_iter().flatten().collect());
+            .map(|all| Rc::new(all.iter().flat_map(|t| t.iter().cloned()).collect()));
     }
-    written
+    let mut all = written
         .sentences()
         .iter()
         .map(|s| g.tokens(s.text(), Lexing::Page, s.path(), s.line()))
-        .collect::<Checked<Vec<_>>>()
-        .map(|all| all.iter().flat_map(|t| t.iter().cloned()).collect())
+        .collect::<Checked<Vec<_>>>()?;
+    if all.len() == 1 {
+        return Ok(all.remove(0));
+    }
+    Ok(Rc::new(
+        all.iter().flat_map(|t| t.iter().cloned()).collect(),
+    ))
 }
 
 /// What the page reads `node` as, printed: a tree a tool built, read back

@@ -2,6 +2,7 @@
 //! reach, imports, definitions, and the forms justifications take.
 
 use std::collections::BTreeSet;
+use std::rc::Rc;
 use std::sync::Arc;
 use std::{iter, slice};
 
@@ -1767,7 +1768,7 @@ pub fn check_ranges(
     path: &str,
     ranges: &[Range],
     lets: &[Written],
-    tokens: &[Vec<Token>],
+    tokens: &[Rc<Vec<Token>>],
     env: crate::sorts::Env,
     sorts: &Sorts,
 ) {
@@ -2100,7 +2101,7 @@ fn functions_defined(text: &str) -> Vec<String> {
 pub fn check_function_imports(
     report: &mut Report,
     scopes: &[FileScope],
-    files_tokens: &[Vec<Vec<Token>>],
+    files_tokens: &[Vec<Rc<Vec<Token>>>],
 ) {
     for (scope, tokens) in scopes.iter().zip(files_tokens) {
         let mut seen: IndexSet<&str> = IndexSet::new();
@@ -2131,7 +2132,7 @@ pub fn files_tokens(
     theorems: &[Arc<Theorem>],
     scopes: &[FileScope],
     g: &Grammar,
-) -> Vec<Vec<Vec<Token>>> {
+) -> Vec<Vec<Rc<Vec<Token>>>> {
     let mut by_scope: Vec<Vec<&Theorem>> = vec![Vec::new(); scopes.len()];
     for t in theorems {
         by_scope[t.scope].push(t);
@@ -2149,8 +2150,8 @@ fn file_tokens(
     theorems: &[&Theorem],
     scope: &FileScope,
     g: &Grammar,
-) -> Vec<Vec<Token>> {
-    let mut out: Vec<Vec<Token>> =
+) -> Vec<Rc<Vec<Token>>> {
+    let mut out: Vec<Rc<Vec<Token>>> =
         theorems.iter().flat_map(|t| theorem_tokens(t, g)).collect();
     let defines: Vec<Written> =
         scope.defines.iter().flat_map(define_formulas).collect();
@@ -2307,7 +2308,7 @@ pub fn check_phrase_imports(
     theorems: &[Arc<Theorem>],
     scopes: &[FileScope],
     records: &[Record],
-    files_tokens: &[Vec<Vec<Token>>],
+    files_tokens: &[Vec<Rc<Vec<Token>>>],
 ) {
     let phrases: IndexMap<String, &Record> = records
         .iter()
@@ -2487,7 +2488,7 @@ pub fn check_definitions(
     report: &mut Report,
     theorems: &[Arc<Theorem>],
     scopes: &[FileScope],
-    files_tokens: &[Vec<Vec<Token>>],
+    files_tokens: &[Vec<Rc<Vec<Token>>>],
 ) {
     for thms in by_file(theorems).values() {
         let scope_id = thms[0].scope;
@@ -3132,7 +3133,7 @@ pub fn letters_introduced(
 /// introduce itself: `own`, and what the text binds.
 pub fn defined_below(
     thm: &Theorem,
-    tokens: &[Vec<Token>],
+    tokens: &[Rc<Vec<Token>>],
     own: &BTreeSet<String>,
     scopes: &[FileScope],
 ) -> Vec<(String, usize)> {

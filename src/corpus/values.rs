@@ -10,6 +10,8 @@
 //! written in, never one value's text for a tool to read after giving
 //! another.
 
+use std::rc::Rc;
+
 use crate::formula::page::{tokens, Written};
 use crate::formula::token::Token;
 use crate::formula::{fits, wanted_reading, Grammar, Node, Sorts};
@@ -148,7 +150,7 @@ impl Values {
     /// theorem is written, which names it writes (`sorts::written_tokens`);
     /// a value that does not lex is left out, as the elaborator reports a
     /// value that does not read.
-    pub fn tokens(&self, g: &Grammar) -> Vec<Vec<Token>> {
+    pub fn tokens(&self, g: &Grammar) -> Vec<Rc<Vec<Token>>> {
         self.given
             .iter()
             .filter_map(|given| tokens(&given.value, g).ok())
