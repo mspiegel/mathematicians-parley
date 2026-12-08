@@ -323,15 +323,16 @@ pub fn parse_proof(
         }
         // A `suffices` line's step is written above the proof and stands
         // after it, as a last step citing the block that proves its goal.
-        let (closing, proof): (Vec<DraftStep>, Vec<DraftStep>) = draft
-            .steps
-            .into_iter()
-            .partition(|s| s.step.number.is_closing());
-        draft.thm.steps = proof
-            .into_iter()
-            .chain(closing)
-            .map(|s| impossible(s.step))
+        let mut steps = draft.steps;
+        let closing: Vec<DraftStep> = steps
+            .extract_if(.., |s| s.step.number.is_closing())
             .collect();
+        steps.extend(closing);
+        draft.thm.steps = steps.into_iter().map(|s| impossible(s.step)).collect();
+        // The collect reuses the draft list's buffer, sized for larger draft
+        // steps and for growth, and a theorem's steps are kept for the whole
+        // run: without the trim they held five times their size at the peak.
+        draft.thm.steps.shrink_to_fit();
         scope
             .theorems
             .insert(draft.thm.name.clone(), draft.thm.line);
