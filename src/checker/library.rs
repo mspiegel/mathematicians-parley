@@ -27,8 +27,9 @@ use crate::formula::symbol::Symbol;
 use crate::formula::{Node, Sorts};
 use crate::matching::{
     alike_how, expand, standard, substitute_apart, substituted_in, Binding, Context,
-    Definitions, FxIndexMap, Meeting, Reading, Unfolds,
+    Definitions, Meeting, Reading, Unfolds,
 };
+use crate::memo::Memo;
 use crate::notations::{FOR_ALL, MEMBERSHIP, PLANE, POWERSET, SUM};
 use crate::outcome::Route;
 use crate::rules::System;
@@ -247,17 +248,17 @@ pub struct Known<'a> {
     pub targets: &'a Targets,
     /// The definitions from outside the theorem a citation may write out.
     outside: OutsideDefines,
-    cited: RefCell<FxIndexMap<Vec<String>, Arc<Definitions>>>,
-    scopes: RefCell<FxIndexMap<(StepPlace, usize), Arc<Statements>>>,
+    cited: Memo<Vec<String>, Arc<Definitions>>,
+    scopes: Memo<(StepPlace, usize), Arc<Statements>>,
     /// What is in scope at each place a step stands, read once for the
     /// place: a step's copies with a line taken away stand there too
     /// (`Known::in_scope`).
-    in_scope: RefCell<FxIndexMap<(StepPlace, usize), Arc<InScope>>>,
-    parts: RefCell<FxIndexMap<PartsKey, Arc<Parts>>>,
+    in_scope: Memo<(StepPlace, usize), Arc<InScope>>,
+    parts: Memo<PartsKey, Arc<Parts>>,
     /// Each search a check has asked of a step's citation, which several
     /// checks ask alike: the parts and the groups are kept for the run
     /// (`parts`, `Library::groups`), so their addresses name them.
-    pub(super) searches: RefCell<FxIndexMap<SearchKey, Arc<Route<Taken>>>>,
+    pub(super) searches: Memo<SearchKey, Arc<Route<Taken>>>,
     /// The theorem's blocks and where each step stands, made once
     /// (`CheckedTheorem::of`, `Known::shape`).
     shape: OnceCell<CheckedTheorem>,
@@ -284,11 +285,11 @@ impl<'a> Known<'a> {
             ctx,
             targets,
             outside: OutsideDefines::of(thm, env),
-            cited: RefCell::new(FxIndexMap::default()),
-            scopes: RefCell::new(FxIndexMap::default()),
-            in_scope: RefCell::new(FxIndexMap::default()),
-            parts: RefCell::new(FxIndexMap::default()),
-            searches: RefCell::new(FxIndexMap::default()),
+            cited: Memo::default(),
+            scopes: Memo::default(),
+            in_scope: Memo::default(),
+            parts: Memo::default(),
+            searches: Memo::default(),
             shape: OnceCell::new(),
             parsed: RefCell::new(FxHashMap::default()),
             page: RefCell::new(FxHashMap::default()),
@@ -543,12 +544,9 @@ impl<'a> Known<'a> {
     /// that cites the define (`SYNTAX.md`), and the elaborator reads a
     /// citation the same way.
     pub fn citing(&self, refs: &[String]) -> Arc<Definitions> {
-        if let Some(found) = self.cited.borrow().get(refs) {
-            return found.clone();
-        }
-        let made = Arc::new(self.outside.citing(self.thm, self.env, &self.sorts, refs));
-        self.cited.borrow_mut().insert(refs.to_vec(), made.clone());
-        made
+        self.cited.get_or_make(refs, || {
+            Arc::new(self.outside.citing(self.thm, self.env, &self.sorts, refs))
+        })
     }
 
     /// What a defined name stands for in `step`'s citation (`citing`). A
@@ -1077,13 +1075,9 @@ impl<'a> Known<'a> {
     /// it.
     pub fn scope(&self, step: &Step) -> Arc<Statements> {
         let key = (step.number.clone(), step.line);
-        if let Some(found) = self.scopes.borrow().get(&key) {
-            return found.clone();
-        }
-        let made =
-            Arc::new(statements_in_scope(self.thm, self.shape(), step, self.env));
-        self.scopes.borrow_mut().insert(key, made.clone());
-        made
+        self.scopes.get_or_make(&key, || {
+            Arc::new(statements_in_scope(self.thm, self.shape(), step, self.env))
+        })
     }
 
     /// What is in scope where `step` stands: the lines introducing it, and
@@ -1091,18 +1085,15 @@ impl<'a> Known<'a> {
     /// names does not change what is in scope at its place.
     pub fn in_scope(&self, step: &Step) -> Arc<InScope> {
         let key = (step.number.clone(), step.line);
-        if let Some(found) = self.in_scope.borrow().get(&key) {
-            return found.clone();
-        }
-        let made = Arc::new(InScope {
-            introducing: introducing(self, step),
-            introduced: OnceCell::new(),
-            places: OnceCell::new(),
-            points: OnceCell::new(),
-            typed: OnceCell::new(),
-        });
-        self.in_scope.borrow_mut().insert(key, made.clone());
-        made
+        self.in_scope.get_or_make(&key, || {
+            Arc::new(InScope {
+                introducing: introducing(self, step),
+                introduced: OnceCell::new(),
+                places: OnceCell::new(),
+                points: OnceCell::new(),
+                typed: OnceCell::new(),
+            })
+        })
     }
 
     /// What a step's justification supplies and claims, as the page writes
@@ -1122,12 +1113,8 @@ impl<'a> Known<'a> {
                 .map(|r| r.fact.text().to_string())
                 .collect(),
         );
-        if let Some(found) = self.parts.borrow().get(&key) {
-            return found.clone();
-        }
-        let made = Arc::new(citation_parts(step, library, self));
-        self.parts.borrow_mut().insert(key, made.clone());
-        made
+        self.parts
+            .get_or_make(&key, || Arc::new(citation_parts(step, library, self)))
     }
 }
 

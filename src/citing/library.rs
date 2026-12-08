@@ -1,7 +1,7 @@
 //! What each item asks a citation to supply, read once into patterns.
 
 use std::borrow::Cow;
-use std::cell::{OnceCell, RefCell};
+use std::cell::OnceCell;
 use std::collections::BTreeSet;
 use std::ops::Deref;
 use std::slice;
@@ -16,6 +16,7 @@ use crate::formula::{Binds, Grammar, Node, Sorts};
 use crate::matching::{
     expand, free_names, Context, Defined, Definitions, FxIndexMap, FxIndexSet, Unfolds,
 };
+use crate::memo::Memo;
 use crate::methods::terms::Targets;
 use crate::notations::{
     APPLICATION, APPLICATION_TO_TWO, EQUALITY, EQUAL_CHAIN, MEMBERSHIP, NUMBER_SYSTEMS,
@@ -266,7 +267,7 @@ pub struct Library<'a> {
     record_sorts: Cow<'a, IndexMap<usize, Sorts>>,
     items: IndexMap<String, usize>,
     proved: IndexMap<String, Proved<'a>>,
-    cache: RefCell<IndexMap<String, Option<Arc<Vec<Group>>>>>,
+    cache: Memo<String, Option<Arc<Vec<Group>>>>,
     /// Every item's groups as the checker read them, where this library is
     /// the build's: it then reads no item itself (`read_by_checker`).
     read_by_checker: Option<&'a IndexMap<String, Option<Arc<Vec<Group>>>>>,
@@ -352,7 +353,7 @@ impl<'a> Library<'a> {
             record_sorts,
             items,
             proved,
-            cache: RefCell::new(IndexMap::new()),
+            cache: Memo::default(),
             read_by_checker: None,
             every: FxIndexSet::default(),
             members: FxIndexSet::default(),
@@ -425,14 +426,8 @@ impl<'a> Library<'a> {
         if let Some(read) = self.read_by_checker {
             return read.get(name).cloned().flatten();
         }
-        if let Some(found) = self.cache.borrow().get(name) {
-            return found.clone();
-        }
-        let found = self.read(name).map(Arc::new);
         self.cache
-            .borrow_mut()
-            .insert(name.to_string(), found.clone());
-        found
+            .get_or_make(name, || self.read(name).map(Arc::new))
     }
 
     /// The names a graph given in full in a `let` line of the theorem of

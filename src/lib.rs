@@ -17,6 +17,7 @@ pub mod corpus;
 pub mod formula;
 pub mod lean;
 pub mod matching;
+pub mod memo;
 pub mod metamath;
 pub mod methods;
 pub mod notations;

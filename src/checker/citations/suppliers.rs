@@ -635,28 +635,26 @@ pub fn searched(
         Arc::as_ptr(&groups) as usize,
         how,
     );
-    if let Some(found) = known.searches.borrow().get(&key) {
-        return Some(found.clone());
-    }
-    let made = Arc::new(match how {
-        Search::Takes => taken(
-            &groups,
-            &parts.claims,
-            &parts.facts,
-            &parts.seed,
-            &parts.cite(library),
-        ),
-        Search::Obtains => obtained(
-            &groups,
-            &parts.facts,
-            &parts.claims,
-            &step.just.obtained,
-            &parts.seed,
-            &parts.cite(library),
-        ),
-        Search::Alone => concluded_alone(&groups, &parts, library),
+    let made = known.searches.get_or_make(&key, || {
+        Arc::new(match how {
+            Search::Takes => taken(
+                &groups,
+                &parts.claims,
+                &parts.facts,
+                &parts.seed,
+                &parts.cite(library),
+            ),
+            Search::Obtains => obtained(
+                &groups,
+                &parts.facts,
+                &parts.claims,
+                &step.just.obtained,
+                &parts.seed,
+                &parts.cite(library),
+            ),
+            Search::Alone => concluded_alone(&groups, &parts, library),
+        })
     });
-    known.searches.borrow_mut().insert(key, made.clone());
     Some(made)
 }
 

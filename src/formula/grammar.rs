@@ -21,6 +21,7 @@ use super::notation_id::NotationId;
 use super::symbol::Symbol;
 use super::token::{lowered, tokenise, Lexing, Token, TokenKind};
 use crate::corpus::{Record, RecordKind};
+use crate::memo::Memo;
 use crate::outcome::{Built, Checked, Decline, Declined, Problem, Route};
 use crate::sorts::infer::{function_sort, signature, NotationSorts};
 use crate::sorts::powers::ROOT_SIGN;
@@ -284,7 +285,7 @@ pub struct Grammar {
     /// hashed with Fx rather than the default SipHash: every sentence read
     /// is looked up in the caches and every node in the tables, and with
     /// SipHash the looking up took about half the time reading did.
-    tokens: RefCell<IndexMap<String, Arc<Vec<Token>>, FxBuildHasher>>,
+    tokens: Memo<String, Arc<Vec<Token>>>,
     readings: RefCell<IndexMap<String, SentenceReadings, FxBuildHasher>>,
     notation_sorts: OnceCell<Arc<NotationSorts>>,
     binders: OnceCell<Arc<IndexMap<NotationId, Binds, FxBuildHasher>>>,
@@ -349,7 +350,7 @@ impl Grammar {
             members,
             phrases,
             tighter: compile_precedence(records).into_iter().collect(),
-            tokens: RefCell::new(IndexMap::default()),
+            tokens: Memo::default(),
             readings: RefCell::new(IndexMap::default()),
             notation_sorts: OnceCell::new(),
             binders: OnceCell::new(),
@@ -409,22 +410,18 @@ impl Grammar {
             )
             .map(Arc::new);
         }
-        if let Some(found) = self.tokens.borrow().get(text) {
-            return Ok(Arc::clone(found));
-        }
-        let read = Arc::new(tokenise(
-            text,
-            &self.words,
-            &self.long_names,
-            &self.symbols,
-            lexing,
-            path,
-            line,
-        )?);
-        self.tokens
-            .borrow_mut()
-            .insert(text.to_string(), Arc::clone(&read));
-        Ok(read)
+        self.tokens.get_or_check(text, || {
+            tokenise(
+                text,
+                &self.words,
+                &self.long_names,
+                &self.symbols,
+                lexing,
+                path,
+                line,
+            )
+            .map(Arc::new)
+        })
     }
 }
 
