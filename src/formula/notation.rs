@@ -147,6 +147,10 @@ pub struct Notation {
     /// quote.
     pub pattern: String,
     pub parts: Vec<Part>,
+    /// The literals that follow the first part, up to the next hole:
+    /// `is between` of `_ is between _ and _` (`following_of`). Made with
+    /// `parts`, as the parser asks for it at every notation it turns away.
+    pub following: Vec<String>,
     /// The category each hole takes (`categories`).
     pub holes: Vec<String>,
     pub yields: String,
@@ -537,6 +541,17 @@ struct Opening {
     denied: &'static [&'static str],
 }
 
+/// The literals that follow a pattern's first part, up to the next hole
+/// (`Notation::following`).
+fn following_of(parts: &[Part]) -> Vec<String> {
+    parts
+        .iter()
+        .skip(1)
+        .map_while(Part::literal)
+        .map(String::from)
+        .collect()
+}
+
 /// Whether a pattern opens with the words of `o` and says more after them.
 fn opens_with(n: &Notation, o: &Opening) -> bool {
     n.parts.len() > o.says.len()
@@ -558,6 +573,7 @@ fn there_is_none(n: &Notation) -> Option<Notation> {
     parts.extend(n.parts[o.says.len()..].iter().cloned());
     Some(Notation {
         pattern: format!("{}{rest}", o.denied.join(" ")),
+        following: following_of(&parts),
         parts,
         folds: Some(LOGICAL_NOT.name().to_string()),
         ..n.clone()
@@ -764,6 +780,7 @@ pub fn compile_notations(
                 name: r.name.clone(),
                 pattern: patterns_of(raw)[n].to_string(),
                 parts: parts.clone(),
+                following: following_of(parts),
                 holes: holes.clone(),
                 yields: yields.clone(),
                 level: str::trim(level).to_string(),

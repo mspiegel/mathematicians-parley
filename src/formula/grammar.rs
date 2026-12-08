@@ -633,12 +633,6 @@ fn read(
     Ok(powers::settled(&node, g, &local, path, line)?)
 }
 
-/// The literals that follow an extending pattern's first hole: `is between`
-/// of `_ is between _ and _`, which the text writes where the pattern starts.
-fn following_run(n: &Notation) -> Vec<&str> {
-    n.parts[1..].iter().map_while(Part::literal).collect()
-}
-
 /// The words a pattern is first written with, after any hole it opens on:
 /// what a message names it by, since a pattern shares them with its variants.
 fn first_words(n: &Notation) -> String {
@@ -1264,7 +1258,7 @@ impl<'a> Parser<'a> {
     }
 
     /// Whether the tokens from here on are `run`, a pattern's literals.
-    fn writes_run(&self, run: &[&str]) -> bool {
+    fn writes_run(&self, run: &[String]) -> bool {
         !run.is_empty()
             && run
                 .iter()
@@ -1599,8 +1593,8 @@ impl<'a> Parser<'a> {
             // A phrase a define gives is written only where its file defines
             // it or imports it; where the text writes it anyway, say which.
             if g.phrases.contains(&n.name) && !self.sorts.phrase_in_scope(&n.name) {
-                let run = following_run(n);
-                if self.unimported.is_none() && self.writes_run(&run) {
+                let run = &n.following;
+                if self.unimported.is_none() && self.writes_run(run) {
                     self.unimported = Some(format!(
                         "`{}` is the phrase {} defines, which this file does not import",
                         run.join(" "),
@@ -1678,13 +1672,7 @@ impl<'a> Parser<'a> {
                 // The tokens after it are the pattern's own, so the text
                 // writes this notation and only the sort of what stands
                 // before it turns it away: say so, in case nothing reads.
-                let run: Vec<&str> =
-                    n.parts[1..].iter().map_while(|p| p.literal()).collect();
-                let written = !run.is_empty()
-                    && run.iter().enumerate().all(|(j, lit)| {
-                        self.t.get(self.i + j).is_some_and(|t| t.text == *lit)
-                    });
-                if written {
+                if self.writes_run(&n.following) {
                     let what = if left.is_name() {
                         left.text.to_string()
                     } else {
@@ -1696,7 +1684,7 @@ impl<'a> Parser<'a> {
                         n.pattern,
                         describe_category(want)
                     );
-                    self.refuse(self.i + run.len(), why);
+                    self.refuse(self.i + n.following.len(), why);
                 }
                 continue;
             }
@@ -1719,12 +1707,12 @@ impl<'a> Parser<'a> {
                     // turns it away, as `P = M or P is between A and M`.
                     // Each is named by the words the text wrote for it, as
                     // where the looser notation stands to the left.
-                    let run = following_run(n);
+                    let run = &n.following;
                     if order == Tighter::Incomparable
                         && n.level != outer.level
                         && !n.level.is_empty()
                         && !outer.level.is_empty()
-                        && self.writes_run(&run)
+                        && self.writes_run(run)
                     {
                         let why = format!(
                             "`{}` and `{}` are not ordered against each other, so which is inside the other is written with brackets",
@@ -1749,8 +1737,8 @@ impl<'a> Parser<'a> {
                     {
                         // The pattern's own tokens follow, so the text writes
                         // it and only the order turns it away: say so.
-                        let run = following_run(n);
-                        if self.writes_run(&run) {
+                        let run = &n.following;
+                        if self.writes_run(run) {
                             // Each is named by the words the text wrote for
                             // it, which a pattern shares with its variants.
                             let before = self
