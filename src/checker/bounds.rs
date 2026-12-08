@@ -4,6 +4,8 @@
 //! or a real power as a real one where its base is at least 0 takes that
 //! from here.
 
+use std::sync::Arc;
+
 use super::citations;
 use super::library::{Known, Said, Stated};
 use crate::citing::bounds::{
@@ -213,7 +215,7 @@ pub fn place(said: &mut SaidBounds, lines: &[(String, Stated)], known: &Known) {
     {
         return;
     }
-    let read: Vec<(&str, Vec<Said>, usize)> = lines
+    let read: Vec<(&str, Arc<[Said]>, usize)> = lines
         .iter()
         .map(|(label, stated)| {
             (

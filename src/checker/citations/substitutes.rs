@@ -119,7 +119,7 @@ pub(super) fn substitution_reading(
         .as_deref()
         .filter(|s| !is_define(s))
         .and_then(|s| scope.get(s).filter(|st| known.reads(st)).map(|st| (s, st)));
-    let source_says: Vec<super::super::library::Said> =
+    let source_says: Arc<[super::super::library::Said]> =
         from_line.map(|(_, st)| known.says(st)).unwrap_or_default();
     let place_of = |s: &super::super::library::Said| {
         from_line.and_then(|(line, st)| {

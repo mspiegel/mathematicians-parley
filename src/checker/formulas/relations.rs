@@ -1050,7 +1050,7 @@ pub(super) fn line_relations(step: &Step, r: &str, known: &Known) -> Vec<Related
         return Vec::new();
     };
     let mut out: Vec<Related> = Vec::new();
-    for said in known.says(&stated) {
+    for said in known.says(&stated).iter() {
         let Some(mut related) = Related::of(&said.written) else {
             continue;
         };
@@ -1210,7 +1210,11 @@ pub(super) fn cited_says(step: &Step, r: &str, known: &Known) -> Vec<Node> {
     let Some(stated) = known.scope(step).get(r).cloned() else {
         return Vec::new();
     };
-    known.says(&stated).into_iter().map(|s| s.written).collect()
+    known
+        .says(&stated)
+        .iter()
+        .map(|s| s.written.clone())
+        .collect()
 }
 
 /// The lines a step cites, each as one link, in the order cited

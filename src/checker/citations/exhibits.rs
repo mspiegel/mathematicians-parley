@@ -486,8 +486,8 @@ pub fn check_instantiated(
         // line does not read.
         let mut said: Vec<Option<Node>> = known
             .says(&line)
-            .into_iter()
-            .map(|s| Some(s.written))
+            .iter()
+            .map(|s| Some(s.written.clone()))
             .collect();
         if !known.reads(&line) {
             said.push(None);

@@ -180,6 +180,36 @@ pub enum Stated {
     },
 }
 
+/// A line as `Known::says` keeps what it says: the formula text it is made
+/// of, kind by kind. An introduction is named by its body, from which it is
+/// read (`Introduction::read`), and a line in blocks by its lets' bodies.
+#[derive(Clone, PartialEq, Eq, Hash)]
+enum LineKey {
+    Written(Written),
+    Introduced(Written),
+    Kind { name: Written, set: Written },
+    Hypothesis(Written),
+    InBlocks { line: Written, lets: Vec<Written> },
+}
+
+impl LineKey {
+    fn of(stated: &Stated) -> LineKey {
+        match stated {
+            Stated::Written(w) => LineKey::Written(w.clone()),
+            Stated::Introduced(i) => LineKey::Introduced(i.body.clone()),
+            Stated::Kind { name, set } => LineKey::Kind {
+                name: name.clone(),
+                set: set.clone(),
+            },
+            Stated::Hypothesis(w) => LineKey::Hypothesis(w.clone()),
+            Stated::InBlocks { line, lets } => LineKey::InBlocks {
+                line: line.clone(),
+                lets: lets.iter().map(|l| l.introduction.body.clone()).collect(),
+            },
+        }
+    }
+}
+
 /// A `let x ∈ X` line of the header, or opening a block around a step: its
 /// label, and what it introduces.
 #[derive(Clone)]
@@ -259,6 +289,8 @@ pub struct Known<'a> {
     /// checks ask alike: the parts and the groups are kept for the run
     /// (`parts`, `Library::groups`), so their addresses name them.
     pub(super) searches: Memo<SearchKey, Arc<Route<Taken>>>,
+    /// What each line asked of says (`Known::says`).
+    said: Memo<LineKey, Arc<[Said]>>,
     /// The theorem's blocks and where each step stands, made once
     /// (`CheckedTheorem::of`, `Known::shape`).
     shape: OnceCell<CheckedTheorem>,
@@ -290,6 +322,7 @@ impl<'a> Known<'a> {
             in_scope: Memo::default(),
             parts: Memo::default(),
             searches: Memo::default(),
+            said: Memo::default(),
             shape: OnceCell::new(),
             parsed: RefCell::new(FxHashMap::default()),
             page: RefCell::new(FxHashMap::default()),
@@ -655,7 +688,16 @@ impl<'a> Known<'a> {
     /// Each is given as written, and so in the standard order, with where in
     /// the line it comes from. A sentence that does not read is left out, as
     /// `check_formulas` reports it.
-    pub fn says(&self, stated: &Stated) -> Vec<Said> {
+    ///
+    /// What a line says is worked out once for the theorem and kept: the
+    /// checks ask it of the same lines many times over.
+    pub fn says(&self, stated: &Stated) -> Arc<[Said]> {
+        self.said
+            .get_or_make(&LineKey::of(stated), || self.worked_out(stated).into())
+    }
+
+    /// `says`, worked out.
+    fn worked_out(&self, stated: &Stated) -> Vec<Said> {
         let sentences: Vec<Option<Node>> = self.said_parts(stated);
         let mut written: Vec<Saying> = Vec::new();
         let read: Vec<&Node> = sentences.iter().flatten().collect();
@@ -806,14 +848,14 @@ impl<'a> Known<'a> {
     /// it implies nor a chain's other equations.
     pub fn writes(&self, stated: &Stated) -> Vec<Node> {
         self.says(stated)
-            .into_iter()
+            .iter()
             .filter(|s| {
                 !matches!(
                     s.from,
                     SaidFrom::Pair { .. } | SaidFrom::Implied(_) | SaidFrom::Members(_)
                 )
             })
-            .map(|s| s.written)
+            .map(|s| s.written.clone())
             .collect()
     }
 
@@ -823,9 +865,9 @@ impl<'a> Known<'a> {
     /// type or a term at every point (`citations::does_other_work`).
     pub fn writes_with_members(&self, stated: &Stated) -> Vec<Node> {
         self.says(stated)
-            .into_iter()
+            .iter()
             .filter(|s| !matches!(s.from, SaidFrom::Pair { .. } | SaidFrom::Implied(_)))
-            .map(|s| s.written)
+            .map(|s| s.written.clone())
             .collect()
     }
 
@@ -844,9 +886,9 @@ impl<'a> Known<'a> {
     /// standard order (`Said::standard`).
     pub fn supplied(&self, stated: &Stated) -> Vec<Node> {
         self.says(stated)
-            .into_iter()
+            .iter()
             .filter(|s| !matches!(s.from, SaidFrom::Implied(_)))
-            .map(|s| s.written)
+            .map(|s| s.written.clone())
             .collect()
     }
 
@@ -855,7 +897,7 @@ impl<'a> Known<'a> {
     /// its value (`valued`).
     pub fn supplied_valued(&self, stated: &Stated, defined: &Definitions) -> Vec<Node> {
         self.says(stated)
-            .into_iter()
+            .iter()
             .filter(|s| !matches!(s.from, SaidFrom::Implied(_)))
             .map(|s| self.valued(&s.written, defined))
             .collect()
@@ -1066,7 +1108,7 @@ impl<'a> Known<'a> {
         let scope = self.scope(step);
         refs.iter()
             .filter_map(|r| scope.get(*r))
-            .flat_map(|written| self.says(written))
+            .flat_map(|written| self.says(written).to_vec())
             .map(|s| s.written)
             .collect()
     }

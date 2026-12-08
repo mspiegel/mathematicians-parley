@@ -1175,7 +1175,7 @@ pub struct LinkPlaces {
 /// read out where the two differ (`alike_top`); None where the line is not
 /// in scope or the link does not read.
 pub(super) struct LinkReading {
-    pub(super) says: Vec<super::super::library::Said>,
+    pub(super) says: Arc<[super::super::library::Said]>,
     pub(super) said: Node,
     pub(super) at: Option<usize>,
 }
@@ -1245,7 +1245,7 @@ pub fn check_chain_links(
             };
             let said = reading.said;
             let lines: Vec<Node> =
-                reading.says.into_iter().map(|s| s.written).collect();
+                reading.says.iter().map(|s| s.written.clone()).collect();
             if reading.at.is_none() {
                 report.say(
                     &thm.path,

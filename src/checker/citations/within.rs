@@ -123,7 +123,9 @@ fn line_says(thm: &Theorem, step: &Step, r: &str, known: &Known) -> Vec<Node> {
         .iter()
         .filter(|s| s.number == place)
         .flat_map(|s| {
-            known.says(&super::super::library::Stated::Written(s.claim.clone()))
+            known
+                .says(&super::super::library::Stated::Written(s.claim.clone()))
+                .to_vec()
         })
         .map(|s| s.written)
         .collect()

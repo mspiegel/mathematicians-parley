@@ -928,7 +928,7 @@ pub(super) fn maps_asked(step: &Step, known: &Known, library: &Library) -> MapsA
     let mut cited_lines: Vec<Node> = Vec::new();
     for r in &step.just.refs {
         if let Some(stated) = scope.get(r) {
-            cited_lines.extend(known.says(stated).into_iter().map(|s| s.written));
+            cited_lines.extend(known.says(stated).iter().map(|s| s.written.clone()));
         }
     }
     // A name the step cites a define of is the map it names, g(x) with
