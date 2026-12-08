@@ -413,12 +413,9 @@ pub struct NodeData {
     /// A hash of the shape, worked out from the parts and not the text
     /// (`spelt_alike`).
     shape_hash: OnceLock<u64>,
-    /// The node in its standard form, every identity element dropped
-    /// (`matching::standardized`), worked out the first time a context asks.
-    standard: OnceLock<CachedStandard>,
-    /// The node in its standard spelling alone, identity elements kept
-    /// (`matching::spelt_standardized`).
-    spelt: OnceLock<CachedStandard>,
+    /// The node's standard form and spelling, made the first time either
+    /// is asked for (`Standards`).
+    standards: OnceLock<Box<Standards>>,
     /// The characters of the sentence the parser read this node from, for
     /// a tool that restates a part of what was written; none for a node
     /// built any other way.
@@ -435,6 +432,19 @@ pub struct NodeData {
 pub struct CachedStandard {
     pub context: u64,
     pub made: Option<Arc<Standardized>>,
+}
+
+/// What a node keeps of its standard forms, apart from the node: about
+/// one node in forty is ever asked for one (`matching::standardized`), and
+/// kept in the node the two would make every node 40 bytes larger.
+#[derive(Default)]
+struct Standards {
+    /// The node in its standard form, every identity element dropped
+    /// (`matching::standardized`), worked out the first time a context asks.
+    standard: OnceLock<CachedStandard>,
+    /// The node in its standard spelling alone, identity elements kept
+    /// (`matching::spelt_standardized`).
+    spelt: OnceLock<CachedStandard>,
 }
 
 /// A parsed formula: a notation, the sort of what it builds, its children,
@@ -493,8 +503,7 @@ impl Node {
             rpn: None,
             shape: OnceLock::new(),
             shape_hash: OnceLock::new(),
-            standard: OnceLock::new(),
-            spelt: OnceLock::new(),
+            standards: OnceLock::new(),
             span: None,
             grouped: false,
         }))
@@ -548,8 +557,7 @@ impl Node {
             rpn: None,
             shape: OnceLock::new(),
             shape_hash: OnceLock::new(),
-            standard: OnceLock::new(),
-            spelt: OnceLock::new(),
+            standards: OnceLock::new(),
             span: None,
             grouped: false,
         }))
@@ -614,8 +622,7 @@ impl Node {
             data.grouped = grouped;
             data.shape = OnceLock::new();
             data.shape_hash = OnceLock::new();
-            data.standard = OnceLock::new();
-            data.spelt = OnceLock::new();
+            data.standards = OnceLock::new();
             return self;
         }
         Node(Arc::new(NodeData {
@@ -627,8 +634,7 @@ impl Node {
             rpn: self.rpn.clone(),
             shape: OnceLock::new(),
             shape_hash: OnceLock::new(),
-            standard: OnceLock::new(),
-            spelt: OnceLock::new(),
+            standards: OnceLock::new(),
             span,
             grouped,
         }))
@@ -654,8 +660,7 @@ impl Node {
             rpn: self.rpn.clone(),
             shape: OnceLock::new(),
             shape_hash: OnceLock::new(),
-            standard: OnceLock::new(),
-            spelt: OnceLock::new(),
+            standards: OnceLock::new(),
             span: None,
             grouped: self.grouped,
         }))
@@ -673,8 +678,7 @@ impl Node {
             rpn: Some(rpn.clone()),
             shape: OnceLock::new(),
             shape_hash: OnceLock::new(),
-            standard: OnceLock::new(),
-            spelt: OnceLock::new(),
+            standards: OnceLock::new(),
             span: None,
             grouped: false,
         }))
@@ -704,12 +708,18 @@ impl Node {
 
     /// Where the node's standard form is kept (`CachedStandard`).
     pub fn standard_cache(&self) -> &OnceLock<CachedStandard> {
-        &self.standard
+        &self.standards().standard
     }
 
     /// Where the node's standard spelling alone is kept (`CachedStandard`).
     pub fn spelt_cache(&self) -> &OnceLock<CachedStandard> {
-        &self.spelt
+        &self.standards().spelt
+    }
+
+    /// The node's standard forms, made empty the first time one is asked
+    /// for: whoever asks fills it.
+    fn standards(&self) -> &Standards {
+        self.standards.get_or_init(Box::default)
     }
 
     /// A parenthesis-free rendering, which is what two instances are
