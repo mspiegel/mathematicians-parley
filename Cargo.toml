@@ -14,11 +14,21 @@ path = "src/lib.rs"
 name = "parley"
 path = "src/main.rs"
 
+[features]
+default = ["peak-counting"]
+# The allocator counts what each thread allocates, so that the Metamath build,
+# elaborating several proofs at once, can say what one proof held at its peak.
+peak-counting = ["dep:allocation-counter"]
+# The allocator counts every allocation and records the stack of a sample of
+# them, and the program reports both when it ends (`src/alloc_profile.rs`).
+# A program has one allocator, so this is built without the default:
+# `cargo build --release --no-default-features --features alloc-profile`.
+alloc-profile = ["dep:tracking-allocator", "dep:backtrace"]
+
 [dependencies]
-# Counts what each thread allocates, so that the Metamath build, elaborating
-# several proofs at once, can say what one proof held at its peak.
-allocation-counter = "0.8"
+allocation-counter = { version = "0.8", optional = true }
 annotate-snippets = "0.11"
+backtrace = { version = "0.3", optional = true }
 fancy-regex = "0.17"
 indexmap = "2"
 # 0.3.9 has the fix for a slice index out of bounds in its verifier
@@ -33,6 +43,7 @@ rustc-hash = "2.1"
 # Reads what lean4export writes of the Lean build, for the gate's read-back.
 serde_json = "1"
 sha2 = "0.10"
+tracking-allocator = { version = "0.4", optional = true, default-features = false }
 unicode-normalization = "0.1"
 unicode-segmentation = "1"
 unicode-properties = { version = "0.1", default-features = false, features = ["general-category"] }
