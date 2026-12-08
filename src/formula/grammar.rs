@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::mem;
 use std::ops::{Deref, DerefMut};
 use std::slice;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use indexmap::{IndexMap, IndexSet};
 use rustc_hash::FxBuildHasher;
@@ -179,6 +179,7 @@ pub struct Parsed(Frozen<String, SentenceReadings, FxBuildHasher>);
 /// looked up by is compared where it stands, with nothing built to look it
 /// up: the names it writes are found once, and each lookup asks the sorts
 /// about those names.
+#[derive(Clone)]
 struct SentenceReadings {
     /// The names the sentence writes, each once, in the order they first
     /// appear.
@@ -188,6 +189,7 @@ struct SentenceReadings {
 
 /// A reading of a sentence, and everything it depends on besides the
 /// sentence and the grammar.
+#[derive(Clone)]
 struct KeptReading {
     /// What the sorts said of each of the sentence's names, in its order.
     names: Vec<NameFacts>,
@@ -197,7 +199,7 @@ struct KeptReading {
 }
 
 /// What the sorts say of one name, as far as a reading depends on it.
-#[derive(PartialEq)]
+#[derive(Clone, PartialEq)]
 struct NameFacts {
     sort: Option<Sort>,
     range: Option<String>,
@@ -271,7 +273,30 @@ impl SentenceReadings {
             node,
         });
     }
+
+    /// The readings `more` kept of the same sentence, kept here as well:
+    /// each was read under sorts none of these held for, as it was looked
+    /// for here first.
+    fn join(&mut self, more: SentenceReadings) {
+        self.read.extend(more.read);
+    }
 }
+
+/// What the last reading of a corpus parsed, kept for the next reading of
+/// the same records (`Grammar::seed_with_earlier`).
+struct Earlier {
+    /// The digest of the records its grammar was built from (`Grammar::load`).
+    digest: String,
+    parsed: Parsed,
+}
+
+/// What the last reading of a corpus parsed, for any thread. A process that
+/// checks the corpus many times over, as the tests that change one file and
+/// check again do, reads each check on threads of its own, and a thread's
+/// grammar ends with it: kept here, the sentences no change touched are
+/// read once for the whole process. One is kept, the last, so a process
+/// whose records change keeps no readings of records it no longer has.
+static EARLIER: Mutex<Option<Earlier>> = Mutex::new(None);
 
 /// The declared notations, the words and symbols they are written with, and
 /// the precedence order between their levels.
@@ -311,6 +336,9 @@ pub struct Grammar {
     notation_sorts: OnceCell<Arc<NotationSorts>>,
     binders: OnceCell<Arc<IndexMap<NotationId, Binds, FxBuildHasher>>>,
     binder_sides: OnceCell<Arc<BinderSides>>,
+    /// The digest of the records it was built from (`Grammar::load`), by
+    /// which what it read is kept for a later grammar of the same records.
+    digest: String,
 }
 
 thread_local! {
@@ -338,15 +366,34 @@ impl Grammar {
         if let Some(found) = LOADED.with_borrow(|loaded| loaded.get(&key).cloned()) {
             return Ok(found);
         }
-        let made = Arc::new(Grammar::build(records)?);
+        let made = Arc::new(Grammar::build(records, key.clone())?);
         LOADED.with_borrow_mut(|loaded| loaded.insert(key, Arc::clone(&made)));
         Ok(made)
     }
 
-    /// Every sentence this grammar has read itself, frozen, leaving it none
-    /// of its own: the corpus's reading hands them to every worker.
+    /// Read from now on with what the last reading of a corpus parsed,
+    /// where it was read with a grammar of the same records (`EARLIER`),
+    /// and with nothing seeded otherwise.
+    pub fn seed_with_earlier(&self) {
+        let earlier = EARLIER.lock().expect("no thread panicked holding it");
+        let parsed = match &*earlier {
+            Some(e) if e.digest == self.digest => e.parsed.clone(),
+            _ => Parsed::default(),
+        };
+        self.seed(&parsed);
+    }
+
+    /// Every sentence this grammar has read, those it was seeded with and
+    /// those it read itself, frozen, leaving it none of its own: the
+    /// corpus's reading hands them to every worker, and keeps them for the
+    /// next reading of the same records (`EARLIER`).
     pub fn freeze(&self) -> Parsed {
-        Parsed(self.readings.freeze())
+        let parsed = Parsed(self.readings.freeze(SentenceReadings::join));
+        *EARLIER.lock().expect("no thread panicked holding it") = Some(Earlier {
+            digest: self.digest.clone(),
+            parsed: parsed.clone(),
+        });
+        parsed
     }
 
     /// Read from now on with the sentences `parsed` holds, looked for there
@@ -355,7 +402,7 @@ impl Grammar {
         self.readings.seed_with(parsed.0.clone());
     }
 
-    fn build(records: &[Record]) -> Checked<Grammar> {
+    fn build(records: &[Record], digest: String) -> Checked<Grammar> {
         let (notations, words, symbols) = compile_notations(records)?;
         let functions = library_functions(records)?;
         let long_names = functions
@@ -374,6 +421,7 @@ impl Grammar {
             .map(|r| r.name.clone())
             .collect();
         Ok(Grammar {
+            digest,
             notations,
             words,
             symbols,

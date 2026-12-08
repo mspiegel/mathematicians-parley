@@ -347,6 +347,7 @@ struct Taken {
 /// frozen for the workers' grammars to start from.
 fn sorts_of(corpus: &Corpus) -> Checked<Sorted> {
     let grammar = Grammar::load(&corpus.records)?;
+    grammar.seed_with_earlier();
     let env = Env {
         g: &grammar,
         scopes: &corpus.scopes,

@@ -199,9 +199,29 @@ impl<K: Hash + Eq, V> Seeded<K, V> {
         *self.seed.borrow_mut() = seed;
     }
 
-    /// What this worker worked out itself, frozen to seed others with,
-    /// leaving its own memo empty.
-    pub fn freeze(&self) -> Frozen<K, V, FxBuildHasher> {
-        Frozen::from(self.own.take())
+    /// The seed and what this worker worked out itself, together and
+    /// frozen to seed others with, leaving its own memo empty. Where its
+    /// own has an entry for a key the seed holds, the two are joined by
+    /// `join`, which is given the seed's entry and its own.
+    pub fn freeze(&self, join: impl Fn(&mut V, V)) -> Frozen<K, V, FxBuildHasher>
+    where
+        K: Clone,
+        V: Clone,
+    {
+        let own = self.own.take();
+        let seed = self.seed.borrow().clone();
+        if own.is_empty() {
+            return seed;
+        }
+        let mut whole = IndexMap::clone(&seed);
+        for (key, value) in own {
+            match whole.get_mut(&key) {
+                Some(seeded) => join(seeded, value),
+                None => {
+                    whole.insert(key, value);
+                }
+            }
+        }
+        Frozen::from(whole)
     }
 }
