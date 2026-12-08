@@ -654,6 +654,7 @@ fn read(
         refused: None,
         refused_order: false,
         unimported: None,
+        leaves: SmallVec::new(),
     };
     let read = p.expression(None, &[])?;
     // A hyphen standing apart is the minus sign mistyped, which is what a
@@ -1127,6 +1128,7 @@ fn set_read(
         refused: None,
         refused_order: false,
         unimported: None,
+        leaves: SmallVec::new(),
     };
     let read = match p.expression(None, &[]) {
         Ok(read) => read,
@@ -1322,6 +1324,11 @@ struct Parser<'a> {
     /// import it. Said over every other reason where the sentence does not
     /// read, since it is a defect of the text whatever else was tried.
     unimported: Option<String>,
+    /// The leaf each token reads as, by the token's place, kept the first
+    /// time it is made (`leaf`); None for a token not yet reached as one.
+    /// Made a slot for every token at the first, and inline where the
+    /// sentence is short, as most are.
+    leaves: SmallVec<[Option<Node>; 16]>,
 }
 
 /// Why a notation the text writes was turned away (`Parser::refused`).
@@ -1594,51 +1601,7 @@ impl<'a> Parser<'a> {
             }
         }
         if tok.kind == TokenKind::Name || tok.kind == TokenKind::Numeral {
-            let leaf = if tok.kind == TokenKind::Name {
-                // A name the theorem does not introduce that its file imports
-                // from the library has the library function's sort; one the
-                // theorem introduces, as C a point or a set, is the theorem's,
-                // whether its sort is settled or not.
-                let own = self.sorts.introduces(&tok.text);
-                let library = || {
-                    (!own && self.sorts.imported.contains(tok.text.as_str()))
-                        .then(|| self.g.function_sorts.get(tok.text.as_str()))
-                        .flatten()
-                };
-                // Applied without the import, it is a defect of the file's,
-                // however else the letters might be read.
-                let applied = self
-                    .t
-                    .get(self.i + 1)
-                    .is_some_and(|t| t.kind == TokenKind::Open);
-                if let Some(f) = self.g.functions.get(tok.text.as_str()) {
-                    if applied
-                        && !own
-                        && !self.sorts.imported.contains(tok.text.as_str())
-                    {
-                        return Err(Stop::Defect(Problem::new(
-                            self.path,
-                            self.line,
-                            format!(
-                                "{} is the library's function {}, and this file does not import it: write `{}`",
-                                tok.text,
-                                f.cited(),
-                                f.import()
-                            ),
-                        )));
-                    }
-                }
-                let sort = self
-                    .sorts
-                    .get(tok.text.as_str())
-                    .or_else(library)
-                    .cloned()
-                    .unwrap_or_else(Sort::unknown);
-                Node::name(sort, &tok.text)
-            } else {
-                Node::numeral(&tok.text)
-            };
-            let leaf = leaf.spanned(tok.at, tok.at + tok.text.chars().count());
+            let leaf = self.leaf(&tok)?;
             if cands.is_empty() {
                 self.i += 1;
                 return Ok(Some(leaf));
@@ -1650,6 +1613,69 @@ impl<'a> Parser<'a> {
             return Ok(Some(leaf));
         }
         self.apply(&cands, None)
+    }
+
+    /// The name or numeral the token at `i` is, `tok`.
+    ///
+    /// A parse reaches a token once for every notation it tries there, and
+    /// the leaf is the same each time, being made from the token and the
+    /// sorts alone; it is made the first time and kept (`leaves`).
+    fn leaf(&mut self, tok: &Token) -> Result<Node, Stop> {
+        if let Some(Some(leaf)) = self.leaves.get(self.i) {
+            return Ok(leaf.clone());
+        }
+        let leaf = self.made_leaf(tok)?;
+        if self.leaves.is_empty() {
+            self.leaves.resize(self.t.len(), None);
+        }
+        self.leaves[self.i] = Some(leaf.clone());
+        Ok(leaf)
+    }
+
+    /// `leaf`, made.
+    fn made_leaf(&self, tok: &Token) -> Result<Node, Stop> {
+        let leaf = if tok.kind == TokenKind::Name {
+            // A name the theorem does not introduce that its file imports
+            // from the library has the library function's sort; one the
+            // theorem introduces, as C a point or a set, is the theorem's,
+            // whether its sort is settled or not.
+            let own = self.sorts.introduces(&tok.text);
+            let library = || {
+                (!own && self.sorts.imported.contains(tok.text.as_str()))
+                    .then(|| self.g.function_sorts.get(tok.text.as_str()))
+                    .flatten()
+            };
+            // Applied without the import, it is a defect of the file's,
+            // however else the letters might be read.
+            let applied = self
+                .t
+                .get(self.i + 1)
+                .is_some_and(|t| t.kind == TokenKind::Open);
+            if let Some(f) = self.g.functions.get(tok.text.as_str()) {
+                if applied && !own && !self.sorts.imported.contains(tok.text.as_str()) {
+                    return Err(Stop::Defect(Problem::new(
+                            self.path,
+                            self.line,
+                            format!(
+                                "{} is the library's function {}, and this file does not import it: write `{}`",
+                                tok.text,
+                                f.cited(),
+                                f.import()
+                            ),
+                        )));
+                }
+            }
+            let sort = self
+                .sorts
+                .get(tok.text.as_str())
+                .or_else(library)
+                .cloned()
+                .unwrap_or_else(Sort::unknown);
+            Node::name(sort, &tok.text)
+        } else {
+            Node::numeral(&tok.text)
+        };
+        Ok(leaf.spanned(tok.at, tok.at + tok.text.chars().count()))
     }
 
     /// The sort a name has where something says it: the theorem, or the
@@ -2249,6 +2275,7 @@ impl<'a> Parser<'a> {
                 refused: None,
                 refused_order: false,
                 unimported: None,
+                leaves: SmallVec::new(),
             };
             let read = sub.expression(None, &[])?;
             if self.unimported.is_none() {
