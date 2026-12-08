@@ -160,6 +160,7 @@ pub struct Grammar {
     readings: RefCell<IndexMap<ReadingKey, Node, FxBuildHasher>>,
     notation_sorts: OnceCell<Rc<NotationSorts>>,
     binders: OnceCell<Arc<IndexMap<NotationId, Binds, FxBuildHasher>>>,
+    binder_sides: OnceCell<Rc<BinderSides>>,
 }
 
 thread_local! {
@@ -224,6 +225,7 @@ impl Grammar {
             readings: RefCell::new(IndexMap::default()),
             notation_sorts: OnceCell::new(),
             binders: OnceCell::new(),
+            binder_sides: OnceCell::new(),
         })
     }
 
@@ -235,6 +237,16 @@ impl Grammar {
         Arc::clone(
             self.binders
                 .get_or_init(|| Arc::new(matching::binding_context(&self.notations).0)),
+        )
+    }
+
+    /// What the binders say of the names they bind, read the first time a
+    /// sentence asks and shared by every one after: it depends on the
+    /// notations alone, and reading it reads every binder's `sort` field.
+    fn binder_sides(&self) -> Rc<BinderSides> {
+        Rc::clone(
+            self.binder_sides
+                .get_or_init(|| Rc::new(BinderSides::read(self))),
         )
     }
 
@@ -813,15 +825,66 @@ fn folded(n: &Notation, node: Node, begin: Option<usize>, end: Option<usize>) ->
 /// _` and `{_ ⊆ _ : _}`), and which literal before one makes the name a set
 /// (`sets` in `for all sets _, _`). A literal two binders read otherwise
 /// says nothing, as `all` does, which `for all _ ∈ _` and `for all _ ⊆ _`
-/// both write before their name.
-struct BinderSides<'a> {
-    part_of: IndexMap<&'a str, bool>,
-    named_set: IndexMap<&'a str, Option<&'static str>>,
+/// both write before their name. Read once for a grammar
+/// (`Grammar::binder_sides`).
+struct BinderSides {
+    part_of: IndexMap<String, bool>,
+    named_set: IndexMap<String, Option<&'static str>>,
+    /// The literal standing just before a filling binder's name, and what
+    /// the set it fills holds.
+    named_after: IndexMap<String, Sort>,
 }
 
-fn binder_sides(g: &Grammar) -> BinderSides<'_> {
-    let mut part_of: IndexMap<&str, bool> = IndexMap::new();
-    let mut named_set: IndexMap<&str, Option<&'static str>> = IndexMap::new();
+impl BinderSides {
+    fn read(g: &Grammar) -> BinderSides {
+        let (part_of, named_set) = sides_of_sorts(g);
+        BinderSides {
+            part_of,
+            named_set,
+            named_after: named_after(g),
+        }
+    }
+}
+
+/// The literal standing just before each filling binder's name, and what
+/// the set it fills holds (`BinderSides::named_after`).
+fn named_after(g: &Grammar) -> IndexMap<String, Sort> {
+    let mut named_after: IndexMap<String, Sort> = IndexMap::new();
+    for n in &g.notations {
+        let (Some(fill), Some(binds)) = (&n.fill, &n.binds) else {
+            continue;
+        };
+        let Some(held) = Whole::read(&fill.yields)
+            .and_then(Sort::whole)
+            .and_then(|s| holds(&s))
+        else {
+            continue;
+        };
+        let mut seen = 0;
+        for (k, part) in n.parts.iter().enumerate() {
+            if !part.is_hole() {
+                continue;
+            }
+            if binds.held.contains(&seen) && k > 0 {
+                if let Some(lit) = n.parts[k - 1].literal() {
+                    named_after.insert(lit.to_string(), held.clone());
+                }
+            }
+            seen += 1;
+        }
+    }
+    named_after
+}
+
+/// `BinderSides::part_of` and `named_set`, from the binders' `sort` fields.
+fn sides_of_sorts(
+    g: &Grammar,
+) -> (
+    IndexMap<String, bool>,
+    IndexMap<String, Option<&'static str>>,
+) {
+    let mut part_of: IndexMap<String, bool> = IndexMap::new();
+    let mut named_set: IndexMap<String, Option<&'static str>> = IndexMap::new();
     for n in &g.notations {
         // A pattern laying out another notation's holes in its own order
         // is read by that notation's field, not by its own.
@@ -843,7 +906,7 @@ fn binder_sides(g: &Grammar) -> BinderSides<'_> {
                     .hole_category(seen)
                     .filter(|c| matches!(*c, "set" | "group-set" | "set-of-sets"));
                 if let Some(before) = n.parts[k - 1].literal() {
-                    let entry = named_set.entry(before).or_insert(category);
+                    let entry = named_set.entry(before.to_string()).or_insert(category);
                     if *entry != category {
                         *entry = None;
                     }
@@ -854,7 +917,7 @@ fn binder_sides(g: &Grammar) -> BinderSides<'_> {
                     (n.parts.get(k + 1).and_then(Part::literal), next_is_set)
                 {
                     let same = category.is_some() && sig.same_sort(seen, seen + 1);
-                    let entry = part_of.entry(after).or_insert(same);
+                    let entry = part_of.entry(after.to_string()).or_insert(same);
                     if *entry != same {
                         *entry = false;
                     }
@@ -863,7 +926,7 @@ fn binder_sides(g: &Grammar) -> BinderSides<'_> {
             seen += 1;
         }
     }
-    BinderSides { part_of, named_set }
+    (part_of, named_set)
 }
 
 /// A sentence's text and tokens, with where it was written, for reading a
@@ -996,39 +1059,13 @@ fn bound_sorts(
     let (tokens, g) = (sentence.tokens, sentence.g);
     let mut out: IndexMap<String, Sort> = IndexMap::new();
     let sort_of = |name: &str| sorts.get(name).cloned().unwrap_or_default();
-    let sides = binder_sides(g);
-    // The literal standing just before a filling binder's name, and what the
-    // set it fills holds.
-    let mut named_after: IndexMap<&str, Sort> = IndexMap::new();
-    for n in &g.notations {
-        let (Some(fill), Some(binds)) = (&n.fill, &n.binds) else {
-            continue;
-        };
-        let Some(held) = Whole::read(&fill.yields)
-            .and_then(Sort::whole)
-            .and_then(|s| holds(&s))
-        else {
-            continue;
-        };
-        let mut seen = 0;
-        for (k, part) in n.parts.iter().enumerate() {
-            if !part.is_hole() {
-                continue;
-            }
-            if binds.held.contains(&seen) && k > 0 {
-                if let Some(lit) = n.parts[k - 1].literal() {
-                    named_after.insert(lit, held.clone());
-                }
-            }
-            seen += 1;
-        }
-    }
+    let sides = g.binder_sides();
     for pair in tokens.windows(2) {
         let (word, x) = (&pair[0], &pair[1]);
         if x.kind != TokenKind::Name || !sort_of(&x.text).is_unknown() {
             continue;
         }
-        if let Some(held) = named_after.get(word.text.as_str()) {
+        if let Some(held) = sides.named_after.get(word.text.as_str()) {
             out.entry(x.text.to_string()).or_insert(held.clone());
         } else if let Some(Some(category)) = sides.named_set.get(word.text.as_str()) {
             out.entry(x.text.to_string()).or_insert(Sort::of(category));
