@@ -1231,15 +1231,9 @@ column i replaced by b` is A with b for its column i, as Cramer's rule
 writes it: `x(i) = det(A with column i replaced by b)/det(A)`. `A with row i
 and column j removed` is the (n − 1) × (n − 1) matrix left when they are
 struck out, renumbered so that its rows and columns run 1, …, n − 1. With
-
-```
-A = | 1  2  3 |
-    | 4  5  6 |
-    | 7  8  9 |
-```
-
-`A with row 2 and column 1 removed` is [[2, 3], [8, 9]]: old row 3 is now
-row 2.
+A the matrix whose rows are (1, 2, 3), (4, 5, 6) and (7, 8, 9), `A with row
+2 and column 1 removed` is the matrix whose rows are (2, 3) and (8, 9): old
+row 3 is now row 2.
 
 **det and adj are written `det(A)` and `adj(A)`**, and an entry of the
 adjugate is `adj(A)(i, j)`. What they mean is in their definitions

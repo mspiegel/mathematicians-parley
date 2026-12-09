@@ -1013,7 +1013,7 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "step 10 cites thm:product-reorder, which asks for",
         ),
-        // `let p be a polynomial` says p is one, and an item asking that of
+        // `let p : ℂ → ℂ be a polynomial` says p is one, and an item asking that of
         // what it is cited at asks it of the lines the step names.
         case(
             "divide by x − a without saying p is a polynomial",

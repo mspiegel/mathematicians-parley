@@ -24,7 +24,7 @@
 
 
 theorem remainder
-  let p be a polynomial                                               (H1)
+  let p : ℂ → ℂ be a polynomial                                       (H1)
   let a ∈ ℂ                                                           (H2)
   then        there is a polynomial q with p(x) = (x − a)·q(x) + p(a) for all x ∈ ℂ
   metamath-proof metamath-bridges/polynomials/gplyrem
@@ -33,7 +33,7 @@ theorem remainder
   lean-proof  lean-bridges/polynomials/remainder
 
 mundane theorem polynomial-value
-  let p be a polynomial                                               (H1)
+  let p : ℂ → ℂ be a polynomial                                       (H1)
   let x ∈ ℂ                                                           (H2)
   then        p(x) ∈ ℂ
   metamath-proof metamath-bridges/polynomials/gplyval

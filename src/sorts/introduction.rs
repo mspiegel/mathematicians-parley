@@ -209,8 +209,8 @@ pub enum Form {
     Property { name: String, domain: String },
     /// `E be a function on X`.
     FunctionOn { name: String, set: String },
-    /// `p be a polynomial`.
-    Polynomial(String),
+    /// `p : ℂ → ℂ be a polynomial`: the name, and its type as written.
+    Polynomial { name: String, typed: String },
     /// `f : A → B be one-to-one`: the type, and what follows `be`.
     FunctionBeing { typed: String, being: String },
     /// `f : A → B`.
@@ -275,10 +275,18 @@ impl Introduction {
                     set: after_words(text, 5).to_string(),
                 }
             }
-            ["be", "a", "polynomial"] => return Form::Polynomial(name),
             _ => {}
         }
         if let Some(TypedBeing { typed, being }) = typed_being(text) {
+            // A polynomial is a function said to be one, as one-to-one is,
+            // and what says it is `p is a polynomial`, a notation of the
+            // function alone and not of its type.
+            if let (Some(name), "a polynomial") = (typed_name(text), being) {
+                return Form::Polynomial {
+                    name: name.to_string(),
+                    typed: typed.to_string(),
+                };
+            }
             return Form::FunctionBeing {
                 typed: typed.to_string(),
                 being: being.to_string(),
@@ -337,7 +345,7 @@ impl Introduction {
             Form::Set(name)
             | Form::Point(name)
             | Form::Element(name)
-            | Form::Polynomial(name)
+            | Form::Polynomial { name, .. }
             | Form::NotIn(name)
             | Form::Property { name, .. }
             | Form::FunctionOn { name, .. }
@@ -376,12 +384,10 @@ impl Introduction {
             Form::Group {
                 group, identity, ..
             } => vec![group, identity],
-            Form::Set(name)
-            | Form::Point(name)
-            | Form::Element(name)
-            | Form::Polynomial(name) => {
+            Form::Set(name) | Form::Point(name) | Form::Element(name) => {
                 vec![name]
             }
+            Form::Polynomial { name, typed } => vec![typed, name],
             Form::Property { name, domain } => vec![name, domain],
             Form::FunctionOn { name, set } => vec![name, set],
             Form::FunctionBeing { typed, .. } => vec![typed],
@@ -398,9 +404,10 @@ impl Introduction {
     /// What the line asserts, which a citation of it supplies: a membership
     /// and a function's type as written; `X ∈ 𝒫A` of a part, which is what
     /// `for all X ⊆ A` ranges over; what `be` says of a function, `f : A → B
-    /// is one-to-one`; that a function is on its set, and a polynomial one;
-    /// that a group is finite; of a graph given in full, its two sets, that
-    /// the names in each differ, and which vertices each edge joins. A
+    /// is one-to-one`, and of a polynomial that it is one; that a function
+    /// is on its set; that a group is finite; of a graph given in full, its
+    /// two sets, that the names in each differ, and which vertices each edge
+    /// joins. A
     /// thing named of a sort, an element, a set, a point, a property, a
     /// group or a graph named and no more, asserts nothing.
     pub fn asserted(&self, g: &Grammar, sorts: &Sorts) -> Checked<Vec<Node>> {
@@ -433,7 +440,7 @@ impl Introduction {
                     &[("f", &f), ("S", &s)],
                 )?]
             }
-            Form::Polynomial(name) => {
+            Form::Polynomial { name, .. } => {
                 let p = read(name)?;
                 vec![filled("p is a polynomial", g, sorts, &[("p", &p)])?]
             }

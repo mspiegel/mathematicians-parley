@@ -2233,7 +2233,10 @@ pub fn check_function_names(
             let said = Introduction::read(Written::new(body, &thm.path, no));
             let function = matches!(
                 said.form,
-                Form::Function | Form::FunctionBeing { .. } | Form::FunctionOn { .. }
+                Form::Function
+                    | Form::FunctionBeing { .. }
+                    | Form::FunctionOn { .. }
+                    | Form::Polynomial { .. }
             );
             if let (true, Some(name)) = (function, said.name()) {
                 say(&thm.path, no, name, &imported);

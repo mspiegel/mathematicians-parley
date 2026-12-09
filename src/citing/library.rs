@@ -506,6 +506,7 @@ impl<'a> Library<'a> {
                     | Form::Graph(_)
                     | Form::GraphListed(_)
                     | Form::FunctionBeing { .. }
+                    | Form::Polynomial { .. }
             );
             if let (true, Some(letter)) = (of_kind, introduced.name()) {
                 out.push(KindLine {
@@ -930,7 +931,7 @@ impl<'a> Library<'a> {
                 // (`listed_names`).
                 Form::FunctionBeing { .. }
                 | Form::FunctionOn { .. }
-                | Form::Polynomial(_)
+                | Form::Polynomial { .. }
                 | Form::GraphListed(_)
                 | Form::Part { .. } => {
                     // A part that does not read is `check_statements`'s to

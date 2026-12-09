@@ -62,7 +62,10 @@ impl<'a> Elaborator<'a> {
                 ),
             ));
         };
-        let split = matches!(form, Some(Form::NotIn(_) | Form::FunctionBeing { .. }));
+        let split = matches!(
+            form,
+            Some(Form::NotIn(_) | Form::FunctionBeing { .. } | Form::Polynomial { .. })
+        );
         let node = self.to_term(one);
         let (own, recorded) = match (split, node.label(), node.children()) {
             (true, Some("wa"), [left, right]) => {
@@ -100,12 +103,14 @@ impl<'a> Elaborator<'a> {
         // `f : ℕ → ℤ be one-to-one and onto`; a ∉ X's sethood is the kind
         // the line introducing a says.
         let line = match form {
-            Some(Form::FunctionBeing { .. }) => match &entry.by {
-                SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at) => {
-                    Some(at.line.clone())
+            Some(Form::FunctionBeing { .. } | Form::Polynomial { .. }) => {
+                match &entry.by {
+                    SuppliedBy::Line(at) | SuppliedBy::SaidOnce(at) => {
+                        Some(at.line.clone())
+                    }
+                    _ => None,
                 }
-                _ => None,
-            },
+            }
             _ => self.kind_line(step, at)?,
         };
         let left =

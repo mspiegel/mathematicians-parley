@@ -1143,7 +1143,7 @@ pub(super) fn lemma_of(
                     .get(1)
                     .is_some_and(|set| set.notation() == PLANE);
             let introduced = match said.notation() {
-                _ if polynomial => format!("{} be a polynomial", name.text()),
+                _ if polynomial => format!("{} : ℂ → ℂ be a polynomial", name.text()),
                 _ if point => format!("{} be a point", name.text()),
                 MEMBERSHIP | FUNCTION_TYPE => ctx.g.print(&said),
                 _ => continue,
