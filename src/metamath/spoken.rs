@@ -25,7 +25,7 @@ use crate::notations::{APPLICATION, APPLICATION_TO_TWO, SUPERSCRIPT};
 use crate::outcome::Checked;
 use crate::rules::NUMERALS;
 use crate::sorts::powers::needs_not_be_whole;
-use crate::targets::{is_context, is_hole, repeated};
+use crate::targets::{is_context, is_hole, repeated, shape_part};
 use crate::term::Rpn;
 use crate::term::Term;
 
@@ -41,6 +41,10 @@ enum Pattern {
     Hole(usize),
     Apply(String, Vec<Pattern>),
     Fixed(Rpn),
+    /// A part of the shape of what fills a hole, `@rows1`: whatever stands
+    /// there, since the hole's term fixes it, and the term read back is
+    /// compared whole.
+    Shape,
 }
 
 /// What a binder around a part says of a letter it binds, as the page reads
@@ -705,6 +709,10 @@ impl Elaborator<'_> {
     fn pattern_tree(&self, target: &str) -> Option<Pattern> {
         let mut stack: Vec<Pattern> = Vec::new();
         for token in target.split_whitespace() {
+            if shape_part(token).is_some() {
+                stack.push(Pattern::Shape);
+                continue;
+            }
             if is_context(token) {
                 stack.push(Pattern::Fixed(self.names.get(token)?.clone()));
                 continue;
@@ -755,6 +763,7 @@ impl Elaborator<'_> {
                 }
             }
             Pattern::Fixed(rpn) => self.rpn(term) == *rpn,
+            Pattern::Shape => true,
             Pattern::Apply(label, args) => {
                 term.label() == Some(label.as_str())
                     && term.children().len() == args.len()

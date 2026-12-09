@@ -18,13 +18,15 @@ const FILES: [&str; 3] = [
 
 /// The partial operations the library has: each has a value only where a
 /// fact about its inputs holds.
-const PARTIAL: [&str; 6] = [
+const PARTIAL: [&str; 8] = [
     "multiplicative",
     "power",
     "real-power",
     "square-root",
     "root",
     "ln",
+    "matrix-entry",
+    "vector-entry",
 ];
 
 fn records() -> Vec<Record> {
@@ -71,6 +73,8 @@ fn every_partial_operation_states_a_condition_that_reads() {
             "_1 > 0 or (_1 ≥ 0 and _2 > 0)",
             "_1 ≥ 0",
             "_1 is odd or _2 ≥ 0",
+            "_2 ∈ {1, …, @rows1} and _3 ∈ {1, …, @cols1}",
+            "_2 ∈ {1, …, @rows1}",
             "_1 > 0",
         ]
     );
@@ -93,5 +97,10 @@ fn every_partial_operation_states_a_condition_that_reads() {
     assert!(matches!(asks[3], Ask::AtLeastZero(0)));
     assert!(matches!(&asks[4], Ask::Either(odd, at_least)
         if matches!(**odd, Ask::Closed(_)) && matches!(**at_least, Ask::AtLeastZero(1))));
-    assert!(matches!(asks[5], Ask::Positive(0)));
+    // An entry's indices are each asked in a range, sized by the matrix.
+    assert!(matches!(&asks[5], Ask::Both(row, column)
+        if matches!(**row, Ask::Member { hole: 1, .. })
+            && matches!(**column, Ask::Member { hole: 2, .. })));
+    assert!(matches!(asks[6], Ask::Member { hole: 1, .. }));
+    assert!(matches!(asks[7], Ask::Positive(0)));
 }
