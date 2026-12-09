@@ -587,8 +587,11 @@ not written.
 ## Matrices
 
 **A matrix is a Mathlib `Matrix` indexed by the page's own numbers,
-`Finset.Icc 1 n` for its rows and `Finset.Icc 1 m` for its columns.** Row 2 on the page is row 2 in Lean, and an entry is
-written with the membership facts the page already has. A matrix is not
+`Finset.Icc 1 n` for its rows and `Finset.Icc 1 m` for its columns.** Row 2 on the page is row 2 in Lean.
+An entry is `LeanBridges.Matrices.entry A i j`: A's entry where i and j
+are in range and 0 elsewhere, so it is a number wherever it is written.
+That i and j are in range is the entry's condition, which the checker asks
+and records as it does a divisor's. A matrix is not
 written as a function on all integers, as a list of numbers is (`a : ℤ →
 ℝ`). Matrices are compared, as Cayley–Hamilton's `… = O` compares them, and
 two such functions agreeing on 1, …, n would still differ, so the writer

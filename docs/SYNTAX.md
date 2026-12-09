@@ -1198,7 +1198,12 @@ e`, is read the same way at two values.
 **A matrix is declared with its size.** `let A be an n × m matrix over ℝ`
 introduces A, with n rows and m columns, and `over ℂ` gives it complex
 entries. Its entry in row i and column j is `A(i, j)`, for i in {1, …, n}
-and j in {1, …, m}. A matrix is a function of two arguments, so a map of
+and j in {1, …, m}. That i and j are in range is the entry's condition,
+asked as a quotient's divisor is. Numerals show it, as do a line saying it,
+a sum whose index runs over the range, and the `let` line that put the
+letter there, `let i ∈ {1, …, n}`, which is said once. An entry of a matrix
+over ℝ is a real number, said once by the matrix's `let` line. A matrix is
+a function of two arguments, so a map of
 two arguments written out, `the map sending i ∈ {1, …, n}, j ∈ {1, …, m} to
 e`, is one. `the n × m matrices over ℝ` is the set of them, written where a
 set is wanted: a function's type, a define's domain, "for all" and "there
