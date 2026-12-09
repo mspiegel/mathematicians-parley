@@ -31,6 +31,7 @@ mod defines;
 mod geometry;
 mod imports;
 mod library;
+mod matrices;
 mod methods;
 mod numbers;
 mod reading;
@@ -965,6 +966,7 @@ fn cases() -> Vec<Case> {
     all.extend(calculations::cases());
     all.extend(methods::cases());
     all.extend(numbers::cases());
+    all.extend(matrices::cases());
     all.extend(geometry::cases());
     all
 }

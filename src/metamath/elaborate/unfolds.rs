@@ -5,8 +5,8 @@ use std::slice;
 use super::running::Folded;
 use super::*;
 use crate::checker::record::{
-    First, HeldByLines, InDomain, ObtainedPart, OrSide, Pointwise, Shown, ShownPart,
-    SubsetLine, Supplied, Unfolded,
+    ConditionBy, First, HeldByLines, InDomain, ObtainedPart, OrSide, Pointwise, Shown,
+    ShownPart, Sign, SubsetLine, Supplied, Unfolded,
 };
 use crate::citing::{HypothesisAt, Implication};
 use crate::corpus::records::LemmaReading;
@@ -1238,6 +1238,9 @@ impl<'a> Elaborator<'a> {
             Shown::Valued { typed, at } => {
                 self.derived_value(step, &said, typed, at, &set, scope, facts)
             }
+            Shown::Entry { matrix, .. } => {
+                self.derived_entry(&said, matrix, &set, scope, facts)
+            }
             // A sum by its terms at each index, each as the derivation has
             // it.
             Shown::Summed {
@@ -1523,6 +1526,160 @@ impl<'a> Elaborator<'a> {
             &[&held, &in_domain, &law],
         );
         self.value_carried(said, &codomain, set, made, scope)
+    }
+
+    /// `said ∈ set` for an entry of a matrix or a vector, `( i A j )` or
+    /// `( A ` i )` (`Shown::Entry`), by the set its `let` line puts it in,
+    /// `( RR ^m ( ( 1 ... n ) X. ( 1 ... m ) ) )`: `elmapi` makes it a
+    /// function on its indices, whose value there is in RR (`fovcdmd`, and
+    /// `ffvelcdm` for a vector). Each index is in its range by a line in
+    /// hand, a sum's or a binder's, or by the `let` introducing it, as the
+    /// checker shows the entry's condition.
+    fn derived_entry(
+        &mut self,
+        said: &Rpn,
+        matrix: &Node,
+        set: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        if !matrix.is_name() {
+            return Ok(None);
+        }
+        let letter = matrix.text().to_string();
+        let Some(space) = self.sets.get(&letter).map(|s| s.set.clone()) else {
+            return Ok(None);
+        };
+        let a = self.term(matrix)?;
+        let Some(held) = self.introduced_held(&a, &letter, &space, scope, facts)?
+        else {
+            return Ok(None);
+        };
+        let space_term = self.to_term(&space);
+        let [codomain, domain, _] = space_term.children() else {
+            return Ok(None);
+        };
+        let (codomain, domain) = (self.rpn(codomain), self.rpn(domain));
+        let mapped = t!(&domain, &codomain, &a, "wf");
+        let as_map = self.b.ap(
+            "elmapi",
+            &binds! {"A" => &a, "B" => &codomain, "C" => &domain},
+            &[],
+        );
+        let typed = self.b.ap(
+            "syl",
+            &binds! {"ph" => scope, "ps" => t!(&a, &space, "wcel"), "ch" => &mapped},
+            &[&held, &as_map],
+        );
+        let term = self.to_term(said);
+        let domain_term = self.to_term(&domain);
+        let made = match (term.children(), domain_term.children()) {
+            ([i, j, _], [rows, columns]) => {
+                let (i, j) = (self.rpn(i), self.rpn(j));
+                let (rows, columns) = (self.rpn(rows), self.rpn(columns));
+                let Some(in_rows) = self.index_held(&i, &rows, scope, facts)? else {
+                    return Ok(None);
+                };
+                let Some(in_columns) = self.index_held(&j, &columns, scope, facts)?
+                else {
+                    return Ok(None);
+                };
+                self.b.ap(
+                    "fovcdmd",
+                    &binds! {"ph" => scope, "A" => &i, "B" => &j, "C" => &codomain, "F" => &a, "R" => &rows, "S" => &columns},
+                    &[&typed, &in_rows, &in_columns],
+                )
+            }
+            ([i, _], _) => {
+                let i = self.rpn(i);
+                let Some(in_range) = self.index_held(&i, &domain, scope, facts)? else {
+                    return Ok(None);
+                };
+                let law = self.b.ap(
+                    "ffvelcdm",
+                    &binds! {"F" => &a, "A" => &domain, "B" => &codomain, "C" => &i},
+                    &[],
+                );
+                self.b.ap(
+                    "syl2anc",
+                    &binds! {"ph" => scope, "ps" => &mapped, "ch" => t!(&i, &domain, "wcel"), "th" => t!(said, &codomain, "wcel")},
+                    &[&typed, &in_range, &law],
+                )
+            }
+            _ => return Ok(None),
+        };
+        self.value_carried(said, &codomain, set, made, scope)
+    }
+
+    /// ( scope -> index ∈ range ) for an index of an entry: a line in hand
+    /// says it, a sum's or a binder's; numerals decide it, where the
+    /// checker recorded the entry's condition so (`ConditionBy::Numerals`),
+    /// by `elfzd`; or the `let` introducing the index.
+    fn index_held(
+        &mut self,
+        index: &Rpn,
+        range: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let inside = t!(index, range, "wcel");
+        if let Some(p) = self.held(facts, &inside, scope)? {
+            return Ok(Some(p));
+        }
+        if self.numerals_place(&inside)? {
+            let range_term = self.to_term(range);
+            let [low, high, _] = range_term.children() else {
+                return Ok(None);
+            };
+            let (low, high) = (self.rpn(low), self.rpn(high));
+            let what = format!("an entry's index asks {}", self.render(&inside));
+            let mut asked = Vec::new();
+            for fact in [
+                t!(&low, "cz", "wcel"),
+                t!(&high, "cz", "wcel"),
+                t!(index, "cz", "wcel"),
+                t!(&low, index, "cle", "wbr"),
+                t!(index, &high, "cle", "wbr"),
+            ] {
+                asked.push(self.real_fact(&fact, scope, facts, &what)?);
+            }
+            let refs: Vec<&Proof> = asked.iter().collect();
+            return Ok(Some(self.b.ap(
+                "elfzd",
+                &binds! {"ph" => scope, "M" => &low, "N" => &high, "K" => index},
+                &refs,
+            )));
+        }
+        let letter = self
+            .names
+            .iter()
+            .find(|(_, k)| *k == index)
+            .map(|(letter, _)| letter.clone());
+        match letter {
+            Some(letter) => self.introduced_held(index, &letter, range, scope, facts),
+            None => Ok(None),
+        }
+    }
+
+    /// Whether the checker recorded that numerals alone show `inside`, an
+    /// index in its range, as an entry's condition asks it
+    /// (`CheckedTheorem::conditions`).
+    fn numerals_place(&mut self, inside: &Rpn) -> Checked<bool> {
+        let placed: Vec<Node> = self
+            .checked
+            .conditions
+            .values()
+            .flatten()
+            .flat_map(|c| &c.parts)
+            .filter(|p| p.sign == Sign::Member && matches!(p.by, ConditionBy::Numerals))
+            .map(|p| p.term.clone())
+            .collect();
+        for fact in &placed {
+            if self.term(fact)? == *inside {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     /// ( scope -> wanted ) for a hypothesis of a cited item, from what the

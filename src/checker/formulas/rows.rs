@@ -1659,6 +1659,7 @@ impl MembershipIn {
             ranged: self.ranged.clone(),
             typed: &self.typed,
             in_sums: &self.in_sums,
+            shapes: known.shapes(),
             targets,
             ctx: known.ctx,
         }

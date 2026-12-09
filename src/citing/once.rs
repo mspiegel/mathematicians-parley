@@ -38,6 +38,7 @@ use crate::sorts::types_a_function;
 use super::library::Library;
 use super::parts::{Parts, SaidOnceFact};
 use crate::checker::record::{StatedAt, SuppliedBy};
+use crate::checker::shapes::Shapes;
 use crate::formula::page;
 use crate::matching::Context;
 use crate::methods::reals::{trig_value, Trig};
@@ -138,7 +139,8 @@ pub fn range_row(range: &Node) -> Option<&'static rules::RangeWithin> {
 /// They are added after what a membership implies is read (`finished`), so
 /// that `let k ∈ ℕ` gives k ∈ ℝ here and never k ≥ 1. A sum is said once
 /// by its term at every index, with the function types in scope, `typed`
-/// (`sum_said_once`).
+/// (`sum_said_once`), and an entry of a matrix or vector by the system its
+/// `let` line gives its entries, by `shapes`.
 ///
 /// What a term is said once to be is what the term it names is, so where
 /// the citation keeps its defines by name (`Parts::unfolds`) the walk reads
@@ -149,6 +151,7 @@ pub fn said_once(
     introduced: &Introduced,
     in_plane: &BTreeSet<String>,
     typed: &[Node],
+    shapes: &Shapes,
     library: &Library,
     sorts: &Sorts,
 ) {
@@ -166,7 +169,9 @@ pub fn said_once(
         unfolds: None,
     };
     let before = view.facts.len();
-    said_once_read(&mut view, introduced, in_plane, typed, library, sorts);
+    said_once_read(
+        &mut view, introduced, in_plane, typed, shapes, library, sorts,
+    );
     parts.facts.extend(view.facts.drain(before..));
     parts.said_once.extend(view.said_once);
 }
@@ -177,6 +182,7 @@ fn said_once_read(
     introduced: &Introduced,
     in_plane: &BTreeSet<String>,
     typed: &[Node],
+    shapes: &Shapes,
     library: &Library,
     sorts: &Sorts,
 ) {
@@ -212,6 +218,7 @@ fn said_once_read(
         ranged: IndexMap::new(),
         typed: &cited_types,
         in_sums: typed,
+        shapes,
         targets: &library.targets,
         ctx,
     };
@@ -436,6 +443,7 @@ pub fn a_number(
         ranged: IndexMap::new(),
         typed: &typed,
         in_sums: &[],
+        shapes: Shapes::none(),
         targets: &library.targets,
         ctx: &library.ctx,
     };
@@ -942,6 +950,7 @@ pub fn sum_said_once(
     system: System,
     letters: &Introduced,
     typed: &[Node],
+    shapes: &Shapes,
     targets: &Targets,
     ctx: &Context,
 ) -> bool {
@@ -954,6 +963,7 @@ pub fn sum_said_once(
         ranged: IndexMap::new(),
         typed: &[],
         in_sums: typed,
+        shapes,
         targets,
         ctx,
     };

@@ -330,6 +330,14 @@ fn introduces_in_set(writer: &Writer, node: &Node) -> Option<InSet> {
                 domain: None,
             })
         }
+        // A ∈ the n × m matrices over ℝ: a matrix of those sizes, whose
+        // type says the line (`Writer::matrix_claim`).
+        (MEMBERSHIP, [set]) if writer.matrix_letter(set).is_some() => Some(InSet {
+            letter: letter.text().to_string(),
+            ty: writer.matrix_letter(set)?.built()?,
+            fact: Fact::Line,
+            domain: None,
+        }),
         // D ∈ 𝒫ℝ, which `D ⊆ ℝ` is too: a set of what ℝ holds.
         (MEMBERSHIP, [set]) if set.notation() == POWERSET => Some(InSet {
             letter: letter.text().to_string(),

@@ -17,13 +17,14 @@ pub enum BridgeModule {
     Sets,
     Groups,
     Graphs,
+    Matrices,
     Geometry,
     ZF,
 }
 
 impl BridgeModule {
     /// Every module, in no order Lean reads.
-    pub const ALL: [BridgeModule; 15] = [
+    pub const ALL: [BridgeModule; 16] = [
         BridgeModule::PowerTactics,
         BridgeModule::Logarithms,
         BridgeModule::Counting,
@@ -37,6 +38,7 @@ impl BridgeModule {
         BridgeModule::Sets,
         BridgeModule::Groups,
         BridgeModule::Graphs,
+        BridgeModule::Matrices,
         BridgeModule::Geometry,
         BridgeModule::ZF,
     ];
@@ -58,6 +60,7 @@ impl BridgeModule {
             BridgeModule::Sets => "Sets",
             BridgeModule::Groups => "Groups",
             BridgeModule::Graphs => "Graphs",
+            BridgeModule::Matrices => "Matrices",
             BridgeModule::Geometry => "Geometry",
             BridgeModule::ZF => "ZF",
         }

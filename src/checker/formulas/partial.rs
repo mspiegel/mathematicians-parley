@@ -11,7 +11,8 @@ use super::super::record::{
     ConditionBy, ConditionPart, PartialCondition, Sign, StatedIn,
 };
 use super::*;
-use crate::checker::library::part_pair;
+use crate::checker::library::{membership_places, part_pair};
+use crate::checker::shapes::WrittenAt;
 use crate::citing::{self, Introduced, NonzeroHow};
 use crate::corpus::DefineLine;
 use crate::formula::page;
@@ -24,6 +25,7 @@ use crate::notations::{
     TENDS_TO, THERE_IS, THERE_IS_SOME, UNARY_MINUS,
 };
 use crate::sorts;
+use crate::targets::{shape_part, ShapeWord};
 use std::ptr;
 use std::slice;
 
@@ -473,7 +475,7 @@ fn walk(node: &Node, place: &Place, reading: &Reading, out: &mut Vec<Asked>) {
         return walk(node, &inner, &unopened, out);
     }
     if let Some((condition, holes)) = applied(node, reading.table, reading.known) {
-        out.push(ask(node, condition, &holes, place, reading));
+        out.extend(ask(node, condition, &holes, place, reading));
     }
     let known = reading.known;
     let kids = node.children();
@@ -581,15 +583,17 @@ fn walk(node: &Node, place: &Place, reading: &Reading, out: &mut Vec<Asked>) {
 }
 
 /// What `condition` asks of the operation `node` applies, its holes
-/// `holes`, and how that is shown at `place`.
+/// `holes`, and how that is shown at `place`; None where it asks of a
+/// size the page gives no matrix (`names_put`).
 fn ask(
     node: &Node,
     condition: &Condition,
     holes: &[&Node],
     place: &Place,
     reading: &Reading,
-) -> Asked {
+) -> Option<Asked> {
     let known = reading.known;
+    let put = names_put(&condition.formula, holes, reading)?;
     let mut facts = reading.held.facts.clone();
     facts.extend(place.opened.iter().cloned());
     facts.extend(place.within.iter().map(|w| w.fact.clone()));
@@ -615,6 +619,7 @@ fn ask(
         ranged: place.ranged.clone(),
         typed: &reading.held.typed,
         in_sums: &reading.held.in_sums,
+        shapes: known.shapes(),
         targets: reading.targets,
         ctx: known.ctx,
     };
@@ -623,20 +628,55 @@ fn ask(
         place,
         reading,
         holes,
+        put: &put,
     };
     let parts = if complex_power(node, holes, &given) {
         Some(Vec::new())
     } else {
         shown.ask(&condition.ask)
     };
-    let asks = filled(&condition.formula, holes, known);
-    Asked {
+    let asks = filled(&condition.formula, &put, known);
+    Some(Asked {
         line: reading.at.line,
         what: reading.what.to_string(),
         applied: node.clone(),
         asks,
         parts,
+    })
+}
+
+/// What each name a condition writes stands for where its operation is
+/// applied: a hole, the term in it; a size of the matrix or vector in a
+/// hole, `@rows1`, that size, by the term's shape (`Known::shapes`). None
+/// where the term has no shape: a matrix whose parts do not fit, which
+/// `check_shapes` reports. Every matrix the page names has one, by its
+/// `let` line or its define.
+fn names_put(formula: &Node, holes: &[&Node], reading: &Reading) -> Option<Binding> {
+    let known = reading.known;
+    let mut put = Binding::new();
+    for (i, hole) in holes.iter().enumerate() {
+        put.insert(Symbol::of(&format!("_{}", i + 1)), (*hole).clone());
     }
+    for name in free_names(formula, &known.env.g.binders()) {
+        let Some(part) = shape_part(&name) else {
+            continue;
+        };
+        let term = holes.get(part.hole.checked_sub(1)?)?;
+        let at = WrittenAt {
+            path: &known.thm.path,
+            line: reading.at.line,
+        };
+        let Ok(Some(shape)) = known.shapes().of(term, known.env.g, at) else {
+            return None;
+        };
+        let size = match part.word {
+            ShapeWord::Rows => shape.rows(),
+            ShapeWord::Columns => shape.columns()?,
+            ShapeWord::Ring => return None,
+        };
+        put.insert(Symbol::of(&name), size.clone());
+    }
+    Some(put)
 }
 
 /// What a line the claim rests on says at every member of `set`, read at
@@ -744,13 +784,9 @@ fn number_valued(fact: &Node) -> Option<&Node> {
     real.then_some(term)
 }
 
-/// The condition's formula at the operation's inputs.
-fn filled(formula: &Node, holes: &[&Node], known: &Known) -> Node {
-    let mut put = Binding::new();
-    for (i, hole) in holes.iter().enumerate() {
-        put.insert(Symbol::of(&format!("_{}", i + 1)), (*hole).clone());
-    }
-    substitute_apart_by(formula, &put, &known.env.g.binders())
+/// The condition's formula at the operation's inputs (`names_put`).
+fn filled(formula: &Node, put: &Binding, known: &Known) -> Node {
+    substitute_apart_by(formula, put, &known.env.g.binders())
 }
 
 /// What shows a condition at one place.
@@ -759,6 +795,8 @@ struct Shower<'s> {
     place: &'s Place,
     reading: &'s Reading<'s>,
     holes: &'s [&'s Node],
+    /// What the condition's names stand for here (`names_put`).
+    put: &'s Binding,
 }
 
 impl Shower<'_> {
@@ -771,7 +809,7 @@ impl Shower<'_> {
                 Some(parts)
             }
             Ask::Closed(formula) => {
-                let fact = filled(formula, self.holes, self.reading.known);
+                let fact = filled(formula, self.put, self.reading.known);
                 self.closed_holds(&fact).then(|| {
                     vec![ConditionPart {
                         term: fact,
@@ -784,7 +822,57 @@ impl Shower<'_> {
             Ask::Positive(k) => self.leaf(*k, Sign::Positive),
             Ask::AtLeastZero(k) => self.leaf(*k, Sign::AtLeastZero),
             Ask::Whole(k) => self.leaf(*k, Sign::Whole),
+            Ask::Member { hole, set } => self.member(*hole, set),
         }
+    }
+
+    /// A membership asked of the term in hole `k`: numerals alone placing
+    /// it, `2 ∈ {1, …, 3}`; a line saying it; a sum's index in the sum's
+    /// range, j in Σ(j = 1 to n); or a letter in the range its introducing
+    /// line puts it in, said once (`ConditionBy::Introduced`).
+    fn member(&self, k: usize, set: &Node) -> Option<Vec<ConditionPart>> {
+        let known = self.reading.known;
+        let term = self.holes.get(k)?;
+        let set = filled(set, self.put, known);
+        let fact =
+            page::made_as(known.env.g, "_ ∈ _", vec![(*term).clone(), set.clone()])?;
+        let by = self.member_by(term, &set, &fact)?;
+        Some(vec![ConditionPart {
+            term: fact,
+            sign: Sign::Member,
+            by,
+        }])
+    }
+
+    /// How `fact`, `term ∈ set`, is shown here (`Shower::member`).
+    fn member_by(&self, term: &Node, set: &Node, fact: &Node) -> Option<ConditionBy> {
+        let known = self.reading.known;
+        if numerals_place(fact, known, self.reading.targets) {
+            return Some(ConditionBy::Numerals);
+        }
+        if let Some(line) = self.given.facts.iter().find(|f| known.alike(f, fact)) {
+            if let Some(by) = self.stated(line) {
+                return Some(by);
+            }
+        }
+        if !term.is_name() || set.notation() != INTEGER_RANGE {
+            return None;
+        }
+        let [start, end] = set.children() else {
+            return None;
+        };
+        let summed = self
+            .place
+            .ranged
+            .get(term.text().as_str())
+            .is_some_and(|r| known.alike(&r.start, start) && known.alike(&r.end, end));
+        if summed {
+            return Some(ConditionBy::Opened { line: fact.clone() });
+        }
+        membership_places(known, self.reading.at.step)
+            .into_iter()
+            .find(|at| known.alike(&known.systems_read(at.written.clone()), fact))
+            .map(|at| ConditionBy::Introduced { at })
     }
 
     /// A sign asked of the term in hole `k`: numerals alone deciding the
@@ -829,7 +917,7 @@ impl Shower<'_> {
                     },
                 }])
             }
-            Sign::Closed => None,
+            Sign::Closed | Sign::Member => None,
         }
     }
 
@@ -855,7 +943,7 @@ impl Shower<'_> {
                 "_ ∈ _",
                 vec![term.clone(), page::made(g, NATURALS0, Vec::new())],
             )?,
-            Sign::Closed => return None,
+            Sign::Closed | Sign::Member => return None,
         };
         self.closed_holds(&fact).then_some(fact)
     }

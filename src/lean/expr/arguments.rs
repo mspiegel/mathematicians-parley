@@ -216,6 +216,10 @@ impl Writer<'_> {
                 Route::Declined(d) => Route::Declined(d),
             };
         }
+        // An entry or a determinant is of the type the matrix's entries are.
+        if let Some(entry) = self.matrix_number(node) {
+            return entry.map(|(_, own)| own);
+        }
         // A series is a limit, of real numbers as the series-sum item
         // states it.
         if matches!(node.notation(), SERIES | INTEGRAL) {
@@ -250,7 +254,9 @@ impl Writer<'_> {
                     | LetterType::Identity(_)
                     | LetterType::Subgroup(_)
                     | LetterType::Property(_)
-                    | LetterType::Graph { .. },
+                    | LetterType::Graph { .. }
+                    | LetterType::Matrix { .. }
+                    | LetterType::Vector { .. },
                 ) => Route::no(format!("{} is no number", node.text())),
                 None => Route::no(format!("{} has no Lean type", node.text())),
             },

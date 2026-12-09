@@ -542,6 +542,7 @@ impl FamilyAsks {
             ranged: IndexMap::new(),
             typed: &self.in_scope,
             in_sums: &self.in_scope,
+            shapes: known.shapes(),
             targets: known.targets,
             ctx: &self.ctx,
         }

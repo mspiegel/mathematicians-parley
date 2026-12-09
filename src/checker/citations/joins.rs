@@ -1057,6 +1057,7 @@ pub(super) fn said_over_any_set(
         ranged: IndexMap::new(),
         typed,
         in_sums: &[],
+        shapes: known.shapes(),
         targets: known.targets,
         ctx: known.ctx,
     };
@@ -1184,6 +1185,7 @@ pub(super) fn rule_term_shown(
         ranged,
         typed: &typed,
         in_sums: &typed,
+        shapes: known.shapes(),
         targets: &library.targets,
         ctx: known.ctx,
     };

@@ -1277,6 +1277,7 @@ pub fn check_chain_links(
                 &introduced,
                 &points,
                 &typed,
+                known.shapes(),
                 library,
                 &known.sorts,
             );

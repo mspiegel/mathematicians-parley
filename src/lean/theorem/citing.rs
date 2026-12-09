@@ -1998,6 +1998,9 @@ impl<'a> Proof<'a> {
             (LetterType::Identity(_), _) => {
                 Route::no("an identity given as a letter of an item")
             }
+            (LetterType::Matrix { .. } | LetterType::Vector { .. }, _) => {
+                self.writer.matrix_term(value)
+            }
         };
         printed
     }

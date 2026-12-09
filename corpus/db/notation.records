@@ -68,7 +68,9 @@
 #               formula over _1, _2, … per pattern, `none` where a pattern
 #               asks nothing: `none, _2 ≠ 0` for · and /. The checker asks it
 #               at every application in a step, a requires line, a row or a
-#               define's rule; a hypothesis is not asked (`DATABASE.md`).
+#               define's rule; a hypothesis is not asked (`DATABASE.md`). It
+#               may name a size of the matrix or vector in hole k, `@rowsk`
+#               and `@colsk`: `_2 ∈ {1, …, @rows1}` of an entry.
 #   binds      for a binder, which hole introduces the variable and which
 #               hole it scopes over.
 #   negates     that one of the record's patterns is the negation of another,
@@ -212,7 +214,8 @@ precedence order
   multiplicative  tighter than unary-minus, summation
   summation       tighter than additive
   unary-minus     tighter than additive
-  additive        tighter than relational
+  additive        tighter than relational, replacement
+  replacement     tighter than relational
   relational      tighter than negation, predicate, betweenness
   predicate       tighter than conjunction, disjunction, trailing
   betweenness     tighter than implication, biconditional, trailing
@@ -238,6 +241,10 @@ precedence order
               are implication and biconditional. Nobody agrees how "and" and
               "or" bind against each other, and no formula in the corpus mixes
               them. If one ever does, it writes a parenthesis.
+
+              `replacement` is "A with column i replaced by b": a sum or a
+              product fills its holes without brackets, and it fills a side
+              of an equation.
 
 notation number-systems
   pattern     ℕ   ℕ₀   ℤ   ℚ   ℝ   ℂ
@@ -337,6 +344,64 @@ notation group-operation
               from it by what it joins: elements of a group, which the
               group's `let` line gives their own sort. `@op` is that line's
               operation (`targets.CONTEXT`).
+
+notation matrix-product
+  pattern     _ · _
+  sort        matrix, matrix → matrix
+  level       multiplicative
+  assoc       left
+  reads       times the matrix
+  metamath-syntax maMul over the field of the entries, at the sizes
+  metamath-builds _1 _2 @ring1 @rows1 @cols1 @cols2 cotp cmmul co co
+  note        A·B, told apart from a product of numbers by what it joins. It
+              does not commute, so it has no `commutes` line, and `algebra`
+              never reorders one. The sizes must fit: A has as many columns
+              as B has rows (`checker::shapes`). `@rows1` is the set of row
+              numbers of the matrix in hole 1, (1 ... n), `@cols2` the column
+              numbers of the one in hole 2, and `@ring1` the field of hole 1's
+              entries, RRfld or CCfld (`targets::SHAPE_PARTS`).
+
+notation matrix-times-vector
+  pattern     _ · _
+  sort        matrix, vector → vector
+  level       multiplicative
+  assoc       left
+  reads       times the vector
+  metamath-syntax maVecMul over the field of the entries, at the sizes
+  metamath-builds _1 _2 @ring1 @rows1 @cols1 cop cmvmul co co
+  note        A·x, a vector as long as A has rows; x is as long as A has
+              columns.
+
+notation identity-matrix
+  pattern     the _ × _ identity matrix
+  sort        number, number → matrix
+  reads       the identity matrix of rows and columns
+  metamath-syntax the 1r of the square matrices over RRfld
+  metamath-builds c1 _1 cfz co crefld cmat co cur cfv
+  note        Square, so its two sizes are one: the n × n identity matrix.
+              Its entries are 0 and 1, real numbers, and a real matrix is a
+              complex one too. Needs no level: a token sits at each edge.
+
+notation column-replaced
+  pattern     _ with column _ replaced by _
+  sort        matrix, number, vector → matrix
+  level       replacement
+  assoc       left
+  reads       with the column replaced by
+  metamath-syntax matRepV of the square matrices over the field of the entries
+  metamath-builds _2 _1 _3 @rows1 @ring1 cmatrepV co co cfv
+  note        A with column i replaced by b, as Cramer's rule writes it. A is
+              square and b as long as A's columns. set.mm's matRepV takes the
+              matrix and the vector and gives the column number to the
+              result: ( ( A ( N matRepV R ) b ) ` i ).
+
+notation determinant
+  pattern     det(_)
+  sort        matrix → number
+  reads       the determinant of
+  metamath-syntax maDet of the square matrices over the field of the entries
+  metamath-builds _1 @rows1 @ring1 cmdat co cfv
+  note        The sum over permutations (`DATABASE.md`), of a square matrix.
 
 notation unary-minus
   pattern     −_
@@ -892,6 +957,66 @@ notation functions-from
               notation joins from its two sets and the page does not write.
               set.mm's Y ↑m X, the functions from X to Y, writes the
               codomain first.
+
+notation real-matrices
+  pattern     the _ × _ matrices over ℝ
+  sort        number, number → set of matrix
+  reads       the matrices with real entries, of rows and columns
+  metamath-syntax cmap of ℝ over the pairs of (1...n) and (1...m)
+  metamath-builds cr c1 _1 cfz co c1 _2 cfz co cxp cmap co
+  note        What `let A be an n × m matrix over ℝ` puts A in. set.mm's
+              matrix is a function on the pairs of its row and column
+              numbers, so A(i, j) is ( i A j ), and `( N Mat R )` has these
+              for its base where the matrix is square. Needs no level: a
+              token sits at each edge.
+
+notation complex-matrices
+  pattern     the _ × _ matrices over ℂ
+  sort        number, number → set of matrix
+  reads       the matrices with complex entries, of rows and columns
+  metamath-syntax cmap of ℂ over the pairs of (1...n) and (1...m)
+  metamath-builds cc c1 _1 cfz co c1 _2 cfz co cxp cmap co
+  note        `real-matrices` with complex entries.
+
+notation real-vectors
+  pattern     the vectors of _ real numbers
+  sort        number → set of vector
+  reads       the vectors of real numbers, of length
+  metamath-syntax cmap of ℝ over (1...n)
+  metamath-builds cr c1 _1 cfz co cmap co
+  note        What `let b be a vector of n real numbers` puts b in: a
+              function on 1, …, n, so b(i) is ( b ` i ).
+
+notation complex-vectors
+  pattern     the vectors of _ complex numbers
+  sort        number → set of vector
+  reads       the vectors of complex numbers, of length
+  metamath-syntax cmap of ℂ over (1...n)
+  metamath-builds cc c1 _1 cfz co cmap co
+  note        `real-vectors` with complex entries.
+
+notation matrix-entry
+  pattern     _(_, _)
+  sort        matrix, number, number → number
+  reads       the entry in the row and column of
+  metamath-syntax co
+  metamath-builds _2 _3 _1 co
+  condition   _2 ∈ {1, …, @rows1} and _3 ∈ {1, …, @cols1}
+  note        A(i, j), the entry in row i and column j. Shares its pattern
+              with `application-to-two` and `application-to-pair`, and is
+              told apart by the sort of its first hole: a matrix is not a
+              function, so A·B is a product of matrices and f(x)·g(x) of
+              numbers.
+
+notation vector-entry
+  pattern     _(_)
+  sort        vector, number → number
+  reads       the entry at of
+  metamath-syntax cfv
+  metamath-builds _2 _1 cfv
+  condition   _2 ∈ {1, …, @rows1}
+  note        b(i), the i-th entry of b, told apart from `application` by
+              the sort of its first hole.
 
 notation one-to-one
   pattern     _ : _ → _ is one-to-one

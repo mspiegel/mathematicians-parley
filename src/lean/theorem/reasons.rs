@@ -1773,6 +1773,32 @@ impl<'a> Proof<'a> {
             );
         };
         let body = (*body).clone();
+        // A name for a matrix or a vector, `let I = the n × n identity
+        // matrix`: of the type its value has.
+        if body.sort().is("matrix") || body.sort().is("vector") {
+            let value = match self.writer.matrix_term(&body) {
+                Route::Built(v) => v,
+                Route::Declined(why) => return Route::Declined(why),
+            };
+            let ty = match value.ty.clone() {
+                Some(LeanType::Matrix {
+                    rows,
+                    columns,
+                    entries,
+                }) => LetterType::Matrix {
+                    rows: *rows,
+                    columns: *columns,
+                    entries,
+                },
+                Some(LeanType::Vector { length, entries }) => LetterType::Vector {
+                    length: *length,
+                    entries,
+                },
+                _ => return Route::no("a define of a matrix of no matrix type"),
+            };
+            self.name_value(d, &def.name, ty, value, body, depth);
+            return Route::Built(());
+        }
         // A name for an element or a set, `let b = a⁻¹`: of the type its
         // value has, written as the writer writes such terms.
         let set_like = self

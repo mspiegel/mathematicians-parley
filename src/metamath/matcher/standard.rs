@@ -1182,6 +1182,7 @@ impl<'a> Elaborator<'a> {
             ranged: IndexMap::new(),
             typed: &typed,
             in_sums: &typed,
+            shapes: &self.checked.shapes,
             targets: &library.targets,
             ctx: &library.ctx,
         };

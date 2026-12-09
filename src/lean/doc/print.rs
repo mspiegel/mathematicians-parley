@@ -32,6 +32,19 @@ impl LeanType {
             }
             LeanType::Within(set) => format!("↥{}", bracketed(&set.text())),
             LeanType::Prod(a, b) => format!("{} × {}", a.text(), b.text()),
+            LeanType::Matrix {
+                rows,
+                columns,
+                entries,
+            } => format!(
+                "Matrix {} {} {}",
+                bracketed(&rows.text()),
+                bracketed(&columns.text()),
+                entries.lean()
+            ),
+            LeanType::Vector { length, entries } => {
+                format!("↥{} → {}", bracketed(&length.text()), entries.lean())
+            }
         }
     }
 }

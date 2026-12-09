@@ -7,6 +7,7 @@ use indexmap::{IndexMap, IndexSet};
 use unicode_names2::name as character_name;
 
 use super::library::Known;
+use super::shapes::SQUARE;
 use super::Report;
 use crate::corpus::records::{
     allowed_fields, Provided, LEAN_PROOF, METAMATH_HYPOTHESES, METAMATH_PROOF,
@@ -321,6 +322,9 @@ pub fn check_notation(report: &mut Report, records: &[Record]) {
                     // A hole naming the group a context token takes the part
                     // from, as `H is a subgroup of G` names G, is left to it.
                     && !(CONTEXT_TOKEN.is_match(entry) && used.len() + 1 == want)
+                    // The second size of a square matrix is its first, which
+                    // the shapes hold (`checker::shapes::SQUARE`).
+                    && !(SQUARE.contains(&r.name.as_str()) && used.len() + 1 == want)
                 {
                     report.say(
                         &r.path,

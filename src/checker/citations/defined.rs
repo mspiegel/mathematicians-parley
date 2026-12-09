@@ -181,6 +181,7 @@ impl DefinedRule {
             ranged: IndexMap::new(),
             typed: &[],
             in_sums: &[],
+            shapes: known.shapes(),
             targets: known.targets,
             ctx: known.ctx,
         };
@@ -1013,6 +1014,7 @@ fn shown_read_out(
         ranged: IndexMap::new(),
         typed: &typed,
         in_sums: &typed,
+        shapes: known.shapes(),
         targets: &library.targets,
         ctx: known.ctx,
     };
@@ -1064,6 +1066,8 @@ fn lines_named(shown: &Shown, out: &mut Vec<Node>) {
             lines_named(&exponent.shown, out);
         }
         Shown::Valued { typed, .. } => out.push(typed.clone()),
+        // An entry's system is said once by its matrix's `let` line.
+        Shown::Entry { .. } => {}
         Shown::Cased { value, otherwise } => {
             lines_named(&value.shown, out);
             lines_named(&otherwise.shown, out);
@@ -1757,6 +1761,7 @@ fn shown_in_domain(
         ranged: IndexMap::new(),
         typed: &typed,
         in_sums: &typed,
+        shapes: known.shapes(),
         targets: known.targets,
         ctx: known.ctx,
     };
@@ -3054,6 +3059,7 @@ pub(super) fn built_from(
         ranged: IndexMap::new(),
         typed: &typed,
         in_sums: &typed,
+        shapes: known.shapes(),
         targets: &library.targets,
         ctx: known.ctx,
     };

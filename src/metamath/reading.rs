@@ -19,6 +19,7 @@ use std::rc::Rc;
 
 use super::state::{Elaborator, PhraseMeaning, SPARE_VARS};
 use crate::checker::record::Cited;
+use crate::checker::shapes::WrittenAt;
 use crate::corpus::proof::{visible, Visible};
 use crate::corpus::{
     DefineLine, Intro, Item, RecordKind, Recursion, ScopeId, Step, Theorem,
@@ -37,8 +38,9 @@ use crate::notations::{
 };
 use crate::outcome::Checked;
 use crate::rules::NUMERALS;
-use crate::sorts::introduction::{Form, Introduction};
+use crate::sorts::introduction::{Entries, Form, Introduction};
 use crate::sorts::GraphLine;
+use crate::targets::ShapeWord;
 use crate::term::Rpn;
 use crate::text::repr;
 use crate::{checker, t, targets};
@@ -117,8 +119,9 @@ impl<'a> Elaborator<'a> {
     /// introduces x as a hypothesis line does and claims nothing. A function
     /// with a property has both its type and the property: an image under f
     /// asks the type (`fex`), a one-to-one lemma the property; so has a
-    /// polynomial, its type and that it is one. A part and a function on a
-    /// set say what they assert (`Introduction::asserted`).
+    /// polynomial, its type and that it is one. A part, a function on a
+    /// set, a matrix and a vector say what they assert
+    /// (`Introduction::asserted`).
     pub fn hypothesis_node(&self, kind: Intro, body: &Written) -> Checked<Node> {
         if kind != Intro::Let {
             return self.conjunction_of(body);
@@ -151,7 +154,10 @@ impl<'a> Elaborator<'a> {
                 let typed = named(typed)?;
                 Ok(both(typed, asserted()?.remove(0)))
             }
-            Form::Part { .. } | Form::FunctionOn { .. } => Ok(asserted()?.remove(0)),
+            Form::Part { .. }
+            | Form::FunctionOn { .. }
+            | Form::Matrix { .. }
+            | Form::Vector { .. } => Ok(asserted()?.remove(0)),
             Form::Set(name) => is_a("x exists", &named(name)?),
             Form::Point(name) => is_a("x is a point", &named(name)?),
             _ => self.read_one(body),
@@ -615,7 +621,7 @@ impl<'a> Elaborator<'a> {
             }
             Ok(holes)
         })?;
-        let mut pattern = self.pattern(node)?;
+        let mut pattern = self.shaped(node, &self.pattern(node)?)?;
         // A list longer than the pattern writes builds each further element
         // on what the ones before it built (`repeats`).
         let repeat = self
@@ -628,6 +634,72 @@ impl<'a> Elaborator<'a> {
             pattern = targets::repeated(&pattern, &r.building, written, holes.len());
         }
         Ok(targets::fill(&pattern, &holes))
+    }
+
+    /// `pattern` with each shape part it takes written in: `@rows1` as the
+    /// set of row numbers of the matrix in hole 1, ( 1 ... n ), and `@ring1`
+    /// as the field of its entries, by the shapes the checker records
+    /// (`checker::shapes`).
+    fn shaped(&mut self, node: &Node, pattern: &str) -> Checked<String> {
+        let tokens: Vec<String> = targets::shape_parts(pattern)
+            .into_iter()
+            .map(str::to_string)
+            .collect();
+        let mut out = pattern.to_string();
+        for token in tokens {
+            let Some(part) = targets::shape_part(&token) else {
+                continue;
+            };
+            let at = WrittenAt {
+                path: &self.thm.path,
+                line: self.at,
+            };
+            let child = part
+                .hole
+                .checked_sub(1)
+                .and_then(|i| node.children().get(i));
+            let shape = match child {
+                Some(child) => self.checked.shapes.of(child, self.g, at)?,
+                None => None,
+            };
+            let Some(shape) = shape else {
+                return Err(self.unreached(
+                    self.at,
+                    format!(
+                        "{} takes the shape of hole {}, which the checker records none of",
+                        node.notation_name(),
+                        part.hole
+                    ),
+                ));
+            };
+            let numbers = |me: &mut Self, size: &Node| -> Checked<String> {
+                Ok(format!("c1 {} cfz co", me.term(size)?))
+            };
+            let stands = match part.word {
+                ShapeWord::Rows => numbers(self, shape.rows())?,
+                ShapeWord::Columns => match shape.columns() {
+                    Some(columns) => numbers(self, columns)?,
+                    None => {
+                        return Err(self.unreached(
+                            self.at,
+                            format!(
+                                "{} takes the columns of a vector in hole {}",
+                                node.notation_name(),
+                                part.hole
+                            ),
+                        ))
+                    }
+                },
+                ShapeWord::Ring => match shape.entries() {
+                    Entries::Real => "crefld".to_string(),
+                    Entries::Complex => "ccnfld".to_string(),
+                },
+            };
+            let alone = Regex::new(&format!(r"(?<!\S){}(?!\S)", escape(&token)))
+                .expect("a token as a pattern");
+            out = alone.replace_all(&out, NoExpand(&stands)).into_owned();
+        }
+        Ok(out)
     }
 
     /// The `target` entry of the pattern this node was built from.

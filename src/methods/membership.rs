@@ -14,16 +14,18 @@ use std::cell::RefCell;
 use indexmap::IndexMap;
 
 use super::terms::Targets;
+use crate::checker::shapes::Shapes;
 use crate::citing::{index_system, range_system, Introduced, NonzeroHow, OnceReason};
 use crate::formula::symbol::Symbol;
 use crate::formula::Node;
 use crate::matching::{alike_how, substitute_apart, Binding, Context};
 use crate::notations::{
     ADDITIVE, APPLICATION, BY_CASES, DIVIDED, EQUALITY, FOR_ALL, INTEGER_RANGE,
-    JUXTAPOSITION, MEMBERSHIP, MULTIPLICATIVE, NUMBER_SYSTEMS, NUMERAL, POWER, SUM,
-    SUPERSCRIPT, UNARY_MINUS,
+    JUXTAPOSITION, MATRIX_ENTRY, MEMBERSHIP, MULTIPLICATIVE, NUMBER_SYSTEMS, NUMERAL,
+    POWER, SUM, SUPERSCRIPT, UNARY_MINUS, VECTOR_ENTRY,
 };
 use crate::rules::{self, System};
+use crate::sorts::introduction::Entries;
 use crate::{citing, matching};
 
 /// What a membership is decided from: the facts the step cites and its
@@ -45,6 +47,9 @@ pub struct Facts<'a> {
     /// what a type says of a sum's term at each index is no value the page
     /// writes, and the build reads it from the scope there (`in_family`).
     pub in_sums: &'a [Node],
+    /// The shape of each matrix and vector the page names, whose entries
+    /// are in the system its `let` line says, said once (`entry_shown`).
+    pub shapes: &'a Shapes,
     /// The notations' and library functions' targets, which say what
     /// operation a term applies (`Targets::operation`).
     pub targets: &'a Targets,
@@ -99,6 +104,10 @@ pub enum Shown {
     /// A function's value f(x), by the cited type `typed`, f : D → E, E in
     /// the system, and x in D.
     Valued { typed: Node, at: Box<InDomain> },
+    /// An entry of `matrix`, a matrix or a vector whose `let` line puts
+    /// its entries in `entries`, ℝ or ℂ, said once; its indices are in
+    /// range by the entry's condition (`CheckedTheorem::conditions`).
+    Entry { matrix: Node, entries: System },
     /// A term by cases, each of its values in the system.
     Cased {
         value: Box<ShownPart>,
@@ -272,6 +281,7 @@ fn closed(term: &Node, system: System, facts: &Facts, carry: &Carry) -> Option<S
         .or_else(|| summed_shown(term, system, facts, carry))
         .or_else(|| powered_shown(term, system, facts, carry))
         .or_else(|| valued_shown(term, system, facts, carry))
+        .or_else(|| entry_shown(term, system, facts))
         .or_else(|| cased_shown(term, system, facts, carry))
 }
 
@@ -405,6 +415,31 @@ fn valued_shown(
     })
 }
 
+/// An entry A(i, j) of a matrix, or b(i) of a vector, in a system holding
+/// the system of its entries, which the matrix's `let` line or define
+/// gives it, said once (`Facts::shapes`). That its indices are in range
+/// is the entry's condition, asked where it is written
+/// (`checker::formulas::partial`).
+fn entry_shown(term: &Node, system: System, facts: &Facts) -> Option<Shown> {
+    let (MATRIX_ENTRY | VECTOR_ENTRY, [matrix, ..]) =
+        (term.notation(), term.children())
+    else {
+        return None;
+    };
+    if !matrix.is_name() {
+        return None;
+    }
+    let shape = facts.shapes.letters.get(matrix.text().as_str())?;
+    let entries = match shape.entries() {
+        Entries::Real => System::R,
+        Entries::Complex => System::C,
+    };
+    entries.within(system).then(|| Shown::Entry {
+        matrix: matrix.clone(),
+        entries,
+    })
+}
+
 /// How `x` is in the set `domain` a function is typed over: in a number
 /// system as shown, by running over the range the domain writes, or by a
 /// cited line saying so.
@@ -488,6 +523,7 @@ fn summed_shown(
         ranged,
         typed: &typed,
         in_sums: facts.in_sums,
+        shapes: facts.shapes,
         targets: facts.targets,
         ctx: facts.ctx,
     };
@@ -787,6 +823,7 @@ impl Shown {
                     InDomain::Stated { line } => f(line),
                 }
             }
+            Shown::Entry { matrix, .. } => f(matrix),
             Shown::Cased { value, otherwise } => {
                 value.nodes_mut(f);
                 otherwise.nodes_mut(f);
@@ -911,6 +948,7 @@ pub fn divides_by(
         ranged: at.ranged.clone(),
         typed: at.in_sums,
         in_sums: at.in_sums,
+        shapes: at.shapes,
         targets: at.targets,
         ctx: at.ctx,
     };

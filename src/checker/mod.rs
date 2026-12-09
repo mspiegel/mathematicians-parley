@@ -96,6 +96,7 @@ mod intervals;
 mod library;
 pub mod record;
 mod rests;
+pub mod shapes;
 mod structure;
 pub mod written;
 
@@ -1815,6 +1816,7 @@ fn theorem_record(
     }
     record.outside = c.known[i].outside_definitions().clone();
     record.said_finite = finite_of(&c.library.ctx, thm, &record);
+    record.shapes = c.known[i].shapes().clone();
     record.finite_under = formulas::finite_under(&record.page);
     // A define's name is a finite set at a step where the lines in scope
     // make its value one: U = {S ⊆ X ∖ {a} : |S| = j} after `assume |X| =
@@ -3704,6 +3706,7 @@ fn check_passes(
     }
     angles::check_angle_points(report, thm, k);
     intervals::check_interval_ends(report, thm, k);
+    shapes::check_shapes(report, thm, k);
     citations::check_hypotheses(report, thm, library, k);
     citations::check_conclusion(report, thm, library, k);
     citations::check_recursions_cited(report, thm, library, k);

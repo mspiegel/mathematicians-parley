@@ -18,6 +18,7 @@ use smallvec::SmallVec;
 
 use super::grammar::{fits, parse, wanted_reading, Grammar, Sorts};
 use super::node::{Node, Sort};
+use super::notation::Notation;
 use super::notation_id::{NotationId, Spelling};
 use super::symbol::Symbol;
 use super::token::{Lexing, Token};
@@ -783,12 +784,25 @@ pub fn related(
 
 /// The formula the notation written `pattern` builds over `children`, where
 /// the database declares one; the words of the pattern are the page's, as
-/// `be one-to-one` names the notation `_ : _ → _ is one-to-one`.
+/// `be one-to-one` names the notation `_ : _ → _ is one-to-one`. Where
+/// several share the pattern, the sorts of the children tell them apart as
+/// the parser's do: f(k) applies a function and b(i) takes an entry of a
+/// vector.
 pub fn made_as(g: &Grammar, pattern: &str, children: Vec<Node>) -> Option<Node> {
-    let n = g
+    let shared: SmallVec<[&Notation; 2]> = g
         .notations
         .iter()
-        .find(|n| n.pattern == pattern && n.holes.len() == children.len())?;
+        .filter(|n| n.pattern == pattern && n.holes.len() == children.len())
+        .collect();
+    let n = match shared.as_slice() {
+        [one] => *one,
+        _ => *shared.iter().find(|n| {
+            n.holes
+                .iter()
+                .zip(&children)
+                .all(|(hole, c)| fits(hole, c.sort()))
+        })?,
+    };
     let node = Node::of(n.spelling(), Sort::of(&n.yields), children);
     // A pattern declared as the negation of another builds the other and
     // wraps it, as the parser builds it: `a ≠ b` is not (a = b).

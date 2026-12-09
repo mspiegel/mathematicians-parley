@@ -16,6 +16,7 @@ use indexmap::IndexMap;
 
 use super::doc::LeanType;
 use super::templates::{Num, Slot, Template, Templates};
+use crate::checker::shapes::Shapes;
 use crate::citing::bounds::{self, PartBounds, SaidBounds};
 use crate::formula::symbol::Symbol;
 use crate::formula::{Grammar, Node};
@@ -43,6 +44,7 @@ use indexmap::IndexSet;
 mod arguments;
 mod formulas;
 mod graphs;
+mod matrices;
 mod operators;
 
 /// What a letter is in Lean.
@@ -81,6 +83,16 @@ pub enum LetterType {
         vertex: Members,
         edge: Members,
     },
+    /// A matrix of the page's sizes, `Matrix (Finset.Icc 1 n) (Finset.Icc
+    /// 1 m) ℝ` (`LEAN.md`, matrices): `rows` and `columns` are the two
+    /// ranges, as Lean writes them.
+    Matrix {
+        rows: Printed,
+        columns: Printed,
+        entries: Num,
+    },
+    /// A vector of the page's length, `↥(Finset.Icc 1 n) → ℝ`.
+    Vector { length: Printed, entries: Num },
 }
 
 /// What the members of a set are in Lean: things of a type variable, as
@@ -286,6 +298,19 @@ impl LetterType {
                 edge.member_type(),
                 LeanType::Sym2(Box::new(vertex.member_type())),
             ),
+            LetterType::Matrix {
+                rows,
+                columns,
+                entries,
+            } => LeanType::Matrix {
+                rows: Box::new(rows.clone()),
+                columns: Box::new(columns.clone()),
+                entries: *entries,
+            },
+            LetterType::Vector { length, entries } => LeanType::Vector {
+                length: Box::new(length.clone()),
+                entries: *entries,
+            },
         }
     }
 
@@ -794,6 +819,10 @@ impl<'a> Writer<'a> {
             ranged: IndexMap::new(),
             typed: &[],
             in_sums: &[],
+            // An entry is in ℝ or ℂ by the Lean type of its matrix; the rule
+            // is asked here whether a term is whole or a divisor not zero,
+            // which no entry is by its shape.
+            shapes: Shapes::none(),
             targets: self.targets,
             ctx: self.ctx,
         }

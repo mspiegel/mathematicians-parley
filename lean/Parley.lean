@@ -1612,6 +1612,15 @@ public import Parley.Tests.Notations.Groups.TheIdentityIsItsOwnInverse
 public import Parley.Tests.Notations.Groups.TheInverseOfAProduct
 public import Parley.Tests.Notations.Groups.ASubgroupTest
 public import Parley.Tests.Notations.Integrals.AnIntegralOfALine
+public import Parley.Tests.Notations.Matrices.AnEntryOfAMatrix
+public import Parley.Tests.Notations.Matrices.AnEntryIsANumber
+public import Parley.Tests.Notations.Matrices.AnEntryInASum
+public import Parley.Tests.Notations.Matrices.AnEntryAtNumerals
+public import Parley.Tests.Notations.Matrices.AnEntryOfAVector
+public import Parley.Tests.Notations.Matrices.AProductOfMatrices
+public import Parley.Tests.Notations.Matrices.AMatrixTimesAVector
+public import Parley.Tests.Notations.Matrices.ADeterminant
+public import Parley.Tests.Notations.Matrices.AColumnReplaced
 public import Parley.Tests.Notations.Negatives.MinusThreeBelowZero
 public import Parley.Tests.Notations.Negatives.MinusThreeBelowMinusOne
 public import Parley.Tests.Notations.Negatives.MinusOfMinus

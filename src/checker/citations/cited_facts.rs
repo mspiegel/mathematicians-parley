@@ -176,6 +176,7 @@ pub(super) fn requires_parts(
         &in_scope,
         &super::super::library::points_introduced(known, step),
         &typed,
+        known.shapes(),
         library,
         &known.sorts,
     );
@@ -846,6 +847,7 @@ pub(super) fn item_letters(
         ranged: IndexMap::new(),
         typed: &typed,
         in_sums: &in_sums,
+        shapes: known.shapes(),
         targets: &library.targets,
         ctx: known.ctx,
     };

@@ -551,12 +551,14 @@ fn members(
 }
 
 /// The sorts a term may have to fill any hole: every sort of a term.
-pub const TERM_SORTS: [&str; 8] = [
+pub const TERM_SORTS: [&str; 10] = [
     "number",
     "set",
     "point",
     "pair",
     "group-element",
+    "matrix",
+    "vector",
     "group-set",
     "set-of-sets",
     "any",
@@ -576,11 +578,12 @@ pub fn holds(sort: &Sort) -> Option<Sort> {
 /// says "any term"; as what a notation yields, as application does, it says
 /// "whatever came back", which is exactly a value of no known sort.
 pub fn fits(hole: &str, sort: &Sort) -> bool {
-    // Except a group element's hole: `k·m` with neither sort known is a
-    // product of numbers, as it always was, and a letter is a group element
-    // only where the page says so or says what it ranges over.
+    // Except a group element's, a matrix's or a vector's hole: `k·m` with
+    // neither sort known is a product of numbers, as it always was, and a
+    // letter is one of those only where the page says so or says what it
+    // ranges over.
     if sort.is_unsorted() {
-        return hole != "group-element";
+        return !matches!(hole, "group-element" | "matrix" | "vector");
     }
     let Some(name) = sort.name() else {
         return false;

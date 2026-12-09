@@ -1,0 +1,86 @@
+//! The planted cases about matrices and vectors: sizes that do not fit, and
+//! entries whose indices nothing puts in range.
+
+use super::*;
+
+const FILE: &str = "tests/notations/matrices.proof";
+
+pub(super) fn cases() -> Vec<Case> {
+    vec![
+        // An entry's indices are in range by the entry's condition
+        // (`SYNTAX.md`): numerals by their values.
+        case(
+            "an entry in a column the matrix does not have",
+            vec![edit(
+                FILE,
+                Some("  let A be a 2 × 3 matrix over ℝ".to_string()),
+                "  let A be a 2 × 1 matrix over ℝ".to_string(),
+            )],
+            "step 1 writes A(1, 2), which asks 1 ∈ {1, …, 2} and 2 ∈ {1, …, 1}, and nothing it cites or requires says so",
+        ),
+        // A letter by the range its `let` line puts it in, and by nothing
+        // else said once.
+        case(
+            "an entry at an index no line puts in range",
+            vec![edit(
+                FILE,
+                Some(
+                    "  let i ∈ {1, …, n}                                                   (H3)\n  then A(i, i)"
+                        .to_string(),
+                ),
+                "  let i ∈ ℤ                                                           (H3)\n  then A(i, i)"
+                    .to_string(),
+            )],
+            "step 1 writes A(i, i), which asks i ∈ {1, …, n} and i ∈ {1, …, n}, and nothing it cites or requires says so",
+        ),
+        case(
+            "a product of matrices whose sizes do not fit",
+            vec![edit(
+                FILE,
+                Some("  let B be an m × p matrix over ℝ".to_string()),
+                "  let B be an n × p matrix over ℝ".to_string(),
+            )],
+            "A · B multiplies a matrix of m columns by one of n rows; a product of matrices needs as many columns in the first as rows in the second",
+        ),
+        case(
+            "a matrix times a vector of another length",
+            vec![edit(
+                FILE,
+                Some("  let x be a vector of m complex numbers".to_string()),
+                "  let x be a vector of n complex numbers".to_string(),
+            )],
+            "A · x multiplies a matrix of m columns by a vector of n numbers; the vector needs as many numbers as the matrix has columns",
+        ),
+        case(
+            "an identity matrix that is not square",
+            vec![edit(
+                FILE,
+                Some("  let I = the n × n identity matrix".to_string()),
+                "  let I = the n × 2 identity matrix".to_string(),
+            )],
+            "the n × 2 identity matrix is not square; an identity matrix is n × n",
+        ),
+        case(
+            "a column replaced by a vector of another length",
+            vec![edit(
+                FILE,
+                Some("  let b be a vector of n real numbers".to_string()),
+                "  let b be a vector of 2 real numbers".to_string(),
+            )],
+            "puts a vector of 2 numbers in a column of n entries",
+        ),
+        case(
+            "a determinant of a matrix that is not square",
+            vec![edit(
+                FILE,
+                Some(
+                    "  let A be an n × n matrix over ℝ                                     (H2)\n  assume det(A)"
+                        .to_string(),
+                ),
+                "  let A be an n × 2 matrix over ℝ                                     (H2)\n  assume det(A)"
+                    .to_string(),
+            )],
+            "det(A) takes a square matrix, and this one is n × 2",
+        ),
+    ]
+}

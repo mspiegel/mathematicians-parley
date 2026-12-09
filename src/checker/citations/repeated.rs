@@ -324,6 +324,7 @@ pub(super) fn from_lines_give(
                 ranged: IndexMap::new(),
                 typed: &typed,
                 in_sums: &[],
+                shapes: known.shapes(),
                 targets: &library.targets,
                 ctx: known.ctx,
             };
@@ -404,6 +405,7 @@ pub(super) fn member_in(
         ranged: IndexMap::new(),
         typed: &[],
         in_sums: &[],
+        shapes: known.shapes(),
         targets: known.targets,
         ctx: known.ctx,
     };

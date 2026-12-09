@@ -277,6 +277,12 @@ impl Writer<'_> {
         if let Some(r) = self.subgroup_claim(node) {
             return r;
         }
+        if let Some(r) = self.matrix_claim(node) {
+            return r;
+        }
+        if let Some(r) = self.matrix_relation(node) {
+            return r;
+        }
         if let Some(r) = self.polynomial_claim(node) {
             return r;
         }

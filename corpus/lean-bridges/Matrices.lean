@@ -1,0 +1,42 @@
+module
+
+public import Lean.Parser.Command
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.Order.Interval.Finset.Defs
+public import Mathlib.Data.Int.Interval
+
+/-!
+# Matrices
+
+A matrix is a Mathlib `Matrix` whose rows and columns are the page's own
+numbers, `Finset.Icc 1 n` and `Finset.Icc 1 m`, and a vector a function on
+`Finset.Icc 1 n`. Mathlib's matrix takes each index with a proof that it is
+in range; the page writes A(i, j) with i and j alone. `entry A i j` is that
+entry, and 0 off the matrix, as `x / 0` is 0: that i and j are in range is
+the entry's condition, which the checker asks wherever an entry is written.
+The same holds of a vector's `vectorEntry` and of `withColumn`, a column
+replaced.
+-/
+
+public section
+
+namespace LeanBridges.Matrices
+
+variable {R : Type*}
+
+/-- The entry of `A` in row `i` and column `j`; 0 off the matrix. -/
+def entry [Zero R] {n m : ℤ} (A : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) R)
+    (i j : ℤ) : R :=
+  if h : i ∈ Finset.Icc 1 n ∧ j ∈ Finset.Icc 1 m then A ⟨i, h.1⟩ ⟨j, h.2⟩ else 0
+
+/-- The entry of `b` numbered `i`; 0 off the vector. -/
+def vectorEntry [Zero R] {n : ℤ} (b : ↥(Finset.Icc 1 n) → R) (i : ℤ) : R :=
+  if h : i ∈ Finset.Icc 1 n then b ⟨i, h⟩ else 0
+
+/-- `A` with its column `j` replaced by `b`; `A` itself for a `j` off the
+matrix. -/
+def withColumn {n m : ℤ} (A : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) R) (j : ℤ)
+    (b : ↥(Finset.Icc 1 n) → R) : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) R :=
+  if h : j ∈ Finset.Icc 1 m then A.updateCol ⟨j, h⟩ b else A
+
+end LeanBridges.Matrices

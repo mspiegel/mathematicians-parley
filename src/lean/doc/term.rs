@@ -41,6 +41,17 @@ pub enum LeanType {
     /// Unordered pairs of members of a type, `Sym2 α`: the two ends of a
     /// graph's edge.
     Sym2(Box<LeanType>),
+    /// Matrices whose rows and columns are the members of two finite sets
+    /// of integers, the page's own numbers: `Matrix (Finset.Icc 1 n)
+    /// (Finset.Icc 1 m) ℝ`.
+    Matrix {
+        rows: Box<Term>,
+        columns: Box<Term>,
+        entries: Num,
+    },
+    /// Vectors whose entries are numbered by the members of a finite set of
+    /// integers, `↥(Finset.Icc 1 n) → ℝ`.
+    Vector { length: Box<Term>, entries: Num },
 }
 
 impl LeanType {
@@ -64,6 +75,33 @@ impl LeanType {
             LeanType::Within(set) => {
                 LeanType::Within(Box::new(set.with_group(theirs, ours)))
             }
+            other => other.clone(),
+        }
+    }
+
+    /// A matrix's or a vector's type with each index set `Finset.Icc (1 :
+    /// ℤ) 1`, a sample's (`Term::placeholder`); any other type as it is.
+    pub fn at_size_one(&self) -> LeanType {
+        let int = LeanType::Num(Num::Int);
+        let one = || Term::cast(Term::numeral("1", int.clone()), int.clone());
+        let range = || {
+            Box::new(Term::applied(
+                "Finset.Icc",
+                Source::Mathlib,
+                vec![one(), Term::numeral("1", int.clone())],
+                LeanType::Set(Box::new(int.clone())),
+            ))
+        };
+        match self {
+            LeanType::Matrix { entries, .. } => LeanType::Matrix {
+                rows: range(),
+                columns: range(),
+                entries: *entries,
+            },
+            LeanType::Vector { entries, .. } => LeanType::Vector {
+                length: range(),
+                entries: *entries,
+            },
             other => other.clone(),
         }
     }
@@ -110,7 +148,9 @@ impl LeanType {
             | LeanType::Elements(_)
             | LeanType::Universe
             | LeanType::Subgroup(_)
-            | LeanType::Within(_) => false,
+            | LeanType::Within(_)
+            | LeanType::Matrix { .. }
+            | LeanType::Vector { .. } => false,
         }
     }
 }
@@ -879,6 +919,13 @@ impl Term {
             (TermKind::Const(_), None) => term.clone(),
             (_, Some(ty)) if ty.fixed() => {
                 Term::cast(Term::letter("sorry", ty.clone()), ty.clone())
+            }
+            // A matrix or a vector at sizes the page names: the same at size
+            // 1, since what Lean makes of `*` and the rest is the index
+            // types' kind, not their sizes, and a sample names no letter.
+            (_, Some(ty @ (LeanType::Matrix { .. } | LeanType::Vector { .. }))) => {
+                let sized = ty.at_size_one();
+                Term::cast(Term::letter("sorry", sized.clone()), sized)
             }
             _ => Term::letter("a", LeanType::Prop),
         }

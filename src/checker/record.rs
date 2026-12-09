@@ -13,6 +13,7 @@ use std::sync::Arc;
 use indexmap::IndexMap;
 use rustc_hash::FxHashMap;
 
+use crate::checker::shapes::Shapes;
 use crate::citing::bounds::{PartBounds, SaidBounds};
 use crate::citing::finite::{FiniteSets, SaidFinite};
 use crate::citing::number_sets::Between;
@@ -318,6 +319,10 @@ pub struct CheckedTheorem {
     /// finite (`citing::finite::said_finite`): what a backend that writes a
     /// count by whether its set is finite asks with `citing::finite::is_finite`.
     pub said_finite: SaidFinite,
+    /// The shape of each matrix and vector letter and defined name, `A` of
+    /// `let A be an n × m matrix over ℝ` (`checker::shapes`): what a backend
+    /// that builds a product of matrices at its sizes builds it at.
+    pub shapes: Shapes,
     /// The number system each set letter of numbers holds, D of `D ⊆ ℝ` or
     /// c of `{1, …, i} ∖ c` (`citing::number_sets::set_letter_systems`):
     /// what a backend whose sets are typed gives the letter.
@@ -981,6 +986,9 @@ pub enum Sign {
     Whole,
     /// A fact of numerals alone, decided whole: `5 is odd`.
     Closed,
+    /// A membership in the set the condition names, whole: `i ∈ {1, …, n}`
+    /// of an entry A(i, j) of an n × m matrix.
+    Member,
 }
 
 /// How a part of a condition is shown: by the short list or by a line
@@ -1005,6 +1013,10 @@ pub enum ConditionBy {
     /// The one membership rule puts it in ℕ, a positive integer, or for
     /// `t ≥ 0` and `t ∈ ℕ₀` in ℕ₀; `shown` is how.
     Member { system: System, shown: Shown },
+    /// A letter in the range its introducing line puts it in, said once,
+    /// uncited: `i ∈ {1, …, n}` of `let i ∈ {1, …, n}`; `at` is where that
+    /// line says it.
+    Introduced { at: FirstAt },
 }
 
 /// Where the page writes a line a reason rests on (`NonzeroBy::Stated`).

@@ -88,6 +88,7 @@ fn each_interval(
             ranged: IndexMap::new(),
             typed: &typed,
             in_sums: &typed,
+            shapes: known.shapes(),
             targets: known.targets,
             ctx: known.ctx,
         };

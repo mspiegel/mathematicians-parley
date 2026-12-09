@@ -1,0 +1,269 @@
+//! Matrices and vectors (`LEAN.md`, matrices). A matrix is a Mathlib
+//! `Matrix` whose rows and columns are the page's own numbers,
+//! `Finset.Icc 1 n` and `Finset.Icc 1 m`, and a vector a function on
+//! `↥(Finset.Icc 1 n)`. An entry A(i, j) is the bridges' `entry A i j`, 0
+//! off the matrix: that i and j are in range is the entry's condition,
+//! which the checker asks where the entry is written
+//! (`CheckedTheorem::conditions`). A product is Mathlib's `*` and
+//! `Matrix.mulVec`, the identity `1` at the matrix type, and det
+//! `Matrix.det`.
+
+use super::*;
+use crate::lean::doc::bridges::BridgeModule;
+use crate::lean::doc::{Op, Source, TermKind};
+use crate::notations::{
+    COLUMN_REPLACED, COMPLEX_MATRICES, COMPLEX_VECTORS, DETERMINANT, IDENTITY_MATRIX,
+    MATRIX_ENTRY, MATRIX_PRODUCT, MATRIX_TIMES_VECTOR, REAL_MATRICES, REAL_VECTORS,
+    VECTOR_ENTRY,
+};
+
+/// Where the bridges' matrix definitions are.
+const BRIDGE: Source = Source::Bridge(BridgeModule::Matrices);
+
+/// The number type of entries over ℝ or over ℂ.
+fn entries_of(set: &Node) -> Option<Num> {
+    match set.notation() {
+        REAL_MATRICES | REAL_VECTORS => Some(Num::Real),
+        COMPLEX_MATRICES | COMPLEX_VECTORS => Some(Num::Complex),
+        _ => None,
+    }
+}
+
+/// The type of the entries a matrix's or a vector's Lean type holds.
+fn entries_in(ty: &LeanType) -> Option<Num> {
+    match ty {
+        LeanType::Matrix { entries, .. } | LeanType::Vector { entries, .. } => {
+            Some(*entries)
+        }
+        _ => None,
+    }
+}
+
+impl Writer<'_> {
+    /// The Lean type the set `set` gives a letter its `let` line puts in
+    /// it: `the n × m matrices over ℝ` a matrix of those sizes, `the
+    /// vectors of n real numbers` a vector. None for any other set.
+    pub fn matrix_letter(&self, set: &Node) -> Option<Route<LetterType>> {
+        let entries = entries_of(set)?;
+        Some(match set.children() {
+            [rows, columns] => {
+                match (self.index_range(rows), self.index_range(columns)) {
+                    (Route::Built(rows), Route::Built(columns)) => {
+                        Route::Built(LetterType::Matrix {
+                            rows,
+                            columns,
+                            entries,
+                        })
+                    }
+                    (Route::Declined(d), _) | (_, Route::Declined(d)) => {
+                        Route::Declined(d)
+                    }
+                }
+            }
+            [length] => self
+                .index_range(length)
+                .map(|length| LetterType::Vector { length, entries }),
+            _ => Route::no("a set of matrices of other than one or two sizes"),
+        })
+    }
+
+    /// The numbers 1 to `size`, `Finset.Icc (1 : ℤ) n`, integers as the
+    /// page's numbers are: the 1 told its type, which a size of numerals
+    /// alone would otherwise leave in ℕ.
+    fn index_range(&self, size: &Node) -> Route<Printed> {
+        match (
+            self.number_fixed(&Node::numeral("1"), Num::Int),
+            self.number(size, Num::Int),
+        ) {
+            (Route::Built(one), Route::Built(size)) => Route::Built(icc(one, size)),
+            (Route::Declined(d), _) | (_, Route::Declined(d)) => Route::Declined(d),
+        }
+    }
+
+    /// A matrix or a vector: a letter a `let` line types so, a product, a
+    /// matrix times a vector, the identity, or a column replaced.
+    pub fn matrix_term(&self, node: &Node) -> Route<Printed> {
+        match (node.notation(), node.children()) {
+            (MATRIX_PRODUCT, [a, b]) => {
+                let (a, b) = match (self.matrix_term(a), self.matrix_term(b)) {
+                    (Route::Built(a), Route::Built(b)) => (a, b),
+                    (Route::Declined(d), _) | (_, Route::Declined(d)) => {
+                        return Route::Declined(d)
+                    }
+                };
+                let ty = match (a.ty.clone(), b.ty.clone()) {
+                    (
+                        Some(LeanType::Matrix {
+                            rows,
+                            entries: left,
+                            ..
+                        }),
+                        Some(LeanType::Matrix {
+                            columns,
+                            entries: right,
+                            ..
+                        }),
+                    ) => LeanType::Matrix {
+                        rows,
+                        columns,
+                        entries: left.max(right),
+                    },
+                    _ => return Route::no("a product of terms that are no matrices"),
+                };
+                Route::Built(Printed::of(
+                    TermKind::Infix {
+                        op: Op::TIMES,
+                        lhs: Box::new(a),
+                        rhs: Box::new(b),
+                    },
+                    ty,
+                ))
+            }
+            (MATRIX_TIMES_VECTOR, [a, x]) => {
+                let (a, x) = match (self.matrix_term(a), self.matrix_term(x)) {
+                    (Route::Built(a), Route::Built(x)) => (a, x),
+                    (Route::Declined(d), _) | (_, Route::Declined(d)) => {
+                        return Route::Declined(d)
+                    }
+                };
+                let ty = match (a.ty.clone(), x.ty.clone()) {
+                    (
+                        Some(LeanType::Matrix {
+                            rows,
+                            entries: left,
+                            ..
+                        }),
+                        Some(LeanType::Vector { entries: right, .. }),
+                    ) => LeanType::Vector {
+                        length: rows,
+                        entries: left.max(right),
+                    },
+                    _ => return Route::no("a matrix times a vector of other terms"),
+                };
+                Route::Built(Printed::applied(
+                    "Matrix.mulVec",
+                    Source::Mathlib,
+                    vec![a, x],
+                    ty,
+                ))
+            }
+            // The identity of set.mm's ring of real matrices, `1` at the
+            // matrix type.
+            (IDENTITY_MATRIX, [size, _]) => self.index_range(size).map(|range| {
+                let ty = LeanType::Matrix {
+                    rows: Box::new(range.clone()),
+                    columns: Box::new(range),
+                    entries: Num::Real,
+                };
+                Printed::cast(Printed::numeral("1", ty.clone()), ty)
+            }),
+            (COLUMN_REPLACED, [a, i, b]) => {
+                match (
+                    self.matrix_term(a),
+                    self.number(i, Num::Int),
+                    self.matrix_term(b),
+                ) {
+                    (Route::Built(a), Route::Built(i), Route::Built(b)) => {
+                        let Some(ty) = a.ty.clone() else {
+                            return Route::no("a column replaced in a term of no type");
+                        };
+                        Route::Built(Printed::applied(
+                            "LeanBridges.Matrices.withColumn",
+                            BRIDGE,
+                            vec![a, i, b],
+                            ty,
+                        ))
+                    }
+                    (Route::Declined(d), _, _)
+                    | (_, Route::Declined(d), _)
+                    | (_, _, Route::Declined(d)) => Route::Declined(d),
+                }
+            }
+            (NAME, _) => match self.letters.get(node.text().as_str()) {
+                Some(ty @ (LetterType::Matrix { .. } | LetterType::Vector { .. })) => {
+                    Route::Built(Printed::letter(
+                        super::super::names::letter(&node.text()),
+                        ty.lean_type(),
+                    ))
+                }
+                _ => Route::no(format!("{} is no matrix a line types", node.text())),
+            },
+            _ => Route::no(format!("{} as a matrix", node.notation_name())),
+        }
+    }
+
+    /// A number a matrix or a vector gives, with its type: an entry,
+    /// `entry A i j` or `vectorEntry b i`, and a determinant, `Matrix.det
+    /// A`. None for any other term.
+    pub fn matrix_number(&self, node: &Node) -> Option<Route<(Printed, Num)>> {
+        let (name, source, of, indices): (&str, Source, &Node, &[Node]) =
+            match (node.notation(), node.children()) {
+                (MATRIX_ENTRY, [a, rest @ ..]) => {
+                    ("LeanBridges.Matrices.entry", BRIDGE, a, rest)
+                }
+                (VECTOR_ENTRY, [b, rest @ ..]) => {
+                    ("LeanBridges.Matrices.vectorEntry", BRIDGE, b, rest)
+                }
+                (DETERMINANT, [a]) => ("Matrix.det", Source::Mathlib, a, &[]),
+                _ => return None,
+            };
+        let held = match self.matrix_term(of) {
+            Route::Built(m) => m,
+            Route::Declined(d) => return Some(Route::Declined(d)),
+        };
+        let Some(entries) = held.ty.as_ref().and_then(entries_in) else {
+            return Some(Route::no("an entry of a term that is no matrix"));
+        };
+        let mut args = vec![held];
+        // Each index an integer, as the bridge's `entry` takes it.
+        for index in indices {
+            match self.number(index, Num::Int) {
+                Route::Built(i) => args.push(i),
+                Route::Declined(d) => return Some(Route::Declined(d)),
+            }
+        }
+        Some(Route::Built((
+            Printed::applied(name, source, args, LeanType::Num(entries)),
+            entries,
+        )))
+    }
+
+    /// Two matrices or two vectors equal, `A * B = C`. None for a claim
+    /// that is no equation between them.
+    pub fn matrix_relation(&self, node: &Node) -> Option<Route<Printed>> {
+        let (EQUALITY, [left, right]) = (node.notation(), node.children()) else {
+            return None;
+        };
+        let held = |n: &Node| n.sort().is("matrix") || n.sort().is("vector");
+        if !held(left) && !held(right) {
+            return None;
+        }
+        Some(match (self.matrix_term(left), self.matrix_term(right)) {
+            (Route::Built(l), Route::Built(r)) => relation_of("=", l, r),
+            (Route::Declined(d), _) | (_, Route::Declined(d)) => Route::Declined(d),
+        })
+    }
+
+    /// A ∈ the n × m matrices over ℝ, of a letter Lean types so: its type
+    /// says it, so the claim is `True`. None for any other claim.
+    pub fn matrix_claim(&self, node: &Node) -> Option<Route<Printed>> {
+        let (MEMBERSHIP, [a, set]) = (node.notation(), node.children()) else {
+            return None;
+        };
+        entries_of(set)?;
+        let typed = match (
+            self.matrix_letter(set)?,
+            self.letters.get(a.text().as_str()),
+        ) {
+            (Route::Built(wanted), Some(own)) => wanted == *own,
+            _ => false,
+        };
+        Some(match typed {
+            true => Route::Built(Printed::truth()),
+            false => Route::no(format!(
+                "{} in a set of matrices, which no line types it by",
+                self.grammar.print(a)
+            )),
+        })
+    }
+}

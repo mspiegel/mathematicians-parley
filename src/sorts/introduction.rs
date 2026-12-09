@@ -177,6 +177,52 @@ fn listed_names(list: &str) -> Vec<String> {
     list.split(',').map(|n| str::trim(n).to_string()).collect()
 }
 
+/// What a matrix's or a vector's entries are, as its `let` line says:
+/// `over ℝ` and `of n real numbers` are real, `over ℂ` and `of n complex
+/// numbers` complex.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Entries {
+    Real,
+    Complex,
+}
+
+/// `A be an n × m matrix over ℝ`, read from what follows the name; None
+/// for a line of another form.
+fn matrix_form(name: &str, after: &str) -> Option<Form> {
+    let sized = after
+        .strip_prefix("be an ")
+        .or_else(|| after.strip_prefix("be a "))?;
+    let (size, over) = sized.rsplit_once(" matrix over ")?;
+    let entries = match over.trim() {
+        "ℝ" => Entries::Real,
+        "ℂ" => Entries::Complex,
+        _ => return None,
+    };
+    let (rows, columns) = size.split_once(" × ")?;
+    Some(Form::Matrix {
+        name: name.to_string(),
+        rows: rows.trim().to_string(),
+        columns: columns.trim().to_string(),
+        entries,
+    })
+}
+
+/// `b be a vector of n real numbers`, read from what follows the name;
+/// None for a line of another form.
+fn vector_form(name: &str, after: &str) -> Option<Form> {
+    let sized = after.strip_prefix("be a vector of ")?;
+    let (length, entries) = if let Some(length) = sized.strip_suffix(" real numbers") {
+        (length, Entries::Real)
+    } else {
+        (sized.strip_suffix(" complex numbers")?, Entries::Complex)
+    };
+    Some(Form::Vector {
+        name: name.to_string(),
+        length: length.trim().to_string(),
+        entries,
+    })
+}
+
 /// A `let` line's introduction: what it says after `let`, its label taken
 /// off, and which form it takes.
 #[derive(Clone)]
@@ -213,6 +259,21 @@ pub enum Form {
     Polynomial { name: String, typed: String },
     /// `f : A → B be one-to-one`: the type, and what follows `be`.
     FunctionBeing { typed: String, being: String },
+    /// `A be an n × m matrix over ℝ`: the name, its numbers of rows and of
+    /// columns as written, and what its entries are.
+    Matrix {
+        name: String,
+        rows: String,
+        columns: String,
+        entries: Entries,
+    },
+    /// `b be a vector of n real numbers`: the name, its length as written,
+    /// and what its entries are.
+    Vector {
+        name: String,
+        length: String,
+        entries: Entries,
+    },
     /// `f : A → B`.
     Function,
     /// `X ⊆ A`.
@@ -276,6 +337,12 @@ impl Introduction {
                 }
             }
             _ => {}
+        }
+        let after = after_words(text, 1);
+        if let Some(form) =
+            matrix_form(&name, after).or_else(|| vector_form(&name, after))
+        {
+            return form;
         }
         if let Some(TypedBeing { typed, being }) = typed_being(text) {
             // A polynomial is a function said to be one, as one-to-one is,
@@ -346,6 +413,8 @@ impl Introduction {
             | Form::Point(name)
             | Form::Element(name)
             | Form::Polynomial { name, .. }
+            | Form::Matrix { name, .. }
+            | Form::Vector { name, .. }
             | Form::NotIn(name)
             | Form::Property { name, .. }
             | Form::FunctionOn { name, .. }
@@ -388,6 +457,13 @@ impl Introduction {
                 vec![name]
             }
             Form::Polynomial { name, typed } => vec![typed, name],
+            Form::Matrix {
+                name,
+                rows,
+                columns,
+                ..
+            } => vec![name, rows, columns],
+            Form::Vector { name, length, .. } => vec![name, length],
             Form::Property { name, domain } => vec![name, domain],
             Form::FunctionOn { name, set } => vec![name, set],
             Form::FunctionBeing { typed, .. } => vec![typed],
@@ -446,6 +522,44 @@ impl Introduction {
             }
             Form::FunctionBeing { typed, being } => {
                 vec![self.being(read(typed)?, being, g)?]
+            }
+            // A matrix or a vector is a member of the set of them of its
+            // size, which is what a citation of the line supplies.
+            Form::Matrix {
+                name,
+                rows,
+                columns,
+                entries,
+            } => {
+                let (a, n, m) = (read(name)?, read(rows)?, read(columns)?);
+                let fills = [("A", &a), ("n", &n), ("m", &m)];
+                vec![match entries {
+                    Entries::Real => {
+                        filled("A ∈ the n × m matrices over ℝ", g, sorts, &fills)?
+                    }
+                    Entries::Complex => {
+                        filled("A ∈ the n × m matrices over ℂ", g, sorts, &fills)?
+                    }
+                }]
+            }
+            Form::Vector {
+                name,
+                length,
+                entries,
+            } => {
+                let (b, n) = (read(name)?, read(length)?);
+                let fills = [("b", &b), ("n", &n)];
+                vec![match entries {
+                    Entries::Real => {
+                        filled("b ∈ the vectors of n real numbers", g, sorts, &fills)?
+                    }
+                    Entries::Complex => filled(
+                        "b ∈ the vectors of n complex numbers",
+                        g,
+                        sorts,
+                        &fills,
+                    )?,
+                }]
             }
             Form::Group {
                 group,

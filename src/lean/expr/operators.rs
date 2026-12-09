@@ -586,6 +586,14 @@ impl Writer<'_> {
                 Route::Declined(d) => Route::Declined(d),
             };
         }
+        // An entry of a matrix or a vector, or a determinant, a number of
+        // the type its entries are.
+        if let Some(entry) = self.matrix_number(node) {
+            return match entry {
+                Route::Built((p, own)) => self.raise(p, own, at),
+                Route::Declined(d) => Route::Declined(d),
+            };
+        }
         // sup S, Mathlib's `sSup S` in the type of S's numbers. Every
         // statement using it says S has a member and an upper bound, so
         // Mathlib's value for any other set is never read.

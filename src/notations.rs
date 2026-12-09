@@ -136,4 +136,15 @@ notations! {
     SUM_OVER_CONDITION = 104, "sum-over-condition";
     JOINS = 105, "joins";
     INCIDENT = 106, "incident";
+    REAL_MATRICES = 107, "real-matrices";
+    COMPLEX_MATRICES = 108, "complex-matrices";
+    REAL_VECTORS = 109, "real-vectors";
+    COMPLEX_VECTORS = 110, "complex-vectors";
+    MATRIX_ENTRY = 111, "matrix-entry";
+    VECTOR_ENTRY = 112, "vector-entry";
+    MATRIX_PRODUCT = 113, "matrix-product";
+    MATRIX_TIMES_VECTOR = 114, "matrix-times-vector";
+    IDENTITY_MATRIX = 115, "identity-matrix";
+    COLUMN_REPLACED = 116, "column-replaced";
+    DETERMINANT = 117, "determinant";
 }

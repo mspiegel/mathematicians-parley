@@ -147,6 +147,18 @@ pub fn tokenise(
             i = take(&mut out, TokenKind::Name, piece(i, end), i);
             continue;
         }
+        // A size of the matrix in a hole, `@rows1`, which a condition asks
+        // an index to be within (`targets::shape_part`).
+        if lexing == Lexing::Holes
+            && c == '@'
+            && chars.get(i + 1).is_some_and(char::is_ascii_lowercase)
+        {
+            let end = (i + 1..chars.len())
+                .find(|&j| !chars[j].is_ascii_alphanumeric())
+                .unwrap_or(chars.len());
+            i = take(&mut out, TokenKind::Name, piece(i, end), i);
+            continue;
+        }
         if c == '(' || c == ')' {
             let kind = if c == '(' {
                 TokenKind::Open

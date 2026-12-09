@@ -24,8 +24,10 @@ regex!(ANY_ORDER_OF, r"^any order of holes (\d+) and (\d+)$");
 // A part of a structure a `let` line introduced, which a target takes from
 // there: `@op` is the operation of the group the theorem lets, so `g·h` is
 // `g h ( +g ` W ) co` for that group's W, which nothing on the page names.
-regex!(CONTEXT_WHOLE, r"^@[a-z]+$");
-regex!(CONTEXT, r"@[a-z]+");
+regex!(CONTEXT_WHOLE, r"^@[a-z]+[0-9]*$");
+regex!(CONTEXT, r"@[a-z]+[0-9]*");
+// A part of the shape of the matrix or vector in a hole, `@rows1`.
+regex!(SHAPE_PART, r"^@(rows|cols|ring)([0-9]+)$");
 
 pub const FOLDED: &str = "folded";
 
@@ -59,9 +61,62 @@ pub const GROUP_PARTS: &[(&str, &str)] = &[
 /// graph's `let` line gives.
 pub const GRAPH_PARTS: &[(&str, &str)] = &[("@ends", "ciedg"), ("@deg", "cvtxdg")];
 
-/// The context tokens a target takes, as written.
+/// What a shape token takes from the matrix or vector in its hole.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ShapeWord {
+    /// The set of its row numbers, (1 ... n); a vector's entry numbers.
+    Rows,
+    /// The set of its column numbers, (1 ... m).
+    Columns,
+    /// The field its entries are in, RRfld or CCfld.
+    Ring,
+}
+
+/// A token taking part of the shape of what fills a hole: `@rows1` is the
+/// set of row numbers of the matrix in hole 1, `@cols2` the column numbers
+/// of the one in hole 2, `@ring1` the field of hole 1's entries. A product
+/// of matrices is built at their sizes, which no hole of its pattern holds.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct ShapePart {
+    pub word: ShapeWord,
+    /// The hole, counted from 1 as `_1` is.
+    pub hole: usize,
+}
+
+/// The shape part `token` takes; None for a token that takes none.
+pub fn shape_part(token: &str) -> Option<ShapePart> {
+    let caught = SHAPE_PART.captures(token)?;
+    let word = match &caught[1] {
+        "rows" => ShapeWord::Rows,
+        "cols" => ShapeWord::Columns,
+        _ => ShapeWord::Ring,
+    };
+    Some(ShapePart {
+        word,
+        hole: caught[2].parse().ok()?,
+    })
+}
+
+/// The context tokens a target takes from a structure a `let` line
+/// introduced, as written: not the shape parts, which it takes from its
+/// holes.
 pub fn contexts(pattern: &str) -> Vec<&str> {
-    CONTEXT.find_iter(pattern).map(|m| m.as_str()).collect()
+    CONTEXT
+        .find_iter(pattern)
+        .map(|m| m.as_str())
+        .filter(|token| shape_part(token).is_none())
+        .collect()
+}
+
+/// The shape parts a target takes, as written, each once.
+pub fn shape_parts(pattern: &str) -> Vec<&str> {
+    let mut out: Vec<&str> = Vec::new();
+    for token in CONTEXT.find_iter(pattern).map(|m| m.as_str()) {
+        if shape_part(token).is_some() && !out.contains(&token) {
+            out.push(token);
+        }
+    }
+    out
 }
 
 /// The entries of a `metamath-builds` field, one per pattern, or of a
