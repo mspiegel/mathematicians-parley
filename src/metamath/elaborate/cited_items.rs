@@ -1456,6 +1456,18 @@ impl<'a> Elaborator<'a> {
         // not the text's, so either is accepted and turned if it has to be.
         let what = format!("{} substitutes {written}", step.called());
         let by_define = source.named().to_string();
+        // An equation whose sides are one term puts nothing in: ℤ = ℤ of
+        // `substitute W = ℤ (D1)`, a name for a number system being read as
+        // the system (`Known::systems`). The claim is what the line it is
+        // put into says.
+        if old == new {
+            return match self.held(facts, term, scope)? {
+                Some(p) => Ok(Built(p)),
+                None => {
+                    Err(self.defect(step.line, "the substitution misses the claim"))
+                }
+            };
+        }
         let facing = match source {
             Source::Arithmetic => self.closed_fact(
                 &t!(old, new, "wceq"),

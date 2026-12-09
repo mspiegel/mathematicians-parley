@@ -50,12 +50,14 @@ pub use self::obtains::{
 };
 use self::statements::*;
 pub use self::statements::{parts_named, statements_renamed};
+pub use self::systems::{systems_named, systems_named_twice};
 
 mod layout;
 mod letters;
 mod lifting;
 mod obtains;
 mod statements;
+mod systems;
 
 /// What every rewrite reads: the corpus, its grammar, and what the corpus
 /// says about letters.

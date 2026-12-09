@@ -1486,6 +1486,19 @@ impl<'a> Proof<'a> {
         claim: &Node,
         writer: &Writer,
     ) -> Route<super::super::doc::Proof> {
+        // An equation whose sides are one term puts nothing in: ℤ = ℤ of
+        // `substitute W = ℤ (D1)`, a name for a number system being read as
+        // the system (`CheckedTheorem::system_names`). The claim is the line
+        // it is put into, met as written.
+        if let Some(recorded) = self.rec.substituted.get(&just.line) {
+            let one_term = matches!(recorded.equation.children(),
+                [left, right] if left.spelt_alike(right));
+            if let (true, SubstitutedInto::Line(at)) = (one_term, &recorded.into) {
+                if recorded.meeting.as_written() {
+                    return self.line_part(at).map(|c| doc::Proof::Term(c.proof));
+                }
+            }
+        }
         // As the checker recorded it, where it did; an equation from no line
         // by its own proof (`equation_given`).
         let given = self.equation_given(just);

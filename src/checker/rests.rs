@@ -13,10 +13,11 @@
 //! contradiction contradicts, with the defines that step cites.
 
 use std::collections::BTreeSet;
+use std::iter;
 
 use indexmap::{IndexMap, IndexSet};
 
-use super::library::{self, Known};
+use super::library::{self, Known, Stated};
 use super::record::{FirstAt, Resting, RestsOn, Unnamed, UnnamedWhy};
 use crate::citing::bounds::SaidBounds;
 use crate::citing::finite::{FiniteBy, FiniteSets, Making, SaidFinite};
@@ -25,9 +26,10 @@ use crate::corpus::proof::{self, visible, Justification};
 use crate::corpus::{
     define_parts, DefineLine, DefineParts, Intro, Item, Method, Step, Theorem,
 };
-use crate::formula::node::ByShape;
-use crate::notations::SUBGROUP;
+use crate::formula::node::{ByShape, Node};
+use crate::notations::{MEMBERSHIP, NUMBER_SYSTEMS, SUBGROUP};
 use crate::outcome::{Built, Checked};
+use crate::rules::System;
 use crate::sorts;
 use crate::sorts::introduction::{Form, Introduction};
 
@@ -144,9 +146,60 @@ pub fn unnamed(
                     .iter()
                     .map(|at| placed(at, UnnamedWhy::Typed)),
             );
+            out.extend(wholes_said(known, step));
             out
         })
         .collect()
+}
+
+/// The sentences in scope at `step` saying a term it writes, or a line it
+/// names writes, other than a letter, is a whole number: `assume |A| ∈ ℤ`
+/// for a step writing |A|. A term's membership is said once, where a line
+/// says it, as a letter's is where the letter is introduced (`READERS.md`),
+/// and a step writing the term rests on that line there. A name for a
+/// number system is read as the system (`Known::systems`): `|A| ∈ W` of
+/// `let W = ℤ` says it too, and of `let P = {n ∈ ℤ : n > 0}` does not.
+fn wholes_said(known: &Known, step: &Step) -> Vec<Unnamed> {
+    let mut written: IndexSet<ByShape> = IndexSet::new();
+    let lines = iter::once(&step.claim).chain(step.requires.iter().map(|r| &r.fact));
+    for line in lines {
+        for sentence in known.sentences(&Stated::Written(line.clone())) {
+            written.extend(sentence.walk().into_iter().map(ByShape));
+        }
+    }
+    let in_scope = known.scope_sentences(step);
+    // A line the step names is worked on where the step is proved, so what
+    // it writes the step writes too: |x| of line 1 for x ∈ W by
+    // `substitute |x| = x (line 2) into line 1`.
+    for s in in_scope.iter().filter(|s| step.just.refs.contains(&s.line)) {
+        written.extend(s.node.walk().into_iter().map(ByShape));
+    }
+    in_scope
+        .into_iter()
+        .filter(|s| match s.node.children() {
+            [term, set] => {
+                s.node.notation() == MEMBERSHIP
+                    && !term.is_name()
+                    && is_whole_system(set)
+                    && written.contains(&ByShape(term.clone()))
+            }
+            _ => false,
+        })
+        .map(|s| Unnamed {
+            line: s.line,
+            sentence: Some(s.sentence),
+            why: UnnamedWhy::SaidOnce,
+        })
+        .collect()
+}
+
+/// Whether the set is ℤ, ℕ or ℕ₀.
+fn is_whole_system(set: &Node) -> bool {
+    set.notation() == NUMBER_SYSTEMS
+        && matches!(
+            System::of_sign(&set.text()),
+            Some(System::Z | System::N | System::N0)
+        )
 }
 
 /// The lines in scope at each step, by the step's index, that bound a term

@@ -1867,6 +1867,7 @@ fn theorem_record(
     record.element_systems = element_systems_of(&record);
     record.function_systems = function_systems_of(&record);
     record.define_values = define_values_of(thm, &record);
+    record.system_names = c.known[i].systems().keys().cloned().collect();
     record.items = Arc::clone(items);
     record.statement_definitions = statement_definitions(thm, c.env, &c.known[i].sorts);
     record.statement_written = statement_written_of(&record, c.env.g);

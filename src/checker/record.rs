@@ -742,6 +742,11 @@ pub struct CheckedTheorem {
     /// written (`checker::written`); None where the file defines nothing
     /// so and the record stands as read.
     pub written: Option<Box<CheckedTheorem>>,
+    /// The defined names that stand for a number system, their defines read
+    /// out, W of `let W = ℤ` and of `let W = V` with `let V = ℤ`
+    /// (`Known::systems`). The page is read with each written as the
+    /// system wherever it stands, so a backend names none of them.
+    pub system_names: BTreeSet<String>,
 }
 
 /// A "for all" a cited line says, and the block's letter it is read at

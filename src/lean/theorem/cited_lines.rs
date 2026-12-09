@@ -1206,9 +1206,29 @@ impl<'a> Proof<'a> {
         {
             return None;
         }
-        Some(match one_statement(written, said) {
-            true => doc::Proof::By(met.closer()),
-            false => doc::Proof::Block(vec![
+        // An instance written of numbers lines name for terms,
+        // `↑(Classical.choose hD1) = A` where the item says `|A| = A`, is read
+        // from the item as a cited line is (`named_numbers_proof`).
+        let one = one_statement(written, said);
+        let at_named = match one {
+            true => None,
+            false => match self.named_numbers_proof(term, said, written, None) {
+                Some(Route::Built(p)) => Some(p),
+                Some(Route::Declined(_)) => return None,
+                None => None,
+            },
+        };
+        Some(match (one, at_named) {
+            (true, _) => doc::Proof::By(met.closer()),
+            (false, Some(at_named)) => doc::Proof::Block(vec![
+                Tactic::Have {
+                    name: "hI".to_string(),
+                    says: written.clone(),
+                    proof: Box::new(doc::Proof::Term(at_named)),
+                },
+                met.closer(),
+            ]),
+            (false, None) => doc::Proof::Block(vec![
                 Tactic::Have {
                     name: "hI".to_string(),
                     says: written.clone(),
@@ -1839,8 +1859,10 @@ impl<'a> Proof<'a> {
     /// ℕ`, what that line says (`term_named_by`, `SaidLine::equation`); of a
     /// number the step names (`name_wholes`), `Classical.choose_spec h`, and
     /// its term found in `line`'s tree and written as the writer writes it
-    /// with no number named. None where `h` is neither, or the line writes
-    /// no such term.
+    /// with no number named. A line no sentence in scope proves, an item's
+    /// instance, has no tree, and the term is found in the tree of the line
+    /// `h` proves, which says the term is a whole number. None where `h` is
+    /// neither, or the line writes no such term.
     fn number_named(&self, h: &Printed, line: &Printed) -> Option<NumberNamed> {
         if let (Some(said), Some(term)) = (self.said_line_of(h), self.term_named_by(h))
         {
@@ -1855,7 +1877,8 @@ impl<'a> Proof<'a> {
             .iter()
             .find(|i| i.value.is_none() && i.proof.untyped() == h.untyped())?;
         let node = self
-            .part_proved(line)?
+            .part_proved(line)
+            .or_else(|| self.part_proved(h))?
             .sentence
             .node
             .walk()

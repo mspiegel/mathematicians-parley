@@ -161,6 +161,14 @@ fn changes() -> Vec<Change> {
             rewrite: Rewrite::File(rewrites::parts_named),
         },
         Change {
+            name: "a number system named by a define",
+            rewrite: Rewrite::File(rewrites::systems_named),
+        },
+        Change {
+            name: "a number system named by a define through a second name",
+            rewrite: Rewrite::File(rewrites::systems_named_twice),
+        },
+        Change {
             name: "a step that serves only requires lines written as one",
             rewrite: Rewrite::File(rewrites::dull_steps_moved),
         },

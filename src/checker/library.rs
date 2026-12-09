@@ -27,14 +27,16 @@ use crate::formula::symbol::Symbol;
 use crate::formula::{Node, Sorts};
 use crate::matching::{
     alike_how, expand, standard, substitute_apart, substituted_in, Binding, Context,
-    Definitions, Meeting, Reading, Unfolds,
+    Defined, Definitions, Meeting, Reading, Unfolds,
 };
 use crate::memo::Memo;
-use crate::notations::{FOR_ALL, MEMBERSHIP, PLANE, POWERSET, SUM};
+use crate::notations::{FOR_ALL, MEMBERSHIP, NUMBER_SYSTEMS, PLANE, POWERSET, SUM};
 use crate::outcome::Route;
 use crate::rules::System;
 use crate::sorts::introduction::{Form, Introduction};
-use crate::sorts::{citing_labels, Env, OutsideDefines, TYPING};
+use crate::sorts::{
+    cited_defines, citing_labels, statement_definitions, Env, OutsideDefines, TYPING,
+};
 use crate::Checked;
 
 type PartsKey = (StepPlace, String, String, Vec<String>, Vec<String>);
@@ -296,6 +298,9 @@ pub struct Known<'a> {
     shape: OnceCell<CheckedTheorem>,
     /// Each sentence read, by its text (`Known::parse`).
     parsed: RefCell<FxHashMap<String, Node>>,
+    /// The defined names that stand for a number system, made once
+    /// (`Known::systems`).
+    systems: OnceCell<Definitions>,
     /// Each sentence of the page read, by where it is written and its text,
     /// for the build (`CheckedTheorem::page`).
     page: RefCell<FxHashMap<PartKey, Node>>,
@@ -325,8 +330,26 @@ impl<'a> Known<'a> {
             said: Memo::default(),
             shape: OnceCell::new(),
             parsed: RefCell::new(FxHashMap::default()),
+            systems: OnceCell::new(),
             page: RefCell::new(FxHashMap::default()),
         }
+    }
+
+    /// Each defined name the theorem may write that stands for a number
+    /// system, its defines read out, with the system: M of `let M = ℕ`, and
+    /// W of `let W = V` with `let V = ℤ`. Such a name is the system wherever
+    /// it is written, as `parse` reads it, so that `m ∈ M` says m ∈ ℕ. A
+    /// value that is any other set, `{n ∈ ℤ : n > 0}`, is no system.
+    pub fn systems(&self) -> &Definitions {
+        self.systems.get_or_init(|| {
+            let labels: Vec<String> =
+                self.thm.defines.iter().map(|d| d.label.clone()).collect();
+            let mut all = statement_definitions(self.thm, self.env, &self.sorts);
+            all.extend(cited_defines(self.thm, self.env, &self.sorts, &labels));
+            all.iter()
+                .filter_map(|(name, d)| system_named(name, d, &all))
+                .collect()
+        })
     }
 
     /// Drop what has been worked out for the theorem: once its record is
@@ -440,7 +463,10 @@ impl<'a> Known<'a> {
                 .map(|s| self.read_as_written(s))
                 .collect(),
             Stated::Introduced(i) => match i.asserted(self.env.g, &self.sorts) {
-                Ok(said) => said.into_iter().map(Some).collect(),
+                Ok(said) => said
+                    .into_iter()
+                    .map(|n| Some(self.systems_read(n)))
+                    .collect(),
                 Err(_) => vec![None],
             },
             Stated::Kind { name, set } => {
@@ -514,7 +540,7 @@ impl<'a> Known<'a> {
     /// is not kept, as its problem says where the sentence is written.
     pub fn parse(&self, sentence: &Sentence) -> Checked<Node> {
         let Some(text) = sentence.deciding_text() else {
-            let node = sentence.read(self.env.g, &self.sorts)?;
+            let node = self.systems_read(sentence.read(self.env.g, &self.sorts)?);
             self.keep(sentence, &node);
             return Ok(node);
         };
@@ -522,7 +548,7 @@ impl<'a> Known<'a> {
         let node = match cached {
             Some(node) => node,
             None => {
-                let node = sentence.read(self.env.g, &self.sorts)?;
+                let node = self.systems_read(sentence.read(self.env.g, &self.sorts)?);
                 self.parsed
                     .borrow_mut()
                     .insert(text.to_string(), node.clone());
@@ -531,6 +557,15 @@ impl<'a> Known<'a> {
         };
         self.keep(sentence, &node);
         Ok(node)
+    }
+
+    /// A sentence's tree with each name for a number system written as the
+    /// system (`systems`).
+    pub(in crate::checker) fn systems_read(&self, node: Node) -> Node {
+        match self.systems().is_empty() {
+            true => node,
+            false => expand(&node, self.systems()),
+        }
     }
 
     /// Whether two readings are one formula: alike but for the letters they
@@ -593,8 +628,25 @@ impl<'a> Known<'a> {
     /// citation the same way.
     pub fn citing(&self, refs: &[String]) -> Arc<Definitions> {
         self.cited.get_or_make(refs, || {
-            Arc::new(self.outside.citing(self.thm, self.env, &self.sorts, refs))
+            let read = self.outside.citing(self.thm, self.env, &self.sorts, refs);
+            Arc::new(self.systems_read_in(read))
         })
+    }
+
+    /// Each term of `definitions` with the names for number systems in it
+    /// written as the systems, as `parse` reads a sentence: what a define
+    /// names is read as the page it is put into is.
+    fn systems_read_in(&self, definitions: Definitions) -> Definitions {
+        if self.systems().is_empty() {
+            return definitions;
+        }
+        definitions
+            .into_iter()
+            .map(|(name, d)| match d {
+                Defined::Term(t) => (name, Defined::Term(expand(&t, self.systems()))),
+                Defined::Rule(r) => (name, Defined::Rule(r)),
+            })
+            .collect()
     }
 
     /// What a defined name stands for in `step`'s citation (`citing`). A
@@ -1868,4 +1920,18 @@ fn introducing(known: &Known, step: &Step) -> Vec<IntroducingLine> {
     }
     said.sort_by_key(|(line, _)| *line);
     said.into_iter().map(|(_, line)| line).collect()
+}
+
+/// The name and the system it stands for, where a define's value, with the
+/// names `all` defines read out, is a number system (`Known::systems`).
+fn system_named(
+    name: &str,
+    d: &Defined,
+    all: &Definitions,
+) -> Option<(String, Defined)> {
+    let Defined::Term(value) = d else {
+        return None;
+    };
+    let out = expand(value, all);
+    (out.notation() == NUMBER_SYSTEMS).then(|| (name.to_string(), Defined::Term(out)))
 }

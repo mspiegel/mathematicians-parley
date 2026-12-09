@@ -1751,6 +1751,12 @@ impl<'a> Proof<'a> {
             }
             _ => return Route::no("a define of a phrase"),
         };
+        // A name for a number system is written out wherever it stands
+        // (`CheckedTheorem::system_names`): Lean holds the system as a type,
+        // and no set is named by it.
+        if self.rec.system_names.contains(&def.name) {
+            return Route::Built(());
+        }
         if !def.params.is_empty() {
             return self.define_function(d, &def, depth);
         }

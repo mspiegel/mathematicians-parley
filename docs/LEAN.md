@@ -794,6 +794,11 @@ No proof is left to a general search tactic.
 A requires line is a `have` proved by its own reason, and a define is
 `set m : ℝ := … with D1`. A define the statement is read with is written out
 in Lean's statement and named again by `set` at the head of the proof.
+A define whose value, with its defined names read out, is a number system,
+`let W = ℤ` or `let W = V` for such a V, is written out wherever it stands
+and named by no `set`: Lean holds ℤ as a type and not as a set, and a number
+system has one Lean form. A value that is any other set, `{n ∈ ℤ : n > 0}`,
+is a set as written.
 A step the checker read at a member (`at_member`) opens the claim's one
 binder, `intro k h_k`, and proves the body at k. Any other step claiming a
 "for all" proves it whole: a `join` or `restate` by the line itself, `:= s1`.

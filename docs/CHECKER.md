@@ -596,8 +596,11 @@ out at that step.
   steps, openers, assumptions, inner defines and what its joins and closing
   contradiction cite (`ELABORATION.md`, the proof rules). Beside each step
   it lists what the step may rest on without naming it (`unnamed`): the
-  line letting a letter whose membership the page says once, the line
-  giving a function's type or a point, and a line in scope that a bound or
+  line letting a letter whose membership the page says once, a line in
+  scope saying a term the step writes, or a line it names writes, other
+  than a letter, is in ℤ, ℕ or ℕ₀, its defined names read out,
+  `assume |x| ∈ ℤ` for a step writing |x| or naming a line that does,
+  the line giving a function's type or a point, and a line in scope that a bound or
   a finite set the record gives the step is said by, or a define read for
   one (`LEAN.md`). It lists the theorem's sorts too (`sorts`): the lines
   letting a set, a point, a polynomial, a function, a group or a graph.

@@ -1039,7 +1039,8 @@ pub(super) fn let_said(opener: &Opener, thm: &Theorem, known: &Known) -> Option<
     if !matches!(i.form, Form::Member | Form::Part { .. }) {
         return None;
     }
-    i.asserted(known.env.g, &known.sorts).ok()?.pop()
+    let said = i.asserted(known.env.g, &known.sorts).ok()?.pop()?;
+    Some(known.systems_read(said))
 }
 
 /// Whether `opener` is the third line of a step part over the parts of

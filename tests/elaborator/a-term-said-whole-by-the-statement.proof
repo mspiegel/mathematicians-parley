@@ -1,0 +1,103 @@
+import definition         stdlib/numbers/abs
+
+theorem a-term-said-whole-by-the-statement
+  note        The statement says |x| is an integer, and a step cites an
+              item about |x| itself without citing that line.
+  let x ∈ ℝ                                                           (H1)
+  assume |x| ∈ ℤ                                                      (H2)
+  assume x ≥ 0                                                        (H3)
+  then x ∈ ℤ
+
+1.  |x| = x
+    def:abs, from H3
+
+2.  x ∈ ℤ
+    substitute |x| = x (line 1) into H2
+
+theorem a-term-said-whole-in-a-named-set
+  note        As above, with the integers named: W is ℤ, and the statement
+              says |x| is in W.
+  let W = ℤ                                                           (D1)
+      reads the integers
+  let x ∈ ℝ                                                           (H1)
+  assume |x| ∈ W                                                      (H2)
+  assume x ≥ 0                                                        (H3)
+  then x ∈ W
+
+1.  |x| = x
+    def:abs, from H3
+
+2.  x ∈ W
+    substitute |x| = x (line 1) into H2
+
+theorem a-term-said-whole-in-a-set-named-twice
+  note        As above, the integers named through a second name: V is ℤ,
+              W is V, and the statement says |x| is in W.
+  let V = ℤ                                                           (D1)
+      reads the integers
+  let W = V                                                           (D2)
+      reads the integers again
+  let x ∈ ℝ                                                           (H1)
+  assume |x| ∈ W                                                      (H2)
+  assume x ≥ 0                                                        (H3)
+  then x ∈ W
+
+1.  |x| = x
+    def:abs, from H3
+
+2.  x ∈ W
+    substitute |x| = x (line 1) into H2
+
+theorem a-term-said-whole-in-a-set-named-in-the-proof
+  note        As the first, with the integers named in the proof: W is ℤ,
+              and the steps say |x| and x are in W.
+  let x ∈ ℝ                                                           (H1)
+  assume |x| ∈ ℤ                                                      (H2)
+  assume x ≥ 0                                                        (H3)
+  then x ∈ ℤ
+
+let W = ℤ                                                             (D1)
+    reads the integers
+
+1.  |x| ∈ W
+    substitute W = ℤ (D1) into H2
+
+2.  |x| = x
+    def:abs, from H3
+
+3.  x ∈ W
+    substitute |x| = x (line 2) into line 1
+
+4.  x ∈ ℤ
+    substitute W = ℤ (D1) into line 3
+
+theorem a-term-said-whole-in-a-set-named-twice-in-the-proof
+  note        As above, the integers named in the proof through a second
+              name: V is ℤ, W is V.
+  let x ∈ ℝ                                                           (H1)
+  assume |x| ∈ ℤ                                                      (H2)
+  assume x ≥ 0                                                        (H3)
+  then x ∈ ℤ
+
+let V = ℤ                                                             (D1)
+    reads the integers
+let W = V                                                             (D2)
+    reads the integers again
+
+1.  |x| ∈ V
+    substitute V = ℤ (D1) into H2
+
+2.  |x| ∈ W
+    substitute W = V (D2) into line 1
+
+3.  |x| = x
+    def:abs, from H3
+
+4.  x ∈ W
+    substitute |x| = x (line 3) into line 2
+
+5.  x ∈ V
+    substitute W = V (D2) into line 4
+
+6.  x ∈ ℤ
+    substitute V = ℤ (D1) into line 5

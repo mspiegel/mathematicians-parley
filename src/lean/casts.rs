@@ -537,23 +537,78 @@ pub fn norm_cast_moves_all(term: &Term) -> bool {
 /// relation (`Nat.cast_lt`, `Int.cast_inj`, …). What stands inside each side
 /// is alike in the two and moves nowhere.
 pub fn norm_cast_lifts_relation(relation: &Term, to: &super::doc::LeanType) -> bool {
-    let relation = match &relation.kind {
-        TermKind::Paren(inner) => inner,
-        _ => relation,
-    };
-    let TermKind::Infix { op, .. } = &relation.kind else {
+    let Some((relation, op)) = relation_op(relation) else {
         return false;
-    };
-    let op = match op.symbol {
-        "=" | "≠" => CastOp::Eq,
-        "<" | ">" => CastOp::Lt,
-        "≤" | "≥" => CastOp::Le,
-        _ => return false,
     };
     let from = super::doc::forms::relation_type(relation);
     match (from.as_ref().and_then(Carrier::of), Carrier::of(to)) {
         (Some(from), Some(to)) if from != to => {
             facts(op, from, to).is_some_and(|f| f.norm_cast)
+        }
+        _ => false,
+    }
+}
+
+/// The relation, out of its brackets, and the operation the table names it
+/// by: `=` and `≠` by `Eq`, the orders by `Lt` and `Le`. None of any other
+/// term.
+fn relation_op(relation: &Term) -> Option<(&Term, CastOp)> {
+    let relation = match &relation.kind {
+        TermKind::Paren(inner) => inner,
+        _ => relation,
+    };
+    let TermKind::Infix { op, .. } = &relation.kind else {
+        return None;
+    };
+    let op = match op.symbol {
+        "=" | "≠" => CastOp::Eq,
+        "<" | ">" => CastOp::Lt,
+        "≤" | "≥" => CastOp::Le,
+        _ => return None,
+    };
+    Some((relation, op))
+}
+
+/// Whether two relations in types neither widens to, `¬ ((n : ℕ) : ℕ∞) =
+/// ((0 : ℕ) : ℕ∞)` and `¬ (n : ℤ) = 0`, are the one relation in a narrower
+/// type cast up to each: every side of both is a cast from that type or a
+/// numeral, and the table says `norm_cast` takes the relation in each type
+/// down to it (`Nat.cast_inj`, `ENat.coe_inj`, …).
+fn lowered_alike(says: &Term, claim: &Term, s: Carrier, c: Carrier) -> bool {
+    let (Some((says, op)), Some((claim, claim_op))) =
+        (relation_op(says), relation_op(claim))
+    else {
+        return false;
+    };
+    let lowers =
+        |from: Carrier, to: Carrier| facts(op, from, to).is_some_and(|f| f.norm_cast);
+    op == claim_op
+        && [N, Z, Q, R].into_iter().any(|b| {
+            b != s
+                && b != c
+                && lowers(b, s)
+                && lowers(b, c)
+                && sides_cast_from(says, b)
+                && sides_cast_from(claim, b)
+        })
+}
+
+/// Whether each side of the relation is a cast up from `from` or a numeral.
+fn sides_cast_from(relation: &Term, from: Carrier) -> bool {
+    let TermKind::Infix { lhs, rhs, .. } = &relation.kind else {
+        return false;
+    };
+    cast_from(lhs, from) && cast_from(rhs, from)
+}
+
+/// Whether the term is a cast up from `from`, `(n : ℤ)` of n in ℕ, or a
+/// numeral.
+fn cast_from(term: &Term, from: Carrier) -> bool {
+    match &term.kind {
+        TermKind::Paren(inner) => cast_from(inner, from),
+        TermKind::Numeral(_) => true,
+        TermKind::Cast { inner, .. } => {
+            inner.ty.as_ref().and_then(Carrier::of) == Some(from)
         }
         _ => false,
     }
@@ -687,8 +742,13 @@ fn relations_cross(says: &Term, claim: &Term) -> bool {
         }
         _ => match (relation_type(says), relation_type(claim)) {
             (Some(s), Some(c)) if s != c => {
+                let lowered = match (Carrier::of(&s), Carrier::of(&c)) {
+                    (Some(sc), Some(cc)) => lowered_alike(says, claim, sc, cc),
+                    _ => false,
+                };
                 let crosses = norm_cast_lifts_relation(says, &c)
-                    || norm_cast_lifts_relation(claim, &s);
+                    || norm_cast_lifts_relation(claim, &s)
+                    || lowered;
                 // A quotient stands between ℚ and ℝ alone, which is what the
                 // table says of it.
                 let divides = |t: &Term| {

@@ -1102,6 +1102,13 @@ is and nothing of what x₁ is, and cites the one define
 (intermediate-value, step 16.19). A reader asking where x₁ came from follows
 the lines it cites back to the steps that cite the define of x₁.
 
+**A name for a number system is the system.** `let W = ℤ` names a number
+system, and so does `let W = V` where `let V = ℤ`. W is then ℤ wherever it
+is written: `x ∈ W` says x ∈ ℤ, `let m ∈ W` puts m in ℤ, and no step cites
+the define to read it so. The value is read with its defined names written
+out and nothing more: `let P = {n ∈ ℤ : n > 0}` names a set that is no
+number system, and P is kept as a name as above.
+
 **A define may name a function.** `let S(m) = Σ(j = 1 to m) j, for m ∈ ℕ
 (D1)` is "let S(m) = 1 + 2 + … + m", with the domain said beside the rule.
 `S(n)` is then S applied to n, and a step that needs what that is writes it
