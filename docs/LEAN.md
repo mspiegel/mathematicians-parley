@@ -584,6 +584,20 @@ since `qify` and `rify` would rewrite the condition under its binder. Where a
 set is not shown finite by these, a relation that computes with its count is
 not written.
 
+## Matrices
+
+**A matrix is a Mathlib `Matrix` indexed by the page's own numbers,
+`Finset.Icc 1 n`.** Row 2 on the page is row 2 in Lean, and an entry is
+written with the membership facts the page already has. A matrix is not
+written as a function on all integers, as a list of numbers is (`a : ℤ →
+ℝ`). Matrices are compared, as Cayley–Hamilton's `… = O` compares them, and
+two such functions agreeing on 1, …, n would still differ, so the writer
+declines an equation between them. Nor is it indexed by `Fin n`, which
+would shift every row number by one. Mathlib's theorems over any finite
+index set (`det`, `adjugate`, `mul_adjugate`, `cramer`, `updateCol`,
+`aeval_self_charpoly`) apply as they stand. Only the cofactor formula,
+proved in Mathlib for `Fin`, needs a bridge.
+
 ## Graphs
 
 `let G be an undirected multigraph with vertices V and edges E` is three

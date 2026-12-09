@@ -54,8 +54,9 @@ theorem even-square
   function known by its domain alone, `let f : A → B` for a
   function with its domain and codomain, `let f : A → B be one-to-one`, `be
   onto` or `be one-to-one and onto` for such a function with a property,
-  `let p be a polynomial` for a
-  polynomial with complex coefficients, and `let G be a group with
+  `let p : ℂ → ℂ be a polynomial` for a polynomial on a stated domain,
+  `let A be an n × n matrix over ℝ` for a matrix, `let b be a vector of n
+  real numbers` for a vector, and `let G be a group with
   operation · and identity e` for a group. A library item may also write `let P be a
   property of the elements of X`, for a property a statement can be
   written about; a theorem in a proof may not, because the elaborator
@@ -72,18 +73,17 @@ theorem even-square
   does `for all X ⊆ A`, `there is X ⊆ A with`, `{X ⊆ A : …}` and a
   define ending `for X ⊆ A`: each is the power-set form written in the
   words a school reader has, and builds the same formula.
-  Those eleven are all the forms a `let` line has. It carries an
+  Those thirteen are all the forms a `let` line has. It carries an
   introduction, which names something and says what it is, and never a
   formula; `assume` is the line that asserts. The one thing a `let`
   asserts is what `be` says of a function, "be" being how English says
   "is" after "let": `let f : A → B be one-to-one` asserts that f is
-  one-to-one, and `let p be a polynomial` that p is one, and a citation of
-  an item written so must supply it. A polynomial is said in words
-  throughout, "p is a polynomial" and "there is a polynomial q with …",
-  and each is the membership or the "there is" of set.mm's polynomials
-  with complex coefficients, a set the page never writes (`GRAMMAR.md`,
-  `fills`). In the same way "there is f : X → Y with …" is the "there is"
-  of the functions from X to Y, which the page never writes either, and an
+  one-to-one, and `let p : ℂ → ℂ be a polynomial` that p is one, and a
+  citation of an item written so must supply it. A polynomial is said in
+  words throughout, "p is a polynomial" and "there is a polynomial q with
+  …", and what it means is below ("A polynomial says what it takes").
+  "There is f : X → Y with …" is the "there is" of the functions from X to
+  Y, a set the page never writes (`GRAMMAR.md`, `fills`), and an
   obtain from it states f : X → Y as the membership of f.
   In the same way "for all f : X → Y, …" is the "for all" of the
   functions from X to Y. A proof of one is a block that opens with
@@ -1194,6 +1194,67 @@ says once. It may be given for an item's function letter, `thm:mean-value f
 := (the map sending x ∈ [a, b] to F(x))`, and what the item says of f(x) is
 then said of F(x). A map of two arguments, `the map sending i ∈ I, j ∈ J to
 e`, is read the same way at two values.
+
+**A matrix is declared with its size.** `let A be an n × n matrix over ℝ`
+introduces A, and `over ℂ` gives it complex entries. Its entry in row i and
+column j is `A(i, j)`, for i and j in {1, …, n}. A matrix is a function of
+two arguments on {1, …, n}, so a map of two arguments written out, `the map
+sending i ∈ {1, …, n}, j ∈ {1, …, n} to e`, is one. `the n × n matrices over
+ℝ` is the set of them, written where a set is wanted: a function's type, a
+define's domain, "for all" and "there is". For example, `B : {0, …, n − 1} →
+the n × n matrices over ℂ` is a list of n matrices. Only square matrices are
+written so far.
+
+**A vector is declared with its length.** `let b be a vector of n real
+numbers` introduces b, with entries `b(i)` for i in {1, …, n}, and `of n
+complex numbers` gives complex entries. It is declared with a phrase and not
+as `b ∈ ℝⁿ`, because ℝ² would then be two sets: the pairs of ℝ × ℝ and the
+vectors of two numbers, and `(3, 4) ∈ ℝ²` would be false. A statement over
+vectors says so in words: `for all vectors x of n real numbers, …` and
+`there is a vector x of n real numbers with …`.
+
+**Matrices multiply with the dot.** `A·B` is the product of two matrices,
+`A·x` a matrix times a vector, `c·A` a number times a matrix, and `A + B`
+and `A^k` are the sum and the power. Which product a dot is depends on what
+it joins, as it does for a group's operation. A matrix product is not
+commutative: `algebra` never reorders one, and A·B = B·A is a claim to
+prove. Two letters side by side never multiply (`juxtaposition`), so `AB`
+is one name.
+
+**The identity and the zero matrix are named on the page:** `let I = the n ×
+n identity matrix` and `let O = the n × n zero matrix`. No letter is kept
+for them, and a page using I for something else names the identity
+otherwise.
+
+**A matrix with a column replaced, or a row and a column removed.** `A with
+column i replaced by b` is A with b for its column i, as Cramer's rule
+writes it: `x(i) = det(A with column i replaced by b)/det(A)`. `A with row i
+and column j removed` is the (n − 1) × (n − 1) matrix left when they are
+struck out, renumbered so that its rows and columns run 1, …, n − 1. With
+
+```
+A = | 1  2  3 |
+    | 4  5  6 |
+    | 7  8  9 |
+```
+
+`A with row 2 and column 1 removed` is [[2, 3], [8, 9]]: old row 3 is now
+row 2.
+
+**det and adj are written `det(A)` and `adj(A)`**, and an entry of the
+adjugate is `adj(A)(i, j)`. What they mean is in their definitions
+(`DATABASE.md`): det is the sum over permutations, and adj is the
+transposed matrix of cofactors.
+
+**A polynomial says what it takes.** `let p : ℂ → ℂ be a polynomial` says
+what p's argument ranges over, and so does a define: `let p(t) = det(t·I −
+A), for t ∈ ℂ`. p is a polynomial when there are n ∈ ℕ₀ and c : {0, …, n} →
+ℂ with p(t) = Σ(k = 0 to n) c(k)·t^k for every t in p's domain. A step
+citing the definition obtains the coefficients. p is applied only to
+members of its domain, so p(A) of a matrix A is not written. The page
+writes the sum with A, Σ(k = 0 to n) c(k)·A^k, which is how Cayley–Hamilton
+is stated. A function that takes matrices is a define of its own: `let q(X)
+= X·X + I, for X ∈ the n × n matrices over ℝ`.
 
 **A function may be defined by cases**, one case to a line, as a textbook
 prints it inside a brace:

@@ -854,8 +854,8 @@ item, 633 cite a mundane theorem and 26 a definition.
 ### Follow-ups
 
 1. **Symbols with no definition are to get one where a proof needs it:** ∅,
-   {x}, |X|, "is finite", ℕ, ℤ and ℂ. No proof unfolds any of them: a proof
-   about ℕ argues by `induction`, which set.mm proves from ℕ's definition
+   {x}, |X|, "is finite", ℕ, ℤ, ℂ and "is a polynomial". No proof unfolds
+   any of them: a proof about ℕ argues by `induction`, which set.mm proves from ℕ's definition
    below the readable layer, and a proof about ℂ asks of it only that i·i =
    −1 and that ℝ lies inside it. Their honest definitions are harder than
    what Reader A brings. |X| = n means there is a bijection from X to
@@ -872,3 +872,28 @@ item, 633 cite a mundane theorem and 26 a definition.
    says "there is f : X → Y with …" and `f : X → Y is one-to-one and onto`,
    and would replace both. `series-sum`
    likewise says the partial sums' limit is the sum, and not the other way.
+3. **Matrices, for Cramer's rule and Cayley–Hamilton.** A new file,
+   `corpus/stdlib/matrices.records`, holds:
+   - the permutations of a set and the sign of a permutation, which det
+     needs;
+   - det, by the sum over permutations: det(A) = Σ over the permutations σ
+     of {1, …, n} of sgn(σ)·A(1, σ(1))·…·A(n, σ(n)). This is set.mm's
+     `df-mdet` and `mdetleib`, and Mathlib's `Matrix.det`, with no bridge;
+   - adj, by cofactors: adj(A)(i, j) = (−1)^(i+j)·det(A with row j and
+     column i removed). set.mm's `subMat1` and `madjusmdet` (Arnoux's
+     mathbox, which the library already cites for `elq2`, `bcneg1` and
+     `reopn`) give it. Mathlib's `adjugate_fin_succ_eq_det_submatrix` gives
+     it for 0-based rows, so Lean needs a bridge;
+   - the theorems the two proofs cite: det is linear in one column, and is
+     0 with two equal columns (`mdetrlin`, `mdetralt`, turned to columns by
+     `mdettpos`), and A·adj(A) = det(A)·I (`madurid`).
+
+   adj is defined by cofactors even though defining it by replacing a
+   column with a unit vector is closer to both backends. A library
+   definition is the textbook's, and the backends bridge to it, as for
+   `series-sum` and `continuous-on`. The column form can be a theorem.
+4. **polynomial gets a definition**, the one `SYNTAX.md` gives, in place of
+   set.mm's `Poly`, which the page never writes. Every `let p be a
+   polynomial` becomes `let p : ℂ → ℂ be a polynomial`: about 35 lines in
+   `factor`, `liouville`, `liouville-number`, the two set.mm factor proofs,
+   the tests and `polynomials.records`.
