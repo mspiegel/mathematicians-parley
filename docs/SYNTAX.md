@@ -55,7 +55,7 @@ theorem even-square
   function with its domain and codomain, `let f : A → B be one-to-one`, `be
   onto` or `be one-to-one and onto` for such a function with a property,
   `let p : ℂ → ℂ be a polynomial` for a polynomial on a stated domain,
-  `let A be an n × n matrix over ℝ` for a matrix, `let b be a vector of n
+  `let A be an n × m matrix over ℝ` for a matrix, `let b be a vector of n
   real numbers` for a vector, and `let G be a group with
   operation · and identity e` for a group. A library item may also write `let P be a
   property of the elements of X`, for a property a statement can be
@@ -1195,15 +1195,16 @@ says once. It may be given for an item's function letter, `thm:mean-value f
 then said of F(x). A map of two arguments, `the map sending i ∈ I, j ∈ J to
 e`, is read the same way at two values.
 
-**A matrix is declared with its size.** `let A be an n × n matrix over ℝ`
-introduces A, and `over ℂ` gives it complex entries. Its entry in row i and
-column j is `A(i, j)`, for i and j in {1, …, n}. A matrix is a function of
-two arguments on {1, …, n}, so a map of two arguments written out, `the map
-sending i ∈ {1, …, n}, j ∈ {1, …, n} to e`, is one. `the n × n matrices over
-ℝ` is the set of them, written where a set is wanted: a function's type, a
-define's domain, "for all" and "there is". For example, `B : {0, …, n − 1} →
-the n × n matrices over ℂ` is a list of n matrices. Only square matrices are
-written so far.
+**A matrix is declared with its size.** `let A be an n × m matrix over ℝ`
+introduces A, with n rows and m columns, and `over ℂ` gives it complex
+entries. Its entry in row i and column j is `A(i, j)`, for i in {1, …, n}
+and j in {1, …, m}. A matrix is a function of two arguments, so a map of
+two arguments written out, `the map sending i ∈ {1, …, n}, j ∈ {1, …, m} to
+e`, is one. `the n × m matrices over ℝ` is the set of them, written where a
+set is wanted: a function's type, a define's domain, "for all" and "there
+is". For example, `B : {0, …, n − 1} → the n × n matrices over ℂ` is a list
+of n matrices. A matrix is square when its two sizes are the same letter or
+number, as in `n × n`.
 
 **A vector is declared with its length.** `let b be a vector of n real
 numbers` introduces b, with entries `b(i)` for i in {1, …, n}, and `of n
@@ -1219,7 +1220,10 @@ and `A^k` are the sum and the power. Which product a dot is depends on what
 it joins, as it does for a group's operation. A matrix product is not
 commutative: `algebra` never reorders one, and A·B = B·A is a claim to
 prove. Two letters side by side never multiply (`juxtaposition`), so `AB`
-is one name.
+is one name. The sizes must fit: A·B needs as many columns in A as rows in
+B and has A's rows and B's columns, A·x needs x as long as A has columns,
+and A + B needs one size on both sides. A product or sum whose sizes do not
+fit is refused.
 
 **The identity and the zero matrix are named on the page:** `let I = the n ×
 n identity matrix` and `let O = the n × n zero matrix`. No letter is kept
@@ -1229,13 +1233,13 @@ otherwise.
 **A matrix with a column replaced, or a row and a column removed.** `A with
 column i replaced by b` is A with b for its column i, as Cramer's rule
 writes it: `x(i) = det(A with column i replaced by b)/det(A)`. `A with row i
-and column j removed` is the (n − 1) × (n − 1) matrix left when they are
-struck out, renumbered so that its rows and columns run 1, …, n − 1. With
+and column j removed` is the matrix left, one row and one column smaller,
+when they are struck out, renumbered so that its rows and columns run 1, …, n − 1. With
 A the matrix whose rows are (1, 2, 3), (4, 5, 6) and (7, 8, 9), `A with row
 2 and column 1 removed` is the matrix whose rows are (2, 3) and (8, 9): old
 row 3 is now row 2.
 
-**det and adj are written `det(A)` and `adj(A)`**, and an entry of the
+**det and adj are written `det(A)` and `adj(A)`**, for A square, and an entry of the
 adjugate is `adj(A)(i, j)`. What they mean is in their definitions
 (`DATABASE.md`): det is the sum over permutations, and adj is the
 transposed matrix of cofactors.

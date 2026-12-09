@@ -587,7 +587,7 @@ not written.
 ## Matrices
 
 **A matrix is a Mathlib `Matrix` indexed by the page's own numbers,
-`Finset.Icc 1 n`.** Row 2 on the page is row 2 in Lean, and an entry is
+`Finset.Icc 1 n` for its rows and `Finset.Icc 1 m` for its columns.** Row 2 on the page is row 2 in Lean, and an entry is
 written with the membership facts the page already has. A matrix is not
 written as a function on all integers, as a list of numbers is (`a : ℤ →
 ℝ`). Matrices are compared, as Cayley–Hamilton's `… = O` compares them, and
