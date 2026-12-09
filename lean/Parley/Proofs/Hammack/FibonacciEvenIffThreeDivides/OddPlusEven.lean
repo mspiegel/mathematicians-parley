@@ -7,6 +7,7 @@ public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -26,7 +27,7 @@ public section
 
 namespace Parley.Proofs.Hammack.FibonacciEvenIffThreeDivides.OddPlusEven
 
-theorem odd_plus_even (A : ℤ) (B : ℤ) (hH3 : Odd A) (hH4 : Even B) :
+lemma odd_plus_even (A : ℤ) (B : ℤ) (hH3 : Odd A) (hH4 : Even B) :
     Odd (A + B) := by
   -- 1. obtain k: def:odd n := A, from H3
   obtain ⟨k, s1⟩ := ((Parley.Items.Stdlib.Divisibility.def_odd (n := A))).mp hH3

@@ -1,13 +1,14 @@
 //! The whole corpus, read from the working tree.
 
 use std::mem;
+use std::sync::Arc;
 
 use indexmap::IndexMap;
 
 use super::proof::{
     parse_proof, FileScope, FunctionImport, ItemKind, ScopeId, Theorem,
 };
-use super::records::{parse_database, Record, RecordKind};
+use super::records::{parse_database, Record};
 use crate::outcome::{Checked, Problem};
 use crate::sorts;
 use crate::source::Source;
@@ -31,7 +32,11 @@ pub fn proof_files(source: &dyn Source) -> Vec<String> {
 #[derive(Clone, Debug, Default)]
 pub struct Corpus {
     pub records: Vec<Record>,
-    pub theorems: Vec<Theorem>,
+    /// Shared with the parse of the file each is read from, which the
+    /// checker keeps to reuse (`checker::read_corpus`): a theorem is not
+    /// changed once its file is parsed, and two copies of every theorem held
+    /// about half of what a check holds at its peak.
+    pub theorems: Vec<Arc<Theorem>>,
     pub scopes: Vec<FileScope>,
 }
 
@@ -53,7 +58,7 @@ pub fn corpus(source: &dyn Source) -> Checked<Corpus> {
         let text = read(source, &rel)?;
         let (scope, theorems) = parse_proof(&rel, &text, out.scopes.len())?;
         out.scopes.push(scope);
-        out.theorems.extend(theorems);
+        out.theorems.extend(theorems.into_iter().map(Arc::new));
     }
     // What does not resolve is the checker's to report; here a definition
     // import that names nothing is simply one that brings nothing in. A
@@ -86,10 +91,10 @@ pub fn link_functions(
     for scope in scopes.iter_mut() {
         let (named, items): (Vec<_>, Vec<_>) = mem::take(&mut scope.items)
             .into_iter()
-            .partition(|i| functions.contains_key(&i.full()));
+            .partition(|i| functions.contains_key(i.full().as_str()));
         scope.items = items;
         for i in named {
-            let r = functions[&i.full()];
+            let r = functions[i.full().as_str()];
             let (keyword, whole) = (i.said.as_str(), i.full());
             if i.alias != i.name {
                 problems.push((
@@ -125,7 +130,7 @@ pub fn link_functions(
 /// Point every definition import at the define it names, and say what does
 /// not resolve: (path, line, message) for each.
 pub fn link_definitions(
-    theorems: &[Theorem],
+    theorems: &[Arc<Theorem>],
     scopes: &mut [FileScope],
 ) -> Vec<(String, usize, String)> {
     let mut by_module: IndexMap<String, ScopeId> = IndexMap::new();
@@ -188,23 +193,22 @@ pub enum Item<'a> {
 
 impl<'a> Item<'a> {
     /// What a citation of it writes, as its prefix is checked against: `mun:`
-    /// for a record or a library theorem marked mundane, and its kind's
-    /// prefix otherwise. A proved theorem is a theorem.
+    /// for a record or a library theorem or lemma marked mundane, and its
+    /// kind's prefix otherwise: `thm:` for a theorem and `lem:` for a lemma.
     pub fn cited_as(&self) -> ItemKind {
         match self {
             Item::Record(r) => ItemKind::of_record(r),
-            Item::Theorem(t) if t.mundane => ItemKind::Mundane,
-            Item::Theorem(_) => ItemKind::Theorem,
+            Item::Theorem(t) => ItemKind::of(t.called.kind(), t.mundane),
         }
     }
 
     /// Its header's words before its name, as a message names what it is:
-    /// `mundane theorem`, `axiom`.
+    /// `mundane theorem`, `lemma`, `axiom`.
     pub fn header(&self) -> String {
         match self {
             Item::Record(r) => r.header(),
-            Item::Theorem(t) if t.mundane => format!("mundane {}", RecordKind::Theorem),
-            Item::Theorem(_) => RecordKind::Theorem.to_string(),
+            Item::Theorem(t) if t.mundane => format!("mundane {}", t.called),
+            Item::Theorem(t) => t.called.to_string(),
         }
     }
 
@@ -260,7 +264,7 @@ impl<'a> Item<'a> {
 /// what says there are two.
 pub fn index<'a>(
     records: &'a [Record],
-    theorems: &'a [Theorem],
+    theorems: &'a [Arc<Theorem>],
 ) -> IndexMap<String, Item<'a>> {
     let mut out = IndexMap::new();
     for r in records {
@@ -280,12 +284,12 @@ pub fn index<'a>(
 /// (`Record::metamath_provided`, `Record::lean_provided`).
 pub fn index_built<'a>(
     records: &'a [Record],
-    theorems: &'a [Theorem],
+    theorems: &'a [Arc<Theorem>],
     proof_of: fn(&Record) -> Option<super::records::Provided<'_>>,
 ) -> IndexMap<String, Item<'a>> {
     let mut out = index(records, theorems);
     let proved: IndexMap<String, &'a Theorem> =
-        theorems.iter().map(|t| (t.qualified(), t)).collect();
+        theorems.iter().map(|t| (t.qualified(), &**t)).collect();
     for r in records.iter().filter(|r| r.kind.is_item()) {
         let named = proof_of(r).and_then(super::records::Provided::proof);
         if let Some(thm) = named.and_then(|name| proved.get(name)) {

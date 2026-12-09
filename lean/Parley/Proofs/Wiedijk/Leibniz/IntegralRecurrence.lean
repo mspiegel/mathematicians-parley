@@ -27,6 +27,7 @@ public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Tactic.Field
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -58,7 +59,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.Leibniz.IntegralRecurrence
 
-theorem integral_recurrence (n : ℤ) (hH1 : 0 ≤ n) :
+lemma integral_recurrence (n : ℤ) (hH1 : 0 ≤ n) :
     (∫ t in 0..1, (t ^ (2 * (n + 1)).toNat / (1 + t ^ 2) : ℝ)) = 1 / (2 * (n : ℝ) + 1) - (∫ t in 0..1, (t ^ (2 * n).toNat / (1 + t ^ 2) : ℝ)) := by
   -- 1. proof
   have s1 : ∀ x : ℝ, 1 + x ^ 2 > 0 := by
@@ -129,7 +130,7 @@ theorem integral_recurrence (n : ℤ) (hH1 : 0 ≤ n) :
   have s12 : Set.MapsTo h (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := h) (X := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) (Y := (Set.univ : Set ℝ)) (by intro x _; exact Set.mem_univ _))
   -- 13. thm:continuous-power D := [0, 1], n := 2n, from 4, 6, 10
   have s13 : ContinuousOn f (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.thm_continuous_power (g := f) (D := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) s6 (n := 2 * n) (mul_nonneg (by norm_num) (hH1)) s4)
-  -- 14. thm:integrand-continuous, from 5, 11
+  -- 14. lem:integrand-continuous, from 5, 11
   have s14 : ContinuousOn g (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Proofs.Wiedijk.Leibniz.IntegrandContinuous.integrand_continuous (n := n) hH1 (g := g) (Set.mapsTo_univ _ _) s5)
   -- 15. D1
   have s15 : (∫ t in 0..1, (f t : ℝ)) = (∫ t in 0..1, (t ^ (2 * n).toNat : ℝ)) := by simp (disch := omega) only [hD1]

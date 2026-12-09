@@ -17,6 +17,7 @@
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+use std::sync::Arc;
 use std::{fs, iter};
 
 use crate::corpus::lines::{physical, PhysicalPlace};
@@ -201,7 +202,7 @@ fn moved(
                 Ok(v)
             }
         }) else {
-            return Err(format!("step {} would be numbered below 1", s.number));
+            return Err(format!("{} would be numbered below 1", s.called()));
         };
         let to = n.with(at, new);
         if to.depth() == at + 1 {
@@ -310,12 +311,40 @@ fn lifted_lines(
     let Some(step) = thm.steps.iter().find(|s| s.number == *target) else {
         return Err(format!("{} has no step {target}", thm.name));
     };
+    // A top-level step lifted into the block of the theorem's own step
+    // gives that step its induction: its hypothesis names what the theorem's
+    // step claims, the goal of a `suffices` line by its label, or else the
+    // theorem.
+    let into_theorem = thm.steps.iter().find(|s| s.number == StepPlace::Theorem);
+    let renamed = match into_theorem {
+        Some(owner) if target.depth() == 1 => Some(match &owner.label {
+            Some(label) => label.clone(),
+            None => "the theorem".to_string(),
+        }),
+        _ => None,
+    };
+    let hypotheses: Vec<usize> = step
+        .openers
+        .iter()
+        .filter(|o| o.is_hypothesis && renamed.is_some())
+        .map(|o| o.line)
+        .collect();
     let cited = references(thm).into_iter().find(|r| {
-        r.line != step.line && matches!(&r.cite.cited, Cited::Line(n) if n == target)
+        r.line != step.line
+            && !hypotheses.contains(&r.line)
+            && matches!(&r.cite.cited, Cited::Line(n) if n == target)
     });
     if let Some(r) = cited {
         return Err(format!(
             "{}:{} cites step {target}, which lifting takes away",
+            thm.path, r.line
+        ));
+    }
+    // Only the step's claim and method lines go; a requires line under them
+    // would be left standing where no step is, so it is moved first.
+    if let Some(r) = step.requires.iter().chain(&step.requires_within).next() {
+        return Err(format!(
+            "{}:{} is a requires line of step {target}, which lifting leaves with no step; move it first",
             thm.path, r.line
         ));
     }
@@ -333,6 +362,20 @@ fn lifted_lines(
         .unwrap_or(region);
     let mut lines = old.to_vec();
     renumber(thm, &mut lines, &map)?;
+    if let Some(name) = &renamed {
+        let said = format!("assume step {target} is true for ");
+        for at in &hypotheses {
+            let line = &mut lines[at - 1];
+            let Some(from) = line.find(&said) else {
+                return Err(format!(
+                    "{}:{at} is an induction hypothesis that does not say `{said}…`",
+                    thm.path
+                ));
+            };
+            let to = format!("assume {name} is true for ");
+            line.replace_range(from..from + said.len(), &to);
+        }
+    }
     relaid(thm, step, old, &mut lines, end, &map);
     // The step's claim and method lines go. Where it opens the block it
     // stands in and has openers of its own, the blank line above it goes
@@ -553,7 +596,11 @@ fn kept_label(text: &str, was: &str) -> String {
 
 /// The line after the theorem's last: where the next theorem of its file
 /// opens, or the file's end.
-pub(crate) fn region_end(theorems: &[Theorem], thm: &Theorem, lines: usize) -> usize {
+pub(crate) fn region_end(
+    theorems: &[Arc<Theorem>],
+    thm: &Theorem,
+    lines: usize,
+) -> usize {
     theorems
         .iter()
         .filter(|t| t.path == thm.path && t.line > thm.line)
@@ -952,6 +999,35 @@ mod tests {
         // A step something cites is not lifted away.
         let refused = lifted_lines(&theorems[0], &StepNo::top(1), &old, old.len());
         assert!(refused.is_err_and(|why| why.contains("cites step 1")));
+    }
+
+    #[test]
+    fn a_step_with_a_requires_line_is_not_lifted() {
+        let text = concat!(
+            "theorem t\n",
+            "  let x ∈ ℝ                                                           (H1)\n",
+            "  then for all a ∈ ℝ, a/(x² + 1) = a/(x² + 1)\n",
+            "\n",
+            "1.  For all a ∈ ℝ, a/(x² + 1) = a/(x² + 1).\n",
+            "    proof\n",
+            "    requires x² + 1 > 0: from 1.2\n",
+            "    let a ∈ ℝ                                                         (K1)\n",
+            "\n",
+            "    1.1.  x² ≥ 0\n",
+            "          mun:square-nonneg\n",
+            "\n",
+            "    1.2.  x² + 1 > 0\n",
+            "          inequalities, from 1.1\n",
+            "\n",
+            "    1.3.  a/(x² + 1) = a/(x² + 1)\n",
+            "          algebra\n",
+            "          requires x² + 1 > 0: from 1.2\n",
+        );
+        let (_, theorems) = parse_proof("t.proof", text, 0).unwrap();
+        let old: Vec<String> = text.lines().map(str::to_string).collect();
+        let refused = lifted_lines(&theorems[0], &StepNo::top(1), &old, old.len());
+        assert!(refused
+            .is_err_and(|why| why.contains("t.proof:7 is a requires line of step 1")));
     }
 
     #[test]

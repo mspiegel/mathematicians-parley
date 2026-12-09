@@ -1,7 +1,7 @@
 //! Each theorem's record as the page reads with what the theorem's file
 //! defines outside it written out, and each phrase written as its meaning
 //! (`CheckedTheorem::written`): T(k + 1) of `define T(k) := k(k + 1)/2` as
-//! (k + 1)(k + 2)/2, as the Metamath build reads it (`elab::reading`). A
+//! (k + 1)(k + 2)/2, as the Metamath build reads it (`metamath::reading`). A
 //! backend with no name for such a function, as Lean has none, reads this
 //! record; the facts read from the page are read again of the page as
 //! written, a letter a define written out binds being one the page as read
@@ -363,7 +363,7 @@ pub fn written_out(
     for c in written.contradicted.values_mut() {
         c.at.write_out(&out);
     }
-    for c in written.cases_from.values_mut() {
+    for c in written.cases_from.values_mut().flatten() {
         c.at.write_out(&out);
     }
     for at in written
@@ -388,7 +388,7 @@ pub fn written_out(
     // claim as written out, and there is no place to put at. One whose
     // places are not found so is left out, as one never recorded.
     let substitution_written = |s: &mut super::record::Substituted| -> bool {
-        let [left, right] = s.equation.children.as_slice() else {
+        let [left, right] = s.equation.children() else {
             return false;
         };
         let now = match s.put.turned {
@@ -742,18 +742,18 @@ fn phrase_meanings(
 /// by its notation; None for any other statement. `graph` is the graph the
 /// definition's `let` line names.
 fn phrase_of(read: &Node, graph: Option<GraphLetters>) -> Option<(NotationId, Phrase)> {
-    let [phrase, meaning] = read.children.as_slice() else {
+    let [phrase, meaning] = read.children() else {
         return None;
     };
     let defines = read.notation() == BICONDITIONAL
         || (graph.is_some() && read.spelling() == EQUALS);
-    if !defines || phrase.is_name() || !phrase.children.iter().all(Node::is_name) {
+    if !defines || phrase.is_name() || !phrase.children().iter().all(Node::is_name) {
         return None;
     }
     Some((
         phrase.notation(),
         Phrase {
-            slots: phrase.children.iter().map(|c| c.text).collect(),
+            slots: phrase.children().iter().map(|c| c.text()).collect(),
             meaning: meaning.clone(),
             graph,
         },
@@ -780,9 +780,9 @@ fn phrases_written(
             (Some(theirs), Some(ours)) => Some(graph_put(&p.meaning, theirs, ours)),
             (Some(_), None) => None,
         };
-        if let Some(mut put) = put.filter(|_| p.slots.len() == node.children.len()) {
+        if let Some(mut put) = put.filter(|_| p.slots.len() == node.children().len()) {
             for (slot, value) in
-                p.slots.iter().copied().zip(node.children.iter().cloned())
+                p.slots.iter().copied().zip(node.children().iter().cloned())
             {
                 put.insert(slot, value);
             }
@@ -791,11 +791,11 @@ fn phrases_written(
             return phrases_written(&at, phrases, grammar, graph, depth - 1);
         }
     }
-    if node.children.is_empty() {
+    if node.children().is_empty() {
         return node.clone();
     }
     node.with_children(
-        node.children
+        node.children()
             .iter()
             .map(|c| phrases_written(c, phrases, grammar, graph, depth))
             .collect(),
@@ -813,8 +813,8 @@ fn graph_put(meaning: &Node, theirs: &GraphLetters, ours: &GraphLetters) -> Bind
     let walked = meaning.walk();
     let mut put = Binding::new();
     for (from, to) in pairs {
-        if let Some(n) = walked.iter().find(|n| n.is_name() && *n.text == **from) {
-            put.insert(n.text, Node::name(n.sort.clone(), to));
+        if let Some(n) = walked.iter().find(|n| n.is_name() && *n.text() == **from) {
+            put.insert(n.text(), Node::name(n.sort().clone(), to));
         }
     }
     put

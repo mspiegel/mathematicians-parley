@@ -79,8 +79,8 @@ impl FileScope {
     }
 
     /// The names of the library functions it imports.
-    pub fn function_names(&self) -> IndexSet<String> {
-        self.functions.iter().map(|f| f.name.clone()).collect()
+    pub fn function_names(&self) -> IndexSet<Symbol> {
+        self.functions.iter().map(|f| Symbol::of(&f.name)).collect()
     }
 
     pub fn module(&self) -> &str {
@@ -92,7 +92,9 @@ impl FileScope {
     pub fn names(&self) -> Names {
         let mut imported: IndexMap<String, String> = IndexMap::new();
         for i in &self.items {
-            imported.entry(i.alias.clone()).or_insert_with(|| i.full());
+            imported
+                .entry(i.alias.clone())
+                .or_insert_with(|| i.full().to_string());
         }
         for f in &self.functions {
             imported
@@ -230,11 +232,14 @@ pub fn read_visible(scopes: &mut [FileScope]) {
 #[derive(Clone, Debug)]
 pub struct Theorem {
     pub name: String,
-    /// Whether its header says `mundane theorem`: a fact a proof takes for
-    /// granted and cites `mun:`, as a mundane record is. Only a theorem of
-    /// the standard library is marked so, since only the library holds
+    /// Whether its header says `mundane`: a fact a proof takes for granted
+    /// and cites `mun:`, as a mundane record is. Only a theorem or a lemma
+    /// of the standard library is marked so, since only the library holds
     /// what proofs reach for as known.
     pub mundane: bool,
+    /// Whether its header calls it a theorem or a lemma, which its imports
+    /// and citations say again.
+    pub called: Called,
     pub hypotheses: Vec<Hypothesis>,
     pub ranges: Vec<Range>,
     pub conclusion: String,
@@ -381,9 +386,9 @@ pub fn references(thm: &Theorem) -> Vec<Reference> {
             cited_by(&mut out, &r.by, r.line);
         }
         for opener in step.openers.iter().filter(|o| o.is_hypothesis) {
-            // `the theorem is true for k` names no step.
-            if let Some(step) =
-                skeleton::induction_hypothesis(&opener.text).and_then(|s| s.step)
+            // `the theorem is true for k` and `G is true for k` name no step.
+            if let Some(step) = skeleton::induction_hypothesis(&opener.text)
+                .and_then(|s| s.names.step())
             {
                 let at = skeleton::offset(&opener.text, step);
                 out.push(Reference {

@@ -18,6 +18,7 @@ public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Tactic.Field
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -41,7 +42,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.FundamentalCalculus.ZeroDerivativeEnds
 
-theorem zero_derivative_ends (a : ℝ) (b : ℝ) (hH3 : a < b) (H : ℝ → ℝ) (hH4 : Set.MapsTo H (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ)) (hH5 : ContinuousOn H (Set.Icc a b : Set ℝ)) (hH6 : ∀ x ∈ (Set.Ioo a b : Set ℝ), (Set.Icc a b : Set ℝ) ∈ nhds x ∧ DifferentiableAt ℝ H x) (hH7 : ∀ x ∈ (Set.Ioo a b : Set ℝ), (deriv H) x = 0) :
+lemma zero_derivative_ends (a : ℝ) (b : ℝ) (hH3 : a < b) (H : ℝ → ℝ) (hH4 : Set.MapsTo H (Set.Icc a b : Set ℝ) (Set.univ : Set ℝ)) (hH5 : ContinuousOn H (Set.Icc a b : Set ℝ)) (hH6 : ∀ x ∈ (Set.Ioo a b : Set ℝ), (Set.Icc a b : Set ℝ) ∈ nhds x ∧ DifferentiableAt ℝ H x) (hH7 : ∀ x ∈ (Set.Ioo a b : Set ℝ), (deriv H) x = 0) :
     H b = H a := by
   -- 1. def:interval x := a
   have r26_1 : a ≤ a := by linarith

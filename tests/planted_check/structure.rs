@@ -40,10 +40,10 @@ pub(super) fn cases() -> Vec<Case> {
             "end an induction's base on what is not its instance",
             vec![edit(
                 "proofs/wiedijk/geometric-series.proof",
-                Some("    1.2.  G(a, 0) = (1 − a)/(1 − a)\n          calculation\n            G(a, 0) = 1                    1.1\n                    = (1 − a)/(1 − a)      algebra\n          requires 1 − a ≠ 0: algebra, from H2\n\n".to_string()),
+                Some("2.  G(a, 0) = (1 − a)/(1 − a)\n    calculation\n      G(a, 0) = 1                    1\n              = (1 − a)/(1 − a)      algebra\n    requires 1 − a ≠ 0: algebra, from H2\n\n".to_string()),
                 "".to_string(),
             )],
-            "step 1.1 ends the base part of step 1, which owes G(a, 0) = (1 − a^(0 + 1)) / (1 − a)",
+            "step 1 ends the base part of the theorem, which owes G(a, 0) = (1 − a^(0 + 1)) / (1 − a)",
         ),
         // A line fills every hypothesis it says, so it is cited once.
         case(
@@ -145,7 +145,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "cite a line that does not exist",
             vec![
-                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("    2.5.  p is even\n          thm:even-square n := p, from 2.4".to_string()), "    2.5.  p is even\n          thm:even-square n := p, from 2.99".to_string()),
+                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("    2.5.  p is even\n          lem:even-square n := p, from 2.4".to_string()), "    2.5.  p is even\n          lem:even-square n := p, from 2.99".to_string()),
             ],
             "does not exist",
         ),
@@ -279,23 +279,23 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "a theorem that cites itself",
             vec![
-                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("          thm:odd-square, from S".to_string()), "          thm:even-square, from S".to_string()),
+                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("          lem:odd-square, from S".to_string()), "          lem:even-square, from S".to_string()),
             ],
-            "theorem even-square cites itself",
+            "lemma even-square cites itself",
         ),
         case(
             "two theorems of one file that cite each other",
             vec![
-                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("    def:odd n := n², from 2".to_string()), "    thm:even-square n := n², from 2".to_string()),
+                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("    def:odd n := n², from 2".to_string()), "    lem:even-square n := n², from 2".to_string()),
             ],
             "closes a cycle of citations: even-square → odd-square → even-square",
         ),
         case(
             "two theorems of one name in one file",
             vec![
-                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("theorem even-square\n".to_string()), "theorem odd-square\n".to_string()),
+                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("lemma even-square\n".to_string()), "lemma odd-square\n".to_string()),
             ],
-            "theorem odd-square is already proved",
+            "lemma odd-square is already proved",
         ),
         case(
             "a theorem field said twice",
@@ -466,8 +466,8 @@ pub(super) fn cases() -> Vec<Case> {
             "join one line",
             vec![edit(
                 "proofs/setmm/divisor-of-power.proof",
-                Some("          restate H4".to_string()),
-                "          join H4".to_string(),
+                Some("    restate H4".to_string()),
+                "    join H4".to_string(),
             )],
             "joins one line; a step citing one line is written `restate H4`",
         ),
@@ -484,8 +484,8 @@ pub(super) fn cases() -> Vec<Case> {
             "an induction whose base part has no steps",
             vec![edit(
                 "proofs/setmm/divisor-of-power.proof",
-                Some("    base\n    1.1.  K divides M^1\n          restate H4\n".to_string()),
-                "    base\n".to_string(),
+                Some("base\n1.  K divides M^1\n    restate H4\n".to_string()),
+                "base\n".to_string(),
             )],
             "has no steps, so nothing shows what it owes",
         ),
@@ -582,11 +582,11 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "write a step nothing cites",
             vec![edit(
-                "proofs/hammack/abs-limit-zero.proof",
-                Some("2.  a(n) → 0 as n → ∞\n    def:tends-to L := 0, from 1\n".to_string()),
-                "2.  0 < 1\n    arithmetic\n\n3.  a(n) → 0 as n → ∞\n    def:tends-to L := 0, from 1\n".to_string(),
+                "proofs/setmm/natural-at-most-square.proof",
+                Some("4.  n ≤ n²\n    transitivity, from 2, 3\n".to_string()),
+                "4.  0 < 1\n    arithmetic\n\n5.  n ≤ n²\n    transitivity, from 2, 3\n".to_string(),
             )],
-            "step 2 is cited by nothing, and is not the last step of its part",
+            "step 4 is cited by nothing, and is not the last step of its part",
         ),
         // A nested block's step numbered as its owner's sibling is read as
         // the enclosing block's, and the numbering is what is named.
@@ -655,6 +655,81 @@ pub(super) fn cases() -> Vec<Case> {
                 "  by          contradiction\n".to_string(),
             )],
             "the theorem is proved `by contradiction` and its block has no steps",
+        ),
+        // A `suffices` line names the goal the theorem's proof proves, and
+        // its justification gives the `then` line from it (`SYNTAX.md`,
+        // Blocks).
+        case(
+            "a suffices line with no by line under it",
+            vec![edit(
+                "proofs/hammack/cubic-root-is-irrational.proof",
+                Some("  by          contradiction\n".to_string()),
+                String::new(),
+            )],
+            "a `suffices` line needs a `by` line under it, which proves its goal; without one the steps would end on the goal and gain nothing over a last step citing them",
+        ),
+        case(
+            "write suffices twice",
+            vec![edit(
+                "proofs/hammack/cubic-root-is-irrational.proof",
+                Some("              def:irrational, from G\n".to_string()),
+                "              def:irrational, from G\n  suffices    x ∉ ℚ                                                   (F)\n              def:irrational, from F\n".to_string(),
+            )],
+            "`suffices` comes once",
+        ),
+        case(
+            "a suffices line under the by line",
+            vec![edit(
+                "proofs/hammack/cubic-root-is-irrational.proof",
+                Some("  suffices    x ∉ ℚ                                                   (G)\n              def:irrational, from G\n  by          contradiction\n".to_string()),
+                "  by          contradiction\n  suffices    x ∉ ℚ                                                   (G)\n              def:irrational, from G\n".to_string(),
+            )],
+            "`suffices` comes under `then`, before `by` and the proof",
+        ),
+        case(
+            "a suffices line with no justification",
+            vec![edit(
+                "proofs/hammack/cubic-root-is-irrational.proof",
+                Some("              def:irrational, from G\n".to_string()),
+                String::new(),
+            )],
+            "the suffices line gives no justification under its goal: the citation that gives the `then` line from it",
+        ),
+        case(
+            "a suffices line whose goal has no label",
+            vec![edit(
+                "proofs/hammack/cubic-root-is-irrational.proof",
+                Some("  suffices    x ∉ ℚ                                                   (G)\n".to_string()),
+                "  suffices    x ∉ ℚ\n".to_string(),
+            )],
+            "the goal of a `suffices` line carries a label, which the line's justification cites",
+        ),
+        case(
+            "a suffices line whose justification does not give the then line",
+            vec![edit(
+                "proofs/setmm/bernoulli-inequality.proof",
+                Some("              instantiate k := n in G\n".to_string()),
+                "              instantiate k := n + 1 in G\n".to_string(),
+            )],
+            "G at those terms says (A − 1) · (n + 1) + 1 ≤ A^(n + 1), and the step claims (A − 1) · n + 1 ≤ A^n",
+        ),
+        case(
+            "a step of the proof citing the goal of the suffices line",
+            vec![edit(
+                "proofs/setmm/bernoulli-inequality.proof",
+                Some("      (A − 1)·k + 1 ≤ A^k              IH\n".to_string()),
+                "      (A − 1)·k + 1 ≤ A^k              G\n".to_string(),
+            )],
+            "step 4 cites G, which is not in scope here",
+        ),
+        case(
+            "an induction hypothesis naming the theorem under a suffices line",
+            vec![edit(
+                "proofs/setmm/bernoulli-inequality.proof",
+                Some("assume G is true for k, the induction hypothesis                      (IH)".to_string()),
+                "assume the theorem is true for k, the induction hypothesis            (IH)".to_string(),
+            )],
+            "the induction hypothesis names the theorem, and the induction proves the goal G of the suffices line; it says `assume G is true for k, the induction hypothesis`",
         ),
         // A part of a block names the method of its own block on a `by` line
         // after its openers: `by proof` or `by contradiction` (`SYNTAX.md`,

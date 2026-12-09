@@ -243,7 +243,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "write a formula that reads two ways because nothing says what a name is",
             vec![
-                edit("proofs/wiedijk/subsets.proof", Some("1.10. |T| = 2^k".to_string()), "1.10. |W| = 2^k".to_string()),
+                edit("proofs/wiedijk/subsets.proof", Some("10. |T| = 2^k".to_string()), "10. |W| = 2^k".to_string()),
             ],
             "'|W| = 2^k' reads as absolute-value or as cardinality, and nothing says what W is",
         ),
@@ -545,10 +545,10 @@ pub(super) fn cases() -> Vec<Case> {
             "a requires line that does not lex",
             vec![edit(
                 "proofs/wiedijk/geometric-series.proof",
-                Some("substitute line 1.4\n          requires 1 − a ≠ 0: algebra, from H2\n".to_string()),
-                "substitute line 1.4\n          requires 1 − a ¿ 0: algebra, from H2\n".to_string(),
+                Some("substitute line 4\n    requires 1 − a ≠ 0: algebra, from H2\n".to_string()),
+                "substitute line 4\n    requires 1 − a ¿ 0: algebra, from H2\n".to_string(),
             )],
-            "the requires line of step 1.5: no token at '¿ 0' in '1 − a ¿ 0'",
+            "the requires line of step 5: no token at '¿ 0' in '1 − a ¿ 0'",
         ),
         // A function to a power is refused: its n-th derivative is written
         // with the order in parentheses, f^(n).

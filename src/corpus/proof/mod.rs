@@ -7,13 +7,14 @@ use indexmap::{IndexMap, IndexSet};
 
 use super::define::{define_parts, naming, DefineParts, Naming, Param, RuleText};
 use super::lines::{read_lines, Line};
-use super::records::{Record, RecordKind};
+use super::records::{Called, Record, RecordKind, CALLED};
 use super::skeleton::{
     self, cut_reason, is_justification, item_kind, Cite, Cited, Place, Slots, Source,
 };
 use super::values::Values;
 use super::{cited_name, in_stdlib, module_of};
 use crate::formula::page::Written;
+use crate::formula::symbol::Symbol;
 use crate::outcome::{Built, Checked, Problem, Route};
 use crate::text::{prefix, repr};
 

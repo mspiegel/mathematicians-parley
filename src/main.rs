@@ -3,13 +3,25 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::{env, io};
 
+#[cfg(feature = "peak-counting")]
 use allocation_counter::measure;
 use parley::checker;
 use parley::said::Said;
 use parley::source::Disk;
-use parley::tools::build::{lean, metamath};
+use parley::tools::build::lean;
+#[cfg(feature = "peak-counting")]
+use parley::tools::build::metamath;
 use parley::tools::renumber::Run;
 use parley::tools::{gate, lean_gate, renumber};
+
+#[cfg(feature = "alloc-profile")]
+mod alloc_profile;
+
+// Each feature installs an allocator, and a program has one.
+#[cfg(all(feature = "peak-counting", feature = "alloc-profile"))]
+compile_error!(
+    "alloc-profile is built with --no-default-features, without peak-counting"
+);
 
 const USAGE: &str = "usage: parley check [name]
        parley build metamath [name]
@@ -72,11 +84,39 @@ fn renumber(rest: &[String]) -> ExitCode {
 /// The most `run` held at once, in bytes, on this thread. Only the program
 /// links the crate that counts it, which takes the place of the allocator in
 /// whatever links it.
+#[cfg(feature = "peak-counting")]
 fn peak_held(run: &mut dyn FnMut()) -> u64 {
     measure(run).bytes_max
 }
 
+/// `parley build metamath [name]`, which says what each proof held at its
+/// peak, so needs the allocator that counts it.
+#[cfg(feature = "peak-counting")]
+fn build_metamath(root: &Path, name: Option<&str>) -> ExitCode {
+    say(metamath::run(root, name, peak_held))
+}
+
+#[cfg(not(feature = "peak-counting"))]
+fn build_metamath(_root: &Path, _name: Option<&str>) -> ExitCode {
+    refuse("build metamath needs the peak-counting feature, which a profiling build leaves out")
+}
+
+#[cfg(feature = "alloc-profile")]
 fn main() -> ExitCode {
+    if let Err(why) = alloc_profile::start() {
+        return refuse(&why);
+    }
+    let status = command();
+    alloc_profile::report();
+    status
+}
+
+#[cfg(not(feature = "alloc-profile"))]
+fn main() -> ExitCode {
+    command()
+}
+
+fn command() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
     let Some((sub, rest)) = args.split_first() else {
         return refuse("no command given");
@@ -107,7 +147,7 @@ fn main() -> ExitCode {
         "build" => {
             let name = rest.get(1).map(String::as_str);
             match rest.first().map(String::as_str) {
-                Some("metamath") => say(metamath::run(root, name, peak_held)),
+                Some("metamath") => build_metamath(root, name),
                 Some("lean") => say(lean::run(root, name)),
                 Some(other) => refuse(&format!(
                     "unknown backend {other}: build takes metamath or lean"

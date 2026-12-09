@@ -116,9 +116,9 @@ theorem log_three_over_two_irrational :
       calc (3 ^ q.toNat : ℝ) = Real.exp (Real.log (3 ^ q.toNat : ℝ)) := by exact (Parley.Items.Stdlib.Logarithms.mun_exp_ln (x := (3 ^ q.toNat : ℝ)) (by exact_mod_cast s2_6)).symm
         _ = Real.exp (Real.log (2 ^ p : ℝ)) := congrArg (fun t : ℝ => Real.exp t) s2_5
         _ = 2 ^ p := by exact (Parley.Items.Stdlib.Logarithms.mun_exp_ln (x := (2 ^ p : ℝ)) (show (2 ^ p : ℝ) > 0 by have h := (Rat.cast_lt (K := ℝ)).mpr s2_7; simp only [Rat.cast_zpow, Rat.cast_zero, Rat.cast_ofNat] at h; exact h))
-    -- 2.9. thm:power-of-three-odd n := q
+    -- 2.9. lem:power-of-three-odd n := q
     have s2_9 : Odd (3 ^ q.toNat : ℤ) := by exact (Parley.Proofs.Hammack.LogThreeOverTwoIrrational.PowerOfThreeOdd.power_of_three_odd (n := q) (le_of_lt s2_1a))
-    -- 2.10. thm:power-of-two-even n := p, from 2.4
+    -- 2.10. lem:power-of-two-even n := p, from 2.4
     have s2_10 : ∃ m : ℤ, (m : ℚ) = (2 ^ p : ℚ) ∧ Even m := by
       have whole1 : ((2 : ℚ) : ℚ) ^ (p).toNat = (2 ^ p : ℚ) := by rw [← zpow_natCast, Int.toNat_of_nonneg (le_of_lt s2_4)]
       refine ⟨(((2 : ℤ) ^ (p).toNat) : ℤ), by (push_cast; simp only [whole1]), ?_⟩

@@ -18,6 +18,7 @@ public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -44,7 +45,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.Ballot.NoVotesForB
 
-theorem no_votes_for_b (m : ℤ) (hH1 : 0 < m) :
+lemma no_votes_for_b (m : ℤ) (hH1 : 0 < m) :
     ({c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + 0) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + 0) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)}.ncard : ℤ) = 1 := by
   set O : Set (Set ℤ) := {d ∈ 𝒫 (Set.Icc (1 : ℤ) m : Set ℤ) | (d.ncard : ℤ) = m} with hD3
   have hD3_finite : O.Finite := by rw [hD3]; exact ((Set.finite_Icc _ _).powerset).subset (fun _ h => h.1)
@@ -56,7 +57,7 @@ theorem no_votes_for_b (m : ℤ) (hH1 : 0 < m) :
     have s1_1b : (c.ncard : ℤ) = m := by
       have hI : (c.ncard : ℤ) = m := by exact ((((Parley.Items.Stdlib.Sets.def_part_builder (P := (fun d : Set ℤ => (d.ncard : ℤ) = m)) (X := (Set.Icc (1 : ℤ) m : Set ℤ)) (u := c))).mp hK1).2)
       exact hI
-    -- 1.2. thm:last-place n := 0, from 1.1
+    -- 1.2. lem:last-place n := 0, from 1.1
     have s1_2 : (((Set.Icc (1 : ℤ) m : Set ℤ) \ c).ncard : ℤ) = 0 := by simpa only [add_zero, Int.cast_one] using (Parley.Proofs.Wiedijk.Ballot.LastPlace.last_place (m := m) (le_of_lt hH1) (n := (0 : ℤ)) (by norm_num) (c := c) (by simpa only [add_zero, Int.cast_one, Int.cast_zero] using s1_1a) s1_1b).1
     -- 1.3. mun:card-zero X := {1, …, m} ∖ c, from 1.2
     have s1_3 : (Set.Icc (1 : ℤ) m : Set ℤ) \ c = ∅ := by exact (Parley.Items.Stdlib.Counting.mun_card_zero (X := (Set.Icc (1 : ℤ) m : Set ℤ) \ c) (by (have h := s1_2; rw [← Set.Finite.cast_ncard_eq (((Set.finite_Icc _ _).subset (fun _ h => h.1) : ((Set.Icc (1 : ℤ) m : Set ℤ) \ c : Set ℤ).Finite))]; exact_mod_cast h)))

@@ -23,16 +23,16 @@ namespace Parley.Proofs.Setmm.NoLeastPositive.NoLeastPositive
 
 theorem no_least_positive :
     ¬ (∃ x : ℝ, 0 < x ∧ ¬ (∃ y : ℝ, 0 < y ∧ y < x)) := by
-  -- 1. contradiction
+  -- the theorem. contradiction
   intro hS
-  -- 1.1. obtain x from S
-  obtain ⟨x, ⟨s1_1a, s1_1b⟩⟩ := hS
-  -- 1.2. inequalities
-  have s1_2 : 0 < x / 2 := by linarith only [s1_1a]
-  -- 1.3. inequalities
-  have s1_3 : x / 2 < x := by linarith only [s1_2]
-  -- 1.4. exhibit, from 1.2, 1.3
-  have s1_4 : ∃ y : ℝ, 0 < y ∧ y < x := ⟨x / 2, ⟨s1_2, s1_3⟩⟩
-  exact s1_1b s1_4
+  -- 1. obtain x from S
+  obtain ⟨x, ⟨s1a, s1b⟩⟩ := hS
+  -- 2. inequalities
+  have s2 : 0 < x / 2 := by linarith only [s1a]
+  -- 3. inequalities
+  have s3 : x / 2 < x := by linarith only [s2]
+  -- 4. exhibit, from 2, 3
+  have s4 : ∃ y : ℝ, 0 < y ∧ y < x := ⟨x / 2, ⟨s2, s3⟩⟩
+  exact s1b s4
 
 end Parley.Proofs.Setmm.NoLeastPositive.NoLeastPositive

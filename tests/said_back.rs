@@ -10,8 +10,8 @@ use std::path::Path;
 use std::sync::Arc;
 
 use parley::corpus::corpus;
-use parley::elab::elaborate::Options;
-use parley::elab::Library;
+use parley::metamath::elaborate::Options;
+use parley::metamath::Library;
 use parley::source::{Disk, Memory};
 use parley::threads::in_order_slots;
 use parley::tools::build::{library, Loaded};

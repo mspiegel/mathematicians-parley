@@ -16,6 +16,7 @@ public import Mathlib.Order.Basic
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -39,7 +40,7 @@ public section
 
 namespace Parley.Proofs.Hammack.MersennePrimeExponent.PowerMultipleQuotient
 
-theorem power_multiple_quotient (d : ℤ) (hH1 : 0 < d) (m : ℤ) (hH2 : 0 < m) :
+lemma power_multiple_quotient (d : ℤ) (hH1 : 0 < d) (m : ℤ) (hH2 : 0 < m) :
     (∃ q : ℤ, 0 < q ∧ (2 ^ (d * m).toNat - 1 = (2 ^ d.toNat - 1) * q ∧ q ≥ m)) := by
   -- 1. induction on j starting at 1
   have s1 : ∀ j : ℤ, 0 < j → (∃ q : ℤ, 0 < q ∧ (2 ^ (d * j).toNat - 1 = (2 ^ d.toNat - 1) * q ∧ q ≥ j)) := by
@@ -66,7 +67,7 @@ theorem power_multiple_quotient (d : ℤ) (hH1 : 0 < d) (m : ℤ) (hH2 : 0 < m) 
           _ = 2 ^ d.toNat * (2 ^ (d * j).toNat - 1) + (2 ^ d.toNat - 1) := by ring1
           _ = 2 ^ d.toNat * ((2 ^ d.toNat - 1) * q) + (2 ^ d.toNat - 1) := congrArg (fun t : ℤ => 2 ^ d.toNat * t + (2 ^ d.toNat - 1)) s1_3b
           _ = (2 ^ d.toNat - 1) * (2 ^ d.toNat * q + 1) := by ring1
-      -- 1.7. thm:two-power-bound
+      -- 1.7. lem:two-power-bound
       have s1_7 : 2 ^ d.toNat ≥ d + 1 := by exact (Parley.Proofs.Hammack.MersennePrimeExponent.TwoPowerBound.two_power_bound (d := d) hH1)
       -- 1.8. inequalities, from H1
       have s1_8 : d + 1 ≥ 1 := by linarith only [hH1]

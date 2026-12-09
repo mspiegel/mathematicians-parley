@@ -7,7 +7,7 @@ import mundane theorem    stdlib/geometry/triangle-on-side
 import definition         stdlib/trigonometry/sin
 import mundane theorem    stdlib/trigonometry/sin-supplement
 
-theorem cevian-ratio
+lemma cevian-ratio
   note        A line from A through O meets BC at D, and D divides BC as the
               sines of the angles at O do. The law of sines in OBD and in ODC
               gives |BD| and |DC| against |OB| and |OC|; the two angles at D
@@ -175,21 +175,21 @@ let z = |OB|·sin(∠COB)/(|OA|·sin(∠AOC))                               (D3)
        reads the ratio of |FB| to |AF| that the angles at O give
 
 13. |DC| = |BD|·|OC|·sin(∠AOC)/(|OB|·sin(∠BOA))
-    thm:cevian-ratio, from H8, H9, H12
+    lem:cevian-ratio, from H8, H9, H12
     requires B ≠ O: mun:between-apart R := O, S := B, T := E, from H13
     requires C ≠ O: mun:between-apart R := O, S := C, T := F, from H14
     requires |OB| ≠ 0: weakening, from 11
     requires sin(∠BOA) ≠ 0: weakening, from 7
 
 14. |EA| = |CE|·|OA|·sin(∠BOA)/(|OC|·sin(∠COB))
-    thm:cevian-ratio A := B, B := C, C := A, D := E, from H8, H10, H13
+    lem:cevian-ratio A := B, B := C, C := A, D := E, from H8, H10, H13
     requires C ≠ O: mun:between-apart R := O, S := C, T := F, from H14
     requires A ≠ O: mun:between-apart R := O, S := A, T := D, from H12
     requires |OC| ≠ 0: weakening, from 12
     requires sin(∠COB) ≠ 0: weakening, from 8
 
 15. |FB| = |AF|·|OB|·sin(∠COB)/(|OA|·sin(∠AOC))
-    thm:cevian-ratio A := C, B := A, C := B, D := F, from H8, H11, H14
+    lem:cevian-ratio A := C, B := A, C := B, D := F, from H8, H11, H14
     requires A ≠ O: mun:between-apart R := O, S := A, T := D, from H12
     requires B ≠ O: mun:between-apart R := O, S := B, T := E, from H13
     requires |OA| ≠ 0: weakening, from 10

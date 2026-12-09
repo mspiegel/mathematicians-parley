@@ -42,7 +42,7 @@
 use std::path::Path;
 
 use crate::corpus::corpus;
-use crate::mm::library::where_set_mm;
+use crate::metamath::library::where_set_mm;
 use crate::said::Said;
 use crate::source::{Disk, Source};
 

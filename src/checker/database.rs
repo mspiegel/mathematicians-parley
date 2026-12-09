@@ -15,6 +15,7 @@ use crate::corpus::records::{
 use crate::corpus::{in_stdlib, Intro, Record, RecordKind, Theorem, PART_MARKERS};
 use crate::formula::notation_id::NotationId;
 use crate::formula::page::{made_as, Written};
+use crate::formula::symbol::Symbol;
 use crate::formula::{
     categories_of, holes_in, patterns_of, Grammar, Node, Sorts, TERM_SORTS,
 };
@@ -621,9 +622,9 @@ pub fn check_unsorted(
     };
     type Wanted<'w> = &'w dyn Fn(&Node, usize) -> BTreeSet<String>;
     fn bound(node: &Node, wanted: Wanted, out: &mut BTreeSet<String>) {
-        for (i, kid) in node.children.iter().enumerate() {
+        for (i, kid) in node.children().iter().enumerate() {
             if wanted(node, i).contains("variable") {
-                out.insert(kid.text.to_string());
+                out.insert(kid.text().to_string());
             }
             bound(kid, wanted, out);
         }
@@ -634,14 +635,14 @@ pub fn check_unsorted(
         wanted: Wanted,
         out: &mut Vec<String>,
     ) {
-        for (i, kid) in node.children.iter().enumerate() {
+        for (i, kid) in node.children().iter().enumerate() {
             let w = wanted(node, i);
             if kid.is_name()
-                && !spoken.contains(kid.text.as_str())
+                && !spoken.contains(kid.text().as_str())
                 && w.len() == 1
                 && w.contains("number")
             {
-                out.push(kid.text.to_string());
+                out.push(kid.text().to_string());
             }
             open_numbers(kid, spoken, wanted, out);
         }
@@ -658,27 +659,27 @@ pub fn check_unsorted(
         out: &mut BTreeSet<String>,
     ) {
         if let Some(sig) = notations.signature(node.notation()) {
-            if sig.holes() == node.children.len() {
+            if sig.holes() == node.children().len() {
                 for infer::MemberHoles { element, set } in sig.members() {
-                    let named = &node.children[element];
+                    let named = &node.children()[element];
                     if !named.is_name() {
                         continue;
                     }
                     let held = probe.sort_of(
-                        &node.children[set],
+                        &node.children()[set],
                         line.into(),
                         &IndexMap::new(),
                         store,
                     );
                     if let infer::SortTerm::Set(inner) = store.find(&held) {
                         if store.find(&inner) == infer::NUMBER {
-                            out.insert(named.text.to_string());
+                            out.insert(named.text().to_string());
                         }
                     }
                 }
             }
         }
-        for kid in &node.children {
+        for kid in node.children() {
             put_in_numbers(kid, notations, probe, store, line, out);
         }
     }
@@ -718,7 +719,8 @@ pub fn check_unsorted(
         }
         let declared = settled(&lets, &store);
         for (no, tree) in &trees {
-            let mut spoken: BTreeSet<String> = declared.keys().cloned().collect();
+            let mut spoken: BTreeSet<String> =
+                declared.keys().map(Symbol::to_string).collect();
             spoken.extend(members.iter().cloned());
             bound(tree, &wanted, &mut spoken);
             let mut found = Vec::new();
@@ -797,9 +799,9 @@ pub(in crate::checker) fn asserts(
                 return false;
             };
             // `a ∉ X` reads as not (a ∈ X), the membership its parts are in.
-            let parts = match (node.notation(), node.children.as_slice()) {
-                (LOGICAL_NOT, [inner]) => inner.children.clone(),
-                _ => node.children.clone(),
+            let parts = match (node.notation(), node.children()) {
+                (LOGICAL_NOT, [inner]) => inner.children().to_vec(),
+                _ => node.children().to_vec(),
             };
             !made_as(env.g, pattern, parts)
                 .is_some_and(|made| made.shape() == node.shape())
@@ -811,7 +813,7 @@ pub(in crate::checker) fn asserts(
             .part(set)
             .formula()
             .and_then(|s| s.read(env.g, &Sorts::default()))
-            .is_ok_and(|node| node.sort.is("formula")),
+            .is_ok_and(|node| node.sort().is("formula")),
         _ => false,
     }
 }

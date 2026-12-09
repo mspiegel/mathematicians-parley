@@ -23,9 +23,9 @@ use std::sync::Arc;
 
 use parley::corpus::proof::cited_items;
 use parley::corpus::{corpus, module_of};
-use parley::elab::elaborate::Options;
-use parley::elab::Library;
-use parley::mm::where_set_mm;
+use parley::metamath::elaborate::Options;
+use parley::metamath::where_set_mm;
+use parley::metamath::Library;
 use parley::source::{Disk, Memory, Overlay, Source};
 use parley::threads::in_order_slots;
 
@@ -472,7 +472,7 @@ fn a_proof_means_what_it_says_in_any_mix_of_spellings() {
         checker::obtained_there(&clean).expect("the corpus reads"),
         checker::bound_there(&clean).expect("the corpus reads"),
         checker::said_once_there(&clean).expect("the corpus reads"),
-        checker::needed_there(&clean).expect("the corpus reads"),
+        checker::needed_there(&clean, SLOTS).expect("the corpus reads"),
     );
     // The files in an order shuffled by the seed, and a sequence drawn for
     // each until enough files have one: a file no change fits is passed by.

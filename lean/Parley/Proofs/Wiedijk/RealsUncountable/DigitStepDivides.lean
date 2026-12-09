@@ -4,6 +4,7 @@ public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -24,7 +25,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.RealsUncountable.DigitStepDivides
 
-theorem digit_step_divides (t : ℤ) :
+lemma digit_step_divides (t : ℤ) :
     (10 : ℤ) ∣ t + 1 - (t + 1) % (10 : ℤ) := by
   -- 1. D2
   have s1 : (t + 1) % (10 : ℤ) = (t + 1) % (10 : ℤ) := rfl

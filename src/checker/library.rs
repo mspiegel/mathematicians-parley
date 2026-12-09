@@ -2,7 +2,7 @@
 
 use std::cell::{OnceCell, RefCell};
 use std::collections::BTreeSet;
-use std::rc::Rc;
+use std::sync::Arc;
 use std::{iter, slice};
 
 use indexmap::IndexMap;
@@ -27,13 +27,16 @@ use crate::formula::symbol::Symbol;
 use crate::formula::{Node, Sorts};
 use crate::matching::{
     alike_how, expand, standard, substitute_apart, substituted_in, Binding, Context,
-    Definitions, FxIndexMap, Meeting, Reading, Unfolds,
+    Defined, Definitions, Meeting, Reading, Unfolds,
 };
-use crate::notations::{FOR_ALL, MEMBERSHIP, PLANE, POWERSET, SUM};
+use crate::memo::Memo;
+use crate::notations::{FOR_ALL, MEMBERSHIP, NUMBER_SYSTEMS, PLANE, POWERSET, SUM};
 use crate::outcome::Route;
 use crate::rules::System;
 use crate::sorts::introduction::{Form, Introduction};
-use crate::sorts::{citing_labels, Env, OutsideDefines, TYPING};
+use crate::sorts::{
+    cited_defines, citing_labels, statement_definitions, Env, OutsideDefines, TYPING,
+};
 use crate::Checked;
 
 type PartsKey = (StepPlace, String, String, Vec<String>, Vec<String>);
@@ -175,8 +178,38 @@ pub enum Stated {
     /// of it supplies P(x) as well (`SYNTAX.md`).
     InBlocks {
         line: Written,
-        lets: Rc<Vec<BlockLet>>,
+        lets: Arc<Vec<BlockLet>>,
     },
+}
+
+/// A line as `Known::says` keeps what it says: the formula text it is made
+/// of, kind by kind. An introduction is named by its body, from which it is
+/// read (`Introduction::read`), and a line in blocks by its lets' bodies.
+#[derive(Clone, PartialEq, Eq, Hash)]
+enum LineKey {
+    Written(Written),
+    Introduced(Written),
+    Kind { name: Written, set: Written },
+    Hypothesis(Written),
+    InBlocks { line: Written, lets: Vec<Written> },
+}
+
+impl LineKey {
+    fn of(stated: &Stated) -> LineKey {
+        match stated {
+            Stated::Written(w) => LineKey::Written(w.clone()),
+            Stated::Introduced(i) => LineKey::Introduced(i.body.clone()),
+            Stated::Kind { name, set } => LineKey::Kind {
+                name: name.clone(),
+                set: set.clone(),
+            },
+            Stated::Hypothesis(w) => LineKey::Hypothesis(w.clone()),
+            Stated::InBlocks { line, lets } => LineKey::InBlocks {
+                line: line.clone(),
+                lets: lets.iter().map(|l| l.introduction.body.clone()).collect(),
+            },
+        }
+    }
 }
 
 /// A `let x ∈ X` line of the header, or opening a block around a step: its
@@ -247,22 +280,27 @@ pub struct Known<'a> {
     pub targets: &'a Targets,
     /// The definitions from outside the theorem a citation may write out.
     outside: OutsideDefines,
-    cited: RefCell<FxIndexMap<Vec<String>, Rc<Definitions>>>,
-    scopes: RefCell<FxIndexMap<(StepPlace, usize), Rc<Statements>>>,
+    cited: Memo<Vec<String>, Arc<Definitions>>,
+    scopes: Memo<(StepPlace, usize), Arc<Statements>>,
     /// What is in scope at each place a step stands, read once for the
     /// place: a step's copies with a line taken away stand there too
     /// (`Known::in_scope`).
-    in_scope: RefCell<FxIndexMap<(StepPlace, usize), Rc<InScope>>>,
-    parts: RefCell<FxIndexMap<PartsKey, Rc<Parts>>>,
+    in_scope: Memo<(StepPlace, usize), Arc<InScope>>,
+    parts: Memo<PartsKey, Arc<Parts>>,
     /// Each search a check has asked of a step's citation, which several
     /// checks ask alike: the parts and the groups are kept for the run
     /// (`parts`, `Library::groups`), so their addresses name them.
-    pub(super) searches: RefCell<FxIndexMap<SearchKey, Rc<Route<Taken>>>>,
+    pub(super) searches: Memo<SearchKey, Arc<Route<Taken>>>,
+    /// What each line asked of says (`Known::says`).
+    said: Memo<LineKey, Arc<[Said]>>,
     /// The theorem's blocks and where each step stands, made once
     /// (`CheckedTheorem::of`, `Known::shape`).
     shape: OnceCell<CheckedTheorem>,
     /// Each sentence read, by its text (`Known::parse`).
     parsed: RefCell<FxHashMap<String, Node>>,
+    /// The defined names that stand for a number system, made once
+    /// (`Known::systems`).
+    systems: OnceCell<Definitions>,
     /// Each sentence of the page read, by where it is written and its text,
     /// for the build (`CheckedTheorem::page`).
     page: RefCell<FxHashMap<PartKey, Node>>,
@@ -284,15 +322,49 @@ impl<'a> Known<'a> {
             ctx,
             targets,
             outside: OutsideDefines::of(thm, env),
-            cited: RefCell::new(FxIndexMap::default()),
-            scopes: RefCell::new(FxIndexMap::default()),
-            in_scope: RefCell::new(FxIndexMap::default()),
-            parts: RefCell::new(FxIndexMap::default()),
-            searches: RefCell::new(FxIndexMap::default()),
+            cited: Memo::default(),
+            scopes: Memo::default(),
+            in_scope: Memo::default(),
+            parts: Memo::default(),
+            searches: Memo::default(),
+            said: Memo::default(),
             shape: OnceCell::new(),
             parsed: RefCell::new(FxHashMap::default()),
+            systems: OnceCell::new(),
             page: RefCell::new(FxHashMap::default()),
         }
+    }
+
+    /// Each defined name the theorem may write that stands for a number
+    /// system, its defines read out, with the system: M of `let M = ℕ`, and
+    /// W of `let W = V` with `let V = ℤ`. Such a name is the system wherever
+    /// it is written, as `parse` reads it, so that `m ∈ M` says m ∈ ℕ. A
+    /// value that is any other set, `{n ∈ ℤ : n > 0}`, is no system.
+    pub fn systems(&self) -> &Definitions {
+        self.systems.get_or_init(|| {
+            let labels: Vec<String> =
+                self.thm.defines.iter().map(|d| d.label.clone()).collect();
+            let mut all = statement_definitions(self.thm, self.env, &self.sorts);
+            all.extend(cited_defines(self.thm, self.env, &self.sorts, &labels));
+            all.iter()
+                .filter_map(|(name, d)| system_named(name, d, &all))
+                .collect()
+        })
+    }
+
+    /// Drop what has been worked out for the theorem: once its record is
+    /// made, nothing reads it again, and the theorems checked after it would
+    /// otherwise hold every one's until the run ends. A later question is
+    /// worked out again.
+    pub fn forget(&self) {
+        self.cited.clear();
+        self.scopes.clear();
+        self.in_scope.clear();
+        self.parts.clear();
+        self.searches.clear();
+        self.said.clear();
+        self.parsed.borrow_mut().clear();
+        self.page.borrow_mut().clear();
     }
 
     /// Every sentence of the page read so far, for the record the build is
@@ -391,7 +463,10 @@ impl<'a> Known<'a> {
                 .map(|s| self.read_as_written(s))
                 .collect(),
             Stated::Introduced(i) => match i.asserted(self.env.g, &self.sorts) {
-                Ok(said) => said.into_iter().map(Some).collect(),
+                Ok(said) => said
+                    .into_iter()
+                    .map(|n| Some(self.systems_read(n)))
+                    .collect(),
                 Err(_) => vec![None],
             },
             Stated::Kind { name, set } => {
@@ -410,7 +485,7 @@ impl<'a> Known<'a> {
                     .formula()
                     .ok()
                     .and_then(|s| self.read_as_written(&s))
-                    .and_then(|c| match (c.notation(), c.children.as_slice()) {
+                    .and_then(|c| match (c.notation(), c.children()) {
                         (FOR_ALL, [_, _, body]) => Some(body.clone()),
                         _ => None,
                     });
@@ -430,8 +505,8 @@ impl<'a> Known<'a> {
                 continue;
             };
             for &at in &binds.held {
-                if let Some(letter) = n.children.get(at).filter(|l| l.is_name()) {
-                    out.insert(letter.text.to_string());
+                if let Some(letter) = n.children().get(at).filter(|l| l.is_name()) {
+                    out.insert(letter.text().to_string());
                 }
             }
         }
@@ -465,7 +540,7 @@ impl<'a> Known<'a> {
     /// is not kept, as its problem says where the sentence is written.
     pub fn parse(&self, sentence: &Sentence) -> Checked<Node> {
         let Some(text) = sentence.deciding_text() else {
-            let node = sentence.read(self.env.g, &self.sorts)?;
+            let node = self.systems_read(sentence.read(self.env.g, &self.sorts)?);
             self.keep(sentence, &node);
             return Ok(node);
         };
@@ -473,7 +548,7 @@ impl<'a> Known<'a> {
         let node = match cached {
             Some(node) => node,
             None => {
-                let node = sentence.read(self.env.g, &self.sorts)?;
+                let node = self.systems_read(sentence.read(self.env.g, &self.sorts)?);
                 self.parsed
                     .borrow_mut()
                     .insert(text.to_string(), node.clone());
@@ -482,6 +557,15 @@ impl<'a> Known<'a> {
         };
         self.keep(sentence, &node);
         Ok(node)
+    }
+
+    /// A sentence's tree with each name for a number system written as the
+    /// system (`systems`).
+    pub(in crate::checker) fn systems_read(&self, node: Node) -> Node {
+        match self.systems().is_empty() {
+            true => node,
+            false => expand(&node, self.systems()),
+        }
     }
 
     /// Whether two readings are one formula: alike but for the letters they
@@ -542,20 +626,34 @@ impl<'a> Known<'a> {
     /// gives. A defined name and the term it names are one formula in a step
     /// that cites the define (`SYNTAX.md`), and the elaborator reads a
     /// citation the same way.
-    pub fn citing(&self, refs: &[String]) -> Rc<Definitions> {
-        if let Some(found) = self.cited.borrow().get(refs) {
-            return found.clone();
+    pub fn citing(&self, refs: &[String]) -> Arc<Definitions> {
+        self.cited.get_or_make(refs, || {
+            let read = self.outside.citing(self.thm, self.env, &self.sorts, refs);
+            Arc::new(self.systems_read_in(read))
+        })
+    }
+
+    /// Each term of `definitions` with the names for number systems in it
+    /// written as the systems, as `parse` reads a sentence: what a define
+    /// names is read as the page it is put into is.
+    fn systems_read_in(&self, definitions: Definitions) -> Definitions {
+        if self.systems().is_empty() {
+            return definitions;
         }
-        let made = Rc::new(self.outside.citing(self.thm, self.env, &self.sorts, refs));
-        self.cited.borrow_mut().insert(refs.to_vec(), made.clone());
-        made
+        definitions
+            .into_iter()
+            .map(|(name, d)| match d {
+                Defined::Term(t) => (name, Defined::Term(expand(&t, self.systems()))),
+                Defined::Rule(r) => (name, Defined::Rule(r)),
+            })
+            .collect()
     }
 
     /// What a defined name stands for in `step`'s citation (`citing`). A
     /// step citing a theorem of its own file speaks of the defines above it
     /// by name as that theorem's statement does, and reads them without
     /// citing them (`sorts::stated_over`).
-    pub fn citing_step(&self, step: &Step) -> Rc<Definitions> {
+    pub fn citing_step(&self, step: &Step) -> Arc<Definitions> {
         let item = step.just.cited_item().map(|c| step.just.item(&c));
         self.citing_item(&step.just.refs, item.as_deref())
     }
@@ -563,7 +661,7 @@ impl<'a> Known<'a> {
     /// `citing` for a citation naming `refs` and citing `item`, by its full
     /// name, where it cites one: a theorem of this file brings the defines
     /// it is stated over with it (`citing_step`).
-    pub fn citing_item(&self, refs: &[String], item: Option<&str>) -> Rc<Definitions> {
+    pub fn citing_item(&self, refs: &[String], item: Option<&str>) -> Arc<Definitions> {
         self.citing(&citing_labels(self.thm, self.env.scopes, refs, item))
     }
 
@@ -610,7 +708,7 @@ impl<'a> Known<'a> {
     /// (`Step::member_claim`). None for a claim of another form or of more
     /// than one sentence.
     pub fn step_member(&self, step: &Step) -> Option<Node> {
-        let [sentence] = step.member_claim().sentences().try_into().ok()?;
+        let [sentence] = step.member_claim().sentences().into_inner().ok()?;
         let whole = self.read_as_written(&sentence)?;
         citing::claimed_member(&whole, self.env.g).map(|at| at.member)
     }
@@ -657,7 +755,16 @@ impl<'a> Known<'a> {
     /// Each is given as written, and so in the standard order, with where in
     /// the line it comes from. A sentence that does not read is left out, as
     /// `check_formulas` reports it.
-    pub fn says(&self, stated: &Stated) -> Vec<Said> {
+    ///
+    /// What a line says is worked out once for the theorem and kept: the
+    /// checks ask it of the same lines many times over.
+    pub fn says(&self, stated: &Stated) -> Arc<[Said]> {
+        self.said
+            .get_or_make(&LineKey::of(stated), || self.worked_out(stated).into())
+    }
+
+    /// `says`, worked out.
+    fn worked_out(&self, stated: &Stated) -> Vec<Said> {
         let sentences: Vec<Option<Node>> = self.said_parts(stated);
         let mut written: Vec<Saying> = Vec::new();
         let read: Vec<&Node> = sentences.iter().flatten().collect();
@@ -808,14 +915,14 @@ impl<'a> Known<'a> {
     /// it implies nor a chain's other equations.
     pub fn writes(&self, stated: &Stated) -> Vec<Node> {
         self.says(stated)
-            .into_iter()
+            .iter()
             .filter(|s| {
                 !matches!(
                     s.from,
                     SaidFrom::Pair { .. } | SaidFrom::Implied(_) | SaidFrom::Members(_)
                 )
             })
-            .map(|s| s.written)
+            .map(|s| s.written.clone())
             .collect()
     }
 
@@ -825,9 +932,9 @@ impl<'a> Known<'a> {
     /// type or a term at every point (`citations::does_other_work`).
     pub fn writes_with_members(&self, stated: &Stated) -> Vec<Node> {
         self.says(stated)
-            .into_iter()
+            .iter()
             .filter(|s| !matches!(s.from, SaidFrom::Pair { .. } | SaidFrom::Implied(_)))
-            .map(|s| s.written)
+            .map(|s| s.written.clone())
             .collect()
     }
 
@@ -846,9 +953,9 @@ impl<'a> Known<'a> {
     /// standard order (`Said::standard`).
     pub fn supplied(&self, stated: &Stated) -> Vec<Node> {
         self.says(stated)
-            .into_iter()
+            .iter()
             .filter(|s| !matches!(s.from, SaidFrom::Implied(_)))
-            .map(|s| s.written)
+            .map(|s| s.written.clone())
             .collect()
     }
 
@@ -857,7 +964,7 @@ impl<'a> Known<'a> {
     /// its value (`valued`).
     pub fn supplied_valued(&self, stated: &Stated, defined: &Definitions) -> Vec<Node> {
         self.says(stated)
-            .into_iter()
+            .iter()
             .filter(|s| !matches!(s.from, SaidFrom::Implied(_)))
             .map(|s| self.valued(&s.written, defined))
             .collect()
@@ -874,12 +981,12 @@ impl<'a> Known<'a> {
             let Some(k) = self.block_letter(&members, sentence) else {
                 continue;
             };
-            let letter = members[k].member.children[0].clone();
-            let [bound, _, body] = sentence.children.as_slice() else {
+            let letter = members[k].member.children()[0].clone();
+            let [bound, _, body] = sentence.children() else {
                 continue;
             };
             let mut put = Binding::new();
-            put.insert(bound.text, letter);
+            put.insert(bound.text(), letter);
             out.push(substitute_apart(body, &put, self.ctx));
         }
         out
@@ -916,7 +1023,7 @@ impl<'a> Known<'a> {
                     .collect::<Vec<_>>()
             })
             .filter(|m| {
-                m.member.notation() == MEMBERSHIP && m.member.children.len() == 2
+                m.member.notation() == MEMBERSHIP && m.member.children().len() == 2
             })
             .collect()
     }
@@ -927,7 +1034,7 @@ impl<'a> Known<'a> {
     /// letter hides an outer. None for any other sentence, or where none or
     /// several of the nearest do.
     fn block_letter(&self, members: &[LetMember], sentence: &Node) -> Option<usize> {
-        let [_, domain, _] = sentence.children.as_slice() else {
+        let [_, domain, _] = sentence.children() else {
             return None;
         };
         if sentence.notation() != FOR_ALL {
@@ -936,7 +1043,7 @@ impl<'a> Known<'a> {
         let found: Vec<(usize, bool)> = members
             .iter()
             .enumerate()
-            .filter(|(_, m)| self.alike(&m.member.children[1], domain))
+            .filter(|(_, m)| self.alike(&m.member.children()[1], domain))
             .map(|(k, m)| (k, m.header))
             .collect();
         let in_block = found.iter().any(|(_, header)| !header);
@@ -1048,7 +1155,7 @@ impl<'a> Known<'a> {
                 out.push(super::record::ReadAt {
                     line: line.to_string(),
                     said,
-                    letter: placed[k].member.children[0].clone(),
+                    letter: placed[k].member.children()[0].clone(),
                     opened_by: placed[k].at.clone(),
                 });
             }
@@ -1068,47 +1175,41 @@ impl<'a> Known<'a> {
         let scope = self.scope(step);
         refs.iter()
             .filter_map(|r| scope.get(*r))
-            .flat_map(|written| self.says(written))
+            .flat_map(|written| self.says(written).to_vec())
             .map(|s| s.written)
             .collect()
     }
 
     /// Every line a step's citation may name, by the reference that names
     /// it.
-    pub fn scope(&self, step: &Step) -> Rc<Statements> {
+    pub fn scope(&self, step: &Step) -> Arc<Statements> {
         let key = (step.number.clone(), step.line);
-        if let Some(found) = self.scopes.borrow().get(&key) {
-            return found.clone();
-        }
-        let made = Rc::new(statements_in_scope(self.thm, self.shape(), step, self.env));
-        self.scopes.borrow_mut().insert(key, made.clone());
-        made
+        self.scopes.get_or_make(&key, || {
+            Arc::new(statements_in_scope(self.thm, self.shape(), step, self.env))
+        })
     }
 
     /// What is in scope where `step` stands: the lines introducing it, and
     /// what is read off them as it is first asked for. Which lines a step
     /// names does not change what is in scope at its place.
-    pub fn in_scope(&self, step: &Step) -> Rc<InScope> {
+    pub fn in_scope(&self, step: &Step) -> Arc<InScope> {
         let key = (step.number.clone(), step.line);
-        if let Some(found) = self.in_scope.borrow().get(&key) {
-            return found.clone();
-        }
-        let made = Rc::new(InScope {
-            introducing: introducing(self, step),
-            introduced: OnceCell::new(),
-            places: OnceCell::new(),
-            points: OnceCell::new(),
-            typed: OnceCell::new(),
-        });
-        self.in_scope.borrow_mut().insert(key, made.clone());
-        made
+        self.in_scope.get_or_make(&key, || {
+            Arc::new(InScope {
+                introducing: introducing(self, step),
+                introduced: OnceCell::new(),
+                places: OnceCell::new(),
+                points: OnceCell::new(),
+                typed: OnceCell::new(),
+            })
+        })
     }
 
     /// What a step's justification supplies and claims, as the page writes
     /// it, with the defines it cites carried to the matcher
     /// (`Parts::unfolds`): a match reads one out where the item asks for
     /// what it names.
-    pub fn parts(&self, step: &Step, library: &Library) -> Rc<Parts> {
+    pub fn parts(&self, step: &Step, library: &Library) -> Arc<Parts> {
         // A requires line read as a step has its step's number and its own
         // claim and reason, so those are part of what the parts depend on.
         let key = (
@@ -1121,12 +1222,8 @@ impl<'a> Known<'a> {
                 .map(|r| r.fact.text().to_string())
                 .collect(),
         );
-        if let Some(found) = self.parts.borrow().get(&key) {
-            return found.clone();
-        }
-        let made = Rc::new(citation_parts(step, library, self));
-        self.parts.borrow_mut().insert(key, made.clone());
-        made
+        self.parts
+            .get_or_make(&key, || Arc::new(citation_parts(step, library, self)))
     }
 }
 
@@ -1159,8 +1256,10 @@ pub fn statements_in_scope(
     let lets = block_lets(thm, &visible);
     let header = header_lets(thm);
     let mut out: Statements = Statements::new();
+    // A step is cited by its number, or the theorem's own step by the label
+    // of the goal a `suffices` line names (`Step::reference`).
     for s in &thm.steps {
-        let key = s.number.to_string();
+        let key = s.reference();
         if s.line <= step.line || !out.contains_key(&key) {
             out.insert(key, in_blocks(s.claim.clone(), s.line, &lets, &header));
         }
@@ -1243,7 +1342,7 @@ fn in_blocks(
     }
     Stated::InBlocks {
         line: written,
-        lets: Rc::new(at),
+        lets: Arc::new(at),
     }
 }
 
@@ -1352,7 +1451,7 @@ fn citation_parts(step: &Step, library: &Library, known: &Known) -> Parts {
         }
         None => finished(facts, claims, seed, library, &known.sorts),
     };
-    parts.unfolds = Some(Rc::new(Unfolds {
+    parts.unfolds = Some(Arc::new(Unfolds {
         defines: (*cited).clone(),
     }));
     let typed = typed_in_scope(known, step);
@@ -1451,8 +1550,8 @@ fn said_place(
 pub fn typed_places(known: &Known, step: &Step) -> Vec<FirstAt> {
     introducing_places(known, step, |node| {
         let typed = TYPING.contains(&node.notation())
-            && node.children.len() == 3
-            && node.children[0].is_name();
+            && node.children().len() == 3
+            && node.children()[0].is_name();
         typed || point_said(node).is_some()
     })
 }
@@ -1464,7 +1563,10 @@ pub fn typed_places(known: &Known, step: &Step) -> Vec<FirstAt> {
 pub fn membership_places(known: &Known, step: &Step) -> Vec<FirstAt> {
     introducing_places(known, step, |node| {
         node.notation() == MEMBERSHIP
-            && node.children.first().is_some_and(|letter| letter.is_name())
+            && node
+                .children()
+                .first()
+                .is_some_and(|letter| letter.is_name())
     })
 }
 
@@ -1492,7 +1594,7 @@ fn introducing_places(
 /// The letter a sentence says is a point, A of `A ∈ 𝔼²`; None for any other
 /// sentence.
 fn point_said(node: &Node) -> Option<&Node> {
-    match node.children.as_slice() {
+    match node.children() {
         [letter, set]
             if node.notation() == MEMBERSHIP
                 && set.notation() == PLANE
@@ -1527,7 +1629,7 @@ fn points_by(known: &Known, introducing: &[IntroducingLine]) -> BTreeSet<String>
         }
         for node in known.said_parts(stated).into_iter().flatten() {
             if let Some(letter) = point_said(&node) {
-                out.insert(letter.text.to_string());
+                out.insert(letter.text().to_string());
             }
         }
     }
@@ -1579,12 +1681,12 @@ pub fn sums_said_once(known: &Known, step: &Step) -> Vec<Node> {
             .walk()
             .iter()
             .filter(|n| n.notation() == SUM)
-            .filter_map(|n| n.children.first().map(|i| i.text.to_string()))
+            .filter_map(|n| n.children().first().map(|i| i.text().to_string()))
             .collect();
         sum.names().iter().all(|n| {
             bound.contains(n)
                 || letters.contains_key(n)
-                || typed.iter().any(|t| t.children[0].text == *n)
+                || typed.iter().any(|t| t.children()[0].text() == *n)
         })
     };
     let mut out: Vec<Node> = Vec::new();
@@ -1702,11 +1804,10 @@ pub fn parts_in_scope(known: &Known, step: &Step) -> Vec<SetPart> {
 /// sentence.
 pub(super) fn part_pair(said: &Node, ctx: &Context) -> Option<SetPart> {
     let said = standard(said, ctx);
-    let (MEMBERSHIP, [small, power]) = (said.notation(), said.children.as_slice())
-    else {
+    let (MEMBERSHIP, [small, power]) = (said.notation(), said.children()) else {
         return None;
     };
-    let (POWERSET, [big]) = (power.notation(), power.children.as_slice()) else {
+    let (POWERSET, [big]) = (power.notation(), power.children()) else {
         return None;
     };
     Some(SetPart {
@@ -1721,7 +1822,7 @@ fn typed_by(known: &Known, introducing: &[IntroducingLine]) -> Vec<Node> {
         .iter()
         .flat_map(|line| known.said_parts(&line.stated).into_iter().flatten())
         .filter(|n| TYPING.contains(&n.notation()))
-        .filter(|n| n.children.len() == 3 && n.children[0].is_name())
+        .filter(|n| n.children().len() == 3 && n.children()[0].is_name())
         .collect()
 }
 
@@ -1819,4 +1920,18 @@ fn introducing(known: &Known, step: &Step) -> Vec<IntroducingLine> {
     }
     said.sort_by_key(|(line, _)| *line);
     said.into_iter().map(|(_, line)| line).collect()
+}
+
+/// The name and the system it stands for, where a define's value, with the
+/// names `all` defines read out, is a number system (`Known::systems`).
+fn system_named(
+    name: &str,
+    d: &Defined,
+    all: &Definitions,
+) -> Option<(String, Defined)> {
+    let Defined::Term(value) = d else {
+        return None;
+    };
+    let out = expand(value, all);
+    (out.notation() == NUMBER_SYSTEMS).then(|| (name.to_string(), Defined::Term(out)))
 }

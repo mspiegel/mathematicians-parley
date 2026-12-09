@@ -27,7 +27,7 @@ import mundane theorem    stdlib/numbers/abs-zero
 import mundane theorem    stdlib/numbers/abs-nonneg
 import mundane theorem    stdlib/numbers/abs-negative
 import mundane theorem    stdlib/numbers/product-nonneg
-import mundane theorem    stdlib/numbers/unequal-cases
+import axiom              stdlib/numbers/trichotomy
 import axiom              stdlib/reasoning/excluded-middle
 import mundane theorem    stdlib/reasoning/or-left
 import mundane theorem    stdlib/reasoning/or-right
@@ -46,7 +46,7 @@ import mundane theorem    stdlib/numbers/quotients-compared
 import mundane theorem    stdlib/numbers/reciprocal-positive
 import mundane theorem    stdlib/numbers/quotient-positive
 
-theorem mean-value-bound
+lemma mean-value-bound
   note        By the mean value theorem f(b) − f(a) is f′(c)·(b − a) at some c
               between a and b, and |f′(c)| is at most M.
   let f : ℝ → ℝ                                                       (H1)
@@ -177,7 +177,7 @@ let g = (t ∈ [a, b] ↦ f(t))                                           (D1)
     transitivity, from 27, 28
     requires |f′(c)| ∈ ℝ: mun:abs-real x := f′(c), from 21
 
-theorem value-at-a-fraction
+lemma value-at-a-fraction
   note        q^N·F(p/q) is an integer, and not 0 where F(p/q) is not, so it
               is at least 1 in size, and |F(p/q)| is at least 1/q^N.
   let F : ℂ → ℂ                                                       (H1)
@@ -239,7 +239,7 @@ theorem value-at-a-fraction
     transitivity, from 12, 13
     requires |F(p/q)| ∈ ℝ: mun:abs-real x := F(p/q), from 3
 
-theorem near-a-root
+lemma near-a-root
   note        Within 1 of the root α, the mean value theorem between x and α,
               on whichever side x lies, bounds f(x) = f(x) − f(α) by K times
               the distance.
@@ -306,110 +306,114 @@ theorem near-a-root
     5.5.  |f′(t)| ≤ K
           instantiate t := t in H8, from 5.4
 
-6.  x = α or not x = α
-    axi:excluded-middle
+6.  x − α < 0 or x − α = 0 or 0 < x − α
+    axi:trichotomy x := x − α
 
 7.  |f(x)| ≤ K·|α − x|
     cases, from 6
 
     case
-    assume x = α                                                      (C1)
+    assume x − α < 0                                                  (C1)
 
-    7.1.  f(x) = 0
-          substitute x = α (C1) into H5
+    7.1.  x < α
+          inequalities
+            x − α < 0      C1
+            x < α          adding α
 
-    7.2.  |f(x)| = |0|
-          substitute f(x) = 0 (line 7.1)
+    7.2.  |f(α) − f(x)| ≤ K·(α − x)
+          lem:mean-value-bound a := x, b := α, M := K, from H2, H3, 4, 7.1
 
-    7.3.  |0| = 0
-          mun:abs-zero
+    7.3.  f(α) − f(x) = −f(x)
+          algebra, from H5
+          requires f(x) ∈ ℝ: from H1
 
-    7.4.  |α − x| ≥ 0
-          mun:abs-nonneg x := α − x
+    7.4.  |f(α) − f(x)| = |−f(x)|
+          substitute f(α) − f(x) = −f(x) (line 7.3)
 
-    7.5.  K·|α − x| ≥ 0
-          mun:product-nonneg x := K, y := |α − x|, from 7.4
-          requires K ≥ 0: weakening, from H7
+    7.5.  |−f(x)| = |f(x)|
+          mun:abs-negative x := f(x)
+          requires f(x) ∈ ℝ: from H1
 
-    7.6.  |f(x)| ≤ K·|α − x|
-          transitivity, from 7.2, 7.3, 7.5
+    7.6.  α − x ≥ 0
+          inequalities
+            x < α          7.1
+            0 < α − x      adding −x
+            α − x > 0      restate
+            α − x ≥ 0      weakening
+
+    7.7.  |α − x| = α − x
+          def:abs x := α − x, from 7.6
+
+    7.8.  K·(α − x) = K·|α − x|
+          substitute |α − x| = α − x (line 7.7)
+
+    7.9.  |f(x)| ≤ K·|α − x|
+          transitivity, from 7.5, 7.4, 7.2, 7.8
+          requires f(x) ∈ ℝ: from H1
 
     case
-    assume not x = α                                                  (C2)
+    assume x − α = 0                                                  (C2)
 
-    7.7.  x < α or α < x
-          mun:unequal-cases y := α, from C2
+    7.10. x = α
+          algebra, from C2
 
-    7.8.  |f(x)| ≤ K·|α − x|
-          cases, from 7.7
+    7.11. f(x) = 0
+          substitute x = α (line 7.10) into H5
 
-          case
-          assume x < α                                                (C3)
+    7.12. |f(x)| = |0|
+          substitute f(x) = 0 (line 7.11)
 
-          7.8.1.  |f(α) − f(x)| ≤ K·(α − x)
-                  thm:mean-value-bound a := x, b := α, M := K, from C3, H2, H3, 4
+    7.13. |0| = 0
+          mun:abs-zero
 
-          7.8.2.  f(α) − f(x) = −f(x)
-                  algebra, from H5
-                  requires f(x) ∈ ℝ: from H1
+    7.14. |α − x| ≥ 0
+          mun:abs-nonneg x := α − x
 
-          7.8.3.  |f(α) − f(x)| = |−f(x)|
-                  substitute f(α) − f(x) = −f(x) (line 7.8.2)
+    7.15. K·|α − x| ≥ 0
+          mun:product-nonneg x := K, y := |α − x|, from 7.14
+          requires K ≥ 0: weakening, from H7
 
-          7.8.4.  |−f(x)| = |f(x)|
-                  mun:abs-negative x := f(x)
-                  requires f(x) ∈ ℝ: from H1
+    7.16. |f(x)| ≤ K·|α − x|
+          transitivity, from 7.12, 7.13, 7.15
 
-          7.8.5.  α − x ≥ 0
-                  inequalities
-                    x < α          C3
-                    0 < α − x      adding −x
-                    α − x > 0      restate
-                    α − x ≥ 0      weakening
+    case
+    assume 0 < x − α                                                  (C3)
 
-          7.8.6.  |α − x| = α − x
-                  def:abs x := α − x, from 7.8.5
+    7.17. α < x
+          inequalities
+            0 < x − α      C3
+            α < x          adding α
 
-          7.8.7.  K·(α − x) = K·|α − x|
-                  substitute |α − x| = α − x (line 7.8.6)
+    7.18. |f(x) − f(α)| ≤ K·(x − α)
+          lem:mean-value-bound a := α, b := x, M := K, from H2, H3, 5, 7.17
 
-          7.8.8.  |f(x)| ≤ K·|α − x|
-                  transitivity, from 7.8.4, 7.8.3, 7.8.1, 7.8.7
-                  requires f(x) ∈ ℝ: from H1
+    7.19. f(x) − f(α) = f(x)
+          algebra, from H5
+          requires f(x) ∈ ℝ: from H1
 
-          case
-          assume α < x                                                (C4)
+    7.20. |f(x) − f(α)| = |f(x)|
+          substitute f(x) − f(α) = f(x) (line 7.19)
 
-          7.8.9.  |f(x) − f(α)| ≤ K·(x − α)
-                  thm:mean-value-bound a := α, b := x, M := K, from C4, H2, H3, 5
+    7.21. α − x < 0
+          inequalities
+            α < x          7.17
+            α − x < 0      adding −x
 
-          7.8.10. f(x) − f(α) = f(x)
-                  algebra, from H5
-                  requires f(x) ∈ ℝ: from H1
+    7.22. |α − x| = −(α − x)
+          def:abs x := α − x, from 7.21
 
-          7.8.11. |f(x) − f(α)| = |f(x)|
-                  substitute f(x) − f(α) = f(x) (line 7.8.10)
+    7.23. x − α = −(α − x)
+          algebra
 
-          7.8.12. α − x < 0
-                  inequalities
-                    α < x          C4
-                    α − x < 0      adding −x
+    7.24. K·(x − α) = K·(−(α − x))
+          substitute x − α = −(α − x) (line 7.23)
 
-          7.8.13. |α − x| = −(α − x)
-                  def:abs x := α − x, from 7.8.12
+    7.25. K·(−(α − x)) = K·|α − x|
+          substitute |α − x| = −(α − x) (line 7.22)
 
-          7.8.14. x − α = −(α − x)
-                  algebra
-
-          7.8.15. K·(x − α) = K·(−(α − x))
-                  substitute x − α = −(α − x) (line 7.8.14)
-
-          7.8.16. K·(−(α − x)) = K·|α − x|
-                  substitute |α − x| = −(α − x) (line 7.8.13)
-
-          7.8.17. |f(x)| ≤ K·|α − x|
-                  transitivity, from 7.8.11, 7.8.9, 7.8.15, 7.8.16
-                  requires f(x) ∈ ℝ: from H1
+    7.26. |f(x)| ≤ K·|α − x|
+          transitivity, from 7.20, 7.18, 7.24, 7.25
+          requires f(x) ∈ ℝ: from H1
 
 theorem liouville
   note        Take c below 1, below the distance δ from α to any other root,
@@ -577,13 +581,13 @@ let c = min(min(1, δ), 1/(2K)), a real number                         (D3)
                   assume not F(p/q) = 0                               (C3)
 
                   26.3.4.3. |F(p/q)| ≥ 1/q^N
-                            thm:value-at-a-fraction, from C3, H2, H4
+                            lem:value-at-a-fraction, from C3, H2, H4
 
                   26.3.4.4. f(p/q) = F(p/q)
                             D1
 
                   26.3.4.5. |f(p/q)| ≤ K·|α − p/q|
-                            thm:near-a-root x := p/q, from 3, 4, 6, 16, 17, 26.3.1
+                            lem:near-a-root x := p/q, from 3, 4, 6, 16, 17, 26.3.1
 
                   26.3.4.6. |F(p/q)| ≤ K·|α − p/q|
                             substitute f(p/q) = F(p/q) (line 26.3.4.4) into line 26.3.4.5

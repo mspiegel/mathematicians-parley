@@ -5,6 +5,12 @@ use std::collections::BTreeSet;
 
 use super::tactic::{Proof, Tactic, TacticArg};
 use super::term::{LeanType, Term, TermKind};
+use crate::corpus::Called;
+
+/// A declaration made with Mathlib's `lemma` command, which is `theorem`
+/// spelt another way and needs its module: the sample its module is asked
+/// for by.
+const LEMMA_SAMPLE: &str = "lemma parley_lemma : True := trivial";
 
 /// Something a declaration writes whose modules Lean is asked for
 /// (`lean/scripts/ModulesOf.lean`): a constant by its full name, or a
@@ -92,6 +98,8 @@ pub enum DeclProof {
 /// A theorem of a Lean file.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Declaration {
+    /// Whether it is declared `theorem` or `lemma`, as the page calls it.
+    pub called: Called,
     pub name: String,
     pub binders: Vec<Binder>,
     pub says: Term,
@@ -126,7 +134,8 @@ impl Declaration {
         let binders: Vec<String> = self.binders.iter().map(Binder::text).collect();
         let space = if binders.is_empty() { "" } else { " " };
         out.push_str(&format!(
-            "theorem {}{space}{} :\n    {} :=",
+            "{} {}{space}{} :\n    {} :=",
+            self.called,
             self.name,
             binders.join(" "),
             self.says.text()
@@ -195,6 +204,9 @@ impl Declaration {
             if let Some(sample) = t.sample() {
                 out.insert(Lookup::Tactic(sample));
             }
+        }
+        if self.called == Called::Lemma {
+            out.insert(Lookup::Command(LEMMA_SAMPLE.to_string()));
         }
         out
     }
@@ -278,7 +290,7 @@ impl<'a> Parts<'a> {
                 self.term(from);
             }
             Tactic::Set { value, .. } => self.term(value),
-            Tactic::Rcases { from, .. } => self.term(from),
+            Tactic::Rcases { from, .. } => from.iter().for_each(|t| self.term(t)),
             Tactic::Induction { using, .. } => self.term(using),
             Tactic::Calc { first, links } => {
                 self.term(first);

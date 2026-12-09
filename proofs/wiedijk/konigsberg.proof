@@ -33,7 +33,7 @@ import mundane theorem    stdlib/counting/card-subset
 import mundane theorem    stdlib/counting/card-pair
 import mundane theorem    stdlib/divisibility/not-both
 
-theorem degree-by-walk
+lemma degree-by-walk
   note        If function e() lists every edge exactly once, the degree of
               vertex x is the number of places i where e(i) is incident
               with x.
@@ -183,7 +183,7 @@ theorem walk-parity
     def:euler-path, from H5
 
 2.  deg(x) = |{i ∈ {1, …, n} : x is incident with e(i)}|
-    thm:degree-by-walk, from H6, 1
+    lem:degree-by-walk, from H6, 1
 
 3.  For all i ∈ {1, …, n}, x is incident with e(i) ↔ x = v(i − 1) or x = v(i).
     proof
@@ -256,7 +256,7 @@ let m = |{i ∈ {1, …, n − 1} : x = v(i)}|, a nonnegative integer       (D4)
 10. deg(x) is even
     def:even n := deg(x), from 9
 
-theorem odd-vertices
+lemma odd-vertices
   note        A walk that crosses every edge once is entered and left at
               every vertex but its two ends, so every other vertex has even
               degree, and at most two have odd degree.
@@ -303,7 +303,7 @@ theorem odd-vertices
 
                   3.3.2.2.  deg(u) is not odd
                             mun:not-both, from 3.3.2.1, contradicting 3.1
-                            requires deg(u) = |{i ∈ {1, …, n} : u is incident with e(i)}|: thm:degree-by-walk x := u, from 2, 3.1
+                            requires deg(u) = |{i ∈ {1, …, n} : u is incident with e(i)}|: lem:degree-by-walk x := u, from 2, 3.1
                             requires |{i ∈ {1, …, n} : u is incident with e(i)}| ∈ ℕ₀: mun:count-nat0 k := n
 
           3.3.3.  u = v(0) or u = v(n)
@@ -367,7 +367,7 @@ theorem konigsberg
     suppose G is traversable                                          (S1)
 
     7.1.  |{x ∈ V : deg(x) is odd}| ≤ 2
-          thm:odd-vertices, from S1
+          lem:odd-vertices, from S1
 
     7.2.  4 ≤ 2, which is impossible
           substitute |{x ∈ V : deg(x) is odd}| = 4 (line 6) into line 7.1

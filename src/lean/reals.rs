@@ -1,5 +1,5 @@
 //! `real arithmetic` in Lean, as the Metamath elaborator proves it
-//! (`elab::real`): each special value the claim holds is put as its value,
+//! (`metamath::real`): each special value the claim holds is put as its value,
 //! which the checker's own decider works out (`methods::reals`,
 //! `methods::surds`), each by the law that gives it, and the two sides are
 //! then compared.
@@ -23,7 +23,7 @@
 //!
 //! The two sides then differ by the pieces less their values, each times
 //! what it is multiplied by, and by multiples of (√p)² − p, which
-//! `linear_combination` is given (`Real.sq_sqrt`), as `elab::real`'s
+//! `linear_combination` is given (`Real.sq_sqrt`), as `metamath::real`'s
 //! `identity` finds them.
 
 use std::collections::BTreeSet;
@@ -43,9 +43,9 @@ use crate::methods::field::{self, Monomial, Poly, Quotient, Q};
 use crate::methods::reals::{self, Atom, Real, Trig};
 use crate::methods::terms::{term_of_node_reading, Targets};
 use crate::methods::{numerals, surds};
-use crate::mm::kernel::{FloatLabels, Term};
-use crate::mm::Rpn;
 use crate::outcome::Route;
+use crate::term::Rpn;
+use crate::term::{FloatLabels, Term};
 
 /// The proof of a `real arithmetic` claim of closed terms built from
 /// numerals, roots, π, e, logarithms, exponentials, sines and cosines: an
@@ -127,7 +127,7 @@ pub fn real_refuted(writer: &Writer, targets: &Targets, claim: &Node) -> Route<P
             "a line real arithmetic shows false that is neither equation nor order",
         );
     }
-    let [a, b] = claim.children.as_slice() else {
+    let [a, b] = claim.children() else {
         return Route::no("an equation without two sides");
     };
     if let Route::Declined(d) = w.pieces_of(claim) {
@@ -148,7 +148,7 @@ fn proved(writer: &Writer, targets: &Targets, claim: &Node) -> Route<Vec<Tactic>
     let mut w = Work::new(writer, targets);
     let term = w.term(claim);
     if term.label() == Some("wa") {
-        let [a, b] = claim.children.as_slice() else {
+        let [a, b] = claim.children() else {
             return Route::no("a joined claim without two parts");
         };
         let mut lines = Vec::new();
@@ -390,7 +390,7 @@ impl<'a> Work<'a> {
         if self.opaque_at(node) {
             return;
         }
-        for c in &node.children {
+        for c in node.children() {
             self.walk_to_opaque(c, out);
         }
     }
@@ -486,7 +486,7 @@ impl<'a> Work<'a> {
         };
         match (term.label(), kids) {
             (Some("wceq"), [_, _]) => {
-                let [l, r] = claim.children.as_slice() else {
+                let [l, r] = claim.children() else {
                     return Route::no("an equation without two sides");
                 };
                 let (l, r) = match (self.read_node(l), self.read_node(r)) {
@@ -498,7 +498,7 @@ impl<'a> Work<'a> {
                 self.compared(l, r).map(|t| vec![t])
             }
             (Some("wne"), [_, _]) => {
-                let [l, r] = claim.children.as_slice() else {
+                let [l, r] = claim.children() else {
                     return Route::no("a disequality without two sides");
                 };
                 self.apart_proof(l, r)
@@ -523,12 +523,12 @@ impl<'a> Work<'a> {
                 }
             }
             (Some("wn"), [inner]) => {
-                let [inner_node] = claim.children.as_slice() else {
+                let [inner_node] = claim.children() else {
                     return Route::no("a denial without one claim");
                 };
                 match (inner.label(), inner.children()) {
                     (Some("wceq"), [_, _]) => {
-                        let [l, r] = inner_node.children.as_slice() else {
+                        let [l, r] = inner_node.children() else {
                             return Route::no("an equation without two sides");
                         };
                         self.apart_proof(l, r)
@@ -583,7 +583,7 @@ impl<'a> Work<'a> {
         order: &'n Node,
         lesser: &Term,
     ) -> Option<OrderSides<'n>> {
-        let [a, b] = order.children.as_slice() else {
+        let [a, b] = order.children() else {
             return None;
         };
         let at = |n: &Node| self.term(n).rpn(&self.labels);
@@ -985,7 +985,7 @@ impl<'a> Work<'a> {
         )
     }
 
-    /// The proof of `x ≠ y`, as `elab::real`'s `real_apart` shows it: the
+    /// The proof of `x ≠ y`, as `metamath::real`'s `real_apart` shows it: the
     /// difference times its cofactor is a rational not 0
     /// (`surds::cofactor`), or, for rational multiples of logarithms of
     /// primes, n times the difference is ln r for r not 1
@@ -1106,7 +1106,7 @@ impl<'a> Work<'a> {
             Some("cz") => false,
             _ => return Route::no("a membership real arithmetic does not write"),
         };
-        let Some(x) = claim.children.first() else {
+        let Some(x) = claim.children().first() else {
             return Route::no("a membership without a member");
         };
         let v = match self.value_of(x) {
@@ -1452,7 +1452,7 @@ impl<'a> Work<'a> {
     /// A root: its radicand c²·p₁·…·pₖ, the root of c² taken off as c,
     /// and the root of the product split into the roots of its primes.
     fn root_law(&mut self, root: &Node) -> Route<Law> {
-        let [radicand] = root.children.as_slice() else {
+        let [radicand] = root.children() else {
             return Route::no("a root without one radicand");
         };
         let Route::Built(surds::Value::Exact(v)) =
@@ -1533,7 +1533,7 @@ impl<'a> Work<'a> {
     /// A quotient x / y, y holding a root, is its value v: y stated not 0,
     /// and x = v·y compared (`div_eq_iff`).
     fn quotient_law(&mut self, quotient: &Node, value: &Real) -> Route<Law> {
-        let [x, y] = quotient.children.as_slice() else {
+        let [x, y] = quotient.children() else {
             return Route::no("a quotient without two sides");
         };
         let apart = match self.nonzero(y) {
@@ -1565,7 +1565,7 @@ impl<'a> Work<'a> {
     /// A power x^(−k) is its value v: x^(−k) is (xᵏ)⁻¹ (`zpow_neg`), and
     /// that is v where v·xᵏ = 1 (`inv_eq_of_mul_eq_one_left`), compared.
     fn power_law(&mut self, power: &Node, value: &Real) -> Route<Law> {
-        let [base, exponent] = power.children.as_slice() else {
+        let [base, exponent] = power.children() else {
             return Route::no("a power without a base and an exponent");
         };
         let Some(k) = whole_value(&self.term(exponent)).map(|k| k.unsigned_abs())
@@ -1627,7 +1627,7 @@ impl<'a> Work<'a> {
     }
 
     /// `have hyK : y ≠ 0`, y a value holding a root: y times its cofactor
-    /// is a rational not 0 (`surds::cofactor`, as `elab::real`'s
+    /// is a rational not 0 (`surds::cofactor`, as `metamath::real`'s
     /// `surd_apart` shows it), so y is not 0 (`left_ne_zero_of_mul`).
     fn nonzero(&mut self, y: &Node) -> Route<String> {
         let Route::Built(surds::Value::Exact(v)) = surds::closed_value(&self.term(y))
@@ -1683,7 +1683,7 @@ impl<'a> Work<'a> {
     /// of its primes' powers and eᵏ over the product of the denominator's,
     /// and each logarithm of a product, a quotient and a power taken apart.
     fn log_law(&mut self, log: &Node) -> Route<Law> {
-        let Some(x) = log.children.last() else {
+        let Some(x) = log.children().last() else {
             return Route::no("a logarithm without an argument");
         };
         let xt = self.term(x);
@@ -1771,7 +1771,7 @@ impl<'a> Work<'a> {
     /// product of the exponentials, of n·x the n-th power of exp x, and of
     /// ln p, p.
     fn exp_law(&mut self, exp: &Node) -> Route<Law> {
-        let Some(x) = exp.children.last() else {
+        let Some(x) = exp.children().last() else {
             return Route::no("an exponential without an argument");
         };
         let xt = self.term(x);
@@ -1904,7 +1904,7 @@ impl<'a> Work<'a> {
     /// where it reaches each, t one of 0, π/6, π/4 and π/3; the whole turns
     /// taken off, then π and π/2, and the value Mathlib names at t.
     fn trig_law(&mut self, node: &Node, f: Trig) -> Route<Law> {
-        let Some(angle) = node.children.last() else {
+        let Some(angle) = node.children().last() else {
             return Route::no("a sine or cosine without an angle");
         };
         let at = self.term(angle);
@@ -2216,7 +2216,7 @@ fn substituted_atom(p: &Poly, atom: &Rpn, value: &Poly) -> Poly {
 }
 
 /// The multiple of (√p)² − p for each prime p that the difference is the
-/// sum of, as `elab::real`'s `identity` finds them: a part holding √p to
+/// sum of, as `metamath::real`'s `identity` finds them: a part holding √p to
 /// the power 2 or more is that power less 2 times (√p)² − p, plus p times
 /// it. None where what is left is not 0.
 fn root_multiples(

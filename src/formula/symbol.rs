@@ -9,61 +9,40 @@
 //! keyed by symbols walks in the order one keyed by strings did.
 
 use std::borrow::Borrow;
-use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::hash::{Hash, Hasher};
 use std::ops::Deref;
-use std::sync::{OnceLock, RwLock};
 use std::{fmt, ptr};
 
-use rustc_hash::FxHashSet;
+use super::interner::{Interner, Near};
 
 /// An interned text (the module's doc says what is interned and why).
 #[derive(Clone, Copy)]
 pub struct Symbol(&'static str);
 
-/// Every text interned so far. Texts are few, letters and literals, and
-/// each is kept for the life of the process.
-fn interned() -> &'static RwLock<FxHashSet<&'static str>> {
-    static INTERNED: OnceLock<RwLock<FxHashSet<&'static str>>> = OnceLock::new();
-    INTERNED.get_or_init(|| RwLock::new(FxHashSet::default()))
+thread_local! {
+    static NEAR: Near<&'static str, Symbol> = Near::default();
 }
 
-thread_local! {
-    /// The texts this thread has interned or found, asked first, so that a
-    /// text asked again takes no lock.
-    static NEAR: RefCell<FxHashSet<&'static str>> =
-        RefCell::new(FxHashSet::default());
-}
+/// Every text interned so far. Texts are few, letters and literals, and
+/// each is kept for the life of the process.
+static TEXTS: Interner<&'static str, Symbol> = Interner::new(&NEAR);
 
 impl Symbol {
     /// The symbol of `text`, interning it the first time it is asked.
     pub fn of(text: &str) -> Symbol {
-        if let Some(held) = NEAR.with(|near| near.borrow().get(text).copied()) {
-            return Symbol(held);
-        }
-        let held = Symbol::interned(text);
-        NEAR.with(|near| near.borrow_mut().insert(held.0));
-        held
-    }
-
-    /// `of`, from the texts every thread shares.
-    fn interned(text: &str) -> Symbol {
-        if let Some(&held) = interned().read().expect("the interned texts").get(text) {
-            return Symbol(held);
-        }
-        let mut write = interned().write().expect("the interned texts");
-        if let Some(&held) = write.get(text) {
-            return Symbol(held);
-        }
-        let held: &'static str = Box::leak(text.to_string().into_boxed_str());
-        write.insert(held);
-        Symbol(held)
+        TEXTS.get(text, held)
     }
 
     pub fn as_str(self) -> &'static str {
         self.0
     }
+}
+
+/// `text` kept for the life of the process, and its symbol.
+fn held(text: &str) -> (&'static str, Symbol) {
+    let held: &'static str = Box::leak(text.to_string().into_boxed_str());
+    (held, Symbol(held))
 }
 
 impl Default for Symbol {

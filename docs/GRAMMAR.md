@@ -694,16 +694,22 @@ substitution in the corpus comes close.
 
 ```grammar
 <proof file>  ::= { <import> } { <forbid> } { <theorem> | <define> }
-<import>      ::= `import` ( `mundane` `theorem` | <kind> ) <module> `/` <name>
+<import>      ::= `import` ( `mundane` <proved> | <kind> ) <module> `/` <name>
                   [ `as` <name> ] [ `(` <label> `)` ]
-<forbid>      ::= `forbid` ( `mundane` `theorem` | <kind> ) <module> `/` <name>
-<kind>        ::= `axiom` | `theorem` | `definition`
-<theorem>     ::= `theorem` <name>
+<forbid>      ::= `forbid` ( `mundane` <proved> | <kind> ) <module> `/` <name>
+<kind>        ::= `axiom` | <proved> | `definition`
+<proved>      ::= `theorem` | `lemma`
+<theorem>     ::= [ `mundane` ] <proved> <name>
+                  (`mundane` in the standard library only)
                   { <theorem field> }
                   { <hypothesis> | <naming> }
                   <conclusion>
-                  [ `by` <justification> ]
+                  [ <suffices> ]
+                  [ `by` <justification> { <requires> } ]
                   { <naming> | <step> }
+<suffices>    ::= `suffices` <formula> `(` <label> `)`
+                  <justification> { <requires> }
+                  (only where a `by` line follows)
 <theorem field> ::= `note` <words>
 <hypothesis>  ::= ( `let` <introduction> | `assume` <formula> ) `(` <label> `)`
 <introduction>::= <name> `∈` <term>
@@ -916,7 +922,7 @@ import axiom              stdlib/numbers/trichotomy
 import mundane theorem    stdlib/numbers/int-closure
 import definition         stdlib/divisibility/gcd
 import definition         stdlib/counting/C
-import theorem            proofs/wiedijk/triangle-inequality/abs-bounds as abs-sum
+import lemma              proofs/wiedijk/triangle-inequality/abs-bounds as abs-sum
 import definition         tests/docs/tri/T as U (D1)
 import definition         tests/docs/tri/B
 ```
@@ -959,7 +965,7 @@ imports are held to it: an item it imports may rest on one it forbids.
 
 **A citation writes the prefix its import's words give and the item's name,
 not its path:** `mun:` where the words open with `mundane`, which only a
-theorem's do, and the kind's prefix otherwise. The import says where an item comes from, so the step does
+theorem's or a lemma's do, and the kind's prefix otherwise. The import says where an item comes from, so the step does
 not say it again:
 
 | record | citation |
@@ -967,6 +973,7 @@ not say it again:
 | `axiom completeness` | `obtain c: axi:completeness S := S, from 5, 2, 7` |
 | `axiom trichotomy` | `axi:trichotomy x := f(c), from H4, 13` |
 | `theorem prime-factor` | `obtain p: thm:prime-factor m := n! + 1, from 2` |
+| `lemma double-sum` | `lem:double-sum a := 1, b := 1` |
 | `mundane theorem int-closure` | `requires 10^k − 1 ∈ ℤ: mun:int-closure` |
 | `definition C` | `def:C n := m, k := m + 1, from 5` |
 | `definition gcd` | `def:gcd a := a, b := b` |
@@ -976,8 +983,14 @@ the step, which is what a viewer collapses by, and because it keeps an item's
 name apart from a method's: `thm:induction` is a theorem and `induction` is
 the method. The record says what the item is, which is what the elaborator
 reads to decide whether to unfold it or cite it. A theorem of the citing file is cited
-the same way, `thm:even-square`, and has no import. A notation, a method and
+the same way, `thm:sqrt2-irrational`, and has no import. A notation, a method and
 the defines of a cited theorem are imported by nothing.
+
+**A lemma is a theorem labelled apart.** It is read, checked, applied and
+built as a theorem is, and its header, its imports, its forbids and its
+citations say `lemma` and `lem:`, where a theorem's say `theorem` and
+`thm:`. A word or a prefix that names the other kind is a defect. A lemma
+of the citing file is cited `lem:<name>` with no import.
 
 **An imported define carries a label only where the file cites it.** The name,
 `U` after `as` or the define's own, is what formulas write. The label, `(D1)`,
@@ -1075,6 +1088,9 @@ with a capital, as `C ⊆ A` does.
 A step numbered `p.n` belongs to the block of the step numbered `p`.
 Under a theorem's `by` line, a step numbered `n` belongs to the theorem's
 block: the theorem is the step its method proves, and has no number.
+Under a `suffices` line the theorem's step claims the goal the line names,
+and the line's justification is a step claiming the `then` line, standing
+after the theorem's block and outside it.
 
 ```grammar
 <requires> ::= `requires` <formula> `:` <justification>
@@ -1179,11 +1195,13 @@ opening line or part markers as the method requires.
 A part marker is a bare word on its own line. Which markers a block may carry,
 in which order, and whether a part opens with an assumption, are read from that
 method's record in `corpus/db/methods.records`, not hard-coded: induction declares `base,
-step`, and cases declares a repeating `case` whose parts open with `assume`.
+step`, and cases declares a repeating `case` whose parts open with `assume`,
+one for each line the step cites.
 An induction's `step` part opens with `let k ∈ X` and `assume step N is true
 for k, the induction hypothesis (IH)`, or, where the theorem is proved `by`
 the induction, `assume the theorem is true for k, the induction hypothesis
-(IH)`. The second writes no formula of its
+(IH)`, or, under a `suffices` line labelled G, `assume G is true for k, the
+induction hypothesis (IH)`. The second writes no formula of its
 own: what it assumes is step N's statement after "for all k ∈ X,", taken
 from the tree of N's claim (`Opener::is_hypothesis`), and the k it names is
 the letter that claim binds. Over the parts of a set, a claim "for all Y ⊆
@@ -1324,13 +1342,13 @@ a parsed justification, never by pattern.
 ## Database records
 
 ```grammar
-<record> ::= ( `mundane` `theorem` | <kind> ) <name> { <field> }
-<kind>   ::= `notation` | `method` | `axiom` | `theorem` | `definition`
-           | `precedence`
+<record> ::= ( `mundane` ( `theorem` | `lemma` ) | <kind> ) <name> { <field> }
+<kind>   ::= `notation` | `method` | `axiom` | `theorem` | `lemma`
+           | `definition` | `precedence`
 <field>  ::= <field name> <value>
 ```
 
-`mundane` stands before `theorem` and before nothing else: a record headed
+`mundane` stands before `theorem` or `lemma` and before nothing else: a record headed
 `mundane` alone, or `mundane` before any other kind, is a defect. Each kind has its own field names,
 and a field outside them is refused:
 
@@ -1338,7 +1356,7 @@ and a field outside them is refused:
 |---|---|
 | `notation` | `pattern`, `sort`, `level`, `assoc`, `commutes`, `identity`, `negates`, `spells`, `places`, `nests`, `bounds`, `joins`, `wraps`, `fills`, `repeats`, `shadowed`, `wanted`, `binds`, `reads`, `member`, `metamath-builds`, `metamath-syntax`, `decided`, `lean-builds`, `note` |
 | `method` | `form`, `block`, `parts`, `parts-repeat`, `part-opens`, `checks`, `decides`, `hypotheses`, `specified-in`, `metamath-proof`, `note` |
-| `axiom`, `theorem` | `metamath-proof`, `lean-proof`, `note` |
+| `axiom`, `theorem`, `lemma` | `metamath-proof`, `lean-proof`, `note` |
 | `definition` | `sort`, `metamath-builds`, `lean-builds`, `reads`, `metamath-proof`, `lean-proof`, `symbol`, `defines`, `decided`, `note` |
 
 Every item carries `metamath-proof` and `lean-proof` (`DATABASE.md`, "Every
@@ -1349,7 +1367,7 @@ item in the standard library carries two fields").
 there: the open interval is `(_, _)` read where a set is wanted, and nowhere
 else.
 
-The three kinds `axiom`, `theorem` and `definition` are the library's items,
+The four kinds `axiom`, `theorem`, `lemma` and `definition` are the library's items,
 and `DATABASE.md`, "Record kinds", says what each is to a reader and what the
 mark means.
 

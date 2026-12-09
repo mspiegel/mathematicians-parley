@@ -29,9 +29,9 @@ namespace Parley.Proofs.Hammack.LimitUnique.LimitUnique
 
 theorem limit_unique (f : ℝ → ℝ) (c : ℝ) (L : ℝ) (M : ℝ) (hH5 : Filter.Tendsto f (nhdsWithin c ((Set.univ : Set ℝ) \ {c})) (nhds L)) (hH6 : Filter.Tendsto f (nhdsWithin c ((Set.univ : Set ℝ) \ {c})) (nhds M)) :
     L = M := by
-  -- 1. thm:limit-order, from H5, H6
+  -- 1. lem:limit-order, from H5, H6
   have s1 : M ≤ L := by exact (Parley.Proofs.Hammack.LimitUnique.LimitOrder.limit_order (f := f) (c := c) (L := L) (M := M) hH5 hH6)
-  -- 2. thm:limit-order L := M, M := L, from H5, H6
+  -- 2. lem:limit-order L := M, M := L, from H5, H6
   have s2 : L ≤ M := by exact (Parley.Proofs.Hammack.LimitUnique.LimitOrder.limit_order (f := f) (c := c) (L := M) (M := L) hH6 hH5)
   -- 3. antisymmetry, from 1, 2
   exact le_antisymm s2 s1

@@ -55,7 +55,7 @@ theorem sqrt2_irrational :
   -- 2. contradiction
   have s2 : ¬ (∃ m : ℚ, (m : ℝ) = Real.sqrt (2 : ℝ)) := by
     intro hS
-    -- 2.1. obtain p, q: thm:lowest-terms x := √2, from S
+    -- 2.1. obtain p, q: lem:lowest-terms x := √2, from S
     obtain ⟨p, q, ⟨⟨s2_1a, s2_1b⟩, s2_1c⟩⟩ := (Parley.Proofs.Wiedijk.Sqrt2Irrational.LowestTerms.lowest_terms (x := (Classical.choose hS)))
     replace s2_1b : Real.sqrt (2 : ℝ) = (p : ℝ) / (q : ℝ) := by rw [← Classical.choose_spec hS]; exact_mod_cast s2_1b
     -- 2.2. substitute √2 = p/q (line 2.1) into line 1
@@ -65,7 +65,7 @@ theorem sqrt2_irrational :
     have s2_3 : p ^ 2 = 2 * q ^ 2 := by qify at *; have hz1 : (q : ℚ) ≠ 0 := (by exact_mod_cast r120_1); linear_combination (norm := (field)) ((q : ℚ) ^ 2) * s2_2
     -- 2.4. def:even n := p², from 2.3
     have s2_4 : Even (p ^ 2) := ((Parley.Items.Stdlib.Divisibility.def_even (n := p ^ 2))).mpr ⟨q ^ 2, s2_3⟩
-    -- 2.5. thm:even-square n := p, from 2.4
+    -- 2.5. lem:even-square n := p, from 2.4
     have s2_5 : Even p := by exact (Parley.Proofs.Wiedijk.Sqrt2Irrational.EvenSquare.even_square (n := p) s2_4)
     -- 2.6. obtain r: def:even n := p, from 2.5
     obtain ⟨r, s2_6⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := p))).mp s2_5
@@ -78,7 +78,7 @@ theorem sqrt2_irrational :
     have s2_8 : q ^ 2 = 2 * r ^ 2 := by qify at *; linear_combination ((1 / 2 : ℚ)) * s2_7
     -- 2.9. def:even n := q², from 2.8
     have s2_9 : Even (q ^ 2) := ((Parley.Items.Stdlib.Divisibility.def_even (n := q ^ 2))).mpr ⟨r ^ 2, s2_8⟩
-    -- 2.10. thm:even-square n := q, from 2.9
+    -- 2.10. lem:even-square n := q, from 2.9
     have s2_10 : Even q := by exact (Parley.Proofs.Wiedijk.Sqrt2Irrational.EvenSquare.even_square (n := q) s2_9)
     -- 2.11. obtain s: def:even n := q, from 2.10
     obtain ⟨s, s2_11⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := q))).mp s2_10

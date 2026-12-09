@@ -4,7 +4,7 @@
 //! term_of_node`), so that what a line says and what the claim asks meet as
 //! their targets make them: "b₁ joins A and B" says the ends of b₁ are
 //! {A, B}, and "A is incident with b₁" asks A among the ends of b₁. The
-//! proof the build writes of what is decided here is `crate::elab::
+//! proof the build writes of what is decided here is `crate::metamath::
 //! inspection`.
 
 use std::cell::RefCell;
@@ -15,8 +15,8 @@ use num_traits::{One, Signed, Zero};
 use super::field::{closed_value, decide_closed, Value, Verdict, Q};
 use super::numerals::{integer_term, numeral_term};
 use super::pairs;
-use crate::mm::kernel::{same, Term};
 use crate::outcome::Built;
+use crate::term::{same, Term};
 
 /// What the lines an inspection cites say, sorted by the four kinds of
 /// sentence the method reads, and every sentence as it stands.

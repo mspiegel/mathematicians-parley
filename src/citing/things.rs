@@ -23,7 +23,7 @@ pub fn map_letter(node: &Node, sorts: Option<&Sorts>) -> bool {
     node.is_name()
         && matches!(
             sorts
-                .and_then(|s| s.get(node.text.as_str()))
+                .and_then(|s| s.get(node.text().as_str()))
                 .and_then(|s| s.full()),
             Some(Whole::Function(..))
         )
@@ -229,10 +229,10 @@ impl ThingTypes {
     fn class(&mut self, node: &Node, sorts: Option<&Sorts>) -> Option<ThingsOf> {
         let bound = self.bound_maps.clone();
         let is_map = |n: &Node| {
-            map_letter(n, sorts) || (n.is_name() && bound.contains(&*n.text))
+            map_letter(n, sorts) || (n.is_name() && bound.contains(&*n.text()))
         };
         let name = node.notation();
-        let kids = node.children.as_slice();
+        let kids = node.children();
         match (name, kids) {
             // An edge joins two vertices: the vertices are things of one
             // type, the edge of its own, as a graph's vertices and edges
@@ -255,20 +255,21 @@ impl ThingTypes {
             (THERE_IS | FOR_ALL | SET_BUILDER, [f, set, body])
                 if f.is_name() && set.notation() == FUNCTIONS_FROM =>
             {
-                self.bound_maps.insert(f.text.to_string());
-                if let [from, to] = set.children.as_slice() {
+                self.bound_maps.insert(f.text().to_string());
+                if let [from, to] = set.children() {
                     let (a, b) = (self.class(from, sorts), self.class(to, sorts));
-                    self.join(Some(ThingsOf::From(f.text.to_string())), a);
-                    self.join(Some(ThingsOf::To(f.text.to_string())), b);
+                    self.join(Some(ThingsOf::From(f.text().to_string())), a);
+                    self.join(Some(ThingsOf::To(f.text().to_string())), b);
                 }
                 self.class(body, sorts);
                 None
             }
             _ if node.is_name() => {
-                if is_map(node) || node.sort.is("number") || node.sort.is("formula") {
+                if is_map(node) || node.sort().is("number") || node.sort().is("formula")
+                {
                     return None;
                 }
-                let key = ThingsOf::Letter(node.text.to_string());
+                let key = ThingsOf::Letter(node.text().to_string());
                 self.meet(&key);
                 Some(key)
             }
@@ -295,7 +296,7 @@ impl ThingTypes {
                         Some(gives)
                     }
                     // P(t) of a property: t is of what P is of.
-                    None if f.is_name() && !node.sort.is("number") => {
+                    None if f.is_name() && !node.sort().is("number") => {
                         let p = self.class(f, sorts);
                         self.join(p, arg);
                         None
@@ -345,7 +346,7 @@ impl ThingTypes {
                 for pair in classes.windows(2) {
                     self.join(Some(pair[0].clone()), Some(pair[1].clone()));
                 }
-                let term = !node.sort.is("number") && !node.sort.is("formula");
+                let term = !node.sort().is("number") && !node.sort().is("formula");
                 term.then(|| classes.into_iter().next()).flatten()
             }
         }
@@ -355,10 +356,11 @@ impl ThingTypes {
     /// inverse taking what g gives back to what g takes; None for a term no
     /// map letter makes.
     fn sides(&mut self, f: &Node, sorts: Option<&Sorts>) -> Option<MapSides> {
-        if map_letter(f, sorts) || (f.is_name() && self.bound_maps.contains(&*f.text)) {
+        if map_letter(f, sorts) || (f.is_name() && self.bound_maps.contains(&*f.text()))
+        {
             let (from, to) = (
-                ThingsOf::From(f.text.to_string()),
-                ThingsOf::To(f.text.to_string()),
+                ThingsOf::From(f.text().to_string()),
+                ThingsOf::To(f.text().to_string()),
             );
             self.meet(&from);
             self.meet(&to);
@@ -367,7 +369,7 @@ impl ThingTypes {
                 gives: to,
             });
         }
-        match (f.notation(), f.children.as_slice()) {
+        match (f.notation(), f.children()) {
             (INVERSE, [g]) => {
                 self.sides(g, sorts)
                     .map(|MapSides { takes, gives }| MapSides {

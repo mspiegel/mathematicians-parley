@@ -148,7 +148,7 @@ theorem intermediate_value (a : ℝ) (b : ℝ) (hH3 : a < b) (f : ℝ → ℝ) (
       have s16_19 : abs (x₁ - c) < δ := ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := x₁) (c := c) (δ := δ))).mpr ⟨s16_17, s16_18⟩
       -- 16.20. instantiate x := x₁ in line 16.5, from 16.15, 16.19
       have s16_20 : abs (f x₁ - f c) < -f c := by exact (s16_5b x₁ s16_15 s16_19)
-      -- 16.21. thm:abs-bounds x := f(x₁) − f(c)
+      -- 16.21. lem:abs-bounds x := f(x₁) − f(c)
       have s16_21 : f x₁ - f c ≤ abs (f x₁ - f c) := by exact (Parley.Proofs.Wiedijk.TriangleInequality.AbsBounds.abs_bounds (x := f x₁ - f c)).1
       -- 16.22. transitivity, from 16.21, 16.20
       have s16_22 : f x₁ - f c < -f c := by exact lt_of_le_of_lt s16_21 s16_20
@@ -186,7 +186,7 @@ theorem intermediate_value (a : ℝ) (b : ℝ) (hH3 : a < b) (f : ℝ → ℝ) (
         have s16_29_5 : abs (s - c) < δ := ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := s) (c := c) (δ := δ))).mpr ⟨s16_29_3, s16_29_4⟩
         -- 16.29.6. instantiate x := s in line 16.28, from 16.29.1, 16.29.5
         have s16_29_6 : abs (f s - f c) < f c := by exact (s16_28b s s16_29_1 s16_29_5)
-        -- 16.29.7. thm:abs-bounds x := f(s) − f(c)
+        -- 16.29.7. lem:abs-bounds x := f(s) − f(c)
         have s16_29_7 : -(f s - f c) ≤ abs (f s - f c) := by exact (Parley.Proofs.Wiedijk.TriangleInequality.AbsBounds.abs_bounds (x := f s - f c)).2
         -- 16.29.8. transitivity, from 16.29.7, 16.29.6
         have s16_29_8 : -(f s - f c) < f c := by exact lt_of_le_of_lt s16_29_7 s16_29_6

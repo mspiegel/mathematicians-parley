@@ -1,4 +1,4 @@
-import theorem     proofs/wiedijk/triangle-inequality/abs-bounds
+import lemma       proofs/wiedijk/triangle-inequality/abs-bounds
 
 theorem difference-not-zero
   note        A is at most |A|, which is below B, so A is below B and the
@@ -9,7 +9,7 @@ theorem difference-not-zero
   then B − A ≠ 0
 
 1.  A ≤ |A|. −A ≤ |A|.
-    thm:abs-bounds x := A
+    lem:abs-bounds x := A
 
 2.  A ≤ |A|
     inequalities, from 1

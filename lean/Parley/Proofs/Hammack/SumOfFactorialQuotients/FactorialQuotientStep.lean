@@ -9,6 +9,7 @@ public import Mathlib.Data.Rat.Init
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.Field
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -28,7 +29,7 @@ public section
 
 namespace Parley.Proofs.Hammack.SumOfFactorialQuotients.FactorialQuotientStep
 
-theorem factorial_quotient_step (c : ℤ) (hH1 : 0 < c) (F : ℝ) (hH3 : F ≠ 0) :
+lemma factorial_quotient_step (c : ℤ) (hH1 : 0 < c) (F : ℝ) (hH3 : F ≠ 0) :
     1 - 1 / F + (c : ℝ) / (F * ((c : ℝ) + 1)) = 1 - 1 / (F * ((c : ℝ) + 1)) := by
   -- 1. algebra
   have r71_1 : F ≠ 0 := by exact hH3

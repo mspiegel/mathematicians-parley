@@ -1,7 +1,7 @@
 import mundane theorem    stdlib/sums/sum-extended
 import mundane theorem    stdlib/sums/sum-single
 
-theorem reciprocal-step
+lemma reciprocal-step
   note        The next term 1/(m(m + 1)) added to 1 − 1/m gives 1 − 1/(m + 1).
   let m ∈ ℕ                                                           (H1)
   then 1 − 1/m + 1/(m·(m + 1)) = 1 − 1/(m + 1)
@@ -44,7 +44,7 @@ theorem reciprocal-product-sum
           calculation
             Σ(j = 1 to k + 1) 1/(j·(j + 1)) = Σ(j = 1 to k) 1/(j·(j + 1)) + 1/((k + 1)·((k + 1) + 1))     mun:sum-extended a := 1, n := k, from 1
                                              = 1 − 1/(k + 1) + 1/((k + 1)·((k + 1) + 1))                  substitute IH
-                                             = 1 − 1/((k + 1) + 1)                                        thm:reciprocal-step m := k + 1
+                                             = 1 − 1/((k + 1) + 1)                                        lem:reciprocal-step m := k + 1
           requires k ≥ 1: from K
 
 3.  Σ(k = 1 to n) 1/(k·(k + 1)) = 1 − 1/(n + 1)

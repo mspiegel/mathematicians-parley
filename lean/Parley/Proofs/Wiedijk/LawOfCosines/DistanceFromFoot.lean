@@ -28,6 +28,7 @@ public import Mathlib.Data.Nat.Notation
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Affine
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -51,7 +52,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.LawOfCosines.DistanceFromFoot
 
-theorem distance_from_foot (P : ℂ) (Q : ℂ) (R : ℂ) (H : ℂ) (hH5 : LeanBridges.Geometry.Triangle P Q R) (hH6 : H ∈ LeanBridges.Geometry.line Q R) (hH7 : P ≠ H) (hH8 : H ≠ Q → EuclideanGeometry.angle P H Q = (90 : ℝ) * Real.pi / 180) (hH9 : H ≠ R → EuclideanGeometry.angle P H R = (90 : ℝ) * Real.pi / 180) :
+lemma distance_from_foot (P : ℂ) (Q : ℂ) (R : ℂ) (H : ℂ) (hH5 : LeanBridges.Geometry.Triangle P Q R) (hH6 : H ∈ LeanBridges.Geometry.line Q R) (hH7 : P ≠ H) (hH8 : H ≠ Q → EuclideanGeometry.angle P H Q = (90 : ℝ) * Real.pi / 180) (hH9 : H ≠ R → EuclideanGeometry.angle P H R = (90 : ℝ) * Real.pi / 180) :
     dist H R ^ 2 = dist H Q ^ 2 + dist Q R ^ 2 - 2 * (dist P Q * dist Q R * Real.cos (EuclideanGeometry.angle P Q R)) := by
   -- 1. mun:on-line-cases P := H, from H5, H6
   have s1 : (((H = Q ∨ Sbtw ℝ Q H R) ∨ H = R) ∨ Sbtw ℝ Q R H) ∨ Sbtw ℝ H Q R := by exact (Parley.Items.Stdlib.Geometry.mun_on_line_cases (P := H) (Q := Q) (R := R) hH5.2.1 hH6)
@@ -85,7 +86,7 @@ theorem distance_from_foot (P : ℂ) (Q : ℂ) (R : ℂ) (H : ℂ) (hH5 : LeanBr
     have s2_10 : dist Q H + dist H R = dist Q R := by exact (Parley.Items.Stdlib.Geometry.mun_segment_addition (P := Q) (Q := R) (S := H) hC2)
     -- 2.11. algebra, from 2.10
     have s2_11 : dist H R ^ 2 = (dist Q R - dist Q H) ^ 2 := by linear_combination (-dist Q H + dist H R + dist Q R) * s2_10
-    -- 2.12. thm:foot-on-ray, from H5, H7, 2.7, 2.8, 2.9, 2.11
+    -- 2.12. lem:foot-on-ray, from H5, H7, 2.7, 2.8, 2.9, 2.11
     exact (Parley.Proofs.Wiedijk.LawOfCosines.FootOnRay.foot_on_ray (P := P) (Q := Q) (R := R) (H := H) hH5 hH7 s2_7a s2_8 s2_9 s2_11)
   · skip
     -- 2.13. substitute R = H (C3) into H5
@@ -100,7 +101,7 @@ theorem distance_from_foot (P : ℂ) (Q : ℂ) (R : ℂ) (H : ℂ) (hH5 : LeanBr
     have s2_17 : dist H R ^ 2 = (dist Q R - dist Q R) ^ 2 := by linear_combination (dist H R) * s2_16
     -- 2.18. substitute R = H (C3) into line 2.17
     have s2_18 : dist H R ^ 2 = (dist Q R - dist Q H) ^ 2 := Eq.subst (motive := (fun t : ℂ => dist H R ^ 2 = (dist Q R - dist Q t) ^ 2)) hC3.symm s2_17
-    -- 2.19. thm:foot-on-ray, from H5, H7, 2.13, 2.14, 2.15, 2.18
+    -- 2.19. lem:foot-on-ray, from H5, H7, 2.13, 2.14, 2.15, 2.18
     exact (Parley.Proofs.Wiedijk.LawOfCosines.FootOnRay.foot_on_ray (P := P) (Q := Q) (R := R) (H := H) hH5 hH7 s2_13 s2_14 s2_15 s2_18)
   · skip
     -- 2.20. mun:between-ends-apart S := Q, T := H, from C4
@@ -117,7 +118,7 @@ theorem distance_from_foot (P : ℂ) (Q : ℂ) (R : ℂ) (H : ℂ) (hH5 : LeanBr
       rw [dist_comm Q H, dist_comm R H] at s2_23
       rw [dist_comm Q H]
       exact (by linear_combination (dist H Q + dist H R - dist Q R) * s2_23)
-    -- 2.25. thm:foot-on-ray, from H5, H7, 2.20, 2.21, 2.22, 2.24
+    -- 2.25. lem:foot-on-ray, from H5, H7, 2.20, 2.21, 2.22, 2.24
     exact (Parley.Proofs.Wiedijk.LawOfCosines.FootOnRay.foot_on_ray (P := P) (Q := Q) (R := R) (H := H) hH5 hH7 s2_20 s2_21 s2_22.symm s2_24)
   · skip
     -- 2.26. mun:between-apart R := Q, S := H, T := R, from C5

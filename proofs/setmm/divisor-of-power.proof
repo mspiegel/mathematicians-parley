@@ -8,26 +8,23 @@ theorem divisor-of-power
   let M ∈ ℤ                                                           (H2)
   let n ∈ ℕ                                                           (H3)
   assume K divides M                                                  (H4)
-  then K divides M^n
+  then        K divides M^n
+  suffices    for all m ∈ ℕ, K divides M^m                            (G)
+              instantiate m := n in G
+  by          induction on m starting at 1
 
-1.  For all m ∈ ℕ, K divides M^m.
-    induction on m starting at 1
+base
+1.  K divides M^1
+    restate H4
 
-    base
-    1.1.  K divides M^1
-          restate H4
+step
+let m ∈ ℕ                                                             (K)
+assume G is true for m, the induction hypothesis                      (IH)
 
-    step
-    let m ∈ ℕ                                                         (K)
-    assume step 1 is true for m, the induction hypothesis             (IH)
+2.  K divides M^m·M
+    mun:divides-multiple e := K, a := M^m, x := M, from IH
 
-    1.2.  K divides M^m·M
-          mun:divides-multiple e := K, a := M^m, x := M, from IH
-
-    1.3.  K divides M^(m + 1)
-          substitute
-            K divides M^m·M          1.2
-            K divides M^(m + 1)      mun:exponent-step a := M
-
-2.  K divides M^n
-    instantiate m := n in line 1
+3.  K divides M^(m + 1)
+    substitute
+      K divides M^m·M          2
+      K divides M^(m + 1)      mun:exponent-step a := M

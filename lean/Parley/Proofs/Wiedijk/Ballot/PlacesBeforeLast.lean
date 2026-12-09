@@ -7,6 +7,7 @@ public import Mathlib.Data.Set.Defs
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -26,7 +27,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.Ballot.PlacesBeforeLast
 
-theorem places_before_last (p : ℤ) (N : ℤ) (hH3 : 1 ≤ p) (hH4 : p + 1 = N) :
+lemma places_before_last (p : ℤ) (N : ℤ) (hH3 : 1 ≤ p) (hH4 : p + 1 = N) :
     (Set.Icc (1 : ℤ) p : Set ℤ) = (Set.Icc (1 : ℤ) N : Set ℤ) \ ({N} : Set ℤ) := by
   -- 1. inequalities, from H3
   have s1 : 0 < p := by linarith only [hH3]

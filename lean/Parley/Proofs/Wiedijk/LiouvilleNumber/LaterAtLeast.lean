@@ -17,6 +17,7 @@ public import Mathlib.Data.Set.Defs
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -41,9 +42,9 @@ public section
 
 namespace Parley.Proofs.Wiedijk.LiouvilleNumber.LaterAtLeast
 
-theorem later_at_least (n : ℤ) (hH1 : 0 < n) :
+lemma later_at_least (n : ℤ) (hH1 : 0 < n) :
     (∀ i : ℤ, 0 < i → i ≥ n + 1 → (∑ k ∈ Finset.Icc (1 : ℤ) (n + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) ≤ (∑ k ∈ Finset.Icc (1 : ℤ) i, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ))) := by
-  -- 1. thm:partial-sums-increase n := n + 1
+  -- 1. lem:partial-sums-increase n := n + 1
   have s1 : ∀ j : ℤ, 0 ≤ j → (∑ k ∈ Finset.Icc (1 : ℤ) (n + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) ≤ (∑ k ∈ Finset.Icc (1 : ℤ) (n + 1 + j), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) := by exact (Parley.Proofs.Wiedijk.LiouvilleNumber.PartialSumsIncrease.partial_sums_increase (n := n + 1) (add_pos (hH1) (by norm_num)))
   -- 2. proof
   intro i hK

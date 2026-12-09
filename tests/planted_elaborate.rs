@@ -21,8 +21,8 @@
 use std::path::Path;
 
 use indexmap::IndexMap;
-use parley::elab::elaborate::Options;
-use parley::elab::Library;
+use parley::metamath::elaborate::Options;
+use parley::metamath::Library;
 use parley::source::{Disk, Memory, Overlay, Source};
 use parley::tools::build::{elaborate_one, library};
 

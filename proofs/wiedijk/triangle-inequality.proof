@@ -1,7 +1,7 @@
 import definition         stdlib/numbers/abs
 import mundane theorem    stdlib/numbers/nonneg-or-neg
 
-theorem abs-bounds
+lemma abs-bounds
   note        |x| is x or −x, whichever is not negative, so it is at least
               both.
   let x ∈ ℝ                                                           (H1)
@@ -78,10 +78,10 @@ theorem triangle-inequality
     mun:nonneg-or-neg x := a + b
 
 2.  a ≤ |a|. −a ≤ |a|.
-    thm:abs-bounds x := a
+    lem:abs-bounds x := a
 
 3.  b ≤ |b|. −b ≤ |b|.
-    thm:abs-bounds x := b
+    lem:abs-bounds x := b
 
 4.  |a + b| ≤ |a| + |b|
     cases, from 1

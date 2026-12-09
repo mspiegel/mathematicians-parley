@@ -30,7 +30,7 @@ pub(super) struct Suppliers<'a> {
     pub(super) below: Option<usize>,
     /// The citation's parts as written, its defines read out where a fact
     /// and a line differ (`unfolds`).
-    pub(super) parts: Rc<Parts>,
+    pub(super) parts: Arc<Parts>,
     /// The defines the citation cites: a fact is sought as it is written,
     /// and one of these is read out where it and a line differ
     /// (`matching::Reading`).
@@ -71,7 +71,7 @@ impl<'a> Suppliers<'a> {
         let parts = below
             .and_then(|line| step.requires.iter().find(|r| r.line == line))
             .and_then(|req| requires_parts(step, req, &[], known, library))
-            .map(Rc::new)
+            .map(Arc::new)
             .unwrap_or_else(|| known.parts(step, library));
         // A requires line said of every member is read at its own member;
         // any other is read where its step is.
@@ -133,7 +133,7 @@ impl<'a> Suppliers<'a> {
             _ => return None,
         };
         // A line narrowed to the set asked is met over that set.
-        let written = match (narrowed, written.children.as_slice()) {
+        let written = match (narrowed, written.children()) {
             (Some(n), [letter, _, body]) if written.notation() == FOR_ALL => {
                 written.with_children(vec![letter.clone(), n.to.clone(), body.clone()])
             }
@@ -179,10 +179,8 @@ impl<'a> Suppliers<'a> {
         let alike_fact = |n: &Node| self.alike(n, fact);
         // A function's membership of the functions from X to Y, which a line
         // says as its type, `g : X → Y` (`supply::typed_into`).
-        if let (MEMBERSHIP, [f, set]) = (fact.notation(), fact.children.as_slice()) {
-            if let (FUNCTIONS_FROM, [from, to]) =
-                (set.notation(), set.children.as_slice())
-            {
+        if let (MEMBERSHIP, [f, set]) = (fact.notation(), fact.children()) {
+            if let (FUNCTIONS_FROM, [from, to]) = (set.notation(), set.children()) {
                 let typed = page::made_as(
                     library.env.g,
                     "_ : _ → _",
@@ -228,7 +226,7 @@ impl<'a> Suppliers<'a> {
         // read out where they differ (`Meeting::unfolded`): s = (a + b)/2
         // with s := (a + b)/2.
         if ctx.equations.contains(&fact.notation()) {
-            if let [lhs, rhs] = fact.children.as_slice() {
+            if let [lhs, rhs] = fact.children() {
                 if let Some(met) = known.alike_through(lhs, rhs, Some(&self.unfolds)) {
                     return Some(SuppliedBy::Identity(met));
                 }
@@ -269,9 +267,7 @@ impl<'a> Suppliers<'a> {
         if citing::numerals_hold(fact, self.known.targets) {
             return Some(SuppliedBy::Numerals);
         }
-        if let (DISJUNCTION, [left, right]) =
-            (fact.notation(), fact.children.as_slice())
-        {
+        if let (DISJUNCTION, [left, right]) = (fact.notation(), fact.children()) {
             for (side, part) in [(OrSide::Left, left), (OrSide::Right, right)] {
                 let by = self.by(part);
                 if !matches!(by, SuppliedBy::Unstated) {
@@ -291,9 +287,9 @@ impl<'a> Suppliers<'a> {
     /// None otherwise.
     pub(super) fn claimed(&self, fact: &Node) -> Option<SuppliedBy> {
         let member = self.member.as_ref()?;
-        let letter = member.children.first().filter(|l| l.is_name())?;
+        let letter = member.children().first().filter(|l| l.is_name())?;
         self.alike(member, fact).then(|| SuppliedBy::Bound {
-            letter: letter.text.to_string(),
+            letter: letter.text().to_string(),
         })
     }
 
@@ -426,8 +422,7 @@ pub(super) fn for_all_carries(
     let none = IndexMap::new();
     let ctx = reading.ctx;
     let same = |a: &Node, b: &Node| alike(a, b, reading, &none, &none);
-    let ([x, domain, body], [t, within]) =
-        (carrier.children.as_slice(), member.children.as_slice())
+    let ([x, domain, body], [t, within]) = (carrier.children(), member.children())
     else {
         return false;
     };
@@ -438,7 +433,7 @@ pub(super) fn for_all_carries(
         return false;
     }
     let mut at = Binding::new();
-    at.insert(Symbol::of(&x.text), t.clone());
+    at.insert(Symbol::of(&x.text()), t.clone());
     same(&substitute_apart(body, &at, ctx), fact)
 }
 
@@ -447,7 +442,7 @@ pub(super) fn for_all_carries(
 /// `fact` no membership.
 pub(super) fn subset_member(subset: &Node, fact: &Node, ctx: &Context) -> Option<Node> {
     let SetPart { small, .. } = super::super::library::part_pair(subset, ctx)?;
-    match (fact.notation(), fact.children.as_slice()) {
+    match (fact.notation(), fact.children()) {
         (MEMBERSHIP, [point, _]) => {
             Some(fact.with_children(vec![point.clone(), small]))
         }
@@ -470,7 +465,7 @@ pub(super) fn subset_carries(
     else {
         return false;
     };
-    match (member.children.as_slice(), fact.children.as_slice()) {
+    match (member.children(), fact.children()) {
         ([point, within], [value, wider]) => {
             member.notation() == MEMBERSHIP
                 && fact.notation() == MEMBERSHIP
@@ -537,7 +532,7 @@ pub(super) fn missing_hypotheses(
     groups: &[Group],
     parts: &Parts,
     takes: bool,
-    alone: &dyn Fn() -> Option<Rc<Route<Taken>>>,
+    alone: &dyn Fn() -> Option<Arc<Route<Taken>>>,
     library: &Library,
 ) -> Option<Vec<String>> {
     // The hypotheses are supplied under the binding the claim fixes as well,
@@ -631,37 +626,35 @@ pub fn searched(
     how: Search,
     known: &Known,
     library: &Library,
-) -> Option<Rc<Route<Taken>>> {
+) -> Option<Arc<Route<Taken>>> {
     let item = step.just.item(&step.just.cited_item()?);
     let groups = library.groups(&item)?;
     let parts = known.parts(step, library);
     let key = (
-        Rc::as_ptr(&parts) as usize,
+        Arc::as_ptr(&parts) as usize,
         Arc::as_ptr(&groups) as usize,
         how,
     );
-    if let Some(found) = known.searches.borrow().get(&key) {
-        return Some(found.clone());
-    }
-    let made = Rc::new(match how {
-        Search::Takes => taken(
-            &groups,
-            &parts.claims,
-            &parts.facts,
-            &parts.seed,
-            &parts.cite(library),
-        ),
-        Search::Obtains => obtained(
-            &groups,
-            &parts.facts,
-            &parts.claims,
-            &step.just.obtained,
-            &parts.seed,
-            &parts.cite(library),
-        ),
-        Search::Alone => concluded_alone(&groups, &parts, library),
+    let made = known.searches.get_or_make(&key, || {
+        Arc::new(match how {
+            Search::Takes => taken(
+                &groups,
+                &parts.claims,
+                &parts.facts,
+                &parts.seed,
+                &parts.cite(library),
+            ),
+            Search::Obtains => obtained(
+                &groups,
+                &parts.facts,
+                &parts.claims,
+                &step.just.obtained,
+                &parts.seed,
+                &parts.cite(library),
+            ),
+            Search::Alone => concluded_alone(&groups, &parts, library),
+        })
     });
-    known.searches.borrow_mut().insert(key, made.clone());
     Some(made)
 }
 
@@ -846,8 +839,8 @@ pub fn check_hypotheses(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {} cites {}, which asks for {}, and what it cites does not supply {them}",
-                    step.number,
+                    "{} cites {}, which asks for {}, and what it cites does not supply {them}",
+                    step.called(),
                     step.just.cited_item().unwrap_or_default(),
                     missing.join("; ")
                 ),
@@ -858,8 +851,8 @@ pub fn check_hypotheses(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {} reads a map at a value, which asks for {}, and nothing the step names says it; a requires line says it",
-                    step.number,
+                    "{} reads a map at a value, which asks for {}, and nothing the step names says it; a requires line says it",
+                    step.called(),
                     known.print(&asked)
                 ),
             );
@@ -869,8 +862,8 @@ pub fn check_hypotheses(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {} cites {}, which asks for {}, and nothing the step names says it; a requires line says it",
-                    step.number,
+                    "{} cites {}, which asks for {}, and nothing the step names says it; a requires line says it",
+                    step.called(),
                     step.just.cited_item().unwrap_or_default(),
                     known.print(&asked)
                 ),
@@ -935,7 +928,7 @@ pub(super) fn maps_asked(step: &Step, known: &Known, library: &Library) -> MapsA
     let mut cited_lines: Vec<Node> = Vec::new();
     for r in &step.just.refs {
         if let Some(stated) = scope.get(r) {
-            cited_lines.extend(known.says(stated).into_iter().map(|s| s.written));
+            cited_lines.extend(known.says(stated).iter().map(|s| s.written.clone()));
         }
     }
     // A name the step cites a define of is the map it names, g(x) with
@@ -994,15 +987,15 @@ pub(super) fn maps_applied(
         .map(|b| {
             b.held
                 .iter()
-                .filter_map(|&at| node.children.get(at))
+                .filter_map(|&at| node.children().get(at))
                 .filter(|v| v.is_name())
-                .map(|v| v.text.to_string())
+                .map(|v| v.text().to_string())
                 .collect()
         })
         .unwrap_or_default();
     let depth = bound.len();
     bound.extend(held);
-    for child in &node.children {
+    for child in node.children() {
         maps_applied(child, bound, library, out);
     }
     bound.truncate(depth);
@@ -1037,9 +1030,9 @@ pub(super) fn map_types_unsaid(
             || matches!(&*v.notation_name(), "derivative" | "nth-derivative")
     };
     let given_a_map = |t: &Node| {
-        t.children
+        t.children()
             .first()
-            .and_then(|f| stands.get(&f.text))
+            .and_then(|f| stands.get(&f.text()))
             .is_some_and(typeless)
     };
     typed
@@ -1102,19 +1095,19 @@ pub fn check_conclusion(
             };
             let said = match unsaid.first() {
                 Some(left) => format!(
-                    "step {} drops an identity element from what {head} concludes, and nothing says {} is a number; a requires line says it",
-                    step.number,
+                    "{} drops an identity element from what {head} concludes, and nothing says {} is a number; a requires line says it",
+                    step.called(),
                     known.print(left)
                 ),
                 None => match witnesses().first() {
                     Some(member) => format!(
-                        "step {} reads what {head} concludes from a \"there is\", and nothing it names says {}",
-                        step.number,
+                        "{} reads what {head} concludes from a \"there is\", and nothing it names says {}",
+                        step.called(),
                         known.print(member)
                     ),
                     None => format!(
-                        "step {} claims something that {head} does not conclude",
-                        step.number
+                        "{} claims something that {head} does not conclude",
+                        step.called()
                     ),
                 },
             };

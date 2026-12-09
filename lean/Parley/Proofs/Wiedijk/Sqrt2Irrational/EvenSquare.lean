@@ -12,6 +12,7 @@ public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -32,12 +33,12 @@ public section
 
 namespace Parley.Proofs.Wiedijk.Sqrt2Irrational.EvenSquare
 
-theorem even_square (n : ℤ) (hH2 : Even (n ^ 2)) :
+lemma even_square (n : ℤ) (hH2 : Even (n ^ 2)) :
     Even n := by
   -- 1. contradiction
   have s1 : ¬ Odd n := by
     intro hS
-    -- 1.1. thm:odd-square, from S
+    -- 1.1. lem:odd-square, from S
     have s1_1 : Odd (n ^ 2) := by exact (Parley.Proofs.Wiedijk.Sqrt2Irrational.OddSquare.odd_square (n := n) hS)
     -- 1.2. mun:not-both n := n², from H2
     have s1_2 : ¬ Odd (n ^ 2) := by exact (Parley.Items.Stdlib.Divisibility.mun_not_both (n := n ^ 2) hH2)

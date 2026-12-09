@@ -5,6 +5,7 @@ public import Mathlib.Data.Int.Notation
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -22,7 +23,7 @@ public section
 
 namespace Parley.Proofs.Hammack.SquareMinusThree.FourTimesBetween
 
-theorem four_times_between (j : ℤ) (r : ℤ) (hH3 : r > 0) (hH4 : r < 4) :
+lemma four_times_between (j : ℤ) (r : ℤ) (hH3 : r > 0) (hH4 : r < 4) :
     4 * j ≠ r := by
   -- 1. mun:nonneg-or-neg x := j − 1
   have s1 : j - 1 ≥ 0 ∨ j - 1 < 0 := by exact (Parley.Items.Stdlib.Numbers.mun_nonneg_or_neg (x := j - 1))

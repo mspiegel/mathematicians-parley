@@ -1,5 +1,5 @@
-import theorem            proofs/wiedijk/sqrt2-irrational/even-square
-import theorem            proofs/wiedijk/sqrt2-irrational/lowest-terms
+import lemma              proofs/wiedijk/sqrt2-irrational/even-square
+import lemma              proofs/wiedijk/sqrt2-irrational/lowest-terms
 import definition         stdlib/divisibility/divides
 import definition         stdlib/divisibility/even
 import definition         stdlib/numbers/irrational
@@ -20,7 +20,7 @@ theorem sqrt6-irrational
 
     2.1.  p ∈ ℤ. q ∈ ℤ. q > 0. √6 = p/q.
           There is no d ∈ ℤ with d > 1, d divides p, and d divides q.
-          obtain p, q: thm:lowest-terms x := √6, from S
+          obtain p, q: lem:lowest-terms x := √6, from S
 
     2.2.  (p/q)² = 6
           substitute √6 = p/q (line 2.1) into line 1
@@ -36,7 +36,7 @@ theorem sqrt6-irrational
           def:even n := p², from 2.4
 
     2.6.  p is even
-          thm:even-square n := p, from 2.5
+          lem:even-square n := p, from 2.5
 
     2.7.  r ∈ ℤ. p = 2r.
           obtain r: def:even n := p, from 2.6
@@ -54,7 +54,7 @@ theorem sqrt6-irrational
           def:even n := q², from 2.10
 
     2.12. q is even
-          thm:even-square n := q, from 2.11
+          lem:even-square n := q, from 2.11
 
     2.13. s ∈ ℤ. q = 2s.
           obtain s: def:even n := q, from 2.12

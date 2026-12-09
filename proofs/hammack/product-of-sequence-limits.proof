@@ -12,7 +12,7 @@ import mundane theorem    stdlib/numbers/quotient-positive
 import mundane theorem    stdlib/numbers/quotient-real
 import mundane theorem    stdlib/numbers/real-closure
 
-theorem bounded-times-small
+lemma bounded-times-small
   note        If |C| is below K and |u| is below d, then |C·u| = |C|·|u| is
               at most K·|u|, since K − |C| and |u| are not negative, and
               K·|u| is below K·d.
@@ -233,7 +233,7 @@ let t = |M| + 1, a real number                                        (D2)
 
           7.20.11. |a(n)·(b(n) − M)| < ε/2
                    calculation
-                     |a(n)·(b(n) − M)| < s·(ε/(2·s))      thm:bounded-times-small C := a(n), u := b(n) − M, K := s, d := ε/(2·s), from 2, 7.20.4, 7.20.10
+                     |a(n)·(b(n) − M)| < s·(ε/(2·s))      lem:bounded-times-small C := a(n), u := b(n) − M, K := s, d := ε/(2·s), from 2, 7.20.4, 7.20.10
                                        = ε/2              algebra
                    requires a(n) ∈ ℝ: from H1
                    requires b(n) − M ∈ ℝ: from H2
@@ -241,7 +241,7 @@ let t = |M| + 1, a real number                                        (D2)
 
           7.20.12. |M·(a(n) − L)| < ε/2
                    calculation
-                     |M·(a(n) − L)| < t·(ε/(2·t))         thm:bounded-times-small C := M, u := a(n) − L, K := t, d := ε/(2·t), from 4, 6, 7.20.5
+                     |M·(a(n) − L)| < t·(ε/(2·t))         lem:bounded-times-small C := M, u := a(n) − L, K := t, d := ε/(2·t), from 4, 6, 7.20.5
                                     = ε/2                 algebra
                    requires a(n) − L ∈ ℝ: from H1
                    requires 2·t ≠ 0: from 7.5

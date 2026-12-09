@@ -10,7 +10,11 @@
 
 use std::fmt;
 use std::fmt::Display;
+use std::hash::{Hash, Hasher};
+use std::ops::Range;
 use std::sync::Arc;
+
+use smallvec::SmallVec;
 
 use super::grammar::{fits, parse, wanted_reading, Grammar, Sorts};
 use super::node::{Node, Sort};
@@ -25,9 +29,11 @@ use crate::outcome::{Built, Checked, Declined, Problem, Route};
 /// Formula text as the skeleton reader cut it out of a line, and where.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Written {
-    text: String,
-    /// Shared by the sentences cut from it, which each say where they are.
-    path: Arc<str>,
+    /// Shared by the sentences cut from it, each of which is a stretch of
+    /// it: a formula is cut into its sentences every time it is read.
+    text: Arc<str>,
+    /// Interned: the files are few, and every formula of one says it.
+    path: Symbol,
     line: usize,
     /// Where the formula is one the page says in parts, the parts, from
     /// which its tree is made (`Made`).
@@ -88,21 +94,61 @@ pub struct Case {
     pub condition: Written,
 }
 
+/// The sentences of a `Written` (`Written::sentences`), the one of nearly
+/// every formula kept inline: a formula is cut every time it is read.
+pub type Sentences = SmallVec<[Sentence; 1]>;
+
 /// One sentence of a `Written`, without its full stop, and where it was
-/// written.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+/// written. It is compared and hashed by what it says, its text, and not
+/// by the text it was cut from.
+#[derive(Clone)]
 pub struct Sentence {
-    text: String,
-    path: Arc<str>,
+    /// The text of the `Written` it was cut from, shared.
+    source: Arc<str>,
+    /// Where in `source` it stands, in bytes.
+    from: usize,
+    to: usize,
+    path: Symbol,
     line: usize,
     made: Option<Box<Made>>,
 }
 
+impl PartialEq for Sentence {
+    fn eq(&self, other: &Sentence) -> bool {
+        self.text() == other.text()
+            && self.path == other.path
+            && self.line == other.line
+            && self.made == other.made
+    }
+}
+
+impl Eq for Sentence {}
+
+impl Hash for Sentence {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.text().hash(state);
+        self.path.hash(state);
+        self.line.hash(state);
+        self.made.hash(state);
+    }
+}
+
+impl fmt::Debug for Sentence {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Sentence")
+            .field("text", &self.text())
+            .field("path", &self.path)
+            .field("line", &self.line)
+            .field("made", &self.made)
+            .finish()
+    }
+}
+
 impl Written {
-    pub fn new(text: impl Into<String>, path: &str, line: usize) -> Written {
+    pub fn new(text: impl AsRef<str>, path: &str, line: usize) -> Written {
         Written {
-            text: text.into(),
-            path: Arc::from(path),
+            text: Arc::from(text.as_ref()),
+            path: Symbol::of(path),
             line,
             made: None,
         }
@@ -113,8 +159,8 @@ impl Written {
     /// two parts' trees; its text is for a message and is never read.
     pub fn member(term: Written, set: Written, path: &str, line: usize) -> Written {
         Written {
-            text: format!("{term} ∈ {set}"),
-            path: Arc::from(path),
+            text: Arc::from(format!("{term} ∈ {set}")),
+            path: Symbol::of(path),
             line,
             made: Some(Box::new(Made::Member { term, set })),
         }
@@ -126,8 +172,8 @@ impl Written {
     /// and is never read.
     pub fn let_says(head: Written, rule: Written, path: &str, line: usize) -> Written {
         Written {
-            text: format!("{head} = {rule}"),
-            path: Arc::from(path),
+            text: Arc::from(format!("{head} = {rule}")),
+            path: Symbol::of(path),
             line,
             made: Some(Box::new(Made::LetSays { head, rule })),
         }
@@ -145,8 +191,8 @@ impl Written {
         line: usize,
     ) -> Written {
         Written {
-            text: format!("for all {letter} ∈ {domain}, {said}"),
-            path: Arc::from(path),
+            text: Arc::from(format!("for all {letter} ∈ {domain}, {said}")),
+            path: Symbol::of(path),
             line,
             made: Some(Box::new(Made::EveryMember {
                 letter,
@@ -160,15 +206,15 @@ impl Written {
     /// and condition, and the value `otherwise`. It reads as `_ if _, _
     /// otherwise` nested from the right, made from the parts' trees.
     pub fn cases(
-        text: impl Into<String>,
+        text: impl AsRef<str>,
         cases: Vec<Case>,
         otherwise: Written,
         path: &str,
         line: usize,
     ) -> Written {
         Written {
-            text: text.into(),
-            path: Arc::from(path),
+            text: Arc::from(text.as_ref()),
+            path: Symbol::of(path),
             line,
             made: Some(Box::new(Made::Cases { cases, otherwise })),
         }
@@ -177,14 +223,14 @@ impl Written {
     /// The domain `for X ⊆ A` gives X, as `text` writes it: the parts of
     /// A, read as the tree of 𝒫A made from the tree of A.
     pub fn parts(
-        text: impl Into<String>,
+        text: impl AsRef<str>,
         of: Written,
         path: &str,
         line: usize,
     ) -> Written {
         Written {
-            text: text.into(),
-            path: Arc::from(path),
+            text: Arc::from(text.as_ref()),
+            path: Symbol::of(path),
             line,
             made: Some(Box::new(Made::Parts { of })),
         }
@@ -206,8 +252,8 @@ impl Written {
             None => format!("{from} {relation} {to}"),
         };
         Written {
-            text,
-            path: Arc::from(path),
+            text: Arc::from(text),
+            path: Symbol::of(path),
             line,
             made: Some(Box::new(Made::Related {
                 from,
@@ -224,8 +270,8 @@ impl Written {
     /// (`changed`). Its text is for a message and is never read.
     pub fn changed(above: Written, below: Written, path: &str, line: usize) -> Written {
         Written {
-            text: format!("the change from {above} to {below}"),
-            path: Arc::from(path),
+            text: Arc::from(format!("the change from {above} to {below}")),
+            path: Symbol::of(path),
             line,
             made: Some(Box::new(Made::Changed { above, below })),
         }
@@ -235,8 +281,8 @@ impl Written {
     /// wanted: `for t ∈ (a, b)` runs over the open interval.
     pub fn set(of: Written) -> Written {
         Written {
-            text: of.text.clone(),
-            path: of.path.clone(),
+            text: Arc::clone(&of.text),
+            path: of.path,
             line: of.line,
             made: Some(Box::new(Made::Set { of })),
         }
@@ -245,8 +291,7 @@ impl Written {
     /// The text with a line that continues it, as one claim written across
     /// two lines is one text.
     pub fn continued(&mut self, more: &str) {
-        self.text.push(' ');
-        self.text.push_str(more);
+        self.text = Arc::from(format!("{} {more}", self.text));
     }
 
     /// The text as written, for a message or a key.
@@ -270,20 +315,24 @@ impl Written {
     /// A sentence ends at a full stop followed by any space, a line break
     /// included, so a claim written across two lines splits where it would
     /// written on one. The full stop is dropped, the last one included.
-    pub fn sentences(&self) -> Vec<Sentence> {
+    pub fn sentences(&self) -> Sentences {
         if self.made.is_some() {
-            return vec![Sentence {
-                text: self.text.to_string(),
-                path: self.path.clone(),
+            return SmallVec::from_buf([Sentence {
+                source: Arc::clone(&self.text),
+                from: 0,
+                to: self.text.len(),
+                path: self.path,
                 line: self.line,
                 made: self.made.clone(),
-            }];
+            }]);
         }
         split(&self.text)
             .into_iter()
-            .map(|text| Sentence {
-                text,
-                path: self.path.clone(),
+            .map(|at| Sentence {
+                source: Arc::clone(&self.text),
+                from: at.start,
+                to: at.end,
+                path: self.path,
                 line: self.line,
                 made: None,
             })
@@ -297,7 +346,7 @@ impl Written {
         let mut all = self.sentences();
         if all.len() != 1 {
             return Err(Problem::new(
-                &*self.path,
+                self.path.as_str(),
                 self.line,
                 format!(
                     "{:?} is {} sentences where one formula is written",
@@ -319,14 +368,14 @@ impl Display for Written {
 impl Sentence {
     /// The sentence as written, without its full stop.
     pub fn text(&self) -> &str {
-        &self.text
+        &self.source[self.from..self.to]
     }
 
     /// The text that alone decides what the sentence reads as, with given
     /// sorts: its own, where it is not made from parts (`Made`); None for
     /// one that is.
     pub fn deciding_text(&self) -> Option<&str> {
-        self.made.is_none().then_some(self.text.as_str())
+        self.made.is_none().then_some(self.text())
     }
 
     pub fn path(&self) -> &str {
@@ -367,7 +416,7 @@ impl Sentence {
     /// `s(t)` before anything says whether s is a function or a number.
     pub fn read_so_far(&self, g: &Grammar, sorts: &Sorts) -> Checked<Route<Node>> {
         let Some(made) = self.made.as_deref() else {
-            return parse(&self.text, Lexing::Page, g, sorts, &self.path, self.line);
+            return parse(self.text(), Lexing::Page, g, sorts, &self.path, self.line);
         };
         let mut read = Vec::new();
         for part in parts_of(made) {
@@ -412,9 +461,9 @@ fn parted(above: &Node, below: &Node, path: &mut Vec<usize>, out: &mut Vec<Parti
         return;
     }
     let alike = above.spelling() == below.spelling()
-        && above.text == below.text
-        && !above.children.is_empty()
-        && above.children.len() == below.children.len();
+        && above.text() == below.text()
+        && !above.children().is_empty()
+        && above.children().len() == below.children().len();
     if !alike {
         out.push(Parting {
             was: above.clone(),
@@ -423,7 +472,7 @@ fn parted(above: &Node, below: &Node, path: &mut Vec<usize>, out: &mut Vec<Parti
         });
         return;
     }
-    for (i, (a, b)) in above.children.iter().zip(&below.children).enumerate() {
+    for (i, (a, b)) in above.children().iter().zip(below.children()).enumerate() {
         path.push(i);
         parted(a, b, path, out);
         path.pop();
@@ -440,7 +489,7 @@ struct Parting {
 
 /// The term at `path` in `node`.
 fn at_path<'n>(node: &'n Node, path: &[usize]) -> &'n Node {
-    path.iter().fold(node, |n, &i| &n.children[i])
+    path.iter().fold(node, |n, &i| &n.children()[i])
 }
 
 /// `was = now`, the one change between the trees of two rows. Where every
@@ -481,7 +530,7 @@ fn changed(
             common
         });
         let was = at_path(above, &shared).clone();
-        if was.sort.name() == Some("formula") {
+        if was.sort().name() == Some("formula") {
             return Err(Problem::new(
                 at.0,
                 at.1,
@@ -490,7 +539,7 @@ fn changed(
         }
         (was, at_path(below, &shared).clone())
     };
-    if was.sort.name() == Some("formula") {
+    if was.sort().name() == Some("formula") {
         return Err(Problem::new(
             at.0,
             at.1,
@@ -537,7 +586,7 @@ fn made_of(
         }
         Made::Set { .. } => {
             let set = read.pop().expect("the set");
-            if fits("set", &set.sort) {
+            if fits("set", set.sort()) {
                 return Ok(set);
             }
             Ok(wanted_reading(g, &set, "set").unwrap_or(set))
@@ -559,7 +608,7 @@ fn made_of(
 
 impl Display for Sentence {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> fmt::Result {
-        f.write_str(&self.text)
+        f.write_str(self.text())
     }
 }
 
@@ -609,20 +658,29 @@ pub fn made_by_name(g: &Grammar, notation: NotationId, children: Vec<Node>) -> N
 /// whether a quantifier writes a bound in place of its set, which reads as
 /// the same tree as the long form. Lexing is the parser's first stage, so
 /// this is the same reading, stopped before the tree.
-pub fn tokens(written: &Written, g: &Grammar) -> Checked<Vec<Token>> {
+///
+/// A formula of one sentence gives the tokens the grammar keeps for it,
+/// shared: the checker holds the tokens of every formula of the corpus at
+/// once.
+pub fn tokens(written: &Written, g: &Grammar) -> Checked<Arc<Vec<Token>>> {
     if let Some(made) = written.made.as_deref() {
         return parts_of(made)
             .into_iter()
             .map(|part| tokens(part, g))
             .collect::<Checked<Vec<_>>>()
-            .map(|all| all.into_iter().flatten().collect());
+            .map(|all| Arc::new(all.iter().flat_map(|t| t.iter().cloned()).collect()));
     }
-    written
+    let mut all = written
         .sentences()
         .iter()
         .map(|s| g.tokens(s.text(), Lexing::Page, s.path(), s.line()))
-        .collect::<Checked<Vec<_>>>()
-        .map(|all| all.iter().flat_map(|t| t.iter().cloned()).collect())
+        .collect::<Checked<Vec<_>>>()?;
+    if all.len() == 1 {
+        return Ok(all.remove(0));
+    }
+    Ok(Arc::new(
+        all.iter().flat_map(|t| t.iter().cloned()).collect(),
+    ))
 }
 
 /// What the page reads `node` as, printed: a tree a tool built, read back
@@ -674,7 +732,7 @@ pub fn filled(
     let mut local = sorts.clone();
     let mut put = Binding::new();
     for (letter, node) in fills {
-        local.insert(letter.to_string(), node.sort.clone());
+        local.insert(Symbol::of(letter), node.sort().clone());
         put.insert(Symbol::of(letter), (*node).clone());
     }
     let made = template(text, g, &local)?;
@@ -757,7 +815,7 @@ pub fn conjoined(g: &Grammar, said: Vec<Node>) -> Option<Node> {
 /// other node.
 pub fn chain_links(g: &Grammar, node: &Node) -> Option<Vec<Node>> {
     (node.notation() == EQUAL_CHAIN).then(|| {
-        node.children
+        node.children()
             .windows(2)
             .map(|two| made(g, EQUALS, two.to_vec()))
             .collect()
@@ -789,7 +847,7 @@ pub fn chain_pairs_placed(g: &Grammar, node: &Node) -> Option<Vec<ChainPair>> {
     if node.notation() != EQUAL_CHAIN {
         return None;
     }
-    let terms = &node.children;
+    let terms = &node.children();
     let mut pairs = Vec::new();
     for (from, first) in terms.iter().enumerate() {
         for (to, second) in terms.iter().enumerate().skip(from + 1) {
@@ -820,26 +878,34 @@ fn joined(g: &Grammar, by: Spelling, mut said: Vec<Node>) -> Option<Node> {
 }
 
 /// The sentences of a text, each without its full stop.
-fn split(text: &str) -> Vec<String> {
-    let text = str::trim(text);
-    let mut pieces: Vec<&str> = Vec::new();
+///
+/// Each is where it stands in `text`, in bytes, so that a sentence shares
+/// the text it was cut from. Kept inline: nearly every formula is one
+/// sentence, and a formula is cut every time it is read.
+fn split(text: &str) -> SmallVec<[Range<usize>; 2]> {
+    let mut out = SmallVec::new();
     let mut start = 0;
     let mut chars = text.char_indices().peekable();
     let mut before = None;
     while let Some((at, c)) = chars.next() {
         if c.is_whitespace() && before == Some('.') {
             while chars.next_if(|(_, w)| w.is_whitespace()).is_some() {}
-            pieces.push(&text[start..at]);
+            out.extend(sentence_within(text, start..at));
             start = chars.peek().map_or(text.len(), |&(next, _)| next);
             before = None;
             continue;
         }
         before = Some(c);
     }
-    pieces.push(&text[start..]);
-    pieces
-        .into_iter()
-        .map(|p| str::trim(str::trim(p).trim_end_matches('.')).to_string())
-        .filter(|p| !p.is_empty())
-        .collect()
+    out.extend(sentence_within(text, start..text.len()));
+    out
+}
+
+/// The sentence a piece of `text` holds, without the spaces around it or
+/// its full stop; None for a piece that holds nothing.
+fn sentence_within(text: &str, piece: Range<usize>) -> Option<Range<usize>> {
+    let written = &text[piece.clone()];
+    let from = piece.start + (written.len() - written.trim_start().len());
+    let said = str::trim(str::trim(written).trim_end_matches('.'));
+    (!said.is_empty()).then(|| from..from + said.len())
 }

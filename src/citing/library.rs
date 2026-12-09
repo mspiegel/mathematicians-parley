@@ -1,10 +1,9 @@
 //! What each item asks a citation to supply, read once into patterns.
 
 use std::borrow::Cow;
-use std::cell::{OnceCell, RefCell};
+use std::cell::OnceCell;
 use std::collections::BTreeSet;
 use std::ops::Deref;
-use std::rc::Rc;
 use std::slice;
 use std::sync::Arc;
 
@@ -17,6 +16,7 @@ use crate::formula::{Binds, Grammar, Node, Sorts};
 use crate::matching::{
     expand, free_names, Context, Defined, Definitions, FxIndexMap, FxIndexSet, Unfolds,
 };
+use crate::memo::Memo;
 use crate::methods::terms::Targets;
 use crate::notations::{
     APPLICATION, APPLICATION_TO_TWO, EQUALITY, EQUAL_CHAIN, MEMBERSHIP, NUMBER_SYSTEMS,
@@ -222,16 +222,16 @@ fn applied_functions<'t>(
     for tree in trees {
         for node in tree.walk() {
             let (APPLICATION | APPLICATION_TO_TWO, Some(head)) =
-                (node.notation(), node.children.first())
+                (node.notation(), node.children().first())
             else {
                 continue;
             };
             if head.is_name()
-                && env.g.functions.contains_key(head.text.as_str())
-                && sorts.imported.contains(head.text.as_str())
-                && !own.contains(head.text.as_str())
+                && env.g.functions.contains_key(head.text().as_str())
+                && sorts.imported.contains(head.text().as_str())
+                && !own.contains(head.text().as_str())
             {
-                out.insert(head.text.to_string());
+                out.insert(head.text().to_string());
             }
         }
     }
@@ -267,7 +267,7 @@ pub struct Library<'a> {
     record_sorts: Cow<'a, IndexMap<usize, Sorts>>,
     items: IndexMap<String, usize>,
     proved: IndexMap<String, Proved<'a>>,
-    cache: RefCell<IndexMap<String, Option<Arc<Vec<Group>>>>>,
+    cache: Memo<String, Option<Arc<Vec<Group>>>>,
     /// Every item's groups as the checker read them, where this library is
     /// the build's: it then reads no item itself (`read_by_checker`).
     read_by_checker: Option<&'a IndexMap<String, Option<Arc<Vec<Group>>>>>,
@@ -284,7 +284,7 @@ pub struct Library<'a> {
     /// read a term by (`methods::terms`).
     pub targets: Targets,
     /// `place_systems`, read once.
-    places: OnceCell<Rc<PlaceSystems>>,
+    places: OnceCell<Arc<PlaceSystems>>,
 }
 
 /// The library as one citation reads it: with the defines the citing step
@@ -353,7 +353,7 @@ impl<'a> Library<'a> {
             record_sorts,
             items,
             proved,
-            cache: RefCell::new(IndexMap::new()),
+            cache: Memo::default(),
             read_by_checker: None,
             every: FxIndexSet::default(),
             members: FxIndexSet::default(),
@@ -426,14 +426,8 @@ impl<'a> Library<'a> {
         if let Some(read) = self.read_by_checker {
             return read.get(name).cloned().flatten();
         }
-        if let Some(found) = self.cache.borrow().get(name) {
-            return found.clone();
-        }
-        let found = self.read(name).map(Arc::new);
         self.cache
-            .borrow_mut()
-            .insert(name.to_string(), found.clone());
-        found
+            .get_or_make(name, || self.read(name).map(Arc::new))
     }
 
     /// The names a graph given in full in a `let` line of the theorem of
@@ -628,9 +622,9 @@ impl<'a> Library<'a> {
 
     /// The number system each place of each notation a definition defines
     /// is in (`PlaceSystems`), read once.
-    pub fn place_systems(&self) -> Rc<PlaceSystems> {
+    pub fn place_systems(&self) -> Arc<PlaceSystems> {
         self.places
-            .get_or_init(|| Rc::new(self.read_place_systems()))
+            .get_or_init(|| Arc::new(self.read_place_systems()))
             .clone()
     }
 
@@ -666,10 +660,10 @@ impl<'a> Library<'a> {
                     continue;
                 };
                 let places: Vec<Option<System>> = defined
-                    .children
+                    .children()
                     .iter()
                     .map(|c| match c.is_name() {
-                        true => systems.get(c.text.as_ref()).copied(),
+                        true => systems.get(c.text().as_ref()).copied(),
                         false => None,
                     })
                     .collect();
@@ -965,15 +959,14 @@ impl<'a> Library<'a> {
 /// The letter a `let` line puts in a number system, `d ∈ ℤ`, with the
 /// system; None for any other line.
 fn letter_system(line: &Node) -> Option<(String, System)> {
-    let (MEMBERSHIP, [letter, set]) = (line.notation(), line.children.as_slice())
-    else {
+    let (MEMBERSHIP, [letter, set]) = (line.notation(), line.children()) else {
         return None;
     };
     if !letter.is_name() || set.notation() != NUMBER_SYSTEMS {
         return None;
     }
-    let system = System::of_sign(&set.text)?;
-    Some((letter.text.to_string(), system))
+    let system = System::of_sign(&set.text())?;
+    Some((letter.text().to_string(), system))
 }
 
 /// The side of a definition's `then` it defines: the left of an
@@ -986,7 +979,7 @@ fn defined_side<'n>(
     bicond: &FxIndexSet<NotationId>,
 ) -> Option<&'n Node> {
     let defines = stated.notation() == EQUALITY || bicond.contains(&stated.notation());
-    let side = stated.children.first().filter(|_| defines)?;
+    let side = stated.children().first().filter(|_| defines)?;
     let general = matches!(
         side.notation(),
         APPLICATION | APPLICATION_TO_TWO | MEMBERSHIP
@@ -1037,9 +1030,10 @@ fn pairs_within(node: &Node, library: &Library) -> Vec<Node> {
     if let Some(pairs) = chain_pairs(library.env.g, node) {
         return pairs;
     }
-    if library.ctx.conjunctions.contains(&node.notation()) && node.children.len() == 2 {
+    if library.ctx.conjunctions.contains(&node.notation()) && node.children().len() == 2
+    {
         return node
-            .children
+            .children()
             .iter()
             .flat_map(|c| pairs_within(c, library))
             .collect();
@@ -1061,9 +1055,9 @@ pub fn conjuncts_in(node: &Node, ctx: &Context, g: &Grammar) -> Vec<Node> {
     if let Some(links) = chain_links(g, node) {
         return links;
     }
-    if ctx.conjunctions.contains(&node.notation()) && node.children.len() == 2 {
-        let mut out = conjuncts_in(&node.children[0], ctx, g);
-        out.extend(conjuncts_in(&node.children[1], ctx, g));
+    if ctx.conjunctions.contains(&node.notation()) && node.children().len() == 2 {
+        let mut out = conjuncts_in(&node.children()[0], ctx, g);
+        out.extend(conjuncts_in(&node.children()[1], ctx, g));
         return out;
     }
     vec![node.clone()]
@@ -1091,17 +1085,17 @@ pub fn part_at(
     conjunctions: &FxIndexSet<NotationId>,
 ) -> Option<PartAt> {
     if node.notation() == EQUAL_CHAIN {
-        let links = node.children.len().saturating_sub(1);
+        let links = node.children().len().saturating_sub(1);
         return (i < links).then_some(PartAt {
             sides: Vec::new(),
             link: Some(i),
         });
     }
-    if conjunctions.contains(&node.notation()) && node.children.len() == 2 {
-        let left = part_count(&node.children[0], conjunctions);
+    if conjunctions.contains(&node.notation()) && node.children().len() == 2 {
+        let left = part_count(&node.children()[0], conjunctions);
         let (side, at) = match i < left {
-            true => (0, part_at(&node.children[0], i, conjunctions)?),
-            false => (1, part_at(&node.children[1], i - left, conjunctions)?),
+            true => (0, part_at(&node.children()[0], i, conjunctions)?),
+            false => (1, part_at(&node.children()[1], i - left, conjunctions)?),
         };
         let mut sides = vec![side];
         sides.extend(at.sides);
@@ -1119,11 +1113,11 @@ pub fn part_at(
 /// How many parts `conjuncts_in` takes `node` apart into.
 fn part_count(node: &Node, conjunctions: &FxIndexSet<NotationId>) -> usize {
     if node.notation() == EQUAL_CHAIN {
-        return node.children.len().saturating_sub(1);
+        return node.children().len().saturating_sub(1);
     }
-    if conjunctions.contains(&node.notation()) && node.children.len() == 2 {
-        return part_count(&node.children[0], conjunctions)
-            + part_count(&node.children[1], conjunctions);
+    if conjunctions.contains(&node.notation()) && node.children().len() == 2 {
+        return part_count(&node.children()[0], conjunctions)
+            + part_count(&node.children()[1], conjunctions);
     }
     1
 }
@@ -1136,16 +1130,15 @@ fn part_count(node: &Node, conjunctions: &FxIndexSet<NotationId>) -> usize {
 /// that fits.
 pub fn either_way(node: &Node, library: &Library) -> Vec<Node> {
     let turn = |eq: &Node| -> Option<Node> {
-        (library.ctx.equations.contains(&eq.notation()) && eq.children.len() == 2).then(
-            || {
-                let sides = vec![eq.children[1].clone(), eq.children[0].clone()];
+        (library.ctx.equations.contains(&eq.notation()) && eq.children().len() == 2)
+            .then(|| {
+                let sides = vec![eq.children()[1].clone(), eq.children()[0].clone()];
                 eq.with_children(sides)
-            },
-        )
+            })
     };
     let turned =
-        if library.negations.contains(&node.notation()) && node.children.len() == 1 {
-            turn(&node.children[0]).map(|eq| node.with_children(vec![eq]))
+        if library.negations.contains(&node.notation()) && node.children().len() == 1 {
+            turn(&node.children()[0]).map(|eq| node.with_children(vec![eq]))
         } else {
             turn(node)
         };
@@ -1188,7 +1181,7 @@ pub fn readings(node: &Node, library: &Library) -> Vec<Reading> {
         way: Way::AsWritten,
     }];
     if let Some(right) = forward_side(node, &library.ctx) {
-        let left = &node.children[0];
+        let left = &node.children()[0];
         out.push(Reading {
             claimed: right.clone(),
             first: vec![left.clone()],
@@ -1210,7 +1203,7 @@ pub fn readings(node: &Node, library: &Library) -> Vec<Reading> {
 pub fn forward_side<'n>(node: &'n Node, ctx: &Context) -> Option<&'n Node> {
     let joins = ctx.implications.contains(&node.notation())
         || ctx.biconditionals.contains(&node.notation());
-    match (joins, node.children.as_slice()) {
+    match (joins, node.children()) {
         (true, [_, right]) => Some(right),
         _ => None,
     }

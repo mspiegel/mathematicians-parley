@@ -563,6 +563,9 @@ out at that step.
   in what is owed (`Meeting::turns`), `[0]` of the `k = 1` in "k = 1 or
   k = n! + k" met with "1 = k or k = n! + k", and a backend turns it
   there. Lean closes the block by the one tactic that meeting gives.
+  Under a `suffices` line the theorem's block ends on the goal, and the
+  step ending the proof is the line's justification, claiming the
+  conclusion.
 - `opener_met`: how each opener that stands for part of its block's claim
   meets that part, by the opener's line (`formulas::opener_meetings`): a
   `proof` block's `assume` line, as the page writes it, with what the claim
@@ -593,8 +596,11 @@ out at that step.
   steps, openers, assumptions, inner defines and what its joins and closing
   contradiction cite (`ELABORATION.md`, the proof rules). Beside each step
   it lists what the step may rest on without naming it (`unnamed`): the
-  line letting a letter whose membership the page says once, the line
-  giving a function's type or a point, and a line in scope that a bound or
+  line letting a letter whose membership the page says once, a line in
+  scope saying a term the step writes, or a line it names writes, other
+  than a letter, is in ℤ, ℕ or ℕ₀, its defined names read out,
+  `assume |x| ∈ ℤ` for a step writing |x| or naming a line that does,
+  the line giving a function's type or a point, and a line in scope that a bound or
   a finite set the record gives the step is said by, or a define read for
   one (`LEAN.md`). It lists the theorem's sorts too (`sorts`): the lines
   letting a set, a point, a polynomial, a function, a group or a graph.

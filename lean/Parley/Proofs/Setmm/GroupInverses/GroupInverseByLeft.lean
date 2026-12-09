@@ -34,7 +34,7 @@ theorem group_inverse_by_left {G : Type*} [Group G] (a : G) (hH2 : a ∈ (Set.un
   constructor
   · skip
     intro hD1
-    -- 1. thm:group-left-inverse, from H2
+    -- 1. lem:group-left-inverse, from H2
     have s1 : a⁻¹ * a = (1 : G) := by exact (Parley.Proofs.Setmm.GroupInverses.GroupLeftInverse.group_left_inverse (G := G) (a := a) (Set.mem_univ _))
     -- 2. substitute a⁻¹ = b (D1) into line 1
     exact Eq.subst (motive := (fun t : G => t * a = (1 : G))) hD1 s1

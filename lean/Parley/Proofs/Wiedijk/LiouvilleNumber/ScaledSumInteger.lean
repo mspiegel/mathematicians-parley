@@ -23,6 +23,7 @@ public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.Field
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -52,14 +53,14 @@ public section
 
 namespace Parley.Proofs.Wiedijk.LiouvilleNumber.ScaledSumInteger
 
-theorem scaled_sum_integer :
+lemma scaled_sum_integer :
     (∀ n : ℤ, 0 < n → (∃ m : ℤ, (m : ℚ) = 2 ^ LeanBridges.Counting.factorial n * (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)))) := by
   -- the theorem. induction on n starting at 1
   intro n h_n
   replace h_n : 1 ≤ n := by omega
   induction n, h_n using LeanBridges.Functions.le_induction with
   | base =>
-    -- 1. thm:terms-real m := 1
+    -- 1. lem:terms-real m := 1
     -- 2. mun:sum-single a := 1, from 1
     have s2 : (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = 1 / 2 ^ LeanBridges.Counting.factorial (1 : ℤ) := by exact (Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun k : ℤ => (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ))) (a := (1 : ℤ)))
     -- 3. algebra, from D0, 2
@@ -67,7 +68,7 @@ theorem scaled_sum_integer :
     -- 4. membership, from 3
     exact ⟨(1 : ℤ), by exact_mod_cast (s3).symm⟩
   | succ n hK hIH =>
-    -- 5. thm:partial-sum-step
+    -- 5. lem:partial-sum-step
     have s5 : (∑ k ∈ Finset.Icc (1 : ℤ) (n + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 1 / 2 ^ LeanBridges.Counting.factorial (n + 1) := by exact (Parley.Proofs.Wiedijk.LiouvilleNumber.PartialSumStep.partial_sum_step (n := n) (lt_of_lt_of_le zero_lt_one hK))
     -- 6. def:factorial
     have s6 : (LeanBridges.Counting.factorial (n + 1) : ℤ) = (LeanBridges.Counting.factorial n : ℤ) * (n + 1) := by exact (Parley.Items.Stdlib.Counting.def_factorial_3 (n := n) (le_of_lt (lt_of_lt_of_le zero_lt_one hK)))

@@ -13,7 +13,7 @@ import definition         stdlib/sets/subset
 import mundane theorem    stdlib/sets/subset-antisymmetric
 import definition         stdlib/sets/union
 
-theorem union-split
+lemma union-split
   note        Everything in A ∪ B is in A, or is in B and not in A, so
               A ∪ B is A together with what B has beyond A.
   let A be a set                                                      (H1)
@@ -130,7 +130,7 @@ theorem size-of-union
     mun:card-disjoint-union X := A, Y := B ∖ A, m := |A|, n := |B ∖ A|, from 3, 5, 8
 
 10. A ∪ (B ∖ A) = A ∪ B
-    thm:union-split
+    lem:union-split
 
 11. |A ∪ B| = |A| + |B ∖ A|
     substitute A ∪ (B ∖ A) = A ∪ B (line 10) into line 9

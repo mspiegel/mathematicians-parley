@@ -243,8 +243,8 @@ fn a_tree_a_tool_builds_is_put_in_its_standard_spelling_as_a_read_one_is() {
     let read_one = read("x > 0", &g);
     let built = Node::of(
         read_one.spelling(),
-        read_one.sort.clone(),
-        read_one.children.clone(),
+        read_one.sort().clone(),
+        read_one.children().to_vec(),
     );
     let made = standardized(&built, &ctx).expect("the built x > 0 is turned");
     assert!(made.node.spelt_alike(&read("0 < x", &g)));

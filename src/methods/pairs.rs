@@ -3,9 +3,9 @@
 //! a ≠ c or b ≠ d. `arithmetic`, `real arithmetic`, `algebra` and
 //! `inspection` each decide the two coordinates' equations as they decide
 //! any of theirs, and the build carries what they show to the pairs
-//! (`crate::elab::scopes`, `pairs_equal` and `pairs_apart`).
+//! (`crate::metamath::scopes`, `pairs_equal` and `pairs_apart`).
 
-use crate::mm::kernel::Term;
+use crate::term::Term;
 
 /// A relation between two terms each written as a pair, `<. a , b >.`.
 pub struct PairRelation {

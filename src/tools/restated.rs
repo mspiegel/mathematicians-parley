@@ -17,6 +17,7 @@
 //! an item added to the library is restated the day it is written.
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use indexmap::{IndexMap, IndexSet};
 
@@ -87,12 +88,12 @@ impl<'a> Shapes<'a> {
         head: &str,
     ) -> Checked<Option<Sides>> {
         let (tree, built) = self.root(sentence, sorts)?;
-        if built != Some(head) || tree.children.len() != 2 {
+        if built != Some(head) || tree.children().len() != 2 {
             return Ok(None);
         }
-        Ok(tree.children[0]
+        Ok(tree.children()[0]
             .written(sentence.text())
-            .zip(tree.children[1].written(sentence.text()))
+            .zip(tree.children()[1].written(sentence.text()))
             .map(|(left, right)| Sides { left, right }))
     }
 
@@ -126,7 +127,7 @@ impl<'a> Shapes<'a> {
         loop {
             let n = self.g.notations.iter().find(|n| {
                 n.key_id == tree.notation()
-                    && n.holes.len() == tree.children.len()
+                    && n.holes.len() == tree.children().len()
                     && n.binds.is_some()
             })?;
             let binds = n.binds.as_ref()?;
@@ -136,8 +137,8 @@ impl<'a> Shapes<'a> {
             let members = sig.members();
             for &held in &binds.held {
                 let set = members.iter().find(|m| m.element == held)?.set;
-                let name_node = tree.children.get(held)?;
-                let set_node = tree.children.get(set)?;
+                let name_node = tree.children().get(held)?;
+                let set_node = tree.children().get(set)?;
                 names.push(Witness {
                     name: name_node.written(sentence)?,
                     membership: self.g.print(&self.membership(name_node, set_node)),
@@ -146,7 +147,7 @@ impl<'a> Shapes<'a> {
             let [body] = binds.body.as_slice() else {
                 return None;
             };
-            let body = tree.children.get(*body)?.clone();
+            let body = tree.children().get(*body)?.clone();
             if self.builds.get(&body.notation()).map(String::as_str) != Some("wrex") {
                 return Some(Witnessed {
                     names,
@@ -164,7 +165,7 @@ impl<'a> Shapes<'a> {
     fn said_of(&self, body: &Node, sentence: &str) -> Option<String> {
         let conjunction =
             self.builds.get(&body.notation()).map(String::as_str) == Some("wa");
-        if let ([bound, rest], true) = (body.children.as_slice(), conjunction) {
+        if let ([bound, rest], true) = (body.children(), conjunction) {
             let (Some(Span { to: gap_from, .. }), Some(Span { from: gap_to, .. })) =
                 (bound.span(), rest.span())
             else {
@@ -191,7 +192,7 @@ impl<'a> Shapes<'a> {
     fn membership(&self, name: &Node, set: &Node) -> Node {
         let made = if set.notation() == FUNCTIONS_FROM {
             let mut held = vec![name.clone()];
-            held.extend(set.children.iter().cloned());
+            held.extend(set.children().iter().cloned());
             made_as(self.g, "_ : _ → _", held)
         } else {
             made_as(self.g, "_ ∈ _", vec![name.clone(), set.clone()])
@@ -510,19 +511,19 @@ fn free_names(r: &Record, g: &Grammar) -> Checked<Vec<String>> {
             let nodes = tree.walk();
             let bound: BTreeSet<&str> = nodes
                 .iter()
-                .filter(|n| n.is_name() && n.sort.is("variable"))
-                .map(|n| n.text.as_str())
+                .filter(|n| n.is_name() && n.sort().is("variable"))
+                .map(|n| n.text().as_str())
                 .collect();
             // A library function's name is the library's, and free in no
             // item that applies it.
             for n in &nodes {
                 if n.is_name()
-                    && !bound.contains(n.text.as_str())
-                    && !introduced.contains(n.text.as_str())
-                    && !g.functions.contains_key(n.text.as_str())
-                    && !out.iter().any(|o| *o == n.text)
+                    && !bound.contains(n.text().as_str())
+                    && !introduced.contains(n.text().as_str())
+                    && !g.functions.contains_key(n.text().as_str())
+                    && !out.iter().any(|o| *o == n.text())
                 {
-                    out.push(n.text.to_string());
+                    out.push(n.text().to_string());
                 }
             }
         }
@@ -596,7 +597,7 @@ fn unasked(r: &Record, h: &Hypothesis, g: &Grammar, sorts: &Sorts) -> Checked<bo
     };
     Ok(said.notation() == MEMBERSHIP
         && said
-            .children
+            .children()
             .get(1)
             .is_some_and(|set| set.notation() == NUMBER_SYSTEMS))
 }
@@ -751,7 +752,7 @@ fn restated(source: &dyn Source, libraries: Option<&Libraries>, build: bool) -> 
         match parse_proof(path, text, all.scopes.len()) {
             Ok((scope, theorems)) => {
                 all.scopes.push(scope);
-                all.theorems.extend(theorems);
+                all.theorems.extend(theorems.into_iter().map(Arc::new));
             }
             Err(problem) => return fail(problem.to_string()),
         }

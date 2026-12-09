@@ -130,7 +130,7 @@ theorem fibonacci_even_iff_three_divides (n : ℤ) (hH1 : 0 < n) (F : ℤ → �
         have row1 : F (3 * (k + 1) + 1) = F (3 * k + 2) + F (3 * (k + 1)) := Eq.subst (motive := (fun t : ℤ => F (3 * (k + 1) + 1) = F (3 * k + 2) + F t)) c1 s4_21
         exact row1
       -- 4.23. instantiate k := 3(k + 1) in line 2
-      -- 4.24. thm:odd-plus-even A := F(3k + 2), B := F(3(k + 1)), from IH1, 4.19
+      -- 4.24. lem:odd-plus-even A := F(3k + 2), B := F(3(k + 1)), from IH1, 4.19
       have s4_24 : Odd (F (3 * k + 2) + F (3 * (k + 1))) := by exact (Parley.Proofs.Hammack.FibonacciEvenIffThreeDivides.OddPlusEven.odd_plus_even (A := F (3 * k + 2)) (B := F (3 * (k + 1))) hIH1.2 s4_19)
       -- 4.25. substitute F(3(k + 1) + 1) = F(3k + 2) + F(3(k + 1)) (line 4.22) into line 4.24
       have s4_25 : Odd (F (3 * (k + 1) + 1)) := Eq.subst (motive := (fun t : ℤ => Odd t)) s4_22.symm s4_24
@@ -150,7 +150,7 @@ theorem fibonacci_even_iff_three_divides (n : ℤ) (hH1 : 0 < n) (F : ℤ → �
     intro hP1
     -- 5.1. mun:mod-less a := n, b := 3
     have s5_1 : n % (3 : ℤ) < 3 := by exact (Parley.Items.Stdlib.Divisibility.mun_mod_less (a := n) (b := (3 : ℤ)) (by norm_num))
-    -- 5.2. thm:residue-mod-three r := n mod 3, from 5.1
+    -- 5.2. lem:residue-mod-three r := n mod 3, from 5.1
     have s5_2 : (n % (3 : ℤ) = 0 ∨ n % (3 : ℤ) = 1) ∨ n % (3 : ℤ) = 2 := by exact (Parley.Proofs.Hammack.CubeCongruentModThree.ResidueModThree.residue_mod_three (r := n % (3 : ℤ)) (Int.emod_nonneg _ (ne_of_gt (by norm_num))) s5_1)
     -- 5.3. obtain q: mun:mod-remainder a := n, m := 3, r := n mod 3, from 5.1
     obtain ⟨q, s5_3⟩ := ((Parley.Items.Stdlib.Divisibility.mun_mod_remainder (a := n) (m := (3 : ℤ)) (by norm_num) (r := n % (3 : ℤ)) (Int.emod_nonneg _ (ne_of_gt (by norm_num))) s5_1)).mp rfl

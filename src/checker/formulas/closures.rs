@@ -1,7 +1,7 @@
 //! Closure claims, real arithmetic, links and recursions.
 
-use std::rc::Rc;
 use std::slice;
+use std::sync::Arc;
 
 use super::*;
 use crate::checker::citations::let_reasons;
@@ -225,7 +225,7 @@ impl<'s> ClosureClaim<'s> {
     /// What the claim is read with written out (`read`): the defines it
     /// cites, `refs`, the step's own or fewer where a check asks what a
     /// line does, and those a theorem of this file it cites is stated over.
-    pub(super) fn defined(&self, known: &Known) -> Rc<Definitions> {
+    pub(super) fn defined(&self, known: &Known) -> Arc<Definitions> {
         let item = match self.requires {
             Some(_) => None,
             None => self.step.just.cited_item().map(|c| self.step.just.item(&c)),
@@ -288,13 +288,13 @@ impl<'s> ClosureClaim<'s> {
         let mut rest: Vec<Node> = written;
         while let Some(node) = rest.pop() {
             for part in node.walk() {
-                if !part.is_name() || named.contains(part.text.as_str()) {
+                if !part.is_name() || named.contains(part.text().as_str()) {
                     continue;
                 }
-                let Some(value) = defined.get(part.text.as_str()) else {
+                let Some(value) = defined.get(part.text().as_str()) else {
                     continue;
                 };
-                named.insert(part.text.to_string());
+                named.insert(part.text().to_string());
                 rest.push(match value {
                     Defined::Term(t) => t.clone(),
                     Defined::Rule(rule) => rule.body.clone(),
@@ -594,12 +594,12 @@ pub(super) fn real_pieces(
         return true;
     }
     one.notation() == other.notation()
-        && one.text == other.text
-        && one.children.len() == other.children.len()
+        && one.text() == other.text()
+        && one.children().len() == other.children().len()
         && one
-            .children
+            .children()
             .iter()
-            .zip(&other.children)
+            .zip(other.children())
             .all(|(a, b)| real_pieces(a, b, known, out))
 }
 
@@ -707,8 +707,8 @@ pub fn check_real_arithmetic_holds(
                     &thm.path,
                     just.line,
                     format!(
-                        "step {} takes {equation} from real arithmetic, which {why}",
-                        step.number
+                        "{} takes {equation} from real arithmetic, which {why}",
+                        step.called()
                     ),
                 );
             }
@@ -730,7 +730,7 @@ pub fn check_real_arithmetic_holds(
                 // A link whose terms have letters changes closed pieces
                 // alone, each worked out, as one naming arithmetic does.
                 let mut pieces = Vec::new();
-                let split = match (claim.notation(), claim.children.as_slice()) {
+                let split = match (claim.notation(), claim.children()) {
                     (EQUALITY, [one, other]) => {
                         real_pieces(one, other, known, &mut pieces)
                     }
@@ -753,8 +753,8 @@ pub fn check_real_arithmetic_holds(
                     &thm.path,
                     link.line.line,
                     format!(
-                        "a link of step {} names real arithmetic for {}, which {why}",
-                        step.number,
+                        "a link of {} names real arithmetic for {}, which {why}",
+                        step.called(),
                         link.line.quoted(&link.from)
                     ),
                 );
@@ -805,26 +805,25 @@ pub(super) const WRITTEN_OUT: u64 = 1000;
 /// arithmetic).
 pub(super) fn written_out(node: &Node, known: &Known) -> Node {
     let children: Vec<Node> = node
-        .children
+        .children()
         .iter()
         .map(|c| written_out(c, known))
         .collect();
     let here = node.with_children(children);
-    let (index, start, end, body, joined) =
-        match (here.notation(), here.children.as_slice()) {
-            (PRODUCT_OVER, [index, range, body]) => match range.children.as_slice() {
-                [start, end] if range.notation() == INTEGER_RANGE => {
-                    (index, start, end, body, TIMES)
-                }
-                _ => return here,
-            },
-            (SUM, [index, start, end, body]) => (index, start, end, body, PLUS),
-            (PRODUCT, [index, start, end, body]) => (index, start, end, body, TIMES),
+    let (index, start, end, body, joined) = match (here.notation(), here.children()) {
+        (PRODUCT_OVER, [index, range, body]) => match range.children() {
+            [start, end] if range.notation() == INTEGER_RANGE => {
+                (index, start, end, body, TIMES)
+            }
             _ => return here,
-        };
+        },
+        (SUM, [index, start, end, body]) => (index, start, end, body, PLUS),
+        (PRODUCT, [index, start, end, body]) => (index, start, end, body, TIMES),
+        _ => return here,
+    };
     let bound = |n: &Node| {
         (n.notation() == NUMERAL)
-            .then(|| n.text.parse::<u64>().ok())
+            .then(|| n.text().parse::<u64>().ok())
             .flatten()
     };
     let (Some(from), Some(to)) = (bound(start), bound(end)) else {
@@ -835,7 +834,7 @@ pub(super) fn written_out(node: &Node, known: &Known) -> Node {
     }
     let g = known.env.g;
     let at = |k: u64| {
-        let put = Binding::from([(index.text, numeral(&k.to_string()))]);
+        let put = Binding::from([(index.text(), numeral(&k.to_string()))]);
         matching::substitute_apart(body, &put, known.ctx)
     };
     (from + 1..=to).fold(at(from), |acc, k| made(g, joined, vec![acc, at(k)]))
@@ -868,8 +867,8 @@ pub fn check_closed_arithmetic(report: &mut Report, thm: &Theorem, known: &Known
                     &thm.path,
                     just.line,
                     format!(
-                        "step {} takes {equation} from arithmetic, and it has a letter in it; a fact with a letter is a numbered step of its own",
-                        step.number
+                        "{} takes {equation} from arithmetic, and it has a letter in it; a fact with a letter is a numbered step of its own",
+                        step.called()
                     ),
                 );
             }
@@ -890,8 +889,8 @@ pub fn check_closed_arithmetic(report: &mut Report, thm: &Theorem, known: &Known
                     &thm.path,
                     link.line.line,
                     format!(
-                        "a link of step {} names arithmetic for {}, an order of terms with letters in them, which arithmetic does not work out; a step showing it by inequalities is cited instead",
-                        step.number,
+                        "a link of {} names arithmetic for {}, an order of terms with letters in them, which arithmetic does not work out; a step showing it by inequalities is cited instead",
+                        step.called(),
                         link.line.quoted(&link.from)
                     ),
                 );
@@ -902,8 +901,8 @@ pub fn check_closed_arithmetic(report: &mut Report, thm: &Theorem, known: &Known
                     &thm.path,
                     link.line.line,
                     format!(
-                        "a link of step {} names arithmetic for {}, which changes something with a letter in it; a link may name arithmetic where only pieces of numerals alone change, and any other cites the numbered step that states it",
-                        step.number,
+                        "a link of {} names arithmetic for {}, which changes something with a letter in it; a link may name arithmetic where only pieces of numerals alone change, and any other cites the numbered step that states it",
+                        step.called(),
                         link.line.quoted(&link.from)
                     ),
                 );
@@ -969,17 +968,17 @@ pub fn check_membership_claims(report: &mut Report, thm: &Theorem, known: &Known
 /// as sentences or joined by "and", are two steps.
 pub(super) fn membership_claim_refused(step: &Step, known: &Known) -> Option<String> {
     fn says_membership(node: &Node) -> bool {
-        if node.notation() == FOR_ALL && node.children.len() == 3 {
-            return says_membership(&node.children[2]);
+        if node.notation() == FOR_ALL && node.children().len() == 3 {
+            return says_membership(&node.children()[2]);
         }
         node.notation() == MEMBERSHIP
-            && node.children.len() == 2
-            && node.children[1].notation() == NUMBER_SYSTEMS
+            && node.children().len() == 2
+            && node.children()[1].notation() == NUMBER_SYSTEMS
     }
     let many = |count: usize| {
         format!(
-            "step {} claims {count} sentences by membership, which says one term is in a number system; each is a step of its own",
-            step.number
+            "{} claims {count} sentences by membership, which says one term is in a number system; each is a step of its own",
+            step.called()
         )
     };
     let sentences = step.claim.sentences();
@@ -996,8 +995,8 @@ pub(super) fn membership_claim_refused(step: &Step, known: &Known) -> Option<Str
         }
         if !says_membership(&node) {
             return Some(format!(
-                "step {} names membership for {sentence}, which says no term is in a number system",
-                step.number
+                "{} names membership for {sentence}, which says no term is in a number system",
+                step.called()
             ));
         }
     }
@@ -1047,7 +1046,7 @@ pub(super) struct EquationSides<'n> {
 /// `A` and `B` of `for all x ∈ S, A = B`. None for a statement of another
 /// shape.
 pub(super) fn equation_sides(statement: &Node) -> Option<EquationSides<'_>> {
-    match (statement.notation(), statement.children.as_slice()) {
+    match (statement.notation(), statement.children()) {
         (EQUALITY, [left, right]) => Some(EquationSides { left, right }),
         (FOR_ALL, [_, _, body]) => equation_sides(body),
         _ => None,
@@ -1176,7 +1175,7 @@ pub struct LinkPlaces {
 /// read out where the two differ (`alike_top`); None where the line is not
 /// in scope or the link does not read.
 pub(super) struct LinkReading {
-    pub(super) says: Vec<super::super::library::Said>,
+    pub(super) says: Arc<[super::super::library::Said]>,
     pub(super) said: Node,
     pub(super) at: Option<usize>,
 }
@@ -1246,14 +1245,14 @@ pub fn check_chain_links(
             };
             let said = reading.said;
             let lines: Vec<Node> =
-                reading.says.into_iter().map(|s| s.written).collect();
+                reading.says.iter().map(|s| s.written.clone()).collect();
             if reading.at.is_none() {
                 report.say(
                     &thm.path,
                     link.line.line,
                     format!(
-                        "a link of step {} cites {cite}, which does not say {}; a link cites the line that states it, and a substitution is a step of its own",
-                        step.number,
+                        "a link of {} cites {cite}, which does not say {}; a link cites the line that states it, and a substitution is a step of its own",
+                        step.called(),
                         link.line.quoted(&link.from)
                     ),
                 );
@@ -1288,8 +1287,8 @@ pub fn check_chain_links(
                     &thm.path,
                     link.line.line,
                     format!(
-                        "a link of step {} drops an identity element from {}, which nothing the step names says is a number; a requires line of the step says it",
-                        step.number,
+                        "a link of {} drops an identity element from {}, which nothing the step names says is a number; a requires line of the step says it",
+                        step.called(),
                         known.print(left)
                     ),
                 );
@@ -1340,21 +1339,21 @@ pub(super) fn recursion_value(
     env: Env,
     sorts: &Sorts,
 ) -> Checked<Option<(Node, Option<Node>)>> {
-    let (rule, index) = if at.notation() == NUMERAL && at.text == "0" {
+    let (rule, index) = if at.notation() == NUMERAL && at.text() == "0" {
         (&said.start[name], None)
     } else if at.spelling() == PLUS
-        && at.children.len() == 2
-        && at.children[1].notation() == NUMERAL
-        && at.children[1].text == "1"
+        && at.children().len() == 2
+        && at.children()[1].notation() == NUMERAL
+        && at.children()[1].text() == "1"
     {
-        (&said.step[name], Some(at.children[0].clone()))
-    } else if at.notation() == NUMERAL && at.text == "1" {
+        (&said.step[name], Some(at.children()[0].clone()))
+    } else if at.notation() == NUMERAL && at.text() == "1" {
         (&said.step[name], Some(Node::numeral("0")))
     } else {
         return Ok(None);
     };
     let mut local = sorts.clone();
-    local.insert(said.index.clone(), Sort::of("number"));
+    local.insert(Symbol::of(&said.index), Sort::of("number"));
     let mut term = written(rule).formula()?.read(env.g, &local)?;
     if let Some(index) = &index {
         let mut put = Binding::new();
@@ -1393,11 +1392,11 @@ pub(super) fn case_taken(
     let facts = &parts.facts;
     let mut node = node.clone();
     let mut passed = Vec::new();
-    while node.notation() == BY_CASES && node.children.len() == 3 {
+    while node.notation() == BY_CASES && node.children().len() == 3 {
         let (value, condition, rest) = (
-            node.children[0].clone(),
-            node.children[1].clone(),
-            node.children[2].clone(),
+            node.children()[0].clone(),
+            node.children()[1].clone(),
+            node.children()[2].clone(),
         );
         if let Some(f) = facts.iter().find(|f| known.alike_in(f, &condition, parts)) {
             passed.push(Passed {
@@ -1409,8 +1408,8 @@ pub(super) fn case_taken(
         }
         if let Some(f) = facts.iter().find(|f| {
             wrappers.contains(&f.notation())
-                && !f.children.is_empty()
-                && known.alike_in(&f.children[0], &condition, parts)
+                && !f.children().is_empty()
+                && known.alike_in(&f.children()[0], &condition, parts)
         }) {
             passed.push(Passed {
                 holds: false,
@@ -1553,21 +1552,21 @@ pub(super) fn recursion_taken(
         "its claim has none of {} applied on either side",
         said.names.join(", ")
     ));
-    let kids = &claims[0].children;
+    let kids = &claims[0].children();
     let orders = [(&kids[0], &kids[1], false), (&kids[1], &kids[0], true)];
     for (one, other, turned) in orders {
         if !(one.notation() == APPLICATION
-            && one.children.len() == 2
-            && one.children[0].is_name()
-            && said.names.iter().any(|n| *n == one.children[0].text))
+            && one.children().len() == 2
+            && one.children()[0].is_name()
+            && said.names.iter().any(|n| *n == one.children()[0].text()))
         {
             continue;
         }
         why = None;
-        let name = &one.children[0].text;
+        let name = &one.children()[0].text();
         let rule = |text: &RuleText| text.written(&known.thm.path, line);
         let Ok(found) =
-            recursion_value(said, name, &one.children[1], rule, known.env, sorts)
+            recursion_value(said, name, &one.children()[1], rule, known.env, sorts)
         else {
             continue; // `check_formulas` says it does not read
         };
@@ -1583,9 +1582,9 @@ pub(super) fn recursion_taken(
             Some(index) => {
                 let said_in = parts.facts.iter().find(|f| {
                     f.notation() == MEMBERSHIP
-                        && f.children.len() == 2
-                        && known.alike_in(&f.children[0], index, parts)
-                        && f.children[1].text == said.domain
+                        && f.children().len() == 2
+                        && known.alike_in(&f.children()[0], index, parts)
+                        && f.children()[1].text() == said.domain
                 });
                 let Some(fact) = said_in else {
                     why = Some(format!(
@@ -1614,7 +1613,7 @@ pub(super) fn recursion_taken(
                         turned,
                         meeting,
                         name: name.to_string(),
-                        arg: one.children[1].clone(),
+                        arg: one.children()[1].clone(),
                         index: index_in,
                     });
                 }
@@ -1644,7 +1643,7 @@ pub fn check_recursions(report: &mut Report, thm: &Theorem, known: &Known) {
             continue;
         };
         let mut local = known.sorts.clone();
-        local.insert(said.index.clone(), Sort::of("number"));
+        local.insert(Symbol::of(&said.index), Sort::of("number"));
         let label = &d.label;
         for (given, at) in [(&said.start, None), (&said.step, Some(&said.index))] {
             for (name, rule) in given {
@@ -1670,23 +1669,8 @@ pub fn check_recursions(report: &mut Report, thm: &Theorem, known: &Known) {
                         continue;
                     }
                 };
-                let applied = |node: &Node| {
-                    node.notation() == APPLICATION
-                        && node.children.len() == 2
-                        && node.children[0].is_name()
-                        && said.names.iter().any(|n| *n == node.children[0].text)
-                };
                 let nodes = walk(slice::from_ref(&tree));
-                let at_k: BTreeSet<usize> = nodes
-                    .iter()
-                    .filter(|n| applied(n))
-                    .map(|n| n.children[1].id())
-                    .collect();
-                if at.is_none()
-                    && nodes.iter().any(|n| {
-                        n.is_name() && n.text == said.index && !at_k.contains(&n.id())
-                    })
-                {
+                if at.is_none() && names_index_bare(&tree, &said.index, &said.names) {
                     report.say(
                         &thm.path,
                         d.line,
@@ -1697,23 +1681,23 @@ pub fn check_recursions(report: &mut Report, thm: &Theorem, known: &Known) {
                     );
                 }
                 for node in &nodes {
-                    if !applied(node) {
+                    if !applied_sequence(node, &said.names) {
                         continue;
                     }
-                    let arg = &node.children[1];
+                    let arg = &node.children()[1];
                     if let Some(at) = at {
-                        if arg.is_name() && arg.text == *at {
+                        if arg.is_name() && arg.text() == *at {
                             continue;
                         }
                     }
                     let message = match at {
                         Some(_) => format!(
                             "define {label}: the rule for {place} names {} at a place other than {}",
-                            node.children[0].text, said.index
+                            node.children()[0].text(), said.index
                         ),
                         None => format!(
                             "define {label}: the value of {place} names {}, which has no value before 0",
-                            node.children[0].text
+                            node.children()[0].text()
                         ),
                     };
                     report.say(&thm.path, d.line, message);
@@ -1722,6 +1706,31 @@ pub fn check_recursions(report: &mut Report, thm: &Theorem, known: &Known) {
             }
         }
     }
+}
+
+/// Whether `node` applies one of the sequences a recursion defines,
+/// `names`, to one argument: `a(k)` where the define names a.
+fn applied_sequence(node: &Node, names: &[String]) -> bool {
+    node.notation() == APPLICATION
+        && node.children().len() == 2
+        && node.children()[0].is_name()
+        && names.iter().any(|n| *n == node.children()[0].text())
+}
+
+/// Whether `node` writes the letter `index` anywhere but as the very
+/// argument of one of the sequences `names`: in `a(k) + k` the second k
+/// stands bare, and in `a(k)` none does. Asked by where each letter stands,
+/// since two occurrences of one letter are one leaf.
+fn names_index_bare(node: &Node, index: &str, names: &[String]) -> bool {
+    if node.is_name() && node.text() == index {
+        return true;
+    }
+    let applied = applied_sequence(node, names);
+    node.children()
+        .iter()
+        .enumerate()
+        .filter(|(at, child)| !(applied && *at == 1 && child.is_name()))
+        .any(|(_, child)| names_index_bare(child, index, names))
 }
 
 /// A step citing a define claims what the define says the name is.
@@ -1747,7 +1756,7 @@ pub fn check_define_citation(
             continue;
         }
         let label = just.defined.clone().unwrap_or_default();
-        let say = format!("step {} cites {label}", step.number);
+        let say = format!("{} cites {label}", step.called());
         if let Some((recursion, line)) = recursion_cited(thm, &label) {
             let parts = known.parts(step, library);
             if let Some(why) = recursion_equation(
@@ -1792,8 +1801,8 @@ pub fn check_define_citation(
         {
             // The subject as written: the claim's parts have the defined
             // name written out, and h is then the function it names.
-            let subject = written[0].children.first();
-            if !subject.is_some_and(|s| s.is_name() && s.text == name) {
+            let subject = written[0].children().first();
+            if !subject.is_some_and(|s| s.is_name() && s.text() == name) {
                 report.say(
                     &thm.path,
                     just.line,
@@ -1817,7 +1826,7 @@ pub fn check_define_citation(
             .walk()
             .iter()
             .filter(|n| n.is_name())
-            .map(|n| n.text.to_string())
+            .map(|n| n.text().to_string())
             .collect();
         if !named.contains(&name) {
             report.say(
@@ -1827,8 +1836,10 @@ pub fn check_define_citation(
             );
             continue;
         }
-        let (left, right) =
-            (&parts.claims[0].children[0], &parts.claims[0].children[1]);
+        let (left, right) = (
+            &parts.claims[0].children()[0],
+            &parts.claims[0].children()[1],
+        );
         if let Given::Not(why) = value_given(left, right, &parts, &wrappers, known) {
             let tail = why.map(|w| format!(": {w}")).unwrap_or_default();
             report.say(
@@ -1891,7 +1902,7 @@ pub(in crate::checker) fn value_met(
     }
     let unfolds = parts.unfolds.as_deref()?;
     let reading = matching::Reading::with(known.ctx, unfolds);
-    let [left, right] = claim.children.as_slice() else {
+    let [left, right] = claim.children() else {
         return None;
     };
     for (one, other) in [(left, right), (right, left)] {
@@ -2033,8 +2044,8 @@ pub fn define_sides(
                             if library.ctx.equations.contains(&claim.notation()) =>
                         {
                             match value_given(
-                                &claim.children[0],
-                                &claim.children[1],
+                                &claim.children()[0],
+                                &claim.children()[1],
                                 &parts,
                                 &wrappers,
                                 known,
@@ -2063,10 +2074,10 @@ pub fn define_sides(
         };
         let heads = |side: &Node| match side.notation() {
             APPLICATION => side
-                .children
+                .children()
                 .first()
-                .is_some_and(|f| f.is_name() && names.contains(&f.text.to_string())),
-            _ => side.is_name() && names.contains(&side.text.to_string()),
+                .is_some_and(|f| f.is_name() && names.contains(&f.text().to_string())),
+            _ => side.is_name() && names.contains(&side.text().to_string()),
         };
         let side = match (heads(left), heads(right), by_value) {
             (true, true, Some(true)) => DefineSide::Right,
@@ -2147,8 +2158,8 @@ pub(in crate::checker) fn case_of(
         turned,
         meeting,
     } = value_given(
-        &claim.children[0],
-        &claim.children[1],
+        &claim.children()[0],
+        &claim.children()[1],
         parts,
         wrappers,
         known,
@@ -2202,7 +2213,7 @@ fn condition_met(
     if passed.holds {
         return known.alike_through(written, &passed.condition, Some(unfolds));
     }
-    let denied = written.children.first()?;
+    let denied = written.children().first()?;
     known
         .alike_through(denied, &passed.condition, Some(unfolds))
         .map(|m| m.within(Tree::First, 0))

@@ -33,6 +33,7 @@ public import Mathlib.MeasureTheory.Measure.MeasureSpaceDef
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -66,7 +67,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.Leibniz.IntegralOfArctanDerivative
 
-theorem integral_of_arctan_derivative :
+lemma integral_of_arctan_derivative :
     (∫ t in 0..1, (t ^ (2 * 0) / (1 + t ^ 2) : ℝ)) = Real.pi / 4 := by
   -- 1. mun:interval-real
   have s1 : (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Calculus.mun_interval_real (a := (0 : ℝ)) (b := (1 : ℝ)))
@@ -99,7 +100,7 @@ theorem integral_of_arctan_derivative :
     exact trivial
   -- 8. mun:function-into, from 7
   have s8 : Set.MapsTo g (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := g) (X := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) (Y := (Set.univ : Set ℝ)) (by intro x _; exact Set.mem_univ _))
-  -- 9. thm:integrand-continuous n := 0, from 3, 8
+  -- 9. lem:integrand-continuous n := 0, from 3, 8
   have s9 : ContinuousOn g (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Proofs.Wiedijk.Leibniz.IntegrandContinuous.integrand_continuous (n := (0 : ℤ)) (by norm_num) (g := g) (Set.mapsTo_univ _ _) (by simpa only [Int.cast_zero, Int.reduceMul, Int.reduceToNat, Nat.reduceMul] using s3))
   -- 10. thm:continuous-arctan D := [0, 1], from 1, 4, 6
   have s10 : ContinuousOn F (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := by exact (Parley.Items.Stdlib.Trigonometry.thm_continuous_arctan (g := F) (D := (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ)) s1 s4)

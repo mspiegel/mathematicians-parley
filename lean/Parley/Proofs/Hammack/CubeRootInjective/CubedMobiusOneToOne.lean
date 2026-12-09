@@ -37,37 +37,37 @@ namespace Parley.Proofs.Hammack.CubeRootInjective.CubedMobiusOneToOne
 
 theorem cubed_mobius_one_to_one (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ)) ((Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ))) (hH2 : ∀ x ∈ (Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ), f x = ((x + 1) / (x - 1)) ^ 3) :
     (Set.MapsTo f ((Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ)) ((Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ)) ∧ Set.InjOn f ((Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ))) := by
-  -- 1. proof
-  have s1 : ∀ s ∈ (Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ), ∀ t ∈ (Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ), f s = f t → s = t := by
+  -- the theorem. proof
+  have hG : ∀ s ∈ (Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ), ∀ t ∈ (Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ), f s = f t → s = t := by
     intro s hK1
     intro t hK2
     intro hA1
-    -- 1.1. mun:remove-member u := s, Y := ℝ, a := 1, from K1
-    have s1_1 : s ≠ 1 := by
+    -- 1. mun:remove-member u := s, Y := ℝ, a := 1, from K1
+    have s1 : s ≠ 1 := by
       have hI : s ≠ 1 := by exact ((((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.univ : Set ℝ)) (a := (1 : ℝ)) (u := s))).mp hK1).2)
       exact hI
-    -- 1.2. mun:remove-member u := t, Y := ℝ, a := 1, from K2
-    have s1_2 : t ≠ 1 := by
+    -- 2. mun:remove-member u := t, Y := ℝ, a := 1, from K2
+    have s2 : t ≠ 1 := by
       have hI : t ≠ 1 := by exact ((((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.univ : Set ℝ)) (a := (1 : ℝ)) (u := t))).mp hK2).2)
       exact hI
-    -- 1.3. algebra, from 1.1
-    have s1_3 : s - 1 ≠ 0 := by intro h; exact s1_1 (by linear_combination h)
-    -- 1.4. algebra, from 1.2
-    have s1_4 : t - 1 ≠ 0 := by intro h; exact s1_2 (by linear_combination h)
-    -- 1.5. calculation
-    have r88_1 : s - 1 ≠ 0 := by exact s1_3
-    have r88_2 : t - 1 ≠ 0 := by exact s1_4
-    have s1_5 : ((s + 1) / (s - 1)) ^ 3 = ((t + 1) / (t - 1)) ^ 3 := by
+    -- 3. algebra, from 1
+    have s3 : s - 1 ≠ 0 := by intro h; exact s1 (by linear_combination h)
+    -- 4. algebra, from 2
+    have s4 : t - 1 ≠ 0 := by intro h; exact s2 (by linear_combination h)
+    -- 5. calculation
+    have r89_1 : s - 1 ≠ 0 := by exact s3
+    have r89_2 : t - 1 ≠ 0 := by exact s4
+    have s5 : ((s + 1) / (s - 1)) ^ 3 = ((t + 1) / (t - 1)) ^ 3 := by
       calc ((s + 1) / (s - 1)) ^ 3 = f s := by exact (hH2 s hK1).symm
         _ = f t := hA1
         _ = ((t + 1) / (t - 1)) ^ 3 := by exact (hH2 t hK2)
-    -- 1.6. thm:cube-injective a := (s + 1)/(s − 1), b := (t + 1)/(t − 1), from 1.5
-    have r96_1 : s - 1 ≠ 0 := by exact s1_3
-    have r96_2 : t - 1 ≠ 0 := by exact s1_4
-    have s1_6 : (s + 1) / (s - 1) = (t + 1) / (t - 1) := by exact (Parley.Proofs.Hammack.CubeRootInjective.CubeInjective.cube_injective (a := (s + 1) / (s - 1)) (b := (t + 1) / (t - 1)) s1_5)
-    -- 1.7. algebra, from 1.3, 1.4, 1.6
-    have hz1 : s - 1 ≠ 0 := s1_3; have hz2 : t - 1 ≠ 0 := s1_4; linear_combination (norm := (field)) (-((1 / 2 : ℝ) * s * t) + (1 / 2 : ℝ) * s + (1 / 2 : ℝ) * t - (1 / 2 : ℝ)) * s1_6
-  -- 2. def:one-to-one, from H1, 1
-  exact ((Parley.Items.Stdlib.Functions.def_one_to_one (X := (Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ)) (Y := (Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ)) (f := f) hH1)).mpr ⟨hH1, s1⟩
+    -- 6. lem:cube-injective a := (s + 1)/(s − 1), b := (t + 1)/(t − 1), from 5
+    have r97_1 : s - 1 ≠ 0 := by exact s3
+    have r97_2 : t - 1 ≠ 0 := by exact s4
+    have s6 : (s + 1) / (s - 1) = (t + 1) / (t - 1) := by exact (Parley.Proofs.Hammack.CubeRootInjective.CubeInjective.cube_injective (a := (s + 1) / (s - 1)) (b := (t + 1) / (t - 1)) s5)
+    -- 7. algebra, from 3, 4, 6
+    have hz1 : s - 1 ≠ 0 := s3; have hz2 : t - 1 ≠ 0 := s4; linear_combination (norm := (field)) (-((1 / 2 : ℝ) * s * t) + (1 / 2 : ℝ) * s + (1 / 2 : ℝ) * t - (1 / 2 : ℝ)) * s6
+  -- the suffices line. def:one-to-one, from G, H1
+  exact ((Parley.Items.Stdlib.Functions.def_one_to_one (X := (Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ)) (Y := (Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ)) (f := f) hH1)).mpr ⟨hH1, hG⟩
 
 end Parley.Proofs.Hammack.CubeRootInjective.CubedMobiusOneToOne

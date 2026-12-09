@@ -1,4 +1,4 @@
-import theorem            proofs/wiedijk/sqrt2-irrational/even-square
+import lemma              proofs/wiedijk/sqrt2-irrational/even-square
 import definition         stdlib/divisibility/divides
 import definition         stdlib/divisibility/even
 import mundane theorem    stdlib/divisibility/even-or-odd
@@ -54,7 +54,7 @@ theorem even-leg-integers
                   def:even n := c², from 2.2.4
 
           2.2.6.  c is even
-                  thm:even-square n := c, from 2.2.5
+                  lem:even-square n := c, from 2.2.5
 
           2.2.7.  r ∈ ℤ. c = 2r.
                   obtain r: def:even n := c, from 2.2.6

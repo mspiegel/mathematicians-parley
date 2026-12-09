@@ -34,7 +34,7 @@ define D(r, n) := ⌊10^n·r⌋ mod 10, for r ∈ ℝ, n ∈ ℕ                
 define s(a) := (a + 1) mod 10, for a ∈ ℤ                            (D2)
        reads the digit after a: add 1 and keep the last digit, so 9 becomes 0
 
-theorem digit-range
+lemma digit-range
   note        A remainder on division by 10 is one of 0 to 9, so s(t) is a
               digit.
   let t ∈ ℤ                                                          (H1)
@@ -58,7 +58,7 @@ theorem digit-range
 6.  0 ≤ s(t) and s(t) ≤ 9
     inequalities, from 4, 5
 
-theorem digit-step-divides
+lemma digit-step-divides
   note        s(t) is what t + 1 leaves on division by 10, so the two differ
               by a multiple of 10.
   let t ∈ ℤ                                                          (H1)
@@ -76,14 +76,14 @@ theorem digit-step-divides
 4.  10 divides (t + 1) − s(t)
     substitute s(t) = (t + 1) mod 10 (line 1) into line 3
 
-theorem digit-step
+lemma digit-step
   note        Changing a digit with s always changes it: if s(t) were t, 10
               would divide (t + 1) − t, which is 1.
   let t ∈ ℤ                                                          (H1)
   then s(t) ≠ t
 
 1.  10 divides (t + 1) − s(t)
-    thm:digit-step-divides
+    lem:digit-step-divides
 
 2.  s(t) ≠ t
     contradiction
@@ -97,7 +97,7 @@ theorem digit-step
             10 divides (t + 1) − t      2.1
             10 divides 1                algebra
 
-theorem digit-step-twice
+lemma digit-step-twice
   note        Changing it twice does not bring it back either: if s(s(t))
               were t, 10 would divide the two steps' sum, which is 2. The
               diagonal needs this, since its decimal may round its digit up
@@ -109,10 +109,10 @@ theorem digit-step-twice
     membership, from D2
 
 2.  10 divides (t + 1) − s(t)
-    thm:digit-step-divides
+    lem:digit-step-divides
 
 3.  10 divides (s(t) + 1) − s(s(t))
-    thm:digit-step-divides t := s(t), from 1
+    lem:digit-step-divides t := s(t), from 1
 
 4.  s(s(t)) ≠ t
     contradiction
@@ -134,7 +134,7 @@ theorem digit-step-twice
             10 divides 2                                        algebra
           requires s(t) ∈ ℝ: membership, from 1
 
-theorem decimal-number
+lemma decimal-number
   note        The digits name a real number x: the least upper bound of the
               decimals cut off after k digits, L(k). Each U(k), the same
               decimal with its last digit one higher, is an upper bound, so x
@@ -732,13 +732,13 @@ let e(n) = s(D(f(n), n)), for n ∈ ℕ                                  (D3)
           membership, from D2, 1
 
     2.2.  0 ≤ s(D(f(n), n)) and s(D(f(n), n)) ≤ 9
-          thm:digit-range t := D(f(n), n), from 1
+          lem:digit-range t := D(f(n), n), from 1
 
     2.3.  s(D(f(n), n)) ≠ D(f(n), n)
-          thm:digit-step t := D(f(n), n), from 1
+          lem:digit-step t := D(f(n), n), from 1
 
     2.4.  s(s(D(f(n), n))) ≠ D(f(n), n)
-          thm:digit-step-twice t := D(f(n), n), from 1
+          lem:digit-step-twice t := D(f(n), n), from 1
 
     2.5.  s(D(f(n), n)) ∈ ℤ and 0 ≤ s(D(f(n), n)) and s(D(f(n), n)) ≤ 9
           and s(D(f(n), n)) ≠ D(f(n), n) and s(s(D(f(n), n))) ≠ D(f(n), n)
@@ -771,7 +771,7 @@ let e(n) = s(D(f(n), n)), for n ∈ ℕ                                  (D3)
           inequalities, from 2
 
 6.  x ∈ ℝ. For all n ∈ ℕ, D(x, n) = e(n) or D(x, n) = s(e(n)).
-    obtain x: thm:decimal-number d := e, from 5
+    obtain x: lem:decimal-number d := e, from 5
     requires e : ℕ → ℤ: from 4
 
 7.  For all n ∈ ℕ, f(n) ≠ x.

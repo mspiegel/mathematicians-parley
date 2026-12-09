@@ -4,7 +4,7 @@ import axiom              stdlib/numbers/trichotomy
 import mundane theorem    stdlib/numbers/int-closure
 import definition         stdlib/divisibility/gcd
 import definition         stdlib/counting/C
-import theorem            proofs/wiedijk/triangle-inequality/abs-bounds as abs-sum
+import lemma              proofs/wiedijk/triangle-inequality/abs-bounds as abs-sum
 import definition         tests/docs/tri/T as U (D1)
 import definition         tests/docs/tri/B
 import definition         stdlib/calculus/upper-bound
@@ -68,7 +68,7 @@ theorem bounded-by-its-size
   then x ≤ |x|. −x ≤ |x|.
 
 1.  x ≤ |x|. −x ≤ |x|.
-    thm:abs-sum
+    lem:abs-sum
 
 theorem the-third-triangular-number
   then U(3) = 6

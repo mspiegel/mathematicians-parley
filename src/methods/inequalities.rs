@@ -2,13 +2,13 @@
 //! claim follows by linear arithmetic over an ordered field from what the
 //! lines it cites say, each part of them, and the bounds a membership among
 //! them implies. The arithmetic is `linear`'s; the proof the build writes of
-//! what is decided here is `crate::elab::calculators`.
+//! what is decided here is `crate::metamath::calculators`.
 
 use std::collections::BTreeSet;
 
 use num_traits::Zero;
 
-use crate::mm::kernel::{FloatLabels, Term};
+use crate::term::{FloatLabels, Term};
 
 use super::algebra::parts;
 use super::field::q;

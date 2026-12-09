@@ -119,7 +119,7 @@ pub(super) fn substitution_reading(
         .as_deref()
         .filter(|s| !is_define(s))
         .and_then(|s| scope.get(s).filter(|st| known.reads(st)).map(|st| (s, st)));
-    let source_says: Vec<super::super::library::Said> =
+    let source_says: Arc<[super::super::library::Said]> =
         from_line.map(|(_, st)| known.says(st)).unwrap_or_default();
     let place_of = |s: &super::super::library::Said| {
         from_line.and_then(|(line, st)| {
@@ -134,7 +134,7 @@ pub(super) fn substitution_reading(
     let equations: Vec<(Node, Option<FirstAt>)> = match &just.equation {
         Some(written) => {
             let equation = known.whole_as_written(written)?;
-            let [left, right] = equation.children.as_slice() else {
+            let [left, right] = equation.children() else {
                 return None;
             };
             // An equation worked out where it stands, `(arithmetic)`, is a
@@ -148,8 +148,8 @@ pub(super) fn substitution_reading(
                 );
                 if let super::super::formulas::Worked::Fails(why) = worked {
                     return fault(format!(
-                        "step {} takes {} from arithmetic, which {why}",
-                        step.number,
+                        "{} takes {} from arithmetic, which {why}",
+                        step.called(),
                         known.print(&equation)
                     ));
                 }
@@ -165,8 +165,8 @@ pub(super) fn substitution_reading(
             let there = at.is_some() || source_define.as_ref().is_some_and(says_it);
             if let (true, false, Some(source)) = (said, there, &source) {
                 return fault(format!(
-                    "step {} takes {} from {source}, which does not say it",
-                    step.number,
+                    "{} takes {} from {source}, which does not say it",
+                    step.called(),
                     known.print(&equation)
                 ));
             }
@@ -190,13 +190,14 @@ pub(super) fn substitution_reading(
             let equations: Vec<(Node, Option<FirstAt>)> = equations
                 .into_iter()
                 .filter(|(e, _)| {
-                    known.ctx.equations.contains(&e.notation()) && e.children.len() == 2
+                    known.ctx.equations.contains(&e.notation())
+                        && e.children().len() == 2
                 })
                 .collect();
             if equations.is_empty() {
                 return fault(format!(
-                    "step {} substitutes {source}, which says no equation to put",
-                    step.number
+                    "{} substitutes {source}, which says no equation to put",
+                    step.called()
                 ));
             }
             equations
@@ -212,8 +213,8 @@ pub(super) fn substitution_reading(
             // define.
             if is_define(into) {
                 return fault(format!(
-                    "step {} puts its equation into {into}, which is a define and no line; a step citing {into} writes the line it gives",
-                    step.number
+                    "{} puts its equation into {into}, which is a define and no line; a step citing {into} writes the line it gives",
+                    step.called()
                 ));
             }
             // A reference to nothing is `check_references`'s to report.
@@ -234,7 +235,7 @@ pub(super) fn substitution_reading(
         }
         // With no line to put it into, the claim `t = t′`, where t′ is t
         // rewritten: it starts from either side and makes the other.
-        None => match claim.children.as_slice() {
+        None => match claim.children() {
             [t, rewritten] if known.ctx.equations.contains(&claim.notation()) => {
                 [(t, rewritten, 0), (rewritten, t, 1)]
                     .into_iter()
@@ -253,7 +254,7 @@ pub(super) fn substitution_reading(
     // The first equation, way and start whose putting makes the aim, each
     // read in the standard order (`Known::substituted`).
     let made = equations.iter().find_map(|(equation, from)| {
-        let [left, right] = equation.children.as_slice() else {
+        let [left, right] = equation.children() else {
             return None;
         };
         ways.iter().find_map(|way| {
@@ -266,8 +267,8 @@ pub(super) fn substitution_reading(
     let Some((equation, from, way, start)) = made else {
         return fault(match &just.equation {
             Some(_) => format!(
-                "step {} claims {}, which putting one side of {} for the other does not make",
-                step.number,
+                "{} claims {}, which putting one side of {} for the other does not make",
+                step.called(),
                 known.print(&claim),
                 known.print(&equations[0].0)
             ),
@@ -278,7 +279,7 @@ pub(super) fn substitution_reading(
             ),
         });
     };
-    let [left, right] = equation.children.as_slice() else {
+    let [left, right] = equation.children() else {
         return None;
     };
     // An identity element the putting makes and the claim leaves out is
@@ -293,8 +294,8 @@ pub(super) fn substitution_reading(
         .first()
         .map(|left| {
             format!(
-                "step {} drops an identity element from what the substitution makes, and nothing says {} is a number; a requires line says it",
-                step.number,
+                "{} drops an identity element from what the substitution makes, and nothing says {} is a number; a requires line says it",
+                step.called(),
                 known.print(left)
             )
         })
@@ -515,7 +516,7 @@ pub fn sentence_substitutions(
         if claims.len() < 2 || sentences.len() != claims.len() {
             continue;
         }
-        let [left, right] = s.equation.children.as_slice() else {
+        let [left, right] = s.equation.children() else {
             continue;
         };
         let mut each = Vec::new();
@@ -592,7 +593,7 @@ pub(super) fn put_found(
     library: &Library,
     known: &Known,
 ) -> Option<(SubstitutionPlaces, Meeting)> {
-    let [left, right] = equation.children.as_slice() else {
+    let [left, right] = equation.children() else {
         return None;
     };
     matching::substitution_places(start, aim, left, right)
@@ -623,7 +624,7 @@ pub(super) fn place_flips(
     equation: &Node,
     known: &Known,
 ) -> Vec<Flip> {
-    let [left, right] = equation.children.as_slice() else {
+    let [left, right] = equation.children() else {
         return Vec::new();
     };
     let was = match put.turned {
@@ -635,7 +636,7 @@ pub(super) fn place_flips(
         .filter_map(|path| {
             let mut at = start;
             for &k in path {
-                at = at.children.get(k)?;
+                at = at.children().get(k)?;
             }
             known.alike_how(was, at)
         })
@@ -723,8 +724,8 @@ pub fn check_obtained(
                 &thm.path,
                 just.line,
                 format!(
-                    "step {} obtains from {item}, which says there is one only from something the step does not cite",
-                    step.number
+                    "{} obtains from {item}, which says there is one only from something the step does not cite",
+                    step.called()
                 ),
             );
         }
@@ -926,8 +927,8 @@ pub(super) fn obtained_reading(
                 reading.faults.push((
                     just.line,
                     format!(
-                        "step {} obtains {} from a line, which {says}",
-                        step.number,
+                        "{} obtains {} from a line, which {says}",
+                        step.called(),
                         names.join(", ")
                     ),
                 ));
@@ -952,8 +953,10 @@ pub(super) fn obtained_reading(
                 groups
                     .iter()
                     .flat_map(|g| &g.gives)
-                    .filter(|g| g.notation() == BICONDITIONAL && g.children.len() == 2)
-                    .map(|g| filled(&g.children[1], seed, &library.ctx))
+                    .filter(|g| {
+                        g.notation() == BICONDITIONAL && g.children().len() == 2
+                    })
+                    .map(|g| filled(&g.children()[1], seed, &library.ctx))
                     .find_map(|right| match exhibited(&right, library) {
                         Some(_) => Some(right),
                         None => conjuncts(&right, library)
@@ -972,7 +975,7 @@ pub(super) fn obtained_reading(
                     .gives
                     .iter()
                     .map(|g| filled(g, &taken.binding, &library.ctx))
-                    .find_map(|g| match (g.notation(), g.children.as_slice()) {
+                    .find_map(|g| match (g.notation(), g.children()) {
                         _ if exhibited(&g, library).is_some() => Some(g),
                         (BICONDITIONAL, [_, right])
                             if exhibited(right, library).is_some() =>
@@ -997,10 +1000,10 @@ pub(super) fn obtained_reading(
     // Where the body stands in the "there is", down each one it is under.
     let mut body_at: Vec<usize> = Vec::new();
     while order.len() < names.len() {
-        let Some(last) = body.children.last() else {
+        let Some(last) = body.children().last() else {
             break;
         };
-        let kids = &body.children;
+        let kids = &body.children();
         match body.notation() {
             THERE_IS if kids.len() == 3 => order.push(ExistsLetter {
                 name: &kids[0],
@@ -1018,20 +1021,20 @@ pub(super) fn obtained_reading(
         if !library.ctx.existences.contains(&body.notation()) {
             let from = just.cited_item().unwrap_or_else(|| "a line".to_string());
             reading.faults.push((
-                    just.line,
-                    format!(
-                        "step {} obtains {} from {from}, which says no \"there is\" of as many",
-                        step.number,
-                        names.join(", ")
-                    ),
-                ));
+                just.line,
+                format!(
+                    "{} obtains {} from {from}, which says no \"there is\" of as many",
+                    step.called(),
+                    names.join(", ")
+                ),
+            ));
             return Some(reading);
         }
         return None;
     }
     let mut put = Binding::new();
     for (ExistsLetter { name: letter, .. }, name) in order.iter().zip(&names) {
-        if letter.text != *name {
+        if letter.text() != *name {
             let written = Written::new(*name, &thm.path, just.line);
             let Some(named) = written
                 .formula()
@@ -1040,7 +1043,7 @@ pub(super) fn obtained_reading(
             else {
                 continue;
             };
-            put.insert(letter.text, named);
+            put.insert(letter.text(), named);
         }
     }
     let Some(said) = step
@@ -1076,7 +1079,7 @@ pub(super) fn obtained_reading(
         if missed {
             // Said as the claim's sentence spells a membership, as `there is
             // X ⊆ A` writes its binder: X ⊆ A, not X ∈ 𝒫A.
-            let shown = match (claimed.notation(), domain.children.as_slice()) {
+            let shown = match (claimed.notation(), domain.children()) {
                 (SUBSET, [whole]) => {
                     let part = vec![(*letter).clone(), whole.clone()];
                     let part = page::made(library.env.g, SUBSET_OF, part);
@@ -1087,8 +1090,8 @@ pub(super) fn obtained_reading(
             reading.faults.push((
                 step.line,
                 format!(
-                    "step {} claims {}, and what it obtains says {}",
-                    step.number,
+                    "{} claims {}, and what it obtains says {}",
+                    step.called(),
                     known.print(claimed),
                     known.print(&shown)
                 ),
@@ -1151,8 +1154,8 @@ pub(super) fn obtained_reading(
         reading.faults.push((
             step.line,
             format!(
-                "step {} claims other than what it obtains, which says {}",
-                step.number,
+                "{} claims other than what it obtains, which says {}",
+                step.called(),
                 says.join(". ")
             ),
         ));

@@ -7,6 +7,7 @@ public import Mathlib.Data.Set.Defs
 public import Mathlib.Data.Set.Operations
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -28,7 +29,7 @@ public section
 
 namespace Parley.Proofs.Setmm.GroupCancellation.LeftCancellation
 
-theorem left_cancellation {G : Type*} [Group G] (a : G) (hH2 : a ∈ (Set.univ : Set G)) (b : G) (hH3 : b ∈ (Set.univ : Set G)) (g : G) (hH4 : g ∈ (Set.univ : Set G)) :
+lemma left_cancellation {G : Type*} [Group G] (a : G) (hH2 : a ∈ (Set.univ : Set G)) (b : G) (hH3 : b ∈ (Set.univ : Set G)) (g : G) (hH4 : g ∈ (Set.univ : Set G)) :
     (g * a = g * b ↔ a = b) := by
   -- the theorem. both directions
   constructor
@@ -36,7 +37,7 @@ theorem left_cancellation {G : Type*} [Group G] (a : G) (hH2 : a ∈ (Set.univ :
     intro hD1
     -- 1. axi:group-inverse-closed a := g, from H4
     have s1 : g⁻¹ ∈ (Set.univ : Set G) := by exact (Parley.Items.Stdlib.Groups.axi_group_inverse_closed (G := G) (a := g) (Set.mem_univ _))
-    -- 2. thm:the-left-inverse a := g, from H4
+    -- 2. lem:the-left-inverse a := g, from H4
     have s2 : g⁻¹ * g = (1 : G) := by exact (Parley.Proofs.Setmm.GroupCancellation.TheLeftInverse.the_left_inverse (G := G) (a := g) (Set.mem_univ _))
     -- 3. axi:group-associative a := g⁻¹, b := g, c := a, from H2, H4, 1
     have s3 : g⁻¹ * g * a = g⁻¹ * (g * a) := by exact (Parley.Items.Stdlib.Groups.axi_group_associative (G := G) (a := g⁻¹) (b := g) (c := a) (Set.mem_univ _) (Set.mem_univ _) (Set.mem_univ _))

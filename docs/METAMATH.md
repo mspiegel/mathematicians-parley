@@ -23,7 +23,7 @@ https://github.com/metamath/metamath-knife.
 
 What every backend shares, the checker's record and the rules each proof
 is held to, is in `ELABORATION.md`. This document is the Metamath
-elaborator's, in `src/elab/`.
+elaborator's, in `src/metamath/`.
 
 Every theorem in `proofs/` elaborates, and `parley build metamath` writes one artifact
 for each, one for the definitions, one for the library's own proofs, and one
@@ -38,7 +38,7 @@ it proves. Each lemma there is a proof worksheet: a step a line, naming the
 lemma it applies, the steps it takes and the formula it proves, and what the
 step substitutes is read off by matching, so a step is checked as it is read
 and the proof is compressed only when `proved.mm` is written
-(`src/proofs/worksheet.rs`). `src/proofs/comparison/` holds the hand elaborations kept for
+(`src/metamath/proofs/worksheet.rs`). `src/metamath/proofs/comparison/` holds the hand elaborations kept for
 comparison, each written to `corpus/elaboration/<name>.mm`.
 
 Two things shape the whole design. A step is elaborated in deduction form, so
@@ -67,7 +67,7 @@ bridged on set.mm's side, and a proof reads as a mathematician writes it.
    left to discharge. It matches modulo declared rules, each a set.mm
    theorem, as decision 5 of `GOALS.md` asks, and each application a step of
    the proof. Two things written differently are the same claim when they
-   reach one standard form (`same` in `src/elab/matcher/`):
+   reach one standard form (`same` in `src/metamath/matcher/`):
    - a one-way rule (`rules::STANDARD`) rewrites toward the side whose
      variables all appear on the other, which is what makes rewriting end
      and have one answer: `df-3or`, `df-ne`, the ℝ⁺ spellings, `rextru`;
@@ -128,7 +128,7 @@ names. It hands the build a `CheckedCorpus`: the corpus as read, the
 grammar it read with, and a `CheckedTheorem` for each theorem. The build
 refuses a theorem the checker reports anything in, with the checker's own
 message, and otherwise elaborates it from the record (`GOALS.md` decision
-19). What `src/elab/` keeps is set.mm's side: proving memberships and
+19). What `src/metamath/` keeps is set.mm's side: proving memberships and
 sethood, standard-form lemma chains, the commuting set.mm's spellings need,
 and a lemma's own bound letters. A step the checker accepts and the build
 cannot prove is a fault in the build. It is reported as one ("the build
@@ -145,7 +145,7 @@ every item's groups, the records' sorts and each proved theorem's statement
 as a citation reads it (`LibraryReading`), and with each theorem the
 definitions from outside it and those its statement is read with. Clippy
 denies the parser's entry points, and the sort and library readers built on
-them, inside `src/elab` (`clippy.toml`).
+them, inside `src/metamath` (`clippy.toml`).
 
 **Growth goes into the tables first.** A pilot that meets a new difference
 between the page and set.mm adds a rule or a table entry. A new part is for a
@@ -158,20 +158,20 @@ are. Each family is one table, so the next one is added in one place, and each
 pilot is the test of whether the list still holds.
 
 **What is true of the code today.** Each part is a module, and each is an
-`impl` block on the one `Elaborator` in `src/elab/state.rs` (727 lines),
+`impl` block on the one `Elaborator` in `src/metamath/state.rs` (727 lines),
 which holds the state they share:
 
 | part | module | lines |
 |---|---|---|
 | the checker | `src/checker/` | 13,086 |
 | the methods' procedures, which the checker runs | `src/methods/`, deciding in `field.rs`, `linear.rs` | 3,953 |
-| reading | `src/elab/reading.rs` | 1,009 |
-| scopes | `src/elab/scopes/` | 4,075 |
-| the matcher | `src/elab/matcher/` | 9,289 |
+| reading | `src/metamath/reading.rs` | 1,009 |
+| scopes | `src/metamath/scopes/` | 4,075 |
+| the matcher | `src/metamath/matcher/` | 9,289 |
 | rule tables, as data | `src/rules.rs` | 1,230 |
-| rule tables, read | `src/elab/tables/` | 3,239 |
-| the calculators | `src/elab/calculators/`, `normal/` | 9,760 |
-| the proof rules | `src/elab/provenance.rs` | 889 |
+| rule tables, read | `src/metamath/tables/` | 3,239 |
+| the calculators | `src/metamath/calculators/`, `normal/` | 9,760 |
+| the proof rules | `src/metamath/provenance.rs` | 889 |
 | what a cited item asks and gives, shared with the checker | `src/citing/` | 3,126 |
 
 `src/citing/` depends on neither tool: the checker and the elaborator each
@@ -179,7 +179,7 @@ read a citation from the page and hand it the nodes, and it answers which
 group of the item the citation takes, under what binding, and what the item
 then asks (`asked`) or says there is (`obtained`).
 
-What `src/elab/elaborate/` keeps (7,784 lines) is the step loop, the handler
+What `src/metamath/elaborate/` keeps (7,784 lines) is the step loop, the handler
 for each kind of step, citing an item or a corpus theorem, the definition
 readings, and writing the file. Each part changes the shared state only
 through its own methods: the frames through the scopes (`frames_kept`,
@@ -261,10 +261,10 @@ rather than searching the declared equivalences for it. The largest grew by
 
 ## The statement a theorem becomes
 
-Hypotheses are conjoined into an antecedent. `thm:proofs/wiedijk/sqrt2-irrational/odd-square` —
+Hypotheses are conjoined into an antecedent. `lem:proofs/wiedijk/sqrt2-irrational/odd-square` —
 
 ```
-theorem odd-square
+lemma odd-square
   let n ∈ ℤ                                                           (H1)
   assume n is odd                                                     (H2)
   then n² is odd
@@ -339,7 +339,14 @@ first case of `intermediate-value` obtains δ and then x₁. More than two cases
 follow the disjunction the block cites, which is built from the left:
 `jaodan` makes one case of the first two, over their disjunction, and
 `mpjaodan` closes on the last. The cases must be that disjunction's, in its
-order.
+order. A `cases` citing several lines opens each case over all its
+assumptions, the first line's side first: ( ( scope ∧ A ) ∧ B ). The cases
+sharing a side A of the first line are joined as above over the later
+lines' disjunctions, each weakened to ( scope ∧ A ) by `adantr`, and what
+that gives for each side of the first line is joined over the first line's
+disjunction. The checker records how many sides each line has
+(`CasesSplit::sides`), so the elaborator reads which case is which
+combination from the record.
 
 An `obtain` of two names at once is `rexlimdvva` — one lemma, not two nested
 discharges. set.mm has no such lemma for three, so an `obtain` of three names
@@ -502,7 +509,7 @@ last three, which `proofs/wiedijk/schroeder-bernstein.proof` is the proof of.
 This is the only rule anywhere in the expansion that is about *where* a step
 may be emitted rather than about which lemma it emits.
 
-**What a scope owns, in the code.** `src/elab/scopes/` keeps the frames, and
+**What a scope owns, in the code.** `src/metamath/scopes/` keeps the frames, and
 nothing outside it pushes or drops one: a route that widens the scope for a
 moment — a binder's membership while `settle` proves a universal, each side of
 an `inequalities` split — opens it inside `frames_kept`, which gives the frames
@@ -859,7 +866,10 @@ The statement is read with those written out (`from_outside`), so its set.mm
 form never names them and a theorem citing it needs none of them. The proof
 introduces them at its first step, as any define above the first step is,
 and its steps are about the names; the last step's claim is carried to the
-written-out statement by `same`. A cited theorem's own lines are read in its
+written-out statement by `same`. Under a `suffices` line the last step is
+the line's justification, elaborated as any step is, after the block that
+proves the goal. The kernel proof is the one a step 1 proving the goal and
+a step 2 citing it would give. A cited theorem's own lines are read in its
 own file's definitions (`in_its_names`), so its T is its file's T whatever
 the citing proof calls T; an `obtain` from one parses its conclusion the same
 way, with the theorem's sorts, so a letter its `let` lines give, such as a
@@ -1395,7 +1405,7 @@ one rule both tools read, `citing::reason`, over a view each gives of a
 term (`OnceAsk`): the checker of the page's sentences, the build of its
 kernel terms, including terms the page never writes, as a lemma's own side
 conditions. The build proves the reason the rule gives and decides nothing
-of its own (`introduced_membership` in `src/elab/tables/`), and searches
+of its own (`introduced_membership` in `src/metamath/tables/`), and searches
 nothing:
 
 - a term a line the step names puts in a number system is a number there,
@@ -1522,7 +1532,7 @@ nothing to what it looks at.
 
 What a route is handed is only what the proof being built may rest on:
 inside a step, what R1 allows it; while a requires line, a chain line or a
-row is proved, what R2 allows the line. `in_hand` (`src/elab/in_hand.rs`)
+row is proved, what R2 allows the line. `in_hand` (`src/metamath/in_hand.rs`)
 makes that table once, where the proof starts: a step's method, a requires
 line (`side`), a chain line or row (`as_a_step`), an obtain, a block
 reaching its parts, and an outer frame (`frames_facts`). No route narrows for
@@ -2237,7 +2247,7 @@ as any antecedent is, by `id`.
 Three rules follow, each a defect naming the line. R1 and R2 are checked
 where the proof is sealed, and R3 is the checker's. A step's proof, a
 block's, and an obtain's source all pass through
-one `check_step` in `src/elab/provenance.rs`, which applies R1 and then
+one `check_step` in `src/metamath/provenance.rs`, which applies R1 and then
 seals; what it allows is `named`, the step's entry in the checker's record
 of what each step, block and requires line may rest on
 (`CheckedTheorem::rests_on`), with the sorts in scope; `in_hand` narrows the

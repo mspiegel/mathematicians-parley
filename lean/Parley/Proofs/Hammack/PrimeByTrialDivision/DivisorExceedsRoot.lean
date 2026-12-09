@@ -10,6 +10,7 @@ public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -33,7 +34,7 @@ public section
 
 namespace Parley.Proofs.Hammack.PrimeByTrialDivision.DivisorExceedsRoot
 
-theorem divisor_exceeds_root (p : ℤ) (hH1 : 0 < p) (d : ℤ) (hH2 : 0 < d) (hH3 : 2 ≤ d) (hH4 : d ∣ p) (hH5 : ∀ n : ℤ, 0 < n → 2 ≤ n ∧ (n : ℝ) ≤ Real.sqrt (p : ℝ) → ¬ n ∣ p) :
+lemma divisor_exceeds_root (p : ℤ) (hH1 : 0 < p) (d : ℤ) (hH2 : 0 < d) (hH3 : 2 ≤ d) (hH4 : d ∣ p) (hH5 : ∀ n : ℤ, 0 < n → 2 ≤ n ∧ (n : ℝ) ≤ Real.sqrt (p : ℝ) → ¬ n ∣ p) :
     p < d * d := by
   -- 1. def:sqrt x := p
   have r22_1 : p ≥ 0 := by linarith only [hH1]

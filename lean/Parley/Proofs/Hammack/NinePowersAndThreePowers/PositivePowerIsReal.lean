@@ -5,6 +5,7 @@ public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -21,7 +22,7 @@ public section
 
 namespace Parley.Proofs.Hammack.NinePowersAndThreePowers.PositivePowerIsReal
 
-theorem positive_power_is_real (a : ℝ) (m : ℤ) (hH3 : a > 0) :
+lemma positive_power_is_real (a : ℝ) (m : ℤ) (hH3 : a > 0) :
     True := by
   -- 1. mun:nonneg-or-neg x := m
   have s1 : m ≥ 0 ∨ m < 0 := by exact (Parley.Items.Stdlib.Numbers.mun_nonneg_or_neg (x := m))

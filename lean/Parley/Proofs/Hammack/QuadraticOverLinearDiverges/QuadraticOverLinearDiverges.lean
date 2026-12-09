@@ -43,48 +43,48 @@ namespace Parley.Proofs.Hammack.QuadraticOverLinearDiverges.QuadraticOverLinearD
 
 theorem quadratic_over_linear_diverges (a : ℤ → ℝ) (hH2 : ∀ n : ℤ, 0 < n → a n = (2 * (n : ℝ) ^ 2 + 1) / (3 * (n : ℝ) - 1)) :
     (∀ M : ℝ, ∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n > N → a n > M)) := by
-  -- 1. proof
+  -- the theorem. proof
   intro M
-  -- 1.1. obtain N: thm:archimedean-natural x := 3M
-  obtain ⟨N, s1_1a, s1_1b⟩ := (Parley.Items.Stdlib.Numbers.thm_archimedean_natural (x := 3 * M))
-  -- 1.2. proof
-  have s1_2 : ∀ n : ℤ, 0 < n → n > N → a n > M := by
+  -- 1. obtain N: thm:archimedean-natural x := 3M
+  obtain ⟨N, s1a, s1b⟩ := (Parley.Items.Stdlib.Numbers.thm_archimedean_natural (x := 3 * M))
+  -- 2. proof
+  have s2 : ∀ n : ℤ, 0 < n → n > N → a n > M := by
     intro n hK2
     intro hA1
-    -- 1.2.1. inequalities, from K2
-    have s1_2_1 : n ≥ 1 := by linarith only [hK2]
-    -- 1.2.2. inequalities, from K2
-    have s1_2_2 : n > 0 := by linarith only [hK2]
-    -- 1.2.3. inequalities
-    have s1_2_3 : 3 * n - 1 ≥ 2 := by linarith only [s1_2_1]
-    -- 1.2.4. inequalities, from 1.2.3
-    have s1_2_4 : 3 * n - 1 > 0 := by linarith only [s1_2_3]
-    -- 1.2.5. inequalities
-    have s1_2_5 : 3 * n - 1 ≠ 0 := ne_of_gt (by linarith only [s1_2_4])
-    -- 1.2.6. inequalities
-    have s1_2_6 : (n : ℚ) ^ 2 - (n : ℚ) / 3 < (n : ℚ) ^ 2 := by linarith only [(show (n : ℚ) > 0 by exact_mod_cast s1_2_2)]
-    -- 1.2.7. mun:square-nonneg x := n
-    have s1_2_7 : n ^ 2 ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_square_nonneg (x := n))
-    -- 1.2.8. inequalities, from 1.2.7
-    have s1_2_8 : 0 < n ^ 2 + 1 := by linarith only [s1_2_7]
-    -- 1.2.9. inequalities
-    have s1_2_9 : n ^ 2 < 2 * n ^ 2 + 1 := by linarith only [s1_2_8]
-    -- 1.2.10. calculation
-    have r64_1 : 3 * n - 1 ≠ 0 := by exact s1_2_5
-    have s1_2_10 : (3 * (n : ℝ) - 1) * ((n : ℝ) / 3) < (3 * (n : ℝ) - 1) * a n := by
+    -- 2.1. inequalities, from K2
+    have s2_1 : n ≥ 1 := by linarith only [hK2]
+    -- 2.2. inequalities, from K2
+    have s2_2 : n > 0 := by linarith only [hK2]
+    -- 2.3. inequalities
+    have s2_3 : 3 * n - 1 ≥ 2 := by linarith only [s2_1]
+    -- 2.4. inequalities, from 2.3
+    have s2_4 : 3 * n - 1 > 0 := by linarith only [s2_3]
+    -- 2.5. inequalities
+    have s2_5 : 3 * n - 1 ≠ 0 := ne_of_gt (by linarith only [s2_4])
+    -- 2.6. inequalities
+    have s2_6 : (n : ℚ) ^ 2 - (n : ℚ) / 3 < (n : ℚ) ^ 2 := by linarith only [(show (n : ℚ) > 0 by exact_mod_cast s2_2)]
+    -- 2.7. mun:square-nonneg x := n
+    have s2_7 : n ^ 2 ≥ 0 := by exact (Parley.Items.Stdlib.Numbers.mun_square_nonneg (x := n))
+    -- 2.8. inequalities, from 2.7
+    have s2_8 : 0 < n ^ 2 + 1 := by linarith only [s2_7]
+    -- 2.9. inequalities
+    have s2_9 : n ^ 2 < 2 * n ^ 2 + 1 := by linarith only [s2_8]
+    -- 2.10. calculation
+    have r63_1 : 3 * n - 1 ≠ 0 := by exact s2_5
+    have s2_10 : (3 * (n : ℝ) - 1) * ((n : ℝ) / 3) < (3 * (n : ℝ) - 1) * a n := by
       calc (3 * (n : ℝ) - 1) * ((n : ℝ) / 3) = (n : ℝ) ^ 2 - (n : ℝ) / 3 := by ring1
-        _ < (n : ℝ) ^ 2 := (show (n : ℝ) ^ 2 - (n : ℝ) / 3 < (n : ℝ) ^ 2 by have h := (Rat.cast_lt (K := ℝ)).mpr s1_2_6; simp only [Rat.cast_sub, Rat.cast_div, Rat.cast_pow, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h)
-        _ < 2 * (n : ℝ) ^ 2 + 1 := by exact_mod_cast s1_2_9
-        _ = (3 * (n : ℝ) - 1) * a n := by have hz1 : (n : ℝ) * 3 - 1 ≠ 0 := (by rw [show (n : ℝ) * 3 - 1 = 3 * (n : ℝ) - 1 by ring]; exact (by exact_mod_cast r64_1)); linear_combination (norm := (field)) (-(3 * (n : ℝ)) + 1) * (hH2 n hK2)
-    -- 1.2.11. mun:less-scaled x := n/3, y := a(n), c := 3n − 1, from 1.2.4, 1.2.10
-    have s1_2_11 : (n : ℝ) / 3 < a n := ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := (n : ℝ) / 3) (y := a n) (c := 3 * (n : ℝ) - 1) (by exact_mod_cast s1_2_4))).mpr s1_2_10
-    -- 1.2.12. transitivity, from 1.1, A1
-    have s1_2_12 : 3 * M < (n : ℝ) := by exact lt_trans s1_1b (show (n : ℝ) > (N : ℝ) by exact_mod_cast hA1)
-    -- 1.2.13. inequalities
-    have s1_2_13 : M < (n : ℝ) / 3 := by linarith only [s1_2_12]
-    -- 1.2.14. transitivity, from 1.2.13, 1.2.11
-    exact lt_trans s1_2_13 s1_2_11
-  -- 1.3. exhibit, from 1.2
-  exact ⟨N, s1_1a, s1_2⟩
+        _ < (n : ℝ) ^ 2 := (show (n : ℝ) ^ 2 - (n : ℝ) / 3 < (n : ℝ) ^ 2 by have h := (Rat.cast_lt (K := ℝ)).mpr s2_6; simp only [Rat.cast_sub, Rat.cast_div, Rat.cast_pow, Rat.cast_ofNat, Rat.cast_intCast] at h; exact h)
+        _ < 2 * (n : ℝ) ^ 2 + 1 := by exact_mod_cast s2_9
+        _ = (3 * (n : ℝ) - 1) * a n := by have hz1 : (n : ℝ) * 3 - 1 ≠ 0 := (by rw [show (n : ℝ) * 3 - 1 = 3 * (n : ℝ) - 1 by ring]; exact (by exact_mod_cast r63_1)); linear_combination (norm := (field)) (-(3 * (n : ℝ)) + 1) * (hH2 n hK2)
+    -- 2.11. mun:less-scaled x := n/3, y := a(n), c := 3n − 1, from 2.4, 2.10
+    have s2_11 : (n : ℝ) / 3 < a n := ((Parley.Items.Stdlib.Numbers.mun_less_scaled (x := (n : ℝ) / 3) (y := a n) (c := 3 * (n : ℝ) - 1) (by exact_mod_cast s2_4))).mpr s2_10
+    -- 2.12. transitivity, from 1, A1
+    have s2_12 : 3 * M < (n : ℝ) := by exact lt_trans s1b (show (n : ℝ) > (N : ℝ) by exact_mod_cast hA1)
+    -- 2.13. inequalities
+    have s2_13 : M < (n : ℝ) / 3 := by linarith only [s2_12]
+    -- 2.14. transitivity, from 2.13, 2.11
+    exact lt_trans s2_13 s2_11
+  -- 3. exhibit, from 2
+  exact ⟨N, s1a, s2⟩
 
 end Parley.Proofs.Hammack.QuadraticOverLinearDiverges.QuadraticOverLinearDiverges

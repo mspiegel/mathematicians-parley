@@ -51,13 +51,13 @@ pub type Introduced = IndexMap<String, System>;
 /// The letter and number system a sentence `x ∈ ℝ` introduces; None for
 /// any other sentence, a term in place of the letter included.
 pub fn introduction(said: &Node) -> Option<(String, System)> {
-    let [letter, set] = said.children.as_slice() else {
+    let [letter, set] = said.children() else {
         return None;
     };
     if said.spelling() != IN || !letter.is_name() {
         return None;
     }
-    Some((letter.text.to_string(), set_system(set)?))
+    Some((letter.text().to_string(), set_system(set)?))
 }
 
 /// The number system a member of `set` is in: a number system's own, a
@@ -65,11 +65,11 @@ pub fn introduction(said: &Node) -> Option<(String, System)> {
 /// same for each with points taken out, since a member of S ∖ {c} is a
 /// member of S: x ∈ ℝ ∖ {0} is in ℝ. None for a set none of these is.
 pub fn set_system(set: &Node) -> Option<System> {
-    if let ([from, _], true) = (set.children.as_slice(), set.spelling() == WITHOUT) {
+    if let ([from, _], true) = (set.children(), set.spelling() == WITHOUT) {
         return set_system(from);
     }
     match set.notation() {
-        NUMBER_SYSTEMS => System::of_sign(&set.text),
+        NUMBER_SYSTEMS => System::of_sign(&set.text()),
         INTEGER_RANGE => range_system(set),
         _ => interval_system(set),
     }
@@ -83,7 +83,7 @@ pub fn set_system(set: &Node) -> Option<System> {
 /// are numbers is checked where the interval is written
 /// (`closed_interval`).
 pub fn interval_system(set: &Node) -> Option<System> {
-    if let ([from, _], true) = (set.children.as_slice(), set.spelling() == WITHOUT) {
+    if let ([from, _], true) = (set.children(), set.spelling() == WITHOUT) {
         return interval_system(from);
     }
     let interval = rules::INTERVAL_WITHIN
@@ -97,7 +97,7 @@ pub fn interval_system(set: &Node) -> Option<System> {
 /// points not taken out, and the system its ends are in. None for any
 /// other set.
 pub fn closed_interval(set: &Node) -> Option<(&Node, System)> {
-    if let ([from, _], true) = (set.children.as_slice(), set.spelling() == WITHOUT) {
+    if let ([from, _], true) = (set.children(), set.spelling() == WITHOUT) {
         return closed_interval(from);
     }
     let interval = rules::INTERVAL_WITHIN
@@ -116,11 +116,11 @@ pub fn range_system(range: &Node) -> Option<System> {
 /// The row of `rules::RANGE_WITHIN` putting the members of a range {a, …,
 /// b} in its least number system, with set.mm's lemma for it.
 pub fn range_row(range: &Node) -> Option<&'static rules::RangeWithin> {
-    let start = range.children.first()?;
+    let start = range.children().first()?;
     let begins = (start.notation() == NUMERAL)
         .then(|| {
             start
-                .text
+                .text()
                 .parse::<u32>()
                 .ok()
                 .and_then(rules::numeral_label)
@@ -184,14 +184,14 @@ fn said_once_read(
     // bound j of "for all j ∈ {1, …, m}" is, read at a member.
     let mut letters = introduced.clone();
     for f in &parts.facts {
-        let [term, set] = f.children.as_slice() else {
+        let [term, set] = f.children() else {
             continue;
         };
         if f.notation() != MEMBERSHIP || set.notation() != NUMBER_SYSTEMS {
             continue;
         }
-        if let (true, Some(system)) = (term.is_name(), System::of_sign(&set.text)) {
-            letters.entry(term.text.to_string()).or_insert(system);
+        if let (true, Some(system)) = (term.is_name(), System::of_sign(&set.text())) {
+            letters.entry(term.text().to_string()).or_insert(system);
         }
     }
     // Whether and how the page says a membership is the one rule's
@@ -215,7 +215,7 @@ fn said_once_read(
         targets: &library.targets,
         ctx,
     };
-    let mut local = sorts.clone();
+    let mut local = sorts.without_names();
     local.insert("x".into(), Sort::of("number"));
     // The code's own forms, read once here and filled with each term at x
     // and the set at S. A notation database that does not declare what one
@@ -241,8 +241,8 @@ fn said_once_read(
     {
         // A letter a fact puts in a number system is a number, as the bound
         // j of "for all j ∈ {1, …, m}" is, read at a member.
-        let number = node.sort.is("number")
-            || (node.is_name() && letters.contains_key(node.text.as_str()));
+        let number = node.sort().is("number")
+            || (node.is_name() && letters.contains_key(node.text().as_str()));
         if !number || !seen.insert(node.by_shape()) {
             continue;
         }
@@ -300,9 +300,9 @@ fn line_system(shown: &membership::Shown) -> Option<System> {
     let membership::Shown::Stated { line } = shown else {
         return None;
     };
-    let set = line.children.get(1)?;
+    let set = line.children().get(1)?;
     (set.notation() == NUMBER_SYSTEMS)
-        .then(|| System::of_sign(&set.text))
+        .then(|| System::of_sign(&set.text()))
         .flatten()
 }
 
@@ -319,7 +319,7 @@ fn maps_on_domains(parts: &Parts, seeded: &[Node], library: &Library) -> Vec<Nod
         .chain(seeded)
         .flat_map(|n| n.walk())
     {
-        let (MAP, [_, domain, _]) = (node.notation(), node.children.as_slice()) else {
+        let (MAP, [_, domain, _]) = (node.notation(), node.children()) else {
             continue;
         };
         if !seen.insert(node.by_shape()) {
@@ -364,7 +364,7 @@ fn system_form(
 ) -> Option<SystemForm> {
     let set = template(sign, library.env.g, local).ok()?;
     let mut sets = local.clone();
-    sets.insert("S".into(), set.sort.clone());
+    sets.insert("S".into(), set.sort().clone());
     let member = template("x ∈ S", library.env.g, &sets).ok()?;
     Some(SystemForm { set, member })
 }
@@ -392,7 +392,7 @@ fn points_in_plane(
         .chain(&parts.claims)
         .chain(seeded)
         .flat_map(|n| n.walk())
-        .filter(|node| node.is_name() && points.contains(node.text.as_str()))
+        .filter(|node| node.is_name() && points.contains(node.text().as_str()))
         .filter(|node| seen.insert(node.by_shape()))
         .map(|node| {
             let put = Binding::from([(Symbol::of("x"), node.clone())]);
@@ -415,14 +415,14 @@ pub fn a_number(
 ) -> bool {
     let mut letters = bound.clone();
     for f in facts {
-        let (MEMBERSHIP, [name, set]) = (f.notation(), f.children.as_slice()) else {
+        let (MEMBERSHIP, [name, set]) = (f.notation(), f.children()) else {
             continue;
         };
         if let (true, Some(system)) = (
             name.is_name() && set.notation() == NUMBER_SYSTEMS,
-            System::of_sign(&set.text),
+            System::of_sign(&set.text()),
         ) {
-            letters.entry(name.text.to_string()).or_insert(system);
+            letters.entry(name.text().to_string()).or_insert(system);
         }
     }
     let typed: Vec<Node> = facts
@@ -752,7 +752,7 @@ fn pi_parts(term: &Node) -> Option<PiParts> {
     if let Some(v) = value(term) {
         return Some(parts(v, BigRational::zero()));
     }
-    let kids = term.children.as_slice();
+    let kids = term.children();
     Some(match (term.notation(), term.spelling(), kids) {
         (PI, _, []) => parts(BigRational::zero(), BigRational::one()),
         (DEGREES, _, [x]) => parts(
@@ -847,7 +847,7 @@ impl OnceAsk for PageOnce<'_> {
         if term.is_name() {
             return Shape::Letter;
         }
-        match (term.notation(), term.spelling(), term.children.as_slice()) {
+        match (term.notation(), term.spelling(), term.children()) {
             (UNARY_MINUS, _, [a]) => Shape::Negated(a),
             (_, PLUS, [a, b]) => Shape::Operation("caddc", a, b),
             (_, MINUS, [a, b]) => Shape::Operation("cmin", a, b),
@@ -866,7 +866,7 @@ impl OnceAsk for PageOnce<'_> {
             // letter of its own is not it.
             (APPLICATION, _, [head, a])
                 if head.is_name()
-                    && head.text == "ln"
+                    && head.text() == "ln"
                     && !self.letters.contains_key("ln")
                     && value(a).is_some_and(|v| log_taken(&v)) =>
             {
@@ -874,16 +874,16 @@ impl OnceAsk for PageOnce<'_> {
             }
             (APPLICATION, _, [head, a])
                 if head.is_name()
-                    && matches!(head.text.as_str(), "sin" | "cos")
-                    && !self.letters.contains_key(head.text.as_str())
+                    && matches!(head.text().as_str(), "sin" | "cos")
+                    && !self.letters.contains_key(head.text().as_str())
                     && pi_multiple(a).is_some_and(|q| angle_taken(&q)) =>
             {
                 Shape::Real
             }
             (APPLICATION, _, [head, a])
                 if head.is_name()
-                    && matches!(head.text.as_str(), "sin" | "cos" | "exp")
-                    && !self.letters.contains_key(head.text.as_str()) =>
+                    && matches!(head.text().as_str(), "sin" | "cos" | "exp")
+                    && !self.letters.contains_key(head.text().as_str()) =>
             {
                 Shape::Applied(a)
             }
@@ -893,9 +893,10 @@ impl OnceAsk for PageOnce<'_> {
             // The library's C, gcd and lcm: one the theorem introduces as a
             // letter of its own is not it.
             (APPLICATION_TO_TWO, _, [head, a, b])
-                if head.is_name() && !self.letters.contains_key(head.text.as_str()) =>
+                if head.is_name()
+                    && !self.letters.contains_key(head.text().as_str()) =>
             {
-                match head.text.as_str() {
+                match head.text().as_str() {
                     "C" => Shape::Whole("cbc", a, b),
                     "gcd" => Shape::Whole("cgcd", a, b),
                     "lcm" => Shape::Whole("clcm", a, b),
@@ -907,13 +908,13 @@ impl OnceAsk for PageOnce<'_> {
     }
 
     fn letter(&mut self, term: &Node) -> Option<System> {
-        self.letters.get(term.text.as_str()).copied()
+        self.letters.get(term.text().as_str()).copied()
     }
 
     /// A name of the point sort: `let A be a point` or an obtain gives it
     /// the sort, and a step rests on that without naming the line.
     fn point(&mut self, term: &Node) -> bool {
-        term.is_name() && term.sort.is("point")
+        term.is_name() && term.sort().is("point")
     }
 
     fn nonzero(&mut self, divisor: &Node) -> bool {
@@ -965,7 +966,7 @@ pub fn index_system(start: &Node) -> Option<System> {
     let begins = (start.notation() == NUMERAL)
         .then(|| {
             start
-                .text
+                .text()
                 .parse::<u32>()
                 .ok()
                 .and_then(rules::numeral_label)
@@ -1011,11 +1012,7 @@ pub fn nonzero_parts<T>(
 /// product's two factors, a quotient's two sides, a negation's one, and a
 /// power's base where the exponent is a numeral. Empty for any other term.
 pub fn divisor_parts(divisor: &Node) -> Vec<&Node> {
-    match (
-        divisor.notation(),
-        divisor.spelling(),
-        divisor.children.as_slice(),
-    ) {
+    match (divisor.notation(), divisor.spelling(), divisor.children()) {
         (MULTIPLICATIVE | JUXTAPOSITION, _, [a, b]) | (_, DIVIDED, [a, b]) => {
             vec![a, b]
         }
@@ -1129,7 +1126,7 @@ pub fn stated_nonzero<'f>(
     facts: &'f [Node],
     ctx: &Context,
 ) -> Option<&'f Node> {
-    let zero = |n: &Node| n.notation() == NUMERAL && n.text == "0";
+    let zero = |n: &Node| n.notation() == NUMERAL && n.text() == "0";
     let none = IndexMap::new();
     let is = |n: &Node| {
         alike(
@@ -1140,27 +1137,25 @@ pub fn stated_nonzero<'f>(
             &none,
         )
     };
-    facts.iter().find(
-        |f| match (f.spelling(), f.notation(), f.children.as_slice()) {
-            (_, LOGICAL_NOT, [inner]) => {
-                match (inner.notation(), inner.children.as_slice()) {
-                    (EQUALITY, [a, b]) => (is(a) && zero(b)) || (zero(a) && is(b)),
-                    _ => false,
-                }
-            }
+    facts
+        .iter()
+        .find(|f| match (f.spelling(), f.notation(), f.children()) {
+            (_, LOGICAL_NOT, [inner]) => match (inner.notation(), inner.children()) {
+                (EQUALITY, [a, b]) => (is(a) && zero(b)) || (zero(a) && is(b)),
+                _ => false,
+            },
             (LESS, _, [a, b]) => (zero(a) && is(b)) || (is(a) && zero(b)),
             (GREATER, _, [a, b]) => (is(a) && zero(b)) || (zero(a) && is(b)),
             _ => false,
-        },
-    )
+        })
 }
 
 /// The value of a term built from numerals alone, worked out exactly; None
 /// where a letter stands in it, or a division by zero.
 fn value(term: &Node) -> Option<BigRational> {
-    let kids = term.children.as_slice();
+    let kids = term.children();
     match (term.notation(), term.spelling(), kids) {
-        (NUMERAL, _, []) => numeral(&term.text),
+        (NUMERAL, _, []) => numeral(&term.text()),
         (UNARY_MINUS, _, [a]) => Some(-value(a)?),
         (_, PLUS, [a, b]) => Some(value(a)? + value(b)?),
         (_, MINUS, [a, b]) => Some(value(a)? - value(b)?),

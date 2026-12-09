@@ -16,7 +16,7 @@ import mundane theorem    stdlib/numbers/integer-step
 import mundane theorem    stdlib/numbers/le-cases
 import mundane theorem    stdlib/numbers/nat-minus-one
 import mundane theorem    stdlib/numbers/unequal-cases
-import axiom              stdlib/reasoning/excluded-middle
+import axiom              stdlib/numbers/trichotomy
 import mundane theorem    stdlib/reasoning/or-left
 import mundane theorem    stdlib/reasoning/or-right
 import mundane theorem    stdlib/sets/in-subset
@@ -45,7 +45,7 @@ define falling-run: S is a falling run of a of size at least n means
        where S is a set, a is a function from numbers to numbers      (D2)
        reads S has at least n places, and a falls along them
 
-theorem extend-run
+lemma extend-run
   note        If c rises along a set T of places whose last place is i, and
               j comes after i with c(i) < c(j), then c still rises along T
               with j put after it.
@@ -121,79 +121,76 @@ theorem extend-run
           def:union, from K2
 
     5.3.  c(p) < c(q)
-          cases, from 5.1
+          cases, from 5.1, 5.2
 
           case
-          note q is in T, so it is at most i, and p, below it, is in T too
+          note both are in T, where c rises
           assume q ∈ T                                                (C3)
+          assume p ∈ T                                                (C4)
 
-          5.3.1.  q ∈ {1, …, i}
-                  mun:in-subset, from C3, H5
+          5.3.1.  c(p) < c(q)
+                  instantiate p := p, q := q in H7, from C3, C4, K4
 
-          5.3.2.  q ≤ i
-                  mun:range-bounds a := 1, b := i, k := q, from 5.3.1
+          case
+          note q is in T, so it is at most i, and p, below it, cannot be j
+          assume q ∈ T                                                (C5)
+          assume p ∈ {j}                                              (C6)
 
-          5.3.3.  c(p) < c(q)
-                  cases, from 5.2
+          5.3.2.  q ∈ {1, …, i}
+                  mun:in-subset, from C5, H5
 
-                  case
-                  assume p ∈ T                                        (C4)
+          5.3.3.  q ≤ i
+                  mun:range-bounds a := 1, b := i, k := q, from 5.3.2
 
-                  5.3.3.1.  c(p) < c(q)
-                            instantiate p := p, q := q in H7, from C3, C4, K4
+          5.3.4.  p = j
+                  def:singleton x := p, a := j, from C6
 
-                  case
-                  assume p ∈ {j}                                      (C5)
+          5.3.5.  j < q
+                  substitute p = j (line 5.3.4) into K4
 
-                  5.3.3.2.  p = j
-                            def:singleton x := p, a := j, from C5
+          5.3.6.  j < j
+                  transitivity, from 5.3.5, 5.3.3, H8
+                  requires q ∈ ℤ: from 5.3.2
 
-                  5.3.3.3.  j < q
-                            substitute p = j (line 5.3.3.2) into K4
-
-                  5.3.3.4.  j < j
-                            transitivity, from 5.3.3.3, 5.3.2, H8
-                            requires q ∈ ℤ: from 5.3.1
-
-                  5.3.3.5.  not j < j
-                            inequalities, contradicting 5.3.3.4
+          5.3.7.  not j < j
+                  inequalities, contradicting 5.3.6
 
           case
           note q is j, and c is below c(j) at every place of T
-          assume q ∈ {j}                                              (C6)
+          assume q ∈ {j}                                              (C7)
+          assume p ∈ T                                                (C8)
 
-          5.3.4.  q = j
-                  def:singleton x := q, a := j, from C6
+          5.3.8.  q = j
+                  def:singleton x := q, a := j, from C7
 
-          5.3.5.  c(p) < c(j)
-                  cases, from 5.2
+          5.3.9.  c(p) < c(j)
+                  instantiate t := p in line 4, from C8
 
-                  case
-                  assume p ∈ T                                        (C7)
+          5.3.10. c(p) < c(q)
+                  substitute q = j (line 5.3.8) into line 5.3.9
 
-                  5.3.5.1.  c(p) < c(j)
-                            instantiate t := p in line 4, from C7
+          case
+          note p and q are both j, and p < q
+          assume q ∈ {j}                                              (C9)
+          assume p ∈ {j}                                              (C10)
 
-                  case
-                  assume p ∈ {j}                                      (C8)
+          5.3.11. q = j
+                  def:singleton x := q, a := j, from C9
 
-                  5.3.5.2.  p = j
-                            def:singleton x := p, a := j, from C8
+          5.3.12. p = j
+                  def:singleton x := p, a := j, from C10
 
-                  5.3.5.3.  j < q
-                            substitute p = j (line 5.3.5.2) into K4
+          5.3.13. j < q
+                  substitute p = j (line 5.3.12) into K4
 
-                  5.3.5.4.  j < j
-                            substitute q = j (line 5.3.4) into line 5.3.5.3
+          5.3.14. j < j
+                  substitute q = j (line 5.3.11) into line 5.3.13
 
-                  5.3.5.5.  not j < j
-                            inequalities, contradicting 5.3.5.4
-
-          5.3.6.  c(p) < c(q)
-                  substitute q = j (line 5.3.4) into line 5.3.5
+          5.3.15. not j < j
+                  inequalities, contradicting 5.3.14
 
 
-theorem longest-runs
+lemma longest-runs
   note        Label each place k with the length L(k) of the longest run
               that rises to k. A run rising to i grows by j wherever i < j
               and c(i) < c(j), so the label grows there too; and no run is
@@ -436,7 +433,7 @@ let L(k) = sup I(k), for k ∈ {1, …, N}                                (D5)
           mun:in-union-singleton
 
     2.16. For all p, q ∈ T ∪ {j}, if p < q then c(p) < c(q).
-          thm:extend-run, from H3, K8, K9, K10, 2.4
+          lem:extend-run, from H3, K8, K9, K10, 2.4
 
     2.17. j ∈ T ∪ {j} and for all p, q ∈ T ∪ {j}, if p < q then c(p) < c(q)
           join 2.15, 2.16
@@ -493,277 +490,280 @@ theorem erdos-szekeres
   let a : {1, …, N} → ℝ be one-to-one                                 (H4)
   assume (r − 1)·(s − 1) < N                                          (H5)
   then there is S ⊆ {1, …, N} with S is a rising run of a of size at least r or S is a falling run of a of size at least s
+  by          contradiction
 
-1.  There is S ⊆ {1, …, N} with S is a rising run of a of size at least r or S is a falling run of a of size at least s.
+suppose there is no S ⊆ {1, …, N} with S is a rising run of a of size at least r or S is a falling run of a of size at least s   (S1)
+
+1.  there is no S ⊆ {1, …, N} with S is a rising run of a of size at least r
     contradiction
-    suppose there is no S ⊆ {1, …, N} with S is a rising run of a of size at least r or S is a falling run of a of size at least s   (S1)
+    suppose there is S ⊆ {1, …, N} with S is a rising run of a of size at least r   (S2)
 
-    1.1.  there is no S ⊆ {1, …, N} with S is a rising run of a of size at least r
-          contradiction
-          suppose there is S ⊆ {1, …, N} with S is a rising run of a of size at least r   (S2)
+    1.1.  T ⊆ {1, …, N}. T is a rising run of a of size at least r.
+          obtain T from S2
 
-          1.1.1.  T ⊆ {1, …, N}. T is a rising run of a of size at least r.
-                  obtain T from S2
+    1.2.  T is a rising run of a of size at least r or T is a falling run of a of size at least s
+          mun:or-left, from 1.1
 
-          1.1.2.  T is a rising run of a of size at least r or T is a falling run of a of size at least s
-                  mun:or-left, from 1.1.1
+    1.3.  There is S ⊆ {1, …, N} with S is a rising run of a of size at least r or S is a falling run of a of size at least s.
+          exhibit, from 1.1, 1.2, contradicting S1
 
-          1.1.3.  There is S ⊆ {1, …, N} with S is a rising run of a of size at least r or S is a falling run of a of size at least s.
-                  exhibit, from 1.1.1, 1.1.2, contradicting S1
+let b(i) = −a(i), for i ∈ {1, …, N}                                   (D3)
+    reads a with each value's sign changed, so that a fall in a is a rise in b
 
-    let b(i) = −a(i), for i ∈ {1, …, N}                               (D3)
-        reads a with each value's sign changed, so that a fall in a is a rise in b
+2.  For all i ∈ {1, …, N}, b(i) ∈ ℝ.
+    membership, from D3
+    requires a(i) ∈ ℝ: from H4
 
-    1.2.  For all i ∈ {1, …, N}, b(i) ∈ ℝ.
-          membership, from D3
-          requires a(i) ∈ ℝ: from H4
+3.  b : {1, …, N} → ℝ
+    mun:function-into, from 2
+    requires b is a function on {1, …, N}: from D3
 
-    1.3.  b : {1, …, N} → ℝ
-          mun:function-into, from 1.2
-          requires b is a function on {1, …, N}: from D3
+4.  there is no S ⊆ {1, …, N} with S is a rising run of b of size at least s
+    contradiction
+    suppose there is S ⊆ {1, …, N} with S is a rising run of b of size at least s   (S3)
 
-    1.4.  there is no S ⊆ {1, …, N} with S is a rising run of b of size at least s
-          contradiction
-          suppose there is S ⊆ {1, …, N} with S is a rising run of b of size at least s   (S3)
+    4.1.  T ⊆ {1, …, N}. T is a rising run of b of size at least s.
+          obtain T from S3
 
-          1.4.1.  T ⊆ {1, …, N}. T is a rising run of b of size at least s.
-                  obtain T from S3
+    4.2.  s ≤ |T| and for all i, j ∈ T, if i < j then b(i) < b(j)
+          D1, from 4.1
 
-          1.4.2.  s ≤ |T| and for all i, j ∈ T, if i < j then b(i) < b(j)
-                  D1, from 1.4.1
-
-          1.4.3.  For all i, j ∈ T, if i < j then a(i) > a(j).
-                  proof
-                  let i ∈ T                                           (K1)
-                  let j ∈ T                                           (K2)
-                  assume i < j                                        (K3)
-
-                  1.4.3.1.  i ∈ {1, …, N}
-                            mun:in-subset, from K1, 1.4.1
-
-                  1.4.3.2.  j ∈ {1, …, N}
-                            mun:in-subset, from K2, 1.4.1
-
-                  1.4.3.3.  b(i) = −a(i)
-                            D3, from 1.4.3.1
-
-                  1.4.3.4.  b(j) = −a(j)
-                            D3, from 1.4.3.2
-
-                  1.4.3.5.  −a(i) < −a(j)
-                            calculation
-                              −a(i) = b(i)      1.4.3.3
-                                    < b(j)      instantiate i := i, j := j in line 1.4.2, from K1, K2, K3
-                                    = −a(j)     1.4.3.4
-                            requires i ∈ {1, …, N}: from 1.4.3.1
-                            requires j ∈ {1, …, N}: from 1.4.3.2
-
-                  1.4.3.6.  a(i) > a(j)
-                            inequalities
-                              −a(i) < −a(j)     1.4.3.5
-                              a(i) > a(j)       multiplying by −1
-                            requires a(i) ∈ ℝ: from H4, 1.4.3.1
-                            requires a(j) ∈ ℝ: from H4, 1.4.3.2
-
-          1.4.4.  T is a falling run of a of size at least s
-                  D2, from 1.4.2, 1.4.3
-
-          1.4.5.  T is a rising run of a of size at least r or T is a falling run of a of size at least s
-                  mun:or-right, from 1.4.4
-
-          1.4.6.  There is S ⊆ {1, …, N} with S is a rising run of a of size at least r or S is a falling run of a of size at least s.
-                  exhibit, from 1.4.1, 1.4.5, contradicting S1
-
-    1.5.  L : {1, …, N} → {1, …, r − 1}. For all i, j ∈ {1, …, N}, if i < j and a(i) < a(j) then L(i) < L(j).
-          obtain L: thm:longest-runs c := a, from 1.1
-
-    1.6.  M : {1, …, N} → {1, …, s − 1}. For all i, j ∈ {1, …, N}, if i < j and b(i) < b(j) then M(i) < M(j).
-          obtain M: thm:longest-runs c := b, r := s, from 1.3, 1.4
-
-    let f(i) = (L(i), M(i)), for i ∈ {1, …, N}                       (D4)
-        reads the lengths of the longest rising and falling runs ending at i
-
-    1.7.  For all i ∈ {1, …, N}, f(i) ∈ {1, …, r − 1} × {1, …, s − 1}.
+    4.3.  For all i, j ∈ T, if i < j then a(i) > a(j).
           proof
-          let i ∈ {1, …, N}                                           (K4)
+          let i ∈ T                                                   (K1)
+          let j ∈ T                                                   (K2)
+          assume i < j                                                (K3)
 
-          1.7.1.  L(i) ∈ {1, …, r − 1}
-                  mun:function-value f := L, from K4
+          4.3.1.  i ∈ {1, …, N}
+                  mun:in-subset, from K1, 4.1
 
-          1.7.2.  M(i) ∈ {1, …, s − 1}
-                  mun:function-value f := M, from K4
+          4.3.2.  j ∈ {1, …, N}
+                  mun:in-subset, from K2, 4.1
 
-          1.7.3.  (L(i), M(i)) ∈ {1, …, r − 1} × {1, …, s − 1}
-                  mun:pair-in-product, from 1.7.1, 1.7.2
+          4.3.3.  b(i) = −a(i)
+                  D3, from 4.3.1
 
-          1.7.4.  f(i) = (L(i), M(i))
-                  D4, from K4
+          4.3.4.  b(j) = −a(j)
+                  D3, from 4.3.2
 
-          1.7.5.  f(i) ∈ {1, …, r − 1} × {1, …, s − 1}
-                  substitute f(i) = (L(i), M(i)) (line 1.7.4) into line 1.7.3
+          4.3.5.  −a(i) < −a(j)
+                  calculation
+                    −a(i) = b(i)      4.3.3
+                          < b(j)      instantiate i := i, j := j in line 4.2, from K1, K2, K3
+                          = −a(j)     4.3.4
+                  requires i ∈ {1, …, N}: from 4.3.1
+                  requires j ∈ {1, …, N}: from 4.3.2
 
-    1.8.  f : {1, …, N} → {1, …, r − 1} × {1, …, s − 1}
-          mun:function-into, from 1.7
-          requires f is a function on {1, …, N}: from D4
-
-    1.9.  For all x, y ∈ {1, …, N}, if a(x) = a(y) then x = y.
-          def:one-to-one, from H4
-
-    1.10. For all i, j ∈ {1, …, N}, if i < j then f(i) ≠ f(j).
-          proof
-          note a rise from i to j lengthens the longest rising run, and a fall the longest falling run
-          let i ∈ {1, …, N}                                           (K5)
-          let j ∈ {1, …, N}                                           (K6)
-          assume i < j                                                (K7)
-
-          1.10.1. i ≠ j
+          4.3.6.  a(i) > a(j)
                   inequalities
-                    i < j      K7
-                    i ≠ j      weakening
+                    −a(i) < −a(j)     4.3.5
+                    a(i) > a(j)       multiplying by −1
+                  requires a(i) ∈ ℝ: from H4, 4.3.1
+                  requires a(j) ∈ ℝ: from H4, 4.3.2
 
-          1.10.2. a(i) ≠ a(j)
+    4.4.  T is a falling run of a of size at least s
+          D2, from 4.2, 4.3
+
+    4.5.  T is a rising run of a of size at least r or T is a falling run of a of size at least s
+          mun:or-right, from 4.4
+
+    4.6.  There is S ⊆ {1, …, N} with S is a rising run of a of size at least r or S is a falling run of a of size at least s.
+          exhibit, from 4.1, 4.5, contradicting S1
+
+5.  L : {1, …, N} → {1, …, r − 1}. For all i, j ∈ {1, …, N}, if i < j and a(i) < a(j) then L(i) < L(j).
+    obtain L: lem:longest-runs c := a, from 1
+
+6.  M : {1, …, N} → {1, …, s − 1}. For all i, j ∈ {1, …, N}, if i < j and b(i) < b(j) then M(i) < M(j).
+    obtain M: lem:longest-runs c := b, r := s, from 3, 4
+
+let f(i) = (L(i), M(i)), for i ∈ {1, …, N}                           (D4)
+    reads the lengths of the longest rising and falling runs ending at i
+
+7.  For all i ∈ {1, …, N}, f(i) ∈ {1, …, r − 1} × {1, …, s − 1}.
+    proof
+    let i ∈ {1, …, N}                                                 (K4)
+
+    7.1.  L(i) ∈ {1, …, r − 1}
+          mun:function-value f := L, from K4
+
+    7.2.  M(i) ∈ {1, …, s − 1}
+          mun:function-value f := M, from K4
+
+    7.3.  (L(i), M(i)) ∈ {1, …, r − 1} × {1, …, s − 1}
+          mun:pair-in-product, from 7.1, 7.2
+
+    7.4.  f(i) = (L(i), M(i))
+          D4, from K4
+
+    7.5.  f(i) ∈ {1, …, r − 1} × {1, …, s − 1}
+          substitute f(i) = (L(i), M(i)) (line 7.4) into line 7.3
+
+8.  f : {1, …, N} → {1, …, r − 1} × {1, …, s − 1}
+    mun:function-into, from 7
+    requires f is a function on {1, …, N}: from D4
+
+9.  For all x, y ∈ {1, …, N}, if a(x) = a(y) then x = y.
+    def:one-to-one, from H4
+
+10. For all i, j ∈ {1, …, N}, if i < j then f(i) ≠ f(j).
+    proof
+    note a rise from i to j lengthens the longest rising run, and a fall the longest falling run
+    let i ∈ {1, …, N}                                                 (K5)
+    let j ∈ {1, …, N}                                                 (K6)
+    assume i < j                                                      (K7)
+
+    10.1. i ≠ j
+          inequalities
+            i < j      K7
+            i ≠ j      weakening
+
+    10.2. a(i) ≠ a(j)
+          contradiction
+          suppose a(i) = a(j)                                         (S4)
+
+          10.2.1. i = j
+                  instantiate x := i, y := j in line 9, from K5, K6, S4, contradicting 10.1
+
+    10.3. a(i) < a(j) or a(j) < a(i)
+          mun:unequal-cases x := a(i), y := a(j), from 10.2
+          requires a(i) ∈ ℝ: from H4, K5
+          requires a(j) ∈ ℝ: from H4, K6
+
+    10.4. f(i) ≠ f(j)
+          cases, from 10.3
+
+          case
+          note a rise: the longest rising run grows from i to j
+          assume a(i) < a(j)                                          (C1)
+
+          10.4.1. L(i) < L(j)
+                  instantiate i := i, j := j in line 5, from C1, K5, K6, K7
+
+          10.4.2. L(i) ≠ L(j)
+                  inequalities
+                    L(i) < L(j)      10.4.1
+                    L(i) ≠ L(j)      weakening
+                  requires L(i) ∈ ℝ: from K5, 5
+                  requires L(j) ∈ ℝ: from K6, 5
+
+          10.4.3. f(i) ≠ f(j)
                   contradiction
-                  suppose a(i) = a(j)                                 (S4)
+                  suppose f(i) = f(j)                                 (S5)
 
-                  1.10.2.1.  i = j
-                             instantiate x := i, y := j in line 1.9, from K5, K6, S4, contradicting 1.10.1
+                  10.4.3.1. L(i) = L(j) and M(i) = M(j)
+                            mun:pair-parts-equal, from D4, K5, K6, S5
 
-          1.10.3. a(i) < a(j) or a(j) < a(i)
-                  mun:unequal-cases x := a(i), y := a(j), from 1.10.2
+                  10.4.3.2. L(i) = L(j)
+                            restate 10.4.3.1, contradicting 10.4.2
+
+          case
+          note a fall: the longest falling run grows from i to j
+          assume a(j) < a(i)                                          (C2)
+
+          10.4.4. b(i) = −a(i)
+                  D3, from K5
+
+          10.4.5. b(j) = −a(j)
+                  D3, from K6
+
+          10.4.6. −a(i) < −a(j)
+                  inequalities
+                    a(j) < a(i)       C2
+                    −a(j) > −a(i)     multiplying by −1
+                    −a(i) < −a(j)     restate
                   requires a(i) ∈ ℝ: from H4, K5
                   requires a(j) ∈ ℝ: from H4, K6
 
-          1.10.4. f(i) ≠ f(j)
-                  cases, from 1.10.3
+          10.4.7. b(i) < b(j)
+                  calculation
+                    b(i) = −a(i)      10.4.4
+                         < −a(j)      10.4.6
+                         = b(j)       10.4.5
 
-                  case
-                  note a rise: the longest rising run grows from i to j
-                  assume a(i) < a(j)                                  (C1)
+          10.4.8. M(i) < M(j)
+                  instantiate i := i, j := j in line 6, from K5, K6, K7, 10.4.7
 
-                  1.10.4.1.  L(i) < L(j)
-                             instantiate i := i, j := j in line 1.5, from C1, K5, K6, K7
+          10.4.9. M(i) ≠ M(j)
+                  inequalities
+                    M(i) < M(j)      10.4.8
+                    M(i) ≠ M(j)      weakening
+                  requires M(i) ∈ ℝ: from K5, 6
+                  requires M(j) ∈ ℝ: from K6, 6
 
-                  1.10.4.2.  L(i) ≠ L(j)
-                             inequalities
-                               L(i) < L(j)      1.10.4.1
-                               L(i) ≠ L(j)      weakening
-                             requires L(i) ∈ ℝ: from K5, 1.5
-                             requires L(j) ∈ ℝ: from K6, 1.5
+          10.4.10. f(i) ≠ f(j)
+                   contradiction
+                   suppose f(i) = f(j)                                (S6)
 
-                  1.10.4.3.  f(i) ≠ f(j)
-                             contradiction
-                             suppose f(i) = f(j)                      (S5)
+                   10.4.10.1. L(i) = L(j) and M(i) = M(j)
+                              mun:pair-parts-equal, from D4, K5, K6, S6
 
-                             1.10.4.3.1.  L(i) = L(j) and M(i) = M(j)
-                                          mun:pair-parts-equal, from D4, K5, K6, S5
+                   10.4.10.2. M(i) = M(j)
+                              restate 10.4.10.1, contradicting 10.4.9
 
-                             1.10.4.3.2.  L(i) = L(j)
-                                          restate 1.10.4.3.1, contradicting 1.10.4.2
+11. For all i, j ∈ {1, …, N}, if f(i) = f(j) then i = j.
+    proof
+    let i ∈ {1, …, N}                                                 (K8)
+    let j ∈ {1, …, N}                                                 (K9)
+    assume f(i) = f(j)                                                (K10)
 
-                  case
-                  note a fall: the longest falling run grows from i to j
-                  assume a(j) < a(i)                                  (C2)
+    11.1. i − j < 0 or i − j = 0 or 0 < i − j
+          axi:trichotomy x := i − j
 
-                  1.10.4.4.  b(i) = −a(i)
-                             D3, from K5
+    11.2. i = j
+          cases, from 11.1
 
-                  1.10.4.5.  b(j) = −a(j)
-                             D3, from K6
+          case
+          assume i − j < 0                                            (C3)
 
-                  1.10.4.6.  −a(i) < −a(j)
-                             inequalities
-                               a(j) < a(i)       C2
-                               −a(j) > −a(i)     multiplying by −1
-                               −a(i) < −a(j)     restate
-                             requires a(i) ∈ ℝ: from H4, K5
-                             requires a(j) ∈ ℝ: from H4, K6
+          11.2.1. i < j
+                  inequalities
+                    i − j < 0      C3
+                    i < j          adding j
 
-                  1.10.4.7.  b(i) < b(j)
-                             calculation
-                               b(i) = −a(i)      1.10.4.4
-                                    < −a(j)      1.10.4.6
-                                    = b(j)       1.10.4.5
+          11.2.2. f(i) ≠ f(j)
+                  instantiate i := i, j := j in line 10, from K8, K9, 11.2.1, contradicting K10
 
-                  1.10.4.8.  M(i) < M(j)
-                             instantiate i := i, j := j in line 1.6, from K5, K6, K7, 1.10.4.7
+          case
+          assume i − j = 0                                            (C4)
 
-                  1.10.4.9.  M(i) ≠ M(j)
-                             inequalities
-                               M(i) < M(j)      1.10.4.8
-                               M(i) ≠ M(j)      weakening
-                             requires M(i) ∈ ℝ: from K5, 1.6
-                             requires M(j) ∈ ℝ: from K6, 1.6
+          11.2.3. i = j
+                  algebra, from C4
 
-                  1.10.4.10. f(i) ≠ f(j)
-                             contradiction
-                             suppose f(i) = f(j)                      (S6)
+          case
+          assume 0 < i − j                                            (C5)
 
-                             1.10.4.10.1. L(i) = L(j) and M(i) = M(j)
-                                          mun:pair-parts-equal, from D4, K5, K6, S6
+          11.2.4. j < i
+                  inequalities
+                    0 < i − j      C5
+                    j < i          adding j
 
-                             1.10.4.10.2. M(i) = M(j)
-                                          restate 1.10.4.10.1, contradicting 1.10.4.9
+          11.2.5. f(j) ≠ f(i)
+                  instantiate i := j, j := i in line 10, from K8, K9, 11.2.4, contradicting K10
 
-    1.11. For all i, j ∈ {1, …, N}, if f(i) = f(j) then i = j.
-          proof
-          let i ∈ {1, …, N}                                           (K8)
-          let j ∈ {1, …, N}                                           (K9)
-          assume f(i) = f(j)                                          (K10)
+12. f : {1, …, N} → {1, …, r − 1} × {1, …, s − 1} is one-to-one
+    def:one-to-one, from 8, 11
 
-          1.11.1. i = j or not i = j
-                  axi:excluded-middle P := i = j
+13. {1, …, r − 1} is finite
+    mun:range-finite a := 1, b := r − 1
 
-          1.11.2. i = j
-                  cases, from 1.11.1
+14. {1, …, s − 1} is finite
+    mun:range-finite a := 1, b := s − 1
 
-                  case
-                  assume i = j, which is the claim                    (C3)
+15. |{1, …, r − 1}| = r − 1
+    mun:range-size n := r − 1
+    requires r − 1 ∈ ℕ₀: mun:nat-minus-one n := r
 
-                  case
-                  assume not i = j                                    (C4)
+16. |{1, …, s − 1}| = s − 1
+    mun:range-size n := s − 1
+    requires s − 1 ∈ ℕ₀: mun:nat-minus-one n := s
 
-                  1.11.2.1.  i < j or j < i
-                             mun:unequal-cases x := i, y := j, from C4
+17. N ≤ (r − 1)·(s − 1)
+    calculation
+      N = |{1, …, N}|                                   mun:range-size n := N
+        ≤ |{1, …, r − 1} × {1, …, s − 1}|               thm:pigeonhole, from 12
+        = |{1, …, r − 1}|·|{1, …, s − 1}|               mun:card-product, from 13, 14
+        = (r − 1)·|{1, …, s − 1}|                       substitute line 15
+        = (r − 1)·(s − 1)                               substitute line 16
 
-                  1.11.2.2.  i = j
-                             cases, from 1.11.2.1
-
-                             case
-                             assume i < j                             (C5)
-
-                             1.11.2.2.1.  f(i) ≠ f(j)
-                                          instantiate i := i, j := j in line 1.10, from C5, K8, K9, contradicting K10
-
-                             case
-                             assume j < i                             (C6)
-
-                             1.11.2.2.2.  f(j) ≠ f(i)
-                                          instantiate i := j, j := i in line 1.10, from C6, K8, K9, contradicting K10
-
-    1.12. f : {1, …, N} → {1, …, r − 1} × {1, …, s − 1} is one-to-one
-          def:one-to-one, from 1.8, 1.11
-
-    1.13. {1, …, r − 1} is finite
-          mun:range-finite a := 1, b := r − 1
-
-    1.14. {1, …, s − 1} is finite
-          mun:range-finite a := 1, b := s − 1
-
-    1.15. |{1, …, r − 1}| = r − 1
-          mun:range-size n := r − 1
-          requires r − 1 ∈ ℕ₀: mun:nat-minus-one n := r
-
-    1.16. |{1, …, s − 1}| = s − 1
-          mun:range-size n := s − 1
-          requires s − 1 ∈ ℕ₀: mun:nat-minus-one n := s
-
-    1.17. N ≤ (r − 1)·(s − 1)
-          calculation
-            N = |{1, …, N}|                                   mun:range-size n := N
-              ≤ |{1, …, r − 1} × {1, …, s − 1}|               thm:pigeonhole, from 1.12
-              = |{1, …, r − 1}|·|{1, …, s − 1}|               mun:card-product, from 1.13, 1.14
-              = (r − 1)·|{1, …, s − 1}|                       substitute line 1.15
-              = (r − 1)·(s − 1)                               substitute line 1.16
-
-    1.18. not (r − 1)·(s − 1) < N
-          inequalities, from 1.17, contradicting H5
+18. not (r − 1)·(s − 1) < N
+    inequalities, from 17, contradicting H5

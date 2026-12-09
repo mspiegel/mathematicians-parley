@@ -36,34 +36,34 @@ namespace Parley.Proofs.Hammack.FiveDividesPowerOfTwoMultiple.FiveDividesPowerOf
 
 theorem five_divides_power_of_two_multiple (a : ℤ) (n : ℤ) (hH2 : 0 < n) (hH3 : (5 : ℤ) ∣ 2 ^ n.toNat * a) :
     (5 : ℤ) ∣ a := by
-  -- 1. induction on k starting at 0
-  have s1 : ∀ k : ℤ, 0 ≤ k → (∀ c : ℤ, (5 : ℤ) ∣ 2 ^ k.toNat * c → (5 : ℤ) ∣ c) := by
+  -- the theorem. induction on k starting at 0
+  have hG : ∀ k : ℤ, 0 ≤ k → (∀ c : ℤ, (5 : ℤ) ∣ 2 ^ k.toNat * c → (5 : ℤ) ∣ c) := by
     intro k h_k
     replace h_k : 0 ≤ k := by omega
     induction k, h_k using LeanBridges.Functions.le_induction with
     | base =>
       intro c
       intro hA
-      -- 1.1. arithmetic
-      have s1_1 : (2 ^ 0 : ℤ) = 1 := by norm_num
-      -- 1.2. substitute 2^0 = 1 (line 1.1) into A
-      have s1_2 : (5 : ℤ) ∣ 1 * c := Eq.subst (motive := (fun t : ℤ => (5 : ℤ) ∣ t * c)) s1_1 hA
-      -- 1.3. restate 1.2
-      simpa only [one_mul] using s1_2
+      -- 1. arithmetic
+      have s1 : (2 ^ 0 : ℤ) = 1 := by norm_num
+      -- 2. substitute 2^0 = 1 (line 1) into A
+      have s2 : (5 : ℤ) ∣ 1 * c := Eq.subst (motive := (fun t : ℤ => (5 : ℤ) ∣ t * c)) s1 hA
+      -- 3. restate 2
+      simpa only [one_mul] using s2
     | succ k hK hIH =>
       intro c
       intro hA
-      -- 1.4. mun:exponent-step a := 2, m := k
-      have s1_4 : (2 ^ (k + 1).toNat : ℤ) = 2 ^ k.toNat * 2 := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (2 : ℤ)) (m := k) hK)
-      -- 1.5. algebra, from 1.4
-      have s1_5 : 2 ^ (k + 1).toNat * c = 2 ^ k.toNat * (2 * c) := by linear_combination (c) * s1_4
-      -- 1.6. substitute 2^(k + 1)·c = 2^k·(2·c) (line 1.5) into A
-      have s1_6 : (5 : ℤ) ∣ 2 ^ k.toNat * (2 * c) := Eq.subst (motive := (fun t : ℤ => (5 : ℤ) ∣ t)) s1_5 hA
-      -- 1.7. instantiate c := 2·c in IH, from 1.6
-      have s1_7 : (5 : ℤ) ∣ 2 * c := by exact (hIH (2 * c) s1_6)
-      -- 1.8. thm:five-divides-half b := c, from 1.7
-      exact (Parley.Proofs.Hammack.FiveDividesPowerOfTwoMultiple.FiveDividesHalf.five_divides_half (b := c) s1_7)
-  -- 2. instantiate k := n, c := a in line 1, from H3
-  exact (s1 n (le_of_lt hH2) a hH3)
+      -- 4. mun:exponent-step a := 2, m := k
+      have s4 : (2 ^ (k + 1).toNat : ℤ) = 2 ^ k.toNat * 2 := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (2 : ℤ)) (m := k) hK)
+      -- 5. algebra, from 4
+      have s5 : 2 ^ (k + 1).toNat * c = 2 ^ k.toNat * (2 * c) := by linear_combination (c) * s4
+      -- 6. substitute 2^(k + 1)·c = 2^k·(2·c) (line 5) into A
+      have s6 : (5 : ℤ) ∣ 2 ^ k.toNat * (2 * c) := Eq.subst (motive := (fun t : ℤ => (5 : ℤ) ∣ t)) s5 hA
+      -- 7. instantiate c := 2·c in IH, from 6
+      have s7 : (5 : ℤ) ∣ 2 * c := by exact (hIH (2 * c) s6)
+      -- 8. lem:five-divides-half b := c, from 7
+      exact (Parley.Proofs.Hammack.FiveDividesPowerOfTwoMultiple.FiveDividesHalf.five_divides_half (b := c) s7)
+  -- the suffices line. instantiate k := n, c := a in G, from H3
+  exact (hG n (le_of_lt hH2) a hH3)
 
 end Parley.Proofs.Hammack.FiveDividesPowerOfTwoMultiple.FiveDividesPowerOfTwoMultiple

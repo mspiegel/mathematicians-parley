@@ -1,6 +1,6 @@
 import mundane theorem    stdlib/numbers/exponent-step
 
-theorem power-recurrence
+lemma power-recurrence
   note        If x² = x + 1 then x^(k + 2) = x^k·x² = x^k·(x + 1), which is
               x^(k + 1) + x^k.
   let x ∈ ℝ                                                           (H1)
@@ -96,10 +96,10 @@ let ψ = (1 − √5)/2, a real number                                    (D3)
           requires √5 ≠ 0: from 1
 
     4.9.  φ^((j + 1) + 1) = φ^(j + 1) + φ^j
-          thm:power-recurrence x := φ, k := j, from 2
+          lem:power-recurrence x := φ, k := j, from 2
 
     4.10. ψ^((j + 1) + 1) = ψ^(j + 1) + ψ^j
-          thm:power-recurrence x := ψ, k := j, from 3
+          lem:power-recurrence x := ψ, k := j, from 3
 
     4.11. G(j + 1) = (φ^((j + 1) + 1) − ψ^((j + 1) + 1))/√5
           calculation

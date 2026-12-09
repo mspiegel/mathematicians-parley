@@ -32,30 +32,29 @@ namespace Parley.Proofs.Setmm.IdentityFunctionContinuous.IdentityFunctionContinu
 
 theorem identity_function_continuous (D : Set ℝ) (hH1 : D ⊆ (Set.univ : Set ℝ)) (f : ℝ → ℝ) (hH2 : Set.MapsTo f D (Set.univ : Set ℝ)) (hH3 : ∀ x ∈ D, f x = x) :
     ContinuousOn f D := by
-  -- 1. proof
-  have s1 : ∀ a ∈ D, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ D, abs (x - a) < δ → abs (f x - f a) < ε)) := by
+  -- the theorem. proof
+  have hG : ∀ a ∈ D, ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ D, abs (x - a) < δ → abs (f x - f a) < ε)) := by
     intro a hK1
-    -- 1.1. proof
     intro ε
     intro hA1
-    -- 1.1.1. proof
-    have s1_1_1 : ∀ x ∈ D, abs (x - a) < ε → abs (f x - f a) < ε := by
+    -- 1. proof
+    have s1 : ∀ x ∈ D, abs (x - a) < ε → abs (f x - f a) < ε := by
       intro x hK3
       intro hA2
-      -- 1.1.1.1. instantiate x := x in H3, from K3
-      have s1_1_1_1 : f x = x := by exact (hH3 x hK3)
-      -- 1.1.1.2. instantiate x := a in H3, from K1
-      have s1_1_1_2 : f a = a := by exact (hH3 a hK1)
-      -- 1.1.1.3. calculation
-      have s1_1_1_3 : f x - f a = x - a := by
-        calc f x - f a = x - f a := congrArg (fun t : ℝ => t - f a) s1_1_1_1
-          _ = x - a := congrArg (fun t : ℝ => x - t) s1_1_1_2
-      -- 1.1.1.4. calculation
-      calc abs (f x - f a) = abs (x - a) := congrArg (fun t : ℝ => abs t) s1_1_1_3
+      -- 1.1. instantiate x := x in H3, from K3
+      have s1_1 : f x = x := by exact (hH3 x hK3)
+      -- 1.2. instantiate x := a in H3, from K1
+      have s1_2 : f a = a := by exact (hH3 a hK1)
+      -- 1.3. calculation
+      have s1_3 : f x - f a = x - a := by
+        calc f x - f a = x - f a := congrArg (fun t : ℝ => t - f a) s1_1
+          _ = x - a := congrArg (fun t : ℝ => x - t) s1_2
+      -- 1.4. calculation
+      calc abs (f x - f a) = abs (x - a) := congrArg (fun t : ℝ => abs t) s1_3
         _ < ε := hA2
-    -- 1.1.2. exhibit, from A1, 1.1.1
-    exact ⟨ε, ⟨hA1, s1_1_1⟩⟩
-  -- 2. def:continuous-on, from H1, 1
-  exact ((Parley.Items.Stdlib.Calculus.def_continuous_on (f := f) (D := D) hH1)).mpr s1
+    -- 2. exhibit, from A1, 1
+    exact ⟨ε, ⟨hA1, s1⟩⟩
+  -- the suffices line. def:continuous-on, from G, H1
+  exact ((Parley.Items.Stdlib.Calculus.def_continuous_on (f := f) (D := D) hH1)).mpr hG
 
 end Parley.Proofs.Setmm.IdentityFunctionContinuous.IdentityFunctionContinuous

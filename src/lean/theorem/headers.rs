@@ -438,11 +438,8 @@ pub(super) fn type_membership(part: &Unfolded) -> bool {
     let Unfolded::Fact { fact, .. } = part else {
         return false;
     };
-    match (fact.notation(), fact.children.as_slice()) {
-        (MEMBERSHIP, [_, set]) => matches!(
-            super::super::expr::system_of(set),
-            Some(super::super::expr::System::Type(_))
-        ),
+    match (fact.notation(), fact.children()) {
+        (MEMBERSHIP, [_, set]) => super::super::expr::whole_type(set),
         _ => false,
     }
 }
@@ -723,7 +720,7 @@ pub(super) fn header_reading(
             let sets: Vec<&Node> = read
                 .iter()
                 .copied()
-                .filter(|n| !(n.is_name() && *n.text == *param.name))
+                .filter(|n| !(n.is_name() && *n.text() == *param.name))
                 .filter(|n| {
                     let out = defined_out(n, rec);
                     writer.set_members(&out).is_some()
@@ -743,7 +740,7 @@ pub(super) fn header_reading(
         .iter()
         .copied()
         .filter(|n| !system_or_range(n))
-        .filter(|n| !(n.is_name() && *n.text == *param.name))
+        .filter(|n| !(n.is_name() && *n.text() == *param.name))
         // A value that is a set, V(k) = {S ⊆ {1, …, k} : k ∈ S}, is the set
         // that names the argument; any other value is no set.
         .filter(|n| match sets {
@@ -755,7 +752,7 @@ pub(super) fn header_reading(
     let identity = read
         .iter()
         .copied()
-        .find(|n| n.is_name() && *n.text == *param.name);
+        .find(|n| n.is_name() && *n.text() == *param.name);
     let body = match (bodies.as_slice(), identity) {
         ([body], _) => *body,
         ([], Some(arg)) => arg,
@@ -827,10 +824,7 @@ pub(super) fn header_function(
     let before = writer.letters.insert(param.name.clone(), takes.letter());
     // Said for every x of the domain: all of a type, or each member of a
     // set, x ∈ D, as the writer writes that membership.
-    let whole_type = matches!(
-        super::super::expr::system_of(&domain),
-        Some(super::super::expr::System::Type(_))
-    );
+    let whole_type = super::super::expr::whole_type(&domain);
     let guard = match whole_type {
         true => Route::Built(None),
         false => writer.formula(&member).map(Some),

@@ -7,8 +7,8 @@
 
 use std::path::Path;
 
+use parley::metamath::{read, where_set_mm};
 use parley::methods::terms::VOCABULARY;
-use parley::mm::{read, where_set_mm};
 
 #[test]
 fn every_label_the_deciders_build_is_set_mms_with_its_arity() {

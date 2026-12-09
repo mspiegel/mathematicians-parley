@@ -17,8 +17,8 @@ use crate::matching::Defined;
 use crate::methods::field::{Poly, Q};
 use crate::methods::pairs::Coordinate;
 use crate::methods::{field, pairs};
-use crate::mm::Rpn;
 use crate::notations::{DIVIDED, MINUS, PLUS, POWER, TIMES, UNARY_MINUS};
+use crate::term::Rpn;
 use crate::{citing, matching, rules};
 use num_traits::{One, Signed};
 
@@ -477,7 +477,7 @@ fn walked_divisors(
         .chain(&read.lines)
         .chain(&held.stated)
         .flat_map(|n| n.walk())
-        .filter(|n| n.spelling() == DIVIDED && n.children.len() == 2)
+        .filter(|n| n.spelling() == DIVIDED && n.children().len() == 2)
         .collect();
     nonzero_in(at, &quotients, known, library)
 }
@@ -802,7 +802,7 @@ pub(super) fn unsaid_number(
 ) -> String {
     let point = atom.is_name()
         && super::super::library::points_introduced(known, at.step)
-            .contains(atom.text.as_str());
+            .contains(atom.text().as_str());
     if point {
         format!(
             "this step treats {} as a number, and it is a point",
@@ -955,7 +955,7 @@ impl Related {
     /// A formula that is one relation; None for any other, a conjunction of
     /// two among them. `a ≠ b` is read as the negation of `a = b`.
     pub(super) fn of(node: &Node) -> Option<Related> {
-        if let (LOGICAL_NOT, [inner]) = (node.notation(), node.children.as_slice()) {
+        if let (LOGICAL_NOT, [inner]) = (node.notation(), node.children()) {
             let equation = Related::of(inner).filter(|e| e.rel == Rel::Eq)?;
             return Some(Related {
                 rel: Rel::Ne,
@@ -964,7 +964,7 @@ impl Related {
             });
         }
         let rel = Rel::of(node)?;
-        let [left, right] = node.children.as_slice() else {
+        let [left, right] = node.children() else {
             return None;
         };
         Some(Related {
@@ -1050,7 +1050,7 @@ pub(super) fn line_relations(step: &Step, r: &str, known: &Known) -> Vec<Related
         return Vec::new();
     };
     let mut out: Vec<Related> = Vec::new();
-    for said in known.says(&stated) {
+    for said in known.says(&stated).iter() {
         let Some(mut related) = Related::of(&said.written) else {
             continue;
         };
@@ -1107,7 +1107,7 @@ pub fn check_define_names(
         // A function's value is a thing as the name is: Q(x) = x < 1 is a
         // statement of x, and no function.
         if let Some(Defined::Rule(rule)) = defined.get(&name) {
-            if rule.body.sort.is("formula") {
+            if rule.body.sort().is("formula") {
                 report.say(
                     &thm.path,
                     d.line,
@@ -1120,7 +1120,7 @@ pub fn check_define_names(
             }
         }
         if let Some(Defined::Term(term)) = defined.get(&name) {
-            if term.sort.is("formula") {
+            if term.sort().is("formula") {
                 report.say(
                     &thm.path,
                     d.line,
@@ -1210,7 +1210,11 @@ pub(super) fn cited_says(step: &Step, r: &str, known: &Known) -> Vec<Node> {
     let Some(stated) = known.scope(step).get(r).cloned() else {
         return Vec::new();
     };
-    known.says(&stated).into_iter().map(|s| s.written).collect()
+    known
+        .says(&stated)
+        .iter()
+        .map(|s| s.written.clone())
+        .collect()
 }
 
 /// The lines a step cites, each as one link, in the order cited
@@ -2012,8 +2016,8 @@ pub fn check_transitivity(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {} claims {}, and the chain it cites gives {} {} {}",
-                    step.number,
+                    "{} claims {}, and the chain it cites gives {} {} {}",
+                    step.called(),
                     step.claim_text(),
                     known.print(&chained.left),
                     sign(chained.rel),
@@ -2046,8 +2050,8 @@ pub fn check_calculation_claims(report: &mut Report, thm: &Theorem, known: &Know
                     &thm.path,
                     step.just.line,
                     format!(
-                        "step {} chains orders going up and going down, which say nothing of its ends",
-                        step.number
+                        "{} chains orders going up and going down, which say nothing of its ends",
+                        step.called()
                     ),
                 );
                 continue;
@@ -2061,8 +2065,8 @@ pub fn check_calculation_claims(report: &mut Report, thm: &Theorem, known: &Know
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {} claims {}, and its chain gives {}",
-                    step.number,
+                    "{} claims {}, and its chain gives {}",
+                    step.called(),
                     step.claim_text(),
                     known.print(&chained)
                 ),
@@ -2178,8 +2182,8 @@ pub fn check_substitute_rows(report: &mut Report, thm: &Theorem, known: &Known) 
                 &thm.path,
                 just.line,
                 format!(
-                    "step {} substitutes nothing: it writes its equation, `substitute e (line L)`, or its rows below it",
-                    step.number
+                    "{} substitutes nothing: it writes its equation, `substitute e (line L)`, or its rows below it",
+                    step.called()
                 ),
             );
             continue;
@@ -2207,8 +2211,10 @@ pub fn check_substitute_rows(report: &mut Report, thm: &Theorem, known: &Known) 
                     &thm.path,
                     first.line,
                     format!(
-                        "the first row of step {} writes {}, which {} does not say",
-                        step.number, first.formula, first.cite
+                        "the first row of {} writes {}, which {} does not say",
+                        step.called(),
+                        first.formula,
+                        first.cite
                     ),
                 );
             }
@@ -2225,8 +2231,8 @@ pub fn check_substitute_rows(report: &mut Report, thm: &Theorem, known: &Known) 
                 &thm.path,
                 last.line,
                 format!(
-                    "the last row of step {} writes {}, and the step claims {}",
-                    step.number,
+                    "the last row of {} writes {}, and the step claims {}",
+                    step.called(),
                     last.formula,
                     step.claim_text()
                 ),

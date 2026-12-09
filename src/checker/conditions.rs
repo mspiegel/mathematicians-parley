@@ -8,6 +8,7 @@ use crate::corpus::records::CONDITION;
 use crate::corpus::{Record, RecordKind};
 use crate::formula::notation_id::Spelling;
 use crate::formula::page::{self, Written};
+use crate::formula::symbol::Symbol;
 use crate::formula::{Grammar, Node, Sort, Sorts};
 use crate::matching::free_names;
 use crate::notations::{
@@ -64,8 +65,8 @@ pub enum Ask {
 impl Ask {
     /// The condition's shape, read off its tree.
     pub fn of(formula: &Node) -> Ask {
-        let kids = formula.children.as_slice();
-        let zero = |n: &Node| n.notation() == NUMERAL && n.text == "0";
+        let kids = formula.children();
+        let zero = |n: &Node| n.notation() == NUMERAL && n.text() == "0";
         let shaped = match (formula.notation(), formula.spelling(), kids) {
             (_, OR, [a, b]) => {
                 return Ask::Either(Box::new(Ask::of(a)), Box::new(Ask::of(b)))
@@ -73,12 +74,10 @@ impl Ask {
             (_, AND, [a, b]) => {
                 return Ask::Both(Box::new(Ask::of(a)), Box::new(Ask::of(b)))
             }
-            (LOGICAL_NOT, _, [inner]) => {
-                match (inner.notation(), inner.children.as_slice()) {
-                    (EQUALITY, [h, z]) if zero(z) => hole(h).map(Ask::NotZero),
-                    _ => None,
-                }
-            }
+            (LOGICAL_NOT, _, [inner]) => match (inner.notation(), inner.children()) {
+                (EQUALITY, [h, z]) if zero(z) => hole(h).map(Ask::NotZero),
+                _ => None,
+            },
             (_, GREATER, [h, z]) if zero(z) => hole(h).map(Ask::Positive),
             (_, AT_LEAST, [h, z]) if zero(z) => hole(h).map(Ask::AtLeastZero),
             (MEMBERSHIP, _, [h, set]) if set.spelling() == NATURALS0 => {
@@ -95,7 +94,7 @@ fn hole(name: &Node) -> Option<usize> {
     if !name.is_name() {
         return None;
     }
-    let digits = name.text.strip_prefix('_')?;
+    let digits = name.text().as_str().strip_prefix('_')?;
     digits.parse::<usize>().ok()?.checked_sub(1)
 }
 
@@ -179,7 +178,7 @@ fn hole_sorts(r: &Record) -> Sorts {
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .enumerate()
-        .map(|(i, s)| (format!("_{}", i + 1), Sort::of(s)))
+        .map(|(i, s)| (Symbol::of(&format!("_{}", i + 1)), Sort::of(s)))
         .collect()
 }
 
@@ -195,7 +194,7 @@ fn one(
     let node = page::condition(&written, g, holes)?;
     let strays: Vec<String> = free_names(&node, &g.binders())
         .into_iter()
-        .filter(|name| !holes.contains_key(name))
+        .filter(|name| !holes.contains_key(name.as_str()))
         .collect();
     if !strays.is_empty() {
         return Err(Problem::new(

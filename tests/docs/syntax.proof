@@ -1,5 +1,5 @@
-import theorem            proofs/wiedijk/sqrt2-irrational/odd-square
-import theorem            proofs/wiedijk/triangle-inequality/abs-bounds
+import lemma              proofs/wiedijk/sqrt2-irrational/odd-square
+import lemma              proofs/wiedijk/triangle-inequality/abs-bounds
 import definition         stdlib/numbers/abs
 import mundane theorem    stdlib/numbers/nonneg-or-neg
 import mundane theorem    stdlib/divisibility/even-or-odd
@@ -16,7 +16,7 @@ theorem even-square
     suppose n is odd                                  (S)
 
     1.1.  n² is odd
-          thm:odd-square, from S
+          lem:odd-square, from S
 
     1.2.  n² is not odd
           mun:not-both n := n², from H2, contradicting 1.1
@@ -34,10 +34,10 @@ theorem sum-nonneg-bounded
   then |a + b| ≤ |a| + |b|
 
 1.  a ≤ |a|. −a ≤ |a|.
-    thm:abs-bounds x := a
+    lem:abs-bounds x := a
 
 2.  b ≤ |b|. −b ≤ |b|.
-    thm:abs-bounds x := b
+    lem:abs-bounds x := b
 
 3.  |a + b| = a + b
     def:abs x := a + b, from H3
@@ -57,10 +57,10 @@ theorem sum-neg-bounded
   then |a + b| ≤ |a| + |b|
 
 1.  a ≤ |a|. −a ≤ |a|.
-    thm:abs-bounds x := a
+    lem:abs-bounds x := a
 
 2.  b ≤ |b|. −b ≤ |b|.
-    thm:abs-bounds x := b
+    lem:abs-bounds x := b
 
 3.  |a + b| = −(a + b)
     def:abs x := a + b, from H3

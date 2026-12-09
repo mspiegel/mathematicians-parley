@@ -39,7 +39,7 @@ its record's header says before its name, `import mundane theorem
 stdlib/numbers/int-real`; a step then cites it by its name and the prefix
 those words give, `mun:` for a theorem taken for granted and the kind's
 otherwise, `mun:int-real`. A theorem of the citing file is
-cited the same way, `thm:odd-square`, and has no import. `GRAMMAR.md` gives
+cited the same way, `thm:sqrt2-irrational`, and has no import. `GRAMMAR.md` gives
 the rules under "Names". Prose outside a proof, as in this document and the
 records' notes, names an item by its prefix and full name,
 `def:stdlib/divisibility/odd`, since it has no imports to say where to look.
@@ -88,18 +88,18 @@ has, and a subject is one file:
 | file | holds | items |
 |---|---|---|
 | `corpus/stdlib/reasoning.records` | the laws of logic a proof cites by name | 14 |
-| `corpus/stdlib/numbers.records` | the number systems, closure, order, powers and real powers, roots, absolute value, Bernoulli's inequality | 123 |
-| `corpus/stdlib/divisibility.records` | even and odd, divisors, primes, gcd, division, congruence, Euler's φ, the sum of divisors σ | 80 |
-| `corpus/stdlib/sums.records` | sums over a range, and the ranges; products over a finite set | 56 |
-| `corpus/stdlib/sets.records` | subsets, set-builder, union, intersection, difference, power set, listed sets | 80 |
-| `corpus/stdlib/functions.records` | functions, their values, images, and inverses | 23 |
+| `corpus/stdlib/numbers.records` | the number systems, closure, order, powers and real powers, roots, absolute value, Bernoulli's inequality | 125 |
+| `corpus/stdlib/divisibility.records` | even and odd, divisors, primes, gcd, division, congruence, Euler's φ, the sum of divisors σ | 85 |
+| `corpus/stdlib/sums.records` | sums over a range, and the ranges; products over a finite set | 58 |
+| `corpus/stdlib/sets.records` | subsets, set-builder, union, intersection, difference, power set, listed sets | 89 |
+| `corpus/stdlib/functions.records` | functions, their values, images, and inverses | 24 |
 | `corpus/stdlib/counting.records` | the size of a set, factorials, binomial coefficients, counting by parts, the pigeonhole principle | 52 |
 | `corpus/stdlib/calculus.records` | intervals, bounds and completeness, continuity, derivatives and the n-th derivative, the mean value theorems, limits of functions and of sequences, monotone sequences, integrals, series | 55 |
-| `corpus/stdlib/geometry.records` | points, distance, angles and signed angles, triangles and their kinds (isosceles, equilateral, right-angled), congruence, parallels and sides of a line, lines and perpendiculars, midpoints, chords of a circle, area, the laws of sines and cosines, coordinates, supplementary angles, the triangle inequality, the addition of angles, the foot of a perpendicular, where a point of a line lies, the cosine in a right triangle, a triangle cut off by a point of a side | 71 |
+| `corpus/stdlib/geometry.records` | points, distance, angles and signed angles, triangles and their kinds (isosceles, equilateral, right-angled), congruence, parallels and sides of a line, lines and perpendiculars, midpoints, chords of a circle, area, the laws of sines and cosines, coordinates, supplementary angles, the triangle inequality, the addition of angles, the foot of a perpendicular, where a point of a line lies, the cosine in a right triangle, a triangle cut off by a point of a side | 165 |
 | `corpus/stdlib/groups.records` | groups, their laws, subgroups, cosets | 12 |
 | `corpus/stdlib/trigonometry.records` | cos and sin, their addition formulas, signs, bounds and order, the special angles, the supplement, arctan with its values, continuity and derivative | 28 |
 | `corpus/stdlib/logarithms.records` | the natural logarithm and the exponential function, their laws, order and signs | 14 |
-| `corpus/stdlib/polynomials.records` | polynomials with complex coefficients, their values, division by x − a, the Bernoulli polynomials, polynomials with integer coefficients and their degree, algebraic numbers, roots set apart | 10 |
+| `corpus/stdlib/polynomials.records` | polynomials with complex coefficients, their values, division by x − a, the Bernoulli polynomials, polynomials with integer coefficients and their degree, algebraic numbers, roots set apart | 11 |
 | `corpus/stdlib/graphs.records` | walks, Euler paths, traversable graphs, degree | 10 |
 
 A proof imports each library item it cites, as it imports each theorem of
@@ -650,8 +650,9 @@ waits for the first proof that needs one.
 and record grammar that go with this section.
 
 **A record answers two questions, and its header says both.** What the item
-is: an `axiom`, given and not proved; a `theorem`, proved; or a `definition`,
-where a word or a symbol gets its meaning. And, for a theorem, whether it is
+is: an `axiom`, given and not proved; a `theorem` or a `lemma`, proved; or a
+`definition`, where a word or a symbol gets its meaning. And, for a theorem
+or a lemma, whether it is
 there for the theorem prover, one no textbook would cite: if it is, the header
 opens with `mundane`.
 
@@ -667,12 +668,14 @@ definition C
 | `axiom` | 38 |
 | `theorem` | 111 |
 | `mundane theorem` | 519 |
+| `lemma` | 0 |
+| `mundane lemma` | 0 |
 | `definition` | 81 |
 
 The definitions count the two defines of a phrase in
 `corpus/stdlib/calculus.proof`.
 
-**Only a theorem is mundane.** An axiom or a definition gives something its
+**Only a theorem or a lemma is mundane.** An axiom or a definition gives something its
 meaning, and a pedantic textbook cites it: "by trichotomy", "by the definition
 of an even number". A method is named on the line that uses it. `mundane` is
 not a kind. A bare `mundane int-closure` is a defect, and so is `mundane`
@@ -750,6 +753,8 @@ item.**
   chosen: excluded middle is the axiom, as textbooks present it, and the laws
   proved from it are theorems.
 - A **theorem** is a result proved from the axioms and definitions.
+- A **lemma** is a theorem the author labels as a step toward another
+  result. It is everything a theorem is, and only its label differs.
 - A **definition** is where a word or a symbol gets its meaning, as above.
 - **Mundane** marks a theorem that is there for the theorem prover, one a
   textbook would not cite. That covers membership and closure, symmetry, the
@@ -758,6 +763,9 @@ item.**
   is applied to, the bijection or the disjointness, and not the theorem. An
   axiom or a definition is never mundane: a pedantic textbook cites it, "since
   p is prime, p > 1, by the definition of a prime".
+
+A record proved by a Parley proof and that proof's header say the same
+words, `mundane` included.
 
 **Mundane is the dull-fact idea of `READERS.md` applied to a theorem.** Both
 pick out what a human proof leaves unsaid. The dull-fact test does it by a

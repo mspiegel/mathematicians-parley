@@ -17,7 +17,7 @@
 use std::path::{Path, PathBuf};
 use std::{env, fs, process};
 
-use parley::mm::where_set_mm;
+use parley::metamath::where_set_mm;
 use parley::said::Said;
 use parley::source::{Disk, Memory, Overlay, Source};
 use parley::threads::in_order_slots;

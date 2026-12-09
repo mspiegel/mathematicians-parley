@@ -12,6 +12,7 @@ public import Mathlib.Data.Nat.Notation
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -33,7 +34,7 @@ public section
 
 namespace Parley.Proofs.Hammack.MersennePrimeExponent.TwoPowerAdd
 
-theorem two_power_add (a : ℤ) (hH1 : 0 ≤ a) (b : ℤ) (hH2 : 0 ≤ b) :
+lemma two_power_add (a : ℤ) (hH1 : 0 ≤ a) (b : ℤ) (hH2 : 0 ≤ b) :
     (2 ^ (a + b).toNat : ℤ) = 2 ^ a.toNat * 2 ^ b.toNat := by
   -- 1. induction on k starting at 0
   have s1 : ∀ k : ℤ, 0 ≤ k → (2 ^ (a + k).toNat : ℤ) = 2 ^ a.toNat * 2 ^ k.toNat := by

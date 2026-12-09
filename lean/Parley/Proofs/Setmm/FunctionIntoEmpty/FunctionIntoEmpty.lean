@@ -25,15 +25,15 @@ namespace Parley.Proofs.Setmm.FunctionIntoEmpty.FunctionIntoEmpty
 
 theorem function_into_empty {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α) (F : α → β) (hH3 : A = ∅) :
     Set.MapsTo F A ∅ := by
-  -- 1. proof
-  have s1 : ∀ x ∈ A, F x ∈ (∅ : Set β) := by
+  -- the theorem. proof
+  have hG : ∀ x ∈ A, F x ∈ (∅ : Set β) := by
     intro x hK1
-    -- 1.1. substitute A = ∅ (H3) into K1
-    have s1_1 : x ∈ (∅ : Set α) := Eq.subst (motive := (fun t : Set α => x ∈ t)) hH3 hK1
-    -- 1.2. inspection
-    have s1_2 : ¬ x ∈ (∅ : Set α) := Set.notMem_empty _
-    exact absurd s1_1 s1_2
-  -- 2. mun:function-into, from 1
-  exact (Parley.Items.Stdlib.Functions.mun_function_into (E := F) (X := A) (Y := ∅) s1)
+    -- 1. substitute A = ∅ (H3) into K1
+    have s1 : x ∈ (∅ : Set α) := Eq.subst (motive := (fun t : Set α => x ∈ t)) hH3 hK1
+    -- 2. inspection
+    have s2 : ¬ x ∈ (∅ : Set α) := Set.notMem_empty _
+    exact absurd s1 s2
+  -- the suffices line. mun:function-into, from G
+  exact (Parley.Items.Stdlib.Functions.mun_function_into (E := F) (X := A) (Y := ∅) hG)
 
 end Parley.Proofs.Setmm.FunctionIntoEmpty.FunctionIntoEmpty

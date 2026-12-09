@@ -319,8 +319,8 @@ pub(super) fn cases() -> Vec<Case> {
             "a calculation row citing a define for what it does not make",
             vec![edit(
                 "proofs/wiedijk/geometric-series.proof",
-                Some("            G(a, 0) = ".to_string()),
-                "            G(a, 1) = ".to_string(),
+                Some("      G(a, 0) = Σ".to_string()),
+                "      G(a, 1) = Σ".to_string(),
             )],
             "a^j is not what D1 makes it",
         ),

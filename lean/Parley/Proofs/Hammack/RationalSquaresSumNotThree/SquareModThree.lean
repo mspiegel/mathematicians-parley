@@ -10,6 +10,7 @@ public import Mathlib.Data.Nat.Notation
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -34,11 +35,11 @@ public section
 
 namespace Parley.Proofs.Hammack.RationalSquaresSumNotThree.SquareModThree
 
-theorem square_mod_three (n : ℤ) :
+lemma square_mod_three (n : ℤ) :
     ((3 : ℤ) ∣ n ^ 2 ∨ (3 : ℤ) ∣ n ^ 2 - 1) := by
   -- 1. mun:mod-less a := n, b := 3
   have s1 : n % (3 : ℤ) < 3 := by exact (Parley.Items.Stdlib.Divisibility.mun_mod_less (a := n) (b := (3 : ℤ)) (by norm_num))
-  -- 2. thm:residue-mod-three r := n mod 3, from 1
+  -- 2. lem:residue-mod-three r := n mod 3, from 1
   have s2 : (n % (3 : ℤ) = 0 ∨ n % (3 : ℤ) = 1) ∨ n % (3 : ℤ) = 2 := by exact (Parley.Proofs.Hammack.CubeCongruentModThree.ResidueModThree.residue_mod_three (r := n % (3 : ℤ)) (Int.emod_nonneg _ (ne_of_gt (by norm_num))) s1)
   -- 3. obtain q: mun:mod-remainder a := n, m := 3, r := n mod 3, from 1
   obtain ⟨q, s3⟩ := ((Parley.Items.Stdlib.Divisibility.mun_mod_remainder (a := n) (m := (3 : ℤ)) (by norm_num) (r := n % (3 : ℤ)) (Int.emod_nonneg _ (ne_of_gt (by norm_num))) s1)).mp rfl

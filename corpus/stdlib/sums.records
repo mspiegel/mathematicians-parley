@@ -357,6 +357,17 @@ mundane theorem range-bounds
   metamath-hypotheses elfzle1: H3; elfzle2: H3
   lean-proof  (Finset.mem_Icc.mp h3).1 ; (Finset.mem_Icc.mp h3).2
 
+mundane theorem range-or-outside
+  let n ∈ ℤ                                                           (H1)
+  let a ∈ ℤ                                                           (H2)
+  let b ∈ ℤ                                                           (H3)
+  then        n < a or n ∈ {a, …, b} or b < n
+  metamath-proof stdlib/sums/range-or-outside
+  lean-proof  by simp only [Finset.mem_Icc]; omega
+  note        A whole number is below a range, in it, or above it: one split
+              where a proof asks of n "is it small, or among a few, or
+              large", as n ≤ −5, −4 ≤ n ≤ 0 or n ≥ 1.
+
 mundane theorem sum-split
   let a ∈ ℤ                                                           (H1)
   let b ∈ ℤ                                                           (H2)

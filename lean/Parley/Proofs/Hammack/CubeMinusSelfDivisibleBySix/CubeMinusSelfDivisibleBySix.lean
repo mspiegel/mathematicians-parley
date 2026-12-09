@@ -36,25 +36,25 @@ namespace Parley.Proofs.Hammack.CubeMinusSelfDivisibleBySix.CubeMinusSelfDivisib
 
 theorem cube_minus_self_divisible_by_six (n : ℤ) (hH1 : 0 ≤ n) :
     (6 : ℤ) ∣ n ^ 3 - n := by
-  -- 1. induction on k starting at 0
-  have s1 : ∀ k : ℤ, 0 ≤ k → (6 : ℤ) ∣ k ^ 3 - k := by
+  -- the theorem. induction on k starting at 0
+  have hG : ∀ k : ℤ, 0 ≤ k → (6 : ℤ) ∣ k ^ 3 - k := by
     intro k h_k
     replace h_k : 0 ≤ k := by omega
     induction k, h_k using LeanBridges.Functions.le_induction with
     | base =>
-      -- 1.1. arithmetic
-      have s1_1 : (6 : ℤ) ∣ (0 ^ 3 : ℤ) := by norm_num
-      simpa only [sub_zero] using s1_1
+      -- 1. arithmetic
+      have s1 : (6 : ℤ) ∣ (0 ^ 3 : ℤ) := by norm_num
+      simpa only [sub_zero] using s1
     | succ k hK hIH =>
-      -- 1.2. thm:six-divides-three-consecutive
-      have s1_2 : (6 : ℤ) ∣ 3 * k * (k + 1) := by exact (Parley.Proofs.Hammack.CubeMinusSelfDivisibleBySix.SixDividesThreeConsecutive.six_divides_three_consecutive (k := k) hK)
-      -- 1.3. mun:divides-sum d := 6, a := k³ − k, b := 3·k·(k + 1), from IH, 1.2
-      have s1_3 : (6 : ℤ) ∣ k ^ 3 - k + 3 * k * (k + 1) := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_sum (d := (6 : ℤ)) (a := k ^ 3 - k) (b := 3 * k * (k + 1)) hIH s1_2)
-      -- 1.4. substitute
+      -- 2. lem:six-divides-three-consecutive
+      have s2 : (6 : ℤ) ∣ 3 * k * (k + 1) := by exact (Parley.Proofs.Hammack.CubeMinusSelfDivisibleBySix.SixDividesThreeConsecutive.six_divides_three_consecutive (k := k) hK)
+      -- 3. mun:divides-sum d := 6, a := k³ − k, b := 3·k·(k + 1), from IH, 2
+      have s3 : (6 : ℤ) ∣ k ^ 3 - k + 3 * k * (k + 1) := by exact (Parley.Items.Stdlib.Divisibility.mun_divides_sum (d := (6 : ℤ)) (a := k ^ 3 - k) (b := 3 * k * (k + 1)) hIH s2)
+      -- 4. substitute
       have c1 : k ^ 3 - k + 3 * k * (k + 1) = (k + 1) ^ 3 - (k + 1) := by ring1
-      have row1 : (6 : ℤ) ∣ (k + 1) ^ 3 - (k + 1) := Eq.subst (motive := (fun t : ℤ => (6 : ℤ) ∣ t)) c1 s1_3
+      have row1 : (6 : ℤ) ∣ (k + 1) ^ 3 - (k + 1) := Eq.subst (motive := (fun t : ℤ => (6 : ℤ) ∣ t)) c1 s3
       exact row1
-  -- 2. instantiate k := n in line 1
-  exact (s1 n hH1)
+  -- the suffices line. instantiate k := n in G
+  exact (hG n hH1)
 
 end Parley.Proofs.Hammack.CubeMinusSelfDivisibleBySix.CubeMinusSelfDivisibleBySix

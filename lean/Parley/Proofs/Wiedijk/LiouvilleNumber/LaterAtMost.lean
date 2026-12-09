@@ -28,6 +28,7 @@ public import Mathlib.Data.Set.Defs
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -54,9 +55,9 @@ public section
 
 namespace Parley.Proofs.Wiedijk.LiouvilleNumber.LaterAtMost
 
-theorem later_at_most (n : ℤ) (hH1 : 0 < n) :
+lemma later_at_most (n : ℤ) (hH1 : 0 < n) :
     (∀ i : ℤ, 0 < i → i ≥ n → (∑ k ∈ Finset.Icc (1 : ℤ) i, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) ≤ (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 2 / 2 ^ LeanBridges.Counting.factorial (n + 1)) := by
-  -- 1. thm:tail-bound
+  -- 1. lem:tail-bound
   have s1 : ∀ j : ℤ, 0 ≤ j → (∑ k ∈ Finset.Icc (1 : ℤ) (n + j), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) - (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) ≤ 2 / 2 ^ LeanBridges.Counting.factorial (n + 1) - 2 / 2 ^ ((LeanBridges.Counting.factorial (n + 1) : ℤ) + j).toNat := by exact (Parley.Proofs.Wiedijk.LiouvilleNumber.TailBound.tail_bound (n := n) hH1)
   -- 2. proof
   intro i hK

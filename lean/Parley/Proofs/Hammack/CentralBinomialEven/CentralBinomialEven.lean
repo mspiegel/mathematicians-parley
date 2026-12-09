@@ -49,7 +49,7 @@ theorem central_binomial_even (n : ℤ) (hH1 : 0 < n) :
   have s3 : n ≤ 2 * n - 1 + 1 := by linarith only [hH1]
   -- 4. def:range-between k := n, a := 1, b := (2n − 1) + 1, from 2, 3
   have s4 : n ∈ Finset.Icc (1 : ℤ) (2 * n - 1 + 1) := ((Parley.Items.Stdlib.Sums.def_range_between (k := n) (a := (1 : ℤ)) (b := 2 * n - 1 + 1))).mpr ⟨s2, s3⟩
-  -- 5. thm:weighted-term m := 2n − 1, k := n, from 1, 4
+  -- 5. lem:weighted-term m := 2n − 1, k := n, from 1, 4
   have s5 : n * (LeanBridges.Counting.choose (2 * n - 1 + 1) n : ℤ) = (2 * n - 1 + 1) * (LeanBridges.Counting.choose (2 * n - 1) (n - 1) : ℤ) := by exact (Parley.Proofs.Hammack.WeightedBinomialSum.WeightedTerm.weighted_term (m := 2 * n - 1) s1 (k := n) s4)
   -- 6. substitute
   have s6 : n * (LeanBridges.Counting.choose (2 * n) n : ℤ) = 2 * n * (LeanBridges.Counting.choose (2 * n - 1) (n - 1) : ℤ) := by

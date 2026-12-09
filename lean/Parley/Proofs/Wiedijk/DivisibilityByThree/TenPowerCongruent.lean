@@ -12,6 +12,7 @@ public import Mathlib.Data.Nat.Cast.Defs
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -34,7 +35,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.DivisibilityByThree.TenPowerCongruent
 
-theorem ten_power_congruent (k : ℤ) (hH1 : 0 ≤ k) :
+lemma ten_power_congruent (k : ℤ) (hH1 : 0 ≤ k) :
     (10 ^ k.toNat : ℤ) ≡ (1 : ℤ) [ZMOD (3 : ℤ)] := by
   -- 1. induction on m starting at 0
   have s1 : ∀ m : ℤ, 0 ≤ m → (10 ^ m.toNat : ℤ) ≡ (1 : ℤ) [ZMOD (3 : ℤ)] := by

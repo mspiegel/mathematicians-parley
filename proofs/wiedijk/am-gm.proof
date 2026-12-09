@@ -25,7 +25,7 @@ import mundane theorem    stdlib/numbers/real-power-real
 import mundane theorem    stdlib/numbers/root-power
 import mundane theorem    stdlib/numbers/reciprocal-positive
 
-theorem first-terms
+lemma first-terms
   note        What is said of every a(k) up to n is said of every a(k) up to
               any m ≤ n.
   let n ∈ ℕ                                                           (H1)
@@ -73,7 +73,7 @@ theorem am-gm-power
     assume 1 ≤ n                                                      (C1)
 
     1.1.  For all k ∈ {1, …, 1}, a(k) ∈ ℝ. For all k ∈ {1, …, 1}, a(k) ≥ 0.
-          thm:first-terms m := 1, from C1, H3
+          lem:first-terms m := 1, from C1, H3
 
     1.2.  ∏(k = 1 to 1) a(k) = a(1)
           mun:product-single a := 1, from 1.1
@@ -103,10 +103,10 @@ theorem am-gm-power
           mun:modus-ponens, from IH, 1.6
 
     1.8.  For all k ∈ {1, …, j}, a(k) ∈ ℝ. For all k ∈ {1, …, j}, a(k) ≥ 0.
-          thm:first-terms m := j, from H3, 1.6
+          lem:first-terms m := j, from H3, 1.6
 
     1.9.  For all k ∈ {1, …, j + 1}, a(k) ∈ ℝ. For all k ∈ {1, …, j + 1}, a(k) ≥ 0.
-          thm:first-terms m := j + 1, from C2, H3
+          lem:first-terms m := j + 1, from C2, H3
 
     1.10. j + 1 ∈ {1, …, n}
           def:range k := j + 1, from C2

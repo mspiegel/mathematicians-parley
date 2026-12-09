@@ -486,7 +486,7 @@ impl Introduction {
     /// `be`.
     fn being(&self, typed: Node, being: &str, g: &Grammar) -> Checked<Node> {
         let pattern = format!("_ : _ → _ is {being}");
-        made_as(g, &pattern, typed.children.clone()).ok_or_else(|| {
+        made_as(g, &pattern, typed.children().to_vec()).ok_or_else(|| {
             Problem::new(
                 self.body.path(),
                 self.body.line(),

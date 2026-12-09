@@ -1,4 +1,4 @@
-$( Step 3 of thm:proofs/wiedijk/bezout/least-combination-divides, from
+$( Step 3 of lem:proofs/wiedijk/bezout/least-combination-divides, from
    proofs/wiedijk/bezout.proof, as a Metamath proof.
 
    Verify with any Metamath verifier, with set.mm in the same directory:

@@ -9,38 +9,36 @@ theorem limit-add-constant
   let L ∈ ℝ                                                           (H2)
   let C ∈ ℝ                                                           (H3)
   assume x(n) → L as n → ∞                                            (H4)
-  then x(n) + C → L + C as n → ∞
+  then        x(n) + C → L + C as n → ∞
+  suffices    for all ε > 0, there exists N ∈ ℕ such that |x(n) + C − (L + C)| < ε for all n ≥ N   (G)
+              def:tends-to L := L + C, from G
+  by          proof
 
-1.  For all ε > 0, there exists N ∈ ℕ such that |x(n) + C − (L + C)| < ε for all n ≥ N.
+let ε ∈ ℝ                                                             (K1)
+assume ε > 0                                                          (A1)
+
+1.  For all ε > 0, there exists N ∈ ℕ such that |x(n) − L| < ε for all n ≥ N.
+    def:tends-to, from H4
+
+2.  There exists N ∈ ℕ such that |x(n) − L| < ε for all n ≥ N.
+    instantiate ε := ε in line 1, from A1
+
+3.  N ∈ ℕ. |x(n) − L| < ε for all n ≥ N.
+    obtain N from line 2
+
+4.  For all n ≥ N, |x(n) + C − (L + C)| < ε.
     proof
-    let ε ∈ ℝ                                                         (K1)
-    assume ε > 0                                                      (A1)
+    let n ∈ ℕ                                                         (K2)
+    assume n ≥ N                                                      (A2)
 
-    1.1.  For all ε > 0, there exists N ∈ ℕ such that |x(n) − L| < ε for all n ≥ N.
-          def:tends-to, from H4
+    4.1.  |x(n) − L| < ε
+          instantiate n := n in line 3, from A2
 
-    1.2.  There exists N ∈ ℕ such that |x(n) − L| < ε for all n ≥ N.
-          instantiate ε := ε in line 1.1, from A1
+    4.2.  |x(n) + C − (L + C)| < ε
+          substitute
+            |x(n) − L| < ε                4.1
+            |x(n) + C − (L + C)| < ε      algebra
+          requires x(n) ∈ ℝ: from H1
 
-    1.3.  N ∈ ℕ. |x(n) − L| < ε for all n ≥ N.
-          obtain N from line 1.2
-
-    1.4.  For all n ≥ N, |x(n) + C − (L + C)| < ε.
-          proof
-          let n ∈ ℕ                                                   (K2)
-          assume n ≥ N                                                (A2)
-
-          1.4.1.  |x(n) − L| < ε
-                  instantiate n := n in line 1.3, from A2
-
-          1.4.2.  |x(n) + C − (L + C)| < ε
-                  substitute
-                    |x(n) − L| < ε                1.4.1
-                    |x(n) + C − (L + C)| < ε      algebra
-                  requires x(n) ∈ ℝ: from H1
-
-    1.5.  There exists N ∈ ℕ such that |x(n) + C − (L + C)| < ε for all n ≥ N.
-          exhibit, from 1.4
-
-2.  x(n) + C → L + C as n → ∞
-    def:tends-to L := L + C, from 1
+5.  There exists N ∈ ℕ such that |x(n) + C − (L + C)| < ε for all n ≥ N.
+    exhibit, from 4

@@ -286,8 +286,8 @@ fn settled(
         return true;
     }
     let applied = library.ctx.props.contains_key(&pattern.notation())
-        && pattern.children.len() == 2
-        && pattern.children[0].is_name();
+        && pattern.children().len() == 2
+        && pattern.children()[0].is_name();
     !(applied
         || pattern.notation() == FOR_ALL
         || library.ctx.existences.contains(&pattern.notation()))
@@ -327,10 +327,10 @@ fn fits(
     // "there is", and then a fact giving an instance of it supplies it.
     let mut open_names: Cow<BTreeSet<String>> = Cow::Borrowed(variables);
     if ctx.props.contains_key(&first.notation())
-        && first.children.len() == 2
-        && first.children[0].is_name()
+        && first.children().len() == 2
+        && first.children()[0].is_name()
     {
-        if let Some(stands) = binding.get(&first.children[0].text) {
+        if let Some(stands) = binding.get(&first.children()[0].text()) {
             if stands.notation() == PROPERTY_OF {
                 // The argument is read through the binding whole: P(k + 1)
                 // with k bound to o asks the property of o + 1.
@@ -339,10 +339,10 @@ fn fits(
                     .filter(|(_, t)| t.notation() != PROPERTY_OF)
                     .map(|(v, t)| (*v, t.clone()))
                     .collect();
-                let arg = substitute_apart(&first.children[1], &terms, &ctx);
+                let arg = substitute_apart(&first.children()[1], &terms, &ctx);
                 let mut at = Binding::new();
-                at.insert(stands.text, arg.clone());
-                first = substitute_apart(&stands.children[0], &at, &ctx);
+                at.insert(stands.text(), arg.clone());
+                first = substitute_apart(&stands.children()[0], &at, &ctx);
                 // The formula a property stands for is the step's own, so a
                 // name in it is the step's, even spelt as one of the item's.
                 // Only a letter of the argument still to be matched is the
@@ -363,7 +363,7 @@ fn fits(
     // no line (`SYNTAX.md`, "An identity element goes without saying"):
     // |X| = m at X := A and m := |A|.
     if ctx.equations.contains(&first.notation())
-        && first.children.len() == 2
+        && first.children().len() == 2
         && all_bound(&first, variables, binding)
     {
         let terms: Binding = binding
@@ -374,8 +374,8 @@ fn fits(
         let put = |side: &Node| substitute_apart(side, &terms, &ctx);
         let none = IndexMap::new();
         if alike(
-            &put(&first.children[0]),
-            &put(&first.children[1]),
+            &put(&first.children()[0]),
+            &put(&first.children()[1]),
             ctx,
             &none,
             &none,
@@ -396,20 +396,20 @@ fn fits(
     } else {
         &readings[..]
     };
-    for first in read.iter().cloned() {
+    for first in read {
         let mut body_form: Option<(Node, BTreeSet<String>)> = None;
         // The letters a "there is" binds are its own, though the item may
         // write the same letter elsewhere: set-image's s in {E(s) : s ∈ Y}
         // is bound by the claim, and its "there is s ∈ Y" binds it anew.
         let mut inside = binding.clone();
         if library.ctx.existences.contains(&first.notation())
-            && first.children.len() > 2
+            && first.children().len() > 2
         {
-            let read = body_reading(&first, binding, open_names.as_ref(), library);
+            let read = body_reading(first, binding, open_names.as_ref(), library);
             inside = read.inside;
             body_form = Some((read.body.clone(), read.seen));
         }
-        let forms = iter::once((&first, open_names.as_ref()))
+        let forms = iter::once((first, open_names.as_ref()))
             .chain(body_form.iter().map(|(n, s)| (n, s)));
         // Whether every variable of the hypothesis is already bound, which is
         // the same for every fact tried here, so asked at most once.
@@ -435,13 +435,13 @@ fn fits(
                 if !matched
                     && is_first
                     && library.ctx.existences.contains(&first.notation())
-                    && first.children.len() == 2
+                    && first.children().len() == 2
                     && library.members.contains(&fact.notation())
-                    && fact.children.len() == 2
+                    && fact.children().len() == 2
                 {
                     found = match_every_way(
-                        &first.children[1],
-                        &fact.children[1],
+                        &first.children()[1],
+                        &fact.children()[1],
                         binding,
                         variables,
                         sites,
@@ -451,7 +451,7 @@ fn fits(
                 // A "for all" said of a set is said of every set inside it
                 // (`SYNTAX.md`).
                 if found.is_empty() && !matched && is_first {
-                    if let Some(smaller) = narrowed(&first, fact, binding, &ctx) {
+                    if let Some(smaller) = narrowed(first, fact, binding, &ctx) {
                         found =
                             match_every_way(form, &smaller, binding, seen, sites, ctx);
                     }
@@ -469,7 +469,7 @@ fn fits(
                             .map(|(f, _)| f.clone())
                             .collect();
                         if !witnessed_in(
-                            &first, &found, &remaining, seen, library, sites,
+                            first, &found, &remaining, seen, library, sites,
                         ) {
                             continue;
                         }
@@ -483,7 +483,7 @@ fn fits(
                     // binding already fixed is a closed claim, and what goes
                     // wrong above cannot: nothing is left for the line to bind.
                     let pinned = *pinned
-                        .get_or_insert_with(|| all_bound(&first, variables, binding));
+                        .get_or_insert_with(|| all_bound(first, variables, binding));
                     out.push(Fit {
                         fact: Some(i),
                         binding: found,
@@ -506,7 +506,7 @@ fn fits(
                         .filter(|(_, u)| !**u)
                         .map(|(f, _)| f.clone())
                         .collect();
-                    if witnessed_in(&first, &found, &remaining, seen, library, sites) {
+                    if witnessed_in(first, &found, &remaining, seen, library, sites) {
                         out.push(Fit {
                             fact: None,
                             binding: found,
@@ -550,7 +550,7 @@ fn fits(
                 .any(|(f, u)| !*u && alike(side, f, ctx, &none, &none))
         };
         let targets = &library.library.targets;
-        let either = match (at.notation(), at.children.as_slice()) {
+        let either = match (at.notation(), at.children()) {
             (DISJUNCTION, [left, right]) => [left, right]
                 .iter()
                 .any(|side| numerals_hold(side, targets) || stated(side)),
@@ -589,7 +589,7 @@ fn self_evident(
     open: &BTreeSet<String>,
     ctx: &Context,
 ) -> Option<Node> {
-    if !ctx.equations.contains(&body.notation()) || body.children.len() != 2 {
+    if !ctx.equations.contains(&body.notation()) || body.children().len() != 2 {
         return None;
     }
     let closed = |side: &Node| {
@@ -597,8 +597,8 @@ fn self_evident(
             .iter()
             .all(|n| !open.contains(n.as_str()) || binding.contains_key(n.as_str()))
     };
-    let side = body.children.iter().find(|s| closed(s))?;
-    if body.children.iter().all(closed) {
+    let side = body.children().iter().find(|s| closed(s))?;
+    if body.children().iter().all(closed) {
         return None;
     }
     let terms: Binding = binding
@@ -630,18 +630,18 @@ pub fn plain_arithmetic(fact: &Node) -> bool {
         fact.notation(),
         NAME | SQUARE_ROOT | ROOT | REAL_POWER | PI | EULER | IMAGINARY_UNIT | DEGREES
     );
-    !not_plain && fact.children.iter().all(plain_arithmetic)
+    !not_plain && fact.children().iter().all(plain_arithmetic)
 }
 
 /// Every one of the variables the tree names is bound already.
 fn all_bound(tree: &Node, variables: &BTreeSet<String>, binding: &Binding) -> bool {
     if tree.is_name()
-        && variables.contains(tree.text.as_str())
-        && !binding.contains_key(&tree.text)
+        && variables.contains(tree.text().as_str())
+        && !binding.contains_key(&tree.text())
     {
         return false;
     }
-    tree.children
+    tree.children()
         .iter()
         .all(|c| all_bound(c, variables, binding))
 }
@@ -655,15 +655,15 @@ pub fn set_within(inner: &Node, outer: &Node) -> bool {
     if outer.notation() != NUMBER_SYSTEMS {
         return false;
     }
-    let big = rules::System::of_sign(&outer.text);
+    let big = rules::System::of_sign(&outer.text());
     if inner.notation() == NUMBER_SYSTEMS {
-        return rules::System::maybe_within(rules::System::of_sign(&inner.text), big);
+        return rules::System::maybe_within(rules::System::of_sign(&inner.text()), big);
     }
-    if inner.notation() == INTEGER_RANGE && inner.children.len() == 2 {
-        let start = &inner.children[0];
+    if inner.notation() == INTEGER_RANGE && inner.children().len() == 2 {
+        let start = &inner.children()[0];
         let begins = if start.notation() == NUMERAL {
             start
-                .text
+                .text()
                 .parse::<u32>()
                 .ok()
                 .and_then(rules::numeral_label)
@@ -688,14 +688,14 @@ fn narrowed(
 ) -> Option<Node> {
     if pattern.notation() != FOR_ALL
         || fact.notation() != FOR_ALL
-        || pattern.children.len() != 3
-        || fact.children.len() != 3
+        || pattern.children().len() != 3
+        || fact.children().len() != 3
     {
         return None;
     }
     // The domain is read only once the match has fixed every letter in it:
     // {a, …, b} says nothing until a is known to be 1.
-    if pattern.children[1]
+    if pattern.children()[1]
         .names()
         .iter()
         .any(|n| !binding.contains_key(n.as_str()))
@@ -707,14 +707,14 @@ fn narrowed(
         .filter(|(_, t)| t.notation() != PROPERTY_OF)
         .map(|(v, t)| (*v, t.clone()))
         .collect();
-    let asked = substitute_apart(&pattern.children[1], &terms, ctx);
-    if !set_within(&asked, &fact.children[1]) {
+    let asked = substitute_apart(&pattern.children()[1], &terms, ctx);
+    if !set_within(&asked, &fact.children()[1]) {
         return None;
     }
     Some(fact.with_children(vec![
-        fact.children[0].clone(),
+        fact.children()[0].clone(),
         asked,
-        fact.children[2].clone(),
+        fact.children()[2].clone(),
     ]))
 }
 
@@ -726,13 +726,14 @@ fn narrowed(
 fn existential_levels<'n>(exists: &'n Node, library: &Cite) -> ExistsLevels<'n> {
     let mut letters = Vec::new();
     let mut body = exists;
-    while library.ctx.existences.contains(&body.notation()) && body.children.len() == 3
+    while library.ctx.existences.contains(&body.notation())
+        && body.children().len() == 3
     {
         letters.push(ExistsLetter {
-            name: &body.children[0],
-            domain: &body.children[1],
+            name: &body.children()[0],
+            domain: &body.children()[1],
         });
-        body = &body.children[2];
+        body = &body.children()[2];
     }
     ExistsLevels { letters, body }
 }
@@ -757,9 +758,7 @@ fn typed_into(
     library: &Cite,
     sites: &Sites,
 ) -> bool {
-    let ([from, to], [f, x, y]) =
-        (domain.children.as_slice(), fact.children.as_slice())
-    else {
+    let ([from, to], [f, x, y]) = (domain.children(), fact.children()) else {
         return false;
     };
     if domain.notation() != FUNCTIONS_FROM
@@ -808,7 +807,7 @@ pub(super) fn unwitnessed<'n>(
         .into_iter()
         .filter(|letter| letter.name.is_name())
         .filter(|&ExistsLetter { name, domain }| {
-            let Some(value) = binding.get(&name.text) else {
+            let Some(value) = binding.get(&name.text()) else {
                 return true;
             };
             // The value as written and a fact's term are compared in
@@ -816,11 +815,11 @@ pub(super) fn unwitnessed<'n>(
             let value = standard(value, &library.ctx);
             !facts.iter().any(|f| {
                 let member = library.members.contains(&f.notation())
-                    && f.children.len() == 2
-                    && standard(&f.children[0], &library.ctx).spelt_alike(&value)
+                    && f.children().len() == 2
+                    && standard(&f.children()[0], &library.ctx).spelt_alike(&value)
                     && match_tree(
                         domain,
-                        &f.children[1],
+                        &f.children()[1],
                         binding,
                         variables,
                         sites,
@@ -856,8 +855,8 @@ pub(super) fn body_reading<'n>(
     let mut seen = open.clone();
     for ExistsLetter { name, .. } in letters {
         if name.is_name() {
-            seen.insert(name.text.to_string());
-            inside.shift_remove(&name.text);
+            seen.insert(name.text().to_string());
+            inside.shift_remove(&name.text());
         }
     }
     BodyReading { body, inside, seen }

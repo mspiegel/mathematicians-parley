@@ -4,6 +4,7 @@ public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -22,7 +23,7 @@ public section
 
 namespace Parley.Proofs.Hammack.RationalSquaresSumNotThree.ThreeDividesNoSmall
 
-theorem three_divides_no_small (r : ℤ) (hH1 : 0 < r) (hH2 : r < 3) :
+lemma three_divides_no_small (r : ℤ) (hH1 : 0 < r) (hH2 : r < 3) :
     ¬ (3 : ℤ) ∣ r := by
   -- the theorem. contradiction
   intro hS

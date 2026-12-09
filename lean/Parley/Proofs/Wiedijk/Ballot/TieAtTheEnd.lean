@@ -15,6 +15,7 @@ public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -38,7 +39,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.Ballot.TieAtTheEnd
 
-theorem tie_at_the_end (m : ℤ) (hH1 : 0 < m) :
+lemma tie_at_the_end (m : ℤ) (hH1 : 0 < m) :
     {c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + m) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + m) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)} = ∅ := by
   set O : Set (Set ℤ) := {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + m) : Set ℤ) | (d.ncard : ℤ) = m} with hD3
   have hD3_finite : O.Finite := by rw [hD3]; exact ((Set.finite_Icc _ _).powerset).subset (fun _ h => h.1)
@@ -53,7 +54,7 @@ theorem tie_at_the_end (m : ℤ) (hH1 : 0 < m) :
     have s2_1b : (c.ncard : ℤ) = m := by
       have hI : (c.ncard : ℤ) = m := by exact ((((Parley.Items.Stdlib.Sets.def_part_builder (P := (fun d : Set ℤ => (d.ncard : ℤ) = m)) (X := (Set.Icc (1 : ℤ) (m + m) : Set ℤ)) (u := c))).mp hK1).2)
       exact hI
-    -- 2.2. thm:last-place n := m, from 2.1
+    -- 2.2. lem:last-place n := m, from 2.1
     have s2_2a : (((Set.Icc (1 : ℤ) (m + m) : Set ℤ) \ c).ncard : ℤ) = m := by exact (Parley.Proofs.Wiedijk.Ballot.LastPlace.last_place (m := m) (le_of_lt hH1) (n := m) (le_of_lt hH1) (c := c) s2_1a s2_1b).1
     have s2_2b : (((Set.Icc (1 : ℤ) (m + m) : Set ℤ) ∩ c).ncard : ℤ) = m := by exact (Parley.Proofs.Wiedijk.Ballot.LastPlace.last_place (m := m) (le_of_lt hH1) (n := m) (le_of_lt hH1) (c := c) s2_1a s2_1b).2
     -- 2.3. D1, from S1

@@ -4,6 +4,7 @@ public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -25,12 +26,12 @@ public section
 
 namespace Parley.Proofs.Wiedijk.RealsUncountable.DigitStepTwice
 
-theorem digit_step_twice (t : ℤ) :
+lemma digit_step_twice (t : ℤ) :
     ((t + 1) % (10 : ℤ) + 1) % (10 : ℤ) ≠ t := by
   -- 1. membership, from D2
-  -- 2. thm:digit-step-divides
+  -- 2. lem:digit-step-divides
   have s2 : (10 : ℤ) ∣ t + 1 - (t + 1) % (10 : ℤ) := by exact (Parley.Proofs.Wiedijk.RealsUncountable.DigitStepDivides.digit_step_divides (t := t))
-  -- 3. thm:digit-step-divides t := s(t), from 1
+  -- 3. lem:digit-step-divides t := s(t), from 1
   have s3 : (10 : ℤ) ∣ (t + 1) % (10 : ℤ) + 1 - ((t + 1) % (10 : ℤ) + 1) % (10 : ℤ) := by exact (Parley.Proofs.Wiedijk.RealsUncountable.DigitStepDivides.digit_step_divides (t := (t + 1) % (10 : ℤ)))
   -- 4. contradiction
   intro hS

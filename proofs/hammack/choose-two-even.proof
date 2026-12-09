@@ -4,7 +4,7 @@ import definition         stdlib/divisibility/congruent-mod
 import definition         stdlib/divisibility/divides
 import definition         stdlib/divisibility/even
 
-theorem choose-two-formula
+lemma choose-two-formula
   note        Choosing 2 of 0 things is 0 ways, and choosing 2 of k + 1
               is k ways with the new one plus the C(k, 2) ways without it.
   let n ∈ ℕ₀                                                          (H1)
@@ -40,7 +40,7 @@ theorem choose-two-even
   then C(a, 2) is even
 
 1.  C(a, 2) = a·(a − 1)/2
-    thm:choose-two-formula n := a
+    lem:choose-two-formula n := a
 
 2.  C(a, 2) is even
     cases, from H2

@@ -49,8 +49,8 @@ theorem product_constant {α : Type*} [Nonempty α] (X : Set α) (hH2 : X.Finite
     -- 1.2. mun:card-nat0 X := Y, from 1.1
     exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := Y) s1_1)
   -- 2. induction on Y starting at ∅
-  have r83_1 : X.Finite := by exact hH2
-  have r83_2 : ∀ Y ∈ 𝒫 X, 0 ≤ (Y.ncard : ℤ) := by exact s1
+  have r86_1 : X.Finite := by exact hH2
+  have r86_2 : ∀ Y ∈ 𝒫 X, 0 ≤ (Y.ncard : ℤ) := by exact s1
   have s2 : ∀ Y ∈ 𝒫 X, (∏ᶠ x ∈ Y, (c : ℝ)) = c ^ Y.ncard := by
     refine LeanBridges.Sets.subset_induction hH2 ?_ ?_
     · skip
@@ -59,7 +59,7 @@ theorem product_constant {α : Type*} [Nonempty α] (X : Set α) (hH2 : X.Finite
       -- 2.2. algebra
       have s2_2 : c ^ 0 = 1 := by ring1
       -- 2.3. substitute
-      have r95_1 : ((∅ : Set α).ncard : ℤ) = 0 := by exact (Parley.Items.Stdlib.Counting.mun_card_empty (α := α))
+      have r98_1 : ((∅ : Set α).ncard : ℤ) = 0 := by exact (Parley.Items.Stdlib.Counting.mun_card_empty (α := α))
       have s2_3 : c ^ (∅ : Set α).ncard = 1 := by
         have c1 : 0 = ((∅ : Set α).ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_empty (α := α)).symm
         have row1 : c ^ (∅ : Set α).ncard = 1 := by
@@ -67,7 +67,7 @@ theorem product_constant {α : Type*} [Nonempty α] (X : Set α) (hH2 : X.Finite
           exact Eq.subst (motive := (fun t : ℕ => c ^ t = 1)) e_nat s2_2
         exact row1
       -- 2.4. transitivity, from 2.1, 2.3
-      have r101_1 : ((∅ : Set α).ncard : ℤ) = 0 := by exact (Parley.Items.Stdlib.Counting.mun_card_empty (α := α))
+      have r104_1 : ((∅ : Set α).ncard : ℤ) = 0 := by exact (Parley.Items.Stdlib.Counting.mun_card_empty (α := α))
       exact Eq.trans s2_1 s2_3.symm
     · intro Y hK hIH
       intro a hK1
@@ -82,22 +82,22 @@ theorem product_constant {α : Type*} [Nonempty α] (X : Set α) (hH2 : X.Finite
       -- 2.9. mun:exponent-step a := c, m := |Y|, from 2.8
       have s2_9 : c ^ (Y.ncard + 1) = c ^ Y.ncard * c := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := c) (m := (Y.ncard : ℤ)) s2_8)
       -- 2.10. substitute ∏(x ∈ Y) c = c^|Y| (IH) into line 2.7
-      have r125_1 : 0 ≤ (Y.ncard : ℤ) := by exact s2_8
+      have r128_1 : 0 ≤ (Y.ncard : ℤ) := by exact s2_8
       have s2_10 : (∏ᶠ x ∈ (Y ∪ ({a} : Set α)), (c : ℝ)) = c ^ Y.ncard * c := Eq.subst (motive := (fun t : ℝ => (∏ᶠ x ∈ (Y ∪ ({a} : Set α)), (c : ℝ)) = t * c)) hIH s2_7
       -- 2.11. transitivity, from 2.10, 2.9
-      have r129_1 : 0 ≤ (Y.ncard : ℤ) := by exact s2_8
+      have r132_1 : 0 ≤ (Y.ncard : ℤ) := by exact s2_8
       have s2_11 : (∏ᶠ x ∈ (Y ∪ ({a} : Set α)), (c : ℝ)) = c ^ (Y.ncard + 1) := by exact Eq.trans s2_10 s2_9.symm
       -- 2.12. substitute
-      have r133_1 : ((Y ∪ ({a} : Set α)).ncard : ℤ) = (Y.ncard : ℤ) + 1 := by exact (Parley.Items.Stdlib.Counting.mun_card_add_one (X := Y) (a := a) s2_6 s2_5.2)
-      have r133_2 : 0 ≤ (Y.ncard : ℤ) := by exact s2_8
+      have r136_1 : ((Y ∪ ({a} : Set α)).ncard : ℤ) = (Y.ncard : ℤ) + 1 := by exact (Parley.Items.Stdlib.Counting.mun_card_add_one (X := Y) (a := a) s2_6 s2_5.2)
+      have r136_2 : 0 ≤ (Y.ncard : ℤ) := by exact s2_8
       have c1 : (Y.ncard : ℤ) + 1 = ((Y ∪ ({a} : Set α)).ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_add_one (X := Y) (a := a) s2_6 s2_5.2).symm
       have row1 : (∏ᶠ x ∈ (Y ∪ ({a} : Set α)), (c : ℝ)) = c ^ (Y ∪ ({a} : Set α)).ncard := by
         have e_nat : Y.ncard + 1 = (Y ∪ ({a} : Set α)).ncard := by exact_mod_cast c1
         exact Eq.subst (motive := (fun t : ℕ => (∏ᶠ x ∈ (Y ∪ ({a} : Set α)), (c : ℝ)) = c ^ t)) e_nat s2_11
       exact row1
   -- 3. instantiate Y := X in line 2
-  have r140_1 : X ⊆ X := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := X))
-  have r140_2 : 0 ≤ (X.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := X) hH2)
-  exact (s2 X r140_1)
+  have r143_1 : X ⊆ X := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := X))
+  have r143_2 : 0 ≤ (X.ncard : ℤ) := by exact (Parley.Items.Stdlib.Counting.mun_card_nat0 (X := X) hH2)
+  exact (s2 X r143_1)
 
 end Parley.Stdlib.Sums.ProductConstant

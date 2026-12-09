@@ -20,6 +20,7 @@ public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Tactic.Field
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -50,7 +51,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.Liouville.MeanValueBound
 
-theorem mean_value_bound (f : ℝ → ℝ) (hH2 : ContinuousOn f (Set.univ : Set ℝ)) (hH3 : ∀ x ∈ (Set.univ : Set ℝ), (Set.univ : Set ℝ) ∈ nhds x ∧ DifferentiableAt ℝ f x) (a : ℝ) (b : ℝ) (hH6 : a < b) (M : ℝ) (hH8 : ∀ t ∈ (Set.Icc a b : Set ℝ), abs ((deriv f) t) ≤ M) :
+lemma mean_value_bound (f : ℝ → ℝ) (hH2 : ContinuousOn f (Set.univ : Set ℝ)) (hH3 : ∀ x ∈ (Set.univ : Set ℝ), (Set.univ : Set ℝ) ∈ nhds x ∧ DifferentiableAt ℝ f x) (a : ℝ) (b : ℝ) (hH6 : a < b) (M : ℝ) (hH8 : ∀ t ∈ (Set.Icc a b : Set ℝ), abs ((deriv f) t) ≤ M) :
     abs (f b - f a) ≤ M * (b - a) := by
   set g : ℝ → ℝ := (fun t : ℝ => f t) with hD1
   -- 1. mun:interval-real

@@ -5,6 +5,7 @@ public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -24,7 +25,7 @@ public section
 
 namespace Parley.Proofs.Hammack.BinomialEvenForOddK.EvenTimes
 
-theorem even_times (A : ℤ) (B : ℤ) (hH3 : Even A) :
+lemma even_times (A : ℤ) (B : ℤ) (hH3 : Even A) :
     Even (A * B) := by
   -- 1. obtain a: def:even, from H3
   obtain ⟨a, s1⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := A))).mp hH3

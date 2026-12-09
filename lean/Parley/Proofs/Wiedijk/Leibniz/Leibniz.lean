@@ -78,7 +78,7 @@ theorem leibniz :
     Filter.limUnder Filter.atTop (fun n : ℤ => ∑ k ∈ Finset.Icc (0 : ℤ) n, ((-1) ^ k.toNat / (2 * (k : ℝ) + 1) : ℝ)) = Real.pi / 4 := by
   -- 1. membership
   have r795_1 : ∀ k : ℤ, 0 ≤ k → 0 < 2 * k + 1 := by intro k h_k; (exact (Parley.Items.Stdlib.Numbers.mun_nat0_successor (k := 2 * k) (mul_nonneg (by norm_num) (h_k))))
-  -- 2. thm:series-remainder
+  -- 2. lem:series-remainder
   have s2 : ∀ n : ℤ, 0 ≤ n → Real.pi / 4 - (∑ k ∈ Finset.Icc (0 : ℤ) n, ((-1) ^ k.toNat / (2 * (k : ℝ) + 1) : ℝ)) = (-1) ^ (n + 1).toNat * (∫ t in 0..1, (t ^ (2 * (n + 1)).toNat / (1 + t ^ 2) : ℝ)) := by exact Parley.Proofs.Wiedijk.Leibniz.SeriesRemainder.series_remainder
   -- 3. proof
   have s3 : ∀ ε : ℝ, ε > 0 → (∃ N : ℤ, 0 < N ∧ (∀ n : ℤ, 0 < n → n ≥ N → abs ((∑ k ∈ Finset.Icc (0 : ℤ) n, ((-1) ^ k.toNat / (2 * (k : ℝ) + 1) : ℝ)) - Real.pi / 4) < ε)) := by
@@ -103,7 +103,7 @@ theorem leibniz :
         calc (abs ((-1) ^ (n + 1).toNat) : ℤ) = abs (-1) ^ (n + 1).toNat := by exact (Parley.Items.Stdlib.Numbers.mun_abs_power (x := (-1 : ℤ)) (n := n + 1) (add_nonneg (le_of_lt hK2) (by norm_num)))
           _ = 1 ^ (n + 1).toNat := congrArg (fun t : ℤ => t ^ (n + 1).toNat) s3_2_3
           _ = 1 := by (have h := (Parley.Items.Stdlib.Numbers.mun_one_power (m := n + 1)); simp only [parley_zpow_toNat (n := n + 1) (h := add_nonneg (le_of_lt hK2) (by norm_num))] at h ⊢; exact_mod_cast h)
-      -- 3.2.5. thm:integral-bounds n := n + 1
+      -- 3.2.5. lem:integral-bounds n := n + 1
       have s3_2_5a : (∫ t in 0..1, (t ^ (2 * (n + 1)).toNat / (1 + t ^ 2) : ℝ)) ≥ 0 := by exact (Parley.Proofs.Wiedijk.Leibniz.IntegralBounds.integral_bounds (n := n + 1) (add_nonneg (le_of_lt hK2) (by norm_num))).2.1
       have s3_2_5b : (∫ t in 0..1, (t ^ (2 * (n + 1)).toNat / (1 + t ^ 2) : ℝ)) ≤ 1 / (2 * ((n : ℝ) + 1) + 1) := by
         have hI : (∫ t in 0..1, (t ^ (2 * (n + 1)).toNat / (1 + t ^ 2) : ℝ)) ≤ 1 / (2 * ((n : ℝ) + 1) + 1) := by (have h := ((Parley.Proofs.Wiedijk.Leibniz.IntegralBounds.integral_bounds (n := n + 1) (add_nonneg (le_of_lt hK2) (by norm_num))).2.2); push_cast at h ⊢; exact h)

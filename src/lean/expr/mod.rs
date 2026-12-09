@@ -453,7 +453,7 @@ impl bounds::BoundsAsk for Writer<'_> {
 
     fn exponential(&self, node: &Node) -> bool {
         self.library_function(node).is_some()
-            && node.children.first().is_some_and(|f| &*f.text == "exp")
+            && node.children().first().is_some_and(|f| &*f.text() == "exp")
     }
 }
 
@@ -540,10 +540,10 @@ fn over_range(node: &Node) -> Option<[&Node; 4]> {
     if !matches!(node.notation(), SUM_OVER | PRODUCT_OVER) {
         return None;
     }
-    let [index, set, term] = node.children.as_slice() else {
+    let [index, set, term] = node.children() else {
         return None;
     };
-    let [from, to] = set.children.as_slice() else {
+    let [from, to] = set.children() else {
         return None;
     };
     (set.notation() == INTEGER_RANGE).then_some([index, from, to, term])
@@ -580,7 +580,12 @@ pub(super) fn put_for(node: &Node, from: &Node, to: &Node) -> Node {
     if node.spelt_alike(from) {
         return to.clone();
     }
-    node.with_children(node.children.iter().map(|c| put_for(c, from, to)).collect())
+    node.with_children(
+        node.children()
+            .iter()
+            .map(|c| put_for(c, from, to))
+            .collect(),
+    )
 }
 
 /// Whether a big operator is a product, ∏(k = a to b) or ∏(k ∈ {a, …, b}).
@@ -620,13 +625,13 @@ impl<'a> Writer<'a> {
     /// takes as one, `A and B` and `A, and B`
     /// (`matching::Context::conjunctions`).
     pub fn is_and(&self, node: &Node) -> bool {
-        self.ctx.conjunctions.contains(&node.notation()) && node.children.len() == 2
+        self.ctx.conjunctions.contains(&node.notation()) && node.children().len() == 2
     }
 
     /// The two sides of `node` where it is an "and" (`is_and`); None of
     /// anything else.
     pub fn and_sides<'n>(&self, node: &'n Node) -> Option<AndSides<&'n Node>> {
-        match (self.is_and(node), node.children.as_slice()) {
+        match (self.is_and(node), node.children()) {
             (true, [l, r]) => Some(AndSides { left: l, right: r }),
             _ => None,
         }
@@ -707,11 +712,11 @@ impl<'a> Writer<'a> {
         }
         self.letters
             .insert(letter.to_string(), LetterType::Number(letter_type(system)));
-        match system {
-            System::Positive | System::NonNegative => {
+        match system.order() {
+            Some(_) => {
                 self.wholes.insert(letter.to_string(), system);
             }
-            System::Type(_) => {
+            None => {
                 self.wholes.shift_remove(letter);
             }
         }
@@ -796,7 +801,7 @@ impl<'a> Writer<'a> {
 
     /// What the set `a` counts holds, where `b` counts ∅: |S| beside |∅|.
     pub fn counted_beside_empty(&self, a: &Node, b: &Node) -> Option<Members> {
-        let ([s], [e]) = (a.children.as_slice(), b.children.as_slice()) else {
+        let ([s], [e]) = (a.children(), b.children()) else {
             return None;
         };
         let counts = |n: &Node| n.notation() == CARDINALITY;
@@ -846,7 +851,7 @@ impl<'a> Writer<'a> {
         }
         let system = system_of(set)?;
         let mut inner = self.with_letters(self.letters.clone());
-        inner.introduce(&letter.text, system);
+        inner.introduce(&letter.text(), system);
         inner.bounds = self.inside_binder(letter, set);
         Some(inner)
     }
@@ -913,7 +918,7 @@ impl<'a> Writer<'a> {
         let mut out = said.clone();
         for b in &mut out.terms {
             if b.term.spelt_alike(&m.stands_for) {
-                b.term = Node::name(m.stands_for.sort.clone(), &m.letter);
+                b.term = Node::name(m.stands_for.sort().clone(), &m.letter);
             }
         }
         out
@@ -951,7 +956,7 @@ impl<'a> Writer<'a> {
             return true;
         }
         // A base some line of the page shows at least 0 (`page_bounds`).
-        node.children.first().is_some_and(|base| {
+        node.children().first().is_some_and(|base| {
             self.page_bounds
                 .terms
                 .iter()
@@ -1156,7 +1161,7 @@ pub fn witness_letter(x: &Node) -> String {
         .walk()
         .iter()
         .filter(|n| n.is_name())
-        .map(|n| super::names::letter(&n.text))
+        .map(|n| super::names::letter(&n.text()))
         .collect();
     let subscripts = ['₀', '₁', '₂', '₃', '₄', '₅', '₆', '₇', '₈', '₉'];
     iter::once("m".to_string())
@@ -1177,13 +1182,50 @@ pub enum System {
     Type(Num),
 }
 
+/// How Lean states that a number is in a number system, t ∈ S
+/// (`Writer::member_form`): what the printer writes, and what a proof of
+/// the membership proves.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MemberForm {
+    /// By t's type alone, `True`: t of S's type or a narrower one, or a
+    /// letter Lean holds in ℕ said to be in ℕ₀.
+    Typed,
+    /// The order the page's ℕ or ℕ₀ says of an integer t, `0 < t` or `0 ≤
+    /// t`, with t at `at`: ℕ for a letter Lean holds in ℕ, ℤ otherwise.
+    Ordered { order: &'static str, at: Num },
+    /// The number of S's type that t, of a wider type, is: `∃ m : ℤ, ↑m =
+    /// t`, and of ℕ and ℕ₀ with the order beside it, `∃ m : ℤ, 0 < m ∧ ↑m =
+    /// t`.
+    Witness(System),
+}
+
 /// The number system a `number-systems` node names, read by the one table
 /// of signs (`rules::System::of_sign`), as Lean holds it.
 pub fn system_of(set: &Node) -> Option<System> {
-    S::of_sign(&set.text).map(System::recorded)
+    S::of_sign(&set.text()).map(System::recorded)
+}
+
+/// Whether `set` is a number system Lean's type holds whole, ℤ, ℚ, ℝ or ℂ,
+/// so that being in it is the type of what is in it and no fact: a letter
+/// bound over it has no guard beside it, `∃ n : ℤ, …` where `∃ s ∈ S, …`
+/// has one, a membership in it is no hypothesis, and a map into it needs no
+/// `Set.MapsTo`.
+pub fn whole_type(set: &Node) -> bool {
+    matches!(system_of(set), Some(System::Type(_)))
 }
 
 impl System {
+    /// The order the page's ℕ and ℕ₀ say of an integer beside its type, as
+    /// Lean's relation of 0 to it, `0 < n` or `0 ≤ n`; None of a system
+    /// Lean's type holds whole.
+    pub fn order(self) -> Option<&'static str> {
+        match self {
+            System::Positive => Some("<"),
+            System::NonNegative => Some("≤"),
+            System::Type(_) => None,
+        }
+    }
+
     /// What a number system the checker names (`rules::System`) is to a
     /// letter in Lean: ℕ and ℕ₀ are integers with a fact, and the others
     /// their own types (`recorded_set_type`).
@@ -1242,14 +1284,14 @@ pub fn index_letter_system(node: &Node, letter: &str) -> Option<System> {
         if !is_big_operator(n) && !series {
             return None;
         }
-        let (index, from) = match (over_range(n), n.children.as_slice()) {
+        let (index, from) = match (over_range(n), n.children()) {
             (Some([index, from, _, _]), _) => (index.clone(), from.clone()),
             (None, [index, from, _, _]) => (index.clone(), from.clone()),
             // Σ(k = a to ∞) t: its index and start.
             (None, [index, from, _]) if series => (index.clone(), from.clone()),
             _ => return None,
         };
-        if !index.is_name() || &*index.text != letter {
+        if !index.is_name() || &*index.text() != letter {
             return None;
         }
         Some(match citing::index_system(&from) {

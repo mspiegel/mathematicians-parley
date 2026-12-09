@@ -31,7 +31,7 @@ theorem congruent-times
 4.  a·c ≡ b·c (mod n)
     def:congruent-mod, from 3
 
-theorem ten-power-congruent
+lemma ten-power-congruent
   note        10 leaves remainder 1 on division by 3, so every power of 10
               does: 10^(m + 1) is 10^m·10, and with 10^m ≡ 1 that is
               1·10 ≡ 10 ≡ 1.
@@ -81,7 +81,7 @@ theorem divisibility-by-three
     let k ∈ ℕ₀                                                        (K)
 
     1.1.  10^k ≡ 1 (mod 3)
-          thm:ten-power-congruent
+          lem:ten-power-congruent
 
     1.2.  3 divides 10^k − 1
           def:congruent-mod, from 1.1

@@ -16,7 +16,7 @@ use indexmap::{IndexMap, IndexSet};
 
 use super::doc::bridges::BridgeModule;
 use super::doc::{ListReason, Tactic, TacticArg};
-use super::expr::{AndSides, LetterType, Printed, Writer};
+use super::expr::{AndSides, LetterType, MemberForm, Printed, Writer};
 use super::items::{Item, Sentence};
 use super::names::{line_name, snake};
 use super::spelling::{fields_of, number_types};
@@ -235,7 +235,7 @@ fn statement(
         // B only listed, {B}, is a thing.
         let unsorted_element =
             matches!(Introduction::read(body.clone()).form, Form::Element(_))
-                && rec.sorts.get(&name).is_none();
+                && rec.sorts.get(name.as_str()).is_none();
         let Some(ty) =
             super::sets::set_type_in(Some(&rec.sorts), &rec.thing_types, &name)
                 .or_else(|| element_number_type(&name, rec))
@@ -347,7 +347,7 @@ fn statement(
             Route::Built(says) => says,
             Route::Declined(d) => return Route::Declined(d),
         };
-        let letter = at_least.children[0].text.to_string();
+        let letter = at_least.children()[0].text().to_string();
         binders.push(Binder::Fact {
             name: root_name(&letter),
             says,
@@ -597,13 +597,13 @@ struct NamedLine {
 /// The system a membership `x ∈ S` puts its term in; None of another
 /// fact.
 fn system_said(fact: &Node) -> Option<rules::System> {
-    let [_, set] = fact.children.as_slice() else {
+    let [_, set] = fact.children() else {
         return None;
     };
     if fact.notation() != MEMBERSHIP || set.notation() != NUMBER_SYSTEMS {
         return None;
     }
-    rules::System::of_sign(&set.text)
+    rules::System::of_sign(&set.text())
 }
 
 /// A term a formula puts in a whole-number slot that Lean does not compute
@@ -906,7 +906,7 @@ fn written(
     // What the hypotheses say of a root's number, which the page cites by no
     // label and a bound is proved from (`bound_nonneg`).
     for at_least in &rec.statement_roots {
-        let name = root_name(&at_least.children[0].text);
+        let name = root_name(&at_least.children()[0].text());
         let said = LineSentence {
             says: stated.get(name.as_str()).map(|p| (*p).clone()),
             ..LineSentence::only(at_least.clone(), name.clone())
@@ -1021,6 +1021,7 @@ fn written(
         ));
     }
     let decl = super::doc::file::Declaration {
+        called: thm.called,
         name: snake(&thm.name),
         binders: decl_binders,
         says,

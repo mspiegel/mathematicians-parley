@@ -15,6 +15,7 @@ public import Mathlib.NumberTheory.ArithmeticFunction.Misc
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -37,7 +38,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.PerfectNumbers.ThreeDivisors
 
-theorem three_divisors (m : ℤ) (hH1 : 0 < m) (e : ℤ) (hH2 : 0 < e) (hH3 : e ∣ m) (hH4 : 1 < e) (hH5 : e < m) :
+lemma three_divisors (m : ℤ) (hH1 : 0 < m) (e : ℤ) (hH2 : 0 < e) (hH3 : e ∣ m) (hH4 : 1 < e) (hH5 : e < m) :
     (ArithmeticFunction.sigma 1 m.toNat : ℤ) ≥ 1 + e + m := by
   -- 1. mun:one-divides n := m
   have s1 : (1 : ℤ) ∣ m := by exact (Parley.Items.Stdlib.Divisibility.mun_one_divides (n := m))

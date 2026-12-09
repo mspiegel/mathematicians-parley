@@ -13,7 +13,8 @@
 # threads, PRECOMMIT_THREADS (8 where it is not set):
 #
 #   debug:    cargo clippy                           (target/debug)
-#   release:  cargo build --release, then parley build metamath and
+#   release:  cargo test --release --no-run, which builds the program and
+#             every test, then parley build metamath and
 #             parley build lean, then parley gate, whose last stage runs
 #             Lean over every Lean file, as `parley evaluate lean` does,
 #             and reads each statement back (src/tools/gate.rs lists its
@@ -45,9 +46,11 @@
 # that reads set.mm holds one test, so set.mm is read no more often than with
 # cargo test. It is installed with `cargo install cargo-nextest --locked`.
 # nextest does not run doc tests, and the crate has none. The release and
-# test lanes share a build directory, so the tests use the library the
-# release lane compiled. The release profile keeps overflow checks for the
-# tests.
+# test lanes share a build directory, and the release lane builds the tests
+# with the program in one cargo run, so the test lane finds them built: the
+# library and the tests are compiled side by side, where two runs would
+# compile one after the other. The release profile keeps overflow checks
+# for the tests.
 #
 # Formatting is checked first; it takes a moment and needs no build. A line
 # says when each step starts and how it ends, with how long it took. Each
@@ -135,7 +138,7 @@ debug_lane() {
 }
 
 release_lane() {
-    step release "cargo build --release" cargo build --release || return 1
+    step release "cargo test --release --no-run" cargo test --release --no-run || return 1
     step release "parley build metamath" parley_build || return 1
     step release "parley build lean" parley_build_lean || return 1
     if [ -n "$branch" ]; then

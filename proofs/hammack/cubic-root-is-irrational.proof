@@ -1,4 +1,4 @@
-import theorem            proofs/wiedijk/sqrt2-irrational/lowest-terms
+import lemma              proofs/wiedijk/sqrt2-irrational/lowest-terms
 import definition         stdlib/divisibility/divides
 import definition         stdlib/divisibility/even
 import definition         stdlib/divisibility/odd
@@ -13,125 +13,121 @@ theorem cubic-root-is-irrational
               even, which it is not.
   let x ∈ ℝ                                                           (H1)
   assume x³ + x + 3 = 0                                               (H2)
-  then x is irrational
+  then        x is irrational
+  suffices    x ∉ ℚ                                                   (G)
+              def:irrational, from G
+  by          contradiction
 
-1.  x ∉ ℚ
-    contradiction
-    suppose x ∈ ℚ                                                     (S)
+suppose x ∈ ℚ                                                         (S)
 
-    1.1.  p ∈ ℤ. q ∈ ℤ. q > 0. x = p/q.
-          There is no d ∈ ℤ with d > 1, d divides p, and d divides q.
-          obtain p, q: thm:lowest-terms, from S
+1.  p ∈ ℤ. q ∈ ℤ. q > 0. x = p/q.
+    There is no d ∈ ℤ with d > 1, d divides p, and d divides q.
+    obtain p, q: lem:lowest-terms, from S
 
-    1.2.  (p/q)³ + p/q + 3 = 0
-          substitute x = p/q (line 1.1) into H2
+2.  (p/q)³ + p/q + 3 = 0
+    substitute x = p/q (line 1) into H2
 
-    1.3.  p³ + p·q² + 3q³ = 0
-          algebra, from 1.2
-          requires q ≠ 0: weakening, from 1.1
+3.  p³ + p·q² + 3q³ = 0
+    algebra, from 2
+    requires q ≠ 0: weakening, from 1
 
-    1.4.  p is even or p is odd
-          mun:even-or-odd n := p
+4.  p is even or p is odd
+    mun:even-or-odd n := p
 
-    1.5.  1 is even
-          cases, from 1.4
+5.  q is even or q is odd
+    mun:even-or-odd n := q
 
-          case
-          assume p is even                                            (C1)
+6.  1 is even
+    cases, from 4, 5
 
-          1.5.1.  r ∈ ℤ. p = 2r.
-                  obtain r: def:even n := p, from C1
+    case
+    assume p is even                                                  (C1)
+    assume q is even                                                  (C2)
 
-          1.5.2.  q is even or q is odd
-                  mun:even-or-odd n := q
+    6.1.  r ∈ ℤ. p = 2r.
+          obtain r: def:even n := p, from C1
 
-          1.5.3.  1 is even
-                  cases, from 1.5.2
+    6.2.  s ∈ ℤ. q = 2s.
+          obtain s: def:even n := q, from C2
 
-                  case
-                  assume q is even                                    (C2)
+    6.3.  2 divides p
+          def:divides d := 2, n := p, from 6.1
 
-                  1.5.3.1.  s ∈ ℤ. q = 2s.
-                            obtain s: def:even n := q, from C2
+    6.4.  2 divides q
+          def:divides d := 2, n := q, from 6.2
 
-                  1.5.3.2.  2 divides p
-                            def:divides d := 2, n := p, from 1.5.1
+    6.5.  There is d ∈ ℤ with d > 1, d divides p, and d divides q.
+          exhibit, from 6.3, 6.4, contradicting 1
+          requires 2 > 1: arithmetic
 
-                  1.5.3.3.  2 divides q
-                            def:divides d := 2, n := q, from 1.5.3.1
+    case
+    assume p is even                                                  (C3)
+    assume q is odd                                                   (C4)
 
-                  1.5.3.4.  There is d ∈ ℤ with d > 1, d divides p, and d divides q.
-                            exhibit, from 1.5.3.2, 1.5.3.3, contradicting 1.1
-                            requires 2 > 1: arithmetic
+    6.6.  r ∈ ℤ. p = 2r.
+          obtain r: def:even n := p, from C3
 
-                  case
-                  assume q is odd                                     (C3)
+    6.7.  s ∈ ℤ. q = 2s + 1.
+          obtain s: def:odd n := q, from C4
 
-                  1.5.3.5.  s ∈ ℤ. q = 2s + 1.
-                            obtain s: def:odd n := q, from C3
+    6.8.  (2r)³ + 2r·(2s + 1)² + 3(2s + 1)³ = 0
+          substitute
+            p³ + p·q² + 3q³ = 0                        3
+            (2r)³ + 2r·q² + 3q³ = 0                    substitute line 6.6
+            (2r)³ + 2r·(2s + 1)² + 3(2s + 1)³ = 0      substitute line 6.7
 
-                  1.5.3.6.  (2r)³ + 2r·(2s + 1)² + 3(2s + 1)³ = 0
-                            substitute
-                              p³ + p·q² + 3q³ = 0                        1.3
-                              (2r)³ + 2r·q² + 3q³ = 0                    substitute line 1.5.1
-                              (2r)³ + 2r·(2s + 1)² + 3(2s + 1)³ = 0      substitute line 1.5.3.5
+    6.9.  1 = 2(−(4r³ + 4r·s² + 4r·s + r + 12s³ + 18s² + 9s + 1))
+          algebra, from 6.8
 
-                  1.5.3.7.  1 = 2(−(4r³ + 4r·s² + 4r·s + r + 12s³ + 18s² + 9s + 1))
-                            algebra, from 1.5.3.6
+    6.10. 1 is even
+          def:even n := 1, from 6.9
 
-                  1.5.3.8.  1 is even
-                            def:even n := 1, from 1.5.3.7
+    case
+    assume p is odd                                                   (C5)
+    assume q is even                                                  (C6)
 
-          case
-          assume p is odd                                             (C4)
+    6.11. r ∈ ℤ. p = 2r + 1.
+          obtain r: def:odd n := p, from C5
 
-          1.5.4.  r ∈ ℤ. p = 2r + 1.
-                  obtain r: def:odd n := p, from C4
+    6.12. s ∈ ℤ. q = 2s.
+          obtain s: def:even n := q, from C6
 
-          1.5.5.  (2r + 1)³ + (2r + 1)·q² + 3q³ = 0
-                  substitute p = 2r + 1 (line 1.5.4) into line 1.3
+    6.13. (2r + 1)³ + (2r + 1)·(2s)² + 3(2s)³ = 0
+          substitute
+            p³ + p·q² + 3q³ = 0                            3
+            (2r + 1)³ + (2r + 1)·q² + 3q³ = 0              substitute line 6.11
+            (2r + 1)³ + (2r + 1)·(2s)² + 3(2s)³ = 0        substitute line 6.12
 
-          1.5.6.  q is even or q is odd
-                  mun:even-or-odd n := q
+    6.14. 1 = 2(−(4r³ + 6r² + 3r + 4r·s² + 2s² + 12s³))
+          algebra, from 6.13
 
-          1.5.7.  1 is even
-                  cases, from 1.5.6
+    6.15. 1 is even
+          def:even n := 1, from 6.14
 
-                  case
-                  assume q is even                                    (C5)
+    case
+    assume p is odd                                                   (C7)
+    assume q is odd                                                   (C8)
 
-                  1.5.7.1.  s ∈ ℤ. q = 2s.
-                            obtain s: def:even n := q, from C5
+    6.16. r ∈ ℤ. p = 2r + 1.
+          obtain r: def:odd n := p, from C7
 
-                  1.5.7.2.  (2r + 1)³ + (2r + 1)·(2s)² + 3(2s)³ = 0
-                            substitute q = 2s (line 1.5.7.1) into line 1.5.5
+    6.17. s ∈ ℤ. q = 2s + 1.
+          obtain s: def:odd n := q, from C8
 
-                  1.5.7.3.  1 = 2(−(4r³ + 6r² + 3r + 4r·s² + 2s² + 12s³))
-                            algebra, from 1.5.7.2
+    6.18. (2r + 1)³ + (2r + 1)·(2s + 1)² + 3(2s + 1)³ = 0
+          substitute
+            p³ + p·q² + 3q³ = 0                                3
+            (2r + 1)³ + (2r + 1)·q² + 3q³ = 0                  substitute line 6.16
+            (2r + 1)³ + (2r + 1)·(2s + 1)² + 3(2s + 1)³ = 0    substitute line 6.17
 
-                  1.5.7.4.  1 is even
-                            def:even n := 1, from 1.5.7.3
+    6.19. 1 = 2(−(4r³ + 6r² + 4r + 4r·s² + 4r·s + 12s³ + 20s² + 11s + 2))
+          algebra, from 6.18
 
-                  case
-                  assume q is odd                                     (C6)
+    6.20. 1 is even
+          def:even n := 1, from 6.19
 
-                  1.5.7.5.  s ∈ ℤ. q = 2s + 1.
-                            obtain s: def:odd n := q, from C6
+7.  1 is not odd
+    mun:not-both n := 1, from 6
 
-                  1.5.7.6.  (2r + 1)³ + (2r + 1)·(2s + 1)² + 3(2s + 1)³ = 0
-                            substitute q = 2s + 1 (line 1.5.7.5) into line 1.5.5
-
-                  1.5.7.7.  1 = 2(−(4r³ + 6r² + 4r + 4r·s² + 4r·s + 12s³ + 20s² + 11s + 2))
-                            algebra, from 1.5.7.6
-
-                  1.5.7.8.  1 is even
-                            def:even n := 1, from 1.5.7.7
-
-    1.6.  1 is not odd
-          mun:not-both n := 1, from 1.5
-
-    1.7.  1 is odd
-          arithmetic, contradicting 1.6
-
-2.  x is irrational
-    def:irrational, from 1
+8.  1 is odd
+    arithmetic, contradicting 7

@@ -7,6 +7,7 @@ public import Mathlib.Data.Set.Defs
 public import Mathlib.Data.Set.Operations
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -25,7 +26,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.Lagrange.CosetMember
 
-theorem coset_member {G : Type*} [Group G] (H : Subgroup G) (g : G) (hH3 : g ∈ (Set.univ : Set G)) :
+lemma coset_member {G : Type*} [Group G] (H : Subgroup G) (g : G) (hH3 : g ∈ (Set.univ : Set G)) :
     g ∈ (g * ·) '' (H : Set G) := by
   -- 1. mun:subgroup-identity, from H2
   have s1 : (1 : G) ∈ (H : Set G) := by exact (Parley.Items.Stdlib.Groups.mun_subgroup_identity (G := G) (H := H))

@@ -38,23 +38,23 @@ namespace Parley.Proofs.Hammack.DivisorsOfKDivideKSquared.DivisorsOfKDivideKSqua
 
 theorem divisors_of_k_divide_k_squared (k : ℤ) :
     {n : ℤ | n ∣ k} ⊆ {n : ℤ | n ∣ k ^ 2} := by
-  -- 1. proof
-  have s1 : ∀ t ∈ {n : ℤ | n ∣ k}, t ∈ {n : ℤ | n ∣ k ^ 2} := by
+  -- the theorem. proof
+  have hG : ∀ t ∈ {n : ℤ | n ∣ k}, t ∈ {n : ℤ | n ∣ k ^ 2} := by
     intro t hK1
-    -- 1.1. def:set-builder, from K1
-    have s1_1 : t ∣ k := by
+    -- 1. def:set-builder, from K1
+    have s1 : t ∣ k := by
       have hI : t ∣ k := by exact ((((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun n : ℤ => n ∣ k)) (X := (Set.univ : Set ℤ)) (u := t))).mp (by simpa only [Set.mem_ofPred_eq, Set.sep_univ] using hK1)).2)
       exact hI
-    -- 1.2. obtain c: def:divides d := t, n := k, from 1.1
-    obtain ⟨c, s1_2⟩ := ((Parley.Items.Stdlib.Divisibility.def_divides (d := t) (n := k))).mp s1_1
-    -- 1.3. algebra, from 1.1, 1.2
-    have s1_3 : k ^ 2 = t * (c * k) := by linear_combination (k) * s1_2
-    -- 1.4. def:divides d := t, n := k², from 1.1, 1.3
-    have s1_4 : t ∣ k ^ 2 := ((Parley.Items.Stdlib.Divisibility.def_divides (d := t) (n := k ^ 2))).mpr ⟨c * k, s1_3⟩
-    -- 1.5. def:set-builder, from 1.1, 1.4
-    have hI : t ∈ {a : ℤ | a ∣ k ^ 2} := by (have h := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun n : ℤ => n ∣ k ^ 2)) (X := (Set.univ : Set ℤ)) (u := t))).mpr ⟨Set.mem_univ _, s1_4⟩); simp only [Set.mem_univ, true_and] at h; exact h)
+    -- 2. obtain c: def:divides d := t, n := k, from 1
+    obtain ⟨c, s2⟩ := ((Parley.Items.Stdlib.Divisibility.def_divides (d := t) (n := k))).mp s1
+    -- 3. algebra, from 1, 2
+    have s3 : k ^ 2 = t * (c * k) := by linear_combination (k) * s2
+    -- 4. def:divides d := t, n := k², from 1, 3
+    have s4 : t ∣ k ^ 2 := ((Parley.Items.Stdlib.Divisibility.def_divides (d := t) (n := k ^ 2))).mpr ⟨c * k, s3⟩
+    -- 5. def:set-builder, from 1, 4
+    have hI : t ∈ {a : ℤ | a ∣ k ^ 2} := by (have h := (((Parley.Items.Stdlib.Sets.def_set_builder (P := (fun n : ℤ => n ∣ k ^ 2)) (X := (Set.univ : Set ℤ)) (u := t))).mpr ⟨Set.mem_univ _, s4⟩); simp only [Set.mem_univ, true_and] at h; exact h)
     exact hI
-  -- 2. def:subset, from 1
-  exact ((Parley.Items.Stdlib.Sets.def_subset (X := {n : ℤ | n ∣ k}) (Y := {n : ℤ | n ∣ k ^ 2}))).mpr s1
+  -- the suffices line. def:subset, from G
+  exact ((Parley.Items.Stdlib.Sets.def_subset (X := {n : ℤ | n ∣ k}) (Y := {n : ℤ | n ∣ k ^ 2}))).mpr hG
 
 end Parley.Proofs.Hammack.DivisorsOfKDivideKSquared.DivisorsOfKDivideKSquared

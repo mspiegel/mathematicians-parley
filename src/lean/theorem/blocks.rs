@@ -3,7 +3,7 @@
 use std::mem;
 
 use super::super::doc::forms::Meets;
-use super::super::doc::{forms, LeanType};
+use super::super::doc::{forms, LeanType, Pattern};
 use super::super::tactics as t;
 use super::super::templates::Num;
 use super::*;
@@ -14,8 +14,7 @@ use crate::formula::symbol::Symbol;
 use crate::matching;
 use crate::matching::{Binding, Meeting};
 use crate::notations::{
-    FOR_ALL, FUNCTION_TYPE, INTEGER_RANGE, LOGICAL_NOT, MEMBERSHIP, POWERSET, SUBSET,
-    THERE_IS, THERE_IS_SOME,
+    FOR_ALL, FUNCTION_TYPE, LOGICAL_NOT, MEMBERSHIP, POWERSET, THERE_IS, THERE_IS_SOME,
 };
 use crate::sorts::introduction::{Form, Introduction};
 
@@ -67,8 +66,8 @@ impl<'a> Proof<'a> {
         };
         let claim = Self::without_places(&claimed);
         let names = Self::names_of(step, claim.len());
-        if let Some(n) = step.number.number() {
-            self.named.insert(n.to_string(), names.clone());
+        if let Some(n) = step.cited_as() {
+            self.named.insert(n.clone(), names.clone());
             // Lean states each part as it takes it from the item, not as the
             // writer writes the page's claim: a part's statement is kept
             // below, where it is the item's (`lean_body_parts`).
@@ -76,47 +75,20 @@ impl<'a> Proof<'a> {
                 .into_iter()
                 .map(|s| LineSentence { says: None, ..s })
                 .collect();
-            self.store(n.to_string(), said);
+            self.store(n, said);
         }
         // Lean nests a "there is" as the page does: each letter, then the
         // fact its range gives where Lean's type does not, then what is said
-        // of them all. The claim's sentence about each letter's range is
-        // that fact; its other sentences are what is said.
+        // of them all. The claim's first sentences, one for each letter
+        // obtained and in their order, are those facts, as the checker reads
+        // them (`CheckedTheorem::obtained_memberships`); its other sentences
+        // are what is said.
         let mut guards: IndexMap<String, String> = IndexMap::new();
         let mut body: Vec<String> = Vec::new();
-        for ((node, _), name) in claim.iter().zip(&names) {
-            // A letter's fact of being in a set, x ∈ A, as of a range, or
-            // of being a part of one, W ⊆ X, of things or of numbers, T ⊆
-            // {1, …, N}. Read as the page spells it, as the statement's "there
-            // is" is printed: which sentence is the guard is a fact of the
-            // printed shape, and "H is on line QR" is no guard there.
-            let in_set = match node.children.as_slice() {
-                [x, set]
-                    if (node.notation() == MEMBERSHIP || node.notation() == SUBSET)
-                        && x.is_name()
-                        && self.writer.set_members(set).is_some() =>
-                {
-                    Some(x.text.to_string())
-                }
-                _ => None,
-            };
-            // A function's fact of mapping one set into another, g : A → B,
-            // the `Set.MapsTo` a "there is g : A → B" gives beside g.
-            let maps = match node.children.as_slice() {
-                [g, _, _] if node.notation() == FUNCTION_TYPE && g.is_name() => {
-                    Some(g.text.to_string())
-                }
-                _ => None,
-            };
-            let letter = introduces(node)
-                .map(|(l, _)| l)
-                .or_else(|| super::super::statement::range_letter(node))
-                .or(in_set)
-                .or(maps)
-                .or_else(|| super::super::statement::introduces_polynomial(node));
-            match letter.filter(|l| step.just.obtained.contains(l)) {
-                Some(l) => {
-                    guards.insert(l, name.clone());
+        for ((place, _, _), name) in claimed.iter().zip(&names) {
+            match step.just.obtained.get(*place) {
+                Some(letter) => {
+                    guards.insert(letter.clone(), name.clone());
                 }
                 None => body.push(name.clone()),
             }
@@ -160,7 +132,7 @@ impl<'a> Proof<'a> {
         // Each letter the item's "there is" binds, as the step names it.
         let mut renamed = Binding::new();
         for obtained in &step.just.obtained {
-            let [bound, set, inner] = said.children.as_slice() else {
+            let [bound, set, inner] = said.children() else {
                 return Route::no(
                     "an obtain of more letters than its \"there is\" binds",
                 );
@@ -172,15 +144,16 @@ impl<'a> Proof<'a> {
             }
             pattern.push(super::super::names::letter(obtained));
             renamed.insert(
-                Symbol::of(&bound.text),
-                Node::name(bound.sort.clone(), obtained),
+                Symbol::of(&bound.text()),
+                Node::name(bound.sort().clone(), obtained),
             );
-            // Lean writes "there is s ∈ S" with the membership beside s
-            // for every S but a number system its type gives, ℤ, ℚ, ℝ or
-            // ℂ; the page's ℕ and ℕ₀ add that the integer s is above 0 or
-            // at least 0. The set as the citation gives it, Y := ℕ.
+            // Whether Lean states a guard beside s, as its printer does
+            // (`whole_type`), and whether that guard is the fact that
+            // the integer s is above 0 or at least 0, of the page's ℕ or ℕ₀.
+            // The set as the citation gives it, Y := ℕ.
+            let guarded = !super::super::expr::whole_type(set);
             let given = match set.is_name() {
-                true => source.binding.get(&set.text).unwrap_or(set),
+                true => source.binding.get(&set.text()).unwrap_or(set),
                 false => set,
             };
             let whole = matches!(
@@ -190,9 +163,6 @@ impl<'a> Proof<'a> {
                         | super::super::expr::System::NonNegative
                 )
             );
-            let guarded = set.notation() == INTEGER_RANGE
-                || whole
-                || super::super::expr::system_of(set).is_none();
             if guarded {
                 // A member of the page's ℕ or ℕ₀ keeps its fact named.
                 let unnamed = match whole {
@@ -500,7 +470,7 @@ impl<'a> Proof<'a> {
                     super::super::templates::Num::Real,
                 );
                 at_real.extend(
-                    n.children
+                    n.children()
                         .iter()
                         .zip(&t.holes)
                         .filter(|(_, hole)| **hole == fixed)
@@ -675,96 +645,144 @@ impl<'a> Proof<'a> {
                 self.close(depth + 1, closing, step.line, spot.clone());
             }
             Method::Cases => {
-                // The "or" where the checker recorded it in the line the
-                // cases split (`CheckedTheorem::cases_from`): its sentence,
+                // The "or" of each line the cases split, where the checker
+                // recorded it (`CheckedTheorem::cases_from`): its sentence,
                 // or that sentence read at a block's letter.
-                let Some(split) = self.rec.cases_from.get(&step.just.line) else {
+                let Some(splits) = self.rec.cases_from.get(&step.just.line).cloned()
+                else {
                     return Route::no("the checker recorded no line the cases split");
                 };
-                let said = match self.line_part(&split.at) {
-                    Route::Built(s) => s,
-                    Route::Declined(d) => return Route::Declined(d),
-                };
-                let source = said.proof.clone();
-                let labels: Vec<String> = parts
+                // Each case's `assume` lines, one for each line split, in
+                // the order the step cites the lines.
+                let opens: Vec<Vec<Opener>> = parts
                     .iter()
                     .map(|part| {
                         step.openers
                             .iter()
-                            .find(|o| o.part == *part)
-                            .map(|o| line_name(&o.label))
-                            .unwrap_or_else(|| "_".to_string())
+                            .filter(|o| {
+                                o.part == *part
+                                    && o.kind == Intro::Assume
+                                    && !o.after_by
+                            })
+                            .cloned()
+                            .collect()
                     })
                     .collect();
+                // Each case assumes one side of each line, and the cases run
+                // through every combination, the first line's sides varying
+                // slowest (`CasesSplit::sides`).
+                let counts: Vec<usize> = splits.iter().map(|s| s.sides).collect();
+                if opens.len() != counts.iter().product::<usize>()
+                    || opens.iter().any(|o| o.len() != splits.len())
+                {
+                    return Route::no(
+                        "the cases are not every combination of the sides the checker recorded",
+                    );
+                }
+                let strides: Vec<usize> = (0..counts.len())
+                    .map(|j| counts[j + 1..].iter().product())
+                    .collect();
+                // The name `rcases` gives each side of each line. Under one
+                // line each side is one case's, named by its label. Under
+                // several a side is assumed by several cases under labels of
+                // their own, so `rcases` leaves it unnamed and each case
+                // names its sides (`rename_i`).
+                let several = counts.len() > 1;
+                let names: Vec<Vec<String>> = (0..counts.len())
+                    .map(|j| {
+                        (0..counts[j])
+                            .map(|i| match several {
+                                true => "_".to_string(),
+                                false => line_name(&opens[i * strides[j]][j].label),
+                            })
+                            .collect()
+                    })
+                    .collect();
+                let mut said_lines = Vec::new();
+                for split in &splits {
+                    match self.line_part(&split.at) {
+                        Route::Built(s) => said_lines.push(s),
+                        Route::Declined(d) => return Route::Declined(d),
+                    }
+                }
                 // The pattern follows the "or" as the page groups it: a ∨ b
                 // ∨ c read from the left is (a ∨ b) ∨ c.
-                // Cases that group the "or" otherwise, a ∨ b as one case of
-                // a ∨ b ∨ c ∨ d, take it restated as the cases say it, each
-                // case a part of an "or" read from the right.
-                let mut names = labels.iter();
-                let pattern = or_pattern(&said.node, &mut names);
-                let as_grouped = disjuncts(&said.node) == labels.len();
-                let turns = split.meeting.turns.clone();
-                let line = if as_grouped {
-                    Tactic::Rcases {
-                        from: source.clone(),
-                        pattern,
-                    }
-                } else {
-                    let mut says = Vec::new();
-                    for part in &parts {
-                        let node =
-                            step.openers.iter().find(|o| o.part == *part).and_then(
-                                |o| {
-                                    o.body(&self.thm.path)
-                                        .sentences()
-                                        .first()
-                                        .and_then(|s| self.rec.page.get(s))
-                                        .cloned()
-                                },
-                            );
-                        let Some(node) = node else {
-                            return Route::no("a case that assumes nothing");
+                let as_grouped = said_lines
+                    .iter()
+                    .zip(&counts)
+                    .all(|(said, n)| disjuncts(&said.node) == *n);
+                let line = match (said_lines.as_slice(), as_grouped) {
+                    (_, true) => {
+                        let mut patterns: Vec<Pattern> = said_lines
+                            .iter()
+                            .zip(&names)
+                            .map(|(said, names)| or_pattern(&said.node, &mut names.iter()))
+                            .collect();
+                        let pattern = match patterns.len() {
+                            1 => patterns.remove(0),
+                            _ => Pattern::Each(patterns),
                         };
-                        match self.writer.formula(&node) {
-                            Route::Built(p) => says.push(p),
-                            Route::Declined(d) => return Route::Declined(d),
+                        Tactic::Rcases {
+                            from: said_lines.iter().map(|s| s.proof.clone()).collect(),
+                            pattern,
                         }
                     }
-                    let restated = Tactic::Seq(vec![
-                        Tactic::Fact(source.clone()),
-                        super::super::tactics::call("tauto", vec![]),
-                    ]);
-                    Tactic::Rcases {
-                        from: super::super::tactics::bracket(shown(
-                            cases_said(says),
-                            super::super::doc::Proof::By(restated),
-                        )),
-                        pattern: cases_pattern(&labels),
+                    // Cases that group the "or" otherwise, a ∨ b as one case
+                    // of a ∨ b ∨ c ∨ d, take it restated as the cases say
+                    // it, each case a part of an "or" read from the right.
+                    ([said], false) => {
+                        let mut says = Vec::new();
+                        for own in &opens {
+                            let node = self.opener_nodes(&own[0]).into_iter().next();
+                            let Some(node) = node else {
+                                return Route::no("a case that assumes nothing");
+                            };
+                            match self.writer.formula(&node) {
+                                Route::Built(p) => says.push(p),
+                                Route::Declined(d) => return Route::Declined(d),
+                            }
+                        }
+                        let restated = Tactic::Seq(vec![
+                            Tactic::Fact(said.proof.clone()),
+                            super::super::tactics::call("tauto", vec![]),
+                        ]);
+                        Tactic::Rcases {
+                            from: vec![super::super::tactics::bracket(shown(
+                                cases_said(says),
+                                super::super::doc::Proof::By(restated),
+                            ))],
+                            pattern: cases_pattern(&names[0]),
+                        }
+                    }
+                    _ => {
+                        return Route::no(
+                            "a split on several lines, one of whose \"or\" groups otherwise than its cases",
+                        )
                     }
                 };
                 self.push_at(depth + 1, line, step.line, spot.clone());
-                for (k, (part, label)) in parts.iter().zip(&labels).enumerate() {
+                for (k, part) in parts.iter().enumerate() {
                     // Each case starts from the letters as the block found
                     // them: a letter one case lets is none of the next's.
                     self.writer.letters = kept.clone();
                     self.writer.wholes = kept_wholes.clone();
                     self.trees = kept_lines.clone();
+                    // Which side of each line the case assumes, and the
+                    // name of each, its label's.
+                    let sides: Vec<usize> = (0..counts.len())
+                        .map(|j| (k / strides[j]) % counts[j])
+                        .collect();
+                    let case_names: Vec<String> =
+                        opens[k].iter().map(|o| line_name(&o.label)).collect();
                     // What the case assumes, for a step that cites it.
-                    if let Some(o) = step.openers.iter().find(|o| o.part == *part) {
-                        self.named.insert(o.label.clone(), vec![label.clone()]);
-                        let nodes: Vec<Node> = o
-                            .body(&self.thm.path)
-                            .sentences()
-                            .iter()
-                            .filter_map(|s| self.rec.page.get(s).cloned())
-                            .collect();
-                        if let [node] = nodes.as_slice() {
+                    for (o, name) in opens[k].iter().zip(&case_names) {
+                        self.named.insert(o.label.clone(), vec![name.clone()]);
+                        if let [node] = self.opener_nodes(o).as_slice() {
                             // In the owner's scope, not the earlier case's.
                             let said = Self::stated_with(
                                 &self.writer_of(step),
                                 node.clone(),
-                                label.clone(),
+                                name.clone(),
                             );
                             self.store(o.label.clone(), vec![said]);
                         }
@@ -784,22 +802,34 @@ impl<'a> Proof<'a> {
                         step.line,
                         spot.clone(),
                     );
+                    if several {
+                        let named = case_names
+                            .iter()
+                            .map(|n| TacticArg::Term(super::super::tactics::hyp(n)))
+                            .collect();
+                        self.push_at(
+                            depth + 2,
+                            super::super::tactics::call("rename_i", named),
+                            step.line,
+                            spot.clone(),
+                        );
+                    }
                     // What `rcases` gives is the "or"'s part, and the case's
                     // own where the "or" was first restated as the cases
                     // say it.
-                    let opener = step.openers.iter().find(|o| o.part == *part);
-                    if let (Some(o), true) = (opener, as_grouped) {
-                        let nodes: Vec<Node> = o
-                            .body(&self.thm.path)
-                            .sentences()
-                            .iter()
-                            .filter_map(|s| self.rec.page.get(s).cloned())
-                            .collect();
-                        let turns = turned_in_case(&turns, k, labels.len());
-                        if let Route::Declined(d) =
-                            self.as_the_page_assumes(o, &nodes, &turns, depth + 2)
-                        {
-                            return Route::Declined(d);
+                    if as_grouped {
+                        for (j, o) in opens[k].iter().enumerate() {
+                            let nodes = self.opener_nodes(o);
+                            let turns = turned_in_case(
+                                &splits[j].meeting.turns,
+                                sides[j],
+                                counts[j],
+                            );
+                            if let Route::Declined(d) =
+                                self.as_the_page_assumes(o, &nodes, &turns, depth + 2)
+                            {
+                                return Route::Declined(d);
+                            }
                         }
                     }
                     // The lines after the case's `by` line open its method's
@@ -817,10 +847,10 @@ impl<'a> Proof<'a> {
                     // and has no steps; turned where the record met it with
                     // the claim turned, `2 = P` for `P = 2` (`opener_met`).
                     let claimed =
-                        step.openers.iter().find(|o| o.part == *part && o.is_claim);
+                        opens[k].iter().zip(&case_names).find(|(o, _)| o.is_claim);
                     let closing = match (children.is_empty(), claimed) {
-                        (true, Some(o)) => {
-                            let held = super::super::tactics::hyp(label);
+                        (true, Some((o, name))) => {
+                            let held = super::super::tactics::hyp(name);
                             let turned = self
                                 .rec
                                 .opener_met
@@ -961,13 +991,13 @@ impl<'a> Proof<'a> {
         depth: usize,
     ) -> Route<()> {
         let spot = Self::step_spot(step);
-        let [letter, set, body] = claimed.children.as_slice() else {
+        let [letter, set, body] = claimed.children() else {
             return Route::no("an induction whose claim says no \"for all\"");
         };
         if claimed.notation() != FOR_ALL || !letter.is_name() {
             return Route::no("an induction whose claim says no \"for all\"");
         }
-        let name = super::super::names::letter(&letter.text);
+        let name = super::super::names::letter(&letter.text());
         let start = step.just.start.as_deref().unwrap_or("");
         if start == "∅" {
             return self.subset_induction(step, block, claimed, parts, depth);
@@ -981,7 +1011,7 @@ impl<'a> Proof<'a> {
             true => super::super::expr::System::Positive,
             false => super::super::expr::System::NonNegative,
         };
-        self.writer.introduce(&letter.text, system);
+        self.writer.introduce(&letter.text(), system);
         // The letter is an integer and its guard 0 < k or 0 ≤ k; the guard
         // put as `le_induction` reads it, 1 ≤ k or 0 ≤ k, in its place, so
         // that the induction hypothesis does not ask it again.
@@ -1114,7 +1144,7 @@ impl<'a> Proof<'a> {
             let own: Vec<Opener> = openers
                 .iter()
                 .filter(|o| !o.is_hypothesis)
-                .filter(|o| !self.introduces_letter(o, &letter.text))
+                .filter(|o| !self.introduces_letter(o, &letter.text()))
                 .map(|o| (*o).clone())
                 .collect();
             // The part's goal is the motive Lean makes at the start or at
@@ -1195,21 +1225,20 @@ impl<'a> Proof<'a> {
         depth: usize,
     ) -> Route<()> {
         let spot = Self::step_spot(step);
-        let ([letter, set, body], FOR_ALL) =
-            (claimed.children.as_slice(), claimed.notation())
+        let ([letter, set, body], FOR_ALL) = (claimed.children(), claimed.notation())
         else {
             return Route::no("an induction on a set whose claim says no \"for all\"");
         };
-        let (POWERSET, [whole]) = (set.notation(), set.children.as_slice()) else {
+        let (POWERSET, [whole]) = (set.notation(), set.children()) else {
             return Route::no("an induction on a set of other than the parts of a set");
         };
         let Some(members) = self.writer.members_of(whole) else {
             return Route::no("an induction on the parts of a set of no Lean type");
         };
-        let name = super::super::names::letter(&letter.text);
+        let name = super::super::names::letter(&letter.text());
         self.writer
             .letters
-            .insert(letter.text.to_string(), LetterType::Set(members));
+            .insert(letter.text().to_string(), LetterType::Set(members));
         let open = || {
             Printed::of(
                 super::super::doc::TermKind::Open,
@@ -1252,7 +1281,7 @@ impl<'a> Proof<'a> {
                 "step" => {
                     let guard = openers
                         .iter()
-                        .find(|o| self.lets_part_letter(o, &letter.text))
+                        .find(|o| self.lets_part_letter(o, &letter.text()))
                         .cloned();
                     let hypothesis = openers.iter().find(|o| o.is_hypothesis).cloned();
                     let (Some(guard), Some(hypothesis)) = (guard, hypothesis) else {
@@ -1288,7 +1317,9 @@ impl<'a> Proof<'a> {
             );
             let own: Vec<Opener> = openers
                 .into_iter()
-                .filter(|o| !o.is_hypothesis && !self.lets_part_letter(o, &letter.text))
+                .filter(|o| {
+                    !o.is_hypothesis && !self.lets_part_letter(o, &letter.text())
+                })
                 .collect();
             if let Route::Declined(d) = self.open_lines(step, &own, depth + 1) {
                 return Route::Declined(d);
@@ -1328,9 +1359,9 @@ impl<'a> Proof<'a> {
         !o.is_hypothesis
             && self.opener_node(o).is_some_and(|n| {
                 let n = matching::head_standard(&n, self.sources.ctx);
-                match (n.notation(), n.children.as_slice()) {
+                match (n.notation(), n.children()) {
                     (MEMBERSHIP, [y, power]) => {
-                        power.notation() == POWERSET && &*y.text == letter
+                        power.notation() == POWERSET && &*y.text() == letter
                     }
                     _ => false,
                 }
@@ -1361,10 +1392,10 @@ impl<'a> Proof<'a> {
                 }
             }
             Some(wanted @ LetterType::Map { .. }) => {
-                match writer.letters.get(&*value.text) {
+                match writer.letters.get(&*value.text()) {
                     Some(ty) if value.is_name() && *ty == wanted => {
                         Route::Built(Printed::letter(
-                            super::super::names::letter(&value.text),
+                            super::super::names::letter(&value.text()),
                             ty.lean_type(),
                         ))
                     }
@@ -1472,7 +1503,7 @@ impl<'a> Proof<'a> {
                             super::super::statement::range_letter(node)
                         {
                             // In ℕ or ℕ₀ where the range starts at 1 or 0.
-                            let system = match node.children.get(1) {
+                            let system = match node.children().get(1) {
                                 Some(range) => {
                                     super::super::expr::range_letter_system(range)
                                 }
@@ -1546,12 +1577,12 @@ impl<'a> Proof<'a> {
                         // that it maps X into Y, as "for all f : X → Y" gives
                         // them (`quantified_over_functions`).
                         if let (FUNCTION_TYPE, [f, from, to]) =
-                            (node.notation(), node.children.as_slice())
+                            (node.notation(), node.children())
                         {
                             if let (true, Some(ty)) =
                                 (f.is_name(), self.writer.function_between(from, to))
                             {
-                                self.writer.letters.insert(f.text.to_string(), ty);
+                                self.writer.letters.insert(f.text().to_string(), ty);
                                 self.store(
                                     o.label.clone(),
                                     vec![LineSentence::only(
@@ -1562,7 +1593,7 @@ impl<'a> Proof<'a> {
                                 self.intro(
                                     depth,
                                     vec![
-                                        super::super::names::letter(&f.text),
+                                        super::super::names::letter(&f.text()),
                                         label.clone(),
                                     ],
                                     o.line,
@@ -1577,13 +1608,10 @@ impl<'a> Proof<'a> {
                         // and the fact, typed as the statement types it.
                         let standard = matching::head_standard(node, self.sources.ctx);
                         if let ([t, set], MEMBERSHIP) =
-                            (standard.children.as_slice(), standard.notation())
+                            (standard.children(), standard.notation())
                         {
-                            let ty = match (
-                                t.is_name(),
-                                set.notation(),
-                                set.children.as_slice(),
-                            ) {
+                            let ty = match (t.is_name(), set.notation(), set.children())
+                            {
                                 (false, _, _) => None,
                                 (true, POWERSET, [whole]) => {
                                     self.writer.set_members(whole).map(LetterType::Set)
@@ -1593,7 +1621,7 @@ impl<'a> Proof<'a> {
                                 }
                             };
                             if let Some(ty) = ty {
-                                self.writer.letters.insert(t.text.to_string(), ty);
+                                self.writer.letters.insert(t.text().to_string(), ty);
                                 self.store(
                                     o.label.clone(),
                                     vec![LineSentence::only(
@@ -1604,7 +1632,7 @@ impl<'a> Proof<'a> {
                                 self.intro(
                                     depth,
                                     vec![
-                                        super::super::names::letter(&t.text),
+                                        super::super::names::letter(&t.text()),
                                         label.clone(),
                                     ],
                                     o.line,
@@ -1620,7 +1648,7 @@ impl<'a> Proof<'a> {
                         };
                         self.writer.introduce(&letter, system);
                         let letter = super::super::names::letter(&letter);
-                        if !matches!(system, super::super::expr::System::Type(_)) {
+                        if system.order().is_some() {
                             self.store(
                                 o.label.clone(),
                                 vec![LineSentence::only(node.clone(), label.clone())],
@@ -1713,6 +1741,15 @@ impl<'a> Proof<'a> {
             _ => self.rec.opener_met.get(&o.line),
         };
         direction.map_or_else(Vec::new, |met| met.turns.clone())
+    }
+
+    /// The sentences an opener says, as the checker read them.
+    fn opener_nodes(&self, o: &Opener) -> Vec<Node> {
+        o.body(&self.thm.path)
+            .sentences()
+            .iter()
+            .filter_map(|s| self.rec.page.get(s).cloned())
+            .collect()
     }
 
     /// The hypothesis an `assume` line or a case names, restated as the page

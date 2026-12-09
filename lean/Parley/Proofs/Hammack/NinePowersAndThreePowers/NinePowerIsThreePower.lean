@@ -11,6 +11,7 @@ public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.Field
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -35,7 +36,7 @@ public section
 
 namespace Parley.Proofs.Hammack.NinePowersAndThreePowers.NinePowerIsThreePower
 
-theorem nine_power_is_three_power (m : ℤ) :
+lemma nine_power_is_three_power (m : ℤ) :
     (9 ^ m : ℚ) = 3 ^ (2 * m) := by
   -- 1. mun:nonneg-or-neg x := m
   have s1 : m ≥ 0 ∨ m < 0 := by exact (Parley.Items.Stdlib.Numbers.mun_nonneg_or_neg (x := m))
@@ -55,7 +56,7 @@ theorem nine_power_is_three_power (m : ℤ) :
       have s4_1 : 0 ≤ m := by
         have hI : 0 ≤ m := by (have h := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := m))).mpr ⟨⟨_, rfl⟩, r127_1⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
         exact hI
-      -- 4.2. thm:nine-power-from-zero n := m, from 4.1
+      -- 4.2. lem:nine-power-from-zero n := m, from 4.1
       (have h := (Parley.Proofs.Hammack.NinePowersAndThreePowers.NinePowerFromZero.nine_power_from_zero (n := m) s4_1); simp only [parley_zpow_toNat (n := m) (h := s4_1)] at h ⊢; exact_mod_cast h)
     · skip
       -- 4.3. inequalities
@@ -65,10 +66,10 @@ theorem nine_power_is_three_power (m : ℤ) :
       have s4_4 : 0 ≤ -m := by
         have hI : 0 ≤ -m := by (have h := (((Parley.Items.Stdlib.Numbers.mun_nat0_as_int (n := -m))).mpr ⟨⟨_, rfl⟩, r142_1⟩); simp only [Int.cast_id, exists_eq_right] at h; exact h)
         exact hI
-      -- 4.5. thm:nine-power-from-zero n := −m, from 4.4
+      -- 4.5. lem:nine-power-from-zero n := −m, from 4.4
       have s4_5 : (9 ^ (-m) : ℚ) = 3 ^ (-m) * 3 ^ (-m) := by (have h := (Parley.Proofs.Hammack.NinePowersAndThreePowers.NinePowerFromZero.nine_power_from_zero (n := -m) s4_4); simp only [parley_zpow_toNat (n := -m) (h := s4_4)] at h ⊢; exact_mod_cast h)
-      -- 4.6. thm:positive-power-is-real a := 9
-      -- 4.7. thm:positive-power-is-real a := 3
+      -- 4.6. lem:positive-power-is-real a := 9
+      -- 4.7. lem:positive-power-is-real a := 3
       -- 4.8. mun:power-positive a := 9
       have s4_8 : (9 ^ m : ℚ) > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_power_positive (a := (9 : ℚ)) (m := m) (by norm_num))
       -- 4.9. mun:power-positive a := 3
@@ -94,7 +95,7 @@ theorem nine_power_is_three_power (m : ℤ) :
       have r186_1 : (9 ^ m : ℚ) ≠ 0 := by exact s4_12
       have r186_2 : (3 ^ m : ℚ) ≠ 0 := by exact s4_13
       have hz1 : (9 ^ m : ℚ) ≠ 0 := r186_1; have hz2 : (3 ^ m : ℚ) ≠ 0 := r186_2; linear_combination (norm := (field)) (-((3 ^ m) ^ 2 * 9 ^ m)) * s4_11
-  -- 5. thm:positive-power-is-real a := 3
+  -- 5. lem:positive-power-is-real a := 3
   -- 6. algebra, from 3, 4, 5
   linear_combination (-1) * s3 + s4
 

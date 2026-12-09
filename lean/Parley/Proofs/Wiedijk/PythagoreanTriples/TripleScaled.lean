@@ -11,6 +11,7 @@ public import Mathlib.Data.Rat.Init
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.Field
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -35,7 +36,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.PythagoreanTriples.TripleScaled
 
-theorem triple_scaled (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ) (hH3 : 0 < c) (hH4 : a ^ 2 + b ^ 2 = c ^ 2) :
+lemma triple_scaled (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ) (hH3 : 0 < c) (hH4 : a ^ 2 + b ^ 2 = c ^ 2) :
     (∃ k : ℤ, 0 < k ∧ (((((∃ m : ℤ, 0 < m ∧ (m : ℚ) = (a : ℚ) / (k : ℚ)) ∧ (∃ m : ℤ, 0 < m ∧ (m : ℚ) = (b : ℚ) / (k : ℚ))) ∧ (∃ m : ℤ, 0 < m ∧ (m : ℚ) = (c : ℚ) / (k : ℚ))) ∧ (∃ m : ℤ, (m : ℚ) = (a : ℚ) / (k : ℚ) ∧ (∃ m₀ : ℤ, (m₀ : ℚ) = (b : ℚ) / (k : ℚ) ∧ (Int.gcd m m₀ : ℤ) = 1))) ∧ ((a : ℚ) / (k : ℚ)) ^ 2 + ((b : ℚ) / (k : ℚ)) ^ 2 = ((c : ℚ) / (k : ℚ)) ^ 2)) := by
   have hD1_kind : 0 < (Int.gcd a b : ℤ) := by exact (Parley.Items.Stdlib.Divisibility.def_gcd_1 (a := a) hH1 (b := b) hH2)
   set k : ℤ := (Int.gcd a b : ℤ) with hD1

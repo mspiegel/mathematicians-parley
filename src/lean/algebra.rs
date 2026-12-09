@@ -30,13 +30,13 @@ use crate::methods::algebra;
 use crate::methods::algebra::{denominators, readings};
 use crate::methods::field::{self, Poly, Q};
 use crate::methods::terms::{term_of_node, Targets};
-use crate::mm::kernel::FloatLabels;
-use crate::mm::Rpn;
 use crate::notations::{
     DIVIDED, EQUALITY, JUXTAPOSITION, LOGICAL_NOT, MINUS, MULTIPLICATIVE, NUMERAL,
     PLUS, POWER, SUM, SUPERSCRIPT, UNARY_MINUS,
 };
 use crate::outcome::Route;
+use crate::term::FloatLabels;
+use crate::term::Rpn;
 
 /// A cited line's equation: its tree, and the Lean term that proves it,
 /// `s3` or a part of a line, `H2.1`.
@@ -238,7 +238,7 @@ fn combined_goal(claim: [Printed; 2], combination: [Printed; 2]) -> [Printed; 2]
 /// cited line's, with the defines the step writes out put in, as the goal
 /// `field` reads has them.
 fn sides_at(writer: &Writer, equation: &Node, at: Num) -> Route<[Printed; 2]> {
-    let [l, r] = equation.children.as_slice() else {
+    let [l, r] = equation.children() else {
         return Route::no("an equation without two sides");
     };
     match (writer.number(l, at), writer.number(r, at)) {
@@ -373,7 +373,7 @@ fn nonzero_parts(term: &Node, proof: Printed, out: &mut Vec<NonzeroPart>) {
     if numeral_arithmetic(term) {
         return;
     }
-    match (term.notation(), term.spelling(), term.children.as_slice()) {
+    match (term.notation(), term.spelling(), term.children()) {
         (MULTIPLICATIVE | JUXTAPOSITION, _, [a, b]) => {
             nonzero_parts(a, apply("left_ne_zero_of_mul", proof.clone()), out);
             nonzero_parts(b, apply("right_ne_zero_of_mul", proof), out);
@@ -405,7 +405,7 @@ fn nonzero_parts(term: &Node, proof: Printed, out: &mut Vec<NonzeroPart>) {
 
 /// The equation a `≠` says is false, `s − 1 = 0` of `s − 1 ≠ 0`.
 fn denied(node: &Node) -> Option<&Node> {
-    match (node.notation(), node.children.as_slice()) {
+    match (node.notation(), node.children()) {
         (LOGICAL_NOT, [inner]) if inner.notation() == EQUALITY => Some(inner),
         _ => None,
     }
@@ -703,7 +703,7 @@ pub fn algebra(
     }
     // A claim of numerals alone is written in its cited lines' type, so
     // only one whose parts fix its type is moved.
-    let pinned = claim.children.iter().any(|side| writer.pinned(side));
+    let pinned = claim.children().iter().any(|side| writer.pinned(side));
     let moved = match (pinned && own < at, at) {
         (true, Num::Rat) => Some("qify"),
         (true, Num::Real) => Some("rify"),
@@ -721,7 +721,7 @@ pub fn algebra(
         .chain(cited.iter().map(|c| &c.node))
         .flat_map(|n| n.walk())
         .filter(|n| n.spelling() == DIVIDED)
-        .filter_map(|n| n.children.get(1).cloned())
+        .filter_map(|n| n.children().get(1).cloned())
         .chain(divisors.iter().map(|d| d.term.clone()))
         .chain(parts.iter().map(|p| p.term.clone()));
     for d in page_divisors {
@@ -931,7 +931,7 @@ fn split_by_written(under: Vec<Poly>, written: &[(Poly, Node)]) -> Vec<Poly> {
 /// The type an equation is computed in.
 fn carrier_of(writer: &Writer, claim: &Node) -> Route<Num> {
     let mut out = Num::Int;
-    for side in &claim.children {
+    for side in claim.children() {
         match writer.carrier(side) {
             Route::Built(n) => out = out.max(n),
             Route::Declined(d) => return Route::Declined(d),
@@ -947,7 +947,7 @@ fn carrier_of(writer: &Writer, claim: &Node) -> Route<Num> {
 fn divides_by_term(node: &Node) -> bool {
     node.walk().iter().any(|n| {
         n.spelling() == DIVIDED
-            && n.children.get(1).is_some_and(|d| !numeral_arithmetic(d))
+            && n.children().get(1).is_some_and(|d| !numeral_arithmetic(d))
     })
 }
 
@@ -981,8 +981,8 @@ fn sums_joined(node: &Node) -> bool {
     node.walk().iter().any(|n| {
         let product = [JUXTAPOSITION, MULTIPLICATIVE].contains(&n.notation());
         let joined = [PLUS, MINUS].contains(&n.spelling());
-        (product && n.children.iter().any(sum))
-            || (joined && n.children.len() == 2 && n.children.iter().all(sum))
+        (product && n.children().iter().any(sum))
+            || (joined && n.children().len() == 2 && n.children().iter().all(sum))
     })
 }
 
@@ -998,7 +998,7 @@ fn numeral_arithmetic(term: &Node) -> bool {
         ]
         .contains(&term.notation())
         || [PLUS, MINUS, DIVIDED].contains(&term.spelling());
-    arithmetic && term.children.iter().all(numeral_arithmetic)
+    arithmetic && term.children().iter().all(numeral_arithmetic)
 }
 
 /// Whether a polynomial is a number.

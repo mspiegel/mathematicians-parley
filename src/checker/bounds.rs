@@ -4,6 +4,8 @@
 //! or a real power as a real one where its base is at least 0 takes that
 //! from here.
 
+use std::sync::Arc;
+
 use super::citations;
 use super::library::{Known, Said, Stated};
 use crate::citing::bounds::{
@@ -48,10 +50,10 @@ impl BoundsAsk for ScopeAsk<'_> {
             return false;
         }
         let mut letters = self.letters.clone();
-        letters.shift_remove(&*summed.index.text);
+        letters.shift_remove(&*summed.index.text());
         if let Some(RangeEnds { from, .. }) = summed.range {
             if let Some(s @ (System::N | System::N0)) = index_system(from) {
-                letters.insert(summed.index.text.to_string(), s);
+                letters.insert(summed.index.text().to_string(), s);
             }
         }
         let inner = ScopeAsk {
@@ -64,7 +66,7 @@ impl BoundsAsk for ScopeAsk<'_> {
 
     fn exponential(&self, node: &Node) -> bool {
         node.notation() == APPLICATION
-            && node.children.first().is_some_and(|f| &*f.text == "exp")
+            && node.children().first().is_some_and(|f| &*f.text() == "exp")
     }
 }
 
@@ -78,7 +80,7 @@ struct Summed<'n> {
 
 impl<'n> Summed<'n> {
     fn of(node: &'n Node) -> Option<Summed<'n>> {
-        match (node.notation(), node.children.as_slice()) {
+        match (node.notation(), node.children()) {
             (SUM | PRODUCT, [index, from, to, term]) => Some(Summed {
                 index,
                 range: Some(RangeEnds { from, to }),
@@ -87,7 +89,7 @@ impl<'n> Summed<'n> {
             (_, [index, set, term])
                 if matches!(&*node.notation_name(), "sum-over" | "product-over") =>
             {
-                let range = match (set.notation(), set.children.as_slice()) {
+                let range = match (set.notation(), set.children()) {
                     (INTEGER_RANGE, [from, to]) => Some(RangeEnds { from, to }),
                     _ => None,
                 };
@@ -133,11 +135,11 @@ pub fn roots_said(
     }
     let mut out: Vec<Node> = Vec::new();
     for root in roots {
-        let [under] = root.children.as_slice() else {
+        let [under] = root.children() else {
             continue;
         };
         let real = letters
-            .get(&*under.text)
+            .get(&*under.text())
             .is_some_and(|s| s.within(System::R));
         if !under.is_name() || !real || bounds::nonnegative(&ask, under) {
             continue;
@@ -159,7 +161,7 @@ pub fn roots_said(
 /// that, of the principal root, which a real root would make true of any x.
 fn roots_asserted<'n>(line: &'n Node, out: &mut Vec<&'n Node>) {
     let root = |n: &Node| n.notation() == SQUARE_ROOT;
-    match (line.notation(), line.children.as_slice()) {
+    match (line.notation(), line.children()) {
         (CONJUNCTION | COMMA_CONJUNCTION, parts) => {
             for part in parts {
                 roots_asserted(part, out);
@@ -173,7 +175,7 @@ fn roots_asserted<'n>(line: &'n Node, out: &mut Vec<&'n Node>) {
 /// The bound `at_least`, `A ≥ 0`, is (`roots_said`).
 pub fn root_bound(at_least: &Node) -> Bound {
     Bound {
-        term: at_least.children[0].clone(),
+        term: at_least.children()[0].clone(),
         least: 0,
         said_by: Some(at_least.clone()),
         said_at: None,
@@ -213,7 +215,7 @@ pub fn place(said: &mut SaidBounds, lines: &[(String, Stated)], known: &Known) {
     {
         return;
     }
-    let read: Vec<(&str, Vec<Said>, usize)> = lines
+    let read: Vec<(&str, Arc<[Said]>, usize)> = lines
         .iter()
         .map(|(label, stated)| {
             (
@@ -285,13 +287,13 @@ pub fn argument_bounded(
 /// `parts_bounded` of one formula, read with `ask`.
 fn part_bounds_in(node: &Node, ask: &ScopeAsk<'_>, out: &mut PartBounds) {
     if let ([letter, set, body], FOR_ALL | THERE_IS) =
-        (node.children.as_slice(), node.notation())
+        (node.children(), node.notation())
     {
         part_bounds_in(set, ask, out);
         let mut letters = ask.letters.clone();
         match set_system(set) {
-            Some(system) => letters.insert(letter.text.to_string(), system),
-            None => letters.shift_remove(&*letter.text),
+            Some(system) => letters.insert(letter.text().to_string(), system),
+            None => letters.shift_remove(&*letter.text()),
         };
         let least = bounds::binder_least(ask, set);
         out.binders
@@ -306,18 +308,18 @@ fn part_bounds_in(node: &Node, ask: &ScopeAsk<'_>, out: &mut PartBounds) {
         return;
     }
     let and =
-        ask.ctx.conjunctions.contains(&node.notation()) && node.children.len() == 2;
+        ask.ctx.conjunctions.contains(&node.notation()) && node.children().len() == 2;
     let guarded = and
         || matches!(
             node.notation(),
             COMMA_CONJUNCTION | IMPLICATION | CONDITIONAL
         );
-    for (i, child) in node.children.iter().enumerate() {
+    for (i, child) in node.children().iter().enumerate() {
         if !guarded || i == 0 {
             part_bounds_in(child, ask, out);
             continue;
         }
-        let before = &node.children[..i];
+        let before = &node.children()[..i];
         let lines: Vec<&Node> = before.iter().collect();
         let mut added = SaidBounds::default();
         bounds::from_lines(ask, &lines, &mut added);

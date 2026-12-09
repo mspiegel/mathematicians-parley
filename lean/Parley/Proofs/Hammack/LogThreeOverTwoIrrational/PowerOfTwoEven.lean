@@ -15,6 +15,7 @@ public import Mathlib.Data.Rat.Init
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -39,7 +40,7 @@ public section
 
 namespace Parley.Proofs.Hammack.LogThreeOverTwoIrrational.PowerOfTwoEven
 
-theorem power_of_two_even (n : ℤ) (hH1 : 0 < n) :
+lemma power_of_two_even (n : ℤ) (hH1 : 0 < n) :
     Even (2 ^ n.toNat : ℤ) := by
   -- 1. mun:nat-minus-one
   have s1 : 0 ≤ n - 1 := by exact (Parley.Items.Stdlib.Numbers.mun_nat_minus_one (n := n) hH1)

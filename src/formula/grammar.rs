@@ -4,11 +4,12 @@ use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::mem;
 use std::ops::{Deref, DerefMut};
-use std::rc::Rc;
-use std::sync::Arc;
+use std::slice;
+use std::sync::{Arc, Mutex};
 
 use indexmap::{IndexMap, IndexSet};
 use rustc_hash::FxBuildHasher;
+use smallvec::SmallVec;
 
 use super::library::{library_functions, Function};
 use super::node::{describe_category, Node, Sort, Span, Whole};
@@ -17,8 +18,10 @@ use super::notation::{
     Tighter, Wrap,
 };
 use super::notation_id::NotationId;
+use super::symbol::Symbol;
 use super::token::{lowered, tokenise, Lexing, Token, TokenKind};
 use crate::corpus::{Record, RecordKind};
+use crate::memo::{Frozen, Memo, Seeded};
 use crate::outcome::{Built, Checked, Decline, Declined, Problem, Route};
 use crate::sorts::infer::{function_sort, signature, NotationSorts};
 use crate::sorts::powers::ROOT_SIGN;
@@ -35,29 +38,35 @@ use sha2::{Digest, Sha256};
 /// ranges ride along with it because a theorem's sorts go everywhere its
 /// text is read, and a short form, "for all ε > 0", reads only where its
 /// range is known.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct Sorts {
     /// Hashed with Fx, as the grammar's caches are: every token of every
     /// sentence read looks its name up here.
-    names: IndexMap<String, Sort, FxBuildHasher>,
-    pub ranges: IndexMap<String, String>,
+    ///
+    /// Names here and in the sets below are interned: the sorts are settled
+    /// again at every line a theorem reads, and each time every name is
+    /// copied.
+    names: IndexMap<Symbol, Sort, FxBuildHasher>,
+    /// This and the sets below but `unsettled` are shared with the reading
+    /// that settled them, which keeps them for the whole theorem.
+    pub ranges: Arc<IndexMap<String, String>>,
     /// Names the lines introduce whose sort the reading has not settled, as
     /// a set defined from what it has not read yet. They are the theorem's
     /// all the same, so a library function of the same name is not meant.
-    pub unsettled: IndexSet<String>,
+    pub unsettled: IndexSet<Symbol>,
     /// The library functions in scope: those the file imports, or every one
     /// in the library's own records.
-    pub imported: IndexSet<String>,
+    pub imported: Arc<IndexSet<Symbol>>,
     /// The phrases defines give that are in scope, by their notations' names:
     /// those the file defines above the theorem and those it imports. None
     /// where every one is, as in the library's records, which see the
     /// library whole.
-    pub phrases: Option<IndexSet<String>>,
+    pub phrases: Option<Arc<IndexSet<Symbol>>>,
     /// Names the lines put among numbers that need not be whole: a number
     /// in ℚ, ℝ or ℂ, or in a set within one of them; such a set; and a
     /// function whose values are such numbers. A power whose exponent holds
     /// one is a real power (`real_powers`).
-    pub reals: IndexSet<String>,
+    pub reals: Arc<IndexSet<Symbol>>,
 }
 
 impl Sorts {
@@ -67,63 +76,227 @@ impl Sorts {
     }
 }
 
+thread_local! {
+    /// The empty ranges and sets every new `Sorts` starts with, shared, as
+    /// sorts are made at every line a theorem reads and most never fill
+    /// them; one that changes is copied first.
+    static NO_RANGES: Arc<IndexMap<String, String>> = Arc::default();
+    static NO_NAMES: Arc<IndexSet<Symbol>> = Arc::default();
+}
+
+impl Default for Sorts {
+    fn default() -> Sorts {
+        Sorts {
+            names: IndexMap::default(),
+            ranges: NO_RANGES.with(Arc::clone),
+            unsettled: IndexSet::new(),
+            imported: NO_NAMES.with(Arc::clone),
+            phrases: None,
+            reals: NO_NAMES.with(Arc::clone),
+        }
+    }
+}
+
 impl Sorts {
     pub fn new() -> Sorts {
         Sorts::default()
+    }
+
+    /// These sorts with none of the theorem's names, for reading a pattern
+    /// the code writes, whose letters its caller gives. What is in scope
+    /// (functions, phrases, ranges, reals) is kept, shared.
+    pub fn without_names(&self) -> Sorts {
+        Sorts {
+            names: IndexMap::default(),
+            unsettled: IndexSet::new(),
+            ranges: Arc::clone(&self.ranges),
+            imported: Arc::clone(&self.imported),
+            phrases: self.phrases.clone(),
+            reals: Arc::clone(&self.reals),
+        }
     }
 
     /// Whether the phrase whose notation is `name` may be written here.
     pub fn phrase_in_scope(&self, name: &str) -> bool {
         self.phrases.as_ref().is_none_or(|p| p.contains(name))
     }
+
+    /// Put `name` among the reals, or take it out. The set is shared with
+    /// the reading the sorts came from, so it is copied only when this
+    /// changes it.
+    pub fn set_real(&mut self, name: &str, real: bool) {
+        if self.reals.contains(name) == real {
+            return;
+        }
+        let reals = Arc::make_mut(&mut self.reals);
+        if real {
+            reals.insert(Symbol::of(name));
+        } else {
+            reals.shift_remove(name);
+        }
+    }
 }
 
 impl Deref for Sorts {
-    type Target = IndexMap<String, Sort, FxBuildHasher>;
-    fn deref(&self) -> &IndexMap<String, Sort, FxBuildHasher> {
+    type Target = IndexMap<Symbol, Sort, FxBuildHasher>;
+    fn deref(&self) -> &IndexMap<Symbol, Sort, FxBuildHasher> {
         &self.names
     }
 }
 
 impl DerefMut for Sorts {
-    fn deref_mut(&mut self) -> &mut IndexMap<String, Sort, FxBuildHasher> {
+    fn deref_mut(&mut self) -> &mut IndexMap<Symbol, Sort, FxBuildHasher> {
         &mut self.names
     }
 }
 
-impl FromIterator<(String, Sort)> for Sorts {
-    fn from_iter<I: IntoIterator<Item = (String, Sort)>>(iter: I) -> Sorts {
+impl FromIterator<(Symbol, Sort)> for Sorts {
+    fn from_iter<I: IntoIterator<Item = (Symbol, Sort)>>(iter: I) -> Sorts {
         Sorts {
             names: iter.into_iter().collect(),
-            ranges: IndexMap::new(),
-            unsettled: IndexSet::new(),
-            imported: IndexSet::new(),
-            phrases: None,
-            reals: IndexSet::new(),
+            ..Sorts::default()
         }
     }
 }
 
 impl<'a> IntoIterator for &'a Sorts {
-    type Item = (&'a String, &'a Sort);
-    type IntoIter = Iter<'a, String, Sort>;
+    type Item = (&'a Symbol, &'a Sort);
+    type IntoIter = Iter<'a, Symbol, Sort>;
     fn into_iter(self) -> Self::IntoIter {
         self.names.iter()
     }
 }
 
-/// A sentence, the sort of each name it holds in the order the names first
-/// appear, and the range declared for each: everything a reading of it
-/// depends on besides the grammar.
-type ReadingKey = (
-    String,
-    Vec<Option<Sort>>,
-    Vec<Option<String>>,
-    Vec<bool>,
-    Vec<bool>,
-    Vec<bool>,
-    Vec<bool>,
-);
+/// Every sentence one grammar has read, frozen to seed the grammars of
+/// other threads (`Grammar::freeze`, `Grammar::seed`).
+#[derive(Clone, Default)]
+pub struct Parsed(Frozen<String, SentenceReadings, FxBuildHasher>);
+
+/// The readings kept of one sentence (`Grammar::readings`), each with what
+/// the sorts said when it was read.
+///
+/// A sentence is asked for far more often than it is read, so what it is
+/// looked up by is compared where it stands, with nothing built to look it
+/// up: the names it writes are found once, and each lookup asks the sorts
+/// about those names.
+#[derive(Clone)]
+struct SentenceReadings {
+    /// The names the sentence writes, each once, in the order they first
+    /// appear.
+    names: Vec<Symbol>,
+    read: Vec<KeptReading>,
+}
+
+/// A reading of a sentence, and everything it depends on besides the
+/// sentence and the grammar.
+#[derive(Clone)]
+struct KeptReading {
+    /// What the sorts said of each of the sentence's names, in its order.
+    names: Vec<NameFacts>,
+    /// Whether each of the grammar's phrases was in scope, in its order.
+    in_scope: Vec<bool>,
+    node: Node,
+}
+
+/// What the sorts say of one name, as far as a reading depends on it.
+#[derive(Clone, PartialEq)]
+struct NameFacts {
+    sort: Option<Sort>,
+    range: Option<String>,
+    unsettled: bool,
+    imported: bool,
+    real: bool,
+}
+
+impl NameFacts {
+    fn of(name: &str, sorts: &Sorts) -> NameFacts {
+        NameFacts {
+            sort: sorts.get(name).cloned(),
+            range: sorts.ranges.get(name).cloned(),
+            unsettled: sorts.unsettled.contains(name),
+            imported: sorts.imported.contains(name),
+            real: sorts.reals.contains(name),
+        }
+    }
+
+    /// Whether the sorts say of `name` what they said when this was kept.
+    fn hold(&self, name: &str, sorts: &Sorts) -> bool {
+        self.sort.as_ref() == sorts.get(name)
+            && self.range.as_ref() == sorts.ranges.get(name)
+            && self.unsettled == sorts.unsettled.contains(name)
+            && self.imported == sorts.imported.contains(name)
+            && self.real == sorts.reals.contains(name)
+    }
+}
+
+impl SentenceReadings {
+    /// The names `tokens` write, each once, in the order they first appear.
+    fn of(tokens: &[Token]) -> SentenceReadings {
+        let mut names: Vec<Symbol> = Vec::new();
+        for t in tokens {
+            if t.kind == TokenKind::Name && !names.contains(&t.text) {
+                names.push(t.text);
+            }
+        }
+        SentenceReadings {
+            names,
+            read: Vec::new(),
+        }
+    }
+
+    /// The reading kept for these sorts, where one is.
+    fn found(&self, sorts: &Sorts, phrases: &IndexSet<String>) -> Option<&Node> {
+        self.read
+            .iter()
+            .find(|kept| {
+                self.names
+                    .iter()
+                    .zip(&kept.names)
+                    .all(|(name, facts)| facts.hold(name, sorts))
+                    && phrases
+                        .iter()
+                        .zip(&kept.in_scope)
+                        .all(|(p, was)| sorts.phrase_in_scope(p) == *was)
+            })
+            .map(|kept| &kept.node)
+    }
+
+    /// Keep `node` as the reading for these sorts.
+    fn keep(&mut self, node: Node, sorts: &Sorts, phrases: &IndexSet<String>) {
+        self.read.push(KeptReading {
+            names: self
+                .names
+                .iter()
+                .map(|name| NameFacts::of(name, sorts))
+                .collect(),
+            in_scope: phrases.iter().map(|p| sorts.phrase_in_scope(p)).collect(),
+            node,
+        });
+    }
+
+    /// The readings `more` kept of the same sentence, kept here as well:
+    /// each was read under sorts none of these held for, as it was looked
+    /// for here first.
+    fn join(&mut self, more: SentenceReadings) {
+        self.read.extend(more.read);
+    }
+}
+
+/// What the last reading of a corpus parsed, kept for the next reading of
+/// the same records (`Grammar::seed_with_earlier`).
+struct Earlier {
+    /// The digest of the records its grammar was built from (`Grammar::load`).
+    digest: String,
+    parsed: Parsed,
+}
+
+/// What the last reading of a corpus parsed, for any thread. A process that
+/// checks the corpus many times over, as the tests that change one file and
+/// check again do, reads each check on threads of its own, and a thread's
+/// grammar ends with it: kept here, the sentences no change touched are
+/// read once for the whole process. One is kept, the last, so a process
+/// whose records change keeps no readings of records it no longer has.
+static EARLIER: Mutex<Option<Earlier>> = Mutex::new(None);
 
 /// The declared notations, the words and symbols they are written with, and
 /// the precedence order between their levels.
@@ -156,16 +329,22 @@ pub struct Grammar {
     /// hashed with Fx rather than the default SipHash: every sentence read
     /// is looked up in the caches and every node in the tables, and with
     /// SipHash the looking up took about half the time reading did.
-    tokens: RefCell<IndexMap<String, Rc<Vec<Token>>, FxBuildHasher>>,
-    readings: RefCell<IndexMap<ReadingKey, Node, FxBuildHasher>>,
-    notation_sorts: OnceCell<Rc<NotationSorts>>,
+    tokens: Memo<String, Arc<Vec<Token>>>,
+    /// Each sentence read, by its text: those the corpus's reading parsed,
+    /// shared, then those this thread parsed besides (`Grammar::seed`).
+    readings: Seeded<String, SentenceReadings>,
+    notation_sorts: OnceCell<Arc<NotationSorts>>,
     binders: OnceCell<Arc<IndexMap<NotationId, Binds, FxBuildHasher>>>,
+    binder_sides: OnceCell<Arc<BinderSides>>,
+    /// The digest of the records it was built from (`Grammar::load`), by
+    /// which what it read is kept for a later grammar of the same records.
+    digest: String,
 }
 
 thread_local! {
     /// Every grammar this thread has loaded, by a digest of the records it
     /// was loaded from.
-    static LOADED: RefCell<BTreeMap<String, Rc<Grammar>>> =
+    static LOADED: RefCell<BTreeMap<String, Arc<Grammar>>> =
         const { RefCell::new(BTreeMap::new()) };
 }
 
@@ -177,7 +356,7 @@ impl Grammar {
     /// thread, and a later run over the same records reads with it. The
     /// records are compared whole, where they are and what they say, so a
     /// grammar is shared only where nothing it was built from differs.
-    pub fn load(records: &[Record]) -> Checked<Rc<Grammar>> {
+    pub fn load(records: &[Record]) -> Checked<Arc<Grammar>> {
         let key = {
             Sha256::digest(format!("{records:?}").as_bytes())
                 .iter()
@@ -187,12 +366,43 @@ impl Grammar {
         if let Some(found) = LOADED.with_borrow(|loaded| loaded.get(&key).cloned()) {
             return Ok(found);
         }
-        let made = Rc::new(Grammar::build(records)?);
-        LOADED.with_borrow_mut(|loaded| loaded.insert(key, Rc::clone(&made)));
+        let made = Arc::new(Grammar::build(records, key.clone())?);
+        LOADED.with_borrow_mut(|loaded| loaded.insert(key, Arc::clone(&made)));
         Ok(made)
     }
 
-    fn build(records: &[Record]) -> Checked<Grammar> {
+    /// Read from now on with what the last reading of a corpus parsed,
+    /// where it was read with a grammar of the same records (`EARLIER`),
+    /// and with nothing seeded otherwise.
+    pub fn seed_with_earlier(&self) {
+        let earlier = EARLIER.lock().expect("no thread panicked holding it");
+        let parsed = match &*earlier {
+            Some(e) if e.digest == self.digest => e.parsed.clone(),
+            _ => Parsed::default(),
+        };
+        self.seed(&parsed);
+    }
+
+    /// Every sentence this grammar has read, those it was seeded with and
+    /// those it read itself, frozen, leaving it none of its own: the
+    /// corpus's reading hands them to every worker, and keeps them for the
+    /// next reading of the same records (`EARLIER`).
+    pub fn freeze(&self) -> Parsed {
+        let parsed = Parsed(self.readings.freeze(SentenceReadings::join));
+        *EARLIER.lock().expect("no thread panicked holding it") = Some(Earlier {
+            digest: self.digest.clone(),
+            parsed: parsed.clone(),
+        });
+        parsed
+    }
+
+    /// Read from now on with the sentences `parsed` holds, looked for there
+    /// first, in place of any seed held before.
+    pub fn seed(&self, parsed: &Parsed) {
+        self.readings.seed_with(parsed.0.clone());
+    }
+
+    fn build(records: &[Record], digest: String) -> Checked<Grammar> {
         let (notations, words, symbols) = compile_notations(records)?;
         let functions = library_functions(records)?;
         let long_names = functions
@@ -211,6 +421,7 @@ impl Grammar {
             .map(|r| r.name.clone())
             .collect();
         Ok(Grammar {
+            digest,
             notations,
             words,
             symbols,
@@ -220,10 +431,11 @@ impl Grammar {
             members,
             phrases,
             tighter: compile_precedence(records).into_iter().collect(),
-            tokens: RefCell::new(IndexMap::default()),
-            readings: RefCell::new(IndexMap::default()),
+            tokens: Memo::default(),
+            readings: Seeded::default(),
             notation_sorts: OnceCell::new(),
             binders: OnceCell::new(),
+            binder_sides: OnceCell::new(),
         })
     }
 
@@ -238,12 +450,22 @@ impl Grammar {
         )
     }
 
+    /// What the binders say of the names they bind, read the first time a
+    /// sentence asks and shared by every one after: it depends on the
+    /// notations alone, and reading it reads every binder's `sort` field.
+    fn binder_sides(&self) -> Arc<BinderSides> {
+        Arc::clone(
+            self.binder_sides
+                .get_or_init(|| Arc::new(BinderSides::read(self))),
+        )
+    }
+
     /// What the notations say about sorts, read the first time a reading
     /// asks and shared by every one after.
-    pub fn notation_sorts(&self) -> Rc<NotationSorts> {
-        Rc::clone(
+    pub fn notation_sorts(&self) -> Arc<NotationSorts> {
+        Arc::clone(
             self.notation_sorts
-                .get_or_init(|| Rc::new(NotationSorts::read(self))),
+                .get_or_init(|| Arc::new(NotationSorts::read(self))),
         )
     }
 
@@ -256,7 +478,7 @@ impl Grammar {
         lexing: Lexing,
         path: &str,
         line: usize,
-    ) -> Checked<Rc<Vec<Token>>> {
+    ) -> Checked<Arc<Vec<Token>>> {
         if lexing == Lexing::Holes {
             return tokenise(
                 text,
@@ -267,24 +489,20 @@ impl Grammar {
                 path,
                 line,
             )
-            .map(Rc::new);
+            .map(Arc::new);
         }
-        if let Some(found) = self.tokens.borrow().get(text) {
-            return Ok(Rc::clone(found));
-        }
-        let read = Rc::new(tokenise(
-            text,
-            &self.words,
-            &self.long_names,
-            &self.symbols,
-            lexing,
-            path,
-            line,
-        )?);
-        self.tokens
-            .borrow_mut()
-            .insert(text.to_string(), Rc::clone(&read));
-        Ok(read)
+        self.tokens.get_or_check(text, || {
+            tokenise(
+                text,
+                &self.words,
+                &self.long_names,
+                &self.symbols,
+                lexing,
+                path,
+                line,
+            )
+            .map(Arc::new)
+        })
     }
 }
 
@@ -330,50 +548,6 @@ fn members(
         }
     }
     Ok(out)
-}
-
-/// What a reading of these tokens depends on besides the grammar: the text,
-/// the sort each name in it has, or that it has none, and which of the
-/// grammar's `phrases` are in scope.
-fn reading(
-    text: &str,
-    tokens: &[Token],
-    sorts: &Sorts,
-    phrases: &IndexSet<String>,
-) -> ReadingKey {
-    let mut seen: IndexSet<&str> = IndexSet::new();
-    for t in tokens {
-        if t.kind == TokenKind::Name {
-            seen.insert(&t.text);
-        }
-    }
-    let said = seen.iter().map(|name| sorts.get(*name).cloned()).collect();
-    let ranges = seen
-        .iter()
-        .map(|name| sorts.ranges.get(*name).cloned())
-        .collect();
-    let unsettled = seen
-        .iter()
-        .map(|name| sorts.unsettled.contains(*name))
-        .collect();
-    let imported = seen
-        .iter()
-        .map(|name| sorts.imported.contains(*name))
-        .collect();
-    let reals = seen
-        .iter()
-        .map(|name| sorts.reals.contains(*name))
-        .collect();
-    let in_scope = phrases.iter().map(|p| sorts.phrase_in_scope(p)).collect();
-    (
-        text.to_string(),
-        said,
-        ranges,
-        unsettled,
-        imported,
-        reals,
-        in_scope,
-    )
 }
 
 /// The sorts a term may have to fill any hole: every sort of a term.
@@ -443,16 +617,16 @@ pub fn wanted_reading(g: &Grammar, node: &Node, want: &str) -> Option<Node> {
     let other = g.notations.iter().find(|m| {
         m.wanted.as_deref() == Some(want)
             && m.pattern == *pattern
-            && m.holes.len() == node.children.len()
+            && m.holes.len() == node.children().len()
             && m.holes
                 .iter()
-                .zip(&node.children)
-                .all(|(h, c)| fits(h, &c.sort))
+                .zip(node.children())
+                .all(|(h, c)| fits(h, c.sort()))
     })?;
     let read = Node::of(
         other.spelling(),
         Sort::of(&other.yields),
-        node.children.clone(),
+        node.children().to_vec(),
     );
     Some(match node.span() {
         Some(Span { from, to }) => read.spanned(from, to),
@@ -489,16 +663,22 @@ pub(super) fn parse(
     line: usize,
 ) -> Checked<Route<Node>> {
     let tokens = g.tokens(text, lexing, path, line)?;
-    let key = reading(text, &tokens, sorts, &g.phrases);
-    if let Some(found) = g.readings.borrow().get(&key) {
-        return Ok(Built(found.clone()));
+    let found = g
+        .readings
+        .find(text, |kept| kept.found(sorts, &g.phrases).cloned());
+    if let Some(found) = found {
+        return Ok(Built(found));
     }
     let node = match read(text, &tokens, g, sorts, path, line) {
         Ok(node) => node,
         Err(Stop::Waits(why)) => return Ok(Declined(why)),
         Err(Stop::Defect(problem)) => return Err(problem),
     };
-    g.readings.borrow_mut().insert(key, node.clone());
+    g.readings.change(
+        text,
+        || SentenceReadings::of(&tokens),
+        |kept| kept.keep(node.clone(), sorts, &g.phrases),
+    );
     Ok(Built(node))
 }
 
@@ -545,10 +725,10 @@ fn read(
         src: text,
         i: 0,
         stopped: None,
-        stopped_ran_out: false,
         refused: None,
         refused_order: false,
         unimported: None,
+        leaves: SmallVec::new(),
     };
     let read = p.expression(None, &[])?;
     // A hyphen standing apart is the minus sign mistyped, which is what a
@@ -582,6 +762,7 @@ fn read(
         // with s a number, `s` reads and `_ is a set` does not take it.
         if let Some((at, why)) = &p.refused {
             if *at > p.i {
+                let why = why.said();
                 return Err(
                     Problem::new(path, line, format!("{}: {why}", repr(text))).into()
                 );
@@ -619,12 +800,6 @@ fn read(
         )));
     }
     Ok(powers::settled(&node, g, &local, path, line)?)
-}
-
-/// The literals that follow an extending pattern's first hole: `is between`
-/// of `_ is between _ and _`, which the text writes where the pattern starts.
-fn following_run(n: &Notation) -> Vec<&str> {
-    n.parts[1..].iter().map_while(Part::literal).collect()
 }
 
 /// The words a pattern is first written with, after any hole it opens on:
@@ -691,12 +866,22 @@ fn near_token(text: &str, token: &Token) -> String {
     chars[start..end].iter().collect()
 }
 
+/// The readings that went furthest (`Parser::apply`), each with where it
+/// ended: nearly always one, or two where the text is ambiguous, so kept
+/// inline.
+type Winners<'r> = SmallVec<[&'r (Node, usize); 2]>;
+
+/// The sorts of what fills a pattern's holes, to ask its signature about
+/// (`Signature::admits`): asked on every try, of a few holes, so kept
+/// inline.
+type Filled<'s> = SmallVec<[&'s Sort; 4]>;
+
 /// `deg(_)` read by its argument's sort (`GRAMMAR.md`): a polynomial's
 /// degree where the argument is said to be a function, as f′ is read off a
 /// stem said to be one (`derivative`), and a vertex's degree in its graph
 /// otherwise, a vertex being given no sort of its own. Other readings are
 /// kept as they are.
-fn degree_read(winners: Vec<&(Node, usize)>) -> Vec<&(Node, usize)> {
+fn degree_read(winners: Winners<'_>) -> Winners<'_> {
     let named = |w: &&(Node, usize), name: &str| &*w.0.notation_name() == name;
     let (Some(polynomial), Some(_)) = (
         winners.iter().find(|w| named(w, "polynomial-degree")),
@@ -706,9 +891,9 @@ fn degree_read(winners: Vec<&(Node, usize)>) -> Vec<&(Node, usize)> {
     };
     let said_function = polynomial
         .0
-        .children
+        .children()
         .first()
-        .is_some_and(|arg| arg.sort.is("function"));
+        .is_some_and(|arg| arg.sort().is("function"));
     let dropped = if said_function {
         "degree"
     } else {
@@ -744,7 +929,7 @@ fn is_shadowed(letter: &str, g: &Grammar) -> bool {
 /// one is a comma, the name before the comma stands in one too: so `{i}` and
 /// `x, i ∈ S` bind nothing, and `for all s, i ∈ A` binds s and i. Only a
 /// shadowed letter is wanted, since any other letter is a name already.
-fn bound_here(tokens: &[Token], g: &Grammar) -> Vec<String> {
+fn bound_here(tokens: &[Token], g: &Grammar) -> Vec<Symbol> {
     if !tokens.iter().any(|t| is_shadowed(&t.text, g)) {
         return Vec::new();
     }
@@ -780,7 +965,7 @@ fn bound_here(tokens: &[Token], g: &Grammar) -> Vec<String> {
         }
         bound[i] = true;
         if is_shadowed(&name.text, g) && !out.contains(&name.text) {
-            out.push(name.text.to_string());
+            out.push(name.text);
         }
     }
     out
@@ -813,15 +998,66 @@ fn folded(n: &Notation, node: Node, begin: Option<usize>, end: Option<usize>) ->
 /// _` and `{_ ⊆ _ : _}`), and which literal before one makes the name a set
 /// (`sets` in `for all sets _, _`). A literal two binders read otherwise
 /// says nothing, as `all` does, which `for all _ ∈ _` and `for all _ ⊆ _`
-/// both write before their name.
-struct BinderSides<'a> {
-    part_of: IndexMap<&'a str, bool>,
-    named_set: IndexMap<&'a str, Option<&'static str>>,
+/// both write before their name. Read once for a grammar
+/// (`Grammar::binder_sides`).
+struct BinderSides {
+    part_of: IndexMap<String, bool>,
+    named_set: IndexMap<String, Option<&'static str>>,
+    /// The literal standing just before a filling binder's name, and what
+    /// the set it fills holds.
+    named_after: IndexMap<String, Sort>,
 }
 
-fn binder_sides(g: &Grammar) -> BinderSides<'_> {
-    let mut part_of: IndexMap<&str, bool> = IndexMap::new();
-    let mut named_set: IndexMap<&str, Option<&'static str>> = IndexMap::new();
+impl BinderSides {
+    fn read(g: &Grammar) -> BinderSides {
+        let (part_of, named_set) = sides_of_sorts(g);
+        BinderSides {
+            part_of,
+            named_set,
+            named_after: named_after(g),
+        }
+    }
+}
+
+/// The literal standing just before each filling binder's name, and what
+/// the set it fills holds (`BinderSides::named_after`).
+fn named_after(g: &Grammar) -> IndexMap<String, Sort> {
+    let mut named_after: IndexMap<String, Sort> = IndexMap::new();
+    for n in &g.notations {
+        let (Some(fill), Some(binds)) = (&n.fill, &n.binds) else {
+            continue;
+        };
+        let Some(held) = Whole::read(&fill.yields)
+            .and_then(Sort::whole)
+            .and_then(|s| holds(&s))
+        else {
+            continue;
+        };
+        let mut seen = 0;
+        for (k, part) in n.parts.iter().enumerate() {
+            if !part.is_hole() {
+                continue;
+            }
+            if binds.held.contains(&seen) && k > 0 {
+                if let Some(lit) = n.parts[k - 1].literal() {
+                    named_after.insert(lit.to_string(), held.clone());
+                }
+            }
+            seen += 1;
+        }
+    }
+    named_after
+}
+
+/// `BinderSides::part_of` and `named_set`, from the binders' `sort` fields.
+fn sides_of_sorts(
+    g: &Grammar,
+) -> (
+    IndexMap<String, bool>,
+    IndexMap<String, Option<&'static str>>,
+) {
+    let mut part_of: IndexMap<String, bool> = IndexMap::new();
+    let mut named_set: IndexMap<String, Option<&'static str>> = IndexMap::new();
     for n in &g.notations {
         // A pattern laying out another notation's holes in its own order
         // is read by that notation's field, not by its own.
@@ -843,7 +1079,7 @@ fn binder_sides(g: &Grammar) -> BinderSides<'_> {
                     .hole_category(seen)
                     .filter(|c| matches!(*c, "set" | "group-set" | "set-of-sets"));
                 if let Some(before) = n.parts[k - 1].literal() {
-                    let entry = named_set.entry(before).or_insert(category);
+                    let entry = named_set.entry(before.to_string()).or_insert(category);
                     if *entry != category {
                         *entry = None;
                     }
@@ -854,7 +1090,7 @@ fn binder_sides(g: &Grammar) -> BinderSides<'_> {
                     (n.parts.get(k + 1).and_then(Part::literal), next_is_set)
                 {
                     let same = category.is_some() && sig.same_sort(seen, seen + 1);
-                    let entry = part_of.entry(after).or_insert(same);
+                    let entry = part_of.entry(after.to_string()).or_insert(same);
                     if *entry != same {
                         *entry = false;
                     }
@@ -863,7 +1099,7 @@ fn binder_sides(g: &Grammar) -> BinderSides<'_> {
             seen += 1;
         }
     }
-    BinderSides { part_of, named_set }
+    (part_of, named_set)
 }
 
 /// A sentence's text and tokens, with where it was written, for reading a
@@ -944,7 +1180,7 @@ fn set_written(
 /// far for the letters the sentence binds.
 struct Found<'a> {
     sorts: &'a Sorts,
-    bound: &'a IndexMap<String, Sort>,
+    bound: &'a IndexMap<Symbol, Sort>,
 }
 
 /// The sort of the term written from `at`, read on its own as far as it
@@ -961,7 +1197,7 @@ fn set_read(
     }
     let mut known = found.sorts.clone();
     for (name, sort) in found.bound {
-        known.insert(name.clone(), sort.clone());
+        known.insert(*name, sort.clone());
     }
     let mut p = Parser {
         t: &sentence.tokens[..end],
@@ -972,17 +1208,17 @@ fn set_read(
         src: sentence.text,
         i: at,
         stopped: None,
-        stopped_ran_out: false,
         refused: None,
         refused_order: false,
         unimported: None,
+        leaves: SmallVec::new(),
     };
     let read = match p.expression(None, &[]) {
         Ok(read) => read,
         Err(Stop::Waits(_)) => return Ok(None),
         Err(defect) => return Err(defect),
     };
-    Ok(read.map(|node| node.sort.clone()).filter(is_set))
+    Ok(read.map(|node| node.sort().clone()).filter(is_set))
 }
 
 /// The sort of each letter the tokens put in a set that says what it holds,
@@ -992,46 +1228,20 @@ fn set_read(
 fn bound_sorts(
     sentence: &Sentence,
     sorts: &Sorts,
-) -> Result<Vec<(String, Sort)>, Stop> {
+) -> Result<Vec<(Symbol, Sort)>, Stop> {
     let (tokens, g) = (sentence.tokens, sentence.g);
-    let mut out: IndexMap<String, Sort> = IndexMap::new();
+    let mut out: IndexMap<Symbol, Sort> = IndexMap::new();
     let sort_of = |name: &str| sorts.get(name).cloned().unwrap_or_default();
-    let sides = binder_sides(g);
-    // The literal standing just before a filling binder's name, and what the
-    // set it fills holds.
-    let mut named_after: IndexMap<&str, Sort> = IndexMap::new();
-    for n in &g.notations {
-        let (Some(fill), Some(binds)) = (&n.fill, &n.binds) else {
-            continue;
-        };
-        let Some(held) = Whole::read(&fill.yields)
-            .and_then(Sort::whole)
-            .and_then(|s| holds(&s))
-        else {
-            continue;
-        };
-        let mut seen = 0;
-        for (k, part) in n.parts.iter().enumerate() {
-            if !part.is_hole() {
-                continue;
-            }
-            if binds.held.contains(&seen) && k > 0 {
-                if let Some(lit) = n.parts[k - 1].literal() {
-                    named_after.insert(lit, held.clone());
-                }
-            }
-            seen += 1;
-        }
-    }
+    let sides = g.binder_sides();
     for pair in tokens.windows(2) {
         let (word, x) = (&pair[0], &pair[1]);
         if x.kind != TokenKind::Name || !sort_of(&x.text).is_unknown() {
             continue;
         }
-        if let Some(held) = named_after.get(word.text.as_str()) {
-            out.entry(x.text.to_string()).or_insert(held.clone());
+        if let Some(held) = sides.named_after.get(word.text.as_str()) {
+            out.entry(x.text).or_insert(held.clone());
         } else if let Some(Some(category)) = sides.named_set.get(word.text.as_str()) {
-            out.entry(x.text.to_string()).or_insert(Sort::of(category));
+            out.entry(x.text).or_insert(Sort::of(category));
         }
     }
     for i in 0..tokens.len().saturating_sub(2) {
@@ -1046,7 +1256,7 @@ fn bound_sorts(
         let found = Found { sorts, bound: &out };
         if sides.part_of.get(sign.text.as_str()) == Some(&true) {
             if let Some(set) = set_written(sentence, i + 2, &of_set, &found)? {
-                out.entry(x.text.to_string()).or_insert(set);
+                out.entry(x.text).or_insert(set);
             }
             continue;
         }
@@ -1084,9 +1294,9 @@ fn bound_sorts(
                 && sort_of(&tokens[j - 2].text).is_unknown()
             {
                 j -= 2;
-                out.entry(tokens[j].text.clone()).or_insert(held.clone());
+                out.entry(tokens[j].text).or_insert(held.clone());
             }
-            out.entry(x.text.to_string()).or_insert(held);
+            out.entry(x.text).or_insert(held);
         }
     }
     // `f : X → Y`, as "there is f : X → Y with …" binds it: f is a function
@@ -1143,9 +1353,15 @@ fn bound_sorts(
             }
             _ => Sort::of("function"),
         };
-        out.entry(f.text.to_string()).or_insert(sort);
+        out.entry(f.text).or_insert(sort);
     }
     Ok(out.into_iter().collect())
+}
+
+/// Whether a notation is tried where the text may write it (`apply`),
+/// rather than only where a hole wants it or a power stands for it.
+fn tried_alone(n: &Notation) -> bool {
+    n.wanted.is_none() && !n.instead
 }
 
 /// The tokens a pattern's hole took: from the token at `from` up to, not
@@ -1178,19 +1394,101 @@ struct Parser<'a> {
     line: usize,
     src: &'a str,
     i: usize,
-    stopped: Option<(usize, String)>,
-    /// Whether what `stopped` says is that the text ended where a pattern
-    /// wanted its next token: any other reason at the same place is said
-    /// over it, as `_ = _ = _` runs out where `for all η > 0, η = η` has a
-    /// reason of its own to give.
-    stopped_ran_out: bool,
-    refused: Option<(usize, String)>,
+    stopped: Option<(usize, Stuck<'a>)>,
+    refused: Option<(usize, Refusal<'a>)>,
     /// Whether what `refused` says is about the precedence order.
     refused_order: bool,
     /// Why a phrase the text writes was turned away: its file does not
     /// import it. Said over every other reason where the sentence does not
     /// read, since it is a defect of the text whatever else was tried.
     unimported: Option<String>,
+    /// The leaf each token reads as, by the token's place, kept the first
+    /// time it is made (`leaf`); None for a token not yet reached as one.
+    /// Made a slot for every token at the first, and inline where the
+    /// sentence is short, as most are.
+    leaves: SmallVec<[Option<Node>; 16]>,
+}
+
+/// Why a notation the text writes was turned away (`Parser::refused`).
+///
+/// A parse turns notations away by the thousand on its way to the reading
+/// it takes, and a reason is written out only where a sentence does not
+/// read, so the common one is kept as its parts.
+enum Refusal<'a> {
+    /// What stood before a pattern is not of the sort its first hole takes.
+    Sort {
+        /// The letter that stood there, or None for anything longer.
+        letter: Option<Symbol>,
+        sort: Sort,
+        pattern: &'a str,
+        /// The category the hole takes.
+        wants: &'a str,
+    },
+    /// A reason already written out.
+    Said(String),
+}
+
+impl Refusal<'_> {
+    fn said(&self) -> String {
+        match self {
+            Refusal::Sort {
+                letter,
+                sort,
+                pattern,
+                wants,
+            } => {
+                let what = match letter {
+                    Some(letter) => letter.to_string(),
+                    None => format!("what stands before `{pattern}`"),
+                };
+                format!(
+                    "{what} is {}, and `{pattern}` wants {}",
+                    sort.describe(),
+                    describe_category(wants)
+                )
+            }
+            Refusal::Said(why) => why.clone(),
+        }
+    }
+}
+
+/// Why the reading that got furthest stopped where it did
+/// (`Parser::stopped`).
+///
+/// Readings stop by the thousand on the way to the one a parse takes, and
+/// a reason is written out only where a sentence does not read, so the
+/// common ones are kept as their parts.
+enum Stuck<'a> {
+    /// The text ended where a pattern wanted its next token. Any other
+    /// reason at the same place is said over it, as `_ = _ = _` runs out
+    /// where `for all η > 0, η = η` has a reason of its own to give.
+    RanOut,
+    /// The token at a pattern's literal is another.
+    Unmatched {
+        /// The name of the notation whose literal it is.
+        notation: &'a str,
+        /// The token the text writes there.
+        token: &'a str,
+    },
+    /// A reason already written out.
+    Said(String),
+}
+
+impl Stuck<'_> {
+    /// The reason in words, of a reading of `src`; None where there is none
+    /// to give.
+    fn said(&self, src: &str) -> Option<String> {
+        match self {
+            Stuck::RanOut => Some(format!("{} ends early", repr(src))),
+            Stuck::Unmatched { notation, token } => Some(format!(
+                "{notation} does not fit at {} in {}",
+                repr(token),
+                repr(src)
+            )),
+            Stuck::Said(message) if message.is_empty() => None,
+            Stuck::Said(message) => Some(message.clone()),
+        }
+    }
 }
 
 /// A reading, no reading, or why there is none to give.
@@ -1227,7 +1525,7 @@ impl<'a> Parser<'a> {
     }
 
     /// Whether the tokens from here on are `run`, a pattern's literals.
-    fn writes_run(&self, run: &[&str]) -> bool {
+    fn writes_run(&self, run: &[Symbol]) -> bool {
         !run.is_empty()
             && run
                 .iter()
@@ -1257,7 +1555,7 @@ impl<'a> Parser<'a> {
 
     /// Keep the furthest place a notation the text writes was turned away by
     /// the sort of what stood in a hole, and why.
-    fn refuse(&mut self, at: usize, why: String) {
+    fn refuse(&mut self, at: usize, why: Refusal<'a>) {
         if self.refused.as_ref().is_none_or(|(was, _)| at > *was) {
             self.refused = Some((at, why));
             self.refused_order = false;
@@ -1268,7 +1566,7 @@ impl<'a> Parser<'a> {
     /// at the same point it is said over a sort refused inside one of the
     /// readings tried, since it is about the text as written, and not over
     /// another such, since the first found is the innermost pair.
-    fn refuse_order(&mut self, at: usize, why: String) {
+    fn refuse_order(&mut self, at: usize, why: Refusal<'a>) {
         let over = match &self.refused {
             None => true,
             Some((was, _)) => at > *was || (at == *was && !self.refused_order),
@@ -1283,13 +1581,19 @@ impl<'a> Parser<'a> {
     /// reading got further than any before it, the one `why` would say, and
     /// a parse tries and drops many readings on its way to the one it takes.
     fn no(&mut self, message: impl FnOnce() -> String) -> Reading {
+        self.stuck(|| Stuck::Said(message()))
+    }
+
+    /// `no`, for a reason kept as its parts (`Stuck`).
+    fn stuck(&mut self, why: impl FnOnce() -> Stuck<'a>) -> Reading {
         let over = match &self.stopped {
             None => true,
-            Some((at, _)) => self.i > *at || (self.i == *at && self.stopped_ran_out),
+            Some((at, was)) => {
+                self.i > *at || (self.i == *at && matches!(was, Stuck::RanOut))
+            }
         };
         if over {
-            self.stopped = Some((self.i, message()));
-            self.stopped_ran_out = false;
+            self.stopped = Some((self.i, why()));
         }
         Ok(None)
     }
@@ -1302,18 +1606,17 @@ impl<'a> Parser<'a> {
             Some((at, _)) => self.i > *at,
         };
         if further {
-            self.stopped = Some((self.i, format!("{} ends early", repr(self.src))));
-            self.stopped_ran_out = true;
+            self.stopped = Some((self.i, Stuck::RanOut));
         }
         Ok(None)
     }
 
     /// What to say about a sentence no reading fitted.
     fn why(&self) -> String {
-        match &self.stopped {
-            Some((_, message)) if !message.is_empty() => message.clone(),
-            _ => format!("nothing reads {}", repr(self.src)),
-        }
+        self.stopped
+            .as_ref()
+            .and_then(|(_, why)| why.said(self.src))
+            .unwrap_or_else(|| format!("nothing reads {}", repr(self.src)))
     }
 
     /// Parse a primary, then extend it with any notation whose first hole it
@@ -1326,7 +1629,7 @@ impl<'a> Parser<'a> {
     /// It is the whole run and not its first literal, since the first may
     /// stand inside the hole as well: the bracket of `(mod n)` is also the
     /// bracket of f(x) in `a ≡ f(x) (mod n)`.
-    fn expression(&mut self, outer: Option<&Notation>, stop: &[&str]) -> Reading {
+    fn expression(&mut self, outer: Option<&Notation>, stop: &[Symbol]) -> Reading {
         let Some(mut left) = self.primary()? else {
             return Ok(None);
         };
@@ -1359,7 +1662,7 @@ impl<'a> Parser<'a> {
             // comma are what tell it from a group, so `(P, Q, R are
             // collinear)` is still the group it always was.
             let g = self.g;
-            let opening: Vec<&Notation> = g
+            let opening: SmallVec<[&Notation; 8]> = g
                 .notations
                 .iter()
                 .filter(|n| {
@@ -1401,7 +1704,8 @@ impl<'a> Parser<'a> {
         // A raised numeral opens a pattern that starts with one: a root's
         // index, the 5 of ⁵√x.
         let raised = tok.kind == TokenKind::Raised;
-        let cands: Vec<&Notation> = g
+        // Kept inline, as `extend`'s are: few notations open with one token.
+        let cands: SmallVec<[&Notation; 8]> = g
             .notations
             .iter()
             .filter(|n| {
@@ -1420,48 +1724,7 @@ impl<'a> Parser<'a> {
             }
         }
         if tok.kind == TokenKind::Name || tok.kind == TokenKind::Numeral {
-            let leaf = if tok.kind == TokenKind::Name {
-                // A name the theorem does not introduce that its file imports
-                // from the library has the library function's sort; one the
-                // theorem introduces, as C a point or a set, is the theorem's,
-                // whether its sort is settled or not.
-                let own = self.sorts.introduces(&tok.text);
-                let library = || {
-                    (!own && self.sorts.imported.contains(&tok.text))
-                        .then(|| self.g.function_sorts.get(&tok.text))
-                        .flatten()
-                };
-                // Applied without the import, it is a defect of the file's,
-                // however else the letters might be read.
-                let applied = self
-                    .t
-                    .get(self.i + 1)
-                    .is_some_and(|t| t.kind == TokenKind::Open);
-                if let Some(f) = self.g.functions.get(&tok.text) {
-                    if applied && !own && !self.sorts.imported.contains(&tok.text) {
-                        return Err(Stop::Defect(Problem::new(
-                            self.path,
-                            self.line,
-                            format!(
-                                "{} is the library's function {}, and this file does not import it: write `{}`",
-                                tok.text,
-                                f.cited(),
-                                f.import()
-                            ),
-                        )));
-                    }
-                }
-                let sort = self
-                    .sorts
-                    .get(&tok.text)
-                    .or_else(library)
-                    .cloned()
-                    .unwrap_or_else(Sort::unknown);
-                Node::name(sort, &tok.text)
-            } else {
-                Node::numeral(&tok.text)
-            };
-            let leaf = leaf.spanned(tok.at, tok.at + tok.text.chars().count());
+            let leaf = self.leaf(&tok)?;
             if cands.is_empty() {
                 self.i += 1;
                 return Ok(Some(leaf));
@@ -1473,6 +1736,69 @@ impl<'a> Parser<'a> {
             return Ok(Some(leaf));
         }
         self.apply(&cands, None)
+    }
+
+    /// The name or numeral the token at `i` is, `tok`.
+    ///
+    /// A parse reaches a token once for every notation it tries there, and
+    /// the leaf is the same each time, being made from the token and the
+    /// sorts alone; it is made the first time and kept (`leaves`).
+    fn leaf(&mut self, tok: &Token) -> Result<Node, Stop> {
+        if let Some(Some(leaf)) = self.leaves.get(self.i) {
+            return Ok(leaf.clone());
+        }
+        let leaf = self.made_leaf(tok)?;
+        if self.leaves.is_empty() {
+            self.leaves.resize(self.t.len(), None);
+        }
+        self.leaves[self.i] = Some(leaf.clone());
+        Ok(leaf)
+    }
+
+    /// `leaf`, made.
+    fn made_leaf(&self, tok: &Token) -> Result<Node, Stop> {
+        let leaf = if tok.kind == TokenKind::Name {
+            // A name the theorem does not introduce that its file imports
+            // from the library has the library function's sort; one the
+            // theorem introduces, as C a point or a set, is the theorem's,
+            // whether its sort is settled or not.
+            let own = self.sorts.introduces(&tok.text);
+            let library = || {
+                (!own && self.sorts.imported.contains(tok.text.as_str()))
+                    .then(|| self.g.function_sorts.get(tok.text.as_str()))
+                    .flatten()
+            };
+            // Applied without the import, it is a defect of the file's,
+            // however else the letters might be read.
+            let applied = self
+                .t
+                .get(self.i + 1)
+                .is_some_and(|t| t.kind == TokenKind::Open);
+            if let Some(f) = self.g.functions.get(tok.text.as_str()) {
+                if applied && !own && !self.sorts.imported.contains(tok.text.as_str()) {
+                    return Err(Stop::Defect(Problem::new(
+                            self.path,
+                            self.line,
+                            format!(
+                                "{} is the library's function {}, and this file does not import it: write `{}`",
+                                tok.text,
+                                f.cited(),
+                                f.import()
+                            ),
+                        )));
+                }
+            }
+            let sort = self
+                .sorts
+                .get(tok.text.as_str())
+                .or_else(library)
+                .cloned()
+                .unwrap_or_else(Sort::unknown);
+            Node::name(sort, &tok.text)
+        } else {
+            Node::numeral(&tok.text)
+        };
+        Ok(leaf.spanned(tok.at, tok.at + tok.text.chars().count()))
     }
 
     /// The sort a name has where something says it: the theorem, or the
@@ -1510,7 +1836,7 @@ impl<'a> Parser<'a> {
                 None => return Ok(None),
             },
         };
-        if inner.sort.is_unknown() || !fits(&n.holes[0], &inner.sort) {
+        if inner.sort().is_unknown() || !fits(&n.holes[0], inner.sort()) {
             return Ok(None);
         }
         if self.said_sort(text).is_some() {
@@ -1524,8 +1850,8 @@ impl<'a> Parser<'a> {
         }
         // f′ is a function of the kind f is, so f′(x) is a number where f(x)
         // is one, as |f′(x)| asks to be read.
-        let sort = if inner.sort.is("function") && !inner.sort.is_unknown() {
-            inner.sort.clone()
+        let sort = if inner.sort().is("function") && !inner.sort().is_unknown() {
+            inner.sort().clone()
         } else {
             Sort::of(&n.yields)
         };
@@ -1536,12 +1862,12 @@ impl<'a> Parser<'a> {
 
     /// The precedence level of the notation a node was built by, where it
     /// declares one; a name, a numeral and a closed pattern have none.
-    fn level_of(&self, node: &Node) -> Option<String> {
+    fn level_of(&self, node: &Node) -> Option<&'a str> {
         self.g
             .notations
             .iter()
             .find(|n| n.record_id == node.notation())
-            .map(|n| n.level.clone())
+            .map(|n| n.level.as_str())
             .filter(|level| !level.is_empty())
     }
 
@@ -1554,16 +1880,18 @@ impl<'a> Parser<'a> {
             return Ok(None);
         }
         let g = self.g;
-        let mut cands: Vec<&Notation> = Vec::new();
+        // Kept inline: this is asked after every term read, and a few
+        // notations at most continue one with the token that follows.
+        let mut cands: SmallVec<[&Notation; 8]> = SmallVec::new();
         for n in &g.notations {
             if n.parts.len() < 2 || !n.parts[0].is_hole() {
                 continue;
             }
             // A phrase a define gives is written only where its file defines
             // it or imports it; where the text writes it anyway, say which.
-            if g.phrases.contains(&n.name) && !self.sorts.phrase_in_scope(&n.name) {
-                let run = following_run(n);
-                if self.unimported.is_none() && self.writes_run(&run) {
+            if n.phrase && !self.sorts.phrase_in_scope(&n.name) {
+                let run = n.following();
+                if self.unimported.is_none() && self.writes_run(run) {
                     self.unimported = Some(format!(
                         "`{}` is the phrase {} defines, which this file does not import",
                         run.join(" "),
@@ -1593,10 +1921,10 @@ impl<'a> Parser<'a> {
                     // and "and" has none.
                     if tok.kind == TokenKind::Name
                         && left.is_name()
-                        && !(left.sort.is("group-element")
+                        && !(left.sort().is("group-element")
                             && self
                                 .sorts
-                                .get(&tok.text)
+                                .get(tok.text.as_str())
                                 .is_some_and(|s| s.is("group-set"))
                             && n.holes.len() >= 2
                             && n.holes[0] == "group-element"
@@ -1622,7 +1950,7 @@ impl<'a> Parser<'a> {
             // function, as f′ is (`derivative`): a stem nothing sorts is a
             // power's base, as (a^(p − 2)) is where a is not yet said.
             if n.name == "nth-derivative"
-                && (left.sort.is_unknown() || left.sort.is_unsorted())
+                && (left.sort().is_unknown() || left.sort().is_unsorted())
             {
                 continue;
             }
@@ -1635,31 +1963,20 @@ impl<'a> Parser<'a> {
             // pattern has such a reading (`wanted_reading`), as `(0, 1) ⊆ ℝ`
             // reads the interval.
             if !binds_first
-                && !fits(want, &left.sort)
+                && !fits(want, left.sort())
                 && self.wanted_reading(left, want).is_none()
             {
                 // The tokens after it are the pattern's own, so the text
                 // writes this notation and only the sort of what stands
                 // before it turns it away: say so, in case nothing reads.
-                let run: Vec<&str> =
-                    n.parts[1..].iter().map_while(|p| p.literal()).collect();
-                let written = !run.is_empty()
-                    && run.iter().enumerate().all(|(j, lit)| {
-                        self.t.get(self.i + j).is_some_and(|t| t.text == *lit)
-                    });
-                if written {
-                    let what = if left.is_name() {
-                        left.text.to_string()
-                    } else {
-                        format!("what stands before `{}`", n.pattern)
+                if self.writes_run(n.following()) {
+                    let why = Refusal::Sort {
+                        letter: left.is_name().then_some(left.text()),
+                        sort: left.sort().clone(),
+                        pattern: &n.pattern,
+                        wants: want,
                     };
-                    let why = format!(
-                        "{what} is {}, and `{}` wants {}",
-                        left.sort.describe(),
-                        n.pattern,
-                        describe_category(want)
-                    );
-                    self.refuse(self.i + run.len(), why);
+                    self.refuse(self.i + n.following().len(), why);
                 }
                 continue;
             }
@@ -1682,19 +1999,19 @@ impl<'a> Parser<'a> {
                     // turns it away, as `P = M or P is between A and M`.
                     // Each is named by the words the text wrote for it, as
                     // where the looser notation stands to the left.
-                    let run = following_run(n);
+                    let run = n.following();
                     if order == Tighter::Incomparable
                         && n.level != outer.level
                         && !n.level.is_empty()
                         && !outer.level.is_empty()
-                        && self.writes_run(&run)
+                        && self.writes_run(run)
                     {
                         let why = format!(
                             "`{}` and `{}` are not ordered against each other, so which is inside the other is written with brackets",
                             first_words(outer),
                             run.join(" ")
                         );
-                        self.refuse_order(self.i + run.len(), why);
+                        self.refuse_order(self.i + run.len(), Refusal::Said(why));
                     }
                     continue;
                 }
@@ -1708,12 +2025,12 @@ impl<'a> Parser<'a> {
                 if let Some(level) = self.level_of(left) {
                     let chains = level == n.level && n.assoc.as_deref() == Some("left");
                     if !chains
-                        && binds_tighter(&g.tighter, &level, &n.level) != Tighter::Yes
+                        && binds_tighter(&g.tighter, level, &n.level) != Tighter::Yes
                     {
                         // The pattern's own tokens follow, so the text writes
                         // it and only the order turns it away: say so.
-                        let run = following_run(n);
-                        if self.writes_run(&run) {
+                        let run = n.following();
+                        if self.writes_run(run) {
                             // Each is named by the words the text wrote for
                             // it, which a pattern shares with its variants.
                             let before = self
@@ -1727,7 +2044,7 @@ impl<'a> Parser<'a> {
                                 "`{before}` and `{}` are not ordered against each other, so which is inside the other is written with brackets",
                                 run.join(" ")
                             );
-                            self.refuse_order(self.i + run.len(), why);
+                            self.refuse_order(self.i + run.len(), Refusal::Said(why));
                         }
                         continue;
                     }
@@ -1747,17 +2064,11 @@ impl<'a> Parser<'a> {
 
     /// Try each candidate. Exactly one must fit, or none does and this is no
     /// reading; two do and the text is ambiguous, which is a defect.
-    fn apply(&mut self, cands: &[&Notation], left: Option<&Node>) -> Reading {
+    fn apply(&mut self, cands: &[&'a Notation], left: Option<&Node>) -> Reading {
         // A notation read only where a hole wants it is reached from the
         // hole (`wanted_reading`), never on its own, and one standing in for
         // a power is made from the power read (`real_powers`).
-        let cands: Vec<&Notation> = cands
-            .iter()
-            .filter(|n| n.wanted.is_none() && !n.instead)
-            .copied()
-            .collect();
-        let cands = cands.as_slice();
-        if cands.is_empty() {
+        if !cands.iter().any(|n| tried_alone(n)) {
             let (tok, src) = (self.here(), self.src);
             return self.no(|| {
                 let tok = tok.map(|t| t.text.as_str()).unwrap_or_default();
@@ -1765,8 +2076,9 @@ impl<'a> Parser<'a> {
             });
         }
         let start = self.i;
-        let mut results: Vec<(Node, usize)> = Vec::new();
-        for n in cands {
+        // Nearly always one fits, or two where the text is ambiguous.
+        let mut results: SmallVec<[(Node, usize); 2]> = SmallVec::new();
+        for n in cands.iter().filter(|n| tried_alone(n)) {
             self.i = start;
             if let Some(found) = self.match_pattern(n, left)? {
                 results.push((found, self.i));
@@ -1781,19 +2093,18 @@ impl<'a> Parser<'a> {
             });
         }
         let best = results.iter().map(|r| r.1).max().unwrap();
-        let mut winners: Vec<&(Node, usize)> =
-            results.iter().filter(|r| r.1 == best).collect();
+        let mut winners: Winners<'_> = results.iter().filter(|r| r.1 == best).collect();
         // Readings the categories leave open are told apart by the full
         // sorts of what fills them, where those are settled: f(x, y) applies
         // a function on pairs or one taking two arguments by what f is.
         if winners.len() > 1 {
             let sorts = self.g.notation_sorts();
-            let admitted: Vec<&(Node, usize)> = winners
+            let admitted: Winners<'_> = winners
                 .iter()
                 .copied()
                 .filter(|(node, _)| {
-                    let filled: Vec<&Sort> =
-                        node.children.iter().map(|c| &c.sort).collect();
+                    let filled: Filled<'_> =
+                        node.children().iter().map(|c| c.sort()).collect();
                     sorts
                         .signature(node.notation())
                         .is_none_or(|s| s.admits(&filled))
@@ -1818,10 +2129,10 @@ impl<'a> Parser<'a> {
             for (w, _) in &winners {
                 for node in w.walk() {
                     if node.is_name()
-                        && node.sort.is_unknown()
-                        && !open.iter().any(|o| *o == node.text)
+                        && node.sort().is_unknown()
+                        && !open.iter().any(|o| *o == node.text())
                     {
-                        open.push(node.text.to_string());
+                        open.push(node.text().to_string());
                     }
                 }
             }
@@ -1852,15 +2163,19 @@ impl<'a> Parser<'a> {
     /// A hole with a token after it is delimited by that token and takes any
     /// expression. Only a hole at the right edge needs the pattern's level as
     /// a barrier, since only there can a looser notation swallow the rest.
-    fn match_pattern(&mut self, n: &Notation, left: Option<&Node>) -> Reading {
+    fn match_pattern(&mut self, n: &'a Notation, left: Option<&Node>) -> Reading {
         let begin = match left {
             Some(l) => l.span().map(|s| s.from),
             None => self.t.get(self.i).map(|t| t.at),
         };
-        let mut kids: Vec<Node> = Vec::new();
+        // Kept inline as `took` is: most tries are turned away, and one that
+        // fits gives the node its children in a list of their own.
+        let mut kids: SmallVec<[Node; 4]> = SmallVec::new();
         // The tokens each hole took, for a message to quote; the value to
         // the left of an extension was read before it, and took none here.
-        let mut took: Vec<Option<TokensTaken>> = Vec::new();
+        // Kept inline: a pattern is tried at every place its notation may
+        // start, and most tries are turned away after a hole or two.
+        let mut took: SmallVec<[Option<TokensTaken>; 4]> = SmallVec::new();
         for (k, part) in n.parts.iter().enumerate() {
             match part {
                 Part::Hole => {
@@ -1871,7 +2186,7 @@ impl<'a> Parser<'a> {
                         let bound = left.is_name()
                             && n.binds.as_ref().is_some_and(|b| b.held.contains(&0));
                         if bound {
-                            let name = Node::name(Sort::unknown(), &left.text);
+                            let name = Node::name(Sort::unknown(), &left.text());
                             kids.push(match left.span() {
                                 Some(Span { from, to }) => name.spanned(from, to),
                                 None => name,
@@ -1896,7 +2211,7 @@ impl<'a> Parser<'a> {
                             n.pattern
                         );
                         if !one {
-                            self.refuse(from + 1, why);
+                            self.refuse(from + 1, Refusal::Said(why));
                             return Ok(None);
                         }
                         let Some(kid) = self.primary()? else {
@@ -1904,15 +2219,13 @@ impl<'a> Parser<'a> {
                         };
                         if self.i != from + 1 {
                             self.i = from;
-                            self.refuse(from + 1, why);
+                            self.refuse(from + 1, Refusal::Said(why));
                             return Ok(None);
                         }
                         kids.push(kid);
                         took.push(Some(TokensTaken { from, to: self.i }));
                     } else {
                         let at_edge = k == n.parts.len() - 1;
-                        let mut after: Vec<&str> =
-                            n.parts[k + 1..].iter().map_while(Part::literal).collect();
                         let barrier = if at_edge { Some(n) } else { None };
                         // A hole that repeats ends at its separator, and is
                         // read again after each one: {a, b, c, d, e}. What
@@ -1920,12 +2233,13 @@ impl<'a> Parser<'a> {
                         // one, as a bracket ends any expression.
                         let repeat =
                             n.repeat.as_ref().filter(|r| r.hole == kids.len() + 1);
-                        if let Some(r) = repeat {
-                            after = vec![r.after.as_str()];
-                        }
+                        let after = match repeat {
+                            Some(r) => slice::from_ref(&r.after),
+                            None => n.literals_after(k),
+                        };
                         loop {
                             let from = self.i;
-                            let Some(kid) = self.hole(want, barrier, &after)? else {
+                            let Some(kid) = self.hole(want, barrier, after)? else {
                                 return Ok(None);
                             };
                             kids.push(kid);
@@ -1966,18 +2280,13 @@ impl<'a> Parser<'a> {
                     self.i += 1;
                 }
                 Part::Lit(lit) => {
-                    let (tok, src) = (self.here(), self.src);
-                    let Some(tok) = tok else {
+                    let Some(tok) = self.here() else {
                         return self.ran_out();
                     };
                     if tok.text != *lit {
-                        return self.no(|| {
-                            format!(
-                                "{} does not fit at {} in {}",
-                                n.name,
-                                repr(&tok.text),
-                                repr(src)
-                            )
+                        return self.stuck(|| Stuck::Unmatched {
+                            notation: &n.name,
+                            token: &tok.text,
                         });
                     }
                     self.i += 1;
@@ -1992,26 +2301,26 @@ impl<'a> Parser<'a> {
             let Some(want) = n.holes.get(i).or(repeated) else {
                 continue;
             };
-            if !fits(want, &kids[i].sort) {
+            if !fits(want, kids[i].sort()) {
                 if let Some(read) = self.wanted_reading(&kids[i], want) {
                     kids[i] = read;
                     continue;
                 }
             }
             let kid = &kids[i];
-            if !fits(want, &kid.sort) {
+            if !fits(want, kid.sort()) {
                 let what = match span {
-                    _ if kid.is_name() => kid.text.to_string(),
+                    _ if kid.is_name() => kid.text().to_string(),
                     Some(TokensTaken { from, to }) => repr(&self.written(*from, *to)),
                     None => format!("what stands before `{}`", n.pattern),
                 };
                 let why = format!(
                     "{what} is {}, and `{}` wants {}",
-                    kid.sort.describe(),
+                    kid.sort().describe(),
                     n.pattern,
                     describe_category(want)
                 );
-                self.refuse(self.i, why.clone());
+                self.refuse(self.i, Refusal::Said(why.clone()));
                 return self.no(|| why);
             }
         }
@@ -2023,7 +2332,7 @@ impl<'a> Parser<'a> {
         // f(x) is of the sort f maps to.
         let mut yields = Sort::of(&n.yields);
         if n.yields == "any" {
-            let filled: Vec<&Sort> = kids.iter().map(|k| &k.sort).collect();
+            let filled: Filled<'_> = kids.iter().map(|k| k.sort()).collect();
             let sorts = self.g.notation_sorts();
             if let Some(found) =
                 sorts.signature(n.key_id).and_then(|s| s.settled(&filled))
@@ -2046,12 +2355,12 @@ impl<'a> Parser<'a> {
         // as it would be read anywhere else.
         if let Some(b) = &n.bounds {
             let held = kids[b.name - 1].clone();
-            let name = held.text.to_string();
+            let name = held.text().to_string();
             let Some(set) = self.sorts.ranges.get(&name).cloned() else {
                 let why = format!(
                     "nothing says what set {name} belongs to: write `{name} ∈` a set before the bound, or say what {name} ranges over in the theorem's statement"
                 );
-                self.refuse(self.i, why.clone());
+                self.refuse(self.i, Refusal::Said(why.clone()));
                 return self.no(|| why);
             };
             let set = match parse(
@@ -2081,10 +2390,10 @@ impl<'a> Parser<'a> {
                 src: self.src,
                 i: from,
                 stopped: None,
-                stopped_ran_out: false,
                 refused: None,
                 refused_order: false,
                 unimported: None,
+                leaves: SmallVec::new(),
             };
             let read = sub.expression(None, &[])?;
             if self.unimported.is_none() {
@@ -2106,10 +2415,10 @@ impl<'a> Parser<'a> {
                 .map(|(_, k)| k.clone())
                 .collect();
             kids = match &b.join {
-                None => [vec![held, set, condition], rest].concat(),
+                None => [held, set, condition].into_iter().chain(rest).collect(),
                 Some(w) => {
                     let body = self.joined(condition, &kids[w.hole - 1], w);
-                    vec![held, set, body]
+                    [held, set, body].into_iter().collect()
                 }
             };
         }
@@ -2184,11 +2493,11 @@ impl<'a> Parser<'a> {
         // A wrapped part takes the span of what it wraps, set on it before
         // the node holding it is made.
         if let (Some(_), Some(_), Some(at)) = (begin, end, wrapped_at) {
-            if let Some(span) = kids[at].children[0].span() {
+            if let Some(span) = kids[at].children()[0].span() {
                 kids[at] = kids[at].clone().spanned(span.from, span.to);
             }
         }
-        let node = Node::of(n.spelling(), yields, kids);
+        let node = Node::of(n.spelling(), yields, kids.into_vec());
         let node = match (begin, end) {
             (Some(from), Some(to)) => node.spanned(from, to),
             _ => node,
@@ -2211,9 +2520,11 @@ impl<'a> Parser<'a> {
             .iter()
             .find(|m| m.record_id == join.spelling.notation)
             .filter(|m| m.assoc.as_deref() == Some("left"))
-            .map(|m| m.level.clone());
+            .map(|m| m.level.as_str());
         let in_run = |node: &Node| {
-            !node.grouped() && node.children.len() == 2 && self.level_of(node) == level
+            !node.grouped()
+                && node.children().len() == 2
+                && self.level_of(node) == level
         };
         // The joined node was read from the sentence where the condition is
         // written before what it joins, "for all ε > 0, A". Written after
@@ -2234,7 +2545,7 @@ impl<'a> Parser<'a> {
             );
             return spanned(node, body);
         }
-        let first = &body.children[0];
+        let first = &body.children()[0];
         let first = if in_run(first) {
             self.joined(condition, first, join)
         } else {
@@ -2247,12 +2558,15 @@ impl<'a> Parser<'a> {
                 .iter()
                 .find(|m| m.record_id == body.notation())
                 .map_or(body.spelling(), Notation::spelling);
-            let node =
-                Node::of(spelling, body.sort.clone(), vec![condition, first.clone()]);
+            let node = Node::of(
+                spelling,
+                body.sort().clone(),
+                vec![condition, first.clone()],
+            );
             spanned(node, first)
         };
         spanned(
-            body.with_children(vec![first, body.children[1].clone()]),
+            body.with_children(vec![first, body.children()[1].clone()]),
             body,
         )
     }
@@ -2272,7 +2586,7 @@ impl<'a> Parser<'a> {
             return;
         };
         let admits = |kids: &[Node]| {
-            let filled: Vec<&Sort> = kids.iter().map(|k| &k.sort).collect();
+            let filled: Filled<'_> = kids.iter().map(|k| k.sort()).collect();
             signature.admits(&filled)
         };
         if admits(kids) {
@@ -2305,7 +2619,7 @@ impl<'a> Parser<'a> {
         &mut self,
         want: &str,
         barrier: Option<&Notation>,
-        stop: &[&str],
+        stop: &[Symbol],
     ) -> Reading {
         if want == "variable" {
             let Some(tok) = self.peek().cloned() else {

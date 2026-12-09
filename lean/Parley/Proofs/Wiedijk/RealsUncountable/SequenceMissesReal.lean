@@ -48,11 +48,11 @@ theorem sequence_misses_real (f : ℤ → ℝ) :
   have s2 : ∀ n : ℤ, 0 < n → (((True ∧ 0 ≤ e n) ∧ e n ≤ 9) ∧ e n ≠ ⌊10 ^ n.toNat * f n⌋ % (10 : ℤ)) ∧ (e n + 1) % (10 : ℤ) ≠ ⌊10 ^ n.toNat * f n⌋ % (10 : ℤ) := by
     intro n hK2
     -- 2.1. membership, from D2, 1
-    -- 2.2. thm:digit-range t := D(f(n), n), from 1
+    -- 2.2. lem:digit-range t := D(f(n), n), from 1
     have s2_2 : 0 ≤ (⌊10 ^ n.toNat * f n⌋ % (10 : ℤ) + 1) % (10 : ℤ) ∧ (⌊10 ^ n.toNat * f n⌋ % (10 : ℤ) + 1) % (10 : ℤ) ≤ 9 := ⟨((Parley.Proofs.Wiedijk.RealsUncountable.DigitRange.digit_range (t := ⌊10 ^ n.toNat * f n⌋ % (10 : ℤ)))).1, ((Parley.Proofs.Wiedijk.RealsUncountable.DigitRange.digit_range (t := ⌊10 ^ n.toNat * f n⌋ % (10 : ℤ)))).2⟩
-    -- 2.3. thm:digit-step t := D(f(n), n), from 1
+    -- 2.3. lem:digit-step t := D(f(n), n), from 1
     have s2_3 : (⌊10 ^ n.toNat * f n⌋ % (10 : ℤ) + 1) % (10 : ℤ) ≠ ⌊10 ^ n.toNat * f n⌋ % (10 : ℤ) := by exact (Parley.Proofs.Wiedijk.RealsUncountable.DigitStep.digit_step (t := ⌊10 ^ n.toNat * f n⌋ % (10 : ℤ)))
-    -- 2.4. thm:digit-step-twice t := D(f(n), n), from 1
+    -- 2.4. lem:digit-step-twice t := D(f(n), n), from 1
     have s2_4 : ((⌊10 ^ n.toNat * f n⌋ % (10 : ℤ) + 1) % (10 : ℤ) + 1) % (10 : ℤ) ≠ ⌊10 ^ n.toNat * f n⌋ % (10 : ℤ) := by exact (Parley.Proofs.Wiedijk.RealsUncountable.DigitStepTwice.digit_step_twice (t := ⌊10 ^ n.toNat * f n⌋ % (10 : ℤ)))
     -- 2.5. join 2.1, 2.2, 2.3, 2.4
     have s2_5 : (((True ∧ 0 ≤ (⌊10 ^ n.toNat * f n⌋ % (10 : ℤ) + 1) % (10 : ℤ)) ∧ (⌊10 ^ n.toNat * f n⌋ % (10 : ℤ) + 1) % (10 : ℤ) ≤ 9) ∧ (⌊10 ^ n.toNat * f n⌋ % (10 : ℤ) + 1) % (10 : ℤ) ≠ ⌊10 ^ n.toNat * f n⌋ % (10 : ℤ)) ∧ ((⌊10 ^ n.toNat * f n⌋ % (10 : ℤ) + 1) % (10 : ℤ) + 1) % (10 : ℤ) ≠ ⌊10 ^ n.toNat * f n⌋ % (10 : ℤ) := ⟨⟨⟨⟨trivial, s2_2.1⟩, s2_2.2⟩, s2_3⟩, s2_4⟩
@@ -68,7 +68,7 @@ theorem sequence_misses_real (f : ℤ → ℝ) :
     intro n hK4
     -- 5.1. inequalities, from 2
     exact ⟨by linarith only [(s2 n hK4).1.1.1.2], by linarith only [(s2 n hK4).1.1.2]⟩
-  -- 6. obtain x: thm:decimal-number d := e, from 5
+  -- 6. obtain x: lem:decimal-number d := e, from 5
   obtain ⟨x, s6⟩ := (Parley.Proofs.Wiedijk.RealsUncountable.DecimalNumber.decimal_number (d := e) s5)
   -- 7. proof
   have s7 : ∀ n : ℤ, 0 < n → f n ≠ x := by

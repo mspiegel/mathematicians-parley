@@ -10,6 +10,7 @@ public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.Field
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -30,7 +31,7 @@ public section
 
 namespace Parley.Proofs.Setmm.RationalClosure.RationalSum
 
-theorem rational_sum (A : ℚ) (B : ℚ) :
+lemma rational_sum (A : ℚ) (B : ℚ) :
     True := by
   -- 1. obtain p, q: def:rational x := A
   obtain ⟨p, q, s1a, s1b⟩ := ((Parley.Items.Stdlib.Numbers.def_rational (x := A))).mp ⟨_, rfl⟩

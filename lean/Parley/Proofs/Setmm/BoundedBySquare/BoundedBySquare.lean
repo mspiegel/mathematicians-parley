@@ -34,7 +34,7 @@ namespace Parley.Proofs.Setmm.BoundedBySquare.BoundedBySquare
 
 theorem bounded_by_square (A : ℝ) (B : ℝ) (hH3 : 0 ≤ B) :
     (A ≤ B ∧ -A ≤ B ↔ A ^ 2 ≤ B ^ 2) := by
-  -- 1. thm:abs-bounds x := A
+  -- 1. lem:abs-bounds x := A
   have s1a : A ≤ abs A := by exact (Parley.Proofs.Wiedijk.TriangleInequality.AbsBounds.abs_bounds (x := A)).1
   have s1b : -A ≤ abs A := by exact (Parley.Proofs.Wiedijk.TriangleInequality.AbsBounds.abs_bounds (x := A)).2
   -- 2. mun:abs-square x := A

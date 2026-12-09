@@ -33,7 +33,7 @@ theorem quotient_and_product {G : Type*} [Group G] (a : G) (hH2 : a ∈ (Set.uni
   constructor
   · skip
     intro hD1
-    -- 1. thm:quotient-times-divisor, from H2, H3
+    -- 1. lem:quotient-times-divisor, from H2, H3
     have s1 : a * b⁻¹ * b = a := by exact (Parley.Proofs.Setmm.GroupCancellation.QuotientTimesDivisor.quotient_times_divisor (G := G) (a := a) (Set.mem_univ _) (b := b) (Set.mem_univ _))
     -- 2. substitute a·b⁻¹ = c (D1) into line 1
     exact Eq.subst (motive := (fun t : G => t * b = a)) hD1 s1

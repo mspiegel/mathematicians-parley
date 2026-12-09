@@ -72,7 +72,7 @@ theorem limit_constant_multiple (x : ℤ → ℝ) (L : ℝ) (C : ℝ) (hH4 : Fil
       have r56_1 : abs C + 1 > 0 := by exact s2
       have s4_6_1 : abs (x n - L) < ε / (2 * (abs C + 1)) := by exact (s4_5b n hK2 hA2)
       -- 4.6.2. membership, from H1
-      -- 4.6.3. thm:scaled-small u := x(n) − L, from A1, 4.6.1, 4.6.2
+      -- 4.6.3. lem:scaled-small u := x(n) − L, from A1, 4.6.1, 4.6.2
       have s4_6_3 : abs (C * (x n - L)) < ε := by exact (Parley.Proofs.Setmm.LimitLemmas.ScaledSmall.scaled_small (C := C) (u := x n - L) (ε := ε) hA1 s4_6_1)
       -- 4.6.4. substitute
       have c1 : C * (x n - L) = C * x n - C * L := by ring1

@@ -6,6 +6,7 @@ public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -25,7 +26,7 @@ public section
 
 namespace Parley.Proofs.Setmm.SmallFactorials.FactorialThree
 
-theorem factorial_three :
+lemma factorial_three :
     (LeanBridges.Counting.factorial (3 : ℤ) : ℤ) = 6 := by
   -- 1. def:factorial n := 2
   have s1 : (LeanBridges.Counting.factorial (2 + 1 : ℤ) : ℤ) = (LeanBridges.Counting.factorial (2 : ℤ) : ℤ) * (2 + 1) := by exact (Parley.Items.Stdlib.Counting.def_factorial_3 (n := (2 : ℤ)) (by norm_num))

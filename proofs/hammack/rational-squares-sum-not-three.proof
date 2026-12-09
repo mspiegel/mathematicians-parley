@@ -1,5 +1,5 @@
-import theorem            proofs/hammack/cube-congruent-mod-three/residue-mod-three
-import theorem            proofs/hammack/sqrt3-irrational/three-divides-square
+import lemma              proofs/hammack/cube-congruent-mod-three/residue-mod-three
+import lemma              proofs/hammack/sqrt3-irrational/three-divides-square
 import definition         stdlib/divisibility/divides
 import mundane theorem    stdlib/divisibility/divides-difference
 import mundane theorem    stdlib/divisibility/divides-le
@@ -15,7 +15,7 @@ import mundane theorem    stdlib/numbers/rational-coprime
 import definition         stdlib/sets/set-builder
 import mundane theorem    stdlib/sets/set-builder-subset
 
-theorem three-divides-no-small
+lemma three-divides-no-small
   note        A multiple of 3 that is a natural number is at least 3.
   let r ∈ ℕ                                                           (H1)
   assume r < 3                                                        (H2)
@@ -31,7 +31,7 @@ suppose 3 divides r                                                   (S)
     inequalities, from H2, contradicting 1
 
 
-theorem square-mod-three
+lemma square-mod-three
   note        Divide n by 3: n = 3q + r with r = 0, 1 or 2. Then n² is
               3·3q², or n² − 1 is 3(3q² + 2q), or 3(3q² + 4q + 1).
   let n ∈ ℤ                                                           (H1)
@@ -41,7 +41,7 @@ theorem square-mod-three
     mun:mod-less a := n, b := 3
 
 2.  n mod 3 = 0 or n mod 3 = 1 or n mod 3 = 2
-    thm:residue-mod-three r := n mod 3, from 1
+    lem:residue-mod-three r := n mod 3, from 1
 
 3.  q ∈ ℤ. q·3 + n mod 3 = n.
     obtain q: mun:mod-remainder a := n, m := 3, r := n mod 3, from 1
@@ -95,7 +95,7 @@ theorem square-mod-three
           mun:or-right, from 4.11
 
 
-theorem three-divides-sum-of-squares
+lemma three-divides-sum-of-squares
   note        If 3 does not divide p, then p² leaves remainder 1, and q²
               leaves 0 or 1, so p² + q² leaves 1 or 2; a multiple of 3 is
               neither.
@@ -108,7 +108,7 @@ theorem three-divides-sum-of-squares
 suppose not (3 divides p)                                             (S)
 
 1.  3 divides p² or 3 divides p² − 1
-    thm:square-mod-three n := p
+    lem:square-mod-three n := p
 
 2.  3 divides p² − 1
     cases, from 1
@@ -117,13 +117,13 @@ suppose not (3 divides p)                                             (S)
     assume 3 divides p²                                               (C1)
 
     2.1.  3 divides p
-          thm:three-divides-square n := p, from C1, contradicting S
+          lem:three-divides-square n := p, from C1, contradicting S
 
     case
     assume 3 divides p² − 1, which is the claim                       (C2)
 
 3.  3 divides q² or 3 divides q² − 1
-    thm:square-mod-three n := q
+    lem:square-mod-three n := q
 
 4.  3 divides p
     cases, from 3, contradicting S
@@ -143,7 +143,7 @@ suppose not (3 divides p)                                             (S)
             3 divides 1                            algebra
 
     4.4.  not (3 divides 1)
-          thm:three-divides-no-small r := 1, contradicting 4.3
+          lem:three-divides-no-small r := 1, contradicting 4.3
 
     case
     assume 3 divides q² − 1                                           (C4)
@@ -160,7 +160,7 @@ suppose not (3 divides p)                                             (S)
             3 divides 2                                  algebra
 
     4.8.  not (3 divides 2)
-          thm:three-divides-no-small r := 2, contradicting 4.7
+          lem:three-divides-no-small r := 2, contradicting 4.7
 
 
 theorem rational-squares-sum-not-three
@@ -217,7 +217,7 @@ suppose there are x, y ∈ ℚ with x² + y² − 3 = 0                       (S
     def:divides d := 3, n := p² + q², from 11, 12
 
 14. 3 divides p
-    thm:three-divides-sum-of-squares, from 13
+    lem:three-divides-sum-of-squares, from 13
 
 15. 3 divides q² + p²
     substitute
@@ -225,7 +225,7 @@ suppose there are x, y ∈ ℚ with x² + y² − 3 = 0                       (S
       3 divides q² + p²      algebra
 
 16. 3 divides q
-    thm:three-divides-sum-of-squares p := q, q := p, from 15
+    lem:three-divides-sum-of-squares p := q, q := p, from 15
 
 17. s ∈ ℤ. p = 3s.
     obtain s: def:divides d := 3, n := p, from 14
@@ -246,7 +246,7 @@ suppose there are x, y ∈ ℚ with x² + y² − 3 = 0                       (S
     def:divides d := 3, n := m², from 21
 
 23. 3 divides m
-    thm:three-divides-square n := m, from 11, 22
+    lem:three-divides-square n := m, from 11, 22
 
 24. u ∈ ℤ. m = 3u.
     obtain u: def:divides d := 3, n := m, from 11, 23

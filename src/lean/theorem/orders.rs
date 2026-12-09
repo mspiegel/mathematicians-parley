@@ -43,7 +43,7 @@ impl<'a> Proof<'a> {
             if self.writer.set_term(&set).built().is_some() {
                 continue;
             }
-            let [_, over, _] = set.children.as_slice() else {
+            let [_, over, _] = set.children() else {
                 return None;
             };
             if set.notation() != SET_BUILDER {
@@ -916,8 +916,8 @@ impl<'a> Proof<'a> {
                         define: define.clone(),
                         equation: sum_term_by_term(
                             &hyp,
-                            &define.name.text,
-                            &applied.arg.text,
+                            &define.name.text(),
+                            &applied.arg.text(),
                         ),
                         place: HeaderPlace::Summed(range.clone()),
                     });
@@ -1011,9 +1011,9 @@ impl<'a> Proof<'a> {
         let application = self.rec.page.entries().find_map(|(_, node)| {
             node.walk().into_iter().find(|n| {
                 matches!(
-                    (n.notation(), n.children.as_slice()),
+                    (n.notation(), n.children()),
                     (APPLICATION, [f, a])
-                        if f.is_name() && *f.text == def.name && a.spelt_alike(arg)
+                        if f.is_name() && *f.text() == def.name && a.spelt_alike(arg)
                 )
             })
         })?;
@@ -1182,7 +1182,7 @@ impl<'a> Proof<'a> {
                 .walk()
                 .iter()
                 .filter(|n| n.notation() == CARDINALITY)
-                .filter_map(|n| n.children.first())
+                .filter_map(|n| n.children().first())
                 .filter(|set| self.writer.set_term(set).built().is_some())
                 .map(|set| {
                     let why = finite::finite_by(&w.finite, set)?;
@@ -1372,11 +1372,11 @@ impl<'a> Proof<'a> {
         while matches!(body.notation(), FOR_ALL | FOR_ALL_SETS) {
             // For all sets X: the set given it, `∀ X : Set α` taking no
             // guard after it.
-            if let [letter, inner] = body.children.as_slice() {
+            if let [letter, inner] = body.children() {
                 let Some((_, given_set)) =
-                    just.values.pairs().find(|(n, _)| *n == &*letter.text)
+                    just.values.pairs().find(|(n, _)| *n == &*letter.text())
                 else {
-                    return Route::no(format!("no set given {}", letter.text));
+                    return Route::no(format!("no set given {}", letter.text()));
                 };
                 let value = match self.tree(given_set) {
                     Route::Built(v) => v,
@@ -1389,29 +1389,29 @@ impl<'a> Proof<'a> {
                     }
                     Route::Declined(d) => return Route::Declined(d),
                 }
-                binding.insert(Symbol::of(&letter.text), value);
+                binding.insert(Symbol::of(&letter.text()), value);
                 body = inner;
                 continue;
             }
-            let [letter, set, inner] = body.children.as_slice() else {
+            let [letter, set, inner] = body.children() else {
                 break;
             };
             // A letter given no value is read at the claim's own letter where
             // the checker read it there (`Instantiated::at_claim`); otherwise
             // the claim is itself a "for all" the line says at the values
             // given, and keeps the letters given none.
-            let value = match just.values.pairs().find(|(n, _)| *n == &*letter.text) {
+            let value = match just.values.pairs().find(|(n, _)| *n == &*letter.text()) {
                 Some((_, given)) => match self.tree(given) {
                     Route::Built(v) => v,
                     Route::Declined(d) => return Route::Declined(d),
                 },
                 None => match &recorded.at_claim {
-                    Some(open) if open.letter == *letter.text => open.claim.clone(),
+                    Some(open) if open.letter == *letter.text() => open.claim.clone(),
                     _ if node.notation() == FOR_ALL => break,
-                    _ => return Route::no(format!("no value for {}", letter.text)),
+                    _ => return Route::no(format!("no value for {}", letter.text())),
                 },
             };
-            binding.insert(Symbol::of(&letter.text), value.clone());
+            binding.insert(Symbol::of(&letter.text()), value.clone());
             // A member of a set: the value, and that it is in the set.
             if let Some(members) = writer.members_of(set) {
                 match writer.element_term(&value, &members) {
@@ -1421,7 +1421,7 @@ impl<'a> Proof<'a> {
                     }
                     Route::Declined(d) => return Route::Declined(d),
                 }
-                let Some(guard) = self.value_guard(recorded, &letter.text) else {
+                let Some(guard) = self.value_guard(recorded, &letter.text()) else {
                     return Route::no(UNSUPPLIED_GUARD);
                 };
                 args.push(guard);
@@ -1430,9 +1430,7 @@ impl<'a> Proof<'a> {
             }
             // A function or map between sets: it, and that it maps the one
             // into the other.
-            if let (FUNCTIONS_FROM, [from, to]) =
-                (set.notation(), set.children.as_slice())
-            {
+            if let (FUNCTIONS_FROM, [from, to]) = (set.notation(), set.children()) {
                 match self.function_given(writer, &value, from, to) {
                     Route::Built(p) => {
                         given.push((p.clone(), true));
@@ -1440,26 +1438,24 @@ impl<'a> Proof<'a> {
                     }
                     Route::Declined(d) => return Route::Declined(d),
                 }
-                let Some(guard) = self.value_guard(recorded, &letter.text) else {
+                let Some(guard) = self.value_guard(recorded, &letter.text()) else {
                     return Route::no(UNSUPPLIED_GUARD);
                 };
                 args.push(guard);
                 body = inner;
                 continue;
             }
-            let (ty, guarded) = if set.notation() == INTEGER_RANGE {
-                (super::super::templates::Num::Int, true)
+            let ty = if set.notation() == INTEGER_RANGE {
+                super::super::templates::Num::Int
             } else {
                 match super::super::expr::system_of(set) {
-                    Some(s) => (
-                        super::super::expr::letter_type(s),
-                        !matches!(s, super::super::expr::System::Type(_)),
-                    ),
+                    Some(s) => super::super::expr::letter_type(s),
                     None => {
                         return Route::no("a value of a letter of no number system")
                     }
                 }
             };
+            let guarded = !super::super::expr::whole_type(set);
             // A value of a wider type that a line says is in the letter's,
             // d·s(r) ∈ ℤ of rationals: the number that line gives, as a
             // citation's value is (`letter_given`).
@@ -1482,7 +1478,7 @@ impl<'a> Proof<'a> {
                     given.push((p.clone(), guarded));
                     args.push(p);
                     if guarded {
-                        match self.value_guard(recorded, &letter.text) {
+                        match self.value_guard(recorded, &letter.text()) {
                             Some(g) => args.push(g),
                             None => return Route::no(UNSUPPLIED_GUARD),
                         }
@@ -1739,7 +1735,7 @@ impl<'a> Proof<'a> {
         if let Some(met) = self.count_witness_met(&proof, &says, &wanted) {
             return Route::Built(met);
         }
-        let of_numbers = node.children.iter().all(|c| c.sort.is("number"));
+        let of_numbers = node.children().iter().all(|c| c.sort().is("number"));
         let pushed = super::super::casts::push_cast_moves_all_in_sides(&says)
             && super::super::casts::push_cast_moves_all_in_sides(&wanted);
         let atoms = same_ring_atoms(&says, &wanted, &self.set_values());
@@ -2026,7 +2022,7 @@ impl<'a> Proof<'a> {
             .iter()
             .filter(|r| self.thm.defines.iter().any(|d| d.label == **r))
             .flat_map(|r| self.trees.get(r).into_iter().flatten())
-            .filter_map(|line| match line.node.children.as_slice() {
+            .filter_map(|line| match line.node.children() {
                 [name, value] if line.node.notation() == EQUALITY && name.is_name() => {
                     Some(CitedDefine {
                         name: name.clone(),
@@ -2063,7 +2059,7 @@ impl<'a> Proof<'a> {
             .collect();
         let mut out = Vec::new();
         for name in self.rec.defines_read.get(&line).into_iter().flatten() {
-            match cited.iter().find(|d| *d.name.text == **name) {
+            match cited.iter().find(|d| *d.name.text() == **name) {
                 Some(d) => out.push(d.clone()),
                 None if headers.contains(name) => {}
                 // One of the file's, which Lean writes out where it stands.
@@ -2096,7 +2092,7 @@ impl<'a> Proof<'a> {
             .filter(|(key, _)| key.line == line)
             .map(|(_, node)| node)
             .collect();
-        let argument = |n: &Node| n.is_name() && *n.text == *param;
+        let argument = |n: &Node| n.is_name() && *n.text() == *param;
         let Some(domain) = read
             .iter()
             .copied()
@@ -2183,8 +2179,8 @@ impl<'a> Proof<'a> {
         let Some(param) = &d.param else {
             return put_for(node, &d.name, &d.value);
         };
-        if let (APPLICATION, [f, a]) = (node.notation(), node.children.as_slice()) {
-            if f.is_name() && f.text == d.name.text {
+        if let (APPLICATION, [f, a]) = (node.notation(), node.children()) {
+            if f.is_name() && f.text() == d.name.text() {
                 let a = self.put_define(a, d);
                 let put = Binding::from([(Symbol::of(param), a)]);
                 return matching::substitute_apart_by(
@@ -2194,11 +2190,11 @@ impl<'a> Proof<'a> {
                 );
             }
         }
-        if node.children.is_empty() {
+        if node.children().is_empty() {
             return node.clone();
         }
         node.with_children(
-            node.children
+            node.children()
                 .iter()
                 .map(|c| self.put_define(c, d))
                 .collect(),

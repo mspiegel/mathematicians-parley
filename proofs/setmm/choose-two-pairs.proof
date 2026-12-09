@@ -2,7 +2,7 @@ import theorem            stdlib/counting/pascal
 import mundane theorem    stdlib/counting/binomial-zero-index
 import definition         stdlib/counting/C
 
-theorem choose-one
+lemma choose-one
   note        Choosing 1 from n leaves n choices. Nothing is chosen from
               none; and by Pascal's rule C(k + 1, 1) is C(k, 1) plus C(k, 0),
               which is k plus 1.
@@ -55,7 +55,7 @@ theorem choose-two-pairs
 3.  C(n, 2) + n = C(n + 1, 2)
     substitute
       C(n, 2) + C(n, 1) = C(n + 1, 2)      2
-      C(n, 2) + n = C(n + 1, 2)            thm:choose-one
+      C(n, 2) + n = C(n + 1, 2)            lem:choose-one
 
 4.  n + C(n, 2) = C(n + 1, 2)
     calculation

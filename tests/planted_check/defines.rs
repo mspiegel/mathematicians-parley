@@ -351,7 +351,7 @@ pub(super) fn cases() -> Vec<Case> {
                 None,
                 "theorem let-arithmetic\n  then 3/2 ∈ ℤ\n\nlet k = 3/2, an integer                                               (D1)\n    arithmetic\n    reads three halves\n\n1.  k = 3/2\n    D1\n\n2.  k ∈ ℤ\n    join D1\n\n3.  3/2 ∈ ℤ\n    substitute k = 3/2 (line 1) into line 2\n".to_string(),
             )],
-            "the reason under let D1 does not show 3/2 ∈ ℤ: step 1 claims 3/2 ∈ ℤ, which is false",
+            "the reason under let D1 does not show 3/2 ∈ ℤ: let D1 claims 3/2 ∈ ℤ, which is false",
         ),
         // A let's reason naming any method is checked as the step it would
         // be, transitivity among them: N = 1 alone gives N = 1.
@@ -362,7 +362,7 @@ pub(super) fn cases() -> Vec<Case> {
                 None,
                 "theorem let-transitivity\n  let N ∈ ℤ                                                           (H1)\n  assume N = 1                                                        (H2)\n  then N/2 ∈ ℤ\n\nlet k = N/2, an integer                                               (D1)\n    transitivity, from H2\n    reads half of N\n\n1.  k = N/2\n    D1\n\n2.  k ∈ ℤ\n    join D1\n\n3.  N/2 ∈ ℤ\n    substitute k = N/2 (line 1) into line 2\n".to_string(),
             )],
-            "the reason under let D1 does not show N/2 ∈ ℤ: step 1 claims N/2 ∈ ℤ, and the chain it cites gives N = 1",
+            "the reason under let D1 does not show N/2 ∈ ℤ: let D1 claims N/2 ∈ ℤ, and the chain it cites gives N = 1",
         ),
         // A let's reason is one line, which introduces no letter.
         case(
@@ -536,6 +536,30 @@ pub(super) fn cases() -> Vec<Case> {
                 edit("proofs/wiedijk/euclid.proof", Some("    3.4.  b(k) = 0 or b(k) ≠ 0".to_string()), "    3.4.  b(k) ≠ 0 or b(k) = 0".to_string()),
             ],
             "step 3.5 takes its cases from 3.4, which does not claim their assumptions joined by \"or\", in the order the cases take them",
+        ),
+        // Cases on two lines are every combination of a side of each, the
+        // first line's sides varying slowest, and each line claims its own
+        // sides joined by "or" in that order.
+        case(
+            "split on two lines with one combination twice",
+            vec![
+                edit("proofs/hammack/sum-even-same-parity.proof", Some("    assume y is odd                                                   (C4)".to_string()), "    assume y is even                                                  (C4)".to_string()),
+            ],
+            "step 3 splits on 1, 2, and its cases do not each assume a side of each line in that order, every combination once, 1's sides varying slowest",
+        ),
+        case(
+            "split on two lines with a case assuming one side",
+            vec![
+                edit("proofs/hammack/sum-even-same-parity.proof", Some("    assume y is even                                                  (C6)\n".to_string()), String::new()),
+            ],
+            "step 3 splits on 1, 2, and its cases do not each assume a side of each line in that order, every combination once, 1's sides varying slowest",
+        ),
+        case(
+            "split on two lines, the second's sides in the other order",
+            vec![
+                edit("proofs/hammack/sum-even-same-parity.proof", Some("2.  y is even or y is odd".to_string()), "2.  y is odd or y is even".to_string()),
+            ],
+            "step 3 takes its cases from 2, which does not claim their assumptions joined by \"or\", in the order the cases take them",
         ),
         case(
             "give a first value in terms of the index",
@@ -980,10 +1004,10 @@ pub(super) fn cases() -> Vec<Case> {
             "cite a theorem stated over a define at a term the step does not put in its domain",
             vec![edit(
                 "proofs/wiedijk/ballot.proof",
-                Some("from C3, 1.16.2, 1.16.4.5, 1.16.4.6, 1.16.4.7,\n                               1.16.4.11, 1.16.4.16".to_string()),
-                "from C3, 1.16.2, 1.16.4.5, 1.16.4.11, 1.16.4.16".to_string(),
+                Some("from C3, 16.2, 16.4.5, 16.4.6, 16.4.7,\n                     16.4.11, 16.4.16".to_string()),
+                "from C3, 16.2, 16.4.5, 16.4.11, 16.4.16".to_string(),
             )],
-            "step 1.16.4.17 cites thm:ballot-recurrence, whose statement applies the define D2 at m − 1 and is written out, so it needs m − 1 ∈ ℕ₀, and nothing it cites or requires says it",
+            "step 16.4.17 cites lem:ballot-recurrence, whose statement applies the define D2 at m − 1 and is written out, so it needs m − 1 ∈ ℕ₀, and nothing it cites or requires says it",
         ),
         // A define's values are among the numbers a line below it says,
         // where a step cites that line: wilson's f(a) is an integer by line

@@ -1,0 +1,128 @@
+import axiom stdlib/reasoning/excluded-middle
+import mundane theorem stdlib/numbers/nonneg-or-neg
+
+theorem a-case-whose-second-assumption-is-the-claim
+  note        The cases split on two lines, and in two of them the side of
+              the second line is the claim: those cases have no steps, and
+              their first assumption goes unused.
+  let x ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  assume y ≥ 1                                                        (H3)
+  then y > 0
+
+1.  x ≥ 0 or x < 0
+    mun:nonneg-or-neg
+
+2.  y > 0 or not y > 0
+    axi:excluded-middle P := y > 0
+
+3.  y > 0
+    cases, from 1, 2
+
+    case
+    assume x ≥ 0                                                      (C1)
+    assume y > 0, which is the claim                                  (C2)
+
+    case
+    assume x ≥ 0                                                      (C3)
+    assume not y > 0                                                  (C4)
+
+    3.1.  y > 0
+          inequalities, from H3, contradicting C4
+
+    case
+    assume x < 0                                                      (C5)
+    assume y > 0, which is the claim                                  (C6)
+
+    case
+    assume x < 0                                                      (C7)
+    assume not y > 0                                                  (C8)
+
+    3.2.  y > 0
+          inequalities, from H3, contradicting C8
+
+theorem a-split-on-three-lines
+  note        Eight cases, one for each combination of a side of each of
+              three lines, the first line's sides varying slowest. What a
+              case shows does not rest on its assumptions: the split's shape
+              is what is tested.
+  let x ∈ ℝ                                                           (H1)
+  let y ∈ ℝ                                                           (H2)
+  let z ∈ ℝ                                                           (H3)
+  then x + y + z ≥ x + y + z
+
+1.  x ≥ 0 or x < 0
+    mun:nonneg-or-neg
+
+2.  y ≥ 0 or y < 0
+    mun:nonneg-or-neg x := y
+
+3.  z ≥ 0 or z < 0
+    mun:nonneg-or-neg x := z
+
+4.  x + y + z ≥ x + y + z
+    cases, from 1, 2, 3
+
+    case
+    assume x ≥ 0                                                      (C1)
+    assume y ≥ 0                                                      (C2)
+    assume z ≥ 0                                                      (C3)
+
+    4.1.  x + y + z ≥ x + y + z
+          inequalities
+
+    case
+    assume x ≥ 0                                                      (C4)
+    assume y ≥ 0                                                      (C5)
+    assume z < 0                                                      (C6)
+
+    4.2.  x + y + z ≥ x + y + z
+          inequalities
+
+    case
+    assume x ≥ 0                                                      (C7)
+    assume y < 0                                                      (C8)
+    assume z ≥ 0                                                      (C9)
+
+    4.3.  x + y + z ≥ x + y + z
+          inequalities
+
+    case
+    assume x ≥ 0                                                      (C10)
+    assume y < 0                                                      (C11)
+    assume z < 0                                                      (C12)
+
+    4.4.  x + y + z ≥ x + y + z
+          inequalities
+
+    case
+    assume x < 0                                                      (C13)
+    assume y ≥ 0                                                      (C14)
+    assume z ≥ 0                                                      (C15)
+
+    4.5.  x + y + z ≥ x + y + z
+          inequalities
+
+    case
+    assume x < 0                                                      (C16)
+    assume y ≥ 0                                                      (C17)
+    assume z < 0                                                      (C18)
+
+    4.6.  x + y + z ≥ x + y + z
+          inequalities
+
+    case
+    assume x < 0                                                      (C19)
+    assume y < 0                                                      (C20)
+    assume z ≥ 0                                                      (C21)
+
+    4.7.  x + y + z ≥ x + y + z
+          inequalities
+
+    case
+    assume x < 0                                                      (C22)
+    assume y < 0                                                      (C23)
+    assume z < 0                                                      (C24)
+
+    4.8.  x + y + z ≥ x + y + z
+          inequalities

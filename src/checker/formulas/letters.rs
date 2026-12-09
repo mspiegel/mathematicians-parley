@@ -27,7 +27,7 @@ pub fn check_letters_introduced(
             .flat_map(|c| known.bound(&c))
             .collect();
         let mut texts: Vec<(usize, String, &Written, bool)> =
-            vec![(s.line, format!("step {}", s.number), &s.claim, false)];
+            vec![(s.line, s.called(), &s.claim, false)];
         for r in &s.requires {
             texts.push((
                 r.line,
@@ -80,8 +80,10 @@ pub fn check_letters_introduced(
                         &thm.path,
                         s.just.line,
                         format!(
-                            "step {}: {name} in {} := {} is not introduced here",
-                            s.number, v.name, v.shown
+                            "{}: {name} in {} := {} is not introduced here",
+                            s.called(),
+                            v.name,
+                            v.shown
                         ),
                     );
                 }
@@ -108,7 +110,7 @@ pub(super) fn header_letters_introduced(
             .into_iter()
             .map(|v| v.name.clone()),
     );
-    scope.extend(known.sorts.imported.iter().cloned());
+    scope.extend(known.sorts.imported.iter().map(Symbol::to_string));
     for d in thm.defines.iter().filter(|d| d.line < thm.conclusion_line) {
         if let Built(said) = define_parts(&d.text) {
             scope.extend(said.names());
@@ -249,8 +251,8 @@ pub fn check_statement_names(
                         &thm.path,
                         line,
                         format!(
-                            "theorem {} states {name}, which only its proof defines; a define the statement uses is written in its header",
-                            thm.name
+                            "{} {} states {name}, which only its proof defines; a define the statement uses is written in its header",
+                            thm.called, thm.name
                         ),
                     );
                 }
@@ -286,10 +288,10 @@ pub(super) fn negates_how(
     known: &Known,
 ) -> Option<Meeting> {
     let (a, b) = (a?, b?);
-    if a.children.is_empty() || !wrappers.contains(&a.notation()) {
+    if a.children().is_empty() || !wrappers.contains(&a.notation()) {
         return None;
     }
-    known.alike_through(&a.children[0], b, unfolds)
+    known.alike_through(&a.children()[0], b, unfolds)
 }
 
 pub(in crate::checker) fn wrappers(env: Env) -> FxIndexSet<NotationId> {
@@ -540,8 +542,8 @@ pub fn check_contradiction(
                 &thm.path,
                 last_step.line,
                 format!(
-                    "step {} ends a contradiction block and does not say which line it contradicts: write `contradicting` and the line after its reasons, or `, which is impossible` after a claim of numerals alone",
-                    last_step.number
+                    "{} ends a contradiction block and does not say which line it contradicts: write `contradicting` and the line after its reasons, or `, which is impossible` after a claim of numerals alone",
+                    last_step.called()
                 ),
             );
         }
@@ -598,8 +600,8 @@ pub(super) fn check_part_contradictions(
                 &thm.path,
                 last.line,
                 format!(
-                    "step {} ends {called}, proved by contradiction, and does not say which line it contradicts: write `contradicting` and the line after its reasons, or `, which is impossible` after a claim of numerals alone",
-                    last.number
+                    "{} ends {called}, proved by contradiction, and does not say which line it contradicts: write `contradicting` and the line after its reasons, or `, which is impossible` after a claim of numerals alone",
+                    last.called()
                 ),
             );
         }
@@ -651,8 +653,8 @@ pub fn check_impossible(
                 &thm.path,
                 step.line,
                 format!(
-                    "step {} says it is impossible and contradicts a line: one of the two says the block is closed",
-                    step.number
+                    "{} says it is impossible and contradicts a line: one of the two says the block is closed",
+                    step.called()
                 ),
             );
         }
@@ -661,16 +663,16 @@ pub fn check_impossible(
             let named: Vec<String> = node
                 .walk()
                 .iter()
-                .filter(|n| n.is_name() && !library_named(&n.text, known))
-                .map(|n| n.text.to_string())
+                .filter(|n| n.is_name() && !library_named(&n.text(), known))
+                .map(|n| n.text().to_string())
                 .collect();
             if !named.is_empty() {
                 report.say(
                     &thm.path,
                     step.line,
                     format!(
-                        "step {} says it is impossible and names {}: only a closed claim is shown false by working it out, and one naming anything contradicts a line",
-                        step.number,
+                        "{} says it is impossible and names {}: only a closed claim is shown false by working it out, and one naming anything contradicts a line",
+                        step.called(),
                         named.join(", ")
                     ),
                 );
@@ -697,8 +699,8 @@ pub fn check_impossible(
                         &thm.path,
                         step.line,
                         format!(
-                            "step {} says {} is impossible, and {why}",
-                            step.number,
+                            "{} says {} is impossible, and {why}",
+                            step.called(),
                             step.claim_text()
                         ),
                     );
@@ -710,8 +712,8 @@ pub fn check_impossible(
                 &thm.path,
                 step.line,
                 format!(
-                    "step {} says it is impossible, which only the last step of a contradiction block, a case or a proof block may do",
-                    step.number
+                    "{} says it is impossible, which only the last step of a contradiction block, a case or a proof block may do",
+                    step.called()
                 ),
             );
         }
@@ -788,8 +790,8 @@ pub fn check_contradicting(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {} contradicts {other}, which is no line in scope",
-                    step.number
+                    "{} contradicts {other}, which is no line in scope",
+                    step.called()
                 ),
             );
             continue;
@@ -804,8 +806,8 @@ pub fn check_contradicting(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {} says it contradicts {other}, and neither is the other negated",
-                    step.number
+                    "{} says it contradicts {other}, and neither is the other negated",
+                    step.called()
                 ),
             );
         }
@@ -814,8 +816,8 @@ pub fn check_contradicting(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {} contradicts a line, which only the last step of a contradiction block, a case or a proof block may do",
-                    step.number
+                    "{} contradicts a line, which only the last step of a contradiction block, a case or a proof block may do",
+                    step.called()
                 ),
             );
         }
@@ -944,7 +946,7 @@ fn directions_of(
         return Err(None);
     }
     let claim = known.whole_as_written(&owner.claim).ok_or(None)?;
-    if claim.notation() != BICONDITIONAL || claim.children.len() != 2 {
+    if claim.notation() != BICONDITIONAL || claim.children().len() != 2 {
         return Err(Some("its claim is not \"A ↔ B\"".into()));
     }
     let mut assumed: Vec<_> = owner
@@ -960,7 +962,7 @@ fn directions_of(
     }
     Ok(assumed
         .iter()
-        .zip(&claim.children)
+        .zip(claim.children())
         .map(|(opener, side)| Direction {
             assumed: known.whole_as_written(&opener.body(&thm.path)),
             side: side.clone(),

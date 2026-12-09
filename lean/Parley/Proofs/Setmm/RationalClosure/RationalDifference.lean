@@ -4,6 +4,7 @@ public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Rat.Init
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -19,9 +20,9 @@ public section
 
 namespace Parley.Proofs.Setmm.RationalClosure.RationalDifference
 
-theorem rational_difference (A : ℚ) (B : ℚ) :
+lemma rational_difference (A : ℚ) (B : ℚ) :
     True := by
-  -- 1. thm:rational-sum B := −B
+  -- 1. lem:rational-sum B := −B
   -- 2. substitute
   exact trivial
 

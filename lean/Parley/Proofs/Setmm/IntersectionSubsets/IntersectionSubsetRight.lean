@@ -23,14 +23,14 @@ namespace Parley.Proofs.Setmm.IntersectionSubsets.IntersectionSubsetRight
 
 theorem intersection_subset_right {α : Type*} [Nonempty α] (A : Set α) (B : Set α) :
     A ∩ B ⊆ B := by
-  -- 1. proof
-  have s1 : ∀ u ∈ A ∩ B, u ∈ B := by
+  -- the theorem. proof
+  have hG : ∀ u ∈ A ∩ B, u ∈ B := by
     intro u hK1
-    -- 1.1. def:intersection, from K1
-    have s1_1 : u ∈ A ∧ u ∈ B := ⟨by exact (((Parley.Items.Stdlib.Sets.def_intersection (Y := A) (Z := B) (u := u))).mp hK1).1, by exact (((Parley.Items.Stdlib.Sets.def_intersection (Y := A) (Z := B) (u := u))).mp hK1).2⟩
-    -- 1.2. restate 1.1
-    exact s1_1.2
-  -- 2. def:subset, from 1
-  exact ((Parley.Items.Stdlib.Sets.def_subset (X := A ∩ B) (Y := B))).mpr s1
+    -- 1. def:intersection, from K1
+    have s1 : u ∈ A ∧ u ∈ B := ⟨by exact (((Parley.Items.Stdlib.Sets.def_intersection (Y := A) (Z := B) (u := u))).mp hK1).1, by exact (((Parley.Items.Stdlib.Sets.def_intersection (Y := A) (Z := B) (u := u))).mp hK1).2⟩
+    -- 2. restate 1
+    exact s1.2
+  -- the suffices line. def:subset, from G
+  exact ((Parley.Items.Stdlib.Sets.def_subset (X := A ∩ B) (Y := B))).mpr hG
 
 end Parley.Proofs.Setmm.IntersectionSubsets.IntersectionSubsetRight

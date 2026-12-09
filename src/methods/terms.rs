@@ -15,8 +15,8 @@ use num_bigint::BigUint;
 use crate::formula::notation_id::{NotationId, Spelling};
 use crate::formula::{Grammar, Node};
 use crate::matching::{FxIndexMap, FxIndexSet};
-use crate::mm::kernel::Term;
 use crate::targets;
+use crate::term::Term;
 
 use super::numerals::numeral_term;
 use crate::corpus::Record;
@@ -170,9 +170,9 @@ impl Targets {
     /// the head is a name, as a library function's value is written: f(x).
     fn library_head<'n>(&self, node: &'n Node) -> Option<(&'n str, &'n [Node])> {
         let applied = matches!(node.notation(), APPLICATION | APPLICATION_TO_TWO);
-        match node.children.as_slice() {
+        match node.children() {
             [head, args @ ..] if applied && head.is_name() => {
-                Some((head.text.as_str(), args))
+                Some((head.text().as_str(), args))
             }
             _ => None,
         }
@@ -186,7 +186,7 @@ impl Targets {
             .and_then(|(head, args)| self.builds.get(head).map(|b| (b.as_str(), args)));
         let (pattern, holes): (&str, &'n [Node]) = match library {
             Some(found) => found,
-            None => (self.pattern(node)?, &node.children),
+            None => (self.pattern(node)?, node.children()),
         };
         let [first, second, label, "co"] =
             pattern.split_whitespace().collect::<Vec<_>>().as_slice()[..]
@@ -247,25 +247,25 @@ fn letters_blind(
     binders: &FxIndexMap<NotationId, Binds>,
     depth: usize,
 ) -> Node {
-    if node.children.is_empty() {
+    if node.children().is_empty() {
         return node.clone();
     }
     let Some(binds) = binders.get(&node.notation()) else {
         let children = node
-            .children
+            .children()
             .iter()
             .map(|c| letters_blind(c, binders, depth))
             .collect();
         return node.with_children(children);
     };
     let mut put = Binding::new();
-    let mut children = node.children.clone();
+    let mut children = node.children().to_vec();
     for (n, &at) in binds.held.iter().enumerate() {
-        let Some(letter) = node.children.get(at).filter(|c| c.is_name()) else {
+        let Some(letter) = node.children().get(at).filter(|c| c.is_name()) else {
             continue;
         };
-        let blind = Node::name(letter.sort.clone(), &format!("·{}", depth + n));
-        put.insert(letter.text, blind.clone());
+        let blind = Node::name(letter.sort().clone(), &format!("·{}", depth + n));
+        put.insert(letter.text(), blind.clone());
         children[at] = blind;
     }
     let inner = depth + binds.held.len();
@@ -289,7 +289,7 @@ fn letters_blind(
 
 /// `term_of_node`, with an application of a library function built out of
 /// what the function's record `builds`, as the build reads it
-/// (`elab::reading`), where `library` says the name is the library's in the
+/// (`metamath::reading`), where `library` says the name is the library's in the
 /// theorem: imported, and not a name the theorem gives a meaning of its own.
 /// ln(8) is then `( 8 clog cfv )`, which `real arithmetic` works out.
 pub fn term_of_node_reading(
@@ -313,15 +313,15 @@ fn term_under(
     library: &dyn Fn(&str) -> bool,
 ) -> Term {
     if node.notation() == NUMERAL {
-        if let Ok(value) = node.text.parse::<BigUint>() {
+        if let Ok(value) = node.text().parse::<BigUint>() {
             return numeral_term(&value);
         }
     }
-    if node.is_name() || node.rpn.is_some() {
+    if node.is_name() || node.rpn().is_some() {
         return atom(node, indices, targets);
     }
     if let Some(builds) = library_builds(node, targets, library) {
-        let args: Vec<Term> = node.children[1..]
+        let args: Vec<Term> = node.children()[1..]
             .iter()
             .map(|c| term_under(c, targets, indices, library))
             .collect();
@@ -333,12 +333,12 @@ fn term_under(
     // A sum's first hole is its index, which the rest are read inside.
     let mut inside: Vec<&Node> = indices.to_vec();
     if pattern.split_whitespace().any(|t| t == "csu") {
-        if let Some(index) = node.children.first().filter(|i| i.is_name()) {
+        if let Some(index) = node.children().first().filter(|i| i.is_name()) {
             inside.push(index);
         }
     }
     let holes: Vec<Term> = node
-        .children
+        .children()
         .iter()
         .map(|c| term_under(c, targets, &inside, library))
         .collect();
@@ -416,8 +416,8 @@ fn atom(node: &Node, indices: &[&Node], targets: &Targets) -> Term {
     let mut name = format!("{ATOM}{}", in_no_order(node, &targets.unordered).shape());
     let names = node.names();
     for index in indices {
-        let itself = node.is_name() && node.text == index.text;
-        if !itself && names.contains(index.text.as_str()) {
+        let itself = node.is_name() && node.text() == index.text();
+        if !itself && names.contains(index.text().as_str()) {
             name.push(' ');
             name.push_str(&format!("{ATOM}{}", index.shape()));
         }
@@ -456,7 +456,7 @@ impl Targets {
 /// are one atom.
 fn in_no_order(node: &Node, unordered: &FxIndexSet<NotationId>) -> Node {
     let mut children: Vec<Node> = node
-        .children
+        .children()
         .iter()
         .map(|c| in_no_order(c, unordered))
         .collect();

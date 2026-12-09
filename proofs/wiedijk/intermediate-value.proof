@@ -1,5 +1,5 @@
 import axiom              stdlib/calculus/completeness
-import theorem            proofs/wiedijk/triangle-inequality/abs-bounds
+import lemma              proofs/wiedijk/triangle-inequality/abs-bounds
 import definition         stdlib/calculus/interval
 import mundane theorem    stdlib/calculus/interval-real
 import definition         stdlib/calculus/least-upper-bound
@@ -204,7 +204,7 @@ let S = {x ∈ [a, b] : f(x) < 0}                                       (D1)
            instantiate x := x₁ in line 16.5, from 16.15, 16.19
 
     16.21. f(x₁) − f(c) ≤ |f(x₁) − f(c)|
-           thm:abs-bounds x := f(x₁) − f(c)
+           lem:abs-bounds x := f(x₁) − f(c)
            requires f(x₁) − f(c) ∈ ℝ: mun:real-closure, from H4, 13, 16.15
 
     16.22. f(x₁) − f(c) < −f(c)
@@ -272,7 +272,7 @@ let S = {x ∈ [a, b] : f(x) < 0}                                       (D1)
                      instantiate x := s in line 16.28, from 16.29.1, 16.29.5
 
            16.29.7.  −(f(s) − f(c)) ≤ |f(s) − f(c)|
-                     thm:abs-bounds x := f(s) − f(c)
+                     lem:abs-bounds x := f(s) − f(c)
                      requires f(s) − f(c) ∈ ℝ: mun:real-closure, from H4, 13, 16.29.1
 
            16.29.8.  −(f(s) − f(c)) < f(c)

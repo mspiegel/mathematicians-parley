@@ -24,28 +24,27 @@
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
-use std::rc::Rc;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use indexmap::IndexMap;
 
 use crate::checker::{CheckedCorpus, CheckedTheorem, LibraryReading};
 use crate::corpus::{cited_items, index_built, Corpus, Item};
-use crate::elab::definitions::write_definitions;
-use crate::elab::elaborate::Options;
-use crate::elab::{elaborate, statement_of, Elaborated, Library, ReadLibrary};
 use crate::formula::Grammar;
-use crate::mm::library::where_set_mm;
-use crate::mm::read_texts;
+use crate::metamath::definitions::write_definitions;
+use crate::metamath::elaborate::Options;
+use crate::metamath::library::where_set_mm;
+use crate::metamath::proofs::comparison::COMPARISONS;
+use crate::metamath::read_texts;
+use crate::metamath::{elaborate, statement_of, Elaborated, Library, ReadLibrary};
 use crate::outcome::{Checked, Problem};
-use crate::proofs::comparison::COMPARISONS;
 use crate::said::Said;
 use crate::source::{Disk, Source};
 
 use super::{waves, write_changed, Written};
 use crate::corpus::Record;
-use crate::proofs::stdlib;
-use crate::proofs::stdlib::WORKSHEETS;
+use crate::metamath::proofs::stdlib;
+use crate::metamath::proofs::stdlib::WORKSHEETS;
 use crate::tools::path_of;
 use crate::tools::verify::Verifier;
 use crate::{checker, text, threads};
@@ -69,7 +68,7 @@ pub const MEMORY_LIMIT: u64 = 2 << 30;
 pub enum Recipe {
     /// `definitions.mm`, from the records and set.mm.
     Definitions,
-    /// `proved.mm`, from `proofs::stdlib` over set.mm and the definitions.
+    /// `proved.mm`, from `metamath::proofs::stdlib` over set.mm and the definitions.
     Proved,
     /// A theorem of the corpus, elaborated.
     Theorem,
@@ -258,7 +257,7 @@ impl Libraries {
 pub struct Maker<'a> {
     source: &'a dyn Source,
     found: &'a Corpus,
-    g: Rc<Grammar>,
+    g: Arc<Grammar>,
     items: IndexMap<String, Item<'a>>,
     libraries: &'a Libraries,
     library: Option<Library>,
@@ -304,7 +303,7 @@ impl<'a> Maker<'a> {
         libraries: &'a Libraries,
     ) -> Maker<'a> {
         let shared = Shared::of(source, checked, libraries);
-        Maker::of(&shared, Rc::clone(&checked.grammar), IndexMap::new())
+        Maker::of(&shared, Arc::clone(&checked.grammar), IndexMap::new())
     }
 
     /// A maker for a thread of its own, the grammar loaded for it, which
@@ -319,7 +318,7 @@ impl<'a> Maker<'a> {
 
     fn of(
         shared: &Shared<'a>,
-        g: Rc<Grammar>,
+        g: Arc<Grammar>,
         made: IndexMap<String, String>,
     ) -> Maker<'a> {
         let found = shared.found;

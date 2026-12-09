@@ -6,6 +6,7 @@ public import Mathlib.Data.Nat.Cast.Order.Ring
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -28,7 +29,7 @@ public section
 
 namespace Parley.Proofs.Hammack.ScaledGcdBound.GcdPositive
 
-theorem gcd_positive (x : ℤ) (y : ℤ) (hH3 : ¬ (x = 0 ∧ y = 0)) :
+lemma gcd_positive (x : ℤ) (y : ℤ) (hH3 : ¬ (x = 0 ∧ y = 0)) :
     0 < (Int.gcd x y : ℤ) := by
   -- 1. mun:gcd-integer
   have s1 : (Int.gcd x y : ℤ) ∣ x := by exact (Parley.Items.Stdlib.Divisibility.mun_gcd_integer_2 (a := x) (b := y))

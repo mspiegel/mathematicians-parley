@@ -26,6 +26,7 @@ use crate::corpus::{
 use crate::corpus::{phrases, skeleton};
 use crate::formula::notation_id::NotationId;
 use crate::formula::page::{tokens, Written};
+use crate::formula::symbol::Symbol;
 use crate::formula::token::{Token, TokenKind};
 use crate::formula::{holds, Grammar, Node, Sort, Sorts, Whole};
 use crate::matching::{expand, Defined, Definitions, ParamRead, Rule};
@@ -51,7 +52,7 @@ pub const TYPING: [NotationId; 4] = [FUNCTION_TYPE, ONE_TO_ONE, ONTO, ONE_TO_ONE
 /// `let a : {1, …, n} → ℝ be one-to-one` types a as `let a : {1, …, n} → ℝ`
 /// does, and is cited for a's values the same way (`READERS.md`).
 pub fn types_a_function(node: &Node) -> bool {
-    TYPING.contains(&node.notation()) && node.children.len() == 3
+    TYPING.contains(&node.notation()) && node.children().len() == 3
 }
 
 /// What the tools read a text against: the grammar, and every proof file's
@@ -108,7 +109,7 @@ pub fn unlabel(text: &str) -> String {
 /// `written_formulas`, and of the values its citations name, which are read
 /// only together (`Values`). A question about how the theorem is written,
 /// which names it writes, asks these, and never its words.
-pub fn theorem_tokens(thm: &Theorem, g: &Grammar) -> Vec<Vec<Token>> {
+pub fn theorem_tokens(thm: &Theorem, g: &Grammar) -> Vec<Arc<Vec<Token>>> {
     let mut out = written_tokens(&written_formulas(thm), g);
     // A reason the skeleton reader could not cut gives no values; the
     // checker reports it (`check_reason`).
@@ -205,17 +206,17 @@ pub fn define_formulas(d: &DefineLine) -> Vec<Written> {
 
 /// The tokens of each part, as the front end lexes it; a part that does not
 /// lex is left out, as `check_formulas` reports it.
-pub fn written_tokens(parts: &[Written], g: &Grammar) -> Vec<Vec<Token>> {
+pub fn written_tokens(parts: &[Written], g: &Grammar) -> Vec<Arc<Vec<Token>>> {
     parts.iter().filter_map(|p| tokens(p, g).ok()).collect()
 }
 
 /// The names the tokens write.
-pub fn names_written(tokens: &[Vec<Token>]) -> BTreeSet<String> {
+pub fn names_written(tokens: &[Arc<Vec<Token>>]) -> BTreeSet<Symbol> {
     tokens
         .iter()
-        .flatten()
+        .flat_map(|line| line.iter())
         .filter(|t| t.kind == TokenKind::Name)
-        .map(|t| t.text.clone())
+        .map(|t| t.text)
         .collect()
 }
 
@@ -223,7 +224,7 @@ pub fn names_written(tokens: &[Vec<Token>]) -> BTreeSet<String> {
 /// written where the text may not read: the names after `for all`, `there
 /// is`, `there are`, `there exists`, `sending`, `{` or `Σ(`, up to the `∈`,
 /// `=` or order that follows them, `for all c, d ∈ ℕ` and `{c ∈ A : …}`.
-pub fn bound_written(tokens: &[Vec<Token>]) -> BTreeSet<String> {
+pub fn bound_written(tokens: &[Arc<Vec<Token>>]) -> BTreeSet<String> {
     const OPENS: [&str; 6] = ["all", "is", "are", "exists", "exist", "sending"];
     const AFTER: [&str; 7] = ["∈", "=", ">", "≥", "<", "≤", "≠"];
     let mut out = BTreeSet::new();
@@ -241,7 +242,7 @@ pub fn bound_written(tokens: &[Vec<Token>]) -> BTreeSet<String> {
             }
             let mut names = Vec::new();
             while let Some(n) = line.get(at).filter(|n| n.kind == TokenKind::Name) {
-                names.push(n.text.clone());
+                names.push(n.text.to_string());
                 at += 1;
                 if line.get(at).is_some_and(|c| c.text == ",") {
                     at += 1;
@@ -528,10 +529,10 @@ pub fn definition_sorts(definitions: &Definitions) -> Sorts {
     for (name, made) in definitions {
         let sort = match made {
             Defined::Rule(rule) => rule_sort(rule),
-            Defined::Term(t) => t.sort.clone(),
+            Defined::Term(t) => t.sort().clone(),
         };
         if !sort.is_unsorted() {
-            out.insert(name.clone(), sort);
+            out.insert(Symbol::of(name), sort);
         }
     }
     out
@@ -546,7 +547,7 @@ pub fn definition_sorts(definitions: &Definitions) -> Sorts {
 /// pair, and H(m) := {1, …, m} is a set, which `|H(m)|` asks of it to read
 /// as a size and not as an absolute value.
 fn rule_sort(rule: &Rule) -> Sort {
-    let read = &rule.body.sort;
+    let read = &rule.body.sort();
     let value = read
         .full()
         .cloned()
@@ -591,14 +592,15 @@ pub fn define_sorts(
             .member_of()
             .map(|d| element_sort(d, sorts))
             .unwrap_or_default();
-        out.insert(p.name.clone(), held);
-        out.reals.shift_remove(&p.name);
-        if p.member_of().is_some() {
-            let domain = p.domain_written(path, line).formula()?.read(g, sorts)?;
-            if powers::needs_not_be_whole(&domain, &|name| sorts.reals.contains(name)) {
-                out.reals.insert(p.name.clone());
+        out.insert(Symbol::of(&p.name), held);
+        let real = match p.member_of() {
+            Some(_) => {
+                let domain = p.domain_written(path, line).formula()?.read(g, sorts)?;
+                powers::needs_not_be_whole(&domain, &|name| sorts.reals.contains(name))
             }
-        }
+            None => false,
+        };
+        out.set_real(&p.name, real);
     }
     Ok(out)
 }
@@ -725,10 +727,10 @@ pub fn cited_statement(thm: &Theorem, env: Env) -> CitedStatement {
     let definitions = statement_definitions(thm, env, &own);
     let mut sorts = Sorts::new();
     for (k, v) in &definition_sorts(&definitions) {
-        sorts.insert(k.clone(), v.clone());
+        sorts.insert(*k, v.clone());
     }
     for (k, v) in &own {
-        sorts.insert(k.clone(), v.clone());
+        sorts.insert(*k, v.clone());
     }
     sorts.ranges = own.ranges;
     sorts.imported = own.imported;
@@ -759,17 +761,18 @@ pub fn sorts_in_scope(thm: &Theorem, env: Env) -> Sorts {
 /// settles a name's sort is a defect the checker reports (`cited_sorts`).
 pub fn settled(reader: &infer::Reader, store: &infer::Store) -> Sorts {
     let mut out = Sorts::new();
-    out.ranges = reader.ranges.clone();
-    out.imported = reader.imported.clone();
+    out.ranges = Arc::clone(&reader.ranges);
+    out.imported = Arc::clone(&reader.imported);
     out.phrases = reader.phrases.clone();
-    out.reals = reader.reals.clone();
+    out.reals = Arc::clone(&reader.reals);
+    out.reserve(reader.env.len());
     for (name, term) in &reader.env {
         match infer::sort(store, term) {
             Some(sort) => {
-                out.insert(name.clone(), sort);
+                out.insert(*name, sort);
             }
             None => {
-                out.unsettled.insert(name.clone());
+                out.unsettled.insert(*name);
             }
         }
     }

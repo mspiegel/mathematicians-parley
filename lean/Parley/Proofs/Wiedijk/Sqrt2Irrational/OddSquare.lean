@@ -11,6 +11,7 @@ public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -31,7 +32,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.Sqrt2Irrational.OddSquare
 
-theorem odd_square (n : ℤ) (hH2 : Odd n) :
+lemma odd_square (n : ℤ) (hH2 : Odd n) :
     Odd (n ^ 2) := by
   -- 1. obtain k: def:odd, from H2
   obtain ⟨k, s1⟩ := ((Parley.Items.Stdlib.Divisibility.def_odd (n := n))).mp hH2

@@ -141,7 +141,7 @@ theorem euclid-perfect
     requires p − 1 ∈ ℕ₀: mun:nat-minus-one n := p
     requires 2^p − 1 ∈ ℕ: mun:prime-nat p := 2^p − 1, from H2
 
-theorem odd-part
+lemma odd-part
   note        Every natural number is a power of 2 times an odd number. An
               odd number is 2^0 times itself, and an even number is twice a
               smaller one, which is a power of 2 times an odd number by
@@ -266,7 +266,7 @@ theorem odd-part
 5.  There is k ∈ ℕ₀ with there is m ∈ ℕ with m is odd and n = 2^k·m.
     D1, from 4
 
-theorem three-divisors
+lemma three-divisors
   note        1, e and m are three different divisors of m, and σ(m) sums
               all of them, so it is at least their sum.
   let m ∈ ℕ                                                           (H1)
@@ -317,7 +317,7 @@ theorem euler-perfect
   then there is p ∈ ℕ with 2^p − 1 is prime and n = 2^(p − 1)·(2^p − 1)
 
 1.  k ∈ ℕ₀. m ∈ ℕ. m is odd. n = 2^k·m.
-    obtain k, m: thm:odd-part
+    obtain k, m: lem:odd-part
 
 2.  k ≠ 0
     contradiction
@@ -481,7 +481,7 @@ let c = m/(2^p − 1), a positive integer                               (D3)
            def:divides d := c, n := m, from 23.6
 
     23.8.  σ(m) ≥ 1 + c + m
-           thm:three-divisors e := c, from 23.4, 23.5, 23.7
+           lem:three-divisors e := c, from 23.4, 23.5, 23.7
 
     23.9.  1 + c + m ≤ m + c
            transitivity, from 23.8, 22
@@ -518,7 +518,7 @@ let c = m/(2^p − 1), a positive integer                               (D3)
            inequalities, from 26.1, 26.2
 
     26.5.  σ(m) ≥ 1 + d + m
-           thm:three-divisors e := d, from A1, 26.3, 26.4
+           lem:three-divisors e := d, from A1, 26.3, 26.4
 
     26.6.  1 + d + m ≤ m + 1
            transitivity, from 26.5, 25

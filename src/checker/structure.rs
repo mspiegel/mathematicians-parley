@@ -2,6 +2,7 @@
 //! reach, imports, definitions, and the forms justifications take.
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 use std::{iter, slice};
 
 use indexmap::{IndexMap, IndexSet};
@@ -18,6 +19,7 @@ use crate::corpus::{
 use crate::formula::library::Function;
 use crate::formula::notation_id::NotationId;
 use crate::formula::page::{made, made_by_name, numeral, Written};
+use crate::formula::symbol::Symbol;
 use crate::formula::token::{Token, TokenKind};
 use crate::formula::{holds, notation, Grammar, Node, Sort, Sorts, Whole};
 use crate::matching::Defined;
@@ -80,12 +82,14 @@ pub fn out_of_reach(
         .then_some("which is in another part of the block")
 }
 
-/// Where a label is declared: a hypothesis, a define, or a block's opener.
+/// Where a label is declared: a hypothesis, a define, a block's opener, or
+/// a `suffices` line, whose label names its goal.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Declared {
     Hypothesis(usize),
     Define(usize),
     Block(usize),
+    Goal(usize),
 }
 
 /// Hypothesis labels hold throughout a proof. A label declared by a block
@@ -133,6 +137,15 @@ pub fn labels_in_scope(
         for o in &other.openers {
             if o.part.is_none() || child.is_some_and(|c| c.part == o.part) {
                 out.insert(o.label.clone(), Declared::Block(o.line));
+            }
+        }
+    }
+    // The goal of a `suffices` line is what the proof proves, so only the
+    // line's own justification, after the proof, may cite it.
+    if step.number.is_closing() {
+        for other in &thm.steps {
+            if let Some(label) = &other.label {
+                out.insert(label.clone(), Declared::Goal(other.line));
             }
         }
     }
@@ -535,8 +548,8 @@ pub fn check_blocks(
                     &thm.path,
                     s.line,
                     format!(
-                        "step {} stands outside the theorem's block; under `by` every step is in one of its parts",
-                        s.number
+                        "{} stands outside the theorem's block; under `by` every step is in one of its parts",
+                        s.called()
                     ),
                 );
             }
@@ -564,8 +577,8 @@ pub fn check_blocks(
                     )
                 }
                 None => format!(
-                    "step {} is justified by {head}, which needs a block, and has no sub-steps",
-                    step.number
+                    "{} is justified by {head}, which needs a block, and has no sub-steps",
+                    step.called()
                 ),
             };
             report.say(&thm.path, step.line, said);
@@ -575,8 +588,8 @@ pub fn check_blocks(
                 &thm.path,
                 step.line,
                 format!(
-                    "step {} has sub-steps but its justification {head} takes no block",
-                    step.number
+                    "{} has sub-steps but its justification {head} takes no block",
+                    step.called()
                 ),
             );
         }
@@ -597,8 +610,8 @@ pub fn check_blocks(
                 &thm.path,
                 step.line,
                 format!(
-                    "step {} is a calculation, which writes its chain and opens no block of steps",
-                    step.number
+                    "{} is a calculation, which writes its chain and opens no block of steps",
+                    step.called()
                 ),
             );
         }
@@ -867,11 +880,11 @@ fn letters_bound(claim: &Node, known: &Known) -> Vec<String> {
             return out;
         };
         for &h in &binds.held {
-            if let Some(name) = node.children.get(h).filter(|c| c.is_name()) {
-                out.push(name.text.to_string());
+            if let Some(name) = node.children().get(h).filter(|c| c.is_name()) {
+                out.push(name.text().to_string());
             }
         }
-        let Some(body) = binds.body.last().and_then(|&b| node.children.get(b)) else {
+        let Some(body) = binds.body.last().and_then(|&b| node.children().get(b)) else {
             return out;
         };
         node = body;
@@ -889,16 +902,16 @@ fn check_step_part(report: &mut Report, thm: &Theorem, step: &Step, known: &Know
     let Some(claim) = known.whole_as_written(&step.claim) else {
         return; // `check_formulas` says it does not read
     };
-    let (letter, set) = match (claim.notation(), claim.children.as_slice()) {
+    let (letter, set) = match (claim.notation(), claim.children()) {
         (FOR_ALL, [letter, set, body])
-            if letter.is_name() && !body.names().contains(letter.text.as_str()) =>
+            if letter.is_name() && !body.names().contains(letter.text().as_str()) =>
         {
             report.say(
                 &thm.path,
                 step.line,
                 format!(
                     "{called} inducts on {k}, and what it says of every {k} does not mention {k}; the induction does no work, and the statement is a step of its own",
-                    k = letter.text
+                    k = letter.text()
                 ),
             );
             return;
@@ -915,7 +928,7 @@ fn check_step_part(report: &mut Report, thm: &Theorem, step: &Step, known: &Know
             return;
         }
     };
-    if let Some(over) = step.just.on.as_ref().filter(|on| **on != letter.text) {
+    if let Some(over) = step.just.on.as_ref().filter(|on| **on != letter.text()) {
         report.say(
             &thm.path,
             step.line,
@@ -929,14 +942,14 @@ fn check_step_part(report: &mut Report, thm: &Theorem, step: &Step, known: &Know
     // The letter an induction runs over is its own: one the page has
     // introduced where the induction stands would be two things at once.
     if letters_introduced(thm, &CheckedTheorem::of(thm), step, known)
-        .contains(letter.text.as_str())
+        .contains(letter.text().as_str())
     {
         report.say(
             &thm.path,
             step.line,
             format!(
                 "{called} is an induction on {k}, and {k} is a letter already introduced here; an induction runs over a letter of its own",
-                k = letter.text
+                k = letter.text()
             ),
         );
     }
@@ -968,8 +981,8 @@ fn check_step_part(report: &mut Report, thm: &Theorem, step: &Step, known: &Know
         let fixed = head
             .filter(|(first, second)| first.kind == Intro::Let && second.is_hypothesis)
             .and_then(|(first, _)| let_said(first, thm, known));
-        let opened = fixed.as_ref().is_some_and(|f| match f.children.as_slice() {
-            [k, x] => k.text == letter.text && known.alike(x, set),
+        let opened = fixed.as_ref().is_some_and(|f| match f.children() {
+            [k, x] => k.text() == letter.text() && known.alike(x, set),
             _ => false,
         });
         let adds = match whole {
@@ -993,7 +1006,7 @@ fn check_step_part(report: &mut Report, thm: &Theorem, step: &Step, known: &Know
             report.say(&thm.path, *no, said);
         }
         for o in opens.iter().filter(|o| o.is_hypothesis) {
-            let Some(said) = o.hypothesis_for.as_ref().filter(|k| **k != letter.text)
+            let Some(said) = o.hypothesis_for.as_ref().filter(|k| **k != letter.text())
             else {
                 continue;
             };
@@ -1002,7 +1015,7 @@ fn check_step_part(report: &mut Report, thm: &Theorem, step: &Step, known: &Know
                 o.line,
                 format!(
                     "the induction hypothesis is for {said}, and {called} is said for all {}",
-                    letter.text
+                    letter.text()
                 ),
             );
         }
@@ -1012,7 +1025,7 @@ fn check_step_part(report: &mut Report, thm: &Theorem, step: &Step, known: &Know
 /// The set whose parts an induction runs over: X of a claim "for all Y ⊆ X,
 /// …", which reads as "for all Y ∈ 𝒫X"; None for an induction over numbers.
 pub(super) fn parts_of(set: &Node) -> Option<&Node> {
-    match (set.notation(), set.children.as_slice()) {
+    match (set.notation(), set.children()) {
         (POWERSET, [whole]) => Some(whole),
         _ => None,
     }
@@ -1026,7 +1039,8 @@ pub(super) fn let_said(opener: &Opener, thm: &Theorem, known: &Known) -> Option<
     if !matches!(i.form, Form::Member | Form::Part { .. }) {
         return None;
     }
-    i.asserted(known.env.g, &known.sorts).ok()?.pop()
+    let said = i.asserted(known.env.g, &known.sorts).ok()?.pop()?;
+    Some(known.systems_read(said))
 }
 
 /// Whether `opener` is the third line of a step part over the parts of
@@ -1045,8 +1059,10 @@ fn adds_a_member(
         return false;
     };
     let rest = made(known.env.g, WITHOUT, vec![whole.clone(), letter.clone()]);
-    match said.children.as_slice() {
-        [a, from] => a.is_name() && a.text != letter.text && known.alike(from, &rest),
+    match said.children() {
+        [a, from] => {
+            a.is_name() && a.text() != letter.text() && known.alike(from, &rest)
+        }
         _ => false,
     }
 }
@@ -1132,7 +1148,7 @@ fn check_induction_runs(
     }
     let first_of = |label: &str| rules::digit_of(label).map(|d| d.to_string());
     let begins = (set.notation() == NUMBER_SYSTEMS)
-        .then(|| rules::System::of_sign(&set.text))
+        .then(|| rules::System::of_sign(&set.text()))
         .flatten()
         .and_then(|s| rules::lookup(rules::INDUCTION, s.label()))
         .and_then(|(_, start)| first_of(start));
@@ -1202,7 +1218,7 @@ pub fn check_chain(report: &mut Report, thm: &Theorem, step: &Step) {
         report.say(
             &thm.path,
             step.line,
-            format!("step {} is a calculation with no chain", step.number),
+            format!("{} is a calculation with no chain", step.called()),
         );
     }
     // A chain the skeleton cannot cut is refused as the build refuses it.
@@ -1320,7 +1336,7 @@ pub fn check_citations(
         // The step's own `from` list: a calculation gathers its links'
         // citations, and two links may cite one line.
         let own = &just.from;
-        let what = format!("step {}", step.number);
+        let what = step.called();
         for r in named_twice(own) {
             report.say(&thm.path, just.line, cited_twice(&what, r));
         }
@@ -1340,8 +1356,8 @@ pub fn check_citations(
                             &scopes[thm.scope],
                             r,
                             format!(
-                                "step {} cites {r}, which is not in scope here",
-                                step.number
+                                "{} cites {r}, which is not in scope here",
+                                step.called()
                             ),
                         ),
                     );
@@ -1352,10 +1368,7 @@ pub fn check_citations(
                 None => report.say(
                     &thm.path,
                     just.line,
-                    format!(
-                        "step {} cites line {r}, which does not exist",
-                        step.number
-                    ),
+                    format!("{} cites line {r}, which does not exist", step.called()),
                 ),
                 Some(cited) => {
                     let cited = StepPlace::Step(cited);
@@ -1363,7 +1376,7 @@ pub fn check_citations(
                         report.say(
                             &thm.path,
                             just.line,
-                            format!("step {} cites line {r}, {why}", step.number),
+                            format!("{} cites line {r}, {why}", step.called()),
                         );
                     }
                 }
@@ -1375,8 +1388,8 @@ pub fn check_citations(
                     &thm.path,
                     just.line,
                     format!(
-                        "step {} instantiates {target}; the target of instantiate is a line or a label, never an item",
-                        step.number
+                        "{} instantiates {target}; the target of instantiate is a line or a label, never an item",
+                        step.called()
                     ),
                 );
             }
@@ -1639,7 +1652,7 @@ pub fn check_run_together(
     // A run of letters the lexer read whole as a word, between the bars of
     // |xy| or straight after ∠, where two names were meant.
     let whole = |t: &Token, next: Option<&Token>| {
-        words.contains(&t.text)
+        words.contains(t.text.as_str())
             && t.text.chars().count() > 1
             && !next.is_some_and(|n| {
                 n.kind == TokenKind::Name && n.at == t.at + t.text.chars().count()
@@ -1666,8 +1679,8 @@ pub fn check_run_together(
                     &thm.path,
                     s.line,
                     format!(
-                        "step {} writes {} in a notation whose holes are adjacent, and {} is a declared word; rename one of the names so the two do not run together",
-                        s.number,
+                        "{} writes {} in a notation whose holes are adjacent, and {} is a declared word; rename one of the names so the two do not run together",
+                        s.called(),
                         repr(&t.text),
                         repr(&t.text)
                     ),
@@ -1701,9 +1714,10 @@ pub fn check_capture(report: &mut Report, thm: &Theorem, known: &Known) {
                     continue;
                 };
                 for &at in &binds.held {
-                    if let Some(letter) = node.children.get(at).filter(|l| l.is_name())
+                    if let Some(letter) =
+                        node.children().get(at).filter(|l| l.is_name())
                     {
-                        bound.insert(letter.text.to_string());
+                        bound.insert(letter.text().to_string());
                     }
                 }
             }
@@ -1725,7 +1739,7 @@ pub fn check_capture(report: &mut Report, thm: &Theorem, known: &Known) {
             // Substituting a variable for itself changes nothing and cannot
             // capture. A term that merely mentions the bound name does: that
             // mention refers to an outer binding and would be swallowed.
-            if value.is_name() && value.text == n.name {
+            if value.is_name() && value.text() == n.name {
                 continue;
             }
             let named = value.names();
@@ -1736,8 +1750,8 @@ pub fn check_capture(report: &mut Report, thm: &Theorem, known: &Known) {
                     &thm.path,
                     s.just.line,
                     format!(
-                        "step {} substitutes a term naming {}, which is bound where it lands; a substitution may not capture",
-                        s.number,
+                        "{} substitutes a term naming {}, which is bound where it lands; a substitution may not capture",
+                        s.called(),
                         shown.join(", ")
                     ),
                 );
@@ -1757,7 +1771,7 @@ pub fn check_ranges(
     path: &str,
     ranges: &[Range],
     lets: &[Written],
-    tokens: &[Vec<Token>],
+    tokens: &[Arc<Vec<Token>>],
     env: crate::sorts::Env,
     sorts: &Sorts,
 ) {
@@ -1766,14 +1780,15 @@ pub fn check_ranges(
         let set = Written::new(&range.set, path, range.line);
         match set.formula().and_then(|s| s.read(env.g, sorts)) {
             Err(p) => report.say(path, range.line, p.message),
-            Ok(set) if holds(&set.sort).is_none() && !set.sort.is("set") => report.say(
-                path,
-                range.line,
-                format!(
-                    "{} is not a set, so nothing can range over it",
-                    repr(&range.set)
+            Ok(set) if holds(set.sort()).is_none() && !set.sort().is("set") => report
+                .say(
+                    path,
+                    range.line,
+                    format!(
+                        "{} is not a set, so nothing can range over it",
+                        repr(&range.set)
+                    ),
                 ),
-            ),
             Ok(_) => {}
         }
         for name in &range.names {
@@ -1832,7 +1847,7 @@ pub fn check_ranges(
         let [membership] = put.as_slice() else {
             continue;
         };
-        let set = &membership.children[1];
+        let set = &membership.children()[1];
         if !set.spelt_alike(&over) {
             report.say(
                 path,
@@ -1876,17 +1891,17 @@ pub fn check_sorts(report: &mut Report, thm: &Theorem, known: &Known) {
         for v in &s.just.obtained {
             let stated = said.iter().any(|n| {
                 SAYING.contains(&n.notation())
-                    && n.children
+                    && n.children()
                         .first()
-                        .is_some_and(|x| x.is_name() && x.text == *v)
+                        .is_some_and(|x| x.is_name() && x.text() == *v)
             });
             if !stated {
                 report.say(
                     &thm.path,
                     s.line,
                     format!(
-                        "step {} obtains {v} without stating its sort; the claim of an obtain states the membership of each name it introduces, so no sort is inferred",
-                        s.number
+                        "{} obtains {v} without stating its sort; the claim of an obtain states the membership of each name it introduces, so no sort is inferred",
+                        s.called()
                     ),
                 );
             }
@@ -1921,8 +1936,8 @@ pub fn check_readings(report: &mut Report, thm: &Theorem) {
                     &thm.path,
                     *line,
                     format!(
-                        "step {} carries a note and opens no block; a note says what a block is doing",
-                        step.number
+                        "{} carries a note and opens no block; a note says what a block is doing",
+                        step.called()
                     ),
                 );
             }
@@ -1958,8 +1973,10 @@ pub fn check_steps_used(report: &mut Report, thm: &Theorem, relied: &BTreeSet<St
     }
     for (i, step) in thm.steps.iter().enumerate() {
         let number = step.number.to_string();
-        // The theorem proved `by` a method is what the proof ends with.
-        if cited.contains(&number) || step.proves_theorem() {
+        // The theorem proved `by` a method is what the proof ends with, and
+        // a `suffices` line's step gives the statement after it.
+        if cited.contains(&number) || step.proves_theorem() || step.number.is_closing()
+        {
             continue;
         }
         let depth = step.number.depth();
@@ -1988,7 +2005,8 @@ pub fn check_steps_used(report: &mut Report, thm: &Theorem, relied: &BTreeSet<St
             &thm.path,
             step.line,
             format!(
-                "step {number} is cited by nothing, and is not the last step of its part"
+                "{} is cited by nothing, and is not the last step of its part",
+                step.called()
             ),
         );
     }
@@ -2018,7 +2036,7 @@ pub fn check_last_step(report: &mut Report, thm: &Theorem, known: &Known) {
         report.say(
             &thm.path,
             thm.line,
-            format!("theorem {} has no steps", thm.name),
+            format!("{} {} has no steps", thm.called, thm.name),
         );
         return;
     };
@@ -2043,8 +2061,9 @@ pub fn check_last_step(report: &mut Report, thm: &Theorem, known: &Known) {
             &thm.path,
             last.line,
             format!(
-                "step {} is the last, and does not claim what {} states",
-                last.number, thm.name
+                "{} is the last, and does not claim what {} states",
+                last.called(),
+                thm.name
             ),
         );
     }
@@ -2052,7 +2071,7 @@ pub fn check_last_step(report: &mut Report, thm: &Theorem, known: &Known) {
 
 /// The files of the corpus, each with its theorems, in the order the
 /// theorems were read.
-fn by_file(theorems: &[Theorem]) -> IndexMap<&str, Vec<&Theorem>> {
+fn by_file(theorems: &[Arc<Theorem>]) -> IndexMap<&str, Vec<&Theorem>> {
     let mut files: IndexMap<&str, Vec<&Theorem>> = IndexMap::new();
     for thm in theorems {
         files.entry(thm.module()).or_default().push(thm);
@@ -2086,7 +2105,7 @@ fn functions_defined(text: &str) -> Vec<String> {
 pub fn check_function_imports(
     report: &mut Report,
     scopes: &[FileScope],
-    files_tokens: &[Vec<Vec<Token>>],
+    files_tokens: &[Vec<Arc<Vec<Token>>>],
 ) {
     for (scope, tokens) in scopes.iter().zip(files_tokens) {
         let mut seen: IndexSet<&str> = IndexSet::new();
@@ -2114,10 +2133,10 @@ pub fn check_function_imports(
 /// The tokens of every formula each file of `scopes` writes, by the file's
 /// place (`file_tokens`).
 pub fn files_tokens(
-    theorems: &[Theorem],
+    theorems: &[Arc<Theorem>],
     scopes: &[FileScope],
     g: &Grammar,
-) -> Vec<Vec<Vec<Token>>> {
+) -> Vec<Vec<Arc<Vec<Token>>>> {
     let mut by_scope: Vec<Vec<&Theorem>> = vec![Vec::new(); scopes.len()];
     for t in theorems {
         by_scope[t.scope].push(t);
@@ -2135,8 +2154,8 @@ fn file_tokens(
     theorems: &[&Theorem],
     scope: &FileScope,
     g: &Grammar,
-) -> Vec<Vec<Token>> {
-    let mut out: Vec<Vec<Token>> =
+) -> Vec<Arc<Vec<Token>>> {
+    let mut out: Vec<Arc<Vec<Token>>> =
         theorems.iter().flat_map(|t| theorem_tokens(t, g)).collect();
     let defines: Vec<Written> =
         scope.defines.iter().flat_map(define_formulas).collect();
@@ -2156,11 +2175,11 @@ fn file_tokens(
 /// of its own.
 pub fn check_function_names(
     report: &mut Report,
-    theorems: &[Theorem],
+    theorems: &[Arc<Theorem>],
     scopes: &[FileScope],
     functions: &IndexMap<String, Function>,
 ) {
-    let mut say = |path: &str, no: usize, name: &str, imported: &IndexSet<String>| {
+    let mut say = |path: &str, no: usize, name: &str, imported: &IndexSet<Symbol>| {
         if let Some(f) = functions.get(name).filter(|_| imported.contains(name)) {
             report.say(
                 path,
@@ -2247,8 +2266,11 @@ pub fn check_file_defines(report: &mut Report, env: crate::sorts::Env) {
             // the define writes is one of its arguments, or a name an import
             // or a define above it gives: `for k ∈ {1, …, N}` written there
             // names an N nothing gives.
-            let mut given: BTreeSet<String> =
-                scope.function_names().into_iter().collect();
+            let mut given: BTreeSet<String> = scope
+                .function_names()
+                .into_iter()
+                .map(|name| name.to_string())
+                .collect();
             given.extend(
                 visible(env.scopes, src, d.line)
                     .into_iter()
@@ -2287,10 +2309,10 @@ pub fn check_file_defines(report: &mut Report, env: crate::sorts::Env) {
 /// (`files_tokens`, by scope).
 pub fn check_phrase_imports(
     report: &mut Report,
-    theorems: &[Theorem],
+    theorems: &[Arc<Theorem>],
     scopes: &[FileScope],
     records: &[Record],
-    files_tokens: &[Vec<Vec<Token>>],
+    files_tokens: &[Vec<Arc<Vec<Token>>>],
 ) {
     let phrases: IndexMap<String, &Record> = records
         .iter()
@@ -2305,10 +2327,10 @@ pub fn check_phrase_imports(
             .collect();
         for i in &scope.items {
             let full = i.full();
-            let Some(notation) = phrases.get(&full) else {
+            let Some(notation) = phrases.get(full.as_str()) else {
                 continue;
             };
-            if cited.contains(&full) {
+            if cited.contains(full.as_str()) {
                 continue;
             }
             let pattern = notation.field("pattern").unwrap_or_default();
@@ -2416,8 +2438,7 @@ pub fn check_phrases(report: &mut Report, records: &[Record], env: crate::sorts:
                     Err(problem) => say(report, problem.message),
                 }
             }
-            let Some([_, meaning]) = read.as_ref().map(|r| r.children.as_slice())
-            else {
+            let Some([_, meaning]) = read.as_ref().map(|r| r.children()) else {
                 continue;
             };
             let free = matching::free_names(meaning, &binders);
@@ -2468,9 +2489,9 @@ pub fn check_phrases(report: &mut Report, records: &[Record], env: crate::sorts:
 
 pub fn check_definitions(
     report: &mut Report,
-    theorems: &[Theorem],
+    theorems: &[Arc<Theorem>],
     scopes: &[FileScope],
-    files_tokens: &[Vec<Vec<Token>>],
+    files_tokens: &[Vec<Arc<Vec<Token>>>],
 ) {
     for thms in by_file(theorems).values() {
         let scope_id = thms[0].scope;
@@ -2530,7 +2551,9 @@ pub fn check_definitions(
         }
         let written = names_written(&files_tokens[scope_id]);
         for i in &scope.imports {
-            if scope.linked.contains_key(&i.alias) && !written.contains(&i.alias) {
+            if scope.linked.contains_key(&i.alias)
+                && !written.contains(i.alias.as_str())
+            {
                 let message = if i.alias != i.name {
                     format!(
                         "imports definition {} as {} and never uses it",
@@ -2643,7 +2666,7 @@ pub fn check_definitions(
 /// imports as any proof file does and is part of it.
 pub fn check_imports(
     report: &mut Report,
-    theorems: &[Theorem],
+    theorems: &[Arc<Theorem>],
     scopes: &[FileScope],
     items: &IndexMap<String, Item>,
     library: &IndexSet<String>,
@@ -2658,7 +2681,7 @@ pub fn check_imports(
         for thm in thms {
             given
                 .entry(thm.name.as_str())
-                .or_insert_with(|| format!("theorem {} of this file", thm.name));
+                .or_insert_with(|| format!("{} {} of this file", thm.called, thm.name));
         }
         for i in &scope.imports {
             given
@@ -2675,7 +2698,7 @@ pub fn check_imports(
         for i in &scope.items {
             let (no, full_name) = (i.line, i.full());
             let keyword = &i.said;
-            if !imported.insert(full_name.clone()) {
+            if !imported.insert(full_name.to_string()) {
                 report.say(path, no, format!("{full_name} is imported twice"));
                 continue;
             }
@@ -2695,7 +2718,7 @@ pub fn check_imports(
             // library proof cites its subject's records as it cites its own
             // theorems.
             if i.module == *module {
-                let what = match items.get(&full_name) {
+                let what = match items.get(full_name.as_str()) {
                     Some(Item::Record(_)) => {
                         format!("an item of {module}, this file's subject")
                     }
@@ -2716,7 +2739,7 @@ pub fn check_imports(
                 );
                 continue;
             }
-            match items.get(&full_name) {
+            match items.get(full_name.as_str()) {
                 None => report.say(
                     path,
                     no,
@@ -2748,8 +2771,8 @@ pub fn check_imports(
             // A phrase's define is imported to write the phrase as much as to
             // cite it, which `check_phrase_imports` asks once the file is
             // lexed.
-            let phrase = matches!(items.get(&i.full()), Some(Item::Record(r)) if r.phrase.is_some());
-            if !cited.contains(&i.full()) && !phrase {
+            let phrase = matches!(items.get(i.full().as_str()), Some(Item::Record(r)) if r.phrase.is_some());
+            if !cited.contains(i.full().as_str()) && !phrase {
                 report.say(
                     path,
                     i.line,
@@ -2814,7 +2837,7 @@ pub fn check_imports(
 /// on one it forbids.
 pub fn check_forbids(
     report: &mut Report,
-    theorems: &[Theorem],
+    theorems: &[Arc<Theorem>],
     scopes: &[FileScope],
     items: &IndexMap<String, Item>,
 ) {
@@ -2862,7 +2885,7 @@ pub fn check_forbids(
         let imported = scope
             .items
             .iter()
-            .map(|i| (i.full(), i.line))
+            .map(|i| (i.full().to_string(), i.line))
             .chain(
                 scope
                     .imports
@@ -2903,11 +2926,11 @@ fn defined_in(scopes: &[FileScope], module: &str, name: &str) -> bool {
 /// cycle of those imports.
 pub fn check_citation_cycles(
     report: &mut Report,
-    theorems: &[Theorem],
+    theorems: &[Arc<Theorem>],
     records: &[Record],
 ) {
     let ours: IndexMap<String, &Theorem> =
-        theorems.iter().map(|t| (t.qualified(), t)).collect();
+        theorems.iter().map(|t| (t.qualified(), &**t)).collect();
     // A record proved by a Parley proof is reached through that proof, in
     // whichever build proves it so: a proof that cites the record rests on
     // the proof the record names.
@@ -2963,7 +2986,7 @@ fn cycles_from<'g>(
             report.say(
                 &thm.path,
                 *line,
-                format!("theorem {} cites itself", thm.name),
+                format!("{} {} cites itself", thm.called, thm.name),
             );
         } else if let Some(at) = trail.iter().position(|t| t == cited) {
             let mut cycle: Vec<&str> =
@@ -2973,7 +2996,8 @@ fn cycles_from<'g>(
                 &thm.path,
                 *line,
                 format!(
-                    "theorem {} cites {}, which closes a cycle of citations: {}",
+                    "{} {} cites {}, which closes a cycle of citations: {}",
+                    thm.called,
                     thm.name,
                     ours[cited.as_str()].name,
                     cycle.join(" → ")
@@ -3021,7 +3045,7 @@ pub fn letters_in_scope(
             .into_iter()
             .map(|v| v.name.clone()),
     );
-    out.extend(known.sorts.imported.iter().cloned());
+    out.extend(known.sorts.imported.iter().map(Symbol::to_string));
     for (i, d) in thm.defines.iter().enumerate() {
         if shape.define_in_scope(thm, i, step) {
             if let Built(said) = define_parts(&d.text) {
@@ -3060,11 +3084,11 @@ pub fn hypotheses_introduce(thm: &Theorem, known: &Known) -> BTreeSet<String> {
 /// a number system or a group's set, or is a subgroup; None for any other
 /// assumption.
 fn assumed_name(said: &Node, sorts: &Sorts) -> Option<String> {
-    let [name, of] = said.children.as_slice() else {
+    let [name, of] = said.children() else {
         return None;
     };
     let group_set = sorts
-        .get(of.text.as_str())
+        .get(of.text().as_str())
         .is_some_and(|s| s.is("group-set"));
     let in_a_group = of.is_name() && group_set;
     let introduces = match said.notation() {
@@ -3072,7 +3096,7 @@ fn assumed_name(said: &Node, sorts: &Sorts) -> Option<String> {
         MEMBERSHIP => of.notation() == NUMBER_SYSTEMS || in_a_group,
         _ => false,
     };
-    (introduces && name.is_name()).then(|| name.text.to_string())
+    (introduces && name.is_name()).then(|| name.text().to_string())
 }
 
 /// The letters the page introduces that are in scope at `step`: the
@@ -3114,7 +3138,7 @@ pub fn letters_introduced(
 /// introduce itself: `own`, and what the text binds.
 pub fn defined_below(
     thm: &Theorem,
-    tokens: &[Vec<Token>],
+    tokens: &[Arc<Vec<Token>>],
     own: &BTreeSet<String>,
     scopes: &[FileScope],
 ) -> Vec<(String, usize)> {

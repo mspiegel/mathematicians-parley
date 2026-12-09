@@ -156,7 +156,7 @@ pub fn statements_renamed(
             }
         }
     }
-    let item = re(r"\bthm:([A-Za-z0-9′-]+)");
+    let item = re(r"\b(?:thm|lem):([A-Za-z0-9′-]+)");
     // A renaming that would give a cited letter itself, `A := P` as
     // `P := P`, is not made: no proof writes that pair where matching finds
     // the letter (`SYNTAX.md`, no pair says what goes without saying).
@@ -477,10 +477,36 @@ pub fn parts_named(ctx: &Context, path: &str, text: &str) -> Rewritten {
     }
 }
 
+/// The lines of the steps ending the block of a theorem proved `by` a
+/// method, or a part of that block. Each owes what the statement says there,
+/// the goal of its `suffices` line at the base or the step, which a define
+/// below the statement cannot name; a step's own block owes its claim, which
+/// the rewrite names the part in as well.
+fn ending_theorem_block(thm: &Theorem) -> BTreeSet<usize> {
+    let Some(whole) = thm.steps.iter().find(|s| s.proves_theorem()) else {
+        return BTreeSet::new();
+    };
+    let tops: Vec<usize> = thm
+        .steps
+        .iter()
+        .filter(|s| s.number.depth() == 1)
+        .map(|s| s.line)
+        .collect();
+    whole
+        .parts
+        .iter()
+        .skip(1)
+        .map(|(_, line)| *line)
+        .chain([usize::MAX])
+        .filter_map(|bound| tops.iter().copied().filter(|&l| l < bound).max())
+        .collect()
+}
+
 /// The parts a define could name, in the order the theorem first writes
 /// them: each number or set that binds a letter of its own, written in the
-/// claim of a step outside any block, whose free letters no binder of the
-/// claim holds and only the theorem's header introduces.
+/// claim of a step outside any block and not ending the theorem's block
+/// (`ending_theorem_block`), whose free letters no binder of the claim holds
+/// and only the theorem's header introduces.
 pub(super) fn parts_of(ctx: &Context, thm: &Theorem) -> Result<Vec<Part>, String> {
     let sorts = sorts_in_scope(
         thm,
@@ -502,9 +528,10 @@ pub(super) fn parts_of(ctx: &Context, thm: &Theorem) -> Result<Vec<Part>, String
         .into_iter()
         .filter(|l| !header.contains(l))
         .collect();
+    let ending = ending_theorem_block(thm);
     let mut out: Vec<Part> = Vec::new();
     for (index, step) in thm.steps.iter().enumerate() {
-        if step.number.depth() != 1 || step.impossible {
+        if step.number.depth() != 1 || step.impossible || ending.contains(&step.line) {
             continue;
         }
         for sentence in sentences(&step.claim_text()) {
@@ -520,14 +547,14 @@ pub(super) fn parts_of(ctx: &Context, thm: &Theorem) -> Result<Vec<Part>, String
                 .flat_map(|(n, b)| {
                     b.held
                         .iter()
-                        .filter_map(|&h| n.children.get(h))
+                        .filter_map(|&h| n.children().get(h))
                         .filter(|h| h.is_name())
-                        .map(|h| h.text.to_string())
+                        .map(|h| h.text().to_string())
                         .collect::<Vec<_>>()
                 })
                 .collect();
             for node in nodes.iter().skip(1) {
-                let term = node.sort.is("number") || node.sort.is("set");
+                let term = node.sort().is("number") || node.sort().is("set");
                 // Only a part the parser read from the sentence is cut from
                 // it: a node it built without reading has no text of its own
                 // to name.
@@ -551,7 +578,7 @@ pub(super) fn parts_of(ctx: &Context, thm: &Theorem) -> Result<Vec<Part>, String
                     out.push(Part {
                         text,
                         step: index,
-                        set: node.sort.is("set"),
+                        set: node.sort().is("set"),
                     });
                 }
             }
@@ -780,9 +807,9 @@ fn puts_identity_beside(
         .and_then(|sentence| sentence.read(&ctx.g, &sorts));
     let tree = read.unwrap_or_else(|p| panic!("step {}: {p}", step.number));
     let identity = |side: &Node| {
-        side.notation() == NUMERAL && matches!(side.text.as_str(), "0" | "1")
+        side.notation() == NUMERAL && matches!(side.text().as_str(), "0" | "1")
     };
-    let put: Vec<String> = match tree.children.as_slice() {
+    let put: Vec<String> = match tree.children() {
         [left, right] if identity(right) => vec![ctx.g.print(left)],
         [left, right] if identity(left) => vec![ctx.g.print(right)],
         _ => return false,
@@ -796,7 +823,7 @@ fn puts_identity_beside(
                     .written(sentence)
                     .is_some_and(|w| w.trim() == part.text)
         };
-        tree.walk().iter().any(|n| match n.children.as_slice() {
+        tree.walk().iter().any(|n| match n.children() {
             [a, b] => beside(a, b) || beside(b, a),
             _ => false,
         })

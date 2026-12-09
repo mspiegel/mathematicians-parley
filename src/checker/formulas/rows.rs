@@ -77,7 +77,7 @@ pub fn check_antisymmetry(
         .iter()
         .filter(|s| s.just.head.is(Method::Antisymmetry))
     {
-        let number = &step.number;
+        let called = step.called();
         let links = match cited_links(thm, step, known, "antisymmetry") {
             Ok(links) => links,
             Err(defect) => {
@@ -110,7 +110,7 @@ pub fn check_antisymmetry(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {number} cites by antisymmetry what is not two lines a ≤ b and b ≤ a, an order and its converse"
+                    "{called} cites by antisymmetry what is not two lines a ≤ b and b ≤ a, an order and its converse"
                 ),
             );
             continue;
@@ -131,7 +131,7 @@ pub fn check_antisymmetry(
                 &thm.path,
                 step.just.line,
                 format!(
-                    "step {number} claims {}, and its lines give {} = {}",
+                    "{called} claims {}, and its lines give {} = {}",
                     step.claim_text(),
                     known.print(&equation.left),
                     known.print(&equation.right)
@@ -269,7 +269,7 @@ pub fn check_inequality_rows(
         let Some(cut) = rows(&step.just, &thm.path) else {
             continue;
         };
-        let number = &step.number;
+        let called = step.called();
         let written = match cut {
             Ok(written) => written,
             Err(defect) => {
@@ -290,7 +290,9 @@ pub fn check_inequality_rows(
                 report.say(
                     &thm.path,
                     row.line,
-                    format!("a row of step {number} is no single relation of =, ≠, <, ≤, > or ≥"),
+                    format!(
+                        "a row of {called} is no single relation of =, ≠, <, ≤, > or ≥"
+                    ),
                 );
                 break;
             };
@@ -317,11 +319,11 @@ pub fn check_inequality_rows(
             let turned = cited_lines.iter().any(|line| line.says(&read[0], known));
             let said = if turned {
                 format!(
-                    "the first row of step {number} is the line it cites turned round; write the line as it is written, and turn it with a restate row"
+                    "the first row of {called} is the line it cites turned round; write the line as it is written, and turn it with a restate row"
                 )
             } else {
                 format!(
-                    "the first row of step {number} is not a line the step cites, written out with its label as its reason"
+                    "the first row of {called} is not a line the step cites, written out with its label as its reason"
                 )
             };
             report.say(&thm.path, written[0].line, said);
@@ -367,12 +369,12 @@ pub fn check_inequality_rows(
                     );
                 let said = if turned {
                     format!(
-                        "a row of step {number} is the row above {}, turned round; turning it round is a restate row of its own",
+                        "a row of {called} is the row above {}, turned round; turning it round is a restate row of its own",
                         row_said(&row.reason)
                     )
                 } else {
                     format!(
-                        "a row of step {number} is not the row above {}",
+                        "a row of {called} is not the row above {}",
                         row_said(&row.reason)
                     )
                 };
@@ -411,10 +413,10 @@ pub fn check_inequality_rows(
         {
             let said = if claimed.is_some_and(|c| c.says(last, known)) {
                 format!(
-                    "the last row of step {number} is its claim turned round; end with a restate row that writes the claim as it is written"
+                    "the last row of {called} is its claim turned round; end with a restate row that writes the claim as it is written"
                 )
             } else {
-                format!("the last row of step {number} is not its claim")
+                format!("the last row of {called} is not its claim")
             };
             report.say(&thm.path, written[written.len() - 1].line, said);
         }
@@ -588,7 +590,7 @@ pub(super) fn report_unreal(
 /// The two sides of an equation, an order or a disequality; none for
 /// anything else.
 pub(super) fn relation_sides(node: &Node) -> Vec<&Node> {
-    match (node.notation(), node.children.as_slice()) {
+    match (node.notation(), node.children()) {
         (EQUALITY | ORDER, [a, b]) => vec![a, b],
         (LOGICAL_NOT, [inner]) => relation_sides(inner),
         _ => Vec::new(),
@@ -598,7 +600,7 @@ pub(super) fn relation_sides(node: &Node) -> Vec<&Node> {
 /// Whether a sentence is an equation or a disequality, what `algebra`
 /// combines.
 pub(super) fn algebra_relation(node: &Node) -> bool {
-    match (node.notation(), node.children.as_slice()) {
+    match (node.notation(), node.children()) {
         (EQUALITY, [_, _]) => true,
         (LOGICAL_NOT, [inner]) => inner.notation() == EQUALITY,
         _ => false,
@@ -609,7 +611,7 @@ pub(super) fn algebra_relation(node: &Node) -> bool {
 /// coordinates (`METHODS.md`, Pairs), or the side itself.
 pub(super) fn coordinates_of<'n>(side: &'n Node, targets: &Targets) -> Vec<&'n Node> {
     if term_of_node(side, targets).label() == Some("cop") {
-        side.children.iter().collect()
+        side.children().iter().collect()
     } else {
         vec![side]
     }
@@ -617,7 +619,7 @@ pub(super) fn coordinates_of<'n>(side: &'n Node, targets: &Targets) -> Vec<&'n N
 
 /// The two sides of an equation or a disequality; none for anything else.
 pub(super) fn sides_of(node: &Node) -> Vec<&Node> {
-    match (node.notation(), node.children.as_slice()) {
+    match (node.notation(), node.children()) {
         (EQUALITY, [a, b]) => vec![a, b],
         (LOGICAL_NOT, [inner]) => sides_of(inner),
         _ => Vec::new(),
@@ -689,8 +691,7 @@ pub fn check_requires_combined(
             let Some(fact) = &said[i] else {
                 continue;
             };
-            let (MEMBERSHIP, [term, _]) = (fact.notation(), fact.children.as_slice())
-            else {
+            let (MEMBERSHIP, [term, _]) = (fact.notation(), fact.children()) else {
                 continue;
             };
             let others = said
@@ -833,7 +834,7 @@ pub fn check_method_cites_used(
                 report.say(
                     &thm.path,
                     step.just.line,
-                    format!("step {} cites {r} and uses nothing it says", step.number),
+                    format!("{} cites {r} and uses nothing it says", step.called()),
                 );
             }
         }
@@ -964,7 +965,7 @@ pub(super) fn inspection_holds(
         .flat_map(|stated| known.supplied_valued(stated, &known.citing_step(at.step)))
         .map(|n| term_of_node(&n, targets))
         .collect();
-    let what = format!("step {} claims {}", at.step.number, known.print(&claim));
+    let what = format!("{} claims {}", at.step.called(), known.print(&claim));
     match Facts::of(&cited).decide(&term_of_node(&claim, targets)) {
         Inspected::Holds => true,
         Inspected::Fails => {
@@ -1296,7 +1297,7 @@ fn held_at_with(
     // A claim said of every member is read at a member, as
     // `membership_holds` decides it: its letter in the set's system.
     if let (FOR_ALL, [bound, set, _]) =
-        (read.claimed.notation(), read.claimed.children.as_slice())
+        (read.claimed.notation(), read.claimed.children())
     {
         member_of(bound, set, &mut held.letters, &mut held.ranged);
     }
@@ -1403,30 +1404,26 @@ pub(super) fn member_beside(
         [one] => known.read_as_written(one),
         _ => None,
     };
-    let (claimed, written) = match (
-        read.claimed.notation(),
-        read.claimed.children.as_slice(),
-        as_page,
-    ) {
-        (FOR_ALL, [bound, set, body], written) => {
-            if !member_of(bound, set, &mut held.letters, &mut held.ranged) {
-                return None;
+    let (claimed, written) =
+        match (read.claimed.notation(), read.claimed.children(), as_page) {
+            (FOR_ALL, [bound, set, body], written) => {
+                if !member_of(bound, set, &mut held.letters, &mut held.ranged) {
+                    return None;
+                }
+                let written =
+                    written.and_then(|w| match (w.notation(), w.children()) {
+                        (FOR_ALL, [_, _, b]) => Some(b.clone()),
+                        _ => None,
+                    });
+                (body.clone(), written)
             }
-            let written =
-                written.and_then(|w| match (w.notation(), w.children.as_slice()) {
-                    (FOR_ALL, [_, _, b]) => Some(b.clone()),
-                    _ => None,
-                });
-            (body.clone(), written)
-        }
-        (_, _, written) => (read.claimed.clone(), written),
-    };
-    let (MEMBERSHIP, [term, set]) = (claimed.notation(), claimed.children.as_slice())
-    else {
+            (_, _, written) => (read.claimed.clone(), written),
+        };
+    let (MEMBERSHIP, [term, set]) = (claimed.notation(), claimed.children()) else {
         return None;
     };
     let system = (set.notation() == NUMBER_SYSTEMS)
-        .then(|| System::of_sign(&set.text))
+        .then(|| System::of_sign(&set.text()))
         .flatten()?;
     let given = held.given(targets, known);
     let shown = |by| {
@@ -1443,11 +1440,10 @@ pub(super) fn member_beside(
         return shown(ShownBy::Beside(Box::new(b)));
     }
     // A term a cited define writes out, read as its value.
-    let as_written =
-        written.and_then(|w| match (w.notation(), w.children.as_slice()) {
-            (MEMBERSHIP, [t, _]) => Some(t.clone()),
-            _ => None,
-        });
+    let as_written = written.and_then(|w| match (w.notation(), w.children()) {
+        (MEMBERSHIP, [t, _]) => Some(t.clone()),
+        _ => None,
+    });
     if as_written.is_some_and(|w| !known.alike(&w, term)) {
         return shown(ShownBy::Define {
             value: term.clone(),
@@ -1455,7 +1451,7 @@ pub(super) fn member_beside(
     }
     // A function's value by its type.
     if let Some(map) = methods_membership::value_typed_by(term, system, &given) {
-        if let [_, point] = term.children.as_slice() {
+        if let [_, point] = term.children() {
             return shown(ShownBy::Typed {
                 map: map.clone(),
                 at: point.clone(),
@@ -1479,20 +1475,17 @@ pub(super) fn membership_holds(
     let mut held = MembershipIn::of(at, &read, known);
     // A claim said of every member is decided at a member.
     let mut claimed = read.claimed.clone();
-    if let (FOR_ALL, [bound, set, body]) =
-        (claimed.notation(), claimed.children.as_slice())
-    {
+    if let (FOR_ALL, [bound, set, body]) = (claimed.notation(), claimed.children()) {
         if !member_of(bound, set, &mut held.letters, &mut held.ranged) {
             return false;
         }
         claimed = body.clone();
     }
-    let (MEMBERSHIP, [term, set]) = (claimed.notation(), claimed.children.as_slice())
-    else {
+    let (MEMBERSHIP, [term, set]) = (claimed.notation(), claimed.children()) else {
         return false;
     };
     let Some(system) = (set.notation() == NUMBER_SYSTEMS)
-        .then(|| System::of_sign(&set.text))
+        .then(|| System::of_sign(&set.text()))
         .flatten()
     else {
         return false;
@@ -1594,7 +1587,7 @@ impl MembershipIn {
         // is in that set: x ∈ [a, b] of "for all x ∈ [a, b], …", where a
         // function typed on [a, b] gives its value.
         if let (FOR_ALL, [bound, set, _]) =
-            (read.claimed.notation(), read.claimed.children.as_slice())
+            (read.claimed.notation(), read.claimed.children())
         {
             if let Some(member) =
                 page::made_as(known.env.g, "_ ∈ _", vec![bound.clone(), set.clone()])
@@ -1613,7 +1606,7 @@ impl MembershipIn {
                 .map(|m| known.valued(&m, &known.citing_step(at.step)))
             {
                 if let (MEMBERSHIP, [bound, set]) =
-                    (member.notation(), member.children.as_slice())
+                    (member.notation(), member.children())
                 {
                     member_of(bound, set, &mut letters, &mut ranged);
                 }
@@ -1688,7 +1681,7 @@ pub(super) fn member_of(
         return false;
     }
     let system = match set.notation() {
-        NUMBER_SYSTEMS => System::of_sign(&set.text),
+        NUMBER_SYSTEMS => System::of_sign(&set.text()),
         INTEGER_RANGE => citing::range_system(set),
         _ => match citing::interval_system(set) {
             Some(system) => Some(system),
@@ -1698,10 +1691,10 @@ pub(super) fn member_of(
     let Some(system) = system else {
         return false;
     };
-    letters.insert(bound.text.to_string(), system);
-    if let (INTEGER_RANGE, [start, end]) = (set.notation(), set.children.as_slice()) {
+    letters.insert(bound.text().to_string(), system);
+    if let (INTEGER_RANGE, [start, end]) = (set.notation(), set.children()) {
         ranged.insert(
-            bound.text.to_string(),
+            bound.text().to_string(),
             methods_membership::Range {
                 start: start.clone(),
                 end: end.clone(),

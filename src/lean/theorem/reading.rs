@@ -55,11 +55,10 @@ impl<'a> Proof<'a> {
         });
     }
 
+    /// A step's number, `the theorem` for the theorem's own step and `the
+    /// suffices line` for that line's.
     pub(super) fn step_spot(step: &Step) -> Spot {
-        Spot::Step(match step.number.number() {
-            Some(n) => n.to_string(),
-            None => "the theorem".to_string(),
-        })
+        Spot::Step(step.number.to_string())
     }
 
     /// The steps, in order, each at the depth given.
@@ -69,11 +68,11 @@ impl<'a> Proof<'a> {
                 // Named by the innermost step it comes from: a block's
                 // decline already names the step inside it.
                 let reason = d.reason();
-                if reason.starts_with("step ") {
+                if names_a_step(&self.thm.steps, &reason) {
                     return Route::Declined(d);
                 }
-                let number = &self.thm.steps[i].number;
-                return Route::Declined(d.reworded(format!("step {number}: {reason}")));
+                let called = self.thm.steps[i].called();
+                return Route::Declined(d.reworded(format!("{called}: {reason}")));
             }
         }
         Route::Built(())
@@ -174,8 +173,11 @@ impl<'a> Proof<'a> {
             let printed = if node.names().is_empty() {
                 let mut floor = super::super::templates::Num::Int;
                 for c in self.cited_parts(&step.just.refs) {
-                    for side in
-                        c.node.children.iter().filter(|s| self.writer.is_number(s))
+                    for side in c
+                        .node
+                        .children()
+                        .iter()
+                        .filter(|s| self.writer.is_number(s))
                     {
                         if let Route::Built(n) = self.writer.carrier(side) {
                             floor = floor.max(n);
@@ -202,11 +204,15 @@ impl<'a> Proof<'a> {
     }
 
     /// The Lean names of a step's sentences: `s2` for one, `s2a`, `s2b` for
-    /// several.
+    /// several. The theorem's own step is `sThm`, or named by the label of
+    /// the goal a `suffices` line gives it, as a citation of the label is;
+    /// the line's own step is `sThen`.
     pub(super) fn names_of(step: &Step, count: usize) -> Vec<String> {
-        let base = match step.number.number() {
-            Some(n) => line_name(&n.to_string()),
-            None => "sThm".to_string(),
+        let base = match (step.number.number(), &step.label) {
+            (Some(n), _) => line_name(&n.to_string()),
+            (None, Some(label)) => line_name(label),
+            (None, None) if step.number.is_closing() => "sThen".to_string(),
+            (None, None) => "sThm".to_string(),
         };
         if count == 1 {
             return vec![base];
@@ -236,7 +242,7 @@ impl<'a> Proof<'a> {
                 {
                     // In ℕ or ℕ₀ where the range starts at 1 or 0, as the
                     // page says once (`citing::range_system`).
-                    let system = match node.children.get(1) {
+                    let system = match node.children().get(1) {
                         Some(range) => super::super::expr::range_letter_system(range),
                         None => super::super::expr::System::Type(
                             super::super::templates::Num::Int,
@@ -268,15 +274,15 @@ impl<'a> Proof<'a> {
     /// ℕ`, where the letter is new, with the type `Writer::function_between`
     /// gives it.
     pub(super) fn function_said(&self, node: &Node) -> Option<(String, LetterType)> {
-        let [g, from, to] = node.children.as_slice() else {
+        let [g, from, to] = node.children() else {
             return None;
         };
         let new = node.notation() == FUNCTION_TYPE
             && g.is_name()
-            && !self.writer.letters.contains_key(g.text.as_str());
+            && !self.writer.letters.contains_key(g.text().as_str());
         new.then(|| self.writer.function_between(from, to))
             .flatten()
-            .map(|ty| (g.text.to_string(), ty))
+            .map(|ty| (g.text().to_string(), ty))
     }
 
     /// The letter a line says is a part of a set, `W ⊆ X`, read in its
@@ -288,17 +294,16 @@ impl<'a> Proof<'a> {
         node: &Node,
     ) -> Option<(String, super::super::expr::Members)> {
         let node = matching::head_standard(node, self.sources.ctx);
-        let (MEMBERSHIP, [w, power]) = (node.notation(), node.children.as_slice())
-        else {
+        let (MEMBERSHIP, [w, power]) = (node.notation(), node.children()) else {
             return None;
         };
-        let (POWERSET, [set]) = (power.notation(), power.children.as_slice()) else {
+        let (POWERSET, [set]) = (power.notation(), power.children()) else {
             return None;
         };
-        let new = w.is_name() && !self.writer.letters.contains_key(w.text.as_str());
+        let new = w.is_name() && !self.writer.letters.contains_key(w.text().as_str());
         new.then(|| self.writer.set_members(set))
             .flatten()
-            .map(|m| (w.text.to_string(), m))
+            .map(|m| (w.text().to_string(), m))
     }
 
     /// The letter a line says is a member of a set, `x ∈ A`, where the
@@ -307,15 +312,15 @@ impl<'a> Proof<'a> {
         &self,
         node: &Node,
     ) -> Option<(String, super::super::expr::Members)> {
-        let [x, set] = node.children.as_slice() else {
+        let [x, set] = node.children() else {
             return None;
         };
         let new = node.notation() == MEMBERSHIP
             && x.is_name()
-            && !self.writer.letters.contains_key(x.text.as_str());
+            && !self.writer.letters.contains_key(x.text().as_str());
         new.then(|| self.writer.members_of(set))
             .flatten()
-            .map(|m| (x.text.to_string(), m))
+            .map(|m| (x.text().to_string(), m))
     }
 
     /// The writer as it stands in step `i`'s scope, as the checker recorded
@@ -612,10 +617,12 @@ impl<'a> Proof<'a> {
         };
         let claim = Self::without_places(&claimed);
         let names = Self::names_of(step, claim.len());
-        if let Some(n) = step.number.number() {
-            self.named.insert(n.to_string(), names.clone());
+        // A step is kept under what a citation of it writes: its number, or
+        // the label of the goal a `suffices` line gives the theorem's step.
+        if let Some(n) = step.cited_as() {
+            self.named.insert(n.clone(), names.clone());
             let said = Self::claim_sentences(&claimed, &names);
-            self.store(n.to_string(), said);
+            self.store(n, said);
         }
         if let Head::Method(m) = step.just.head {
             // A calculation's lines are its proof, written as Lean's calc;
@@ -623,7 +630,7 @@ impl<'a> Proof<'a> {
             if m.takes_block() && m != Method::Calculation {
                 // The lines inside a block are out of scope after it, and
                 // the claim the block proves is no line in scope inside it.
-                let own = step.number.number().map(|n| n.to_string());
+                let own = step.cited_as();
                 let claimed = own.as_ref().and_then(|n| self.trees.shift_remove(n));
                 let visible: BTreeSet<String> = self.trees.keys().cloned().collect();
                 let written = self.block(i, m, &claim, &names, depth);
@@ -696,8 +703,8 @@ impl<'a> Proof<'a> {
             let real = claim.iter().any(|(node, _)| {
                 node.walk().iter().any(|n| {
                     matches!(n.notation(), SQUARE_ROOT | PI)
-                        || n.children.first().is_some_and(|f| {
-                            matches!(&*f.text, "cos" | "sin" | "exp" | "ln" | "tan")
+                        || n.children().first().is_some_and(|f| {
+                            matches!(&*f.text(), "cos" | "sin" | "exp" | "ln" | "tan")
                         })
                 })
             });
@@ -784,7 +791,7 @@ impl<'a> Proof<'a> {
             .iter()
             .filter_map(|n| {
                 let t = self.writer.template(n).built()?;
-                Some(t.holes.clone().into_iter().zip(n.children.clone()))
+                Some(t.holes.clone().into_iter().zip(n.children().to_vec()))
             })
             .flatten()
             .filter_map(|(slot, filled)| match slot {
@@ -1039,11 +1046,10 @@ impl<'a> Proof<'a> {
             .into_iter()
             .filter(|c| matches!(c.proof.kind, super::super::doc::TermKind::Letter(_)))
             .filter_map(|c| {
-                let (said, negated) =
-                    match (c.node.notation(), c.node.children.as_slice()) {
-                        (LOGICAL_NOT, [inner]) => (inner, true),
-                        _ => (&c.node, false),
-                    };
+                let (said, negated) = match (c.node.notation(), c.node.children()) {
+                    (LOGICAL_NOT, [inner]) => (inner, true),
+                    _ => (&c.node, false),
+                };
                 let terms = self.leaf_wides(said);
                 (!terms.is_empty()).then(|| CitedWitness {
                     name: c.proof.text(),
@@ -1297,19 +1303,18 @@ impl<'a> Proof<'a> {
         &self,
         node: &Node,
     ) -> Option<(Node, super::super::templates::Num, bool)> {
-        let [term, set] = node.children.as_slice() else {
+        let [term, set] = node.children() else {
             return None;
         };
         if node.notation() != MEMBERSHIP || term.is_name() {
             return None;
         }
-        let (whole, ordered) = match super::super::expr::system_of(set)? {
-            expr::System::Positive | expr::System::NonNegative => (Num::Int, true),
-            expr::System::Type(Num::Int) => (Num::Int, false),
-            _ => return None,
+        let MemberForm::Witness(system) = self.writer.member_form(term, set).built()?
+        else {
+            return None;
         };
-        let wide = self.writer.carrier(term).built()? > Num::Int;
-        wide.then(|| (term.clone(), whole, ordered))
+        let whole = expr::letter_type(system);
+        (whole == Num::Int).then(|| (term.clone(), whole, system.order().is_some()))
     }
 
     /// The lines step `i` names, by which it names whole numbers: its
@@ -1408,7 +1413,7 @@ impl<'a> Proof<'a> {
                 // A line puts the other side in the system: it, rewritten by
                 // the equation, which turns the other side into the term.
                 Some((stated, h)) => {
-                    let [_, set] = stated.children.as_slice() else {
+                    let [_, set] = stated.children() else {
                         continue;
                     };
                     let node =
@@ -1517,7 +1522,7 @@ impl<'a> Proof<'a> {
         if let Some(AndSides { left: l, right: r }) = w.and_sides(node) {
             return [l, r].iter().flat_map(|p| self.part_wides(p)).collect();
         }
-        match (node.notation(), node.children.as_slice()) {
+        match (node.notation(), node.children()) {
             (DISJUNCTION, [l, r]) => {
                 [l, r].iter().flat_map(|p| self.part_wides(p)).collect()
             }
@@ -1585,7 +1590,7 @@ impl<'a> Proof<'a> {
                 };
             return Route::Built(super::super::expr::anonymous(vec![left, right]));
         }
-        if let (DISJUNCTION, [l, r]) = (node.notation(), node.children.as_slice()) {
+        if let (DISJUNCTION, [l, r]) = (node.notation(), node.children()) {
             let mut sides = Vec::new();
             for side in [l, r] {
                 let body = match self.witnessed_parts(
@@ -1720,7 +1725,7 @@ impl<'a> Proof<'a> {
                     // proves it (`typed_bound`), 0 < f(x) in ℤ, turned to
                     // f(x) ≠ 0.
                     Shown::Valued { typed, .. } => {
-                        let bound = match part.term.children.as_slice() {
+                        let bound = match part.term.children() {
                             [_, at] => self.typed_bound(typed, at, &named),
                             _ => None,
                         };
@@ -1856,7 +1861,7 @@ impl<'a> Proof<'a> {
             // reads it.
             Shown::Beside { .. } => facts.iter().find_map(|f| {
                 let system = system_said(&f.node)?;
-                (f.node.children[0].spelt_alike(&held.term) && system.within(within))
+                (f.node.children()[0].spelt_alike(&held.term) && system.within(within))
                     .then(|| NamedLine {
                         name: f.proof.clone(),
                         system,
@@ -1922,11 +1927,11 @@ impl<'a> Proof<'a> {
         ) else {
             return None;
         };
-        let own = op.parts.len() == term.children.len()
+        let own = op.parts.len() == term.children().len()
             && op
                 .parts
                 .iter()
-                .zip(&term.children)
+                .zip(term.children())
                 .all(|(p, c)| ptr::eq(*p, c));
         if !own || !rules::System::N0.within(system) {
             return None;
@@ -1966,7 +1971,7 @@ impl<'a> Proof<'a> {
         }
         let other = &beside.other;
         let e = self.said_here(beside.equation_at.as_ref()?).built()?;
-        let set = node.children.get(1)?.clone();
+        let set = node.children().get(1)?.clone();
         let says = self
             .writer
             .formula(&node.with_children(vec![other.clone(), set]))
@@ -2078,8 +2083,7 @@ impl<'a> Proof<'a> {
         };
         let name = format!("whole{}", out.len() + 1);
         let ty = self.writer.num_type(at);
-        let (have, written) = match (reason, term.notation(), term.children.as_slice())
-        {
+        let (have, written) = match (reason, term.notation(), term.children()) {
             // A term a line the step names puts in ℕ, ℕ₀ or ℤ: that line's
             // witness, of ℕ where a natural number is asked.
             (OnceReason::Stated, _, _) => {
@@ -2450,4 +2454,12 @@ impl<'a> Proof<'a> {
             _ => None,
         }
     }
+}
+
+/// Whether a decline's reason already opens by naming one of `steps`, as a
+/// decline from a step inside a block does once that step has named it.
+fn names_a_step(steps: &[Step], reason: &str) -> bool {
+    steps
+        .iter()
+        .any(|s| reason.starts_with(&format!("{}: ", s.called())))
 }

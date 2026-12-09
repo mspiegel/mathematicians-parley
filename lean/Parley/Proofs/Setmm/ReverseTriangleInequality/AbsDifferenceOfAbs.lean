@@ -29,9 +29,9 @@ namespace Parley.Proofs.Setmm.ReverseTriangleInequality.AbsDifferenceOfAbs
 
 theorem abs_difference_of_abs (A : ℝ) (B : ℝ) :
     abs (abs A - abs B) ≤ abs (A - B) := by
-  -- 1. thm:abs-difference-below
+  -- 1. lem:abs-difference-below
   have s1 : abs A - abs B ≤ abs (A - B) := by exact (Parley.Proofs.Setmm.ReverseTriangleInequality.AbsDifferenceBelow.abs_difference_below (A := A) (B := B))
-  -- 2. thm:abs-difference-below A := B, B := A
+  -- 2. lem:abs-difference-below A := B, B := A
   have s2 : abs B - abs A ≤ abs (B - A) := by exact (Parley.Proofs.Setmm.ReverseTriangleInequality.AbsDifferenceBelow.abs_difference_below (A := B) (B := A))
   -- 3. mun:abs-negative x := A − B
   have s3 : abs (-(A - B)) = abs (A - B) := by exact (Parley.Items.Stdlib.Numbers.mun_abs_negative (x := A - B))

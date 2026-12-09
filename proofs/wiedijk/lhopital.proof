@@ -107,7 +107,7 @@ theorem cauchy-quotient
 13. G(p) ≠ G(q). There is ξ ∈ (p, q) with (F(q) − F(p))/(G(q) − G(p)) = F′(ξ)/G′(ξ).
     join 3, 12
 
-theorem quotient-two-points
+lemma quotient-two-points
   note        Between u and v, whichever comes first, the quotient form of
               Cauchy's mean value theorem gives ξ strictly between them, so
               nearer u than v is. Where v < u the quotient comes with its
@@ -293,7 +293,7 @@ theorem quotient-two-points
     4.30. G(u) ≠ G(v). There is ξ ∈ (a, b) ∖ {u} with |ξ − u| < |v − u| and (F(v) − F(u))/(G(v) − G(u)) = F′(ξ)/G′(ξ).
           join 4.21, 4.29
 
-theorem quotient-between
+lemma quotient-between
   note        F and G are f and g with 0 put in at c, so continuous on (a, b)
               and differentiable but at c. On the interval between c and x
               the quotient form of Cauchy's mean value theorem gives ξ with
@@ -472,7 +472,7 @@ let G(t) = 0       if t = c
     mun:remove-member, from H11
 
 23. G(c) ≠ G(x). There is ξ ∈ (a, b) ∖ {c} with |ξ − c| < |x − c| and (F(x) − F(c))/(G(x) − G(c)) = F′(ξ)/G′(ξ).
-    thm:quotient-two-points u := c, v := x, from H3, 11, 13, 14, 15, 17, 19, 21, 22
+    lem:quotient-two-points u := c, v := x, from H3, 11, 13, 14, 15, 17, 19, 21, 22
 
 24. G(c) ≠ G(x)
     restate 23
@@ -591,7 +591,7 @@ theorem lhopital
     requires q is a function on (a, b) ∖ {c}: from D1
 
 6.  For all x ∈ (a, b) ∖ {c}, g(x) ≠ 0.
-    thm:quotient-between f := f, from H3, H7, H8, H9, H10, H11
+    lem:quotient-between f := f, from H3, H7, H8, H9, H10, H11
 
 7.  For all x ∈ (a, b) ∖ {c}, r(x) ∈ ℝ.
     membership, from D2
@@ -627,7 +627,7 @@ theorem lhopital
            assume x ≠ c and |x − c| < δ                               (A2)
 
            10.3.1.  ξ ∈ (a, b) ∖ {c}. |ξ − c| < |x − c| and f(x)/g(x) = f′(ξ)/g′(ξ).
-                    obtain ξ: thm:quotient-between, from H3, H7, H8, H9, H10, H11, K2
+                    obtain ξ: lem:quotient-between, from H3, H7, H8, H9, H10, H11, K2
                     requires g(x) ≠ 0: from 6
 
            10.3.2.  |ξ − c| < δ

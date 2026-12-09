@@ -33,7 +33,7 @@ theorem irrational_sum (A : ℝ) (B : ℚ) (hH3 : Irrational A) :
   -- 2. contradiction
   have s2 : ¬ (∃ m : ℚ, (m : ℝ) = A + (B : ℝ)) := by
     intro hS
-    -- 2.1. thm:rational-difference A := A + B, from S
+    -- 2.1. lem:rational-difference A := A + B, from S
     have s2_1 : ∃ m : ℚ, (m : ℝ) = A + (B : ℝ) - (B : ℝ) := by (exact ⟨(Classical.choose hS : ℚ) - B, by (push_cast; simp only [Classical.choose_spec hS])⟩)
     -- 2.2. substitute
     have s2_2 : ∃ m : ℚ, (m : ℝ) = A := by

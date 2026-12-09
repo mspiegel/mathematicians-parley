@@ -21,6 +21,7 @@ public import Mathlib.Data.Nat.Notation
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Affine
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -43,7 +44,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.LawOfCosines.PythagorasAtFoot
 
-theorem pythagoras_at_foot (P : ℂ) (Q : ℂ) (H : ℂ) (hH4 : P ≠ H) (hH5 : P ≠ Q) (hH6 : H ≠ Q → EuclideanGeometry.angle P H Q = (90 : ℝ) * Real.pi / 180) :
+lemma pythagoras_at_foot (P : ℂ) (Q : ℂ) (H : ℂ) (hH4 : P ≠ H) (hH5 : P ≠ Q) (hH6 : H ≠ Q → EuclideanGeometry.angle P H Q = (90 : ℝ) * Real.pi / 180) :
     dist P Q ^ 2 = dist P H ^ 2 + dist H Q ^ 2 := by
   -- 1. axi:excluded-middle P := H = Q
   have s1 : H = Q ∨ H ≠ Q := by exact (Parley.Items.Stdlib.Reasoning.axi_excluded_middle (P := H = Q))

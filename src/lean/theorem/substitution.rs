@@ -63,7 +63,7 @@ impl<'a> Proof<'a> {
                 // `symm` turns a relation; a denial of an equation, `¬ y =
                 // v j`, which `symm` does not take, is turned by `Ne.symm`.
                 let denial = matches!(
-                    (claim.notation(), claim.children.as_slice()),
+                    (claim.notation(), claim.children()),
                     (LOGICAL_NOT, [inner])
                         if inner.notation() == EQUALITY
                 );
@@ -372,7 +372,7 @@ impl<'a> Proof<'a> {
         if rec.put.places.is_empty() {
             return self.put_at_no_place(rec, line, claim);
         }
-        let [left, right] = rec.equation.children.as_slice() else {
+        let [left, right] = rec.equation.children() else {
             return Route::no("a recorded equation of no two sides");
         };
         let (was, now) = match rec.put.turned {
@@ -458,7 +458,7 @@ impl<'a> Proof<'a> {
         let marked = mark_places(
             &rec.start,
             &rec.put.places,
-            &Node::name(was.sort.clone(), letter),
+            &Node::name(was.sort().clone(), letter),
         );
         let mut letters = self.writer.letters.clone();
         letters.insert(letter.to_string(), LetterType::Number(ty));
@@ -637,7 +637,7 @@ impl<'a> Proof<'a> {
         // A line saying a term is a whole number Lean computes wider,
         // `∃ m : ℤ, (m : ℚ) = 2^(r!)·s(r)` of `2^(r!)·s(r) ∈ ℤ`, has its
         // arithmetic in that term's type.
-        let member = match (rec.start.notation(), rec.start.children.as_slice()) {
+        let member = match (rec.start.notation(), rec.start.children()) {
             (MEMBERSHIP, [term, set]) if set.notation() == NUMBER_SYSTEMS => {
                 Some(term.clone())
             }
@@ -677,12 +677,12 @@ impl<'a> Proof<'a> {
             let path = rec.put.places.first()?;
             let mut at = &rec.start;
             for &k in path {
-                let connective = at.sort.is("formula")
+                let connective = at.sort().is("formula")
                     && !matches!(at.notation(), EQUALITY | ORDER | MEMBERSHIP);
                 if !connective {
                     break;
                 }
-                at = at.children.get(k)?;
+                at = at.children().get(k)?;
             }
             match self
                 .writer
@@ -734,7 +734,7 @@ impl<'a> Proof<'a> {
                     .iter()
                     .cloned()
                     .partition(|p| !in_arithmetic(p));
-                let named = Node::name(was.sort.clone(), letter);
+                let named = Node::name(was.sort().clone(), letter);
                 let stage =
                     |start: &Node,
                      places: &[Vec<usize>],
@@ -1193,7 +1193,7 @@ impl<'a> Proof<'a> {
             true => ty,
             false => match self.writer.carrier(&rec.start) {
                 Route::Built(n) => claim
-                    .children
+                    .children()
                     .iter()
                     .filter_map(|c| self.writer.carrier(c).built())
                     .fold(n.max(ty), Ord::max),
@@ -1288,7 +1288,7 @@ impl<'a> Proof<'a> {
         }
         if let (Some(a), Some(b)) = (self.writer.least(was), self.writer.least(now)) {
             w.bounds.terms.push(Bound {
-                term: Node::name(was.sort.clone(), letter),
+                term: Node::name(was.sort().clone(), letter),
                 least: a.min(b),
                 said_by: None,
                 said_at: None,
@@ -1359,7 +1359,7 @@ impl<'a> Proof<'a> {
         let marked = mark_places(
             &rec.start,
             &rec.put.places,
-            &Node::name(was.sort.clone(), letter),
+            &Node::name(was.sort().clone(), letter),
         );
         let mut letters = self.writer.letters.clone();
         letters.insert(letter.to_string(), letter_ty.clone());
@@ -1486,6 +1486,19 @@ impl<'a> Proof<'a> {
         claim: &Node,
         writer: &Writer,
     ) -> Route<super::super::doc::Proof> {
+        // An equation whose sides are one term puts nothing in: ℤ = ℤ of
+        // `substitute W = ℤ (D1)`, a name for a number system being read as
+        // the system (`CheckedTheorem::system_names`). The claim is the line
+        // it is put into, met as written.
+        if let Some(recorded) = self.rec.substituted.get(&just.line) {
+            let one_term = matches!(recorded.equation.children(),
+                [left, right] if left.spelt_alike(right));
+            if let (true, SubstitutedInto::Line(at)) = (one_term, &recorded.into) {
+                if recorded.meeting.as_written() {
+                    return self.line_part(at).map(|c| doc::Proof::Term(c.proof));
+                }
+            }
+        }
         // As the checker recorded it, where it did; an equation from no line
         // by its own proof (`equation_given`).
         let given = self.equation_given(just);
@@ -1578,7 +1591,7 @@ impl<'a> Proof<'a> {
                 // claim is computed in, where it is put: `Complex.cos 0` in
                 // a line of complex numbers.
                 let at = claim
-                    .children
+                    .children()
                     .iter()
                     .filter_map(|c| self.writer.carrier(c).built())
                     .fold(super::super::templates::Num::Int, |a, b| a.max(b));
@@ -1727,7 +1740,7 @@ impl<'a> Proof<'a> {
         cited: &super::super::algebra::Cited,
         names: &BTreeSet<String>,
     ) -> Option<super::super::algebra::Cited> {
-        let [letter, set, body] = cited.node.children.as_slice() else {
+        let [letter, set, body] = cited.node.children() else {
             return None;
         };
         if cited.node.notation() != FOR_ALL || !letter.is_name() {
@@ -1736,13 +1749,11 @@ impl<'a> Proof<'a> {
         // A guarded "for all", over ℕ or ℕ₀, asks a proof besides the
         // letter, that it is above 0 or at least 0; one over any other set,
         // ℝ ∖ {5} or B, that the letter is in it.
-        let (ty, guarded) = match super::super::expr::system_of(set) {
-            Some(system) => (
-                LetterType::Number(super::super::expr::letter_type(system)),
-                !matches!(system, super::super::expr::System::Type(_)),
-            ),
-            None => (self.writer.set_members(set)?.letter(), true),
+        let ty = match super::super::expr::system_of(set) {
+            Some(system) => LetterType::Number(super::super::expr::letter_type(system)),
+            None => self.writer.set_members(set)?.letter(),
         };
+        let guarded = !super::super::expr::whole_type(set);
         // The block's letter the check read the line at (`read_at`), where
         // the claim names it.
         let i = self.step_now.get()?;
@@ -1752,12 +1763,13 @@ impl<'a> Proof<'a> {
             .get(i)?
             .iter()
             .find(|r| r.said.spelt_alike(&cited.node))?;
-        let at = read_at.letter.text.to_string();
+        let at = read_at.letter.text().to_string();
         if !names.contains(&at) || self.writer.letters.get(at.as_str()) != Some(&ty) {
             return None;
         }
         let at = &at;
-        let put = Binding::from([(letter.text, Node::name(letter.sort.clone(), at))]);
+        let put =
+            Binding::from([(letter.text(), Node::name(letter.sort().clone(), at))]);
         let read = matching::substitute_apart_by(
             body,
             &put,
@@ -1794,16 +1806,14 @@ impl<'a> Proof<'a> {
         else {
             return None;
         };
-        let [term, set] = node.children.as_slice() else {
+        let [term, set] = node.children() else {
             return None;
         };
-        let super::super::expr::System::Type(n) = super::super::expr::system_of(set)?
+        let MemberForm::Witness(super::super::expr::System::Type(n)) =
+            writer.member_form(term, set).built()?
         else {
             return None;
         };
-        if writer.carrier(term).built()? <= n {
-            return None;
-        }
         self.witness_beside(beside, n, node, writer)
             .map(super::super::doc::Proof::Term)
     }
@@ -1843,7 +1853,7 @@ impl<'a> Proof<'a> {
                 writer
                     .formula(&node.with_children(vec![
                         beside.other.clone(),
-                        node.children.get(1)?.clone(),
+                        node.children().get(1)?.clone(),
                     ]))
                     .built()?,
             ),
@@ -1928,13 +1938,13 @@ impl<'a> Proof<'a> {
             .cited_parts(refs)
             .into_iter()
             .find(|c| c.node.spelt_alike(map))?;
-        let [_, domain, _] = map.children.as_slice() else {
+        let [_, domain, _] = map.children() else {
             return None;
         };
         if domain.notation() != NUMBER_SYSTEMS {
             return None;
         }
-        let point = match System::of_sign(&domain.text)? {
+        let point = match System::of_sign(&domain.text())? {
             s @ (System::N0 | System::N) => self.said_bound(at, s, refs)?,
             _ => Printed::applied(
                 "Set.mem_univ",
@@ -1961,7 +1971,7 @@ impl<'a> Proof<'a> {
         just: &Justification,
         node: &Node,
     ) -> Option<Printed> {
-        let [term, set] = node.children.as_slice() else {
+        let [term, set] = node.children() else {
             return None;
         };
         if set.notation() != NUMBER_SYSTEMS {
@@ -1969,7 +1979,7 @@ impl<'a> Proof<'a> {
         }
         // A count in ℤ is one in ℕ₀, as Lean states both (`count_in_system`).
         let counted = term.notation() == CARDINALITY && self.writer.counts(term);
-        let system = match System::of_sign(&set.text)? {
+        let system = match System::of_sign(&set.text())? {
             System::Z if counted => System::N0,
             s => s,
         };
@@ -2021,7 +2031,7 @@ impl<'a> Proof<'a> {
                     let mut cases = Vec::new();
                     let mut rest = value;
                     while let (BY_CASES, [first, _, other]) =
-                        (rest.notation(), rest.children.as_slice())
+                        (rest.notation(), rest.children())
                     {
                         cases.push(first);
                         rest = other;
@@ -2073,13 +2083,13 @@ impl<'a> Proof<'a> {
         node: &Node,
         writer: &Writer,
     ) -> Option<super::super::doc::Proof> {
-        let [term, set] = node.children.as_slice() else {
+        let [term, set] = node.children() else {
             return None;
         };
         if node.notation() != MEMBERSHIP || set.notation() != NUMBER_SYSTEMS {
             return None;
         }
-        let system = System::of_sign(&set.text)?;
+        let system = System::of_sign(&set.text())?;
         if !matches!(system, System::N | System::N0 | System::Z) {
             return None;
         }
@@ -2164,7 +2174,7 @@ impl<'a> Proof<'a> {
         else {
             return None;
         };
-        let [_, set] = node.children.as_slice() else {
+        let [_, set] = node.children() else {
             return None;
         };
         let wide = writer
@@ -2330,7 +2340,7 @@ impl<'a> Proof<'a> {
                     let mut floor = Num::Int;
                     for side in above_cited
                         .iter()
-                        .flat_map(|c| c.node.children.iter())
+                        .flat_map(|c| c.node.children().iter())
                         .filter(|s| writer.is_number(s))
                     {
                         if let Route::Built(n) = writer.carrier(side) {
@@ -2478,7 +2488,7 @@ impl<'a> Proof<'a> {
             })
         };
         let numbers = |n: &Node| -> Vec<Node> {
-            n.children
+            n.children()
                 .iter()
                 .filter(|c| writer.is_number(c))
                 .cloned()
@@ -2523,12 +2533,12 @@ impl<'a> Proof<'a> {
     ) -> Route<Widened> {
         // `a ≠ b` is the negated equation, and widens as an order does, by
         // its casts.
-        let (relation, unequal) = match (line.notation(), line.children.as_slice()) {
+        let (relation, unequal) = match (line.notation(), line.children()) {
             (LOGICAL_NOT, [inner]) if inner.notation() == EQUALITY => (inner, true),
             _ => (line, false),
         };
         let sides: Vec<Node> = relation
-            .children
+            .children()
             .iter()
             .filter(|c| writer.is_number(c))
             .cloned()
@@ -2669,17 +2679,17 @@ impl<'a> Proof<'a> {
         }
         let integer = |c: &Node| {
             terms.contains(&print(c))
-                || (c.children.is_empty()
-                    && self.writer.letters.contains_key(&*c.text)
+                || (c.children().is_empty()
+                    && self.writer.letters.contains_key(&*c.text())
                     && matches!(
                         self.writer.carrier(c),
                         Route::Built(super::super::templates::Num::Int)
                     ))
         };
-        if node.notation() == MOD && node.children.iter().all(integer) {
+        if node.notation() == MOD && node.children().iter().all(integer) {
             return true;
         }
-        node.children
+        node.children()
             .iter()
             .any(|c| self.remainder_of_integers(c, terms))
     }
@@ -2779,7 +2789,7 @@ impl<'a> Proof<'a> {
         (0..path.len()).all(|depth| {
             let (up, last) = (&path[..depth], path[depth]);
             at_path(start, up).is_some_and(|parent| {
-                let formula = parent.sort.is("formula")
+                let formula = parent.sort().is("formula")
                     && !matches!(parent.notation(), EQUALITY | ORDER);
                 // A square root or real power of a base not shown at least
                 // 0 is the principal value, written in ℂ with its base
@@ -2813,7 +2823,7 @@ impl<'a> Proof<'a> {
         let Some(pattern) = self.writer.grammar.written_by(parent.spelling()) else {
             return true;
         };
-        let args = vec![ty; parent.children.len()];
+        let args = vec![ty; parent.children().len()];
         let own = self
             .writer
             .templates

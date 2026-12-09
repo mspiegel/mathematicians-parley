@@ -23,6 +23,7 @@ public import Mathlib.Order.Int.ConditionallyCompleteOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -51,7 +52,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.ErdosSzekeres.LongestRuns
 
-theorem longest_runs (N : ℤ) (hH1 : 0 < N) (r : ℤ) (hH2 : 0 < r) (c : ℤ → ℝ) (hH4 : ¬ (∃ S ∈ 𝒫 (Set.Icc (1 : ℤ) N : Set ℤ), r ≤ (S.ncard : ℤ) ∧ (∀ i ∈ S, ∀ j ∈ S, i < j → c i < c j))) :
+lemma longest_runs (N : ℤ) (hH1 : 0 < N) (r : ℤ) (hH2 : 0 < r) (c : ℤ → ℝ) (hH4 : ¬ (∃ S ∈ 𝒫 (Set.Icc (1 : ℤ) N : Set ℤ), r ≤ (S.ncard : ℤ) ∧ (∀ i ∈ S, ∀ j ∈ S, i < j → c i < c j))) :
     (∃ L : ℤ → ℤ, Set.MapsTo L (Set.Icc (1 : ℤ) N : Set ℤ) (Set.Icc (1 : ℤ) (r - 1) : Set ℤ) ∧ (∀ i : ℤ, i ∈ Finset.Icc 1 N → (∀ j : ℤ, j ∈ Finset.Icc 1 N → i < j ∧ c i < c j → L i < L j))) := by
   set U : ℤ → Set (Set ℤ) := fun k : ℤ => {S ∈ 𝒫 (Set.Icc (1 : ℤ) k : Set ℤ) | k ∈ S ∧ (∀ p ∈ S, ∀ q ∈ S, p < q → c p < c q)} with hD3
   set I : ℤ → Set ℤ := fun k : ℤ => (fun S : Set ℤ => (S.ncard : ℤ)) '' (U k) with hD4
@@ -64,8 +65,8 @@ theorem longest_runs (N : ℤ) (hH1 : 0 < N) (r : ℤ) (hH2 : 0 < r) (c : ℤ �
     have s1_1a : 1 ≤ k := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_1 (a := (1 : ℤ)) (b := N) (k := k) hK1)
     have s1_1b : k ≤ N := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_2 (a := (1 : ℤ)) (b := N) (k := k) hK1)
     -- 1.2. def:range-between a := 1, b := k, from 1.1
-    have r222_1 : k ≤ k := by linarith
-    have s1_2 : k ∈ Finset.Icc (1 : ℤ) k := ((Parley.Items.Stdlib.Sums.def_range_between (k := k) (a := (1 : ℤ)) (b := k))).mpr ⟨s1_1a, r222_1⟩
+    have r219_1 : k ≤ k := by linarith
+    have s1_2 : k ∈ Finset.Icc (1 : ℤ) k := ((Parley.Items.Stdlib.Sums.def_range_between (k := k) (a := (1 : ℤ)) (b := k))).mpr ⟨s1_1a, r219_1⟩
     -- 1.3. mun:singleton-subset, from 1.2
     have s1_3 : ({k} : Set ℤ) ⊆ (Set.Icc (1 : ℤ) k : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_singleton_subset (X := (Set.Icc (1 : ℤ) k : Set ℤ)) (a := k) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s1_2))
     -- 1.4. def:singleton x := k, a := k
@@ -226,15 +227,15 @@ theorem longest_runs (N : ℤ) (hH1 : 0 < N) (r : ℤ) (hH2 : 0 < r) (c : ℤ �
     have s2_11a : 1 ≤ j := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_1 (a := (1 : ℤ)) (b := N) (k := j) hK9)
     have s2_11b : j ≤ N := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_2 (a := (1 : ℤ)) (b := N) (k := j) hK9)
     -- 2.12. def:range-between k := j, a := 1, b := j, from 2.11
-    have r425_1 : j ≤ j := by linarith
-    have s2_12 : j ∈ Finset.Icc (1 : ℤ) j := ((Parley.Items.Stdlib.Sums.def_range_between (k := j) (a := (1 : ℤ)) (b := j))).mpr ⟨s2_11a, r425_1⟩
+    have r422_1 : j ≤ j := by linarith
+    have s2_12 : j ∈ Finset.Icc (1 : ℤ) j := ((Parley.Items.Stdlib.Sums.def_range_between (k := j) (a := (1 : ℤ)) (b := j))).mpr ⟨s2_11a, r422_1⟩
     -- 2.13. mun:singleton-subset, from 2.12
     have s2_13 : ({j} : Set ℤ) ⊆ (Set.Icc (1 : ℤ) j : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_singleton_subset (X := (Set.Icc (1 : ℤ) j : Set ℤ)) (a := j) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s2_12))
     -- 2.14. mun:union-subset, from 2.10, 2.13
     have s2_14 : T ∪ ({j} : Set ℤ) ⊆ (Set.Icc (1 : ℤ) j : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_union_subset (X := T) (Y := ({j} : Set ℤ)) (Z := (Set.Icc (1 : ℤ) j : Set ℤ)) s2_10 s2_13)
     -- 2.15. mun:in-union-singleton
     have s2_15 : j ∈ T ∪ ({j} : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_in_union_singleton (Y := T) (a := j))
-    -- 2.16. thm:extend-run, from H3, K8, K9, K10, 2.4
+    -- 2.16. lem:extend-run, from H3, K8, K9, K10, 2.4
     have s2_16 : ∀ p ∈ T ∪ ({j} : Set ℤ), ∀ q ∈ T ∪ ({j} : Set ℤ), p < q → c p < c q := by exact (Parley.Proofs.Wiedijk.ErdosSzekeres.ExtendRun.extend_run (N := N) hH1 (c := c) (i := i) hK8 (j := j) hK9 (T := T) s2_4a s2_4b s2_4c hK10.1 hK10.2)
     -- 2.17. join 2.15, 2.16
     have s2_17 : j ∈ T ∪ ({j} : Set ℤ) ∧ (∀ p ∈ T ∪ ({j} : Set ℤ), ∀ q ∈ T ∪ ({j} : Set ℤ), p < q → c p < c q) := ⟨s2_15, s2_16⟩

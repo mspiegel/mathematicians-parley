@@ -24,10 +24,10 @@ use std::sync::Arc;
 
 use indexmap::IndexMap;
 use parley::formula::symbol::Symbol;
-use parley::mm::compress::{
+use parley::metamath::compress::{
     compress, compressed, expand, expand_steps, shapes, shapes_of,
 };
-use parley::mm::{
+use parley::metamath::{
     read, where_set_mm, Builder, Kind, Layered, Signature, Step, StepRef,
 };
 use parley::source::{Disk, Source};

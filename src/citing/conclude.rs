@@ -216,7 +216,7 @@ fn claim_matched(
     // where one is spelt as a letter of the item: only the item's letters
     // the property is applied to are matched. The page's X in `X ∈ S`, with
     // the item's X bound to {1, …, X}, is the page's X.
-    let applied_to: BTreeSet<String> = cand.children[1]
+    let applied_to: BTreeSet<String> = cand.children()[1]
         .names()
         .into_iter()
         .filter(|n| variables.contains(n))
@@ -277,12 +277,12 @@ pub fn not_numbers(
     // letters where the two bind different ones.
     let mut bound = Introduced::new();
     for node in claim.walk().into_iter().chain(instance.walk()) {
-        if let [name, set, _] = node.children.as_slice() {
+        if let [name, set, _] = node.children() {
             let binds = library.ctx.existences.contains(&node.notation())
                 || library.every.contains(&node.notation());
             if binds && name.is_name() {
                 if let Some(system) = super::once::set_system(set) {
-                    bound.insert(name.text.to_string(), system);
+                    bound.insert(name.text().to_string(), system);
                 }
             }
         }
@@ -293,7 +293,7 @@ pub fn not_numbers(
             !a_number(left, given, &bound, library.library)
                 && !given.iter().any(|f| {
                     library.members.contains(&f.notation())
-                        && matches!(f.children.as_slice(), [term, set]
+                        && matches!(f.children(), [term, set]
                             if set.notation() == NUMBER_SYSTEMS
                                 && alike(term, left, ctx, &IndexMap::new(), &IndexMap::new()))
                 })
@@ -361,8 +361,11 @@ fn dropped_at_sites(start: &Node, was: &Node, ctx: Reading<'_>) -> bool {
         return false;
     }
     let inside = |c: &Node| matching::put_places(c, was, was, &ctx).is_some();
-    if start.children.iter().any(inside) {
-        return start.children.iter().any(|c| dropped_at_sites(c, was, ctx));
+    if start.children().iter().any(inside) {
+        return start
+            .children()
+            .iter()
+            .any(|c| dropped_at_sites(c, was, ctx));
     }
     alike_top(start, was, ctx) && !identities_dropped(start, was, &ctx).is_empty()
 }
@@ -508,7 +511,7 @@ pub fn witnesses_unsaid(
                     unwitnessed(exists, &got, facts, &read.seen, library, sites)
                         .into_iter()
                         .filter_map(|ExistsLetter { name, domain }| {
-                            let value = got.get(&name.text)?;
+                            let value = got.get(&name.text())?;
                             let set = substitute_apart(domain, &got, &library.ctx);
                             Some(bound_in(value, &set, library.env.g))
                         })
@@ -927,7 +930,7 @@ fn concludes_letter(group: &Group) -> bool {
     trees.extend(group.asked().cloned());
     let variables = group.letters(&trees);
     matches!(group.gives.as_slice(), [one]
-        if one.is_name() && variables.contains(one.text.as_str()))
+        if one.is_name() && variables.contains(one.text().as_str()))
 }
 
 /// A claim conjunct by conjunct, as a conclusion is offered: `u ∈ Y and
@@ -1165,23 +1168,23 @@ fn fixed_by_claim(
         // The letters each level binds, in order, and the body under the last.
         let mut bound: Vec<&Node> = Vec::new();
         let mut body = &part;
-        while body.notation() == THERE_IS && body.children.len() == 3 {
-            let letter = &body.children[0];
+        while body.notation() == THERE_IS && body.children().len() == 3 {
+            let letter = &body.children()[0];
             if !letter.is_name() {
                 break;
             }
             bound.push(letter);
-            body = &body.children[2];
+            body = &body.children()[2];
         }
         if bound.is_empty() || bound.len() < names.len() {
             continue;
         }
         let mut start = seed.clone();
         for (letter, name) in bound.iter().zip(names) {
-            start.insert(letter.text, Node::name(letter.sort.clone(), name));
+            start.insert(letter.text(), Node::name(letter.sort().clone(), name));
         }
         let bound: BTreeSet<String> =
-            bound.iter().map(|l| l.text.to_string()).collect();
+            bound.iter().map(|l| l.text().to_string()).collect();
         let mut open = variables.clone();
         open.extend(bound.iter().cloned());
         let pieces = conjuncts(body, library);
@@ -1207,10 +1210,10 @@ fn fixed_by_claim(
 fn existential(part: &Node, binding: &Binding, library: &Cite) -> bool {
     let mut part = part.clone();
     if library.ctx.props.contains_key(&part.notation())
-        && part.children.len() == 2
-        && part.children[0].is_name()
+        && part.children().len() == 2
+        && part.children()[0].is_name()
     {
-        let Some(stands) = binding.get(&part.children[0].text) else {
+        let Some(stands) = binding.get(&part.children()[0].text()) else {
             return false;
         };
         if stands.notation() != PROPERTY_OF {
@@ -1221,10 +1224,10 @@ fn existential(part: &Node, binding: &Binding, library: &Cite) -> bool {
             .filter(|(_, v)| v.notation() != PROPERTY_OF)
             .map(|(k, v)| (*k, v.clone()))
             .collect();
-        let arg = substitute_apart(&part.children[1], &terms, &library.ctx);
+        let arg = substitute_apart(&part.children()[1], &terms, &library.ctx);
         let mut at = Binding::new();
-        at.insert(stands.text, arg);
-        part = substitute_apart(&stands.children[0], &at, &library.ctx);
+        at.insert(stands.text(), arg);
+        part = substitute_apart(&stands.children()[0], &at, &library.ctx);
     }
     library.ctx.existences.contains(&part.notation())
 }

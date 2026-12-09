@@ -72,7 +72,7 @@ theorem product_of_one_minus_halves (n : ℤ) (hH1 : 0 < n) :
             exact hI
         _ ≥ 1 / 4 + 1 / 2 ^ (1 + 1) := by norm_num
     | succ m hK2 hIH =>
-      -- 2.2. thm:power-of-two-at-least-four
+      -- 2.2. lem:power-of-two-at-least-four
       have s2_2 : (2 ^ (m + 1).toNat : ℤ) ≥ 4 := by exact (Parley.Proofs.Hammack.ProductOfOneMinusHalves.PowerOfTwoAtLeastFour.power_of_two_at_least_four (m := m) (lt_of_lt_of_le zero_lt_one hK2))
       -- 2.3. mun:power-nat a := 2, m := m + 1
       have s2_3 : (0 : ℤ) < 2 ^ (m + 1).toNat := by exact (Parley.Items.Stdlib.Numbers.mun_power_nat (a := (2 : ℤ)) (by norm_num) (m := m + 1) (add_nonneg (le_of_lt (lt_of_lt_of_le zero_lt_one hK2)) (by norm_num)))

@@ -28,28 +28,28 @@ namespace Parley.Proofs.Hammack.BinomialOfOne.BinomialOfOne
 
 theorem binomial_of_one (m : ℤ) (hH1 : 0 ≤ m) :
     (LeanBridges.Counting.choose m (1 : ℤ) : ℤ) = m := by
-  -- 1. induction on j starting at 0
-  have s1 : ∀ j : ℤ, 0 ≤ j → (LeanBridges.Counting.choose j (1 : ℤ) : ℤ) = j := by
+  -- the theorem. induction on j starting at 0
+  have hG : ∀ j : ℤ, 0 ≤ j → (LeanBridges.Counting.choose j (1 : ℤ) : ℤ) = j := by
     intro j h_j
     replace h_j : 0 ≤ j := by omega
     induction j, h_j using LeanBridges.Functions.le_induction with
     | base =>
-      -- 1.1. def:C n := 0, k := 1
+      -- 1. def:C n := 0, k := 1
       exact (Parley.Items.Stdlib.Counting.def_C_3 (n := (0 : ℤ)) (by norm_num) (k := (1 : ℤ))) (by norm_num)
     | succ j hK hIH =>
-      -- 1.2. thm:pascal n := j, k := 1
-      have s1_2 : (LeanBridges.Counting.choose j (1 : ℤ) : ℤ) + (LeanBridges.Counting.choose j (1 - 1 : ℤ) : ℤ) = (LeanBridges.Counting.choose (j + 1) (1 : ℤ) : ℤ) := by exact (Parley.Items.Stdlib.Counting.thm_pascal (n := j) hK (k := (1 : ℤ)))
-      -- 1.3. mun:binomial-zero-index n := j
-      have s1_3 : (LeanBridges.Counting.choose j (0 : ℤ) : ℤ) = 1 := by exact (Parley.Items.Stdlib.Counting.mun_binomial_zero_index (n := j) hK)
-      -- 1.4. substitute 1 − 1 = 0 (arithmetic) into line 1.2
-      have s1_4 : (LeanBridges.Counting.choose j (1 : ℤ) : ℤ) + (LeanBridges.Counting.choose j (0 : ℤ) : ℤ) = (LeanBridges.Counting.choose (j + 1) (1 : ℤ) : ℤ) := by
+      -- 2. thm:pascal n := j, k := 1
+      have s2 : (LeanBridges.Counting.choose j (1 : ℤ) : ℤ) + (LeanBridges.Counting.choose j (1 - 1 : ℤ) : ℤ) = (LeanBridges.Counting.choose (j + 1) (1 : ℤ) : ℤ) := by exact (Parley.Items.Stdlib.Counting.thm_pascal (n := j) hK (k := (1 : ℤ)))
+      -- 3. mun:binomial-zero-index n := j
+      have s3 : (LeanBridges.Counting.choose j (0 : ℤ) : ℤ) = 1 := by exact (Parley.Items.Stdlib.Counting.mun_binomial_zero_index (n := j) hK)
+      -- 4. substitute 1 − 1 = 0 (arithmetic) into line 2
+      have s4 : (LeanBridges.Counting.choose j (1 : ℤ) : ℤ) + (LeanBridges.Counting.choose j (0 : ℤ) : ℤ) = (LeanBridges.Counting.choose (j + 1) (1 : ℤ) : ℤ) := by
         have e_arith : (1 - 1 : ℤ) = 0 := by norm_num
-        (have h := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.choose j (1 : ℤ) : ℤ) + (LeanBridges.Counting.choose j t : ℤ) = (LeanBridges.Counting.choose (j + 1) (1 : ℤ) : ℤ))) e_arith s1_2; push_cast at h ⊢; exact_mod_cast h)
-      -- 1.5. calculation
-      calc (LeanBridges.Counting.choose (j + 1) (1 : ℤ) : ℤ) = (LeanBridges.Counting.choose j (1 : ℤ) : ℤ) + (LeanBridges.Counting.choose j (0 : ℤ) : ℤ) := s1_4.symm
+        (have h := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.choose j (1 : ℤ) : ℤ) + (LeanBridges.Counting.choose j t : ℤ) = (LeanBridges.Counting.choose (j + 1) (1 : ℤ) : ℤ))) e_arith s2; push_cast at h ⊢; exact_mod_cast h)
+      -- 5. calculation
+      calc (LeanBridges.Counting.choose (j + 1) (1 : ℤ) : ℤ) = (LeanBridges.Counting.choose j (1 : ℤ) : ℤ) + (LeanBridges.Counting.choose j (0 : ℤ) : ℤ) := s4.symm
         _ = j + (LeanBridges.Counting.choose j (0 : ℤ) : ℤ) := congrArg (fun t : ℤ => t + (LeanBridges.Counting.choose j (0 : ℤ) : ℤ)) hIH
-        _ = j + 1 := congrArg (fun t : ℤ => j + t) s1_3
-  -- 2. instantiate j := m in line 1
-  exact (s1 m hH1)
+        _ = j + 1 := congrArg (fun t : ℤ => j + t) s3
+  -- the suffices line. instantiate j := m in G
+  exact (hG m hH1)
 
 end Parley.Proofs.Hammack.BinomialOfOne.BinomialOfOne

@@ -8,7 +8,7 @@ import definition         stdlib/groups/coset
 import mundane theorem    stdlib/groups/subgroup-closed
 import mundane theorem    stdlib/groups/subgroup-inverse
 
-theorem the-left-inverse
+lemma the-left-inverse
   note        The inverse also works from the left: t = a⁻¹·a satisfies
               t·t = t, and the only element with that property is e.
   let G be a group with operation · and identity e                    (H1)
@@ -70,7 +70,7 @@ theorem the-left-inverse
     a⁻¹·a = (a⁻¹·a)·e     axi:group-identity a := a⁻¹·a, from 3
           = e             14
 
-theorem the-left-identity
+lemma the-left-identity
   note        e also works from the left: e·a is (a·a⁻¹)·a, which is
               a·(a⁻¹·a) = a·e = a.
   let G be a group with operation · and identity e                    (H1)
@@ -86,7 +86,7 @@ theorem the-left-identity
 3.  (a·a⁻¹)·a = a·e
     substitute
       (a·a⁻¹)·a = a·(a⁻¹·a)      2
-      (a·a⁻¹)·a = a·e            thm:the-left-inverse, from H2
+      (a·a⁻¹)·a = a·e            lem:the-left-inverse, from H2
 
 4.  e·a = a·e
     substitute
@@ -98,7 +98,7 @@ theorem the-left-identity
     e·a = a·e     4
         = a       axi:group-identity, from H2
 
-theorem left-cancellation
+lemma left-cancellation
   note        Multiplying by g⁻¹ on the left undoes multiplying by g.
   let G be a group with operation · and identity e                    (H1)
   let a ∈ G                                                           (H2)
@@ -114,7 +114,7 @@ assume g·a = g·b                                                      (D1)
     axi:group-inverse-closed a := g, from H4
 
 2.  g⁻¹·g = e
-    thm:the-left-inverse a := g, from H4
+    lem:the-left-inverse a := g, from H4
 
 3.  (g⁻¹·g)·a = g⁻¹·(g·a)
     axi:group-associative a := g⁻¹, b := g, c := a, from H2, H4, 1
@@ -133,10 +133,10 @@ assume g·a = g·b                                                      (D1)
 
 8.  a = b
     calculation
-    a = e·a               thm:the-left-identity, from H2
+    a = e·a               lem:the-left-identity, from H2
       = g⁻¹·(g·b)         6
       = e·b               7
-      = b                 thm:the-left-identity a := b, from H3
+      = b                 lem:the-left-identity a := b, from H3
 
 direction
 assume a = b                                                          (D2)
@@ -226,7 +226,7 @@ theorem inverse-reverses-products
 8.  b·(b⁻¹·a⁻¹) = a⁻¹
     calculation
     b·(b⁻¹·a⁻¹) = e·a⁻¹     7
-                = a⁻¹       thm:the-left-identity a := a⁻¹, from 2
+                = a⁻¹       lem:the-left-identity a := a⁻¹, from 2
 
 9.  (a·b)·(b⁻¹·a⁻¹) = a·(b·(b⁻¹·a⁻¹))
     axi:group-associative c := b⁻¹·a⁻¹, from H2, H3, 4
@@ -241,9 +241,9 @@ theorem inverse-reverses-products
                   = (a·b)·(b⁻¹·a⁻¹)    10
 
 12. (a·b)⁻¹ = b⁻¹·a⁻¹
-    thm:left-cancellation a := (a·b)⁻¹, b := b⁻¹·a⁻¹, g := a·b, from 1, 4, 5, 11
+    lem:left-cancellation a := (a·b)⁻¹, b := b⁻¹·a⁻¹, g := a·b, from 1, 4, 5, 11
 
-theorem quotient-times-divisor
+lemma quotient-times-divisor
   note        Dividing by b and multiplying by b again changes nothing:
               (a·b⁻¹)·b = a·(b⁻¹·b) = a·e = a.
   let G be a group with operation · and identity e                    (H1)
@@ -260,7 +260,7 @@ theorem quotient-times-divisor
 3.  (a·b⁻¹)·b = a·e
     substitute
       (a·b⁻¹)·b = a·(b⁻¹·b)      2
-      (a·b⁻¹)·b = a·e            thm:the-left-inverse a := b, from H3
+      (a·b⁻¹)·b = a·e            lem:the-left-inverse a := b, from H3
 
 4.  (a·b⁻¹)·b = a
     calculation
@@ -280,7 +280,7 @@ direction
 assume a·b⁻¹ = e                                                      (D1)
 
 1.  (a·b⁻¹)·b = a
-    thm:quotient-times-divisor, from H2, H3
+    lem:quotient-times-divisor, from H2, H3
 
 2.  e·b = a
     substitute a·b⁻¹ = e (D1) into line 1
@@ -288,7 +288,7 @@ assume a·b⁻¹ = e                                                      (D1)
 3.  a = b
     calculation
     a = e·b     2
-      = b       thm:the-left-identity a := b, from H3
+      = b       lem:the-left-identity a := b, from H3
 
 direction
 assume a = b                                                          (D2)
@@ -312,7 +312,7 @@ direction
 assume a·b⁻¹ = c                                                      (D1)
 
 1.  (a·b⁻¹)·b = a
-    thm:quotient-times-divisor, from H2, H3
+    lem:quotient-times-divisor, from H2, H3
 
 2.  c·b = a
     substitute a·b⁻¹ = c (D1) into line 1

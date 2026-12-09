@@ -35,26 +35,26 @@ namespace Parley.Proofs.Hammack.RationalTimesIrrational.RationalTimesIrrational
 
 theorem rational_times_irrational (a : ℝ) (b : ℝ) (hH3 : ∃ m : ℚ, (m : ℝ) = a) (hH4 : Irrational (a * b)) :
     Irrational b := by
-  -- 1. contradiction
-  have s1 : ¬ (∃ m : ℚ, (m : ℝ) = b) := by
+  -- the theorem. contradiction
+  have hG : ¬ (∃ m : ℚ, (m : ℝ) = b) := by
     intro hS
-    -- 1.1. obtain p, q: def:rational x := a, from H3
-    obtain ⟨p, q, s1_1a, s1_1b⟩ := ((Parley.Items.Stdlib.Numbers.def_rational (x := a))).mp hH3
-    -- 1.2. obtain r, s: def:rational x := b, from S
-    obtain ⟨r, s, s1_2a, s1_2b⟩ := ((Parley.Items.Stdlib.Numbers.def_rational (x := b))).mp hS
-    -- 1.3. calculation
-    have s1_3 : a * b = (p : ℝ) * (r : ℝ) / ((q : ℝ) * (s : ℝ)) := by
-      calc a * b = (p : ℝ) / (q : ℝ) * b := congrArg (fun t : ℝ => t * b) s1_1b
-        _ = (p : ℝ) / (q : ℝ) * ((r : ℝ) / (s : ℝ)) := congrArg (fun t : ℝ => (p : ℝ) / (q : ℝ) * t) s1_2b
+    -- 1. obtain p, q: def:rational x := a, from H3
+    obtain ⟨p, q, s1a, s1b⟩ := ((Parley.Items.Stdlib.Numbers.def_rational (x := a))).mp hH3
+    -- 2. obtain r, s: def:rational x := b, from S
+    obtain ⟨r, s, s2a, s2b⟩ := ((Parley.Items.Stdlib.Numbers.def_rational (x := b))).mp hS
+    -- 3. calculation
+    have s3 : a * b = (p : ℝ) * (r : ℝ) / ((q : ℝ) * (s : ℝ)) := by
+      calc a * b = (p : ℝ) / (q : ℝ) * b := congrArg (fun t : ℝ => t * b) s1b
+        _ = (p : ℝ) / (q : ℝ) * ((r : ℝ) / (s : ℝ)) := congrArg (fun t : ℝ => (p : ℝ) / (q : ℝ) * t) s2b
         _ = (p : ℝ) * (r : ℝ) / ((q : ℝ) * (s : ℝ)) := by have hz1 : (q : ℝ) ≠ 0 := (by positivity); have hz2 : (s : ℝ) ≠ 0 := (by positivity); field
-    -- 1.4. def:rational x := a·b, from 1.3
-    have s1_4 : ∃ m : ℚ, (m : ℝ) = a * b := ((Parley.Items.Stdlib.Numbers.def_rational (x := a * b))).mpr ⟨p * r, q * s, mul_pos (s1_1a) (s1_2a), by (have h := s1_3; push_cast at h ⊢; exact h)⟩
-    -- 1.5. def:irrational x := a·b, from H4
-    have s1_5 : ¬ (∃ m : ℚ, (m : ℝ) = a * b) := by exact (((Parley.Items.Stdlib.Numbers.def_irrational (x := a * b))).mp hH4).2
-    -- 1.6. restate 1.5
-    have s1_6 : ¬ (∃ m : ℚ, (m : ℝ) = a * b) := by exact s1_5
-    exact s1_6 s1_4
-  -- 2. def:irrational x := b, from 1
-  exact ((Parley.Items.Stdlib.Numbers.def_irrational (x := b))).mpr ⟨by trivial, s1⟩
+    -- 4. def:rational x := a·b, from 3
+    have s4 : ∃ m : ℚ, (m : ℝ) = a * b := ((Parley.Items.Stdlib.Numbers.def_rational (x := a * b))).mpr ⟨p * r, q * s, mul_pos (s1a) (s2a), by (have h := s3; push_cast at h ⊢; exact h)⟩
+    -- 5. def:irrational x := a·b, from H4
+    have s5 : ¬ (∃ m : ℚ, (m : ℝ) = a * b) := by exact (((Parley.Items.Stdlib.Numbers.def_irrational (x := a * b))).mp hH4).2
+    -- 6. restate 5
+    have s6 : ¬ (∃ m : ℚ, (m : ℝ) = a * b) := by exact s5
+    exact s6 s4
+  -- the suffices line. def:irrational x := b, from G
+  exact ((Parley.Items.Stdlib.Numbers.def_irrational (x := b))).mpr ⟨by trivial, hG⟩
 
 end Parley.Proofs.Hammack.RationalTimesIrrational.RationalTimesIrrational

@@ -7,6 +7,7 @@ public import Mathlib.Data.Set.Defs
 public import Mathlib.Data.Set.Operations
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.NormNum
@@ -28,13 +29,13 @@ public section
 
 namespace Parley.Proofs.Wiedijk.Lagrange.CosetInclusion
 
-theorem coset_inclusion {G : Type*} [Group G] (H : Subgroup G) (a : G) (hH3 : a ∈ (Set.univ : Set G)) (x : G) (hH4 : x ∈ (a * ·) '' (H : Set G)) :
+lemma coset_inclusion {G : Type*} [Group G] (H : Subgroup G) (a : G) (hH3 : a ∈ (Set.univ : Set G)) (x : G) (hH4 : x ∈ (a * ·) '' (H : Set G)) :
     (x * ·) '' (H : Set G) ⊆ (a * ·) '' (H : Set G) := by
   -- 1. mun:subgroup-within, from H2
   have s1 : (H : Set G) ⊆ (Set.univ : Set G) := by exact (Parley.Items.Stdlib.Groups.mun_subgroup_within (G := G) (H := H))
   -- 2. obtain h: def:coset u := x, g := a, from H2, H3, H4
   obtain ⟨h, s2a, s2b⟩ := ((Parley.Items.Stdlib.Groups.def_coset (G := G) (g := a) (u := x) (H := H) (Set.mem_univ _))).mp hH4
-  -- 3. thm:coset-within g := a, from H2, H3
+  -- 3. lem:coset-within g := a, from H2, H3
   have s3 : (a * ·) '' (H : Set G) ⊆ (Set.univ : Set G) := by exact (Parley.Proofs.Wiedijk.Lagrange.CosetWithin.coset_within (G := G) (H := H) (g := a) (Set.mem_univ _))
   -- 4. mun:in-subset, from H4, 3
   have s4 : x ∈ (Set.univ : Set G) := by exact (Parley.Items.Stdlib.Sets.mun_in_subset (X := (a * ·) '' (H : Set G)) (Y := (Set.univ : Set G)) (u := x) s3 hH4)

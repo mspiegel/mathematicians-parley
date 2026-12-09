@@ -60,7 +60,7 @@ theorem inverse_reverses_products {G : Type*} [Group G] (a : G) (hH2 : a ∈ (Se
     calc a * b * (a * b)⁻¹ = (1 : G) := by exact (Parley.Items.Stdlib.Groups.axi_group_inverse (G := G) (a := a * b) (Set.mem_univ _))
       _ = a * a⁻¹ := (Parley.Items.Stdlib.Groups.axi_group_inverse (G := G) (a := a) (Set.mem_univ _)).symm
       _ = a * b * (b⁻¹ * a⁻¹) := s10.symm
-  -- 12. thm:left-cancellation a := (a·b)⁻¹, b := b⁻¹·a⁻¹, g := a·b, from 1, 4, 5, 11
+  -- 12. lem:left-cancellation a := (a·b)⁻¹, b := b⁻¹·a⁻¹, g := a·b, from 1, 4, 5, 11
   exact ((Parley.Proofs.Setmm.GroupCancellation.LeftCancellation.left_cancellation (G := G) (a := (a * b)⁻¹) (Set.mem_univ _) (b := b⁻¹ * a⁻¹) (Set.mem_univ _) (g := a * b) (Set.mem_univ _))).mp s11
 
 end Parley.Proofs.Setmm.GroupCancellation.InverseReversesProducts

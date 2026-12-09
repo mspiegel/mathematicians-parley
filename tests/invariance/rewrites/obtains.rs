@@ -228,18 +228,18 @@ pub(super) fn existence_of(
     for node in read {
         let named = |n: &Node| {
             n.is_name()
-                && names.iter().any(|m| *m == n.text)
-                && !over.contains_key(n.text.as_str())
+                && names.iter().any(|m| *m == n.text())
+                && !over.contains_key(n.text().as_str())
         };
-        match (node.notation(), node.spelling(), node.children.as_slice()) {
+        match (node.notation(), node.spelling(), node.children()) {
             // "There is f : X → Y" runs over the functions from X to Y.
             (FUNCTION_TYPE, _, [f, from, to]) if named(f) => {
                 let functions =
                     made("the functions from _ to _", vec![from.clone(), to.clone()])?;
-                over.insert(f.text.to_string(), (f.clone(), functions));
+                over.insert(f.text().to_string(), (f.clone(), functions));
             }
             (_, IN, [x, set]) if named(x) => {
-                over.insert(x.text.to_string(), (x.clone(), set.clone()));
+                over.insert(x.text().to_string(), (x.clone(), set.clone()));
             }
             _ => said.push(node),
         }
@@ -1026,7 +1026,7 @@ pub(super) fn applies_a_define(ctx: &Context, thm: &Theorem) -> bool {
     let tokens = ctx.tokens(thm.stated().text()).unwrap_or_default();
     tokens
         .windows(2)
-        .any(|w| names.contains(&w[0].text) && w[1].text == "(")
+        .any(|w| names.contains(w[0].text.as_str()) && w[1].text == "(")
 }
 
 /// Each define in a proof over nothing but what the theorem's header gives

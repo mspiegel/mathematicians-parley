@@ -81,19 +81,19 @@ theorem ceva (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (E : ℂ) (F : ℂ) (O : �
   have r172_1 : dist O A ≠ 0 := ne_of_gt (by linarith only [s10])
   have r172_2 : Real.sin (EuclideanGeometry.angle A O C) ≠ 0 := ne_of_gt (by linarith only [s9])
   set z : ℝ := dist O B * Real.sin (EuclideanGeometry.angle C O B) / (dist O A * Real.sin (EuclideanGeometry.angle A O C)) with hD3
-  -- 13. thm:cevian-ratio, from H8, H9, H12
+  -- 13. lem:cevian-ratio, from H8, H9, H12
   have r177_1 : B ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := O) (S := B) (T := E) hH13)
   have r177_2 : C ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := O) (S := C) (T := F) hH14)
   have r177_3 : dist O B ≠ 0 := ne_of_gt (by linarith only [s11])
   have r177_4 : Real.sin (EuclideanGeometry.angle B O A) ≠ 0 := ne_of_gt (by linarith only [s7])
   have s13 : dist D C = dist B D * dist O C * Real.sin (EuclideanGeometry.angle A O C) / (dist O B * Real.sin (EuclideanGeometry.angle B O A)) := by exact (Parley.Proofs.Wiedijk.Ceva.CevianRatio.cevian_ratio (A := A) (B := B) (C := C) (D := D) (O := O) hH8 hH9 hH12 (Ne.symm r177_1) (Ne.symm r177_2))
-  -- 14. thm:cevian-ratio A := B, B := C, C := A, D := E, from H8, H10, H13
+  -- 14. lem:cevian-ratio A := B, B := C, C := A, D := E, from H8, H10, H13
   have r184_1 : C ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := O) (S := C) (T := F) hH14)
   have r184_2 : A ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := O) (S := A) (T := D) hH12)
   have r184_3 : dist O C ≠ 0 := ne_of_gt (by linarith only [s12])
   have r184_4 : Real.sin (EuclideanGeometry.angle C O B) ≠ 0 := ne_of_gt (by linarith only [s8])
   have s14 : dist E A = dist C E * dist O A * Real.sin (EuclideanGeometry.angle B O A) / (dist O C * Real.sin (EuclideanGeometry.angle C O B)) := by exact (Parley.Proofs.Wiedijk.Ceva.CevianRatio.cevian_ratio (A := B) (B := C) (C := A) (D := E) (O := O) (by (have h := hH8; rw [LeanBridges.Geometry.triangle_rot_231 A B C] at h; exact h) : LeanBridges.Geometry.Triangle B C A) hH10 hH13 (Ne.symm r184_1) (Ne.symm r184_2))
-  -- 15. thm:cevian-ratio A := C, B := A, C := B, D := F, from H8, H11, H14
+  -- 15. lem:cevian-ratio A := C, B := A, C := B, D := F, from H8, H11, H14
   have r191_1 : A ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := O) (S := A) (T := D) hH12)
   have r191_2 : B ≠ O := by exact (Parley.Items.Stdlib.Geometry.mun_between_apart_1 (R := O) (S := B) (T := E) hH13)
   have r191_3 : dist O A ≠ 0 := ne_of_gt (by linarith only [s10])

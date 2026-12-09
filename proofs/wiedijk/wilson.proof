@@ -50,7 +50,7 @@ import definition         stdlib/functions/one-to-one
 import definition         stdlib/functions/onto
 import definition         stdlib/functions/one-to-one-onto
 
-theorem paired-product
+lemma paired-product
   note        The members of X pair off, each x with f(x). Of each pair one
               member is the smaller, and f takes the smaller members onto
               the larger, so the product over X is the product over the
@@ -263,7 +263,7 @@ let g(x) = f(x), for x ∈ L                                            (D3)
 22. ∏(x ∈ X) x ≡ 1 (mod n)
     substitute ∏(x ∈ X) x = ∏(x ∈ L) x·f(x) (line 21) into line 20
 
-theorem coprime-below-prime
+lemma coprime-below-prime
   note        A prime shares a factor with a number below it only by
               dividing it, and it divides no smaller natural number.
   let p ∈ ℕ                                                           (H1)
@@ -333,7 +333,7 @@ theorem wilson
                   requires 0 < a: inequalities, from K1
 
           5.4.2.  gcd(a, p) = 1
-                  thm:coprime-below-prime, from H2, 5.4.1
+                  lem:coprime-below-prime, from H2, 5.4.1
                   requires a < p: inequalities, from K1
 
     5.5.  For all a ∈ {2, …, p − 2}, f(a) ∈ {0, …, p − 1}.
@@ -625,7 +625,7 @@ theorem wilson
           mun:range-in-integers
 
     5.19. ∏(a ∈ {2, …, p − 2}) a ≡ 1 (mod p)
-          thm:paired-product, from 5.7, 5.14, 5.15, 5.17, 5.18
+          lem:paired-product, from 5.7, 5.14, 5.15, 5.17, 5.18
           requires f : {2, …, p − 2} → {2, …, p − 2}: from 5.16
 
     5.20. p − 1 ∈ ℕ₀

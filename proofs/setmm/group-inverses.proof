@@ -6,7 +6,7 @@ import axiom              stdlib/groups/group-identity-closed
 import axiom              stdlib/groups/group-inverse
 import axiom              stdlib/groups/group-inverse-closed
 
-theorem group-left-inverse
+lemma group-left-inverse
   note        Write b for a⁻¹ and c for b⁻¹. Then b·a = (b·a)·e = (b·a)·(b·c)
               = b·(a·(b·c)) = b·((a·b)·c) = b·(e·c) = (b·e)·c = b·c = e.
   let G be a group with operation · and identity e                    (H1)
@@ -60,7 +60,7 @@ let c = b⁻¹                                                           (D2)
             = e                    6
 
 
-theorem group-left-identity
+lemma group-left-identity
   note        e·a is (a·a⁻¹)·a = a·(a⁻¹·a) = a·e = a.
   let G be a group with operation · and identity e                    (H1)
   let a ∈ G                                                           (H2)
@@ -73,7 +73,7 @@ theorem group-left-identity
     axi:group-inverse, from H2
 
 3.  a⁻¹·a = e
-    thm:group-left-inverse, from H2
+    lem:group-left-inverse, from H2
 
 4.  e·a = a
     calculation
@@ -96,7 +96,7 @@ theorem group-inverse-of-identity
 
 3.  e⁻¹ = e
     calculation
-      e⁻¹ = e·e⁻¹      thm:group-left-identity a := e⁻¹, from 2
+      e⁻¹ = e·e⁻¹      lem:group-left-identity a := e⁻¹, from 2
           = e          axi:group-inverse a := e, from 1
 
 
@@ -116,7 +116,7 @@ theorem group-inverse-of-inverse
 3.  a⁻¹·(a⁻¹)⁻¹ = a⁻¹·a
     calculation
       a⁻¹·(a⁻¹)⁻¹ = e          axi:group-inverse a := a⁻¹, from 1
-                  = a⁻¹·a      thm:group-left-inverse, from H2
+                  = a⁻¹·a      lem:group-left-inverse, from H2
 
 4.  (a⁻¹)⁻¹ = a
     thm:group-cancel a := (a⁻¹)⁻¹, b := a, g := a⁻¹, from H2, 1, 2, 3
@@ -206,7 +206,7 @@ direction
 assume a⁻¹ = b                                                        (D1)
 
 1.  a⁻¹·a = e
-    thm:group-left-inverse, from H2
+    lem:group-left-inverse, from H2
 
 2.  b·a = e
     substitute a⁻¹ = b (D1) into line 1
@@ -222,7 +222,7 @@ assume b·a = e                                                        (D2)
 
 5.  a⁻¹ = b
     calculation
-      a⁻¹ = e·a⁻¹              thm:group-left-identity a := a⁻¹, from 3
+      a⁻¹ = e·a⁻¹              lem:group-left-identity a := a⁻¹, from 3
           = (b·a)·a⁻¹          substitute D2
           = b·(a·a⁻¹)          axi:group-associative a := b, b := a, c := a⁻¹, from H2, H3, 3
           = b·e                substitute line 4
@@ -246,4 +246,4 @@ theorem group-cancel-inverse
     calculation
       a·(a⁻¹·b) = (a·a⁻¹)·b     axi:group-associative b := a⁻¹, c := b, from H2, H3, 1
                 = e·b           substitute line 2
-                = b             thm:group-left-identity a := b, from H3
+                = b             lem:group-left-identity a := b, from H3

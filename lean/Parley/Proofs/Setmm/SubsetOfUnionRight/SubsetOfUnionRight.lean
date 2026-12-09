@@ -23,12 +23,12 @@ namespace Parley.Proofs.Setmm.SubsetOfUnionRight.SubsetOfUnionRight
 
 theorem subset_of_union_right {α : Type*} [Nonempty α] (A : Set α) (B : Set α) :
     A ⊆ B ∪ A := by
-  -- 1. proof
-  have s1 : ∀ u ∈ A, u ∈ B ∪ A := by
+  -- the theorem. proof
+  have hG : ∀ u ∈ A, u ∈ B ∪ A := by
     intro u hK1
-    -- 1.1. mun:in-union-right, from K1
+    -- 1. mun:in-union-right, from K1
     exact (Parley.Items.Stdlib.Sets.mun_in_union_right (Y := B) (Z := A) (u := u) hK1)
-  -- 2. def:subset, from 1
-  exact ((Parley.Items.Stdlib.Sets.def_subset (X := A) (Y := B ∪ A))).mpr s1
+  -- the suffices line. def:subset, from G
+  exact ((Parley.Items.Stdlib.Sets.def_subset (X := A) (Y := B ∪ A))).mpr hG
 
 end Parley.Proofs.Setmm.SubsetOfUnionRight.SubsetOfUnionRight

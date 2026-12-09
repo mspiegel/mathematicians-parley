@@ -1,7 +1,7 @@
 import mundane theorem    stdlib/numbers/product-nonneg
 import mundane theorem    stdlib/numbers/square-nonneg
 
-theorem negative-powers
+lemma negative-powers
   note        For x below 0, −x is at least 0, and x² is at least 0, so the
               products x²·(−x) and x⁴·(−x) are at least 0; they are −x³ and
               −x⁵. And x⁴ is the square of x².
@@ -62,7 +62,7 @@ suppose not x ≥ 0                                                     (S)
     inequalities, from S
 
 2.  x² ≥ 0. x³ ≤ 0. x⁴ ≥ 0. x⁵ ≤ 0.
-    thm:negative-powers, from 1
+    lem:negative-powers, from 1
 
 3.  −4·x⁴ ≤ 0
     inequalities
@@ -105,7 +105,7 @@ suppose not x ≥ 0                                                     (S)
     inequalities, from S
 
 2.  x² ≥ 0. x³ ≤ 0. x⁴ ≥ 0. x⁵ ≤ 0.
-    thm:negative-powers, from 1
+    lem:negative-powers, from 1
 
 3.  7·x³ ≤ 0
     inequalities

@@ -257,7 +257,7 @@ impl<'a> Proof<'a> {
             self.header_equations.get(&hyp).map(|s| &bare_term(s).kind),
             Some(TermKind::Quantified { guard: Some(_), .. })
         );
-        let n = super::super::names::letter(&applied.arg.text);
+        let n = super::super::names::letter(&applied.arg.text());
         let mut args = vec![t::hyp(&n)];
         if guarded {
             args.push(t::by_term(doc::Proof::By(t::call("omega", vec![]))));
@@ -581,7 +581,7 @@ impl<'a> Proof<'a> {
 /// range's lower bound where S is a range inside it, `1 ≤ j` being `0 < j`
 /// in ℤ.
 pub(super) fn member_fact(member: &Node, h: &str, writer: &Writer) -> Route<Printed> {
-    if member.children.get(1).map(Node::notation) != Some(INTEGER_RANGE) {
+    if member.children().get(1).map(Node::notation) != Some(INTEGER_RANGE) {
         return Route::Built(t::hyp(h));
     }
     let says = match writer.formula(member) {
@@ -1206,9 +1206,29 @@ impl<'a> Proof<'a> {
         {
             return None;
         }
-        Some(match one_statement(written, said) {
-            true => doc::Proof::By(met.closer()),
-            false => doc::Proof::Block(vec![
+        // An instance written of numbers lines name for terms,
+        // `↑(Classical.choose hD1) = A` where the item says `|A| = A`, is read
+        // from the item as a cited line is (`named_numbers_proof`).
+        let one = one_statement(written, said);
+        let at_named = match one {
+            true => None,
+            false => match self.named_numbers_proof(term, said, written, None) {
+                Some(Route::Built(p)) => Some(p),
+                Some(Route::Declined(_)) => return None,
+                None => None,
+            },
+        };
+        Some(match (one, at_named) {
+            (true, _) => doc::Proof::By(met.closer()),
+            (false, Some(at_named)) => doc::Proof::Block(vec![
+                Tactic::Have {
+                    name: "hI".to_string(),
+                    says: written.clone(),
+                    proof: Box::new(doc::Proof::Term(at_named)),
+                },
+                met.closer(),
+            ]),
+            (false, None) => doc::Proof::Block(vec![
                 Tactic::Have {
                     name: "hI".to_string(),
                     says: written.clone(),
@@ -1260,7 +1280,7 @@ impl<'a> Proof<'a> {
         // counts it finite and is written the other way round: the claim
         // turned is met as one facing it is (`count_value_met`).
         if let (Some(Facing::Turned), Some(claim), Some(says), [value, _]) =
-            (facing, claim, says, node.children.as_slice())
+            (facing, claim, says, node.children())
         {
             let facing_it = forms::turned_statement(claim);
             let reduced = forms::beta_reduced(says);
@@ -1447,17 +1467,16 @@ impl<'a> Proof<'a> {
             // as rules applied, `(fun k => 1 / k) 1` as `1 / 1`
             // (`forms::beta_reduced`): `push_cast` reads it so.
             let reduced = super::super::doc::forms::beta_reduced(says);
-            let of_numbers = node.children.iter().all(|c| c.sort.is("number"));
+            let of_numbers = node.children().iter().all(|c| c.sort().is("number"));
             let pushed = super::super::casts::push_cast_moves_all_in_sides(&reduced)
                 && super::super::casts::push_cast_moves_all_in_sides(claim);
             let same_to_nat = to_nat_texts(&reduced) == to_nat_texts(claim);
             let atoms = same_ring_atoms(&reduced, claim, &values);
             // An item that counts a set in ℕ∞ at a value in ℕ₀, for a claim
             // that counts it finite (`count_value_met`).
-            if let (false, [_, value]) = (
-                matches!(facing, Some(Facing::Turned)),
-                node.children.as_slice(),
-            ) {
+            if let (false, [_, value]) =
+                (matches!(facing, Some(Facing::Turned)), node.children())
+            {
                 if let Some(met) = self.count_value_met(value, &term, &reduced, claim) {
                     return Route::Built(met);
                 }
@@ -1840,8 +1859,10 @@ impl<'a> Proof<'a> {
     /// ℕ`, what that line says (`term_named_by`, `SaidLine::equation`); of a
     /// number the step names (`name_wholes`), `Classical.choose_spec h`, and
     /// its term found in `line`'s tree and written as the writer writes it
-    /// with no number named. None where `h` is neither, or the line writes
-    /// no such term.
+    /// with no number named. A line no sentence in scope proves, an item's
+    /// instance, has no tree, and the term is found in the tree of the line
+    /// `h` proves, which says the term is a whole number. None where `h` is
+    /// neither, or the line writes no such term.
     fn number_named(&self, h: &Printed, line: &Printed) -> Option<NumberNamed> {
         if let (Some(said), Some(term)) = (self.said_line_of(h), self.term_named_by(h))
         {
@@ -1856,7 +1877,8 @@ impl<'a> Proof<'a> {
             .iter()
             .find(|i| i.value.is_none() && i.proof.untyped() == h.untyped())?;
         let node = self
-            .part_proved(line)?
+            .part_proved(line)
+            .or_else(|| self.part_proved(h))?
             .sentence
             .node
             .walk()
@@ -2135,7 +2157,7 @@ impl<'a> Proof<'a> {
             SuppliedBy::Walked(walked) => &walked.fact,
             _ => return Route::no("a member no one membership places"),
         };
-        match fact.children.as_slice() {
+        match fact.children() {
             [term, _] if fact.notation() == MEMBERSHIP => {
                 self.writer.number_fixed(term, n)
             }
@@ -3114,7 +3136,7 @@ impl<'a> Proof<'a> {
             );
         }
         self.writer.letters.insert(name.to_string(), ty);
-        let letter = Node::name(body.sort.clone(), name);
+        let letter = Node::name(body.sort().clone(), name);
         let equation = Node::of(EQUALS, Sort::of("formula"), vec![letter, body]);
         self.named.insert(page_label.clone(), vec![label.clone()]);
         self.trees

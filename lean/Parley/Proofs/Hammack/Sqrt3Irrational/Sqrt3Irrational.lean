@@ -52,17 +52,17 @@ theorem sqrt3_irrational :
   -- 2. contradiction
   have s2 : ¬ (∃ m : ℚ, (m : ℝ) = Real.sqrt (3 : ℝ)) := by
     intro hS
-    -- 2.1. obtain p, q: thm:lowest-terms x := √3, from S
+    -- 2.1. obtain p, q: lem:lowest-terms x := √3, from S
     obtain ⟨p, q, ⟨⟨s2_1a, s2_1b⟩, s2_1c⟩⟩ := (Parley.Proofs.Wiedijk.Sqrt2Irrational.LowestTerms.lowest_terms (x := (Classical.choose hS)))
     replace s2_1b : Real.sqrt (3 : ℝ) = (p : ℝ) / (q : ℝ) := by rw [← Classical.choose_spec hS]; exact_mod_cast s2_1b
     -- 2.2. substitute √3 = p/q (line 2.1) into line 1
     have s2_2 : ((p : ℚ) / (q : ℚ)) ^ 2 = 3 := by (have h := Eq.subst (motive := (fun t : ℝ => t ^ 2 = 3)) s2_1b s1; push_cast at h ⊢; exact_mod_cast h)
     -- 2.3. algebra, from 2.2
-    have r150_1 : q ≠ 0 := ne_of_gt (by linarith only [s2_1a])
-    have s2_3 : p ^ 2 = 3 * q ^ 2 := by qify at *; have hz1 : (q : ℚ) ≠ 0 := (by exact_mod_cast r150_1); linear_combination (norm := (field)) ((q : ℚ) ^ 2) * s2_2
+    have r126_1 : q ≠ 0 := ne_of_gt (by linarith only [s2_1a])
+    have s2_3 : p ^ 2 = 3 * q ^ 2 := by qify at *; have hz1 : (q : ℚ) ≠ 0 := (by exact_mod_cast r126_1); linear_combination (norm := (field)) ((q : ℚ) ^ 2) * s2_2
     -- 2.4. def:divides d := 3, n := p², from 2.3
     have s2_4 : (3 : ℤ) ∣ p ^ 2 := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (3 : ℤ)) (n := p ^ 2))).mpr ⟨q ^ 2, s2_3⟩
-    -- 2.5. thm:three-divides-square n := p, from 2.4
+    -- 2.5. lem:three-divides-square n := p, from 2.4
     have s2_5 : (3 : ℤ) ∣ p := by exact (Parley.Proofs.Hammack.Sqrt3Irrational.ThreeDividesSquare.three_divides_square (n := p) s2_4)
     -- 2.6. obtain r: def:divides d := 3, n := p, from 2.5
     obtain ⟨r, s2_6⟩ := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (3 : ℤ)) (n := p))).mp s2_5
@@ -72,10 +72,10 @@ theorem sqrt3_irrational :
     have s2_8 : q ^ 2 = 3 * r ^ 2 := by qify at *; linear_combination (-(1 / 3 : ℚ)) * s2_7
     -- 2.9. def:divides d := 3, n := q², from 2.8
     have s2_9 : (3 : ℤ) ∣ q ^ 2 := ((Parley.Items.Stdlib.Divisibility.def_divides (d := (3 : ℤ)) (n := q ^ 2))).mpr ⟨r ^ 2, s2_8⟩
-    -- 2.10. thm:three-divides-square n := q, from 2.9
+    -- 2.10. lem:three-divides-square n := q, from 2.9
     have s2_10 : (3 : ℤ) ∣ q := by exact (Parley.Proofs.Hammack.Sqrt3Irrational.ThreeDividesSquare.three_divides_square (n := q) s2_9)
     -- 2.11. exhibit, from 2.5, 2.10
-    have r175_1 : (3 : ℤ) > 1 := by norm_num
+    have r151_1 : (3 : ℤ) > 1 := by norm_num
     have s2_11 : ∃ d : ℤ, (d > 1 ∧ d ∣ p) ∧ d ∣ q := ⟨(3 : ℤ), ⟨⟨by norm_num, s2_5⟩, s2_10⟩⟩
     exact s2_1c s2_11
   -- 3. def:irrational x := √3, from 2

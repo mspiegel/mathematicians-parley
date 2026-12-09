@@ -17,6 +17,7 @@ public import Mathlib.Order.Basic
 public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -47,7 +48,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.PythagoreanTriples.PrimitiveTriple
 
-theorem primitive_triple (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ) (hH3 : 0 < c) (hH4 : a ^ 2 + b ^ 2 = c ^ 2) (hH5 : (Int.gcd a b : ℤ) = 1) (hH6 : Even a) :
+lemma primitive_triple (a : ℤ) (hH1 : 0 < a) (b : ℤ) (hH2 : 0 < b) (c : ℤ) (hH3 : 0 < c) (hH4 : a ^ 2 + b ^ 2 = c ^ 2) (hH5 : (Int.gcd a b : ℤ) = 1) (hH6 : Even a) :
     (∃ m : ℤ, 0 < m ∧ (∃ n : ℤ, 0 < n ∧ (((((n < m ∧ (Int.gcd m n : ℤ) = 1) ∧ Odd (m + n)) ∧ a = 2 * m * n) ∧ b = m ^ 2 - n ^ 2) ∧ c = m ^ 2 + n ^ 2))) := by
   -- 1. obtain w: def:even n := a, from H6
   obtain ⟨w, s1⟩ := ((Parley.Items.Stdlib.Divisibility.def_even (n := a))).mp hH6

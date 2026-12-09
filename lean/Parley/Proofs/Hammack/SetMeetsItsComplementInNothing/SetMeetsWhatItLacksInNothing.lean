@@ -23,12 +23,12 @@ namespace Parley.Proofs.Hammack.SetMeetsItsComplementInNothing.SetMeetsWhatItLac
 
 theorem set_meets_what_it_lacks_in_nothing {α : Type*} [Nonempty α] (A : Set α) (B : Set α) :
     A ∩ (B \ A) = ∅ := by
-  -- 1. proof
-  have s1 : ∀ s ∈ B \ A, ¬ s ∈ A := by
+  -- the theorem. proof
+  have hG : ∀ s ∈ B \ A, ¬ s ∈ A := by
     intro s hK1
-    -- 1.1. def:difference u := s, Y := B, Z := A, from K1
+    -- 1. def:difference u := s, Y := B, Z := A, from K1
     exact (((Parley.Items.Stdlib.Sets.def_difference (Y := B) (Z := A) (u := s))).mp hK1).2
-  -- 2. mun:disjoint-empty Y := A, Z := B ∖ A, from 1
-  exact (Parley.Items.Stdlib.Sets.mun_disjoint_empty (Y := A) (Z := B \ A) s1)
+  -- the suffices line. mun:disjoint-empty Y := A, Z := B ∖ A, from G
+  exact (Parley.Items.Stdlib.Sets.mun_disjoint_empty (Y := A) (Z := B \ A) hG)
 
 end Parley.Proofs.Hammack.SetMeetsItsComplementInNothing.SetMeetsWhatItLacksInNothing

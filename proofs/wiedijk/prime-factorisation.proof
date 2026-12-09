@@ -19,7 +19,7 @@ define product-of-primes: m is a product of primes means
        there is k ∈ ℕ with there is f : {1, …, k} → ℕ with m = ∏(i ∈ {1, …, k}) f(i) and for all i ∈ {1, …, k}, f(i) is prime   (D1)
        reads m is the product of a finite list of primes
 
-theorem prime-times-product
+lemma prime-times-product
   note        A prime times a product of primes is a product of primes: the
               list of primes for r, with p written after them, multiplies
               to p·r.
@@ -265,7 +265,7 @@ theorem prime-factorisation
                    instantiate m := r in IH, from 1.18.2
 
           1.18.4.  p·r is a product of primes
-                   thm:prime-times-product, from D2, 1.7, 1.18.3
+                   lem:prime-times-product, from D2, 1.7, 1.18.3
 
           1.18.5.  m is a product of primes
                    substitute m = p·r (line 1.9) into line 1.18.4

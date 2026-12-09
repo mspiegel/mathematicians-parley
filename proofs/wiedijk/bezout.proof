@@ -9,7 +9,7 @@ import definition         stdlib/sets/set-builder
 import mundane theorem    stdlib/sets/set-builder-subset
 import definition         stdlib/sets/subset
 
-theorem least-combination-divides
+lemma least-combination-divides
   note        Divide c by d: c = q·d + r with 0 ≤ r < d. Then r is a·x + b·y as
               well, so if r were positive, d, the least such number, would be
               at most r, which is below d. So r = 0 and d divides c.
@@ -111,13 +111,13 @@ let S = {t ∈ ℕ : there are m, n ∈ ℤ with t = a·m + b·n}       (D1)
     algebra
 
 10. d divides a
-    thm:least-combination-divides c := a, u := 1, v := 0, from 6, 7, 8, 9
+    lem:least-combination-divides c := a, u := 1, v := 0, from 6, 7, 8, 9
 
 11. b = a·0 + b·1
     algebra
 
 12. d divides b
-    thm:least-combination-divides c := b, u := 0, v := 1, from 6, 7, 8, 11
+    lem:least-combination-divides c := b, u := 0, v := 1, from 6, 7, 8, 11
 
 13. gcd(a, b) ∈ ℕ. gcd(a, b) divides a. gcd(a, b) divides b.
     For all e ∈ ℕ, if e divides a and e divides b then e ≤ gcd(a, b).

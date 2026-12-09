@@ -38,9 +38,9 @@ fn count(writer: &Writer, node: &Node, out: &mut BTreeMap<String, usize>) {
     // A B` (`sets::map_claim_parts`); `f : ℤ → ℚ` alone, between number
     // systems, is said by f's type (`statement::introduces_function`).
     let of_map = matches!(
-        node.children
+        node.children()
             .first()
-            .and_then(|f| writer.letters.get(f.text.as_str())),
+            .and_then(|f| writer.letters.get(f.text().as_str())),
         Some(
             super::expr::LetterType::Map { .. }
                 | super::expr::LetterType::Function { .. }
@@ -51,7 +51,7 @@ fn count(writer: &Writer, node: &Node, out: &mut BTreeMap<String, usize>) {
         of_map,
         by_type,
         super::sets::map_claim_parts(&node.notation_name()),
-        node.children.as_slice(),
+        node.children(),
     ) {
         for (hole, set) in [("_A", from), ("_B", to)] {
             for _ in 0..parts.iter().map(|p| p.matches(hole).count()).sum::<usize>() {
@@ -74,8 +74,7 @@ fn count(writer: &Writer, node: &Node, out: &mut BTreeMap<String, usize>) {
             }
             // A quantifier the writer states with its body `True`, ∀ x ∈
             // [0, 1], True of "1/(1 + x²) ∈ ℝ", says only its set.
-            if let ([_, set, _], true) =
-                (node.children.as_slice(), p.text().ends_with(", True"))
+            if let ([_, set, _], true) = (node.children(), p.text().ends_with(", True"))
             {
                 count(writer, set, out);
                 return;
@@ -84,7 +83,7 @@ fn count(writer: &Writer, node: &Node, out: &mut BTreeMap<String, usize>) {
     }
     // f tends to L at c is written with c twice, the point and the point
     // left out of the domain: `nhdsWithin c (D \ {c})`.
-    if let (FUNCTION_LIMIT, [_, _, at]) = (node.notation(), node.children.as_slice()) {
+    if let (FUNCTION_LIMIT, [_, _, at]) = (node.notation(), node.children()) {
         count(writer, at, out);
     }
     let spelling = node.spelling();
@@ -134,7 +133,7 @@ fn count(writer: &Writer, node: &Node, out: &mut BTreeMap<String, usize>) {
     // Q" knowing the earlier, √x of "x > 0 and x² < √x" the real square
     // root (`Writer::template`).
     if let ([letter, set, body], FOR_ALL | THERE_IS) =
-        (node.children.as_slice(), node.notation())
+        (node.children(), node.notation())
     {
         if let Some(inner) = writer.inside_number_quantifier(letter, set) {
             count(writer, set, out);
@@ -144,9 +143,9 @@ fn count(writer: &Writer, node: &Node, out: &mut BTreeMap<String, usize>) {
     }
     let guarded =
         writer.is_and(node) || matches!(node.notation(), IMPLICATION | CONDITIONAL);
-    for (i, c) in node.children.iter().enumerate() {
+    for (i, c) in node.children().iter().enumerate() {
         match guarded && i > 0 {
-            true => count(&writer.knowing(&node.children[..i]), c, out),
+            true => count(&writer.knowing(&node.children()[..i]), c, out),
             false => count(writer, c, out),
         }
     }

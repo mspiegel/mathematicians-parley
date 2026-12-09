@@ -27,7 +27,7 @@ pub fn element_systems(
 ) -> IndexMap<String, System> {
     let mut out: IndexMap<String, System> = IndexMap::new();
     for node in lines.iter().flat_map(|l| l.walk()) {
-        let [x, set] = node.children.as_slice() else {
+        let [x, set] = node.children() else {
             continue;
         };
         if node.notation() != MEMBERSHIP || !x.is_name() {
@@ -35,13 +35,13 @@ pub fn element_systems(
         }
         let system = match set_system(set) {
             Some(s) => s,
-            None if set.is_name() => match sets.get(&*set.text) {
+            None if set.is_name() => match sets.get(&*set.text()) {
                 Some(s) => *s,
                 None => continue,
             },
             None => continue,
         };
-        out.entry(x.text.to_string())
+        out.entry(x.text().to_string())
             .and_modify(|held| {
                 if held.within(system) {
                     *held = system;
@@ -62,19 +62,19 @@ pub fn function_systems(
 ) -> IndexMap<String, Between> {
     let system = |set: &Node| match set_system(set) {
         Some(s) => Some(s),
-        None if set.is_name() => sets.get(&*set.text).copied(),
+        None if set.is_name() => sets.get(&*set.text()).copied(),
         None => None,
     };
     let mut out = IndexMap::new();
     for node in lines.iter().flat_map(|l| l.walk()) {
-        let [f, from, to] = node.children.as_slice() else {
+        let [f, from, to] = node.children() else {
             continue;
         };
         if node.notation() != FUNCTION_TYPE || !f.is_name() {
             continue;
         }
         if let (Some(from), Some(to)) = (system(from), system(to)) {
-            out.entry(f.text.to_string())
+            out.entry(f.text().to_string())
                 .or_insert(Between { from, to });
         }
     }
@@ -116,12 +116,12 @@ pub fn set_letter_systems(lines: &[&Node]) -> IndexMap<String, System> {
 /// any other set.
 pub fn members_system(set: &Node, found: &IndexMap<String, System>) -> Option<System> {
     if set.is_name() {
-        return found.get(&*set.text).copied();
+        return found.get(&*set.text()).copied();
     }
     if let Some(system) = set_system(set) {
         return Some(system);
     }
-    match (&*set.notation_name(), set.children.as_slice()) {
+    match (&*set.notation_name(), set.children()) {
         ("set-operations", [a, b]) => {
             members_system(a, found).or_else(|| members_system(b, found))
         }
@@ -136,24 +136,24 @@ fn subset_system(
     node: &Node,
     found: &IndexMap<String, System>,
 ) -> Option<(String, System)> {
-    let [d, whole] = node.children.as_slice() else {
+    let [d, whole] = node.children() else {
         return None;
     };
-    let whole = match (&*node.notation_name(), whole.children.as_slice()) {
+    let whole = match (&*node.notation_name(), whole.children()) {
         ("subset", _) => whole,
         ("membership", [inner]) if &*whole.notation_name() == "powerset" => inner,
         ("membership", [_, parts, _])
             if &*whole.notation_name() == "set-builder"
                 && &*parts.notation_name() == "powerset" =>
         {
-            parts.children.first()?
+            parts.children().first()?
         }
         _ => return None,
     };
     if !d.is_name() {
         return None;
     }
-    Some((d.text.to_string(), members_system(whole, found)?))
+    Some((d.text().to_string(), members_system(whole, found)?))
 }
 
 /// A set letter of numbers not found yet that ∪, ∩ or ∖ joins with a set of
@@ -166,21 +166,21 @@ fn joined_system(
     if &*node.notation_name() != "set-operations" {
         return None;
     }
-    let [a, b] = node.children.as_slice() else {
+    let [a, b] = node.children() else {
         return None;
     };
-    let open = |n: &Node| n.is_name() && !found.contains_key(&*n.text);
+    let open = |n: &Node| n.is_name() && !found.contains_key(&*n.text());
     let (letter, other) = match (open(a), open(b)) {
         (true, false) => (a, b),
         (false, true) => (b, a),
         _ => return None,
     };
-    let of_numbers = matches!(letter.sort.full(), Some(Whole::Set(m))
+    let of_numbers = matches!(letter.sort().full(), Some(Whole::Set(m))
         if matches!(**m, Whole::Number));
     if !of_numbers {
         return None;
     }
-    Some((letter.text.to_string(), members_system(other, found)?))
+    Some((letter.text().to_string(), members_system(other, found)?))
 }
 
 /// Whether the set of that name is the one a function maps from, `t : X →
@@ -190,8 +190,10 @@ fn joined_system(
 pub fn domain_at_integers(set: &str, functions: &[Node], said: &[&Node]) -> bool {
     let maps_from: Vec<&str> = functions
         .iter()
-        .filter_map(|n| match n.children.as_slice() {
-            [f, from, _] if from.is_name() && *from.text == *set => Some(&*f.text),
+        .filter_map(|n| match n.children() {
+            [f, from, _] if from.is_name() && *from.text() == *set => {
+                Some(f.text().as_str())
+            }
             _ => None,
         })
         .collect();
@@ -200,7 +202,7 @@ pub fn domain_at_integers(set: &str, functions: &[Node], said: &[&Node]) -> bool
         .flat_map(|n| n.walk())
         .filter(|n| n.notation() == APPLICATION)
         .filter(
-            |n| matches!(n.children.first(), Some(f) if maps_from.contains(&&*f.text)),
+            |n| matches!(n.children().first(), Some(f) if maps_from.contains(&&*f.text())),
         )
         .peekable();
     if applied.peek().is_none() {
@@ -209,14 +211,14 @@ pub fn domain_at_integers(set: &str, functions: &[Node], said: &[&Node]) -> bool
     let range_letters: BTreeSet<String> = said
         .iter()
         .flat_map(|n| n.walk())
-        .filter_map(|n| match n.children.as_slice() {
+        .filter_map(|n| match n.children() {
             [k, range, _] if range.notation() == INTEGER_RANGE => {
-                k.is_name().then(|| k.text.to_string())
+                k.is_name().then(|| k.text().to_string())
             }
             _ => None,
         })
         .collect();
     applied.all(|n| {
-        matches!(n.children.as_slice(), [_, x] if x.is_name() && range_letters.contains(&*x.text))
+        matches!(n.children(), [_, x] if x.is_name() && range_letters.contains(&*x.text()))
     })
 }

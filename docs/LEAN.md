@@ -65,6 +65,8 @@ installed; the gate does.
   `theorem def_divides (d n : ℤ) : d ∣ n ↔ ∃ k : ℤ, n = d * k := Iff.rfl`.
 - `lean/Parley/<path>.lean`: each theorem the build covers, one file each,
   importing the items and theorems it cites.
+- A lemma is declared with Mathlib's `lemma`, and its file imports
+  `Mathlib.Tactic.Lemma`.
 - `lean/Parley.lean`, which imports them all.
 
 The Lean bridges are written by hand in `corpus/lean-bridges/`, a Lake
@@ -785,13 +787,18 @@ No proof is left to a general search tactic.
 | calculation | `calc`, each link by its reason; a link citing a line met as a cited hypothesis is (`said_proof`): turned, across casts, a congruence with its modulus; sides Lean writes alike, `rfl`; numerals alone, the line put in the goal and worked out; a chain worked in a wider type than its claim moves the goal there first, `qify` or `rify`, unless the claim is stated there already or the chain's counts are taken to integers after it |
 | proof | `intro` |
 | contradiction | `by_contra hS` where the supposition is the claim negated, `intro hS` where the claim is the supposition negated, the supposition ascribed or turned where Lean writes it otherwise |
-| cases | `rcases` on the line that says "or" |
+| cases | `rcases` on the line that says "or"; on several lines, `rcases h1, h2 with ⟨_ \| _, _ \| _⟩`, whose goals come in the page's order, each case naming its assumptions by its own labels with `rename_i` |
 | both directions | `constructor` |
 | induction | from 0 over ℕ₀, Lean's induction; from 1 over ℕ, `Nat.le_induction`; on the parts of a finite set from ∅, `LeanBridges.Sets.subset_induction` |
 
 A requires line is a `have` proved by its own reason, and a define is
 `set m : ℝ := … with D1`. A define the statement is read with is written out
 in Lean's statement and named again by `set` at the head of the proof.
+A define whose value, with its defined names read out, is a number system,
+`let W = ℤ` or `let W = V` for such a V, is written out wherever it stands
+and named by no `set`: Lean holds ℤ as a type and not as a set, and a number
+system has one Lean form. A value that is any other set, `{n ∈ ℤ : n > 0}`,
+is a set as written.
 A step the checker read at a member (`at_member`) opens the claim's one
 binder, `intro k h_k`, and proves the body at k. Any other step claiming a
 "for all" proves it whole: a `join` or `restate` by the line itself, `:= s1`.
@@ -842,7 +849,10 @@ nor are a block's closing lines.
 
 ## How a block ends
 
-A block, a part of one, or the theorem ends on its last step. Where that step
+A block, a part of one, or the theorem ends on its last step. Under a
+`suffices` line that step is the line's justification, written as a step is
+after the block that proves the goal. Lean's `suffices` tactic is not used.
+Where that step
 says what is owed as Lean writes both, its proof is the goal's: its `have`
 goes, a term proves the goal by `exact`, and a block's tactics stand in its
 place. Where the checker met them otherwise than as written (`ends_met`),

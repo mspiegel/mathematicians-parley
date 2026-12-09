@@ -10,7 +10,7 @@
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
-use std::rc::Rc;
+use std::sync::Arc;
 
 use indexmap::IndexSet;
 use parley::checker::{
@@ -50,18 +50,20 @@ pub use self::obtains::{
 };
 use self::statements::*;
 pub use self::statements::{parts_named, statements_renamed};
+pub use self::systems::{systems_named, systems_named_twice};
 
 mod layout;
 mod letters;
 mod lifting;
 mod obtains;
 mod statements;
+mod systems;
 
 /// What every rewrite reads: the corpus, its grammar, and what the corpus
 /// says about letters.
 pub struct Context {
     pub corpus: Corpus,
-    pub g: Rc<Grammar>,
+    pub g: Arc<Grammar>,
     /// The library's function names of more than one letter, which the
     /// tokeniser reads whole.
     long_names: IndexSet<String>,
@@ -355,7 +357,7 @@ impl Context {
             .unwrap_or_default()
             .into_iter()
             .filter(|t| t.kind == TokenKind::Name && is_one_letter(&t.text))
-            .map(|t| t.text)
+            .map(|t| t.text.to_string())
             .collect()
     }
 }

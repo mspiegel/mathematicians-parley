@@ -82,8 +82,8 @@ const SITES: &[Site] = &[
     },
     Site {
         file: "lean/Parley/Proofs/Hammack/QuadraticOverLinearDiverges/QuadraticOverLinearDiverges.lean",
-        step: "1.2.12",
-        holds: "exact lt_trans s1_1b (show (n : ℝ) > (N : ℝ) by exact_mod_cast hA1)",
+        step: "2.12",
+        holds: "exact lt_trans s1b (show (n : ℝ) > (N : ℝ) by exact_mod_cast hA1)",
         list: false,
         why: "links the page writes with `>` and Lean states with `<`, read from the side Lean states them",
     },
@@ -159,7 +159,7 @@ const SITES: &[Site] = &[
     },
     Site {
         file: "lean/Parley/Proofs/Setmm/BinomialBasics/ChooseTwo.lean",
-        step: "2.3.16",
+        step: "2.9",
         holds: "exact_mod_cast",
         list: false,
         why: "a citation the route leaves to the closer, alike but for casts, every cast one norm_cast moves: exact_mod_cast",
@@ -173,8 +173,8 @@ const SITES: &[Site] = &[
     },
     Site {
         file: "lean/Parley/Proofs/Setmm/LimitAddConstant/LimitAddConstant.lean",
-        step: "2",
-        holds: ".mpr s1",
+        step: "the suffices line",
+        holds: ".mpr hG",
         list: false,
         why: "a definition read backwards whose left side is the claim up to what Lean takes as one term, (fun n => x n + C) n beside x n + C: the reading as a term",
     },
@@ -299,7 +299,7 @@ const SITES: &[Site] = &[
     },
     Site {
         file: "lean/Parley/Proofs/Setmm/ConstantFunctionContinuous/ConstantFunctionContinuous.lean",
-        step: "1.1.1.1",
+        step: "1.1",
         holds: "exact",
         list: false,
         why: "an instance of a for all over a set, ∀ x ∈ U, which the writer reads as a binder: Lean takes it as the claim, exact",
@@ -572,8 +572,8 @@ const SITES: &[Site] = &[
     },
     Site {
         file: "lean/Parley/Proofs/Hammack/FibonacciNumbers/FibonacciNatural.lean",
-        step: "1.8",
-        holds: "le_of_le_of_eq (hIH.2) (s1_6).symm",
+        step: "8",
+        holds: "le_of_le_of_eq (hIH.2) (s6).symm",
         list: false,
         why: "a membership in ℕ₀ beside a cited equation (`ShownBy::Beside`): the other side's bound carried along the equation",
     },
@@ -782,8 +782,8 @@ const SITES: &[Site] = &[
     },
     Site {
         file: "lean/Parley/Proofs/Setmm/BinomialBasics/ChooseTwo.lean",
-        step: "2.3.7",
-        holds: "e_arith s2_3_6; revert h; norm_num",
+        step: "2.19",
+        holds: "e_arith s2_18; revert h; norm_num",
         list: false,
         why: "a putting into a claim of numerals alone, worked out (`no_letter`)",
     },
@@ -838,15 +838,15 @@ const SITES: &[Site] = &[
     },
     Site {
         file: "lean/Parley/Proofs/Hammack/RationalSequenceLimit/RationalSequenceLimit.lean",
-        step: "1.2.10",
+        step: "2.10",
         holds: "have hz1 : (n : ℝ) * 9 - 3 ≠ 0 := (by rw [show (n : ℝ) * 9 - 3 = 9 * (n : ℝ) - 3 by ring]",
         list: false,
         why: "a divisor's fact in the order `field` writes its factors back, n before 9 where the goal names n first (`FieldOrder`)",
     },
     Site {
         file: "lean/Parley/Proofs/Hammack/RationalSequenceLimit/RationalSequenceLimit.lean",
-        step: "1.2.10",
-        holds: "have hz2 : 3 * (n : ℝ) - 1 ≠ 0 := (by exact_mod_cast r68_1)",
+        step: "2.10",
+        holds: "have hz2 : 3 * (n : ℝ) - 1 ≠ 0 := (by exact_mod_cast r69_1)",
         list: false,
         why: "a divisor whose factors the goal names in the page's order keeps it, 3 met before n (`FieldOrder`)",
     },
@@ -968,6 +968,23 @@ const SITES: &[Site] = &[
         holds: "f ((1 : ℝ), (2 : ℝ)) = 1 + 2",
         list: false,
         why: "a function on pairs applied to a pair: the pair at the types f's domain gives",
+    },
+    Site {
+        file: "lean/Parley/Proofs/Wiedijk/LiouvilleNumber/LiouvilleNumber.lean",
+        step: "10.7",
+        holds: "have s10_7 : ∃ m : ℤ, (m : ℚ) = (d : ℚ) * (∑",
+        list: false,
+        why: "a membership in ℤ of a term in ℚ, d·s(r) ∈ ℤ, printed as the integer the term is (`member_form`, Witness): \
+              the writer learns that d·s(r) is an integer only from this line, so before it the term is wider than ℤ",
+    },
+    Site {
+        file: "lean/Parley/Proofs/Wiedijk/LiouvilleNumber/LiouvilleNumber.lean",
+        step: "10.8",
+        holds: "(Classical.choose s10_7 : ℤ)",
+        list: false,
+        why: "a value said an integer by an earlier line, p := d·s(r) of 10.7, is that line's witness, as the line was printed \
+              (`integer_line` reads the printed line): `member_form` asked here would say the term is in ℤ by its type, \
+              as the writer has learnt from 10.7, and so not the shape Lean stated 10.7 in",
     },
 ];
 

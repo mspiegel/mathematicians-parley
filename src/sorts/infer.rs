@@ -22,22 +22,24 @@
 //! after it.
 
 use std::mem;
-use std::rc::Rc;
 use std::sync::Arc;
 
 use indexmap::{IndexMap, IndexSet};
+use smallvec::SmallVec;
 
 use crate::corpus::define::{KindSaid, SlotKind, Thing};
 use crate::corpus::{
-    define_parts, phrases, DefineParts, Intro, Method, Range, Record, Recursion,
-    Requires, Step, Theorem,
+    define_parts, phrases, DefineParts, Intro, ItemImport, Method, Range, Record,
+    Recursion, Requires, Step, Theorem,
 };
+use crate::formula::interner::{Interner, Near};
 use crate::formula::notation_id::NotationId;
 use crate::formula::page::Written;
+use crate::formula::symbol::Symbol;
 use crate::formula::{Grammar, Node, Sort, Sorts, Whole};
 use crate::matching::{Defined, FxIndexMap, FxIndexSet};
 use crate::notations::{FOR_ALL, NUMERAL};
-use crate::outcome::{At, Built, Decline, Declined, Route};
+use crate::outcome::{At, Built, Declined, Route};
 use crate::sorts::introduction::{Form, Introduction};
 use crate::sorts::{define_sorts, file_definitions, unlabel, Env};
 use crate::text::repr;
@@ -68,19 +70,35 @@ pub type VarId = usize;
 
 /// A sort as the reading holds it: an atom, a set, property or function of
 /// sorts, or a variable the text may still settle.
+///
+/// Its parts are shared rather than owned: a sort is copied every time the
+/// store follows a variable to it (`Store::find`), many times for each
+/// name a line reads, and a copy of a shared part is a count.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SortTerm {
     Atom(Atom),
-    Set(Box<SortTerm>),
-    Property(Box<SortTerm>),
-    Function(Box<SortTerm>, Box<SortTerm>),
-    Pair(Box<SortTerm>, Box<SortTerm>),
+    Set(Arc<SortTerm>),
+    Property(Arc<SortTerm>),
+    Function(Arc<SortTerm>, Arc<SortTerm>),
+    Pair(Arc<SortTerm>, Arc<SortTerm>),
     Var(VarId),
 }
 
 impl SortTerm {
     fn set(k: SortTerm) -> SortTerm {
-        SortTerm::Set(Box::new(k))
+        SortTerm::Set(Arc::new(k))
+    }
+
+    fn property(k: SortTerm) -> SortTerm {
+        SortTerm::Property(Arc::new(k))
+    }
+
+    fn function(from: SortTerm, to: SortTerm) -> SortTerm {
+        SortTerm::Function(Arc::new(from), Arc::new(to))
+    }
+
+    fn pair(first: SortTerm, second: SortTerm) -> SortTerm {
+        SortTerm::Pair(Arc::new(first), Arc::new(second))
     }
 }
 
@@ -102,7 +120,10 @@ struct VarData {
 /// statement's sorts are copied into the reader of the proof citing it.
 #[derive(Clone, Default)]
 pub struct Store {
-    vars: Vec<VarData>,
+    /// Kept inline up to eight: a store is made for every signature tried
+    /// against what fills its holes (`Signature::admits`), and holds the
+    /// few variables of that signature.
+    vars: SmallVec<[VarData; 8]>,
 }
 
 impl Store {
@@ -192,7 +213,11 @@ impl Store {
         }
     }
 
-    /// Make the two sorts one, or decline saying why they cannot be.
+    /// Make the two sorts one, or decline where they cannot be.
+    ///
+    /// The decline does not say the sorts: most are asked only whether two
+    /// sorts fit, and a caller that reports a clash says why with `apart`,
+    /// called after the decline.
     pub fn unify(&mut self, a: &SortTerm, b: &SortTerm) -> Route<()> {
         let (a, b) = (self.find(a), self.find(b));
         if let (SortTerm::Var(x), SortTerm::Var(y)) = (&a, &b) {
@@ -203,10 +228,7 @@ impl Store {
         if let SortTerm::Var(v) = a {
             if !self.vars[v].rigid {
                 if self.occurs(v, &b) {
-                    return Route::no(format!(
-                        "{} would have to hold itself",
-                        self.show(&b)
-                    ));
+                    return Route::no("a sort would have to hold itself");
                 }
                 self.vars[v].bound = Some(b);
                 return Built(());
@@ -218,46 +240,53 @@ impl Store {
             }
         }
         if matches!(a, SortTerm::Var(_)) || matches!(b, SortTerm::Var(_)) {
+            return Route::no("a sort declared of any sort would have to be another");
+        }
+        let joined = match (&a, &b) {
+            (SortTerm::Atom(x), SortTerm::Atom(y)) => x == y,
+            (SortTerm::Set(x), SortTerm::Set(y))
+            | (SortTerm::Property(x), SortTerm::Property(y)) => {
+                !self.unify(x, y).is_declined()
+            }
+            (SortTerm::Function(x1, x2), SortTerm::Function(y1, y2))
+            | (SortTerm::Pair(x1, x2), SortTerm::Pair(y1, y2)) => {
+                !self.unify(x1, y1).is_declined() && !self.unify(x2, y2).is_declined()
+            }
+            _ => false,
+        };
+        if !joined {
+            return Route::no("a sort where another is wanted");
+        }
+        Built(())
+    }
+
+    /// Why `unify` declined to make `a` one with `b`, as a reader would say
+    /// it, asked after the decline: the sorts as the decline left them.
+    pub fn apart(&self, a: &SortTerm, b: &SortTerm) -> String {
+        let (a, b) = (self.find(a), self.find(b));
+        if let SortTerm::Var(v) = a {
+            if !self.vars[v].rigid {
+                return format!("{} would have to hold itself", self.show(&b));
+            }
+        }
+        if let SortTerm::Var(v) = b {
+            if !self.vars[v].rigid {
+                return self.apart(&b, &a);
+            }
+        }
+        if matches!(a, SortTerm::Var(_)) || matches!(b, SortTerm::Var(_)) {
             let (rigid, other) = if matches!(a, SortTerm::Var(_)) {
                 (&a, &b)
             } else {
                 (&b, &a)
             };
-            return Route::no(format!(
+            return format!(
                 "{} is declared of any sort, and here it would have to be {}",
                 self.show(rigid),
                 self.show(other)
-            ));
+            );
         }
-        let pairs: Vec<(SortTerm, SortTerm)> = match (&a, &b) {
-            (SortTerm::Atom(x), SortTerm::Atom(y)) if x == y => Vec::new(),
-            (SortTerm::Set(x), SortTerm::Set(y))
-            | (SortTerm::Property(x), SortTerm::Property(y)) => {
-                vec![((**x).clone(), (**y).clone())]
-            }
-            (SortTerm::Function(x1, x2), SortTerm::Function(y1, y2))
-            | (SortTerm::Pair(x1, x2), SortTerm::Pair(y1, y2)) => vec![
-                ((**x1).clone(), (**y1).clone()),
-                ((**x2).clone(), (**y2).clone()),
-            ],
-            _ => {
-                return Route::no(format!(
-                    "{} where {} is wanted",
-                    self.show(&a),
-                    self.show(&b)
-                ))
-            }
-        };
-        for (x, y) in pairs {
-            if self.unify(&x, &y).is_declined() {
-                return Route::no(format!(
-                    "{} where {} is wanted",
-                    self.show(&a),
-                    self.show(&b)
-                ));
-            }
-        }
-        Built(())
+        format!("{} where {} is wanted", self.show(&a), self.show(&b))
     }
 
     /// A sort with its variables replaced by fresh flexible ones.
@@ -280,16 +309,16 @@ impl Store {
             }
             SortTerm::Atom(a) => SortTerm::Atom(a),
             SortTerm::Set(c) => SortTerm::set(self.copy(&c, seen)),
-            SortTerm::Property(c) => SortTerm::Property(Box::new(self.copy(&c, seen))),
+            SortTerm::Property(c) => SortTerm::property(self.copy(&c, seen)),
             SortTerm::Function(a, b) => {
                 let a = self.copy(&a, seen);
                 let b = self.copy(&b, seen);
-                SortTerm::Function(Box::new(a), Box::new(b))
+                SortTerm::function(a, b)
             }
             SortTerm::Pair(a, b) => {
                 let a = self.copy(&a, seen);
                 let b = self.copy(&b, seen);
-                SortTerm::Pair(Box::new(a), Box::new(b))
+                SortTerm::pair(a, b)
             }
         }
     }
@@ -315,30 +344,48 @@ impl Store {
 /// A sort term as the sort it settles, in full, or None where it settles
 /// none: a statement, or a sort left open.
 pub fn sort(store: &Store, k: &SortTerm) -> Option<Sort> {
-    fn whole(store: &Store, k: &SortTerm) -> Whole {
-        match store.find(k) {
-            SortTerm::Var(_) => Whole::Open,
-            SortTerm::Atom(Atom::Number) => Whole::Number,
-            SortTerm::Atom(Atom::Point) => Whole::Point,
-            SortTerm::Atom(Atom::Formula) => Whole::Formula,
-            SortTerm::Atom(Atom::GroupElement) => Whole::GroupElement,
-            SortTerm::Set(c) => Whole::Set(Arc::new(whole(store, &c))),
-            SortTerm::Property(c) => Whole::Property(Arc::new(whole(store, &c))),
-            SortTerm::Function(a, b) => {
-                Whole::Function(Arc::new(whole(store, &a)), Arc::new(whole(store, &b)))
-            }
-            SortTerm::Pair(a, b) => {
-                Whole::Pair(Arc::new(whole(store, &a)), Arc::new(whole(store, &b)))
-            }
-        }
-    }
-    Sort::whole(whole(store, k))
+    Sort::of_whole(whole(store, k))
+}
+
+/// A sort term in full, each part of it shared (`shared`).
+fn whole(store: &Store, k: &SortTerm) -> Arc<Whole> {
+    let made = match store.find(k) {
+        SortTerm::Var(_) => Whole::Open,
+        SortTerm::Atom(Atom::Number) => Whole::Number,
+        SortTerm::Atom(Atom::Point) => Whole::Point,
+        SortTerm::Atom(Atom::Formula) => Whole::Formula,
+        SortTerm::Atom(Atom::GroupElement) => Whole::GroupElement,
+        SortTerm::Set(c) => Whole::Set(whole(store, &c)),
+        SortTerm::Property(c) => Whole::Property(whole(store, &c)),
+        SortTerm::Function(a, b) => Whole::Function(whole(store, &a), whole(store, &b)),
+        SortTerm::Pair(a, b) => Whole::Pair(whole(store, &a), whole(store, &b)),
+    };
+    shared(made)
+}
+
+thread_local! {
+    static NEAR_WHOLES: Near<Whole, Arc<Whole>> = Near::default();
+}
+
+/// Every sort in full made so far. A reading settles the sort of every
+/// name again at every line it reads (`Reader::sorts`), and the sorts a
+/// corpus writes are few, so each is made once.
+static WHOLES: Interner<Whole, Arc<Whole>> = Interner::new(&NEAR_WHOLES);
+
+/// The one copy of a sort in full (`WHOLES`).
+fn shared(whole: Whole) -> Arc<Whole> {
+    WHOLES.get(&whole, new_whole)
+}
+
+/// `whole`, made for the table of sorts in full, and its key.
+fn new_whole(whole: &Whole) -> (Whole, Arc<Whole>) {
+    (whole.clone(), Arc::new(whole.clone()))
 }
 
 // ------------------------------------------------------------ the field
 
-/// A sort as a notation's `sort` field writes it, with its variables still
-/// named.
+/// A sort as a notation's `sort` field writes it, with its variables not
+/// yet made.
 #[derive(Clone, Debug, PartialEq)]
 enum Template {
     Atom(Atom),
@@ -346,8 +393,14 @@ enum Template {
     Property(Box<Template>),
     Function(Box<Template>, Box<Template>),
     Pair(Box<Template>, Box<Template>),
-    Var(String),
+    /// A variable, by its letter's place in the Greek alphabet from α: a
+    /// signature is made fresh at every node read with it (`instance`),
+    /// and its variables are then looked up by place, not by name.
+    Var(usize),
 }
+
+/// How many letters a variable of a `sort` field may be: α to ω.
+const VARIABLES: usize = 'ω' as usize - 'α' as usize + 1;
 
 impl Template {
     /// The coarse class of a sort, as `Whole::category` gives it for a sort
@@ -377,6 +430,27 @@ impl Template {
 pub struct Signature {
     parts: Vec<Template>,
     result: Template,
+    /// The sort each part and then the result always is, where it has no
+    /// variable: made once and shared by every instance, which would
+    /// otherwise build it again node by node.
+    fixed: Vec<Option<SortTerm>>,
+}
+
+/// Fresh sorts for a node's holes (`Signature::instances`), kept inline
+/// where they fit: every node read and every signature tried against what
+/// fills its holes makes them, and most notations have four holes or fewer.
+pub type HoleSorts = SmallVec<[SortTerm; 4]>;
+
+/// The sort a template always is, where it has no variable.
+fn fixed(t: &Template) -> Option<SortTerm> {
+    Some(match t {
+        Template::Atom(a) => SortTerm::Atom(*a),
+        Template::Var(_) => return None,
+        Template::Set(c) => SortTerm::set(fixed(c)?),
+        Template::Property(c) => SortTerm::property(fixed(c)?),
+        Template::Function(a, b) => SortTerm::function(fixed(a)?, fixed(b)?),
+        Template::Pair(a, b) => SortTerm::pair(fixed(a)?, fixed(b)?),
+    })
 }
 
 /// Two holes of a signature, one a thing and the other a set holding
@@ -440,7 +514,7 @@ impl Signature {
         store: &mut Store,
         count: usize,
         repeats: bool,
-    ) -> Option<(Vec<SortTerm>, SortTerm)> {
+    ) -> Option<(HoleSorts, SortTerm)> {
         let extra = count.checked_sub(self.parts.len())?;
         if extra > 0 && (!repeats || self.parts.is_empty()) {
             return None;
@@ -449,22 +523,44 @@ impl Signature {
     }
 
     /// Fresh hole sorts and result sort, with fresh variables.
-    pub fn fresh(&self, store: &mut Store) -> (Vec<SortTerm>, SortTerm) {
+    pub fn fresh(&self, store: &mut Store) -> (HoleSorts, SortTerm) {
         self.instances(store, 0)
+    }
+
+    fn new(parts: Vec<Template>, result: Template) -> Signature {
+        let fixed = parts.iter().chain([&result]).map(fixed).collect();
+        Signature {
+            parts,
+            result,
+            fixed,
+        }
     }
 
     /// The holes and the result instantiated together, with `extra` more of
     /// the last hole after the signature's own.
-    fn instances(&self, store: &mut Store, extra: usize) -> (Vec<SortTerm>, SortTerm) {
-        let mut names: IndexMap<String, SortTerm> = IndexMap::new();
-        let holes = self
-            .parts
-            .iter()
-            .chain(self.parts.last().into_iter().cycle().take(extra))
-            .map(|t| instance(t, &mut names, store))
-            .collect();
-        let result = instance(&self.result, &mut names, store);
+    fn instances(&self, store: &mut Store, extra: usize) -> (HoleSorts, SortTerm) {
+        let mut names: [Option<SortTerm>; VARIABLES] = [const { None }; VARIABLES];
+        let mut holes = HoleSorts::new();
+        let last = self.parts.len().checked_sub(1);
+        for k in (0..self.parts.len()).chain(last.into_iter().cycle().take(extra)) {
+            holes.push(self.instance_of(k, &mut names, store));
+        }
+        let result = self.instance_of(self.parts.len(), &mut names, store);
         (holes, result)
+    }
+
+    /// Part `k` instantiated, the result where `k` is past the parts: the
+    /// shared sort where it has no variable.
+    fn instance_of(
+        &self,
+        k: usize,
+        names: &mut [Option<SortTerm>; VARIABLES],
+        store: &mut Store,
+    ) -> SortTerm {
+        if let Some(sort) = &self.fixed[k] {
+            return sort.clone();
+        }
+        instance(self.parts.get(k).unwrap_or(&self.result), names, store)
     }
 
     /// Whether what fills the holes, in the sorts the reading settled, fits
@@ -516,8 +612,8 @@ fn term_of_sort(sort: &Sort, store: &mut Store) -> Option<SortTerm> {
         "point" => POINT,
         "group-element" => GROUP_ELEMENT,
         "set" => SortTerm::set(store.var()),
-        "pair" => SortTerm::Pair(Box::new(store.var()), Box::new(store.var())),
-        "function" => SortTerm::Function(Box::new(store.var()), Box::new(store.var())),
+        "pair" => SortTerm::pair(store.var(), store.var()),
+        "function" => SortTerm::function(store.var(), store.var()),
         _ => return None,
     })
 }
@@ -530,49 +626,44 @@ fn term_of(whole: &Whole, store: &mut Store) -> SortTerm {
         Whole::Formula => FORMULA,
         Whole::GroupElement => GROUP_ELEMENT,
         Whole::Set(c) => SortTerm::set(term_of(c, store)),
-        Whole::Property(c) => SortTerm::Property(Box::new(term_of(c, store))),
+        Whole::Property(c) => SortTerm::property(term_of(c, store)),
         Whole::Function(a, b) => {
             let a = term_of(a, store);
             let b = term_of(b, store);
-            SortTerm::Function(Box::new(a), Box::new(b))
+            SortTerm::function(a, b)
         }
         Whole::Pair(a, b) => {
             let a = term_of(a, store);
             let b = term_of(b, store);
-            SortTerm::Pair(Box::new(a), Box::new(b))
+            SortTerm::pair(a, b)
         }
         Whole::Open => store.var(),
     }
 }
 
+/// `t` with each variable made: a fresh one the first time its place is
+/// met, and the same one after, which `names` holds by place.
 fn instance(
     t: &Template,
-    names: &mut IndexMap<String, SortTerm>,
+    names: &mut [Option<SortTerm>; VARIABLES],
     store: &mut Store,
 ) -> SortTerm {
     match t {
         Template::Atom(a) => SortTerm::Atom(*a),
-        Template::Var(name) => {
-            if let Some(k) = names.get(name) {
-                return k.clone();
-            }
-            let k = store.var();
-            names.insert(name.clone(), k.clone());
-            k
+        Template::Var(place) => {
+            names[*place].get_or_insert_with(|| store.var()).clone()
         }
         Template::Set(c) => SortTerm::set(instance(c, names, store)),
-        Template::Property(c) => {
-            SortTerm::Property(Box::new(instance(c, names, store)))
-        }
+        Template::Property(c) => SortTerm::property(instance(c, names, store)),
         Template::Function(a, b) => {
             let a = instance(a, names, store);
             let b = instance(b, names, store);
-            SortTerm::Function(Box::new(a), Box::new(b))
+            SortTerm::function(a, b)
         }
         Template::Pair(a, b) => {
             let a = instance(a, names, store);
             let b = instance(b, names, store);
-            SortTerm::Pair(Box::new(a), Box::new(b))
+            SortTerm::pair(a, b)
         }
     }
 }
@@ -602,10 +693,7 @@ pub fn signature(text: &str) -> Route<Signature> {
         }
     }
     let result = templates.pop().unwrap();
-    Built(Signature {
-        parts: templates,
-        result,
-    })
+    Built(Signature::new(templates, result))
 }
 
 /// A library function's `sort` line, `number, number → number`, as the one
@@ -624,10 +712,7 @@ pub fn function_signature(text: &str) -> Route<Signature> {
         .fold(said.result, |value, argument| {
             Template::Function(Box::new(argument), Box::new(value))
         });
-    Built(Signature {
-        parts: Vec::new(),
-        result,
-    })
+    Built(Signature::new(Vec::new(), result))
 }
 
 /// The sort a library function's name has in a formula, read off its `sort`
@@ -713,7 +798,12 @@ fn term<'t>(tokens: &'t [&'t str]) -> Route<(Template, &'t [&'t str])> {
     if head == "and" {
         return Route::no("`and` stands without `pair of`");
     }
-    Built((Template::Var(head.to_string()), rest))
+    match head.chars().next() {
+        Some(letter @ 'α'..='ω') => {
+            Built((Template::Var(letter as usize - 'α' as usize), rest))
+        }
+        _ => Route::no(format!("{} is not a sort", repr(head))),
+    }
 }
 
 // ------------------------------------------------------------ reading
@@ -735,27 +825,33 @@ pub struct Clash {
 pub struct Reader {
     /// The file whose lines are read.
     path: String,
-    pub env: IndexMap<String, SortTerm>,
+    /// Names here and in the sets below are interned, as `Sorts`' are,
+    /// which are settled from them at every line.
+    pub env: IndexMap<Symbol, SortTerm>,
     pub clashes: Vec<Clash>,
     /// Names declared of any sort, not yet fixed.
     declared: Vec<String>,
-    notations: Rc<NotationSorts>,
+    notations: Arc<NotationSorts>,
     /// What the statement's `ε, δ range over ℝ` lines say, which a line is
     /// parsed with as it is with the sorts.
-    pub ranges: IndexMap<String, String>,
+    ///
+    /// This and the sets below are shared with the sorts each line is
+    /// parsed with (`sorts::settled`); one that changes after that is
+    /// copied first.
+    pub ranges: Arc<IndexMap<String, String>>,
     /// The library functions in scope: those the file imports, or every one
     /// in a library record.
-    pub imported: IndexSet<String>,
+    pub imported: Arc<IndexSet<Symbol>>,
     /// The phrases in scope (`Sorts::phrases`): None in a library record,
     /// which sees every one.
-    pub phrases: Option<IndexSet<String>>,
+    pub phrases: Option<Arc<IndexSet<Symbol>>>,
     /// What the `let` and `assume` lines put among numbers that need not
     /// be whole (`Sorts::reals`).
-    pub reals: IndexSet<String>,
+    pub reals: Arc<IndexSet<Symbol>>,
 }
 
 /// The library functions in scope in a theorem: those its file imports.
-fn imported_in(thm: &Theorem, env: Env) -> IndexSet<String> {
+fn imported_in(thm: &Theorem, env: Env) -> IndexSet<Symbol> {
     env.scopes
         .get(thm.scope)
         .map(|s| s.function_names())
@@ -764,7 +860,7 @@ fn imported_in(thm: &Theorem, env: Env) -> IndexSet<String> {
 
 /// The phrases in scope in a theorem, by their notations' names: those its
 /// file defines above it, and those whose defines its file imports.
-fn phrases_in(thm: &Theorem, env: Env) -> IndexSet<String> {
+fn phrases_in(thm: &Theorem, env: Env) -> IndexSet<Symbol> {
     let Some(scope) = env.scopes.get(thm.scope) else {
         return IndexSet::new();
     };
@@ -773,21 +869,27 @@ fn phrases_in(thm: &Theorem, env: Env) -> IndexSet<String> {
         .iter()
         .filter(|d| d.line < thm.line)
         .filter_map(|d| match corpus::define_parts(&d.text) {
-            Built(DefineParts::Phrase(p)) => Some(phrases::notation_name(d, &p)),
+            Built(DefineParts::Phrase(p)) => {
+                Some(Symbol::of(&phrases::notation_name(d, &p)))
+            }
             _ => None,
         });
     let imported = scope
         .items
         .iter()
-        .map(|i| i.full())
-        .filter(|full| env.g.phrases.contains(full));
+        .map(ItemImport::full)
+        .filter(|full| env.g.phrases.contains(full.as_str()));
     own.chain(imported).collect()
 }
 
 /// The library functions in scope in a library record: every one, since the
 /// library sees itself.
-fn every_function(env: Env) -> IndexSet<String> {
-    env.g.functions.keys().cloned().collect()
+fn every_function(env: Env) -> IndexSet<Symbol> {
+    env.g
+        .functions
+        .keys()
+        .map(|name| Symbol::of(name))
+        .collect()
 }
 
 /// Each letter a statement's range lines name, with the set it belongs to.
@@ -808,17 +910,17 @@ pub fn ranges_of(ranges: &[Range]) -> IndexMap<String, String> {
 /// (`Grammar::notation_sorts`) and every reader shares it; each use of a
 /// signature takes fresh variables of its own (`Signature::fresh`).
 pub struct NotationSorts {
-    signatures: FxIndexMap<NotationId, Rc<Signature>>,
+    signatures: FxIndexMap<NotationId, Arc<Signature>>,
     bound: FxIndexMap<NotationId, IndexSet<usize>>,
     /// The notations whose last hole repeats (`repeats`).
     repeats: FxIndexSet<NotationId>,
     /// The sort of each function the library declares, by its name.
-    functions: IndexMap<String, Rc<Signature>>,
+    functions: IndexMap<String, Arc<Signature>>,
 }
 
 impl NotationSorts {
     pub fn read(g: &Grammar) -> NotationSorts {
-        let mut signatures: FxIndexMap<NotationId, Rc<Signature>> =
+        let mut signatures: FxIndexMap<NotationId, Arc<Signature>> =
             FxIndexMap::default();
         let mut bound: FxIndexMap<NotationId, IndexSet<usize>> = FxIndexMap::default();
         let mut repeats: FxIndexSet<NotationId> = FxIndexSet::default();
@@ -834,7 +936,7 @@ impl NotationSorts {
             let Built(made) = signature(said) else {
                 continue;
             };
-            let made = Rc::new(made);
+            let made = Arc::new(made);
             signatures.entry(key).or_insert_with(|| made.clone());
             signatures.entry(n.record_id).or_insert(made);
             // Counted in the holes of the node the pattern builds, which a
@@ -848,10 +950,10 @@ impl NotationSorts {
                 }
             }
         }
-        let mut functions: IndexMap<String, Rc<Signature>> = IndexMap::new();
+        let mut functions: IndexMap<String, Arc<Signature>> = IndexMap::new();
         for (name, f) in &g.functions {
             if let Built(said) = function_signature(&f.sort) {
-                functions.insert(name.clone(), Rc::new(said));
+                functions.insert(name.clone(), Arc::new(said));
             }
         }
         NotationSorts {
@@ -877,10 +979,21 @@ impl Reader {
             clashes: Vec::new(),
             declared: Vec::new(),
             notations: env.g.notation_sorts(),
-            ranges: IndexMap::new(),
-            imported: IndexSet::new(),
+            ranges: Arc::default(),
+            imported: Arc::default(),
             phrases: None,
-            reals: IndexSet::new(),
+            reals: Arc::default(),
+        }
+    }
+
+    /// Put among the reals the names `node` says are numbers that need
+    /// not be whole (`powers::said_of`). The set is shared with sorts
+    /// already settled, so it is copied only when a name is new to it.
+    fn put_among_reals(&mut self, node: &Node) {
+        let mut said = IndexSet::new();
+        super::powers::said_of(node, &mut said);
+        if said.iter().any(|name| !self.reals.contains(name)) {
+            Arc::make_mut(&mut self.reals).extend(said);
         }
     }
 
@@ -906,15 +1019,15 @@ impl Reader {
             Some(said) => said.fresh(store).1,
             None => store.var(),
         };
-        self.env.insert(name.to_string(), k.clone());
+        self.env.insert(Symbol::of(name), k.clone());
         k
     }
 
-    fn clash(&mut self, line: At, what: impl Into<String>, why: &Decline) {
+    fn clash(&mut self, line: At, what: impl Into<String>, why: String) {
         self.clashes.push(Clash {
             line,
             what: what.into(),
-            why: why.reason(),
+            why,
         });
     }
 
@@ -935,7 +1048,7 @@ impl Reader {
         let Ok(tree) = written.formula().and_then(|s| s.read(env.g, &sorts)) else {
             return out;
         };
-        let [letter, domain, _] = tree.children.as_slice() else {
+        let [letter, domain, _] = tree.children() else {
             return out;
         };
         if !letter.is_name() {
@@ -948,7 +1061,7 @@ impl Reader {
                 .unify(&over, &SortTerm::set(one.clone()))
                 .is_declined()
             {
-                out.insert(letter.text.to_string(), one);
+                out.insert(letter.text().to_string(), one);
             }
         }
         out
@@ -963,47 +1076,47 @@ impl Reader {
         store: &mut Store,
     ) -> SortTerm {
         if node.is_name() {
-            if let Some(k) = local.get(node.text.as_str()) {
+            if let Some(k) = local.get(node.text().as_str()) {
                 return k.clone();
             }
-            return self.of_name(&node.text, store);
+            return self.of_name(&node.text(), store);
         }
         if node.notation() == NUMERAL {
             return NUMBER;
         }
-        let notations = Rc::clone(&self.notations);
+        let notations = Arc::clone(&self.notations);
         let repeats = notations.repeats.contains(&node.notation());
         let made = notations
             .signatures
             .get(&node.notation())
-            .and_then(|make| make.fresh_for(store, node.children.len(), repeats));
+            .and_then(|make| make.fresh_for(store, node.children().len(), repeats));
         let (holes, out) = match made {
             Some(made) => made,
             // A notation whose `sort` is missing or does not read, which
             // `check_notation` reports: nothing is known of its holes.
             None => {
-                let holes = node.children.iter().map(|_| store.var()).collect();
+                let holes = node.children().iter().map(|_| store.var()).collect();
                 (holes, store.var())
             }
         };
         let mut inner = local.clone();
         if let Some(indices) = notations.bound.get(&node.notation()) {
             for &i in indices {
-                if i < node.children.len() && node.children[i].is_name() {
+                if i < node.children().len() && node.children()[i].is_name() {
                     let v = store.var();
-                    inner.insert(node.children[i].text.to_string(), v);
+                    inner.insert(node.children()[i].text().to_string(), v);
                 }
             }
         }
-        for (child, want) in node.children.iter().zip(holes.iter()) {
+        for (child, want) in node.children().iter().zip(holes.iter()) {
             let got = self.sort_of(child, line, &inner, store);
-            if let Declined(said) = store.unify(&got, want) {
-                let what = if child.text.is_empty() {
+            if store.unify(&got, want).is_declined() {
+                let what = if child.text().is_empty() {
                     child.notation_name().to_string()
                 } else {
-                    child.text.to_string()
+                    child.text().to_string()
                 };
-                self.clash(line, what, &said);
+                self.clash(line, what, store.apart(&got, want));
             }
         }
         out
@@ -1011,8 +1124,8 @@ impl Reader {
 
     pub fn claim(&mut self, node: &Node, line: At, store: &mut Store) {
         let k = self.sort_of(node, line, &IndexMap::new(), store);
-        if let Declined(said) = store.unify(&k, &FORMULA) {
-            self.clash(line, "the line", &said);
+        if store.unify(&k, &FORMULA).is_declined() {
+            self.clash(line, "the line", store.apart(&k, &FORMULA));
         }
     }
 
@@ -1024,7 +1137,7 @@ impl Reader {
     /// and a proof that narrows it is proving less than it claims.
     pub fn fix_declared(&mut self, store: &mut Store) {
         for name in mem::take(&mut self.declared) {
-            if let Some(k) = self.env.get(&name).cloned() {
+            if let Some(k) = self.env.get(name.as_str()).cloned() {
                 store.make_rigid(&k, &name);
             }
         }
@@ -1057,17 +1170,21 @@ pub fn introduce(
     // holds.
     if let Form::Graph(line) | Form::GraphListed(line) = &introduced.form {
         let graph = store.var_said(false, &line.graph);
-        reader.env.insert(line.graph.clone(), SortTerm::set(graph));
+        reader
+            .env
+            .insert(Symbol::of(&line.graph), SortTerm::set(graph));
         reader.declared.push(line.graph.clone());
         for (set, listed) in [
             (&line.vertices, line.listed.as_ref().map(|l| &l.vertices)),
             (&line.edges, line.listed.as_ref().map(|l| &l.edges)),
         ] {
             let held = store.var_said(false, set);
-            reader.env.insert(set.clone(), SortTerm::set(held.clone()));
+            reader
+                .env
+                .insert(Symbol::of(set), SortTerm::set(held.clone()));
             reader.declared.push(set.clone());
             for name in listed.into_iter().flatten() {
-                reader.env.insert(name.clone(), held.clone());
+                reader.env.insert(Symbol::of(name), held.clone());
                 reader.declared.push(name.clone());
             }
         }
@@ -1081,23 +1198,23 @@ pub fn introduce(
         } => {
             reader
                 .env
-                .insert(group.clone(), SortTerm::set(GROUP_ELEMENT));
-            reader.env.insert(identity.clone(), GROUP_ELEMENT);
+                .insert(Symbol::of(group), SortTerm::set(GROUP_ELEMENT));
+            reader.env.insert(Symbol::of(identity), GROUP_ELEMENT);
             return;
         }
         Form::Set(name) => {
             let v = store.var_said(false, name);
-            reader.env.insert(name.clone(), SortTerm::set(v));
+            reader.env.insert(Symbol::of(name), SortTerm::set(v));
             reader.declared.push(name.clone());
             return;
         }
         Form::Point(name) => {
-            reader.env.insert(name.clone(), POINT);
+            reader.env.insert(Symbol::of(name), POINT);
             return;
         }
         Form::Element(name) => {
             let v = store.var_said(false, name);
-            reader.env.insert(name.clone(), v);
+            reader.env.insert(Symbol::of(name), v);
             reader.declared.push(name.clone());
             return;
         }
@@ -1105,10 +1222,11 @@ pub fn introduce(
             let of = store.var();
             reader
                 .env
-                .insert(name.clone(), SortTerm::Property(Box::new(of.clone())));
+                .insert(Symbol::of(name), SortTerm::property(of.clone()));
             let domain_sort = reader.of_name(domain, store);
-            if let Declined(said) = store.unify(&domain_sort, &SortTerm::set(of)) {
-                reader.clash(line, domain, &said);
+            let wanted = SortTerm::set(of);
+            if store.unify(&domain_sort, &wanted).is_declined() {
+                reader.clash(line, domain, store.apart(&domain_sort, &wanted));
             }
             return;
         }
@@ -1116,17 +1234,17 @@ pub fn introduce(
     }
     if let Some(name) = introduced.name() {
         let v = store.var();
-        reader.env.insert(name.to_string(), v);
+        reader.env.insert(Symbol::of(name), v);
     }
     // What the line asserts is read as a claim; a part that does not read
     // is the elaborator's to report.
-    if let Some(name) = introduced.name() {
-        reader.reals.shift_remove(name);
+    if let Some(name) = introduced.name().filter(|n| reader.reals.contains(*n)) {
+        Arc::make_mut(&mut reader.reals).shift_remove(name);
     }
     if let Ok(said) = introduced.asserted(env.g, &reader.sorts(store)) {
         for node in said {
             reader.claim(&node, line, store);
-            super::powers::said_of(&node, &mut reader.reals);
+            reader.put_among_reals(&node);
         }
     }
 }
@@ -1149,7 +1267,7 @@ pub fn assumed_text(
             Err(_) => continue,
         };
         reader.claim(&node, line, store);
-        super::powers::said_of(&node, &mut reader.reals);
+        reader.put_among_reals(&node);
     }
 }
 
@@ -1181,8 +1299,8 @@ pub fn claim_text(
 /// proof line keeps it in the text, and has no steps.
 pub fn read_record(record: &Record, env: Env, store: &mut Store) -> Reader {
     let mut reader = Reader::new(env, &record.path);
-    reader.ranges = ranges_of(&record.ranges);
-    reader.imported = every_function(env);
+    reader.ranges = Arc::new(ranges_of(&record.ranges));
+    reader.imported = Arc::new(every_function(env));
     for said in &record.slot_kinds {
         slot_kind(&mut reader, said, store);
     }
@@ -1274,10 +1392,10 @@ fn slot_kind(reader: &mut Reader, said: &SlotKind, store: &mut Store) {
     let sort = match &said.kind {
         KindSaid::Set => SortTerm::set(store.var_said(false, &said.slot)),
         KindSaid::Function { from, to } => {
-            SortTerm::Function(Box::new(thing_sort(*from)), Box::new(thing_sort(*to)))
+            SortTerm::function(thing_sort(*from), thing_sort(*to))
         }
     };
-    reader.env.insert(said.slot.clone(), sort);
+    reader.env.insert(Symbol::of(&said.slot), sort);
 }
 
 /// The sort of the things a `where` part names.
@@ -1297,9 +1415,9 @@ fn thing_sort(thing: Thing) -> SortTerm {
 /// stay related and nothing one citation fixes reaches another.
 pub fn read_statement(thm: &Theorem, env: Env, store: &mut Store) -> Reader {
     let mut reader = Reader::new(env, &thm.path);
-    reader.ranges = ranges_of(&thm.ranges);
-    reader.imported = imported_in(thm, env);
-    reader.phrases = Some(phrases_in(thm, env));
+    reader.ranges = Arc::new(ranges_of(&thm.ranges));
+    reader.imported = Arc::new(imported_in(thm, env));
+    reader.phrases = Some(Arc::new(phrases_in(thm, env)));
     // A define by recursion among the hypotheses names sequences the
     // statement speaks of, read where it stands: its rules may name a
     // letter a `let` above it gives.
@@ -1326,8 +1444,8 @@ pub fn read_statement(thm: &Theorem, env: Env, store: &mut Store) -> Reader {
 /// declares, before its assumptions and conclusions use anything.
 pub fn read_lets(record: &Record, env: Env, store: &mut Store) -> Reader {
     let mut reader = Reader::new(env, &record.path);
-    reader.ranges = ranges_of(&record.ranges);
-    reader.imported = every_function(env);
+    reader.ranges = Arc::new(ranges_of(&record.ranges));
+    reader.imported = Arc::new(every_function(env));
     for h in record.hypotheses.iter().filter(|h| h.kind == Intro::Let) {
         introduce(&mut reader, &h.text, h.line.into(), env, store);
     }
@@ -1338,9 +1456,10 @@ pub fn read_lets(record: &Record, env: Env, store: &mut Store) -> Reader {
 /// a function of two is a function from the first to a function from the
 /// second, as `application-to-two` reads one.
 fn curried(taken: Vec<SortTerm>, gives: SortTerm) -> SortTerm {
-    taken.into_iter().rev().fold(gives, |inner, one| {
-        SortTerm::Function(Box::new(one), Box::new(inner))
-    })
+    taken
+        .into_iter()
+        .rev()
+        .fold(gives, |inner, one| SortTerm::function(one, inner))
 }
 
 /// The sorts of the sequences a define by recursion gives: each takes a
@@ -1360,12 +1479,12 @@ fn recursion_sorts(
     }
     for name in &said.names {
         reader.env.insert(
-            name.clone(),
-            SortTerm::Function(Box::new(NUMBER), Box::new(gives[name].clone())),
+            Symbol::of(name),
+            SortTerm::function(NUMBER, gives[name].clone()),
         );
     }
     let mut local_sorts = reader.sorts(store);
-    local_sorts.insert(said.index.clone(), Sort::of("number"));
+    local_sorts.insert(Symbol::of(&said.index), Sort::of("number"));
     let mut at_step = IndexMap::new();
     at_step.insert(said.index.clone(), NUMBER);
     for (rules, local) in [(&said.start, IndexMap::new()), (&said.step, at_step)] {
@@ -1376,8 +1495,8 @@ fn recursion_sorts(
                 continue; // `check_recursions` says it does not read
             };
             let got = reader.sort_of(&tree, line, &local, store);
-            if let Declined(fits) = store.unify(&got, &gives[name]) {
-                reader.clash(line, name, &fits);
+            if store.unify(&got, &gives[name]).is_declined() {
+                reader.clash(line, name, store.apart(&got, &gives[name]));
             }
         }
     }
@@ -1403,9 +1522,9 @@ pub fn read_theorem(
     mut cite: Option<Cite>,
 ) -> Reader {
     let mut reader = Reader::new(env, &thm.path);
-    reader.ranges = ranges_of(&thm.ranges);
-    reader.imported = imported_in(thm, env);
-    reader.phrases = Some(phrases_in(thm, env));
+    reader.ranges = Arc::new(ranges_of(&thm.ranges));
+    reader.imported = Arc::new(imported_in(thm, env));
+    reader.phrases = Some(Arc::new(phrases_in(thm, env)));
     // What the theorem sees from outside it has its sort before its first
     // line, read from the rule written out where it was defined.
     for (name, made) in file_definitions(thm, env) {
@@ -1425,7 +1544,7 @@ pub fn read_theorem(
                 reader.sort_of(&t, thm.line.into(), &IndexMap::new(), store)
             }
         };
-        reader.env.insert(name, term);
+        reader.env.insert(Symbol::of(&name), term);
     }
     enum Event<'t> {
         Let(&'t str),
@@ -1515,7 +1634,7 @@ pub fn read_theorem(
                         continue;
                     };
                     let k = reader.sort_of(&tree, no, &IndexMap::new(), store);
-                    reader.env.insert(said.name.clone(), k);
+                    reader.env.insert(Symbol::of(&said.name), k);
                     continue;
                 }
                 // A function: what each domain holds goes in, one argument
@@ -1538,10 +1657,9 @@ pub fn read_theorem(
                     };
                     let over = reader.sort_of(&over_tree, no, &IndexMap::new(), store);
                     let one = store.var();
-                    if let Declined(said_of) =
-                        store.unify(&over, &SortTerm::set(one.clone()))
-                    {
-                        reader.clash(no, p.domain.clone(), &said_of);
+                    let wanted = SortTerm::set(one.clone());
+                    if store.unify(&over, &wanted).is_declined() {
+                        reader.clash(no, p.domain.clone(), store.apart(&over, &wanted));
                     }
                     local.insert(p.name.clone(), one.clone());
                     taken.push(one);
@@ -1553,13 +1671,15 @@ pub fn read_theorem(
                     continue;
                 };
                 let gives = reader.sort_of(&body_tree, no, &local, store);
-                reader.env.insert(said.name.clone(), curried(taken, gives));
+                reader
+                    .env
+                    .insert(Symbol::of(&said.name), curried(taken, gives));
             }
             Event::Claim(step) => {
                 if step.just.head.is(Method::Obtain) {
                     for name in &step.just.obtained {
                         let v = store.var();
-                        reader.env.insert(name.clone(), v);
+                        reader.env.insert(Symbol::of(name), v);
                     }
                 }
                 claim_text(&mut reader, &step.claim_text(), no, env, store);

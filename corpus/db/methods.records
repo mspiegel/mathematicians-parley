@@ -313,17 +313,20 @@ method induction
               no new form.
 
 method cases
-  form        cases, from L
+  form        cases, from L  or  cases, from L1, …, Lk
   block       required
   parts       case
-  parts-repeat one per disjunct of L, in the order of L
+  parts-repeat one per disjunct of L, in the order of L; under several
+              lines, one per combination of a disjunct of each, the first
+              line's varying slowest
   part-opens  assume, labelled
-  checks      L claims "P or Q". Each part opens with assume of its disjunct,
-              labelled, in the order of L, and its last step claims the same
+  checks      Each line cited claims "P or Q". Each part opens with one
+              assume per line, of that line's disjunct, labelled, in the
+              order the lines are cited, and its last step claims the same
               formula as the step above the block, or contradicts a line. A
-              part whose assume line ends ", which is the claim" assumes that
-              formula and has no steps.
-  metamath-proof jaodan, jaoi, pm2.21dd
+              part with an assume line ending ", which is the claim" assumes
+              that formula and has no steps.
+  metamath-proof jaodan, jaoi, pm2.21dd, adantr
   note        A case that cannot occur ends on the step reaching the opposite
               of an earlier line, written `contradicting` and the line; from
               the two, pm2.21dd gives the formula the other cases claim.

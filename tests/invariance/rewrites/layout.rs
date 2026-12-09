@@ -214,6 +214,17 @@ pub(super) fn layout(thm: &Theorem, lines: &[String], end: usize) -> Layout {
             push(&mut regions, i, Some((start + 5, trimmed_end(&c))));
             checked.insert(i);
         }
+        // `suffices G (L)`: the goal, which the theorem's block proves, up
+        // to its label.
+        if rest.starts_with("suffices ") {
+            let from = start + "suffices ".len();
+            let mut to = char_rfind(&c, " (").unwrap_or(trimmed_end(&c));
+            while to > from && c[to - 1].is_whitespace() {
+                to -= 1;
+            }
+            push(&mut regions, i, Some((from, to)));
+            checked.insert(i);
+        }
         // `ε, δ range over ℝ`: the letters it names are the theorem's.
         if Range::read(rest.trim(), 0).is_some() {
             let to = char_find(&c, start, " range").unwrap_or(start);
@@ -542,7 +553,7 @@ pub(super) fn letters_used(
             tokens
                 .into_iter()
                 .filter(|t| t.kind == TokenKind::Name && is_one_letter(&t.text))
-                .map(|t| t.text),
+                .map(|t| t.text.to_string()),
         );
     }
     for (_, text) in &lay.outside {
@@ -619,7 +630,8 @@ pub(super) fn rename(
                 && again.iter().zip(&tokens).all(|(a, t)| {
                     a.kind == t.kind
                         && (a.text == t.text
-                            || renamed_name(map, &t.text).as_ref() == Some(&a.text))
+                            || renamed_name(map, &t.text)
+                                .is_some_and(|name| name == a.text))
                 });
             if !same {
                 return Err(format!("line {} reads otherwise renamed: {new}", l + 1));
@@ -724,6 +736,7 @@ pub(super) fn theorems_of<'c>(
         .corpus
         .theorems
         .iter()
+        .map(|t| &**t)
         .filter(|t| t.path == path)
         .collect();
     thms.sort_by_key(|t| t.line);

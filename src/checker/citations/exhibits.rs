@@ -67,7 +67,7 @@ pub(super) fn check_exhibit_cites_used(
             report.say(
                 &thm.path,
                 step.just.line,
-                format!("step {} cites {r} and uses nothing it says", step.number),
+                format!("{} cites {r} and uses nothing it says", step.called()),
             );
         }
     }
@@ -103,9 +103,9 @@ pub(super) fn shows_value(
             .iter()
             .filter(|w| {
                 !(w.notation() == MEMBERSHIP
-                    && w.children
+                    && w.children()
                         .first()
-                        .is_some_and(|t| letters.contains(t.text.as_str())))
+                        .is_some_and(|t| letters.contains(t.text().as_str())))
             })
             .any(|w| {
                 // The line itself says the part at the value, and not only
@@ -157,8 +157,8 @@ pub(super) fn check_exhibit(
                     &thm.path,
                     step.just.line,
                     format!(
-                        "step {} is an exhibit, and {} is no \"there is\" for it to give a value of",
-                        step.number,
+                        "{} is an exhibit, and {} is no \"there is\" for it to give a value of",
+                        step.called(),
                         known.print(as_written)
                     ),
                 );
@@ -172,8 +172,8 @@ pub(super) fn check_exhibit(
                     &thm.path,
                     step.just.line,
                     format!(
-                        "step {} exhibits a value, and nothing it cites or requires says the claim's body of any one value",
-                        step.number
+                        "{} exhibits a value, and nothing it cites or requires says the claim's body of any one value",
+                        step.called()
                     ),
                 );
             continue;
@@ -198,8 +198,8 @@ pub(super) fn check_exhibit(
                     &thm.path,
                     step.just.line,
                     format!(
-                        "step {} exhibits {}, so it needs {}, and nothing it cites or requires says it",
-                        step.number,
+                        "{} exhibits {}, so it needs {}, and nothing it cites or requires says it",
+                        step.called(),
                         values.join(", "),
                         known.print(&substitute_apart(show, &at, &library.ctx))
                     ),
@@ -235,9 +235,9 @@ pub(super) fn exhibit_sites(wants: &[Node], library: &Library) -> Sites {
 /// read out where the two sides differ (`Cite`).
 pub(super) fn equal_to_itself(w: &Node, cite: &Cite, known: &Known) -> bool {
     w.notation() == EQUALITY
-        && w.children.len() == 2
+        && w.children().len() == 2
         && known
-            .alike_through(&w.children[0], &w.children[1], cite.unfolds)
+            .alike_through(&w.children()[0], &w.children()[1], cite.unfolds)
             .is_some()
 }
 
@@ -268,7 +268,7 @@ pub(super) fn exhibit_value(
         .wants
         .iter()
         .cloned()
-        .partition(|w| w.notation() == EQUALITY && w.children.len() == 2);
+        .partition(|w| w.notation() == EQUALITY && w.children().len() == 2);
     stated(&ex.wants).or_else(|| {
         if equations.is_empty() {
             return None;
@@ -317,9 +317,9 @@ pub(super) fn most_said_value(
     // asked first, and wins where as many parts are said of each.
     let bare = |w: &Node| {
         w.notation() == MEMBERSHIP
-            && w.children
+            && w.children()
                 .first()
-                .is_some_and(|t| letters.contains(t.text.as_str()))
+                .is_some_and(|t| letters.contains(t.text().as_str()))
     };
     let mut best: Option<(usize, Binding)> = None;
     for w in wants
@@ -430,7 +430,7 @@ pub(super) fn exhibited(claim: &Node, library: &Library) -> Option<Exhibited> {
     let mut bound: Vec<ExistsLetter> = Vec::new();
     let mut body = Some(claim);
     while let Some(at) = body {
-        match (at.notation(), at.children.as_slice()) {
+        match (at.notation(), at.children()) {
             (THERE_IS, [name, domain, inner]) => {
                 bound.push(ExistsLetter { name, domain });
                 body = Some(inner);
@@ -452,7 +452,7 @@ pub(super) fn exhibited(claim: &Node, library: &Library) -> Option<Exhibited> {
     if let Some(body) = body {
         wants.extend(conjuncts(body, library));
     }
-    let letters = bound.iter().map(|l| l.name.text.to_string()).collect();
+    let letters = bound.iter().map(|l| l.name.text().to_string()).collect();
     Some(Exhibited { wants, letters })
 }
 
@@ -486,8 +486,8 @@ pub fn check_instantiated(
         // line does not read.
         let mut said: Vec<Option<Node>> = known
             .says(&line)
-            .into_iter()
-            .map(|s| Some(s.written))
+            .iter()
+            .map(|s| Some(s.written.clone()))
             .collect();
         if !known.reads(&line) {
             said.push(None);
@@ -521,7 +521,7 @@ pub fn check_instantiated(
             let binders = binders_of(&read);
             if !binders
                 .iter()
-                .any(|b| parts.seed.contains_key(&b.letter.text))
+                .any(|b| parts.seed.contains_key(&b.letter.text()))
             {
                 continue;
             }
@@ -543,8 +543,8 @@ pub fn check_instantiated(
                     &thm.path,
                     step.just.line,
                     format!(
-                        "step {} puts {} for {} in line {target}, so it needs {}, and nothing it cites or requires says it",
-                        step.number,
+                        "{} puts {} for {} in line {target}, so it needs {}, and nothing it cites or requires says it",
+                        step.called(),
                         known.print(&m.value),
                         m.letter,
                         known.print(&m.written)
@@ -579,8 +579,8 @@ pub fn check_instantiated(
                     &thm.path,
                     step.just.line,
                     format!(
-                        "step {} cites {r}, and no value it puts in line {target} needs what it says",
-                        step.number
+                        "{} cites {r}, and no value it puts in line {target} needs what it says",
+                        step.called()
                     ),
                 );
             }
@@ -628,19 +628,19 @@ pub(super) fn value_memberships(
     let mut outer_written = Binding::new();
     let mut out = Vec::new();
     for b in binders_of(read) {
-        let Some(value) = seed.get(&b.letter.text) else {
+        let Some(value) = seed.get(&b.letter.text()) else {
             continue;
         };
         let domain = substitute_apart(&b.domain, &outer, &library.ctx);
-        outer.insert(b.letter.text, value.clone());
+        outer.insert(b.letter.text(), value.clone());
         let value_written = written
-            .get(b.letter.text.as_str())
+            .get(b.letter.text().as_str())
             .cloned()
             .unwrap_or_else(|| value.clone());
         let domain_written = substitute_apart(&b.domain, &outer_written, &library.ctx);
-        outer_written.insert(b.letter.text, value_written.clone());
+        outer_written.insert(b.letter.text(), value_written.clone());
         out.push(ValueMembership {
-            letter: b.letter.text.to_string(),
+            letter: b.letter.text().to_string(),
             read: bound_in(value, &domain, library.env.g),
             written: bound_in(&value_written, &domain_written, library.env.g),
             value: value_written,
@@ -681,20 +681,20 @@ pub(super) fn open_at_claim(
     library: &Library,
 ) -> Option<OpenAtClaim> {
     let member = known.step_member(step)?;
-    let [letter, set] = member.children.as_slice() else {
+    let [letter, set] = member.children() else {
         return None;
     };
     let (place, b) = binders_of(read)
         .into_iter()
         .enumerate()
-        .find(|(_, b)| !seed.contains_key(&b.letter.text))?;
+        .find(|(_, b)| !seed.contains_key(&b.letter.text()))?;
     let domain = substitute_apart(&b.domain, seed, &library.ctx);
     let unfolds = known.unfolds_step(step);
     known
         .alike_through(&domain, set, Some(&unfolds))
         .map(|_| OpenAtClaim {
             place,
-            letter: b.letter.text,
+            letter: b.letter.text(),
             claim: letter.clone(),
         })
 }
@@ -722,7 +722,7 @@ pub(super) fn at_claim_written(
     let open = open_at_claim(&said.written, seed, step, known, library)?;
     let written = binders_of(&said.written).into_iter().nth(open.place)?;
     Some(AtClaim {
-        letter: written.letter.text.to_string(),
+        letter: written.letter.text().to_string(),
         claim: open.claim,
     })
 }
@@ -812,7 +812,7 @@ pub(super) fn sides_alike(
     unfolds: Option<&Unfolds>,
     known: &Known,
 ) -> bool {
-    match part.children.as_slice() {
+    match part.children() {
         [left, right] if known.ctx.equations.contains(&part.notation()) => {
             known.alike_through(left, right, unfolds).is_some()
         }
@@ -932,8 +932,8 @@ pub(super) fn instance_reading(
                 "claims nothing of every such name"
             };
             reading.faults.push(format!(
-                "step {} instantiates {target}, which {why}",
-                step.number
+                "{} instantiates {target}, which {why}",
+                step.called()
             ));
             return Some(reading);
         }
@@ -979,9 +979,9 @@ pub(super) fn instance_reading(
             });
             if let Some(unmet) = unmet {
                 reading.faults.push(format!(
-                    "instantiating at that term wants {}, which step {} does not supply",
+                    "instantiating at that term wants {}, which {} does not supply",
                     known.print(unmet),
-                    step.number
+                    step.called()
                 ));
             }
             return Some(reading);
@@ -1021,12 +1021,12 @@ pub(super) fn fit_of(said: &Node, seed: &Binding) -> Fit {
     let mut taken = 0;
     let mut skipped = false;
     loop {
-        let (letter, inner) = match (body.notation(), body.children.as_slice()) {
+        let (letter, inner) = match (body.notation(), body.children()) {
             (FOR_ALL, [letter, _, inner]) => (letter, inner),
             (FOR_ALL_SETS, [letter, inner]) => (letter, inner),
             _ => break,
         };
-        if seed.contains_key(&letter.text) {
+        if seed.contains_key(&letter.text()) {
             if skipped {
                 return Fit::Skips;
             }
@@ -1055,15 +1055,15 @@ pub(super) fn instance_at(
     loop {
         // "for all x ∈ S, B" and "for all X ⊆ A, B" bind x over a set;
         // "for all sets X, B" binds X over every set.
-        let (letter, inner) = match (body.notation(), body.children.as_slice()) {
+        let (letter, inner) = match (body.notation(), body.children()) {
             (FOR_ALL, [letter, _, inner]) => (letter, inner),
             (FOR_ALL_SETS, [letter, inner]) => (letter, inner),
             _ => break,
         };
-        let Some(value) = seed.get(&letter.text) else {
+        let Some(value) = seed.get(&letter.text()) else {
             break;
         };
-        put.insert(letter.text, value.clone());
+        put.insert(letter.text(), value.clone());
         body = inner.clone();
     }
     (!put.is_empty()).then(|| substitute_apart(&body, &put, &library.ctx))
@@ -1099,7 +1099,7 @@ pub(super) fn concludes_claim(
                 met: at,
             });
         }
-        match (at.notation(), at.children.as_slice()) {
+        match (at.notation(), at.children()) {
             (IMPLICATION | CONDITIONAL, [condition, then]) => {
                 asked.push(condition.clone());
                 at = then.clone();
@@ -1113,12 +1113,12 @@ pub(super) fn concludes_claim(
 pub(super) fn binders_of(node: &Node) -> Vec<Binder> {
     let mut out = Vec::new();
     let mut node = node.clone();
-    while node.notation() == FOR_ALL && node.children.len() == 3 {
+    while node.notation() == FOR_ALL && node.children().len() == 3 {
         out.push(Binder {
-            letter: node.children[0].clone(),
-            domain: node.children[1].clone(),
+            letter: node.children()[0].clone(),
+            domain: node.children()[1].clone(),
         });
-        node = node.children[2].clone();
+        node = node.children()[2].clone();
     }
     out
 }

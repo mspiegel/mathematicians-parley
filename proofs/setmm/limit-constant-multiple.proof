@@ -1,5 +1,5 @@
 import definition         stdlib/calculus/tends-to
-import theorem            proofs/setmm/limit-lemmas/scaled-small
+import lemma              proofs/setmm/limit-lemmas/scaled-small
 import mundane theorem    stdlib/numbers/abs-nonneg
 import mundane theorem    stdlib/numbers/quotient-positive
 
@@ -61,7 +61,7 @@ theorem limit-constant-multiple
                   membership, from H1
 
           4.6.3.  |C·(x(n) − L)| < ε
-                  thm:scaled-small u := x(n) − L, from A1, 4.6.1, 4.6.2
+                  lem:scaled-small u := x(n) − L, from A1, 4.6.1, 4.6.2
 
           4.6.4.  |C·x(n) − C·L| < ε
                   substitute

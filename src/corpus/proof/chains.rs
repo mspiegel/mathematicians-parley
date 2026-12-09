@@ -38,12 +38,12 @@ pub(super) fn header_words<'t>(
             path,
             no,
             format!(
-                "{line} {word}: {} says the header of the item it names, its kind, axiom, theorem or definition, with mundane before a theorem taken for granted, as `{line} mundane theorem stdlib/numbers/int-closure`",
+                "{line} {word}: {} says the header of the item it names, its kind, axiom, theorem, lemma or definition, with mundane before a theorem or a lemma taken for granted, as `{line} mundane theorem stdlib/numbers/int-closure`",
                 if line == "import" { "an import" } else { "a forbid" }
             ),
         ));
     };
-    if mundane && record_kind != RecordKind::Theorem {
+    if mundane && !record_kind.may_be_mundane() {
         return Err(Problem::new(
             path,
             no,
@@ -52,15 +52,7 @@ pub(super) fn header_words<'t>(
             ),
         ));
     }
-    let kind = if mundane {
-        ItemKind::Mundane
-    } else {
-        match record_kind {
-            RecordKind::Axiom => ItemKind::Axiom,
-            RecordKind::Definition => ItemKind::Definition,
-            _ => ItemKind::Theorem,
-        }
-    };
+    let kind = ItemKind::of(record_kind, mundane);
     let keyword = if mundane {
         format!("mundane {word}")
     } else {
@@ -188,14 +180,9 @@ pub(super) fn importing(path: &str, no: usize, text: &str) -> Checked<Imported> 
             ));
         }
     }
-    Ok(Imported::Item(ItemImport {
-        kind,
-        said: keyword,
-        module: module.to_string(),
-        name: name.to_string(),
-        alias: alias.to_string(),
-        line: no,
-    }))
+    Ok(Imported::Item(ItemImport::new(
+        kind, keyword, module, name, alias, no,
+    )))
 }
 
 /// What a chain line cites, read from its reason (`skeleton::chain_reason`)
@@ -705,6 +692,7 @@ pub fn reason_as_step(step: &Step, req: &Requires, by: &Justification) -> Step {
         by_lines: Vec::new(),
         impossible: false,
         under_claim: Some(step.member_claim().clone()),
+        label: None,
         ..step.clone()
     }
 }
@@ -734,24 +722,30 @@ pub(super) fn placeholder_justification() -> Justification {
     Justification::of(Slots::new(Head::Define, ""), 0, &Arc::default())
 }
 
-/// A line opening a theorem: `theorem <name>`, or `mundane theorem <name>`
-/// for a fact of the standard library a proof takes for granted.
+/// A line opening a theorem or a lemma: `theorem <name>`, `lemma <name>`,
+/// or either after `mundane` for a fact of the standard library a proof
+/// takes for granted.
 pub(super) struct TheoremHeader<'t> {
     pub(super) mundane: bool,
+    pub(super) called: Called,
     /// The rest of the line, the name before it is trimmed and checked.
     pub(super) name: &'t str,
 }
 
-/// The header a line opens a theorem with; None for any other line.
+/// The header a line opens a theorem or a lemma with; None for any other
+/// line.
 pub(super) fn theorem_header(t: &str) -> Option<TheoremHeader<'_>> {
-    if let Some(name) = t.strip_prefix("mundane theorem ") {
-        return Some(TheoremHeader {
-            mundane: true,
-            name,
-        });
-    }
-    t.strip_prefix("theorem ").map(|name| TheoremHeader {
-        mundane: false,
-        name,
+    let (mundane, rest) = match t.strip_prefix("mundane ") {
+        Some(rest) => (true, rest),
+        None => (false, t),
+    };
+    CALLED.into_iter().find_map(|called| {
+        rest.strip_prefix(called.as_str())
+            .and_then(|after| after.strip_prefix(' '))
+            .map(|name| TheoremHeader {
+                mundane,
+                called,
+                name,
+            })
     })
 }

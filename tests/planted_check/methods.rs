@@ -253,7 +253,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("= (1 − a^(k + 1)·a)/(1 − a)                  algebra".to_string()),
                 "= (1 − a^(k + 1)·a)/(1 − a) + 1              algebra".to_string(),
             )],
-            "(1 − a^(k + 1))/(1 − a) + a^(k + 1) = (1 − a^(k + 1)·a)/(1 − a) + 1 is not an identity, nor does it follow from what step 1.5 cites",
+            "(1 − a^(k + 1))/(1 − a) + a^(k + 1) = (1 − a^(k + 1)·a)/(1 − a) + 1 is not an identity, nor does it follow from what step 5 cites",
         ),
         // A bound the cited lines do not give: q ≥ j says j ≤ q, never
         // j < q (`check_inequalities_holds`).

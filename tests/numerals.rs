@@ -1,6 +1,6 @@
 //! Whole numbers of any length are computed with, and every fact checks.
 //!
-//! `elab::numerals` builds closed facts about numerals from set.mm's tables
+//! `metamath::numerals` builds closed facts about numerals from set.mm's tables
 //! of digits and its decimal lemmas: sums, products, orders, memberships.
 //! Each is written here as a theorem stating what the arithmetic says it is,
 //! and the verifier the gate runs reads them all against set.mm. A fact
@@ -14,9 +14,9 @@ use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 
-use parley::elab::numerals;
-use parley::mm::spell::Proof;
-use parley::mm::{read, where_set_mm, Builder, Layered};
+use parley::metamath::numerals;
+use parley::metamath::spell::Proof;
+use parley::metamath::{read, where_set_mm, Builder, Layered};
 use parley::tools::verify::Verifier;
 
 /// A whole number in set.mm's notation: `; ; 1 2 3` for 123.

@@ -26,7 +26,7 @@ pub fn check_requires_within(report: &mut Report, thm: &Theorem, known: &Known) 
         if step.requires_within.is_empty() {
             continue;
         }
-        let what = format!("a requires line of step {}", step.number);
+        let what = format!("a requires line of {}", step.called());
         if !generalises(step, known) {
             for req in &step.requires_within {
                 report.say(
@@ -123,7 +123,9 @@ fn line_says(thm: &Theorem, step: &Step, r: &str, known: &Known) -> Vec<Node> {
         .iter()
         .filter(|s| s.number == place)
         .flat_map(|s| {
-            known.says(&super::super::library::Stated::Written(s.claim.clone()))
+            known
+                .says(&super::super::library::Stated::Written(s.claim.clone()))
+                .to_vec()
         })
         .map(|s| s.written)
         .collect()

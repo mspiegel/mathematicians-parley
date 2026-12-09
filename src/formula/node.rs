@@ -3,16 +3,16 @@
 use std::collections::BTreeSet;
 use std::fmt;
 use std::hash::{Hash, Hasher};
-use std::ops::Deref;
 use std::sync::{Arc, OnceLock};
 
 use rustc_hash::FxHasher;
 
+use super::interner::{Interner, Near};
 use super::notation_id::{LiteralId, NotationId, Spelling, NO_LITERAL};
 use super::symbol::Symbol;
 use crate::matching::Standardized;
-use crate::mm::Rpn;
 use crate::notations::{LITERAL, NAME, NUMERAL, PROPERTY_OF};
+use crate::term::Rpn;
 
 /// The sort of a node: what kind of thing its term is, or none at all.
 ///
@@ -290,10 +290,16 @@ impl Sort {
 
     /// A sort in full, or None where it has no category.
     pub fn whole(whole: Whole) -> Option<Sort> {
+        Sort::of_whole(Arc::new(whole))
+    }
+
+    /// `whole`, for a sort in full already shared, as sort inference shares
+    /// the ones it settles again and again.
+    pub fn of_whole(whole: Arc<Whole>) -> Option<Sort> {
         let category = whole.category()?;
         Some(Sort {
             category: Some(Category::of(category)),
-            whole: Some(Arc::new(whole)),
+            whole: Some(whole),
         })
     }
 
@@ -363,6 +369,45 @@ pub struct Span {
     pub to: usize,
 }
 
+/// A `Span` as a node keeps it: offsets within one sentence, which fit in
+/// 32 bits, or `NOWHERE` for a node not read from a sentence, so that a
+/// node is 8 bytes larger than the pointer it holds.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Place {
+    from: u32,
+    to: u32,
+}
+
+impl Place {
+    /// Where a node built other than by reading stands.
+    const NOWHERE: Place = Place {
+        from: u32::MAX,
+        to: u32::MAX,
+    };
+
+    fn of(from: usize, to: usize) -> Place {
+        Place {
+            from: Place::offset(from),
+            to: Place::offset(to),
+        }
+    }
+
+    /// An offset as a place keeps it; `u32::MAX` is kept for `NOWHERE`.
+    fn offset(at: usize) -> u32 {
+        u32::try_from(at)
+            .ok()
+            .filter(|&at| at != u32::MAX)
+            .expect("a sentence is shorter than 2³² - 1 characters")
+    }
+
+    fn span(self) -> Option<Span> {
+        (self != Place::NOWHERE).then_some(Span {
+            from: self.from as usize,
+            to: self.to as usize,
+        })
+    }
+}
+
 pub struct NodeData {
     pub sort: Sort,
     pub children: Vec<Node>,
@@ -375,20 +420,13 @@ pub struct NodeData {
     /// For a node standing in for a term the elaborator already holds, the
     /// term in reverse Polish.
     pub rpn: Option<Rpn>,
-    shape: OnceLock<String>,
+    shape: OnceLock<Box<str>>,
     /// A hash of the shape, worked out from the parts and not the text
     /// (`spelt_alike`).
     shape_hash: OnceLock<u64>,
-    /// The node in its standard form, every identity element dropped
-    /// (`matching::standardized`), worked out the first time a context asks.
-    standard: OnceLock<CachedStandard>,
-    /// The node in its standard spelling alone, identity elements kept
-    /// (`matching::spelt_standardized`).
-    spelt: OnceLock<CachedStandard>,
-    /// The characters of the sentence the parser read this node from, for
-    /// a tool that restates a part of what was written; none for a node
-    /// built any other way.
-    span: Option<Span>,
+    /// The node's standard form and spelling, made the first time either
+    /// is asked for (`Standards`).
+    standards: OnceLock<Box<Standards>>,
     /// Whether the text wrote this node inside brackets, which closes it:
     /// what follows extends the group whatever its level.
     grouped: bool,
@@ -403,21 +441,89 @@ pub struct CachedStandard {
     pub made: Option<Arc<Standardized>>,
 }
 
+/// What a node keeps of its standard forms, apart from the node: about
+/// one node in forty is ever asked for one (`matching::standardized`), and
+/// kept in the node the two would make every node 40 bytes larger.
+#[derive(Default)]
+struct Standards {
+    /// The node in its standard form, every identity element dropped
+    /// (`matching::standardized`), worked out the first time a context asks.
+    standard: OnceLock<CachedStandard>,
+    /// The node in its standard spelling alone, identity elements kept
+    /// (`matching::spelt_standardized`).
+    spelt: OnceLock<CachedStandard>,
+}
+
 /// A parsed formula: a notation, the sort of what it builds, its children,
 /// and the literal that stands in it.
 ///
-/// Nodes are shared, and a node's identity is meaningful: which occurrence
-/// of a property may decide what it stands for is a set of occurrences, not
-/// of shapes (`matching::binding_sites`).
+/// A letter or a numeral is a value: every occurrence of one letter of one
+/// sort is one leaf (`Leaf`). An interior node is an occurrence, and its
+/// identity is meaningful: which occurrence of a property may decide what
+/// it stands for is a set of occurrences, not of shapes
+/// (`matching::binding_sites`).
 #[derive(Clone)]
-pub struct Node(Arc<NodeData>);
+pub struct Node {
+    body: Body,
+    /// The characters of the sentence the parser read this occurrence
+    /// from, for a tool that restates a part of what was written;
+    /// `Place::NOWHERE` for a node built any other way.
+    at: Place,
+}
 
-impl Deref for Node {
-    type Target = NodeData;
-    fn deref(&self) -> &NodeData {
-        &self.0
+/// What a node is, apart from where it was read from.
+#[derive(Clone)]
+enum Body {
+    Leaf(Arc<Leaf>),
+    Inner(Arc<NodeData>),
+}
+
+/// A letter or a numeral, shared by every occurrence of it (`Node::leaf`). Everything it holds besides `key` is worked out from the
+/// key, and nothing holds it mutably, so the occurrences sharing it cannot
+/// see one another.
+struct Leaf {
+    key: LeafKey,
+    /// `Node::shape`, worked out when the leaf is made.
+    shape: Box<str>,
+    /// `Node::shape_hash`, worked out when the leaf is made.
+    shape_hash: u64,
+    /// The leaf's standard forms, as a context works them out; a function
+    /// of the leaf and the context's records, which `Context::id` digests.
+    standards: OnceLock<Box<Standards>>,
+}
+
+/// What makes two leaves one: a letter of one sort, or a numeral.
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct LeafKey {
+    kind: LeafKind,
+    /// The letter, or the numeral's digits.
+    text: Symbol,
+    sort: Sort,
+}
+
+/// Whether a leaf is a letter or a numeral.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum LeafKind {
+    Name,
+    Numeral,
+}
+
+impl LeafKind {
+    fn notation(self) -> NotationId {
+        match self {
+            LeafKind::Name => NAME,
+            LeafKind::Numeral => NUMERAL,
+        }
     }
 }
+
+thread_local! {
+    static NEAR_LEAVES: Near<LeafKey, Arc<Leaf>> = Near::default();
+}
+
+/// Every leaf made, on any thread, so that one letter is one leaf
+/// everywhere (`Node::leaf`).
+static LEAVES: Interner<LeafKey, Arc<Leaf>> = Interner::new(&NEAR_LEAVES);
 
 impl fmt::Debug for Node {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -449,8 +555,41 @@ impl Hash for ByShape {
 }
 
 impl Node {
+    /// A node of `data`, read from nowhere.
+    fn inner(data: NodeData) -> Node {
+        Node {
+            body: Body::Inner(Arc::new(data)),
+            at: Place::NOWHERE,
+        }
+    }
+
+    /// The leaf `key` names, from the table of leaves, made the first time
+    /// it is asked for; read from nowhere.
+    fn leaf(key: LeafKey) -> Node {
+        Node {
+            body: Body::Leaf(LEAVES.get(&key, new_leaf)),
+            at: Place::NOWHERE,
+        }
+    }
+
+    /// A node of `spelling` over `children`, holding `text`: a leaf where
+    /// it is a letter or a numeral, written with no literal and joining
+    /// nothing, and an interior node otherwise. Every node but a `literal`
+    /// is made here, so that one letter is never two leaves.
     fn made(spelling: Spelling, sort: Sort, children: Vec<Node>, text: Symbol) -> Node {
-        Node(Arc::new(NodeData {
+        let kind = if spelling.notation == NAME {
+            Some(LeafKind::Name)
+        } else if spelling.notation == NUMERAL {
+            Some(LeafKind::Numeral)
+        } else {
+            None
+        };
+        if let Some(kind) =
+            kind.filter(|_| children.is_empty() && spelling.literal == NO_LITERAL)
+        {
+            return Node::leaf(LeafKey { kind, text, sort });
+        }
+        Node::inner(NodeData {
             sort,
             children,
             text,
@@ -459,11 +598,9 @@ impl Node {
             rpn: None,
             shape: OnceLock::new(),
             shape_hash: OnceLock::new(),
-            standard: OnceLock::new(),
-            spelt: OnceLock::new(),
-            span: None,
+            standards: OnceLock::new(),
             grouped: false,
-        }))
+        })
     }
 
     /// A node of a notation, written with one of its literals.
@@ -505,84 +642,107 @@ impl Node {
     /// This node with other children: its notation, literal, text and sort
     /// kept, and nothing of where it was read or what term it stood for.
     pub fn with_children(&self, children: Vec<Node>) -> Node {
-        Node(Arc::new(NodeData {
-            sort: self.sort.clone(),
-            children,
-            text: self.text,
-            notation_id: self.notation_id,
-            literal_id: self.literal_id,
-            rpn: None,
-            shape: OnceLock::new(),
-            shape_hash: OnceLock::new(),
-            standard: OnceLock::new(),
-            spelt: OnceLock::new(),
-            span: None,
-            grouped: false,
-        }))
+        Node::made(self.spelling(), self.sort().clone(), children, self.text())
     }
 
     /// The node's notation.
     pub fn notation(&self) -> NotationId {
-        self.notation_id
+        match &self.body {
+            Body::Leaf(leaf) => leaf.key.kind.notation(),
+            Body::Inner(data) => data.notation_id,
+        }
     }
 
     /// The name of the node's notation, as its record declares it: for a
     /// message, and for the node's shape.
     pub fn notation_name(&self) -> Arc<str> {
-        self.notation_id.name()
+        self.notation().name()
     }
 
     /// The node's notation and the literal it is written with.
     pub fn spelling(&self) -> Spelling {
-        Spelling::new(self.notation_id, self.literal_id)
+        match &self.body {
+            Body::Leaf(leaf) => Spelling::new(leaf.key.kind.notation(), NO_LITERAL),
+            Body::Inner(data) => Spelling::new(data.notation_id, data.literal_id),
+        }
     }
 
-    /// Whether the text wrote this node inside brackets.
+    /// Whether the text wrote this node inside brackets; never of a leaf,
+    /// which brackets do not close, since nothing extends it.
     pub fn grouped(&self) -> bool {
-        self.grouped
+        match &self.body {
+            Body::Leaf(_) => false,
+            Body::Inner(data) => data.grouped,
+        }
     }
 
-    /// This node, said to be written inside brackets. A node does not change
-    /// once made, so this is a new node; the parser makes it before anything
-    /// holds the old one, whose identity therefore nothing has taken.
+    /// This node, said to be written inside brackets (`remade`); a leaf is
+    /// given back as it is (`grouped`).
     pub fn in_brackets(self) -> Node {
-        self.remade(self.span, true)
+        self.remade(true)
     }
 
     /// Where in the sentence the parser read this node from, as character
     /// offsets, end exclusive.
     pub fn span(&self) -> Option<Span> {
-        self.span
+        self.at.span()
     }
 
-    /// This node, said to be read from `from..to`: a new node, as
-    /// `in_brackets` is. A span runs forwards, which `written` relies on, so
-    /// one that does not is the parser's fault and stops it where it is made.
+    /// This node, said to be read from `from..to`. A span runs forwards,
+    /// which `written` relies on, so one that does not is the parser's
+    /// fault and stops it where it is made.
+    ///
+    /// An interior node is made its own occurrence first (`remade`): one
+    /// held elsewhere too is copied, so that the two places it stands are
+    /// two nodes, as `matching::binding_sites` counts them. A leaf is one
+    /// value wherever it stands, and only the handle takes the place.
     pub fn spanned(self, from: usize, to: usize) -> Node {
         assert!(
             from <= to,
             "a span runs forwards, and {} was given {from}..{to}",
             self.notation_name()
         );
-        self.remade(Some(Span { from, to }), self.grouped)
+        let grouped = self.grouped();
+        let mut node = self.remade(grouped);
+        node.at = Place::of(from, to);
+        node
     }
 
-    /// This node with another span and bracketing, everything else kept.
-    fn remade(&self, span: Option<Span>, grouped: bool) -> Node {
-        Node(Arc::new(NodeData {
-            sort: self.sort.clone(),
-            children: self.children.clone(),
-            text: self.text,
-            notation_id: self.notation_id,
-            literal_id: self.literal_id,
-            rpn: self.rpn.clone(),
-            shape: OnceLock::new(),
-            shape_hash: OnceLock::new(),
-            standard: OnceLock::new(),
-            spelt: OnceLock::new(),
-            span,
-            grouped,
-        }))
+    /// This node with another bracketing, everything else kept, and what
+    /// it has worked out about itself forgotten; a leaf as it is
+    /// (`grouped`).
+    ///
+    /// A node held anywhere else does not change: this is a new node. One
+    /// held nowhere else, as the parser's are when it gives each the place
+    /// it read it from, is changed where it is, since nothing can see the
+    /// difference, and the parser does this for every node it reads.
+    fn remade(mut self, grouped: bool) -> Node {
+        let Body::Inner(arc) = &mut self.body else {
+            return self;
+        };
+        if let Some(data) = Arc::get_mut(arc) {
+            data.grouped = grouped;
+            data.shape = OnceLock::new();
+            data.shape_hash = OnceLock::new();
+            data.standards = OnceLock::new();
+            return self;
+        }
+        let data = &**arc;
+        Node {
+            body: Body::Inner(Arc::new(NodeData {
+                sort: data.sort.clone(),
+                children: data.children.clone(),
+                text: data.text,
+                notation_id: data.notation_id,
+                literal_id: data.literal_id,
+                rpn: data.rpn.clone(),
+                shape: OnceLock::new(),
+                shape_hash: OnceLock::new(),
+                standards: OnceLock::new(),
+                grouped,
+            })),
+            at: self.at,
+        }
     }
 
     /// The text the parser read this node from, cut from the sentence it
@@ -596,26 +756,33 @@ impl Node {
     /// text wrote nothing, as the declared set does in "for all ε > 0", so
     /// that nothing cuts text for it from a sentence it was not read from.
     pub fn unwritten(&self) -> Node {
-        Node(Arc::new(NodeData {
-            sort: self.sort.clone(),
-            children: self.children.iter().map(Node::unwritten).collect(),
-            text: self.text,
-            notation_id: self.notation_id,
-            literal_id: self.literal_id,
-            rpn: self.rpn.clone(),
+        let data = match &self.body {
+            Body::Leaf(_) => {
+                return Node {
+                    body: self.body.clone(),
+                    at: Place::NOWHERE,
+                }
+            }
+            Body::Inner(data) => data,
+        };
+        Node::inner(NodeData {
+            sort: data.sort.clone(),
+            children: data.children.iter().map(Node::unwritten).collect(),
+            text: data.text,
+            notation_id: data.notation_id,
+            literal_id: data.literal_id,
+            rpn: data.rpn.clone(),
             shape: OnceLock::new(),
             shape_hash: OnceLock::new(),
-            standard: OnceLock::new(),
-            spelt: OnceLock::new(),
-            span: None,
-            grouped: self.grouped,
-        }))
+            standards: OnceLock::new(),
+            grouped: data.grouped,
+        })
     }
 
     /// A term already in kernel form, standing in a tree: notation
     /// `literal`, no sort, no children and no text.
     pub fn literal(rpn: &Rpn) -> Node {
-        Node(Arc::new(NodeData {
+        Node::inner(NodeData {
             sort: Sort::none(),
             children: Vec::new(),
             text: Symbol::default(),
@@ -624,30 +791,69 @@ impl Node {
             rpn: Some(rpn.clone()),
             shape: OnceLock::new(),
             shape_hash: OnceLock::new(),
-            standard: OnceLock::new(),
-            spelt: OnceLock::new(),
-            span: None,
+            standards: OnceLock::new(),
             grouped: false,
-        }))
+        })
     }
 
+    /// What the node's notation joins, in the order its pattern writes
+    /// them; none for a letter or a numeral.
+    pub fn children(&self) -> &[Node] {
+        match &self.body {
+            Body::Leaf(_) => &[],
+            Body::Inner(data) => &data.children,
+        }
+    }
+
+    /// A letter's name, a numeral's digits, or a notation node's literal.
+    pub fn text(&self) -> Symbol {
+        match &self.body {
+            Body::Leaf(leaf) => leaf.key.text,
+            Body::Inner(data) => data.text,
+        }
+    }
+
+    /// The sort of what the node stands for.
+    pub fn sort(&self) -> &Sort {
+        match &self.body {
+            Body::Leaf(leaf) => &leaf.key.sort,
+            Body::Inner(data) => &data.sort,
+        }
+    }
+
+    /// For a node standing in for a term the elaborator already holds, the
+    /// term in reverse Polish.
+    pub fn rpn(&self) -> Option<&Rpn> {
+        match &self.body {
+            Body::Leaf(_) => None,
+            Body::Inner(data) => data.rpn.as_ref(),
+        }
+    }
+
+    /// Which node this is, apart from where it was read from: two handles
+    /// to one node have one id. Every occurrence of one leaf has its id;
+    /// an interior node's is its occurrence's.
     pub fn id(&self) -> NodeId {
-        Arc::as_ptr(&self.0) as usize
+        match &self.body {
+            Body::Leaf(leaf) => Arc::as_ptr(leaf) as usize,
+            Body::Inner(data) => Arc::as_ptr(data) as usize,
+        }
     }
 
+    /// Whether the two are one node (`id`).
     pub fn same(&self, other: &Node) -> bool {
-        Arc::ptr_eq(&self.0, &other.0)
+        self.id() == other.id()
     }
 
     pub fn is_name(&self) -> bool {
-        self.notation_id == NAME
+        self.notation() == NAME
     }
 
     /// The leftmost leaf of the tree: the name a `let` line introduces, and
     /// the letter a definition is about.
     pub fn leftmost(&self) -> &Node {
         let mut node = self;
-        while let Some(first) = node.children.first() {
+        while let Some(first) = node.children().first() {
             node = first;
         }
         node
@@ -655,12 +861,22 @@ impl Node {
 
     /// Where the node's standard form is kept (`CachedStandard`).
     pub fn standard_cache(&self) -> &OnceLock<CachedStandard> {
-        &self.standard
+        &self.standards().standard
     }
 
     /// Where the node's standard spelling alone is kept (`CachedStandard`).
     pub fn spelt_cache(&self) -> &OnceLock<CachedStandard> {
-        &self.spelt
+        &self.standards().spelt
+    }
+
+    /// The node's standard forms, made empty the first time one is asked
+    /// for: whoever asks fills it.
+    fn standards(&self) -> &Standards {
+        let standards = match &self.body {
+            Body::Leaf(leaf) => &leaf.standards,
+            Body::Inner(data) => &data.standards,
+        };
+        standards.get_or_init(Box::default)
     }
 
     /// A parenthesis-free rendering, which is what two instances are
@@ -670,19 +886,12 @@ impl Node {
     /// declare several patterns and they are different formulas: `a < b` and
     /// `a ≥ b` are both `order`, and only the sign tells them apart.
     pub fn shape(&self) -> &str {
-        self.shape.get_or_init(|| {
-            let notation = self.notation_name();
-            let head = if self.text.is_empty() {
-                notation.to_string()
-            } else {
-                format!("{notation}:{}", self.text)
-            };
-            if self.children.is_empty() {
-                return head;
-            }
-            let inner: Vec<&str> = self.children.iter().map(|c| c.shape()).collect();
-            format!("{head}({})", inner.join(", "))
-        })
+        match &self.body {
+            Body::Leaf(leaf) => &leaf.shape,
+            Body::Inner(data) => data
+                .shape
+                .get_or_init(|| shape_of(data.notation_id, data.text, &data.children)),
+        }
     }
 
     /// Whether the two are spelt alike: the same notation, text and
@@ -697,29 +906,25 @@ impl Node {
     pub fn spelt_alike(&self, other: &Node) -> bool {
         self.same(other)
             || (self.shape_hash() == other.shape_hash()
-                && self.notation_id == other.notation_id
-                && self.text == other.text
-                && self.children.len() == other.children.len()
+                && self.notation() == other.notation()
+                && self.text() == other.text()
+                && self.children().len() == other.children().len()
                 && self
-                    .children
+                    .children()
                     .iter()
-                    .zip(&other.children)
+                    .zip(other.children())
                     .all(|(a, b)| a.spelt_alike(b)))
     }
 
     /// A hash of the shape, the same for two nodes `spelt_alike` holds of,
     /// worked out once.
     pub fn shape_hash(&self) -> u64 {
-        *self.shape_hash.get_or_init(|| {
-            let mut state = FxHasher::default();
-            self.notation_id.hash(&mut state);
-            self.text.hash(&mut state);
-            self.children.len().hash(&mut state);
-            for c in &self.children {
-                c.shape_hash().hash(&mut state);
-            }
-            state.finish()
-        })
+        match &self.body {
+            Body::Leaf(leaf) => leaf.shape_hash,
+            Body::Inner(data) => *data.shape_hash.get_or_init(|| {
+                shape_hash_of(data.notation_id, data.text, &data.children)
+            }),
+        }
     }
 
     /// The node as a key that two nodes of one shape share (`spelt_alike`).
@@ -735,13 +940,13 @@ impl Node {
     }
 
     fn gather_names(&self, out: &mut BTreeSet<String>) {
-        if self.children.is_empty() {
+        if self.children().is_empty() {
             if self.is_name() {
-                out.insert(self.text.to_string());
+                out.insert(self.text().to_string());
             }
             return;
         }
-        for c in &self.children {
+        for c in self.children() {
             c.gather_names(out);
         }
     }
@@ -751,7 +956,7 @@ impl Node {
         let mut out = Vec::new();
         let mut stack = vec![self.clone()];
         while let Some(n) = stack.pop() {
-            for c in n.children.iter().rev() {
+            for c in n.children().iter().rev() {
                 stack.push(c.clone());
             }
             out.push(n);
@@ -763,4 +968,115 @@ impl Node {
 /// Every node of every tree, in order.
 pub fn walk(nodes: &[Node]) -> Vec<Node> {
     nodes.iter().flat_map(|n| n.walk()).collect()
+}
+
+/// The leaf `key` names, made for the table of leaves, and its key.
+fn new_leaf(key: &LeafKey) -> (LeafKey, Arc<Leaf>) {
+    let notation = key.kind.notation();
+    let leaf = Arc::new(Leaf {
+        shape: shape_of(notation, key.text, &[]),
+        shape_hash: shape_hash_of(notation, key.text, &[]),
+        key: key.clone(),
+        standards: OnceLock::new(),
+    });
+    (key.clone(), leaf)
+}
+
+/// `Node::shape` of a node of `notation` holding `text` over `children`.
+fn shape_of(notation: NotationId, text: Symbol, children: &[Node]) -> Box<str> {
+    let name = notation.name();
+    let head = if text.is_empty() {
+        name.to_string()
+    } else {
+        format!("{name}:{text}")
+    };
+    if children.is_empty() {
+        return head.into_boxed_str();
+    }
+    let inner: Vec<&str> = children.iter().map(Node::shape).collect();
+    format!("{head}({})", inner.join(", ")).into_boxed_str()
+}
+
+/// `Node::shape_hash` of a node of `notation` holding `text` over
+/// `children`.
+fn shape_hash_of(notation: NotationId, text: Symbol, children: &[Node]) -> u64 {
+    let mut state = FxHasher::default();
+    notation.hash(&mut state);
+    text.hash(&mut state);
+    children.len().hash(&mut state);
+    for c in children {
+        c.shape_hash().hash(&mut state);
+    }
+    state.finish()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::thread;
+
+    use super::*;
+
+    #[test]
+    fn one_letter_read_twice_is_one_leaf_in_two_places() {
+        let first = Node::name(Sort::of("number"), "k").spanned(0, 1);
+        let second = Node::name(Sort::of("number"), "k").spanned(4, 5);
+        assert!(first.same(&second));
+        assert_eq!(first.span(), Some(Span { from: 0, to: 1 }));
+        assert_eq!(second.span(), Some(Span { from: 4, to: 5 }));
+    }
+
+    #[test]
+    fn one_letter_made_on_two_threads_is_one_leaf() {
+        let here = Node::name(Sort::of("number"), "m");
+        let there = thread::spawn(|| Node::name(Sort::of("number"), "m"))
+            .join()
+            .expect("the other thread made its leaf");
+        assert!(here.same(&there));
+    }
+
+    #[test]
+    fn letters_of_two_sorts_are_two_leaves() {
+        let number = Node::name(Sort::of("number"), "k");
+        let set = Node::name(Sort::of("set"), "k");
+        assert!(!number.same(&set));
+    }
+
+    #[test]
+    fn a_bracketed_leaf_is_the_leaf() {
+        let k = Node::numeral("2");
+        let bracketed = k.clone().in_brackets();
+        assert!(bracketed.same(&k));
+        assert!(!bracketed.grouped());
+    }
+
+    #[test]
+    fn a_leaf_rebuilt_with_no_children_is_the_leaf() {
+        let k = Node::name(Sort::of("number"), "k");
+        assert!(k.with_children(Vec::new()).same(&k));
+    }
+
+    #[test]
+    fn a_leaf_is_shaped_as_an_interior_node_would_be() {
+        let k = Node::name(Sort::of("number"), "k");
+        assert_eq!(k.shape(), shape_of(NAME, Symbol::of("k"), &[]).as_ref());
+        assert_eq!(k.shape_hash(), shape_hash_of(NAME, Symbol::of("k"), &[]));
+    }
+
+    #[test]
+    fn an_interior_node_spanned_twice_is_two_occurrences() {
+        let k = Node::name(Sort::of("number"), "k");
+        let sum = Node::of(
+            Spelling::new(PROPERTY_OF, NO_LITERAL),
+            Sort::none(),
+            vec![k],
+        );
+        let first = sum.clone().spanned(0, 3);
+        let second = sum.spanned(4, 7);
+        assert!(!first.same(&second));
+    }
+
+    #[test]
+    fn a_node_is_a_pointer_and_a_place() {
+        assert_eq!(size_of::<Node>(), 24);
+    }
 }

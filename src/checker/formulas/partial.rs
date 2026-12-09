@@ -155,8 +155,7 @@ impl Within {
     fn at<'c>(&self, claim: &'c Node) -> Option<&'c Node> {
         let mut node = claim;
         let mut bound = false;
-        while let (FOR_ALL, [_, _, body]) = (node.notation(), node.children.as_slice())
-        {
+        while let (FOR_ALL, [_, _, body]) = (node.notation(), node.children()) {
             node = body;
             bound = true;
         }
@@ -165,7 +164,7 @@ impl Within {
         }
         if self.under_assume {
             let (IMPLICATION | CONDITIONAL, [_, then]) =
-                (node.notation(), node.children.as_slice())
+                (node.notation(), node.children())
             else {
                 return None;
             };
@@ -320,17 +319,17 @@ fn step_asked(
     out: &mut Vec<Asked>,
 ) {
     if !says_again(step) {
-        let whole = format!("step {}", step.number);
+        let whole = step.called();
         let within = Within::of(step, known);
         let at = ClosureClaim::step(step);
         claim_asked(&at, &whole, within.as_ref(), known, targets, table, out);
     }
-    let required = format!("a requires line of step {}", step.number);
+    let required = format!("a requires line of {}", step.called());
     for req in &step.requires {
         let at = ClosureClaim::requires(step, req);
         claim_asked(&at, &required, None, known, targets, table, out);
     }
-    let row = format!("a row of step {}", step.number);
+    let row = format!("a row of {}", step.called());
     for req in &row_reasons(step, path) {
         let at = ClosureClaim::row(step, req);
         claim_asked(&at, &row, None, known, targets, table, out);
@@ -429,11 +428,11 @@ fn applied<'n, 't>(
     known: &Known,
 ) -> Option<(&'t Condition, Vec<&'n Node>)> {
     if let Some(c) = table.operations.get(&node.spelling()) {
-        return Some((c, node.children.iter().collect()));
+        return Some((c, node.children().iter().collect()));
     }
-    match (node.notation(), node.children.as_slice()) {
-        (APPLICATION, [f, x]) if f.is_name() && library_named(&f.text, known) => {
-            let c = table.functions.get(f.text.as_ref())?;
+    match (node.notation(), node.children()) {
+        (APPLICATION, [f, x]) if f.is_name() && library_named(&f.text(), known) => {
+            let c = table.functions.get(f.text().as_ref())?;
             Some((c, vec![x]))
         }
         _ => None,
@@ -477,7 +476,7 @@ fn walk(node: &Node, place: &Place, reading: &Reading, out: &mut Vec<Asked>) {
         out.push(ask(node, condition, &holes, place, reading));
     }
     let known = reading.known;
-    let kids = node.children.as_slice();
+    let kids = node.children();
     // A line the claim rests on saying a sum's term at every index of its
     // range shows the term has a value there (`SYNTAX.md`), whatever its
     // operations ask: `for all j ∈ ℕ₀, (−1)^j/(2j + 1) ∈ ℝ` for
@@ -498,10 +497,10 @@ fn walk(node: &Node, place: &Place, reading: &Reading, out: &mut Vec<Asked>) {
         (SUM | PRODUCT, [index, start, end, _]) if index.is_name() => {
             let mut inner = place.clone();
             if let Some(system) = citing::index_system(start) {
-                inner.letters.insert(index.text.to_string(), system);
+                inner.letters.insert(index.text().to_string(), system);
             }
             inner.ranged.insert(
-                index.text.to_string(),
+                index.text().to_string(),
                 Range {
                     start: start.clone(),
                     end: end.clone(),
@@ -515,7 +514,7 @@ fn walk(node: &Node, place: &Place, reading: &Reading, out: &mut Vec<Asked>) {
                 "{_, …, _}",
                 vec![start.clone(), end.clone()],
             ) {
-                let within = inner.letters.get(index.text.as_str()).copied();
+                let within = inner.letters.get(index.text().as_str()).copied();
                 for said in said_at_every_member(index, &range, within, reading) {
                     if let Some(term) = number_valued(&said) {
                         inner.valued.push(term.clone());
@@ -540,7 +539,7 @@ fn walk(node: &Node, place: &Place, reading: &Reading, out: &mut Vec<Asked>) {
                     .extend(implied_facts(&member, known.env, &known.sorts));
                 inner.opened.push(member);
             }
-            let within = inner.letters.get(bound.text.as_str()).copied();
+            let within = inner.letters.get(bound.text().as_str()).copied();
             for said in said_at_every_member(bound, set, within, reading) {
                 if let Some(term) = number_valued(&said) {
                     inner.valued.push(term.clone());
@@ -654,13 +653,11 @@ fn said_at_every_member(
     let known = reading.known;
     let mut out = Vec::new();
     for fact in &reading.held.facts {
-        let (FOR_ALL, [letter, over, body]) =
-            (fact.notation(), fact.children.as_slice())
-        else {
+        let (FOR_ALL, [letter, over, body]) = (fact.notation(), fact.children()) else {
             continue;
         };
         let holds = (over.notation() == NUMBER_SYSTEMS)
-            .then(|| System::of_sign(&over.text))
+            .then(|| System::of_sign(&over.text()))
             .flatten()
             .zip(within)
             .is_some_and(|(system, inside)| inside.within(system));
@@ -670,7 +667,7 @@ fn said_at_every_member(
             continue;
         }
         let mut put = Binding::new();
-        put.insert(Symbol::of(&letter.text), bound.clone());
+        put.insert(Symbol::of(&letter.text()), bound.clone());
         let at = substitute_apart_by(body, &put, &known.env.g.binders());
         out.extend(known.conjuncts(&at));
     }
@@ -699,17 +696,14 @@ fn said_at_members(facts: &[Node], reading: &Reading) -> Vec<Node> {
     let known = reading.known;
     let mut out = Vec::new();
     for fact in &reading.held.facts {
-        let (FOR_ALL, [letter, over, body]) =
-            (fact.notation(), fact.children.as_slice())
-        else {
+        let (FOR_ALL, [letter, over, body]) = (fact.notation(), fact.children()) else {
             continue;
         };
         if !letter.is_name() {
             continue;
         }
         for member in facts {
-            let (MEMBERSHIP, [term, set]) =
-                (member.notation(), member.children.as_slice())
+            let (MEMBERSHIP, [term, set]) = (member.notation(), member.children())
             else {
                 continue;
             };
@@ -717,7 +711,7 @@ fn said_at_members(facts: &[Node], reading: &Reading) -> Vec<Node> {
                 continue;
             }
             let mut put = Binding::new();
-            put.insert(Symbol::of(&letter.text), term.clone());
+            put.insert(Symbol::of(&letter.text()), term.clone());
             let at = substitute_apart_by(body, &put, &known.env.g.binders());
             out.extend(known.conjuncts(&at));
         }
@@ -740,12 +734,11 @@ fn covers(over: &Node, set: &Node, facts: &[Node], known: &Known) -> bool {
 
 /// The term a fact says is in ℝ or ℂ, where it says that.
 fn number_valued(fact: &Node) -> Option<&Node> {
-    let (MEMBERSHIP, [term, system]) = (fact.notation(), fact.children.as_slice())
-    else {
+    let (MEMBERSHIP, [term, system]) = (fact.notation(), fact.children()) else {
         return None;
     };
     let real = (system.notation() == NUMBER_SYSTEMS)
-        .then(|| System::of_sign(&system.text))
+        .then(|| System::of_sign(&system.text()))
         .flatten()
         .is_some_and(|s| matches!(s, System::R | System::C));
     real.then_some(term)
@@ -902,16 +895,15 @@ impl Shower<'_> {
     /// condition is that fact written another way, so the line saying it
     /// shows it.
     fn differing(&self, term: &Node) -> Option<Vec<ConditionPart>> {
-        let (MINUS, [a, b]) = (term.spelling(), term.children.as_slice()) else {
+        let (MINUS, [a, b]) = (term.spelling(), term.children()) else {
             return None;
         };
         let known = self.reading.known;
         let line = self.given.facts.iter().find(|f| {
-            let (LOGICAL_NOT, [inner]) = (f.notation(), f.children.as_slice()) else {
+            let (LOGICAL_NOT, [inner]) = (f.notation(), f.children()) else {
                 return false;
             };
-            let (EQUALITY, [x, y]) = (inner.notation(), inner.children.as_slice())
-            else {
+            let (EQUALITY, [x, y]) = (inner.notation(), inner.children()) else {
                 return false;
             };
             (known.alike(x, a) && known.alike(y, b))
@@ -971,12 +963,12 @@ impl Shower<'_> {
     /// or where `strict` is false `term ≥ 0` or that.
     fn stated_sign(&self, term: &Node, strict: bool) -> Option<&Node> {
         let known = self.reading.known;
-        let zero = |n: &Node| n.notation() == NUMERAL && n.text == "0";
+        let zero = |n: &Node| n.notation() == NUMERAL && n.text() == "0";
         let is = |n: &Node| known.alike(n, term);
         self.given
             .facts
             .iter()
-            .find(|f| match (f.spelling(), f.children.as_slice()) {
+            .find(|f| match (f.spelling(), f.children()) {
                 (GREATER, [a, b]) => is(a) && zero(b),
                 (LESS, [a, b]) => zero(a) && is(b),
                 (AT_LEAST, [a, b]) => !strict && is(a) && zero(b),
@@ -1069,11 +1061,10 @@ pub(in crate::checker) fn numerals_place(
     known: &Known,
     targets: &Targets,
 ) -> bool {
-    let (MEMBERSHIP, [member, set]) = (fact.notation(), fact.children.as_slice())
-    else {
+    let (MEMBERSHIP, [member, set]) = (fact.notation(), fact.children()) else {
         return false;
     };
-    let [low, high] = set.children.as_slice() else {
+    let [low, high] = set.children() else {
         return false;
     };
     let g = known.env.g;

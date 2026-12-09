@@ -5,7 +5,7 @@ use std::cmp::Reverse;
 use std::iter;
 
 use indexmap::IndexMap;
-use parley::citing::numerals_hold;
+use parley::citing::{conjuncts_in, numerals_hold};
 use parley::corpus::proof::{DefineLine, Step};
 use parley::corpus::{define, Hypothesis};
 use parley::matching;
@@ -761,6 +761,40 @@ fn says_alike(reading: &matching::Context, a: &[Node], b: &[Node]) -> bool {
             .all(|(x, y)| matching::alike(x, y, reading, &none, &none))
 }
 
+/// Whether every sentence a cited line says is a part of a sentence another
+/// cited line says, as `a = 0 and (b = 0 or c = 0)` says `b = 0 or c = 0`.
+/// A citation reads each line it names by its parts
+/// (`citing::conjuncts_in`), so the other line supplies it: naming it as
+/// well names a line for nothing, and leaving it out may leave a step
+/// cited by nothing, so the block stays where it is.
+fn said_by_another(
+    reading: &matching::Context,
+    g: &Grammar,
+    stated: &BTreeMap<String, Vec<Node>>,
+    cited: &[String],
+    line: &str,
+) -> bool {
+    let Some(said) = stated.get(line) else {
+        return false;
+    };
+    let parts: Vec<Node> = cited
+        .iter()
+        .filter(|c| *c != line)
+        .filter_map(|c| stated.get(c))
+        .flatten()
+        .map(|s| conjuncts_in(s, reading, g))
+        .filter(|p| p.len() > 1)
+        .flatten()
+        .collect();
+    let none = IndexMap::new();
+    !said.is_empty()
+        && said.iter().all(|s| {
+            parts
+                .iter()
+                .any(|p| matching::alike(s, p, reading, &none, &none))
+        })
+}
+
 /// The names a theorem's defines give, as the define reader reads them:
 /// its defines, recursions and named numbers, which a lemma could not
 /// write without giving them again.
@@ -865,6 +899,34 @@ pub(super) fn hypothesis_read(
     Ok(out)
 }
 
+/// The `let` and `assume` lines in scope at a top-level step, as its
+/// theorem's hypotheses: the statement's, then the lines opening the block
+/// of a theorem proved `by` a method, of the part holding the step. A lemma
+/// made from the step's block states them as its own, as it does the
+/// statement's. A `suppose` and an induction hypothesis are left out, as no
+/// statement says either.
+pub(super) fn hypotheses_at(thm: &Theorem, step: &Step) -> Vec<Hypothesis> {
+    let mut out = thm.hypotheses.clone();
+    let Some(whole) = thm.steps.iter().find(|s| s.number.is_theorem()) else {
+        return out;
+    };
+    let part = whole.parts.iter().rposition(|(_, line)| *line < step.line);
+    out.extend(
+        whole
+            .openers
+            .iter()
+            .filter(|o| o.part == part && o.line < step.line)
+            .filter(|o| !o.is_hypothesis && !o.is_claim && o.kind != Intro::Suppose)
+            .map(|o| Hypothesis {
+                kind: o.kind,
+                text: o.text.clone(),
+                label: Some(o.label.clone()),
+                line: o.line,
+            }),
+    );
+    out
+}
+
 /// Every name the trees write.
 pub(super) fn names_in(trees: &[Node]) -> BTreeSet<String> {
     trees.iter().flat_map(|t| t.names()).collect()
@@ -891,7 +953,7 @@ pub(super) fn let_asked(
         // A membership is said once where its set is a number system.
         Form::Member => !read_all(ctx, sorts, &written)?.iter().all(|m| {
             m.notation() == MEMBERSHIP
-                && m.children
+                && m.children()
                     .get(1)
                     .is_some_and(|set| set.notation() == NUMBER_SYSTEMS)
         }),
@@ -999,14 +1061,14 @@ pub(super) fn lemma_of(
             }
         }
     }
+    let hypotheses = hypotheses_at(thm, step);
     let hypothesis = |label: &str| {
-        thm.hypotheses
+        hypotheses
             .iter()
             .find(|h| h.label.as_deref() == Some(label))
     };
     // A label for each line a step above gives, past every H the theorem uses.
-    let taken: BTreeSet<String> = thm
-        .hypotheses
+    let taken: BTreeSet<String> = hypotheses
         .iter()
         .filter_map(|h| h.label.clone())
         .chain(internal.iter().cloned())
@@ -1064,25 +1126,25 @@ pub(super) fn lemma_of(
             // its function's type, which a `let` writes as the step does,
             // or its sort, which a `let` writes with `be`.
             let Some(name) = said
-                .children
+                .children()
                 .first()
-                .filter(|c| c.is_name() && names.iter().any(|n| *n == c.text))
+                .filter(|c| c.is_name() && names.iter().any(|n| *n == c.text()))
             else {
                 continue;
             };
             let polynomial = said.notation() == IS_A_POLYNOMIAL
                 || said
-                    .children
+                    .children()
                     .get(1)
                     .is_some_and(|set| set.notation() == POLYNOMIALS);
             let point = said.notation() == MEMBERSHIP
                 && said
-                    .children
+                    .children()
                     .get(1)
                     .is_some_and(|set| set.notation() == PLANE);
             let introduced = match said.notation() {
-                _ if polynomial => format!("{} be a polynomial", name.text),
-                _ if point => format!("{} be a point", name.text),
+                _ if polynomial => format!("{} be a polynomial", name.text()),
+                _ if point => format!("{} be a point", name.text()),
                 MEMBERSHIP | FUNCTION_TYPE => ctx.g.print(&said),
                 _ => continue,
             };
@@ -1100,8 +1162,8 @@ pub(super) fn lemma_of(
         let only_memberships = !said_all.is_empty()
             && said_all.iter().all(|s| {
                 s.notation() == MEMBERSHIP
-                    && s.children.first().is_some_and(|t| !t.is_name())
-                    && s.children
+                    && s.children().first().is_some_and(|t| !t.is_name())
+                    && s.children()
                         .get(1)
                         .is_some_and(|set| set.notation() == NUMBER_SYSTEMS)
             });
@@ -1149,10 +1211,15 @@ pub(super) fn lemma_of(
     for a in &above {
         used.extend(a.names.iter().cloned());
     }
-    // The theorem's `let` lines the lemma needs, and the names those write.
+    // The theorem's `let` lines the lemma needs, and the names those write
+    // free: an `assume there is M ∈ ℤ with …` is not about an M a step
+    // above obtains.
+    let binders = ctx.g.binders();
     let mut read_hypotheses: Vec<BTreeSet<String>> = Vec::new();
-    for h in &thm.hypotheses {
-        read_hypotheses.push(names_in(&hypothesis_read(ctx, sorts, thm, h)?));
+    for h in &hypotheses {
+        let read = hypothesis_read(ctx, sorts, thm, h)?;
+        read_hypotheses
+            .push(read.iter().flat_map(|t| free_names(t, &binders)).collect());
     }
     // An `assume` is needed where the block cites it, where it is what
     // gives a name the lemma writes its sort, as `assume H is a subgroup of
@@ -1164,7 +1231,7 @@ pub(super) fn lemma_of(
     // introduces it: `let A be a set` alone says A exists, which a theorem
     // writing the two lines does not say of its A.
     let mut exists_of: Vec<Option<BTreeSet<String>>> = Vec::new();
-    for h in &thm.hypotheses {
+    for h in &hypotheses {
         let says = match h.kind {
             Intro::Let => None,
             _ => {
@@ -1183,8 +1250,7 @@ pub(super) fn lemma_of(
         .filter(|n| &*n.notation_name() == "angle")
         .map(|n| n.names())
         .collect();
-    let by_let: BTreeSet<String> = thm
-        .hypotheses
+    let by_let: BTreeSet<String> = hypotheses
         .iter()
         .zip(&read_hypotheses)
         .filter(|(h, _)| h.kind == Intro::Let)
@@ -1193,7 +1259,7 @@ pub(super) fn lemma_of(
     let mut kept: BTreeSet<usize> = BTreeSet::new();
     loop {
         let before = kept.len();
-        for (i, h) in thm.hypotheses.iter().enumerate() {
+        for (i, h) in hypotheses.iter().enumerate() {
             let writes = &read_hypotheses[i];
             let needed = match h.kind {
                 Intro::Let => writes.iter().any(|l| used.contains(l)),
@@ -1246,7 +1312,7 @@ pub(super) fn lemma_of(
         }
     }
     let hyp_line = |text: &str, label: &str| format!("  {:<66}  ({label})", text);
-    for (i, h) in thm.hypotheses.iter().enumerate() {
+    for (i, h) in hypotheses.iter().enumerate() {
         if !kept.contains(&i) {
             continue;
         }
@@ -1335,6 +1401,14 @@ pub(super) fn lemma_of(
                 .any(|kept| says_alike(&reading, kept, said))
         })
     });
+    if let Some(c) = cite
+        .iter()
+        .find(|c| said_by_another(&reading, &ctx.g, &stated, &cite, c))
+    {
+        return Err(format!(
+            "it cites {c}, which a part of another line it cites says, so the lemma's citation names it for nothing, and without it nothing cites {c}"
+        ));
+    }
     citing.push(if cite.is_empty() {
         format!("{indent}thm:{name}")
     } else {

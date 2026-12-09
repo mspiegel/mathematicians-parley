@@ -315,9 +315,13 @@ impl Pattern {
             Pattern::Or(left, right) => {
                 let left = match **left {
                     Pattern::Or(..) => format!("({})", left.text()),
-                    Pattern::Name(_) => left.text(),
+                    Pattern::Name(_) | Pattern::Each(_) => left.text(),
                 };
                 format!("{left} | {}", right.text())
+            }
+            Pattern::Each(each) => {
+                let each: Vec<String> = each.iter().map(Pattern::text).collect();
+                format!("⟨{}⟩", each.join(", "))
             }
         }
     }
@@ -350,7 +354,8 @@ impl Tactic {
             Tactic::Bullet(t) => format!("· {}", t.text()),
             Tactic::Intro(names) => format!("intro {}", names.join(" ")),
             Tactic::Rcases { from, pattern } => {
-                format!("rcases {} with {}", from.text(), pattern.text())
+                let from: Vec<String> = from.iter().map(Term::text).collect();
+                format!("rcases {} with {}", from.join(", "), pattern.text())
             }
             Tactic::Replace { name, says, proof } => {
                 format!("replace {name} : {} := {}", says.text(), proof.text())

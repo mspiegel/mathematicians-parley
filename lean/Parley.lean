@@ -102,6 +102,7 @@ public import Parley.Stdlib.Sums.ProductIntegerTerms
 public import Parley.Stdlib.Sums.ProductConstant
 public import Parley.Stdlib.Sums.ProductFactor
 public import Parley.Stdlib.Sums.ProductReorder
+public import Parley.Stdlib.Sums.RangeOrOutside
 public import Parley.Proofs.Euclid.AMidpointByCoordinates.AMidpointByCoordinates
 public import Parley.Proofs.Euclid.AcuteAngleBySquares.AcuteAngleBySquares
 public import Parley.Proofs.Euclid.AltitudeMeanProportional.AltitudeMeanProportional
@@ -901,6 +902,9 @@ public import Parley.Tests.Elaborator.AHypothesisOverADefineRestated.AHypothesis
 public import Parley.Tests.Elaborator.AJoinOfALineWhole.AJoinOfALineWhole
 public import Parley.Tests.Elaborator.ALabelGivenAgainInsideABlock.ALabelGivenAgainInsideABlock
 public import Parley.Tests.Elaborator.ALastTermWithoutItsZero.ALastTermWithoutItsZero
+public import Parley.Tests.Elaborator.ALemmaCitedByATheorem.DoubleSum
+public import Parley.Tests.Elaborator.ALemmaCitedByATheorem.DoubleSumOfOnes
+public import Parley.Tests.Elaborator.ALemmaImported.DoubleSumOfTwos
 public import Parley.Tests.Elaborator.ALetterForAConjunction.AConjunctionConcludedAsALetter
 public import Parley.Tests.Elaborator.ALetterForAConjunction.AConjunctionConcludedAsTheOtherLetter
 public import Parley.Tests.Elaborator.ALimitAtZeroWithoutItsZero.ALimitAtZeroWithoutItsZero
@@ -1004,6 +1008,11 @@ public import Parley.Tests.Elaborator.ASuppositionWrittenOtherwise.AClaimDenying
 public import Parley.Tests.Elaborator.ASuppositionWrittenOtherwise.ASuppositionDenyingItsClaimWrittenOtherwise
 public import Parley.Tests.Elaborator.ATelescopingSumReadUpward.ATelescopingSumReadUpward
 public import Parley.Tests.Elaborator.ATelescopingSumReadUpward.ATelescopingSumOfBernoulliValues
+public import Parley.Tests.Elaborator.ATermSaidWholeByTheStatement.ATermSaidWholeByTheStatement
+public import Parley.Tests.Elaborator.ATermSaidWholeByTheStatement.ATermSaidWholeInANamedSet
+public import Parley.Tests.Elaborator.ATermSaidWholeByTheStatement.ATermSaidWholeInASetNamedTwice
+public import Parley.Tests.Elaborator.ATermSaidWholeByTheStatement.ATermSaidWholeInASetNamedInTheProof
+public import Parley.Tests.Elaborator.ATermSaidWholeByTheStatement.ATermSaidWholeInASetNamedTwiceInTheProof
 public import Parley.Tests.Elaborator.ATheoremCitedAtARaisedPower.ALogarithmOfASquare
 public import Parley.Tests.Elaborator.ATheoremCitedAtARaisedPower.ASquareOfAProduct
 public import Parley.Tests.Elaborator.ATheoremCitedAtARaisedPower.AnImplicationUsedAsAConditional
@@ -1108,6 +1117,8 @@ public import Parley.Tests.Elaborator.CaseConditionsInTheirOwnType.AnIntegerCond
 public import Parley.Tests.Elaborator.CaseConditionsInTheirOwnType.ARealConditionFromAnIntegerLine
 public import Parley.Tests.Elaborator.CaseConditionsInTheirOwnType.ConditionsInTwoTypesOfOneDefine
 public import Parley.Tests.Elaborator.CaseConditionsInTheirOwnType.ARecursionWithAnIntegerConditionOfARationalValue
+public import Parley.Tests.Elaborator.CasesOnSeveralLines.ACaseWhoseSecondAssumptionIsTheClaim
+public import Parley.Tests.Elaborator.CasesOnSeveralLines.ASplitOnThreeLines
 public import Parley.Tests.Elaborator.Chains.ChainByJoin
 public import Parley.Tests.Elaborator.Chains.ChainCitedForALink
 public import Parley.Tests.Elaborator.Chains.ChainCitedForAPair

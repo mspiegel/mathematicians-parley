@@ -5,37 +5,33 @@ theorem intersection-subset-left
   note        Whatever is in both A and B is in A.
   let A be a set                                                      (H1)
   let B be a set                                                      (H2)
-  then A ∩ B ⊆ A
+  then        A ∩ B ⊆ A
+  suffices    for all u ∈ A ∩ B, u ∈ A                                (G)
+              def:subset, from G
+  by          proof
 
-1.  For all u ∈ A ∩ B, u ∈ A.
-    proof
-    let u ∈ A ∩ B                                                     (K1)
+let u ∈ A ∩ B                                                         (K1)
 
-    1.1.  u ∈ A and u ∈ B
-          def:intersection, from K1
+1.  u ∈ A and u ∈ B
+    def:intersection, from K1
 
-    1.2.  u ∈ A
-          restate 1.1
-
-2.  A ∩ B ⊆ A
-    def:subset, from 1
+2.  u ∈ A
+    restate 1
 
 
 theorem intersection-subset-right
   note        Whatever is in both A and B is in B.
   let A be a set                                                      (H1)
   let B be a set                                                      (H2)
-  then A ∩ B ⊆ B
+  then        A ∩ B ⊆ B
+  suffices    for all u ∈ A ∩ B, u ∈ B                                (G)
+              def:subset, from G
+  by          proof
 
-1.  For all u ∈ A ∩ B, u ∈ B.
-    proof
-    let u ∈ A ∩ B                                                     (K1)
+let u ∈ A ∩ B                                                         (K1)
 
-    1.1.  u ∈ A and u ∈ B
-          def:intersection, from K1
+1.  u ∈ A and u ∈ B
+    def:intersection, from K1
 
-    1.2.  u ∈ B
-          restate 1.1
-
-2.  A ∩ B ⊆ B
-    def:subset, from 1
+2.  u ∈ B
+    restate 1

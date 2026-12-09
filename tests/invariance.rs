@@ -31,13 +31,13 @@ use indexmap::IndexMap;
 use parley::checker::{checked, CheckedCorpus};
 use parley::corpus::corpus;
 use parley::corpus::proof::cited_items;
-use parley::elab::elaborate::Options;
-use parley::elab::Library;
 use parley::lean::doc::file::Lookup;
 use parley::lean::modules::{Answer, ModuleTable};
-use parley::mm::where_set_mm;
+use parley::metamath::elaborate::Options;
+use parley::metamath::where_set_mm;
+use parley::metamath::Library;
 use parley::source::{Disk, Memory, Overlay, Source};
-use parley::threads::in_order_slots;
+use parley::threads::{in_order_slots, threads};
 use parley::tools::build::lean::{self, Failure, Made};
 use parley::tools::build::{library, verified, Libraries, Loaded};
 use parley::tools::{lean_gate, path_of, verify};
@@ -159,6 +159,14 @@ fn changes() -> Vec<Change> {
         Change {
             name: "a part of a claim named by a define",
             rewrite: Rewrite::File(rewrites::parts_named),
+        },
+        Change {
+            name: "a number system named by a define",
+            rewrite: Rewrite::File(rewrites::systems_named),
+        },
+        Change {
+            name: "a number system named by a define through a second name",
+            rewrite: Rewrite::File(rewrites::systems_named_twice),
         },
         Change {
             name: "a step that serves only requires lines written as one",
@@ -484,7 +492,7 @@ fn a_line_spelt_otherwise_leaves_the_record_as_it_was() {
         checker::obtained_there(&clean).expect("the corpus reads"),
         checker::bound_there(&clean).expect("the corpus reads"),
         checker::said_once_there(&clean).expect("the corpus reads"),
-        checker::needed_there(&clean).expect("the corpus reads"),
+        checker::needed_there(&clean, threads()).expect("the corpus reads"),
     );
     let mut compared = 0;
     let mut differ = Vec::new();
@@ -662,7 +670,7 @@ fn a_rewritten_proof_is_one_lean_accepts() {
         checker::obtained_there(&clean).expect("the corpus reads"),
         checker::bound_there(&clean).expect("the corpus reads"),
         checker::said_once_there(&clean).expect("the corpus reads"),
-        checker::needed_there(&clean).expect("the corpus reads"),
+        checker::needed_there(&clean, SLOTS).expect("the corpus reads"),
     );
     let trees: Vec<Memory> = changes
         .iter()
@@ -745,7 +753,7 @@ fn a_proof_means_what_it_says_however_it_spells_it() {
         checker::obtained_there(&clean).expect("the corpus reads"),
         checker::bound_there(&clean).expect("the corpus reads"),
         checker::said_once_there(&clean).expect("the corpus reads"),
-        checker::needed_there(&clean).expect("the corpus reads"),
+        checker::needed_there(&clean, SLOTS).expect("the corpus reads"),
     );
     let trees: Vec<Changed> = changes
         .iter()

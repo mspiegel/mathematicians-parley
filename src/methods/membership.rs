@@ -207,7 +207,7 @@ fn walked(
         if t.is_name()
             && facts
                 .letters
-                .get(t.text.as_str())
+                .get(t.text().as_str())
                 .is_some_and(|l| l.within(s))
         {
             return None;
@@ -232,7 +232,7 @@ fn walked(
         subtrahend.is_name()
             && facts
                 .ranged
-                .get(subtrahend.text.as_str())
+                .get(subtrahend.text().as_str())
                 .is_some_and(|r| same(minuend, &r.end, facts.ctx))
     };
     let reason = citing::reason_within_ranges(
@@ -350,8 +350,7 @@ fn cased_shown(
     facts: &Facts,
     carry: &Carry,
 ) -> Option<Shown> {
-    let (BY_CASES, [value, _, otherwise]) = (term.notation(), term.children.as_slice())
-    else {
+    let (BY_CASES, [value, _, otherwise]) = (term.notation(), term.children()) else {
         return None;
     };
     Some(Shown::Cased {
@@ -368,8 +367,7 @@ fn powered_shown(
     facts: &Facts,
     carry: &Carry,
 ) -> Option<Shown> {
-    let (POWER | SUPERSCRIPT, [base, exponent]) =
-        (term.notation(), term.children.as_slice())
+    let (POWER | SUPERSCRIPT, [base, exponent]) = (term.notation(), term.children())
     else {
         return None;
     };
@@ -388,11 +386,11 @@ fn valued_shown(
     facts: &Facts,
     carry: &Carry,
 ) -> Option<Shown> {
-    let (APPLICATION, [f, at]) = (term.notation(), term.children.as_slice()) else {
+    let (APPLICATION, [f, at]) = (term.notation(), term.children()) else {
         return None;
     };
     facts.typed.iter().find_map(|t| {
-        let [g, domain, codomain] = t.children.as_slice() else {
+        let [g, domain, codomain] = t.children() else {
             return None;
         };
         if !same(g, f, facts.ctx)
@@ -417,12 +415,12 @@ fn in_domain_shown(
     carry: &Carry,
 ) -> Option<InDomain> {
     if domain.notation() == NUMBER_SYSTEMS {
-        let s = System::of_sign(&domain.text)?;
+        let s = System::of_sign(&domain.text())?;
         return Some(InDomain::Within(Box::new(part_shown(x, s, facts, carry)?)));
     }
     let runs_over = x.is_name()
-        && facts.ranged.get(x.text.as_str()).is_some_and(|r| {
-            matches!(domain.children.as_slice(), [a, b]
+        && facts.ranged.get(x.text().as_str()).is_some_and(|r| {
+            matches!(domain.children(), [a, b]
                 if domain.notation() == INTEGER_RANGE
                     && same(a, &r.start, facts.ctx)
                     && same(b, &r.end, facts.ctx))
@@ -435,7 +433,7 @@ fn in_domain_shown(
         .iter()
         .find(|f| {
             f.notation() == MEMBERSHIP
-                && matches!(f.children.as_slice(), [y, set]
+                && matches!(f.children(), [y, set]
                     if same(y, x, facts.ctx) && same(set, domain, facts.ctx))
         })
         .map(|line| InDomain::Stated { line: line.clone() })
@@ -456,7 +454,7 @@ fn summed_shown(
     if !matches!(system, System::R | System::C) {
         return None;
     }
-    let index = term.children[0].clone();
+    let index = term.children()[0].clone();
     // A line saying the term at every index of the sum says the sum is a
     // number, whatever the term is; a term dividing by the index is so only
     // by such a line, since nothing else says its divisor is not zero.
@@ -519,7 +517,7 @@ pub fn said(term: &Node, system: System, facts: &Facts) -> bool {
 fn stated_by<'f>(term: &Node, system: System, facts: &'f Facts) -> Option<&'f Node> {
     facts.facts.iter().find(|f| {
         f.notation() == MEMBERSHIP
-            && matches!(f.children.as_slice(), [held, set]
+            && matches!(f.children(), [held, set]
                 if same(held, term, facts.ctx)
                     && stated_system(set).is_some_and(|k| k.within(system)))
     })
@@ -530,7 +528,7 @@ fn stated_by<'f>(term: &Node, system: System, facts: &'f Facts) -> Option<&'f No
 /// (`citing::range_system`, `SYNTAX.md`). None for any other set.
 fn stated_system(set: &Node) -> Option<System> {
     match set.notation() {
-        n if n == NUMBER_SYSTEMS => System::of_sign(&set.text),
+        n if n == NUMBER_SYSTEMS => System::of_sign(&set.text()),
         n if n == INTEGER_RANGE => range_system(set),
         _ => None,
     }
@@ -561,7 +559,7 @@ fn besides_by<'f>(term: &Node, facts: &'f Facts) -> Vec<Beside<'f>> {
     facts
         .facts
         .iter()
-        .filter_map(|f| match (f.notation(), f.children.as_slice()) {
+        .filter_map(|f| match (f.notation(), f.children()) {
             (EQUALITY, [a, b]) if same(a, term, facts.ctx) => Some(Beside {
                 equation: f,
                 other: b,
@@ -725,18 +723,15 @@ pub fn unsaid_part(divisor: &Node, facts: &Facts) -> Option<Node> {
     if nonzero(divisor, facts) {
         return None;
     }
-    let parts: Vec<&Node> = match (
-        divisor.notation(),
-        divisor.spelling(),
-        divisor.children.as_slice(),
-    ) {
-        (MULTIPLICATIVE | JUXTAPOSITION, _, [a, b]) | (_, DIVIDED, [a, b]) => {
-            vec![a, b]
-        }
-        (UNARY_MINUS, _, [a]) => vec![a],
-        (POWER | SUPERSCRIPT, _, [a, e]) if e.notation() == NUMERAL => vec![a],
-        _ => Vec::new(),
-    };
+    let parts: Vec<&Node> =
+        match (divisor.notation(), divisor.spelling(), divisor.children()) {
+            (MULTIPLICATIVE | JUXTAPOSITION, _, [a, b]) | (_, DIVIDED, [a, b]) => {
+                vec![a, b]
+            }
+            (UNARY_MINUS, _, [a]) => vec![a],
+            (POWER | SUPERSCRIPT, _, [a, e]) if e.notation() == NUMERAL => vec![a],
+            _ => Vec::new(),
+        };
     parts
         .iter()
         .find_map(|p| unsaid_part(p, facts))
@@ -825,11 +820,11 @@ pub fn value_typed_by<'f>(
     system: System,
     facts: &'f Facts,
 ) -> Option<&'f Node> {
-    let (APPLICATION, [f, at]) = (term.notation(), term.children.as_slice()) else {
+    let (APPLICATION, [f, at]) = (term.notation(), term.children()) else {
         return None;
     };
     facts.typed.iter().find(|t| {
-        let [g, domain, codomain] = t.children.as_slice() else {
+        let [g, domain, codomain] = t.children() else {
             return false;
         };
         same(g, f, facts.ctx)
@@ -843,7 +838,7 @@ pub fn value_typed_by<'f>(
 /// {1, …, b} (`range_system`).
 fn codomain_system(codomain: &Node) -> Option<System> {
     match codomain.notation() {
-        NUMBER_SYSTEMS => System::of_sign(&codomain.text),
+        NUMBER_SYSTEMS => System::of_sign(&codomain.text()),
         INTEGER_RANGE => range_system(codomain),
         _ => None,
     }
@@ -870,7 +865,7 @@ impl Parts {
 
     fn take(&mut self, term: &Node) {
         let numeral_exponent = |e: &Node| e.notation() == NUMERAL;
-        match (term.notation(), term.spelling(), term.children.as_slice()) {
+        match (term.notation(), term.spelling(), term.children()) {
             (NUMERAL, _, _) => {}
             (ADDITIVE | JUXTAPOSITION, _, [a, b]) => {
                 self.take(a);
@@ -922,7 +917,7 @@ pub fn divides_by(
     term.walk().iter().any(|part| {
         part.spelling() == DIVIDED
             && part
-                .children
+                .children()
                 .get(1)
                 .is_some_and(|d| d.names().contains(index) && !nonzero(d, &unlined))
     })
@@ -939,13 +934,12 @@ pub struct Summed<'n> {
 impl<'n> Summed<'n> {
     /// `term` as a sum over a range, where it is one.
     pub fn of(term: &'n Node) -> Option<Summed<'n>> {
-        let (SUM, [index, start, end, body]) =
-            (term.notation(), term.children.as_slice())
+        let (SUM, [index, start, end, body]) = (term.notation(), term.children())
         else {
             return None;
         };
         index.is_name().then_some(Summed {
-            index: &index.text,
+            index: index.text().as_str(),
             body,
             start,
             end,
@@ -1008,23 +1002,21 @@ pub fn said_pointwise(
     landing: Landing,
     ctx: &Context,
 ) -> bool {
-    let (FOR_ALL, [bound, set, body]) = (fact.notation(), fact.children.as_slice())
-    else {
+    let (FOR_ALL, [bound, set, body]) = (fact.notation(), fact.children()) else {
         return false;
     };
-    let (MEMBERSHIP, [value, into]) = (body.notation(), body.children.as_slice())
-    else {
+    let (MEMBERSHIP, [value, into]) = (body.notation(), body.children()) else {
         return false;
     };
     let system_of = |n: &Node| {
         (n.notation() == NUMBER_SYSTEMS)
-            .then(|| System::of_sign(&n.text))
+            .then(|| System::of_sign(&n.text()))
             .flatten()
     };
     let (are_points, inside) = match points {
         Points::Range { start, end } => {
             let ends = matches!(
-                (set.notation(), set.children.as_slice()),
+                (set.notation(), set.children()),
                 (INTEGER_RANGE, [a, b]) if read_alike(a, start, ctx) && read_alike(b, end, ctx)
             );
             (ends, index_system(start))

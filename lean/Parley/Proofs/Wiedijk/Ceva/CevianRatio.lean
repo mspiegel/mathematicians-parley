@@ -25,6 +25,7 @@ public import Mathlib.Order.Defs.PartialOrder
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Tactic.Field
 public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Lemma
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Linarith.Frontend
 public import Mathlib.Tactic.LinearCombination
@@ -46,7 +47,7 @@ public section
 
 namespace Parley.Proofs.Wiedijk.Ceva.CevianRatio
 
-theorem cevian_ratio (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (O : ℂ) (hH6 : LeanBridges.Geometry.Triangle A B C) (hH7 : Sbtw ℝ B D C) (hH8 : Sbtw ℝ A O D) (hH9 : O ≠ B) (hH10 : O ≠ C) :
+lemma cevian_ratio (A : ℂ) (B : ℂ) (C : ℂ) (D : ℂ) (O : ℂ) (hH6 : LeanBridges.Geometry.Triangle A B C) (hH7 : Sbtw ℝ B D C) (hH8 : Sbtw ℝ A O D) (hH9 : O ≠ B) (hH10 : O ≠ C) :
     dist D C = dist B D * dist O C * Real.sin (EuclideanGeometry.angle A O C) / (dist O B * Real.sin (EuclideanGeometry.angle B O A)) := by
   -- 1. mun:triangle-on-side P := A, Q := B, R := C, S := D, from H6, H7
   have s1 : LeanBridges.Geometry.Triangle A B D := by exact (Parley.Items.Stdlib.Geometry.mun_triangle_on_side (P := A) (Q := B) (R := C) (S := D) hH6 hH7)

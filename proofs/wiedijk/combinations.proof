@@ -45,7 +45,7 @@ import mundane theorem    stdlib/sets/union-subset
 import mundane theorem    stdlib/sums/range-bounds
 import definition         stdlib/counting/C
 
-theorem choose-from-none
+lemma choose-from-none
   note        A set with no elements has one part, the empty set, which has
               0 elements. So there is one way to choose 0 elements from it
               and none to choose any other number.
@@ -167,7 +167,7 @@ let F = {S ⊆ X : |S| = j}                                             (D1)
     substitute F = {S ⊆ X : |S| = j} (D1) into line 3
 
 
-theorem add-element-bijection
+lemma add-element-bijection
   note        Adding a to each part of Y with j elements matches them one to
               one with the sets made so: since a is not in Y, taking a away
               again gives back the part it was added to.
@@ -215,7 +215,7 @@ let F = {S ⊆ Y : |S| = j}                                             (D1)
     mun:image-of-injection, from D1, 1
 
 
-theorem add-element-disjoint
+lemma add-element-disjoint
   note        A part of Y never holds a, and every set made by adding a to a
               part of Y does, so the two families share nothing.
   let Y be a set                                                      (H1)
@@ -415,77 +415,74 @@ theorem combinations
   let k ∈ ℤ                                                           (H2)
   let A be a set                                                      (H3)
   assume |A| = n                                                      (H4)
-  then |{S ⊆ A : |S| = k}| = C(n, k)
+  then        |{S ⊆ A : |S| = k}| = C(n, k)
+  suffices    for all m ∈ ℕ₀, for all sets X, for all j ∈ ℤ, if |X| = m then |{S ⊆ X : |S| = j}| = C(m, j)   (G)
+              instantiate m := n, X := A, j := k in G, from H3, H4
+  by          induction on m starting at 0
 
-1.  For all m ∈ ℕ₀, for all sets X, for all j ∈ ℤ, if |X| = m then |{S ⊆ X : |S| = j}| = C(m, j).
-    induction on m starting at 0
+base
+by          proof
+let X be a set                                                        (K1)
+let j ∈ ℤ                                                             (K2)
+assume |X| = 0                                                        (C1)
 
-    base
-    by          proof
-    let X be a set                                                    (K1)
-    let j ∈ ℤ                                                         (K2)
-    assume |X| = 0                                                    (C1)
+1.  |{S ⊆ X : |S| = j}| = C(0, j)
+    lem:choose-from-none, from C1
 
-    1.1.  |{S ⊆ X : |S| = j}| = C(0, j)
-          thm:choose-from-none, from C1
+step
+note take an element a out of X, and split the parts with j elements by whether they hold it
+let m ∈ ℕ₀                                                            (K3)
+assume G is true for m, the induction hypothesis                      (IH)
+by          proof
+let X be a set                                                        (K4)
+let j ∈ ℤ                                                             (K5)
+assume |X| = m + 1                                                    (C2)
 
-    step
-    note take an element a out of X, and split the parts with j elements by whether they hold it
-    let m ∈ ℕ₀                                                        (K3)
-    assume step 1 is true for m, the induction hypothesis             (IH)
-    by          proof
-    let X be a set                                                    (K4)
-    let j ∈ ℤ                                                         (K5)
-    assume |X| = m + 1                                                (C2)
+2.  a ∈ X
+    obtain a: mun:card-nonempty, from C2
 
-    1.2.  a ∈ X
-          obtain a: mun:card-nonempty, from C2
+3.  |X ∖ {a}| = m
+    mun:card-remove, from C2, 2
 
-    1.3.  |X ∖ {a}| = m
-          mun:card-remove, from C2, 1.2
+4.  X is finite
+    mun:card-finite m := m + 1, from C2
 
-    1.4.  X is finite
-          mun:card-finite m := m + 1, from C2
+let U = {S ⊆ X ∖ {a} : |S| = j}                                       (D1)
+     reads the parts of X with j elements that leave a out
+let V = {S ⊆ X ∖ {a} : |S| = j − 1}                                   (D2)
+     reads the parts of X ∖ {a} with j − 1 elements
+let W = {T ∪ {a} : T ∈ V}                                             (D3)
+     reads the parts of X with j elements that hold a
 
-    let U = {S ⊆ X ∖ {a} : |S| = j}                                   (D1)
-           reads the parts of X with j elements that leave a out
-    let V = {S ⊆ X ∖ {a} : |S| = j − 1}                               (D2)
-           reads the parts of X ∖ {a} with j − 1 elements
-    let W = {T ∪ {a} : T ∈ V}                                         (D3)
-           reads the parts of X with j elements that hold a
+5.  |U| = C(m, j)
+    instantiate X := X ∖ {a}, j := j in IH, from D1, 3
 
-    1.5.  |U| = C(m, j)
-          instantiate X := X ∖ {a}, j := j in IH, from D1, 1.3
+6.  |V| = C(m, j − 1)
+    instantiate X := X ∖ {a}, j := j − 1 in IH, from D2, 3
 
-    1.6.  |V| = C(m, j − 1)
-          instantiate X := X ∖ {a}, j := j − 1 in IH, from D2, 1.3
+7.  There is a bijection from V to W.
+    lem:add-element-bijection Y := X ∖ {a}, j := j − 1, from D2, D3
+    requires a ∉ X ∖ {a}: mun:not-in-difference
 
-    1.7.  There is a bijection from V to W.
-          thm:add-element-bijection Y := X ∖ {a}, j := j − 1, from D2, D3
-          requires a ∉ X ∖ {a}: mun:not-in-difference
+8.  |W| = C(m, j − 1)
+    mun:card-bijection X := V, Y := W, m := C(m, j − 1),
+      from 6, 7
 
-    1.8.  |W| = C(m, j − 1)
-          mun:card-bijection X := V, Y := W, m := C(m, j − 1),
-            from 1.6, 1.7
+9.  U ∩ W = ∅
+    lem:add-element-disjoint Y := X ∖ {a}, from D1, D2, D3
+    requires a ∉ X ∖ {a}: mun:not-in-difference
 
-    1.9.  U ∩ W = ∅
-          thm:add-element-disjoint Y := X ∖ {a}, from D1, D2, D3
-          requires a ∉ X ∖ {a}: mun:not-in-difference
+10. {S ⊆ X : |S| = j} = U ∪ W
+    thm:choose-split, from D1, D2, D3, 2, 4
 
-    1.10. {S ⊆ X : |S| = j} = U ∪ W
-          thm:choose-split, from D1, D2, D3, 1.2, 1.4
+11. |U ∪ W| = C(m, j) + C(m, j − 1)
+    mun:card-disjoint-union X := U, Y := W, m := C(m, j),
+      n := C(m, j − 1), from 5, 8, 9
 
-    1.11. |U ∪ W| = C(m, j) + C(m, j − 1)
-          mun:card-disjoint-union X := U, Y := W, m := C(m, j),
-            n := C(m, j − 1), from 1.5, 1.8, 1.9
+12. |{S ⊆ X : |S| = j}| = C(m, j) + C(m, j − 1)
+    substitute {S ⊆ X : |S| = j} = U ∪ W (line 10) into line 11
 
-    1.12. |{S ⊆ X : |S| = j}| = C(m, j) + C(m, j − 1)
-          substitute {S ⊆ X : |S| = j} = U ∪ W (line 1.10) into line 1.11
-
-    1.13. |{S ⊆ X : |S| = j}| = C(m + 1, j)
-          calculation
-            |{S ⊆ X : |S| = j}| = C(m, j) + C(m, j − 1)    1.12
-                                = C(m + 1, j)              thm:pascal n := m, k := j
-
-2.  |{S ⊆ A : |S| = k}| = C(n, k)
-    instantiate m := n, X := A, j := k in line 1, from H3, H4
+13. |{S ⊆ X : |S| = j}| = C(m + 1, j)
+    calculation
+      |{S ⊆ X : |S| = j}| = C(m, j) + C(m, j − 1)    12
+                          = C(m + 1, j)              thm:pascal n := m, k := j

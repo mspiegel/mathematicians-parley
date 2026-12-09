@@ -133,7 +133,7 @@ pub(super) fn rests_checked(
         if let Some(extra) = extra {
             let (what, line) = match r.requires {
                 Some(line) => ("the requires line".to_string(), line),
-                None => (format!("step {}", step.number), step.line),
+                None => (step.called(), step.line),
             };
             return Err(Problem::new(
                 &thm.path,
