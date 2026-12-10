@@ -17,6 +17,7 @@ use std::cmp::Reverse;
 
 use indexmap::IndexMap;
 
+use crate::checker::shapes::SQUARE;
 use crate::formula::notation_id::Spelling;
 use crate::formula::page::{read_back, Sentence};
 use crate::formula::symbol::Symbol;
@@ -518,9 +519,18 @@ impl Elaborator<'_> {
             if wanted.is_some() && wanted != want {
                 continue;
             }
-            let Some(holes) = self.matched(&r.target, term) else {
+            let Some(mut holes) = self.matched(&r.target, term) else {
                 continue;
             };
+            // A square matrix's target builds its size once, and the page
+            // writes it twice, the n × n identity matrix (`SQUARE`).
+            if let Some(n) = written.filter(|n| SQUARE.contains(&n.name.as_str())) {
+                if holes.len() + 1 == n.holes.len() {
+                    if let Some(size) = holes.first().cloned() {
+                        holes.insert(1, size);
+                    }
+                }
+            }
             // What each part's place wants, from the notation's holes; a
             // function applied has its name in the first.
             let skip = usize::from(r.applies.is_some());
