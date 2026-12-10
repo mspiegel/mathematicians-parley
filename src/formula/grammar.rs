@@ -1424,8 +1424,8 @@ enum Refusal<'a> {
         letter: Option<Symbol>,
         sort: Sort,
         pattern: &'a str,
-        /// The category the hole takes.
-        wants: &'a str,
+        /// The categories the hole takes, of each notation written so.
+        wants: Vec<&'a str>,
     },
     /// A reason already written out.
     Said(String),
@@ -1444,10 +1444,12 @@ impl Refusal<'_> {
                     Some(letter) => letter.to_string(),
                     None => format!("what stands before `{pattern}`"),
                 };
+                let wanted: Vec<String> =
+                    wants.iter().map(|w| describe_category(w)).collect();
                 format!(
                     "{what} is {}, and `{pattern}` wants {}",
                     sort.describe(),
-                    describe_category(wants)
+                    wanted.join(" or ")
                 )
             }
             Refusal::Said(why) => why.clone(),
@@ -1558,6 +1560,34 @@ impl<'a> Parser<'a> {
 
     /// Keep the furthest place a notation the text writes was turned away by
     /// the sort of what stood in a hole, and why.
+    /// Whether a notation written as `n` is, of another sort, takes `sort`
+    /// in hole `hole`: then that notation is the one the text means, `k +
+    /// 1` of numbers and not of matrices, and whatever stops its reading is
+    /// what to say, not that `n` wants another sort there.
+    fn alike_takes(&self, n: &Notation, hole: usize, sort: &Sort) -> bool {
+        self.g.notations.iter().any(|other| {
+            other.pattern == n.pattern
+                && other.holes.get(hole).is_some_and(|w| fits(w, sort))
+        })
+    }
+
+    /// The categories hole `hole` takes in each notation written as `n` is,
+    /// each once, in the order the notations are declared.
+    fn alike_wants(&self, n: &Notation, hole: usize) -> Vec<&'a str> {
+        let mut out: Vec<&'a str> = Vec::new();
+        for other in &self.g.notations {
+            if other.pattern != n.pattern {
+                continue;
+            }
+            if let Some(w) = other.holes.get(hole) {
+                if !out.contains(&w.as_str()) {
+                    out.push(w.as_str());
+                }
+            }
+        }
+        out
+    }
+
     fn refuse(&mut self, at: usize, why: Refusal<'a>) {
         if self.refused.as_ref().is_none_or(|(was, _)| at > *was) {
             self.refused = Some((at, why));
@@ -1972,12 +2002,14 @@ impl<'a> Parser<'a> {
                 // The tokens after it are the pattern's own, so the text
                 // writes this notation and only the sort of what stands
                 // before it turns it away: say so, in case nothing reads.
-                if self.writes_run(n.following()) {
+                if self.writes_run(n.following())
+                    && !self.alike_takes(n, 0, left.sort())
+                {
                     let why = Refusal::Sort {
                         letter: left.is_name().then_some(left.text()),
                         sort: left.sort().clone(),
                         pattern: &n.pattern,
-                        wants: want,
+                        wants: self.alike_wants(n, 0),
                     };
                     self.refuse(self.i + n.following().len(), why);
                 }
@@ -2312,6 +2344,9 @@ impl<'a> Parser<'a> {
             }
             let kid = &kids[i];
             if !fits(want, kid.sort()) {
+                if self.alike_takes(n, i, kid.sort()) {
+                    return Ok(None);
+                }
                 let what = match span {
                     _ if kid.is_name() => kid.text().to_string(),
                     Some(TokensTaken { from, to }) => repr(&self.written(*from, *to)),

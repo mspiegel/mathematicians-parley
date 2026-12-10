@@ -575,7 +575,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("  assume f^(n)(c) = 0    (H4)\n".to_string()),
                 "  assume f^n(c) = 0    (H4)\n".to_string(),
             )],
-            "f is a function from numbers to numbers, and `_^_` wants a number",
+            "f is a function from numbers to numbers, and `_^_` wants a matrix or a number",
         ),
         case(
             "a line number after into without the word line, in an induction",

@@ -403,6 +403,60 @@ notation determinant
   metamath-builds _1 @rows1 @ring1 cmdat co cfv
   note        The sum over permutations (`DATABASE.md`), of a square matrix.
 
+notation matrix-sum
+  pattern     _ + _
+  sort        matrix, matrix → matrix
+  level       additive
+  assoc       left
+  reads       plus the matrix
+  metamath-syntax oF + of complex numbers, entry by entry
+  metamath-builds _1 _2 caddc cof co
+  note        A + B, of one size (`checker::shapes`), told apart from a sum
+              of numbers by what it joins. Entry by entry, as set.mm's laws
+              of `maMul` at any sizes take a sum (`mamudi`).
+
+notation matrix-difference
+  pattern     _ − _
+  sort        matrix, matrix → matrix
+  level       additive
+  assoc       left
+  reads       minus the matrix
+  metamath-syntax oF − of complex numbers, entry by entry
+  metamath-builds _1 _2 cmin cof co
+  note        A − B, of one size, entry by entry as `matrix-sum` is.
+
+notation scalar-times-matrix
+  pattern     _ · _
+  sort        number, matrix → matrix
+  level       multiplicative
+  assoc       left
+  reads       times the matrix
+  metamath-syntax oF x. of the constant matrix of the number, entry by entry
+  metamath-builds @rows2 @cols2 cxp _1 csn cxp _2 cmul cof co
+  note        t·A, each entry times t. set.mm's laws of a number times a
+              product take this form (`mamuvs1`, `mamuvs2`): the matrix of
+              A's size whose every entry is t, times A entry by entry.
+
+notation matrix-power
+  pattern     _^_
+  sort        matrix, number → matrix
+  level       power
+  assoc       right
+  reads       to the power
+  condition   _2 ∈ ℕ₀
+  metamath-syntax the power of the multiplicative monoid of the square matrices
+  metamath-builds _2 _1 @rows1 @ring1 cmat co cmgp cfv cmg cfv co
+  note        A^k, of a square A (`checker::shapes`), with A^0 the identity.
+
+notation zero-matrix
+  pattern     the _ × _ zero matrix
+  sort        number, number → matrix
+  reads       the zero matrix of rows and columns
+  metamath-syntax the constant 0 on the rows and columns
+  metamath-builds c1 _1 cfz co c1 _2 cfz co cxp cc0 csn cxp
+  note        n × m, every entry 0, a real number. Needs no level: a token
+              sits at each edge.
+
 notation unary-minus
   pattern     −_
   sort        number → number

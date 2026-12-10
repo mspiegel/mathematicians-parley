@@ -250,6 +250,13 @@ impl Op {
         assoc: Assoc::Right,
     };
 
+    /// A number times a matrix, `c • A`: Lean declares `•` `infixr:73`.
+    pub const SMUL: Op = Op {
+        symbol: "•",
+        prec: 73,
+        assoc: Assoc::Right,
+    };
+
     /// Multiplication, `a * b`, a group's operation too.
     pub const TIMES: Op = Op {
         symbol: "*",
@@ -280,6 +287,7 @@ impl Op {
             "-" => return Some(Op::MINUS),
             "∪" => ("∪", 65, Assoc::Left),
             "*" => return Some(Op::TIMES),
+            "•" => return Some(Op::SMUL),
             "/" => return Some(Op::DIVIDE),
             "%" => ("%", 70, Assoc::Left),
             "∩" => ("∩", 70, Assoc::Left),

@@ -147,4 +147,9 @@ notations! {
     IDENTITY_MATRIX = 115, "identity-matrix";
     COLUMN_REPLACED = 116, "column-replaced";
     DETERMINANT = 117, "determinant";
+    MATRIX_SUM = 118, "matrix-sum";
+    MATRIX_DIFFERENCE = 119, "matrix-difference";
+    SCALAR_TIMES_MATRIX = 120, "scalar-times-matrix";
+    MATRIX_POWER = 121, "matrix-power";
+    ZERO_MATRIX = 122, "zero-matrix";
 }

@@ -13,6 +13,7 @@
 //! checker records each letter's shape (`CheckedTheorem::shapes`), and a
 //! backend that builds a product at its sizes asks the same rules.
 
+use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
 use indexmap::IndexMap;
@@ -22,10 +23,14 @@ use crate::formula::page::Written;
 use crate::formula::{Grammar, Node, Sorts};
 use crate::matching::Defined;
 use crate::notations::{
-    COLUMN_REPLACED, COMPLEX_MATRICES, COMPLEX_VECTORS, DETERMINANT, IDENTITY_MATRIX,
-    MATRIX_PRODUCT, MATRIX_TIMES_VECTOR, MEMBERSHIP, REAL_MATRICES, REAL_VECTORS,
+    ADDITIVE, COLUMN_REPLACED, COMPLEX_MATRICES, COMPLEX_VECTORS, DETERMINANT,
+    IDENTITY_MATRIX, INTEGER_RANGE, MATRIX_DIFFERENCE, MATRIX_ENTRY, MATRIX_POWER,
+    MATRIX_PRODUCT, MATRIX_SUM, MATRIX_TIMES_VECTOR, MEMBERSHIP, MULTIPLICATIVE,
+    NUMBER_SYSTEMS, NUMERAL, REAL_MATRICES, REAL_VECTORS, SCALAR_TIMES_MATRIX,
+    UNARY_MINUS, VECTOR_ENTRY, ZERO_MATRIX,
 };
 use crate::outcome::{Checked, Problem};
+use crate::rules::System;
 use crate::sorts::introduction::{Entries, Form, Introduction};
 use crate::sorts::{cited_defines, Env};
 
@@ -99,6 +104,18 @@ impl Shape {
 
 /// The wider of two kinds of entries: a product of a real and a complex
 /// matrix has complex entries.
+/// Whether a set a `let` line puts a number letter in holds only real
+/// numbers: ℝ or a system within it, or a range of integers.
+fn real_set(set: &Node) -> bool {
+    match set.notation() {
+        NUMBER_SYSTEMS => {
+            System::of_sign(&set.text()).is_some_and(|s| s.within(System::R))
+        }
+        INTEGER_RANGE => true,
+        _ => false,
+    }
+}
+
 fn wider(a: Entries, b: Entries) -> Entries {
     if a == Entries::Real && b == Entries::Real {
         Entries::Real
@@ -118,6 +135,11 @@ pub struct WrittenAt<'a> {
 #[derive(Clone, Debug, Default)]
 pub struct Shapes {
     pub letters: IndexMap<String, Shape>,
+    /// The number letters a `let` line puts in ℝ or a system within it, or
+    /// in a range of integers: a number times a matrix of real entries has
+    /// real entries when the number is built from these and numerals
+    /// (`Shapes::scalar_entries`).
+    pub real_numbers: BTreeSet<String>,
 }
 
 impl Shapes {
@@ -170,11 +192,18 @@ impl Shapes {
     /// The shape a `let` line gives its letter, where it is a matrix or a
     /// vector. A line that does not read is `check_formulas`'s to report.
     pub fn read_let(&mut self, introduced: &Introduction, g: &Grammar, sorts: &Sorts) {
-        let (Form::Matrix { name, .. } | Form::Vector { name, .. }) = &introduced.form
-        else {
+        let Ok(said) = introduced.asserted(g, sorts) else {
             return;
         };
-        let Ok(said) = introduced.asserted(g, sorts) else {
+        let (Form::Matrix { name, .. } | Form::Vector { name, .. }) = &introduced.form
+        else {
+            for node in &said {
+                if let (MEMBERSHIP, [x, set]) = (node.notation(), node.children()) {
+                    if x.is_name() && real_set(set) {
+                        self.real_numbers.insert(x.text().to_string());
+                    }
+                }
+            }
             return;
         };
         for node in &said {
@@ -296,6 +325,64 @@ impl Shapes {
                 }
                 return Ok(None);
             }
+            (MATRIX_SUM | MATRIX_DIFFERENCE, [a, b]) => {
+                let (Some(left), Some(right)) =
+                    (self.of(a, g, at)?, self.of(b, g, at)?)
+                else {
+                    return Ok(None);
+                };
+                let (Some(left_columns), Some(right_columns)) =
+                    (left.columns(), right.columns())
+                else {
+                    return Ok(None);
+                };
+                if !left.rows().spelt_alike(right.rows())
+                    || !left_columns.spelt_alike(right_columns)
+                {
+                    return Err(misfit(format!(
+                        "{} joins a {} × {} matrix and a {} × {} one; a sum or difference of matrices needs one size",
+                        shown(node),
+                        shown(left.rows()),
+                        shown(left_columns),
+                        shown(right.rows()),
+                        shown(right_columns)
+                    )));
+                }
+                Shape::Matrix {
+                    rows: left.rows().clone(),
+                    columns: left_columns.clone(),
+                    entries: wider(left.entries(), right.entries()),
+                }
+            }
+            (SCALAR_TIMES_MATRIX, [c, a]) => {
+                self.of(c, g, at)?;
+                let Some(Shape::Matrix {
+                    rows,
+                    columns,
+                    entries,
+                }) = self.of(a, g, at)?
+                else {
+                    return Ok(None);
+                };
+                Shape::Matrix {
+                    rows,
+                    columns,
+                    entries: wider(entries, self.scalar_entries(c)),
+                }
+            }
+            (MATRIX_POWER, [a, k]) => {
+                self.of(k, g, at)?;
+                let Some(matrix) = self.of(a, g, at)? else {
+                    return Ok(None);
+                };
+                self.square(&matrix, node, g, at)?;
+                matrix
+            }
+            (ZERO_MATRIX, [rows, columns]) => Shape::Matrix {
+                rows: rows.clone(),
+                columns: columns.clone(),
+                entries: Entries::Real,
+            },
             _ => {
                 for part in parts {
                     self.of(part, g, at)?;
@@ -313,12 +400,41 @@ impl Shapes {
             return self.letters.get(node.text().as_str()).map(Shape::entries);
         }
         match (node.notation(), node.children()) {
-            (IDENTITY_MATRIX, _) => Some(Entries::Real),
-            (MATRIX_PRODUCT | MATRIX_TIMES_VECTOR, [a, b])
+            (IDENTITY_MATRIX | ZERO_MATRIX, _) => Some(Entries::Real),
+            (
+                MATRIX_PRODUCT | MATRIX_TIMES_VECTOR | MATRIX_SUM | MATRIX_DIFFERENCE,
+                [a, b],
+            )
             | (COLUMN_REPLACED, [a, _, b]) => {
                 Some(wider(self.entries_of(a)?, self.entries_of(b)?))
             }
+            (SCALAR_TIMES_MATRIX, [c, a]) => {
+                Some(wider(self.scalar_entries(c), self.entries_of(a)?))
+            }
+            (MATRIX_POWER, [a, _]) => self.entries_of(a),
             _ => None,
+        }
+    }
+
+    /// Real where the number `c` is built by `+`, `−`, `·` and `/` from
+    /// numerals, the letters a `let` puts in ℝ or within it
+    /// (`real_numbers`), and the entries and determinants of real matrices;
+    /// complex otherwise, which a real number is as well.
+    pub fn scalar_entries(&self, c: &Node) -> Entries {
+        let real = match (c.notation(), c.children()) {
+            (NUMERAL, _) => true,
+            _ if c.is_name() => self.real_numbers.contains(c.text().as_str()),
+            (ADDITIVE | MULTIPLICATIVE | UNARY_MINUS, parts) => parts
+                .iter()
+                .all(|p| self.scalar_entries(p) == Entries::Real),
+            (MATRIX_ENTRY | VECTOR_ENTRY | DETERMINANT, [m, ..]) => {
+                self.entries_of(m) == Some(Entries::Real)
+            }
+            _ => false,
+        };
+        match real {
+            true => Entries::Real,
+            false => Entries::Complex,
         }
     }
 

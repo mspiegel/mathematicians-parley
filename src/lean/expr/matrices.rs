@@ -13,8 +13,9 @@ use crate::lean::doc::bridges::BridgeModule;
 use crate::lean::doc::{Op, Source, TermKind};
 use crate::notations::{
     COLUMN_REPLACED, COMPLEX_MATRICES, COMPLEX_VECTORS, DETERMINANT, IDENTITY_MATRIX,
-    MATRIX_ENTRY, MATRIX_PRODUCT, MATRIX_TIMES_VECTOR, REAL_MATRICES, REAL_VECTORS,
-    VECTOR_ENTRY,
+    MATRIX_DIFFERENCE, MATRIX_ENTRY, MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SUM,
+    MATRIX_TIMES_VECTOR, REAL_MATRICES, REAL_VECTORS, SCALAR_TIMES_MATRIX,
+    VECTOR_ENTRY, ZERO_MATRIX,
 };
 
 /// Where the bridges' matrix definitions are.
@@ -45,6 +46,26 @@ pub fn letter_type_of(ty: &LeanType) -> Option<LetterType> {
         LeanType::Vector { length, entries } => Some(LetterType::Vector {
             length: (**length).clone(),
             entries: *entries,
+        }),
+        _ => None,
+    }
+}
+
+/// The type of a sum of two matrices of one size: their sizes, with the
+/// wider of their entries. None where either is no matrix.
+fn widest(a: &Printed, b: &Printed) -> Option<LeanType> {
+    match (a.ty.as_ref()?, b.ty.as_ref()?) {
+        (
+            LeanType::Matrix {
+                rows,
+                columns,
+                entries: left,
+            },
+            LeanType::Matrix { entries: right, .. },
+        ) => Some(LeanType::Matrix {
+            rows: rows.clone(),
+            columns: columns.clone(),
+            entries: (*left).max(*right),
         }),
         _ => None,
     }
@@ -198,6 +219,104 @@ impl Writer<'_> {
                     (Route::Declined(d), _, _)
                     | (_, Route::Declined(d), _)
                     | (_, _, Route::Declined(d)) => Route::Declined(d),
+                }
+            }
+            (MATRIX_SUM | MATRIX_DIFFERENCE, [a, b]) => {
+                let (a, b) = match (self.matrix_term(a), self.matrix_term(b)) {
+                    (Route::Built(a), Route::Built(b)) => (a, b),
+                    (Route::Declined(d), _) | (_, Route::Declined(d)) => {
+                        return Route::Declined(d)
+                    }
+                };
+                let Some(ty) = widest(&a, &b) else {
+                    return Route::no("a sum of terms that are no matrices");
+                };
+                let op = match node.notation() {
+                    MATRIX_SUM => Op::PLUS,
+                    _ => Op::MINUS,
+                };
+                Route::Built(Printed::of(
+                    TermKind::Infix {
+                        op,
+                        lhs: Box::new(a),
+                        rhs: Box::new(b),
+                    },
+                    ty,
+                ))
+            }
+            // `t • A`, the number at the type of the entries.
+            (SCALAR_TIMES_MATRIX, [c, a]) => {
+                let a = match self.matrix_term(a) {
+                    Route::Built(a) => a,
+                    declined => return declined,
+                };
+                let Some(LeanType::Matrix {
+                    rows,
+                    columns,
+                    entries,
+                }) = a.ty.clone()
+                else {
+                    return Route::no("a number times a term that is no matrix");
+                };
+                let at = match self.carrier(c) {
+                    Route::Built(at) => at.max(entries),
+                    Route::Declined(d) => return Route::Declined(d),
+                };
+                let c = match self.number(c, at) {
+                    Route::Built(c) => c,
+                    declined => return declined,
+                };
+                Route::Built(Printed::of(
+                    TermKind::Infix {
+                        op: Op::SMUL,
+                        lhs: Box::new(c),
+                        rhs: Box::new(a),
+                    },
+                    LeanType::Matrix {
+                        rows,
+                        columns,
+                        entries: at,
+                    },
+                ))
+            }
+            // `A ^ k`, a power of a monoid, its exponent a natural number.
+            (MATRIX_POWER, [a, k]) => {
+                match (self.matrix_term(a), self.number(k, Num::Nat)) {
+                    (Route::Built(a), Route::Built(k)) => {
+                        let Some(ty) = a.ty.clone() else {
+                            return Route::no("a power of a term of no type");
+                        };
+                        Route::Built(Printed::of(
+                            TermKind::Infix {
+                                op: Op::POWER,
+                                lhs: Box::new(a),
+                                rhs: Box::new(k),
+                            },
+                            ty,
+                        ))
+                    }
+                    (Route::Declined(d), _) | (_, Route::Declined(d)) => {
+                        Route::Declined(d)
+                    }
+                }
+            }
+            // `0` at the matrix type, of real entries as the identity's are.
+            (ZERO_MATRIX, [rows, columns]) => {
+                match (self.index_range(rows), self.index_range(columns)) {
+                    (Route::Built(rows), Route::Built(columns)) => {
+                        let ty = LeanType::Matrix {
+                            rows: Box::new(rows),
+                            columns: Box::new(columns),
+                            entries: Num::Real,
+                        };
+                        Route::Built(Printed::cast(
+                            Printed::numeral("0", ty.clone()),
+                            ty,
+                        ))
+                    }
+                    (Route::Declined(d), _) | (_, Route::Declined(d)) => {
+                        Route::Declined(d)
+                    }
                 }
             }
             (NAME, _) => match self.letters.get(node.text().as_str()) {

@@ -82,5 +82,27 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "det(A) takes a square matrix, and this one is n × 2",
         ),
+        case(
+            "a sum of matrices of two sizes",
+            vec![edit(
+                FILE,
+                Some("  let B be an n × m matrix over ℝ".to_string()),
+                "  let B be an m × n matrix over ℝ".to_string(),
+            )],
+            "A + B joins a n × m matrix and a m × n one; a sum or difference of matrices needs one size",
+        ),
+        case(
+            "a power of a matrix that is not square",
+            vec![edit(
+                FILE,
+                Some(
+                    "  let A be an n × n matrix over ℝ                                     (H3)\n  let B be an n × n matrix over ℝ                                     (H4)\n  assume B = A^k"
+                        .to_string(),
+                ),
+                "  let A be an n × 2 matrix over ℝ                                     (H3)\n  let B be an n × n matrix over ℝ                                     (H4)\n  assume B = A^k"
+                    .to_string(),
+            )],
+            "A^k takes a square matrix, and this one is n × 2",
+        ),
     ]
 }

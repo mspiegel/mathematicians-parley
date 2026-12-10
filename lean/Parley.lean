@@ -1623,6 +1623,10 @@ public import Parley.Tests.Notations.Matrices.AProductOfMatrices
 public import Parley.Tests.Notations.Matrices.AMatrixTimesAVector
 public import Parley.Tests.Notations.Matrices.ADeterminant
 public import Parley.Tests.Notations.Matrices.AColumnReplaced
+public import Parley.Tests.Notations.Matrices.ASumOfMatrices
+public import Parley.Tests.Notations.Matrices.ANumberTimesAMatrix
+public import Parley.Tests.Notations.Matrices.APowerOfAMatrix
+public import Parley.Tests.Notations.Matrices.TheZeroMatrix
 public import Parley.Tests.Notations.Negatives.MinusThreeBelowZero
 public import Parley.Tests.Notations.Negatives.MinusThreeBelowMinusOne
 public import Parley.Tests.Notations.Negatives.MinusOfMinus

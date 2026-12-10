@@ -107,3 +107,55 @@ theorem a-column-replaced
 
 1.  det(A) = det(I with column i replaced by b)
     restate H5
+
+theorem a-sum-of-matrices
+  note        A + B and A − B are matrices of the size of A and B, entry by
+              entry.
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℝ                                     (H3)
+  let B be an n × m matrix over ℝ                                     (H4)
+  let C be an n × m matrix over ℝ                                     (H5)
+  assume C = A + B − A                                                (H6)
+  then A + B − A = C
+
+1.  A + B − A = C
+    restate H6
+
+theorem a-number-times-a-matrix
+  note        t·A is A with each entry times t, a matrix; with t complex,
+              its entries are complex.
+  let n ∈ ℕ                                                           (H1)
+  let t ∈ ℂ                                                           (H2)
+  let A be an n × n matrix over ℂ                                     (H3)
+  let B be an n × n matrix over ℂ                                     (H4)
+  assume B = t·A                                                      (H5)
+  then t·A = B
+
+1.  t·A = B
+    restate H5
+
+theorem a-power-of-a-matrix
+  note        A^k is A times itself k times, of a square A.
+  let n ∈ ℕ                                                           (H1)
+  let k ∈ ℕ₀                                                          (H2)
+  let A be an n × n matrix over ℝ                                     (H3)
+  let B be an n × n matrix over ℝ                                     (H4)
+  assume B = A^k                                                      (H5)
+  then A^k = B
+
+1.  A^k = B
+    restate H5
+
+theorem the-zero-matrix
+  note        The n × m zero matrix has every entry 0.
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℝ                                     (H3)
+  let O = the n × m zero matrix                                       (D1)
+         reads the zero matrix
+  assume A = O                                                        (H4)
+  then O = A
+
+1.  O = A
+    restate H4
