@@ -152,4 +152,5 @@ notations! {
     SCALAR_TIMES_MATRIX = 120, "scalar-times-matrix";
     MATRIX_POWER = 121, "matrix-power";
     ZERO_MATRIX = 122, "zero-matrix";
+    MATRIX_SIGMA = 123, "matrix-sigma";
 }

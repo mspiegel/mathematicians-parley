@@ -4661,7 +4661,7 @@ $( Matrices: over the reals, the determinant of a product and the identity
    with a column replaced; over the reals and the complex numbers, the
    algebra of sums, products and powers. $)
 $d x y ph $.  $d x y X $.  $d x y Y $.  $d x y A $.  $d x y C $.
-$d i j ph $.  $d i j M $.  $d i j N $.  $d i j X $.
+$d i j ph $.  $d i j M $.  $d i j N $.  $d i j X $.  $d i A $.
   gmdetmul $p |- ( N e. NN -> ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( B e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) maDet RRfld ) ` ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) B ) ) = ( ( ( ( 1 ... N ) maDet RRfld ) ` A ) x. ( ( ( 1 ... N ) maDet RRfld ) ` B ) ) ) ) ) $=
     ( cr c1 cfz co cxp cmap wcel crefld cotp cmmul cmdat cfv cmul wceq wi cn
     wa cmat cbs cfn cfield fzfi refld eqid rebase matbas2 mp2an eleq2i
@@ -4952,6 +4952,28 @@ $d i j ph $.  $d i j M $.  $d i j N $.  $d i j X $.
   gmcress $p |- ( ph -> X e. ( CC ^m A ) ) $=
     ( cr cmap co wcel cc cvv wss cnex ax-resscn mapss mp2an sseli syl )
     ACEBFGZHCIBFGZHDRSCIJHEIKRSKLMEIBJNOPQ $.
+  $}
+
+  ${
+    gmsigmacl.1 $e |- ( ph -> M e. Fin ) $.
+    gmsigmacl.2 $e |- ( ph -> A e. Fin ) $.
+    gmsigmacl.3 $e |- ( ( ph /\ i e. A ) -> S e. ( RR ^m ( M X. M ) ) ) $.
+  gmsigmacl $p |- ( ph -> ( ( M Mat RRfld ) gsum ( i e. A |-> S ) ) e. ( RR ^m ( M X. M ) ) ) $=
+    ( crefld cmat co cmpt cgsu cbs cfv cr cxp cmap eqid crg wcel ccmn cfn
+    gmrering a1i matring syl2anc ringcmn syl cv wa wceq rebase matbas2 adantr
+    eleqtrd ralrimiva gsummptcl eleqtrrd )
+    AEIJKZDBCLMKUTNOZPEEQZRKZAVADUTBCVASAUTTUAZUTUBUAAEUCUAZITUAZVDFVFAUDUEZUTIEUTSZUFUGUTUHUIGACVAUADBADUJZBUAZUKCVCVAHAVCVAULZVJAVEVFVKFVGUTIPETVHUMUNZUGZUOUPUQURVMUS $.
+  $}
+
+  ${
+    gmcsigmacl.1 $e |- ( ph -> M e. Fin ) $.
+    gmcsigmacl.2 $e |- ( ph -> A e. Fin ) $.
+    gmcsigmacl.3 $e |- ( ( ph /\ i e. A ) -> S e. ( CC ^m ( M X. M ) ) ) $.
+  gmcsigmacl $p |- ( ph -> ( ( M Mat CCfld ) gsum ( i e. A |-> S ) ) e. ( CC ^m ( M X. M ) ) ) $=
+    ( ccnfld cmat co cmpt cgsu cbs cfv cc cxp cmap eqid crg wcel ccmn cfn
+    cnring a1i matring syl2anc ringcmn syl cv wa wceq cnfldbas matbas2 adantr
+    eleqtrd ralrimiva gsummptcl eleqtrrd )
+    AEIJKZDBCLMKUTNOZPEEQZRKZAVADUTBCVASAUTTUAZUTUBUAAEUCUAZITUAZVDFVFAUDUEZUTIEUTSZUFUGUTUHUIGACVAUADBADUJZBUAZUKCVCVAHAVCVAULZVJAVEVFVKFVGUTIPETVHUMUNZUGZUOUPUQURVMUS $.
   $}
 
   ${

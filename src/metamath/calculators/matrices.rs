@@ -7,7 +7,7 @@
 
 use super::*;
 use crate::checker::record::{MatrixCombined, Side};
-use crate::checker::shapes::WrittenAt;
+use crate::checker::shapes::{Shape, WrittenAt};
 use crate::formula::Node;
 use crate::sorts::introduction::Entries;
 
@@ -694,6 +694,9 @@ impl<'a> Elaborator<'a> {
         let t = self.to_term(term);
         if let Some([x, y, op]) = applied(&t, "co").map(|c| [&c[0], &c[1], &c[2]]) {
             let (x, y) = (self.rpn(x), self.rpn(y));
+            if op.label() == Some("cgsu") {
+                return self.sigma_held(term, &x, &y, field, scope, facts);
+            }
             if let Some([inner]) = applied(op, "cof").map(|c| [&c[0]]) {
                 match inner.label() {
                     Some("caddc") | Some("cmin") => {
@@ -743,16 +746,14 @@ impl<'a> Elaborator<'a> {
             if self.rpn(op).tokens().last().map(|l| l.as_ref()) == Some("cfv")
                 && self.rpn(op).has("cmg")
             {
-                let Some(k) = digit(&x) else {
-                    return Ok(Route::no(
-                        "a matrix to a power that is no numeral below 10",
-                    ));
-                };
                 let of = take!(self.matrix_held(&y, field, scope, facts)?);
                 if self.rpn(op) != power_of(field, &of.domain.rows) {
                     return Ok(Route::no("a power over another field"));
                 }
-                return self.power_held(k, &of, scope);
+                return match digit(&x) {
+                    Some(k) => self.power_held(k, &of, scope),
+                    None => self.power_word(&x, &of, scope, facts),
+                };
             }
             return Ok(Route::no(
                 "a matrix built in a way algebra does not take apart",
@@ -815,6 +816,17 @@ impl<'a> Elaborator<'a> {
                 }));
             }
         }
+        if let Some([_, f]) = applied(&t, "cfv").map(|c| [&c[0], &c[1]]) {
+            let f = self.rpn(f);
+            let function = self
+                .names
+                .iter()
+                .find(|(_, r)| **r == f)
+                .map(|(k, _)| k.clone());
+            if let Some(function) = function {
+                return self.value_held(term, &function, field, scope, facts);
+            }
+        }
         let letter = self
             .names
             .iter()
@@ -851,6 +863,138 @@ impl<'a> Elaborator<'a> {
         else {
             return Ok(Route::no("a matrix letter whose let line is not in hand"));
         };
+        let proof = match own {
+            Field::Real => self.raised(proof, term, &domain, field, scope),
+            Field::Complex => proof,
+        };
+        Ok(Built(Held {
+            term: term.clone(),
+            domain,
+            field,
+            form: Form::Letter,
+            proof,
+        }))
+    }
+
+    /// A sum of square matrices, `( ( M Mat ring ) gsum ( i e. A |-> X ) )`,
+    /// held as a word of its own, which algebra does not take apart: each
+    /// term held where i is in A (`gmsigmacl`).
+    fn sigma_held(
+        &mut self,
+        term: &Rpn,
+        ring: &Rpn,
+        map: &Rpn,
+        field: Field,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Held>> {
+        let rt = self.to_term(ring);
+        let Some([m, over, _]) = applied(&rt, "co").map(|c| [&c[0], &c[1], &c[2]])
+        else {
+            return Ok(Route::no(
+                "a sum in something other than a ring of matrices",
+            ));
+        };
+        if over.label() != Some(field.ring()) {
+            return Ok(Route::no("a sum of matrices over another field"));
+        }
+        let mt = self.to_term(map);
+        let Some([index, range, summand]) =
+            applied(&mt, "cmpt").map(|c| [&c[0], &c[1], &c[2]])
+        else {
+            return Ok(Route::no("a sum of matrices of no map"));
+        };
+        // The lemma keeps its index out of the scope. Where the scope spells
+        // it, as a cited line summing over the same letter does, the sum is
+        // held over a letter nothing holds and renamed back, as a sum of
+        // numbers is (`summed_terms`).
+        let letter = self.rpn(index);
+        let t = self.to_term(term);
+        if letter.alone().is_some_and(|l| scope.has(l)) {
+            let Some(name) = index.variable() else {
+                return Ok(Route::no("a sum's index is no letter"));
+            };
+            let Some(fresh) = self.unheld(&[&self.to_term(scope), &t]) else {
+                return Ok(Route::no("no letter is left to sum over"));
+            };
+            let mut put = IndexMap::new();
+            put.insert(Symbol::of(name), fresh);
+            let moved = self.rpn(&t.substitute(&put));
+            let held = take!(self.matrix_held(&moved, field, scope, facts)?);
+            let space = held.domain.space(field);
+            let said = t!(&moved, &space, "wcel");
+            let want = t!(term, &space, "wcel");
+            let Some(across) = self.renaming_apart(&said, &want)? else {
+                return Ok(Route::no("the sum does not rename back"));
+            };
+            let turned = pf!(self.b; t!(&said, &want, "wb"), scope, across, "a1i");
+            let proof = pf!(self.b; scope, said, want, held.proof, turned, "mpbid");
+            return Ok(Built(Held {
+                term: term.clone(),
+                proof,
+                ..held
+            }));
+        }
+        let m = self.rpn(m);
+        let range_rpn = self.rpn(range);
+        let summand_rpn = self.rpn(summand);
+        let fin_m = take!(self.finite_range(&m, scope)?);
+        let fin_a = take!(self.finite_range(&range_rpn, scope)?);
+        let each = take!(self.frames_kept(|me| {
+            let (inner, lifted) = me.fixed(scope, facts, index, range)?;
+            let held = take!(me.matrix_held(&summand_rpn, field, &inner, &lifted)?);
+            Ok(Built(held.proof))
+        })?);
+        let proof = self.b.ap(
+            &field.lemma("gmsigmacl"),
+            &binds! {"ph" => scope, "M" => &m, "A" => &range_rpn, "i" => self.rpn(index), "S" => &summand_rpn},
+            &[&fin_m, &fin_a, &each],
+        );
+        Ok(Built(Held {
+            term: term.clone(),
+            domain: Domain {
+                rows: m.clone(),
+                cols: m,
+            },
+            field,
+            form: Form::Letter,
+            proof,
+        }))
+    }
+
+    /// A value of a function the page types into a set of matrices,
+    /// `B(k)` of `B : {0, …, n} → the n × n matrices over ℂ`, held as a
+    /// word of its own at the size the checker records its values have
+    /// (`Shapes::values`).
+    fn value_held(
+        &mut self,
+        term: &Rpn,
+        function: &str,
+        field: Field,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Held>> {
+        let Some(Shape::Matrix {
+            rows,
+            columns,
+            entries,
+        }) = self.checked.shapes.values.get(function).cloned()
+        else {
+            return Ok(Route::no("a value of a function into no set of matrices"));
+        };
+        let own = match (entries, field) {
+            (Entries::Real, _) => Field::Real,
+            (Entries::Complex, Field::Complex) => Field::Complex,
+            (Entries::Complex, Field::Real) => {
+                return Ok(Route::no("a complex matrix in a real step"))
+            }
+        };
+        let domain = Domain {
+            rows: t!("c1", self.term(&rows)?, "cfz", "co"),
+            cols: t!("c1", self.term(&columns)?, "cfz", "co"),
+        };
+        let claim = self.to_term(&t!(term, domain.space(own), "wcel"));
+        let proof = take!(self.member_of(&claim, scope, facts, None)?);
         let proof = match own {
             Field::Real => self.raised(proof, term, &domain, field, scope),
             Field::Complex => proof,
@@ -994,6 +1138,35 @@ impl<'a> Elaborator<'a> {
             domain: of.domain.clone(),
             field: of.field,
             form: Form::Power(k, Box::new(of.clone())),
+            proof,
+        }))
+    }
+
+    /// A square matrix to a power that is no numeral, A^k, held as a word
+    /// of its own: its exponent in ℕ₀ as the page's lines show it.
+    fn power_word(
+        &mut self,
+        exponent: &Rpn,
+        of: &Held,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Held>> {
+        if of.domain.rows != of.domain.cols {
+            return Ok(Route::no("a power of a matrix that is not square"));
+        }
+        let m = &of.domain.rows;
+        let fin = take!(self.finite_range(m, scope)?);
+        let natural = self.membership(exponent, "cn0", scope, facts)?;
+        let proof = self.b.ap(
+            &of.field.lemma("gmpowcl"),
+            &binds! {"ph" => scope, "M" => m, "K" => exponent, "X" => &of.term},
+            &[&fin, &natural, &of.proof],
+        );
+        Ok(Built(Held {
+            term: t!(exponent, &of.term, power_of(of.field, m), "co"),
+            domain: of.domain.clone(),
+            field: of.field,
+            form: Form::Letter,
             proof,
         }))
     }

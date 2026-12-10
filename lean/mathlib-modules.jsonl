@@ -316,6 +316,7 @@
 {"key":"((sorry : ℤ), (sorry : ℚ))","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Data.Rat.Init","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"((sorry : ℤ), (sorry : ℝ))","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"((sorry : ℤ), (sorry : ℤ))","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}
+{"key":"(Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ))","kind":"term","modules":["Mathlib.Basic.Complex.Basic","Mathlib.Basic.SetLike.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Interval","Mathlib.Data.Int.Notation","Mathlib.Data.Set.Defs","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Int.Order.Basic","Mathlib.Order.Interval.Finset.Defs"]}
 {"key":"(Set.univ : Set G)","kind":"term","modules":["Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"(Set.univ : Set H)","kind":"term","modules":["Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"(Set.univ : Set ℂ)","kind":"term","modules":["Mathlib.Basic.Complex.Basic","Mathlib.Data.Set.Defs"]}
@@ -744,6 +745,7 @@
 {"key":"fun x : G => a","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"fun x : H => a","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"fun x : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℝ => (sorry : Prop)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Basic.SetLike.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Interval","Mathlib.Data.Int.Notation","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Int.Order.Basic","Mathlib.Order.Interval.Finset.Defs"]}
+{"key":"fun x : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ => (sorry : Prop)","kind":"term","modules":["Mathlib.Basic.Complex.Basic","Mathlib.Basic.SetLike.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Interval","Mathlib.Data.Int.Notation","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Int.Order.Basic","Mathlib.Order.Interval.Finset.Defs"]}
 {"key":"fun x : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ => (sorry : ℝ)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Basic.SetLike.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Interval","Mathlib.Data.Int.Notation","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Int.Order.Basic","Mathlib.Order.Interval.Finset.Defs"]}
 {"key":"fun x : Set (Set α) => (sorry : Prop)","kind":"term","modules":["Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"fun x : Set (Set α) => (sorry : ℤ)","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
@@ -931,10 +933,12 @@
 {"key":"∀ (x : ℝ → ℝ), True","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (x : ℝ), True","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (x : ℤ → K), True","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}
+{"key":"∀ (x : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ), True","kind":"term","modules":["Mathlib.Basic.Complex.Basic","Mathlib.Basic.SetLike.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Interval","Mathlib.Data.Int.Notation","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Int.Order.Basic","Mathlib.Order.Interval.Finset.Defs"]}
 {"key":"∀ (x : ℤ → Prop), True","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (x : ℤ → Set (Set ℤ)), True","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (x : ℤ → α), True","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (x : ℤ → β), True","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}
+{"key":"∀ (x : ℤ → ℂ), True","kind":"term","modules":["Mathlib.Basic.Complex.Basic","Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (x : ℤ → ℚ), True","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Data.Rat.Init","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (x : ℤ → ℝ), True","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (x : ℤ → ℤ), True","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}
@@ -1014,6 +1018,7 @@
 {"key":"∏ᶠ x ∈ a, (sorry : ℝ)","kind":"term","modules":["Batteries.Util.ExtendedBinder","Mathlib.Algebra.BigOperators.Finprod","Mathlib.Basic.Real.Basic","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∏ᶠ x ∈ a, (sorry : ℤ)","kind":"term","modules":["Batteries.Util.ExtendedBinder","Mathlib.Algebra.BigOperators.Finprod","Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic","Mathlib.Algebra.Group.Int.Defs"]}
 {"key":"∏ᶠ x ∈ a, a","kind":"term","modules":["Batteries.Util.ExtendedBinder","Mathlib.Algebra.BigOperators.Finprod","Mathlib.Tactic.NormNum.Basic"]}
+{"key":"∑ x ∈ (sorry : Set ℤ), (sorry : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc (1 : ℤ) 1) ℂ)","kind":"term","modules":["Mathlib.Basic.Complex.Basic","Mathlib.Basic.SetLike.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Interval","Mathlib.Data.Int.Notation","Mathlib.Data.Set.Defs","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.BigOperators","Mathlib.Tactic.Positivity.Finset","Mathlib.Data.Int.Order.Basic","Mathlib.Order.Interval.Finset.Defs","Mathlib.Algebra.BigOperators.Group.Finset.Defs"]}
 {"key":"∑ x ∈ (sorry : Set ℤ), (sorry : ℂ)","kind":"term","modules":["Mathlib.Basic.Complex.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Notation","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.BigOperators","Mathlib.Tactic.Positivity.Finset","Mathlib.Algebra.BigOperators.Group.Finset.Defs"]}
 {"key":"∑ x ∈ (sorry : Set ℤ), (sorry : ℚ)","kind":"term","modules":["Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Notation","Mathlib.Data.Rat.Defs","Mathlib.Data.Rat.Init","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.BigOperators","Mathlib.Tactic.Positivity.Finset","Mathlib.Algebra.BigOperators.Group.Finset.Defs"]}
 {"key":"∑ x ∈ (sorry : Set ℤ), (sorry : ℝ)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Notation","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.BigOperators","Mathlib.Tactic.Positivity.Finset","Mathlib.Algebra.BigOperators.Group.Finset.Defs"]}

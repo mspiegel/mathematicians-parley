@@ -125,6 +125,10 @@ pub enum Members {
         first: Box<Members>,
         second: Box<Members>,
     },
+    /// Matrices or vectors of one size, the members of `the n × n
+    /// matrices over ℂ`: their Lean type, `Matrix (Finset.Icc 1 n)
+    /// (Finset.Icc 1 n) ℂ`.
+    Matrices(Box<LeanType>),
 }
 
 /// The type variable a theorem's sets of things are sets of.
@@ -198,6 +202,7 @@ impl Members {
                 Box::new(first.member_type()),
                 Box::new(second.member_type()),
             ),
+            Members::Matrices(ty) => (**ty).clone(),
         }
     }
 
@@ -211,6 +216,9 @@ impl Members {
     pub fn letter(&self) -> LetterType {
         match self {
             Members::Numbers(n) => LetterType::Number(*n),
+            Members::Matrices(ty) => {
+                letter_type_of(ty).unwrap_or_else(|| LetterType::Member(self.clone()))
+            }
             other => LetterType::Member(other.clone()),
         }
     }
@@ -232,7 +240,9 @@ impl Members {
                 out.extend(second.things_vars());
                 out
             }
-            Members::Numbers(_) | Members::Elements(_) => Vec::new(),
+            Members::Numbers(_) | Members::Elements(_) | Members::Matrices(_) => {
+                Vec::new()
+            }
         }
     }
 

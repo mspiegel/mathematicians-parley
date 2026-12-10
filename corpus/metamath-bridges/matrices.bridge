@@ -53,7 +53,7 @@ $( Matrices: over the reals, the determinant of a product and the identity
    with a column replaced; over the reals and the complex numbers, the
    algebra of sums, products and powers. $)
 $d x y ph $.  $d x y X $.  $d x y Y $.  $d x y A $.  $d x y C $.
-$d i j ph $.  $d i j M $.  $d i j N $.  $d i j X $.
+$d i j ph $.  $d i j M $.  $d i j N $.  $d i j X $.  $d i A $.
 lemma gmdetmul
   |- ( N e. NN -> ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( B e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) maDet RRfld ) ` ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) B ) ) = ( ( ( ( 1 ... N ) maDet RRfld ) ` A ) x. ( ( ( 1 ... N ) maDet RRfld ) ` B ) ) ) ) )
   1 eqid |- ( ( 1 ... N ) Mat RRfld ) = ( ( 1 ... N ) Mat RRfld )
@@ -614,6 +614,50 @@ lemma gmcress
   4 mp2an 1 2 3 |- ( RR ^m A ) C_ ( CC ^m A )
   5 sseli 4 |- ( X e. ( RR ^m A ) -> X e. ( CC ^m A ) )
   6 syl gmcress.1 5 |- ( ph -> X e. ( CC ^m A ) )
+
+lemma gmsigmacl
+  hypothesis gmsigmacl.1 |- ( ph -> M e. Fin )
+  hypothesis gmsigmacl.2 |- ( ph -> A e. Fin )
+  hypothesis gmsigmacl.3 |- ( ( ph /\ i e. A ) -> S e. ( RR ^m ( M X. M ) ) )
+  |- ( ph -> ( ( M Mat RRfld ) gsum ( i e. A |-> S ) ) e. ( RR ^m ( M X. M ) ) )
+  1 eqid |- ( M Mat RRfld ) = ( M Mat RRfld )
+  2 eqid |- ( Base ` ( M Mat RRfld ) ) = ( Base ` ( M Mat RRfld ) )
+  3 gmrering |- RRfld e. Ring
+  4 a1i 3 |- ( ph -> RRfld e. Ring )
+  5 matring 1 |- ( ( M e. Fin /\ RRfld e. Ring ) -> ( M Mat RRfld ) e. Ring )
+  6 syl2anc gmsigmacl.1 4 5 |- ( ph -> ( M Mat RRfld ) e. Ring )
+  7 ringcmn |- ( ( M Mat RRfld ) e. Ring -> ( M Mat RRfld ) e. CMnd )
+  8 syl 6 7 |- ( ph -> ( M Mat RRfld ) e. CMnd )
+  9 rebase |- RR = ( Base ` RRfld )
+  10 matbas2 1 9 |- ( ( M e. Fin /\ RRfld e. Ring ) -> ( RR ^m ( M X. M ) ) = ( Base ` ( M Mat RRfld ) ) )
+  11 syl2anc gmsigmacl.1 4 10 |- ( ph -> ( RR ^m ( M X. M ) ) = ( Base ` ( M Mat RRfld ) ) )
+  12 adantr 11 |- ( ( ph /\ i e. A ) -> ( RR ^m ( M X. M ) ) = ( Base ` ( M Mat RRfld ) ) )
+  13 eleqtrd gmsigmacl.3 12 |- ( ( ph /\ i e. A ) -> S e. ( Base ` ( M Mat RRfld ) ) )
+  14 ralrimiva 13 |- ( ph -> A. i e. A S e. ( Base ` ( M Mat RRfld ) ) )
+  15 gsummptcl 2 8 gmsigmacl.2 14 |- ( ph -> ( ( M Mat RRfld ) gsum ( i e. A |-> S ) ) e. ( Base ` ( M Mat RRfld ) ) )
+  16 eleqtrrd 15 11 |- ( ph -> ( ( M Mat RRfld ) gsum ( i e. A |-> S ) ) e. ( RR ^m ( M X. M ) ) )
+
+lemma gmcsigmacl
+  hypothesis gmcsigmacl.1 |- ( ph -> M e. Fin )
+  hypothesis gmcsigmacl.2 |- ( ph -> A e. Fin )
+  hypothesis gmcsigmacl.3 |- ( ( ph /\ i e. A ) -> S e. ( CC ^m ( M X. M ) ) )
+  |- ( ph -> ( ( M Mat CCfld ) gsum ( i e. A |-> S ) ) e. ( CC ^m ( M X. M ) ) )
+  1 eqid |- ( M Mat CCfld ) = ( M Mat CCfld )
+  2 eqid |- ( Base ` ( M Mat CCfld ) ) = ( Base ` ( M Mat CCfld ) )
+  3 cnring |- CCfld e. Ring
+  4 a1i 3 |- ( ph -> CCfld e. Ring )
+  5 matring 1 |- ( ( M e. Fin /\ CCfld e. Ring ) -> ( M Mat CCfld ) e. Ring )
+  6 syl2anc gmcsigmacl.1 4 5 |- ( ph -> ( M Mat CCfld ) e. Ring )
+  7 ringcmn |- ( ( M Mat CCfld ) e. Ring -> ( M Mat CCfld ) e. CMnd )
+  8 syl 6 7 |- ( ph -> ( M Mat CCfld ) e. CMnd )
+  9 cnfldbas |- CC = ( Base ` CCfld )
+  10 matbas2 1 9 |- ( ( M e. Fin /\ CCfld e. Ring ) -> ( CC ^m ( M X. M ) ) = ( Base ` ( M Mat CCfld ) ) )
+  11 syl2anc gmcsigmacl.1 4 10 |- ( ph -> ( CC ^m ( M X. M ) ) = ( Base ` ( M Mat CCfld ) ) )
+  12 adantr 11 |- ( ( ph /\ i e. A ) -> ( CC ^m ( M X. M ) ) = ( Base ` ( M Mat CCfld ) ) )
+  13 eleqtrd gmcsigmacl.3 12 |- ( ( ph /\ i e. A ) -> S e. ( Base ` ( M Mat CCfld ) ) )
+  14 ralrimiva 13 |- ( ph -> A. i e. A S e. ( Base ` ( M Mat CCfld ) ) )
+  15 gsummptcl 2 8 gmcsigmacl.2 14 |- ( ph -> ( ( M Mat CCfld ) gsum ( i e. A |-> S ) ) e. ( Base ` ( M Mat CCfld ) ) )
+  16 eleqtrrd 15 11 |- ( ph -> ( ( M Mat CCfld ) gsum ( i e. A |-> S ) ) e. ( CC ^m ( M X. M ) ) )
 
 lemma gmc1r
   hypothesis gmc1r.1 |- ( ph -> M e. Fin )

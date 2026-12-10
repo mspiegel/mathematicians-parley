@@ -23,11 +23,12 @@ use crate::formula::page::Written;
 use crate::formula::{Grammar, Node, Sorts};
 use crate::matching::Defined;
 use crate::notations::{
-    ADDITIVE, COLUMN_REPLACED, COMPLEX_MATRICES, COMPLEX_VECTORS, DETERMINANT,
-    IDENTITY_MATRIX, INTEGER_RANGE, MATRIX_DIFFERENCE, MATRIX_ENTRY, MATRIX_POWER,
-    MATRIX_PRODUCT, MATRIX_SUM, MATRIX_TIMES_VECTOR, MEMBERSHIP, MULTIPLICATIVE,
-    NUMBER_SYSTEMS, NUMERAL, REAL_MATRICES, REAL_VECTORS, SCALAR_TIMES_MATRIX,
-    UNARY_MINUS, VECTOR_ENTRY, ZERO_MATRIX,
+    ADDITIVE, APPLICATION, COLUMN_REPLACED, COMPLEX_MATRICES, COMPLEX_VECTORS,
+    DETERMINANT, FUNCTION_TYPE, IDENTITY_MATRIX, INTEGER_RANGE, MATRIX_DIFFERENCE,
+    MATRIX_ENTRY, MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM,
+    MATRIX_TIMES_VECTOR, MEMBERSHIP, MULTIPLICATIVE, NUMBER_SYSTEMS, NUMERAL,
+    REAL_MATRICES, REAL_VECTORS, SCALAR_TIMES_MATRIX, UNARY_MINUS, VECTOR_ENTRY,
+    ZERO_MATRIX,
 };
 use crate::outcome::{Checked, Problem};
 use crate::rules::System;
@@ -140,6 +141,10 @@ pub struct Shapes {
     /// real entries when the number is built from these and numerals
     /// (`Shapes::scalar_entries`).
     pub real_numbers: BTreeSet<String>,
+    /// The shape of each value of a function a `let` line types into a
+    /// set of matrices or vectors, `B : {0, …, n} → the n × n matrices over
+    /// ℂ`: what B(k) is.
+    pub values: IndexMap<String, Shape>,
 }
 
 impl Shapes {
@@ -198,10 +203,16 @@ impl Shapes {
         let (Form::Matrix { name, .. } | Form::Vector { name, .. }) = &introduced.form
         else {
             for node in &said {
-                if let (MEMBERSHIP, [x, set]) = (node.notation(), node.children()) {
-                    if x.is_name() && real_set(set) {
+                match (node.notation(), node.children()) {
+                    (MEMBERSHIP, [x, set]) if x.is_name() && real_set(set) => {
                         self.real_numbers.insert(x.text().to_string());
                     }
+                    (FUNCTION_TYPE, [f, _, into]) if f.is_name() => {
+                        if let Some(shape) = Shape::held_by(into) {
+                            self.values.insert(f.text().to_string(), shape);
+                        }
+                    }
+                    _ => {}
                 }
             }
             return;
@@ -383,6 +394,21 @@ impl Shapes {
                 columns: columns.clone(),
                 entries: Entries::Real,
             },
+            // A value of a function into a set of matrices or vectors.
+            (APPLICATION, [f, x]) if f.is_name() => {
+                self.of(x, g, at)?;
+                return Ok(self.values.get(f.text().as_str()).cloned());
+            }
+            // A sum of square matrices, summed in their ring (`matrix-sigma`).
+            (MATRIX_SIGMA, [_, from, to, term]) => {
+                self.of(from, g, at)?;
+                self.of(to, g, at)?;
+                let Some(matrix) = self.of(term, g, at)? else {
+                    return Ok(None);
+                };
+                self.square(&matrix, node, g, at)?;
+                matrix
+            }
             _ => {
                 for part in parts {
                     self.of(part, g, at)?;
@@ -412,6 +438,10 @@ impl Shapes {
                 Some(wider(self.scalar_entries(c), self.entries_of(a)?))
             }
             (MATRIX_POWER, [a, _]) => self.entries_of(a),
+            (MATRIX_SIGMA, [_, _, _, term]) => self.entries_of(term),
+            (APPLICATION, [f, _]) if f.is_name() => {
+                self.values.get(f.text().as_str()).map(Shape::entries)
+            }
             _ => None,
         }
     }

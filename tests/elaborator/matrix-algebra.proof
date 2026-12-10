@@ -65,3 +65,16 @@ theorem matrix-algebra-complex
 
 1.  (t · I − A) · B = t · B − A · B + A^0 · B − B
     algebra, from H5
+
+theorem matrix-algebra-sigma
+  note        Sums of matrices, each a word of its own, its terms the values
+              of a map into matrices and powers to the sum's index.
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  let c : {0, …, n} → ℂ                                               (H3)
+  let B : {0, …, n} → the n × n matrices over ℂ                       (H4)
+  assume Σ(k = 0 to n) c(k) · A^k = Σ(k = 0 to n) B(k)                (H5)
+  then A · Σ(k = 0 to n) c(k) · A^k = A · Σ(k = 0 to n) B(k)
+
+1.  A · Σ(k = 0 to n) c(k) · A^k = A · Σ(k = 0 to n) B(k)
+    algebra, from H5

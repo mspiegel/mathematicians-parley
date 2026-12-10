@@ -1896,6 +1896,21 @@ notation sum
               Σ(k = 0 to n) d(k)·10^k − Σ(k = 0 to n) d(k) is one sum less
               another, and a sum of a sum or a difference writes its brackets.
 
+notation matrix-sigma
+  pattern     Σ(_ = _ to _) _
+  sort        number, number, number, matrix → matrix
+  level       summation
+  binds       hole 1 over hole 4
+  reads       the sum of the matrices, from, to, of
+  metamath-syntax gsum in the ring of the square matrices of hole 4's size
+  metamath-builds @rows4 @ring4 cmat co _1 _2 _3 cfz co _4 cmpt cgsu co
+  note        Σ(k = 0 to n) c(k)·A^k, a sum of matrices of one size, told
+              apart from a sum of numbers by what it sums, as `matrix-sum`
+              is from `+`. set.mm sums in the ring of square matrices, whose
+              sum is the sum entry by entry (`matplusg`), so its laws of
+              sums in a group (`gsumfzsplit`, `telgsumfz`) and of products
+              in a ring (`gsummulc1`, `gsummulc2`) are the records' proofs.
+
 notation product
   pattern     ∏(_ = _ to _) _
   sort        number, number, number, number → number

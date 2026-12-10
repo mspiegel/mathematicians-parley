@@ -20,9 +20,9 @@ use crate::matching::Defined;
 use crate::methods::membership::{self as members, Facts, Range, Summed};
 use crate::notations::{
     AT_MOST, CLOSED_INTERVAL, CONDITIONAL, DERIVATIVE, EQUALITY, FUNCTION_LIMIT,
-    IMPLICATION, INTEGERS, INTEGER_RANGE, INTEGRAL, LESS, LOGICAL_NOT, MAP, MEMBERSHIP,
-    MINUS, NATURALS0, NTH_DERIVATIVE, OPEN_INTERVAL, REAL_POWER, SERIES, SUM_OVER,
-    TENDS_TO, THERE_IS, THERE_IS_SOME, UNARY_MINUS,
+    IMPLICATION, INTEGERS, INTEGER_RANGE, INTEGRAL, LESS, LOGICAL_NOT, MAP,
+    MATRIX_SIGMA, MEMBERSHIP, MINUS, NATURALS0, NTH_DERIVATIVE, OPEN_INTERVAL,
+    REAL_POWER, SERIES, SUM_OVER, TENDS_TO, THERE_IS, THERE_IS_SOME, UNARY_MINUS,
 };
 use crate::sorts;
 use crate::targets::{shape_part, ShapeWord};
@@ -496,7 +496,7 @@ fn walk(node: &Node, place: &Place, reading: &Reading, out: &mut Vec<Asked>) {
         }
     }
     let opened_at: Option<(usize, Place)> = match (node.notation(), kids) {
-        (SUM | PRODUCT, [index, start, end, _]) if index.is_name() => {
+        (SUM | PRODUCT | MATRIX_SIGMA, [index, start, end, _]) if index.is_name() => {
             let mut inner = place.clone();
             if let Some(system) = citing::index_system(start) {
                 inner.letters.insert(index.text().to_string(), system);

@@ -12,10 +12,10 @@ use super::*;
 use crate::lean::doc::bridges::BridgeModule;
 use crate::lean::doc::{Op, Source, TermKind};
 use crate::notations::{
-    COLUMN_REPLACED, COMPLEX_MATRICES, COMPLEX_VECTORS, DETERMINANT, IDENTITY_MATRIX,
-    MATRIX_DIFFERENCE, MATRIX_ENTRY, MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SUM,
-    MATRIX_TIMES_VECTOR, REAL_MATRICES, REAL_VECTORS, SCALAR_TIMES_MATRIX,
-    VECTOR_ENTRY, ZERO_MATRIX,
+    APPLICATION, COLUMN_REPLACED, COMPLEX_MATRICES, COMPLEX_VECTORS, DETERMINANT,
+    IDENTITY_MATRIX, MATRIX_DIFFERENCE, MATRIX_ENTRY, MATRIX_POWER, MATRIX_PRODUCT,
+    MATRIX_SIGMA, MATRIX_SUM, MATRIX_TIMES_VECTOR, REAL_MATRICES, REAL_VECTORS,
+    SCALAR_TIMES_MATRIX, VECTOR_ENTRY, ZERO_MATRIX,
 };
 
 /// Where the bridges' matrix definitions are.
@@ -334,6 +334,9 @@ impl Writer<'_> {
                     }
                 }
             }
+            // A value of a map into a set of matrices, `B k`.
+            (APPLICATION, [f, x]) => self.matrix_value(f, x),
+            (MATRIX_SIGMA, _) => self.matrix_sum(node),
             (NAME, _) => match self.letters.get(node.text().as_str()) {
                 Some(ty @ (LetterType::Matrix { .. } | LetterType::Vector { .. })) => {
                     Route::Built(Printed::letter(
@@ -345,6 +348,79 @@ impl Writer<'_> {
             },
             _ => Route::no(format!("{} as a matrix", node.notation_name())),
         }
+    }
+
+    /// f(x) of a map a `let` line types into a set of matrices, `f x` at
+    /// their type.
+    fn matrix_value(&self, f: &Node, x: &Node) -> Route<Printed> {
+        let Some(
+            map @ LetterType::Map {
+                from,
+                to: Members::Matrices(ty),
+            },
+        ) = self.letters.get(f.text().as_str())
+        else {
+            return Route::no(format!("{} is no map into a set of matrices", f.text()));
+        };
+        let x = match from {
+            Members::Numbers(n) => self.number(x, *n),
+            _ => return Route::no("a map into matrices from what are no numbers"),
+        };
+        x.map(|x| {
+            Printed::of(
+                TermKind::App {
+                    head: Box::new(Printed::letter(
+                        super::super::names::letter(&f.text()),
+                        map.lean_type(),
+                    )),
+                    args: vec![super::super::doc::Arg::Explicit(x)],
+                    explicit: false,
+                },
+                (**ty).clone(),
+            )
+        })
+    }
+
+    /// Σ(k = a to b) X of square matrices, `∑ k ∈ Finset.Icc a b, X`, at
+    /// the type of its terms.
+    fn matrix_sum(&self, node: &Node) -> Route<Printed> {
+        let s = match self.summed(node) {
+            Route::Built(s) => s,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        let Over::Range { from, to } = s.over else {
+            return Route::no("a sum of matrices over other than a range");
+        };
+        let set = match (
+            self.number_fixed(from, Num::Int),
+            self.number_fixed(to, Num::Int),
+        ) {
+            (Route::Built(f), Route::Built(t)) => icc(f, t),
+            (Route::Declined(d), _) | (_, Route::Declined(d)) => {
+                return Route::Declined(d)
+            }
+        };
+        let term = match s.inner.matrix_term(s.term) {
+            Route::Built(t) => t,
+            declined => return declined,
+        };
+        let Some(ty) = term.ty.clone() else {
+            return Route::no("a sum of terms of no type");
+        };
+        Route::Built(Printed::of(
+            TermKind::Bound {
+                form: super::super::doc::BoundForm::BigOp {
+                    product: false,
+                    finite: false,
+                    set: Box::new(set),
+                    need: 0,
+                },
+                letter: super::super::names::letter(&s.index.text()),
+                letter_ty: LeanType::Num(Num::Int),
+                body: Box::new(term),
+            },
+            ty,
+        ))
     }
 
     /// A number a matrix or a vector gives, with its type: an entry,

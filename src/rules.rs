@@ -106,6 +106,10 @@ pub const CONGRUENCE: &[(&str, &[usize], &str)] = &[
     ("cin", &[0], "ineq1d"),
     ("cin", &[1], "ineq2d"),
     ("cin", &[0, 1], "ineq12d"),
+    // A constant map, as a scalar times a matrix holds its scalar.
+    ("cxp", &[0], "xpeq1d"),
+    ("cxp", &[1], "xpeq2d"),
+    ("cxp", &[0, 1], "xpeq12d"),
     ("wss", &[0], "sseq1d"),
     ("wss", &[1], "sseq2d"),
     ("wss", &[0, 1], "sseq12d"),

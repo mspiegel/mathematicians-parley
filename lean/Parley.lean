@@ -1256,6 +1256,7 @@ public import Parley.Tests.Elaborator.MatrixAlgebra.MatrixAlgebraMultipliedOnThe
 public import Parley.Tests.Elaborator.MatrixAlgebra.MatrixAlgebraMultipliedOnTheRight
 public import Parley.Tests.Elaborator.MatrixAlgebra.MatrixAlgebraFromNumbers
 public import Parley.Tests.Elaborator.MatrixAlgebra.MatrixAlgebraComplex
+public import Parley.Tests.Elaborator.MatrixAlgebra.MatrixAlgebraSigma
 public import Parley.Tests.Elaborator.ModOnTheReals.OneModAReal
 public import Parley.Tests.Elaborator.ModOnTheReals.TheFractionalPart
 public import Parley.Tests.Elaborator.Notations.AMemberOfANonemptySet

@@ -274,6 +274,9 @@ impl Writer<'_> {
         if node.notation() == INTEGER_RANGE {
             return Some(Members::Numbers(Num::Int));
         }
+        if let Some(Route::Built(ty)) = self.matrix_letter(node) {
+            return Some(Members::Matrices(Box::new(ty.lean_type())));
+        }
         self.members_of(node).or_else(|| {
             (node.notation() == NUMBER_SYSTEMS)
                 .then(|| system_of(node))
@@ -414,6 +417,13 @@ impl Writer<'_> {
 
     /// A set, a member of one, or a map, as Lean writes it.
     pub fn set_term(&self, node: &Node) -> Route<Printed> {
+        // A set of matrices of one size is all of their Lean type.
+        if let Some(Route::Built(ty)) = self.matrix_letter(node) {
+            return Route::Built(Printed::cast(
+                Printed::head("Set.univ", Source::Mathlib),
+                LeanType::Set(Box::new(ty.lean_type())),
+            ));
+        }
         if node.is_name() {
             let name = super::names::letter(&node.text());
             return match self.letters.get(node.text().as_str()) {
