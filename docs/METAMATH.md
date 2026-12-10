@@ -1165,34 +1165,39 @@ of them proved in turn and joined by `jca`.
 **`algebra` between matrices** (`METHODS.md`, Matrices) is proved in three
 parts, and nothing is searched.
 
-1. *The cited equations, combined.* Each is multiplied as the record says:
-   by `oveq2` or `oveq1` with the product at its own sizes for a matrix
-   multiplier, and with the scalar form for a number. The results are added
-   with `oveq12`, which gives one equation P = Q.
-2. *Both sides brought to one normal form.* `L oF + Q` and `R oF + P` are
-   each rewritten to a sum of terms `c · w`, associated to the left and in
-   the checker's term order. In each term, c is a number in the number
-   engine's normal form and w is a product of matrix atoms associated to
-   the right.
-   - Products are expanded by set.mm's laws of `maMul` at each product's
-     own sizes: `mamudi`, `mamudir`, `mamuass`, `mamuvs1`, `mamuvs2`,
-     `mamulid` and `mamurid`, with `mat1` for the identity.
-   - Sums and numbers use the laws of `oF`: `caofcom`, `caofass`, `caofdi`,
-     `caofdir`, `caofid0l`, `caofid0r` and `ofnegsub`.
-   - Two terms with the same w are joined by `caofdir`, and their numbers
-     are added by the number engine. A term whose number comes to 0 is
-     dropped.
-   - Each rewrite reaches its place by `oveq1` or `oveq2`, as among numbers.
-   - The hypotheses each law asks are side conditions:
-     - the index sets are finite, by `fzfid`;
-     - each matrix is in its `( RR ^m ( I X. J ) )`, by its `let` line, or
-       by `mamucl` and the `oF` closure laws;
-     - each number is in ℂ.
-3. *Cancelled.* The two normal forms are one term, so L + Q = R + P. With P
-   = Q, a lemma in `matrices.bridge` cancels Q and leaves L = R.
+1. *Products multiplied out.* Each cited equation is first multiplied as
+   the record says: by `oveq2` or `oveq1`, with the product at its own
+   sizes, for a matrix multiplier. Then every product, in the claim's sides
+   and in each cited equation, is multiplied out by set.mm's laws of
+   `maMul` at each product's own sizes:
+   - `mamudi` and `mamudir` for a sum;
+   - `mamuass` to associate;
+   - `mamuvs1` and `mamuvs2` to move a number out;
+   - `mamulid` and `mamurid` for the identity, which `mat1` writes as their
+     map;
+   - a lemma in `matrices.bridge`, made from `mamudi` and the number law,
+     for a product over a difference.
 
-A numeral power `A^k` is first written as a product, by the definition of
-`.g` in the matrix ring's multiplicative monoid.
+   A numeral power `A^k` is first written as a product, by the definition
+   of `.g` in the matrix ring's multiplicative monoid. What is left is sums,
+   differences and numbers times *words*: products of matrix atoms,
+   associated to the right.
+2. *Entry by entry.* Two matrices are equal where every entry is
+   (`eqfnfvd`). At an entry z, the entry of a sum or difference is the sum
+   or difference of the entries (`fnfvof`). The entry of a number times a
+   matrix is the number times the entry (`fvconst2g`). Each equation
+   becomes an equation of numbers, whose atoms are the entries of the
+   words. Each such entry is in ℂ by `elmapi` and `ffvelcdmd`, from its
+   word's membership.
+3. *The number engine.* The claim's equation at z follows from the cited
+   equations at z by the number `algebra` engine, each taken times its
+   number as the record says.
+
+The hypotheses each law asks are side conditions:
+- the index sets are finite, by `fzfid`;
+- each matrix is in its `( RR ^m ( I X. J ) )`, by its `let` line, or by
+  `mamucl` and the `oF` closure laws;
+- each number is in ℂ.
 
 ### What algebra costs
 
