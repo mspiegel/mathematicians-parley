@@ -551,8 +551,9 @@ fn members(
 }
 
 /// The sorts a term may have to fill any hole: every sort of a term.
-pub const TERM_SORTS: [&str; 10] = [
+pub const TERM_SORTS: [&str; 11] = [
     "number",
+    "function",
     "set",
     "point",
     "pair",
@@ -1221,7 +1222,25 @@ fn set_read(
         Err(Stop::Waits(_)) => return Ok(None),
         Err(defect) => return Err(defect),
     };
-    Ok(read.map(|node| node.sort().clone()).filter(is_set))
+    Ok(read
+        .map(|node| sort_in_full(sentence.g, &node))
+        .filter(is_set))
+}
+
+/// The sort of `node` in full: the one the reading gave it, or where that
+/// is only a category, what its notation's `sort` field says it yields,
+/// `set of function from α to α` of `the permutations of X`.
+pub fn sort_in_full(g: &Grammar, node: &Node) -> Sort {
+    if node.sort().full().is_some() {
+        return node.sort().clone();
+    }
+    g.notations
+        .iter()
+        .find(|m| m.wanted.is_none() && m.spelling() == node.spelling())
+        .and_then(|m| m.yields_whole.as_ref())
+        .and_then(|whole| Sort::of_whole(whole.clone()))
+        .filter(|full| full.name() == node.sort().name())
+        .unwrap_or_else(|| node.sort().clone())
 }
 
 /// The sort of each letter the tokens put in a set that says what it holds,

@@ -27,7 +27,7 @@ regex!(ANY_ORDER_OF, r"^any order of holes (\d+) and (\d+)$");
 regex!(CONTEXT_WHOLE, r"^@[a-z]+[0-9]*$");
 regex!(CONTEXT, r"@[a-z]+[0-9]*");
 // A part of the shape of the matrix or vector in a hole, `@rows1`.
-regex!(SHAPE_PART, r"^@(rows|cols|ring)([0-9]+)$");
+regex!(SHAPE_PART, r"^@(rows|cols|ring|set)([0-9]+)$");
 
 pub const FOLDED: &str = "folded";
 
@@ -70,6 +70,9 @@ pub enum ShapeWord {
     Columns,
     /// The field its entries are in, RRfld or CCfld.
     Ring,
+    /// The set a map in the hole permutes, X of σ ∈ the permutations of
+    /// X, as the facts where it is written say: no shape of a matrix.
+    Set,
 }
 
 /// A token taking part of the shape of what fills a hole: `@rows1` is the
@@ -89,6 +92,7 @@ pub fn shape_part(token: &str) -> Option<ShapePart> {
     let word = match &caught[1] {
         "rows" => ShapeWord::Rows,
         "cols" => ShapeWord::Columns,
+        "set" => ShapeWord::Set,
         _ => ShapeWord::Ring,
     };
     Some(ShapePart {

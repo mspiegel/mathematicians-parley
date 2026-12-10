@@ -1,11 +1,14 @@
-//! The planted cases about matrices and vectors: sizes that do not fit, and
-//! entries whose indices nothing puts in range.
+//! The planted cases about matrices, vectors and permutations: sizes that
+//! do not fit, entries whose indices nothing puts in range, and a function
+//! used as a term where nothing supports it.
 
 use super::*;
 
 const FILE: &str = "tests/notations/matrices.proof";
 
 const ALGEBRA: &str = "tests/elaborator/matrix-algebra.proof";
+
+const PERMUTATIONS: &str = "tests/notations/permutations.proof";
 
 pub(super) fn cases() -> Vec<Case> {
     vec![
@@ -133,6 +136,28 @@ pub(super) fn cases() -> Vec<Case> {
                     .to_string(),
             )],
             "t · X ≠ X says two matrices differ, and algebra decides only equations between matrices",
+        ),
+        // A function is a term only as a member of a set of functions so
+        // far (`SYNTAX.md`): an equation of two is refused where it is read.
+        case(
+            "an equation of two permutations",
+            vec![edit(
+                PERMUTATIONS,
+                Some("  assume sgn(σ) = 1                                                   (H3)".to_string()),
+                "  assume σ = σ                                                        (H3)".to_string(),
+            )],
+            "'σ = σ' puts the function σ where `_ = _` takes a term; a function stands as a term only as a member of a set of functions, so far",
+        ),
+        // sgn(σ) asks that σ is a permutation of the set a line says it
+        // permutes; a map no line says permutes a set is not one.
+        case(
+            "the sign of a map no line says is a permutation",
+            vec![edit(
+                PERMUTATIONS,
+                Some("  let σ ∈ the permutations of {1, …, m}                               (H2)".to_string()),
+                "  let σ : {1, …, m} → {1, …, m}                                       (H2)".to_string(),
+            )],
+            "step 1 writes sgn(σ), which asks σ ∈ the permutations of @set1, and nothing it cites or requires says so",
         ),
     ]
 }

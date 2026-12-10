@@ -1657,6 +1657,8 @@ public import Parley.Tests.Notations.Numbers.SqrtFourNotIrrational
 public import Parley.Tests.Notations.Pairs.AFunctionOnPairs
 public import Parley.Tests.Notations.Pairs.AnIntervalAndAPair
 public import Parley.Tests.Notations.Pairs.APointByItsCoordinates
+public import Parley.Tests.Notations.Permutations.ASignOfAPermutation
+public import Parley.Tests.Notations.Permutations.ASumOverThePermutations
 public import Parley.Tests.Notations.Powers.ARealPowerOfAPositiveReal
 public import Parley.Tests.Notations.Powers.AFractionForAnExponent
 public import Parley.Tests.Notations.Powers.TheCubeOfACubeRoot

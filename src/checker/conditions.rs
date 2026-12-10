@@ -199,8 +199,9 @@ fn entries_of(value: &str) -> Vec<&str> {
 
 /// Each hole's name and sort, by the record's `sort` field: `number,
 /// number → number` gives `_1` and `_2` numbers. A matrix in hole k gives
-/// its sizes as numbers too, `@rowsk` and `@colsk`, and a vector its
-/// length, `@rowsk` (`targets::shape_part`).
+/// its sizes as numbers too, `@rowsk` and `@colsk`, a vector its length,
+/// `@rowsk`, and a map the set it permutes, `@setk`
+/// (`targets::shape_part`).
 fn hole_sorts(r: &Record) -> Sorts {
     let Some(sort) = r.field("sort") else {
         return Sorts::new();
@@ -213,7 +214,12 @@ fn hole_sorts(r: &Record) -> Sorts {
         .filter(|s| !s.is_empty());
     for (i, s) in holes.enumerate() {
         let k = i + 1;
-        out.insert(Symbol::of(&format!("_{k}")), Sort::of(s));
+        // A map's category is a function's, whatever it maps between.
+        let category = match s.starts_with("function from") {
+            true => "function",
+            false => s,
+        };
+        out.insert(Symbol::of(&format!("_{k}")), Sort::of(category));
         let sizes: &[&str] = match s {
             "matrix" => &["rows", "cols"],
             "vector" => &["rows"],
@@ -221,6 +227,11 @@ fn hole_sorts(r: &Record) -> Sorts {
         };
         for size in sizes {
             out.insert(Symbol::of(&format!("@{size}{k}")), Sort::of("number"));
+        }
+        // A map of a set to itself in hole k, σ of sgn(σ): the set it
+        // permutes, `@setk`, which the facts where it is written name.
+        if s.starts_with("function from") {
+            out.insert(Symbol::of(&format!("@set{k}")), Sort::of("set"));
         }
     }
     out

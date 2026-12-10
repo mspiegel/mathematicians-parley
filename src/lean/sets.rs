@@ -38,6 +38,9 @@ pub const INVERSE: &str = "LeanBridges.Functions.inverse";
 /// The functions from X to Y, in the bridges: functions on X itself.
 const FUNCTIONS_FROM: &str = "LeanBridges.Functions.functions_from";
 
+/// The permutations of X, in the bridges: functions on X itself.
+const PERMUTATIONS: &str = "LeanBridges.Functions.permutations";
+
 /// The polynomial functions with complex coefficients, set.mm's `Poly ℂ`,
 /// in the bridges: a page's polynomial is a function from ℂ to ℂ it holds.
 const POLYNOMIALS: &str = "LeanBridges.Polynomials.polynomials";
@@ -202,6 +205,18 @@ impl Writer<'_> {
                     on: Box::new(self.set_term(from).built()?),
                     from: Box::new(self.set_members(from)?),
                     to: Box::new(self.set_members(to)?),
+                })
+            }
+            // The permutations of X hold functions on X itself into X.
+            notations::PERMUTATIONS => {
+                let [on] = node.children() else {
+                    return None;
+                };
+                let members = self.set_members(on)?;
+                Some(Members::Maps {
+                    on: Box::new(self.set_term(on).built()?),
+                    from: Box::new(members.clone()),
+                    to: Box::new(members),
                 })
             }
             SINGLETON | LISTED_TWO | LISTED_THREE | LISTED_FOUR => node
@@ -853,6 +868,7 @@ impl Writer<'_> {
             SET_IMAGE => self.set_image(node),
             APPLICATION => self.map_applied(node),
             notations::FUNCTIONS_FROM => self.functions_set(node),
+            notations::PERMUTATIONS => self.permutations_set(node),
             other => Route::no(format!("{} as a set", other.name())),
         }
     }
@@ -878,6 +894,26 @@ impl Writer<'_> {
             )),
             (Route::Declined(d), _) | (_, Route::Declined(d)) => Route::Declined(d),
         }
+    }
+
+    /// The permutations of X as a set: functions on X itself, as the
+    /// functions from X to Y are, that take X one-to-one onto X, the
+    /// bridges' `permutations X`.
+    fn permutations_set(&self, node: &Node) -> Route<Printed> {
+        let [set] = node.children() else {
+            return Route::no("the permutations of other than one set");
+        };
+        let Some(members) = self.members_of(node) else {
+            return Route::no("the permutations of a set with no Lean type");
+        };
+        self.set_term(set).map(|x| {
+            Printed::applied(
+                PERMUTATIONS,
+                Source::Bridge(BridgeModule::Functions),
+                vec![x],
+                LeanType::Set(Box::new(members.member_type())),
+            )
+        })
     }
 
     /// The map letter whose inverse an image is taken under, the f of

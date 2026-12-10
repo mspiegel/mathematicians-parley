@@ -8,6 +8,7 @@ public import Mathlib.Data.Set.Defs
 public import Mathlib.Data.Set.Operations
 public import Mathlib.Data.Set.Finite.Range
 public import Mathlib.Basic.Finite.Prod
+public import Mathlib.GroupTheory.Perm.Sign
 
 /-!
 # Functions
@@ -43,6 +44,29 @@ theorem functions_from_finite {α β : Type*} {X : Set α} {Y : Set β}
   refine (Set.finite_range (fun (g : ↥X → ↥Y) (x : ↥X) => (g x : β))).subset ?_
   intro g hg
   exact ⟨fun x => ⟨g x, hg x⟩, rfl⟩
+
+/-- The permutations of X, set.mm's base of the symmetric group on X:
+functions on X itself that take X one-to-one onto X, as the functions from
+X to Y are functions on X itself. -/
+@[expose] def permutations {α : Type*} (X : Set α) : Set (↥X → α) :=
+  {g | ∃ e : Equiv.Perm ↥X, ∀ x, g x = e x}
+
+/-- The value at x of a function on X itself, g(x) as the page writes it;
+0 off X, as a vector's entry is off the vector. -/
+noncomputable def valueOf {α β : Type*} [Zero β] {X : Set α} (g : ↥X → β) (x : α) : β := by
+  classical
+  exact if h : x ∈ X then g ⟨x, h⟩ else 0
+
+/-- The sign of a permutation of a finite X, 1 or −1, Mathlib's
+`Equiv.Perm.sign`; 0 of a map that is none or of an infinite X, as
+`x / 0` is 0: that the map is a permutation of a finite set is the sign's
+condition, which the checker asks wherever the sign is written. -/
+noncomputable def sgn {α : Type*} {X : Set α} (g : ↥X → α) : ℤ := by
+  classical
+  exact if h : X.Finite ∧ ∃ e : Equiv.Perm ↥X, ∀ x, g x = e x then
+    haveI := h.1.fintype
+    ((Equiv.Perm.sign h.2.choose : ℤˣ) : ℤ)
+  else 0
 
 /-- g⁻¹ undoes a one-to-one g on its domain. -/
 theorem inverse_of_value {α β : Type*} [Nonempty α] (g : α → β) (A : Set α) (x : α)

@@ -22,7 +22,8 @@ use crate::notations::{
     AT_MOST, CLOSED_INTERVAL, CONDITIONAL, DERIVATIVE, EQUALITY, FUNCTION_LIMIT,
     IMPLICATION, INTEGERS, INTEGER_RANGE, INTEGRAL, LESS, LOGICAL_NOT, MAP,
     MATRIX_SIGMA, MEMBERSHIP, MINUS, NATURALS0, NTH_DERIVATIVE, OPEN_INTERVAL,
-    REAL_POWER, SERIES, SUM_OVER, TENDS_TO, THERE_IS, THERE_IS_SOME, UNARY_MINUS,
+    PERMUTATIONS, REAL_POWER, SERIES, SUM_OVER, TENDS_TO, THERE_IS, THERE_IS_SOME,
+    UNARY_MINUS,
 };
 use crate::sorts;
 use crate::targets::{shape_part, ShapeWord};
@@ -593,7 +594,6 @@ fn ask(
     reading: &Reading,
 ) -> Option<Asked> {
     let known = reading.known;
-    let put = names_put(&condition.formula, holes, reading)?;
     let mut facts = reading.held.facts.clone();
     facts.extend(place.opened.iter().cloned());
     facts.extend(place.within.iter().map(|w| w.fact.clone()));
@@ -613,6 +613,7 @@ fn ask(
         facts.extend(said);
         &wider
     };
+    let put = names_put(&condition.formula, holes, &facts, reading)?;
     let given = Facts {
         facts: &facts,
         letters: place.letters.clone(),
@@ -651,7 +652,12 @@ fn ask(
 /// where the term has no shape: a matrix whose parts do not fit, which
 /// `check_shapes` reports. Every matrix the page names has one, by its
 /// `let` line or its define.
-fn names_put(formula: &Node, holes: &[&Node], reading: &Reading) -> Option<Binding> {
+fn names_put(
+    formula: &Node,
+    holes: &[&Node],
+    facts: &[Node],
+    reading: &Reading,
+) -> Option<Binding> {
     let known = reading.known;
     let mut put = Binding::new();
     for (i, hole) in holes.iter().enumerate() {
@@ -662,6 +668,21 @@ fn names_put(formula: &Node, holes: &[&Node], reading: &Reading) -> Option<Bindi
             continue;
         };
         let term = holes.get(part.hole.checked_sub(1)?)?;
+        // The set a map permutes is what a fact where it is written says,
+        // σ ∈ the permutations of X. Where none says it, the name stays
+        // unput, and the condition is one nothing shows.
+        if part.word == ShapeWord::Set {
+            let introduced: Vec<Node> = membership_places(known, reading.at.step)
+                .into_iter()
+                .map(|at| at.written)
+                .collect();
+            if let Some(set) =
+                permuted_by(term, facts).or_else(|| permuted_by(term, &introduced))
+            {
+                put.insert(Symbol::of(&name), set.clone());
+            }
+            continue;
+        }
         let at = WrittenAt {
             path: &known.thm.path,
             line: reading.at.line,
@@ -672,11 +693,26 @@ fn names_put(formula: &Node, holes: &[&Node], reading: &Reading) -> Option<Bindi
         let size = match part.word {
             ShapeWord::Rows => shape.rows(),
             ShapeWord::Columns => shape.columns()?,
-            ShapeWord::Ring => return None,
+            ShapeWord::Ring | ShapeWord::Set => return None,
         };
         put.insert(Symbol::of(&name), size.clone());
     }
     Some(put)
+}
+
+/// The set X a fact says `term` is a permutation of, `term ∈ the
+/// permutations of X`; None where no fact says so.
+fn permuted_by<'f>(term: &Node, facts: &'f [Node]) -> Option<&'f Node> {
+    facts
+        .iter()
+        .find_map(|fact| match (fact.notation(), fact.children()) {
+            (MEMBERSHIP, [x, set])
+                if x.spelt_alike(term) && set.notation() == PERMUTATIONS =>
+            {
+                set.children().first()
+            }
+            _ => None,
+        })
 }
 
 /// What a line the claim rests on says at every member of `set`, read at
@@ -855,19 +891,22 @@ impl Shower<'_> {
                 return Some(by);
             }
         }
-        if !term.is_name() || set.notation() != INTEGER_RANGE {
+        // A letter in a range, or a permutation of a set, as its
+        // introducing line puts it, is said once there.
+        if !term.is_name() || !matches!(set.notation(), INTEGER_RANGE | PERMUTATIONS) {
             return None;
         }
-        let [start, end] = set.children() else {
-            return None;
-        };
-        let summed = self
-            .place
-            .ranged
-            .get(term.text().as_str())
-            .is_some_and(|r| known.alike(&r.start, start) && known.alike(&r.end, end));
-        if summed {
-            return Some(ConditionBy::Opened { line: fact.clone() });
+        if let [start, end] = set.children() {
+            let summed = self
+                .place
+                .ranged
+                .get(term.text().as_str())
+                .is_some_and(|r| {
+                    known.alike(&r.start, start) && known.alike(&r.end, end)
+                });
+            if summed {
+                return Some(ConditionBy::Opened { line: fact.clone() });
+            }
         }
         membership_places(known, self.reading.at.step)
             .into_iter()

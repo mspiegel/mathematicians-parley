@@ -152,6 +152,36 @@ impl Whole {
         })
     }
 
+    /// `read`, with each sort variable read as a sort left open: `set of
+    /// function from α to α` is a set of functions, whatever they map.
+    pub fn read_open(text: &str) -> Option<Whole> {
+        let text = str::trim(text);
+        if let Some(rest) = text.strip_prefix("set of ") {
+            return Some(Whole::Set(Arc::new(Whole::read_open(rest)?)));
+        }
+        if let Some(rest) = text.strip_prefix("property of ") {
+            return Some(Whole::Property(Arc::new(Whole::read_open(rest)?)));
+        }
+        if let Some(rest) = text.strip_prefix("function from ") {
+            let (from, to) = rest.split_once(" to ")?;
+            return Some(Whole::Function(
+                Arc::new(Whole::read_open(from)?),
+                Arc::new(Whole::read_open(to)?),
+            ));
+        }
+        if let Some(rest) = text.strip_prefix("pair of ") {
+            let (first, second) = rest.split_once(" and ")?;
+            return Some(Whole::Pair(
+                Arc::new(Whole::read_open(first)?),
+                Arc::new(Whole::read_open(second)?),
+            ));
+        }
+        match text {
+            "α" | "β" | "γ" => Some(Whole::Open),
+            _ => Whole::read(text),
+        }
+    }
+
     /// The sort as a record's `sort` line writes it, the text `read` reads
     /// back: `set of number`. None where any part is left open, which a
     /// `sort` line writes as a sort variable and not as one sort.

@@ -47,6 +47,7 @@ mod formulas;
 mod graphs;
 mod matrices;
 mod operators;
+mod permutations;
 
 /// What a letter is in Lean.
 #[derive(Clone, Debug, PartialEq, Eq)]

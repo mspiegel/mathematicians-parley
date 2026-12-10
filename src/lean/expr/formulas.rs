@@ -11,7 +11,7 @@ use crate::notations::{
     DERIVATIVE, DIFFERENTIABLE, DISJUNCTION, EQUAL_CHAIN, EXISTS, FOR_ALL_SETS,
     FUNCTIONS_FROM, FUNCTION_LIMIT, FUNCTION_ON, FUNCTION_TYPE, HOLDS_OF, IMPLICATION,
     INCIDENT, JOINS, LISTED_FOUR, LISTED_THREE, LISTED_TWO, NTH_DERIVATIVE, OPEN, PAIR,
-    POWER, POWERSET, SINGLETON, SUBSET, TENDS_TO, THERE_IS_SOME,
+    PERMUTATIONS, POWER, POWERSET, SINGLETON, SUBSET, TENDS_TO, THERE_IS_SOME,
 };
 
 impl Writer<'_> {
@@ -761,6 +761,9 @@ impl Writer<'_> {
         if set.notation() == FUNCTIONS_FROM {
             return self.in_functions_from(x, set);
         }
+        if set.notation() == PERMUTATIONS {
+            return self.in_permutations(x, set);
+        }
         // x ∈ {a, b, c} of numbers: a membership of Lean's sets, in the
         // least type that holds x and every member, so that x is written
         // once, as the page writes it. Ahead of other sets, whose type is
@@ -1128,6 +1131,24 @@ impl Writer<'_> {
             .lean_type();
         let letter = Printed::letter(super::super::names::letter(&f.text()), ty);
         Route::Built(maps_to(letter, sets.from, sets.to))
+    }
+
+    /// `σ ∈ the permutations of X` of a letter that is a function on X
+    /// itself (`Members::Maps`): `σ ∈ permutations X`.
+    fn in_permutations(&self, x: &Node, set: &Node) -> Route<Printed> {
+        let Some(ty @ LetterType::Member(Members::Maps { .. })) =
+            self.letters.get(x.text().as_str()).filter(|_| x.is_name())
+        else {
+            return Route::no(
+                "a membership of the permutations of other than their letter",
+            );
+        };
+        let letter =
+            Printed::letter(super::super::names::letter(&x.text()), ty.lean_type());
+        match self.set_term(set) {
+            Route::Built(s) => relation_of("∈", letter, s),
+            Route::Declined(d) => Route::Declined(d),
+        }
     }
 
     pub(super) fn quantified_over_functions(

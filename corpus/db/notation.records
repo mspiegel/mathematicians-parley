@@ -978,6 +978,7 @@ notation map-arrow
   pattern     _ ∈ _ ↦ _
   sort        α, set of α, β → function from α to β
   level       binder
+  assoc       right
   binds       hole 1 over hole 3
   spells      map themapsending∈to
   reads       maps each of the first in the second to the third
@@ -1020,6 +1021,30 @@ notation functions-from
               notation joins from its two sets and the page does not write.
               set.mm's Y ↑m X, the functions from X to Y, writes the
               codomain first.
+
+notation permutations
+  pattern     the permutations of _
+  sort        set of α → set of function from α to α
+  level       power
+  reads       the permutations of
+  metamath-syntax the base of set.mm's symmetric group of the set
+  metamath-builds _1 csymg cfv cbs cfv
+  note        The one-to-one maps of a set onto itself, which det sums over
+              (`DATABASE.md`). set.mm's Base of SymGrp, the functions X
+              -1-1-onto-> X.
+
+notation sign
+  pattern     sgn(_)
+  sort        function from α to α → number
+  reads       the sign of
+  metamath-syntax pmSgn of the permutation's domain
+  metamath-builds _1 _1 cdm cpsgn cfv cfv
+  condition   _1 ∈ the permutations of @set1
+  note        1 or −1: 1 where the permutation is an even number of swaps.
+              Of a permutation of a finite set, which the condition asks:
+              @set1 is the set a binder or a line where sgn(σ) is written
+              says σ permutes. set.mm's pmSgn takes that set, which σ's
+              domain is.
 
 notation real-matrices
   pattern     the _ × _ matrices over ℝ

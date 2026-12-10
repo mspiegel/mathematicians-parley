@@ -16,7 +16,9 @@ use std::sync::Arc;
 
 use smallvec::SmallVec;
 
-use super::grammar::{fits, parse, wanted_reading, Grammar, Sorts};
+use super::grammar::{
+    fits, holds, parse, sort_in_full, wanted_reading, Grammar, Sorts,
+};
 use super::node::{Node, Sort};
 use super::notation::Notation;
 use super::notation_id::{NotationId, Spelling};
@@ -417,7 +419,12 @@ impl Sentence {
     /// `s(t)` before anything says whether s is a function or a number.
     pub fn read_so_far(&self, g: &Grammar, sorts: &Sorts) -> Checked<Route<Node>> {
         let Some(made) = self.made.as_deref() else {
-            return parse(self.text(), Lexing::Page, g, sorts, &self.path, self.line);
+            let read =
+                parse(self.text(), Lexing::Page, g, sorts, &self.path, self.line)?;
+            if let Built(node) = &read {
+                functions_placed(node, g, (&self.path, self.line))?;
+            }
+            return Ok(read);
         };
         let mut read = Vec::new();
         for part in parts_of(made) {
@@ -426,8 +433,57 @@ impl Sentence {
                 waits => return Ok(waits),
             }
         }
-        made_of(made, read, g, sorts, (&self.path, self.line)).map(Built)
+        let node = made_of(made, read, g, sorts, (&self.path, self.line))?;
+        functions_placed(&node, g, (&self.path, self.line))?;
+        Ok(Built(node))
     }
+}
+
+/// Every function a reading puts in a hole that takes any term stands
+/// where the language supports it: as a member of a set of functions,
+/// beside that set in the same notation, as `σ ∈ the permutations of X`
+/// and `Σ(σ ∈ the permutations of X) …` place it. A function is an object
+/// in mathematics, and the grammar reads it as a term wherever one fits;
+/// what else may be said of one, `f = g` or `{f, g}`, waits on what each
+/// backend makes of it, so a reading saying it is a defect until then.
+fn functions_placed(node: &Node, g: &Grammar, at: (&str, usize)) -> Checked<()> {
+    for n in node.walk() {
+        let Some(notation) = g
+            .notations
+            .iter()
+            .find(|m| m.wanted.is_none() && m.spelling() == n.spelling())
+        else {
+            continue;
+        };
+        let kids = n.children();
+        let beside_functions = kids.iter().any(|k| holds_functions(k, g));
+        for (kid, hole) in kids.iter().zip(&notation.holes) {
+            if hole != "any"
+                || kid.sort().name() != Some("function")
+                || beside_functions
+            {
+                continue;
+            }
+            return Err(Problem::new(
+                at.0,
+                at.1,
+                format!(
+                    "'{}' puts the function {} where `{}` takes a term; a function stands as a term only as a member of a set of functions, so far",
+                    g.print(&n),
+                    g.print(kid),
+                    notation.pattern
+                ),
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Whether `node` is a set of functions, by its sort in full
+/// (`sort_in_full`): a letter a line says holds maps, or `the permutations
+/// of X`, whose node carries only its category.
+fn holds_functions(node: &Node, g: &Grammar) -> bool {
+    holds(&sort_in_full(g, node)).is_some_and(|held| held.name() == Some("function"))
 }
 
 /// The parts a formula said in parts is read from, each one formula the

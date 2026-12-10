@@ -594,6 +594,13 @@ impl Writer<'_> {
                 Route::Declined(d) => Route::Declined(d),
             };
         }
+        // A value of a function on a set itself, or a sign.
+        if let Some(value) = self.map_number(node) {
+            return match value {
+                Route::Built((p, own)) => self.raise(p, own, at),
+                Route::Declined(d) => Route::Declined(d),
+            };
+        }
         // sup S, Mathlib's `sSup S` in the type of S's numbers. Every
         // statement using it says S has a member and an upper bound, so
         // Mathlib's value for any other set is never read.

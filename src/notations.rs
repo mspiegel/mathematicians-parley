@@ -154,4 +154,6 @@ notations! {
     ZERO_MATRIX = 122, "zero-matrix";
     MATRIX_SIGMA = 123, "matrix-sigma";
     ADJUGATE = 124, "adjugate";
+    PERMUTATIONS = 125, "permutations";
+    SIGN = 126, "sign";
 }

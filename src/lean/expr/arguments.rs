@@ -220,6 +220,11 @@ impl Writer<'_> {
         if let Some(entry) = self.matrix_number(node) {
             return entry.map(|(_, own)| own);
         }
+        // A value of a function on a set itself, or a sign, is of the type
+        // its values are.
+        if let Some(value) = self.map_number(node) {
+            return value.map(|(_, own)| own);
+        }
         // A series is a limit, of real numbers as the series-sum item
         // states it.
         if matches!(node.notation(), SERIES | INTEGRAL) {

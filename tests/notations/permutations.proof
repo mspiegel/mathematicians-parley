@@ -1,0 +1,20 @@
+theorem a-sign-of-a-permutation
+  note        sgn(σ) is a number, of a permutation a let line names.
+  let m ∈ ℕ                                                           (H1)
+  let σ ∈ the permutations of {1, …, m}                               (H2)
+  assume sgn(σ) = 1                                                   (H3)
+  then sgn(σ) + 1 = 2
+
+1.  sgn(σ) + 1 = 2
+    algebra, from H3
+
+theorem a-sum-over-the-permutations
+  note        A sum runs over the permutations of a set, its index a map
+              of the set to itself, applied where it is written.
+  let m ∈ ℕ                                                           (H1)
+  let c : {1, …, m} → ℂ                                               (H2)
+  assume Σ(τ ∈ the permutations of {1, …, m}) sgn(τ) · c(τ(1)) = 0    (H3)
+  then 2 · Σ(τ ∈ the permutations of {1, …, m}) sgn(τ) · c(τ(1)) = 0
+
+1.  2 · Σ(τ ∈ the permutations of {1, …, m}) sgn(τ) · c(τ(1)) = 0
+    algebra, from H3

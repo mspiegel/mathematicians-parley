@@ -694,6 +694,16 @@ impl<'a> Elaborator<'a> {
                     Entries::Real => "crefld".to_string(),
                     Entries::Complex => "ccnfld".to_string(),
                 },
+                ShapeWord::Set => {
+                    return Err(self.unreached(
+                        self.at,
+                        format!(
+                            "{} builds the set hole {} permutes, which no shape holds",
+                            node.notation_name(),
+                            part.hole
+                        ),
+                    ))
+                }
             };
             let alone = Regex::new(&format!(r"(?<!\S){}(?!\S)", escape(&token)))
                 .expect("a token as a pattern");
