@@ -1202,7 +1202,10 @@ and j in {1, …, m}. That i and j are in range is the entry's condition,
 asked as a quotient's divisor is. Numerals show it, as do a line saying it,
 a sum whose index runs over the range, and the `let` line that put the
 letter there, `let i ∈ {1, …, n}`, which is said once. An entry of a matrix
-over ℝ is a real number, said once by the matrix's `let` line. A matrix is
+over ℝ is a real number, said once by the matrix's `let` line. So is det(A),
+and the determinant of a matrix built from others, `det(A with column i
+replaced by b)`, is in the system of their entries: real when all are real,
+complex otherwise. A matrix is
 a function of two arguments, so a map of
 two arguments written out, `the map sending i ∈ {1, …, n}, j ∈ {1, …, m} to
 e`, is one. `the n × m matrices over ℝ` is the set of them, written where a
