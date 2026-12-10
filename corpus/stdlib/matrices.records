@@ -1,0 +1,60 @@
+# Standard library: matrices
+#
+# Square matrices over ℝ, their determinants, and a column replaced by a
+# vector: what Cramer's rule rests on.
+#
+# One record per item. A record begins at column 0 with its kind, axiom,
+# theorem or definition, and its name; `mundane` before the kind marks an
+# item a proof takes for granted. A proof imports each item it cites,
+# `import <header> stdlib/matrices/<name>`, where the header is the
+# record's own before its name, as `mundane theorem` or `axiom`. Format is
+# described in DATABASE.md.
+#
+# An item's statement is written in the theorem form of SYNTAX.md: let and
+# assume lines with labels, then a `then` line.
+#
+# Every item carries both:
+#   metamath-proof  how the Metamath build proves it: a set.mm label, the
+#                   full name of a Parley proof or of a bridge, `none` where
+#                   it has nothing to prove, or `not yet implemented`
+#   lean-proof      the same for the Lean build, a Mathlib proof in place of
+#                   a set.mm label
+#
+# Other fields: note, and where the lemma meets the item otherwise,
+# metamath-reads and metamath-hypotheses (DATABASE.md).
+
+
+theorem determinant-of-a-product
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  let B be an n × n matrix over ℝ                                     (H3)
+  then        det(A·B) = det(A)·det(B)
+  metamath-proof metamath-bridges/matrices/gmdetmul
+  metamath-hypotheses H1, none, none
+  note        The determinant is multiplicative.
+  lean-proof  Matrix.det_mul A B
+
+theorem determinant-of-the-identity-with-a-column-replaced
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  let i ∈ {1, …, n}                                                   (H3)
+  then        det(the n × n identity matrix with column i replaced by x) = x(i)
+  metamath-proof metamath-bridges/matrices/gcramer1
+  metamath-hypotheses H1, none, H3
+  note        Expanding along row i: every other row is a row of the
+              identity, and x(i) is left on the diagonal.
+  lean-proof  lean-bridges/matrices/determinant-of-the-identity-with-a-column-replaced
+
+theorem product-with-a-column-of-the-identity-replaced
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  let x be a vector of n real numbers                                 (H3)
+  let b be a vector of n real numbers                                 (H4)
+  let i ∈ {1, …, n}                                                   (H5)
+  assume A·x = b                                                      (H6)
+  then        A·(the n × n identity matrix with column i replaced by x) = A with column i replaced by b
+  metamath-proof metamath-bridges/matrices/gcramer2
+  metamath-hypotheses H1, none, none, none, H5, H6
+  note        Column j of the product is A times column j of the factor:
+              A's own column j where j ≠ i, and A·x = b where j = i.
+  lean-proof  lean-bridges/matrices/product-with-a-column-of-the-identity-replaced

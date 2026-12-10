@@ -1,0 +1,92 @@
+# Matrices, for `proved.mm`.
+#
+# The page's n × n matrix over ℝ is a member of `( RR ^m ( N X. N ) )` with
+# N the numbers 1 to n, and a vector of n real numbers a member of
+# `( RR ^m N )`. set.mm states its matrix theorems in the matrix ring
+# `( N Mat RRfld )`, naming the ring, its base, its product and its
+# determinant by `$e` definitions. Each lemma here states one theorem as the
+# page builds it: the ring's base is `RR ^m ( N X. N )` (`matbas2`, with
+# `rebase`), its product is `maMul` (`matmulr`), the ring's product of reals
+# is `x.` (`remulr`), and RRfld is a commutative ring, being a field
+# (`refld`, `isfld`).
+#
+# - the determinant of a product is the product of the determinants
+#   (`mdetmul`);
+# - the determinant of the identity with column i replaced by x is x(i)
+#   (`cramerimplem1`);
+# - A times the identity with column i replaced by x is A with column i
+#   replaced by A·x (`cramerimplem2`).
+
+$( Matrices over the reals: the determinant of a product, and the identity
+   with a column replaced. $)
+lemma gmdetmul
+  |- ( N e. NN -> ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( B e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) maDet RRfld ) ` ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) B ) ) = ( ( ( ( 1 ... N ) maDet RRfld ) ` A ) x. ( ( ( 1 ... N ) maDet RRfld ) ` B ) ) ) ) )
+  1 eqid |- ( ( 1 ... N ) Mat RRfld ) = ( ( 1 ... N ) Mat RRfld )
+  2 eqid |- ( Base ` ( ( 1 ... N ) Mat RRfld ) ) = ( Base ` ( ( 1 ... N ) Mat RRfld ) )
+  3 eqid |- ( ( 1 ... N ) maDet RRfld ) = ( ( 1 ... N ) maDet RRfld )
+  4 remulr |- x. = ( .r ` RRfld )
+  5 eqid |- ( .r ` ( ( 1 ... N ) Mat RRfld ) ) = ( .r ` ( ( 1 ... N ) Mat RRfld ) )
+  6 mdetmul 1 2 3 4 5 |- ( ( RRfld e. CRing /\ A e. ( Base ` ( ( 1 ... N ) Mat RRfld ) ) /\ B e. ( Base ` ( ( 1 ... N ) Mat RRfld ) ) ) -> ( ( ( 1 ... N ) maDet RRfld ) ` ( A ( .r ` ( ( 1 ... N ) Mat RRfld ) ) B ) ) = ( ( ( ( 1 ... N ) maDet RRfld ) ` A ) x. ( ( ( 1 ... N ) maDet RRfld ) ` B ) ) )
+  7 refld |- RRfld e. Field
+  8 isfld |- ( RRfld e. Field <-> ( RRfld e. DivRing /\ RRfld e. CRing ) )
+  9 mpbi 7 8 |- ( RRfld e. DivRing /\ RRfld e. CRing )
+  10 simpri 9 |- RRfld e. CRing
+  11 mp3an1 10 6 |- ( ( A e. ( Base ` ( ( 1 ... N ) Mat RRfld ) ) /\ B e. ( Base ` ( ( 1 ... N ) Mat RRfld ) ) ) -> ( ( ( 1 ... N ) maDet RRfld ) ` ( A ( .r ` ( ( 1 ... N ) Mat RRfld ) ) B ) ) = ( ( ( ( 1 ... N ) maDet RRfld ) ` A ) x. ( ( ( 1 ... N ) maDet RRfld ) ` B ) ) )
+  12 fzfi |- ( 1 ... N ) e. Fin
+  13 eqid |- ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) = ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. )
+  14 matmulr 1 13 |- ( ( ( 1 ... N ) e. Fin /\ RRfld e. Field ) -> ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) = ( .r ` ( ( 1 ... N ) Mat RRfld ) ) )
+  15 mp2an 12 7 14 |- ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) = ( .r ` ( ( 1 ... N ) Mat RRfld ) )
+  16 oveqi 15 |- ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) B ) = ( A ( .r ` ( ( 1 ... N ) Mat RRfld ) ) B )
+  17 fveq2i 16 |- ( ( ( 1 ... N ) maDet RRfld ) ` ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) B ) ) = ( ( ( 1 ... N ) maDet RRfld ) ` ( A ( .r ` ( ( 1 ... N ) Mat RRfld ) ) B ) )
+  18 eqtrid 17 11 |- ( ( A e. ( Base ` ( ( 1 ... N ) Mat RRfld ) ) /\ B e. ( Base ` ( ( 1 ... N ) Mat RRfld ) ) ) -> ( ( ( 1 ... N ) maDet RRfld ) ` ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) B ) ) = ( ( ( ( 1 ... N ) maDet RRfld ) ` A ) x. ( ( ( 1 ... N ) maDet RRfld ) ` B ) ) )
+  19 rebase |- RR = ( Base ` RRfld )
+  20 matbas2 1 19 |- ( ( ( 1 ... N ) e. Fin /\ RRfld e. Field ) -> ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) = ( Base ` ( ( 1 ... N ) Mat RRfld ) ) )
+  21 mp2an 12 7 20 |- ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) = ( Base ` ( ( 1 ... N ) Mat RRfld ) )
+  22 eleq2i 21 |- ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) <-> A e. ( Base ` ( ( 1 ... N ) Mat RRfld ) ) )
+  23 eleq2i 21 |- ( B e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) <-> B e. ( Base ` ( ( 1 ... N ) Mat RRfld ) ) )
+  24 anbi12i 22 23 |- ( ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ B e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) ) <-> ( A e. ( Base ` ( ( 1 ... N ) Mat RRfld ) ) /\ B e. ( Base ` ( ( 1 ... N ) Mat RRfld ) ) ) )
+  25 sylbi 24 18 |- ( ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ B e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) ) -> ( ( ( 1 ... N ) maDet RRfld ) ` ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) B ) ) = ( ( ( ( 1 ... N ) maDet RRfld ) ` A ) x. ( ( ( 1 ... N ) maDet RRfld ) ` B ) ) )
+  26 ex 25 |- ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( B e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) maDet RRfld ) ` ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) B ) ) = ( ( ( ( 1 ... N ) maDet RRfld ) ` A ) x. ( ( ( 1 ... N ) maDet RRfld ) ` B ) ) ) )
+  27 a1i 26 |- ( N e. NN -> ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( B e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) maDet RRfld ) ` ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) B ) ) = ( ( ( ( 1 ... N ) maDet RRfld ) ` A ) x. ( ( ( 1 ... N ) maDet RRfld ) ` B ) ) ) ) )
+
+lemma gcramer1
+  |- ( N e. NN -> ( Z e. ( RR ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( ( 1 ... N ) maDet RRfld ) ` ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV RRfld ) Z ) ` I ) ) = ( Z ` I ) ) ) )
+  1 eqid |- ( ( 1 ... N ) Mat RRfld ) = ( ( 1 ... N ) Mat RRfld )
+  2 rebase |- RR = ( Base ` RRfld )
+  3 oveq1i 2 |- ( RR ^m ( 1 ... N ) ) = ( ( Base ` RRfld ) ^m ( 1 ... N ) )
+  4 eqid |- ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV RRfld ) Z ) ` I ) = ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV RRfld ) Z ) ` I )
+  5 eqid |- ( ( 1 ... N ) maDet RRfld ) = ( ( 1 ... N ) maDet RRfld )
+  6 cramerimplem1 1 3 4 5 |- ( ( ( ( 1 ... N ) e. Fin /\ RRfld e. CRing /\ I e. ( 1 ... N ) ) /\ Z e. ( RR ^m ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) maDet RRfld ) ` ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV RRfld ) Z ) ` I ) ) = ( Z ` I ) )
+  7 ex 6 |- ( ( ( 1 ... N ) e. Fin /\ RRfld e. CRing /\ I e. ( 1 ... N ) ) -> ( Z e. ( RR ^m ( 1 ... N ) ) -> ( ( ( 1 ... N ) maDet RRfld ) ` ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV RRfld ) Z ) ` I ) ) = ( Z ` I ) ) )
+  8 fzfi |- ( 1 ... N ) e. Fin
+  9 refld |- RRfld e. Field
+  10 isfld |- ( RRfld e. Field <-> ( RRfld e. DivRing /\ RRfld e. CRing ) )
+  11 mpbi 9 10 |- ( RRfld e. DivRing /\ RRfld e. CRing )
+  12 simpri 11 |- RRfld e. CRing
+  13 mp3an12 8 12 7 |- ( I e. ( 1 ... N ) -> ( Z e. ( RR ^m ( 1 ... N ) ) -> ( ( ( 1 ... N ) maDet RRfld ) ` ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV RRfld ) Z ) ` I ) ) = ( Z ` I ) ) )
+  14 com12 13 |- ( Z e. ( RR ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( ( 1 ... N ) maDet RRfld ) ` ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV RRfld ) Z ) ` I ) ) = ( Z ` I ) ) )
+  15 a1i 14 |- ( N e. NN -> ( Z e. ( RR ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( ( 1 ... N ) maDet RRfld ) ` ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV RRfld ) Z ) ` I ) ) = ( Z ` I ) ) ) )
+
+lemma gcramer2
+  |- ( N e. NN -> ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( Z e. ( RR ^m ( 1 ... N ) ) -> ( Y e. ( RR ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( A ( RRfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV RRfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV RRfld ) Y ) ` I ) ) ) ) ) ) )
+  1 eqid |- ( ( 1 ... N ) Mat RRfld ) = ( ( 1 ... N ) Mat RRfld )
+  2 fzfi |- ( 1 ... N ) e. Fin
+  3 refld |- RRfld e. Field
+  4 rebase |- RR = ( Base ` RRfld )
+  5 matbas2 1 4 |- ( ( ( 1 ... N ) e. Fin /\ RRfld e. Field ) -> ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) = ( Base ` ( ( 1 ... N ) Mat RRfld ) ) )
+  6 mp2an 2 3 5 |- ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) = ( Base ` ( ( 1 ... N ) Mat RRfld ) )
+  7 oveq1i 4 |- ( RR ^m ( 1 ... N ) ) = ( ( Base ` RRfld ) ^m ( 1 ... N ) )
+  8 eqid |- ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV RRfld ) Z ) ` I ) = ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV RRfld ) Z ) ` I )
+  9 eqid |- ( ( A ( ( 1 ... N ) matRepV RRfld ) Y ) ` I ) = ( ( A ( ( 1 ... N ) matRepV RRfld ) Y ) ` I )
+  10 eqid |- ( RRfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) = ( RRfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. )
+  11 eqid |- ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) = ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. )
+  12 cramerimplem2 1 6 7 8 9 10 11 |- ( ( ( RRfld e. CRing /\ I e. ( 1 ... N ) ) /\ ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ Y e. ( RR ^m ( 1 ... N ) ) ) /\ ( A ( RRfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y ) -> ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV RRfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV RRfld ) Y ) ` I ) )
+  13 3exp 12 |- ( ( RRfld e. CRing /\ I e. ( 1 ... N ) ) -> ( ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ Y e. ( RR ^m ( 1 ... N ) ) ) -> ( ( A ( RRfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV RRfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV RRfld ) Y ) ` I ) ) ) )
+  14 isfld |- ( RRfld e. Field <-> ( RRfld e. DivRing /\ RRfld e. CRing ) )
+  15 mpbi 3 14 |- ( RRfld e. DivRing /\ RRfld e. CRing )
+  16 simpri 15 |- RRfld e. CRing
+  17 mpan 16 13 |- ( I e. ( 1 ... N ) -> ( ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ Y e. ( RR ^m ( 1 ... N ) ) ) -> ( ( A ( RRfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV RRfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV RRfld ) Y ) ` I ) ) ) )
+  18 expd 17 |- ( I e. ( 1 ... N ) -> ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( Y e. ( RR ^m ( 1 ... N ) ) -> ( ( A ( RRfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV RRfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV RRfld ) Y ) ` I ) ) ) ) )
+  19 com3l 18 |- ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( Y e. ( RR ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( A ( RRfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV RRfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV RRfld ) Y ) ` I ) ) ) ) )
+  20 a1d 19 |- ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( Z e. ( RR ^m ( 1 ... N ) ) -> ( Y e. ( RR ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( A ( RRfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV RRfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV RRfld ) Y ) ` I ) ) ) ) ) )
+  21 a1i 20 |- ( N e. NN -> ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( Z e. ( RR ^m ( 1 ... N ) ) -> ( Y e. ( RR ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( A ( RRfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV RRfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV RRfld ) Y ) ` I ) ) ) ) ) ) )

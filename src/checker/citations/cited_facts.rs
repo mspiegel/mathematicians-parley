@@ -170,6 +170,14 @@ pub(super) fn requires_parts(
     parts.unfolds = Some(Arc::new(matching::Unfolds {
         defines: (*cited).clone(),
     }));
+    if let Some((named, _)) = req.cited_item() {
+        citing::shaped_seed(
+            &mut parts,
+            &step.just.item(&named),
+            known.shapes(),
+            library,
+        );
+    }
     let typed = super::super::library::typed_in_scope(known, step);
     said_once(
         &mut parts,

@@ -3,6 +3,7 @@
 use indexmap::IndexMap;
 
 use crate::checker::record::{Besides, StatedAt};
+use crate::checker::shapes::{Shape, Shapes};
 use crate::corpus::{Head, Method, Step};
 use crate::formula::grammar::Grammar;
 use crate::formula::notation_id::NotationId;
@@ -21,7 +22,7 @@ use crate::rules;
 use crate::sorts::{types_a_function, Env, TYPING};
 
 use super::conclude::taken;
-use super::library::{with_parts, Cite, Library};
+use super::library::{with_parts, Cite, Group, Library};
 use crate::matching;
 
 /// A claim "for all k ∈ X, P" read at a member k.
@@ -148,6 +149,81 @@ pub fn typed_seed(parts: &mut Parts, name: &str, ours: &[Node], library: &Librar
             }
         }
     }
+}
+
+/// The citation's seed with the sizes of each matrix and vector of the item
+/// as the citing proof's lets give them. The item's `let A be an n × n
+/// matrix over ℝ` asks for `A ∈ the n × n matrices over ℝ`, which the
+/// page's own let says once; where A stands for a letter of the page, n is
+/// that letter's size, which no claim about A, `det(A·B) = …`, writes.
+pub fn shaped_seed(parts: &mut Parts, name: &str, shapes: &Shapes, library: &Library) {
+    if shapes.letters.is_empty() {
+        return;
+    }
+    let held: Vec<(Node, Shape)> = library
+        .shapes_said(name)
+        .iter()
+        .filter(|n| n.notation() == MEMBERSHIP)
+        .filter_map(|n| match n.children() {
+            [x, set] if x.is_name() => Some((x.clone(), Shape::held_by(set)?)),
+            _ => None,
+        })
+        .collect();
+    if held.is_empty() {
+        return;
+    }
+    // What the claim alone fixes: the sizes are what the hypotheses lack, so
+    // a search that supplies them too would find nothing.
+    let stands = concluded_for(parts, name, library);
+    for (x, theirs) in held {
+        let Some(ours) = stands
+            .get(&x.text())
+            .filter(|v| v.is_name())
+            .and_then(|v| shapes.letters.get(v.text().as_str()))
+        else {
+            continue;
+        };
+        let sizes = [
+            (Some(theirs.rows()), Some(ours.rows())),
+            (theirs.columns(), ours.columns()),
+        ];
+        for (letter, size) in sizes {
+            let (Some(letter), Some(size)) = (letter, size) else {
+                continue;
+            };
+            if letter.is_name() && !parts.seed.contains_key(&letter.text()) {
+                parts.seed.insert(letter.text(), size.clone());
+            }
+        }
+    }
+}
+
+/// What each letter of the item named stands for where the citation's claim
+/// is what the item concludes, nothing it asks for being supplied: what
+/// the citation names it, or else what the claim makes it.
+fn concluded_for(parts: &Parts, name: &str, library: &Library) -> Binding {
+    let mut stands = parts.seed.clone();
+    let Some(groups) = library.groups(name) else {
+        return stands;
+    };
+    let gives_only: Vec<Group> = groups
+        .iter()
+        .map(|g| Group {
+            wants: Vec::new(),
+            gives: g.gives.clone(),
+            functions: g.functions.clone(),
+            identities: g.identities.clone(),
+        })
+        .collect();
+    let cite = parts.cite(library);
+    if let Built(t) =
+        taken(&gives_only, &parts.claims, &parts.facts, &parts.seed, &cite)
+    {
+        for (letter, value) in t.binding {
+            stands.entry(letter).or_insert(value);
+        }
+    }
+    stands
 }
 
 /// What each letter of the item named stands for in a citation: what the

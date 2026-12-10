@@ -4656,3 +4656,28 @@ $( Fractions: a factor common to one numerator and the other denominator
 
 $}
 
+${
+$( Matrices over the reals: the determinant of a product, and the identity
+   with a column replaced. $)
+  gmdetmul $p |- ( N e. NN -> ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( B e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) maDet RRfld ) ` ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) B ) ) = ( ( ( ( 1 ... N ) maDet RRfld ) ` A ) x. ( ( ( 1 ... N ) maDet RRfld ) ` B ) ) ) ) ) $=
+    ( cr c1 cfz co cxp cmap wcel crefld cotp cmmul cmdat cfv cmul wceq wi cn
+    wa cmat cbs cfn cfield fzfi refld eqid rebase matbas2 mp2an eleq2i
+    anbi12i cmulr matmulr oveqi fveq2i ccrg cdr isfld mpbi simpri remulr
+    mdetmul mp3an1 eqtrid sylbi ex a1i )
+    ADECFGZVIHZIGZJZBVKJZABKVIVIVILZMGZGZVIKNGZOZAVQOZBVQOZPGZQZRRCSJVLVMWBVLVMTAVIKUAGZUBOZJZBWDJZTZWBVLWEVMWFVKWDAVIUCJZKUDJZVKWDQZECUEZUFWCKDVIUDWCUGZUHUIZUJZUKVKWDBWNUKULWGVRABWCUMOZGZVQOZWAVPWPVQVOWOABWHWIVOWOQWKUFWCKVOVIUDWLVOUGUNUJUOUPKUQJZWEWFWQWAQKURJZWRWIWSWRTUFKUSUTVAWCWDVQKWOPABVIWLWDUGVQUGVBWOUGVCVDVEVFVGVH $.
+
+  gcramer1 $p |- ( N e. NN -> ( Z e. ( RR ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( ( 1 ... N ) maDet RRfld ) ` ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV RRfld ) Z ) ` I ) ) = ( Z ` I ) ) ) ) $=
+    ( cr c1 cfz co cmap wcel crefld cmat cur cfv cmatrepV cmdat wceq wi cn
+    cfn ccrg fzfi cdr cfield wa refld isfld mpbi simpri w3a eqid cbs rebase
+    oveq1i cramerimplem1 ex mp3an12 com12 a1i )
+    CDEBFGZHGZIZAUSIZAUSJKGZLMZCUSJNGZGZMZUSJOGZMZACMZPZQQBRIVBVAVKUSSIZJTIZVBVAVKQEBUAJUBIZVMJUCIVNVMUDUEJUFUGUHVLVMVBUIVAVKVCVHJVGAUSUTCVCUJDJUKMUSHULUMVGUJVHUJUNUOUPUQUR $.
+
+  gcramer2 $p |- ( N e. NN -> ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( Z e. ( RR ^m ( 1 ... N ) ) -> ( Y e. ( RR ^m ( 1 ... N ) ) -> ( I e. ( 1 ... N ) -> ( ( A ( RRfld maVecMul <. ( 1 ... N ) , ( 1 ... N ) >. ) Z ) = Y -> ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) ( ( ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) ( ( 1 ... N ) matRepV RRfld ) Z ) ` I ) ) = ( ( A ( ( 1 ... N ) matRepV RRfld ) Y ) ` I ) ) ) ) ) ) ) $=
+    ( cr c1 cfz co cxp cmap wcel crefld cop cmvmul wceq cmat cur cfv cmatrepV
+    cotp cmmul wi cn ccrg wa cdr cfield refld isfld mpbi simpri eqid cfn cbs
+    fzfi rebase matbas2 mp2an oveq1i cramerimplem2 3exp mpan expd com3l a1d
+    a1i )
+    AFGCHIZVHJZKIZLZEFVHKIZLZDVLLZBVHLZAEMVHVHNZOIZIZDPZABVHMQIZRSZEVHMTIZIZSZMVHVHVHUAZUBIZIZBADWBIZSZPZUCZUCZUCZUCUCCUDLVKWMVMVOVKVNWKVOVKVNWKMUELZVOVKVNUFZWKUCMUGLZWNMUHLZWPWNUFUIMUJUKULWNVOUFWOVSWJVTVJMVQWFWDWIBVHVLADEVTUMZVHUNLWQVJVTUOSPGCUPUIVTMFVHUHWRUQURUSFMUOSVHKUQUTWDUMWIUMVQUMWFUMVAVBVCVDVEVFVG $.
+
+$}
+

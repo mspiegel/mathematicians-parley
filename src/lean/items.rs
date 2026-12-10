@@ -21,7 +21,7 @@ use super::statement::{binders, Asked, Binder, MapDomain, StatedAt};
 use super::templates::Num;
 use crate::checker::{written, CheckedCorpus};
 use crate::citing::things::ThingTypes;
-use crate::citing::{finite, number_sets, Group, Want};
+use crate::citing::{finite, number_sets, Group, HypothesisAt, Want};
 use crate::corpus::{Called, ItemKind, Record};
 use crate::formula::notation_id::NotationId;
 use crate::formula::{Binds, Node, Sort, Sorts, Whole};
@@ -712,6 +712,55 @@ fn point_letters(record: &Record) -> Vec<String> {
         .collect()
 }
 
+/// A letter the record's lines let as a matrix or a vector, with what its
+/// line says of it, `A ∈ the n × n matrices over ℝ`.
+struct ShapedLetter {
+    name: String,
+    member: Node,
+    /// The record's hypothesis that lets it.
+    line: usize,
+}
+
+/// The letters the record's lines let as matrices and vectors
+/// (`ShapedLetter`), each line read with the record's sorts as the checker
+/// reads it. A line that does not read is the checker's to report, and has
+/// no item to write.
+fn shaped_letters(
+    record: &Record,
+    writer: &Writer,
+    sorts: Option<&Sorts>,
+) -> Route<Vec<ShapedLetter>> {
+    let mut out = Vec::new();
+    for (line, h) in record.hypotheses.iter().enumerate() {
+        let introduced = Introduction::read(h.body(&record.path));
+        let Some(name) = introduced.name().map(str::to_string) else {
+            continue;
+        };
+        if !matches!(introduced.form, Form::Matrix { .. } | Form::Vector { .. }) {
+            continue;
+        }
+        let Some(sorts) = sorts else {
+            return Route::no("a record of matrices with no sorts read");
+        };
+        let said = match introduced.asserted(writer.grammar, sorts) {
+            Ok(said) => said,
+            Err(p) => {
+                return Route::no(format!("a matrix's let that does not read: {p}"))
+            }
+        };
+        for member in said {
+            if member.notation() == MEMBERSHIP {
+                out.push(ShapedLetter {
+                    name: name.clone(),
+                    member,
+                    line,
+                });
+            }
+        }
+    }
+    Route::Built(out)
+}
+
 pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<Item> {
     let full = format!("{}/{}", record.module(), record.name);
     let Some(Some(groups)) = checked.library.groups.get(&full) else {
@@ -979,16 +1028,22 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                     || matches!(sort, Some(Whole::Set(m))
                         if matches!(**m, Whole::GroupElement))
             };
+            // A matrix or a vector is typed after the numbers its sizes are.
+            let shaped = match shaped_letters(record, writer, sorts) {
+                Route::Built(s) => s,
+                Route::Declined(d) => return Route::Declined(d),
+            };
             let free: Vec<FreeLetter> = free
                 .into_iter()
                 .filter(|f| !sets.iter().any(|(s, _)| *s == f.name))
+                .filter(|f| !shaped.iter().any(|s| s.name == f.name))
                 .filter(|f| !w.letters.contains_key(&f.name) && !of_group(&f.name))
                 .collect();
             let kind = general_kind(&w, group, says, functions, &free);
             w.general = kind.map(|k| k.num);
             // A group line is the group's binder, not a fact asked
             // (`group_lines`).
-            let asked: Vec<Asked> = group
+            let mut asked: Vec<Asked> = group
                 .wants
                 .iter()
                 .enumerate()
@@ -999,6 +1054,21 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                     at: want.at,
                 })
                 .collect();
+            // A matrix's or a vector's `let`, which the groups leave out as
+            // a citation supplies nothing for it, introduces its letter at
+            // its own line, as a theorem's `let` of one does
+            // (`statement::introduces_in_set`).
+            for s in &shaped {
+                asked.push(Asked {
+                    node: &s.member,
+                    name: format!("h{}", s.line + 1),
+                    at: HypothesisAt {
+                        line: s.line,
+                        sentence: 0,
+                    },
+                });
+            }
+            asked.sort_by_key(|a| (a.at.line, a.at.sentence));
             // A letter of the item that stands for a statement, the P of
             // "P or Q", is a proposition it is stated for.
             let mut statements: Vec<Binder> = groups_let

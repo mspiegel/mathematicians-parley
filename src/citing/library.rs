@@ -471,6 +471,32 @@ impl<'a> Library<'a> {
             .collect()
     }
 
+    /// What the `let` lines of the item of that full name say of each matrix
+    /// and vector, `A ∈ the n × n matrices over ℝ`, in the item's own
+    /// letters. The groups leave these out, as they do a function's type:
+    /// the citing proof's own let says them once.
+    pub fn shapes_said(&self, name: &str) -> Vec<Node> {
+        let Some(h) = self.hypotheses_of(name) else {
+            return Vec::new();
+        };
+        let mut out = Vec::new();
+        for (kind, body) in h.said {
+            if kind != Intro::Let {
+                continue;
+            }
+            let introduced = Introduction::read(body);
+            if !matches!(introduced.form, Form::Matrix { .. } | Form::Vector { .. }) {
+                continue;
+            }
+            // A let the item's own check has read; one that does not read
+            // is that check's to report.
+            if let Ok(said) = introduced.asserted(self.env.g, h.sorts) {
+                out.extend(said);
+            }
+        }
+        out
+    }
+
     /// `function_types`, each with where the item writes it.
     pub fn function_type_lines(&self, name: &str) -> Vec<Want> {
         match self.hypotheses_of(name) {
@@ -507,6 +533,8 @@ impl<'a> Library<'a> {
                     | Form::GraphListed(_)
                     | Form::FunctionBeing { .. }
                     | Form::Polynomial { .. }
+                    | Form::Matrix { .. }
+                    | Form::Vector { .. }
             );
             if let (true, Some(letter)) = (of_kind, introduced.name()) {
                 out.push(KindLine {

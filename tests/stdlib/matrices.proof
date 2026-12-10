@@ -1,0 +1,33 @@
+import theorem            stdlib/matrices/determinant-of-a-product
+import theorem            stdlib/matrices/determinant-of-the-identity-with-a-column-replaced
+import theorem            stdlib/matrices/product-with-a-column-of-the-identity-replaced
+
+theorem a-determinant-of-a-product
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  let B be an n × n matrix over ℝ                                     (H3)
+  then det(A·B) = det(A)·det(B)
+
+1.  det(A·B) = det(A)·det(B)
+    thm:determinant-of-a-product
+
+theorem a-determinant-of-the-identity-with-a-column-replaced
+  let n ∈ ℕ                                                           (H1)
+  let x be a vector of n real numbers                                 (H2)
+  let i ∈ {1, …, n}                                                   (H3)
+  then det(the n × n identity matrix with column i replaced by x) = x(i)
+
+1.  det(the n × n identity matrix with column i replaced by x) = x(i)
+    thm:determinant-of-the-identity-with-a-column-replaced, from H3
+
+theorem a-product-with-a-column-of-the-identity-replaced
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  let x be a vector of n real numbers                                 (H3)
+  let b be a vector of n real numbers                                 (H4)
+  let i ∈ {1, …, n}                                                   (H5)
+  assume A·x = b                                                      (H6)
+  then A·(the n × n identity matrix with column i replaced by x) = A with column i replaced by b
+
+1.  A·(the n × n identity matrix with column i replaced by x) = A with column i replaced by b
+    thm:product-with-a-column-of-the-identity-replaced, from H5, H6

@@ -9,6 +9,7 @@ public import Parley.Items.Stdlib.Geometry
 public import Parley.Items.Stdlib.Graphs
 public import Parley.Items.Stdlib.Groups
 public import Parley.Items.Stdlib.Logarithms
+public import Parley.Items.Stdlib.Matrices
 public import Parley.Items.Stdlib.Numbers
 public import Parley.Items.Stdlib.Polynomials
 public import Parley.Items.Stdlib.Reasoning
@@ -1895,6 +1896,9 @@ public import Parley.Tests.Stdlib.Logarithms.LnReal
 public import Parley.Tests.Stdlib.Logarithms.LnNonzero
 public import Parley.Tests.Stdlib.Logarithms.ExpReal
 public import Parley.Tests.Stdlib.Logarithms.ExpPositive
+public import Parley.Tests.Stdlib.Matrices.ADeterminantOfAProduct
+public import Parley.Tests.Stdlib.Matrices.ADeterminantOfTheIdentityWithAColumnReplaced
+public import Parley.Tests.Stdlib.Matrices.AProductWithAColumnOfTheIdentityReplaced
 public import Parley.Tests.Stdlib.Numbers.QuotientPositive
 public import Parley.Tests.Stdlib.Numbers.LessScaled
 public import Parley.Tests.Stdlib.Numbers.AbsNonneg

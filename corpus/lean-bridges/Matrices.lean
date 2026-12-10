@@ -2,6 +2,9 @@ module
 
 public import Lean.Parser.Command
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.Adjugate
+public import Mathlib.LinearAlgebra.Matrix.RowCol
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Data.Int.Interval
 
@@ -38,5 +41,28 @@ matrix. -/
 def withColumn {n m : ℤ} (A : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) R) (j : ℤ)
     (b : ↥(Finset.Icc 1 n) → R) : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) R :=
   if h : j ∈ Finset.Icc 1 m then A.updateCol ⟨j, h⟩ b else A
+
+/-- `thm:stdlib/matrices/determinant-of-the-identity-with-a-column-replaced`:
+the Cramer map of the identity is the identity (`Matrix.cramer_one`), and
+its value at i is this determinant (`Matrix.cramer_apply`). -/
+theorem determinant_of_the_identity_with_a_column_replaced (n : ℤ) (_h1 : 0 < n)
+    (x : ↥(Finset.Icc (1 : ℤ) n) → ℝ) (i : ℤ) (h2 : i ∈ Finset.Icc (1 : ℤ) n) :
+    Matrix.det (withColumn (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) i x)
+      = vectorEntry x i := by
+  unfold withColumn vectorEntry
+  rw [dif_pos h2, dif_pos h2, ← Matrix.cramer_apply, Matrix.cramer_one]
+  rfl
+
+/-- `thm:stdlib/matrices/product-with-a-column-of-the-identity-replaced`:
+column i of A times the identity with column i replaced by x is A·x, which
+is b (`Matrix.mul_updateCol`). -/
+theorem product_with_a_column_of_the_identity_replaced (n : ℤ) (_h1 : 0 < n)
+    (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ)
+    (x : ↥(Finset.Icc (1 : ℤ) n) → ℝ) (b : ↥(Finset.Icc (1 : ℤ) n) → ℝ) (i : ℤ)
+    (h2 : i ∈ Finset.Icc (1 : ℤ) n) (h3 : Matrix.mulVec A x = b) :
+    A * withColumn (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) i x
+      = withColumn A i b := by
+  unfold withColumn
+  rw [dif_pos h2, dif_pos h2, Matrix.mul_updateCol, Matrix.mul_one, h3]
 
 end LeanBridges.Matrices

@@ -1120,6 +1120,26 @@ impl Elaborator<'_> {
             // A constructor's parts are sets as their own `let` lines say.
             return self.made_a_set(part, scope, &sethoods.with(&given));
         }
+        // A matrix or a vector is in the set its `let` puts it in, said once
+        // as a letter's number system is (`Shapes::letters`).
+        let shaped = self
+            .names
+            .iter()
+            .find(|(name, kernel)| {
+                **kernel == term
+                    && self.checked.shapes.letters.contains_key(name.as_str())
+            })
+            .map(|(name, _)| name.clone());
+        if let Some(letter) = shaped {
+            let in_let = self.sets.get(&letter).is_some_and(|s| s.set == system);
+            if in_let {
+                if let Some(p) =
+                    self.introduced_held(&term, &letter, &system, scope, &Facts::new())?
+                {
+                    return Ok(Built(p));
+                }
+            }
+        }
         self.introduced_membership(&term, &system, scope, &Facts::new())
     }
 

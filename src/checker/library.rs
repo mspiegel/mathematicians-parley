@@ -1466,6 +1466,16 @@ fn citation_parts(step: &Step, library: &Library, known: &Known) -> Parts {
     parts.unfolds = Some(Arc::new(Unfolds {
         defines: (*cited).clone(),
     }));
+    // A size the item's matrices have is a letter of it the said-once walk
+    // then reads at what it stands for.
+    if let Some(item) = step.just.cited_item() {
+        citing::shaped_seed(
+            &mut parts,
+            &step.just.item(&item),
+            known.shapes(),
+            library,
+        );
+    }
     let typed = typed_in_scope(known, step);
     let points = points_introduced(known, step);
     said_once(
