@@ -667,6 +667,58 @@ false. And claims divided by a term in the letters, which a line says is
 not 0, from up to two cited equations. Two equations each multiplied by a
 term, in letters they do not share, are drawn as the refusal above.
 
+### Matrices
+
+`algebra` decides an equation between matrices as it does one between
+numbers, except that matrices do not commute with each other. It decides
+**equality of matrix expressions whose sizes fit, with the numbers as
+scalars**. The checker has already asked that every product and sum fits
+(`SYNTAX.md`), and `algebra` rests on that.
+
+**Atoms.** A matrix atom is a maximal subterm not built from `+`, `−`, a
+number times a matrix `c·A`, a product of matrices `A·B`, a power with a
+numeral exponent `A^2`, the identity and the zero matrix. A letter, `A with
+column i replaced by b`, and `A^k` with a letter exponent are atoms, as
+`a^k` is among numbers. The numbers in the coefficients are rational
+expressions in number atoms, read as the section above reads them.
+
+**Normal form.** Each side is a sum of terms, each a number times a product
+of matrix atoms in the order written. t·(A·B) − A·(t·B) is O, and A·B −
+B·A is not. The identity, of whatever size its place needs, is the product
+of no atoms, so I·X = X·I = X, and t·I is the number t standing where a
+matrix stands. The zero matrix is the empty sum. A^2 is A·A and A^0 is I,
+for A square.
+
+**Cited equations.** A claim L = R holds when L − R is a sum of cited
+equations lᵢ − rᵢ, each times a number. At most one of them is also
+multiplied by a matrix term, on the left or on the right: (A − t·I)·X = (A
+− t·I)·Z from X = Z is one step.
+
+**Refusals,** besides those above:
+
+- Dividing by a matrix.
+- A disequality between matrices.
+- A sum Σ of matrices taken apart. Splitting, shifting and telescoping are
+  cited records, as for numbers; a sum is an atom.
+- Vectors. A line whose terms are vectors is not `algebra`'s; A·x is an
+  atom.
+
+**Hypotheses.** The scalars are numbers and their denominators are
+nonzero, as above. A matrix atom's entries are in the system its `let`
+lines give, said once.
+
+**Expansion.** In Metamath, by set.mm's laws of `maMul` at each product's
+own sizes:
+
+- `mamuass` for associativity;
+- `mamudi` and `mamudir` for distributing over a sum;
+- `mamuvs1` and `mamuvs2` for a number times a product;
+- `mamulid` and `mamurid` for the identity, which is `mat1`'s map;
+- and the laws of `oF +` and `oF x.` entry by entry, for sums and numbers
+  times matrices.
+
+In Lean, as `LEAN.md` says.
+
 ---
 
 ## arithmetic

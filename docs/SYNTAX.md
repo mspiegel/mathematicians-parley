@@ -1226,8 +1226,9 @@ vectors says so in words: `for all vectors x of n real numbers, …` and
 `A·x` a matrix times a vector, `c·A` a number times a matrix, and `A + B`
 and `A^k` are the sum and the power. Which product a dot is depends on what
 it joins, as it does for a group's operation. A matrix product is not
-commutative: `algebra` never reorders one, and A·B = B·A is a claim to
-prove. Two letters side by side never multiply (`juxtaposition`), so `AB`
+commutative. `algebra` expands and collects matrices as it does numbers,
+moving a number past a matrix but never one matrix past another, so A·B =
+B·A is a claim to prove (`METHODS.md`). Two letters side by side never multiply (`juxtaposition`), so `AB`
 is one name. The sizes must fit: A·B needs as many columns in A as rows in
 B and has A's rows and B's columns, A·x needs x as long as A has columns,
 and A + B needs one size on both sides. A product or sum whose sizes do not
