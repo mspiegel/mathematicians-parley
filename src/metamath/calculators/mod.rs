@@ -42,6 +42,7 @@ pub(in crate::metamath) use sums::{RecordedTerms, TermsBy};
 
 mod algebra;
 mod bounds;
+mod matrices;
 mod ordering;
 mod polynomials;
 mod recorded;

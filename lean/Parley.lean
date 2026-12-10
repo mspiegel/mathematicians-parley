@@ -1251,6 +1251,10 @@ public import Parley.Tests.Elaborator.ListedSetsInAnyOrder.ATripleReversed
 public import Parley.Tests.Elaborator.ListedSetsInAnyOrder.ATripleInAnEquation
 public import Parley.Tests.Elaborator.ListedSetsInAnyOrder.FourInAnEquation
 public import Parley.Tests.Elaborator.ListedSetsInAnyOrder.FiveSubstituted
+public import Parley.Tests.Elaborator.MatrixAlgebra.MatrixAlgebraAnIdentity
+public import Parley.Tests.Elaborator.MatrixAlgebra.MatrixAlgebraMultipliedOnTheLeft
+public import Parley.Tests.Elaborator.MatrixAlgebra.MatrixAlgebraMultipliedOnTheRight
+public import Parley.Tests.Elaborator.MatrixAlgebra.MatrixAlgebraFromNumbers
 public import Parley.Tests.Elaborator.ModOnTheReals.OneModAReal
 public import Parley.Tests.Elaborator.ModOnTheReals.TheFractionalPart
 public import Parley.Tests.Elaborator.Notations.AMemberOfANonemptySet

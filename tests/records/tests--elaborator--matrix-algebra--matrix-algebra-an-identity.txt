@@ -1,0 +1,15 @@
+theorem tests/elaborator/matrix-algebra/matrix-algebra-an-identity
+step 1 has letters n at H1 sentence 0, t at H2 sentence 0
+step 1 is the matrix sum of nothing
+read 1: A · (t · B + C) − (t · A) · B = A · C + (A · B)^0 − the n × n identity matrix  as  equality:=(matrix-difference:−(matrix-product:·(name:A, matrix-sum:+(scalar-times-matrix:·(name:t, name:B), name:C)), matrix-product:·(scalar-times-matrix:·(name:t, name:A), name:B)), matrix-difference:−(matrix-sum:+(matrix-product:·(name:A, name:C), matrix-power:^(matrix-product:·(name:A, name:B), numeral:0)), identity-matrix:the×identitymatrix(name:n, name:n)))  a statement
+read 4: n ∈ ℕ  as  membership:∈(name:n, number-systems:ℕ)  a statement
+read 5: t ∈ ℝ  as  membership:∈(name:t, number-systems:ℝ)  a statement
+read 6: A  as  name:A  a matrix
+read 6: n  as  name:n  a number
+read 7: B  as  name:B  a matrix
+read 7: n  as  name:n  a number
+read 8: C  as  name:C  a matrix
+read 8: n  as  name:n  a number
+read 9: A · (t · B + C) − (t · A) · B = A · C + (A · B)^0 − the n × n identity matrix  as  equality:=(matrix-difference:−(matrix-product:·(name:A, matrix-sum:+(scalar-times-matrix:·(name:t, name:B), name:C)), matrix-product:·(scalar-times-matrix:·(name:t, name:A), name:B)), matrix-difference:−(matrix-sum:+(matrix-product:·(name:A, name:C), matrix-power:^(matrix-product:·(name:A, name:B), numeral:0)), identity-matrix:the×identitymatrix(name:n, name:n)))  a statement
+read 11: A · (t · B + C) − (t · A) · B = A · C + (A · B)^0 − the n × n identity matrix  as  equality:=(matrix-difference:−(matrix-product:·(name:A, matrix-sum:+(scalar-times-matrix:·(name:t, name:B), name:C)), matrix-product:·(scalar-times-matrix:·(name:t, name:A), name:B)), matrix-difference:−(matrix-sum:+(matrix-product:·(name:A, name:C), matrix-power:^(matrix-product:·(name:A, name:B), numeral:0)), identity-matrix:the×identitymatrix(name:n, name:n)))  a statement
+step 1 ends meeting [Meeting { turned: false, permuted: false, renamed: false, first: [], second: [], flips: [], turns: [] }]

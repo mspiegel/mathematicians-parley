@@ -5,6 +5,8 @@ use super::*;
 
 const FILE: &str = "tests/notations/matrices.proof";
 
+const ALGEBRA: &str = "tests/elaborator/matrix-algebra.proof";
+
 pub(super) fn cases() -> Vec<Case> {
     vec![
         // An entry's indices are in range by the entry's condition
@@ -103,6 +105,34 @@ pub(super) fn cases() -> Vec<Case> {
                     .to_string(),
             )],
             "A^k takes a square matrix, and this one is n × 2",
+        ),
+        // `algebra` never reorders a product of matrices (`METHODS.md`,
+        // Matrices).
+        case(
+            "a product of matrices reordered by algebra",
+            vec![edit(
+                ALGEBRA,
+                Some(
+                    "  then A · (t · B + C) − (t · A) · B = A · C + (A · B)^0 − the n × n identity matrix\n\n1.  A · (t · B + C) − (t · A) · B = A · C + (A · B)^0 − the n × n identity matrix"
+                        .to_string(),
+                ),
+                "  then A · (t · B + C) − (t · A) · B = C · A + (A · B)^0 − the n × n identity matrix\n\n1.  A · (t · B + C) − (t · A) · B = C · A + (A · B)^0 − the n × n identity matrix"
+                    .to_string(),
+            )],
+            "is not an identity, nor does it follow from what step 1 cites",
+        ),
+        case(
+            "two matrices said to differ by algebra",
+            vec![edit(
+                ALGEBRA,
+                Some(
+                    "  assume s = t + 1                                                    (H5)\n  then s · X = t · X + X\n\n1.  s · X = t · X + X"
+                        .to_string(),
+                ),
+                "  assume X ≠ t · X                                                    (H5)\n  then t · X ≠ X\n\n1.  t · X ≠ X"
+                    .to_string(),
+            )],
+            "t · X ≠ X says two matrices differ, and algebra decides only equations between matrices",
         ),
     ]
 }

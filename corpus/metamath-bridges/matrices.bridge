@@ -25,9 +25,26 @@
 #   (`marepvcl`);
 # - a product of real matrices is a real matrix (`mamucl`);
 # - the identity is a real matrix (`mat1bas`).
+#
+# And the laws algebra between matrices uses (`METAMATH.md`, "Algebra
+# between matrices"), each over `( RR ^m A )` for a finite A, a matrix's
+# entries being its domain:
+#
+# - a sum, a difference and a number times a matrix are real matrices, and
+#   their entries are the sum, the difference and the product of the
+#   entries (`off`, `fnfvof`, `ofc1`); a difference is the sum with −1
+#   times the second (`gmofsubneg`); the zero matrix's entries are 0;
+# - a product distributes over a sum on either side (`mamudi`, `mamudir`),
+#   takes a number out on either side (`mamuvs1`, `mamuvs2`), associates
+#   (`mamuass`), and drops the identity on either side (`mamulid`,
+#   `mamurid`, with `mat1`), at any sizes that fit;
+# - a square matrix to the power 0 is the identity, and to the power k + 1
+#   the power k times the matrix (`mulg0`, `mulgnn0p1`, `matmulr`).
 
-$( Matrices over the reals: the determinant of a product, and the identity
-   with a column replaced. $)
+$( Matrices over the reals: the determinant of a product, the identity
+   with a column replaced, and the algebra of sums, products and powers. $)
+$d x y ph $.  $d x y X $.  $d x y Y $.  $d x y A $.  $d x y C $.
+$d i j ph $.  $d i j M $.  $d i j N $.  $d i j X $.
 lemma gmdetmul
   |- ( N e. NN -> ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( B e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) maDet RRfld ) ` ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) B ) ) = ( ( ( ( 1 ... N ) maDet RRfld ) ` A ) x. ( ( ( 1 ... N ) maDet RRfld ) ` B ) ) ) ) )
   1 eqid |- ( ( 1 ... N ) Mat RRfld ) = ( ( 1 ... N ) Mat RRfld )
@@ -176,3 +193,405 @@ lemma gmat1cl
   14 matbas2 1 13 |- ( ( ( 1 ... N ) e. Fin /\ RRfld e. Field ) -> ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) = ( Base ` ( ( 1 ... N ) Mat RRfld ) ) )
   15 mp2an 11 5 14 |- ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) = ( Base ` ( ( 1 ... N ) Mat RRfld ) )
   16 eleqtrri 12 15 |- ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) )
+
+lemma gmrering
+  |- RRfld e. Ring
+  1 refld |- RRfld e. Field
+  2 isfld |- ( RRfld e. Field <-> ( RRfld e. DivRing /\ RRfld e. CRing ) )
+  3 mpbi 1 2 |- ( RRfld e. DivRing /\ RRfld e. CRing )
+  4 simpri 3 |- RRfld e. CRing
+  5 crngring |- ( RRfld e. CRing -> RRfld e. Ring )
+  6 ax-mp 4 5 |- RRfld e. Ring
+
+lemma gmrecrng
+  |- RRfld e. CRing
+  1 refld |- RRfld e. Field
+  2 isfld |- ( RRfld e. Field <-> ( RRfld e. DivRing /\ RRfld e. CRing ) )
+  3 mpbi 1 2 |- ( RRfld e. DivRing /\ RRfld e. CRing )
+  4 simpri 3 |- RRfld e. CRing
+
+lemma gmfn
+  hypothesis gmfn.1 |- ( ph -> X e. ( RR ^m A ) )
+  |- ( ph -> X Fn A )
+  1 elmapi |- ( X e. ( RR ^m A ) -> X : A --> RR )
+  2 syl gmfn.1 1 |- ( ph -> X : A --> RR )
+  3 ffnd 2 |- ( ph -> X Fn A )
+
+lemma gmvalre
+  hypothesis gmvalre.1 |- ( ph -> X e. ( RR ^m A ) )
+  hypothesis gmvalre.2 |- ( ph -> W e. A )
+  |- ( ph -> ( X ` W ) e. RR )
+  1 elmapi |- ( X e. ( RR ^m A ) -> X : A --> RR )
+  2 syl gmvalre.1 1 |- ( ph -> X : A --> RR )
+  3 ffvelcdmd 2 gmvalre.2 |- ( ph -> ( X ` W ) e. RR )
+
+lemma gmofaddcl
+  hypothesis gmofaddcl.1 |- ( ph -> A e. Fin )
+  hypothesis gmofaddcl.2 |- ( ph -> X e. ( RR ^m A ) )
+  hypothesis gmofaddcl.3 |- ( ph -> Y e. ( RR ^m A ) )
+  |- ( ph -> ( X oF + Y ) e. ( RR ^m A ) )
+  1 readdcl |- ( ( x e. RR /\ y e. RR ) -> ( x + y ) e. RR )
+  2 adantl 1 |- ( ( ph /\ ( x e. RR /\ y e. RR ) ) -> ( x + y ) e. RR )
+  3 elmapi |- ( X e. ( RR ^m A ) -> X : A --> RR )
+  4 syl gmofaddcl.2 3 |- ( ph -> X : A --> RR )
+  5 elmapi |- ( Y e. ( RR ^m A ) -> Y : A --> RR )
+  6 syl gmofaddcl.3 5 |- ( ph -> Y : A --> RR )
+  7 inidm |- ( A i^i A ) = A
+  8 off 2 4 6 gmofaddcl.1 gmofaddcl.1 7 |- ( ph -> ( X oF + Y ) : A --> RR )
+  9 reex |- RR e. _V
+  10 a1i 9 |- ( ph -> RR e. _V )
+  11 elmapd 10 gmofaddcl.1 |- ( ph -> ( ( X oF + Y ) e. ( RR ^m A ) <-> ( X oF + Y ) : A --> RR ) )
+  12 mpbird 8 11 |- ( ph -> ( X oF + Y ) e. ( RR ^m A ) )
+
+lemma gmofsubcl
+  hypothesis gmofsubcl.1 |- ( ph -> A e. Fin )
+  hypothesis gmofsubcl.2 |- ( ph -> X e. ( RR ^m A ) )
+  hypothesis gmofsubcl.3 |- ( ph -> Y e. ( RR ^m A ) )
+  |- ( ph -> ( X oF - Y ) e. ( RR ^m A ) )
+  1 resubcl |- ( ( x e. RR /\ y e. RR ) -> ( x - y ) e. RR )
+  2 adantl 1 |- ( ( ph /\ ( x e. RR /\ y e. RR ) ) -> ( x - y ) e. RR )
+  3 elmapi |- ( X e. ( RR ^m A ) -> X : A --> RR )
+  4 syl gmofsubcl.2 3 |- ( ph -> X : A --> RR )
+  5 elmapi |- ( Y e. ( RR ^m A ) -> Y : A --> RR )
+  6 syl gmofsubcl.3 5 |- ( ph -> Y : A --> RR )
+  7 inidm |- ( A i^i A ) = A
+  8 off 2 4 6 gmofsubcl.1 gmofsubcl.1 7 |- ( ph -> ( X oF - Y ) : A --> RR )
+  9 reex |- RR e. _V
+  10 a1i 9 |- ( ph -> RR e. _V )
+  11 elmapd 10 gmofsubcl.1 |- ( ph -> ( ( X oF - Y ) e. ( RR ^m A ) <-> ( X oF - Y ) : A --> RR ) )
+  12 mpbird 8 11 |- ( ph -> ( X oF - Y ) e. ( RR ^m A ) )
+
+lemma gmofmulcl
+  hypothesis gmofmulcl.1 |- ( ph -> A e. Fin )
+  hypothesis gmofmulcl.2 |- ( ph -> C e. RR )
+  hypothesis gmofmulcl.3 |- ( ph -> Y e. ( RR ^m A ) )
+  |- ( ph -> ( ( A X. { C } ) oF x. Y ) e. ( RR ^m A ) )
+  1 remulcl |- ( ( x e. RR /\ y e. RR ) -> ( x x. y ) e. RR )
+  2 adantl 1 |- ( ( ph /\ ( x e. RR /\ y e. RR ) ) -> ( x x. y ) e. RR )
+  3 fconst6g |- ( C e. RR -> ( A X. { C } ) : A --> RR )
+  4 syl gmofmulcl.2 3 |- ( ph -> ( A X. { C } ) : A --> RR )
+  5 elmapi |- ( Y e. ( RR ^m A ) -> Y : A --> RR )
+  6 syl gmofmulcl.3 5 |- ( ph -> Y : A --> RR )
+  7 inidm |- ( A i^i A ) = A
+  8 off 2 4 6 gmofmulcl.1 gmofmulcl.1 7 |- ( ph -> ( ( A X. { C } ) oF x. Y ) : A --> RR )
+  9 reex |- RR e. _V
+  10 a1i 9 |- ( ph -> RR e. _V )
+  11 elmapd 10 gmofmulcl.1 |- ( ph -> ( ( ( A X. { C } ) oF x. Y ) e. ( RR ^m A ) <-> ( ( A X. { C } ) oF x. Y ) : A --> RR ) )
+  12 mpbird 8 11 |- ( ph -> ( ( A X. { C } ) oF x. Y ) e. ( RR ^m A ) )
+
+lemma gmzerocl
+  hypothesis gmzerocl.1 |- ( ph -> A e. Fin )
+  |- ( ph -> ( A X. { 0 } ) e. ( RR ^m A ) )
+  1 0re |- 0 e. RR
+  2 fconst6g |- ( 0 e. RR -> ( A X. { 0 } ) : A --> RR )
+  3 ax-mp 1 2 |- ( A X. { 0 } ) : A --> RR
+  4 a1i 3 |- ( ph -> ( A X. { 0 } ) : A --> RR )
+  5 reex |- RR e. _V
+  6 a1i 5 |- ( ph -> RR e. _V )
+  7 elmapd 6 gmzerocl.1 |- ( ph -> ( ( A X. { 0 } ) e. ( RR ^m A ) <-> ( A X. { 0 } ) : A --> RR ) )
+  8 mpbird 4 7 |- ( ph -> ( A X. { 0 } ) e. ( RR ^m A ) )
+
+lemma gmzeroval
+  hypothesis gmzeroval.1 |- ( ph -> W e. A )
+  |- ( ph -> ( ( A X. { 0 } ) ` W ) = 0 )
+  1 0re |- 0 e. RR
+  2 a1i 1 |- ( ph -> 0 e. RR )
+  3 fvconst2g |- ( ( 0 e. RR /\ W e. A ) -> ( ( A X. { 0 } ) ` W ) = 0 )
+  4 syl2anc 2 gmzeroval.1 3 |- ( ph -> ( ( A X. { 0 } ) ` W ) = 0 )
+
+lemma gmofaddval
+  hypothesis gmofaddval.1 |- ( ph -> A e. Fin )
+  hypothesis gmofaddval.2 |- ( ph -> X e. ( RR ^m A ) )
+  hypothesis gmofaddval.3 |- ( ph -> Y e. ( RR ^m A ) )
+  hypothesis gmofaddval.4 |- ( ph -> W e. A )
+  |- ( ph -> ( ( X oF + Y ) ` W ) = ( ( X ` W ) + ( Y ` W ) ) )
+  1 gmfn gmofaddval.2 |- ( ph -> X Fn A )
+  2 gmfn gmofaddval.3 |- ( ph -> Y Fn A )
+  3 jca 1 2 |- ( ph -> ( X Fn A /\ Y Fn A ) )
+  4 jca gmofaddval.1 gmofaddval.4 |- ( ph -> ( A e. Fin /\ W e. A ) )
+  5 fnfvof |- ( ( ( X Fn A /\ Y Fn A ) /\ ( A e. Fin /\ W e. A ) ) -> ( ( X oF + Y ) ` W ) = ( ( X ` W ) + ( Y ` W ) ) )
+  6 syl2anc 3 4 5 |- ( ph -> ( ( X oF + Y ) ` W ) = ( ( X ` W ) + ( Y ` W ) ) )
+
+lemma gmofsubval
+  hypothesis gmofsubval.1 |- ( ph -> A e. Fin )
+  hypothesis gmofsubval.2 |- ( ph -> X e. ( RR ^m A ) )
+  hypothesis gmofsubval.3 |- ( ph -> Y e. ( RR ^m A ) )
+  hypothesis gmofsubval.4 |- ( ph -> W e. A )
+  |- ( ph -> ( ( X oF - Y ) ` W ) = ( ( X ` W ) - ( Y ` W ) ) )
+  1 gmfn gmofsubval.2 |- ( ph -> X Fn A )
+  2 gmfn gmofsubval.3 |- ( ph -> Y Fn A )
+  3 jca 1 2 |- ( ph -> ( X Fn A /\ Y Fn A ) )
+  4 jca gmofsubval.1 gmofsubval.4 |- ( ph -> ( A e. Fin /\ W e. A ) )
+  5 fnfvof |- ( ( ( X Fn A /\ Y Fn A ) /\ ( A e. Fin /\ W e. A ) ) -> ( ( X oF - Y ) ` W ) = ( ( X ` W ) - ( Y ` W ) ) )
+  6 syl2anc 3 4 5 |- ( ph -> ( ( X oF - Y ) ` W ) = ( ( X ` W ) - ( Y ` W ) ) )
+
+lemma gmofmulval
+  hypothesis gmofmulval.1 |- ( ph -> A e. Fin )
+  hypothesis gmofmulval.2 |- ( ph -> C e. RR )
+  hypothesis gmofmulval.3 |- ( ph -> Y e. ( RR ^m A ) )
+  hypothesis gmofmulval.4 |- ( ph -> W e. A )
+  |- ( ph -> ( ( ( A X. { C } ) oF x. Y ) ` W ) = ( C x. ( Y ` W ) ) )
+  1 fnconstg |- ( C e. RR -> ( A X. { C } ) Fn A )
+  2 syl gmofmulval.2 1 |- ( ph -> ( A X. { C } ) Fn A )
+  3 gmfn gmofmulval.3 |- ( ph -> Y Fn A )
+  4 jca 2 3 |- ( ph -> ( ( A X. { C } ) Fn A /\ Y Fn A ) )
+  5 jca gmofmulval.1 gmofmulval.4 |- ( ph -> ( A e. Fin /\ W e. A ) )
+  6 fnfvof |- ( ( ( ( A X. { C } ) Fn A /\ Y Fn A ) /\ ( A e. Fin /\ W e. A ) ) -> ( ( ( A X. { C } ) oF x. Y ) ` W ) = ( ( ( A X. { C } ) ` W ) x. ( Y ` W ) ) )
+  7 syl2anc 4 5 6 |- ( ph -> ( ( ( A X. { C } ) oF x. Y ) ` W ) = ( ( ( A X. { C } ) ` W ) x. ( Y ` W ) ) )
+  8 fvconst2g |- ( ( C e. RR /\ W e. A ) -> ( ( A X. { C } ) ` W ) = C )
+  9 syl2anc gmofmulval.2 gmofmulval.4 8 |- ( ph -> ( ( A X. { C } ) ` W ) = C )
+  10 oveq1d 9 |- ( ph -> ( ( ( A X. { C } ) ` W ) x. ( Y ` W ) ) = ( C x. ( Y ` W ) ) )
+  11 eqtrd 7 10 |- ( ph -> ( ( ( A X. { C } ) oF x. Y ) ` W ) = ( C x. ( Y ` W ) ) )
+
+lemma gmofsubneg
+  hypothesis gmofsubneg.1 |- ( ph -> A e. Fin )
+  hypothesis gmofsubneg.2 |- ( ph -> X e. ( RR ^m A ) )
+  hypothesis gmofsubneg.3 |- ( ph -> Y e. ( RR ^m A ) )
+  |- ( ph -> ( X oF - Y ) = ( X oF + ( ( A X. { -u 1 } ) oF x. Y ) ) )
+  1 gmofsubcl gmofsubneg.1 gmofsubneg.2 gmofsubneg.3 |- ( ph -> ( X oF - Y ) e. ( RR ^m A ) )
+  2 gmfn 1 |- ( ph -> ( X oF - Y ) Fn A )
+  3 neg1rr |- -u 1 e. RR
+  4 a1i 3 |- ( ph -> -u 1 e. RR )
+  5 gmofmulcl gmofsubneg.1 4 gmofsubneg.3 |- ( ph -> ( ( A X. { -u 1 } ) oF x. Y ) e. ( RR ^m A ) )
+  6 gmofaddcl gmofsubneg.1 gmofsubneg.2 5 |- ( ph -> ( X oF + ( ( A X. { -u 1 } ) oF x. Y ) ) e. ( RR ^m A ) )
+  7 gmfn 6 |- ( ph -> ( X oF + ( ( A X. { -u 1 } ) oF x. Y ) ) Fn A )
+  8 adantr gmofsubneg.1 |- ( ( ph /\ x e. A ) -> A e. Fin )
+  9 adantr gmofsubneg.2 |- ( ( ph /\ x e. A ) -> X e. ( RR ^m A ) )
+  10 adantr gmofsubneg.3 |- ( ( ph /\ x e. A ) -> Y e. ( RR ^m A ) )
+  11 simpr |- ( ( ph /\ x e. A ) -> x e. A )
+  12 gmofsubval 8 9 10 11 |- ( ( ph /\ x e. A ) -> ( ( X oF - Y ) ` x ) = ( ( X ` x ) - ( Y ` x ) ) )
+  13 adantr 5 |- ( ( ph /\ x e. A ) -> ( ( A X. { -u 1 } ) oF x. Y ) e. ( RR ^m A ) )
+  14 gmofaddval 8 9 13 11 |- ( ( ph /\ x e. A ) -> ( ( X oF + ( ( A X. { -u 1 } ) oF x. Y ) ) ` x ) = ( ( X ` x ) + ( ( ( A X. { -u 1 } ) oF x. Y ) ` x ) ) )
+  15 adantr 4 |- ( ( ph /\ x e. A ) -> -u 1 e. RR )
+  16 gmofmulval 8 15 10 11 |- ( ( ph /\ x e. A ) -> ( ( ( A X. { -u 1 } ) oF x. Y ) ` x ) = ( -u 1 x. ( Y ` x ) ) )
+  17 gmvalre 10 11 |- ( ( ph /\ x e. A ) -> ( Y ` x ) e. RR )
+  18 recnd 17 |- ( ( ph /\ x e. A ) -> ( Y ` x ) e. CC )
+  19 mulm1d 18 |- ( ( ph /\ x e. A ) -> ( -u 1 x. ( Y ` x ) ) = -u ( Y ` x ) )
+  20 eqtrd 16 19 |- ( ( ph /\ x e. A ) -> ( ( ( A X. { -u 1 } ) oF x. Y ) ` x ) = -u ( Y ` x ) )
+  21 oveq2d 20 |- ( ( ph /\ x e. A ) -> ( ( X ` x ) + ( ( ( A X. { -u 1 } ) oF x. Y ) ` x ) ) = ( ( X ` x ) + -u ( Y ` x ) ) )
+  22 gmvalre 9 11 |- ( ( ph /\ x e. A ) -> ( X ` x ) e. RR )
+  23 recnd 22 |- ( ( ph /\ x e. A ) -> ( X ` x ) e. CC )
+  24 negsubd 23 18 |- ( ( ph /\ x e. A ) -> ( ( X ` x ) + -u ( Y ` x ) ) = ( ( X ` x ) - ( Y ` x ) ) )
+  25 3eqtrd 14 21 24 |- ( ( ph /\ x e. A ) -> ( ( X oF + ( ( A X. { -u 1 } ) oF x. Y ) ) ` x ) = ( ( X ` x ) - ( Y ` x ) ) )
+  26 eqtr4d 12 25 |- ( ( ph /\ x e. A ) -> ( ( X oF - Y ) ` x ) = ( ( X oF + ( ( A X. { -u 1 } ) oF x. Y ) ) ` x ) )
+  27 eqfnfvd 2 7 26 |- ( ph -> ( X oF - Y ) = ( X oF + ( ( A X. { -u 1 } ) oF x. Y ) ) )
+
+lemma gmamuclr
+  hypothesis gmamuclr.1 |- ( ph -> M e. Fin )
+  hypothesis gmamuclr.2 |- ( ph -> N e. Fin )
+  hypothesis gmamuclr.3 |- ( ph -> O e. Fin )
+  hypothesis gmamuclr.4 |- ( ph -> X e. ( RR ^m ( M X. N ) ) )
+  hypothesis gmamuclr.5 |- ( ph -> Y e. ( RR ^m ( N X. O ) ) )
+  |- ( ph -> ( X ( RRfld maMul <. M , N , O >. ) Y ) e. ( RR ^m ( M X. O ) ) )
+  1 rebase |- RR = ( Base ` RRfld )
+  2 gmrering |- RRfld e. Ring
+  3 a1i 2 |- ( ph -> RRfld e. Ring )
+  4 eqid |- ( RRfld maMul <. M , N , O >. ) = ( RRfld maMul <. M , N , O >. )
+  5 mamucl 1 3 4 gmamuclr.1 gmamuclr.2 gmamuclr.3 gmamuclr.4 gmamuclr.5 |- ( ph -> ( X ( RRfld maMul <. M , N , O >. ) Y ) e. ( RR ^m ( M X. O ) ) )
+
+lemma gmat1clr
+  hypothesis gmat1clr.1 |- ( ph -> M e. Fin )
+  |- ( ph -> ( 1r ` ( M Mat RRfld ) ) e. ( RR ^m ( M X. M ) ) )
+  1 eqid |- ( M Mat RRfld ) = ( M Mat RRfld )
+  2 eqid |- ( Base ` ( M Mat RRfld ) ) = ( Base ` ( M Mat RRfld ) )
+  3 eqid |- ( 1r ` ( M Mat RRfld ) ) = ( 1r ` ( M Mat RRfld ) )
+  4 mat1bas 1 2 3 |- ( ( RRfld e. Ring /\ M e. Fin ) -> ( 1r ` ( M Mat RRfld ) ) e. ( Base ` ( M Mat RRfld ) ) )
+  5 gmrering |- RRfld e. Ring
+  6 a1i 5 |- ( ph -> RRfld e. Ring )
+  7 syl2anc 6 gmat1clr.1 4 |- ( ph -> ( 1r ` ( M Mat RRfld ) ) e. ( Base ` ( M Mat RRfld ) ) )
+  8 rebase |- RR = ( Base ` RRfld )
+  9 matbas2 1 8 |- ( ( M e. Fin /\ RRfld e. Field ) -> ( RR ^m ( M X. M ) ) = ( Base ` ( M Mat RRfld ) ) )
+  10 refld |- RRfld e. Field
+  11 a1i 10 |- ( ph -> RRfld e. Field )
+  12 syl2anc gmat1clr.1 11 9 |- ( ph -> ( RR ^m ( M X. M ) ) = ( Base ` ( M Mat RRfld ) ) )
+  13 eleqtrrd 7 12 |- ( ph -> ( 1r ` ( M Mat RRfld ) ) e. ( RR ^m ( M X. M ) ) )
+
+lemma gmamulid
+  hypothesis gmamulid.1 |- ( ph -> M e. Fin )
+  hypothesis gmamulid.2 |- ( ph -> N e. Fin )
+  hypothesis gmamulid.3 |- ( ph -> X e. ( RR ^m ( M X. N ) ) )
+  |- ( ph -> ( ( 1r ` ( M Mat RRfld ) ) ( RRfld maMul <. M , M , N >. ) X ) = X )
+  1 rebase |- RR = ( Base ` RRfld )
+  2 gmrering |- RRfld e. Ring
+  3 a1i 2 |- ( ph -> RRfld e. Ring )
+  4 eqid |- ( 1r ` RRfld ) = ( 1r ` RRfld )
+  5 eqid |- ( 0g ` RRfld ) = ( 0g ` RRfld )
+  6 eqid |- ( i e. M , j e. M |-> if ( i = j , ( 1r ` RRfld ) , ( 0g ` RRfld ) ) ) = ( i e. M , j e. M |-> if ( i = j , ( 1r ` RRfld ) , ( 0g ` RRfld ) ) )
+  7 eqid |- ( RRfld maMul <. M , M , N >. ) = ( RRfld maMul <. M , M , N >. )
+  8 mamulid 1 3 4 5 6 gmamulid.1 gmamulid.2 7 gmamulid.3 |- ( ph -> ( ( i e. M , j e. M |-> if ( i = j , ( 1r ` RRfld ) , ( 0g ` RRfld ) ) ) ( RRfld maMul <. M , M , N >. ) X ) = X )
+  9 eqid |- ( M Mat RRfld ) = ( M Mat RRfld )
+  10 mat1 9 4 5 |- ( ( M e. Fin /\ RRfld e. Ring ) -> ( 1r ` ( M Mat RRfld ) ) = ( i e. M , j e. M |-> if ( i = j , ( 1r ` RRfld ) , ( 0g ` RRfld ) ) ) )
+  11 syl2anc gmamulid.1 3 10 |- ( ph -> ( 1r ` ( M Mat RRfld ) ) = ( i e. M , j e. M |-> if ( i = j , ( 1r ` RRfld ) , ( 0g ` RRfld ) ) ) )
+  12 oveq1d 11 |- ( ph -> ( ( 1r ` ( M Mat RRfld ) ) ( RRfld maMul <. M , M , N >. ) X ) = ( ( i e. M , j e. M |-> if ( i = j , ( 1r ` RRfld ) , ( 0g ` RRfld ) ) ) ( RRfld maMul <. M , M , N >. ) X ) )
+  13 eqtrd 12 8 |- ( ph -> ( ( 1r ` ( M Mat RRfld ) ) ( RRfld maMul <. M , M , N >. ) X ) = X )
+
+lemma gmamurid
+  hypothesis gmamurid.1 |- ( ph -> M e. Fin )
+  hypothesis gmamurid.2 |- ( ph -> N e. Fin )
+  hypothesis gmamurid.3 |- ( ph -> X e. ( RR ^m ( M X. N ) ) )
+  |- ( ph -> ( X ( RRfld maMul <. M , N , N >. ) ( 1r ` ( N Mat RRfld ) ) ) = X )
+  1 rebase |- RR = ( Base ` RRfld )
+  2 gmrering |- RRfld e. Ring
+  3 a1i 2 |- ( ph -> RRfld e. Ring )
+  4 eqid |- ( 1r ` RRfld ) = ( 1r ` RRfld )
+  5 eqid |- ( 0g ` RRfld ) = ( 0g ` RRfld )
+  6 eqid |- ( i e. N , j e. N |-> if ( i = j , ( 1r ` RRfld ) , ( 0g ` RRfld ) ) ) = ( i e. N , j e. N |-> if ( i = j , ( 1r ` RRfld ) , ( 0g ` RRfld ) ) )
+  7 eqid |- ( RRfld maMul <. M , N , N >. ) = ( RRfld maMul <. M , N , N >. )
+  8 mamurid 1 3 4 5 6 gmamurid.2 gmamurid.1 7 gmamurid.3 |- ( ph -> ( X ( RRfld maMul <. M , N , N >. ) ( i e. N , j e. N |-> if ( i = j , ( 1r ` RRfld ) , ( 0g ` RRfld ) ) ) ) = X )
+  9 eqid |- ( N Mat RRfld ) = ( N Mat RRfld )
+  10 mat1 9 4 5 |- ( ( N e. Fin /\ RRfld e. Ring ) -> ( 1r ` ( N Mat RRfld ) ) = ( i e. N , j e. N |-> if ( i = j , ( 1r ` RRfld ) , ( 0g ` RRfld ) ) ) )
+  11 syl2anc gmamurid.2 3 10 |- ( ph -> ( 1r ` ( N Mat RRfld ) ) = ( i e. N , j e. N |-> if ( i = j , ( 1r ` RRfld ) , ( 0g ` RRfld ) ) ) )
+  12 oveq2d 11 |- ( ph -> ( X ( RRfld maMul <. M , N , N >. ) ( 1r ` ( N Mat RRfld ) ) ) = ( X ( RRfld maMul <. M , N , N >. ) ( i e. N , j e. N |-> if ( i = j , ( 1r ` RRfld ) , ( 0g ` RRfld ) ) ) ) )
+  13 eqtrd 12 8 |- ( ph -> ( X ( RRfld maMul <. M , N , N >. ) ( 1r ` ( N Mat RRfld ) ) ) = X )
+
+lemma gmamudi
+  hypothesis gmamudi.1 |- ( ph -> M e. Fin )
+  hypothesis gmamudi.2 |- ( ph -> N e. Fin )
+  hypothesis gmamudi.3 |- ( ph -> O e. Fin )
+  hypothesis gmamudi.4 |- ( ph -> X e. ( RR ^m ( M X. N ) ) )
+  hypothesis gmamudi.5 |- ( ph -> Y e. ( RR ^m ( M X. N ) ) )
+  hypothesis gmamudi.6 |- ( ph -> Z e. ( RR ^m ( N X. O ) ) )
+  |- ( ph -> ( ( X oF + Y ) ( RRfld maMul <. M , N , O >. ) Z ) = ( ( X ( RRfld maMul <. M , N , O >. ) Z ) oF + ( Y ( RRfld maMul <. M , N , O >. ) Z ) ) )
+  1 rebase |- RR = ( Base ` RRfld )
+  2 gmrering |- RRfld e. Ring
+  3 a1i 2 |- ( ph -> RRfld e. Ring )
+  4 eqid |- ( RRfld maMul <. M , N , O >. ) = ( RRfld maMul <. M , N , O >. )
+  5 replusg |- + = ( +g ` RRfld )
+  6 mamudi 1 3 4 gmamudi.1 gmamudi.2 gmamudi.3 5 gmamudi.4 gmamudi.5 gmamudi.6 |- ( ph -> ( ( X oF + Y ) ( RRfld maMul <. M , N , O >. ) Z ) = ( ( X ( RRfld maMul <. M , N , O >. ) Z ) oF + ( Y ( RRfld maMul <. M , N , O >. ) Z ) ) )
+
+lemma gmamudir
+  hypothesis gmamudir.1 |- ( ph -> M e. Fin )
+  hypothesis gmamudir.2 |- ( ph -> N e. Fin )
+  hypothesis gmamudir.3 |- ( ph -> O e. Fin )
+  hypothesis gmamudir.4 |- ( ph -> X e. ( RR ^m ( M X. N ) ) )
+  hypothesis gmamudir.5 |- ( ph -> Y e. ( RR ^m ( N X. O ) ) )
+  hypothesis gmamudir.6 |- ( ph -> Z e. ( RR ^m ( N X. O ) ) )
+  |- ( ph -> ( X ( RRfld maMul <. M , N , O >. ) ( Y oF + Z ) ) = ( ( X ( RRfld maMul <. M , N , O >. ) Y ) oF + ( X ( RRfld maMul <. M , N , O >. ) Z ) ) )
+  1 rebase |- RR = ( Base ` RRfld )
+  2 gmrering |- RRfld e. Ring
+  3 a1i 2 |- ( ph -> RRfld e. Ring )
+  4 eqid |- ( RRfld maMul <. M , N , O >. ) = ( RRfld maMul <. M , N , O >. )
+  5 replusg |- + = ( +g ` RRfld )
+  6 mamudir 1 3 4 gmamudir.1 gmamudir.2 gmamudir.3 5 gmamudir.4 gmamudir.5 gmamudir.6 |- ( ph -> ( X ( RRfld maMul <. M , N , O >. ) ( Y oF + Z ) ) = ( ( X ( RRfld maMul <. M , N , O >. ) Y ) oF + ( X ( RRfld maMul <. M , N , O >. ) Z ) ) )
+
+lemma gmamuvs1
+  hypothesis gmamuvs1.1 |- ( ph -> M e. Fin )
+  hypothesis gmamuvs1.2 |- ( ph -> N e. Fin )
+  hypothesis gmamuvs1.3 |- ( ph -> O e. Fin )
+  hypothesis gmamuvs1.4 |- ( ph -> C e. RR )
+  hypothesis gmamuvs1.5 |- ( ph -> Y e. ( RR ^m ( M X. N ) ) )
+  hypothesis gmamuvs1.6 |- ( ph -> Z e. ( RR ^m ( N X. O ) ) )
+  |- ( ph -> ( ( ( ( M X. N ) X. { C } ) oF x. Y ) ( RRfld maMul <. M , N , O >. ) Z ) = ( ( ( M X. O ) X. { C } ) oF x. ( Y ( RRfld maMul <. M , N , O >. ) Z ) ) )
+  1 rebase |- RR = ( Base ` RRfld )
+  2 gmrering |- RRfld e. Ring
+  3 a1i 2 |- ( ph -> RRfld e. Ring )
+  4 eqid |- ( RRfld maMul <. M , N , O >. ) = ( RRfld maMul <. M , N , O >. )
+  5 remulr |- x. = ( .r ` RRfld )
+  6 mamuvs1 1 3 4 gmamuvs1.1 gmamuvs1.2 gmamuvs1.3 5 gmamuvs1.4 gmamuvs1.5 gmamuvs1.6 |- ( ph -> ( ( ( ( M X. N ) X. { C } ) oF x. Y ) ( RRfld maMul <. M , N , O >. ) Z ) = ( ( ( M X. O ) X. { C } ) oF x. ( Y ( RRfld maMul <. M , N , O >. ) Z ) ) )
+
+lemma gmamuvs2
+  hypothesis gmamuvs2.1 |- ( ph -> M e. Fin )
+  hypothesis gmamuvs2.2 |- ( ph -> N e. Fin )
+  hypothesis gmamuvs2.3 |- ( ph -> O e. Fin )
+  hypothesis gmamuvs2.4 |- ( ph -> X e. ( RR ^m ( M X. N ) ) )
+  hypothesis gmamuvs2.5 |- ( ph -> C e. RR )
+  hypothesis gmamuvs2.6 |- ( ph -> Z e. ( RR ^m ( N X. O ) ) )
+  |- ( ph -> ( X ( RRfld maMul <. M , N , O >. ) ( ( ( N X. O ) X. { C } ) oF x. Z ) ) = ( ( ( M X. O ) X. { C } ) oF x. ( X ( RRfld maMul <. M , N , O >. ) Z ) ) )
+  1 gmrecrng |- RRfld e. CRing
+  2 a1i 1 |- ( ph -> RRfld e. CRing )
+  3 rebase |- RR = ( Base ` RRfld )
+  4 remulr |- x. = ( .r ` RRfld )
+  5 eqid |- ( RRfld maMul <. M , N , O >. ) = ( RRfld maMul <. M , N , O >. )
+  6 mamuvs2 2 3 4 5 gmamuvs2.1 gmamuvs2.2 gmamuvs2.3 gmamuvs2.4 gmamuvs2.5 gmamuvs2.6 |- ( ph -> ( X ( RRfld maMul <. M , N , O >. ) ( ( ( N X. O ) X. { C } ) oF x. Z ) ) = ( ( ( M X. O ) X. { C } ) oF x. ( X ( RRfld maMul <. M , N , O >. ) Z ) ) )
+
+lemma gmamuass
+  hypothesis gmamuass.1 |- ( ph -> M e. Fin )
+  hypothesis gmamuass.2 |- ( ph -> N e. Fin )
+  hypothesis gmamuass.3 |- ( ph -> O e. Fin )
+  hypothesis gmamuass.4 |- ( ph -> P e. Fin )
+  hypothesis gmamuass.5 |- ( ph -> X e. ( RR ^m ( M X. N ) ) )
+  hypothesis gmamuass.6 |- ( ph -> Y e. ( RR ^m ( N X. O ) ) )
+  hypothesis gmamuass.7 |- ( ph -> Z e. ( RR ^m ( O X. P ) ) )
+  |- ( ph -> ( ( X ( RRfld maMul <. M , N , O >. ) Y ) ( RRfld maMul <. M , O , P >. ) Z ) = ( X ( RRfld maMul <. M , N , P >. ) ( Y ( RRfld maMul <. N , O , P >. ) Z ) ) )
+  1 rebase |- RR = ( Base ` RRfld )
+  2 gmrering |- RRfld e. Ring
+  3 a1i 2 |- ( ph -> RRfld e. Ring )
+  4 eqid |- ( RRfld maMul <. M , N , O >. ) = ( RRfld maMul <. M , N , O >. )
+  5 eqid |- ( RRfld maMul <. M , O , P >. ) = ( RRfld maMul <. M , O , P >. )
+  6 eqid |- ( RRfld maMul <. M , N , P >. ) = ( RRfld maMul <. M , N , P >. )
+  7 eqid |- ( RRfld maMul <. N , O , P >. ) = ( RRfld maMul <. N , O , P >. )
+  8 mamuass 1 3 gmamuass.1 gmamuass.2 gmamuass.3 gmamuass.4 gmamuass.5 gmamuass.6 gmamuass.7 4 5 6 7 |- ( ph -> ( ( X ( RRfld maMul <. M , N , O >. ) Y ) ( RRfld maMul <. M , O , P >. ) Z ) = ( X ( RRfld maMul <. M , N , P >. ) ( Y ( RRfld maMul <. N , O , P >. ) Z ) ) )
+
+lemma gmpow0
+  hypothesis gmpow0.1 |- ( ph -> M e. Fin )
+  hypothesis gmpow0.2 |- ( ph -> X e. ( RR ^m ( M X. M ) ) )
+  |- ( ph -> ( 0 ( .g ` ( mulGrp ` ( M Mat RRfld ) ) ) X ) = ( 1r ` ( M Mat RRfld ) ) )
+  1 eqid |- ( M Mat RRfld ) = ( M Mat RRfld )
+  2 eqid |- ( mulGrp ` ( M Mat RRfld ) ) = ( mulGrp ` ( M Mat RRfld ) )
+  3 eqid |- ( Base ` ( M Mat RRfld ) ) = ( Base ` ( M Mat RRfld ) )
+  4 mgpbas 2 3 |- ( Base ` ( M Mat RRfld ) ) = ( Base ` ( mulGrp ` ( M Mat RRfld ) ) )
+  5 eqid |- ( 1r ` ( M Mat RRfld ) ) = ( 1r ` ( M Mat RRfld ) )
+  6 ringidval 2 5 |- ( 1r ` ( M Mat RRfld ) ) = ( 0g ` ( mulGrp ` ( M Mat RRfld ) ) )
+  7 eqid |- ( .g ` ( mulGrp ` ( M Mat RRfld ) ) ) = ( .g ` ( mulGrp ` ( M Mat RRfld ) ) )
+  8 mulg0 4 6 7 |- ( X e. ( Base ` ( M Mat RRfld ) ) -> ( 0 ( .g ` ( mulGrp ` ( M Mat RRfld ) ) ) X ) = ( 1r ` ( M Mat RRfld ) ) )
+  9 gmrering |- RRfld e. Ring
+  10 a1i 9 |- ( ph -> RRfld e. Ring )
+  11 rebase |- RR = ( Base ` RRfld )
+  12 matbas2 1 11 |- ( ( M e. Fin /\ RRfld e. Ring ) -> ( RR ^m ( M X. M ) ) = ( Base ` ( M Mat RRfld ) ) )
+  13 syl2anc gmpow0.1 10 12 |- ( ph -> ( RR ^m ( M X. M ) ) = ( Base ` ( M Mat RRfld ) ) )
+  14 eleqtrd gmpow0.2 13 |- ( ph -> X e. ( Base ` ( M Mat RRfld ) ) )
+  15 syl 14 8 |- ( ph -> ( 0 ( .g ` ( mulGrp ` ( M Mat RRfld ) ) ) X ) = ( 1r ` ( M Mat RRfld ) ) )
+
+lemma gmpowp1
+  hypothesis gmpowp1.1 |- ( ph -> M e. Fin )
+  hypothesis gmpowp1.2 |- ( ph -> K e. NN0 )
+  hypothesis gmpowp1.3 |- ( ph -> X e. ( RR ^m ( M X. M ) ) )
+  |- ( ph -> ( ( K + 1 ) ( .g ` ( mulGrp ` ( M Mat RRfld ) ) ) X ) = ( ( K ( .g ` ( mulGrp ` ( M Mat RRfld ) ) ) X ) ( RRfld maMul <. M , M , M >. ) X ) )
+  1 eqid |- ( M Mat RRfld ) = ( M Mat RRfld )
+  2 eqid |- ( mulGrp ` ( M Mat RRfld ) ) = ( mulGrp ` ( M Mat RRfld ) )
+  3 eqid |- ( Base ` ( M Mat RRfld ) ) = ( Base ` ( M Mat RRfld ) )
+  4 mgpbas 2 3 |- ( Base ` ( M Mat RRfld ) ) = ( Base ` ( mulGrp ` ( M Mat RRfld ) ) )
+  5 eqid |- ( .g ` ( mulGrp ` ( M Mat RRfld ) ) ) = ( .g ` ( mulGrp ` ( M Mat RRfld ) ) )
+  6 eqid |- ( .r ` ( M Mat RRfld ) ) = ( .r ` ( M Mat RRfld ) )
+  7 mgpplusg 2 6 |- ( .r ` ( M Mat RRfld ) ) = ( +g ` ( mulGrp ` ( M Mat RRfld ) ) )
+  8 mulgnn0p1 4 5 7 |- ( ( ( mulGrp ` ( M Mat RRfld ) ) e. Mnd /\ K e. NN0 /\ X e. ( Base ` ( M Mat RRfld ) ) ) -> ( ( K + 1 ) ( .g ` ( mulGrp ` ( M Mat RRfld ) ) ) X ) = ( ( K ( .g ` ( mulGrp ` ( M Mat RRfld ) ) ) X ) ( .r ` ( M Mat RRfld ) ) X ) )
+  9 gmrering |- RRfld e. Ring
+  10 a1i 9 |- ( ph -> RRfld e. Ring )
+  11 matring 1 |- ( ( M e. Fin /\ RRfld e. Ring ) -> ( M Mat RRfld ) e. Ring )
+  12 syl2anc gmpowp1.1 10 11 |- ( ph -> ( M Mat RRfld ) e. Ring )
+  13 ringmgp 2 |- ( ( M Mat RRfld ) e. Ring -> ( mulGrp ` ( M Mat RRfld ) ) e. Mnd )
+  14 syl 12 13 |- ( ph -> ( mulGrp ` ( M Mat RRfld ) ) e. Mnd )
+  15 rebase |- RR = ( Base ` RRfld )
+  16 matbas2 1 15 |- ( ( M e. Fin /\ RRfld e. Ring ) -> ( RR ^m ( M X. M ) ) = ( Base ` ( M Mat RRfld ) ) )
+  17 syl2anc gmpowp1.1 10 16 |- ( ph -> ( RR ^m ( M X. M ) ) = ( Base ` ( M Mat RRfld ) ) )
+  18 eleqtrd gmpowp1.3 17 |- ( ph -> X e. ( Base ` ( M Mat RRfld ) ) )
+  19 syl3anc 14 gmpowp1.2 18 8 |- ( ph -> ( ( K + 1 ) ( .g ` ( mulGrp ` ( M Mat RRfld ) ) ) X ) = ( ( K ( .g ` ( mulGrp ` ( M Mat RRfld ) ) ) X ) ( .r ` ( M Mat RRfld ) ) X ) )
+  20 eqid |- ( RRfld maMul <. M , M , M >. ) = ( RRfld maMul <. M , M , M >. )
+  21 matmulr 1 20 |- ( ( M e. Fin /\ RRfld e. Ring ) -> ( RRfld maMul <. M , M , M >. ) = ( .r ` ( M Mat RRfld ) ) )
+  22 syl2anc gmpowp1.1 10 21 |- ( ph -> ( RRfld maMul <. M , M , M >. ) = ( .r ` ( M Mat RRfld ) ) )
+  23 oveqd 22 |- ( ph -> ( ( K ( .g ` ( mulGrp ` ( M Mat RRfld ) ) ) X ) ( RRfld maMul <. M , M , M >. ) X ) = ( ( K ( .g ` ( mulGrp ` ( M Mat RRfld ) ) ) X ) ( .r ` ( M Mat RRfld ) ) X ) )
+  24 eqtr4d 19 23 |- ( ph -> ( ( K + 1 ) ( .g ` ( mulGrp ` ( M Mat RRfld ) ) ) X ) = ( ( K ( .g ` ( mulGrp ` ( M Mat RRfld ) ) ) X ) ( RRfld maMul <. M , M , M >. ) X ) )
+
+lemma gmpowcl
+  hypothesis gmpowcl.1 |- ( ph -> M e. Fin )
+  hypothesis gmpowcl.2 |- ( ph -> K e. NN0 )
+  hypothesis gmpowcl.3 |- ( ph -> X e. ( RR ^m ( M X. M ) ) )
+  |- ( ph -> ( K ( .g ` ( mulGrp ` ( M Mat RRfld ) ) ) X ) e. ( RR ^m ( M X. M ) ) )
+  1 eqid |- ( M Mat RRfld ) = ( M Mat RRfld )
+  2 eqid |- ( mulGrp ` ( M Mat RRfld ) ) = ( mulGrp ` ( M Mat RRfld ) )
+  3 eqid |- ( Base ` ( M Mat RRfld ) ) = ( Base ` ( M Mat RRfld ) )
+  4 mgpbas 2 3 |- ( Base ` ( M Mat RRfld ) ) = ( Base ` ( mulGrp ` ( M Mat RRfld ) ) )
+  5 eqid |- ( .g ` ( mulGrp ` ( M Mat RRfld ) ) ) = ( .g ` ( mulGrp ` ( M Mat RRfld ) ) )
+  6 mulgnn0cl 4 5 |- ( ( ( mulGrp ` ( M Mat RRfld ) ) e. Mnd /\ K e. NN0 /\ X e. ( Base ` ( M Mat RRfld ) ) ) -> ( K ( .g ` ( mulGrp ` ( M Mat RRfld ) ) ) X ) e. ( Base ` ( M Mat RRfld ) ) )
+  7 gmrering |- RRfld e. Ring
+  8 a1i 7 |- ( ph -> RRfld e. Ring )
+  9 matring 1 |- ( ( M e. Fin /\ RRfld e. Ring ) -> ( M Mat RRfld ) e. Ring )
+  10 syl2anc gmpowcl.1 8 9 |- ( ph -> ( M Mat RRfld ) e. Ring )
+  11 ringmgp 2 |- ( ( M Mat RRfld ) e. Ring -> ( mulGrp ` ( M Mat RRfld ) ) e. Mnd )
+  12 syl 10 11 |- ( ph -> ( mulGrp ` ( M Mat RRfld ) ) e. Mnd )
+  13 rebase |- RR = ( Base ` RRfld )
+  14 matbas2 1 13 |- ( ( M e. Fin /\ RRfld e. Ring ) -> ( RR ^m ( M X. M ) ) = ( Base ` ( M Mat RRfld ) ) )
+  15 syl2anc gmpowcl.1 8 14 |- ( ph -> ( RR ^m ( M X. M ) ) = ( Base ` ( M Mat RRfld ) ) )
+  16 eleqtrd gmpowcl.3 15 |- ( ph -> X e. ( Base ` ( M Mat RRfld ) ) )
+  17 syl3anc 12 gmpowcl.2 16 6 |- ( ph -> ( K ( .g ` ( mulGrp ` ( M Mat RRfld ) ) ) X ) e. ( Base ` ( M Mat RRfld ) ) )
+  18 eleqtrrd 17 15 |- ( ph -> ( K ( .g ` ( mulGrp ` ( M Mat RRfld ) ) ) X ) e. ( RR ^m ( M X. M ) ) )

@@ -36,7 +36,7 @@ use parley::source::Disk;
 mod record;
 
 /// The theorems whose records are kept, by full name.
-const KEPT: [&str; 24] = [
+const KEPT: [&str; 26] = [
     "proofs/setmm/floor-below-non-integer/floor-below-non-integer",
     "proofs/setmm/limit-unique/limit-unique",
     "proofs/setmm/remainder-bounds/remainder-nonnegative",
@@ -61,6 +61,8 @@ const KEPT: [&str; 24] = [
     "tests/elaborator/a-value-put-in-its-domain-by-a-line-read-in-a-block/a-value-put-in-its-domain-by-a-line-read-in-a-block",
     "proofs/wiedijk/intermediate-value/intermediate-value",
     "proofs/setmm/function-into-empty/function-into-empty",
+    "tests/elaborator/matrix-algebra/matrix-algebra-an-identity",
+    "tests/elaborator/matrix-algebra/matrix-algebra-multiplied-on-the-left",
 ];
 
 /// Every sentence of the theorem's page as the checker read it and the build

@@ -1,0 +1,1252 @@
+//! Algebra between real matrices (`METAMATH.md`, "Algebra between
+//! matrices"). Each cited equation is multiplied as the checker recorded;
+//! every product is multiplied out into a sum of words, products of
+//! matrices the step does not take apart; and the claim is then taken
+//! entry by entry, where it is an identity of numbers that the number
+//! engine proves.
+
+use super::*;
+use crate::checker::record::{MatrixCombined, Side};
+
+/// The entries of a real matrix, `( rows X. cols )`.
+#[derive(Clone, PartialEq)]
+struct Domain {
+    rows: Rpn,
+    cols: Rpn,
+}
+
+impl Domain {
+    fn set(&self) -> Rpn {
+        t!(&self.rows, &self.cols, "cxp")
+    }
+
+    fn space(&self) -> Rpn {
+        t!("cr", self.set(), "cmap", "co")
+    }
+}
+
+/// How a real matrix term is built, as far as the engine takes it apart.
+#[derive(Clone)]
+enum Form {
+    Sum(Box<Held>, Box<Held>),
+    Difference(Box<Held>, Box<Held>),
+    /// A number times a matrix.
+    Scaled(Box<Scalar>, Box<Held>),
+    Product(Box<Held>, Box<Held>),
+    /// A square matrix to a numeral's power.
+    Power(u32, Box<Held>),
+    Identity,
+    Zero,
+    /// A letter: a matrix whose entries are numbers of their own.
+    Letter,
+}
+
+/// A number multiplying a matrix, and ( scope -> number e. RR ).
+#[derive(Clone)]
+struct Scalar {
+    number: Rpn,
+    real: Proof,
+}
+
+/// A real matrix term, its entries, how it is built, and
+/// ( scope -> term e. ( RR ^m domain ) ).
+#[derive(Clone)]
+struct Held {
+    term: Rpn,
+    domain: Domain,
+    form: Form,
+    proof: Proof,
+}
+
+/// ( scope -> from = to.term ), for the `from` the caller holds.
+struct Rewritten {
+    to: Held,
+    proof: Proof,
+}
+
+/// A matrix's entry at the entry letter as a number term, and
+/// ( inner -> ( matrix ` z ) = value ).
+struct Entry {
+    value: Rpn,
+    proof: Proof,
+}
+
+/// Where entries are taken: the scope with `z e. set` added, the letter's
+/// term `z`, and ( inner -> z e. set ).
+struct EntryAt {
+    outer: Rpn,
+    inner: Rpn,
+    member: Rpn,
+    z: Rpn,
+    set: Rpn,
+    held: Proof,
+}
+
+/// A cited equation as the claim's entries use it.
+enum Piece {
+    /// ( scope -> from = to ), both multiplied out.
+    Matrices { from: Held, to: Held, proof: Proof },
+    /// ( scope -> a = b ) between numbers, multiplying a matrix.
+    Numbers {
+        a: Rpn,
+        b: Rpn,
+        proof: Proof,
+        times: Held,
+    },
+}
+
+/// The children of `t` where it is `label` applied.
+fn applied<'t>(t: &'t Term, label: &str) -> Option<&'t [Term]> {
+    (t.variable().is_none() && t.label() == Some(label)).then(|| t.children())
+}
+
+/// The value of a numeral from 0 to 9, as set.mm spells it.
+fn digit(term: &Rpn) -> Option<u32> {
+    match term.tokens() {
+        [one] if one.as_ref() == "cc0" => Some(0),
+        [one] => one
+            .strip_prefix('c')?
+            .parse()
+            .ok()
+            .filter(|d| (1..=9).contains(d)),
+        _ => None,
+    }
+}
+
+/// `( RRfld maMul <. m , n , o >. )`.
+fn product_of(m: &Rpn, n: &Rpn, o: &Rpn) -> Rpn {
+    t!("crefld", m, n, o, "cotp", "cmmul", "co")
+}
+
+/// `( .g ` ( mulGrp ` ( m Mat RRfld ) ) )`.
+fn power_of(m: &Rpn) -> Rpn {
+    t!(m, "crefld", "cmat", "co", "cmgp", "cfv", "cmg", "cfv")
+}
+
+/// `( ( rows X. cols ) X. { c } )`, a number as a matrix of one entry.
+fn constant(domain: &Domain, c: &Rpn) -> Rpn {
+    t!(domain.set(), c, "csn", "cxp")
+}
+
+fn entry_of(z: &Rpn, matrix: &Rpn) -> Rpn {
+    t!(z, matrix, "cfv")
+}
+
+impl<'a> Elaborator<'a> {
+    /// ( scope -> left = right ) between real matrices, from the cited
+    /// equations each multiplied as the checker recorded (`made`).
+    pub(super) fn matrices_combined(
+        &mut self,
+        made: &[MatrixCombined],
+        out: &WrittenOut,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Proof>> {
+        let Sides { left, right } = self.equation_sides(&out.term);
+        let whole_left = take!(self.matrix_held(&left, scope, facts)?);
+        let whole_right = take!(self.matrix_held(&right, scope, facts)?);
+        let ends_left = take!(self.expanded(&whole_left, scope, facts)?);
+        let ends_right = take!(self.expanded(&whole_right, scope, facts)?);
+        let mut pieces: Vec<Piece> = Vec::new();
+        for one in made {
+            pieces.push(take!(self.matrix_piece(one, out, scope, facts)?));
+        }
+        let domain = whole_left.domain.clone();
+        if whole_right.domain != domain {
+            return Ok(Route::no("matrices of two sizes said equal"));
+        }
+        let mut spelt: Vec<Term> = vec![self.to_term(&out.term)];
+        for p in &pieces {
+            match p {
+                Piece::Matrices { from, to, .. } => {
+                    spelt.push(self.to_term(&from.term));
+                    spelt.push(self.to_term(&to.term));
+                }
+                Piece::Numbers { a, b, times, .. } => {
+                    spelt.push(self.to_term(a));
+                    spelt.push(self.to_term(b));
+                    spelt.push(self.to_term(&times.term));
+                }
+            }
+        }
+        let seen: Vec<&Term> = spelt.iter().collect();
+        let Some(letter) = self.unheld(&seen) else {
+            return Ok(Route::no("no letter left to name an entry"));
+        };
+        let z_label = self.rpn(&letter);
+        let set = domain.set();
+        let (l, r) = (&ends_left.to, &ends_right.to);
+        let entries = take!(self.frames_kept(|el| {
+            el.entries_alike(l, r, &pieces, &letter, &set, scope, facts)
+        })?);
+        let fn_left = self.b.ap(
+            "gmfn",
+            &binds! {"ph" => scope, "X" => &l.term, "A" => &set},
+            &[&l.proof],
+        );
+        let fn_right = self.b.ap(
+            "gmfn",
+            &binds! {"ph" => scope, "X" => &r.term, "A" => &set},
+            &[&r.proof],
+        );
+        let alike = self.b.ap(
+            "eqfnfvd",
+            &binds! {"ph" => scope, "x" => &z_label, "A" => &set, "F" => &l.term, "G" => &r.term},
+            &[&fn_left, &fn_right, &entries],
+        );
+        Ok(Built(self.b.ap(
+            "3eqtr4d",
+            &binds! {"ph" => scope, "A" => &l.term, "B" => &r.term, "C" => &left, "D" => &right},
+            &[&alike, &ends_left.proof, &ends_right.proof],
+        )))
+    }
+
+    /// One cited equation as the claim uses it: an equation between
+    /// matrices multiplied on its side and multiplied out, or one between
+    /// numbers beside the matrix it multiplies.
+    fn matrix_piece(
+        &mut self,
+        one: &MatrixCombined,
+        out: &WrittenOut,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Piece>> {
+        let OrderFact::Line(at) = &one.fact else {
+            return Ok(Route::no(
+                "an equation between matrices other than a cited line's",
+            ));
+        };
+        let written = self.term(&at.written)?;
+        let node = self.to_term(&written);
+        let Some([a, b]) = applied(&node, "wceq").map(|c| [&c[0], &c[1]]) else {
+            return Ok(Route::no("a cited fact that is no equation"));
+        };
+        let (a, b) = (self.rpn(a), self.rpn(b));
+        let cited = take!(self.cited_fact(&at.line, &node, scope, facts, &out.lines)?);
+        let number = self.term(&one.multiplier)?;
+        let held_times = self.matrix_held(&number, scope, facts)?;
+        let ha = self.matrix_held(&a, scope, facts)?;
+        let (ha, times) = match (ha, held_times) {
+            (Built(ha), Built(times)) => (ha, times),
+            (Declined(_), Built(times)) => {
+                let times = take!(self.expanded(&times, scope, facts)?).to;
+                return Ok(Built(Piece::Numbers {
+                    a,
+                    b,
+                    proof: cited,
+                    times,
+                }));
+            }
+            (Built(ha), Declined(_)) => {
+                let hb = take!(self.matrix_held(&b, scope, facts)?);
+                let real = self.membership(&number, "cr", scope, facts)?;
+                let c = Scalar { number, real };
+                let pa = take!(self.scaled_held(c.clone(), &ha, scope)?);
+                let pb = take!(self.scaled_held(c.clone(), &hb, scope)?);
+                let multiplied = self.b.ap(
+                    "oveq2d",
+                    &binds! {"ph" => scope, "A" => &a, "B" => &b, "C" => constant(&ha.domain, &c.number), "F" => t!("cmul", "cof")},
+                    &[&cited],
+                );
+                return self.multiplied_piece(&pa, &pb, multiplied, scope, facts);
+            }
+            (Declined(d), Declined(_)) => return Ok(Declined(d)),
+        };
+        let hb = take!(self.matrix_held(&b, scope, facts)?);
+        let (pa, pb, op, sides) = match one.side {
+            Side::Left => (
+                take!(self.product_held(&times, &ha, scope)?),
+                take!(self.product_held(&times, &hb, scope)?),
+                product_of(&times.domain.rows, &times.domain.cols, &ha.domain.cols),
+                "oveq2d",
+            ),
+            Side::Right => (
+                take!(self.product_held(&ha, &times, scope)?),
+                take!(self.product_held(&hb, &times, scope)?),
+                product_of(&ha.domain.rows, &ha.domain.cols, &times.domain.cols),
+                "oveq1d",
+            ),
+        };
+        let multiplied = self.b.ap(
+            sides,
+            &binds! {"ph" => scope, "A" => &a, "B" => &b, "C" => &times.term, "F" => &op},
+            &[&cited],
+        );
+        self.multiplied_piece(&pa, &pb, multiplied, scope, facts)
+    }
+
+    /// From ( scope -> pa = pb ), the cited equation multiplied, the same
+    /// with both sides multiplied out.
+    fn multiplied_piece(
+        &mut self,
+        pa: &Held,
+        pb: &Held,
+        multiplied: Proof,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Piece>> {
+        let ra = take!(self.expanded(pa, scope, facts)?);
+        let rb = take!(self.expanded(pb, scope, facts)?);
+        let proof = self.b.ap(
+            "3eqtr3d",
+            &binds! {"ph" => scope, "A" => &pa.term, "B" => &pb.term, "C" => &ra.to.term, "D" => &rb.to.term},
+            &[&multiplied, &ra.proof, &rb.proof],
+        );
+        Ok(Built(Piece::Matrices {
+            from: ra.to,
+            to: rb.to,
+            proof,
+        }))
+    }
+
+    /// ( ( scope /\ z e. set ) -> ( left ` z ) = ( right ` z ) ): each
+    /// side's entry as a number term, each cited equation's at the same
+    /// entry, and the number engine to show the claim's the sum of theirs.
+    #[allow(clippy::too_many_arguments)]
+    fn entries_alike(
+        &mut self,
+        left: &Held,
+        right: &Held,
+        pieces: &[Piece],
+        letter: &Term,
+        set: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Proof>> {
+        let (inner, known) = self.fixed(scope, facts, letter, &self.to_term(set))?;
+        let z = t!(self.rpn(letter), "cv");
+        let member = t!(&z, set, "wcel");
+        let held = self
+            .b
+            .ap("simpr", &binds! {"ph" => scope, "ps" => &member}, &[]);
+        let at = EntryAt {
+            outer: scope.clone(),
+            inner: inner.clone(),
+            member,
+            z: z.clone(),
+            set: set.clone(),
+            held,
+        };
+        let atoms: RefCell<IndexMap<Rpn, Proof>> = RefCell::default();
+        let le = take!(self.entry(left, &at, &atoms)?);
+        let re = take!(self.entry(right, &at, &atoms)?);
+        let mut equalities: Vec<(Rpn, Rpn, Proof)> = Vec::new();
+        let mut multiples: Vec<(Rpn, Rpn, Proof, Rpn)> = Vec::new();
+        for p in pieces {
+            match p {
+                Piece::Matrices { from, to, proof } => {
+                    let lifted =
+                        self.lifted(proof, &t!(&from.term, &to.term, "wceq"), &at);
+                    let (fz, tz) = (entry_of(&z, &from.term), entry_of(&z, &to.term));
+                    let at_z = self.b.ap(
+                        "fveq1d",
+                        &binds! {"ph" => &inner, "F" => &from.term, "G" => &to.term, "A" => &z},
+                        &[&lifted],
+                    );
+                    let ef = take!(self.entry(from, &at, &atoms)?);
+                    let et = take!(self.entry(to, &at, &atoms)?);
+                    let proof = self.b.ap(
+                        "3eqtr3d",
+                        &binds! {"ph" => &inner, "A" => &fz, "B" => &tz, "C" => &ef.value, "D" => &et.value},
+                        &[&at_z, &ef.proof, &et.proof],
+                    );
+                    equalities.push((ef.value, et.value, proof));
+                }
+                Piece::Numbers { a, b, proof, times } => {
+                    let lifted = self.lifted(proof, &t!(a, b, "wceq"), &at);
+                    let et = take!(self.entry(times, &at, &atoms)?);
+                    multiples.push((a.clone(), b.clone(), lifted, et.value));
+                }
+            }
+        }
+        let known = known.copy();
+        for (atom, proof) in atoms.borrow().iter() {
+            self.know(&known, t!(atom, "cc", "wcel"), proof.clone());
+        }
+        let mut w = Work::new(Spec {
+            scope: inner.clone(),
+            facts: known.clone(),
+            apart: true,
+            written: Some(known.clone()),
+            atoms,
+        });
+        let (lv, rv) = (&le.value, &re.value);
+        let equal = if equalities.is_empty() && multiples.is_empty() {
+            take!(self.same_polynomial(&mut w, lv, rv)?)
+        } else {
+            let mut vanishing: Vec<Vanishing> = Vec::new();
+            for (a, b, proof) in equalities {
+                let gap = t!(&a, &b, "cmin", "co");
+                let vanishes =
+                    take!(self.gap_vanishing(&a, &b, &proof, &inner, &known)?);
+                vanishing.push(Vanishing {
+                    term: gap,
+                    proof: vanishes,
+                });
+            }
+            for (a, b, proof, times) in multiples {
+                let gap = t!(&a, &b, "cmin", "co");
+                let vanishes =
+                    take!(self.gap_vanishing(&a, &b, &proof, &inner, &known)?);
+                let times_cc = take!(self.in_cc(&times, &inner, &known)?);
+                vanishing.push(
+                    self.multiple_vanishing(&gap, &vanishes, &times, &times_cc, &inner),
+                );
+            }
+            let Vanishing {
+                term: total,
+                proof: sums,
+            } = self.vanishing_sum(&vanishing, &inner);
+            let whole = t!(lv, rv, "cmin", "co");
+            let alike = take!(self.same_polynomial(&mut w, &total, &whole)?);
+            let reached = self.b.ap(
+                "eqtr3d",
+                &binds! {"ph" => &inner, "A" => &total, "B" => &whole, "C" => "cc0"},
+                &[&alike, &sums],
+            );
+            let lv_cc = take!(self.in_cc(lv, &inner, &known)?);
+            let rv_cc = take!(self.in_cc(rv, &inner, &known)?);
+            let turn = self.b.ap(
+                "subeq0ad",
+                &binds! {"ph" => &inner, "A" => lv, "B" => rv},
+                &[&lv_cc, &rv_cc],
+            );
+            self.b.ap(
+                "mpbid",
+                &binds! {"ph" => &inner, "ps" => t!(&whole, "cc0", "wceq"), "ch" => t!(lv, rv, "wceq")},
+                &[&reached, &turn],
+            )
+        };
+        Ok(Built(self.b.ap(
+            "3eqtr4d",
+            &binds! {"ph" => &inner, "A" => lv, "B" => rv, "C" => entry_of(&z, &left.term), "D" => entry_of(&z, &right.term)},
+            &[&equal, &le.proof, &re.proof],
+        )))
+    }
+
+    /// ( scope -> ( a - b ) = 0 ) from ( scope -> a = b ).
+    fn gap_vanishing(
+        &mut self,
+        a: &Rpn,
+        b: &Rpn,
+        equal: &Proof,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Proof>> {
+        let a_cc = take!(self.in_cc(a, scope, facts)?);
+        let b_cc = take!(self.in_cc(b, scope, facts)?);
+        let turn = self.b.ap(
+            "subeq0ad",
+            &binds! {"ph" => scope, "A" => a, "B" => b},
+            &[&a_cc, &b_cc],
+        );
+        Ok(Built(self.b.ap(
+            "mpbird",
+            &binds! {"ph" => scope, "ps" => t!(a, b, "cmin", "co", "cc0", "wceq"), "ch" => t!(a, b, "wceq")},
+            &[equal, &turn],
+        )))
+    }
+
+    /// ( inner -> claim ) from ( outer -> claim ).
+    fn lifted(&self, proof: &Proof, claim: &Rpn, at: &EntryAt) -> Proof {
+        self.b.ap(
+            "adantr",
+            &binds! {"ph" => &at.outer, "ps" => claim, "ch" => &at.member},
+            &[proof],
+        )
+    }
+
+    /// The entry of a multiplied-out matrix at the entry letter: a sum's
+    /// is the sum of the entries (`gmofaddval`), a number times a matrix's
+    /// the number times the entry (`gmofmulval`), the zero matrix's 0, and a
+    /// word's is an atom of its own, real by `gmvalre`, whose membership of
+    /// ℂ is laid in `atoms`.
+    fn entry(
+        &mut self,
+        h: &Held,
+        at: &EntryAt,
+        atoms: &RefCell<IndexMap<Rpn, Proof>>,
+    ) -> Checked<Route<Entry>> {
+        let inner = &at.inner;
+        let here = entry_of(&at.z, &h.term);
+        match &h.form {
+            Form::Sum(a, b) | Form::Difference(a, b) => {
+                let (label, op) = match h.form {
+                    Form::Sum(..) => ("gmofaddval", "caddc"),
+                    _ => ("gmofsubval", "cmin"),
+                };
+                let fin = take!(self.finite_range(&at.set, inner)?);
+                let pa =
+                    self.lifted(&a.proof, &t!(&a.term, a.domain.space(), "wcel"), at);
+                let pb =
+                    self.lifted(&b.proof, &t!(&b.term, b.domain.space(), "wcel"), at);
+                let law = self.b.ap(
+                    label,
+                    &binds! {"ph" => inner, "A" => &at.set, "X" => &a.term, "Y" => &b.term, "W" => &at.z},
+                    &[&fin, &pa, &pb, &at.held],
+                );
+                let parts =
+                    t!(entry_of(&at.z, &a.term), entry_of(&at.z, &b.term), op, "co");
+                let ea = take!(self.entry(a, at, atoms)?);
+                let eb = take!(self.entry(b, at, atoms)?);
+                let value = t!(&ea.value, &eb.value, op, "co");
+                let both = self.b.ap(
+                    "oveq12d",
+                    &binds! {"ph" => inner, "A" => entry_of(&at.z, &a.term), "B" => &ea.value, "C" => entry_of(&at.z, &b.term), "D" => &eb.value, "F" => op},
+                    &[&ea.proof, &eb.proof],
+                );
+                let proof = self.b.ap(
+                    "eqtrd",
+                    &binds! {"ph" => inner, "A" => &here, "B" => &parts, "C" => &value},
+                    &[&law, &both],
+                );
+                Ok(Built(Entry { value, proof }))
+            }
+            Form::Scaled(c, of) => {
+                let fin = take!(self.finite_range(&at.set, inner)?);
+                let real = self.lifted(&c.real, &t!(&c.number, "cr", "wcel"), at);
+                let of_held = self.lifted(
+                    &of.proof,
+                    &t!(&of.term, of.domain.space(), "wcel"),
+                    at,
+                );
+                let law = self.b.ap(
+                    "gmofmulval",
+                    &binds! {"ph" => inner, "A" => &at.set, "C" => &c.number, "Y" => &of.term, "W" => &at.z},
+                    &[&fin, &real, &of_held, &at.held],
+                );
+                let eo = take!(self.entry(of, at, atoms)?);
+                let parts = t!(&c.number, entry_of(&at.z, &of.term), "cmul", "co");
+                let value = t!(&c.number, &eo.value, "cmul", "co");
+                let times = self.b.ap(
+                    "oveq2d",
+                    &binds! {"ph" => inner, "A" => entry_of(&at.z, &of.term), "B" => &eo.value, "C" => &c.number, "F" => "cmul"},
+                    &[&eo.proof],
+                );
+                let proof = self.b.ap(
+                    "eqtrd",
+                    &binds! {"ph" => inner, "A" => &here, "B" => &parts, "C" => &value},
+                    &[&law, &times],
+                );
+                Ok(Built(Entry { value, proof }))
+            }
+            Form::Zero => Ok(Built(Entry {
+                value: t!("cc0"),
+                proof: self.b.ap(
+                    "gmzeroval",
+                    &binds! {"ph" => inner, "A" => &at.set, "W" => &at.z},
+                    &[&at.held],
+                ),
+            })),
+            Form::Power(..) => Ok(Route::no("a power not multiplied out")),
+            Form::Product(..) | Form::Identity | Form::Letter => {
+                let held =
+                    self.lifted(&h.proof, &t!(&h.term, h.domain.space(), "wcel"), at);
+                let real = self.b.ap(
+                    "gmvalre",
+                    &binds! {"ph" => inner, "X" => &h.term, "A" => &at.set, "W" => &at.z},
+                    &[&held, &at.held],
+                );
+                let complex =
+                    self.b
+                        .ap("recnd", &binds! {"ph" => inner, "A" => &here}, &[&real]);
+                atoms.borrow_mut().insert(here.clone(), complex);
+                let proof =
+                    self.b
+                        .ap("eqidd", &binds! {"ph" => inner, "A" => &here}, &[]);
+                Ok(Built(Entry { value: here, proof }))
+            }
+        }
+    }
+
+    /// ( scope -> set e. Fin ), for a range ( 1 ... n ) or a product of
+    /// two such.
+    fn finite_range(&self, set: &Rpn, scope: &Rpn) -> Checked<Route<Proof>> {
+        let term = self.to_term(set);
+        if let Some([m, n, op]) = applied(&term, "co").map(|c| [&c[0], &c[1], &c[2]]) {
+            if op.label() == Some("cfz") {
+                return Ok(Built(self.b.ap(
+                    "fzfid",
+                    &binds! {"ph" => scope, "M" => self.rpn(m), "N" => self.rpn(n)},
+                    &[],
+                )));
+            }
+        }
+        let Some([a, b]) = applied(&term, "cxp").map(|c| [&c[0], &c[1]]) else {
+            return Ok(Route::no("matrix entries indexed by no range"));
+        };
+        let (a, b) = (self.rpn(a), self.rpn(b));
+        let fa = take!(self.finite_range(&a, scope)?);
+        let fb = take!(self.finite_range(&b, scope)?);
+        let law = self.b.ap("xpfi", &binds! {"A" => &a, "B" => &b}, &[]);
+        Ok(Built(self.b.ap(
+            "syl2anc",
+            &binds! {"ph" => scope, "ps" => t!(&a, "cfn", "wcel"), "ch" => t!(&b, "cfn", "wcel"), "th" => t!(set, "cfn", "wcel")},
+            &[&fa, &fb, &law],
+        )))
+    }
+
+    /// A real matrix term taken apart as `Form` says, each part held. A
+    /// complex matrix, and a matrix built in a way the engine does not
+    /// take apart, decline.
+    fn matrix_held(
+        &mut self,
+        term: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Held>> {
+        let t = self.to_term(term);
+        if let Some([x, y, op]) = applied(&t, "co").map(|c| [&c[0], &c[1], &c[2]]) {
+            let (x, y) = (self.rpn(x), self.rpn(y));
+            if let Some([inner]) = applied(op, "cof").map(|c| [&c[0]]) {
+                match inner.label() {
+                    Some("caddc") | Some("cmin") => {
+                        let a = take!(self.matrix_held(&x, scope, facts)?);
+                        let b = take!(self.matrix_held(&y, scope, facts)?);
+                        return if inner.label() == Some("caddc") {
+                            self.sum_held(&a, &b, scope)
+                        } else {
+                            self.difference_held(&a, &b, scope)
+                        };
+                    }
+                    Some("cmul") => {
+                        let xt = self.to_term(&x);
+                        let Some([_, single]) =
+                            applied(&xt, "cxp").map(|c| [&c[0], &c[1]])
+                        else {
+                            return Ok(Route::no(
+                                "a product of maps that is no number times a matrix",
+                            ));
+                        };
+                        let Some([c]) = applied(single, "csn").map(|c| [&c[0]]) else {
+                            return Ok(Route::no(
+                                "a product of maps that is no number times a matrix",
+                            ));
+                        };
+                        let number = self.rpn(c);
+                        let real = self.membership(&number, "cr", scope, facts)?;
+                        let of = take!(self.matrix_held(&y, scope, facts)?);
+                        return self.scaled_held(Scalar { number, real }, &of, scope);
+                    }
+                    _ => {}
+                }
+            }
+            if let Some([_, sizes, _]) =
+                applied(op, "co").map(|c| [&c[0], &c[1], &c[2]])
+            {
+                if applied(sizes, "cotp").is_some() {
+                    let a = take!(self.matrix_held(&x, scope, facts)?);
+                    let b = take!(self.matrix_held(&y, scope, facts)?);
+                    return self.product_held(&a, &b, scope);
+                }
+            }
+            if self.rpn(op).tokens().last().map(|l| l.as_ref()) == Some("cfv")
+                && self.rpn(op).has("cmg")
+            {
+                let Some(k) = digit(&x) else {
+                    return Ok(Route::no(
+                        "a matrix to a power that is no numeral below 10",
+                    ));
+                };
+                let of = take!(self.matrix_held(&y, scope, facts)?);
+                return self.power_held(k, &of, scope);
+            }
+            return Ok(Route::no(
+                "a matrix built in a way algebra does not take apart",
+            ));
+        }
+        if let Some([domain, single]) = applied(&t, "cxp").map(|c| [&c[0], &c[1]]) {
+            if let (Some([rows, cols]), Some(["cc0"])) = (
+                applied(domain, "cxp").map(|c| [&c[0], &c[1]]),
+                applied(single, "csn").map(|c| [c[0].label().unwrap_or_default()]),
+            ) {
+                let domain = Domain {
+                    rows: self.rpn(rows),
+                    cols: self.rpn(cols),
+                };
+                let fin = take!(self.finite_range(&domain.set(), scope)?);
+                let proof = self.b.ap(
+                    "gmzerocl",
+                    &binds! {"ph" => scope, "A" => domain.set()},
+                    &[&fin],
+                );
+                return Ok(Built(Held {
+                    term: term.clone(),
+                    domain,
+                    form: Form::Zero,
+                    proof,
+                }));
+            }
+        }
+        if let Some([ring, unit]) = applied(&t, "cfv").map(|c| [&c[0], &c[1]]) {
+            if unit.label() == Some("cur") {
+                let Some([m, field, _]) =
+                    applied(ring, "co").map(|c| [&c[0], &c[1], &c[2]])
+                else {
+                    return Ok(Route::no(
+                        "the unit of something other than square matrices",
+                    ));
+                };
+                if field.label() != Some("crefld") {
+                    return Ok(Route::no(
+                        "an identity matrix over the complex numbers",
+                    ));
+                }
+                let m = self.rpn(m);
+                let fin = take!(self.finite_range(&m, scope)?);
+                let proof =
+                    self.b
+                        .ap("gmat1clr", &binds! {"ph" => scope, "M" => &m}, &[&fin]);
+                return Ok(Built(Held {
+                    term: term.clone(),
+                    domain: Domain {
+                        rows: m.clone(),
+                        cols: m,
+                    },
+                    form: Form::Identity,
+                    proof,
+                }));
+            }
+        }
+        let letter = self
+            .names
+            .iter()
+            .find(|(_, r)| *r == term)
+            .map(|(k, _)| k.clone());
+        let Some(letter) = letter else {
+            return Ok(Route::no(
+                "a matrix built in a way algebra does not take apart",
+            ));
+        };
+        let Some(space) = self.sets.get(&letter).map(|s| s.set.clone()) else {
+            return Ok(Route::no("a matrix letter let into no set"));
+        };
+        let st = self.to_term(&space);
+        let Some([reals, entries, _]) =
+            applied(&st, "co").map(|c| [&c[0], &c[1], &c[2]])
+        else {
+            return Ok(Route::no("a letter that is no matrix"));
+        };
+        if reals.label() != Some("cr") {
+            return Ok(Route::no("a complex matrix"));
+        }
+        let Some([rows, cols]) = applied(entries, "cxp").map(|c| [&c[0], &c[1]]) else {
+            return Ok(Route::no("a letter that is no matrix"));
+        };
+        let domain = Domain {
+            rows: self.rpn(rows),
+            cols: self.rpn(cols),
+        };
+        let Some(proof) = self.introduced_held(term, &letter, &space, scope, facts)?
+        else {
+            return Ok(Route::no("a matrix letter whose let line is not in hand"));
+        };
+        Ok(Built(Held {
+            term: term.clone(),
+            domain,
+            form: Form::Letter,
+            proof,
+        }))
+    }
+
+    fn sum_held(&self, a: &Held, b: &Held, scope: &Rpn) -> Checked<Route<Held>> {
+        self.pointwise_held("gmofaddcl", "caddc", a, b, scope)
+    }
+
+    fn difference_held(&self, a: &Held, b: &Held, scope: &Rpn) -> Checked<Route<Held>> {
+        self.pointwise_held("gmofsubcl", "cmin", a, b, scope)
+    }
+
+    /// a + b or a − b, entry by entry, held by `label`.
+    fn pointwise_held(
+        &self,
+        label: &str,
+        op: &str,
+        a: &Held,
+        b: &Held,
+        scope: &Rpn,
+    ) -> Checked<Route<Held>> {
+        if a.domain != b.domain {
+            return Ok(Route::no("matrices of two sizes added"));
+        }
+        let fin = take!(self.finite_range(&a.domain.set(), scope)?);
+        let proof = self.b.ap(
+            label,
+            &binds! {"ph" => scope, "A" => a.domain.set(), "X" => &a.term, "Y" => &b.term},
+            &[&fin, &a.proof, &b.proof],
+        );
+        let form = match op {
+            "caddc" => Form::Sum(Box::new(a.clone()), Box::new(b.clone())),
+            _ => Form::Difference(Box::new(a.clone()), Box::new(b.clone())),
+        };
+        Ok(Built(Held {
+            term: t!(&a.term, &b.term, op, "cof", "co"),
+            domain: a.domain.clone(),
+            form,
+            proof,
+        }))
+    }
+
+    fn scaled_held(&self, c: Scalar, of: &Held, scope: &Rpn) -> Checked<Route<Held>> {
+        let set = of.domain.set();
+        let fin = take!(self.finite_range(&set, scope)?);
+        let proof = self.b.ap(
+            "gmofmulcl",
+            &binds! {"ph" => scope, "A" => &set, "C" => &c.number, "Y" => &of.term},
+            &[&fin, &c.real, &of.proof],
+        );
+        Ok(Built(Held {
+            term: t!(
+                constant(&of.domain, &c.number),
+                &of.term,
+                "cmul",
+                "cof",
+                "co"
+            ),
+            domain: of.domain.clone(),
+            form: Form::Scaled(Box::new(c), Box::new(of.clone())),
+            proof,
+        }))
+    }
+
+    fn product_held(&self, a: &Held, b: &Held, scope: &Rpn) -> Checked<Route<Held>> {
+        if a.domain.cols != b.domain.rows {
+            return Ok(Route::no("matrices whose sizes do not fit multiplied"));
+        }
+        let (m, n, o) = (&a.domain.rows, &a.domain.cols, &b.domain.cols);
+        let fm = take!(self.finite_range(m, scope)?);
+        let fnn = take!(self.finite_range(n, scope)?);
+        let fo = take!(self.finite_range(o, scope)?);
+        let proof = self.b.ap(
+            "gmamuclr",
+            &binds! {"ph" => scope, "M" => m, "N" => n, "O" => o, "X" => &a.term, "Y" => &b.term},
+            &[&fm, &fnn, &fo, &a.proof, &b.proof],
+        );
+        Ok(Built(Held {
+            term: t!(&a.term, &b.term, product_of(m, n, o), "co"),
+            domain: Domain {
+                rows: m.clone(),
+                cols: o.clone(),
+            },
+            form: Form::Product(Box::new(a.clone()), Box::new(b.clone())),
+            proof,
+        }))
+    }
+
+    fn power_held(&self, k: u32, of: &Held, scope: &Rpn) -> Checked<Route<Held>> {
+        if of.domain.rows != of.domain.cols {
+            return Ok(Route::no("a power of a matrix that is not square"));
+        }
+        let m = &of.domain.rows;
+        let fin = take!(self.finite_range(m, scope)?);
+        let exponent = numerals::spell(k);
+        let natural = self.b.ap(
+            "a1i",
+            &binds! {"ph" => t!(&exponent, "cn0", "wcel"), "ps" => scope},
+            &[&numerals::nn0(&self.b, k)],
+        );
+        let proof = self.b.ap(
+            "gmpowcl",
+            &binds! {"ph" => scope, "M" => m, "K" => &exponent, "X" => &of.term},
+            &[&fin, &natural, &of.proof],
+        );
+        Ok(Built(Held {
+            term: t!(&exponent, &of.term, power_of(m), "co"),
+            domain: of.domain.clone(),
+            form: Form::Power(k, Box::new(of.clone())),
+            proof,
+        }))
+    }
+
+    /// ( scope -> h = h ).
+    fn unchanged(&self, h: &Held, scope: &Rpn) -> Rewritten {
+        Rewritten {
+            to: h.clone(),
+            proof: self
+                .b
+                .ap("eqidd", &binds! {"ph" => scope, "A" => &h.term}, &[]),
+        }
+    }
+
+    /// ( scope -> a = c ) from ( scope -> a = b ) and ( scope -> b = c ).
+    fn then(
+        &self,
+        a: &Rpn,
+        first: Rewritten,
+        second: Rewritten,
+        scope: &Rpn,
+    ) -> Rewritten {
+        let proof = self.b.ap(
+            "eqtrd",
+            &binds! {"ph" => scope, "A" => a, "B" => &first.to.term, "C" => &second.to.term},
+            &[&first.proof, &second.proof],
+        );
+        Rewritten {
+            to: second.to,
+            proof,
+        }
+    }
+
+    /// A matrix multiplied out: every product of sums distributed, every
+    /// number taken out of a product, every power written as products, and
+    /// every product of words associated to the right.
+    fn expanded(
+        &mut self,
+        h: &Held,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Rewritten>> {
+        match &h.form {
+            Form::Letter | Form::Identity | Form::Zero => {
+                Ok(Built(self.unchanged(h, scope)))
+            }
+            Form::Sum(a, b) | Form::Difference(a, b) => {
+                let op = match h.form {
+                    Form::Sum(..) => "caddc",
+                    _ => "cmin",
+                };
+                let ra = take!(self.expanded(a, scope, facts)?);
+                let rb = take!(self.expanded(b, scope, facts)?);
+                let to = take!(self.pointwise_held(
+                    if op == "caddc" {
+                        "gmofaddcl"
+                    } else {
+                        "gmofsubcl"
+                    },
+                    op,
+                    &ra.to,
+                    &rb.to,
+                    scope,
+                )?);
+                let proof = self.b.ap(
+                    "oveq12d",
+                    &binds! {"ph" => scope, "A" => &a.term, "B" => &ra.to.term, "C" => &b.term, "D" => &rb.to.term, "F" => t!(op, "cof")},
+                    &[&ra.proof, &rb.proof],
+                );
+                Ok(Built(Rewritten { to, proof }))
+            }
+            Form::Scaled(c, of) => {
+                let r = take!(self.expanded(of, scope, facts)?);
+                let to = take!(self.scaled_held((**c).clone(), &r.to, scope)?);
+                let proof = self.b.ap(
+                    "oveq2d",
+                    &binds! {"ph" => scope, "A" => &of.term, "B" => &r.to.term, "C" => constant(&of.domain, &c.number), "F" => t!("cmul", "cof")},
+                    &[&r.proof],
+                );
+                Ok(Built(Rewritten { to, proof }))
+            }
+            Form::Product(a, b) => {
+                let ra = take!(self.expanded(a, scope, facts)?);
+                let rb = take!(self.expanded(b, scope, facts)?);
+                let op = product_of(&a.domain.rows, &a.domain.cols, &b.domain.cols);
+                let inner = take!(self.product_held(&ra.to, &rb.to, scope)?);
+                let parts = self.b.ap(
+                    "oveq12d",
+                    &binds! {"ph" => scope, "A" => &a.term, "B" => &ra.to.term, "C" => &b.term, "D" => &rb.to.term, "F" => &op},
+                    &[&ra.proof, &rb.proof],
+                );
+                let first = Rewritten {
+                    to: inner.clone(),
+                    proof: parts,
+                };
+                let second = take!(self.multiplied(&ra.to, &rb.to, scope)?);
+                Ok(Built(self.then(&h.term, first, second, scope)))
+            }
+            Form::Power(k, of) => {
+                let m = &of.domain.rows;
+                let fin = take!(self.finite_range(m, scope)?);
+                if *k == 0 {
+                    let proof = self.b.ap(
+                        "gmpow0",
+                        &binds! {"ph" => scope, "M" => m, "X" => &of.term},
+                        &[&fin, &of.proof],
+                    );
+                    let unit = t!(m, "crefld", "cmat", "co", "cur", "cfv");
+                    let to = take!(self.matrix_held(&unit, scope, facts)?);
+                    return Ok(Built(Rewritten { to, proof }));
+                }
+                let below = take!(self.power_held(k - 1, of, scope)?);
+                let product = take!(self.product_held(&below, of, scope)?);
+                let lower = numerals::spell(k - 1);
+                let natural = self.b.ap(
+                    "a1i",
+                    &binds! {"ph" => t!(&lower, "cn0", "wcel"), "ps" => scope},
+                    &[&numerals::nn0(&self.b, k - 1)],
+                );
+                let next = self.b.ap(
+                    "gmpowp1",
+                    &binds! {"ph" => scope, "M" => m, "K" => &lower, "X" => &of.term},
+                    &[&fin, &natural, &of.proof],
+                );
+                let successor = t!(&lower, "c1", "caddc", "co");
+                let exponent = numerals::spell(*k);
+                let counted = self.b.ap(
+                    "a1i",
+                    &binds! {"ph" => t!(&successor, &exponent, "wceq"), "ps" => scope},
+                    &[&self.b.step(&format!("{}p1e{}", k - 1, k))],
+                );
+                let renamed = self.b.ap(
+                    "oveq1d",
+                    &binds! {"ph" => scope, "A" => &successor, "B" => &exponent, "C" => &of.term, "F" => power_of(m)},
+                    &[&counted],
+                );
+                let proof = self.b.ap(
+                    "eqtr3d",
+                    &binds! {"ph" => scope, "A" => t!(&successor, &of.term, power_of(m), "co"), "B" => &h.term, "C" => &product.term},
+                    &[&renamed, &next],
+                );
+                let first = Rewritten {
+                    to: product.clone(),
+                    proof,
+                };
+                let second = take!(self.expanded(&product, scope, facts)?);
+                Ok(Built(self.then(&h.term, first, second, scope)))
+            }
+        }
+    }
+
+    /// p · q for p and q multiplied out, multiplied out in turn: a sum on
+    /// either side distributed (`gmamudi`, `gmamudir`), a difference first
+    /// written as a sum (`gmofsubneg`), a number taken out (`gmamuvs1`,
+    /// `gmamuvs2`), the identity dropped (`gmamulid`, `gmamurid`), and a
+    /// product on the left associated to the right (`gmamuass`).
+    fn multiplied(
+        &mut self,
+        p: &Held,
+        q: &Held,
+        scope: &Rpn,
+    ) -> Checked<Route<Rewritten>> {
+        let whole = take!(self.product_held(p, q, scope)?);
+        let (m, n, o) = (&p.domain.rows, &p.domain.cols, &q.domain.cols);
+        let op = product_of(m, n, o);
+        let fm = take!(self.finite_range(m, scope)?);
+        let fnn = take!(self.finite_range(n, scope)?);
+        let fo = take!(self.finite_range(o, scope)?);
+        let sizes = binds! {"ph" => scope, "M" => m, "N" => n, "O" => o};
+        match (&p.form, &q.form) {
+            (_, Form::Sum(u, v)) => {
+                let mut binds = sizes.clone();
+                binds.extend(binds! {"X" => &p.term, "Y" => &u.term, "Z" => &v.term});
+                let law = self.b.ap(
+                    "gmamudir",
+                    &binds,
+                    &[&fm, &fnn, &fo, &p.proof, &u.proof, &v.proof],
+                );
+                let pu = take!(self.product_held(p, u, scope)?);
+                let pv = take!(self.product_held(p, v, scope)?);
+                let spread = take!(self.sum_held(&pu, &pv, scope)?);
+                let first = Rewritten {
+                    to: spread,
+                    proof: law,
+                };
+                let second = take!(self.sum_multiplied(p, u, p, v, scope)?);
+                Ok(Built(self.then(&whole.term, first, second, scope)))
+            }
+            (Form::Sum(u, v), _) => {
+                let mut binds = sizes.clone();
+                binds.extend(binds! {"X" => &u.term, "Y" => &v.term, "Z" => &q.term});
+                let law = self.b.ap(
+                    "gmamudi",
+                    &binds,
+                    &[&fm, &fnn, &fo, &u.proof, &v.proof, &q.proof],
+                );
+                let uq = take!(self.product_held(u, q, scope)?);
+                let vq = take!(self.product_held(v, q, scope)?);
+                let spread = take!(self.sum_held(&uq, &vq, scope)?);
+                let first = Rewritten {
+                    to: spread,
+                    proof: law,
+                };
+                let second = take!(self.sum_multiplied(u, q, v, q, scope)?);
+                Ok(Built(self.then(&whole.term, first, second, scope)))
+            }
+            (_, Form::Difference(u, v)) => {
+                let summed = take!(self.as_sum(q, u, v, scope)?);
+                let moved = self.b.ap(
+                    "oveq2d",
+                    &binds! {"ph" => scope, "A" => &q.term, "B" => &summed.to.term, "C" => &p.term, "F" => &op},
+                    &[&summed.proof],
+                );
+                let to = take!(self.product_held(p, &summed.to, scope)?);
+                let first = Rewritten { to, proof: moved };
+                let second = take!(self.multiplied(p, &summed.to, scope)?);
+                Ok(Built(self.then(&whole.term, first, second, scope)))
+            }
+            (Form::Difference(u, v), _) => {
+                let summed = take!(self.as_sum(p, u, v, scope)?);
+                let moved = self.b.ap(
+                    "oveq1d",
+                    &binds! {"ph" => scope, "A" => &p.term, "B" => &summed.to.term, "C" => &q.term, "F" => &op},
+                    &[&summed.proof],
+                );
+                let to = take!(self.product_held(&summed.to, q, scope)?);
+                let first = Rewritten { to, proof: moved };
+                let second = take!(self.multiplied(&summed.to, q, scope)?);
+                Ok(Built(self.then(&whole.term, first, second, scope)))
+            }
+            (_, Form::Scaled(c, u)) => {
+                let mut binds = sizes.clone();
+                binds.extend(binds! {"X" => &p.term, "C" => &c.number, "Z" => &u.term});
+                let law = self.b.ap(
+                    "gmamuvs2",
+                    &binds,
+                    &[&fm, &fnn, &fo, &p.proof, &c.real, &u.proof],
+                );
+                self.scaled_multiplied(&whole, law, c, p, u, scope)
+            }
+            (Form::Scaled(c, u), _) => {
+                let mut binds = sizes.clone();
+                binds.extend(binds! {"C" => &c.number, "Y" => &u.term, "Z" => &q.term});
+                let law = self.b.ap(
+                    "gmamuvs1",
+                    &binds,
+                    &[&fm, &fnn, &fo, &c.real, &u.proof, &q.proof],
+                );
+                self.scaled_multiplied(&whole, law, c, u, q, scope)
+            }
+            (_, Form::Identity) => {
+                let proof = self.b.ap(
+                    "gmamurid",
+                    &binds! {"ph" => scope, "M" => m, "N" => n, "X" => &p.term},
+                    &[&fm, &fnn, &p.proof],
+                );
+                Ok(Built(Rewritten {
+                    to: p.clone(),
+                    proof,
+                }))
+            }
+            (Form::Identity, _) => {
+                let proof = self.b.ap(
+                    "gmamulid",
+                    &binds! {"ph" => scope, "M" => m, "N" => o, "X" => &q.term},
+                    &[&fm, &fo, &q.proof],
+                );
+                Ok(Built(Rewritten {
+                    to: q.clone(),
+                    proof,
+                }))
+            }
+            (Form::Zero, _) | (_, Form::Zero) => {
+                Ok(Route::no("a product with the zero matrix"))
+            }
+            (Form::Power(..), _) | (_, Form::Power(..)) => {
+                Ok(Route::no("a power not multiplied out"))
+            }
+            (Form::Product(a, b), _) => {
+                let last = &q.domain.cols;
+                let fp = take!(self.finite_range(last, scope)?);
+                let (am, an, ao) = (&a.domain.rows, &a.domain.cols, &b.domain.cols);
+                let fam = take!(self.finite_range(am, scope)?);
+                let fan = take!(self.finite_range(an, scope)?);
+                let fao = take!(self.finite_range(ao, scope)?);
+                let law = self.b.ap(
+                    "gmamuass",
+                    &binds! {"ph" => scope, "M" => am, "N" => an, "O" => ao, "P" => last, "X" => &a.term, "Y" => &b.term, "Z" => &q.term},
+                    &[&fam, &fan, &fao, &fp, &a.proof, &b.proof, &q.proof],
+                );
+                let bq = take!(self.product_held(b, q, scope)?);
+                let to = take!(self.product_held(a, &bq, scope)?);
+                let first = Rewritten { to, proof: law };
+                let rest = take!(self.multiplied(b, q, scope)?);
+                let a_rest = take!(self.product_held(a, &rest.to, scope)?);
+                let moved = self.b.ap(
+                    "oveq2d",
+                    &binds! {"ph" => scope, "A" => &bq.term, "B" => &rest.to.term, "C" => &a.term, "F" => product_of(am, an, last)},
+                    &[&rest.proof],
+                );
+                let second = Rewritten {
+                    to: a_rest.clone(),
+                    proof: moved,
+                };
+                let joined = self.then(&whole.term, first, second, scope);
+                let third = take!(self.multiplied(a, &rest.to, scope)?);
+                Ok(Built(self.then(&whole.term, joined, third, scope)))
+            }
+            (Form::Letter, _) => Ok(Built(self.unchanged(&whole, scope))),
+        }
+    }
+
+    /// ( scope -> ( a·b + c·d ) = ( r + s ) ), each product multiplied out.
+    fn sum_multiplied(
+        &mut self,
+        a: &Held,
+        b: &Held,
+        c: &Held,
+        d: &Held,
+        scope: &Rpn,
+    ) -> Checked<Route<Rewritten>> {
+        let ab = take!(self.product_held(a, b, scope)?);
+        let cd = take!(self.product_held(c, d, scope)?);
+        let r = take!(self.multiplied(a, b, scope)?);
+        let s = take!(self.multiplied(c, d, scope)?);
+        let to = take!(self.sum_held(&r.to, &s.to, scope)?);
+        let proof = self.b.ap(
+            "oveq12d",
+            &binds! {"ph" => scope, "A" => &ab.term, "B" => &r.to.term, "C" => &cd.term, "D" => &s.to.term, "F" => t!("caddc", "cof")},
+            &[&r.proof, &s.proof],
+        );
+        Ok(Built(Rewritten { to, proof }))
+    }
+
+    /// From `law`, ( scope -> whole = c·(u·v) ): c·(u·v) with u·v
+    /// multiplied out.
+    fn scaled_multiplied(
+        &mut self,
+        whole: &Held,
+        law: Proof,
+        c: &Scalar,
+        u: &Held,
+        v: &Held,
+        scope: &Rpn,
+    ) -> Checked<Route<Rewritten>> {
+        let uv = take!(self.product_held(u, v, scope)?);
+        let taken = take!(self.scaled_held(c.clone(), &uv, scope)?);
+        let first = Rewritten {
+            to: taken,
+            proof: law,
+        };
+        let r = take!(self.multiplied(u, v, scope)?);
+        let to = take!(self.scaled_held(c.clone(), &r.to, scope)?);
+        let proof = self.b.ap(
+            "oveq2d",
+            &binds! {"ph" => scope, "A" => &uv.term, "B" => &r.to.term, "C" => constant(&uv.domain, &c.number), "F" => t!("cmul", "cof")},
+            &[&r.proof],
+        );
+        let second = Rewritten { to, proof };
+        Ok(Built(self.then(&whole.term, first, second, scope)))
+    }
+
+    /// ( scope -> ( u − v ) = ( u + −1·v ) ), for `h` the difference
+    /// (`gmofsubneg`).
+    fn as_sum(
+        &self,
+        h: &Held,
+        u: &Held,
+        v: &Held,
+        scope: &Rpn,
+    ) -> Checked<Route<Rewritten>> {
+        let set = h.domain.set();
+        let fin = take!(self.finite_range(&set, scope)?);
+        let proof = self.b.ap(
+            "gmofsubneg",
+            &binds! {"ph" => scope, "A" => &set, "X" => &u.term, "Y" => &v.term},
+            &[&fin, &u.proof, &v.proof],
+        );
+        let minus_one = t!("c1", "cneg");
+        let real = self.b.ap(
+            "a1i",
+            &binds! {"ph" => t!(&minus_one, "cr", "wcel"), "ps" => scope},
+            &[&self.b.step("neg1rr")],
+        );
+        let negated = take!(self.scaled_held(
+            Scalar {
+                number: minus_one,
+                real
+            },
+            v,
+            scope
+        )?);
+        let to = take!(self.sum_held(u, &negated, scope)?);
+        Ok(Built(Rewritten { to, proof }))
+    }
+}
