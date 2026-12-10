@@ -211,6 +211,10 @@ pub struct LibraryReading {
     /// by its full name, which its groups leave out, each with where the
     /// item writes it (`citing::Library::function_type_lines`).
     pub function_types: IndexMap<String, Vec<Want>>,
+    /// What each item's matrix and vector `let` lines say, `A ∈ the n × n
+    /// matrices over ℝ`, by its full name, which its groups leave out, each
+    /// with where the item writes it (`citing::Library::shapes_said`).
+    pub shapes: IndexMap<String, Vec<Want>>,
     /// What each group of each item says of its terms, its phrases written
     /// out, by the item's full name and the group's place
     /// (`checker::written::item_facts`).

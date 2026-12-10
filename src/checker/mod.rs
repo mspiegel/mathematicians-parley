@@ -448,6 +448,7 @@ fn library_reading(c: &Checking<'_>, records: &[Record]) -> LibraryReading {
         cited: c.cited.clone(),
         groups,
         function_types,
+        shapes: c.library.all_shapes_said(),
         item_facts,
         property_domains: property_domains(c, records),
     }

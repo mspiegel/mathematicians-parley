@@ -163,6 +163,7 @@ pub fn shaped_seed(parts: &mut Parts, name: &str, shapes: &Shapes, library: &Lib
     let held: Vec<(Node, Shape)> = library
         .shapes_said(name)
         .iter()
+        .map(|want| &want.tree)
         .filter(|n| n.notation() == MEMBERSHIP)
         .filter_map(|n| match n.children() {
             [x, set] if x.is_name() => Some((x.clone(), Shape::held_by(set)?)),

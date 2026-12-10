@@ -722,43 +722,18 @@ struct ShapedLetter {
 }
 
 /// The letters the record's lines let as matrices and vectors
-/// (`ShapedLetter`), each line read with the record's sorts as the checker
-/// reads it. A line that does not read is the checker's to report, and has
-/// no item to write.
-fn shaped_letters(
-    record: &Record,
-    writer: &Writer,
-    sorts: Option<&Sorts>,
-) -> Route<Vec<ShapedLetter>> {
-    let mut out = Vec::new();
-    for (line, h) in record.hypotheses.iter().enumerate() {
-        let introduced = Introduction::read(h.body(&record.path));
-        let Some(name) = introduced.name().map(str::to_string) else {
-            continue;
-        };
-        if !matches!(introduced.form, Form::Matrix { .. } | Form::Vector { .. }) {
-            continue;
-        }
-        let Some(sorts) = sorts else {
-            return Route::no("a record of matrices with no sorts read");
-        };
-        let said = match introduced.asserted(writer.grammar, sorts) {
-            Ok(said) => said,
-            Err(p) => {
-                return Route::no(format!("a matrix's let that does not read: {p}"))
-            }
-        };
-        for member in said {
-            if member.notation() == MEMBERSHIP {
-                out.push(ShapedLetter {
-                    name: name.clone(),
-                    member,
-                    line,
-                });
-            }
-        }
-    }
-    Route::Built(out)
+/// (`ShapedLetter`), as the checker read them (`LibraryReading::shapes`).
+fn shaped_letters(said: &[Want]) -> Vec<ShapedLetter> {
+    said.iter()
+        .filter_map(|want| match (want.tree.notation(), want.tree.children()) {
+            (MEMBERSHIP, [x, _]) if x.is_name() => Some(ShapedLetter {
+                name: x.text().to_string(),
+                member: want.tree.clone(),
+                line: want.at.line,
+            }),
+            _ => None,
+        })
+        .collect()
 }
 
 pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<Item> {
@@ -1029,10 +1004,9 @@ pub fn item(writer: &Writer, checked: &CheckedCorpus, record: &Record) -> Route<
                         if matches!(**m, Whole::GroupElement))
             };
             // A matrix or a vector is typed after the numbers its sizes are.
-            let shaped = match shaped_letters(record, writer, sorts) {
-                Route::Built(s) => s,
-                Route::Declined(d) => return Route::Declined(d),
-            };
+            let shaped = shaped_letters(
+                checked.library.shapes.get(&full).map_or(&[], Vec::as_slice),
+            );
             let free: Vec<FreeLetter> = free
                 .into_iter()
                 .filter(|f| !sets.iter().any(|(s, _)| *s == f.name))
