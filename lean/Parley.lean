@@ -696,6 +696,7 @@ public import Parley.Proofs.Wiedijk.Combinations.AddElementBijection
 public import Parley.Proofs.Wiedijk.Combinations.AddElementDisjoint
 public import Parley.Proofs.Wiedijk.Combinations.ChooseSplit
 public import Parley.Proofs.Wiedijk.Combinations.Combinations
+public import Parley.Proofs.Wiedijk.Cramer.Cramer
 public import Parley.Proofs.Wiedijk.Cubic.Cubic
 public import Parley.Proofs.Wiedijk.DeMoivre.DeMoivre
 public import Parley.Proofs.Wiedijk.DivisibilityByThree.CongruentTimes

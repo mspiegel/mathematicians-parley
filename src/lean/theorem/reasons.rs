@@ -4,6 +4,7 @@ use std::iter;
 
 use super::super::doc::forms::{differences, relation_type, FormDifference};
 use super::super::doc::{forms, CountForm, LeanType, Location, Op, Quant, TermKind};
+use super::super::expr::letter_type_of;
 use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
@@ -1780,21 +1781,8 @@ impl<'a> Proof<'a> {
                 Route::Built(v) => v,
                 Route::Declined(why) => return Route::Declined(why),
             };
-            let ty = match value.ty.clone() {
-                Some(LeanType::Matrix {
-                    rows,
-                    columns,
-                    entries,
-                }) => LetterType::Matrix {
-                    rows: *rows,
-                    columns: *columns,
-                    entries,
-                },
-                Some(LeanType::Vector { length, entries }) => LetterType::Vector {
-                    length: *length,
-                    entries,
-                },
-                _ => return Route::no("a define of a matrix of no matrix type"),
+            let Some(ty) = value.ty.as_ref().and_then(letter_type_of) else {
+                return Route::no("a define of a matrix of no matrix type");
             };
             self.name_value(d, &def.name, ty, value, body, depth);
             return Route::Built(());

@@ -29,6 +29,27 @@ fn entries_of(set: &Node) -> Option<Num> {
     }
 }
 
+/// The letter type of a matrix's or a vector's Lean type, for a letter
+/// that names such a term. None for any other type.
+pub fn letter_type_of(ty: &LeanType) -> Option<LetterType> {
+    match ty {
+        LeanType::Matrix {
+            rows,
+            columns,
+            entries,
+        } => Some(LetterType::Matrix {
+            rows: (**rows).clone(),
+            columns: (**columns).clone(),
+            entries: *entries,
+        }),
+        LeanType::Vector { length, entries } => Some(LetterType::Vector {
+            length: (**length).clone(),
+            entries: *entries,
+        }),
+        _ => None,
+    }
+}
+
 /// The type of the entries a matrix's or a vector's Lean type holds.
 fn entries_in(ty: &LeanType) -> Option<Num> {
     match ty {

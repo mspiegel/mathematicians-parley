@@ -20,9 +20,9 @@ use crate::formula::symbol::Symbol;
 use crate::formula::Node;
 use crate::matching::{alike_how, substitute_apart, Binding, Context};
 use crate::notations::{
-    ADDITIVE, APPLICATION, BY_CASES, DIVIDED, EQUALITY, FOR_ALL, INTEGER_RANGE,
-    JUXTAPOSITION, MATRIX_ENTRY, MEMBERSHIP, MULTIPLICATIVE, NUMBER_SYSTEMS, NUMERAL,
-    POWER, SUM, SUPERSCRIPT, UNARY_MINUS, VECTOR_ENTRY,
+    ADDITIVE, APPLICATION, BY_CASES, DETERMINANT, DIVIDED, EQUALITY, FOR_ALL,
+    INTEGER_RANGE, JUXTAPOSITION, MATRIX_ENTRY, MEMBERSHIP, MULTIPLICATIVE,
+    NUMBER_SYSTEMS, NUMERAL, POWER, SUM, SUPERSCRIPT, UNARY_MINUS, VECTOR_ENTRY,
 };
 use crate::rules::{self, System};
 use crate::sorts::introduction::Entries;
@@ -108,6 +108,10 @@ pub enum Shown {
     /// its entries in `entries`, ℝ or ℂ, said once; its indices are in
     /// range by the entry's condition (`CheckedTheorem::conditions`).
     Entry { matrix: Node, entries: System },
+    /// det(`matrix`), in the system of the matrix's entries, ℝ or ℂ, said
+    /// once as an entry is: by the `let` lines of the matrices it is built
+    /// from.
+    Determinant { matrix: Node, entries: System },
     /// A term by cases, each of its values in the system.
     Cased {
         value: Box<ShownPart>,
@@ -282,6 +286,7 @@ fn closed(term: &Node, system: System, facts: &Facts, carry: &Carry) -> Option<S
         .or_else(|| powered_shown(term, system, facts, carry))
         .or_else(|| valued_shown(term, system, facts, carry))
         .or_else(|| entry_shown(term, system, facts))
+        .or_else(|| determinant_shown(term, system, facts))
         .or_else(|| cased_shown(term, system, facts, carry))
 }
 
@@ -435,6 +440,23 @@ fn entry_shown(term: &Node, system: System, facts: &Facts) -> Option<Shown> {
         Entries::Complex => System::C,
     };
     entries.within(system).then(|| Shown::Entry {
+        matrix: matrix.clone(),
+        entries,
+    })
+}
+
+/// det(M) in a system holding the system of M's entries, said once
+/// (`Facts::shapes`): a matrix built from others has the wider of their
+/// entries (`Shapes::entries_of`).
+fn determinant_shown(term: &Node, system: System, facts: &Facts) -> Option<Shown> {
+    let (DETERMINANT, [matrix]) = (term.notation(), term.children()) else {
+        return None;
+    };
+    let entries = match facts.shapes.entries_of(matrix)? {
+        Entries::Real => System::R,
+        Entries::Complex => System::C,
+    };
+    entries.within(system).then(|| Shown::Determinant {
         matrix: matrix.clone(),
         entries,
     })
@@ -823,7 +845,9 @@ impl Shown {
                     InDomain::Stated { line } => f(line),
                 }
             }
-            Shown::Entry { matrix, .. } => f(matrix),
+            Shown::Entry { matrix, .. } | Shown::Determinant { matrix, .. } => {
+                f(matrix)
+            }
             Shown::Cased { value, otherwise } => {
                 value.nodes_mut(f);
                 otherwise.nodes_mut(f);

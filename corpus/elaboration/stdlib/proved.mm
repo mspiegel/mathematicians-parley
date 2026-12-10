@@ -4679,5 +4679,29 @@ $( Matrices over the reals: the determinant of a product, and the identity
     a1i )
     AFGCHIZVHJZKIZLZEFVHKIZLZDVLLZBVHLZAEMVHVHNZOIZIZDPZABVHMQIZRSZEVHMTIZIZSZMVHVHVHUAZUBIZIZBADWBIZSZPZUCZUCZUCZUCUCCUDLVKWMVMVOVKVNWKVOVKVNWKMUELZVOVKVNUFZWKUCMUGLZWNMUHLZWPWNUFUIMUJUKULWNVOUFWOVSWJVTVJMVQWFWDWIBVHVLADEVTUMZVHUNLWQVJVTUOSPGCUPUIVTMFVHUHWRUQURUSFMUOSVHKUQUTWDUMWIUMVQUMWFUMVAVBVCVDVEVFVG $.
 
+  gmdetcl $p |- ( M e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) maDet RRfld ) ` M ) e. RR ) $=
+    ( cr c1 cfz co cxp cmap wcel crefld cmat cbs cfv cmdat cfn cfield wceq
+    fzfi refld eqid rebase matbas2 mp2an eleq2i ccrg cdr wa isfld mpbi simpri
+    mdetcl mpan sylbi )
+    ACDBEFZUNGZHFZIAUNJKFZLMZIZAUNJNFZMZCIZUPURAUNOIJPIZUPURQDBRSUQJCUNPUQTZUAUBUCUDJUEIZUSVBJUFIZVEVCVFVEUGSJUHUIUJUQURUTJCAUNUTTVDURTUAUKULUM $.
+
+  gmarepvcl $p |- ( ( M e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ C e. ( RR ^m ( 1 ... N ) ) /\ K e. ( 1 ... N ) ) -> ( ( M ( ( 1 ... N ) matRepV RRfld ) C ) ` K ) e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) ) $=
+    ( cr c1 cfz co cxp cmap wcel w3a crefld cmatrepV cfv cmat cbs cfn cfield
+    wceq fzfi refld eqid rebase matbas2 mp2an eleq2i 3anbi1i crg ccrg cdr wa
+    isfld mpbi simpri crngring ax-mp oveq1i marepvcl mpan sylbi sylibr )
+    CEFDGHZVCIZJHZKZAEVCJHZKZBVCKZLZBCAVCMNHZHZOZVCMPHZQOZKZVMVEKVJCVOKZVHVILZVPVFVQVHVIVEVOCVCRKZMSKZVEVOTZFDUAZUBVNMEVCSVNUCZUDUEZUFZUGUHMUIKZVRVPMUJKZWFMUKKZWGVTWHWGULUBMUMUNUOMUPUQVNVOAMBCVCVGWCVOUCEMQOVCJUDURUSUTVAVEVOVMWEUGVB $.
+
+  gmamucl $p |- ( ( X e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) /\ Y e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) ) -> ( X ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) Y ) e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) ) $=
+    ( cr c1 cfz co cxp cmap wcel wa crefld cotp cmmul rebase crg ccrg cdr
+    cfield refld isfld mpbi simpri crngring ax-mp a1i eqid cfn fzfi simpl
+    simpr mamucl )
+    BDEAFGZUMHZIGZJZCUOJZKZDUMLLUMUMUMMZNGZUMUMBCOLPJZURLQJZVALRJZVBLSJVCVBKTLUAUBUCLUDUEUFUTUGUMUHJZUREAUIZUFZVFVFUPUQUJUPUQUKUL $.
+
+  gmat1cl $p |- ( 1r ` ( ( 1 ... N ) Mat RRfld ) ) e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) $=
+    ( c1 cfz co crefld cmat cur cfv cbs cr cxp cmap crg wcel cfn ccrg cdr
+    cfield wa refld isfld mpbi simpri crngring ax-mp fzfi eqid mat1bas mp2an
+    wceq rebase matbas2 eleqtrri )
+    BACDZEFDZGHZUOIHZJUNUNKZLDZEMNZUNONZUPUQNEPNZUTEQNZVBERNZVCVBSTEUAUBUCEUDUEBAUFZUOUQEUPUNUOUGZUQUGUPUGUHUIVAVDUSUQUJVETUOEJUNRVFUKULUIUM $.
+
 $}
 

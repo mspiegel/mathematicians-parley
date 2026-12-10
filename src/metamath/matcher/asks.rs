@@ -1140,6 +1140,15 @@ impl Elaborator<'_> {
                 }
             }
         }
+        // A matrix built from others, the identity with a column replaced,
+        // is a real matrix as its parts are, read as the page writes it.
+        if let Some(node) = self.page_node(&self.to_term(&term)) {
+            if let Some(held) = self.real_matrix_held(&node, scope, &Facts::new())? {
+                if held.space == system {
+                    return Ok(Built(held.proof));
+                }
+            }
+        }
         self.introduced_membership(&term, &system, scope, &Facts::new())
     }
 

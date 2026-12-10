@@ -40,6 +40,7 @@ use crate::rules::System as S;
 use crate::{citing, rules};
 pub use formulas::{pair_coordinates, pair_type};
 use indexmap::IndexSet;
+pub use matrices::letter_type_of;
 
 mod arguments;
 mod formulas;

@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::{iter, mem};
 
 use super::super::doc::{Arg, LeanType, Location, Op, TacticArg, TermKind};
-use super::super::expr::NaturalForm;
+use super::super::expr::{letter_type_of, NaturalForm};
 use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
@@ -1317,6 +1317,10 @@ impl<'a> Proof<'a> {
     pub(super) fn member_letter(&self, was: &Node) -> Option<LetterType> {
         if self.writer.is_number(was) {
             return None;
+        }
+        if was.sort().is("matrix") || was.sort().is("vector") {
+            let held = self.writer.matrix_term(was).built()?;
+            return held.ty.as_ref().and_then(letter_type_of);
         }
         self.writer
             .set_members(was)

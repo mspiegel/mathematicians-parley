@@ -305,6 +305,23 @@ impl Shapes {
         }))
     }
 
+    /// What the entries of the matrix or vector `node` are, by the rule
+    /// of its notation; None for a term that is no matrix or vector. That
+    /// its parts' sizes fit is `of`'s to check.
+    pub fn entries_of(&self, node: &Node) -> Option<Entries> {
+        if node.is_name() {
+            return self.letters.get(node.text().as_str()).map(Shape::entries);
+        }
+        match (node.notation(), node.children()) {
+            (IDENTITY_MATRIX, _) => Some(Entries::Real),
+            (MATRIX_PRODUCT | MATRIX_TIMES_VECTOR, [a, b])
+            | (COLUMN_REPLACED, [a, _, b]) => {
+                Some(wider(self.entries_of(a)?, self.entries_of(b)?))
+            }
+            _ => None,
+        }
+    }
+
     /// Whether `shape` is a square matrix, as `node` asks of it.
     fn square(
         &self,

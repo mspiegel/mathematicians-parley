@@ -1066,8 +1066,9 @@ fn lines_named(shown: &Shown, out: &mut Vec<Node>) {
             lines_named(&exponent.shown, out);
         }
         Shown::Valued { typed, .. } => out.push(typed.clone()),
-        // An entry's system is said once by its matrix's `let` line.
-        Shown::Entry { .. } => {}
+        // An entry's or a determinant's system is said once by the `let`
+        // lines of its matrices.
+        Shown::Entry { .. } | Shown::Determinant { .. } => {}
         Shown::Cased { value, otherwise } => {
             lines_named(&value.shown, out);
             lines_named(&otherwise.shown, out);

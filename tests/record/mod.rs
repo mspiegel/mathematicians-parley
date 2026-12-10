@@ -815,6 +815,9 @@ fn shown_words(shown: &Shown, g: &Grammar) -> String {
             other, other_shown, ..
         } => format!("beside {} {}", g.print(other), shown_words(other_shown, g)),
         Shown::Entry { matrix, .. } => format!("an entry of {}", g.print(matrix)),
+        Shown::Determinant { matrix, .. } => {
+            format!("the determinant of {}", g.print(matrix))
+        }
     }
 }
 
