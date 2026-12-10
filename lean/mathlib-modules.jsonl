@@ -344,6 +344,7 @@
 {"key":"(sorry : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc (1 : ℤ) 1) ℝ) - (sorry : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc (1 : ℤ) 1) ℝ)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Basic.SetLike.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Interval","Mathlib.Data.Int.Notation","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.Positivity.Basic","Mathlib.Data.Int.Order.Basic","Mathlib.Order.Interval.Finset.Defs"]}
 {"key":"(sorry : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc (1 : ℤ) 1) ℝ) = (sorry : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc (1 : ℤ) 1) ℝ)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Basic.SetLike.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Interval","Mathlib.Data.Int.Notation","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Eq","Mathlib.Data.Int.Order.Basic","Mathlib.Order.Interval.Finset.Defs"]}
 {"key":"(sorry : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc (1 : ℤ) 1) ℝ) ^ (sorry : ℕ)","kind":"term","modules":["Mathlib.Algebra.Group.Monoid","Mathlib.Algebra.Ring.Defs","Mathlib.Basic.Real.Basic","Mathlib.Basic.SetLike.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Fintype.Sets","Mathlib.Data.Int.Interval","Mathlib.Data.Int.Notation","Mathlib.Data.Matrix.Mul","Mathlib.Data.Nat.Notation","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Pow","Mathlib.Tactic.Positivity.Basic","Mathlib.Algebra.Order.Field.Basic","Mathlib.Algebra.Order.Field.Power","Mathlib.Analysis.SpecialFunctions.Pow.Real","Mathlib.Data.Int.Order.Basic","Mathlib.Order.Interval.Finset.Defs"]}
+{"key":"(sorry : Prop) + (sorry : Prop)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"(sorry : Prop) → (sorry : Prop)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"(sorry : Prop) ↔ (sorry : Prop)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"(sorry : Prop) ∧ (sorry : Prop)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
@@ -437,6 +438,8 @@
 {"key":"(sorry : ℝ) ^ (sorry : ℕ)","kind":"term","modules":["Mathlib.Algebra.Group.Monoid","Mathlib.Basic.Real.Basic","Mathlib.Data.Nat.Notation","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Pow","Mathlib.Tactic.Positivity.Basic","Mathlib.Analysis.SpecialFunctions.Pow.Real"]}
 {"key":"(sorry : ℝ) ^ (sorry : ℝ)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Pow","Mathlib.Tactic.Positivity.Basic","Mathlib.Analysis.SpecialFunctions.Pow.Real"]}
 {"key":"(sorry : ℝ) ^ (sorry : ℤ)","kind":"term","modules":["Mathlib.Algebra.Group.DivInvMonoid","Mathlib.Basic.Real.Basic","Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Pow","Mathlib.Tactic.Positivity.Basic","Mathlib.Algebra.Order.Field.Basic","Mathlib.Algebra.Order.Field.Power","Mathlib.Analysis.SpecialFunctions.Pow.Real"]}
+{"key":"(sorry : ℝ) • (sorry : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc (1 : ℤ) 1) ℝ)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Basic.SetLike.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Interval","Mathlib.Data.Int.Notation","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Algebra.Order.Module.Field","Mathlib.Data.Int.Order.Basic","Mathlib.Order.Interval.Finset.Defs"]}
+{"key":"(sorry : ℝ) • a","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Tactic.NormNum.Basic","Mathlib.Algebra.Order.Module.Field"]}
 {"key":"(sorry : ℝ) ∈ (sorry : Set ℝ)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"(sorry : ℝ) ∈ (sorry : Set ℤ)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Data.Int.Notation","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"(sorry : ℝ) ≠ (sorry : ℝ)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Tactic.NormNum.Basic"]}
@@ -669,6 +672,7 @@
 {"key":"a ^ (sorry : ℕ)","kind":"term","modules":["Mathlib.Data.Nat.Notation","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Pow","Mathlib.Tactic.Positivity.Basic"]}
 {"key":"a ^ (sorry : ℤ)","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Pow","Mathlib.Tactic.Positivity.Basic","Mathlib.Algebra.Order.Field.Basic","Mathlib.Algebra.Order.Field.Power"]}
 {"key":"a ×ˢ a","kind":"term","modules":["Mathlib.Basic.SProd","Mathlib.Data.Set.Defs","Mathlib.Data.Set.Operations","Mathlib.Tactic.NormNum.Basic"]}
+{"key":"a • (sorry : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc (1 : ℤ) 1) ℝ)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Basic.SetLike.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Interval","Mathlib.Data.Int.Notation","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Algebra.Order.Module.Field","Mathlib.Data.Int.Order.Basic","Mathlib.Order.Interval.Finset.Defs"]}
 {"key":"a ⁻¹' (sorry : Set ℝ)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Data.Set.Defs","Mathlib.Data.Set.Operations","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"a ⁻¹' a","kind":"term","modules":["Mathlib.Data.Set.Defs","Mathlib.Data.Set.Operations","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"a ∈ a","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
@@ -734,6 +738,7 @@
 {"key":"fun x : G => (sorry : Prop)","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"fun x : G => a","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"fun x : H => a","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
+{"key":"fun x : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℝ => (sorry : Prop)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Basic.SetLike.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Interval","Mathlib.Data.Int.Notation","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Int.Order.Basic","Mathlib.Order.Interval.Finset.Defs"]}
 {"key":"fun x : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ => (sorry : ℝ)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Basic.SetLike.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Interval","Mathlib.Data.Int.Notation","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Int.Order.Basic","Mathlib.Order.Interval.Finset.Defs"]}
 {"key":"fun x : Set (Set α) => (sorry : Prop)","kind":"term","modules":["Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"fun x : Set (Set α) => (sorry : ℤ)","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
@@ -881,6 +886,7 @@
 {"key":"∀ (x : H), True","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (x : K), True","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (x : Matrix (Finset.Icc (1 : ℤ) 2) (Finset.Icc (1 : ℤ) 3) ℝ), True","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Basic.SetLike.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Interval","Mathlib.Data.Int.Notation","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Int.Order.Basic","Mathlib.Order.Interval.Finset.Defs"]}
+{"key":"∀ (x : Matrix (Finset.Icc (1 : ℤ) m) (Finset.Icc (1 : ℤ) m) ℝ), True","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Basic.SetLike.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Interval","Mathlib.Data.Int.Notation","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Int.Order.Basic","Mathlib.Order.Interval.Finset.Defs"]}
 {"key":"∀ (x : Matrix (Finset.Icc (1 : ℤ) m) (Finset.Icc (1 : ℤ) p) ℝ), True","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Basic.SetLike.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Interval","Mathlib.Data.Int.Notation","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Int.Order.Basic","Mathlib.Order.Interval.Finset.Defs"]}
 {"key":"∀ (x : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ), True","kind":"term","modules":["Mathlib.Basic.Complex.Basic","Mathlib.Basic.SetLike.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Interval","Mathlib.Data.Int.Notation","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Int.Order.Basic","Mathlib.Order.Interval.Finset.Defs"]}
 {"key":"∀ (x : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℝ), True","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Basic.SetLike.Basic","Mathlib.Data.Finset.Defs","Mathlib.Data.Int.Interval","Mathlib.Data.Int.Notation","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Data.Int.Order.Basic","Mathlib.Order.Interval.Finset.Defs"]}
@@ -1107,6 +1113,7 @@
 {"key":"linarith","kind":"tactic","modules":["Mathlib.Tactic.Linarith.Frontend"]}
 {"key":"linarith [a]","kind":"tactic","modules":["Mathlib.Tactic.Linarith.Frontend"]}
 {"key":"linarith only [a]","kind":"tactic","modules":["Mathlib.Tactic.Linarith.Frontend"]}
+{"key":"linear_combination (norm := skip)","kind":"tactic","modules":["Mathlib.Tactic.LinearCombination"]}
 {"key":"linear_combination (norm := skip) a","kind":"tactic","modules":["Mathlib.Tactic.LinearCombination"]}
 {"key":"linear_combination a","kind":"tactic","modules":["Mathlib.Tactic.LinearCombination"]}
 {"key":"norm_cast","kind":"tactic","modules":[]}

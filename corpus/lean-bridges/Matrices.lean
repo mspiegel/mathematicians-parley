@@ -7,6 +7,8 @@ public import Mathlib.LinearAlgebra.Matrix.RowCol
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Data.Int.Interval
+public import Mathlib.Tactic.LinearCombination
+public import Mathlib.Tactic.Module
 
 /-!
 # Matrices
@@ -50,7 +52,7 @@ theorem determinant_of_the_identity_with_a_column_replaced (n : ℤ) (_h1 : 0 < 
     Matrix.det (withColumn (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) i x)
       = vectorEntry x i := by
   unfold withColumn vectorEntry
-  rw [dif_pos h2, dif_pos h2, ← Matrix.cramer_apply, Matrix.cramer_one]
+  rw [dite_eq_left h2, dite_eq_left h2, ← Matrix.cramer_apply, Matrix.cramer_one]
   rfl
 
 /-- `thm:stdlib/matrices/product-with-a-column-of-the-identity-replaced`:
@@ -63,6 +65,18 @@ theorem product_with_a_column_of_the_identity_replaced (n : ℤ) (_h1 : 0 < n)
     A * withColumn (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ) i x
       = withColumn A i b := by
   unfold withColumn
-  rw [dif_pos h2, dif_pos h2, Matrix.mul_updateCol, Matrix.mul_one, h3]
+  rw [dite_eq_left h2, dite_eq_left h2, Matrix.mul_updateCol, Matrix.mul_one, h3]
+
+/-- The normalizer of an `algebra` step between matrices: products
+distributed over sums and differences, numbers moved out of products,
+products associated, the identity and the zero matrix dropped and a
+numeral power written out, all by Mathlib's laws of the matrix product,
+which hold at every size; then `module` settles the sum of products that
+is left, its numbers as coefficients. -/
+macro "matrix_expand" : tactic =>
+  `(tactic| (simp -failIfUnchanged only [Matrix.mul_add, Matrix.add_mul,
+    Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul,
+    Matrix.mul_assoc, Matrix.one_mul, Matrix.mul_one, Matrix.mul_zero,
+    Matrix.zero_mul, pow_zero, pow_succ]; module))
 
 end LeanBridges.Matrices

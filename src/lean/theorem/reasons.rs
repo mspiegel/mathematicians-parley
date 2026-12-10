@@ -9,7 +9,8 @@ use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
 use crate::checker::record::{
-    AlgebraMade, Inspection, OrderFact, Restated, SuppliedBy, TakenCase,
+    AlgebraMade, Inspection, MatrixCombined, OrderFact, Restated, Side, SuppliedBy,
+    TakenCase,
 };
 use crate::citing::finite::FiniteSets;
 use crate::citing::{claimed_member, finite, ReadAtMember};
@@ -763,6 +764,111 @@ impl<'a> Proof<'a> {
             })
     }
 
+    /// An `algebra` step between matrices (`LEAN.md`, Matrices): one
+    /// `linear_combination` of the cited equations as the checker records
+    /// them, each times a number `c • h`, multiplied by a matrix on its
+    /// side `congrArg (fun Y => M * Y) h`, or of numbers times a matrix
+    /// `h • M`; closed by the bridge's `matrix_expand`.
+    fn matrices_combined(
+        &self,
+        terms: &[MatrixCombined],
+        claim: &Node,
+        writer: &Writer,
+    ) -> Route<doc::Proof> {
+        let [left, _] = claim.children() else {
+            return Route::no("a claim of matrices that is no equation");
+        };
+        let entries = match writer.matrix_term(left) {
+            Route::Built(Printed {
+                ty: Some(LeanType::Matrix { entries, .. }),
+                ..
+            }) => entries,
+            Route::Built(_) => return Route::no("a side that is no matrix"),
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        let matrix = |n: &Node| n.sort().name() == Some("matrix");
+        let mut sum: Option<Printed> = None;
+        for t in terms {
+            let cited = match self.algebra_fact(&t.fact, writer) {
+                Route::Built(c) => c,
+                Route::Declined(d) => return Route::Declined(d),
+            };
+            let of_matrices = cited.node.children().first().is_some_and(matrix);
+            let piece = match (matrix(&t.multiplier), of_matrices) {
+                (true, true) => {
+                    let m = match writer.matrix_term(&t.multiplier) {
+                        Route::Built(m) => m,
+                        Route::Declined(d) => return Route::Declined(d),
+                    };
+                    // Y stands for a side of the cited equation, at its type.
+                    let y_ty = match cited
+                        .node
+                        .children()
+                        .first()
+                        .map(|s| writer.matrix_term(s))
+                    {
+                        Some(Route::Built(Printed { ty: Some(ty), .. })) => ty,
+                        Some(Route::Declined(d)) => return Route::Declined(d),
+                        _ => return Route::no("a cited side of no type"),
+                    };
+                    let y = Printed::letter("Y", y_ty.clone());
+                    let body = match t.side {
+                        Side::Left => Printed::infix(Op::TIMES, m, y, LeanType::Prop),
+                        Side::Right => Printed::infix(Op::TIMES, y, m, LeanType::Prop),
+                    };
+                    let lambda = Printed {
+                        kind: doc::TermKind::Quantified {
+                            quant: doc::term::Quant::Fun,
+                            letter: "Y".to_string(),
+                            letter_ty: y_ty,
+                            guard: None,
+                            body: Box::new(body),
+                            bounded: false,
+                        },
+                        ty: None,
+                    };
+                    Printed::applied(
+                        "congrArg",
+                        doc::Source::Core,
+                        vec![lambda, cited.proof],
+                        LeanType::Prop,
+                    )
+                }
+                (true, false) => {
+                    let m = match writer.matrix_term(&t.multiplier) {
+                        Route::Built(m) => m,
+                        Route::Declined(d) => return Route::Declined(d),
+                    };
+                    Printed::infix(Op::SMUL, cited.proof, m, LeanType::Prop)
+                }
+                (false, _) => {
+                    let c = match writer.number(&t.multiplier, entries) {
+                        Route::Built(c) => c,
+                        Route::Declined(d) => return Route::Declined(d),
+                    };
+                    let c = Printed::cast(c, LeanType::Num(entries));
+                    Printed::infix(Op::SMUL, c, cited.proof, LeanType::Prop)
+                }
+            };
+            sum = Some(match sum {
+                None => piece,
+                Some(s) => Printed::infix(Op::PLUS, s, piece, LeanType::Prop),
+            });
+        }
+        let mut args = vec![TacticArg::Setting {
+            key: "norm",
+            value: Box::new(doc::Tactic::Call {
+                tactic: doc::TacticRef::Bridge {
+                    name: "matrix_expand",
+                    module: BridgeModule::Matrices,
+                },
+                args: Vec::new(),
+            }),
+        }];
+        args.extend(sum.map(TacticArg::Term));
+        Route::Built(doc::Proof::By(t::call("linear_combination", args)))
+    }
+
     fn pairs_compared(
         &self,
         reason: Reason,
@@ -885,8 +991,8 @@ impl<'a> Proof<'a> {
                     AlgebraMade::Pairs(_) => {
                         return Route::no("two pairs compared as one claim");
                     }
-                    AlgebraMade::Matrices(_) => {
-                        return Route::no("an equation between matrices");
+                    AlgebraMade::Matrices(terms) => {
+                        return self.matrices_combined(terms, node, writer);
                     }
                 };
                 // A cited equation of a narrower type is combined as the

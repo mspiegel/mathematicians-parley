@@ -27,7 +27,7 @@ use crate::corpus::{cited_items, RecordKind};
 use crate::lean::casts;
 use crate::lean::doc::bridges::BridgeModule;
 use crate::lean::doc::file::{Binder, DeclProof, Declaration, Lookup};
-use crate::lean::doc::{Source, TermKind};
+use crate::lean::doc::{Source, Tactic, TermKind};
 use crate::lean::expr::Writer;
 use crate::lean::items::{declaration, item, items_module, Item};
 use crate::lean::modules::{Answer, ModuleTable, TABLE};
@@ -260,12 +260,21 @@ fn modules_of(decl: &Declaration) -> BTreeSet<String> {
             out.extend(named_in(text));
         }
     }
-    for t in &decl.parts().terms {
+    let parts = decl.parts();
+    for t in &parts.terms {
         let TermKind::Const(c) = &t.kind else {
             continue;
         };
         if let Source::Bridge(m) = &c.source {
             out.insert(m.name().to_string());
+        }
+    }
+    // A tactic a bridge defines names its module too.
+    for t in &parts.tactics {
+        if let Tactic::Call { tactic, .. } = t {
+            if let Source::Bridge(m) = tactic.source() {
+                out.insert(m.name().to_string());
+            }
         }
     }
     out

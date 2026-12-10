@@ -190,6 +190,7 @@ fn combination_at(
         line_of: &line_of,
         atoms: &atoms,
         linear,
+        claimed: &read.claimed,
     }
     .made(&made, &claimed)
 }
@@ -206,6 +207,9 @@ struct MadeReading<'a> {
     line_of: &'a [usize],
     atoms: &'a IndexMap<Rpn, Node>,
     linear: bool,
+    /// The claim as the page writes it, whose sides size an identity a
+    /// multiplier of a cited equation of numbers writes.
+    claimed: &'a Node,
 }
 
 impl MadeReading<'_> {
@@ -331,20 +335,24 @@ impl MadeReading<'_> {
     }
 
     /// The identity a multiplier writes, as many rows as `fact`'s side has
-    /// where it multiplies on the left, and as many columns on the right.
-    /// The shapes are checked before (`check_shapes`), which reports a
-    /// misfit; None where the side is no matrix.
+    /// where it multiplies on the left, and as many columns on the right;
+    /// of a cited equation of numbers, the claim's size, which the
+    /// multiplier then has. The shapes are checked before (`check_shapes`),
+    /// which reports a misfit; None where neither is a matrix.
     fn identity_beside(&self, fact: &Node, side: Side) -> Option<Node> {
-        let [left, _] = fact.children() else {
-            return None;
-        };
         let at = WrittenAt {
             path: &self.thm.path,
             line: self.at.line,
         };
-        let Ok(Some(Shape::Matrix { rows, columns, .. })) =
-            self.known.shapes().of(left, self.known.env.g, at)
-        else {
+        let shape_of = |relation: &Node| match relation.children() {
+            [left, _] => self.known.shapes().of(left, self.known.env.g, at),
+            _ => Ok(None),
+        };
+        let shape = match shape_of(fact) {
+            Ok(None) => shape_of(self.claimed),
+            found => found,
+        };
+        let Ok(Some(Shape::Matrix { rows, columns, .. })) = shape else {
             return None;
         };
         let size = match side {

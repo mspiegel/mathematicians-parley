@@ -1,20 +1,25 @@
 //! Lean proofs as values: a term, or tactics.
 
+use super::bridges::BridgeModule;
 use super::term::{LeanType, Source, Term};
 
-/// A tactic a proof calls: one of Lean's or Mathlib's, by its name. The
-/// bridges define lemmas and no tactic, so a generated proof calls nothing
-/// that decides its way at proof time beyond Lean's own tactics.
+/// A tactic a proof calls: one of Lean's or Mathlib's, by its name, or one
+/// a bridge defines as a fixed sequence of them (`matrix_expand`, `LEAN.md`
+/// Matrices), which tries no ways in turn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TacticRef {
     Mathlib(&'static str),
+    Bridge {
+        name: &'static str,
+        module: BridgeModule,
+    },
 }
 
 impl TacticRef {
     /// Its name in Lean.
     pub fn name(self) -> &'static str {
         match self {
-            TacticRef::Mathlib(name) => name,
+            TacticRef::Mathlib(name) | TacticRef::Bridge { name, .. } => name,
         }
     }
 
@@ -22,6 +27,7 @@ impl TacticRef {
     pub fn source(self) -> Source {
         match self {
             TacticRef::Mathlib(_) => Source::Mathlib,
+            TacticRef::Bridge { module, .. } => Source::Bridge(module),
         }
     }
 }
