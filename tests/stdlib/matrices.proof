@@ -1,6 +1,15 @@
 import theorem            stdlib/matrices/determinant-of-a-product
 import theorem            stdlib/matrices/determinant-of-the-identity-with-a-column-replaced
 import theorem            stdlib/matrices/product-with-a-column-of-the-identity-replaced
+import theorem            stdlib/matrices/product-with-the-adjugate
+
+theorem a-product-with-the-adjugate
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  then A·adj(A) = det(A)·(the n × n identity matrix)
+
+1.  A·adj(A) = det(A)·(the n × n identity matrix)
+    thm:product-with-the-adjugate
 
 theorem a-determinant-of-a-product
   let n ∈ ℕ                                                           (H1)

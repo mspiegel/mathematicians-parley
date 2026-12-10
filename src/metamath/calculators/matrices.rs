@@ -816,7 +816,33 @@ impl<'a> Elaborator<'a> {
                 }));
             }
         }
-        if let Some([_, f]) = applied(&t, "cfv").map(|c| [&c[0], &c[1]]) {
+        if let Some([x, f]) = applied(&t, "cfv").map(|c| [&c[0], &c[1]]) {
+            if let Some([m, ring, _]) = applied(f, "co")
+                .filter(|c| c[2].label() == Some("cmadu"))
+                .map(|c| [&c[0], &c[1], &c[2]])
+            {
+                if ring.label() != Some(field.ring()) {
+                    return Ok(Route::no("an adjugate over another field"));
+                }
+                let of = take!(self.matrix_held(&self.rpn(x), field, scope, facts)?);
+                let m = self.rpn(m);
+                if of.domain.rows != m || of.domain.cols != m {
+                    return Ok(Route::no("an adjugate of a matrix of another size"));
+                }
+                let fin = take!(self.finite_range(&m, scope)?);
+                let proof = self.b.ap(
+                    &field.lemma("gmadjcl"),
+                    &binds! {"ph" => scope, "M" => &m, "X" => &of.term},
+                    &[&fin, &of.proof],
+                );
+                return Ok(Built(Held {
+                    term: term.clone(),
+                    domain: of.domain,
+                    field,
+                    form: Form::Letter,
+                    proof,
+                }));
+            }
             let f = self.rpn(f);
             let function = self
                 .names

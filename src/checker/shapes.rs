@@ -23,12 +23,12 @@ use crate::formula::page::Written;
 use crate::formula::{Grammar, Node, Sorts};
 use crate::matching::Defined;
 use crate::notations::{
-    ADDITIVE, APPLICATION, COLUMN_REPLACED, COMPLEX_MATRICES, COMPLEX_VECTORS,
-    DETERMINANT, FUNCTION_TYPE, IDENTITY_MATRIX, INTEGER_RANGE, MATRIX_DIFFERENCE,
-    MATRIX_ENTRY, MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM,
-    MATRIX_TIMES_VECTOR, MEMBERSHIP, MULTIPLICATIVE, NUMBER_SYSTEMS, NUMERAL,
-    REAL_MATRICES, REAL_VECTORS, SCALAR_TIMES_MATRIX, UNARY_MINUS, VECTOR_ENTRY,
-    ZERO_MATRIX,
+    ADDITIVE, ADJUGATE, APPLICATION, COLUMN_REPLACED, COMPLEX_MATRICES,
+    COMPLEX_VECTORS, DETERMINANT, FUNCTION_TYPE, IDENTITY_MATRIX, INTEGER_RANGE,
+    MATRIX_DIFFERENCE, MATRIX_ENTRY, MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SIGMA,
+    MATRIX_SUM, MATRIX_TIMES_VECTOR, MEMBERSHIP, MULTIPLICATIVE, NUMBER_SYSTEMS,
+    NUMERAL, REAL_MATRICES, REAL_VECTORS, SCALAR_TIMES_MATRIX, UNARY_MINUS,
+    VECTOR_ENTRY, ZERO_MATRIX,
 };
 use crate::outcome::{Checked, Problem};
 use crate::rules::System;
@@ -336,6 +336,14 @@ impl Shapes {
                 }
                 return Ok(None);
             }
+            // adj(A), of a square matrix and of its size.
+            (ADJUGATE, [a]) => {
+                let Some(matrix) = self.of(a, g, at)? else {
+                    return Ok(None);
+                };
+                self.square(&matrix, node, g, at)?;
+                matrix
+            }
             (MATRIX_SUM | MATRIX_DIFFERENCE, [a, b]) => {
                 let (Some(left), Some(right)) =
                     (self.of(a, g, at)?, self.of(b, g, at)?)
@@ -437,7 +445,7 @@ impl Shapes {
             (SCALAR_TIMES_MATRIX, [c, a]) => {
                 Some(wider(self.scalar_entries(c), self.entries_of(a)?))
             }
-            (MATRIX_POWER, [a, _]) => self.entries_of(a),
+            (MATRIX_POWER | ADJUGATE, [a, ..]) => self.entries_of(a),
             (MATRIX_SIGMA, [_, _, _, term]) => self.entries_of(term),
             (APPLICATION, [f, _]) if f.is_name() => {
                 self.values.get(f.text().as_str()).map(Shape::entries)

@@ -94,6 +94,17 @@ theorem a-determinant
 1.  det(A) + 1 = 3
     algebra, from H3
 
+theorem an-adjugate
+  note        adj(A) is a matrix of A's size, of a square matrix.
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  let B be an n × n matrix over ℂ                                     (H3)
+  assume B = adj(A)                                                   (H4)
+  then A · B + B = A · adj(A) + adj(A)
+
+1.  A · B + B = A · adj(A) + adj(A)
+    algebra, from H4
+
 theorem a-column-replaced
   note        A with column i replaced by b is A with b for its column i.
   let n ∈ ℕ                                                           (H1)

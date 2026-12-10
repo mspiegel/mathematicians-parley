@@ -12,10 +12,10 @@ use super::*;
 use crate::lean::doc::bridges::BridgeModule;
 use crate::lean::doc::{Op, Source, TermKind};
 use crate::notations::{
-    APPLICATION, COLUMN_REPLACED, COMPLEX_MATRICES, COMPLEX_VECTORS, DETERMINANT,
-    IDENTITY_MATRIX, MATRIX_DIFFERENCE, MATRIX_ENTRY, MATRIX_POWER, MATRIX_PRODUCT,
-    MATRIX_SIGMA, MATRIX_SUM, MATRIX_TIMES_VECTOR, REAL_MATRICES, REAL_VECTORS,
-    SCALAR_TIMES_MATRIX, VECTOR_ENTRY, ZERO_MATRIX,
+    ADJUGATE, APPLICATION, COLUMN_REPLACED, COMPLEX_MATRICES, COMPLEX_VECTORS,
+    DETERMINANT, IDENTITY_MATRIX, MATRIX_DIFFERENCE, MATRIX_ENTRY, MATRIX_POWER,
+    MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM, MATRIX_TIMES_VECTOR, REAL_MATRICES,
+    REAL_VECTORS, SCALAR_TIMES_MATRIX, VECTOR_ENTRY, ZERO_MATRIX,
 };
 
 /// Where the bridges' matrix definitions are.
@@ -333,6 +333,22 @@ impl Writer<'_> {
                         Route::Declined(d)
                     }
                 }
+            }
+            // `Matrix.adjugate A`, of A's type.
+            (ADJUGATE, [a]) => {
+                let a = match self.matrix_term(a) {
+                    Route::Built(a) => a,
+                    declined => return declined,
+                };
+                let Some(ty) = a.ty.clone() else {
+                    return Route::no("an adjugate of a term of no type");
+                };
+                Route::Built(Printed::applied(
+                    "Matrix.adjugate",
+                    Source::Mathlib,
+                    vec![a],
+                    ty,
+                ))
             }
             // A value of a map into a set of matrices, `B k`.
             (APPLICATION, [f, x]) => self.matrix_value(f, x),

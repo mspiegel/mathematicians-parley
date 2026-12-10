@@ -1628,6 +1628,7 @@ public import Parley.Tests.Notations.Matrices.AnEntryOfAVector
 public import Parley.Tests.Notations.Matrices.AProductOfMatrices
 public import Parley.Tests.Notations.Matrices.AMatrixTimesAVector
 public import Parley.Tests.Notations.Matrices.ADeterminant
+public import Parley.Tests.Notations.Matrices.AnAdjugate
 public import Parley.Tests.Notations.Matrices.AColumnReplaced
 public import Parley.Tests.Notations.Matrices.ASumOfMatrices
 public import Parley.Tests.Notations.Matrices.ANumberTimesAMatrix
@@ -1907,6 +1908,7 @@ public import Parley.Tests.Stdlib.Logarithms.LnReal
 public import Parley.Tests.Stdlib.Logarithms.LnNonzero
 public import Parley.Tests.Stdlib.Logarithms.ExpReal
 public import Parley.Tests.Stdlib.Logarithms.ExpPositive
+public import Parley.Tests.Stdlib.Matrices.AProductWithTheAdjugate
 public import Parley.Tests.Stdlib.Matrices.ADeterminantOfAProduct
 public import Parley.Tests.Stdlib.Matrices.ADeterminantOfTheIdentityWithAColumnReplaced
 public import Parley.Tests.Stdlib.Matrices.AProductWithAColumnOfTheIdentityReplaced

@@ -403,6 +403,15 @@ notation determinant
   metamath-builds _1 @rows1 @ring1 cmdat co cfv
   note        The sum over permutations (`DATABASE.md`), of a square matrix.
 
+notation adjugate
+  pattern     adj(_)
+  sort        matrix → matrix
+  reads       the adjugate of
+  metamath-syntax maAdju of the square matrices over the field of the entries
+  metamath-builds _1 @rows1 @ring1 cmadu co cfv
+  note        The transposed matrix of cofactors (`DATABASE.md`), of a square
+              matrix, and of its size.
+
 notation matrix-sum
   pattern     _ + _
   sort        matrix, matrix → matrix

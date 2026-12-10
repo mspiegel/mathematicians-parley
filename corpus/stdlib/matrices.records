@@ -1,7 +1,7 @@
 # Standard library: matrices
 #
-# Square matrices over ℝ, their determinants, and a column replaced by a
-# vector: what Cramer's rule rests on.
+# Square matrices, their determinants and adjugates, and a column replaced
+# by a vector: what Cramer's rule and the Cayley–Hamilton theorem rest on.
 #
 # One record per item. A record begins at column 0 with its kind, axiom,
 # theorem or definition, and its name; `mundane` before the kind marks an
@@ -58,3 +58,14 @@ theorem product-with-a-column-of-the-identity-replaced
   note        Column j of the product is A times column j of the factor:
               A's own column j where j ≠ i, and A·x = b where j = i.
   lean-proof  lean-bridges/matrices/product-with-a-column-of-the-identity-replaced
+
+theorem product-with-the-adjugate
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  then        A·adj(A) = det(A)·(the n × n identity matrix)
+  metamath-proof metamath-bridges/matrices/gmcmadurid
+  metamath-hypotheses H1, none
+  note        Entry (i, j) of the product is row i of A against the
+              cofactors of row j: det(A) by expansion where i = j, and the
+              determinant of a matrix with two equal rows, 0, where not.
+  lean-proof  Matrix.mul_adjugate A
