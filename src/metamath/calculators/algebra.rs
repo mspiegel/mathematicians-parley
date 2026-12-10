@@ -269,6 +269,7 @@ impl<'a> Elaborator<'a> {
                 self.apart_from_cited(step, r, &goal, out, scope, &facts, &mut w)
             }
             AlgebraMade::Pairs(_) => Ok(Route::no("pairs read as one claim")),
+            AlgebraMade::Matrices(_) => Ok(Route::no("an equation between matrices")),
         }
     }
 

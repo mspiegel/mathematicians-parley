@@ -28,6 +28,7 @@ use crate::formula::symbol::Symbol;
 use crate::formula::{Node, Sorts};
 use crate::matching::{Binding, Definitions, Flip, Meeting, SubstitutionPlaces};
 pub use crate::methods::inequalities::{Added, Multiple, Weighed};
+pub use crate::methods::matrix_algebra::Side;
 pub use crate::methods::membership::{InDomain, Shown, ShownPart};
 use crate::methods::pairs::Coordinate;
 use crate::notations::{THERE_IS, THERE_IS_SOME};
@@ -1859,6 +1860,21 @@ pub enum AlgebraMade {
     /// equation, or the disequality at the coordinate the pairs are apart
     /// at (`CheckedTheorem::pairs_apart`).
     Pairs(Vec<(Coordinate, AlgebraMade)>),
+    /// An equation between matrices, the sum of the cited equations each
+    /// times its multiplier, in the order the step cites them.
+    Matrices(Vec<MatrixCombined>),
+}
+
+/// One equation of a combination of matrices (`AlgebraMade::Matrices`).
+#[derive(Clone, Debug)]
+pub struct MatrixCombined {
+    /// Where the equation stands.
+    pub fact: OrderFact,
+    /// What it is multiplied by, as a term of the page's: a number, or a
+    /// matrix built from terms the step writes.
+    pub multiplier: Node,
+    /// The side a matrix multiplier stands on; of a number, `Left`.
+    pub side: Side,
 }
 
 /// A disequality that is a cited one rescaled (`AlgebraMade::Rescaled`).

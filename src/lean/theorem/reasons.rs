@@ -885,6 +885,9 @@ impl<'a> Proof<'a> {
                     AlgebraMade::Pairs(_) => {
                         return Route::no("two pairs compared as one claim");
                     }
+                    AlgebraMade::Matrices(_) => {
+                        return Route::no("an equation between matrices");
+                    }
                 };
                 // A cited equation of a narrower type is combined as the
                 // claim's type has it.

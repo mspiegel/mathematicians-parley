@@ -928,6 +928,24 @@ fn algebra_made(made: &AlgebraMade, flipped: bool, g: &Grammar) -> String {
                 .collect();
             format!("by coordinate: {}", each.join("; "))
         }
+        AlgebraMade::Matrices(terms) => {
+            let terms: Vec<String> = terms
+                .iter()
+                .map(|t| {
+                    format!(
+                        "{} times {} on the {:?}",
+                        order_fact(&t.fact),
+                        g.print(&t.multiplier),
+                        t.side
+                    )
+                })
+                .collect();
+            let terms = match terms.is_empty() {
+                true => "nothing".to_string(),
+                false => terms.join(" + "),
+            };
+            format!("the matrix sum of {terms}")
+        }
     }
 }
 

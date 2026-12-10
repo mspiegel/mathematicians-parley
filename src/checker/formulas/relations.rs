@@ -1,9 +1,12 @@
 //! What an algebra step leaves unsaid, relations and orders.
 
 use super::super::record::{
-    AlgebraMade, Combination, Combined, NonzeroBy, NotZero, Rescaled, Scaled,
+    AlgebraMade, Combination, Combined, MatrixCombined, NonzeroBy, NotZero, Rescaled,
+    Scaled,
 };
 use super::*;
+use crate::checker::shapes::{Shape, WrittenAt};
+use crate::methods::matrix_algebra::{Side, Words};
 use std::{iter, slice};
 
 use crate::checker::record::PageReading;
@@ -16,8 +19,12 @@ use crate::formula::page;
 use crate::matching::Defined;
 use crate::methods::field::{Poly, Q};
 use crate::methods::pairs::Coordinate;
-use crate::methods::{field, pairs};
-use crate::notations::{DIVIDED, MINUS, PLUS, POWER, TIMES, UNARY_MINUS};
+use crate::methods::{field, matrix_algebra, pairs};
+use crate::notations::{
+    DIVIDED, IDENTITY_MATRIX, MATRIX_DIFFERENCE, MATRIX_PRODUCT, MATRIX_SUM, MINUS,
+    PLUS, POWER, SCALAR_TIMES_MATRIX, TIMES, UNARY_MINUS,
+};
+use crate::outcome::Route;
 use crate::term::Rpn;
 use crate::{citing, matching, rules};
 use num_traits::{One, Signed};
@@ -64,8 +71,15 @@ pub(super) fn algebra_decided(
     let linear = iter::once(&claimed)
         .chain(&cited)
         .any(|t| field::says_something_linear(t, &labels));
-    let verdict =
-        field::reading_sums(linear, || algebra::decide(&claimed, &cited, &labels));
+    // A claim relating matrices or vectors is read by its notations, the
+    // matrices never reordered (`METHODS.md`, Matrices).
+    let reader = matrix_algebra::Reader { ctx, targets };
+    let verdict = match reader.decide(&read.claimed, &facts) {
+        Route::Built(verdict) => verdict,
+        Route::Declined(_) => {
+            field::reading_sums(linear, || algebra::decide(&claimed, &cited, &labels))
+        }
+    };
     let pair_apart = pairs::relation(&claimed)
         .filter(|p| p.apart)
         .and_then(|p| algebra::apart_at(&p, &cited, &labels));
@@ -243,7 +257,105 @@ impl MadeReading<'_> {
                 }
                 Some(AlgebraMade::Pairs(out))
             }
+            algebra::Made::Matrices(taken) => {
+                let mut terms = Vec::new();
+                for t in taken {
+                    let fact = self.equation(t.line, 0)?;
+                    terms.push(MatrixCombined {
+                        fact: self.placed(t.line, &fact)?,
+                        multiplier: self.matrix_written(
+                            &t.multiplier,
+                            &fact,
+                            t.side,
+                        )?,
+                        side: t.side,
+                    });
+                }
+                Some(AlgebraMade::Matrices(terms))
+            }
         }
+    }
+
+    /// A matrix multiplier as a term of the page's: a number where it has
+    /// no matrix in it, and otherwise a sum of products of the atoms the
+    /// step writes, each times its number, the identity sized by the side
+    /// of `fact` it multiplies. None where an atom is one the step does not
+    /// write, or the term does not read back as the multiplier.
+    fn matrix_written(&self, m: &Words, fact: &Node, side: Side) -> Option<Node> {
+        let g = self.known.env.g;
+        let by_word = m.by_word();
+        if by_word.keys().all(Vec::is_empty) {
+            return self.written(by_word.values().next()?);
+        }
+        let mut out: Option<Node> = None;
+        for (word, p) in &by_word {
+            let product = match word.is_empty() {
+                true => self.identity_beside(fact, side)?,
+                false => word
+                    .iter()
+                    .map(|a| self.atoms.get(a).cloned())
+                    .collect::<Option<Vec<Node>>>()?
+                    .into_iter()
+                    .reduce(|a, b| page::made_by_name(g, MATRIX_PRODUCT, vec![a, b]))?,
+            };
+            let negative = out.is_some() && p.terms.values().all(Signed::is_negative);
+            let size = match negative {
+                true => p.scaled(&field::q(-1)),
+                false => p.clone(),
+            };
+            let term = match size == field::one() {
+                true => product,
+                false => page::made_by_name(
+                    g,
+                    SCALAR_TIMES_MATRIX,
+                    vec![self.written(&size)?, product],
+                ),
+            };
+            out = Some(match (out, negative) {
+                (None, _) => term,
+                (Some(sum), true) => {
+                    page::made_by_name(g, MATRIX_DIFFERENCE, vec![sum, term])
+                }
+                (Some(sum), false) => {
+                    page::made_by_name(g, MATRIX_SUM, vec![sum, term])
+                }
+            });
+        }
+        let node = out?;
+        let reader = matrix_algebra::Reader {
+            ctx: self.known.ctx,
+            targets: &self.library.targets,
+        };
+        let read = reader.side(&node);
+        (read.over == m.times(&Words::number(&read.under))).then_some(node)
+    }
+
+    /// The identity a multiplier writes, as many rows as `fact`'s side has
+    /// where it multiplies on the left, and as many columns on the right.
+    /// The shapes are checked before (`check_shapes`), which reports a
+    /// misfit; None where the side is no matrix.
+    fn identity_beside(&self, fact: &Node, side: Side) -> Option<Node> {
+        let [left, _] = fact.children() else {
+            return None;
+        };
+        let at = WrittenAt {
+            path: &self.thm.path,
+            line: self.at.line,
+        };
+        let Ok(Some(Shape::Matrix { rows, columns, .. })) =
+            self.known.shapes().of(left, self.known.env.g, at)
+        else {
+            return None;
+        };
+        let size = match side {
+            Side::Left => rows,
+            Side::Right => columns,
+        };
+        Some(page::made_by_name(
+            self.known.env.g,
+            IDENTITY_MATRIX,
+            vec![size.clone(), size],
+        ))
     }
 
     fn sum(&self, sum: &algebra::Sum) -> Option<Combination> {
@@ -685,8 +797,13 @@ pub(super) fn algebra_unsaid(
             .cloned(),
     );
     for relation in &relations {
-        let sides = sides_of(relation)
+        // A matrix side asks of the numbers it is multiplied by.
+        let numbers: Vec<Node> = sides_of(relation)
             .into_iter()
+            .flat_map(matrix_algebra::numbers_in)
+            .collect();
+        let sides = numbers
+            .iter()
             .flat_map(|side| coordinates_of(side, targets));
         for side in sides {
             let parts = methods_membership::Parts::of(side);

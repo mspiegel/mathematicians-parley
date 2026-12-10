@@ -10,6 +10,7 @@ pub mod field;
 pub mod inequalities;
 pub mod inspection;
 pub mod linear;
+pub mod matrix_algebra;
 pub mod membership;
 pub mod numerals;
 pub mod pairs;

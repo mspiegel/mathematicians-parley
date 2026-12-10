@@ -19,6 +19,7 @@
 
 use std::cell::Cell;
 use std::cmp::Reverse;
+use std::hash::Hash;
 use std::iter;
 
 use indexmap::IndexMap;
@@ -219,7 +220,7 @@ impl Poly {
 }
 
 /// One monomial from two, adding the powers of a shared atom.
-fn join(left: &Monomial, right: &Monomial) -> Monomial {
+pub(crate) fn join(left: &Monomial, right: &Monomial) -> Monomial {
     let mut powers: IndexMap<Rpn, u32> = left.iter().cloned().collect();
     for (atom, power) in right {
         *powers.entry(atom.clone()).or_insert(0) += power;
@@ -870,7 +871,7 @@ fn leading<'p>(p: &'p Poly, atoms: &[Rpn]) -> Option<&'p Monomial> {
 }
 
 /// `over / under`, where `under` divides it.
-fn monomial_over(over: &Monomial, under: &Monomial) -> Option<Monomial> {
+pub(crate) fn monomial_over(over: &Monomial, under: &Monomial) -> Option<Monomial> {
     let mut out = over.clone();
     for (atom, power) in under {
         let held = out.iter_mut().find(|(a, _)| a == atom)?;
@@ -915,9 +916,20 @@ fn divided(p: &Poly, by: &Poly, atoms: &[Rpn]) -> Divided {
 /// None where there are none. Where several do, a number free to be anything
 /// is nought.
 fn solved(columns: &[Poly], wanted: &Poly) -> Option<Vec<Q>> {
-    let every: Vec<&Poly> = columns.iter().chain(iter::once(wanted)).collect();
-    let mut monomials: Vec<&Monomial> =
-        every.iter().flat_map(|p| p.terms.keys()).collect();
+    let columns: Vec<&IndexMap<Monomial, Q>> =
+        columns.iter().map(|p| &p.terms).collect();
+    solved_by_key(&columns, &wanted.terms)
+}
+
+/// `solved`, of vectors indexed by any key: numbers `cⱼ` with `Σ cⱼ ·
+/// columns[j] = wanted` key by key, or None where there are none.
+pub(crate) fn solved_by_key<K: Ord + Hash>(
+    columns: &[&IndexMap<K, Q>],
+    wanted: &IndexMap<K, Q>,
+) -> Option<Vec<Q>> {
+    let every: Vec<&IndexMap<K, Q>> =
+        columns.iter().copied().chain(iter::once(wanted)).collect();
+    let mut monomials: Vec<&K> = every.iter().flat_map(|p| p.keys()).collect();
     monomials.sort();
     monomials.dedup();
     let width = columns.len();
@@ -926,7 +938,7 @@ fn solved(columns: &[Poly], wanted: &Poly) -> Option<Vec<Q>> {
         .map(|m| {
             every
                 .iter()
-                .map(|p| p.terms.get(*m).cloned().unwrap_or_else(Q::zero))
+                .map(|p| p.get(*m).cloned().unwrap_or_else(Q::zero))
                 .collect()
         })
         .collect();
