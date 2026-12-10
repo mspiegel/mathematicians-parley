@@ -992,7 +992,20 @@ impl<'a> Proof<'a> {
                         return Route::no("two pairs compared as one claim");
                     }
                     AlgebraMade::Matrices(terms) => {
-                        return self.matrices_combined(terms, node, writer);
+                        // A define the step cites is written out in the
+                        // claim first, as for numbers: `matrix_expand`
+                        // takes apart only what the claim writes.
+                        let defines = match self.defines_read(just.line, &just.refs) {
+                            Route::Built(d) => d,
+                            Route::Declined(d) => return Route::Declined(d),
+                        };
+                        let proof = match self.matrices_combined(terms, node, writer) {
+                            Route::Built(p) => p,
+                            Route::Declined(d) => return Route::Declined(d),
+                        };
+                        let lines =
+                            written_out(&defines, &self.rewritten_at(node), writer);
+                        return Route::Built(haves_then(lines, proof));
                     }
                 };
                 // A cited equation of a narrower type is combined as the

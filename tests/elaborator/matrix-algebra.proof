@@ -52,3 +52,16 @@ theorem matrix-algebra-from-numbers
 
 1.  s · X = t · X + X
     algebra, from H5
+
+theorem matrix-algebra-complex
+  note        Complex matrices, with the identity among them.
+  let n ∈ ℕ                                                           (H1)
+  let t ∈ ℂ                                                           (H2)
+  let A be an n × n matrix over ℂ                                     (H3)
+  let B be an n × n matrix over ℂ                                     (H4)
+  let I = the n × n identity matrix                                   (H5)
+      reads the identity
+  then (t · I − A) · B = t · B − A · B + A^0 · B − B
+
+1.  (t · I − A) · B = t · B − A · B + A^0 · B − B
+    algebra, from H5

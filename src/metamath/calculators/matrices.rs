@@ -1,14 +1,56 @@
-//! Algebra between real matrices (`METAMATH.md`, "Algebra between
-//! matrices"). Each cited equation is multiplied as the checker recorded;
-//! every product is multiplied out into a sum of words, products of
-//! matrices the step does not take apart; and the claim is then taken
-//! entry by entry, where it is an identity of numbers that the number
-//! engine proves.
+//! Algebra between matrices (`METAMATH.md`, "Algebra between matrices").
+//! Each cited equation is multiplied as the checker recorded; every
+//! product is multiplied out into a sum of words, products of matrices
+//! the step does not take apart; and the claim is then taken entry by
+//! entry, where it is an identity of numbers that the number engine
+//! proves.
 
 use super::*;
 use crate::checker::record::{MatrixCombined, Side};
+use crate::checker::shapes::WrittenAt;
+use crate::formula::Node;
+use crate::sorts::introduction::Entries;
 
-/// The entries of a real matrix, `( rows X. cols )`.
+/// The numbers a step's matrices hold, by the shapes the checker records:
+/// real where every matrix the step writes is real, complex otherwise. A
+/// real matrix in a complex step is held as a complex one (`gmcress`), and
+/// every law is the field's own: `gmamudi` over ℝ, its twin `gmcamudi`
+/// over ℂ.
+#[derive(Clone, Copy, PartialEq)]
+enum Field {
+    Real,
+    Complex,
+}
+
+impl Field {
+    /// The set of the field's numbers, RR or CC.
+    fn numbers(self) -> &'static str {
+        match self {
+            Field::Real => "cr",
+            Field::Complex => "cc",
+        }
+    }
+
+    /// The field as a ring, RRfld or CCfld.
+    fn ring(self) -> &'static str {
+        match self {
+            Field::Real => "crefld",
+            Field::Complex => "ccnfld",
+        }
+    }
+
+    /// The law `real` names, over this field: its complex twin is `gmc`
+    /// where the real one is `gm`, and `gmvalcn` for `gmvalre`.
+    fn lemma(self, real: &str) -> String {
+        match (self, real) {
+            (Field::Real, _) => real.to_string(),
+            (Field::Complex, "gmvalre") => "gmvalcn".to_string(),
+            (Field::Complex, _) => format!("gmc{}", real.trim_start_matches("gm")),
+        }
+    }
+}
+
+/// The entries of a matrix, `( rows X. cols )`.
 #[derive(Clone, PartialEq)]
 struct Domain {
     rows: Rpn,
@@ -20,12 +62,13 @@ impl Domain {
         t!(&self.rows, &self.cols, "cxp")
     }
 
-    fn space(&self) -> Rpn {
-        t!("cr", self.set(), "cmap", "co")
+    /// `( numbers ^m ( rows X. cols ) )`.
+    fn space(&self, field: Field) -> Rpn {
+        t!(field.numbers(), self.set(), "cmap", "co")
     }
 }
 
-/// How a real matrix term is built, as far as the engine takes it apart.
+/// How a matrix term is built, as far as the engine takes it apart.
 #[derive(Clone)]
 enum Form {
     Sum(Box<Held>, Box<Held>),
@@ -41,21 +84,30 @@ enum Form {
     Letter,
 }
 
-/// A number multiplying a matrix, and ( scope -> number e. RR ).
+/// A number multiplying a matrix, and ( scope -> number e. numbers ), in
+/// the step's field.
 #[derive(Clone)]
 struct Scalar {
     number: Rpn,
-    real: Proof,
+    member: Proof,
 }
 
-/// A real matrix term, its entries, how it is built, and
-/// ( scope -> term e. ( RR ^m domain ) ).
+/// A matrix term, its entries, how it is built, the field it is held in,
+/// and ( scope -> term e. ( numbers ^m domain ) ).
 #[derive(Clone)]
 struct Held {
     term: Rpn,
     domain: Domain,
+    field: Field,
     form: Form,
     proof: Proof,
+}
+
+impl Held {
+    /// ( term e. ( numbers ^m domain ) ), what `proof` proves under scope.
+    fn membership(&self) -> Rpn {
+        t!(&self.term, self.domain.space(self.field), "wcel")
+    }
 }
 
 /// ( scope -> from = to.term ), for the `from` the caller holds.
@@ -113,14 +165,20 @@ fn digit(term: &Rpn) -> Option<u32> {
     }
 }
 
-/// `( RRfld maMul <. m , n , o >. )`.
-fn product_of(m: &Rpn, n: &Rpn, o: &Rpn) -> Rpn {
-    t!("crefld", m, n, o, "cotp", "cmmul", "co")
+/// `( ring maMul <. m , n , o >. )`.
+fn product_of(field: Field, m: &Rpn, n: &Rpn, o: &Rpn) -> Rpn {
+    t!(field.ring(), m, n, o, "cotp", "cmmul", "co")
 }
 
-/// `( .g ` ( mulGrp ` ( m Mat RRfld ) ) )`.
-fn power_of(m: &Rpn) -> Rpn {
-    t!(m, "crefld", "cmat", "co", "cmgp", "cfv", "cmg", "cfv")
+/// `( .g ` ( mulGrp ` ( m Mat ring ) ) )`.
+fn power_of(field: Field, m: &Rpn) -> Rpn {
+    t!(m, field.ring(), "cmat", "co", "cmgp", "cfv", "cmg", "cfv")
+}
+
+/// `( 1r ` ( m Mat RRfld ) )`, the identity the page's notation builds
+/// whatever the step's field: its entries are 0 and 1.
+fn identity_of(m: &Rpn) -> Rpn {
+    t!(m, "crefld", "cmat", "co", "cur", "cfv")
 }
 
 /// `( ( rows X. cols ) X. { c } )`, a number as a matrix of one entry.
@@ -133,23 +191,25 @@ fn entry_of(z: &Rpn, matrix: &Rpn) -> Rpn {
 }
 
 impl<'a> Elaborator<'a> {
-    /// ( scope -> left = right ) between real matrices, from the cited
+    /// ( scope -> left = right ) between matrices, from the cited
     /// equations each multiplied as the checker recorded (`made`).
     pub(super) fn matrices_combined(
         &mut self,
+        step: &Step,
         made: &[MatrixCombined],
         out: &WrittenOut,
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Route<Proof>> {
+        let field = self.step_field(step, made)?;
         let Sides { left, right } = self.equation_sides(&out.term);
-        let whole_left = take!(self.matrix_held(&left, scope, facts)?);
-        let whole_right = take!(self.matrix_held(&right, scope, facts)?);
+        let whole_left = take!(self.matrix_held(&left, field, scope, facts)?);
+        let whole_right = take!(self.matrix_held(&right, field, scope, facts)?);
         let ends_left = take!(self.expanded(&whole_left, scope, facts)?);
         let ends_right = take!(self.expanded(&whole_right, scope, facts)?);
         let mut pieces: Vec<Piece> = Vec::new();
         for one in made {
-            pieces.push(take!(self.matrix_piece(one, out, scope, facts)?));
+            pieces.push(take!(self.matrix_piece(one, field, out, scope, facts)?));
         }
         let domain = whole_left.domain.clone();
         if whole_right.domain != domain {
@@ -180,12 +240,12 @@ impl<'a> Elaborator<'a> {
             el.entries_alike(l, r, &pieces, &letter, &set, scope, facts)
         })?);
         let fn_left = self.b.ap(
-            "gmfn",
+            &field.lemma("gmfn"),
             &binds! {"ph" => scope, "X" => &l.term, "A" => &set},
             &[&l.proof],
         );
         let fn_right = self.b.ap(
-            "gmfn",
+            &field.lemma("gmfn"),
             &binds! {"ph" => scope, "X" => &r.term, "A" => &set},
             &[&r.proof],
         );
@@ -201,12 +261,40 @@ impl<'a> Elaborator<'a> {
         )))
     }
 
+    /// The step's field: complex where a matrix the claim's sides, a cited
+    /// equation's sides or a multiplier write has complex entries, by the
+    /// shapes the checker records (`checker::shapes`).
+    fn step_field(&self, step: &Step, made: &[MatrixCombined]) -> Checked<Field> {
+        let mut written: Vec<Node> = Vec::new();
+        for said in self.said(step)? {
+            written.extend(said.children().iter().cloned());
+        }
+        for one in made {
+            written.push(one.multiplier.clone());
+            if let OrderFact::Line(at) = &one.fact {
+                written.extend(at.written.children().iter().cloned());
+            }
+        }
+        let at = WrittenAt {
+            path: &self.thm.path,
+            line: step.line,
+        };
+        for node in &written {
+            let shape = self.checked.shapes.of(node, self.g, at)?;
+            if shape.is_some_and(|s| s.entries() == Entries::Complex) {
+                return Ok(Field::Complex);
+            }
+        }
+        Ok(Field::Real)
+    }
+
     /// One cited equation as the claim uses it: an equation between
     /// matrices multiplied on its side and multiplied out, or one between
     /// numbers beside the matrix it multiplies.
     fn matrix_piece(
         &mut self,
         one: &MatrixCombined,
+        field: Field,
         out: &WrittenOut,
         scope: &Rpn,
         facts: &Facts,
@@ -224,8 +312,8 @@ impl<'a> Elaborator<'a> {
         let (a, b) = (self.rpn(a), self.rpn(b));
         let cited = take!(self.cited_fact(&at.line, &node, scope, facts, &out.lines)?);
         let number = self.term(&one.multiplier)?;
-        let held_times = self.matrix_held(&number, scope, facts)?;
-        let ha = self.matrix_held(&a, scope, facts)?;
+        let held_times = self.matrix_held(&number, field, scope, facts)?;
+        let ha = self.matrix_held(&a, field, scope, facts)?;
         let (ha, times) = match (ha, held_times) {
             (Built(ha), Built(times)) => (ha, times),
             (Declined(_), Built(times)) => {
@@ -238,9 +326,9 @@ impl<'a> Elaborator<'a> {
                 }));
             }
             (Built(ha), Declined(_)) => {
-                let hb = take!(self.matrix_held(&b, scope, facts)?);
-                let real = self.membership(&number, "cr", scope, facts)?;
-                let c = Scalar { number, real };
+                let hb = take!(self.matrix_held(&b, field, scope, facts)?);
+                let member = self.membership(&number, field.numbers(), scope, facts)?;
+                let c = Scalar { number, member };
                 let pa = take!(self.scaled_held(c.clone(), &ha, scope)?);
                 let pb = take!(self.scaled_held(c.clone(), &hb, scope)?);
                 let multiplied = self.b.ap(
@@ -252,18 +340,23 @@ impl<'a> Elaborator<'a> {
             }
             (Declined(d), Declined(_)) => return Ok(Declined(d)),
         };
-        let hb = take!(self.matrix_held(&b, scope, facts)?);
+        let hb = take!(self.matrix_held(&b, field, scope, facts)?);
         let (pa, pb, op, sides) = match one.side {
             Side::Left => (
                 take!(self.product_held(&times, &ha, scope)?),
                 take!(self.product_held(&times, &hb, scope)?),
-                product_of(&times.domain.rows, &times.domain.cols, &ha.domain.cols),
+                product_of(
+                    field,
+                    &times.domain.rows,
+                    &times.domain.cols,
+                    &ha.domain.cols,
+                ),
                 "oveq2d",
             ),
             Side::Right => (
                 take!(self.product_held(&ha, &times, scope)?),
                 take!(self.product_held(&hb, &times, scope)?),
-                product_of(&ha.domain.rows, &ha.domain.cols, &times.domain.cols),
+                product_of(field, &ha.domain.rows, &ha.domain.cols, &times.domain.cols),
                 "oveq1d",
             ),
         };
@@ -476,12 +569,10 @@ impl<'a> Elaborator<'a> {
                     _ => ("gmofsubval", "cmin"),
                 };
                 let fin = take!(self.finite_range(&at.set, inner)?);
-                let pa =
-                    self.lifted(&a.proof, &t!(&a.term, a.domain.space(), "wcel"), at);
-                let pb =
-                    self.lifted(&b.proof, &t!(&b.term, b.domain.space(), "wcel"), at);
+                let pa = self.lifted(&a.proof, &a.membership(), at);
+                let pb = self.lifted(&b.proof, &b.membership(), at);
                 let law = self.b.ap(
-                    label,
+                    &h.field.lemma(label),
                     &binds! {"ph" => inner, "A" => &at.set, "X" => &a.term, "Y" => &b.term, "W" => &at.z},
                     &[&fin, &pa, &pb, &at.held],
                 );
@@ -504,16 +595,16 @@ impl<'a> Elaborator<'a> {
             }
             Form::Scaled(c, of) => {
                 let fin = take!(self.finite_range(&at.set, inner)?);
-                let real = self.lifted(&c.real, &t!(&c.number, "cr", "wcel"), at);
-                let of_held = self.lifted(
-                    &of.proof,
-                    &t!(&of.term, of.domain.space(), "wcel"),
+                let member = self.lifted(
+                    &c.member,
+                    &t!(&c.number, h.field.numbers(), "wcel"),
                     at,
                 );
+                let of_held = self.lifted(&of.proof, &of.membership(), at);
                 let law = self.b.ap(
-                    "gmofmulval",
+                    &h.field.lemma("gmofmulval"),
                     &binds! {"ph" => inner, "A" => &at.set, "C" => &c.number, "Y" => &of.term, "W" => &at.z},
-                    &[&fin, &real, &of_held, &at.held],
+                    &[&fin, &member, &of_held, &at.held],
                 );
                 let eo = take!(self.entry(of, at, atoms)?);
                 let parts = t!(&c.number, entry_of(&at.z, &of.term), "cmul", "co");
@@ -540,16 +631,20 @@ impl<'a> Elaborator<'a> {
             })),
             Form::Power(..) => Ok(Route::no("a power not multiplied out")),
             Form::Product(..) | Form::Identity | Form::Letter => {
-                let held =
-                    self.lifted(&h.proof, &t!(&h.term, h.domain.space(), "wcel"), at);
-                let real = self.b.ap(
-                    "gmvalre",
+                let held = self.lifted(&h.proof, &h.membership(), at);
+                let value = self.b.ap(
+                    &h.field.lemma("gmvalre"),
                     &binds! {"ph" => inner, "X" => &h.term, "A" => &at.set, "W" => &at.z},
                     &[&held, &at.held],
                 );
-                let complex =
-                    self.b
-                        .ap("recnd", &binds! {"ph" => inner, "A" => &here}, &[&real]);
+                let complex = match h.field {
+                    Field::Real => self.b.ap(
+                        "recnd",
+                        &binds! {"ph" => inner, "A" => &here},
+                        &[&value],
+                    ),
+                    Field::Complex => value,
+                };
                 atoms.borrow_mut().insert(here.clone(), complex);
                 let proof =
                     self.b
@@ -586,12 +681,13 @@ impl<'a> Elaborator<'a> {
         )))
     }
 
-    /// A real matrix term taken apart as `Form` says, each part held. A
-    /// complex matrix, and a matrix built in a way the engine does not
-    /// take apart, decline.
+    /// A matrix term taken apart as `Form` says, each part held in the
+    /// step's field. A matrix built in a way the engine does not take
+    /// apart, and a product or a power over another field, decline.
     fn matrix_held(
         &mut self,
         term: &Rpn,
+        field: Field,
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Route<Held>> {
@@ -601,8 +697,8 @@ impl<'a> Elaborator<'a> {
             if let Some([inner]) = applied(op, "cof").map(|c| [&c[0]]) {
                 match inner.label() {
                     Some("caddc") | Some("cmin") => {
-                        let a = take!(self.matrix_held(&x, scope, facts)?);
-                        let b = take!(self.matrix_held(&y, scope, facts)?);
+                        let a = take!(self.matrix_held(&x, field, scope, facts)?);
+                        let b = take!(self.matrix_held(&y, field, scope, facts)?);
                         return if inner.label() == Some("caddc") {
                             self.sum_held(&a, &b, scope)
                         } else {
@@ -624,19 +720,23 @@ impl<'a> Elaborator<'a> {
                             ));
                         };
                         let number = self.rpn(c);
-                        let real = self.membership(&number, "cr", scope, facts)?;
-                        let of = take!(self.matrix_held(&y, scope, facts)?);
-                        return self.scaled_held(Scalar { number, real }, &of, scope);
+                        let member =
+                            self.membership(&number, field.numbers(), scope, facts)?;
+                        let of = take!(self.matrix_held(&y, field, scope, facts)?);
+                        return self.scaled_held(Scalar { number, member }, &of, scope);
                     }
                     _ => {}
                 }
             }
-            if let Some([_, sizes, _]) =
+            if let Some([ring, sizes, _]) =
                 applied(op, "co").map(|c| [&c[0], &c[1], &c[2]])
             {
                 if applied(sizes, "cotp").is_some() {
-                    let a = take!(self.matrix_held(&x, scope, facts)?);
-                    let b = take!(self.matrix_held(&y, scope, facts)?);
+                    if ring.label() != Some(field.ring()) {
+                        return Ok(Route::no("a product over another field"));
+                    }
+                    let a = take!(self.matrix_held(&x, field, scope, facts)?);
+                    let b = take!(self.matrix_held(&y, field, scope, facts)?);
                     return self.product_held(&a, &b, scope);
                 }
             }
@@ -648,7 +748,10 @@ impl<'a> Elaborator<'a> {
                         "a matrix to a power that is no numeral below 10",
                     ));
                 };
-                let of = take!(self.matrix_held(&y, scope, facts)?);
+                let of = take!(self.matrix_held(&y, field, scope, facts)?);
+                if self.rpn(op) != power_of(field, &of.domain.rows) {
+                    return Ok(Route::no("a power over another field"));
+                }
                 return self.power_held(k, &of, scope);
             }
             return Ok(Route::no(
@@ -666,13 +769,14 @@ impl<'a> Elaborator<'a> {
                 };
                 let fin = take!(self.finite_range(&domain.set(), scope)?);
                 let proof = self.b.ap(
-                    "gmzerocl",
+                    &field.lemma("gmzerocl"),
                     &binds! {"ph" => scope, "A" => domain.set()},
                     &[&fin],
                 );
                 return Ok(Built(Held {
                     term: term.clone(),
                     domain,
+                    field,
                     form: Form::Zero,
                     proof,
                 }));
@@ -680,29 +784,32 @@ impl<'a> Elaborator<'a> {
         }
         if let Some([ring, unit]) = applied(&t, "cfv").map(|c| [&c[0], &c[1]]) {
             if unit.label() == Some("cur") {
-                let Some([m, field, _]) =
+                let Some([m, over, _]) =
                     applied(ring, "co").map(|c| [&c[0], &c[1], &c[2]])
                 else {
                     return Ok(Route::no(
                         "the unit of something other than square matrices",
                     ));
                 };
-                if field.label() != Some("crefld") {
+                if over.label() != Some("crefld") {
                     return Ok(Route::no(
-                        "an identity matrix over the complex numbers",
+                        "an identity matrix the page's notation does not build",
                     ));
                 }
                 let m = self.rpn(m);
                 let fin = take!(self.finite_range(&m, scope)?);
-                let proof =
+                let real =
                     self.b
                         .ap("gmat1clr", &binds! {"ph" => scope, "M" => &m}, &[&fin]);
+                let domain = Domain {
+                    rows: m.clone(),
+                    cols: m,
+                };
+                let proof = self.raised(real, term, &domain, field, scope);
                 return Ok(Built(Held {
                     term: term.clone(),
-                    domain: Domain {
-                        rows: m.clone(),
-                        cols: m,
-                    },
+                    domain,
+                    field,
                     form: Form::Identity,
                     proof,
                 }));
@@ -722,14 +829,17 @@ impl<'a> Elaborator<'a> {
             return Ok(Route::no("a matrix letter let into no set"));
         };
         let st = self.to_term(&space);
-        let Some([reals, entries, _]) =
+        let Some([numbers, entries, _]) =
             applied(&st, "co").map(|c| [&c[0], &c[1], &c[2]])
         else {
             return Ok(Route::no("a letter that is no matrix"));
         };
-        if reals.label() != Some("cr") {
-            return Ok(Route::no("a complex matrix"));
-        }
+        let own = match numbers.label() {
+            Some("cr") => Field::Real,
+            Some("cc") if field == Field::Complex => Field::Complex,
+            Some("cc") => return Ok(Route::no("a complex matrix in a real step")),
+            _ => return Ok(Route::no("a letter that is no matrix")),
+        };
         let Some([rows, cols]) = applied(entries, "cxp").map(|c| [&c[0], &c[1]]) else {
             return Ok(Route::no("a letter that is no matrix"));
         };
@@ -741,12 +851,38 @@ impl<'a> Elaborator<'a> {
         else {
             return Ok(Route::no("a matrix letter whose let line is not in hand"));
         };
+        let proof = match own {
+            Field::Real => self.raised(proof, term, &domain, field, scope),
+            Field::Complex => proof,
+        };
         Ok(Built(Held {
             term: term.clone(),
             domain,
+            field,
             form: Form::Letter,
             proof,
         }))
+    }
+
+    /// ( scope -> term e. ( numbers ^m domain ) ) in `field`, from the same
+    /// over the reals: unchanged in a real step, and by `gmcress` in a
+    /// complex one, a real number being a complex one.
+    fn raised(
+        &self,
+        real: Proof,
+        term: &Rpn,
+        domain: &Domain,
+        field: Field,
+        scope: &Rpn,
+    ) -> Proof {
+        match field {
+            Field::Real => real,
+            Field::Complex => self.b.ap(
+                "gmcress",
+                &binds! {"ph" => scope, "X" => term, "A" => domain.set()},
+                &[&real],
+            ),
+        }
     }
 
     fn sum_held(&self, a: &Held, b: &Held, scope: &Rpn) -> Checked<Route<Held>> {
@@ -771,7 +907,7 @@ impl<'a> Elaborator<'a> {
         }
         let fin = take!(self.finite_range(&a.domain.set(), scope)?);
         let proof = self.b.ap(
-            label,
+            &a.field.lemma(label),
             &binds! {"ph" => scope, "A" => a.domain.set(), "X" => &a.term, "Y" => &b.term},
             &[&fin, &a.proof, &b.proof],
         );
@@ -782,6 +918,7 @@ impl<'a> Elaborator<'a> {
         Ok(Built(Held {
             term: t!(&a.term, &b.term, op, "cof", "co"),
             domain: a.domain.clone(),
+            field: a.field,
             form,
             proof,
         }))
@@ -791,9 +928,9 @@ impl<'a> Elaborator<'a> {
         let set = of.domain.set();
         let fin = take!(self.finite_range(&set, scope)?);
         let proof = self.b.ap(
-            "gmofmulcl",
+            &of.field.lemma("gmofmulcl"),
             &binds! {"ph" => scope, "A" => &set, "C" => &c.number, "Y" => &of.term},
-            &[&fin, &c.real, &of.proof],
+            &[&fin, &c.member, &of.proof],
         );
         Ok(Built(Held {
             term: t!(
@@ -804,6 +941,7 @@ impl<'a> Elaborator<'a> {
                 "co"
             ),
             domain: of.domain.clone(),
+            field: of.field,
             form: Form::Scaled(Box::new(c), Box::new(of.clone())),
             proof,
         }))
@@ -818,16 +956,17 @@ impl<'a> Elaborator<'a> {
         let fnn = take!(self.finite_range(n, scope)?);
         let fo = take!(self.finite_range(o, scope)?);
         let proof = self.b.ap(
-            "gmamuclr",
+            &a.field.lemma("gmamuclr"),
             &binds! {"ph" => scope, "M" => m, "N" => n, "O" => o, "X" => &a.term, "Y" => &b.term},
             &[&fm, &fnn, &fo, &a.proof, &b.proof],
         );
         Ok(Built(Held {
-            term: t!(&a.term, &b.term, product_of(m, n, o), "co"),
+            term: t!(&a.term, &b.term, product_of(a.field, m, n, o), "co"),
             domain: Domain {
                 rows: m.clone(),
                 cols: o.clone(),
             },
+            field: a.field,
             form: Form::Product(Box::new(a.clone()), Box::new(b.clone())),
             proof,
         }))
@@ -846,13 +985,14 @@ impl<'a> Elaborator<'a> {
             &[&numerals::nn0(&self.b, k)],
         );
         let proof = self.b.ap(
-            "gmpowcl",
+            &of.field.lemma("gmpowcl"),
             &binds! {"ph" => scope, "M" => m, "K" => &exponent, "X" => &of.term},
             &[&fin, &natural, &of.proof],
         );
         Ok(Built(Held {
-            term: t!(&exponent, &of.term, power_of(m), "co"),
+            term: t!(&exponent, &of.term, power_of(of.field, m), "co"),
             domain: of.domain.clone(),
+            field: of.field,
             form: Form::Power(k, Box::new(of.clone())),
             proof,
         }))
@@ -938,7 +1078,8 @@ impl<'a> Elaborator<'a> {
             Form::Product(a, b) => {
                 let ra = take!(self.expanded(a, scope, facts)?);
                 let rb = take!(self.expanded(b, scope, facts)?);
-                let op = product_of(&a.domain.rows, &a.domain.cols, &b.domain.cols);
+                let op =
+                    product_of(h.field, &a.domain.rows, &a.domain.cols, &b.domain.cols);
                 let inner = take!(self.product_held(&ra.to, &rb.to, scope)?);
                 let parts = self.b.ap(
                     "oveq12d",
@@ -957,12 +1098,12 @@ impl<'a> Elaborator<'a> {
                 let fin = take!(self.finite_range(m, scope)?);
                 if *k == 0 {
                     let proof = self.b.ap(
-                        "gmpow0",
+                        &of.field.lemma("gmpow0"),
                         &binds! {"ph" => scope, "M" => m, "X" => &of.term},
                         &[&fin, &of.proof],
                     );
-                    let unit = t!(m, "crefld", "cmat", "co", "cur", "cfv");
-                    let to = take!(self.matrix_held(&unit, scope, facts)?);
+                    let unit = identity_of(m);
+                    let to = take!(self.matrix_held(&unit, of.field, scope, facts)?);
                     return Ok(Built(Rewritten { to, proof }));
                 }
                 let below = take!(self.power_held(k - 1, of, scope)?);
@@ -974,7 +1115,7 @@ impl<'a> Elaborator<'a> {
                     &[&numerals::nn0(&self.b, k - 1)],
                 );
                 let next = self.b.ap(
-                    "gmpowp1",
+                    &of.field.lemma("gmpowp1"),
                     &binds! {"ph" => scope, "M" => m, "K" => &lower, "X" => &of.term},
                     &[&fin, &natural, &of.proof],
                 );
@@ -987,12 +1128,12 @@ impl<'a> Elaborator<'a> {
                 );
                 let renamed = self.b.ap(
                     "oveq1d",
-                    &binds! {"ph" => scope, "A" => &successor, "B" => &exponent, "C" => &of.term, "F" => power_of(m)},
+                    &binds! {"ph" => scope, "A" => &successor, "B" => &exponent, "C" => &of.term, "F" => power_of(of.field, m)},
                     &[&counted],
                 );
                 let proof = self.b.ap(
                     "eqtr3d",
-                    &binds! {"ph" => scope, "A" => t!(&successor, &of.term, power_of(m), "co"), "B" => &h.term, "C" => &product.term},
+                    &binds! {"ph" => scope, "A" => t!(&successor, &of.term, power_of(of.field, m), "co"), "B" => &h.term, "C" => &product.term},
                     &[&renamed, &next],
                 );
                 let first = Rewritten {
@@ -1018,7 +1159,8 @@ impl<'a> Elaborator<'a> {
     ) -> Checked<Route<Rewritten>> {
         let whole = take!(self.product_held(p, q, scope)?);
         let (m, n, o) = (&p.domain.rows, &p.domain.cols, &q.domain.cols);
-        let op = product_of(m, n, o);
+        let field = p.field;
+        let op = product_of(field, m, n, o);
         let fm = take!(self.finite_range(m, scope)?);
         let fnn = take!(self.finite_range(n, scope)?);
         let fo = take!(self.finite_range(o, scope)?);
@@ -1028,7 +1170,7 @@ impl<'a> Elaborator<'a> {
                 let mut binds = sizes.clone();
                 binds.extend(binds! {"X" => &p.term, "Y" => &u.term, "Z" => &v.term});
                 let law = self.b.ap(
-                    "gmamudir",
+                    &field.lemma("gmamudir"),
                     &binds,
                     &[&fm, &fnn, &fo, &p.proof, &u.proof, &v.proof],
                 );
@@ -1046,7 +1188,7 @@ impl<'a> Elaborator<'a> {
                 let mut binds = sizes.clone();
                 binds.extend(binds! {"X" => &u.term, "Y" => &v.term, "Z" => &q.term});
                 let law = self.b.ap(
-                    "gmamudi",
+                    &field.lemma("gmamudi"),
                     &binds,
                     &[&fm, &fnn, &fo, &u.proof, &v.proof, &q.proof],
                 );
@@ -1088,9 +1230,9 @@ impl<'a> Elaborator<'a> {
                 let mut binds = sizes.clone();
                 binds.extend(binds! {"X" => &p.term, "C" => &c.number, "Z" => &u.term});
                 let law = self.b.ap(
-                    "gmamuvs2",
+                    &field.lemma("gmamuvs2"),
                     &binds,
-                    &[&fm, &fnn, &fo, &p.proof, &c.real, &u.proof],
+                    &[&fm, &fnn, &fo, &p.proof, &c.member, &u.proof],
                 );
                 self.scaled_multiplied(&whole, law, c, p, u, scope)
             }
@@ -1098,15 +1240,15 @@ impl<'a> Elaborator<'a> {
                 let mut binds = sizes.clone();
                 binds.extend(binds! {"C" => &c.number, "Y" => &u.term, "Z" => &q.term});
                 let law = self.b.ap(
-                    "gmamuvs1",
+                    &field.lemma("gmamuvs1"),
                     &binds,
-                    &[&fm, &fnn, &fo, &c.real, &u.proof, &q.proof],
+                    &[&fm, &fnn, &fo, &c.member, &u.proof, &q.proof],
                 );
                 self.scaled_multiplied(&whole, law, c, u, q, scope)
             }
             (_, Form::Identity) => {
                 let proof = self.b.ap(
-                    "gmamurid",
+                    &field.lemma("gmamurid"),
                     &binds! {"ph" => scope, "M" => m, "N" => n, "X" => &p.term},
                     &[&fm, &fnn, &p.proof],
                 );
@@ -1117,7 +1259,7 @@ impl<'a> Elaborator<'a> {
             }
             (Form::Identity, _) => {
                 let proof = self.b.ap(
-                    "gmamulid",
+                    &field.lemma("gmamulid"),
                     &binds! {"ph" => scope, "M" => m, "N" => o, "X" => &q.term},
                     &[&fm, &fo, &q.proof],
                 );
@@ -1140,7 +1282,7 @@ impl<'a> Elaborator<'a> {
                 let fan = take!(self.finite_range(an, scope)?);
                 let fao = take!(self.finite_range(ao, scope)?);
                 let law = self.b.ap(
-                    "gmamuass",
+                    &field.lemma("gmamuass"),
                     &binds! {"ph" => scope, "M" => am, "N" => an, "O" => ao, "P" => last, "X" => &a.term, "Y" => &b.term, "Z" => &q.term},
                     &[&fam, &fan, &fao, &fp, &a.proof, &b.proof, &q.proof],
                 );
@@ -1151,7 +1293,7 @@ impl<'a> Elaborator<'a> {
                 let a_rest = take!(self.product_held(a, &rest.to, scope)?);
                 let moved = self.b.ap(
                     "oveq2d",
-                    &binds! {"ph" => scope, "A" => &bq.term, "B" => &rest.to.term, "C" => &a.term, "F" => product_of(am, an, last)},
+                    &binds! {"ph" => scope, "A" => &bq.term, "B" => &rest.to.term, "C" => &a.term, "F" => product_of(field, am, an, last)},
                     &[&rest.proof],
                 );
                 let second = Rewritten {
@@ -1228,20 +1370,23 @@ impl<'a> Elaborator<'a> {
         let set = h.domain.set();
         let fin = take!(self.finite_range(&set, scope)?);
         let proof = self.b.ap(
-            "gmofsubneg",
+            &h.field.lemma("gmofsubneg"),
             &binds! {"ph" => scope, "A" => &set, "X" => &u.term, "Y" => &v.term},
             &[&fin, &u.proof, &v.proof],
         );
         let minus_one = t!("c1", "cneg");
-        let real = self.b.ap(
+        let member = self.b.ap(
             "a1i",
-            &binds! {"ph" => t!(&minus_one, "cr", "wcel"), "ps" => scope},
-            &[&self.b.step("neg1rr")],
+            &binds! {"ph" => t!(&minus_one, h.field.numbers(), "wcel"), "ps" => scope},
+            &[&self.b.step(match h.field {
+                Field::Real => "neg1rr",
+                Field::Complex => "neg1cn",
+            })],
         );
         let negated = take!(self.scaled_held(
             Scalar {
                 number: minus_one,
-                real
+                member
             },
             v,
             scope

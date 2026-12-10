@@ -109,6 +109,22 @@ impl Writer<'_> {
         })
     }
 
+    /// The entries of the identity and the zero matrix: their 0s and 1s
+    /// are numbers of every field, and Lean multiplies and adds matrices
+    /// only of one type, so they take the widest of the theorem's matrices
+    /// and vectors, ℝ where it has none over ℂ.
+    fn literal_entries(&self) -> Num {
+        self.letters
+            .values()
+            .filter_map(|ty| match ty {
+                LetterType::Matrix { entries, .. }
+                | LetterType::Vector { entries, .. } => Some(*entries),
+                _ => None,
+            })
+            .max()
+            .unwrap_or(Num::Real)
+    }
+
     /// The numbers 1 to `size`, `Finset.Icc (1 : ℤ) n`, integers as the
     /// page's numbers are: the 1 told its type, which a size of numerals
     /// alone would otherwise leave in ℕ.
@@ -189,13 +205,12 @@ impl Writer<'_> {
                     ty,
                 ))
             }
-            // The identity of set.mm's ring of real matrices, `1` at the
-            // matrix type.
+            // `1` at the matrix type, over the theorem's matrices' field.
             (IDENTITY_MATRIX, [size, _]) => self.index_range(size).map(|range| {
                 let ty = LeanType::Matrix {
                     rows: Box::new(range.clone()),
                     columns: Box::new(range),
-                    entries: Num::Real,
+                    entries: self.literal_entries(),
                 };
                 Printed::cast(Printed::numeral("1", ty.clone()), ty)
             }),
@@ -300,14 +315,14 @@ impl Writer<'_> {
                     }
                 }
             }
-            // `0` at the matrix type, of real entries as the identity's are.
+            // `0` at the matrix type, over the field the identity is.
             (ZERO_MATRIX, [rows, columns]) => {
                 match (self.index_range(rows), self.index_range(columns)) {
                     (Route::Built(rows), Route::Built(columns)) => {
                         let ty = LeanType::Matrix {
                             rows: Box::new(rows),
                             columns: Box::new(columns),
-                            entries: Num::Real,
+                            entries: self.literal_entries(),
                         };
                         Route::Built(Printed::cast(
                             Printed::numeral("0", ty.clone()),
