@@ -601,6 +601,20 @@ index set (`det`, `adjugate`, `mul_adjugate`, `cramer`, `updateCol`,
 `aeval_self_charpoly`) apply as they stand. Only the cofactor formula,
 proved in Mathlib for `Fin`, needs a bridge.
 
+**An `algebra` step between matrices is one `linear_combination`.** Each
+cited equation is written as the checker records it. An equation times a
+number is `c • h`. One multiplied on the left by a matrix is `congrArg (fun
+Y => M * Y) h`, and on the right `congrArg (fun Y => Y * M) h`. A cited
+equation of numbers times a matrix is `h • M`. The normalizer is
+`LeanBridges.Matrices.matrix_expand`, one fixed tactic in the bridge. It
+runs `simp only` with Mathlib's laws of the matrix product: distributing
+over sums and differences, moving numbers out of products, associating,
+the identity and the zero matrix, and `pow_succ` and `pow_zero` for a
+numeral power. Then `module` settles what is left, a sum of products with
+numbers as coefficients. Rectangular products work as they stand.
+`noncomm_ring` is not used, since it needs a ring and an n × m matrix is in
+none.
+
 ## Graphs
 
 `let G be an undirected multigraph with vertices V and edges E` is three
