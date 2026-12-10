@@ -1162,6 +1162,38 @@ the strict bound between the two that the cited facts give, `b < a` or
 `k ≠ 0` by way of `0 < k`. A claim of two sentences joined by "and" is each
 of them proved in turn and joined by `jca`.
 
+**`algebra` between matrices** (`METHODS.md`, Matrices) is proved in three
+parts, and nothing is searched.
+
+1. *The cited equations, combined.* Each is multiplied as the record says:
+   by `oveq2` or `oveq1` with the product at its own sizes for a matrix
+   multiplier, and with the scalar form for a number. The results are added
+   with `oveq12`, which gives one equation P = Q.
+2. *Both sides brought to one normal form.* `L oF + Q` and `R oF + P` are
+   each rewritten to a sum of terms `c · w`, associated to the left and in
+   the checker's term order. In each term, c is a number in the number
+   engine's normal form and w is a product of matrix atoms associated to
+   the right.
+   - Products are expanded by set.mm's laws of `maMul` at each product's
+     own sizes: `mamudi`, `mamudir`, `mamuass`, `mamuvs1`, `mamuvs2`,
+     `mamulid` and `mamurid`, with `mat1` for the identity.
+   - Sums and numbers use the laws of `oF`: `caofcom`, `caofass`, `caofdi`,
+     `caofdir`, `caofid0l`, `caofid0r` and `ofnegsub`.
+   - Two terms with the same w are joined by `caofdir`, and their numbers
+     are added by the number engine. A term whose number comes to 0 is
+     dropped.
+   - Each rewrite reaches its place by `oveq1` or `oveq2`, as among numbers.
+   - The hypotheses each law asks are side conditions:
+     - the index sets are finite, by `fzfid`;
+     - each matrix is in its `( RR ^m ( I X. J ) )`, by its `let` line, or
+       by `mamucl` and the `oF` closure laws;
+     - each number is in ℂ.
+3. *Cancelled.* The two normal forms are one term, so L + Q = R + P. With P
+   = Q, a lemma in `matrices.bridge` cancels Q and leaves L = R.
+
+A numeral power `A^k` is first written as a product, by the definition of
+`.g` in the matrix ring's multiplicative monoid.
+
 ### What algebra costs
 
 | | | tokens | compressed |
