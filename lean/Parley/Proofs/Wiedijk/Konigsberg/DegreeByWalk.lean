@@ -131,7 +131,7 @@ lemma degree_by_walk {α β : Type*} [Nonempty α] [Nonempty β] (V : Set α) (E
     exact ⟨i, s6_5, s6_7⟩
   -- 7. def:onto, from 2, 6
   have s7 : Set.MapsTo g S T ∧ Set.SurjOn g S T := ((Parley.Items.Stdlib.Functions.def_onto (X := S) (Y := T) (f := g) s2)).mpr ⟨s2, s6⟩
-  -- 8. def:bijection, from D1
+  -- 8. def:bijection
   have r147_1 : Set.MapsTo g S T ∧ Set.InjOn g S ∧ Set.SurjOn g S T := ((Parley.Items.Stdlib.Functions.def_one_to_one_onto (X := S) (Y := T) (f := g) s5.1)).mpr ⟨s5, s7⟩
   have s8 : ∃ g : ℤ → β, Set.BijOn g S T := by exact (Parley.Items.Stdlib.Functions.def_bijection (X := S) (Y := T) (f := g) r147_1)
   -- 9. mun:finite-part

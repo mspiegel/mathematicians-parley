@@ -104,13 +104,13 @@ let g = (t ∈ [a, b] ↦ f(t))                                           (D1)
 
 14. a ∈ [a, b]
     def:interval x := a
-    requires a ≤ a: inequalities, from H4
+    requires a ≤ a: inequalities
     requires a ≤ b: weakening, from H6
 
 15. b ∈ [a, b]
     def:interval x := b
     requires a ≤ b: weakening, from H6
-    requires b ≤ b: inequalities, from H5
+    requires b ≤ b: inequalities
 
 16. c ∈ (a, b). g′(c) = (g(b) − g(a))/(b − a).
     obtain c: thm:mean-value f := g, from H6, 4, 6, 12

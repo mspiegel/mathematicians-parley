@@ -379,7 +379,25 @@ impl<'a> Elaborator<'a> {
         // each membership the facts hold: a line saying a defined name is
         // real is then a line about what the claim, read, holds.
         let known = &self.read_memberships(scope, known, step)?;
-        let made = if whole.variable().is_none() && whole.label() == Some("csu") {
+        // A matrix in a set of matrices is the matrix engine's to hold; a
+        // value of a function the page names is held by the function's type,
+        // B(k) of `B : {0, …, n} → the n × n matrices over ℂ`, and otherwise
+        // by the number procedure, which the engine asks of its words.
+        let matrices = self.holds_matrices(&self.rpn(&system));
+        let typed = match matrices && !self.engine_takes(&self.rpn(&whole)) {
+            true => self.function_value(
+                &self.rpn(&whole),
+                &self.rpn(&system),
+                scope,
+                known,
+            )?,
+            false => None,
+        };
+        let made = if let Some(typed) = typed {
+            Built(typed)
+        } else if matrices && self.engine_takes(&self.rpn(&whole)) {
+            self.matrix_member(&self.rpn(&whole), &self.rpn(&system), scope, known)?
+        } else if whole.variable().is_none() && whole.label() == Some("csu") {
             self.summed_as_recorded(&whole, &system, scope, known, step)?
         } else {
             self.part(&self.rpn(&whole), &self.rpn(&system), scope, known)?

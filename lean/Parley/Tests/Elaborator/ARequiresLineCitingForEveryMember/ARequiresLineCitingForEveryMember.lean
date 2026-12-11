@@ -39,7 +39,7 @@ theorem a_requires_line_citing_for_every_member (F : ℂ → ℂ) (hH2 : F ∈ L
   have hD1_f : ∀ x : ℝ, (f x : ℂ) = F (x : ℂ) := fun x => (r16_1_eq x).trans (by simp only [hD1])
   -- 2. proof
   intro x
-  -- 2.1. mun:function-value, from K1, 1
+  -- 2.1. mun:function-value, from 1
   -- 2.2. D1, from K1
   have s2_2 : (f x : ℂ) = F (x : ℂ) := by simp (disch := omega) only [hD1_f]
   -- 2.3. substitute f(x) = F(x) (line 2.2) into line 2.1

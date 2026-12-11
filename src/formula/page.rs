@@ -17,7 +17,8 @@ use std::sync::Arc;
 use smallvec::SmallVec;
 
 use super::grammar::{
-    fits, holds, parse, sort_in_full, wanted_reading, Grammar, Sorts,
+    fits, holds, parse, parse_whole, sort_in_full, wanted_reading, Grammar, Parse,
+    Sorts,
 };
 use super::node::{Node, Sort};
 use super::notation::Notation;
@@ -745,9 +746,19 @@ pub fn tokens(written: &Written, g: &Grammar) -> Checked<Arc<Vec<Token>>> {
 /// question about the printer and the notations, whether a tree is one the
 /// page writes as itself (`|x − c|` is, of two numbers, and `|xc|` is a
 /// distance between points); the printed text is no page's, and is read
-/// nowhere else.
-pub fn read_back(g: &Grammar, node: &Node, sorts: &Sorts) -> Checked<Node> {
-    Written::new(g.print(node), "", 0).formula()?.read(g, sorts)
+/// nowhere else. Declined where no reading takes the printed text whole:
+/// the page does not write the tree, which is an answer and no defect.
+pub fn read_back(g: &Grammar, node: &Node, sorts: &Sorts) -> Checked<Route<Node>> {
+    let sentence = Written::new(g.print(node), "", 0).formula()?;
+    let at = (sentence.path(), sentence.line());
+    match parse_whole(sentence.text(), Lexing::Page, g, sorts, at.0, at.1)? {
+        Parse::Read(read) => {
+            functions_placed(&read, g, at)?;
+            Ok(Built(read))
+        }
+        Parse::Unread(why) => Ok(Route::no(why.message)),
+        Parse::Waits(why) => Err(why.into_problem(at.0, at.1)),
+    }
 }
 
 /// A formula the code writes with letters to fill, `x ≠ 0`, read as the
@@ -856,7 +867,7 @@ pub fn made_as(g: &Grammar, pattern: &str, children: Vec<Node>) -> Option<Node> 
             n.holes
                 .iter()
                 .zip(&children)
-                .all(|(hole, c)| fits(hole, c.sort()))
+                .all(|(hole, c)| made_fits(hole, c))
         })?,
     };
     let node = Node::of(n.spelling(), Sort::of(&n.yields), children);
@@ -866,6 +877,16 @@ pub fn made_as(g: &Grammar, pattern: &str, children: Vec<Node>) -> Option<Node> 
         Some(fold) => Node::of(fold, Sort::of("formula"), vec![node]),
         None => node,
     })
+}
+
+/// Whether `child` fills `hole` of a notation `made_as` builds: a letter
+/// fills the hole a binder names its letter in, the k of Σ(k = 1 to n),
+/// and any other hole takes what its sort fits.
+fn made_fits(hole: &str, child: &Node) -> bool {
+    match hole {
+        "variable" => child.is_name(),
+        _ => fits(hole, child.sort()),
+    }
 }
 
 /// A numeral, as the parser reads one.

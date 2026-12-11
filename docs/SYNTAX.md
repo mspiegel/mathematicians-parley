@@ -876,7 +876,12 @@ doing no work, in a step's citation and in a requires line's reason alike,
 and the checker reports both. A step resting on a method uses each line it
 cites in the same sense: taken away, the method no longer decides the
 claim, or leaves one of its hypotheses unsaid
-(`checker::formulas::check_method_cites_used`).
+(`checker::formulas::check_method_cites_used`). An item cited for a step
+does work the same way: a step whose claim a line it cites already makes,
+`t ⊆ A  def:subset, from 3.4` where 3.4 says t ⊆ A, is refused, and
+`restate` is the word for it. Only the one statement is meant: n ≥ n is
+n ≤ n, but t ∈ 𝒫A from a line saying t ⊆ A, or R between T and S from R
+between S and T, is the item at work.
 
 **A notation's places are in the systems its definition lets them in.** A
 step writing a notation whose definition lets a place in ℕ, ℕ₀ or ℤ (d and n
@@ -1020,6 +1025,14 @@ the function a type into wider numbers, `f : ℕ → ℚ` of `let f(n) = n, for 
 though each f(n) is a natural number. A line saying only that each value is
 in wider numbers, `L(k) ∈ ℝ` of rational values, is a fact of the values and
 gives the function no type.
+
+A line saying the values on the define's own domain gives the function its
+type there only beside the define: `for all x ∈ ℝ, f(x) ∈ ℝ` says what f
+gives on ℝ, and `let f(x) = F(x), for x ∈ ℝ (D1)` that f is a function on ℝ,
+with no input outside it. A step citing an item that asks `f : ℝ → ℝ` cites
+both, `from D1, 2`. On a part of the domain, `q : {1, …, m} → ℝ` of a q
+defined on ℕ, the type stands for the values there, and the line saying them
+is enough.
 
 The numbers here are the integers, the rationals, the reals and the complex
 numbers; ℕ and ℕ₀ are sets of integers. The same holds of a map a define

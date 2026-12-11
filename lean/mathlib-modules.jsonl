@@ -456,7 +456,6 @@
 {"key":"(sorry : ℤ × ℝ) = (sorry : ℤ × ℝ)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Eq"]}
 {"key":"(sorry : ℤ × ℤ) = (sorry : ℤ × ℤ)","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.Eq"]}
 {"key":"(sorry : ℤ × ℤ) ∈ (sorry : Set (ℤ × ℤ))","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Data.Set.Defs","Mathlib.Tactic.NormNum.Basic"]}
-{"key":"(sorry : ℤ × ℤ) ≠ (sorry : ℤ × ℤ)","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"(sorry : ℤ → ℚ) '' (sorry : Set ℤ)","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Data.Rat.Init","Mathlib.Data.Set.Defs","Mathlib.Data.Set.Operations","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"(sorry : ℤ → ℤ) '' (sorry : Set ℤ)","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Data.Set.Defs","Mathlib.Data.Set.Operations","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"(sorry : ℤ) % (sorry : ℤ)","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.NormNum.DivMod"]}
@@ -487,6 +486,7 @@
 {"key":"-(sorry : ℝ)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"-(sorry : ℤ)","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"-a","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic"]}
+{"key":"@ite a (sorry : Prop) (sorry : Prop) (sorry : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc (1 : ℤ) 1) ℂ) (sorry : Matrix (Finset.Icc (1 : ℤ) 1) (Finset.Icc (1 : ℤ) 1) ℂ)","kind":"term","modules":["Mathlib.Basic.Complex.Basic","Mathlib.Data.Int.Notation","Mathlib.LinearAlgebra.Matrix.Defs","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.Positivity.Basic","Mathlib.Order.Interval.Finset.Defs"]}
 {"key":"@ite a (sorry : Prop) (sorry : Prop) a a","kind":"term","modules":["Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.Positivity.Basic"]}
 {"key":"@ite a (sorry : Prop) a (sorry : ℚ) (sorry : ℚ)","kind":"term","modules":["Mathlib.Data.Rat.Init","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.Positivity.Basic"]}
 {"key":"@ite a (sorry : Prop) a (sorry : ℝ) (sorry : ℝ)","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Tactic.NormNum.Basic","Mathlib.Tactic.Positivity.Basic"]}
@@ -933,6 +933,7 @@
 {"key":"∀ (x : ℕ), True","kind":"term","modules":["Mathlib.Data.Nat.Notation","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (x : ℚ), True","kind":"term","modules":["Mathlib.Data.Rat.Init","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (x : ℝ × ℝ → ℝ), True","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Tactic.NormNum.Basic"]}
+{"key":"∀ (x : ℝ → ℂ), True","kind":"term","modules":["Mathlib.Basic.Complex.Basic","Mathlib.Basic.Real.Basic","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (x : ℝ → ℝ), True","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (x : ℝ), True","kind":"term","modules":["Mathlib.Basic.Real.Basic","Mathlib.Tactic.NormNum.Basic"]}
 {"key":"∀ (x : ℤ → K), True","kind":"term","modules":["Mathlib.Data.Int.Notation","Mathlib.Tactic.NormNum.Basic"]}

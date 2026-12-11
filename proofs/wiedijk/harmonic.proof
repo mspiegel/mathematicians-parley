@@ -31,17 +31,26 @@ lemma harmonic-block
 5.  2^j ≤ 2^(j + 1)
     transitivity, from 4, 1
 
-6.  For all k ∈ ℕ, 1/k ∈ ℝ.
-    proof
-    let k ∈ ℕ                                                         (K1)
-
-    6.1.  1/k ∈ ℝ
-          membership
-
-7.  0 < 2^j + 1
+6.  0 < 2^j + 1
     inequalities, from 2
 
-8.  For all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/2^(j + 1) ≤ 1/k.
+7.  For all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/2^(j + 1) ≤ 1/k.
+    proof
+    requires k > 0: from 7.2
+    let k ∈ {2^j + 1, …, 2^(j + 1)}                                   (K1)
+
+    7.1.  2^j + 1 ≤ k. k ≤ 2^(j + 1).
+          mun:range-bounds a := 2^j + 1, b := 2^(j + 1), from K1
+
+    7.2.  k > 0
+          transitivity, from 6, 7.1
+
+    7.3.  1/2^(j + 1) ≤ 1/k
+          mun:reciprocal-order x := k, y := 2^(j + 1), from 7.1
+          requires k > 0: from 7.2
+          requires 2^(j + 1) > 0: inequalities, from 3
+
+8.  For all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ.
     proof
     requires k > 0: from 8.2
     let k ∈ {2^j + 1, …, 2^(j + 1)}                                   (K2)
@@ -50,64 +59,48 @@ lemma harmonic-block
           mun:range-bounds a := 2^j + 1, b := 2^(j + 1), from K2
 
     8.2.  k > 0
-          transitivity, from 7, 8.1
+          transitivity, from 6, 8.1
 
-    8.3.  1/2^(j + 1) ≤ 1/k
-          mun:reciprocal-order x := k, y := 2^(j + 1), from 8.1
-          requires k > 0: from 8.2
-          requires 2^(j + 1) > 0: inequalities, from 3
-
-9.  For all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ.
-    proof
-    requires k > 0: from 9.2
-    let k ∈ {2^j + 1, …, 2^(j + 1)}                                   (K3)
-
-    9.1.  2^j + 1 ≤ k. k ≤ 2^(j + 1).
-          mun:range-bounds a := 2^j + 1, b := 2^(j + 1), from K3
-
-    9.2.  k > 0
-          transitivity, from 7, 9.1
-
-    9.3.  1/k ∈ ℝ
+    8.3.  1/k ∈ ℝ
           membership
-          requires k ≠ 0: weakening, from 9.2
+          requires k ≠ 0: weakening, from 8.2
 
-10. Σ(k = 1 to 2^(j + 1)) 1/k = Σ(k = 1 to 2^j) 1/k + Σ(k = 2^j + 1 to 2^(j + 1)) 1/k
-    mun:sum-split a := 1, b := 2^j, c := 2^(j + 1), from 5, 6, 9
+9.  Σ(k = 1 to 2^(j + 1)) 1/k = Σ(k = 1 to 2^j) 1/k + Σ(k = 2^j + 1 to 2^(j + 1)) 1/k
+    mun:sum-split a := 1, b := 2^j, c := 2^(j + 1), from 5, 8
     requires 1 ≤ 2^j + 1: inequalities, from 2
 
-11. Σ(k = 2^j + 1 to 2^(j + 1)) 1/2^(j + 1) ≤ Σ(k = 2^j + 1 to 2^(j + 1)) 1/k
-    mun:sum-le a := 2^j + 1, b := 2^(j + 1), from 8
-    requires for all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ: from 9
+10. Σ(k = 2^j + 1 to 2^(j + 1)) 1/2^(j + 1) ≤ Σ(k = 2^j + 1 to 2^(j + 1)) 1/k
+    mun:sum-le a := 2^j + 1, b := 2^(j + 1), from 7
+    requires for all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ: from 8
 
-12. 2^j + 1 ≤ 2^j·2
+11. 2^j + 1 ≤ 2^j·2
     inequalities, from 2
 
-13. 2^j + 1 ≤ 2^(j + 1)
-    transitivity, from 12, 1
+12. 2^j + 1 ≤ 2^(j + 1)
+    transitivity, from 11, 1
 
-14. Σ(k = 2^j + 1 to 2^(j + 1)) 1/2^(j + 1) = (2^(j + 1) − (2^j + 1) + 1)·(1/2^(j + 1))
+13. Σ(k = 2^j + 1 to 2^(j + 1)) 1/2^(j + 1) = (2^(j + 1) − (2^j + 1) + 1)·(1/2^(j + 1))
     mun:sum-constant a := 2^j + 1, b := 2^(j + 1), c := 1/2^(j + 1)
-    requires 2^j + 1 ≤ 2^(j + 1): from 13
+    requires 2^j + 1 ≤ 2^(j + 1): from 12
 
-15. (2^(j + 1) − (2^j + 1) + 1)·(1/2^(j + 1)) = 1/2
+14. (2^(j + 1) − (2^j + 1) + 1)·(1/2^(j + 1)) = 1/2
     calculation
       (2^(j + 1) − (2^j + 1) + 1)·(1/2^(j + 1)) = (2^j·2 − (2^j + 1) + 1)·(1/(2^j·2))    substitute line 1
                                                  = 1/2                                    algebra
 
-16. 1/2 ≤ Σ(k = 2^j + 1 to 2^(j + 1)) 1/k
-    transitivity, from 15, 14, 11
-    requires for all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ: from 9
+15. 1/2 ≤ Σ(k = 2^j + 1 to 2^(j + 1)) 1/k
+    transitivity, from 14, 13, 10
+    requires for all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ: from 8
 
-17. Σ(k = 1 to 2^j) 1/k + 1/2 ≤ Σ(k = 1 to 2^j) 1/k + Σ(k = 2^j + 1 to 2^(j + 1)) 1/k
+16. Σ(k = 1 to 2^j) 1/k + 1/2 ≤ Σ(k = 1 to 2^j) 1/k + Σ(k = 2^j + 1 to 2^(j + 1)) 1/k
     inequalities
-      1/2 ≤ Σ(k = 2^j + 1 to 2^(j + 1)) 1/k                                          16
+      1/2 ≤ Σ(k = 2^j + 1 to 2^(j + 1)) 1/k                                          15
       Σ(k = 1 to 2^j) 1/k + 1/2 ≤ Σ(k = 1 to 2^j) 1/k + Σ(k = 2^j + 1 to 2^(j + 1)) 1/k   adding Σ(k = 1 to 2^j) 1/k
-    requires for all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ: from 9
+    requires for all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ: from 8
 
-18. Σ(k = 1 to 2^(j + 1)) 1/k ≥ Σ(k = 1 to 2^j) 1/k + 1/2
-    transitivity, from 17, 10
-    requires for all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ: from 9
+17. Σ(k = 1 to 2^(j + 1)) 1/k ≥ Σ(k = 1 to 2^j) 1/k + 1/2
+    transitivity, from 16, 9
+    requires for all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ: from 8
 
 
 theorem harmonic-unbounded
@@ -117,62 +110,55 @@ theorem harmonic-unbounded
   let M ∈ ℝ                                                           (H1)
   then there is n ∈ ℕ with Σ(k = 1 to n) 1/k > M
 
-1.  For all k ∈ ℕ, 1/k ∈ ℝ.
-    proof
-    let k ∈ ℕ                                                         (K1)
-
-    1.1.  1/k ∈ ℝ
-          membership
-
-2.  For all m ∈ ℕ₀, Σ(k = 1 to 2^m) 1/k ≥ m/2.
+1.  For all m ∈ ℕ₀, Σ(k = 1 to 2^m) 1/k ≥ m/2.
     induction on m starting at 0
 
     base
-    2.1.  2^0 = 1
+    1.1.  2^0 = 1
           arithmetic
 
-    2.2.  Σ(k = 1 to 2^0) 1/k = 1
+    1.2.  Σ(k = 1 to 2^0) 1/k = 1
           calculation
-            Σ(k = 1 to 2^0) 1/k = Σ(k = 1 to 1) 1/k     substitute line 2.1
-                                = 1                     mun:sum-single a := 1, from 1
+            Σ(k = 1 to 2^0) 1/k = Σ(k = 1 to 1) 1/k     substitute line 1.1
+                                = 1                     mun:sum-single a := 1
 
-    2.3.  1 ≥ 0/2
+    1.3.  1 ≥ 0/2
           arithmetic
 
-    2.4.  Σ(k = 1 to 2^0) 1/k ≥ 0/2
-          transitivity, from 2.2, 2.3
+    1.4.  Σ(k = 1 to 2^0) 1/k ≥ 0/2
+          transitivity, from 1.2, 1.3
 
     step
     let m ∈ ℕ₀                                                        (K)
-    assume step 2 is true for m, the induction hypothesis             (IH)
+    assume step 1 is true for m, the induction hypothesis             (IH)
 
-    2.5.  Σ(k = 1 to 2^(m + 1)) 1/k ≥ Σ(k = 1 to 2^m) 1/k + 1/2
+    1.5.  Σ(k = 1 to 2^(m + 1)) 1/k ≥ Σ(k = 1 to 2^m) 1/k + 1/2
           lem:harmonic-block j := m
 
-    2.6.  Σ(k = 1 to 2^m) 1/k + 1/2 ≥ (m + 1)/2
+    1.6.  Σ(k = 1 to 2^m) 1/k + 1/2 ≥ (m + 1)/2
           inequalities
             Σ(k = 1 to 2^m) 1/k ≥ m/2                  IH
             Σ(k = 1 to 2^m) 1/k + 1/2 ≥ (m + 1)/2      adding 1/2
 
-    2.7.  Σ(k = 1 to 2^(m + 1)) 1/k ≥ (m + 1)/2
-          transitivity, from 2.5, 2.6
+    1.7.  Σ(k = 1 to 2^(m + 1)) 1/k ≥ (m + 1)/2
+          transitivity, from 1.5, 1.6
 
-3.  N ∈ ℕ. N > 2M.
+2.  N ∈ ℕ. N > 2M.
     obtain N: thm:archimedean-natural x := 2M
 
-4.  Σ(k = 1 to 2^N) 1/k ≥ N/2
-    instantiate m := N in line 2
+3.  Σ(k = 1 to 2^N) 1/k ≥ N/2
+    instantiate m := N in line 1
 
-5.  N/2 > M
+4.  N/2 > M
     inequalities
-      N > 2M           3
+      N > 2M           2
       N/2 > M          multiplying by 1/2
 
-6.  Σ(k = 1 to 2^N) 1/k > M
-    transitivity, from 4, 5
+5.  Σ(k = 1 to 2^N) 1/k > M
+    transitivity, from 3, 4
 
-7.  There is n ∈ ℕ with Σ(k = 1 to n) 1/k > M.
-    exhibit, from 6
+6.  There is n ∈ ℕ with Σ(k = 1 to n) 1/k > M.
+    exhibit, from 5
 
 
 theorem harmonic

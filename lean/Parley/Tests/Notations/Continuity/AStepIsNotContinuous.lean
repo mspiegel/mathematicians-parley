@@ -82,13 +82,13 @@ theorem a_step_is_not_continuous (f : ℝ → ℝ) (hD1 : ∀ x : ℝ, x ∈ (Se
   have s4_11 : 1 / 2 - min δ (1 / 2) / 2 ≥ 1 / 4 := by linarith only [s4_7b]
   -- 4.12. inequalities, from 4.10
   have s4_12 : x₁ < 1 := by linarith only [s4_10]
-  -- 4.13. def:interval a := 0, b := 1, x := x₁, from D3
+  -- 4.13. def:interval a := 0, b := 1, x := x₁
   have r95_1 : 0 ≤ x₁ := by linarith only [s4_11, hD2, hD3]
   have r95_2 : x₁ ≤ 1 := by linarith only [s4_12]
   have s4_13 : x₁ ∈ (Set.Icc (0 : ℝ) (1 : ℝ) : Set ℝ) := ((Parley.Items.Stdlib.Calculus.def_interval (x := x₁) (a := (0 : ℝ)) (b := (1 : ℝ)))).mpr ⟨⟨by trivial, r95_1⟩, r95_2⟩
   -- 4.14. inequalities
   have s4_14 : -δ ≤ -min δ (1 / 2) := by linarith only [s4_7a]
-  -- 4.15. mun:abs-difference-lt x := x₁, c := 1/2, from D3
+  -- 4.15. mun:abs-difference-lt x := x₁, c := 1/2
   have r107_1 : 1 / 2 - δ < x₁ := by linarith only [s4_8, s4_14, hD2, hD3]
   have r107_2 : x₁ < 1 / 2 + δ := by linarith only [s4_5a, s4_10]
   have s4_15 : abs (x₁ - 1 / 2) < δ := ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := x₁) (c := (1 / 2 : ℝ)) (δ := δ))).mpr ⟨r107_1, r107_2⟩

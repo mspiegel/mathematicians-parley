@@ -598,7 +598,7 @@ pub(super) fn cases() -> Vec<Case> {
                 None,
                 "theorem planted\n  let X be a set    (H1)\n  let Y be a set    (H2)\n  let f : X → Y    (H3)\n  let g : X → Y    (H4)\n  assume f = g    (H5)\n  then f = g\n\n1.  f = g\n    restate H5\n".to_string(),
             )],
-            "and `_ = _` wants a term",
+            "puts the function f where `_ = _` takes a term",
         ),
     ]
 }

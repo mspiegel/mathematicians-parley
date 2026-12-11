@@ -2409,8 +2409,10 @@ pub enum SuppliedBy {
         over: Option<Node>,
     },
     /// No line: a fact numerals alone decide, `0 < 1/3`, as they decide a
-    /// partial operation's condition (`citing::numerals_hold`).
-    Numerals,
+    /// partial operation's condition (`citing::numerals_hold`). Where the
+    /// fact says two pairs differ, `apart` is the coordinate they differ at,
+    /// the first of (4, 1) ≠ (5, 0), where a backend proves them apart.
+    Numerals { apart: Option<Coordinate> },
     /// No one line: an "or" one of whose two sides is supplied, `0 < x or
     /// 0 < 1/3` by its second: which side, and where it stands.
     Either { side: OrSide, by: Box<SuppliedBy> },

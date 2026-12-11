@@ -1399,7 +1399,8 @@ the page shows.
 
 ### Fact out
 
-`t ∈ S`, with S a number system; or "for all k ∈ X, t ∈ S", which is
+`t ∈ S`, with S a number system or a set of square matrices, `the n × n
+matrices over ℂ`; or "for all k ∈ X, t ∈ S", which is
 proved as a `proof` block would prove it: k is taken in X, what that
 membership says is laid beside the other facts in, and t ∈ S is proved of
 it. One fact, as a step says one thing: `x(n) + 1 ∈ ℝ. x(n) − 1 ∈ ℝ.` is
@@ -1444,6 +1445,34 @@ negation or a power to a numeral whose parts are each not zero by this same
 test (`SYNTAX.md`, `mulne0d`, `divne0d`, `negne0d`, `expne0d`); one built in
 ℕ, k + 1, says so in a line of its own.
 
+### Sets of matrices
+
+`4.1.  C(k) ∈ the n × n matrices over ℂ: membership, from D5, K3, 3` — a
+term is in a set of square matrices because the matrices it is built from
+are, as a sum of integers is an integer. The size of every term is already
+known to the checker (`SYNTAX.md`), and the walk is:
+
+- a sum, a difference or a product is in the set when its parts are; a
+  number times a matrix when the number is in the field and the matrix in
+  the set; a power A^k when A is in the set and k in ℕ₀; adj(A) when A is;
+- the n × n identity and zero matrices are in it always;
+- a letter is in it by its `let` line, `let A be an n × n matrix over ℂ`,
+  said once;
+- a function's value B(k) is in it where a cited line types B into the
+  set, `B : {0, …, n − 1} → the n × n matrices over ℂ` or "for all k ∈ X,
+  B(k) ∈ …", and k is in the domain as for a number-valued function;
+- a term by cases is in it when each value is, the first under its
+  condition. So `B(k) if k ∈ {0, …, n − 1}, O otherwise` is in it by B's
+  type, since the condition is B's domain;
+- a cited equation with the term on one side carries the other side's
+  membership across, as for numbers.
+
+Metamath holds the term in the matrix engine of "Algebra between matrices",
+whose laws each conclude membership in `( CC ^m ( N X. N ) )`, the set as
+the page builds it. A term by cases is `ifclda`, each value proved under its
+condition or that condition's denial. In Lean the set is all of the matrix
+type, so the claim is `True` once the term is written at that type.
+
 ### Refusals
 
 - **A search.** Nothing is looked for beyond the parts' own lines; an atom
@@ -1476,6 +1505,10 @@ It works out the least of ℕ, ℕ₀, ℤ, ℚ, ℝ and ℂ the table puts each
 term of numerals alone at its value, and claims the term in one of the
 six. The method proves a claim of that system or a larger one, and refuses
 one smaller.
+
+`tests/oracle/matrix_member.rs` draws terms of A over ℂ, R over ℝ, B(k),
+B(j) with j in no line's domain, and the identity and zero matrices, built
+by every operation above, and claims each in the matrices over ℝ or over ℂ.
 
 ## inspection
 

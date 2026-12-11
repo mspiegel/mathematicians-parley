@@ -1241,6 +1241,36 @@ pub fn spelt_standardized(node: &Node, ctx: &Context) -> Option<Arc<Standardized
     put_standard(node, ctx, Form::Spelling)
 }
 
+/// Whether `a` and `b` are one statement, and not two a lemma or a
+/// definition makes equivalent: spelt alike once each spelling is put in
+/// its notation's standard order or filled (`Rewrite::Turned`,
+/// `Rewrite::Filled`), which build one formula, and with the same facts
+/// read in another form and the same maps applied. `n ≥ n` is `n ≤ n`;
+/// `t ⊆ A` is not `t ∈ 𝒫A`, `R is between T and S` is not `R is between
+/// S and T`, nor is a map applied to x its rule at x.
+pub fn same_statement(a: &Node, b: &Node, ctx: &Context) -> bool {
+    let spelt = |n: &Node| -> (Node, Vec<Rewrite>) {
+        match spelt_standardized(n, ctx) {
+            Some(s) => (
+                s.node.clone(),
+                s.notes
+                    .iter()
+                    .map(|r| r.rewrite.clone())
+                    .filter(|r| {
+                        !matches!(r, Rewrite::Turned { .. } | Rewrite::Filled { .. })
+                    })
+                    .collect(),
+            ),
+            None => (n.clone(), Vec::new()),
+        }
+    };
+    let ((a, mut a_read), (b, mut b_read)) = (spelt(a), spelt(b));
+    let key = |r: &Rewrite| format!("{r:?}");
+    a_read.sort_by_key(key);
+    b_read.sort_by_key(key);
+    a.spelt_alike(&b) && a_read == b_read
+}
+
 /// The cache of `node` that holds its `form`.
 fn cache_of(node: &Node, form: Form) -> &OnceLock<CachedStandard> {
     match form {

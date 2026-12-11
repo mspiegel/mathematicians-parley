@@ -1136,7 +1136,7 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         held: &Facts,
     ) -> Checked<Option<Proof>> {
-        let Some(node) = self.page_node(&self.to_term(at)) else {
+        let Some(node) = self.page_node(&self.to_term(at))? else {
             return Ok(None);
         };
         let letters = self
@@ -1171,7 +1171,7 @@ impl<'a> Elaborator<'a> {
             .unwrap_or_default();
         for r in &requires {
             let claim = self.claim_of(&r.fact)?;
-            if let Some(node) = self.page_node(&self.to_term(&claim)) {
+            if let Some(node) = self.page_node(&self.to_term(&claim))? {
                 said.push(node);
             }
         }

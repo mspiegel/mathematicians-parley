@@ -6,17 +6,17 @@ pub(super) fn cases() -> Vec<Case> {
     vec![
         // A step's proof rests only on what it names (`GOALS.md` decision 9).
         // Without its requires line, the calculation combines s(n), and the
-        // scope holds s(n) ∈ ℝ from line 2, which step 3.23 does not cite. A
+        // scope holds s(n) ∈ ℝ from line 2, which step 3.19 does not cite. A
         // value of a defined sequence is not a membership said once, so only
         // a line can give it.
         case(
             "lean on a line the step does not name",
             vec![edit(
                 "proofs/wiedijk/liouville-number.proof",
-                Some("                                  = 2/2^A − 2/2^(A + (j + 1))               algebra, from 3.19\n          requires s(n) ∈ ℝ: from 2\n".to_string()),
-                "                                  = 2/2^A − 2/2^(A + (j + 1))               algebra, from 3.19\n".to_string(),
+                Some("                                  = 2/2^A − 2/2^(A + (j + 1))               algebra, from 3.17\n          requires s(n) ∈ ℝ: from 2\n".to_string()),
+                "                                  = 2/2^A − 2/2^(A + (j + 1))               algebra, from 3.17\n".to_string(),
             )],
-            "proofs/wiedijk/liouville-number.proof:199  nothing says s(n) ∈ ℝ or ∈ ℂ, which this step needs",
+            "proofs/wiedijk/liouville-number.proof:190  nothing says s(n) ∈ ℝ or ∈ ℂ, which this step needs",
         ),
         // Where the proof has no letter of the subject's name in scope, the
         // pair is the only thing that says what the definition is about:
@@ -80,13 +80,13 @@ pub(super) fn cases() -> Vec<Case> {
             "the requires line m·n ≥ 0 of step 2, read as a step citing what it cites: m·n ≥ 0 does not follow from what step 2 cites",
         ),
         // A requires line of a closure step says a membership of a term the
-        // step combines: step 17 combines no power of 3.
+        // step combines: step 16 combines no power of 3.
         case(
             "a requires line of an inequalities step about a term it never combines",
             vec![edit(
                 "proofs/wiedijk/harmonic.proof",
-                Some("    requires for all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ: from 9\n\n18.".to_string()),
-                "    requires for all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ: from 9\n    requires 3^j ∈ ℝ: membership\n\n18.".to_string(),
+                Some("    requires for all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ: from 8\n\n17.".to_string()),
+                "    requires for all k ∈ {2^j + 1, …, 2^(j + 1)}, 1/k ∈ ℝ: from 8\n    requires 3^j ∈ ℝ: membership\n\n17.".to_string(),
             )],
             "says 3^j ∈ ℝ, and the step neither uses nor asks for it",
         ),
@@ -793,6 +793,69 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "step 1 cites H1, and mun:nonneg-or-neg asks for nothing it says",
         ),
+        // A define is held to it too. D2 lets r be a natural number, which
+        // is said once there, so `lem:partial-sum-step` asks nothing of it.
+        case(
+            "cite a define the cited item asks nothing of",
+            vec![
+                edit("proofs/wiedijk/liouville-number.proof", Some("           lem:partial-sum-step n := r\n".to_string()), "           lem:partial-sum-step n := r, from D2\n".to_string()),
+            ],
+            "step 9.11 cites D2, and lem:partial-sum-step asks for nothing it says",
+        ),
+        // And at an instantiation: r ∈ ℕ is the value's membership line
+        // 9.5 asks, said once by D2, and the claim reads without D2.
+        case(
+            "cite a define an instantiation's values do not need",
+            vec![
+                edit("proofs/wiedijk/liouville-number.proof", Some("          instantiate n := r in line 9.5\n".to_string()), "          instantiate n := r in line 9.5, from D2\n".to_string()),
+            ],
+            "step 9.6 cites D2, and no value it puts in line 9.5 needs what it says",
+        ),
+        // A requires line whose reason is a method uses each line it cites,
+        // as a step does: K1 lets t ∈ ℝ, which is said once there.
+        case(
+            "cite a line a requires line's method does not use",
+            vec![
+                edit("proofs/wiedijk/cauchy-schwarz.proof", Some("          requires a(k)·t + b(k) ∈ ℝ: membership, from H2, H3\n".to_string()), "          requires a(k)·t + b(k) ∈ ℝ: membership, from H2, H3, K1\n".to_string()),
+            ],
+            "read as a step citing what it cites: step 1.1 cites K1 and uses nothing it says",
+        ),
+        // A requires line citing an item meets the codomain the item asks
+        // as a step does: g : ℝ → ℝ gives no value in ℚ.
+        case(
+            "cite an item in a requires line for a codomain the declaration does not give",
+            vec![
+                edit("proofs/hammack/squeeze-for-limits.proof", Some("           transitivity, from 12.9, 12.6\n           requires g(x) ∈ ℝ: mun:function-value\n".to_string()), "           transitivity, from 12.9, 12.6\n           requires g(x) ∈ ℚ: mun:function-value\n".to_string()),
+            ],
+            "the requires line g(x) ∈ ℚ of step 12.11 cites mun:function-value, which asks g : ℝ → ℚ, and g is declared g : ℝ → ℝ, whose values need not be in ℚ",
+        ),
+        // A claim is an item's conclusion only in the form the item writes a
+        // part of a set: t ∈ 𝒫A is not what the definition of a subset
+        // concludes, though a line saying t ⊆ A supplies it.
+        case(
+            "turn a part into a member of a power set by the definition of a subset",
+            vec![
+                edit("proofs/hammack/power-set-of-intersection.proof", Some("          def:powerset S := t, from 3.4\n".to_string()), "          def:subset, from 3.4\n".to_string()),
+            ],
+            "step 3.6 claims something that def:subset does not conclude",
+        ),
+        // An item cited for a claim a cited line already makes does nothing:
+        // t ⊆ A from a line saying t ⊆ A, and t ∈ 𝒫(A ∩ B) from one saying
+        // t ∈ 𝒫(A ∩ B).
+        case(
+            "restate a line by the definition of a subset",
+            vec![
+                edit("proofs/hammack/power-set-of-intersection.proof", Some("    3.6.  t ∈ 𝒫A\n          def:powerset S := t, from 3.4\n".to_string()), "    3.6.  t ⊆ A\n          def:subset, from 3.4\n".to_string()),
+            ],
+            "step 3.6 claims what 3.4 says, and def:subset does nothing there",
+        ),
+        case(
+            "restate a line by the definition of a power set",
+            vec![
+                edit("proofs/hammack/power-set-of-intersection.proof", Some("    3.1.  t ⊆ A ∩ B\n          def:powerset S := t, A := A ∩ B, from K3\n".to_string()), "    3.1.  t ∈ 𝒫(A ∩ B)\n          def:powerset S := t, A := A ∩ B, from K3\n".to_string()),
+            ],
+            "step 3.1 claims what K3 says, and def:powerset does nothing there",
+        ),
         // A "there is" given by an instance is given only where the instance is
         // in the domain. The mean value theorem's step 26 exhibits c, and
         // without line 22, which says c ∈ (a, b), the witness could be
@@ -899,9 +962,9 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "a for-every line over a set that does not hold the range",
             vec![
-                edit("proofs/wiedijk/triangular-reciprocals.proof", Some("            Σ(k = 1 to n) 1/T(k) = Σ(k = 1 to n) (2/k − 2/(k + 1))    mun:sum-termwise a := 1, b := n, from 2, 3, 5\n".to_string()), "            Σ(k = 0 to n) 1/T(k) = Σ(k = 0 to n) (2/k − 2/(k + 1))    mun:sum-termwise a := 0, b := n, from 2, 3, 5\n".to_string()),
+                edit("proofs/wiedijk/triangular-reciprocals.proof", Some("            Σ(k = 1 to n) 1/T(k) = Σ(k = 1 to n) (2/k − 2/(k + 1))    mun:sum-termwise a := 1, b := n, from 2, 3\n".to_string()), "            Σ(k = 0 to n) 1/T(k) = Σ(k = 0 to n) (2/k − 2/(k + 1))    mun:sum-termwise a := 0, b := n, from 2, 3\n".to_string()),
             ],
-            "step 6.1 cites mun:sum-termwise, which asks",
+            "step 4.1 cites mun:sum-termwise, which asks",
         ),
         // What a summand's function hypothesis asks is the membership of the
         // names the summand is built from, and asks nothing of 1 > 0.
@@ -1031,15 +1094,6 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "the requires line of step 3.1 says r ≠ 0, and neither mun:pos-int-nat nor the step's other lines ask for it",
         ),
-        // An exhibit's lines say each part of its body at the value, a
-        // numeral's facts among them, and what is missing is named.
-        case(
-            "exhibit 2 for a d > 1 without saying 2 > 1",
-            vec![
-                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("          requires 2 > 1: arithmetic\n".to_string()), String::new()),
-            ],
-            "step 2.14 exhibits d := 2, so it needs 2 > 1, and nothing it cites or requires says it",
-        ),
         // An instantiation's value is in what its letter ranges over, as a
         // line the step names says: −f(c) > 0 says nothing of ℝ, and without
         // line 13, which puts c in f's domain, nothing says f(c) is real.
@@ -1077,6 +1131,16 @@ pub(super) fn cases() -> Vec<Case> {
                 edit("proofs/wiedijk/sqrt2-irrational.proof", Some("          lem:even-square n := p, from 2.4\n".to_string()), "          lem:even-square n := p, from 2.1, 2.4\n".to_string()),
             ],
             "step 2.5 cites 2.1, and lem:even-square asks for nothing it says",
+        ),
+        // A let line that says a define's argument is in its domain is no
+        // such work where the page says the membership once: G is defined
+        // for m ∈ ℕ₀, and K4 says m ∈ ℕ₀ where it introduces m.
+        case(
+            "cite a let only for the domain of a define it says once",
+            vec![
+                edit("proofs/wiedijk/ballot.proof", Some("    16.5. |G(m, m)|·(m + m) = (m − m)·C(m + m, m)\n          thm:tie-count\n".to_string()), "    16.5. |G(m, m)|·(m + m) = (m − m)·C(m + m, m)\n          thm:tie-count, from K4\n".to_string()),
+            ],
+            "step 16.5 cites K4, and thm:tie-count asks for nothing it says",
         ),
         case(
             "an exhibit citing nothing that says the claim of a value",
@@ -1236,10 +1300,10 @@ pub(super) fn cases() -> Vec<Case> {
             "cite a line an exhibit says nothing of its value by",
             vec![edit(
                 "proofs/wiedijk/harmonic.proof",
-                Some("    exhibit, from 6\n".to_string()),
-                "    exhibit, from 5, 6\n".to_string(),
+                Some("    exhibit, from 5\n".to_string()),
+                "    exhibit, from 4, 5\n".to_string(),
             )],
-            "step 7 cites 5 and uses nothing it says",
+            "step 6 cites 4 and uses nothing it says",
         ),
         // "There is a polynomial q with …" asks that q is a polynomial,
         // which line 1 says.

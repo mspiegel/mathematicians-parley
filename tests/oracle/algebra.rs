@@ -92,6 +92,51 @@ fn expanded(e: &Expr) -> Poly {
     }
 }
 
+/// The value of a term with no letter in it; None where it has one.
+fn closed(e: &Expr) -> Option<BigRational> {
+    let mut seen = Vec::new();
+    letters_in(e, &mut seen);
+    seen.is_empty().then(|| at(&expanded(e), &BTreeMap::new()))
+}
+
+/// Whether the one membership rule puts `e` in ℕ (`READERS.md`): a numeral
+/// above 0, a term a cited equation puts beside one (`in_n`, x of `x = 2`
+/// and −z of `−z = 2`), and their sums, products and powers.
+fn positive_by_rule(e: &Expr, in_n: &[&Expr]) -> bool {
+    if let Some(v) = closed(e) {
+        return v.is_integer() && v.is_positive();
+    }
+    if in_n.contains(&e) {
+        return true;
+    }
+    match e {
+        Expr::Add(a, b) | Expr::Mul(a, b) => {
+            positive_by_rule(a, in_n) && positive_by_rule(b, in_n)
+        }
+        Expr::Pow(a, _) => positive_by_rule(a, in_n),
+        _ => false,
+    }
+}
+
+/// Whether a divisor goes without a line saying it is not 0 (`SYNTAX.md`,
+/// a membership is said once): numerals whose value is not 0, a positive
+/// integer by the rule, or a product, a quotient, a negation or a power
+/// whose parts are each not 0 so. `z + 3` where a cited line says z = 1;
+/// not `5 + x` where it says x = −1, which puts x in ℤ alone.
+fn apart_by_rule(e: &Expr, in_n: &[&Expr]) -> bool {
+    if let Some(v) = closed(e) {
+        return !v.is_zero();
+    }
+    positive_by_rule(e, in_n)
+        || match e {
+            Expr::Mul(a, b) | Expr::Div(a, b) => {
+                apart_by_rule(a, in_n) && apart_by_rule(b, in_n)
+            }
+            Expr::Neg(a) | Expr::Pow(a, _) => apart_by_rule(a, in_n),
+            _ => false,
+        }
+}
+
 /// A small numeral, 1 to 5, or of either sign where `signed`.
 pub fn small(r: &mut Random, signed: bool) -> BigInt {
     let n = BigInt::from(1 + r.below(5));
@@ -313,7 +358,8 @@ pub fn derived(r: &mut Random, g: &Grammar) -> Drawn {
 /// A claim of `algebra`'s that divides by a term in the letters, which a
 /// line assumes is not 0 and the step's `requires` line cites
 /// (`METHODS.md`, algebra: every denominator is nonzero, and a step that
-/// divides writes the condition).
+/// divides writes the condition), unless the one membership rule shows it
+/// not 0 from the cited equations (`apart_by_rule`).
 ///
 /// As in [`derived`], the claim is a polynomial with up to two cited
 /// equations added, one times a polynomial and the other times a numeral,
@@ -404,20 +450,30 @@ pub fn divided(r: &mut Random, g: &Grammar) -> Drawn {
     } else {
         format!(", from {}", labels.join(", "))
     };
-    let apart = g.print(&made(
-        g,
-        "_ ≠ _",
-        vec![term(g, &divisor), term(g, &Expr::Num(BigInt::zero()))],
-    ));
-    header.push(format!("assume {apart}"));
+    // A divisor the one membership rule shows not 0 from the cited lines
+    // needs no line saying so, and one would do no work (`apart_by_rule`).
+    // Any other divisor's line is assumed and required.
+    let in_n: Vec<&Expr> = equations
+        .iter()
+        .filter(|(_, _, v)| v.is_integer() && v.is_positive())
+        .map(|(e, _, _)| e)
+        .collect();
+    let mut justification = format!("algebra{cites}");
+    if !apart_by_rule(&divisor, &in_n) {
+        let apart = g.print(&made(
+            g,
+            "_ ≠ _",
+            vec![term(g, &divisor), term(g, &Expr::Num(BigInt::zero()))],
+        ));
+        header.push(format!("assume {apart}"));
+        justification
+            .push_str(&format!("\n    requires {apart}: from H{}", header.len()));
+    }
     let node = made(g, "_ = _", vec![term(g, &left), term(g, &right)]);
     Drawn {
         header: header.clone(),
         written: g.print(&node),
-        justification: format!(
-            "algebra{cites}\n    requires {apart}: from H{}",
-            header.len()
-        ),
+        justification,
         verdict: Verdict::Holds(holds),
         shown: format!(
             "{left:?} = {right:?}, from {:?} at {point:?}",

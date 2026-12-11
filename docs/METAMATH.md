@@ -1751,7 +1751,11 @@ nothing else:
   t := B over {1, …, p} is the page's `B : ℕ → ℝ`, read at k, in ℕ by
   `elfznn`. A defined function whose values a line says on the set,
   `for all i ∈ {1, …, m + 1}, q(i) ∈ ℝ`, is that line's "for all", read as
-  any "for all" is (`DefinedValues`). A value's place in the domain
+  any "for all" is (`DefinedValues`). On the define's own domain, where
+  the step cites the define beside the line, the type itself comes first:
+  the define makes the function one on the domain (`mptfng`, `fneq1d`),
+  and that with the "for all" is its type (`ffnfv`), which an entry asking
+  the whole type takes, as `gdvrepart` does. A value's place in the domain
   comes from the membership rule, or else from the entry's other item
   hypotheses by the changes above: `sum-single`'s `fsum1` asks t(a) ∈ ℂ,
   where H2 says t : {a, …, a} → ℝ, and a ∈ {a, …, a} is H1's a ∈ ℤ by

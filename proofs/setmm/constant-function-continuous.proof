@@ -41,4 +41,3 @@ assume ε > 0                                                          (A1)
 2.  There exists δ > 0 such that
     |f(x) − f(a)| < ε for all x ∈ D with |x − a| < δ.
     exhibit, from 1
-    requires 1 > 0: arithmetic

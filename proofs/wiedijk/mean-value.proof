@@ -31,19 +31,19 @@ theorem mean-value
 
 2.  a ∈ [a, b]
     def:interval x := a
-    requires a ≤ a: inequalities, from H1
+    requires a ≤ a: inequalities
     requires a ≤ b: weakening, from H3
 
 3.  b ∈ [a, b]
     def:interval x := b
     requires a ≤ b: weakening, from H3
-    requires b ≤ b: inequalities, from H2
+    requires b ≤ b: inequalities
 
 4.  [a, b] ⊆ ℝ
     mun:interval-real
 
 let m = (f(a) − f(b))/(b − a), a real number                          (D1)
-    membership, from H1, H2, H4, 1, 2, 3
+    membership, from H4, 1, 2, 3
     reads the chord's slope, negated
 
 let g(x) = m·x, for x ∈ [a, b]                                        (D2)

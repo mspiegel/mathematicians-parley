@@ -144,7 +144,7 @@ theorem ballot_count (a : ℤ) (hH1 : 0 ≤ a) (b : ℤ) (hH2 : 0 ≤ b) (hH3 : 
           -- 16.4.17. lem:ballot-recurrence, from C3, 16.2, 16.4.5, 16.4.6, 16.4.7, 16.4.11, 16.4.16
           exact (Parley.Proofs.Wiedijk.Ballot.BallotRecurrence.ballot_recurrence (m := m) s16_2 (n := n) s16_4_5 hC3 s16_4_11 s16_4_16)
       · skip
-        -- 16.5. thm:tie-count, from K4
+        -- 16.5. thm:tie-count
         have s16_5 : ({c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + m) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + m) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)}.ncard : ℤ) * (m + m) = (m - m) * (LeanBridges.Counting.choose (m + m) m : ℤ) := by exact (Parley.Proofs.Wiedijk.Ballot.TieCount.tie_count (m := m) hK4)
         -- 16.6. substitute n = m (C6) into line 16.5
         exact Eq.subst (motive := (fun t : ℤ => ({c ∈ {d ∈ 𝒫 (Set.Icc (1 : ℤ) (m + t) : Set ℤ) | (d.ncard : ℤ) = m} | ∀ i : ℤ, i ∈ Finset.Icc 1 (m + t) → (((Set.Icc (1 : ℤ) i : Set ℤ) \ c).ncard : ℤ) < (((Set.Icc (1 : ℤ) i : Set ℤ) ∩ c).ncard : ℤ)}.ncard : ℤ) * (m + t) = (m - t) * (LeanBridges.Counting.choose (m + t) m : ℤ))) hC6.symm s16_5

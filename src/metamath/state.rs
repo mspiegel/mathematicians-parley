@@ -822,9 +822,18 @@ impl<'a> Elaborator<'a> {
 
     /// A term as a message names it: in the page's notation, or the way a
     /// Metamath file writes it where some part has no page reading
-    /// (`spoken`).
+    /// (`spoken`). A defect met reading the term is said beside it, since
+    /// a message has no way to pass it up.
     pub fn render(&self, rpn: &Rpn) -> String {
-        self.spoken(rpn).unwrap_or_else(|| self.kernel_text(rpn))
+        match self.spoken(rpn) {
+            Ok(Some(said)) => said,
+            Ok(None) => self.kernel_text(rpn),
+            Err(defect) => format!(
+                "{} (reading it back: {})",
+                self.kernel_text(rpn),
+                defect.message
+            ),
+        }
     }
 
     /// A term the way a Metamath file writes it, for the file itself.

@@ -8,6 +8,7 @@ use crate::checker::record::MetTrees;
 use crate::citing::{Cite, PlaceSystems};
 use crate::corpus;
 use crate::matching::{Context, Unfolds};
+use crate::notations::MEMBERSHIP;
 use crate::sorts::statement_definitions;
 use crate::Route;
 
@@ -603,6 +604,24 @@ pub(super) fn peel(
                     Form::Member => opened.name().map(String::from),
                     _ => None,
                 };
+                // The block's letter ranges over the claim's domain: a
+                // `let x ∈ ℝ` opening a claim about every x ∈ ℚ proves
+                // something else (`SYNTAX.md`, proof: the claim's own `let`).
+                let domain = known.systems_read(rest.children()[1].clone());
+                let set = super::super::structure::let_said(o, known.thm, known)
+                    .filter(|said| said.notation() == MEMBERSHIP)
+                    .and_then(|said| said.children().get(1).cloned());
+                if let Some(set) = set.filter(|s| !known.alike(s, &domain)) {
+                    return Err(Problem::new(
+                        path,
+                        o.line,
+                        format!(
+                            "{called} opens a proof block with a letter in {}, and its claim is about every member of {}",
+                            known.print(&set),
+                            known.print(&domain)
+                        ),
+                    ));
+                }
                 let body = rest.children()[2].clone();
                 match fixed {
                     Some(name) if name != rest.children()[0].text() => {

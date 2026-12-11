@@ -462,6 +462,12 @@ fn determinant_shown(term: &Node, system: System, facts: &Facts) -> Option<Shown
     })
 }
 
+/// Whether `x` is in the set `domain` a function is typed over, as
+/// `in_domain_shown` finds it.
+pub(super) fn in_domain(x: &Node, domain: &Node, facts: &Facts) -> bool {
+    in_domain_shown(x, domain, facts, &Carry::from(CARRIED)).is_some()
+}
+
 /// How `x` is in the set `domain` a function is typed over: in a number
 /// system as shown, by running over the range the domain writes, or by a
 /// cited line saying so.
@@ -689,7 +695,7 @@ fn member(term: &Node, system: System, facts: &Facts, depth: usize) -> bool {
 /// whichever way a line was read. No
 /// identity element is dropped: a + 0 is a only where a is a number, which
 /// is what a line about a + 0 would be read to show of a.
-fn same(a: &Node, b: &Node, ctx: &Context) -> bool {
+pub(super) fn same(a: &Node, b: &Node, ctx: &Context) -> bool {
     alike_how(a, b, ctx, &IndexMap::new(), &IndexMap::new())
         .is_some_and(|met| !met.drops_identity())
 }

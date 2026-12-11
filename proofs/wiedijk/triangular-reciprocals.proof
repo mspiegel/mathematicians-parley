@@ -56,98 +56,84 @@ theorem triangular-reciprocals
     3.1.  1/T(k) ∈ ℝ
           membership, from D1
 
-4.  For all k ∈ ℕ, 2/k ∈ ℝ.
-    proof
-    let k ∈ ℕ                                                         (K3)
-
-    4.1.  2/k ∈ ℝ
-          membership
-
-5.  For all k ∈ ℕ, 2/k − 2/(k + 1) ∈ ℝ.
-    proof
-    let k ∈ ℕ                                                         (K4)
-
-    5.1.  2/k − 2/(k + 1) ∈ ℝ
-          membership
-
-6.  For all n ∈ ℕ, Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1).
+4.  For all n ∈ ℕ, Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1).
     proof
     requires for all k ∈ ℕ, 1/T(k) ∈ ℝ: from 3
-    let n ∈ ℕ                                                         (K5)
+    let n ∈ ℕ                                                         (K3)
 
-    6.1.  Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1)
+    4.1.  Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1)
           calculation
-            Σ(k = 1 to n) 1/T(k) = Σ(k = 1 to n) (2/k − 2/(k + 1))    mun:sum-termwise a := 1, b := n, from 2, 3, 5
-                                 = 2 − 2/(n + 1)                      thm:sum-telescopes a := 1, b := n, from 4
-          requires n + 1 ≥ 1: inequalities, from K5
+            Σ(k = 1 to n) 1/T(k) = Σ(k = 1 to n) (2/k − 2/(k + 1))    mun:sum-termwise a := 1, b := n, from 2, 3
+                                 = 2 − 2/(n + 1)                      thm:sum-telescopes a := 1, b := n
+          requires n + 1 ≥ 1: inequalities, from K3
 
-7.  For all ε > 0, there exists N ∈ ℕ such that
+5.  For all ε > 0, there exists N ∈ ℕ such that
     |Σ(k = 1 to n) 1/T(k) − 2| < ε for all n ≥ N.
     proof
     requires for all k ∈ ℕ, 1/T(k) ∈ ℝ: from 3
-    let ε ∈ ℝ                                                         (K6)
+    let ε ∈ ℝ                                                         (K4)
     assume ε > 0                                                      (A1)
 
-    7.1.  N ∈ ℕ. 1/N < ε/2.
+    5.1.  N ∈ ℕ. 1/N < ε/2.
           obtain N: thm:archimedean x := ε/2
           requires ε/2 > 0: multiplying by 1/2, from A1
 
-    7.2.  For all n ≥ N, |Σ(k = 1 to n) 1/T(k) − 2| < ε.
+    5.2.  For all n ≥ N, |Σ(k = 1 to n) 1/T(k) − 2| < ε.
           proof
           requires for all k ∈ ℕ, 1/T(k) ∈ ℝ: from 3
-          let n ∈ ℕ                                                   (K7)
+          let n ∈ ℕ                                                   (K5)
           assume n ≥ N                                                (A2)
 
-          7.2.1.  N ≤ n + 1
+          5.2.1.  N ≤ n + 1
                   inequalities, from A2
 
-          7.2.2.  1/(n + 1) ≤ 1/N
-                  mun:reciprocal-order x := N, y := n + 1, from 7.2.1
-                  requires N > 0: inequalities, from 7.1
-                  requires n + 1 > 0: inequalities, from K7
+          5.2.2.  1/(n + 1) ≤ 1/N
+                  mun:reciprocal-order x := N, y := n + 1, from 5.2.1
+                  requires N > 0: inequalities, from 5.1
+                  requires n + 1 > 0: inequalities, from K5
 
-          7.2.3.  1/(n + 1) > 0
+          5.2.3.  1/(n + 1) > 0
                   mun:reciprocal-positive x := n + 1
-                  requires n + 1 > 0: inequalities, from K7
+                  requires n + 1 > 0: inequalities, from K5
 
-          7.2.4.  1/(n + 1) < ε/2
-                  transitivity, from 7.2.2, 7.1
+          5.2.4.  1/(n + 1) < ε/2
+                  transitivity, from 5.2.2, 5.1
 
-          7.2.5.  2 − ε < 2 − 2/(n + 1)
+          5.2.5.  2 − ε < 2 − 2/(n + 1)
                   inequalities
-                    1/(n + 1) < ε/2               7.2.4
+                    1/(n + 1) < ε/2               5.2.4
                     2/(n + 1) < ε                 multiplying by 2
                     2 − ε < 2 − 2/(n + 1)         adding 2 − ε − 2/(n + 1)
 
-          7.2.6.  2 − ε < Σ(k = 1 to n) 1/T(k)
-                  transitivity, from 7.2.5, 6
+          5.2.6.  2 − ε < Σ(k = 1 to n) 1/T(k)
+                  transitivity, from 5.2.5, 4
                   requires for all k ∈ ℕ, 1/T(k) ∈ ℝ: from 3
 
-          7.2.7.  2 − 2/(n + 1) < 2
+          5.2.7.  2 − 2/(n + 1) < 2
                   inequalities
-                    1/(n + 1) > 0                 7.2.3
+                    1/(n + 1) > 0                 5.2.3
                     −2/(n + 1) < 0                multiplying by −2
                     2 − 2/(n + 1) < 2             adding 2
 
-          7.2.8.  2 − 2/(n + 1) < 2 + ε
-                  inequalities, from A1, 7.2.7
+          5.2.8.  2 − 2/(n + 1) < 2 + ε
+                  inequalities, from A1, 5.2.7
 
-          7.2.9.  Σ(k = 1 to n) 1/T(k) < 2 + ε
-                  transitivity, from 6, 7.2.8
+          5.2.9.  Σ(k = 1 to n) 1/T(k) < 2 + ε
+                  transitivity, from 4, 5.2.8
                   requires for all k ∈ ℕ, 1/T(k) ∈ ℝ: from 3
 
-          7.2.10. |Σ(k = 1 to n) 1/T(k) − 2| < ε
-                  mun:abs-difference-lt x := Σ(k = 1 to n) 1/T(k), c := 2, δ := ε, from 7.2.6, 7.2.9
+          5.2.10. |Σ(k = 1 to n) 1/T(k) − 2| < ε
+                  mun:abs-difference-lt x := Σ(k = 1 to n) 1/T(k), c := 2, δ := ε, from 5.2.6, 5.2.9
                   requires for all k ∈ ℕ, 1/T(k) ∈ ℝ: from 3
 
-    7.3.  There exists N ∈ ℕ such that |Σ(k = 1 to n) 1/T(k) − 2| < ε for all n ≥ N.
-          exhibit, from 7.2
+    5.3.  There exists N ∈ ℕ such that |Σ(k = 1 to n) 1/T(k) − 2| < ε for all n ≥ N.
+          exhibit, from 5.2
           requires for all k ∈ ℕ, 1/T(k) ∈ ℝ: from 3
 
-8.  Σ(k = 1 to n) 1/T(k) → 2 as n → ∞
-    def:tends-to L := 2, from 7
+6.  Σ(k = 1 to n) 1/T(k) → 2 as n → ∞
+    def:tends-to L := 2, from 5
     requires for all n ∈ ℕ, Σ(k = 1 to n) 1/T(k) ∈ ℝ: mun:sum-real a := 1, b := n, from 3
 
-9.  Σ(k = 1 to ∞) 1/T(k) = 2
-    def:series-sum L := 2, from 8
+7.  Σ(k = 1 to ∞) 1/T(k) = 2
+    def:series-sum L := 2, from 6
     requires for all k ∈ ℕ, 1/T(k) ∈ ℝ: from 3

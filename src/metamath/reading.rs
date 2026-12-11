@@ -638,7 +638,8 @@ impl<'a> Elaborator<'a> {
 
     /// `pattern` with each shape part it takes written in: `@rows1` as the
     /// set of row numbers of the matrix in hole 1, ( 1 ... n ), and `@ring1`
-    /// as the field of its entries, by the shapes the checker records
+    /// as the field of the term's entries, or of hole 1's where the term is
+    /// a number, by the shapes the checker records
     /// (`checker::shapes`).
     fn shaped(&mut self, node: &Node, pattern: &str) -> Checked<String> {
         let tokens: Vec<String> = targets::shape_parts(pattern)
@@ -690,10 +691,16 @@ impl<'a> Elaborator<'a> {
                         ))
                     }
                 },
-                ShapeWord::Ring => match shape.entries() {
-                    Entries::Real => "crefld".to_string(),
-                    Entries::Complex => "ccnfld".to_string(),
-                },
+                // The term's own entries where it is a matrix or a vector,
+                // the wider of its parts', as R·A is complex though R is
+                // real; the hole's where it is a number, det(A).
+                ShapeWord::Ring => {
+                    let own = self.checked.shapes.of(node, self.g, at)?;
+                    match own.as_ref().unwrap_or(&shape).entries() {
+                        Entries::Real => "crefld".to_string(),
+                        Entries::Complex => "ccnfld".to_string(),
+                    }
+                }
                 ShapeWord::Set => {
                     return Err(self.unreached(
                         self.at,
@@ -875,7 +882,7 @@ impl<'a> Elaborator<'a> {
                 }
                 if node.notation() == MEMBERSHIP {
                     let set = self.term(&node.children()[1])?;
-                    self.let_into(introduced.text().to_string(), set);
+                    self.let_into(introduced.text().to_string(), set)?;
                 }
             }
             nodes.push(node);

@@ -66,3 +66,16 @@ theorem a-divisor-of-numerals-below-zero
 
 1.  x · ((c − c) / (2 − 5)) = (c − c) / (2 − 5) · x
     algebra
+
+theorem a-divisor-with-a-factor-one
+  note        1·y ≠ 0 and y ≠ 0 are one fact, the identity element
+              dropped, so the line saying the first says the second, which
+              the product's factor y is asked.
+  let y ∈ ℝ                                                           (H1)
+  let z ∈ ℝ                                                           (H2)
+  assume 1·y ≠ 0                                                      (H3)
+  then (z − y)/(1·y) = (z − y)/(1·y)
+
+1.  (z − y)/(1·y) = (z − y)/(1·y)
+    algebra
+    requires 1·y ≠ 0: from H3

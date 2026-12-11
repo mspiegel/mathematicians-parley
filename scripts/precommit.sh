@@ -21,6 +21,10 @@
 #             nine stages); with --branch, parley check in its place, and
 #             no Lean is run
 #   test:     cargo nextest run --release            (target/release)
+#             then, at the full level only, the oracle (tests/oracle.rs),
+#             which is ignored by default; then, at both levels, the
+#             mutation test (tests/mutation.rs), ignored by default too,
+#             over 500 mutants with --branch and 5000 without
 #
 # Every step is held to the budget: cargo compiles with that many jobs, and
 # parley runs on that many threads. Lanes side by side would each take the
@@ -83,6 +87,21 @@ esac
 # four binaries, and the test that checks every planted case twice,
 # against the clean corpus read once and read afresh.
 slow='(binary(invariance) & not test(in_any_mix_of_spellings)) | binary(planted_elaborate) | binary(planted_gate) | binary(coverage) | binary(build_failures) | test(=a_clean_reading_kept_reports_what_a_fresh_one_does)'
+
+# The oracle's test, ignored where tests run by default since it elaborates
+# thousands of drawn claims (tests/oracle.rs): the full level runs it alone,
+# after the rest.
+oracle='a_decision_method_answers_as_its_oracle'
+
+# The mutation test, ignored by default as well (tests/mutation.rs): a
+# sample of mutants in the order its fixed seed shuffles them, 500 at the
+# branch level and 5000 at the full level.
+mutation='a_wrong_proof_is_refused_and_never_verified'
+if [ -n "$branch" ]; then
+    mutants=500
+else
+    mutants=5000
+fi
 
 threads=${PRECOMMIT_THREADS:-8}
 export CARGO_BUILD_JOBS=$threads
@@ -164,7 +183,15 @@ test_lane() {
             run_tests --no-fail-fast -E "not ($slow)" || return 1
     else
         step test "cargo nextest run --release" run_tests || return 1
+        step test "the decision methods' oracle" \
+            run_tests --run-ignored only -E "test(=$oracle)" || return 1
     fi
+    step test "$mutants mutants" run_mutants || return 1
+}
+
+# The mutation test over $mutants mutants, alone, with the whole budget.
+run_mutants() {
+    MUTANTS=$mutants run_tests --run-ignored only -E "test(=$mutation)"
 }
 
 # Stop at the first failure: what failed is reported, and nothing after it

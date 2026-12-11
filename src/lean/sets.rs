@@ -134,6 +134,34 @@ pub fn set_type_in(
     })
 }
 
+/// `a if c, b otherwise` as the notation's template writes it of numbers,
+/// `@ite _ c (Classical.propDecidable c) a b`, the condition decided
+/// classically; of the type `a` is.
+pub fn decided_cases(c: Printed, a: Printed, b: Printed) -> Printed {
+    let decided = Printed::applied(
+        "Classical.propDecidable",
+        Source::Mathlib,
+        vec![c.clone()],
+        LeanType::Prop,
+    );
+    let ty = a.ty.clone();
+    let args = [
+        Printed::of(TermKind::Elided, LeanType::Universe),
+        c,
+        decided,
+        a,
+        b,
+    ];
+    Printed {
+        kind: TermKind::App {
+            head: Box::new(Printed::head("ite", Source::Core)),
+            args: args.into_iter().map(super::doc::Arg::Explicit).collect(),
+            explicit: true,
+        },
+        ty,
+    }
+}
+
 /// The Lean type of a letter of this sort where it is a set, a member of
 /// one or a map between sets, its things of the first type variable; None
 /// for any other sort.
@@ -573,32 +601,7 @@ impl Writer<'_> {
                         return Route::Declined(d)
                     }
                 };
-                let c = match self.formula(condition) {
-                    Route::Built(c) => c,
-                    Route::Declined(d) => return Route::Declined(d),
-                };
-                let decided = Printed::applied(
-                    "Classical.propDecidable",
-                    Source::Mathlib,
-                    vec![c.clone()],
-                    LeanType::Prop,
-                );
-                let ty = a.ty.clone();
-                let args = [
-                    Printed::of(TermKind::Elided, LeanType::Universe),
-                    c,
-                    decided,
-                    a,
-                    b,
-                ];
-                return Route::Built(Printed {
-                    kind: TermKind::App {
-                        head: Box::new(Printed::head("ite", Source::Core)),
-                        args: args.into_iter().map(super::doc::Arg::Explicit).collect(),
-                        explicit: true,
-                    },
-                    ty,
-                });
+                return self.formula(condition).map(|c| decided_cases(c, a, b));
             }
             _ => {}
         }

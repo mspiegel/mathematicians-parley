@@ -788,7 +788,7 @@ impl<'a> Elaborator<'a> {
                         // there is no set to record.
                         if node.notation() == MEMBERSHIP {
                             let set = self.term(&node.children()[1])?;
-                            self.let_into(name, set);
+                            self.let_into(name, set)?;
                         }
                     }
                     let node = said;
@@ -813,7 +813,7 @@ impl<'a> Elaborator<'a> {
                             self.let_into(
                                 node.leftmost().text().to_string(),
                                 over.clone(),
-                            );
+                            )?;
                             t!(named, over, "wcel")
                         }
                         None => written.clone(),
@@ -1022,7 +1022,7 @@ impl<'a> Elaborator<'a> {
                 }
                 lets += 1;
                 let set = self.term(&node.children()[1])?;
-                self.let_into(name, set);
+                self.let_into(name, set)?;
             }
             // The induction hypothesis is the claim's statement at the letter
             // just fixed, read as the close reads the statement, so that the

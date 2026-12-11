@@ -798,7 +798,11 @@ impl<'a> Elaborator<'a> {
     /// A fact read as the function's type it writes: `F : A -1-1-> B`,
     /// `F : A -onto-> B` and `F : A -1-1-onto-> B` as `F : A --> B`, by the
     /// lemma `rules::TYPED_BY` names; any other fact as it stands.
-    fn as_function_type(&mut self, fact: &(Rpn, Proof), scope: &Rpn) -> (Rpn, Proof) {
+    pub(in crate::metamath) fn as_function_type(
+        &mut self,
+        fact: &(Rpn, Proof),
+        scope: &Rpn,
+    ) -> (Rpn, Proof) {
         let (said, proof) = fact;
         let term = self.to_term(said);
         let lemma = match term.label() {

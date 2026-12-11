@@ -45,43 +45,25 @@ pub fn check_defined_types(
     known: &Known,
     scopes: &[FileScope],
 ) {
-    let defines = proof::in_scope(thm, scopes);
-    let mut defined: IndexMap<String, Option<DefinedRule>> =
-        defined_functions(&defines)
-            .into_iter()
-            .map(|d| (d.name, None))
-            .collect();
-    // Each rule read in this theorem's file: an imported define is read in
-    // the file that writes it, and its rule is not this file's to read.
-    for d in defines.iter().filter(|d| !d.imported) {
-        // A define that does not read is said where it is written, by
-        // `check_formulas` of a theorem's and `check_file_defines` of a
-        // file's.
-        if let Ok(Some(rule)) = DefinedRule::of(d.define, known) {
-            defined.insert(rule.name.clone(), Some(rule));
-        }
-    }
+    let page = PageDefines::of(thm, known, scopes);
     for step in &thm.steps {
         let letters = super::super::library::introduced(known, step);
-        let at = DefinedAt {
-            defined: &defined,
-            letters: &letters,
-        };
+        let at = page.at(&letters);
         if let Some(item) = step.just.cited_item() {
-            let name = step.just.item(&item);
-            let parts = known.parts(step, library);
-            for said in defined_types_unsaid(&parts, &name, &at, library, known) {
-                report.say(
-                    &thm.path,
-                    step.just.line,
-                    format!(
+            for TypeUnsaid { typed, define } in
+                page.step_types_unsaid(step, library, known)
+            {
+                let message = match define {
+                    Some(label) => unnamed_define(&step.called(), &item, &typed, &label, known),
+                    None => format!(
                         "{} cites {item}, which asks for {}, and nothing it cites or requires says it; a requires line says it, as {}, from a line saying the values on a set holding {}",
                         step.called(),
-                        known.print(&said),
-                        values_everywhere(&said, known),
-                        said.children().get(1).map(|d| known.print(d)).unwrap_or_default()
+                        known.print(&typed),
+                        values_everywhere(&typed, known),
+                        typed.children().get(1).map(|d| known.print(d)).unwrap_or_default()
                     ),
-                );
+                };
+                report.say(&thm.path, step.just.line, message);
             }
         }
         for req in &step.requires {
@@ -92,19 +74,44 @@ pub fn check_defined_types(
             let Some(parts) = requires_parts(step, req, &[], known, library) else {
                 continue;
             };
-            for said in defined_types_unsaid(&parts, &name, &at, library, known) {
-                report.say(
-                    &thm.path,
-                    req.line,
-                    format!(
-                        "the requires line of {} cites {item}, which asks for {}, and nothing it cites says it",
-                        step.called(),
-                        known.print(&said)
+            let unsaid =
+                defined_types_unsaid(&parts, &name, req.refs(), &at, library, known);
+            for TypeUnsaid { typed, define } in unsaid {
+                let called = format!("the requires line of {}", step.called());
+                let message = match define {
+                    Some(label) => unnamed_define(&called, &item, &typed, &label, known),
+                    None => format!(
+                        "{called} cites {item}, which asks for {}, and nothing it cites says it",
+                        known.print(&typed)
                     ),
-                );
+                };
+                report.say(&thm.path, req.line, message);
             }
         }
     }
+}
+
+/// The message for a type a line saying the values gives without the
+/// define named beside it (`TypeUnsaid::define`).
+fn unnamed_define(
+    called: &str,
+    item: &str,
+    typed: &Node,
+    label: &str,
+    known: &Known,
+) -> String {
+    let [f, domain, _] = typed.children() else {
+        return format!(
+            "{called} cites {item}, which asks for {}, and names a line saying the values without {label}",
+            known.print(typed)
+        );
+    };
+    format!(
+        "{called} cites {item}, which asks for {}; a line saying the values gives it only with {label}, which makes {} a function on {}, cited too",
+        known.print(typed),
+        known.print(f),
+        known.print(domain)
+    )
 }
 
 /// A function a define gives of one argument, read: `t(j) = j + 1, for j ∈
@@ -189,10 +196,132 @@ impl DefinedRule {
     }
 }
 
+/// The functions the theorem and its file define, read once for every step
+/// (`check_defined_types`, and `check_surplus` asking a step again without
+/// a line).
+pub(super) struct PageDefines {
+    defined: IndexMap<String, Option<DefinedRule>>,
+    labels: IndexMap<String, DefineOwn>,
+}
+
+impl PageDefines {
+    pub(super) fn of(
+        thm: &Theorem,
+        known: &Known,
+        scopes: &[FileScope],
+    ) -> PageDefines {
+        let defines = proof::in_scope(thm, scopes);
+        let functions = defined_functions(&defines);
+        let mut labels: IndexMap<String, DefineOwn> = functions
+            .iter()
+            // A define whose domain does not read is said where it is
+            // written (`check_formulas`).
+            .filter_map(|d| {
+                let [domain] = d.domains.as_slice() else {
+                    return None;
+                };
+                let own = DefineOwn {
+                    label: d.label.clone()?,
+                    domain: known.read_as_written(&domain.formula().ok()?)?,
+                };
+                Some((d.name.clone(), own))
+            })
+            .collect();
+        let mut defined: IndexMap<String, Option<DefinedRule>> =
+            functions.into_iter().map(|d| (d.name, None)).collect();
+        // Each rule read in this theorem's file: an imported define is read
+        // in the file that writes it, and its rule is not this file's to
+        // read.
+        for d in defines.iter().filter(|d| !d.imported) {
+            // A define that does not read is said where it is written, by
+            // `check_formulas` of a theorem's and `check_file_defines` of a
+            // file's.
+            if let Ok(Some(rule)) = DefinedRule::of(d.define, known) {
+                defined.insert(rule.name.clone(), Some(rule));
+            }
+        }
+        // A define naming a map, `let g = (t ∈ [a, b] ↦ f(t))`, gives a
+        // function on the map's domain as one with an argument does
+        // (`SYNTAX.md`, a line saying the values gives the type only beside
+        // the define).
+        for (name, own) in map_defines(&defines, known) {
+            defined.entry(name.clone()).or_insert(None);
+            labels.entry(name).or_insert(own);
+        }
+        PageDefines { defined, labels }
+    }
+
+    pub(super) fn at<'a>(&'a self, letters: &'a Introduced) -> DefinedAt<'a> {
+        DefinedAt {
+            defined: &self.defined,
+            labels: &self.labels,
+            letters,
+        }
+    }
+
+    /// `defined_types_unsaid` of the item `step` cites, over what the step
+    /// names; none where it cites no item.
+    pub(super) fn step_types_unsaid(
+        &self,
+        step: &Step,
+        library: &Library,
+        known: &Known,
+    ) -> Vec<TypeUnsaid> {
+        let Some(item) = step.just.cited_item() else {
+            return Vec::new();
+        };
+        let letters = super::super::library::introduced(known, step);
+        let parts = known.parts(step, library);
+        let name = step.just.item(&item);
+        defined_types_unsaid(
+            &parts,
+            &name,
+            &step.just.refs,
+            &self.at(&letters),
+            library,
+            known,
+        )
+    }
+}
+
+/// Each define in `defines` naming a map of one argument, `let g = (t ∈ [a,
+/// b] ↦ f(t))`, by its name, with its label and the map's domain, as the
+/// define reads where a line cites it (`Known::citing`).
+fn map_defines(defines: &[proof::InScope], known: &Known) -> Vec<(String, DefineOwn)> {
+    let mut out = Vec::new();
+    for s in defines {
+        let Some(label) = &s.label else {
+            continue;
+        };
+        let cited = known.citing(slice::from_ref(label));
+        let Some(matching::Defined::Term(map)) = cited.get(s.name.as_str()) else {
+            continue;
+        };
+        let (MAP, [_, domain, _]) = (map.notation(), map.children()) else {
+            continue;
+        };
+        let own = DefineOwn {
+            label: label.clone(),
+            domain: domain.clone(),
+        };
+        out.push((s.name.clone(), own));
+    }
+    out
+}
+
+/// A define as a line cites it, and the one domain it gives its function.
+pub(super) struct DefineOwn {
+    pub(super) label: String,
+    pub(super) domain: Node,
+}
+
 /// The functions the theorem and its file define, each with its rule where
 /// it is of one argument, and the letters the page says once at a step.
 pub(super) struct DefinedAt<'a> {
     pub(super) defined: &'a IndexMap<String, Option<DefinedRule>>,
+    /// Each defined function of one argument whose define a line can cite,
+    /// with that define's label and domain.
+    pub(super) labels: &'a IndexMap<String, DefineOwn>,
     pub(super) letters: &'a Introduced,
 }
 
@@ -1950,16 +2079,30 @@ fn range_system_implied(said: &Said) -> bool {
     )
 }
 
+/// A type an item asks of a defined function that the citation does not
+/// give (`defined_types_unsaid`).
+pub(super) struct TypeUnsaid {
+    /// The type, at what the item's letters stand for.
+    pub(super) typed: Node,
+    /// The define's label, where a line the citation names says the values
+    /// and the define is not named beside it.
+    pub(super) define: Option<String>,
+}
+
 /// Each type the item named asks of a function `at` defines
 /// (`check_defined_types`), at what its letters stand for, that no fact of
-/// `parts` says and that is not said once of its rule.
+/// `parts` says and that is not said once of its rule. A line saying the
+/// values on the define's own domain gives the type only with the define
+/// named beside it in `named`: the values say what f gives on D, and the
+/// define that f is a function on D, with nothing outside it.
 pub(super) fn defined_types_unsaid(
     parts: &Parts,
     name: &str,
+    named: &[String],
     at: &DefinedAt,
     library: &Library,
     known: &Known,
-) -> Vec<Node> {
+) -> Vec<TypeUnsaid> {
     let typed = library.function_types(name);
     if typed.is_empty() {
         return Vec::new();
@@ -1992,8 +2135,29 @@ pub(super) fn defined_types_unsaid(
                 known,
             )
         });
-        if !said && !once && !values_said(&typed, &parts.facts, library) {
-            out.push(typed);
+        if said || once {
+            continue;
+        }
+        if !values_said(&typed, &parts.facts, library) {
+            out.push(TypeUnsaid {
+                typed,
+                define: None,
+            });
+            continue;
+        }
+        // On the define's own domain the type is the function's, which the
+        // define gives; on a part of it, the type stands for the values
+        // there, which the line says. An import whose define gives no label
+        // is named by none.
+        let Some(own) = at.labels.get(v.text().as_str()) else {
+            continue;
+        };
+        let on_own = known.alike(&own.domain, &typed.children()[1]);
+        if on_own && !named.contains(&own.label) {
+            out.push(TypeUnsaid {
+                typed,
+                define: Some(own.label.clone()),
+            });
         }
     }
     out

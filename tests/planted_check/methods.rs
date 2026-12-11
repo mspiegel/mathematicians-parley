@@ -350,8 +350,8 @@ pub(super) fn cases() -> Vec<Case> {
             "a chain link whose closed piece is false",
             vec![edit(
                 "proofs/wiedijk/triangular-reciprocals.proof",
-                Some("    6.1.  Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1)\n          calculation\n            Σ(k = 1 to n) 1/T(k) = Σ(k = 1 to n) (2/k − 2/(k + 1))    mun:sum-termwise a := 1, b := n, from 2, 3, 5\n                                 = 2 − 2/(n + 1)                      thm:sum-telescopes a := 1, b := n, from 4\n".to_string()),
-                "    6.1.  Σ(k = 1 to n) 1/T(k) = 3 − 2/(n + 1)\n          calculation\n            Σ(k = 1 to n) 1/T(k) = Σ(k = 1 to n) (2/k − 2/(k + 1))    mun:sum-termwise a := 1, b := n, from 2, 3, 5\n                                 = 2/1 − 2/(n + 1)                    thm:sum-telescopes a := 1, b := n, from 4\n                                 = 3 − 2/(n + 1)                      arithmetic\n".to_string(),
+                Some("    4.1.  Σ(k = 1 to n) 1/T(k) = 2 − 2/(n + 1)\n          calculation\n            Σ(k = 1 to n) 1/T(k) = Σ(k = 1 to n) (2/k − 2/(k + 1))    mun:sum-termwise a := 1, b := n, from 2, 3\n                                 = 2 − 2/(n + 1)                      thm:sum-telescopes a := 1, b := n\n".to_string()),
+                "    4.1.  Σ(k = 1 to n) 1/T(k) = 3 − 2/(n + 1)\n          calculation\n            Σ(k = 1 to n) 1/T(k) = Σ(k = 1 to n) (2/k − 2/(k + 1))    mun:sum-termwise a := 1, b := n, from 2, 3\n                                 = 2/1 − 2/(n + 1)                    thm:sum-telescopes a := 1, b := n\n                                 = 3 − 2/(n + 1)                      arithmetic\n".to_string(),
             )],
             "names arithmetic for 2/1 − 2/(n + 1) = 3 − 2/(n + 1), which is false",
         ),
@@ -467,9 +467,9 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "give a method that combines letters for a fact of numerals alone",
             vec![
-                edit("proofs/wiedijk/sqrt2-irrational.proof", Some("          requires 2 > 1: arithmetic\n".to_string()), "          requires 2 > 1: inequalities\n".to_string()),
+                edit("proofs/hammack/sign-has-no-limit.proof", Some("    requires 0 < 1: arithmetic\n".to_string()), "    requires 0 < 1: inequalities\n".to_string()),
             ],
-            "gives inequalities for 2 > 1, which arithmetic can work out",
+            "gives inequalities for 0 < 1, which arithmetic can work out",
         ),
         // A closed claim with a square root that real arithmetic decides
         // cites it, as one of numerals alone cites arithmetic.
@@ -614,7 +614,7 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "membership named for a claim that is no membership",
             vec![
-                edit("proofs/wiedijk/triangular-reciprocals.proof", Some("    def:series-sum L := 2, from 8\n".to_string()), "    membership, from 8\n".to_string()),
+                edit("proofs/wiedijk/triangular-reciprocals.proof", Some("    def:series-sum L := 2, from 6\n".to_string()), "    membership, from 6\n".to_string()),
             ],
             "names membership for",
         ),
@@ -672,7 +672,7 @@ pub(super) fn cases() -> Vec<Case> {
             vec![
                 edit("proofs/hammack/constant-multiple-limit.proof", Some("    4.2.  ε/(|c| + 1) ∈ ℝ\n          membership".to_string()), "    4.2.  ε/(|c| + 1) ∈ ℝ. |c| + 1 ∈ ℝ.\n          membership".to_string()),
             ],
-            "step 4.2 claims 2 sentences by membership, which says one term is in a number system; each is a step of its own",
+            "step 4.2 claims 2 sentences by membership, which says one term is in a number system or a set of square matrices; each is a step of its own",
         ),
         // A plain inequalities step adds its lines as they stand; a claim
         // that follows only by another move is told the row it takes.
@@ -791,7 +791,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("2.  ⌊A⌋ ∈ ℝ\n    membership, from 1\n".to_string()),
                 "2.  ⌊A⌋ ∈ ℝ and ⌊A⌋ ∈ ℂ\n    membership, from 1\n".to_string(),
             )],
-            "step 2 claims 2 sentences by membership, which says one term is in a number system; each is a step of its own",
+            "step 2 claims 2 sentences by membership, which says one term is in a number system or a set of square matrices; each is a step of its own",
         ),
     ]
 }

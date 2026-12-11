@@ -1,5 +1,6 @@
 //! Unfolding definitions and hypotheses.
 
+use std::mem;
 use std::slice;
 
 use super::running::Folded;
@@ -1458,7 +1459,8 @@ impl<'a> Elaborator<'a> {
     }
 
     /// ( scope -> said ∈ set ) for a function's value f(x) by the type the
-    /// derivation names (`Shown::Valued`), f : D → E: the type a line the
+    /// derivation names (`Shown::Valued`), f : D → E, one-to-one or onto
+    /// read as a function (`as_function_type`): the type a line the
     /// derivation names, x in D as the derivation has it (`InDomain`), and
     /// the value in E (`ffvelcdm`), carried to `set` (`value_carried`). None
     /// where the type is not of `said`'s function, or what it names is not
@@ -1478,6 +1480,9 @@ impl<'a> Elaborator<'a> {
         let Some(held) = self.named_line(step, &typed, scope, facts)? else {
             return Ok(None);
         };
+        // A one-to-one or onto type read as the function's type, which
+        // `ffvelcdm` asks.
+        let (typed, held) = self.as_function_type(&(typed, held), scope);
         let term = self.to_term(said);
         let t = self.to_term(&typed);
         let ([point, function], [domain, codomain, typed_function]) =
@@ -2118,9 +2123,14 @@ impl<'a> Elaborator<'a> {
             // Numerals alone decide it, as they decide a step citing `real
             // arithmetic`, by the decider the checker asked
             // (`citing::numerals_hold`).
-            SuppliedBy::Numerals => {
+            // Two pairs apart are shown at the coordinate the checker
+            // recorded for this fact, not the step's reason's.
+            SuppliedBy::Numerals { apart } => {
                 let what = format!("{} asks {}", step.called(), step.claim.text());
-                Ok(Some(self.real_fact(wanted, scope, facts, &what)?))
+                let kept = mem::replace(&mut self.reason_apart, *apart);
+                let made = self.real_fact(wanted, scope, facts, &what);
+                self.reason_apart = kept;
+                Ok(Some(made?))
             }
             SuppliedBy::OnAPart { .. }
             | SuppliedBy::DefinedValues { .. }
@@ -2666,8 +2676,27 @@ impl<'a> Elaborator<'a> {
                         }
                     };
                     if let (Some(proof), Some(at)) = (proof, supplied.at) {
-                        // The line over the asked domain first, which an entry
-                        // naming the hypothesis takes (`by_entry`).
+                        // A define's values on the domain the item asks are
+                        // its type there (`defined_type_from_values`), the
+                        // hypothesis as the item states it, which an entry
+                        // naming the hypothesis takes first (`by_entry`).
+                        let defined_on_it =
+                            matches!(supplied.by, SuppliedBy::DefinedValues { .. })
+                                && over.is_none();
+                        if defined_on_it {
+                            let typed = self
+                                .defined_type_from_values(said, &proof, scope, facts)?;
+                            if let Built(made) = typed {
+                                items.push(ItemFact {
+                                    place: at.line,
+                                    said: made.typed.clone(),
+                                    proof: made.proof.clone(),
+                                });
+                                self.know(&given, made.typed, made.proof);
+                            }
+                        }
+                        // Otherwise the line over the asked domain first, which
+                        // an entry naming the hypothesis takes.
                         if let Some(domain) = over {
                             let carried = self.values_over(
                                 said, domain, &wanted, &proof, scope, facts,

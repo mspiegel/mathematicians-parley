@@ -1150,7 +1150,7 @@ assume m + n = k + 1 and n ≤ m                                        (C2)
     assume n = m                                                      (C6)
 
     16.5. |G(m, m)|·(m + m) = (m − m)·C(m + m, m)
-          thm:tie-count, from K4
+          thm:tie-count
 
     16.6. |G(m, n)|·(m + n) = (m − n)·C(m + n, m)
           substitute n = m (C6) into line 16.5

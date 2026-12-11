@@ -262,8 +262,8 @@ let t = |M| + 1, a real number                                        (D2)
                                        ≤ |a(n)·(b(n) − M)| + |M·(a(n) − L)|                    thm:triangle-inequality a := a(n)·(b(n) − M), b := M·(a(n) − L)
                                        < ε/2 + ε/2                                              7.20.14
                                        = ε                                                      algebra
-                   requires a(n)·(b(n) − M) ∈ ℝ: membership, from H1, H2, K2
-                   requires M·(a(n) − L) ∈ ℝ: membership, from H1, K2
+                   requires a(n)·(b(n) − M) ∈ ℝ: membership, from H1, H2
+                   requires M·(a(n) − L) ∈ ℝ: membership, from H1
 
     7.21. There exists N ∈ ℕ such that |a(n)·b(n) − L·M| < ε for all n ≥ N.
           exhibit, from 7.20

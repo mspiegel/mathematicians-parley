@@ -45,7 +45,6 @@ public import Parley.Items.Stdlib.Numbers
 public import Parley.Items.Stdlib.Sums
 public import Parley.Proofs.Wiedijk.LiouvilleNumber.PartialSumReal
 public import Parley.Proofs.Wiedijk.LiouvilleNumber.PartialSumStep
-public import Parley.Proofs.Wiedijk.LiouvilleNumber.TermsReal
 
 /-! Written from proofs/wiedijk/liouville-number.proof by parley build lean. -/
 
@@ -60,39 +59,38 @@ lemma scaled_sum_integer :
   replace h_n : 1 ≤ n := by omega
   induction n, h_n using LeanBridges.Functions.le_induction with
   | base =>
-    -- 1. lem:terms-real m := 1
-    -- 2. mun:sum-single a := 1, from 1
-    have s2 : (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = 1 / 2 ^ LeanBridges.Counting.factorial (1 : ℤ) := by exact (Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun k : ℤ => (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ))) (a := (1 : ℤ)))
-    -- 3. algebra, from D0, 2
-    have s3 : 2 ^ LeanBridges.Counting.factorial (1 : ℤ) * (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = 1 := by linear_combination (norm := (field)) (2 ^ LeanBridges.Counting.factorial (1 : ℤ)) * s2
-    -- 4. membership, from 3
-    exact ⟨(1 : ℤ), by exact_mod_cast (s3).symm⟩
+    -- 1. mun:sum-single a := 1
+    have s1 : (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = 1 / 2 ^ LeanBridges.Counting.factorial (1 : ℤ) := by exact (Parley.Items.Stdlib.Sums.mun_sum_single (t := (fun k : ℤ => (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ))) (a := (1 : ℤ)))
+    -- 2. algebra, from D0, 1
+    have s2 : 2 ^ LeanBridges.Counting.factorial (1 : ℤ) * (∑ k ∈ Finset.Icc (1 : ℤ) (1 : ℤ), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = 1 := by linear_combination (norm := (field)) (2 ^ LeanBridges.Counting.factorial (1 : ℤ)) * s1
+    -- 3. membership, from 2
+    exact ⟨(1 : ℤ), by exact_mod_cast (s2).symm⟩
   | succ n hK hIH =>
-    -- 5. lem:partial-sum-step
-    have s5 : (∑ k ∈ Finset.Icc (1 : ℤ) (n + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 1 / 2 ^ LeanBridges.Counting.factorial (n + 1) := by exact (Parley.Proofs.Wiedijk.LiouvilleNumber.PartialSumStep.partial_sum_step (n := n) (lt_of_lt_of_le zero_lt_one hK))
-    -- 6. def:factorial
-    have s6 : (LeanBridges.Counting.factorial (n + 1) : ℤ) = (LeanBridges.Counting.factorial n : ℤ) * (n + 1) := by exact (Parley.Items.Stdlib.Counting.def_factorial_3 (n := n) (le_of_lt (lt_of_lt_of_le zero_lt_one hK)))
-    -- 7. calculation
-    have s7 : (2 ^ LeanBridges.Counting.factorial (n + 1) : ℤ) = (2 ^ LeanBridges.Counting.factorial n) ^ n.toNat * 2 ^ LeanBridges.Counting.factorial n := by
+    -- 4. lem:partial-sum-step
+    have s4 : (∑ k ∈ Finset.Icc (1 : ℤ) (n + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 1 / 2 ^ LeanBridges.Counting.factorial (n + 1) := by exact (Parley.Proofs.Wiedijk.LiouvilleNumber.PartialSumStep.partial_sum_step (n := n) (lt_of_lt_of_le zero_lt_one hK))
+    -- 5. def:factorial
+    have s5 : (LeanBridges.Counting.factorial (n + 1) : ℤ) = (LeanBridges.Counting.factorial n : ℤ) * (n + 1) := by exact (Parley.Items.Stdlib.Counting.def_factorial_3 (n := n) (le_of_lt (lt_of_lt_of_le zero_lt_one hK)))
+    -- 6. calculation
+    have s6 : (2 ^ LeanBridges.Counting.factorial (n + 1) : ℤ) = (2 ^ LeanBridges.Counting.factorial n) ^ n.toNat * 2 ^ LeanBridges.Counting.factorial n := by
       calc (2 ^ LeanBridges.Counting.factorial (n + 1) : ℤ) = 2 ^ ((LeanBridges.Counting.factorial n : ℤ) * (n + 1)).toNat := by
-            have e_nat : LeanBridges.Counting.factorial (n + 1) = ((LeanBridges.Counting.factorial n : ℤ) * (n + 1)).toNat := by (have h := s6; omega)
+            have e_nat : LeanBridges.Counting.factorial (n + 1) = ((LeanBridges.Counting.factorial n : ℤ) * (n + 1)).toNat := by (have h := s5; omega)
             (have h := congrArg (fun t : ℕ => 2 ^ t) e_nat; push_cast at h ⊢; exact_mod_cast h)
         _ = (2 ^ LeanBridges.Counting.factorial n) ^ (n + 1).toNat := by exact (Parley.Items.Stdlib.Numbers.mun_power_of_power (a := (2 : ℤ)) (m := (LeanBridges.Counting.factorial n : ℤ)) (Nat.cast_nonneg _) (n := n + 1) (add_nonneg (le_of_lt (lt_of_lt_of_le zero_lt_one hK)) (by norm_num)))
         _ = (2 ^ LeanBridges.Counting.factorial n) ^ n.toNat * 2 ^ LeanBridges.Counting.factorial n := by exact (Parley.Items.Stdlib.Numbers.mun_exponent_step (a := (2 ^ LeanBridges.Counting.factorial n : ℤ)) (m := n) (le_of_lt (lt_of_lt_of_le zero_lt_one hK)))
-    -- 8. algebra, from 5
-    have s8 : 2 ^ LeanBridges.Counting.factorial (n + 1) * (∑ k ∈ Finset.Icc (1 : ℤ) (n + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = 2 ^ LeanBridges.Counting.factorial (n + 1) * (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 1 := by have hz1 : (2 ^ LeanBridges.Counting.factorial (n + 1) : ℚ) ≠ 0 := (by positivity); linear_combination (norm := (field)) (2 ^ LeanBridges.Counting.factorial (n + 1)) * s5
-    -- 9. substitute
-    have s9 : 2 ^ LeanBridges.Counting.factorial (n + 1) * (∑ k ∈ Finset.Icc (1 : ℤ) (n + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = (2 ^ LeanBridges.Counting.factorial n) ^ n.toNat * (2 ^ LeanBridges.Counting.factorial n * (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ))) + 1 := by
+    -- 7. algebra, from 4
+    have s7 : 2 ^ LeanBridges.Counting.factorial (n + 1) * (∑ k ∈ Finset.Icc (1 : ℤ) (n + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = 2 ^ LeanBridges.Counting.factorial (n + 1) * (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 1 := by have hz1 : (2 ^ LeanBridges.Counting.factorial (n + 1) : ℚ) ≠ 0 := (by positivity); linear_combination (norm := (field)) (2 ^ LeanBridges.Counting.factorial (n + 1)) * s4
+    -- 8. substitute
+    have s8 : 2 ^ LeanBridges.Counting.factorial (n + 1) * (∑ k ∈ Finset.Icc (1 : ℤ) (n + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = (2 ^ LeanBridges.Counting.factorial n) ^ n.toNat * (2 ^ LeanBridges.Counting.factorial n * (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ))) + 1 := by
       have c1 : 2 ^ LeanBridges.Counting.factorial (n + 1) * (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = (2 ^ LeanBridges.Counting.factorial n) ^ n.toNat * (2 ^ LeanBridges.Counting.factorial n * (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ))) := by
-        have s7_w : (2 ^ LeanBridges.Counting.factorial (n + 1) : ℚ) = (2 ^ LeanBridges.Counting.factorial n) ^ n.toNat * 2 ^ LeanBridges.Counting.factorial n := by have h := congrArg (fun x : ℤ => (x : ℚ)) s7; push_cast at h ⊢; linear_combination h
-        linear_combination (norm := (field)) ((∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ))) * s7_w
-      have row1 : 2 ^ LeanBridges.Counting.factorial (n + 1) * (∑ k ∈ Finset.Icc (1 : ℤ) (n + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = (2 ^ LeanBridges.Counting.factorial n) ^ n.toNat * (2 ^ LeanBridges.Counting.factorial n * (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ))) + 1 := Eq.subst (motive := (fun t : ℚ => 2 ^ LeanBridges.Counting.factorial (n + 1) * (∑ k ∈ Finset.Icc (1 : ℤ) (n + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = t + 1)) c1 s8
+        have s6_w : (2 ^ LeanBridges.Counting.factorial (n + 1) : ℚ) = (2 ^ LeanBridges.Counting.factorial n) ^ n.toNat * 2 ^ LeanBridges.Counting.factorial n := by have h := congrArg (fun x : ℤ => (x : ℚ)) s6; push_cast at h ⊢; linear_combination h
+        linear_combination (norm := (field)) ((∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ))) * s6_w
+      have row1 : 2 ^ LeanBridges.Counting.factorial (n + 1) * (∑ k ∈ Finset.Icc (1 : ℤ) (n + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = (2 ^ LeanBridges.Counting.factorial n) ^ n.toNat * (2 ^ LeanBridges.Counting.factorial n * (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ))) + 1 := Eq.subst (motive := (fun t : ℚ => 2 ^ LeanBridges.Counting.factorial (n + 1) * (∑ k ∈ Finset.Icc (1 : ℤ) (n + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = t + 1)) c1 s7
       exact row1
-    -- 10. membership, from IH
-    have s10 : ∃ m : ℤ, (m : ℚ) = (2 ^ LeanBridges.Counting.factorial n) ^ n.toNat * (2 ^ LeanBridges.Counting.factorial n * (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ))) + 1 := by
+    -- 9. membership, from IH
+    have s9 : ∃ m : ℤ, (m : ℚ) = (2 ^ LeanBridges.Counting.factorial n) ^ n.toNat * (2 ^ LeanBridges.Counting.factorial n * (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ))) + 1 := by
       have whole1 : ∃ m : ℤ, (m : ℚ) = 2 ^ LeanBridges.Counting.factorial n * (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) := by obtain ⟨m, hm⟩ := hIH; exact ⟨m, by exact_mod_cast hm⟩
       exact ⟨((2 ^ LeanBridges.Counting.factorial n) ^ n.toNat * (Classical.choose whole1 : ℤ) + 1), by (push_cast; simp only [Classical.choose_spec whole1])⟩
-    -- 11. substitute (2^(n!))^n·(2^(n!)·s(n)) + 1 = 2^((n + 1)!)·s(n + 1) (line 9) into line 10
-    exact Eq.subst (motive := (fun t : ℚ => ∃ m : ℤ, (m : ℚ) = t)) s9.symm s10
+    -- 10. substitute (2^(n!))^n·(2^(n!)·s(n)) + 1 = 2^((n + 1)!)·s(n + 1) (line 8) into line 9
+    exact Eq.subst (motive := (fun t : ℚ => ∃ m : ℤ, (m : ℚ) = t)) s8.symm s9
 
 end Parley.Proofs.Wiedijk.LiouvilleNumber.ScaledSumInteger

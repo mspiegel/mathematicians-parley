@@ -657,7 +657,8 @@ pub fn wanted_reading(g: &Grammar, node: &Node, want: &str) -> Option<Node> {
 /// one way (`GOALS.md` decision 18).
 ///
 /// It declines where the reading waits on the sort of a letter nothing has
-/// given one (`Stop::Waits`).
+/// given one (`Stop::Waits`), and a sentence no reading takes whole is a
+/// defect.
 pub(super) fn parse(
     text: &str,
     lexing: Lexing,
@@ -666,16 +667,50 @@ pub(super) fn parse(
     path: &str,
     line: usize,
 ) -> Checked<Route<Node>> {
-    let tokens = g.tokens(text, lexing, path, line)?;
+    match parse_whole(text, lexing, g, sorts, path, line)? {
+        Parse::Read(node) => Ok(Built(node)),
+        Parse::Waits(why) => Ok(Declined(why)),
+        Parse::Unread(problem) => Err(problem),
+    }
+}
+
+/// What reading a sentence comes to, short of a defect in the text.
+pub(super) enum Parse {
+    Read(Node),
+    /// The reading waits on the sort of a letter nothing has given one.
+    Waits(Decline),
+    /// No reading takes the sentence whole, for the reason the problem says
+    /// (`Stop::Unread`).
+    Unread(Problem),
+}
+
+/// `parse`, with a sentence no reading takes whole given back as such: of
+/// a tree a tool printed, that is the page not writing the tree as itself,
+/// which the tool asks (`page::read_back`).
+pub(super) fn parse_whole(
+    text: &str,
+    lexing: Lexing,
+    g: &Grammar,
+    sorts: &Sorts,
+    path: &str,
+    line: usize,
+) -> Checked<Parse> {
+    // Text with no token at some place is text no reading takes, the one
+    // way cutting it into tokens fails (`tokenise`).
+    let tokens = match g.tokens(text, lexing, path, line) {
+        Ok(tokens) => tokens,
+        Err(uncut) => return Ok(Parse::Unread(uncut)),
+    };
     let found = g
         .readings
         .find(text, |kept| kept.found(sorts, &g.phrases).cloned());
     if let Some(found) = found {
-        return Ok(Built(found));
+        return Ok(Parse::Read(found));
     }
     let node = match read(text, &tokens, g, sorts, path, line) {
         Ok(node) => node,
-        Err(Stop::Waits(why)) => return Ok(Declined(why)),
+        Err(Stop::Waits(why)) => return Ok(Parse::Waits(why)),
+        Err(Stop::Unread(problem)) => return Ok(Parse::Unread(problem)),
         Err(Stop::Defect(problem)) => return Err(problem),
     };
     g.readings.change(
@@ -683,7 +718,7 @@ pub(super) fn parse(
         || SentenceReadings::of(&tokens),
         |kept| kept.keep(node.clone(), sorts, &g.phrases),
     );
-    Ok(Built(node))
+    Ok(Parse::Read(node))
 }
 
 /// Read the sentence's tokens into one node, or say why there is none.
@@ -740,12 +775,14 @@ fn read(
     // tried along the way gave.
     if read.is_none() || p.i != tokens.len() {
         if let Some(why) = &p.unimported {
-            return Err(
-                Problem::new(path, line, format!("{}: {why}", repr(text))).into()
-            );
+            return Err(Stop::Unread(Problem::new(
+                path,
+                line,
+                format!("{}: {why}", repr(text)),
+            )));
         }
         if let Some(hyphen) = stray_hyphen(tokens) {
-            return Err(Problem::new(
+            return Err(Stop::Unread(Problem::new(
                 path,
                 line,
                 format!(
@@ -753,12 +790,11 @@ fn read(
                     repr(text),
                     repr(&near_token(text, hyphen))
                 ),
-            )
-            .into());
+            )));
         }
     }
     let Some(node) = read else {
-        return Err(Problem::new(path, line, p.why()).into());
+        return Err(Stop::Unread(Problem::new(path, line, p.why())));
     };
     if p.i != tokens.len() {
         // A reading that went further than the one that stopped here, and
@@ -767,9 +803,11 @@ fn read(
         if let Some((at, why)) = &p.refused {
             if *at > p.i {
                 let why = why.said();
-                return Err(
-                    Problem::new(path, line, format!("{}: {why}", repr(text))).into()
-                );
+                return Err(Stop::Unread(Problem::new(
+                    path,
+                    line,
+                    format!("{}: {why}", repr(text)),
+                )));
             }
         }
         // Where the rest starts inside a word, the word is named whole
@@ -782,7 +820,7 @@ fn read(
                 "contradicting" | "which" => "; a step reaching the opposite of an earlier line names it after its reasons on its method line, as `inequalities, from 3.1, contradicting 3.4`, and `, which is impossible` follows only a closed claim",
                 _ => "",
             };
-            return Err(Stop::Defect(Problem::new(
+            return Err(Stop::Unread(Problem::new(
                 path,
                 line,
                 format!(
@@ -792,7 +830,7 @@ fn read(
                 ),
             )));
         }
-        return Err(Stop::Defect(Problem::new(
+        return Err(Stop::Unread(Problem::new(
             path,
             line,
             format!(
@@ -1195,7 +1233,17 @@ fn set_read(
     at: usize,
     found: &Found,
 ) -> Result<Option<Sort>, Stop> {
-    let end = set_end(sentence.tokens, at);
+    set_read_to(sentence, at, set_end(sentence.tokens, at), found)
+}
+
+/// `set_read` of the tokens from `at` up to, not including, `end`: the X
+/// and Y of `f : X → Y`, which the arrow and not a word ends.
+fn set_read_to(
+    sentence: &Sentence,
+    at: usize,
+    end: usize,
+    found: &Found,
+) -> Result<Option<Sort>, Stop> {
     if end <= at {
         return Ok(None);
     }
@@ -1368,7 +1416,23 @@ fn bound_sorts(
             .filter(|_| tokens[i + 2].kind == TokenKind::Name);
         let to = single(arrow + 1, tokens.get(arrow + 2));
         let whole = |set: &str| holds(&sort_of(set)).and_then(|s| s.full().cloned());
-        let sort = match (from.and_then(whole), to.and_then(whole)) {
+        // A side written out, `{0, …, n − 1}` or `the n × n matrices over
+        // ℂ`, by what the set it reads as holds.
+        let found = Found { sorts, bound: &out };
+        let read_whole = |at: usize, end: usize| -> Result<Option<Whole>, Stop> {
+            Ok(set_read_to(sentence, at, end, &found)?
+                .and_then(|s| holds(&s))
+                .and_then(|s| s.full().cloned()))
+        };
+        let from = match from.and_then(whole) {
+            Some(a) => Some(a),
+            None => read_whole(i + 2, arrow)?,
+        };
+        let to = match to.and_then(whole) {
+            Some(b) => Some(b),
+            None => read_whole(arrow + 1, type_end(tokens, arrow + 1))?,
+        };
+        let sort = match (from, to) {
             (Some(a), Some(b)) => {
                 Sort::whole(Whole::Function(Arc::new(a), Arc::new(b)))
                     .unwrap_or_default()
@@ -1378,6 +1442,21 @@ fn bound_sorts(
         out.entry(f.text).or_insert(sort);
     }
     Ok(out.into_iter().collect())
+}
+
+/// Where the Y of `f : X → Y` written from `at` ends: at the first `with`
+/// or comma outside the brackets it opens, or at the end of the sentence.
+fn type_end(tokens: &[Token], at: usize) -> usize {
+    let mut depth = 0i32;
+    for (j, t) in tokens.iter().enumerate().skip(at) {
+        match t.text.as_str() {
+            "(" | "{" | "[" => depth += 1,
+            ")" | "}" | "]" => depth -= 1,
+            "with" | "," if depth == 0 => return j,
+            _ => {}
+        }
+    }
+    tokens.len()
 }
 
 /// Whether a notation is tried where the text may write it (`apply`),
@@ -1522,6 +1601,11 @@ type Reading = Result<Option<Node>, Stop>;
 enum Stop {
     /// The text is wrong whatever its letters are: a defect.
     Defect(Problem),
+    /// No reading takes the text whole, for the reason said: tokens left
+    /// over, or a reading turned away. Of the page's text a defect; of a
+    /// tree a tool printed and reads back, the answer that the page does
+    /// not write the tree as itself (`page::read_back`).
+    Unread(Problem),
     /// The text reads several ways, and what would tell them apart is the
     /// sort of a letter nothing has given one yet. Where the sorts are
     /// still being found (`sorts::infer`) that is the ordinary course of a

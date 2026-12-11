@@ -11,11 +11,12 @@
 use super::*;
 use crate::lean::doc::bridges::BridgeModule;
 use crate::lean::doc::{Op, Source, TermKind};
+use crate::lean::sets::decided_cases;
 use crate::notations::{
-    ADJUGATE, APPLICATION, COLUMN_REPLACED, COMPLEX_MATRICES, COMPLEX_VECTORS,
-    DETERMINANT, IDENTITY_MATRIX, MATRIX_DIFFERENCE, MATRIX_ENTRY, MATRIX_POWER,
-    MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM, MATRIX_TIMES_VECTOR, REAL_MATRICES,
-    REAL_VECTORS, SCALAR_TIMES_MATRIX, VECTOR_ENTRY, ZERO_MATRIX,
+    ADJUGATE, APPLICATION, BY_CASES, COLUMN_REPLACED, COMPLEX_MATRICES,
+    COMPLEX_VECTORS, DETERMINANT, IDENTITY_MATRIX, MATRIX_DIFFERENCE, MATRIX_ENTRY,
+    MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM, MATRIX_TIMES_VECTOR,
+    REAL_MATRICES, REAL_VECTORS, SCALAR_TIMES_MATRIX, VECTOR_ENTRY, ZERO_MATRIX,
 };
 
 /// Where the bridges' matrix definitions are.
@@ -71,6 +72,28 @@ fn widest(a: &Printed, b: &Printed) -> Option<LeanType> {
     }
 }
 
+/// Whether a matrix of type `have` is one of type `want`: the same sizes,
+/// its entries in a type `want`'s entries hold, a real matrix being a
+/// complex one as the page reads it. Any other type only where the two
+/// are one.
+fn within(have: &LeanType, want: &LeanType) -> bool {
+    match (have, want) {
+        (
+            LeanType::Matrix {
+                rows,
+                columns,
+                entries: own,
+            },
+            LeanType::Matrix {
+                rows: wanted_rows,
+                columns: wanted_columns,
+                entries: wanted,
+            },
+        ) => rows == wanted_rows && columns == wanted_columns && own <= wanted,
+        _ => have == want,
+    }
+}
+
 /// The type of the entries a matrix's or a vector's Lean type holds.
 fn entries_in(ty: &LeanType) -> Option<Num> {
     match ty {
@@ -119,6 +142,15 @@ impl Writer<'_> {
             .filter_map(|ty| match ty {
                 LetterType::Matrix { entries, .. }
                 | LetterType::Vector { entries, .. } => Some(*entries),
+                // A map into a set of matrices, B of `B : {0, …, n} → the n
+                // × n matrices over ℂ`, by what its values hold.
+                LetterType::Map {
+                    to: Members::Matrices(ty),
+                    ..
+                } => match &**ty {
+                    LeanType::Matrix { entries, .. } => Some(*entries),
+                    _ => None,
+                },
                 _ => None,
             })
             .max()
@@ -352,6 +384,18 @@ impl Writer<'_> {
             }
             // A value of a map into a set of matrices, `B k`.
             (APPLICATION, [f, x]) => self.matrix_value(f, x),
+            // B(k) if k ∈ {0, …, n − 1}, the zero matrix otherwise: Lean's
+            // `ite`, as a value by cases of numbers.
+            (BY_CASES, [first, condition, otherwise]) => {
+                let (a, b) =
+                    match (self.matrix_term(first), self.matrix_term(otherwise)) {
+                        (Route::Built(a), Route::Built(b)) => (a, b),
+                        (Route::Declined(d), _) | (_, Route::Declined(d)) => {
+                            return Route::Declined(d)
+                        }
+                    };
+                self.formula(condition).map(|c| decided_cases(c, a, b))
+            }
             (MATRIX_SIGMA, _) => self.matrix_sum(node),
             (NAME, _) => match self.letters.get(node.text().as_str()) {
                 Some(ty @ (LetterType::Matrix { .. } | LetterType::Vector { .. })) => {
@@ -491,18 +535,29 @@ impl Writer<'_> {
         })
     }
 
-    /// A ∈ the n × m matrices over ℝ, of a letter Lean types so: its type
-    /// says it, so the claim is `True`. None for any other claim.
+    /// A ∈ the n × m matrices over ℝ, of a term Lean types so or as a
+    /// matrix of that size over a field ℝ holds, R·R in the matrices over
+    /// ℂ (`within`), a letter or
+    /// a matrix built from others, A·B(k) − 2·A: its type says it, the set
+    /// being all of that type, so the claim is `True`. None for any other
+    /// claim.
     pub fn matrix_claim(&self, node: &Node) -> Option<Route<Printed>> {
         let (MEMBERSHIP, [a, set]) = (node.notation(), node.children()) else {
             return None;
         };
         entries_of(set)?;
-        let typed = match (
-            self.matrix_letter(set)?,
-            self.letters.get(a.text().as_str()),
-        ) {
-            (Route::Built(wanted), Some(own)) => wanted == *own,
+        let wanted = self.matrix_letter(set)?;
+        let typed = match (&wanted, self.letters.get(a.text().as_str())) {
+            (Route::Built(wanted), Some(own)) if a.is_name() => {
+                within(&own.lean_type(), &wanted.lean_type())
+            }
+            (Route::Built(wanted), _) => match self.matrix_term(a) {
+                Route::Built(term) => term
+                    .ty
+                    .as_ref()
+                    .is_some_and(|ty| within(ty, &wanted.lean_type())),
+                Route::Declined(_) => false,
+            },
             _ => false,
         };
         Some(match typed {

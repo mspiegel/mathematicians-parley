@@ -556,7 +556,7 @@ impl<'a> Elaborator<'a> {
     ) -> Checked<Route<Proof>> {
         let apart = t!(divisor, "cc0", "wne");
         let kernel = self.to_term(divisor);
-        let Some(page) = self.page_node(&kernel) else {
+        let Some(page) = self.page_node(&kernel)? else {
             return Ok(self.no(
                 "{} is a divisor the page writes no way, which its ≠ 0 is read in",
                 &[&apart],
@@ -688,13 +688,19 @@ impl<'a> Elaborator<'a> {
                     match self.recorded_line(&from, &lines, scope)? {
                         Some(said) => {
                             let only = facts.filtered(|c, _| c.ends_with(&["wcel"]));
+                            let line = said.clone();
                             self.know(&only, said.claim, said.proof);
-                            self.written_nonzero(
+                            match self.written_nonzero(
                                 scope,
                                 &only,
                                 &OnceCell::new(),
                                 &shown,
-                            )?
+                            )? {
+                                Some(p) => Some(p),
+                                None => {
+                                    self.line_normalised(&line, &shown, scope, facts)?
+                                }
+                            }
                         }
                         None => None,
                     }
@@ -739,6 +745,69 @@ impl<'a> Elaborator<'a> {
             "nnne0d",
             &binds! {"ph" => scope, "A" => divisor},
             &[&member],
+        )))
+    }
+
+    /// ( scope -> shown =/= 0 ) from a line saying `d ≠ 0` of a term d spelt
+    /// otherwise, where the normaliser spells d and `shown` alike: the
+    /// checker records y shown not zero by `1·y ≠ 0`, one fact in two
+    /// spellings with its identity element dropped. None where the line
+    /// says no `≠ 0`, or of a term spelt otherwise.
+    fn line_normalised(
+        &mut self,
+        line: &ProvedClaim,
+        shown: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        // `d ≠ 0` is held as `d =/= 0` or as `-. d = 0` (`neqned`).
+        let said = self.to_term(&line.claim);
+        let (d, apart) = match (said.label(), said.children()) {
+            (Some("wne"), [d, zero]) if zero.label() == Some("cc0") => {
+                (self.rpn(d), line.proof.clone())
+            }
+            (Some("wn"), [equal]) => match (equal.label(), equal.children()) {
+                (Some("wceq"), [d, zero]) if zero.label() == Some("cc0") => {
+                    let d = self.rpn(d);
+                    let apart = self.b.ap(
+                        "neqned",
+                        &binds! {"ph" => scope, "A" => &d, "B" => "cc0"},
+                        &[&line.proof],
+                    );
+                    (d, apart)
+                }
+                _ => return Ok(None),
+            },
+            _ => return Ok(None),
+        };
+        // The two meet where the normaliser spells them alike, 1·y and y as
+        // 1·y¹; it asks that the letters are numbers as the page says once.
+        let mut w = Work::plain(scope, facts);
+        let labels = self.b.flabel.clone();
+        let (line_term, shown_term) = (self.to_term(&d), self.to_term(shown));
+        let Built((line_items, line_same)) =
+            w.e.normalize(&mut self.ask(&w.spec), &line_term, &labels)?
+        else {
+            return Ok(None);
+        };
+        let Built((shown_items, shown_same)) =
+            w.e.normalize(&mut self.ask(&w.spec), &shown_term, &labels)?
+        else {
+            return Ok(None);
+        };
+        let spelt = Emitter::spell_run(&line_items);
+        if spelt != Emitter::spell_run(&shown_items) {
+            return Ok(None);
+        }
+        let alike = self.b.ap(
+            "eqtr4d",
+            &binds! {"ph" => scope, "A" => &d, "B" => &spelt, "C" => shown},
+            &[&line_same, &shown_same],
+        );
+        Ok(Some(self.b.ap(
+            "eqnetrrd",
+            &binds! {"ph" => scope, "A" => &d, "B" => shown, "C" => "cc0"},
+            &[&alike, &apart],
         )))
     }
 

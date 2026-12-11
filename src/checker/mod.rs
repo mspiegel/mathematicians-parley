@@ -1895,9 +1895,23 @@ fn requires_lines(thm: &Theorem, known: &Known) -> Vec<Node> {
 }
 
 fn check_nth(report: &mut Report, c: &mut Checking<'_>, i: usize) {
-    let (thm, k) = (&c.theorems[i], &c.known[i]);
+    let (theorems, known, clashes) = (c.theorems, c.known, c.clashes);
+    check_page(report, c, &theorems[i], &known[i], &clashes[i]);
+}
+
+/// Everything checked of a theorem as a page writes it: `check_theorem`,
+/// and of one that finds clean, whether each pair naming a letter for
+/// itself does work (`check_pairs_needed`). A theorem of the corpus
+/// (`check_nth`) and one an edit made (`check_cuts`) are asked the same.
+fn check_page(
+    report: &mut Report,
+    c: &mut Checking<'_>,
+    thm: &Theorem,
+    k: &Known<'_>,
+    clashes: &[infer::Clash],
+) {
     let before = report.problems.len();
-    check_theorem(report, c, thm, k, &c.clashes[i]);
+    check_theorem(report, c, thm, k, clashes);
     if report.problems.len() == before {
         check_pairs_needed(report, c, thm, k);
     }
@@ -2104,19 +2118,19 @@ impl<'a> Checking<'a> {
         let Some(thm) = theorems.iter().find(|t| t.name == cut.theorem) else {
             return vec![format!("{} has no theorem {}", cut.path, cut.theorem)];
         };
-        self.problems_of(thm, check_theorem)
+        self.problems_of(thm, Asked::Page)
     }
 
     /// Whether `thm`, a theorem with a line taken away, holds as written
     /// (`check_holds`). Whether each of its lines does work is not asked:
     /// what is asked is whether the line taken away did.
     fn holds(&mut self, thm: &Theorem) -> bool {
-        self.problems_of(thm, check_holds).is_empty()
+        self.problems_of(thm, Asked::Holds).is_empty()
     }
 
-    /// What `checks` find of `thm`, its lines read afresh: a theorem the
+    /// What `asked` finds of `thm`, its lines read afresh: a theorem the
     /// corpus does not hold as written, one with a line taken away.
-    fn problems_of(&mut self, thm: &Theorem, checks: TheoremChecks) -> Vec<String> {
+    fn problems_of(&mut self, thm: &Theorem, asked: Asked) -> Vec<String> {
         let reader = formulas::read_with_citations(
             thm,
             self.env,
@@ -2132,9 +2146,21 @@ impl<'a> Checking<'a> {
             &library.targets,
         );
         let mut report = Report::default();
-        checks(&mut report, self, thm, &k, &reader.clashes);
+        match asked {
+            Asked::Holds => check_holds(&mut report, self, thm, &k, &reader.clashes),
+            Asked::Page => check_page(&mut report, self, thm, &k, &reader.clashes),
+        }
         report.problems.iter().map(|p| p.to_string()).collect()
     }
+}
+
+/// What `Checking::problems_of` asks of a theorem read afresh.
+#[derive(Clone, Copy)]
+enum Asked {
+    /// Whether it holds as written (`check_holds`).
+    Holds,
+    /// Everything a page is checked for (`check_page`).
+    Page,
 }
 
 /// What the item each obtain cites says there is, at the step
@@ -3101,11 +3127,9 @@ fn check_proofs_state_records(
     }
 }
 
-/// A set of checks of one theorem: `check_theorem`, or `check_holds`.
-type TheoremChecks =
-    fn(&mut Report, &Checking<'_>, &Theorem, &Known<'_>, &[infer::Clash]);
-
-/// Everything checked of one theorem, given the corpus read once.
+/// What one theorem is checked for, given the corpus read once, but for
+/// the pairs a page gives letters for themselves (`check_page`): a
+/// theorem the tools write for themselves is asked this alone.
 fn check_theorem(
     report: &mut Report,
     c: &Checking<'_>,
@@ -3600,6 +3624,8 @@ fn method_passes(report: &mut Report, c: &Checking<'_>, thm: &Theorem, k: &Known
     citations::check_exhibited(report, thm, library, k, c.partial);
     citations::check_instantiated(report, thm, library, k);
     citations::check_instance_claimed(report, thm, library, k);
+    // A requires line uses each line its method cites, as a step does.
+    formulas::check_method_cites_used(report, thm, library, k, c.scopes, c.partial);
 }
 
 /// The checks a step's justification answers to, which a chain line's own
@@ -3728,6 +3754,7 @@ fn check_passes(
     // the line than that its term is not the step's.
     formulas::check_requires_combined(report, thm, k, targets);
     citations::check_repeated(report, thm, library, k);
+    citations::check_item_restates(report, thm, library, k);
     citations::check_from_lines(report, thm, library, k, scopes, c.partial);
     citations::check_exhibited(report, thm, library, k, c.partial);
     citations::check_instantiated(report, thm, library, k);

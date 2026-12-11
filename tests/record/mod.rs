@@ -1000,7 +1000,8 @@ fn supplier(g: &Grammar, by: &SuppliedBy) -> String {
         }
         SuppliedBy::Bound { letter } => format!("bound {letter}"),
         SuppliedBy::Identity(met) => format!("identity {met:?}"),
-        SuppliedBy::Numerals => "numerals".to_string(),
+        SuppliedBy::Numerals { apart: None } => "numerals".to_string(),
+        SuppliedBy::Numerals { apart: Some(at) } => format!("numerals apart at {at:?}"),
         SuppliedBy::Either { side, by } => {
             format!("either {side:?} by {}", supplier(g, by))
         }

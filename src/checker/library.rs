@@ -940,8 +940,8 @@ impl<'a> Known<'a> {
 
     /// What a line writes (`writes`) and a subset it writes as "for all" of
     /// its members, as the page has it: what an item's search may be handed
-    /// by the line beyond what the search reads of it itself, a function's
-    /// type or a term at every point (`citations::does_other_work`).
+    /// by the line beyond what the search reads of it itself, as a define's
+    /// argument in its domain (`citations::says_domain`).
     pub fn writes_with_members(&self, stated: &Stated) -> Vec<Node> {
         self.says(stated)
             .iter()

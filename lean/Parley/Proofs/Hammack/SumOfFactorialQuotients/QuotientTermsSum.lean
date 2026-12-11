@@ -38,9 +38,7 @@ namespace Parley.Proofs.Hammack.SumOfFactorialQuotients.QuotientTermsSum
 
 theorem quotient_terms_sum (n : ℤ) (hH1 : 0 < n) (t : ℤ → ℝ) (hH3 : ∀ k : ℤ, 0 < k → t k = (k : ℝ) / (LeanBridges.Counting.factorial (k + 1) : ℝ)) :
     (∑ k ∈ Finset.Icc (1 : ℤ) n, (t k : ℝ)) = (∑ k ∈ Finset.Icc (1 : ℤ) n, ((k : ℝ) / (LeanBridges.Counting.factorial (k + 1) : ℝ) : ℝ)) := by
-  -- 1. proof
-  -- what this block shows, Lean's types give
-  -- 2. mun:sum-termwise a := 1, b := n, from H3, 1
+  -- 1. mun:sum-termwise a := 1, b := n, from H3
   exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := t) (u := (fun k : ℤ => (k : ℝ) / (LeanBridges.Counting.factorial (k + 1) : ℝ))) (a := (1 : ℤ)) (b := n) (fun k h_k => hH3 k (lt_of_lt_of_le (by norm_num) (Finset.mem_Icc.mp h_k).1)))
 
 end Parley.Proofs.Hammack.SumOfFactorialQuotients.QuotientTermsSum

@@ -114,7 +114,8 @@ out at that step.
   or `WITHIN` (`OnAPart`, `Narrowed`); a defined function's type on a set,
   said of its values there by a line, `for all i ∈ {1, …, m + 1}, q(i) ∈ ℝ`
   of `q : {1, …, m + 1} → ℝ` (`DefinedValues`), with where that line
-  stands; Metamath reads both, and Lean, which proves the guard over the
+  stands, which on the define's own domain the step accepts only with the
+  define cited beside it (`check_defined_types`); Metamath reads both, and Lean, which proves the guard over the
   whole type, does not; a fact numerals alone settle in plain arithmetic,
   `0 < 1/3` (`Numerals`, `citing::numerals_hold`), which Metamath proves
   as it proves a step citing `real arithmetic`, and Lean by `norm_num`; an

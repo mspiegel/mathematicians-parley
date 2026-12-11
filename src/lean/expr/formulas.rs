@@ -10,8 +10,8 @@ use crate::notations::{
     BICONDITIONAL, BIJECTION, COMMA_CONJUNCTION, CONDITIONAL, CONTINUOUS, DEFINED_AT,
     DERIVATIVE, DIFFERENTIABLE, DISJUNCTION, EQUAL_CHAIN, EXISTS, FOR_ALL_SETS,
     FUNCTIONS_FROM, FUNCTION_LIMIT, FUNCTION_ON, FUNCTION_TYPE, HOLDS_OF, IMPLICATION,
-    INCIDENT, JOINS, LISTED_FOUR, LISTED_THREE, LISTED_TWO, NTH_DERIVATIVE, OPEN, PAIR,
-    PERMUTATIONS, POWER, POWERSET, SINGLETON, SUBSET, TENDS_TO, THERE_IS_SOME,
+    INCIDENT, JOINS, LISTED_FOUR, LISTED_THREE, LISTED_TWO, MAP, NTH_DERIVATIVE, OPEN,
+    PAIR, PERMUTATIONS, POWER, POWERSET, SINGLETON, SUBSET, TENDS_TO, THERE_IS_SOME,
 };
 
 impl Writer<'_> {
@@ -179,8 +179,14 @@ impl Writer<'_> {
         }
         // f is a function on a set: a Lean function is one on every set of
         // the type it takes, its values off the set none of the page's. Of
-        // numbers, a set of numbers it takes; of things, a set of things.
+        // numbers, a set of numbers it takes; of things, a set of things. A
+        // map is a function on the domain it writes.
         if let (FUNCTION_ON, [f, set]) = (node.notation(), node.children()) {
+            if let (MAP, [_, domain, _]) = (f.notation(), f.children()) {
+                if domain.by_shape() == set.by_shape() {
+                    return Route::Built(Printed::truth());
+                }
+            }
             let takes =
                 match (self.letters.get(f.text().as_str()), self.set_members(set)) {
                     (

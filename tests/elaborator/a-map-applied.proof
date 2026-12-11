@@ -14,20 +14,20 @@ theorem a-value-assumed
   let f : ℝ → ℝ    (H1)
   let x ∈ ℝ    (H2)
   assume f(x) = 3    (H3)
-  then f(x) = 3
+  then f(x) + 1 = 4
 
-1.  f(x) = 3
-    restate H3
+1.  f(x) + 1 = 4
+    algebra, from H3
 
 theorem a-function-letter-given-as-a-map
   note        A citation giving a function letter as a map reads the letter applied as the map's rule there, and the map is a function on its domain said once: function-into gives its type from its values.
   let x ∈ ℝ    (H1)
   assume x + 1 = 3    (H2)
-  then x + 1 = 3
+  then x + 1 + 1 = 4
 
 1.  For all y ∈ ℝ, y + 1 ∈ ℝ.
     membership
 
-2.  x + 1 = 3
+2.  x + 1 + 1 = 4
     thm:a-value-assumed f := (the map sending y ∈ ℝ to y + 1), from H2
     requires (the map sending y ∈ ℝ to y + 1) : ℝ → ℝ: mun:function-into, from 1

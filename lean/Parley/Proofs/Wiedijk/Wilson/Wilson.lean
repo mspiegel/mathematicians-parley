@@ -351,7 +351,7 @@ theorem wilson (p : ℤ) (hH1 : 0 < p) (hH2 : Nat.Prime p.toNat) :
       -- 5.15.8. mun:congruent-in-range, from 5.15.1, 5.15.6, 5.15.7
       have r613_1 : f a ∈ Finset.Icc (2 : ℤ) (p - 2) := by exact (s5_13 a hK9)
       exact (Parley.Items.Stdlib.Divisibility.mun_congruent_in_range (n := p) hH1 (x := f (f a)) s5_15_1 (y := a) s5_15_7 s5_15_6)
-    -- 5.16. mun:function-into, from D1, 5.13
+    -- 5.16. mun:function-into, from 5.13
     have s5_16 : Set.MapsTo f (Set.Icc (2 : ℤ) (p - 2) : Set ℤ) (Set.Icc (2 : ℤ) (p - 2) : Set ℤ) := by exact (Parley.Items.Stdlib.Functions.mun_function_into (E := f) (X := (Set.Icc (2 : ℤ) (p - 2) : Set ℤ)) (Y := (Set.Icc (2 : ℤ) (p - 2) : Set ℤ)) (by simpa only [Finset.mem_Icc, Set.mem_Icc] using s5_13))
     -- 5.17. mun:range-finite
     have s5_17 : (Set.Icc (2 : ℤ) (p - 2) : Set ℤ).Finite := by exact (Parley.Items.Stdlib.Sums.mun_range_finite (a := (2 : ℤ)) (b := p - 2))

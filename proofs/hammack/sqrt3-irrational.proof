@@ -150,7 +150,6 @@ theorem sqrt3-irrational
 
     2.11. There is d ∈ ℤ with d > 1, d divides p, and d divides q.
           exhibit, from 2.5, 2.10, contradicting 2.1
-          requires 3 > 1: arithmetic
 
 3.  √3 is irrational
     def:irrational x := √3, from 2

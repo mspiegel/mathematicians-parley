@@ -1107,6 +1107,12 @@ pub fn closed_nonzero(divisor: &Node) -> bool {
     value(divisor).is_some_and(|v| !v.is_zero())
 }
 
+/// The value of a term of numerals alone as `arithmetic` works it out, 1
+/// of 1^(−2); None where a letter stands in it, or it has no value.
+pub fn closed_value(term: &Node) -> Option<BigRational> {
+    value(term)
+}
+
 /// Whether a term of numerals alone is positive, or at least 0 where
 /// `strict` is false: 3, 2·5, 0 of the second. False for a term with a
 /// letter in it.
@@ -1160,6 +1166,26 @@ pub fn stated_nonzero<'f>(
         })
 }
 
+/// The term a line of the shapes `stated_nonzero` finds says is not zero,
+/// d of `d ≠ 0`, `0 ≠ d`, `0 < d`, `d > 0`, `d < 0` or `0 > d`; None for
+/// a line of no such shape.
+pub fn nonzero_subject(line: &Node) -> Option<&Node> {
+    let zero = |n: &Node| n.notation() == NUMERAL && n.text() == "0";
+    let pair = match (line.spelling(), line.notation(), line.children()) {
+        (_, LOGICAL_NOT, [inner]) => match (inner.notation(), inner.children()) {
+            (EQUALITY, [a, b]) => [a, b],
+            _ => return None,
+        },
+        (LESS | GREATER, _, [a, b]) => [a, b],
+        _ => return None,
+    };
+    match pair {
+        [a, b] if zero(b) => Some(a),
+        [a, b] if zero(a) => Some(b),
+        _ => None,
+    }
+}
+
 /// The value of a term built from numerals alone, worked out exactly; None
 /// where a letter stands in it, or a division by zero.
 fn value(term: &Node) -> Option<BigRational> {
@@ -1174,13 +1200,25 @@ fn value(term: &Node) -> Option<BigRational> {
             let d = value(b)?;
             (!d.is_zero()).then(|| value(a)).flatten().map(|n| n / d)
         }
+        // A whole exponent, below 0 too, as `arithmetic` works it out: 2^(−1)
+        // is 1/2, and a power of 0 below 0 has no value.
         (POWER | SUPERSCRIPT, _, [a, e]) => {
             let e = value(e)?;
-            let k = e.is_integer().then(|| e.to_integer().to_u32()).flatten()?;
+            if !e.is_integer() {
+                return None;
+            }
+            let k = e.to_integer().magnitude().to_u32()?;
             // Past a few hundred the number is not one a page writes, and
             // working it out is not the point.
             let base = value(a)?;
-            (k <= 512).then(|| pow(base, k as usize))
+            if k > 512 {
+                return None;
+            }
+            let raised = pow(base, k as usize);
+            match e.is_negative() {
+                false => Some(raised),
+                true => (!raised.is_zero()).then(|| raised.recip()),
+            }
         }
         // The operations whose records say `decided arithmetic`, worked out
         // where `arithmetic` works them out (`methods::field::closed_value`):

@@ -5,7 +5,8 @@
 //! term: each atom is in the system its line says, a sum, product or power
 //! to a numeral is in a system when its parts are, a difference or negation
 //! when the system holds negatives, and a quotient by a numeral in ℚ, ℝ or
-//! ℂ when its parts are. That is the least system the term is in; a claim of
+//! ℂ when its parts are, an identity element dropped first (`SYNTAX.md`),
+//! so 0 + 2^b is in ℕ. That is the least system the term is in; a claim of
 //! that one or a larger one is proved, and of a smaller one is refused,
 //! since the table is all the method reads.
 
@@ -148,6 +149,16 @@ fn least(t: &Term) -> usize {
         };
     }
     match t {
+        // An identity element goes without saying (`SYNTAX.md`): 0 on
+        // either side of + and the right of −, 1 on either side of · and the
+        // right of / and of a power. 0 + 2^b is 2^b, in ℕ.
+        Term::Add(a, z) | Term::Add(z, a) | Term::Sub(a, z)
+            if matches!(**z, Term::Num(0)) =>
+        {
+            least(a)
+        }
+        Term::Mul(a, u) | Term::Mul(u, a) if matches!(**u, Term::Num(1)) => least(a),
+        Term::Div(a, 1) | Term::Pow(a, 1) => least(a),
         Term::Num(0) => NAT0,
         Term::Num(_) => NAT,
         Term::Letter("a") => NAT,
@@ -200,10 +211,7 @@ fn node(g: &Grammar, t: &Term) -> Node {
         Term::Value(f) => made(
             g,
             "_(_)",
-            vec![
-                Node::name(Sort::of("function from number to number"), f),
-                letter("a"),
-            ],
+            vec![Node::name(Sort::of("function"), f), letter("a")],
         ),
         Term::TwoToB => made(g, "_^_", vec![numeral("2"), letter("b")]),
         Term::Remainder => made(g, "_ mod _", vec![letter("c"), letter("a")]),

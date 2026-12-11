@@ -32,7 +32,6 @@ public import Mathlib.Tactic.Positivity.Finset
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Parley.Items.Stdlib.Sums
-public import Parley.Proofs.Wiedijk.LiouvilleNumber.TermsReal
 
 /-! Written from proofs/wiedijk/liouville-number.proof by parley build lean. -/
 
@@ -42,11 +41,10 @@ namespace Parley.Proofs.Wiedijk.LiouvilleNumber.PartialSumStep
 
 lemma partial_sum_step (n : ℤ) (hH1 : 0 < n) :
     (∑ k ∈ Finset.Icc (1 : ℤ) (n + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 1 / 2 ^ LeanBridges.Counting.factorial (n + 1) := by
-  -- 1. lem:terms-real m := n + 1
-  -- 2. mun:sum-extended a := 1, from 1
-  have r215_1 : n ≥ 1 := by linarith only [hH1]
-  have s2 : (∑ k ∈ Finset.Icc (1 : ℤ) (n + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 1 / 2 ^ LeanBridges.Counting.factorial (n + 1) := by exact (Parley.Items.Stdlib.Sums.mun_sum_extended (t := (fun k : ℤ => (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ))) (a := (1 : ℤ)) (n := n) r215_1)
-  -- 3. algebra, from D0, 2
-  have hz1 : (2 ^ LeanBridges.Counting.factorial (n + 1) : ℚ) ≠ 0 := (by positivity); linear_combination (norm := (field)) s2
+  -- 1. mun:sum-extended a := 1
+  have r203_1 : n ≥ 1 := by linarith only [hH1]
+  have s1 : (∑ k ∈ Finset.Icc (1 : ℤ) (n + 1), (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) n, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) + 1 / 2 ^ LeanBridges.Counting.factorial (n + 1) := by exact (Parley.Items.Stdlib.Sums.mun_sum_extended (t := (fun k : ℤ => (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ))) (a := (1 : ℤ)) (n := n) r203_1)
+  -- 2. algebra, from D0, 1
+  have hz1 : (2 ^ LeanBridges.Counting.factorial (n + 1) : ℚ) ≠ 0 := (by positivity); linear_combination (norm := (field)) s1
 
 end Parley.Proofs.Wiedijk.LiouvilleNumber.PartialSumStep

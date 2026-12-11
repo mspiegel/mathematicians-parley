@@ -29,7 +29,6 @@ public import Mathlib.Tactic.Positivity.Finset
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Parley.Items.Stdlib.Sums
-public import Parley.Proofs.Wiedijk.LiouvilleNumber.TermsReal
 
 /-! Written from proofs/wiedijk/liouville-number.proof by parley build lean. -/
 
@@ -41,9 +40,8 @@ lemma partial_sum_real (m : ℤ) (hH1 : 0 < m) :
     True := by
   -- 1. D0, from H1
   have s1 : (∑ k ∈ Finset.Icc (1 : ℤ) m, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = (∑ k ∈ Finset.Icc (1 : ℤ) m, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) := rfl
-  -- 2. lem:terms-real
-  -- 3. mun:sum-real a := 1, b := m, from 2
-  -- 4. substitute Σ(k = 1 to m) 1/2^(k!) = s(m) (line 1) into line 3
+  -- 2. mun:sum-real a := 1, b := m
+  -- 3. substitute Σ(k = 1 to m) 1/2^(k!) = s(m) (line 1) into line 2
   exact trivial
 
 end Parley.Proofs.Wiedijk.LiouvilleNumber.PartialSumReal

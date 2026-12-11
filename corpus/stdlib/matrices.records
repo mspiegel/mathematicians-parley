@@ -69,3 +69,29 @@ theorem product-with-the-adjugate
               cofactors of row j: det(A) by expansion where i = j, and the
               determinant of a matrix with two equal rows, 0, where not.
   lean-proof  Matrix.mul_adjugate A
+
+theorem adjugate-of-a-characteristic-matrix
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  then        there is B : {0, …, n − 1} → the n × n matrices over ℂ with for all t ∈ ℂ, adj(t·(the n × n identity matrix) − A) = Σ(k = 0 to n − 1) t^k·B(k)
+  metamath-proof not yet implemented
+  note        Each entry of the adjugate is a cofactor, the determinant of
+              a matrix of n − 1 rows whose entries are each a number or t
+              less a number; a sum of products of n − 1 of them, it is a
+              polynomial in t of degree at most n − 1. B(k) holds the
+              coefficients of t^k.
+  lean-proof  not yet implemented
+
+theorem coefficients-of-equal-matrix-polynomials
+  let n ∈ ℕ                                                           (H1)
+  let d ∈ ℕ₀                                                          (H2)
+  let X : {0, …, d} → the n × n matrices over ℂ                       (H3)
+  let Y : {0, …, d} → the n × n matrices over ℂ                       (H4)
+  assume for all t ∈ ℂ, Σ(k = 0 to d) t^k·X(k) = Σ(k = 0 to d) t^k·Y(k)   (H5)
+  let k ∈ {0, …, d}                                                   (H6)
+  then        X(k) = Y(k)
+  metamath-proof not yet implemented
+  note        Entry (i, j) of each side is a polynomial in t, equal to the
+              other at every t, so their coefficients agree: X(k)(i, j) =
+              Y(k)(i, j) for every entry.
+  lean-proof  not yet implemented

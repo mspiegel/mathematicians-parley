@@ -13,7 +13,7 @@ use crate::matching;
 use crate::matching::{Defined, Definitions, Reading, Tree, Unfolds};
 use crate::methods::pairs::Coordinate;
 use crate::methods::surds::Verdict as Surd;
-use crate::methods::{field, pairs};
+use crate::methods::{field, matrix_membership, pairs};
 
 /// A claim a closure method is asked of: a step's own, or a requires line's
 /// read as the step it would be, with the requires lines above it among what
@@ -949,8 +949,9 @@ pub fn check_closed_by_arithmetic(
     check_closed_by(report, thm, Method::Arithmetic, &worked);
 }
 
-/// `membership` claims that a term is in a number system, and nothing else
-/// (`METHODS.md`), or that every member of a set has a term in one.
+/// `membership` claims that a term is in a number system or a set of square
+/// matrices, and nothing else (`METHODS.md`), or that every member of a set
+/// has a term in one.
 pub fn check_membership_claims(report: &mut Report, thm: &Theorem, known: &Known) {
     for step in &thm.steps {
         if !step.just.head.is(Method::Membership) {
@@ -964,8 +965,8 @@ pub fn check_membership_claims(report: &mut Report, thm: &Theorem, known: &Known
 
 /// Why a `membership` step's claim is none the method makes, or None where
 /// it is one, or does not read (`check_formulas` says so). One line, one
-/// step: a membership step says one term is in a number system, and two,
-/// as sentences or joined by "and", are two steps.
+/// step: a membership step says one term is in a number system or a set of
+/// square matrices, and two, as sentences or joined by "and", are two steps.
 pub(super) fn membership_claim_refused(step: &Step, known: &Known) -> Option<String> {
     fn says_membership(node: &Node) -> bool {
         if node.notation() == FOR_ALL && node.children().len() == 3 {
@@ -973,11 +974,12 @@ pub(super) fn membership_claim_refused(step: &Step, known: &Known) -> Option<Str
         }
         node.notation() == MEMBERSHIP
             && node.children().len() == 2
-            && node.children()[1].notation() == NUMBER_SYSTEMS
+            && (node.children()[1].notation() == NUMBER_SYSTEMS
+                || matrix_membership::decides(&node.children()[1]))
     }
     let many = |count: usize| {
         format!(
-            "{} claims {count} sentences by membership, which says one term is in a number system; each is a step of its own",
+            "{} claims {count} sentences by membership, which says one term is in a number system or a set of square matrices; each is a step of its own",
             step.called()
         )
     };
@@ -995,7 +997,7 @@ pub(super) fn membership_claim_refused(step: &Step, known: &Known) -> Option<Str
         }
         if !says_membership(&node) {
             return Some(format!(
-                "{} names membership for {sentence}, which says no term is in a number system",
+                "{} names membership for {sentence}, which says no term is in a number system or a set of square matrices",
                 step.called()
             ));
         }

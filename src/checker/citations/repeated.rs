@@ -7,6 +7,7 @@ use super::super::formulas::step_shown;
 use super::*;
 use crate::citing;
 use crate::corpus::proof;
+use crate::matching::same_statement;
 use crate::methods::membership;
 
 /// A requires line says something the step's other lines do not.
@@ -98,6 +99,56 @@ pub fn check_repeated(
                     ),
                 );
             }
+        }
+    }
+}
+
+/// A step citing an item claims something no line it cites already says:
+/// `t ⊆ A  def:subset, from 3.4`, where 3.4 says t ⊆ A, uses nothing the
+/// definition says, and gives a reason that is not the step's. Only the
+/// one statement is refused (`matching::same_statement`), not another the
+/// item makes equivalent: t ∈ 𝒫A from a line saying t ⊆ A is the
+/// definition of a power set at work (`GRAMMAR.md`), and R between T and S
+/// from R between S and T is the lemma that turns it.
+pub fn check_item_restates(
+    report: &mut Report,
+    thm: &Theorem,
+    library: &Library,
+    known: &Known,
+) {
+    for step in &thm.steps {
+        let Some(item) = step.just.cited_item() else {
+            continue;
+        };
+        if step.just.head.is(Method::Obtain) {
+            continue;
+        }
+        let parts = known.parts(step, library);
+        if parts.claims.is_empty() {
+            continue;
+        }
+        let scope = known.scope(step);
+        let restated = step.just.refs.iter().find(|r| {
+            // What the line writes, and not what it implies: a range line
+            // implies its bounds, which an item may well be cited to give.
+            let Some(stated) = scope.get(r.as_str()) else {
+                return false;
+            };
+            let said = known.writes(stated);
+            parts
+                .claims
+                .iter()
+                .all(|claim| said.iter().any(|s| same_statement(s, claim, known.ctx)))
+        });
+        if let Some(r) = restated {
+            report.say(
+                &thm.path,
+                step.just.line,
+                format!(
+                    "{} claims what {r} says, and {item} does nothing there",
+                    step.called()
+                ),
+            );
         }
     }
 }
@@ -429,24 +480,28 @@ pub(super) fn member_in(
     )
 }
 
-/// Whether a cited line, as `stated` says it, does work the item's search
-/// does not see: it states a function type the item asks for, or a sum's
-/// term at every point (`asks`), or says a defined function is applied
-/// inside its domain (`in_domain`, from `domains_asked`). A requires line
-/// citing an item is the step it would be, so it is asked this as a step
-/// is.
-pub(super) fn does_other_work(
-    stated: &[Node],
-    asks: &FamilyAsks,
+/// Whether the line `r` says that a function the proof defines is applied
+/// inside its domain (`in_domain`, from `domains_asked`): `m − 1 ∈ ℕ₀` for
+/// G(m − 1, n) of a G defined for m ∈ ℕ₀. The checker reads the name as its
+/// rule without asking, so the item's search never needs the line, and the
+/// kernel does. A membership the page says once at `step`, `m ∈ ℕ₀` of
+/// `let m ∈ ℕ₀`, is no such work: it goes without citing.
+pub(super) fn says_domain(
+    step: &Step,
+    r: &str,
     in_domain: &DomainsAsked,
     known: &Known,
-    library: &Library,
 ) -> bool {
-    stated.iter().any(|part| {
-        asks.states(part, known)
-            || in_domain.holds(part, known)
-            || asks.states_values(part, library)
-    })
+    known
+        .scope(step)
+        .get(r)
+        .map(|s| known.writes_with_members(s))
+        .unwrap_or_default()
+        .iter()
+        .any(|part| {
+            in_domain.holds(part, known)
+                && membership_said_once(part, step, known).is_none()
+        })
 }
 
 /// Whether the line `r` says a function's type, `H : [a, b] → ℝ`. A
@@ -567,15 +622,18 @@ pub fn check_surplus(
     scopes: &[FileScope],
     table: &Conditions,
 ) {
-    let defines: BTreeSet<&str> =
-        thm.defines.iter().map(|d| d.label.as_str()).collect();
     let functions = defined_functions(&proof::in_scope(thm, scopes));
+    let defined_names: BTreeSet<String> =
+        functions.iter().map(|f| f.name.clone()).collect();
+    let page_defines = PageDefines::of(thm, known, scopes);
 
     // A step holds where its item is supplied and concluded, and every
     // define it cites or reads out to meet its item has its arguments in
     // their domains: a line saying one is in its domain does work as surely
     // as one supplying a hypothesis. So does a line showing the condition
-    // of a partial operation the step writes (`formulas::step_shown`).
+    // of a partial operation the step writes (`formulas::step_shown`), and
+    // one giving a function type or a sum's term the item asks
+    // (`types_unstated`, `terms_unsaid`).
     // `requires_concluded` says its requires lines' items are known to
     // conclude them: a requires line's parts are read from its own lines
     // and none the step cites, so a step that holds holds that still with a
@@ -586,6 +644,9 @@ pub fn check_surplus(
             || !map_domains_unsaid(step, known, library).is_empty()
             || (!requires_concluded && !unconcluded(step, known, library).is_empty())
             || !domains_unsaid(step, &functions, known, library).is_empty()
+            || !page_defines
+                .step_types_unsaid(step, library, known)
+                .is_empty()
             || !step_shown(step, &thm.path, known, &library.targets, table)
             || !read_out_unplaced_at(thm, step, &functions, known, library).is_empty()
             || !unmet_codomains(
@@ -595,6 +656,15 @@ pub fn check_surplus(
                 known,
             )
             .is_empty()
+            || !unstated_types(
+                step,
+                &family_asks(step, known, library),
+                &defined_names,
+                library,
+                known,
+            )
+            .is_empty()
+            || !unsaid_terms(thm, step, library, known).is_empty()
         {
             return false;
         }
@@ -637,18 +707,11 @@ pub fn check_surplus(
             let facts = known.parts(&as_step, library);
             let mut named_refs: IndexSet<&String> = IndexSet::new();
             named_refs.extend(as_step.just.refs.iter());
-            let asks = family_asks(&as_step, known, library);
             let in_domain = domains_asked(thm, &as_step, scopes, known);
-            let scope = known.scope(step);
             for r in named_refs {
-                if defines.contains(r.as_str()) || in_a_domain(step, r, known) {
-                    continue;
-                }
-                let stated: Vec<Node> = scope
-                    .get(r)
-                    .map(|s| known.writes_with_members(s))
-                    .unwrap_or_default();
-                if does_other_work(&stated, &asks, &in_domain, known, library) {
+                if in_a_domain(step, r, known)
+                    || says_domain(step, r, &in_domain, known)
+                {
                     continue;
                 }
                 let mut lighter = as_step.clone();
@@ -700,7 +763,6 @@ pub fn check_surplus(
             fails_without(step, lighter, &ways, &facts, known, library)
         };
         let asks = family_asks(step, known, library);
-        let scope = known.scope(step);
         // Compared as formulas, so that `x∈ℤ` is `x ∈ ℤ`.
         let in_domain = domains_asked(thm, step, scopes, known);
         // Each line the step does without, taken away alone: a cited line,
@@ -711,14 +773,7 @@ pub fn check_surplus(
             // A function's type is named beside the function where its value
             // is cited (`READERS.md`, a function's type is cited for its
             // values), as a requires line names it.
-            if defines.contains(r.as_str()) || in_a_domain(step, r, known) {
-                continue;
-            }
-            let stated: Vec<Node> = scope
-                .get(r)
-                .map(|s| known.writes_with_members(s))
-                .unwrap_or_default();
-            if does_other_work(&stated, &asks, &in_domain, known, library) {
+            if in_a_domain(step, r, known) || says_domain(step, r, &in_domain, known) {
                 continue;
             }
             let mut lighter = step.clone();

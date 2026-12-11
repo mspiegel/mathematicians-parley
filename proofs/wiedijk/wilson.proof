@@ -615,7 +615,7 @@ theorem wilson
                   requires f(a) ∈ {2, …, p − 2}: instantiate a := a in line 5.13, from K9
 
     5.16. f : {2, …, p − 2} → {2, …, p − 2}
-          mun:function-into, from D1, 5.13
+          mun:function-into, from 5.13
           requires f is a function on {2, …, p − 2}: from D1
 
     5.17. {2, …, p − 2} is finite

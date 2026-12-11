@@ -145,7 +145,7 @@ let g(i) = e(i), for i ∈ S                                            (D3)
     def:onto, from 2, 6
 
 8.  There is a bijection from S to T.
-    def:bijection, from D1
+    def:bijection
     requires g : S → T is one-to-one and onto: def:one-to-one-onto, from 5, 7
 
 9.  S is finite

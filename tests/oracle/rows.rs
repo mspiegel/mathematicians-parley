@@ -7,8 +7,10 @@
 //!
 //! - rows: a cited line, then one to three rows, each the row above with
 //!   t added to both sides, both sides multiplied by a numeral other than
-//!   0 and the relation turned round where it is negative, an equation's
-//!   sides swapped, or the relation weakened. Such rows are taken; one row
+//!   0 and the relation turned round where it is negative, the sides
+//!   staying where they are written, an equation's sides swapped or an
+//!   order turned round by `restate`, or the relation weakened. Such rows
+//!   are taken; one row
 //!   made otherwise, multiplied by a negative number and not turned round,
 //!   added to on one side only, or weakened the wrong way, is refused;
 //! - transitivity: lines whose terms meet, chained in the order cited, and
@@ -82,10 +84,35 @@ fn numeral_said(c: &BigRational) -> String {
     }
 }
 
-/// One row: what it says, and the reason it names.
+/// One row: what it says, whether it is written larger side first, and the
+/// reason it names.
 struct Row {
     says: Relation,
+    /// Written larger side first, `a ≥ b` for b ≤ a: so a row is after a
+    /// negative multiplier, which turns the relation and leaves the sides
+    /// where they stand, and after a `restate` turning an order round.
+    turned: bool,
     reason: String,
+}
+
+/// A row as it is written: smaller side first, or larger side first with
+/// the relation turned where the row is.
+fn row_said(g: &Grammar, row: &Row) -> String {
+    if !row.turned {
+        return plain(g, &row.says);
+    }
+    let f = &row.says;
+    let rel = match f.rel {
+        Rel::Le => "≥",
+        Rel::Lt => ">",
+        Rel::Eq => "=",
+        Rel::Ne => "≠",
+    };
+    format!(
+        "{} {rel} {}",
+        g.print(&side(g, &f.high)),
+        g.print(&side(g, &f.low))
+    )
 }
 
 /// The rows written under `inequalities`, each with its reason beside it.
@@ -94,7 +121,7 @@ fn rows_written(g: &Grammar, rows: &[Row]) -> String {
     for row in rows {
         out.push_str(&format!(
             "\n      {}        {}",
-            plain(g, &row.says),
+            row_said(g, row),
             row.reason
         ));
     }
@@ -103,14 +130,11 @@ fn rows_written(g: &Grammar, rows: &[Row]) -> String {
 
 /// The row above with a manipulation, made as the table says, or, where
 /// `wrong`, otherwise: multiplied by a negative number and not turned
-/// round, added to on one side only, or weakened the wrong way. None where
-/// the manipulation drawn does not apply to the row.
-fn manipulated(
-    r: &mut Random,
-    g: &Grammar,
-    above: &Relation,
-    wrong: bool,
-) -> Option<Row> {
+/// round, added to on one side only, or weakened the wrong way. Each keeps
+/// its sides where the manipulation leaves them (`METHODS.md`, Rows). None
+/// where the manipulation drawn does not apply to the row.
+fn manipulated(r: &mut Random, g: &Grammar, row: &Row, wrong: bool) -> Option<Row> {
+    let above = &row.says;
     match r.below(4) {
         0 => {
             let t = if r.below(2) == 0 {
@@ -133,6 +157,7 @@ fn manipulated(
                     high,
                     rel: above.rel,
                 },
+                turned: row.turned,
                 reason,
             })
         }
@@ -145,18 +170,19 @@ fn manipulated(
                 (false, _) => ratio(2 + r.below(2) as i64, 1),
             };
             let by = |p: &Poly| times(&constant(c.clone()), p);
-            // A negative multiplier turns an order round, which a wrong row
-            // does not; an equation is not turned, and a wrong row of one
-            // multiplies one side only, which is no wrong row where the other
-            // side is 0.
+            // A negative multiplier turns an order round, its sides staying
+            // where they are written, which a wrong row does not; an
+            // equation is not turned, and a wrong row of one multiplies one
+            // side only, which is no wrong row where the other side is 0.
             let order = above.rel != Rel::Eq;
             if !order && wrong && above.high.is_empty() {
                 return None;
             }
-            let (low, high) = match (order, negative && !wrong, wrong) {
-                (true, true, _) => (by(&above.high), by(&above.low)),
-                (false, _, true) => (by(&above.low), above.high.clone()),
-                _ => (by(&above.low), by(&above.high)),
+            let turns = order && negative && !wrong;
+            let (low, high) = match (turns, !order && wrong) {
+                (true, _) => (by(&above.high), by(&above.low)),
+                (false, true) => (by(&above.low), above.high.clone()),
+                (false, false) => (by(&above.low), by(&above.high)),
             };
             Some(Row {
                 says: Relation {
@@ -164,6 +190,7 @@ fn manipulated(
                     high,
                     rel: above.rel,
                 },
+                turned: row.turned != turns,
                 reason: format!("multiplying by {}", numeral_said(&c)),
             })
         }
@@ -173,6 +200,13 @@ fn manipulated(
                 high: above.low.clone(),
                 rel: Rel::Eq,
             },
+            turned: row.turned,
+            reason: "restate".to_string(),
+        }),
+        // An order turned round: the same relation, written the other way.
+        2 if !wrong => Some(Row {
+            says: above.clone(),
+            turned: !row.turned,
             reason: "restate".to_string(),
         }),
         _ => {
@@ -189,6 +223,7 @@ fn manipulated(
                     high: above.high.clone(),
                     rel,
                 },
+                turned: row.turned,
                 reason: "weakening".to_string(),
             })
         }
@@ -208,13 +243,14 @@ pub fn rows(r: &mut Random, g: &Grammar) -> Drawn {
     let wrong_at = (r.below(3) == 0).then(|| r.below(count as u64) as usize);
     let mut rows = vec![Row {
         says: cited.clone(),
+        turned: false,
         reason: label,
     }];
     let mut made_wrong = false;
     while rows.len() <= count {
-        let above = &rows.last().expect("the cited row").says;
+        let above = rows.last().expect("the cited row");
         // Once a row says ≠ nothing more is made of it.
-        if above.rel == Rel::Ne {
+        if above.says.rel == Rel::Ne {
             break;
         }
         let wrong = wrong_at == Some(rows.len() - 1);
@@ -223,7 +259,7 @@ pub fn rows(r: &mut Random, g: &Grammar) -> Drawn {
             rows.push(row);
         }
     }
-    let claim = plain(g, &rows.last().expect("a last row").says);
+    let claim = row_said(g, rows.last().expect("a last row"));
     let verdict = if made_wrong {
         Verdict::Refused(vec![NOT_THE_ROW])
     } else {
@@ -236,7 +272,7 @@ pub fn rows(r: &mut Random, g: &Grammar) -> Drawn {
         verdict,
         shown: rows
             .iter()
-            .map(|row| format!("{} ({})", plain(g, &row.says), row.reason))
+            .map(|row| format!("{} ({})", row_said(g, row), row.reason))
             .collect::<Vec<_>>()
             .join(" / "),
     }

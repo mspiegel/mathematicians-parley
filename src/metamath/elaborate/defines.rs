@@ -3,6 +3,7 @@
 use std::{mem, slice};
 
 use crate::citing::Implication;
+use crate::formula::page;
 
 use super::*;
 use crate::checker::record::{
@@ -12,8 +13,17 @@ use crate::matching::{Meeting, Tree};
 use crate::metamath::matcher::Reads;
 use crate::metamath::spell::Binds;
 use crate::metamath::tables::RecordedLetter;
-use crate::notations::{APPLICATION, APPLICATION_TO_TWO};
+use crate::notations::{APPLICATION, APPLICATION_TO_TWO, FOR_ALL, MEMBERSHIP};
 use crate::rules::System;
+
+/// A defined function's type proved from a line saying its values
+/// (`Elaborator::defined_type_from_values`).
+pub struct TypedFromValues {
+    /// f : D --> E.
+    pub typed: Rpn,
+    /// ( scope -> f : D --> E ).
+    pub proof: Proof,
+}
 
 /// What `bound_letters` named for a reading of one domain entry, to be
 /// taken back out after it.
@@ -555,7 +565,7 @@ impl<'a> Elaborator<'a> {
                 .all(|n| self.names.contains_key(n.as_str()));
             if ours && named {
                 let set = self.term(&b.set)?;
-                self.let_into(b.letter.clone(), set);
+                self.let_into(b.letter.clone(), set)?;
                 added.sets.push(b.letter.clone());
             }
         }
@@ -1077,6 +1087,79 @@ impl<'a> Elaborator<'a> {
             &binds! {"ph" => scope, "A" => self.rpn(one), "B" => self.rpn(other)},
             &[&proof],
         )))
+    }
+
+    /// ( scope -> f : D --> E ) for a function a define gives, from a line
+    /// saying its values, `for all k ∈ D, f(k) ∈ E` (`values`, proved by
+    /// `values_proof`): the define makes f a function on D (`define_on`), and
+    /// the two are its type (`ffnfv`). A cited item asking the type takes
+    /// it where the checker recorded the values line supplying it
+    /// (`SuppliedBy::DefinedValues`). Declined where the line is no such
+    /// "for all", or f no function a define gives on D.
+    pub fn defined_type_from_values(
+        &mut self,
+        values: &Node,
+        values_proof: &Proof,
+        scope: &Rpn,
+        held: &Facts,
+    ) -> Checked<Route<TypedFromValues>> {
+        let (FOR_ALL, [letter, domain, body]) = (values.notation(), values.children())
+        else {
+            return Ok(Route::no("a values line that is no \"for all\""));
+        };
+        let (MEMBERSHIP, [applied, codomain]) = (body.notation(), body.children())
+        else {
+            return Ok(Route::no("a values line saying no membership"));
+        };
+        let (APPLICATION, [function, at]) = (applied.notation(), applied.children())
+        else {
+            return Ok(Route::no("a values line saying no function's values"));
+        };
+        if !function.is_name() || !at.spelt_alike(letter) {
+            return Ok(Route::no("a values line at no letter of its own"));
+        }
+        let made = |pattern: &str, parts: Vec<Node>| {
+            page::made_as(self.g, pattern, parts)
+                .expect("the database declares a function's type and domain")
+        };
+        let on_node = made(
+            "_ is a function on _",
+            vec![function.clone(), domain.clone()],
+        );
+        let type_node = made(
+            "_ : _ → _",
+            vec![function.clone(), domain.clone(), codomain.clone()],
+        );
+        let on = self.term(&on_node)?;
+        // The step cites the define beside the values line
+        // (`check_defined_types`), so its equation is in hand.
+        let on_proof = take!(self.define_on(&self.to_term(&on), scope, held)?);
+        let said = self.term(values)?;
+        let typed = self.term(&type_node)?;
+        // The bound letter as the "for all" binds it, a set variable.
+        let every = self.to_term(&said);
+        let (Some("wral"), [_, x, _]) = (every.label(), every.children()) else {
+            return Ok(Route::no("a values line Metamath writes as no \"for all\""));
+        };
+        let x = self.rpn(x);
+        let (f, d, e) = (
+            self.term(function)?,
+            self.term(domain)?,
+            self.term(codomain)?,
+        );
+        let both = t!(on, said, "wa");
+        let joined = pf!(self.b; scope, on, said, on_proof, values_proof, "jca");
+        let unfolded = self.b.ap(
+            "ffnfv",
+            &binds! {"F" => &f, "A" => &d, "B" => &e, "x" => &x},
+            &[],
+        );
+        let proof = self.b.ap(
+            "sylibr",
+            &binds! {"ph" => scope, "ps" => &both, "ch" => &typed},
+            &[&joined, &unfolded],
+        );
+        Ok(Built(TypedFromValues { typed, proof }))
     }
 
     /// ( scope -> t Fn A ) for a function a define gives on A: the map is a

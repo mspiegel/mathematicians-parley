@@ -1,0 +1,11 @@
+theorem a-one-to-one-value-carried
+  note        A value of a one-to-one function into ℚ is in ℝ: its type is
+              read as a function's, which puts the value in ℚ, and that is
+              carried to ℝ.
+  let N ∈ ℕ                                                           (H1)
+  let a : {1, …, N} → ℚ be one-to-one                                 (H2)
+  let i ∈ {1, …, N}                                                   (H3)
+  then −a(i) ∈ ℝ
+
+1.  −a(i) ∈ ℝ
+    membership, from H2, H3

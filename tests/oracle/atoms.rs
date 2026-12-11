@@ -611,10 +611,7 @@ fn node(g: &Grammar, t: &Term) -> Node {
         made(
             g,
             "_(_)",
-            vec![
-                Node::name(Sort::of("function from number to number"), name),
-                node(g, x),
-            ],
+            vec![Node::name(Sort::of("function"), name), node(g, x)],
         )
     };
     let whole = |n: i64| {

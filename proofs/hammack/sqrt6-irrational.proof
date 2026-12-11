@@ -67,7 +67,6 @@ theorem sqrt6-irrational
 
     2.16. There is d ∈ ℤ with d > 1, d divides p, and d divides q.
           exhibit, from 2.14, 2.15, contradicting 2.1
-          requires 2 > 1: arithmetic
 
 3.  √6 is irrational
     def:irrational x := √6, from 2

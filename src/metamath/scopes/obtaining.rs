@@ -492,7 +492,7 @@ impl<'a> Elaborator<'a> {
         }
         for (name, (variable, over_term)) in got.iter().zip(layers.iter()) {
             self.names.insert(name.clone(), t!(variable, "cv"));
-            self.let_into(name.clone(), over_term.clone());
+            self.let_into(name.clone(), over_term.clone())?;
         }
         // Read after the obtained names are bound, so a sentence naming one of
         // them is about the variable the existential introduced.
@@ -1169,7 +1169,7 @@ impl<'a> Elaborator<'a> {
         self.know(facts, term.clone(), both.clone());
         self.lines
             .set(kinded.label.clone(), line.restated(term, both));
-        self.let_into(kinded.name.clone(), set);
+        self.let_into(kinded.name.clone(), set)?;
         self.note_introduced(scope, facts)
     }
 

@@ -1,0 +1,26 @@
+import mundane theorem stdlib/functions/function-on-domain
+
+theorem a-type-from-a-define-and-its-values
+  note        The cited theorem asks g : ℝ → ℝ. H2 says each value on ℝ is
+              real, and D1 that g is a function on ℝ, with no input outside
+              it: the two together are its type.
+  let F : ℂ → ℂ                                                       (H1)
+  let g(x) = F(x), for x ∈ ℝ                                          (D1)
+         reads F on the real line
+  assume for all x ∈ ℝ, g(x) ∈ ℝ                                      (H2)
+  then g is a function on ℝ
+
+1.  g is a function on ℝ
+    mun:function-on-domain Y := ℝ, from D1, H2
+
+theorem a-type-from-a-map-define-and-its-values
+  note        As a define with an argument: D1 names a map on ℝ, so g is a
+              function on ℝ, and H2 says each of its values there is real.
+  let F : ℂ → ℂ                                                       (H1)
+  let g = (x ∈ ℝ ↦ F(x))                                              (D1)
+         reads F on the real line
+  assume for all x ∈ ℝ, g(x) ∈ ℝ                                      (H2)
+  then g is a function on ℝ
+
+1.  g is a function on ℝ
+    mun:function-on-domain Y := ℝ, from D1, H2

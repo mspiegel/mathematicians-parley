@@ -69,9 +69,7 @@ theorem one_over_n_tends_to_zero :
       exact ((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := 1 / (n : ℝ)) (c := (0 : ℝ)) (δ := ε))).mpr ⟨s1_2_4, s1_2_6⟩
     -- 1.3. exhibit, from 1.2
     exact ⟨N, s1_1a, s1_2⟩
-  -- 2. proof
-  -- what this block shows, Lean's types give
-  -- 3. def:tends-to L := 0, from 1, 2
+  -- 2. def:tends-to L := 0, from 1
   exact ((Parley.Items.Stdlib.Calculus.def_tends_to (x := (fun n : ℤ => 1 / (n : ℝ))) (L := (0 : ℝ)))).mpr s1
 
 end Parley.Tests.Notations.Calculus.OneOverNTendsToZero

@@ -581,13 +581,13 @@ pub fn check_function_types(
         }
         let asks = family_asks(step, known, library);
         let cited = known.parts(step, library).facts.clone();
-        codomains_unmet(report, thm, step, &item, &asks, &cited, known);
         let what = step.called();
         let at = AskedAt {
             step,
             line: step.just.line,
             what: &what,
         };
+        codomains_unmet(report, thm, &at, &item, &asks, &cited, known);
         types_unstated(report, thm, &at, &asks, &defines, library, known);
         terms_unsaid(report, thm, step, step.just.line, &what, library, known);
     }
@@ -607,6 +607,13 @@ pub fn check_function_types(
                 line: req.line,
                 what: &what,
             };
+            // The item the requires line's reason names, with the codomain
+            // it asks met by the declaration as a step's is.
+            let Some(item) = as_step.just.cited_item() else {
+                continue;
+            };
+            let cited = known.parts(&as_step, library).facts.clone();
+            codomains_unmet(report, thm, &at, &item, &asks, &cited, known);
             types_unstated(report, thm, &at, &asks, &defines, library, known);
             terms_unsaid(report, thm, &as_step, req.line, &what, library, known);
         }
@@ -639,8 +646,54 @@ pub(super) fn types_unstated(
     let Some(item) = at.step.just.cited_item() else {
         return;
     };
-    let parts = known.parts(at.step, library);
-    let declared = typed_in_scope(known, at.step);
+    let what = at.what;
+    for unstated in unstated_types(at.step, asks, defines, library, known) {
+        let TypeUnstated {
+            asked,
+            function,
+            declared,
+        } = unstated;
+        let message = match declared {
+            Some(line) => format!(
+                "{what} cites {item}, which asks {}, and {} is declared {}, whose domain does not hold {}; say its values there in a requires line, {}, from a line saying them",
+                known.print(&asked),
+                known.print(&function),
+                known.print(&line),
+                known.print(&asked.children()[1]),
+                values_everywhere(&asked, known)
+            ),
+            None => format!(
+                "{what} cites {item}, which asks {}, and no line the step names gives {} a type; cite the line stating it, or say it in a requires line",
+                known.print(&asked),
+                known.print(&function)
+            ),
+        };
+        report.say(&thm.path, at.line, message);
+    }
+}
+
+/// A function type a citation asks that no line the step names states
+/// (`types_unstated`).
+pub(super) struct TypeUnstated {
+    /// The type asked, `t : {1, …, m} → ℝ`.
+    pub(super) asked: Node,
+    pub(super) function: Node,
+    /// The `let` declaring the function on a domain that does not hold the
+    /// set asked; None where no `let` types it.
+    pub(super) declared: Option<Node>,
+}
+
+/// `types_unstated`, each found.
+pub(super) fn unstated_types(
+    step: &Step,
+    asks: &FamilyAsks,
+    defines: &BTreeSet<String>,
+    library: &Library,
+    known: &Known,
+) -> Vec<TypeUnstated> {
+    let parts = known.parts(step, library);
+    let declared = typed_in_scope(known, step);
+    let mut out = Vec::new();
     for t in &asks.types {
         let function = &t.asked.children()[0];
         if !function.is_name() || defines.contains(function.text().as_str()) {
@@ -657,35 +710,16 @@ pub(super) fn types_unstated(
         {
             continue;
         }
-        let what = at.what;
-        if let Some(line) = declared
-            .iter()
-            .find(|d| d.children()[0].text() == function.text())
-        {
-            report.say(
-                &thm.path,
-                at.line,
-                format!(
-                    "{what} cites {item}, which asks {}, and {} is declared {}, whose domain does not hold {}; say its values there in a requires line, {}, from a line saying them",
-                    known.print(&t.asked),
-                    known.print(function),
-                    known.print(line),
-                    known.print(&t.asked.children()[1]),
-                    values_everywhere(&t.asked, known)
-                ),
-            );
-            continue;
-        }
-        report.say(
-            &thm.path,
-            at.line,
-            format!(
-                "{what} cites {item}, which asks {}, and no line the step names gives {} a type; cite the line stating it, or say it in a requires line",
-                known.print(&t.asked),
-                known.print(function)
-            ),
-        );
+        out.push(TypeUnstated {
+            asked: t.asked.clone(),
+            function: function.clone(),
+            declared: declared
+                .iter()
+                .find(|d| d.children()[0].text() == function.text())
+                .cloned(),
+        });
     }
+    out
 }
 
 /// An item's function type asked of a function a `let` declares into a set
@@ -699,19 +733,19 @@ pub(super) fn types_unstated(
 pub(super) fn codomains_unmet(
     report: &mut Report,
     thm: &Theorem,
-    step: &Step,
+    at: &AskedAt,
     item: &str,
     asks: &FamilyAsks,
     cited: &[Node],
     known: &Known,
 ) {
-    for unmet in unmet_codomains(step, asks, cited, known) {
+    for unmet in unmet_codomains(at.step, asks, cited, known) {
         report.say(
             &thm.path,
-            step.just.line,
+            at.line,
             format!(
                 "{} cites {item}, which asks {}, and {} is declared {}, whose values need not be in {}",
-                step.called(),
+                at.what,
                 known.print(&unmet.asked),
                 known.print(&unmet.function),
                 known.print(&unmet.declared),
@@ -865,8 +899,56 @@ pub(super) fn terms_unsaid(
     let Some(item) = step.just.cited_item() else {
         return;
     };
+    for unsaid in unsaid_terms(thm, step, library, known) {
+        let TermUnsaid {
+            letter,
+            term,
+            domain,
+            codomain,
+            fixed,
+        } = unsaid;
+        let why = match fixed {
+            true => "no line the step names says so",
+            false => "it is no number by what the page says once",
+        };
+        report.say(
+            &thm.path,
+            line,
+            format!(
+                "{what} cites {item}, which asks that every term {} is in {}, and {why}; cite a line saying for all {letter} ∈ {}, {} ∈ {}",
+                known.print(&term),
+                known.print(&codomain),
+                known.print(&domain),
+                known.print(&term),
+                known.print(&codomain),
+            ),
+        );
+    }
+}
+
+/// A sum item's term no line the citation names says at every point
+/// (`terms_unsaid`).
+pub(super) struct TermUnsaid {
+    /// The type's letter, k of `k ↦ 1/k`.
+    pub(super) letter: String,
+    pub(super) term: Node,
+    pub(super) domain: Node,
+    pub(super) codomain: Node,
+    /// Whether the codomain is a set the citation fixes, which only a line
+    /// saying the term lies there gives.
+    pub(super) fixed: bool,
+}
+
+/// `terms_unsaid`, each found.
+pub(super) fn unsaid_terms(
+    thm: &Theorem,
+    step: &Step,
+    library: &Library,
+    known: &Known,
+) -> Vec<TermUnsaid> {
     let asks = family_asks(step, known, library);
     let parts = known.parts(step, library);
+    let mut out = Vec::new();
     for t in &asks.types {
         let Some((letter, term)) = t.pointwise() else {
             continue;
@@ -923,23 +1005,15 @@ pub(super) fn terms_unsaid(
         if !needs_saying && term_built(t, step, &lines, known, library) {
             continue;
         }
-        let why = match fixed {
-            true => "no line the step names says so",
-            false => "it is no number by what the page says once",
-        };
-        report.say(
-            &thm.path,
-            line,
-            format!(
-                "{what} cites {item}, which asks that every term {} is in {}, and {why}; cite a line saying for all {letter} ∈ {}, {} ∈ {}",
-                known.print(term),
-                known.print(codomain),
-                known.print(domain),
-                known.print(term),
-                known.print(codomain),
-            ),
-        );
+        out.push(TermUnsaid {
+            letter: letter.to_string(),
+            term: term.clone(),
+            domain: domain.clone(),
+            codomain: codomain.clone(),
+            fixed,
+        });
     }
+    out
 }
 
 /// Whether a cited type's codomain is the item's own letter, which the

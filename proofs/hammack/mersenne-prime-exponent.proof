@@ -133,7 +133,7 @@ lemma power-multiple-quotient
 
     1.10. q·1 ≤ q·2^d
           mun:multiply-le x := 1, y := 2^d, c := q, from 1.9
-          requires q > 0: inequalities, from K, 1.3
+          requires q > 0: inequalities, from 1.3
 
     1.11. q·2^d = 2^d·q
           algebra

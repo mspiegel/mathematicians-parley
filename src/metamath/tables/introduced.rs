@@ -750,19 +750,25 @@ impl<'a> Elaborator<'a> {
 
     /// Let `letter` into `set`, with the number system its members are in
     /// (`set_system`), worked out here once for every lookup of the letter.
-    pub(in crate::metamath) fn let_into(&mut self, letter: String, set: Rpn) {
-        let system = self.set_system(&set);
+    pub(in crate::metamath) fn let_into(
+        &mut self,
+        letter: String,
+        set: Rpn,
+    ) -> Checked<()> {
+        let system = self.set_system(&set)?;
         self.sets.insert(letter, LetSet { set, system });
+        Ok(())
     }
 
     /// The number system a member of `set` is in, as the checker reads it
     /// (`citing::set_system`): the set read back as the page writes it
     /// where a set is wanted (`page_set`), so that a member of ℝ ∖ {2} is
     /// in ℝ and one of (0, 1) in ℝ. None for any other set.
-    pub(in crate::metamath) fn set_system(&self, set: &Rpn) -> Option<System> {
-        self.page_set(&self.to_term(set))
+    pub(in crate::metamath) fn set_system(&self, set: &Rpn) -> Checked<Option<System>> {
+        Ok(self
+            .page_set(&self.to_term(set))?
             .as_ref()
-            .and_then(citing::set_system)
+            .and_then(citing::set_system))
     }
 
     /// The row of `rules::INTERVAL_WITHIN` for an interval (a, b) or
@@ -880,7 +886,7 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Route<Proof>> {
-        let base = self.set_system(set).map(System::label).unwrap_or_default();
+        let base = self.set_system(set)?.map(System::label).unwrap_or_default();
         if rules::within_path(Some(base), system.alone()).is_none() {
             return Ok(Route::no(format!("{set} is not inside {system}")));
         }

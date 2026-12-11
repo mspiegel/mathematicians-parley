@@ -22,17 +22,18 @@ theorem a-for-all-read-at-a-numeral
     requires for all i ∈ {1, …, 1}, t(i) ∈ ℝ: from 1
 
 theorem a-for-all-over-a-wider-set
-  note        A line said of every member of ℕ says it of every member of {1, …, k + 1}.
+  note        A line said of every member of ℕ says it of every member of
+              {1, …, k + 1}. F is a sequence by recursion, whose values
+              nothing says once.
   let k ∈ ℕ                                                           (H1)
-  let x ∈ ℝ                                                           (H2)
-  assume for all i ∈ ℕ, i/x ∈ ℝ                                       (H3)
-  assume x ≠ 0                                                        (H4)
-  then Σ(j = 1 to k + 1) j/x = Σ(j = 1 to k) j/x + (k + 1)/x
+  let F(0) = 0,  F(i + 1) = F(i) + 1,  for i ∈ ℕ₀                     (D1)
+         reads the counting sequence from 0
+  assume for all i ∈ ℕ, F(i)² ∈ ℝ                                     (H2)
+  then Σ(j = 1 to k + 1) F(j)² = Σ(j = 1 to k) F(j)² + F(k + 1)²
 
-1.  Σ(j = 1 to k + 1) j/x = Σ(j = 1 to k) j/x + (k + 1)/x
-    mun:sum-extended a := 1, n := k, from H3
+1.  Σ(j = 1 to k + 1) F(j)² = Σ(j = 1 to k) F(j)² + F(k + 1)²
+    mun:sum-extended a := 1, n := k, from H2
     requires k ≥ 1: inequalities, from H1
-    requires x ≠ 0: from H4
 
 theorem a-sum-of-a-defined-function
   note        A defined function's values asked over a range are said of every point, not as a type. Its rule divides by x, which the page does not say once is a positive integer, so its type is not said once.

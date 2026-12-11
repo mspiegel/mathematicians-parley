@@ -22,7 +22,7 @@ theorem cauchy-schwarz
 
     1.1.  For all k ∈ {1, …, n}, (a(k)·t + b(k))² ≥ 0.
           mun:square-nonneg x := a(k)·t + b(k)
-          requires a(k)·t + b(k) ∈ ℝ: membership, from H2, H3, K1
+          requires a(k)·t + b(k) ∈ ℝ: membership, from H2, H3
 
     1.2.  Σ(k = 1 to n) (a(k)·t + b(k))² ≥ 0
           mun:sum-nonneg a := 1, b := n, from 1.1

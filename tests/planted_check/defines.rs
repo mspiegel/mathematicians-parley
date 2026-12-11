@@ -724,19 +724,30 @@ pub(super) fn cases() -> Vec<Case> {
             ],
             "its `where` part says what W is, which its meaning already says",
         ),
+        // The type the citation binds is asked of a line, and one giving
+        // another define's type, or another type, does not give it.
         case(
             "give the type of a define the citation does not bind",
             vec![
                 edit("proofs/wiedijk/mean-value.proof", Some("requires g : [a, b] → ℝ: from 8".to_string()), "requires F : [a, b] → ℝ: from 10".to_string()),
             ],
-            "says F : [a, b] → ℝ, and neither thm:continuous-linear nor the step's other lines ask for it",
+            "cites thm:continuous-linear, which asks for g : [a, b] → ℝ, and nothing it cites or requires says it",
         ),
         case(
             "give a bound define a type other than the item asks",
             vec![
                 edit("proofs/wiedijk/mean-value.proof", Some("requires g : [a, b] → ℝ: from 8".to_string()), "requires g : ℕ → ℝ: from 8".to_string()),
             ],
-            "says g : ℕ → ℝ, and neither thm:continuous-linear nor the step's other lines ask for it",
+            "from 8 does not reach g : ℕ → ℝ, which this line claims it supplies",
+        ),
+        // A define naming a map gives a function on the map's domain, and a
+        // line saying its values gives its type there only beside it.
+        case(
+            "give a map's type by its values without its define",
+            vec![
+                edit("proofs/wiedijk/liouville.proof", Some("obtain c: thm:mean-value f := g, from H6, 4, 6, 12".to_string()), "obtain c: thm:mean-value f := g, from H6, 4, 5, 12".to_string()),
+            ],
+            "a line saying the values gives it only with D1, which makes g a function on [a, b], cited too",
         ),
         // A define used for what it is has its argument in its domain: c(j, y)
         // is defined for y ∈ V, which no line introduces y in.
@@ -882,6 +893,18 @@ pub(super) fn cases() -> Vec<Case> {
                 String::new(),
             )],
             "a requires line says it, as for all k ∈ {1, …, 1}, F(k) ∈ ℝ, from a line saying the values on a set holding {1, …, 1}",
+        ),
+        // On the define's own domain, a line saying the values gives the
+        // type only with the define that makes f a function there: line 2
+        // says f(x) ∈ ℝ on ℝ, and D1 that f has no input outside ℝ.
+        case(
+            "a defined function's type from its values without its define",
+            vec![edit(
+                "proofs/wiedijk/liouville.proof",
+                Some("x := t, from 3, 4, 9".to_string()),
+                "x := t, from 2, 4, 9".to_string(),
+            )],
+            "step 12 cites mun:derivative-real-on, which asks for f : ℝ → ℝ; a line saying the values gives it only with D1, which makes f a function on ℝ, cited too",
         ),
         // A cited recursion is the citing proof's only with the same names in
         // the same order: the state is a pair in that order, and another

@@ -75,7 +75,6 @@ theorem sqrt3_irrational :
     -- 2.10. lem:three-divides-square n := q, from 2.9
     have s2_10 : (3 : ℤ) ∣ q := by exact (Parley.Proofs.Hammack.Sqrt3Irrational.ThreeDividesSquare.three_divides_square (n := q) s2_9)
     -- 2.11. exhibit, from 2.5, 2.10
-    have r151_1 : (3 : ℤ) > 1 := by norm_num
     have s2_11 : ∃ d : ℤ, (d > 1 ∧ d ∣ p) ∧ d ∣ q := ⟨(3 : ℤ), ⟨⟨by norm_num, s2_5⟩, s2_10⟩⟩
     exact s2_1c s2_11
   -- 3. def:irrational x := √3, from 2

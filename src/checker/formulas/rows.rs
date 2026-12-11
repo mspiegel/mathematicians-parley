@@ -6,6 +6,7 @@ use super::partial::step_shown;
 use super::*;
 use crate::methods::inspection;
 use crate::methods::inspection::{Facts, Inspected};
+use crate::methods::matrix_membership;
 use crate::methods::pairs::Coordinate;
 use std::iter;
 
@@ -1484,6 +1485,18 @@ pub(super) fn membership_holds(
     let (MEMBERSHIP, [term, set]) = (claimed.notation(), claimed.children()) else {
         return false;
     };
+    if matrix_membership::decides(set) {
+        let given = held.given(targets, known);
+        if !matrix_membership::holds_in(term, set, &given) {
+            let said = format!(
+                "{} is not built from what {} cites",
+                at.claim,
+                at.step.called()
+            );
+            report.say(&thm.path, at.line, at.said(said));
+        }
+        return true;
+    }
     let Some(system) = (set.notation() == NUMBER_SYSTEMS)
         .then(|| System::of_sign(&set.text()))
         .flatten()

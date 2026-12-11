@@ -65,48 +65,44 @@ theorem weighted_sum_is_a_binomial (n : ℤ) (hH1 : 0 < n) :
         have hL_bounds := Finset.mem_Icc.mp hL
         -- 1.2.1. algebra
         ring1
-      -- 1.3. membership
-      -- 1.4. membership
-      -- 1.5. membership
-      -- 1.6. membership
-      -- 1.7. mun:sum-extended a := 1, n := j, from 1.5
-      have r56_1 : j ≥ 1 := by exact lt_of_lt_of_le zero_lt_one hK
-      have s1_7 : (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i * (j - i + 1) : ℤ)) = (∑ i ∈ Finset.Icc (1 : ℤ) j, (i * (j - i + 1) : ℤ)) + (j + 1) * (j - (j + 1) + 1) := by exact (Parley.Items.Stdlib.Sums.mun_sum_extended (t := (fun i : ℤ => i * (j - i + 1))) (a := (1 : ℤ)) (n := j) r56_1)
-      -- 1.8. thm:sum-of-first-naturals-is-a-binomial n := j + 1
-      have s1_8 : (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i : ℤ)) = (LeanBridges.Counting.choose (j + 1 + 1) (2 : ℤ) : ℤ) := by exact (Parley.Proofs.Hammack.SumOfFirstNaturalsIsABinomial.SumOfFirstNaturalsIsABinomial.sum_of_first_naturals_is_a_binomial (n := j + 1) (add_pos (lt_of_lt_of_le zero_lt_one hK) (by norm_num)))
-      -- 1.9. thm:pascal n := j + 2, k := 3
-      have s1_9 : (LeanBridges.Counting.choose (j + 2) (3 : ℤ) : ℤ) + (LeanBridges.Counting.choose (j + 2) (3 - 1 : ℤ) : ℤ) = (LeanBridges.Counting.choose (j + 2 + 1) (3 : ℤ) : ℤ) := by exact (Parley.Items.Stdlib.Counting.thm_pascal (n := j + 2) (add_nonneg (le_of_lt (lt_of_lt_of_le zero_lt_one hK)) (by norm_num)) (k := (3 : ℤ)))
-      -- 1.10. substitute 3 − 1 = 2 (arithmetic) into line 1.9
-      have s1_10 : (LeanBridges.Counting.choose (j + 2) (3 : ℤ) : ℤ) + (LeanBridges.Counting.choose (j + 2) (2 : ℤ) : ℤ) = (LeanBridges.Counting.choose (j + 2 + 1) (3 : ℤ) : ℤ) := by
+      -- 1.3. mun:sum-extended a := 1, n := j
+      have r44_1 : j ≥ 1 := by exact lt_of_lt_of_le zero_lt_one hK
+      have s1_3 : (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i * (j - i + 1) : ℤ)) = (∑ i ∈ Finset.Icc (1 : ℤ) j, (i * (j - i + 1) : ℤ)) + (j + 1) * (j - (j + 1) + 1) := by exact (Parley.Items.Stdlib.Sums.mun_sum_extended (t := (fun i : ℤ => i * (j - i + 1))) (a := (1 : ℤ)) (n := j) r44_1)
+      -- 1.4. thm:sum-of-first-naturals-is-a-binomial n := j + 1
+      have s1_4 : (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i : ℤ)) = (LeanBridges.Counting.choose (j + 1 + 1) (2 : ℤ) : ℤ) := by exact (Parley.Proofs.Hammack.SumOfFirstNaturalsIsABinomial.SumOfFirstNaturalsIsABinomial.sum_of_first_naturals_is_a_binomial (n := j + 1) (add_pos (lt_of_lt_of_le zero_lt_one hK) (by norm_num)))
+      -- 1.5. thm:pascal n := j + 2, k := 3
+      have s1_5 : (LeanBridges.Counting.choose (j + 2) (3 : ℤ) : ℤ) + (LeanBridges.Counting.choose (j + 2) (3 - 1 : ℤ) : ℤ) = (LeanBridges.Counting.choose (j + 2 + 1) (3 : ℤ) : ℤ) := by exact (Parley.Items.Stdlib.Counting.thm_pascal (n := j + 2) (add_nonneg (le_of_lt (lt_of_lt_of_le zero_lt_one hK)) (by norm_num)) (k := (3 : ℤ)))
+      -- 1.6. substitute 3 − 1 = 2 (arithmetic) into line 1.5
+      have s1_6 : (LeanBridges.Counting.choose (j + 2) (3 : ℤ) : ℤ) + (LeanBridges.Counting.choose (j + 2) (2 : ℤ) : ℤ) = (LeanBridges.Counting.choose (j + 2 + 1) (3 : ℤ) : ℤ) := by
         have e_arith : (3 - 1 : ℤ) = 2 := by norm_num
-        (have h := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.choose (j + 2) (3 : ℤ) : ℤ) + (LeanBridges.Counting.choose (j + 2) t : ℤ) = (LeanBridges.Counting.choose (j + 2 + 1) (3 : ℤ) : ℤ))) e_arith s1_9; push_cast at h ⊢; exact_mod_cast h)
-      -- 1.11. substitute
-      have s1_11 : (LeanBridges.Counting.choose (j + 2) (3 : ℤ) : ℤ) + (LeanBridges.Counting.choose (j + 2) (2 : ℤ) : ℤ) = (LeanBridges.Counting.choose (j + 1 + 2) (3 : ℤ) : ℤ) := by
+        (have h := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.choose (j + 2) (3 : ℤ) : ℤ) + (LeanBridges.Counting.choose (j + 2) t : ℤ) = (LeanBridges.Counting.choose (j + 2 + 1) (3 : ℤ) : ℤ))) e_arith s1_5; push_cast at h ⊢; exact_mod_cast h)
+      -- 1.7. substitute
+      have s1_7 : (LeanBridges.Counting.choose (j + 2) (3 : ℤ) : ℤ) + (LeanBridges.Counting.choose (j + 2) (2 : ℤ) : ℤ) = (LeanBridges.Counting.choose (j + 1 + 2) (3 : ℤ) : ℤ) := by
         have c1 : j + 2 + 1 = j + 1 + 2 := by ring1
-        have row1 : (LeanBridges.Counting.choose (j + 2) (3 : ℤ) : ℤ) + (LeanBridges.Counting.choose (j + 2) (2 : ℤ) : ℤ) = (LeanBridges.Counting.choose (j + 1 + 2) (3 : ℤ) : ℤ) := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.choose (j + 2) (3 : ℤ) : ℤ) + (LeanBridges.Counting.choose (j + 2) (2 : ℤ) : ℤ) = (LeanBridges.Counting.choose t (3 : ℤ) : ℤ))) c1 s1_10
+        have row1 : (LeanBridges.Counting.choose (j + 2) (3 : ℤ) : ℤ) + (LeanBridges.Counting.choose (j + 2) (2 : ℤ) : ℤ) = (LeanBridges.Counting.choose (j + 1 + 2) (3 : ℤ) : ℤ) := Eq.subst (motive := (fun t : ℤ => (LeanBridges.Counting.choose (j + 2) (3 : ℤ) : ℤ) + (LeanBridges.Counting.choose (j + 2) (2 : ℤ) : ℤ) = (LeanBridges.Counting.choose t (3 : ℤ) : ℤ))) c1 s1_6
         exact row1
-      -- 1.12. substitute
-      have s1_12 : (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i : ℤ)) = (LeanBridges.Counting.choose (j + 2) (2 : ℤ) : ℤ) := by
+      -- 1.8. substitute
+      have s1_8 : (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i : ℤ)) = (LeanBridges.Counting.choose (j + 2) (2 : ℤ) : ℤ) := by
         have c1 : j + 1 + 1 = j + 2 := by ring1
-        have row1 : (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i : ℤ)) = (LeanBridges.Counting.choose (j + 2) (2 : ℤ) : ℤ) := Eq.subst (motive := (fun t : ℤ => (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i : ℤ)) = (LeanBridges.Counting.choose t (2 : ℤ) : ℤ))) c1 s1_8
+        have row1 : (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i : ℤ)) = (LeanBridges.Counting.choose (j + 2) (2 : ℤ) : ℤ) := Eq.subst (motive := (fun t : ℤ => (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i : ℤ)) = (LeanBridges.Counting.choose t (2 : ℤ) : ℤ))) c1 s1_4
         exact row1
-      -- 1.13. substitute
-      have s1_13 : (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i * (j - i + 1) : ℤ)) = (∑ i ∈ Finset.Icc (1 : ℤ) j, (i * (j - i + 1) : ℤ)) := by
+      -- 1.9. substitute
+      have s1_9 : (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i * (j - i + 1) : ℤ)) = (∑ i ∈ Finset.Icc (1 : ℤ) j, (i * (j - i + 1) : ℤ)) := by
         have c1 : (∑ i ∈ Finset.Icc (1 : ℤ) j, (i * (j - i + 1) : ℤ)) + (j + 1) * (j - (j + 1) + 1) = (∑ i ∈ Finset.Icc (1 : ℤ) j, (i * (j - i + 1) : ℤ)) := by ring1
-        have row1 : (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i * (j - i + 1) : ℤ)) = (∑ i ∈ Finset.Icc (1 : ℤ) j, (i * (j - i + 1) : ℤ)) := Eq.subst (motive := (fun t : ℤ => (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i * (j - i + 1) : ℤ)) = t)) c1 s1_7
+        have row1 : (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i * (j - i + 1) : ℤ)) = (∑ i ∈ Finset.Icc (1 : ℤ) j, (i * (j - i + 1) : ℤ)) := Eq.subst (motive := (fun t : ℤ => (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i * (j - i + 1) : ℤ)) = t)) c1 s1_3
         exact row1
-      -- 1.14. calculation
-      have s1_14 : (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i * (j - i + 1) : ℤ)) = T j := by
-        calc (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i * (j - i + 1) : ℤ)) = (∑ i ∈ Finset.Icc (1 : ℤ) j, (i * (j - i + 1) : ℤ)) := s1_13
+      -- 1.10. calculation
+      have s1_10 : (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i * (j - i + 1) : ℤ)) = T j := by
+        calc (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i * (j - i + 1) : ℤ)) = (∑ i ∈ Finset.Icc (1 : ℤ) j, (i * (j - i + 1) : ℤ)) := s1_9
           _ = T j := by simp (disch := omega) only [hD1]
-      -- 1.15. calculation
+      -- 1.11. calculation
       calc T (j + 1) = (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i * (j + 1 - i + 1) : ℤ)) := by simp (disch := omega) only [hD1]
         _ = (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i * (j - i + 1) + i : ℤ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun i : ℤ => i * (j + 1 - i + 1))) (u := (fun i : ℤ => i * (j - i + 1) + i)) (a := (1 : ℤ)) (b := j + 1) s1_2)
         _ = (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i * (j - i + 1) : ℤ)) + (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i : ℤ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_add (t := (fun i : ℤ => i * (j - i + 1))) (u := (fun i : ℤ => i)) (a := (1 : ℤ)) (b := j + 1))
-        _ = T j + (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i : ℤ)) := congrArg (fun t : ℤ => t + (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i : ℤ))) s1_14
-        _ = T j + (LeanBridges.Counting.choose (j + 2) (2 : ℤ) : ℤ) := congrArg (fun t : ℤ => T j + t) s1_12
+        _ = T j + (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i : ℤ)) := congrArg (fun t : ℤ => t + (∑ i ∈ Finset.Icc (1 : ℤ) (j + 1), (i : ℤ))) s1_10
+        _ = T j + (LeanBridges.Counting.choose (j + 2) (2 : ℤ) : ℤ) := congrArg (fun t : ℤ => T j + t) s1_8
         _ = (LeanBridges.Counting.choose (j + 2) (3 : ℤ) : ℤ) + (LeanBridges.Counting.choose (j + 2) (2 : ℤ) : ℤ) := congrArg (fun t : ℤ => t + (LeanBridges.Counting.choose (j + 2) (2 : ℤ) : ℤ)) hIH
-        _ = (LeanBridges.Counting.choose (j + 1 + 2) (3 : ℤ) : ℤ) := s1_11
+        _ = (LeanBridges.Counting.choose (j + 1 + 2) (3 : ℤ) : ℤ) := s1_7
   -- 2. calculation
   calc (∑ k ∈ Finset.Icc (1 : ℤ) n, (k * (n - k + 1) : ℤ)) = T n := by simp (disch := omega) only [hD1]
     _ = (LeanBridges.Counting.choose (n + 2) (3 : ℤ) : ℤ) := by exact (s1 n hH1)

@@ -74,13 +74,13 @@ let h(x) = u(x) − v(x), for x ∈ [a, b]                                (D7)
 
 5.  a ∈ [a, b]
     def:interval x := a
-    requires a ≤ a: inequalities, from H2
+    requires a ≤ a: inequalities
     requires a ≤ b: weakening, from H4
 
 6.  b ∈ [a, b]
     def:interval x := b
     requires a ≤ b: weakening, from H4
-    requires b ≤ b: inequalities, from H3
+    requires b ≤ b: inequalities
 
 7.  a ∈ D
     mun:in-subset, from H5, 5

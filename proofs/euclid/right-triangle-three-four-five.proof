@@ -21,70 +21,58 @@ theorem right-triangle-three-four-five
   assume C = (0, 4)                                                   (H6)
   then A, B, C form a triangle. ∠BAC = 90°. |BC| = 5.
 
-1.  (0, 0) ≠ (3, 0)
-    arithmetic
+1.  A ≠ B
+    mun:points-apart-by-coordinates, from H4, H5
 
-2.  A ≠ B
-    mun:points-apart-by-coordinates, from H4, H5, 1
+2.  A ≠ C
+    mun:points-apart-by-coordinates, from H4, H6
 
-3.  (0, 0) ≠ (0, 4)
-    arithmetic
+3.  B ≠ C
+    mun:points-apart-by-coordinates, from H5, H6
 
-4.  A ≠ C
-    mun:points-apart-by-coordinates, from H4, H6, 3
-
-5.  (3, 0) ≠ (0, 4)
-    arithmetic
-
-6.  B ≠ C
-    mun:points-apart-by-coordinates, from H5, H6, 5
-
-7.  (0, 0), (3, 0), (0, 4) are collinear ↔ (3 − 0)·(4 − 0) = (0 − 0)·(0 − 0)
+4.  (0, 0), (3, 0), (0, 4) are collinear ↔ (3 − 0)·(4 − 0) = (0 − 0)·(0 − 0)
     mun:collinear-by-coordinates
 
-8.  A, B, C are collinear ↔ (3 − 0)·(4 − 0) = (0 − 0)·(0 − 0)
+5.  A, B, C are collinear ↔ (3 − 0)·(4 − 0) = (0 − 0)·(0 − 0)
     substitute
-      (0, 0), (3, 0), (0, 4) are collinear ↔ (3 − 0)·(4 − 0) = (0 − 0)·(0 − 0)      7
+      (0, 0), (3, 0), (0, 4) are collinear ↔ (3 − 0)·(4 − 0) = (0 − 0)·(0 − 0)      4
       A, (3, 0), (0, 4) are collinear ↔ (3 − 0)·(4 − 0) = (0 − 0)·(0 − 0)           substitute H4
       A, B, (0, 4) are collinear ↔ (3 − 0)·(4 − 0) = (0 − 0)·(0 − 0)                substitute H5
       A, B, C are collinear ↔ (3 − 0)·(4 − 0) = (0 − 0)·(0 − 0)                     substitute H6
 
-9.  (3 − 0)·(4 − 0) ≠ (0 − 0)·(0 − 0)
-    arithmetic
+6.  not (A, B, C are collinear)
+    mun:iff-not-from-right, from 5
 
-10. not (A, B, C are collinear)
-    mun:iff-not-from-right, from 8, 9
+7.  A, B, C form a triangle
+    def:triangle, from 1, 2, 3, 6
 
-11. A, B, C form a triangle
-    def:triangle, from 2, 4, 6, 10
-
-12. |BA| = 3
+8.  |BA| = 3
     calculation
       |BA| = √((3 − 0)² + (0 − 0)²)     mun:distance-of-points-by-coordinates, from H4, H5
            = √9                         arithmetic
            = 3                          real arithmetic
 
-13. |AC| = 4
+9.  |AC| = 4
     calculation
       |AC| = √((0 − 0)² + (0 − 4)²)     mun:distance-of-points-by-coordinates, from H4, H6
            = √16                        arithmetic
            = 4                          real arithmetic
 
-14. |BC| = 5
+10. |BC| = 5
     calculation
       |BC| = √((3 − 0)² + (0 − 4)²)     mun:distance-of-points-by-coordinates, from H5, H6
            = √25                        arithmetic
            = 5                          real arithmetic
 
-15. |BC|² = |BA|² + |CA|²
+11. |BC|² = |BA|² + |CA|²
     calculation
-      |BC|² = 5²                substitute line 14
+      |BC|² = 5²                substitute line 10
             = 3² + 4²           arithmetic
-            = |BA|² + 4²        substitute line 12
-            = |BA|² + |CA|²     substitute line 13
+            = |BA|² + 4²        substitute line 8
+            = |BA|² + |CA|²     substitute line 9
 
-16. ∠BAC = 90°
-    thm:converse-of-pythagoras A := B, B := C, C := A, from 11, 15
+12. ∠BAC = 90°
+    thm:converse-of-pythagoras A := B, B := C, C := A, from 7, 11
 
-17. A, B, C form a triangle. ∠BAC = 90°. |BC| = 5.
-    join 11, 16, 14
+13. A, B, C form a triangle. ∠BAC = 90°. |BC| = 5.
+    join 7, 12, 10

@@ -937,6 +937,9 @@ public import Parley.Tests.Elaborator.ANaturalIsAtLeastOneCited.ANaturalAnswersA
 public import Parley.Tests.Elaborator.ANegativePowerByArithmetic.ANegativePowerByArithmetic
 public import Parley.Tests.Elaborator.ANegativePowerByArithmetic.ANegativePowerInASystem
 public import Parley.Tests.Elaborator.ANegativePowerByArithmetic.ANegativePowerOfANegative
+public import Parley.Tests.Elaborator.ANegativePowerByArithmetic.ANegativePowerInAPlaceOfIntegers
+public import Parley.Tests.Elaborator.ANegativePowerByArithmetic.ANegativePowerInACongruence
+public import Parley.Tests.Elaborator.AOneToOneValueCarried.AOneToOneValueCarried
 public import Parley.Tests.Elaborator.APairNamingADefine.APairNamingADefine
 public import Parley.Tests.Elaborator.APartCountedSaidBack.APartWithASize
 public import Parley.Tests.Elaborator.APartCountedSaidBack.EveryPartWithASize
@@ -1031,6 +1034,8 @@ public import Parley.Tests.Elaborator.ATypeALineStates.ATypeALineStatesCited
 public import Parley.Tests.Elaborator.ATypeALineStates.ATypeALineStatesRequired
 public import Parley.Tests.Elaborator.ATypeALineStates.IntoTheEmptySet
 public import Parley.Tests.Elaborator.ATypeALineStates.ATypeALineStatesForATheorem
+public import Parley.Tests.Elaborator.ATypeFromADefineAndItsValues.ATypeFromADefineAndItsValues
+public import Parley.Tests.Elaborator.ATypeFromADefineAndItsValues.ATypeFromAMapDefineAndItsValues
 public import Parley.Tests.Elaborator.AValueACitedEquationSaysIsANumber.AValueEquatedForAlgebra
 public import Parley.Tests.Elaborator.AValueACitedEquationSaysIsANumber.AValueEquatedForInequalities
 public import Parley.Tests.Elaborator.AValueAtAPointSaidOnce.AnItemAtAValue
@@ -1178,6 +1183,7 @@ public import Parley.Tests.Elaborator.DivisorsNotZeroByTheirFactors.APowerDiviso
 public import Parley.Tests.Elaborator.DivisorsNotZeroByTheirFactors.AProductDivisorAmongOthers
 public import Parley.Tests.Elaborator.DivisorsNotZeroByTheirFactors.AProductDivisorBelowALineSayingIt
 public import Parley.Tests.Elaborator.DivisorsNotZeroByTheirFactors.ADivisorOfNumeralsBelowZero
+public import Parley.Tests.Elaborator.DivisorsNotZeroByTheirFactors.ADivisorWithAFactorOne
 public import Parley.Tests.Elaborator.Divisors.AProductWrittenNotZero
 public import Parley.Tests.Elaborator.Divisors.EachFactorByItsRequiresLine
 public import Parley.Tests.Elaborator.Divisors.ASquareMadeTenTimes
@@ -1257,6 +1263,12 @@ public import Parley.Tests.Elaborator.MatrixAlgebra.MatrixAlgebraMultipliedOnThe
 public import Parley.Tests.Elaborator.MatrixAlgebra.MatrixAlgebraFromNumbers
 public import Parley.Tests.Elaborator.MatrixAlgebra.MatrixAlgebraComplex
 public import Parley.Tests.Elaborator.MatrixAlgebra.MatrixAlgebraSigma
+public import Parley.Tests.Elaborator.MatrixMembership.AMatrixBuiltFromMatrices
+public import Parley.Tests.Elaborator.MatrixMembership.AMatrixByCases
+public import Parley.Tests.Elaborator.MatrixMembership.AMatrixLetterAlone
+public import Parley.Tests.Elaborator.MatrixMembership.ARealMatrixAmongComplexOnes
+public import Parley.Tests.Elaborator.MatrixMembership.AProductOfRealAndComplex
+public import Parley.Tests.Elaborator.MatrixMembership.AFunctionValueAlone
 public import Parley.Tests.Elaborator.ModOnTheReals.OneModAReal
 public import Parley.Tests.Elaborator.ModOnTheReals.TheFractionalPart
 public import Parley.Tests.Elaborator.Notations.AMemberOfANonemptySet

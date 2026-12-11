@@ -2420,7 +2420,7 @@ impl<'a> Proof<'a> {
                 };
             }
             // Numerals alone decide it.
-            SuppliedBy::Numerals => {
+            SuppliedBy::Numerals { .. } => {
                 return Route::Built(super::conversions::norm_num_term())
             }
             // An "or" from the side the checker found supplied.

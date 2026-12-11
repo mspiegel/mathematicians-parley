@@ -265,7 +265,9 @@ impl<'a> Suppliers<'a> {
     /// (`Either`). None where it is neither.
     pub(super) fn unwritten(&self, fact: &Node) -> Option<SuppliedBy> {
         if citing::numerals_hold(fact, self.known.targets) {
-            return Some(SuppliedBy::Numerals);
+            return Some(SuppliedBy::Numerals {
+                apart: citing::numerals_apart(fact, self.known.targets),
+            });
         }
         if let (DISJUNCTION, [left, right]) = (fact.notation(), fact.children()) {
             for (side, part) in [(OrSide::Left, left), (OrSide::Right, right)] {

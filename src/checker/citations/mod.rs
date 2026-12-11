@@ -80,7 +80,9 @@ use self::kinds::*;
 pub use self::kinds::{check_kinds, check_requires};
 pub(super) use self::kinds::{domains_asked, DomainsAsked};
 pub(super) use self::repeated::membership_said_once;
-pub use self::repeated::{check_from_lines, check_repeated, check_surplus};
+pub use self::repeated::{
+    check_from_lines, check_item_restates, check_repeated, check_surplus,
+};
 pub use self::substitutes::{
     check_obtained, check_obtained_claims, check_substitutes, obtained_parts,
     row_substitutions, sentence_substitutions, substitute_cases, substitute_values,

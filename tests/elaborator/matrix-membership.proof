@@ -1,0 +1,65 @@
+theorem a-matrix-built-from-matrices
+  note        A product, a multiple and a difference of n × n matrices
+              over ℂ is one, B(k) one by B's type.
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  let B : {0, …, n} → the n × n matrices over ℂ                       (H3)
+  let k ∈ {0, …, n}                                                   (H4)
+  then A·B(k) − 2·A ∈ the n × n matrices over ℂ
+
+1.  A·B(k) − 2·A ∈ the n × n matrices over ℂ
+    membership, from H3, H4
+
+theorem a-matrix-by-cases
+  note        A value of a define by cases is a matrix where each case's
+              is, the first under its condition.
+  let n ∈ ℕ                                                           (H1)
+  let B : {0, …, n − 1} → the n × n matrices over ℂ                   (H2)
+  let F(k) = B(k)                     if k ∈ {0, …, n − 1}
+             the n × n zero matrix    otherwise,   for k ∈ ℤ          (D1)
+         reads B(k), and the zero matrix off B's domain
+  let k ∈ ℤ                                                           (H3)
+  then F(k) ∈ the n × n matrices over ℂ
+
+1.  F(k) ∈ the n × n matrices over ℂ
+    membership, from D1, H2
+
+theorem a-matrix-letter-alone
+  note        A letter is in its set by its let line, said once.
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  then A ∈ the n × n matrices over ℂ
+
+1.  A ∈ the n × n matrices over ℂ
+    membership
+
+theorem a-real-matrix-among-complex-ones
+  note        A matrix built over ℝ is a complex one: R·R and adj(R) are
+              held over ℝ and widened.
+  let n ∈ ℕ                                                           (H1)
+  let R be an n × n matrix over ℝ                                     (H2)
+  then R·R − adj(R) ∈ the n × n matrices over ℂ
+
+1.  R·R − adj(R) ∈ the n × n matrices over ℂ
+    membership
+
+theorem a-product-of-real-and-complex
+  note        R·A is over ℂ, the wider of its factors' fields, though R,
+              written first, is real.
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  let R be an n × n matrix over ℝ                                     (H3)
+  then R·A ∈ the n × n matrices over ℂ
+
+1.  R·A ∈ the n × n matrices over ℂ
+    membership
+
+theorem a-function-value-alone
+  note        B(k) is in the set B is typed into, k in B's domain.
+  let n ∈ ℕ                                                           (H1)
+  let B : {0, …, n} → the n × n matrices over ℂ                       (H2)
+  let k ∈ {0, …, n}                                                   (H3)
+  then B(k) ∈ the n × n matrices over ℂ
+
+1.  B(k) ∈ the n × n matrices over ℂ
+    membership, from H2, H3

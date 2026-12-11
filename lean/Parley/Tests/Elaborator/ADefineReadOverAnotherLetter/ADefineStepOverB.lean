@@ -28,7 +28,6 @@ public import Mathlib.Tactic.Positivity.Finset
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
 public import Parley.Items.Stdlib.Sums
-public import Parley.Tests.Elaborator.ADefineReadOverAnotherLetter.TermsOverK
 
 /-! Written from tests/elaborator/a-define-read-over-another-letter.proof by parley build lean. -/
 
@@ -40,9 +39,8 @@ theorem a_define_step_over_b (m : ℤ) (hH1 : 0 < m) :
     True := by
   -- 1. D0, from H1
   have s1 : (∑ k ∈ Finset.Icc (1 : ℤ) m, (1 / 2 ^ LeanBridges.Counting.factorial k : ℚ)) = (∑ b ∈ Finset.Icc (1 : ℤ) m, (1 / 2 ^ LeanBridges.Counting.factorial b : ℚ)) := rfl
-  -- 2. thm:terms-over-k
-  -- 3. mun:sum-real a := 1, b := m, from 2
-  -- 4. substitute Σ(b = 1 to m) 1/2^(b!) = s(m) (line 1) into line 3
+  -- 2. mun:sum-real a := 1, b := m
+  -- 3. substitute Σ(b = 1 to m) 1/2^(b!) = s(m) (line 1) into line 2
   exact trivial
 
 end Parley.Tests.Elaborator.ADefineReadOverAnotherLetter.ADefineStepOverB

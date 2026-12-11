@@ -110,6 +110,13 @@ impl Held {
     }
 }
 
+/// The parts of `if ( condition , value , otherwise )`.
+struct Cases {
+    condition: Rpn,
+    value: Rpn,
+    otherwise: Rpn,
+}
+
 /// ( scope -> from = to.term ), for the `from` the caller holds.
 struct Rewritten {
     to: Held,
@@ -692,6 +699,16 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
     ) -> Checked<Route<Held>> {
         let t = self.to_term(term);
+        if let Some([condition, value, otherwise]) =
+            applied(&t, "cif").map(|c| [&c[0], &c[1], &c[2]])
+        {
+            let cases = Cases {
+                condition: self.rpn(condition),
+                value: self.rpn(value),
+                otherwise: self.rpn(otherwise),
+            };
+            return self.cases_held(term, &cases, field, scope, facts);
+        }
         if let Some([x, y, op]) = applied(&t, "co").map(|c| [&c[0], &c[1], &c[2]]) {
             let (x, y) = (self.rpn(x), self.rpn(y));
             if op.label() == Some("cgsu") {
@@ -735,6 +752,11 @@ impl<'a> Elaborator<'a> {
                 applied(op, "co").map(|c| [&c[0], &c[1], &c[2]])
             {
                 if applied(sizes, "cotp").is_some() {
+                    if field == Field::Complex
+                        && ring.label() == Some(Field::Real.ring())
+                    {
+                        return self.raised_held(term, scope, facts);
+                    }
                     if ring.label() != Some(field.ring()) {
                         return Ok(Route::no("a product over another field"));
                     }
@@ -747,6 +769,11 @@ impl<'a> Elaborator<'a> {
                 && self.rpn(op).has("cmg")
             {
                 let of = take!(self.matrix_held(&y, field, scope, facts)?);
+                if field == Field::Complex
+                    && self.rpn(op) == power_of(Field::Real, &of.domain.rows)
+                {
+                    return self.raised_held(term, scope, facts);
+                }
                 if self.rpn(op) != power_of(field, &of.domain.rows) {
                     return Ok(Route::no("a power over another field"));
                 }
@@ -821,6 +848,9 @@ impl<'a> Elaborator<'a> {
                 .filter(|c| c[2].label() == Some("cmadu"))
                 .map(|c| [&c[0], &c[1], &c[2]])
             {
+                if field == Field::Complex && ring.label() == Some(Field::Real.ring()) {
+                    return self.raised_held(term, scope, facts);
+                }
                 if ring.label() != Some(field.ring()) {
                     return Ok(Route::no("an adjugate over another field"));
                 }
@@ -921,6 +951,9 @@ impl<'a> Elaborator<'a> {
                 "a sum in something other than a ring of matrices",
             ));
         };
+        if field == Field::Complex && over.label() == Some(Field::Real.ring()) {
+            return self.raised_held(term, scope, facts);
+        }
         if over.label() != Some(field.ring()) {
             return Ok(Route::no("a sum of matrices over another field"));
         }
@@ -988,6 +1021,103 @@ impl<'a> Elaborator<'a> {
         }))
     }
 
+    /// `if ( condition , value , otherwise )`, a define by cases read out,
+    /// held as a word of its own where both values are held at one size:
+    /// the value under its condition, which may be what puts it there, B(k)
+    /// where k is in B's domain, and the other under its denial
+    /// (`ifclda`).
+    fn cases_held(
+        &mut self,
+        term: &Rpn,
+        cases: &Cases,
+        field: Field,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Held>> {
+        let Cases {
+            condition,
+            value,
+            otherwise,
+        } = cases;
+        let denied = t!(condition, "wn");
+        let held = self.frames_kept(|me| {
+            let (inner, lifted) = me.widen(scope, facts, condition, None);
+            me.matrix_held(value, field, &inner, &lifted)
+        })?;
+        let held = take!(held);
+        let other = self.frames_kept(|me| {
+            let (inner, lifted) = me.widen(scope, facts, &denied, None);
+            me.matrix_held(otherwise, field, &inner, &lifted)
+        })?;
+        let other = take!(other);
+        if held.domain != other.domain {
+            return Ok(Route::no("a matrix by cases of two sizes"));
+        }
+        let proof = self.b.ap(
+            "ifclda",
+            &binds! {"ph" => scope, "ps" => condition, "A" => value, "B" => otherwise,
+            "C" => held.domain.space(field)},
+            &[&held.proof, &other.proof],
+        );
+        Ok(Built(Held {
+            term: term.clone(),
+            domain: held.domain,
+            field,
+            form: Form::Letter,
+            proof,
+        }))
+    }
+
+    /// ( scope -> term e. ( numbers ^m ( rows X. cols ) ) ) for a matrix
+    /// term built from others, which `membership` claims of a set of
+    /// matrices (`METHODS.md`): held by the engine in the set's field, at
+    /// the set's size.
+    pub(super) fn matrix_member(
+        &mut self,
+        term: &Rpn,
+        system: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Proof>> {
+        let field = match self
+            .to_term(system)
+            .children()
+            .first()
+            .and_then(Term::label)
+        {
+            Some("cc") => Field::Complex,
+            Some("cr") => Field::Real,
+            _ => return Ok(Route::no("a set of matrices over neither ℝ nor ℂ")),
+        };
+        let held = take!(self.matrix_held(term, field, scope, facts)?);
+        if held.membership() != t!(term, system, "wcel") {
+            return Ok(Route::no("a matrix held at a size other than its set's"));
+        }
+        Ok(Built(held.proof))
+    }
+
+    /// Whether the engine holds `term` itself: anything but a value of a
+    /// function the page names, B(k), which the engine asks of the number
+    /// procedure (`value_held`), and so cannot be handed it in turn.
+    pub(super) fn engine_takes(&self, term: &Rpn) -> bool {
+        let t = self.to_term(term);
+        match applied(&t, "cfv").map(|c| self.rpn(&c[1])) {
+            Some(f) => !self.names.values().any(|r| *r == f),
+            None => true,
+        }
+    }
+
+    /// Whether `system` is a set of matrices, `( numbers ^m ( rows X. cols
+    /// ) )`, that the engine holds a term built from matrices in.
+    pub(super) fn holds_matrices(&self, system: &Rpn) -> bool {
+        let s = self.to_term(system);
+        applied(&s, "co").is_some_and(|c| {
+            c[2].label() == Some("cmap")
+                && matches!(c[0].label(), Some("cc" | "cr"))
+                && applied(&c[1], "cxp").is_some()
+        })
+    }
+
     /// A value of a function the page types into a set of matrices,
     /// `B(k)` of `B : {0, …, n} → the n × n matrices over ℂ`, held as a
     /// word of its own at the size the checker records its values have
@@ -1019,8 +1149,16 @@ impl<'a> Elaborator<'a> {
             rows: t!("c1", self.term(&rows)?, "cfz", "co"),
             cols: t!("c1", self.term(&columns)?, "cfz", "co"),
         };
-        let claim = self.to_term(&t!(term, domain.space(own), "wcel"));
-        let proof = take!(self.member_of(&claim, scope, facts, None)?);
+        // By the function's type where a fact in reach gives it, B(k) of B
+        // : {0, …, n} → the n × n matrices over ℂ; otherwise as the
+        // `membership` procedure shows it.
+        let proof = match self.function_value(term, &domain.space(own), scope, facts)? {
+            Some(valued) => valued,
+            None => {
+                let claim = self.to_term(&t!(term, domain.space(own), "wcel"));
+                take!(self.member_of(&claim, scope, facts, None)?)
+            }
+        };
         let proof = match own {
             Field::Real => self.raised(proof, term, &domain, field, scope),
             Field::Complex => proof,
@@ -1053,6 +1191,26 @@ impl<'a> Elaborator<'a> {
                 &[&real],
             ),
         }
+    }
+
+    /// A matrix the page builds over ℝ, R·R or adj(R), in a complex step:
+    /// held over ℝ and raised, a word of its own as a letter is, since its
+    /// operations are the real ring's and not the step's.
+    fn raised_held(
+        &mut self,
+        term: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Held>> {
+        let real = take!(self.matrix_held(term, Field::Real, scope, facts)?);
+        let proof = self.raised(real.proof, term, &real.domain, Field::Complex, scope);
+        Ok(Built(Held {
+            term: term.clone(),
+            domain: real.domain,
+            field: Field::Complex,
+            form: Form::Letter,
+            proof,
+        }))
     }
 
     fn sum_held(&self, a: &Held, b: &Held, scope: &Rpn) -> Checked<Route<Held>> {

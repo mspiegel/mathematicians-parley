@@ -3,18 +3,37 @@ import mundane theorem stdlib/sums/sum-termwise
 theorem a-sum-termwise-over-another-letter
   note        The cited lines say the terms agree over i, and the claim's
               sums run over j: one fact over two spellings of a bound
-              letter.
-  let n ∈ ℕ    (H1)
-  then Σ(j = 1 to n) (j + j) = Σ(j = 1 to n) 2·j
+              letter. F is a sequence by recursion, whose values nothing
+              says once, so the lines saying its terms are real do work.
+  let F(0) = 0,  F(k + 1) = F(k) + 1,  for k ∈ ℕ₀                     (D1)
+         reads the counting sequence from 0
+  let n ∈ ℕ                                                           (H1)
+  assume for all i ∈ {1, …, n}, F(i) ∈ ℝ                              (H2)
+  then Σ(j = 1 to n) (F(j) + F(j)) = Σ(j = 1 to n) 2·F(j)
 
-1.  For all i ∈ {1, …, n}, i + i = 2·i.
-    algebra
+1.  For all i ∈ {1, …, n}, F(i) + F(i) = 2·F(i).
+    proof
+    let i ∈ {1, …, n}                                                 (K1)
 
-2.  For all i ∈ {1, …, n}, i + i ∈ ℝ.
-    membership
+    1.1.  F(i) + F(i) = 2·F(i)
+          algebra
+          requires F(i) ∈ ℝ: from H2
 
-3.  For all i ∈ {1, …, n}, 2·i ∈ ℝ.
-    membership
+2.  For all i ∈ {1, …, n}, F(i) + F(i) ∈ ℝ.
+    proof
+    let i ∈ {1, …, n}                                                 (K2)
 
-4.  Σ(j = 1 to n) (j + j) = Σ(j = 1 to n) 2·j
+    2.1.  F(i) + F(i) ∈ ℝ
+          membership
+          requires F(i) ∈ ℝ: from H2
+
+3.  For all i ∈ {1, …, n}, 2·F(i) ∈ ℝ.
+    proof
+    let i ∈ {1, …, n}                                                 (K3)
+
+    3.1.  2·F(i) ∈ ℝ
+          membership
+          requires F(i) ∈ ℝ: from H2
+
+4.  Σ(j = 1 to n) (F(j) + F(j)) = Σ(j = 1 to n) 2·F(j)
     mun:sum-termwise a := 1, b := n, from 1, 2, 3
