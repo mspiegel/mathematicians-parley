@@ -290,7 +290,10 @@ impl PageDefines {
 fn map_defines(defines: &[proof::InScope], known: &Known) -> Vec<(String, DefineOwn)> {
     let mut out = Vec::new();
     for s in defines {
-        let Some(label) = &s.label else {
+        // Only a define naming one term with no argument may name a map;
+        // the others are not read here.
+        let names_a_term = s.parts.one().is_some_and(|d| d.params.is_empty());
+        let (Some(label), true) = (&s.label, names_a_term) else {
             continue;
         };
         let cited = known.citing(slice::from_ref(label));
