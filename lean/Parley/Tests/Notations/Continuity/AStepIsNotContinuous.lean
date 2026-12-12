@@ -50,7 +50,7 @@ theorem a_step_is_not_continuous (f : ℝ → ℝ) (hD1 : ∀ x : ℝ, x ∈ (Se
   -- 2. arithmetic
   have s2 : ¬ (1 / 2 : ℚ) < 1 / 2 := by norm_num
   -- 3. D1, from 1, 2
-  have s3 : f (1 / 2) = 1 := by simp (disch := omega) only [hD1 _ s1, ite_eq_right (by norm_num : ¬ (1 / 2 : ℝ) < 1 / 2)]
+  have s3 : f (1 / 2) = 1 := by simp (disch := omega) only [hD1 _ s1, ↓ite_eq_right (by norm_num : ¬ (1 / 2 : ℝ) < 1 / 2)]
   -- 4. contradiction
   intro hS
   -- 4.1. membership, from D1
@@ -95,7 +95,7 @@ theorem a_step_is_not_continuous (f : ℝ → ℝ) (hD1 : ∀ x : ℝ, x ∈ (Se
   -- 4.16. instantiate x := x₁ in line 4.5, from 4.13, 4.15
   have s4_16 : abs (f x₁ - f (1 / 2)) < 1 / 2 := by exact (s4_5b x₁ s4_13 s4_15)
   -- 4.17. D1, from 4.10, 4.13
-  have s4_17 : f x₁ = 0 := by simp (disch := omega) only [hD1 _ s4_13, ite_eq_left s4_10]
+  have s4_17 : f x₁ = 0 := by simp (disch := omega) only [hD1 _ s4_13, ↓ite_eq_left s4_10]
   -- 4.18. substitute f(x₁) = 0 (line 4.17) into line 4.16
   have s4_18 : abs (0 - f (1 / 2)) < 1 / 2 := Eq.subst (motive := (fun t : ℝ => abs (t - f (1 / 2)) < 1 / 2)) s4_17 s4_16
   -- 4.19. substitute f(1/2) = 1 (line 3) into line 4.18

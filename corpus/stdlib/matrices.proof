@@ -12,6 +12,13 @@ import mundane theorem    stdlib/sums/sum-constant
 import mundane theorem    stdlib/sums/product-termwise
 import mundane theorem    stdlib/sums/product-complex
 import mundane theorem    stdlib/numbers/pos-int-nat
+import mundane theorem    stdlib/numbers/integer-step
+import mundane theorem    stdlib/numbers/le-cases
+import mundane theorem    stdlib/reasoning/modus-ponens
+import mundane theorem    stdlib/reasoning/or-left
+import mundane theorem    stdlib/reasoning/or-right
+import mundane theorem    stdlib/sums/range-bounds
+import definition         stdlib/sums/range-between
 import theorem            stdlib/polynomials/product-of-linear-factors
 
 theorem determinant-of-a-linear-matrix
@@ -36,30 +43,11 @@ theorem determinant-of-a-linear-matrix
     2.1.  sgn(τ) ∈ ℂ
           mun:sign-complex n := m, σ := τ, from K2
 
-    2.2.  For all x ∈ {1, …, m}, (t·P − Q)(x, τ(x)) ∈ ℂ.
-          proof
-          let x ∈ {1, …, m}                                           (K3)
+    2.2.  ∏(x = 1 to m) (t·P − Q)(x, τ(x)) ∈ ℂ
+          mun:product-complex a := 1, b := m
 
-          2.2.1.  0 < m
-                  inequalities, from K3
-
-          2.2.2.  m ∈ ℕ
-                  mun:pos-int-nat, from 2.2.1
-
-          2.2.3.  τ(x) ∈ {1, …, m}
-                  mun:permutation-value n := m, σ := τ, from K2, K3
-
-          2.2.4.  (t·P − Q)(x, τ(x)) = t·P(x, τ(x)) − Q(x, τ(x))
-                  mun:matrix-entry-of-a-combination n := m, c := t, X := P, Y := Q, i := x, j := τ(x), from K3, 2.2.2, 2.2.3
-
-          2.2.5.  (t·P − Q)(x, τ(x)) ∈ ℂ
-                  membership, from 2.2.4
-
-    2.3.  ∏(x = 1 to m) (t·P − Q)(x, τ(x)) ∈ ℂ
-          mun:product-complex a := 1, b := m, from 2.2
-
-    2.4.  sgn(τ)·∏(x = 1 to m) (t·P − Q)(x, τ(x)) ∈ ℂ
-          membership, from 2.1, 2.3
+    2.3.  sgn(τ)·∏(x = 1 to m) (t·P − Q)(x, τ(x)) ∈ ℂ
+          membership, from 2.1, 2.2
 
 3.  For all Y ⊆ the permutations of {1, …, m}, there is c : {0, …, m} → ℂ with for all t ∈ ℂ, Σ(τ ∈ Y) sgn(τ)·∏(x = 1 to m) (t·P − Q)(x, τ(x)) = Σ(k = 0 to m) c(k)·t^k.
     induction on Y starting at ∅
@@ -78,14 +66,14 @@ theorem determinant-of-a-linear-matrix
 
     3.3.  For all t ∈ ℂ, Σ(τ ∈ ∅) sgn(τ)·∏(x = 1 to m) (t·P − Q)(x, τ(x)) = Σ(k = 0 to m) z(k)·t^k.
           proof
-          let t ∈ ℂ                                                   (K4)
+          let t ∈ ℂ                                                   (K3)
 
           3.3.1.  For all k ∈ {0, …, m}, z(k)·t^k = 0.
                   proof
-                  let k ∈ {0, …, m}                                   (K5)
+                  let k ∈ {0, …, m}                                   (K4)
 
                   3.3.1.1.  z(k) = 0
-                            D1, from K5
+                            D1, from K4
 
                   3.3.1.2.  z(k)·t^k = 0
                             calculation
@@ -94,10 +82,10 @@ theorem determinant-of-a-linear-matrix
 
           3.3.2.  For all k ∈ {0, …, m}, z(k)·t^k ∈ ℂ.
                   proof
-                  let k ∈ {0, …, m}                                   (K6)
+                  let k ∈ {0, …, m}                                   (K5)
 
                   3.3.2.1.  z(k) ∈ ℂ
-                            mun:function-value f := z, from K6, 3.2
+                            mun:function-value f := z, from K5, 3.2
 
                   3.3.2.2.  z(k)·t^k ∈ ℂ
                             membership, from 3.3.2.1
@@ -119,10 +107,10 @@ theorem determinant-of-a-linear-matrix
     step
     let Y ⊆ the permutations of {1, …, m}                             (K)
     assume step 3 is true for Y, the induction hypothesis             (IH)
-    let a ∈ the permutations of {1, …, m} ∖ Y                         (K7)
+    let a ∈ the permutations of {1, …, m} ∖ Y                         (K6)
 
     3.5.  a ∈ the permutations of {1, …, m} and a ∉ Y
-          def:difference u := a, Y := the permutations of {1, …, m}, Z := Y, from K7
+          def:difference u := a, Y := the permutations of {1, …, m}, Z := Y, from K6
 
     3.6.  Y is finite
           mun:finite-part, from K, 1
@@ -132,10 +120,10 @@ theorem determinant-of-a-linear-matrix
 
     3.8.  For all x ∈ {1, …, m}, a(x) ∈ {1, …, m}.
           proof
-          let x ∈ {1, …, m}                                           (K8)
+          let x ∈ {1, …, m}                                           (K7)
 
           3.8.1.  a(x) ∈ {1, …, m}
-                  mun:permutation-value n := m, σ := a, from K8, 3.5
+                  mun:permutation-value n := m, σ := a, from K7, 3.5
 
     let p(x) = P(x, a(x)), for x ∈ {1, …, m}                          (D2)
         reads the entries of P that a takes
@@ -177,7 +165,7 @@ theorem determinant-of-a-linear-matrix
 
     3.18. For all t ∈ ℂ, Σ(τ ∈ Y ∪ {a}) sgn(τ)·∏(x = 1 to m) (t·P − Q)(x, τ(x)) = Σ(k = 0 to m) d(k)·t^k.
           proof
-          let t ∈ ℂ                                                   (K9)
+          let t ∈ ℂ                                                   (K8)
 
           3.18.1. Σ(τ ∈ Y) sgn(τ)·∏(x = 1 to m) (t·P − Q)(x, τ(x)) = Σ(k = 0 to m) c(k)·t^k
                   instantiate t := t in line 3.7
@@ -187,26 +175,26 @@ theorem determinant-of-a-linear-matrix
 
           3.18.3. For all x ∈ {1, …, m}, (t·P − Q)(x, a(x)) = t·p(x) − q(x).
                   proof
-                  let x ∈ {1, …, m}                                   (K10)
+                  let x ∈ {1, …, m}                                   (K9)
 
                   3.18.3.1. 0 < m
-                            inequalities, from K10
+                            inequalities, from K9
 
                   3.18.3.2. m ∈ ℕ
                             mun:pos-int-nat, from 3.18.3.1
 
                   3.18.3.3. a(x) ∈ {1, …, m}
-                            instantiate x := x in line 3.8, from K10
+                            instantiate x := x in line 3.8, from K9
 
                   3.18.3.4. p(x) = P(x, a(x))
-                            D2, from K10
+                            D2, from K9
 
                   3.18.3.5. q(x) = Q(x, a(x))
-                            D3, from K10
+                            D3, from K9
 
                   3.18.3.6. (t·P − Q)(x, a(x)) = t·p(x) − q(x)
                             calculation
-                              (t·P − Q)(x, a(x)) = t·P(x, a(x)) − Q(x, a(x))    mun:matrix-entry-of-a-combination n := m, m := m, c := t, X := P, Y := Q, i := x, j := a(x), from K10, 3.18.3.2, 3.18.3.3
+                              (t·P − Q)(x, a(x)) = t·P(x, a(x)) − Q(x, a(x))    mun:matrix-entry-of-a-combination n := m, m := m, c := t, X := P, Y := Q, i := x, j := a(x), from K9, 3.18.3.2, 3.18.3.3
                                                  = t·p(x) − Q(x, a(x))          substitute line 3.18.3.4
                                                  = t·p(x) − q(x)                substitute line 3.18.3.5
 
@@ -221,25 +209,25 @@ theorem determinant-of-a-linear-matrix
 
           3.18.7. For all k ∈ {0, …, m}, c(k)·t^k + sgn(a)·(g(k)·t^k) = d(k)·t^k.
                   proof
-                  let k ∈ {0, …, m}                                   (K11)
+                  let k ∈ {0, …, m}                                   (K10)
 
                   3.18.7.1. d(k) = c(k) + sgn(a)·g(k)
-                            D4, from K11
+                            D4, from K10
 
                   3.18.7.2. c(k)·t^k + sgn(a)·(g(k)·t^k) = d(k)·t^k
                             calculation
                               c(k)·t^k + sgn(a)·(g(k)·t^k) = (c(k) + sgn(a)·g(k))·t^k    algebra
                                                             = d(k)·t^k                     substitute line 3.18.7.1
                             requires sgn(a) ∈ ℂ: from 3.15
-                            requires c(k) ∈ ℂ: mun:function-value f := c, from K11, 3.7
-                            requires g(k) ∈ ℂ: mun:function-value f := g, from K11, 3.14
+                            requires c(k) ∈ ℂ: mun:function-value f := c, from K10, 3.7
+                            requires g(k) ∈ ℂ: mun:function-value f := g, from K10, 3.14
 
           3.18.8. For all k ∈ {0, …, m}, d(k)·t^k ∈ ℂ.
                   proof
-                  let k ∈ {0, …, m}                                   (K12)
+                  let k ∈ {0, …, m}                                   (K11)
 
                   3.18.8.1. d(k) ∈ ℂ
-                            mun:function-value f := d, from K12, 3.17
+                            mun:function-value f := d, from K11, 3.17
 
                   3.18.8.2. d(k)·t^k ∈ ℂ
                             membership, from 3.18.8.1
@@ -267,7 +255,7 @@ theorem determinant-of-a-linear-matrix
 
 6.  For all t ∈ ℂ, det(t·P − Q) = Σ(k = 0 to m) c(k)·t^k.
     proof
-    let t ∈ ℂ                                                         (K13)
+    let t ∈ ℂ                                                         (K12)
 
     6.1.  det(t·P − Q) = Σ(k = 0 to m) c(k)·t^k
           calculation
@@ -276,3 +264,438 @@ theorem determinant-of-a-linear-matrix
 
 7.  There is c : {0, …, m} → ℂ with for all t ∈ ℂ, det(t·P − Q) = Σ(k = 0 to m) c(k)·t^k.
     exhibit, from 5, 6
+
+theorem entrywise-polynomial
+  note        By induction on the rows, and within a row on the columns.
+              Each step sets one entry of every coefficient matrix: it adds
+              a multiple of the matrix with a 1 at that entry and 0
+              elsewhere, so that the entry's coefficients are those of its
+              polynomial, and every other entry stays as it was.
+  let n ∈ ℕ                                                           (H1)
+  let d ∈ ℕ₀                                                          (H2)
+  let M : ℂ → the n × n matrices over ℂ                               (H3)
+  assume for all i ∈ {1, …, n}, for all j ∈ {1, …, n}, there is c : {0, …, d} → ℂ with for all t ∈ ℂ, M(t)(i, j) = Σ(k = 0 to d) c(k)·t^k   (H4)
+  then        there is B : {0, …, d} → the n × n matrices over ℂ with for all t ∈ ℂ, M(t) = Σ(k = 0 to d) t^k·B(k)
+
+1.  For all m ∈ ℕ₀, if m ≤ n then there is B : {0, …, d} → the n × n matrices over ℂ with for all x ∈ {1, …, n}, for all y ∈ {1, …, n}, for all t ∈ ℂ, if x ≤ m then M(t)(x, y) = Σ(k = 0 to d) t^k·B(k)(x, y).
+    induction on m starting at 0
+
+    base
+    by          proof
+    assume 0 ≤ n                                                      (C1)
+
+    let Z(k) = the n × n zero matrix, for k ∈ {0, …, d}               (D1)
+        reads coefficients that are all 0
+
+    1.1.  For all k ∈ {0, …, d}, Z(k) ∈ the n × n matrices over ℂ.
+          membership, from D1
+
+    1.2.  Z : {0, …, d} → the n × n matrices over ℂ
+          mun:function-into, from 1.1
+          requires Z is a function on {0, …, d}: from D1
+
+    1.3.  For all x ∈ {1, …, n}, for all y ∈ {1, …, n}, for all t ∈ ℂ, if x ≤ 0 then M(t)(x, y) = Σ(k = 0 to d) t^k·Z(k)(x, y).
+          proof
+          let x ∈ {1, …, n}                                           (K1)
+          let y ∈ {1, …, n}                                           (K2)
+          let t ∈ ℂ                                                   (K3)
+          assume x ≤ 0                                                (C2)
+
+          1.3.1.  1 ≤ x. x ≤ n.
+                  mun:range-bounds a := 1, b := n, k := x, from K1
+
+          1.3.2.  not x ≤ 0
+                  inequalities, from 1.3.1, contradicting C2
+
+    1.4.  There is B : {0, …, d} → the n × n matrices over ℂ with for all x ∈ {1, …, n}, for all y ∈ {1, …, n}, for all t ∈ ℂ, if x ≤ 0 then M(t)(x, y) = Σ(k = 0 to d) t^k·B(k)(x, y).
+          exhibit, from 1.2, 1.3
+
+    step
+    let m ∈ ℕ₀                                                        (K)
+    assume step 1 is true for m, the induction hypothesis             (IH)
+    by          proof
+    assume m + 1 ≤ n                                                  (C3)
+
+    1.5.  m ≤ n
+          inequalities, from C3
+
+    1.6.  There is B : {0, …, d} → the n × n matrices over ℂ with for all x ∈ {1, …, n}, for all y ∈ {1, …, n}, for all t ∈ ℂ, if x ≤ m then M(t)(x, y) = Σ(k = 0 to d) t^k·B(k)(x, y).
+          mun:modus-ponens, from IH, 1.5
+
+    1.7.  B : {0, …, d} → the n × n matrices over ℂ. For all x ∈ {1, …, n}, for all y ∈ {1, …, n}, for all t ∈ ℂ, if x ≤ m then M(t)(x, y) = Σ(k = 0 to d) t^k·B(k)(x, y).
+          obtain B from line 1.6
+
+    1.8.  m + 1 ∈ {1, …, n}
+          def:range-between k := m + 1, a := 1, b := n
+          requires 1 ≤ m + 1: inequalities, from K
+          requires m + 1 ≤ n: from C3
+
+    1.9.  For all l ∈ ℕ₀, if l ≤ n then there is C : {0, …, d} → the n × n matrices over ℂ with for all x ∈ {1, …, n}, for all y ∈ {1, …, n}, for all t ∈ ℂ, if x ≤ m or (x = m + 1 and y ≤ l) then M(t)(x, y) = Σ(k = 0 to d) t^k·C(k)(x, y).
+          induction on l starting at 0
+
+          base
+          by          proof
+          assume 0 ≤ n                                                (C4)
+
+          1.9.1.  For all x ∈ {1, …, n}, for all y ∈ {1, …, n}, for all t ∈ ℂ, if x ≤ m or (x = m + 1 and y ≤ 0) then M(t)(x, y) = Σ(k = 0 to d) t^k·B(k)(x, y).
+                  proof
+                  let x ∈ {1, …, n}                                   (K4)
+                  let y ∈ {1, …, n}                                   (K5)
+                  let t ∈ ℂ                                           (K6)
+                  assume x ≤ m or (x = m + 1 and y ≤ 0)               (C5)
+
+                  1.9.1.1.  M(t)(x, y) = Σ(k = 0 to d) t^k·B(k)(x, y)
+                            cases, from C5
+
+                            case
+                            assume x ≤ m                              (C6)
+
+                            1.9.1.1.1.  M(t)(x, y) = Σ(k = 0 to d) t^k·B(k)(x, y)
+                                        instantiate x := x, y := y, t := t in line 1.7, from C6, K4, K5
+
+                            case
+                            assume x = m + 1 and y ≤ 0                (C7)
+
+                            1.9.1.1.2.  y ≤ 0
+                                        restate C7
+
+                            1.9.1.1.3.  1 ≤ y. y ≤ n.
+                                        mun:range-bounds a := 1, b := n, k := y, from K5
+
+                            1.9.1.1.4.  not y ≤ 0
+                                        inequalities, from 1.9.1.1.3, contradicting 1.9.1.1.2
+
+          1.9.2.  There is C : {0, …, d} → the n × n matrices over ℂ with for all x ∈ {1, …, n}, for all y ∈ {1, …, n}, for all t ∈ ℂ, if x ≤ m or (x = m + 1 and y ≤ 0) then M(t)(x, y) = Σ(k = 0 to d) t^k·C(k)(x, y).
+                  exhibit, from 1.7, 1.9.1
+
+          step
+          let l ∈ ℕ₀                                                  (K7)
+          assume step 1.9 is true for l, the induction hypothesis     (IH1)
+          by          proof
+          assume l + 1 ≤ n                                            (C8)
+
+          1.9.3.  l ≤ n
+                  inequalities, from C8
+
+          1.9.4.  There is C : {0, …, d} → the n × n matrices over ℂ with for all x ∈ {1, …, n}, for all y ∈ {1, …, n}, for all t ∈ ℂ, if x ≤ m or (x = m + 1 and y ≤ l) then M(t)(x, y) = Σ(k = 0 to d) t^k·C(k)(x, y).
+                  mun:modus-ponens, from IH1, 1.9.3
+
+          1.9.5.  C : {0, …, d} → the n × n matrices over ℂ. For all x ∈ {1, …, n}, for all y ∈ {1, …, n}, for all t ∈ ℂ, if x ≤ m or (x = m + 1 and y ≤ l) then M(t)(x, y) = Σ(k = 0 to d) t^k·C(k)(x, y).
+                  obtain C from line 1.9.4
+
+          1.9.6.  l + 1 ∈ {1, …, n}
+                  def:range-between k := l + 1, a := 1, b := n
+                  requires 1 ≤ l + 1: inequalities, from K7
+                  requires l + 1 ≤ n: from C8
+
+          1.9.7.  There is c : {0, …, d} → ℂ with for all t ∈ ℂ, M(t)(m + 1, l + 1) = Σ(k = 0 to d) c(k)·t^k.
+                  instantiate i := m + 1, j := l + 1 in H4, from 1.8, 1.9.6
+
+          1.9.8.  c : {0, …, d} → ℂ. For all t ∈ ℂ, M(t)(m + 1, l + 1) = Σ(k = 0 to d) c(k)·t^k.
+                  obtain c from line 1.9.7
+
+          let E(i, j) = 1    if i = m + 1 and j = l + 1
+                        0    otherwise,   for i ∈ {1, …, n}, j ∈ {1, …, n}       (D2)
+              reads the matrix with a 1 at the entry being set and 0 elsewhere
+          let w(k) = c(k) − C(k)(m + 1, l + 1), for k ∈ {0, …, d}                (D3)
+              requires m + 1 ∈ {1, …, n}: from 1.8
+              requires l + 1 ∈ {1, …, n}: from 1.9.6
+              reads what each coefficient of that entry lacks
+          let F(k) = C(k) + w(k)·E, for k ∈ {0, …, d}                             (D4)
+              reads the coefficients with that entry set
+
+          1.9.9.  E ∈ the n × n matrices over ℂ
+                  membership, from D2
+
+          1.9.10. For all k ∈ {0, …, d}, w(k) ∈ ℂ.
+                  membership, from D3, 1.9.8
+
+          1.9.11. w : {0, …, d} → ℂ
+                  mun:function-into, from 1.9.10
+                  requires w is a function on {0, …, d}: from D3
+
+          1.9.12. For all k ∈ {0, …, d}, F(k) ∈ the n × n matrices over ℂ.
+                  membership, from D4, 1.9.5, 1.9.9, 1.9.11
+
+          1.9.13. F : {0, …, d} → the n × n matrices over ℂ
+                  mun:function-into, from 1.9.12
+                  requires F is a function on {0, …, d}: from D4
+
+          1.9.14. For all x ∈ {1, …, n}, for all y ∈ {1, …, n}, for all t ∈ ℂ, if x ≤ m or (x = m + 1 and y ≤ l) then M(t)(x, y) = Σ(k = 0 to d) t^k·F(k)(x, y).
+                  proof
+                  let x ∈ {1, …, n}                                   (K8)
+                  let y ∈ {1, …, n}                                   (K9)
+                  let t ∈ ℂ                                           (K10)
+                  assume x ≤ m or (x = m + 1 and y ≤ l)               (C9)
+
+                  1.9.14.1. not (x = m + 1 and y = l + 1)
+                            cases, from C9
+
+                            case
+                            assume x ≤ m                              (C10)
+
+                            1.9.14.1.1. not (x = m + 1 and y = l + 1)
+                                        contradiction
+                                        suppose x = m + 1 and y = l + 1   (S1)
+
+                                        1.9.14.1.1.1. m + 1 ≤ m
+                                                      substitute x = m + 1 (S1) into C10
+
+                                        1.9.14.1.1.2. not m + 1 ≤ m
+                                                      inequalities, contradicting 1.9.14.1.1.1
+
+                            case
+                            assume x = m + 1 and y ≤ l                (C11)
+
+                            1.9.14.1.2. not (x = m + 1 and y = l + 1)
+                                        contradiction
+                                        suppose x = m + 1 and y = l + 1   (S2)
+
+                                        1.9.14.1.2.1. y ≤ l
+                                                      restate C11
+
+                                        1.9.14.1.2.2. l + 1 ≤ l
+                                                      substitute y = l + 1 (S2) into line 1.9.14.1.2.1
+
+                                        1.9.14.1.2.3. not l + 1 ≤ l
+                                                      inequalities, contradicting 1.9.14.1.2.2
+
+                  1.9.14.2. E(x, y) = 0
+                            D2, from K8, K9, 1.9.14.1
+
+                  1.9.14.3. M(t)(x, y) = Σ(k = 0 to d) t^k·C(k)(x, y)
+                            instantiate x := x, y := y, t := t in line 1.9.5, from C9, K8, K9
+
+                  1.9.14.4. For all k ∈ {0, …, d}, t^k·F(k)(x, y) = t^k·C(k)(x, y).
+                            proof
+                            let k ∈ {0, …, d}                         (K11)
+
+                            1.9.14.4.1. w(k) ∈ ℂ
+                                        mun:function-value f := w, from K11, 1.9.11
+
+                            1.9.14.4.2. F(k)(x, y) = C(k)(x, y)
+                                        calculation
+                                          F(k)(x, y) = (C(k) + w(k)·E)(x, y)        D4
+                                                     = C(k)(x, y) + w(k)·E(x, y)    mun:matrix-entry-of-a-sum m := n, c := w(k), X := C(k), Y := E, i := x, j := y, from K8, K9
+                                                     = C(k)(x, y) + w(k)·0          substitute line 1.9.14.2
+                                                     = C(k)(x, y)                   algebra
+                                        requires k ∈ {0, …, d}: from K11
+                                        requires w(k) ∈ ℂ: from 1.9.14.4.1
+
+                            1.9.14.4.3. t^k·F(k)(x, y) = t^k·C(k)(x, y)
+                                        substitute F(k)(x, y) = C(k)(x, y) (line 1.9.14.4.2)
+
+                  1.9.14.5. M(t)(x, y) = Σ(k = 0 to d) t^k·F(k)(x, y)
+                            calculation
+                              M(t)(x, y) = Σ(k = 0 to d) t^k·C(k)(x, y)     1.9.14.3
+                                         = Σ(k = 0 to d) t^k·F(k)(x, y)     mun:sum-termwise-complex a := 0, b := d, from 1.9.14.4
+
+          1.9.15. m + 1 = m + 1
+                  algebra
+
+          1.9.16. l + 1 = l + 1
+                  algebra
+
+          1.9.17. m + 1 = m + 1 and l + 1 = l + 1
+                  join 1.9.15, 1.9.16
+
+          1.9.18. E(m + 1, l + 1) = 1
+                  D2, from 1.8, 1.9.6, 1.9.17
+
+          1.9.19. For all k ∈ {0, …, d}, F(k)(m + 1, l + 1) = c(k).
+                  proof
+                  requires m + 1 ∈ {1, …, n}: from 1.8
+                  requires l + 1 ∈ {1, …, n}: from 1.9.6
+                  let k ∈ {0, …, d}                                   (K12)
+
+                  1.9.19.1. w(k) ∈ ℂ
+                            mun:function-value f := w, from K12, 1.9.11
+
+                  1.9.19.2. c(k) ∈ ℂ
+                            mun:function-value f := c, from K12, 1.9.8
+
+                  1.9.19.3. w(k) = c(k) − C(k)(m + 1, l + 1)
+                            D3, from K12
+                            requires m + 1 ∈ {1, …, n}: from 1.8
+                            requires l + 1 ∈ {1, …, n}: from 1.9.6
+
+                  1.9.19.4. F(k)(m + 1, l + 1) = c(k)
+                            calculation
+                              F(k)(m + 1, l + 1) = (C(k) + w(k)·E)(m + 1, l + 1)                     D4
+                                                 = C(k)(m + 1, l + 1) + w(k)·E(m + 1, l + 1)         mun:matrix-entry-of-a-sum m := n, c := w(k), X := C(k), Y := E, i := m + 1, j := l + 1
+                                                 = C(k)(m + 1, l + 1) + w(k)·1                       substitute line 1.9.18
+                                                 = C(k)(m + 1, l + 1) + (c(k) − C(k)(m + 1, l + 1))·1    substitute line 1.9.19.3
+                                                 = c(k)                                              algebra
+                            requires k ∈ {0, …, d}: from K12
+                            requires m + 1 ∈ {1, …, n}: from 1.8
+                            requires l + 1 ∈ {1, …, n}: from 1.9.6
+                            requires w(k) ∈ ℂ: from 1.9.19.1
+                            requires c(k) ∈ ℂ: from 1.9.19.2
+
+          1.9.20. For all x ∈ {1, …, n}, for all y ∈ {1, …, n}, for all t ∈ ℂ, if x ≤ m or (x = m + 1 and y ≤ l + 1) then M(t)(x, y) = Σ(k = 0 to d) t^k·F(k)(x, y).
+                  proof
+                  let x ∈ {1, …, n}                                   (K13)
+                  let y ∈ {1, …, n}                                   (K14)
+                  let t ∈ ℂ                                           (K15)
+                  assume x ≤ m or (x = m + 1 and y ≤ l + 1)           (C12)
+
+                  1.9.20.1. M(t)(x, y) = Σ(k = 0 to d) t^k·F(k)(x, y)
+                            cases, from C12
+
+                            case
+                            assume x ≤ m                              (C13)
+
+                            1.9.20.1.1. x ≤ m or (x = m + 1 and y ≤ l)
+                                        mun:or-left, from C13
+
+                            1.9.20.1.2. M(t)(x, y) = Σ(k = 0 to d) t^k·F(k)(x, y)
+                                        instantiate x := x, y := y, t := t in line 1.9.14, from K13, K14, 1.9.20.1.1
+
+                            case
+                            assume x = m + 1 and y ≤ l + 1            (C14)
+
+                            1.9.20.1.3. x = m + 1
+                                        restate C14
+
+                            1.9.20.1.4. y ≤ l + 1
+                                        restate C14
+
+                            1.9.20.1.5. y < l + 1 or y = l + 1
+                                        mun:le-cases x := y, y := l + 1, from 1.9.20.1.4
+
+                            1.9.20.1.6. M(t)(x, y) = Σ(k = 0 to d) t^k·F(k)(x, y)
+                                        cases, from 1.9.20.1.5
+
+                                        case
+                                        assume y < l + 1              (C15)
+
+                                        1.9.20.1.6.1. y + 1 ≤ l + 1
+                                                      mun:integer-step m := y, n := l + 1, from C15
+
+                                        1.9.20.1.6.2. y ≤ l
+                                                      inequalities, from 1.9.20.1.6.1
+
+                                        1.9.20.1.6.3. x = m + 1 and y ≤ l
+                                                      join 1.9.20.1.3, 1.9.20.1.6.2
+
+                                        1.9.20.1.6.4. x ≤ m or (x = m + 1 and y ≤ l)
+                                                      mun:or-right, from 1.9.20.1.6.3
+
+                                        1.9.20.1.6.5. M(t)(x, y) = Σ(k = 0 to d) t^k·F(k)(x, y)
+                                                      instantiate x := x, y := y, t := t in line 1.9.14, from K13, K14, 1.9.20.1.6.4
+
+                                        case
+                                        assume y = l + 1              (C16)
+
+                                        1.9.20.1.6.6. For all k ∈ {0, …, d}, t^k·F(k)(m + 1, l + 1) = c(k)·t^k.
+                                                      proof
+                                                      requires m + 1 ∈ {1, …, n}: from 1.8
+                                                      requires l + 1 ∈ {1, …, n}: from 1.9.6
+                                                      let k ∈ {0, …, d}   (K16)
+
+                                                      1.9.20.1.6.6.1. F(k)(m + 1, l + 1) = c(k)
+                                                                      instantiate k := k in line 1.9.19, from K16
+                                                                      requires m + 1 ∈ {1, …, n}: from 1.8
+                                                                      requires l + 1 ∈ {1, …, n}: from 1.9.6
+
+                                                      1.9.20.1.6.6.2. t^k·F(k)(m + 1, l + 1) = c(k)·t^k
+                                                                      calculation
+                                                                        t^k·F(k)(m + 1, l + 1) = t^k·c(k)    substitute line 1.9.20.1.6.6.1
+                                                                                               = c(k)·t^k    algebra
+                                                                      requires m + 1 ∈ {1, …, n}: from 1.8
+                                                                      requires l + 1 ∈ {1, …, n}: from 1.9.6
+                                                                      requires c(k) ∈ ℂ: mun:function-value f := c, from K16, 1.9.8
+
+                                        1.9.20.1.6.7. M(t)(x, y) = Σ(k = 0 to d) t^k·F(k)(x, y)
+                                                      calculation
+                                                        M(t)(x, y) = M(t)(m + 1, y)                          substitute line 1.9.20.1.3
+                                                                   = M(t)(m + 1, l + 1)                      substitute C16
+                                                                   = Σ(k = 0 to d) c(k)·t^k                  instantiate t := t in line 1.9.8
+                                                                   = Σ(k = 0 to d) t^k·F(k)(m + 1, l + 1)    mun:sum-termwise-complex a := 0, b := d, from 1.9.20.1.6.6
+                                                                   = Σ(k = 0 to d) t^k·F(k)(x, l + 1)        substitute line 1.9.20.1.3
+                                                                   = Σ(k = 0 to d) t^k·F(k)(x, y)            substitute C16
+                                                      requires m + 1 ∈ {1, …, n}: from 1.8
+                                                      requires l + 1 ∈ {1, …, n}: from 1.9.6
+
+          1.9.21. There is C : {0, …, d} → the n × n matrices over ℂ with for all x ∈ {1, …, n}, for all y ∈ {1, …, n}, for all t ∈ ℂ, if x ≤ m or (x = m + 1 and y ≤ l + 1) then M(t)(x, y) = Σ(k = 0 to d) t^k·C(k)(x, y).
+                  exhibit, from 1.9.13, 1.9.20
+
+    1.10. There is C : {0, …, d} → the n × n matrices over ℂ with for all x ∈ {1, …, n}, for all y ∈ {1, …, n}, for all t ∈ ℂ, if x ≤ m or (x = m + 1 and y ≤ n) then M(t)(x, y) = Σ(k = 0 to d) t^k·C(k)(x, y).
+          instantiate l := n in line 1.9
+          requires n ≤ n: inequalities
+
+    1.11. C : {0, …, d} → the n × n matrices over ℂ. For all x ∈ {1, …, n}, for all y ∈ {1, …, n}, for all t ∈ ℂ, if x ≤ m or (x = m + 1 and y ≤ n) then M(t)(x, y) = Σ(k = 0 to d) t^k·C(k)(x, y).
+          obtain C from line 1.10
+
+    1.12. For all x ∈ {1, …, n}, for all y ∈ {1, …, n}, for all t ∈ ℂ, if x ≤ m + 1 then M(t)(x, y) = Σ(k = 0 to d) t^k·C(k)(x, y).
+          proof
+          let x ∈ {1, …, n}                                           (K17)
+          let y ∈ {1, …, n}                                           (K18)
+          let t ∈ ℂ                                                   (K19)
+          assume x ≤ m + 1                                            (C17)
+
+          1.12.1. x < m + 1 or x = m + 1
+                  mun:le-cases y := m + 1, from C17
+
+          1.12.2. x ≤ m or (x = m + 1 and y ≤ n)
+                  cases, from 1.12.1
+
+                  case
+                  assume x < m + 1                                    (C18)
+
+                  1.12.2.1. x + 1 ≤ m + 1
+                            mun:integer-step m := x, n := m + 1, from C18
+
+                  1.12.2.2. x ≤ m
+                            inequalities, from 1.12.2.1
+
+                  1.12.2.3. x ≤ m or (x = m + 1 and y ≤ n)
+                            mun:or-left, from 1.12.2.2
+
+                  case
+                  assume x = m + 1                                    (C19)
+
+                  1.12.2.4. 1 ≤ y. y ≤ n.
+                            mun:range-bounds a := 1, b := n, k := y, from K18
+
+                  1.12.2.5. x = m + 1 and y ≤ n
+                            join C19, 1.12.2.4
+
+                  1.12.2.6. x ≤ m or (x = m + 1 and y ≤ n)
+                            mun:or-right, from 1.12.2.5
+
+          1.12.3. M(t)(x, y) = Σ(k = 0 to d) t^k·C(k)(x, y)
+                  instantiate x := x, y := y, t := t in line 1.11, from K17, K18, 1.12.2
+
+    1.13. There is B : {0, …, d} → the n × n matrices over ℂ with for all x ∈ {1, …, n}, for all y ∈ {1, …, n}, for all t ∈ ℂ, if x ≤ m + 1 then M(t)(x, y) = Σ(k = 0 to d) t^k·B(k)(x, y).
+          exhibit, from 1.11, 1.12
+
+2.  There is B : {0, …, d} → the n × n matrices over ℂ with for all x ∈ {1, …, n}, for all y ∈ {1, …, n}, for all t ∈ ℂ, if x ≤ n then M(t)(x, y) = Σ(k = 0 to d) t^k·B(k)(x, y).
+    instantiate m := n in line 1
+    requires n ≤ n: inequalities
+
+3.  B : {0, …, d} → the n × n matrices over ℂ. For all x ∈ {1, …, n}, for all y ∈ {1, …, n}, for all t ∈ ℂ, if x ≤ n then M(t)(x, y) = Σ(k = 0 to d) t^k·B(k)(x, y).
+    obtain B from line 2
+
+4.  For all t ∈ ℂ, M(t) = Σ(k = 0 to d) t^k·B(k).
+    proof
+    let t ∈ ℂ                                                         (K20)
+
+    4.1.  For all x ∈ {1, …, n}, for all y ∈ {1, …, n}, M(t)(x, y) = (Σ(k = 0 to d) t^k·B(k))(x, y).
+          proof
+          let x ∈ {1, …, n}                                           (K21)
+          let y ∈ {1, …, n}                                           (K22)
+
+          4.1.1.  1 ≤ x. x ≤ n.
+                  mun:range-bounds a := 1, b := n, k := x, from K21
+
+          4.1.2.  M(t)(x, y) = (Σ(k = 0 to d) t^k·B(k))(x, y)
+                  calculation
+                    M(t)(x, y) = Σ(k = 0 to d) t^k·B(k)(x, y)       instantiate x := x, y := y, t := t in line 3, from K21, K22, 4.1.1
+                               = (Σ(k = 0 to d) t^k·B(k))(x, y)     mun:matrix-entry-of-a-sum-of-multiples a := 0, b := d, X := B, i := x, j := y, from K21, K22
+
+    4.2.  M(t) = Σ(k = 0 to d) t^k·B(k)
+          mun:matrices-equal-by-entries m := n, X := M(t), Y := Σ(k = 0 to d) t^k·B(k), from 4.1
+
+5.  There is B : {0, …, d} → the n × n matrices over ℂ with for all t ∈ ℂ, M(t) = Σ(k = 0 to d) t^k·B(k).
+    exhibit, from 3, 4

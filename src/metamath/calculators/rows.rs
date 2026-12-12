@@ -312,7 +312,7 @@ impl<'a> Elaborator<'a> {
         let claim = self.to_term(term);
         let supplied = self.supplied(Some(step), scope, facts)?;
         let cited = self.with_cited(Some(step), scope, &supplied, None)?;
-        let known = facts.with(&cited);
+        let known = self.cited_let_requires(step, scope, &facts.with(&cited))?;
         // A cited define that says its kind of number keeps its name: its
         // kind gives the value's membership, u(x) ∈ ℝ of `let u(x) = …, a
         // real number`, as the checker reads the step.

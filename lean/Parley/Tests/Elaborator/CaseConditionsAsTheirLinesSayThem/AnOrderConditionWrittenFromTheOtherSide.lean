@@ -24,6 +24,6 @@ namespace Parley.Tests.Elaborator.CaseConditionsAsTheirLinesSayThem.AnOrderCondi
 theorem an_order_condition_written_from_the_other_side (x : ℝ) (f : ℝ → ℝ) (hD1 : ∀ t : ℝ, f t = @ite _ (t > 0) (Classical.propDecidable (t > 0)) 1 t) (hH2 : 0 < x) :
     f x = 1 := by
   -- 1. D1, from H2
-  simp (disch := omega) only [hD1 _, ite_eq_left hH2]
+  simp (disch := omega) only [hD1 _, ↓ite_eq_left hH2]
 
 end Parley.Tests.Elaborator.CaseConditionsAsTheirLinesSayThem.AnOrderConditionWrittenFromTheOtherSide

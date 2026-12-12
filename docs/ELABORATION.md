@@ -221,8 +221,8 @@ it: Metamath where each proof is sealed (`METAMATH.md`, "Provenance"), and
 Lean after each theorem is written (`src/lean/theorem/rests.rs`).
 
 - **R1 — a step rests only on what it names**: the lines it cites, its own
-  requires lines, the sorts in scope and the memberships the page says
-  once; a block also on its own steps, what it assumes, and what a `join`
+  requires lines, the requires lines of each let it reads, the sorts in
+  scope and the memberships the page says once; a block also on its own steps, what it assumes, and what a `join`
   closing it names.
 - **R2 — a requires line rests only on its reason**: the lines its reason
   cites, and the step's requires lines written above it

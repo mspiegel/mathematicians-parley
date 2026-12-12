@@ -88,6 +88,10 @@ theorem mun_matrix_entry_of_a_combination (n : ℤ) (h1 : 0 < n) (m : ℤ) (h2 :
     LeanBridges.Matrices.entry (c • X - Y) i j = c * LeanBridges.Matrices.entry X i j - LeanBridges.Matrices.entry Y i j :=
   LeanBridges.Matrices.matrix_entry_of_a_combination n h1 m h2 c X Y i h4 j h5
 
+theorem mun_matrix_entry_of_a_sum (n : ℤ) (h1 : 0 < n) (m : ℤ) (h2 : 0 < m) (c : ℂ) (X : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ) (Y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ) (i : ℤ) (h4 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (h5 : j ∈ Finset.Icc (1 : ℤ) m) :
+    LeanBridges.Matrices.entry (X + c • Y) i j = LeanBridges.Matrices.entry X i j + c * LeanBridges.Matrices.entry Y i j :=
+  LeanBridges.Matrices.matrix_entry_of_a_sum n h1 m h2 c X Y i h4 j h5
+
 theorem mun_minor_of_a_combination (n : ℤ) (h1 : 0 < n) (c : ℂ) (X : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) (Y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) (i : ℤ) (h3 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (h4 : j ∈ Finset.Icc (1 : ℤ) n) :
     LeanBridges.Matrices.minor (c • X - Y) i j = c • LeanBridges.Matrices.minor X i j - LeanBridges.Matrices.minor Y i j :=
   LeanBridges.Matrices.minor_of_a_combination n h1 c X Y i h3 j h4

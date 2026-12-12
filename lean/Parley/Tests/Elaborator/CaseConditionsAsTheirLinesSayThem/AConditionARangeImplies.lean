@@ -30,6 +30,6 @@ namespace Parley.Tests.Elaborator.CaseConditionsAsTheirLinesSayThem.AConditionAR
 theorem a_condition_a_range_implies (x : ℤ) (f : ℤ → ℤ) (hD1 : ∀ t : ℤ, f t = @ite _ (t ≥ 1) (Classical.propDecidable (t ≥ 1)) 1 t) (hH2 : x ∈ Finset.Icc (1 : ℤ) (9 : ℤ)) :
     f x = 1 := by
   -- 1. D1, from H2
-  simp (disch := omega) only [hD1 _, ite_eq_left (Finset.mem_Icc.mp hH2).1]
+  simp (disch := omega) only [hD1 _, ↓ite_eq_left (Finset.mem_Icc.mp hH2).1]
 
 end Parley.Tests.Elaborator.CaseConditionsAsTheirLinesSayThem.AConditionARangeImplies

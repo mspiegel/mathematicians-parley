@@ -13,7 +13,7 @@ use crate::citing::{HypothesisAt, Implication};
 use crate::corpus::records::LemmaReading;
 use crate::formula::{page, Sort};
 use crate::matching::{substitute_apart_by, Meeting, Tree};
-use crate::metamath::calculators::{RecordedTerms, TermsBy};
+use crate::metamath::calculators::{RecordedTerms, SpaceHeld, TermsBy};
 use crate::metamath::cited::Subset;
 use crate::metamath::matcher::{Held, ItemFact, Reads, RecordedHypotheses};
 use crate::metamath::provenance::MEMBERSHIP as SAID_ONCE;
@@ -1337,8 +1337,8 @@ impl<'a> Elaborator<'a> {
             Shown::Valued { typed, at } => {
                 self.derived_value(step, &said, typed, at, &set, scope, facts)
             }
-            Shown::Entry { matrix, .. } => {
-                self.derived_entry(&said, matrix, &set, scope, facts)
+            Shown::Entry { matrix, entries } => {
+                self.derived_entry(&said, matrix, *entries, &set, scope, facts)
             }
             Shown::Determinant { matrix, .. } => {
                 self.derived_determinant(&said, matrix, &set, scope, facts)
@@ -1636,31 +1636,99 @@ impl<'a> Elaborator<'a> {
 
     /// `said ∈ set` for an entry of a matrix or a vector, `( i A j )` or
     /// `( A ` i )` (`Shown::Entry`), by the set its `let` line puts it in,
-    /// `( RR ^m ( ( 1 ... n ) X. ( 1 ... m ) ) )`: `elmapi` makes it a
-    /// function on its indices, whose value there is in RR (`fovcdmd`, and
-    /// `ffvelcdm` for a vector). Each index is in its range by a line in
-    /// hand, a sum's or a binder's, or by the `let` introducing it, as the
-    /// checker shows the entry's condition.
+    /// `( RR ^m ( ( 1 ... n ) X. ( 1 ... m ) ) )`, or, for a matrix built
+    /// from others or a function's value, the set the matrix engine holds
+    /// it in (`matrix_in_space`): `elmapi` makes it a function on its
+    /// indices, whose value there is in RR (`fovcdmd`, and `ffvelcdm` for a
+    /// vector). Each index is in its range by a line in hand, a sum's or a
+    /// binder's, or by the `let` introducing it, as the checker shows the
+    /// entry's condition.
     fn derived_entry(
         &mut self,
         said: &Rpn,
         matrix: &Node,
+        entries: System,
         set: &Rpn,
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Option<Proof>> {
-        if !matrix.is_name() {
+        let a = self.term(matrix)?;
+        let letter = matrix.is_name().then(|| matrix.text().to_string());
+        let space = letter
+            .as_ref()
+            .and_then(|l| self.sets.get(l).map(|s| s.set.clone()));
+        let (space, held) = match (letter, space) {
+            (Some(letter), Some(space)) => {
+                let Some(held) =
+                    self.introduced_held(&a, &letter, &space, scope, facts)?
+                else {
+                    return Ok(None);
+                };
+                (space, held)
+            }
+            _ => {
+                let numbers = Rpn::read(match entries {
+                    System::R => "cr",
+                    _ => "cc",
+                });
+                let Built(held) = self.matrix_in_space(&a, &numbers, scope, facts)?
+                else {
+                    return Ok(None);
+                };
+                (held.space, held.proof)
+            }
+        };
+        let in_space = SpaceHeld { space, proof: held };
+        self.entry_in_space(said, &a, in_space, set, scope, facts)
+    }
+
+    /// `said ∈ set` for an entry of a matrix the page writes as a function's
+    /// value, C(k)(x, y) with `C : {0, …, d} → the n × n matrices over ℂ`,
+    /// where no record names the entry: a part of a term the build took
+    /// apart at a letter it fixed. By the set the matrix engine holds the
+    /// matrix in, as `derived_entry` builds an entry the record shows.
+    pub(in crate::metamath) fn entry_of_value(
+        &mut self,
+        said: &Rpn,
+        set: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let term = self.to_term(said);
+        let ([_, _, matrix], Some("co")) = (term.children(), term.label()) else {
+            return Ok(None);
+        };
+        if matrix.variable().is_some() || matrix.label() != Some("cfv") {
             return Ok(None);
         }
-        let letter = matrix.text().to_string();
-        let Some(space) = self.sets.get(&letter).map(|s| s.set.clone()) else {
-            return Ok(None);
+        let a = self.rpn(matrix);
+        let numbers = match self.to_term(set).label() {
+            Some("cr") => ["cr"].as_slice(),
+            Some("cc") => ["cc", "cr"].as_slice(),
+            _ => return Ok(None),
         };
-        let a = self.term(matrix)?;
-        let Some(held) = self.introduced_held(&a, &letter, &space, scope, facts)?
-        else {
-            return Ok(None);
-        };
+        for field in numbers {
+            if let Built(held) = self.matrix_in_space(&a, &t!(*field), scope, facts)? {
+                return self.entry_in_space(said, &a, held, set, scope, facts);
+            }
+        }
+        Ok(None)
+    }
+
+    /// `said ∈ set` for an entry of the matrix `a`, from `a` held in its set
+    /// of matrices: `elmapi` makes it a function on its indices, whose value
+    /// at the entry's indices is in the entries' numbers, carried to `set`.
+    fn entry_in_space(
+        &mut self,
+        said: &Rpn,
+        a: &Rpn,
+        in_space: SpaceHeld,
+        set: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let SpaceHeld { space, proof: held } = in_space;
+        let a = a.clone();
         let space_term = self.to_term(&space);
         let [codomain, domain, _] = space_term.children() else {
             return Ok(None);

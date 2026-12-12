@@ -10,7 +10,8 @@
 
 use super::*;
 use crate::lean::doc::bridges::BridgeModule;
-use crate::lean::doc::{Arg, Op, Source, TermKind};
+use crate::lean::doc::{Arg, Op, Quant, Source, TermKind};
+use crate::lean::names;
 use crate::lean::sets::decided_cases;
 use crate::notations::{
     ADJUGATE, APPLICATION, BY_CASES, COLUMN_REPLACED, COMPLEX_MATRICES,
@@ -40,6 +41,21 @@ fn less_one_range(range: &Printed) -> Option<Printed> {
         int,
     );
     Some(icc(from.clone(), less))
+}
+
+/// A define of a matrix entry by entry, as the page reads it: `let E(x, y)
+/// = value, for x ∈ {1, …, rows}, y ∈ {1, …, columns}`.
+pub struct EntrywiseMap<'n> {
+    /// The letter of a row, x.
+    pub row: &'n str,
+    /// The number of rows, the end of x's range.
+    pub rows: &'n Node,
+    /// The letter of a column, y.
+    pub column: &'n str,
+    /// The number of columns, the end of y's range.
+    pub columns: &'n Node,
+    /// The entry at row x and column y.
+    pub value: &'n Node,
 }
 
 /// The number type of entries over ℝ or over ℂ.
@@ -175,6 +191,63 @@ impl Writer<'_> {
             })
             .max()
             .unwrap_or(Num::Real)
+    }
+
+    /// A matrix a define writes entry by entry, `let E(x, y) = value, for
+    /// x ∈ {1, …, n}, y ∈ {1, …, m}` (`Shapes::entrywise`): the bridges'
+    /// `ofEntries (fun x y => value)`, its two letters integers, as the
+    /// page's indices are, at the type `Matrix (Finset.Icc 1 n)
+    /// (Finset.Icc 1 m)` over `entries`.
+    pub fn entrywise_matrix(
+        &self,
+        map: &EntrywiseMap<'_>,
+        entries: Num,
+    ) -> Route<Printed> {
+        let (rows, columns) =
+            match (self.index_range(map.rows), self.index_range(map.columns)) {
+                (Route::Built(rows), Route::Built(columns)) => (rows, columns),
+                (Route::Declined(d), _) | (_, Route::Declined(d)) => {
+                    return Route::Declined(d)
+                }
+            };
+        let int = LeanType::Num(Num::Int);
+        let mut letters = self.letters.clone();
+        letters.insert(map.row.to_string(), LetterType::Number(Num::Int));
+        letters.insert(map.column.to_string(), LetterType::Number(Num::Int));
+        let value = match self.with_letters(letters).number(map.value, entries) {
+            Route::Built(v) => v,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        let lambda = |letter: &str, body: Printed, to: LeanType| {
+            Printed::of(
+                TermKind::Quantified {
+                    quant: Quant::Fun,
+                    letter: names::letter(letter),
+                    letter_ty: int.clone(),
+                    guard: None,
+                    body: Box::new(body),
+                    bounded: false,
+                },
+                LeanType::Fun {
+                    from: Box::new(int.clone()),
+                    to: Box::new(to),
+                },
+            )
+        };
+        let inner = lambda(map.column, value, LeanType::Num(entries));
+        let inner_ty = inner.ty.clone().unwrap_or(LeanType::Num(entries));
+        let both = lambda(map.row, inner, inner_ty);
+        let ty = LeanType::Matrix {
+            rows: Box::new(rows),
+            columns: Box::new(columns),
+            entries,
+        };
+        Route::Built(Printed::applied(
+            "LeanBridges.Matrices.ofEntries",
+            BRIDGE,
+            vec![both],
+            ty,
+        ))
     }
 
     /// The numbers 1 to `size`, `Finset.Icc (1 : ℤ) n`, integers as the

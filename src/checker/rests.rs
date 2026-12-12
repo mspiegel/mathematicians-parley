@@ -355,8 +355,9 @@ fn reason_rests_on(
 }
 
 /// What `step` alone may rest on: the lines its reason cites, the line it
-/// contradicts, its requires lines, and the defines its reason and its
-/// chain's reasons read with.
+/// contradicts, its requires lines, the defines its reason and its chain's
+/// reasons read with, and the requires lines of each of those defines,
+/// which show the conditions of the rule the step reads.
 fn step_rests_on(
     thm: &Theorem,
     known: &Known,
@@ -373,6 +374,13 @@ fn step_rests_on(
             out.extend(read_with(thm, known, library, by));
         }
     }
+    let lets_requires: Vec<Resting> = thm
+        .defines
+        .iter()
+        .filter(|d| out.contains(&Resting::Named(d.label.clone())))
+        .flat_map(|d| d.requires.iter().map(|r| Resting::Requires(r.line)))
+        .collect();
+    out.extend(lets_requires);
     out
 }
 

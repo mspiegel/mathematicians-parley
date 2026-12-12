@@ -1137,6 +1137,9 @@ impl<'a> Elaborator<'a> {
         {
             return Ok(Built(said_once));
         }
+        if let Some(entry) = self.entry_of_value(said, system, scope, facts)? {
+            return Ok(Built(entry));
+        }
         let made = self.built(
             said,
             system,
@@ -1174,6 +1177,9 @@ impl<'a> Elaborator<'a> {
         }
         if let Some(valued) = self.function_value(said, system, scope, facts)? {
             return Ok(Built(valued));
+        }
+        if let Some(entry) = self.entry_of_value(said, system, scope, facts)? {
+            return Ok(Built(entry));
         }
         let made = self.built(
             said,
@@ -1252,7 +1258,7 @@ impl<'a> Elaborator<'a> {
             if t.variable().is_some() || t.label() != Some("wf") {
                 continue;
             }
-            let Some(held) = self.held(facts, &typed, scope)? else {
+            let Some(held) = self.type_held(&t, facts, scope)? else {
                 continue;
             };
             let (domain, typed_function) =
@@ -1288,6 +1294,40 @@ impl<'a> Elaborator<'a> {
             }
         }
         Ok(None)
+    }
+
+    /// ( scope -> F : A --> B ) for a function's type `typed`: held as it
+    /// stands, or held as the membership `obtain` writes a function it gives
+    /// as, F ∈ ( B ^m A ), and made a type by `elmapi`.
+    fn type_held(
+        &mut self,
+        typed: &Term,
+        facts: &Facts,
+        scope: &Rpn,
+    ) -> Checked<Option<Proof>> {
+        let typed_rpn = self.rpn(typed);
+        if let Some(held) = self.held(facts, &typed_rpn, scope)? {
+            return Ok(Some(held));
+        }
+        let [domain, codomain, function] = typed.children() else {
+            return Ok(None);
+        };
+        let (domain, codomain, function) =
+            (self.rpn(domain), self.rpn(codomain), self.rpn(function));
+        let member = t!(&function, t!(&codomain, &domain, "cmap", "co"), "wcel");
+        let Some(held) = self.held(facts, &member, scope)? else {
+            return Ok(None);
+        };
+        let law = self.b.ap(
+            "elmapi",
+            &binds! {"A" => &function, "B" => &codomain, "C" => &domain},
+            &[],
+        );
+        Ok(Some(self.b.ap(
+            "syl",
+            &binds! {"ph" => scope, "ps" => &member, "ch" => &typed_rpn},
+            &[&held, &law],
+        )))
     }
 
     /// ( scope -> point ∈ domain ) for the point of a function's value: held,

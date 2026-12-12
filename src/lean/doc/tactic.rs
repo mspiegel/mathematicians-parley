@@ -214,12 +214,24 @@ pub enum TacticArg {
     At(Vec<Location>),
 }
 
-/// A lemma or hypothesis a rewrite or simplification uses, forwards or
-/// backwards.
+/// A lemma or hypothesis a rewrite or simplification uses, and which way.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Rule {
     pub by: Term,
-    pub backwards: bool,
+    pub way: Way,
+}
+
+/// Which way a rule is used.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Way {
+    /// Left side to right, `r`.
+    Forwards,
+    /// Right side to left, `← r`.
+    Backwards,
+    /// Forwards, by `simp`, at a term before the terms inside it, `↓r`:
+    /// `ite_eq_left h` meets the condition h proves before `simp` has
+    /// closed `m + 1 = m + 1` inside it to `True`, which it no longer meets.
+    Before,
 }
 
 /// A place a tactic works at.
@@ -336,7 +348,7 @@ impl TacticArg {
                     .take(1)
                     .map(|r| Rule {
                         by: a(),
-                        backwards: r.backwards,
+                        way: r.way,
                     })
                     .collect(),
             ),

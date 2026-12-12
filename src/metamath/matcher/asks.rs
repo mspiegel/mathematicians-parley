@@ -1099,6 +1099,38 @@ impl Elaborator<'_> {
         )
     }
 
+    /// ( scope -> term ∈ system ) for a value ( F ` k ) of a function a `let`
+    /// line types, B(k) of `let B : {0, …, d} → the n × n matrices over ℂ`:
+    /// the scope's conjuncts, the `let` lines among them, held as facts
+    /// (`know_conjuncts`), and the value by its type (`function_value`).
+    /// None where the term is no value of a function the page names.
+    fn value_by_let(
+        &mut self,
+        term: &Rpn,
+        system: &Rpn,
+        scope: &Rpn,
+    ) -> Checked<Option<Proof>> {
+        let t = self.to_term(term);
+        let (Some("cfv"), [_, function]) = (t.label(), t.children()) else {
+            return Ok(None);
+        };
+        let function = self.rpn(function);
+        if !self.names.values().any(|kernel| *kernel == function) {
+            return Ok(None);
+        }
+        let facts = self.scope_facts(scope);
+        self.function_value(term, system, scope, &facts)
+    }
+
+    /// The scope's conjuncts, the `let` lines among them, held as facts
+    /// (`know_conjuncts`).
+    fn scope_facts(&mut self, scope: &Rpn) -> Facts {
+        let facts = Facts::new();
+        let whole = pf!(self.b; scope, "id");
+        self.know_conjuncts(&facts, scope, &whole, scope);
+        facts
+    }
+
     /// ( scope -> part ) for a membership in a number system the page says
     /// once: the membership rule from the letters' introductions alone, no
     /// line in hand (`introduced_membership`); or for a class being a set,
@@ -1150,9 +1182,18 @@ impl Elaborator<'_> {
             }
         }
         // A matrix built from others in a set of matrices is held by the
-        // engine, as `membership` holds it: t·P − Q of P and Q.
+        // engine, as `membership` holds it: t·P − Q of P and Q, and a sum
+        // of B(k), each by B's type in the scope.
         if self.holds_matrices(&system) && self.engine_takes(&term) {
-            return self.matrix_member(&term, &system, scope, &Facts::new());
+            let facts = self.scope_facts(scope);
+            return self.matrix_member(&term, &system, scope, &facts);
+        }
+        // A value of a function the page names, B(k) of B : {0, …, d} → the
+        // n × n matrices over ℂ, by the function's type in the scope.
+        if self.holds_matrices(&system) {
+            if let Some(p) = self.value_by_let(&term, &system, scope)? {
+                return Ok(Built(p));
+            }
         }
         self.introduced_membership(&term, &system, scope, &Facts::new())
     }

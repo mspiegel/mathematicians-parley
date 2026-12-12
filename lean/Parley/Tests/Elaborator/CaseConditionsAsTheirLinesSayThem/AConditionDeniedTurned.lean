@@ -23,6 +23,6 @@ namespace Parley.Tests.Elaborator.CaseConditionsAsTheirLinesSayThem.AConditionDe
 theorem a_condition_denied_turned (x : ℝ) (f : ℝ → ℝ) (hD1 : ∀ t : ℝ, f t = @ite _ (t = 0) (Classical.propDecidable (t = 0)) 1 t) (hH2 : 0 ≠ x) :
     f x = x := by
   -- 1. D1, from H2
-  simp (disch := omega) only [hD1 _, ite_eq_right (Ne.symm hH2)]
+  simp (disch := omega) only [hD1 _, ↓ite_eq_right (Ne.symm hH2)]
 
 end Parley.Tests.Elaborator.CaseConditionsAsTheirLinesSayThem.AConditionDeniedTurned

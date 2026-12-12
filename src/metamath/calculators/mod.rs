@@ -38,6 +38,7 @@ use crate::term::Rpn;
 use crate::term::Term;
 use crate::{binds, pf, t, take};
 
+pub(in crate::metamath) use matrices::SpaceHeld;
 pub(in crate::metamath) use sums::{RecordedTerms, TermsBy};
 
 mod algebra;

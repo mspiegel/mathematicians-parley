@@ -632,6 +632,38 @@ lemma gmcress
   5 sseli 4 |- ( X e. ( RR ^m A ) -> X e. ( CC ^m A ) )
   6 syl gmcress.1 5 |- ( ph -> X e. ( CC ^m A ) )
 
+lemma gmmpocl
+  hypothesis gmmpocl.1 |- ( ph -> A e. Fin )
+  hypothesis gmmpocl.2 |- ( ph -> S e. Fin )
+  hypothesis gmmpocl.3 |- ( ( ( ph /\ x e. A ) /\ y e. S ) -> F e. RR )
+  |- ( ph -> ( x e. A , y e. S |-> F ) e. ( RR ^m ( A X. S ) ) )
+  1 eqid |- ( x e. A , y e. S |-> F ) = ( x e. A , y e. S |-> F )
+  2 a1i 1 |- ( ph -> ( x e. A , y e. S |-> F ) = ( x e. A , y e. S |-> F ) )
+  3 anasss gmmpocl.3 |- ( ( ph /\ ( x e. A /\ y e. S ) ) -> F e. RR )
+  4 fmpod 2 3 |- ( ph -> ( x e. A , y e. S |-> F ) : ( A X. S ) --> RR )
+  5 reex |- RR e. _V
+  6 a1i 5 |- ( ph -> RR e. _V )
+  7 xpexg |- ( ( A e. Fin /\ S e. Fin ) -> ( A X. S ) e. _V )
+  8 syl2anc gmmpocl.1 gmmpocl.2 7 |- ( ph -> ( A X. S ) e. _V )
+  9 elmapd 6 8 |- ( ph -> ( ( x e. A , y e. S |-> F ) e. ( RR ^m ( A X. S ) ) <-> ( x e. A , y e. S |-> F ) : ( A X. S ) --> RR ) )
+  10 mpbird 4 9 |- ( ph -> ( x e. A , y e. S |-> F ) e. ( RR ^m ( A X. S ) ) )
+
+lemma gmcmpocl
+  hypothesis gmcmpocl.1 |- ( ph -> A e. Fin )
+  hypothesis gmcmpocl.2 |- ( ph -> S e. Fin )
+  hypothesis gmcmpocl.3 |- ( ( ( ph /\ x e. A ) /\ y e. S ) -> F e. CC )
+  |- ( ph -> ( x e. A , y e. S |-> F ) e. ( CC ^m ( A X. S ) ) )
+  1 eqid |- ( x e. A , y e. S |-> F ) = ( x e. A , y e. S |-> F )
+  2 a1i 1 |- ( ph -> ( x e. A , y e. S |-> F ) = ( x e. A , y e. S |-> F ) )
+  3 anasss gmcmpocl.3 |- ( ( ph /\ ( x e. A /\ y e. S ) ) -> F e. CC )
+  4 fmpod 2 3 |- ( ph -> ( x e. A , y e. S |-> F ) : ( A X. S ) --> CC )
+  5 cnex |- CC e. _V
+  6 a1i 5 |- ( ph -> CC e. _V )
+  7 xpexg |- ( ( A e. Fin /\ S e. Fin ) -> ( A X. S ) e. _V )
+  8 syl2anc gmcmpocl.1 gmcmpocl.2 7 |- ( ph -> ( A X. S ) e. _V )
+  9 elmapd 6 8 |- ( ph -> ( ( x e. A , y e. S |-> F ) e. ( CC ^m ( A X. S ) ) <-> ( x e. A , y e. S |-> F ) : ( A X. S ) --> CC ) )
+  10 mpbird 4 9 |- ( ph -> ( x e. A , y e. S |-> F ) e. ( CC ^m ( A X. S ) ) )
+
 lemma gmsigmacl
   hypothesis gmsigmacl.1 |- ( ph -> M e. Fin )
   hypothesis gmsigmacl.2 |- ( ph -> A e. Fin )
@@ -1510,6 +1542,31 @@ lemma gmcentcomb
   13 oveq12i 12 11 |- ( ( K x. ( I X J ) ) - ( I Y J ) ) = ( ( K x. ( X ` <. I , J >. ) ) - ( Y ` <. I , J >. ) )
   14 eqtrid 9 8 |- ( ph -> ( I ( ( ( ( R X. C ) X. { K } ) oF x. X ) oF - Y ) J ) = ( ( K x. ( X ` <. I , J >. ) ) - ( Y ` <. I , J >. ) ) )
   15 eqtr4di 14 13 |- ( ph -> ( I ( ( ( ( R X. C ) X. { K } ) oF x. X ) oF - Y ) J ) = ( ( K x. ( I X J ) ) - ( I Y J ) ) )
+
+lemma gmcentadd
+  hypothesis gmcentadd.1 |- ( ph -> R e. Fin )
+  hypothesis gmcentadd.2 |- ( ph -> C e. Fin )
+  hypothesis gmcentadd.3 |- ( ph -> K e. CC )
+  hypothesis gmcentadd.4 |- ( ph -> X e. ( CC ^m ( R X. C ) ) )
+  hypothesis gmcentadd.5 |- ( ph -> Y e. ( CC ^m ( R X. C ) ) )
+  hypothesis gmcentadd.6 |- ( ph -> I e. R )
+  hypothesis gmcentadd.7 |- ( ph -> J e. C )
+  |- ( ph -> ( I ( X oF + ( ( ( R X. C ) X. { K } ) oF x. Y ) ) J ) = ( ( I X J ) + ( K x. ( I Y J ) ) ) )
+  1 xpfi |- ( ( R e. Fin /\ C e. Fin ) -> ( R X. C ) e. Fin )
+  2 syl2anc gmcentadd.1 gmcentadd.2 1 |- ( ph -> ( R X. C ) e. Fin )
+  3 gmcofmulcl 2 gmcentadd.3 gmcentadd.5 |- ( ph -> ( ( ( R X. C ) X. { K } ) oF x. Y ) e. ( CC ^m ( R X. C ) ) )
+  4 opelxpd gmcentadd.6 gmcentadd.7 |- ( ph -> <. I , J >. e. ( R X. C ) )
+  5 gmcofaddval 2 gmcentadd.4 3 4 |- ( ph -> ( ( X oF + ( ( ( R X. C ) X. { K } ) oF x. Y ) ) ` <. I , J >. ) = ( ( X ` <. I , J >. ) + ( ( ( ( R X. C ) X. { K } ) oF x. Y ) ` <. I , J >. ) ) )
+  6 gmcofmulval 2 gmcentadd.3 gmcentadd.5 4 |- ( ph -> ( ( ( ( R X. C ) X. { K } ) oF x. Y ) ` <. I , J >. ) = ( K x. ( Y ` <. I , J >. ) ) )
+  7 oveq2d 6 |- ( ph -> ( ( X ` <. I , J >. ) + ( ( ( ( R X. C ) X. { K } ) oF x. Y ) ` <. I , J >. ) ) = ( ( X ` <. I , J >. ) + ( K x. ( Y ` <. I , J >. ) ) ) )
+  8 eqtrd 5 7 |- ( ph -> ( ( X oF + ( ( ( R X. C ) X. { K } ) oF x. Y ) ) ` <. I , J >. ) = ( ( X ` <. I , J >. ) + ( K x. ( Y ` <. I , J >. ) ) ) )
+  9 df-ov |- ( I ( X oF + ( ( ( R X. C ) X. { K } ) oF x. Y ) ) J ) = ( ( X oF + ( ( ( R X. C ) X. { K } ) oF x. Y ) ) ` <. I , J >. )
+  10 df-ov |- ( I X J ) = ( X ` <. I , J >. )
+  11 df-ov |- ( I Y J ) = ( Y ` <. I , J >. )
+  12 oveq2i 11 |- ( K x. ( I Y J ) ) = ( K x. ( Y ` <. I , J >. ) )
+  13 oveq12i 10 12 |- ( ( I X J ) + ( K x. ( I Y J ) ) ) = ( ( X ` <. I , J >. ) + ( K x. ( Y ` <. I , J >. ) ) )
+  14 eqtrid 9 8 |- ( ph -> ( I ( X oF + ( ( ( R X. C ) X. { K } ) oF x. Y ) ) J ) = ( ( X ` <. I , J >. ) + ( K x. ( Y ` <. I , J >. ) ) ) )
+  15 eqtr4di 14 13 |- ( ph -> ( I ( X oF + ( ( ( R X. C ) X. { K } ) oF x. Y ) ) J ) = ( ( I X J ) + ( K x. ( I Y J ) ) ) )
 
 lemma gmcmateq
   hypothesis gmcmateq.1 |- ( ph -> X e. ( CC ^m ( R X. C ) ) )

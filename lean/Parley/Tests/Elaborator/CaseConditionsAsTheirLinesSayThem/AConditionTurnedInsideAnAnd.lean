@@ -23,6 +23,6 @@ namespace Parley.Tests.Elaborator.CaseConditionsAsTheirLinesSayThem.AConditionTu
 theorem a_condition_turned_inside_an_and (x : ℝ) (y : ℝ) (f : ℝ → ℝ) (hD1 : ∀ t : ℝ, f t = @ite _ (t = 0 ∧ y = 0) (Classical.propDecidable (t = 0 ∧ y = 0)) 1 t) (hH3 : 0 = x ∧ y = 0) :
     f x = 1 := by
   -- 1. D1, from H3
-  simp (disch := omega) only [hD1 _, ite_eq_left ((and_congr eq_comm Iff.rfl).mp hH3)]
+  simp (disch := omega) only [hD1 _, ↓ite_eq_left ((and_congr eq_comm Iff.rfl).mp hH3)]
 
 end Parley.Tests.Elaborator.CaseConditionsAsTheirLinesSayThem.AConditionTurnedInsideAnAnd

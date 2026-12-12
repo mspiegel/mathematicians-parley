@@ -14,12 +14,14 @@
 //! any term the size of a set a cited line puts it in, or the size of the
 //! other side of a cited equation.
 
-use super::membership::{holds, in_domain, same, Facts};
+use super::membership::{holds, in_domain, same, Facts, Range};
 use crate::formula::Node;
+use crate::matching;
 use crate::notations::{
     ADJUGATE, APPLICATION, BY_CASES, COMPLEX_MATRICES, EQUALITY, FOR_ALL,
-    FUNCTION_TYPE, IDENTITY_MATRIX, MATRIX_DIFFERENCE, MATRIX_POWER, MATRIX_PRODUCT,
-    MATRIX_SUM, MEMBERSHIP, REAL_MATRICES, SCALAR_TIMES_MATRIX, ZERO_MATRIX,
+    FUNCTION_TYPE, IDENTITY_MATRIX, MAP_OF_TWO, MATRIX_DIFFERENCE, MATRIX_POWER,
+    MATRIX_PRODUCT, MATRIX_SUM, MEMBERSHIP, REAL_MATRICES, SCALAR_TIMES_MATRIX,
+    ZERO_MATRIX,
 };
 use crate::rules::System;
 use crate::sorts::introduction::Entries;
@@ -199,15 +201,65 @@ fn built(term: &Node, within: Within, facts: &Facts, carry: usize) -> Option<Siz
             let otherwise = size(otherwise)?;
             value.alike(&otherwise, facts).then_some(value)
         }
+        (MAP_OF_TWO, [row, rows, column, columns, value]) => {
+            mapped(row, rows, column, columns, value, within, facts)
+        }
         (APPLICATION, [f, x]) => valued(f, x, within, facts),
         _ if term.is_name() => said_once(term, within, facts),
         _ => None,
     }
 }
 
+/// The size of a map of two arguments on {1, …, n} and {1, …, m}, `the map
+/// sending x ∈ {1, …, n}, y ∈ {1, …, m} to v`, which is an n × m matrix
+/// (`SYNTAX.md`): what a matrix's define reads out as. Its entries are in the
+/// system asked where v is, with x and y in their ranges.
+fn mapped(
+    row: &Node,
+    rows: &Node,
+    column: &Node,
+    columns: &Node,
+    value: &Node,
+    within: Within,
+    facts: &Facts,
+) -> Option<Size> {
+    let size = matching::matrix_domains(&[rows, columns])?;
+    let mut ranged = facts.ranged.clone();
+    for (letter, range) in [(row, rows), (column, columns)] {
+        let [start, end] = range.children() else {
+            return None;
+        };
+        ranged.insert(
+            letter.text().to_string(),
+            Range {
+                start: start.clone(),
+                end: end.clone(),
+            },
+        );
+    }
+    let inside = Facts {
+        facts: facts.facts,
+        letters: facts.letters.clone(),
+        ranged,
+        typed: facts.typed,
+        in_sums: facts.in_sums,
+        shapes: facts.shapes,
+        targets: facts.targets,
+        ctx: facts.ctx,
+    };
+    holds(value, within.system(), &inside).then_some(Size {
+        rows: size.rows,
+        columns: size.columns,
+    })
+}
+
 /// The size a letter's `let` line gives it, where its entries are within
-/// the system asked.
+/// the system asked; none for a matrix a define writes entry by entry, which
+/// a step cites (`Shapes::entrywise`).
 fn said_once(letter: &Node, within: Within, facts: &Facts) -> Option<Size> {
+    if facts.shapes.entrywise.contains(letter.text().as_str()) {
+        return None;
+    }
     let shape = facts.shapes.letters.get(letter.text().as_str())?;
     if !within.holds(shape.entries()) {
         return None;

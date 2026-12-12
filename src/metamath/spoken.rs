@@ -14,6 +14,7 @@
 //! and mean something else.
 
 use std::cmp::Reverse;
+use std::sync::Arc;
 
 use indexmap::IndexMap;
 
@@ -634,7 +635,7 @@ impl Elaborator<'_> {
         // what the page reads it as holding, as the page's own reading of
         // the binder gives its letter (`grammar::set_written`).
         let domain_holds = match &r.joined {
-            Some(j) => j.member.clone(),
+            Some(j) => self.member_settled(&j.member, domains, bound)?,
             None => self
                 .domains_hold(domains, bound)?
                 .unwrap_or_else(Sort::none),
@@ -703,6 +704,33 @@ impl Elaborator<'_> {
             None => back,
         };
         Ok(back.spelt_alike(&node).then_some(node))
+    }
+
+    /// The sort of the letter a binder takes over the set two holes join,
+    /// `member` as the notation says it: a function, whose domain and
+    /// codomain are what the two sets hold where they say, so the C of
+    /// "there is C : {0, …, d} → the n × n matrices over ℂ" has matrices
+    /// for values and C(k)(x, y) reads back as an entry, as the page reads it.
+    fn member_settled(
+        &self,
+        member: &Sort,
+        domains: &[Node],
+        bound: &IndexMap<String, BoundAs>,
+    ) -> Checked<Sort> {
+        let ([from, to], Some("function"), None) =
+            (domains, member.name(), member.full())
+        else {
+            return Ok(member.clone());
+        };
+        let held = |sort: Option<Sort>| sort.and_then(|s| s.full().cloned());
+        let (Some(from), Some(to)) = (
+            held(self.read_set_holds(from, bound)?),
+            held(self.read_set_holds(to, bound)?),
+        ) else {
+            return Ok(member.clone());
+        };
+        let whole = Whole::Function(Arc::new(from), Arc::new(to));
+        Ok(Sort::whole(whole).unwrap_or_else(|| member.clone()))
     }
 
     /// What the letter a binder takes over `domains` holds: what a domain

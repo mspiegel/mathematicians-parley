@@ -156,6 +156,11 @@ pub struct Shapes {
     /// set of matrices or vectors, `B : {0, …, n} → the n × n matrices over
     /// ℂ`: what B(k) is.
     pub values: IndexMap<String, Shape>,
+    /// The matrices a define writes entry by entry, `E(x, y) = …, for x ∈
+    /// {1, …, n}, y ∈ {1, …, m}`, whose shape is not said once: a step that
+    /// uses what E is cites the define, read out as its map of two arguments
+    /// (`Rule::matrix_map`).
+    pub entrywise: BTreeSet<String>,
 }
 
 impl Shapes {
@@ -215,11 +220,25 @@ impl Shapes {
                             out.letters.insert(name, shape);
                         }
                     }
-                    // A function whose values are matrices, F(k) = B(k) if
-                    // k ∈ {0, …, n − 1} and O otherwise: the shape of its
-                    // values, as a map a `let` line types into matrices.
                     Defined::Rule(rule) => {
-                        if let Ok(Some(shape)) = out.of(&rule.body, env.g, at) {
+                        // A matrix written entry by entry, E(x, y) for x ∈
+                        // {1, …, n}, y ∈ {1, …, m}: n × m, its entries
+                        // complex.
+                        if let Some(size) = rule.matrix_size() {
+                            out.entrywise.insert(name.clone());
+                            out.letters.insert(
+                                name,
+                                Shape::Matrix {
+                                    rows: size.rows,
+                                    columns: size.columns,
+                                    entries: Entries::Complex,
+                                },
+                            );
+                        // A function whose values are matrices, F(k) = B(k)
+                        // if k ∈ {0, …, n − 1} and O otherwise: the shape of
+                        // its values, as a map a `let` line types into
+                        // matrices.
+                        } else if let Ok(Some(shape)) = out.of(&rule.body, env.g, at) {
                             out.values.insert(name, shape);
                         }
                     }

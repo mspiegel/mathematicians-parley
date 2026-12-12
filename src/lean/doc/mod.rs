@@ -7,7 +7,7 @@
 //! (`print`), which brackets by precedence as Lean reads.
 
 pub use tactic::{
-    ListReason, Location, Pattern, Proof, Rule, Tactic, TacticArg, TacticRef,
+    ListReason, Location, Pattern, Proof, Rule, Tactic, TacticArg, TacticRef, Way,
 };
 pub use term::{
     Arg, Assoc, BoundForm, Brackets, ConstRef, CountForm, LeanType, Op, PostfixMark,

@@ -138,6 +138,20 @@ mundane theorem matrix-entry-of-a-combination
   note        Matrices are added and multiplied by a number entry by entry.
   lean-proof  lean-bridges/matrices/matrix-entry-of-a-combination
 
+mundane theorem matrix-entry-of-a-sum
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let c ∈ ℂ                                                           (H3)
+  let X be an n × m matrix over ℂ                                     (H4)
+  let Y be an n × m matrix over ℂ                                     (H5)
+  let i ∈ {1, …, n}                                                   (H6)
+  let j ∈ {1, …, m}                                                   (H7)
+  then        (X + c·Y)(i, j) = X(i, j) + c·Y(i, j)
+  metamath-proof metamath-bridges/matrices/gmcentadd
+  metamath-hypotheses none, none, H3, none, none, H6, H7
+  note        Matrices are added and multiplied by a number entry by entry.
+  lean-proof  lean-bridges/matrices/matrix-entry-of-a-sum
+
 mundane theorem minor-of-a-combination
   let n ∈ ℕ                                                           (H1)
   let c ∈ ℂ                                                           (H2)
@@ -189,6 +203,19 @@ theorem determinant-of-a-linear-matrix
               t times a number less a number, so the determinant is a
               polynomial in t of degree at most m.
   lean-proof  stdlib/matrices/determinant-of-a-linear-matrix
+
+theorem entrywise-polynomial
+  let n ∈ ℕ                                                           (H1)
+  let d ∈ ℕ₀                                                          (H2)
+  let M : ℂ → the n × n matrices over ℂ                               (H3)
+  assume for all i ∈ {1, …, n}, for all j ∈ {1, …, n}, there is c : {0, …, d} → ℂ with for all t ∈ ℂ, M(t)(i, j) = Σ(k = 0 to d) c(k)·t^k   (H4)
+  then        there is B : {0, …, d} → the n × n matrices over ℂ with for all t ∈ ℂ, M(t) = Σ(k = 0 to d) t^k·B(k)
+  metamath-proof stdlib/matrices/entrywise-polynomial
+  note        A matrix each of whose entries is a polynomial in t of degree
+              at most d is a polynomial in t of degree at most d whose
+              coefficients are matrices: B(k) holds the coefficients of
+              t^k, one entry at a time.
+  lean-proof  stdlib/matrices/entrywise-polynomial
 
 theorem adjugate-of-a-characteristic-matrix
   let n ∈ ℕ                                                           (H1)

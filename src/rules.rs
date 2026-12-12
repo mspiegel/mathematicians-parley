@@ -273,6 +273,10 @@ pub const LETTER_PLACE: &[(&str, usize)] = &[
 // rule over `i` and the same sum a line writes over `j`.
 pub const CLASS_BOUND: &[(&str, &str)] = &[
     ("cmpt", "cbvmptv"),
+    // A map of two arguments, a matrix a define writes entry by entry,
+    // renamed in both its letters at once through the rule with the first
+    // renamed (`class_alpha`).
+    ("cmpo", "cbvmpov"),
     ("crab", "cbvrabv"),
     ("csu", "cbvsumv"),
     ("cprod", "cbvprodv"),

@@ -37,7 +37,7 @@ use crate::formula::notation_id::NotationId;
 use crate::formula::page::Written;
 use crate::formula::symbol::Symbol;
 use crate::formula::{Grammar, Node, Sort, Sorts, Whole};
-use crate::matching::{Defined, FxIndexMap, FxIndexSet};
+use crate::matching::{self, Defined, FxIndexMap, FxIndexSet};
 use crate::notations::{FOR_ALL, NUMERAL};
 use crate::outcome::{At, Built, Declined, Route};
 use crate::sorts::introduction::{Form, Introduction};
@@ -1667,6 +1667,7 @@ pub fn read_theorem(
                 };
                 let mut local = IndexMap::new();
                 let mut taken = Vec::new();
+                let mut domains = Vec::new();
                 let mut read = true;
                 for p in &said.params {
                     let Ok(over_tree) =
@@ -1675,6 +1676,7 @@ pub fn read_theorem(
                         read = false;
                         break;
                     };
+                    domains.push(over_tree.clone());
                     let over = reader.sort_of(&over_tree, no, &IndexMap::new(), store);
                     let one = store.var();
                     let wanted = SortTerm::set(one.clone());
@@ -1691,9 +1693,17 @@ pub fn read_theorem(
                     continue;
                 };
                 let gives = reader.sort_of(&body_tree, no, &local, store);
-                reader
-                    .env
-                    .insert(Symbol::of(&said.name), curried(taken, gives));
+                // A number on {1, …, n} and {1, …, m} is a matrix, its name
+                // read as one (`Rule::matrix_size`).
+                let over: Vec<&Node> = domains.iter().collect();
+                let matrix = matching::matrix_domains(&over).is_some()
+                    && !store.unify(&gives, &NUMBER).is_declined();
+                let named = if matrix {
+                    MATRIX
+                } else {
+                    curried(taken, gives)
+                };
+                reader.env.insert(Symbol::of(&said.name), named);
             }
             Event::Claim(step) => {
                 if step.just.head.is(Method::Obtain) {

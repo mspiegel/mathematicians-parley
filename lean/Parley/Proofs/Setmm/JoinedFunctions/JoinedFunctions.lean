@@ -35,7 +35,7 @@ theorem joined_functions {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α
     rcases s1 with hC1 | hC2
     · skip
       -- 2.1. D1, from C1, K1
-      have s2_1 : H x = F x := by simp (disch := omega) only [hD1 _ hK1, ite_eq_left hC1]
+      have s2_1 : H x = F x := by simp (disch := omega) only [hD1 _ hK1, ↓ite_eq_left hC1]
       -- 2.2. mun:function-value f := F, from C1
       have s2_2 : F x ∈ C := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := A) (E := C) (f := F) (x := x) hC1 hH5)
       -- 2.3. substitute H(x) = F(x) (line 2.1) into line 2.2
@@ -50,7 +50,7 @@ theorem joined_functions {α β : Type*} [Nonempty α] [Nonempty β] (A : Set α
       -- 2.6. mun:disjoint-member, from C2, 2.5
       have s2_6 : ¬ x ∈ A := by exact (Parley.Items.Stdlib.Sets.mun_disjoint_member (Y := B) (Z := A) (u := x) s2_5 hC2)
       -- 2.7. D1, from K1, 2.6
-      have s2_7 : H x = G x := by simp (disch := omega) only [hD1 _ hK1, ite_eq_right s2_6]
+      have s2_7 : H x = G x := by simp (disch := omega) only [hD1 _ hK1, ↓ite_eq_right s2_6]
       -- 2.8. mun:function-value f := G, from C2
       have s2_8 : G x ∈ D := by exact (Parley.Items.Stdlib.Functions.mun_function_value (D := B) (E := D) (f := G) (x := x) hC2 hH6)
       -- 2.9. substitute H(x) = G(x) (line 2.7) into line 2.8

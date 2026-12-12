@@ -848,9 +848,11 @@ alike once it is read as its value. A function the header lets is put in
 the same way, by its hypothesis, and in a claim "for all" by `intro j h_j;
 simp only [hD1 j h]`, h as the record says (`define_domains`). A
 define by cases is put at the case the checker took (`define_cases`):
-`simp only [hD, if_pos h₁, if_neg h₂]`, each condition by the line that
-says it, and `push_cast; norm_num` after it where the case's value meets the
-other side otherwise than as written. A function the header lets by cases
+`simp only [hD, ↓ite_eq_left h₁, ↓ite_eq_right h₂]`, each condition by the
+line that says it, and used at the `if` before simp looks inside it, since
+simp would otherwise close a condition such as `m + 1 = m + 1` to `True` and
+the lemma would no longer meet it. `push_cast; norm_num` follows where the
+case's value meets the other side otherwise than as written. A function the header lets by cases
 on a domain is put at the argument the record places in the domain
 (`define_domains`), `simp only [hD1 _ h, if_pos h₁]`. A condition a line
 states in a narrower type than the claim's is restated in it: by

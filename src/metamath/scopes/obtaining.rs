@@ -1044,6 +1044,36 @@ impl<'a> Elaborator<'a> {
         Ok(())
     }
 
+    /// `facts` with what the requires lines of each let `step` cites say,
+    /// each proved as `let_requires_shown` proves it: a step reading a let's
+    /// rule reads it where those lines show the rule's conditions hold, an
+    /// entry's indices in range of `w(k) = c(k) − C(k)(m + 1, l + 1)`.
+    pub(crate) fn cited_let_requires(
+        &mut self,
+        step: &Step,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Facts> {
+        let cited: Vec<DefineLine> = self
+            .thm
+            .defines
+            .iter()
+            .filter(|d| !d.requires.is_empty() && step.just.refs.contains(&d.label))
+            .cloned()
+            .collect();
+        let mut known = facts.copy();
+        for d in &cited {
+            let Some(after) = self.thm.step_after(d.line) else {
+                continue;
+            };
+            let Some(after) = d.as_step(after, &self.thm.names) else {
+                continue;
+            };
+            known = self.supplied(Some(&after), scope, &known)?;
+        }
+        Ok(known)
+    }
+
     /// What a let saying a kind of number says of its name, `m ∈ ℕ`: the
     /// term it names is in the set by its reason, read as a requires line of
     /// the step below the let (`as_a_step`), and the name is equal to the

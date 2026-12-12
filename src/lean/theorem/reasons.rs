@@ -9,8 +9,8 @@ use super::super::templates::Num;
 use super::super::{doc, tactics as t};
 use super::*;
 use crate::checker::record::{
-    AlgebraMade, Inspection, MatrixCombined, OrderFact, Restated, Side, SuppliedBy,
-    TakenCase,
+    AlgebraMade, AppliedDomain, Inspection, MatrixCombined, OrderFact, Restated, Side,
+    SuppliedBy, TakenCase,
 };
 use crate::citing::finite::FiniteSets;
 use crate::citing::{claimed_member, finite, ReadAtMember};
@@ -42,6 +42,59 @@ struct ThingsListed {
 impl<'a> Proof<'a> {
     /// Whether the define of that label gives its value by cases, as the
     /// page reads its line (the `by-cases` notation).
+    /// For each matrix the reason's cited defines write entry by entry
+    /// (`Shapes::entrywise`), the rewrite of its entry where the step
+    /// applies it, `LeanBridges.Matrices.entry_ofEntries _ hx hy`: hx and
+    /// hy the proofs that the row and the column are in their ranges, from
+    /// where the record found each (`domains_read`), in the order the
+    /// entry writes them. None where the reason cites no such define.
+    pub(super) fn entries_put(
+        &self,
+        just: &Justification,
+    ) -> Route<Vec<super::super::doc::Rule>> {
+        let mut out = Vec::new();
+        for label in &just.refs {
+            let Some(d) = self.thm.defines.iter().find(|d| d.label == *label) else {
+                continue;
+            };
+            let Route::Built(DefineParts::One(def)) = corpus::define_parts(&d.text)
+            else {
+                continue;
+            };
+            if !self.rec.shapes.entrywise.contains(&def.name) {
+                continue;
+            }
+            let indices: Vec<&AppliedDomain> = self
+                .rec
+                .domains_read
+                .get(&just.line)
+                .map(|all| all.iter().filter(|a| a.define() == Some(label)).collect())
+                .unwrap_or_default();
+            for pair in indices.chunks(2) {
+                let [row, column] = pair else {
+                    return Route::no(
+                        "an entry of a matrix a define writes, of one index",
+                    );
+                };
+                let (row, column) = match (
+                    self.domain_proof(row, None),
+                    self.domain_proof(column, None),
+                ) {
+                    (Route::Built(r), Route::Built(c)) => (r, c),
+                    (Route::Declined(d), _) | (_, Route::Declined(d)) => {
+                        return Route::Declined(d)
+                    }
+                };
+                let rewrite = super::terms::hyp_applied(
+                    "LeanBridges.Matrices.entry_ofEntries",
+                    vec![super::terms::elided_term(), row, column],
+                );
+                out.push(t::forwards(rewrite));
+            }
+        }
+        Route::Built(out)
+    }
+
     pub(super) fn define_by_cases(&self, label: &str) -> bool {
         let Some(d) = self.thm.defines.iter().find(|d| d.label == label) else {
             return false;
@@ -481,8 +534,12 @@ impl<'a> Proof<'a> {
                             };
                             let alone =
                                 met.as_ref().is_some_and(Meeting::renamed_or_read_out);
-                            let rules: Vec<super::super::doc::Rule> =
+                            let mut rules: Vec<super::super::doc::Rule> =
                                 unfold.iter().map(|d| t::forwards(t::hyp(d))).collect();
+                            match self.entries_put(reason.just) {
+                                Route::Built(entries) => rules.extend(entries),
+                                Route::Declined(d) => return Route::Declined(d),
+                            }
                             return Route::Built(doc::Proof::By(simp_unfolded(
                                 rules,
                                 alone && !cast,
@@ -521,6 +578,10 @@ impl<'a> Proof<'a> {
                                     .iter()
                                     .map(|d| t::forwards(t::hyp(d)))
                                     .collect();
+                                match self.entries_put(reason.just) {
+                                    Route::Built(entries) => rules.extend(entries),
+                                    Route::Declined(d) => return Route::Declined(d),
+                                }
                                 rules.extend(conditions);
                                 return Route::Built(doc::Proof::By(simp_unfolded(
                                     rules,
@@ -2999,7 +3060,7 @@ impl<'a> Proof<'a> {
         self.case_conditions(taken, &stated).map(|conditions| {
             conditions
                 .into_iter()
-                .map(super::super::tactics::forwards)
+                .map(super::super::tactics::before)
                 .collect()
         })
     }

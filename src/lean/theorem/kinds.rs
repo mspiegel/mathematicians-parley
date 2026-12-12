@@ -8,6 +8,7 @@ use super::super::doc::{forms, CountForm, LeanType, Quant, TermKind};
 use super::super::templates::Num;
 use super::super::{expr, tactics as t};
 use super::*;
+use crate::checker::shapes::Shape;
 use crate::citing::bounds::Bound;
 use crate::citing::finite::{FiniteBy, Making};
 use crate::citing::{claimed_member, finite, reason_within, OnceReason, SaidOnceFact};
@@ -23,6 +24,7 @@ use crate::notations::{
     THERE_IS_SOME, TIMES,
 };
 use crate::rules::WHOLE;
+use crate::sorts::introduction::Entries;
 use crate::{corpus, matching, rules};
 
 /// What follows a define's label in the key its kind is kept under among
@@ -682,6 +684,9 @@ impl<'a> Proof<'a> {
         depth: usize,
     ) -> Route<()> {
         let line = &self.thm.defines[d];
+        if self.rec.shapes.entrywise.contains(&def.name) {
+            return self.define_entrywise(d, def, depth);
+        }
         let [param] = def.params.as_slice() else {
             return Route::no("a define of a function of more than one argument");
         };
@@ -956,6 +961,79 @@ impl<'a> Proof<'a> {
         if let Route::Built(set) = self.writer.set_term(&domain) {
             self.writer.domains.insert(def.name.clone(), set);
         }
+        self.named.insert(line.label.clone(), vec![label]);
+        Route::Built(())
+    }
+
+    /// A define of a matrix entry by entry in a proof, `let E(x, y) = …, for
+    /// x ∈ {1, …, n}, y ∈ {1, …, m}` (`Shapes::entrywise`): Lean's `set` of
+    /// the bridges' `ofEntries` at its `Matrix` type, whose hypothesis,
+    /// named by the label, a step citing the define rewrites an entry by
+    /// (`entry_ofEntries`).
+    fn define_entrywise(&mut self, d: usize, def: &Define, depth: usize) -> Route<()> {
+        let line = &self.thm.defines[d];
+        let [row, column] = def.params.as_slice() else {
+            return Route::no(
+                "a matrix written entry by entry of other than two indices",
+            );
+        };
+        let Some(Shape::Matrix {
+            rows,
+            columns,
+            entries,
+        }) = self.rec.shapes.letters.get(&def.name).cloned()
+        else {
+            return Route::no("a matrix written entry by entry of no size");
+        };
+        let indices = [row.name.as_str(), column.name.as_str()];
+        let values: Vec<&Node> = self
+            .rec
+            .page
+            .entries()
+            .filter(|(key, _)| key.line == line.line)
+            .map(|(_, node)| node)
+            .filter(|n| {
+                n.notation() != INTEGER_RANGE
+                    && !(n.is_name() && indices.contains(&n.text().as_str()))
+            })
+            .collect();
+        let [value] = values.as_slice() else {
+            return Route::no("a matrix written entry by entry of no one value");
+        };
+        let map = expr::EntrywiseMap {
+            row: &row.name,
+            rows: &rows,
+            column: &column.name,
+            columns: &columns,
+            value,
+        };
+        let entries = match entries {
+            Entries::Real => Num::Real,
+            Entries::Complex => Num::Complex,
+        };
+        let matrix = match self.writer.entrywise_matrix(&map, entries) {
+            Route::Built(m) => m,
+            Route::Declined(d) => return Route::Declined(d),
+        };
+        let Some(ty) = matrix.ty.clone() else {
+            return Route::no("a matrix written entry by entry of no type");
+        };
+        let Some(letter) = expr::letter_type_of(&ty) else {
+            return Route::no("a matrix written entry by entry of no matrix type");
+        };
+        let label = line_name(&line.label);
+        self.push_at(
+            depth,
+            Tactic::Set {
+                name: super::super::names::letter(&def.name),
+                ty,
+                value: matrix,
+                with: label.clone(),
+            },
+            line.line,
+            Spot::Statement,
+        );
+        self.writer.letters.insert(def.name.clone(), letter);
         self.named.insert(line.label.clone(), vec![label]);
         Route::Built(())
     }

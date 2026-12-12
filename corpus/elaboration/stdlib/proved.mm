@@ -4998,6 +4998,26 @@ $d p x $.  $d p A $.  $d p N $.  $d p ph $.  $d w y z ph $.
   $}
 
   ${
+    gmmpocl.1 $e |- ( ph -> A e. Fin ) $.
+    gmmpocl.2 $e |- ( ph -> S e. Fin ) $.
+    gmmpocl.3 $e |- ( ( ( ph /\ x e. A ) /\ y e. S ) -> F e. RR ) $.
+  gmmpocl $p |- ( ph -> ( x e. A , y e. S |-> F ) e. ( RR ^m ( A X. S ) ) ) $=
+    ( cmpo cr cxp cmap co wcel wf wceq eqid a1i cv anasss fmpod cvv reex cfn
+    xpexg syl2anc elmapd mpbird )
+    ABCDEFJZKDELZMNOUKKUJPABCDEFKUJUJUJQAUJRSABTDOCTEOFKOIUAUBAKUKUJUCUCKUCOAUDSADUEOEUEOUKUCOGHDEUEUEUFUGUHUI $.
+  $}
+
+  ${
+    gmcmpocl.1 $e |- ( ph -> A e. Fin ) $.
+    gmcmpocl.2 $e |- ( ph -> S e. Fin ) $.
+    gmcmpocl.3 $e |- ( ( ( ph /\ x e. A ) /\ y e. S ) -> F e. CC ) $.
+  gmcmpocl $p |- ( ph -> ( x e. A , y e. S |-> F ) e. ( CC ^m ( A X. S ) ) ) $=
+    ( cmpo cc cxp cmap co wcel wf wceq eqid a1i cv anasss fmpod cvv cnex cfn
+    xpexg syl2anc elmapd mpbird )
+    ABCDEFJZKDELZMNOUKKUJPABCDEFKUJUJUJQAUJRSABTDOCTEOFKOIUAUBAKUKUJUCUCKUCOAUDSADUEOEUEOUKUCOGHDEUEUEUFUGUHUI $.
+  $}
+
+  ${
     gmsigmacl.1 $e |- ( ph -> M e. Fin ) $.
     gmsigmacl.2 $e |- ( ph -> A e. Fin ) $.
     gmsigmacl.3 $e |- ( ( ph /\ i e. A ) -> S e. ( RR ^m ( M X. M ) ) ) $.
@@ -5381,6 +5401,21 @@ $d p x $.  $d p A $.  $d p N $.  $d p ph $.  $d w y z ph $.
     opelxpd gmcofsubval gmcofmulval oveq1d eqtrd eqtrid oveq2i oveq12i
     eqtr4di )
     ADECBPZFQZPZGRSZTZHUASZTZTZFDEUBZGUCZRTZVGHUCZUATZFDEGTZRTZDEHTZUATAVFVGVEUCZVKDEVEUDAVOVGVCUCZVJUATVKAUSVGVCHACUEUFZBUEUFZUSUEUFZIJCBUGZUHZAUSFGWAKLUIMADECBNOUJZUKAVPVIVJUAAUSFVGGWAKLWBULUMUNUOVMVIVNVJUAVLVHFRDEGUDUPDEHUDUQUR $.
+  $}
+
+  ${
+    gmcentadd.1 $e |- ( ph -> R e. Fin ) $.
+    gmcentadd.2 $e |- ( ph -> C e. Fin ) $.
+    gmcentadd.3 $e |- ( ph -> K e. CC ) $.
+    gmcentadd.4 $e |- ( ph -> X e. ( CC ^m ( R X. C ) ) ) $.
+    gmcentadd.5 $e |- ( ph -> Y e. ( CC ^m ( R X. C ) ) ) $.
+    gmcentadd.6 $e |- ( ph -> I e. R ) $.
+    gmcentadd.7 $e |- ( ph -> J e. C ) $.
+  gmcentadd $p |- ( ph -> ( I ( X oF + ( ( ( R X. C ) X. { K } ) oF x. Y ) ) J ) = ( ( I X J ) + ( K x. ( I Y J ) ) ) ) $=
+    ( cxp csn cmul cof co caddc cop cfv df-ov cfn wcel xpfi syl2anc
+    gmcofmulcl opelxpd gmcofaddval gmcofmulval oveq2d eqtrd eqtrid oveq2i
+    oveq12i eqtr4di )
+    ADEGCBPZFQZPZHRSZTZUASZTZTZDEUBZGUCZFVGHUCZRTZUATZDEGTZFDEHTZRTZUATAVFVGVEUCZVKDEVEUDAVOVHVGVCUCZUATVKAUSVGGVCACUEUFZBUEUFZUSUEUFZIJCBUGZUHZLAUSFHWAKMUIADECBNOUJZUKAVPVJVHUAAUSFVGHWAKMWBULUMUNUOVLVHVNVJUADEGUDVMVIFRDEHUDUPUQUR $.
   $}
 
   ${

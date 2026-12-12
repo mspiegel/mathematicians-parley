@@ -4,7 +4,7 @@
 
 use super::doc::bridges::BridgeModule;
 use super::doc::{
-    Location, Rule, Source, Tactic, TacticArg, TacticRef, Term, TermKind,
+    Location, Rule, Source, Tactic, TacticArg, TacticRef, Term, TermKind, Way,
 };
 
 /// A tactic of Lean's or Mathlib's, called with these.
@@ -96,7 +96,7 @@ pub fn rules(by: Vec<Term>) -> TacticArg {
         by.into_iter()
             .map(|by| Rule {
                 by,
-                backwards: false,
+                way: Way::Forwards,
             })
             .collect(),
     )
@@ -167,7 +167,7 @@ pub fn simpa_only(rules: Vec<&'static str>, using: Term) -> Tactic {
 pub fn forwards(by: Term) -> Rule {
     Rule {
         by,
-        backwards: false,
+        way: Way::Forwards,
     }
 }
 
@@ -175,6 +175,14 @@ pub fn forwards(by: Term) -> Rule {
 pub fn backwards(by: Term) -> Rule {
     Rule {
         by,
-        backwards: true,
+        way: Way::Backwards,
+    }
+}
+
+/// A rule `simp` uses at a term before the terms inside it, `↓r`.
+pub fn before(by: Term) -> Rule {
+    Rule {
+        by,
+        way: Way::Before,
     }
 }

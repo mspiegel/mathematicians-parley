@@ -2077,8 +2077,10 @@ pub fn define_sides(
         let Some(EquationSides { left, right }) = equation_sides(&written) else {
             continue;
         };
+        // E(r, s) of a matrix a define writes entry by entry applies it as
+        // f(x) does (`matching::applies`).
         let heads = |side: &Node| match side.notation() {
-            APPLICATION => side
+            _ if matching::applies(side) => side
                 .children()
                 .first()
                 .is_some_and(|f| f.is_name() && names.contains(&f.text().to_string())),

@@ -31,6 +31,6 @@ namespace Parley.Tests.Elaborator.ARealLetterInARange.ARealLettersRangeSaysACond
 theorem a_real_letters_range_says_a_condition (x : ℝ) (f : ℝ → ℝ) (hD1 : ∀ t : ℝ, f t = @ite _ (t ≥ 1) (Classical.propDecidable (t ≥ 1)) 1 t) (hH2 : ∃ m : ℤ, (m : ℝ) = x ∧ m ∈ Finset.Icc (1 : ℤ) (9 : ℤ)) :
     f x = 1 := by
   -- 1. D1, from H2
-  simp (disch := omega) only [hD1 _, ite_eq_left (show 1 ≤ x by obtain ⟨w, ew, hw⟩ := hH2; rw [← ew]; exact_mod_cast (Finset.mem_Icc.mp hw).1)]
+  simp (disch := omega) only [hD1 _, ↓ite_eq_left (show 1 ≤ x by obtain ⟨w, ew, hw⟩ := hH2; rw [← ew]; exact_mod_cast (Finset.mem_Icc.mp hw).1)]
 
 end Parley.Tests.Elaborator.ARealLetterInARange.ARealLettersRangeSaysACondition

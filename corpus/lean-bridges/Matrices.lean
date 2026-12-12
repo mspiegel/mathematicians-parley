@@ -47,6 +47,19 @@ def entry [Zero R] {n m : ℤ} (A : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) R)
     (i j : ℤ) : R :=
   if h : i ∈ Finset.Icc 1 n ∧ j ∈ Finset.Icc 1 m then A ⟨i, h.1⟩ ⟨j, h.2⟩ else 0
 
+/-- The matrix whose entry in row `i` and column `j` is `f i j`, as a define
+writes a matrix entry by entry, `let E(x, y) = …, for x ∈ {1, …, n},
+y ∈ {1, …, m}`. -/
+def ofEntries {n m : ℤ} (f : ℤ → ℤ → R) : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) R :=
+  fun i j => f i j
+
+/-- Entry (i, j) of the matrix `f` writes is `f i j`, for `i` and `j` in
+range. -/
+@[simp] theorem entry_ofEntries [Zero R] {n m : ℤ} (f : ℤ → ℤ → R) {i j : ℤ}
+    (hi : i ∈ Finset.Icc 1 n) (hj : j ∈ Finset.Icc 1 m) :
+    entry (ofEntries (n := n) (m := m) f) i j = f i j := by
+  simp [entry, ofEntries, hi, hj]
+
 /-- The entry of `b` numbered `i`; 0 off the vector. -/
 def vectorEntry [Zero R] {n : ℤ} (b : ↥(Finset.Icc 1 n) → R) (i : ℤ) : R :=
   if h : i ∈ Finset.Icc 1 n then b ⟨i, h⟩ else 0
@@ -331,6 +344,15 @@ theorem matrix_entry_of_a_combination (n : ℤ) (_h1 : 0 < n) (m : ℤ) (_h2 : 0
     (Y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ)
     (i : ℤ) (h4 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (h5 : j ∈ Finset.Icc (1 : ℤ) m) :
     entry (c • X - Y) i j = c * entry X i j - entry Y i j := by
+  simp [entry, h4, h5]
+
+/-- `mun:stdlib/matrices/matrix-entry-of-a-sum`: entry (i, j) of X + c·Y,
+the operations taken entry by entry. -/
+theorem matrix_entry_of_a_sum (n : ℤ) (_h1 : 0 < n) (m : ℤ) (_h2 : 0 < m) (c : ℂ)
+    (X : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ)
+    (Y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ)
+    (i : ℤ) (h4 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (h5 : j ∈ Finset.Icc (1 : ℤ) m) :
+    entry (X + c • Y) i j = entry X i j + c * entry Y i j := by
   simp [entry, h4, h5]
 
 /-- `mun:stdlib/matrices/minor-of-a-combination`: the minor of c·X − Y,

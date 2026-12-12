@@ -863,7 +863,7 @@ fn applied_in_values(
     let mut open: Vec<(Node, u8)> = claim
         .walk()
         .into_iter()
-        .filter(|part| matches!(part.notation(), APPLICATION | APPLICATION_TO_TWO))
+        .filter(matching::applies)
         .map(|part| (part.clone(), 0))
         .collect();
     while let Some((part, depth)) = open.pop() {
@@ -2511,7 +2511,7 @@ pub(super) fn applied(
             let [function, args @ ..] = node.children() else {
                 continue;
             };
-            if !matches!(node.notation(), APPLICATION | APPLICATION_TO_TWO)
+            if !matching::applies(node)
                 || !function.is_name()
                 || &function.text() != name
                 || args.len() != domains.len()

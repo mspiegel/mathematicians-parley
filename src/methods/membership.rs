@@ -422,7 +422,8 @@ fn valued_shown(
 
 /// An entry A(i, j) of a matrix, or b(i) of a vector, in a system holding
 /// the system of its entries, which the matrix's `let` line or define
-/// gives it, said once (`Facts::shapes`). That its indices are in range
+/// gives it, or the function whose value B(k) it is, said once
+/// (`Shapes::entries_of`). That its indices are in range
 /// is the entry's condition, asked where it is written
 /// (`checker::formulas::partial`).
 fn entry_shown(term: &Node, system: System, facts: &Facts) -> Option<Shown> {
@@ -431,11 +432,7 @@ fn entry_shown(term: &Node, system: System, facts: &Facts) -> Option<Shown> {
     else {
         return None;
     };
-    if !matrix.is_name() {
-        return None;
-    }
-    let shape = facts.shapes.letters.get(matrix.text().as_str())?;
-    let entries = match shape.entries() {
+    let entries = match facts.shapes.entries_of(matrix)? {
         Entries::Real => System::R,
         Entries::Complex => System::C,
     };

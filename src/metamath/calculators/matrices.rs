@@ -57,6 +57,14 @@ struct Domain {
     cols: Rpn,
 }
 
+/// A matrix term held in a set of matrices (`matrix_in_space`).
+pub(in crate::metamath) struct SpaceHeld {
+    /// `( numbers ^m ( rows X. cols ) )`.
+    pub space: Rpn,
+    /// ( scope -> term e. space ).
+    pub proof: Proof,
+}
+
 impl Domain {
     fn set(&self) -> Rpn {
         t!(&self.rows, &self.cols, "cxp")
@@ -115,6 +123,16 @@ struct Cases {
     condition: Rpn,
     value: Rpn,
     otherwise: Rpn,
+}
+
+/// The parts of a map of two arguments, `( row e. rows , column e. columns
+/// |-> value )`: a matrix a define writes entry by entry, read out.
+struct EntryMap<'t> {
+    row: &'t Term,
+    column: &'t Term,
+    rows: &'t Term,
+    columns: &'t Term,
+    value: &'t Term,
 }
 
 /// ( scope -> from = to.term ), for the `from` the caller holds.
@@ -888,11 +906,26 @@ impl<'a> Elaborator<'a> {
             .iter()
             .find(|(_, r)| *r == term)
             .map(|(k, _)| k.clone());
+        if let Some([row, column, rows, columns, value]) =
+            applied(&t, "cmpo").map(|c| [&c[0], &c[1], &c[2], &c[3], &c[4]])
+        {
+            let map = EntryMap {
+                row,
+                column,
+                rows,
+                columns,
+                value,
+            };
+            return self.map_held(term, &map, field, scope, facts);
+        }
         let Some(letter) = letter else {
             return Ok(Route::no(
                 "a matrix built in a way algebra does not take apart",
             ));
         };
+        if self.checked.shapes.entrywise.contains(&letter) {
+            return self.entrywise_held(term, field, scope, facts);
+        }
         let Some(space) = self.sets.get(&letter).map(|s| s.set.clone()) else {
             return Ok(Route::no("a matrix letter let into no set"));
         };
@@ -926,6 +959,87 @@ impl<'a> Elaborator<'a> {
         Ok(Built(Held {
             term: term.clone(),
             domain,
+            field,
+            form: Form::Letter,
+            proof,
+        }))
+    }
+
+    /// A map of two arguments on finite sets, `( x e. A , y e. S |-> F )`,
+    /// held as a matrix whose entries are F, a word algebra does not take
+    /// apart: F in the field's numbers where x is in A and y in S
+    /// (`gmmpocl`).
+    fn map_held(
+        &mut self,
+        term: &Rpn,
+        map: &EntryMap,
+        field: Field,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Held>> {
+        // The lemma keeps its letters out of the scope. Where the scope
+        // spells one, as the define's own equation does, the map is held
+        // over letters nothing holds and renamed back, as a sum's is
+        // (`sigma_held`).
+        let t = self.to_term(term);
+        let spelt = [map.row, map.column]
+            .iter()
+            .any(|l| self.rpn(l).alone().is_some_and(|l| scope.has(l)));
+        if spelt {
+            let (Some(row), Some(column)) = (map.row.variable(), map.column.variable())
+            else {
+                return Ok(Route::no("a map's argument is no letter"));
+            };
+            let letters = [Symbol::of(row), Symbol::of(column)];
+            let Some(put) = self.unheld_for(letters, &[&self.to_term(scope), &t])
+            else {
+                return Ok(Route::no("no letter is left to map over"));
+            };
+            let moved = self.rpn(&t.substitute(&put));
+            let held = take!(self.matrix_held(&moved, field, scope, facts)?);
+            let space = held.domain.space(field);
+            let said = t!(&moved, &space, "wcel");
+            let want = t!(term, &space, "wcel");
+            let Some(across) = self.renaming_apart(&said, &want)? else {
+                return Ok(Route::no("the map does not rename back"));
+            };
+            let turned = pf!(self.b; t!(&said, &want, "wb"), scope, across, "a1i");
+            let proof = pf!(self.b; scope, said, want, held.proof, turned, "mpbid");
+            return Ok(Built(Held {
+                term: term.clone(),
+                proof,
+                ..held
+            }));
+        }
+        let rows = self.rpn(map.rows);
+        let columns = self.rpn(map.columns);
+        let value = self.rpn(map.value);
+        let fin_rows = take!(self.finite_range(&rows, scope)?);
+        let fin_columns = take!(self.finite_range(&columns, scope)?);
+        let each = self.frames_kept(|me| {
+            let (row, row_facts) = me.fixed(scope, facts, map.row, map.rows)?;
+            let (inner, lifted) =
+                me.fixed(&row, &row_facts, map.column, map.columns)?;
+            me.membership(&value, field.numbers(), &inner, &lifted)
+        })?;
+        let proof = self.b.ap(
+            &field.lemma("gmmpocl"),
+            &binds! {
+                "ph" => scope,
+                "A" => &rows,
+                "S" => &columns,
+                "x" => self.rpn(map.row),
+                "y" => self.rpn(map.column),
+                "F" => &value
+            },
+            &[&fin_rows, &fin_columns, &each],
+        );
+        Ok(Built(Held {
+            term: term.clone(),
+            domain: Domain {
+                rows,
+                cols: columns,
+            },
             field,
             form: Form::Letter,
             proof,
@@ -1096,6 +1210,29 @@ impl<'a> Elaborator<'a> {
         Ok(Built(held.proof))
     }
 
+    /// A matrix term held in the set of matrices of its own size and its
+    /// entries' numbers, `numbers` RR or CC: what an entry of a matrix
+    /// built from others, (t·P − Q)(x, y) or B(k)(x, y), is a value of
+    /// (`Shown::Entry`). Declined where the engine does not hold the term.
+    pub(in crate::metamath) fn matrix_in_space(
+        &mut self,
+        term: &Rpn,
+        numbers: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<SpaceHeld>> {
+        let field = match self.to_term(numbers).label() {
+            Some("cc") => Field::Complex,
+            Some("cr") => Field::Real,
+            _ => return Ok(Route::no("a matrix over neither ℝ nor ℂ")),
+        };
+        let held = take!(self.matrix_held(term, field, scope, facts)?);
+        Ok(Built(SpaceHeld {
+            space: held.domain.space(field),
+            proof: held.proof,
+        }))
+    }
+
     /// Whether the engine holds `term` itself: anything but a value of a
     /// function the page names, B(k), which the engine asks of the number
     /// procedure (`value_held`), and so cannot be handed it in turn.
@@ -1166,6 +1303,49 @@ impl<'a> Elaborator<'a> {
         Ok(Built(Held {
             term: term.clone(),
             domain,
+            field,
+            form: Form::Letter,
+            proof,
+        }))
+    }
+
+    /// A matrix a define writes entry by entry, E of `let E(x, y) = …, for
+    /// x ∈ {1, …, n}, y ∈ {1, …, m}` (`Shapes::entrywise`), held by its
+    /// define's equation in the scope, E = ( x e. A , y e. S |-> F ): the
+    /// map held as a matrix (`map_held`), and that carried to E
+    /// (`eqeltrd`). Declined where the scope holds no such equation.
+    fn entrywise_held(
+        &mut self,
+        term: &Rpn,
+        field: Field,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Held>> {
+        let conjuncts = Facts::new();
+        let whole = pf!(self.b; scope, "id");
+        self.know_conjuncts(&conjuncts, scope, &whole, scope);
+        let equation = conjuncts.entries().into_iter().find(|(claim, _)| {
+            let c = self.to_term(claim);
+            c.label() == Some("wceq")
+                && self.rpn(&c.children()[0]) == *term
+                && c.children()[1].label() == Some("cmpo")
+        });
+        let Some((claim, named)) = equation else {
+            return Ok(Route::no(
+                "a matrix a define writes whose equation is not in scope",
+            ));
+        };
+        let map = self.rpn(&self.to_term(&claim).children()[1]);
+        let held = take!(self.matrix_held(&map, field, scope, facts)?);
+        let space = held.domain.space(field);
+        let proof = self.b.ap(
+            "eqeltrd",
+            &binds! {"ph" => scope, "A" => term, "B" => &map, "C" => &space},
+            &[&named, &held.proof],
+        );
+        Ok(Built(Held {
+            term: term.clone(),
+            domain: held.domain,
             field,
             form: Form::Letter,
             proof,

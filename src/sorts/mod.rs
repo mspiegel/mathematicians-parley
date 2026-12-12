@@ -547,6 +547,11 @@ pub fn definition_sorts(definitions: &Definitions) -> Sorts {
 /// pair, and H(m) := {1, …, m} is a set, which `|H(m)|` asks of it to read
 /// as a size and not as an absolute value.
 fn rule_sort(rule: &Rule) -> Sort {
+    // A function of two arguments on {1, …, n} and {1, …, m} with number
+    // values is a matrix, read as one wherever its name stands.
+    if rule.matrix_size().is_some() {
+        return Sort::of("matrix");
+    }
     let read = &rule.body.sort();
     let value = read
         .full()

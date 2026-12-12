@@ -26,6 +26,6 @@ namespace Parley.Tests.Elaborator.CaseConditionsInTheirOwnType.AnIntegerConditio
 theorem an_integer_condition_of_a_real_value (n : ℤ) (f : ℤ → ℝ) (hD1 : ∀ k : ℤ, f k = @ite _ (k = 0) (Classical.propDecidable (k = 0)) (Real.sqrt (2 : ℝ)) 1) (hH2 : n = 0) :
     f n = Real.sqrt (2 : ℝ) := by
   -- 1. D1, from H2
-  simp (disch := omega) only [hD1 _, ite_eq_left hH2]
+  simp (disch := omega) only [hD1 _, ↓ite_eq_left hH2]
 
 end Parley.Tests.Elaborator.CaseConditionsInTheirOwnType.AnIntegerConditionOfARealValue

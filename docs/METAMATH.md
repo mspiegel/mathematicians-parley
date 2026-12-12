@@ -720,8 +720,11 @@ as it reads the equation, written out where it writes the name out.
 
 A let that names no kind has its requires lines proved as the requires
 lines of the step it would be (`DefineLine::as_step`). For a function's let
-that step is "for all x ∈ D, g(x) = rule". The lines hold of the let alone,
-and no step below rests on them.
+that step is "for all x ∈ D, g(x) = rule". A step citing the let reads its
+rule where those lines hold: they are proved again under the step
+(`cited_let_requires`), so a membership reading w(k) = c(k) − C(k)(m + 1,
+l + 1) has m + 1 and l + 1 in range as the let's lines say. No other step
+rests on them.
 
 A lemma speaks of the body and a line of the name, and the standard form
 reads the name as the body wherever two things are compared (`named_body`),

@@ -116,14 +116,14 @@ theorem product_of_linear_factors (m : ℤ) (hH1 : 0 ≤ m) (p : ℤ → ℂ) (q
       have s19 : (0 : ℤ) ∈ Finset.Icc (0 : ℤ) (j + 1) := ((Parley.Items.Stdlib.Sums.def_range_between (k := (0 : ℤ)) (a := (0 : ℤ)) (b := j + 1))).mpr ⟨by norm_num, r224_1⟩
       -- 20. D2, from 19
       have r228_1 : ¬ (1 : ℤ) ≤ 0 := by norm_num
-      have s20 : u 0 = 0 := by simp (disch := omega) only [hD2, ite_eq_right r228_1]
+      have s20 : u 0 = 0 := by simp (disch := omega) only [hD2, ↓ite_eq_right r228_1]
       -- 21. def:range-between k := j + 1, a := 0, b := j + 1
       have r232_1 : 0 ≤ j + 1 := by linarith only [hK4]
       have r232_2 : j + 1 ≤ j + 1 := by linarith
       have s21 : j + 1 ∈ Finset.Icc (0 : ℤ) (j + 1) := ((Parley.Items.Stdlib.Sums.def_range_between (k := j + 1) (a := (0 : ℤ)) (b := j + 1))).mpr ⟨r232_1, r232_2⟩
       -- 22. D3, from 21
       have r237_1 : ¬ j + 1 ≤ j := by linarith
-      have s22 : v (j + 1) = 0 := by simp (disch := omega) only [hD3, ite_eq_right r237_1]
+      have s22 : v (j + 1) = 0 := by simp (disch := omega) only [hD3, ↓ite_eq_right r237_1]
       -- 23. proof
       have s23 : ∀ k : ℤ, k ∈ Finset.Icc 0 j → v k = c k := by
         intro k hK7
@@ -132,7 +132,7 @@ theorem product_of_linear_factors (m : ℤ) (hH1 : 0 ≤ m) (p : ℤ → ℂ) (q
         have s23_1 : k ≤ j := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_2 (a := (0 : ℤ)) (b := j) (k := k) hK7)
         -- 23.2. D3, from 23.1
         have r248_1 : k ∈ Finset.Icc (0 : ℤ) (j + 1) := by exact (Parley.Items.Stdlib.Sums.mun_range_extended (a := (0 : ℤ)) (b := j) (k := k) hK7)
-        simp (disch := omega) only [hD3, ite_eq_left s23_1]
+        simp (disch := omega) only [hD3, ↓ite_eq_left s23_1]
       -- 24. proof
       have s24 : ∀ t : ℂ, (∏ x ∈ Finset.Icc (1 : ℤ) (j + 1), (t * p x - q x : ℂ)) = (∑ k ∈ Finset.Icc (0 : ℤ) (j + 1), (d k * t ^ k.toNat : ℂ)) := by
         intro t
@@ -173,7 +173,7 @@ theorem product_of_linear_factors (m : ℤ) (hH1 : 0 ≤ m) (p : ℤ → ℂ) (q
           have r399_2 : k ≤ j + 1 := by exact (Parley.Items.Stdlib.Sums.mun_range_bounds_2 (a := (1 : ℤ)) (b := j + 1) (k := k) hK17)
           have s24_11_2 : k ∈ Finset.Icc (0 : ℤ) (j + 1) := ((Parley.Items.Stdlib.Sums.def_range_between (k := k) (a := (0 : ℤ)) (b := j + 1))).mpr ⟨r399_1, r399_2⟩
           -- 24.11.3. D2, from 24.11.1, 24.11.2
-          have s24_11_3 : u k = c (k - 1) := by simp (disch := omega) only [hD2, ite_eq_left s24_11_1]
+          have s24_11_3 : u k = c (k - 1) := by simp (disch := omega) only [hD2, ↓ite_eq_left s24_11_1]
           -- 24.11.4. algebra
           have s24_11_4 : k - 1 + 1 = k := by ring1
           -- 24.11.5. membership, from 24.11.4
