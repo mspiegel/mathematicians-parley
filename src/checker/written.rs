@@ -118,6 +118,7 @@ fn supplied_written(by: &mut super::record::SuppliedBy, out: &impl Fn(&Node) -> 
         SuppliedBy::Bound { .. }
         | SuppliedBy::Identity(_)
         | SuppliedBy::Pointwise(_)
+        | SuppliedBy::MatrixPointwise(_)
         | SuppliedBy::Numerals { .. }
         | SuppliedBy::Unstated => {}
     }

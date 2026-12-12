@@ -156,4 +156,5 @@ notations! {
     ADJUGATE = 124, "adjugate";
     PERMUTATIONS = 125, "permutations";
     SIGN = 126, "sign";
+    MINOR = 127, "minor";
 }

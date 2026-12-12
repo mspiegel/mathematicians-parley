@@ -782,9 +782,11 @@ pub(super) fn header_reading(
     };
     let x = Node::name(Sort::none(), &param.name);
     let member = Node::of(IN, Sort::none(), vec![x, domain.clone()]);
+    // The value is read with the header's own names written out, as the
+    // statement is: the I of p(t) = det(t·I − A) is the identity.
     Route::Built(HeaderReading {
         domain,
-        body: body.clone(),
+        body: defined_out(body, rec),
         takes,
         member,
     })

@@ -395,6 +395,20 @@ notation column-replaced
               matrix and the vector and gives the column number to the
               result: ( ( A ( N matRepV R ) b ) ` i ).
 
+notation minor
+  pattern     _ with row _ and column _ removed
+  sort        matrix, number, number → matrix
+  level       replacement
+  reads       with the row and the column removed
+  metamath-syntax subMat1 of the matrix, at the row and the column
+  metamath-builds _2 _3 _1 csmat cfv co
+  condition   _2 ∈ {1, …, @rows1} and _3 ∈ {1, …, @cols1}
+  note        A with row i and column j removed, one row and one column
+              smaller, its rows and columns renumbered to run from 1, as
+              SYNTAX.md shows. set.mm's subMat1 renumbers so:
+              ( i ( subMat1 ` A ) j ) is A after the map taking each row x
+              to x where x < i and to x + 1 otherwise, and each column so.
+
 notation determinant
   pattern     det(_)
   sort        matrix → number

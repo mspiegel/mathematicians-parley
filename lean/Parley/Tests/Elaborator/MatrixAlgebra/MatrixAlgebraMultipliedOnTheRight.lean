@@ -33,7 +33,7 @@ public section
 namespace Parley.Tests.Elaborator.MatrixAlgebra.MatrixAlgebraMultipliedOnTheRight
 
 theorem matrix_algebra_multiplied_on_the_right (n : ℤ) (hH1 : 0 < n) (m : ℤ) (hH2 : 0 < m) (B : Matrix (Finset.Icc (1 : ℤ) m) (Finset.Icc (1 : ℤ) m) ℝ) (X : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℝ) (Z : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℝ) (W : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℝ) (hH7 : X = Z) (hH8 : W = Z) :
-    X * B * B + 2 • W = Z * B * B + 2 • Z := by
+    X * B * B + (2 : ℝ) • W = Z * B * B + (2 : ℝ) • Z := by
   -- 1. algebra, from H7, H8
   linear_combination (norm := matrix_expand) congrArg (fun Y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℝ => Y * (B * B)) hH7 + (2 : ℝ) • hH8
 

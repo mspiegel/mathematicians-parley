@@ -6,7 +6,9 @@ use std::sync::Arc;
 use super::*;
 use crate::checker::citations::let_reasons;
 use crate::checker::library;
-use crate::checker::record::{DefineSide, Facing, PassedCondition, TakenCase};
+use crate::checker::record::{
+    requires_label, DefineSide, Facing, PassedCondition, TakenCase,
+};
 use crate::citing::ReadAtMember;
 use crate::corpus::proof;
 use crate::matching;
@@ -2244,19 +2246,34 @@ struct FactMet {
 fn fact_met(step: &Step, fact: &Node, known: &Known) -> Option<FactMet> {
     let scope = known.scope(step);
     let unfolds = known.unfolds_step(step);
-    step.just.refs.iter().find_map(|r| {
-        let stated = scope.get(r)?;
+    let met_on = |line: &str, stated: &library::Stated| {
         let says = known.says(stated);
         let s = says.iter().find(|s| {
             known
                 .alike_through(&s.written, fact, Some(&unfolds))
                 .is_some()
         })?;
-        let at =
-            super::super::citations::placed(r, s, &says, known.sentence_count(stated))?;
+        let at = super::super::citations::placed(
+            line,
+            s,
+            &says,
+            known.sentence_count(stated),
+        )?;
         Some(FactMet {
             at,
             written: s.written.clone(),
         })
-    })
+    };
+    // The lines the step names, then its requires lines, under the
+    // record's names for them (`requires_label`).
+    step.just
+        .refs
+        .iter()
+        .find_map(|r| met_on(r, scope.get(r)?))
+        .or_else(|| {
+            step.requires.iter().find_map(|r| {
+                let stated = library::Stated::Written(r.fact.clone());
+                met_on(&requires_label(r.line), &stated)
+            })
+        })
 }

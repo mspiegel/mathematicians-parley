@@ -2439,11 +2439,13 @@ impl<'a> Proof<'a> {
                     .supplied_proof(by, part, None)
                     .map(|p| applied_to(t::lemma(intro), p));
             }
-            // Lean's types carry a rule's type, and a function's type over a
+            // Lean's types carry a rule's type, into a set of matrices too,
+            // which is the whole type `Matrix`, and a function's type over a
             // part of its domain, or over a set its values are said on, is a
             // guard over the whole type, each of which `lean_truth` proves
             // above where Lean asks it at all.
             SuppliedBy::Pointwise(_)
+            | SuppliedBy::MatrixPointwise(_)
             | SuppliedBy::OnAPart { .. }
             | SuppliedBy::DefinedValues { .. }
             | SuppliedBy::Unstated => return Route::no("no line states it"),

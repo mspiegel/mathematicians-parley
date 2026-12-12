@@ -1748,6 +1748,7 @@ pub(super) fn algebra_holds(
         read,
         facts,
         verdict,
+        linear,
         ..
     }) = algebra_decided(at, known, targets)
     else {
@@ -1764,8 +1765,12 @@ pub(super) fn algebra_holds(
         return true;
     }
     if let algebra::Verdict::Holds { combined, .. } = &verdict {
-        if let Some(said) = algebra_unsaid(at, &read, &facts, combined, known, targets)
-        {
+        let combines = Combines {
+            facts: &facts,
+            combined,
+            linear,
+        };
+        if let Some(said) = algebra_unsaid(at, &read, &combines, known, targets) {
             report.say(&thm.path, at.line, at.said(said));
         }
     }

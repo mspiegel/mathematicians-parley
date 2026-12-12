@@ -35,7 +35,9 @@ use crate::citing::number_sets::Between;
 use crate::citing::things::{ThingTypes, Things};
 use crate::citing::Introduced;
 use crate::formula::node::{ByShape, Whole};
-use crate::notations::{PRODUCT, REAL_POWER, SQUARE_ROOT, SUM, SUM_OVER_CONDITION};
+use crate::notations::{
+    MATRIX_SIGMA, PRODUCT, REAL_POWER, SQUARE_ROOT, SUM, SUM_OVER_CONDITION,
+};
 use crate::rules::System as S;
 use crate::{citing, rules};
 pub use formulas::{pair_coordinates, pair_type};
@@ -564,7 +566,7 @@ pub struct SaidInteger {
 /// ∏(k = a to b) t, which the writer reads alike; or one over a set that is
 /// a range, ∏(k ∈ {1, …, n}) t, which is the same product.
 fn is_big_operator(node: &Node) -> bool {
-    matches!(node.notation(), SUM | PRODUCT)
+    matches!(node.notation(), SUM | PRODUCT | MATRIX_SIGMA)
         || matches!(
             node.notation(),
             SUM_OVER | PRODUCT_OVER | SUM_OVER_CONDITION

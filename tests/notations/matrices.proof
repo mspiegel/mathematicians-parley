@@ -105,6 +105,19 @@ theorem an-adjugate
 1.  A · B + B = A · adj(A) + adj(A)
     algebra, from H4
 
+theorem a-minor
+  note        A with row i and column j removed is a square matrix one row
+              and one column smaller, so it has a determinant.
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  let i ∈ {1, …, n}                                                   (H3)
+  let j ∈ {1, …, n}                                                   (H4)
+  assume det(A with row i and column j removed) = 2                   (H5)
+  then det(A with row i and column j removed) + 1 = 3
+
+1.  det(A with row i and column j removed) + 1 = 3
+    algebra, from H5
+
 theorem a-column-replaced
   note        A with column i replaced by b is A with b for its column i.
   let n ∈ ℕ                                                           (H1)

@@ -1600,6 +1600,14 @@ pub fn membership_places(known: &Known, step: &Step) -> Vec<FirstAt> {
     })
 }
 
+/// Where the introducing lines in scope at `step` put a letter in the parts
+/// of a set, `let Y ⊆ S`, by the line and its sentence (`part_pair`).
+pub fn part_places(known: &Known, step: &Step) -> Vec<FirstAt> {
+    introducing_places(known, step, |node| {
+        part_pair(node, known.ctx).is_some_and(|p| p.small.is_name())
+    })
+}
+
 /// Where the introducing lines in scope at `step` say each sentence `keep`
 /// holds of, by the line and its sentence.
 fn introducing_places(

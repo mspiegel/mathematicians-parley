@@ -75,6 +75,59 @@ lemma gfsum0
   5 sum0 |- sum_ k e. (/) A = 0
   6 eqtrdi 4 5 |- ( ph -> sum_ k e. ( M ... N ) A = 0 )
 
+lemma gfprod0
+  hypothesis gfprod0.1 |- ( ph -> M e. ZZ )
+  hypothesis gfprod0.2 |- ( ph -> N e. ZZ )
+  hypothesis gfprod0.3 |- ( ph -> N < M )
+  |- ( ph -> prod_ k e. ( M ... N ) A = 1 )
+  1 fzn |- ( ( M e. ZZ /\ N e. ZZ ) -> ( N < M <-> ( M ... N ) = (/) ) )
+  2 syl2anc gfprod0.1 gfprod0.2 1 |- ( ph -> ( N < M <-> ( M ... N ) = (/) ) )
+  3 mpbid gfprod0.3 2 |- ( ph -> ( M ... N ) = (/) )
+  4 prodeq1d 3 |- ( ph -> prod_ k e. ( M ... N ) A = prod_ k e. (/) A )
+  5 prod0 |- prod_ k e. (/) A = 1
+  6 eqtrdi 4 5 |- ( ph -> prod_ k e. ( M ... N ) A = 1 )
+
+# `gfprodp1`: `fprodp1` from any N with M <_ N + 1, the empty product
+# included: an induction from 0 over a product from 1 splits off its first
+# factor at N = 0, where `fprodp1` asks N e. ( ZZ>= ` M ).
+lemma gfprodp1
+  hypothesis gfprodp1.1 |- ( ph -> M e. ZZ )
+  hypothesis gfprodp1.2 |- ( ph -> N e. ZZ )
+  hypothesis gfprodp1.3 |- ( ph -> M <_ ( N + 1 ) )
+  hypothesis gfprodp1.4 |- ( ( ph /\ k e. ( M ... ( N + 1 ) ) ) -> A e. CC )
+  hypothesis gfprodp1.5 |- ( k = ( N + 1 ) -> A = B )
+  |- ( ph -> prod_ k e. ( M ... ( N + 1 ) ) A = ( prod_ k e. ( M ... N ) A x. B ) )
+  1 peano2zm |- ( M e. ZZ -> ( M - 1 ) e. ZZ )
+  2 syl gfprodp1.1 1 |- ( ph -> ( M - 1 ) e. ZZ )
+  3 zred gfprodp1.1 |- ( ph -> M e. RR )
+  4 1red |- ( ph -> 1 e. RR )
+  5 zred gfprodp1.2 |- ( ph -> N e. RR )
+  6 lesubaddd 3 4 5 |- ( ph -> ( ( M - 1 ) <_ N <-> M <_ ( N + 1 ) ) )
+  7 mpbird gfprodp1.3 6 |- ( ph -> ( M - 1 ) <_ N )
+  8 eluz2 |- ( N e. ( ZZ>= ` ( M - 1 ) ) <-> ( ( M - 1 ) e. ZZ /\ N e. ZZ /\ ( M - 1 ) <_ N ) )
+  9 syl3anbrc 2 gfprodp1.2 7 8 |- ( ph -> N e. ( ZZ>= ` ( M - 1 ) ) )
+  10 fzsuc2 |- ( ( M e. ZZ /\ N e. ( ZZ>= ` ( M - 1 ) ) ) -> ( M ... ( N + 1 ) ) = ( ( M ... N ) u. { ( N + 1 ) } ) )
+  11 syl2anc gfprodp1.1 9 10 |- ( ph -> ( M ... ( N + 1 ) ) = ( ( M ... N ) u. { ( N + 1 ) } ) )
+  12 prodeq1d 11 |- ( ph -> prod_ k e. ( M ... ( N + 1 ) ) A = prod_ k e. ( ( M ... N ) u. { ( N + 1 ) } ) A )
+  13 nfv |- F/ k ph
+  14 nfcv |- F/_ k B
+  15 fzfid |- ( ph -> ( M ... N ) e. Fin )
+  16 peano2zd gfprodp1.2 |- ( ph -> ( N + 1 ) e. ZZ )
+  17 fzp1nel |- -. ( N + 1 ) e. ( M ... N )
+  18 a1i 17 |- ( ph -> -. ( N + 1 ) e. ( M ... N ) )
+  19 fzssp1 |- ( M ... N ) C_ ( M ... ( N + 1 ) )
+  20 sseli 19 |- ( k e. ( M ... N ) -> k e. ( M ... ( N + 1 ) ) )
+  21 sylan2 20 gfprodp1.4 |- ( ( ph /\ k e. ( M ... N ) ) -> A e. CC )
+  22 eleq1d gfprodp1.5 |- ( k = ( N + 1 ) -> ( A e. CC <-> B e. CC ) )
+  23 ralrimiva gfprodp1.4 |- ( ph -> A. k e. ( M ... ( N + 1 ) ) A e. CC )
+  24 eluz2 |- ( ( N + 1 ) e. ( ZZ>= ` M ) <-> ( M e. ZZ /\ ( N + 1 ) e. ZZ /\ M <_ ( N + 1 ) ) )
+  25 syl3anbrc gfprodp1.1 16 gfprodp1.3 24 |- ( ph -> ( N + 1 ) e. ( ZZ>= ` M ) )
+  26 eluzfz2 |- ( ( N + 1 ) e. ( ZZ>= ` M ) -> ( N + 1 ) e. ( M ... ( N + 1 ) ) )
+  27 syl 25 26 |- ( ph -> ( N + 1 ) e. ( M ... ( N + 1 ) ) )
+  28 rspcdva 22 23 27 |- ( ph -> B e. CC )
+  29 fprodsplitsn 13 14 15 16 18 21 gfprodp1.5 28 |- ( ph -> prod_ k e. ( ( M ... N ) u. { ( N + 1 ) } ) A = ( prod_ k e. ( M ... N ) A x. B ) )
+  30 eqtrd 12 29 |- ( ph -> prod_ k e. ( M ... ( N + 1 ) ) A = ( prod_ k e. ( M ... N ) A x. B ) )
+
 # `gfprodge0`: ∏(k = M to N) A ≥ 0 where each factor is. `fprodge0` asks
 # that k not be free in the context, `F/ k ph`, which `nfv` gives here by
 # `$d k ph` and which the elaborator does not build of a context that

@@ -500,7 +500,11 @@ impl<'a> Elaborator<'a> {
     /// for or a definition from outside, and a library function applied by
     /// its arguments (`library_application`); `bound` holds the letters the
     /// binders around the part being read hold.
-    fn in_scope_here(&self, node: &Node, bound: &mut Vec<String>) -> bool {
+    pub(in crate::metamath) fn in_scope_here(
+        &self,
+        node: &Node,
+        bound: &mut Vec<String>,
+    ) -> bool {
         if node.is_name() {
             let name = node.text().to_string();
             return bound.contains(&name)

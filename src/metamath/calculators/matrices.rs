@@ -1072,7 +1072,7 @@ impl<'a> Elaborator<'a> {
     /// term built from others, which `membership` claims of a set of
     /// matrices (`METHODS.md`): held by the engine in the set's field, at
     /// the set's size.
-    pub(super) fn matrix_member(
+    pub(in crate::metamath) fn matrix_member(
         &mut self,
         term: &Rpn,
         system: &Rpn,
@@ -1099,7 +1099,7 @@ impl<'a> Elaborator<'a> {
     /// Whether the engine holds `term` itself: anything but a value of a
     /// function the page names, B(k), which the engine asks of the number
     /// procedure (`value_held`), and so cannot be handed it in turn.
-    pub(super) fn engine_takes(&self, term: &Rpn) -> bool {
+    pub(in crate::metamath) fn engine_takes(&self, term: &Rpn) -> bool {
         let t = self.to_term(term);
         match applied(&t, "cfv").map(|c| self.rpn(&c[1])) {
             Some(f) => !self.names.values().any(|r| *r == f),
@@ -1109,7 +1109,7 @@ impl<'a> Elaborator<'a> {
 
     /// Whether `system` is a set of matrices, `( numbers ^m ( rows X. cols
     /// ) )`, that the engine holds a term built from matrices in.
-    pub(super) fn holds_matrices(&self, system: &Rpn) -> bool {
+    pub(in crate::metamath) fn holds_matrices(&self, system: &Rpn) -> bool {
         let s = self.to_term(system);
         applied(&s, "co").is_some_and(|c| {
             c[2].label() == Some("cmap")

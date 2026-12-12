@@ -1022,6 +1022,19 @@ pub enum ConditionBy {
     /// uncited: `i ∈ {1, …, n}` of `let i ∈ {1, …, n}`; `at` is where that
     /// line says it.
     Introduced { at: FirstAt },
+    /// A permutation's value at a member of the set it permutes: σ(x) ∈ X,
+    /// where a line or a binder says σ ∈ the permutations of X; `map` is
+    /// how σ ∈ the permutations of X is shown, `argument` how x ∈ X is.
+    Permuted {
+        map: Box<ConditionBy>,
+        argument: Box<ConditionBy>,
+    },
+    /// A member of a part of the set is a member of the set: τ ∈ S where a
+    /// fact says τ ∈ Y and another Y ⊆ S, a ∈ S where one says a ∈ S ∖ Y,
+    /// and τ ∈ S of τ ∈ Y ∪ {a} where facts say both parts are within S.
+    /// `member` is the membership read from; `parts` the facts that put its
+    /// set within S, Y ⊆ S and a ∈ S ∖ Y, none for a difference alone.
+    Within { member: Node, parts: Vec<Node> },
 }
 
 /// Where the page writes a line a reason rests on (`NonzeroBy::Stated`).
@@ -2376,6 +2389,12 @@ pub enum SuppliedBy {
     /// why the rule's term is in the codomain at its letter (`Pointwise`).
     /// Metamath reads it; Lean's types carry the fact.
     Pointwise(Pointwise),
+    /// No line: a function's type where the citation's values give the
+    /// function as a rule into a set of square matrices, `(k ↦ t^k·F(k)) :
+    /// {0, …, n} → the n × n matrices over ℂ`, the rule's term held at
+    /// every point of the domain by the matrix membership rule from the
+    /// lines the step names (`MatrixPointwise`).
+    MatrixPointwise(MatrixPointwise),
     /// A page function's type cited on a part of the domain the page
     /// declares it on, `B : {1, …, p} → ℝ` of the page's `B : ℕ → ℝ`: the
     /// declared type, where it stands, and the domain narrowed. Metamath
@@ -2425,6 +2444,25 @@ pub enum SuppliedBy {
 pub enum OrSide {
     Left,
     Right,
+}
+
+/// A rule's term held in a set of square matrices at every point of its
+/// domain (`SuppliedBy::MatrixPointwise`), by the matrix membership rule
+/// (`methods::matrix_membership`): a sum, a product, a number times a
+/// matrix and a power are in the set where their parts are, and a
+/// function's value where a line the step names types the function there.
+/// A backend holds the term as it holds a `membership` step into a set of
+/// matrices, with the letter in the domain.
+#[derive(Clone, Debug)]
+pub struct MatrixPointwise {
+    /// The rule's letter, k of k ↦ t^k·F(k).
+    pub letter: String,
+    /// The rule's term at the letter, t^k·F(k).
+    pub term: Node,
+    /// The domain the letter ranges over, {0, …, n}.
+    pub domain: Node,
+    /// The set of matrices the codomain names, the n × n matrices over ℂ.
+    pub set: Node,
 }
 
 /// Why a rule's term lies in the codomain a function's type asks, at every

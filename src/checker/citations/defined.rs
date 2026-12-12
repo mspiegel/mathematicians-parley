@@ -927,8 +927,11 @@ pub(super) fn theorem_reasons(thm: &Theorem, known: &Known) -> Vec<StepReason> {
 
 /// For each reason, by its line, the function types it has in reach, as the
 /// page writes them (`CheckedTheorem::function_types`): those the `let` and
-/// `obtain` lines in scope give (`typed_in_scope`), and those the lines it
-/// names write (`cited_line_facts`).
+/// `obtain` lines in scope give (`typed_in_scope`), those the lines it
+/// names write (`cited_line_facts`), and, of a chain's line or a requires
+/// line, those the step's requires lines it rests on say
+/// (`Step::requires_under`): a chain's line rests on all of them
+/// (`RestsOn::requires`).
 pub fn function_types(thm: &Theorem, known: &Known) -> IndexMap<usize, Vec<Node>> {
     let mut out = IndexMap::new();
     for StepReason { step, reason } in theorem_reasons(thm, known) {
@@ -938,6 +941,14 @@ pub fn function_types(thm: &Theorem, known: &Known) -> IndexMap<usize, Vec<Node>
                 .into_iter()
                 .filter(types_a_function),
         );
+        if reason.line != step.line {
+            typed.extend(
+                step.requires_under(reason.line)
+                    .flat_map(|r| r.fact.sentences())
+                    .filter_map(|s| known.read_as_written(&s))
+                    .filter(types_a_function),
+            );
+        }
         if !typed.is_empty() {
             out.insert(reason.just.line, typed);
         }

@@ -53,7 +53,7 @@ X to Y are functions on X itself. -/
 
 /-- The value at x of a function on X itself, g(x) as the page writes it;
 0 off X, as a vector's entry is off the vector. -/
-noncomputable def valueOf {α β : Type*} [Zero β] {X : Set α} (g : ↥X → β) (x : α) : β := by
+@[expose] noncomputable def valueOf {α β : Type*} [Zero β] {X : Set α} (g : ↥X → β) (x : α) : β := by
   classical
   exact if h : x ∈ X then g ⟨x, h⟩ else 0
 
@@ -61,7 +61,7 @@ noncomputable def valueOf {α β : Type*} [Zero β] {X : Set α} (g : ↥X → �
 `Equiv.Perm.sign`; 0 of a map that is none or of an infinite X, as
 `x / 0` is 0: that the map is a permutation of a finite set is the sign's
 condition, which the checker asks wherever the sign is written. -/
-noncomputable def sgn {α : Type*} {X : Set α} (g : ↥X → α) : ℤ := by
+@[expose] noncomputable def sgn {α : Type*} {X : Set α} (g : ↥X → α) : ℤ := by
   classical
   exact if h : X.Finite ∧ ∃ e : Equiv.Perm ↥X, ∀ x, g x = e x then
     haveI := h.1.fintype
@@ -90,17 +90,17 @@ theorem image {α β : Type*} (X : Set α) (Y : Set α) (f : α → β) (u : β)
   ⟨fun ⟨s, ⟨_, hs⟩, e⟩ => ⟨s, hs, e.symm⟩, fun ⟨s, hs, e⟩ => ⟨s, ⟨h1 hs, hs⟩, e.symm⟩⟩
 
 /-- `def:stdlib/functions/set-image`. -/
-theorem set_image {α β : Type*} (E : α → β) (Y : Set α) (u : β) (Z : Set β) (hE : Set.MapsTo E Y Z) :
+theorem set_image {α β : Type*} (E : α → β) (Y : Set α) (u : β) (Z : Set β) (_hE : Set.MapsTo E Y Z) :
     u ∈ (fun s : α => E s) '' Y ↔ (∃ s ∈ Y, u = E s) :=
   ⟨fun ⟨s, hs, e⟩ => ⟨s, hs, e.symm⟩, fun ⟨s, hs, e⟩ => ⟨s, hs, e.symm⟩⟩
 
 /-- `def:stdlib/functions/onto`. -/
-theorem onto {α β : Type*} (X : Set α) (Y : Set β) (f : α → β) (hf : Set.MapsTo f X Y) :
+theorem onto {α β : Type*} (X : Set α) (Y : Set β) (f : α → β) (_hf : Set.MapsTo f X Y) :
     Set.MapsTo f X Y ∧ Set.SurjOn f X Y ↔ Set.MapsTo f X Y ∧ (∀ y ∈ Y, ∃ x ∈ X, y = f x) :=
-  and_congr_right fun _ => ⟨fun h y hy => let ⟨x, hx, e⟩ := h hy; ⟨x, hx, e.symm⟩, fun h y hy => let ⟨x, hx, e⟩ := h y hy; ⟨x, hx, e.symm⟩⟩
+  and_congr_right fun _ => ⟨fun h _y hy => let ⟨x, hx, e⟩ := h hy; ⟨x, hx, e.symm⟩, fun h y hy => let ⟨x, hx, e⟩ := h y hy; ⟨x, hx, e.symm⟩⟩
 
 /-- `def:stdlib/functions/one-to-one-onto`. -/
-theorem one_to_one_onto {α β : Type*} (X : Set α) (Y : Set β) (f : α → β) (hf : Set.MapsTo f X Y) :
+theorem one_to_one_onto {α β : Type*} (X : Set α) (Y : Set β) (f : α → β) (_hf : Set.MapsTo f X Y) :
     Set.MapsTo f X Y ∧ Set.InjOn f X ∧ Set.SurjOn f X Y ↔ (Set.MapsTo f X Y ∧ Set.InjOn f X) ∧ Set.MapsTo f X Y ∧ Set.SurjOn f X Y :=
   ⟨fun ⟨a, b, c⟩ => ⟨⟨a, b⟩, a, c⟩, fun ⟨⟨a, b⟩, _, c⟩ => ⟨a, b, c⟩⟩
 

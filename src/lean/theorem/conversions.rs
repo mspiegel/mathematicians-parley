@@ -757,22 +757,6 @@ pub(super) fn ascribed(proof: Printed, says: Printed) -> Printed {
     )
 }
 
-/// The equations of the defines `defines` applied, `simp (disch := omega)
-/// only [h]`, which closes a claim they make true as it stands; and where
-/// `alone` is false, the claim then worked out, `push_cast; norm_num`.
-/// `alone` is the checker's meeting of the two sides with the define
-/// written out taking nothing but renamed bound letters
-/// (`Meeting::renamed_only`), which are one term to Lean, so that `simp
-/// only` closes it by reflexivity; an identity element dropped or a
-/// respelling is arithmetic left for `norm_num`. Of a
-/// claim "for all x ∈ S, A = B", `implies_true` takes the `∀ x ∈ S, True`
-/// its body leaves.
-pub(super) fn unfolded_by(defines: &[String], alone: bool, for_all: bool) -> Tactic {
-    let rules: Vec<super::super::doc::Rule> =
-        defines.iter().map(|d| t::forwards(t::hyp(d))).collect();
-    simp_unfolded(rules, alone, for_all)
-}
-
 /// A step citing a function the header lets, where the record does not
 /// decide it: the function's equation put in, which closes the claim.
 pub(super) fn header_ways(hyp: &str) -> super::super::doc::Proof {
@@ -782,8 +766,16 @@ pub(super) fn header_ways(hyp: &str) -> super::super::doc::Proof {
     ]))
 }
 
-/// `unfolded_by` with the rules given: the defines' equations and any
-/// rewrite that goes with them, a case's `if_pos h`.
+/// The rules given applied, `simp (disch := omega) only [h]`: the defines'
+/// equations and any rewrite that goes with them, a case's `if_pos h`,
+/// which close a claim they make true as it stands; and where `alone` is
+/// false, the claim then worked out, `push_cast; norm_num`. `alone` is the
+/// checker's meeting of the two sides with the define written out taking
+/// nothing but renamed bound letters (`Meeting::renamed_only`), which are
+/// one term to Lean, so that `simp only` closes it by reflexivity; an
+/// identity element dropped or a respelling is arithmetic left for
+/// `norm_num`. Of a claim "for all x ∈ S, A = B", `implies_true` takes the
+/// `∀ x ∈ S, True` its body leaves.
 pub(super) fn simp_unfolded(
     mut rules: Vec<super::super::doc::Rule>,
     alone: bool,

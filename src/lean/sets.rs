@@ -1900,8 +1900,11 @@ impl Writer<'_> {
         };
         // A number system compared as a set, ℤ ⊆ ℤ, is one here. Members
         // that are numbers, f(c) of f into a set of numbers, are compared as
-        // numbers are.
-        let not_number = |m: Members| (!matches!(m, Members::Numbers(_))).then_some(m);
+        // numbers are, and members that are matrices, F(k) of F into a set
+        // of matrices, as matrices are (`matrix_relation`).
+        let not_number = |m: Members| {
+            (!matches!(m, Members::Numbers(_) | Members::Matrices(_))).then_some(m)
+        };
         // Two pairs written out are compared coordinate by coordinate, each
         // at the type that holds it on both sides (`Writer::pair_types`).
         if super::expr::pair_coordinates(a).is_some()

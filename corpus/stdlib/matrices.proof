@@ -1,0 +1,278 @@
+import mundane theorem    stdlib/counting/finite-part
+import definition         stdlib/sets/difference
+import mundane theorem    stdlib/sets/subset-self
+import mundane theorem    stdlib/functions/function-value
+import mundane theorem    stdlib/functions/function-into
+import mundane theorem    stdlib/sums/sum-empty-set-complex
+import mundane theorem    stdlib/sums/sum-add-one-complex
+import mundane theorem    stdlib/sums/sum-scaled-complex
+import mundane theorem    stdlib/sums/sum-add-complex
+import mundane theorem    stdlib/sums/sum-termwise-complex
+import mundane theorem    stdlib/sums/sum-constant
+import mundane theorem    stdlib/sums/product-termwise
+import mundane theorem    stdlib/sums/product-complex
+import mundane theorem    stdlib/numbers/pos-int-nat
+import theorem            stdlib/polynomials/product-of-linear-factors
+
+theorem determinant-of-a-linear-matrix
+  note        The determinant is a sum over the permutations, one term for
+              each; by induction over the permutations taken so far, each
+              term is the sign times a product of m factors t·P(x, τ(x)) −
+              Q(x, τ(x)), a polynomial of degree at most m in t, and a sum
+              of such polynomials is one.
+  let m ∈ ℕ₀                                                          (H1)
+  let P be an m × m matrix over ℂ                                     (H2)
+  let Q be an m × m matrix over ℂ                                     (H3)
+  then        there is c : {0, …, m} → ℂ with for all t ∈ ℂ, det(t·P − Q) = Σ(k = 0 to m) c(k)·t^k
+
+1.  The permutations of {1, …, m} is finite.
+    mun:permutations-finite n := m
+
+2.  For all t ∈ ℂ, for all τ ∈ the permutations of {1, …, m}, sgn(τ)·∏(x = 1 to m) (t·P − Q)(x, τ(x)) ∈ ℂ.
+    proof
+    let t ∈ ℂ                                                         (K1)
+    let τ ∈ the permutations of {1, …, m}                             (K2)
+
+    2.1.  sgn(τ) ∈ ℂ
+          mun:sign-complex n := m, σ := τ, from K2
+
+    2.2.  For all x ∈ {1, …, m}, (t·P − Q)(x, τ(x)) ∈ ℂ.
+          proof
+          let x ∈ {1, …, m}                                           (K3)
+
+          2.2.1.  0 < m
+                  inequalities, from K3
+
+          2.2.2.  m ∈ ℕ
+                  mun:pos-int-nat, from 2.2.1
+
+          2.2.3.  τ(x) ∈ {1, …, m}
+                  mun:permutation-value n := m, σ := τ, from K2, K3
+
+          2.2.4.  (t·P − Q)(x, τ(x)) = t·P(x, τ(x)) − Q(x, τ(x))
+                  mun:matrix-entry-of-a-combination n := m, c := t, X := P, Y := Q, i := x, j := τ(x), from K3, 2.2.2, 2.2.3
+
+          2.2.5.  (t·P − Q)(x, τ(x)) ∈ ℂ
+                  membership, from 2.2.4
+
+    2.3.  ∏(x = 1 to m) (t·P − Q)(x, τ(x)) ∈ ℂ
+          mun:product-complex a := 1, b := m, from 2.2
+
+    2.4.  sgn(τ)·∏(x = 1 to m) (t·P − Q)(x, τ(x)) ∈ ℂ
+          membership, from 2.1, 2.3
+
+3.  For all Y ⊆ the permutations of {1, …, m}, there is c : {0, …, m} → ℂ with for all t ∈ ℂ, Σ(τ ∈ Y) sgn(τ)·∏(x = 1 to m) (t·P − Q)(x, τ(x)) = Σ(k = 0 to m) c(k)·t^k.
+    induction on Y starting at ∅
+    requires the permutations of {1, …, m} is finite: from 1
+
+    base
+    let z(k) = 0, for k ∈ {0, …, m}                                   (D1)
+        reads the coefficients of the polynomial 0
+
+    3.1.  For all k ∈ {0, …, m}, z(k) ∈ ℂ.
+          membership, from D1
+
+    3.2.  z : {0, …, m} → ℂ
+          mun:function-into, from 3.1
+          requires z is a function on {0, …, m}: from D1
+
+    3.3.  For all t ∈ ℂ, Σ(τ ∈ ∅) sgn(τ)·∏(x = 1 to m) (t·P − Q)(x, τ(x)) = Σ(k = 0 to m) z(k)·t^k.
+          proof
+          let t ∈ ℂ                                                   (K4)
+
+          3.3.1.  For all k ∈ {0, …, m}, z(k)·t^k = 0.
+                  proof
+                  let k ∈ {0, …, m}                                   (K5)
+
+                  3.3.1.1.  z(k) = 0
+                            D1, from K5
+
+                  3.3.1.2.  z(k)·t^k = 0
+                            calculation
+                              z(k)·t^k = 0·t^k        substitute line 3.3.1.1
+                                       = 0            algebra
+
+          3.3.2.  For all k ∈ {0, …, m}, z(k)·t^k ∈ ℂ.
+                  proof
+                  let k ∈ {0, …, m}                                   (K6)
+
+                  3.3.2.1.  z(k) ∈ ℂ
+                            mun:function-value f := z, from K6, 3.2
+
+                  3.3.2.2.  z(k)·t^k ∈ ℂ
+                            membership, from 3.3.2.1
+
+          3.3.3.  For all τ ∈ the permutations of {1, …, m}, sgn(τ)·∏(x = 1 to m) (t·P − Q)(x, τ(x)) ∈ ℂ.
+                  instantiate t := t in line 2
+
+          3.3.4.  Σ(τ ∈ ∅) sgn(τ)·∏(x = 1 to m) (t·P − Q)(x, τ(x)) = Σ(k = 0 to m) z(k)·t^k
+                  calculation
+                    Σ(τ ∈ ∅) sgn(τ)·∏(x = 1 to m) (t·P − Q)(x, τ(x)) = 0                          mun:sum-empty-set-complex X := the permutations of {1, …, m}, from 3.3.3
+                                                                      = (m − 0 + 1)·0              algebra
+                                                                      = Σ(k = 0 to m) 0            mun:sum-constant a := 0, b := m, c := 0
+                                                                      = Σ(k = 0 to m) z(k)·t^k     mun:sum-termwise-complex a := 0, b := m, from 3.3.1, 3.3.2
+                  requires 0 ≤ m: inequalities, from H1
+
+    3.4.  There is c : {0, …, m} → ℂ with for all t ∈ ℂ, Σ(τ ∈ ∅) sgn(τ)·∏(x = 1 to m) (t·P − Q)(x, τ(x)) = Σ(k = 0 to m) c(k)·t^k.
+          exhibit, from 3.2, 3.3
+
+    step
+    let Y ⊆ the permutations of {1, …, m}                             (K)
+    assume step 3 is true for Y, the induction hypothesis             (IH)
+    let a ∈ the permutations of {1, …, m} ∖ Y                         (K7)
+
+    3.5.  a ∈ the permutations of {1, …, m} and a ∉ Y
+          def:difference u := a, Y := the permutations of {1, …, m}, Z := Y, from K7
+
+    3.6.  Y is finite
+          mun:finite-part, from K, 1
+
+    3.7.  c : {0, …, m} → ℂ. For all t ∈ ℂ, Σ(τ ∈ Y) sgn(τ)·∏(x = 1 to m) (t·P − Q)(x, τ(x)) = Σ(k = 0 to m) c(k)·t^k.
+          obtain c from IH
+
+    3.8.  For all x ∈ {1, …, m}, a(x) ∈ {1, …, m}.
+          proof
+          let x ∈ {1, …, m}                                           (K8)
+
+          3.8.1.  a(x) ∈ {1, …, m}
+                  mun:permutation-value n := m, σ := a, from K8, 3.5
+
+    let p(x) = P(x, a(x)), for x ∈ {1, …, m}                          (D2)
+        reads the entries of P that a takes
+    let q(x) = Q(x, a(x)), for x ∈ {1, …, m}                          (D3)
+        reads the entries of Q that a takes
+
+    3.9.  For all x ∈ {1, …, m}, p(x) ∈ ℂ.
+          membership, from D2
+
+    3.10. p : {1, …, m} → ℂ
+          mun:function-into, from 3.9
+          requires p is a function on {1, …, m}: from D2
+
+    3.11. For all x ∈ {1, …, m}, q(x) ∈ ℂ.
+          membership, from D3
+
+    3.12. q : {1, …, m} → ℂ
+          mun:function-into, from 3.11
+          requires q is a function on {1, …, m}: from D3
+
+    3.13. There is g : {0, …, m} → ℂ with for all t ∈ ℂ, ∏(x = 1 to m) (t·p(x) − q(x)) = Σ(k = 0 to m) g(k)·t^k.
+          thm:product-of-linear-factors, from 3.10, 3.12
+
+    3.14. g : {0, …, m} → ℂ. For all t ∈ ℂ, ∏(x = 1 to m) (t·p(x) − q(x)) = Σ(k = 0 to m) g(k)·t^k.
+          obtain g from line 3.13
+
+    3.15. sgn(a) ∈ ℂ
+          mun:sign-complex n := m, σ := a, from 3.5
+
+    let d(k) = c(k) + sgn(a)·g(k), for k ∈ {0, …, m}                 (D4)
+        reads the coefficients of the sum with one term more
+
+    3.16. For all k ∈ {0, …, m}, d(k) ∈ ℂ.
+          membership, from D4, 3.7, 3.14, 3.15
+
+    3.17. d : {0, …, m} → ℂ
+          mun:function-into, from 3.16
+          requires d is a function on {0, …, m}: from D4
+
+    3.18. For all t ∈ ℂ, Σ(τ ∈ Y ∪ {a}) sgn(τ)·∏(x = 1 to m) (t·P − Q)(x, τ(x)) = Σ(k = 0 to m) d(k)·t^k.
+          proof
+          let t ∈ ℂ                                                   (K9)
+
+          3.18.1. Σ(τ ∈ Y) sgn(τ)·∏(x = 1 to m) (t·P − Q)(x, τ(x)) = Σ(k = 0 to m) c(k)·t^k
+                  instantiate t := t in line 3.7
+
+          3.18.2. ∏(x = 1 to m) (t·p(x) − q(x)) = Σ(k = 0 to m) g(k)·t^k
+                  instantiate t := t in line 3.14
+
+          3.18.3. For all x ∈ {1, …, m}, (t·P − Q)(x, a(x)) = t·p(x) − q(x).
+                  proof
+                  let x ∈ {1, …, m}                                   (K10)
+
+                  3.18.3.1. 0 < m
+                            inequalities, from K10
+
+                  3.18.3.2. m ∈ ℕ
+                            mun:pos-int-nat, from 3.18.3.1
+
+                  3.18.3.3. a(x) ∈ {1, …, m}
+                            instantiate x := x in line 3.8, from K10
+
+                  3.18.3.4. p(x) = P(x, a(x))
+                            D2, from K10
+
+                  3.18.3.5. q(x) = Q(x, a(x))
+                            D3, from K10
+
+                  3.18.3.6. (t·P − Q)(x, a(x)) = t·p(x) − q(x)
+                            calculation
+                              (t·P − Q)(x, a(x)) = t·P(x, a(x)) − Q(x, a(x))    mun:matrix-entry-of-a-combination n := m, m := m, c := t, X := P, Y := Q, i := x, j := a(x), from K10, 3.18.3.2, 3.18.3.3
+                                                 = t·p(x) − Q(x, a(x))          substitute line 3.18.3.4
+                                                 = t·p(x) − q(x)                substitute line 3.18.3.5
+
+          3.18.4. For all τ ∈ the permutations of {1, …, m}, sgn(τ)·∏(x = 1 to m) (t·P − Q)(x, τ(x)) ∈ ℂ.
+                  instantiate t := t in line 2
+
+          3.18.5. ∏(x = 1 to m) (t·P − Q)(x, a(x)) = ∏(x = 1 to m) (t·p(x) − q(x))
+                  mun:product-termwise a := 1, b := m, from 3.18.3
+
+          3.18.6. sgn(a)·Σ(k = 0 to m) g(k)·t^k = Σ(k = 0 to m) sgn(a)·(g(k)·t^k)
+                  mun:sum-scaled-complex a := 0, b := m, c := sgn(a), from 3.15
+
+          3.18.7. For all k ∈ {0, …, m}, c(k)·t^k + sgn(a)·(g(k)·t^k) = d(k)·t^k.
+                  proof
+                  let k ∈ {0, …, m}                                   (K11)
+
+                  3.18.7.1. d(k) = c(k) + sgn(a)·g(k)
+                            D4, from K11
+
+                  3.18.7.2. c(k)·t^k + sgn(a)·(g(k)·t^k) = d(k)·t^k
+                            calculation
+                              c(k)·t^k + sgn(a)·(g(k)·t^k) = (c(k) + sgn(a)·g(k))·t^k    algebra
+                                                            = d(k)·t^k                     substitute line 3.18.7.1
+                            requires sgn(a) ∈ ℂ: from 3.15
+                            requires c(k) ∈ ℂ: mun:function-value f := c, from K11, 3.7
+                            requires g(k) ∈ ℂ: mun:function-value f := g, from K11, 3.14
+
+          3.18.8. For all k ∈ {0, …, m}, d(k)·t^k ∈ ℂ.
+                  proof
+                  let k ∈ {0, …, m}                                   (K12)
+
+                  3.18.8.1. d(k) ∈ ℂ
+                            mun:function-value f := d, from K12, 3.17
+
+                  3.18.8.2. d(k)·t^k ∈ ℂ
+                            membership, from 3.18.8.1
+
+          3.18.9.  Σ(τ ∈ Y ∪ {a}) sgn(τ)·∏(x = 1 to m) (t·P − Q)(x, τ(x)) = Σ(k = 0 to m) d(k)·t^k
+                   calculation
+                     Σ(τ ∈ Y ∪ {a}) sgn(τ)·∏(x = 1 to m) (t·P − Q)(x, τ(x)) = Σ(τ ∈ Y) sgn(τ)·∏(x = 1 to m) (t·P − Q)(x, τ(x)) + sgn(a)·∏(x = 1 to m) (t·P − Q)(x, a(x))    mun:sum-add-one-complex, from K, 3.5, 3.6, 3.18.4
+                                                                            = Σ(k = 0 to m) c(k)·t^k + sgn(a)·∏(x = 1 to m) (t·P − Q)(x, a(x))                                      substitute line 3.18.1
+                                                                            = Σ(k = 0 to m) c(k)·t^k + sgn(a)·∏(x = 1 to m) (t·p(x) − q(x))                                          substitute line 3.18.5
+                                                                            = Σ(k = 0 to m) c(k)·t^k + sgn(a)·Σ(k = 0 to m) g(k)·t^k                                                substitute line 3.18.2
+                                                                            = Σ(k = 0 to m) c(k)·t^k + Σ(k = 0 to m) sgn(a)·(g(k)·t^k)                                              substitute line 3.18.6
+                                                                            = Σ(k = 0 to m) (c(k)·t^k + sgn(a)·(g(k)·t^k))                                                          mun:sum-add-complex a := 0, b := m
+                                                                            = Σ(k = 0 to m) d(k)·t^k                                                                                 mun:sum-termwise-complex a := 0, b := m, from 3.18.7, 3.18.8
+                   requires sgn(a) ∈ ℂ: from 3.15
+
+    3.19. There is c : {0, …, m} → ℂ with for all t ∈ ℂ, Σ(τ ∈ Y ∪ {a}) sgn(τ)·∏(x = 1 to m) (t·P − Q)(x, τ(x)) = Σ(k = 0 to m) c(k)·t^k.
+          exhibit, from 3.17, 3.18
+
+4.  There is c : {0, …, m} → ℂ with for all t ∈ ℂ, Σ(τ ∈ the permutations of {1, …, m}) sgn(τ)·∏(x = 1 to m) (t·P − Q)(x, τ(x)) = Σ(k = 0 to m) c(k)·t^k.
+    instantiate Y := the permutations of {1, …, m} in line 3
+    requires the permutations of {1, …, m} ⊆ the permutations of {1, …, m}: mun:subset-self X := the permutations of {1, …, m}
+
+5.  c : {0, …, m} → ℂ. For all t ∈ ℂ, Σ(τ ∈ the permutations of {1, …, m}) sgn(τ)·∏(x = 1 to m) (t·P − Q)(x, τ(x)) = Σ(k = 0 to m) c(k)·t^k.
+    obtain c from line 4
+
+6.  For all t ∈ ℂ, det(t·P − Q) = Σ(k = 0 to m) c(k)·t^k.
+    proof
+    let t ∈ ℂ                                                         (K13)
+
+    6.1.  det(t·P − Q) = Σ(k = 0 to m) c(k)·t^k
+          calculation
+            det(t·P − Q) = Σ(τ ∈ the permutations of {1, …, m}) sgn(τ)·∏(x = 1 to m) (t·P − Q)(x, τ(x))    def:determinant n := m, A := t·P − Q
+                         = Σ(k = 0 to m) c(k)·t^k                                                          instantiate t := t in line 5
+
+7.  There is c : {0, …, m} → ℂ with for all t ∈ ℂ, det(t·P − Q) = Σ(k = 0 to m) c(k)·t^k.
+    exhibit, from 5, 6

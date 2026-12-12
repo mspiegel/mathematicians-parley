@@ -2,6 +2,10 @@ import theorem            stdlib/matrices/determinant-of-a-product
 import theorem            stdlib/matrices/determinant-of-the-identity-with-a-column-replaced
 import theorem            stdlib/matrices/product-with-a-column-of-the-identity-replaced
 import theorem            stdlib/matrices/product-with-the-adjugate
+import mundane theorem    stdlib/matrices/matrix-entry-of-a-sum-of-multiples
+import mundane theorem    stdlib/matrices/matrices-equal-by-entries
+import mundane theorem    stdlib/matrices/minor-of-a-combination
+import definition         stdlib/matrices/adjugate
 
 theorem a-product-with-the-adjugate
   let n ∈ ℕ                                                           (H1)
@@ -40,3 +44,49 @@ theorem a-product-with-a-column-of-the-identity-replaced
 
 1.  A·(the n × n identity matrix with column i replaced by x) = A with column i replaced by b
     thm:product-with-a-column-of-the-identity-replaced, from H5, H6
+
+theorem an-entry-of-the-adjugate
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  let i ∈ {1, …, n}                                                   (H3)
+  let j ∈ {1, …, n}                                                   (H4)
+  then adj(A)(i, j) = (−1)^(i + j)·det(A with row j and column i removed)
+
+1.  adj(A)(i, j) = (−1)^(i + j)·det(A with row j and column i removed)
+    def:adjugate, from H3, H4
+
+theorem a-minor-of-a-combination
+  let n ∈ ℕ                                                           (H1)
+  let c ∈ ℂ                                                           (H2)
+  let X be an n × n matrix over ℂ                                     (H3)
+  let Y be an n × n matrix over ℂ                                     (H4)
+  let i ∈ {1, …, n}                                                   (H5)
+  let j ∈ {1, …, n}                                                   (H6)
+  then (c·X − Y) with row i and column j removed = c·(X with row i and column j removed) − (Y with row i and column j removed)
+
+1.  (c·X − Y) with row i and column j removed = c·(X with row i and column j removed) − (Y with row i and column j removed)
+    mun:minor-of-a-combination, from H5, H6
+
+theorem an-entry-of-a-sum-of-multiples
+  let n ∈ ℕ                                                           (H1)
+  let a ∈ ℤ                                                           (H2)
+  let b ∈ ℤ                                                           (H3)
+  let c : {a, …, b} → ℂ                                               (H4)
+  let X : {a, …, b} → the n × n matrices over ℂ                       (H5)
+  let i ∈ {1, …, n}                                                   (H6)
+  let j ∈ {1, …, n}                                                   (H7)
+  then (Σ(k = a to b) c(k)·X(k))(i, j) = Σ(k = a to b) c(k)·X(k)(i, j)
+
+1.  (Σ(k = a to b) c(k)·X(k))(i, j) = Σ(k = a to b) c(k)·X(k)(i, j)
+    mun:matrix-entry-of-a-sum-of-multiples, from H6, H7
+
+theorem matrices-equal-entry-by-entry
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let X be an n × m matrix over ℂ                                     (H3)
+  let Y be an n × m matrix over ℂ                                     (H4)
+  assume for all i ∈ {1, …, n}, for all j ∈ {1, …, m}, X(i, j) = Y(i, j)   (H5)
+  then X = Y
+
+1.  X = Y
+    mun:matrices-equal-by-entries, from H5

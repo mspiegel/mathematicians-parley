@@ -1,13 +1,18 @@
 //! Whether a `membership` step holds of a set of matrices (`METHODS.md`,
-//! membership): a term is in `the n × n matrices over ℂ` because the
-//! matrices it is built from are, as a sum of integers is an integer. A
-//! sum, a difference, a product, a number of the entries' system times a
-//! matrix, a power and an adjugate are in the set where their parts are,
-//! and the identity and the zero matrix of its size always. A letter is
-//! there by its `let` line, said once; a function's value by a line typing
-//! the function into the set, its argument in the domain; a term by cases
-//! where each value is, the first under its condition; and any term where
-//! a cited line says so, or a cited equation puts it beside one that is.
+//! membership): a term is in `the n × m matrices over ℂ` because the
+//! matrices it is built from are, as a sum of integers is an integer. The
+//! rule works out the term's size, its rows and its columns, and the term
+//! is in the set where that size is the set's and its entries are in the
+//! set's system. A sum and a difference are of their parts' one size; a
+//! product of an n × k and a k × m matrix is n × m; a number of the
+//! entries' system times a matrix is the matrix's size; a power with an
+//! exponent in ℕ₀ and an adjugate are of the size of their square base;
+//! the identity and the zero matrix are the size they write. A letter has
+//! the size of its `let` line, said once; a function's value the size of a
+//! set a line types the function into, its argument in the domain; a term
+//! by cases the size each value has, the first under its condition; and
+//! any term the size of a set a cited line puts it in, or the size of the
+//! other side of a cited equation.
 
 use super::membership::{holds, in_domain, same, Facts};
 use crate::formula::Node;
@@ -23,17 +28,17 @@ use crate::sorts::introduction::Entries;
 /// lines saying t = u and u = t end.
 const CARRIED: usize = 3;
 
-/// A set of square matrices, `the n × n matrices over ℂ`: its size and the
-/// system of its entries.
+/// A set of matrices, `the n × m matrices over ℂ`: its size and the system
+/// of its entries.
 struct MatrixSet<'n> {
-    set: &'n Node,
-    size: &'n Node,
+    size: Size,
     entries: Entries,
+    set: &'n Node,
 }
 
 impl<'n> MatrixSet<'n> {
-    /// The set `set` writes, where it is one of square matrices; None for
-    /// any other.
+    /// The set `set` writes, where it is one of matrices; None for any
+    /// other.
     fn of(set: &'n Node) -> Option<MatrixSet<'n>> {
         let entries = match set.notation() {
             REAL_MATRICES => Entries::Real,
@@ -43,65 +48,140 @@ impl<'n> MatrixSet<'n> {
         let [rows, columns] = set.children() else {
             return None;
         };
-        rows.spelt_alike(columns).then_some(MatrixSet {
-            set,
-            size: rows,
+        Some(MatrixSet {
+            size: Size {
+                rows: rows.clone(),
+                columns: columns.clone(),
+            },
             entries,
+            set,
         })
     }
+}
 
-    /// The number system its entries are in.
-    fn system(&self) -> System {
+/// A matrix's size: how many rows, and how many columns.
+#[derive(Clone)]
+struct Size {
+    rows: Node,
+    columns: Node,
+}
+
+impl Size {
+    fn alike(&self, other: &Size, facts: &Facts) -> bool {
+        same(&self.rows, &other.rows, facts.ctx)
+            && same(&self.columns, &other.columns, facts.ctx)
+    }
+
+    fn square(&self, facts: &Facts) -> bool {
+        same(&self.rows, &self.columns, facts.ctx)
+    }
+}
+
+/// What the rule asks of every matrix a term is built from: that its
+/// entries are in `entries`' system, a real matrix being a complex one too.
+#[derive(Clone, Copy)]
+struct Within {
+    entries: Entries,
+}
+
+impl Within {
+    /// The number system a number times a matrix is in.
+    fn system(self) -> System {
         match self.entries {
             Entries::Real => System::R,
             Entries::Complex => System::C,
         }
     }
+
+    /// Whether entries in `own` are in this system: real entries are
+    /// complex, and complex ones are not real.
+    fn holds(self, own: Entries) -> bool {
+        own == self.entries
+            || (own == Entries::Real && self.entries == Entries::Complex)
+    }
 }
 
-/// Whether `set` is a set of square matrices `membership` decides a term
-/// is in.
+/// Whether `set` is a set of matrices `membership` decides a term is in.
 pub fn decides(set: &Node) -> bool {
     MatrixSet::of(set).is_some()
 }
 
-/// Whether the facts show `term` is in `set`, a set of square matrices.
+/// Whether the facts show `term` is in `set`, a set of matrices.
 pub fn holds_in(term: &Node, set: &Node, facts: &Facts) -> bool {
-    MatrixSet::of(set).is_some_and(|set| member(term, &set, facts, CARRIED))
+    let Some(set) = MatrixSet::of(set) else {
+        return false;
+    };
+    let within = Within {
+        entries: set.entries,
+    };
+    stated_in(term, set.set, facts)
+        || size_of(term, within, facts, CARRIED)
+            .is_some_and(|s| s.alike(&set.size, facts))
 }
 
-/// `holds_in`, as far as `carry` lets a cited equation carry a term on.
-fn member(term: &Node, set: &MatrixSet, facts: &Facts, carry: usize) -> bool {
-    stated(term, set, facts)
-        || built(term, set, facts, carry)
-        || (carry > 0 && beside(term, set, facts, carry - 1))
-}
-
-/// A cited line saying `term` is in the set.
-fn stated(term: &Node, set: &MatrixSet, facts: &Facts) -> bool {
+/// A cited line saying `term` is in `set` as written.
+fn stated_in(term: &Node, set: &Node, facts: &Facts) -> bool {
     facts.facts.iter().any(|f| {
         matches!((f.notation(), f.children()), (MEMBERSHIP, [held, into])
-            if same(held, term, facts.ctx) && same(into, set.set, facts.ctx))
+            if same(held, term, facts.ctx) && same(into, set, facts.ctx))
     })
 }
 
-/// `term` in the set by what it is built from.
-fn built(term: &Node, set: &MatrixSet, facts: &Facts, carry: usize) -> bool {
-    let both = |a: &Node, b: &Node| {
-        member(a, set, facts, carry) && member(b, set, facts, carry)
-    };
+/// The size of `term`, a matrix whose entries are `within`'s system, as far
+/// as `carry` lets a cited equation carry it on; None where the facts do
+/// not show it is such a matrix.
+fn size_of(term: &Node, within: Within, facts: &Facts, carry: usize) -> Option<Size> {
+    stated(term, within, facts)
+        .or_else(|| built(term, within, facts, carry))
+        .or_else(|| match carry {
+            0 => None,
+            _ => beside(term, within, facts, carry - 1),
+        })
+}
+
+/// The size of a set of matrices a cited line puts `term` in.
+fn stated(term: &Node, within: Within, facts: &Facts) -> Option<Size> {
+    facts.facts.iter().find_map(|f| {
+        let (MEMBERSHIP, [held, into]) = (f.notation(), f.children()) else {
+            return None;
+        };
+        let set = MatrixSet::of(into)?;
+        (same(held, term, facts.ctx) && within.holds(set.entries)).then_some(set.size)
+    })
+}
+
+/// The size of `term` by what it is built from.
+fn built(term: &Node, within: Within, facts: &Facts, carry: usize) -> Option<Size> {
+    let size = |a: &Node| size_of(a, within, facts, carry);
     match (term.notation(), term.children()) {
-        (MATRIX_SUM | MATRIX_DIFFERENCE | MATRIX_PRODUCT, [a, b]) => both(a, b),
+        (MATRIX_SUM | MATRIX_DIFFERENCE, [a, b]) => {
+            let (a, b) = (size(a)?, size(b)?);
+            a.alike(&b, facts).then_some(a)
+        }
+        (MATRIX_PRODUCT, [a, b]) => {
+            let (a, b) = (size(a)?, size(b)?);
+            same(&a.columns, &b.rows, facts.ctx).then_some(Size {
+                rows: a.rows,
+                columns: b.columns,
+            })
+        }
         (SCALAR_TIMES_MATRIX, [c, a]) => {
-            holds(c, set.system(), facts) && member(a, set, facts, carry)
+            if !holds(c, within.system(), facts) {
+                return None;
+            }
+            size(a)
         }
         (MATRIX_POWER, [a, e]) => {
-            holds(e, System::N0, facts) && member(a, set, facts, carry)
+            if !holds(e, System::N0, facts) {
+                return None;
+            }
+            size(a).filter(|a| a.square(facts))
         }
-        (ADJUGATE, [a]) => member(a, set, facts, carry),
-        (IDENTITY_MATRIX | ZERO_MATRIX, [rows, columns]) => {
-            same(rows, set.size, facts.ctx) && same(columns, set.size, facts.ctx)
-        }
+        (ADJUGATE, [a]) => size(a).filter(|a| a.square(facts)),
+        (IDENTITY_MATRIX | ZERO_MATRIX, [rows, columns]) => Some(Size {
+            rows: rows.clone(),
+            columns: columns.clone(),
+        }),
         (BY_CASES, [value, condition, otherwise]) => {
             let mut under: Vec<Node> = facts.facts.to_vec();
             under.push(condition.clone());
@@ -115,61 +195,50 @@ fn built(term: &Node, set: &MatrixSet, facts: &Facts, carry: usize) -> bool {
                 targets: facts.targets,
                 ctx: facts.ctx,
             };
-            member(value, set, &given, carry) && member(otherwise, set, facts, carry)
+            let value = size_of(value, within, &given, carry)?;
+            let otherwise = size(otherwise)?;
+            value.alike(&otherwise, facts).then_some(value)
         }
-        (APPLICATION, [f, x]) => valued(f, x, set, facts),
-        _ if term.is_name() => said_once(term, set, facts),
-        _ => false,
+        (APPLICATION, [f, x]) => valued(f, x, within, facts),
+        _ if term.is_name() => said_once(term, within, facts),
+        _ => None,
     }
 }
 
-/// A letter a `let` line makes a matrix of the set's size, its entries in
-/// the set's system: a real matrix is a complex one too.
-fn said_once(letter: &Node, set: &MatrixSet, facts: &Facts) -> bool {
-    facts
-        .shapes
-        .letters
-        .get(letter.text().as_str())
-        .is_some_and(|shape| {
-            within(shape.entries(), set.entries)
-                && same(shape.rows(), set.size, facts.ctx)
-                && shape
-                    .columns()
-                    .is_some_and(|columns| same(columns, set.size, facts.ctx))
-        })
-}
-
-/// Whether entries in `own` are in `set`'s system: real entries are
-/// complex, and complex ones are not real.
-fn within(own: Entries, set: Entries) -> bool {
-    own == set || (own == Entries::Real && set == Entries::Complex)
-}
-
-/// f(x) where a cited line types f into the set over a domain holding x:
-/// `f : D → the n × n matrices over ℂ`, or `for all k ∈ D, f(k) ∈ the n ×
-/// n matrices over ℂ`.
-fn valued(f: &Node, x: &Node, set: &MatrixSet, facts: &Facts) -> bool {
-    facts.facts.iter().any(|fact| {
-        let Some(domain) = typed_into(fact, f, set, facts) else {
-            return false;
-        };
-        in_domain(x, domain, facts)
+/// The size a letter's `let` line gives it, where its entries are within
+/// the system asked.
+fn said_once(letter: &Node, within: Within, facts: &Facts) -> Option<Size> {
+    let shape = facts.shapes.letters.get(letter.text().as_str())?;
+    if !within.holds(shape.entries()) {
+        return None;
+    }
+    Some(Size {
+        rows: shape.rows().clone(),
+        columns: shape.columns()?.clone(),
     })
 }
 
-/// The domain `fact` types `f` over into the set; None where it types no
-/// such thing.
+/// The size of f(x) where a cited line types f into a set of matrices over
+/// a domain holding x: `f : D → the n × m matrices over ℂ`, or `for all k ∈
+/// D, f(k) ∈ the n × m matrices over ℂ`.
+fn valued(f: &Node, x: &Node, within: Within, facts: &Facts) -> Option<Size> {
+    facts.facts.iter().find_map(|fact| {
+        let (domain, set) = typed_into(fact, f, facts)?;
+        let set = MatrixSet::of(set)?;
+        (within.holds(set.entries) && in_domain(x, domain, facts)).then_some(set.size)
+    })
+}
+
+/// The domain `fact` types `f` over, and the set it types f into; None
+/// where it types no such thing.
 fn typed_into<'f>(
     fact: &'f Node,
     f: &Node,
-    set: &MatrixSet,
     facts: &Facts,
-) -> Option<&'f Node> {
+) -> Option<(&'f Node, &'f Node)> {
     match (fact.notation(), fact.children()) {
-        (FUNCTION_TYPE, [g, domain, codomain])
-            if same(g, f, facts.ctx) && same(codomain, set.set, facts.ctx) =>
-        {
-            Some(domain)
+        (FUNCTION_TYPE, [g, domain, codomain]) if same(g, f, facts.ctx) => {
+            Some((domain, codomain))
         }
         (FOR_ALL, [bound, domain, body]) => {
             let (MEMBERSHIP, [value, into]) = (body.notation(), body.children()) else {
@@ -178,28 +247,25 @@ fn typed_into<'f>(
             let (APPLICATION, [g, at]) = (value.notation(), value.children()) else {
                 return None;
             };
-            (same(g, f, facts.ctx)
-                && at.spelt_alike(bound)
-                && same(into, set.set, facts.ctx))
-            .then_some(domain)
+            (same(g, f, facts.ctx) && at.spelt_alike(bound)).then_some((domain, into))
         }
         _ => None,
     }
 }
 
-/// `term` in the set beside the other side of a cited equation that is.
-fn beside(term: &Node, set: &MatrixSet, facts: &Facts, carry: usize) -> bool {
-    facts.facts.iter().any(|f| {
+/// The size of `term` beside the other side of a cited equation.
+fn beside(term: &Node, within: Within, facts: &Facts, carry: usize) -> Option<Size> {
+    facts.facts.iter().find_map(|f| {
         let (EQUALITY, [left, right]) = (f.notation(), f.children()) else {
-            return false;
+            return None;
         };
         let other = if same(left, term, facts.ctx) {
             right
         } else if same(right, term, facts.ctx) {
             left
         } else {
-            return false;
+            return None;
         };
-        member(other, set, facts, carry)
+        size_of(other, within, facts, carry)
     })
 }

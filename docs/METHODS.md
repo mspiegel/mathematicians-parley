@@ -1399,7 +1399,7 @@ the page shows.
 
 ### Fact out
 
-`t ∈ S`, with S a number system or a set of square matrices, `the n × n
+`t ∈ S`, with S a number system or a set of matrices, `the n × m
 matrices over ℂ`; or "for all k ∈ X, t ∈ S", which is
 proved as a `proof` block would prove it: k is taken in X, what that
 membership says is laid beside the other facts in, and t ∈ S is proved of
@@ -1448,27 +1448,30 @@ test (`SYNTAX.md`, `mulne0d`, `divne0d`, `negne0d`, `expne0d`); one built in
 ### Sets of matrices
 
 `4.1.  C(k) ∈ the n × n matrices over ℂ: membership, from D5, K3, 3` — a
-term is in a set of square matrices because the matrices it is built from
-are, as a sum of integers is an integer. The size of every term is already
-known to the checker (`SYNTAX.md`), and the walk is:
+term is in a set of matrices, `the n × m matrices` over ℝ or ℂ, because the
+matrices it is built from are, as a sum of integers is an integer. The walk
+works out the term's size, its rows and its columns, and the term is in the
+set where that size is the set's and its entries are in the set's field:
 
-- a sum, a difference or a product is in the set when its parts are; a
-  number times a matrix when the number is in the field and the matrix in
-  the set; a power A^k when A is in the set and k in ℕ₀; adj(A) when A is;
-- the n × n identity and zero matrices are in it always;
-- a letter is in it by its `let` line, `let A be an n × n matrix over ℂ`,
-  said once;
-- a function's value B(k) is in it where a cited line types B into the
-  set, `B : {0, …, n − 1} → the n × n matrices over ℂ` or "for all k ∈ X,
-  B(k) ∈ …", and k is in the domain as for a number-valued function;
-- a term by cases is in it when each value is, the first under its
-  condition. So `B(k) if k ∈ {0, …, n − 1}, O otherwise` is in it by B's
+- a sum or a difference has its parts' size, the two being one size; a
+  product of an n × k and a k × m matrix is n × m; a number in the field
+  times a matrix has the matrix's size; a power A^k with k in ℕ₀, and
+  adj(A), have the size of A, which is square;
+- the identity and the zero matrix have the size they write;
+- a letter has the size its `let` line gives, `let A be an n × m matrix
+  over ℂ`, said once;
+- a function's value B(k) has the size of the set a cited line types B
+  into, `B : {0, …, n − 1} → the n × m matrices over ℂ` or "for all k ∈ X,
+  B(k) ∈ …", with k in the domain as for a number-valued function;
+- a term by cases has the size each of its values has, the first under its
+  condition. So `B(k) if k ∈ {0, …, n − 1}, O otherwise` is B's size by B's
   type, since the condition is B's domain;
-- a cited equation with the term on one side carries the other side's
-  membership across, as for numbers.
+- a term a cited line puts in a set of matrices has that set's size, and a
+  cited equation with the term on one side carries the other side's size
+  across, as for numbers.
 
 Metamath holds the term in the matrix engine of "Algebra between matrices",
-whose laws each conclude membership in `( CC ^m ( N X. N ) )`, the set as
+whose laws each conclude membership in `( CC ^m ( N X. M ) )`, the set as
 the page builds it. A term by cases is `ifclda`, each value proved under its
 condition or that condition's denial. In Lean the set is all of the matrix
 type, so the claim is `True` once the term is written at that type.

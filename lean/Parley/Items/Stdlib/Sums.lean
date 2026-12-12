@@ -105,11 +105,19 @@ theorem mun_sum_single {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : �
     (∑ k ∈ Finset.Icc a a, (t k : K)) = t a :=
   LeanBridges.Sums.sum_single t a
 
+theorem mun_sum_single_complex {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (a : ℤ) :
+    (∑ k ∈ Finset.Icc a a, (t k : K)) = t a :=
+  LeanBridges.Sums.sum_single t a
+
 theorem mun_sum_last {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (n : ℤ) (h1 : 0 ≤ n) :
     (∑ k ∈ Finset.Icc (0 : ℤ) (n + 1), (t k : K)) = (∑ k ∈ Finset.Icc (0 : ℤ) n, (t k : K)) + t (n + 1) :=
   LeanBridges.Sums.sum_last t n h1
 
 theorem mun_sum_extended {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (a : ℤ) (n : ℤ) (h3 : n ≥ a) :
+    (∑ k ∈ Finset.Icc a (n + 1), (t k : K)) = (∑ k ∈ Finset.Icc a n, (t k : K)) + t (n + 1) :=
+  LeanBridges.Sums.sum_extended t a n h3
+
+theorem mun_sum_extended_complex {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (a : ℤ) (n : ℤ) (h3 : n ≥ a) :
     (∑ k ∈ Finset.Icc a (n + 1), (t k : K)) = (∑ k ∈ Finset.Icc a n, (t k : K)) + t (n + 1) :=
   LeanBridges.Sums.sum_extended t a n h3
 
@@ -125,7 +133,15 @@ theorem mun_sum_first {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : �
     (∑ k ∈ Finset.Icc (0 : ℤ) n, (t k : K)) = t 0 + (∑ k ∈ Finset.Icc (0 + 1 : ℤ) n, (t k : K)) :=
   LeanBridges.Sums.sum_first t n h1
 
+theorem mun_sum_first_complex {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (n : ℤ) (h1 : 0 ≤ n) :
+    (∑ k ∈ Finset.Icc (0 : ℤ) n, (t k : K)) = t 0 + (∑ k ∈ Finset.Icc (0 + 1 : ℤ) n, (t k : K)) :=
+  LeanBridges.Sums.sum_first t n h1
+
 theorem mun_sum_shift {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (a : ℤ) (b : ℤ) (c : ℤ) :
+    (∑ k ∈ Finset.Icc a b, (t k : K)) = (∑ k ∈ Finset.Icc (a + c) (b + c), (t (k - c) : K)) :=
+  LeanBridges.Sums.sum_shift t a b c
+
+theorem mun_sum_shift_complex {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (a : ℤ) (b : ℤ) (c : ℤ) :
     (∑ k ∈ Finset.Icc a b, (t k : K)) = (∑ k ∈ Finset.Icc (a + c) (b + c), (t (k - c) : K)) :=
   LeanBridges.Sums.sum_shift t a b c
 
@@ -133,9 +149,21 @@ theorem mun_sum_scaled {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : �
     c * (∑ k ∈ Finset.Icc a b, (t k : K)) = (∑ k ∈ Finset.Icc a b, (c * t k : K)) :=
   Finset.mul_sum _ _ _
 
+theorem mun_sum_scaled_complex {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (a : ℤ) (b : ℤ) (c : K) :
+    c * (∑ k ∈ Finset.Icc a b, (t k : K)) = (∑ k ∈ Finset.Icc a b, (c * t k : K)) :=
+  Finset.mul_sum _ _ _
+
 theorem mun_sum_add {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (u : ℤ → K) (a : ℤ) (b : ℤ) :
     (∑ k ∈ Finset.Icc a b, (t k + u k : K)) = (∑ k ∈ Finset.Icc a b, (t k : K)) + (∑ k ∈ Finset.Icc a b, (u k : K)) :=
   Finset.sum_add_distrib
+
+theorem mun_sum_add_complex {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (u : ℤ → K) (a : ℤ) (b : ℤ) :
+    (∑ k ∈ Finset.Icc a b, (t k + u k : K)) = (∑ k ∈ Finset.Icc a b, (t k : K)) + (∑ k ∈ Finset.Icc a b, (u k : K)) :=
+  Finset.sum_add_distrib
+
+theorem mun_sum_difference_complex {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (u : ℤ → K) (a : ℤ) (b : ℤ) :
+    (∑ k ∈ Finset.Icc a b, (t k - u k : K)) = (∑ k ∈ Finset.Icc a b, (t k : K)) - (∑ k ∈ Finset.Icc a b, (u k : K)) :=
+  Finset.sum_sub_distrib t u
 
 theorem mun_sum_termwise {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (u : ℤ → K) (a : ℤ) (b : ℤ) (h3 : ∀ k : ℤ, k ∈ Finset.Icc a b → t k = u k) :
     (∑ k ∈ Finset.Icc a b, (t k : K)) = (∑ k ∈ Finset.Icc a b, (u k : K)) :=
@@ -149,7 +177,15 @@ theorem mun_sum_real {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ
     True :=
   trivial
 
+theorem mun_sum_complex {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (a : ℤ) (b : ℤ) :
+    True :=
+  trivial
+
 theorem mun_product_real {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (a : ℤ) (b : ℤ) :
+    True :=
+  trivial
+
+theorem mun_product_complex {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (a : ℤ) (b : ℤ) :
     True :=
   trivial
 
@@ -164,6 +200,18 @@ theorem mun_product_single {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t
 theorem mun_product_extended {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (a : ℤ) (n : ℤ) (h3 : n ≥ a) :
     (∏ k ∈ Finset.Icc a (n + 1), (t k : K)) = (∏ k ∈ Finset.Icc a n, (t k : K)) * t (n + 1) :=
   LeanBridges.Sums.product_extended t a n h3
+
+theorem mun_product_extended_complex {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (a : ℤ) (n : ℤ) (h3 : a ≤ n + 1) :
+    (∏ k ∈ Finset.Icc a (n + 1), (t k : K)) = (∏ k ∈ Finset.Icc a n, (t k : K)) * t (n + 1) :=
+  LeanBridges.Sums.product_extended_from t a n h3
+
+theorem mun_product_single_complex {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (a : ℤ) :
+    (∏ k ∈ Finset.Icc a a, (t k : K)) = t a :=
+  LeanBridges.Sums.product_single t a
+
+theorem mun_product_empty_range_complex {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (a : ℤ) (b : ℤ) (h3 : b < a) :
+    (∏ k ∈ Finset.Icc a b, (t k : K)) = 1 :=
+  by (simp_all; done)
 
 theorem mun_product_first {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (t : ℤ → K) (a : ℤ) (b : ℤ) (h3 : a ≤ b) :
     (∏ k ∈ Finset.Icc a b, (t k : K)) = t a * (∏ k ∈ Finset.Icc (a + 1) b, (t k : K)) :=
@@ -257,6 +305,10 @@ theorem mun_sum_empty_set {K : Type*} [CommRing K] [IsDomain K] (t : ℤ → K) 
     (∑ᶠ k ∈ (∅ : Set ℤ), (t k : K)) = 0 :=
   by exact finsum_mem_empty
 
+theorem mun_sum_empty_set_complex {K : Type*} [CommRing K] [IsDomain K] {α : Type*} [Nonempty α] (X : Set α) (t : α → K) :
+    (∑ᶠ x ∈ (∅ : Set α), (t x : K)) = 0 :=
+  by exact finsum_mem_empty
+
 theorem mun_sum_of_three {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (a : K) (b : K) (c : K) (h4 : a ≠ b) (h5 : a ≠ c) (h6 : b ≠ c) :
     (∑ᶠ d ∈ ({a, b, c} : Set K), (d : K)) = a + b + c :=
   by rw [finsum_mem_insert _ (by simp [h4, h5]) (Set.toFinite _), finsum_mem_pair h6]; ring
@@ -308,6 +360,10 @@ theorem mun_product_empty {K : Type*} [CommRing K] [IsDomain K] {α : Type*} [No
 theorem mun_product_add_one {K : Type*} [CommRing K] [IsDomain K] {α : Type*} [Nonempty α] (t : α → K) (X : Set α) (Y : Set α) (a : α) (h1 : Y ∈ 𝒫 X) (h2 : Y.Finite) (h3 : a ∈ X) (h4 : ¬ a ∈ Y) :
     (∏ᶠ x ∈ (Y ∪ ({a} : Set α)), (t x : K)) = (∏ᶠ x ∈ Y, (t x : K)) * t a :=
   by rw [Set.union_singleton, finprod_mem_insert _ h4 h2, mul_comm]
+
+theorem mun_sum_add_one_complex {K : Type*} [CommRing K] [IsDomain K] {α : Type*} [Nonempty α] (t : α → K) (X : Set α) (Y : Set α) (a : α) (h1 : Y ∈ 𝒫 X) (h2 : Y.Finite) (h3 : a ∈ X) (h4 : ¬ a ∈ Y) :
+    (∑ᶠ x ∈ (Y ∪ ({a} : Set α)), (t x : K)) = (∑ᶠ x ∈ Y, (t x : K)) + t a :=
+  by rw [Set.union_singleton, finsum_mem_insert _ h4 h2, add_comm]
 
 theorem mun_product_integer_terms {α : Type*} [Nonempty α] (t : α → ℤ) (X : Set α) (h1 : X.Finite) :
     ∀ Y ∈ 𝒫 X, True :=

@@ -1149,6 +1149,11 @@ impl Elaborator<'_> {
                 }
             }
         }
+        // A matrix built from others in a set of matrices is held by the
+        // engine, as `membership` holds it: t·P − Q of P and Q.
+        if self.holds_matrices(&system) && self.engine_takes(&term) {
+            return self.matrix_member(&term, &system, scope, &Facts::new());
+        }
         self.introduced_membership(&term, &system, scope, &Facts::new())
     }
 

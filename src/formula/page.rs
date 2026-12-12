@@ -27,7 +27,7 @@ use super::symbol::Symbol;
 use super::token::{Lexing, Token};
 use crate::matching;
 use crate::matching::Binding;
-use crate::notations::{AND, EQUALS, EQUAL_CHAIN, OR};
+use crate::notations::{AND, EQUALS, EQUAL_CHAIN, OR, SINGLETON};
 use crate::outcome::{Built, Checked, Declined, Problem, Route};
 
 /// Formula text as the skeleton reader cut it out of a line, and where.
@@ -443,10 +443,12 @@ impl Sentence {
 /// Every function a reading puts in a hole that takes any term stands
 /// where the language supports it: as a member of a set of functions,
 /// beside that set in the same notation, as `σ ∈ the permutations of X`
-/// and `Σ(σ ∈ the permutations of X) …` place it. A function is an object
-/// in mathematics, and the grammar reads it as a term wherever one fits;
-/// what else may be said of one, `f = g` or `{f, g}`, waits on what each
-/// backend makes of it, so a reading saying it is a defect until then.
+/// and `Σ(σ ∈ the permutations of X) …` place it, or as the member of a
+/// singleton, `{σ}`, a set of functions itself, which a sum over the parts
+/// of a set of functions adds one member by. A function is an object in
+/// mathematics, and the grammar reads it as a term wherever one fits; what
+/// else may be said of one, `f = g` or `{f, g}`, waits on what each backend
+/// makes of it, so a reading saying it is a defect until then.
 fn functions_placed(node: &Node, g: &Grammar, at: (&str, usize)) -> Checked<()> {
     for n in node.walk() {
         let Some(notation) = g
@@ -457,7 +459,10 @@ fn functions_placed(node: &Node, g: &Grammar, at: (&str, usize)) -> Checked<()> 
             continue;
         };
         let kids = n.children();
-        let beside_functions = kids.iter().any(|k| holds_functions(k, g));
+        // Beside a set of functions, or the one member of a singleton, the a
+        // of {a}, which is a set of functions.
+        let beside_functions = kids.iter().any(|k| holds_functions(k, g))
+            || (n.notation() == SINGLETON && holds_functions(&n, g));
         for (kid, hole) in kids.iter().zip(&notation.holes) {
             if hole != "any"
                 || kid.sort().name() != Some("function")

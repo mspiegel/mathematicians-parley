@@ -45,6 +45,22 @@ pub(super) struct AlgebraDecided {
     pub(super) pair_apart: Option<Coordinate>,
 }
 
+/// Whether a step reads its sums as linear: where some term of its claim
+/// or of the facts it cites is linear in something, as the build reads them
+/// (`field::says_something_linear`).
+pub(super) fn reads_sums_linearly(
+    claimed: &Node,
+    facts: &[Node],
+    known: &Known,
+    targets: &Targets,
+) -> bool {
+    let labels = FloatLabels::new(IndexMap::new());
+    iter::once(claimed).chain(facts).any(|n| {
+        let term = term_of_node(&matching::bare(n, known.ctx), targets);
+        field::says_something_linear(&term, &labels)
+    })
+}
+
 /// The `algebra` decision of one claim; None where the claim does not read.
 pub(super) fn algebra_decided(
     at: &ClosureClaim,
@@ -66,11 +82,7 @@ pub(super) fn algebra_decided(
         .map(|n| term_of_node(&matching::bare(n, ctx), targets))
         .collect();
     let claimed = term_of_node(&matching::bare(&read.claimed, ctx), targets);
-    // Sums are read as linear where some term of the step is linear in
-    // something, as the build reads them (`field::says_something_linear`).
-    let linear = iter::once(&claimed)
-        .chain(&cited)
-        .any(|t| field::says_something_linear(t, &labels));
+    let linear = reads_sums_linearly(&read.claimed, &facts, known, targets);
     // A claim relating matrices or vectors is read by its notations, the
     // matrices never reordered (`METHODS.md`, Matrices).
     let reader = matrix_algebra::Reader { ctx, targets };
@@ -780,20 +792,36 @@ fn nonzero_in(
     out
 }
 
+/// What an `algebra` step that holds combines, as `algebra_unsaid` asks of
+/// it.
+pub(super) struct Combines<'a> {
+    /// The cited lines' facts one by one.
+    pub(super) facts: &'a [Node],
+    /// The facts the verdict combined, by their place among `facts`.
+    pub(super) combined: &'a [usize],
+    /// Whether the step reads its sums as linear
+    /// (`field::says_something_linear`).
+    pub(super) linear: bool,
+}
+
 /// What an `algebra` step that holds leaves unsaid of its hypotheses
 /// (`METHODS.md`, algebra): every atom of its claim and of the cited lines
-/// it combines, `combined` by their place among `facts`, the cited lines'
-/// facts one by one, is a number, said once or by a line the step names,
-/// and every divisor they write other than a numeral is not zero by such a
-/// line. None where both are said.
+/// it combines is a number, said once or by a line the step names, and
+/// every divisor they write other than a numeral is not zero by such a
+/// line. None where both are said. A sum the step reads as linear is no
+/// atom: its parts are asked of (`linear_atoms`).
 pub(super) fn algebra_unsaid(
     at: &ClosureClaim,
     read: &ClosureRead,
-    facts: &[Node],
-    combined: &[usize],
+    combines: &Combines,
     known: &Known,
     targets: &Targets,
 ) -> Option<String> {
+    let Combines {
+        facts,
+        combined,
+        linear,
+    } = combines;
     let held = MembershipIn::of(at, read, known);
     let given = held.given(targets, known);
     let mut relations = vec![read.claimed.clone()];
@@ -815,8 +843,15 @@ pub(super) fn algebra_unsaid(
             .flat_map(|side| coordinates_of(side, targets));
         for side in sides {
             let parts = methods_membership::Parts::of(side);
-            if let Some(atom) = parts
+            let atoms: Vec<Node> = parts
                 .atoms
+                .iter()
+                .flat_map(|a| match linear {
+                    true => linear_atoms(a, known, targets),
+                    false => vec![a.clone()],
+                })
+                .collect();
+            if let Some(atom) = atoms
                 .iter()
                 .find(|a| !methods_membership::atom_held(a, System::C, &given))
             {
@@ -841,6 +876,39 @@ pub(super) fn algebra_unsaid(
         }
     }
     None
+}
+
+/// What a step reading its sums as linear asks of `atom` (`METHODS.md`, A
+/// finite sum is linear): of a sum the build splits (`field::linear_sum`),
+/// each atom of its summand free of the sum's letter, and the sum of each
+/// one holding it, Σ(k = 1 to n) w(k) of Σ(k = 1 to n) w(k)·P, which is a
+/// number at each index as a sum's membership is; of any other atom, the
+/// atom.
+pub(super) fn linear_atoms(atom: &Node, known: &Known, targets: &Targets) -> Vec<Node> {
+    let Some(sum) = methods_membership::Summed::of(atom) else {
+        return vec![atom.clone()];
+    };
+    let labels = FloatLabels::new(IndexMap::new());
+    let term = term_of_node(&matching::bare(atom, known.ctx), targets);
+    if field::linear_sum(&term, &labels).is_none() {
+        return vec![atom.clone()];
+    }
+    let [index, start, end, _] = atom.children() else {
+        return vec![atom.clone()];
+    };
+    methods_membership::Parts::of(sum.body)
+        .atoms
+        .into_iter()
+        .map(|part| match part.names().contains(sum.index) {
+            true => atom.with_children(vec![
+                index.clone(),
+                start.clone(),
+                end.clone(),
+                part,
+            ]),
+            false => part,
+        })
+        .collect()
 }
 
 /// What an `inequalities` step that holds leaves unsaid of its hypotheses

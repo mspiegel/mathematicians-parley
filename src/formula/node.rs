@@ -269,6 +269,21 @@ impl Whole {
             Whole::Formula | Whole::Open => return None,
         })
     }
+
+    /// Whether any part of the sort is left open.
+    pub fn has_open(&self) -> bool {
+        match self {
+            Whole::Open => true,
+            Whole::Set(inner) | Whole::Property(inner) => inner.has_open(),
+            Whole::Function(a, b) | Whole::Pair(a, b) => a.has_open() || b.has_open(),
+            Whole::Number
+            | Whole::Point
+            | Whole::Formula
+            | Whole::GroupElement
+            | Whole::Matrix
+            | Whole::Vector => false,
+        }
+    }
 }
 
 /// `a number` as `numbers`, `a set of X` as `sets of X`: the phrase for many

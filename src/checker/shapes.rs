@@ -20,15 +20,15 @@ use indexmap::IndexMap;
 
 use crate::corpus::{Intro, Theorem};
 use crate::formula::page::Written;
-use crate::formula::{Grammar, Node, Sorts};
+use crate::formula::{Grammar, Node, Sort, Sorts};
 use crate::matching::Defined;
 use crate::notations::{
-    ADDITIVE, ADJUGATE, APPLICATION, COLUMN_REPLACED, COMPLEX_MATRICES,
+    ADDITIVE, ADJUGATE, APPLICATION, BY_CASES, COLUMN_REPLACED, COMPLEX_MATRICES,
     COMPLEX_VECTORS, DETERMINANT, FUNCTION_TYPE, IDENTITY_MATRIX, INTEGER_RANGE,
     MATRIX_DIFFERENCE, MATRIX_ENTRY, MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SIGMA,
-    MATRIX_SUM, MATRIX_TIMES_VECTOR, MEMBERSHIP, MULTIPLICATIVE, NUMBER_SYSTEMS,
-    NUMERAL, REAL_MATRICES, REAL_VECTORS, SCALAR_TIMES_MATRIX, UNARY_MINUS,
-    VECTOR_ENTRY, ZERO_MATRIX,
+    MATRIX_SUM, MATRIX_TIMES_VECTOR, MEMBERSHIP, MINOR, MINUS, MULTIPLICATIVE,
+    NUMBER_SYSTEMS, NUMERAL, REAL_MATRICES, REAL_VECTORS, SCALAR_TIMES_MATRIX,
+    UNARY_MINUS, VECTOR_ENTRY, ZERO_MATRIX,
 };
 use crate::outcome::{Checked, Problem};
 use crate::rules::System;
@@ -117,6 +117,17 @@ fn real_set(set: &Node) -> bool {
     }
 }
 
+/// The size one less than `size`, `n − 1`, as the page writes it: a minor of
+/// an n × n matrix is an (n − 1) × (n − 1) one, and a line stating it says
+/// `n − 1`.
+fn less_one(size: &Node) -> Node {
+    Node::of(
+        MINUS,
+        Sort::of("number"),
+        vec![size.clone(), Node::numeral("1")],
+    )
+}
+
 fn wider(a: Entries, b: Entries) -> Entries {
     if a == Entries::Real && b == Entries::Real {
         Entries::Real
@@ -171,7 +182,22 @@ impl Shapes {
                     .filter(|o| o.kind == Intro::Let)
                     .map(|o| Written::new(&o.text, &thm.path, o.line))
             }));
-        for body in lets {
+        // A letter an obtain gives, `B : {0, …, n − 1} → the n × n matrices
+        // over ℂ`, is typed by its sentence as a `let` line's is.
+        let obtained = thm
+            .steps
+            .iter()
+            .filter(|s| !s.just.obtained.is_empty())
+            .flat_map(|s| {
+                s.claim
+                    .sentences()
+                    .into_iter()
+                    .map(|sentence| {
+                        Written::new(sentence.text(), &thm.path, sentence.line())
+                    })
+                    .collect::<Vec<_>>()
+            });
+        for body in lets.chain(obtained) {
             out.read_let(&Introduction::read(body), env.g, sorts);
         }
         for d in &thm.defines {
@@ -181,13 +207,22 @@ impl Shapes {
             };
             let label = [d.label.clone()];
             for (name, defined) in cited_defines(thm, env, sorts, &label) {
-                let Defined::Term(term) = defined else {
-                    continue;
-                };
                 // A define whose parts do not fit is reported where its
                 // term is checked (`check_shapes`).
-                if let Ok(Some(shape)) = out.of(&term, env.g, at) {
-                    out.letters.insert(name, shape);
+                match defined {
+                    Defined::Term(term) => {
+                        if let Ok(Some(shape)) = out.of(&term, env.g, at) {
+                            out.letters.insert(name, shape);
+                        }
+                    }
+                    // A function whose values are matrices, F(k) = B(k) if
+                    // k ∈ {0, …, n − 1} and O otherwise: the shape of its
+                    // values, as a map a `let` line types into matrices.
+                    Defined::Rule(rule) => {
+                        if let Ok(Some(shape)) = out.of(&rule.body, env.g, at) {
+                            out.values.insert(name, shape);
+                        }
+                    }
                 }
             }
         }
@@ -344,6 +379,25 @@ impl Shapes {
                 self.square(&matrix, node, g, at)?;
                 matrix
             }
+            // A with row i and column j removed: one row and one column
+            // fewer, its sizes written n − 1 (`less_one`).
+            (MINOR, [a, i, j]) => {
+                self.of(i, g, at)?;
+                self.of(j, g, at)?;
+                let Some(Shape::Matrix {
+                    rows,
+                    columns,
+                    entries,
+                }) = self.of(a, g, at)?
+                else {
+                    return Ok(None);
+                };
+                Shape::Matrix {
+                    rows: less_one(&rows),
+                    columns: less_one(&columns),
+                    entries,
+                }
+            }
             (MATRIX_SUM | MATRIX_DIFFERENCE, [a, b]) => {
                 let (Some(left), Some(right)) =
                     (self.of(a, g, at)?, self.of(b, g, at)?)
@@ -402,6 +456,46 @@ impl Shapes {
                 columns: columns.clone(),
                 entries: Entries::Real,
             },
+            // A value by cases, B(k) if k ∈ {0, …, n − 1} and O otherwise:
+            // the shape of each case, one shape in every case.
+            (BY_CASES, [first, condition, otherwise]) => {
+                self.of(condition, g, at)?;
+                let (Some(first_shape), Some(other_shape)) =
+                    (self.of(first, g, at)?, self.of(otherwise, g, at)?)
+                else {
+                    return Ok(None);
+                };
+                let alike = first_shape.rows().spelt_alike(other_shape.rows())
+                    && match (first_shape.columns(), other_shape.columns()) {
+                        (Some(a), Some(b)) => a.spelt_alike(b),
+                        (None, None) => true,
+                        _ => false,
+                    };
+                if !alike {
+                    return Err(misfit(format!(
+                        "{} is a matrix of one size in one case and of another in another",
+                        shown(node)
+                    )));
+                }
+                match (first_shape, other_shape.entries()) {
+                    (
+                        Shape::Matrix {
+                            rows,
+                            columns,
+                            entries,
+                        },
+                        other,
+                    ) => Shape::Matrix {
+                        rows,
+                        columns,
+                        entries: wider(entries, other),
+                    },
+                    (Shape::Vector { length, entries }, other) => Shape::Vector {
+                        length,
+                        entries: wider(entries, other),
+                    },
+                }
+            }
             // A value of a function into a set of matrices or vectors.
             (APPLICATION, [f, x]) if f.is_name() => {
                 self.of(x, g, at)?;
@@ -445,7 +539,7 @@ impl Shapes {
             (SCALAR_TIMES_MATRIX, [c, a]) => {
                 Some(wider(self.scalar_entries(c), self.entries_of(a)?))
             }
-            (MATRIX_POWER | ADJUGATE, [a, ..]) => self.entries_of(a),
+            (MATRIX_POWER | ADJUGATE | MINOR, [a, ..]) => self.entries_of(a),
             (MATRIX_SIGMA, [_, _, _, term]) => self.entries_of(term),
             (APPLICATION, [f, _]) if f.is_name() => {
                 self.values.get(f.text().as_str()).map(Shape::entries)

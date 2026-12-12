@@ -6,8 +6,8 @@ use crate::corpus::{proof, DefineLine, Recursion};
 use crate::formula::page::chain_links;
 use crate::formula::Sorts;
 use crate::matching;
-use crate::methods::membership;
 use crate::methods::membership::Range;
+use crate::methods::{matrix_membership, membership};
 
 /// A theorem stated over a sequence it defines by recursion speaks of that
 /// sequence, and a step citing it speaks of its own sequence of the name,
@@ -1160,6 +1160,7 @@ pub(super) fn term_built(
         codomain,
     };
     rule_term_shown(&at, step, facts, known, library).is_some()
+        || rule_matrix_held(&at, step, facts, known, library)
 }
 
 /// How a rule's term is in the codomain a function's type asks, by the
@@ -1198,77 +1199,133 @@ pub(super) fn rule_term_shown(
     known: &Known,
     library: &Library,
 ) -> Option<RuleShown> {
-    let PointOfASet {
-        term,
-        letter,
-        domain,
-        codomain,
-    } = *at;
+    let codomain = at.codomain;
     let system = (codomain.notation() == NUMBER_SYSTEMS)
         .then(|| System::of_sign(&codomain.text()))
         .flatten()?;
-    // A fact with the rule's letter free speaks of the page's letter of
-    // that name, one point, and not of every point the rule is asked at:
-    // `Σ(k = 1 to n) 1/k ∈ ℝ` of the page's n says nothing of the rule
-    // n ↦ Σ(k = 1 to n) 1/k at the other points of ℕ. One binding the
-    // letter itself, Σ(k = 0 to m) t(k) ∈ ℝ, says nothing of any k.
-    let binders = known.env.g.binders();
-    let facts: Vec<Node> = facts
-        .iter()
-        .filter(|f| !matching::free_names(f, &binders).contains(letter))
-        .cloned()
-        .collect();
-    let mut letters = super::super::library::introduced(known, step);
-    let mut ranged = IndexMap::new();
-    let mut within = None;
-    match (domain.notation(), domain.children()) {
-        (NUMBER_SYSTEMS, _) => {
-            if let Some(s) = System::of_sign(&domain.text()) {
-                letters.insert(letter.to_string(), s);
-            }
-        }
-        (INTEGER_RANGE, [start, end]) => {
-            if let Some(s) = range_system(domain) {
-                letters.insert(letter.to_string(), s);
-            }
-            ranged.insert(
-                letter.to_string(),
-                Range {
-                    start: start.clone(),
-                    end: end.clone(),
-                },
-            );
-        }
-        // The rule's letter is no letter of the page's, whatever the page
-        // introduced under its name.
-        _ => match domain_within(domain, &facts, known) {
-            Some(inside) => {
-                letters.insert(letter.to_string(), inside.system);
-                within = Some(inside);
-            }
-            None => {
-                letters.shift_remove(letter);
-            }
-        },
-    }
-    let mut typed = typed_in_scope(known, step);
-    typed.extend(facts.iter().filter(|f| types_a_function(f)).cloned());
-    let given = crate::methods::membership::Facts {
-        facts: &facts,
-        letters,
-        ranged,
-        typed: &typed,
-        in_sums: &typed,
-        shapes: known.shapes(),
-        targets: &library.targets,
-        ctx: known.ctx,
-    };
-    let shown = membership::shown(term, system, &given)?;
+    let given = RuleGiven::of(at, step, facts, known);
+    let shown = membership::shown(at.term, system, &given.facts(known, library))?;
     Some(RuleShown {
         system,
         shown,
-        within,
+        within: given.within,
     })
+}
+
+/// Whether a rule's term is in the set of matrices the codomain a
+/// function's type asks names, its letter at a point of the domain, by the
+/// matrix membership rule (`methods::matrix_membership`), from `facts`,
+/// what the citation is given: `t^k·F(k)` at every k of {0, …, n}, from a
+/// line saying F(k) is a matrix at every k ∈ ℤ. False where the codomain is
+/// no set of square matrices, or the rule does not show it.
+pub(super) fn rule_matrix_held(
+    at: &PointOfASet<'_>,
+    step: &Step,
+    facts: &[Node],
+    known: &Known,
+    library: &Library,
+) -> bool {
+    if !matrix_membership::decides(at.codomain) {
+        return false;
+    }
+    let given = RuleGiven::of(at, step, facts, known);
+    matrix_membership::holds_in(at.term, at.codomain, &given.facts(known, library))
+}
+
+/// What a membership rule is given to judge a rule's term at its letter: the
+/// facts that do not speak of the letter, the letters in their systems with
+/// the rule's letter in its domain's, the letter's range where the domain
+/// is one, and the function types in reach.
+struct RuleGiven {
+    facts: Vec<Node>,
+    letters: Introduced,
+    ranged: IndexMap<String, Range>,
+    typed: Vec<Node>,
+    /// Over a domain that is neither a range nor a number system, the line
+    /// putting it inside the system the letter is in (`domain_within`).
+    within: Option<DomainWithin>,
+}
+
+impl RuleGiven {
+    fn of(
+        at: &PointOfASet<'_>,
+        step: &Step,
+        facts: &[Node],
+        known: &Known,
+    ) -> RuleGiven {
+        let PointOfASet { letter, domain, .. } = *at;
+        // A fact with the rule's letter free speaks of the page's letter of
+        // that name, one point, and not of every point the rule is asked
+        // at: `Σ(k = 1 to n) 1/k ∈ ℝ` of the page's n says nothing of the
+        // rule n ↦ Σ(k = 1 to n) 1/k at the other points of ℕ. One binding
+        // the letter itself, Σ(k = 0 to m) t(k) ∈ ℝ, says nothing of any k.
+        let binders = known.env.g.binders();
+        let facts: Vec<Node> = facts
+            .iter()
+            .filter(|f| !matching::free_names(f, &binders).contains(letter))
+            .cloned()
+            .collect();
+        let mut letters = super::super::library::introduced(known, step);
+        let mut ranged = IndexMap::new();
+        let mut within = None;
+        match (domain.notation(), domain.children()) {
+            (NUMBER_SYSTEMS, _) => {
+                if let Some(s) = System::of_sign(&domain.text()) {
+                    letters.insert(letter.to_string(), s);
+                }
+            }
+            (INTEGER_RANGE, [start, end]) => {
+                if let Some(s) = range_system(domain) {
+                    letters.insert(letter.to_string(), s);
+                }
+                ranged.insert(
+                    letter.to_string(),
+                    Range {
+                        start: start.clone(),
+                        end: end.clone(),
+                    },
+                );
+            }
+            // The rule's letter is no letter of the page's, whatever the
+            // page introduced under its name.
+            _ => match domain_within(domain, &facts, known) {
+                Some(inside) => {
+                    letters.insert(letter.to_string(), inside.system);
+                    within = Some(inside);
+                }
+                None => {
+                    letters.shift_remove(letter);
+                }
+            },
+        }
+        let mut typed = typed_in_scope(known, step);
+        typed.extend(facts.iter().filter(|f| types_a_function(f)).cloned());
+        RuleGiven {
+            facts,
+            letters,
+            ranged,
+            typed,
+            within,
+        }
+    }
+
+    /// The facts as the membership rules read them.
+    fn facts<'g>(
+        &'g self,
+        known: &'g Known,
+        library: &'g Library,
+    ) -> membership::Facts<'g> {
+        membership::Facts {
+            facts: &self.facts,
+            letters: self.letters.clone(),
+            ranged: self.ranged.clone(),
+            typed: &self.typed,
+            in_sums: &self.typed,
+            shapes: known.shapes(),
+            targets: &library.targets,
+            ctx: known.ctx,
+        }
+    }
 }
 
 /// The line among `facts` saying `domain` lies inside a number system,

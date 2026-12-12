@@ -91,6 +91,10 @@ theorem even-square
   g : X → Y. For example, `for all g : X → Y, if g(a) = f(a) for all
   a ∈ X then g = f` says that a function from X to Y is fixed by its
   values.
+  A function stands as a term only where a set of functions holds it, so
+  far: as a member of one, τ ∈ the permutations of X, or of a part of
+  one, {a}, Y ∪ {a} or S ∖ Y beside Y ⊆ S. `f = g` and `{f, g}` are not
+  read yet.
   `let G be a finite group with operation · and identity e` asserts that G
   is finite, and a step citing the line has that.
   A group's line names its set, its operation and its identity. G is the set
@@ -869,6 +873,16 @@ of
   range or a number system holding the index, `Σ(k = 1 to n) a(k)²` where
   `let a : {1, …, n} → ℝ`. A term dividing by anything but a positive
   integer, as above, is not said once this way.
+
+A sum's term that is a matrix is met the same way. Where a cited item asks
+for a function into a set of matrices, and the citation's values give that
+function as a rule, as `M := t·I − A` gives `k ↦ (t·I − A)·(t^k·F(k))` in
+`mun:matrix-sum-left-product`, the term is in the set at every point of the
+domain by the membership rule for matrices (`METHODS.md`, Sets of
+matrices). The rule works from the lines the step names: `from 7`, where 7
+says `for all k ∈ ℤ, F(k) ∈ the n × n matrices over ℂ`. No line says the
+term at every point. A function the page names, `G` of `let G(k) = …`, is
+not a rule: its values are said by a line, as any function's are.
 
 `let k ∈ ℕ` is still cited for k ≥ 1 and k ≠ 0, which the line says beyond
 the membership. A citation made only for one of these memberships is a line

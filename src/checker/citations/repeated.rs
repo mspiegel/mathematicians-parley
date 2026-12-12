@@ -674,7 +674,13 @@ pub fn check_surplus(
         // does.
         let found = |how| searched(step, how, known, library).map(|r| !r.is_declined());
         if step.just.head.is(Method::Obtain) {
-            return found(Search::Obtains).unwrap_or(false);
+            // A define the claim is read through does work, I of a claim
+            // read as the identity matrix the item writes, though no
+            // hypothesis needs it.
+            let claimed =
+                super::substitutes::obtained_reading(step, thm, library, known)
+                    .is_none_or(|read| read.faults.is_empty());
+            return claimed && found(Search::Obtains).unwrap_or(false);
         }
         let Some(takes) = found(Search::Takes) else {
             return false;

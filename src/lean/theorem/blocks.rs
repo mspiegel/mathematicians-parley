@@ -1331,20 +1331,22 @@ impl<'a> Proof<'a> {
                 .filter(|&c| self.rec.places[c].and_then(|pl| pl.part) == *part)
                 .collect();
             // The base's ∅ is the part of X the letter was: a set of what
-            // X holds, ∏(x ∈ ∅) c of members of X.
+            // X holds, ∏(x ∈ ∅) c of members of X, in its lines and in the
+            // claim of ∅ that closes it.
             let empty_was = self.writer.empty_of.clone();
             if marker == "base" {
                 self.writer.empty_of = self.writer.members_of(whole);
             }
             let written = self.steps(&children, depth + 1);
+            let closing = match written {
+                Route::Built(_) => self.closing(
+                    children.last().copied(),
+                    Owing::Written(block.ends_written(*part)),
+                ),
+                Route::Declined(d) => Route::Declined(d),
+            };
             self.writer.empty_of = empty_was;
-            if let Route::Declined(d) = written {
-                return Route::Declined(d);
-            }
-            let closing = match self.closing(
-                children.last().copied(),
-                Owing::Written(block.ends_written(*part)),
-            ) {
+            let closing = match closing {
                 Route::Built(c) => c,
                 Route::Declined(d) => return Route::Declined(d),
             };

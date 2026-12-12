@@ -70,6 +70,126 @@ theorem product-with-the-adjugate
               determinant of a matrix with two equal rows, 0, where not.
   lean-proof  Matrix.mul_adjugate A
 
+definition determinant
+  let n ∈ ℕ₀                                                          (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  then        det(A) = Σ(σ ∈ the permutations of {1, …, n}) sgn(σ)·∏(x = 1 to n) A(x, σ(x))
+  metamath-proof metamath-bridges/matrices/gmcdetleib
+  metamath-hypotheses none
+  note        The sum over the permutations σ of the rows, each term the
+              sign of σ times one entry from each row, in the column σ
+              takes the row to. A 0 × 0 matrix has one permutation, of no
+              rows, and its determinant is 1.
+  lean-proof  lean-bridges/matrices/determinant
+
+mundane theorem permutations-finite
+  let n ∈ ℕ₀                                                          (H1)
+  then        the permutations of {1, …, n} is finite
+  metamath-proof metamath-bridges/matrices/gpermfin
+  note        There are finitely many permutations of the rows, which a sum
+              over them, as det is, asks.
+  lean-proof  lean-bridges/matrices/permutations-finite
+
+mundane theorem permutation-value
+  let n ∈ ℕ₀                                                          (H1)
+  let σ ∈ the permutations of {1, …, n}                               (H2)
+  let x ∈ {1, …, n}                                                   (H3)
+  then        σ(x) ∈ {1, …, n}
+  metamath-proof metamath-bridges/matrices/gpermval
+  metamath-hypotheses H2, H3
+  note        A permutation of the rows takes each row to a row.
+  lean-proof  lean-bridges/matrices/permutation-value
+
+mundane theorem sign-complex
+  let n ∈ ℕ₀                                                          (H1)
+  let σ ∈ the permutations of {1, …, n}                               (H2)
+  then        sgn(σ) ∈ ℂ
+  metamath-proof metamath-bridges/matrices/gsgncl
+  metamath-hypotheses H2
+  note        The sign of a permutation is 1 or −1, a number.
+  lean-proof  trivial
+
+definition adjugate
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  let i ∈ {1, …, n}                                                   (H3)
+  let j ∈ {1, …, n}                                                   (H4)
+  then        adj(A)(i, j) = (−1)^(i + j)·det(A with row j and column i removed)
+  metamath-proof metamath-bridges/matrices/gmcadjent
+  metamath-hypotheses H1, none, H3, H4
+  note        The transposed matrix of cofactors: entry (i, j) is the
+              cofactor of entry (j, i), the determinant of what is left when
+              row j and column i are struck out, with the sign of i + j. The
+              adjugate of a 1 × 1 matrix is the 1 × 1 identity, its one minor
+              having no rows.
+  lean-proof  lean-bridges/matrices/adjugate
+
+mundane theorem matrix-entry-of-a-combination
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let c ∈ ℂ                                                           (H3)
+  let X be an n × m matrix over ℂ                                     (H4)
+  let Y be an n × m matrix over ℂ                                     (H5)
+  let i ∈ {1, …, n}                                                   (H6)
+  let j ∈ {1, …, m}                                                   (H7)
+  then        (c·X − Y)(i, j) = c·X(i, j) − Y(i, j)
+  metamath-proof metamath-bridges/matrices/gmcentcomb
+  metamath-hypotheses none, none, H3, none, none, H6, H7
+  note        Matrices are added and multiplied by a number entry by entry.
+  lean-proof  lean-bridges/matrices/matrix-entry-of-a-combination
+
+mundane theorem minor-of-a-combination
+  let n ∈ ℕ                                                           (H1)
+  let c ∈ ℂ                                                           (H2)
+  let X be an n × n matrix over ℂ                                     (H3)
+  let Y be an n × n matrix over ℂ                                     (H4)
+  let i ∈ {1, …, n}                                                   (H5)
+  let j ∈ {1, …, n}                                                   (H6)
+  then        (c·X − Y) with row i and column j removed = c·(X with row i and column j removed) − (Y with row i and column j removed)
+  metamath-proof metamath-bridges/matrices/gmcminorcomb
+  metamath-hypotheses H1, H2, none, none, H5, H6
+  note        Striking out a row and a column keeps the others' entries,
+              each of which is taken entry by entry.
+  lean-proof  lean-bridges/matrices/minor-of-a-combination
+
+mundane theorem matrix-entry-of-a-sum-of-multiples
+  let n ∈ ℕ                                                           (H1)
+  let a ∈ ℤ                                                           (H2)
+  let b ∈ ℤ                                                           (H3)
+  let c : {a, …, b} → ℂ                                               (H4)
+  let X : {a, …, b} → the n × n matrices over ℂ                       (H5)
+  let i ∈ {1, …, n}                                                   (H6)
+  let j ∈ {1, …, n}                                                   (H7)
+  then        (Σ(k = a to b) c(k)·X(k))(i, j) = Σ(k = a to b) c(k)·X(k)(i, j)
+  metamath-proof metamath-bridges/matrices/gmcentsum
+  metamath-hypotheses none, none, H4, H5, H6, H7
+  note        A sum of matrices is taken entry by entry, and so is a number
+              times a matrix.
+  lean-proof  lean-bridges/matrices/matrix-entry-of-a-sum-of-multiples
+
+mundane theorem matrices-equal-by-entries
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let X be an n × m matrix over ℂ                                     (H3)
+  let Y be an n × m matrix over ℂ                                     (H4)
+  assume for all i ∈ {1, …, n}, for all j ∈ {1, …, m}, X(i, j) = Y(i, j)   (H5)
+  then        X = Y
+  metamath-proof metamath-bridges/matrices/gmcmateq
+  metamath-hypotheses none, none, H5
+  note        A matrix is its entries.
+  lean-proof  lean-bridges/matrices/matrices-equal-by-entries
+
+theorem determinant-of-a-linear-matrix
+  let m ∈ ℕ₀                                                          (H1)
+  let P be an m × m matrix over ℂ                                     (H2)
+  let Q be an m × m matrix over ℂ                                     (H3)
+  then        there is c : {0, …, m} → ℂ with for all t ∈ ℂ, det(t·P − Q) = Σ(k = 0 to m) c(k)·t^k
+  metamath-proof stdlib/matrices/determinant-of-a-linear-matrix
+  note        Each term of the determinant is a product of m entries, each
+              t times a number less a number, so the determinant is a
+              polynomial in t of degree at most m.
+  lean-proof  stdlib/matrices/determinant-of-a-linear-matrix
+
 theorem adjugate-of-a-characteristic-matrix
   let n ∈ ℕ                                                           (H1)
   let A be an n × n matrix over ℂ                                     (H2)
@@ -80,7 +200,7 @@ theorem adjugate-of-a-characteristic-matrix
               less a number; a sum of products of n − 1 of them, it is a
               polynomial in t of degree at most n − 1. B(k) holds the
               coefficients of t^k.
-  lean-proof  not yet implemented
+  lean-proof  lean-bridges/matrices/adjugate-of-a-characteristic-matrix
 
 theorem coefficients-of-equal-matrix-polynomials
   let n ∈ ℕ                                                           (H1)
@@ -94,4 +214,93 @@ theorem coefficients-of-equal-matrix-polynomials
   note        Entry (i, j) of each side is a polynomial in t, equal to the
               other at every t, so their coefficients agree: X(k)(i, j) =
               Y(k)(i, j) for every entry.
-  lean-proof  not yet implemented
+  lean-proof  lean-bridges/matrices/coefficients-of-equal-matrix-polynomials
+
+mundane theorem matrix-sum-termwise
+  let n ∈ ℕ                                                           (H1)
+  let a ∈ ℤ                                                           (H2)
+  let b ∈ ℤ                                                           (H3)
+  let X : {a, …, b} → the n × n matrices over ℂ                       (H4)
+  let Y : {a, …, b} → the n × n matrices over ℂ                       (H5)
+  assume for all k ∈ {a, …, b}, X(k) = Y(k)                           (H6)
+  then        Σ(k = a to b) X(k) = Σ(k = a to b) Y(k)
+  metamath-proof metamath-bridges/matrices/gmcsumeq
+  metamath-hypotheses H6
+  note        Sums of matrices equal term by term are equal, as sums of
+              numbers are (sum-termwise).
+  lean-proof  lean-bridges/matrices/matrix-sum-termwise
+
+mundane theorem matrix-sum-add
+  let n ∈ ℕ                                                           (H1)
+  let a ∈ ℤ                                                           (H2)
+  let b ∈ ℤ                                                           (H3)
+  let X : {a, …, b} → the n × n matrices over ℂ                       (H4)
+  let Y : {a, …, b} → the n × n matrices over ℂ                       (H5)
+  then        Σ(k = a to b) (X(k) + Y(k)) = Σ(k = a to b) X(k) + Σ(k = a to b) Y(k)
+  metamath-proof metamath-bridges/matrices/gmcsumadd
+  metamath-hypotheses none, none, H4, H5
+  note        A sum of matrix sums taken apart, as sum-add takes one of
+              numbers.
+  lean-proof  lean-bridges/matrices/matrix-sum-add
+
+mundane theorem matrix-sum-left-product
+  let n ∈ ℕ                                                           (H1)
+  let a ∈ ℤ                                                           (H2)
+  let b ∈ ℤ                                                           (H3)
+  let M be an n × n matrix over ℂ                                     (H4)
+  let X : {a, …, b} → the n × n matrices over ℂ                       (H5)
+  then        M·(Σ(k = a to b) X(k)) = Σ(k = a to b) M·X(k)
+  metamath-proof metamath-bridges/matrices/gmcsumlmul
+  metamath-hypotheses none, none, none, H5
+  note        A matrix times a sum is the sum of its products with each
+              term, taken on the left: matrices need not commute, so the
+              side is part of the statement.
+  lean-proof  lean-bridges/matrices/matrix-sum-left-product
+
+mundane theorem matrix-sum-telescopes
+  let n ∈ ℕ                                                           (H1)
+  let a ∈ ℤ                                                           (H2)
+  let b ∈ ℤ                                                           (H3)
+  assume b + 1 ≥ a                                                    (H4)
+  let X : {a, …, b + 1} → the n × n matrices over ℂ                   (H5)
+  then        Σ(k = a to b) (X(k) − X(k + 1)) = X(a) − X(b + 1)
+  metamath-proof metamath-bridges/matrices/gmcsumtel
+  metamath-hypotheses none, none, none, none, none, H3, H2 H4, H5
+  note        A telescoping sum of matrices: each term's second half
+              cancels the next term's first, as sum-telescopes says of
+              numbers.
+  lean-proof  lean-bridges/matrices/matrix-sum-telescopes
+
+mundane theorem matrix-sum-last
+  let n ∈ ℕ                                                           (H1)
+  let d ∈ ℕ                                                           (H2)
+  let X : {0, …, d} → the n × n matrices over ℂ                       (H3)
+  then        Σ(k = 0 to d) X(k) = Σ(k = 0 to d − 1) X(k) + X(d)
+  metamath-proof metamath-bridges/matrices/gmcsumlast
+  metamath-hypotheses none, H2, H3, none
+  note        The last term of a sum of matrices taken off, as sum-last
+              takes it off a sum of numbers.
+  lean-proof  lean-bridges/matrices/matrix-sum-last
+
+mundane theorem matrix-sum-of-multiples
+  let n ∈ ℕ                                                           (H1)
+  let a ∈ ℤ                                                           (H2)
+  let b ∈ ℤ                                                           (H3)
+  let M be an n × n matrix over ℂ                                     (H4)
+  let c : {a, …, b} → ℂ                                               (H5)
+  then        Σ(k = a to b) c(k)·M = (Σ(k = a to b) c(k))·M
+  metamath-proof metamath-bridges/matrices/gmcsummuls
+  metamath-hypotheses none, none, none, H5
+  note        Numbers times one matrix, summed, are their sum times it.
+  lean-proof  lean-bridges/matrices/matrix-sum-of-multiples
+
+mundane theorem matrix-power-step
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  let m ∈ ℕ₀                                                          (H3)
+  then        A^(m + 1) = A^m·A
+  metamath-proof metamath-bridges/matrices/gmcpowp1
+  metamath-hypotheses none, H3, none
+  note        One more factor of A, taken on the right, as exponent-step
+              says of numbers.
+  lean-proof  lean-bridges/matrices/matrix-power-step

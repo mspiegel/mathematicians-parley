@@ -10,17 +10,37 @@
 
 use super::*;
 use crate::lean::doc::bridges::BridgeModule;
-use crate::lean::doc::{Op, Source, TermKind};
+use crate::lean::doc::{Arg, Op, Source, TermKind};
 use crate::lean::sets::decided_cases;
 use crate::notations::{
     ADJUGATE, APPLICATION, BY_CASES, COLUMN_REPLACED, COMPLEX_MATRICES,
     COMPLEX_VECTORS, DETERMINANT, IDENTITY_MATRIX, MATRIX_DIFFERENCE, MATRIX_ENTRY,
-    MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM, MATRIX_TIMES_VECTOR,
+    MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM, MATRIX_TIMES_VECTOR, MINOR,
     REAL_MATRICES, REAL_VECTORS, SCALAR_TIMES_MATRIX, VECTOR_ENTRY, ZERO_MATRIX,
 };
 
 /// Where the bridges' matrix definitions are.
 const BRIDGE: Source = Source::Bridge(BridgeModule::Matrices);
+
+/// The range of a minor's rows or columns, `Finset.Icc 1 (n - 1)` of the
+/// whole matrix's `Finset.Icc 1 n`, as the bridges' `minor` types it. None
+/// for a range written otherwise.
+fn less_one_range(range: &Printed) -> Option<Printed> {
+    let TermKind::App { args, .. } = &range.kind else {
+        return None;
+    };
+    let [Arg::Explicit(from), Arg::Explicit(to)] = args.as_slice() else {
+        return None;
+    };
+    let int = LeanType::Num(Num::Int);
+    let less = Printed::infix(
+        Op::MINUS,
+        to.clone(),
+        Printed::numeral("1", int.clone()),
+        int,
+    );
+    Some(icc(from.clone(), less))
+}
 
 /// The number type of entries over ℝ or over ℂ.
 fn entries_of(set: &Node) -> Option<Num> {
@@ -268,6 +288,47 @@ impl Writer<'_> {
                     | (_, _, Route::Declined(d)) => Route::Declined(d),
                 }
             }
+            // A with row i and column j removed: `minor`, one row and one
+            // column fewer, its ranges `Finset.Icc 1 (n - 1)`.
+            (MINOR, [a, i, j]) => {
+                let (a, i, j) = match (
+                    self.matrix_term(a),
+                    self.number(i, Num::Int),
+                    self.number(j, Num::Int),
+                ) {
+                    (Route::Built(a), Route::Built(i), Route::Built(j)) => (a, i, j),
+                    (Route::Declined(d), _, _)
+                    | (_, Route::Declined(d), _)
+                    | (_, _, Route::Declined(d)) => return Route::Declined(d),
+                };
+                let Some(LeanType::Matrix {
+                    rows,
+                    columns,
+                    entries,
+                }) = a.ty.clone()
+                else {
+                    return Route::no(
+                        "a row and a column removed from a term of no matrix type",
+                    );
+                };
+                let (Some(rows), Some(columns)) =
+                    (less_one_range(&rows), less_one_range(&columns))
+                else {
+                    return Route::no(
+                        "a row and a column removed from a matrix of no written size",
+                    );
+                };
+                Route::Built(Printed::applied(
+                    "LeanBridges.Matrices.minor",
+                    BRIDGE,
+                    vec![a, i, j],
+                    LeanType::Matrix {
+                        rows: Box::new(rows),
+                        columns: Box::new(columns),
+                        entries,
+                    },
+                ))
+            }
             (MATRIX_SUM | MATRIX_DIFFERENCE, [a, b]) => {
                 let (a, b) = match (self.matrix_term(a), self.matrix_term(b)) {
                     (Route::Built(a), Route::Built(b)) => (a, b),
@@ -309,9 +370,16 @@ impl Writer<'_> {
                     Route::Built(at) => at.max(entries),
                     Route::Declined(d) => return Route::Declined(d),
                 };
+                let pinned = self.pinned(c);
                 let c = match self.number(c, at) {
                     Route::Built(c) => c,
                     declined => return declined,
+                };
+                // A number nothing in it types, −1 of −1·I, is told its
+                // type: Lean would take it in ℕ, where −1 is no number.
+                let c = match pinned {
+                    true => c,
+                    false => Printed::cast(c, LeanType::Num(at)),
                 };
                 Route::Built(Printed::of(
                     TermKind::Infix {

@@ -1,0 +1,72 @@
+theorem a-product-distributes-over-rectangular-matrices
+  note        n × m matrices times an m × n one: algebra keeps each
+              product's order, whatever the sizes.
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℝ                                     (H3)
+  let B be an n × m matrix over ℝ                                     (H4)
+  let C be an m × n matrix over ℝ                                     (H5)
+  then (A + B)·C = A·C + B·C
+
+1.  (A + B)·C = A·C + B·C
+    algebra
+
+theorem numbers-times-rectangular-matrices
+  note        A number times an n × m matrix, through a difference.
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℝ                                     (H3)
+  let B be an n × m matrix over ℝ                                     (H4)
+  let t ∈ ℝ                                                           (H5)
+  then t·(A − B) + t·B = t·A
+
+1.  t·(A − B) + t·B = t·A
+    algebra
+
+theorem identities-of-two-sizes
+  note        The n × n identity on the left of an n × m matrix and the
+              m × m one on its right each leave it as it is.
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℝ                                     (H3)
+  then (the n × n identity matrix)·A = A·(the m × m identity matrix)
+
+1.  (the n × n identity matrix)·A = A·(the m × m identity matrix)
+    algebra
+
+theorem a-rectangular-matrix-built-from-matrices
+  note        A sum of n × m matrices, one times a number, is one.
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℝ                                     (H3)
+  let B be an n × m matrix over ℝ                                     (H4)
+  then A + 2·B ∈ the n × m matrices over ℝ
+
+1.  A + 2·B ∈ the n × m matrices over ℝ
+    membership
+
+theorem a-product-of-rectangular-matrices-is-square
+  note        An n × m matrix times an m × n one is n × n: the product's
+              size is its left factor's rows and its right factor's
+              columns.
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℝ                                     (H3)
+  let C be an m × n matrix over ℝ                                     (H4)
+  then A·C ∈ the n × n matrices over ℝ
+
+1.  A·C ∈ the n × n matrices over ℝ
+    membership
+
+theorem a-rectangular-function-value
+  note        A value of a function into n × m matrices, times an m × m
+              matrix, is n × m.
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let B : {0, …, n} → the n × m matrices over ℂ                       (H3)
+  let M be an m × m matrix over ℂ                                     (H4)
+  let k ∈ {0, …, n}                                                   (H5)
+  then B(k)·M ∈ the n × m matrices over ℂ
+
+1.  B(k)·M ∈ the n × m matrices over ℂ
+    membership, from H3, H5

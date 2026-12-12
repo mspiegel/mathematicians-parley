@@ -93,6 +93,8 @@ pub const CONGRUENCE: &[(&str, &[usize], &str)] = &[
     ("csn", &[0], "sneqd"),
     ("cneg", &[0], "negeqd"),
     ("crn", &[0], "rneqd"),
+    // A domain, as the sign of a permutation is built: pmSgn of its own.
+    ("cdm", &[0], "dmeqd"),
     ("cun", &[0], "uneq1d"),
     ("cun", &[1], "uneq2d"),
     ("cun", &[0, 1], "uneq12d"),

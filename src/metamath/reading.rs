@@ -1408,8 +1408,20 @@ impl<'a> Elaborator<'a> {
 
     /// The tree with its leaves turned into the terms they stand for, so a
     /// definition's body means what it meant before the names change back.
-    /// A binder's own variable is left alone: it stands for itself.
+    /// A binder's own variable is left alone: it stands for itself. So is a
+    /// matrix or vector letter, which the theorem's own `let` fixes and no
+    /// later name changes, and whose shape a term built on it is written
+    /// by (`shaped`).
     pub fn freeze(&mut self, node: &Node) -> Checked<Node> {
+        if node.is_name()
+            && self
+                .checked
+                .shapes
+                .letters
+                .contains_key(node.text().as_str())
+        {
+            return Ok(node.clone());
+        }
         if node.children().is_empty() {
             let said = self.term(node)?;
             return Ok(literal(&said));

@@ -4,7 +4,8 @@ use std::ptr;
 
 use super::*;
 use crate::checker::record::{
-    requires_label, BodyPart, ChainTerms, MetTrees, Narrowed, Pointwise, SubsetLine,
+    requires_label, BodyPart, ChainTerms, MatrixPointwise, MetTrees, Narrowed,
+    Pointwise, SubsetLine,
 };
 use crate::corpus::proof;
 use crate::matching::{Definitions, Meeting};
@@ -1902,14 +1903,17 @@ pub(super) fn supplied_at(
                     // line saying its term at every point, and where none
                     // does, by the one membership rule.
                     let typed_at = substitute_apart(&want, binding, ctx);
-                    if let Some(by) =
-                        rule_said_pointwise(&typed_at, step, known, &suppliers)
+                    if let Some(by) = rule_said_pointwise(&typed_at, known, &suppliers)
                     {
                         by
                     } else if let Some(rule) =
                         rule_typed(&typed_at, step, known, library, &suppliers)
                     {
                         SuppliedBy::Pointwise(rule)
+                    } else if let Some(rule) =
+                        rule_matrix_typed(&typed_at, step, known, library, &suppliers)
+                    {
+                        SuppliedBy::MatrixPointwise(rule)
                     } else {
                         typed_on_a_set(
                             &typed_at, step, below, known, library, &suppliers,
@@ -1979,11 +1983,10 @@ fn rule_typed(
         domain,
         codomain,
     };
-    // The rule's term from the lines the step cites and its requires lines,
-    // which a backend holds at the step, besides numerals, the letter in its
-    // domain and the types in scope: a fact the checker works out is no
-    // line a backend can name.
-    let lines = cited_line_facts(step, known);
+    // The rule's term from what the citation holds, which a backend holds
+    // there, besides numerals, the letter in its domain and the types in
+    // scope: a fact the checker works out is no line a backend can name.
+    let lines = held_at_citation(suppliers);
     let made = rule_term_shown(&at, step, &lines, known, library)?;
     let within = made.within.map(|inside| SubsetLine {
         system: inside.system,
@@ -2000,6 +2003,44 @@ fn rule_typed(
     })
 }
 
+/// Why a function's type the citation's values give as a rule into a set
+/// of square matrices holds, `(k ↦ t^k·F(k)) : {0, …, n} → the n × n
+/// matrices over ℂ`: the rule's term in the set at its letter, put in the
+/// domain, by the matrix membership rule (`rule_matrix_held`), from what
+/// the citation holds (`held_at_citation`). None for any other fact, or
+/// where the rule does not hold the term.
+fn rule_matrix_typed(
+    fact: &Node,
+    step: &Step,
+    known: &Known,
+    library: &Library,
+    suppliers: &Suppliers,
+) -> Option<MatrixPointwise> {
+    let (FUNCTION_TYPE, [rule, domain, set]) = (fact.notation(), fact.children())
+    else {
+        return None;
+    };
+    if rule.notation() != PROPERTY_OF {
+        return None;
+    }
+    let [term] = rule.children() else {
+        return None;
+    };
+    let at = PointOfASet {
+        term,
+        letter: &rule.text(),
+        domain,
+        codomain: set,
+    };
+    let lines = held_at_citation(suppliers);
+    rule_matrix_held(&at, step, &lines, known, library).then(|| MatrixPointwise {
+        letter: rule.text().to_string(),
+        term: term.clone(),
+        domain: domain.clone(),
+        set: set.clone(),
+    })
+}
+
 /// A rule's type `(k ↦ e) : D → E` held by a line the step names saying e
 /// at every point of a set holding D, `for all k ∈ {0, …, m}, C(m, k)·
 /// x^((m + 1) − k)·y^k ∈ ℝ`, as `AskedType::said_pointwise` accepts it for
@@ -2007,7 +2048,6 @@ fn rule_typed(
 /// it, or the fact is no rule's type.
 fn rule_said_pointwise(
     fact: &Node,
-    step: &Step,
     known: &Known,
     suppliers: &Suppliers,
 ) -> Option<SuppliedBy> {
@@ -2024,7 +2064,7 @@ fn rule_said_pointwise(
         rule: None,
     };
     let ctx = known.ctx;
-    let line = cited_line_facts(step, known)
+    let line = held_at_citation(suppliers)
         .into_iter()
         .find(|f| asked.said_pointwise(f, ctx))?;
     let domain = fact.children().get(1)?;
@@ -2231,11 +2271,13 @@ fn declared_on_a_part(
         })
 }
 
-/// What the lines a step cites write, the step's and its requires lines',
-/// and the requires lines themselves, as written: the facts a backend holds
-/// at the step (`library::sums_said_once` reads the same). A rule's term is
-/// judged from these, by the check and the record alike (`terms_unsaid`,
-/// `rule_typed`).
+/// What the lines a step's reason cites write, and the step's requires
+/// lines themselves, as written: the facts a backend holds at the step,
+/// which are what the step may rest on (`RestsOn::steps`). The lines a
+/// requires line cites are its own reason's and not the step's: a backend
+/// holds the requires line's claim, proved from them, and not what else
+/// they say. A rule's term is judged from these, by the check and the
+/// record alike (`terms_unsaid`, `rule_typed`).
 pub(super) fn cited_line_facts(step: &Step, known: &Known) -> Vec<Node> {
     let scope = known.scope(step);
     let mut out: Vec<Node> = step
@@ -2244,12 +2286,38 @@ pub(super) fn cited_line_facts(step: &Step, known: &Known) -> Vec<Node> {
         .flat_map(|r| r.fact.sentences())
         .filter_map(|s| known.read_as_written(&s))
         .collect();
-    let refs = step
-        .just
-        .refs
+    for r in &step.just.refs {
+        if let Some(stated) = scope.get(r) {
+            out.extend(known.writes(stated));
+        }
+    }
+    out
+}
+
+/// What a citation holds, as `cited_line_facts` gives a step's own: the
+/// lines its `refs` name, and the requires lines it reads, all of the step's
+/// for the step's own citation and those above it for one on the requires
+/// line `below` (`Suppliers`), as written. A citation on a requires line
+/// holds the lines that line cites, and the step's citation does not.
+fn held_at_citation(suppliers: &Suppliers) -> Vec<Node> {
+    let Suppliers {
+        step,
+        refs,
+        below,
+        known,
+        ..
+    } = suppliers;
+    let read: Vec<&Requires> = match below {
+        Some(line) => step.requires_under(*line).collect(),
+        None => step.requires.iter().collect(),
+    };
+    let mut out: Vec<Node> = read
         .iter()
-        .chain(step.requires.iter().flat_map(|r| r.refs()));
-    for r in refs {
+        .flat_map(|r| r.fact.sentences())
+        .filter_map(|s| known.read_as_written(&s))
+        .collect();
+    let scope = known.scope(step);
+    for r in refs.iter() {
         if let Some(stated) = scope.get(r) {
             out.extend(known.writes(stated));
         }

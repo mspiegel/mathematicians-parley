@@ -698,8 +698,14 @@ out at that step.
   written, what its condition asks there (`n − 2 ≠ 0`), and how each part
   is shown (`ConditionBy`): a line the claim rests on (`Stated`, placed as
   `cleared`'s are), the line itself (`Opened`, another sentence or what a
-  binder it opens says), numerals alone, or the membership rule (`Member`,
-  with the derivation). `cleared` is narrower: it is what an `algebra` or
+  binder it opens says), numerals alone, the membership rule (`Member`,
+  with the derivation), a letter in the range its introducing line puts
+  it in (`Introduced`), a permutation's value σ(x) ∈ X (`Permuted`, with
+  how σ ∈ the permutations of X and how x ∈ X are each shown), or a
+  member of a part of the set (`Within`: τ ∈ S from τ ∈ Y and Y ⊆ S,
+  a ∈ S from a ∈ S ∖ Y, τ ∈ Y ∪ {a} from both). Metamath reads
+  `Numerals`, and `Permuted` with the `Within` inside it. `cleared` is
+  narrower: it is what an `algebra` or
   `inequalities` reason multiplies through by, which may also be a
   denominator of a line it combines.
 - `held_by_lines`: the parts of the terms each reason writes, and of the

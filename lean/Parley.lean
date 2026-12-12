@@ -97,7 +97,9 @@ public import Parley.Stdlib.Geometry.CircleCentreApart
 public import Parley.Stdlib.Geometry.HalfTurn
 public import Parley.Stdlib.Geometry.AngleAtCentre
 public import Parley.Stdlib.Geometry.SameArcAngles
+public import Parley.Stdlib.Matrices.DeterminantOfALinearMatrix
 public import Parley.Stdlib.Numbers.AbsBounds
+public import Parley.Stdlib.Polynomials.ProductOfLinearFactors
 public import Parley.Stdlib.Sets.SubsetAntisymmetric
 public import Parley.Stdlib.Sums.ProductIntegerTerms
 public import Parley.Stdlib.Sums.ProductConstant
@@ -913,6 +915,7 @@ public import Parley.Tests.Elaborator.ALimitAtZeroWithoutItsZero.ALimitAtZeroWit
 public import Parley.Tests.Elaborator.ALimitObtainedOfAMap.ALimitObtainedOfAMap
 public import Parley.Tests.Elaborator.ALimitOfADefineOnAPart.ALimitOfADefineOffAPoint
 public import Parley.Tests.Elaborator.ALimitOfADefineOnAPart.ALimitOfADefineOnAnOpenInterval
+public import Parley.Tests.Elaborator.ALinearSumOverPartOfADomain.ALinearSumOverPartOfADomain
 public import Parley.Tests.Elaborator.AMapApplied.AMapAppliedIsItsRule
 public import Parley.Tests.Elaborator.AMapApplied.AValueAssumed
 public import Parley.Tests.Elaborator.AMapApplied.AFunctionLetterGivenAsAMap
@@ -1506,6 +1509,12 @@ public import Parley.Tests.Elaborator.RecordsProductsGcdsPreimages.AProductThatI
 public import Parley.Tests.Elaborator.RecordsProductsGcdsPreimages.AGcdNotOfTwoZeros
 public import Parley.Tests.Elaborator.RecordsProductsGcdsPreimages.AGcdScaled
 public import Parley.Tests.Elaborator.RecordsProductsGcdsPreimages.AGcdScaledByAnInteger
+public import Parley.Tests.Elaborator.RectangularMatrices.AProductDistributesOverRectangularMatrices
+public import Parley.Tests.Elaborator.RectangularMatrices.NumbersTimesRectangularMatrices
+public import Parley.Tests.Elaborator.RectangularMatrices.IdentitiesOfTwoSizes
+public import Parley.Tests.Elaborator.RectangularMatrices.ARectangularMatrixBuiltFromMatrices
+public import Parley.Tests.Elaborator.RectangularMatrices.AProductOfRectangularMatricesIsSquare
+public import Parley.Tests.Elaborator.RectangularMatrices.ARectangularFunctionValue
 public import Parley.Tests.Elaborator.RecursionShapesCited.TwoSequences
 public import Parley.Tests.Elaborator.RecursionShapesCited.TwoSequencesAgain
 public import Parley.Tests.Elaborator.RecursionShapesCited.NamesTheIndex
@@ -1641,6 +1650,7 @@ public import Parley.Tests.Notations.Matrices.AProductOfMatrices
 public import Parley.Tests.Notations.Matrices.AMatrixTimesAVector
 public import Parley.Tests.Notations.Matrices.ADeterminant
 public import Parley.Tests.Notations.Matrices.AnAdjugate
+public import Parley.Tests.Notations.Matrices.AMinor
 public import Parley.Tests.Notations.Matrices.AColumnReplaced
 public import Parley.Tests.Notations.Matrices.ASumOfMatrices
 public import Parley.Tests.Notations.Matrices.ANumberTimesAMatrix
@@ -1926,6 +1936,10 @@ public import Parley.Tests.Stdlib.Matrices.AProductWithTheAdjugate
 public import Parley.Tests.Stdlib.Matrices.ADeterminantOfAProduct
 public import Parley.Tests.Stdlib.Matrices.ADeterminantOfTheIdentityWithAColumnReplaced
 public import Parley.Tests.Stdlib.Matrices.AProductWithAColumnOfTheIdentityReplaced
+public import Parley.Tests.Stdlib.Matrices.AnEntryOfTheAdjugate
+public import Parley.Tests.Stdlib.Matrices.AMinorOfACombination
+public import Parley.Tests.Stdlib.Matrices.AnEntryOfASumOfMultiples
+public import Parley.Tests.Stdlib.Matrices.MatricesEqualEntryByEntry
 public import Parley.Tests.Stdlib.Numbers.QuotientPositive
 public import Parley.Tests.Stdlib.Numbers.LessScaled
 public import Parley.Tests.Stdlib.Numbers.AbsNonneg

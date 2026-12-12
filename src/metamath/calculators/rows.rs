@@ -3,6 +3,7 @@
 use std::mem;
 
 use super::*;
+use crate::checker::record::HeldByLines;
 use crate::matching::Tree;
 use crate::metamath::matcher::Reads;
 use crate::metamath::tables::Holds;
@@ -399,6 +400,8 @@ impl<'a> Elaborator<'a> {
             self.matrix_member(&self.rpn(&whole), &self.rpn(&system), scope, known)?
         } else if whole.variable().is_none() && whole.label() == Some("csu") {
             self.summed_as_recorded(&whole, &system, scope, known, step)?
+        } else if let Some(beside) = self.recorded_beside(&whole, &system)? {
+            self.beside_as_recorded(&whole, &beside, scope, known, step)?
         } else {
             self.part(&self.rpn(&whole), &self.rpn(&system), scope, known)?
         };
@@ -444,6 +447,48 @@ impl<'a> Elaborator<'a> {
         Ok(match made {
             Some(p) => Built(p),
             None => self.no("{} is not built from its recorded terms", &[&sum]),
+        })
+    }
+
+    /// The record's derivation of `whole` in `system` where it is by a cited
+    /// equation (`Shown::Beside`): (t·P − Q)(x, τ(x)) ∈ ℂ beside t·P(x,
+    /// τ(x)) − Q(x, τ(x)), which no closure lemma holds as it stands. None
+    /// where the record derives it otherwise, or not at all.
+    fn recorded_beside(
+        &mut self,
+        whole: &Term,
+        system: &Term,
+    ) -> Checked<Option<HeldByLines>> {
+        let set = self.rpn(system);
+        let Some(within) = set.alone().and_then(System::of_label) else {
+            return Ok(None);
+        };
+        let recorded = self.recorded_hold(&self.rpn(whole), within, Holds::Any)?;
+        Ok(recorded.filter(|h| matches!(h.shown, Shown::Beside { .. })))
+    }
+
+    /// ( scope -> whole ∈ system ) by the equation the record names
+    /// (`recorded_beside`).
+    fn beside_as_recorded(
+        &mut self,
+        whole: &Term,
+        held: &HeldByLines,
+        scope: &Rpn,
+        known: &Facts,
+        step: Option<&Step>,
+    ) -> Checked<Route<Proof>> {
+        let term = self.rpn(whole);
+        let made = self.derived_membership_as(
+            step,
+            &term,
+            held.system,
+            &held.shown,
+            scope,
+            known,
+        )?;
+        Ok(match made {
+            Some(p) => Built(p),
+            None => self.no("{} is not built from its recorded equation", &[&term]),
         })
     }
 

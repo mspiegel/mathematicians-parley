@@ -1277,18 +1277,45 @@ fn set_read_to(
 
 /// The sort of `node` in full: the one the reading gave it, or where that
 /// is only a category, what its notation's `sort` field says it yields,
-/// `set of function from α to α` of `the permutations of X`.
+/// `set of function from α to α` of `the permutations of X`. Where the
+/// field leaves a part open, the sorts of what fills the holes settle it
+/// (`Signature::settled`): `S ∖ Y` is a set of what S holds, and `{a}` a
+/// set of what a is.
 pub fn sort_in_full(g: &Grammar, node: &Node) -> Sort {
     if node.sort().full().is_some() {
         return node.sort().clone();
     }
-    g.notations
+    let yielded = g
+        .notations
         .iter()
         .find(|m| m.wanted.is_none() && m.spelling() == node.spelling())
         .and_then(|m| m.yields_whole.as_ref())
         .and_then(|whole| Sort::of_whole(whole.clone()))
-        .filter(|full| full.name() == node.sort().name())
-        .unwrap_or_else(|| node.sort().clone())
+        .filter(|full| full.name() == node.sort().name());
+    let open = yielded
+        .as_ref()
+        .and_then(Sort::full)
+        .is_some_and(Whole::has_open);
+    if open {
+        if let Some(settled) = settled_by_holes(g, node) {
+            return settled;
+        }
+    }
+    yielded.unwrap_or_else(|| node.sort().clone())
+}
+
+/// The sort the node's signature yields, from the sorts in full of what
+/// fills its holes; None where they leave it open or the node has no
+/// signature.
+fn settled_by_holes(g: &Grammar, node: &Node) -> Option<Sort> {
+    let sorts = g.notation_sorts();
+    let signature = sorts.signature(node.notation())?;
+    let filled: Vec<Sort> =
+        node.children().iter().map(|c| sort_in_full(g, c)).collect();
+    let filled: Vec<&Sort> = filled.iter().collect();
+    signature
+        .settled(&filled)
+        .filter(|s| s.name() == node.sort().name())
 }
 
 /// The sort of each letter the tokens put in a set that says what it holds,

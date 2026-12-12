@@ -1715,6 +1715,19 @@ fn naturals_read(term: &Term) -> Term {
     natural.unwrap_or(out)
 }
 
+/// The procedures `simp only` needs, beside the `set` equations, to work
+/// out the numerals the values put under a `toNat` (`to_nat_rules`): `t ^
+/// Int.toNat 0` of `fun k => t ^ k.toNat` at 0.
+pub fn set_values_worked_out(
+    a: &Term,
+    b: &Term,
+    values: &Values,
+) -> BTreeSet<&'static str> {
+    let mut out = to_nat_rules(&reduced(&with_values(a, values, 8)));
+    out.extend(to_nat_rules(&reduced(&with_values(b, values, 8))));
+    out
+}
+
 /// Whether Lean casts a letter a `set` names, or a term with one in it, to
 /// another type somewhere in `term`, `(S 1 : ℚ)`.
 pub fn casts_set_letter(term: &Term, values: &Values) -> bool {

@@ -481,8 +481,10 @@ impl<'a> Proof<'a> {
                             };
                             let alone =
                                 met.as_ref().is_some_and(Meeting::renamed_or_read_out);
-                            return Route::Built(doc::Proof::By(unfolded_by(
-                                &unfold,
+                            let rules: Vec<super::super::doc::Rule> =
+                                unfold.iter().map(|d| t::forwards(t::hyp(d))).collect();
+                            return Route::Built(doc::Proof::By(simp_unfolded(
+                                rules,
                                 alone && !cast,
                                 node.notation() == FOR_ALL,
                             )));

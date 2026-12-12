@@ -1223,9 +1223,14 @@ impl<'a> Proof<'a> {
         let mut wide = self.writer.with_letters(letters);
         whole_letter(&mut wide, letter);
         self.motive_knows(&mut wide, letter, was, now);
-        let body = match set_side {
-            true => wide.set_term(&marked),
-            false => wide.number(&marked, at),
+        // A side that is a matrix, t^(k + 1)·F(k + 1 − 1), is the motive
+        // as a matrix of its type.
+        let matrix_side =
+            rec.start.sort().is("matrix") || rec.start.sort().is("vector");
+        let body = match (matrix_side, set_side) {
+            (true, _) => wide.matrix_term(&marked),
+            (false, true) => wide.set_term(&marked),
+            (false, false) => wide.number(&marked, at),
         };
         let body = match body {
             Route::Built(b) => b,

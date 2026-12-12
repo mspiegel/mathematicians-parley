@@ -1,7 +1,7 @@
 //! Proof methods: calculations and cited items.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::iter::Peekable;
+use std::iter::{self, Peekable};
 use std::slice;
 
 use super::super::doc::{forms, CountForm, LeanType, Op, Source, TermKind};
@@ -602,9 +602,26 @@ impl<'a> Proof<'a> {
             &printed[k + 1],
             &values,
         );
+        // The define's equation, and the procedures that work out the
+        // numerals its value puts under a `toNat`, `t ^ Int.toNat 0` of
+        // the row's t^0, which `simp only` leaves otherwise.
+        let worked = super::super::doc::forms::set_values_worked_out(
+            &printed[k],
+            &printed[k + 1],
+            &values,
+        );
+        let with_worked = |h: super::super::doc::Rule| -> Vec<super::super::doc::Rule> {
+            iter::once(h)
+                .chain(
+                    worked
+                        .iter()
+                        .map(|r| super::super::tactics::forwards(t::lemma(r))),
+                )
+                .collect()
+        };
         match (define, met, self.named_specs.is_empty(), to_nat) {
             (Some(h), _, _, _) if alike_set => Some(super::super::doc::Proof::By(
-                simp_unfolded(vec![h], true, false),
+                simp_unfolded(with_worked(h), true, false),
             )),
             // A row writing `toNat`, or citing a line that
             // does, whose sides differ only in casts once the
@@ -622,7 +639,7 @@ impl<'a> Proof<'a> {
             {
                 let cast = self.unfolds_to_casts(&printed[k], &printed[k + 1]);
                 Some(super::super::doc::Proof::By(simp_unfolded(
-                    vec![h],
+                    with_worked(h),
                     met.as_ref()
                         .is_some_and(matching::Meeting::renamed_or_read_out)
                         && !cast,
@@ -1434,6 +1451,37 @@ impl<'a> Proof<'a> {
                     _ => Route::no("a function by its values of other than one body"),
                 }
             }
+            // A map into matrices given by its values, k ↦ t^k·F(k), a
+            // sum's term: `fun k : ℤ => t ^ k.toNat • F k`, k in the system
+            // the claim's sum runs it over, as a function's is above.
+            (
+                LetterType::Map {
+                    from: super::super::expr::Members::Numbers(from),
+                    to: super::super::expr::Members::Matrices(_),
+                },
+                _,
+            ) if value.notation() == PROPERTY_OF => match value.children() {
+                [body] => {
+                    let mut letters = self.writer.letters.clone();
+                    letters.insert(value.text().to_string(), LetterType::Number(*from));
+                    let mut inner = self.writer.with_letters(letters);
+                    inner.wholes.shift_remove(&*value.text());
+                    let index = claim.and_then(|c| {
+                        super::super::expr::index_letter_system(c, &value.text())
+                    });
+                    if let Some(system) = index {
+                        inner.introduce(&value.text(), system);
+                    }
+                    inner.matrix_term(body).map(|b| {
+                        lambda(
+                            &super::super::names::letter(&value.text()),
+                            super::super::doc::LeanType::Num(*from),
+                            b,
+                        )
+                    })
+                }
+                _ => Route::no("a map by its values of other than one body"),
+            },
             (LetterType::Function { from, to }, given) => {
                 match self.writer.function_type(value) {
                     Route::Built(t)
@@ -2035,11 +2083,13 @@ impl<'a> Proof<'a> {
                 },
                 [body],
             ) if value.notation() == PROPERTY_OF => {
-                // Things given things, x ↦ c of a set of the theorem's
-                // things: x one of them.
-                let x = match things.at.get(var) {
-                    Some(takes) => LetterType::Number(*takes),
-                    None => {
+                // Things given other members, the maps of τ ↦ sgn(τ) over
+                // the permutations: x one of those. Things given things,
+                // x ↦ c of a set of the theorem's things: x one of them.
+                let x = match (things.at.get(var), things.others.get(var)) {
+                    (Some(takes), _) => LetterType::Number(*takes),
+                    (None, Some(members)) => members.letter(),
+                    (None, None) => {
                         LetterType::Member(super::super::expr::Members::Things(*var))
                     }
                 };

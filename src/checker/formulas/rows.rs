@@ -1283,7 +1283,9 @@ pub(super) const HELD_IN: [System; 6] = [
 /// `held_by_lines` of one claim: every part of its terms, of its lines' and
 /// of the terms `more` writes (an inequalities step's rows) that those lines
 /// put in a system, once for each system, with how, and where a line states
-/// it, that line's place.
+/// it, that line's place. Of a claim reading its sums as linear, the parts
+/// each sum is asked of too (`relations::linear_atoms`): Σ(k = 1 to n) w(k)
+/// of Σ(k = 1 to n) w(k)·P, which a backend reads at each index.
 fn held_at_with(
     at: &ClosureClaim,
     more: &[Node],
@@ -1294,6 +1296,19 @@ fn held_at_with(
     let Some(read) = at.read(known, targets, true) else {
         return Vec::new();
     };
+    let facts: Vec<Node> = read.lines.iter().flat_map(|n| known.conjuncts(n)).collect();
+    let summed: Vec<Node> =
+        match relations::reads_sums_linearly(&read.claimed, &facts, known, targets) {
+            true => iter::once(&read.claimed)
+                .chain(&facts)
+                .flat_map(|n| n.walk())
+                .filter(|p| methods_membership::Summed::of(p).is_some())
+                .flat_map(|p| relations::linear_atoms(&p, known, targets))
+                .collect(),
+            false => Vec::new(),
+        };
+    let more: Vec<Node> = more.iter().chain(&summed).cloned().collect();
+    let more = more.as_slice();
     let mut held = MembershipIn::of(at, &read, known);
     // A claim said of every member is read at a member, as
     // `membership_holds` decides it: its letter in the set's system.

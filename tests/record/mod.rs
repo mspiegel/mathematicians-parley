@@ -1021,6 +1021,13 @@ fn supplier(g: &Grammar, by: &SuppliedBy) -> String {
             g.print(&rule.domain),
             rule.system
         ),
+        SuppliedBy::MatrixPointwise(rule) => format!(
+            "matrices pointwise {} at {} in {} in {}",
+            g.print(&rule.term),
+            rule.letter,
+            g.print(&rule.domain),
+            g.print(&rule.set)
+        ),
         SuppliedBy::OnAPart {
             declared,
             typed,

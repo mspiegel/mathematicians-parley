@@ -472,9 +472,20 @@ pub(super) fn chain_printed(writer: &Writer, terms: &[Node]) -> Route<ChainPrint
         .iter()
         .any(|t| writer.members_of(t).is_some() || writer.member_kind(t).is_some());
     let of_counts = terms.iter().any(|t| writer.counts(t));
+    // A chain of matrices, G(k + 1) = t^(k + 1)·F(k), is of their type.
+    let of_matrices = terms
+        .iter()
+        .any(|t| t.sort().is("matrix") || t.sort().is("vector"));
     let mut at = super::super::templates::Num::Int;
     let mut printed = Vec::new();
-    if of_counts {
+    if of_matrices {
+        for t in terms {
+            match writer.matrix_term(t) {
+                Route::Built(p) => printed.push(p),
+                Route::Declined(d) => return Route::Declined(d),
+            }
+        }
+    } else if of_counts {
         for t in terms {
             match writer.count_term(t) {
                 Route::Built(p) => printed.push(p),
@@ -516,7 +527,7 @@ pub(super) fn chain_printed(writer: &Writer, terms: &[Node]) -> Route<ChainPrint
     Route::Built(ChainPrinted {
         printed,
         at,
-        of_sets,
+        of_sets: of_sets && !of_matrices,
         of_counts,
     })
 }

@@ -6,8 +6,8 @@ use std::slice;
 use super::running::Folded;
 use super::*;
 use crate::checker::record::{
-    ConditionBy, First, HeldByLines, InDomain, ObtainedPart, OrSide, Pointwise, Shown,
-    ShownPart, Sign, SubsetLine, Supplied, Unfolded,
+    ConditionBy, First, HeldByLines, InDomain, MatrixPointwise, ObtainedPart, OrSide,
+    Pointwise, Shown, ShownPart, Sign, SubsetLine, Supplied, Unfolded,
 };
 use crate::citing::{HypothesisAt, Implication};
 use crate::corpus::records::LemmaReading;
@@ -56,6 +56,39 @@ pub(in crate::metamath) struct LetterAt<'a> {
     pub letter: &'a Rpn,
     pub set: &'a Rpn,
     pub inner: &'a Rpn,
+}
+
+/// A rule's term held in the codomain of a cited function's type at every
+/// point of its domain, as the checker recorded it: in a number system by
+/// the one membership rule (`SuppliedBy::Pointwise`), or in a set of
+/// matrices by the matrix rule (`SuppliedBy::MatrixPointwise`).
+#[derive(Clone, Copy)]
+pub(in crate::metamath) enum RuleHeld<'r> {
+    Numbers(&'r Pointwise),
+    Matrices(&'r MatrixPointwise),
+}
+
+impl RuleHeld<'_> {
+    fn letter(&self) -> &str {
+        match self {
+            RuleHeld::Numbers(rule) => &rule.letter,
+            RuleHeld::Matrices(rule) => &rule.letter,
+        }
+    }
+
+    fn term(&self) -> &Node {
+        match self {
+            RuleHeld::Numbers(rule) => &rule.term,
+            RuleHeld::Matrices(rule) => &rule.term,
+        }
+    }
+
+    fn domain(&self) -> &Node {
+        match self {
+            RuleHeld::Numbers(rule) => &rule.domain,
+            RuleHeld::Matrices(rule) => &rule.domain,
+        }
+    }
 }
 
 /// A cited function's type whose function is a rule, as set.mm asks it
@@ -890,34 +923,35 @@ impl<'a> Elaborator<'a> {
     }
 
     /// A cited function's type whose function the citation's values give
-    /// as a rule (`SuppliedBy::Pointwise`), read both ways set.mm asks it:
-    /// ( scope -> A. x e. D e e. S ), its term in S at each x in D, each by
-    /// the derivation the checker recorded (`derived_membership_as`), the
-    /// letter put in D as a sum's index is (`fixed`); and the rule as a map,
-    /// ( scope -> ( x e. D |-> e ) : D --> S ), by `fmptd`. None where the
-    /// record's derivation does not build.
+    /// as a rule (`SuppliedBy::Pointwise`, `SuppliedBy::MatrixPointwise`),
+    /// read both ways set.mm asks it: ( scope -> A. x e. D e e. S ), its
+    /// term in S at each x in D, each by the derivation the checker
+    /// recorded (`derived_membership_as`) or, in a set of matrices, by the
+    /// matrix engine (`matrix_member`), the letter put in D as a sum's index
+    /// is (`fixed`); and the rule as a map, ( scope -> ( x e. D |-> e ) : D
+    /// --> S ), by `fmptd`. None where the derivation does not build.
     pub(in crate::metamath) fn derived_membership_of_rule(
         &mut self,
         step: &Step,
-        rule: &Pointwise,
+        rule: RuleHeld<'_>,
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Option<RuleTyped>> {
         let sort = rule
-            .term
+            .term()
             .walk()
             .into_iter()
-            .find(|n| n.is_name() && n.text() == rule.letter)
+            .find(|n| n.is_name() && n.text() == rule.letter())
             .map(|n| n.sort().clone())
-            .or_else(|| rule.domain.sort().held())
+            .or_else(|| rule.domain().sort().held())
             .unwrap_or_else(Sort::unknown);
         // The map binds a letter of its own, apart from every letter the
         // step holds, the domain and the term write, as `rule_as_map`'s does.
         let used: BTreeSet<String> = rule
-            .term
+            .term()
             .names()
             .into_iter()
-            .chain(rule.domain.names())
+            .chain(rule.domain().names())
             .chain(self.names.keys().cloned())
             .collect();
         let mut made_map = None;
@@ -946,14 +980,21 @@ impl<'a> Elaborator<'a> {
         else {
             return Ok(None);
         };
-        let codomain = t!(rule.system.label());
+        let codomain = match rule {
+            RuleHeld::Numbers(r) => t!(r.system.label()),
+            RuleHeld::Matrices(r) => self.term(&r.set)?,
+        };
         // The term at the letter, the letter put in the domain as a sum's
         // index is (`fixed`, the range's systems among its facts), and named
         // as the map's own letter while its derivation is read.
         self.in_family += 1;
         let each = self.frames_kept(|me| {
             let (inner, lifted) = me.fixed(scope, facts, &x, &domain)?;
-            if let Some(within) = &rule.within {
+            if let RuleHeld::Numbers(Pointwise {
+                within: Some(within),
+                ..
+            }) = rule
+            {
                 let letter = me.rpn(&x);
                 let set = me.rpn(&domain);
                 let at = LetterAt {
@@ -967,15 +1008,21 @@ impl<'a> Elaborator<'a> {
             }
             let said = me.rpn(&body);
             me.names_kept(|me| {
-                me.names.insert(rule.letter.clone(), t!(me.rpn(&x), "cv"));
-                me.derived_membership_as(
-                    Some(step),
-                    &said,
-                    rule.system,
-                    &rule.shown,
-                    &inner,
-                    &lifted,
-                )
+                me.names
+                    .insert(rule.letter().to_string(), t!(me.rpn(&x), "cv"));
+                match rule {
+                    RuleHeld::Numbers(r) => me.derived_membership_as(
+                        Some(step),
+                        &said,
+                        r.system,
+                        &r.shown,
+                        &inner,
+                        &lifted,
+                    ),
+                    RuleHeld::Matrices(_) => {
+                        Ok(me.matrix_member(&said, &codomain, &inner, &lifted)?.built())
+                    }
+                }
             })
         });
         self.in_family -= 1;
@@ -1002,23 +1049,55 @@ impl<'a> Elaborator<'a> {
         }))
     }
 
+    /// A cited function's type whose function is a rule, as the item asks
+    /// it (`supplied_proof`): its term at every point of the domain, or the
+    /// rule as a map, under the map's own letter or the one the step writes
+    /// (`renaming`). None where the derivation does not build.
+    fn rule_supplied(
+        &mut self,
+        step: &Step,
+        rule: RuleHeld<'_>,
+        wanted: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let Some(read) = self.derived_membership_of_rule(step, rule, scope, facts)?
+        else {
+            return Ok(None);
+        };
+        if *wanted == read.each {
+            return Ok(Some(read.every));
+        }
+        if *wanted == read.map_type {
+            return Ok(Some(read.typed));
+        }
+        let (made, want) = (self.to_term(&read.map_type), self.to_term(wanted));
+        let Some(iff) = self.renaming(&made, &want)? else {
+            return Ok(None);
+        };
+        let tied = pf!(self.b; t!(read.map_type, wanted, "wb"), scope, iff, "a1i");
+        Ok(Some(
+            pf!(self.b; scope, read.map_type, wanted, read.typed, tied, "mpbid"),
+        ))
+    }
+
     /// A rule as a map over its domain, `( x e. D |-> e )`, its letter
     /// spelt `fresh` (`derived_membership_of_rule`). None where the map
     /// notation does not build it.
     fn rule_map(
         &mut self,
-        rule: &Pointwise,
+        rule: RuleHeld<'_>,
         sort: Sort,
         fresh: &str,
     ) -> Checked<Option<RuleMap>> {
         let letter = Node::name(sort, fresh);
         let mut put = NodeBinding::new();
-        put.insert(rule.letter.as_str().into(), letter.clone());
-        let term = substitute_apart_by(&rule.term, &put, &self.g.binders());
+        put.insert(rule.letter().into(), letter.clone());
+        let term = substitute_apart_by(rule.term(), &put, &self.g.binders());
         let Some(map_node) = page::made_as(
             self.g,
             "the map sending _ ∈ _ to _",
-            vec![letter, rule.domain.clone(), term],
+            vec![letter, rule.domain().clone(), term],
         ) else {
             return Ok(None);
         };
@@ -1677,6 +1756,9 @@ impl<'a> Elaborator<'a> {
                 &refs,
             )));
         }
+        if let Some(p) = self.permuted_index(index, range, scope, facts)? {
+            return Ok(Some(p));
+        }
         let letter = self
             .names
             .iter()
@@ -1684,6 +1766,228 @@ impl<'a> Elaborator<'a> {
             .map(|(letter, _)| letter.clone());
         match letter {
             Some(letter) => self.introduced_held(index, &letter, range, scope, facts),
+            None => Ok(None),
+        }
+    }
+
+    /// ( scope -> ( F ` x ) ∈ range ) for an index σ(x) where σ is a
+    /// permutation of the range, as the checker shows the entry's condition
+    /// (`ConditionBy::Permuted`): σ in the permutations as its `map` says
+    /// (`condition_held`), x in the range as an index is, by `gpermval`.
+    /// None for any other index.
+    fn permuted_index(
+        &mut self,
+        index: &Rpn,
+        range: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let term = self.to_term(index);
+        let ([argument, map], Some("cfv")) = (term.children(), term.label()) else {
+            return Ok(None);
+        };
+        let (argument, map) = (self.rpn(argument), self.rpn(map));
+        let asked = t!(index, range, "wcel");
+        let Some(shown) = self.permuted_condition(&asked)? else {
+            return Ok(None);
+        };
+        let permutations = t!(range, "csymg", "cfv", "cbs", "cfv");
+        let in_permutations = t!(&map, &permutations, "wcel");
+        let Some(held) = self.condition_held(&in_permutations, &shown, scope, facts)?
+        else {
+            return Ok(None);
+        };
+        let Some(inside) = self.index_held(&argument, range, scope, facts)? else {
+            return Ok(None);
+        };
+        Ok(Some(self.b.ap(
+            "gpermval",
+            &binds! {"ph" => scope, "F" => &map, "A" => range, "B" => &argument},
+            &[&held, &inside],
+        )))
+    }
+
+    /// How the checker shows the permutation of the index condition
+    /// `asked`, σ(x) ∈ X, is in the permutations of X
+    /// (`ConditionBy::Permuted`). A condition of another line speaking of a
+    /// letter not in scope here, a sum's τ, is not the one asked. None
+    /// where it recorded that condition otherwise, or not at all.
+    fn permuted_condition(&mut self, asked: &Rpn) -> Checked<Option<ConditionBy>> {
+        let recorded: Vec<(Node, ConditionBy)> = self
+            .checked
+            .conditions
+            .values()
+            .flatten()
+            .flat_map(|c| &c.parts)
+            .filter(|p| p.sign == Sign::Member)
+            .filter_map(|p| match &p.by {
+                ConditionBy::Permuted { map, .. } => {
+                    Some((p.term.clone(), (**map).clone()))
+                }
+                _ => None,
+            })
+            .collect();
+        for (fact, map) in recorded {
+            if !self.in_scope_here(&fact, &mut Vec::new()) {
+                continue;
+            }
+            if self.term(&fact)? == *asked {
+                return Ok(Some(map));
+            }
+        }
+        Ok(None)
+    }
+
+    /// ( scope -> claim ) for a membership `claim`, x ∈ S, shown as `by`
+    /// says: from a member of a part of S (`ConditionBy::Within`), carried
+    /// to S by the part's being within it (`part_within`, `sseldd`); else
+    /// in hand, by a line or the `let` introducing x (`member_in_hand`).
+    fn condition_held(
+        &mut self,
+        claim: &Rpn,
+        by: &ConditionBy,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let ConditionBy::Within { member, .. } = by else {
+            return self.member_in_hand(claim, scope, facts);
+        };
+        let member = self.term(member)?;
+        let (Some(part), Some(whole)) = (
+            self.to_term(&member).children().get(1).map(|c| self.rpn(c)),
+            self.to_term(claim).children().get(1).map(|c| self.rpn(c)),
+        ) else {
+            return Ok(None);
+        };
+        let x = self.rpn(&self.to_term(claim).children()[0]);
+        let Some(held) = self.member_in_hand(&member, scope, facts)? else {
+            return Ok(None);
+        };
+        let Some(within) = self.part_within(&part, &whole, scope, facts)? else {
+            return Ok(None);
+        };
+        Ok(Some(self.b.ap(
+            "sseldd",
+            &binds! {"ph" => scope, "A" => &part, "B" => &whole, "C" => &x},
+            &[&within, &held],
+        )))
+    }
+
+    /// ( scope -> part ⊆ whole ) by the form of `part`, as the checker
+    /// reads a part of a set (`ConditionBy::Within`): a difference of the
+    /// whole (`difssd`), a union of parts within it (`unssd`), a singleton
+    /// of a member (`snssd`), or a subset a line or a `let` says.
+    fn part_within(
+        &mut self,
+        part: &Rpn,
+        whole: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let term = self.to_term(part);
+        let kids: Vec<Rpn> = term.children().iter().map(|c| self.rpn(c)).collect();
+        match (term.label(), kids.as_slice()) {
+            (Some("cdif"), [a, b]) if a == whole => Ok(Some(self.b.ap(
+                "difssd",
+                &binds! {"ph" => scope, "A" => a, "B" => b},
+                &[],
+            ))),
+            (Some("cun"), [a, b]) => {
+                let Some(left) = self.part_within(a, whole, scope, facts)? else {
+                    return Ok(None);
+                };
+                let Some(right) = self.part_within(b, whole, scope, facts)? else {
+                    return Ok(None);
+                };
+                Ok(Some(self.b.ap(
+                    "unssd",
+                    &binds! {"ph" => scope, "A" => a, "B" => b, "C" => whole},
+                    &[&left, &right],
+                )))
+            }
+            (Some("csn"), [a]) => {
+                let Some(member) = self.member_of_whole(a, whole, scope, facts)? else {
+                    return Ok(None);
+                };
+                Ok(Some(self.b.ap(
+                    "snssd",
+                    &binds! {"ph" => scope, "A" => a, "B" => whole},
+                    &[&member],
+                )))
+            }
+            _ => self.held(facts, &t!(part, whole, "wss"), scope),
+        }
+    }
+
+    /// ( scope -> a ∈ whole ) for the member of a singleton part: in hand,
+    /// or from a membership in hand of a difference of the whole
+    /// (`eldifad`), a ∈ S ∖ Y of `let a ∈ S ∖ Y`.
+    fn member_of_whole(
+        &mut self,
+        a: &Rpn,
+        whole: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let claim = t!(a, whole, "wcel");
+        if let Some(p) = self.member_in_hand(&claim, scope, facts)? {
+            return Ok(Some(p));
+        }
+        let letter = self
+            .names
+            .iter()
+            .find(|(_, k)| *k == a)
+            .map(|(letter, _)| letter.clone());
+        let Some(set) = letter
+            .as_ref()
+            .and_then(|l| self.sets.get(l))
+            .map(|s| s.set.clone())
+        else {
+            return Ok(None);
+        };
+        let set_term = self.to_term(&set);
+        let (Some("cdif"), [from, without]) = (set_term.label(), set_term.children())
+        else {
+            return Ok(None);
+        };
+        let (from, without) = (self.rpn(from), self.rpn(without));
+        if from != *whole {
+            return Ok(None);
+        }
+        let Some(held) = self.member_in_hand(&t!(a, &set, "wcel"), scope, facts)?
+        else {
+            return Ok(None);
+        };
+        Ok(Some(self.b.ap(
+            "eldifad",
+            &binds! {"ph" => scope, "A" => a, "B" => &from, "C" => &without},
+            &[&held],
+        )))
+    }
+
+    /// ( scope -> x ∈ S ) for a membership `claim` a line in hand says, or
+    /// the `let` introducing the letter x.
+    fn member_in_hand(
+        &mut self,
+        claim: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        if let Some(p) = self.held(facts, claim, scope)? {
+            return Ok(Some(p));
+        }
+        let term = self.to_term(claim);
+        let [x, set] = term.children() else {
+            return Ok(None);
+        };
+        let (x, set) = (self.rpn(x), self.rpn(set));
+        let letter = self
+            .names
+            .iter()
+            .find(|(_, k)| **k == x)
+            .map(|(letter, _)| letter.clone());
+        match letter {
+            Some(letter) => self.introduced_held(&x, &letter, &set, scope, facts),
             None => Ok(None),
         }
     }
@@ -2071,28 +2375,10 @@ impl<'a> Elaborator<'a> {
             SuppliedBy::Bound { .. } => self.held(facts, wanted, scope),
             SuppliedBy::Identity(met) => self.identity_proof(wanted, met, scope, facts),
             SuppliedBy::Pointwise(rule) => {
-                let Some(read) =
-                    self.derived_membership_of_rule(step, rule, scope, facts)?
-                else {
-                    return Ok(None);
-                };
-                if *wanted == read.each {
-                    return Ok(Some(read.every));
-                }
-                if *wanted == read.map_type {
-                    return Ok(Some(read.typed));
-                }
-                // The map over another letter, the one the step writes
-                // (`renaming`).
-                let (made, want) = (self.to_term(&read.map_type), self.to_term(wanted));
-                let Some(iff) = self.renaming(&made, &want)? else {
-                    return Ok(None);
-                };
-                let tied =
-                    pf!(self.b; t!(read.map_type, wanted, "wb"), scope, iff, "a1i");
-                Ok(Some(
-                    pf!(self.b; scope, read.map_type, wanted, read.typed, tied, "mpbid"),
-                ))
+                self.rule_supplied(step, RuleHeld::Numbers(rule), wanted, scope, facts)
+            }
+            SuppliedBy::MatrixPointwise(rule) => {
+                self.rule_supplied(step, RuleHeld::Matrices(rule), wanted, scope, facts)
             }
             // A type asked on a part of the domain is no function's type in
             // set.mm, whose domain is fixed; an item's is read from the
@@ -2624,11 +2910,17 @@ impl<'a> Elaborator<'a> {
             if supplied.at.is_some_and(|at| typed.contains(&at)) {
                 // A type whose function the citation's values give as a rule
                 // is its term at every point of the domain, by the derivation
-                // the checker recorded (`SuppliedBy::Pointwise`): what a
+                // the checker recorded (`SuppliedBy::Pointwise`, or
+                // `SuppliedBy::MatrixPointwise` into a set of matrices): what a
                 // lemma asks of the values, under its own letter or at a
                 // point; and the rule as a map, held for a lemma asking the
                 // type.
-                if let SuppliedBy::Pointwise(rule) = &supplied.by {
+                let rule = match &supplied.by {
+                    SuppliedBy::Pointwise(rule) => Some(RuleHeld::Numbers(rule)),
+                    SuppliedBy::MatrixPointwise(rule) => Some(RuleHeld::Matrices(rule)),
+                    _ => None,
+                };
+                if let Some(rule) = rule {
                     let made =
                         self.derived_membership_of_rule(step, rule, scope, facts)?;
                     // Both are the item's hypothesis: the "for all" first, which

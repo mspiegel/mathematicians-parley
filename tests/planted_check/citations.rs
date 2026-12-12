@@ -18,6 +18,20 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "proofs/wiedijk/liouville-number.proof:190  nothing says s(n) ∈ ℝ or ∈ ℂ, which this step needs",
         ),
+        // A sum read as linear is no atom (`METHODS.md`, A finite sum is
+        // linear): Σ(k = 1 to n) w(k)·P is P times Σ(k = 1 to n) w(k), and
+        // w's type is over {0, …, n}, which says nothing of w(k) at an
+        // index of {1, …, n}. Without the line saying it there, the sum of
+        // w's values is asked and nothing says it.
+        case(
+            "leave out a line a linear sum's part asks",
+            vec![edit(
+                "tests/elaborator/a-linear-sum-over-part-of-a-domain.proof",
+                Some("    requires for all k ∈ {1, …, n}, w(k) ∈ ℂ: from 1\n".to_string()),
+                String::new(),
+            )],
+            "nothing says Σ(k = 1 to n) w(k) ∈ ℝ or ∈ ℂ, which this step needs",
+        ),
         // Where the proof has no letter of the subject's name in scope, the
         // pair is the only thing that says what the definition is about:
         // even-leg has no d, and its step claims an impossible fold.

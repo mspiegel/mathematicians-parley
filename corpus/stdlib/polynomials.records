@@ -39,6 +39,14 @@ mundane theorem polynomial-value
   metamath-proof metamath-bridges/polynomials/gplyval
   lean-proof  trivial
 
+theorem product-of-linear-factors
+  let m ∈ ℕ₀                                                          (H1)
+  let p : {1, …, m} → ℂ                                               (H2)
+  let q : {1, …, m} → ℂ                                               (H3)
+  then        there is c : {0, …, m} → ℂ with for all t ∈ ℂ, ∏(x = 1 to m) (t·p(x) − q(x)) = Σ(k = 0 to m) c(k)·t^k
+  metamath-proof stdlib/polynomials/product-of-linear-factors
+  lean-proof  stdlib/polynomials/product-of-linear-factors
+
 definition B
   sort        number, number → number
   metamath-builds _1 _2 cbp co
