@@ -88,9 +88,7 @@ theorem even-square
   In the same way "for all f : X → Y, …" is the "for all" of the
   functions from X to Y. A proof of one is a block that opens with
   `let f : X → Y`, and a step citing one for a function g needs
-  g : X → Y. For example, `for all g : X → Y, if g(a) = f(a) for all
-  a ∈ X then g = f` says that a function from X to Y is fixed by its
-  values.
+  g : X → Y.
   A function stands as a term only where a set of functions holds it, so
   far: as a member of one, τ ∈ the permutations of X, or of a part of
   one, {a}, Y ∪ {a} or S ∖ Y beside Y ⊆ S. `f = g` and `{f, g}` are not
