@@ -53,6 +53,23 @@ impl<'a> Elaborator<'a> {
             let line = self.kind_line(step, at)?;
             return self.own_hypothesis(step, line, form.as_ref(), one, scope, known);
         }
+        // A matrix or a vector the citation gives as a term built from
+        // others, the minor of a matrix, is in the set the item's `let`
+        // asks by the sizes the checker records (`Shapes::of`), held by the
+        // matrix engine as `membership` holds it, its indices in range by
+        // the scope's `let` lines.
+        let shaped = matches!(form, Some(Form::Matrix { .. } | Form::Vector { .. }));
+        if let (None, true) = (entry, shaped) {
+            let member = self.to_term(one);
+            if let (Some("wcel"), [term, set]) = (member.label(), member.children()) {
+                let (term, set) = (self.rpn(term), self.rpn(set));
+                let facts = known.with(&self.scope_facts(scope));
+                if let Built(p) = self.matrix_member(&term, &set, scope, &facts)? {
+                    return Ok(p);
+                }
+            }
+            return Err(self.nothing_supplies(step, one));
+        }
         let Some(entry) = entry else {
             return Err(self.unreached(
                 step.line,

@@ -221,13 +221,13 @@ theorem adjugate-of-a-characteristic-matrix
   let n ∈ ℕ                                                           (H1)
   let A be an n × n matrix over ℂ                                     (H2)
   then        there is B : {0, …, n − 1} → the n × n matrices over ℂ with for all t ∈ ℂ, adj(t·(the n × n identity matrix) − A) = Σ(k = 0 to n − 1) t^k·B(k)
-  metamath-proof not yet implemented
+  metamath-proof stdlib/matrices/adjugate-of-a-characteristic-matrix
   note        Each entry of the adjugate is a cofactor, the determinant of
               a matrix of n − 1 rows whose entries are each a number or t
               less a number; a sum of products of n − 1 of them, it is a
               polynomial in t of degree at most n − 1. B(k) holds the
               coefficients of t^k.
-  lean-proof  lean-bridges/matrices/adjugate-of-a-characteristic-matrix
+  lean-proof  stdlib/matrices/adjugate-of-a-characteristic-matrix
 
 theorem coefficients-of-equal-matrix-polynomials
   let n ∈ ℕ                                                           (H1)

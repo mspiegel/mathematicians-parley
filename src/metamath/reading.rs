@@ -19,7 +19,7 @@ use std::rc::Rc;
 
 use super::state::{Elaborator, PhraseMeaning, SPARE_VARS};
 use crate::checker::record::Cited;
-use crate::checker::shapes::WrittenAt;
+use crate::checker::shapes::{Shapes, WrittenAt};
 use crate::corpus::proof::{visible, Visible};
 use crate::corpus::{
     DefineLine, Intro, Item, RecordKind, Recursion, ScopeId, Step, Theorem,
@@ -197,6 +197,12 @@ impl<'a> Elaborator<'a> {
     /// A name is what says which of two notations sharing a pattern is meant,
     /// and `|_|` is cardinality or absolute value according to what stands
     /// inside it. An item's hypotheses are written in its own names.
+    /// The shapes the letters being read have: a cited item's own, while
+    /// its statement is read (`in_its_names`), and the theorem's otherwise.
+    fn shapes_now(&self) -> &Shapes {
+        self.cited_shapes.unwrap_or(&self.checked.shapes)
+    }
+
     pub fn in_its_names<T>(
         &mut self,
         item: Item<'a>,
@@ -204,6 +210,12 @@ impl<'a> Elaborator<'a> {
     ) -> T {
         let kept = self.sorts_now.clone();
         let kept_written = self.from_outside.clone();
+        let kept_shapes = self.cited_shapes;
+        let name = match item {
+            Item::Theorem(t) => t.qualified(),
+            Item::Record(r) => r.qualified(),
+        };
+        let shapes = self.library_read.statement_shapes.get(&name);
         let (written, sorts) = match item {
             Item::Theorem(t) => {
                 let Some(cited) = self.library_read.cited.get(&t.qualified()) else {
@@ -243,9 +255,11 @@ impl<'a> Elaborator<'a> {
         // proof's k.
         self.sorts_now = sorts;
         self.from_outside = written;
+        self.cited_shapes = Some(shapes.unwrap_or(Shapes::none()));
         let out = f(self);
         self.sorts_now = kept;
         self.from_outside = kept_written;
+        self.cited_shapes = kept_shapes;
         out
     }
 
@@ -660,15 +674,16 @@ impl<'a> Elaborator<'a> {
                 .checked_sub(1)
                 .and_then(|i| node.children().get(i));
             let shape = match child {
-                Some(child) => self.checked.shapes.of(child, self.g, at)?,
+                Some(child) => self.shapes_now().of(child, self.g, at)?,
                 None => None,
             };
             let Some(shape) = shape else {
                 return Err(self.unreached(
                     self.at,
                     format!(
-                        "{} takes the shape of hole {}, which the checker records none of",
+                        "{} in {} takes the shape of hole {}, which the checker records none of",
                         node.notation_name(),
+                        self.g.print(node),
                         part.hole
                     ),
                 ));
@@ -695,7 +710,7 @@ impl<'a> Elaborator<'a> {
                 // the wider of its parts', as R·A is complex though R is
                 // real; the hole's where it is a number, det(A).
                 ShapeWord::Ring => {
-                    let own = self.checked.shapes.of(node, self.g, at)?;
+                    let own = self.shapes_now().of(node, self.g, at)?;
                     match own.as_ref().unwrap_or(&shape).entries() {
                         Entries::Real => "crefld".to_string(),
                         Entries::Complex => "ccnfld".to_string(),

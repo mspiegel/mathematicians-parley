@@ -24,11 +24,11 @@ use crate::formula::{Grammar, Node, Sort, Sorts};
 use crate::matching::Defined;
 use crate::notations::{
     ADDITIVE, ADJUGATE, APPLICATION, BY_CASES, COLUMN_REPLACED, COMPLEX_MATRICES,
-    COMPLEX_VECTORS, DETERMINANT, FUNCTION_TYPE, IDENTITY_MATRIX, INTEGER_RANGE,
-    MATRIX_DIFFERENCE, MATRIX_ENTRY, MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SIGMA,
-    MATRIX_SUM, MATRIX_TIMES_VECTOR, MEMBERSHIP, MINOR, MINUS, MULTIPLICATIVE,
-    NUMBER_SYSTEMS, NUMERAL, REAL_MATRICES, REAL_VECTORS, SCALAR_TIMES_MATRIX,
-    UNARY_MINUS, VECTOR_ENTRY, ZERO_MATRIX,
+    COMPLEX_VECTORS, DETERMINANT, FOR_ALL, FUNCTIONS_FROM, FUNCTION_TYPE,
+    IDENTITY_MATRIX, INTEGER_RANGE, MATRIX_DIFFERENCE, MATRIX_ENTRY, MATRIX_POWER,
+    MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM, MATRIX_TIMES_VECTOR, MEMBERSHIP, MINOR,
+    MINUS, MULTIPLICATIVE, NUMBER_SYSTEMS, NUMERAL, REAL_MATRICES, REAL_VECTORS,
+    SCALAR_TIMES_MATRIX, THERE_IS, UNARY_MINUS, VECTOR_ENTRY, ZERO_MATRIX,
 };
 use crate::outcome::{Checked, Problem};
 use crate::rules::System;
@@ -277,6 +277,27 @@ impl Shapes {
                     self.letters.insert(name.clone(), shape);
                 }
             }
+        }
+    }
+
+    /// The shape of each value of a function a binder of `node` types into
+    /// a set of matrices or vectors, B of `there is B : {0, …, d} → the n ×
+    /// n matrices over ℂ with …`, as a `let` line typing B gives it. The
+    /// binder is built over the functions from one set to the other.
+    pub fn read_binders(&mut self, node: &Node) {
+        if let (FOR_ALL | THERE_IS, [f, functions, _]) =
+            (node.notation(), node.children())
+        {
+            if let (FUNCTIONS_FROM, [_, into]) =
+                (functions.notation(), functions.children())
+            {
+                if let (true, Some(shape)) = (f.is_name(), Shape::held_by(into)) {
+                    self.values.insert(f.text().to_string(), shape);
+                }
+            }
+        }
+        for child in node.children() {
+            self.read_binders(child);
         }
     }
 

@@ -104,10 +104,6 @@ theorem mun_matrices_equal_by_entries (n : ℤ) (h1 : 0 < n) (m : ℤ) (h2 : 0 <
     X = Y :=
   LeanBridges.Matrices.matrices_equal_by_entries n h1 m h2 X Y h3
 
-theorem thm_adjugate_of_a_characteristic_matrix (n : ℤ) (h1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) :
-    ∃ B : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ, Set.MapsTo B (Set.Icc (0 : ℤ) (n - 1) : Set ℤ) (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)) ∧ (∀ t : ℂ, Matrix.adjugate (t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) - A) = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), t ^ k.toNat • B k)) :=
-  LeanBridges.Matrices.adjugate_of_a_characteristic_matrix n h1 A
-
 theorem thm_coefficients_of_equal_matrix_polynomials (n : ℤ) (h1 : 0 < n) (d : ℤ) (h2 : 0 ≤ d) (X : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) (hX : Set.MapsTo X (Set.Icc (0 : ℤ) d : Set ℤ) (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ))) (Y : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) (hY : Set.MapsTo Y (Set.Icc (0 : ℤ) d : Set ℤ) (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ))) (h3 : ∀ t : ℂ, (∑ a ∈ Finset.Icc (0 : ℤ) d, t ^ a.toNat • X a) = (∑ a ∈ Finset.Icc (0 : ℤ) d, t ^ a.toNat • Y a)) (k : ℤ) (h4 : k ∈ Finset.Icc (0 : ℤ) d) :
     X k = Y k :=
   LeanBridges.Matrices.coefficients_of_equal_matrix_polynomials n h1 d h2 X hX Y hY h3 k h4

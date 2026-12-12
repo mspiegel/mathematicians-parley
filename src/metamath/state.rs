@@ -17,6 +17,7 @@ use indexmap::{IndexMap, IndexSet};
 use super::matcher::ItemHypotheses;
 use super::{Facts, Lines, Written};
 use crate::checker::record::{AlgebraMade, CheckedTheorem, HeldByLines, NotZero};
+use crate::checker::shapes::Shapes;
 use crate::checker::LibraryReading;
 use crate::citing;
 use crate::corpus::{proof, written_text, FileScope, Item, Record, Step, Theorem};
@@ -567,6 +568,9 @@ pub struct Elaborator<'a> {
     pub item_library: OnceCell<Rc<citing::Library<'a>>>,
     /// Every item a citation may name, as the checker read it.
     pub library_read: &'a LibraryReading,
+    /// The shapes of the letters of the item whose statement is being read
+    /// (`Elaborator::in_its_names`); None while the theorem's own lines are.
+    pub cited_shapes: Option<&'a Shapes>,
     /// Every reading the grammar has, in the order a term is read back to
     /// the page by (`reading_table`), made the first time one is.
     pub(super) readings: OnceCell<Vec<super::spoken::Ranked>>,
@@ -748,6 +752,7 @@ impl<'a> Elaborator<'a> {
             map_types_off: false,
             item_library: OnceCell::new(),
             library_read,
+            cited_shapes: None,
             readings: OnceCell::new(),
             phrases: OnceCell::new(),
             phrase_bound: OnceCell::new(),

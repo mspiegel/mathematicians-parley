@@ -135,6 +135,14 @@ struct EntryMap<'t> {
     value: &'t Term,
 }
 
+/// The parts of a matrix with a row and a column removed, `( row (
+/// subMat1 ` of ) column )`.
+struct Minor {
+    row: Rpn,
+    of: Rpn,
+    column: Rpn,
+}
+
 /// ( scope -> from = to.term ), for the `from` the caller holds.
 struct Rewritten {
     to: Held,
@@ -800,6 +808,17 @@ impl<'a> Elaborator<'a> {
                     None => self.power_word(&x, &of, scope, facts),
                 };
             }
+            if let Some(of) = applied(op, "cfv")
+                .filter(|c| c[1].label() == Some("csmat"))
+                .map(|c| &c[0])
+            {
+                let minor = Minor {
+                    row: x,
+                    of: self.rpn(of),
+                    column: y,
+                };
+                return self.minor_held(term, &minor, field, scope, facts);
+            }
             return Ok(Route::no(
                 "a matrix built in a way algebra does not take apart",
             ));
@@ -959,6 +978,72 @@ impl<'a> Elaborator<'a> {
         Ok(Built(Held {
             term: term.clone(),
             domain,
+            field,
+            form: Form::Letter,
+            proof,
+        }))
+    }
+
+    /// A matrix with a row and a column removed, ( I ( subMat1 ` A ) J ) of
+    /// A in ( numbers ^m ( ( 1 ... M ) X. ( 1 ... N ) ) ): one row and one
+    /// column fewer (`smatrcl`), from M and N in ℕ and I and J in range,
+    /// a word algebra does not take apart.
+    fn minor_held(
+        &mut self,
+        term: &Rpn,
+        minor: &Minor,
+        field: Field,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Held>> {
+        let of = take!(self.matrix_held(&minor.of, field, scope, facts)?);
+        let upper = |me: &Self, range: &Rpn| {
+            let t = me.to_term(range);
+            applied(&t, "co")
+                .filter(|c| c[0].label() == Some("c1") && c[2].label() == Some("cfz"))
+                .map(|c| me.rpn(&c[1]))
+        };
+        let (Some(m), Some(n)) =
+            (upper(self, &of.domain.rows), upper(self, &of.domain.cols))
+        else {
+            return Ok(Route::no("a minor of a matrix not indexed from 1"));
+        };
+        let m_nat = self.membership(&m, "cn", scope, facts)?;
+        let n_nat = self.membership(&n, "cn", scope, facts)?;
+        let in_range =
+            |me: &mut Self, index: &Rpn, range: &Rpn| -> Checked<Option<Proof>> {
+                me.held(facts, &t!(index, range, "wcel"), scope)
+            };
+        let (Some(row), Some(column)) = (
+            in_range(self, &minor.row, &of.domain.rows)?,
+            in_range(self, &minor.column, &of.domain.cols)?,
+        ) else {
+            return Ok(Route::no(
+                "a minor whose row or column no fact puts in range",
+            ));
+        };
+        let named = self.b.ap("eqid", &binds! {"A" => term}, &[]);
+        let proof = self.b.ap(
+            "smatrcl",
+            &binds! {
+                "ph" => scope,
+                "S" => term,
+                "K" => &minor.row,
+                "A" => &minor.of,
+                "L" => &minor.column,
+                "M" => &m,
+                "N" => &n,
+                "B" => t!(field.numbers()),
+            },
+            &[&named, &m_nat, &n_nat, &row, &column, &of.proof],
+        );
+        let less_one = |size: &Rpn| t!("c1", t!(size, "c1", "cmin", "co"), "cfz", "co");
+        Ok(Built(Held {
+            term: term.clone(),
+            domain: Domain {
+                rows: less_one(&m),
+                cols: less_one(&n),
+            },
             field,
             form: Form::Letter,
             proof,

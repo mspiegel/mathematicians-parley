@@ -20,6 +20,7 @@ import mundane theorem    stdlib/reasoning/or-right
 import mundane theorem    stdlib/sums/range-bounds
 import definition         stdlib/sums/range-between
 import theorem            stdlib/polynomials/product-of-linear-factors
+import mundane theorem    stdlib/numbers/nat-minus-one
 
 theorem determinant-of-a-linear-matrix
   note        The determinant is a sum over the permutations, one term for
@@ -699,3 +700,110 @@ theorem entrywise-polynomial
 
 5.  There is B : {0, …, d} → the n × n matrices over ℂ with for all t ∈ ℂ, M(t) = Σ(k = 0 to d) t^k·B(k).
     exhibit, from 3, 4
+
+theorem adjugate-of-a-characteristic-matrix
+  note        Entry (i, j) of the adjugate is (−1)^(i + j) times the
+              determinant of a minor of t·I − A, which is t times a minor
+              of I less a minor of A; that determinant is a polynomial of
+              degree at most n − 1 in t, and a matrix whose entries are
+              such polynomials is a polynomial with matrix coefficients.
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  then        there is B : {0, …, n − 1} → the n × n matrices over ℂ with for all t ∈ ℂ, adj(t·(the n × n identity matrix) − A) = Σ(k = 0 to n − 1) t^k·B(k)
+
+let M(t) = adj(t·(the n × n identity matrix) − A), for t ∈ ℂ           (D1)
+    reads the adjugate of the characteristic matrix at t
+
+1.  For all t ∈ ℂ, M(t) ∈ the n × n matrices over ℂ.
+    membership, from D1
+
+2.  M : ℂ → the n × n matrices over ℂ
+    mun:function-into, from 1
+    requires M is a function on ℂ: from D1
+
+3.  n − 1 ∈ ℕ₀
+    mun:nat-minus-one
+
+4.  For all i ∈ {1, …, n}, for all j ∈ {1, …, n}, there is c : {0, …, n − 1} → ℂ with for all t ∈ ℂ, M(t)(i, j) = Σ(k = 0 to n − 1) c(k)·t^k.
+    proof
+    let i ∈ {1, …, n}                                                 (K1)
+    let j ∈ {1, …, n}                                                 (K2)
+
+    4.1.  There is g : {0, …, n − 1} → ℂ with for all t ∈ ℂ, det(t·(the n × n identity matrix with row j and column i removed) − (A with row j and column i removed)) = Σ(k = 0 to n − 1) g(k)·t^k.
+          thm:determinant-of-a-linear-matrix m := n − 1, P := the n × n identity matrix with row j and column i removed, Q := A with row j and column i removed, from 3
+
+    4.2.  g : {0, …, n − 1} → ℂ. For all t ∈ ℂ, det(t·(the n × n identity matrix with row j and column i removed) − (A with row j and column i removed)) = Σ(k = 0 to n − 1) g(k)·t^k.
+          obtain g from line 4.1
+
+    let c(k) = (−1)^(i + j)·g(k), for k ∈ {0, …, n − 1}               (D2)
+        reads the coefficients of entry (i, j)
+
+    4.3.  For all k ∈ {0, …, n − 1}, c(k) ∈ ℂ.
+          membership, from D2, 4.2
+
+    4.4.  c : {0, …, n − 1} → ℂ
+          mun:function-into, from 4.3
+          requires c is a function on {0, …, n − 1}: from D2
+
+    4.5.  For all t ∈ ℂ, M(t)(i, j) = Σ(k = 0 to n − 1) c(k)·t^k.
+          proof
+          let t ∈ ℂ                                                   (K3)
+
+          4.5.1.  det(t·(the n × n identity matrix with row j and column i removed) − (A with row j and column i removed)) = Σ(k = 0 to n − 1) g(k)·t^k
+                  instantiate t := t in line 4.2
+
+          4.5.2.  For all k ∈ {0, …, n − 1}, (−1)^(i + j)·(g(k)·t^k) = c(k)·t^k.
+                  proof
+                  let k ∈ {0, …, n − 1}                               (K4)
+
+                  4.5.2.1.  g(k) ∈ ℂ
+                            mun:function-value f := g, from K4, 4.2
+
+                  4.5.2.2.  (−1)^(i + j)·(g(k)·t^k) = c(k)·t^k
+                            calculation
+                              (−1)^(i + j)·(g(k)·t^k) = ((−1)^(i + j)·g(k))·t^k    algebra, from 4.5.2.1
+                                                      = c(k)·t^k                  D2
+                            requires k ∈ {0, …, n − 1}: from K4
+
+          4.5.3.  For all k ∈ {0, …, n − 1}, c(k)·t^k ∈ ℂ.
+                  proof
+                  let k ∈ {0, …, n − 1}                               (K5)
+
+                  4.5.3.1.  c(k) ∈ ℂ
+                            mun:function-value f := c, from K5, 4.4
+
+                  4.5.3.2.  c(k)·t^k ∈ ℂ
+                            membership, from 4.5.3.1
+
+          4.5.4.  (t·(the n × n identity matrix) − A) with row j and column i removed = t·(the n × n identity matrix with row j and column i removed) − (A with row j and column i removed)
+                  mun:minor-of-a-combination c := t, X := the n × n identity matrix, Y := A, i := j, j := i, from K1, K2
+
+          4.5.5.  M(t)(i, j) = Σ(k = 0 to n − 1) c(k)·t^k
+                  calculation
+                    M(t)(i, j) = adj(t·(the n × n identity matrix) − A)(i, j)                                                                        D1
+                               = (−1)^(i + j)·det((t·(the n × n identity matrix) − A) with row j and column i removed)                                def:adjugate A := t·(the n × n identity matrix) − A, from K1, K2
+                               = (−1)^(i + j)·det(t·(the n × n identity matrix with row j and column i removed) − (A with row j and column i removed))  substitute line 4.5.4
+                               = (−1)^(i + j)·Σ(k = 0 to n − 1) g(k)·t^k                                                                       substitute line 4.5.1
+                               = Σ(k = 0 to n − 1) (−1)^(i + j)·(g(k)·t^k)                                                                     mun:sum-scaled-complex a := 0, b := n − 1, c := (−1)^(i + j)
+                               = Σ(k = 0 to n − 1) c(k)·t^k                                                                                    mun:sum-termwise-complex a := 0, b := n − 1, from 4.5.2, 4.5.3
+
+    4.6.  There is c : {0, …, n − 1} → ℂ with for all t ∈ ℂ, M(t)(i, j) = Σ(k = 0 to n − 1) c(k)·t^k.
+          exhibit, from 4.4, 4.5
+
+5.  There is B : {0, …, n − 1} → the n × n matrices over ℂ with for all t ∈ ℂ, M(t) = Σ(k = 0 to n − 1) t^k·B(k).
+    thm:entrywise-polynomial d := n − 1, from 2, 3, 4
+
+6.  B : {0, …, n − 1} → the n × n matrices over ℂ. For all t ∈ ℂ, M(t) = Σ(k = 0 to n − 1) t^k·B(k).
+    obtain B from line 5
+
+7.  For all t ∈ ℂ, adj(t·(the n × n identity matrix) − A) = Σ(k = 0 to n − 1) t^k·B(k).
+    proof
+    let t ∈ ℂ                                                         (K6)
+
+    7.1.  adj(t·(the n × n identity matrix) − A) = Σ(k = 0 to n − 1) t^k·B(k)
+          calculation
+            adj(t·(the n × n identity matrix) − A) = M(t)                              D1
+                                                   = Σ(k = 0 to n − 1) t^k·B(k)        instantiate t := t in line 6
+
+8.  There is B : {0, …, n − 1} → the n × n matrices over ℂ with for all t ∈ ℂ, adj(t·(the n × n identity matrix) − A) = Σ(k = 0 to n − 1) t^k·B(k).
+    exhibit, from 6, 7

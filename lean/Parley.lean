@@ -99,6 +99,7 @@ public import Parley.Stdlib.Geometry.AngleAtCentre
 public import Parley.Stdlib.Geometry.SameArcAngles
 public import Parley.Stdlib.Matrices.DeterminantOfALinearMatrix
 public import Parley.Stdlib.Matrices.EntrywisePolynomial
+public import Parley.Stdlib.Matrices.AdjugateOfACharacteristicMatrix
 public import Parley.Stdlib.Numbers.AbsBounds
 public import Parley.Stdlib.Polynomials.ProductOfLinearFactors
 public import Parley.Stdlib.Sets.SubsetAntisymmetric

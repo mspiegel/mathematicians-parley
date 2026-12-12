@@ -27,6 +27,7 @@ use crate::sorts::{sorts_of_statement, statement_definitions, Env};
 
 use super::supply::names_of;
 use crate::checker::record::ItemReading;
+use crate::checker::shapes::Shapes;
 use crate::corpus::Item;
 use crate::rules::System;
 use crate::{matching, targets};
@@ -512,6 +513,45 @@ impl<'a> Library<'a> {
             .chain(self.proved.keys())
             .map(|name| (name.clone(), self.shapes_said(name)))
             .filter(|(_, said)| !said.is_empty())
+            .collect()
+    }
+
+    /// The shapes of the letters the item of that full name states: those
+    /// its `let` lines introduce, and the values of those a binder of its
+    /// statement types into a set of matrices or vectors
+    /// (`Shapes::read_binders`). A citation's build reads the item's
+    /// statement in these, its letters being the item's own and not the
+    /// citing proof's.
+    pub fn statement_shapes(&self, name: &str) -> Option<Shapes> {
+        let h = self.hypotheses_of(name)?;
+        let mut out = Shapes::default();
+        let mut said = Vec::new();
+        for (kind, body) in h.said {
+            if kind == Intro::Let {
+                out.read_let(&Introduction::read(body.clone()), self.env.g, h.sorts);
+            }
+            said.push(body);
+        }
+        match self.items.get(name) {
+            Some(&i) => said.extend(self.records[i].stated()),
+            None => said.extend(self.proved.get(name).map(|k| k.thm.stated())),
+        }
+        for tree in self.trees(&said, h.sorts) {
+            out.read_binders(&tree);
+        }
+        Some(out)
+    }
+
+    /// `statement_shapes` of every item a citation may name whose
+    /// statement gives a letter a shape, by its full name.
+    pub fn all_statement_shapes(&self) -> IndexMap<String, Shapes> {
+        self.items
+            .keys()
+            .chain(self.proved.keys())
+            .filter_map(|name| Some((name.clone(), self.statement_shapes(name)?)))
+            .filter(|(_, shapes)| {
+                !shapes.letters.is_empty() || !shapes.values.is_empty()
+            })
             .collect()
     }
 

@@ -1124,7 +1124,7 @@ impl Elaborator<'_> {
 
     /// The scope's conjuncts, the `let` lines among them, held as facts
     /// (`know_conjuncts`).
-    fn scope_facts(&mut self, scope: &Rpn) -> Facts {
+    pub(in crate::metamath) fn scope_facts(&mut self, scope: &Rpn) -> Facts {
         let facts = Facts::new();
         let whole = pf!(self.b; scope, "id");
         self.know_conjuncts(&facts, scope, &whole, scope);

@@ -216,6 +216,10 @@ pub struct LibraryReading {
     /// matrices over ℝ`, by its full name, which its groups leave out, each
     /// with where the item writes it (`citing::Library::shapes_said`).
     pub shapes: IndexMap<String, Vec<Want>>,
+    /// The shape of each letter each item's statement gives one, by its
+    /// full name, which the build reads a cited statement in
+    /// (`citing::Library::statement_shapes`).
+    pub statement_shapes: IndexMap<String, Shapes>,
     /// What each group of each item says of its terms, its phrases written
     /// out, by the item's full name and the group's place
     /// (`checker::written::item_facts`).
