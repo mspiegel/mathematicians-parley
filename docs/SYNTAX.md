@@ -1230,10 +1230,12 @@ letter there, `let i ∈ {1, …, n}`, which is said once. An entry of a matrix
 over ℝ is a real number, said once by the matrix's `let` line. So is det(A),
 and the determinant of a matrix built from others, `det(A with column i
 replaced by b)`, is in the system of their entries: real when all are real,
-complex otherwise. A matrix is
-a function of two arguments, so a map of
+complex otherwise. A matrix is a function of two arguments, so a map of
 two arguments written out, `the map sending i ∈ {1, …, n}, j ∈ {1, …, m} to
-e`, is one. `the n × m matrices over ℝ` is the set of them, written where a
+e`, is one. So is a define of two arguments on those ranges, `let E(i, j) =
+e, for i ∈ {1, …, n}, j ∈ {1, …, m}`. A step saying E is a matrix cites the
+define (`membership, from D1`), and E(i, j) is its entry, read by citing the
+define as any value of a define is. `the n × m matrices over ℝ` is the set of them, written where a
 set is wanted: a function's type, a define's domain, "for all" and "there
 is". For example, `B : {0, …, n − 1} → the n × n matrices over ℂ` is a list
 of n matrices. A matrix is square when its two sizes are the same letter or

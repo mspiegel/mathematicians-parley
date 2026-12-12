@@ -601,6 +601,12 @@ index set (`det`, `adjugate`, `mul_adjugate`, `cramer`, `updateCol`,
 `aeval_self_charpoly`) apply as they stand. Only the cofactor formula,
 proved in Mathlib for `Fin`, needs a bridge.
 
+A matrix a define writes entry by entry, `let E(i, j) = e, for i ∈ {1, …,
+n}, j ∈ {1, …, m}`, is `set E : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) ℂ
+:= LeanBridges.Matrices.ofEntries (fun i j => e)`. Its equation is named by
+the define's label. A step citing the define rewrites an entry by
+`entry_ofEntries`: where i and j are in range, the entry is e.
+
 **An `algebra` step between matrices is one `linear_combination`.** Each
 cited equation is written as the checker records it. An equation times a
 number is `c • h`. One multiplied on the left by a matrix is `congrArg (fun

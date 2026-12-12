@@ -1202,6 +1202,15 @@ The hypotheses each law asks are side conditions:
   `mamucl` and the `oF` closure laws;
 - each number is in ℂ.
 
+A matrix a define writes entry by entry, E of `let E(x, y) = …, for x ∈ {1,
+…, n}, y ∈ {1, …, m}`, is the map of two arguments its define names. That
+map is held as a matrix by `gmmpocl`, from each value being in the field's
+numbers where x and y are in range, and carried to E by the define's
+equation (`eqeltrd`). An entry of a function's value is a number. Take
+C(k)(i, j), with `C : {0, …, d} → the n × n matrices over ℂ`. First C's type
+gives C(k) in its `( CC ^m ( I X. I ) )` (`elmapi`, then `ffvelcdm`), and
+then the entry is in ℂ by `fovcdmd`.
+
 ### What algebra costs
 
 | | | tokens | compressed |
