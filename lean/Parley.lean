@@ -1058,6 +1058,7 @@ public import Parley.Tests.Elaborator.AnArgumentARangePutsInItsDomain.AnArgument
 public import Parley.Tests.Elaborator.AnAssumeLineOfSeveralSentences.AnAssumeLineOfSeveralSentences
 public import Parley.Tests.Elaborator.AnAssumeLineOfSeveralSentences.AnOpeningAssumeOfSeveralSentences
 public import Parley.Tests.Elaborator.AnAtomNotSaidReal.AnOrderOfTwoRoots
+public import Parley.Tests.Elaborator.AnEntrywiseMatrix.AMatrixUnit
 public import Parley.Tests.Elaborator.AnEquationThePairsMakeTrue.AnEquationThePairsMakeTrue
 public import Parley.Tests.Elaborator.AnEquationTurnedInside.AnEquationTurnedInside
 public import Parley.Tests.Elaborator.AnExhibitAtAnIdentityElement.AnExhibitAtAnIdentityElement

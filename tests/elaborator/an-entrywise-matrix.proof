@@ -1,0 +1,72 @@
+import mundane theorem    stdlib/functions/function-value
+import mundane theorem    stdlib/functions/function-into
+import mundane theorem    stdlib/matrices/matrix-entry-of-a-sum
+
+theorem a-matrix-unit
+  note        A define of two arguments on {1, …, n} is an n × n matrix,
+              and its entries are its values.
+  let n ∈ ℕ                                                           (H1)
+  let d ∈ ℕ₀                                                          (H2)
+  let r ∈ {1, …, n}                                                   (H3)
+  let s ∈ {1, …, n}                                                   (H4)
+  let x ∈ {1, …, n}                                                   (H5)
+  let y ∈ {1, …, n}                                                   (H6)
+  assume x ≠ r                                                        (H7)
+  let B : {0, …, d} → the n × n matrices over ℂ                       (H8)
+  let w : {0, …, d} → ℂ                                               (H9)
+  then        there is C : {0, …, d} → the n × n matrices over ℂ with for all k ∈ {0, …, d}, C(k)(x, y) = B(k)(x, y)
+
+let E(i, j) = 1    if i = r and j = s
+              0    otherwise,   for i ∈ {1, …, n}, j ∈ {1, …, n}      (D1)
+    reads the matrix with a 1 at row r and column s
+let C(k) = B(k) + w(k)·E, for k ∈ {0, …, d}                           (D2)
+    reads the matrices with entry (r, s) changed
+
+1.  E ∈ the n × n matrices over ℂ
+    membership, from D1
+
+2.  For all k ∈ {0, …, d}, C(k) ∈ the n × n matrices over ℂ.
+    proof
+    let k ∈ {0, …, d}                                                 (K1)
+
+    2.1.  B(k) ∈ the n × n matrices over ℂ
+          mun:function-value f := B, from K1
+
+    2.2.  w(k) ∈ ℂ
+          mun:function-value f := w, from K1
+
+    2.3.  C(k) ∈ the n × n matrices over ℂ
+          membership, from D2, K1, 1, 2.1, 2.2
+
+3.  C : {0, …, d} → the n × n matrices over ℂ
+    mun:function-into, from 2
+    requires C is a function on {0, …, d}: from D2
+
+4.  not (x = r and y = s)
+    contradiction
+    suppose x = r and y = s                                           (S)
+
+    4.1.  x ≠ r
+          restate H7, contradicting S
+
+5.  E(x, y) = 0
+    D1, from H5, H6, 4
+
+6.  For all k ∈ {0, …, d}, C(k)(x, y) = B(k)(x, y).
+    proof
+    let k ∈ {0, …, d}                                                 (K2)
+
+    6.1.  w(k) ∈ ℂ
+          mun:function-value f := w, from K2
+
+    6.2.  C(k)(x, y) = B(k)(x, y)
+          calculation
+            C(k)(x, y) = (B(k) + w(k)·E)(x, y)           D2
+                       = B(k)(x, y) + w(k)·E(x, y)       mun:matrix-entry-of-a-sum m := n, c := w(k), X := B(k), Y := E, i := x, j := y, from H5, H6
+                       = B(k)(x, y) + w(k)·0             substitute line 5
+                       = B(k)(x, y)                      algebra
+          requires k ∈ {0, …, d}: from K2
+          requires w(k) ∈ ℂ: from 6.1
+
+7.  There is C : {0, …, d} → the n × n matrices over ℂ with for all k ∈ {0, …, d}, C(k)(x, y) = B(k)(x, y).
+    exhibit, from 3, 6

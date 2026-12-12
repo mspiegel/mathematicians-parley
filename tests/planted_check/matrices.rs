@@ -10,6 +10,8 @@ const ALGEBRA: &str = "tests/elaborator/matrix-algebra.proof";
 
 const PERMUTATIONS: &str = "tests/notations/permutations.proof";
 
+const ENTRYWISE: &str = "tests/elaborator/an-entrywise-matrix.proof";
+
 pub(super) fn cases() -> Vec<Case> {
     vec![
         // An entry's indices are in range by the entry's condition
@@ -169,6 +171,17 @@ pub(super) fn cases() -> Vec<Case> {
                 "  let σ : {1, …, m} → {1, …, m}                                       (H2)".to_string(),
             )],
             "step 1 writes sgn(σ), which asks σ ∈ the permutations of @set1, and nothing it cites or requires says so",
+        ),
+        // A define of two arguments on {1, …, n} is a matrix by the define
+        // itself; a step that does not cite it has nothing to build it from.
+        case(
+            "an entrywise matrix whose define is not cited",
+            vec![edit(
+                ENTRYWISE,
+                Some("1.  E ∈ the n × n matrices over ℂ\n    membership, from D1".to_string()),
+                "1.  E ∈ the n × n matrices over ℂ\n    membership".to_string(),
+            )],
+            "E ∈ the n × n matrices over ℂ is not built from what step 1 cites",
         ),
     ]
 }
