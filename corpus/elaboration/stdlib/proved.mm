@@ -2637,6 +2637,17 @@ $d et x $.
     ABCDEFGAFNFEOHJKFPZBQAUPBCRZSZQZDTQZUPBUQUAAUSUPGQZUTAUSVAAURGUPABUQGIACGJUBZUCZUDZUEZLUFZUGMAUTETQFURCUPCUHDETMUIAUTFURVFUJACUQQZCURQACGQVGJCGUKULCUQBUMULUNUO $.
   $}
 
+  ${
+    gsumaddonere.1 $e |- ( ph -> A e. Fin ) $.
+    gsumaddonere.2 $e |- ( ph -> A C_ W ) $.
+    gsumaddonere.3 $e |- ( ph -> B e. W ) $.
+    gsumaddonere.4 $e |- ( ph -> -. B e. A ) $.
+    gsumaddonere.5 $e |- ( ( ph /\ k e. W ) -> C e. RR ) $.
+    gsumaddonere.6 $e |- ( k = B -> C = D ) $.
+  gsumaddonere $p |- ( ph -> sum_ k e. ( A u. { B } ) C = ( sum_ k e. A C + D ) ) $=
+    ( cv wcel wa recnd gsumaddone ) ABCDEFGHIJKAFNGOPDLQMR $.
+  $}
+
 $}
 
 ${
@@ -4198,6 +4209,7 @@ $( The quotient is the witness of a "there is" binding q, and the remainder
    is said of every x; both letters are apart from the polynomial, the point
    and each other. $)
 $d q x $.  $d q F $.  $d q A $.  $d x F $.  $d x A $.
+$d q z $.  $d q k $.  $d q N $.  $d q B $.
 $( The bound letters of a root's isolation, the real function's argument
    and the least distance: each apart from the others, from the polynomial,
    its roots, the root isolated, the degree, the real function and the
@@ -4366,6 +4378,23 @@ $d k z $.  $d k ph $.  $d k N $.  $d k K $.  $d k D $.  $d k E $.  $d z B $.
     iftrued eqtrd cexp cmul csu ccoe ssidd elplyd coeeq2 r19.21bi mpteq2dva
     eqtr3d fveq1d )
     AEHFQFRZISTZDUAUBZUCZUDZGAHFQVQCUAUBZUCZUDZEVTAWCHISTZEUAUBZEAFHWAWEQWBUEWBUFVPHUGZVQWDCUAEUAVPHISUHZOWFUAUIZUJAHUAIUKULZUMZHQUMZNHIUNZUOZAWDEUAUEACUEUMZEUEUMFWIHWFCEUEOUPAWNFWIKUQNURAUSZUTVAAWDEUAAWJWDNHUAIVBZUOZVCVDAHWBVSABUEWICBRZVPVEULZVFULZFVGZUCZVHUDWBVSABCUEFXBIABCUEFIAUEVIZJKVJZJKAXBUIVKABDUEFXBIXDJLABUEXAWIDWSVFULZFVGZAXAXFUGBUEMVLVMVKVNVOVNAVTWDGUAUBZGAFHVRXGQVSUEVSUFWFVQWDDUAGUAWGPWHUJWMAWDGUAUEADUEUMZGUEUMFWIHWFDGUEPUPAXHFWILUQNURWOUTVAAWDGUAWQVCVDVD $.
+  $}
+
+  ${
+    gcoefeqre.1 $e |- ( ph -> N e. NN0 ) $.
+    gcoefeqre.2 $e |- ( ( ph /\ k e. ( 0 ... N ) ) -> A e. RR ) $.
+    gcoefeqre.3 $e |- ( ( ph /\ k e. ( 0 ... N ) ) -> B e. RR ) $.
+    gcoefeqre.4 $e |- ( ph -> A. z e. RR sum_ k e. ( 0 ... N ) ( A x. ( z ^ k ) ) = sum_ k e. ( 0 ... N ) ( B x. ( z ^ k ) ) ) $.
+    gcoefeqre.5 $e |- ( ph -> K e. ( 0 ... N ) ) $.
+    gcoefeqre.6 $e |- ( k = K -> A = D ) $.
+    gcoefeqre.7 $e |- ( k = K -> B = E ) $.
+  gcoefeqre $p |- ( ph -> D = E ) $=
+    ( cv cc0 cfz co wcel wa recnd cc cexp cmul csu cmpt wceq wral cply cfv vq
+    cr cres wmo ssidd elplyd jca wss cfn wn ax-resscn cn nnnfi nnssre ssfi
+    mpan2 mto plyexmo mp2an a1i eqidd resmpt ax-mp r19.21bi mpteq2dva eqtrid
+    eqtr4di eqcomd eleq1 reseq1 eqeq1d anbi12d moi syl3anc cvv wb sumex rgenw
+    mpteqb sylib gcoefeq )
+    ABCDEFGHIJAFQZRISTZUAZUBZCKUCZWQDLUCZABUDWOCBQZWNUETZUFTZFUGZUHZBUDWODXAUFTZFUGZUHZUIZXCXFUIZBUDUJZAXDUDUKULZUAZXGXKUAZUBUMQZXKUAZXNUNUOZXDUNUOZUIZUBZUMUPZXLXQXQUIZUBZXMXGUNUOZXQUIZUBZUBXHAXLXMABCUDFIAUDUQZJWRURZABDUDFIYFJWSURZUSXTAUNUDUTZUNVAUAZVBXTVCYJVDVAUAZVEYJVDUNUTYKVFUNVDVGVHVIUNUDXQUMVJVKVLAYBYEAXLYAYGAXQVMUSAXMYDYHAXQYCAXQBUNXFUHZYCAXQBUNXCUHZYLYIXQYMUIVCBUDUNXCVNVOABUNXCXFAXIBUNMVPVQVRYIYCYLUIVCBUDUNXFVNVOVSVTUSUSXSYBYEUMXDXGXKXKXNXDUIZXOXLXRYAXNXDXKWAYNXPXQXQXNXDUNWBWCWDXNXGUIZXOXMXRYDXNXGXKWAYOXPYCXQXNXGUNWBWCWDWEWFXCWGUAZBUDUJXHXJWHYPBUDWOXBFWIWJBUDXCXFWGWKVOWLNOPWM $.
   $}
 
 $}

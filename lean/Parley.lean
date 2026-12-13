@@ -97,10 +97,13 @@ public import Parley.Stdlib.Geometry.CircleCentreApart
 public import Parley.Stdlib.Geometry.HalfTurn
 public import Parley.Stdlib.Geometry.AngleAtCentre
 public import Parley.Stdlib.Geometry.SameArcAngles
+public import Parley.Stdlib.Matrices.DeterminantOfALinearMatrix
 public import Parley.Stdlib.Matrices.DeterminantOfALinearMatrixComplex
 public import Parley.Stdlib.Matrices.EntrywisePolynomial
 public import Parley.Stdlib.Matrices.EntrywisePolynomialComplex
+public import Parley.Stdlib.Matrices.AdjugateOfACharacteristicMatrix
 public import Parley.Stdlib.Matrices.AdjugateOfACharacteristicMatrixComplex
+public import Parley.Stdlib.Matrices.CoefficientsOfEqualMatrixPolynomials
 public import Parley.Stdlib.Matrices.CoefficientsOfEqualMatrixPolynomialsComplex
 public import Parley.Stdlib.Matrices.TraceOfACombination
 public import Parley.Stdlib.Matrices.TraceOfACombinationComplex
@@ -108,6 +111,7 @@ public import Parley.Stdlib.Matrices.TraceOfAProduct
 public import Parley.Stdlib.Matrices.TraceOfAProductComplex
 public import Parley.Stdlib.Numbers.AbsBounds
 public import Parley.Stdlib.Polynomials.ProductOfLinearFactors
+public import Parley.Stdlib.Polynomials.ProductOfLinearFactorsComplex
 public import Parley.Stdlib.Sets.SubsetAntisymmetric
 public import Parley.Stdlib.Sums.ProductIntegerTerms
 public import Parley.Stdlib.Sums.ProductConstant
@@ -2004,6 +2008,12 @@ public import Parley.Tests.Stdlib.Matrices.ARealInverseTimesTheMatrix
 public import Parley.Tests.Stdlib.Matrices.ARealTrace
 public import Parley.Tests.Stdlib.Matrices.ARealMatrixEntryOfAProduct
 public import Parley.Tests.Stdlib.Matrices.ARealSumOfEntriesSwapped
+public import Parley.Tests.Stdlib.Matrices.ARealDeterminantOfALinearMatrix
+public import Parley.Tests.Stdlib.Matrices.ARealEntrywisePolynomial
+public import Parley.Tests.Stdlib.Matrices.ARealAdjugateOfACharacteristicMatrix
+public import Parley.Tests.Stdlib.Matrices.ARealCoefficientsOfEqualMatrixPolynomials
+public import Parley.Tests.Stdlib.Matrices.ARealTraceOfACombination
+public import Parley.Tests.Stdlib.Matrices.ARealTraceOfAProduct
 public import Parley.Tests.Stdlib.Numbers.QuotientPositive
 public import Parley.Tests.Stdlib.Numbers.LessScaled
 public import Parley.Tests.Stdlib.Numbers.AbsNonneg
@@ -2073,6 +2083,8 @@ public import Parley.Tests.Stdlib.Polynomials.APolynomialContinuousOnTheReals
 public import Parley.Tests.Stdlib.Polynomials.APolynomialDifferentiableOnTheReals
 public import Parley.Tests.Stdlib.Polynomials.APolynomialDerivativeContinuous
 public import Parley.Tests.Stdlib.Polynomials.AnAlgebraicNumberIsARoot
+public import Parley.Tests.Stdlib.Polynomials.ARealProductOfLinearFactors
+public import Parley.Tests.Stdlib.Polynomials.ARealCoefficientsOfEqualPolynomials
 public import Parley.Tests.Stdlib.Reasoning.DisjunctiveSyllogismLeft
 public import Parley.Tests.Stdlib.Reasoning.ModusPonens
 public import Parley.Tests.Stdlib.Reasoning.ModusPonensForAll
@@ -2123,6 +2135,10 @@ public import Parley.Tests.Stdlib.Sums.RangeSplit
 public import Parley.Tests.Stdlib.Sums.RangeExtended
 public import Parley.Tests.Stdlib.Sums.SumComplex
 public import Parley.Tests.Stdlib.Sums.ProductSingleComplex
+public import Parley.Tests.Stdlib.Sums.ARealSumDifference
+public import Parley.Tests.Stdlib.Sums.ARealProductExtended
+public import Parley.Tests.Stdlib.Sums.ARealProductEmptyRange
+public import Parley.Tests.Stdlib.Sums.ARealSumAddOne
 public import Parley.Tests.Stdlib.Trigonometry.CosComplex
 public import Parley.Tests.Stdlib.Trigonometry.SinComplex
 public import Parley.Tests.Stdlib.Trigonometry.CosNegative

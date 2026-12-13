@@ -41,6 +41,12 @@ import theorem           stdlib/matrices/inverse-times-the-matrix
 import definition        stdlib/matrices/trace
 import mundane theorem   stdlib/matrices/matrix-entry-of-a-product
 import mundane theorem   stdlib/matrices/sum-of-entries-swapped
+import theorem           stdlib/matrices/determinant-of-a-linear-matrix
+import theorem           stdlib/matrices/entrywise-polynomial
+import theorem           stdlib/matrices/adjugate-of-a-characteristic-matrix
+import theorem           stdlib/matrices/coefficients-of-equal-matrix-polynomials
+import theorem           stdlib/matrices/trace-of-a-combination
+import theorem           stdlib/matrices/trace-of-a-product
 
 theorem a-product-with-the-adjugate
   let n ∈ ℕ                                                           (H1)
@@ -477,3 +483,62 @@ theorem a-real-sum-of-entries-swapped
 
 1.  Σ(i = 1 to n) Σ(j = 1 to m) A(i, j) = Σ(j = 1 to m) Σ(i = 1 to n) A(i, j)
     mun:sum-of-entries-swapped
+
+theorem a-real-determinant-of-a-linear-matrix
+  let m ∈ ℕ₀                                                          (H1)
+  let P be an m × m matrix over ℝ                                     (H2)
+  let Q be an m × m matrix over ℝ                                     (H3)
+  then there is c : {0, …, m} → ℝ with for all t ∈ ℝ, det(t·P − Q) = Σ(k = 0 to m) c(k)·t^k
+
+1.  there is c : {0, …, m} → ℝ with for all t ∈ ℝ, det(t·P − Q) = Σ(k = 0 to m) c(k)·t^k
+    thm:determinant-of-a-linear-matrix
+
+theorem a-real-entrywise-polynomial
+  let n ∈ ℕ                                                           (H1)
+  let d ∈ ℕ₀                                                          (H2)
+  let M : ℝ → the n × n matrices over ℝ                               (H3)
+  assume for all i ∈ {1, …, n}, for all j ∈ {1, …, n}, there is c : {0, …, d} → ℝ with for all t ∈ ℝ, M(t)(i, j) = Σ(k = 0 to d) c(k)·t^k   (H4)
+  then there is B : {0, …, d} → the n × n matrices over ℝ with for all t ∈ ℝ, M(t) = Σ(k = 0 to d) t^k·B(k)
+
+1.  there is B : {0, …, d} → the n × n matrices over ℝ with for all t ∈ ℝ, M(t) = Σ(k = 0 to d) t^k·B(k)
+    thm:entrywise-polynomial, from H4
+
+theorem a-real-adjugate-of-a-characteristic-matrix
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  then there is B : {0, …, n − 1} → the n × n matrices over ℝ with for all t ∈ ℝ, adj(t·(the n × n identity matrix) − A) = Σ(k = 0 to n − 1) t^k·B(k)
+
+1.  there is B : {0, …, n − 1} → the n × n matrices over ℝ with for all t ∈ ℝ, adj(t·(the n × n identity matrix) − A) = Σ(k = 0 to n − 1) t^k·B(k)
+    thm:adjugate-of-a-characteristic-matrix
+
+theorem a-real-coefficients-of-equal-matrix-polynomials
+  let n ∈ ℕ                                                           (H1)
+  let d ∈ ℕ₀                                                          (H2)
+  let X : {0, …, d} → the n × n matrices over ℝ                       (H3)
+  let Y : {0, …, d} → the n × n matrices over ℝ                       (H4)
+  assume for all t ∈ ℝ, Σ(m = 0 to d) t^m·X(m) = Σ(m = 0 to d) t^m·Y(m)   (H5)
+  let k ∈ {0, …, d}                                                   (H6)
+  then X(k) = Y(k)
+
+1.  X(k) = Y(k)
+    thm:coefficients-of-equal-matrix-polynomials n := n, from H5, H6
+
+theorem a-real-trace-of-a-combination
+  let n ∈ ℕ                                                           (H1)
+  let c ∈ ℝ                                                           (H2)
+  let A be an n × n matrix over ℝ                                     (H3)
+  let B be an n × n matrix over ℝ                                     (H4)
+  then tr(c·A + B) = c·tr(A) + tr(B)
+
+1.  tr(c·A + B) = c·tr(A) + tr(B)
+    thm:trace-of-a-combination
+
+theorem a-real-trace-of-a-product
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℝ                                     (H3)
+  let B be an m × n matrix over ℝ                                     (H4)
+  then tr(A·B) = tr(B·A)
+
+1.  tr(A·B) = tr(B·A)
+    thm:trace-of-a-product

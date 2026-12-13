@@ -122,3 +122,15 @@ lemma gsumaddone
   15 eleq1d gsumaddone.6 |- ( k = B -> ( C e. CC <-> D e. CC ) )
   16 rspcdva 15 14 13 |- ( ph -> D e. CC )
   17 fsumsplitsn 1 2 gsumaddone.1 gsumaddone.3 gsumaddone.4 9 gsumaddone.6 16 |- ( ph -> sum_ k e. ( A u. { B } ) C = ( sum_ k e. A C + D ) )
+
+# As gsumaddone, for terms that are real numbers.
+lemma gsumaddonere
+  hypothesis gsumaddonere.1 |- ( ph -> A e. Fin )
+  hypothesis gsumaddonere.2 |- ( ph -> A C_ W )
+  hypothesis gsumaddonere.3 |- ( ph -> B e. W )
+  hypothesis gsumaddonere.4 |- ( ph -> -. B e. A )
+  hypothesis gsumaddonere.5 |- ( ( ph /\ k e. W ) -> C e. RR )
+  hypothesis gsumaddonere.6 |- ( k = B -> C = D )
+  |- ( ph -> sum_ k e. ( A u. { B } ) C = ( sum_ k e. A C + D ) )
+  1 recnd gsumaddonere.5 |- ( ( ph /\ k e. W ) -> C e. CC )
+  2 gsumaddone gsumaddonere.1 gsumaddonere.2 gsumaddonere.3 gsumaddonere.4 1 gsumaddonere.6 |- ( ph -> sum_ k e. ( A u. { B } ) C = ( sum_ k e. A C + D ) )

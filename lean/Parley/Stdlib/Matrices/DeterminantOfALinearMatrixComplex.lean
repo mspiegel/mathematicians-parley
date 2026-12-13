@@ -53,7 +53,7 @@ public import Parley.Items.Stdlib.Matrices
 public import Parley.Items.Stdlib.Numbers
 public import Parley.Items.Stdlib.Sets
 public import Parley.Items.Stdlib.Sums
-public import Parley.Stdlib.Polynomials.ProductOfLinearFactors
+public import Parley.Stdlib.Polynomials.ProductOfLinearFactorsComplex
 
 /-! Written from corpus/stdlib/matrices.proof by parley build lean. -/
 
@@ -74,7 +74,7 @@ theorem determinant_of_a_linear_matrix_complex (m : ℤ) (hH1 : 0 ≤ m) (P : Ma
     -- 2.3. membership, from 2.1, 2.2
     exact trivial
   -- 3. induction on Y starting at ∅
-  have r57_1 : (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)).Finite := by exact s1
+  have r306_1 : (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)).Finite := by exact s1
   have s3 : ∀ Y ∈ 𝒫 (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)), ∃ c : ℤ → ℂ, Set.MapsTo c (Set.Icc (0 : ℤ) m : Set ℤ) (Set.univ : Set ℂ) ∧ (∀ t : ℂ, (∑ᶠ τ ∈ Y, ((LeanBridges.Functions.sgn τ : ℂ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℂ)) : ℂ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℂ))) := by
     refine LeanBridges.Sets.subset_induction s1 ?_ ?_
     · skip
@@ -98,11 +98,11 @@ theorem determinant_of_a_linear_matrix_complex (m : ℤ) (hH1 : 0 ≤ m) (P : Ma
         -- 3.3.3. instantiate t := t in line 2
         have s3_3_3 : ∀ τ ∈ LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ), True := by intro τ h_τ; exact (s2 t τ h_τ)
         -- 3.3.4. calculation
-        have r101_1 : 0 ≤ m := by linarith only [hH1]
+        have r350_1 : 0 ≤ m := by linarith only [hH1]
         calc (∑ᶠ τ ∈ (∅ : Set (↥((Set.Icc (1 : ℤ) m : Set ℤ)) → ℤ)), ((LeanBridges.Functions.sgn τ : ℂ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℂ)) : ℂ)) = 0 := by exact (Parley.Items.Stdlib.Sums.mun_sum_empty_set_complex (X := LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)) (t := (fun τ : ↥((Set.Icc (1 : ℤ) m : Set ℤ)) → ℤ => (LeanBridges.Functions.sgn τ : ℂ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℂ)))))
           _ = ((m : ℂ) - 0 + 1) * 0 := by ring_nf
           _ = (∑ k ∈ Finset.Icc (0 : ℤ) m, (0 : ℂ)) := by
-              have hI : (∑ k ∈ Finset.Icc (0 : ℤ) m, (0 : ℂ)) = ((m : ℂ) - 0 + 1) * 0 := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_constant (a := (0 : ℤ)) (b := m) r101_1 (c := (0 : ℂ)))); push_cast at h ⊢; exact h)
+              have hI : (∑ k ∈ Finset.Icc (0 : ℤ) m, (0 : ℂ)) = ((m : ℂ) - 0 + 1) * 0 := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_constant (a := (0 : ℤ)) (b := m) r350_1 (c := (0 : ℂ)))); push_cast at h ⊢; exact h)
               exact hI.symm
           _ = (∑ k ∈ Finset.Icc (0 : ℤ) m, (z k * t ^ k.toNat : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise_complex (t := (fun k : ℤ => (0 : ℂ))) (u := (fun k : ℤ => z k * t ^ k.toNat)) (a := (0 : ℤ)) (b := m) (fun k h_k => (s3_3_1 k h_k).symm))
       -- 3.4. exhibit, from 3.2, 3.3
@@ -127,8 +127,8 @@ theorem determinant_of_a_linear_matrix_complex (m : ℤ) (hH1 : 0 ≤ m) (P : Ma
       -- 3.10. mun:function-into, from 3.9
       -- 3.11. membership, from D3
       -- 3.12. mun:function-into, from 3.11
-      -- 3.13. thm:product-of-linear-factors, from 3.10, 3.12
-      have s3_13 : ∃ g : ℤ → ℂ, Set.MapsTo g (Set.Icc (0 : ℤ) m : Set ℤ) (Set.univ : Set ℂ) ∧ (∀ t : ℂ, (∏ x ∈ Finset.Icc (1 : ℤ) m, (t * p x - q x : ℂ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (g k * t ^ k.toNat : ℂ))) := by exact (Parley.Stdlib.Polynomials.ProductOfLinearFactors.product_of_linear_factors (m := m) hH1 (p := p) (q := q))
+      -- 3.13. thm:product-of-linear-factors-complex, from 3.10, 3.12
+      have s3_13 : ∃ g : ℤ → ℂ, Set.MapsTo g (Set.Icc (0 : ℤ) m : Set ℤ) (Set.univ : Set ℂ) ∧ (∀ t : ℂ, (∏ x ∈ Finset.Icc (1 : ℤ) m, (t * p x - q x : ℂ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (g k * t ^ k.toNat : ℂ))) := by exact (Parley.Stdlib.Polynomials.ProductOfLinearFactorsComplex.product_of_linear_factors_complex (m := m) hH1 (p := p) (q := q))
       -- 3.14. obtain g from line 3.13
       obtain ⟨g, _, s3_14⟩ := s3_13
       -- 3.15. mun:sign-complex n := m, σ := a, from 3.5
@@ -190,8 +190,8 @@ theorem determinant_of_a_linear_matrix_complex (m : ℤ) (hH1 : 0 ≤ m) (P : Ma
       -- 3.19. exhibit, from 3.17, 3.18
       exact ⟨d, Set.mapsTo_univ _ _, s3_18⟩
   -- 4. instantiate Y := the permutations of {1, …, m} in line 3
-  have r254_1 : LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ) ⊆ LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)))
-  have s4 : ∃ c : ℤ → ℂ, Set.MapsTo c (Set.Icc (0 : ℤ) m : Set ℤ) (Set.univ : Set ℂ) ∧ (∀ t : ℂ, (∑ᶠ τ ∈ (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)), ((LeanBridges.Functions.sgn τ : ℂ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℂ)) : ℂ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℂ))) := by exact (s3 (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)) r254_1)
+  have r503_1 : LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ) ⊆ LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)))
+  have s4 : ∃ c : ℤ → ℂ, Set.MapsTo c (Set.Icc (0 : ℤ) m : Set ℤ) (Set.univ : Set ℂ) ∧ (∀ t : ℂ, (∑ᶠ τ ∈ (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)), ((LeanBridges.Functions.sgn τ : ℂ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℂ)) : ℂ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℂ))) := by exact (s3 (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)) r503_1)
   -- 5. obtain c from line 4
   obtain ⟨c, _, s5⟩ := s4
   -- 6. proof

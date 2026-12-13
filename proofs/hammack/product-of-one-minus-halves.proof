@@ -2,7 +2,7 @@ import mundane theorem    stdlib/numbers/exponent-step
 import mundane theorem    stdlib/numbers/power-nat
 import mundane theorem    stdlib/numbers/reciprocal-order
 import mundane theorem    stdlib/numbers/reciprocal-positive
-import mundane theorem    stdlib/sums/product-extended
+import mundane theorem    stdlib/sums/product-extended-set
 import mundane theorem    stdlib/sums/product-real
 import mundane theorem    stdlib/sums/product-single
 import theorem            proofs/hammack/product-step-bound/product-step-bound
@@ -88,7 +88,7 @@ theorem product-of-one-minus-halves
 
     1.10. ∏(k ∈ {1, …, m + 1}) (1 − 1/2^k) ≥ 1/4 + 1/2^(m + 1 + 1)
           calculation
-            ∏(k ∈ {1, …, m + 1}) (1 − 1/2^k) = (∏(k ∈ {1, …, m}) (1 − 1/2^k))·(1 − 1/2^(m + 1))    mun:product-extended a := 1, n := m
+            ∏(k ∈ {1, …, m + 1}) (1 − 1/2^k) = (∏(k ∈ {1, …, m}) (1 − 1/2^k))·(1 − 1/2^(m + 1))    mun:product-extended-set a := 1, n := m
                                              ≥ 1/4 + 1/2^(m + 1)/2                                 thm:product-step-bound t := 1/2^(m + 1), p := ∏(k ∈ {1, …, m}) (1 − 1/2^k), from IH, 1.5, 1.6, 1.7
                                              = 1/4 + 1/(2^(m + 1)·2)                               1.9
                                              = 1/4 + 1/2^(m + 1 + 1)                               substitute line 1.8

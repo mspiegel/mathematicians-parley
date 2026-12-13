@@ -6,6 +6,8 @@ import theorem            stdlib/polynomials/roots-isolated
 import theorem            stdlib/polynomials/polynomial-on-the-reals
 import theorem            stdlib/polynomials/algebraic-root
 import definition         stdlib/polynomials/transcendental
+import theorem           stdlib/polynomials/product-of-linear-factors
+import theorem           stdlib/polynomials/coefficients-of-equal-polynomials
 
 theorem a-transcendental-number-is-not-algebraic
   let β ∈ ℝ                                                           (H1)
@@ -119,3 +121,23 @@ theorem an-algebraic-number-is-a-root
 1.  There is G : ℂ → ℂ with (G is a polynomial with integer coefficients
     and deg(G) ∈ ℕ and G(β) = 0).
     thm:algebraic-root α := β, from H2
+
+theorem a-real-product-of-linear-factors
+  let m ∈ ℕ₀                                                          (H1)
+  let p : {1, …, m} → ℝ                                               (H2)
+  let q : {1, …, m} → ℝ                                               (H3)
+  then there is c : {0, …, m} → ℝ with for all t ∈ ℝ, ∏(x = 1 to m) (t·p(x) − q(x)) = Σ(k = 0 to m) c(k)·t^k
+
+1.  there is c : {0, …, m} → ℝ with for all t ∈ ℝ, ∏(x = 1 to m) (t·p(x) − q(x)) = Σ(k = 0 to m) c(k)·t^k
+    thm:product-of-linear-factors
+
+theorem a-real-coefficients-of-equal-polynomials
+  let d ∈ ℕ₀                                                          (H1)
+  let a : {0, …, d} → ℝ                                               (H2)
+  let b : {0, …, d} → ℝ                                               (H3)
+  assume for all t ∈ ℝ, Σ(j = 0 to d) a(j)·t^j = Σ(j = 0 to d) b(j)·t^j   (H4)
+  let k ∈ {0, …, d}                                                   (H5)
+  then a(k) = b(k)
+
+1.  a(k) = b(k)
+    thm:coefficients-of-equal-polynomials, from H4, H5

@@ -45,9 +45,9 @@ mundane theorem sum-integer
   metamath-hypotheses none, H2
   lean-proof  by simp_all
 
-mundane theorem sum-difference
+mundane theorem sum-difference-integer
   let n ∈ ℕ₀                                                          (H1)
-  let t : ℕ₀ → ℤ                                                      (H2)
+  let t : ℕ₀ → ℤ                                                   (H2)
   let u : ℕ₀ → ℤ                                                      (H3)
   then        Σ(k = 0 to n) (t(k) − u(k)) = Σ(k = 0 to n) t(k) − Σ(k = 0 to n) u(k)
   metamath-proof fsumsub
@@ -211,6 +211,18 @@ mundane theorem sum-add-complex
   note        `sum-add` for terms that are complex numbers.
   lean-proof  Finset.sum_add_distrib
 
+mundane theorem sum-difference
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  let t : {a, …, b} → ℝ                                               (H3)
+  let u : {a, …, b} → ℝ                                               (H4)
+  then        Σ(k = a to b) (t(k) − u(k)) = Σ(k = a to b) t(k) − Σ(k = a to b) u(k)
+  metamath-proof fsumsub
+  metamath-hypotheses none, H3, H4
+  note        `sum-difference-integer` over any range, for terms that are
+              real numbers.
+  lean-proof  Finset.sum_sub_distrib t u
+
 mundane theorem sum-difference-complex
   let a ∈ ℤ                                                           (H1)
   let b ∈ ℤ                                                           (H2)
@@ -219,7 +231,8 @@ mundane theorem sum-difference-complex
   then        Σ(k = a to b) (t(k) − u(k)) = Σ(k = a to b) t(k) − Σ(k = a to b) u(k)
   metamath-proof fsumsub
   metamath-hypotheses none, H3, H4
-  note        `sum-difference` over any range, for terms that are complex numbers.
+  note        `sum-difference-integer` over any range, for terms that are
+              complex numbers.
   lean-proof  Finset.sum_sub_distrib t u
 
 mundane theorem sum-termwise
@@ -307,8 +320,8 @@ mundane theorem product-single
   metamath-hypotheses none, H1, H1 H2
   lean-proof  lean-bridges/sums/product-single
 
-mundane theorem product-extended
-  let a ∈ ℤ                                                           (H1)
+mundane theorem product-extended-set
+  let a ∈ ℤ                                                          (H1)
   let n ∈ ℤ                                                           (H2)
   assume n ≥ a                                                        (H3)
   let t : {a, …, n + 1} → ℝ                                           (H4)
@@ -318,6 +331,20 @@ mundane theorem product-extended
   note        As sum-extended, for a product: the last factor split off.
   lean-proof  lean-bridges/sums/product-extended
 
+mundane theorem product-extended
+  let a ∈ ℤ                                                           (H1)
+  let n ∈ ℤ                                                           (H2)
+  assume a ≤ n + 1                                                    (H3)
+  let t : {a, …, n + 1} → ℝ                                           (H4)
+  then        ∏(k = a to n + 1) t(k) = (∏(k = a to n) t(k))·t(n + 1)
+  metamath-proof metamath-bridges/ranges/gfprodp1
+  metamath-hypotheses H1, H2, H3, H4, none
+  note        `product-extended-set` with the product written over a range,
+              as a determinant's is, and from the empty product on: at
+              n = a − 1 the product to n has no factors, so an induction
+              from 0 over a product from 1 takes its step at 0 too.
+  lean-proof  lean-bridges/sums/product-extended-from
+
 mundane theorem product-extended-complex
   let a ∈ ℤ                                                           (H1)
   let n ∈ ℤ                                                           (H2)
@@ -326,7 +353,7 @@ mundane theorem product-extended-complex
   then        ∏(k = a to n + 1) t(k) = (∏(k = a to n) t(k))·t(n + 1)
   metamath-proof metamath-bridges/ranges/gfprodp1
   metamath-hypotheses H1, H2, H3, H4, none
-  note        `product-extended` for factors that are complex numbers, the
+  note        `product-extended-set` for factors that are complex numbers, the
               product written over a range, as a determinant's is, and from
               the empty product on: at n = a − 1 the product to n has no
               factors, so an induction from 0 over a product from 1 takes
@@ -342,6 +369,19 @@ mundane theorem product-single-complex
   note        `product-single` for a factor that is a complex number, the
               product written over a range.
   lean-proof  lean-bridges/sums/product-single
+
+mundane theorem product-empty-range
+  let a ∈ ℤ                                                           (H1)
+  let b ∈ ℤ                                                           (H2)
+  assume b < a                                                        (H3)
+  let t : {a, …, b} → ℝ                                               (H4)
+  then        ∏(k = a to b) t(k) = 1
+  metamath-proof metamath-bridges/ranges/gfprod0
+  metamath-hypotheses H1, H2, H3
+  note        A range that ends before it starts has no factors, and their
+              product is 1: ∏(x = 1 to 0) of anything is 1, the base case of
+              an induction from 0 over a product from 1.
+  lean-proof  by (simp_all; done)
 
 mundane theorem product-empty-range-complex
   let a ∈ ℤ                                                           (H1)
@@ -559,8 +599,9 @@ mundane theorem sum-empty-range
   lean-proof  by (simp_all; done)
 
 mundane theorem sum-empty-set
-  let t : ℤ → ℝ                                                       (H1)
-  then        Σ(k ∈ ∅) t(k) = 0
+  let X be a set                                                      (H1)
+  let t : X → ℝ                                                       (H2)
+  then        Σ(x ∈ ∅) t(x) = 0
   metamath-proof sum0
   note        A sum over a set with no members is 0.
   lean-proof  by exact finsum_mem_empty
@@ -708,6 +749,21 @@ mundane theorem product-add-one
   note        A member added to a finite set multiplies the product by its
               term, the step of an induction over the parts of a finite set.
   lean-proof  by rw [Set.union_singleton, finprod_mem_insert _ h4 h2, mul_comm]
+
+mundane theorem sum-add-one
+  let X be a set                                                      (H1)
+  let Y ⊆ X                                                           (H2)
+  assume Y is finite                                                  (H3)
+  let a ∈ X                                                           (H4)
+  assume a ∉ Y                                                        (H5)
+  let t : X → ℝ                                                       (H6)
+  then        Σ(x ∈ Y ∪ {a}) t(x) = Σ(x ∈ Y) t(x) + t(a)
+  metamath-proof metamath-bridges/induction/gsumaddonere
+  metamath-hypotheses H3, H2, H4, H5, H6, none
+  note        A member added to a finite set adds its term to the sum, as
+              `product-add-one` multiplies the product by it, for terms
+              that are real numbers.
+  lean-proof  by rw [Set.union_singleton, finsum_mem_insert _ h4 h2, add_comm]
 
 mundane theorem sum-add-one-complex
   let X be a set                                                      (H1)

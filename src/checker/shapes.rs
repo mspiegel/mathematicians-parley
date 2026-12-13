@@ -132,6 +132,33 @@ impl Shape {
 /// matrix has complex entries.
 /// Whether a set a `let` line puts a number letter in holds only real
 /// numbers: ℝ or a system within it, or a range of integers.
+/// The letters the binders of a theorem's claims bind, `for all t ∈ S` and
+/// `there is t ∈ S`, sorted by their set.
+#[derive(Default)]
+struct BoundLetters {
+    /// Bound over ℝ, a system within it, or a range of integers.
+    real: BTreeSet<String>,
+    /// Bound over any other set.
+    wider: BTreeSet<String>,
+}
+
+impl BoundLetters {
+    fn read(&mut self, node: &Node) {
+        if let (FOR_ALL | THERE_IS, [x, set, _]) = (node.notation(), node.children()) {
+            if x.is_name() {
+                let into = match real_set(set) {
+                    true => &mut self.real,
+                    false => &mut self.wider,
+                };
+                into.insert(x.text().to_string());
+            }
+        }
+        for child in node.children() {
+            self.read(child);
+        }
+    }
+}
+
 fn real_set(set: &Node) -> bool {
     match set.notation() {
         NUMBER_SYSTEMS => {
@@ -234,6 +261,28 @@ impl Shapes {
         for body in lets.chain(obtained) {
             out.read_let(&Introduction::read(body), env.g, sorts);
         }
+        let mut claims: Vec<Written> = thm
+            .hypotheses
+            .iter()
+            .filter(|h| h.kind != Intro::Let)
+            .map(|h| h.body(&thm.path))
+            .collect();
+        claims.push(thm.stated());
+        claims.extend(thm.steps.iter().map(|s| s.claim.clone()));
+        let mut trees = Vec::new();
+        for w in &claims {
+            for sentence in w.sentences() {
+                // A sentence that does not read is `check_formulas`'s to
+                // report.
+                if let Ok(node) = sentence.read(env.g, sorts) {
+                    trees.push(node);
+                }
+            }
+        }
+        for tree in &trees {
+            out.read_binders(tree);
+        }
+        out.read_bound_letters(&trees);
         for d in &thm.defines {
             let at = WrittenAt {
                 path: &thm.path,
@@ -283,6 +332,19 @@ impl Shapes {
             }
         }
         out
+    }
+
+    /// The letters bound by `for all t ∈ ℝ` or `there is t ∈ ℝ` in `trees`,
+    /// put among the real numbers, as a `let` line's are: within its binder
+    /// the letter is a real number. A letter a binder elsewhere takes over
+    /// a wider set is left out, a letter being one name across a theorem.
+    pub fn read_bound_letters(&mut self, trees: &[Node]) {
+        let mut bound = BoundLetters::default();
+        for tree in trees {
+            bound.read(tree);
+        }
+        self.real_numbers
+            .extend(bound.real.difference(&bound.wider).cloned());
     }
 
     /// The shape a `let` line gives its letter, where it is a matrix or a

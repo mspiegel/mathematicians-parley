@@ -536,9 +536,11 @@ impl<'a> Library<'a> {
             Some(&i) => said.extend(self.records[i].stated()),
             None => said.extend(self.proved.get(name).map(|k| k.thm.stated())),
         }
-        for tree in self.trees(&said, h.sorts) {
-            out.read_binders(&tree);
+        let trees = self.trees(&said, h.sorts);
+        for tree in &trees {
+            out.read_binders(tree);
         }
+        out.read_bound_letters(&trees);
         Some(out)
     }
 

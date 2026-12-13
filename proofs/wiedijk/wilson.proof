@@ -31,7 +31,7 @@ import mundane theorem    stdlib/sums/product-reindex
 import mundane theorem    stdlib/sums/product-of-products
 import mundane theorem    stdlib/sums/product-of-ones
 import mundane theorem    stdlib/sums/product-integer
-import mundane theorem    stdlib/sums/product-extended
+import mundane theorem    stdlib/sums/product-extended-set
 import mundane theorem    stdlib/sums/product-first
 import definition         stdlib/sums/range-between
 import mundane theorem    stdlib/sums/range-inside
@@ -635,7 +635,7 @@ theorem wilson
           mun:factorial-product n := p − 1, from 5.20
 
     5.22. ∏(k = 1 to p − 2 + 1) k = (∏(k = 1 to p − 2) k)·(p − 2 + 1)
-          mun:product-extended a := 1, n := p − 2
+          mun:product-extended-set a := 1, n := p − 2
           requires p − 2 ≥ 1: inequalities, from 5.2
 
     5.23. ∏(k = 1 to p − 1) k = (∏(k = 1 to p − 2) k)·(p − 1)

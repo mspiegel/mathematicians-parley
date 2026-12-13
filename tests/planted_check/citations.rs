@@ -697,7 +697,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("1.  ∏(k = 1 to n + 1) t(k) = (∏(k = 1 to n) t(k))·t(n + 1)\n".to_string()),
                 "1.  ∏(k = 1 to n + 1) t(k) = (∏(k ∈ {0, …, n}) t(k))·t(n + 1)\n".to_string(),
             )],
-            "step 1 claims something that mun:product-extended does not conclude",
+            "step 1 claims something that mun:product-extended-set does not conclude",
         ),
         // A power whose exponent is whole is the product of copies, which
         // the principal power's item does not conclude.
@@ -767,9 +767,9 @@ pub(super) fn cases() -> Vec<Case> {
         case(
             "read an item's summand two ways",
             vec![
-                edit("proofs/wiedijk/divisibility-by-three.proof", Some("      3 divides Σ(k = 0 to n) d(k)·10^k − Σ(k = 0 to n) d(k)      mun:sum-difference".to_string()), "      3 divides Σ(k = 0 to n) d(k) − Σ(k = 0 to n) d(k)      mun:sum-difference".to_string()),
+                edit("proofs/wiedijk/divisibility-by-three.proof", Some("      3 divides Σ(k = 0 to n) d(k)·10^k − Σ(k = 0 to n) d(k)      mun:sum-difference-integer".to_string()), "      3 divides Σ(k = 0 to n) d(k) − Σ(k = 0 to n) d(k)      mun:sum-difference-integer".to_string()),
             ],
-            "step 3 claims something that mun:sum-difference does not conclude",
+            "step 3 claims something that mun:sum-difference-integer does not conclude",
         ),
         // A congruence's two sides stand in no order, and its modulus where
         // it is written.

@@ -88,9 +88,9 @@ theorem entrywise_polynomial (n : ℤ) (hH1 : 0 < n) (d : ℤ) (hH2 : 0 ≤ d) (
       -- 1.7. obtain B from line 1.6
       obtain ⟨B, s1_7a, s1_7b⟩ := s1_6
       -- 1.8. def:range-between k := m + 1, a := 1, b := n
-      have r333_1 : 1 ≤ m + 1 := by linarith only [hK]
-      have r333_2 : m + 1 ≤ n := by exact hC3
-      have s1_8 : m + 1 ∈ Finset.Icc (1 : ℤ) n := ((Parley.Items.Stdlib.Sums.def_range_between (k := m + 1) (a := (1 : ℤ)) (b := n))).mpr ⟨r333_1, r333_2⟩
+      have r582_1 : 1 ≤ m + 1 := by linarith only [hK]
+      have r582_2 : m + 1 ≤ n := by exact hC3
+      have s1_8 : m + 1 ∈ Finset.Icc (1 : ℤ) n := ((Parley.Items.Stdlib.Sums.def_range_between (k := m + 1) (a := (1 : ℤ)) (b := n))).mpr ⟨r582_1, r582_2⟩
       -- 1.9. induction on l starting at 0
       have s1_9 : ∀ l : ℤ, 0 ≤ l → l ≤ n → (∃ C : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ, Set.MapsTo C (Set.Icc (0 : ℤ) d : Set ℤ) (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ)) ∧ (∀ x : ℤ, x ∈ Finset.Icc 1 n → (∀ y : ℤ, y ∈ Finset.Icc 1 n → (∀ t : ℝ, x ≤ m ∨ x = m + 1 ∧ y ≤ l → LeanBridges.Matrices.entry (M t) x y = (∑ k ∈ Finset.Icc (0 : ℤ) d, (t ^ k.toNat * LeanBridges.Matrices.entry (C k) x y : ℝ)))))) := by
         intro l h_l
@@ -131,16 +131,16 @@ theorem entrywise_polynomial (n : ℤ) (hH1 : 0 < n) (d : ℤ) (hH2 : 0 ≤ d) (
           -- 1.9.5. obtain C from line 1.9.4
           obtain ⟨C, s1_9_5a, s1_9_5b⟩ := s1_9_4
           -- 1.9.6. def:range-between k := l + 1, a := 1, b := n
-          have r391_1 : 1 ≤ l + 1 := by linarith only [hK7]
-          have r391_2 : l + 1 ≤ n := by exact hC8
-          have s1_9_6 : l + 1 ∈ Finset.Icc (1 : ℤ) n := ((Parley.Items.Stdlib.Sums.def_range_between (k := l + 1) (a := (1 : ℤ)) (b := n))).mpr ⟨r391_1, r391_2⟩
+          have r640_1 : 1 ≤ l + 1 := by linarith only [hK7]
+          have r640_2 : l + 1 ≤ n := by exact hC8
+          have s1_9_6 : l + 1 ∈ Finset.Icc (1 : ℤ) n := ((Parley.Items.Stdlib.Sums.def_range_between (k := l + 1) (a := (1 : ℤ)) (b := n))).mpr ⟨r640_1, r640_2⟩
           -- 1.9.7. instantiate i := m + 1, j := l + 1 in H4, from 1.8, 1.9.6
           have s1_9_7 : ∃ c : ℤ → ℝ, Set.MapsTo c (Set.Icc (0 : ℤ) d : Set ℤ) (Set.univ : Set ℝ) ∧ (∀ t : ℝ, LeanBridges.Matrices.entry (M t) (m + 1) (l + 1) = (∑ k ∈ Finset.Icc (0 : ℤ) d, (c k * t ^ k.toNat : ℝ))) := by exact (hH4 (m + 1) s1_8 (l + 1) s1_9_6)
           -- 1.9.8. obtain c from line 1.9.7
           obtain ⟨c, _, s1_9_8⟩ := s1_9_7
           set E : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ := LeanBridges.Matrices.ofEntries (fun i : ℤ => fun j : ℤ => @ite _ (i = m + 1 ∧ j = l + 1) (Classical.propDecidable (i = m + 1 ∧ j = l + 1)) 1 0) with hD2
-          have r405_1 : m + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_8
-          have r405_2 : l + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_9_6
+          have r654_1 : m + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_8
+          have r654_2 : l + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_9_6
           set w : ℤ → ℝ := fun k : ℤ => c k - LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) with hD3
           set F : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ := fun k : ℤ => C k + w k • E with hD4
           -- 1.9.9. membership, from D2
@@ -188,7 +188,7 @@ theorem entrywise_polynomial (n : ℤ) (hH1 : 0 < n) (d : ℤ) (hH2 : 0 ≤ d) (
               have hK11_bounds := Finset.mem_Icc.mp hK11
               -- 1.9.14.4.1. mun:function-value f := w, from K11, 1.9.11
               -- 1.9.14.4.2. calculation
-              have r481_1 : k ∈ Finset.Icc (0 : ℤ) d := by exact hK11
+              have r730_1 : k ∈ Finset.Icc (0 : ℤ) d := by exact hK11
               have s1_9_14_4_2 : LeanBridges.Matrices.entry (F k) x y = LeanBridges.Matrices.entry (C k) x y := by
                 calc LeanBridges.Matrices.entry (F k) x y = LeanBridges.Matrices.entry (C k + w k • E) x y := by simp (disch := omega) only [hD4]
                   _ = LeanBridges.Matrices.entry (C k) x y + w k * LeanBridges.Matrices.entry E x y := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_sum (n := n) hH1 (m := n) hH1 (c := w k) (X := C k) (Y := E) (i := x) hK8 (j := y) hK9)
@@ -208,23 +208,23 @@ theorem entrywise_polynomial (n : ℤ) (hH1 : 0 < n) (d : ℤ) (hH2 : 0 ≤ d) (
           -- 1.9.18. D2, from 1.8, 1.9.6, 1.9.17
           have s1_9_18 : LeanBridges.Matrices.entry E (m + 1) (l + 1) = 1 := by simp (disch := omega) only [hD2, LeanBridges.Matrices.entry_ofEntries _ s1_8 s1_9_6, ↓ite_eq_left s1_9_17]
           -- 1.9.19. proof
-          have r510_1 : m + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_8
-          have r510_2 : l + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_9_6
+          have r759_1 : m + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_8
+          have r759_2 : l + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_9_6
           have s1_9_19 : ∀ k : ℤ, k ∈ Finset.Icc 0 d → LeanBridges.Matrices.entry (F k) (m + 1) (l + 1) = c k := by
             intro k hK12
             have hK12_bounds := Finset.mem_Icc.mp hK12
             -- 1.9.19.1. mun:function-value f := w, from K12, 1.9.11
             -- 1.9.19.2. mun:function-value f := c, from K12, 1.9.8
             -- 1.9.19.3. D3, from K12
-            have r522_1 : m + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_8
-            have r522_2 : l + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_9_6
+            have r771_1 : m + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_8
+            have r771_2 : l + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_9_6
             have s1_9_19_3 : w k = c k - LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) := by simp (disch := omega) only [hD3]
             -- 1.9.19.4. calculation
-            have r527_1 : k ∈ Finset.Icc (0 : ℤ) d := by exact hK12
-            have r527_2 : m + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_8
-            have r527_3 : l + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_9_6
+            have r776_1 : k ∈ Finset.Icc (0 : ℤ) d := by exact hK12
+            have r776_2 : m + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_8
+            have r776_3 : l + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_9_6
             calc LeanBridges.Matrices.entry (F k) (m + 1) (l + 1) = LeanBridges.Matrices.entry (C k + w k • E) (m + 1) (l + 1) := by simp (disch := omega) only [hD4]
-              _ = LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + w k * LeanBridges.Matrices.entry E (m + 1) (l + 1) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_sum (n := n) hH1 (m := n) hH1 (c := w k) (X := C k) (Y := E) (i := m + 1) r527_2 (j := l + 1) r527_3)
+              _ = LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + w k * LeanBridges.Matrices.entry E (m + 1) (l + 1) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_sum (n := n) hH1 (m := n) hH1 (c := w k) (X := C k) (Y := E) (i := m + 1) r776_2 (j := l + 1) r776_3)
               _ = LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + w k * 1 := congrArg (fun t : ℝ => LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + w k * t) s1_9_18
               _ = LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + (c k - LeanBridges.Matrices.entry (C k) (m + 1) (l + 1)) * 1 := congrArg (fun t : ℝ => LeanBridges.Matrices.entry (C k) (m + 1) (l + 1) + t * 1) s1_9_19_3
               _ = c k := by ring_nf
@@ -265,23 +265,23 @@ theorem entrywise_polynomial (n : ℤ) (hH1 : 0 < n) (d : ℤ) (hH2 : 0 ≤ d) (
                 exact (s1_9_14 x hK13 y hK14 t s1_9_20_1_6_4)
               · skip
                 -- 1.9.20.1.6.6. proof
-                have r595_1 : m + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_8
-                have r595_2 : l + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_9_6
+                have r844_1 : m + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_8
+                have r844_2 : l + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_9_6
                 have s1_9_20_1_6_6 : ∀ k : ℤ, k ∈ Finset.Icc 0 d → t ^ k.toNat * LeanBridges.Matrices.entry (F k) (m + 1) (l + 1) = c k * t ^ k.toNat := by
                   intro k hK16
                   have hK16_bounds := Finset.mem_Icc.mp hK16
                   -- 1.9.20.1.6.6.1. instantiate k := k in line 1.9.19, from K16
-                  have r601_1 : m + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_8
-                  have r601_2 : l + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_9_6
+                  have r850_1 : m + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_8
+                  have r850_2 : l + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_9_6
                   have s1_9_20_1_6_6_1 : LeanBridges.Matrices.entry (F k) (m + 1) (l + 1) = c k := by exact (s1_9_19 k hK16)
                   -- 1.9.20.1.6.6.2. calculation
-                  have r606_1 : m + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_8
-                  have r606_2 : l + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_9_6
+                  have r855_1 : m + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_8
+                  have r855_2 : l + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_9_6
                   calc t ^ k.toNat * LeanBridges.Matrices.entry (F k) (m + 1) (l + 1) = t ^ k.toNat * c k := congrArg (fun u : ℝ => t ^ k.toNat * u) s1_9_20_1_6_6_1
                     _ = c k * t ^ k.toNat := by ring1
                 -- 1.9.20.1.6.7. calculation
-                have r614_1 : m + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_8
-                have r614_2 : l + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_9_6
+                have r863_1 : m + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_8
+                have r863_2 : l + 1 ∈ Finset.Icc (1 : ℤ) n := by exact s1_9_6
                 calc LeanBridges.Matrices.entry (M t) x y = LeanBridges.Matrices.entry (M t) (m + 1) y := congrArg (fun u : ℤ => LeanBridges.Matrices.entry (M t) u y) s1_9_20_1_3
                   _ = LeanBridges.Matrices.entry (M t) (m + 1) (l + 1) := congrArg (fun u : ℤ => LeanBridges.Matrices.entry (M t) (m + 1) u) hC16
                   _ = (∑ k ∈ Finset.Icc (0 : ℤ) d, (c k * t ^ k.toNat : ℝ)) := by exact (s1_9_8 t)
@@ -291,8 +291,8 @@ theorem entrywise_polynomial (n : ℤ) (hH1 : 0 < n) (d : ℤ) (hH2 : 0 ≤ d) (
           -- 1.9.21. exhibit, from 1.9.13, 1.9.20
           exact ⟨F, Set.mapsTo_univ _ _, s1_9_20⟩
       -- 1.10. instantiate l := n in line 1.9
-      have r628_1 : n ≤ n := by linarith
-      have s1_10 : ∃ C : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ, Set.MapsTo C (Set.Icc (0 : ℤ) d : Set ℤ) (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ)) ∧ (∀ x : ℤ, x ∈ Finset.Icc 1 n → (∀ y : ℤ, y ∈ Finset.Icc 1 n → (∀ t : ℝ, x ≤ m ∨ x = m + 1 ∧ y ≤ n → LeanBridges.Matrices.entry (M t) x y = (∑ k ∈ Finset.Icc (0 : ℤ) d, (t ^ k.toNat * LeanBridges.Matrices.entry (C k) x y : ℝ))))) := by exact (s1_9 n (le_of_lt hH1) r628_1)
+      have r877_1 : n ≤ n := by linarith
+      have s1_10 : ∃ C : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ, Set.MapsTo C (Set.Icc (0 : ℤ) d : Set ℤ) (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ)) ∧ (∀ x : ℤ, x ∈ Finset.Icc 1 n → (∀ y : ℤ, y ∈ Finset.Icc 1 n → (∀ t : ℝ, x ≤ m ∨ x = m + 1 ∧ y ≤ n → LeanBridges.Matrices.entry (M t) x y = (∑ k ∈ Finset.Icc (0 : ℤ) d, (t ^ k.toNat * LeanBridges.Matrices.entry (C k) x y : ℝ))))) := by exact (s1_9 n (le_of_lt hH1) r877_1)
       -- 1.11. obtain C from line 1.10
       obtain ⟨C, s1_11a, s1_11b⟩ := s1_10
       -- 1.12. proof
@@ -328,8 +328,8 @@ theorem entrywise_polynomial (n : ℤ) (hH1 : 0 < n) (d : ℤ) (hH2 : 0 ≤ d) (
       -- 1.13. exhibit, from 1.11, 1.12
       exact ⟨C, Set.mapsTo_univ _ _, s1_12⟩
   -- 2. instantiate m := n in line 1
-  have r678_1 : n ≤ n := by linarith
-  have s2 : ∃ B : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ, Set.MapsTo B (Set.Icc (0 : ℤ) d : Set ℤ) (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ)) ∧ (∀ x : ℤ, x ∈ Finset.Icc 1 n → (∀ y : ℤ, y ∈ Finset.Icc 1 n → (∀ t : ℝ, x ≤ n → LeanBridges.Matrices.entry (M t) x y = (∑ k ∈ Finset.Icc (0 : ℤ) d, (t ^ k.toNat * LeanBridges.Matrices.entry (B k) x y : ℝ))))) := by exact (s1 n (le_of_lt hH1) r678_1)
+  have r927_1 : n ≤ n := by linarith
+  have s2 : ∃ B : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ, Set.MapsTo B (Set.Icc (0 : ℤ) d : Set ℤ) (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℝ)) ∧ (∀ x : ℤ, x ∈ Finset.Icc 1 n → (∀ y : ℤ, y ∈ Finset.Icc 1 n → (∀ t : ℝ, x ≤ n → LeanBridges.Matrices.entry (M t) x y = (∑ k ∈ Finset.Icc (0 : ℤ) d, (t ^ k.toNat * LeanBridges.Matrices.entry (B k) x y : ℝ))))) := by exact (s1 n (le_of_lt hH1) r927_1)
   -- 3. obtain B from line 2
   obtain ⟨B, s3a, s3b⟩ := s2
   -- 4. proof

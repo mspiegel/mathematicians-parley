@@ -2,7 +2,7 @@ import mundane theorem    stdlib/sets/member-nonempty
 import mundane theorem    stdlib/functions/preimage-within
 import mundane theorem    stdlib/sums/product-real
 import mundane theorem    stdlib/sums/product-single
-import mundane theorem    stdlib/sums/product-extended
+import mundane theorem    stdlib/sums/product-extended-set
 import mundane theorem    stdlib/numbers/power-positive
 import mundane theorem    stdlib/numbers/quotients-compared
 import mundane theorem    stdlib/numbers/zero-product
@@ -34,7 +34,7 @@ theorem a-product-of-reals
   then ∏(k ∈ {1, …, n + 1}) t(k) = (∏(k ∈ {1, …, n}) t(k))·t(n + 1)
 
 1.  ∏(k ∈ {1, …, n + 1}) t(k) = (∏(k ∈ {1, …, n}) t(k))·t(n + 1)
-    mun:product-extended a := 1, from H2
+    mun:product-extended-set a := 1, from H2
 
 theorem a-product-of-one-factor
   let t : {1, …, 1} → ℝ                                               (H1)

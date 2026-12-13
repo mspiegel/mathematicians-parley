@@ -5,7 +5,7 @@ import mundane theorem    stdlib/sums/sum-single
 import mundane theorem    stdlib/sums/sum-nonneg
 import mundane theorem    stdlib/sums/sum-real
 import mundane theorem    stdlib/sums/product-single
-import mundane theorem    stdlib/sums/product-extended
+import mundane theorem    stdlib/sums/product-extended-set
 import mundane theorem    stdlib/sums/product-real
 import mundane theorem    stdlib/sums/product-range-nonneg
 import mundane theorem    stdlib/reasoning/modus-ponens
@@ -222,7 +222,7 @@ theorem am-gm-power
 
     1.20. ∏(k = 1 to j + 1) a(k) ≤ ((Σ(k = 1 to j + 1) a(k))/(j + 1))^(j + 1)
           calculation
-            ∏(k = 1 to j + 1) a(k) = (∏(k = 1 to j) a(k))·a(j + 1)     mun:product-extended a := 1, n := j, from 1.9
+            ∏(k = 1 to j + 1) a(k) = (∏(k = 1 to j) a(k))·a(j + 1)     mun:product-extended-set a := 1, n := j, from 1.9
                                    = (∏(k = 1 to j) a(k))·x            D1
                                    ≤ A^j·x                               mun:multiply-le-nonneg, from D1, D2, 1.7, 1.11
                                    ≤ B^(j + 1)                           1.19

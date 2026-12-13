@@ -106,6 +106,10 @@ theorem thm_coefficients_of_equal_polynomials {K : Type*} [CommRing K] [IsDomain
     a k = b k :=
   LeanBridges.Polynomials.coefficients_of_equal_polynomials a b d h1 h2 k h3
 
+theorem thm_coefficients_of_equal_polynomials_complex {K : Type*} [CommRing K] [IsDomain K] [CharZero K] (a : ℤ → K) (b : ℤ → K) (d : ℤ) (h1 : 0 ≤ d) (h2 : ∀ t : K, (∑ j ∈ Finset.Icc (0 : ℤ) d, (a j * t ^ j.toNat : K)) = (∑ j ∈ Finset.Icc (0 : ℤ) d, (b j * t ^ j.toNat : K))) (k : ℤ) (h3 : k ∈ Finset.Icc (0 : ℤ) d) :
+    a k = b k :=
+  LeanBridges.Polynomials.coefficients_of_equal_polynomials a b d h1 h2 k h3
+
 theorem def_B (n : ℤ) (h1 : 0 ≤ n) (x : ℂ) :
     Polynomial.aeval x (Polynomial.bernoulli n.toNat) = x ^ n.toNat - (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), ((LeanBridges.Counting.choose n k : ℂ) * (Polynomial.aeval x (Polynomial.bernoulli k.toNat) / ((n : ℂ) - (k : ℂ) + 1)) : ℂ)) :=
   LeanBridges.Polynomials.B n h1 x

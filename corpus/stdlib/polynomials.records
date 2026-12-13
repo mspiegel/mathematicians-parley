@@ -41,13 +41,35 @@ mundane theorem polynomial-value
 
 theorem product-of-linear-factors
   let m ∈ ℕ₀                                                          (H1)
-  let p : {1, …, m} → ℂ                                               (H2)
-  let q : {1, …, m} → ℂ                                               (H3)
-  then        there is c : {0, …, m} → ℂ with for all t ∈ ℂ, ∏(x = 1 to m) (t·p(x) − q(x)) = Σ(k = 0 to m) c(k)·t^k
+  let p : {1, …, m} → ℝ                                               (H2)
+  let q : {1, …, m} → ℝ                                               (H3)
+  then        there is c : {0, …, m} → ℝ with for all t ∈ ℝ, ∏(x = 1 to m) (t·p(x) − q(x)) = Σ(k = 0 to m) c(k)·t^k
   metamath-proof stdlib/polynomials/product-of-linear-factors
   lean-proof  stdlib/polynomials/product-of-linear-factors
 
+theorem product-of-linear-factors-complex
+  let m ∈ ℕ₀                                                          (H1)
+  let p : {1, …, m} → ℂ                                               (H2)
+  let q : {1, …, m} → ℂ                                               (H3)
+  then        there is c : {0, …, m} → ℂ with for all t ∈ ℂ, ∏(x = 1 to m) (t·p(x) − q(x)) = Σ(k = 0 to m) c(k)·t^k
+  metamath-proof stdlib/polynomials/product-of-linear-factors-complex
+  lean-proof  stdlib/polynomials/product-of-linear-factors-complex
+
 theorem coefficients-of-equal-polynomials
+  let d ∈ ℕ₀                                                          (H1)
+  let a : {0, …, d} → ℝ                                               (H2)
+  let b : {0, …, d} → ℝ                                               (H3)
+  assume for all t ∈ ℝ, Σ(j = 0 to d) a(j)·t^j = Σ(j = 0 to d) b(j)·t^j   (H4)
+  let k ∈ {0, …, d}                                                   (H5)
+  then        a(k) = b(k)
+  metamath-proof metamath-bridges/polynomials/gcoefeqre
+  metamath-hypotheses H1, H2, H3, H4, H5, none, none
+  note        Equating coefficients: two polynomials equal at every real
+              number have the same coefficient of each power, there being
+              infinitely many real numbers.
+  lean-proof  lean-bridges/polynomials/coefficients-of-equal-polynomials
+
+theorem coefficients-of-equal-polynomials-complex
   let d ∈ ℕ₀                                                          (H1)
   let a : {0, …, d} → ℂ                                               (H2)
   let b : {0, …, d} → ℂ                                               (H3)

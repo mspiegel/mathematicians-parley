@@ -12,11 +12,565 @@ import mundane theorem    stdlib/sums/sum-shift-complex
 import mundane theorem    stdlib/sums/sum-scaled-complex
 import mundane theorem    stdlib/sums/sum-difference-complex
 import mundane theorem    stdlib/sums/sum-termwise-complex
+import mundane theorem    stdlib/sums/product-empty-range
+import mundane theorem    stdlib/sums/product-extended
+import mundane theorem    stdlib/sums/sum-single
+import mundane theorem    stdlib/sums/sum-first
+import mundane theorem    stdlib/sums/sum-extended
+import mundane theorem    stdlib/sums/sum-shift
+import mundane theorem    stdlib/sums/sum-scaled
+import mundane theorem    stdlib/sums/sum-difference
+import mundane theorem    stdlib/sums/sum-termwise
 import mundane theorem    stdlib/sums/range-bounds
 import mundane theorem    stdlib/sums/range-extended
 import definition         stdlib/sums/range-between
 
 theorem product-of-linear-factors
+  note        By induction on the number of factors: the empty product is
+              the polynomial 1, and a factor t·P − Q more multiplies the
+              polynomial with coefficients c(0), …, c(j) into one whose
+              coefficient of t^k is c(k − 1)·P − c(k)·Q, the first term
+              left out at k = 0 and the second at k = j + 1.
+  let m ∈ ℕ₀                                                          (H1)
+  let p : {1, …, m} → ℝ                                               (H2)
+  let q : {1, …, m} → ℝ                                               (H3)
+  then        there is c : {0, …, m} → ℝ with for all t ∈ ℝ, ∏(x = 1 to m) (t·p(x) − q(x)) = Σ(k = 0 to m) c(k)·t^k
+  suffices    for all j ∈ ℕ₀, if j ≤ m then there is c : {0, …, j} → ℝ with for all t ∈ ℝ, ∏(x = 1 to j) (t·p(x) − q(x)) = Σ(k = 0 to j) c(k)·t^k   (G)
+              instantiate j := m in G
+              requires m ≤ m: inequalities
+  by          induction on j starting at 0
+
+base
+by          proof
+assume 0 ≤ m                                                          (C1)
+
+let e(k) = 1, for k ∈ {0, …, 0}                                       (D1)
+    reads the one coefficient of the empty product
+
+1.  For all k ∈ {0, …, 0}, e(k) ∈ ℝ.
+    membership, from D1
+
+2.  e : {0, …, 0} → ℝ
+    mun:function-into, from 1
+    requires e is a function on {0, …, 0}: from D1
+
+3.  0 ∈ {0, …, 0}
+    def:range-between k := 0, a := 0, b := 0
+
+4.  e(0) = 1
+    D1, from 3
+
+5.  For all t ∈ ℝ, ∏(x = 1 to 0) (t·p(x) − q(x)) = Σ(k = 0 to 0) e(k)·t^k.
+    proof
+    let t ∈ ℝ                                                         (K1)
+
+    5.1.  For all x ∈ {1, …, 0}, t·p(x) − q(x) ∈ ℝ.
+          proof
+          let x ∈ {1, …, 0}                                           (K2)
+
+          5.1.1.  x ≤ 0
+                  mun:range-bounds a := 1, b := 0, k := x, from K2
+
+          5.1.2.  x ∈ {1, …, m}
+                  def:range-between k := x, a := 1, b := m
+                  requires 1 ≤ x: mun:range-bounds a := 1, b := 0, k := x, from K2
+                  requires x ≤ m: inequalities, from C1, 5.1.1
+
+          5.1.3.  p(x) ∈ ℝ
+                  mun:function-value f := p, from 5.1.2
+
+          5.1.4.  q(x) ∈ ℝ
+                  mun:function-value f := q, from 5.1.2
+
+          5.1.5.  t·p(x) − q(x) ∈ ℝ
+                  membership, from 5.1.3, 5.1.4
+
+    5.2.  For all k ∈ {0, …, 0}, e(k)·t^k ∈ ℝ.
+          proof
+          let k ∈ {0, …, 0}                                           (K3)
+
+          5.2.1.  e(k) ∈ ℝ
+                  mun:function-value f := e, from K3
+
+          5.2.2.  e(k)·t^k ∈ ℝ
+                  membership, from 5.2.1
+
+    5.3.  ∏(x = 1 to 0) (t·p(x) − q(x)) = Σ(k = 0 to 0) e(k)·t^k
+          calculation
+            ∏(x = 1 to 0) (t·p(x) − q(x)) = 1                         mun:product-empty-range a := 1, b := 0, from 5.1
+                                          = 1·t^0                     algebra
+                                          = e(0)·t^0                  substitute line 4
+                                          = Σ(k = 0 to 0) e(k)·t^k    mun:sum-single a := 0, from 5.2
+
+6.  There is c : {0, …, 0} → ℝ with for all t ∈ ℝ, ∏(x = 1 to 0) (t·p(x) − q(x)) = Σ(k = 0 to 0) c(k)·t^k.
+    exhibit, from 2, 5
+
+step
+let j ∈ ℕ₀                                                            (K4)
+assume G is true for j, the induction hypothesis                      (IH)
+by          proof
+assume j + 1 ≤ m                                                      (C2)
+
+7.  j ≤ m
+    inequalities, from C2
+
+8.  There is c : {0, …, j} → ℝ with for all t ∈ ℝ, ∏(x = 1 to j) (t·p(x) − q(x)) = Σ(k = 0 to j) c(k)·t^k.
+    mun:modus-ponens, from IH, 7
+
+9.  c : {0, …, j} → ℝ. For all t ∈ ℝ, ∏(x = 1 to j) (t·p(x) − q(x)) = Σ(k = 0 to j) c(k)·t^k.
+    obtain c from line 8
+
+10. j + 1 ∈ {1, …, m}
+    def:range-between k := j + 1, a := 1, b := m
+    requires 1 ≤ j + 1: inequalities, from K4
+    requires j + 1 ≤ m: from C2
+
+11. p(j + 1) ∈ ℝ
+    mun:function-value f := p, from 10
+
+12. q(j + 1) ∈ ℝ
+    mun:function-value f := q, from 10
+
+let u(k) = c(k − 1)    if 1 ≤ k
+           0           otherwise,  for k ∈ {0, …, j + 1}              (D2)
+    reads the coefficients moved up one place
+let v(k) = c(k)        if k ≤ j
+           0           otherwise,  for k ∈ {0, …, j + 1}              (D3)
+    reads the coefficients with a 0 after them
+let d(k) = u(k)·p(j + 1) − v(k)·q(j + 1), for k ∈ {0, …, j + 1}       (D4)
+    reads the coefficients of the product with one factor more
+
+13. For all k ∈ {0, …, j + 1}, u(k) ∈ ℝ.
+    proof
+    let k ∈ {0, …, j + 1}                                             (K5)
+
+    13.1. 1 ≤ k or not 1 ≤ k
+          axi:excluded-middle P := 1 ≤ k
+
+    13.2. u(k) ∈ ℝ
+          cases, from 13.1
+
+          case
+          assume 1 ≤ k                                                (C3)
+
+          13.2.1. u(k) = c(k − 1)
+                  D2, from C3, K5
+
+          13.2.2. k ≤ j + 1
+                  mun:range-bounds a := 0, b := j + 1, from K5
+
+          13.2.3. k − 1 ∈ {0, …, j}
+                  def:range-between k := k − 1, a := 0, b := j
+                  requires 0 ≤ k − 1: inequalities, from C3
+                  requires k − 1 ≤ j: inequalities, from 13.2.2
+
+          13.2.4. c(k − 1) ∈ ℝ
+                  mun:function-value f := c, from 13.2.3
+
+          13.2.5. u(k) ∈ ℝ
+                  substitute u(k) = c(k − 1) (line 13.2.1) into line 13.2.4
+
+          case
+          assume not 1 ≤ k                                            (C4)
+
+          13.2.6. u(k) = 0
+                  D2, from C4, K5
+
+          13.2.7. u(k) ∈ ℝ
+                  membership, from 13.2.6
+
+14. u : {0, …, j + 1} → ℝ
+    mun:function-into, from 13
+    requires u is a function on {0, …, j + 1}: from D2
+
+15. For all k ∈ {0, …, j + 1}, v(k) ∈ ℝ.
+    proof
+    let k ∈ {0, …, j + 1}                                             (K6)
+
+    15.1. k ≤ j or not k ≤ j
+          axi:excluded-middle P := k ≤ j
+
+    15.2. v(k) ∈ ℝ
+          cases, from 15.1
+
+          case
+          assume k ≤ j                                                (C5)
+
+          15.2.1. v(k) = c(k)
+                  D3, from C5, K6
+
+          15.2.2. k ∈ {0, …, j}
+                  def:range-between a := 0, b := j
+                  requires 0 ≤ k: mun:range-bounds a := 0, b := j + 1, from K6
+                  requires k ≤ j: from C5
+
+          15.2.3. c(k) ∈ ℝ
+                  mun:function-value f := c, from 15.2.2
+
+          15.2.4. v(k) ∈ ℝ
+                  substitute v(k) = c(k) (line 15.2.1) into line 15.2.3
+
+          case
+          assume not k ≤ j                                            (C6)
+
+          15.2.5. v(k) = 0
+                  D3, from C6, K6
+
+          15.2.6. v(k) ∈ ℝ
+                  membership, from 15.2.5
+
+16. v : {0, …, j + 1} → ℝ
+    mun:function-into, from 15
+    requires v is a function on {0, …, j + 1}: from D3
+
+17. For all k ∈ {0, …, j + 1}, d(k) ∈ ℝ.
+    membership, from D4, 11, 12, 14, 16
+
+18. d : {0, …, j + 1} → ℝ
+    mun:function-into, from 17
+    requires d is a function on {0, …, j + 1}: from D4
+
+19. 0 ∈ {0, …, j + 1}
+    def:range-between k := 0, a := 0, b := j + 1
+    requires 0 ≤ j + 1: inequalities, from K4
+
+20. u(0) = 0
+    D2, from 19
+    requires not 1 ≤ 0: arithmetic
+
+21. j + 1 ∈ {0, …, j + 1}
+    def:range-between k := j + 1, a := 0, b := j + 1
+    requires 0 ≤ j + 1: inequalities, from K4
+    requires j + 1 ≤ j + 1: inequalities
+
+22. v(j + 1) = 0
+    D3, from 21
+    requires not j + 1 ≤ j: inequalities
+
+23. For all k ∈ {0, …, j}, v(k) = c(k).
+    proof
+    let k ∈ {0, …, j}                                                 (K7)
+
+    23.1. k ≤ j
+          mun:range-bounds a := 0, b := j, from K7
+
+    23.2. v(k) = c(k)
+          D3, from 23.1
+          requires k ∈ {0, …, j + 1}: mun:range-extended a := 0, b := j, from K7
+
+24. For all t ∈ ℝ, ∏(x = 1 to j + 1) (t·p(x) − q(x)) = Σ(k = 0 to j + 1) d(k)·t^k.
+    proof
+    let t ∈ ℝ                                                         (K8)
+
+    24.1. ∏(x = 1 to j) (t·p(x) − q(x)) = Σ(k = 0 to j) c(k)·t^k
+          instantiate t := t in line 9
+
+    24.2. For all x ∈ {1, …, j + 1}, t·p(x) − q(x) ∈ ℝ.
+          proof
+          let x ∈ {1, …, j + 1}                                       (K9)
+
+          24.2.1. x ≤ j + 1
+                  mun:range-bounds a := 1, b := j + 1, k := x, from K9
+
+          24.2.2. x ∈ {1, …, m}
+                  def:range-between k := x, a := 1, b := m
+                  requires 1 ≤ x: mun:range-bounds a := 1, b := j + 1, k := x, from K9
+                  requires x ≤ m: transitivity, from C2, 24.2.1
+
+          24.2.3. p(x) ∈ ℝ
+                  mun:function-value f := p, from 24.2.2
+
+          24.2.4. q(x) ∈ ℝ
+                  mun:function-value f := q, from 24.2.2
+
+          24.2.5. t·p(x) − q(x) ∈ ℝ
+                  membership, from 24.2.3, 24.2.4
+
+    24.3. p(j + 1)·t ∈ ℝ
+          membership, from 11
+
+    24.4. For all k ∈ {0, …, j}, (p(j + 1)·t)·(c(k)·t^k) ∈ ℝ.
+          proof
+          let k ∈ {0, …, j}                                           (K10)
+
+          24.4.1. c(k) ∈ ℝ
+                  mun:function-value f := c, from K10
+
+          24.4.2. (p(j + 1)·t)·(c(k)·t^k) ∈ ℝ
+                  membership, from 11, 24.4.1
+
+    24.5. For all k ∈ {0, …, j}, p(j + 1)·c(k)·t^(k + 1) ∈ ℝ.
+          proof
+          let k ∈ {0, …, j}                                           (K11)
+
+          24.5.1. c(k) ∈ ℝ
+                  mun:function-value f := c, from K11
+
+          24.5.2. p(j + 1)·c(k)·t^(k + 1) ∈ ℝ
+                  membership, from 11, 24.5.1
+
+    24.6. For all k ∈ {0, …, j}, (p(j + 1)·t)·(c(k)·t^k) = p(j + 1)·c(k)·t^(k + 1).
+          proof
+          let k ∈ {0, …, j}                                           (K12)
+
+          24.6.1. t^(k + 1) = t^k·t
+                  mun:exponent-step a := t, m := k
+
+          24.6.2. (p(j + 1)·t)·(c(k)·t^k) = p(j + 1)·c(k)·t^(k + 1)
+                  calculation
+                    (p(j + 1)·t)·(c(k)·t^k) = p(j + 1)·c(k)·(t^k·t)       algebra
+                                            = p(j + 1)·c(k)·t^(k + 1)     substitute line 24.6.1
+                  requires p(j + 1) ∈ ℝ: from 11
+                  requires c(k) ∈ ℝ: mun:function-value f := c, from K12, 9
+
+    24.7. For all k ∈ {1, …, j + 1}, p(j + 1)·c(k − 1)·t^((k − 1) + 1) ∈ ℝ.
+          proof
+          requires (k − 1) + 1 ∈ ℕ₀: from 24.7.6
+          let k ∈ {1, …, j + 1}                                       (K13)
+
+          24.7.1. 1 ≤ k
+                  mun:range-bounds a := 1, b := j + 1, from K13
+
+          24.7.2. k ≤ j + 1
+                  mun:range-bounds a := 1, b := j + 1, from K13
+
+          24.7.3. k − 1 ∈ {0, …, j}
+                  def:range-between k := k − 1, a := 0, b := j
+                  requires 0 ≤ k − 1: inequalities, from 24.7.1
+                  requires k − 1 ≤ j: inequalities, from 24.7.2
+
+          24.7.4. c(k − 1) ∈ ℝ
+                  mun:function-value f := c, from 9, 24.7.3
+
+          24.7.5. (k − 1) + 1 = k
+                  algebra
+
+          24.7.6. (k − 1) + 1 ∈ ℕ₀
+                  membership, from 24.7.5
+
+          24.7.7. p(j + 1)·c(k − 1)·t^((k − 1) + 1) ∈ ℝ
+                  membership, from 11, 24.7.4
+                  requires (k − 1) + 1 ∈ ℕ₀: from 24.7.6
+
+    24.8.  For all k ∈ {0, …, j + 1}, u(k)·p(j + 1)·t^k ∈ ℝ.
+           proof
+           let k ∈ {0, …, j + 1}                                      (K14)
+
+           24.8.1.  u(k) ∈ ℝ
+                    mun:function-value f := u, from K14, 14
+
+           24.8.2.  u(k)·p(j + 1)·t^k ∈ ℝ
+                    membership, from 11, 24.8.1
+
+    24.9.  For all k ∈ {1, …, j + 1}, u(k) ∈ ℝ.
+           proof
+           let k ∈ {1, …, j + 1}                                      (K15)
+
+           24.9.1.  1 ≤ k
+                    mun:range-bounds a := 1, b := j + 1, from K15
+
+           24.9.2.  k ∈ {0, …, j + 1}
+                    def:range-between a := 0, b := j + 1
+                    requires 0 ≤ k: inequalities, from 24.9.1
+                    requires k ≤ j + 1: mun:range-bounds a := 1, b := j + 1, from K15
+
+           24.9.3.  u(k) ∈ ℝ
+                    mun:function-value f := u, from 14, 24.9.2
+
+    24.10. For all k ∈ {1, …, j + 1}, u(k)·p(j + 1)·t^k ∈ ℝ.
+           proof
+           let k ∈ {1, …, j + 1}                                      (K16)
+
+           24.10.1. 1 ≤ k
+                    mun:range-bounds a := 1, b := j + 1, from K16
+
+           24.10.2. k ∈ {0, …, j + 1}
+                    def:range-between a := 0, b := j + 1
+                    requires 0 ≤ k: inequalities, from 24.10.1
+                    requires k ≤ j + 1: mun:range-bounds a := 1, b := j + 1, from K16
+
+           24.10.3. u(k) ∈ ℝ
+                    mun:function-value f := u, from 14, 24.10.2
+
+           24.10.4. u(k)·p(j + 1)·t^k ∈ ℝ
+                    membership, from 11, 24.10.3
+                    requires k ∈ {0, …, j + 1}: from 24.10.2
+
+    24.11. For all k ∈ {1, …, j + 1}, p(j + 1)·c(k − 1)·t^((k − 1) + 1) = u(k)·p(j + 1)·t^k.
+           proof
+           requires (k − 1) + 1 ∈ ℕ₀: from 24.11.5
+           requires k ∈ {0, …, j + 1}: from 24.11.2
+           let k ∈ {1, …, j + 1}                                      (K17)
+
+           24.11.1. 1 ≤ k
+                    mun:range-bounds a := 1, b := j + 1, from K17
+
+           24.11.2. k ∈ {0, …, j + 1}
+                    def:range-between a := 0, b := j + 1
+                    requires 0 ≤ k: inequalities, from 24.11.1
+                    requires k ≤ j + 1: mun:range-bounds a := 1, b := j + 1, from K17
+
+           24.11.3. u(k) = c(k − 1)
+                    D2, from 24.11.1, 24.11.2
+
+           24.11.4. (k − 1) + 1 = k
+                    algebra
+
+           24.11.5. (k − 1) + 1 ∈ ℕ₀
+                    membership, from 24.11.4
+
+           24.11.6. p(j + 1)·c(k − 1)·t^((k − 1) + 1) = u(k)·p(j + 1)·t^k
+                    calculation
+                      p(j + 1)·c(k − 1)·t^((k − 1) + 1) = p(j + 1)·c(k − 1)·t^k     substitute line 24.11.4
+                                                        = p(j + 1)·u(k)·t^k         substitute line 24.11.3
+                                                        = u(k)·p(j + 1)·t^k         algebra
+                    requires (k − 1) + 1 ∈ ℕ₀: from 24.11.5
+                    requires k ∈ {0, …, j + 1}: from 24.11.2
+                    requires p(j + 1) ∈ ℝ: from 11
+                    requires u(k) ∈ ℝ: mun:function-value f := u, from 14, 24.11.2
+
+    24.12. For all k ∈ {0, …, j + 1}, v(k)·q(j + 1)·t^k ∈ ℝ.
+           proof
+           let k ∈ {0, …, j + 1}                                      (K18)
+
+           24.12.1. v(k) ∈ ℝ
+                    mun:function-value f := v, from K18, 16
+
+           24.12.2. v(k)·q(j + 1)·t^k ∈ ℝ
+                    membership, from 12, 24.12.1
+
+    24.13. For all k ∈ {0, …, j}, v(k) ∈ ℝ.
+           proof
+           let k ∈ {0, …, j}                                          (K19)
+
+           24.13.1. k ∈ {0, …, j + 1}
+                    mun:range-extended a := 0, b := j, from K19
+
+           24.13.2. v(k) ∈ ℝ
+                    mun:function-value f := v, from 16, 24.13.1
+
+    24.14. For all k ∈ {0, …, j}, v(k)·q(j + 1)·t^k ∈ ℝ.
+           proof
+           let k ∈ {0, …, j}                                          (K20)
+
+           24.14.1. k ∈ {0, …, j + 1}
+                    mun:range-extended a := 0, b := j, from K20
+
+           24.14.2. v(k) ∈ ℝ
+                    mun:function-value f := v, from 16, 24.14.1
+
+           24.14.3. v(k)·q(j + 1)·t^k ∈ ℝ
+                    membership, from 12, 24.14.2
+                    requires k ∈ {0, …, j + 1}: from 24.14.1
+
+    24.15. For all k ∈ {0, …, j}, v(k)·q(j + 1)·t^k = q(j + 1)·(c(k)·t^k).
+           proof
+           requires k ∈ {0, …, j + 1}: from 24.15.1
+           let k ∈ {0, …, j}                                          (K21)
+
+           24.15.1. k ∈ {0, …, j + 1}
+                    mun:range-extended a := 0, b := j, from K21
+
+           24.15.2. v(k) = c(k)
+                    instantiate k := k in line 23, from K21
+                    requires k ∈ {0, …, j + 1}: from 24.15.1
+
+           24.15.3. v(k)·q(j + 1)·t^k = q(j + 1)·(c(k)·t^k)
+                    calculation
+                      v(k)·q(j + 1)·t^k = c(k)·q(j + 1)·t^k             substitute line 24.15.2
+                                        = q(j + 1)·(c(k)·t^k)           algebra
+                    requires k ∈ {0, …, j + 1}: from 24.15.1
+                    requires q(j + 1) ∈ ℝ: from 12
+                    requires c(k) ∈ ℝ: mun:function-value f := c, from K21, 9
+
+    24.16. For all k ∈ {0, …, j + 1}, d(k)·t^k ∈ ℝ.
+           proof
+           let k ∈ {0, …, j + 1}                                      (K22)
+
+           24.16.1. d(k) ∈ ℝ
+                    mun:function-value f := d, from K22, 18
+
+           24.16.2. d(k)·t^k ∈ ℝ
+                    membership, from 24.16.1
+
+    24.17. For all k ∈ {0, …, j + 1}, u(k)·p(j + 1)·t^k − v(k)·q(j + 1)·t^k ∈ ℝ.
+           proof
+           let k ∈ {0, …, j + 1}                                      (K23)
+
+           24.17.1. u(k) ∈ ℝ
+                    mun:function-value f := u, from K23, 14
+
+           24.17.2. v(k) ∈ ℝ
+                    mun:function-value f := v, from K23, 16
+
+           24.17.3. u(k)·p(j + 1)·t^k − v(k)·q(j + 1)·t^k ∈ ℝ
+                    membership, from 11, 12, 24.17.1, 24.17.2
+
+    24.18. For all k ∈ {0, …, j + 1}, u(k)·p(j + 1)·t^k − v(k)·q(j + 1)·t^k = d(k)·t^k.
+           proof
+           let k ∈ {0, …, j + 1}                                      (K24)
+
+           24.18.1. d(k) = u(k)·p(j + 1) − v(k)·q(j + 1)
+                    D4, from K24
+
+           24.18.2. u(k)·p(j + 1)·t^k − v(k)·q(j + 1)·t^k = d(k)·t^k
+                    calculation
+                      u(k)·p(j + 1)·t^k − v(k)·q(j + 1)·t^k = (u(k)·p(j + 1) − v(k)·q(j + 1))·t^k    algebra
+                                                            = d(k)·t^k                                substitute line 24.18.1
+                    requires k ∈ {0, …, j + 1}: from K24
+                    requires p(j + 1) ∈ ℝ: from 11
+                    requires q(j + 1) ∈ ℝ: from 12
+                    requires u(k) ∈ ℝ: mun:function-value f := u, from K24, 14
+                    requires v(k) ∈ ℝ: mun:function-value f := v, from K24, 16
+
+    24.19. Σ(k = 0 to j + 1) u(k)·p(j + 1)·t^k = Σ(k = 1 to j + 1) u(k)·p(j + 1)·t^k
+           calculation
+             Σ(k = 0 to j + 1) u(k)·p(j + 1)·t^k = u(0)·p(j + 1)·t^0 + Σ(k = 1 to j + 1) u(k)·p(j + 1)·t^k    mun:sum-first n := j + 1
+                                                 = 0·p(j + 1)·t^0 + Σ(k = 1 to j + 1) u(k)·p(j + 1)·t^k       substitute line 20
+                                                 = Σ(k = 1 to j + 1) u(k)·p(j + 1)·t^k                        algebra
+           requires u : {0, …, j + 1} → ℝ: from 14
+           requires 0 ∈ {0, …, j + 1}: from 19
+           requires p(j + 1) ∈ ℝ: from 11
+           requires for all k ∈ {1, …, j + 1}, u(k) ∈ ℝ: from 24.9
+
+    24.20. (p(j + 1)·t)·Σ(k = 0 to j) c(k)·t^k = Σ(k = 0 to j + 1) u(k)·p(j + 1)·t^k
+           calculation
+             (p(j + 1)·t)·Σ(k = 0 to j) c(k)·t^k = Σ(k = 0 to j) (p(j + 1)·t)·(c(k)·t^k)                  mun:sum-scaled a := 0, b := j, c := p(j + 1)·t, from 24.3
+                                                 = Σ(k = 0 to j) p(j + 1)·c(k)·t^(k + 1)                  mun:sum-termwise a := 0, b := j, from 24.4, 24.5, 24.6
+                                                 = Σ(k = 1 to j + 1) p(j + 1)·c(k − 1)·t^((k − 1) + 1)    mun:sum-shift a := 0, b := j, c := 1, from 24.5
+                                                 = Σ(k = 1 to j + 1) u(k)·p(j + 1)·t^k                    mun:sum-termwise a := 1, b := j + 1, from 24.10, 24.11
+                                                 = Σ(k = 0 to j + 1) u(k)·p(j + 1)·t^k                    24.19
+           requires for all k ∈ {1, …, j + 1}, p(j + 1)·c(k − 1)·t^((k − 1) + 1) ∈ ℝ: from 24.7
+
+    24.21. Σ(k = 0 to j + 1) v(k)·q(j + 1)·t^k = q(j + 1)·Σ(k = 0 to j) c(k)·t^k
+           calculation
+             Σ(k = 0 to j + 1) v(k)·q(j + 1)·t^k = Σ(k = 0 to j) v(k)·q(j + 1)·t^k + v(j + 1)·q(j + 1)·t^(j + 1)    mun:sum-extended a := 0, n := j, from 24.12
+                                                 = Σ(k = 0 to j) v(k)·q(j + 1)·t^k + 0·q(j + 1)·t^(j + 1)             substitute line 22
+                                                 = Σ(k = 0 to j) v(k)·q(j + 1)·t^k                                    algebra
+                                                 = Σ(k = 0 to j) q(j + 1)·(c(k)·t^k)                                  mun:sum-termwise a := 0, b := j, from 24.14, 24.15
+                                                 = q(j + 1)·Σ(k = 0 to j) c(k)·t^k                                    mun:sum-scaled a := 0, b := j, c := q(j + 1)
+           requires j ≥ 0: inequalities, from K4
+           requires j + 1 ∈ {0, …, j + 1}: from 21
+           requires q(j + 1) ∈ ℝ: from 12
+           requires for all k ∈ {0, …, j}, v(k) ∈ ℝ: from 24.13
+
+    24.22. ∏(x = 1 to j + 1) (t·p(x) − q(x)) = Σ(k = 0 to j + 1) d(k)·t^k
+           calculation
+             ∏(x = 1 to j + 1) (t·p(x) − q(x)) = (∏(x = 1 to j) (t·p(x) − q(x)))·(t·p(j + 1) − q(j + 1))                      mun:product-extended a := 1, n := j, from 24.2
+                                               = (Σ(k = 0 to j) c(k)·t^k)·(t·p(j + 1) − q(j + 1))                                substitute line 24.1
+                                               = (p(j + 1)·t)·Σ(k = 0 to j) c(k)·t^k − q(j + 1)·Σ(k = 0 to j) c(k)·t^k           algebra
+                                               = Σ(k = 0 to j + 1) u(k)·p(j + 1)·t^k − q(j + 1)·Σ(k = 0 to j) c(k)·t^k           substitute line 24.20
+                                               = Σ(k = 0 to j + 1) u(k)·p(j + 1)·t^k − Σ(k = 0 to j + 1) v(k)·q(j + 1)·t^k       substitute line 24.21
+                                               = Σ(k = 0 to j + 1) (u(k)·p(j + 1)·t^k − v(k)·q(j + 1)·t^k)                       mun:sum-difference a := 0, b := j + 1, from 24.8, 24.12
+                                               = Σ(k = 0 to j + 1) d(k)·t^k                                                      mun:sum-termwise a := 0, b := j + 1, from 24.16, 24.17, 24.18
+           requires 1 ≤ j + 1: inequalities, from K4
+           requires p(j + 1) ∈ ℝ: from 11
+           requires q(j + 1) ∈ ℝ: from 12
+
+25. There is c : {0, …, j + 1} → ℝ with for all t ∈ ℝ, ∏(x = 1 to j + 1) (t·p(x) − q(x)) = Σ(k = 0 to j + 1) c(k)·t^k.
+    exhibit, from 18, 24
+
+theorem product-of-linear-factors-complex
   note        By induction on the number of factors: the empty product is
               the polynomial 1, and a factor t·P − Q more multiplies the
               polynomial with coefficients c(0), …, c(j) into one whose

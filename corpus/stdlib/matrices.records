@@ -309,6 +309,17 @@ mundane theorem matrices-equal-by-entries-complex
   note        A matrix is its entries.
   lean-proof  lean-bridges/matrices/matrices-equal-by-entries
 
+theorem determinant-of-a-linear-matrix
+  let m ∈ ℕ₀                                                          (H1)
+  let P be an m × m matrix over ℝ                                     (H2)
+  let Q be an m × m matrix over ℝ                                     (H3)
+  then        there is c : {0, …, m} → ℝ with for all t ∈ ℝ, det(t·P − Q) = Σ(k = 0 to m) c(k)·t^k
+  metamath-proof stdlib/matrices/determinant-of-a-linear-matrix
+  note        Each term of the determinant is a product of m entries, each
+              t times a number less a number, so the determinant is a
+              polynomial in t of degree at most m.
+  lean-proof  stdlib/matrices/determinant-of-a-linear-matrix
+
 theorem determinant-of-a-linear-matrix-complex
   let m ∈ ℕ₀                                                          (H1)
   let P be an m × m matrix over ℂ                                     (H2)
@@ -346,6 +357,18 @@ theorem entrywise-polynomial-complex
               t^k, one entry at a time.
   lean-proof  stdlib/matrices/entrywise-polynomial-complex
 
+theorem adjugate-of-a-characteristic-matrix
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  then        there is B : {0, …, n − 1} → the n × n matrices over ℝ with for all t ∈ ℝ, adj(t·(the n × n identity matrix) − A) = Σ(k = 0 to n − 1) t^k·B(k)
+  metamath-proof stdlib/matrices/adjugate-of-a-characteristic-matrix
+  note        Each entry of the adjugate is a cofactor, the determinant of
+              a matrix of n − 1 rows whose entries are each a number or t
+              less a number; a sum of products of n − 1 of them, it is a
+              polynomial in t of degree at most n − 1. B(k) holds the
+              coefficients of t^k.
+  lean-proof  stdlib/matrices/adjugate-of-a-characteristic-matrix
+
 theorem adjugate-of-a-characteristic-matrix-complex
   let n ∈ ℕ                                                           (H1)
   let A be an n × n matrix over ℂ                                     (H2)
@@ -357,6 +380,20 @@ theorem adjugate-of-a-characteristic-matrix-complex
               polynomial in t of degree at most n − 1. B(k) holds the
               coefficients of t^k.
   lean-proof  stdlib/matrices/adjugate-of-a-characteristic-matrix-complex
+
+theorem coefficients-of-equal-matrix-polynomials
+  let n ∈ ℕ                                                           (H1)
+  let d ∈ ℕ₀                                                          (H2)
+  let X : {0, …, d} → the n × n matrices over ℝ                       (H3)
+  let Y : {0, …, d} → the n × n matrices over ℝ                       (H4)
+  assume for all t ∈ ℝ, Σ(m = 0 to d) t^m·X(m) = Σ(m = 0 to d) t^m·Y(m)   (H5)
+  let k ∈ {0, …, d}                                                   (H6)
+  then        X(k) = Y(k)
+  metamath-proof stdlib/matrices/coefficients-of-equal-matrix-polynomials
+  note        Entry (i, j) of each side is a polynomial in t, equal to the
+              other at every t, so their coefficients agree: X(k)(i, j) =
+              Y(k)(i, j) for every entry.
+  lean-proof  stdlib/matrices/coefficients-of-equal-matrix-polynomials
 
 theorem coefficients-of-equal-matrix-polynomials-complex
   let n ∈ ℕ                                                           (H1)
