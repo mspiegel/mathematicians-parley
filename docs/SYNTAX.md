@@ -1176,8 +1176,17 @@ let g(x) = x^(2n)/(1 + x²), for x ∈ [0, 1]                            (D2)
        reads the integrand of J(n)
 ```
 
-A let in the theorem's statement is the statement's, and is not asked, as
-its hypotheses are not.
+**The statement's lines show their conditions.** An `assume` line, and a
+let in the statement, asks what a step's claim asks: a divisor that is not
+zero, a root of a number that is not negative. The page says it once, or a
+requires line under the line says it. Such a requires line rests only on
+the statement's lines above it, and one that speaks of the letter the line
+says "for all" of speaks of a member:
+
+```proof
+  assume for all x ∈ ℝ ∖ {2}, f(x) = (5x + 1)/(x − 2)                (H2)
+         requires x ≠ 2: mun:remove-member u := x, Y := ℝ, a := 2
+```
 
 **A statement speaks only of values its defines give.** Each argument the
 theorem's hypotheses or its conclusion give a function a define gives is in
