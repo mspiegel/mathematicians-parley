@@ -39,7 +39,7 @@ namespace Parley.Tests.Stdlib.Matrices.AnEntryOfASumOfMultiples
 
 theorem an_entry_of_a_sum_of_multiples (n : ℤ) (hH1 : 0 < n) (a : ℤ) (b : ℤ) (c : ℤ → ℂ) (X : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) (hH5 : Set.MapsTo X (Set.Icc a b : Set ℤ) (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ))) (i : ℤ) (hH6 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (hH7 : j ∈ Finset.Icc (1 : ℤ) n) :
     LeanBridges.Matrices.entry (∑ k ∈ Finset.Icc a b, c k • X k) i j = (∑ k ∈ Finset.Icc a b, (c k * LeanBridges.Matrices.entry (X k) i j : ℂ)) := by
-  -- 1. mun:matrix-entry-of-a-sum-of-multiples, from H6, H7
-  exact (Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_sum_of_multiples (c := c) (n := n) hH1 (a := a) (b := b) (X := X) (Set.mapsTo_univ _ _) (i := i) hH6 (j := j) hH7)
+  -- 1. mun:matrix-entry-of-a-sum-of-multiples-complex, from H6, H7
+  exact (Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_sum_of_multiples_complex (c := c) (n := n) hH1 (a := a) (b := b) (X := X) (Set.mapsTo_univ _ _) (i := i) hH6 (j := j) hH7)
 
 end Parley.Tests.Stdlib.Matrices.AnEntryOfASumOfMultiples

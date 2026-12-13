@@ -28,7 +28,7 @@ use crate::notations::{
     FUNCTION_TYPE, IDENTITY_MATRIX, INTEGER_RANGE, MATRIX_DIFFERENCE, MATRIX_ENTRY,
     MATRIX_INVERSE, MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM,
     MATRIX_TIMES_VECTOR, MEMBERSHIP, MINOR, MINUS, MULTIPLICATIVE, NUMBER_SYSTEMS,
-    NUMERAL, REAL_MATRICES, REAL_VECTORS, SCALAR_TIMES_MATRIX, THERE_IS, TRACE,
+    NUMERAL, POWER, REAL_MATRICES, REAL_VECTORS, SCALAR_TIMES_MATRIX, THERE_IS, TRACE,
     TRANSPOSE, UNARY_MINUS, VECTOR_ENTRY, ZERO_MATRIX,
 };
 use crate::outcome::{Checked, Problem};
@@ -177,6 +177,10 @@ pub struct Shapes {
     /// real entries when the number is built from these and numerals
     /// (`Shapes::scalar_entries`).
     pub real_numbers: BTreeSet<String>,
+    /// The functions a `let` line types into ℝ or a system within it,
+    /// `c : {a, …, b} → ℝ`: each value c(k) is a real number, as a letter
+    /// of `real_numbers` is.
+    pub real_functions: BTreeSet<String>,
     /// The shape of each value of a function a `let` line types into a
     /// set of matrices or vectors, `B : {0, …, n} → the n × n matrices over
     /// ℂ`: what B(k) is.
@@ -210,7 +214,7 @@ impl Shapes {
                 s.openers
                     .iter()
                     .filter(|o| o.kind == Intro::Let)
-                    .map(|o| Written::new(&o.text, &thm.path, o.line))
+                    .map(|o| o.body(&thm.path))
             }));
         // A letter an obtain gives, `B : {0, …, n − 1} → the n × n matrices
         // over ℂ`, is typed by its sentence as a `let` line's is.
@@ -248,15 +252,18 @@ impl Shapes {
                     Defined::Rule(rule) => {
                         // A matrix written entry by entry, E(x, y) for x ∈
                         // {1, …, n}, y ∈ {1, …, m}: n × m, its entries
-                        // complex.
+                        // real where its body is built from real numbers,
+                        // A(x, y)·B(y, x) of real A and B, and complex
+                        // otherwise.
                         if let Some(size) = rule.matrix_size() {
+                            let entries = out.scalar_entries(&rule.body);
                             out.entrywise.insert(name.clone());
                             out.letters.insert(
                                 name,
                                 Shape::Matrix {
                                     rows: size.rows,
                                     columns: size.columns,
-                                    entries: Entries::Complex,
+                                    entries,
                                 },
                             );
                         // A function whose values are matrices, F(k) = B(k)
@@ -265,6 +272,11 @@ impl Shapes {
                         // matrices.
                         } else if let Ok(Some(shape)) = out.of(&rule.body, env.g, at) {
                             out.values.insert(name, shape);
+                        // A function whose values are numbers built from
+                        // real ones, w(k) = c(k) − C(k)(x, y): real, as a
+                        // `let` line typing it into ℝ makes it.
+                        } else if out.scalar_entries(&rule.body) == Entries::Real {
+                            out.real_functions.insert(name);
                         }
                     }
                 }
@@ -285,6 +297,9 @@ impl Shapes {
                 match (node.notation(), node.children()) {
                     (MEMBERSHIP, [x, set]) if x.is_name() && real_set(set) => {
                         self.real_numbers.insert(x.text().to_string());
+                    }
+                    (FUNCTION_TYPE, [f, _, into]) if f.is_name() && real_set(into) => {
+                        self.real_functions.insert(f.text().to_string());
                     }
                     (FUNCTION_TYPE, [f, _, into]) if f.is_name() => {
                         if let Some(shape) = Shape::held_by(into) {
@@ -660,16 +675,25 @@ impl Shapes {
         }
     }
 
-    /// Real where the number `c` is built by `+`, `−`, `·` and `/` from
+    /// Real where the number `c` is built by `+`, `−`, `·`, `/` and whole
+    /// powers from
     /// numerals, the letters a `let` puts in ℝ or within it
-    /// (`real_numbers`), and the entries, determinants and traces of real
-    /// matrices;
+    /// (`real_numbers`), the values of the functions a `let` types into
+    /// them (`real_functions`), and the entries, determinants and traces of
+    /// real matrices, or chosen by cases between two such numbers;
     /// complex otherwise, which a real number is as well.
     pub fn scalar_entries(&self, c: &Node) -> Entries {
         let real = match (c.notation(), c.children()) {
             (NUMERAL, _) => true,
             _ if c.is_name() => self.real_numbers.contains(c.text().as_str()),
+            (APPLICATION, [f, _]) if f.is_name() => {
+                self.real_functions.contains(f.text().as_str())
+            }
             (ADDITIVE | MULTIPLICATIVE | UNARY_MINUS, parts) => parts
+                .iter()
+                .all(|p| self.scalar_entries(p) == Entries::Real),
+            (POWER, [base, _]) => self.scalar_entries(base) == Entries::Real,
+            (BY_CASES, [first, _, otherwise]) => [first, otherwise]
                 .iter()
                 .all(|p| self.scalar_entries(p) == Entries::Real),
             (MATRIX_ENTRY | VECTOR_ENTRY | DETERMINANT | TRACE, [m, ..]) => {

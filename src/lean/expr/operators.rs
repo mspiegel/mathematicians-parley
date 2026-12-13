@@ -590,6 +590,12 @@ impl Writer<'_> {
         // the type its entries are.
         if let Some(entry) = self.matrix_number(node) {
             return match entry {
+                // `entry E x y` takes its type from E, and Lean elaborating
+                // it at a wider type looks for E there: it is told its own
+                // type before it is cast.
+                Route::Built((p, own)) if own < at => {
+                    self.raise(self.cast(&p, own), own, at)
+                }
                 Route::Built((p, own)) => self.raise(p, own, at),
                 Route::Declined(d) => Route::Declined(d),
             };

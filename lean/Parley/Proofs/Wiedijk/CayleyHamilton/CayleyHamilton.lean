@@ -45,8 +45,8 @@ public import Mathlib.Tactic.Set
 public import Parley.Items.Stdlib.Matrices
 public import Parley.Items.Stdlib.Numbers
 public import Parley.Items.Stdlib.Sums
-public import Parley.Stdlib.Matrices.AdjugateOfACharacteristicMatrix
-public import Parley.Stdlib.Matrices.CoefficientsOfEqualMatrixPolynomials
+public import Parley.Stdlib.Matrices.AdjugateOfACharacteristicMatrixComplex
+public import Parley.Stdlib.Matrices.CoefficientsOfEqualMatrixPolynomialsComplex
 
 /-! Written from proofs/wiedijk/cayley-hamilton.proof by parley build lean. -/
 
@@ -58,8 +58,8 @@ theorem cayley_hamilton (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ
     (∑ k ∈ Finset.Icc (0 : ℤ) n, c k • A ^ k.toNat) = (0 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) := by
   set I : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) with hD1
   set O : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := (0 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) with hD2
-  -- 1. obtain B: thm:adjugate-of-a-characteristic-matrix, from D1
-  obtain ⟨B, s1a, s1b⟩ := (Parley.Stdlib.Matrices.AdjugateOfACharacteristicMatrix.adjugate_of_a_characteristic_matrix (n := n) hH1 (A := A))
+  -- 1. obtain B: thm:adjugate-of-a-characteristic-matrix-complex, from D1
+  obtain ⟨B, s1a, s1b⟩ := (Parley.Stdlib.Matrices.AdjugateOfACharacteristicMatrixComplex.adjugate_of_a_characteristic_matrix_complex (n := n) hH1 (A := A))
   set F : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := fun k : ℤ => @ite _ (k ∈ Finset.Icc (0 : ℤ) (n - 1)) (Classical.propDecidable (k ∈ Finset.Icc (0 : ℤ) (n - 1))) (B k) O with hD4
   set C : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := fun k : ℤ => F (k - 1) - A * F k with hD5
   set E : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := fun k : ℤ => c k • I with hD6
@@ -98,11 +98,11 @@ theorem cayley_hamilton (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ
     intro t
     set G : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := fun k : ℤ => t ^ k.toNat • F (k - 1) with hD8
     -- 11.1. membership, from D8, 7
-    -- 11.2. thm:product-with-the-adjugate A := t·I − A, from D1
+    -- 11.2. thm:product-with-the-adjugate-complex A := t·I − A, from D1
     have s11_2 : (t • I - A) * Matrix.adjugate (t • I - A) = Matrix.det (t • I - A) • I := by
       simp only [hD1] at ⊢
       push_cast at ⊢
-      (have h := (Parley.Items.Stdlib.Matrices.thm_product_with_the_adjugate (n := n) hH1 (A := t • I - A)); push_cast at h; exact h)
+      (have h := (Parley.Items.Stdlib.Matrices.thm_product_with_the_adjugate_complex (n := n) hH1 (A := t • I - A)); push_cast at h; exact h)
     -- 11.3. instantiate t := t in line 1
     have s11_3 : Matrix.adjugate (t • I - A) = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), t ^ k.toNat • B k) := by exact (s1b t)
     -- 11.4. calculation
@@ -155,19 +155,19 @@ theorem cayley_hamilton (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ
       have s11_8_1 : F k = B k := by simp (disch := omega) only [hD4, ↓ite_eq_left hK6]
       -- 11.8.2. algebra, from 7, 11.8.1
       linear_combination (norm := matrix_expand) (t ^ k.toNat : ℂ) • s11_8_1
-    -- 11.9. mun:matrix-sum-last d := n, from 7
-    have s11_9 : (∑ k ∈ Finset.Icc (0 : ℤ) n, t ^ k.toNat • F k) = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), t ^ k.toNat • F k) + t ^ n.toNat • F n := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_last (n := n) hH1 (d := n) hH1 (X := (fun k : ℤ => t ^ k.toNat • F k)) (Set.mapsTo_univ _ _))
-    -- 11.10. mun:matrix-sum-termwise a := 0, b := n − 1, from 1, 7, 11.8
-    have s11_10 : (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), t ^ k.toNat • F k) = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), t ^ k.toNat • B k) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_termwise (n := n) hH1 (a := (0 : ℤ)) (b := n - 1) (X := (fun k : ℤ => t ^ k.toNat • F k)) (Set.mapsTo_univ _ _) (Y := (fun k : ℤ => t ^ k.toNat • B k)) (Set.mapsTo_univ _ _) s11_8)
-    -- 11.11. mun:matrix-sum-termwise a := 0, b := n, from 7, 8, 11.1, 11.5
-    have s11_11 : (∑ k ∈ Finset.Icc (0 : ℤ) n, t ^ k.toNat • C k) = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((t • I - A) * t ^ k.toNat • F k + (G k - G (k + 1)))) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_termwise (n := n) hH1 (a := (0 : ℤ)) (b := n) (X := (fun k : ℤ => t ^ k.toNat • C k)) (Set.mapsTo_univ _ _) (Y := (fun k : ℤ => (t • I - A) * t ^ k.toNat • F k + (G k - G (k + 1)))) (Set.mapsTo_univ _ _) s11_5)
-    -- 11.12. mun:matrix-sum-add a := 0, b := n, from 7, 11.1
-    have s11_12 : (∑ k ∈ Finset.Icc (0 : ℤ) n, ((t • I - A) * t ^ k.toNat • F k + (G k - G (k + 1)))) = (∑ k ∈ Finset.Icc (0 : ℤ) n, (t • I - A) * t ^ k.toNat • F k) + (∑ k ∈ Finset.Icc (0 : ℤ) n, (G k - G (k + 1))) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_add (n := n) hH1 (a := (0 : ℤ)) (b := n) (X := (fun k : ℤ => (t • I - A) * t ^ k.toNat • F k)) (Set.mapsTo_univ _ _) (Y := (fun k : ℤ => G k - G (k + 1))) (Set.mapsTo_univ _ _))
-    -- 11.13. mun:matrix-sum-left-product a := 0, b := n, M := t·I − A, from 7
-    have s11_13 : (t • I - A) * (∑ k ∈ Finset.Icc (0 : ℤ) n, t ^ k.toNat • F k) = (∑ k ∈ Finset.Icc (0 : ℤ) n, (t • I - A) * t ^ k.toNat • F k) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_left_product (n := n) hH1 (a := (0 : ℤ)) (b := n) (M := t • I - A) (X := (fun k : ℤ => t ^ k.toNat • F k)) (Set.mapsTo_univ _ _))
-    -- 11.14. mun:matrix-sum-telescopes n := n, a := 0, b := n
+    -- 11.9. mun:matrix-sum-last-complex d := n, from 7
+    have s11_9 : (∑ k ∈ Finset.Icc (0 : ℤ) n, t ^ k.toNat • F k) = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), t ^ k.toNat • F k) + t ^ n.toNat • F n := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_last_complex (n := n) hH1 (d := n) hH1 (X := (fun k : ℤ => t ^ k.toNat • F k)) (Set.mapsTo_univ _ _))
+    -- 11.10. mun:matrix-sum-termwise-complex a := 0, b := n − 1, from 1, 7, 11.8
+    have s11_10 : (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), t ^ k.toNat • F k) = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), t ^ k.toNat • B k) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_termwise_complex (n := n) hH1 (a := (0 : ℤ)) (b := n - 1) (X := (fun k : ℤ => t ^ k.toNat • F k)) (Set.mapsTo_univ _ _) (Y := (fun k : ℤ => t ^ k.toNat • B k)) (Set.mapsTo_univ _ _) s11_8)
+    -- 11.11. mun:matrix-sum-termwise-complex a := 0, b := n, from 7, 8, 11.1, 11.5
+    have s11_11 : (∑ k ∈ Finset.Icc (0 : ℤ) n, t ^ k.toNat • C k) = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((t • I - A) * t ^ k.toNat • F k + (G k - G (k + 1)))) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_termwise_complex (n := n) hH1 (a := (0 : ℤ)) (b := n) (X := (fun k : ℤ => t ^ k.toNat • C k)) (Set.mapsTo_univ _ _) (Y := (fun k : ℤ => (t • I - A) * t ^ k.toNat • F k + (G k - G (k + 1)))) (Set.mapsTo_univ _ _) s11_5)
+    -- 11.12. mun:matrix-sum-add-complex a := 0, b := n, from 7, 11.1
+    have s11_12 : (∑ k ∈ Finset.Icc (0 : ℤ) n, ((t • I - A) * t ^ k.toNat • F k + (G k - G (k + 1)))) = (∑ k ∈ Finset.Icc (0 : ℤ) n, (t • I - A) * t ^ k.toNat • F k) + (∑ k ∈ Finset.Icc (0 : ℤ) n, (G k - G (k + 1))) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_add_complex (n := n) hH1 (a := (0 : ℤ)) (b := n) (X := (fun k : ℤ => (t • I - A) * t ^ k.toNat • F k)) (Set.mapsTo_univ _ _) (Y := (fun k : ℤ => G k - G (k + 1))) (Set.mapsTo_univ _ _))
+    -- 11.13. mun:matrix-sum-left-product-complex a := 0, b := n, M := t·I − A, from 7
+    have s11_13 : (t • I - A) * (∑ k ∈ Finset.Icc (0 : ℤ) n, t ^ k.toNat • F k) = (∑ k ∈ Finset.Icc (0 : ℤ) n, (t • I - A) * t ^ k.toNat • F k) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_left_product_complex (n := n) hH1 (a := (0 : ℤ)) (b := n) (M := t • I - A) (X := (fun k : ℤ => t ^ k.toNat • F k)) (Set.mapsTo_univ _ _))
+    -- 11.14. mun:matrix-sum-telescopes-complex n := n, a := 0, b := n
     have r188_1 : n + 1 ≥ 0 := by linarith only [hH1]
-    have s11_14 : (∑ k ∈ Finset.Icc (0 : ℤ) n, (G k - G (k + 1))) = G 0 - G (n + 1) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_telescopes (n := n) hH1 (a := (0 : ℤ)) (b := n) r188_1 (X := G) (Set.mapsTo_univ _ _))
+    have s11_14 : (∑ k ∈ Finset.Icc (0 : ℤ) n, (G k - G (k + 1))) = G 0 - G (n + 1) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_telescopes_complex (n := n) hH1 (a := (0 : ℤ)) (b := n) r188_1 (X := G) (Set.mapsTo_univ _ _))
     -- 11.15. calculation
     have s11_15 : (∑ k ∈ Finset.Icc (0 : ℤ) n, t ^ k.toNat • C k) = (t • I - A) * Matrix.adjugate (t • I - A) := by
       calc (∑ k ∈ Finset.Icc (0 : ℤ) n, t ^ k.toNat • C k) = (∑ k ∈ Finset.Icc (0 : ℤ) n, ((t • I - A) * t ^ k.toNat • F k + (G k - G (k + 1)))) := s11_11
@@ -193,10 +193,10 @@ theorem cayley_hamilton (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ
       have r212_1 : k ∈ Finset.Icc (0 : ℤ) n := by exact hK7
       calc t ^ k.toNat • E k = t ^ k.toNat • c k • I := by simp (disch := omega) only [hD6]
         _ = (c k * t ^ k.toNat) • I := by linear_combination (norm := matrix_expand)
-    -- 11.17. mun:matrix-sum-termwise a := 0, b := n, from H3, 9, 11.16
-    have s11_17 : (∑ k ∈ Finset.Icc (0 : ℤ) n, t ^ k.toNat • E k) = (∑ k ∈ Finset.Icc (0 : ℤ) n, (c k * t ^ k.toNat) • I) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_termwise (n := n) hH1 (a := (0 : ℤ)) (b := n) (X := (fun k : ℤ => t ^ k.toNat • E k)) (Set.mapsTo_univ _ _) (Y := (fun k : ℤ => (c k * t ^ k.toNat) • I)) (Set.mapsTo_univ _ _) s11_16)
-    -- 11.18. mun:matrix-sum-of-multiples a := 0, b := n, M := I
-    have s11_18 : (∑ k ∈ Finset.Icc (0 : ℤ) n, (c k * t ^ k.toNat) • I) = (∑ k ∈ Finset.Icc (0 : ℤ) n, (c k * t ^ k.toNat : ℂ)) • I := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_of_multiples (c := (fun k : ℤ => c k * t ^ k.toNat)) (n := n) hH1 (a := (0 : ℤ)) (b := n) (M := I))
+    -- 11.17. mun:matrix-sum-termwise-complex a := 0, b := n, from H3, 9, 11.16
+    have s11_17 : (∑ k ∈ Finset.Icc (0 : ℤ) n, t ^ k.toNat • E k) = (∑ k ∈ Finset.Icc (0 : ℤ) n, (c k * t ^ k.toNat) • I) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_termwise_complex (n := n) hH1 (a := (0 : ℤ)) (b := n) (X := (fun k : ℤ => t ^ k.toNat • E k)) (Set.mapsTo_univ _ _) (Y := (fun k : ℤ => (c k * t ^ k.toNat) • I)) (Set.mapsTo_univ _ _) s11_16)
+    -- 11.18. mun:matrix-sum-of-multiples-complex a := 0, b := n, M := I
+    have s11_18 : (∑ k ∈ Finset.Icc (0 : ℤ) n, (c k * t ^ k.toNat) • I) = (∑ k ∈ Finset.Icc (0 : ℤ) n, (c k * t ^ k.toNat : ℂ)) • I := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_of_multiples_complex (c := (fun k : ℤ => c k * t ^ k.toNat)) (n := n) hH1 (a := (0 : ℤ)) (b := n) (M := I))
     -- 11.19. calculation
     have s11_19 : (∑ k ∈ Finset.Icc (0 : ℤ) n, t ^ k.toNat • E k) = Matrix.det (t • I - A) • I := by
       calc (∑ k ∈ Finset.Icc (0 : ℤ) n, t ^ k.toNat • E k) = (∑ k ∈ Finset.Icc (0 : ℤ) n, (c k * t ^ k.toNat) • I) := s11_17
@@ -208,14 +208,14 @@ theorem cayley_hamilton (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ
   have s12 : ∀ k : ℤ, k ∈ Finset.Icc 0 n → C k = E k := by
     intro k hK8
     have hK8_bounds := Finset.mem_Icc.mp hK8
-    -- 12.1. thm:coefficients-of-equal-matrix-polynomials d := n, X := C, Y := E, from D5, D6, K8, 8, 9, 11
-    exact (Parley.Stdlib.Matrices.CoefficientsOfEqualMatrixPolynomials.coefficients_of_equal_matrix_polynomials (n := n) hH1 (d := n) (le_of_lt hH1) (X := C) (Set.mapsTo_univ _ _) (Y := E) (Set.mapsTo_univ _ _) s11 (k := k) hK8)
+    -- 12.1. thm:coefficients-of-equal-matrix-polynomials-complex d := n, X := C, Y := E, from D5, D6, K8, 8, 9, 11
+    exact (Parley.Stdlib.Matrices.CoefficientsOfEqualMatrixPolynomialsComplex.coefficients_of_equal_matrix_polynomials_complex (n := n) hH1 (d := n) (le_of_lt hH1) (X := C) (Set.mapsTo_univ _ _) (Y := E) (Set.mapsTo_univ _ _) s11 (k := k) hK8)
   -- 13. proof
   have s13 : ∀ k : ℤ, k ∈ Finset.Icc 0 n → c k • A ^ k.toNat = H k - H (k + 1) := by
     intro k hK9
     have hK9_bounds := Finset.mem_Icc.mp hK9
-    -- 13.1. mun:matrix-power-step m := k
-    have s13_1 : A ^ (k + 1).toNat = A ^ k.toNat * A := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_power_step (n := n) hH1 (A := A) (m := k) (le_trans (by norm_num) (Finset.mem_Icc.mp hK9).1))
+    -- 13.1. mun:matrix-power-step-complex m := k
+    have s13_1 : A ^ (k + 1).toNat = A ^ k.toNat * A := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_power_step_complex (n := n) hH1 (A := A) (m := k) (le_trans (by norm_num) (Finset.mem_Icc.mp hK9).1))
     -- 13.2. instantiate k := k in line 12
     have r248_1 : k ∈ Finset.Icc (0 : ℤ) n := by exact hK9
     have s13_2 : C k = E k := by exact (s12 k r248_1)
@@ -253,11 +253,11 @@ theorem cayley_hamilton (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ
           simp only [hD2] at s5 ⊢
           push_cast at s5 ⊢
           linear_combination (norm := matrix_expand)
-  -- 16. mun:matrix-sum-termwise a := 0, b := n, from H3, 10, 13
-  have s16 : (∑ k ∈ Finset.Icc (0 : ℤ) n, c k • A ^ k.toNat) = (∑ k ∈ Finset.Icc (0 : ℤ) n, (H k - H (k + 1))) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_termwise (n := n) hH1 (a := (0 : ℤ)) (b := n) (X := (fun k : ℤ => c k • A ^ k.toNat)) (Set.mapsTo_univ _ _) (Y := (fun k : ℤ => H k - H (k + 1))) (Set.mapsTo_univ _ _) s13)
-  -- 17. mun:matrix-sum-telescopes n := n, a := 0, b := n
+  -- 16. mun:matrix-sum-termwise-complex a := 0, b := n, from H3, 10, 13
+  have s16 : (∑ k ∈ Finset.Icc (0 : ℤ) n, c k • A ^ k.toNat) = (∑ k ∈ Finset.Icc (0 : ℤ) n, (H k - H (k + 1))) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_termwise_complex (n := n) hH1 (a := (0 : ℤ)) (b := n) (X := (fun k : ℤ => c k • A ^ k.toNat)) (Set.mapsTo_univ _ _) (Y := (fun k : ℤ => H k - H (k + 1))) (Set.mapsTo_univ _ _) s13)
+  -- 17. mun:matrix-sum-telescopes-complex n := n, a := 0, b := n
   have r291_1 : n + 1 ≥ 0 := by linarith only [hH1]
-  have s17 : (∑ k ∈ Finset.Icc (0 : ℤ) n, (H k - H (k + 1))) = H 0 - H (n + 1) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_telescopes (n := n) hH1 (a := (0 : ℤ)) (b := n) r291_1 (X := H) (Set.mapsTo_univ _ _))
+  have s17 : (∑ k ∈ Finset.Icc (0 : ℤ) n, (H k - H (k + 1))) = H 0 - H (n + 1) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_sum_telescopes_complex (n := n) hH1 (a := (0 : ℤ)) (b := n) r291_1 (X := H) (Set.mapsTo_univ _ _))
   -- 18. calculation
   calc (∑ k ∈ Finset.Icc (0 : ℤ) n, c k • A ^ k.toNat) = (∑ k ∈ Finset.Icc (0 : ℤ) n, (H k - H (k + 1))) := s16
     _ = H 0 - H (n + 1) := s17

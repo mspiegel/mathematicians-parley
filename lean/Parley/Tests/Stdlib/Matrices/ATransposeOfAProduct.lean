@@ -32,7 +32,7 @@ namespace Parley.Tests.Stdlib.Matrices.ATransposeOfAProduct
 
 theorem a_transpose_of_a_product (n : ℤ) (hH1 : 0 < n) (m : ℤ) (hH2 : 0 < m) (p : ℤ) (hH3 : 0 < p) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ) (B : Matrix (Finset.Icc (1 : ℤ) m) (Finset.Icc (1 : ℤ) p) ℂ) :
     Matrix.transpose (A * B) = Matrix.transpose B * Matrix.transpose A := by
-  -- 1. thm:transpose-of-a-product
-  exact (Parley.Items.Stdlib.Matrices.thm_transpose_of_a_product (n := n) hH1 (m := m) hH2 (p := p) hH3 (A := A) (B := B))
+  -- 1. thm:transpose-of-a-product-complex
+  exact (Parley.Items.Stdlib.Matrices.thm_transpose_of_a_product_complex (n := n) hH1 (m := m) hH2 (p := p) hH3 (A := A) (B := B))
 
 end Parley.Tests.Stdlib.Matrices.ATransposeOfAProduct

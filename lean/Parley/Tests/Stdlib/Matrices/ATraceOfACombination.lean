@@ -23,7 +23,7 @@ public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Positivity.Basic
 public import Mathlib.Tactic.Rify
 public import Mathlib.Tactic.Ring
-public import Parley.Stdlib.Matrices.TraceOfACombination
+public import Parley.Stdlib.Matrices.TraceOfACombinationComplex
 
 /-! Written from tests/stdlib/matrices.proof by parley build lean. -/
 
@@ -33,7 +33,7 @@ namespace Parley.Tests.Stdlib.Matrices.ATraceOfACombination
 
 theorem a_trace_of_a_combination (n : ℤ) (hH1 : 0 < n) (c : ℂ) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) (B : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) :
     Matrix.trace (c • A + B) = c * Matrix.trace A + Matrix.trace B := by
-  -- 1. thm:trace-of-a-combination
-  exact (Parley.Stdlib.Matrices.TraceOfACombination.trace_of_a_combination (n := n) hH1 (c := c) (A := A) (B := B))
+  -- 1. thm:trace-of-a-combination-complex
+  exact (Parley.Stdlib.Matrices.TraceOfACombinationComplex.trace_of_a_combination_complex (n := n) hH1 (c := c) (A := A) (B := B))
 
 end Parley.Tests.Stdlib.Matrices.ATraceOfACombination

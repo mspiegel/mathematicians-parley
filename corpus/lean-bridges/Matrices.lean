@@ -38,6 +38,10 @@ namespace LeanBridges.Matrices
 
 variable {R : Type*}
 
+-- The field a record's entries are in: one bridge serves the record over
+-- ℝ and its copy over ℂ.
+variable {K : Type*} [Field K]
+
 /-- The entry of `A` in row `i` and column `j`; 0 off the matrix. -/
 def entry [Zero R] {n m : ℤ} (A : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) R)
     (i j : ℤ) : R :=
@@ -55,6 +59,20 @@ range. -/
     (hi : i ∈ Finset.Icc 1 n) (hj : j ∈ Finset.Icc 1 m) :
     entry (ofEntries (n := n) (m := m) f) i j = f i j := by
   simp [entry, ofEntries, hi, hj]
+
+/-- A real matrix as a complex one, each entry cast: Lean adds and
+multiplies matrices only of one type, so a real matrix the page uses
+beside complex ones is taken into theirs. -/
+def complexOf {n m : ℤ} (A : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) ℝ) :
+    Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) ℂ :=
+  A.map (fun x => (x : ℂ))
+
+/-- An entry of a real matrix taken as complex is its real entry, cast. -/
+@[simp] theorem entry_complexOf {n m : ℤ}
+    (A : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) ℝ) (i j : ℤ) :
+    entry (complexOf A) i j = ((entry A i j : ℝ) : ℂ) := by
+  unfold entry complexOf
+  split_ifs <;> simp
 
 /-- The entry of `b` numbered `i`; 0 off the vector. -/
 def vectorEntry [Zero R] {n : ℤ} (b : ↥(Finset.Icc 1 n) → R) (i : ℤ) : R :=
@@ -116,12 +134,12 @@ theorem sum_Icc_top {M : Type*} [AddCommMonoid M] (f : ℤ → M) (a c : ℤ) (h
 /-- `mun:stdlib/matrices/matrix-sum-termwise`: sums of matrices equal term
 by term are equal (`Finset.sum_congr`). -/
 theorem matrix_sum_termwise (n : ℤ) (_h1 : 0 < n) (a b : ℤ)
-    (X : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)
+    (X : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K)
     (_hX : Set.MapsTo X (Set.Icc a b : Set ℤ)
-      (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)))
-    (Y : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)
+      (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K)))
+    (Y : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K)
     (_hY : Set.MapsTo Y (Set.Icc a b : Set ℤ)
-      (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)))
+      (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K)))
     (h4 : ∀ k : ℤ, k ∈ Finset.Icc a b → X k = Y k) :
     (∑ k ∈ Finset.Icc a b, X k) = (∑ k ∈ Finset.Icc a b, Y k) :=
   Finset.sum_congr rfl h4
@@ -129,12 +147,12 @@ theorem matrix_sum_termwise (n : ℤ) (_h1 : 0 < n) (a b : ℤ)
 /-- `mun:stdlib/matrices/matrix-sum-add`: the sum of sums is the sum of the
 terms' sums (`Finset.sum_add_distrib`). -/
 theorem matrix_sum_add (n : ℤ) (_h1 : 0 < n) (a b : ℤ)
-    (X : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)
+    (X : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K)
     (_hX : Set.MapsTo X (Set.Icc a b : Set ℤ)
-      (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)))
-    (Y : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)
+      (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K)))
+    (Y : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K)
     (_hY : Set.MapsTo Y (Set.Icc a b : Set ℤ)
-      (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ))) :
+      (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K))) :
     (∑ k ∈ Finset.Icc a b, (X k + Y k))
       = (∑ k ∈ Finset.Icc a b, X k) + (∑ k ∈ Finset.Icc a b, Y k) :=
   Finset.sum_add_distrib
@@ -142,10 +160,10 @@ theorem matrix_sum_add (n : ℤ) (_h1 : 0 < n) (a b : ℤ)
 /-- `mun:stdlib/matrices/matrix-sum-left-product`: a matrix times a sum is
 the sum of the products (`Finset.mul_sum`). -/
 theorem matrix_sum_left_product (n : ℤ) (_h1 : 0 < n) (a b : ℤ)
-    (M : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)
-    (X : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)
+    (M : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K)
+    (X : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K)
     (_hX : Set.MapsTo X (Set.Icc a b : Set ℤ)
-      (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ))) :
+      (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K))) :
     M * (∑ k ∈ Finset.Icc a b, X k) = (∑ k ∈ Finset.Icc a b, M * X k) :=
   Finset.mul_sum _ _ _
 
@@ -153,9 +171,9 @@ theorem matrix_sum_left_product (n : ℤ) (_h1 : 0 < n) (a b : ℤ)
 neighbours sum to the first less the last, by induction on the number of
 terms. -/
 theorem matrix_sum_telescopes (n : ℤ) (_h1 : 0 < n) (a b : ℤ) (h4 : b + 1 ≥ a)
-    (X : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)
+    (X : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K)
     (_hX : Set.MapsTo X (Set.Icc a (b + 1) : Set ℤ)
-      (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ))) :
+      (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K))) :
     (∑ k ∈ Finset.Icc a b, (X k - X (k + 1))) = X a - X (b + 1) := by
   obtain ⟨j, hj⟩ := Int.eq_ofNat_of_zero_le (by omega : 0 ≤ b + 1 - a)
   obtain rfl : b = a + j - 1 := by omega
@@ -170,24 +188,24 @@ theorem matrix_sum_telescopes (n : ℤ) (_h1 : 0 < n) (a b : ℤ) (h4 : b + 1 �
 /-- `mun:stdlib/matrices/matrix-sum-last`: the last term taken off a sum
 from 0 (`sum_Icc_top`). -/
 theorem matrix_sum_last (n : ℤ) (_h1 : 0 < n) (d : ℤ) (h2 : 0 < d)
-    (X : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)
+    (X : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K)
     (_hX : Set.MapsTo X (Set.Icc (0 : ℤ) d : Set ℤ)
-      (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ))) :
+      (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K))) :
     (∑ k ∈ Finset.Icc (0 : ℤ) d, X k)
       = (∑ k ∈ Finset.Icc (0 : ℤ) (d - 1), X k) + X d := by
   simpa using sum_Icc_top X 0 (d - 1) (by omega)
 
 /-- `mun:stdlib/matrices/matrix-sum-of-multiples`: numbers times one matrix,
 summed, are their sum times it (`Finset.sum_smul`). -/
-theorem matrix_sum_of_multiples (c : ℤ → ℂ) (n : ℤ) (_h1 : 0 < n) (a b : ℤ)
-    (M : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) :
-    (∑ k ∈ Finset.Icc a b, c k • M) = (∑ k ∈ Finset.Icc a b, (c k : ℂ)) • M :=
+theorem matrix_sum_of_multiples (c : ℤ → K) (n : ℤ) (_h1 : 0 < n) (a b : ℤ)
+    (M : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K) :
+    (∑ k ∈ Finset.Icc a b, c k • M) = (∑ k ∈ Finset.Icc a b, (c k : K)) • M :=
   Finset.sum_smul.symm
 
 /-- `mun:stdlib/matrices/matrix-power-step`: A to the power m + 1 is A to
 the power m times A (`pow_succ`), the exponent an integer at least 0. -/
 theorem matrix_power_step (n : ℤ) (_h1 : 0 < n)
-    (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) (m : ℤ) (h2 : 0 ≤ m) :
+    (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K) (m : ℤ) (h2 : 0 ≤ m) :
     A ^ (m + 1).toNat = A ^ m.toNat * A := by
   rw [Int.toNat_add h2 zero_le_one, Int.toNat_one, pow_succ]
 
@@ -205,27 +223,27 @@ macro "matrix_expand" : tactic =>
 
 /-- `mun:stdlib/matrices/matrix-entry-of-a-combination`: entry (i, j) of
 c·X − Y, the operations taken entry by entry. -/
-theorem matrix_entry_of_a_combination (n : ℤ) (_h1 : 0 < n) (m : ℤ) (_h2 : 0 < m) (c : ℂ)
-    (X : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ)
-    (Y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ)
+theorem matrix_entry_of_a_combination (n : ℤ) (_h1 : 0 < n) (m : ℤ) (_h2 : 0 < m) (c : K)
+    (X : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) K)
+    (Y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) K)
     (i : ℤ) (h4 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (h5 : j ∈ Finset.Icc (1 : ℤ) m) :
     entry (c • X - Y) i j = c * entry X i j - entry Y i j := by
   simp [entry, h4, h5]
 
 /-- `mun:stdlib/matrices/matrix-entry-of-a-sum`: entry (i, j) of X + c·Y,
 the operations taken entry by entry. -/
-theorem matrix_entry_of_a_sum (n : ℤ) (_h1 : 0 < n) (m : ℤ) (_h2 : 0 < m) (c : ℂ)
-    (X : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ)
-    (Y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ)
+theorem matrix_entry_of_a_sum (n : ℤ) (_h1 : 0 < n) (m : ℤ) (_h2 : 0 < m) (c : K)
+    (X : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) K)
+    (Y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) K)
     (i : ℤ) (h4 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (h5 : j ∈ Finset.Icc (1 : ℤ) m) :
     entry (X + c • Y) i j = entry X i j + c * entry Y i j := by
   simp [entry, h4, h5]
 
 /-- `mun:stdlib/matrices/minor-of-a-combination`: the minor of c·X − Y,
 entry by entry. -/
-theorem minor_of_a_combination (n : ℤ) (_h1 : 0 < n) (c : ℂ)
-    (X : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)
-    (Y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)
+theorem minor_of_a_combination (n : ℤ) (_h1 : 0 < n) (c : K)
+    (X : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K)
+    (Y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K)
     (i : ℤ) (_h3 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (_h4 : j ∈ Finset.Icc (1 : ℤ) n) :
     minor (c • X - Y) i j = c • minor X i j - minor Y i j := by
   ext x y
@@ -233,20 +251,20 @@ theorem minor_of_a_combination (n : ℤ) (_h1 : 0 < n) (c : ℂ)
 
 /-- `mun:stdlib/matrices/matrix-entry-of-a-sum-of-multiples`: an entry of a
 sum of multiples of matrices (`Matrix.sum_apply`). -/
-theorem matrix_entry_of_a_sum_of_multiples (c : ℤ → ℂ) (n : ℤ) (_h1 : 0 < n) (a b : ℤ)
-    (X : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)
+theorem matrix_entry_of_a_sum_of_multiples (c : ℤ → K) (n : ℤ) (_h1 : 0 < n) (a b : ℤ)
+    (X : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K)
     (_hX : Set.MapsTo X (Set.Icc a b : Set ℤ)
-      (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)))
+      (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K)))
     (i : ℤ) (h4 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (h5 : j ∈ Finset.Icc (1 : ℤ) n) :
     entry (∑ k ∈ Finset.Icc a b, c k • X k) i j
-      = (∑ k ∈ Finset.Icc a b, (c k * entry (X k) i j : ℂ)) := by
+      = (∑ k ∈ Finset.Icc a b, (c k * entry (X k) i j : K)) := by
   simp [entry, h4, h5, Matrix.sum_apply]
 
 /-- `mun:stdlib/matrices/matrices-equal-by-entries`: matrices with the same
 entries are equal (`Matrix.ext`). -/
 theorem matrices_equal_by_entries (n : ℤ) (_h1 : 0 < n) (m : ℤ) (_h2 : 0 < m)
-    (X : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ)
-    (Y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ)
+    (X : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) K)
+    (Y : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) K)
     (h3 : ∀ i : ℤ, i ∈ Finset.Icc 1 n → (∀ j : ℤ, j ∈ Finset.Icc 1 m →
       entry X i j = entry Y i j)) :
     X = Y := by
@@ -258,10 +276,10 @@ permutations of {1, …, n} as the page has them, maps on the set itself.
 Each is an `Equiv.Perm` of that set, one for one; `Matrix.det_apply`, of
 the transpose reindexed to the set, is the same sum over those. -/
 theorem determinant (n : ℤ) (_h1 : 0 ≤ n)
-    (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) :
+    (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K) :
     Matrix.det A = (∑ᶠ σ ∈ (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) n : Set ℤ)),
-      ((LeanBridges.Functions.sgn σ : ℂ) * (∏ x ∈ Finset.Icc (1 : ℤ) n,
-        (entry A x (LeanBridges.Functions.valueOf σ x) : ℂ)) : ℂ)) := by
+      ((LeanBridges.Functions.sgn σ : K) * (∏ x ∈ Finset.Icc (1 : ℤ) n,
+        (entry A x (LeanBridges.Functions.valueOf σ x) : K)) : K)) := by
   classical
   set X : Set ℤ := Set.Icc (1 : ℤ) n with hX
   let φ : Equiv.Perm ↥X → (↥X → ℤ) := fun e x => (e x : ℤ)
@@ -283,7 +301,7 @@ theorem determinant (n : ℤ) (_h1 : 0 ≤ n)
   refine Finset.sum_congr rfl fun e _ => ?_
   have hfin : X.Finite ∧ ∃ f : Equiv.Perm ↥X, ∀ x, φ e x = f x :=
     ⟨Set.finite_Icc _ _, e, fun _ => rfl⟩
-  have hsgn : (LeanBridges.Functions.sgn (φ e) : ℂ) = ((Equiv.Perm.sign e : ℤˣ) : ℤ) := by
+  have hsgn : (LeanBridges.Functions.sgn (φ e) : K) = ((Equiv.Perm.sign e : ℤˣ) : ℤ) := by
     unfold LeanBridges.Functions.sgn
     rw [dite_eq_left hfin]
     have hchoose : hfin.2.choose = e := by
@@ -292,7 +310,7 @@ theorem determinant (n : ℤ) (_h1 : 0 ≤ n)
     rw [hchoose]
     congr <;> exact Subsingleton.elim _ _
   have hprod : (∏ x ∈ Finset.Icc (1 : ℤ) n,
-      (entry A x (LeanBridges.Functions.valueOf (φ e) x) : ℂ))
+      (entry A x (LeanBridges.Functions.valueOf (φ e) x) : K))
       = ∏ i : ↥X, (Matrix.reindex τ τ A.transpose) (e i) i := by
     rw [← Finset.prod_coe_sort]
     refine Fintype.prod_equiv τ _ _ fun x => ?_
@@ -328,13 +346,13 @@ cofactor of entry (j, i). Renumbered from 0 the matrix is one over `Fin`,
 where `Matrix.adjugate_fin_succ_eq_det_submatrix` gives that cofactor with
 `Fin.succAbove`, which skips a row as `skipping` does. -/
 theorem adjugate (n : ℤ) (_h1 : 0 < n)
-    (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)
+    (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K)
     (i : ℤ) (h2 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (h3 : j ∈ Finset.Icc (1 : ℤ) n) :
     entry (Matrix.adjugate A) i j = (-1) ^ (i + j).toNat * Matrix.det (minor A j i) := by
   obtain ⟨M, hM⟩ : ∃ M : ℕ, n = (M : ℤ) + 1 := ⟨(n - 1).toNat, by omega⟩
   let E := finIcc (M + 1) n (by push_cast; omega)
   let E' := finIcc M (n - 1) (by omega)
-  let B : Matrix (Fin (M + 1)) (Fin (M + 1)) ℂ := Matrix.reindex E.symm E.symm A
+  let B : Matrix (Fin (M + 1)) (Fin (M + 1)) K := Matrix.reindex E.symm E.symm A
   have hA : A = Matrix.reindex E E B := by
     ext x y
     simp [B]
@@ -364,7 +382,7 @@ theorem adjugate (n : ℤ) (_h1 : 0 < n)
   have hsum : (i + j).toNat = (q : ℕ) + (p : ℕ) + 2 := by
     rw [hpv, hqv]
     omega
-  rw [hsum, pow_add (-1 : ℂ) ((q : ℕ) + (p : ℕ)) 2, neg_one_sq, mul_one]
+  rw [hsum, pow_add (-1 : K) ((q : ℕ) + (p : ℕ)) 2, neg_one_sq, mul_one]
 
 /-- `mun:stdlib/matrices/permutations-finite`: each permutation of
 {1, …, n} as the page has it is an `Equiv.Perm` of that finite set. -/
@@ -394,7 +412,7 @@ theorem permutation_value (n : ℤ) (_h1 : 0 ≤ n)
 /-- `def:stdlib/matrices/transpose`: entry (i, j) of the transpose is entry
 (j, i) of the matrix (`Matrix.transpose_apply`). -/
 theorem transpose (n : ℤ) (_h1 : 0 < n) (m : ℤ) (_h2 : 0 < m)
-    (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ)
+    (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) K)
     (i : ℤ) (h4 : i ∈ Finset.Icc (1 : ℤ) m) (j : ℤ) (h5 : j ∈ Finset.Icc (1 : ℤ) n) :
     entry (Matrix.transpose A) i j = entry A j i := by
   simp [entry, h4, h5]
@@ -403,7 +421,7 @@ theorem transpose (n : ℤ) (_h1 : 0 < n) (m : ℤ) (_h2 : 0 < m)
 over the rows as a type, is the sum of the diagonal entries over the
 numbers 1 to n (`Finset.sum_coe_sort`). -/
 theorem trace (n : ℤ) (_h1 : 0 < n)
-    (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) :
+    (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) K) :
     Matrix.trace A = ∑ i ∈ Finset.Icc (1 : ℤ) n, entry A i i := by
   rw [← Finset.sum_coe_sort (Finset.Icc (1 : ℤ) n)]
   refine Finset.sum_congr rfl fun x _ => ?_
@@ -414,8 +432,8 @@ product is row i against column j (`Matrix.mul_apply`), summed over the
 numbers 1 to m. -/
 theorem matrix_entry_of_a_product (n : ℤ) (_h1 : 0 < n) (m : ℤ) (_h2 : 0 < m)
     (p : ℤ) (_h3 : 0 < p)
-    (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ)
-    (B : Matrix (Finset.Icc (1 : ℤ) m) (Finset.Icc (1 : ℤ) p) ℂ)
+    (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) K)
+    (B : Matrix (Finset.Icc (1 : ℤ) m) (Finset.Icc (1 : ℤ) p) K)
     (i : ℤ) (h6 : i ∈ Finset.Icc (1 : ℤ) n) (j : ℤ) (h7 : j ∈ Finset.Icc (1 : ℤ) p) :
     entry (A * B) i j = ∑ k ∈ Finset.Icc (1 : ℤ) m, entry A i k * entry B k j := by
   rw [eq_comm, ← Finset.sum_coe_sort (Finset.Icc (1 : ℤ) m)]
@@ -426,7 +444,7 @@ theorem matrix_entry_of_a_product (n : ℤ) (_h1 : 0 < n) (m : ℤ) (_h2 : 0 < m
 /-- `mun:stdlib/matrices/sum-of-entries-swapped`: the entries summed by
 rows and then columns, or the other way (`Finset.sum_comm`). -/
 theorem sum_of_entries_swapped (n : ℤ) (_h1 : 0 < n) (m : ℤ) (_h2 : 0 < m)
-    (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ) :
+    (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) K) :
     ∑ i ∈ Finset.Icc (1 : ℤ) n, ∑ j ∈ Finset.Icc (1 : ℤ) m, entry A i j
       = ∑ j ∈ Finset.Icc (1 : ℤ) m, ∑ i ∈ Finset.Icc (1 : ℤ) n, entry A i j :=
   Finset.sum_comm

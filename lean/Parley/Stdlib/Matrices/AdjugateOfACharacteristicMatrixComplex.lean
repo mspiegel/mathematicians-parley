@@ -43,16 +43,16 @@ public import Parley.Items.Stdlib.Functions
 public import Parley.Items.Stdlib.Matrices
 public import Parley.Items.Stdlib.Numbers
 public import Parley.Items.Stdlib.Sums
-public import Parley.Stdlib.Matrices.DeterminantOfALinearMatrix
-public import Parley.Stdlib.Matrices.EntrywisePolynomial
+public import Parley.Stdlib.Matrices.DeterminantOfALinearMatrixComplex
+public import Parley.Stdlib.Matrices.EntrywisePolynomialComplex
 
 /-! Written from corpus/stdlib/matrices.proof by parley build lean. -/
 
 public section
 
-namespace Parley.Stdlib.Matrices.AdjugateOfACharacteristicMatrix
+namespace Parley.Stdlib.Matrices.AdjugateOfACharacteristicMatrixComplex
 
-theorem adjugate_of_a_characteristic_matrix (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) :
+theorem adjugate_of_a_characteristic_matrix_complex (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) :
     (∃ B : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ, Set.MapsTo B (Set.Icc (0 : ℤ) (n - 1) : Set ℤ) (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)) ∧ (∀ t : ℂ, Matrix.adjugate (t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) - A) = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), t ^ k.toNat • B k))) := by
   set M : ℂ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ := fun t : ℂ => Matrix.adjugate (t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) - A) with hD1
   -- 1. membership, from D1
@@ -66,8 +66,8 @@ theorem adjugate_of_a_characteristic_matrix (n : ℤ) (hH1 : 0 < n) (A : Matrix 
     have hK1_bounds := Finset.mem_Icc.mp hK1
     intro j hK2
     have hK2_bounds := Finset.mem_Icc.mp hK2
-    -- 4.1. thm:determinant-of-a-linear-matrix m := n − 1, P := the n × n identity matrix with row j and column i removed, Q := A with row j and column i removed, from 3
-    have s4_1 : ∃ g : ℤ → ℂ, Set.MapsTo g (Set.Icc (0 : ℤ) (n - 1) : Set ℤ) (Set.univ : Set ℂ) ∧ (∀ t : ℂ, Matrix.det (t • LeanBridges.Matrices.minor (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) j i - LeanBridges.Matrices.minor A j i) = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), (g k * t ^ k.toNat : ℂ))) := by exact (Parley.Stdlib.Matrices.DeterminantOfALinearMatrix.determinant_of_a_linear_matrix (m := n - 1) s3 (P := LeanBridges.Matrices.minor (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) j i) (Q := LeanBridges.Matrices.minor A j i))
+    -- 4.1. thm:determinant-of-a-linear-matrix-complex m := n − 1, P := the n × n identity matrix with row j and column i removed, Q := A with row j and column i removed, from 3
+    have s4_1 : ∃ g : ℤ → ℂ, Set.MapsTo g (Set.Icc (0 : ℤ) (n - 1) : Set ℤ) (Set.univ : Set ℂ) ∧ (∀ t : ℂ, Matrix.det (t • LeanBridges.Matrices.minor (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) j i - LeanBridges.Matrices.minor A j i) = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), (g k * t ^ k.toNat : ℂ))) := by exact (Parley.Stdlib.Matrices.DeterminantOfALinearMatrixComplex.determinant_of_a_linear_matrix_complex (m := n - 1) s3 (P := LeanBridges.Matrices.minor (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) j i) (Q := LeanBridges.Matrices.minor A j i))
     -- 4.2. obtain g from line 4.1
     obtain ⟨g, _, s4_2⟩ := s4_1
     set c : ℤ → ℂ := fun k : ℤ => (-1) ^ (i + j).toNat * g k with hD2
@@ -84,24 +84,24 @@ theorem adjugate_of_a_characteristic_matrix (n : ℤ) (hH1 : 0 < n) (A : Matrix 
         have hK4_bounds := Finset.mem_Icc.mp hK4
         -- 4.5.2.1. mun:function-value f := g, from K4, 4.2
         -- 4.5.2.2. calculation
-        have r763_1 : k ∈ Finset.Icc (0 : ℤ) (n - 1) := by exact hK4
+        have r1201_1 : k ∈ Finset.Icc (0 : ℤ) (n - 1) := by exact hK4
         calc (-1) ^ (i + j).toNat * (g k * t ^ k.toNat) = (-1) ^ (i + j).toNat * g k * t ^ k.toNat := by ring1
           _ = c k * t ^ k.toNat := by simp (disch := omega) only [hD2]
       -- 4.5.3. proof
       -- what this block shows, Lean's types give
-      -- 4.5.4. mun:minor-of-a-combination c := t, X := the n × n identity matrix, Y := A, i := j, j := i, from K1, K2
-      have s4_5_4 : LeanBridges.Matrices.minor (t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) - A) j i = t • LeanBridges.Matrices.minor (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) j i - LeanBridges.Matrices.minor A j i := by exact (Parley.Items.Stdlib.Matrices.mun_minor_of_a_combination (n := n) hH1 (c := t) (X := (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)) (Y := A) (i := j) hK2 (j := i) hK1)
+      -- 4.5.4. mun:minor-of-a-combination-complex c := t, X := the n × n identity matrix, Y := A, i := j, j := i, from K1, K2
+      have s4_5_4 : LeanBridges.Matrices.minor (t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) - A) j i = t • LeanBridges.Matrices.minor (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) j i - LeanBridges.Matrices.minor A j i := by exact (Parley.Items.Stdlib.Matrices.mun_minor_of_a_combination_complex (n := n) hH1 (c := t) (X := (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)) (Y := A) (i := j) hK2 (j := i) hK1)
       -- 4.5.5. calculation
       calc LeanBridges.Matrices.entry (M t) i j = LeanBridges.Matrices.entry (Matrix.adjugate (t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) - A)) i j := by simp (disch := omega) only [hD1]
-        _ = (-1) ^ (i + j).toNat * Matrix.det (LeanBridges.Matrices.minor (t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) - A) j i) := by exact (Parley.Items.Stdlib.Matrices.def_adjugate (n := n) hH1 (A := t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) - A) (i := i) hK1 (j := j) hK2)
+        _ = (-1) ^ (i + j).toNat * Matrix.det (LeanBridges.Matrices.minor (t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) - A) j i) := by exact (Parley.Items.Stdlib.Matrices.def_adjugate_complex (n := n) hH1 (A := t • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) - A) (i := i) hK1 (j := j) hK2)
         _ = (-1) ^ (i + j).toNat * Matrix.det (t • LeanBridges.Matrices.minor (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) j i - LeanBridges.Matrices.minor A j i) := congrArg (fun u : Matrix (Finset.Icc (1 : ℤ) (n - 1)) (Finset.Icc (1 : ℤ) (n - 1)) ℂ => (-1) ^ (i + j).toNat * Matrix.det u) s4_5_4
         _ = (-1) ^ (i + j).toNat * (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), (g k * t ^ k.toNat : ℂ)) := congrArg (fun u : ℂ => (-1) ^ (i + j).toNat * u) s4_5_1
         _ = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), ((-1) ^ (i + j).toNat * (g k * t ^ k.toNat) : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_scaled_complex (t := (fun k : ℤ => g k * t ^ k.toNat)) (a := (0 : ℤ)) (b := n - 1) (c := ((-1) ^ (i + j).toNat : ℂ)))
         _ = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), (c k * t ^ k.toNat : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise_complex (t := (fun k : ℤ => (-1) ^ (i + j).toNat * (g k * t ^ k.toNat))) (u := (fun k : ℤ => c k * t ^ k.toNat)) (a := (0 : ℤ)) (b := n - 1) s4_5_2)
     -- 4.6. exhibit, from 4.4, 4.5
     exact ⟨c, Set.mapsTo_univ _ _, s4_5⟩
-  -- 5. thm:entrywise-polynomial d := n − 1, from 2, 3, 4
-  have s5 : ∃ B : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ, Set.MapsTo B (Set.Icc (0 : ℤ) (n - 1) : Set ℤ) (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)) ∧ (∀ t : ℂ, M t = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), t ^ k.toNat • B k)) := by exact (Parley.Stdlib.Matrices.EntrywisePolynomial.entrywise_polynomial (n := n) hH1 (d := n - 1) s3 (M := M) (Set.mapsTo_univ _ _) s4)
+  -- 5. thm:entrywise-polynomial-complex d := n − 1, from 2, 3, 4
+  have s5 : ∃ B : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ, Set.MapsTo B (Set.Icc (0 : ℤ) (n - 1) : Set ℤ) (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)) ∧ (∀ t : ℂ, M t = (∑ k ∈ Finset.Icc (0 : ℤ) (n - 1), t ^ k.toNat • B k)) := by exact (Parley.Stdlib.Matrices.EntrywisePolynomialComplex.entrywise_polynomial_complex (n := n) hH1 (d := n - 1) s3 (M := M) (Set.mapsTo_univ _ _) s4)
   -- 6. obtain B from line 5
   obtain ⟨B, s6a, s6b⟩ := s5
   -- 7. proof
@@ -113,4 +113,4 @@ theorem adjugate_of_a_characteristic_matrix (n : ℤ) (hH1 : 0 < n) (A : Matrix 
   -- 8. exhibit, from 6, 7
   exact ⟨B, Set.mapsTo_univ _ _, s7⟩
 
-end Parley.Stdlib.Matrices.AdjugateOfACharacteristicMatrix
+end Parley.Stdlib.Matrices.AdjugateOfACharacteristicMatrixComplex

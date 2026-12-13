@@ -59,9 +59,9 @@ public import Parley.Stdlib.Polynomials.ProductOfLinearFactors
 
 public section
 
-namespace Parley.Stdlib.Matrices.DeterminantOfALinearMatrix
+namespace Parley.Stdlib.Matrices.DeterminantOfALinearMatrixComplex
 
-theorem determinant_of_a_linear_matrix (m : ℤ) (hH1 : 0 ≤ m) (P : Matrix (Finset.Icc (1 : ℤ) m) (Finset.Icc (1 : ℤ) m) ℂ) (Q : Matrix (Finset.Icc (1 : ℤ) m) (Finset.Icc (1 : ℤ) m) ℂ) :
+theorem determinant_of_a_linear_matrix_complex (m : ℤ) (hH1 : 0 ≤ m) (P : Matrix (Finset.Icc (1 : ℤ) m) (Finset.Icc (1 : ℤ) m) ℂ) (Q : Matrix (Finset.Icc (1 : ℤ) m) (Finset.Icc (1 : ℤ) m) ℂ) :
     (∃ c : ℤ → ℂ, Set.MapsTo c (Set.Icc (0 : ℤ) m : Set ℤ) (Set.univ : Set ℂ) ∧ (∀ t : ℂ, Matrix.det (t • P - Q) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℂ)))) := by
   -- 1. mun:permutations-finite n := m
   have s1 : (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)).Finite := by exact (Parley.Items.Stdlib.Matrices.mun_permutations_finite (n := m) hH1)
@@ -74,7 +74,7 @@ theorem determinant_of_a_linear_matrix (m : ℤ) (hH1 : 0 ≤ m) (P : Matrix (Fi
     -- 2.3. membership, from 2.1, 2.2
     exact trivial
   -- 3. induction on Y starting at ∅
-  have r54_1 : (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)).Finite := by exact s1
+  have r57_1 : (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)).Finite := by exact s1
   have s3 : ∀ Y ∈ 𝒫 (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)), ∃ c : ℤ → ℂ, Set.MapsTo c (Set.Icc (0 : ℤ) m : Set ℤ) (Set.univ : Set ℂ) ∧ (∀ t : ℂ, (∑ᶠ τ ∈ Y, ((LeanBridges.Functions.sgn τ : ℂ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℂ)) : ℂ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℂ))) := by
     refine LeanBridges.Sets.subset_induction s1 ?_ ?_
     · skip
@@ -98,11 +98,11 @@ theorem determinant_of_a_linear_matrix (m : ℤ) (hH1 : 0 ≤ m) (P : Matrix (Fi
         -- 3.3.3. instantiate t := t in line 2
         have s3_3_3 : ∀ τ ∈ LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ), True := by intro τ h_τ; exact (s2 t τ h_τ)
         -- 3.3.4. calculation
-        have r98_1 : 0 ≤ m := by linarith only [hH1]
+        have r101_1 : 0 ≤ m := by linarith only [hH1]
         calc (∑ᶠ τ ∈ (∅ : Set (↥((Set.Icc (1 : ℤ) m : Set ℤ)) → ℤ)), ((LeanBridges.Functions.sgn τ : ℂ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℂ)) : ℂ)) = 0 := by exact (Parley.Items.Stdlib.Sums.mun_sum_empty_set_complex (X := LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)) (t := (fun τ : ↥((Set.Icc (1 : ℤ) m : Set ℤ)) → ℤ => (LeanBridges.Functions.sgn τ : ℂ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℂ)))))
           _ = ((m : ℂ) - 0 + 1) * 0 := by ring_nf
           _ = (∑ k ∈ Finset.Icc (0 : ℤ) m, (0 : ℂ)) := by
-              have hI : (∑ k ∈ Finset.Icc (0 : ℤ) m, (0 : ℂ)) = ((m : ℂ) - 0 + 1) * 0 := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_constant (a := (0 : ℤ)) (b := m) r98_1 (c := (0 : ℂ)))); push_cast at h ⊢; exact h)
+              have hI : (∑ k ∈ Finset.Icc (0 : ℤ) m, (0 : ℂ)) = ((m : ℂ) - 0 + 1) * 0 := by (have h := ((Parley.Items.Stdlib.Sums.mun_sum_constant (a := (0 : ℤ)) (b := m) r101_1 (c := (0 : ℂ)))); push_cast at h ⊢; exact h)
               exact hI.symm
           _ = (∑ k ∈ Finset.Icc (0 : ℤ) m, (z k * t ^ k.toNat : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise_complex (t := (fun k : ℤ => (0 : ℂ))) (u := (fun k : ℤ => z k * t ^ k.toNat)) (a := (0 : ℤ)) (b := m) (fun k h_k => (s3_3_1 k h_k).symm))
       -- 3.4. exhibit, from 3.2, 3.3
@@ -157,7 +157,7 @@ theorem determinant_of_a_linear_matrix (m : ℤ) (hH1 : 0 ≤ m) (P : Matrix (Fi
           -- 3.18.3.5. D3, from K9
           have s3_18_3_5 : q x = LeanBridges.Matrices.entry Q x (LeanBridges.Functions.valueOf a x) := by simp (disch := omega) only [hD3]
           -- 3.18.3.6. calculation
-          calc LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf a x) = t * LeanBridges.Matrices.entry P x (LeanBridges.Functions.valueOf a x) - LeanBridges.Matrices.entry Q x (LeanBridges.Functions.valueOf a x) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_combination (n := m) s3_18_3_2 (m := m) s3_18_3_2 (c := t) (X := P) (Y := Q) (i := x) hK9 (j := LeanBridges.Functions.valueOf a x) s3_18_3_3)
+          calc LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf a x) = t * LeanBridges.Matrices.entry P x (LeanBridges.Functions.valueOf a x) - LeanBridges.Matrices.entry Q x (LeanBridges.Functions.valueOf a x) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_combination_complex (n := m) s3_18_3_2 (m := m) s3_18_3_2 (c := t) (X := P) (Y := Q) (i := x) hK9 (j := LeanBridges.Functions.valueOf a x) s3_18_3_3)
             _ = t * p x - LeanBridges.Matrices.entry Q x (LeanBridges.Functions.valueOf a x) := congrArg (fun u : ℂ => t * u - LeanBridges.Matrices.entry Q x (LeanBridges.Functions.valueOf a x)) s3_18_3_4.symm
             _ = t * p x - q x := congrArg (fun u : ℂ => t * p x - u) s3_18_3_5.symm
         -- 3.18.4. instantiate t := t in line 2
@@ -190,17 +190,17 @@ theorem determinant_of_a_linear_matrix (m : ℤ) (hH1 : 0 ≤ m) (P : Matrix (Fi
       -- 3.19. exhibit, from 3.17, 3.18
       exact ⟨d, Set.mapsTo_univ _ _, s3_18⟩
   -- 4. instantiate Y := the permutations of {1, …, m} in line 3
-  have r251_1 : LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ) ⊆ LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)))
-  have s4 : ∃ c : ℤ → ℂ, Set.MapsTo c (Set.Icc (0 : ℤ) m : Set ℤ) (Set.univ : Set ℂ) ∧ (∀ t : ℂ, (∑ᶠ τ ∈ (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)), ((LeanBridges.Functions.sgn τ : ℂ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℂ)) : ℂ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℂ))) := by exact (s3 (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)) r251_1)
+  have r254_1 : LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ) ⊆ LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ) := by exact (Parley.Items.Stdlib.Sets.mun_subset_self (X := LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)))
+  have s4 : ∃ c : ℤ → ℂ, Set.MapsTo c (Set.Icc (0 : ℤ) m : Set ℤ) (Set.univ : Set ℂ) ∧ (∀ t : ℂ, (∑ᶠ τ ∈ (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)), ((LeanBridges.Functions.sgn τ : ℂ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℂ)) : ℂ)) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℂ))) := by exact (s3 (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)) r254_1)
   -- 5. obtain c from line 4
   obtain ⟨c, _, s5⟩ := s4
   -- 6. proof
   have s6 : ∀ t : ℂ, Matrix.det (t • P - Q) = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℂ)) := by
     intro t
     -- 6.1. calculation
-    calc Matrix.det (t • P - Q) = (∑ᶠ τ ∈ (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)), ((LeanBridges.Functions.sgn τ : ℂ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℂ)) : ℂ)) := by exact (Parley.Items.Stdlib.Matrices.def_determinant (n := m) hH1 (A := t • P - Q))
+    calc Matrix.det (t • P - Q) = (∑ᶠ τ ∈ (LeanBridges.Functions.permutations (Set.Icc (1 : ℤ) m : Set ℤ)), ((LeanBridges.Functions.sgn τ : ℂ) * (∏ x ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (t • P - Q) x (LeanBridges.Functions.valueOf τ x) : ℂ)) : ℂ)) := by exact (Parley.Items.Stdlib.Matrices.def_determinant_complex (n := m) hH1 (A := t • P - Q))
       _ = (∑ k ∈ Finset.Icc (0 : ℤ) m, (c k * t ^ k.toNat : ℂ)) := by exact (s5 t)
   -- 7. exhibit, from 5, 6
   exact ⟨c, Set.mapsTo_univ _ _, s6⟩
 
-end Parley.Stdlib.Matrices.DeterminantOfALinearMatrix
+end Parley.Stdlib.Matrices.DeterminantOfALinearMatrixComplex

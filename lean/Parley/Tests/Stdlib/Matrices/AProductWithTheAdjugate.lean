@@ -35,7 +35,7 @@ namespace Parley.Tests.Stdlib.Matrices.AProductWithTheAdjugate
 
 theorem a_product_with_the_adjugate (n : ℤ) (hH1 : 0 < n) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) :
     A * Matrix.adjugate A = Matrix.det A • (1 : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) := by
-  -- 1. thm:product-with-the-adjugate
-  exact (Parley.Items.Stdlib.Matrices.thm_product_with_the_adjugate (n := n) hH1 (A := A))
+  -- 1. thm:product-with-the-adjugate-complex
+  exact (Parley.Items.Stdlib.Matrices.thm_product_with_the_adjugate_complex (n := n) hH1 (A := A))
 
 end Parley.Tests.Stdlib.Matrices.AProductWithTheAdjugate

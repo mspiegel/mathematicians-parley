@@ -1,20 +1,46 @@
 import theorem            stdlib/matrices/determinant-of-a-product
 import theorem            stdlib/matrices/determinant-of-the-identity-with-a-column-replaced
 import theorem            stdlib/matrices/product-with-a-column-of-the-identity-replaced
-import theorem            stdlib/matrices/product-with-the-adjugate
-import mundane theorem    stdlib/matrices/matrix-entry-of-a-sum-of-multiples
-import mundane theorem    stdlib/matrices/matrices-equal-by-entries
-import mundane theorem    stdlib/matrices/minor-of-a-combination
-import definition         stdlib/matrices/adjugate
-import definition         stdlib/matrices/transpose
-import theorem            stdlib/matrices/transpose-of-a-product
-import theorem            stdlib/matrices/transpose-twice
-import theorem            stdlib/matrices/determinant-of-a-transpose
-import definition         stdlib/matrices/inverse
-import theorem            stdlib/matrices/product-with-the-inverse
-import theorem            stdlib/matrices/inverse-times-the-matrix
-import theorem            stdlib/matrices/trace-of-a-combination
-import theorem            stdlib/matrices/trace-of-a-product
+import theorem            stdlib/matrices/product-with-the-adjugate-complex
+import mundane theorem    stdlib/matrices/matrix-entry-of-a-sum-of-multiples-complex
+import mundane theorem    stdlib/matrices/matrices-equal-by-entries-complex
+import mundane theorem    stdlib/matrices/minor-of-a-combination-complex
+import definition         stdlib/matrices/adjugate-complex
+import definition         stdlib/matrices/transpose-complex
+import theorem            stdlib/matrices/transpose-of-a-product-complex
+import theorem            stdlib/matrices/transpose-twice-complex
+import theorem            stdlib/matrices/determinant-of-a-transpose-complex
+import definition         stdlib/matrices/inverse-complex
+import theorem            stdlib/matrices/product-with-the-inverse-complex
+import theorem            stdlib/matrices/inverse-times-the-matrix-complex
+import theorem            stdlib/matrices/trace-of-a-combination-complex
+import theorem            stdlib/matrices/trace-of-a-product-complex
+import theorem           stdlib/matrices/product-with-the-adjugate
+import definition        stdlib/matrices/determinant
+import mundane theorem   stdlib/matrices/sign
+import definition        stdlib/matrices/adjugate
+import mundane theorem   stdlib/matrices/matrix-entry-of-a-combination
+import mundane theorem   stdlib/matrices/matrix-entry-of-a-sum
+import mundane theorem   stdlib/matrices/minor-of-a-combination
+import mundane theorem   stdlib/matrices/matrix-entry-of-a-sum-of-multiples
+import mundane theorem   stdlib/matrices/matrices-equal-by-entries
+import mundane theorem   stdlib/matrices/matrix-sum-termwise
+import mundane theorem   stdlib/matrices/matrix-sum-add
+import mundane theorem   stdlib/matrices/matrix-sum-left-product
+import mundane theorem   stdlib/matrices/matrix-sum-telescopes
+import mundane theorem   stdlib/matrices/matrix-sum-last
+import mundane theorem   stdlib/matrices/matrix-sum-of-multiples
+import mundane theorem   stdlib/matrices/matrix-power-step
+import definition        stdlib/matrices/transpose
+import theorem           stdlib/matrices/transpose-of-a-product
+import theorem           stdlib/matrices/transpose-twice
+import theorem           stdlib/matrices/determinant-of-a-transpose
+import definition        stdlib/matrices/inverse
+import theorem           stdlib/matrices/product-with-the-inverse
+import theorem           stdlib/matrices/inverse-times-the-matrix
+import definition        stdlib/matrices/trace
+import mundane theorem   stdlib/matrices/matrix-entry-of-a-product
+import mundane theorem   stdlib/matrices/sum-of-entries-swapped
 
 theorem a-product-with-the-adjugate
   let n ∈ ℕ                                                           (H1)
@@ -22,7 +48,7 @@ theorem a-product-with-the-adjugate
   then A·adj(A) = det(A)·(the n × n identity matrix)
 
 1.  A·adj(A) = det(A)·(the n × n identity matrix)
-    thm:product-with-the-adjugate
+    thm:product-with-the-adjugate-complex
 
 theorem a-determinant-of-a-product
   let n ∈ ℕ                                                           (H1)
@@ -62,7 +88,7 @@ theorem an-entry-of-the-adjugate
   then adj(A)(i, j) = (−1)^(i + j)·det(A with row j and column i removed)
 
 1.  adj(A)(i, j) = (−1)^(i + j)·det(A with row j and column i removed)
-    def:adjugate, from H3, H4
+    def:adjugate-complex, from H3, H4
 
 theorem a-minor-of-a-combination
   let n ∈ ℕ                                                           (H1)
@@ -74,7 +100,7 @@ theorem a-minor-of-a-combination
   then (c·X − Y) with row i and column j removed = c·(X with row i and column j removed) − (Y with row i and column j removed)
 
 1.  (c·X − Y) with row i and column j removed = c·(X with row i and column j removed) − (Y with row i and column j removed)
-    mun:minor-of-a-combination, from H5, H6
+    mun:minor-of-a-combination-complex, from H5, H6
 
 theorem an-entry-of-a-sum-of-multiples
   let n ∈ ℕ                                                           (H1)
@@ -87,7 +113,7 @@ theorem an-entry-of-a-sum-of-multiples
   then (Σ(k = a to b) c(k)·X(k))(i, j) = Σ(k = a to b) c(k)·X(k)(i, j)
 
 1.  (Σ(k = a to b) c(k)·X(k))(i, j) = Σ(k = a to b) c(k)·X(k)(i, j)
-    mun:matrix-entry-of-a-sum-of-multiples, from H6, H7
+    mun:matrix-entry-of-a-sum-of-multiples-complex, from H6, H7
 
 theorem matrices-equal-entry-by-entry
   let n ∈ ℕ                                                           (H1)
@@ -98,7 +124,7 @@ theorem matrices-equal-entry-by-entry
   then X = Y
 
 1.  X = Y
-    mun:matrices-equal-by-entries, from H5
+    mun:matrices-equal-by-entries-complex, from H5
 
 theorem an-entry-of-a-transpose
   let n ∈ ℕ                                                           (H1)
@@ -109,7 +135,7 @@ theorem an-entry-of-a-transpose
   then Aᵀ(i, j) = A(j, i)
 
 1.  Aᵀ(i, j) = A(j, i)
-    def:transpose, from H4, H5
+    def:transpose-complex, from H4, H5
 
 theorem a-transpose-of-a-product
   let n ∈ ℕ                                                           (H1)
@@ -120,7 +146,7 @@ theorem a-transpose-of-a-product
   then (A·B)ᵀ = Bᵀ·Aᵀ
 
 1.  (A·B)ᵀ = Bᵀ·Aᵀ
-    thm:transpose-of-a-product
+    thm:transpose-of-a-product-complex
 
 theorem a-transpose-twice
   let n ∈ ℕ                                                           (H1)
@@ -129,7 +155,7 @@ theorem a-transpose-twice
   then (Aᵀ)ᵀ = A
 
 1.  (Aᵀ)ᵀ = A
-    thm:transpose-twice
+    thm:transpose-twice-complex
 
 theorem a-determinant-of-a-transpose
   let n ∈ ℕ                                                           (H1)
@@ -137,7 +163,7 @@ theorem a-determinant-of-a-transpose
   then det(Aᵀ) = det(A)
 
 1.  det(Aᵀ) = det(A)
-    thm:determinant-of-a-transpose
+    thm:determinant-of-a-transpose-complex
 
 theorem an-inverse-by-the-adjugate
   let n ∈ ℕ                                                           (H1)
@@ -146,7 +172,7 @@ theorem an-inverse-by-the-adjugate
   then A⁻¹ = (1/det(A))·adj(A)
 
 1.  A⁻¹ = (1/det(A))·adj(A)
-    def:inverse, from H3
+    def:inverse-complex, from H3
 
 theorem a-product-with-the-inverse
   let n ∈ ℕ                                                           (H1)
@@ -155,7 +181,7 @@ theorem a-product-with-the-inverse
   then A·A⁻¹ = the n × n identity matrix
 
 1.  A·A⁻¹ = the n × n identity matrix
-    thm:product-with-the-inverse, from H3
+    thm:product-with-the-inverse-complex, from H3
 
 theorem an-inverse-times-the-matrix
   let n ∈ ℕ                                                           (H1)
@@ -164,7 +190,7 @@ theorem an-inverse-times-the-matrix
   then A⁻¹·A = the n × n identity matrix
 
 1.  A⁻¹·A = the n × n identity matrix
-    thm:inverse-times-the-matrix, from H3
+    thm:inverse-times-the-matrix-complex, from H3
 
 theorem a-trace-of-a-combination
   let n ∈ ℕ                                                           (H1)
@@ -174,7 +200,7 @@ theorem a-trace-of-a-combination
   then tr(c·A + B) = c·tr(A) + tr(B)
 
 1.  tr(c·A + B) = c·tr(A) + tr(B)
-    thm:trace-of-a-combination
+    thm:trace-of-a-combination-complex
 
 theorem a-trace-of-a-product
   let n ∈ ℕ                                                           (H1)
@@ -184,4 +210,270 @@ theorem a-trace-of-a-product
   then tr(A·B) = tr(B·A)
 
 1.  tr(A·B) = tr(B·A)
-    thm:trace-of-a-product
+    thm:trace-of-a-product-complex
+
+theorem a-real-product-with-the-adjugate
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  then A·adj(A) = det(A)·(the n × n identity matrix)
+
+1.  A·adj(A) = det(A)·(the n × n identity matrix)
+    thm:product-with-the-adjugate
+
+theorem a-real-determinant
+  let n ∈ ℕ₀                                                          (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  then det(A) = Σ(σ ∈ the permutations of {1, …, n}) sgn(σ)·∏(x = 1 to n) A(x, σ(x))
+
+1.  det(A) = Σ(σ ∈ the permutations of {1, …, n}) sgn(σ)·∏(x = 1 to n) A(x, σ(x))
+    def:determinant
+
+theorem a-real-sign
+  let n ∈ ℕ₀                                                          (H1)
+  let σ ∈ the permutations of {1, …, n}                               (H2)
+  then sgn(σ) ∈ ℝ
+
+1.  sgn(σ) ∈ ℝ
+    mun:sign, from H2
+
+theorem a-real-adjugate
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  let i ∈ {1, …, n}                                                   (H3)
+  let j ∈ {1, …, n}                                                   (H4)
+  then adj(A)(i, j) = (−1)^(i + j)·det(A with row j and column i removed)
+
+1.  adj(A)(i, j) = (−1)^(i + j)·det(A with row j and column i removed)
+    def:adjugate, from H3, H4
+
+theorem a-real-matrix-entry-of-a-combination
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let c ∈ ℝ                                                           (H3)
+  let X be an n × m matrix over ℝ                                     (H4)
+  let Y be an n × m matrix over ℝ                                     (H5)
+  let i ∈ {1, …, n}                                                   (H6)
+  let j ∈ {1, …, m}                                                   (H7)
+  then (c·X − Y)(i, j) = c·X(i, j) − Y(i, j)
+
+1.  (c·X − Y)(i, j) = c·X(i, j) − Y(i, j)
+    mun:matrix-entry-of-a-combination, from H6, H7
+
+theorem a-real-matrix-entry-of-a-sum
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let c ∈ ℝ                                                           (H3)
+  let X be an n × m matrix over ℝ                                     (H4)
+  let Y be an n × m matrix over ℝ                                     (H5)
+  let i ∈ {1, …, n}                                                   (H6)
+  let j ∈ {1, …, m}                                                   (H7)
+  then (X + c·Y)(i, j) = X(i, j) + c·Y(i, j)
+
+1.  (X + c·Y)(i, j) = X(i, j) + c·Y(i, j)
+    mun:matrix-entry-of-a-sum, from H6, H7
+
+theorem a-real-minor-of-a-combination
+  let n ∈ ℕ                                                           (H1)
+  let c ∈ ℝ                                                           (H2)
+  let X be an n × n matrix over ℝ                                     (H3)
+  let Y be an n × n matrix over ℝ                                     (H4)
+  let i ∈ {1, …, n}                                                   (H5)
+  let j ∈ {1, …, n}                                                   (H6)
+  then (c·X − Y) with row i and column j removed = c·(X with row i and column j removed) − (Y with row i and column j removed)
+
+1.  (c·X − Y) with row i and column j removed = c·(X with row i and column j removed) − (Y with row i and column j removed)
+    mun:minor-of-a-combination, from H5, H6
+
+theorem a-real-matrix-entry-of-a-sum-of-multiples
+  let n ∈ ℕ                                                           (H1)
+  let a ∈ ℤ                                                           (H2)
+  let b ∈ ℤ                                                           (H3)
+  let c : {a, …, b} → ℝ                                               (H4)
+  let X : {a, …, b} → the n × n matrices over ℝ                       (H5)
+  let i ∈ {1, …, n}                                                   (H6)
+  let j ∈ {1, …, n}                                                   (H7)
+  then (Σ(k = a to b) c(k)·X(k))(i, j) = Σ(k = a to b) c(k)·X(k)(i, j)
+
+1.  (Σ(k = a to b) c(k)·X(k))(i, j) = Σ(k = a to b) c(k)·X(k)(i, j)
+    mun:matrix-entry-of-a-sum-of-multiples, from H6, H7
+
+theorem a-real-matrices-equal-by-entries
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let X be an n × m matrix over ℝ                                     (H3)
+  let Y be an n × m matrix over ℝ                                     (H4)
+  assume for all i ∈ {1, …, n}, for all j ∈ {1, …, m}, X(i, j) = Y(i, j)   (H5)
+  then X = Y
+
+1.  X = Y
+    mun:matrices-equal-by-entries, from H5
+
+theorem a-real-matrix-sum-termwise
+  let n ∈ ℕ                                                           (H1)
+  let a ∈ ℤ                                                           (H2)
+  let b ∈ ℤ                                                           (H3)
+  let X : {a, …, b} → the n × n matrices over ℝ                       (H4)
+  let Y : {a, …, b} → the n × n matrices over ℝ                       (H5)
+  assume for all k ∈ {a, …, b}, X(k) = Y(k)                           (H6)
+  then Σ(k = a to b) X(k) = Σ(k = a to b) Y(k)
+
+1.  Σ(k = a to b) X(k) = Σ(k = a to b) Y(k)
+    mun:matrix-sum-termwise, from H1, H6
+
+theorem a-real-matrix-sum-add
+  let n ∈ ℕ                                                           (H1)
+  let a ∈ ℤ                                                           (H2)
+  let b ∈ ℤ                                                           (H3)
+  let X : {a, …, b} → the n × n matrices over ℝ                       (H4)
+  let Y : {a, …, b} → the n × n matrices over ℝ                       (H5)
+  then Σ(k = a to b) (X(k) + Y(k)) = Σ(k = a to b) X(k) + Σ(k = a to b) Y(k)
+
+1.  Σ(k = a to b) (X(k) + Y(k)) = Σ(k = a to b) X(k) + Σ(k = a to b) Y(k)
+    mun:matrix-sum-add, from H1
+
+theorem a-real-matrix-sum-left-product
+  let n ∈ ℕ                                                           (H1)
+  let a ∈ ℤ                                                           (H2)
+  let b ∈ ℤ                                                           (H3)
+  let M be an n × n matrix over ℝ                                     (H4)
+  let X : {a, …, b} → the n × n matrices over ℝ                       (H5)
+  then M·(Σ(k = a to b) X(k)) = Σ(k = a to b) M·X(k)
+
+1.  M·(Σ(k = a to b) X(k)) = Σ(k = a to b) M·X(k)
+    mun:matrix-sum-left-product
+
+theorem a-real-matrix-sum-telescopes
+  let n ∈ ℕ                                                           (H1)
+  let a ∈ ℤ                                                           (H2)
+  let b ∈ ℤ                                                           (H3)
+  assume b + 1 ≥ a                                                    (H4)
+  let X : {a, …, b + 1} → the n × n matrices over ℝ                   (H5)
+  then Σ(k = a to b) (X(k) − X(k + 1)) = X(a) − X(b + 1)
+
+1.  Σ(k = a to b) (X(k) − X(k + 1)) = X(a) − X(b + 1)
+    mun:matrix-sum-telescopes n := n, from H4
+
+theorem a-real-matrix-sum-last
+  let n ∈ ℕ                                                           (H1)
+  let d ∈ ℕ                                                           (H2)
+  let X : {0, …, d} → the n × n matrices over ℝ                       (H3)
+  then Σ(k = 0 to d) X(k) = Σ(k = 0 to d − 1) X(k) + X(d)
+
+1.  Σ(k = 0 to d) X(k) = Σ(k = 0 to d − 1) X(k) + X(d)
+    mun:matrix-sum-last n := n
+
+theorem a-real-matrix-sum-of-multiples
+  let n ∈ ℕ                                                           (H1)
+  let a ∈ ℤ                                                           (H2)
+  let b ∈ ℤ                                                           (H3)
+  let M be an n × n matrix over ℝ                                     (H4)
+  let c : {a, …, b} → ℝ                                               (H5)
+  then Σ(k = a to b) c(k)·M = (Σ(k = a to b) c(k))·M
+
+1.  Σ(k = a to b) c(k)·M = (Σ(k = a to b) c(k))·M
+    mun:matrix-sum-of-multiples
+
+theorem a-real-matrix-power-step
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  let m ∈ ℕ₀                                                          (H3)
+  then A^(m + 1) = A^m·A
+
+1.  A^(m + 1) = A^m·A
+    mun:matrix-power-step
+
+theorem a-real-transpose
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℝ                                     (H3)
+  let i ∈ {1, …, m}                                                   (H4)
+  let j ∈ {1, …, n}                                                   (H5)
+  then Aᵀ(i, j) = A(j, i)
+
+1.  Aᵀ(i, j) = A(j, i)
+    def:transpose, from H4, H5
+
+theorem a-real-transpose-of-a-product
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let p ∈ ℕ                                                           (H3)
+  let A be an n × m matrix over ℝ                                     (H4)
+  let B be an m × p matrix over ℝ                                     (H5)
+  then (A·B)ᵀ = Bᵀ·Aᵀ
+
+1.  (A·B)ᵀ = Bᵀ·Aᵀ
+    thm:transpose-of-a-product
+
+theorem a-real-transpose-twice
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℝ                                     (H3)
+  then (Aᵀ)ᵀ = A
+
+1.  (Aᵀ)ᵀ = A
+    thm:transpose-twice
+
+theorem a-real-determinant-of-a-transpose
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  then det(Aᵀ) = det(A)
+
+1.  det(Aᵀ) = det(A)
+    thm:determinant-of-a-transpose
+
+theorem a-real-inverse
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  assume det(A) ≠ 0                                                   (H3)
+  then A⁻¹ = (1/det(A))·adj(A)
+
+1.  A⁻¹ = (1/det(A))·adj(A)
+    def:inverse, from H3
+
+theorem a-real-product-with-the-inverse
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  assume det(A) ≠ 0                                                   (H3)
+  then A·A⁻¹ = the n × n identity matrix
+
+1.  A·A⁻¹ = the n × n identity matrix
+    thm:product-with-the-inverse, from H3
+
+theorem a-real-inverse-times-the-matrix
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  assume det(A) ≠ 0                                                   (H3)
+  then A⁻¹·A = the n × n identity matrix
+
+1.  A⁻¹·A = the n × n identity matrix
+    thm:inverse-times-the-matrix, from H3
+
+theorem a-real-trace
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℝ                                     (H2)
+  then tr(A) = Σ(i = 1 to n) A(i, i)
+
+1.  tr(A) = Σ(i = 1 to n) A(i, i)
+    def:trace
+
+theorem a-real-matrix-entry-of-a-product
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let p ∈ ℕ                                                           (H3)
+  let A be an n × m matrix over ℝ                                     (H4)
+  let B be an m × p matrix over ℝ                                     (H5)
+  let i ∈ {1, …, n}                                                   (H6)
+  let j ∈ {1, …, p}                                                   (H7)
+  then (A·B)(i, j) = Σ(k = 1 to m) A(i, k)·B(k, j)
+
+1.  (A·B)(i, j) = Σ(k = 1 to m) A(i, k)·B(k, j)
+    mun:matrix-entry-of-a-product, from H6, H7
+
+theorem a-real-sum-of-entries-swapped
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℝ                                     (H3)
+  then Σ(i = 1 to n) Σ(j = 1 to m) A(i, j) = Σ(j = 1 to m) Σ(i = 1 to n) A(i, j)
+
+1.  Σ(i = 1 to n) Σ(j = 1 to m) A(i, j) = Σ(j = 1 to m) Σ(i = 1 to n) A(i, j)
+    mun:sum-of-entries-swapped

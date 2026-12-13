@@ -2,7 +2,7 @@ module
 
 public import Matrices
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
-public import Mathlib.Basic.Complex.Basic
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.Basic.SetLike.Basic
 public import Mathlib.Data.Finset.Defs
 public import Mathlib.Data.Fintype.Sets
@@ -40,11 +40,11 @@ public section
 
 namespace Parley.Stdlib.Matrices.TraceOfAProduct
 
-theorem trace_of_a_product (n : ℤ) (hH1 : 0 < n) (m : ℤ) (hH2 : 0 < m) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ) (B : Matrix (Finset.Icc (1 : ℤ) m) (Finset.Icc (1 : ℤ) n) ℂ) :
+theorem trace_of_a_product (n : ℤ) (hH1 : 0 < n) (m : ℤ) (hH2 : 0 < m) (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℝ) (B : Matrix (Finset.Icc (1 : ℤ) m) (Finset.Icc (1 : ℤ) n) ℝ) :
     Matrix.trace (A * B) = Matrix.trace (B * A) := by
-  set C : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℂ := LeanBridges.Matrices.ofEntries (fun i : ℤ => fun k : ℤ => LeanBridges.Matrices.entry A i k * LeanBridges.Matrices.entry B k i) with hD1
+  set C : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) m) ℝ := LeanBridges.Matrices.ofEntries (fun i : ℤ => fun k : ℤ => LeanBridges.Matrices.entry A i k * LeanBridges.Matrices.entry B k i) with hD1
   -- 1. proof
-  have s1 : ∀ i : ℤ, i ∈ Finset.Icc 1 n → LeanBridges.Matrices.entry (A * B) i i = (∑ k ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry C i k : ℂ)) := by
+  have s1 : ∀ i : ℤ, i ∈ Finset.Icc 1 n → LeanBridges.Matrices.entry (A * B) i i = (∑ k ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry C i k : ℝ)) := by
     intro i hK1
     have hK1_bounds := Finset.mem_Icc.mp hK1
     -- 1.1. proof
@@ -54,10 +54,10 @@ theorem trace_of_a_product (n : ℤ) (hH1 : 0 < n) (m : ℤ) (hH2 : 0 < m) (A : 
       -- 1.1.1. D1, from K1, K2
       simp (disch := omega) only [hD1, LeanBridges.Matrices.entry_ofEntries _ hK1 hK2]
     -- 1.2. calculation
-    calc LeanBridges.Matrices.entry (A * B) i i = (∑ k ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry A i k * LeanBridges.Matrices.entry B k i : ℂ)) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_product (n := n) hH1 (m := m) hH2 (p := n) hH1 (A := A) (B := B) (i := i) hK1 (j := i) hK1)
-      _ = (∑ k ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry C i k : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise_complex (t := (fun k : ℤ => LeanBridges.Matrices.entry A i k * LeanBridges.Matrices.entry B k i)) (u := (fun k : ℤ => LeanBridges.Matrices.entry C i k)) (a := (1 : ℤ)) (b := m) s1_1)
+    calc LeanBridges.Matrices.entry (A * B) i i = (∑ k ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry A i k * LeanBridges.Matrices.entry B k i : ℝ)) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_product (n := n) hH1 (m := m) hH2 (p := n) hH1 (A := A) (B := B) (i := i) hK1 (j := i) hK1)
+      _ = (∑ k ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry C i k : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun k : ℤ => LeanBridges.Matrices.entry A i k * LeanBridges.Matrices.entry B k i)) (u := (fun k : ℤ => LeanBridges.Matrices.entry C i k)) (a := (1 : ℤ)) (b := m) s1_1)
   -- 2. proof
-  have s2 : ∀ k : ℤ, k ∈ Finset.Icc 1 m → LeanBridges.Matrices.entry (B * A) k k = (∑ i ∈ Finset.Icc (1 : ℤ) n, (LeanBridges.Matrices.entry C i k : ℂ)) := by
+  have s2 : ∀ k : ℤ, k ∈ Finset.Icc 1 m → LeanBridges.Matrices.entry (B * A) k k = (∑ i ∈ Finset.Icc (1 : ℤ) n, (LeanBridges.Matrices.entry C i k : ℝ)) := by
     intro k hK3
     have hK3_bounds := Finset.mem_Icc.mp hK3
     -- 2.1. proof
@@ -69,15 +69,15 @@ theorem trace_of_a_product (n : ℤ) (hH1 : 0 < n) (m : ℤ) (hH2 : 0 < m) (A : 
       -- 2.1.2. algebra, from 2.1.1
       linear_combination (-1) * s2_1_1
     -- 2.2. calculation
-    calc LeanBridges.Matrices.entry (B * A) k k = (∑ i ∈ Finset.Icc (1 : ℤ) n, (LeanBridges.Matrices.entry B k i * LeanBridges.Matrices.entry A i k : ℂ)) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_product (n := m) hH2 (m := n) hH1 (p := m) hH2 (A := B) (B := A) (i := k) hK3 (j := k) hK3)
-      _ = (∑ i ∈ Finset.Icc (1 : ℤ) n, (LeanBridges.Matrices.entry C i k : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise_complex (t := (fun i : ℤ => LeanBridges.Matrices.entry B k i * LeanBridges.Matrices.entry A i k)) (u := (fun i : ℤ => LeanBridges.Matrices.entry C i k)) (a := (1 : ℤ)) (b := n) s2_1)
+    calc LeanBridges.Matrices.entry (B * A) k k = (∑ i ∈ Finset.Icc (1 : ℤ) n, (LeanBridges.Matrices.entry B k i * LeanBridges.Matrices.entry A i k : ℝ)) := by exact (Parley.Items.Stdlib.Matrices.mun_matrix_entry_of_a_product (n := m) hH2 (m := n) hH1 (p := m) hH2 (A := B) (B := A) (i := k) hK3 (j := k) hK3)
+      _ = (∑ i ∈ Finset.Icc (1 : ℤ) n, (LeanBridges.Matrices.entry C i k : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun i : ℤ => LeanBridges.Matrices.entry B k i * LeanBridges.Matrices.entry A i k)) (u := (fun i : ℤ => LeanBridges.Matrices.entry C i k)) (a := (1 : ℤ)) (b := n) s2_1)
   -- 3. def:trace n := m, A := B·A
-  have s3 : Matrix.trace (B * A) = (∑ k ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (B * A) k k : ℂ)) := by exact (Parley.Items.Stdlib.Matrices.def_trace (n := m) hH2 (A := B * A))
+  have s3 : Matrix.trace (B * A) = (∑ k ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (B * A) k k : ℝ)) := by exact (Parley.Items.Stdlib.Matrices.def_trace (n := m) hH2 (A := B * A))
   -- 4. calculation
-  calc Matrix.trace (A * B) = (∑ i ∈ Finset.Icc (1 : ℤ) n, (LeanBridges.Matrices.entry (A * B) i i : ℂ)) := by exact (Parley.Items.Stdlib.Matrices.def_trace (n := n) hH1 (A := A * B))
-    _ = (∑ i ∈ Finset.Icc (1 : ℤ) n, (∑ k ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry C i k : ℂ) : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise_complex (t := (fun i : ℤ => LeanBridges.Matrices.entry (A * B) i i)) (u := (fun i : ℤ => ∑ k ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry C i k : ℂ))) (a := (1 : ℤ)) (b := n) s1)
-    _ = (∑ k ∈ Finset.Icc (1 : ℤ) m, (∑ i ∈ Finset.Icc (1 : ℤ) n, (LeanBridges.Matrices.entry C i k : ℂ) : ℂ)) := by exact (Parley.Items.Stdlib.Matrices.mun_sum_of_entries_swapped (n := n) hH1 (m := m) hH2 (A := C))
-    _ = (∑ k ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (B * A) k k : ℂ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise_complex (t := (fun k : ℤ => ∑ i ∈ Finset.Icc (1 : ℤ) n, (LeanBridges.Matrices.entry C i k : ℂ))) (u := (fun k : ℤ => LeanBridges.Matrices.entry (B * A) k k)) (a := (1 : ℤ)) (b := m) (fun k h_k => (s2 k h_k).symm))
-    _ = Matrix.trace (B * A) := congrArg (fun t : ℂ => t) s3.symm
+  calc Matrix.trace (A * B) = (∑ i ∈ Finset.Icc (1 : ℤ) n, (LeanBridges.Matrices.entry (A * B) i i : ℝ)) := by exact (Parley.Items.Stdlib.Matrices.def_trace (n := n) hH1 (A := A * B))
+    _ = (∑ i ∈ Finset.Icc (1 : ℤ) n, (∑ k ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry C i k : ℝ) : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun i : ℤ => LeanBridges.Matrices.entry (A * B) i i)) (u := (fun i : ℤ => ∑ k ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry C i k : ℝ))) (a := (1 : ℤ)) (b := n) s1)
+    _ = (∑ k ∈ Finset.Icc (1 : ℤ) m, (∑ i ∈ Finset.Icc (1 : ℤ) n, (LeanBridges.Matrices.entry C i k : ℝ) : ℝ)) := by exact (Parley.Items.Stdlib.Matrices.mun_sum_of_entries_swapped (n := n) hH1 (m := m) hH2 (A := C))
+    _ = (∑ k ∈ Finset.Icc (1 : ℤ) m, (LeanBridges.Matrices.entry (B * A) k k : ℝ)) := by exact (Parley.Items.Stdlib.Sums.mun_sum_termwise (t := (fun k : ℤ => ∑ i ∈ Finset.Icc (1 : ℤ) n, (LeanBridges.Matrices.entry C i k : ℝ))) (u := (fun k : ℤ => LeanBridges.Matrices.entry (B * A) k k)) (a := (1 : ℤ)) (b := m) (fun k h_k => (s2 k h_k).symm))
+    _ = Matrix.trace (B * A) := congrArg (fun t : ℝ => t) s3.symm
 
 end Parley.Stdlib.Matrices.TraceOfAProduct

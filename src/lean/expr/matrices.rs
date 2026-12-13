@@ -131,6 +131,30 @@ fn within(have: &LeanType, want: &LeanType) -> bool {
     }
 }
 
+/// `m` as a matrix over `entries`: a real matrix where complex entries are
+/// wanted is `complexOf m`, each entry cast, since Lean adds and multiplies
+/// matrices only of one type (Metamath raises it by `gmcress`). Any other
+/// term is kept as it is.
+fn raised(m: Printed, entries: Num) -> Printed {
+    match m.ty.clone() {
+        Some(LeanType::Matrix {
+            rows,
+            columns,
+            entries: Num::Real,
+        }) if entries == Num::Complex => Printed::applied(
+            "LeanBridges.Matrices.complexOf",
+            BRIDGE,
+            vec![m],
+            LeanType::Matrix {
+                rows,
+                columns,
+                entries: Num::Complex,
+            },
+        ),
+        _ => m,
+    }
+}
+
 /// The type of the entries a matrix's or a vector's Lean type holds.
 fn entries_in(ty: &LeanType) -> Option<Num> {
     match ty {
@@ -264,6 +288,12 @@ impl Writer<'_> {
         }
     }
 
+    /// A matrix term where a matrix over `entries` is wanted, an item's
+    /// letter over ℂ given a real matrix: raised to it (`raised`).
+    pub fn matrix_term_over(&self, node: &Node, entries: Num) -> Route<Printed> {
+        self.matrix_term(node).map(|m| raised(m, entries))
+    }
+
     /// A matrix or a vector: a letter a `let` line types so, a product, a
     /// matrix times a vector, the identity, or a column replaced.
     pub fn matrix_term(&self, node: &Node) -> Route<Printed> {
@@ -294,6 +324,8 @@ impl Writer<'_> {
                     },
                     _ => return Route::no("a product of terms that are no matrices"),
                 };
+                let entries = entries_in(&ty).unwrap_or(Num::Real);
+                let (a, b) = (raised(a, entries), raised(b, entries));
                 Route::Built(Printed::of(
                     TermKind::Infix {
                         op: Op::TIMES,
@@ -413,6 +445,8 @@ impl Writer<'_> {
                 let Some(ty) = widest(&a, &b) else {
                     return Route::no("a sum of terms that are no matrices");
                 };
+                let entries = entries_in(&ty).unwrap_or(Num::Real);
+                let (a, b) = (raised(a, entries), raised(b, entries));
                 let op = match node.notation() {
                     MATRIX_SUM => Op::PLUS,
                     _ => Op::MINUS,
@@ -455,6 +489,7 @@ impl Writer<'_> {
                     true => c,
                     false => Printed::cast(c, LeanType::Num(at)),
                 };
+                let a = raised(a, at);
                 Route::Built(Printed::of(
                     TermKind::Infix {
                         op: Op::SMUL,
