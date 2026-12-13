@@ -1455,8 +1455,9 @@ set where that size is the set's and its entries are in the set's field:
 
 - a sum or a difference has its parts' size, the two being one size; a
   product of an n × k and a k × m matrix is n × m; a number in the field
-  times a matrix has the matrix's size; a power A^k with k in ℕ₀, and
-  adj(A), have the size of A, which is square;
+  times a matrix has the matrix's size; a power A^k with k in ℕ₀, adj(A)
+  and A⁻¹ have the size of A, which is square; Aᵀ of an n × m matrix is
+  m × n;
 - the identity and the zero matrix have the size they write;
 - a letter has the size its `let` line gives, `let A be an n × m matrix
   over ℂ`, said once;

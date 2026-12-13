@@ -598,8 +598,12 @@ two such functions agreeing on 1, …, n would still differ, so the writer
 declines an equation between them. Nor is it indexed by `Fin n`, which
 would shift every row number by one. Mathlib's theorems over any finite
 index set (`det`, `adjugate`, `mul_adjugate`, `cramer`, `updateCol`,
-`aeval_self_charpoly`) apply as they stand. Only the cofactor formula,
-proved in Mathlib for `Fin`, needs a bridge.
+`aeval_self_charpoly`, `transpose`, `inv`, `trace`) apply as they stand.
+Only the cofactor formula, proved in Mathlib for `Fin`, needs a bridge.
+
+Aᵀ is `Matrix.transpose A`, A⁻¹ is Mathlib's `A⁻¹`, and tr(A) is
+`Matrix.trace A`, a sum over the rows as a type. The trace definition's
+bridge turns that sum into one over `Finset.Icc 1 n` of `entry A i i`.
 
 A matrix a define writes entry by entry, `let E(i, j) = e, for i ∈ {1, …,
 n}, j ∈ {1, …, m}`, is `set E : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) ℂ

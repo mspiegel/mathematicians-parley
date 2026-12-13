@@ -101,7 +101,7 @@ has, and a subject is one file:
 | `corpus/stdlib/logarithms.records` | the natural logarithm and the exponential function, their laws, order and signs | 14 |
 | `corpus/stdlib/polynomials.records` | polynomials with complex coefficients, their values, division by x − a, the Bernoulli polynomials, polynomials with integer coefficients and their degree, algebraic numbers, roots set apart | 11 |
 | `corpus/stdlib/graphs.records` | walks, Euler paths, traversable graphs, degree | 10 |
-| `corpus/stdlib/matrices.records` | matrices over ℝ: the determinant of a product, and the identity with a column replaced, its determinant and a matrix times it | 3 |
+| `corpus/stdlib/matrices.records` | matrices over ℝ and ℂ: determinants, the adjugate, the transpose, the inverse and the trace, a column replaced, sums and powers of matrices | 37 |
 
 A proof imports each library item it cites, as it imports each theorem of
 another proof file it cites, so its head says where everything it cites comes

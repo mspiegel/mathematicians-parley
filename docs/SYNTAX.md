@@ -1259,7 +1259,8 @@ B·A is a claim to prove (`METHODS.md`). Two letters side by side never multiply
 is one name. The sizes must fit: A·B needs as many columns in A as rows in
 B and has A's rows and B's columns, A·x needs x as long as A has columns,
 and A + B needs one size on both sides. A product or sum whose sizes do not
-fit is refused.
+fit is refused. So is `=` or `≠` between matrices or vectors of two sizes,
+and a membership putting a matrix in a set of matrices of another size.
 
 **The identity and the zero matrix are named on the page:** `let I = the n ×
 n identity matrix` and `let O = the n × n zero matrix`. No letter is kept
@@ -1275,10 +1276,15 @@ A the matrix whose rows are (1, 2, 3), (4, 5, 6) and (7, 8, 9), `A with row
 2 and column 1 removed` is the matrix whose rows are (2, 3) and (8, 9): old
 row 3 is now row 2.
 
-**det and adj are written `det(A)` and `adj(A)`**, for A square, and an entry of the
-adjugate is `adj(A)(i, j)`. What they mean is in their definitions
-(`DATABASE.md`): det is the sum over permutations, and adj is the
-transposed matrix of cofactors.
+**det, adj, tr and the inverse are written `det(A)`, `adj(A)`, `tr(A)` and
+`A⁻¹`**, for A square, and the transpose `Aᵀ` for A of any size: an n × m
+matrix gives an m × n one. An entry of the adjugate is `adj(A)(i, j)`, and
+of the transpose `Aᵀ(i, j)`. What they mean is in their definitions
+(`DATABASE.md`): det is the sum over permutations, adj is the transposed
+matrix of cofactors, tr(A) is Σ(i = 1 to n) A(i, i), Aᵀ(i, j) is A(j, i),
+and A⁻¹ is (1/det(A))·adj(A). A line writing A⁻¹ shows det(A) ≠ 0, as a
+line writing a quotient shows its divisor is not 0. `A^(−1)` is not
+written: a matrix power takes an exponent in ℕ₀.
 
 **A polynomial says what it takes.** `let p : ℂ → ℂ be a polynomial` says
 what p's argument ranges over, and so does a define: `let p(t) = det(t·I −

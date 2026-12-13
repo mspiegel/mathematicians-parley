@@ -1215,6 +1215,12 @@ C(k)(i, j), with `C : {0, …, d} → the n × n matrices over ℂ`. First C's t
 gives C(k) in its `( CC ^m ( I X. I ) )` (`elmapi`, then `ffvelcdm`), and
 then the entry is in ℂ by `fovcdmd`.
 
+Aᵀ is set.mm's `tpos A`, held by `tposmap`. A⁻¹ is the inverse in the ring
+of n × n matrices, `( ( invr ` ( N Mat R ) ) ` A )`, held by `gminvcl`,
+which takes the line saying det(A) ≠ 0 (`matunit`, `ringinvcl`). set.mm has
+no trace, so tr(A) is written as the sum of the diagonal, and it is in its
+entries' numbers by `gmtrcl` (`fsumrecl`, `fsumcl`).
+
 A minor, A with row i and column j removed, is `( i ( subMat1 ` A ) j )`.
 It is a matrix one row and one column smaller by `smatrcl`, from A's own
 size and from i and j being in range. A fact in scope says that: a `let`
