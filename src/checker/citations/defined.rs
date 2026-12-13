@@ -3722,13 +3722,16 @@ fn unsaid_with(
         .collect();
     let refs: Vec<&str> = from_links.iter().map(String::as_str).collect();
     facts.extend(known.lines_say(step, &refs));
-    // A claim said of every member puts the member in its domain.
+    // A claim said of every member puts the member in its domain, and so
+    // does the line a reason read as a step stands under, as its requires
+    // lines speak of that line's member (`Known::step_member`).
     facts.extend(
         parts
             .claims
             .iter()
             .filter_map(|c| claimed_member(c, library.env.g))
-            .map(|at| at.member),
+            .map(|at| at.member)
+            .chain(known.step_member(step)),
     );
     let taken: Vec<Node> = facts
         .iter()

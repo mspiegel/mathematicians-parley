@@ -1,0 +1,21 @@
+define U(k) := k + 1, for k ∈ ℕ                                       (D1)
+       reads one more than k
+
+lemma one-more-positive
+  let k ∈ ℕ                                                           (H1)
+  then k + 1 > 0
+
+1.  k + 1 > 0
+    inequalities, from H1
+
+theorem an-assume-citing-a-define-at-its-member
+  note        H2's requires line cites D1 at k, the letter H2 says "for
+              all" of, which "for all k ∈ ℕ" puts in D1's domain, as a step
+              said of every member does.
+  let x ∈ ℝ                                                           (H1)
+  assume for all k ∈ ℕ, x/U(k) = x/(k + 1)                            (H2)
+         requires U(k) > 0: lem:one-more-positive, from D1
+  then for all k ∈ ℕ, x/U(k) = x/(k + 1)
+
+1.  For all k ∈ ℕ, x/U(k) = x/(k + 1).
+    restate H2
