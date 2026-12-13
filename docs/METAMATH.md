@@ -726,6 +726,14 @@ rule where those lines hold: they are proved again under the step
 l + 1) has m + 1 and l + 1 in range as the let's lines say. No other step
 rests on them.
 
+An `assume` of the statement has its requires lines proved in the same
+way, before the first step, as those of the step it would be
+(`Hypothesis::as_step`), and none is kept. One that speaks of the letter
+the line says "for all" of is proved of every member, over the line's
+binder (`required_of_every_member`). The member is fixed and introduced in
+its set, the line is proved there, and the "for all" is closed. A let of a
+function is read so too, over its argument's domain.
+
 A lemma speaks of the body and a line of the name, and the standard form
 reads the name as the body wherever two things are compared (`named_body`),
 so the matcher meets the two as it meets `k · 2` and `2 · k`: every route
