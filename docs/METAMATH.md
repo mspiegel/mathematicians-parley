@@ -1211,6 +1211,12 @@ C(k)(i, j), with `C : {0, …, d} → the n × n matrices over ℂ`. First C's t
 gives C(k) in its `( CC ^m ( I X. I ) )` (`elmapi`, then `ffvelcdm`), and
 then the entry is in ℂ by `fovcdmd`.
 
+A minor, A with row i and column j removed, is `( i ( subMat1 ` A ) j )`.
+It is a matrix one row and one column smaller by `smatrcl`, from A's own
+size and from i and j being in range. A fact in scope says that: a `let`
+line, a requires line or a block's condition. Its size is
+`( 1 ... ( n − 1 ) )`.
+
 ### What algebra costs
 
 | | | tokens | compressed |
@@ -1772,6 +1778,12 @@ nothing else:
   hypotheses by the changes above: `sum-single`'s `fsum1` asks t(a) ∈ ℂ,
   where H2 says t : {a, …, a} → ℝ, and a ∈ {a, …, a} is H1's a ∈ ℤ by
   `elfz3`, so its entry is `H1 H2`. Then any change above.
+  A lemma's letter that a value names is the item's letter. Where a value
+  the fit fixes for one of the lemma's class letters names a bound letter
+  of the item's hypothesis, the lemma's letter bound in its place is that
+  letter too. Take `coefficients-of-equal-polynomials`: its H4 sums
+  a(j)·t^j over j, so `gcoefeq`'s A is a(j). Its scope letter k, of which
+  it asks A ∈ ℂ, is then j, and H2's type is read at j.
 
 An entry naming an item hypothesis the step supplies no fact for is a defect
 in the record, not settled from what the step holds.
