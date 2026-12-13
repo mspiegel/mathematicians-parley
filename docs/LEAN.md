@@ -135,7 +135,11 @@ requires lines. A requires line's `have` is named by its step's line and
 its place among the step's, from 1, `r42_1`; the writer keeps it under the
 record's name for it, the requires line's own page line, `requires@43`, so
 it is read as any line is. A let's requires line is a `have` above the let,
-named by the let's own line, `r162_1`. It is not kept for later steps. A
+named by the let's own line, `r162_1`, and an `assume`'s is a `have` before
+the first step, named by the hypothesis's line, `r8_1`. Neither is kept
+for later steps. One that speaks of the letter its line says "for all" of
+is stated under that line's binders, and a letter bound over ℕ is positive
+by the guard Lean introduces with it, `h_n`. A
 range's bound is
 `(Finset.mem_Icc.mp h).1` or `.2`. `0 < n` of `n ∈ ℕ` is the hypothesis
 itself, and `n ≠ 0` is its `.ne'`. `X ⊆ A` of `X ∈ 𝒫A` is the hypothesis as it
