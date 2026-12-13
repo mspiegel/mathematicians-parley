@@ -1243,8 +1243,11 @@ impl<'a> Elaborator<'a> {
                         me.with_requires(how, step, node, &at, inner, lifted, lines)
                     });
                     me.member = kept;
+                    // The requires lines speak of the member and are proved
+                    // under its scope, so they are tied in here, before the
+                    // claim is generalised away from it.
                     Ok(match made? {
-                        Built(Some(p)) => Built(p),
+                        Built(Some(p)) => Built(me.tied(p, &at, inner, step)),
                         Built(None) => Route::no("the step gives no proof at a member"),
                         Declined(d) => Declined(d),
                     })
