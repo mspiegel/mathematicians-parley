@@ -875,7 +875,7 @@ of
 A sum's term that is a matrix is met the same way. Where a cited item asks
 for a function into a set of matrices, and the citation's values give that
 function as a rule, as `M := t·I − A` gives `k ↦ (t·I − A)·(t^k·F(k))` in
-`mun:matrix-sum-left-product`, the term is in the set at every point of the
+`mun:matrix-sum-left-product-complex`, the term is in the set at every point of the
 domain by the membership rule for matrices (`METHODS.md`, Sets of
 matrices). The rule works from the lines the step names: `from 7`, where 7
 says `for all k ∈ ℤ, F(k) ∈ the n × n matrices over ℂ`. No line says the
