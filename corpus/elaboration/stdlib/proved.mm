@@ -5785,21 +5785,15 @@ $d j I $.  $d u M $.  $d u X $.  $d u ph $.
     ADEBJZCJZFKBCGHAUEDLZUFELZMZMUEUFNDEFADEOZNFPZUIAFNUJQKLUKIFNUJRSTAUGUHUAAUGUHUBUCUD $.
   $}
 
-  ${
-    gmtrcl.1 $e |- ( ph -> M e. Fin ) $.
-    gmtrcl.2 $e |- ( ph -> X e. ( RR ^m ( M X. M ) ) ) $.
-  gmtrcl $p |- ( ph -> sum_ u e. M ( u X u ) e. RR ) $=
-    ( cv co wcel wa cr cxp wf cmap elmapi syl adantr simpr fovcdmd fsumrecl )
-    ACBGZUADHBEAUACIZJUAUAKCCDACCLZKDMZUBADKUCNHIUDFDKUCOPQAUBRZUEST $.
-  $}
+  gmtrcl $p |- ( ( M e. Fin /\ X e. ( RR ^m ( M X. M ) ) ) -> sum_ u e. M ( u X u ) e. RR ) $=
+    ( cfn wcel cr cxp cmap co wa cv simpl wf simpr elmapi syl adantr fovcdmd
+    fsumrecl )
+    BDEZCFBBGZHIZEZJZBAKZUECIATUCLUDUEBEZJUEUEFBBCUDUAFCMZUFUDUCUGTUCNCFUAOPQUDUFNZUHRS $.
 
-  ${
-    gmctrcl.1 $e |- ( ph -> M e. Fin ) $.
-    gmctrcl.2 $e |- ( ph -> X e. ( CC ^m ( M X. M ) ) ) $.
-  gmctrcl $p |- ( ph -> sum_ u e. M ( u X u ) e. CC ) $=
-    ( cv co wcel wa cc cxp wf cmap elmapi syl adantr simpr fovcdmd fsumcl )
-    ACBGZUADHBEAUACIZJUAUAKCCDACCLZKDMZUBADKUCNHIUDFDKUCOPQAUBRZUEST $.
-  $}
+  gmctrcl $p |- ( ( M e. Fin /\ X e. ( CC ^m ( M X. M ) ) ) -> sum_ u e. M ( u X u ) e. CC ) $=
+    ( cfn wcel cc cxp cmap co wa cv simpl wf simpr elmapi syl adantr fovcdmd
+    fsumcl )
+    BDEZCFBBGZHIZEZJZBAKZUECIATUCLUDUEBEZJUEUEFBBCUDUAFCMZUFUDUCUGTUCNCFUAOPQUDUFNZUHRS $.
 
 $}
 

@@ -10,5 +10,5 @@ ${
   $d B u $.
   $d C u $.
   tests.notations.matrices.a-complex-trace $p |- ( ( ( A e. NN /\ B e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) /\ C e. ( CC ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) -> ( sum_ u e. ( 1 ... A ) ( u B u ) + sum_ u e. ( 1 ... A ) ( u C u ) ) e. CC ) $=
-    ( cn wcel cr c1 cfz co cxp cmap wa cc cv csu fzfid simpl simpr syl gmtrcl recn gmctrcl addcld ) BEFZCGHBIJZUFKZLJZFZMZDNUGLJZFZMZUFAOZUNCJZAPZUFUNUNDJAPUMUPGFUPNFUMAUFCUMHBQZUMUJUIUJULRUEUISTUAUPUBTUMAUFDUQUJULSUCUD $.
+    ( cn wcel cr c1 cfz co cxp cmap wa cc cv csu cfn fzfid simpl simpr syl gmtrcl syl2anc recn gmctrcl addcld ) BEFZCGHBIJZUHKZLJZFZMZDNUILJZFZMZUHAOZUPCJZAPZUHUPUPDJZAPZUOURGFZURNFUOUHQFZUKVAUOHBRZUOULUKULUNSUGUKTUAAUHCUBUCURUDUAUOVBUNUTNFVCULUNTAUHDUEUCUF $.
 $}

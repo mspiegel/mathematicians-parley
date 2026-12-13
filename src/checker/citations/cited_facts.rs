@@ -335,6 +335,10 @@ pub fn at_member(
     let mut out = IndexMap::new();
     for step in &thm.steps {
         at_member_of(step, library, known, instantiated, &mut out);
+    }
+    // A requires line of a let or an `assume` is one of the step it would
+    // be.
+    for step in thm.steps.iter().chain(&thm.carried_requires()) {
         for req in &step.requires {
             if let Some(as_step) = requires_read_as_step(step, req) {
                 at_member_of(&as_step, library, known, instantiated, &mut out);
@@ -905,7 +909,7 @@ pub fn requires_cited(
             }
         }
     }
-    for under in let_reasons(thm, known) {
+    for under in lines_read_as_steps(thm, known) {
         for req in &under.requires {
             if let Some(read) = cited_requires(&under, req, library, known) {
                 out.insert(req.line, read);
@@ -915,25 +919,38 @@ pub fn requires_cited(
     out
 }
 
-/// Whether `step`, one of `let_reasons`, is a let with no reason read as
-/// the step it would be.
-pub(in crate::checker) fn without_reason(thm: &Theorem, step: &Step) -> bool {
-    step.reason_of.as_ref().is_some_and(|label| {
-        thm.defines
+/// Whether `step`, one of `lines_read_as_steps`, is the line itself read as
+/// the step it would be, its requires lines that step's: a let with no
+/// reason, or an `assume` of the statement.
+pub(in crate::checker) fn read_whole(thm: &Theorem, step: &Step) -> bool {
+    match &step.reason_of {
+        Some(ReadAs::Let(label)) => thm
+            .defines
             .iter()
-            .any(|d| &d.label == label && d.reason.is_none())
-    })
+            .any(|d| &d.label == label && d.reason.is_none()),
+        Some(ReadAs::Assume(_)) => true,
+        None => false,
+    }
 }
 
-/// The step each `let` with a reason or requires lines is read under: for
-/// a let with a reason (`Reason::under`), the step below it, with the let's
-/// requires lines and then its reason as requires lines, each resting on
-/// those above it; for a let that says no kind, the step it would be, its
-/// requires lines that step's (`DefineLine::as_step`). A let whose kind does
-/// not read is reported where the checker judges the let, and the build
-/// builds nothing with a problem.
-pub(in crate::checker) fn let_reasons(thm: &Theorem, known: &Known) -> Vec<Step> {
-    let mut out = Vec::new();
+/// The step each line with a reason or requires lines, and no step of its
+/// own, is read as. For a let with a reason (`Reason::under`), the step
+/// below it, with the let's requires lines and then its reason as requires
+/// lines, each resting on those above it; for a let that says no kind, the
+/// step it would be, its requires lines that step's (`DefineLine::as_step`);
+/// for an `assume` of the statement with requires lines, the step it would
+/// be (`Theorem::assumed_steps`). A let whose kind does not read is
+/// reported where the checker judges the let, and the build builds nothing
+/// with a problem.
+pub(in crate::checker) fn lines_read_as_steps(
+    thm: &Theorem,
+    known: &Known,
+) -> Vec<Step> {
+    let mut out: Vec<Step> = thm
+        .assumed_steps()
+        .into_iter()
+        .filter(|s| !s.requires.is_empty())
+        .collect();
     for d in &thm.defines {
         let Some(after) = thm.step_after(d.line) else {
             continue;
@@ -1342,11 +1359,12 @@ pub fn restatements(
     known: &Known,
 ) -> IndexMap<usize, Restated> {
     let mut out = IndexMap::new();
-    // A let that says no kind is read as the step it would be, and its
-    // requires lines are that step's; a let with a reason is below.
-    let lets: Vec<Step> = let_reasons(thm, known)
+    // A let that says no kind, and an `assume` of the statement, are read
+    // as the step each would be, and their requires lines are that step's;
+    // a let with a reason is below.
+    let lets: Vec<Step> = lines_read_as_steps(thm, known)
         .into_iter()
-        .filter(|s| without_reason(thm, s))
+        .filter(|s| read_whole(thm, s))
         .collect();
     for step in thm.steps.iter().chain(&lets) {
         if step.just.head.is(Method::Restate) && step.claim.sentences().len() == 1 {

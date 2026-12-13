@@ -41,7 +41,7 @@ use std::thread;
 use indexmap::{IndexMap, IndexSet};
 
 use crate::citing::{Introduced, Library, Proved};
-use crate::corpus::proof::{chain_reasons, reason_as_step};
+use crate::corpus::proof::{chain_reasons, reason_as_step, ReadAs};
 use crate::corpus::{
     index, link_definitions, link_functions, module_of, parse_database, parse_proof,
     proof_files, record_files, Called, Corpus, FileScope, Intro, Item, Method, Record,
@@ -943,7 +943,7 @@ pub fn part_bounds_of(
         }
         // The requires lines of each let above it, which are read as the
         // step the let would be, standing where this step stands
-        // (`citations::let_reasons`).
+        // (`citations::lines_read_as_steps`).
         for d in &thm.defines {
             if thm.step_after(d.line).is_some_and(|s| s.line == step.line) {
                 sentences.extend(d.requires.iter().flat_map(|r| r.fact.sentences()));
@@ -1883,11 +1883,11 @@ fn theorem_record(
     record
 }
 
-/// What every requires line of the theorem says, a step's or one under a
-/// naming `let`'s reason, each sentence read as written.
+/// What every requires line of the theorem says, a step's, a naming
+/// `let`'s or an `assume`'s, each sentence read as written.
 fn requires_lines(thm: &Theorem, known: &Known) -> Vec<Node> {
     let steps = thm.steps.iter().flat_map(|s| s.requires.iter());
-    let lets = thm.let_requires();
+    let lets = thm.unstepped_requires();
     steps
         .chain(lets)
         .flat_map(|r| r.fact.sentences())
@@ -3141,6 +3141,7 @@ fn check_theorem(
     check_holds(report, c, thm, k, clashes);
     check_requires_work(report, c, thm, k, clashes);
     check_let_requires(report, c, thm, k, clashes);
+    check_assumed_requires(report, c, thm, k, clashes);
 }
 
 /// A let's requires lines are checked as a step's are (`GRAMMAR.md`, a
@@ -3171,7 +3172,7 @@ fn check_let_requires(
                 };
                 Step {
                     requires: d.requires.clone(),
-                    reason_of: Some(d.label.clone()),
+                    reason_of: Some(ReadAs::Let(d.label.clone())),
                     ..reason_as_step(after, &kinded.shown, by)
                 }
             }
@@ -3204,6 +3205,39 @@ fn check_let_requires(
         requires_passes(&mut seen, c, &alone, k);
         check_requires_work(&mut seen, c, &alone, k, clashes);
         let at: BTreeSet<usize> = d.requires.iter().map(|r| r.line).collect();
+        report.problems.extend(
+            seen.problems
+                .into_iter()
+                .filter(|p| p.path == thm.path && at.contains(&p.line.line)),
+        );
+    }
+}
+
+/// The requires lines under the statement's `assume` lines, each checked as
+/// a step's is, of the `assume` read as the step it would be
+/// (`Theorem::assumed_steps`). What the `assume` says is assumed, so its
+/// own claim answers to no check here; what the checks find at a requires
+/// line is said there.
+fn check_assumed_requires(
+    report: &mut Report,
+    c: &Checking<'_>,
+    thm: &Theorem,
+    k: &Known<'_>,
+    clashes: &[infer::Clash],
+) {
+    for step in thm.assumed_steps() {
+        if step.requires.is_empty() {
+            continue;
+        }
+        let at: BTreeSet<usize> = step.requires.iter().map(|r| r.line).collect();
+        let alone = Theorem {
+            steps: vec![step],
+            ..thm.clone()
+        };
+        let mut seen = Report::default();
+        requires_passes(&mut seen, c, &alone, k);
+        check_requires_work(&mut seen, c, &alone, k, clashes);
+        check_reasons_as_steps(&mut seen, c, &alone, k);
         report.problems.extend(
             seen.problems
                 .into_iter()
@@ -3546,7 +3580,7 @@ fn reasons_as_steps(thm: &Theorem, k: &Known<'_>) -> Vec<ReadAsStep> {
 /// that step stands, so that it sees what is in scope there.
 fn under_let(after: &Step, label: &str, req: &Requires, by: &Justification) -> Step {
     Step {
-        reason_of: Some(label.to_string()),
+        reason_of: Some(ReadAs::Let(label.to_string())),
         line: after.line,
         ..reason_as_step(after, req, by)
     }

@@ -191,7 +191,7 @@ pub fn check_from_lines(
         .collect();
     // A let's reason is read as a requires line of the step below it.
     // Its requires lines are the step's own, and are read there.
-    let under = let_reasons(thm, known);
+    let under = lines_read_as_steps(thm, known);
     let lines = thm.steps.iter().map(|s| (s, &s.requires[..])).chain(
         under
             .iter()
@@ -690,8 +690,8 @@ pub fn check_surplus(
     let holds = |step: &Step| holds_given(step, false);
 
     // Each step, and each let's reason, read as a requires line of the step
-    // below it (`let_reasons`), whose own citation is that step's.
-    let unders = let_reasons(thm, known);
+    // below it (`lines_read_as_steps`), whose own citation is that step's.
+    let unders = lines_read_as_steps(thm, known);
     let steps = thm.steps.iter().map(|s| (s, false));
     let lets = unders.iter().map(|u| (u, true));
     for (step, under_let) in steps.chain(lets) {

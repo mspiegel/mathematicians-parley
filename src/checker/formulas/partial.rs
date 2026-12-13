@@ -219,12 +219,25 @@ fn asked(
     for step in &thm.steps {
         step_asked(step, &thm.path, known, targets, table, &mut out);
     }
-    // A define in the statement is the statement's, which is not asked, as
-    // its hypotheses are not.
-    for d in thm.defines.iter().filter(|d| d.line > thm.conclusion_line) {
+    statement_asked(thm, known, targets, table, &mut out);
+    for d in &thm.defines {
         define_asked(d, thm, known, targets, table, &mut out);
     }
     out
+}
+
+/// The operations the statement's `assume` lines write, and their requires
+/// lines, each read as the step it would be (`Theorem::assumed_steps`).
+fn statement_asked(
+    thm: &Theorem,
+    known: &Known,
+    targets: &Targets,
+    table: &Conditions,
+    out: &mut Vec<Asked>,
+) {
+    for step in thm.assumed_steps() {
+        step_asked(&step, &thm.path, known, targets, table, out);
+    }
 }
 
 /// The operations a naming let's rule writes, and its requires lines, read
@@ -243,12 +256,15 @@ fn define_asked(
     table: &Conditions,
     out: &mut Vec<Asked>,
 ) {
-    let Some(step) = thm
+    let Some(mut step) = thm
         .step_after(d.line)
         .and_then(|after| d.as_step(after, &thm.names))
     else {
         return;
     };
+    // A let in the statement rests on the statement's lines above it, as
+    // an `assume` there does (`Theorem::assumed_steps`).
+    step.just.refs.extend(thm.statement_above(d.line));
     let Some(rule) = rule_read(d, thm, known) else {
         return;
     };

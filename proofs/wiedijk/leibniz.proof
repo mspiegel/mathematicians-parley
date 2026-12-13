@@ -199,12 +199,23 @@ let F(x) = (1/(m + 1))·q(x), for x ∈ [0, 1]                           (D3)
                        = 1/(m + 1)                             algebra
     requires m + 1 ≠ 0: inequalities, from 1
 
+lemma one-plus-square-positive
+  let x ∈ ℝ                                                           (H1)
+  then 1 + x² > 0
+
+1.  x² ≥ 0
+    mun:square-nonneg
+
+2.  1 + x² > 0
+    inequalities, from 1
+
 lemma integrand-continuous
   note        x^(2n) and 1 + x² are continuous, and 1 + x² is never 0, so
               their quotient is continuous.
   let n ∈ ℕ₀                                                          (H1)
   let g : [0, 1] → ℝ                                                  (H2)
   assume for all x ∈ [0, 1], g(x) = x^(2n)/(1 + x²)                   (H3)
+         requires 1 + x² > 0: lem:one-plus-square-positive
   then g is continuous on [0, 1]
 
 let u(x) = x^(2n), for x ∈ [0, 1]                                     (D1)

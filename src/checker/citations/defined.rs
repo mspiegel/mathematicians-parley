@@ -896,9 +896,9 @@ pub(super) struct StepReason {
 /// Every reason of `thm`, each with its step: each step itself, its
 /// requires lines and its calculation or substitute rows read as steps,
 /// and each let's reason, read as a requires line of the step below it
-/// (`let_reasons`), whose own claim is that step's.
+/// (`lines_read_as_steps`), whose own claim is that step's.
 pub(super) fn theorem_reasons(thm: &Theorem, known: &Known) -> Vec<StepReason> {
-    let unders = let_reasons(thm, known);
+    let unders = lines_read_as_steps(thm, known);
     let steps = thm.steps.iter().map(|s| (s, Reasons::StepAndRequires));
     let lets = unders.iter().map(|u| (u, Reasons::Requires));
     let mut out = Vec::new();
@@ -1256,7 +1256,7 @@ enum Reasons {
     /// The step's own and its requires lines'.
     StepAndRequires,
     /// Its requires lines' alone: of a let's reason read under the step
-    /// below it (`let_reasons`), whose own citation is that step's.
+    /// below it (`lines_read_as_steps`), whose own citation is that step's.
     Requires,
 }
 
@@ -1339,7 +1339,7 @@ pub fn check_read_out_domains(
         return;
     }
     // Each step, and each let's reason as a requires line of the step below
-    // it (`let_reasons`).
+    // it (`lines_read_as_steps`).
     for step in &thm.steps {
         let asking = Reasons::StepAndRequires;
         for (line, asked) in
@@ -1348,7 +1348,7 @@ pub fn check_read_out_domains(
             say_read_out(report, thm, line, "the step", &asked, known);
         }
     }
-    for under in let_reasons(thm, known) {
+    for under in lines_read_as_steps(thm, known) {
         let asking = Reasons::Requires;
         for (line, asked) in
             read_out_unplaced(thm, &under, asking, &functions, known, library)
@@ -2765,8 +2765,8 @@ pub fn check_define_domains(
         }
     }
     // A let's reason is read as a requires line of the step below it
-    // (`let_reasons`), and cites a define as one does.
-    for under in let_reasons(thm, known) {
+    // (`lines_read_as_steps`), and cites a define as one does.
+    for under in lines_read_as_steps(thm, known) {
         requires_domains(report, thm, &under, &functions, known, library);
     }
 }
@@ -2863,12 +2863,12 @@ fn applied_at_free(
 }
 
 /// What a message calls `req`, a requires line of `step`: a let's reason,
-/// which `let_reasons` reads as the last requires line of the step below the
+/// which `lines_read_as_steps` reads as the last requires line of the step below the
 /// let, by the let it is under, as the page writes no such line; any other
 /// by its fact and its step.
 fn requires_called(step: &Step, req: &Requires) -> String {
     match (&step.reason_of, step.requires.last()) {
-        (Some(label), Some(last)) if last.line == req.line => {
+        (Some(ReadAs::Let(label)), Some(last)) if last.line == req.line => {
             format!("the reason under let {label}")
         }
         _ => format!(
@@ -3071,8 +3071,8 @@ pub fn check_cited_domains(
         requires_stated_domains(report, thm, step, &functions, known, library);
     }
     // A let's reason is read as a requires line of the step below it
-    // (`let_reasons`), and cites a theorem as one does.
-    for under in let_reasons(thm, known) {
+    // (`lines_read_as_steps`), and cites a theorem as one does.
+    for under in lines_read_as_steps(thm, known) {
         requires_stated_domains(report, thm, &under, &functions, known, library);
     }
 }

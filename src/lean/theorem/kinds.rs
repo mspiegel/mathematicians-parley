@@ -2247,6 +2247,9 @@ impl<'a> Proof<'a> {
                 super::super::doc::LeanType::Prop,
             ))
         };
+        if let Some(guard) = self.bound_positive(e) {
+            return Some(guard);
+        }
         match (reason, e.notation()) {
             (OnceReason::Numeral, _) => Some(norm_num_term()),
             (OnceReason::Letter, _) => self.letter_positive(e),
@@ -2304,6 +2307,21 @@ impl<'a> Proof<'a> {
             }
             _ => None,
         }
+    }
+
+    /// `0 < n` of a letter a "for all" over ℕ binds while its binders are
+    /// open (`peel`, `intros_now`): the guard Lean introduces with it,
+    /// `h_n`. That binder is the line saying n ∈ ℕ where the letter stands,
+    /// whichever line the said-once walk found. None for any other term.
+    fn bound_positive(&self, e: &Node) -> Option<Printed> {
+        if !e.is_name() {
+            return None;
+        }
+        let guard = format!("h_{}", super::super::names::letter(&e.text()));
+        let positive = self.writer.wholes.get(&*e.text())
+            == Some(&super::super::expr::System::Positive);
+        (positive && self.intros_now.borrow().contains(&guard))
+            .then(|| super::super::tactics::hyp(&guard))
     }
 
     /// `0 < n` of a letter the line in scope that introduces it puts in ℕ,

@@ -566,6 +566,7 @@ theorem lhopital
   let q(x) = f′(x)/g′(x), for x ∈ (a, b) ∖ {c}                        (D1)
          reads the quotient of the derivatives
   let r(x) = f(x)/g(x), for x ∈ (a, b) ∖ {c}                          (D2)
+         requires g(x) ≠ 0: lem:quotient-between f := f, from H3, H7, H8, H9, H10, H11
          reads the quotient of the functions
   assume q tends to L at c                                            (H12)
   then r tends to L at c

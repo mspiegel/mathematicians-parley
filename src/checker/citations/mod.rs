@@ -26,7 +26,7 @@ use crate::citing::{
     CodomainAsk, Concluded, FirstFact, Group, Introduced, Library, Parts, Sites,
     Supplying, Taken, Way, Ways,
 };
-use crate::corpus::proof::{chain_reasons, reason_as_step, Requires};
+use crate::corpus::proof::{chain_reasons, reason_as_step, ReadAs, Requires};
 use crate::corpus::skeleton::Source;
 use crate::corpus::{
     define_parts, DefineParts, FileScope, Head, Intro, Item, Method, Step, Theorem,
@@ -54,7 +54,7 @@ pub use self::cited_facts::{
     restated_sentences, restatements,
 };
 pub(super) use self::cited_facts::{
-    define_facing, facing_of, fact_at, fact_in_requires, let_reasons, placed,
+    define_facing, facing_of, fact_at, fact_in_requires, lines_read_as_steps, placed,
 };
 use self::defined::*;
 pub use self::defined::{

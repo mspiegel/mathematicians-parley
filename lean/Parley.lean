@@ -183,6 +183,7 @@ public import Parley.Proofs.Hammack.ChooseTwoOfADouble.ChooseTwoOfADouble
 public import Parley.Proofs.Hammack.ChooseTwoThenChooseTheRest.ChooseTwoThenChooseTheRest
 public import Parley.Proofs.Hammack.CommonMultipleExists.CommonMultipleExists
 public import Parley.Proofs.Hammack.ComplementOfIntersection.ComplementOfIntersection
+public import Parley.Proofs.Hammack.ComposeRationalAndLine.SquarePlusOnePositive
 public import Parley.Proofs.Hammack.ComposeRationalAndLine.ComposeRationalAndLine
 public import Parley.Proofs.Hammack.CongruentCubes.CongruentCubes
 public import Parley.Proofs.Hammack.CongruentModTen.CongruentModTen
@@ -334,6 +335,7 @@ public import Parley.Proofs.Hammack.ProductOfSequenceLimits.ProductOfSequenceLim
 public import Parley.Proofs.Hammack.ProductStepBound.ProductStepBound
 public import Parley.Proofs.Hammack.PronicSum.PronicSum
 public import Parley.Proofs.Hammack.QuadraticLimit.QuadraticLimit
+public import Parley.Proofs.Hammack.QuadraticOverLinearDiverges.DenominatorPositive
 public import Parley.Proofs.Hammack.QuadraticOverLinearDiverges.QuadraticOverLinearDiverges
 public import Parley.Proofs.Hammack.QuadraticPlusFourEven.QuadraticPlusFourEven
 public import Parley.Proofs.Hammack.QuadraticPlusFourTimesOddIffEven.QuadraticPlusFourTimesOddIffEven
@@ -344,6 +346,7 @@ public import Parley.Proofs.Hammack.RationalCubeRootOfTwo.EvenCube
 public import Parley.Proofs.Hammack.RationalCubeRootOfTwo.RationalCubeRootOfTwo
 public import Parley.Proofs.Hammack.RationalFunctionLimit.RationalFunctionLimit
 public import Parley.Proofs.Hammack.RationalMultiplesOfNine.RationalMultiplesOfNine
+public import Parley.Proofs.Hammack.RationalSequenceLimit.DenominatorPositive
 public import Parley.Proofs.Hammack.RationalSequenceLimit.RationalSequenceLimit
 public import Parley.Proofs.Hammack.RationalSquaresSumNotThree.ThreeDividesNoSmall
 public import Parley.Proofs.Hammack.RationalSquaresSumNotThree.SquareModThree
@@ -352,6 +355,7 @@ public import Parley.Proofs.Hammack.RationalSquaresSumNotThree.RationalSquaresSu
 public import Parley.Proofs.Hammack.RationalTimesIrrational.RationalTimesIrrational
 public import Parley.Proofs.Hammack.ReciprocalProductSum.ReciprocalStep
 public import Parley.Proofs.Hammack.ReciprocalProductSum.ReciprocalProductSum
+public import Parley.Proofs.Hammack.ReciprocalSquareNoLimit.ShiftedSquarePositive
 public import Parley.Proofs.Hammack.ReciprocalSquareNoLimit.ReciprocalSquareNoLimit
 public import Parley.Proofs.Hammack.ScaledGcdBound.GcdPositive
 public import Parley.Proofs.Hammack.ScaledGcdBound.ScaledPairNotBothZero
@@ -553,6 +557,7 @@ public import Parley.Proofs.Setmm.LimitAddConstant.LimitAddConstant
 public import Parley.Proofs.Setmm.LimitConstantMultiple.LimitConstantMultiple
 public import Parley.Proofs.Setmm.LimitLemmas.AbsNonneg
 public import Parley.Proofs.Setmm.LimitLemmas.QuotientPositive
+public import Parley.Proofs.Setmm.LimitLemmas.AbsPlusOnePositive
 public import Parley.Proofs.Setmm.LimitLemmas.ScaledSmall
 public import Parley.Proofs.Setmm.LimitNegative.LimitNegative
 public import Parley.Proofs.Setmm.LimitUnique.LimitAtMost
@@ -743,6 +748,7 @@ public import Parley.Proofs.Wiedijk.LawOfCosines.FootOnRay
 public import Parley.Proofs.Wiedijk.LawOfCosines.DistanceFromFoot
 public import Parley.Proofs.Wiedijk.LawOfCosines.LawOfCosines
 public import Parley.Proofs.Wiedijk.Leibniz.PowerIntegral
+public import Parley.Proofs.Wiedijk.Leibniz.OnePlusSquarePositive
 public import Parley.Proofs.Wiedijk.Leibniz.IntegrandContinuous
 public import Parley.Proofs.Wiedijk.Leibniz.IntegralOfArctanDerivative
 public import Parley.Proofs.Wiedijk.Leibniz.IntegralRecurrence
@@ -785,6 +791,7 @@ public import Parley.Proofs.Wiedijk.PythagoreanTriples.TripleScaled
 public import Parley.Proofs.Wiedijk.PythagoreanTriples.TripleFromParameters
 public import Parley.Proofs.Wiedijk.PythagoreanTriples.TripleParameters
 public import Parley.Proofs.Wiedijk.PythagoreanTriples.PythagoreanTriples
+public import Parley.Proofs.Wiedijk.Quartic.HalfRootNonzero
 public import Parley.Proofs.Wiedijk.Quartic.Quartic
 public import Parley.Proofs.Wiedijk.Ramsey.OnePointPart
 public import Parley.Proofs.Wiedijk.Ramsey.TwoPointParts
@@ -1003,6 +1010,7 @@ public import Parley.Tests.Elaborator.ASetImageFromAnEquation.ASetImageFromAnEqu
 public import Parley.Tests.Elaborator.ASetValuedDefineSized.FirstNumbersCounted
 public import Parley.Tests.Elaborator.ASetValuedDefineSized.FirstNumbersCountedAgain
 public import Parley.Tests.Elaborator.ASineLessACosineInTheSecondQuadrant.ASineLessACosineInTheSecondQuadrant
+public import Parley.Tests.Elaborator.ASquareInADivisorSaidNonzero.OnePlusSquarePositive
 public import Parley.Tests.Elaborator.ASquareInADivisorSaidNonzero.ASquareInADivisorSaidNonzero
 public import Parley.Tests.Elaborator.ASquareInADivisorSaidNonzero.ARequiresLineAtAnIntervalMember
 public import Parley.Tests.Elaborator.ASquareRootByAlgebra.ASquareRootByAlgebra
@@ -1562,6 +1570,7 @@ public import Parley.Tests.Elaborator.SignedDivisibility.TheOddOnesOfASignedList
 public import Parley.Tests.Elaborator.SubstituteRows.SubstituteRows
 public import Parley.Tests.Elaborator.SubstituteRows.SubstituteRowsFromALine
 public import Parley.Tests.Elaborator.SubstituteRows.SubstituteRowsChangingASum
+public import Parley.Tests.Elaborator.SumLetterInScope.ShiftedPositive
 public import Parley.Tests.Elaborator.SumLetterInScope.SumUnderAHypothesisOverItsLetter
 public import Parley.Tests.Elaborator.SumLetterInScope.TermwiseUnderAHypothesisOverItsLetter
 public import Parley.Tests.Elaborator.TextbookExerciseShapesTwo.AContradictionEndingInCases

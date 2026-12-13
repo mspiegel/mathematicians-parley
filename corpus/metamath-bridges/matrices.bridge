@@ -2449,25 +2449,27 @@ lemma gmcsumcom
   7 fsumcom gmcsumcom.1 gmcsumcom.2 6 |- ( ph -> sum_ j e. M sum_ k e. N ( j X k ) = sum_ k e. N sum_ j e. M ( j X k ) )
 
 # The trace of a square matrix, the sum of its diagonal entries, is in the
-# numbers its entries are in (`fsumrecl`, `fsumcl`).
+# numbers its entries are in (`fsumrecl`, `fsumcl`). Stated with no context,
+# as the sum binds u: a step's context may say a trace too, and u is then in
+# it.
 lemma gmtrcl
-  hypothesis gmtrcl.1 |- ( ph -> M e. Fin )
-  hypothesis gmtrcl.2 |- ( ph -> X e. ( RR ^m ( M X. M ) ) )
-  |- ( ph -> sum_ u e. M ( u X u ) e. RR )
-  1 elmapi |- ( X e. ( RR ^m ( M X. M ) ) -> X : ( M X. M ) --> RR )
-  2 syl gmtrcl.2 1 |- ( ph -> X : ( M X. M ) --> RR )
-  3 adantr 2 |- ( ( ph /\ u e. M ) -> X : ( M X. M ) --> RR )
-  4 simpr |- ( ( ph /\ u e. M ) -> u e. M )
-  5 fovcdmd 3 4 4 |- ( ( ph /\ u e. M ) -> ( u X u ) e. RR )
-  6 fsumrecl gmtrcl.1 5 |- ( ph -> sum_ u e. M ( u X u ) e. RR )
+  |- ( ( M e. Fin /\ X e. ( RR ^m ( M X. M ) ) ) -> sum_ u e. M ( u X u ) e. RR )
+  1 simpl |- ( ( M e. Fin /\ X e. ( RR ^m ( M X. M ) ) ) -> M e. Fin )
+  2 simpr |- ( ( M e. Fin /\ X e. ( RR ^m ( M X. M ) ) ) -> X e. ( RR ^m ( M X. M ) ) )
+  3 elmapi |- ( X e. ( RR ^m ( M X. M ) ) -> X : ( M X. M ) --> RR )
+  4 syl 2 3 |- ( ( M e. Fin /\ X e. ( RR ^m ( M X. M ) ) ) -> X : ( M X. M ) --> RR )
+  5 adantr 4 |- ( ( ( M e. Fin /\ X e. ( RR ^m ( M X. M ) ) ) /\ u e. M ) -> X : ( M X. M ) --> RR )
+  6 simpr |- ( ( ( M e. Fin /\ X e. ( RR ^m ( M X. M ) ) ) /\ u e. M ) -> u e. M )
+  7 fovcdmd 5 6 6 |- ( ( ( M e. Fin /\ X e. ( RR ^m ( M X. M ) ) ) /\ u e. M ) -> ( u X u ) e. RR )
+  8 fsumrecl 1 7 |- ( ( M e. Fin /\ X e. ( RR ^m ( M X. M ) ) ) -> sum_ u e. M ( u X u ) e. RR )
 
 lemma gmctrcl
-  hypothesis gmctrcl.1 |- ( ph -> M e. Fin )
-  hypothesis gmctrcl.2 |- ( ph -> X e. ( CC ^m ( M X. M ) ) )
-  |- ( ph -> sum_ u e. M ( u X u ) e. CC )
-  1 elmapi |- ( X e. ( CC ^m ( M X. M ) ) -> X : ( M X. M ) --> CC )
-  2 syl gmctrcl.2 1 |- ( ph -> X : ( M X. M ) --> CC )
-  3 adantr 2 |- ( ( ph /\ u e. M ) -> X : ( M X. M ) --> CC )
-  4 simpr |- ( ( ph /\ u e. M ) -> u e. M )
-  5 fovcdmd 3 4 4 |- ( ( ph /\ u e. M ) -> ( u X u ) e. CC )
-  6 fsumcl gmctrcl.1 5 |- ( ph -> sum_ u e. M ( u X u ) e. CC )
+  |- ( ( M e. Fin /\ X e. ( CC ^m ( M X. M ) ) ) -> sum_ u e. M ( u X u ) e. CC )
+  1 simpl |- ( ( M e. Fin /\ X e. ( CC ^m ( M X. M ) ) ) -> M e. Fin )
+  2 simpr |- ( ( M e. Fin /\ X e. ( CC ^m ( M X. M ) ) ) -> X e. ( CC ^m ( M X. M ) ) )
+  3 elmapi |- ( X e. ( CC ^m ( M X. M ) ) -> X : ( M X. M ) --> CC )
+  4 syl 2 3 |- ( ( M e. Fin /\ X e. ( CC ^m ( M X. M ) ) ) -> X : ( M X. M ) --> CC )
+  5 adantr 4 |- ( ( ( M e. Fin /\ X e. ( CC ^m ( M X. M ) ) ) /\ u e. M ) -> X : ( M X. M ) --> CC )
+  6 simpr |- ( ( ( M e. Fin /\ X e. ( CC ^m ( M X. M ) ) ) /\ u e. M ) -> u e. M )
+  7 fovcdmd 5 6 6 |- ( ( ( M e. Fin /\ X e. ( CC ^m ( M X. M ) ) ) /\ u e. M ) -> ( u X u ) e. CC )
+  8 fsumcl 1 7 |- ( ( M e. Fin /\ X e. ( CC ^m ( M X. M ) ) ) -> sum_ u e. M ( u X u ) e. CC )

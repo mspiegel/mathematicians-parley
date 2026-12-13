@@ -48,15 +48,19 @@ namespace Parley.Proofs.Hammack.SignHasNoLimit.SignHasNoLimit
 
 theorem sign_has_no_limit (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.univ : Set ℝ) \ ({(0 : ℝ)} : Set ℝ)) (Set.univ : Set ℝ)) (hH2 : ∀ x ∈ (Set.univ : Set ℝ) \ ({(0 : ℝ)} : Set ℝ), f x = abs x / x) :
     ¬ (∃ L : ℝ, Filter.Tendsto f (nhdsWithin 0 (((Set.univ : Set ℝ) \ ({(0 : ℝ)} : Set ℝ)) \ {0})) (nhds L)) := by
+  have r15_1 : ∀ x ∈ (Set.univ : Set ℝ) \ ({(0 : ℝ)} : Set ℝ), x ≠ 0 := by
+    intro x h_x
+    have hI : x ≠ 0 := by exact ((((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.univ : Set ℝ)) (a := (0 : ℝ)) (u := x))).mp h_x).2)
+    exact hI
   -- the theorem. contradiction
   intro hS
   -- 1. obtain L from S
   obtain ⟨L, s1⟩ := hS
   -- 2. def:limit-at D := ℝ ∖ {0}, c := 0, from 1
-  have r24_1 : (Set.univ : Set ℝ) \ ({(0 : ℝ)} : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := (Set.univ : Set ℝ)) (Y := ({(0 : ℝ)} : Set ℝ)))
-  have s2 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.univ : Set ℝ) \ ({(0 : ℝ)} : Set ℝ), x ≠ 0 ∧ abs x < δ → abs (f x - L) < ε)) := by simpa only [sub_zero] using ((Parley.Items.Stdlib.Calculus.def_limit_at (f := f) (D := (Set.univ : Set ℝ) \ ({(0 : ℝ)} : Set ℝ)) r24_1 (c := (0 : ℝ)) (L := L))).mp s1
+  have r25_1 : (Set.univ : Set ℝ) \ ({(0 : ℝ)} : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := (Set.univ : Set ℝ)) (Y := ({(0 : ℝ)} : Set ℝ)))
+  have s2 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.univ : Set ℝ) \ ({(0 : ℝ)} : Set ℝ), x ≠ 0 ∧ abs x < δ → abs (f x - L) < ε)) := by simpa only [sub_zero] using ((Parley.Items.Stdlib.Calculus.def_limit_at (f := f) (D := (Set.univ : Set ℝ) \ ({(0 : ℝ)} : Set ℝ)) r25_1 (c := (0 : ℝ)) (L := L))).mp s1
   -- 3. instantiate ε := 1 in line 2
-  have r28_1 : (0 : ℤ) < 1 := by norm_num
+  have r29_1 : (0 : ℤ) < 1 := by norm_num
   have s3 : ∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.univ : Set ℝ) \ ({(0 : ℝ)} : Set ℝ), x ≠ 0 ∧ abs x < δ → abs (f x - L) < 1) := by exact (s2 (1 : ℝ) (by norm_num))
   -- 4. obtain p from line 3
   obtain ⟨p, ⟨s4a, s4b⟩⟩ := s3
@@ -67,8 +71,8 @@ theorem sign_has_no_limit (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.univ : Set
   -- 7. mun:remove-member u := p/2, from 6
   have s7 : p / 2 ∈ (Set.univ : Set ℝ) \ ({(0 : ℝ)} : Set ℝ) := ((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.univ : Set ℝ)) (a := (0 : ℝ)) (u := p / 2))).mpr ⟨Set.mem_univ _, s6⟩
   -- 8. def:abs x := p/2
-  have r48_1 : p / 2 ≥ 0 := by linarith only [s5]
-  have s8 : abs (p / 2) = p / 2 := by exact (Parley.Items.Stdlib.Numbers.def_abs_1 (x := p / 2)) r48_1
+  have r49_1 : p / 2 ≥ 0 := by linarith only [s5]
+  have s8 : abs (p / 2) = p / 2 := by exact (Parley.Items.Stdlib.Numbers.def_abs_1 (x := p / 2)) r49_1
   -- 9. inequalities
   have s9 : p / 2 < p := by linarith only [s5]
   -- 10. transitivity, from 8, 9
@@ -76,10 +80,10 @@ theorem sign_has_no_limit (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.univ : Set
   -- 11. instantiate x := p/2 in line 4, from 6, 7, 10
   have s11 : abs (f (p / 2) - L) < 1 := by exact (s4b (p / 2) s7 ⟨s6, s10⟩)
   -- 12. calculation
-  have r65_1 : p / 2 ≠ 0 := by exact s6
+  have r66_1 : p / 2 ≠ 0 := by exact s6
   have s12 : f (p / 2) = 1 := by
     calc f (p / 2) = abs (p / 2) / (p / 2) := by exact (hH2 (p / 2) s7)
-      _ = 1 := by have hz1 : p ≠ 0 := left_ne_zero_of_mul r65_1; linear_combination (norm := (field)) ((4) / ((p) * ((2 : ℝ)))) * s8
+      _ = 1 := by have hz1 : p ≠ 0 := left_ne_zero_of_mul r66_1; linear_combination (norm := (field)) ((4) / ((p) * ((2 : ℝ)))) * s8
   -- 13. mun:abs-difference-lt x := f(p/2), c := L, δ := 1, from 11
   have s13 : f (p / 2) < L + 1 := by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := f (p / 2)) (c := L) (δ := (1 : ℝ)))).mp s11).2
   -- 14. transitivity, from 12, 13
@@ -102,10 +106,10 @@ theorem sign_has_no_limit (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.univ : Set
   -- 21. instantiate x := (−p)/2 in line 4, from 16, 17, 20
   have s21 : abs (f (-p / 2) - L) < 1 := by exact (s4b (-p / 2) s17 ⟨s16, s20⟩)
   -- 22. calculation
-  have r106_1 : -p / 2 ≠ 0 := by exact s16
+  have r107_1 : -p / 2 ≠ 0 := by exact s16
   have s22 : f (-p / 2) = -1 := by
     calc f (-p / 2) = abs (-p / 2) / (-p / 2) := by exact (hH2 (-p / 2) s17)
-      _ = -1 := by have hz1 : p ≠ 0 := neg_ne_zero.mp (left_ne_zero_of_mul r106_1); linear_combination (norm := (field)) ((4) / ((p) * (-1) * ((2 : ℝ)))) * s8 + ((2) / ((p) * (-1))) * s19
+      _ = -1 := by have hz1 : p ≠ 0 := neg_ne_zero.mp (left_ne_zero_of_mul r107_1); linear_combination (norm := (field)) ((4) / ((p) * (-1) * ((2 : ℝ)))) * s8 + ((2) / ((p) * (-1))) * s19
   -- 23. mun:abs-difference-lt x := f((−p)/2), c := L, δ := 1, from 21
   have s23 : L - 1 < f (-p / 2) := by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := f (-p / 2)) (c := L) (δ := (1 : ℝ)))).mp s21).1
   -- 24. transitivity, from 23, 22

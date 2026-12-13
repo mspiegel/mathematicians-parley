@@ -341,6 +341,75 @@ impl Theorem {
     pub fn let_requires(&self) -> impl Iterator<Item = &Requires> {
         self.defines.iter().flat_map(|d| &d.requires)
     }
+
+    /// The requires lines written under the statement's `assume` lines
+    /// (`Hypothesis::requires`).
+    pub fn assumed_requires(&self) -> impl Iterator<Item = &Requires> {
+        self.hypotheses.iter().flat_map(|h| &h.requires)
+    }
+
+    /// Each `assume` of the statement read as the step it would be
+    /// (`Hypothesis::as_step`), resting on the statement's lines above it.
+    /// None for a theorem with no step, where nothing stands to read them at.
+    pub fn assumed_steps(&self) -> Vec<Step> {
+        let Some(after) = self.steps.first() else {
+            return Vec::new();
+        };
+        self.hypotheses
+            .iter()
+            .filter(|h| h.kind == Intro::Assume)
+            .filter_map(|h| {
+                h.as_step(
+                    &self.statement_above(h.line),
+                    after,
+                    &self.path,
+                    &self.names,
+                )
+            })
+            .collect()
+    }
+
+    /// Each line with requires lines and no step of its own, read as the
+    /// step it would be, its requires lines that step's: a let
+    /// (`DefineLine::as_step`) and an `assume` of the statement
+    /// (`assumed_steps`).
+    pub fn carried_requires(&self) -> Vec<Step> {
+        let lets = self
+            .defines
+            .iter()
+            .filter(|d| !d.requires.is_empty())
+            .filter_map(|d| d.as_step(self.step_after(d.line)?, &self.names));
+        let assumed = self
+            .assumed_steps()
+            .into_iter()
+            .filter(|s| !s.requires.is_empty());
+        lets.chain(assumed).collect()
+    }
+
+    /// The labels of the statement's lines above `line`, its `let`s,
+    /// `assume`s and naming lets, in the order they stand; none for a line
+    /// below the statement.
+    pub fn statement_above(&self, line: usize) -> Vec<String> {
+        if line > self.conclusion_line {
+            return Vec::new();
+        }
+        let hypotheses = self
+            .hypotheses
+            .iter()
+            .filter_map(|h| Some((h.line, h.label.clone()?)));
+        let defines = self.defines.iter().map(|d| (d.line, d.label.clone()));
+        let mut above: Vec<(usize, String)> = hypotheses
+            .chain(defines)
+            .filter(|(at, _)| *at < line)
+            .collect();
+        above.sort_by_key(|(at, _)| *at);
+        above.into_iter().map(|(_, label)| label).collect()
+    }
+
+    /// Every requires line no step carries: a let's and an `assume`'s.
+    pub fn unstepped_requires(&self) -> impl Iterator<Item = &Requires> {
+        self.let_requires().chain(self.assumed_requires())
+    }
 }
 
 /// A step number or label a theorem's text writes, and where: `cite`'s
@@ -358,7 +427,7 @@ pub struct Reference {
 /// A number anywhere else, in a formula or a value, is none of these.
 pub fn references(thm: &Theorem) -> Vec<Reference> {
     let mut out = Vec::new();
-    for r in thm.let_requires() {
+    for r in thm.unstepped_requires() {
         cited_by(&mut out, &r.by, r.line);
     }
     for d in &thm.defines {
@@ -465,7 +534,7 @@ pub fn written_text(thm: &Theorem) -> String {
             .iter()
             .filter_map(|d| d.reason.as_ref().map(|r| r.how.as_str())),
     );
-    parts.extend(thm.let_requires().map(|r| r.fact.text()));
+    parts.extend(thm.unstepped_requires().map(|r| r.fact.text()));
     for step in &thm.steps {
         parts.push(step.claim.text());
         parts.extend(step.openers.iter().map(|o| o.text.as_str()));
@@ -574,7 +643,7 @@ pub fn cited_items(thm: &Theorem) -> Vec<(String, usize)> {
             out.push((thm.names.full(&cited), reason.line));
         }
     }
-    for req in thm.let_requires() {
+    for req in thm.unstepped_requires() {
         if let Some((cited, _)) = req.cited_item() {
             out.push((thm.names.full(&cited), req.line));
         }

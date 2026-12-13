@@ -539,6 +539,7 @@ impl<'a> Elaborator<'a> {
             if !named_hypotheses {
                 named_hypotheses = true;
                 self.hypotheses_named(&hypotheses, &nodes, &scope, &facts)?;
+                self.assumed_requires_shown(&scope, &facts)?;
             }
             if !step.openers.is_empty() || !step.parts.is_empty() {
                 let mut block = self.open_block(&step, &scope, &facts)?;

@@ -115,6 +115,7 @@ pub fn combinations(
     library: &Library,
 ) -> IndexMap<usize, AlgebraMade> {
     let mut out = IndexMap::new();
+    let carried = thm.carried_requires();
     for step in &thm.steps {
         if step.just.head.is(Method::Algebra) {
             let whole = ClosureClaim::step(step);
@@ -122,6 +123,10 @@ pub fn combinations(
                 out.insert(step.just.line, made);
             }
         }
+    }
+    // A requires line of a let or an `assume` is one of the step it would
+    // be, and a row is a step's alone.
+    for step in thm.steps.iter().chain(&carried) {
         let rows = row_reasons(thm, step);
         let claims = step
             .requires
@@ -1694,14 +1699,7 @@ pub fn order_steps(
     library: &Library,
 ) -> IndexMap<usize, OrderStep> {
     let mut out = IndexMap::new();
-    // A let's requires lines are those of the step it would be
-    // (`DefineLine::as_step`).
-    let lets: Vec<Step> = thm
-        .defines
-        .iter()
-        .filter(|d| !d.requires.is_empty())
-        .filter_map(|d| d.as_step(thm.step_after(d.line)?, &thm.names))
-        .collect();
+    let carried = thm.carried_requires();
     for step in &thm.steps {
         if step.just.head.is(Method::Inequalities) {
             let recorded = match step.just.rows.is_empty() {
@@ -1714,7 +1712,7 @@ pub fn order_steps(
         }
         requires_orders(thm, step, known, library, &mut out);
     }
-    for step in &lets {
+    for step in &carried {
         requires_orders(thm, step, known, library, &mut out);
     }
     out

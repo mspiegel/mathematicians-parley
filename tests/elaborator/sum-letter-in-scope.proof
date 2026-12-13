@@ -1,5 +1,14 @@
 import mundane theorem    stdlib/sums/sum-termwise
 
+lemma shifted-positive
+  let k ∈ ℕ                                                           (H1)
+  let x ∈ ℝ                                                           (H2)
+  assume x > 0                                                        (H3)
+  then k + x > 0
+
+1.  k + x > 0
+    inequalities, from H1, H3
+
 theorem sum-under-a-hypothesis-over-its-letter
   note        The hypothesis sums over k, and so does the claim: the lemma
               that puts a sum in ℝ keeps its index out of the scope, so the
@@ -10,6 +19,7 @@ theorem sum-under-a-hypothesis-over-its-letter
   let x ∈ ℝ                                                           (H2)
   assume x > 0                                                        (H3)
   assume Σ(k = 1 to n) 1/(k + x) ≥ 0                                  (H4)
+         requires for all k ∈ ℕ, k + x > 0: lem:shifted-positive, from H3
   then Σ(k = 1 to n + 1) 1/(k + x) ∈ ℝ
 
 1.  For all k ∈ ℕ, 1/(k + x) ∈ ℝ.

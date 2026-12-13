@@ -4,7 +4,7 @@ use indexmap::IndexMap;
 
 use crate::checker::record::{Besides, StatedAt};
 use crate::checker::shapes::{Shape, Shapes};
-use crate::corpus::{Head, Method, Step};
+use crate::corpus::{Head, Method, ReadAs, Step};
 use crate::formula::grammar::Grammar;
 use crate::formula::notation_id::NotationId;
 use crate::formula::symbol::Symbol;
@@ -49,6 +49,11 @@ pub fn at_a_member(
     let [claim] = claims else {
         return None;
     };
+    // An `assume` of the statement read as the step it would be is read at
+    // a member of its "for all", which its requires lines speak of.
+    if matches!(step.reason_of, Some(ReadAs::Assume(_))) {
+        return claimed_member(claim, library.env.g);
+    }
     let just = &step.just;
     // `membership`, `algebra` and `inequalities` each prove one fact, so a
     // "for all" they claim is proved at a member.

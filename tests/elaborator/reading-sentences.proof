@@ -360,26 +360,26 @@ theorem an-and-part-by-algebra
 
 theorem a-second-sentence-by-membership
   note        Rule: sentences, a line of several sentences. Route:
-              membership, from L. √b ∈ ℝ is the second sentence of H3.
+              membership, from L. √b ∈ ℝ is the second sentence of H4.
   let a ∈ ℝ                                                           (H1)
   let b ∈ ℝ                                                           (H2)
-  assume a = 1. √b ∈ ℝ.                                               (H3)
-  assume b ≥ 0                                                        (H4)
+  assume b ≥ 0                                                        (H3)
+  assume a = 1. √b ∈ ℝ.                                               (H4)
   then √b + 1 ∈ ℝ
 
 1.  √b + 1 ∈ ℝ
-    membership, from H3
-    requires b ≥ 0: from H4
+    membership, from H4
+    requires b ≥ 0: from H3
 
 theorem an-and-part-by-membership
   note        Rule: sentences, a line P and Q. Route: membership, from L.
-              √b ∈ ℝ is the second part of H3.
+              √b ∈ ℝ is the second part of H4.
   let a ∈ ℝ                                                           (H1)
   let b ∈ ℝ                                                           (H2)
-  assume a = 1 and √b ∈ ℝ                                             (H3)
-  assume b ≥ 0                                                        (H4)
+  assume b ≥ 0                                                        (H3)
+  assume a = 1 and √b ∈ ℝ                                             (H4)
   then √b + 1 ∈ ℝ
 
 1.  √b + 1 ∈ ℝ
-    membership, from H3
-    requires b ≥ 0: from H4
+    membership, from H4
+    requires b ≥ 0: from H3

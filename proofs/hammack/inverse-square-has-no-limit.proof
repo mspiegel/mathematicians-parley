@@ -17,6 +17,7 @@ theorem inverse-square-has-no-limit
   ε, δ range over ℝ
   let f : ℝ ∖ {0} → ℝ                                                 (H1)
   assume for all x ∈ ℝ ∖ {0}, f(x) = 1/x²                            (H2)
+         requires x ≠ 0: mun:remove-member u := x, Y := ℝ, a := 0
   then there is no L ∈ ℝ with f tends to L at 0
   by          contradiction
 

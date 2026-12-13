@@ -13,6 +13,22 @@ import mundane theorem    stdlib/numbers/reciprocal-positive
 import mundane theorem    stdlib/numbers/square-positive
 import mundane theorem    stdlib/functions/function-value
 
+lemma shifted-square-positive
+  let x ∈ ℝ ∖ {1}                                                     (H1)
+  then x² − 2x + 1 > 0
+
+1.  x ∈ ℝ. x ≠ 1.
+    mun:remove-member u := x, Y := ℝ, a := 1, from H1
+
+2.  (x − 1)² > 0
+    mun:square-positive x := x − 1
+    requires x − 1 ≠ 0: inequalities, from 1
+
+3.  x² − 2x + 1 > 0
+    calculation
+      x² − 2x + 1 = (x − 1)²    algebra
+                  > 0           2
+
 theorem reciprocal-square-no-limit
   note        Near 1 the function is 1/(x − 1)², which is N² at 1 + 1/N. A
               limit L would be within 1 of f at 1 + 1/N for every N large
@@ -21,6 +37,7 @@ theorem reciprocal-square-no-limit
   ε, δ range over ℝ
   let f : ℝ ∖ {1} → ℝ                                                 (H1)
   assume for all x ∈ ℝ ∖ {1}, f(x) = 1/(x² − 2x + 1)                 (H2)
+         requires x² − 2x + 1 > 0: lem:shifted-square-positive
   then there is no L ∈ ℝ with f tends to L at 1
   by          contradiction
 

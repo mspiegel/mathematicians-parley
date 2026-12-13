@@ -2,6 +2,20 @@ import mundane theorem    stdlib/numbers/zero-product
 import mundane theorem    stdlib/reasoning/or-left
 import mundane theorem    stdlib/reasoning/or-right
 
+lemma half-root-nonzero
+  let M ∈ ℂ                                                           (H1)
+  assume M ≠ 0                                                        (H2)
+  let S ∈ ℂ                                                           (H3)
+  assume 4·S² = M                                                     (H4)
+  then S ≠ 0
+
+1.  S ≠ 0
+    contradiction
+    suppose S = 0                                                     (S1)
+
+    1.1.  M = 0
+          algebra, from H4, S1, contradicting H2
+
 theorem quartic
   note        With y = x + a/4 the quartic is y⁴ + P·y² + Q·y + R. As in the
               cubic, T + U/T is a root of z³ − 3·U·z − V, so M is a root of
@@ -35,16 +49,14 @@ theorem quartic
   assume 4·S² = M                                                     (H25)
   let I ∈ ℂ                                                           (H26)
   assume I² = −S² − P/2 + (Q/4)/S                                     (H27)
+         requires S ≠ 0: lem:half-root-nonzero, from H23, H25
   let J ∈ ℂ                                                           (H28)
   assume J² = −S² − P/2 − (Q/4)/S                                     (H29)
+         requires S ≠ 0: lem:half-root-nonzero, from H23, H25
   then x⁴ + a·x³ + b·x² + c·x + d = 0 ↔ (x = −a/4 − S + I or x = −a/4 − S − I) or (x = −a/4 + S + J or x = −a/4 + S − J)
 
 1.  S ≠ 0
-    contradiction
-    suppose S = 0                                                     (S1)
-
-    1.1.  M = 0
-          algebra, from H25, S1, contradicting H23
+    lem:half-root-nonzero, from H23, H25
 
 2.  T³ + U³/T³ = V
     algebra, from H17, H19, H20

@@ -1080,6 +1080,52 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "H3 applies the define D1 at m − 1, so it needs m − 1 ∈ ℕ₀, and neither its binders nor a line above it, nor a line of the proof resting only on those, says it",
         ),
+        // An `assume` of the statement shows the conditions it asks as a
+        // step's claim does: dividing by x − 2 with nothing saying x ≠ 2.
+        case(
+            "an assume dividing with no condition shown",
+            vec![edit(
+                "proofs/hammack/mobius-one-to-one.proof",
+                Some("         requires x ≠ 2: mun:remove-member u := x, Y := ℝ, a := 2\n".to_string()),
+                String::new(),
+            )],
+            "hypothesis H2 writes (5 · x + 1) / (x − 2), which asks x − 2 ≠ 0, and nothing it cites or requires says so",
+        ),
+        // A requires line under an `assume` is checked as a step's is: at
+        // a := 3, remove-member says x ≠ 3, which the line does not get from
+        // x ∈ ℝ ∖ {2}.
+        case(
+            "an assume's requires line citing an item at the wrong value",
+            vec![edit(
+                "proofs/hammack/mobius-one-to-one.proof",
+                Some("         requires x ≠ 2: mun:remove-member u := x, Y := ℝ, a := 2\n".to_string()),
+                "         requires x ≠ 3: mun:remove-member u := x, Y := ℝ, a := 3\n".to_string(),
+            )],
+            "the requires line of hypothesis H2 needs something that mun:remove-member does not conclude",
+        ),
+        // A lemma of the file is cited as a library item is: it gives
+        // x² + 1 > 0, not x² + 1 > 1.
+        case(
+            "an assume's requires line claiming more than its lemma concludes",
+            vec![edit(
+                "proofs/hammack/compose-rational-and-line.proof",
+                Some("requires x² + 1 > 0: lem:square-plus-one-positive".to_string()),
+                "requires x² + 1 > 1: lem:square-plus-one-positive".to_string(),
+            )],
+            "the requires line of hypothesis H3 needs something that lem:square-plus-one-positive does not conclude",
+        ),
+        // A requires line under an `assume` whose reason is a method is
+        // checked as the step it would be: `inequalities` from nothing does
+        // not give 3n − 1 > 0.
+        case(
+            "an assume's requires line by a method that does not give it",
+            vec![edit(
+                "proofs/hammack/rational-sequence-limit.proof",
+                Some("requires 3n − 1 > 0: lem:denominator-positive".to_string()),
+                "requires 3n − 1 > 0: inequalities".to_string(),
+            )],
+            "the requires line 3n − 1 > 0 of hypothesis H2, read as a step citing what it cites: 3n − 1 > 0 does not follow from what hypothesis H2 cites",
+        ),
     ]
 }
 

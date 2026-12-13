@@ -47,6 +47,7 @@ public import Parley.Items.Stdlib.Calculus
 public import Parley.Items.Stdlib.Functions
 public import Parley.Items.Stdlib.Numbers
 public import Parley.Items.Stdlib.Sets
+public import Parley.Proofs.Hammack.ReciprocalSquareNoLimit.ShiftedSquarePositive
 
 /-! Written from proofs/hammack/reciprocal-square-no-limit.proof by parley build lean. -/
 
@@ -56,15 +57,16 @@ namespace Parley.Proofs.Hammack.ReciprocalSquareNoLimit.ReciprocalSquareNoLimit
 
 theorem reciprocal_square_no_limit (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ)) (Set.univ : Set ℝ)) (hH2 : ∀ x ∈ (Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ), f x = 1 / (x ^ 2 - 2 * x + 1)) :
     ¬ (∃ L : ℝ, Filter.Tendsto f (nhdsWithin 1 (((Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ)) \ {1})) (nhds L)) := by
+  have r39_1 : ∀ x ∈ (Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ), x ^ 2 - 2 * x + 1 > 0 := by intro x h_x; (exact (Parley.Proofs.Hammack.ReciprocalSquareNoLimit.ShiftedSquarePositive.shifted_square_positive (x := x) h_x))
   -- the theorem. contradiction
   intro hS
   -- 1. obtain L from S
   obtain ⟨L, s1⟩ := hS
   -- 2. def:limit-at D := ℝ ∖ {1}, c := 1, from 1
-  have r32_1 : (Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := (Set.univ : Set ℝ)) (Y := ({(1 : ℝ)} : Set ℝ)))
-  have s2 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ), x ≠ 1 ∧ abs (x - 1) < δ → abs (f x - L) < ε)) := by exact ((Parley.Items.Stdlib.Calculus.def_limit_at (f := f) (D := (Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ)) r32_1 (c := (1 : ℝ)) (L := L))).mp s1
+  have r49_1 : (Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ) ⊆ (Set.univ : Set ℝ) := by exact (Parley.Items.Stdlib.Sets.mun_difference_subset (X := (Set.univ : Set ℝ)) (Y := ({(1 : ℝ)} : Set ℝ)))
+  have s2 : ∀ ε : ℝ, ε > 0 → (∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ), x ≠ 1 ∧ abs (x - 1) < δ → abs (f x - L) < ε)) := by exact ((Parley.Items.Stdlib.Calculus.def_limit_at (f := f) (D := (Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ)) r49_1 (c := (1 : ℝ)) (L := L))).mp s1
   -- 3. instantiate ε := 1 in line 2
-  have r36_1 : (0 : ℤ) < 1 := by norm_num
+  have r53_1 : (0 : ℤ) < 1 := by norm_num
   have s3 : ∃ δ : ℝ, δ > 0 ∧ (∀ x ∈ (Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ), x ≠ 1 ∧ abs (x - 1) < δ → abs (f x - L) < 1) := by exact (s2 (1 : ℝ) (by norm_num))
   -- 4. obtain p from line 3
   obtain ⟨p, ⟨s4a, s4b⟩⟩ := s3
@@ -73,18 +75,18 @@ theorem reciprocal_square_no_limit (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.u
   -- 6. mun:reciprocal-positive x := p, from 4
   have s6 : 1 / p > 0 := by exact (Parley.Items.Stdlib.Numbers.mun_reciprocal_positive (x := p) s4a)
   -- 7. mun:max-real x := 1/p, y := L + 1
-  have r51_1 : p > 0 := by exact s4a
+  have r68_1 : p > 0 := by exact s4a
   -- 8. obtain N: thm:archimedean-natural x := max(1/p, L + 1), from 7
-  have r55_1 : p > 0 := by exact s4a
+  have r72_1 : p > 0 := by exact s4a
   obtain ⟨N, s8a, s8b⟩ := (Parley.Items.Stdlib.Numbers.thm_archimedean_natural (x := max (1 / p) (L + 1)))
   -- 9. mun:le-max x := 1/p, y := L + 1
-  have r59_1 : p > 0 := by exact s4a
+  have r76_1 : p > 0 := by exact s4a
   have s9 : 1 / p ≤ max (1 / p) (L + 1) := by exact (Parley.Items.Stdlib.Numbers.mun_le_max_1 (x := 1 / p) (y := L + 1))
   -- 10. mun:le-max x := 1/p, y := L + 1
-  have r63_1 : p > 0 := by exact s4a
+  have r80_1 : p > 0 := by exact s4a
   have s10 : L + 1 ≤ max (1 / p) (L + 1) := by exact (Parley.Items.Stdlib.Numbers.mun_le_max_2 (x := 1 / p) (y := L + 1))
   -- 11. transitivity, from 9, 8
-  have r67_1 : p ≠ 0 := by exact s5
+  have r84_1 : p ≠ 0 := by exact s5
   have s11 : 1 / p < (N : ℝ) := by exact lt_of_le_of_lt s9 s8b
   -- 12. transitivity, from 10, 8
   have s12 : L + 1 < (N : ℝ) := by exact lt_of_le_of_lt s10 s8b
@@ -97,21 +99,21 @@ theorem reciprocal_square_no_limit (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.u
   -- 16. mun:remove-member u := 1 + 1/N, from 15
   have s16 : 1 + 1 / (N : ℝ) ∈ (Set.univ : Set ℝ) \ ({(1 : ℝ)} : Set ℝ) := ((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.univ : Set ℝ)) (a := (1 : ℝ)) (u := 1 + 1 / (N : ℝ)))).mpr ⟨Set.mem_univ _, (show ¬ 1 + 1 / (N : ℝ) = (1 : ℝ) by have h := (Rat.cast_inj (α := ℝ)).not.mpr s15; simp only [Rat.cast_add, Rat.cast_div, Rat.cast_one, Rat.cast_intCast] at h; exact h)⟩
   -- 17. mun:reciprocal-order-strict x := 1/p, y := N, from 6, 11, 13
-  have r91_1 : p > 0 := by exact s4a
+  have r108_1 : p > 0 := by exact s4a
   have s17 : 1 / (N : ℝ) < 1 / (1 / p) := by exact ((Parley.Items.Stdlib.Numbers.mun_reciprocal_order_strict (x := 1 / p) s6 (y := (N : ℝ)) (by exact_mod_cast s13))).mp s11
   -- 18. substitute
-  have r95_1 : p ≠ 0 := by exact s5
+  have r112_1 : p ≠ 0 := by exact s5
   have s18 : 1 / (N : ℝ) < p := by
-    have c1 : 1 / (1 / p) = p := by have hz1 : p ≠ 0 := r95_1; field
+    have c1 : 1 / (1 / p) = p := by have hz1 : p ≠ 0 := r112_1; field
     have row1 : 1 / (N : ℝ) < p := Eq.subst (motive := (fun t : ℝ => 1 / (N : ℝ) < t)) c1 s17
     exact row1
   -- 19. algebra
   have s19 : 1 + 1 / (N : ℚ) - 1 = 1 / (N : ℚ) := by have hz1 : (N : ℚ) ≠ 0 := (by positivity); field
   -- 20. calculation
-  have r104_1 : 1 / (N : ℚ) ≥ 0 := by linarith only [s14]
+  have r121_1 : 1 / (N : ℚ) ≥ 0 := by linarith only [s14]
   have s20 : abs (1 + 1 / (N : ℝ) - 1) < p := by
     calc abs (1 + 1 / (N : ℝ) - 1) = abs (1 / (N : ℝ)) := by (have h := congrArg (fun t : ℚ => abs t) s19; push_cast at h ⊢; exact_mod_cast h)
-      _ = 1 / (N : ℝ) := by exact (Parley.Items.Stdlib.Numbers.def_abs_1 (x := 1 / (N : ℝ))) (show 1 / (N : ℝ) ≥ 0 by have h := (Rat.cast_le (K := ℝ)).mpr r104_1; simp only [Rat.cast_div, Rat.cast_zero, Rat.cast_one, Rat.cast_intCast] at h; exact h)
+      _ = 1 / (N : ℝ) := by exact (Parley.Items.Stdlib.Numbers.def_abs_1 (x := 1 / (N : ℝ))) (show 1 / (N : ℝ) ≥ 0 by have h := (Rat.cast_le (K := ℝ)).mpr r121_1; simp only [Rat.cast_div, Rat.cast_zero, Rat.cast_one, Rat.cast_intCast] at h; exact h)
       _ < p := s18
   -- 21. join 15, 20
   have s21 : 1 + 1 / (N : ℚ) ≠ 1 ∧ abs (1 + 1 / (N : ℝ) - 1) < p := ⟨s15, s20⟩
@@ -129,10 +131,10 @@ theorem reciprocal_square_no_limit (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.u
   -- 26. inequalities
   have s26 : (1 + 1 / (N : ℚ)) ^ 2 - 2 * (1 + 1 / (N : ℚ)) + 1 ≠ 0 := ne_of_gt (by linarith only [s25])
   -- 27. calculation
-  have r135_1 : (1 + 1 / (N : ℚ)) ^ 2 - 2 * (1 + 1 / (N : ℚ)) + 1 ≠ 0 := by exact s26
+  have r152_1 : (1 + 1 / (N : ℚ)) ^ 2 - 2 * (1 + 1 / (N : ℚ)) + 1 ≠ 0 := by exact s26
   have s27 : f (1 + 1 / (N : ℝ)) = (N : ℝ) ^ 2 := by
     calc f (1 + 1 / (N : ℝ)) = 1 / ((1 + 1 / (N : ℝ)) ^ 2 - 2 * (1 + 1 / (N : ℝ)) + 1) := by exact (hH2 (1 + 1 / (N : ℝ)) s16)
-      _ = (N : ℝ) ^ 2 := by have hz1 : (N : ℝ) ≠ 0 := (by positivity); have hz2 : (1 + 1 / (N : ℝ)) ^ 2 - (1 + 1 / (N : ℝ)) * 2 + 1 ≠ 0 := (by rw [show (1 + 1 / (N : ℝ)) ^ 2 - (1 + 1 / (N : ℝ)) * 2 + 1 = (1 + 1 / (N : ℝ)) ^ 2 - 2 * (1 + 1 / (N : ℝ)) + 1 by ring]; exact (by exact_mod_cast r135_1)); field
+      _ = (N : ℝ) ^ 2 := by have hz1 : (N : ℝ) ≠ 0 := (by positivity); have hz2 : (1 + 1 / (N : ℝ)) ^ 2 - (1 + 1 / (N : ℝ)) * 2 + 1 ≠ 0 := (by rw [show (1 + 1 / (N : ℝ)) ^ 2 - (1 + 1 / (N : ℝ)) * 2 + 1 = (1 + 1 / (N : ℝ)) ^ 2 - 2 * (1 + 1 / (N : ℝ)) + 1 by ring]; exact (by exact_mod_cast r152_1)); field
   -- 28. mun:abs-difference-lt x := f(1 + 1/N), c := L, δ := 1, from 22
   have s28 : L - 1 < f (1 + 1 / (N : ℝ)) ∧ f (1 + 1 / (N : ℝ)) < L + 1 := ⟨by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := f (1 + 1 / (N : ℝ))) (c := L) (δ := (1 : ℝ)))).mp s22).1, by exact (((Parley.Items.Stdlib.Numbers.mun_abs_difference_lt (x := f (1 + 1 / (N : ℝ))) (c := L) (δ := (1 : ℝ)))).mp s22).2⟩
   -- 29. substitute f(1 + 1/N) = N² (line 27) into line 28

@@ -2,12 +2,23 @@ import mundane theorem    stdlib/functions/composition-value
 import mundane theorem    stdlib/functions/function-value
 import mundane theorem    stdlib/numbers/square-nonneg
 
+lemma square-plus-one-positive
+  let x ∈ ℝ                                                           (H1)
+  then x² + 1 > 0
+
+1.  x² ≥ 0
+    mun:square-nonneg
+
+2.  x² + 1 > 0
+    inequalities, from 1
+
 theorem compose-rational-and-line
   note        (g ∘ f)(x) is g(f(x)) = 3·f(x) + 2, and (f ∘ g)(x) is f(g(x)) =
               1/(g(x)² + 1). The divisor x² + 1 is at least 1.
   let f : ℝ → ℝ                                                       (H1)
   let g : ℝ → ℝ                                                       (H2)
   assume for all x ∈ ℝ, f(x) = 1/(x² + 1)                            (H3)
+         requires x² + 1 > 0: lem:square-plus-one-positive
   assume for all x ∈ ℝ, g(x) = 3x + 2                                (H4)
   then        for all x ∈ ℝ, (g ∘ f)(x) = 3/(x² + 1) + 2 and (f ∘ g)(x) = 1/((3x + 2)² + 1)
   by          proof

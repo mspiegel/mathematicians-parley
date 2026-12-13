@@ -4,11 +4,13 @@ use std::vec::IntoIter;
 
 use super::*;
 use crate::checker::record::{JoinedPart, JoinedWhole};
-use crate::corpus::DefineLine;
-use crate::matching::Tree;
+use crate::corpus::{DefineLine, ReadAs, Requires};
+use crate::formula::{page, Sort};
+use crate::matching::{free_names, Tree};
 use crate::metamath;
 use crate::metamath::matcher::conjuncts_of;
 use crate::metamath::Kind;
+use crate::notations::FOR_ALL;
 
 impl<'a> Elaborator<'a> {
     /// X, where an induction runs over `over` = 𝒫X, the parts of X; None
@@ -1047,8 +1049,186 @@ impl<'a> Elaborator<'a> {
                 format!("let {} names no one term to read as a step", d.label),
             ));
         };
-        self.supplied(Some(&after), scope, facts)?;
+        self.read_as_step_shown(&after, scope, facts)
+    }
+
+    /// The requires lines of the statement's `assume` lines, each proved as
+    /// a requires line of the step the `assume` would be
+    /// (`Theorem::assumed_steps`): they show the conditions its operations
+    /// ask, `x − 2 ≠ 0` of a quotient over x − 2. What they say holds of
+    /// the hypothesis alone, and is not kept for the steps.
+    pub(crate) fn assumed_requires_shown(
+        &mut self,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<()> {
+        for step in self.thm.assumed_steps() {
+            self.read_as_step_shown(&step, scope, facts)?;
+        }
         Ok(())
+    }
+
+    /// The requires lines of a line read as the step it would be, a let or
+    /// an `assume`, each proved and none kept: one that speaks of the
+    /// letter the line says "for all" of (`binder_of`) is proved of every
+    /// member (`required_of_every_member`), and any other as a requires line
+    /// of the step (`supplied`).
+    fn read_as_step_shown(
+        &mut self,
+        step: &Step,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<()> {
+        if step.requires.is_empty() {
+            return Ok(());
+        }
+        let Some(binder) = self.binder_of(step)? else {
+            self.supplied(Some(step), scope, facts)?;
+            return Ok(());
+        };
+        let letter = binder.letter.text().to_string();
+        let binders = self.g.binders();
+        let mut alone = Vec::new();
+        let mut at_member = Vec::new();
+        for r in &step.requires {
+            let fact = self.read_one(&r.fact)?;
+            if free_names(&fact, &binders).contains(&letter) {
+                at_member.push(r.clone());
+            } else {
+                alone.push(r.clone());
+            }
+        }
+        if !alone.is_empty() {
+            let rest = Step {
+                requires: alone,
+                ..step.clone()
+            };
+            self.supplied(Some(&rest), scope, facts)?;
+        }
+        for r in &at_member {
+            self.required_of_every_member(step, r, &binder, scope, facts)?;
+        }
+        Ok(())
+    }
+
+    /// The letter a line read as a step says "for all" of, and the set it
+    /// runs over, as the page writes them: an `assume`'s from its claim, a
+    /// let's from its one argument and that argument's domain, as the let
+    /// is read as the step `for all x ∈ D, g(x) = rule` (`DefineLine::as_step`).
+    /// None for a line said of no member.
+    fn binder_of(&mut self, step: &Step) -> Checked<Option<Binder>> {
+        match &step.reason_of {
+            Some(ReadAs::Assume(_)) => {
+                let said = step.claim.sentences();
+                let [sentence] = said.as_slice() else {
+                    return Ok(None);
+                };
+                let node = self.read(sentence)?;
+                Ok(match (node.notation(), node.children()) {
+                    (FOR_ALL, [letter, domain, _]) if letter.is_name() => {
+                        Some(Binder {
+                            letter: letter.clone(),
+                            domain: domain.clone(),
+                        })
+                    }
+                    _ => None,
+                })
+            }
+            Some(ReadAs::Let(label)) => {
+                let Some(d) =
+                    self.thm.defines.iter().find(|d| &d.label == label).cloned()
+                else {
+                    return Ok(None);
+                };
+                let Built(DefineParts::One(one)) = define_parts(&d.text) else {
+                    return Ok(None);
+                };
+                let [p] = one.params.as_slice() else {
+                    return Ok(None);
+                };
+                let domain = self.read_one(&d.domain(p))?;
+                let sort = domain.sort().held().unwrap_or_else(Sort::none);
+                Ok(Some(Binder {
+                    letter: Node::name(sort, &p.name),
+                    domain,
+                }))
+            }
+            None => Ok(None),
+        }
+    }
+
+    /// A requires line of a line said of every member, which speaks of the
+    /// member by the binder's letter: proved as the "for all" of it over
+    /// the binder, `for all x ∈ ℝ ∖ {2}, x ≠ 2`, the member fixed and
+    /// introduced in its set as a step said of every member fixes it
+    /// (`by_method_written`).
+    fn required_of_every_member(
+        &mut self,
+        step: &Step,
+        r: &Requires,
+        binder: &Binder,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<()> {
+        let fact = self.read_one(&r.fact)?;
+        let said = binder.letter.clone();
+        let Some(node) = page::made_as(
+            self.g,
+            "for all _ ∈ _, _",
+            vec![said, binder.domain.clone(), fact],
+        ) else {
+            return Err(self
+                .unreached(r.line, "no \"for all\" to say the line of every member"));
+        };
+        let claim = self.term(&node)?;
+        let whole = self.to_term(&claim);
+        let [body, variable, over] = whole.children() else {
+            return Err(
+                self.unreached(r.line, "the line of every member is no \"for all\"")
+            );
+        };
+        let (body, variable, over) = (body.clone(), variable.clone(), over.clone());
+        let page = binder.letter.text().to_string();
+        let one = Step {
+            requires: vec![r.clone()],
+            ..step.clone()
+        };
+        let made = self.for_every(
+            scope,
+            facts,
+            &body,
+            &variable,
+            &over,
+            &mut |me, said, inner, lifted| {
+                let member = me
+                    .frames
+                    .last()
+                    .and_then(|f| f.added.clone())
+                    .expect("a member fixed in its own frame");
+                let fixed = me.rpn(&me.to_term(&member).children()[0]);
+                let within = me.rpn(&me.to_term(&member).children()[1]);
+                let kept = me.member.replace(member);
+                let made = me.names_and_sets_kept(|me| -> Checked<Route<Proof>> {
+                    me.names.insert(page.clone(), fixed.clone());
+                    me.let_into(page.clone(), within.clone())?;
+                    let known = me.supplied(Some(&one), inner, lifted)?;
+                    let at = me.rpn(said);
+                    Ok(match me.held(&known, &at, inner)? {
+                        Some(p) => Built(p),
+                        None => {
+                            Route::no("the requires line is not held at the member")
+                        }
+                    })
+                });
+                me.member = kept;
+                made
+            },
+            true,
+        )?;
+        match made {
+            Built(_) => Ok(()),
+            Declined(why) => Err(self.unreached(r.line, why.reason())),
+        }
     }
 
     /// `facts` with what the requires lines of each let `step` cites say,
@@ -1108,7 +1288,7 @@ impl<'a> Elaborator<'a> {
             .unwrap_or_default();
         let Some(after) = self.thm.step_after(line).map(|s| Step {
             requires,
-            reason_of: Some(kinded.label.clone()),
+            reason_of: Some(ReadAs::Let(kinded.label.clone())),
             ..s.clone()
         }) else {
             return Err(self.unreached(
@@ -1711,4 +1891,13 @@ struct JoinPlaces {
     /// Each part of the claim as the record has it, in set.mm
     /// (`CheckedTheorem::joined_claim`); empty for a `restate`.
     claim: Vec<Rpn>,
+}
+
+/// The "for all" a line read as a step is said under (`binder_of`), as the
+/// page writes it.
+struct Binder {
+    /// The letter it binds, x.
+    letter: Node,
+    /// The set the letter runs over, ℝ ∖ {2}.
+    domain: Node,
 }

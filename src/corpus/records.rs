@@ -846,6 +846,7 @@ pub fn parse_database(path: &str, text: &str) -> Checked<Vec<Record>> {
                 text: value.to_string(),
                 label,
                 line: line.no,
+                requires: Vec::new(),
             });
         } else if key == "then" {
             last = Some(Last::Conclusion);

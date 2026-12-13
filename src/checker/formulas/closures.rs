@@ -4,7 +4,7 @@ use std::slice;
 use std::sync::Arc;
 
 use super::*;
-use crate::checker::citations::let_reasons;
+use crate::checker::citations::lines_read_as_steps;
 use crate::checker::library;
 use crate::checker::record::{
     requires_label, DefineSide, Facing, PassedCondition, TakenCase,
@@ -378,7 +378,7 @@ pub fn defines_read(thm: &Theorem, known: &Known) -> IndexMap<usize, Vec<String>
     }
     // A let's requires lines, and the reason under a let that says a kind,
     // each read as a requires line of the step the let is read as.
-    for under in let_reasons(thm, known) {
+    for under in lines_read_as_steps(thm, known) {
         for req in &under.requires {
             if let Ok(by) = &req.by {
                 put(by.line, &ClosureClaim::requires(&under, req));

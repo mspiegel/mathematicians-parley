@@ -9,5 +9,5 @@ ${
   $d A u $.
   $d B u $.
   tests.notations.matrices.a-real-trace $p |- ( ( A e. NN /\ B e. ( RR ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) -> ( sum_ u e. ( 1 ... A ) ( u B u ) x. sum_ u e. ( 1 ... A ) ( u B u ) ) e. RR ) $=
-    ( cn wcel cr c1 cfz co cxp cmap wa cv csu fzfid simpr gmtrcl remulcld ) BDEZCFGBHIZTJZKIZEZLZTAMZUECIZANZUGUDATCUDGBOZSUCPZQZUJR $.
+    ( cn wcel cr c1 cfz co cxp cmap wa cv csu cfn fzfid simpr gmtrcl syl2anc remulcld ) BDEZCFGBHIZUBJZKIZEZLZUBAMZUGCIZANZUIUFUBOEZUEUIFEZUFGBPZUAUEQZAUBCRZSZUOT $.
 $}

@@ -4,6 +4,7 @@ $( proofs/hammack/rational-sequence-limit/rational-sequence-limit, elaborated fr
    0d7fb3e59afff60f4cec2287cbb616bf651bbfbf2356a611a43a5c98b5e0462d. $)
 
 $[ stdlib/proved.mm $]
+$[ proofs/hammack/rational-sequence-limit/denominator-positive.mm $]
 
 ${
   $d j k m n p q s t $.

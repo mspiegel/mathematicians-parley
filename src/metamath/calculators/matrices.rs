@@ -1426,10 +1426,26 @@ impl<'a> Elaborator<'a> {
             return Ok(Route::no("a trace of a matrix that is not square"));
         }
         let fin = take!(self.finite_range(m, scope)?);
-        Ok(Built(self.b.ap(
+        // The lemma holds outside any context, as the trace binds a letter
+        // the scope may hold, and the step's two facts give its antecedent.
+        let closed = self.b.ap(
             &field.lemma("gmtrcl"),
-            &binds! {"ph" => scope, "M" => m, "X" => &held.term},
-            &[&fin, &held.proof],
+            &binds! {"M" => m, "X" => &held.term},
+            &[],
+        );
+        let finite = t!(m, "cfn", "wcel");
+        let within = t!(held.term, held.domain.space(field), "wcel");
+        let traced = t!(
+            m,
+            t!(t!("vu", "cv"), t!("vu", "cv"), held.term, "co"),
+            "vu",
+            "csu"
+        );
+        let said = t!(traced, numbers, "wcel");
+        Ok(Built(self.b.ap(
+            "syl2anc",
+            &binds! {"ph" => scope, "ps" => &finite, "ch" => &within, "th" => &said},
+            &[&fin, &held.proof, &closed],
         )))
     }
 

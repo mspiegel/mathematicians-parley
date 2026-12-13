@@ -19,6 +19,9 @@ pub fn parse_proof(
     // index of the draft step in the theorem being read.
     let mut step: Option<usize> = None;
     let mut just_defined: Option<DefineLine> = None;
+    // The statement's `assume` the line above is, or a requires line under
+    // it: the index of the hypothesis a requires line here is under.
+    let mut just_assumed: Option<usize> = None;
     // A let saying what kind of number its name is, whose reason is the
     // next line.
     let mut awaiting_reason: Option<DefineLine> = None;
@@ -345,6 +348,7 @@ pub fn parse_proof(
         // A `reads` line belongs to the define immediately above it, so what
         // a define leaves behind survives exactly one line.
         let previous = just_defined.take();
+        let assumed = just_assumed.take();
         if let Some(d) = awaiting_reason.take() {
             let head = t.split_whitespace().next().unwrap_or_default();
             if line.indent == 0
@@ -848,12 +852,17 @@ pub fn parse_proof(
         }
         let intro = Intro::parse(&head);
         if matches!(intro, Some(Intro::Let | Intro::Assume)) && step.is_none() {
+            let kind = intro.unwrap();
             draft.thm.hypotheses.push(Hypothesis {
-                kind: intro.unwrap(),
+                kind,
                 text: t.clone(),
                 label: label_at_end(&t),
                 line: line.no,
+                requires: Vec::new(),
             });
+            if kind == Intro::Assume {
+                just_assumed = Some(draft.thm.hypotheses.len() - 1);
+            }
             continue;
         }
         if head == "then" && step.is_none() {
@@ -1064,6 +1073,13 @@ pub fn parse_proof(
             // them: the line would be read as the step's, which it is not
             // written under. Before any step, it is the let's or nothing's.
             let requires = requires_line(&t, path, line.no, &draft.thm.names)?;
+            // Right under an `assume` of the statement, or under a requires
+            // line there, it is the hypothesis's.
+            if let Some(h) = assumed.filter(|_| step.is_none()) {
+                draft.thm.hypotheses[h].requires.push(requires);
+                just_assumed = Some(h);
+                continue;
+            }
             let since = step.map_or(0, |at| draft.steps[at].step.line);
             let between = draft
                 .thm

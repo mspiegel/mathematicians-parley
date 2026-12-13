@@ -36,10 +36,10 @@ theorem a_requires_line_at_an_interval_member :
     -- 1.2. inequalities, from 1.1
     linarith only [s1_1]
   -- 2. proof
-  have r35_1 : ∀ x : ℝ, 1 + x ^ 2 > 0 := by exact s1
+  have r47_1 : ∀ x : ℝ, 1 + x ^ 2 > 0 := by exact s1
   intro x hK2
   -- 2.1. membership
-  have r40_1 : 1 + x ^ 2 > 0 := s1 x
+  have r52_1 : 1 + x ^ 2 > 0 := s1 x
   exact trivial
 
 end Parley.Tests.Elaborator.ASquareInADivisorSaidNonzero.ARequiresLineAtAnIntervalMember

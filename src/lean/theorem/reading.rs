@@ -509,7 +509,7 @@ impl<'a> Proof<'a> {
 
     /// The requires lines of define `d`, each a `have` above the let: read
     /// as the step the let would be, standing where the step below it
-    /// stands, as the checker reads them (`let_reasons`). They show the
+    /// stands, as the checker reads them (`lines_read_as_steps`). They show the
     /// conditions its rule asks, `|OB| ≠ 0` of a quotient over |OB|, and
     /// what a kind's reason rests on.
     pub(super) fn let_requires(&mut self, d: usize, depth: usize) -> Route<()> {
@@ -531,6 +531,44 @@ impl<'a> Proof<'a> {
             self.requires_haves(i, &step, line.line, false, depth, &Spot::Statement);
         self.step_now.set(was);
         made.map(|_| ())
+    }
+
+    /// The requires lines of the statement's `assume` lines, each a `have`
+    /// read as the step the `assume` would be (`Theorem::assumed_steps`),
+    /// standing where the first step stands, as the checker reads them
+    /// (`lines_read_as_steps`). They show the conditions its operations ask,
+    /// `x − 2 ≠ 0` of a quotient over x − 2, and hold of the hypothesis
+    /// alone: no step finds them.
+    pub(super) fn assumed_requires(&mut self, depth: usize) -> Route<()> {
+        for step in self.thm.assumed_steps() {
+            if step.requires.is_empty() {
+                continue;
+            }
+            let Some(i) = self
+                .thm
+                .steps
+                .first()
+                .and_then(|first| CheckedTheorem::index_of(self.thm, first))
+            else {
+                return Route::no(
+                    "an assume with requires lines and no step to stand at",
+                );
+            };
+            let was = self.step_now.replace(Some(i));
+            let made = self.requires_haves(
+                i,
+                &step,
+                step.just.line,
+                false,
+                depth,
+                &Spot::Statement,
+            );
+            self.step_now.set(was);
+            if let Route::Declined(d) = made {
+                return Route::Declined(d);
+            }
+        }
+        Route::Built(())
     }
 
     pub(super) fn step(&mut self, i: usize, depth: usize) -> Route<()> {
@@ -931,7 +969,9 @@ impl<'a> Proof<'a> {
     ) -> Route<doc::Proof> {
         let (intros, body, inner) = self.peel(node);
         let outer = mem::replace(&mut self.writer, inner);
+        let kept = mem::replace(&mut *self.intros_now.borrow_mut(), intros.clone());
         let proof = self.proof_of(reason, k, body);
+        *self.intros_now.borrow_mut() = kept;
         self.writer = outer;
         proof.map(|p| match intros.is_empty() {
             true => p,

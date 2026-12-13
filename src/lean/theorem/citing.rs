@@ -2632,13 +2632,13 @@ impl<'a> Proof<'a> {
             .iter()
             .filter(|s| s.just.line == line)
             .flat_map(|s| s.claim.sentences());
-        // A step's requires lines and a let's alike.
+        // A step's requires lines, a let's and an `assume`'s alike.
         let requires = self
             .thm
             .steps
             .iter()
             .flat_map(|s| &s.requires)
-            .chain(self.thm.defines.iter().flat_map(|d| &d.requires))
+            .chain(self.thm.unstepped_requires())
             .filter(|r| r.by.as_ref().is_ok_and(|just| just.line == line))
             .flat_map(|r| r.fact.sentences());
         steps

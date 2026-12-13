@@ -19,10 +19,10 @@ public section
 
 namespace Parley.Tests.Elaborator.ReadingSentences.ASecondSentenceByMembership
 
-theorem a_second_sentence_by_membership (a : ℝ) (b : ℝ) (hH3a : a = 1) (hH4 : b ≥ 0) :
+theorem a_second_sentence_by_membership (a : ℝ) (b : ℝ) (hH3 : b ≥ 0) (hH4a : a = 1) :
     True := by
-  -- 1. membership, from H3
-  have r370_1 : b ≥ 0 := by exact hH4
+  -- 1. membership, from H4
+  have r370_1 : b ≥ 0 := by exact hH3
   exact trivial
 
 end Parley.Tests.Elaborator.ReadingSentences.ASecondSentenceByMembership

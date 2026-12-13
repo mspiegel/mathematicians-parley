@@ -4,6 +4,7 @@ $( proofs/wiedijk/leibniz/integrand-continuous, elaborated from proofs/wiedijk/l
    0d7fb3e59afff60f4cec2287cbb616bf651bbfbf2356a611a43a5c98b5e0462d. $)
 
 $[ stdlib/proved.mm $]
+$[ proofs/wiedijk/leibniz/one-plus-square-positive.mm $]
 
 ${
   $d a' b' c' d d' e' f' g' h h' i' j j' k k' l l' m m' p q r w x $.

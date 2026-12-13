@@ -33,6 +33,10 @@ namespace Parley.Proofs.Hammack.MobiusOneToOne.MobiusOneToOne
 
 theorem mobius_one_to_one (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.univ : Set ℝ) \ ({(2 : ℝ)} : Set ℝ)) (Set.univ : Set ℝ)) (hH2 : ∀ x ∈ (Set.univ : Set ℝ) \ ({(2 : ℝ)} : Set ℝ), f x = (5 * x + 1) / (x - 2)) :
     (Set.MapsTo f ((Set.univ : Set ℝ) \ ({(2 : ℝ)} : Set ℝ)) (Set.univ : Set ℝ) ∧ Set.InjOn f ((Set.univ : Set ℝ) \ ({(2 : ℝ)} : Set ℝ))) := by
+  have r8_1 : ∀ x ∈ (Set.univ : Set ℝ) \ ({(2 : ℝ)} : Set ℝ), x ≠ 2 := by
+    intro x h_x
+    have hI : x ≠ 2 := by exact ((((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.univ : Set ℝ)) (a := (2 : ℝ)) (u := x))).mp h_x).2)
+    exact hI
   -- the theorem. proof
   have hG : ∀ s ∈ (Set.univ : Set ℝ) \ ({(2 : ℝ)} : Set ℝ), ∀ t ∈ (Set.univ : Set ℝ) \ ({(2 : ℝ)} : Set ℝ), f s = f t → s = t := by
     intro s hK1
@@ -47,16 +51,16 @@ theorem mobius_one_to_one (f : ℝ → ℝ) (hH1 : Set.MapsTo f ((Set.univ : Set
       have hI : t ≠ 2 := by exact ((((Parley.Items.Stdlib.Sets.mun_remove_member (Y := (Set.univ : Set ℝ)) (a := (2 : ℝ)) (u := t))).mp hK2).2)
       exact hI
     -- 3. calculation
-    have r24_1 : s - 2 ≠ 0 := fun h => s1 (by linarith only [h])
-    have r24_2 : t - 2 ≠ 0 := fun h => s2 (by linarith only [h])
+    have r25_1 : s - 2 ≠ 0 := fun h => s1 (by linarith only [h])
+    have r25_2 : t - 2 ≠ 0 := fun h => s2 (by linarith only [h])
     have s3 : (5 * s + 1) / (s - 2) = (5 * t + 1) / (t - 2) := by
       calc (5 * s + 1) / (s - 2) = f s := by exact (hH2 s hK1).symm
         _ = f t := hA1
         _ = (5 * t + 1) / (t - 2) := by exact (hH2 t hK2)
     -- 4. algebra, from 3
-    have r32_1 : s - 2 ≠ 0 := fun h => s1 (by linarith only [h])
-    have r32_2 : t - 2 ≠ 0 := fun h => s2 (by linarith only [h])
-    have hz1 : s - 2 ≠ 0 := r32_1; have hz2 : t - 2 ≠ 0 := r32_2; linear_combination (norm := (field)) (-((1 / 11 : ℝ) * s * t) + (2 / 11 : ℝ) * s + (2 / 11 : ℝ) * t - (4 / 11 : ℝ)) * s3
+    have r33_1 : s - 2 ≠ 0 := fun h => s1 (by linarith only [h])
+    have r33_2 : t - 2 ≠ 0 := fun h => s2 (by linarith only [h])
+    have hz1 : s - 2 ≠ 0 := r33_1; have hz2 : t - 2 ≠ 0 := r33_2; linear_combination (norm := (field)) (-((1 / 11 : ℝ) * s * t) + (2 / 11 : ℝ) * s + (2 / 11 : ℝ) * t - (4 / 11 : ℝ)) * s3
   -- the suffices line. def:one-to-one, from G, H1
   exact ((Parley.Items.Stdlib.Functions.def_one_to_one (X := (Set.univ : Set ℝ) \ ({(2 : ℝ)} : Set ℝ)) (Y := (Set.univ : Set ℝ)) (f := f) (Set.mapsTo_univ _ _))).mpr ⟨Set.mapsTo_univ _ _, hG⟩
 

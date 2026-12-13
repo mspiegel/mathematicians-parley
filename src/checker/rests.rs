@@ -56,6 +56,10 @@ pub fn rests_on(thm: &Theorem, known: &Known, library: &Library) -> RestsOn {
             out.requires.insert(req.line, resting);
         }
     }
+    for req in thm.assumed_requires() {
+        let resting = reason_rests_on(thm, known, library, req.line, &req.by, &[]);
+        out.requires.insert(req.line, resting);
+    }
     // The reason under a let that says a kind of number, read as the last
     // requires line of the step below the let, on its own requires lines
     // (`Reason::under`).

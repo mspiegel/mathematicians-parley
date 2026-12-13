@@ -922,6 +922,7 @@ pub(super) fn hypotheses_at(thm: &Theorem, step: &Step) -> Vec<Hypothesis> {
                 text: o.text.clone(),
                 label: Some(o.label.clone()),
                 line: o.line,
+                requires: Vec::new(),
             }),
     );
     out
