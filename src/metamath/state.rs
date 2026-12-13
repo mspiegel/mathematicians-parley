@@ -319,6 +319,14 @@ pub struct ProvedClaim {
     pub proof: Proof,
 }
 
+/// A requires line's proof, and the scope it was proved under.
+#[derive(Clone)]
+pub struct RequiresMade {
+    pub scope: Rpn,
+    pub claim: Rpn,
+    pub proof: Proof,
+}
+
 /// How a define by recursion is built in set.mm (`recursion_terms`).
 #[derive(Clone, Debug)]
 pub struct Recurrence {
@@ -402,6 +410,10 @@ pub struct Elaborator<'a> {
     pub rules_read: IndexMap<Rpn, Term>,
     /// `requires` terms being discharged now.
     pub supplying: IndexSet<Rpn>,
+    /// Each requires line's proofs, by its name (`requirement`), one for
+    /// each scope it was proved under, which `tied` puts into its step's
+    /// proof where the step did not use it.
+    pub requires_made: IndexMap<String, Vec<RequiresMade>>,
     /// Terms whose membership is being read from an equation now, so that
     /// `x = y` and `y = x` do not send `part` from one to the other.
     pub equating: IndexSet<Rpn>,
@@ -695,6 +707,7 @@ impl<'a> Elaborator<'a> {
             reserved: IndexSet::new(),
             rules_read: IndexMap::new(),
             supplying: IndexSet::new(),
+            requires_made: IndexMap::new(),
             equating: IndexSet::new(),
             tidying: IndexSet::new(),
             ruling: IndexSet::new(),

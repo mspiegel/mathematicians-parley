@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.stdlib.numbers.abs-quotient $p |- ( ( ( A e. RR /\ B e. RR ) /\ -. B = 0 ) -> ( abs ` ( A / B ) ) = ( ( abs ` A ) / ( abs ` B ) ) ) $=
-    ( cr wcel wa cc0 wceq wn cc wne w3a cdiv co cabs cfv simpl id syl recn simpr wb df-ne a1i mpbird 3jca absdiv ) ACDZBCDZEZBFGZHZEZAIDZBIDZBFJZKABLMNOANOBNOLMGULUMUNUOULUGUMULUIUGUIUKPZUIUGUGUGUHPUGQRRASRULUHUNULUIUHUPUGUHTRBSRULUOUKUIUKTUOUKUAULBFUBUCUDUEABUFR $.
+    ( cr wcel wa cc0 wceq wn cabs cfv clt wbr cdiv co wne simpr wb df-ne a1i bicomd mpbid cc simpl syl recn absgt0 w3a id mpbird 3jca absdiv jca simprd ) ACDZBCDZEZBFGZHZEZFBIJZKLZABMNZIJZAIJZUTMNZGZUSVAVFUSBFOZVAUSURVGUPURPZUSVGURVGURQZUSBFRZSZTUAUSBUBDZVGVAQUSUOVLUSUPUOUPURUCZUNUOPZUDZBUEZUDZBUFUDUAUSAUBDZVLVGUGVFUSVRVLVGUSUNVRUSUPUNVMUPUNUNUNUOUCUNUHUDUDAUEUDVQUSVGURVHVKUIUJABUKUDULUM $.
 $}

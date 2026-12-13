@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.elaborator.floor-in-a-bound.a-bound-on-the-size-of-a-floor $p |- ( ( ( A e. RR /\ ( abs ` ( |_ ` A ) ) = ( |_ ` A ) ) /\ ( |_ ` A ) <_ 1 ) -> ( abs ` ( |_ ` A ) ) <_ 1 ) $=
-    ( cr wcel cfl cfv cabs wceq wa c1 cle wbr simpl simpr syl eqbrtrd ) ABCZADEZFEZQGZHZQIJKZHZRQIJUBTSTUALPSMNTUAMO $.
+    ( cr wcel cfl cfv cabs wceq wa c1 cle wbr cz simpl id syl flcl zre simpr eqbrtrd jca simprd ) ABCZADEZFEZUCGZHZUCIJKZHZUCBCZUDIJKZUHUIUJUHUCLCZUIUHUBUKUHUFUBUFUGMZUFUBUBUBUEMUBNOOAPOUCQOUHUDUCIJUHUFUEULUBUEROUFUGRSTUA $.
 $}

@@ -1027,6 +1027,7 @@ impl<'a> Elaborator<'a> {
             Built(Some(p)) => p,
         };
         let said = self.said(step)?;
+        let proof = self.tied(proof, &term, scope, step);
         let proof = self.check_step(proof, step, number, false)?;
         self.lines
             .set(number, Line::new(term.clone(), proof.clone(), said.clone()));
