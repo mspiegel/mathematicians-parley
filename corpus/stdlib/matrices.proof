@@ -21,6 +21,7 @@ import mundane theorem    stdlib/sums/range-bounds
 import definition         stdlib/sums/range-between
 import theorem            stdlib/polynomials/product-of-linear-factors
 import mundane theorem    stdlib/numbers/nat-minus-one
+import theorem            stdlib/polynomials/coefficients-of-equal-polynomials
 
 theorem determinant-of-a-linear-matrix
   note        The determinant is a sum over the permutations, one term for
@@ -807,3 +808,99 @@ let M(t) = adj(t·(the n × n identity matrix) − A), for t ∈ ℂ           (
 
 8.  There is B : {0, …, n − 1} → the n × n matrices over ℂ with for all t ∈ ℂ, adj(t·(the n × n identity matrix) − A) = Σ(k = 0 to n − 1) t^k·B(k).
     exhibit, from 6, 7
+
+theorem coefficients-of-equal-matrix-polynomials
+  note        Entry (i, j) of each side is a polynomial in t, equal to the
+              other at every t, so their coefficients agree: X(k)(i, j) =
+              Y(k)(i, j) for every entry.
+  let n ∈ ℕ                                                           (H1)
+  let d ∈ ℕ₀                                                          (H2)
+  let X : {0, …, d} → the n × n matrices over ℂ                       (H3)
+  let Y : {0, …, d} → the n × n matrices over ℂ                       (H4)
+  assume for all t ∈ ℂ, Σ(m = 0 to d) t^m·X(m) = Σ(m = 0 to d) t^m·Y(m)   (H5)
+  let k ∈ {0, …, d}                                                   (H6)
+  then        X(k) = Y(k)
+
+1.  For all i ∈ {1, …, n}, for all j ∈ {1, …, n}, X(k)(i, j) = Y(k)(i, j).
+    proof
+    let i ∈ {1, …, n}                                                 (K1)
+    let j ∈ {1, …, n}                                                 (K2)
+
+    let p(m) = X(m)(i, j), for m ∈ {0, …, d}                          (D1)
+        reads the coefficients of entry (i, j) on the left
+    let q(m) = Y(m)(i, j), for m ∈ {0, …, d}                          (D2)
+        reads the coefficients of entry (i, j) on the right
+
+    1.1.  For all m ∈ {0, …, d}, p(m) ∈ ℂ.
+          membership, from D1
+
+    1.2.  p : {0, …, d} → ℂ
+          mun:function-into, from 1.1
+          requires p is a function on {0, …, d}: from D1
+
+    1.3.  For all m ∈ {0, …, d}, q(m) ∈ ℂ.
+          membership, from D2
+
+    1.4.  q : {0, …, d} → ℂ
+          mun:function-into, from 1.3
+          requires q is a function on {0, …, d}: from D2
+
+    1.5.  For all t ∈ ℂ, Σ(m = 0 to d) p(m)·t^m = Σ(m = 0 to d) q(m)·t^m.
+          proof
+          let t ∈ ℂ                                                   (K3)
+
+          1.5.1.  For all m ∈ {0, …, d}, p(m)·t^m = t^m·X(m)(i, j).
+                  proof
+                  let m ∈ {0, …, d}                                   (K4)
+
+                  1.5.1.1.  p(m) ∈ ℂ
+                            mun:function-value f := p, from K4, 1.2
+
+                  1.5.1.2.  p(m)·t^m = t^m·X(m)(i, j)
+                            calculation
+                              p(m)·t^m = t^m·p(m)          algebra, from 1.5.1.1
+                                       = t^m·X(m)(i, j)    D1
+                            requires m ∈ {0, …, d}: from K4
+
+          1.5.2.  For all m ∈ {0, …, d}, q(m)·t^m = t^m·Y(m)(i, j).
+                  proof
+                  let m ∈ {0, …, d}                                   (K5)
+
+                  1.5.2.1.  q(m) ∈ ℂ
+                            mun:function-value f := q, from K5, 1.4
+
+                  1.5.2.2.  q(m)·t^m = t^m·Y(m)(i, j)
+                            calculation
+                              q(m)·t^m = t^m·q(m)          algebra, from 1.5.2.1
+                                       = t^m·Y(m)(i, j)    D2
+                            requires m ∈ {0, …, d}: from K5
+
+          1.5.3.  For all m ∈ {0, …, d}, p(m)·t^m ∈ ℂ.
+                  membership, from 1.2
+
+          1.5.4.  For all m ∈ {0, …, d}, q(m)·t^m ∈ ℂ.
+                  membership, from 1.4
+
+          1.5.5.  Σ(m = 0 to d) t^m·X(m) = Σ(m = 0 to d) t^m·Y(m)
+                  instantiate t := t in H5
+
+          1.5.6.  Σ(m = 0 to d) p(m)·t^m = Σ(m = 0 to d) q(m)·t^m
+                  calculation
+                    Σ(m = 0 to d) p(m)·t^m = Σ(m = 0 to d) t^m·X(m)(i, j)      mun:sum-termwise-complex a := 0, b := d, from 1.5.1, 1.5.3
+                                           = (Σ(m = 0 to d) t^m·X(m))(i, j)    mun:matrix-entry-of-a-sum-of-multiples a := 0, b := d, X := X, i := i, j := j, from K1, K2
+                                           = (Σ(m = 0 to d) t^m·Y(m))(i, j)    substitute line 1.5.5
+                                           = Σ(m = 0 to d) t^m·Y(m)(i, j)      mun:matrix-entry-of-a-sum-of-multiples a := 0, b := d, X := Y, i := i, j := j, from K1, K2
+                                           = Σ(m = 0 to d) q(m)·t^m            mun:sum-termwise-complex a := 0, b := d, from 1.5.2, 1.5.4
+
+    1.6.  p(k) = q(k)
+          thm:coefficients-of-equal-polynomials a := p, b := q, from H6, 1.2, 1.4, 1.5
+
+    1.7.  X(k)(i, j) = Y(k)(i, j)
+          calculation
+            X(k)(i, j) = p(k)          D1
+                       = q(k)          substitute line 1.6
+                       = Y(k)(i, j)    D2
+          requires k ∈ {0, …, d}: from H6
+
+2.  X(k) = Y(k)
+    mun:matrices-equal-by-entries m := n, X := X(k), Y := Y(k), from 1

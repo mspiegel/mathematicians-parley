@@ -104,10 +104,6 @@ theorem mun_matrices_equal_by_entries (n : ℤ) (h1 : 0 < n) (m : ℤ) (h2 : 0 <
     X = Y :=
   LeanBridges.Matrices.matrices_equal_by_entries n h1 m h2 X Y h3
 
-theorem thm_coefficients_of_equal_matrix_polynomials (n : ℤ) (h1 : 0 < n) (d : ℤ) (h2 : 0 ≤ d) (X : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) (hX : Set.MapsTo X (Set.Icc (0 : ℤ) d : Set ℤ) (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ))) (Y : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) (hY : Set.MapsTo Y (Set.Icc (0 : ℤ) d : Set ℤ) (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ))) (h3 : ∀ t : ℂ, (∑ a ∈ Finset.Icc (0 : ℤ) d, t ^ a.toNat • X a) = (∑ a ∈ Finset.Icc (0 : ℤ) d, t ^ a.toNat • Y a)) (k : ℤ) (h4 : k ∈ Finset.Icc (0 : ℤ) d) :
-    X k = Y k :=
-  LeanBridges.Matrices.coefficients_of_equal_matrix_polynomials n h1 d h2 X hX Y hY h3 k h4
-
 theorem mun_matrix_sum_termwise (n : ℤ) (h1 : 0 < n) (a : ℤ) (b : ℤ) (X : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) (hX : Set.MapsTo X (Set.Icc a b : Set ℤ) (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ))) (Y : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) (hY : Set.MapsTo Y (Set.Icc a b : Set ℤ) (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ))) (h4 : ∀ k : ℤ, k ∈ Finset.Icc a b → X k = Y k) :
     (∑ k ∈ Finset.Icc a b, X k) = (∑ k ∈ Finset.Icc a b, Y k) :=
   LeanBridges.Matrices.matrix_sum_termwise n h1 a b X hX Y hY h4

@@ -8,6 +8,8 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.NumberTheory.BernoulliPolynomials
 public import Mathlib.Algebra.Polynomial.Roots
+public import Mathlib.Algebra.Polynomial.BigOperators
+public import Mathlib.Data.Int.Interval
 public import Mathlib.Analysis.Calculus.Deriv.Polynomial
 public import Mathlib.Topology.Algebra.Polynomial
 public import Mathlib.RingTheory.Algebraic.Defs
@@ -75,7 +77,7 @@ theorem degree_of {f : ℂ → ℂ} {P : Polynomial ℤ} (hf : ∀ x, f x = aeva
   have h : ∃ Q : Polynomial ℂ, ∀ x, f x = Q.eval x :=
     ⟨P.map (Int.castRingHom ℂ), fun x => by rw [hf, aeval_eq_eval_map]⟩
   unfold degree
-  rw [dif_pos h]
+  rw [dite_eq_left h]
   have e : Classical.choose h = P.map (Int.castRingHom ℂ) :=
     Polynomial.funext fun x => by rw [← Classical.choose_spec h x, hf, aeval_eq_eval_map]
   rw [e, natDegree_map_eq_of_injective (RingHom.injective_int _)]
@@ -232,5 +234,47 @@ theorem B (n : ℤ) (h1 : 0 ≤ n) (x : ℂ) :
   congr 1
   refine Finset.sum_congr rfl fun k _ => ?_
   field_simp
+
+/-- A sum over the integers 0 to N − 1 is one over the naturals below N. -/
+theorem sum_Icc_zero_toNat {M : Type*} [AddCommMonoid M] (f : ℤ → M) (N : ℤ) :
+    (∑ k ∈ Finset.Icc (0 : ℤ) (N - 1), f k) = ∑ m ∈ Finset.range N.toNat, f m := by
+  refine Finset.sum_nbij' (fun k => k.toNat) (fun m => (m : ℤ)) ?_ ?_ ?_ ?_ ?_
+  · intro k hk; simp only [Finset.mem_Icc, Finset.mem_range] at hk ⊢; omega
+  · intro m hm; simp only [Finset.mem_Icc, Finset.mem_range] at hm ⊢; omega
+  · intro k hk; simp only [Finset.mem_Icc] at hk; omega
+  · intro m _; simp
+  · intro k hk; simp only [Finset.mem_Icc] at hk; rw [Int.toNat_of_nonneg hk.1]
+
+open Polynomial in
+/-- `thm:stdlib/polynomials/coefficients-of-equal-polynomials`: each sum is
+a Mathlib polynomial evaluated at t, the two equal at every t, so equal
+(`Polynomial.funext`), and a(k) and b(k) are their coefficients of t^k. -/
+theorem coefficients_of_equal_polynomials {K : Type*} [CommRing K] [IsDomain K]
+    [CharZero K] (a b : ℤ → K) (d : ℤ) (_h1 : 0 ≤ d)
+    (h2 : ∀ t : K, (∑ j ∈ Finset.Icc (0 : ℤ) d, a j * t ^ j.toNat)
+      = (∑ j ∈ Finset.Icc (0 : ℤ) d, b j * t ^ j.toNat))
+    (k : ℤ) (h3 : k ∈ Finset.Icc (0 : ℤ) d) : a k = b k := by
+  rw [Finset.mem_Icc] at h3
+  -- The polynomial whose coefficient of t^m is c(m).
+  let P : (ℤ → K) → K[X] := fun c =>
+    ∑ m ∈ Finset.range (d + 1).toNat, C (c m) * Polynomial.X ^ m
+  have hP : ∀ c : ℤ → K, ∀ t : K,
+      (P c).eval t = ∑ j ∈ Finset.Icc (0 : ℤ) d, c j * t ^ j.toNat := by
+    intro c t
+    have e := sum_Icc_zero_toNat (fun j => c j * t ^ j.toNat) (d + 1)
+    rw [add_sub_cancel_right] at e
+    rw [e]
+    simp only [P, eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X]
+    refine Finset.sum_congr rfl fun m _ => ?_
+    rw [Int.toNat_natCast]
+  have hc : ∀ c : ℤ → K, (P c).coeff k.toNat = c k := by
+    intro c
+    simp only [P, finsetSum_coeff, coeff_C_mul_X_pow]
+    rw [Finset.sum_eq_single k.toNat]
+    · simp [Int.toNat_of_nonneg h3.1]
+    · intro m _ hm; simp [Ne.symm hm]
+    · intro hk; exfalso; apply hk; simp; omega
+  have hPQ : P a = P b := Polynomial.funext fun t => by rw [hP, hP, h2]
+  rw [← hc a, ← hc b, hPQ]
 
 end LeanBridges.Polynomials

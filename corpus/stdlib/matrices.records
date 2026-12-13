@@ -234,14 +234,14 @@ theorem coefficients-of-equal-matrix-polynomials
   let d ∈ ℕ₀                                                          (H2)
   let X : {0, …, d} → the n × n matrices over ℂ                       (H3)
   let Y : {0, …, d} → the n × n matrices over ℂ                       (H4)
-  assume for all t ∈ ℂ, Σ(k = 0 to d) t^k·X(k) = Σ(k = 0 to d) t^k·Y(k)   (H5)
+  assume for all t ∈ ℂ, Σ(m = 0 to d) t^m·X(m) = Σ(m = 0 to d) t^m·Y(m)   (H5)
   let k ∈ {0, …, d}                                                   (H6)
   then        X(k) = Y(k)
-  metamath-proof not yet implemented
+  metamath-proof stdlib/matrices/coefficients-of-equal-matrix-polynomials
   note        Entry (i, j) of each side is a polynomial in t, equal to the
               other at every t, so their coefficients agree: X(k)(i, j) =
               Y(k)(i, j) for every entry.
-  lean-proof  lean-bridges/matrices/coefficients-of-equal-matrix-polynomials
+  lean-proof  stdlib/matrices/coefficients-of-equal-matrix-polynomials
 
 mundane theorem matrix-sum-termwise
   let n ∈ ℕ                                                           (H1)

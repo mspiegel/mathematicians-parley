@@ -12,11 +12,6 @@ public import Mathlib.Tactic.Module
 public import Mathlib.Tactic.Abel
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Data.Matrix.Mul
-public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
-public import Mathlib.Algebra.Polynomial.Roots
-public import Mathlib.Algebra.CharZero.Infinite
-public import Mathlib.Algebra.Polynomial.Eval.Degree
-public import Mathlib.Algebra.Polynomial.BigOperators
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Module.BigOperators
 public import Mathlib.Algebra.BigOperators.Finprod
@@ -194,57 +189,6 @@ theorem matrix_power_step (n : ℤ) (_h1 : 0 < n)
     (A : Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) (m : ℤ) (h2 : 0 ≤ m) :
     A ^ (m + 1).toNat = A ^ m.toNat * A := by
   rw [Int.toNat_add h2 zero_le_one, Int.toNat_one, pow_succ]
-
-/-- A sum over the integers 0 to N − 1 is one over the naturals below N. -/
-theorem sum_Icc_zero_toNat {M : Type*} [AddCommMonoid M] (f : ℤ → M) (N : ℤ) :
-    (∑ k ∈ Finset.Icc (0 : ℤ) (N - 1), f k) = ∑ m ∈ Finset.range N.toNat, f m := by
-  refine Finset.sum_nbij' (fun k => k.toNat) (fun m => (m : ℤ)) ?_ ?_ ?_ ?_ ?_
-  · intro k hk; simp only [Finset.mem_Icc, Finset.mem_range] at hk ⊢; omega
-  · intro m hm; simp only [Finset.mem_Icc, Finset.mem_range] at hm ⊢; omega
-  · intro k hk; simp only [Finset.mem_Icc] at hk; omega
-  · intro m _; simp
-  · intro k hk; simp only [Finset.mem_Icc] at hk; rw [Int.toNat_of_nonneg hk.1]
-
-open Polynomial in
-/-- `thm:stdlib/matrices/coefficients-of-equal-matrix-polynomials`: entry
-(i, j) of each side is a polynomial in t, the two equal at every t, so equal
-(`Polynomial.funext`), and X(k)(i, j) and Y(k)(i, j) are their coefficients
-of t^k. -/
-theorem coefficients_of_equal_matrix_polynomials (n : ℤ) (_h1 : 0 < n) (d : ℤ)
-    (_h2 : 0 ≤ d) (X : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)
-    (_hX : Set.MapsTo X (Set.Icc (0 : ℤ) d : Set ℤ)
-      (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)))
-    (Y : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)
-    (_hY : Set.MapsTo Y (Set.Icc (0 : ℤ) d : Set ℤ)
-      (Set.univ : Set (Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ)))
-    (h3 : ∀ t : ℂ, (∑ a ∈ Finset.Icc (0 : ℤ) d, t ^ a.toNat • X a)
-      = (∑ a ∈ Finset.Icc (0 : ℤ) d, t ^ a.toNat • Y a))
-    (k : ℤ) (h4 : k ∈ Finset.Icc (0 : ℤ) d) : X k = Y k := by
-  rw [Finset.mem_Icc] at h4
-  ext i j
-  -- The entry's polynomial, its coefficient of t^m the entry of Z(m).
-  let P : (ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ) → ℂ[X] := fun Z =>
-    ∑ m ∈ Finset.range (d + 1).toNat, C (Z m i j) * Polynomial.X ^ m
-  have hP : ∀ Z : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ, ∀ t : ℂ,
-      (P Z).eval t = (∑ a ∈ Finset.Icc (0 : ℤ) d, t ^ a.toNat • Z a) i j := by
-    intro Z t
-    have e := sum_Icc_zero_toNat (fun a => (t ^ a.toNat • Z a) i j) (d + 1)
-    rw [add_sub_cancel_right] at e
-    rw [Matrix.sum_apply, e]
-    simp only [P, eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X, Matrix.smul_apply,
-      smul_eq_mul]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    rw [Int.toNat_natCast, mul_comm]
-  have hc : ∀ Z : ℤ → Matrix (Finset.Icc (1 : ℤ) n) (Finset.Icc (1 : ℤ) n) ℂ,
-      (P Z).coeff k.toNat = Z k i j := by
-    intro Z
-    simp only [P, finsetSum_coeff, coeff_C_mul_X_pow]
-    rw [Finset.sum_eq_single k.toNat]
-    · simp [Int.toNat_of_nonneg h4.1]
-    · intro b _ hb; simp [Ne.symm hb]
-    · intro hk; exfalso; apply hk; simp; omega
-  have hPQ : P X = P Y := Polynomial.funext fun t => by rw [hP, hP, h3]
-  rw [← hc X, ← hc Y, hPQ]
 
 /-- The normalizer of an `algebra` step between matrices: products
 distributed over sums and differences, numbers moved out of products,

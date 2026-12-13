@@ -91,14 +91,33 @@ impl Elaborator<'_> {
             if let Some(more) = fit(said, &self.to_term(&item.said), &binding, &letters)
             {
                 // A bound letter keeps the lemma's own, renamed where it is
-                // read (`renaming`).
+                // read (`renaming`), unless a value fixed here names the
+                // item's letter in its place: `gcoefeq`'s A read as a(j)
+                // under the item's sum over j asks its scope's k to be j.
+                let bound: Vec<(Symbol, Symbol)> = more
+                    .iter()
+                    .filter(|(letter, _)| {
+                        self.is_setvar(&self.float_of(letter.as_str()))
+                    })
+                    .filter_map(|(letter, value)| {
+                        Some((*letter, value.variable_symbol()?))
+                    })
+                    .collect();
                 for (letter, value) in more.iter() {
-                    let bound = self.is_setvar(&self.float_of(letter.as_str()));
-                    if !variables.contains(letter)
-                        && !binding.contains_key(letter)
-                        && !bound
+                    if variables.contains(letter)
+                        || binding.contains_key(letter)
+                        || bound.iter().any(|(own, _)| own == letter)
                     {
-                        binding.insert(*letter, value.clone());
+                        continue;
+                    }
+                    binding.insert(*letter, value.clone());
+                    for (own, item_letter) in &bound {
+                        if value.names().contains(item_letter)
+                            && !variables.contains(own)
+                            && !binding.contains_key(own)
+                        {
+                            binding.insert(*own, more[own].clone());
+                        }
                     }
                 }
             }

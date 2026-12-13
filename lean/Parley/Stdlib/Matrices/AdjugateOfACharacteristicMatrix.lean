@@ -84,7 +84,7 @@ theorem adjugate_of_a_characteristic_matrix (n : ℤ) (hH1 : 0 < n) (A : Matrix 
         have hK4_bounds := Finset.mem_Icc.mp hK4
         -- 4.5.2.1. mun:function-value f := g, from K4, 4.2
         -- 4.5.2.2. calculation
-        have r762_1 : k ∈ Finset.Icc (0 : ℤ) (n - 1) := by exact hK4
+        have r763_1 : k ∈ Finset.Icc (0 : ℤ) (n - 1) := by exact hK4
         calc (-1) ^ (i + j).toNat * (g k * t ^ k.toNat) = (-1) ^ (i + j).toNat * g k * t ^ k.toNat := by ring1
           _ = c k * t ^ k.toNat := by simp (disch := omega) only [hD2]
       -- 4.5.3. proof

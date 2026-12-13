@@ -47,6 +47,19 @@ theorem product-of-linear-factors
   metamath-proof stdlib/polynomials/product-of-linear-factors
   lean-proof  stdlib/polynomials/product-of-linear-factors
 
+theorem coefficients-of-equal-polynomials
+  let d ∈ ℕ₀                                                          (H1)
+  let a : {0, …, d} → ℂ                                               (H2)
+  let b : {0, …, d} → ℂ                                               (H3)
+  assume for all t ∈ ℂ, Σ(j = 0 to d) a(j)·t^j = Σ(j = 0 to d) b(j)·t^j   (H4)
+  let k ∈ {0, …, d}                                                   (H5)
+  then        a(k) = b(k)
+  metamath-proof metamath-bridges/polynomials/gcoefeq
+  metamath-hypotheses H1, H2, H3, H4, H5, none, none
+  note        Equating coefficients: two polynomials equal at every complex
+              number have the same coefficient of each power.
+  lean-proof  lean-bridges/polynomials/coefficients-of-equal-polynomials
+
 definition B
   sort        number, number → number
   metamath-builds _1 _2 cbp co

@@ -86,7 +86,7 @@ noncomputable def setCode {α : Type*} [Sets α] (C : Set α) : ZFSet.{0} :=
 
 theorem setCode_coded {α : Type*} [Sets α] {C : Set α} (e : ∃ z, Coded C z) :
     Coded C (setCode C) := by
-  unfold setCode; rw [dif_pos e]; exact Classical.choose_spec e
+  unfold setCode; rw [dite_eq_left e]; exact Classical.choose_spec e
 
 noncomputable instance {α : Type*} [Sets α] : Sets (Set α) where
   nonempty := ⟨∅⟩
@@ -178,7 +178,7 @@ theorem replacement (Y : Set α) (hY : IsSet Y) (Z : Set β) (hZ : IsSet Z) (E :
     (hE : Set.MapsTo E Y Z) : IsSet (E '' Y) := by
   let f : ZFSet.{0} → ZFSet.{0} := fun w =>
     if h : ∃ s ∈ Y, code s = w then code (E (Classical.choose h)) else ∅
-  letI : ZFSet.Definable₁ f := Classical.allZFSetDefinable _
+  let : ZFSet.Definable₁ f := Classical.allZFSetDefinable _
   refine of_coded ?_ (ZFSet.image f (code Y)) ?_
   · rintro _ ⟨s, hs, rfl⟩; exact member_isSet hZ (hE hs)
   · intro y
@@ -186,7 +186,7 @@ theorem replacement (Y : Set α) (hY : IsSet Y) (Z : Set β) (hZ : IsSet Z) (E :
     have pick : ∀ s ∈ Y, f (code s) = code (E s) := by
       intro s hs
       have h : ∃ s' ∈ Y, code s' = code s := ⟨s, hs, rfl⟩
-      simp only [f, dif_pos h]
+      simp only [f, dite_eq_left h]
       obtain ⟨hs', e⟩ := Classical.choose_spec h
       rw [code_injective (member_isSet hY hs') (member_isSet hY hs) e]
     constructor
@@ -204,9 +204,9 @@ theorem choice (F : Set (Set α)) (hne : ∀ A ∈ F, A ≠ ∅) :
   refine ⟨fun A => if hA : A.Nonempty then hA.some else Classical.arbitrary _, ?_, ?_⟩
   · intro A hA
     exact Set.mem_iUnion₂.mpr
-      ⟨A, hA, by simp only [dif_pos (pick A hA)]; exact (pick A hA).some_mem⟩
+      ⟨A, hA, by simp only [dite_eq_left (pick A hA)]; exact (pick A hA).some_mem⟩
   · intro A hA
-    simp only [dif_pos (pick A hA)]; exact (pick A hA).some_mem
+    simp only [dite_eq_left (pick A hA)]; exact (pick A hA).some_mem
 
 /-- Every set of integers is a set: the codes of its members are among those
 of all the integers, which make a set as the integers are no more than ℕ. -/

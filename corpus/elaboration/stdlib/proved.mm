@@ -4213,6 +4213,10 @@ $( The polynomial an algebraic number is a root of is the witness of a
    "there is" binding f, taken from set.mm's own, bound by g: both apart
    from each other, the number and the scope. $)
 $d f g $.  $d f A $.  $d f ph $.  $d g A $.  $d g ph $.
+$( The index k of two sums of powers and the point z they are equal at:
+   apart from each other, the scope, the degree, the index asked about and
+   the coefficients there. $)
+$d k z $.  $d k ph $.  $d k N $.  $d k K $.  $d k D $.  $d k E $.  $d z B $.
   gplyval $p |- ( F e. ( Poly ` CC ) -> ( A e. CC -> ( F ` A ) e. CC ) ) $=
     ( cc cply cfv wcel wa wf id adantr plyf syl simpr ffvelcdm syl2anc ex )
     BCDEZFZACFZABEZCFZRSGZCCBHZSUAUBRUCRRSRIJCBKLRSMCCABNOP $.
@@ -4346,6 +4350,22 @@ $d f g $.  $d f A $.  $d f ph $.  $d g A $.  $d g ph $.
     eldifsni simpld ad2antrr simpr dgrnznn syl22anc jca eleq1 fveq2 eleq1d
     anbi12d fveq1 eqeq1d rspcev syl2anc ex rexlimdva mpd )
     ABEFZGZHIZEJKGZLMZNZOZCFZVQPZWAQGZRPZSZBWAGZHIZSZCTTUAUBZOZABTPZVTABUCPZWKVTSZDBEUDZUEZUFAVPWJEVSAVNVSPZSZVPWJWQVPSZVNWIPZVNVQPZVNQGZRPZSZVPSZWJWRTTVNUGZWSWRWTXEWRWPWTAWPVPUHZVNVQVRUIZUJZJVNUKUJTTVNULULUMUNWRXCVPWRWTXBXHWRWTVNLUOZWKVPXBXHWRWPXIXFVNVQLUPUJAWKWPVPAWKVTWOUQURWQVPUSZBVNJUTVAVBXJVBWHXDCVNWIWAVNIZWEXCWGVPXKWBWTWDXBWAVNVQVCXKWCXARWAVNQVDVEVFXKWFVOHBWAVNVGVHVFVIVJVKVLVM $.
+  $}
+
+  ${
+    gcoefeq.1 $e |- ( ph -> N e. NN0 ) $.
+    gcoefeq.2 $e |- ( ( ph /\ k e. ( 0 ... N ) ) -> A e. CC ) $.
+    gcoefeq.3 $e |- ( ( ph /\ k e. ( 0 ... N ) ) -> B e. CC ) $.
+    gcoefeq.4 $e |- ( ph -> A. z e. CC sum_ k e. ( 0 ... N ) ( A x. ( z ^ k ) ) = sum_ k e. ( 0 ... N ) ( B x. ( z ^ k ) ) ) $.
+    gcoefeq.5 $e |- ( ph -> K e. ( 0 ... N ) ) $.
+    gcoefeq.6 $e |- ( k = K -> A = D ) $.
+    gcoefeq.7 $e |- ( k = K -> B = E ) $.
+  gcoefeq $p |- ( ph -> D = E ) $=
+    ( cn0 cv cle wbr cc0 cif cmpt cfv cc eqid wceq breq1 eqidd ifbieq12d cfz
+    co wcel elfznn0 syl eleq1d ralrimiva rspcdva 0cnd ifcld fvmptd3 elfzle2
+    iftrued eqtrd cexp cmul csu ccoe ssidd elplyd coeeq2 r19.21bi mpteq2dva
+    eqtr3d fveq1d )
+    AEHFQFRZISTZDUAUBZUCZUDZGAHFQVQCUAUBZUCZUDZEVTAWCHISTZEUAUBZEAFHWAWEQWBUEWBUFVPHUGZVQWDCUAEUAVPHISUHZOWFUAUIZUJAHUAIUKULZUMZHQUMZNHIUNZUOZAWDEUAUEACUEUMZEUEUMFWIHWFCEUEOUPAWNFWIKUQNURAUSZUTVAAWDEUAAWJWDNHUAIVBZUOZVCVDAHWBVSABUEWICBRZVPVEULZVFULZFVGZUCZVHUDWBVSABCUEFXBIABCUEFIAUEVIZJKVJZJKAXBUIVKABDUEFXBIXDJLABUEXAWIDWSVFULZFVGZAXAXFUGBUEMVLVMVKVNVOVNAVTWDGUAUBZGAFHVRXGQVSUEVSUFWFVQWDDUAGUAWGPWHUJWMAWDGUAUEADUEUMZGUEUMFWIHWFDGUEPUPAXHFWILUQNURWOUTVAAWDGUAWQVCVDVD $.
   $}
 
 $}
