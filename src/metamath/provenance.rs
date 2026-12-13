@@ -436,7 +436,13 @@ impl<'a> Elaborator<'a> {
     /// (`jca`) and set aside again (`simprd`). The kernel then checks each
     /// line the page writes, where the step's lemma needs no such fact, as
     /// `breqtrrd` takes `a ≤ b` and `c = b` to `a ≤ c` with no membership.
-    pub fn tied(&mut self, proof: Proof, claim: &Rpn, scope: &Rpn, step: &Step) -> Proof {
+    pub fn tied(
+        &mut self,
+        proof: Proof,
+        claim: &Rpn,
+        scope: &Rpn,
+        step: &Step,
+    ) -> Proof {
         let mut out = proof;
         for r in &step.requires {
             let name = requirement(r.line);
