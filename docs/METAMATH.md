@@ -2377,6 +2377,14 @@ line's entry in the same record (`reason_allows`).
 R3, that everything a step names does work, is the checker's
 (`ELABORATION.md`, "Provenance").
 
+A requires line a step's lemma does not use is still proved in the kernel:
+it is proved beside the step's claim (`jca`) and set aside again
+(`simprd`), so every line the page writes is checked. `breqtrrd` takes
+`a ≤ b` and `c = b` to `a ≤ c` with no membership, and a step proved by it
+takes its `requires … ∈ ℝ` lines in this way (`tied`). A line is tied in
+where it was proved under the scope the step's proof is under; `supplied`
+keeps each line's proof by its scope (`requires_made`).
+
 The elaborator's messages say its kernel terms as the checker prints its
 trees (`spoken`): each notation's `metamath-builds` read backwards gives the
 pattern a term came from, the longest first, so ∠QPR is not read as an
