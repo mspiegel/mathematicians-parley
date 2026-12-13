@@ -2383,7 +2383,9 @@ it is proved beside the step's claim (`jca`) and set aside again
 `a ≤ b` and `c = b` to `a ≤ c` with no membership, and a step proved by it
 takes its `requires … ∈ ℝ` lines in this way (`tied`). A line is tied in
 where it was proved under the scope the step's proof is under; `supplied`
-keeps each line's proof by its scope (`requires_made`).
+keeps each line's proof by its scope (`requires_made`). A step said of every
+member has its requires lines about the member, so they are tied in at the
+member, before the claim is generalised (`by_method_written`).
 
 The elaborator's messages say its kernel terms as the checker prints its
 trees (`spoken`): each notation's `metamath-builds` read backwards gives the
