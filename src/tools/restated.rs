@@ -579,16 +579,20 @@ fn read_all(written: &Written, g: &Grammar, sorts: &Sorts) -> Checked<Vec<Node>>
 /// Whether a record's line is a `let` no citation of the item asks for: a
 /// letter in a number system, `let n ∈ ℕ`, which says the membership once
 /// (`citing::said_once`), or a function's type, `let f : D → ℝ`, which
-/// declares the function (`GRAMMAR.md`). A citation of either would be one
-/// for nothing. `let E be a function on X` says what an item asks, and is
-/// cited. A membership of a range says more than the range's
-/// integers, and is asked for.
+/// declares the function (`GRAMMAR.md`), or a matrix or vector's set, `let
+/// A be an n × n matrix over ℝ`, which says its membership once. A citation
+/// of any of them would be one for nothing. `let E be a function on X` says
+/// what an item asks, and is cited. A membership of a range says more than
+/// the range's integers, and is asked for.
 fn unasked(r: &Record, h: &Hypothesis, g: &Grammar, sorts: &Sorts) -> Checked<bool> {
     if h.kind != Intro::Let {
         return Ok(false);
     }
     let introduced = Introduction::read(h.body(&r.path));
-    if matches!(introduced.form, Form::Function) {
+    if matches!(
+        introduced.form,
+        Form::Function | Form::Matrix { .. } | Form::Vector { .. }
+    ) {
         return Ok(true);
     }
     let asserted = introduced.asserted(g, sorts)?;

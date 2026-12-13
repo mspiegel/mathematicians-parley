@@ -57,15 +57,18 @@ impl Elaborator<'_> {
         binding: Binding,
         variables: &Vars,
         at: &Rpn,
-    ) -> Binding {
+    ) -> Checked<Binding> {
         let Some(entries) = self.lemma_entries(label, at) else {
-            return binding;
+            return Ok(binding);
         };
         let Some(given) = self.item_facts.clone() else {
-            return binding;
+            return Ok(binding);
         };
         let hypotheses: Vec<Term> = asks.iter().flat_map(conjuncts_of).collect();
         let mut binding = binding;
+        // Each item letter a value names, and the letter nothing holds that
+        // stands for it in the lemma.
+        let mut moved: Binding = Binding::new();
         for (ask, entry) in hypotheses.iter().zip(&entries.asks) {
             let Ask::Items(labels) = entry else { continue };
             let [label] = labels.as_slice() else { continue };
@@ -93,7 +96,11 @@ impl Elaborator<'_> {
                 // A bound letter keeps the lemma's own, renamed where it is
                 // read (`renaming`), unless a value fixed here names the
                 // item's letter in its place: `gcoefeq`'s A read as a(j)
-                // under the item's sum over j asks its scope's k to be j.
+                // under the item's sum over j asks its scope's k to stand
+                // where j does. That letter is one nothing holds
+                // (`letters_unheld`), and the value is spelt with it, A as
+                // a(k′): the item's j may be bound in the scope too, by
+                // the hypothesis itself where it is assumed.
                 let bound: Vec<(Symbol, Symbol)> = more
                     .iter()
                     .filter(|(letter, _)| {
@@ -110,19 +117,23 @@ impl Elaborator<'_> {
                     {
                         continue;
                     }
-                    binding.insert(*letter, value.clone());
                     for (own, item_letter) in &bound {
                         if value.names().contains(item_letter)
                             && !variables.contains(own)
                             && !binding.contains_key(own)
                         {
-                            binding.insert(*own, more[own].clone());
+                            if !moved.contains_key(item_letter) {
+                                let fresh = self.spare_var()?;
+                                moved.insert(*item_letter, self.var_of(&fresh));
+                            }
+                            binding.insert(*own, moved[item_letter].clone());
                         }
                     }
+                    binding.insert(*letter, value.substitute(&moved));
                 }
             }
         }
-        binding
+        Ok(binding)
     }
 
     /// ( scope -> ask ) for a hypothesis the lemma states, an essential, by

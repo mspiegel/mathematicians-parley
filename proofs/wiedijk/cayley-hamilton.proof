@@ -1,0 +1,302 @@
+import theorem            stdlib/matrices/product-with-the-adjugate
+import theorem            stdlib/matrices/adjugate-of-a-characteristic-matrix
+import theorem            stdlib/matrices/coefficients-of-equal-matrix-polynomials
+import mundane theorem    stdlib/matrices/matrix-sum-termwise
+import mundane theorem    stdlib/matrices/matrix-sum-add
+import mundane theorem    stdlib/matrices/matrix-sum-left-product
+import mundane theorem    stdlib/matrices/matrix-sum-telescopes
+import mundane theorem    stdlib/matrices/matrix-sum-last
+import mundane theorem    stdlib/matrices/matrix-sum-of-multiples
+import mundane theorem    stdlib/matrices/matrix-power-step
+import mundane theorem    stdlib/numbers/exponent-step
+import mundane theorem    stdlib/sums/range-bounds
+
+theorem cayley-hamilton
+  note        (t·I − A) times its adjugate is p(t)·I. The adjugate is a
+              polynomial in t with matrix coefficients B(k), so both sides
+              are, and their coefficients agree: c(k)·I = B(k − 1) −
+              A·B(k). Multiply the k-th by A^k and add: the right sides
+              telescope to O, and the left sides add to p(A).
+  let n ∈ ℕ                                                           (H1)
+  let A be an n × n matrix over ℂ                                     (H2)
+  let I = the n × n identity matrix                                   (D1)
+         reads the identity matrix
+  let O = the n × n zero matrix                                       (D2)
+         reads the zero matrix
+  let p(t) = det(t·I − A), for t ∈ ℂ                                  (D3)
+         reads the characteristic polynomial of A
+  let c : {0, …, n} → ℂ                                               (H3)
+  assume for all t ∈ ℂ, p(t) = Σ(k = 0 to n) c(k)·t^k                 (H4)
+  then Σ(k = 0 to n) c(k)·A^k = O
+
+1.  B : {0, …, n − 1} → the n × n matrices over ℂ.
+    For all t ∈ ℂ, adj(t·I − A) = Σ(k = 0 to n − 1) t^k·B(k).
+    obtain B: thm:adjugate-of-a-characteristic-matrix, from D1
+
+let F(k) = B(k)    if k ∈ {0, …, n − 1}
+           O       otherwise,   for k ∈ ℤ                             (D4)
+       reads B(k), and the zero matrix off B's domain
+
+let C(k) = F(k − 1) − A·F(k), for k ∈ {0, …, n}                       (D5)
+       reads the coefficient of t^k in (t·I − A)·adj(t·I − A)
+
+let E(k) = c(k)·I, for k ∈ {0, …, n}                                  (D6)
+       reads the coefficient of t^k in p(t)·I
+
+let H(k) = A^k·F(k − 1), for k ∈ ℕ₀                                   (D7)
+       reads A^k times the coefficient one place back
+
+2.  0 − 1 ∉ {0, …, n − 1}
+    contradiction
+    suppose 0 − 1 ∈ {0, …, n − 1}                                     (S1)
+
+    2.1.  0 ≤ 0 − 1
+          mun:range-bounds a := 0, b := n − 1, k := 0 − 1, from S1
+
+    2.2.  not (0 ≤ 0 − 1)
+          arithmetic, contradicting 2.1
+
+3.  n ∉ {0, …, n − 1}
+    contradiction
+    suppose n ∈ {0, …, n − 1}                                         (S2)
+
+    3.1.  n ≤ n − 1
+          mun:range-bounds a := 0, b := n − 1, k := n, from S2
+
+    3.2.  not (n ≤ n − 1)
+          inequalities, contradicting 3.1
+
+4.  F(0 − 1) = O
+    D4, from 2
+
+5.  F(n) = O
+    D4, from 3
+
+6.  n + 1 − 1 = n
+    algebra
+
+7.  For all k ∈ ℤ, F(k) ∈ the n × n matrices over ℂ.
+    proof
+    let k ∈ ℤ                                                         (K1)
+
+    7.1.  F(k) ∈ the n × n matrices over ℂ
+          membership, from D4, 1
+
+8.  For all k ∈ {0, …, n}, C(k) ∈ the n × n matrices over ℂ.
+    proof
+    let k ∈ {0, …, n}                                                 (K2)
+
+    8.1.  C(k) ∈ the n × n matrices over ℂ
+          membership, from D5, K2, 7
+
+9.  For all k ∈ {0, …, n}, E(k) ∈ the n × n matrices over ℂ.
+    proof
+    let k ∈ {0, …, n}                                                 (K3)
+
+    9.1.  E(k) ∈ the n × n matrices over ℂ
+          membership, from D6, H3, K3
+
+10. For all k ∈ ℕ₀, H(k) ∈ the n × n matrices over ℂ.
+    membership, from D7, 7
+
+11. For all t ∈ ℂ, Σ(k = 0 to n) t^k·C(k) = Σ(k = 0 to n) t^k·E(k)
+    proof
+    let t ∈ ℂ                                                         (K4)
+
+    let G(k) = t^k·F(k − 1), for k ∈ ℕ₀                               (D8)
+           reads t^k times the coefficient one place back
+
+    11.1. For all k ∈ ℕ₀, G(k) ∈ the n × n matrices over ℂ.
+          membership, from D8, 7
+
+    11.2. (t·I − A)·adj(t·I − A) = det(t·I − A)·I
+          thm:product-with-the-adjugate A := t·I − A, from D1
+
+    11.3. adj(t·I − A) = Σ(k = 0 to n − 1) t^k·B(k)
+          instantiate t := t in line 1
+
+    11.4. det(t·I − A) = Σ(k = 0 to n) c(k)·t^k
+          calculation
+            det(t·I − A) = p(t)                     D3
+                = Σ(k = 0 to n) c(k)·t^k            instantiate t := t in H4
+
+    11.5. For all k ∈ {0, …, n}, t^k·C(k) = (t·I − A)·(t^k·F(k)) + (G(k) − G(k + 1)).
+          proof
+          let k ∈ {0, …, n}                                           (K5)
+
+          11.5.1. t^(k + 1) = t^k·t
+                  mun:exponent-step a := t, m := k
+
+          11.5.2. k + 1 − 1 = k
+                  algebra
+
+          11.5.3. G(k) = t^k·F(k − 1)
+                  D8, from K5
+
+          11.5.4. G(k + 1) = t^(k + 1)·F(k)
+                  calculation
+                    G(k + 1) = t^(k + 1)·F(k + 1 − 1)        D8
+                        = t^(k + 1)·F(k)                        substitute line 11.5.2
+
+          11.5.5. t^k·C(k) = (t·I − A)·(t^k·F(k)) + (G(k) − G(k + 1))
+                  calculation
+                    t^k·C(k) = t^k·(F(k − 1) − A·F(k))                                  D5
+                        = (t·I − A)·(t^k·F(k)) + (t^k·F(k − 1) − (t^k·t)·F(k))         algebra, from D1, 7
+                        = (t·I − A)·(t^k·F(k)) + (t^k·F(k − 1) − t^(k + 1)·F(k))       algebra, from 7, 11.5.1
+                        = (t·I − A)·(t^k·F(k)) + (G(k) − t^(k + 1)·F(k))            algebra, from 7, 11.5.3
+                        = (t·I − A)·(t^k·F(k)) + (G(k) − G(k + 1))               algebra, from 7, 11.1, 11.5.4
+                  requires k ∈ {0, …, n}: from K5
+
+    11.6. G(0) = O
+          calculation
+            G(0) = t^0·F(0 − 1)                  D8
+                = t^0·O                             algebra, from 4
+                = O                                 algebra
+
+    11.7. G(n + 1) = O
+          calculation
+            G(n + 1) = t^(n + 1)·F(n + 1 − 1)    D8
+                = t^(n + 1)·F(n)                    substitute line 6
+                = t^(n + 1)·O                       algebra, from 5
+                = O                                 algebra, from D2
+
+    11.8. For all k ∈ {0, …, n − 1}, t^k·F(k) = t^k·B(k).
+          proof
+          let k ∈ {0, …, n − 1}                                       (K6)
+
+          11.8.1. F(k) = B(k)
+                  D4, from K6
+
+          11.8.2. t^k·F(k) = t^k·B(k)
+                  algebra, from 7, 11.8.1
+
+    11.9. Σ(k = 0 to n) t^k·F(k) = Σ(k = 0 to n − 1) t^k·F(k) + t^n·F(n)
+          mun:matrix-sum-last d := n, from 7
+
+    11.10. Σ(k = 0 to n − 1) t^k·F(k) = Σ(k = 0 to n − 1) t^k·B(k)
+          mun:matrix-sum-termwise a := 0, b := n − 1, from 1, 7, 11.8
+
+    11.11. Σ(k = 0 to n) t^k·C(k) = Σ(k = 0 to n) ((t·I − A)·(t^k·F(k)) + (G(k) − G(k + 1)))
+          mun:matrix-sum-termwise a := 0, b := n, from 7, 8, 11.1, 11.5
+
+    11.12. Σ(k = 0 to n) ((t·I − A)·(t^k·F(k)) + (G(k) − G(k + 1))) = Σ(k = 0 to n) (t·I − A)·(t^k·F(k)) + Σ(k = 0 to n) (G(k) − G(k + 1))
+          mun:matrix-sum-add a := 0, b := n, from 7, 11.1
+
+    11.13. (t·I − A)·(Σ(k = 0 to n) t^k·F(k)) = Σ(k = 0 to n) (t·I − A)·(t^k·F(k))
+          mun:matrix-sum-left-product a := 0, b := n, M := t·I − A, from 7
+
+    11.14. Σ(k = 0 to n) (G(k) − G(k + 1)) = G(0) − G(n + 1)
+          mun:matrix-sum-telescopes n := n, a := 0, b := n
+          requires n + 1 ≥ 0: inequalities, from H1
+          requires for all k ∈ {0, …, n + 1}, G(k) ∈ the n × n matrices over ℂ: from 11.1
+
+    11.15. Σ(k = 0 to n) t^k·C(k) = (t·I − A)·adj(t·I − A)
+          calculation
+            Σ(k = 0 to n) t^k·C(k) = Σ(k = 0 to n) ((t·I − A)·(t^k·F(k)) + (G(k) − G(k + 1)))                11.11
+                = Σ(k = 0 to n) (t·I − A)·(t^k·F(k)) + Σ(k = 0 to n) (G(k) − G(k + 1))                          11.12
+                = (t·I − A)·(Σ(k = 0 to n) t^k·F(k)) + Σ(k = 0 to n) (G(k) − G(k + 1))                          algebra, from 7, 11.1, 11.13
+                = (t·I − A)·(Σ(k = 0 to n) t^k·F(k)) + (G(0) − G(n + 1))                                        algebra, from 7, 11.1, 11.14
+                = (t·I − A)·(Σ(k = 0 to n) t^k·F(k)) + (O − G(n + 1))                                              algebra, from 7, 11.1, 11.6
+                = (t·I − A)·(Σ(k = 0 to n) t^k·F(k)) + (O − O)                                                        algebra, from 7, 11.7
+                = (t·I − A)·(Σ(k = 0 to n) t^k·F(k))                                                                    algebra, from 7
+                = (t·I − A)·(Σ(k = 0 to n − 1) t^k·F(k) + t^n·F(n))                                                     algebra, from 7, 11.9
+                = (t·I − A)·(Σ(k = 0 to n − 1) t^k·F(k) + t^n·O)                                                        algebra, from 5, 7
+                = (t·I − A)·(Σ(k = 0 to n − 1) t^k·F(k))                                                                algebra, from D2, 7
+                = (t·I − A)·(Σ(k = 0 to n − 1) t^k·B(k))                                                                algebra, from 7, 11.10
+                = (t·I − A)·adj(t·I − A)                                                                                algebra, from 11.3
+
+    11.16. For all k ∈ {0, …, n}, t^k·E(k) = (c(k)·t^k)·I.
+          proof
+          let k ∈ {0, …, n}                                           (K7)
+
+          11.16.1. t^k·E(k) = (c(k)·t^k)·I
+                  calculation
+                    t^k·E(k) = t^k·(c(k)·I)         D6
+                        = (c(k)·t^k)·I              algebra
+                  requires k ∈ {0, …, n}: from K7
+                  requires c(k) ∈ ℂ: membership, from H3, K7
+
+    11.17. Σ(k = 0 to n) t^k·E(k) = Σ(k = 0 to n) (c(k)·t^k)·I
+          mun:matrix-sum-termwise a := 0, b := n, from H3, 9, 11.16
+
+    11.18. Σ(k = 0 to n) (c(k)·t^k)·I = (Σ(k = 0 to n) c(k)·t^k)·I
+          mun:matrix-sum-of-multiples a := 0, b := n, M := I
+
+    11.19. Σ(k = 0 to n) t^k·E(k) = det(t·I − A)·I
+          calculation
+            Σ(k = 0 to n) t^k·E(k) = Σ(k = 0 to n) (c(k)·t^k)·I     11.17
+                = (Σ(k = 0 to n) c(k)·t^k)·I                         11.18
+                = det(t·I − A)·I                                     algebra, from 11.4
+
+    11.20. Σ(k = 0 to n) t^k·C(k) = Σ(k = 0 to n) t^k·E(k)
+          transitivity, from 11.15, 11.2, 11.19
+
+12. For all k ∈ {0, …, n}, C(k) = E(k).
+    proof
+    let k ∈ {0, …, n}                                                 (K8)
+
+    12.1. C(k) = E(k)
+          thm:coefficients-of-equal-matrix-polynomials d := n, X := C, Y := E, from D5, D6, K8, 8, 9, 11
+
+13. For all k ∈ {0, …, n}, c(k)·A^k = H(k) − H(k + 1).
+    proof
+    let k ∈ {0, …, n}                                                 (K9)
+
+    13.1. A^(k + 1) = A^k·A
+          mun:matrix-power-step m := k
+
+    13.2. C(k) = E(k)
+          instantiate k := k in line 12
+          requires k ∈ {0, …, n}: from K9
+
+    13.3. k + 1 − 1 = k
+          algebra
+
+    13.4. H(k) = A^k·F(k − 1)
+          D7, from K9
+
+    13.5. H(k + 1) = A^(k + 1)·F(k)
+          calculation
+            H(k + 1) = A^(k + 1)·F(k + 1 − 1)               D7
+                = A^(k + 1)·F(k)                            substitute line 13.3
+
+    13.6. c(k)·A^k = H(k) − H(k + 1)
+          calculation
+            c(k)·A^k = A^k·(c(k)·I)                         algebra, from D1
+                = A^k·E(k)                                  D6
+                = A^k·C(k)                                  algebra, from 8, 13.2
+                = A^k·(F(k − 1) − A·F(k))                   D5
+                = A^k·F(k − 1) − A^(k + 1)·F(k)             algebra, from 7, 13.1
+                = H(k) − A^(k + 1)·F(k)                     algebra, from 7, 13.4
+                = H(k) − H(k + 1)                           algebra, from 7, 10, 13.5
+          requires k ∈ {0, …, n}: from K9
+          requires c(k) ∈ ℂ: membership, from H3, K9
+
+14. H(0) = O
+    calculation
+      H(0) = A^0·F(0 − 1)                                   D7
+          = A^0·O                                           algebra, from 4
+          = O                                               algebra
+
+15. H(n + 1) = O
+    calculation
+      H(n + 1) = A^(n + 1)·F(n + 1 − 1)                     D7
+          = A^(n + 1)·F(n)                                  substitute line 6
+          = A^(n + 1)·O                                     algebra, from 5
+          = O                                               algebra, from D2
+
+16. Σ(k = 0 to n) c(k)·A^k = Σ(k = 0 to n) (H(k) − H(k + 1))
+    mun:matrix-sum-termwise a := 0, b := n, from H3, 10, 13
+
+17. Σ(k = 0 to n) (H(k) − H(k + 1)) = H(0) − H(n + 1)
+    mun:matrix-sum-telescopes n := n, a := 0, b := n
+    requires n + 1 ≥ 0: inequalities, from H1
+    requires for all k ∈ {0, …, n + 1}, H(k) ∈ the n × n matrices over ℂ: from 10
+
+18. Σ(k = 0 to n) c(k)·A^k = O
+    calculation
+      Σ(k = 0 to n) c(k)·A^k = Σ(k = 0 to n) (H(k) − H(k + 1))   16
+          = H(0) − H(n + 1)                                       17
+          = O − H(n + 1)                                          algebra, from 10, 14
+          = O − O                                                 algebra, from 15
+          = O                                                     algebra, from D2

@@ -692,6 +692,7 @@ public import Parley.Proofs.Wiedijk.Binomial.Binomial
 public import Parley.Proofs.Wiedijk.Birthday.Birthday
 public import Parley.Proofs.Wiedijk.Cantor.Cantor
 public import Parley.Proofs.Wiedijk.CauchySchwarz.CauchySchwarz
+public import Parley.Proofs.Wiedijk.CayleyHamilton.CayleyHamilton
 public import Parley.Proofs.Wiedijk.Ceva.CevianRatio
 public import Parley.Proofs.Wiedijk.Ceva.Ceva
 public import Parley.Proofs.Wiedijk.Chords.PowerOfAPoint
@@ -2061,6 +2062,8 @@ public import Parley.Tests.Stdlib.Sums.RangeSingle
 public import Parley.Tests.Stdlib.Sums.RangeEmpty
 public import Parley.Tests.Stdlib.Sums.RangeSplit
 public import Parley.Tests.Stdlib.Sums.RangeExtended
+public import Parley.Tests.Stdlib.Sums.SumComplex
+public import Parley.Tests.Stdlib.Sums.ProductSingleComplex
 public import Parley.Tests.Stdlib.Trigonometry.CosComplex
 public import Parley.Tests.Stdlib.Trigonometry.SinComplex
 public import Parley.Tests.Stdlib.Trigonometry.CosNegative

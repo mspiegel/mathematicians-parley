@@ -407,6 +407,27 @@ pub fn numbers_in(side: &Node) -> Vec<Node> {
     }
 }
 
+/// The matrix atoms a side of an equation writes, as `Reader::read` takes
+/// it apart: each part no sum, difference, product, number times a matrix,
+/// numeral power, identity or zero matrix builds. None of a side of
+/// numbers.
+pub fn matrix_atoms(side: &Node) -> Vec<Node> {
+    if !Reader::matrix(side) {
+        return Vec::new();
+    }
+    match (side.notation(), side.children()) {
+        (MATRIX_SUM | MATRIX_DIFFERENCE | MATRIX_PRODUCT, [a, b]) => {
+            let mut out = matrix_atoms(a);
+            out.extend(matrix_atoms(b));
+            out
+        }
+        (SCALAR_TIMES_MATRIX, [_, a]) => matrix_atoms(a),
+        (MATRIX_POWER, [a, k]) if numeral_exponent(k).is_some() => matrix_atoms(a),
+        (IDENTITY_MATRIX | ZERO_MATRIX, _) => Vec::new(),
+        _ => vec![side.clone()],
+    }
+}
+
 /// A power's exponent where it is a numeral.
 fn numeral_exponent(k: &Node) -> Option<u64> {
     match k.notation() {

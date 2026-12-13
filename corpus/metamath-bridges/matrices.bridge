@@ -38,6 +38,10 @@
 #   takes a number out on either side (`mamuvs1`, `mamuvs2`), associates
 #   (`mamuass`), and drops the identity on either side (`mamulid`,
 #   `mamurid`, with `mat1`), at any sizes that fit;
+# - a product with the zero matrix on either side is the zero matrix
+#   (`gmamurz`, `gmamulz`): the zero matrix is 0 times itself, the 0 moves
+#   out (`mamuvs2`, `mamuvs1`), and 0 times any matrix is the zero matrix,
+#   entry by entry (`gmzeromul`);
 # - a square matrix to the power 0 is the identity, and to the power k + 1
 #   the power k times the matrix (`mulg0`, `mulgnn0p1`, `matmulr`).
 #
@@ -70,7 +74,7 @@ $d k C $.  $d k D $.  $d k E $.  $d j S $.  $d i P $.  $d i U $.  $d i D $.
 $d x y S $.  $d x y M $.  $d x y R $.  $d x y I $.  $d x y J $.  $d x y k $.
 $d k I $.  $d k J $.  $d k A $.  $d x y V $.  $d x y K $.  $d x y N $.
 $d i j x y $.  $d k w y z $.  $d w y z A $.  $d w y z Q $.
-$d p x $.  $d p A $.  $d p N $.  $d p ph $.  $d w y z ph $.
+$d p x $.  $d p A $.  $d p N $.  $d p ph $.  $d w y z ph $.  $d w Y $.
 lemma gmdetmul
   |- ( N e. NN -> ( A e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( B e. ( RR ^m ( ( 1 ... N ) X. ( 1 ... N ) ) ) -> ( ( ( 1 ... N ) maDet RRfld ) ` ( A ( RRfld maMul <. ( 1 ... N ) , ( 1 ... N ) , ( 1 ... N ) >. ) B ) ) = ( ( ( ( 1 ... N ) maDet RRfld ) ` A ) x. ( ( ( 1 ... N ) maDet RRfld ) ` B ) ) ) ) )
   1 eqid |- ( ( 1 ... N ) Mat RRfld ) = ( ( 1 ... N ) Mat RRfld )
@@ -529,6 +533,69 @@ lemma gmamuvs2
   4 remulr |- x. = ( .r ` RRfld )
   5 eqid |- ( RRfld maMul <. M , N , O >. ) = ( RRfld maMul <. M , N , O >. )
   6 mamuvs2 2 3 4 5 gmamuvs2.1 gmamuvs2.2 gmamuvs2.3 gmamuvs2.4 gmamuvs2.5 gmamuvs2.6 |- ( ph -> ( X ( RRfld maMul <. M , N , O >. ) ( ( ( N X. O ) X. { C } ) oF x. Z ) ) = ( ( ( M X. O ) X. { C } ) oF x. ( X ( RRfld maMul <. M , N , O >. ) Z ) ) )
+
+lemma gmzeromul
+  hypothesis gmzeromul.1 |- ( ph -> A e. Fin )
+  hypothesis gmzeromul.2 |- ( ph -> Y e. ( RR ^m A ) )
+  |- ( ph -> ( ( A X. { 0 } ) oF x. Y ) = ( A X. { 0 } ) )
+  1 0red |- ( ph -> 0 e. RR )
+  2 gmofmulcl gmzeromul.1 1 gmzeromul.2 |- ( ph -> ( ( A X. { 0 } ) oF x. Y ) e. ( RR ^m A ) )
+  3 gmfn 2 |- ( ph -> ( ( A X. { 0 } ) oF x. Y ) Fn A )
+  4 fnconstg |- ( 0 e. RR -> ( A X. { 0 } ) Fn A )
+  5 syl 1 4 |- ( ph -> ( A X. { 0 } ) Fn A )
+  6 simpr |- ( ( ph /\ w e. A ) -> w e. A )
+  7 adantr gmzeromul.1 |- ( ( ph /\ w e. A ) -> A e. Fin )
+  8 adantr 1 |- ( ( ph /\ w e. A ) -> 0 e. RR )
+  9 adantr gmzeromul.2 |- ( ( ph /\ w e. A ) -> Y e. ( RR ^m A ) )
+  10 gmofmulval 7 8 9 6 |- ( ( ph /\ w e. A ) -> ( ( ( A X. { 0 } ) oF x. Y ) ` w ) = ( 0 x. ( Y ` w ) ) )
+  11 gmvalre 9 6 |- ( ( ph /\ w e. A ) -> ( Y ` w ) e. RR )
+  12 recnd 11 |- ( ( ph /\ w e. A ) -> ( Y ` w ) e. CC )
+  13 mul02d 12 |- ( ( ph /\ w e. A ) -> ( 0 x. ( Y ` w ) ) = 0 )
+  14 eqtrd 10 13 |- ( ( ph /\ w e. A ) -> ( ( ( A X. { 0 } ) oF x. Y ) ` w ) = 0 )
+  15 fvconst2g |- ( ( 0 e. RR /\ w e. A ) -> ( ( A X. { 0 } ) ` w ) = 0 )
+  16 syl2anc 8 6 15 |- ( ( ph /\ w e. A ) -> ( ( A X. { 0 } ) ` w ) = 0 )
+  17 eqtr4d 14 16 |- ( ( ph /\ w e. A ) -> ( ( ( A X. { 0 } ) oF x. Y ) ` w ) = ( ( A X. { 0 } ) ` w ) )
+  18 eqfnfvd 3 5 17 |- ( ph -> ( ( A X. { 0 } ) oF x. Y ) = ( A X. { 0 } ) )
+
+lemma gmamurz
+  hypothesis gmamurz.1 |- ( ph -> M e. Fin )
+  hypothesis gmamurz.2 |- ( ph -> N e. Fin )
+  hypothesis gmamurz.3 |- ( ph -> O e. Fin )
+  hypothesis gmamurz.4 |- ( ph -> X e. ( RR ^m ( M X. N ) ) )
+  |- ( ph -> ( X ( RRfld maMul <. M , N , O >. ) ( ( N X. O ) X. { 0 } ) ) = ( ( M X. O ) X. { 0 } ) )
+  1 xpfi |- ( ( N e. Fin /\ O e. Fin ) -> ( N X. O ) e. Fin )
+  2 syl2anc gmamurz.2 gmamurz.3 1 |- ( ph -> ( N X. O ) e. Fin )
+  3 gmzerocl 2 |- ( ph -> ( ( N X. O ) X. { 0 } ) e. ( RR ^m ( N X. O ) ) )
+  4 0red |- ( ph -> 0 e. RR )
+  5 gmamuvs2 gmamurz.1 gmamurz.2 gmamurz.3 gmamurz.4 4 3 |- ( ph -> ( X ( RRfld maMul <. M , N , O >. ) ( ( ( N X. O ) X. { 0 } ) oF x. ( ( N X. O ) X. { 0 } ) ) ) = ( ( ( M X. O ) X. { 0 } ) oF x. ( X ( RRfld maMul <. M , N , O >. ) ( ( N X. O ) X. { 0 } ) ) ) )
+  6 gmzeromul 2 3 |- ( ph -> ( ( ( N X. O ) X. { 0 } ) oF x. ( ( N X. O ) X. { 0 } ) ) = ( ( N X. O ) X. { 0 } ) )
+  7 oveq2d 6 |- ( ph -> ( X ( RRfld maMul <. M , N , O >. ) ( ( ( N X. O ) X. { 0 } ) oF x. ( ( N X. O ) X. { 0 } ) ) ) = ( X ( RRfld maMul <. M , N , O >. ) ( ( N X. O ) X. { 0 } ) ) )
+  8 eqtr3d 7 5 |- ( ph -> ( X ( RRfld maMul <. M , N , O >. ) ( ( N X. O ) X. { 0 } ) ) = ( ( ( M X. O ) X. { 0 } ) oF x. ( X ( RRfld maMul <. M , N , O >. ) ( ( N X. O ) X. { 0 } ) ) ) )
+  9 xpfi |- ( ( M e. Fin /\ O e. Fin ) -> ( M X. O ) e. Fin )
+  10 syl2anc gmamurz.1 gmamurz.3 9 |- ( ph -> ( M X. O ) e. Fin )
+  11 gmamuclr gmamurz.1 gmamurz.2 gmamurz.3 gmamurz.4 3 |- ( ph -> ( X ( RRfld maMul <. M , N , O >. ) ( ( N X. O ) X. { 0 } ) ) e. ( RR ^m ( M X. O ) ) )
+  12 gmzeromul 10 11 |- ( ph -> ( ( ( M X. O ) X. { 0 } ) oF x. ( X ( RRfld maMul <. M , N , O >. ) ( ( N X. O ) X. { 0 } ) ) ) = ( ( M X. O ) X. { 0 } ) )
+  13 eqtrd 8 12 |- ( ph -> ( X ( RRfld maMul <. M , N , O >. ) ( ( N X. O ) X. { 0 } ) ) = ( ( M X. O ) X. { 0 } ) )
+
+lemma gmamulz
+  hypothesis gmamulz.1 |- ( ph -> M e. Fin )
+  hypothesis gmamulz.2 |- ( ph -> N e. Fin )
+  hypothesis gmamulz.3 |- ( ph -> O e. Fin )
+  hypothesis gmamulz.4 |- ( ph -> Z e. ( RR ^m ( N X. O ) ) )
+  |- ( ph -> ( ( ( M X. N ) X. { 0 } ) ( RRfld maMul <. M , N , O >. ) Z ) = ( ( M X. O ) X. { 0 } ) )
+  1 xpfi |- ( ( M e. Fin /\ N e. Fin ) -> ( M X. N ) e. Fin )
+  2 syl2anc gmamulz.1 gmamulz.2 1 |- ( ph -> ( M X. N ) e. Fin )
+  3 gmzerocl 2 |- ( ph -> ( ( M X. N ) X. { 0 } ) e. ( RR ^m ( M X. N ) ) )
+  4 0red |- ( ph -> 0 e. RR )
+  5 gmamuvs1 gmamulz.1 gmamulz.2 gmamulz.3 4 3 gmamulz.4 |- ( ph -> ( ( ( ( M X. N ) X. { 0 } ) oF x. ( ( M X. N ) X. { 0 } ) ) ( RRfld maMul <. M , N , O >. ) Z ) = ( ( ( M X. O ) X. { 0 } ) oF x. ( ( ( M X. N ) X. { 0 } ) ( RRfld maMul <. M , N , O >. ) Z ) ) )
+  6 gmzeromul 2 3 |- ( ph -> ( ( ( M X. N ) X. { 0 } ) oF x. ( ( M X. N ) X. { 0 } ) ) = ( ( M X. N ) X. { 0 } ) )
+  7 oveq1d 6 |- ( ph -> ( ( ( ( M X. N ) X. { 0 } ) oF x. ( ( M X. N ) X. { 0 } ) ) ( RRfld maMul <. M , N , O >. ) Z ) = ( ( ( M X. N ) X. { 0 } ) ( RRfld maMul <. M , N , O >. ) Z ) )
+  8 eqtr3d 7 5 |- ( ph -> ( ( ( M X. N ) X. { 0 } ) ( RRfld maMul <. M , N , O >. ) Z ) = ( ( ( M X. O ) X. { 0 } ) oF x. ( ( ( M X. N ) X. { 0 } ) ( RRfld maMul <. M , N , O >. ) Z ) ) )
+  9 xpfi |- ( ( M e. Fin /\ O e. Fin ) -> ( M X. O ) e. Fin )
+  10 syl2anc gmamulz.1 gmamulz.3 9 |- ( ph -> ( M X. O ) e. Fin )
+  11 gmamuclr gmamulz.1 gmamulz.2 gmamulz.3 3 gmamulz.4 |- ( ph -> ( ( ( M X. N ) X. { 0 } ) ( RRfld maMul <. M , N , O >. ) Z ) e. ( RR ^m ( M X. O ) ) )
+  12 gmzeromul 10 11 |- ( ph -> ( ( ( M X. O ) X. { 0 } ) oF x. ( ( ( M X. N ) X. { 0 } ) ( RRfld maMul <. M , N , O >. ) Z ) ) = ( ( M X. O ) X. { 0 } ) )
+  13 eqtrd 8 12 |- ( ph -> ( ( ( M X. N ) X. { 0 } ) ( RRfld maMul <. M , N , O >. ) Z ) = ( ( M X. O ) X. { 0 } ) )
 
 lemma gmamuass
   hypothesis gmamuass.1 |- ( ph -> M e. Fin )
@@ -1096,6 +1163,68 @@ lemma gmcamuvs2
   4 cnfldmul |- x. = ( .r ` CCfld )
   5 eqid |- ( CCfld maMul <. M , N , O >. ) = ( CCfld maMul <. M , N , O >. )
   6 mamuvs2 2 3 4 5 gmcamuvs2.1 gmcamuvs2.2 gmcamuvs2.3 gmcamuvs2.4 gmcamuvs2.5 gmcamuvs2.6 |- ( ph -> ( X ( CCfld maMul <. M , N , O >. ) ( ( ( N X. O ) X. { C } ) oF x. Z ) ) = ( ( ( M X. O ) X. { C } ) oF x. ( X ( CCfld maMul <. M , N , O >. ) Z ) ) )
+
+lemma gmczeromul
+  hypothesis gmczeromul.1 |- ( ph -> A e. Fin )
+  hypothesis gmczeromul.2 |- ( ph -> Y e. ( CC ^m A ) )
+  |- ( ph -> ( ( A X. { 0 } ) oF x. Y ) = ( A X. { 0 } ) )
+  1 0cnd |- ( ph -> 0 e. CC )
+  2 gmcofmulcl gmczeromul.1 1 gmczeromul.2 |- ( ph -> ( ( A X. { 0 } ) oF x. Y ) e. ( CC ^m A ) )
+  3 gmcfn 2 |- ( ph -> ( ( A X. { 0 } ) oF x. Y ) Fn A )
+  4 fnconstg |- ( 0 e. CC -> ( A X. { 0 } ) Fn A )
+  5 syl 1 4 |- ( ph -> ( A X. { 0 } ) Fn A )
+  6 simpr |- ( ( ph /\ w e. A ) -> w e. A )
+  7 adantr gmczeromul.1 |- ( ( ph /\ w e. A ) -> A e. Fin )
+  8 adantr 1 |- ( ( ph /\ w e. A ) -> 0 e. CC )
+  9 adantr gmczeromul.2 |- ( ( ph /\ w e. A ) -> Y e. ( CC ^m A ) )
+  10 gmcofmulval 7 8 9 6 |- ( ( ph /\ w e. A ) -> ( ( ( A X. { 0 } ) oF x. Y ) ` w ) = ( 0 x. ( Y ` w ) ) )
+  11 gmvalcn 9 6 |- ( ( ph /\ w e. A ) -> ( Y ` w ) e. CC )
+  12 mul02d 11 |- ( ( ph /\ w e. A ) -> ( 0 x. ( Y ` w ) ) = 0 )
+  13 eqtrd 10 12 |- ( ( ph /\ w e. A ) -> ( ( ( A X. { 0 } ) oF x. Y ) ` w ) = 0 )
+  14 fvconst2g |- ( ( 0 e. CC /\ w e. A ) -> ( ( A X. { 0 } ) ` w ) = 0 )
+  15 syl2anc 8 6 14 |- ( ( ph /\ w e. A ) -> ( ( A X. { 0 } ) ` w ) = 0 )
+  16 eqtr4d 13 15 |- ( ( ph /\ w e. A ) -> ( ( ( A X. { 0 } ) oF x. Y ) ` w ) = ( ( A X. { 0 } ) ` w ) )
+  17 eqfnfvd 3 5 16 |- ( ph -> ( ( A X. { 0 } ) oF x. Y ) = ( A X. { 0 } ) )
+
+lemma gmcamurz
+  hypothesis gmcamurz.1 |- ( ph -> M e. Fin )
+  hypothesis gmcamurz.2 |- ( ph -> N e. Fin )
+  hypothesis gmcamurz.3 |- ( ph -> O e. Fin )
+  hypothesis gmcamurz.4 |- ( ph -> X e. ( CC ^m ( M X. N ) ) )
+  |- ( ph -> ( X ( CCfld maMul <. M , N , O >. ) ( ( N X. O ) X. { 0 } ) ) = ( ( M X. O ) X. { 0 } ) )
+  1 xpfi |- ( ( N e. Fin /\ O e. Fin ) -> ( N X. O ) e. Fin )
+  2 syl2anc gmcamurz.2 gmcamurz.3 1 |- ( ph -> ( N X. O ) e. Fin )
+  3 gmczerocl 2 |- ( ph -> ( ( N X. O ) X. { 0 } ) e. ( CC ^m ( N X. O ) ) )
+  4 0cnd |- ( ph -> 0 e. CC )
+  5 gmcamuvs2 gmcamurz.1 gmcamurz.2 gmcamurz.3 gmcamurz.4 4 3 |- ( ph -> ( X ( CCfld maMul <. M , N , O >. ) ( ( ( N X. O ) X. { 0 } ) oF x. ( ( N X. O ) X. { 0 } ) ) ) = ( ( ( M X. O ) X. { 0 } ) oF x. ( X ( CCfld maMul <. M , N , O >. ) ( ( N X. O ) X. { 0 } ) ) ) )
+  6 gmczeromul 2 3 |- ( ph -> ( ( ( N X. O ) X. { 0 } ) oF x. ( ( N X. O ) X. { 0 } ) ) = ( ( N X. O ) X. { 0 } ) )
+  7 oveq2d 6 |- ( ph -> ( X ( CCfld maMul <. M , N , O >. ) ( ( ( N X. O ) X. { 0 } ) oF x. ( ( N X. O ) X. { 0 } ) ) ) = ( X ( CCfld maMul <. M , N , O >. ) ( ( N X. O ) X. { 0 } ) ) )
+  8 eqtr3d 7 5 |- ( ph -> ( X ( CCfld maMul <. M , N , O >. ) ( ( N X. O ) X. { 0 } ) ) = ( ( ( M X. O ) X. { 0 } ) oF x. ( X ( CCfld maMul <. M , N , O >. ) ( ( N X. O ) X. { 0 } ) ) ) )
+  9 xpfi |- ( ( M e. Fin /\ O e. Fin ) -> ( M X. O ) e. Fin )
+  10 syl2anc gmcamurz.1 gmcamurz.3 9 |- ( ph -> ( M X. O ) e. Fin )
+  11 gmcamuclr gmcamurz.1 gmcamurz.2 gmcamurz.3 gmcamurz.4 3 |- ( ph -> ( X ( CCfld maMul <. M , N , O >. ) ( ( N X. O ) X. { 0 } ) ) e. ( CC ^m ( M X. O ) ) )
+  12 gmczeromul 10 11 |- ( ph -> ( ( ( M X. O ) X. { 0 } ) oF x. ( X ( CCfld maMul <. M , N , O >. ) ( ( N X. O ) X. { 0 } ) ) ) = ( ( M X. O ) X. { 0 } ) )
+  13 eqtrd 8 12 |- ( ph -> ( X ( CCfld maMul <. M , N , O >. ) ( ( N X. O ) X. { 0 } ) ) = ( ( M X. O ) X. { 0 } ) )
+
+lemma gmcamulz
+  hypothesis gmcamulz.1 |- ( ph -> M e. Fin )
+  hypothesis gmcamulz.2 |- ( ph -> N e. Fin )
+  hypothesis gmcamulz.3 |- ( ph -> O e. Fin )
+  hypothesis gmcamulz.4 |- ( ph -> Z e. ( CC ^m ( N X. O ) ) )
+  |- ( ph -> ( ( ( M X. N ) X. { 0 } ) ( CCfld maMul <. M , N , O >. ) Z ) = ( ( M X. O ) X. { 0 } ) )
+  1 xpfi |- ( ( M e. Fin /\ N e. Fin ) -> ( M X. N ) e. Fin )
+  2 syl2anc gmcamulz.1 gmcamulz.2 1 |- ( ph -> ( M X. N ) e. Fin )
+  3 gmczerocl 2 |- ( ph -> ( ( M X. N ) X. { 0 } ) e. ( CC ^m ( M X. N ) ) )
+  4 0cnd |- ( ph -> 0 e. CC )
+  5 gmcamuvs1 gmcamulz.1 gmcamulz.2 gmcamulz.3 4 3 gmcamulz.4 |- ( ph -> ( ( ( ( M X. N ) X. { 0 } ) oF x. ( ( M X. N ) X. { 0 } ) ) ( CCfld maMul <. M , N , O >. ) Z ) = ( ( ( M X. O ) X. { 0 } ) oF x. ( ( ( M X. N ) X. { 0 } ) ( CCfld maMul <. M , N , O >. ) Z ) ) )
+  6 gmczeromul 2 3 |- ( ph -> ( ( ( M X. N ) X. { 0 } ) oF x. ( ( M X. N ) X. { 0 } ) ) = ( ( M X. N ) X. { 0 } ) )
+  7 oveq1d 6 |- ( ph -> ( ( ( ( M X. N ) X. { 0 } ) oF x. ( ( M X. N ) X. { 0 } ) ) ( CCfld maMul <. M , N , O >. ) Z ) = ( ( ( M X. N ) X. { 0 } ) ( CCfld maMul <. M , N , O >. ) Z ) )
+  8 eqtr3d 7 5 |- ( ph -> ( ( ( M X. N ) X. { 0 } ) ( CCfld maMul <. M , N , O >. ) Z ) = ( ( ( M X. O ) X. { 0 } ) oF x. ( ( ( M X. N ) X. { 0 } ) ( CCfld maMul <. M , N , O >. ) Z ) ) )
+  9 xpfi |- ( ( M e. Fin /\ O e. Fin ) -> ( M X. O ) e. Fin )
+  10 syl2anc gmcamulz.1 gmcamulz.3 9 |- ( ph -> ( M X. O ) e. Fin )
+  11 gmcamuclr gmcamulz.1 gmcamulz.2 gmcamulz.3 3 gmcamulz.4 |- ( ph -> ( ( ( M X. N ) X. { 0 } ) ( CCfld maMul <. M , N , O >. ) Z ) e. ( CC ^m ( M X. O ) ) )
+  12 gmczeromul 10 11 |- ( ph -> ( ( ( M X. O ) X. { 0 } ) oF x. ( ( ( M X. N ) X. { 0 } ) ( CCfld maMul <. M , N , O >. ) Z ) ) = ( ( M X. O ) X. { 0 } ) )
+  13 eqtrd 8 12 |- ( ph -> ( ( ( M X. N ) X. { 0 } ) ( CCfld maMul <. M , N , O >. ) Z ) = ( ( M X. O ) X. { 0 } ) )
 
 lemma gmcamuass
   hypothesis gmcamuass.1 |- ( ph -> M e. Fin )

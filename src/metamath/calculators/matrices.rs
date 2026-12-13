@@ -828,23 +828,7 @@ impl<'a> Elaborator<'a> {
                 applied(domain, "cxp").map(|c| [&c[0], &c[1]]),
                 applied(single, "csn").map(|c| [c[0].label().unwrap_or_default()]),
             ) {
-                let domain = Domain {
-                    rows: self.rpn(rows),
-                    cols: self.rpn(cols),
-                };
-                let fin = take!(self.finite_range(&domain.set(), scope)?);
-                let proof = self.b.ap(
-                    &field.lemma("gmzerocl"),
-                    &binds! {"ph" => scope, "A" => domain.set()},
-                    &[&fin],
-                );
-                return Ok(Built(Held {
-                    term: term.clone(),
-                    domain,
-                    field,
-                    form: Form::Zero,
-                    proof,
-                }));
+                return self.zero_held(&self.rpn(rows), &self.rpn(cols), field, scope);
             }
         }
         if let Some([ring, unit]) = applied(&t, "cfv").map(|c| [&c[0], &c[1]]) {
@@ -942,11 +926,8 @@ impl<'a> Elaborator<'a> {
                 "a matrix built in a way algebra does not take apart",
             ));
         };
-        if self.checked.shapes.entrywise.contains(&letter) {
-            return self.entrywise_held(term, field, scope, facts);
-        }
         let Some(space) = self.sets.get(&letter).map(|s| s.set.clone()) else {
-            return Ok(Route::no("a matrix letter let into no set"));
+            return self.defined_held(term, field, scope, facts);
         };
         let st = self.to_term(&space);
         let Some([numbers, entries, _]) =
@@ -1371,15 +1352,21 @@ impl<'a> Elaborator<'a> {
             rows: t!("c1", self.term(&rows)?, "cfz", "co"),
             cols: t!("c1", self.term(&columns)?, "cfz", "co"),
         };
-        // By the function's type where a fact in reach gives it, B(k) of B
-        // : {0, …, n} → the n × n matrices over ℂ; otherwise as the
-        // `membership` procedure shows it.
-        let proof = match self.function_value(term, &domain.space(own), scope, facts)? {
-            Some(valued) => valued,
-            None => {
-                let claim = self.to_term(&t!(term, domain.space(own), "wcel"));
-                take!(self.member_of(&claim, scope, facts, None)?)
-            }
+        // A function's value is a matrix by the lines the step names, as
+        // the checker's rule reads them (`matrix_membership::value_held`):
+        // a line saying so; one typing the function, read at the point, B(k)
+        // of B : {0, …, n} → the n × n matrices over ℂ or F(k − 1) of `for
+        // all k ∈ ℤ, F(k) ∈ …`; or a cited equation putting it beside a
+        // matrix, G(k) of G(k) = t^k·F(k − 1) (`beside_held`).
+        let space = domain.space(own);
+        let claim = t!(term, &space, "wcel");
+        let stated = self.held(facts, &claim, scope)?;
+        let proof = match stated {
+            Some(p) => p,
+            None => match self.function_value(term, &space, scope, facts)? {
+                Some(valued) => valued,
+                None => take!(self.beside_held(term, own, &space, scope, facts)?),
+            },
         };
         let proof = match own {
             Field::Real => self.raised(proof, term, &domain, field, scope),
@@ -1394,12 +1381,89 @@ impl<'a> Elaborator<'a> {
         }))
     }
 
-    /// A matrix a define writes entry by entry, E of `let E(x, y) = …, for
-    /// x ∈ {1, …, n}, y ∈ {1, …, m}` (`Shapes::entrywise`), held by its
-    /// define's equation in the scope, E = ( x e. A , y e. S |-> F ): the
-    /// map held as a matrix (`map_held`), and that carried to E
-    /// (`eqeltrd`). Declined where the scope holds no such equation.
-    fn entrywise_held(
+    /// The zero matrix with `rows` and `cols`, ( ( rows X. cols ) X. { 0 } ),
+    /// in its set (`gmzerocl`).
+    fn zero_held(
+        &mut self,
+        rows: &Rpn,
+        cols: &Rpn,
+        field: Field,
+        scope: &Rpn,
+    ) -> Checked<Route<Held>> {
+        let domain = Domain {
+            rows: rows.clone(),
+            cols: cols.clone(),
+        };
+        let fin = take!(self.finite_range(&domain.set(), scope)?);
+        let proof = self.b.ap(
+            &field.lemma("gmzerocl"),
+            &binds! {"ph" => scope, "A" => domain.set()},
+            &[&fin],
+        );
+        Ok(Built(Held {
+            term: t!(domain.set(), t!("cc0", "csn"), "cxp"),
+            domain,
+            field,
+            form: Form::Zero,
+            proof,
+        }))
+    }
+
+    /// ( scope -> term e. space ) by a cited equation putting `term` beside
+    /// a matrix of that space, G(k) of G(k) = t^k·F(k − 1): the other side
+    /// held, with the equation set aside so that t = u and u = t end, and
+    /// carried to `term` (`eqeltrd`, `eqeltrrd`). Declined where no such
+    /// equation is in hand.
+    fn beside_held(
+        &mut self,
+        term: &Rpn,
+        field: Field,
+        space: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Route<Proof>> {
+        for (equation, proof) in facts.entries() {
+            let e = self.to_term(&equation);
+            let (Some("wceq"), [left, right]) = (e.label(), e.children()) else {
+                continue;
+            };
+            let (left, right) = (self.rpn(left), self.rpn(right));
+            let (other, lemma) = if left == *term {
+                (right, "eqeltrd")
+            } else if right == *term {
+                (left, "eqeltrrd")
+            } else {
+                continue;
+            };
+            let rest = facts.filtered(|k, _| *k != equation);
+            let Built(held) = self.matrix_held(&other, field, scope, &rest)? else {
+                continue;
+            };
+            if held.domain.space(field) != *space {
+                continue;
+            }
+            let (a, b) = match lemma {
+                "eqeltrd" => (term, &other),
+                _ => (&other, term),
+            };
+            return Ok(Built(self.b.ap(
+                lemma,
+                &binds! {"ph" => scope, "A" => a, "B" => b, "C" => space},
+                &[&proof, &held.proof],
+            )));
+        }
+        Ok(Route::no(
+            "no cited equation puts the value beside a matrix",
+        ))
+    }
+
+    /// A matrix letter a define names rather than a let line, held by the
+    /// define's equation in the scope: O of `let O = the n × n zero
+    /// matrix`, or E of `let E(x, y) = …, for x ∈ {1, …, n}, y ∈ {1, …,
+    /// m}`, E = ( x e. A , y e. S |-> F ). What the equation says it is,
+    /// held as a matrix, is carried to the letter (`eqeltrd`). Declined
+    /// where the scope holds no such equation.
+    fn defined_held(
         &mut self,
         term: &Rpn,
         field: Field,
@@ -1411,13 +1475,11 @@ impl<'a> Elaborator<'a> {
         self.know_conjuncts(&conjuncts, scope, &whole, scope);
         let equation = conjuncts.entries().into_iter().find(|(claim, _)| {
             let c = self.to_term(claim);
-            c.label() == Some("wceq")
-                && self.rpn(&c.children()[0]) == *term
-                && c.children()[1].label() == Some("cmpo")
+            c.label() == Some("wceq") && self.rpn(&c.children()[0]) == *term
         });
         let Some((claim, named)) = equation else {
             return Ok(Route::no(
-                "a matrix a define writes whose equation is not in scope",
+                "a matrix letter with neither a let line nor a define's equation in scope",
             ));
         };
         let map = self.rpn(&self.to_term(&claim).children()[1]);
@@ -1890,8 +1952,27 @@ impl<'a> Elaborator<'a> {
                     proof,
                 }))
             }
-            (Form::Zero, _) | (_, Form::Zero) => {
-                Ok(Route::no("a product with the zero matrix"))
+            (_, Form::Zero) => {
+                let mut binds = sizes.clone();
+                binds.extend(binds! {"X" => &p.term});
+                let law = self.b.ap(
+                    &field.lemma("gmamurz"),
+                    &binds,
+                    &[&fm, &fnn, &fo, &p.proof],
+                );
+                let to = take!(self.zero_held(m, o, field, scope)?);
+                Ok(Built(Rewritten { to, proof: law }))
+            }
+            (Form::Zero, _) => {
+                let mut binds = sizes.clone();
+                binds.extend(binds! {"Z" => &q.term});
+                let law = self.b.ap(
+                    &field.lemma("gmamulz"),
+                    &binds,
+                    &[&fm, &fnn, &fo, &q.proof],
+                );
+                let to = take!(self.zero_held(m, o, field, scope)?);
+                Ok(Built(Rewritten { to, proof: law }))
             }
             (Form::Power(..), _) | (_, Form::Power(..)) => {
                 Ok(Route::no("a power not multiplied out"))

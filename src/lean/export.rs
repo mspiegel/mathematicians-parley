@@ -25,6 +25,9 @@ pub enum Expr {
     Binder {
         ty: usize,
         body: usize,
+        /// Whether the binder is explicit, `(x : α)`, rather than implicit,
+        /// strict implicit or an instance, which Lean's elaborator fills.
+        explicit: bool,
     },
     Let {
         ty: usize,
@@ -58,8 +61,15 @@ struct Read {
     name: Option<usize>,
     ty: usize,
     value: Option<usize>,
-    /// The numbers of the names an inductive declaration makes.
-    made: Vec<usize>,
+    /// What an inductive declaration makes.
+    made: Vec<Made>,
+}
+
+/// A type, constructor or recursor an inductive declaration makes: the
+/// numbers of its name and its type.
+struct Made {
+    name: usize,
+    ty: usize,
 }
 
 /// An export, read.
@@ -127,6 +137,8 @@ impl Export {
                     Expr::Binder {
                         ty: num(b, "type").unwrap_or(0),
                         body: num(b, "body").unwrap_or(0),
+                        explicit: b.get("binderInfo").and_then(Value::as_str)
+                            == Some("default"),
                     }
                 } else if let Some(l) = v.get("letE") {
                     Expr::Let {
@@ -155,13 +167,20 @@ impl Export {
             let Some((kind, body)) = v.as_object().and_then(|o| o.iter().next()) else {
                 continue;
             };
-            let made: Vec<usize> = match kind.as_str() {
+            let made: Vec<Made> = match kind.as_str() {
                 "inductive" => {
-                    let names = |key: &str| -> Vec<usize> {
+                    let names = |key: &str| -> Vec<Made> {
                         body.get(key)
                             .and_then(Value::as_array)
                             .map(|all| {
-                                all.iter().filter_map(|x| num(x, "name")).collect()
+                                all.iter()
+                                    .filter_map(|x| {
+                                        Some(Made {
+                                            name: num(x, "name")?,
+                                            ty: num(x, "type").unwrap_or(0),
+                                        })
+                                    })
+                                    .collect()
                             })
                             .unwrap_or_default()
                     };
@@ -201,16 +220,16 @@ impl Export {
             made,
         } in decls
         {
-            let made: Vec<String> = made.iter().map(|m| out.name(*m)).collect();
             let Some(name) = name else {
                 // Each type, constructor and recursor of an inductive is a
-                // constant an expression may name, and none is an axiom.
+                // constant an expression may name, with its own type, and
+                // none is an axiom.
                 for m in &made {
                     out.decls.insert(
-                        m.clone(),
+                        out.name(m.name),
                         Decl {
                             kind: kind.clone(),
-                            ty: 0,
+                            ty: m.ty,
                             value: None,
                             made: Vec::new(),
                         },
@@ -218,6 +237,7 @@ impl Export {
                 }
                 continue;
             };
+            let made: Vec<String> = made.iter().map(|m| out.name(m.name)).collect();
             out.decls.insert(
                 out.name(name),
                 Decl {
@@ -262,7 +282,7 @@ impl Export {
                     out.insert(self.name(*n));
                 }
                 Some(Expr::App { func, arg }) => stack.extend([*func, *arg]),
-                Some(Expr::Binder { ty, body }) => stack.extend([*ty, *body]),
+                Some(Expr::Binder { ty, body, .. }) => stack.extend([*ty, *body]),
                 Some(Expr::Let { ty, value, body }) => {
                     stack.extend([*ty, *value, *body])
                 }
@@ -291,7 +311,7 @@ impl Export {
                 out.insert(name.clone());
             }
             let mut reached = BTreeSet::new();
-            if d.ty != 0 || d.kind != "inductive" {
+            if d.kind != "inductive" {
                 self.constants(d.ty, &mut reached);
             }
             if let Some(v) = d.value {
@@ -347,16 +367,8 @@ impl Export {
                     let Spine {
                         head,
                         constant,
-                        mut args,
+                        args,
                     } = self.spine(id);
-                    // A case split's instance deciding its condition,
-                    // `Classical.propDecidable (x < 1/2)`, says the condition
-                    // again and does no arithmetic of its own.
-                    if matches!(constant.as_deref(), Some("ite" | "dite"))
-                        && args.len() > 2
-                    {
-                        args.remove(2);
-                    }
                     if let Some(op) = constant.as_deref().and_then(operation) {
                         let ty = args
                             .first()
@@ -366,12 +378,25 @@ impl Export {
                     }
                     // A head that is no constant, the map of
                     // `(fun y => y + 1) x`, does arithmetic of its own.
-                    if constant.is_none() {
+                    let Some(constant) = constant else {
                         stack.push(head);
+                        stack.extend(args);
+                        continue;
+                    };
+                    // Only what the statement writes is its arithmetic: the
+                    // explicit arguments. An implicit argument or an
+                    // instance is Lean's elaborator saying a type again,
+                    // `Classical.propDecidable (x < 1/2)` of a case split, or
+                    // a matrix's index set {x // x ∈ Finset.Icc 1 (n - 1)}
+                    // in each argument of `Matrix.det` that names it.
+                    let explicit = self.explicit_arguments(&constant);
+                    for (i, arg) in args.into_iter().enumerate() {
+                        if explicit.get(i).copied().unwrap_or(true) {
+                            stack.push(arg);
+                        }
                     }
-                    stack.extend(args);
                 }
-                Some(Expr::Binder { ty, body }) => stack.extend([*ty, *body]),
+                Some(Expr::Binder { ty, body, .. }) => stack.extend([*ty, *body]),
                 Some(Expr::Let { ty, value, body }) => {
                     stack.extend([*ty, *value, *body])
                 }
@@ -382,6 +407,27 @@ impl Export {
             }
         }
         out
+    }
+
+    /// Whether each argument `constant` takes is explicit, in order, read
+    /// from the binders its type opens with; empty for a constant the
+    /// export does not declare.
+    fn explicit_arguments(&self, constant: &str) -> Vec<bool> {
+        let mut out = Vec::new();
+        let Some(d) = self.decls.get(constant) else {
+            return out;
+        };
+        let mut at = d.ty;
+        loop {
+            match self.expr(at) {
+                Some(Expr::Binder { body, explicit, .. }) => {
+                    out.push(*explicit);
+                    at = *body;
+                }
+                Some(Expr::Mdata { inner }) => at = *inner,
+                _ => return out,
+            }
+        }
     }
 }
 

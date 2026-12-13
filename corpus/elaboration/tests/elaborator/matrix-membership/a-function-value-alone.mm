@@ -7,5 +7,5 @@ $[ stdlib/definitions.mm $]
 
 ${
   tests.elaborator.matrix-membership.a-function-value-alone $p |- ( ( ( A e. NN /\ B : ( 0 ... A ) --> ( CC ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) /\ C e. ( 0 ... A ) ) -> ( B ` C ) e. ( CC ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) $=
-    ( cn wcel cc0 cfz co cc c1 cxp cmap wf wa cfv simpl simpr syl ffvelcdm syl2anc ) ADEZFAGHZIJAGHZUCKZLHZBMZNZCUBEZNZUFUHCBOUEEUIUGUFUGUHPUAUFQRUGUHQUBUECBST $.
+    ( cn wcel cc0 cfz co cc c1 cxp cmap wf wa cfv simpl simpr syl id simprd ffvelcdm syl2anc ) ADEZFAGHZIJAGHZUEKZLHZBMZNZCUDEZNZUHUJCBOUGEUKUIUHUIUJPUCUHQRUKUIUJUKSTUDUGCBUAUB $.
 $}

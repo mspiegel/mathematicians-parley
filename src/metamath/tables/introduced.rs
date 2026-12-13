@@ -1293,6 +1293,71 @@ impl<'a> Elaborator<'a> {
                 return Ok(Some(made));
             }
         }
+        match maps_only {
+            true => Ok(None),
+            false => self.value_by_every(said, &point, &function, system, scope, facts),
+        }
+    }
+
+    /// ( scope -> ( F ` x ) e. system ) by a line in hand saying where every
+    /// value is, A. y e. D ( F ` y ) e. system, read at x once x is in D
+    /// (`read_at_member`): F(k − 1) of `for all k ∈ ℤ, F(k) ∈ the n × n
+    /// matrices over ℂ`, the other form of a function's type the checker
+    /// reads (`matrix_membership::typed_into`). None where no such line is
+    /// in hand, or x is not shown in its domain.
+    fn value_by_every(
+        &mut self,
+        said: &Rpn,
+        point: &Rpn,
+        function: &Rpn,
+        system: &Rpn,
+        scope: &Rpn,
+        facts: &Facts,
+    ) -> Checked<Option<Proof>> {
+        let wanted = t!(said, system, "wcel");
+        for (line, proof) in facts.entries() {
+            let every = self.to_term(&line);
+            let (Some("wral"), [body, letter, domain]) =
+                (every.label(), every.children())
+            else {
+                continue;
+            };
+            let (Some("wcel"), [value, into]) = (body.label(), body.children()) else {
+                continue;
+            };
+            let (Some("cfv"), [at, of]) = (value.label(), value.children()) else {
+                continue;
+            };
+            if self.rpn(of) != *function
+                || self.rpn(at) != t!(self.rpn(letter), "cv")
+                || self.rpn(into) != *system
+            {
+                continue;
+            }
+            let domain = self.rpn(domain);
+            let Some(inside) =
+                self.point_in_domain(point, &domain, function, scope, facts)?
+            else {
+                continue;
+            };
+            let member = t!(point, &domain, "wcel");
+            let read = self.read_at_member(
+                Held {
+                    said: &line,
+                    proof: &proof,
+                },
+                Held {
+                    said: &member,
+                    proof: &inside,
+                },
+                &wanted,
+                scope,
+                facts,
+            )?;
+            if read.is_some() {
+                return Ok(read);
+            }
+        }
         Ok(None)
     }
 
@@ -1345,7 +1410,8 @@ impl<'a> Elaborator<'a> {
         facts: &Facts,
     ) -> Checked<Option<Proof>> {
         let inside = t!(point, domain, "wcel");
-        if let Some(p) = self.held(facts, &inside, scope)? {
+        let known = facts.with(&self.scope_facts(scope));
+        if let Some(p) = self.held(&known, &inside, scope)? {
             return Ok(Some(p));
         }
         if let Built(p) =

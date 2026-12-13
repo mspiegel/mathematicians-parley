@@ -7,6 +7,8 @@ import mundane theorem    stdlib/sums/range-extended as sums-range-extended
 import definition         stdlib/sums/range0 as sums-range0
 import mundane theorem    stdlib/sums/sum-empty-range as sums-sum-empty-range
 import mundane theorem    stdlib/sums/sum-empty-set as sums-sum-empty-set
+import mundane theorem    stdlib/sums/sum-complex as sums-sum-complex
+import mundane theorem    stdlib/sums/product-single-complex as sums-product-single-complex
 
 theorem sum-empty-range
   then Σ(k = 1 to 0) (2k − 1) = 0
@@ -79,3 +81,19 @@ theorem range-extended
 
 1.  j ∈ {m, …, n + 1}
     mun:sums-range-extended k := j, a := m, b := n, from H3
+
+theorem sum-complex
+  let n ∈ ℕ                                                           (H1)
+  let t : {1, …, n} → ℂ                                               (H2)
+  then Σ(k = 1 to n) t(k) ∈ ℂ
+
+1.  Σ(k = 1 to n) t(k) ∈ ℂ
+    mun:sums-sum-complex a := 1, b := n, from H2
+
+theorem product-single-complex
+  let m ∈ ℤ                                                           (H1)
+  let t : {m, …, m} → ℂ                                               (H2)
+  then ∏(k = m to m) t(k) = t(m)
+
+1.  ∏(k = m to m) t(k) = t(m)
+    mun:sums-product-single-complex a := m, from H2

@@ -2486,6 +2486,40 @@ impl<'a> Elaborator<'a> {
                 self.reason_apart = kept;
                 Ok(Some(made?))
             }
+            // A defined function's type, asked on the set its values line
+            // says them on, is the define's function on the set with that
+            // line (`defined_type_from_values`), as a library item's is.
+            SuppliedBy::DefinedValues {
+                values,
+                by,
+                over: None,
+            } if self.to_term(wanted).label() == Some("wf") => {
+                let said = self.term(values)?;
+                let values_proof = match self.held(facts, &said, scope)? {
+                    Some(p) => p,
+                    None => {
+                        let Some(p) =
+                            self.supplied_proof(step, by, None, &said, scope, facts)?
+                        else {
+                            return Ok(None);
+                        };
+                        p
+                    }
+                };
+                // A rule's type, `(u ↦ u·c) : X → ℤ`, is no define's: it is
+                // settled as any unstated fact is.
+                match self.defined_type_from_values(
+                    values,
+                    &values_proof,
+                    scope,
+                    facts,
+                )? {
+                    Built(made) if made.typed == *wanted => Ok(Some(made.proof)),
+                    _ => Ok(self
+                        .settle_or_bare(&self.to_term(wanted), scope, facts)?
+                        .built()),
+                }
+            }
             SuppliedBy::OnAPart { .. }
             | SuppliedBy::DefinedValues { .. }
             | SuppliedBy::Unstated => Ok(self

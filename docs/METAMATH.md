@@ -1179,7 +1179,11 @@ parts, and nothing is searched.
    - `mamulid` and `mamurid` for the identity, which `mat1` writes as their
      map;
    - a lemma in `matrices.bridge`, made from `mamudi` and the number law,
-     for a product over a difference.
+     for a product over a difference;
+   - two lemmas in `matrices.bridge` for a product with the zero matrix
+     on either side, which is the zero matrix (`gmamurz`, `gmamulz`): the
+     zero matrix is 0 times itself, the 0 moves out by `mamuvs2` or
+     `mamuvs1`, and 0 times any matrix is the zero matrix, entry by entry.
 
    A numeral power `A^k` is first written as a product, by the definition
    of `.g` in the matrix ring's multiplicative monoid. What is left is sums,
@@ -1216,6 +1220,22 @@ It is a matrix one row and one column smaller by `smatrcl`, from A's own
 size and from i and j being in range. A fact in scope says that: a `let`
 line, a requires line or a block's condition. Its size is
 `( 1 ... ( n − 1 ) )`.
+
+A matrix letter that a define names, rather than a `let` line, is held as
+its define's equation says. O of `let O = the n × n zero matrix` is held
+as the zero matrix, and that is carried to O (`eqeltrd`).
+
+A value of a function is held the way the checker's membership rule reads
+it from the lines the step names (`matrix_membership::value_held`):
+- a line saying it, `F(k) ∈ the n × n matrices over ℂ`;
+- the function's type, or a line saying where every value is, read at
+  the point once the point is in the line's set (`rspcv`). `for all k ∈ ℤ,
+  F(k) ∈ the n × n matrices over ℂ` gives F(k − 1), with k − 1 ∈ ℤ;
+- a cited equation putting the value beside a matrix. G(k) of `G(k) =
+  t^k·F(k − 1)` holds the other side and carries it to G(k) (`eqeltrd`).
+
+A point is in its domain by a fact in hand, or by the scope's own `let`
+lines.
 
 ### What algebra costs
 
@@ -1778,12 +1798,15 @@ nothing else:
   hypotheses by the changes above: `sum-single`'s `fsum1` asks t(a) ∈ ℂ,
   where H2 says t : {a, …, a} → ℝ, and a ∈ {a, …, a} is H1's a ∈ ℤ by
   `elfz3`, so its entry is `H1 H2`. Then any change above.
-  A lemma's letter that a value names is the item's letter. Where a value
-  the fit fixes for one of the lemma's class letters names a bound letter
-  of the item's hypothesis, the lemma's letter bound in its place is that
-  letter too. Take `coefficients-of-equal-polynomials`: its H4 sums
-  a(j)·t^j over j, so `gcoefeq`'s A is a(j). Its scope letter k, of which
-  it asks A ∈ ℂ, is then j, and H2's type is read at j.
+  A lemma's letter that a value names stands for the item's letter. Where
+  a value the fit fixes for one of the lemma's class letters names a bound
+  letter of the item's hypothesis, the lemma's letter bound in its place
+  is given a letter nothing holds, and the value is spelt with it. Take
+  `coefficients-of-equal-polynomials`: its H4 sums a(j)·t^j over j, so
+  `gcoefeq`'s A is a(j). Its scope letter k, of which it asks A ∈ ℂ, takes
+  a fresh letter k′, A is read as a(k′), and H2's type is read at k′. The
+  item's j cannot be used, since where H4 is assumed the scope binds j
+  itself, and `$d k ph` keeps k apart from the scope.
 
 An entry naming an item hypothesis the step supplies no fact for is a defect
 in the record, not settled from what the step holds.

@@ -15,13 +15,15 @@
 //! other side of a cited equation.
 
 use super::membership::{holds, in_domain, same, Facts, Range};
+use crate::checker::shapes::Shape;
+use crate::citing::index_system;
 use crate::formula::Node;
 use crate::matching;
 use crate::notations::{
     ADJUGATE, APPLICATION, BY_CASES, COMPLEX_MATRICES, EQUALITY, FOR_ALL,
     FUNCTION_TYPE, IDENTITY_MATRIX, MAP_OF_TWO, MATRIX_DIFFERENCE, MATRIX_POWER,
-    MATRIX_PRODUCT, MATRIX_SUM, MEMBERSHIP, REAL_MATRICES, SCALAR_TIMES_MATRIX,
-    ZERO_MATRIX,
+    MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM, MEMBERSHIP, REAL_MATRICES,
+    SCALAR_TIMES_MATRIX, ZERO_MATRIX,
 };
 use crate::rules::System;
 use crate::sorts::introduction::Entries;
@@ -119,6 +121,70 @@ pub fn holds_in(term: &Node, set: &Node, facts: &Facts) -> bool {
     stated_in(term, set.set, facts)
         || size_of(term, within, facts, CARRIED)
             .is_some_and(|s| s.alike(&set.size, facts))
+}
+
+/// Whether the facts show `value`, a function's value, is a matrix of the
+/// shape the function's values have (`Shapes::values`): F(k − 1) of `let
+/// F(k) = B(k) if …, O otherwise` an n × n matrix, by a line the step names
+/// putting it there or typing F at the point. A function's value outside
+/// a sum is not said once (`READERS.md`); a term that is no such value, or
+/// whose function's values are no matrices, holds. A sum of matrices asks
+/// it of each value its term writes, its index in the sum's range, by the
+/// lines the step names: a value inside it is said once only by a type an
+/// introducing line gives, as a sum of numbers' is.
+pub fn value_held(value: &Node, facts: &Facts) -> bool {
+    if let (MATRIX_SIGMA, [index, from, to, term]) =
+        (value.notation(), value.children())
+    {
+        let mut ranged = facts.ranged.clone();
+        ranged.insert(
+            index.text().to_string(),
+            Range {
+                start: from.clone(),
+                end: to.clone(),
+            },
+        );
+        // The index is in the system its range's start puts it in, k ∈ ℕ₀
+        // of Σ(k = 0 to n), as a sum of numbers' index is.
+        let mut letters = facts.letters.clone();
+        if let Some(system) = index_system(from) {
+            letters.insert(index.text().to_string(), system);
+        }
+        let mut under: Vec<Node> = facts.facts.to_vec();
+        under.extend(facts.in_sums.iter().cloned());
+        let inside = Facts {
+            facts: &under,
+            letters,
+            ranged,
+            typed: facts.typed,
+            in_sums: facts.in_sums,
+            shapes: facts.shapes,
+            targets: facts.targets,
+            ctx: facts.ctx,
+        };
+        return term
+            .walk()
+            .into_iter()
+            .filter(|n| n.notation() == APPLICATION)
+            .all(|n| value_held(&n, &inside));
+    }
+    let (APPLICATION, [f, _]) = (value.notation(), value.children()) else {
+        return true;
+    };
+    let Some(Shape::Matrix {
+        rows,
+        columns,
+        entries,
+    }) = facts.shapes.values.get(f.text().as_str())
+    else {
+        return true;
+    };
+    let wanted = Size {
+        rows: rows.clone(),
+        columns: columns.clone(),
+    };
+    let within = Within { entries: *entries };
+    size_of(value, within, facts, CARRIED).is_some_and(|s| s.alike(&wanted, facts))
 }
 
 /// A cited line saying `term` is in `set` as written.

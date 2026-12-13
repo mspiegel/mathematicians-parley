@@ -7,5 +7,5 @@ $[ stdlib/proved.mm $]
 
 ${
   tests.elaborator.matrix-membership.a-matrix-built-from-matrices $p |- ( ( ( ( A e. NN /\ B e. ( CC ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) /\ C : ( 0 ... A ) --> ( CC ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) /\ D e. ( 0 ... A ) ) -> ( ( B ( CCfld maMul <. ( 1 ... A ) , ( 1 ... A ) , ( 1 ... A ) >. ) ( C ` D ) ) oF - ( ( ( ( 1 ... A ) X. ( 1 ... A ) ) X. { 2 } ) oF x. B ) ) e. ( CC ^m ( ( 1 ... A ) X. ( 1 ... A ) ) ) ) $=
-    ( cn wcel cc c1 cfz co cxp cmap wa cc0 wf cfv ccnfld cotp cmmul c2 csn cmul cof cfn fzfid xpfi syl2anc simpl simpr syl ffvelcdm gmcamuclr 2cn a1i gmcofmulcl gmcofsubcl ) AEFZBGHAIJZURKZLJZFZMZNAIJZUTCOZMZDVCFZMZUSBDCPZQURURURRSJJUSTUAKBUBUCJVGURUDFZVIUSUDFZVGHAUEZVKURURUFZUGZVGURURURBVHVKVKVKVGVEVAVEVFUHZVEVBVAVBVDUHZUQVAUIZUJZUJZVGVDVFVHUTFVGVEVDVNVBVDUIUJVEVFUIVCUTDCUKUGULVGUSTBVMTGFVGUMUNVRUOUP $.
+    ( cn wcel cc c1 cfz co cxp cmap wa cc0 wf cfv ccnfld cotp cmmul c2 csn cmul cof cfn fzfid xpfi syl2anc simpl simpr syl id simprd ffvelcdm gmcamuclr 2cn a1i gmcofmulcl gmcofsubcl ) AEFZBGHAIJZUTKZLJZFZMZNAIJZVBCOZMZDVEFZMZVABDCPZQUTUTUTRSJJVATUAKBUBUCJVIUTUDFZVKVAUDFZVIHAUEZVMUTUTUFZUGZVIUTUTUTBVJVMVMVMVIVGVCVGVHUHZVGVDVCVDVFUHZUSVCUIZUJZUJZVIVFVHVJVBFVIVGVFVPVDVFUIUJVIVGVHVIUKULVEVBDCUMUGUNVIVATBVOTGFVIUOUPVTUQUR $.
 $}

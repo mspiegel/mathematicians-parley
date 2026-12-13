@@ -183,5 +183,16 @@ pub(super) fn cases() -> Vec<Case> {
             )],
             "E ∈ the n × n matrices over ℂ is not built from what step 1 cites",
         ),
+        // A function's value outside a sum is not said once (`READERS.md`):
+        // algebra over F(k) asks for the line typing F's values.
+        case(
+            "algebra over a function's matrix value, its type not cited",
+            vec![edit(
+                "proofs/wiedijk/cayley-hamilton.proof",
+                Some("t^(k + 1)·F(k))       algebra, from 7, 11.5.1".to_string()),
+                "t^(k + 1)·F(k))       algebra, from 11.5.1".to_string(),
+            )],
+            "nothing says F(k) ∈ the n × n matrices over ℂ, which this step needs",
+        ),
     ]
 }

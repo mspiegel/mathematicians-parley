@@ -19,12 +19,13 @@ use crate::formula::page;
 use crate::matching::Defined;
 use crate::methods::field::{Poly, Q};
 use crate::methods::pairs::Coordinate;
-use crate::methods::{field, matrix_algebra, pairs};
+use crate::methods::{field, matrix_algebra, matrix_membership, pairs};
 use crate::notations::{
     DIVIDED, IDENTITY_MATRIX, MATRIX_DIFFERENCE, MATRIX_PRODUCT, MATRIX_SUM, MINUS,
     PLUS, POWER, SCALAR_TIMES_MATRIX, TIMES, UNARY_MINUS,
 };
 use crate::outcome::Route;
+use crate::sorts::introduction::Entries;
 use crate::term::Rpn;
 use crate::{citing, matching, rules};
 use num_traits::{One, Signed};
@@ -833,6 +834,16 @@ pub(super) fn algebra_unsaid(
             .cloned(),
     );
     for relation in &relations {
+        // A matrix side asks of each function's value it writes that the
+        // value is a matrix of its size, as a number side asks of its atoms
+        // (`matrix_membership::value_held`).
+        let unsaid_value = sides_of(relation)
+            .into_iter()
+            .flat_map(matrix_algebra::matrix_atoms)
+            .find(|a| !matrix_membership::value_held(a, &given));
+        if let Some(value) = unsaid_value {
+            return Some(unsaid_matrix_value(&value, known));
+        }
         // A matrix side asks of the numbers it is multiplied by.
         let numbers: Vec<Node> = sides_of(relation)
             .into_iter()
@@ -876,6 +887,39 @@ pub(super) fn algebra_unsaid(
         }
     }
     None
+}
+
+/// The message for a function's value an `algebra` step treats as a matrix
+/// and nothing says is one: `nothing says F(k − 1) ∈ the n × n matrices
+/// over ℂ, which this step needs`, the set the function's values are in
+/// (`Shapes::values`).
+fn unsaid_matrix_value(value: &Node, known: &Known) -> String {
+    let set = match value
+        .children()
+        .first()
+        .and_then(|f| known.shapes().values.get(f.text().as_str()))
+    {
+        Some(Shape::Matrix {
+            rows,
+            columns,
+            entries,
+        }) => {
+            let over = match entries {
+                Entries::Real => "ℝ",
+                Entries::Complex => "ℂ",
+            };
+            format!(
+                " ∈ the {} × {} matrices over {over}",
+                known.print(rows),
+                known.print(columns)
+            )
+        }
+        _ => " a matrix".to_string(),
+    };
+    format!(
+        "nothing says {}{set}, which this step needs",
+        known.print(value)
+    )
 }
 
 /// What a step reading its sums as linear asks of `atom` (`METHODS.md`, A
