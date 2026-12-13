@@ -1816,7 +1816,7 @@ nothing else:
   a value the fit fixes for one of the lemma's class letters names a bound
   letter of the item's hypothesis, the lemma's letter bound in its place
   is given a letter nothing holds, and the value is spelt with it. Take
-  `coefficients-of-equal-polynomials`: its H4 sums a(j)·t^j over j, so
+  `coefficients-of-equal-polynomials-complex`: its H4 sums a(j)·t^j over j, so
   `gcoefeq`'s A is a(j). Its scope letter k, of which it asks A ∈ ℂ, takes
   a fresh letter k′, A is read as a(k′), and H2's type is read at k′. The
   item's j cannot be used, since where H4 is assumed the scope binds j

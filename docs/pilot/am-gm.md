@@ -142,7 +142,7 @@ point 1 below asks about exactly that.
    1/n is not a whole number. Every other power reads as before
    (c7021c1f, `tests/notations/powers.proof`).
 5. **A product over a range is written as a sum is.** The page writes
-   ∏(k = 1 to n). `product-single`, `product-extended`, `product-real` and
+   ∏(k = 1 to n). `product-single`, `product-extended-set`, `product-real` and
    `product-range-nonneg` are stated over {a, …, b}, and a product written
    either way is compared in the range form (b81883e1).
 6. **A subset line's members are read at a block's letter.** Inside a

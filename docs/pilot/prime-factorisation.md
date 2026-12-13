@@ -58,7 +58,7 @@ defined beyond the range it is compared on.
    (`an-induction-over-a-range-it-ends`).
 2. **A list is a function on {1, …, k}, and one more place is a define by
    cases.** h(i) = g(i) if i ≤ j, p otherwise, on {1, …, j + 1}:
-   `product-extended` takes the last factor off, and `product-termwise`
+   `product-extended-set` takes the last factor off, and `product-termwise`
    says the rest are g's. The record does not type its functions over the
    range, which h is not.
 3. **A function is exhibited by its type.** "there is f : X → Y with …"
@@ -73,7 +73,7 @@ defined beyond the range it is compared on.
    (`a-product-of-a-define-said-once`). A product's factor is carried under
    its index as a sum's term was.
 5. **Two types for one function.** h is typed into ℕ for the claim and into
-   ℝ for `product-extended`: a type into ℕ is not read as one into ℝ, so
+   ℝ for `product-extended-set`: a type into ℕ is not read as one into ℝ, so
    each is a step citing `function-into`. Each also needs a case split of
    its own, since `prime-nat` asks the value to be an integer first.
 6. **The checker took a define's requires line on trust.** A requires line
