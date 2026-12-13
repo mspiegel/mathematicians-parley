@@ -1019,13 +1019,9 @@ impl<'a> Elaborator<'a> {
         };
         let m_nat = self.membership(&m, "cn", scope, facts)?;
         let n_nat = self.membership(&n, "cn", scope, facts)?;
-        let in_range =
-            |me: &mut Self, index: &Rpn, range: &Rpn| -> Checked<Option<Proof>> {
-                me.held(facts, &t!(index, range, "wcel"), scope)
-            };
         let (Some(row), Some(column)) = (
-            in_range(self, &minor.row, &of.domain.rows)?,
-            in_range(self, &minor.column, &of.domain.cols)?,
+            self.index_held(&minor.row, &of.domain.rows, scope, facts)?,
+            self.index_held(&minor.column, &of.domain.cols, scope, facts)?,
         ) else {
             return Ok(Route::no(
                 "a minor whose row or column no fact puts in range",

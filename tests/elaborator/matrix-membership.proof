@@ -63,3 +63,16 @@ theorem a-function-value-alone
 
 1.  B(k) ∈ the n × n matrices over ℂ
     membership, from H2, H3
+
+theorem a-minor-among-matrices
+  note        A with row i and column j removed is one row and one column
+              smaller than A.
+  let n ∈ ℕ                                                           (H1)
+  let m ∈ ℕ                                                           (H2)
+  let A be an n × m matrix over ℝ                                     (H3)
+  let i ∈ {1, …, n}                                                   (H4)
+  let j ∈ {1, …, m}                                                   (H5)
+  then 2·(A with row i and column j removed) ∈ the n − 1 × m − 1 matrices over ℝ
+
+1.  2·(A with row i and column j removed) ∈ the n − 1 × m − 1 matrices over ℝ
+    membership

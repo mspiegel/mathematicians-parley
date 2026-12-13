@@ -1279,6 +1279,7 @@ public import Parley.Tests.Elaborator.MatrixMembership.AMatrixLetterAlone
 public import Parley.Tests.Elaborator.MatrixMembership.ARealMatrixAmongComplexOnes
 public import Parley.Tests.Elaborator.MatrixMembership.AProductOfRealAndComplex
 public import Parley.Tests.Elaborator.MatrixMembership.AFunctionValueAlone
+public import Parley.Tests.Elaborator.MatrixMembership.AMinorAmongMatrices
 public import Parley.Tests.Elaborator.ModOnTheReals.OneModAReal
 public import Parley.Tests.Elaborator.ModOnTheReals.TheFractionalPart
 public import Parley.Tests.Elaborator.Notations.AMemberOfANonemptySet

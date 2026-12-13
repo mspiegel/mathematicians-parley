@@ -1794,7 +1794,7 @@ impl<'a> Elaborator<'a> {
     /// says it, a sum's or a binder's; numerals decide it, where the
     /// checker recorded the entry's condition so (`ConditionBy::Numerals`),
     /// by `elfzd`; or the `let` introducing the index.
-    fn index_held(
+    pub(in crate::metamath) fn index_held(
         &mut self,
         index: &Rpn,
         range: &Rpn,

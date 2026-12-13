@@ -15,15 +15,15 @@
 //! other side of a cited equation.
 
 use super::membership::{holds, in_domain, same, Facts, Range};
-use crate::checker::shapes::Shape;
+use crate::checker::shapes::{less_one, Shape};
 use crate::citing::index_system;
 use crate::formula::Node;
 use crate::matching;
 use crate::notations::{
     ADJUGATE, APPLICATION, BY_CASES, COMPLEX_MATRICES, EQUALITY, FOR_ALL,
     FUNCTION_TYPE, IDENTITY_MATRIX, MAP_OF_TWO, MATRIX_DIFFERENCE, MATRIX_INVERSE,
-    MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM, MEMBERSHIP, REAL_MATRICES,
-    SCALAR_TIMES_MATRIX, TRANSPOSE, ZERO_MATRIX,
+    MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM, MEMBERSHIP, MINOR,
+    REAL_MATRICES, SCALAR_TIMES_MATRIX, TRANSPOSE, ZERO_MATRIX,
 };
 use crate::rules::System;
 use crate::sorts::introduction::Entries;
@@ -249,6 +249,12 @@ fn built(term: &Node, within: Within, facts: &Facts, carry: usize) -> Option<Siz
         (TRANSPOSE, [a]) => size(a).map(|a| Size {
             rows: a.columns,
             columns: a.rows,
+        }),
+        // A row and a column removed; that they are in range is the
+        // minor's condition, asked where it is written.
+        (MINOR, [a, _, _]) => size(a).map(|a| Size {
+            rows: less_one(&a.rows),
+            columns: less_one(&a.columns),
         }),
         (IDENTITY_MATRIX | ZERO_MATRIX, [rows, columns]) => Some(Size {
             rows: rows.clone(),

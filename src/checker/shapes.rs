@@ -145,7 +145,7 @@ fn real_set(set: &Node) -> bool {
 /// The size one less than `size`, `n − 1`, as the page writes it: a minor of
 /// an n × n matrix is an (n − 1) × (n − 1) one, and a line stating it says
 /// `n − 1`.
-fn less_one(size: &Node) -> Node {
+pub fn less_one(size: &Node) -> Node {
     Node::of(
         MINUS,
         Sort::of("number"),
