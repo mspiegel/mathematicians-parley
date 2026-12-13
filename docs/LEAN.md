@@ -610,10 +610,22 @@ Aᵀ is `Matrix.transpose A`, A⁻¹ is Mathlib's `A⁻¹`, and tr(A) is
 bridge turns that sum into one over `Finset.Icc 1 n` of `entry A i i`.
 
 A matrix a define writes entry by entry, `let E(i, j) = e, for i ∈ {1, …,
-n}, j ∈ {1, …, m}`, is `set E : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) ℂ
-:= LeanBridges.Matrices.ofEntries (fun i j => e)`. Its equation is named by
-the define's label. A step citing the define rewrites an entry by
-`entry_ofEntries`: where i and j are in range, the entry is e.
+n}, j ∈ {1, …, m}`, is `set E : Matrix (Finset.Icc 1 n) (Finset.Icc 1 m) K
+:= LeanBridges.Matrices.ofEntries (fun i j => e)`. K is ℝ where e is built
+from real numbers, as the checker records it (`Shapes::scalar_entries`),
+and ℂ otherwise. Its equation is named by the define's label. A step citing
+the define rewrites an entry by `entry_ofEntries`: where i and j are in
+range, the entry is e.
+
+**A real matrix where complex entries are wanted is raised entry by
+entry.** In a sum, a difference, a product or a number times a matrix whose
+entries the checker records as complex, a real part is written
+`LeanBridges.Matrices.complexOf A`, which is `A.map (fun x => (x : ℂ))`.
+An entry of it is rewritten by the simp fact `entry_complexOf` to
+`((entry A i j : ℝ) : ℂ)`, which a step citing it takes as a fact. A real
+determinant or entry where a complex number is wanted is cast the same
+way, `((x : ℝ) : ℂ)`. Metamath does the same by building the real matrix
+over ℂ.
 
 **An `algebra` step between matrices is one `linear_combination`.** Each
 cited equation is written as the checker records it. An equation times a
