@@ -379,17 +379,24 @@ impl<'a> Elaborator<'a> {
                         me.unreached(step.line, "the checker reads no citation here")
                     })?;
                     let said = me.obtained_from(item, &cited, step.line)?;
-                    let node = match item {
-                        Item::Record(r) => me.item_sentence_here(step, r, &said)?,
+                    let whole = match item {
+                        Item::Record(r) => {
+                            let node = me.item_sentence_here(step, r, &said)?;
+                            me.term(&node)?
+                        }
                         // Parsed with the theorem's own sorts, which say what
-                        // its letters are, and made a term in the step's names.
+                        // its letters are, and made a term in the step's
+                        // names with the shapes its letters have in it: the
+                        // B of `t^k·B(k)` is the theorem's, whatever the page
+                        // obtains it as.
                         Item::Theorem(_) => {
-                            me.in_its_names(item, |me| me.read_one(&said))?
+                            let node = me.in_its_names(item, |me| me.read_one(&said))?;
+                            me.in_its_shapes(item, |me| me.term(&node))?
                         }
                     };
                     Ok(Reading {
                         wanted: Vec::new(),
-                        whole: me.term(&node)?,
+                        whole,
                         given,
                     })
                     })

@@ -263,6 +263,27 @@ impl<'a> Elaborator<'a> {
         out
     }
 
+    /// `f` with the shapes of a cited item's letters and nothing else of
+    /// its names: a sentence read in the item's names and made a term in the
+    /// step's, where the B of `t^k·B(k)` has the item's shape whatever the
+    /// page calls it, and a define the page writes stays the page's.
+    pub fn in_its_shapes<T>(
+        &mut self,
+        item: Item<'a>,
+        f: impl FnOnce(&mut Self) -> T,
+    ) -> T {
+        let kept = self.cited_shapes;
+        let name = match item {
+            Item::Theorem(t) => t.qualified(),
+            Item::Record(r) => r.qualified(),
+        };
+        let shapes = self.library_read.statement_shapes.get(&name);
+        self.cited_shapes = Some(shapes.unwrap_or(Shapes::none()));
+        let out = f(self);
+        self.cited_shapes = kept;
+        out
+    }
+
     /// One sentence as a tree, as the checker read it, never read again, so
     /// the two read one proof one way: a sentence of this theorem's own page
     /// (`CheckedTheorem::page`), or of an item it cites

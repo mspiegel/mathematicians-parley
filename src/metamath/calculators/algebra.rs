@@ -760,25 +760,39 @@ impl<'a> Elaborator<'a> {
         scope: &Rpn,
         facts: &Facts,
     ) -> Checked<Option<Proof>> {
-        // `d ≠ 0` is held as `d =/= 0` or as `-. d = 0` (`neqned`).
+        // `d ≠ 0` is held as `d =/= 0` or as `-. d = 0` (`neqned`), either
+        // way round as the record's line is read (`NonzeroBy::Stated`):
+        // `0 ≠ d` is turned (`necomd`).
         let said = self.to_term(&line.claim);
-        let (d, apart) = match (said.label(), said.children()) {
-            (Some("wne"), [d, zero]) if zero.label() == Some("cc0") => {
-                (self.rpn(d), line.proof.clone())
-            }
+        let (sides, denied) = match (said.label(), said.children()) {
+            (Some("wne"), [a, b]) => ([a.clone(), b.clone()], false),
             (Some("wn"), [equal]) => match (equal.label(), equal.children()) {
-                (Some("wceq"), [d, zero]) if zero.label() == Some("cc0") => {
-                    let d = self.rpn(d);
-                    let apart = self.b.ap(
-                        "neqned",
-                        &binds! {"ph" => scope, "A" => &d, "B" => "cc0"},
-                        &[&line.proof],
-                    );
-                    (d, apart)
-                }
+                (Some("wceq"), [a, b]) => ([a.clone(), b.clone()], true),
                 _ => return Ok(None),
             },
             _ => return Ok(None),
+        };
+        let [a, b] = sides.map(|s| self.rpn(&s));
+        let ne = if denied {
+            self.b.ap(
+                "neqned",
+                &binds! {"ph" => scope, "A" => &a, "B" => &b},
+                &[&line.proof],
+            )
+        } else {
+            line.proof.clone()
+        };
+        let (d, apart) = if b.alone() == Some("cc0") {
+            (a, ne)
+        } else if a.alone() == Some("cc0") {
+            let turned = self.b.ap(
+                "necomd",
+                &binds! {"ph" => scope, "A" => &a, "B" => &b},
+                &[&ne],
+            );
+            (b, turned)
+        } else {
+            return Ok(None);
         };
         // The two meet where the normaliser spells them alike, 1·y and y as
         // 1·y¹; it asks that the letters are numbers as the page says once.

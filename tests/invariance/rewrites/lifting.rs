@@ -1208,6 +1208,21 @@ pub(super) fn lemma_of(
             ));
         }
     }
+    // A block claiming what a hypothesis it cites says, `a ≠ 1` by
+    // contradiction with `assume a ≠ 1`, makes a lemma the step would cite
+    // for what that line says already, which is a citation doing nothing.
+    let reading = matching::Context::new(&ctx.g, &ctx.corpus.records);
+    let claimed = read_all(ctx, sorts, &step.claim)?;
+    for r in &outside {
+        let Some(h) = hypothesis(r) else {
+            continue;
+        };
+        if says_alike(&reading, &hypothesis_read(ctx, sorts, thm, h)?, &claimed) {
+            return Err(format!(
+                "it claims what {r} says, so the lemma's citation would do nothing"
+            ));
+        }
+    }
     for a in &above {
         used.extend(a.names.iter().cloned());
     }
@@ -1256,13 +1271,30 @@ pub(super) fn lemma_of(
         .filter(|(h, _)| h.kind == Intro::Let)
         .flat_map(|(_, writes)| writes.iter().cloned())
         .collect();
+    // A `let` is needed for the letters it introduces, and not for the
+    // others it writes: `let B : {0, …, d} → the n × n matrices over ℂ`
+    // writes n, and a lemma about n has no use for B.
+    let introduced: Vec<BTreeSet<String>> = hypotheses
+        .iter()
+        .zip(&read_hypotheses)
+        .map(|(h, writes)| {
+            let names: BTreeSet<String> = Introduction::read(h.body(&thm.path))
+                .names()
+                .into_iter()
+                .collect();
+            match names.is_empty() {
+                true => writes.clone(),
+                false => names,
+            }
+        })
+        .collect();
     let mut kept: BTreeSet<usize> = BTreeSet::new();
     loop {
         let before = kept.len();
         for (i, h) in hypotheses.iter().enumerate() {
             let writes = &read_hypotheses[i];
             let needed = match h.kind {
-                Intro::Let => writes.iter().any(|l| used.contains(l)),
+                Intro::Let => introduced[i].iter().any(|l| used.contains(l)),
                 _ => {
                     h.label.as_ref().is_some_and(|l| outside.contains(l))
                         || writes
