@@ -981,7 +981,7 @@ pub(super) fn membership_claim_refused(step: &Step, known: &Known) -> Option<Str
     }
     let many = |count: usize| {
         format!(
-            "{} claims {count} sentences by membership, which says one term is in a number system or a set of square matrices; each is a step of its own",
+            "{} claims {count} sentences by membership, which says one term is in a number system or a set of matrices; each is a step of its own",
             step.called()
         )
     };
@@ -999,7 +999,7 @@ pub(super) fn membership_claim_refused(step: &Step, known: &Known) -> Option<Str
         }
         if !says_membership(&node) {
             return Some(format!(
-                "{} names membership for {sentence}, which says no term is in a number system or a set of square matrices",
+                "{} names membership for {sentence}, which says no term is in a number system or a set of matrices",
                 step.called()
             ));
         }

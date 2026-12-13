@@ -1656,6 +1656,8 @@ public import Parley.Tests.Notations.Matrices.AMatrixTimesAVector
 public import Parley.Tests.Notations.Matrices.ADeterminant
 public import Parley.Tests.Notations.Matrices.AnAdjugate
 public import Parley.Tests.Notations.Matrices.AMinor
+public import Parley.Tests.Notations.Matrices.AMinorOfARectangularMatrix
+public import Parley.Tests.Notations.Matrices.AMinorOfAOneByOneMatrix
 public import Parley.Tests.Notations.Matrices.AColumnReplaced
 public import Parley.Tests.Notations.Matrices.ASumOfMatrices
 public import Parley.Tests.Notations.Matrices.ANumberTimesAMatrix

@@ -672,7 +672,7 @@ pub(super) fn cases() -> Vec<Case> {
             vec![
                 edit("proofs/hammack/constant-multiple-limit.proof", Some("    4.2.  ε/(|c| + 1) ∈ ℝ\n          membership".to_string()), "    4.2.  ε/(|c| + 1) ∈ ℝ. |c| + 1 ∈ ℝ.\n          membership".to_string()),
             ],
-            "step 4.2 claims 2 sentences by membership, which says one term is in a number system or a set of square matrices; each is a step of its own",
+            "step 4.2 claims 2 sentences by membership, which says one term is in a number system or a set of matrices; each is a step of its own",
         ),
         // A plain inequalities step adds its lines as they stand; a claim
         // that follows only by another move is told the row it takes.
@@ -791,7 +791,7 @@ pub(super) fn cases() -> Vec<Case> {
                 Some("2.  ⌊A⌋ ∈ ℝ\n    membership, from 1\n".to_string()),
                 "2.  ⌊A⌋ ∈ ℝ and ⌊A⌋ ∈ ℂ\n    membership, from 1\n".to_string(),
             )],
-            "step 2 claims 2 sentences by membership, which says one term is in a number system or a set of square matrices; each is a step of its own",
+            "step 2 claims 2 sentences by membership, which says one term is in a number system or a set of matrices; each is a step of its own",
         ),
     ]
 }

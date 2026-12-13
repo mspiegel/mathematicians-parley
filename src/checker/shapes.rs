@@ -24,11 +24,12 @@ use crate::formula::{Grammar, Node, Sort, Sorts};
 use crate::matching::Defined;
 use crate::notations::{
     ADDITIVE, ADJUGATE, APPLICATION, BY_CASES, COLUMN_REPLACED, COMPLEX_MATRICES,
-    COMPLEX_VECTORS, DETERMINANT, FOR_ALL, FUNCTIONS_FROM, FUNCTION_TYPE,
-    IDENTITY_MATRIX, INTEGER_RANGE, MATRIX_DIFFERENCE, MATRIX_ENTRY, MATRIX_POWER,
-    MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM, MATRIX_TIMES_VECTOR, MEMBERSHIP, MINOR,
-    MINUS, MULTIPLICATIVE, NUMBER_SYSTEMS, NUMERAL, REAL_MATRICES, REAL_VECTORS,
-    SCALAR_TIMES_MATRIX, THERE_IS, UNARY_MINUS, VECTOR_ENTRY, ZERO_MATRIX,
+    COMPLEX_VECTORS, DETERMINANT, EQUALITY, EQUAL_CHAIN, FOR_ALL, FUNCTIONS_FROM,
+    FUNCTION_TYPE, IDENTITY_MATRIX, INTEGER_RANGE, MATRIX_DIFFERENCE, MATRIX_ENTRY,
+    MATRIX_POWER, MATRIX_PRODUCT, MATRIX_SIGMA, MATRIX_SUM, MATRIX_TIMES_VECTOR,
+    MEMBERSHIP, MINOR, MINUS, MULTIPLICATIVE, NUMBER_SYSTEMS, NUMERAL, REAL_MATRICES,
+    REAL_VECTORS, SCALAR_TIMES_MATRIX, THERE_IS, UNARY_MINUS, VECTOR_ENTRY,
+    ZERO_MATRIX,
 };
 use crate::outcome::{Checked, Problem};
 use crate::rules::System;
@@ -99,6 +100,30 @@ impl Shape {
         match self {
             Shape::Matrix { columns, .. } => Some(columns),
             Shape::Vector { .. } => None,
+        }
+    }
+
+    /// Whether `other` is of this size: as many rows and as many columns,
+    /// or as long, written alike. What the entries are does not count.
+    pub fn same_size(&self, other: &Shape) -> bool {
+        self.rows().spelt_alike(other.rows())
+            && match (self.columns(), other.columns()) {
+                (Some(a), Some(b)) => a.spelt_alike(b),
+                (None, None) => true,
+                _ => false,
+            }
+    }
+
+    /// The size as a reader says it: `a n × m matrix`, `a vector of n
+    /// numbers`, with the article the size messages use.
+    fn described(&self, g: &Grammar) -> String {
+        match self {
+            Shape::Matrix { rows, columns, .. } => {
+                format!("a {} × {} matrix", g.print(rows), g.print(columns))
+            }
+            Shape::Vector { length, .. } => {
+                format!("a vector of {} numbers", g.print(length))
+            }
         }
     }
 }
@@ -505,13 +530,7 @@ impl Shapes {
                 else {
                     return Ok(None);
                 };
-                let alike = first_shape.rows().spelt_alike(other_shape.rows())
-                    && match (first_shape.columns(), other_shape.columns()) {
-                        (Some(a), Some(b)) => a.spelt_alike(b),
-                        (None, None) => true,
-                        _ => false,
-                    };
-                if !alike {
+                if !first_shape.same_size(&other_shape) {
                     return Err(misfit(format!(
                         "{} is a matrix of one size in one case and of another in another",
                         shown(node)
@@ -550,6 +569,44 @@ impl Shapes {
                 };
                 self.square(&matrix, node, g, at)?;
                 matrix
+            }
+            // A = B, A ≠ B and A = B = C, of matrices or vectors of one
+            // size: Lean types a matrix by its size, so an equation across
+            // two has no reading there.
+            (EQUALITY | EQUAL_CHAIN, _) => {
+                let mut shapes = Vec::with_capacity(parts.len());
+                for part in parts {
+                    shapes.push(self.of(part, g, at)?);
+                }
+                for pair in shapes.windows(2) {
+                    if let [Some(left), Some(right)] = pair {
+                        if !left.same_size(right) {
+                            return Err(misfit(format!(
+                                "{} equates {} and {}; two matrices or vectors are equal only at one size",
+                                shown(node),
+                                left.described(g),
+                                right.described(g)
+                            )));
+                        }
+                    }
+                }
+                return Ok(None);
+            }
+            // A ∈ the n × m matrices over ℝ, of a term of that size.
+            (MEMBERSHIP, [term, set]) => {
+                let own = self.of(term, g, at)?;
+                self.of(set, g, at)?;
+                if let (Some(own), Some(held)) = (own, Shape::held_by(set)) {
+                    if !own.same_size(&held) {
+                        return Err(misfit(format!(
+                            "{} says {} is one of {}",
+                            shown(node),
+                            own.described(g),
+                            shown(set)
+                        )));
+                    }
+                }
+                return Ok(None);
             }
             _ => {
                 for part in parts {
@@ -638,11 +695,10 @@ impl Shapes {
 
 /// Every matrix and vector term on the page has parts that fit: each
 /// hypothesis, the conclusion, each step's claim and each requires line.
+/// A theorem with no matrix letter is checked too: the identity, the zero
+/// matrix and a function's matrix values have sizes of their own.
 pub fn check_shapes(report: &mut Report, thm: &Theorem, known: &Known) {
     let shapes = known.shapes();
-    if shapes.letters.is_empty() {
-        return;
-    }
     let mut written: Vec<Written> = thm
         .hypotheses
         .iter()

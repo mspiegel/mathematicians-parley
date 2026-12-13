@@ -12,6 +12,10 @@ const PERMUTATIONS: &str = "tests/notations/permutations.proof";
 
 const ENTRYWISE: &str = "tests/elaborator/an-entrywise-matrix.proof";
 
+const MEMBERSHIP: &str = "tests/elaborator/matrix-membership.proof";
+
+const RECTANGULAR: &str = "tests/elaborator/rectangular-matrices.proof";
+
 pub(super) fn cases() -> Vec<Case> {
     vec![
         // An entry's indices are in range by the entry's condition
@@ -193,6 +197,199 @@ pub(super) fn cases() -> Vec<Case> {
                 "t^(k + 1)·F(k))       algebra, from 11.5.1".to_string(),
             )],
             "nothing says F(k) ∈ the n × n matrices over ℂ, which this step needs",
+        ),
+        // A theorem with no matrix letter has its sizes checked too: the
+        // identity carries its own.
+        case(
+            "an identity matrix that is not square, in a theorem with no matrix letter",
+            vec![edit(
+                FILE,
+                Some(
+                    "  let A be an n × n matrix over ℝ                                     (H2)\n  assume det(A) = 2"
+                        .to_string(),
+                ),
+                "  assume det(the n × 2 identity matrix) = 2".to_string(),
+            )],
+            "the n × 2 identity matrix is not square; an identity matrix is n × n",
+        ),
+        // A function's values have the size of the set it maps into, with
+        // no matrix letter in the theorem.
+        case(
+            "a function's matrix value put in a set of another size",
+            vec![edit(
+                MEMBERSHIP,
+                Some(
+                    "  let B : {0, …, n} → the n × n matrices over ℂ                       (H2)"
+                        .to_string(),
+                ),
+                "  let B : {0, …, n} → the n × 2 matrices over ℂ                       (H2)"
+                    .to_string(),
+            )],
+            "B(k) ∈ the n × n matrices over ℂ says a n × 2 matrix is one of the n × n matrices over ℂ",
+        ),
+        // Lean types a matrix by its size, so an equation across two sizes
+        // has no reading there (`SYNTAX.md`).
+        case(
+            "matrices of two sizes said equal",
+            vec![edit(
+                FILE,
+                Some(
+                    "  let A be an n × m matrix over ℝ                                     (H3)\n  let O"
+                        .to_string(),
+                ),
+                "  let A be an m × n matrix over ℝ                                     (H3)\n  let O"
+                    .to_string(),
+            )],
+            "A = O equates a m × n matrix and a n × m matrix; two matrices or vectors are equal only at one size",
+        ),
+        case(
+            "vectors of two lengths said equal",
+            vec![edit(
+                FILE,
+                Some(
+                    "  let b be a vector of n complex numbers                              (H5)"
+                        .to_string(),
+                ),
+                "  let b be a vector of m complex numbers                              (H5)"
+                    .to_string(),
+            )],
+            "equates a vector of m numbers and a vector of n numbers",
+        ),
+        case(
+            "a matrix said to be in a set of matrices of another size",
+            vec![edit(
+                FILE,
+                Some("  assume C = A + B − A".to_string()),
+                "  assume C ∈ the m × n matrices over ℝ".to_string(),
+            )],
+            "C ∈ the m × n matrices over ℝ says a n × m matrix is one of the m × n matrices over ℝ",
+        ),
+        case(
+            "an adjugate of a matrix that is not square",
+            vec![edit(
+                FILE,
+                Some(
+                    "  let A be an n × n matrix over ℂ                                     (H2)\n  let B be an n × n matrix over ℂ                                     (H3)\n  assume B = adj(A)"
+                        .to_string(),
+                ),
+                "  let A be an n × 2 matrix over ℂ                                     (H2)\n  let B be an n × n matrix over ℂ                                     (H3)\n  assume B = adj(A)"
+                    .to_string(),
+            )],
+            "adj(A) takes a square matrix, and this one is n × 2",
+        ),
+        case(
+            "a column replaced in a matrix that is not square",
+            vec![
+                edit(
+                    FILE,
+                    Some(
+                        "  let A be an n × n matrix over ℝ                                     (H2)\n  let b be a vector of n real numbers"
+                            .to_string(),
+                    ),
+                    "  let A be an n × 2 matrix over ℝ                                     (H2)\n  let b be a vector of n real numbers"
+                        .to_string(),
+                ),
+                edit(
+                    FILE,
+                    Some("  assume det(I with column i replaced by b) = det(A)".to_string()),
+                    "  assume det(A with column i replaced by b) = det(A)".to_string(),
+                ),
+            ],
+            "A with column i replaced by b takes a square matrix, and this one is n × 2",
+        ),
+        // set.mm sums matrices in the ring of square ones (`matrix-sigma`).
+        case(
+            "a sum of matrices that are not square",
+            vec![edit(
+                ALGEBRA,
+                Some(
+                    "  let B : {0, …, n} → the n × n matrices over ℂ                       (H4)"
+                        .to_string(),
+                ),
+                "  let B : {0, …, n} → the n × 2 matrices over ℂ                       (H4)"
+                    .to_string(),
+            )],
+            "Σ(k = 0 to n) B(k) takes a square matrix, and this one is n × 2",
+        ),
+        // A matrix's power is to an exponent in ℕ₀, a condition the step
+        // writing it asks.
+        case(
+            "a matrix to a negative power",
+            vec![edit(
+                ALGEBRA,
+                Some(
+                    "  then A · (t · B + C) − (t · A) · B = A · C + (A · B)^0 − the n × n identity matrix\n\n1.  A · (t · B + C) − (t · A) · B = A · C + (A · B)^0 − the n × n identity matrix"
+                        .to_string(),
+                ),
+                "  then A · (t · B + C) − (t · A) · B = A · C + (A · B)^(−1) − the n × n identity matrix\n\n1.  A · (t · B + C) − (t · A) · B = A · C + (A · B)^(−1) − the n × n identity matrix"
+                    .to_string(),
+            )],
+            "which asks −1 ∈ ℕ₀, and nothing it cites or requires says so",
+        ),
+        case(
+            "a matrix by cases of two sizes",
+            vec![edit(
+                MEMBERSHIP,
+                Some("             the n × n zero matrix    otherwise".to_string()),
+                "             the n × 2 zero matrix    otherwise".to_string(),
+            )],
+            "is a matrix of one size in one case and of another in another",
+        ),
+        // A row and a column removed are rows and columns the matrix has.
+        case(
+            "a row removed that the matrix does not have",
+            vec![edit(
+                FILE,
+                Some("1.  det(A with row i and column j removed) + 1 = 3".to_string()),
+                "1.  det(A with row 0 and column j removed) + 1 = 3".to_string(),
+            )],
+            "which asks 0 ∈ {1, …, n}",
+        ),
+        // A requires line's terms fit as a step's do.
+        case(
+            "a product whose sizes do not fit, in a requires line",
+            vec![edit(
+                FILE,
+                Some("    restate H7".to_string()),
+                "    restate H7\n    requires B·A ∈ the m × m matrices over ℝ: membership".to_string(),
+            )],
+            "B · A multiplies a matrix of p columns by one of n rows",
+        ),
+        case(
+            "matrices compared by size",
+            vec![edit(
+                FILE,
+                Some("  assume A = O".to_string()),
+                "  assume A ≤ O".to_string(),
+            )],
+            "A is a matrix, and `_ ≤ _` wants a number",
+        ),
+        case(
+            "a product said to be square when it is not",
+            vec![edit(
+                RECTANGULAR,
+                Some(
+                    "  then A·C ∈ the n × n matrices over ℝ\n\n1.  A·C ∈ the n × n matrices over ℝ"
+                        .to_string(),
+                ),
+                "  then A·C ∈ the m × m matrices over ℝ\n\n1.  A·C ∈ the m × m matrices over ℝ"
+                    .to_string(),
+            )],
+            "A · C ∈ the m × m matrices over ℝ says a n × n matrix is one of the m × m matrices over ℝ",
+        ),
+        // A complex matrix is not a real one by its let line.
+        case(
+            "a complex matrix said by membership to be real",
+            vec![edit(
+                MEMBERSHIP,
+                Some(
+                    "  then A ∈ the n × n matrices over ℂ\n\n1.  A ∈ the n × n matrices over ℂ"
+                        .to_string(),
+                ),
+                "  then A ∈ the n × n matrices over ℝ\n\n1.  A ∈ the n × n matrices over ℝ"
+                    .to_string(),
+            )],
+            "A ∈ the n × n matrices over ℝ is not built from what step 1 cites",
         ),
     ]
 }
